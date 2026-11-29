@@ -4910,8 +4910,9 @@
   .chall-dark.is-locked {
     color: #8b8375; background-color: #cec7b7; background-image: none;
     border-color: #a79e8b; box-shadow: 3px 3px 0 rgba(43,39,34,0.14);
-    cursor: default;
+    cursor: pointer;   /* a tap writes the dark side's note (data-gloss) */
   }
+  .chall-dark-lab.gloss-word::after { bottom: -6px; }
   .chall-dark.is-locked:hover, .chall-dark.is-locked:focus-visible {
     background-color: #cec7b7; color: #8b8375; box-shadow: 3px 3px 0 rgba(43,39,34,0.14);
   }

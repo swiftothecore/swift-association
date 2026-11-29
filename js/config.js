@@ -5810,7 +5810,7 @@ export const GLOSSARY = [
   { term: "lens", slug: "lens", seen: "ruthlessPlayed", also: ["run"],
     defn: "In the Ruthless Game, the part of the song you are shown: the whole thing from the top, or one named section. Each lens keeps its own best time." },
   { term: "mastery", slug: "mastery", seen: "always", also: ["skill", "trinket"],
-    defn: "The reward ladder your five skills climb together. It's what unlocks the things you get to choose: your pen, your paper, your trinket, your title." },
+    defn: `The reward ladder your five skills climb together. Until it opens, its count is your five skill levels added up, and it opens at ${MASTERY_GATE}. It's what unlocks the things you get to choose: your pen, your paper, your trinket, your title.` },
   { term: "page", slug: "page", seen: "always", also: ["run"],
     defn: "One word, and your answer to it. The whole game is counted in pages: a run is usually thirteen, and your score is how many you named." },
   { term: "page mark", slug: "page-mark", seen: "always", also: ["rule-mark"],

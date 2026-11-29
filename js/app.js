@@ -13086,12 +13086,15 @@ function renderChallengeDetail(id) {
   const darkOpen = darkSideUnlocked(id);
   if (open && hasDarkSide(id)) {
     const cls = "chall-dark" + (darkOpen ? "" : " is-locked") + (rec.darkDefeated ? " is-conquered" : "");
+    // Locked, the button is the glossary's door instead: a tap writes the dark side's note in
+    // place, which is the only way a phone ever learned what the padlock was keeping. Its label
+    // wears the pencil dots for that reason, and only while it is locked.
     darkAction =
       `<button type="button" class="${cls}"` +
-        (darkOpen ? ` data-dark="${id}"` : ` disabled aria-disabled="true"`) +
-        ` title="${darkOpen ? "play the dark side" : "beat this challenge to unlock its dark side"}">` +
+        (darkOpen ? ` data-dark="${id}" title="play the dark side"`
+          : ` data-gloss="dark-side" aria-haspopup="dialog" aria-expanded="false" aria-label="Dark Side, locked until you beat this challenge"`) + `>` +
         `<span class="chall-dark-mark">${darkOpen ? CHALL_ECLIPSE : CHALL_LOCK}</span>` +
-        `<span class="chall-dark-lab">Dark Side</span>` +
+        `<span class="chall-dark-lab${darkOpen ? "" : " gloss-word"}">Dark Side</span>` +
       `</button>`;
   }
 
@@ -33330,8 +33333,9 @@ function openGlossNote(term, viaKey = false) {
   n.setAttribute("aria-label", head);
   n.innerHTML = `<b class="gloss-note-term">${escapeHtml(head)}</b>` +
     `<span class="gloss-note-defn">${escapeHtml(body)}</span>` +
-    `<button type="button" class="gloss-note-more" data-gloss-more="${g.slug}">more in the glossary` +
-    `<svg viewBox="0 0 20 10" aria-hidden="true"><use href="#back-arrow"/></svg></button>`;
+    // No door to a row the glossary is still hiding (the dark side before any challenge is beaten).
+    (glossaryMet(g) ? `<button type="button" class="gloss-note-more" data-gloss-more="${g.slug}">more in the glossary` +
+    `<svg viewBox="0 0 20 10" aria-hidden="true"><use href="#back-arrow"/></svg></button>` : "");
   document.body.append(n);
   const vw = document.documentElement.clientWidth, vh = window.innerHeight;
   const w = Math.min(270, vw - 24);
@@ -39520,7 +39524,9 @@ async function init() {
     const term = e.target.closest("[data-gloss]");
     // A term sitting inside a real control keeps its tooltip but is NOT a door: hijacking the
     // click would mean tapping a challenge card's tapes wrote a note instead of opening the card.
-    if (!term || term.closest("button, a")) { closeGlossNote(); return; }
+    // A control that IS the term (the locked Dark Side button) has no other job, so it opens.
+    const ctl = term && term.closest("button, a");
+    if (!term || (ctl && ctl !== term)) { closeGlossNote(); return; }
     openGlossNote(term);
   });
   document.addEventListener("keydown", (e) => {
