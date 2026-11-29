@@ -135,7 +135,7 @@ import {
   loadRecords, saveRecords, insertRecord, migrateRecordsFromStats, getPlayerName, setPlayerName,
   getAvatar, setAvatar,
   loadHistory, appendHistory, saveHistory, loadTakes, saveTakes, cmpRecords,
-  loadStats, saveStats, updateStats, totalPlayed,
+  loadStats, saveStats, updateStats, noteUnfinished, totalPlayed,
   loadAchievements, saveAchievements,
   loadKeepsakes, saveKeepsakes, resetKeepsakes, loadWoodsRun, saveWoodsRun,
   loadStickers, saveStickers, resetStickers, loadStickerHolo,
@@ -2992,8 +2992,9 @@ function statsGameHTML(s, viewMode, isAll, lastScore, W, sealedDaily = false) {
   const avg = s.totalScore / s.played;
   const perfect = s.scoreCounts[TOTAL_ROUNDS] || 0;
   const finished = recentScores(viewMode, Infinity), recent = finished.slice(-12);
-  // Both sides of the trend use finished games in the retained log. The lifetime average
-  // also includes abandoned runs, which would make merely finishing look like improvement.
+  // Both sides of the trend use finished games in the retained log, not the lifetime average:
+  // an older notebook's average still carries the quits it counted before they were split out
+  // (noteUnfinished), which would make merely finishing look like improvement.
   const lately = finished.length > recent.length ? recent.reduce((a, b) => a + b, 0) / recent.length : null;
   const finishedAvg = finished.length ? finished.reduce((a, b) => a + b, 0) / finished.length : 0;
   const lead = lately == null ? 0 : lately - finishedAvg;
@@ -3009,7 +3010,7 @@ function statsGameHTML(s, viewMode, isAll, lastScore, W, sealedDaily = false) {
     tint: isAll ? null : viewMode,
   }));
   out.push(statsGistHTML([
-    `<p title="Average across Classic runs, including runs left unfinished">avg <b>${avg.toFixed(1)}</b></p>`,
+    `<p title="Average across finished Classic runs">avg <b>${avg.toFixed(1)}</b></p>`,
     statsLatelyLine(lately, lead, "finished games in your run log"),
     mostly ? `<p title="${Math.round(mostly.n / s.played * 100)}% of your games">mostly <b>${mostly.lo === mostly.hi ? `${mostly.lo}s` : `${mostly.lo}–${mostly.hi}`}</b></p>` : "",
     `<p title="the most pages right in a row">best streak <b>${s.bestInRow || 0}</b></p>`,
@@ -3190,7 +3191,7 @@ function statsBoardHTML(s, viewMode, isAll, lastScore) {
       `${playCTA("start writing", { type: "classic", ...(isAll ? {} : { mode: viewMode }) })}</div>`;
   }
   if (isAll) items += statsLifetimeHTML(W, sealedDates);
-  return `<div class="stp-scope">Classic scores <span>· all runs, including unfinished</span></div><div class="stp">${items}</div>`;
+  return `<div class="stp-scope">Classic scores <span>· finished runs</span></div><div class="stp">${items}</div>`;
 }
 
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June",
@@ -3307,14 +3308,15 @@ function statsDailyPassHTML(streak, sealedDates = statsSealedDailyDates()) {
    tear-off strip carries the rest. The furthest bib is the big one, beside the gist, and the
    rest follow, furthest first; a difficulty never run simply has no bib.
 
-   A RUN LEFT PART-WAY IS A DNF. foldRunProgress counts a run you close mid-way toward games and
-   pages but never lets it set a best, and it never reaches the run log. The strands this
+   A RUN LEFT PART-WAY IS A DNF. It is not a game: it adds nothing to runs' pages or the average,
+   never sets a best and never reaches the run log; noteUnfinished only counts it, with the
+   furthest it got. The strands this
    replaced could only draw that as a 0 after two games, and their totals (the old footnote)
    couldn't be made to add up under the bests. So the strip counts DNFs, and a difficulty with
    nothing but DNFs keeps its bib with the furthest it got printed faint under a DNF stamp.
-   Finished runs are the log's (t "infinite", m the token); DNFs are the games the log doesn't
-   hold. Once the log has reached its cap that difference can't be trusted, so the count is left
-   off rather than guessed.
+   Finished runs are the log's (t "infinite", m the token). An older notebook's DNFs were folded
+   into played, so those are recovered as the games the log doesn't hold; once the log has
+   reached its cap that difference can't be trusted, so that part is left off rather than guessed.
 
    Picked from scripts/stats/infinite/board.html over postcards from the furthest page and a
    piano roll of every page. It replaced one strand of beads per difficulty in a ruled table,
@@ -3378,12 +3380,16 @@ function infiniteTabHTML() {
     for (const m of MODE_ORDER) {
       const token = "inf-" + variant + "-" + m;
       const st = loadStats(token);
-      if (!st.played) continue;
+      const unf = st.unfinished || 0;
+      if (!st.played && !unf) continue;
       const finished = hist.filter((h) => h && h.t === "infinite" && h.m === token).map((h) => h.s);
-      let furthest = 0;
-      (st.scoreCounts || []).forEach((c, n) => { if (c) furthest = n; });
-      entries.push({ variant, mode: m, best: st.best, played: st.played, total: st.totalScore || 0, bestInRow: st.bestInRow || 0,
-        finished, furthest, dnf: capped ? 0 : Math.max(0, st.played - finished.length),
+      let furthest = st.unfinishedFurthest || 0;
+      (st.scoreCounts || []).forEach((c, n) => { if (c) furthest = Math.max(furthest, n); });
+      // DNFs are counted outright now (noteUnfinished). An older notebook's quits sit inside
+      // played, so those are still recovered as the games the log doesn't hold, until the cap.
+      const legacy = capped ? 0 : Math.max(0, st.played - finished.length);
+      entries.push({ variant, mode: m, best: st.best, played: st.played + unf, games: st.played, total: st.totalScore || 0,
+        bestInRow: st.bestInRow || 0, finished, furthest, dnf: unf + legacy,
         set: st.best > 0 ? statsBestSetDate([token], st.best) : null });
     }
   }
@@ -3398,16 +3404,17 @@ function infiniteTabHTML() {
   // furthest first, and a difficulty that has only ever been left part-way after every finished one
   const order = entries.slice().sort((a, b) => ((b.best > 0) - (a.best > 0)) || b.best - a.best || b.played - a.played);
   let games = 0, pages = 0, bestInRow = 0;
-  for (const e of entries) { games += e.played; pages += e.total; bestInRow = Math.max(bestInRow, e.bestInRow); }
-  const avg = pages / games;
+  for (const e of entries) { games += e.games; pages += e.total; bestInRow = Math.max(bestInRow, e.bestInRow); }
+  const avg = games ? pages / games : null;   // finished runs only; every run left part-way is a DNF
   // lately is the last twelve finished runs, from the log, as the classic gist reads its own
   const recent = hist.filter((h) => h && h.t === "infinite").slice(0, 12).map((h) => h.s);
   const lately = recent.length >= 3 && games > recent.length ? recent.reduce((a, b) => a + b, 0) / recent.length : null;
-  const gist = statsGistHTML([
-    `<p title="pages a run, on average">avg <b>${avg.toFixed(1)}</b></p>`,
+  // Nothing but DNFs has no gist to give: "0 pages in all" beside a bib saying 7 is a contradiction.
+  const gist = avg == null ? "" : statsGistHTML([
+    `<p title="pages a finished run, on average">avg <b>${avg.toFixed(1)}</b></p>`,
     statsLatelyLine(lately, lately == null ? 0 : lately - avg),
     `<p title="the most pages right in a row, in any run">best streak <b>${bestInRow}</b></p>`,
-    `<p title="every page survived, across every run"><b>${pages}</b> ${pages === 1 ? "page" : "pages"} in all</p>`,
+    `<p title="every page survived, across every finished run"><b>${pages}</b> ${pages === 1 ? "page" : "pages"} in all</p>`,
   ], " stp-solo");
   const tilt = [1.3, -1.6, 0.8, -0.9, 1.7, -1.2];
   return `<div class="stp stp-bibs">` + statsBibHTML(order[0], true, -1) + gist +
@@ -19014,7 +19021,7 @@ function checkpointRunProgress(noLog = false) {
   if (!runProgressId) runProgressId = TAB_ID + ":" + Math.random().toString(36).slice(2);
   const checkpoint = {
     version: 1, id: runProgressId, type: gameType, mode: boardMode(),
-    score: gameType === "infinite" ? roundResults.length : score, streak: gameMaxStreak,
+    score: gameType === "infinite" ? roundResults.length : score,
     rounds: roundResults.map((correct, i) => ({ correct, title: roundSongs[i] || null,
       album: roundAlbums[i] || null, word: roundWords[i] || null })),
   };
@@ -19034,22 +19041,21 @@ function recoverRunProgress() {
   }
   if (checkpoint.version !== 1 || typeof checkpoint.id !== "string" ||
       !["classic", "infinite"].includes(checkpoint.type) || typeof checkpoint.mode !== "string" ||
-      !Number.isFinite(checkpoint.score) || checkpoint.score < 0 ||
-      !Number.isFinite(checkpoint.streak) || !Array.isArray(checkpoint.rounds) ||
+      !Number.isFinite(checkpoint.score) || checkpoint.score < 0 || !Array.isArray(checkpoint.rounds) ||
       !checkpoint.rounds.length || checkpoint.rounds.some((r) => !r || typeof r.correct !== "boolean")) {
     clearRunCheckpoint(); return false;
   }
   if (!consumeRunCheckpoint(checkpoint.id)) { clearRunCheckpoint(); return false; }
-  updateStats(checkpoint.score, checkpoint.mode, checkpoint.streak, false);
+  noteUnfinished(checkpoint.score, checkpoint.mode);
   recordGameTally(checkpoint.rounds);
   return true;
 }
 
-// Fold the rounds completed so far into the lifetime stats (songs/words
-// discovered, played count, score distribution). Shared by quitGame and the
-// page-unload handler so leaving mid-game never throws away progress. An
-// abandoned run can't set a personal best (countBest = false) or hit the
-// history. Idempotent per run via runFolded.
+// Keep what a run left part-way found: the songs and words it discovered fold into the lifetime
+// tally. Shared by quitGame and the page-unload handler so leaving mid-game never throws away a
+// discovery. It is NOT a game, so it adds nothing to played, the average or the spread, sets no
+// best and never reaches the history; noteUnfinished only counts it for Infinite's DNF bibs.
+// Idempotent per run via runFolded.
 function foldRunProgress() {
   if (devNoLog || runFolded || roundResults.length === 0) return;
   // Sandboxed modes never fold into difficulty stats. Daily is also skipped: it resumes
@@ -19060,7 +19066,7 @@ function foldRunProgress() {
   if (runProgressId && !consumeRunCheckpoint(runProgressId)) return;
   clearRunCheckpoint();
   const partialScore = gameType === "infinite" ? roundResults.length : score;
-  updateStats(partialScore, boardMode(), gameMaxStreak, false);
+  noteUnfinished(partialScore, boardMode());
   foldCatalogue(roundResults.map((correct, i) => ({
     correct,
     title: roundSongs[i] || null,
@@ -35100,7 +35106,7 @@ function devSeedHistory(n = 25) {
 // Infinite runs, spread over both variants so the stats tab's bibs have something to show.
 // Runs get shorter as the difficulty climbs and sudden death is punished hardest, which is
 // the shape a real notebook has. A finished run is logged and recorded the way endGame does
-// it; about one in eight is left part-way, which only folds into the stats (foldRunProgress),
+// it; about one in eight is left part-way, which is only counted (noteUnfinished, as foldRunProgress does),
 // so the bibs' DNF counts and stamp have something to show too.
 function devSeedInfinite(games = 30) {
   const modes = ["relaxed", "easy", "medium", "hard"];
@@ -35111,7 +35117,7 @@ function devSeedInfinite(games = 30) {
     const token = "inf-" + variant + "-" + modes[mi];
     const ceiling = (variant === "sudden" ? 14 : 38) - mi * (variant === "sudden" ? 2.5 : 6);
     const rounds = Math.max(variant === "sudden" ? 1 : 3, Math.round(ceiling * (0.35 + Math.random() * 0.65)));
-    if (Math.random() < 0.125) { updateStats(rounds, token, Math.max(0, rounds - 2), false); continue; }
+    if (Math.random() < 0.125) { noteUnfinished(rounds, token); continue; }
     const d = new Date(now - (games - g) * 9 * 3600 * 1000);
     const right = rounds - (variant === "sudden" ? 1 : 3);
     appendHistory({ s: rounds, c: right, n: rounds, m: token, t: "infinite", d: d.toISOString(), tm: null });

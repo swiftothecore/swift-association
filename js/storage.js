@@ -50,29 +50,38 @@ export function saveStats(s, mode) {
 export function totalPlayed() { return MODE_ORDER.reduce((n, m) => n + loadStats(m).played, 0); }
 
 // bestRun = the game's longest correct-in-a-row (gameMaxStreak); we keep the
-// lifetime max per mode for the "Best in a row" stat.
-// `countBest` (default true) — when false (the run was abandoned part-way), the rounds
-// played still count toward played/average/distribution, but a fragment of a run can't set
-// any "best" (best score, best-in-a-row, or the non-zero-game streak). A hinted run is NOT
-// excluded here: it sets bests like any other, and carries its hint count on the record.
-export function updateStats(gameScore, mode, bestRun, countBest = true) {
+// lifetime max per mode for the "Best in a row" stat. FINISHED runs only: a run left part-way
+// goes through noteUnfinished instead, so played, the average, the score spread and the
+// games-played charms all count games that reached an end. A hinted run is NOT excluded: it
+// sets bests like any other, and carries its hint count on the record.
+export function updateStats(gameScore, mode, bestRun) {
   const s = loadStats(mode);
   s.played += 1;
   s.totalScore += gameScore;
   s.scoreCounts[gameScore] = (s.scoreCounts[gameScore] || 0) + 1;
   s.lastPlayed = new Date().toISOString().slice(0, 10);
-  if (countBest) {
-    s.best = Math.max(s.best, gameScore);
-    s.bestInRow = Math.max(s.bestInRow || 0, bestRun || 0);
-    if (gameScore >= STREAK_THRESHOLD) {
-      s.currentStreak += 1;
-      s.maxStreak = Math.max(s.maxStreak, s.currentStreak);
-    } else {
-      s.currentStreak = 0;
-    }
+  s.best = Math.max(s.best, gameScore);
+  s.bestInRow = Math.max(s.bestInRow || 0, bestRun || 0);
+  if (gameScore >= STREAK_THRESHOLD) {
+    s.currentStreak += 1;
+    s.maxStreak = Math.max(s.maxStreak, s.currentStreak);
+  } else {
+    s.currentStreak = 0;
   }
   saveStats(s, mode);
   return s;
+}
+
+// A run left part-way (quit, or a tab the browser killed). It is not a game: it never touches
+// played, the average or the spread, and a quit's 2 used to drag a /13 average down as if it
+// were a finished 2. It is only counted, with the furthest it got, for Infinite's DNF bibs.
+// Notebooks from before this split still carry their old quits inside played; the Infinite
+// tab recovers those as played minus the logged finishes, and nothing else can tell them apart.
+export function noteUnfinished(score, mode) {
+  const s = loadStats(mode);
+  s.unfinished = (s.unfinished || 0) + 1;
+  s.unfinishedFurthest = Math.max(s.unfinishedFurthest || 0, score || 0);
+  saveStats(s, mode);
 }
 
 /* ---------- Achievements ---------- */
