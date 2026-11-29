@@ -4356,7 +4356,7 @@ function renderSkillsRecap() {
     const up = levelTo[sk.id];
     return `<span class="sr-it${up ? " up" : ""}">` +
       `<span class="sr-ic" style="--skm-ink:rgb(var(--skill-${sk.id}, ${sk.tint}))">${skillMarkHTML(sk.id)}</span>` +
-      `<span class="sr-nm">${escapeHtml(sk.name)}</span>` +
+      `<span class="sr-nm">${glossSkill(sk.id, escapeHtml(sk.name))}</span>` +
       `<span class="sr-xp">+${delta[sk.id]}${up ? ` · lv ${up}` : ""}</span></span>`;
   }).join("");
 
@@ -4366,8 +4366,9 @@ function renderSkillsRecap() {
   // stays one block rather than growing a section of its own.
   const m = res.mastery;
   let mastery;
+  // "mastery" is the coined word on the row, so it alone carries the dots; the level stays plain.
   const mrow = (lab, val, pct, cls) =>
-    `<div class="sr-mrow${cls ? ` ${cls}` : ""}"><span>${lab}</span>` +
+    `<div class="sr-mrow${cls ? ` ${cls}` : ""}"><span>${lab.replace(/^mastery/, glossWord("mastery", "mastery"))}</span>` +
     `<div class="ms-bar sr-mbar${cls === "maxed" ? " maxed" : ""}"><i style="width:${pct}%"></i></div>` +
     `<span>${val}</span></div>`;
   if (masteryMoment) {
@@ -12950,9 +12951,9 @@ function renderChallengesPage() {
       `<div class="mx-tally">${full ? "" : `<span class="sr-only">${defeated}</span>`}${tallyCounterSVG(defeated)}` +
         `<span class="mx-tally-txt"><span class="mx-tally-of">${full ? "all" : "of"} ${CHALLENGES.length} defeated</span>` +
         (full ? "" : `<span class="mx-tally-note">spend a token, defeat the rule, earn another</span>`) + `</span></div>` +
-      `<span class="chall-wallet${tk === 0 ? " is-empty" : ""}" data-gloss="token" title="${escapeHtml("token: " + glossaryDefn("token"))}">` +
+      `<span class="chall-wallet${tk === 0 ? " is-empty" : ""}">` +
         `<span class="chall-wallet-stubs" aria-hidden="true">${walletStubs(tk)}</span>` +
-        `<span class="chall-wallet-cnt"><b>${tk}</b>token${tk === 1 ? "" : "s"}</span></span>` +
+        `<span class="chall-wallet-cnt"><b>${tk}</b>${glossWord("token", `token${tk === 1 ? "" : "s"}`)}</span></span>` +
     `</div>` +
     `<div class="mx-shelf${tapes.length > 4 ? " mx-shelf--many" : ""}" style="--n:${tapes.length}" role="group" aria-label="Challenge tapes by difficulty">${tapes.map(tapeBtn).join("")}</div>` +
     `<div class="mx-jcard mx-jcard--${open.key === "pinned" ? "pin" : "t" + open.key}">` +
@@ -33281,13 +33282,23 @@ function glossTip(slug, inner) {
   return `<span class="gloss-term" data-gloss="${g.slug}" title="${escapeHtml(g.term)}: ${escapeHtml(glossaryDefn(g.slug))}">${inner}</span>`;
 }
 /* A coined WORD, as opposed to a glyph: the same door, dressed in a run of pencil dots so a
-   newcomer can see it means something they can look up. Words only. The tapes and the token
-   wallet stay undotted, because dots under a drawing read as an error state rather than a cue.
+   newcomer can see it means something they can look up. Words only. The tapes and the wallet's
+   ticket stubs stay undotted, because dots under a drawing read as an error state rather than a
+   cue; the wallet's word "token" is dotted instead.
    No title attribute: the tap writes the note, so a hover tooltip would only say it twice. */
 function glossWord(slug, inner) {
   const g = GLOSSARY_BY_SLUG[slug];
   if (!g) return inner;
   return `<span class="gloss-term gloss-word" data-gloss="${g.slug}" role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false">${inner}</span>`;
+}
+/* One skill's name as a coined word. The note writes that skill's own line (SKILLS' blurb, the
+   same one the Mastery page prints) under its name, and "more" opens the glossary's skill entry,
+   which names all five. The skills are not glossary rows of their own: five near-identical rows
+   would bury the page, and the blurb is already the one place each is described. */
+function glossSkill(id, inner) {
+  const sk = SKILL_BY_ID[id];
+  if (!sk || !GLOSSARY_BY_SLUG.skill) return inner;
+  return `<span class="gloss-term gloss-word" data-gloss="skill" data-gloss-skill="${sk.id}" role="button" tabindex="0" aria-haspopup="dialog" aria-expanded="false">${inner}</span>`;
 }
 
 /* The note in place. Tapping a term writes its definition on a slip under it, with the full
@@ -33309,14 +33320,16 @@ function closeGlossNote(refocus = false) {
 function openGlossNote(term, viaKey = false) {
   const slug = term.dataset.gloss, g = GLOSSARY_BY_SLUG[slug];
   if (!g) return;
+  const sk = SKILL_BY_ID[term.dataset.glossSkill];
+  const head = sk ? sk.name : g.term, body = sk ? sk.blurb : glossaryDefn(slug);
   if (glossNoteFor === term) { closeGlossNote(); return; }
   closeGlossNote();
   const n = document.createElement("div");
   n.className = "gloss-note";
   n.setAttribute("role", "dialog");
-  n.setAttribute("aria-label", g.term);
-  n.innerHTML = `<b class="gloss-note-term">${escapeHtml(g.term)}</b>` +
-    `<span class="gloss-note-defn">${escapeHtml(glossaryDefn(slug))}</span>` +
+  n.setAttribute("aria-label", head);
+  n.innerHTML = `<b class="gloss-note-term">${escapeHtml(head)}</b>` +
+    `<span class="gloss-note-defn">${escapeHtml(body)}</span>` +
     `<button type="button" class="gloss-note-more" data-gloss-more="${g.slug}">more in the glossary` +
     `<svg viewBox="0 0 20 10" aria-hidden="true"><use href="#back-arrow"/></svg></button>`;
   document.body.append(n);

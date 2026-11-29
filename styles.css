@@ -14547,7 +14547,7 @@
      a book to come back to, and a tap writes its note in place. The dots are one uneven tile so
      the row never looks ruled, and a mask so they take the page's own soft pencil, day or night.
      :where() keeps the position at zero weight, so the run stamp stays absolute. */
-  .gloss-word { cursor: pointer; display: inline-block; -webkit-tap-highlight-color: transparent; }
+  .gloss-word { cursor: pointer; display: inline-block; white-space: nowrap; -webkit-tap-highlight-color: transparent; }
   :where(.gloss-word) { position: relative; }
   .gloss-word::after {
     content: ""; position: absolute; left: 0; right: 0; bottom: -5px; height: 4px; pointer-events: none;
