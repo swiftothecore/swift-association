@@ -69,21 +69,30 @@ function heartHandsMark(markup, x, y, w, h, fill) {
     .replace("<svg ", `<svg x="${x}" y="${y}" `);
 }
 
-// The rubber stamp pressed across the card's corner ("clean sweep" / "new best"). Sized
-// off the measured text so a two-word stamp and a three-word one both sit in their box.
-// The tilt turns about the box's CENTRE, the way the on-screen .bg-stamp's CSS rotate()
-// does. An SVG rotate() with no centre given turns about the local origin, which after the
-// translate is the box's top-left corner, so the far end of the stamp was swung up by the
-// box's own width — clear of the card on a wide stamp, less so on a narrow one, which is
-// how the same rule produced two different-looking stamps.
+// The rubber stamp pressed into the card's corner ("clean sweep" / "new best"), drawn the way
+// the on-screen .bg-stamp is: the game's rubber-stamp recipe, a 2px rule with a 1px ring inside
+// it, in the stamp red and the patchy ink of index.html's #stampType (repeated here, because
+// this SVG is rasterised on its own and cannot reach the page's filters). Sized off the
+// measured text so a two-word stamp and a three-word one both sit in their box. The tilt
+// turns about the box's CENTRE, the way CSS rotate() does: an SVG rotate() with no centre
+// turns about the translated top-left corner and swings the far end up by the box's width.
+const STAMP_RED = "#a8322e";
 function stamp(text, rightX, topY) {
-  const font = '700 9.5px "Courier Prime", monospace';
-  const tw = measureText(text.toUpperCase(), font) + text.length * 2.2;   // + letter-spacing
-  const bw = tw + 16, bh = 20;
-  return `<g transform="translate(${(rightX - bw).toFixed(1)} ${topY}) rotate(-7 ${(bw / 2).toFixed(1)} ${bh / 2})">` +
-    `<rect width="${bw.toFixed(1)}" height="${bh}" rx="2" fill="none" stroke="rgba(160,62,46,0.6)" stroke-width="1.4"/>` +
-    `<text x="${(bw / 2).toFixed(1)}" y="13.6" text-anchor="middle" font-family="Courier Prime" font-weight="700"` +
-    ` font-size="9.5" letter-spacing="2.2" fill="rgba(160,62,46,0.74)">${esc(text.toUpperCase())}</text>` +
+  const font = '700 11.5px "Courier Prime", monospace';
+  const tw = measureText(text.toUpperCase(), font) + text.length * 2.4;   // + letter-spacing
+  const bw = tw + 20, bh = 26;
+  return `<filter id="bcStampInk" x="-10%" y="-14%" width="120%" height="128%">` +
+      `<feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="1" seed="41" result="speck"/>` +
+      `<feColorMatrix in="speck" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.9 -0.5" result="holes"/>` +
+      `<feComposite in="SourceGraphic" in2="holes" operator="out" result="patchy"/>` +
+      `<feTurbulence type="fractalNoise" baseFrequency="0.055" numOctaves="2" seed="4" result="warp"/>` +
+      `<feDisplacementMap in="patchy" in2="warp" scale="1.1"/></filter>` +
+    `<g transform="translate(${(rightX - bw).toFixed(1)} ${topY}) rotate(-5 ${(bw / 2).toFixed(1)} ${bh / 2})"` +
+      ` opacity="0.9" filter="url(#bcStampInk)">` +
+    `<rect x="1" y="1" width="${(bw - 2).toFixed(1)}" height="${bh - 2}" rx="3" fill="none" stroke="${STAMP_RED}" stroke-width="2"/>` +
+    `<rect x="2.5" y="2.5" width="${(bw - 5).toFixed(1)}" height="${bh - 5}" rx="2" fill="none" stroke="${STAMP_RED}" stroke-width="1"/>` +
+    `<text x="${(bw / 2 + 1).toFixed(1)}" y="17.4" text-anchor="middle" font-family="Courier Prime" font-weight="700"` +
+    ` font-size="11.5" letter-spacing="2.4" fill="${STAMP_RED}">${esc(text.toUpperCase())}</text>` +
   `</g>`;
 }
 
@@ -148,7 +157,7 @@ export function buildBackSVG(meta, fontCss) {
     (meta.aside
       ? `<text x="${titleX}" y="${headTop + 78}" font-family="Courier Prime" font-size="9.5" letter-spacing="1.4"` +
         ` fill="${v.inkSoft}" opacity="0.75">${esc(String(meta.aside).toUpperCase())}</text>` : "") +
-    `<text x="${SR}" y="${headTop + 56}" text-anchor="end" font-family="Caveat" font-weight="700" font-size="52" fill="${v.ink}">` +
+    `<text x="${SR}" y="${headTop + (meta.stamp ? 64 : 56)}" text-anchor="end" font-family="Caveat" font-weight="700" font-size="52" fill="${v.ink}">` +
       `${esc(meta.score)}${meta.scoreSub ? `<tspan font-size="22" fill="${v.inkSoft}">${esc(meta.scoreSub)}</tspan>` : ""}</text>` +
     `<line x1="${SL}" y1="${SY + 120}" x2="${SR}" y2="${SY + 120}" stroke="rgba(43,39,34,0.16)" stroke-width="1.5"/>`;
 
@@ -191,12 +200,10 @@ export function buildBackSVG(meta, fontCss) {
     tracks +
     `<text x="${(SL + SR) / 2}" y="${lastRow + 30}" text-anchor="middle" font-family="Courier Prime" font-size="10"` +
       ` letter-spacing="0.9" fill="${v.inkSoft}">${esc(meta.foot)}</text>` +
-    // The stamp is pressed INSIDE the card's top-right corner, not over its edge. On screen
-    // .bg-stamp's "right:-4px; top:-12px" is read against .bg-back-head, which is the
-    // positioned ancestor and sits inside the card's own padding — so those two negative
-    // numbers still land the stamp well within the card. Measured against the card's outer
-    // edge instead, as this card did, the same numbers hang it off the corner entirely.
-    (meta.stamp ? stamp(meta.stamp, SR + 4, headTop - 12) : "") +
+    // The stamp is pressed INSIDE the card's top-right corner, 8px clear of its edge, as on
+    // screen, and the score steps down out from under it the way .bg-back-score does when the
+    // head carries a stamp.
+    (meta.stamp ? stamp(meta.stamp, SX + SW - 8, headTop - 12) : "") +
     washiTape(W / 2 - 44, SY - 13, 88, 26, -2.4, 0, tintWash(tint, 0.4)) +
     sig +
     `<text x="${SX + SW - 4}" y="${sigY}" text-anchor="end" font-family="Courier Prime" font-size="12"` +

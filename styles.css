@@ -7082,15 +7082,26 @@
   .bg-back-score span { font-size: calc(19px + var(--text-size-adjust)); color: var(--ink-soft); }
   /* the rubber stamp, pressed across the corner of the card */
   .bg-stamp {
-    position: absolute; right: -4px; top: -12px;
-    transform: rotate(-7deg);
-    font-family: var(--type); font-weight: 700; font-size: calc(8.5px + var(--text-size-adjust)); letter-spacing: 2.2px;
+    position: absolute; right: -12px; top: -9px;
+    transform: rotate(-5deg);
+    font-family: var(--type); font-weight: 700; font-size: calc(11.5px + var(--text-size-adjust)); letter-spacing: 2.4px;
     text-transform: uppercase; font-style: normal; white-space: nowrap;
-    /* Stamp red, taken from --red-pen rather than written out, so the ink the page is using is
-       the ink the stamp is pressed in — the same swap the guest shelf's COMING SOON took. */
-    color: color-mix(in srgb, var(--red-pen) 80%, transparent); padding: 3px 7px;
-    border: 1.4px solid color-mix(in srgb, var(--red-pen) 65%, transparent); border-radius: 2px;
+    /* The game's rubber-stamp recipe (a 2px rule with a 1px inset ring, as on .rarity-stamp and
+       the forms' stamps) in #stampType's patchy ink. It was 8.5px type in a 1.4px rule at 65%,
+       which read as a typed label rather than something pressed on. Stamp red is --red-pen
+       rather than a literal, so the ink the page is using is the ink the stamp is pressed in.
+       The offsets are read against .bg-back-head, which sits inside the card's padding, so
+       right:-12px and top:-9px reach into that padding and stop short of the card's edge: the
+       turned corners stay on the card at every width and text size (measured with the larger
+       CLEAN SWEEP at large text). Hanging it over the edge puts ink on the desk. */
+    color: var(--red-pen); padding: 5px 9px 4px 11px;
+    border: 2px solid currentColor; border-radius: 3px; box-shadow: inset 0 0 0 1px currentColor;
+    filter: url(#stampType); opacity: 0.9; mix-blend-mode: multiply;
   }
+  :root[data-theme="dark"] .bg-stamp { mix-blend-mode: normal; }
+  /* The score steps down out from under a stamp. Centred in the head it sits exactly where the
+     stamp's lower edge lands, so a stamped run takes it a little lower instead. */
+  .bg-back-head:has(.bg-stamp) .bg-back-score { margin-top: 24px; }
   /* The heading over the listing, and on a long run the controls that change which ten pages
      are under it. A row rather than a block for that reason alone: the arrows say which ten,
      and the words beside them say which ten, so they are one thing. */
@@ -7374,7 +7385,12 @@
     .bg-back-kicker { display: none; }
     .bg-back-name { font-size: calc(21px + var(--text-size-adjust)); }
     .bg-back-score { font-size: calc(34px + var(--text-size-adjust)); }
-    /* The copy mark comes in a size, and the small print gives back the padding it was
+    /* The stamp gets a strip of its own above the head. At this width a long game name
+       (Who Held The Pen, or most of them at large text) runs under it otherwise, and the card's
+       padding is too thin here to pull the stamp in as far as on a wide screen. */
+    .bg-back-head:has(.bg-stamp) { padding-top: 32px; }
+    .bg-back-head:has(.bg-stamp) .bg-back-score { margin-top: 0; }
+    .bg-stamp { right: -6px; top: -6px; font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 2.1px; } and the small print gives back the padding it was
        holding: on a phone the card is narrow enough that the two together wrap the footer
        onto a second line. */
     .bg-back-copy { width: 26px; height: 24px; }
