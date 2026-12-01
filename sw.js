@@ -42,7 +42,7 @@
  * Paths are relative so the worker works at the site root (swiftassociation.com)
  * and under any project subpath, without hardcoding the origin.
  */
-const CACHE = "stta-v870";
+const CACHE = "stta-v871";
 const GUEST_CACHE = "stta-guests";
 const guestRoot = new URL("data/guests/", self.registration.scope);
 const isGuest = (url) => url.origin === guestRoot.origin &&
@@ -161,10 +161,13 @@ const ASSETS = [
   // The desk beads spell a song the date picks, the same way.
   "js/beads.js",
   "js/floss.js",
-  // The polaroid and sticker artwork. app.js imports both at load, so an uncached copy
-  // breaks a cold offline start rather than just the keepsakes drawer.
+  // The polaroids: their names, which app.js imports at load, so an uncached copy breaks a cold
+  // offline start; and their pictures and the desk's birthday prints, which it imports only when
+  // one is about to be shown (loadPolaroidArt, loadDayPrints). Those two are kept here anyway,
+  // so a notebook that went offline before it ever opened the drawer still has them.
+  "js/polaroidlist.js",
   "js/polaroids.js",
-  "js/dayprints.js",   // the albums' birthday prints for the desk, imported at load the same way
+  "js/dayprints.js",
   "js/deskprint.js",
   "js/snowcap.js",
   "js/snowlines.js",

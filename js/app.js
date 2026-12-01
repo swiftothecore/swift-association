@@ -81,8 +81,9 @@ import {
 import { SONG_PENS } from "./pens.js";
 import { tapeVars } from "./tapeprints.js";
 import { drawRandom, poolSummary } from "./random.js";
-import { POLAROIDS, POLAROID_BY_ID } from "./polaroids.js";
-import { DAY_PRINTS } from "./dayprints.js";
+// The polaroids' names only: their pictures (js/polaroids.js) and the desk's birthday prints
+// (js/dayprints.js) are imported when first wanted, by loadPolaroidArt and loadDayPrints.
+import { POLAROIDS, POLAROID_BY_ID } from "./polaroidlist.js";
 import { dealPrint, sheetStage, creaseSvg, deskHangerSVG, smooth } from "./deskprint.js";
 import { laySnowCaps, clearSnowCaps } from "./snowcap.js";
 import { albumDots, hasTone } from "./albumdots.js";
@@ -4225,7 +4226,7 @@ function foundRecapHTML(items) {
   const chips = items.map((f, i) => {
     const art = f.kind === "sticker"
       ? stickerMarkup(f.sticker, false)
-      : `<span class="pol-thumb" aria-hidden="true"><span class="pol-thumb-art">${polaroidArt(f.art)}` +
+      : `<span class="pol-thumb" aria-hidden="true"><span class="pol-thumb-art" data-pol="${f.id}">${polaroidArt(f.art)}` +
         (f.state === "developed" ? "" : `<span class="pol-thumb-veil"></span>`) + `</span></span>`;
     const tip = f.how ? ` data-tip="${escapeHtml(f.how)}" data-tip-delay="120"` : "";
     const label = `${f.name} · ${f.kind}`;
@@ -6201,7 +6202,28 @@ function polaroidHTML(photo, caption, opts = {}) {
     `<span class="pol-lip">add a photo</span></span>`;
 }
 
-/* ---------- Keepsakes: the collectible polaroid set (see js/polaroids.js) ---------- */
+/* ---------- Keepsakes: the collectible polaroid set (see js/polaroidlist.js) ---------- */
+// The pictures are a megabyte the game does not need to start, so they come in on their own
+// (js/polaroidlist.js says why), asked for by whatever is about to show one: the desk, an
+// unlock, a notebook that already owns some once the page is idle. When they land, everything
+// that may have drawn an empty frame meanwhile is drawn again: the drawer and the desk through
+// refreshKeepsakes, and any toast or results thumb, which carry their id as data-pol. A failed
+// import (offline before the worker has precached it) settles the same way, so nothing waiting
+// on it hangs or asks again; the frames stay empty until the next visit.
+let polaroidArtLoaded = false, polaroidArtLoading = null;
+function loadPolaroidArt() {
+  polaroidArtLoading ||= import("./polaroids.js")
+    .catch((e) => console.warn("polaroid art failed to load", e))
+    .then(() => {
+      polaroidArtLoaded = true;
+      document.querySelectorAll(".pol-thumb-art[data-pol]").forEach((el) => {
+        const art = POLAROID_BY_ID[el.dataset.pol]?.art;
+        if (art && !el.querySelector("svg")) el.insertAdjacentHTML("afterbegin", polaroidArt(art));
+      });
+      refreshKeepsakes();
+    });
+  return polaroidArtLoading;
+}
 // A polaroid develops like real instant film: a grey-green murk on unlock, the photo coming
 // up through it over POLAROID_DEVELOP_MS (13 min). "developed" is DERIVED from the stored unlock time at
 // render, never a running timer — so it survives reloads/closes and self-heals.
@@ -6256,6 +6278,7 @@ function earnPolaroid(id) {
   earned[id] = new Date().toISOString();
   saveKeepsakes(earned);
   newlyFound.push({ kind: "polaroid", id });
+  if (!polaroidArtLoaded) loadPolaroidArt();
   if (!dailyResultIsSealed()) showKeepsakeToast(p);
   updateKeepsakesNav();
   refreshKeepsakes();                                // if the wall is open, show it developing
@@ -6277,7 +6300,7 @@ function showKeepsakeToast(p) {
   const t = document.createElement("div");
   t.className = "toast toast-keepsake";
   if (p.how) { t.setAttribute("data-tip", p.how); t.setAttribute("data-tip-delay", "500"); }
-  const thumb = `<span class="pol-thumb" aria-hidden="true"><span class="pol-thumb-art">${polaroidArt(p.art)}` +
+  const thumb = `<span class="pol-thumb" aria-hidden="true"><span class="pol-thumb-art" data-pol="${p.id}">${polaroidArt(p.art)}` +
     `<span class="pol-thumb-veil"></span></span></span>`;
   t.innerHTML = thumb +
     `<div><div class="t-label">new keepsake</div>` +
@@ -6611,7 +6634,18 @@ function deskNow(earned = loadKeepsakes()) {
 // Her own birthday has no album, and her name is the debut's title, so its print is keyed
 // "birthday". It is captioned like a card instead: the margin note's headline ("Happy 37th
 // birthday, Taylor") is too long for the print's lip, which is cut to one line.
+// The prints themselves are a few days' worth of a year, so they are fetched only on a day the
+// margin marks, by renderDeskPrint before it works the desk out. Until they are in, no day has a
+// print. A failed import settles as an empty set, for the same reason as loadPolaroidArt.
+let DAY_PRINTS = null, dayPrintsLoading = null;
+function loadDayPrints() {
+  dayPrintsLoading ||= import("./dayprints.js")
+    .then((m) => m.DAY_PRINTS, (e) => { console.warn("day prints failed to load", e); return {}; })
+    .then((prints) => { DAY_PRINTS = prints; });
+  return dayPrintsLoading;
+}
 function dayPrintOn(dateKey) {
+  if (!DAY_PRINTS) return null;
   const note = anniversaryNote(dateKey, TS_MILESTONES);
   const born = TS_MILESTONES.find((m) => m.md === dateKey.slice(5) && m.kind === "birthday");
   if (born) {
@@ -6630,6 +6664,13 @@ function deskPlaceBall() {
 async function renderDeskPrint(force = false) {
   if (!deskWired || deskOpening || document.body.classList.contains("in-game")) return;
   if (!deskShows()) { document.body.removeAttribute("data-desk-print"); closeDeskMenu(); deskShown = ""; return; }
+  // Fetch whatever this desk could be about to show before working out what it shows: the
+  // polaroids' pictures once one is owned, and the day prints on a marked day once the ball is
+  // open. Then start again from the top, since the page may have moved on while it waited.
+  const waits = [];
+  if (!polaroidArtLoaded && Object.keys(loadKeepsakes()).length) waits.push(loadPolaroidArt());
+  if (!DAY_PRINTS && loadDeskPrint().opened && anniversaryNote(todayKey(), TS_MILESTONES)) waits.push(loadDayPrints());
+  if (waits.length) { await Promise.all(waits); return renderDeskPrint(force); }
   const now = deskNow(), print = $("deskPrint");
   document.body.setAttribute("data-desk-print", now.phase);
   const shown = [now.phase, now.id, now.face, now.level, now.creased].join("|");
@@ -33548,7 +33589,9 @@ const GLOSS_PLATES = [
     art: () => {
       const stickers = loadStickers(), found = loadKeepsakes();
       const st = glossMet("sticker") && STICKERS.find((s) => stickers[s.id]);
-      const pol = glossMet("polaroid") && POLAROIDS.find((p) => found[p.id]);
+      // Only a polaroid whose picture is in (loadPolaroidArt); a notebook that owns one has it
+      // fetching from the moment the page went idle, so this is a guard, not a wait.
+      const pol = glossMet("polaroid") && POLAROIDS.find((p) => found[p.id] && p.art);
       return `<div class="pl-collect">` +
         `<div class="pl-cell pl-charm">${charmMarkup("locket", "var(--ach-th-lyricist)", "gloss-charm")}</div>` +
         (st ? `<div class="pl-cell pl-sticker">${stickerMarkup(st)}</div>` : "") +
@@ -39846,6 +39889,14 @@ async function init() {
     });
   } catch (err) {
     showLoadError(err);
+  }
+
+  // A notebook that owns a polaroid will want its picture sooner or later (the drawer, the
+  // collection plate), so fetch the pictures once the page has settled rather than on first ask.
+  // A fresh notebook owns none and fetches nothing until it earns one.
+  if (Object.keys(loadKeepsakes()).length) {
+    const idle = window.requestIdleCallback || ((fn) => setTimeout(fn, 1500));
+    idle(() => loadPolaroidArt(), { timeout: 4000 });
   }
 
   // Dev cheats panel — only loaded behind the ?dev flag, so it costs nothing in
