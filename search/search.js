@@ -309,19 +309,29 @@ function fuzzyTermRanges(line, term) {
 // Substring ("letters inside a word") match: the query letters appearing consecutively
 // anywhere inside a single word — test in pro⟨test⟩ed. This is deliberately NOT a game-valid
 // match (the game only counts whole words and their forms), so it's a wordplay/curiosity
-// tool and the UI labels it as such. Scoped to one token so it never runs across a space,
-// and it returns just the matched letters' range (not the whole word) so the mark is tight.
+// tool and the UI labels it as such. It returns just the matched letters' range (not the
+// whole word) so the mark is tight.
+// A phrase is held against runs of as many consecutive words as it has, the way fuzzy holds
+// one, so "ove sto" sits inside "love story". Scoped to single tokens, a query with a space in
+// it could never match at all, and the loosest mode found nothing for a phrase stem and exact
+// both find. A run only claims a match that starts in its first word and ends in its last, so
+// each occurrence is counted by exactly one run.
 function containsTermRanges(line, term) {
   const { ql } = term;
   const ranges = [];
   if (!ql) return ranges;   // all punctuation ("--"): an empty needle sits inside every word
-  for (const tok of tokensForLine(line)) {
-    const token = tok.text;
+  const tokens = tokensForLine(line);
+  const n = ql.split(" ").length;
+  for (let i = 0; i + n <= tokens.length; i++) {
+    const first = tokens[i], last = tokens[i + n - 1];
+    const text = n === 1 ? first.text : tokens.slice(i, i + n).map((t) => t.text).join(" ");
+    const lastFrom = text.length - last.text.length;   // where the last word starts in `text`
     let from = 0;
-    while (from <= token.length - ql.length) {
-      const idx = token.indexOf(ql, from);
-      if (idx < 0) break;
-      ranges.push({ start: tok.start + idx, len: ql.length, score: 1 });
+    while (from <= text.length - ql.length) {
+      const idx = text.indexOf(ql, from);
+      if (idx < 0 || idx >= first.text.length) break;
+      const end = idx + ql.length;
+      if (end > lastFrom) ranges.push({ start: first.start + idx, len: last.start + end - lastFrom - (first.start + idx), score: 1 });
       from = idx + 1;
     }
   }
