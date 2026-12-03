@@ -3364,7 +3364,7 @@ function statsBibHTML(e, hero, tilt) {
     strip.push(hero ? `SET ${+d} ${STATS_MONTHS[+m - 1]} ${y}` : `${+d} ${STATS_MONTHS[+m - 1]}`);
   }
   const mode = MODES[e.mode].label;
-  const said = `${mode}, ${race.name.toLowerCase()}: ` + (finished ? `furthest ${e.best} ${e.best === 1 ? "page" : "pages"}` : `furthest ${number} pages, never finished`) +
+  const said = `${mode}, ${race.name.toLowerCase()}: ` + (finished ? `furthest ${e.best} ${e.best === 1 ? "page" : "pages"}` : `furthest ${number} ${number === 1 ? "page" : "pages"}, never finished`) +
     `, ${e.played} ${e.played === 1 ? "run" : "runs"}${e.dnf ? `, ${e.dnf} left part-way` : ""}`;
   return `<div class="stp-item ${hero ? "stp-w4 stp-o0" : "stp-w2 stp-o2"}" style="--r:${tilt}deg">` +
     `<div class="stp-bib${hero ? " is-hero" : ""}${finished ? "" : " is-dnf"}" style="--bib:${RECORD_PRINT[e.mode]}" role="img" aria-label="${said}">` +
