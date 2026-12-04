@@ -85,7 +85,7 @@ import { drawRandom, poolSummary } from "./random.js";
 // (js/dayprints.js) are imported when first wanted, by loadPolaroidArt and loadDayPrints.
 import { POLAROIDS, POLAROID_BY_ID } from "./polaroidlist.js";
 import { dealPrint, sheetStage, creaseSvg, deskHangerSVG, smooth } from "./deskprint.js";
-import { laySnowCaps, clearSnowCaps } from "./snowcap.js";
+import { laySnowCaps, clearSnowCaps, snowCapsStale } from "./snowcap.js";
 import { albumDots, hasTone } from "./albumdots.js";
 import { STICKERS, STICKER_BY_ID, stickerArt } from "./stickers.js";
 import { showCover, placeCoverStickers, sweepStickerHolo } from "./stickercover.js";
@@ -949,7 +949,10 @@ function refreshSnow() { if (snowActive()) startSnow(); else stopSnow(); paintWe
    and for the front page's entrance to finish (its top edge holds snow, and snow on a page
    that is still fading in floats over nothing). It runs when something changes, never on a
    frame: the date, the setting, the theme, a resize, the front page coming back, the ball
-   opening. */
+   opening, the beads being spilled. And when anything it sits on has moved without a resize
+   event (a scrollbar arriving, the cover opening into the board, the wordmark's font settling):
+   a ResizeObserver hears the page change size and asks snowCapsStale, which only reads, and the
+   snow is laid again only if something has actually come out from under it. */
 let snowCapPending = null, snowCapResize = null, snowCapResizeBound = false;
 function snowCapDay() {
   if (settings.settledSnow === false) return 0;
@@ -961,6 +964,14 @@ function refreshSnowCaps(opts = {}) {
   if (!snowCapResizeBound) {
     snowCapResizeBound = true;
     window.addEventListener("resize", () => { clearTimeout(snowCapResize); snowCapResize = setTimeout(refreshSnowCaps, 200); });
+    const check = () => { if (!snowCapPending && snowCapsStale()) refreshSnowCaps(); };
+    // The root's box is the viewport less any scrollbar, so it changes when one comes or goes.
+    if ("ResizeObserver" in window) {
+      const ro = new ResizeObserver(check);
+      for (const el of [document.documentElement, document.querySelector(".app"), $("screen-start"), document.querySelector("header.title h1"), $("deskPrint")]) if (el) ro.observe(el);
+    }
+    // the front page's entrance slides it up without changing its size
+    $("screen-start")?.addEventListener("animationend", (e) => { if (e.target === e.currentTarget) check(); });
   }
   if (snowCapPending) { snowCapPending.settle.push(...(opts.settle || [])); return; }
   snowCapPending = { settle: [...(opts.settle || [])] };
@@ -16683,6 +16694,7 @@ async function loadData() {
   // Spill the desk beads, the same way and for the same reason.
   try { (await import("./beads.js")).install(taylorCorpus.allSongs); }
   catch (e) { console.warn("desk beads failed to load", e); }
+  refreshSnowCaps();   // the beads hold snow once they are on the desk, and they arrive after the first lay
 }
 
 /* ---------- The corpus (which catalogue the game is currently playing) ----------

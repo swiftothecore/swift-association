@@ -107,44 +107,80 @@ function turnedTop(el, cs, step) {
   return pts;
 }
 
-function outlines(doc, lines) {
+// Which things hold snow right now, each with its box. READ ONLY, and cheap: one box read per
+// item and nothing else, because snowCapsStale runs this every time the page changes size.
+function holders(doc) {
   const out = [];
-  const fromLines = (name, el, pts, depth, extra) => {
+  const add = (name, el, kind, extra) => {
     const r = el.getBoundingClientRect();
-    if (!r.width || !pts) return;
-    const step = Math.max(0.5, (pts[1][0] - pts[0][0]) * r.width);
-    out.push({ name, el, depth, step, ...extra, pts: pts.map(([fx, fy]) => [r.left + fx * r.width, fy == null ? null : r.top + fy * r.height]) });
+    if (r.width) out.push({ name, el, kind, r, ...extra });
   };
-  for (const sel of BAKED) { const el = doc.querySelector(sel); if (el) fromLines(sel, el, lines[sel], DEPTH[sel]); }
+  for (const sel of BAKED) { const el = doc.querySelector(sel); if (el) add(sel, el, "baked"); }
   // The lettering was traced on one line, about 7.4 times as wide as it is tall. If the
   // wordmark ever wraps or reflows its letters no longer sit where the outline says, so it
   // goes bare rather than wearing snow in the wrong places.
   const h1 = doc.querySelector("header.title h1"), hr = h1?.getBoundingClientRect();
-  if (hr?.height && Math.abs(hr.width / hr.height / 7.4 - 1) < 0.12) fromLines("wordmark", h1, lines.wordmark, DEPTH.wordmark, { text: true });
-  // the bead discs, each the top half of its own box
-  doc.querySelectorAll('.di-beads-r use[href="#bdDisc"]').forEach((u, i) => {
-    const r = u.getBoundingClientRect();
-    if (!r.width) return;
-    const rx = r.width / 2, ry = r.height / 2, cx = r.left + rx, cy = r.top + ry, pts = [];
-    for (let x = r.left; x <= r.right; x += 1) { const k = (x - cx) / rx; pts.push([x, cy - ry * Math.sqrt(Math.max(0, 1 - k * k))]); }
-    out.push({ name: "bead" + i, el: u, depth: DEPTH.bead, step: 1, pts });
-  });
+  if (hr?.height && Math.abs(hr.width / hr.height / 7.4 - 1) < 0.12) add("wordmark", h1, "baked", { text: true });
+  // The bead discs, once js/beads.js has spilled the day's handful. Before that the strand holds
+  // one placeholder disc, hidden, and snow laid on it hangs in the air over nothing.
+  if (doc.querySelector(".di-beads-r svg.is-spilled")) {
+    doc.querySelectorAll('.di-beads-r use[href="#bdDisc"]').forEach((u, i) => add("bead" + i, u, "bead"));
+  }
   // the print, once the ball has opened
   const print = doc.getElementById("deskPrint");
-  if (doc.body.dataset.deskPrint === "out" && print?.firstElementChild && print.offsetWidth) {
-    out.push({ name: "print", el: print, depth: DEPTH.print, step: 2, pts: turnedTop(print, getComputedStyle(print), 2) });
-  }
+  if (doc.body.dataset.deskPrint === "out" && print?.firstElementChild && print.offsetWidth) add("print", print, "print");
   // the front page's top edge (its canvas is hidden by CSS whenever another page is up)
   const start = doc.getElementById("screen-start");
-  if (start?.classList.contains("active")) {
-    const r = start.getBoundingClientRect();
-    if (r.width) out.push({ name: "card", el: start, depth: DEPTH.card, step: 2, pts: roundedTop(r, parseFloat(getComputedStyle(start).borderTopLeftRadius) || 0, 2) });
-  }
+  if (start?.classList.contains("active")) add("card", start, "rounded", { step: 2 });
+  // A button holds snow only where it is drawn as a thing with a top: on a phone the corner
+  // links turn into a bar of bare words, and snow on their boxes floats over the paper.
   for (const el of doc.querySelectorAll("#settingsGear, #soundGear, #keepsakesGear, #weatherGear, .corner-link")) {
-    const r = el.getBoundingClientRect();
-    if (r.width) out.push({ name: "btn-" + (el.id || out.length), el, depth: DEPTH.button, step: 1, pts: roundedTop(r, parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, 1) });
+    if (drawn(getComputedStyle(el))) add("btn-" + (el.id || out.length), el, "rounded", { step: 1 });
   }
   return out;
+}
+
+function drawn(cs) {
+  const seen = (c) => !/^(transparent|rgba\(.*,\s*0\))$/.test(c);
+  return cs.backgroundImage !== "none" || seen(cs.backgroundColor) ||
+    (parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== "none" && seen(cs.borderTopColor));
+}
+
+// The front page's top edge sits a little under the tagline, closer still on a phone, and a
+// drift as deep as the desk props' would bury the bottom of that line. So the edge's pile is
+// sized to the room above it, and `ceil` stops any single lump from rising into the type.
+function cardRoom(doc, r) {
+  // the lowest of the header and what is in it, since the tagline hangs out of the header's box
+  const head = doc.querySelector("header.title");
+  if (!head) return Infinity;
+  let bottom = -Infinity;
+  for (const el of [head, ...head.children]) {
+    if (el.classList.contains("snowcap")) continue;
+    const b = el.getBoundingClientRect();
+    if (b.height) bottom = Math.max(bottom, b.bottom);
+  }
+  return bottom === -Infinity ? Infinity : r.top - bottom - 1.5;
+}
+
+function outlines(hs, lines, doc) {
+  return hs.map((h) => {
+    const { name, el, r } = h;
+    if (h.kind === "baked") {
+      const pts = lines[name];
+      if (!pts) return null;
+      const step = Math.max(0.5, (pts[1][0] - pts[0][0]) * r.width);
+      return { name, el, r, depth: DEPTH[name], step, text: h.text, pts: pts.map(([fx, fy]) => [r.left + fx * r.width, fy == null ? null : r.top + fy * r.height]) };
+    }
+    if (h.kind === "bead") {   // each the top half of its own box
+      const rx = r.width / 2, ry = r.height / 2, cx = r.left + rx, cy = r.top + ry, pts = [];
+      for (let x = r.left; x <= r.right; x += 1) { const k = (x - cx) / rx; pts.push([x, cy - ry * Math.sqrt(Math.max(0, 1 - k * k))]); }
+      return { name, el, r, depth: DEPTH.bead, step: 1, pts };
+    }
+    if (h.kind === "print") return { name, el, r, depth: DEPTH.print, step: 2, pts: turnedTop(el, getComputedStyle(el), 2) };
+    const ceil = name === "card" ? Math.max(0, cardRoom(doc, r)) : Infinity;
+    const depth = name === "card" ? Math.min(DEPTH.card, ceil / 1.4) : DEPTH.button;
+    return { name, el, r, depth, ceil, step: h.step, pts: roundedTop(r, parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, h.step) };
+  }).filter(Boolean);
 }
 
 /* ---------- the caps ---------- */
@@ -197,7 +233,7 @@ function caps(outline, g) {
       for (let k = -R; k <= R; k++) { const j = i + k; if (j < 0 || j >= n || d[j] < 0.2) continue; const ww = R + 1 - Math.abs(k); s += top[j] * ww; w += ww; }
       return w ? s / w : top[i];
     });
-    d = d.map((v, i) => (v < 0.2 ? v : clamp(r[i][1] - topS[i], v * 0.55, v * 1.5)));
+    d = d.map((v, i) => Math.min(outline.ceil ?? Infinity, v < 0.2 ? v : clamp(r[i][1] - topS[i], v * 0.55, v * 1.5)));
     let seg = [];
     for (let i = 0; i < n; i++) {
       if (d[i] > 0.35) seg.push({ x: r[i][0], y: r[i][1], d: d[i] });
@@ -250,6 +286,34 @@ function slotFor(o) {
 
 export function clearSnowCaps(doc = document) {
   doc.querySelectorAll("canvas.snowcap").forEach((c) => c.remove());
+  laid = null;
+}
+
+/* ---------- keeping it where it landed ----------
+   Each canvas is placed once, against where its item stood at that moment, and nothing about a
+   canvas follows its item afterwards. Plenty moves an item without a resize event: a scrollbar
+   coming or going on a machine whose scrollbars take up room (most of Windows, a Mac with a
+   mouse plugged in) shifts everything on the right of the desk by its width; the closed cover
+   turning into the open notebook reshapes the front page; the beads are spilled after the snow
+   is first laid on a slow load. So the lay remembers what held snow and where each item sat
+   against its own canvas, and snowCapsStale says whether any of that has changed since. It only
+   reads, so app.js can ask it whenever the page changes size and re-lay only when it says so. */
+let laid = null;
+const SLACK = 0.5;   // px; half a pixel is the most an item can sit off its snow
+
+export function snowCapsStale(doc = document) {
+  if (!laid) return false;
+  const hs = holders(doc);
+  if (hs.map((h) => h.name).join() !== laid.names) return true;
+  for (const e of laid.items) {
+    if (!e.cv.isConnected) return true;
+    const c = e.cv.getBoundingClientRect();
+    if (!c.width) continue;   // put away by the stylesheet (the front page behind another page)
+    const r = e.el.getBoundingClientRect();
+    if (Math.abs(r.left - c.left - e.dx) > SLACK || Math.abs(r.top - c.top - e.dy) > SLACK ||
+        Math.abs(r.width - e.w) > SLACK || Math.abs(r.height - e.h) > SLACK) return true;
+  }
+  return false;
 }
 
 // Lay the snow for `day` of December (0 clears it). `settle` names items whose snow drifts in
@@ -265,15 +329,16 @@ export function laySnowCaps(day, { settle = [], lines = SNOW_LINES, doc = docume
 
   // 1. read
   const jobs = [];
+  const hs = g ? holders(doc) : [];
   if (g) {
-    const all = outlines(doc, lines);
+    const all = outlines(hs, lines, doc);
     const beads = all.filter((o) => o.name.startsWith("bead"));
     const groups = all.filter((o) => !o.name.startsWith("bead")).map((o) => [o]);
     if (beads.length) groups.push(beads);   // the beads share one canvas beside their strand
     for (const group of groups) {
-      const merged = { ...group[0], name: group.length > 1 ? "beads" : group[0].name, segs: group.flatMap((o) => caps(o, g)) };
+      const merged = { ...group[0], name: group[0].name.startsWith("bead") ? "beads" : group[0].name, segs: group.flatMap((o) => caps(o, g)) };
       const slot = slotFor(merged);
-      if (slot) jobs.push({ name: merged.name, segs: merged.segs, ...slot });
+      if (slot) jobs.push({ name: merged.name, segs: merged.segs, members: group, ...slot });
     }
   }
   const t1 = now();
@@ -322,5 +387,11 @@ export function laySnowCaps(day, { settle = [], lines = SNOW_LINES, doc = docume
     // even in a tab nobody is looking at and can never be left stuck invisible.
     if (settle.includes(j.name) && !still) j.cv.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 2600, delay: 500, easing: "ease-in", fill: "backwards" });
   }
+  // Where each item stood against its canvas, from the boxes already read: the canvas went in at
+  // its box, so nothing has to be read back after the write.
+  if (g) laid = {
+    names: hs.map((h) => h.name).join(),
+    items: jobs.flatMap((j) => j.members.map((o) => ({ el: o.el, cv: j.cv, dx: o.r.left - j.box.left, dy: o.r.top - j.box.top, w: o.r.width, h: o.r.height }))),
+  };
   return { read: t1 - t0, paint: t2 - t1, write: now() - t2, canvases: jobs.length };
 }
