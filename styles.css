@@ -14600,6 +14600,7 @@
   }
   .gloss-note.is-above::before { top: auto; bottom: -7px; transform: rotate(225deg); }
   .howto-door { margin: 12px 0 0; font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust)); }
+  .howto-door-page { font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
 
   /* HOW TO PLAY — the leafed card stack. It borrows the charm keepsake's corner arrows wholesale
      (same .ach-latest-nav classes, same inked glyph) with one deliberate difference: there they

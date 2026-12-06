@@ -34070,9 +34070,11 @@ const HOWTO_PAGES = [
     // finished learning the game and is now curious about it. It is the page's only door — there
     // is no link to it from the front page and no badge — so a player who never reads this far
     // simply never meets it, which is the intention.
+    // Each door leads with the page's own name: the phrase alone was a riddle, and a newcomer
+    // couldn't tell a definitions page from a list of retired features until they'd clicked.
     doors: [
-      { label: "the notebook's own words", to: "glossary" },
-      { label: "what used to be here", to: "graveyard" },
+      { page: "glossary", label: "the notebook's own words", to: "glossary" },
+      { page: "graveyard", label: "what used to be here", to: "graveyard" },
     ],
   },
 ];
@@ -34100,7 +34102,7 @@ function renderHowTo() {
           (page.legend ? ruleLegendMarkup() : "") +
           `<p class="howto-note">${note}</p>` +
           (page.doors || []).map((d) => `<p class="howto-door"><button type="button" class="gloss-jump" ` +
-            `data-howto-door="${d.to}">${escapeHtml(d.label)}${CTA_ARROW}</button></p>`).join("") +
+            `data-howto-door="${d.to}"><b class="howto-door-page">${escapeHtml(d.page)}</b> · ${escapeHtml(d.label)}${CTA_ARROW}</button></p>`).join("") +
         `</div>` +
       `</div>` +
       `<button type="button" class="ach-latest-nav ach-latest-prev" data-howto-prev` +
