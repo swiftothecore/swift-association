@@ -4574,6 +4574,10 @@ const SEALED_WAX = `<svg class="sealed-wax" viewBox="0 0 32 32" aria-hidden="tru
   `<path class="wx" d="M16.6 1.4C19.8 2 21.6.9 24.2 2.9 26.6 4.7 29.4 5.6 30.2 8.9 31 11.9 30.7 13.9 30.8 16.9 30.5 20.3 30.2 23 27.8 25.7 25.4 28.6 22.8 30.1 18.9 30.6 15.7 31.1 13.2 30.8 10.1 29.4 6.9 28.1 4.6 26.6 2.9 23.2 1.4 20.2 1 17.5 1.4 14.3 1.9 10.4 3.1 7.9 5.8 5.4 8.6 2.5 12.5.9 16.6 1.4Z"/>` +
   `<path class="wx-rim" d="M16 5.6C21.9 5.5 26.6 10 26.7 16 26.8 21.9 22.2 26.6 16.2 26.7 10.2 26.8 5.5 22.2 5.4 16.2 5.3 10.3 10 5.7 16 5.6Z"/>` +
   `<use class="wx-mark" href="#theme-secret" x="7" y="6.4" width="18" height="18"/></svg>`;
+/* A folded heading's receipt when some of its charms are secret: what the grid draws, then the
+   sealed ones in the sealed tile's own word. It was "18+6", which read as arithmetic to anyone
+   who had not yet worked out that the second number was the locked drawer's. */
+function achSealedReceipt(shown, sealed) { return `${shown} · ${sealed} sealed`; }
 function achSealedStubHTML(themeId, n) {
   const plural = n === 1 ? "charm" : "charms";
   return `<button type="button" class="ach ach-sealed" data-ach-sealed="${themeId}"` +
@@ -4879,7 +4883,7 @@ function renderAchievementsPage() {
     const famShown = drawn.reduce((n, d) => n + d.members.length, 0);
     const famSealed = drawn.reduce((n, d) => n + achSealedInTheme(d.g.id), 0);
     html += achFamilyDividerHTML(f, folded.includes(famFoldKey(f.id)),
-      famSealed ? `${famShown}+${famSealed}` : `${famShown}`);
+      famSealed ? achSealedReceipt(famShown, famSealed) : `${famShown}`);
     html += `<div class="ach-fam-body${folded.includes(famFoldKey(f.id)) ? " ach-fam-body--folded" : ""}"` +
       ` id="achFamilyBody-${f.id}">`;
     drawn.forEach(({ g, members }) => {
@@ -4896,7 +4900,7 @@ function renderAchievementsPage() {
       // The folded receipt counts what the open grid actually shows, sealed slot included,
       // so shutting a section never quietly drops a charm the player was just told about.
       html += achSectionHTML(g.id, g.label, mark, tiles,
-        sealed ? `${members.length}+${sealed}` : members.length,
+        sealed ? achSealedReceipt(members.length, sealed) : members.length,
         folded.includes(g.id), ` style="--group:${ACH_GROUP_COLORS[g.id]}"`);
     });
     html += `</div>`;

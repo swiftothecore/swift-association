@@ -14876,7 +14876,7 @@
      tab has the real fractions sitting a few rows below it and does not need a second one. */
   .ach-fam-count {
     flex: none; font-family: var(--type); font-size: calc(9.5px + var(--text-size-adjust));
-    letter-spacing: 0.5px; color: var(--fam);
+    letter-spacing: 0.5px; color: var(--fam); white-space: nowrap;
     max-width: 0; overflow: hidden; opacity: 0;
     /* A zero-width box still gets its share of the head's gap, which stopped every family
        rule 8px short of the panel's right edge while the rule above them ran the whole way.
@@ -14887,7 +14887,7 @@
     transition: max-width 0.18s ease, opacity 0.18s ease, margin-left 0.18s ease;
   }
   .ach-fam-divider .ach-fam-count { font-size: calc(11.5px + var(--text-size-adjust)); }
-  .ach-fam-divider.is-folded .ach-fam-count { max-width: 7ch; opacity: 0.7; margin-left: 0; }
+  .ach-fam-divider.is-folded .ach-fam-count { max-width: 18ch; opacity: 0.7; margin-left: 0; }
   /* The family shut all the way: its theme headings go with it. Leaving five headings standing
      under a closed tab kept the rows the at-a-glance panel above already covers, on the one
      gesture whose job is to give the scroll back. */
@@ -14933,11 +14933,11 @@
      shut, so a closed theme still says how much is under it. */
   .ach-section-count {
     font-family: var(--type); font-size: calc(9.5px + var(--text-size-adjust));
-    letter-spacing: 0.5px; color: var(--ink-soft); flex: none;
+    letter-spacing: 0.5px; color: var(--ink-soft); flex: none; white-space: nowrap;
     max-width: 0; overflow: hidden; opacity: 0;
     transition: max-width 0.18s ease, opacity 0.18s ease;
   }
-  .ach-section.is-folded .ach-section-count { max-width: 7ch; opacity: 0.75; }
+  .ach-section.is-folded .ach-section-count { max-width: 18ch; opacity: 0.75; }
   .ach-section-fold {
     flex: none; width: 22px; height: 22px; padding: 0; margin-left: 1px;
     display: inline-flex; align-items: center; justify-content: center;
