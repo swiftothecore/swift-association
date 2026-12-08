@@ -8600,6 +8600,7 @@ function startBonusGame(g, lensId = null, opts = {}) {
   flourishThisRun = false;   // the shelf never touches resetRunState, so it re-arms its own flourish
   bonusRecentFakes = [];
   bonusRecentSongs = [];
+  bonusRecentAlbums = [];
   slipDealt = new Set();
   slipFixing = false;
   bonusLog = [];
