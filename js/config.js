@@ -231,6 +231,7 @@ export const APP_PREFIX = "swiftSongAssociation.";
 export const DESK_PROPS = [
   { id: "glasses", label: "Glasses" },
   { id: "mug", label: "Mug" },
+  { id: "lyric", label: "Lyric slip" },
   { id: "calendar", label: "Calendar" },
   { id: "floss", label: "Floss" },
   { id: "beads-r", label: "Beads" },

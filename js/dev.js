@@ -1140,7 +1140,7 @@ export function initDev(api) {
   const dateInput = mk("input", { type: "date", class: "dv-text", style: "width:124px",
     onchange: () => showDate(api.date.set(dateInput.value)) });
   const markSel = select(api.date.marked(), (m) => m.key, (m) => m.label);
-  let beadStep = -1;
+  let beadStep = -1, lyricStep = -1;
   body.append(section("date",
     row(dateInput, btn("set", () => showDate(api.date.set(dateInput.value))),
         btn("-1 day", () => showDate(api.date.shift(-1))),
@@ -1166,6 +1166,21 @@ export function initDev(api) {
       beadStep = (beadStep + 1) % all.length;
       const s = window.deskBeads.spell(all[beadStep].title);
       toast(`beads ${beadStep + 1}/${all.length}: ${s.title} (${s.beads.length}), dealt ${s.deal}`);
+    })),
+    // The lyric of the day's slip (js/lyricday.js) follows the date too. "lyric" says what today
+    // dealt and why (the shuffle, an album's birthday, a song's day); "next line" lays every line
+    // on the slip in turn, which is the quick way to look over its wrapping. The slip only shows
+    // on a desk 1460px or wider. The searcher's tag deals from the same file on the real date.
+    row(btn("lyric", () => {
+      const s = window.deskLyric?.shown();
+      toast(s ? `lyric ${s.index + 1}: ${s.pick.title}, "${s.pick.word}", dealt by ${s.why}` : "lyric: not laid");
+    }), btn("next line", () => {
+      const n = window.deskLyric?.count();
+      if (!n) return toast("lyric: not loaded");
+      lyricStep = (lyricStep + 1) % n;
+      window.deskLyric.show(lyricStep);
+      const s = window.deskLyric.shown();
+      toast(`lyric ${lyricStep + 1}/${n}: ${s.pick.title}`);
     }))));
 
   // ---- Daily -----------------------------------------------------------------

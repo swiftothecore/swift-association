@@ -16699,6 +16699,7 @@ async function loadData() {
   try { (await import("./beads.js")).install(taylorCorpus.allSongs); }
   catch (e) { console.warn("desk beads failed to load", e); }
   refreshSnowCaps();   // the beads hold snow once they are on the desk, and they arrive after the first lay
+  loadDeskLyric();     // not awaited: nothing waits on the slip, and a failure only leaves it off
 }
 
 /* ---------- The corpus (which catalogue the game is currently playing) ----------
@@ -18289,6 +18290,38 @@ let shownDayKey = null;
 // page left open (see watchDayRollover), so the page can never show one day in the margin
 // and another on the desk. The desk props are optional decoration — desktop-only, and
 // their modules may not have run — so they are refreshed only if they are there.
+// The lyric of the day (js/lyricday.js): a slip typed with one hand-picked line, lying right of
+// the mug with its end under the coaster. The searcher's desk deals the same line from the same
+// file onto its square tag, so the two pages agree on the day. It is dealt for todayKey(), the
+// daily's day and the dev date override alike, and turns with the other dated surfaces. Its
+// own file is fetched on its own: a missing one leaves the slip off the desk and nothing else.
+let deskLyric = null;   // { days, draw } once loaded
+async function loadDeskLyric() {
+  try {
+    const [mod, res] = await Promise.all([import("./lyricday.js"), fetch("data/lyric-days.json")]);
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    deskLyric = { days: await res.json(), mod, shown: null };
+  } catch (e) { console.warn("lyric of the day failed to load", e); return; }
+  renderDeskLyric();
+  // Dev hook, in the spirit of deskCassette: what today dealt and why, and `show(i)` to lay any
+  // line on the slip without moving the date (the next refresh puts the real deal back).
+  window.deskLyric = {
+    shown: () => deskLyric.shown,
+    count: () => deskLyric.days.length,
+    show: (i) => renderDeskLyric(todayKey(), deskLyric.days[((i % deskLyric.days.length) + deskLyric.days.length) % deskLyric.days.length]),
+    refresh: () => renderDeskLyric(),
+  };
+}
+function renderDeskLyric(key = todayKey(), forced = null) {
+  const host = document.querySelector(".di-lyric");
+  if (!host || !deskLyric) return;
+  const dealt = forced ? { pick: forced, why: "forced" } : deskLyric.mod.dealDay(deskLyric.days, key);
+  if (!dealt) { host.innerHTML = ""; deskLyric.shown = null; return; }
+  const { svg, W } = deskLyric.mod.slipSVG(dealt.pick, key);
+  host.style.width = W + "px";
+  host.innerHTML = svg;
+  deskLyric.shown = { ...dealt, key, index: deskLyric.days.indexOf(dealt.pick) };
+}
 function refreshDateSurfaces() {
   shownDayKey = todayKey();   // whatever moved the date, the page is now showing THIS day
   renderAnniversaryNote();
@@ -18296,6 +18329,7 @@ function refreshDateSurfaces() {
   window.deskCalendar?.refresh();
   window.deskCassette?.refresh();
   window.deskBeads?.refresh();
+  renderDeskLyric();
   renderDeskPrint();
   paintMugGlaze();   // an album's birthday reglazes the mug
   // Moving the date moves what "today" means to the daily gate, so the button's

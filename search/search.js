@@ -15,6 +15,7 @@ import {
 } from "../js/match.js";
 import { ALBUM_COLORS, CB_ALBUM_COLORS, SEARCH_KEY, SETTINGS_KEY } from "../js/config.js";
 import { canShare, shareOrCopy, SITE_URL } from "../js/share.js";
+import { dealDay, dayKeyIn, tagSVG } from "../js/lyricday.js";
 
 let notebookSettings = readNotebookSettings();
 function readNotebookSettings() {
@@ -956,6 +957,36 @@ function init() {
   runSearch();
   if (!state.q) input.focus();
 }
+
+// The lyric of the day, on the square tag low on the desk's left (js/lyricday.js). The game's
+// desk deals the same line from the same file onto its slip, on the day the game's own time-zone
+// setting says it is, so the two pages agree. Fetched apart from the lyrics: nothing waits on it,
+// and a missing file only leaves the tag off the desk. The day can turn under an open page, so it
+// is re-asked when the tab comes back and once a minute, and redrawn only when it has moved.
+let lyricDays = null, lyricKey = "";
+function layLyricDay() {
+  const host = document.querySelector(".dx-lyric");
+  if (!host || !lyricDays) return;
+  lyricKey = dayKeyIn(notebookSettings.timezone);
+  const dealt = dealDay(lyricDays, lyricKey);
+  if (!dealt) { host.innerHTML = ""; return; }
+  const { svg, W } = tagSVG(dealt.pick, lyricKey);
+  host.style.width = W + "px";
+  host.innerHTML = svg;
+}
+async function loadLyricDay() {
+  try {
+    const res = await fetch("../data/lyric-days.json");
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    lyricDays = await res.json();
+  } catch (e) { console.warn("lyric of the day failed to load", e); return; }
+  layLyricDay();
+  const turn = () => { if (dayKeyIn(notebookSettings.timezone) !== lyricKey) layLyricDay(); };
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) turn(); });
+  window.addEventListener("focus", turn);
+  setInterval(turn, 60000);
+}
+loadLyricDay();
 
 loadData()
   .then(init)

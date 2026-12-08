@@ -42,7 +42,7 @@
  * Paths are relative so the worker works at the site root (swiftassociation.com)
  * and under any project subpath, without hardcoding the origin.
  */
-const CACHE = "stta-v876";
+const CACHE = "stta-v877";
 const GUEST_CACHE = "stta-guests";
 const guestRoot = new URL("data/guests/", self.registration.scope);
 const isGuest = (url) => url.origin === guestRoot.origin &&
@@ -160,6 +160,10 @@ const ASSETS = [
   "js/cassette.js",
   // The desk beads spell a song the date picks, the same way.
   "js/beads.js",
+  // The lyric of the day: the game's slip and the searcher's tag are both drawn by this one
+  // module from this one file (app.js imports it once the corpus is in; search.js at load).
+  "js/lyricday.js",
+  "data/lyric-days.json",
   "js/floss.js",
   // The polaroids: their names, which app.js imports at load, so an uncached copy breaks a cold
   // offline start; and their pictures and the desk's birthday prints, which it imports only when
