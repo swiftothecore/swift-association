@@ -4,7 +4,7 @@
 // date's line and lay the markup these return into their own desk.
 //
 //   the game      slipSVG(): a small slip typed on a cut strip of paper, right
-//                 of the mug with its end under the saucer's rim
+//                 of the mug with its end lying across the saucer's rim
 //   the searcher  tagSVG(): a big square hang tag in the index cards' old place,
 //                 the date stamped large across its top and the line typed under
 //
@@ -212,8 +212,8 @@ function cutRect(w, h, r) {
     `L${f(w + j(0.5))} ${h} L${f(w * 0.6)} ${f(h + j())} L${f(w * 0.25)} ${f(h + j())} L1.4 ${h} Z`;
 }
 
-// 10.8px type at 33 characters a row keeps every slip to 240px, so set in
-// under the coaster's rim it ends short of the page on a 1460 desk.
+// 10.8px type at 33 characters a row keeps every slip to 240px, so laid
+// across the coaster's rim it ends short of the page on a 1460 desk.
 export function slipSVG(pick, dateKey) {
   const r = mulberry32(dailySeed("slip:" + pick.lines.join("/")));
   const S = 10.8, ROW = 15.5, PX = 13, TOP = 20, ADV = S * 0.6, FOOT = 7, FLS = 1.3;

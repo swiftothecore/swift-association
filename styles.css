@@ -615,13 +615,17 @@
     --mgz-d52: color-mix(in srgb, var(--mg-glaze), #000 52%);
     --mgz-d70: color-mix(in srgb, var(--mg-glaze), #000 70%);
   }
-  /* The lyric of the day's slip (js/lyricday.js), lying right of the mug with its left end under
-     the coaster's rim; its width is the slip's own, set inline when it is typed. It is flat paper,
-     so it takes a paper's contact shadow rather than a prop's lift. Only where the desk has room:
+  /* The lyric of the day's slip (js/lyricday.js), lying right of the mug with its left end across
+     the coaster's rim, ON TOP of it (index.html puts it after the mug): the coaster is too wide
+     for any slip to clear on a 1460 desk, and a rim lying over the slip hid the line's first
+     word. Its width is the slip's own, set inline when it is typed. It is flat paper, so it takes
+     a paper's contact shadow rather than a prop's lift. Its top hangs a fixed distance below the
+     mug's (39%), never a share of the window: the mug is a fixed size, so a percentage gap drifts
+     the slip about the coaster as the window's height changes. Only where the desk has room:
      below 1460 the gap between the coaster and the page is under a slip's width, and a slip with
      its words under the page is clutter, not a lyric. At 1460 the widest slips (240px, the most
      js/lyricday.js lets one grow) end at the page's edge. */
-  .di-lyric { top: 70%; left: 0; transform: translate(156px, 0) rotate(7deg); transform-origin: 0 50%;
+  .di-lyric { top: calc(39% + 248px); left: 0; transform: translate(156px, 0) rotate(7deg); transform-origin: 0 50%;
     filter: drop-shadow(0.5px 1.2px 0.8px rgba(46,32,14,0.3)); }
   @media (max-width: 1459px) { .di-lyric { display: none; } }
   :root[data-theme="dark"] .di-lyric { filter: drop-shadow(0.5px 1.4px 1px rgba(0,0,0,0.5)) saturate(0.82) brightness(0.6); }
