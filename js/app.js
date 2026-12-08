@@ -494,6 +494,7 @@ let dropdownTotal = 0;   // every title the typing matches, of which the card sh
 let activeIndex = -1;
 let timerId = null;
 let countdownId = null;
+let circleRevealTimer = null; // the pen-circle's wait before the verdict, cancelled by a quit
 let timerStart = 0;
 // The page stopwatch, deliberately SEPARATE from timerStart. Two reasons it can't share it:
 // startTimer returns early when a mode has no clock, so timerStart is stale rubbish all through
@@ -28925,7 +28926,13 @@ function showCircledChoice(song, done, firstThought = false) {
       }
     });
   }
-  setTimeout(done, 640 * animScale());
+  // Held so quitGame can cancel it: a verdict landing after the quit would start the
+  // auto-advance countdown behind the start screen and deal a page nobody is playing.
+  clearTimeout(circleRevealTimer);
+  circleRevealTimer = setTimeout(() => {
+    circleRevealTimer = null;
+    if (screens.game.classList.contains("active")) done();
+  }, 640 * animScale());
 }
 
 // A hand-drawn pen ring around a single-line title. The ellipse hugs the text rect: a full √2
@@ -30448,6 +30455,7 @@ function quitGame() {
   if (gameType === "daily") endDailyOwnership();   // the day is free again the moment the run stops
   clearTimer();
   if (countdownId) { clearInterval(countdownId); countdownId = null; }
+  clearTimeout(circleRevealTimer); circleRevealTimer = null;
   clearTimeout(hintUrgeTimer);
   clearVanish();
   clearCurtain();
