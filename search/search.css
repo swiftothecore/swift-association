@@ -565,8 +565,9 @@ body::before {
 
    The attribute lands on <html> rather than <body>, unlike the game: the body does not
    exist yet when that script runs, and waiting for it would cost the flash it is there to
-   prevent. Nothing here composes with data-era or data-paper — the searcher is always the
-   gold era and has no earned paper stocks — so there is no specificity fight to lose.
+   prevent. The searcher is always the gold era, so nothing composes with data-era. It does
+   follow the game's earned paper stock (data-paper, see PAPER STOCKS below), but only in
+   light mode, so it never meets this palette either.
 
    Base tokens copied verbatim from :root[data-theme="dark"] in styles.css, so the two
    pages are the same warm dark paper and the same warm off-white ink rather than two
@@ -720,6 +721,21 @@ body::before {
 :root[data-theme="dark"] .sx-song-head {
   border-bottom-color: color-mix(in srgb, var(--album) 24%, #4a4238);
 }
+
+/* =========================================================
+   PAPER STOCKS — the game's Mastery reward, followed here
+   =========================================================
+   Copied verbatim from body[data-paper] in styles.css, keyed on <html> for the same reason
+   as data-theme. The boot script in search/index.html sets data-paper only in light mode,
+   exactly as the game drops the stock at night, so none of these ever meets the dark
+   palette. --margin-line is the searcher's own token (the rule actually drawn down the
+   page) and sits 0.07 under each stock's --margin, the same gap the default cream keeps.
+   Defined BEFORE the high-contrast block so high contrast still wins, as it does in the game. */
+:root[data-paper="manila"]    { --paper:#e8d9b8; --paper-edge:#e0cfa8; --rule:rgba(74,54,30,0.10);  --margin:rgba(160,62,46,0.45); --margin-line:rgba(160,62,46,0.38); }
+:root[data-paper="parchment"] { --paper:#f1e4c9; --paper-edge:#e9dab9; --rule:rgba(92,70,40,0.11);  --margin:rgba(158,58,46,0.42); --margin-line:rgba(158,58,46,0.35); }
+:root[data-paper="blush"]     { --paper:#f6e4e4; --paper-edge:#efd6d6; --rule:rgba(120,62,72,0.09); --margin:rgba(184,70,92,0.45); --margin-line:rgba(184,70,92,0.38); }
+:root[data-paper="slate"]     { --paper:#dfe3e8; --paper-edge:#d4d9df; --rule:rgba(40,55,75,0.11);  --margin:rgba(160,62,62,0.42); --margin-line:rgba(160,62,62,0.35); }
+:root[data-paper="sage"]      { --paper:#e2e8d8; --paper-edge:#d6ddcb; --rule:rgba(48,66,44,0.11);  --margin:rgba(160,62,46,0.42); --margin-line:rgba(160,62,46,0.35); }
 
 /* =========================================================
    HIGH CONTRAST — both desks

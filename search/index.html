@@ -32,6 +32,9 @@
       root.setAttribute("data-theme", dark ? "dark" : "light");
       if (cfg.highContrast) root.setAttribute("data-contrast", "high");
       else root.removeAttribute("data-contrast");
+      // The Mastery paper stock, light mode only, as applySettings does it in the game.
+      if (cfg.masteryPaper && !dark) root.setAttribute("data-paper", cfg.masteryPaper);
+      else root.removeAttribute("data-paper");
       root.setAttribute("data-text-size", ["small", "large"].includes(cfg.textSize) ? cfg.textSize : "standard");
       var motion = cfg.reduceMotion === "on" || (cfg.reduceMotion !== "off" &&
         window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
