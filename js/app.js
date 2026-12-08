@@ -24901,6 +24901,9 @@ function usePathSkip() {
   if (skipTokens <= 0 || roundLocked || roundClockPending) return;
   skipTokens -= 1;
   round -= 1;            // advanceRound bumps it straight back to the same round number
+  // The page keeps its number but not its first keystroke: a stamp from the discarded word would
+  // otherwise judge Holding My Breath on a word the player never typed into.
+  roundFirstKeyLeft[round] = null;
   clearTimer();
   advanceRound();
   startTimer();
