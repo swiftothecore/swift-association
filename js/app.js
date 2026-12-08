@@ -18327,6 +18327,7 @@ function renderDeskLyric(key = todayKey(), forced = null) {
   if (!dealt) { host.innerHTML = ""; deskLyric.shown = null; return; }
   const { svg, W } = deskLyric.mod.slipSVG(dealt.pick, key);
   host.style.width = W + "px";
+  host.style.setProperty("--slip-w", W + "px");   // styles.css slides it right by this
   host.innerHTML = svg;
   deskLyric.shown = { ...dealt, key, index: deskLyric.days.indexOf(dealt.pick) };
 }

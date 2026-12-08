@@ -625,7 +625,11 @@
      below 1460 the gap between the coaster and the page is under a slip's width, and a slip with
      its words under the page is clutter, not a lyric. At 1460 the widest slips (240px, the most
      js/lyricday.js lets one grow) end at the page's edge. */
-  .di-lyric { top: calc(39% + 248px); left: 0; transform: translate(156px, 0) rotate(7deg); transform-origin: 0 50%;
+  /* It slides right as far as the page allows, up to 212px, where its words clear the coaster
+     entirely: the page's left edge is 50vw - 330px, and the slip stops 6px short of it. On the
+     narrowest desks it still lies over the rim, which is why it sits on top. */
+  .di-lyric { top: calc(39% + 248px); left: 0;
+    transform: translate(clamp(156px, 50vw - 336px - var(--slip-w, 240px), 212px), 0) rotate(7deg); transform-origin: 0 50%;
     filter: drop-shadow(0.5px 1.2px 0.8px rgba(46,32,14,0.3)); }
   @media (max-width: 1459px) { .di-lyric { display: none; } }
   :root[data-theme="dark"] .di-lyric { filter: drop-shadow(0.5px 1.4px 1px rgba(0,0,0,0.5)) saturate(0.82) brightness(0.6); }
