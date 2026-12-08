@@ -864,6 +864,7 @@ function refreshAnswerViewport() {
   resizeSongInput();
   fitAnswerDropdown($("dropdown"), $("songInput"));
   fitAnswerDropdown($("bonusDropdown"), $("bonusInput"));
+  refitCoachmark();
 }
 
 /* ---------- December snowfall ---------- */
@@ -26638,6 +26639,7 @@ function renderDropdown(ask = false) {
   if (activeIndex >= 0) input.setAttribute("aria-activedescendant", "dd-opt-" + activeIndex);
   else input.removeAttribute("aria-activedescendant");
   fitAnswerDropdown(dd, input);
+  refitCoachmark();   // the card opens right where the how-to-play note sits on a phone
 }
 function hideDropdown() {
   $("dropdown").classList.remove("show");
@@ -31366,6 +31368,7 @@ function wireInput() {
   window.visualViewport?.addEventListener("resize", refreshAnswerViewport);
   window.visualViewport?.addEventListener("scroll", refreshAnswerViewport);
   window.addEventListener("resize", refreshAnswerViewport);
+  window.addEventListener("scroll", refitCoachmark, { passive: true });
   document.addEventListener("focusin", refreshAnswerViewport);
   const input = $("songInput");
   // A page becoming visible or changing width needs a new wrap measurement even without typing.
@@ -34289,6 +34292,9 @@ function markCoachmark(id) {
 let coachmarkDismissTimer = null;
 let coachmarkFadeTimer = null;
 let shownCoachmarkId = "";   // which beat is currently on screen (for advance-survival rules)
+// What the note on screen is placed against, kept so it can be re-fitted when the room around it
+// changes (a phone keyboard, the suggestions card), and how much it covered when it went up.
+let coachmarkFit = null;
 // Gate for both beats: brand-new player, welcome finished, no classic games logged yet.
 function firstGameGuideEligible() {
   return !!settings.firstRunDone && totalPlayed() === 0;
@@ -34297,7 +34303,21 @@ const COACH_GAP = 10;   // breathing room between the note and its anchor
 const COACH_PAD = 8;    // keep the note this far off the viewport edge
 const COACH_NUB = 32;   // the nub's centre, measured in from the note's leading edge (see the CSS)
 
-// Where the note would land for one placement, already clamped into the viewport.
+// The part of the page the player can actually see. On a phone with the keyboard up that is the
+// visual viewport, which can be half the layout one: clamping to window.innerHeight parked the
+// note under the keyboard. Same client coordinates as getBoundingClientRect.
+function coachView() {
+  const v = window.visualViewport;
+  if (!v) return { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
+  return { left: v.offsetLeft, top: v.offsetTop, right: v.offsetLeft + v.width, bottom: v.offsetTop + v.height };
+}
+// A touch keyboard is up for the answer field. iOS lays the keyboard over the page and Android
+// shrinks it, so the focused field on a touch screen is the one sign both give.
+function touchKeyboardUp() {
+  const f = document.activeElement;
+  return !!(f && f.matches("#songInput, #bonusInput") && window.matchMedia("(pointer: coarse)").matches);
+}
+// Where the note would land for one placement, already clamped into the visible viewport.
 function coachRectFor(place, a, r) {
   let left, top;
   if (place === "left" || place === "right") {
@@ -34307,8 +34327,9 @@ function coachRectFor(place, a, r) {
     top = place === "below" ? a.bottom + COACH_GAP : a.top - COACH_GAP - r.height;
     left = a.left + a.width / 2 - COACH_NUB;
   }
-  left = Math.max(COACH_PAD, Math.min(left, window.innerWidth - r.width - COACH_PAD));
-  top = Math.max(COACH_PAD, Math.min(top, window.innerHeight - r.height - COACH_PAD));
+  const v = coachView();
+  left = Math.max(v.left + COACH_PAD, Math.min(left, v.right - r.width - COACH_PAD));
+  top = Math.max(v.top + COACH_PAD, Math.min(top, v.bottom - r.height - COACH_PAD));
   return { left, top, right: left + r.width, bottom: top + r.height };
 }
 function rectOverlapArea(x, y) {
@@ -34323,6 +34344,7 @@ function rectOverlapArea(x, y) {
 // lands on whatever sits underneath: the widest screens have desk beside the notebook and
 // take "left", narrower ones fall back to a placement that still clears the word. The first
 // candidate that clears every avoid rect wins; if none can, the least-covering one does.
+// Returns how much of the avoid rects that one covers, in px².
 function positionCoachmark(el, anchor, prefer, avoid) {
   const a = anchor.getBoundingClientRect();
   const r = el.getBoundingClientRect();
@@ -34341,12 +34363,28 @@ function positionCoachmark(el, anchor, prefer, avoid) {
   el.dataset.place = best.place;
   el.style.left = best.box.left + "px";
   el.style.top = best.box.top + "px";
+  return best.cost;
+}
+// Re-fit the note on screen after the room around it changed: the keyboard came up or went
+// down, the page scrolled under it, or the suggestions card opened. A note is never worth
+// fighting the board for, so if it can no longer sit clear of what it guards (covering more
+// than it did when it went up), or the thing it points at has left the screen, it is put away.
+// On a phone that is the moment they start typing, which is the moment it stops being needed.
+function refitCoachmark() {
+  const el = $("coachmark");
+  if (!coachmarkFit || !el || el.hidden || el.classList.contains("leaving")) return;
+  const { anchor, place, avoid, cost } = coachmarkFit;
+  if (!document.contains(anchor)) { dismissCoachmark(); return; }
+  const a = anchor.getBoundingClientRect(), v = coachView();
+  const offScreen = a.bottom <= v.top || a.top >= v.bottom || !a.height;
+  if (offScreen || positionCoachmark(el, anchor, place, avoid) > cost + 1) dismissCoachmark();
 }
 function dismissCoachmark() {
   releasePageLines();
   const el = $("coachmark");
   if (!el || el.hidden) return;
   if (coachmarkDismissTimer) { clearTimeout(coachmarkDismissTimer); coachmarkDismissTimer = null; }
+  coachmarkFit = null;
   const finish = () => { coachmarkFadeTimer = null; el.hidden = true; el.classList.remove("leaving"); el.innerHTML = ""; shownCoachmarkId = ""; };
   if (motionReduced() || animInstant()) { finish(); return; }
   el.classList.add("leaving");
@@ -34356,25 +34394,35 @@ function dismissCoachmark() {
 // Show one coachmark once. `opts`: { anchor, kicker, body (trusted HTML), got (button label or
 // null to omit), autoMs (auto-dismiss delay or 0), place (ordered placement list), avoid
 // (selectors the note must not cover) }. Marks the id seen immediately so a mid-game refresh
-// never re-fires it. Skips silently if the anchor is missing.
+// never re-fires it. Skips silently, unmarked, if the anchor is missing or a touch keyboard has
+// left no room for it; returns whether the note went up.
 function showCoachmark(id, opts) {
   const el = $("coachmark");
   const anchor = opts.anchor;
-  if (!el || !anchor || !document.contains(anchor)) return;
+  if (!el || !anchor || !document.contains(anchor)) return false;
   // Cancel any in-flight dismissal so a new beat isn't wiped by a lingering fade-out (e.g. beat A
   // is dismissed on the same answer that lands beat B).
   if (coachmarkFadeTimer) { clearTimeout(coachmarkFadeTimer); coachmarkFadeTimer = null; }
   if (coachmarkDismissTimer) { clearTimeout(coachmarkDismissTimer); coachmarkDismissTimer = null; }
   el.classList.remove("leaving");
-  shownCoachmarkId = id;
-  markCoachmark(id);
   const gotBtn = opts.got ? `<button type="button" class="coach-got">${escapeHtml(opts.got)}</button>` : "";
   el.innerHTML =
     `<p class="coach-kicker">${escapeHtml(opts.kicker || "")}</p>` +
     `<p class="coach-body">${opts.body}</p>` +
     gotBtn;
   el.hidden = false;
-  positionCoachmark(el, anchor, opts.place, opts.avoid);
+  const cost = positionCoachmark(el, anchor, opts.place, opts.avoid);
+  // With a phone keyboard taking half the screen there is often nowhere left that clears the
+  // word, the field and the suggestions. Better no note than one on top of the game: leave it
+  // unspent, so it can come back on a page where it fits.
+  if (cost > 0 && touchKeyboardUp()) {
+    el.hidden = true; el.innerHTML = "";
+    if (shownCoachmarkId === id) { shownCoachmarkId = ""; coachmarkFit = null; }
+    return false;
+  }
+  shownCoachmarkId = id;
+  markCoachmark(id);
+  coachmarkFit = { anchor, place: opts.place, avoid: opts.avoid, cost };
   // Beat A is shown while page 1 is still turning in, so its anchor is still on the move: placed
   // once, the note was left about 50px off the input on a phone. Follow the anchor for the length
   // of a page turn, re-placing only when it has actually moved.
@@ -34383,7 +34431,7 @@ function showCoachmark(id, opts) {
   const settle = () => {
     if (shownCoachmarkId !== id || el.hidden || !document.contains(anchor)) return;
     const top = anchor.getBoundingClientRect().top;
-    if (Math.abs(top - lastTop) > 0.5) { lastTop = top; positionCoachmark(el, anchor, opts.place, opts.avoid); }
+    if (Math.abs(top - lastTop) > 0.5) { lastTop = top; if (coachmarkFit) coachmarkFit.cost = positionCoachmark(el, anchor, opts.place, opts.avoid); }
     if (performance.now() < settleUntil) requestAnimationFrame(settle);
   };
   requestAnimationFrame(settle);
@@ -34391,6 +34439,7 @@ function showCoachmark(id, opts) {
   if (gel) gel.addEventListener("click", dismissCoachmark);
   if (coachmarkDismissTimer) { clearTimeout(coachmarkDismissTimer); coachmarkDismissTimer = null; }
   if (opts.autoMs) coachmarkDismissTimer = setTimeout(dismissCoachmark, opts.autoMs);
+  return true;
 }
 
 /* The three beats, defined once so the game and the dev previews can never drift apart.
@@ -34418,7 +34467,7 @@ const GUIDE_BEATS = {
     got: "got it",
     autoMs: () => 0,   // this one waits for the player — dismissed on "got it" or their first answer
     place: ["left", "below"],
-    avoid: [".word-wrap", ".input-area"],
+    avoid: [".word-wrap", ".input-area", "#dropdown.show"],
   },
   guideMatch: {
     anchor: () => document.querySelector(".bracelet-wrap") || $("bracelet"),
@@ -34429,7 +34478,7 @@ const GUIDE_BEATS = {
     // The bracelet sits at the top of the page with the word directly beneath it, so "below"
     // is the one placement this beat can never take.
     place: ["left", "right", "above"],
-    avoid: [".word-wrap", ".input-area"],
+    avoid: [".word-wrap", ".input-area", "#dropdown.show"],
   },
   guideHint: {
     anchor: () => $("hintBtn"),
@@ -34438,7 +34487,7 @@ const GUIDE_BEATS = {
     got: null,
     autoMs: () => (animInstant() ? 0 : 9000),
     place: ["below", "left", "above"],
-    avoid: [".word-wrap", ".input-area"],
+    avoid: [".word-wrap", ".input-area", "#dropdown.show"],
   },
 };
 // Fire one beat now, bypassing every eligibility gate. Returns false if it can't anchor (the
@@ -34447,8 +34496,7 @@ function showGuideBeat(id) {
   const beat = GUIDE_BEATS[id];
   const anchor = beat && beat.anchor();
   if (!anchor || anchor.hidden) return false;
-  showCoachmark(id, { ...beat, anchor, body: beat.body(), autoMs: beat.autoMs() });
-  return true;
+  return showCoachmark(id, { ...beat, anchor, body: beat.body(), autoMs: beat.autoMs() });
 }
 
 // Beat A — round start of the first real game: teach the core action near the input.
