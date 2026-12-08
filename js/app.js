@@ -7372,7 +7372,9 @@ function renderRecordsPage(keepShown = 0) {
 
   takesShown = 0;
   if (hist.length) appendTakes(hist);
-  while (hist.length && takesShown < keepShown) appendTakes(hist);
+  // Clamped to the history: the dev eraser re-renders with the count it had BEFORE a take went,
+  // and appendTakes can never pass hist.length, so an unclamped target spun here forever.
+  while (takesShown < Math.min(keepShown, hist.length)) appendTakes(hist);
 
   // One delegated listener for the page, attached once: #recordsBody outlives every render.
   if (!_recWired) {
@@ -37090,7 +37092,13 @@ function buildDevApi() {
           if (!trackSheet && album) startTrackRun(album);
           setTimeout(() => {
             for (let w = 0; w < wrong; w++) { trackWrong++; }
-            while (trackSheet && !trackDone()) __dev.bonus.tbt.solve();
+            // Stops the moment a solve fails to move the sheet on (Settings open, the page still
+            // locked), rather than spinning the tab on a blank that cannot be written.
+            while (trackSheet && !trackDone()) {
+              const at = trackAt;
+              __dev.bonus.tbt.solve();
+              if (trackAt === at) break;
+            }
           }, 700);
           return "filling…";
         },
