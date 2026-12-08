@@ -22266,7 +22266,9 @@ function renderWordFx(wrap, word, r, levelOverride) {
   else text = dropLetters(scrambleWord(word)).split("").reverse().join("");
   // Safety net: if a word slipped through unchanged (a 3-letter word can't be shuffled, and a
   // word with an anagram partner is never scrambled), reverse it so it never shows un-warped.
+  // A palindrome ("dad", "eye") reads the same backwards, so it drops a letter instead.
   if (text === word && word.length > 1) text = word.split("").reverse().join("");
+  if (text === word && word.length > 2) text = dropLetters(word);
   wrap.dataset.fx = String(level);
   const wobble = level === 4 && !motionReduced();
   $("wordDisplay").innerHTML = text.split("").map((ch, i) => {
