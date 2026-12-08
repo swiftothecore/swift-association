@@ -26,7 +26,7 @@ const FUNCTION_WORDS = new Set([
   "there", "here", "now", "one", "some", "any", "like",
 ]);
 const FILLER = new Set(["oh", "ooh", "ah", "aah", "mmm", "mm", "la", "na", "da", "yeah", "hey",
-  "woah", "whoa", "uh", "eh", "ha", "hoo", "ay"]);
+  "woah", "whoa", "uh", "eh", "ha", "hoo", "ay", "hmm", "huh", "eeh", "ayy", "woo", "haha"]);
 
 const WORD_PARTS = /^([^\p{L}]*)(\p{L}[\p{L}'’]*)([^\p{L}]*)$/u;
 function splitWord(w) {
@@ -656,8 +656,10 @@ function titleTokens(title) {
 
 // A transcribed hook ("dadadada", "mindindind") is unique to its song and looks like a find,
 // but nobody would ever call it a word and dealing it as a card is a joke at the player's
-// expense. Two tells, both cheap: a bigram that comes round three times, or a word spelled out
-// of three letters or fewer.
+// expense. Two tells, both cheap: a bigram that comes round three times, or one letter held three
+// times running ("mmmm"). Counting DISTINCT letters instead read as a tell and was not one: it
+// threw out need, feel, free, moon, kiss and four hundred other real words. The short sung
+// sounds it was quietly catching (hmm, huh, ayy) are named in FILLER instead.
 function babble(k) {
   const seen = new Map();
   for (let i = 0; i < k.length - 1; i++) {
@@ -665,7 +667,7 @@ function babble(k) {
     seen.set(g, (seen.get(g) || 0) + 1);
     if (seen.get(g) >= 3) return true;
   }
-  return new Set(k).size <= 3;
+  return /(.)\1\1/.test(k);
 }
 
 /* Bar 2. Crude on purpose: what it has to catch is a pair the eye reads as one word, and
