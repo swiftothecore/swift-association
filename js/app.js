@@ -8592,8 +8592,14 @@ function startBonusGame(g, lensId = null, opts = {}) {
   // it marks. Marking the shelf's own id instead would leave every lens permanently unplayed in
   // the ledger's eyes and the whole category leaning at full strength for ever.
   if (lensId) notePlayed("ruthless", lensId);
-  // Correct the Slip is a side of the Spot the Slip zine, and the randomiser deals the zine.
-  else notePlayed("bonus", g.base || g.id);
+  // Correct the Slip is a side of the Spot the Slip zine, and the randomiser deals the zine,
+  // so the ledger marks the zine. The visitor count wants the finer answer, though: which side
+  // was played, and for Track by Track which album (startTrackRun sets trackAlbum just before).
+  else {
+    notePlayed("bonus", g.base || g.id, false);
+    if (g.id === "track-by-track" && trackAlbum) countRun("tracks", trackAlbum);
+    else countRun("bonus", g.id);
+  }
   bonusRound = 0;
   bonusScore = 0;
   bonusEnded = false;
@@ -19494,7 +19500,7 @@ function notePlayed(cat, key, counted = true) {
 }
 
 // One Umami event per run started, so the dashboard can say what people play and not just that
-// they came. A single property ("album:Midnights", "bonus:tracks") because Umami bills every
+// they came. A single property ("album:Midnights", "tracks:Midnights") because Umami bills every
 // stored property as an event of its own. Nothing the player typed or earned is ever sent. Dev
 // notebooks and no-log runs stay out of the numbers, and a blocked script is simply silent.
 function countRun(cat, key) {
