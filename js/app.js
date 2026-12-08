@@ -52,7 +52,7 @@ import {
   INK_FLOURISH_PAGES,
   ALBUM_FOCUS_DIFFS, ALBUM_FOCUS_TARGET,
   GUEST_SHELF_SLOTS, GUESTS, GUESTS_COMING_SOON, GUEST_DIFFS, GUEST_TARGET, TAYLOR_BUCKETS,
-  HOME_ARTIST, BLEND_BUCKETS, SHELF, LINEUP_INKS,
+  HOME_ARTIST, BLEND_BUCKETS, SHELF, LINEUP_INKS, LINEUP_OPEN,
   CUSTOM_SECONDS_MIN, CUSTOM_SECONDS_MAX, CUSTOM_SECONDS_TYPED_MAX, CUSTOM_HINT_MAX,
   CUSTOM_HINT_TYPED_MAX, CUSTOM_HINT_UNLIMITED, CUSTOM_POOLS,
   CUSTOM_EXAMPLES_MAX, CUSTOM_MAX_PRESETS, CUSTOM_NAME_MAX, CUSTOM_DEFAULT_MODE,
@@ -14752,7 +14752,7 @@ function renderGuestShelfPage() {
   // The rack shows its occupancy directly, so keep the count out of the visible header. The
   // group label preserves the same information for screen readers without adding more UI.
   const openSlots = Math.max(0, GUEST_SHELF_SLOTS - GUEST_SHELF_ENTRIES.length);
-  const rackLabel = `the lineup, every catalogue at once; ` +
+  const rackLabel = `the lineup, ${LINEUP_OPEN ? "every catalogue at once" : "coming soon"}; ` +
     `${GUESTS.length} playable guest catalogue${GUESTS.length === 1 ? "" : "s"}; ` +
     `${GUESTS_COMING_SOON.length} coming soon; ` +
     `${openSlots} empty shelf slot${openSlots === 1 ? "" : "s"}`;
@@ -14850,11 +14850,17 @@ function guestAllAccessMarkup(pass) {
     const ink = lineupInk(name);
     return `<i title="${escapeHtml(name)}"${ink ? ` style="background:${ink}"` : ""}></i>`;
   }).join("");
+  // Shut (LINEUP_OPEN false): the same laminate, greyed and stamped like a coming-soon pass,
+  // with no data-lineup, so renderGuestShelfPage finds nothing to wire a click to.
+  const shut = !LINEUP_OPEN;
   return (
-    `<span class="guest-peg guest-peg--all">` +
+    `<span class="guest-peg guest-peg--all${shut ? " guest-peg--soon" : ""}">` +
       guestStrapMarkup(GUEST_STRAP_LENGTHS[0]) +
-      `<button type="button" class="guest-pass guest-pass--all" data-lineup="1"` +
-        ` style="--tilt:0deg" aria-label="${escapeHtml(pass.name)}: every catalogue on the shelf at once">` +
+      (shut
+        ? `<button type="button" class="guest-pass guest-pass--all guest-pass--shut" disabled aria-disabled="true"` +
+          ` style="--tilt:0deg" aria-label="${escapeHtml(pass.name)}: coming soon">`
+        : `<button type="button" class="guest-pass guest-pass--all" data-lineup="1"` +
+          ` style="--tilt:0deg" aria-label="${escapeHtml(pass.name)}: every catalogue on the shelf at once">`) +
         `<span class="guest-slot" aria-hidden="true"></span>` +
         `<span class="guest-print">` +
           `<span class="guest-band">all access${GUEST_STAR}</span>` +
@@ -14872,6 +14878,7 @@ function guestAllAccessMarkup(pass) {
               : `<span class="guest-stub guest-stub--all"></span>`) +
           `</span>` +
         `</span>` +
+        (shut ? `<i class="guest-soon-stamp" aria-hidden="true">coming soon</i>` : "") +
       `</button>` +
     `</span>`
   );
@@ -14923,6 +14930,7 @@ function guestStrapMarkup(len) {
 function selectGuest(id) {
   guestSelected = id;
   guestShelfScrollY = window.scrollY;
+  if (id === LINEUP_PASS.id && !LINEUP_OPEN) return;   // the shut laminate is not a door
   if (id === LINEUP_PASS.id) renderLineupDetail(); else renderGuestDetail(id);
   flipAwayToScreen("guestdetail");
   window.scrollTo({ top: 0, behavior: "instant" });

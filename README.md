@@ -17,7 +17,6 @@ I’m working on a game inspired by ELLE’s Song Association: by default you ge
 - Daily challenge
 - The ability to make your own **custom modes**
 - A guest shelf of other artists' catalogues, played on their own and never mixed into Taylor's
-- The lineup: thirteen pages from every catalogue at once, played under goal cards you pick before page one
 - A shelf of bonus mini-games, most with an endless side where one miss ends it
 - Ruthless Game, where the song writes itself out a word a second and your time is the score
 

@@ -127,6 +127,13 @@ export const PANEL_ROUTES = {
   credits: "credits",
 };
 
+/* The lineup's door. While this is false the all-access laminate hangs on the guest shelf
+   stamped "coming soon" and cannot be opened, so no player can reach the felt. Nothing else
+   about the mode is switched off: its code, its board and any stored deal are untouched, and
+   __dev.lineup.play / __dev.lineup.deal still open the felt for testing. Flip it to true to
+   open the mode, and put its line back in README's Standout features. */
+export const LINEUP_OPEN = false;
+
 /* ---------- localStorage keys ---------- */
 export const HS_KEY = "swiftSongAssociation.highscores";        // legacy fake-celebrity board (dormant; kept for old backups)
 export const RECORDS_KEY = "swiftSongAssociation.records";      // personal best runs per mode — { score, date }[]

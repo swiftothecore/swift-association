@@ -8417,6 +8417,15 @@
   :root[data-theme="dark"] .guest-pass--all:hover,
   :root[data-theme="dark"] .guest-pass--all:focus-visible,
   :root[data-theme="dark"] .guest-pass--all.selected { filter: none; }
+  /* The laminate while the lineup is shut (LINEUP_OPEN). It keeps its dark stock, because a
+     cream coming-soon card would be a different object, and greys only its print, the way a
+     planned guest pass does; the hover lift is cancelled so it does not offer itself. */
+  .guest-pass--shut .guest-print { opacity: 0.55; filter: grayscale(1); }
+  .guest-pass--shut:hover {
+    transform: rotate(var(--tilt, 0deg)); z-index: auto;
+    box-shadow: 0 14px 26px rgba(30,20,8,0.44), 0 2px 5px rgba(30,20,8,0.3),
+                0 0 0 1px rgba(176,141,70,0.55), 0 1px 0 rgba(255,236,198,0.22) inset;
+  }
   .guest-ticks--soon { height: 5px; }
   .guest-stub--soon::before { content: none; }
   .guest-soon-stamp {
