@@ -10184,6 +10184,20 @@ let bonusDdIndex = -1;
 let bonusDdSteered = false;   // an arrow key has picked a card since the line last changed
 let bonusEnterHeldFor = "";   // the line Enter's tie hold last held on (see enterTieOf)
 
+/* Which songs the dropdown may offer. The Capitals offers only the RECORDS that hid messages,
+   never the seventy-two songs that did: the blurb already tells the player the messages stop at
+   1989, so leaving reputation onwards off the list gives nothing away and only stops a dead
+   guess on a fifteen-second clock. Narrowing to the dealable songs would be a hint, because
+   which tracks on those records carried a message (Ronan, New Romantics and the vault tracks
+   never did) is part of what the page is asking. A typed title still resolves against the
+   whole shelf through `resolveTypedTitle`, so "Cruel Summer" is a wrong answer, not a refusal. */
+function bonusSuggestPool() {
+  const songs = bonusSongs();
+  if (!bonusGame || bonusGame.id !== "the-capitals" || !secretMessages.size) return songs;
+  const records = new Set([...secretMessages.values()].map((row) => row.album));
+  return songs.filter((song) => records.has(song.album));
+}
+
 function bonusRankMatches(query) {
   return bonusAllMatches(query).slice(0, 6);
 }
@@ -10191,7 +10205,7 @@ function bonusAllMatches(query) {
   const q = normalizeTitle(query);
   if (!q) return [];
   const scored = [];
-  for (const song of bonusSongs()) {
+  for (const song of bonusSuggestPool()) {
     // The final title judge already forgives missing or misplaced spaces. Mirror that
     // leniency here so "illicita" can suggest "illicit affairs" as the player types.
     const match = songMatchScore(song, q);
