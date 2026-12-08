@@ -216,7 +216,11 @@ function cutRect(w, h, r) {
 // across the coaster's rim it ends short of the page on a 1460 desk.
 export function slipSVG(pick, dateKey) {
   const r = mulberry32(dailySeed("slip:" + pick.lines.join("/")));
-  const S = 10.8, ROW = 15.5, PX = 13, TOP = 20, ADV = S * 0.6, FOOT = 7, FLS = 1.3;
+  const S = 10.8, ROW = 15.5, PX = 13, ADV = S * 0.6, FOOT = 7, FLS = 1.3;
+  // The heading sits on its own band at the top, typed bigger and spaced out, with a
+  // hairline under it; the line itself starts below. styles.css raises the slip by
+  // the band's height, so the paper grew upwards and the line stayed where it was.
+  const HEAD = "LYRIC OF THE DAY", HS = 13, HLS = 2, HY = 20, RULE = 27, TOP = 44;
   // 33 characters a row, sung lines of two included: a 36-character pair would
   // reach under the page on a 1460 desk, so its longer line turns instead
   const rows = sungRows(pick, (l) => wrapLine(l, monoW(S), 33 * ADV, 2 * ADV));
@@ -233,11 +237,14 @@ export function slipSVG(pick, dateKey) {
   const room = Math.max(widest + PX, 240);
   const oneRow = PX + dateW + 18 + footW(credit) + PX <= room;
   const credits = oneRow ? [{ t: credit }] : wrapLine(credit, footW, room - 2 * PX - dateW - 18);
-  const W = Math.ceil(Math.max(widest + PX, PX + dateW + 18 + Math.max(...credits.map((c) => footW(c.t))) + PX));
+  const W = Math.ceil(Math.max(widest + PX, PX + dateW + 18 + Math.max(...credits.map((c) => footW(c.t))) + PX,
+    PX + monoW(HS, HLS)(HEAD) + PX));
   const H = Math.ceil(footY + (credits.length - 1) * 9.5 + 9);
   const foot = `font-family="${TYPE}" font-size="${FOOT}" font-weight="700" letter-spacing="${FLS}"`;
   const svg = svgOpen(W, H) +
     `<path d="${cutRect(W, H, r)}" fill="#f8f4e8" stroke="#d9cfb4" stroke-width="0.7"/>` +
+    `<text x="${PX}" y="${HY}" font-family="${TYPE}" font-size="${HS}" font-weight="700" letter-spacing="${HLS}" fill="${TONER}" fill-opacity="0.88">${HEAD}</text>` +
+    `<path d="M${PX} ${RULE} L${f(W - PX)} ${f(RULE + (r() - 0.5) * 0.8)}" stroke="#cbbf9f" stroke-width="0.7" fill="none"/>` +
     typedRows(laid, S, pick.word, r) +
     `<text x="${PX}" y="${footY}" ${foot} fill="#7a705f">${date}</text>` +
     credits.map((c, i) =>
