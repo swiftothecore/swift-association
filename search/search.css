@@ -106,8 +106,7 @@ body::before {
    The searcher's own still life, same conventions as the game's desk props but
    never repeating its objects: where the game's desk is a songwriter's (pencil,
    mug, floss, cassette), this one is a lyric researcher's (magnifying glass,
-   the gold highlighter, a hang tag, a flagged rhyming dictionary, an index
-   journal, earbuds). The one thing the two desks share is the lyric of the day,
+   a hang tag, an index journal). The one thing the two desks share is the lyric of the day,
    and even that comes on a different object on each. Document-anchored (absolute, one viewport tall) so the props sit on
    the first screenful of desk and scroll away with the wood grain; only the
    lighting overlay stays with the viewport. Pointer-transparent, painted at the
@@ -120,76 +119,28 @@ body::before {
 }
 .sx-desk-item svg { display: block; width: 100%; height: auto; overflow: visible; }
 /* Props share the game's real-world scale (roughly 3px per mm of desk): the
-   magnifier's lens is ~6cm across, the highlighter 14cm, the hang tag 8.4cm
-   square, the dictionary 21x14cm, the earbud coil ~9.5cm with 15mm shells.
-   Composition: left is the close-reading side (magnifier up top, highlighter
-   mid, the lyric of the day's tag low); the right edge belongs to the index journal (the album
-   rail, styled far below) with the earbuds coiled below it, and the dictionary
-   held back below the fold to slide up when you scroll into a long result list.
-   The mid stretches of wood stay deliberately bare, and edge props hang half off
-   the viewport so the desk reads as continuing.
-
-   The left is MEANT to carry more than the right; what it is not allowed to do
-   is carry it in one clump. The void between the three left props is the number
-   that governs this gutter, exactly as it does in the game's scrolling desk: at
-   life size they had drifted into a touching chain, and three objects that touch
-   read as a pile however much bare wood sits around them. Open a gap before
-   reaching for a size. Note also that the right side is quiet at rest by design,
-   because two of its three occupants arrive later: the album rail only exists
-   once there are results, and the dictionary waits for a scroll.
+   magnifier's lens is ~6cm across and the hang tag 8.4cm square. Composition:
+   the left is the close-reading side (magnifier up top, the lyric of the day's
+   tag low, bare wood between them); the right edge belongs to the index journal
+   (the album rail, styled far below). Edge props hang half off the viewport so
+   the desk reads as continuing.
 
    Do not measure any of this with a bounding box. Every prop here is rotated,
-   and a 75deg pen has an axis-aligned box half again its own length, so the
-   boxes report collisions between objects that are visibly well clear of each
-   other. Judge it on the render, at 1280 wide as well as at 1900: the left
-   gutter is 310px at the narrow end and the props are drawn life size, so that
-   is where the spacing actually has to hold up. */
+   so its axis-aligned box reports collisions with objects that are visibly
+   clear of it. Judge it on the render, at 1280 wide as well as at 1900. */
 /* the magnifier tucks into the corner: handle running off screen up-left, lens
    reaching in toward the page (its grain group counter-rotates inside the SVG
    so the magnified grain stays parallel with the desk's) */
 .dx-loupe { width: 480px; top: 0;   left: 0; transform: translate(-31%, -31%) rotate(50deg);
   filter: drop-shadow(5px 11px 9px rgba(46,32,14,0.26)) saturate(0.88); }
-/* the highlighter stands near-vertical in the gap beside the page, like the
-   game's pencil; its test swipe rotates with it, which just reads as a swipe
-   drawn at that angle on the wood */
-.dx-marker { width: 430px; top: 50%; left: calc(50% - 548px); transform: translate(-50%, -50%) rotate(75deg); }
 /* The lyric of the day's square tag (js/lyricday.js, laid in by search.js; the game's desk has
    the same line on a slip). Low on the left where the index cards used to be, anchored to the
-   bottom so a line that makes the tag taller never runs off a short screen, and turned so the
-   corner nearest the highlighter's cap dips away from it. Its width is the tag's own, set inline
+   bottom so a line that makes the tag taller never runs off a short screen, and turned a little. Its width is the tag's own, set inline
    when it is typed. A 1280 gutter is 230px, so it shrinks there; at 1440 and up it is full size
    and clear of the page. */
 .dx-lyric  { left: 22px; bottom: 3vh; transform-origin: 0 100%; transform: rotate(4deg);
   filter: drop-shadow(0.8px 2px 1.4px rgba(46,32,14,0.3)); }
 @media (max-width: 1439px) { .dx-lyric { left: 8px; transform: scale(0.76) rotate(4deg); } }
-/* 285px for a 285-wide viewBox, i.e. 1:1 at the desk's 3px per mm */
-.dx-buds   { width: 285px; top: 56%; right: 0; transform: translateX(-2%) rotate(-14deg); }
-/* the rhyming dictionary is the deep-reference prop. The index journal owns the
-   right edge on the first screenful, so the dictionary keeps clear of it: it waits
-   below the fold and slides up into the bottom-right corner once you scroll down
-   into a long results list, giving the bare desk under the results its reference
-   book. Fixed so it rides with the viewport like the journal, behind the paper like
-   every prop, desktop-only through its .sx-desk parent. */
-.dx-book {
-  /* 440px for a 440-wide viewBox: a 21x14cm book at the desk's 3px per mm */
-  position: fixed; width: 440px; right: 0; bottom: 0; top: auto; left: auto;
-  transform: translate(46%, 116%) rotate(-6deg);
-  transition: transform .55s cubic-bezier(.22, .61, .36, 1);
-}
-body.sx-scrolled .dx-book { transform: translate(46%, 54%) rotate(-6deg); }
-/* short desktops: a tall (many-album) journal reaches further down the right edge, so
-   the book peeks a little lower to stay clear of it */
-@media (max-height: 880px) { body.sx-scrolled .dx-book { transform: translate(46%, 76%) rotate(-6deg); } }
-@media (prefers-reduced-motion: reduce) { .dx-book { transition: none; } }
-/* functional lettering on the props (the marker's label, L/R on the buds)
-   stays in the typewriter hand, like the game's bead letters */
-.sx-desk .dx-label { font: 700 13px var(--type); letter-spacing: 0.18em; fill: #8a6f3a; text-anchor: middle; }
-.sx-desk .dx-type  { font: 700 9px var(--type); fill: #8a7f66; text-anchor: middle; }
-/* the earbud jack tail sways gently, pivoting where it leaves the coil
-   (the tail's bottom-right corner) */
-.dx-sway { transform-box: fill-box; transform-origin: 100% 100%; animation: dxSway 5.6s ease-in-out infinite; }
-@keyframes dxSway { 0%, 100% { transform: rotate(-2.2deg); } 50% { transform: rotate(2.2deg); } }
-@media (prefers-reduced-motion: reduce) { .dx-sway { animation: none; } }
 /* Life-size props need real desk room: below 1280px (the searcher's page is
    820px wide) the side clusters would pile onto the paper. */
 @media (min-width: 1280px) { .sx-desk { display: block; } }
@@ -530,8 +481,8 @@ body.sx-scrolled .dx-book { transform: translate(46%, 54%) rotate(-6deg); }
 .sx-hit-flat .sx-lines { border-bottom: 0; }
 
 /* right-edge album rail: the index journal, a permanent desk prop. A slim green cloth
-   notebook lies half off the right screen edge (same convention as the dictionary: spine
-   off screen, fore-edge in) and sits there closed even before a search. Each album in a
+   notebook lies half off the right screen edge (spine off screen,
+   fore-edge in) and sits there closed even before a search. Each album in a
    grouped result sprouts a paper flag from between its pages that jumps to that album's
    block; clear the search and the flags are pulled back out, leaving the closed notebook.
    The journal is the rail's own pseudo-elements (cover on top, page block under it, flags
@@ -649,9 +600,8 @@ body.sx-scrolled .dx-book { transform: translate(46%, 54%) rotate(-6deg); }
 }
 
 /* Desk props are physical objects and keep their own colours, so they are dimmed rather
-   than repainted — the game's exact treatment, and the reason their hardcoded lettering
-   (.dx-label, .dx-type) needs no dark value of its own: brightness takes the object and
-   its writing down together, keeping every ratio they were drawn with. */
+   than repainted, the game's exact treatment: brightness takes the object and any writing
+   on it down together, keeping every ratio they were drawn with. */
 :root[data-theme="dark"] .sx-desk-item {
   filter: drop-shadow(3px 8px 8px rgba(0, 0, 0, 0.55)) saturate(0.82) brightness(0.6);
 }
@@ -837,6 +787,3 @@ body.sx-scrolled .dx-book { transform: translate(46%, 54%) rotate(-6deg); }
   transition: none !important;
   scroll-behavior: auto !important;
 }
-:root[data-reduce-motion="off"] .dx-book { transition: transform .55s cubic-bezier(.22, .61, .36, 1); }
-:root[data-reduce-motion="off"] .dx-sway { animation: dxSway 5.6s ease-in-out infinite; }
-:root[data-anim-speed="fast"] .dx-sway { animation-duration: 2.8s; }

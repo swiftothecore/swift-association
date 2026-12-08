@@ -861,21 +861,6 @@ function init() {
     if (b) document.getElementById("sx-al-" + b.dataset.al)?.scrollIntoView({ behavior: reducedMotion() ? "instant" : "smooth", block: "start" });
   });
 
-  // Deep-reference dictionary: it stays below the fold until you scroll into a long result
-  // list, then slides up into the bottom-right corner (a CSS body class does the sliding).
-  // rAF-throttled so the scroll stays cheap.
-  let scrollQueued = false;
-  const syncScrolled = () => {
-    scrollQueued = false;
-    document.body.classList.toggle("sx-scrolled", window.scrollY > window.innerHeight * 0.5);
-  };
-  window.addEventListener("scroll", () => {
-    if (scrollQueued) return;
-    scrollQueued = true;
-    requestAnimationFrame(syncScrolled);
-  }, { passive: true });
-  syncScrolled();
-
   // Rainbow bar + legend brushing. #bar and #concord are stable containers (only their
   // innerHTML changes each search), so we delegate hover once here.
   const bar = $("bar");
