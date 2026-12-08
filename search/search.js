@@ -16,6 +16,7 @@ import {
 import { ALBUM_COLORS, CB_ALBUM_COLORS, SEARCH_KEY, SETTINGS_KEY } from "../js/config.js";
 import { canShare, shareOrCopy, SITE_URL } from "../js/share.js";
 import { dealDay, dayKeyIn, tagSVG } from "../js/lyricday.js";
+import { initSnow } from "./snow.js";
 
 let notebookSettings = readNotebookSettings();
 function readNotebookSettings() {
@@ -972,6 +973,8 @@ async function loadLyricDay() {
   setInterval(turn, 60000);
 }
 loadLyricDay();
+// December: snow falling past the desk and settling on it, as on the game's (search/snow.js)
+initSnow();
 
 loadData()
   .then(init)

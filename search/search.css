@@ -144,6 +144,9 @@ body::before {
 /* Life-size props need real desk room: below 1280px (the searcher's page is
    820px wide) the side clusters would pile onto the paper. */
 @media (min-width: 1280px) { .sx-desk { display: block; } }
+/* December (search/snow.js): the falling snow over everything, as on the game's desk. The
+   snow settled on things is a canvas.snowcap laid beside each one and placed inline. */
+#snowfall { position: fixed; inset: 0; z-index: 50; pointer-events: none; display: none; }
 
 /* top bar — a big handwritten title centred over the desk, like the game's, with the
    back-to-game link tucked into the top-left corner. */

@@ -42,7 +42,7 @@
  * Paths are relative so the worker works at the site root (swiftassociation.com)
  * and under any project subpath, without hardcoding the origin.
  */
-const CACHE = "stta-v884";
+const CACHE = "stta-v885";
 const GUEST_CACHE = "stta-guests";
 const guestRoot = new URL("data/guests/", self.registration.scope);
 const isGuest = (url) => url.origin === guestRoot.origin &&
@@ -175,6 +175,7 @@ const ASSETS = [
   "js/deskprint.js",
   "js/snowcap.js",
   "js/snowlines.js",
+  "js/snowfall.js",
   "js/crumple.js",
   "js/stickers.js",
   // The stickers stuck to the closed notebook cover. Pairs with js/stickers.js above,
@@ -212,6 +213,8 @@ const ASSETS = [
   "search/index.html",
   "search/search.css",
   "search/search.js",
+  "search/snow.js",
+  "search/snowlines.js",
   "search/manifest.webmanifest",
   "icons/favicon.svg",
   "manifest.webmanifest",

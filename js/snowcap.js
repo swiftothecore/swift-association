@@ -32,6 +32,13 @@
  * STACKING. Each item's snow is its own canvas, inserted straight after the item so it stacks
  * with it: a prop half under the notebook keeps its snow under the notebook too. Buttons are
  * the exception: their snow goes just before them, so a badge on a button stays on top.
+ *
+ * THE SEARCHER'S DESK. Everything above is the game's desk, and it is the default. The searcher
+ * (search/snow.js) passes its own `holders` and its own traced `lines` and gets the same snow:
+ * a holder may carry its own `depth`, its own `room` (the space above an edge that a drift
+ * must not rise into, as the game's front page has under its tagline), `grows` for a thing that
+ * only lengthens downward (the searcher's paper as results come in), or an `outline` that works
+ * out its edge from its own box, for a shape that is drawn fresh each day.
  */
 
 import { SNOW_LINES } from "./snowlines.js";
@@ -74,7 +81,7 @@ export function snowSeason(day) {
 /* ---------- outlines, in page pixels ---------- */
 
 // The upper edge of a rounded box: the front page's top, a round or pill button.
-function roundedTop(r, rad, step) {
+export function roundedTop(r, rad, step) {
   rad = Math.min(rad, r.width / 2, r.height / 2);
   const pts = [];
   for (let x = r.left; x <= r.right; x += step) {
@@ -83,21 +90,23 @@ function roundedTop(r, rad, step) {
   }
   return pts;
 }
-// The upper edge of an element's own box under its own CSS turn (the opened print).
-function turnedTop(el, cs, step) {
+// The upper edge of an element's own box under its own CSS turn (the opened print), or of a
+// convex shape inside that box, given as points in the box's own pixels (the searcher's tag).
+export function turnedTop(el, cs, step, poly = null) {
   const BR = el.getBoundingClientRect();
   const M = cs.transform === "none" ? new DOMMatrix() : new DOMMatrix(cs.transform);
   const [ox, oy] = cs.transformOrigin.split(" ").map(parseFloat);
   const T = new DOMMatrix().translate(ox, oy).multiply(M).translate(-ox, -oy);
   const w = el.offsetWidth, h = el.offsetHeight;
-  const c = [[0, 0], [w, 0], [w, h], [0, h]].map(([x, y]) => T.transformPoint({ x, y }));
-  const mx = Math.min(...c.map((p) => p.x)), my = Math.min(...c.map((p) => p.y));
+  const box = [[0, 0], [w, 0], [w, h], [0, h]].map(([x, y]) => T.transformPoint({ x, y }));
+  const mx = Math.min(...box.map((p) => p.x)), my = Math.min(...box.map((p) => p.y));
+  const c = poly ? poly.map(([x, y]) => T.transformPoint({ x, y })) : box;
   const P = c.map((p) => [BR.left + p.x - mx, BR.top + p.y - my]);
   const pts = [];
   for (let x = BR.left; x <= BR.right; x += step) {
     let top = null;
-    for (let i = 0; i < 4; i++) {
-      const a = P[i], b = P[(i + 1) % 4];
+    for (let i = 0; i < P.length; i++) {
+      const a = P[i], b = P[(i + 1) % P.length];
       if (x < Math.min(a[0], b[0]) || x > Math.max(a[0], b[0]) || a[0] === b[0]) continue;
       const y = a[1] + ((x - a[0]) / (b[0] - a[0])) * (b[1] - a[1]);
       if (top == null || y < top) top = y;
@@ -140,7 +149,7 @@ function holders(doc) {
   return out;
 }
 
-function drawn(cs) {
+export function drawn(cs) {
   const seen = (c) => !/^(transparent|rgba\(.*,\s*0\))$/.test(c);
   return cs.backgroundImage !== "none" || seen(cs.backgroundColor) ||
     (parseFloat(cs.borderTopWidth) > 0 && cs.borderTopStyle !== "none" && seen(cs.borderTopColor));
@@ -165,11 +174,15 @@ function cardRoom(doc, r) {
 function outlines(hs, lines, doc) {
   return hs.map((h) => {
     const { name, el, r } = h;
+    if (h.outline) {
+      const pts = h.outline(h);
+      return pts?.length > 2 ? { name, el, r, depth: h.depth, step: h.step || 2, pts } : null;
+    }
     if (h.kind === "baked") {
       const pts = lines[name];
       if (!pts) return null;
       const step = Math.max(0.5, (pts[1][0] - pts[0][0]) * r.width);
-      return { name, el, r, depth: DEPTH[name], step, text: h.text, pts: pts.map(([fx, fy]) => [r.left + fx * r.width, fy == null ? null : r.top + fy * r.height]) };
+      return { name, el, r, depth: h.depth ?? DEPTH[name], step, text: h.text, pts: pts.map(([fx, fy]) => [r.left + fx * r.width, fy == null ? null : r.top + fy * r.height]) };
     }
     if (h.kind === "bead") {   // each the top half of its own box
       const rx = r.width / 2, ry = r.height / 2, cx = r.left + rx, cy = r.top + ry, pts = [];
@@ -177,9 +190,10 @@ function outlines(hs, lines, doc) {
       return { name, el, r, depth: DEPTH.bead, step: 1, pts };
     }
     if (h.kind === "print") return { name, el, r, depth: DEPTH.print, step: 2, pts: turnedTop(el, getComputedStyle(el), 2) };
-    const ceil = name === "card" ? Math.max(0, cardRoom(doc, r)) : Infinity;
-    const depth = name === "card" ? Math.min(DEPTH.card, ceil / 1.4) : DEPTH.button;
-    return { name, el, r, depth, ceil, step: h.step, pts: roundedTop(r, parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, h.step) };
+    const card = name === "card" || h.room, grows = h.grows;
+    const ceil = card ? Math.max(0, h.room ? h.room(doc, r) : cardRoom(doc, r)) : Infinity;
+    const depth = card ? Math.min(h.depth ?? DEPTH.card, ceil / 1.4) : (h.depth ?? DEPTH.button);
+    return { name, el, r, depth, ceil, grows, step: h.step, pts: roundedTop(r, parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, h.step) };
   }).filter(Boolean);
 }
 
@@ -301,9 +315,9 @@ export function clearSnowCaps(doc = document) {
 let laid = null;
 const SLACK = 0.5;   // px; half a pixel is the most an item can sit off its snow
 
-export function snowCapsStale(doc = document) {
+export function snowCapsStale(doc = document, find = holders) {
   if (!laid) return false;
-  const hs = holders(doc);
+  const hs = find(doc);
   if (hs.map((h) => h.name).join() !== laid.names) return true;
   for (const e of laid.items) {
     if (!e.cv.isConnected) return true;
@@ -311,15 +325,16 @@ export function snowCapsStale(doc = document) {
     if (!c.width) continue;   // put away by the stylesheet (the front page behind another page)
     const r = e.el.getBoundingClientRect();
     if (Math.abs(r.left - c.left - e.dx) > SLACK || Math.abs(r.top - c.top - e.dy) > SLACK ||
-        Math.abs(r.width - e.w) > SLACK || Math.abs(r.height - e.h) > SLACK) return true;
+        Math.abs(r.width - e.w) > SLACK || (e.h != null && Math.abs(r.height - e.h) > SLACK)) return true;
   }
   return false;
 }
 
 // Lay the snow for `day` of December (0 clears it). `settle` names items whose snow drifts in
-// rather than already being there: the print, the moment the ball opens. Returns what each
-// pass cost, which the dev panel and the board print.
-export function laySnowCaps(day, { settle = [], lines = SNOW_LINES, doc = document } = {}) {
+// rather than already being there: the print, the moment the ball opens. `holders` and `lines`
+// are the game's desk unless a page brings its own. Returns what each pass cost, which the dev
+// panel and the board print.
+export function laySnowCaps(day, { settle = [], lines = SNOW_LINES, doc = document, holders: find = holders } = {}) {
   const now = () => performance.now(), t0 = now();
   const g = snowSeason(day);
   const night = doc.documentElement.getAttribute("data-theme") === "dark";
@@ -329,7 +344,7 @@ export function laySnowCaps(day, { settle = [], lines = SNOW_LINES, doc = docume
 
   // 1. read
   const jobs = [];
-  const hs = g ? holders(doc) : [];
+  const hs = g ? find(doc) : [];
   if (g) {
     const all = outlines(hs, lines, doc);
     const beads = all.filter((o) => o.name.startsWith("bead"));
@@ -391,7 +406,9 @@ export function laySnowCaps(day, { settle = [], lines = SNOW_LINES, doc = docume
   // its box, so nothing has to be read back after the write.
   if (g) laid = {
     names: hs.map((h) => h.name).join(),
-    items: jobs.flatMap((j) => j.members.map((o) => ({ el: o.el, cv: j.cv, dx: o.r.left - j.box.left, dy: o.r.top - j.box.top, w: o.r.width, h: o.r.height }))),
+    // An item that `grows` (the searcher's page, as results come in) only grows downward, away
+    // from its snow, so only its top and width are held to it.
+    items: jobs.flatMap((j) => j.members.map((o) => ({ el: o.el, cv: j.cv, dx: o.r.left - j.box.left, dy: o.r.top - j.box.top, w: o.r.width, h: o.grows ? null : o.r.height }))),
   };
   return { read: t1 - t0, paint: t2 - t1, write: now() - t2, canvases: jobs.length };
 }

@@ -267,10 +267,13 @@ function strand(d, front) {
 // A hang tag 252px square (8.4cm at the desk's 3px per mm), top corners
 // clipped round a reinforced hole, on a loop of string that runs off the desk.
 // It grows taller, never wider, for a line that needs the room. The ids are
-// the page's only "ld-" ids; there is one tag.
+// the page's only "ld-" ids; there is one tag. TAG_CUT is how far each top
+// corner is clipped, which the December snow on the searcher reads to find the
+// tag's top edge.
+export const TAG_CUT = 26;
 export function tagSVG(pick, dateKey) {
   const r = mulberry32(dailySeed("square:" + pick.lines.join("/")));
-  const SIDE = 252, CUT = 26, X = 24, R = 22, S = 13.4, ROWH = 19.5, FOOT = 8.4, FLS = 1.6;
+  const SIDE = 252, CUT = TAG_CUT, X = 24, R = 22, S = 13.4, ROWH = 19.5, FOOT = 8.4, FLS = 1.6;
   const MAXW = SIDE - X - R, ADV = S * 0.6;
   const ex = SIDE / 2, ey = 25;
   const rows = sungRows(pick, (l) => wrapLine(l, monoW(S), MAXW, 2 * ADV));
