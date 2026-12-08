@@ -2038,6 +2038,14 @@ function pickEra() {
   // An album-anniversary daily already leans its words toward that album, so let the page
   // wear its colours all thirteen pages rather than shuffling eras over an album-shaped run.
   if (gameType === "daily" && dailyAlbum) return ALBUM_ERA[dailyAlbum] || "gold";
+  // On Tour! names one album a page and only that album counts, so the page wears tonight's
+  // album. A shuffled era here dressed a Red night in Midnights blue, which reads as a hint
+  // pointing at the wrong record. A stop with no era of its own (the non-studio groups the
+  // base side can book) falls through to the ordinary shuffle.
+  if (gameType === "challenge" && currentChallenge && currentChallenge.rule === "setlist") {
+    const era = ALBUM_ERA[tourSetlist[round - 1]];
+    if (era) return era;
+  }
   let pool;
   // Round-5/round-13 biases apply to any fixed 13-round run (classic + daily + challenge).
   const fixedRun = gameType === "classic" || gameType === "daily" || gameType === "challenge";
@@ -26670,6 +26678,10 @@ function isOffLimitsPick(song) {
 function isGiveawayPick(song) {
   if (effectiveNoTitle()) return false;                 // already blocked, and shown as blocked
   if (gameType === "challenge" && currentChallenge && currentChallenge.rule === "titleHas") return false;
+  // Word Games warps the word, and reading it back IS the challenge. Pulling the titles that
+  // hold it out of the list turns the list into a decoder: type "lo", watch Love Story fail
+  // to appear, and the warped word is "love". Every title stays on offer there instead.
+  if (gameType === "challenge" && currentChallenge && currentChallenge.rule === "wordfx") return false;
   return giveawaysHidden && titleHoldsWord(song);
 }
 let giveawaysHidden = true;   // dev toggle only — see buildDevApi().giveaways
