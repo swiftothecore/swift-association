@@ -115,7 +115,7 @@ body::before {
    wood and under the paper. */
 .sx-desk { position: absolute; top: 0; left: 0; right: 0; height: 100vh; z-index: -1; pointer-events: none; display: none; overflow: hidden; }
 .sx-desk-item {
-  position: absolute; opacity: 0.92;
+  position: absolute;
   filter: drop-shadow(3px 7px 6px rgba(46,32,14,0.30)) saturate(0.88);
 }
 .sx-desk-item svg { display: block; width: 100%; height: auto; overflow: visible; }
@@ -157,10 +157,9 @@ body::before {
    the same line on a slip). Low on the left where the index cards used to be, anchored to the
    bottom so a line that makes the tag taller never runs off a short screen, and turned so the
    corner nearest the highlighter's cap dips away from it. Its width is the tag's own, set inline
-   when it is typed. Opaque, unlike the props around it: it is paper with writing on it, and the
-   grain showing through the type reads as a misprint. A 1280 gutter is 230px, so it shrinks
-   there; at 1440 and up it is full size and clear of the page. */
-.dx-lyric  { left: 22px; bottom: 3vh; opacity: 1; transform-origin: 0 100%; transform: rotate(4deg);
+   when it is typed. A 1280 gutter is 230px, so it shrinks there; at 1440 and up it is full size
+   and clear of the page. */
+.dx-lyric  { left: 22px; bottom: 3vh; transform-origin: 0 100%; transform: rotate(4deg);
   filter: drop-shadow(0.8px 2px 1.4px rgba(46,32,14,0.3)); }
 @media (max-width: 1439px) { .dx-lyric { left: 8px; transform: scale(0.76) rotate(4deg); } }
 /* 285px for a 285-wide viewBox, i.e. 1:1 at the desk's 3px per mm */
