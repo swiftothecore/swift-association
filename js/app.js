@@ -874,8 +874,7 @@ function refreshAnswerViewport() {
 let devForceSnow = false;
 function snowActive() { return settings.seasonalEffects !== false && (devForceSnow || todayKey().slice(5, 7) === "12") && !motionReduced(); }
 function startSnow() {
-  if (!startSnowfall($("snowfall"), snowActive)) return;
-  unlock("watch-snow-fall");   // weird but beautiful — you caught the December snow
+  startSnowfall($("snowfall"), snowActive);
 }
 function stopSnow() { stopSnowfall(); }
 function refreshSnow() { if (snowActive()) startSnow(); else stopSnow(); paintWeatherGear(); refreshSnowCaps(); }
@@ -3584,7 +3583,7 @@ const HIDDEN_ACH_IDS = [
   "answer-under-1s-left", "finish-on-5-streak-after-miss", "score-12", "score-zero",
   "answer-under-half-second-left", "streak-3-same-album", "play-between-midnight-and-1am", "answer-cardigan-betty-august-one-game",
   "streak-3-b-titles", "lose-3-lives-first-4-rounds", "finish-with-no-answers", "miss-1000-rounds-lifetime",
-  "answer-if-this-was-a-movie", "open-settings-menu", "watch-snow-fall",
+  "answer-if-this-was-a-movie", "open-settings-menu",
   "watch-autumn-leaves-fall", "answer-3-rounds-same-song", "answer-paris-for-somewhere",
   "answer-nemesis-word", "answer-rain-on-monday", "play-all-seven-weekdays", "type-reputation-tv",
   "quit-round-1-before-typing", "give-up-after-12-before-13", "defeat-challenge-after-7-runs", "fall-for-first-impostor",

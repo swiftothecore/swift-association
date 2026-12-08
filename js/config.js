@@ -3535,8 +3535,6 @@ export const ACH_ICONS = {
   lantern: `<svg viewBox="0 0 24 24"><path class="ink" stroke-width="1.4" d="M9.4 4.4 C9.4 2.5 14.6 2.5 14.6 4.4"/><path class="ink-fill" d="M8.2 7.6 L9.2 4.8 H14.8 L15.8 7.6 Z"/><rect class="ink-fill" x="8" y="7.6" width="8" height="9.8" rx="1"/><rect x="9.9" y="9.3" width="4.2" height="6.2" rx="0.8" fill="var(--paper)" stroke="none"/><path class="ink-fill" d="M12 10.4 C12.9 11.5 13.3 12.4 13.3 13.2 A1.3 1.3 0 0 1 10.7 13.2 C10.7 12.4 11.1 11.5 12 10.4 Z"/><rect class="ink-fill" x="7.4" y="17.4" width="9.2" height="1.8" rx="0.8"/><g class="ink" stroke-width="1.1"><path d="M5.6 10.4 L4.2 9.8"/><path d="M5.6 14 L4.2 14.6"/><path d="M18.4 10.4 L19.8 9.8"/><path d="M18.4 14 L19.8 14.6"/></g></svg>`,
   // a cheer megaphone — R-E-V-E-N-G-E, chanted at your own record
   megaphone:`<svg viewBox="0 0 24 24"><path class="ink-fill" d="M3 10.5 L19 5.5 V18.5 L3 13.5 Z"/><path class="ink" stroke-width="1.2" d="M3 10.5 C2 11 2 13 3 13.5"/><path class="ink" stroke-width="1.5" d="M9.4 14.2 L10.4 17.8 H13.6"/><g class="ink" stroke-width="1.3"><path d="M21 8 L22.8 7.2"/><path d="M21.2 12 H23"/><path d="M21 16 L22.8 16.8"/></g></svg>`,
-  // a palm over snow — weird but it was beautiful
-  palm:    `<svg viewBox="0 0 24 24"><path class="ink" stroke-width="1.7" d="M11 21.4 C11.6 17 11.4 13 10.2 9.6"/><path class="ink-fill" d="M10 9.2 C7 7.6 4.4 8 2.8 10 C5.6 10.6 8.2 10.4 10 9.2 Z"/><path class="ink-fill" d="M10 9 C8.4 6 5.8 4.6 3.2 5 C5.2 7.4 7.6 8.8 10 9 Z"/><path class="ink-fill" d="M10.2 8.8 C10 5.6 11.6 3 14.2 2.2 C14 5 12.4 7.6 10.2 8.8 Z"/><path class="ink-fill" d="M10.4 9 C13.2 7.4 16 7.6 17.8 9.4 C15.2 10.4 12.6 10.2 10.4 9 Z"/><path class="ink" stroke-width="1.4" d="M6.6 21.6 H15.4"/><g class="ink" stroke-width="1"><path d="M19.6 13.2 V16.8"/><path d="M17.8 15 H21.4"/><path d="M18.3 13.7 L20.9 16.3"/><path d="M20.9 13.7 L18.3 16.3"/><path d="M17 3.6 V6"/><path d="M15.8 4.8 H18.2"/><path d="M16.2 4 L17.8 5.6"/><path d="M17.8 4 L16.2 5.6"/></g></svg>`,
   // a crescent over thin falling streaks, the page kept company past midnight
   // (depth faked like the canvas effect: nearer drops longer and brighter)
   // twelve beads strung, the clasp open, one bead never tied on — no closure
@@ -4747,7 +4745,6 @@ export const ACHIEVEMENTS = [
   { id: "answer-if-this-was-a-movie",      name: "Spicy Drama",      desc: "Answer with \"If This Was A Movie\". Fearless or Speak Now? Fans still argue", secret: true, icon: "clapper" },
   { id: "recall-lyric-line-word-perfect",    name: "Word For Word",    desc: "Recall a lyric line word-perfect",     secret: false, icon: "quote", sitting: true, earn: { cat: "difficulty", diff: "lyricist" } },
   { id: "open-settings-menu", name: "I Look In People's Windows", desc: "Open the settings menu",      secret: true,  icon: "window" },
-  { id: "watch-snow-fall",   name: "Snow On The Page",    desc: "Watch the snow fall",                   secret: true,  icon: "palm" },
   { id: "watch-autumn-leaves-fall", name: "Autumn Leaves Falling", desc: "Watch the autumn leaves fall on the page", secret: true, icon: "leaf" },
   /* The page drawings you can touch: the little inked mark beside every inside page's title
      (see PAGE_MARK_KINDS). Lifetime and set-shaped: every mark in that array, in any order,
@@ -5617,7 +5614,7 @@ export const ACH_GROUP_OF = {
   /* In the margins: everything earned off the answer line. The eggs and props you have to go
      looking for, the keepsakes, and the coincidences of clock and calendar — a charm here is
      about when or where you were sitting, never how well you played. */
-  "watch-snow-fall": "margins", "watch-autumn-leaves-fall": "margins",
+  "watch-autumn-leaves-fall": "margins",
   "tap-every-page-mark": "margins",
   "tap-desk-mug-1000-times": "margins",
   "type-reputation-tv": "margins", "open-settings-menu": "margins",
