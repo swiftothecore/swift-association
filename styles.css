@@ -9296,6 +9296,23 @@
   .chall-banner.is-chain { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; }
   .chall-banner.is-chain .chall-prog-count { font-size: calc(19px + var(--text-size-adjust)); }
   .chall-banner.is-chain .chall-prog-name { font-size: calc(13px + var(--text-size-adjust)); }
+  /* It's A Clock!: the shared clock. The label steps back to a small-caps caption so the
+     figure is the thing on the row, and the figure ticks live with the bar below it. A fixed
+     width keeps the row from twitching as the digits change; it goes red over the last five
+     seconds, and lifts once when a right answer winds it back up. */
+  .chall-banner.is-clock { gap: 10px; }
+  .chall-banner.is-clock .chall-prog-name {
+    font-weight: 400; text-transform: uppercase; letter-spacing: 1.4px;
+    font-size: calc(10px + var(--text-size-adjust));
+  }
+  .chall-banner.is-clock .chall-prog-count {
+    font-size: calc(24px + var(--text-size-adjust)); line-height: 0.9;
+    min-width: 2.4ch; text-align: center; transition: color 0.3s ease;
+  }
+  .chall-banner.is-clock .chall-prog-count.is-low { color: var(--red-pen); }
+  .chall-banner.is-clock.is-wound .chall-prog-count { animation: clock-wind 0.42s cubic-bezier(0.3, 0.7, 0.3, 1); }
+  @keyframes clock-wind { 0% { transform: translateY(-5px); } 100% { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .chall-banner.is-clock.is-wound .chall-prog-count { animation: none; } }
   .chain-cue { display: inline-flex; align-items: center; gap: 9px; font-size: calc(13px + var(--text-size-adjust)); }
   .chain-letter {
     display: inline-flex; align-items: center; justify-content: center;

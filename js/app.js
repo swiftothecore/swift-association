@@ -382,6 +382,7 @@ let revolveBeatEverySwap = true; // Revolving Door: still true if every correct 
 let roundSecondsOverride = null; // Shrinking Timer: per-round clock override (null = use the mode's seconds)
 let chainLetter = "";           // Wrapped Like A Chain: required first letter of the next title ("" = free)
 let tourSetlist = [];           // On Tour!: the album scheduled for each round (index = round-1)
+let comboWoundAt = -Infinity;  // It's A Clock!: when a right answer last wound the shared clock up
 let comboClock = 0;             // It's A Clock!: seconds left on the single shared run clock
 let spiteSeconds = 0;           // Home Invasion: run-scoped per-page clock, cut permanently by wrong answers
 let challengeTargetSong = null; // One Of A Kind: the never-before-answered song to surface
@@ -21804,13 +21805,29 @@ function renderTourBanner() {
     `<span class="chall-prog-count">stop ${Math.min(round, TOTAL_ROUNDS)} / ${TOTAL_ROUNDS}</span>`;
 }
 // It's A Clock!: the shared clock's current reading + the per-correct bonus.
+// The figure ticks with the bar (paintComboFigure, from startTimer's interval). It used to be
+// written once per page and then sit still, so the row said 20s over a bar showing 16.8s.
+// Whole seconds, rounded up, so it reads 1s until the clock actually hits zero.
 function renderComboBanner() {
   if (!comboRuleActive()) return;
   const el = ensureChallBanner();
+  el.classList.add("is-clock");
+  // A right answer just wound it up: the figure lifts once. Stamped by time rather than set as
+  // a class, because the every-rule banner refresh straight after an answer re-renders this row.
+  el.classList.toggle("is-wound", performance.now() - comboWoundAt < 400);
   el.innerHTML =
     `<span class="chall-prog-name">shared clock</span>` +
-    `<span class="chall-prog-count">${Math.max(0, comboClock).toFixed(0)}s</span>` +
+    `<span class="chall-prog-count"></span>` +
     `<span class="chall-prog-note">+${comboBonus()}s per correct</span>`;
+  paintComboFigure(comboClock);
+}
+function paintComboFigure(seconds) {
+  const fig = document.querySelector("#challBanner.is-clock .chall-prog-count");
+  if (!fig) return;
+  const s = Math.max(0, Math.ceil(seconds - 0.001));
+  const text = `${s}s`;
+  if (fig.textContent !== text) fig.textContent = text;
+  fig.classList.toggle("is-low", s <= 5);
 }
 
 // The shared challenge-banner element above the word (reused across rules; cleaned
@@ -26175,6 +26192,7 @@ function startTimer(resume, resumeTotal, revolveDelay) {
     if (!timerFillAnim) fill.style.transform = timerFillShift(remaining / total);
     label.textContent = remaining.toFixed(1);
     fill.classList.toggle("low", remaining <= 3);
+    if (comboRuleActive()) paintComboFigure(remaining);
     // One spoken cue when the clock runs low (Relaxed has no clock and never reaches here).
     if (!lowAnnounced && remaining <= 3 && total > 3) {
       lowAnnounced = true;
@@ -28672,7 +28690,9 @@ function submitAnswer(song, isTimeout) {
   // cannot shave extra fractions off the shared budget. Next round resumes from comboClock.
   if (comboRuleActive()) {
     comboClock = answerClockLeft == null ? comboRemaining() : answerClockLeft;
+    const before = comboClock;
     if (correct) comboClock = Math.min(comboCap(), comboClock + comboBonus());
+    if (comboClock > before) comboWoundAt = performance.now();
     renderComboBanner();
   }
   // Live challenge progress — refresh the banner the instant an answer is recorded, before the
