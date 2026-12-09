@@ -493,6 +493,17 @@
   @media (max-width: 700px) {
     body { background-image: url("textures/oak-phone.webp"); background-size: 700px auto; }
   }
+  /* Tablets, and phones turned sideways, get the whole tile as a picture for the same reason:
+     every browser on an iPad is Safari, and measured there the SVG stalled for up to 0.4s as new
+     desk scrolled in, where a picture scrolls clean. Chosen by touch, not width, because a
+     desktop keeps the drawn SVG and has no such trouble. oak-tablet.webp is the full 1200px tile
+     at 2x (2400x7200, cwebp -q 80 -m 6) and keeps this rule's sizing, so the grain lands where the
+     SVG's would. Its 17.3M pixels sit just over Safari's 16.7M decode limit; a device that
+     shrinks it would show softer grain, never a blank desk. 1.5x was tried and visibly blurred
+     the pore bands. Re-render it whenever the SVG changes (scripts/art/oak-tablet-board.html). */
+  @media (pointer: coarse) and (min-width: 701px) {
+    body { background-image: url("textures/oak-tablet.webp"); }
+  }
 
   /* Desk lighting, fixed to the viewport: it is the lamp and the camera, not
      the wood, so it must NOT scroll with the tile. Faint top light, a gentle
