@@ -5,14 +5,18 @@
  * A full-viewport canvas of drifting flakes, decorative only, shared by the game and the
  * searcher so the two pages snow alike. This module only draws: whether it should be snowing
  * at all (December in the player's time zone, seasonal effects on, motion allowed) is each
- * page's own call, passed in as `active` and asked again every frame, so the snow stops on the
- * frame the answer turns.
+ * page's own call, passed in as `active` and asked again once a second, so the snow stops
+ * within a second of the answer turning. Not every frame: the answer reads the date, and asking
+ * it sixty or a hundred and twenty times a second was most of what the snow cost outside the
+ * drawing itself. A switch the player flips stops the snow at once through stopSnowfall.
  *
  * Depth is faked per flake (size, speed, opacity), so nearer flakes fall faster and brighter.
  * The count scales with the window's area, capped for performance.
  */
 
 let raf = null, flakes = [], canvas = null, ctx = null, last = 0, resizeT = null, resizeBound = false, isActive = () => false;
+let askedAt = 0;   // when `active` was last asked; it is asked once a second, not every frame
+const ASK_EVERY_MS = 1000;
 
 function size() {
   if (!canvas) return;
@@ -32,7 +36,11 @@ function size() {
 }
 
 function frame(ts) {
-  if (!isActive() || !ctx) { stopSnowfall(); return; }
+  if (!ctx) { stopSnowfall(); return; }
+  if (ts - askedAt >= ASK_EVERY_MS || ts < askedAt) {
+    askedAt = ts;
+    if (!isActive()) { stopSnowfall(); return; }
+  }
   const w = window.innerWidth, h = window.innerHeight;
   let dt = last ? (ts - last) / 1000 : 0.016;
   last = ts;
@@ -53,7 +61,7 @@ function frame(ts) {
   raf = requestAnimationFrame(frame);
 }
 
-// Start the snow on `el` (the page's own fixed canvas). `active` is asked every frame.
+// Start the snow on `el` (the page's own fixed canvas). `active` is asked once a second.
 // Returns false when there is no canvas to draw on.
 export function startSnowfall(el, active) {
   if (!el) return false;
@@ -69,6 +77,7 @@ export function startSnowfall(el, active) {
   size();
   canvas.style.display = "block";
   last = 0;
+  askedAt = 0;
   if (!raf) raf = requestAnimationFrame(frame);
   return true;
 }

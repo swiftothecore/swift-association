@@ -833,10 +833,30 @@ function fitAnswerDropdown(dd, input) {
 
 // A remembered lyric wraps on the page instead of disappearing off its right edge.
 // Measure only visible fields, and cap at three lines so the phone keeps room for the word.
+//
+// AN EMPTY FIELD IS MEASURED ONCE, then remembered. Every page turn empties the field and calls
+// this from the middle of building the next page, where a measurement forces the browser to lay
+// the whole half-built page out early, and then again when it paints. But an empty field's height
+// only depends on its placeholder, its type and its width, so the answer is kept per placeholder
+// and face, and thrown away when the width changes or a font lands (forgetEmptyAnswerFit).
+const emptyAnswerFit = new Map();
+function forgetEmptyAnswerFit() { emptyAnswerFit.clear(); }
 function resizeSongInput() {
   const input = $("songInput");
-  if (!input || !input.getClientRects().length || !input.clientWidth) return;
+  if (!input) return;
+  // A computed style is a style read, not a layout: it costs a fraction of the measurement below.
   const css = getComputedStyle(input);
+  const emptyKey = input.value ? null : [input.className, input.placeholder, css.font, css.letterSpacing,
+    css.paddingTop, css.paddingBottom, css.borderTopWidth, css.borderBottomWidth, css.boxSizing].join("|");
+  const fit = emptyKey && emptyAnswerFit.get(emptyKey);
+  if (fit) {
+    input.style.height = fit.height;
+    input.style.overflowY = fit.overflowY;
+    input.dataset.floor = fit.floor;   // the floor typing is held to is this placeholder's
+    input.scrollTop = 0;
+    return;
+  }
+  if (!input.getClientRects().length || !input.clientWidth) return;
   const borders = parseFloat(css.borderTopWidth) + parseFloat(css.borderBottomWidth);
   const padding = parseFloat(css.paddingTop) + parseFloat(css.paddingBottom);
   const limit = Math.ceil(parseFloat(css.lineHeight) * 3 + padding + borders);
@@ -854,6 +874,7 @@ function resizeSongInput() {
   input.style.height = Math.min(full, limit) + "px";
   input.style.overflowY = full > limit ? "auto" : "hidden";
   input.scrollTop = full > limit ? scrollTop : 0;
+  if (emptyKey) emptyAnswerFit.set(emptyKey, { height: input.style.height, overflowY: input.style.overflowY, floor: input.dataset.floor });
 }
 
 function refreshAnswerViewport() {
@@ -904,7 +925,19 @@ function refreshSnowCaps(opts = {}) {
   if (!snowCapResizeBound) {
     snowCapResizeBound = true;
     window.addEventListener("resize", () => { clearTimeout(snowCapResize); snowCapResize = setTimeout(refreshSnowCaps, 200); });
-    const check = () => { if (!snowCapPending && snowCapsStale()) refreshSnowCaps(); };
+    // The question waits for the browser to go idle. The page changes size on every page turn,
+    // and asking there measured every desk item in the middle of building the next page, forcing
+    // an early layout on the click that turns it. Idle comes after the paint, when the boxes are
+    // already laid out and reading them is free. A burst of size changes asks once.
+    let checkQueued = false;
+    const idle = window.requestIdleCallback
+      ? (fn) => requestIdleCallback(fn, { timeout: 1000 })
+      : (fn) => setTimeout(fn, 200);
+    const check = () => {
+      if (checkQueued) return;
+      checkQueued = true;
+      idle(() => { checkQueued = false; if (!snowCapPending && snowCapsStale()) refreshSnowCaps(); });
+    };
     // The root's box is the viewport less any scrollbar, so it changes when one comes or goes.
     if ("ResizeObserver" in window) {
       const ro = new ResizeObserver(check);
@@ -5560,12 +5593,12 @@ function dailyRowSealed(h) {
 /* Day and hour arithmetic, in the player's active zone (consistent with the daily). Day keys are
    "YYYY-MM-DD" and the maths runs on a UTC anchor, so nothing drifts across a DST change. */
 function localDayKeyOf(iso) {
-  try { return new Date(iso).toLocaleDateString("en-CA", { timeZone: activeTimeZone() }); }
+  try { return zoneFormats().day.format(new Date(iso)); }
   catch (e) { return String(iso).slice(0, 10); }
 }
 function localHourOf(iso) {
   try {
-    const p = new Intl.DateTimeFormat("en-GB", { timeZone: activeTimeZone(), hour12: false, hour: "2-digit" }).formatToParts(new Date(iso));
+    const p = zoneHourFormat().formatToParts(new Date(iso));
     return (+(p.find((x) => x.type === "hour")?.value) || 0) % 24;
   } catch (e) { return new Date(iso).getHours(); }
 }
@@ -5578,7 +5611,7 @@ function localHourOf(iso) {
 function activeClock(now = new Date()) {
   let hour = now.getHours(), minute = now.getMinutes();
   try {
-    const p = new Intl.DateTimeFormat("en-GB", { timeZone: activeTimeZone(), hour12: false, hour: "2-digit", minute: "2-digit" }).formatToParts(now);
+    const p = zoneClockFormat().formatToParts(now);
     hour = (+(p.find((x) => x.type === "hour")?.value) || 0) % 24;
     minute = +(p.find((x) => x.type === "minute")?.value) || 0;
   } catch (e) { /* the machine's clock is the fallback */ }
@@ -8399,6 +8432,7 @@ function endRow(family, keys) {
 }
 
 function renderBonusPage() {
+  loadSigns();   // So Many Signs' pictures, fetched while the shelf is being looked at
   const base = bonusPicked();
   bonusPick = base.id;
   /* The open zine's right leaf describes, and its stickers start, the SIDE that is picked. Only
@@ -8592,7 +8626,18 @@ function selectBonusGame(id) {
 // `lensId` is the Ruthless mode's section lens, and null for every shelf game including the
 // shelf's own Ruthless. It is assigned HERE rather than by the mode's start function so that
 // walking from a lens run onto the shelf cannot leave the last lens applied to a shelf page.
+let bonusStartHeld = false;   // a So Many Signs start waiting on its pictures (see loadSigns)
 function startBonusGame(g, lensId = null, opts = {}) {
+  if (g && g.id === "so-many-signs" && !signsLoaded() && !opts.signsWaited) {
+    // Usually already here, since opening the shelf fetched it. A second tap while it is on its
+    // way is the same request, not a second run.
+    if (bonusStartHeld) return;
+    bonusStartHeld = true;
+    // Started either way once the fetch settles: a failed one opens on the empty pool the
+    // zine has always fallen back to, rather than asking again for ever.
+    loadSigns().then(() => { bonusStartHeld = false; startBonusGame(g, lensId, { ...opts, signsWaited: true }); });
+    return;
+  }
   disarmBonusQuit();
   paintSongEra(null);
   ruthlessLensId = lensId;
@@ -16512,6 +16557,33 @@ function installSecretMessages(byAlbum, grouped) {
    checked against songs.json the way the credits are, and a miss is named once, loudly: a
    title spelled differently in one file is a page that silently stops existing. */
 let signsData = { marks: [], names: [], songs: new Map(), orphans: [] };
+/* FETCHED WHEN THE ZINE IS WANTED, NOT AT BOOT. The file is 600KB of drawings, the biggest
+   thing the notebook loads after songs.json, and one zine uses it, so every visit used to pay
+   to download and parse it for a game most visits never open. Opening the bonus shelf starts
+   the fetch (it is precached, so it is quick and works offline), and startBonusGame holds a So
+   Many Signs run until it has landed, because a run must never open on an empty pool. Installed
+   beside the corpus for the credits' reason: a fact about Taylor's songs keyed by her titles,
+   never swapped for a guest's, so it reads taylorGrouped and not whatever corpus is live.
+   Survivable on failure: the zine deals nothing and a later try fetches again. */
+let signsLoad = null;
+function loadSigns() {
+  if (signsLoad) return signsLoad;
+  signsLoad = (async () => {
+    try {
+      if (!taylorGrouped) throw new Error("songs not loaded yet");   // titles are checked against them
+      const res = await fetch("data/signs.json");
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      installSigns(await res.json(), taylorGrouped || []);
+      return true;
+    } catch (e) {
+      console.warn("picture clues failed to load: So Many Signs will have nothing to deal", e);
+      signsLoad = null;
+      return false;
+    }
+  })();
+  return signsLoad;
+}
+function signsLoaded() { return signsData.marks.length > 0; }
 function installSigns(doc, grouped) {
   const known = new Set();
   grouped.forEach((a) => a.songs.forEach((song) => known.add(song.title)));
@@ -16613,7 +16685,7 @@ function revealSigns(correct) {
 
 async function loadData() {
   // Optional shelf data must not prevent the core notebook opening after a network failure.
-  const [wordsRes, songsRes, credsRes, secretsRes, writersRes, nashRes, slipsRes, signsRes] = await Promise.all([
+  const [wordsRes, songsRes, credsRes, secretsRes, writersRes, nashRes, slipsRes] = await Promise.all([
     fetch("data/words.json"),
     fetch("data/songs.json"),
     fetch("data/producers.json").catch(() => null),
@@ -16621,7 +16693,6 @@ async function loadData() {
     fetch("data/writers.json").catch(() => null),
     fetch("data/nashville.json").catch(() => null),
     fetch("data/slips.json").catch(() => null),
-    fetch("data/signs.json").catch(() => null),
   ]);
   if (!wordsRes.ok || !songsRes.ok) throw new Error("Failed to fetch data files");
   const words = await wordsRes.json();
@@ -16674,12 +16745,7 @@ async function loadData() {
     try { installNashvillePool(await nashRes.json()); }
     catch (e) { console.warn("Nashville pools failed to load", e); }
   } else console.warn("Nashville pools missing: Nashville will have nothing to deal");
-  /* So Many Signs' pictures, installed beside the corpus for the credits' reason: a fact about
-     Taylor's songs keyed by her titles, never swapped for a guest's. Survivable on failure. */
-  if (signsRes?.ok) {
-    try { installSigns(await signsRes.json(), grouped); }
-    catch (e) { console.warn("picture clues failed to load", e); }
-  } else console.warn("picture clues missing: So Many Signs will have nothing to deal");
+  // So Many Signs' pictures are NOT fetched here: see loadSigns.
   // Kept for the blended lineup corpus, which needs Taylor's catalogue in its ORIGINAL
   // grouped shape (installCorpus flattens); re-fetching a precached file would work but
   // would be a second copy of the same bytes.
@@ -18796,19 +18862,44 @@ function setVariant(v) {
 /* ---------- Game flow ---------- */
 // The zone the daily resets in: the player's Settings override, else their detected
 // local zone. A bad stored id (e.g. after an Intl data change) falls back to auto.
-function activeTimeZone() {
-  const tz = settings.timezone;
-  try {
-    if (tz && tz !== "auto") { new Intl.DateTimeFormat("en-CA", { timeZone: tz }); return tz; }
-  } catch (e) { /* invalid stored zone — fall through to auto */ }
-  return Intl.DateTimeFormat().resolvedOptions().timeZone;
+// BUILT ONCE, NOT PER CALL. Constructing an Intl formatter is slow, far slower than using one,
+// and todayKey sits under hot paths: the December snow asks it about the month, the day rollover
+// polls it, and the stats walk the whole history through localDayKeyOf. So the zone and its
+// formatters are kept and only rebuilt when the setting changes, or once a minute on "auto" so a
+// machine whose own zone changes (a phone that has just flown) is followed without a reload.
+var zoneMemo = null;   // var, not let: a date can be asked for before module evaluation reaches this line
+function zoneFormats() {
+  const setting = settings.timezone || "auto";
+  const now = Date.now();
+  if (!zoneMemo || zoneMemo.setting !== setting || (setting === "auto" && now - zoneMemo.at > 60000)) {
+    let zone = null;
+    try {
+      if (setting !== "auto") { new Intl.DateTimeFormat("en-CA", { timeZone: setting }); zone = setting; }
+    } catch (e) { /* invalid stored zone — fall through to auto */ }
+    zone ||= Intl.DateTimeFormat().resolvedOptions().timeZone;
+    let day;
+    try { day = new Intl.DateTimeFormat("en-CA", { timeZone: zone }); }
+    catch (e) { day = new Intl.DateTimeFormat("en-CA"); }
+    zoneMemo = { setting, zone, at: now, day, hour: null, clock: null };
+  }
+  return zoneMemo;
 }
+function zoneHourFormat() {
+  const z = zoneFormats();
+  return z.hour ||= new Intl.DateTimeFormat("en-GB", { timeZone: z.zone, hour12: false, hour: "2-digit" });
+}
+function zoneClockFormat() {
+  const z = zoneFormats();
+  return z.clock ||= new Intl.DateTimeFormat("en-GB", { timeZone: z.zone, hour12: false, hour: "2-digit", minute: "2-digit" });
+}
+// The zone the daily resets in: the player's Settings override, else their detected
+// local zone. A bad stored id (e.g. after an Intl data change) falls back to auto.
+function activeTimeZone() { return zoneFormats().zone; }
 // Today's date key, "YYYY-MM-DD" in the active zone (en-CA renders ISO order). The
 // daily gate, puzzle seed, streak, share, and button state all route through this.
 function todayKey() {
   if (typeof window !== "undefined" && window.__devDate) return window.__devDate;   // dev date override
-  try { return new Date().toLocaleDateString("en-CA", { timeZone: activeTimeZone() }); }
-  catch (e) { return new Date().toLocaleDateString("en-CA"); }
+  return zoneFormats().day.format(new Date());
 }
 // Find the next date boundary in the chosen zone, including 23/25-hour DST days.
 // Cache the boundary, not the remaining duration: every visible countdown can reuse it.
@@ -31397,9 +31488,11 @@ function wireInput() {
   new ResizeObserver(([entry]) => {
     if (entry.contentRect.width === answerWidth) return;
     answerWidth = entry.contentRect.width;
+    forgetEmptyAnswerFit();
     refreshAnswerViewport();
   }).observe(input);
-  document.fonts.ready.then(refreshAnswerViewport);
+  document.fonts.ready.then(() => { forgetEmptyAnswerFit(); refreshAnswerViewport(); });
+  document.fonts.addEventListener?.("loadingdone", forgetEmptyAnswerFit);
   input.addEventListener("input", () => {
     resizeSongInput();
     // Hard/Ultra have no autocomplete — you type the full title.
@@ -40045,6 +40138,7 @@ async function init() {
   // Dev cheats panel — only loaded behind the ?dev flag, so it costs nothing in
   // normal play. The module is committed but inert until armed (see devActive).
   if (devActive()) {
+    loadSigns();   // the panel's So Many Signs audit reads the pictures without opening the shelf
     try { (await import("./dev.js")).initDev(buildDevApi()); }
     catch (e) { console.warn("dev panel failed to load", e); }
   }
