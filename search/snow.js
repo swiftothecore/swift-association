@@ -15,8 +15,9 @@
  * WHAT HOLDS IT. The magnifier's ring, the masthead's letters, the back-to-the-game tab, the
  * paper's top edge, the hang tag's top and the index journal's cover. Never anything on the
  * paper, never the tag's string, and never the journal's album flags, which come and go with
- * every search and are buttons you press. The magnifier and the masthead are traced offline
- * (search/snowlines.js, from scripts/art/snow/search-bake.html); the rest are plain shapes
+ * every search and are buttons you press. The magnifier is traced offline (search/snowlines.js,
+ * from scripts/art/snow/search-bake.html) and the masthead live, where it stands, like the
+ * game's wordmark (js/snowcap.js, letterTops); the rest are plain shapes
  * worked out from their boxes, the tag's from its clipped corners because it is drawn fresh
  * each day and grows taller for a long line.
  *
@@ -31,7 +32,7 @@ import { laySnowCaps, clearSnowCaps, snowCapsStale, turnedTop, roundedTop, drawn
 import { startSnowfall, stopSnowfall } from "../js/snowfall.js";
 import { dayKeyIn, TAG_CUT } from "../js/lyricday.js";
 import { SETTINGS_KEY } from "../js/config.js";
-import { SEARCH_SNOW_LINES, TITLE_RATIO } from "./snowlines.js";
+import { SEARCH_SNOW_LINES } from "./snowlines.js";
 
 function readSettings() {
   try { return JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}; }
@@ -96,11 +97,10 @@ function holders(doc) {
   };
   const loupe = doc.querySelector(".dx-loupe");
   if (loupe) add("sx-loupe", loupe, "baked", { depth: 12 });
-  // The lettering was traced on one line in Caveat. In the fallback face (the font is
-  // display:optional, so a slow first load keeps the fallback for the page's life) the letters
-  // are not where the outline says, and the box's proportions give that away.
-  const h1 = doc.querySelector(".sx-title"), hr = h1?.getBoundingClientRect();
-  if (hr?.height && Math.abs(hr.width / hr.height / TITLE_RATIO - 1) < 0.06) add("sx-title", h1, "baked", { text: true, depth: 6.5 });
+  // The lettering is traced where it stands, in whichever face it came up in, and its snow is
+  // laid inside it (js/snowcap.js, letterTops and letterCaps). The loupe over the i holds none.
+  const h1 = doc.querySelector(".sx-title");
+  if (h1) add("sx-title", h1, "letters", { inside: true, bare: ".mast-loupe" });
   const back = doc.querySelector(".sx-back");
   if (back && drawn(getComputedStyle(back))) add("btn-back", back, "rounded", { step: 1 });
   const page = doc.querySelector(".sx-page");

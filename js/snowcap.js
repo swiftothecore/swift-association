@@ -28,10 +28,12 @@
  * changes: scripts/art/snow/ (board.html?bake, then write-lines.py). The beads are not
  * traced, because their letters and on some days their count change, so each disc is placed
  * from its own box. The print and the buttons are plain shapes worked out from their boxes.
- * The wordmark is NOT traced offline: its letters are drawn again off the page, each where
- * the browser laid it, and the snow sits on that (letterTops). A baked trace of it was one
- * rendering frozen, and it sat wrong on every other: the leaf that replaces the star once
- * the gold is perfected, another browser's hinting, the fallback face.
+ * The wordmark is NOT traced offline: its letters are drawn again off the page, as the browser
+ * shaped and laid them, and the snow sits on that (letterTops). A baked trace of it was one
+ * rendering frozen, and it sat wrong on every other: the leaf that joins the star once the
+ * gold is perfected, another browser's hinting, the fallback face. Nor does it wear the props'
+ * caps: lettering has its own model of how snow lies (letterCaps), because a prop's cap on a
+ * stroke four pixels wide is a ball. The searcher's masthead is laid the same way.
  *
  * STACKING. Each item's snow is its own canvas, inserted straight after the item so it stacks
  * with it: a prop half under the notebook keeps its snow under the notebook too. Buttons are
@@ -52,7 +54,7 @@ import { SNOW_LINES } from "./snowlines.js";
 const BAKED = [".di-glasses", ".di-calendar", ".di-mug", ".di-floss", ".di-cassette"];
 // how deep the snow is on each kind of thing by the 31st, in page pixels
 const DEPTH = { ".di-glasses": 12, ".di-calendar": 13, ".di-mug": 13, ".di-floss": 13, ".di-cassette": 13,
-  wordmark: 6.5, print: 11, card: 15, bead: 4.5, button: 6 };
+  wordmark: 4.6, print: 11, card: 15, bead: 4.5, button: 6 };
 
 function rng(seed) {
   let h = 2166136261;
@@ -123,14 +125,15 @@ export function turnedTop(el, cs, step, poly = null) {
 }
 
 // The upper edge of an element's lettering, in the element's own pixels before its CSS turn:
-// every character is drawn again off the page where the browser laid it, along with any small
-// drawn mark among the letters, and each column's topmost inked pixel is the edge. `skip`
-// names drawn marks left out of the outline (the underline), and `bare` names marks too small
-// to hold snow, whose columns stay bare all the way down: snow on the star's arms is two
-// white lumps stuck to it, and snow on the stem under it reads as having slid off the star. The turn is lifted for the reading and put straight back, all inside one task, so
-// nothing is ever painted without it: read through the turn instead, a character's box comes
-// back as the box round its turned box, and the letters drifted off their snow by a pixel.
-const LETTER_RES = 3;
+// every run of text is drawn again off the page where the browser laid it, along with any
+// small drawn mark among the letters, and each column's topmost inked pixel is the edge.
+// `skip` names drawn marks left out of the outline (the underline), and `bare` names marks too
+// small to hold snow, whose columns stay bare all the way down: snow on the star's arms is two
+// white lumps stuck to it, and snow on the stem under it reads as having slid off the star.
+// The turn is lifted for the reading and put straight back, all inside one task, so nothing is
+// ever painted without it: read through the turn instead, a character's box comes back as the
+// box round its turned box, and the letters drifted off their snow by a pixel.
+const LETTER_RES = 4, LETTER_STEP = 0.25;
 export function letterTops(el, step, skip = "", bare = "") {
   const w = el.offsetWidth, h = el.offsetHeight;
   if (!w || !h) return null;
@@ -151,6 +154,15 @@ export function letterTops(el, step, skip = "", bare = "") {
     ctx.font = `${pcs.fontStyle} ${pcs.fontWeight} ${pcs.fontSize} ${pcs.fontFamily}`;
     const asc = ctx.measureText("Hg").fontBoundingBoxAscent;
     const text = node.data;
+    if (!text.trim()) continue;
+    // The whole run in one go, so the canvas shapes it as the page did: Caveat joins some
+    // pairs into one glyph (the "ft" of Swift), and drawn letter by letter the t of that pair
+    // lands two pixels from where it really is, with its snow hanging in the air beside it.
+    // Only if the run does not measure as the page laid it (collapsed spaces, a wrapped line)
+    // is it drawn letter by letter, each where its own box is.
+    range.selectNodeContents(node);
+    const whole = range.getBoundingClientRect();
+    if (whole.width && Math.abs(ctx.measureText(text).width - whole.width) < 0.75) { ctx.fillText(text, whole.left, whole.top + asc); continue; }
     for (let i = 0; i < text.length; i++) {
       if (/\s/.test(text[i])) continue;
       range.setStart(node, i); range.setEnd(node, i + 1);
@@ -161,18 +173,16 @@ export function letterTops(el, step, skip = "", bare = "") {
   const bareSpans = [];
   for (const svg of el.querySelectorAll("svg")) {
     if ((skip && svg.matches(skip)) || getComputedStyle(svg).display === "none") continue;
-    const isBare = bare && svg.matches(bare);
+    if (bare && svg.matches(bare)) { const b = svg.getBoundingClientRect(); bareSpans.push([b.left - L - 0.5, b.right - L + 0.5]); continue; }
     for (const shape of svg.querySelectorAll("path, polygon")) {
       const ctm = shape.getScreenCTM(), len = shape.getTotalLength?.();
       if (!ctm || !len) continue;
       ctx.beginPath();
-      let lo = Infinity, hi = -Infinity;
       for (let k = 0; k <= 48; k++) {
         const q = shape.getPointAtLength((len * k) / 48), v = new DOMPoint(q.x, q.y).matrixTransform(ctm);
         k ? ctx.lineTo(v.x, v.y) : ctx.moveTo(v.x, v.y);
-        lo = Math.min(lo, v.x - L); hi = Math.max(hi, v.x - L);
       }
-      if (isBare) bareSpans.push([lo - 0.5, hi + 0.5]); else ctx.fill();
+      ctx.fill();
     }
   }
   el.style.transform = was[0];
@@ -183,7 +193,12 @@ export function letterTops(el, step, skip = "", bare = "") {
   for (let x = -pad; x <= w + pad; x += step) {
     const cx = Math.round((x + pad) * LETTER_RES);
     let top = null;
-    if (cx >= 0 && cx < W && !bareSpans.some(([a, b]) => x >= a && x <= b)) for (let y = 0; y < H; y++) if (px[(y * W + cx) * 4 + 3] > 127) { top = y / LETTER_RES - pad; break; }
+    // the first inked pixel in the column, and how much of it is covered, so the edge is read
+    // finer than the raster: a stair in it would come out as a stair in the snow's slope
+    if (cx >= 0 && cx < W && !bareSpans.some(([a, b]) => x >= a && x <= b)) for (let y = 0; y < H; y++) {
+      const al = px[(y * W + cx) * 4 + 3];
+      if (al > 24) { top = (y + 1 - al / 255) / LETTER_RES - pad; break; }
+    }
     pts.push([x, top]);
   }
   return pts;
@@ -256,15 +271,14 @@ function outlines(hs, lines, doc) {
       return { name, el, r, depth: h.depth ?? DEPTH[name], step, text: h.text, pts: pts.map(([fx, fy]) => [r.left + fx * r.width, fy == null ? null : r.top + fy * r.height]) };
     }
     if (h.kind === "letters") {   // in the element's own pixels: its snow is laid inside it
-      const pts = letterTops(el, 0.75, ".mast-swash", ".mast-star, .mast-gild");
+      const pts = letterTops(el, LETTER_STEP, h.skip ?? ".mast-swash", h.bare ?? ".mast-star, .mast-gild");
       if (!pts) return null;
       // Only the tops of the letters. Below the x-height the topmost ink in a column is a foot
-      // or a tail (the h's, the a's) with open sky over it, and a lump of snow there reads as a
-      // blot halfway down the word. The lip past each end stays short for the same reason as
-      // minRun: on a stroke this thin a long one is a ball.
-      const em = parseFloat(getComputedStyle(el).fontSize), floor = el.offsetHeight * 0.6;
-      return { name, el, r, inside: true, depth: h.depth ?? DEPTH[name], step: 0.75, text: h.text,
-        minRun: em * 0.055, lip: 1, pts: pts.map(([x, y]) => [x, y != null && y > floor ? null : y]) };
+      // or a tail (the h's, the a's) with open sky over it, and snow there reads as a blot
+      // halfway down the word.
+      const floor = el.offsetHeight * 0.6;
+      return { name, el, r, inside: true, letters: true, depth: h.depth ?? DEPTH.wordmark, step: LETTER_STEP,
+        em: parseFloat(getComputedStyle(el).fontSize), pts: pts.map(([x, y]) => [x, y != null && y > floor ? null : y]) };
     }
     if (h.kind === "bead") {   // each the top half of its own box
       const rx = r.width / 2, ry = r.height / 2, cx = r.left + rx, cy = r.top + ry, pts = [];
@@ -297,24 +311,6 @@ function caps(outline, g) {
   if (run.length > 2) runs.push(run);
 
   const out = [];
-  // `minRun`: a patch narrower than this is not laid. On lettering that is anything narrower
-  // than a stroke, the tip of a crossbar or an arm of the star: snow there rounds into a ball
-  // stuck to the end of the letter rather than lying along it.
-  const minRun = outline.minRun || 0, lip = outline.lip ?? 3;
-  const keep = (seg) => {
-    if (seg.length < 2 && seg[0].d <= 0.8) return;
-    const x0 = seg[0].x, x1 = seg[seg.length - 1].x;
-    if (x1 - x0 < minRun) return;
-    // A pile on a narrow ridge is only as high as its width lets it stand: on lettering each
-    // patch is held under a low dome across its whole width, so a stroke's top wears a bead of
-    // snow like icing, not a ball taller than the stroke is wide (or, held under straight
-    // slopes from each end, a pointed hat).
-    if (text) {
-      const mid = (x0 + x1) / 2, half = (x1 - x0) / 2 + lip, H = 0.6 + 0.28 * (x1 - x0);
-      for (const p of seg) p.d = Math.min(p.d, H * Math.sqrt(Math.max(0, 1 - ((p.x - mid) / half) ** 2)));
-    }
-    seg.lip = lip; out.push(seg);
-  };
   // On the 1st only the luckiest flat spots hold grains; by mid-month it has joined up.
   const cover = clamp((g - 0.04) / 0.5, 0, 1), thr = 1 - cover;
   for (let r of runs) {
@@ -348,36 +344,157 @@ function caps(outline, g) {
       return w ? s / w : top[i];
     });
     d = d.map((v, i) => Math.min(outline.ceil ?? Infinity, v < 0.2 ? v : clamp(r[i][1] - topS[i], v * 0.55, v * 1.5)));
-    // Lettering's ends are rounded, and the smoothing above lets a cap run on down the curve of
-    // a crossbar's end or a slanted ascender's side, where it hangs off the letter like a drip.
-    // On lettering it thins away to nothing as the edge steepens, gone by about 55 degrees, so
-    // a cap tapers off over a shoulder instead of hanging off it (a hard stop left square caps).
-    if (text) d = d.map((v, i) => {
-      const a = r[Math.max(0, i - 2)], b = r[Math.min(n - 1, i + 2)];
-      return v * (1 - smooth(0.5, 1.4, Math.abs((b[1] - a[1]) / Math.max(0.5, b[0] - a[0]))));
-    });
     let seg = [];
     for (let i = 0; i < n; i++) {
       if (d[i] > 0.35) seg.push({ x: r[i][0], y: r[i][1], d: d[i] });
-      else if (seg.length) { keep(seg); seg = []; }
+      else if (seg.length) { if (seg.length > 1 || seg[0].d > 0.8) out.push(seg); seg = []; }
     }
-    if (seg.length) keep(seg);
+    if (seg.length) out.push(seg);
   }
   return out;
 }
 
-function capPath(ctx, seg) {
-  const a = seg[0], b = seg[seg.length - 1], L = seg.lip ?? 3;
+/* ---------- the caps on lettering ----------
+   A letter is not a desk prop. Its strokes are a few pixels wide and every end of them is
+   round, so the props' caps (a lump as deep as the month, rounded off past each end) come out
+   on it as balls and drips. Lettering gets its own model, and it is the one snow really
+   follows: it falls straight down, so every edge that faces the sky gets the same depth
+   measured DOWN the page, which makes the cap on a round top a crescent that wraps it and thins
+   to nothing round the shoulder; it slides off what is too steep; it stands no higher than the
+   width under it allows; it does not fill the gaps between strokes; and where a stroke stops
+   against a taller one (a crossbar at its stem) it lies up against it instead of thinning away.
+   Everything is measured against a 44px wordmark and scales with the type, so a phone's
+   smaller wordmark wears the same snow, smaller. */
+function letterCaps(outline, g) {
+  const { pts, name } = outline, h = outline.step, k = outline.em / 44, n = pts.length;
+  const N1 = noise1(name + ":lump"), N2 = noise1(name + ":fine");
+  const D = outline.depth * k * (0.15 + 0.85 * g);
+  // What holds it is how steep the edge is, and how steep it may be depends on where it is.
+  // Right beside a crest it can be steep (to about 58 degrees once the month has filled in),
+  // so the cap on a stem wraps the whole of its rounded top. Once the edge has fallen a pixel
+  // or so below that crest it must be gentle (about 43 degrees), which is what stops the wrap
+  // running on down the long side of a leaning stroke: with one limit for both, the cap on an
+  // i's dot comes out a teardrop, or the cap on a stem a dot on one corner of it. On the 1st
+  // both limits are low, and only near-flat tops hold anything.
+  const cover = clamp((g - 0.04) / 0.5, 0, 1), tNear = 0.7 + 0.9 * cover, tFar = 0.5 + 0.45 * cover;
+  const fall0 = 0.6 * k, fall1 = 1.5 * k, CW = Math.max(1, Math.round((3 * k) / h));
+  const y = pts.map((p) => p[1]), J = 2.2 * h, out = [];
+  const S = Math.max(1, Math.round(1 / h)), VA = Math.max(1, Math.round((2.2 * k) / h));
+
+  const run = (a, b) => {
+    const m = b - a + 1;
+    // a stroke taller than this one standing right beside it: the snow lies up against it
+    const wallL = a > 0 && y[a - 1] != null && y[a - 1] < y[a] - J;
+    const wallR = b < n - 1 && y[b + 1] != null && y[b + 1] < y[b] - J;
+    // a median of three takes what is left of the antialias stair out of the edge
+    const ys = Array.from({ length: m }, (_, i) => [y[a + Math.max(0, i - 1)], y[a + i], y[a + Math.min(m - 1, i + 1)]].sort((p, q) => p - q)[1]);
+    let d = ys.map((yy, i) => {
+      const x = pts[a + i][0];
+      const lo = Math.max(0, i - S), hi = Math.min(m - 1, i + S);
+      const slope = Math.abs((ys[hi] - ys[lo]) / Math.max(h, (hi - lo) * h));
+      // The gap between two strokes (the dips of the w) has ink well above it on BOTH sides. A
+      // crossbar that tilts up away from its stem has that too, by a little, and must not
+      // count: it is where snow lies along the bar and up against the stem.
+      const yl = y[a + i - VA] ?? yy, yr = y[a + i + VA] ?? yy;
+      const valley = smooth(0.8 * k, 1.6 * k, Math.min(yy - yl, yy - yr));
+      const lump = 0.8 + 0.3 * N1(x / (8 * k)) + 0.12 * N2(x / (3 * k));
+      let crest = yy;
+      for (let q = Math.max(0, i - CW); q <= Math.min(m - 1, i + CW); q++) if (ys[q] < crest) crest = ys[q];
+      const t1 = tNear + (tFar - tNear) * smooth(fall0, fall1, yy - crest);
+      let v = D * (1 - smooth(t1 * 0.5, t1, slope)) * (1 - valley) * lump;
+      // An end with open air past it rounds over, wider than it is deep, but never over more
+      // than a third of the edge: on a stem's top two long round-overs meet in a point.
+      const rho = Math.max(D, 0.8 * k), ax = Math.min(rho * 1.6, (m - 1) * h * 0.3);
+      for (const [wall, e] of [[wallL, i * h], [wallR, (m - 1 - i) * h]]) if (!wall && e < ax) v = Math.min(v, rho * Math.sqrt(1 - (1 - e / ax) ** 2));
+      return v;
+    });
+    const blur = (arr, R, ok = () => true) => arr.map((_, i) => {
+      let sum = 0, w = 0;
+      for (let q = -R; q <= R; q++) { const j = i + q; if (j < 0 || j >= m || !ok(j)) continue; const ww = R + 1 - Math.abs(q); sum += arr[j] * ww; w += ww; }
+      return w ? sum / w : arr[i];
+    });
+    d = blur(d, 2);
+    // Snow levels itself: the crown of a pile is a little flatter than what it sits on.
+    const top = ys.map((yy, i) => yy - d[i]);
+    const topS = blur(top, Math.max(2, Math.round((D * 0.6) / h)), (j) => d[j] > 0.05);
+    d = d.map((v, i) => (v < 0.05 ? v : clamp(ys[i] - topS[i], v * 0.6, v * 1.5)));
+    // each patch of it
+    // A patch ends where it has thinned to a film, not where it reaches nothing: followed all
+    // the way out, the last of it trails down the letter's shoulder as a long white fang.
+    const thin = 0.3 * k;
+    for (let i = 0; i < m;) {
+      if (d[i] <= thin) { i++; continue; }
+      let j = i;
+      while (j + 1 < m && d[j + 1] > thin) j++;
+      const W = (j - i) * h;
+      let peak = 0;
+      for (let q = i; q <= j; q++) peak = Math.max(peak, d[q]);
+      // A pile stands no higher than the width under it allows, and it is the whole pile that
+      // comes down, not its top that is cut off flat.
+      const f = Math.min(1, (0.25 * k + 0.32 * W) / peak), H = peak * f;
+      const atL = wallL && i === 0, atR = wallR && j === m - 1;   // lying against a stem
+      // Nothing narrower than about half a stroke: on the very tip of a crossbar, or the sliver
+      // of the h's shoulder that shows past its stem, a cap that small is a speck.
+      if (W >= 2.6 * k && H >= 0.4 * k) {
+        // (a wide cap keeps the taper the slopes gave it, and a deep one rounds over wider:
+        // filled out like a small one, the month-end slab on the S ends in a square block)
+        const seg = [], er = clamp(W * 0.35, 0.5 * k, Math.max(1.4 * k, H * 0.9)), root = 0.6 + 0.4 * smooth(4 * k, 10 * k, W);
+        for (let q = i; q <= j; q++) {
+          // Rounded over as it comes down: the slopes above leave a small pile a peak, and a
+          // peak on an i's dot is a party hat. A root of the profile keeps its height and its
+          // foot and fills out the shoulders between them.
+          let dd = H * Math.pow(d[q] / peak, root);
+          // and each cut end rounds over to the pile's full height, a quarter of an ellipse,
+          // unless it is the end lying against a stem
+          for (const [wall, e] of [[atL, (q - i) * h], [atR, (j - q) * h]]) if (!wall && e < er) dd = Math.min(dd, H * Math.sqrt(1 - (1 - e / er) ** 2));
+          seg.push({ x: pts[a + q][0], y: ys[q], d: dd, o: Math.min(0.8 * k, dd * 0.9) });
+        }
+        seg.path = lunePath; seg.rim = 0.24;
+        out.push(seg);
+      }
+      i = j + 1;
+    }
+  };
+  // runs of connected edge: a sheer step between two columns ends one
+  for (let i = 0; i < n;) {
+    if (y[i] == null) { i++; continue; }
+    let j = i;
+    while (j + 1 < n && y[j + 1] != null && Math.abs(y[j + 1] - y[j]) <= J) j++;
+    if (j - i >= 3) run(i, j);
+    i = j + 1;
+  }
+  return out;
+}
+
+// A lettering cap: its foot along the letter's own edge, a hair inside it so no ink shows
+// between the two, and its ends where the depth runs out or stops square against a stem. No
+// lip past either end, which on a stroke is the ball this model exists to get rid of.
+function lunePath(ctx, seg) {
+  const n = seg.length;
   ctx.beginPath();
-  ctx.moveTo(a.x - Math.min(a.d * 0.5, L * 2 / 3), a.y + 0.9);
+  ctx.moveTo(seg[0].x, seg[0].y + seg[0].o);
+  for (let i = 1; i < n; i++) ctx.lineTo(seg[i].x, seg[i].y + seg[i].o);
+  ctx.lineTo(seg[n - 1].x, seg[n - 1].y - seg[n - 1].d);
+  for (let i = n - 1; i > 0; i--) {
+    const p = seg[i], q = seg[i - 1];
+    ctx.quadraticCurveTo(p.x, p.y - p.d, (p.x + q.x) / 2, (p.y - p.d + q.y - q.d) / 2);
+  }
+  ctx.lineTo(seg[0].x, seg[0].y - seg[0].d);
+  ctx.closePath();
+}
+
+function propPath(ctx, seg) {
+  const a = seg[0], b = seg[seg.length - 1];
+  ctx.beginPath();
+  ctx.moveTo(a.x - Math.min(a.d * 0.5, 2), a.y + 0.9);
   for (const s of seg) ctx.lineTo(s.x, s.y + 0.9);
-  ctx.quadraticCurveTo(b.x + Math.min(b.d * 0.7, L), b.y, b.x, b.y - b.d);   // a rounded lip past each end
+  ctx.quadraticCurveTo(b.x + Math.min(b.d * 0.7, 3), b.y, b.x, b.y - b.d);   // a rounded lip past each end
   for (let i = seg.length - 1; i > 0; i--) {
     const p = seg[i], q = seg[i - 1];
     ctx.quadraticCurveTo(p.x, p.y - p.d, (p.x + q.x) / 2, (p.y - p.d + q.y - q.d) / 2);
   }
   ctx.lineTo(a.x, a.y - a.d);
-  ctx.quadraticCurveTo(a.x - Math.min(a.d * 0.7, L), a.y, a.x - Math.min(a.d * 0.5, L * 2 / 3), a.y + 0.9);
+  ctx.quadraticCurveTo(a.x - Math.min(a.d * 0.7, 3), a.y, a.x - Math.min(a.d * 0.5, 2), a.y + 0.9);
   ctx.closePath();
 }
 
@@ -462,7 +579,7 @@ export function laySnowCaps(day, { settle = [], lines = SNOW_LINES, doc = docume
     const groups = all.filter((o) => !o.name.startsWith("bead")).map((o) => [o]);
     if (beads.length) groups.push(beads);   // the beads share one canvas beside their strand
     for (const group of groups) {
-      const merged = { ...group[0], name: group[0].name.startsWith("bead") ? "beads" : group[0].name, segs: group.flatMap((o) => caps(o, g)) };
+      const merged = { ...group[0], name: group[0].name.startsWith("bead") ? "beads" : group[0].name, segs: group.flatMap((o) => (o.letters ? letterCaps(o, g) : caps(o, g))) };
       const slot = slotFor(merged);
       if (slot) jobs.push({ name: merged.name, segs: merged.segs, members: group, ...slot });
     }
@@ -476,10 +593,16 @@ export function laySnowCaps(day, { settle = [], lines = SNOW_LINES, doc = docume
     cv.dataset.snowFor = j.name;
     cv.setAttribute("aria-hidden", "true");
     cv.style.cssText = j.css;
-    cv.width = Math.ceil((j.box.right - j.box.left) * dpr); cv.height = Math.ceil((j.box.bottom - j.box.top) * dpr);
+    // Snow laid inside the wordmark is turned with it, and is the one snow looked at closely (a
+    // zoomed page reports a pixel ratio of four or five), so it is painted at the screen's real
+    // density and never under two: at the props' cap of two it went soft on exactly the
+    // screens where the letters stay sharp.
+    const res = j.inside ? clamp(window.devicePixelRatio || 1, 2, 6) : dpr;
+    cv.width = Math.ceil((j.box.right - j.box.left) * res); cv.height = Math.ceil((j.box.bottom - j.box.top) * res);
     const ctx = cv.getContext("2d");
-    ctx.setTransform(dpr, 0, 0, dpr, -j.box.left * dpr, -j.box.top * dpr);
+    ctx.setTransform(res, 0, 0, res, -j.box.left * res, -j.box.top * res);
     for (const seg of j.segs) {
+      const capPath = seg.path || propPath;
       // lifted a hair off what it sits on: its own shape a pixel lower in shadow (a plain
       // offset fill, because a canvas shadowBlur is the slow part of a canvas)
       ctx.save(); ctx.translate(0.3, 1.1); capPath(ctx, seg);
@@ -494,7 +617,7 @@ export function laySnowCaps(day, { settle = [], lines = SNOW_LINES, doc = docume
         ctx.beginPath(); seg.forEach((s, i) => (i ? ctx.lineTo(s.x, s.y + 1) : ctx.moveTo(s.x, s.y + 1))); ctx.stroke();
       }
       ctx.restore();
-      ctx.strokeStyle = "rgba(112,128,150,0.32)"; ctx.lineWidth = 0.6;
+      ctx.strokeStyle = `rgba(112,128,150,${seg.rim ?? 0.32})`; ctx.lineWidth = 0.6;
       ctx.beginPath(); seg.forEach((s, i) => (i ? ctx.lineTo(s.x, s.y - s.d) : ctx.moveTo(s.x, s.y - s.d))); ctx.stroke();
     }
     j.cv = cv;
