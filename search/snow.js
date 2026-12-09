@@ -17,8 +17,8 @@
  * paper, never the tag's string, and never the journal's album flags, which come and go with
  * every search and are buttons you press. The magnifier is traced offline (search/snowlines.js,
  * from scripts/art/snow/search-bake.html) and the masthead live, where it stands, like the
- * game's wordmark (js/snowcap.js, letterTops); the rest are plain shapes
- * worked out from their boxes, the tag's from its clipped corners because it is drawn fresh
+ * game's wordmark (js/snowcap.js, letterTops); the rest are plain shapes worked out from their
+ * boxes, the tag's from its clipped corners because it is drawn fresh
  * each day and grows taller for a long line.
  *
  * WHEN. Laid when something changes, never on a frame: the page loading, the day turning, a
@@ -33,6 +33,8 @@ import { startSnowfall, stopSnowfall } from "../js/snowfall.js";
 import { dayKeyIn, TAG_CUT } from "../js/lyricday.js";
 import { SETTINGS_KEY } from "../js/config.js";
 import { SEARCH_SNOW_LINES } from "./snowlines.js";
+
+const STEP = 0.5;   // px between the points of an outline worked out here
 
 function readSettings() {
   try { return JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}; }
@@ -55,7 +57,7 @@ function settledDay() {
 // own turn. The rest of the outline is the box's sides, which never face up.
 function tagTop(h) {
   const el = h.el, w = el.offsetWidth, ht = el.offsetHeight;
-  return turnedTop(el, getComputedStyle(el), 2, [[0, TAG_CUT], [TAG_CUT, 0], [w - TAG_CUT, 0], [w, TAG_CUT], [w, ht], [0, ht]]);
+  return turnedTop(el, getComputedStyle(el), STEP, [[0, TAG_CUT], [TAG_CUT, 0], [w - TAG_CUT, 0], [w, TAG_CUT], [w, ht], [0, ht]]);
 }
 
 // The index journal on the right edge (.sx-rail, drawn by its two pseudo-elements in
@@ -67,8 +69,8 @@ function tagTop(h) {
 function journalTop(h) {
   const { r } = h;
   const coverL = r.right - 30, blockL = r.right - 46;
-  const cover = roundedTop({ left: coverL, right: r.right + 14, top: r.top, width: 44, height: r.height }, 10, 1);
-  const block = roundedTop({ left: blockL, right: r.right + 6, top: r.top + 13, width: 52, height: r.height - 26 }, 3, 1);
+  const cover = roundedTop({ left: coverL, right: r.right + 14, top: r.top, width: 44, height: r.height }, 10, STEP);
+  const block = roundedTop({ left: blockL, right: r.right + 6, top: r.top + 13, width: 52, height: r.height - 26 }, 3, STEP);
   return [...block.filter(([x]) => x < coverL), ...cover].filter(([x]) => x >= r.left);
 }
 
@@ -102,13 +104,13 @@ function holders(doc) {
   const h1 = doc.querySelector(".sx-title");
   if (h1) add("sx-title", h1, "letters", { inside: true, bare: ".mast-loupe" });
   const back = doc.querySelector(".sx-back");
-  if (back && drawn(getComputedStyle(back))) add("btn-back", back, "rounded", { step: 1 });
+  if (back && drawn(getComputedStyle(back))) add("btn-back", back, "rounded");
   const page = doc.querySelector(".sx-page");
-  if (page) add("sx-page", page, "rounded", { step: 2, depth: 15, room: headerRoom, grows: true });
+  if (page) add("sx-page", page, "rounded", { depth: 15, room: headerRoom, grows: true });
   const tag = doc.querySelector(".dx-lyric");
-  if (tag?.firstElementChild) add("sx-tag", tag, "tag", { depth: 11, step: 2, outline: tagTop });
+  if (tag?.firstElementChild) add("sx-tag", tag, "tag", { depth: 11, step: STEP, outline: tagTop });
   const rail = doc.querySelector(".sx-rail");
-  if (rail) add("sx-journal", rail, "journal", { depth: 10, step: 1, outline: journalTop });
+  if (rail) add("sx-journal", rail, "journal", { depth: 10, step: STEP, outline: journalTop });
   return out;
 }
 

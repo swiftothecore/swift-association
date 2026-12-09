@@ -576,16 +576,14 @@
   /* Settled snow (js/snowcap.js): each item's own canvas, laid straight after it. The front
      page's top edge is laid only while that page is up, and put away the moment another is. */
   #screen-start:not(.active) + canvas.snowcap { display: none; }
-  /* The keepsakes jar steps off the desk for a run (body.in-game .keepsakes-gear), and its snow,
-     which sits just before it rather than inside it, has to step off with it or it floats over
-     nothing in the corner. Nothing re-lays the snow when a run starts, so this is the only
-     thing that can put it away. */
-  body.in-game canvas.snowcap:has(+ .keepsakes-gear) { display: none; }
-  /* Same for the settings gear on a phone, which hides by visibility while a field has the
-     caret (see .settings-gear below): its snow has to hide on the same rule, or it sits alone
-     in the corner for the whole of a typed answer and the results page's name field. */
-  @media (max-width: 560px) {
-    body:has(:is(input, textarea):focus) canvas.snowcap:has(+ .settings-gear) { visibility: hidden; }
+  /* A round button's snow is laid inside it, so it goes wherever the button goes. A corner link
+     is the one that changes shape: under the cursor it opens out from a disc into a labelled
+     tab, and the disc's cap of snow has nothing to sit on, so it is knocked off for as long as
+     the tab is open. Touch screens show the tabs open all the time and lay the snow to fit. */
+  .corner-link { position: relative; }
+  .corner-link > canvas.snowcap { transition: opacity 0.16s ease; }
+  @media (hover: hover) {
+    .corner-link:is(:hover, :focus-visible) > canvas.snowcap { opacity: 0; }
   }
   /* Autumn leaves: the snowfall's seasonal sibling. Same layer, same rules, but gated
      on the Halloween week (28 Oct–3 Nov, active timezone) instead of December. */
