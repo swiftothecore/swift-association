@@ -1873,7 +1873,18 @@ function revealNotebook(onDone) {
   const content = $("startContent");
   const card = $("screen-start");
   const done = () => { if (typeof onDone === "function") onDone(); };
-  const layOutBoard = () => { card.classList.remove("is-booting"); content.style.display = ""; refreshStartBoard(); };
+  // `.card` eases its background for paper swaps, and is-booting's paper is transparent, so
+  // letting that ease run here faded the paper in from nothing over half a second. The ruled
+  // lines are 7% ink laid over that paper, so the desk showed through them and every line on
+  // the sheet flashed dark tan before settling. The sheet has to arrive already paper.
+  const layOutBoard = () => {
+    card.style.transition = "none";
+    card.classList.remove("is-booting");
+    void card.offsetWidth;   // commit the paper before the ease comes back
+    card.style.transition = "";
+    content.style.display = "";
+    refreshStartBoard();
+  };
   if (!loading || !pageTurnAnimated()) {
     if (loading) loading.style.display = "none";
     layOutBoard();

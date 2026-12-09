@@ -588,7 +588,14 @@ export function showCover() {
 
 export function hideCover() {
   const { card, loading, content } = coverParts();
-  if (card) card.classList.remove("is-booting");
+  if (card) {
+    // Same as revealNotebook: drop is-booting with the background ease off, or the ruled
+    // lines flash the desk through a paper that is still fading in from transparent.
+    card.style.transition = "none";
+    card.classList.remove("is-booting");
+    void card.offsetWidth;
+    card.style.transition = "";
+  }
   if (loading) loading.style.display = "none";
   if (content) content.style.display = "";
   return "hidden";
