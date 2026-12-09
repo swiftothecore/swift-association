@@ -303,7 +303,16 @@ function caps(outline, g) {
   const minRun = outline.minRun || 0, lip = outline.lip ?? 3;
   const keep = (seg) => {
     if (seg.length < 2 && seg[0].d <= 0.8) return;
-    if (seg[seg.length - 1].x - seg[0].x < minRun) return;
+    const x0 = seg[0].x, x1 = seg[seg.length - 1].x;
+    if (x1 - x0 < minRun) return;
+    // A pile on a narrow ridge is only as high as its width lets it stand: on lettering each
+    // patch is held under a low dome across its whole width, so a stroke's top wears a bead of
+    // snow like icing, not a ball taller than the stroke is wide (or, held under straight
+    // slopes from each end, a pointed hat).
+    if (text) {
+      const mid = (x0 + x1) / 2, half = (x1 - x0) / 2 + lip, H = 0.6 + 0.28 * (x1 - x0);
+      for (const p of seg) p.d = Math.min(p.d, H * Math.sqrt(Math.max(0, 1 - ((p.x - mid) / half) ** 2)));
+    }
     seg.lip = lip; out.push(seg);
   };
   // On the 1st only the luckiest flat spots hold grains; by mid-month it has joined up.
@@ -339,6 +348,14 @@ function caps(outline, g) {
       return w ? s / w : top[i];
     });
     d = d.map((v, i) => Math.min(outline.ceil ?? Infinity, v < 0.2 ? v : clamp(r[i][1] - topS[i], v * 0.55, v * 1.5)));
+    // Lettering's ends are rounded, and the smoothing above lets a cap run on down the curve of
+    // a crossbar's end or a slanted ascender's side, where it hangs off the letter like a drip.
+    // On lettering it thins away to nothing as the edge steepens, gone by about 55 degrees, so
+    // a cap tapers off over a shoulder instead of hanging off it (a hard stop left square caps).
+    if (text) d = d.map((v, i) => {
+      const a = r[Math.max(0, i - 2)], b = r[Math.min(n - 1, i + 2)];
+      return v * (1 - smooth(0.5, 1.4, Math.abs((b[1] - a[1]) / Math.max(0.5, b[0] - a[0]))));
+    });
     let seg = [];
     for (let i = 0; i < n; i++) {
       if (d[i] > 0.35) seg.push({ x: r[i][0], y: r[i][1], d: d[i] });
