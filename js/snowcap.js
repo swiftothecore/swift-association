@@ -28,10 +28,16 @@
  * changes: scripts/art/snow/ (board.html?bake, then write-lines.py). The beads are not
  * traced, because their letters and on some days their count change, so each disc is placed
  * from its own box. The print and the buttons are plain shapes worked out from their boxes.
+ * The wordmark is NOT traced offline: its letters are drawn again off the page, each where
+ * the browser laid it, and the snow sits on that (letterTops). A baked trace of it was one
+ * rendering frozen, and it sat wrong on every other: the leaf that replaces the star once
+ * the gold is perfected, another browser's hinting, the fallback face.
  *
  * STACKING. Each item's snow is its own canvas, inserted straight after the item so it stacks
  * with it: a prop half under the notebook keeps its snow under the notebook too. Buttons are
- * the exception: their snow goes just before them, so a badge on a button stays on top.
+ * the exception: their snow goes just before them, so a badge on a button stays on top. The
+ * wordmark is the other: its snow goes INSIDE it, in its own unturned pixels, so it wears the
+ * wordmark's tilt and rides the lift it gives under the cursor on a sub-page.
  *
  * THE SEARCHER'S DESK. Everything above is the game's desk, and it is the default. The searcher
  * (search/snow.js) passes its own `holders` and its own traced `lines` and gets the same snow:
@@ -116,6 +122,68 @@ export function turnedTop(el, cs, step, poly = null) {
   return pts;
 }
 
+// The upper edge of an element's lettering, in the element's own pixels before its CSS turn:
+// every character is drawn again off the page where the browser laid it, along with any small
+// drawn mark among the letters (the star over the i, or the leaf that replaces it), and each
+// column's topmost inked pixel is the edge. `skip` names drawn marks that hold no snow (the
+// underline). The turn is lifted for the reading and put straight back, all inside one task, so
+// nothing is ever painted without it: read through the turn instead, a character's box comes
+// back as the box round its turned box, and the letters drifted off their snow by a pixel.
+const LETTER_RES = 3;
+export function letterTops(el, step, skip = "") {
+  const w = el.offsetWidth, h = el.offsetHeight;
+  if (!w || !h) return null;
+  const was = [el.style.transform, el.style.transition];
+  el.style.transition = "none"; el.style.transform = "none";
+  const BR = el.getBoundingClientRect(), L = BR.left + el.clientLeft, T = BR.top + el.clientTop;
+  // a margin round the box, since letters overhang it (Caveat's tall capitals)
+  const pad = Math.ceil(h * 0.5), cv = document.createElement("canvas");
+  cv.width = Math.ceil((w + pad * 2) * LETTER_RES); cv.height = Math.ceil((h + pad * 2) * LETTER_RES);
+  const ctx = cv.getContext("2d", { willReadFrequently: true });
+  ctx.setTransform(LETTER_RES, 0, 0, LETTER_RES, (pad - L) * LETTER_RES, (pad - T) * LETTER_RES);
+  ctx.fillStyle = "#000"; ctx.textBaseline = "alphabetic";
+  const range = document.createRange();
+  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  for (let node; (node = walk.nextNode());) {
+    const p = node.parentElement, pcs = getComputedStyle(p);
+    if (p.closest("svg") || pcs.visibility === "hidden") continue;
+    ctx.font = `${pcs.fontStyle} ${pcs.fontWeight} ${pcs.fontSize} ${pcs.fontFamily}`;
+    const asc = ctx.measureText("Hg").fontBoundingBoxAscent;
+    const text = node.data;
+    for (let i = 0; i < text.length; i++) {
+      if (/\s/.test(text[i])) continue;
+      range.setStart(node, i); range.setEnd(node, i + 1);
+      const r = range.getBoundingClientRect();
+      if (r.width) ctx.fillText(text[i], r.left, r.top + asc);
+    }
+  }
+  for (const svg of el.querySelectorAll("svg")) {
+    if ((skip && svg.matches(skip)) || getComputedStyle(svg).display === "none") continue;
+    for (const shape of svg.querySelectorAll("path, polygon")) {
+      const ctm = shape.getScreenCTM(), len = shape.getTotalLength?.();
+      if (!ctm || !len) continue;
+      ctx.beginPath();
+      for (let k = 0; k <= 48; k++) {
+        const q = shape.getPointAtLength((len * k) / 48), v = new DOMPoint(q.x, q.y).matrixTransform(ctm);
+        k ? ctx.lineTo(v.x, v.y) : ctx.moveTo(v.x, v.y);
+      }
+      ctx.fill();
+    }
+  }
+  el.style.transform = was[0];
+  el.getBoundingClientRect();   // settle the turn back in before the transition returns, or it animates
+  el.style.transition = was[1];
+  const px = ctx.getImageData(0, 0, cv.width, cv.height).data, W = cv.width, H = cv.height;
+  const pts = [];
+  for (let x = -pad; x <= w + pad; x += step) {
+    const cx = Math.round((x + pad) * LETTER_RES);
+    let top = null;
+    if (cx >= 0 && cx < W) for (let y = 0; y < H; y++) if (px[(y * W + cx) * 4 + 3] > 127) { top = y / LETTER_RES - pad; break; }
+    pts.push([x, top]);
+  }
+  return pts;
+}
+
 // Which things hold snow right now, each with its box. READ ONLY, and cheap: one box read per
 // item and nothing else, because snowCapsStale runs this every time the page changes size.
 function holders(doc) {
@@ -125,11 +193,9 @@ function holders(doc) {
     if (r.width) out.push({ name, el, kind, r, ...extra });
   };
   for (const sel of BAKED) { const el = doc.querySelector(sel); if (el) add(sel, el, "baked"); }
-  // The lettering was traced on one line, about 7.4 times as wide as it is tall. If the
-  // wordmark ever wraps or reflows its letters no longer sit where the outline says, so it
-  // goes bare rather than wearing snow in the wrong places.
-  const h1 = doc.querySelector("header.title h1"), hr = h1?.getBoundingClientRect();
-  if (hr?.height && Math.abs(hr.width / hr.height / 7.4 - 1) < 0.12) add("wordmark", h1, "baked", { text: true });
+  // The wordmark's letters, traced where they stand (letterTops), so its snow is laid inside it.
+  const h1 = doc.querySelector("header.title h1");
+  if (h1) add("wordmark", h1, "letters", { text: true, inside: true });
   // The bead discs, once js/beads.js has spilled the day's handful. Before that the strand holds
   // one placeholder disc, hidden, and snow laid on it hangs in the air over nothing.
   if (doc.querySelector(".di-beads-r svg.is-spilled")) {
@@ -183,6 +249,10 @@ function outlines(hs, lines, doc) {
       if (!pts) return null;
       const step = Math.max(0.5, (pts[1][0] - pts[0][0]) * r.width);
       return { name, el, r, depth: h.depth ?? DEPTH[name], step, text: h.text, pts: pts.map(([fx, fy]) => [r.left + fx * r.width, fy == null ? null : r.top + fy * r.height]) };
+    }
+    if (h.kind === "letters") {   // in the element's own pixels: its snow is laid inside it
+      const pts = letterTops(el, 0.75, ".mast-swash");
+      return pts ? { name, el, r, inside: true, depth: h.depth ?? DEPTH[name], step: 0.75, text: h.text, pts } : null;
     }
     if (h.kind === "bead") {   // each the top half of its own box
       const rx = r.width / 2, ry = r.height / 2, cx = r.left + rx, cy = r.top + ry, pts = [];
@@ -287,6 +357,8 @@ function slotFor(o) {
   }
   if (minX === Infinity) return null;
   const box = { left: Math.floor(minX - 4), top: Math.floor(minY - 4), right: Math.ceil(maxX + 4), bottom: Math.ceil(maxY + 4) };
+  // Laid inside its item, in the item's own pixels: it wears the item's transform with it.
+  if (o.inside) return { anchor, inside: true, box, css: `position:absolute;pointer-events:none;left:${box.left - anchor.clientLeft}px;top:${box.top - anchor.clientTop}px;width:${box.right - box.left}px;height:${box.bottom - box.top}px;` };
   const acs = getComputedStyle(anchor), fixed = acs.position === "fixed";
   // the canvas is a positioned sibling, so it is placed against the anchor's containing block
   let off = { x: 0, y: 0 };
@@ -321,6 +393,7 @@ export function snowCapsStale(doc = document, find = holders) {
   if (hs.map((h) => h.name).join() !== laid.names) return true;
   for (const e of laid.items) {
     if (!e.cv.isConnected) return true;
+    if (e.inside) { if (e.el.offsetWidth !== e.w || e.el.offsetHeight !== e.h) return true; continue; }
     const c = e.cv.getBoundingClientRect();
     if (!c.width) continue;   // put away by the stylesheet (the front page behind another page)
     const r = e.el.getBoundingClientRect();
@@ -397,7 +470,8 @@ export function laySnowCaps(day, { settle = [], lines = SNOW_LINES, doc = docume
     // A button's snow goes in BEFORE it, so the button paints over it: a notification badge
     // on the keepsakes jar stays on top of the snow instead of being buried. The cap sits
     // above the button's rim, so nothing of it is lost. Everything else goes after its item.
-    if (j.name.startsWith("btn-")) j.anchor.before(j.cv); else j.anchor.after(j.cv);
+    if (j.inside) j.anchor.append(j.cv);
+    else if (j.name.startsWith("btn-")) j.anchor.before(j.cv); else j.anchor.after(j.cv);
     // A timed animation rather than a style flip on the next frame, so it finishes on the clock
     // even in a tab nobody is looking at and can never be left stuck invisible.
     if (settle.includes(j.name) && !still) j.cv.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 2600, delay: 500, easing: "ease-in", fill: "backwards" });
@@ -408,7 +482,11 @@ export function laySnowCaps(day, { settle = [], lines = SNOW_LINES, doc = docume
     names: hs.map((h) => h.name).join(),
     // An item that `grows` (the searcher's page, as results come in) only grows downward, away
     // from its snow, so only its top and width are held to it.
-    items: jobs.flatMap((j) => j.members.map((o) => ({ el: o.el, cv: j.cv, dx: o.r.left - j.box.left, dy: o.r.top - j.box.top, w: o.r.width, h: o.grows ? null : o.r.height }))),
+    // Snow laid inside its item moves and turns with it, so only the item's own size can leave
+    // it wrong (the font settling): read untransformed, so the lift under the cursor is not a change.
+    items: jobs.flatMap((j) => j.members.map((o) => o.inside
+      ? { el: o.el, cv: j.cv, inside: true, w: o.el.offsetWidth, h: o.el.offsetHeight }
+      : { el: o.el, cv: j.cv, dx: o.r.left - j.box.left, dy: o.r.top - j.box.top, w: o.r.width, h: o.grows ? null : o.r.height })),
   };
   return { read: t1 - t0, paint: t2 - t1, write: now() - t2, canvases: jobs.length };
 }
