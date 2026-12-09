@@ -570,6 +570,12 @@
      nothing in the corner. Nothing re-lays the snow when a run starts, so this is the only
      thing that can put it away. */
   body.in-game canvas.snowcap:has(+ .keepsakes-gear) { display: none; }
+  /* Same for the settings gear on a phone, which hides by visibility while a field has the
+     caret (see .settings-gear below): its snow has to hide on the same rule, or it sits alone
+     in the corner for the whole of a typed answer and the results page's name field. */
+  @media (max-width: 560px) {
+    body:has(:is(input, textarea):focus) canvas.snowcap:has(+ .settings-gear) { visibility: hidden; }
+  }
   /* Autumn leaves: the snowfall's seasonal sibling. Same layer, same rules, but gated
      on the Halloween week (28 Oct–3 Nov, active timezone) instead of December. */
   #autumnleaves { position: fixed; inset: 0; z-index: 50; pointer-events: none; display: none; }
@@ -1286,6 +1292,13 @@
   }
   /* the countdown has the margin — see the note above */
   .streak-mark.is-yielding { opacity: 0; }
+  /* On a phone the gutter is about 18px, not 44, and 214px down is where the pencil and the
+     verdict tick sit, so the count landed on them ("1✎", "10✓"). Up at the top of the gutter,
+     beside the page count and above the register, the margin is empty in every mode. */
+  @media (max-width: 560px) {
+    .streak-mark { left: 0; top: 30px; width: 26px; font-size: calc(21px + var(--text-size-adjust)); }
+    .streak-mark::after { left: 5px; right: 6px; bottom: -4px; }
+  }
 
   /* the numeral kicks as it throws, then settles */
   @keyframes streak-kick {
@@ -10731,6 +10744,10 @@
   /* Laid down rather than flashed on: it settles onto the page when it first opens. The box
      stays put while the list is rebuilt per keystroke, so typing never replays it. */
   .dropdown.show { display: flex; animation: dd-lay-down 0.18s cubic-bezier(0.2, 0.75, 0.3, 1); }
+  /* On a phone the help lines under the field run the full width of the writing column, a few
+     px past the card's inset edges, so their first and last letters peeked out either side of
+     it. The card takes the whole column there. */
+  @media (max-width: 560px) { .dropdown { left: -6px; right: -6px; } }
   @keyframes dd-lay-down {
     from { opacity: 0; transform: translate(-3px, -6px) rotate(-1.6deg); }
     to   { opacity: 1; transform: rotate(-0.5deg); }
@@ -19070,9 +19087,12 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
     min-height: 100svh;
     padding: calc(22px + env(safe-area-inset-top, 0px))
       max(10px, env(safe-area-inset-right, 0px))
-      max(20px, env(safe-area-inset-bottom, 0px))
+      calc(64px + env(safe-area-inset-bottom, 0px))
       max(10px, env(safe-area-inset-left, 0px));
   }
+  /* (The bottom is 64px, not 20, because the settings gear is pinned over the page's bottom
+     corner: that room lets the last row, SHOW MORE or the results tiles, scroll up clear of it
+     rather than ending underneath it.) */
   /* Keep the fixed gear clear of the last lens when the sheet reaches the fold. */
   body:has(#screen-ruthless.active) {
     padding-bottom: max(34px, calc(20px + env(safe-area-inset-bottom, 0px)));
@@ -19443,6 +19463,20 @@ body[data-contrast="high"] .run-pause-sheet::before { outline: 2px solid var(--i
    The existing dismissal loop reveals the next waiting notice when one leaves. */
 @media (max-width: 560px), (max-height: 560px) and (pointer: coarse) {
   .toast-layer .toast:nth-last-child(n + 3) { display: none; }
+}
+/* On a phone the bottom corner is the settings gear and, mid-answer, the keyboard, and a toast
+   there sat on the lyric cards and the results' buttons. The top of the screen is the masthead
+   while a page is in play, so the notices drop in there, one at a time, full width. */
+@media (max-width: 560px) {
+  .toast-layer {
+    top: max(8px, env(safe-area-inset-top, 0px)); bottom: auto;
+    left: 12px; right: 12px; align-items: center;
+  }
+  .toast { max-width: 100%; animation-name: toastDrop; }
+  .toast.leaving { animation-name: toastLift; }
+  .toast-layer .toast:nth-last-child(n + 2) { display: none; }
+  @keyframes toastDrop { from { opacity: 0; transform: translateY(-24px) rotate(-1deg); } to { opacity: 1; transform: translateY(0) rotate(-1deg); } }
+  @keyframes toastLift { to { opacity: 0; transform: translateY(-24px) rotate(-1deg); } }
 }
 
 /* ===== VERSION TAG =====

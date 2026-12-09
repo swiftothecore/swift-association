@@ -34365,9 +34365,15 @@ function rectOverlapArea(x, y) {
 // lands on whatever sits underneath: the widest screens have desk beside the notebook and
 // take "left", narrower ones fall back to a placement that still clears the word. The first
 // candidate that clears every avoid rect wins; if none can, the least-covering one does.
+// `aim`, when given, returns a smaller element inside the anchor's row for an above/below note
+// to centre its nub on: the bracelet row spans the page, and its middle on a phone is the mode
+// label, not the trinket the note is talking about. Side placements keep the anchor's own edges.
 // Returns how much of the avoid rects that one covers, in px².
-function positionCoachmark(el, anchor, prefer, avoid) {
+function positionCoachmark(el, anchor, prefer, avoid, aim) {
   const a = anchor.getBoundingClientRect();
+  const aimEl = aim && aim();
+  const t = aimEl && aimEl.getBoundingClientRect();
+  const across = t && t.width ? { top: a.top, bottom: a.bottom, height: a.height, left: t.left, right: t.right, width: t.width } : a;
   const r = el.getBoundingClientRect();
   const list = (prefer && prefer.length) ? prefer : ["below"];
   const blockers = (avoid || [])
@@ -34376,7 +34382,7 @@ function positionCoachmark(el, anchor, prefer, avoid) {
     .map((n) => n.getBoundingClientRect());
   let best = null;
   for (const place of list) {
-    const box = coachRectFor(place, a, r);
+    const box = coachRectFor(place, place === "above" || place === "below" ? across : a, r);
     const cost = blockers.reduce((sum, b) => sum + rectOverlapArea(box, b), 0);
     if (!best || cost < best.cost) best = { place, box, cost };
     if (cost === 0) break;
@@ -34394,11 +34400,11 @@ function positionCoachmark(el, anchor, prefer, avoid) {
 function refitCoachmark() {
   const el = $("coachmark");
   if (!coachmarkFit || !el || el.hidden || el.classList.contains("leaving")) return;
-  const { anchor, place, avoid, cost } = coachmarkFit;
+  const { anchor, place, avoid, aim, cost } = coachmarkFit;
   if (!document.contains(anchor)) { dismissCoachmark(); return; }
   const a = anchor.getBoundingClientRect(), v = coachView();
   const offScreen = a.bottom <= v.top || a.top >= v.bottom || !a.height;
-  if (offScreen || positionCoachmark(el, anchor, place, avoid) > cost + 1) dismissCoachmark();
+  if (offScreen || positionCoachmark(el, anchor, place, avoid, aim) > cost + 1) dismissCoachmark();
 }
 function dismissCoachmark() {
   releasePageLines();
@@ -34432,7 +34438,7 @@ function showCoachmark(id, opts) {
     `<p class="coach-body">${opts.body}</p>` +
     gotBtn;
   el.hidden = false;
-  const cost = positionCoachmark(el, anchor, opts.place, opts.avoid);
+  const cost = positionCoachmark(el, anchor, opts.place, opts.avoid, opts.aim);
   // With a phone keyboard taking half the screen there is often nowhere left that clears the
   // word, the field and the suggestions. Better no note than one on top of the game: leave it
   // unspent, so it can come back on a page where it fits.
@@ -34443,7 +34449,7 @@ function showCoachmark(id, opts) {
   }
   shownCoachmarkId = id;
   markCoachmark(id);
-  coachmarkFit = { anchor, place: opts.place, avoid: opts.avoid, cost };
+  coachmarkFit = { anchor, place: opts.place, avoid: opts.avoid, aim: opts.aim, cost };
   // Beat A is shown while page 1 is still turning in, so its anchor is still on the move: placed
   // once, the note was left about 50px off the input on a phone. Follow the anchor for the length
   // of a page turn, re-placing only when it has actually moved.
@@ -34452,7 +34458,7 @@ function showCoachmark(id, opts) {
   const settle = () => {
     if (shownCoachmarkId !== id || el.hidden || !document.contains(anchor)) return;
     const top = anchor.getBoundingClientRect().top;
-    if (Math.abs(top - lastTop) > 0.5) { lastTop = top; if (coachmarkFit) coachmarkFit.cost = positionCoachmark(el, anchor, opts.place, opts.avoid); }
+    if (Math.abs(top - lastTop) > 0.5) { lastTop = top; if (coachmarkFit) coachmarkFit.cost = positionCoachmark(el, anchor, opts.place, opts.avoid, opts.aim); }
     if (performance.now() < settleUntil) requestAnimationFrame(settle);
   };
   requestAnimationFrame(settle);
@@ -34491,7 +34497,9 @@ const GUIDE_BEATS = {
     avoid: [".word-wrap", ".input-area", "#dropdown.show"],
   },
   guideMatch: {
-    anchor: () => document.querySelector(".bracelet-wrap") || $("bracelet"),
+    anchor: () => document.querySelector(".bracelet-wrap .bracelet") || document.querySelector(".bracelet-wrap") || $("bracelet"),
+    // the trinket that match just hung, so the nub points at the thing the note names
+    aim: () => document.querySelector(".bracelet-wrap .trinket-dangle.fresh"),
     kicker: "nice",
     body: () => 'Match every song on the page to finish, and each match adds a trinket to your <b>bracelet</b>.',
     got: null,
