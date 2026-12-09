@@ -124,13 +124,14 @@ export function turnedTop(el, cs, step, poly = null) {
 
 // The upper edge of an element's lettering, in the element's own pixels before its CSS turn:
 // every character is drawn again off the page where the browser laid it, along with any small
-// drawn mark among the letters (the star over the i, or the leaf that replaces it), and each
-// column's topmost inked pixel is the edge. `skip` names drawn marks that hold no snow (the
-// underline). The turn is lifted for the reading and put straight back, all inside one task, so
+// drawn mark among the letters, and each column's topmost inked pixel is the edge. `skip`
+// names drawn marks left out of the outline (the underline), and `bare` names marks too small
+// to hold snow, whose columns stay bare all the way down: snow on the star's arms is two
+// white lumps stuck to it, and snow on the stem under it reads as having slid off the star. The turn is lifted for the reading and put straight back, all inside one task, so
 // nothing is ever painted without it: read through the turn instead, a character's box comes
 // back as the box round its turned box, and the letters drifted off their snow by a pixel.
 const LETTER_RES = 3;
-export function letterTops(el, step, skip = "") {
+export function letterTops(el, step, skip = "", bare = "") {
   const w = el.offsetWidth, h = el.offsetHeight;
   if (!w || !h) return null;
   const was = [el.style.transform, el.style.transition];
@@ -157,17 +158,21 @@ export function letterTops(el, step, skip = "") {
       if (r.width) ctx.fillText(text[i], r.left, r.top + asc);
     }
   }
+  const bareSpans = [];
   for (const svg of el.querySelectorAll("svg")) {
     if ((skip && svg.matches(skip)) || getComputedStyle(svg).display === "none") continue;
+    const isBare = bare && svg.matches(bare);
     for (const shape of svg.querySelectorAll("path, polygon")) {
       const ctm = shape.getScreenCTM(), len = shape.getTotalLength?.();
       if (!ctm || !len) continue;
       ctx.beginPath();
+      let lo = Infinity, hi = -Infinity;
       for (let k = 0; k <= 48; k++) {
         const q = shape.getPointAtLength((len * k) / 48), v = new DOMPoint(q.x, q.y).matrixTransform(ctm);
         k ? ctx.lineTo(v.x, v.y) : ctx.moveTo(v.x, v.y);
+        lo = Math.min(lo, v.x - L); hi = Math.max(hi, v.x - L);
       }
-      ctx.fill();
+      if (isBare) bareSpans.push([lo - 0.5, hi + 0.5]); else ctx.fill();
     }
   }
   el.style.transform = was[0];
@@ -178,7 +183,7 @@ export function letterTops(el, step, skip = "") {
   for (let x = -pad; x <= w + pad; x += step) {
     const cx = Math.round((x + pad) * LETTER_RES);
     let top = null;
-    if (cx >= 0 && cx < W) for (let y = 0; y < H; y++) if (px[(y * W + cx) * 4 + 3] > 127) { top = y / LETTER_RES - pad; break; }
+    if (cx >= 0 && cx < W && !bareSpans.some(([a, b]) => x >= a && x <= b)) for (let y = 0; y < H; y++) if (px[(y * W + cx) * 4 + 3] > 127) { top = y / LETTER_RES - pad; break; }
     pts.push([x, top]);
   }
   return pts;
@@ -251,8 +256,15 @@ function outlines(hs, lines, doc) {
       return { name, el, r, depth: h.depth ?? DEPTH[name], step, text: h.text, pts: pts.map(([fx, fy]) => [r.left + fx * r.width, fy == null ? null : r.top + fy * r.height]) };
     }
     if (h.kind === "letters") {   // in the element's own pixels: its snow is laid inside it
-      const pts = letterTops(el, 0.75, ".mast-swash");
-      return pts ? { name, el, r, inside: true, depth: h.depth ?? DEPTH[name], step: 0.75, text: h.text, pts } : null;
+      const pts = letterTops(el, 0.75, ".mast-swash", ".mast-star, .mast-gild");
+      if (!pts) return null;
+      // Only the tops of the letters. Below the x-height the topmost ink in a column is a foot
+      // or a tail (the h's, the a's) with open sky over it, and a lump of snow there reads as a
+      // blot halfway down the word. The lip past each end stays short for the same reason as
+      // minRun: on a stroke this thin a long one is a ball.
+      const em = parseFloat(getComputedStyle(el).fontSize), floor = el.offsetHeight * 0.6;
+      return { name, el, r, inside: true, depth: h.depth ?? DEPTH[name], step: 0.75, text: h.text,
+        minRun: em * 0.055, lip: 1, pts: pts.map(([x, y]) => [x, y != null && y > floor ? null : y]) };
     }
     if (h.kind === "bead") {   // each the top half of its own box
       const rx = r.width / 2, ry = r.height / 2, cx = r.left + rx, cy = r.top + ry, pts = [];
@@ -285,6 +297,15 @@ function caps(outline, g) {
   if (run.length > 2) runs.push(run);
 
   const out = [];
+  // `minRun`: a patch narrower than this is not laid. On lettering that is anything narrower
+  // than a stroke, the tip of a crossbar or an arm of the star: snow there rounds into a ball
+  // stuck to the end of the letter rather than lying along it.
+  const minRun = outline.minRun || 0, lip = outline.lip ?? 3;
+  const keep = (seg) => {
+    if (seg.length < 2 && seg[0].d <= 0.8) return;
+    if (seg[seg.length - 1].x - seg[0].x < minRun) return;
+    seg.lip = lip; out.push(seg);
+  };
   // On the 1st only the luckiest flat spots hold grains; by mid-month it has joined up.
   const cover = clamp((g - 0.04) / 0.5, 0, 1), thr = 1 - cover;
   for (let r of runs) {
@@ -321,25 +342,25 @@ function caps(outline, g) {
     let seg = [];
     for (let i = 0; i < n; i++) {
       if (d[i] > 0.35) seg.push({ x: r[i][0], y: r[i][1], d: d[i] });
-      else if (seg.length) { if (seg.length > 1 || seg[0].d > 0.8) out.push(seg); seg = []; }
+      else if (seg.length) { keep(seg); seg = []; }
     }
-    if (seg.length) out.push(seg);
+    if (seg.length) keep(seg);
   }
   return out;
 }
 
 function capPath(ctx, seg) {
-  const a = seg[0], b = seg[seg.length - 1];
+  const a = seg[0], b = seg[seg.length - 1], L = seg.lip ?? 3;
   ctx.beginPath();
-  ctx.moveTo(a.x - Math.min(a.d * 0.5, 2), a.y + 0.9);
+  ctx.moveTo(a.x - Math.min(a.d * 0.5, L * 2 / 3), a.y + 0.9);
   for (const s of seg) ctx.lineTo(s.x, s.y + 0.9);
-  ctx.quadraticCurveTo(b.x + Math.min(b.d * 0.7, 3), b.y, b.x, b.y - b.d);   // a rounded lip past each end
+  ctx.quadraticCurveTo(b.x + Math.min(b.d * 0.7, L), b.y, b.x, b.y - b.d);   // a rounded lip past each end
   for (let i = seg.length - 1; i > 0; i--) {
     const p = seg[i], q = seg[i - 1];
     ctx.quadraticCurveTo(p.x, p.y - p.d, (p.x + q.x) / 2, (p.y - p.d + q.y - q.d) / 2);
   }
   ctx.lineTo(a.x, a.y - a.d);
-  ctx.quadraticCurveTo(a.x - Math.min(a.d * 0.7, 3), a.y, a.x - Math.min(a.d * 0.5, 2), a.y + 0.9);
+  ctx.quadraticCurveTo(a.x - Math.min(a.d * 0.7, L), a.y, a.x - Math.min(a.d * 0.5, L * 2 / 3), a.y + 0.9);
   ctx.closePath();
 }
 
