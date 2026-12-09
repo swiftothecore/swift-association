@@ -3643,15 +3643,19 @@ const HIDDEN_ACH_IDS = [
 //                    and its price moves on its own whenever a theme is added to that list.
 const META_ACH = ["earn-every-hidden-achievement", "earn-every-other-achievement"];
 function checkMetaAchievements() {
-  // The charm-count ladder. Counts the stored keys rather than the roster, which is right:
-  // a charm earned under an id that has since been migrated away still counts as one you have.
-  const held = Object.keys(earnedAchievements).length;
+  // The charm-count ladder, counted over charms that still exist. A charm earned under an old
+  // id is already filed under its new one by loadAchievements, so the only stored keys the
+  // roster does not know are RETIRED charms (Snow On The Page, handed to every December
+  // visitor on the first screen), and counting those paid the 13th charm out one early, with
+  // the charms page still reading twelve.
+  const heldIds = Object.keys(earnedAchievements).filter((id) => ACH_BY_ID[id]);
+  const held = heldIds.length;
   if (held >= 13) unlock("earn-13-achievements");
   if (held >= 40) unlock("earn-40-achievements");
   if (held >= 80) unlock("earn-80-achievements");
   // Read off the earned ids rather than walking every charm per theme: one pass, and a theme
   // with no charms in it at all could never be collected anyway.
-  const themesHeld = new Set(Object.keys(earnedAchievements).filter((id) => ACH_BY_ID[id]).map(achGroupOf));
+  const themesHeld = new Set(heldIds.map(achGroupOf));
   if (ACH_GROUPS.every((g) => themesHeld.has(g.id))) unlock("earn-charm-in-every-theme");
   /* The rung above that one: whole themes, not one charm from each. Counted off the roster this
      time, because "every charm in a theme" is a question about the theme's full membership and
