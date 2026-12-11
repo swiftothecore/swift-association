@@ -1940,26 +1940,33 @@ export function buildCloudPuzzle(songs, wordIndex, rng = Math.random, tries = 12
 /* ---------- So Many Signs ----------
    A page is one song and two rows of drawn pictures (data/signs.json, title -> clues). Each
    clue is [kind, markIds, note]: T spells the title picture by picture, L pictures a line, S
-   the song's story; the note is what the pictures say, printed at the reveal.
+   the song's story, R is a line row kept only to be turned over (below); the note is what the
+   pictures say, printed at the reveal.
 
    THE ORDER IS THE RULE. The page opens on a row that is NOT the title rebus, and the rebus is
    held back as the rescue, because a title spelled out is the easier row by a distance and
    paying two for it would make turning over pointless. A song with no rebus opens on one of its
-   rows and rescues with another. A song with two rebuses would open on one; the list has none.
+   rows and rescues with another (an R row first, when it has one).
 
    WHICH row opens is dealt. A lyric row pictures one sung line, so a song with several good
    lines carries several rows, and each page draws its opener from them at random (and its
    rescue too, when there is no rebus to hold back). The same song comes round again with a
-   different picture, which is the replayability the one-line rule buys back. */
+   different picture, which is the replayability the one-line rule buys back.
+   Only an L or S row opens: each one was checked not to fit any other song's line, so the first
+   card always points at this song alone. An R row did fit another song as well, which is why it
+   is never dealt first; it is the rescue on a song with no rebus, after the opener has already
+   narrowed the field (scripts/bonus/signs/overlap.py holds the rule). */
 export function signsPair(clues, rng = Math.random) {
   const rows = (clues || []).map(([kind, ids, note]) => ({ kind, ids, note: note || "" }));
   if (rows.length < 2) return null;
   const any = (list) => list[Math.floor(rng() * list.length)];
-  const lines = rows.filter((c) => c.kind !== "T");
-  const first = any(lines.length ? lines : rows);
+  const lines = rows.filter((c) => c.kind === "L" || c.kind === "S");
+  if (!lines.length) return null;
+  const first = any(lines);
   const rest = rows.filter((c) => c !== first);
   const rebus = rest.filter((c) => c.kind === "T");
-  return { first, second: any(rebus.length ? rebus : rest) };
+  const rescue = rest.filter((c) => c.kind === "R");
+  return { first, second: any(rebus.length ? rebus : rescue.length ? rescue : rest) };
 }
 
 /* The shelf's pool filtered to the songs that have pictures, which is the only thing that can
