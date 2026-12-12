@@ -321,6 +321,13 @@ let hintsUsed = 0;       // count of rounds this game where a hint was taken
 let hintBudgetLeft = Infinity; // Custom mode: total hint reveals still allowed this run (Infinity = uncapped, every other mode)
 let runProgressId = null;
 let runFolded = false;   // partial/full stats already saved for the current run (quit / unload / endGame)
+// What a finished classic run had already folded when ENCORE rolled it on into Infinite (see
+// startInfinite's carry path), or null on any run that started from its own first page. The
+// score, the pages and the streak carry over so the Infinite run reads as one long run, but
+// endGame folded those pages once already, so every lifetime fold at the Infinite end (the
+// catalogue, the metrics, skill XP, a quit's partial fold) takes only the pages from
+// `from` on, and the accumulators net of what they read at the hand-over.
+let runCarry = null;
 // The word that had beaten the player most often BEFORE this run opened, snapshotted at run
 // start so a word missed on page three and answered on page nine cannot crown itself and be
 // avenged in the same breath. Null when nothing has ever been missed. The note it feeds is
@@ -13992,7 +13999,9 @@ function endTrackRun() {
 }
 
 function renderTrackEnd(rec, secs) {
-  const best = rec.isBest;
+  // A first run takes the record by having nothing to beat, so it is not "fastest yet" any more
+  // than its siblings' first back covers are a "new best": the stamp waits for a time to beat.
+  const best = rec.isBest && rec.plays > 1;
   const remark = trackWrong === 0
     ? "Straight down the sleeve, not a wrong word in it."
     : trackWrong <= 3 ? "A couple of false starts, and then the whole record."
@@ -14006,7 +14015,7 @@ function renderTrackEnd(rec, secs) {
     `<p class="tbt-end-remark">${escapeHtml(remark)}</p>` +
     `<p class="tbt-end-meta">${escapeHtml(trackSheet.album)} · ${trackSheet.total} tracks · ` +
       `${trackWrong} wrong ${trackWrong === 1 ? "guess" : "guesses"}` +
-      (best ? "" : ` · best ${fmtTimeFine(rec.best)}`) + `</p>` +
+      (rec.isBest ? "" : ` · best ${fmtTimeFine(rec.best)}`) + `</p>` +
     // The same row the back cover gets, for the same reason: this game's ending is the filled-in
     // sleeve rather than a card, but a charm earned writing out a record was just as invisible.
     bonusCharmRow() +
@@ -19064,6 +19073,7 @@ function resetRunState() {
   hintsUsed = 0;
   hintBudgetLeft = Infinity;   // Custom mode overrides this to its hint budget in startCustom
   runFolded = false;
+  runCarry = null;
   runProgressId = TAB_ID + ":" + Math.random().toString(36).slice(2);
   clearRunCheckpoint();
   // Read before a single page of this run exists, which is the whole point of it.
@@ -19219,11 +19229,13 @@ function consumeRunCheckpoint(id) {
 function checkpointRunProgress(noLog = false) {
   if (noLog || runFolded || !["classic", "infinite"].includes(gameType) || !roundResults.length) return;
   if (!runProgressId) runProgressId = TAB_ID + ":" + Math.random().toString(36).slice(2);
+  const from = runCarry ? runCarry.from : 0;   // an encore's carried pages are folded already
+  if (roundResults.length <= from) return;
   const checkpoint = {
     version: 1, id: runProgressId, type: gameType, mode: boardMode(),
     score: gameType === "infinite" ? roundResults.length : score,
     rounds: roundResults.map((correct, i) => ({ correct, title: roundSongs[i] || null,
-      album: roundAlbums[i] || null, word: roundWords[i] || null })),
+      album: roundAlbums[i] || null, word: roundWords[i] || null })).slice(from),
   };
   try { sessionStorage.setItem(RUN_CHECKPOINT_KEY, JSON.stringify(checkpoint)); }
   catch (_) { /* private browsing may provide no writable session storage */ }
@@ -19272,7 +19284,7 @@ function foldRunProgress() {
     title: roundSongs[i] || null,
     album: roundAlbums[i] || null,
     word: roundWords[i] || null,
-  })));
+  })).slice(runCarry ? runCarry.from : 0));   // an encore's carried pages were folded at their own end
 }
 /* ---------- The typing hint under the answer line ----------
    This used to be one long handwritten sentence, spliced together with a "·", printed under
@@ -20064,6 +20076,24 @@ function startInfinite(variant, opts) {
   notePlayed("infinite", infiniteVariant, !carry);   // "keep going" continues a run, it doesn't start one
   lives = startingLives();
   if (!carry) resetRunState();
+  else {
+    // The finished run's endGame already folded every page so far and set runFolded. Mark
+    // where the encore starts so the Infinite end folds only its own pages (runCarry), and
+    // open a fresh fold for it, or a quit part-way through would save nothing at all.
+    runCarry = {
+      from: roundResults.length, score, timeSum: gameTimeSum, timedRounds: gameTimedRounds,
+      lyricLines: lyricLineAnswers, versePerfect: gameVersePerfect, wholeVerses: gameWholeVerses,
+      timeouts: gameTimeouts, maxStreak: gameMaxStreak,
+      resolveXp: gameResolveXp, tempoXp: gameTempoXp, lyricistXp: gameLyricistXp,
+    };
+    runFolded = false;
+    runProgressId = TAB_ID + ":" + Math.random().toString(36).slice(2);
+    // The finished run's charms and finds were shown on its own results page; the encore's
+    // page lists what the encore earned.
+    newlyUnlocked = [];
+    newlyFound = [];
+    lastSkillFold = null;
+  }
   applyInputHints();
   updateTagline();
   $("pageTotalWrap").style.display = "none";
@@ -29992,8 +30022,11 @@ function feedbackEnterBelongsToControl(e) {
 // `given` overrides the per-answer accumulators for a mode that doesn't run the main round
 // loop and so never fed them — today only Ruthless, which accrues its own (see
 // accrueRuthlessXp). It is a partial: anything it doesn't name still comes off the globals.
-function foldSkillXp(mask, given = null) {
+// `carry` is an encore's hand-over snapshot (runCarry): endurance then pays only what the run's
+// longest streak adds over the one already paid for, and range reads only the encore's pages.
+function foldSkillXp(mask, given = null, carry = null) {
   const allow = (id) => mask.includes(id);
+  const from = carry ? carry.from : 0;
   const earned = { resolve: gameResolveXp, tempo: gameTempoXp, lyricist: gameLyricistXp, ...(given || {}) };
   const delta = { resolve: 0, tempo: 0, lyricist: 0, endurance: 0, range: 0 };
   if (allow("resolve"))  delta.resolve  = earned.resolve;
@@ -30002,14 +30035,15 @@ function foldSkillXp(mask, given = null) {
   if (allow("endurance")) {
     // The longest unbroken correct streak, not the round count: pages SEEN paid the same for a
     // fumbled run as a clean one, and paid a fixed-13 mode an identical constant every time.
-    delta.endurance = Math.min(Math.round(ENDURANCE_BASE * (Math.pow(ENDURANCE_GROWTH, gameMaxStreak) - 1)), ENDURANCE_RUN_CAP);
+    const pay = (streak) => Math.min(Math.round(ENDURANCE_BASE * (Math.pow(ENDURANCE_GROWTH, streak) - 1)), ENDURANCE_RUN_CAP);
+    delta.endurance = Math.max(0, pay(gameMaxStreak) - (carry ? pay(carry.maxStreak) : 0));
   }
   if (allow("range")) {
     const used = new Set();
-    for (let i = 0; i < roundResults.length; i++) if (roundResults[i] && roundAlbums[i]) used.add(roundAlbums[i]);
+    for (let i = from; i < roundResults.length; i++) if (roundResults[i] && roundAlbums[i]) used.add(roundAlbums[i]);
     const possible = new Set();
-    for (const set of roundAnswerAlbums) if (set) for (const a of set) possible.add(a);
-    const roundsCorrect = roundResults.filter(Boolean).length;
+    for (const set of roundAnswerAlbums.slice(from)) if (set) for (const a of set) possible.add(a);
+    const roundsCorrect = roundResults.slice(from).filter(Boolean).length;
     const denom = Math.min(possible.size || used.size, roundsCorrect) || 1;
     const ratio = Math.min(used.size / denom, 1);
     delta.range = Math.round(RANGE_RATIO_XP * ratio + RANGE_PER_ALBUM * used.size);
@@ -30132,6 +30166,13 @@ function endGame() {
   const roundsSurvived = roundResults.length;
   const boardScore = isInfinite ? roundsSurvived : score;  // infinite ranks by how far you got
   const mode = boardMode();
+  // An encore's carried pages count toward its headline (the score carries over, as the stamp
+  // says) but were folded into every lifetime record when the classic run they came from ended.
+  // `carry` is what was already folded; `from` is the first page this run still owns.
+  const carry = runCarry || { from: 0, score: 0, timeSum: 0, timedRounds: 0, lyricLines: 0,
+    versePerfect: 0, wholeVerses: 0, timeouts: 0, maxStreak: 0, resolveXp: 0, tempoXp: 0, lyricistXp: 0 };
+  const from = carry.from;
+  const ownPage = (i) => i >= from;
   if (isDaily) {
     dailyBraceletSnapshot = snapshotDailyBracelet();
   }
@@ -30188,10 +30229,10 @@ function endGame() {
     const before = loadSongTally();
     const nemesisBefore = topTallyEntry(before.misses);
     if (nemesisBefore && nemesisBefore.count >= MEAN_GRUDGE
-        && roundResults.some((correct, i) => correct && roundWords[i] === nemesisBefore.key)) unlock("answer-nemesis-word");
+        && roundResults.some((correct, i) => ownPage(i) && correct && roundWords[i] === nemesisBefore.key)) unlock("answer-nemesis-word");
     // The Moment I Knew — any word that has ever beaten you, answered. Also pre-fold, or a word
     // missed on page three and answered on page nine would qualify inside the same run.
-    if (roundResults.some((correct, i) => correct && roundWords[i] && (before.misses[roundWords[i]] || 0) >= 1)) {
+    if (roundResults.some((correct, i) => ownPage(i) && correct && roundWords[i] && (before.misses[roundWords[i]] || 0) >= 1)) {
       unlock("answer-word-missed-in-earlier-game");
     }
 
@@ -30200,13 +30241,13 @@ function endGame() {
       title: roundSongs[i] || null,
       album: roundAlbums[i] || null,
       word: roundWords[i] || null,
-    })));
+    })).slice(from));
     // "I Knew Everything" — every song in the catalogue answered correctly at least once.
     // Count discovered against the released catalogue (not raw tally keys) so it's exact.
     if (releasedSongs().length && releasedSongs().every((s) => tally.songs[s.title])) unlock("answer-every-catalogue-song"); checkSongKeepsakes(tally);
     // Haunted — the POST-fold reading, and deliberately so: the tally folds once per finished
     // game, so three misses on one word means three separate games by construction.
-    if (roundResults.some((correct, i) => !correct && roundWords[i] && (tally.misses[roundWords[i]] || 0) >= 3)) {
+    if (roundResults.some((correct, i) => ownPage(i) && !correct && roundWords[i] && (tally.misses[roundWords[i]] || 0) >= 3)) {
       unlock("miss-same-word-in-3-games");
     }
     // You Learn My Secrets — every word in the list has been dealt to you at least once. The union
@@ -30247,12 +30288,12 @@ function endGame() {
 
   // Lifetime cross-game metrics (fastest/avg answer, accuracy, lyric lines, daily totals).
   const metrics = devNoLog ? { noTimeoutStreak: 0, versePerfect: 0 } : recordGameMetrics({
-    rounds: roundsSurvived, correct: score,
-    timeSumMs: gameTimeSum * 1000, timedRounds: gameTimedRounds,
-    fastestMs: gameFastestMs, lyricLines: lyricLineAnswers,
-    versePerfect: gameVersePerfect, wholeVerses: gameWholeVerses, verseBonus,
+    rounds: roundsSurvived - from, correct: score - carry.score,
+    timeSumMs: (gameTimeSum - carry.timeSum) * 1000, timedRounds: gameTimedRounds - carry.timedRounds,
+    fastestMs: gameFastestMs, lyricLines: lyricLineAnswers - carry.lyricLines,
+    versePerfect: gameVersePerfect - carry.versePerfect, wholeVerses: gameWholeVerses - carry.wholeVerses, verseBonus,
     isDaily, dailyPerfect: isDaily && score === TOTAL_ROUNDS,
-    isInfinite, timeouts: gameTimeouts,
+    isInfinite, timeouts: gameTimeouts - carry.timeouts,
   });
   // Lifetime word-perfect-recall milestones (verse-bonus prestige ladder).
   if (!devNoLog) {
@@ -30269,7 +30310,10 @@ function endGame() {
   // Infinite-only, which left it unreachable for anyone who played anything else and quietly
   // made the mastery gate a perfect sweep of the other four. It reads a streak now, so every
   // mode can grow it and Infinite still wins on merit by having room for the longest ones.
-  if (!devNoLog) foldSkillXp(["resolve", "tempo", "lyricist", "range", "endurance"]);
+  if (!devNoLog) foldSkillXp(["resolve", "tempo", "lyricist", "range", "endurance"], runCarry && {
+    resolve: gameResolveXp - carry.resolveXp, tempo: gameTempoXp - carry.tempoXp,
+    lyricist: gameLyricistXp - carry.lyricistXp,
+  }, runCarry);
   const played = totalPlayed();   // classic modes only — infinite/daily tracked separately
 
   // Explorer / Seven / the shelf-breadth ladder — all of it inside markRunBreadth now, which
@@ -30385,7 +30429,8 @@ function endGame() {
     if (roundsSurvived >= 20) unlock("survive-20-rounds-infinite");
     if (roundsSurvived === 22) unlock("reach-round-22-infinite");
     if (roundsSurvived >= 89) unlock("reach-round-89-infinite");
-    if (roundResults.length >= 13 && roundResults.slice(0, 13).every(Boolean)) unlock("reach-round-13-infinite-from-scratch");
+    // From scratch means it: an encore's first thirteen are the classic run it carried over.
+    if (!from && roundResults.length >= 13 && roundResults.slice(0, 13).every(Boolean)) unlock("reach-round-13-infinite-from-scratch");
     if (infiniteVariant === "3lives" && lives <= 0 && roundsSurvived <= 4) unlock("lose-3-lives-first-4-rounds");
   }
   // Game-type-agnostic signals (classic / infinite / daily all count).
@@ -39435,7 +39480,10 @@ function buildDevApi() {
       beaten: (n) => {
         const board = {};
         STUDIO_ALBUMS.slice(0, Math.max(0, Math.min(STUDIO_ALBUMS.length, n))).forEach((a) => {
-          board[a] = { best: TOTAL_ROUNDS, bestDiff: "normal", beaten: true, beatenDiff: "normal" };
+          // "medium" is Normal's id; a made-up one reads as an unknown difficulty on every
+          // surface that names the hardest one the album was beaten at.
+          board[a] = { best: TOTAL_ROUNDS, bestDiff: "medium", beaten: true, beatenDiff: "medium",
+                       diffs: { medium: TOTAL_ROUNDS } };
         });
         saveAlbumFocus(board);
         guardTitleInk();
@@ -39446,8 +39494,8 @@ function buildDevApi() {
       perfect: (n) => {
         const board = loadAlbumFocus();
         STUDIO_ALBUMS.slice(0, Math.max(0, Math.min(STUDIO_ALBUMS.length, n))).forEach((a) => {
-          board[a] = { best: TOTAL_ROUNDS, bestDiff: "normal", beaten: true, beatenDiff: "normal",
-                       perfected: true, perfectedDiff: "normal" };
+          board[a] = { best: TOTAL_ROUNDS, bestDiff: "medium", beaten: true, beatenDiff: "medium",
+                       perfected: true, perfectedDiff: "medium", diffs: { medium: TOTAL_ROUNDS } };
         });
         saveAlbumFocus(board);
         guardTitleInk();

@@ -1891,7 +1891,10 @@ export function cloudWords(song, wordIndex, want = 25) {
    signal in the data that separates a proper noun from a sentence opening, with the "more
    often than not" there because quoted speech capitalises mid-line too ("I said, 'Stop'").
    Everything else is inked lowercase, so a cloud never hands over a tell purely from where a
-   word happened to sit in a line. */
+   word happened to sit in a line. A tie is not more often than not: it inks lowercase. Read
+   as `>=`, a tie kept about forty-five sentence openers capitalised across the catalogue ("He",
+   "Oh", "Yeah", "We"), and the one real word it costs is cardigan's "line", which the song
+   sings once as the High Line and once as the grocery line. */
 function cloudSpellings(song) {
   const mid = new Map(), cap = new Map(), first = new Map();
   for (const { line } of songLines(song)) {
@@ -1910,7 +1913,7 @@ function cloudSpellings(song) {
   const out = new Map();
   for (const [k, core] of first) {
     const c = cap.get(k) || 0;
-    out.set(k, c && c * 2 >= (mid.get(k) || 0) ? core : core.toLowerCase());
+    out.set(k, c && c * 2 > (mid.get(k) || 0) ? core : core.toLowerCase());
   }
   return out;
 }
