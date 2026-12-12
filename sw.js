@@ -42,7 +42,7 @@
  * Paths are relative so the worker works at the site root (swiftassociation.com)
  * and under any project subpath, without hardcoding the origin.
  */
-const CACHE = "stta-v905";
+const CACHE = "stta-v906";
 const GUEST_CACHE = "stta-guests";
 const guestRoot = new URL("data/guests/", self.registration.scope);
 const isGuest = (url) => url.origin === guestRoot.origin &&
@@ -341,6 +341,11 @@ self.addEventListener("fetch", (e) => {
     // index.html rather than a file, so there is nothing at that path to ask for: the precached
     // shell is the answer, and the route only decides which panel app.js opens.
     e.respondWith(cacheFirst("index.html", new Request("index.html")));
+  } else if (url.origin === location.origin && req.mode === "navigate" && url.pathname === "/search") {
+    // The bare path has to become /search/ before the shell answers it: the searcher's assets
+    // are relative to its folder, so served at /search they resolve from the root and miss.
+    // GitHub Pages makes the same redirect; answering from the cache here used to skip it.
+    e.respondWith(Response.redirect(new URL("/search/" + url.search, url.origin).href, 301));
   } else if (url.origin === location.origin && req.mode === "navigate" &&
       ["search", "search/index.html"].includes(routeSlug(url))) {
     // A saved search carries query parameters; its document is still the same offline shell.

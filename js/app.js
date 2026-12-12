@@ -3606,14 +3606,20 @@ function unlock(id) {
   // lands the moment the third one does, which is the whole flavour of it; the recursion is safe
   // because the re-entry no-ops on `earnedAchievements`. The shelf is excluded by hand: a bonus
   // run may not satisfy a main-game charm, and this is one.
-  if (!bonusGame && newlyUnlocked.length >= 3) unlock("earn-3-achievements-one-run");
+  // `newlyUnlocked` is only cleared when the NEXT run starts, so the count is also held to a
+  // main run's own pages: a Ruthless lens run's charms, or two from the last run plus one
+  // earned later on the desk, are not three off a single run.
+  const screenNow = activeScreenName();
+  if (!bonusGame && gameType !== "ruthless" && (screenNow === "game" || screenNow === "results") &&
+      newlyUnlocked.length >= 3) unlock("earn-3-achievements-one-run");
   // A shelf ending prints the run's charms, and this one may have landed after it was drawn
-  // (keeping the back cover is the case that matters). No-ops everywhere else.
-  if (bonusEnded) refreshBonusCharmRow();
+  // (keeping the back cover is the case that matters). No-ops everywhere else. `bonusEnded`
+  // stays up after the shelf is left, so it is read with the screen the row is drawn on.
+  if (bonusEnded && screenNow === "bonusplay") refreshBonusCharmRow();
   // The main results page is the same case: its recap is drawn once as the run ends, and a
   // charm earned on the page itself (copying the bracelet is the one that matters) would
   // otherwise toast and then be missing from "newly unlocked" right underneath it.
-  else if (activeScreenName() === "results") renderResultRecap();
+  else if (screenNow === "results") renderResultRecap();
 }
 
 // The charms that count as hidden for Is It Over Now?. Frozen as a literal rather than
@@ -5187,9 +5193,12 @@ async function playGoal() {
   const entries = goalEntries(a.earn);
   if (!entries.length) return;
   const e = entries[Math.floor(Math.random() * entries.length)];
-  // A named difficulty on a category that rolls one at dispatch (album, guest) rides along
-  // on the entry; dispatchRandom prefers it over its own roll.
-  await dispatchRandom(a.earn.diff ? { ...e, diff: a.earn.diff } : e);
+  // A named difficulty on a category that rolls one at dispatch (album, guest, infinite) rides
+  // along on the entry. The rest of the deal (Infinite's difficulty, Track by Track's album) is
+  // resolved the way the randomiser resolves it: dispatchRandom has no roll of its own for those.
+  const entry = a.earn.diff ? { ...e, diff: a.earn.diff } : { ...e };
+  resolveRandomDifficulty(entry);
+  await dispatchRandom(entry);
 }
 
 // The pinned catalogue-completion quest card on the Charm Collection page.
@@ -8634,8 +8643,14 @@ function startBonusGame(g, lensId = null, opts = {}) {
     if (bonusStartHeld) return;
     bonusStartHeld = true;
     // Started either way once the fetch settles: a failed one opens on the empty pool the
-    // zine has always fallen back to, rather than asking again for ever.
-    loadSigns().then(() => { bonusStartHeld = false; startBonusGame(g, lensId, { ...opts, signsWaited: true }); });
+    // zine has always fallen back to, rather than asking again for ever. Unless the player has
+    // gone elsewhere meanwhile: a slow fetch must not flip a run they have since started away.
+    const heldOn = activeScreenName();
+    loadSigns().then(() => {
+      bonusStartHeld = false;
+      if (activeScreenName() !== heldOn || bonusGame) return;
+      startBonusGame(g, lensId, { ...opts, signsWaited: true });
+    });
     return;
   }
   disarmBonusQuit();
@@ -8702,6 +8717,9 @@ function startBonusGame(g, lensId = null, opts = {}) {
   // Same reason: an archived-Daily visit belongs to how the last results screen was
   // reached, not to whatever the shelf is about to play.
   archivedDailyDate = null;
+  // And a Daily finished with its score sealed leaves gameType on "daily" with the seal still
+  // down, which silences every toast and chime of the shelf run that follows.
+  dailyResultRevealed = true;
   applyAgainBtnLabel();
   // The longest chain belongs to the RUN, not the page, so it is reset here and nowhere else.
   chainNow = 0;
@@ -9624,7 +9642,7 @@ function showBonusClockReady() {
   fill.classList.remove("low");
   if (bonusTimed(bonusGame)) {
     fill.style.width = "0%";
-    label.textContent = "0.0";
+    label.textContent = (0).toFixed(2);   // the live clock's two decimals, so it doesn't jump
     const spent = $("bonusSpent");
     if (spent) spent.textContent = fmtTimeFine(0);
     return;
@@ -12308,6 +12326,9 @@ function leaveBonusGame(to = "bonus") {
   bonusDead = false;
   bonusGame = null;
   bonusPuzzle = null;
+  // A quit lens run hands back its gameType too, the way startBonusGame does when a shelf game
+  // follows one: left at "ruthless", the masthead kept the Ruthless line on the shelf.
+  if (gameType === "ruthless") gameType = "classic";
   updateTagline();   // hand the masthead back to the main game's line
   renderBonusPageRegister();
   renderBonusPage();
@@ -16057,7 +16078,7 @@ function buildBackMeta() {
     stamp: r.stamp,
     foot: r.foot,
     label: r.label,
-    tracks: r.tracks.map((t) => ({ n: t.n, ok: t.ok, half: !!t.half, title: censor(t.title), note: t.note || "" })),
+    tracks: r.tracks.map((t) => ({ n: t.n, ok: t.ok, half: !!t.half, passed: !!t.passed, title: censor(t.title), note: t.note || "" })),
     cover,
     signature: (settings.playerName || "").trim(),
     footer: dateLabel + " · " + fmtClock(new Date()) + " · swiftassociation.com",
@@ -18163,6 +18184,14 @@ function updateTagline() {
   const clock = cm.seconds > 0 ? `${plural(cm.seconds, "second")} each` : "no timer";
   const line = screens.ruthless.classList.contains("active") || gameType === "ruthless"
     ? `${BONUS_ROUNDS} pages · the clock is the score`
+    // A shelf game is not a gameType, so without this branch its run wore whatever the front
+    // page last picked ("13 pages · 10 seconds each · Normal difficulty") over a run of ten
+    // pages on the game's own clock. Track by Track has no pages, only the one clock. It sits
+    // ahead of the gameType arms because opening the shelf leaves gameType on the front page's
+    // pick, so an Infinite or Custom tab would otherwise win.
+    : bonusGame
+    ? (bonusTimed(bonusGame) ? "one album · the clock is the score"
+       : `${bonusEndless ? "endless pages" : `${BONUS_ROUNDS} pages`} · ${bonusSeconds()} seconds each · bonus game`)
     : gameType === "infinite"
     ? `endless pages · ${clock}`
     : gameType === "custom"
@@ -18171,12 +18200,6 @@ function updateTagline() {
     // tagline is the only line on the game screen with room to say so.
     : gameType === "guest"
     ? `${TOTAL_ROUNDS} pages · ${clock} · ${(currentGuest() || {}).name || "a guest"}`
-    // A shelf game is not a gameType, so without this branch its run wore whatever the front
-    // page last picked ("13 pages · 10 seconds each · Normal difficulty") over a run of ten
-    // pages on the game's own clock. Track by Track has no pages, only the one clock.
-    : bonusGame
-    ? (bonusTimed(bonusGame) ? "one album · the clock is the score"
-       : `${bonusEndless ? "endless pages" : `${BONUS_ROUNDS} pages`} · ${bonusSeconds()} seconds each · bonus game`)
     // The one run where "name the song" means anybody's song, which the guest tagline says one
     // name at a time and this one cannot: there are eight of them.
     : gameType === "lineup"
@@ -19709,7 +19732,7 @@ function randomDiff(list) { return list[Math.floor(Math.random() * list.length)]
 // Some randomiser categories choose a difficulty as a second part of the same draw. Resolve it
 // before announcing the result, so the toast and the game always agree about what was dealt.
 function resolveRandomDifficulty(entry) {
-  if (entry.cat === "infinite") entry.diff = randomDiff(MODE_ORDER);
+  if (entry.cat === "infinite") entry.diff = entry.diff || randomDiff(MODE_ORDER);
   if (entry.cat === "album") entry.diff = entry.diff || randomDiff(ALBUM_FOCUS_DIFFS);
   if (entry.cat === "guest") entry.diff = entry.diff || randomDiff(GUEST_DIFFS);
   // Track by Track is played on an album the shelf's picker hands it, and starting the game
@@ -20611,9 +20634,13 @@ function setupNewSongChallenge() {
   const unseen = releasedSongs().filter((s) => !found[s.title]);
   const target = shuffle((unseen.length ? unseen : releasedSongs()).slice())[0];
   if (!target) return;
-  const candidates = playableWords.filter((w) => wordRegex(w, false).test(target.lyrics));
+  // Judged the way the forced page will judge it: a player with word variants off, or a mode
+  // that bars title words, must still find the target among that page's valid songs.
+  const strict = effectiveStrict(), noTitle = effectiveNoTitle();
+  const candidates = playableWords.filter((w) =>
+    wordRegex(w, strict).test(target.lyrics) && validSongs(w, strict, noTitle).includes(target));
   if (!candidates.length) return;                         // can't surface it — leave disabled
-  const scored = candidates.map((w) => ({ w, n: songCount(validSongs(w, false, false)) }));
+  const scored = candidates.map((w) => ({ w, n: songCount(validSongs(w, strict, noTitle)) }));
   const minN = Math.min(...scored.map((s) => s.n));
   challengeForcedWordVal = shuffle(scored.filter((s) => s.n === minN))[0].w;
   challengeTargetSong = target;
@@ -22193,14 +22220,16 @@ function revolveWord() {
   if (revolveIndex + 1 >= revolveSlots()) return;   // already on the last slot — keep it (round will time out)
   revolveIndex++;
   currentWord = pickWord();
+  // A new word is a new page to every per-word cache and to the soft-reject set: left alone,
+  // the gauge and the line judge would keep answering for the word that just left.
+  resetWordCaches();
   currentSongs = validSongs(currentWord, effectiveStrict(), effectiveNoTitle());
+  currentLyricSongs = currentSongs;
   roundBonusSongs = roundBonusFor();
   roundHintSong = pickHintSong();
 
   const wrap = $("wordDisplay").parentNode;   // .word-wrap
-  const rar = rarityTier(songCount(currentSongs));
-  wrap.dataset.rarity = rar.name;
-  wrap.style.setProperty("--rarity", rar.t);
+  renderRarityStamp();                        // the stamp's words, not just its swipe weight
   renderPromptSwipe();
   $("wordDisplay").textContent = currentWord;
   // re-fire the swap animation (motion-safe)
@@ -29585,7 +29614,9 @@ function fillCountDots(label, hits, { words = [currentWord], named } = {}) {
   if (!label) return;
   const say = label.querySelector(".vw-count-say");
   const full = label.clientWidth;
-  const rx = new RegExp(words.map((w) => wordRegex(w).source).join("|"), "gi");
+  // "u" as well: the source's word boundary is a \p{L} class, which without it is a set of
+  // literal letters and lets "love" count inside "glove".
+  const rx = new RegExp(words.map((w) => wordRegex(w).source).join("|"), "giu");
   const { svg, below } = countDots(hits, releasedSongs(), {
     width: full - (say ? say.offsetWidth : 0) - 12,
     fallbackWidth: full,
@@ -32034,7 +32065,10 @@ function dangerRowHTML(key, name, cost, opts = {}) {
 function dangerRowsHTML() {
   return `<div class="danger-led">` +
     dangerItems().map((it) => dangerRowHTML(it.key, it.name, it.cost, { dead: !it.n, locked: it.key === "settings" && settingsOverRun() })).join("") +
-    dangerRowHTML("all", "Everything", "incl. your name", { wipe: true }) +
+    // Locked over a run as well: the reload that follows the wipe fires pagehide, which folds
+    // the live run's progress straight back into the notebook that was just emptied.
+    dangerRowHTML("all", "Everything", settingsOverRun() ? "between runs" : "incl. your name",
+      { wipe: true, locked: settingsOverRun() }) +
   `</div>`;
 }
 
@@ -34536,8 +34570,10 @@ function showCoachmark(id, opts) {
   // word, the field and the suggestions. Better no note than one on top of the game: leave it
   // unspent, so it can come back on a page where it fits.
   if (cost > 0 && touchKeyboardUp()) {
+    // Whatever note was up is gone now, including one whose fade this call just cancelled, so
+    // the id goes too: left on "guideType", it would silence the stuck-page hint for good.
     el.hidden = true; el.innerHTML = "";
-    if (shownCoachmarkId === id) { shownCoachmarkId = ""; coachmarkFit = null; }
+    shownCoachmarkId = ""; coachmarkFit = null;
     return false;
   }
   shownCoachmarkId = id;

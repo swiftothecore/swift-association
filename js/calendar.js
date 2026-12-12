@@ -349,7 +349,9 @@ function stopLayoutWatch() {
 function watchForLayout(svg) {
   if (layoutWatch || layoutTries >= 3) return;
   layoutTries++;
-  const retry = () => { stopLayoutWatch(); refresh(); };
+  // A resize while the pad is still hidden is not a try: a narrow window dragged wider fires
+  // dozens of them before the pad appears, and they used to spend the cap before it did.
+  const retry = () => { if (!svg.getBoundingClientRect().width) return; stopLayoutWatch(); refresh(); };
   const io = typeof IntersectionObserver === "undefined" ? null
     : new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) retry(); });
   layoutWatch = { io, onResize: retry };
@@ -759,7 +761,7 @@ export function render(now) {
   // An unmeasurable pad (see watchForLayout) gets no mark and no small print, and is drawn
   // again whole the first time it can be measured.
   const measured = drawMonthMark(svg, title, m, seed + 41);
-  if (measured) stopLayoutWatch();
+  if (measured) { stopLayoutWatch(); layoutTries = 0; }
   else watchForLayout(svg);
 
   for (let c = 0; c < 7; c++) {
