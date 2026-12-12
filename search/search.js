@@ -13,7 +13,7 @@ import {
   wordRegex,
   variantBody,
 } from "../js/match.js";
-import { ALBUM_COLORS, CB_ALBUM_COLORS, SEARCH_KEY, SETTINGS_KEY } from "../js/config.js";
+import { ALBUM_COLORS, CB_ALBUM_COLORS, SEARCH_KEY, SETTINGS_KEY, UNRELEASED_ALBUM } from "../js/config.js";
 import { canShare, shareOrCopy, SITE_URL } from "../js/share.js";
 import { dealDay, dayKeyIn, tagSVG } from "../js/lyricday.js";
 import { initSnow } from "./snow.js";
@@ -629,6 +629,12 @@ function albumBar(counts) {
 // ≥18 songs, rare 3–9) so the searcher and the game describe a word the same way. The count is
 // of SONGS the way the game counts them, one per version family, so State Of Grace and its
 // acoustic cut are one song here too and a word is never read a band commoner than it plays.
+// The game never counts an Unreleased song toward a word's band (they only ever ADD), so
+// neither does the read here, or "black" reads common in a search and rare on the page.
+function rarityCount(groups) {
+  return new Set(groups.filter((g) => g.song.album !== UNRELEASED_ALBUM)
+    .map((g) => FAMILY.get(g.song) || g.song)).size;
+}
 function rarityNote(songCount) {
   if (songCount >= 18) return "a common word";
   if (songCount >= 10) return "fairly common";
@@ -657,7 +663,7 @@ function renderConcord(groups, counts) {
     : "";
   $("concord").innerHTML =
     `<div class="sx-concord-line">most in <b>${escapeHtml(topAlbum)}</b> ` +
-    `(${plural(topCount, "line")}) &middot; <span class="sx-rarity">${rarityNote(new Set(groups.map((g) => FAMILY.get(g.song) || g.song)).size)}</span></div>` +
+    `(${plural(topCount, "line")}) &middot; <span class="sx-rarity">${rarityNote(rarityCount(groups))}</span></div>` +
     `<div class="sx-concord-legend">${legend}${moreBtn}</div>`;
 }
 

@@ -76,7 +76,7 @@ export function normalizeTitle(s) {
     .replace(/[’‘]/g, "'")                 // curly apostrophe -> straight
     .replace(/\$/g, "s")                     // Wi$h Li$t -> wish list
     .replace(/[&+]/g, "and")                 // & / + -> and
-    .replace(/[().!?,:;"“”'…]/g, "")       // drop punctuation + bracket chars (keep content)
+    .replace(/[()[\]#.!?,:;"“”'…]/g, "")   // drop punctuation + bracket chars (keep content)
     .replace(/[-–—/]/g, " ")        // dashes & slashes -> space
     .replace(/\btwenty[\s-]?two\b/g, "22")
     .replace(/\bten\b/g, "10")
@@ -128,6 +128,10 @@ export function titleAcronym(title) {
 // comparison key still ignores them, so punctuation never changes recall grading.
 export function normalizeLyric(s, { keepApostrophes = false } = {}) {
   return s
+    // Zero-width characters ride in on some lyric lines ("\u200b'Tis the damn season"). They are
+    // not whitespace to \s, so left in they glue onto a word and break a sung phrase that
+    // crosses into that line.
+    .replace(/[\u200b-\u200d\ufeff]/g, "")
     .toLowerCase()
     .replace(/[’‘]/g, "'")
     .replace(/\$/g, "s")

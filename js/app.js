@@ -353,6 +353,10 @@ let lineupDealt = [];
 let lineupKept = [];
 let lineupNamed = [];
 let infiniteVariant = "3lives"; // "3lives" | "sudden"
+// The front page's own pick, apart from whatever the last run set. A run overwrites gameType
+// and infiniteVariant (the dice's "Infinite · sudden death", a Daily, a challenge), and
+// renderStartPickers puts these back on the way home, the way it restores currentMode.
+let pickedGameType = "classic", pickedVariant = "3lives";
 let lives = 0;                  // remaining lives in infinite mode
 const DAILY_PROGRESS_VERSION = 2;
 const DAILY_BRACELET_VERSION = 1;
@@ -1116,6 +1120,7 @@ function paintWeatherGear() {
 }
 // Remember the last type clicked so defaultGameType:"last" can restore it next launch.
 function rememberGameType(t) {
+  pickedGameType = t;
   if (settings.lastGameType !== t) { settings.lastGameType = t; saveSettings(settings); }
 }
 
@@ -4084,14 +4089,22 @@ function showToast(a) {
 // several unlock together): the bottom one slides out, the toasts above glide
 // down into the freed slot (FLIP) and dwell ~1s, then the new bottom leaves.
 let toastDismissTimer = null;
+// Every toast is stamped as it arrives (each one calls in here), because the stack leaves from
+// its newest end: a toast landing just before a tick would otherwise be the one sent off, after
+// a few milliseconds on screen. One too young to leave holds the cycle until it has had its read.
+const TOAST_MIN_DWELL = 2400;
 function scheduleToastDismiss() {
-  if (toastDismissTimer) return;            // a dismissal cycle is already running
   const layer = $("toastLayer");
   if (!layer) return;
+  const now = performance.now();
+  layer.querySelectorAll(".toast:not([data-born])").forEach((el) => { el.dataset.born = String(now); });
+  if (toastDismissTimer) return;            // a dismissal cycle is already running
   const tick = () => {
     const toasts = [...layer.querySelectorAll(".toast:not(.leaving)")];
     if (!toasts.length) { toastDismissTimer = null; return; }
     const bottom = toasts[toasts.length - 1];   // last child = bottom of the stack
+    const age = performance.now() - (Number(bottom.dataset.born) || 0);
+    if (age < TOAST_MIN_DWELL) { toastDismissTimer = setTimeout(tick, TOAST_MIN_DWELL - age); return; }
     const above = toasts.slice(0, -1);
     const beforeTops = above.map((el) => el.getClientRects().length ? el.getBoundingClientRect().top : null);
     bottom.classList.add("leaving");
@@ -5603,7 +5616,8 @@ function dailyBest() {
 // A daily row whose day has not been opened yet. The take sheet writes its pages as "?", for
 // the same reason dailyBest caps itself: the log would otherwise say what the seal is hiding.
 function dailyRowSealed(h) {
-  return h.t === "daily" && settings.hideDailyScore && loadDailyResult(localDayKeyOf(h.d))?.revealed !== true;
+  // `dk` is the Daily's own date; rows from before it was stamped fall back to the finish day.
+  return h.t === "daily" && settings.hideDailyScore && loadDailyResult(h.dk || localDayKeyOf(h.d))?.revealed !== true;
 }
 
 /* Day and hour arithmetic, in the player's active zone (consistent with the daily). Day keys are
@@ -6370,7 +6384,16 @@ function checkSongKeepsakes(tally) {
 // Called once per finished game, from checkSongKeepsakes, which all three end paths share.
 function noteWoodsGame() {
   if (devNoLog || !foldsCatalogue()) return;
-  const sang = roundSongs.some((t) => t && t.toLowerCase() === "out of the woods");
+  const woods = (t) => t && t.toLowerCase() === "out of the woods";
+  const sang = roundSongs.some(woods);
+  // An encore is the same game its classic half was, and that half was counted at its own end.
+  // So the encore only moves the run when it is what made the game a singing one; otherwise the
+  // carried pages would count the same game twice.
+  if (runCarry) {
+    if (roundSongs.slice(0, runCarry.from).some(woods) || !sang) return;
+    saveWoodsRun(1);   // the classic end reset it for a game the encore has since sung
+    return;
+  }
   const run = sang ? loadWoodsRun() + 1 : 0;
   saveWoodsRun(run);
   if (run >= 4) earnPolaroid("out-of-the-woods");
@@ -7360,6 +7383,10 @@ function processAvatarFile(file, cb, done) {
       const c = document.createElement("canvas");
       c.width = c.height = AVATAR_SIZE;
       const ctx = c.getContext("2d");
+      // JPEG keeps no alpha, so a transparent PNG's clear pixels would encode as black. Lay
+      // white paper under it first, the colour of the polaroid it is printed into.
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(0, 0, AVATAR_SIZE, AVATAR_SIZE);
       ctx.drawImage(img, sx, sy, side, side, 0, 0, AVATAR_SIZE, AVATAR_SIZE);
       let url;
       try { url = c.toDataURL("image/jpeg", 0.82); } catch (e) { return fail("encode failed: " + e); }
@@ -8832,7 +8859,7 @@ function buildBonusPuzzle() {
     // one, so the page gives you less of the song to go on as the run goes on.
     return buildCloudPuzzle(fresh, indexes.wordIndex, Math.random, 120,
                             new Set(bonusRecentSongs),
-                            { words: bonusRound > CLOUD_WIDE_PAGES ? CLOUD_WORDS_SPARE : CLOUD_WORDS_WIDE });
+                            { words: bonusRound > CLOUD_WIDE_PAGES ? CLOUD_WORDS_SPARE : CLOUD_WORDS_WIDE, all: songs });
   if (bonusGame.id === "so-many-signs")
     return buildSignsPuzzle(songs, signsData.songs, Math.random, new Set(bonusRecentSongs));
   if (bonusGame.id === "aaron-or-jack")
@@ -11129,10 +11156,12 @@ function settleBonusRound(correct, detail, isTimeout = false) {
      player think the one it shows was the only answer.
      Only for versions the shelf deals: a hidden acoustic or piano cut can never be named, so
      "also on" one of those would be trivia rather than part of the answer. */
-  if (bonusGame && (bonusGame.id === "name-that-song" || bonusGame.id === "so-many-signs") &&
+  if (bonusGame && (bonusGame.id === "name-that-song" || bonusGame.id === "so-many-signs" ||
+                    bonusGame.id === "word-cloud") &&
       bonusPuzzle.also && bonusPuzzle.also.length) {
     const alt = bonusPuzzle.also.map((t) => `<b>${escapeHtml(censor(t))}</b>`).join(" and ");
-    // A picture is not "on" a song the way a line is, so the signs say the other cut counted.
+    // A picture is not "on" a song the way a line is, nor is a cloud, so those say the other
+    // cut counted.
     const note = correct && bonusGame.id === "name-that-song" ? `also on ${alt}` : `${alt} counted too`;
     detail = detail ? `${detail} · ${note}` : note;
   }
@@ -11928,7 +11957,7 @@ function endBonusRun() {
      run has nothing to stand against and says so. A new best says nothing here at all, because
      the stamp above it has already said it and saying it twice makes it smaller. */
   const endlessAside = !prevEndless.plays ? "a number to beat"
-    : bonusScore > prevEndless.best ? `${bonusScore - prevEndless.best} past your best`
+    : bonusScore > prevEndless.best ? ""
     : bonusScore === prevEndless.best ? "level with your best"
     : `${prevEndless.best - bonusScore} short of your best`;
   const aside = endless ? endlessAside
@@ -14788,7 +14817,7 @@ function openGuestShelf(from) {
   // Arriving straight off a finished run, the masthead is still advertising it by name
   // ("… · Olivia Rodrigo"). The shelf is the desk, not a live run, so drop the run's game type
   // the same way renderStartPickers does on the way back to the front page.
-  if (gameType === "guest") { gameType = "classic"; updateTagline(); }
+  if (gameType === "guest" || gameType === "lineup") { gameType = "classic"; updateTagline(); }
   renderGuestShelfPage();
   flipAwayToScreen("guests");
 }
@@ -15283,7 +15312,10 @@ function renderGuestDetail(id) {
     $("guestDetailBody").innerHTML =
       `<p class="guest-detail-note">This catalogue is not available offline yet. Check your connection and open this guest again to download it.</p>`;
   });
-  if (!el.innerHTML) el.innerHTML = `<p class="guest-detail-note">reading the sleeve…</p>`;
+  // Always, not only on an empty panel: the body is shared with every guest and the Lineup, so
+  // keeping what is there would show the last guest's pass, and its live play stamp, while this
+  // one downloads. A cached catalogue replaces it in a microtask, before anything is painted.
+  el.innerHTML = `<p class="guest-detail-note">reading the sleeve…</p>`;
 }
 
 /* ---------- Custom mode start-row (the active preset summary + Change) ----------
@@ -18322,7 +18354,10 @@ function renderVariantPicker() {
 }
 // Render all three start-screen pickers + the board for the current selection.
 function renderStartPickers() {
-  if (!GAME_TYPES.includes(gameType)) gameType = "classic";
+  // Back to the player's own pick: a run that set the type or variant (the dice dealing
+  // Infinite, a Daily, a challenge) was one run, not a change of what the front page shows.
+  gameType = GAME_TYPES.includes(pickedGameType) ? pickedGameType : "classic";
+  infiniteVariant = pickedVariant;
   // Back on the desk, there's no live run — so no dark run either. `challengeDark` only clears
   // at the NEXT game's resetRunState, which leaves the masthead tagline still reading "dark
   // side" on the start screen after a dark challenge is quit or finished. Clear it here, the
@@ -18885,7 +18920,7 @@ function setGameType(g) {
   refreshStartBoard();
 }
 function setVariant(v) {
-  infiniteVariant = v === "sudden" ? "sudden" : "3lives";
+  infiniteVariant = pickedVariant = v === "sudden" ? "sudden" : "3lives";
   renderVariantPicker();
   updateBlurb();
   refreshStartBoard();
@@ -20230,6 +20265,9 @@ function dailyProgressSnapshot(dateStr) {
     roundAnswerAlbums: roundAnswerAlbums.map((albums) => Array.isArray(albums) ? albums.slice() : []),
     verseKeepsake: verseKeepsake.slice(),
     lyricAnswerSongs: lyricAnswerSongs.slice(),
+    // The boombox asks whether the WHOLE run had sound on. resetRunState re-arms it from the
+    // live setting, so without this a run played silent and resumed with sound on earned it.
+    runSoundOn,
   };
 }
 
@@ -20275,6 +20313,8 @@ function restoreDailyProgress(p) {
     : [];
   verseKeepsake = Array.isArray(p.verseKeepsake) ? p.verseKeepsake.slice() : [];
   lyricAnswerSongs = Array.isArray(p.lyricAnswerSongs) ? p.lyricAnswerSongs.slice() : [];
+  // A record from before the field was saved can't vouch for its pages, so it counts as off.
+  runSoundOn = p.runSoundOn === true && !!settings.sound;
 }
 
 // The live page's clock, pinned into today's resume record. The snapshot above is only written
@@ -20302,7 +20342,10 @@ function stampDailyLiveClock() {
     ? saved : { version: DAILY_PROGRESS_VERSION, startDate: dateStr, round: 0, roundResults: [] };
   saveDailyProgress(dateStr, { ...base,
     live: { round, remaining: Math.max(0, +clock.remaining.toFixed(2)), total: clock.total,
-      rejects: (roundRejects[round - 1] || []).map((entry) => ({ ...entry })) } });
+      rejects: (roundRejects[round - 1] || []).map((entry) => ({ ...entry })),
+      // The page's first keystroke, so a reload can't wipe it and let Holding My Breath be
+      // earned on a page that was typed into early.
+      firstKeyLeft: typeof roundFirstKeyLeft[round - 1] === "number" ? roundFirstKeyLeft[round - 1] : null } });
 }
 // The pinned clock for the page now being dealt, or null for an untouched page.
 function dailyPinnedClock() {
@@ -20409,6 +20452,7 @@ function startDaily() {
   if (progress && progress.live && progress.live.round === round + 1
       && Array.isArray(progress.live.rejects)) {
     roundRejects[round] = progress.live.rejects.map((entry) => ({ ...entry }));
+    if (typeof progress.live.firstKeyLeft === "number") roundFirstKeyLeft[round] = progress.live.firstKeyLeft;
   }
   // A settled page 13 has no page left to replay. Finish its ordinary Daily fold from the
   // saved accumulators; endGame's saved-result guard makes this safe if another path won first.
@@ -21325,7 +21369,9 @@ function commonAcceptSet(lines) {
 // songsContainingWord. Kept local to the rule so nothing else inherits the tighter match.
 function songsThreadingWord(word) {
   const rx = addedLettersRegex(word);
-  return releasedSongs().filter((s) => rx.test(s.lyrics));
+  // One version of each song: All Too Well and its 10 Minute Version, or a song and its remix,
+  // usually give the identical line, and a three-line page showing one line twice is two lines.
+  return oneVersionEach(releasedSongs().filter((s) => rx.test(s.lyrics)));
 }
 // The line this song will show for the thread word. Prefers a line holding the word exactly
 // (so a page about "haze" leads with "haze" rather than "hazes" where it can), then any line
@@ -21509,7 +21555,13 @@ function pickTourWord() {
   const pool = all.filter((w) => !wordSpent(w));
   const choices = pool.length ? pool : all;
   if (!choices.length) return null;                 // degenerate — let pickWord fall back
-  const w = choices[Math.floor(Math.random() * choices.length)];
+  // albumWordMap is built leniently, but the page is judged with the player's own matching and
+  // then held to tonight's album. With word variants off, about one album word in eight is only
+  // sung there as a variant ("dream" where Speak Now sings "dreaming"), and that page could not
+  // be won. Re-checked the way pickAlbumWord does; the blind draw is the fallback.
+  const ok = shuffle(choices.slice()).find((x) =>
+    validSongs(x, effectiveStrict(), effectiveNoTitle()).some((s) => s.album === album));
+  const w = ok || choices[Math.floor(Math.random() * choices.length)];
   usedWords.push(w);
   return w;
 }
@@ -22566,7 +22618,8 @@ function challengeTally(c) {
   if (c.rule === "verse") return { got: gameVersePerfect, need: c.target || 4, unit: "lines word-for-word" };
   if (c.rule === "ink") return { got: gameInk, need: inkTarget(), unit: "characters written" };
   if (c.rule === "survive") return { got: round, need: surviveTarget(c), unit: "rounds reached" };
-  if (c.rule === "insurance") return { got: roundResults.length, need: TOTAL_ROUNDS, unit: "pages survived" };
+  // The page that killed the run is in roundResults too, and it was not survived.
+  if (c.rule === "insurance") return { got: roundResults.length - (insuranceDead ? 1 : 0), need: TOTAL_ROUNDS, unit: "pages survived" };
   if (beadScoredRule()) return { got: score, need: riskTarget(), unit: score === 1 ? "bead banked" : "beads banked" };
   if (c.rule === "chain") return { got: score, need: c.target || TOTAL_ROUNDS, unit: "songs chained" };
   return { got: score, need: c.target || TOTAL_ROUNDS, unit: "pages cleared" };
@@ -22623,7 +22676,15 @@ function challengeSlips(c = currentChallenge) {
   // Wrapped Like A Chain scores in links rather than pages, even though the two happen to move
   // together, and quoting it a page count would name a number the card never uses.
   const goal = c.rule === "chain" ? `${need} songs chained` : `${need} / ${total}`;
-  return slips(score, need, goal, "pages you can still afford to miss");
+  const out = slips(score, need, goal, "pages you can still afford to miss");
+  // Home Invasion ends the run on the miss that empties the clock (the fourth), so the misses
+  // it can afford are also capped by the break-ins the clock has left to take, minus that one.
+  if (c.rule === "spite") {
+    const cut = c.penalty || 3;
+    out.of = Math.min(out.of, Math.ceil((c.seconds || 10) / cut) - 1);
+    if (score < need) out.left = Math.min(out.left, Math.ceil(spiteSeconds / cut) - 1);
+  }
+  return out;
 }
 
 // Sandboxed results path for a challenge run (mirrors showDailyResult — no board,
@@ -22631,6 +22692,10 @@ function challengeSlips(c = currentChallenge) {
 function endChallenge() {
   const c = currentChallenge;
   challengeRunActive = false;   // run is over — let defeat/meta charms fire normally
+  // A challenge charm earned mid-run ran the meta check inside the sandbox, which dropped every
+  // meta charm it reached (they are core charms). Nothing reruns it until some later charm is
+  // new, and on a notebook with nothing left to earn that is never. Run it now the gate is up.
+  checkMetaAchievements();
   markRunBreadth(null, "challenge");   // no Explorer token (Challenges bend the rules), but the day and the shelf breadth still count
 
   // The risk batch settles up BEFORE anything reads the score. Press Your Luck and Double Or
@@ -24855,7 +24920,10 @@ function beginRoundClock() {
       const left = clockRemaining();
       roundFirstKeyLeft[round - 1] = left == null ? -1 : left;
     }
-    if (queued) submitAnswer(queued.song, queued.isTimeout);
+    if (queued) {
+      if (queued.song) suggestionIndex = queued.suggestionIndex;
+      submitAnswer(queued.song, queued.isTimeout);
+    }
   };
   const startPlay = () => { if (wagerRuleActive()) showWagerStake(go); else go(); };
   if (!queue) { beginTimedRoundEffects(); startPlay(); return; }
@@ -28426,6 +28494,10 @@ function submitAnswer(song, isTimeout) {
         isTimeout,
         value: input ? input.value : "",
         activeIndex,
+        // A dropdown card clicked under the turning sheet sets this and then clears it as soon
+        // as the call returns, and a passed-in song skips the re-rank that would set it again,
+        // so it has to ride with the snapshot or Took The Money never sees the top card taken.
+        suggestionIndex,
       };
       if (input) input.disabled = true;
       hideDropdown();
@@ -28463,14 +28535,14 @@ function submitAnswer(song, isTimeout) {
     song = null;
   }
 
-  // Paris easter egg — answering "Paris" when the prompt word is "somewhere".
-  // Fires on the attempt regardless of whether it's a correct match for the round.
-  if (currentWord === "somewhere" && normalizeTitle($("songInput").value || "") === "paris") unlock("answer-paris-for-somewhere");
   checkPianoEgg($("songInput").value);   // "rep tv" / "reputation tv" typed as an answer
   // Two charms about WHAT was written rather than what it resolved to, so they read the line
   // here, before anything downstream normalises it — and only on a real submission, since a
   // timeout leaves whatever half-thought is in the box and never sent it.
   if (!isTimeout) {
+    // Paris easter egg — answering "Paris" when the prompt word is "somewhere". Fires on the
+    // attempt whether or not it matches, but it has to be sent: the charm says "answer".
+    if (currentWord === "somewhere" && normalizeTitle($("songInput").value || "") === "paris") unlock("answer-paris-for-somewhere");
     checkCapsEgg($("songInput").value);
     // A Crook Who Was Caught — handing the prompt word back as though it were the answer. Not on
     // Common Thread, where the answer genuinely IS a word and typing the thread is just playing
@@ -28841,7 +28913,11 @@ function submitAnswer(song, isTimeout) {
   // never credit something the player would then have watched get rejected.
   if (isTimeout && !tapGridActive() && !commonRuleActive()) {
     const typed = $("songInput").value;
-    const held = lyricModeNow() ? (matchLyricLine(typed) || {}).song : resolveTypedTitle(typed);
+    // The title path falls through to a sung line exactly where submitAnswer's does: no title
+    // resolved, the tier-3 line hint not up, and not a title-only preset.
+    const held = lyricModeNow() ? (matchLyricLine(typed) || {}).song
+      : (resolveTypedTitle(typed) ||
+         (hintTier < 3 && !currentMode.titleOnly ? (matchLyricLine(typed) || {}).song : null));
     if (roundTakesSong(held)) unlock("time-out-with-right-answer-typed");
   }
   justEarnedIndex = correct ? round - 1 : -1;
@@ -28899,7 +28975,10 @@ function submitAnswer(song, isTimeout) {
   correctStreak = correct ? correctStreak + 1 : 0;
   // The "22" hat — twenty-two in a row in Infinite. The number IS the reference, so it is that
   // number and not a round figure near it, and Infinite is the only board with room to run.
-  if (gameType === "infinite" && correctStreak >= 22 && !devNoLog) earnSticker("hat-22");
+  // In Infinite means in Infinite: an encore's streak runs on from the classic pages it carried,
+  // so only the pages the encore itself owns (round - runCarry.from) can count toward the 22.
+  const infStreak = runCarry ? Math.min(correctStreak, round - runCarry.from) : correctStreak;
+  if (gameType === "infinite" && infStreak >= 22 && !devNoLog) earnSticker("hat-22");
   // The margin numeral moves with the verdict; the glitter is thrown later, from the
   // feedback, so it lands behind the verdict rather than on top of it.
   foldStreakMark(correct, streakBefore);
@@ -29520,7 +29599,9 @@ function moreSongsBlock(pool, shown, word) {
     const unseen = new Set(songsContainingWord(word, effectiveStrict())
       .map((song) => song.title).filter((title) => !listed.has(title))).size;
     if (unseen) {
-      const hash = new URLSearchParams({ q: word, mode: effectiveStrict() ? "exact" : "stem", view: "grouped" });
+      // `term`, not `q`: q is the legacy space-separated form, which splits "New York" into
+      // two words searched apart and loses the searcher's "play this word" link.
+      const hash = new URLSearchParams({ term: word, mode: effectiveStrict() ? "exact" : "stem", view: "grouped" });
       const label = `${unseen} more song${unseen === 1 ? "" : "s"} with “${escapeHtml(word)}” beyond this page`;
       searcher = `<a class="more-songs-all" href="search/#${hash.toString()}" target="_blank" rel="noopener"` +
         ` aria-label="${label}, in Swift to the Lyric">` +
@@ -30206,6 +30287,9 @@ function endGame() {
     s: boardScore, c: score, n: roundsSurvived,
     m: isDaily ? "daily" : mode, t: gameType,
     d: new Date().toISOString(), tm: runTime,
+    // The day the Daily WAS, which is not the day it finished when a run crosses midnight. Its
+    // result is filed under this key, so the row's seal is read off it (dailyRowSealed).
+    ...(isDaily ? { dk: dailyRunDate || todayKey() } : {}),
     ...(runWon != null ? { w: runWon ? 1 : 0 } : {}),
     ...(verseBonus > 0 ? { v: verseBonus } : {}),
     // How many rounds took a hint. Rows written before hints could set a record carry h:1
@@ -30690,6 +30774,7 @@ function quitGame() {
   clearCurtain();
   clearWagerStake();
   challengeRunActive = false;
+  checkMetaAchievements();   // a charm earned before the quit may have had its meta gated (endChallenge)
   resetTension();
   roundLocked = false;
 
@@ -32613,7 +32698,7 @@ function performDanger(which) {
     // after the original reset, which only knew about the signature and last game type.
     const identity = Object.fromEntries([
       "playerName", "avatar", "favouriteAlbum", "lastGameType", "firstRunDone",
-      "firstMatchDone", "seenCoachmarks", "typingHintsSeen",
+      "firstMatchDone", "seenCoachmarks", "typingHintsSeen", "seenVerseBonus",
     ].map((key) => [key, settings[key]]));
     settings = { ...DEFAULT_SETTINGS, ...identity };
     saveSettings(settings);
@@ -33635,7 +33720,9 @@ function openGlossNote(term, viaKey = false) {
   n.innerHTML = `<b class="gloss-note-term">${escapeHtml(head)}</b>` +
     `<span class="gloss-note-defn">${escapeHtml(body)}</span>` +
     // No door to a row the glossary is still hiding (the dark side before any challenge is beaten).
-    (glossaryMet(g) ? `<button type="button" class="gloss-note-more" data-gloss-more="${g.slug}">more in the glossary` +
+    // Nor out of a live run (the first verse bonus's note sits on the game page): the glossary
+    // would turn over a page whose clock keeps running underneath it.
+    (glossaryMet(g) && !glossRunLive() ? `<button type="button" class="gloss-note-more" data-gloss-more="${g.slug}">more in the glossary` +
     `<svg viewBox="0 0 20 10" aria-hidden="true"><use href="#back-arrow"/></svg></button>` : "");
   document.body.append(n);
   const vw = document.documentElement.clientWidth, vh = window.innerHeight;
@@ -33651,7 +33738,10 @@ function openGlossNote(term, viaKey = false) {
   n.style.setProperty("--nib", Math.max(10, Math.min(w - 24, b.left + b.width / 2 - left - 6)) + "px");
   term.setAttribute("aria-expanded", "true");
   glossNoteFor = term;
-  if (viaKey) n.querySelector(".gloss-note-more").focus({ preventScroll: true });
+  if (viaKey) n.querySelector(".gloss-note-more")?.focus({ preventScroll: true });
+}
+function glossRunLive() {
+  return screens.game.classList.contains("active") || screens.bonusplay.classList.contains("active");
 }
 let glossaryBackTarget = "start";
 
@@ -33681,6 +33771,16 @@ const glossBrace = (up) => `<svg class="pl-brace${up ? " pl-brace-up" : ""}" vie
 const glossMet = (slug) => !!GLOSSARY_BY_SLUG[slug] && glossaryMet(GLOSSARY_BY_SLUG[slug]);
 // A label is drawn when its word is met, when at least one thing it `needs` is on the plate, and
 // when its `when` (if any) still holds for this notebook.
+// The sticker and polaroid the collect plate draws. Only a polaroid whose picture is in
+// (loadPolaroidArt); renderGlossary fetches it and draws the plate again when it lands.
+const glossSticker = () => {
+  const stickers = loadStickers();
+  return glossMet("sticker") && STICKERS.find((s) => stickers[s.id]);
+};
+const glossPolaroid = () => {
+  const found = loadKeepsakes();
+  return glossMet("polaroid") && POLAROIDS.find((p) => found[p.id] && p.art);
+};
 const glossLabelShown = (l) => glossMet(l.slug) && (!l.needs || l.needs.some(glossMet)) && (!l.when || l.when());
 // A piece of the front page, cloned off the live page. The id moves to data-flip-id, which is
 // how the page turn's own clones keep the nav cards' highlighter colours (keyed to their ids),
@@ -33841,11 +33941,7 @@ const GLOSS_PLATES = [
     id: "collect", num: "v", title: "Things you collect", minArt: 330,
     note: "Three collections, never the same thing: a charm for doing well, a sticker for noticing, a polaroid for finding.",
     art: () => {
-      const stickers = loadStickers(), found = loadKeepsakes();
-      const st = glossMet("sticker") && STICKERS.find((s) => stickers[s.id]);
-      // Only a polaroid whose picture is in (loadPolaroidArt); a notebook that owns one has it
-      // fetching from the moment the page went idle, so this is a guard, not a wait.
-      const pol = glossMet("polaroid") && POLAROIDS.find((p) => found[p.id] && p.art);
+      const st = glossSticker(), pol = glossPolaroid();
       return `<div class="pl-collect">` +
         `<div class="pl-cell pl-charm">${charmMarkup("locket", "var(--ach-th-lyricist)", "gloss-charm")}</div>` +
         (st ? `<div class="pl-cell pl-sticker">${stickerMarkup(st)}</div>` : "") +
@@ -33856,10 +33952,13 @@ const GLOSS_PLATES = [
     labels: [
       { slug: "charm", side: "above", at: ".pl-charm .charm" },
       { slug: "sticker", side: "above", at: ".pl-sticker .sticker" },
-      { slug: "polaroid", side: "above", at: ".pl-pol .polaroid" },
+      // Gated on the drawing, not only the word: a polaroid whose picture hasn't loaded yet is
+      // left off the plate, and a label with nothing to point at sat loose in its corner.
+      { slug: "polaroid", side: "above", at: ".pl-pol .polaroid", when: () => !!glossPolaroid() },
       // The drawer is labelled by what it holds, so with nothing in it yet there is nothing to
       // point at, and the word drops to the plain entries instead.
-      { slug: "keepsake", side: "below", at: ".pl-brace", needs: ["sticker", "polaroid"] },
+      { slug: "keepsake", side: "below", at: ".pl-brace", needs: ["sticker", "polaroid"],
+        when: () => !!(glossSticker() || glossPolaroid()) },
     ],
   },
 ];
@@ -33886,6 +33985,13 @@ const glossLabelBtn = (slug) => `<button type="button" class="pl-label" data-glo
 function renderGlossary() {
   const el = $("glossaryBody");
   if (!el) return;
+  // A routed /glossary can open before an owned polaroid's picture is in. Fetch it now and
+  // draw again when it lands, so the collect plate gets its print rather than going without.
+  if (!polaroidArtLoaded && POLAROIDS.some((p) => loadKeepsakes()[p.id])) {
+    loadPolaroidArt().then(() => {
+      if (screens.glossary.classList.contains("active")) renderGlossary();
+    });
+  }
   // The header is static markup, so only its leader layer and its one label are written here.
   const head = screens.glossary.querySelector('.pl-fig[data-plate="head"]');
   if (head) {
@@ -39789,6 +39895,7 @@ async function init() {
   // Default game type on launch (or restore the last one clicked).
   gameType = GAME_TYPES.includes(settings.defaultGameType) ? settings.defaultGameType
            : (GAME_TYPES.includes(settings.lastGameType) ? settings.lastGameType : "classic");
+  pickedGameType = gameType;
   renderStartPickers();
   const titleEl = document.querySelector("header.title h1");
   if (titleEl) titleEl.addEventListener("click", () => {
@@ -39888,7 +39995,9 @@ async function init() {
   initGlossaryLayout();
   document.addEventListener("click", (e) => {
     const more = e.target.closest("[data-gloss-more]");
-    if (more) { closeGlossNote(); openGlossary(activeScreenName(), more.dataset.glossMore); return; }
+    // Never out of a live run: nothing pauses the clock behind the glossary, and a page left
+    // there is not one pagehide would fold. openGlossNote offers no door then; this is the latch.
+    if (more) { if (glossRunLive()) return; closeGlossNote(); openGlossary(activeScreenName(), more.dataset.glossMore); return; }
     if (e.target.closest(".gloss-note")) return;
     const term = e.target.closest("[data-gloss]");
     // A term sitting inside a real control keeps its tooltip but is NOT a door: hijacking the
@@ -39963,6 +40072,9 @@ async function init() {
   // Backfill the collection meta in case the final polaroid was earned inside a sandbox (where
   // its unlock() was gated) on a previous run, so a complete set still lights up its charm.
   checkKeepsakeMeta();
+  // The same for the charm ladder: a meta charm reached inside a challenge's sandbox before the
+  // run was closed with the tab never had a later chance.
+  checkMetaAchievements();
   $("songbookBackBtn").addEventListener("click", () => backToScreen(songbookBackTarget));
   $("challengesBtn").addEventListener("click", () => openChallenges("start"));
   $("viewChallengesBtn").addEventListener("click", () => openChallenges("results"));

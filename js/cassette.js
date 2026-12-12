@@ -62,7 +62,7 @@
 // Purely decorative, like every desk prop: if the markup isn't there — narrow
 // screens, quiet desk density — every entry point here does nothing.
 
-import { STUDIO_ALBUMS, ALBUM_TRACKS, TS_MILESTONES, ALBUM_COLORS } from "./config.js";
+import { STUDIO_ALBUMS, ALBUM_TRACKS, NON_ALBUM_TRACKS, TS_MILESTONES, ALBUM_COLORS } from "./config.js";
 import { toLch, toHex } from "./floss.js";
 import { mulberry32, dailySeed } from "./util.js";
 import { settingsTodayKey } from "./storage.js";
@@ -301,7 +301,11 @@ export function install(songs) {
     if (!byAlbum.has(s.album)) byAlbum.set(s.album, []);
     byAlbum.get(s.album).push(s);
   }
+  // Only songs at a real number on the record: past ALBUM_TRACKS the album arrays run on into
+  // remixes and strays ("Midnights · track 23" for Karma (Remix)), and NON_ALBUM_TRACKS were
+  // never on their album at all. byAlbum keeps them; it is read by position, not printed.
   pool = songs.filter((s) => STUDIO.has(s.album) &&
+    s.track <= (ALBUM_TRACKS[s.album] || 0) && !NON_ALBUM_TRACKS.has(s.title) &&
     !(s.album === HOUSE_TAPE.album && s.title === HOUSE_TAPE.title));
   house = songs.find((s) => s.album === HOUSE_TAPE.album && s.title === HOUSE_TAPE.title) || null;
   // The hand decides how wide a title is, so measure only once it has arrived.

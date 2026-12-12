@@ -1927,13 +1927,21 @@ function cloudSpellings(song) {
 export function buildCloudPuzzle(songs, wordIndex, rng = Math.random, tries = 120, avoid = null, opts = {}) {
   if (!songs.length) return null;
   const want = Math.max(CLOUD_MIN_WORDS, opts.words || 25);
+  // Versions of one song share nearly every word, so the avoid list bars the whole family (a
+  // page after Bad Blood must not be Bad Blood (Remix)), and a page counts the other dealt
+  // versions as right too, the way Name That Song and So Many Signs do. `opts.all` is the full
+  // shelf, since `songs` arrives with the recent titles already taken out.
+  const banned = avoid ? new Set([...avoid].map(versionFamily)) : null;
+  const all = opts.all || songs;
   const pickSong = (fussy) => {
     for (let t = 0; t < tries; t++) {
       const song = songs[Math.floor(rng() * songs.length)];
-      if (fussy && avoid && avoid.has(song.title)) continue;
+      if (fussy && banned && banned.has(versionFamily(song.title))) continue;
       const words = cloudWords(song, wordIndex, want);
       if (words.length < CLOUD_MIN_WORDS) continue;
-      return { song, words, label: "" };
+      const family = versionFamily(song.title);
+      const also = all.filter((s) => s.title !== song.title && versionFamily(s.title) === family).map((s) => s.title);
+      return { song, words, label: "", ...(also.length ? { also } : {}) };
     }
     return null;
   };
