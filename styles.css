@@ -13627,7 +13627,7 @@
   .empty-cta:focus-visible { color: var(--ink); outline: 1.5px solid var(--ink-accent); outline-offset: 3px; }
   /* the progress meter the charms page and the songbook share */
   .cat-meter {
-    border: 1.5px solid rgba(43,39,34,0.12); border-radius: 3px;
+    border: 1.5px solid color-mix(in srgb, var(--ink) 12%, transparent); border-radius: 3px;
     padding: 14px 16px 16px; margin-bottom: 12px;
   }
   .cat-meter-head {
@@ -13639,7 +13639,7 @@
   .cat-meter-num b { font-weight: 700; font-size: calc(44px + var(--text-size-adjust)); color: var(--ink); }
   .cat-bar {
     display: flex; gap: 1px; height: 11px; border-radius: 6px; overflow: hidden;
-    background: rgba(43,39,34,0.10);
+    background: color-mix(in srgb, var(--ink) 10%, transparent);
   }
   .cat-seg { height: 100%; }
   /* The drawn arrow on every "go on" control, sized in em so it follows the type, and hung off
@@ -14523,8 +14523,39 @@
   .ach-head-row { display: grid; grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr); gap: 12px; align-items: stretch; margin-bottom: 8px; }
   .ach-head-row .cat-meter { margin-bottom: 0; }
 
+  /* The charms meter, flecked (charmMeterBarHTML says what each piece is and what was thrown
+     out). The card is stretched to its neighbour's height, which the newest-charm card pins at
+     its tallest charm, so the column is a flex with the note kept to the foot: the slack that
+     used to pool under the bar is now the note's. */
+  .ach-meter { display: flex; flex-direction: column; }
+  .ach-meter .cat-meter-num { margin-bottom: 12px; }
+  .ach-meter-bar { position: relative; flex: none; }
+  .ach-meter .cat-bar { position: relative; height: 18px; gap: 0; border-radius: 5px; }
+  .ach-flecks { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .ach-stars { position: absolute; inset: 0; pointer-events: none; }
+  .ach-star {
+    position: absolute; overflow: visible; fill: var(--paper);
+    transform: translate(-50%, -50%) scale(0);
+    animation: ach-star 4.2s ease-in-out var(--d) infinite;
+  }
+  @keyframes ach-star {
+    0%, 40%, 100% { transform: translate(-50%, -50%) scale(0) rotate(-10deg); }
+    62%, 78% { transform: translate(-50%, -50%) scale(1) rotate(6deg); }
+  }
+  /* Run a finger over it and it catches the light. */
+  .ach-meter:hover .ach-star { animation-duration: 1.6s; }
+  @media (prefers-reduced-motion: reduce) {
+    .ach-star { animation: none; transform: translate(-50%, -50%) scale(0.85) rotate(6deg); }
+  }
+  .ach-meter-note {
+    margin-top: auto; padding-top: 8px; text-align: right; line-height: 1;
+    font-family: var(--hand); font-size: calc(17px + var(--text-size-adjust)); color: var(--ink-accent);
+  }
+  .ach-meter-note span { display: inline-block; white-space: nowrap; transform: rotate(-2deg); transform-origin: right center; }
+  .ach-meter-note b { font-weight: 700; }
+
   /* latest charm — a proper keepsake: real icon + wrapping name + date */
-  .ach-latest { position: relative; border: 1.5px solid rgba(43,39,34,0.12); border-radius: 3px; padding: 13px 15px 35px; display: flex; align-items: center; }
+  .ach-latest { position: relative; border: 1.5px solid color-mix(in srgb, var(--ink) 12%, transparent); border-radius: 3px; padding: 13px 15px 35px; display: flex; align-items: center; }
   .ach-latest-view { display: flex; align-items: center; gap: 13px; min-width: 0; width: 100%; }
   .ach-latest-charm { flex: none; }
   .ach-latest-charm .charm { display: inline-flex; width: 46px; height: 46px; }

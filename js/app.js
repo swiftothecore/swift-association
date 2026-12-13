@@ -4940,6 +4940,114 @@ function setSectionFold(id, folded) {
   grid.classList.toggle("ach-grid--folded", folded);
 }
 
+/* The charms meter's bar, flecked like glitter gel pen. The fill is the four families laid end
+   to end in the panel's colours and order, so the total reads as the sum of the bars above it.
+   Over all four bands at once sit two seamless tiles of small crisp flecks, each one flat shade
+   lighter or darker than whatever colour is under it, covering about a third of the surface;
+   61 and 47px wide, the tiles only line up again every 2867px. The fill's leading edge is loose
+   flecks rather than a cut, and a few stars cut out to bare paper wink on and off.
+   Two heavier versions were built and thrown out, and both are worth not repeating. On the old
+   12px pill, sparse fading dots with a spill of flecks past the tip and an outlined star on it
+   read as dust, crumbs and a sticker. A 26 to 34px strip packed edge to edge with translucent
+   flakes read as a rendered texture on a page that is otherwise flat ink, and shouted. This is
+   the middle: flat tones, a third coverage, 18px.
+   The songbook shares .cat-meter, so all of this hangs off .ach-meter and stays on this page. */
+const METER_STAR = "M11.6 1.4C12.1 7.6 13.4 9.6 21.8 11.2C13.6 12.6 12.4 14.6 11.9 22.4C11.2 14.8 9.9 12.9 2.6 11.6C9.8 10.2 11.1 8 11.6 1.4Z";
+const METER_STAR_B = "M12.3 2C12.5 7.9 14.1 10 21.2 11.6C14 12.4 12.9 14.9 12.1 21.6C11.5 15.1 10.2 12.8 3.1 12.1C10.3 10.6 11.6 8.2 12.3 2Z";
+const METER_BAR_H = 18;   // matches .ach-meter .cat-bar; the tiles are cut to it
+const meterHex = (x, y, r, turn) => {
+  let pts = "";
+  for (let k = 0; k < 6; k++) {
+    const a = turn + (k * Math.PI) / 3;
+    pts += `${(x + r * Math.cos(a)).toFixed(2)},${(y + r * Math.sin(a)).toFixed(2)} `;
+  }
+  return pts.trim();
+};
+// One seamless tile: a fleck that crosses an edge is drawn again on the far side. The seed is
+// fixed, not dealt from the count, so the texture itself never changes. Three flat tones only
+// (lighter, darker, and a rare bright one); graded opacities are what made the strip look
+// rendered.
+function meterFleckTile(id, w, seed, n) {
+  const rnd = mulberry32(fnv1a(seed));
+  const h = METER_BAR_H;
+  let out = "";
+  for (let i = 0; i < n; i++) {
+    const x = rnd() * w, y = rnd() * h, r = 0.8 + rnd() * 0.7, turn = rnd() * Math.PI;
+    const roll = rnd();
+    const [fill, op] = roll < 0.04 ? ["#fffdf5", 0.85] : roll < 0.55 ? ["#fffdf5", 0.3] : ["#1c1508", 0.2];
+    for (const dx of [0, x < r ? w : x > w - r ? -w : null]) {
+      if (dx === null) continue;
+      for (const dy of [0, y < r ? h : y > h - r ? -h : null]) {
+        if (dy === null) continue;
+        out += `<polygon points="${meterHex(x + dx, y + dy, r, turn)}" fill="${fill}" opacity="${op}"/>`;
+      }
+    }
+  }
+  return `<pattern id="${id}" width="${w}" height="${h}" patternUnits="userSpaceOnUse">${out}</pattern>`;
+}
+function charmMeterBarHTML(earned, total) {
+  const fams = achFamilies().map((f) => ({
+    got: f.themes.reduce((n, id) => n + achThemeTally(id).got, 0),
+    col: ACH_FAMILY_COLORS[f.id] || "var(--ink-soft)",
+  }));
+  // Charms no family claims would leave the fill short of the count it sits under; give any
+  // such remainder a plain ink segment rather than let the bar quietly disagree with the number.
+  const rest = earned - fams.reduce((n, f) => n + f.got, 0);
+  if (rest > 0) fams.push({ got: rest, col: "var(--ink-soft)" });
+  const lit = fams.filter((f) => f.got > 0);
+  const fill = total ? (earned / total) * 100 : 0;
+  const segs = lit.map((f) => `<div class="cat-seg" style="width:${(f.got / total) * 100}%;background:${f.col}"></div>`).join("");
+  if (!earned) return `<div class="ach-meter-bar"><div class="cat-bar"></div></div>`;
+
+  // Dealt from the count, so the edge and the stars hold still between visits and only move
+  // when a charm lands.
+  const rnd = mulberry32(fnv1a(`charm-meter:${earned}`));
+  const span = (a, b) => a + rnd() * (b - a);
+
+  // The leading edge: flecks of the colour the fill ends on, straddling the cut, with the same
+  // tile laid over them so they carry the texture out with them.
+  let edge = "";
+  for (let i = 0; i < 22; i++) {
+    edge += `<polygon points="${meterHex(span(-1, 2.6), span(0, METER_BAR_H), span(0.8, 1.6), span(0, Math.PI))}"/>`;
+  }
+
+  // The stars are bare paper showing through, one to each equal stretch of the fill so they
+  // never bunch up in one band. Each starts part-way through its own cycle.
+  let stars = "";
+  // A sliver of fill is too short to hold one: the star would sit out on the empty track.
+  const count = fill < 8 ? 0 : Math.min(6, Math.max(1, Math.round(fill / 15)));
+  const reach = Math.max(1, fill - 6);
+  for (let i = 0; i < count; i++) {
+    const x = 3 + (reach * (i + span(0.2, 0.8))) / count;
+    const size = span(8, 10);
+    stars += `<svg class="ach-star" viewBox="0 0 24 24" style="left:${x.toFixed(2)}%;top:${span(38, 62).toFixed(0)}%;` +
+      `width:${size.toFixed(1)}px;height:${size.toFixed(1)}px;--d:-${span(0, 4.2).toFixed(2)}s">` +
+      `<path d="${i % 2 ? METER_STAR : METER_STAR_B}"/></svg>`;
+  }
+
+  return `<div class="ach-meter-bar">` +
+    `<div class="cat-bar">${segs}` +
+    `<svg class="ach-flecks" aria-hidden="true"><defs>` +
+    meterFleckTile("achFleckA", 61, "charm-fleck-a", 60) +
+    meterFleckTile("achFleckB", 47, "charm-fleck-b", 45) +
+    `</defs>` +
+    `<rect width="${fill}%" height="100%" fill="url(#achFleckA)"/>` +
+    `<rect width="${fill}%" height="100%" fill="url(#achFleckB)"/>` +
+    `<svg x="${fill}%" overflow="visible"><g fill="${lit[lit.length - 1].col}">${edge}</g>` +
+    `<g fill="url(#achFleckA)">${edge}</g></svg>` +
+    `</svg></div>` +
+    `<span class="ach-stars" aria-hidden="true">${stars}</span>` +
+    `</div>`;
+}
+
+// The hand note under the bar: how far to the next round fifty, which is the nearest thing
+// this page has to a next stop. The last stretch names the total instead.
+function charmMeterNote(earned, total) {
+  if (earned >= total) return "every last one";
+  const next = Math.min(total, (Math.floor(earned / 50) + 1) * 50);
+  return `${next - earned} more to <b>${next}</b>`;
+}
+
 function renderAchievementsPage() {
   const total = ACHIEVEMENTS.length;
   // earned, oldest → newest (the newest is the "latest charm")
@@ -5007,10 +5115,11 @@ function renderAchievementsPage() {
     `<span>at a glance</span><span class="ach-themes-rule"></span></div>` +
     `<div class="ach-families">${familyBlocks}</div></div>`;
 
-  const meter = `<div class="cat-meter">` +
+  const meter = `<div class="cat-meter ach-meter">` +
     `<div class="cat-meter-head"><span>charms collected</span><span>${pct}%</span></div>` +
     `<div class="cat-meter-num"><b>${earnedCount}</b> / ${total}</div>` +
-    `<div class="cat-bar"><div class="cat-seg" style="width:${(earnedCount / total) * 100}%;background:var(--ink-accent)"></div></div>` +
+    charmMeterBarHTML(earnedCount, total) +
+    `<div class="ach-meter-note"><span>${charmMeterNote(earnedCount, total)}</span></div>` +
     `</div>`;
 
   // Newest charm as a proper keepsake. Once there is more than one, the corner buttons let
