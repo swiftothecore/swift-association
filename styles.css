@@ -812,7 +812,10 @@
   .di-print .pol-photo { border: 0; box-shadow: inset 0 0 0 0.75px #cfc6b0; }
   .di-print .pol-cap { min-height: 0; height: calc(var(--w) * 0.2727); padding: 2px 3px 4px; gap: 0; overflow: hidden; }
   .di-print .pol-lip-main { font-size: calc(15px + var(--text-size-adjust)); }
-  .di-print .pol-lip-sub { max-width: 100%; font-size: calc(10.5px + var(--text-size-adjust)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* The clip box is for the ellipsis, but Caveat's y swings its tail past its advance, so the
+     last letter was shorn flat ("37 today"). Padding moves the clip edge out without moving
+     where the ellipsis falls, and it is even on both sides so the line stays centred. */
+  .di-print .pol-lip-sub { max-width: 100%; padding-inline: 0.2em; font-size: calc(10.5px + var(--text-size-adjust)); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* A print still inside its thirteen minutes holds at the stage it had reached. Its develop is a
      cheap animation in the drawer, but here it sits under a filter, beside a timed round. */
   .di-print :is(.pol-develop, .pol-murk) { animation: none; }
