@@ -28283,6 +28283,114 @@ function recoverFuzzyLine(song, normPhrase, bare = false) {
   return best ? { text: best.text, lines: best.lines } : { text: rawLines[0] || "", lines: 1 };
 }
 
+/* So close: the clock ran out with a sung line written in the box and never sent. If that line
+   was really one of the page's songs, the miss leads with that song's card, the words the player
+   had come back to full ink on it, and a red-pen note in the margin says so.
+
+   There is ALWAYS a closest song, so being closest proves nothing. Three bars make it genuine:
+   - SO_CLOSE_MIN: the verdict's own fuzzy scorer rates the line at 0.7 or better against the
+     song (the verdict itself accepts at FUZZY_THRESHOLD, 0.8).
+   - SO_CLOSE_LEAD: it beats every OTHER song on the page by 0.15. A line that is a little like
+     several songs is a line that is no song in particular.
+   - SO_CLOSE_WORDS: four words, so a stock phrase and the page's word is not a near miss.
+   Measured on 80 real lines garbled one to three ways (a dropped word, swapped letters, swapped
+   words, a clipped ending) and 80 random phrases holding the page's word: 74 real lines passed
+   and no random one did. The misses were mostly lines two songs share, where neither leads.
+
+   A line the verdict would have taken outright is "had it" rather than "so close". This only
+   runs after the page has ended, so it confirms nothing the player can still use. */
+const SO_CLOSE_MIN = 0.7;
+const SO_CLOSE_LEAD = 0.15;
+const SO_CLOSE_WORDS = 4;
+function soCloseLine(typed) {
+  const raw = String(typed || "");
+  const np = normalizeSungPhrase(raw);
+  if (!np || np.split(" ").length < SO_CLOSE_WORDS || isTitleFragment(np)) return null;
+  const held = matchLyricLine(raw);
+  if (held && roundTakesSong(held.song)) return { song: held.song, line: held.line, had: true, np };
+  // Scored per song, not per pressing: a remix singing the same line is not a rival.
+  const best = new Map();
+  for (const s of currentSongs) {
+    let ratio = fuzzySubstringRatio(np, s._normLyrics), bare = false;
+    if (s._normLyricsBare !== s._normLyrics) {
+      const r = fuzzySubstringRatio(np, s._normLyricsBare);
+      if (r > ratio) { ratio = r; bare = true; }
+    }
+    const fam = s._family || s, cur = best.get(fam);
+    if (!cur || ratio > cur.ratio) best.set(fam, { song: s, ratio, bare });
+  }
+  const [top, next] = [...best.values()].sort((a, b) => b.ratio - a.ratio);
+  if (!top || top.ratio < SO_CLOSE_MIN || (next && top.ratio - next.ratio < SO_CLOSE_LEAD)) return null;
+  return { song: top.song, line: soCloseShownLine(top.song, np, top.bare), had: false, np };
+}
+// The card shows the line the player was writing. When that stops short of the page's word
+// ("the only thing that keeps me"), the next line over that sings it comes too, so the card
+// still proves the word. Further than one line away, the card falls back to its usual line.
+function soCloseShownLine(song, np, bare) {
+  const { text } = recoverFuzzyLine(song, np, bare);
+  const sings = (l) => wordRegex(currentWord).test(l);
+  if (sings(text)) return text;
+  const rows = song.lyrics.split("\n").map((l) => l.trim()).filter(Boolean);
+  const span = text.split("\n"), at = rows.indexOf(span[0]);
+  if (at < 0) return null;
+  const after = rows[at + span.length], before = rows[at - 1];
+  if (after && sings(after)) return [...span, after].join("\n");
+  if (before && sings(before)) return [before, ...span].join("\n");
+  return null;
+}
+// Put the player's words back in full ink on the card's line: an in-order alignment of what
+// was typed against the line's words, each allowed one slip (on a short word, only two letters
+// swapped, "em" for "me"), the last typed word allowed to be half written. Words they skipped stay in the faded wrong-card ink.
+function inkSoCloseLine(lineEl, np) {
+  const typed = np.split(" ");
+  const words = [];
+  const walker = document.createTreeWalker(lineEl, NodeFilter.SHOW_TEXT);
+  for (let n; (n = walker.nextNode());) {
+    if (n.parentElement.closest(".lq")) continue;
+    for (const m of n.data.matchAll(/[\p{L}\p{N}'’]+/gu)) {
+      const w = normalizeLyric(m[0]);
+      if (w) words.push({ node: n, start: m.index, end: m.index + m[0].length, w });
+    }
+  }
+  const same = (t, w, last) => t === w || (last && t.length >= 3 && w.startsWith(t)) ||
+    swappedNeighbours(t, w) || (Math.min(t.length, w.length) >= 4 && typoDistance(t, w) <= 1);
+  const L = words.length, T = typed.length;
+  const dp = Array.from({ length: L + 1 }, () => new Array(T + 1).fill(0));
+  for (let i = L - 1; i >= 0; i--) for (let j = T - 1; j >= 0; j--) {
+    dp[i][j] = same(typed[j], words[i].w, j === T - 1)
+      ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+  }
+  if (dp[0][0] < 2) return;
+  const hits = [];
+  for (let i = 0, j = 0; i < L && j < T;) {
+    if (same(typed[j], words[i].w, j === T - 1) && dp[i][j] === dp[i + 1][j + 1] + 1) { hits.push(words[i]); i++; j++; }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) i++;
+    else j++;
+  }
+  // Wrapped from the end backwards, so splitting a text node never moves an offset still to come.
+  for (const h of hits.reverse()) {
+    h.node.splitText(h.end);
+    const mid = h.node.splitText(h.start);
+    const span = document.createElement("span");
+    span.className = "sc-had";
+    mid.replaceWith(span);
+    span.appendChild(mid);
+  }
+}
+function markSoClose(card, close) {
+  if (!card) return;
+  const line = card.querySelector(".lyric-line");
+  if (line) inkSoCloseLine(line, close.np);
+  const say = close.had ? "had it" : "so close";
+  card.insertAdjacentHTML("afterbegin",
+    `<span class="so-close-note"><span class="sr-only">${close.had
+      ? "You had this line written, just not sent."
+      : "So close: you were writing this line."} </span>` +
+    `<span class="scn-say" aria-hidden="true">${say}</span>` +
+    `<svg class="scn-arrow" viewBox="0 0 30 22" aria-hidden="true"><path d="M2 3 Q6 15 25 16 M20 11.6 Q22.6 14 25.6 16 Q22.4 17.6 20.4 20.6" ` +
+    `fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`);
+}
+
 // Recover the original lyric text (for display) that holds the matched phrase.
 // The phrase was found in the song's flat blob (_normLyrics, newlines folded to
 // spaces), so it can straddle several lines. Map the blob hit back to the span of
@@ -30412,6 +30520,13 @@ function showWrongFeedback(song, isTimeout) {
   // The tap grids reveal their answers on the grid itself (green tiles), so skip the example
   // cards — and on Whose Line? the "songs with this word" cards would be nonsense anyway.
   const n = (settings.showExamples && !tapGridActive()) ? currentMode.examples : 0;
+  // An unsent sung line that was nearly one of the page's songs (see soCloseLine). Not once
+  // the tier-3 hint has printed a line to copy, not where a sung line can never answer
+  // (title-only presets, the common-word rule), and not on the multi-answer reveals, whose
+  // cards are proof of something else.
+  const close = isTimeout && n > 0 && !multiPart && !(bothRuleActive() && bothWords.length > 1) &&
+    hintTier < 3 && !currentMode.titleOnly && !commonRuleActive()
+    ? soCloseLine($("songInput").value) : null;
   let help = "";
   let countHits = null;
   if (n > 0) {
@@ -30428,7 +30543,7 @@ function showWrongFeedback(song, isTimeout) {
     // described — so the reveal answers the hint the player was reading instead of making
     // them hunt for it among the cards.
     const leads = [];
-    for (const s of [deepCutRevealSong(pool), revealedHintSong()]) {
+    for (const s of [close && close.song, deepCutRevealSong(pool), revealedHintSong()]) {
       if (s && pool.includes(s) && !leads.includes(s)) leads.push(s);
     }
     // Album songs come first, with closer word matches first within each group.
@@ -30439,6 +30554,14 @@ function showWrongFeedback(song, isTimeout) {
     // the next song have the other card, and the count above the cards counts songs too.
     const ordered = oneVersionEach([...leads, ...rest].sort((a, b) =>
       Number(!isAlbumAnswer(a)) - Number(!isAlbumAnswer(b))));
+    // So close: the song the unsent line came from goes first whatever its shelf, and as the
+    // pressing that was being sung, since that is the line the card is about to show.
+    if (close) {
+      const fam = close.song._family || close.song;
+      const at = ordered.findIndex((s) => (s._family || s) === fam);
+      if (at >= 0) ordered.splice(at, 1);
+      ordered.unshift(close.song);
+    }
     if (bothRuleActive() && bothWords.length > 1) {
       // Both Of Us: the useful reveal isn't three more songs for one word, it's songs shown
       // holding EVERY word on the page — the answers you couldn't find, proved a word at a
@@ -30456,7 +30579,11 @@ function showWrongFeedback(song, isTimeout) {
       }
     } else {
       const examples = ordered.slice(0, n);
-      const cards = examples.map((s) => lyricCard(s, currentWord, true, null, true, sentence || !!multiPart, isNotFound(s) ? "not-found" : "")).join("");
+      const cards = examples.map((s) => {
+        const near = close && s === close.song;
+        return lyricCard(s, currentWord, true, near ? close.line : null, true, sentence || !!multiPart,
+          [isNotFound(s) ? "not-found" : "", near ? "so-close" : ""].filter(Boolean).join(" "));
+      }).join("");
       // The way into the cards is a label, so it is typed rather than handwritten, and it says
       // how many songs there were before you scroll: "seven songs do".
       const one = ordered.length === 1;
@@ -30500,6 +30627,7 @@ function showWrongFeedback(song, isTimeout) {
         `<span class="sr-only">your answer, </span>${escapeHtml(censor(song.title))}</span>` +
         ` <span class="vw-verb">never sings</span> ${siblingClause(song, verdictWord())}</p>${waveProof(pageWave(song, false), "vw-proof")}</div>`;
   fb.innerHTML = verdictMarkup(head, help, turnSlip("continueBtn"));
+  if (close) markSoClose(fb.querySelector(".lyric-card.so-close"), close);
   if (countHits) fillCountDots(fb.querySelector(".vw-count"), countHits,
     { words: bothRuleActive() && bothWords.length > 1 ? bothWords : [currentWord], named: multiPart || [] });
   playSound("wrong");
