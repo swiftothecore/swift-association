@@ -1192,7 +1192,9 @@ export function recordGameMetrics(g) {
   // Consecutive non-infinite games finished with zero timeouts (backs "Fearless (Taylor's
   // Version)"). Infinite games are ignored entirely — they neither extend nor break it.
   // A sandboxed run (a challenge) neither extends nor breaks it, the rule crossGameStreakCounts keeps.
-  if (!g.isInfinite && !g.streakInvisible) m.noTimeoutStreak = (g.timeouts === 0) ? (m.noTimeoutStreak || 0) + 1 : 0;
+  // Nor does a run with no clock (Relaxed, a clockless preset): it cannot time out, so it is no
+  // evidence either way.
+  if (!g.isInfinite && !g.streakInvisible && !g.untimed) m.noTimeoutStreak = (g.timeouts === 0) ? (m.noTimeoutStreak || 0) + 1 : 0;
   saveMetrics(m);
   return m;
 }
@@ -1684,9 +1686,23 @@ export function saveDailyStreak(d) {
 // Record a completed daily play on `dateStr`. Consecutive days extend the streak;
 // a gap resets it to 1. Idempotent for the same day (the one-play gate already
 // guarantees one call/day, but guard anyway). Returns the updated record.
+// A day EARLIER than the last one played can finish after it: a change of time zone moves
+// "today" back, and two tabs either side of midnight can finish in either order. That is not a
+// gap, so it never resets anything. The run ending on lastPlayed is counted again off the saved
+// days instead (the day just finished is already saved), and only ever grows: the late day may
+// be the one that joins two runs into one.
 export function bumpDailyStreak(dateStr) {
   const d = loadDailyStreak();
   if (d.lastPlayed === dateStr) return d;
+  if (d.lastPlayed && dateStr < d.lastPlayed) {
+    const played = dailyPlayedDates();
+    let run = 0;
+    for (let k = d.lastPlayed; played[k] != null; k = yesterdayOf(k)) run++;
+    d.current = Math.max(d.current, run);
+    d.best = Math.max(d.best, d.current);
+    saveDailyStreak(d);
+    return d;
+  }
   d.current = d.lastPlayed === yesterdayOf(dateStr) ? d.current + 1 : 1;
   d.best = Math.max(d.best, d.current);
   d.lastPlayed = dateStr;
@@ -1694,11 +1710,12 @@ export function bumpDailyStreak(dateStr) {
   return d;
 }
 // The streak as it stands *today*: alive only if the last play was today or
-// yesterday, otherwise the run is broken (current shown as 0, best preserved).
+// yesterday, otherwise the run is broken (current shown as 0, best preserved). A last play
+// AHEAD of today is alive too: that is a zone moved west after playing, not a missed day.
 export function effectiveDailyStreak(today) {
   const d = loadDailyStreak();
   if (!d.lastPlayed) return { current: 0, best: d.best, lastPlayed: null, playedToday: false };
-  const alive = d.lastPlayed === today || d.lastPlayed === yesterdayOf(today);
+  const alive = d.lastPlayed >= yesterdayOf(today);
   return { current: alive ? d.current : 0, best: d.best, lastPlayed: d.lastPlayed, playedToday: d.lastPlayed === today };
 }
 

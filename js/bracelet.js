@@ -929,6 +929,9 @@ export function centreStrand(host) {
 // and is strung frosted, the strand's own miss. `over` means the streak is longer than
 // the beads shown: the left knot goes and the cord runs off the edge to say "more,
 // back there". Drawn at full bead scale; the caller's CSS sets the height.
+// A day on the streak strand whose Daily is still sealed. It wears the sealed bracelet's own
+// bead, because any colour (or the clear bead of a day with nothing right) prints the score.
+export const SEALED_STREAK_BEAD = "sealed";
 export function streakStrandSVG(inks, { over = false } = {}) {
   const u = "ss" + (++BR_UID);
   const P = 29;
@@ -946,6 +949,7 @@ export function streakStrandSVG(inks, { over = false } = {}) {
   inks.forEach((ink, i) => {
     const x = i * P, y = yAt(x), rot = jitter(i, 1, 9);
     if (i) s += heishi(x - P / 2, yAt(x - P / 2), 1, jitter(i, 2, 10));
+    if (ink === SEALED_STREAK_BEAD) { s += ponyBead(x, y, "var(--paper-edge)", 1, rot, "sealed", u, i); return; }
     const paint = beadPaint(ink);
     if (paint) paintDefs += beadPaintDef(`${u}paint${i}`, paint);
     const fill = paint ? `url(#${u}paint${i})` : ink;

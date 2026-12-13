@@ -89,11 +89,11 @@ import { laySnowCaps, clearSnowCaps, snowCapsStale } from "./snowcap.js";
 import { startSnowfall, stopSnowfall } from "./snowfall.js";
 import { albumDots, hasTone } from "./albumdots.js";
 import { STICKERS, STICKER_BY_ID, stickerArt } from "./stickers.js";
-import { showCover, placeCoverStickers, sweepStickerHolo } from "./stickercover.js";
+import { showCover, hideCover, placeCoverStickers, sweepStickerHolo } from "./stickercover.js";
 import { coverStickerSlots, toggleCoverSticker } from "./stickerselection.js";
 import {
   BRACELET_ROW_CAP, buildBraceletSVG, braceletFinish, braceletLayout, braceletTrinketId,
-  centreStrand, trinketPreviewSVG, beadPreviewSVG, randomTrinketForBead, streakStrandSVG,
+  centreStrand, trinketPreviewSVG, beadPreviewSVG, randomTrinketForBead, streakStrandSVG, SEALED_STREAK_BEAD,
 } from "./bracelet.js";
 import { exportBraceletCard, copyBraceletCard, buildCardSVG, fontFaceCss } from "./braceletcard.js";
 import { exportBackCard, copyBackCard, buildBackSVG } from "./backcard.js";
@@ -1229,12 +1229,33 @@ function commitScreenPresentation(name, refresh = true) {
 function activeScreenName() {
   return Object.keys(screens).find((k) => screens[k].classList.contains("active")) || "start";
 }
+/* The Ruthless card folds most of the results page away (see .rl-end). It is taken down when a
+   NEW run starts (resetRunState, startBonusGame), never on a mere change of screen: a finished
+   lens run's page is still that run's page after a trip to a charm in its recap or to the
+   Mastery banner and back, and dropping it on the way out brought the last main run's podium
+   and buttons back under it. The card goes with the class, because the podium is the one place
+   the main game's ending does not necessarily rewrite before the page is looked at (a signed
+   first run holds it back behind the name prompt), and a Ruthless card sitting under "Your
+   best" is last run's keepsake on this run's page. */
+function clearRuthlessEnding() {
+  if (!screens.results.classList.contains("rl-end")) return;
+  screens.results.classList.remove("rl-end");
+  // The strand host goes home FIRST: the card it was borrowed into is about to be emptied,
+  // and #resultBracelet going down with it would take the bracelet off every ending after
+  // this one. It returns to its own block, ahead of the summary it is described by.
+  const home = document.querySelector("#screen-results .bracelet-result");
+  const strand = $("resultBracelet");
+  if (home && strand && !home.contains(strand)) home.insertBefore(strand, $("braceletSummary"));
+  $("resultPodium").innerHTML = "";
+}
+
 function showScreen(name, options = {}) {
   closeGlossNote();
   explicitScreenReveal = null;
   const deferFocus = !!options.deferFocus;
   const deferPresentation = !!options.deferPresentation;
   const wasRuthlessPicker = screens.ruthless.classList.contains("active");
+  if (name !== "start") dropCoverAdmire();   // the shut book is the front page's, see openCoverAdmire
   // Defensive: clear any stray inline animation a flip sheet helper might have left on a real
   // screen, so every screen animates normally on its next genuine show.
   Object.values(screens).forEach((s) => { s.classList.remove("active"); s.style.animation = ""; });
@@ -1261,23 +1282,6 @@ function showScreen(name, options = {}) {
   // back button can't close a game the player is in the middle of (see clearRoute).
   if (name === "game" || name === "bonusplay") clearRoute();
   if (name !== "game") dismissCoachmark();   // no guided-round note should outlive the board
-  /* The Ruthless card folds most of the results page away (see .rl-end). Dropped on every
-     show, so the class can only ever be standing for the run that just put it there:
-     endRuthlessRun adds it back straight after its own showScreen call. The card itself goes
-     with it, because the podium is the one place the main game's ending does not necessarily
-     rewrite before the page is looked at — a signed first run holds it back behind the name
-     prompt — and a Ruthless card sitting under "Your best" is last run's keepsake on this
-     run's page. */
-  if (screens.results.classList.contains("rl-end")) {
-    screens.results.classList.remove("rl-end");
-    // The strand host goes home FIRST: the card it was borrowed into is about to be emptied,
-    // and #resultBracelet going down with it would take the bracelet off every ending after
-    // this one. It returns to its own block, ahead of the summary it is described by.
-    const home = document.querySelector("#screen-results .bracelet-result");
-    const strand = $("resultBracelet");
-    if (home && strand && !home.contains(strand)) home.insertBefore(strand, $("braceletSummary"));
-    $("resultPodium").innerHTML = "";
-  }
   // Re-arm the quit button fresh for each visit to the game (drop any stale armed state).
   if (name === "game") {
     const qb = $("quitBtn");
@@ -1363,9 +1367,12 @@ function freezeFlipPalette(src, flip, incoming = false) {
 
 // cloneNode copies markup, not the whole rendered state. Preserve the live values that can be
 // visible on a turning page, especially a scrolled challenge list or Ruthless lyric stream.
-// The source and copy stay structurally identical, so corresponding nodes pair by tree order.
+// The source and copy stay structurally identical, so corresponding nodes pair by tree order,
+// less the streak's in-flight scraps, which settleFlipStreak has already taken off the copy.
+// Paired with them still counted, every node after the tally answered to its neighbour a few
+// places on, and a scrolled list or a typed answer turned away showing the wrong thing.
 function copyFlipRuntimeState(src, flip) {
-  const sources = [src, ...src.querySelectorAll("*")];
+  const sources = [src, ...[...src.querySelectorAll("*")].filter((n) => !n.closest(FLIP_STREAK_SCRAPS))];
   const copies = [flip, ...flip.querySelectorAll("*")];
   sources.forEach((node, i) => {
     const copy = copies[i];
@@ -1439,10 +1446,11 @@ function syncFlipAnimations(sources, copies) {
 // Transient streak effects retain their trigger classes through cloneNode(), which makes the
 // numeral kick and any in-flight scraps start again when the clone is inserted into the DOM.
 // Keep the settled tally itself, but remove the one-shot motion from the visual copy.
+const FLIP_STREAK_SCRAPS = ".streak-bit, .streak-fall";
 function settleFlipStreak(flip) {
   const mark = flip.querySelector(".streak-mark");
   if (mark) mark.classList.remove("is-kick");
-  flip.querySelectorAll(".streak-bit, .streak-fall").forEach((el) => el.remove());
+  flip.querySelectorAll(FLIP_STREAK_SCRAPS).forEach((el) => el.remove());
 }
 
 function positionFlipSheet(flip, at) {
@@ -2020,9 +2028,27 @@ function closeCoverAdmire() {
   });
 }
 
-// Captured, so Escape closes the cover before anything else downstream reads the key.
+/* Left some other way: a corner link or the gear's pages put another screen up over the shut
+   book. Opened again with no turn, because the front page is not on screen to turn, and the
+   handlers go with it: a capture-phase Escape left standing would go on eating the key on every
+   page after this one, and the front page would come back as a cover with no way out but a click. */
+function dropCoverAdmire() {
+  if (!admiringCover()) return;
+  const loading = $("loading");
+  loading.classList.remove("is-admiring");
+  loading.removeEventListener("click", closeCoverAdmire);
+  document.removeEventListener("keydown", coverAdmireKey, true);
+  const tab = $("coverOpenTab");
+  if (tab) tab.hidden = true;
+  coverAdmireBack = null;
+  hideCover();
+  refreshStartBoard();
+}
+
+// Captured, so Escape closes the cover before anything else downstream reads the key. Not while
+// a modal is up over it (Settings, Keepsakes): Escape is that dialog's, and it closes first.
 function coverAdmireKey(e) {
-  if (e.key !== "Escape" || !admiringCover()) return;
+  if (e.key !== "Escape" || !admiringCover() || document.body.classList.contains("modal-open")) return;
   e.preventDefault();
   e.stopPropagation();
   closeCoverAdmire();
@@ -3571,6 +3597,24 @@ function longestBTitleRun(results, songs) {
 }
 
 // Lifetime missed rounds across the whole catalog tally (A Thousand Cuts).
+/* The lifetime ladders: word-perfect lines, rounds right and played, and a thousand misses. Every
+   end path that feeds those counts (endGame, endChallenge, endAlbumFocus through recordGameMetrics
+   and foldCatalogue; a quit through foldRunProgress) reads them here, so a ladder's rung can be
+   crossed by whichever run crosses it. Only endGame used to look, so a Challenge or Album Focus
+   run that tipped a count over sat on the rung unawarded until the next ordinary game ended. */
+function checkLifetimeLadders(metrics = loadMetrics()) {
+  if (devNoLog) return;
+  // Lifetime word-perfect-recall milestones (verse-bonus prestige ladder).
+  if (metrics.versePerfect >= 10) unlock("recall-10-lyric-lines-word-perfect");
+  if (metrics.versePerfect >= 50) unlock("recall-50-lyric-lines-word-perfect");
+  if (metrics.versePerfect >= 100) unlock("recall-100-lyric-lines-word-perfect");
+  if (metrics.versePerfect >= 1000) unlock("recall-1000-lyric-lines-word-perfect");
+  // The long-haul volume pair. Rounds rather than games, so every mode's pages count toward
+  // them at the rate it deals them.
+  if (metrics.roundsCorrect >= 500) unlock("answer-500-rounds-correct-lifetime");
+  if (metrics.roundsTotal >= 1989) unlock("play-1989-rounds-lifetime");
+  if (totalLifetimeMisses() >= 1000) unlock("miss-1000-rounds-lifetime");
+}
 function totalLifetimeMisses() {
   const misses = loadSongTally().misses || {};
   return Object.values(misses).reduce((a, b) => a + b, 0);
@@ -3623,6 +3667,9 @@ function unlock(id) {
   // The flag is cleared before endChallenge folds, so post-run meta charms still fire.
   if (challengeRunActive && !CHALLENGE_ACH_IDS.has(id)) return;
   if (!ACH_BY_ID[id] || earnedAchievements[id]) return;
+  // A sealed Daily keeps the charms its ending earns behind the seal with its score: perfect-13,
+  // score-zero and their kind ARE the score, and the Charms page would print it. Held until the tear.
+  if (dailySealHolding && dailyResultIsSealed()) { holdSealedCharm(id); return; }
   earnedAchievements[id] = new Date().toISOString();   // full ISO so same-day charms sort by earn time
   saveAchievements(earnedAchievements);
   newlyUnlocked.push(id);
@@ -3649,6 +3696,45 @@ function unlock(id) {
   // charm earned on the page itself (copying the bracelet is the one that matters) would
   // otherwise toast and then be missing from "newly unlocked" right underneath it.
   else if (screenNow === "results") renderResultRecap();
+}
+
+/* ---------- Charms held behind a sealed Daily ----------
+   Every charm a Daily earns while its result is sealed waits for the tear, the way perfect-daily
+   always has. The toast was already held back, but the charm itself was saved, so the Charms page
+   (and the next results recap) said 13/13 or 0/13 before the player had chosen to look. Held ids
+   ride on that day's saved result, so a page left sealed keeps them across a reload, and they are
+   let go by the tear (revealDailyResult), by turning the seal off in Settings (every day at once),
+   or by reopening a day whose seal has since gone (showDailyResult). Nothing is lost: a held
+   charm is earned the moment its day is looked at, and every one is winnable again anyway. */
+let dailySealHeld = [];   // this run's held ids, until its result is saved and can carry them
+// Up only while a sealed Daily's endGame is folding the run: the charms read off its pages. One
+// earned afterwards on the sealed page (opening Settings over it, say) says nothing about the score.
+let dailySealHolding = false;
+function holdSealedCharm(id) {
+  if (!dailySealHeld.includes(id)) dailySealHeld.push(id);
+  const day = dailyRunDate || todayKey();
+  const saved = loadDailyResult(day);
+  if (saved && saved.revealed !== true && !(saved.held || []).includes(id)) {
+    saveDailyResult(day, { ...saved, held: [...(saved.held || []), id] });
+  }
+}
+// One day's held charms, or every day's. Only ever called once the seal is off for the day, so
+// unlock() earns them rather than holding them again.
+function releaseSealedDailyCharms(day = null) {
+  const elsewhere = !day;
+  for (const d of day ? [day] : Object.keys(dailyPlayedDates())) {
+    const saved = loadDailyResult(d);
+    if (!saved || !Array.isArray(saved.held)) continue;
+    const { held, ...rest } = saved;
+    saveDailyResult(d, rest);
+    // A day that is not the page on screen has no recap to join, and three of them across
+    // different days must not count as three off one run (All At Once).
+    const was = newlyUnlocked;
+    if (elsewhere) newlyUnlocked = [];
+    held.forEach((id) => unlock(id));
+    if (elsewhere) newlyUnlocked = was;
+  }
+  if (day === null || day === dailyRunDate) dailySealHeld = [];
 }
 
 // The charms that count as hidden for Is It Over Now?. Frozen as a literal rather than
@@ -6133,9 +6219,11 @@ function takeRowHTML(h, take, index, held) {
   if (card) total = card.rule === "survive" ? surviveTarget(card) : TOTAL_ROUNDS;
   const sealed = dailyRowSealed(h);
   const pages = inf ? `${h.s}<small> ${h.s === 1 ? "round" : "rounds"}</small>` : `${sealed ? "?" : h.s}<small>/${total}</small>`;
-  const time = h.tm != null ? (ruth ? fmtTimeFine(h.tm) : fmtTime(h.tm)) : null;
+  // A sealed Daily keeps its time and its verse bonus behind the seal with the score: a time is
+  // the pages that were answered rather than run out, and a nib is a page that was right.
+  const time = h.tm != null && !sealed ? (ruth ? fmtTimeFine(h.tm) : fmtTime(h.tm)) : null;
   const notes = [];
-  if (h.v > 0) notes.push(`<i class="nib" title="verse bonus">${trinketPreviewSVG("nib")}+${h.v}</i>`);
+  if (h.v > 0 && !sealed) notes.push(`<i class="nib" title="verse bonus">${trinketPreviewSVG("nib")}+${h.v}</i>`);
   // A hinted run rides as a pencil stub rather than a count: rows logged before hints could set
   // a record only ever stored the fact, not the number (see appendHistory).
   if (h.h) notes.push(`<i title="${typeof h.h === "number" && h.h > 1 ? `${h.h} hints` : "hint used"}">${HINT_STUB}</i>`);
@@ -8734,6 +8822,10 @@ function startBonusGame(g, lensId = null, opts = {}) {
     return;
   }
   disarmBonusQuit();
+  clearRuthlessEnding();   // a shelf or lens run never passes resetRunState
+  // Nor its restoreCorpus. The shelf deals from Taylor's studio albums only, and a shelf opened
+  // off a finished guest or lineup run's results still had that run's catalogue installed.
+  restoreCorpus();
   paintSongEra(null);
   ruthlessLensId = lensId;
   /* A lens run is the Ruthless MODE, and it ends on the results screen the way every other
@@ -14876,13 +14968,23 @@ function frankGuestStamp() {
   setGuestShelfInk(STAMP_INKS[Math.floor(Math.random() * STAMP_INKS.length)]);
 }
 
+/* Arriving at a shelf straight off a finished run, the masthead is still advertising it by name
+   ("… · Olivia Rodrigo", "Lavender Haze · …", "folklore · 13 pages"). A shelf is the desk, not a
+   live run, so drop the run's game type the same way renderStartPickers does on the way back to
+   the front page. Called by the ways OUT of a finished run (its back buttons), never by the
+   shelf's own opener: the results page can open the challenge shelf too (viewChallengesBtn) and
+   be turned back to, and its keepsake card still reads gameType. */
+function dropFinishedRunTagline(...types) {
+  if (!types.includes(gameType)) return;
+  gameType = "classic";
+  challengeDark = false;
+  updateTagline();
+}
+
 function openGuestShelf(from) {
   guestBackTarget = from;
   routeTo("guests", from);
-  // Arriving straight off a finished run, the masthead is still advertising it by name
-  // ("… · Olivia Rodrigo"). The shelf is the desk, not a live run, so drop the run's game type
-  // the same way renderStartPickers does on the way back to the front page.
-  if (gameType === "guest" || gameType === "lineup") { gameType = "classic"; updateTagline(); }
+  dropFinishedRunTagline("guest", "lineup");
   renderGuestShelfPage();
   flipAwayToScreen("guests");
 }
@@ -15092,6 +15194,8 @@ function selectGuest(id) {
 }
 
 function closeGuestDetail() {
+  // A lineup replay opens the felt and backs out through here, never through openGuestShelf.
+  dropFinishedRunTagline("guest", "lineup");
   renderGuestShelfPage();
   flipInToScreen("guests");
   requestAnimationFrame(() => window.scrollTo({ top: guestShelfScrollY, behavior: "instant" }));
@@ -17748,13 +17852,16 @@ async function startLineupRun(diffId) {
   // __dev.lineup.play — and for a first open slow enough that the reading did not cover it.
   if (!blendCorpus) notifyNote("the lineup", "putting every catalogue on one shelf…");
   const ticket = startTicket();
-  let corpus;
-  try { corpus = await readyBlendCorpus(); }
+  try { await readyBlendCorpus(); }
   catch (e) { notifyNote("the lineup", "couldn't fetch the catalogues. check your connection"); return; }
   // Gone somewhere else while it built: keep the build, leave the felt and the corpus alone.
   if (!startStillWanted(ticket)) return;
-  applyCorpus(corpus);
-  activeCorpus = "lineup";
+  /* The felt is not a run, so the blend is NOT installed behind it: everything reachable from
+     here (the gear's Catalogue row, the charm page's quest card) counts the globals, and it
+     counted the blend's songs as Taylor's. beginLineupRun installs it after resetRunState, and
+     the one felt reading that needs it (lineupReach) borrows it for the count. A replay off a
+     finished lineup arrives with that run's blend still standing, so it is handed back too. */
+  restoreCorpus();
   lineupDiff = GUEST_DIFFS.includes(diffId) ? diffId : "medium";
   const pending = pendingLineupDeal(lineupDiff);
   lineupDealt = pending || dealLineupFive();
@@ -17879,23 +17986,33 @@ const lineupNameable = () => lineupShelf().filter((a) => a !== HOME_ARTIST);
    dealt from. Naming is the one decision on the felt made with no information at all: on Normal
    a trio of guests covers every page 1% of the time and any trio with Taylor 87%, and on Ultra
    no guest is on more than one page in eight, so Sworn In to a guest there was lost before it
-   began. Counted off the blend's own word index (the blend is always installed while the felt is
-   up), once per pool, and approximately: a song with the word in its title is set aside on every
+   began. Counted off the blend's own word index (borrowed for the count, since the felt leaves
+   Taylor's installed), once per pool, and approximately: a song with the word in its title is set aside on every
    pool but Easy's, as those pages do. */
 let lineupReachCache = { corpus: null, pools: {} };
 function lineupReach(pool) {
   if (lineupReachCache.corpus !== blendCorpus) lineupReachCache = { corpus: blendCorpus, pools: {} };
   if (lineupReachCache.pools[pool]) return lineupReachCache.pools[pool];
-  const words = (wordBuckets && wordBuckets[pool]) || playableWords || [];
+  // Borrowed for the count and handed straight back, the way buildBlend does: the felt is not a
+  // run, so the globals stay Taylor's while it is up (see startLineupRun).
+  const was = snapshotCorpus(), wasActive = activeCorpus;
+  applyCorpus(blendCorpus);
   const counts = Object.fromEntries(lineupShelf().map((a) => [a, 0]));
-  for (const w of words) {
-    const titled = pool === "easy" ? null : new Set(titleSongsForWord(w, false));
-    const who = new Set();
-    for (const song of songsContainingWord(w, false)) {
-      if (titled && titled.has(song)) continue;
-      for (const a of songArtists(song)) who.add(a);
+  let words;
+  try {
+    words = (wordBuckets && wordBuckets[pool]) || playableWords || [];
+    for (const w of words) {
+      const titled = pool === "easy" ? null : new Set(titleSongsForWord(w, false));
+      const who = new Set();
+      for (const song of songsContainingWord(w, false)) {
+        if (titled && titled.has(song)) continue;
+        for (const a of songArtists(song)) who.add(a);
+      }
+      for (const a of who) if (a in counts) counts[a]++;
     }
-    for (const a of who) if (a in counts) counts[a]++;
+  } finally {
+    applyCorpus(was);
+    activeCorpus = wasActive;
   }
   const n = Math.max(1, words.length);
   return (lineupReachCache.pools[pool] = Object.fromEntries(
@@ -17915,7 +18032,7 @@ function renderLineupNaming() {
   const lead = want === 1
     ? "Name the guest you are sworn to."
     : `Name ${want}. ${swornFirst ? "The first is the one you are sworn to." : "Only their catalogues count."}`;
-  const reach = activeCorpus === "lineup" ? lineupReach(lineupRunPool()) : null;
+  const reach = blendCorpus ? lineupReach(lineupRunPool()) : null;
   box.innerHTML = `<p class="lu-name-lead">${escapeHtml(lead)}</p><div class="lu-name-row">` +
     lineupNameable().map((who) => {
       const at = lineupNamed.indexOf(who);
@@ -18844,9 +18961,9 @@ function dayChipFields(dateStr) {
 // run off the left edge to say "more, back there". On a phone the beads are wider than
 // the space the torn stub leaves, so CSS drops the svg and the caption stands alone —
 // which is why the count is written text and not a <title> on the drawing.
-function dayStrandHTML(albums, days) {
+function dayStrandHTML(albums, days, sealed = []) {
   if (!albums.length) return `<b>${days}-DAY STREAK</b>`;
-  const inks = albums.map((a) => (a ? albumColor(a) : null));
+  const inks = albums.map((a, i) => (sealed[i] ? SEALED_STREAK_BEAD : a ? albumColor(a) : null));
   return streakStrandSVG(inks, { over: days > albums.length }) + `<b>${days}-DAY STREAK</b>`;
 }
 // Optically centre a chip numeral on its own ink rather than its advance width — Caveat
@@ -18937,7 +19054,14 @@ function renderDailyButtonState() {
     // end yesterday rather than truncate to nothing while the streak waits to be fed.
     const endDate = live.playedToday ? dateStr : yesterdayOf(dateStr);
     const albums = live.current > 0 ? recentDailyAlbums(endDate, DAY_STRAND_CAP) : [];
-    const strandHTML = live.current > 0 ? `<span class="day-strand">${dayStrandHTML(albums, live.current)}</span>` : "";
+    // A day still behind its seal says nothing on the strand either: its bead is the day's best
+    // album, or clear for a day with nothing right, and both are the score in another form.
+    // Beads run oldest to newest, ending on endDate.
+    const sealedBeads = [];
+    for (let i = albums.length - 1, d = endDate; i >= 0; i--, d = yesterdayOf(d)) {
+      sealedBeads[i] = settings.hideDailyScore && loadDailyResult(d)?.revealed !== true;
+    }
+    const strandHTML = live.current > 0 ? `<span class="day-strand">${dayStrandHTML(albums, live.current, sealedBeads)}</span>` : "";
     // The countdown keeps its own element: startResetCountdown() rewrites just those
     // nodes every second rather than re-rendering the whole ticket on a timer. Both
     // copies of the kicker carry one, which is why the tick writes to all of them.
@@ -19113,6 +19237,7 @@ function boardMode() {
 }
 
 function resetRunState() {
+  clearRuthlessEnding();   // a lens run's card is the finished run's, not the next one's
   // A finished shelf run left through its charm row never passes leaveBonusGame, and the
   // masthead and the All At Once gate would go on reading the bonus game into this run.
   bonusGame = null;
@@ -19210,6 +19335,8 @@ function resetRunState() {
   dailyBraceletSnapshot = null;
   dailyResultRevealed = true;
   dailyPerfectCelebrated = false;
+  dailySealHeld = [];
+  dailySealHolding = false;
   currentChallenge = null;
   challengeDark = false;
   challengeRunActive = false;
@@ -19405,6 +19532,7 @@ function foldRunProgress() {
     album: roundAlbums[i] || null,
     word: roundWords[i] || null,
   })).slice(runCarry ? runCarry.from : 0));   // an encore's carried pages were folded at their own end
+  checkLifetimeLadders();   // a quit's misses count toward the thousand too
 }
 /* ---------- The typing hint under the answer line ----------
    This used to be one long handwritten sentence, spliced together with a "·", printed under
@@ -19915,8 +20043,14 @@ async function dispatchRandom(entry) {
     case "challenge": startChallenge(entry.challenge); return true;
     case "dark":      startChallenge(entry.challenge, { dark: true }); return true;
     case "bonus":
+      /* The dice live on the front page, so that is where the shelf's back link goes once this
+         run is over. Left alone, it kept whatever the last trip onto the shelf had set, which
+         could be an old results page whose ENCORE still worked. Track by Track's picker sits
+         one step in from the shelf, as it does when the shelf opens it. */
+      bonusBackTarget = "start";
       if (entry.bonus === "track-by-track") {
         if (!entry.album) return false;
+        trackBackTarget = "bonus";
         startTrackRun(entry.album);
         return isTrackRun();
       }
@@ -22878,7 +23012,7 @@ function endChallenge() {
     // "I Knew Everything" — every catalogue song answered correctly at least once.
     // challengeRunActive is already false above, so this unlock fires normally.
     if (releasedSongs().length && releasedSongs().every((s) => tally.songs[s.title])) unlock("answer-every-catalogue-song"); checkSongKeepsakes(tally);
-    recordGameMetrics({
+    const metrics = recordGameMetrics({
       rounds: roundResults.length, correct: logged,
       timeSumMs: gameTimeSum * 1000, timedRounds: gameTimedRounds,
       fastestMs: gameFastestMs, lyricLines: lyricLineAnswers,
@@ -22888,6 +23022,7 @@ function endChallenge() {
       // Sandboxed: invisible to the cross-game no-timeout streak, as to the correct streak.
       streakInvisible: true,
     });
+    checkLifetimeLadders(metrics);   // the counts are lifetime, whichever run tips one over
     // Challenges bend the rules the specialised skills measure, so only Instinct earns here.
     foldSkillXp(["resolve"]);
   }
@@ -23197,7 +23332,7 @@ function endChallenge() {
         { id: "replayChallenge", role: "again", label: "replay" },
       ]) +
     `</div>` + darkInvite + lightInvite;
-  $("backToChallenges").addEventListener("click", () => openChallenges("start"));
+  $("backToChallenges").addEventListener("click", () => { dropFinishedRunTagline("challenge"); openChallenges("start"); });
   // Replay means replay THIS run — `c` is the resolved challenge, so a dark run's replay has
   // to ask for the dark side again. startChallenge re-resolves from CHALLENGE_BY_ID and
   // defaults to the base, which would quietly hand back the easy version.
@@ -23251,11 +23386,13 @@ function endAlbumFocus() {
       fastestMs: gameFastestMs, lyricLines: lyricLineAnswers,
       versePerfect: gameVersePerfect, wholeVerses: gameWholeVerses, verseBonus,
       isDaily: false, dailyPerfect: false,
-      isInfinite: false, timeouts: gameTimeouts,
+      isInfinite: false, timeouts: gameTimeouts, untimed: !(currentMode.seconds > 0),
     });
     // Album runs move the cross-game no-timeout streak (they are not sandboxed), so they can
-    // also be the second game of it; only endGame read it before.
-    if (metrics.noTimeoutStreak >= 2) unlock("finish-no-timeouts-2-games-in-row");
+    // also be the second game of it; only endGame read it before. Not on a clockless run, which
+    // has nothing to time out on (see endGame).
+    if (currentMode.seconds > 0 && metrics.noTimeoutStreak >= 2) unlock("finish-no-timeouts-2-games-in-row");
+    checkLifetimeLadders(metrics);
     // The board only counts hint-free runs toward beating/perfecting (mirrors the
     // hint-free rule that still guards a "beaten" claim); best score still updates.
     rec = recordAlbumFocusRun(album, score, diff, hintFree);
@@ -23315,7 +23452,7 @@ function endAlbumFocus() {
         { id: "replayAlbumFocus", role: "again", label: "replay" },
       ]) +
     `</div>`;
-  $("backToAlbumFocus").addEventListener("click", () => openAlbumFocus("start"));
+  $("backToAlbumFocus").addEventListener("click", () => { dropFinishedRunTagline("album"); openAlbumFocus("start"); });
   $("replayAlbumFocus").addEventListener("click", () => startAlbumFocus(album, diff));
 
   renderResultRecap();   // surface any album-focus achievements just earned
@@ -23540,6 +23677,7 @@ function revealDailyResult(dateStr, { refreshShare = false } = {}) {
     dailyPerfectCelebrated = true;
     celebratePerfect();
   }
+  releaseSealedDailyCharms(dateStr);   // and every other charm the seal was holding
   renderResultRecap();
   renderSkillsRecap();
   renderDailyResultPanel();   // a 13/13 held back behind the seal takes its star punch now
@@ -23569,6 +23707,7 @@ function showDailyResult(data, dateStr) {
   // A perfect Daily whose seal was lifted in Settings while its page was closed never went
   // through the tear, so this is the first moment it is visible. unlock() ignores a repeat.
   if (score === TOTAL_ROUNDS && dailyResultRevealed && !devNoLog) unlock("perfect-daily");
+  if (dailyResultRevealed && !devNoLog) releaseSealedDailyCharms(dateStr);
   showScreen("results");
   const finishedAt = Number(data && data.at);
   renderFinishedBracelet(roundResults, roundAlbums,
@@ -23686,6 +23825,9 @@ function openArchivedDaily(dateStr) {
   if (!data) return;
   showDailyResult(data, dateStr);
   archivedDailyDate = dateStr;
+  // The results page this visit may have come from has just been drawn over, so Stats can no
+  // longer turn back to it: its back link would land on this archived Daily instead.
+  statsBackTarget = "start";
   applyAgainBtnLabel();
 }
 
@@ -30358,6 +30500,7 @@ function endGame() {
     if (existing) { endDailyOwnership(); showDailyResult(existing, dateStr); return; }
     dailyResultRevealed = !settings.hideDailyScore;
     dailyPerfectCelebrated = false;
+    dailySealHolding = true;   // down again once the run's own charms are read (below)
   }
   runFolded = true;   // this run's stats are saved here in full; block any unload re-fold
   if (runProgressId) consumeRunCheckpoint(runProgressId);
@@ -30515,19 +30658,9 @@ function endGame() {
     fastestMs: gameFastestMs, lyricLines: lyricLineAnswers - carry.lyricLines,
     versePerfect: gameVersePerfect - carry.versePerfect, wholeVerses: gameWholeVerses - carry.wholeVerses, verseBonus,
     isDaily, dailyPerfect: isDaily && score === TOTAL_ROUNDS,
-    isInfinite, timeouts: gameTimeouts - carry.timeouts,
+    isInfinite, timeouts: gameTimeouts - carry.timeouts, untimed: !(currentMode.seconds > 0),
   });
-  // Lifetime word-perfect-recall milestones (verse-bonus prestige ladder).
-  if (!devNoLog) {
-    if (metrics.versePerfect >= 10) unlock("recall-10-lyric-lines-word-perfect");
-    if (metrics.versePerfect >= 50) unlock("recall-50-lyric-lines-word-perfect");
-    if (metrics.versePerfect >= 100) unlock("recall-100-lyric-lines-word-perfect");
-    if (metrics.versePerfect >= 1000) unlock("recall-1000-lyric-lines-word-perfect");
-    // The long-haul volume pair, off the same record and folded by the same call. Rounds rather
-    // than games, so every mode's pages count toward them at the rate it deals them.
-    if (metrics.roundsCorrect >= 500) unlock("answer-500-rounds-correct-lifetime");
-    if (metrics.roundsTotal >= 1989) unlock("play-1989-rounds-lifetime");
-  }
+  if (!devNoLog) checkLifetimeLadders(metrics);
   // Skills & Mastery: classic/infinite/daily all earn the full skill set. Endurance used to be
   // Infinite-only, which left it unreachable for anyone who played anything else and quietly
   // made the mastery gate a perfect sweep of the other four. It reads a streak now, so every
@@ -30553,8 +30686,10 @@ function endGame() {
     if (score === TOTAL_ROUNDS) unlock("perfect-13");
     if (score === TOTAL_ROUNDS - 1) unlock("score-12");
     if (score === 0) unlock("score-zero");
-    if (gameTimeouts === 0) unlock("finish-with-no-timeouts");
-    if (metrics.noTimeoutStreak >= 2) unlock("finish-no-timeouts-2-games-in-row");   // two no-timeout games in a row
+    // Fearless and its Taylor's Version are clock charms (their theme says so): a Relaxed page has
+    // no clock to run out, so a Relaxed run had them for nothing and fed the streak for free.
+    if (timedMode && gameTimeouts === 0) unlock("finish-with-no-timeouts");
+    if (timedMode && metrics.noTimeoutStreak >= 2) unlock("finish-no-timeouts-2-games-in-row");   // two no-timeout games in a row
     // Finally Clean — a perfect page in a mode that OFFERS the hint ladder, with the ladder
     // never opened. It reads currentMode.hint rather than naming Relaxed, so a hinted Custom
     // preset counts too; the clock is deliberately not in it, since the only base mode that
@@ -30663,7 +30798,6 @@ function endGame() {
   if (recoveryCount(ownResults) >= 3) unlock("recover-after-miss-3-times-one-game");
   if (hasTriangle(ownSongs)) unlock("answer-cardigan-betty-august-one-game");
   if (longestBTitleRun(ownResults, ownSongs) >= 3) unlock("streak-3-b-titles");
-  if (totalLifetimeMisses() >= 1000) unlock("miss-1000-rounds-lifetime");
   if (activeClock().hour === 0) unlock("play-between-midnight-and-1am");   // played in the midnight hour
   // Safe & Sound — the three most recent finished runs were all classic Easy.
   const recent = loadHistory();
@@ -30684,6 +30818,7 @@ function endGame() {
   const birthday = TS_MILESTONES.find((m) => m.kind === "birthday");
   if (birthday && todayKey().slice(5) === birthday.md) unlock("play-on-taylors-birthday");
   // The calendar charms are read in markRunBreadth, off the ledger it has just written.
+  dailySealHolding = false;   // the run's own charms are read; a sealed Daily's are held
 
   showScreen("results");
   const keepsakeOpts = isDaily ? dailyBraceletOptions()
@@ -30722,6 +30857,7 @@ function endGame() {
       at: Date.now(),   // when it finished, for the postmark of a reopened result
       revealed: dailyResultRevealed,
       bracelet: dailyBraceletSnapshot,
+      ...(dailySealHeld.length ? { held: dailySealHeld.slice() } : {}),
     });
     clearDailyProgress(dateStr);   // run finished — drop the resumable in-progress record
     endDailyOwnership();           // ...and the day itself: there is nothing left to hold
@@ -32750,16 +32886,18 @@ function wireSettingsBody() {
       applyInputHints();
     }
     if (disablingDailySeal && !settings.hideDailyScore) {
-      const dateStr = dailyRunDate || todayKey();
-      if (revealHeldDaily) {
-        revealDailyResult(dateStr, { refreshShare: true });
-      } else {
-        // Turning the seal off exposes a saved score even when its result page is not open.
-        // Record that reveal so turning the preference back on cannot pretend it stayed secret.
-        const saved = loadDailyResult(dateStr);
-        if (saved && saved.revealed !== true) saveDailyResult(dateStr, { ...saved, revealed: true });
-        renderDailyButtonState();
-      }
+      if (revealHeldDaily) revealDailyResult(dailyRunDate || todayKey(), { refreshShare: true });
+      // Turning the seal off exposes every saved score, not only the one whose page is open:
+      // the calendar, the pass and the front page all print them from here on. Record each
+      // reveal so turning the preference back on cannot pretend any of them stayed secret.
+      // Every played day rather than dailyRunDate, which is whatever Daily was last drawn and
+      // can be days old by now.
+      Object.keys(dailyPlayedDates()).forEach((day) => {
+        const saved = loadDailyResult(day);
+        if (saved && saved.revealed !== true) saveDailyResult(day, { ...saved, revealed: true });
+      });
+      releaseSealedDailyCharms();
+      renderDailyButtonState();
     }
   }));
   body.querySelectorAll("[data-choice]").forEach((b) => b.addEventListener("click", () => {
@@ -35380,12 +35518,15 @@ function maybeAskEra() {
   if (coachmarkSeen("askEra")) return;
   if (settings.favouriteAlbum) { markCoachmark("askEra"); return; }   // already chosen (e.g. via settings)
   if (totalPlayed() < ERA_PROMPT_AFTER_GAMES) return;
-  markCoachmark("askEra");   // mark on show — a one-time invitation, answered or not
   const delay = animInstant() ? 0 : 900 * (animScale() || 1);
   setTimeout(showAskEra, delay);
 }
 function showAskEra(force) {
   if (!force && !screens.results.classList.contains("active")) return;   // they navigated away — skip
+  // Marked on show, a one-time invitation answered or not, and not a moment before: marked when
+  // it was queued, a player who left the results page inside the delay lost it for good.
+  if (!force && coachmarkSeen("askEra")) return;   // a second run's queued ask, already shown
+  markCoachmark("askEra");
   firstRunEra = settings.favouriteAlbum || "";
   showOnboardingOverlay();
   renderEra();
@@ -38934,7 +39075,9 @@ function buildDevApi() {
       // shuffling until it turns up. Ids that are not in the deck are dropped rather than
       // dealt, so a typo cannot put a card on the table that conflicts() has never seen.
       deal: async (...ids) => {
-        await installBlendCorpus();   // the felt is only playable with the blend behind it
+        // Built, not installed: the felt leaves Taylor's catalogue in place (startLineupRun).
+        await readyBlendCorpus();
+        restoreCorpus();
         const want = ids.flat().filter((id) => goalById[id]);
         lineupDealt = want.length ? want.slice(0, 5) : dealLineupFive();
         lineupKept = [];

@@ -68,7 +68,11 @@ test("every visual page clone is collision-free, inert, and palette-stable", () 
 
 test("page clones do not replay one-shot streak effects", () => {
   assert.match(app, /function settleFlipStreak\(flip\)[\s\S]*?classList\.remove\("is-kick"\)/);
-  assert.match(app, /flip\.querySelectorAll\("\.streak-bit, \.streak-fall"\)[\s\S]*?el\.remove\(\)/);
+  assert.match(app, /const FLIP_STREAK_SCRAPS = "\.streak-bit, \.streak-fall";/);
+  assert.match(app, /flip\.querySelectorAll\(FLIP_STREAK_SCRAPS\)[\s\S]*?el\.remove\(\)/);
+  // The clone has fewer nodes than the page once the scraps are gone, so the runtime-state copy
+  // must leave them out of the source list too, or every later node pairs with the wrong copy.
+  assert.match(app, /function copyFlipRuntimeState\(src, flip\) \{\s*const sources = \[src, \.\.\.\[\.\.\.src\.querySelectorAll\("\*"\)\]\.filter\(\(n\) => !n\.closest\(FLIP_STREAK_SCRAPS\)\)\];/);
   assert.equal(occurrences(app, "settleFlipStreak(flip);"), 2);
   assert.match(app, /function makeFlipSheet[\s\S]*?const flip = src\.cloneNode\(true\);\s*settleFlipStreak\(flip\);/);
   assert.match(app, /function turnPageSheet[\s\S]*?const flip = card\.cloneNode\(true\);\s*settleFlipStreak\(flip\);/);
