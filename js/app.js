@@ -3699,7 +3699,7 @@ function unlock(id) {
 }
 
 /* ---------- Charms held behind a sealed Daily ----------
-   Every charm a Daily earns while its result is sealed waits for the tear, the way perfect-daily
+   Every charm (and polaroid) a Daily's ending earns while its result is sealed waits for the tear, the way perfect-daily
    always has. The toast was already held back, but the charm itself was saved, so the Charms page
    (and the next results recap) said 13/13 or 0/13 before the player had chosen to look. Held ids
    ride on that day's saved result, so a page left sealed keeps them across a reload, and they are
@@ -3707,6 +3707,9 @@ function unlock(id) {
    or by reopening a day whose seal has since gone (showDailyResult). Nothing is lost: a held
    charm is earned the moment its day is looked at, and every one is winnable again anyway. */
 let dailySealHeld = [];   // this run's held ids, until its result is saved and can carry them
+// A held polaroid rides in the same list as the charms, marked so the release knows which door
+// it goes back through. No charm id can start with it: ids are kebab-case.
+const HELD_POLAROID = "polaroid:";
 // Up only while a sealed Daily's endGame is folding the run: the charms read off its pages. One
 // earned afterwards on the sealed page (opening Settings over it, say) says nothing about the score.
 let dailySealHolding = false;
@@ -3729,10 +3732,10 @@ function releaseSealedDailyCharms(day = null) {
     saveDailyResult(d, rest);
     // A day that is not the page on screen has no recap to join, and three of them across
     // different days must not count as three off one run (All At Once).
-    const was = newlyUnlocked;
-    if (elsewhere) newlyUnlocked = [];
-    held.forEach((id) => unlock(id));
-    if (elsewhere) newlyUnlocked = was;
+    const was = newlyUnlocked, wasFound = newlyFound;
+    if (elsewhere) { newlyUnlocked = []; newlyFound = []; }
+    held.forEach((id) => id.startsWith(HELD_POLAROID) ? earnPolaroid(id.slice(HELD_POLAROID.length)) : unlock(id));
+    if (elsewhere) { newlyUnlocked = was; newlyFound = wasFound; }
   }
   if (day === null || day === dailyRunDate) dailySealHeld = [];
 }
@@ -6441,6 +6444,9 @@ function earnPolaroid(id) {
   if (!p) return false;
   const earned = loadKeepsakes();
   if (earned[id]) return false;                      // already have it
+  // A sealed Daily's ending holds its polaroids with its charms (see holdSealedCharm): three
+  // timeouts, three word-perfect lines, a song landed, each is the score in another form.
+  if (dailySealHolding && dailyResultIsSealed()) { holdSealedCharm(HELD_POLAROID + id); return false; }
   earned[id] = new Date().toISOString();
   saveKeepsakes(earned);
   newlyFound.push({ kind: "polaroid", id });
