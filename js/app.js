@@ -16336,6 +16336,7 @@ function buildCardMeta() {
   let headline = [];
   let footer = dateLabel + " · " + timeLabel + " · swiftassociation.com";
   let title = "Classic Game";
+  let dailyDate = "";
   let darkRun = false;            // a dark side signs the card in its own violet ink
   // A card that prints a full strand is a perfect card, and its headline is pressed in foil.
   let perfect = false;
@@ -16417,16 +16418,14 @@ function buildCardMeta() {
       headline = [{ v: ch.score + "/" + ch.total, l: ch.won ? "defeated" : "strung" }, chClock].filter(Boolean);
     }
   } else if (gameType === "daily") {
-    // A daily is the one card two players can hold side by side, so it is titled with its date
-    // (the day the puzzle belongs to, not the day the button was pressed), and the footer drops
-    // the date it would only repeat.
+    // Stamp the puzzle day even when an old Daily is reopened. Everyone plays
+    // the same rules, so the single row only reports what this player earned.
     const hidden = dailyResultIsSealed();
-    const day = new Date((dailyRunDate || dateKey) + "T00:00:00")
-      .toLocaleDateString("en-US", { month: "long", day: "numeric" });
-    title = day + "'s Daily Challenge" + (hidden ? ", sealed" : "");
-    headline = hidden ? [{ v: "?", l: "strung" }] : [strung(correct, TOTAL_ROUNDS), clock].filter(Boolean);
-    stats.push({ v: currentMode.label, l: "difficulty" });
-    if (verseBonus > 0 && !hidden) stats.push({ v: "+" + verseBonus, l: "verse bonus" });
+    dailyDate = new Date((dailyRunDate || dateKey) + "T00:00:00")
+      .toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+    title = hidden ? "Daily Challenge, sealed" : "Daily Challenge";
+    headline = hidden ? [{ v: "?", l: "strung" }] : [strung(score, TOTAL_ROUNDS), clock].filter(Boolean);
+    if (!hidden && verseBonus > 0) headline.push({ v: "+" + verseBonus, l: "verse bonus", bonus: true });
     footer = "swiftassociation.com";
   } else {
     // classic and the other fixed 13-round pages
@@ -16436,15 +16435,16 @@ function buildCardMeta() {
     if (verseBonus > 0) stats.push({ v: "+" + verseBonus, l: "verse bonus" });
   }
 
-  // Hint use is part of how the result was achieved, including when the honest count is zero.
-  // Keep it on every bracelet card rather than only hinted records, so a saved image never
-  // leaves the player guessing whether no hints were used or the information was omitted.
-  stats.push({ v: String(hintsUsed), l: hintsUsed === 1 ? "hint used" : "hints used" });
+  // Daily disables hints. Keep the explicit zero on other cards.
+  if (!dailyDate) stats.push({ v: String(hintsUsed), l: hintsUsed === 1 ? "hint used" : "hints used" });
 
   const name = (settings.playerName || "").trim();
   return {
     kicker: "Swift to the Song Association",
     title,
+    dailyDate,
+    tape: dailyDate ? settings.masteryTape : "",
+    night: document.documentElement.dataset.theme === "dark",
     braceletMarkup: $("resultBracelet").innerHTML,
     headline,
     stats: stats.slice(0, 6),

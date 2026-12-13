@@ -14,6 +14,8 @@
 // written straight into the card's <style> — otherwise the typewriter/handwriting
 // text silently falls back to a system font in the exported PNG.
 
+import { TAPE_PRINTS } from "./tapeprints.js";
+
 const FONT_FILES = [
   { family: "Caveat",        weight: "400 700", style: "normal", file: "fonts/caveat-latin.woff2" },
   { family: "Courier Prime", weight: "400",     style: "normal", file: "fonts/courierprime-400-latin.woff2" },
@@ -131,7 +133,7 @@ function eclipseMark(cx, cy, size, fill) {
 // is the colour washed through the strip — kraft by default, the game's own colour when
 // a bonus sleeve pins itself down.
 const TORN_TAPE = [[5,0],[96,0],[91,20],[97,40],[88,60],[96,80],[90,100],[8,100],[4,80],[10,60],[3,40],[7,20]];
-export function washiTape(x, y, w, h, rot, idx, tint = "rgba(201,178,122,0.42)") {
+export function washiTape(x, y, w, h, rot, idx, tint = "rgba(201,178,122,0.42)", printed = false) {
   const poly = TORN_TAPE.map(([px, py]) => `${(px / 100 * w).toFixed(1)},${(py / 100 * h).toFixed(1)}`).join(" ");
   const clip = `tapeClip${idx}`;
   return `<g transform="translate(${x} ${y}) rotate(${rot})" filter="url(#tapeShadow)">` +
@@ -139,6 +141,7 @@ export function washiTape(x, y, w, h, rot, idx, tint = "rgba(201,178,122,0.42)")
     `<polygon points="${poly}" fill="rgba(252,248,238,0.72)"/>` +
     `<polygon points="${poly}" fill="${tint}"/>` +
     `<rect width="${w}" height="${h}" fill="url(#tapeFibre)" clip-path="url(#${clip})"/>` +
+    (printed ? `<rect width="${w}" height="${h}" fill="url(#dailyPrint)" clip-path="url(#${clip})"/>` : "") +
     `<rect width="${w}" height="${h}" fill="url(#tapeSheen)" clip-path="url(#${clip})"/>` +
   `</g>`;
 }
@@ -173,7 +176,28 @@ const FOIL_DEF =
     `<stop offset="1" stop-color="#93670f"/>` +
   `</linearGradient>`;
 
+// The card's tape has a frosted cream base even at night. Use the same day
+// tiles as the Mastery rolls, centring the single staff in the visible strip.
+function dailyTapePattern(layer) {
+  if (!layer) return "";
+  const { w, h, svg, repeat } = layer;
+  const staff = repeat === "repeat-x";
+  return `<pattern id="dailyPrint" patternUnits="userSpaceOnUse" width="${w}" height="${staff ? 30 : h}">` +
+    `<g transform="translate(0 ${staff ? 19 - h / 2 : 0})">${svg}</g></pattern>`;
+}
+
+function dailyStamp(date, night) {
+  const ink = night ? "#f29485" : "#a3483d";
+  const text = date.toUpperCase();
+  // Allow for September and two-digit days without crowding the stamp border.
+  const size = Math.min(20, Math.floor((218 - text.length) / (0.6 * text.length)));
+  return `<g transform="translate(591 86) rotate(-5)" fill="${ink}" opacity=".91">` +
+    `<rect x="-119" y="-22" width="238" height="44" rx="3" stroke="${ink}" stroke-width="2" fill="none"/>` +
+    `<text font-family="Courier Prime" font-size="${size}" font-weight="700" letter-spacing="1" text-anchor="middle" y="6">${esc(text)}</text></g>`;
+}
+
 export function buildCardSVG(meta, fontCss) {
+  const daily = !!meta.dailyDate;
   const v = meta.vars;
   const W = 760;
   const marginX = 54;                       // the red margin rule
@@ -206,10 +230,8 @@ export function buildCardSVG(meta, fontCss) {
   // Four facts fit on one ruled line. A run can honestly need five or six now that its
   // difficulty and hint use travel with the bracelet, so those cards use two balanced
   // rows instead of silently dropping the last facts or squeezing album names into slivers.
-  // A card can also lift one or two facts out as a headline (the Daily's score and clock,
-  // the two numbers people compare on a shared day). They are set large on their own line,
-  // and the ordinary chips drop to a smaller second rank beneath them.
-  const headline = (meta.headline || []).slice(0, 2);
+  // Daily has one row, with an optional third column for the verse bonus.
+  const headline = (meta.headline || []).slice(0, daily ? 3 : 2);
   const stats = (meta.stats || []).slice(0, 6);
   const divY = by + bh + 24;
   const heroY = divY + 84;
@@ -220,7 +242,7 @@ export function buildCardSVG(meta, fontCss) {
     ? [Math.ceil(stats.length / 2), Math.floor(stats.length / 2)]
     : [stats.length];
   const statRowGap = headline.length ? 50 : 58;
-  const H = Math.round(sy + (headline.length ? 137 : 116) + (rowSizes.length - 1) * statRowGap);
+  const H = Math.round(sy + (daily ? 77 : headline.length ? 137 : 116) + (rowSizes.length - 1) * statRowGap);
 
   // faint ruled feint across the page
   let rules = "";
@@ -232,13 +254,11 @@ export function buildCardSVG(meta, fontCss) {
   // a name clipped to "Vanishing W…" fails at the one job the chip has. So the ink shrinks
   // to fit its column first, to two thirds of its size, and only a value still too long after
   // that is trimmed. Numbers, which fit at full size, are untouched.
-  // The values are written in the house ink, the title's pen, whatever the page was washed in:
-  // they used to wear the era accent, and endGame rolls a random finale era, so the same score
-  // came out gold one run and navy the next. Gold now means one thing. A perfect run's headline
-  // is pressed in foil, a still frame of the shimmer on the results page's 13/13, and the
-  // smaller chips beneath it stay in ink so the foil is the card's one bright thing.
+  // Fixed inks keep the result independent of the randomly chosen finale era.
   const ink = v.ink;
-  const headInk = meta.perfect ? "url(#cardFoil)" : ink;
+  const pen = daily ? (meta.night ? "#a5bff3" : "#304e82") : ink;
+  const headInk = meta.perfect ? "url(#cardFoil)" : pen;
+  const bonusInk = meta.night ? "#e2b65a" : "#996716";
   const chip = (s, cx, y, colW, full, dy, fill = ink) => {
     const raw = s.v == null ? "" : String(s.v);
     const floor = Math.round(full * 0.66);
@@ -254,7 +274,8 @@ export function buildCardSVG(meta, fontCss) {
   let statSvg = "";
   headline.forEach((s, col) => {
     const colW = contentW / headline.length;
-    statSvg += chip(s, +(contentL + colW * (col + 0.5)).toFixed(1), heroY, colW, 76, 26, headInk);
+    statSvg += chip(s, +(contentL + colW * (col + 0.5)).toFixed(1), heroY, colW,
+      s.bonus ? 66 : 76, 26, s.bonus ? bonusInk : headInk);
   });
   let statIndex = 0;
   rowSizes.forEach((rowSize, rowIndex) => {
@@ -287,7 +308,7 @@ export function buildCardSVG(meta, fontCss) {
   // The footer carries the date, the time and the domain, and the domain is the half a
   // trimmed line loses. So under a long signature it sets itself smaller rather than shorter,
   // down to 9.5px, and only then gives up characters.
-  let footerSize = 12;
+  let footerSize = daily ? 14 : 12;
   const footerAt = (px) => `${px}px "Courier Prime", monospace`;
   const footerRaw = String(meta.footer || "");
   while (footerSize > 9.5 &&
@@ -323,7 +344,10 @@ export function buildCardSVG(meta, fontCss) {
       `<text x="${x + 16}" y="54" font-family="Courier Prime" font-weight="700" font-size="11"` +
       ` letter-spacing="1.5" fill="${DARK_INK}">DARK SIDE</text>`;
   }
-  const tapeTint = meta.dark ? "rgba(122,75,176,0.34)" : undefined;
+  const print = daily && TAPE_PRINTS[meta.tape];
+  const pattern = dailyTapePattern(print?.layers?.[0]);
+  const tapeTint = meta.dark ? "rgba(122,75,176,0.34)"
+    : print?.ground ? `rgba(201,178,122,${print.ground.day[0] / 100})` : undefined;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">` +
     `<defs><style>${fontCss}` +
@@ -340,15 +364,16 @@ export function buildCardSVG(meta, fontCss) {
       `.b-skull-line{fill:none;stroke:var(--ink-soft);stroke-linecap:round;opacity:.75}` +
     `</style>` +
     // washi-tape surface bits, mirroring styles.css .nav-tape (sheen + fibre + torn-edge shadow)
-    TAPE_DEFS + (meta.perfect ? FOIL_DEF : "") + `</defs>` +
+    TAPE_DEFS + pattern + (meta.perfect ? FOIL_DEF : "") + `</defs>` +
     `<rect width="${W}" height="${H}" fill="${v.paper}"/>` +
     rules +
     `<line x1="${marginX}" y1="0" x2="${marginX}" y2="${H}" stroke="${v.margin}" stroke-width="2"/>` +
     `<text x="${contentL}" y="54" font-family="Courier Prime" font-weight="700" font-size="12" letter-spacing="2.6" fill="${v.inkSoft}">${esc(kicker)}</text>` +
     darkBadge +
     `<text x="${contentL}" y="112" font-family="Caveat" font-weight="700" font-size="46" fill="${v.ink}">${esc(title)}</text>` +
+    (daily ? dailyStamp(meta.dailyDate, meta.night) : "") +
     strand + divider + statSvg + sig + footer +
-    washiTape(80, -9, 104, 30, -4, 0, tapeTint) + washiTape(W - 190, -9, 104, 30, 3, 1, tapeTint) +
+    washiTape(80, -9, 104, 30, -4, 0, tapeTint, !!pattern) + washiTape(W - 190, -9, 104, 30, 3, 1, tapeTint, !!pattern) +
   `</svg>`;
 }
 
