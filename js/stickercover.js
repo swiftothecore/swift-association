@@ -496,12 +496,14 @@ function boot() {
   const loading = document.getElementById("loading");
   if (!loading) return;
 
-  // Getting the timing right here is most of the work. At DOMContentLoaded the start screen
-  // has not been activated yet, so the cover is display:none and cannot be measured; it
-  // becomes measurable a beat later, and revealNotebook opens it again as soon as the song
-  // data has loaded. The stickers have to be on the board inside that window, because that is
-  // both when the player sees the closed cover AND when revealNotebook deep-clones it into the
-  // page-turn sheet. Miss it and they neither show nor ride the notebook open.
+  // Getting the timing right here is most of the work. The start screen is active in the
+  // markup, so the cover usually measures at once, but one that is not laid out yet only
+  // becomes measurable a beat later, and revealNotebook opens it as soon as the song data has
+  // loaded. The stickers have to be on the board inside that window, because that is both when
+  // the player sees the closed cover AND when revealNotebook deep-clones it into the page-turn
+  // sheet. Miss it and they neither show nor ride the notebook open. (The first frame does not
+  // wait for this: the desk memory in index.html has already laid last visit's stickers, and
+  // this places the same ones over them.)
   //
   // So: poll until it measures, then place once. A ResizeObserver alone is not enough. It
   // coalesces, so on a warm load the whole activate-then-open sequence can finish before its

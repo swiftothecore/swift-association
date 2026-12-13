@@ -86,6 +86,7 @@ import { drawRandom, poolSummary } from "./random.js";
 import { POLAROIDS, POLAROID_BY_ID } from "./polaroidlist.js";
 import { dealPrint, sheetStage, creaseSvg, deskHangerSVG, smooth } from "./deskprint.js";
 import { laySnowCaps, clearSnowCaps, snowCapsStale } from "./snowcap.js";
+import { rememberDesk } from "./deskmemory.js";
 import { startSnowfall, stopSnowfall } from "./snowfall.js";
 import { albumDots, hasTone } from "./albumdots.js";
 import { STICKERS, STICKER_BY_ID, stickerArt } from "./stickers.js";
@@ -717,6 +718,7 @@ function applySettings() {
   paintCoverRibbon();  // the bookmark wears the player's era, once they have named one
   document.querySelectorAll(".chall-curtain-card").forEach(settleCurtainCard);
   window.dispatchEvent(new CustomEvent("desk:refresh"));
+  rememberDeskSoon();
 }
 
 // The bookmark ribbon on the closed cover. Red is the notebook's own silk, so no favourite
@@ -969,8 +971,36 @@ function refreshSnowCaps(opts = {}) {
     snowCapPending = null;
     const day = snowCapDay();
     if (day) laySnowCaps(day, { settle }); else clearSnowCaps();
+    rememberDeskSoon();
   }, 0));
 }
+
+/* ---------- The desk memory ----------
+   The front page as it stands, written down so the next load can lay it before its first paint
+   (js/deskmemory.js, and the script just before #startContent in index.html). Asked for after
+   anything that changes the desk has settled, and written only while the front page is up and
+   at rest: a copy taken mid-turn, mid-run, under a modal or scrolled would be laid back as a
+   frozen frame of that moment. The snow is the last thing to land, so a write waits out a lay
+   in progress, and a short delay folds a burst of asks into one write. */
+let deskMemoryTimer = null;
+function deskAtRest() {
+  const body = document.body, start = screens.start;
+  return !!start && start.classList.contains("active") && !start.classList.contains("is-booting") &&
+    !body.classList.contains("in-game") && !body.classList.contains("modal-open") &&
+    !activePageTurn && !deskOpening && !deskEasing && !snowCapPending &&
+    window.scrollX === 0 && window.scrollY === 0 && !document.querySelector(".page-flip-sheet");
+}
+function rememberDeskNow() {
+  if (!deskAtRest()) return null;
+  return rememberDesk({ fresh: { ".di-mug .mg-bubbles": freshMugRaft } });
+}
+function rememberDeskSoon() {
+  clearTimeout(deskMemoryTimer);
+  deskMemoryTimer = setTimeout(rememberDeskNow, 1200);
+}
+// and once more as the tab is put away, which is the desk the player last looked at
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") rememberDeskNow(); });
+window.addEventListener("pagehide", rememberDeskNow);
 
 /* ---------- Autumn leaves ---------- */
 // The snowfall's seasonal sibling on the same rAF machinery: a full-viewport canvas of leaves
@@ -6631,6 +6661,7 @@ function updateKeepsakesNav() {
     gear.setAttribute("aria-label", label);
     gear.setAttribute("title", label);
   }
+  rememberDeskSoon();
 }
 
 // The drawer is a drying line, the way a darkroom hangs its prints: each row of the wall is a
@@ -6882,7 +6913,7 @@ function deskPlaceBall() {
 // once, which is why this can hang off every screen change. It does nothing during a run.
 async function renderDeskPrint(force = false) {
   if (!deskWired || deskOpening || document.body.classList.contains("in-game")) return;
-  if (!deskShows()) { document.body.removeAttribute("data-desk-print"); closeDeskMenu(); deskShown = ""; return; }
+  if (!deskShows()) { document.body.removeAttribute("data-desk-print"); closeDeskMenu(); deskShown = ""; dropDeskGhost(); return; }
   // Fetch whatever this desk could be about to show before working out what it shows: the
   // polaroids' pictures once one is owned, and the day prints on a marked day once the ball is
   // open. Then start again from the top, since the page may have moved on while it waited.
@@ -6898,6 +6929,7 @@ async function renderDeskPrint(force = false) {
   const renderId = ++deskRenderId;
   if (now.phase === "out") {
     deskStage?.clear();
+    dropDeskGhost();
     const p = now.dated ? now.todays : POLAROID_BY_ID[now.id];
     print.innerHTML = !p ? "" : now.dated
       ? polaroidHTML(null, p.name, { keepsake: true, state: "developed", art: p.art, sub: p.sub, tilt: 0, tape: false })
@@ -6913,7 +6945,17 @@ async function renderDeskPrint(force = false) {
   await deskStage.face({ art: p?.art, name: p?.name, sub: p?.sub, level: now.level });
   if (renderId !== deskRenderId || deskOpening) return;
   deskStage.pose(now.phase === "ready" && loadDeskPrint().eased ? DESK_HALF_OPEN : 0);
+  dropDeskGhost();   // the same task as the pose that replaced it, so no frame shows neither
   deskEaseBall(now);
+  rememberDeskSoon();
+}
+// The desk memory lays the crushed ball back as a picture behind its empty canvas until the real
+// one is drawn (index.html, the "sheet" part); this takes the picture away.
+function dropDeskGhost() {
+  const cv = $("deskSheet");
+  if (!cv || !cv.hasAttribute("data-desk-ghost")) return;
+  cv.removeAttribute("data-desk-ghost");
+  for (const k of ["background-image", "background-repeat", "background-position", "background-size"]) cv.style.removeProperty(k);
 }
 // The ball's one movement before it is opened: when the fifth polaroid is in, it eases half open,
 // once, and stays there. Only on the front page and only in a visible tab, so it is seen if it can
@@ -18677,6 +18719,7 @@ function renderDeskLyric(key = todayKey(), forced = null) {
   host.style.setProperty("--slip-w", W + "px");   // styles.css slides it right by this
   host.innerHTML = svg;
   deskLyric.shown = { ...dealt, key, index: deskLyric.days.indexOf(dealt.pick) };
+  rememberDeskSoon();
 }
 function refreshDateSurfaces() {
   shownDayKey = todayKey();   // whatever moved the date, the page is now showing THIS day
@@ -31324,23 +31367,49 @@ function drawMugBubble(bubble) {
   bubble.style.setProperty("--bdd", `${(-mugRand(0, dur)).toFixed(1)}s`);
 }
 
-// Lay a fresh raft. The clumps are redrawn too, so it is the SHAPE of the gathering that
-// changes between loads and not merely which bubbles are in it.
-function seedMugRaft(svg) {
-  const layer = svg && svg.querySelector(".mg-bubbles");
-  if (!layer) return;
-  mugRaftClumps = Array.from({ length: MUG_RAFT_CLUMPS }, (unused, i) => {
+function dealMugClumps() {
+  return Array.from({ length: MUG_RAFT_CLUMPS }, (unused, i) => {
     const angle = MUG_RAFT_ARC.from + (MUG_RAFT_ARC.to - MUG_RAFT_ARC.from) * ((i + mugRand(0.12, 0.88)) / MUG_RAFT_CLUMPS);
     const reach = mugRand(MUG_RAFT_RING.near, MUG_RAFT_RING.far);
     return { x: MUG_BREW.x + Math.cos(angle) * reach, y: MUG_BREW.y + Math.sin(angle) * reach,
              spread: mugRand(3.4, 7), share: mugRand(0.35, 1) ** 2 };
   });
-  // The skin inside the group is what a pop scales: the group itself is busy wandering, and a
-  // transform written there would be overwritten by the drift on the very next frame.
+}
+// Fill a layer with a new raft round the current clumps. The skin inside the group is what a pop
+// scales: the group itself is busy wandering, and a transform written there would be overwritten
+// by the drift on the very next frame.
+function fillMugRaft(layer) {
   layer.innerHTML = Array.from({ length: MUG_RAFT_SIZE }, () => `
         <g class="mg-bubble"><g class="mg-bubble-skin"><circle class="mg-bubble-body"/><circle class="mg-bubble-lit" fill="#ffffff"/></g></g>`).join("");
   layer.querySelectorAll(".mg-bubble").forEach(drawMugBubble);
+}
+
+// Lay a fresh raft. The clumps are redrawn too, so it is the SHAPE of the gathering that
+// changes between loads and not merely which bubbles are in it. The fresh raft is usually dealt
+// on the load BEFORE, though: the desk memory keeps a new one for the next load (freshMugRaft),
+// laid in before the first paint with its clumps on it, and this only takes it up. Dealing it
+// here instead would swap the bubbles in the cup a beat after the page appeared.
+function seedMugRaft(svg) {
+  const layer = svg && svg.querySelector(".mg-bubbles");
+  if (!layer) return;
+  let kept = null;
+  try { kept = layer.dataset.clumps && JSON.parse(layer.dataset.clumps); } catch (e) { /* deal anew */ }
+  delete layer.dataset.clumps;
+  if (Array.isArray(kept) && kept.length && layer.querySelector(".mg-bubble")) mugRaftClumps = kept;
+  else { mugRaftClumps = dealMugClumps(); fillMugRaft(layer); }
   scheduleMugPop(layer);
+}
+// The next load's raft, dealt off the page so the cup in front of the player is left alone.
+function freshMugRaft() {
+  const live = document.querySelector(".di-mug .mg-bubbles");
+  if (!live) return null;
+  const keep = mugRaftClumps, layer = live.cloneNode(false);
+  try {
+    mugRaftClumps = dealMugClumps();
+    fillMugRaft(layer);
+    layer.dataset.clumps = JSON.stringify(mugRaftClumps);
+    return layer.outerHTML;
+  } finally { mugRaftClumps = keep; }
 }
 
 // One bubble gives up, and a new one takes its place. Nothing is added or removed: the same

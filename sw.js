@@ -42,7 +42,7 @@
  * Paths are relative so the worker works at the site root (swiftassociation.com)
  * and under any project subpath, without hardcoding the origin.
  */
-const CACHE = "stta-v915";
+const CACHE = "stta-v916";
 const GUEST_CACHE = "stta-guests";
 const guestRoot = new URL("data/guests/", self.registration.scope);
 const isGuest = (url) => url.origin === guestRoot.origin &&
@@ -184,6 +184,7 @@ const ASSETS = [
   // the cover is the first thing drawn on a cold start, so a missing half of this pair
   // breaks the load screen itself.
   "js/stickercover.js",
+  "js/deskmemory.js",
   "js/stickerselection.js",
   // The generated tab icon, drawn in the Album Focus ink. Wanted on a cold start for the same
   // reason as the cover: applySettings swaps the <link> on the first paint, and without this the

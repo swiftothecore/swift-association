@@ -870,6 +870,20 @@ export function initDev(api) {
           await Promise.all((await caches.keys()).map((k) => caches.delete(k)));
           location.reload();
         }, "warn")),
+    // The desk memory (js/deskmemory.js) is the other thing that decides what the first frame
+    // shows: last visit's finished desk, laid back before the modules run. "desk memory" says
+    // what is held and whether this load laid it; "forget" makes the next load start bare.
+    row(btn("desk memory", () => {
+          const boot = window.__deskBoot;
+          const raw = boot && localStorage.getItem(boot.KEY);
+          if (!raw) { swBox.textContent = "desk memory: nothing held"; return; }
+          const m = JSON.parse(raw);
+          const parts = (m.parts || []).filter(Boolean).map((p) => p.sel + (p.html ? ` ${(p.html.length / 1024).toFixed(1)}k` : p.src ? " picture" : ""));
+          swBox.textContent = `desk memory: ${(raw.length / 1024).toFixed(0)}k, written ${m.day} at ${m.view}\n` +
+            `this load: ${boot.memo ? (boot.memo.day === boot.day ? "laid all of it" : "laid the lasting parts (another day)") : "laid nothing (none, or another size or theme)"}\n` +
+            `${(m.snow || []).length} snow pictures · ${parts.join(" · ")}`;
+        }),
+        btn("forget", () => { localStorage.removeItem(window.__deskBoot?.KEY || "swiftSongAssociation.deskMemory"); toast("desk memory forgotten: the next load starts bare"); })),
     swBox));
 
   // ---- Flip profiler ----------------------------------------------------------

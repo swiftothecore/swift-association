@@ -85,6 +85,18 @@ if (location.pathname.endsWith('/index.html')) {
 <link rel="preload" href="fonts/courierprime-400-latin.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="preload" href="fonts/courierprime-700-latin.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="preload" href="fonts/courierprime-italic-latin.woff2" as="font" type="font/woff2" crossorigin />
+<!-- Hold the first paint until the desk memory has been laid (the script that calls
+     __deskBoot.lay("desk") sits just before #startContent). Without it Chrome paints the page
+     half-parsed, the desk props and nothing above them, and then the rest arrives a frame later.
+     Browsers that do not know rel=expect ignore it and paint as they always have. -->
+<link rel="expect" href="#startContent" blocking="render" />
+<!-- The desk's wood is a background image, and a background is only asked for once the page's
+     style is first worked out, which the hold above pushes later still. Ask for it now, the
+     one each screen will wear (the media queries are the body rules in styles.css), so the
+     grain is in hand for the first paint instead of arriving on a flat tan desk after it. -->
+<link rel="preload" href="textures/oak-figure.svg" as="image" type="image/svg+xml" media="(min-width: 701px) and (not (pointer: coarse))" />
+<link rel="preload" href="textures/oak-tablet.webp" as="image" type="image/webp" media="(min-width: 701px) and (pointer: coarse)" />
+<link rel="preload" href="textures/oak-phone.webp" as="image" type="image/webp" media="(max-width: 700px)" />
   <link rel="stylesheet" href="ink.css" />
   <link rel="stylesheet" href="styles.css?v=84" />
 <!-- Umami visitor counts: cookieless, no personal data. data-domains keeps local previews out of
@@ -2456,6 +2468,173 @@ if (location.pathname.endsWith('/index.html')) {
         <span class="nb-open-tab-word">open</span>
       </button>
     </div>
+    <!-- Everything the desk memory holds has been parsed by here. -->
+<script>
+/* THE DESK AS IT WAS LEFT. Most of what lies on the desk is finished by JavaScript: the day's
+   song dubbed onto the cassette and spilled in beads, the floss dyed to it, the calendar, the
+   lyric slip, the print, the snow, the stickers on the cover, the mode readout. All of that
+   waits on the modules, and most of it on the song data too, so the first frame used to be the
+   bare drawings and the finished desk arrived in pieces after it. js/deskmemory.js writes the
+   front page down as it stood whenever it settles, and this lays that copy back before the
+   first paint. The modules then draw the same thing over it, so nothing visibly moves.
+
+   PARTS is the one list of what is kept: [selector, kind, tier, ready]. The saver walks this
+   same list (window.__deskBoot.parts), so a part is added here and nowhere else.
+     outer  the element's whole markup, swapped in only if the served markup is unchanged
+            (its hash is taken here, before anything touches it, and the saver files it)
+     attrs  named attributes; `ready` lists them
+     props  named custom properties of the element's inline style; `ready` lists them
+     add    markup that JS appended inside the selector, put back the same way
+     sheet  a canvas's bitmap, laid as its background until the real one is drawn
+   A "day" part is only laid on the day it was written; a "keep" part on any day. Everything
+   also needs the same window size, pixel density and theme, since the snow and the stickers are
+   placed in pixels. `ready` (for outer/add/sheet) is a selector that must match the document
+   when the saver runs, so a half-drawn part is never written down.
+
+   It runs here, after the cover and before the board, because everything it lays has been
+   parsed by now, and one script rather than two keeps the parser from stopping early: an
+   inline script is a place the browser may pause to paint, and a pause at the top of <body>
+   painted the bare wood with nothing on it. <link rel="expect"> in <head> holds the first
+   paint until #startContent, just below, so in Chrome nothing is shown before this has run.
+
+   The weather button needs no copy: it depends only on the date and two settings, so it is
+   worked out here exactly as paintWeatherGear does in js/app.js. Keep the two in step. */
+(function () {
+  var boot = window.__deskBoot = { base: {}, memo: null };
+  boot.KEY = "swiftSongAssociation.deskMemory";
+  boot.parts = [
+    ["html", "props", "keep", "--cover-ribbon"],
+    ["body", "attrs", "keep", "data-reduce-motion data-anim-speed data-text-size data-desk-density data-desk-hide data-reduced-flashing data-contrast data-paper data-ink data-gild style"],
+    ["body", "attrs", "day", "data-desk-print"],
+    ["#soundGear", "attrs", "keep", "data-on aria-pressed title"],
+    ["#keepsakesGear", "attrs", "keep", "aria-label title"],
+    ["#settingsGear", "attrs", "keep", "aria-label title"],
+    ["#keepsakesGear .js-keepsakes-count", "outer", "keep", ""],
+    ["#settingsGear .js-keepsakes-count", "outer", "keep", ""],
+    ["#tagline", "outer", "keep", ""],
+    ["#loading .nb-cover", "add", "keep", "#loading .cover-stickers"],
+    [".di-mug .mg-bubbles", "outer", "keep", ""],
+    [".di-mug", "attrs", "day", "style"],
+    [".di-calendar svg", "outer", "day", ".di-calendar .cal-days text"],
+    [".di-cassette svg", "outer", "day", ".di-cassette svg.is-dubbed"],
+    [".di-beads-r svg", "outer", "day", ".di-beads-r svg.is-spilled"],
+    [".di-floss svg", "outer", "day", ".di-beads-r svg.is-spilled"],
+    [".di-lyric", "outer", "day", ".di-lyric svg"],
+    ["#deskPrint", "outer", "day", "body[data-desk-print]"],
+    ["#deskSheet", "sheet", "day", "body[data-desk-print=film] #deskSheet[width], body[data-desk-print=ready] #deskSheet[width]"]
+  ];
+  boot.hash = function (s) {
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return (h >>> 0).toString(36) + "." + s.length;
+  };
+  boot.view = function () {
+    return innerWidth + "x" + innerHeight + "@" + Math.round((window.devicePixelRatio || 1) * 100) / 100 +
+      ":" + document.documentElement.getAttribute("data-theme");
+  };
+  var settings = {};
+  try { settings = JSON.parse(localStorage.getItem("swiftSongAssociation.settings")) || {}; } catch (e) {}
+  // settingsTodayKey (js/storage.js), which the saver stamps the copy with
+  var day = new Date().toLocaleDateString("en-CA");
+  try { if (settings.timezone && settings.timezone !== "auto") day = new Date().toLocaleDateString("en-CA", { timeZone: settings.timezone }); } catch (e) {}
+  boot.day = day;
+  try {
+    var memo = JSON.parse(localStorage.getItem(boot.KEY));
+    if (memo && memo.v === 1 && memo.view === boot.view()) boot.memo = memo;
+  } catch (e) {}
+
+  // Lay every part: <html> and <body> first, whose attributes decide the layout, then the rest.
+  boot.lay = function (stage) {
+    var memo = boot.memo, today = memo && memo.day === day;
+    boot.parts.forEach(function (p, i) {
+      var sel = p[0], kind = p[1];
+      if ((sel === "html" || sel === "body") !== (stage === "root")) return;
+      var el = document.querySelector(sel);
+      if (!el) return;
+      if (kind === "outer" || kind === "add") boot.base[sel] = boot.hash(el.outerHTML);
+      var got = memo && memo.parts && memo.parts[i];
+      if (!got || got.sel !== sel || (p[2] === "day" && !today)) return;
+      try {
+        if (kind === "attrs") {
+          for (var name in got.attrs) {
+            if (got.attrs[name] === null) el.removeAttribute(name); else el.setAttribute(name, got.attrs[name]);
+          }
+        } else if (kind === "props") {
+          for (var prop in got.props) if (got.props[prop]) el.style.setProperty(prop, got.props[prop]);
+        } else if (got.base !== boot.base[sel] && kind !== "sheet") {
+          return;   // the drawing was changed since this copy was made
+        } else if (kind === "outer") {
+          el.outerHTML = got.html;
+        } else if (kind === "add") {
+          el.insertAdjacentHTML("beforeend", got.html);
+          // the filters it is drawn through, each only if the page does not already hold it
+          // (index.html carries its own die cut for the keepsakes drawer)
+          if (got.body) {
+            var t = document.createElement("template");
+            t.innerHTML = got.body;
+            Array.prototype.slice.call(t.content.children).forEach(function (n) {
+              var ids = n.querySelectorAll("[id]");
+              for (var k = 0; k < ids.length; k++) if (document.getElementById(ids[k].id)) return;
+              document.body.appendChild(n);
+            });
+          }
+        } else if (kind === "sheet") {
+          var st = el.style;
+          st.backgroundImage = "url(" + got.src + ")";
+          st.backgroundRepeat = "no-repeat";
+          st.backgroundPosition = got.x + "px " + got.y + "px";
+          st.backgroundSize = got.w + "px " + got.h + "px";
+          el.setAttribute("data-desk-ghost", "");
+        }
+      } catch (e) {}
+    });
+    if (stage !== "root" && today && memo.snow) layGhostSnow(memo.snow);
+  };
+
+  // The settled snow, as pictures of the canvases js/snowcap.js painted, each put back where
+  // its canvas went. clearSnowCaps takes them away with the canvases when the real snow lands.
+  function layGhostSnow(list) {
+    list.forEach(function (g) {
+      var anchor = document.querySelector(g.at);
+      if (!anchor) return;
+      var img = document.createElement("img");
+      img.className = "snowcap";
+      img.alt = "";
+      img.setAttribute("aria-hidden", "true");
+      img.decoding = "sync";
+      img.style.cssText = g.css;
+      img.src = g.src;
+      if (g.how === "prepend") anchor.prepend(img);
+      else if (g.how === "append") anchor.append(img);
+      else anchor.after(img);
+    });
+  }
+
+  boot.lay("root");
+  boot.lay("desk");
+  boot.laidAt = performance.now();   // the dev panel compares this with the first paint
+
+  // The weather button: on the desk only while snow or leaves are falling (weatherSeason).
+  var still = settings.reduceMotion === "on" ||
+    (settings.reduceMotion !== "off" && window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var md = day.slice(5);
+  var leaf = ["10-28", "10-29", "10-30", "10-31", "11-01", "11-02", "11-03"];   // LEAF_DAYS
+  boot.weather = still ? null : md.slice(0, 2) === "12" ? "snow" : leaf.indexOf(md) >= 0 ? "leaf" : null;
+  if (boot.weather) document.body.setAttribute("data-weather", boot.weather);
+  (function paintWeather() {
+    var b = document.getElementById("weatherGear");
+    if (!b || !boot.weather) return;
+    var on = settings.seasonalEffects !== false;
+    b.setAttribute("data-season", boot.weather);
+    b.setAttribute("data-on", on ? "true" : "false");
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    var flake = b.querySelector(".wg-flake");
+    if (flake && !on) flake.setAttribute("mask", "url(#weatherStrikeCut)");
+    var what = boot.weather === "snow" ? "Snow" : "Falling leaves";
+    b.title = on ? what + " on. Tap to stop it." : what + " off. Tap to bring it back.";
+  })();
+})();
+</script>
     <div id="startContent" style="display:none;">
       <!-- STAMPS:START -->
       <!-- The corner franking: three stamps from one issue, the album sheet and

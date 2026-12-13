@@ -562,7 +562,8 @@ function slotFor(o) {
 }
 
 export function clearSnowCaps(doc = document) {
-  doc.querySelectorAll("canvas.snowcap").forEach((c) => c.remove());
+  // and the pictures of them the desk memory lays before the first paint (index.html)
+  doc.querySelectorAll("canvas.snowcap, img.snowcap").forEach((c) => c.remove());
   laid = null;
 }
 
