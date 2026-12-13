@@ -13059,7 +13059,19 @@
      fixed ink rather than var(--ink), and at night they are taken down a stop with one
      brightness() each, the polaroid treatment, rather than repainted: the object stays lit the
      way it was drawn and its ink keeps the ratios it was written for. The tape is a sibling of
-     each dimmed object, never inside it, because no filter may reach a strip. */
+     each dimmed object, never inside it, because no filter may reach a strip. (The one
+     exception is a shadow: the staff and the clipping are cut by clip-path, which would cut
+     their own shadow off, so theirs is cast from the item and the tape casts its share.)
+
+     DEPTH COMES FROM HOW EACH THING IS MADE, NEVER FROM GRAIN LAID OVER IT. Picked from
+     scripts/stats/texture.html (2026-12-13, option D) over two versions that tiled the Records
+     papers' pulp and tooth across every piece; fibres in particular were turned down outright,
+     because on a screen they read as hair, not paper. So: card has a cut edge (the near edges
+     catch the lamp, the far ones turn away), the ticket is letterpressed, every piece sits off
+     the page on a contact line and a short soft fall, and each stock is printed the way the
+     real one is (an engineering pad's grid printed on the back, an engraved stamp's tint cut as
+     lines, the pass's security print, newsprint's other side showing through). The surfaces
+     themselves stay flat colours. Do not answer "it looks flat" with a noise tile. */
   .stp {
     --stp-pen: #2b2722; --stp-soft: #6f675a; --stp-red: #a8322e; --stp-green: #2f6340;
     display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 24px 18px; align-items: start;
@@ -13093,12 +13105,13 @@
      dashed; the date is a full-height compartment whose side rules run edge to edge. The
      shadow is a filter on .stp-ticket-lift so it follows the notches (a box-shadow traces
      the unmasked rectangle), and the lift is not the .stp-item, so no filter reaches the tape. */
-  .stp-ticket-lift { filter: drop-shadow(1px 1.5px 0 rgba(43, 39, 34, 0.13)); container: stp-ticket / inline-size; }
-  :root[data-theme="dark"] .stp-ticket-lift { filter: drop-shadow(1px 1.5px 0 rgba(0, 0, 0, 0.4)); }
+  .stp-ticket-lift { filter: drop-shadow(0 0.6px 0 rgba(43, 39, 34, 0.2)) drop-shadow(1.6px 3.4px 2.4px rgba(43, 39, 34, 0.16)); container: stp-ticket / inline-size; }
+  :root[data-theme="dark"] .stp-ticket-lift { filter: drop-shadow(0 0.6px 0 rgba(0, 0, 0, 0.5)) drop-shadow(1.2px 2.4px 1.6px rgba(0, 0, 0, 0.45)); }
   .stp-ticket {
     --stub: 92px; --notch: 8px; --tk-stock: #f0dc9c;
     --tk-rule: rgba(43, 39, 34, 0.52); --tk-rule-2: rgba(43, 39, 34, 0.24);
     position: relative; display: flex; min-height: 132px; color: var(--stp-pen); background: var(--tk-stock);
+    box-shadow: inset 1px 1px 0 rgba(255, 253, 246, 0.7), inset -1px -1px 0 rgba(43, 39, 34, 0.1);
     -webkit-mask:
       radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 0, transparent 97%, #000) top / 100% 51% no-repeat,
       radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 100%, transparent 97%, #000) bottom / 100% 51% no-repeat;
@@ -13129,6 +13142,12 @@
     box-shadow: inset 0 0 0 3px var(--tk-stock), inset 0 0 0 4px var(--tk-rule-2);
   }
   .stp-ticket-stub .stp-ticket-frame { left: 7px; right: 6px; }
+  /* letterpress: the printed type and frame are bitten into the card, the bite's lower lip
+     catching the lamp. The handwritten score sits on the card and takes none of it. */
+  .stp-ticket-frame { filter: drop-shadow(0 0.7px 0 rgba(255, 253, 246, 0.7)); }
+  .stp-ticket :is(.stp-adm, .stp-stub-no, .stp-ticket-stub b, .stp-ticket-stub span:last-child, .stp-ticket-date .m, .stp-ticket-date .y, .stp-ticket-line) {
+    text-shadow: 0 0.7px 0 rgba(255, 253, 246, 0.7), 0 -0.5px 0 rgba(43, 39, 34, 0.14);
+  }
   .stp-adm { font-family: var(--type); font-weight: 700; font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 2.2px; }
   /* a phone's ticket has no room for the whole kicker beside the date, and wrapped it stranded
      the last word; what the ticket is for outranks the ADMIT ONE that dresses it */
@@ -13197,16 +13216,16 @@
   .stp-idx {
     --row: 26px; --head: 28px;
     min-height: calc(var(--head) + 4 * var(--row) + 6px); padding: 0 12px; color: var(--stp-pen);
-    background-color: #fbf9f2;
+    background-color: #fdfbf4;
     background-image:
       linear-gradient(transparent calc(var(--head) - 1.5px), #d3878a calc(var(--head) - 1.5px), #d3878a var(--head), transparent var(--head)),
       repeating-linear-gradient(transparent 0 calc(var(--row) - 1px), #b9cde0 calc(var(--row) - 1px) var(--row));
     background-position: 0 0, 0 var(--head);
     background-size: 100% 100%, 100% calc(100% - var(--head));
     background-repeat: no-repeat;
-    box-shadow: 0 0 0 0.5px rgba(43, 39, 34, 0.12), 1px 1.5px 0 rgba(43, 39, 34, 0.13);
+    box-shadow: inset 1px 1px 0 rgba(255, 253, 246, 0.7), inset -1px -1px 0 rgba(43, 39, 34, 0.1), 0 0 0 0.5px rgba(43, 39, 34, 0.1), 0.6px 1px 0 rgba(43, 39, 34, 0.16), 1.4px 2.6px 2px rgba(43, 39, 34, 0.12);
   }
-  :root[data-theme="dark"] .stp-idx { box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.3), 1px 1.5px 0 rgba(0, 0, 0, 0.4); }
+  :root[data-theme="dark"] .stp-idx { box-shadow: inset 1px 1px 0 rgba(255, 253, 246, 0.7), inset -1px -1px 0 rgba(43, 39, 34, 0.1), 0 0 0 0.5px rgba(0, 0, 0, 0.3), 0.6px 1px 0 rgba(0, 0, 0, 0.45), 1.4px 2.6px 2px rgba(0, 0, 0, 0.35); }
   .stp-idx .stp-lab { color: var(--stp-soft); height: var(--head); line-height: 1; padding-top: 11px; box-sizing: border-box; }
   /* Each line follows one row of the ruling; a narrow card can wrap onto another row.
      The bold figure is a size up, and its inline box
@@ -13239,12 +13258,18 @@
   .stp-staff text { font-family: var(--hand); font-size: 14px; fill: var(--stp-soft); text-anchor: middle; }
   .stp-star { fill: #d9a93a; stroke: #8a6418; stroke-width: .9; stroke-linejoin: round; }
 
-  /* every game by score: pencil on a graph-paper scrap. The top padding clears the heading of
-     the corner tape's lower edge, which crossed the top of its first letter at 10px. */
+  /* every game by score: pencil on a sheet off an engineering pad, pale green, its grid printed
+     on the BACK so it shows through soft, with a heavier line every fifth square. The top
+     padding clears the heading of the corner tape's lower edge, which crossed the top of its
+     first letter at 10px. */
   .stp-graph {
-    padding: 18px 12px 8px; color: var(--stp-pen); border: 1px solid rgba(43,39,34,.14); background-color: #fbfaf5;
-    background-image: linear-gradient(rgba(70,130,160,.16) 1px, transparent 1px), linear-gradient(90deg, rgba(70,130,160,.16) 1px, transparent 1px);
-    background-size: 10px 10px;
+    padding: 18px 12px 8px; color: var(--stp-pen); background-color: #e3ead5;
+    background-image:
+      linear-gradient(rgba(46, 104, 78, .2) 1px, transparent 1px), linear-gradient(90deg, rgba(46, 104, 78, .2) 1px, transparent 1px),
+      linear-gradient(rgba(46, 104, 78, .11) 1px, transparent 1px), linear-gradient(90deg, rgba(46, 104, 78, .11) 1px, transparent 1px);
+    background-size: 50px 50px, 50px 50px, 10px 10px, 10px 10px;
+    background-position: -1px -1px;
+    box-shadow: inset 1px 1px 0 rgba(255, 253, 246, 0.42), inset -1px -1px 0 rgba(43, 39, 34, 0.06), 0 0 0 0.5px rgba(43, 39, 34, 0.12), 1px 1.8px 1.4px rgba(43, 39, 34, 0.12);
   }
   .stp-graph .stp-lab { color: var(--stp-soft); }
   .stp-graph svg { display: block; width: 100%; height: auto; margin-top: 4px; overflow: visible; }
@@ -13264,8 +13289,15 @@
      two self-hosted faces only ever shows for the beat before they load. */
   .stp-clip {
     container-type: inline-size;
-    position: relative; padding: 13px 11px 12px; color: #211f1c; background: #e9e4d8;
+    position: relative; padding: 13px 11px 12px; color: #211f1c; background-color: #e4dccb;
+    /* too thin to have an edge: cut with scissors, never quite straight, and the other side of
+       the page shows through it, as soft mirrored rows that never read as words */
+    clip-path: polygon(0.4% 0.9%, 31% 0.2%, 64% 0.8%, 99.5% 0%, 100% 34%, 99.4% 71%, 99.8% 99.6%, 62% 100%, 27% 99.3%, 0% 99.8%, 0.5% 62%, 0% 28%);
+    background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'220'%20height%3D'160'%3E%3Cfilter%20id%3D'b'%3E%3CfeGaussianBlur%20stdDeviation%3D'0.7'%2F%3E%3C%2Ffilter%3E%3Cpath%20d%3D'M4.0%206.0h7.6M14.2%206.0h6.1M22.9%206.0h24.9M50.3%206.0h17.2M70.1%206.0h27.3M114.0%206.0h10.1M126.7%206.0h28.0M157.3%206.0h24.4M184.2%206.0h25.9M4.0%2012.2h24.0M30.6%2012.2h10.0M43.3%2012.2h12.2M58.1%2012.2h23.3M84.0%2012.2h7.0M93.6%2012.2h10.4M114.0%2012.2h6.3M122.9%2012.2h6.3M131.8%2012.2h19.7M154.1%2012.2h16.9M173.6%2012.2h17.0M193.2%2012.2h22.8M4.0%2018.4h14.1M20.7%2018.4h12.1M35.4%2018.4h8.0M46.0%2018.4h20.2M68.8%2018.4h8.1M79.5%2018.4h23.1M122.0%2018.4h7.7M132.3%2018.4h11.6M146.5%2018.4h25.1M174.2%2018.4h9.9M186.6%2018.4h25.6M4.0%2024.6h16.1M22.7%2024.6h14.3M39.7%2024.6h27.6M69.9%2024.6h23.2M95.7%2024.6h8.3M114.0%2024.6h26.2M142.8%2024.6h24.3M169.7%2024.6h20.7M193.0%2024.6h22.4M4.0%2030.8h7.1M13.7%2030.8h21.4M37.7%2030.8h14.1M54.4%2030.8h20.4M77.4%2030.8h14.9M94.9%2030.8h6.8M114.0%2030.8h20.2M136.8%2030.8h16.2M155.6%2030.8h21.4M179.6%2030.8h24.2M206.5%2030.8h9.5M4.0%2037.0h11.9M18.5%2037.0h22.3M43.4%2037.0h16.2M62.1%2037.0h13.3M78.0%2037.0h8.7M89.3%2037.0h14.7M114.0%2037.0h13.8M130.4%2037.0h27.2M160.1%2037.0h17.3M180.0%2037.0h24.7M207.3%2037.0h7.0M4.0%2043.2h18.4M25.0%2043.2h23.0M50.6%2043.2h15.4M68.7%2043.2h23.8M95.1%2043.2h8.9M114.0%2043.2h24.3M140.9%2043.2h14.2M157.7%2043.2h17.4M177.8%2043.2h8.9M189.3%2043.2h24.9M12.0%2049.4h24.6M39.2%2049.4h18.0M59.9%2049.4h6.6M69.1%2049.4h16.4M88.1%2049.4h15.9M114.0%2049.4h21.2M137.8%2049.4h12.1M152.5%2049.4h10.3M165.4%2049.4h6.2M174.2%2049.4h26.9M203.7%2049.4h12.3M4.0%2055.6h6.6M13.2%2055.6h19.1M34.9%2055.6h17.5M55.0%2055.6h9.6M67.2%2055.6h17.6M87.3%2055.6h13.3M114.0%2055.6h10.9M127.5%2055.6h24.9M155.0%2055.6h24.1M181.7%2055.6h21.2M205.5%2055.6h10.5M12.0%2061.8h12.3M26.9%2061.8h12.9M42.5%2061.8h8.2M53.3%2061.8h14.7M70.6%2061.8h21.7M94.9%2061.8h9.1M114.0%2061.8h11.0M127.6%2061.8h25.4M155.6%2061.8h27.0M185.2%2061.8h26.2M4.0%2068.0h23.5M30.1%2068.0h15.9M48.6%2068.0h22.3M73.4%2068.0h16.4M92.4%2068.0h10.9M114.0%2068.0h8.8M125.4%2068.0h15.2M143.2%2068.0h14.9M160.7%2068.0h12.6M175.9%2068.0h13.8M192.3%2068.0h18.3M4.0%2074.2h9.7M16.3%2074.2h24.4M43.3%2074.2h27.4M73.3%2074.2h25.9M114.0%2074.2h27.6M144.2%2074.2h11.8M158.5%2074.2h16.3M177.5%2074.2h25.5M205.6%2074.2h10.4M4.0%2080.4h16.1M22.7%2080.4h24.2M49.4%2080.4h17.6M69.7%2080.4h21.5M93.8%2080.4h10.2M122.0%2080.4h9.7M134.3%2080.4h10.0M146.9%2080.4h13.5M162.9%2080.4h11.7M177.2%2080.4h15.1M194.9%2080.4h17.8M4.0%2086.6h21.9M28.5%2086.6h6.9M38.1%2086.6h16.6M57.3%2086.6h24.4M84.4%2086.6h19.6M114.0%2086.6h26.7M143.3%2086.6h26.1M172.0%2086.6h9.4M184.0%2086.6h8.7M195.3%2086.6h19.8M4.0%2092.8h21.9M28.5%2092.8h16.1M47.2%2092.8h15.4M65.2%2092.8h24.0M91.8%2092.8h12.2M114.0%2092.8h20.1M136.7%2092.8h11.0M150.3%2092.8h7.3M160.3%2092.8h24.5M187.4%2092.8h15.9M205.9%2092.8h10.1M4.0%2099.0h6.3M12.9%2099.0h8.7M24.3%2099.0h20.9M47.8%2099.0h27.9M78.3%2099.0h6.5M87.4%2099.0h16.6M122.0%2099.0h21.5M146.1%2099.0h12.0M160.7%2099.0h13.0M176.3%2099.0h19.2M198.1%2099.0h17.9M4.0%20105.2h8.8M15.4%20105.2h26.2M44.2%20105.2h26.3M73.1%20105.2h12.9M88.6%20105.2h6.7M97.8%20105.2h6.2M114.0%20105.2h18.3M134.9%20105.2h14.9M152.4%20105.2h9.7M164.7%20105.2h22.9M190.2%20105.2h25.8M4.0%20111.4h23.3M29.9%20111.4h22.0M54.6%20111.4h12.8M69.9%20111.4h14.8M87.3%20111.4h16.7M122.0%20111.4h21.5M146.1%20111.4h7.3M156.0%20111.4h12.8M171.4%20111.4h23.4M197.4%20111.4h8.9M208.9%20111.4h7.0M4.0%20117.6h21.1M27.7%20117.6h22.4M52.7%20117.6h11.0M66.3%20117.6h6.8M75.6%20117.6h16.5M94.8%20117.6h9.2M122.0%20117.6h13.7M138.3%20117.6h19.4M160.3%20117.6h9.4M172.3%20117.6h8.1M183.0%20117.6h13.9M199.5%20117.6h9.2M4.0%20123.8h6.6M13.2%20123.8h22.4M38.2%20123.8h10.1M50.9%20123.8h23.3M76.8%20123.8h9.9M89.2%20123.8h14.8M114.0%20123.8h19.8M136.4%20123.8h26.3M165.3%20123.8h23.7M191.6%20123.8h18.4M4.0%20130.0h6.0M12.6%20130.0h25.1M40.4%20130.0h19.1M62.0%20130.0h7.9M72.5%20130.0h20.3M95.4%20130.0h8.6M122.0%20130.0h15.1M139.7%20130.0h21.6M163.9%20130.0h8.7M175.2%20130.0h12.7M190.5%20130.0h15.2M208.3%20130.0h7.7M4.0%20136.2h26.6M33.2%20136.2h26.1M61.9%20136.2h15.6M80.1%20136.2h23.9M114.0%20136.2h10.6M127.2%20136.2h7.8M137.6%20136.2h9.5M149.6%20136.2h16.3M168.5%20136.2h16.0M187.1%20136.2h18.2M208.0%20136.2h8.0M4.0%20142.4h23.2M29.8%20142.4h24.9M57.3%20142.4h19.3M79.2%20142.4h13.2M95.0%20142.4h8.9M114.0%20142.4h8.9M125.5%20142.4h10.2M138.3%20142.4h27.6M168.5%20142.4h9.9M181.0%20142.4h15.1M198.7%20142.4h12.2M4.0%20148.6h16.4M23.0%20148.6h16.8M42.4%20148.6h7.6M52.6%20148.6h6.9M62.1%20148.6h23.9M88.6%20148.6h15.4M114.0%20148.6h14.1M130.7%20148.6h14.4M147.7%20148.6h24.3M174.6%20148.6h18.8M196.0%20148.6h16.2M4.0%20154.8h15.2M21.8%20154.8h14.0M38.3%20154.8h20.2M61.1%20154.8h6.5M70.2%20154.8h18.7M91.5%20154.8h12.5M114.0%20154.8h16.9M133.5%20154.8h13.2M149.3%20154.8h9.1M161.0%20154.8h26.6M190.2%20154.8h16.7M209.5%20154.8h6.3'%20stroke%3D'%234a443a'%20stroke-width%3D'2.6'%20opacity%3D'0.045'%20filter%3D'url(%23b)'%2F%3E%3C%2Fsvg%3E");
   }
+  /* the clipping and the staff are cut by clip-path, which would cut a shadow of their own off */
+  .stp-item:has(> .stp-clip), .stp-item:has(> .stp-staff) { filter: drop-shadow(0 0.5px 0 rgba(43, 39, 34, 0.16)) drop-shadow(1px 2px 1.4px rgba(43, 39, 34, 0.12)); }
+  :root[data-theme="dark"] :is(.stp-item:has(> .stp-clip), .stp-item:has(> .stp-staff)) { filter: drop-shadow(0 0.5px 0 rgba(0, 0, 0, 0.5)) drop-shadow(1px 2px 1.4px rgba(0, 0, 0, 0.4)); }
   .stp-mast { font-family: "UnifrakturCook", "Old English Text MT", Georgia, serif; font-weight: 700; font-size: 17.5cqi; line-height: 1; text-align: center; letter-spacing: .01em; }
   .stp-dl {
     display: flex; justify-content: space-between; gap: 6px; margin: 5px 0 7px; padding: 2px 0 1.5px;
@@ -13305,7 +13337,7 @@
   .stp-sleeve { position: relative; z-index: 1; }
   .stp-sleeve-art { box-shadow: 1px 2px 0 rgba(43,39,34,.12); }
   .stp-slip { position: relative; margin: -10px 7px 0; padding: 16px 12px 9px; color: var(--stp-pen); background: #fdfcf8;
-    box-shadow: 1px 1.5px 0 rgba(43,39,34,.14); }
+    box-shadow: inset 1px 1px 0 rgba(255, 253, 246, 0.7), inset -1px -1px 0 rgba(43, 39, 34, 0.1), 0.6px 1px 0 rgba(43, 39, 34, 0.16), 1.4px 2.6px 2px rgba(43, 39, 34, 0.12); }
   .stp-slip-n { display: flex; align-items: baseline; gap: 6px; font-family: var(--hand); line-height: .9; }
   .stp-slip-n b { font-size: calc(36px + var(--text-size-adjust)); font-weight: 700; }
   .stp-slip-n span { font-size: calc(17px + var(--text-size-adjust)); color: var(--stp-soft); }
@@ -13321,7 +13353,8 @@
      padding is bitten. Each is printed in one ink (--k, the old label tape's four), its drawing
      included: --ink is re-pointed at the stamp's ink inside it, and the red pen is the second ink. */
   .stp-ps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; padding: 2px 2px 6px; }
-  .stp-ps-lift { min-width: 0; filter: drop-shadow(1px 1.5px 0 rgba(43, 39, 34, .18)); transform: rotate(var(--r, 0deg)); }
+  .stp-ps-lift { min-width: 0; filter: drop-shadow(0 0.6px 0 rgba(43, 39, 34, 0.2)) drop-shadow(1.6px 3.4px 2.4px rgba(43, 39, 34, 0.16)); transform: rotate(var(--r, 0deg)); }
+  :root[data-theme="dark"] .stp-ps-lift { filter: drop-shadow(0 0.6px 0 rgba(0, 0, 0, 0.5)) drop-shadow(1.2px 2.4px 1.6px rgba(0, 0, 0, 0.45)); }
   /* a stamp not earned yet: the album's printed mount for it, its caption in the box and how to
      fill it underneath. Printed on the page, so page ink, flat, untilted and unperforated: it is
      the space a stamp goes, not a stamp. It stretches to its row so it is exactly a stamp's size. */
@@ -13343,7 +13376,9 @@
   .stp-ps--1 { --k: #2b2722; } .stp-ps--2 { --k: #8c2f2a; } .stp-ps--3 { --k: #2f5a3f; }
   .stp-ps-in {
     display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "val pic" "foot foot"; align-items: start;
-    padding: 6px 8px 5px 9px; color: var(--k); background: color-mix(in srgb, var(--k) 11%, #fcfaf3);
+    /* engraved: an engraver has no flat tint, so the panel's tint is cut as fine lines */
+    padding: 6px 8px 5px 9px; color: var(--k); background-color: #fcfaf3;
+    background-image: repeating-linear-gradient(to bottom, color-mix(in srgb, var(--k) 13%, transparent) 0 .6px, transparent .6px 1.7px);
     outline: 1.2px solid var(--k); outline-offset: -3px;
   }
   .stp-ps-val { grid-area: val; padding-top: 3px; font-family: var(--type); font-weight: 700; font-size: calc(30px + var(--text-size-adjust)); line-height: 1; letter-spacing: -.05em; white-space: nowrap; }
@@ -13407,8 +13442,8 @@
      persimmon for the one live thing on it, today. Fixed stock like every paper object here,
      taken down a stop at night by the shared brightness() rule. A punched hole shows the page
      it lies on, so it is var(--paper) by day and by night: a hole is never dimmed. */
-  .stp-dp-lift { filter: drop-shadow(1px 1.5px 0 rgba(43, 39, 34, 0.13)); container: stp-dp / inline-size; }
-  :root[data-theme="dark"] .stp-dp-lift { filter: drop-shadow(1px 1.5px 0 rgba(0, 0, 0, 0.4)); }
+  .stp-dp-lift { filter: drop-shadow(0 0.6px 0 rgba(43, 39, 34, 0.2)) drop-shadow(1.6px 3.4px 2.4px rgba(43, 39, 34, 0.16)); container: stp-dp / inline-size; }
+  :root[data-theme="dark"] .stp-dp-lift { filter: drop-shadow(0 0.6px 0 rgba(0, 0, 0, 0.5)) drop-shadow(1.2px 2.4px 1.6px rgba(0, 0, 0, 0.45)); }
   .stp-dp {
     --dp-stock: #dce5d4; --dp-pen: #1f3d3d; --dp-soft: #4c6461; --dp-hot: #bf5229;
     --dp-rule: rgba(31, 61, 61, 0.34); --dp-hatch: rgba(31, 61, 61, 0.1);
@@ -13428,10 +13463,13 @@
     --dp-rule: rgba(24, 47, 47, 0.36); --dp-hatch: rgba(24, 47, 47, 0.12);
     --dp-stub: #1c3e3d; --dp-stub-ink: #b5baae; --dp-stub-rule: rgba(181, 186, 174, 0.34);
   }
-  .stp-dp-main { position: relative; flex: 1; min-width: 0; padding: 12px 16px 10px; border-right: 2px dotted var(--dp-rule); }
+  /* the body carries the stub's security print in its own ink, a shade off, and the card's cut edge */
+  .stp-dp-main { position: relative; flex: 1; min-width: 0; padding: 12px 16px 10px; border-right: 2px dotted var(--dp-rule);
+    background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'44'%20height%3D'18'%3E%3Cg%20fill%3D'none'%20stroke%3D'%231f3d3d'%20stroke-opacity%3D'0.045'%20stroke-width%3D'.8'%3E%3Cpath%20d%3D'M0%209%20C11%201%2011%201%2022%209%20S33%2017%2044%209'%2F%3E%3Cpath%20d%3D'M0%209%20C11%2017%2011%2017%2022%209%20S33%201%2044%209'%2F%3E%3Cpath%20d%3D'M0%204%20C11%20-2%2011%20-2%2022%204%20S33%2010%2044%204'%2F%3E%3Cpath%20d%3D'M0%2014%20C11%2020%2011%2020%2022%2014%20S33%208%2044%2014'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"); box-shadow: inset 1px 1px 0 rgba(255, 253, 246, 0.7), inset -1px -1px 0 rgba(43, 39, 34, 0.1); }
+  :root[data-theme="dark"] .stp-dp-main { box-shadow: inset 1px 1px 0 rgba(255, 253, 246, 0.25), inset -1px -1px 0 rgba(43, 39, 34, 0.035); }
   .stp-dp-main::before { content: ""; position: absolute; inset: 6px 8px 6px 7px; border: 1px solid var(--dp-rule); pointer-events: none; }
   .stp-dp-head { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 2px 4px 8px; margin-bottom: 6px; border-bottom: 1px solid var(--dp-rule); }
-  .stp-dp-title { font-family: var(--type); font-weight: 700; font-size: calc(17px + var(--text-size-adjust)); letter-spacing: 2.6px; }
+  .stp-dp-title { font-family: var(--type); font-weight: 700; font-size: calc(17px + var(--text-size-adjust)); letter-spacing: 2.6px; text-shadow: 0 0.7px 0 rgba(255, 253, 246, 0.45); }
   .stp-dp-kind { font-family: var(--type); font-size: calc(9px + var(--text-size-adjust)); letter-spacing: 1.6px; text-transform: uppercase; color: var(--dp-soft); }
   .stp-dp-month { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; font-family: var(--type); }
   .stp-dp-month b { font-size: calc(12px + var(--text-size-adjust)); letter-spacing: 2.4px; text-transform: uppercase; color: var(--dp-hot); }
@@ -13637,7 +13675,7 @@
     container-type: inline-size; position: relative; aspect-ratio: 5 / 4;
     display: flex; flex-direction: column; align-items: center;
     color: #1f1d1a; background: #fdfdf9; border-radius: 1.6cqi;
-    box-shadow: 0 0 0 0.6px rgba(43, 39, 34, 0.22), 1.5px 2px 0 rgba(43, 39, 34, 0.14);
+    box-shadow: inset 1px 1px 0 rgba(255, 253, 246, 0.56), inset -1px -1px 0 rgba(43, 39, 34, 0.08), 0 0 0 0.6px rgba(43, 39, 34, 0.16), 0.8px 1.2px 0 rgba(43, 39, 34, 0.16), 1.6px 3px 2.4px rgba(43, 39, 34, 0.13);
   }
   :root[data-theme="dark"] .stp-bib { box-shadow: 0 0 0 0.6px rgba(0, 0, 0, 0.3), 1.5px 2px 0 rgba(0, 0, 0, 0.42); }
   /* the race, printed solid across the top, and how many lives it gives you */
