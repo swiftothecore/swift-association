@@ -67,6 +67,8 @@
 
 * { box-sizing: border-box; }
 html, body { margin: 0; }
+/* Keep the desk from sliding sideways or bouncing past the page edges, as in the game. */
+html { overflow-x: clip; overscroll-behavior: none; }
 
 body {
   /* Light blonde-oak desk, the exact same vertically seamless 1600x1600 SVG tile the
@@ -220,7 +222,7 @@ body::before {
   position: relative;
   /* The 18px gutter matches the back link's inset. Without it the sheet ran edge to edge from
      the phone layout up to ~860px, which read as a broken page rather than paper on a desk. */
-  max-width: min(820px, calc(100% - 36px)); margin: 24px auto 90px; padding: 30px 34px 44px 58px;
+  max-width: min(820px, calc(100% - 36px)); margin: 24px auto; padding: 30px 34px 44px 58px;
   background:
     linear-gradient(to right, transparent 44px, var(--margin-line) 44px, var(--margin-line) 46px, transparent 46px),
     linear-gradient(var(--page-wash), var(--page-wash)),
@@ -237,6 +239,7 @@ body::before {
 /* The old hideous desk-glow "splash" is gone. In its place: the notebook's binding edge
    takes on the dominant album's colour for the current search — a quiet mood cue, never a
    wash over the page. Driven by --era (set by setEraTint); transparent = no search. */
+.sx-page.has-long-tail { margin-bottom: 64px; }
 .sx-page::after {
   content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; z-index: 0;
   border-radius: 3px 0 0 3px; pointer-events: none;

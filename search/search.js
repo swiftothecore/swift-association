@@ -999,6 +999,21 @@ loadLyricDay();
 // December: snow falling past the desk and settling on it, as on the game's (search/snow.js)
 initSnow();
 
+// Match the game's desk margin: leave more room after a genuinely long page.
+// Measure the sheet itself so the margin cannot affect the decision.
+const page = document.querySelector(".sx-page");
+function updateDeskTail() {
+  const overflow = page.offsetTop + page.offsetHeight - window.innerHeight;
+  page.classList.toggle("has-long-tail", overflow > 160);
+}
+if ("ResizeObserver" in window) {
+  const observer = new ResizeObserver(updateDeskTail);
+  observer.observe(page);
+  observer.observe(document.querySelector(".sx-top"));
+}
+window.addEventListener("resize", updateDeskTail);
+updateDeskTail();
+
 loadData()
   .then(init)
   .catch((err) => {
