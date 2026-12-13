@@ -1,10 +1,10 @@
-# Welcome to the ✨Swift to the Song Association✨ repository
+# Swift to the Song Association ✨
 
-**[Play it at swiftassociation.com](https://swiftassociation.com)**, on your phone or your laptop. It's still in alpha.
+**[Play free at swiftassociation.com](https://swiftassociation.com)** on your phone or laptop.
 
 [![A round in progress: the word "weather" on a notebook page on a desk, a timer running down, and a half-built friendship bracelet across the top](readme/hero.webp)](https://swiftassociation.com)
 
-I’m working on a game inspired by ELLE’s Song Association: by default you get 10 seconds to name a song or lyric with a specific word in it. The twist? It’s all Taylor Swift songs 🫶
+I made a Taylor Swift game inspired by ELLE’s Song Association. Each page gives you a word. Can you name a Taylor song with that word in it? Start without a clock in Relaxed mode, try Normal for 10 seconds per word, or type the lyric itself in Lyricist mode. 🫶
 
 *pretty sure that's Taylor Swift*
 
@@ -12,38 +12,26 @@ I’m working on a game inspired by ELLE’s Song Association: by default you ge
 
 **Ways to play**
 
-- Infinite mode
-- Album focus mode so you can concentrate on ONE album only
-- Daily challenge
-- The ability to make your own **custom modes**
-- A guest shelf of other artists' catalogues, played on their own and never mixed into Taylor's
-- A shelf of bonus mini-games, most with an endless side where one miss ends it
-- Ruthless Game, where the song writes itself out a word a second and your time is the score
+- Play the Daily Challenge, keep going in Infinite mode, or stick to one album in Album Focus.
+- Make your own **custom modes** or play another artist’s catalogue on the Guest Shelf.
+- Try lyric puzzles and track-order quizzes on the Bonus Games shelf. Most have an endless side where one miss ends it.
+- In Ruthless Game, name the song as its lyrics appear one word per second. Fastest time wins.
 
 **The long game**
 
-- Challenges mode with 32 challenges, most with a harder "dark side" to unlock, plus a super-hard tier unlocked through mastery
-- A skills and mastery system full of rewards
-- Over 200 achievements to unlock
-- Polaroids to collect, that you can eventually display on the desk itself
-- Stickers to earn, which get stuck on the notebook cover
+- Take on 32 challenges and unlock harder Dark Sides and Mastery challenges.
+- Build your skills, earn achievement charms, and track your personal bests and run history.
+- Collect Polaroids for the desk and stickers for the notebook cover.
 
 **The details**
 
-- Every era, plus holiday, movie and collaboration songs (and some unreleased songs too!)
-- Unique UI with a notebook theme, and lots and lots of easter eggs
-- Lyricist mode, where you answer by typing a lyric line instead of a song title
-- A start button that snows all December and dresses up for album release days, her birthday, Christmas, both sides of New Year, the 13th of every month and the guest shelf's birthdays
-- Snow that falls past both desks and builds up on them, a little more each day of December
-- A hand-picked lyric of the day, the same line on the game's desk and the searcher's
-- A stats page to track your stats across all your games
-- Personal bests displayed in a fun way
-- Beads that record how a page went, and finished bracelets you can copy or download as a PNG
-- A companion lyric searcher, [Swift to the Lyric](https://swiftassociation.com/search), for searching every line of every song
-- A night version of the whole desk, and a high-contrast setting that works in either light
-- Installable as a phone or desktop app, with offline readiness in Settings
+- Play songs from every era, plus holiday tracks, soundtrack songs, collaborations, and a few unreleased songs.
+- Each page adds a bead to your friendship bracelet. Copy or download the finished bracelet as a PNG.
+- The songwriter’s desk has Easter eggs, seasonal surprises, and a hand-picked lyric of the day.
+- Look up lyrics by word or phrase with [Swift to the Lyric](https://swiftassociation.com/search).
+- Switch between day and night or turn on high contrast. The game supports installation and offline play.
 
-I want this game to have extensive replay value, to be challenging, and to work for as many people as possible, so accessibility is part of the work and all feedback is welcome at [swiftassociation.com/feedback](https://swiftassociation.com/feedback). Above all, **I want it to be fun.**
+I want the game to be fun, challenging, and accessible to as many people as possible. If you find a bug, hit an accessibility snag, or have an idea, I’d love to hear from you at [swiftassociation.com/feedback](https://swiftassociation.com/feedback).
 
 *no its becky*
 
