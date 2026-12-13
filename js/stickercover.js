@@ -592,6 +592,7 @@ export function hideCover() {
     // Same as revealNotebook: drop is-booting with the background ease off, or the ruled
     // lines flash the desk through a paper that is still fading in from transparent.
     card.style.transition = "none";
+    card.style.animation = "none";   // and no screen fade restarting as is-booting comes off
     card.classList.remove("is-booting");
     void card.offsetWidth;
     card.style.transition = "";

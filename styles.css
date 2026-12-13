@@ -12398,6 +12398,10 @@
      the desk. Cleared in revealNotebook the instant the board is ready. */
   .card.is-booting {
     padding: 0;
+    /* The closed cover is on the desk from the first frame (the card is .active in the
+       markup), so it never fades up from nothing. Whatever drops is-booting also pins an
+       inline animation:none, or the fade would fire the moment the class came off. */
+    animation: none;
     background: none; background-color: transparent;
     /* Keep the two drop shadows so the closed notebook still sits on the desk, but drop the
        white inset highlight: it is the top edge of a sheet of paper, and the cover's corners

@@ -2417,7 +2417,10 @@ if (location.pathname.endsWith('/index.html')) {
   </header>
 
   <!-- START SCREEN -->
-  <section id="screen-start" class="screen card is-booting" tabindex="-1" aria-label="Home: choose a mode and play">
+  <!-- Active in the markup, not only once init() runs: the closed cover is plain HTML and CSS, so
+       it paints with the desk on the first frame instead of leaving an empty desk while the
+       modules load. -->
+  <section id="screen-start" class="screen card is-booting active" tabindex="-1" aria-label="Home: choose a mode and play">
     <div id="loading" class="loading" aria-label="opening the notebook">
       <div class="nb-cover" aria-hidden="true">
         <span class="nb-cover-board"></span>

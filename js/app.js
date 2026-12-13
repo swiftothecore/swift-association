@@ -1932,6 +1932,9 @@ function revealNotebook(onDone) {
   // the sheet flashed dark tan before settling. The sheet has to arrive already paper.
   const layOutBoard = () => {
     card.style.transition = "none";
+    // is-booting holds the screen fade off; dropping it would otherwise start that fade now,
+    // under the turning cover. showScreen clears this on the next real arrival.
+    card.style.animation = "none";
     card.classList.remove("is-booting");
     void card.offsetWidth;   // commit the paper before the ease comes back
     card.style.transition = "";
