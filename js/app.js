@@ -5084,17 +5084,45 @@ function renderAchievementsPage() {
     let latestIndex = earnedAsc.length - 1;
     const previous = $("achievementsBody").querySelector("[data-ach-latest-prev]");
     const next = $("achievementsBody").querySelector("[data-ach-latest-next]");
-    const showLatestCharm = () => {
-      const charm = earnedAsc[latestIndex];
-      const isNewest = latestIndex === earnedAsc.length - 1;
-      const label = isNewest ? "your newest charm" : "earlier charm";
-      const position = `${latestIndex + 1} / ${earnedAsc.length}`;
-      latestView.innerHTML =
-        `<span class="ach-latest-charm${achFinish(charm)}">${charmMarkup(charm.icon, achColor(charm), charm.id)}</span>` +
+    const latestCharmHTML = (i) => {
+      const charm = earnedAsc[i];
+      const label = i === earnedAsc.length - 1 ? "your newest charm" : "earlier charm";
+      const position = `${i + 1} / ${earnedAsc.length}`;
+      return `<span class="ach-latest-charm${achFinish(charm)}">${charmMarkup(charm.icon, achColor(charm), charm.id)}</span>` +
         `<div class="ach-latest-text"><div class="ach-latest-label"><span>${label}</span><span class="ach-latest-position">${position}</span></div>` +
         `<div class="ach-latest-name">${escapeHtml(charm.name)}</div>` +
         `<div class="ach-latest-meta"><span class="ach-latest-desc">${escapeHtml(charm.desc)}</span> ` +
         `<span class="ach-latest-date">${recordDateLabel(earnedAchievements[charm.id])}</span></div></div>`;
+    };
+    /* The arrows sit at the foot of the card, so a card that grew and shrank with each
+       charm's wording moved them under the cursor and a run of quick clicks missed. The view
+       is held at the height of the tallest charm the player owns, measured in a hidden twin
+       at the card's real width, so every charm shares one height and the arrows never move.
+       Re-measured whenever the card's width changes (first shown, window resized). */
+    const latestCard = latestView.closest("[data-ach-latest]");
+    let measuredWidth = 0;
+    const holdLatestHeight = () => {
+      const width = latestView.clientWidth;
+      if (!width || width === measuredWidth) return;
+      measuredWidth = width;
+      const twin = latestView.cloneNode(false);
+      twin.removeAttribute("aria-live");
+      twin.setAttribute("aria-hidden", "true");
+      twin.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;width:${width}px;min-height:0`;
+      latestCard.appendChild(twin);
+      let tallest = 0;
+      for (let i = 0; i < earnedAsc.length; i++) {
+        twin.innerHTML = latestCharmHTML(i);
+        tallest = Math.max(tallest, twin.offsetHeight);
+      }
+      twin.remove();
+      latestView.style.minHeight = `${tallest}px`;
+    };
+    if (typeof ResizeObserver === "function") new ResizeObserver(holdLatestHeight).observe(latestView);
+    const showLatestCharm = () => {
+      const charm = earnedAsc[latestIndex];
+      const isNewest = latestIndex === earnedAsc.length - 1;
+      latestView.innerHTML = latestCharmHTML(latestIndex);
       const color = achColor(charm);
       previous.style.setProperty("--bead", color);
       next.style.setProperty("--bead", color);
