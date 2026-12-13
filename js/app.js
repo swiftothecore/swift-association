@@ -158,7 +158,7 @@ import {
   loadCharmFolds, setCharmFold, saveCharmFolds,
   loadSongTally, saveSongTally, recordGameTally,
   loadCustom, saveCustom, resetCustom, newCustomId, pickCustomStock, CUSTOM_DRAFT_ID,
-  loadMetrics, saveMetrics, recordGameMetrics, bumpCorrectRunStreak, bumpMugSips, tapPageMark, pageMarksTapped,
+  runLogVoided, loadMetrics, saveMetrics, recordGameMetrics, bumpCorrectRunStreak, bumpMugSips, tapPageMark, pageMarksTapped,
   noteSelfTitledWord,
   loadSettings, saveSettings,
   exportData, importData,
@@ -3390,7 +3390,9 @@ function statsBibHTML(e, hero, tilt) {
 
 function infiniteTabHTML() {
   const hist = loadHistory();
-  const capped = loadTakes(hist).n > hist.length;
+  // After a Records void the log is empty while the boards still count their runs, so every
+  // finished run would be read as an old uncounted quit. A voided log recovers none, as a capped one.
+  const capped = loadTakes(hist).n > hist.length || runLogVoided();
   const entries = [];
   for (const variant of ["3lives", "sudden"]) {
     for (const m of MODE_ORDER) {
@@ -4465,7 +4467,7 @@ function celebrateMastery(res, host) {
   const issued = lvl < 1;
   const cap = lvl >= MASTERY_MAX_LEVEL;
   const dates = masteryStampDates(m);
-  const today = (() => { const d = new Date(); return `${String(d.getDate()).padStart(2, "0")} ${STAMP_MONTHS[d.getMonth()]} ${String(d.getFullYear()).slice(2)}`; })();
+  const today = stampDate(todayKey());
   const pg = (n) => String(n).padStart(2, "0");
   const opened = (res.newUnlocks || []).map((id) => MASTERY_REWARD_BY_ID[id]).filter(Boolean);
   // a rung still in the workshop grants nothing, so it is never announced as if it did
@@ -5554,11 +5556,10 @@ function paceTimeHTML(mode, rec) {
 // Compact "your best" line for a single mode (start screen + results). Shows the
 // mode's top personal record, or a target line if you've never finished a run in it.
 function renderBestLine(el, mode, opts = {}) {
-  let rec = loadRecords(mode)[0];
-  if (!rec && !isInfiniteToken(mode) && MODES[mode]) {
-    const best = loadStats(mode).best;
-    if (best > 0) rec = { score: best, date: null };
-  }
+  // Records alone. Falling back on the stats board's best (which migrateRecordsFromStats has
+  // already turned into a record on any notebook that had one) only ever fired after Records
+  // was voided, and drew the erased best straight back onto the page.
+  const rec = loadRecords(mode)[0];
   if (!rec) {
     // The invitation is its own span so the start page can cut it when a dated day's note
     // needs the room beside it (fitAnniversaryNote, .an-short), leaving "no runs yet".
@@ -5601,7 +5602,10 @@ let _recWired = false;            // the page's delegated listeners, attached to
 // Best daily score ever (daily runs don't live in the per-mode records store).
 function dailyBest() {
   let best = 0;
-  for (const h of loadHistory()) if (h.t === "daily" && h.s > best) best = h.s;
+  // Only days the Daily still holds a result for: a voided Daily takes its best with it.
+  for (const h of loadHistory()) {
+    if (h.t === "daily" && h.s > best && loadDailyResult(h.dk || localDayKeyOf(h.d))) best = h.s;
+  }
   if (!settings.hideDailyScore) return best;
   // A day still sealed behind the reveal cannot set the best it would give away: the ticket
   // prints "?" for today's score, and a "best 13" beside it would say what the seal is hiding.
@@ -5617,7 +5621,10 @@ function dailyBest() {
 // the same reason dailyBest caps itself: the log would otherwise say what the seal is hiding.
 function dailyRowSealed(h) {
   // `dk` is the Daily's own date; rows from before it was stamped fall back to the finish day.
-  return h.t === "daily" && settings.hideDailyScore && loadDailyResult(h.dk || localDayKeyOf(h.d))?.revealed !== true;
+  if (h.t !== "daily" || !settings.hideDailyScore) return false;
+  // A day with no result left (the Daily was voided) has nothing to tear open, so it is not sealed.
+  const r = loadDailyResult(h.dk || localDayKeyOf(h.d));
+  return !!r && r.revealed !== true;
 }
 
 /* Day and hour arithmetic, in the player's active zone (consistent with the daily). Day keys are
@@ -6382,6 +6389,8 @@ function checkSongKeepsakes(tally) {
 // about 43% (72% in 1989 Album Focus). Only a game that folds into Taylor's catalogue counts
 // or breaks the run; custom, guest, lineup and bonus runs leave it where it is, as does a quit.
 // Called once per finished game, from checkSongKeepsakes, which all three end paths share.
+// The run as it stood before the last classic end wrote it, for an encore that turns out to sing.
+let woodsBeforeLastGame = 0;
 function noteWoodsGame() {
   if (devNoLog || !foldsCatalogue()) return;
   const woods = (t) => t && t.toLowerCase() === "out of the woods";
@@ -6391,10 +6400,15 @@ function noteWoodsGame() {
   // carried pages would count the same game twice.
   if (runCarry) {
     if (roundSongs.slice(0, runCarry.from).some(woods) || !sang) return;
-    saveWoodsRun(1);   // the classic end reset it for a game the encore has since sung
+    // The classic end reset the run for a game the encore has since sung, so it picks up from
+    // the count that end found, not from one.
+    const resumed = woodsBeforeLastGame + 1;
+    saveWoodsRun(resumed);
+    if (resumed >= 4) earnPolaroid("out-of-the-woods");
     return;
   }
-  const run = sang ? loadWoodsRun() + 1 : 0;
+  woodsBeforeLastGame = loadWoodsRun();
+  const run = sang ? woodsBeforeLastGame + 1 : 0;
   saveWoodsRun(run);
   if (run >= 4) earnPolaroid("out-of-the-woods");
 }
@@ -7784,11 +7798,13 @@ function masteryStampDates(m) {
     if (!Number.isNaN(t) && (first[r.level] == null || t < first[r.level])) first[r.level] = t;
   }
   const out = {};
-  for (const [lv, t] of Object.entries(first)) {
-    const d = new Date(t);
-    out[lv] = `${String(d.getDate()).padStart(2, "0")} ${STAMP_MONTHS[d.getMonth()]} ${String(d.getFullYear()).slice(2)}`;
-  }
+  for (const [lv, t] of Object.entries(first)) out[lv] = stampDate(localDayKeyOf(new Date(t).toISOString()));
   return out;
+}
+// "YYYY-MM-DD" in the player's active zone, inked as a passport stamp: "04 MAR 27".
+function stampDate(dayKey) {
+  const [y, m, d] = String(dayKey).split("-");
+  return `${d} ${STAMP_MONTHS[(+m || 1) - 1]} ${String(y).slice(2)}`;
 }
 
 // ---- Reward board ----
@@ -8297,10 +8313,8 @@ function bonusMaxScore(g) { return BONUS_ROUNDS * bonusPagePoints(g); }
    ten. This one flag is the whole difference; there is no second timed code path. */
 function bonusTimed(g) { return !!(g && g.timed); }
 /* A game that can also be played with no last page. The flag is on the roster because it is a
-   property of the GAME rather than of the run: a page has to be right or wrong for a miss to
-   end anything, which is why Only Here (where every card pays and nothing is ever wrong) and
-   Redacted (where surviving at any cost means peeling every strip, and the peel economy IS the
-   game) do not carry it and must not be given it. */
+   property of the GAME rather than of the run. Every game on the shelf carries it; each one's
+   fail state is in the bonus-games skill ("The endless side"). */
 function bonusHasEndless(g) { return !!(g && g.endless); }
 /* An endless run banks on its OWN board, under the game's id with a suffix, and that is the
    whole of its storage. A separate record rather than a field on the shared one, because every
@@ -8748,12 +8762,13 @@ function startBonusGame(g, lensId = null, opts = {}) {
   newlyUnlocked = [];
   newlyFound = [];
   lastSkillFold = null;
-  // Same reason: an archived-Daily visit belongs to how the last results screen was
-  // reached, not to whatever the shelf is about to play.
-  archivedDailyDate = null;
-  // And a Daily finished with its score sealed leaves gameType on "daily" with the seal still
-  // down, which silences every toast and chime of the shelf run that follows.
-  dailyResultRevealed = true;
+  // Same reason: an archived-Daily visit belongs to how the last results screen was reached,
+  // and a lens run ends on that screen. A shelf game hands back to the results page it left
+  // (an archived Daily's included), so it leaves the visit alone.
+  if (lensId) archivedDailyDate = null;
+  // A Daily finished with its score sealed leaves gameType on "daily" with the seal still down.
+  // The seal stands down while the shelf is on screen (dailyResultIsSealed) rather than being
+  // torn here, or the results page the shelf returns to could never be opened.
   applyAgainBtnLabel();
   // The longest chain belongs to the RUN, not the page, so it is reset here and nowhere else.
   chainNow = 0;
@@ -12165,7 +12180,8 @@ function foldRuthlessCharms({ pages, named, gaveUp, secs, prevLast }) {
   if (!gaveUp && named === BONUS_ROUNDS) unlock("finish-ruthless-run-naming-all-ten");
   // A clean run costs nothing to have and is invisible on the board, which is why it is a charm:
   // every wrong title typed is paid for in seconds, so this is the run where none of them were.
-  if (!ruthlessWrong) unlock("finish-ruthless-run-with-no-wrong-guess");
+  // A run of ten give-ups types nothing at all, so it needs at least one page actually named.
+  if (!ruthlessWrong && named > 0) unlock("finish-ruthless-run-with-no-wrong-guess");
   if (pages.some((t) => t.handout)) unlock("name-ruthless-page-just-after-its-title-appears");
   /* The loss cut correctly: a page handed back, penalty and all, and the run still came in under
      the LAST one down this lens. Deliberately not under the best — a notebook with six sharp
@@ -12344,8 +12360,8 @@ function endRuthlessRun() {
   if (beat) celebratePerfect();
 }
 
-// Leaving a game (quit or from the end card) always lands back on the shelf, with the board
-// re-rendered so a new best shows immediately.
+// Leaving a game (quit or from the end card) lands back on the shelf, with the board
+// re-rendered so a new best shows immediately. A quit lens run goes to its lens sheet instead.
 /* Out of a bonus run. `to` is the screen it lands on: the shelf by default (the run's own
    section, which is what quitting mid-game means), or the front page, which is where the
    finished back cover's nav link goes. */
@@ -12364,11 +12380,15 @@ function leaveBonusGame(to = "bonus") {
   bonusPuzzle = null;
   // A quit lens run hands back its gameType too, the way startBonusGame does when a shelf game
   // follows one: left at "ruthless", the masthead kept the Ruthless line on the shelf.
-  if (gameType === "ruthless") gameType = "classic";
+  const wasRuthless = gameType === "ruthless";
+  if (wasRuthless) gameType = "classic";
   updateTagline();   // hand the masthead back to the main game's line
   renderBonusPageRegister();
   renderBonusPage();
   if (to === "start") { backToScreen("start"); return; }
+  // A lens run is never entered through the shelf, so quitting one goes back to the lens sheet
+  // it was picked from, the same door its finished results use.
+  if (wasRuthless && to === "bonus") { openRuthless(ruthlessBackTarget); return; }
   flipInToScreen(to);
 }
 
@@ -15385,7 +15405,8 @@ let justEarnedIndex = -1; // bead that just became a trinket, for the swing-in
 let braceletSeed = 0;
 
 function dailyResultIsSealed() {
-  return gameType === "daily" && settings.hideDailyScore && !dailyResultRevealed;
+  return gameType === "daily" && settings.hideDailyScore && !dailyResultRevealed &&
+    !(bonusGame && screens.bonusplay.classList.contains("active"));
 }
 
 // Freeze every input that changes what a finished Daily bracelet means. The ordinary result
@@ -18354,6 +18375,8 @@ function renderVariantPicker() {
 }
 // Render all three start-screen pickers + the board for the current selection.
 function renderStartPickers() {
+  // Back on the desk after a finished shelf run, however it was left: the game is over.
+  if (bonusEnded) { bonusGame = null; bonusPuzzle = null; }
   // Back to the player's own pick: a run that set the type or variant (the dice dealing
   // Infinite, a Daily, a challenge) was one run, not a change of what the front page shows.
   gameType = GAME_TYPES.includes(pickedGameType) ? pickedGameType : "classic";
@@ -19036,6 +19059,13 @@ function boardMode() {
 }
 
 function resetRunState() {
+  // A finished shelf run left through its charm row never passes leaveBonusGame, and the
+  // masthead and the All At Once gate would go on reading the bonus game into this run.
+  bonusGame = null;
+  bonusPuzzle = null;
+  // A fork or bank offer left on the page by a run quit at it would cover the next run's first
+  // page, and its "never stack two" guard would hang the next fork that run reaches.
+  document.querySelectorAll(".chall-path-overlay").forEach((o) => o.remove());
   // The universal choke point every start path passes through, which makes it the one place
   // that can guarantee a run never inherits the previous run's catalogue. A guest run
   // re-installs its own corpus immediately AFTER calling this (see startGuestRun), so the
@@ -19375,9 +19405,11 @@ function noteTypeHintsSeen(segs) {
 function typeHintSegments(input) {
   if (commonRuleActive()) {   // Common Thread: the answer is the one word running through the lines
     input.placeholder = "the word they all share…";
+    // The dark side deals four lines, so the count comes off the run, as the panel's does.
+    const n = ["", "one", "two", "three", "four", "five", "six"][commonLinesNow()] || commonLinesNow();
     return [{ id: "common-word", sticky: true,
-      full: `Type the one word running through all three lines, <span class="nowrap">then ${keycap("Enter")}.</span>`,
-      short: `${keycap("Enter")} the word all three share` }];
+      full: `Type the one word running through all ${n} lines, <span class="nowrap">then ${keycap("Enter")}.</span>`,
+      short: `${keycap("Enter")} the word all ${n} share` }];
   }
   // The last hint puts the line itself on the page, which closes lyric-line answering (see
   // submitAnswer) — so this is a genuine mid-page rule change and says so.
@@ -20128,6 +20160,11 @@ function startInfinite(variant, opts) {
     newlyUnlocked = [];
     newlyFound = [];
     lastSkillFold = null;
+    // The closing flourish is once per RUN, and the encore is a run of its own that ends on its own page.
+    flourishThisRun = false;
+    // The unseen-words lean is a Normal classic run's alone; an Infinite run draws uniformly
+    // whether it started fresh or as an encore, so both halves of its board are dealt alike.
+    noveltySeen = null;
   }
   applyInputHints();
   updateTagline();
@@ -22791,6 +22828,8 @@ function endChallenge() {
       versePerfect: gameVersePerfect, wholeVerses: gameWholeVerses, verseBonus,
       isDaily: false, dailyPerfect: false,
       isInfinite: false, timeouts: gameTimeouts,
+      // Sandboxed: invisible to the cross-game no-timeout streak, as to the correct streak.
+      streakInvisible: true,
     });
     // Challenges bend the rules the specialised skills measure, so only Instinct earns here.
     foldSkillXp(["resolve"]);
@@ -22849,7 +22888,8 @@ function endChallenge() {
   if (cleanSheet && challengeDark) unlock("beat-dark-side-no-misses");
   // At Least I'm Trying — won a challenge you had already seen through seven times. `runs`
   // never freezes (see recordCompletedChallengeRun), so this stays winnable on any card, forever.
-  if (rewardRun && won && !challengeDark && rec.runs >= CHALLENGE_RETURN_RUNS) unlock("defeat-challenge-after-7-runs");
+  // `rec.runs` has already counted THIS run, so seven earlier runs means more than seven.
+  if (rewardRun && won && !challengeDark && rec.runs > CHALLENGE_RETURN_RUNS) unlock("defeat-challenge-after-7-runs");
   // Should've Known That Word — a flawless Impostor run: every impostor flagged (implied by surviving)
   // and every real word named. challengeRunActive is already false, so the charm fires normally.
   if (rewardRun && c.rule === "impostor" && won && impostorMissed === 0) unlock("defeat-impostor-flawlessly");
@@ -22860,9 +22900,11 @@ function endChallenge() {
   if (rewardRun && c.rule === "revolving" && won && revolveBeatEverySwap) unlock("beat-revolving-door-before-swap");
   // My Walls Stood Tall — a flawless Home Invasion: no miss ever cut the per-page clock.
   if (rewardRun && c.rule === "spite" && won && spiteSeconds === (c.seconds || 10)) unlock("win-home-invasion-clock-untouched");
-  // Tick-Tock — cleared every single-digit-clock page of Shrinking Timer (rounds 9-13).
-  if (rewardRun && c.rule === "accelerate" && won && roundResults.slice(8).length === 5
-      && roundResults.slice(8).every(Boolean)) unlock("win-shrinking-timer-all-pages-under-10s");
+  // Tick-Tock: cleared every single-digit-clock page of Shrinking Timer. Which pages those are
+  // comes off the run's own curve: pages 9-13 on the base side, but the dark side's faster curve
+  // is under ten seconds from page 5.
+  if (rewardRun && c.rule === "accelerate" && won && roundResults.length === TOTAL_ROUNDS
+      && roundResults.every((ok, i) => ok || accelSeconds(i + 1) >= 10)) unlock("win-shrinking-timer-all-pages-under-10s");
   // Part The Sea — won Sea of Songs without ever tapping a decoy tile.
   if (rewardRun && c.rule === "sea" && won && seaDecoyTaps === 0) unlock("win-sea-of-songs-no-decoys");
   // Knowing All The Words — every scored Lyric Lover line was recalled word-perfect.
@@ -23464,6 +23506,9 @@ function showDailyResult(data, dateStr) {
   // Reopening a result never replays its celebration. A still-sealed new-format save will
   // celebrate once when the player actually tears it open.
   dailyPerfectCelebrated = !dailyResultIsSealed();
+  // A perfect Daily whose seal was lifted in Settings while its page was closed never went
+  // through the tear, so this is the first moment it is visible. unlock() ignores a repeat.
+  if (score === TOTAL_ROUNDS && dailyResultRevealed && !devNoLog) unlock("perfect-daily");
   showScreen("results");
   renderFinishedBracelet(roundResults, roundAlbums, dailyBraceletOptions());
   renderDailyTally();
@@ -28360,10 +28405,11 @@ function checkCatalogueCharms(song) {
 
   // Track 5 Lover / Right On Thirteen — where the answer sits on its record.
   if (isTrackNumber(song, 5)) {
-    const fifths = roundSongs.filter((t) => {
+    // Three DIFFERENT track 5s: one answered three times is Here We Go Again's feat, not this one.
+    const fifths = new Set(roundSongs.filter((t) => {
       const s = t && titleIndex.get(normalizeTitle(t));
       return s && isTrackNumber(s, 5);
-    }).length;
+    }).map((t) => normalizeTitle(t))).size;
     if (fifths >= 3) unlock("answer-3-fifth-tracks-one-game");
   }
   if (round === 13 && isTrackNumber(song, 13)) unlock("answer-thirteenth-track-on-page-13");
@@ -29054,7 +29100,8 @@ function submitAnswer(song, isTimeout) {
     // Someone Has A Favourite Song — 3 lyric answers from the same song in one game.
     lyricAnswerSongs.push(song.title);
     if (lyricAnswerSongs.filter((t) => t === song.title).length >= 3) unlock("answer-3-rounds-same-song");
-    if (lyricMatch.tier === "perfect") unlock("recall-lyric-line-word-perfect");
+    // A whole verse is word-perfect too, only longer: the "verse" tier is the same grade at four lines.
+    if (versePlus) unlock("recall-lyric-line-word-perfect");
     if (lyricMatch.fuzzy) {              // landed it without the line being verbatim
       gameFuzzyMatches++;
       unlock("win-fuzzy-lyric-match");
@@ -29062,9 +29109,10 @@ function submitAnswer(song, isTimeout) {
   }
 
   // Diamonds Are Forever — three rare/scarce prompt words answered right in a row.
-  // Disqualified in Ultra (its pool is the rarest words, so a streak there is trivial).
+  // Disqualified on Ultra's pool (the rarest words, so a streak there is trivial). Read off the
+  // pool, not the mode id, or a Custom preset dealing from Ultra's pool walks straight past it.
   const rar = rarityTier(songCount(currentSongs));
-  if (currentMode.id !== "ultra" && correct && !commonRuleActive() && (rar.name === "rare" || rar.name === "scarce" || rar.name === "singular")) {
+  if (effectivePool() !== "ultra" && correct && !commonRuleActive() && (rar.name === "rare" || rar.name === "scarce" || rar.name === "singular")) {
     rareStreak++;
     if (rareStreak >= 3) unlock("streak-3-rare-words-no-ultra");
   } else {
@@ -29749,6 +29797,8 @@ function fillCountDots(label, hits, { words = [currentWord], named } = {}) {
 // The count label the dots are drawn into: "forty-one songs sing it". Filled by fillCountDots
 // once it is on the page and can be measured.
 function countLabel(n, verb) {
+  // Every caller hands over the plural verb ("sing it", "hold both"); one song takes the -s.
+  if (n === 1) verb = verb.replace(/^(\w+)/, "$1s");
   return `<p class="vw-label vw-count"><span class="vw-count-say"><b>${countWord(n)}</b> song${n === 1 ? "" : "s"} ${verb}</span></p>`;
 }
 // Sea of Songs is a tap grid but still a one-word "name a song" page, so it keeps the sentence;
@@ -32155,9 +32205,23 @@ function recordEntryCount() {
   return tokens.reduce((n, t) => n + loadRecords(t).length, 0);
 }
 
+// Games on every stats board resetStatsAll() clears: the classic boards totalPlayed() reads
+// AND the Infinite ones, which live under their own "inf-<variant>-<mode>" tokens.
+function statsGameCount() {
+  let n = totalPlayed();
+  for (const v of ["3lives", "sudden"]) for (const m of MODE_ORDER) n += loadStats("inf-" + v + "-" + m).played;
+  return n;
+}
+
 function dangerItems() {
   const recs = recordEntryCount();
-  const games = totalPlayed();
+  // The void also clears the run log, which Dailies, challenges, Album Focus, Ruthless and a
+  // scoreless run write to without ever placing a record.
+  const takes = loadHistory().length;
+  const games = statsGameCount();
+  // A daily-only notebook has no stats board but still has lifetime metrics for the void to clear.
+  const metrics = loadMetrics();
+  const hasMetrics = (metrics.roundsTotal || 0) > 0 || (metrics.dailyPlayed || 0) > 0;
   const charms = ACHIEVEMENTS.filter((a) => earnedAchievements[a.id]).length;
   const found = loadSongTally().songs || {};
   const songs = releasedSongs().filter((s) => found[s.title]).length;
@@ -32167,8 +32231,12 @@ function dangerItems() {
   const streak = effectiveDailyStreak(todayKey()).current;
 
   return [
-    { key: "hof", name: "Records", n: recs, cost: `${recs} ${recs === 1 ? "entry" : "entries"}` },
-    { key: "stats", name: "Stats & streaks", n: games, cost: plural(games, "game") },
+    { key: "hof", name: "Records", n: recs + takes,
+      cost: recs || !takes
+        ? `${recs} ${recs === 1 ? "entry" : "entries"}` + (takes ? `, ${plural(takes, "take")}` : "")
+        : plural(takes, "take") },
+    { key: "stats", name: "Stats & streaks", n: games || (hasMetrics ? 1 : 0),
+      cost: games || !hasMetrics ? plural(games, "game") : "lifetime totals" },
     { key: "ach", name: "Achievements", n: charms, cost: `${charms} / ${ACHIEVEMENTS.length} charms` },
     { key: "tally", name: "Catalogue", n: songs, cost: `${songs} / ${releasedSongs().length} songs` },
     { key: "daily", name: "Daily challenge", n: dailyEntries,
@@ -32459,7 +32527,9 @@ function renderSettingsBody() {
     setSection("",
       `<p class="set-note">Your stats, achievements, and records live in this browser’s storage. That’s safe day-to-day, but not fool-proof: clearing your browser data, switching devices, or some private-browsing modes can wipe it. If you’d hate to lose your progress, export a backup now and then.</p>` +
       `<div class="set-actions"><button class="env-btn sealed" data-action="export">${ENVELOPE_SEALED}<span class="env-lab">Export backup</span></button>` +
-      `<button class="env-btn opened" data-action="import">${ENVELOPE_OPENED}<span class="env-lab">Import backup</span></button></div>`
+      // Not over a live run, for the reason "Everything" is locked: the reload's pagehide folds
+      // the run's pages into the notebook that was just restored.
+      `<button class="env-btn opened" data-action="import"${settingsOverRun() ? " disabled" : ""}>${ENVELOPE_OPENED}<span class="env-lab">${settingsOverRun() ? "Import between runs" : "Import backup"}</span></button></div>`
     ) +
     `<div class="set-danger">` +
       `<p class="danger-head">the ledger</p>` +
@@ -32653,7 +32723,7 @@ function wireSettingsBody() {
   }));
   body.querySelectorAll("[data-action]").forEach((b) => b.addEventListener("click", () => {
     if (b.dataset.action === "export") exportBackup();
-    else if (b.dataset.action === "import") $("importFile").click();
+    else if (b.dataset.action === "import" && !settingsOverRun()) $("importFile").click();
     else if (b.dataset.action === "credits") {
       const from = Object.keys(screens).find((k) => screens[k].classList.contains("active")) || "start";
       closeSettings();
@@ -35169,7 +35239,11 @@ function wireFirstRun() {
 // timed mode, and from then on never again, which is also why a notebook that already plays
 // timed modes never sees it at all. ?intro=0 still silences it through the coachmark.
 function readyForNormalEarned() {
-  return score >= NORMAL_NUDGE_SCORE && !MODE_ORDER.some((m) => MODES[m].seconds > 0 && loadStats(m).played > 0);
+  if (score < NORMAL_NUDGE_SCORE) return false;
+  // Every Daily is played on Normal's clock, and timed Infinite runs keep their own boards.
+  if (Object.keys(dailyPlayedDates()).length) return false;
+  return !MODE_ORDER.some((m) => MODES[m].seconds > 0 && (loadStats(m).played > 0
+    || loadStats("inf-3lives-" + m).played > 0 || loadStats("inf-sudden-" + m).played > 0));
 }
 // True when it claimed this results screen, so the era prompt knows to stand down.
 function maybeShowReadyForNormal() {

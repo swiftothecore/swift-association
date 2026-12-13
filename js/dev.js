@@ -98,8 +98,11 @@ function auditAchievementIdSources(config, app) {
        carries it the rest of the way. storage.js walks the map in insertion order, so a
        chain resolves as long as each new row is APPENDED after the one it continues. */
     const migrationKeySet = new Set(migrationKeys);
+    // A row may also land on a cut charm: the table is append-only, and storage strips those ids.
+    const retiredMatch = config.match(/export const RETIRED_ACH_IDS\s*=\s*\[([\s\S]*?)\];/);
+    const retiredSet = new Set(retiredMatch ? captures(retiredMatch[1], /["']([a-z0-9-]+)["']/g) : []);
     migrationValues.forEach((id) => {
-      if (!achievementSet.has(id) && !migrationKeySet.has(id))
+      if (!achievementSet.has(id) && !migrationKeySet.has(id) && !retiredSet.has(id))
         failures.push(`ACH_ID_MIGRATIONS has unknown target id: ${id}`);
     });
   }

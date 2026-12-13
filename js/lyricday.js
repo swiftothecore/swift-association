@@ -60,7 +60,7 @@ function dayOwner(days, dateKey) {
   const md = dateKey.slice(5), year = +dateKey.slice(0, 4);
   const song = TS_MILESTONES.find((m) => m.md === md && m.kind === "songday");
   if (song) {
-    const own = days.find((p) => p.title === song.title && p.album === song.album);
+    const own = days.find((p) => p.title.toLowerCase() === song.title.toLowerCase() && p.album === song.album);
     if (own) return { pick: own, why: song.day || song.title };
   }
   // Originals sort ahead of re-recordings, so a shared day goes to the older record.

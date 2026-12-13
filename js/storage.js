@@ -19,13 +19,19 @@ import {
   KEEPSAKES_SEEN_KEY, DESK_PRINT_KEY,
   MASTERY_KEY, SKILL_IDS, MASTERY_REWARDS, MASTERY_GATE,
   skillLevelFromXp, masteryLevelFromXp,
-  MODES, MODE_ORDER, TOTAL_ROUNDS, ACH_ID_MIGRATIONS, TITLE_RENAMES,
+  MODES, MODE_ORDER, TOTAL_ROUNDS, ACH_ID_MIGRATIONS, RETIRED_ACH_IDS, TITLE_RENAMES,
 } from "./config.js";
 
 const HISTORY_CAP = 1000;   // keep the most recent N runs; older ones drop off
 
 const STREAK_THRESHOLD = 7; // score >= this counts toward a streak
 const RECORDS_MIGRATED_KEY = RECORDS_KEY + ".migrated";
+// Set when Records is voided: the run log is gone, so a board's played count can no longer be
+// read against it to recover an old notebook's uncounted quits.
+const LOG_VOIDED_KEY = RECORDS_KEY + ".logVoided";
+export function runLogVoided() {
+  try { return !!localStorage.getItem(LOG_VOIDED_KEY); } catch (e) { return false; }
+}
 
 /* ---------- Stats (separate per mode) ---------- */
 // Medium keeps the legacy key for back-compat; other modes get a suffix.
@@ -92,15 +98,17 @@ export function loadAchievements() {
       const o = JSON.parse(raw);
       if (o && typeof o === "object") {
         let migrated = false;
-        // Retired with the margin doodles. Do not let an old unlock inflate the charm count.
-        if (Object.prototype.hasOwnProperty.call(o, "tap-scarf-doodle-13-times")) {
-          delete o["tap-scarf-doodle-13-times"];
-          migrated = true;
-        }
         for (const [oldId, newId] of Object.entries(ACH_ID_MIGRATIONS)) {
           if (!Object.prototype.hasOwnProperty.call(o, oldId)) continue;
           if (!Object.prototype.hasOwnProperty.call(o, newId)) o[newId] = o[oldId];
           delete o[oldId];
+          migrated = true;
+        }
+        // Cut charms, after the migrations so a row that lands on one is cleared too. Do not let
+        // an old unlock inflate the charm count.
+        for (const id of RETIRED_ACH_IDS) {
+          if (!Object.prototype.hasOwnProperty.call(o, id)) continue;
+          delete o[id];
           migrated = true;
         }
         if (migrated) saveAchievements(o);
@@ -1183,7 +1191,8 @@ export function recordGameMetrics(g) {
   if (g.isDaily) { m.dailyPlayed += 1; if (g.dailyPerfect) m.dailyPerfect += 1; }
   // Consecutive non-infinite games finished with zero timeouts (backs "Fearless (Taylor's
   // Version)"). Infinite games are ignored entirely — they neither extend nor break it.
-  if (!g.isInfinite) m.noTimeoutStreak = (g.timeouts === 0) ? (m.noTimeoutStreak || 0) + 1 : 0;
+  // A sandboxed run (a challenge) neither extends nor breaks it, the rule crossGameStreakCounts keeps.
+  if (!g.isInfinite && !g.streakInvisible) m.noTimeoutStreak = (g.timeouts === 0) ? (m.noTimeoutStreak || 0) + 1 : 0;
   saveMetrics(m);
   return m;
 }
@@ -1841,6 +1850,7 @@ export function resetRecords() {
   // Resetting records leaves stats intact. Keep the legacy migration retired, otherwise
   // the next load silently recreates every erased best from those untouched stats.
   try { localStorage.setItem(RECORDS_MIGRATED_KEY, "1"); } catch (e) { /* ignore */ }
+  try { localStorage.setItem(LOG_VOIDED_KEY, "1"); } catch (e) { /* ignore */ }
   try { localStorage.removeItem(HISTORY_KEY); } catch (e) { /* ignore */ }
   try { localStorage.removeItem(TAKES_KEY); } catch (e) { /* ignore */ }   // the takes start again at one with the log
   removeByPrefix(HS_KEY);
@@ -1858,6 +1868,14 @@ export function resetAchievements() {
     localStorage.removeItem(DAY_TYPES_KEY);
     localStorage.removeItem(DICE_KEY);
   } catch (e) { /* ignore */ }
+  // Two more ledgers that exist only for a charm, kept in the metrics object: the desk mug's taps
+  // and the page marks poked. Left standing, both charms re-award themselves on the next load.
+  const m = loadMetrics();
+  if (m.mugSips || Object.keys(m.marksTapped || {}).length) {
+    m.mugSips = 0;
+    m.marksTapped = {};
+    saveMetrics(m);
+  }
 }
 export function resetTally()      { try { localStorage.removeItem(TALLY_KEY); } catch (e) { /* ignore */ } }
 export function resetDaily() {

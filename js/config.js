@@ -5396,6 +5396,9 @@ export const ACH_ID_MIGRATIONS = {
   // perfect page in a mode that DOES offer the ladder, with the ladder left shut.
   "win-with-no-hints-or-timeouts": "perfect-13-no-hints-used",
 };
+// Charms that were cut. Their migration rows stay (the table is append-only), and an id here is
+// stripped from a stored notebook once the migrations have run, so an old unlock never counts.
+export const RETIRED_ACH_IDS = ["watch-snow-fall", "tap-scarf-doodle-13-times"];
 
 // Achievements are shown grouped by theme on the Charm Collection page. Order here is
 // the section order. The final "Secret charms" section is render-only (not a group).

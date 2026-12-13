@@ -34,6 +34,20 @@ function splitWord(w) {
   return m ? { pre: m[1], core: m[2], post: m[3] } : null;
 }
 function wordKey(s) { return String(s).toLowerCase().replace(/[^\p{L}]/gu, ""); }
+/* A title the way its song sings it. "22" is only ever sung as "twenty-two", so every title guard
+   keyed off the numeral (no giveaway line, no title word on a card or in a cloud) found nothing to
+   guard. normalizeTitle folds the other way, for typing; these guards read lyrics. */
+function sungTitle(title) { return String(title || "").replace(/\b22\b/g, "twenty-two"); }
+/* A sung sound with a hyphen in it ("oh-oh", "uh-huh", "ooh-ayy") keys as one run of letters that
+   no FILLER entry matches. A key that is nothing but filler sounds end to end is filler too. */
+function isFiller(k) {
+  if (FILLER.has(k)) return true;
+  const seg = (rest) => !rest || [...FILLER].some((f) => rest.startsWith(f) && seg(rest.slice(f.length)));
+  return k.length > 0 && seg(k);
+}
+/* A token WORD_PARTS cannot split (a hyphen inside it) keeps its letters and loses the brackets,
+   commas and quotes round it, which would otherwise be printed on a card or in a cloud. */
+function looseCore(w) { return String(w).replace(/^[^\p{L}]+|[^\p{L}'’]+$/gu, ""); }
 function pick(arr, rng) { return arr[Math.floor(rng() * arr.length)]; }
 
 /* Every line in a song, tagged with the section it came from. */
@@ -146,7 +160,10 @@ export function buildSlipPuzzle(songs, slips, lineIndex, rng = Math.random, avoi
   const pool = shuffled(songs.filter((s) => !(avoidSongs && avoidSongs.has(s.title)) && open(s).length), rng);
   for (const song of pool) {
     const rows = open(song);
-    const seen = (r) => !!avoidFakes && avoidFakes.has(wordKey(r.fake));
+    // Keyed the same way on both sides: the run may hand over "walkin'" and the row says "walkin'",
+    // and wordKey drops the apostrophe from one but not the other if only one side is keyed.
+    const avoidKeys = avoidFakes ? new Set([...avoidFakes].map(wordKey)) : null;
+    const seen = (r) => !!avoidKeys && avoidKeys.has(wordKey(r.fake));
     const groups = [rows.filter((r) => !seen(r)), rows.filter(seen)].filter((g) => g.length);
     for (const group of groups) for (const row of shuffled(group, rng)) {
       const line = song.sections[row.a].lines[row.b];
@@ -192,7 +209,7 @@ function shuffled(arr, rng) {
    dropped first, or no line could ever sing all of it. A title made only of function words
    ("Mine", "Me!") has no stems and falls back on the substring check alone. */
 function titleStems(title) {
-  const bare = normalizeLyric(String(title).replace(/\s*[([][^)\]]*[)\]]/g, ""));
+  const bare = normalizeLyric(sungTitle(title).replace(/\s*[([][^)\]]*[)\]]/g, ""));
   return [...new Set(bare.split(" ").filter((w) => w.length > 2 && !FUNCTION_WORDS.has(w) &&
     !FILLER.has(w)).map(stemOf))];
 }
@@ -236,7 +253,7 @@ export function buildNamePuzzle(songs, lineIndex, rng = Math.random, tries = 120
     // Two versions of one song are one song here: naming one would hand over the other.
     if (avoid && (avoid.has(song.title) ||
         [...avoid].some((t) => versionFamily(t) === versionFamily(song.title)))) continue;
-    const titleKey = normalizeLyric(song.title);
+    const titleKey = normalizeLyric(sungTitle(song.title));
     const titleFlat = titleKey.replace(/ /g, "");
     const titleWords = titleStems(song.title);
     const family = versionFamily(song.title);
@@ -313,7 +330,7 @@ export function buildBlankPuzzle(songs, ctx, rng = Math.random, tries = 120, avo
     // headed We Are Never Ever Getting Back Together could blank "getting" right under it.
     const titleWords = new Set([
       ...normalizeLyric(song.title).split(/\s+/),
-      ...String(song.title).split(/\s+|(?<=\p{L})(?:\.{2,}|…)(?=\p{L})/u).map(wordKey),
+      ...sungTitle(song.title).split(/\s+|(?<=\p{L})(?:\.{2,}|…)(?=\p{L})/u).map(wordKey),
     ].filter(Boolean));
     const lines = songLines(song);
     // Every line of this song as a token list, for bar 4.
@@ -432,13 +449,13 @@ export function buildRedactedPuzzle(songs, ctx, lineIndex, rng = Math.random, tr
     // rule, for the same reason).
     if (avoid && avoid.has(song.title) && t < tries * 0.7) continue;
 
-    const titleKey = normalizeLyric(versionFamily(song.title));
+    const titleKey = normalizeLyric(sungTitle(versionFamily(song.title)));
     // Keyed the way each token is (wordKey) as well, splitting on an ellipsis between letters:
     // the lyric key reads "Come Back...Be Here" as "come backbe here", which left "back"
     // uncovered on that song's own page.
     const titleWords = new Set([
       ...titleKey.split(/\s+/),
-      ...String(song.title).split(/\s+|(?<=\p{L})(?:\.{2,}|…)(?=\p{L})/u).map(wordKey),
+      ...sungTitle(song.title).split(/\s+|(?<=\p{L})(?:\.{2,}|…)(?=\p{L})/u).map(wordKey),
     ].filter(Boolean));
 
     const secs = song.sections.filter((s) => (s.lines || []).filter((l) => l && l.trim()).length >= REDACT_LINES_MIN);
@@ -639,10 +656,11 @@ function lyricTokens(text) {
   const out = [], seen = new Set();
   text.split(/\s+/).forEach((w) => {
     const p = splitWord(w);
-    const key = wordKey(p ? p.core : w);
+    const word = p ? p.core : looseCore(w);
+    const key = wordKey(word);
     if (!key || seen.has(key)) return;
     seen.add(key);
-    out.push({ key, word: p ? p.core : w });
+    out.push({ key, word });
   });
   return out;
 }
@@ -651,7 +669,7 @@ function lyricTokens(text) {
 // sings "wish list") and an ellipsis between letters parts two words (Come Back...Be Here). Read
 // raw, "Wi$h" keys as "wih" and "Back...Be" as "backbe", and neither matches a word of the song.
 function titleTokens(title) {
-  return lyricTokens(String(title || "").replace(/\$/g, "s").replace(/(?<=\p{L})(?:\.{2,}|…)(?=\p{L})/gu, " "));
+  return lyricTokens(sungTitle(title).replace(/\$/g, "s").replace(/(?<=\p{L})(?:\.{2,}|…)(?=\p{L})/gu, " "));
 }
 
 // A transcribed hook ("dadadada", "mindindind") is unique to its song and looks like a find,
@@ -751,7 +769,7 @@ export function buildOnlyHerePuzzle(songs, wordIndex, rng = Math.random, tries =
     const priced = [];
     lyricTokens(song.lyrics || "").forEach((x) => {
       if (x.key.length < ONLY_MIN_LETTERS) return;
-      if (titleWords.has(x.key) || babble(x.key) || FILLER.has(x.key)) return;      // bar 4
+      if (titleWords.has(x.key) || babble(x.key) || isFiller(x.key)) return;       // bar 4
       if (usedWords && usedWords.has(x.key)) return;                                // bar 3
       const st = stemOf(x.key);
       if (stems.has(st)) return;                                                    // bar 2
@@ -1866,7 +1884,7 @@ export function cloudWords(song, wordIndex, want = 25) {
   }
   const eligible = [];
   for (const [k, n] of counts) {
-    if (k.length < 3 || FUNCTION_WORDS.has(k) || FILLER.has(k)) continue;
+    if (k.length < 3 || FUNCTION_WORDS.has(k) || isFiller(k)) continue;
     if (titleStems.has(stemOf(k)) || babble(k)) continue;
     const idx = wordIndex.get(k);
     if (!idx || idx.size > CLOUD_DF_MAX) continue;
@@ -1901,7 +1919,7 @@ function cloudSpellings(song) {
     const words = String(line).split(/\s+/);
     words.forEach((w, i) => {
       const p = splitWord(w);
-      const core = p ? p.core : w;
+      const core = p ? p.core : looseCore(w);
       const k = wordKey(core);
       if (!k) return;
       if (!first.has(k)) first.set(k, core);
