@@ -124,7 +124,14 @@ function pushRecent(rawTerms) {
   if (!terms.length || terms.every((term) => term.length < 2)) return;
   const lower = terms.map((term) => canonicalMatchText(term).toLowerCase());
   const s = loadStore();
-  const recent = getRecent().filter((entry) => {
+  const prior = getRecent();
+  // Backspacing walks the same trail the other way ("love" → "lov" → "lo"). A query that is a
+  // prefix of the newest entry is that trail, not a search of its own.
+  const newest = prior[0] && prior[0].map((term) => canonicalMatchText(term).toLowerCase());
+  if (newest && newest.length === lower.length &&
+      newest.slice(0, -1).every((term, i) => term === lower[i]) &&
+      newest[newest.length - 1].startsWith(lower[lower.length - 1])) return;
+  const recent = prior.filter((entry) => {
     const old = entry.map((term) => canonicalMatchText(term).toLowerCase());
     const same = old.length === lower.length && old.every((term, i) => term === lower[i]);
     const typedPrefix = old.length === lower.length && old.length > 0 &&
@@ -220,7 +227,7 @@ function markRanges(line, ranges) {
 // Highlight every occurrence of every term in one pass (stem/exact). Mirrors the game's
 // highlightWord: prefer the exact word when the line holds it, else the stem variants, so
 // "babe" never circles "baby". One combined global regex marks all the terms at once.
-function highlightTerms(line, query) {
+function highlightTerms(line, query, extra = []) {
   const body = query.terms.map((t) => query.mode === "exact" || t.exactRx.test(line)
     ? t.exactBody : t.variantBody).join("|");
   let rx = query.highlights.get(body);
@@ -231,7 +238,7 @@ function highlightTerms(line, query) {
   rx.lastIndex = 0;
   // Locate matches before escaping so punctuation still matches and entity names
   // such as "amp" cannot become spurious highlights inside escaped text.
-  return markRanges(line, [...line.matchAll(rx)].map((m) => ({ start: m.index, len: m[0].length })));
+  return markRanges(line, [...line.matchAll(rx)].map((m) => ({ start: m.index, len: m[0].length })).concat(extra));
 }
 
 const WORD_TOKEN_RE = /[\p{L}\p{M}\p{N}]+(?:['’‘][\p{L}\p{M}\p{N}]+)*/gu;
@@ -385,7 +392,9 @@ function searchSong(song, terms, mode, query = prepareSearch(terms, mode)) {
       }
       if (!ranges) return;
       const html = mode === "fuzzy" || mode === "contains"
-        ? markRanges(line, ranges) : highlightTerms(line, query);
+        // With a position filter on, the form that passed it is marked even when the line also
+        // holds the exact word elsewhere ("dream ... dreams" ending the line).
+        ? markRanges(line, ranges) : highlightTerms(line, query, state.pos !== "any" ? [ranges[0]] : []);
       hits.push(makeHit(sec, si, li, disp[si], html));
     });
   });
@@ -645,7 +654,7 @@ function rarityNote(songCount) {
 // The concordance strip: which album holds this word most, a rarity read, and a labeled
 // breakdown of the top albums — the readable counterpart to the rainbow bar above it.
 const CONCORD_TOP = 4;
-function renderConcord(groups, counts) {
+function renderConcord(groups, counts, showRarity = true) {
   const entries = [...counts.entries()]
     .sort((a, b) => (b[1] - a[1]) || (ALBUM_INDEX.get(a[0]) - ALBUM_INDEX.get(b[0])));
   if (!entries.length) { $("concord").innerHTML = ""; return; }
@@ -663,7 +672,8 @@ function renderConcord(groups, counts) {
     : "";
   $("concord").innerHTML =
     `<div class="sx-concord-line">most in <b>${escapeHtml(topAlbum)}</b> ` +
-    `(${plural(topCount, "line")}) &middot; <span class="sx-rarity">${rarityNote(rarityCount(groups))}</span></div>` +
+    `(${plural(topCount, "line")})` +
+    (showRarity ? ` &middot; <span class="sx-rarity">${rarityNote(rarityCount(groups))}</span>` : "") + `</div>` +
     `<div class="sx-concord-legend">${legend}${moreBtn}</div>`;
 }
 
@@ -711,8 +721,9 @@ function render(terms, groups) {
   const CTA_ARROW = `<svg class="cta-arrow" viewBox="0 0 20 10" aria-hidden="true">` +
     `<path d="M1.3 5.5 Q8.6 4.6 17.4 5.1 M13.1 1.7 Q15.6 3.5 18.1 5.1 Q15.9 6.6 13.8 8.6" fill="none" ` +
     `stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-  const play = (terms.length === 1 && PROMPT_WORDS.has(terms[0].toLowerCase()))
-    ? ` <a class="sx-play" href="../?word=${encodeURIComponent(terms[0].toLowerCase())}" title="Start a game round on this word"><span class="cta-run">play this word in the game${CTA_ARROW}</span></a>`
+  const playWord = terms.length === 1 ? canonicalMatchText(terms[0]).toLowerCase() : "";   // "don’t" is "don't"
+  const play = (playWord && PROMPT_WORDS.has(playWord))
+    ? ` <a class="sx-play" href="../?word=${encodeURIComponent(playWord)}" title="Start a game round on this word"><span class="cta-run">play this word in the game${CTA_ARROW}</span></a>`
     : "";
   const share = ` <button type="button" class="sx-copy" id="copyLink" title="${SHARE_TITLE}">` +
     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">` +
@@ -724,7 +735,12 @@ function render(terms, groups) {
   $("bar").innerHTML = albumBar(counts);
   const bl = $("barlabel");
   if (bl) { bl.dataset.hint = counts.size > 1 ? "choose an album below to see its lines; choose it again to show all" : ""; bl.textContent = bl.dataset.hint; }
-  renderConcord(groups, counts);
+  // The rarity read is the game's band for ONE word, so it is only printed for a plain search
+  // of one word: a section or position filter, a second chip, or letters-inside-words mode
+  // counts something else, and "rain" in bridges is not a deep cut.
+  const plainWord = terms.length === 1 && (state.mode === "stem" || state.mode === "exact") &&
+    state.section === "any" && state.pos === "any";
+  renderConcord(groups, counts, plainWord);
   const top = topAlbum(counts);
   setEraTint(top ? albumColor(top[0]) : null);
   pushRecent(terms);
@@ -803,7 +819,8 @@ function buildShareURL() {
 function shareBlurb() {
   const terms = activeTerms();
   if (!terms.length) return "Search Taylor Swift's lyrics";
-  return `"${terms.join(" ")}" in Taylor Swift's lyrics`;
+  // Each chip is its own term (lines holding all of them), not one phrase.
+  return `${terms.map((t) => `"${t}"`).join(" + ")} in Taylor Swift's lyrics`;
 }
 
 /* ---------- wiring ---------- */

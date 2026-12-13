@@ -536,14 +536,16 @@ export function initDev(api) {
   // between, which `ready` and `clear` cannot: the return stub spends most of its life part
   // filled, and each punch count is its own thing to look at.
   const returnSel = select(api.challenge.list(), (x) => x, (x) => x);
+  // Its own picker: one node appended to two rows only ever lands in the second.
+  const playSel = select(api.challenge.list(), (x) => x, (x) => x);
   const returnRunsNum = num(4);
   body.append(section("challenges",
     row(btn("open shelf", () => api.challenge.open()),
         btn("unlock all", () => { readout.textContent = `${api.challenge.unlockAll()} challenges unlocked`; }),
         btn("tokens 9", () => { readout.textContent = `${api.challenge.tokens(9)} tokens`; })),
-    row(returnSel, btn("start", () => api.challenge.start(returnSel.value)),
-        btn("start dark", () => api.challenge.dark.start(returnSel.value)),
-        btn("dark diff", () => { console.log("[dev] dark diff", returnSel.value, api.challenge.dark.diff(returnSel.value)); toast("dark diff in console"); })),
+    row(playSel, btn("start", () => api.challenge.start(playSel.value)),
+        btn("start dark", () => api.challenge.dark.start(playSel.value)),
+        btn("dark diff", () => { console.log("[dev] dark diff", playSel.value, api.challenge.dark.diff(playSel.value)); toast("dark diff in console"); })),
     row(btn("tab ribbon", () => { readout.textContent = api.challenge.ribbon(); })),
     // The margin line only says anything interesting at the end of its own countdown, and
     // reaching that honestly is eleven pages of deliberately playing badly. `brink` parks the
@@ -832,7 +834,7 @@ export function initDev(api) {
   // sw.js is actually serving, and says which of the two states you are in.
   const swReport = async () => {
     if (!("serviceWorker" in navigator)) return "no service worker in this browser";
-    const held = (await caches.keys()).filter((k) => k.startsWith("stta-"));
+    const held = (await caches.keys()).filter((k) => /^stta-v\d+$/.test(k));   // not the guest cache, which outlives versions
     let served = "?";
     try {
       const text = await (await fetch("sw.js", { cache: "reload" })).text();
@@ -961,7 +963,7 @@ export function initDev(api) {
     const cv = getComputedStyle(probe).contentVisibility || "(unsupported)";
     const intrinsic = getComputedStyle(probe).containIntrinsicSize || "-";
     probe.remove();
-    const held = (await caches.keys()).filter((k) => k.startsWith("stta-"));
+    const held = (await caches.keys()).filter((k) => /^stta-v\d+$/.test(k));   // not the guest cache, which outlives versions
     const sheet = [...document.querySelectorAll('link[rel="stylesheet"]')]
       .map((l) => l.getAttribute("href")).find((h) => h && h.includes("styles.css")) || "-";
     const dpr = window.devicePixelRatio || 1;

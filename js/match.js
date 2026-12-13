@@ -302,8 +302,9 @@ export function addedLettersRegex(word) {
 // refused by name: the false friends above in both directions ("scared" is not a form of
 // "scar", and "scar" is not a form of "scared"), and a few prompt words whose apparent root is
 // another word ("news" is not new things, "clothes" are not cloths, "tired" is not tires).
-const FALSE_FRIEND_BASES = ["bare", "care", "carry", "plane", "scare", "spine", "stare"];
-const FALSE_FRIEND_FORMS = new Set([...Object.values(FALSE_FRIENDS).flat(), ...FALSE_FRIEND_BASES]);
+// The refusal is per root, not per word: "scared" loses the root "scar" and keeps "scare", so
+// a page for "scared" still hears that False God sings "scare", and "baby" still finds "babies".
+const falseFormOf = (root, form) => !!(FALSE_FRIENDS[root] && FALSE_FRIENDS[root].includes(form));
 const NO_SIBLINGS = new Set(["news", "clothes", "tired"]);
 function inflections(r) {
   const f = new Set([r, r + "s"]);
@@ -339,13 +340,14 @@ function siblingRoots(w) {
 // sung most often in `text`, or "" when there is none.
 export function siblingForm(word, text, own) {
   const w = canonicalMatchText(word).toLowerCase();
-  if (NO_SIBLINGS.has(w) || FALSE_FRIEND_FORMS.has(w)) return "";
+  if (NO_SIBLINGS.has(w)) return "";
   const tally = new Map();
   for (const t of canonicalMatchText(text).toLowerCase().match(/\p{L}+/gu) || []) tally.set(t, (tally.get(t) || 0) + 1);
   let best = "", most = 0;
   for (const r of siblingRoots(w)) {
+    if (falseFormOf(r, w)) continue;
     for (const t of inflections(r)) {
-      if (t === w || FALSE_FRIEND_FORMS.has(t) || !tally.has(t) || own.test(t)) continue;
+      if (t === w || falseFormOf(r, t) || !tally.has(t) || own.test(t)) continue;
       // A g-dropped form is printed the way the booklet spells it: "screamin'".
       if (tally.get(t) > most) { best = t.endsWith("in") && !r.endsWith("in") ? t + "'" : t; most = tally.get(t); }
     }

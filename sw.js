@@ -225,6 +225,7 @@ const ASSETS = [
   "icons/apple-touch-icon.png",
   // Swift to the Lyric PWA / Apple-touch assets.
   "icons/favicon-search.svg",
+  "icons/favicon-404.svg",
   "icons/icon-search-192.png",
   "icons/icon-search-512.png",
   "icons/icon-search-512-maskable.png",
@@ -329,6 +330,10 @@ self.addEventListener("fetch", (e) => {
   // The visitor counter's script goes straight to the network, never into the cache: a cached
   // copy would outlive Umami's own updates, and offline there is nothing for it to count.
   if (url.origin === "https://cloud.umami.is") return;
+  // The worker's own script is how the page asks which version is live (js/version.js, the dev
+  // panel). Cached by the network-first branch below, it answered that question offline with
+  // the last copy seen, so the tag read "latest" with no network at all.
+  if (url.origin === location.origin && url.pathname.endsWith("/sw.js")) return;
   // Anything on the ASSETS list, same-origin. Navigations are NOT excluded: the searcher and the
   // 404 page are on the list under their own paths and are answered from the cache like
   // everything else, so a page and the modules it loads always come from one version. Fonts land

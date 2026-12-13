@@ -1879,12 +1879,17 @@ export function resetAchievements() {
     localStorage.removeItem(DAY_TYPES_KEY);
     localStorage.removeItem(DICE_KEY);
   } catch (e) { /* ignore */ }
-  // Two more ledgers that exist only for a charm, kept in the metrics object: the desk mug's taps
-  // and the page marks poked. Left standing, both charms re-award themselves on the next load.
+  // More ledgers that exist only for a charm, kept in the metrics object: the desk mug's taps,
+  // the page marks poked, the self-titled words and the two cross-run streaks. Left standing,
+  // each charm re-awards itself on the next load or the next answer.
   const m = loadMetrics();
-  if (m.mugSips || Object.keys(m.marksTapped || {}).length) {
+  if (m.mugSips || Object.keys(m.marksTapped || {}).length || Object.keys(m.selfTitled || {}).length ||
+      m.correctRunStreak || m.noTimeoutStreak) {
     m.mugSips = 0;
     m.marksTapped = {};
+    m.selfTitled = {};
+    m.correctRunStreak = 0;
+    m.noTimeoutStreak = 0;
     saveMetrics(m);
   }
 }

@@ -3134,10 +3134,10 @@ function statsStampsHTML(m, t, beside) {
   } else stamps.push({ mount: true, cap: "usual answer", how: "answer a page against the clock" });
   if (m.lyricLines) {
     const perfect = m.versePerfect || 0;
-    stamps.push({ ink: 2, big: fmtN(m.lyricLines), unit: "", cap: "lines by heart", det: `${fmtN(perfect)} word-perfect`, art: statsSheetSVG(perfect / m.lyricLines) });
+    stamps.push({ ink: 2, big: fmtN(m.lyricLines), unit: "", cap: m.lyricLines === 1 ? "line by heart" : "lines by heart", det: `${fmtN(perfect)} word-perfect`, art: statsSheetSVG(perfect / m.lyricLines) });
   } else stamps.push({ mount: true, cap: "lines by heart", how: "sing a lyric line as your answer" });
   const got = Object.keys(t.words || {}).length;
-  stamps.push({ ink: 3, big: fmtN(got), unit: "", cap: "words cracked", det: `of ${fmtN(playableWords.length)}`, art: statsWordBoxSVG(got, playableWords.length) });
+  stamps.push({ ink: 3, big: fmtN(got), unit: "", cap: got === 1 ? "word cracked" : "words cracked", det: `of ${fmtN(playableWords.length)}`, art: statsWordBoxSVG(got, playableWords.length) });
   const tilt = [-1.6, 1.2, .9, -1.3];
   return `<div class="stp-item ${beside ? "stp-w4" : "stp-w6"} stp-o5"><div class="stp-lab">first class</div><div class="stp-ps">` +
     stamps.map((s, i) => s.mount
@@ -3450,6 +3450,13 @@ function infiniteTabHTML() {
 /* ---------- Achievements ---------- */
 let earnedAchievements = {};   // persisted: { id: "YYYY-MM-DD" }
 let newlyUnlocked = [];        // ids unlocked this game (for the results recap)
+let heldResultLists = null;    // the results page's own recap lists, set aside while a shelf game runs over it
+// Every way off a finished shelf game hands them back: leaveBonusGame, and Track by Track's
+// "the albums", which leaves without it.
+function giveBackResultLists() {
+  if (heldResultLists) ({ newlyUnlocked, newlyFound, lastSkillFold } = heldResultLists);
+  heldResultLists = null;
+}
 // The print on the desk (skill: desk-print). Stored state is loadDeskPrint; these are the moment's.
 let deskWired = false;          // wireDeskPrint has run; applySettings can fire long before it
 let deskStage = null;           // the canvas the ball is painted on
@@ -3770,8 +3777,13 @@ function markRunBreadth(token, type) {
   if (hasPlayedEveryWeekday(markWeekdayPlayed(day))) unlock("play-all-seven-weekdays");
   // The calendar ledger rides alongside the weekday for the same reason and off the same date:
   // every finished run counts, whatever mode it was, because all three charms it backs only ask
-  // that you turned up. The charms themselves read it later; this just keeps the record.
+  // that you turned up. The three charms are read here too, off the ledger just written, so a
+  // week of Album Focus or challenges counts the day it lands rather than waiting on a Classic run.
   markDatePlayed(todayKey());
+  const led = loadDatesPlayed();
+  if (dayStreakEnding(todayKey(), led) >= 7) unlock("play-7-days-in-row");
+  if (distinctDaysPlayed(led) >= 13) unlock("play-on-13-different-days");
+  if (hasPlayedEveryMonth(led)) unlock("play-in-every-month");
 }
 
 /* Record one finished run's game type and take whatever the shelf-breadth ladder now owes.
@@ -3831,6 +3843,15 @@ function unlockChallenge(id) {
 // challenges page render too, so simply looking at the board closes it.
 function checkChallengeBoardCharms() {
   if (CHALLENGES.every((ch) => challengeUnlocked(ch.id))) unlock("unlock-every-challenge");
+  // The defeat milestones are read off the board too, not only at a first-time defeat: after
+  // a void of Achievements every defeat is already on the board, and nothing left to beat would
+  // ever award them again (and "earn every other charm" with them).
+  if (CHALLENGES.some((ch) => challengeRecord(ch.id).defeated)) unlock("defeat-first-challenge");
+  if (CHALLENGES.every((ch) => challengeRecord(ch.id).defeated)) unlock("defeat-every-challenge");
+  const beaten = DARK_SIDE_IDS.filter((k) => challengeRecord(k).darkDefeated).length;
+  if (beaten >= 1) unlock("beat-first-dark-side");
+  if (beaten >= DARK_SIDE_MILESTONE) unlock("beat-5-dark-sides");
+  if (DARK_SIDE_IDS.length && beaten >= DARK_SIDE_IDS.length) unlock("beat-every-dark-side");
 }
 
 // True if the player's Mastery level has reached a mastery-gated challenge's requirement.
@@ -5574,7 +5595,7 @@ function renderBestLine(el, mode, opts = {}) {
     el.innerHTML = `<div class="best-empty">no runs yet<span class="best-empty-more">. set your first record</span></div>`;
     return;
   }
-  const unit = isInfiniteToken(mode) ? " rounds" : " / " + TOTAL_ROUNDS;
+  const unit = isInfiniteToken(mode) ? (rec.score === 1 ? " round" : " rounds") : " / " + TOTAL_ROUNDS;
   const timePart = rec.time != null ? " · " + paceTimeHTML(mode, rec) : "";
   const hintPart = rec.hints ? " · " + hintCountLabel(rec.hints) : "";
   // The start screen sets this line beside its own "Your best" heading, so the "best"
@@ -6111,14 +6132,15 @@ function takeRowHTML(h, take, index, held) {
   let total = Number.isFinite(Number(h.n)) && Number(h.n) > 0 ? Number(h.n) : (ruth ? BONUS_ROUNDS : TOTAL_ROUNDS);
   if (card) total = card.rule === "survive" ? surviveTarget(card) : TOTAL_ROUNDS;
   const sealed = dailyRowSealed(h);
-  const pages = inf ? `${h.s}<small> rounds</small>` : `${sealed ? "?" : h.s}<small>/${total}</small>`;
+  const pages = inf ? `${h.s}<small> ${h.s === 1 ? "round" : "rounds"}</small>` : `${sealed ? "?" : h.s}<small>/${total}</small>`;
   const time = h.tm != null ? (ruth ? fmtTimeFine(h.tm) : fmtTime(h.tm)) : null;
   const notes = [];
   if (h.v > 0) notes.push(`<i class="nib" title="verse bonus">${trinketPreviewSVG("nib")}+${h.v}</i>`);
   // A hinted run rides as a pencil stub rather than a count: rows logged before hints could set
   // a record only ever stored the fact, not the number (see appendHistory).
   if (h.h) notes.push(`<i title="${typeof h.h === "number" && h.h > 1 ? `${h.h} hints` : "hint used"}">${HINT_STUB}</i>`);
-  if (h.dk) notes.push(`<i class="dk" title="dark side">${CHALL_ECLIPSE}</i>`);
+  // `dk` is the dark flag only on a challenge row; a Daily row keeps its own date there.
+  if (h.dk && tok.startsWith("chl-")) notes.push(`<i class="dk" title="dark side">${CHALL_ECLIPSE}</i>`);
   const nt = notes.join("");
   const at = fmtClock(new Date(h.d));
   const isHeld = held.has(h) && !sealed;
@@ -8383,13 +8405,15 @@ function bonusScoreText() {
   // will be — it is there so a run has a personal chase that a 0-60 total cannot give it.
   // The page's points are banked into bonusScore only when it settles, so while it is still
   // being played they have to be added on here for the chrome to keep up with the taps.
-  if (bonusGame && bonusGame.id === "then-what")
-    return `${bonusScore + (bonusLocked ? 0 : chainPage)} points · chain ${Math.max(chainRun, chainNow)}`;
+  if (bonusGame && bonusGame.id === "then-what") {
+    const pts = bonusScore + (bonusLocked ? 0 : chainPage);
+    return `${pts} ${pts === 1 ? "point" : "points"} · chain ${Math.max(chainRun, chainNow)}`;
+  }
   // THE BARE NUMBER, and the omission is the design. A running "12 / 14" would say a joint song
   // has already been dealt, and a ceiling climbing by three rather than one says one is on the
   // page you are looking at. The denominator arrives on the back cover, where it can't leak.
   if (bonusDealMax(bonusGame)) return `${bonusScore} ${bonusScore === 1 ? "point" : "points"}`;
-  return `${bonusScore} ${bonusGame && bonusGame.points ? "points" : "correct"}`;
+  return `${bonusScore} ${bonusGame && bonusGame.points ? (bonusScore === 1 ? "point" : "points") : "correct"}`;
 }
 
 // What a game's record reads under its name: an unpressed record has no score to report,
@@ -8766,7 +8790,11 @@ function startBonusGame(g, lensId = null, opts = {}) {
   ruthlessWrong = 0;
   /* Both of these are the results screen's, and both are normally cleared by resetRunState —
      which the shelf never calls. A Ruthless run ends on that screen, so without this it would
-     open showing the charms and the skill fold of whatever main run came before it. */
+     open showing the charms and the skill fold of whatever main run came before it. A shelf
+     game, though, hands back to the results page it may have been opened from, so that page's
+     own lists are held and given back in leaveBonusGame: without that, the main run's recap
+     redrew as the shelf run's charms, and "three charms in one run" counted them. */
+  if (!lensId && !heldResultLists) heldResultLists = { newlyUnlocked, newlyFound, lastSkillFold };
   newlyUnlocked = [];
   newlyFound = [];
   lastSkillFold = null;
@@ -8774,6 +8802,9 @@ function startBonusGame(g, lensId = null, opts = {}) {
   // and a lens run ends on that screen. A shelf game hands back to the results page it left
   // (an archived Daily's included), so it leaves the visit alone.
   if (lensId) archivedDailyDate = null;
+  // A lens run has no hint ladder, and its keepsake card prints the count: left alone it was
+  // the last main run's.
+  if (lensId) hintsUsed = 0;
   // A Daily finished with its score sealed leaves gameType on "daily" with the seal still down.
   // The seal stands down while the shelf is on screen (dailyResultIsSealed) rather than being
   // torn here, or the results page the shelf returns to could never be opened.
@@ -11259,13 +11290,13 @@ function settleBonusRound(correct, detail, isTimeout = false) {
         : bonusGame.id === "nashville"
           ? (nashvillePassed ? "passed" : bonusPuzzle.hers ? "hers" : bonusPuzzle.artist)
         : bonusGame.id === "redacted"
-          ? (bonusEndless ? (redactPeeled ? `${redactPeeled} peeled` : "untouched") : `${gained} pts`)
+          ? (bonusEndless ? (redactPeeled ? `${redactPeeled} peeled` : "untouched") : `${gained} pt${gained === 1 ? "" : "s"}`)
         // Every other game notes the answer it was hiding; this one never hid an answer, so
         // the useful keepsake is how the page went.
         // On an endless run a page is worth one page, so "1 pts" would be the truth about
         // nothing. The album is what every other title game notes, and it is what is left worth
         // carrying off the page.
-        : bonusGame.id === "then-what" ? (bonusEndless ? bonusPuzzle.song.album : `${gained} pts`)
+        : bonusGame.id === "then-what" ? (bonusEndless ? bonusPuzzle.song.album : `${gained} pt${gained === 1 ? "" : "s"}`)
         // What it paid and the word that paid it: this column is the run's own vocabulary,
         // which is the thing worth carrying off ten pages of it. The number leads because the
         // note is clipped from the right at 10ch, and a long word half-shown still reads. A page
@@ -11306,7 +11337,7 @@ function settleBonusRound(correct, detail, isTimeout = false) {
         // What the page paid, which is the one thing the margin cannot already say: a tick off
         // the first row and a tick off the second look alike. Endless pays one page either way,
         // so there the album, like every other title game.
-        : bonusGame.id === "so-many-signs" ? (bonusEndless ? bonusPuzzle.song.album : `${gained} pts`)
+        : bonusGame.id === "so-many-signs" ? (bonusEndless ? bonusPuzzle.song.album : `${gained} pt${gained === 1 ? "" : "s"}`)
         : isRuthlessRun() ? fmtTimeFine(gained)
         : bonusPuzzle.song.album,
   });
@@ -12348,6 +12379,9 @@ function endRuthlessRun() {
      nothing can steal its internal references. */
   const slot = $("resultPodium").querySelector(".rl-strand-slot");
   slot.insertBefore($("resultBracelet"), slot.firstChild);
+  // A lens run never passes through resetRunState, so its random-trinket shuffle is dealt here;
+  // otherwise every Ruthless strand wore the last main run's dangles bead for bead.
+  braceletSeed = (Math.random() * 0x100000000) >>> 0;
   renderFinishedBracelet(results, albums, {
     colors: albumPalette(), total: pages.length, tieText: String(pages.length), snapPage,
     songs: pages.map((t) => t.ok ? t.title : null), words: [], times: [],
@@ -12390,6 +12424,8 @@ function leaveBonusGame(to = "bonus") {
   // follows one: left at "ruthless", the masthead kept the Ruthless line on the shelf.
   const wasRuthless = gameType === "ruthless";
   if (wasRuthless) gameType = "classic";
+  if (!wasRuthless) giveBackResultLists();
+  heldResultLists = null;
   updateTagline();   // hand the masthead back to the main game's line
   renderBonusPageRegister();
   renderBonusPage();
@@ -14098,6 +14134,7 @@ function renderTrackEnd(rec, secs) {
   $("tbtPickBtn")?.addEventListener("click", () => {
     bonusGame = null;
     bonusEnded = false;
+    giveBackResultLists();
     updateTagline();
     openTrackPicker(trackBackTarget);
   });
@@ -15543,7 +15580,7 @@ function braceletRenderOptions(results, opts = {}) {
     // ARTIST answered (lineupBeadTint), and its album strings read "Sabrina Carpenter · Short
     // n' Sweet", which no colour map of Taylor's has an entry for. Both are read off the same
     // slot, and they can never both be live, so the live strand asks for it under either.
-    : (guestRunId || gameType === "lineup") ? roundBeadTints.slice()
+    : ((gameType === "guest" && guestRunId) || gameType === "lineup") ? roundBeadTints.slice()
     // Double Trouble / Name Three: a cleared page strings every song named on it (multiBeadTint).
     : multiRuleActive() ? roundBeadTints.slice()
     : null;
@@ -15753,8 +15790,9 @@ function renderFinishedBracelet(results, albums, opts = {}) {
     centreStrand(el);
   }
   renderBraceletDetails(results, albums, resolved);
-  // The run has just finished, so this is the moment its postmark is dated.
-  postmarkAt = new Date();
+  // The run has just finished, so this is the moment its postmark is dated. A reopened Daily
+  // passes the time it really finished at instead.
+  postmarkAt = opts.postmarkAt !== undefined ? opts.postmarkAt : new Date();
   applyAgainBtnLabel();
   return resolved;
 }
@@ -15834,7 +15872,8 @@ const RUN_STORIES = [
   { id: "clean-copy", words: ["clean", "copy"],
     tip: "Every page named, with no misses, no hints, no timeouts and nothing crossed out",
     test: () =>
-      roundResults.length > 0 && roundResults.length === sessionRounds()
+      roundResults.length > 0
+      && roundResults.length === (surviveRuleActive() ? surviveTarget() : sessionRounds())   // Thirty-One runs to its own target
       && roundResults.every(Boolean) && hintsUsed === 0 && gameTimeouts === 0
       && roundRejects.every((list) => !(list || []).length) },
   // Fell apart somewhere, then closed the run out. Both halves are required: without the miss
@@ -16016,7 +16055,7 @@ function buildCardMeta() {
 
   if (gameType === "infinite") {
     title = "Infinite Run";
-    headline = [{ v: String(roundResults.length), l: "rounds" }, clock].filter(Boolean);
+    headline = [{ v: String(roundResults.length), l: roundResults.length === 1 ? "round" : "rounds" }, clock].filter(Boolean);
     stats.push({ v: currentMode.label, l: "difficulty" });
     stats.push({ v: String(correct), l: "strung" });
   } else if (gameType === "album" && focusAlbum) {
@@ -16047,7 +16086,7 @@ function buildCardMeta() {
   } else if (gameType === "custom") {
     const finite = !customInfinite();
     title = "Custom Game";
-    headline = [finite ? strung(correct, customSessionLen) : { v: String(roundResults.length), l: "rounds" }, clock].filter(Boolean);
+    headline = [finite ? strung(correct, customSessionLen) : { v: String(roundResults.length), l: roundResults.length === 1 ? "round" : "rounds" }, clock].filter(Boolean);
     // A form never copied from a filed preset has no name of its own ("Unsaved mode" is a
     // description, not a name), so it gets no preset chip.
     const named = customPreset && !(customPreset.id === CUSTOM_DRAFT_ID && !customPreset.src);
@@ -16108,7 +16147,7 @@ function buildCardMeta() {
   // Hint use is part of how the result was achieved, including when the honest count is zero.
   // Keep it on every bracelet card rather than only hinted records, so a saved image never
   // leaves the player guessing whether no hints were used or the information was omitted.
-  stats.push({ v: String(hintsUsed), l: "hints used" });
+  stats.push({ v: String(hintsUsed), l: hintsUsed === 1 ? "hint used" : "hints used" });
 
   const name = (settings.playerName || "").trim();
   return {
@@ -16120,7 +16159,7 @@ function buildCardMeta() {
     dark: darkRun,          // violet eclipse on the kicker + violet tape, as the game marks it
     signature: name,
     footer,
-    filename: "swift-bracelet-" + dateKey + ".png",
+    filename: "swift-bracelet-" + (gameType === "daily" && dailyRunDate ? dailyRunDate : dateKey) + ".png",
     heartHands: HEART_HANDS_SVG,   // the notebook's own emblem, re-tinted on the card
     perfect,
     vars: cardVars(),
@@ -17720,6 +17759,7 @@ async function startLineupRun(diffId) {
   const pending = pendingLineupDeal(lineupDiff);
   lineupDealt = pending || dealLineupFive();
   if (!pending) saveLineupDeal(lineupDiff, lineupDealt);
+  if (!pending) lineupFrontId = null;   // a new deal opens on its last card, not the old deal's raised one
   lineupKept = [];
   lineupNamed = [];
   renderLineupFelt();
@@ -19050,6 +19090,9 @@ function isGameOver() {
   if (surviveRuleActive()) return lives <= 0 || round >= (currentChallenge.target || 31);
   // Home Invasion: the per-page clock has been cut to nothing — the run is over.
   if (spiteRuleActive() && spiteSeconds <= 0) return true;
+  // It's A Clock!: an answer sent in the instant the shared clock hit zero banks nothing, and
+  // the page after it would be lost the moment it was dealt.
+  if (comboRuleActive() && comboClock <= 0) return true;
   // Insurance: sudden death — a miss nobody had shielded ends the run where it stands.
   if (insuranceRuleActive() && insuranceDead) return true;
   // One Of A Kind: the win is binary and it has just been met. Every page after it was dead
@@ -19118,6 +19161,7 @@ function resetRunState() {
   newlyUnlocked = [];
   newlyFound = [];
   lastSkillFold = null;
+  heldResultLists = null;
   usedWords = [];
   recentEras = [];
   roundResults = [];
@@ -19882,7 +19926,7 @@ async function dispatchRandom(entry) {
     // the active pick: a roll is one run, the same way a drawn difficulty doesn't rewrite the
     // player's saved one.
     case "custom":    startCustom(entry.preset); return true;
-    case "daily":     startDaily(); return true;
+    case "daily":     return startDaily() !== false;
     default: return false;
   }
 }
@@ -20094,7 +20138,7 @@ async function dealRandom() {
     const dealt = await dispatchRandom(entry);
     if (dealt === "left") return;
     if (dealt) { if (!devNoLog) foldDicePick(); return; }
-    pool = pool.filter((e) => e.cat !== "guest");
+    pool = pool.filter((e) => e.cat !== "guest" && e !== entry);   // never redraw what just refused
   }
   notifyNote("the draw", "nothing to deal right now. try the shelves");
 }
@@ -20163,6 +20207,7 @@ function startInfinite(variant, opts) {
       lyricLines: lyricLineAnswers, versePerfect: gameVersePerfect, wholeVerses: gameWholeVerses,
       timeouts: gameTimeouts, maxStreak: gameMaxStreak,
       resolveXp: gameResolveXp, tempoXp: gameTempoXp, lyricistXp: gameLyricistXp,
+      fuzzy: gameFuzzyMatches,
     };
     runFolded = false;
     runProgressId = TAB_ID + ":" + Math.random().toString(36).slice(2);
@@ -20461,7 +20506,7 @@ function startDaily() {
   // so the refusal leaves the player exactly where they were.
   if (!claimDailyRun(dateStr, TAB_ID)) {
     notifyNote("already open", "Today's daily is running in another tab. Finish it there, or close it and try again.");
-    return;
+    return false;   // the dice read this: a refused daily is not a pick
   }
   gameType = "daily";
   notePlayed("daily");
@@ -21556,8 +21601,9 @@ function revealCommon(correct) {
     ? countdownAdvance("next page", "cd", "skipBtn")
     : turnSlip("continueBtn");
   // How far the thread runs: every song that sings it, the page's own songs ringed among them.
-  const rx = word ? wordRegex(word) : null;
-  const hits = rx ? oneVersionEach(releasedSongs().filter((s) => rx.test(s.lyrics || ""))) : [];
+  // Counted by the same add-only rule the page was dealt and judged by, never the player's
+  // word-variants setting, so the count agrees with the lines printed above it.
+  const hits = word ? songsThreadingWord(word) : [];
   fb.innerHTML = verdictMarkup(
     `<div class="banner ${correct ? "good" : "bad"}">${verdictMark(correct ? "good" : "bad", "inl")}${correct ? "that's the thread" : "not the thread"}</div>`,
     `<p class="red-note">the thread was “<b>${escapeHtml(word)}</b>”</p>` +
@@ -23199,7 +23245,7 @@ function endAlbumFocus() {
       word: roundWords[i] || null,
     })));
     if (releasedSongs().length && releasedSongs().every((s) => tally.songs[s.title])) unlock("answer-every-catalogue-song"); checkSongKeepsakes(tally);
-    recordGameMetrics({
+    const metrics = recordGameMetrics({
       rounds: roundResults.length, correct: score,
       timeSumMs: gameTimeSum * 1000, timedRounds: gameTimedRounds,
       fastestMs: gameFastestMs, lyricLines: lyricLineAnswers,
@@ -23207,6 +23253,9 @@ function endAlbumFocus() {
       isDaily: false, dailyPerfect: false,
       isInfinite: false, timeouts: gameTimeouts,
     });
+    // Album runs move the cross-game no-timeout streak (they are not sandboxed), so they can
+    // also be the second game of it; only endGame read it before.
+    if (metrics.noTimeoutStreak >= 2) unlock("finish-no-timeouts-2-games-in-row");
     // The board only counts hint-free runs toward beating/perfecting (mirrors the
     // hint-free rule that still guards a "beaten" claim); best score still updates.
     rec = recordAlbumFocusRun(album, score, diff, hintFree);
@@ -23406,7 +23455,7 @@ function endCustom() {
       : { total, tieText: String(total), colors: albumPalette(), hinted: roundHinted, verseTiers: roundVerseTier });
   setFinalTally(score, [infinite
     ? { v: String(roundsPlayed), l: roundsPlayed === 1 ? "round" : "rounds" }
-    : { v: String(total), l: "pages" }, ...tallyTail(tallyTime())]);
+    : { v: String(total), l: total === 1 ? "page" : "pages" }, ...tallyTail(tallyTime())]);
   setResultStamps(false, false);
   $("namePrompt").style.display = "none";
   hideNewBestBanner();
@@ -23483,7 +23532,7 @@ function revealDailyResult(dateStr, { refreshShare = false } = {}) {
   const saved = loadDailyResult(dateStr);
   if (saved) saveDailyResult(dateStr, { ...saved, revealed: true });
 
-  renderFinishedBracelet(roundResults, roundAlbums, dailyBraceletOptions());
+  renderFinishedBracelet(roundResults, roundAlbums, { ...dailyBraceletOptions(), postmarkAt });
   renderDailyTally();
   renderVerseAnthology();
   if (score === TOTAL_ROUNDS && !dailyPerfectCelebrated) {
@@ -23521,7 +23570,9 @@ function showDailyResult(data, dateStr) {
   // through the tear, so this is the first moment it is visible. unlock() ignores a repeat.
   if (score === TOTAL_ROUNDS && dailyResultRevealed && !devNoLog) unlock("perfect-daily");
   showScreen("results");
-  renderFinishedBracelet(roundResults, roundAlbums, dailyBraceletOptions());
+  const finishedAt = Number(data && data.at);
+  renderFinishedBracelet(roundResults, roundAlbums,
+    { ...dailyBraceletOptions(), postmarkAt: Number.isFinite(finishedAt) && finishedAt > 0 ? new Date(finishedAt) : "daily" });
   renderDailyTally();
   setResultStamps(false, false);
   $("namePrompt").style.display = "none";
@@ -23648,16 +23699,30 @@ function openArchivedDaily(dateStr) {
    postmarkAt is stamped when the finished strand is drawn, the one moment every end path
    passes through with the run just over. Before any run has finished it is null and the mark
    simply takes the time it is painted. */
-let postmarkAt = null;
+let postmarkAt = null;   // a Date, or "daily" for a reopened Daily whose finish time was not kept
+// The wall-clock reading of `date` in the player's chosen zone, as a Date whose local fields hold
+// it: the postmark prints those fields, and the machine's own zone is not the one the run is in.
+function zoneWallClock(date) {
+  try {
+    const p = Object.fromEntries(new Intl.DateTimeFormat("en-CA", {
+      timeZone: activeTimeZone(), year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    }).formatToParts(date).map((x) => [x.type, x.value]));
+    return new Date(+p.year, +p.month - 1, +p.day, +p.hour % 24, +p.minute);
+  } catch (e) { return date; }
+}
 
 function paintPostmark(label) {
   const press = $("againBtn")?.querySelector(".kg-press");
   if (!press) return;
   // A Daily reopened from the calendar was finished on its own day at a time nobody kept, so
   // its ring says DAILY over that date rather than making a time up.
-  const stamp = archivedDailyDate
-    ? postmarkDate(new Date(`${archivedDailyDate}T12:00:00`), "DAILY")
-    : postmarkDate(postmarkAt || new Date());
+  // Today's Daily reopened (or torn open later) keeps the time it was finished at; a save from
+  // before that time was kept reads DAILY the same way.
+  const unknownDay = archivedDailyDate || (postmarkAt === "daily" ? dailyRunDate || todayKey() : null);
+  const stamp = unknownDay
+    ? postmarkDate(new Date(`${unknownDay}T12:00:00`), "DAILY")
+    : postmarkDate(zoneWallClock(postmarkAt instanceof Date ? postmarkAt : new Date()), "", settings.clock === "24");
   press.innerHTML = postmarkSVG(label, stamp);
 }
 
@@ -23895,12 +23960,14 @@ function renderShareButton(dateStr, hidden) {
   btn.className = "trade-tag-card";
   tag.append(btn);
 
+  // A Daily reopened from the calendar is that day's result, not today's.
+  const whose = dateStr && dateStr !== todayKey() ? "this result" : "today's result";
   const paint = (backWords = "copied") => {
     btn.innerHTML = tagFace("front", held ? "open" : "copy") + tagFace("back", backWords);
     btn.setAttribute("aria-label", held
-      ? "Open today's result and copy it to paste anywhere"
-      : `Copy today's result, ${shareScoreLine()}, to paste anywhere`);
-    btn.setAttribute("data-tip", held ? "Open today's result and copy it" : "Copy today's result to paste anywhere");
+      ? `Open ${whose} and copy it to paste anywhere`
+      : `Copy ${whose}, ${shareScoreLine()}, to paste anywhere`);
+    btn.setAttribute("data-tip", held ? `Open ${whose} and copy it` : `Copy ${whose} to paste anywhere`);
   };
   paint();
 
@@ -25505,7 +25572,8 @@ function flashPotWipe(lost, ride) {
 function renderRiskBanner() {
   if (!riskRuleActive()) return;
   const el = ensureChallBanner();
-  el.className = "chall-banner is-risk";
+  // A pot wiped this same answer is still shaking: rebuilding the class list would cancel it.
+  el.className = "chall-banner is-risk" + (el.classList.contains("is-wiped") ? " is-wiped" : "");
   let left;
   if (pressRuleActive()) {
     // On the dark side the pot can't be banked yet, and the player has to be able to SEE that
@@ -25691,7 +25759,7 @@ function useInsurance() {
   renderInsuranceBtn();
   renderRiskBanner();
   applyInputHints();   // the shortcut line goes with the button: this page is covered now
-  softRejectFlash(`insured: a miss on this page won't end the run`);
+  softRejectFlash(`insured: a miss on this page won't end the run`, true);   // keep the half-typed title
   $("songInput").focus();
 }
 // The shield drawn as an object rather than typed as an emoji, so it can be inked in the same
@@ -26409,7 +26477,9 @@ function expireComboRun() {
   // terminal word, miss and page stopwatch, so a clock that expires on page one still records
   // the twenty seconds the player actually spent there.
   submitAnswer(null, true);
-  if (comboRuleActive() && screens.game.classList.contains("active")) endGame();
+  // A held last-second Enter can settle the page as a real answer, and a right one winds the
+  // clock back up: the run only ends when the clock is still empty after the page settled.
+  if (comboRuleActive() && screens.game.classList.contains("active") && comboClock <= 0) endGame();
 }
 // The seconds the path forks add to (or, on Devil's Path, take from) a page's clock: the flat
 // per-page change, plus whatever Time In The Bank carried over from the page before.
@@ -26668,8 +26738,11 @@ function roundBonusFor() {
   return pool.filter(roundAcceptsSong);
 }
 // Whether a named song answers this page: the released answers, or an unreleased one.
+// Title AND artist: the lineup's blend keeps same-titled songs by different artists (Daylight,
+// Mine, Paris), and a title alone credited a page only Harry's Daylight sings to Taylor's.
+const sameSong = (a, b) => a.title === b.title && a.artist === b.artist;
 function roundTakesSong(song) {
-  return !!song && (currentSongs.some((s) => s.title === song.title) || roundBonusSongs.some((s) => s.title === song.title));
+  return !!song && (currentSongs.some((s) => sameSong(s, song)) || roundBonusSongs.some((s) => sameSong(s, song)));
 }
 function roundSongByTitle(title) {
   return currentSongs.find((s) => s.title === title) || roundBonusSongs.find((s) => s.title === title);
@@ -26733,7 +26806,7 @@ function pageTwin(song) {
   if (!song) return song;
   const twins = allSongs.filter((s) => s._norm === song._norm);
   if (twins.length < 2) return song;
-  return twins.find((s) => currentSongs.some((c) => c.title === s.title)) || song;
+  return twins.find((s) => currentSongs.some((c) => sameSong(c, s))) || song;
 }
 // The one place that turns typed text into a song, in order of how much it forgives:
 // the title as written, then misplaced spaces, then a single typo. Shared by the game's
@@ -27065,7 +27138,7 @@ function rejectChain() {
 // On Tour!: the named song isn't from tonight's album.
 function rejectTour() {
   const a = tourSetlist[round - 1] || "tonight's album";
-  softRejectFlash(`not on the setlist: name a <b>${escapeHtml(a)}</b> song`);
+  softRejectFlash(`not on the setlist: name ${/^[aeiou]/i.test(a) ? "an" : "a"} <b>${escapeHtml(a)}</b> song`);   // "an evermore song"
 }
 // Album Focus: the named song is from another album. Don't burn the round.
 function rejectAlbumFocus() {
@@ -30107,6 +30180,9 @@ function showWrongFeedback(song, isTimeout) {
 // verdict is on screen (and clears any running countdown first).
 function advanceFromFeedback() {
   if (settingsPauseActive || !roundLocked) return;
+  // A between-pages offer is waiting on its own buttons: an Enter that reached the countdown
+  // under it would turn the page and leave the offer to deal the one after.
+  if (document.querySelector(".chall-path-overlay")) return;
   if (countdownId) { clearInterval(countdownId); countdownId = null; }
   nextRound();
 }
@@ -30411,7 +30487,8 @@ function endGame() {
     if (+tk.slice(5, 7) === 12) earnPolaroid("christmas-tree-farm");         // finished in December
     if (+tk.slice(8, 10) === 22) earnPolaroid("not-a-lot");                  // finished on the 22nd
     if (hintsUsed >= 10) earnPolaroid("traffic-lights");                     // leaned on 10+ hints
-    if (score === TOTAL_ROUNDS && currentMode.id === "hard") earnPolaroid("stars");   // 13/13 on Hard
+    // Not an Infinite run: one that ends on exactly 13 right has missed three pages to get there.
+    if (!isInfinite && score === TOTAL_ROUNDS && currentMode.id === "hard") earnPolaroid("stars");   // 13/13 on Hard
     // Hey kids! — three word-perfect (or better) lyric lines back to back.
     // Checked against the tier by name, not for a truthy slot: roundVerseTier also carries
     // "good" lines now (they hang a nib), and those must not count toward a word-perfect run.
@@ -30578,12 +30655,14 @@ function endGame() {
     if (!from && roundResults.length >= 13 && roundResults.slice(0, 13).every(Boolean)) unlock("reach-round-13-infinite-from-scratch");
     if (infiniteVariant === "3lives" && lives <= 0 && roundsSurvived <= 4) unlock("lose-3-lives-first-4-rounds");
   }
-  // Game-type-agnostic signals (classic / infinite / daily all count).
-  if (lyricLineAnswers >= 5) unlock("recall-5-lyric-lines-one-game");
-  if (currentMode.lyricOnly && gameFuzzyMatches >= 10) unlock("make-10-fuzzy-matches-one-lyricist-game");
-  if (recoveryCount(roundResults) >= 3) unlock("recover-after-miss-3-times-one-game");
-  if (hasTriangle(roundSongs)) unlock("answer-cardigan-betty-august-one-game");
-  if (longestBTitleRun(roundResults, roundSongs) >= 3) unlock("streak-3-b-titles");
+  // Game-type-agnostic signals (classic / infinite / daily all count). "In one game" means the
+  // pages this run owns: an encore's carried classic half was its own game and was read at its end.
+  if (lyricLineAnswers - carry.lyricLines >= 5) unlock("recall-5-lyric-lines-one-game");
+  if (currentMode.lyricOnly && gameFuzzyMatches - (carry.fuzzy || 0) >= 10) unlock("make-10-fuzzy-matches-one-lyricist-game");
+  const ownResults = roundResults.slice(from), ownSongs = roundSongs.slice(from);
+  if (recoveryCount(ownResults) >= 3) unlock("recover-after-miss-3-times-one-game");
+  if (hasTriangle(ownSongs)) unlock("answer-cardigan-betty-august-one-game");
+  if (longestBTitleRun(ownResults, ownSongs) >= 3) unlock("streak-3-b-titles");
   if (totalLifetimeMisses() >= 1000) unlock("miss-1000-rounds-lifetime");
   if (activeClock().hour === 0) unlock("play-between-midnight-and-1am");   // played in the midnight hour
   // Safe & Sound — the three most recent finished runs were all classic Easy.
@@ -30604,14 +30683,7 @@ function endGame() {
   // than a second hardcoded 13 December that would then be free to drift from the first.
   const birthday = TS_MILESTONES.find((m) => m.kind === "birthday");
   if (birthday && todayKey().slice(5) === birthday.md) unlock("play-on-taylors-birthday");
-  // The calendar ledger, just written by markRunBreadth above. Gated on devNoLog because that is
-  // exactly what it skipped: a test run neither records a day nor should be told it reached one.
-  if (!devNoLog) {
-    const led = loadDatesPlayed();
-    if (dayStreakEnding(todayKey(), led) >= 7) unlock("play-7-days-in-row");
-    if (distinctDaysPlayed(led) >= 13) unlock("play-on-13-different-days");
-    if (hasPlayedEveryMonth(led)) unlock("play-in-every-month");
-  }
+  // The calendar charms are read in markRunBreadth, off the ledger it has just written.
 
   showScreen("results");
   const keepsakeOpts = isDaily ? dailyBraceletOptions()
@@ -30647,6 +30719,7 @@ function endGame() {
       roundResults: roundResults.slice(),
       roundAlbums: roundAlbums.slice(),
       tm: runTime,
+      at: Date.now(),   // when it finished, for the postmark of a reopened result
       revealed: dailyResultRevealed,
       bracelet: dailyBraceletSnapshot,
     });
@@ -30700,7 +30773,9 @@ function endGame() {
     else draw();
     if (isBest) {
       const improvedScore = !prevBest || boardScore > prevBest.score;
-      showNewBestBanner((improvedScore ? "a new personal best" : "a new best time") +
+      // A tie can also be won on verse bonus or fewer hints, and a clockless board never on time.
+      const improvedTime = !improvedScore && recTime != null && prevBest.time != null && recTime < prevBest.time;
+      showNewBestBanner((improvedTime ? "a new best time" : "a new personal best") +
         (recTime != null ? " · " + fmtTime(recTime) : "") +
         (hintsUsed > 0 ? " · " + hintCountLabel(hintsUsed) : ""));
       // R-E-V-E-N-G-E — actually beat a previous high score (not just shaved time), and did it
@@ -30909,6 +30984,7 @@ const MARK_POKE_MS = 620;   // must outlast the markKick / markPuff animations
 function markPoked(tapped) {
   if (PAGE_MARK_KINDS.every((k) => tapped[k])) unlock("tap-every-page-mark");
 }
+const markPokeTimers = new WeakMap();
 function wirePageMarks() {
   document.querySelectorAll(".page-mark").forEach((el) => {
     // By kind, not by element: the guest shelf and a guest's catalogue page draw the same
@@ -30918,7 +30994,9 @@ function wirePageMarks() {
       el.classList.remove("mark-poked");
       void el.offsetWidth;   // reflow, so a second poke restarts the animation rather than ignoring it
       el.classList.add("mark-poked");
-      setTimeout(() => el.classList.remove("mark-poked"), MARK_POKE_MS);
+      // The first poke's timer would strip a second poke's kick part-way through.
+      clearTimeout(markPokeTimers.get(el));
+      markPokeTimers.set(el, setTimeout(() => el.classList.remove("mark-poked"), MARK_POKE_MS));
       // A mark with no kind belongs to a page that is NOT a permanent fixture everyone can
       // reach — currently the graveyard and the credits, which are found rather than linked. It kicks like every
       // other mark and counts for nothing: putting it in PAGE_MARK_KINDS would make Marked Every
@@ -32124,9 +32202,10 @@ function fitNameField(el) {
    came from no longer holds a game. The arm state lives on this button rather than being
    borrowed from #quitBtn, whose armed label says "give up" and belongs to a different act. */
 let bpTitleTimer = null;
-// True while the settings modal is sitting over a live run (notebook or bonus shelf).
+// True while the settings modal is sitting over a live run (notebook or bonus shelf). A shelf
+// run's back cover sits on the same screen but is over: its pages are already written.
 function settingsOverRun() {
-  return screens.game.classList.contains("active") || screens.bonusplay.classList.contains("active");
+  return !!liveRunScreen();
 }
 function bpTitleBtn() { return document.querySelector("#settingsBody [data-bp-title]"); }
 function disarmBookplateTitle() {
@@ -32141,7 +32220,7 @@ function bookplateTitleToMastery() {
   const inNotebookRun = screens.game.classList.contains("active");
   const inBonusRun = screens.bonusplay.classList.contains("active");
   const inRun = inNotebookRun || inBonusRun;
-  if (inRun && settings.confirmLeave !== false && !btn.classList.contains("armed")) {
+  if (inRun && liveRunScreen() && settings.confirmLeave !== false && !btn.classList.contains("armed")) {
     btn.classList.add("armed");
     btn.textContent = "leave this run? tap again";
     bpTitleTimer = setTimeout(disarmBookplateTitle, 3000);
@@ -32230,12 +32309,21 @@ function dangerItems() {
   // scoreless run write to without ever placing a record.
   const takes = loadHistory().length;
   const games = statsGameCount();
+  // Runs left part-way are not games, but the void clears them (they draw Infinite's DNF bibs).
+  let quits = 0;
+  for (const m of MODE_ORDER) {
+    quits += loadStats(m).unfinished || 0;
+    for (const v of ["3lives", "sudden"]) quits += loadStats("inf-" + v + "-" + m).unfinished || 0;
+  }
   // A daily-only notebook has no stats board but still has lifetime metrics for the void to clear.
   const metrics = loadMetrics();
   const hasMetrics = (metrics.roundsTotal || 0) > 0 || (metrics.dailyPlayed || 0) > 0;
   const charms = ACHIEVEMENTS.filter((a) => earnedAchievements[a.id]).length;
-  const found = loadSongTally().songs || {};
+  const tally = loadSongTally();
+  const found = tally.songs || {};
   const songs = releasedSongs().filter((s) => found[s.title]).length;
+  // A notebook that has only ever missed still holds words and misses (the nemesis) to clear.
+  const met = Object.keys(tally.words || {}).length + Object.keys(tally.misses || {}).length;
   const dailies = Object.keys(dailyPlayedDates()).length;
   const dailyProgress = dailyProgressCount();
   const dailyEntries = dailies + dailyProgress;
@@ -32246,10 +32334,10 @@ function dangerItems() {
       cost: recs || !takes
         ? `${recs} ${recs === 1 ? "entry" : "entries"}` + (takes ? `, ${plural(takes, "take")}` : "")
         : plural(takes, "take") },
-    { key: "stats", name: "Stats & streaks", n: games || (hasMetrics ? 1 : 0),
-      cost: games || !hasMetrics ? plural(games, "game") : "lifetime totals" },
+    { key: "stats", name: "Stats & streaks", n: games || quits || (hasMetrics ? 1 : 0),
+      cost: games ? plural(games, "game") : quits ? plural(quits, "unfinished run") : hasMetrics ? "lifetime totals" : plural(0, "game") },
     { key: "ach", name: "Achievements", n: charms, cost: `${charms} / ${ACHIEVEMENTS.length} charms` },
-    { key: "tally", name: "Catalogue", n: songs, cost: `${songs} / ${releasedSongs().length} songs` },
+    { key: "tally", name: "Catalogue", n: songs || met, cost: `${songs} / ${releasedSongs().length} songs` },
     { key: "daily", name: "Daily challenge", n: dailyEntries,
       cost: dailyProgress
         ? `${dailies} played, ${dailyProgress} in progress`
@@ -32381,7 +32469,11 @@ function renderSettingsTabs() {
   });
 }
 function showSettingsPanel(id) {
+  if (!settingsPanels().some((p) => p.id === id)) id = settingsPanels()[0].id;
   settingsPanel = id;
+  // The body was built for the width the modal opened at; a phone-only divider that has since
+  // come into reach (a rotation) has no panel yet, so the body is drawn again with it.
+  if (!$(`set-panel-${id}`)) { renderSettingsBody(); return; }
   $("settingsBody").querySelectorAll(".set-panel").forEach((p) => { p.hidden = p.id !== `set-panel-${id}`; });
   if (id === "keepsakes") fillSettingsKeepsakes();
   renderSettingsTabs();
@@ -32760,6 +32852,7 @@ function armDanger(row) {
   act.dataset.label = act.textContent;
   row.classList.add("armed");
   act.textContent = "tap again";
+  clearTimeout(dangerTimer);   // an earlier row's timer would otherwise lift this one early
   dangerTimer = setTimeout(() => disarmDanger(row), 3000);
 }
 function performDanger(which) {
@@ -32779,12 +32872,15 @@ function performDanger(which) {
     // after the original reset, which only knew about the signature and last game type.
     const identity = Object.fromEntries([
       "playerName", "avatar", "favouriteAlbum", "lastGameType", "firstRunDone",
-      "firstMatchDone", "seenCoachmarks", "typingHintsSeen", "seenVerseBonus",
+      "firstMatchDone", "seenCoachmarks", "typingHintsSeen", "seenVerseBonus", "firstDesk",
     ].map((key) => [key, settings[key]]));
     settings = { ...DEFAULT_SETTINGS, ...identity };
     saveSettings(settings);
     applySettings();
   }
+  // A page open under the modal is redrawn off what is left, not left showing the voided data.
+  if ((which === "hof" || which === "daily") && screens.records.classList.contains("active")) renderRecordsPage();
+  if (which === "tally" && screens.songbook.classList.contains("active")) renderSongbook();
   refreshStartBoard();
   renderSettingsBody();   // clears armed states and re-reads any reset data
 }
@@ -33585,10 +33681,21 @@ function wireCustomModalBody() {
   // The stopwatch: drag the hand round, or arrow keys a second at a time.
   const dial = body.querySelector("[data-fm-dial]");
   if (dial) {
+    // A hand dragged back past the top stops at 0 for the rest of that stroke: once it reads 0,
+    // watchSecondsAt has no memory that it got there going backwards, and the next move wrapped
+    // it round to 59. A fresh press is a fresh stroke, so a tap at 55 still means 55.
+    let pinnedAtZero = false;
     dial.addEventListener("pointerdown", fmDrag((ev) => {
       const el = body.querySelector("[data-fm-dial]");
       if (!el) return;
-      const cur = draftNow().seconds, v = F13.watchSecondsAt(el, ev.clientX, ev.clientY, cur);
+      if (ev.type === "pointerdown") pinnedAtZero = false;
+      const cur = draftNow().seconds;
+      let v = F13.watchSecondsAt(el, ev.clientX, ev.clientY, cur);
+      if (ev.type !== "pointerdown") {
+        if (v === 0 && cur > 0 && cur <= 30) pinnedAtZero = true;
+        else if (pinnedAtZero && v > 30) v = 0;
+        else pinnedAtZero = false;
+      }
       if (v !== Math.min(cur, CUSTOM_SECONDS_MAX)) fmSet("seconds", v);
     }));
     dial.addEventListener("keydown", (e) => {
@@ -37211,6 +37318,17 @@ function buildDevApi() {
             if (p) recent.push(p.song.title);
             out.push(p ? { gap: p.tokens.map((t) => t.pre + (t.blank ? "____" : t.core) + t.post).join(" "),
                            answer: p.answer, song: p.song.title } : null);
+          } else if (id === "aaron-or-jack" || id === "so-many-signs" || id === "nashville") {
+            // No tailored read for these yet: the whole puzzle, dealt as a run deals it.
+            const p = id === "aaron-or-jack" ? buildProducerPuzzle(songs, producerCredits, Math.random, 120, new Set(recent))
+              : id === "so-many-signs" ? buildSignsPuzzle(songs, signsData.songs, Math.random, new Set(recent))
+              : buildNashvillePuzzle(nashvillePool, Math.random, new Set(recent));
+            if (p && p.song) recent.push(p.song.title);
+            // Its plain fields only: the songs in a puzzle carry circular family links.
+            out.push(p ? { song: p.song ? p.song.title : undefined,
+              ...Object.fromEntries(Object.entries(p).filter(([, v]) => v == null || typeof v !== "object")) } : null);
+          } else if (id && id !== "spot-the-slip") {
+            return `no sampler for ${id}`;   // never Spot the Slip's puzzles under another game's name
           } else {
             const p = buildSlipPuzzle(songs, slipSwaps, lineIndex, Math.random, new Set(recent));
             if (p) recent.push(p.song.title);
@@ -37252,7 +37370,11 @@ function buildDevApi() {
             : id === "the-capitals" ? buildCapitalsPuzzle(songs, secretMessages)
             : id === "so-many-signs" ? buildSignsPuzzle(songs, signsData.songs)
             : id === "sing-it-back" ? buildBlankPuzzle(songs, ctx)
-            : buildSlipPuzzle(songs, slipSwaps, lineIndex);
+            : id === "word-cloud" ? buildCloudPuzzle(songs, bonusIndexes().wordIndex)
+            : id === "nashville" ? buildNashvillePuzzle(nashvillePool)
+            : !id || id === "spot-the-slip" ? buildSlipPuzzle(songs, slipSwaps, lineIndex)
+            : undefined;
+          if (p === undefined) return `no audit for ${id}`;
           if (p) ok++;
         }
         return { tried: n, built: ok, rate: `${((ok / n) * 100).toFixed(1)}%` };
@@ -38687,7 +38809,7 @@ function buildDevApi() {
         const seen = new Set(), out = [];
         for (const h of loadHistory()) {
           if (!h || h.w == null) continue;
-          const key = h.t + "/" + h.m + (h.dk ? ":dark" : "");
+          const key = h.t + "/" + h.m + (h.t === "challenge" && h.dk ? ":dark" : "");
           if (seen.has(key)) continue;
           seen.add(key);
           if (!h.w) out.push(key);
@@ -40157,6 +40279,7 @@ async function init() {
   // Backfill the collection meta in case the final polaroid was earned inside a sandbox (where
   // its unlock() was gated) on a previous run, so a complete set still lights up its charm.
   checkKeepsakeMeta();
+  checkChallengeBoardCharms();   // a void of Achievements leaves the defeats standing on the board
   // The same for the charm ladder: a meta charm reached inside a challenge's sandbox before the
   // run was closed with the tab never had a later chance.
   checkMetaAchievements();

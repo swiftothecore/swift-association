@@ -28,11 +28,13 @@
 <meta name="theme-color" content="#f5efe1" />
 <meta name="robots" content="noindex" />
 <link rel="icon" type="image/svg+xml" href="/icons/favicon-404.svg" />
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="/ink.css" />
 <style>
+  /* The same self-hosted faces the game precaches, so this page reads right offline too. */
+  @font-face { font-family: "Caveat"; font-style: normal; font-weight: 400 700; font-display: swap; src: url("/fonts/caveat-latin.woff2") format("woff2"); }
+  @font-face { font-family: "Courier Prime"; font-style: normal; font-weight: 400; font-display: swap; src: url("/fonts/courierprime-400-latin.woff2") format("woff2"); }
+  @font-face { font-family: "Courier Prime"; font-style: normal; font-weight: 700; font-display: swap; src: url("/fonts/courierprime-700-latin.woff2") format("woff2"); }
+  @font-face { font-family: "Courier Prime"; font-style: italic; font-weight: 400; font-display: swap; src: url("/fonts/courierprime-italic-latin.woff2") format("woff2"); }
   :root {
     --paper: #f5efe1;
     --paper-edge: #efe7d4;

@@ -497,7 +497,7 @@ export function buildRedactedPuzzle(songs, ctx, lineIndex, rng = Math.random, tr
         const p = splitWord(w);
         const k = wordKey(p ? p.core : w);
         if (k) words++;
-        const hide = k.length >= 3 && !FUNCTION_WORDS.has(k) && !FILLER.has(k) &&
+        const hide = k.length >= 3 && !FUNCTION_WORDS.has(k) && !isFiller(k) &&   // "oh-oh" is filler too
           ((ctx.freq.get(k) || 0) <= BLANK_MAX_FREQ || titleWords.has(k));
         if (hide) { strips++; covered.add(k); }
         return p
@@ -1288,7 +1288,7 @@ export function ruthlessPool(songs, lens = null) {
    normalized forms, since the stream arrives one word at a time and "imgonnagetyouback" only ever
    matches once the spaces are gone. */
 export function ruthlessTitleAt(song, lens = null) {
-  const want = normalizeLyric(String(song.title).split("(")[0]).replace(/\s/g, "");
+  const want = normalizeLyric(sungTitle(String(song.title).split("(")[0])).replace(/\s/g, "");   // "22" is sung "twenty-two"
   if (!want) return null;
   const stream = ruthlessStream(song, lens);
   let tail = "";
@@ -1355,7 +1355,7 @@ export function ruthlessHandout(song, lens = null) {
   const start = lensOpensAt(song, lens);
   if (start < 0) return miss;
   const lines = songLines(song).slice(start);
-  const want = normalizeLyric(String(song.title).replace(/\([^)]*\)/g, " ")).split(" ").filter(Boolean);
+  const want = normalizeLyric(sungTitle(String(song.title).replace(/\([^)]*\)/g, " "))).split(" ").filter(Boolean);
   if (!want.length) return miss;
 
   // The lens's own opening run of lines, measured in the same raw tokens the page counts.

@@ -40,13 +40,16 @@ const TYPE = "font-family: var(--type); font-weight: 700;";
 
 // The three lines in the middle of the ring: a time (or a word standing in for one) over the
 // day and the year. A `word` takes the time's place when there is no time to give.
-export function postmarkDate(date, word = "") {
+// `date` is read as a wall clock (its local fields), so a caller in another zone hands over the
+// zone's own wall time; `h24` drops the AM/PM for a player on the 24-hour clock.
+export function postmarkDate(date, word = "", h24 = false) {
   const d = date instanceof Date ? date : new Date();
   let h = d.getHours();
   const pm = h >= 12;
-  h = h % 12 || 12;
+  const mm = String(d.getMinutes()).padStart(2, "0");
+  if (!h24) h = h % 12 || 12;
   return {
-    top: word || `${h}.${String(d.getMinutes()).padStart(2, "0")} ${pm ? "PM" : "AM"}`,
+    top: word || (h24 ? `${String(h).padStart(2, "0")}.${mm}` : `${h}.${mm} ${pm ? "PM" : "AM"}`),
     day: `${String(d.getDate()).padStart(2, "0")} ${MONTHS[d.getMonth()]}`,
     year: String(d.getFullYear()),
   };
