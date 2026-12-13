@@ -2596,7 +2596,8 @@ if (location.pathname.endsWith('/index.html')) {
   function layGhostSnow(list) {
     list.forEach(function (g) {
       var anchor = document.querySelector(g.at);
-      if (!anchor) return;
+      // Older desk memories can still hold pictures of snow on the expanding links.
+      if (!anchor || anchor.classList.contains("corner-link")) return;
       var img = document.createElement("img");
       img.className = "snowcap";
       img.alt = "";

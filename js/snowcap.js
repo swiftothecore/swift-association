@@ -10,9 +10,8 @@
  * SWITCH. settings.settledSnow, in the Display settings, apart from the falling snow's.
  *
  * WHAT HOLDS IT. The desk props, the bead discs, the wordmark's letters, the front page's top
- * edge, the corner buttons, and the print once the ball has been opened. Never the crushed
- * ball (anything that landed on it went when it was crushed), the wordmark's underline, or the
- * page you play on.
+ * edge, the desk controls, and the print once the ball has been opened. The expanding corner
+ * links stay bare, as do the crushed ball, the wordmark's underline, and the page you play on.
  *
  * COST. This is the whole of what runs: one box read per item, the wordmark's letters drawn
  * once off the page, a few thousand points worked through, their paths painted into small
@@ -243,22 +242,12 @@ function holders(doc) {
   // the front page's top edge (its canvas is hidden by CSS whenever another page is up)
   const start = doc.getElementById("screen-start");
   if (start?.classList.contains("active")) add("card", start, "rounded");
-  // A button holds snow only where it is drawn as a thing with a top: on a phone the corner
-  // links turn into a bar of bare words, and snow on their boxes floats over the paper.
-  // Its snow is laid INSIDE it, like the wordmark's, so it rides everything the button does: the
-  // swell under the cursor, a corner link sliding along as its neighbour opens out, the jar
-  // changing seats when the weather button comes and goes.
-  for (const el of doc.querySelectorAll("#settingsGear, #soundGear, #keepsakesGear, #weatherGear, .corner-link")) {
-    if (drawn(getComputedStyle(el))) add("btn-" + (el.id || out.length), el, "rounded", { inside: true, first: true, width: restWidth });
+  // The snow sits inside these controls so it follows their movement, including when the
+  // keepsakes jar changes seats as the weather button comes and goes.
+  for (const el of doc.querySelectorAll("#settingsGear, #soundGear, #keepsakesGear, #weatherGear")) {
+    if (drawn(getComputedStyle(el))) add("btn-" + el.id, el, "rounded", { inside: true, first: true });
   }
   return out;
-}
-
-// A corner link is a disc that opens out into a labelled tab under the cursor (the stylesheet
-// hides its snow while it is open). Its snow is always the disc's, so a lay that happens to
-// run while one is open still measures it shut: as wide as it is tall.
-function restWidth(el) {
-  return el.matches(".corner-link:is(:hover, :focus-visible)") && matchMedia("(hover: hover)").matches ? el.offsetHeight : el.offsetWidth;
 }
 
 export function drawn(cs) {
@@ -322,10 +311,10 @@ function outlines(hs, lines, doc) {
     const ceil = card ? Math.max(0, h.room ? h.room(doc, r) : cardRoom(doc, r)) : Infinity;
     const depth = card ? Math.min(h.depth ?? DEPTH.card, ceil / 1.4) : (h.depth ?? DEPTH.button);
     // laid inside a button it is worked out in the button's own box, as it stands at rest
-    const w = h.inside ? (h.width ? h.width(el) : el.offsetWidth) : r.width, ht = h.inside ? el.offsetHeight : r.height;
+    const w = h.inside ? el.offsetWidth : r.width, ht = h.inside ? el.offsetHeight : r.height;
     const box = h.inside ? { left: 0, top: 0, right: w, width: w, height: ht } : r;
     const rad = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, w / 2, ht / 2);
-    return { name, el, r, depth, ceil, grows, inside: h.inside, size: [w, ht], first: h.first, width: h.width, round: rad > ht / 2 - 1, k: h.k ?? (card ? SCALE.card : SCALE.button), step: STEP, pts: roundedTop(box, rad, STEP) };
+    return { name, el, r, depth, ceil, grows, inside: h.inside, size: [w, ht], first: h.first, round: rad > ht / 2 - 1, k: h.k ?? (card ? SCALE.card : SCALE.button), step: STEP, pts: roundedTop(box, rad, STEP) };
   }).filter(Boolean);
 }
 
@@ -585,7 +574,7 @@ export function snowCapsStale(doc = document, find = holders) {
   if (hs.map((h) => h.name).join() !== laid.names) return true;
   for (const e of laid.items) {
     if (!e.cv.isConnected) return true;
-    if (e.inside) { if ((e.width ? e.width(e.el) : e.el.offsetWidth) !== e.w || e.el.offsetHeight !== e.h) return true; continue; }
+    if (e.inside) { if (e.el.offsetWidth !== e.w || e.el.offsetHeight !== e.h) return true; continue; }
     const c = e.cv.getBoundingClientRect();
     if (!c.width) continue;   // put away by the stylesheet (the front page behind another page)
     const r = e.el.getBoundingClientRect();
@@ -682,7 +671,7 @@ export function laySnowCaps(day, { settle = [], lines = SNOW_LINES, doc = docume
     // Snow laid inside its item moves and turns with it, so only the item's own size can leave
     // it wrong (the font settling): read untransformed, so the lift under the cursor is not a change.
     items: jobs.flatMap((j) => j.members.map((o) => o.inside
-      ? { el: o.el, cv: j.cv, inside: true, width: o.width, w: o.size[0], h: o.size[1] }   // read in pass 1: a read here lays the whole page out again
+      ? { el: o.el, cv: j.cv, inside: true, w: o.size[0], h: o.size[1] }   // read in pass 1: a read here lays the whole page out again
       : { el: o.el, cv: j.cv, dx: o.r.left - j.box.left, dy: o.r.top - j.box.top, w: o.r.width, h: o.grows ? null : o.r.height })),
   };
   return { read: t1 - t0, paint: t2 - t1, write: now() - t2, canvases: jobs.length };
