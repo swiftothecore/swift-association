@@ -165,9 +165,13 @@ function wordIn(text, word) {
 // The gold highlighter, one chisel-tip pass over x1..x2 on a baseline at 0:
 // a wet edge where it went down and lifted off, a lighter core, one sheen.
 // The searcher's --highlighter at full strength, multiplied into the paper.
-function swipe(x1, x2, size, r) {
+// x1..x2 are the word's character cells and adv one cell. Each end reaches
+// about half the space beside the word and no further, so the gold never runs
+// into the next word's letters; the chisel's slant (k) is taken out of that
+// reach rather than added to it.
+function swipe(x1, x2, size, adv, r) {
   const top = -0.55 * size, bot = 0.12 * size, h = bot - top, k = 0.26 * h;
-  const a = x1 - 3.5 - r() * 2, b = x2 + 2.5 + r() * 3;
+  const a = x1 - adv * (0.42 + r() * 0.1), b = x2 + adv * (0.42 + r() * 0.1) - k - 0.6;
   const w = b - a;
   const lean = (r() - 0.5) * 1.6;
   const body = (a0, b0, t0, b1) =>
@@ -194,7 +198,7 @@ function typedRows(rows, size, word, r) {
     if (hit) {
       swiped = true;
       const adv = size * 0.6;
-      s = `<g transform="translate(0 ${f(y)})">${swipe(x + hit[0] * adv, x + hit[1] * adv, size * 1.1, r)}</g>`;
+      s = `<g transform="translate(0 ${f(y)})">${swipe(x + hit[0] * adv, x + hit[1] * adv, size * 1.1, adv, r)}</g>`;
     }
     return s + `<text x="${f(x)}" y="${f(y)}" font-family="${TYPE}" font-size="${size}" fill="${TONER}" fill-opacity="0.9">${escapeHtml(t)}</text>`;
   }).join("");
