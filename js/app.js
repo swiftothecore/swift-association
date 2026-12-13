@@ -158,7 +158,7 @@ import {
   loadCharmFolds, setCharmFold, saveCharmFolds,
   loadSongTally, saveSongTally, recordGameTally,
   loadCustom, saveCustom, resetCustom, newCustomId, pickCustomStock, CUSTOM_DRAFT_ID,
-  runLogVoided, loadMetrics, saveMetrics, recordGameMetrics, bumpCorrectRunStreak, bumpMugSips, tapPageMark, pageMarksTapped,
+  runLogVoided, statsVoidedAt, loadMetrics, saveMetrics, recordGameMetrics, bumpCorrectRunStreak, bumpMugSips, tapPageMark, pageMarksTapped,
   noteSelfTitledWord,
   loadSettings, saveSettings,
   exportData, importData,
@@ -2392,10 +2392,17 @@ function defaultStatsView() {
   if (d && d !== "last" && MODES[d]) return d;
   return currentMode.id;
 }
+// The run log as the Stats page may read it. A Stats void empties every board but leaves the log
+// (it is Records'), so the charts drawn beside those boards skip the rows written before it.
+// Run-log times are ISO strings, which sort as they read.
+function statsHistory(hist = loadHistory()) {
+  const since = statsVoidedAt();
+  return since ? hist.filter((h) => h && typeof h.d === "string" && h.d >= since) : hist;
+}
 // Finished Classic scores in the retained run log, oldest first. Partial runs belong to
 // the lifetime distribution but cannot be compared with these thirteen-page finishes.
 function recentScores(viewMode, cap = 12) {
-  const picked = loadHistory().filter((e) =>
+  const picked = statsHistory().filter((e) =>
     e.t === "classic" && (viewMode === "all" || e.m === viewMode));
   return picked.slice(0, cap).map((e) => e.s).reverse();
 }
@@ -3393,6 +3400,7 @@ function infiniteTabHTML() {
   // After a Records void the log is empty while the boards still count their runs, so every
   // finished run would be read as an old uncounted quit. A voided log recovers none, as a capped one.
   const capped = loadTakes(hist).n > hist.length || runLogVoided();
+  const statsHist = statsHistory(hist);
   const entries = [];
   for (const variant of ["3lives", "sudden"]) {
     for (const m of MODE_ORDER) {
@@ -3400,7 +3408,7 @@ function infiniteTabHTML() {
       const st = loadStats(token);
       const unf = st.unfinished || 0;
       if (!st.played && !unf) continue;
-      const finished = hist.filter((h) => h && h.t === "infinite" && h.m === token).map((h) => h.s);
+      const finished = statsHist.filter((h) => h && h.t === "infinite" && h.m === token).map((h) => h.s);
       let furthest = st.unfinishedFurthest || 0;
       (st.scoreCounts || []).forEach((c, n) => { if (c) furthest = Math.max(furthest, n); });
       // DNFs are counted outright now (noteUnfinished). An older notebook's quits sit inside
@@ -16230,7 +16238,10 @@ function saveBraceletPNG(e, intent = "copy", btn = null) {
     download: exportBraceletCard,
     noun: "bracelet",
     intent,
-    onKept: () => unlock("save-first-bracelet-keepsake"),     // "You're On Your Own, Kid"
+    // "You're On Your Own, Kid". A main run's keepsake charm only: a Ruthless strand is kept
+    // through this same path, but that run is sandboxed like the shelf it plays on, whose back
+    // cover keeps its own charm for the same reason.
+    onKept: () => { if (gameType !== "ruthless") unlock("save-first-bracelet-keepsake"); },
   });
 }
 

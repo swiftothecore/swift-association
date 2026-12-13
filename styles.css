@@ -10537,7 +10537,8 @@
      written rather than as a list; only the size comes down to make room, and the words are
      free to wrap on a narrow page. The ampersand between them is written smaller and softer,
      the way you'd join two words in a margin. */
-  .word-extra { display: inline; }   /* plain inline wrapper — [hidden] still hides it */
+  .word-extra { display: inline; }   /* plain inline wrapper */
+  .word-extra[hidden] { display: none; }   /* the rule above outranks the browser's own [hidden] */
   .word-join { white-space: nowrap; }   /* the "& word" pair never splits across lines */
   .word-wrap[data-words] .word { font-size: clamp(34px, 8vw, 56px); padding: 0 6px; }
   .word-wrap[data-words="3"] .word { font-size: clamp(26px, 6vw, 42px); padding: 0 4px; }
@@ -11391,6 +11392,9 @@
     display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
     margin: 14px auto 4px; max-width: 560px;
   }
+  /* display: grid above outranks the browser's own [hidden] rule, so the empty grid kept its
+     margins on every typed page and pushed the hint box 14px down. */
+  .tap-grid[hidden] { display: none; }
   /* The knowledge grids show only four tiles, so a single row of four would leave the titles
      cramped — they lay out 2×2 with more room to breathe. */
   .tap-grid[data-cols="2"] { grid-template-columns: repeat(2, 1fr); max-width: 460px; }

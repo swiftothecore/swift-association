@@ -32,7 +32,7 @@ export const POLAROIDS = [
   { id: "hey-kids", name: "hey kids!", sub: "spelling is fun", how: "Sing three word-perfect lyric lines back to back", art: "" },
   { id: "getting-married", name: "getting married!", sub: "your english & gym teachers", how: "Discover every song with “love” in its title", art: "" },
   { id: "no-its-becky", name: "no its becky", sub: "(it was taylor swift)", how: "Flag an impostor word and be right", art: "" },
-  { id: "traffic-lights", name: "will it be alright?", sub: "i asked the traffic lights", how: "Lean on ten or more hints in one game", art: "" },
+  { id: "traffic-lights", name: "will it be alright?", sub: "i asked the traffic lights", how: "Take a hint on ten or more pages of one game", art: "" },
   { id: "goat-remix", name: "the goat remix", sub: "i knew you were trouble", how: "Time out and snap a five-answer streak", art: "" },
   { id: "doughphelia", name: "doughphelia", sub: "a fate worse than bread", how: "Discover The Fate of Ophelia", art: "" },
   { id: "stars", name: "stars", sub: "do u like dem", how: "Score a perfect 13/13 on Hard", art: "" },

@@ -1855,7 +1855,18 @@ export function resetRecords() {
   try { localStorage.removeItem(TAKES_KEY); } catch (e) { /* ignore */ }   // the takes start again at one with the log
   removeByPrefix(HS_KEY);
 }
-export function resetStatsAll()   { removeByPrefix(STATS_KEY); try { localStorage.removeItem(METRICS_KEY); } catch (e) { /* ignore */ } }
+// When Stats was last voided. The run log is Records' and survives the void, so the Stats page
+// reads only the rows written since (statsHistory in app.js). A sibling of the boards' keys, not
+// one of them, so the next void's removeByPrefix leaves it for this to overwrite.
+const STATS_VOIDED_KEY = STATS_KEY + "-voidedAt";
+export function statsVoidedAt() {
+  try { return localStorage.getItem(STATS_VOIDED_KEY) || ""; } catch (e) { return ""; }
+}
+export function resetStatsAll() {
+  removeByPrefix(STATS_KEY);
+  try { localStorage.removeItem(METRICS_KEY); } catch (e) { /* ignore */ }
+  try { localStorage.setItem(STATS_VOIDED_KEY, new Date().toISOString()); } catch (e) { /* ignore */ }
+}
 // Clears the charms AND every ledger that only exists to feed one — otherwise a reset leaves
 // the breadth charms instantly re-earnable off records the player is being told were wiped.
 export function resetAchievements() {
