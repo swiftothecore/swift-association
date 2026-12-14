@@ -130,9 +130,11 @@ function readCover(cov) {
 
 /* ---------- The layout ---------- */
 
-// Place all fifteen, in array order, each from its own seeded stream. Returns a map of
+// Place every sticker, in array order, each from its own seeded stream. Returns a map of
 // id -> { x, y, size, rot } in cover-relative px. Called with the full list every time,
-// whatever the player has earned, which is what makes a placement permanent.
+// whatever the player has earned, which is what makes a placement permanent. Only the first
+// COVER_STICKER_LIMIT spots are ever used as anchors (coverStickerSlots): the field holds about
+// that many at SIZE_MIN, and the spots past them are squeezed into the leftovers far below it.
 function layout(geo) {
   const { field, mask } = geo;
   const base = Math.max(SIZE_MIN, Math.min(SIZE_MAX, field.w * SIZE_OF_FIELD));

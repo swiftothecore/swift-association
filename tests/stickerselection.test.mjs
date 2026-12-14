@@ -69,3 +69,29 @@ test('simultaneous artwork copies have distinct clip IDs and matching references
   assert.ok(ids(a).every((id) => !ids(b).includes(id)));
   for (const match of a.matchAll(/url\(#([^)]+)\)/g)) assert.ok(ids(a).includes(match[1]));
 });
+
+test('a sticker past the fifteenth takes a real anchor, and an earlier unlock never moves for a later one', () => {
+  const anchorIds = new Set(STICKERS.slice(0, COVER_STICKER_LIMIT).map((s) => s.id));
+  const late = STICKERS.slice(COVER_STICKER_LIMIT).map((s) => s.id);
+  // Two late stickers earned first, then the first sticker on the roster.
+  const order = [late[0], late[5], STICKERS[0].id, STICKERS[1].id];
+  const at = (n) => Object.fromEntries(order.slice(0, n).map((id, i) => [id, new Date(2026, 0, i + 1).toISOString()]));
+  let before = null;
+  for (let n = 1; n <= order.length; n++) {
+    const slots = coverStickerSlots(at(n), null);
+    assert.ok(slots.every((s) => anchorIds.has(s.anchor)));
+    const where = Object.fromEntries(chosen(slots).map((s) => [s.id, s.anchor]));
+    if (before) for (const [id, anchor] of Object.entries(before)) assert.equal(where[id], anchor, id);
+    before = where;
+  }
+});
+
+test('a saved choice on an old late anchor moves onto a free anchor', () => {
+  const anchorIds = new Set(STICKERS.slice(0, COVER_STICKER_LIMIT).map((s) => s.id));
+  const late = STICKERS[STICKERS.length - 1].id;
+  const preference = [{ anchor: late, id: late }, { anchor: STICKERS[0].id, id: STICKERS[0].id }];
+  const slots = coverStickerSlots(earned, preference);
+  assert.ok(slots.every((s) => anchorIds.has(s.anchor)));
+  assert.equal(slots.find((s) => s.anchor === STICKERS[0].id).id, STICKERS[0].id);
+  assert.ok(chosen(slots).some((s) => s.id === late));
+});
