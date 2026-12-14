@@ -32,6 +32,7 @@ const SOUTHERN_ZONES = new Set([
   "America/Porto_Velho", "America/Rio_Branco", "America/Eirunepe", "America/Campo_Grande",
   "America/Cuiaba", "America/Noronha", "America/Santiago", "America/Punta_Arenas",
   "America/Montevideo", "America/Asuncion", "America/La_Paz", "America/Lima",
+  "Atlantic/Stanley",   // the Falklands, at 52 S
   // the pre-2009 Argentine ids, still handed out by older browsers
   "America/Buenos_Aires", "America/Cordoba", "America/Rosario", "America/Mendoza",
   "America/Catamarca", "America/Jujuy",
