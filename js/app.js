@@ -23039,7 +23039,9 @@ function challengeTally(c) {
   if (c.rule === "impostor") return { got: score - impostorFlagged, need: c.target || 6, unit: "real words named" };
   if (c.rule === "verse") return { got: gameVersePerfect, need: c.target || 4, unit: "lines word-for-word" };
   if (c.rule === "ink") return { got: gameInk, need: inkTarget(), unit: "characters written" };
-  if (c.rule === "survive") return { got: round, need: surviveTarget(c), unit: "rounds reached" };
+  // Rounds CLEARED, as the win check counts them: the round that took the one life was reached
+  // and not survived, so a miss on round 31 read "31 rounds reached · needed 31" under "not yet".
+  if (c.rule === "survive") return { got: round - (lives > 0 ? 0 : 1), need: surviveTarget(c), unit: "rounds cleared" };
   // The page that killed the run is in roundResults too, and it was not survived.
   if (c.rule === "insurance") return { got: roundResults.length - (insuranceDead ? 1 : 0), need: TOTAL_ROUNDS, unit: "pages survived" };
   if (beadScoredRule()) return { got: score, need: riskTarget(), unit: score === 1 ? "bead banked" : "beads banked" };
@@ -23406,7 +23408,8 @@ function endChallenge() {
             : beatenBefore ? "not this time" : "not yet") +
         `</div>` + goalLine +
       `</div>`;
-  const tokenLine = firstTime ? `<div class="chall-result-token">${CHALL_TICKET} +1 token earned</div>` : "";
+  // Only a base side mints a token (markChallengeDefeated); a dark side's first win pays its seal.
+  const tokenLine = firstTime && !c.dark ? `<div class="chall-result-token">${CHALL_TICKET} +1 token earned</div>` : "";
   // Same ticket mark as the stub this line is pointing at, so the sentence and the object it
   // sends you to are recognisably about the same thing.
   const returnLine = returnJustReady
