@@ -20,6 +20,7 @@ import {
   MASTERY_KEY, SKILL_IDS, MASTERY_REWARDS, MASTERY_GATE,
   skillLevelFromXp, masteryLevelFromXp,
   MODES, MODE_ORDER, TOTAL_ROUNDS, ACH_ID_MIGRATIONS, RETIRED_ACH_IDS, TITLE_RENAMES,
+  CHALLENGES,
 } from "./config.js";
 
 const HISTORY_CAP = 1000;   // keep the most recent N runs; older ones drop off
@@ -242,12 +243,26 @@ export function loadChallengeState() {
 export function saveChallengeState(o) {
   try { localStorage.setItem(CHALLENGES_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ }
 }
+// The rules whose win is judged on something other than the page score: Impostor on real words
+// named, Lyric Lover on word-perfect lines, Deep Cut on songs from one album. Their bests used to
+// be banked as the raw score (Impostor's padded with caught fakes), which cannot be converted
+// back, so a best is only read once it carries the `judged` mark that markChallengeDefeated
+// stamps on a best banked in the judged figure. An unmarked one reads as no best until the next
+// win sets a real one. A mark rather than a one-off migration, so an old backup imported later
+// cannot bring the wrong figure back.
+export const JUDGED_BEST_RULES = new Set(["impostor", "verse", "album5"]);
+const JUDGED_BEST_IDS = new Set(CHALLENGES.filter((c) => JUDGED_BEST_RULES.has(c.rule)).map((c) => c.id));
+
 // One challenge's record, with defaults filled in.
 export function challengeRecord(id, state = loadChallengeState()) {
   const e = state[id] || {};
+  const stale = JUDGED_BEST_IDS.has(id);
   return {
-    unlocked: !!e.unlocked, defeated: !!e.defeated, attempts: e.attempts || 0, best: e.best || 0,
-    darkDefeated: !!e.darkDefeated, darkAttempts: e.darkAttempts || 0, darkBest: e.darkBest || 0,
+    unlocked: !!e.unlocked, defeated: !!e.defeated, attempts: e.attempts || 0,
+    best: stale && !e.judged ? 0 : e.best || 0,
+    darkDefeated: !!e.darkDefeated, darkAttempts: e.darkAttempts || 0,
+    darkBest: stale && !e.darkJudged ? 0 : e.darkBest || 0,
+    judged: !!e.judged, darkJudged: !!e.darkJudged,
     clean: !!e.clean, darkClean: !!e.darkClean,
     // `earnest` was the completed-run counter under the retired persistence-ticket system.
     // Carry it forward so an already-earned seven-run return is never erased by the rename.

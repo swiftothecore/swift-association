@@ -4078,10 +4078,10 @@ function markChallengeDefeated(id, score, dark, lower, clean) {
   if (clean) rec[dark ? "darkClean" : "clean"] = true;
   if (dark) {
     rec.darkDefeated = true;
-    if (beats(score, rec.darkBest)) rec.darkBest = score;
+    if (beats(score, rec.darkBest)) { rec.darkBest = score; rec.darkJudged = true; }
   } else {
     rec.defeated = true;
-    if (beats(score, rec.best)) rec.best = score;
+    if (beats(score, rec.best)) { rec.best = score; rec.judged = true; }
   }
   st[id] = rec;
   saveChallengeState(st);
@@ -13622,14 +13622,17 @@ function renderChallengeDetail(id) {
   // One Of A Kind is the odd one again: its best is the PAGE the named song was landed on, and
   // low wins, so it reads as a place in the run rather than a tally out of it. "best 4/13" would
   // say the opposite of what happened.
+  // Impostor, Lyric Lover and Deep Cut are judged on a count of their own (judgedBestUnit), so
+  // their best wears that count's name rather than a "/13" it was never out of.
   const outOfFor = (best) => (RISK_RULES.has(c.rule) && c.rule !== "insurance")
     ? ` bead${best === 1 ? "" : "s"}`
     : c.rule === "ink" ? " characters"
     : c.rule === "newsong" ? ""
-    : `/${c.rule === "survive" ? surviveTarget(c) : TOTAL_ROUNDS}`;
+    : judgedBestUnit(c, best) || `/${c.rule === "survive" ? surviveTarget(c) : TOTAL_ROUNDS}`;
   const bestLabel = (best) => c.rule === "newsong" ? `found on page ${best}` : `best ${best}${outOfFor(best)}`;
   let meta = "";
-  if (rec.defeated) meta = `${bestLabel(rec.best)} · ${rec.attempts} attempt${rec.attempts === 1 ? "" : "s"}`;
+  // A defeated card can hold no best: one banked in the old unit is not read (challengeRecord).
+  if (rec.defeated) meta = `${rec.best ? bestLabel(rec.best) + " · " : ""}${rec.attempts} attempt${rec.attempts === 1 ? "" : "s"}`;
   else if (rec.attempts) meta = `${rec.attempts} attempt${rec.attempts === 1 ? "" : "s"} · not yet beaten`;
 
   // "What changes on the dark side?" — the rules you're being offered, readable without
@@ -13728,7 +13731,7 @@ function renderChallengeDetail(id) {
   // best beside the dark goal would credit a run played on the easy version.
   const darkMeta = !canPeek ? null
     : (rec.darkDefeated
-        ? `<span class="chall-meta-stamp">defeated</span>${bestLabel(rec.darkBest)} · ${rec.darkAttempts} attempt${rec.darkAttempts === 1 ? "" : "s"}`
+        ? `<span class="chall-meta-stamp">defeated</span>${rec.darkBest ? bestLabel(rec.darkBest) + " · " : ""}${rec.darkAttempts} attempt${rec.darkAttempts === 1 ? "" : "s"}`
         : rec.darkAttempts
           ? `${rec.darkAttempts} attempt${rec.darkAttempts === 1 ? "" : "s"} · not yet beaten`
           : "dark side not yet attempted");
@@ -23046,6 +23049,24 @@ function challengeLedger(c, total) {
 // the card's own goal sentence there.
 // KEEP IN STEP WITH challengeWinCheck. If a rule's win condition moves and this doesn't,
 // the results screen will cheerfully print a target the run was never judged on.
+// The figure a challenge's best is banked in: the one its win is judged on, which is the page
+// score for most cards and something else for six. KEEP IN STEP WITH challengeWinCheck.
+function challengeJudgedFigure(c) {
+  if (c.rule === "ink") return gameInk;
+  if (c.rule === "newsong") return newSongFoundPage;
+  if (c.rule === "impostor") return score - impostorFlagged;   // never the score padded by caught fakes
+  if (c.rule === "verse") return gameVersePerfect;
+  if (c.rule === "album5") return deepCutLeader().count;
+  return score;
+}
+// The unit a best in that figure is quoted in, for the three counts that are not out of the page
+// total (JUDGED_BEST_RULES); null for the rest, which their callers already name.
+function judgedBestUnit(c, n) {
+  if (c.rule === "impostor") return ` real word${n === 1 ? "" : "s"}`;
+  if (c.rule === "verse") return ` line${n === 1 ? "" : "s"} word-for-word`;
+  if (c.rule === "album5") return " from one album";
+  return null;
+}
 function challengeTally(c) {
   if (!c) return null;
   if (c.rule === "newsong") return null;
@@ -23180,9 +23201,10 @@ function endChallenge() {
     // One Of A Kind sits it out for the mirror reason: its best is a page number where low
     // wins, so "one short" would mean one page EARLIER than the record — which is not a near
     // miss at all, it is a new record.
+    // Held against the figure the best is kept in, so Impostor's one short is one real word.
     const cbest = challengeRecord(c.id);
     if (c.rule !== "ink" && c.rule !== "newsong")
-      noteNearMiss((challengeDark ? cbest.darkBest : cbest.best) || 0, score);
+      noteNearMiss((challengeDark ? cbest.darkBest : cbest.best) || 0, challengeJudgedFigure(c));
   }
 
   // Challenges count toward the GLOBAL/catalogue stores only — the chronological
@@ -23268,9 +23290,7 @@ function endChallenge() {
   // One Of A Kind joins it with a page number: the run ends the moment the named song lands,
   // so the page it landed on is the only figure the card is really scored on, and it is the
   // one figure worth beating. LOW WINS there, which is what `lowWinsRule` tells the record.
-  const bestScore = c.rule === "ink" ? gameInk
-    : c.rule === "newsong" ? newSongFoundPage
-    : score;
+  const bestScore = challengeJudgedFigure(c);
   const lowWinsRule = c.rule === "newsong";
   const firstTime = !devNoLog && won
     ? markChallengeDefeated(c.id, bestScore, challengeDark, lowWinsRule,
@@ -23464,7 +23484,7 @@ function endChallenge() {
     // One Of A Kind's best is the earliest page the song has ever been landed on, so it reads
     // as a page and not as a tally out of thirteen.
     : c.rule === "newsong" ? ` · best: found on page ${metaBest}`
-    : ` · best ${metaBest}/${challengeTotal}`;
+    : ` · best ${metaBest}${judgedBestUnit(c, metaBest) || "/" + challengeTotal}`;
   // The standing leads the attempts line on a card already beaten, so the one sentence that
   // reports the player's history with it says outright that there IS a defeat in it. Only on a
   // loss: a win has just stamped "challenge defeated" across the top of the panel, and saying
