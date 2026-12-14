@@ -6083,7 +6083,9 @@ function recordMoves(mode, hist, takes) {
   const moves = [];
   for (let i = hist.length - 1; i >= 0; i--) {
     const h = hist[i];
-    if (h.m !== mode) continue;
+    // A run that scored nothing was never a record (endGame only banks a score above 0), so a
+    // first take of 0 is not a record that was later broken.
+    if (h.m !== mode || !(h.s > 0)) continue;
     const e = { score: h.s, time: timed ? (h.tm ?? null) : null, verse: h.v || 0,
       hints: typeof h.h === "number" ? h.h : (h.h ? 1 : 0), date: localDayKeyOf(h.d), take: takes.n - i };
     // The board is the record. A row that would rank above it is one the board no longer holds
@@ -6358,12 +6360,24 @@ function recordHolderRows(hist) {
   for (const tok of tokens) {
     const top = loadRecords(tok)[0];
     if (!top || !top.date) continue;
-    const row = oldestMatch((h) => h.m === tok && h.s === top.score && days(h).includes(top.date)
-      && (top.time == null || h.tm === top.time));
+    // Every field cmpRecords ranks on, verse bonus and hints included: an untimed board (Relaxed,
+    // every Infinite token) breaks a same-day tie on those, and matching the score alone circled
+    // the earlier take while the board held the later one.
+    // A board entry written before it kept verse and hints falls back to the score match.
+    const same = (h) => h.m === tok && h.s === top.score && days(h).includes(top.date)
+      && (top.time == null || h.tm === top.time);
+    const row = oldestMatch((h) => same(h) && (h.v || 0) === (top.verse || 0)
+      && (typeof h.h === "number" ? h.h : (h.h ? 1 : 0)) === (top.hints || 0)) || oldestMatch(same);
     if (row) held.add(row);
   }
   const db = dailyBest();
-  if (db > 0) { const row = oldestMatch((h) => h.t === "daily" && h.s === db && !dailyRowSealed(h)); if (row) held.add(row); }
+  // Only a day that still holds a result, as dailyBest counts them: a Daily reset from Settings
+  // leaves its history rows behind, and the oldest of those used to take the circle.
+  if (db > 0) {
+    const row = oldestMatch((h) => h.t === "daily" && h.s === db && !dailyRowSealed(h)
+      && loadDailyResult(h.dk || localDayKeyOf(h.d)));
+    if (row) held.add(row);
+  }
   for (const id of RUTHLESS_RUNNING_ORDER) {
     const rec = ruthlessRecord(id);
     if (!rec.plays) continue;
@@ -23637,7 +23651,9 @@ function endAlbumFocus() {
     status = `<div class="chall-result-status">not yet: score ${ALBUM_FOCUS_TARGET}/${TOTAL_ROUNDS} to beat it</div>`;
   }
   const diffLabel = (MODES[diff] && MODES[diff].label) || diff;
-  const meta = `<div class="chall-result-meta">${escapeHtml(diffLabel)} · best ${rec.best}/${TOTAL_ROUNDS}` +
+  // This difficulty's best, as the detail panel quotes it: the board's overall best may be
+  // from another difficulty, and "Hard · best 13/13" over a Hard best of 5 read as this one's.
+  const meta = `<div class="chall-result-meta">${escapeHtml(diffLabel)} · best ${(rec.diffs && rec.diffs[diff]) || 0}/${TOTAL_ROUNDS}` +
     ` · beaten ${beatenCount}/${STUDIO_ALBUMS.length}` +
     `${perfectedCount ? ` · perfected ${perfectedCount}/${STUDIO_ALBUMS.length}` : ""}</div>`;
   // A two-up row like Challenges: back to the album list on the left, replay this
@@ -23718,7 +23734,9 @@ function endGuest() {
     status = `<div class="chall-result-status">not yet: every one of the ${TOTAL_ROUNDS} to be admitted</div>`;
   }
   const diffLabel = (MODES[diff] && MODES[diff].label) || diff;
-  const meta = `<div class="chall-result-meta">${escapeHtml(diffLabel)} · best ${rec.best}/${TOTAL_ROUNDS}` +
+  // This difficulty's best, as the detail panel quotes it: the board's overall best may be
+  // from another difficulty, and "Hard · best 13/13" over a Hard best of 5 read as this one's.
+  const meta = `<div class="chall-result-meta">${escapeHtml(diffLabel)} · best ${(rec.diffs && rec.diffs[diff]) || 0}/${TOTAL_ROUNDS}` +
     ` · admitted ${admittedCount}/${GUESTS.length}</div>`;
   $("resultPodium").innerHTML = status + meta +
     `<div class="chall-result-actions">` +
