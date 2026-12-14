@@ -10236,7 +10236,7 @@ function bonusTimeout() {
   // the page open after its clock had gone.
   const input = $("bonusInput");
   if (bonusEnterHeldFor && !bonusTimed(bonusGame) && input
-      && normalizeTitle(input.value) === bonusEnterHeldFor) { judgeName(); return; }
+      && normalizeTitle(input.value) === bonusEnterHeldFor) { judgeName(null, true); return; }
   // Then What's clock is the page's, so running it dry misses every pick still to come. The
   // verse still writes itself out in full, so the page ends reading as the song.
   if (bonusGame && bonusGame.id === "then-what") { judgeChain(-1); return; }
@@ -10632,7 +10632,9 @@ function revealRedacted() {
 
 // What the verdict says about a won page: what it paid out and what it cost.
 function redactDetail(points) {
-  return `<b>${points}</b> point${points === 1 ? "" : "s"} · ` +
+  // An endless run drops the price, as onlyDetail and chainDetail do: a page there is worth one
+  // page whatever was peeled, so "1 point" was a scale from the other side of the shelf.
+  return (bonusEndless ? "" : `<b>${points}</b> point${points === 1 ? "" : "s"} · `) +
     (redactPeeled ? `${redactPeeled} strip${redactPeeled === 1 ? "" : "s"} peeled` : "not one strip peeled");
 }
 
@@ -10741,7 +10743,7 @@ function bonusDropdownKey(e) {
 
 // `picked` is a suggestion clicked outright; otherwise Enter takes the highlighted one, and
 // failing that whatever was typed is resolved as a title.
-function judgeName(picked = null) {
+function judgeName(picked = null, fromTimeout = false) {
   if (settingsPauseActive || bonusLocked) return;
   const raw = $("bonusInput").value;
   const key = normalizeTitle(raw);
@@ -10833,7 +10835,10 @@ function judgeName(picked = null) {
   /* So Many Signs forgives ONE wrong title: a miss on the first row turns the second row over
      instead of ending the page, at the same price as turning it over by hand. A miss with both
      rows showing ends the page like any other. */
-  if (!correct && bonusGame.id === "so-many-signs" && !signsTurned) {
+  // Never from the clock: a tie held when the page ran out of time hands in its top match, and
+  // turning the row over then would flip pictures with no time left to read them, settle the
+  // page as a timeout a tick later, and could charge a miss on a row the player never saw.
+  if (!correct && !fromTimeout && bonusGame.id === "so-many-signs" && !signsTurned) {
     const r = $("bonusReject");
     r.textContent = `not ${censor(song.title)}. here's another row`;
     r.classList.remove("show"); void r.offsetWidth; r.classList.add("show");
@@ -12339,7 +12344,7 @@ function endBonusRun() {
   bonusBackRun = {
     game: bonusGame,
     endless,
-    remark: endless ? endlessRemark(bonusScore) : bonusRemark(bonusScore, max, perfect, bonusLog.filter((t) => !t.ok).length),
+    remark: endless ? endlessRemark(bonusScore) : bonusRemark(bonusScore, max, perfect, bonusLog.filter((t) => !t.ok && !t.passed).length),
     aside, stamp: stampText, foot, label: listLabel,
     // A depth stands alone: there is no total for a run with no last page to be out of, which
     // is the timed card's reason for the same omission.
