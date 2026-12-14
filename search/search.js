@@ -117,6 +117,10 @@ function getRecent() {
     return typeof entry === "string" ? entry.trim().split(/\s+/).filter(Boolean) : [];
   }).filter((terms) => terms.length);
 }
+// Whether the live query was last reached by deleting letters. Only that walk is the backspace
+// trail below: a search typed out afresh, committed or picked from the list is a search of its
+// own even when it is a prefix of the newest entry ("love" after "lover").
+let trimming = false;
 // Record a settled query. Collapsing entries that are a prefix of the new one folds the
 // keystroke trail ("lov" → "love") into a single entry without a debounce timer.
 function pushRecent(rawTerms) {
@@ -128,7 +132,7 @@ function pushRecent(rawTerms) {
   // Backspacing walks the same trail the other way ("love" → "lov" → "lo"). A query that is a
   // prefix of the newest entry is that trail, not a search of its own.
   const newest = prior[0] && prior[0].map((term) => canonicalMatchText(term).toLowerCase());
-  if (newest && newest.length === lower.length &&
+  if (trimming && newest && newest.length === lower.length &&
       newest.slice(0, -1).every((term, i) => term === lower[i]) &&
       newest[newest.length - 1].startsWith(lower[lower.length - 1])) return;
   const recent = prior.filter((entry) => {
@@ -213,10 +217,15 @@ function markRanges(line, ranges) {
   // Mask the complete line before slicing so a highlight cannot split a censored word.
   // censorText preserves length, leaving every original match offset intact.
   line = displayText(line);
-  const sorted = ranges.filter((r) => r.start >= 0).sort((a, b) => a.start - b.start);
+  // An overlap goes to the range listed first, so a caller can rank its marks.
+  const kept = [];
+  for (const r of ranges) {
+    if (r.start < 0 || kept.some((k) => r.start < k.start + k.len && k.start < r.start + r.len)) continue;
+    kept.push(r);
+  }
+  const sorted = kept.sort((a, b) => a.start - b.start);
   let html = "", pos = 0;
   for (const r of sorted) {
-    if (r.start < pos) continue;   // overlaps an earlier mark — skip
     html += escapeHtml(line.slice(pos, r.start)) + "<mark>" +
       escapeHtml(line.slice(r.start, r.start + r.len)) + "</mark>";
     pos = r.start + r.len;
@@ -238,7 +247,7 @@ function highlightTerms(line, query, extra = []) {
   rx.lastIndex = 0;
   // Locate matches before escaping so punctuation still matches and entity names
   // such as "amp" cannot become spurious highlights inside escaped text.
-  return markRanges(line, [...line.matchAll(rx)].map((m) => ({ start: m.index, len: m[0].length })).concat(extra));
+  return markRanges(line, extra.concat([...line.matchAll(rx)].map((m) => ({ start: m.index, len: m[0].length }))));
 }
 
 const WORD_TOKEN_RE = /[\p{L}\p{M}\p{N}]+(?:['’‘][\p{L}\p{M}\p{N}]+)*/gu;
@@ -384,17 +393,22 @@ function searchSong(song, terms, mode, query = prepareSearch(terms, mode)) {
     if (state.section !== "any" && sectionType(sec.label) !== state.section) return;
     (sec.lines || []).forEach((line, li) => {
       let ranges = [];
+      const marks = [];
       for (let i = 0; i < terms.length; i++) {
         const candidates = termRanges(line, query.terms[i], mode);
         const range = chooseRange(line, candidates, i === 0 && state.pos !== "any");
         if (!range) { ranges = null; break; }
         ranges.push(range);
+        // Every occurrence is marked, as stem and exact mark every one: "love, love, love"
+        // under fuzzy "lvoe" used to light only the first. The chosen range goes first so
+        // it wins an overlap with a weaker candidate.
+        marks.push(range, ...candidates.filter((r) => r !== range));
       }
       if (!ranges) return;
       const html = mode === "fuzzy" || mode === "contains"
         // With a position filter on, the form that passed it is marked even when the line also
         // holds the exact word elsewhere ("dream ... dreams" ending the line).
-        ? markRanges(line, ranges) : highlightTerms(line, query, state.pos !== "any" ? [ranges[0]] : []);
+        ? markRanges(line, marks) : highlightTerms(line, query, state.pos !== "any" ? [ranges[0]] : []);
       hits.push(makeHit(sec, si, li, disp[si], html));
     });
   });
@@ -476,6 +490,7 @@ function updateClear() {
 function commitTerm() {
   const t = state.q.trim();
   if (t.length < 2) return;
+  trimming = false;
   if (!state.terms.some((x) => x.toLowerCase() === t.toLowerCase())) state.terms.push(t);
   state.q = ""; $("q").value = "";
   runSearch();
@@ -495,6 +510,7 @@ function applyQueryString(s, syncInput = true) {
 }
 
 function applyRecent(raw) {
+  trimming = false;
   try { applyTerms(JSON.parse(raw)); }
   catch (e) { applyQueryString(raw); }
 }
@@ -843,6 +859,19 @@ function init() {
   });
   applyPrefs();   // remembered mode + layout first; the deep-link hash overrides below
   readHash();
+  // A link pasted into a tab already on /search/, and Back/Forward between two of them, only
+  // change the hash: the page never reloads, so it is read again here from a clean slate.
+  window.addEventListener("hashchange", () => {
+    Object.assign(state, { q: "", terms: [], section: "any", pos: "any" });
+    applyPrefs();
+    readHash();
+    trimming = false;
+    $("q").value = state.q;
+    $("section").value = state.section;
+    $("pos").value = state.pos;
+    syncToggles();
+    runSearch();
+  });
   const input = $("q");
   input.value = state.q;
   renderChips();
@@ -856,6 +885,7 @@ function init() {
 
   let t;
   input.addEventListener("input", () => {
+    trimming = input.value.trim().length < state.q.trim().length;
     state.q = input.value;
     updateClear();
     clearTimeout(t);

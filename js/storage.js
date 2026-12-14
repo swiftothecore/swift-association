@@ -611,7 +611,7 @@ export function recordBonusRun(id, score, max = Infinity, lower = false, sweepSe
   // number can ever say a run cleared ten pages. Only Every Single One reads this.
   if (swept) e.swept = true;
   if (lower) {
-    const isBest = !e.plays || score < e.best;
+    const isBest = !e.plays || e.best == null || score < e.best;
     if (isBest) e.best = score;
     e.plays = (e.plays || 0) + 1;
     e.last = score;
@@ -629,7 +629,10 @@ export function recordBonusRun(id, score, max = Infinity, lower = false, sweepSe
      a stand-in zero is the only version that is true for every direction a game can run in, and
      it also fixes a live one-liner on the games already here: a first run of exactly 0 used to
      leave `best` undefined beside a `plays` of 1. */
-  const isBest = !e.plays || score > e.best;
+  // `e.best == null` beside a `plays` is a board banked under the old `e.best || 0` rule, which
+  // left no best after a first run of 0 or of a negative score. `score > undefined` is always
+  // false, so without this such a board could never bank a best again.
+  const isBest = !e.plays || e.best == null || score > e.best;
   if (isBest) {
     e.best = score;
     if (ceiling != null) e.bestOf = ceiling; else delete e.bestOf;
