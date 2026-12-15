@@ -78,7 +78,8 @@ export function wordVariants(word) {
 // can't collide because the tail has no bare "e" to reach the other word's base form.
 export const FALSE_FRIENDS = {
   __proto__: null,
-  bar:  ["bared", "bares", "baring", "barin", "barer", "barest"],               // bare
+  bar:  ["bared", "bares", "baring", "barin", "barer", "barest",                // bare
+         "barry"],                                                             // Barry, a name
   car:  ["cared", "cares", "caring", "carin", "carer", "carers",                // care
          "carry", "carried", "carries", "carrier"],                             // carry
   plan: ["planed", "planes", "planing", "planin"],                              // plane

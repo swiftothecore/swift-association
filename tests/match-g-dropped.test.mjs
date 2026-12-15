@@ -16,3 +16,9 @@ test('a g-dropped sibling keeps its apostrophe when the root ends in "in"', () =
   assert.equal(siblingForm('begin', "it's just the beginnin'", own), "beginnin'");
   assert.equal(siblingForm('scream', "I'm screamin'", wordRegex('scream', true)), "screamin'");
 });
+
+// "Barry" is a name, not bar doubled, the same route let→letter is already refused by.
+test('Barry does not answer bar', () => {
+  assert.equal(wordRegex('bar', false).test('I get my Barry on'), false);
+  assert.equal(wordRegex('bar', false).test('at the bar'), true);
+});

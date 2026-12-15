@@ -5912,9 +5912,17 @@ let _recWired = false;            // the page's delegated listeners, attached to
 // Best daily score ever (daily runs don't live in the per-mode records store).
 function dailyBest() {
   let best = 0;
-  // Only days the Daily still holds a result for: a voided Daily takes its best with it.
-  for (const h of loadHistory()) {
-    if (h.t === "daily" && h.s > best && loadDailyResult(h.dk || localDayKeyOf(h.d))) best = h.s;
+  if (!runLogVoided()) {
+    // Read off the Daily's own saved results, which every played day keeps: the run log drops
+    // its oldest rows past HISTORY_CAP, and a best Daily older than the newest thousand runs
+    // used to fall off the sheet with them. A voided Daily takes its best with it either way.
+    for (const score of Object.values(dailyPlayedDates())) if (score > best) best = score;
+  } else {
+    // Records voided: the best is what the log holds since, so the wipe still wipes it. Only
+    // days the Daily still holds a result for.
+    for (const h of loadHistory()) {
+      if (h.t === "daily" && h.s > best && loadDailyResult(h.dk || localDayKeyOf(h.d))) best = h.s;
+    }
   }
   if (!settings.hideDailyScore) return best;
   // A day still sealed behind the reveal cannot set the best it would give away: the ticket
@@ -21797,7 +21805,9 @@ function pickBothPartner(pool, chosen) {
     if (wordSpent(w) || chosen.some((c) => bothWordsClash(c, w))) continue;
     const rx = wordRegex(w, effectiveStrict());
     const songs = pool.filter((s) => rx.test(s.lyrics));
-    if (songs.length >= min) return { word: w, songs };
+    // Counted as songs, not versions: All Too Well and its Ten Minute Version are one song, and
+    // the floor exists so a page never rests on one (songCount, as Name Three's floor counts).
+    if (songCount(songs) >= min) return { word: w, songs };
   }
   return null;
 }
@@ -23880,6 +23890,9 @@ function endCustom() {
   // of them. The full-length bar matters as much as the levers: CUSTOM_ROUNDS_MIN is 1, so
   // without it a one-page preset would hand this over for a single lucky answer.
   if (!devNoLog && perfect && total >= TOTAL_ROUNDS && customAtLeastUltra(currentMode)) unlock("perfect-custom-at-least-ultra");
+  // Finally Clean, for the hinted preset endGame's own check promises (it hands Custom here
+  // before reaching it). Held to the same full-length bar, so a short preset cannot buy it.
+  if (!devNoLog && perfect && total >= TOTAL_ROUNDS && currentMode.hint && hintsUsed === 0) unlock("perfect-13-no-hints-used");
 
   showScreen("results");
   renderFinishedBracelet(roundResults, roundAlbums,
@@ -24816,7 +24829,7 @@ function pickWord() {
   // it and let the partner draw do the narrowing. Fall back if none remain.
   if (bothRuleActive()) {
     const need = bothMinSongsNow() * bothWordCountNow();
-    const enough = choices.filter((w) => validSongs(w, effectiveStrict(), effectiveNoTitle()).length >= need);
+    const enough = choices.filter((w) => songCount(validSongs(w, effectiveStrict(), effectiveNoTitle())) >= need);
     if (enough.length) choices = enough;
   }
   // Odd One Out: the grid needs `tiles - 1` genuine holders to fill it. buildOddGrid shrinks
@@ -27434,7 +27447,9 @@ function renderDropdown(ask = false) {
   if (!dropdownItems.length) { hideDropdown(); return; }
   fillSuggestionCard(dd, dropdownItems, {
     total: dropdownTotal, active: activeIndex, idPrefix: "dd-opt-", late: dropdownLate(), ask,
-    offLimits: isOffLimitsPick,
+    // On a page whose word is hidden, a greyed "in the title" row spells the word out, so the
+    // list there is plain (the pick is still refused on Enter, as any off-limits title is).
+    offLimits: (song) => promptWordLegible() && isOffLimitsPick(song),
     // On a lineup page the artist IS the decision (Closed Shelf, One And Done, Two Of Us), so
     // each title says whose it is, in the ink that artist's beads are strung in.
     who: gameType === "lineup" ? lineupWhoTag : null,
@@ -27518,6 +27533,9 @@ function isGiveawayPick(song) {
   // hold it out of the list turns the list into a decoder: type "lo", watch Love Story fail
   // to appear, and the warped word is "love". Every title stays on offer there instead.
   if (gameType === "challenge" && currentChallenge && currentChallenge.rule === "wordfx") return false;
+  // Any other page whose word cannot be read (Wildcard's jumble or vanish, a face-down or tiny
+  // word): the same decoder, so every title stays on offer there too.
+  if (!promptWordLegible()) return false;
   // Wildcard's "the word must be in the title" is Title...?'s ask for one page, and every song
   // it accepts holds the word in its title, so filtering them left that page's list empty.
   if (isWildcardRound() && roundWildcard.id.split("+").includes("titleword")) return false;
@@ -31182,7 +31200,8 @@ function endGame() {
     if (timedMode && metrics.noTimeoutStreak >= 2) unlock("finish-no-timeouts-2-games-in-row");   // two no-timeout games in a row
     // Finally Clean — a perfect page in a mode that OFFERS the hint ladder, with the ladder
     // never opened. It reads currentMode.hint rather than naming Relaxed, so a hinted Custom
-    // preset counts too; the clock is deliberately not in it, since the only base mode that
+    // preset counts too (checked in endCustom, which a Custom run ends through, on presets of
+    // thirteen pages or more); the clock is deliberately not in it, since the only base mode that
     // hands out hints is the one with no clock to beat.
     if (currentMode.hint && score === TOTAL_ROUNDS && hintsUsed === 0) unlock("perfect-13-no-hints-used");
     if (currentMode.lyricOnly) unlock("finish-lyricist-game");
@@ -31494,8 +31513,22 @@ function startStillWanted(t) { return t.run === runProgressId && t.screen === ac
 // Abandon the in-progress run and return to the start screen. A quit isn't a finished
 // game, so nothing is logged to stats / records / history — but two fail-fun
 // achievements watch for the way you leave.
+// The last page has been answered and the run is over, with only the verdict left on screen:
+// page 13's, or the miss that took Infinite's last life. Leaving here is not abandoning a run
+// part-way, so it must not be folded as one (foldRunProgress files it unfinished: no best, no
+// history, no charms). The Daily is left out: it persists its own settled page and finalises
+// it on the way back (see dailyProgressSnapshot).
+function runDecided() {
+  return gameType !== "daily" && roundLocked && round > 0 && roundResults.length === round && isGameOver();
+}
 function quitGame() {
   if (!screens.game.classList.contains("active")) return;
+  // Quit on a decided run does what Continue does: the run ends and its results page shows.
+  if (runDecided()) {
+    if (countdownId) { clearInterval(countdownId); countdownId = null; }
+    nextRound();
+    return;
+  }
 
   // Quit achievements — checked against the live run state, before teardown. Skipped
   // for challenges (sandboxed — a challenge run never fires global achievements), and for a
@@ -41126,7 +41159,8 @@ async function init() {
   window.addEventListener("pagehide", (e) => {
     interruptRun();
     if (e.persisted) return;   // a bfcache restore keeps the same tab, and its claim with it
-    if (screens.game.classList.contains("active")) foldRunProgress();
+    // A decided run is banked as the finished run it is; only a run left part-way is folded.
+    if (screens.game.classList.contains("active")) { if (runDecided()) endGame(); else foldRunProgress(); }
     // Hand today's daily back on the way out. Without this a plain refresh mid-daily would
     // lock the player out of their own run until the stale claim timed out — the reloaded
     // page is a new holder id, so it cannot recognise the claim it left behind.
