@@ -4695,8 +4695,8 @@ export function reseedSeal(id, seed) {
 export const ACHIEVEMENTS = [
   { id: "first-game-finished",        name: "The Very First Page", desc: "Finish your first game",              secret: false, icon: "wand", sitting: true, earn: { cat: "difficulty" } },
   { id: "perfect-13",       name: "All By Design",    desc: "Score a perfect 13/13",               secret: false, icon: "queen", sitting: true, earn: { cat: "difficulty" } },
-  { id: "finish-with-no-timeouts",         name: "Fearless",         desc: "Finish with no timeouts",             secret: false, icon: "dress", sitting: true, earn: { cat: "difficulty" } },
-  { id: "answer-under-2s",        name: "Don't Wait",       desc: "Answer correctly in under 2s",        secret: false, icon: "speech", sitting: true, earn: { cat: "difficulty" } },
+  { id: "finish-with-no-timeouts",         name: "Fearless",         desc: "Finish with no timeouts",             secret: false, icon: "dress", sitting: true, earn: { cat: "difficulty", clock: true } },
+  { id: "answer-under-2s",        name: "Don't Wait",       desc: "Answer correctly in under 2s",        secret: false, icon: "speech", sitting: true, earn: { cat: "difficulty", clock: true } },
   { id: "play-5-games",      name: "Watched It Begin Again", desc: "Play 5 games",                        secret: false, icon: "tally" },
   { id: "answer-under-1s-left",      name: "The Great Escape", desc: "Answer correctly with under 1s left", secret: true,  icon: "car" },
   { id: "streak-5",        name: "I Polish Up Nice", desc: "Hit a 5-in-a-row streak",             secret: false, icon: "strand", sitting: true, earn: { cat: "difficulty" } },
@@ -4719,7 +4719,7 @@ export const ACHIEVEMENTS = [
   // Lyricist game. These stay unearned long after the rest of the collection is closed.
   { id: "perfect-13-ultra",      name: "Who’s Afraid Of Little Old Me?", desc: "Perfect 13/13 on Ultra", tier: 3, secret: false, icon: "cage", sitting: true, earn: { cat: "difficulty", diff: "ultra" } },
   { id: "perfect-13-lyricist",         name: "Alive In My Head", desc: "Perfect 13/13 in Lyricist",           tier: 3, secret: false, icon: "cameo", sitting: true, earn: { cat: "difficulty", diff: "lyricist" } },
-  { id: "round-1-under-2s",     name: "Let The Games Begin", desc: "Nail round 1 in under 2s",            secret: false, icon: "rocket", sitting: true, earn: { cat: "difficulty" } },
+  { id: "round-1-under-2s",     name: "Let The Games Begin", desc: "Nail round 1 in under 2s",            secret: false, icon: "rocket", sitting: true, earn: { cat: "difficulty", clock: true } },
   { id: "answer-under-half-second-left", name: "It Just Felt So Good", desc: "Answer right with under 0.5s left", secret: true, icon: "match" },
   // The top of the buzzer ladder, and struck for it: under 1s, under 0.5s, and then a reading
   // that rounds to nothing. The window is real but tiny — the clock's own interval only checks
@@ -4734,8 +4734,8 @@ export const ACHIEVEMENTS = [
   { id: "earn-13-achievements",            name: "Coming Back Around", desc: "Earn 13 achievements",                tier: 2, secret: false, icon: "cat" },
   { id: "play-between-midnight-and-1am",        name: "Midnights Become My Afternoons", desc: "Play between 12 and 1am",             secret: true,  icon: "clock" },
   { id: "recover-after-miss-3-times-one-game",     name: "I Keep Cruisin'",  desc: "Bounce back from a miss 3× in one game", secret: false, icon: "bounce", sitting: true, earn: { cat: "difficulty" } },
-  { id: "finish-without-timer-red-zone",            name: "I Kept Calm",      desc: "Finish a game without the timer hitting the red",  secret: false, icon: "dove", sitting: true, earn: { cat: "difficulty" } },
-  { id: "average-under-3s-per-answer",    name: "Perfect Storm",    desc: "Average under 3s per answer in a game", secret: false, icon: "storm", sitting: true, earn: { cat: "difficulty" } },
+  { id: "finish-without-timer-red-zone",            name: "I Kept Calm",      desc: "Finish a game without the timer hitting the red",  secret: false, icon: "dove", sitting: true, earn: { cat: "difficulty", clock: true } },
+  { id: "average-under-3s-per-answer",    name: "Perfect Storm",    desc: "Average under 3s per answer in a game", secret: false, icon: "storm", sitting: true, earn: { cat: "difficulty", clock: true } },
   { id: "answer-cardigan-betty-august-one-game",     name: "The Triangle",     desc: "Answer cardigan, betty and august in one game", secret: true, icon: "trihearts" },
   { id: "streak-3-b-titles", name: "My Mind Is Alive", desc: "3 correct in a row (titles starting with B)", secret: true, icon: "bee" },
   { id: "lose-3-lives-first-4-rounds",     name: "Summer's A Knife", desc: "Lose all 3 lives in the first 4 rounds", secret: true, icon: "lolly" },
@@ -4777,7 +4777,7 @@ export const ACHIEVEMENTS = [
   { id: "answer-rain-on-monday",   name: "It's Raining And It's Monday", desc: "Answer “rain” correctly on a Monday", secret: true, icon: "umbrella" },
   { id: "perfect-13-no-hints-used",                name: "Finally Clean",    desc: "Perfect a run in a mode that offers hints, without opening one",  secret: false, icon: "drop", sitting: true, earn: { cat: "difficulty", diff: "relaxed" } },
   { id: "win-every-difficulty", name: "Everything & Nothing All At Once", desc: "Win a game in every difficulty", tier: 2, secret: false, icon: "yinyang" },
-  { id: "finish-no-timeouts-2-games-in-row",      name: "Fearless (Taylor's Version)", desc: "Two games in a row with no timeouts", tier: 2, secret: false, icon: "vinyl", sitting: true, earn: { cat: "difficulty" } },
+  { id: "finish-no-timeouts-2-games-in-row",      name: "Fearless (Taylor's Version)", desc: "Two games in a row with no timeouts", tier: 2, secret: false, icon: "vinyl", sitting: true, earn: { cat: "difficulty", clock: true } },
   { id: "play-every-required-mode",         name: "Explorer",         desc: "Play every difficulty in Classic and in both Infinite variants, plus Custom", tier: 2, secret: false, icon: "compass" },
   { id: "play-all-seven-weekdays",            name: "Seven",            desc: "Play on all seven days of the week", tier: 2, secret: true,  icon: "swing" },
   { id: "save-first-bracelet-keepsake", name: "Make The Friendship Bracelets", desc: "Save your first bracelet keepsake", secret: false, icon: "keepsake", sitting: true },
@@ -4798,7 +4798,7 @@ export const ACHIEVEMENTS = [
   { id: "answer-in-final-second-all-13-rounds", name: "I Take My Time", desc: "Answer in the final second on all 13 rounds", tier: 2, secret: true, icon: "lasttick" },
   { id: "answer-under-1s-three-rounds-running", name: "Just Like That", desc: "Answer in under a second three rounds running", secret: false, icon: "snapthree", sitting: true, earn: { cat: "difficulty" } },
   { id: "perfect-13-every-answer-under-2s", name: "You Are The Best Thing", desc: "Perfect 13/13 with every answer under 2s", tier: 2, secret: false, icon: "blurstar", sitting: true, earn: { cat: "difficulty" } },
-  { id: "win-without-clock-dropping-below-half", name: "The Whole Way Home", desc: "Win without the clock dropping below half", tier: 2, secret: false, icon: "halfdial", sitting: true, earn: { cat: "difficulty" } },
+  { id: "win-without-clock-dropping-below-half", name: "The Whole Way Home", desc: "Win without the clock dropping below half", tier: 2, secret: false, icon: "halfdial", sitting: true, earn: { cat: "difficulty", clock: true } },
   { id: "perfect-13-no-wrong-submissions", name: "One For The Money", desc: "Perfect 13/13 with no wrong submissions", tier: 2, secret: false, icon: "cleanpage", sitting: true, earn: { cat: "difficulty" } },
   { id: "submit-same-wrong-answer-5-times-one-round", name: "I Once Was Poison Ivy", desc: "Submit the same wrong answer 5 times in one round", secret: true, icon: "ivyword" },
   { id: "answer-right-with-song-given-wrongly-earlier", name: "Lost In Translation", desc: "Answer right with a song you gave wrongly earlier", secret: true, icon: "rightsong" },

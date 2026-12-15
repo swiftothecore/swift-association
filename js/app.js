@@ -5417,6 +5417,8 @@ function goalEntries(earn) {
     // The difficulty category tokenises per mode, so a `diff` is matched against the entry
     // itself. Every other category rolls its difficulty at dispatch, so it rides along there.
     if (earn.diff && e.cat === "difficulty") return e.mode === earn.diff;
+    // A charm read off the clock is no door to a mode without one (Relaxed).
+    if (earn.clock && e.cat === "difficulty") return (MODES[e.mode]?.seconds || 0) > 0;
     // A charm one bonus game awards is only a door to that game (see BONUS charms in config.js).
     if (earn.game && e.cat === "bonus") return e.bonus === earn.game;
     // Custom's lever gate. An empty result here is the honest answer that the player has not
@@ -19782,6 +19784,10 @@ function foldRunProgress() {
   // a partial here would double-count the same rounds once the run is finished.
   if (gameType === "challenge" || gameType === "album" || gameType === "daily" || gameType === "custom" || gameType === "guest" || gameType === "ruthless" || gameType === "lineup") { runFolded = true; return; }
   runFolded = true;
+  // An encore left before its first answer has no page of its own: the carried classic pages
+  // were folded at their own end, so this is no Infinite run at all, let alone a DNF of 13.
+  // checkpointRunProgress holds the same line.
+  if (runCarry && roundResults.length <= runCarry.from) { clearRunCheckpoint(); return; }
   if (runProgressId && !consumeRunCheckpoint(runProgressId)) return;
   clearRunCheckpoint();
   const partialScore = gameType === "infinite" ? roundResults.length : score;
@@ -29316,6 +29322,14 @@ function submitAnswer(song, isTimeout) {
       // A real line, but of a song the page bars by title: say so, the way naming it would.
       const barred = triedLyric ? offLimitsLyricSong($("songInput").value) : null;
       if (barred) { noteWrongSubmission(barred); rejectOffLimitsLine(barred); return; }
+      // Album Focus: a real line holding the word, from a song on another album. The line was
+      // only matched against the album's songs, so without this Enter did nothing at all; it
+      // gets the same news as typing that song's title.
+      if (triedLyric && gameType === "album" && focusAlbum) {
+        const off = matchLyricLine($("songInput").value,
+          validSongs(currentWord, effectiveStrict(), effectiveNoTitle()).filter((s) => s.album !== focusAlbum));
+        if (off) { noteWrongSubmission(off.song); rejectAlbumFocus(); return; }
+      }
       noteWrongSubmission(null);
       const said = normalizeTitle($("songInput").value || "");
       if (!lyricModeNow() && acronymSongs(said).length > 1) { softRejectFlash(acronymClashText(said)); return; }
@@ -31474,7 +31488,8 @@ function quitGame() {
   // anything is not a perfect score, it is no score. Deliberately outside the charm guard above:
   // the sticker fires from a challenge too, since it records a decision rather than a result and
   // pays nothing a sandbox exists to protect (see STICKERS.md).
-  if (!devNoLog && !dailySurrendered && roundResults.length > 0 && roundResults.every(Boolean)) earnSticker("jewel-bathtub");
+  const ownResults = roundResults.slice(runCarry ? runCarry.from : 0);   // an encore's carried pages were its own run
+  if (!devNoLog && !dailySurrendered && ownResults.length > 0 && ownResults.every(Boolean)) earnSticker("jewel-bathtub");
 
   // Pin a daily page's clock before the teardown below stops it (see stampDailyLiveClock).
   stampDailyLiveClock();
