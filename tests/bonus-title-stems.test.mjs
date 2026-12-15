@@ -23,3 +23,25 @@ test('Sing It Back and Only Here never deal an inflected title word', () => {
     if (q) assert.ok(!q.hand.some((c) => /karma/i.test(c.word)));
   }
 });
+
+// Word Cloud bars the title's words in any form the eye reads as the same word.
+test('Word Cloud keeps the title out in its other forms', () => {
+  const wordIndex = B.buildWordIndex(released);
+  const cases = { 'Never Grow Up': 'grown', 'Dancing With Our Hands Tied': 'dance', 'The Last Time': 'times', 'Change': 'changed' };
+  for (const [title, word] of Object.entries(cases)) {
+    const song = all.find((s) => s.title === title);
+    assert.ok(!B.cloudWords(song, wordIndex).some((e) => e.key === word), `${title} shows ${word}`);
+  }
+});
+
+// A gap is never answerable by copying another word on its own line.
+test('Sing It Back never blanks a word the line shows in another form', () => {
+  const ctx = B.buildWordFreq(released);
+  const rng = mulberry32(7);
+  for (let n = 0; n < 3000; n++) {
+    const p = B.buildBlankPuzzle(released, ctx, rng, 50, null);
+    if (!p) continue;
+    const others = p.line.split(/\s+/).filter((w, i) => w && i !== p.at);
+    assert.ok(!others.some((w) => B.judgeBlank(w, p, ctx.freq)), `${p.line} / ${p.answer}`);
+  }
+});

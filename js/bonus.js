@@ -332,9 +332,9 @@ export function buildBlankPuzzle(songs, ctx, rng = Math.random, tries = 120, avo
       ...normalizeLyric(song.title).split(/\s+/),
       ...sungTitle(song.title).split(/\s+|(?<=\p{L})(?:\.{2,}|…)(?=\p{L})/u).map(wordKey),
     ].filter(Boolean));
-    // And on their stems, as cloudWords does: "Karma's" under a page headed Karma is the title
+    // And in any other form (titleGiveaway): "Karma's" under a page headed Karma is the title
     // read back, and judgeBlank's shared-stem rule would take "karma" for it.
-    const titleStemSet = new Set([...titleWords].map(stemOf));
+    const titleKeys = [...titleWords];
     const lines = songLines(song);
     // Every line of this song as a token list, for bar 4.
     const shapes = lines.map(({ line }) =>
@@ -354,8 +354,11 @@ export function buildBlankPuzzle(songs, ctx, rng = Math.random, tries = 120, avo
         if (!parts[i] || k.length < 4) continue;                        // bar 1
         if (FUNCTION_WORDS.has(k) || FILLER.has(k)) continue;           // bar 1
         if ((ctx.freq.get(k) || 0) > BLANK_MAX_FREQ) continue;          // bar 1: too well-worn to ask
-        if (titleWords.has(k) || titleStemSet.has(stemOf(k))) continue; // bar 2: the title is on show
+        if (titleWords.has(k) || titleGiveaway(k, titleKeys)) continue; // bar 2: the title is on show
         if (toks.filter((x) => x === k).length > 1) continue;           // bar 2: repeated in the line
+        // bar 2: or there in another form the judge would take ("I ____ things around (You never
+        // turned things around)"), so copying the line's own word answers the gap.
+        if (toks.some((x, j) => j !== i && x && judgeBlank(x, { answer: k }, ctx.freq))) continue;
         // bar 4: another line of this song, identical but for this slot, would answer just
         // as honestly. Compare against the full shape rather than the text, so punctuation
         // and capitals don't hide a twin.
@@ -698,6 +701,27 @@ function stemOf(k) {
   const m = /(ings|ing|ies|ied|ed|es|in|s)$/.exec(k);
   return m && k.length - m[1].length >= 3 ? k.slice(0, k.length - m[1].length) : k;
 }
+/* stemOf is lopsided on a silent e: "dancing" folds to "danc" but "dance" stays "dance", and
+   "times" to "tim" while "time" stays put. Folding the e off as well puts both on one stem. Only
+   ever used to keep words OFF a page, so the odd false merge (here/her) costs nothing. */
+function foldStem(k) {
+  let st = stemOf(k);
+  // A short root stemOf leaves whole ("brings", where -ings would leave two letters) still sheds
+  // a plain plural s, so it meets "bring".
+  if (st === k && k.length >= 4 && /[^s]s$/.test(k)) st = k.slice(0, -1);
+  return st.replace(/(?<=\p{L}{3})e$/u, "");
+}
+/* Whether a word is the shown title's own word in another form: the same folded stem, or a long
+   title stem plus a short tail the folding cannot see ("grown" under Never Grow Up), the
+   tolerance singsTitle uses. Four letters at least, so "king" never bars "kingdom". */
+function titleGiveaway(k, titleKeys) {
+  const f = foldStem(k);
+  return titleKeys.some((t) => {
+    const w = stemOf(t);
+    return foldStem(t) === f || (w.length >= 4 && k.startsWith(w) && k.length - w.length <= 2) ||
+      (k.length >= 4 && w.startsWith(k) && w.length - k.length <= 2);   // "american" under Miss Americana
+  });
+}
 
 /* One hand, assembled to a SHAPE. The shape is the only ramp this game has left, and it is what
    makes a late page feel different from an early one without a single rule changing:
@@ -767,15 +791,15 @@ export function buildOnlyHerePuzzle(songs, wordIndex, rng = Math.random, tries =
 
     // The title is written across the top of the page, so a card out of it is the page reading
     // itself back.
-    // Compared on stems, so "showgirls" is the title too.
-    const titleWords = new Set(titleTokens(song.title).map((x) => stemOf(x.key)));
+    // In any form, so "showgirls" is the title too (titleGiveaway).
+    const titleKeys = titleTokens(song.title).map((x) => x.key);
     const stems = new Set();
     const priced = [];
     lyricTokens(song.lyrics || "").forEach((x) => {
       if (x.key.length < ONLY_MIN_LETTERS) return;
-      if (titleWords.has(stemOf(x.key)) || babble(x.key) || isFiller(x.key)) return; // bar 4
+      if (titleGiveaway(x.key, titleKeys) || babble(x.key) || isFiller(x.key)) return; // bar 4
       if (usedWords && usedWords.has(x.key)) return;                                // bar 3
-      const st = stemOf(x.key);
+      const st = foldStem(x.key);   // folded, so "love" and "loving" are one stem
       if (stems.has(st)) return;                                                    // bar 2
       const owners = wordIndex.get(x.key);
       if (!owners) return;
@@ -1878,7 +1902,7 @@ const CLOUD_MIN_WORDS = 12;
 /* Which of a song's words go on its page, in the order they would be dealt. Exported for the
    dev panel, which wants to see the whole ranked list rather than the slice a page took. */
 export function cloudWords(song, wordIndex, want = 25) {
-  const titleStems = new Set(titleTokens(song.title).map(({ key }) => stemOf(key)));
+  const titleKeys = titleTokens(song.title).map(({ key }) => key);
   const counts = new Map(), spelling = cloudSpellings(song);
   for (const w of String(song.lyrics || "").split(/\s+/)) {
     const p = splitWord(w);
@@ -1889,7 +1913,7 @@ export function cloudWords(song, wordIndex, want = 25) {
   const eligible = [];
   for (const [k, n] of counts) {
     if (k.length < 3 || FUNCTION_WORDS.has(k) || isFiller(k)) continue;
-    if (titleStems.has(stemOf(k)) || babble(k)) continue;
+    if (titleGiveaway(k, titleKeys) || babble(k)) continue;   // "grown", "dance", "times" too
     const idx = wordIndex.get(k);
     if (!idx || idx.size > CLOUD_DF_MAX) continue;
     eligible.push({ word: spelling.get(k) || k, key: k, count: n });
