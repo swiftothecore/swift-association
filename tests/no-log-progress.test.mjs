@@ -8,7 +8,7 @@ const progress = app.slice(app.indexOf('const RUN_CHECKPOINT_KEY'), app.indexOf(
 function harness(noLog) {
   const values = new Map(), writes = [];
   const h = vm.createContext({ devNoLog: noLog, runFolded: false, gameType: 'classic',
-    runProgressId: 'test-run', TAB_ID: 'tab', score: 1, gameMaxStreak: 1,
+    runProgressId: 'test-run', TAB_ID: 'tab', score: 1, gameMaxStreak: 1, runCarry: null,
     roundResults: [true], roundSongs: ['Example'], roundAlbums: ['Red'], roundWords: ['gold'],
     boardMode: () => 'easy',
     sessionStorage: { getItem: k => values.get(k) ?? null, setItem: (k, v) => values.set(k, v), removeItem: k => values.delete(k) },

@@ -140,7 +140,7 @@ test('challenge rows use one fresh board snapshot and preserve pins and locks', 
       mixtapeSVG: (key, word, done, total) => `${done} / ${total}`,
       CHALL_TICK_DARK: 'dark', CHALL_TICK: 'tick', CHALL_RING: 'open', CHALL_LOCK: 'locked',
       CHALL_PIN: 'pin', CHALL_UNPIN: 'unpin', TAPE_WORD: { 1: 'easy' },
-      tapesMarkup: () => '', walletStubs: () => '', tallyCounterSVG: (n) => `<tally ${n}>`, glossaryDefn: () => '', escapeHtml: util.escapeHtml,
+      tapesMarkup: () => '', walletStubs: () => '', tallyCounterSVG: (n) => `<tally ${n}>`, glossaryDefn: () => '', glossWord: (_k, text) => text, escapeHtml: util.escapeHtml,
       $: () => el, selectChallenge() {},
     });
     vm.runInContext(fn(app, 'challengeUnlocked') + fn(app, 'hasDarkSide') + fn(app, 'perfectedChallenge') + fn(app, 'renderChallengesPage'), context);

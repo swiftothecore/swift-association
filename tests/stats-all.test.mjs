@@ -12,10 +12,10 @@ function harness(extra = {}) {
     statsBestSetDate: () => null, pad3: String, statsStaffSVG: () => "STAFF",
     statsGraphSVG: (_, score) => score == null ? "GRAPH" : `THIS GAME ${score}`,
     loadSongTally: () => ({ misses: { love: 3 } }), statsClippingHTML: () => "NEMESIS",
-    dailyPlayedDates: () => ({}), loadDailyResult: () => null,
+    dailyPlayedDates: () => ({}), loadDailyResult: () => null, statsVoidedAt: () => null,
     ...extra,
   });
-  for (const name of ["recentScores", "statsMostlyRange", "topTallyEntry", "statsGistHTML", "statsLatelyLine",
+  for (const name of ["statsHistory", "recentScores", "statsMostlyRange", "topTallyEntry", "statsGistHTML", "statsLatelyLine",
     "statsGameHTML", "statsSealedDailyDates", "statsLifetimeHTML", "statsDailyPassHTML", "shiftMonthKey", "statsBlotterHTML"]) {
     const match = source.match(new RegExp(`function ${name}\\([\\s\\S]*?\\n}`));
     assert.ok(match, name);

@@ -37,12 +37,17 @@ function makeHit(sec, si, li, label, html) {
 }
 
 // Wrap a set of match ranges in <mark> (used by fuzzy, which locates its tokens by
-// similarity rather than regex). Ranges may arrive unsorted or overlapping.
+// similarity rather than regex). Ranges may arrive unsorted or overlapping; an overlap goes
+// to the range listed first, so the caller can rank its marks.
 function markRanges(line, ranges) {
-  const sorted = ranges.filter((r) => r.start >= 0).sort((a, b) => a.start - b.start);
+  const kept = [];
+  for (const r of ranges) {
+    if (r.start < 0 || kept.some((k) => r.start < k.start + k.len && k.start < r.start + r.len)) continue;
+    kept.push(r);
+  }
+  const sorted = kept.sort((a, b) => a.start - b.start);
   let html = "", pos = 0;
   for (const r of sorted) {
-    if (r.start < pos) continue;   // overlaps an earlier mark — skip
     html += escapeHtml(line.slice(pos, r.start)) + "<mark>" +
       escapeHtml(line.slice(r.start, r.start + r.len)) + "</mark>";
     pos = r.start + r.len;
@@ -95,15 +100,29 @@ function fuzzyTermRanges(line, term) {
 // tool and the UI labels it as such. Scoped to one token so it never runs across a space,
 // and it returns just the matched letters' range (not the whole word) so the mark is tight.
 function containsTermRanges(line, term) {
-  const ql = comparableToken(term);
+  // The query cut into words the way a line is, so a phrase is held against runs of as many
+  // consecutive words as it has ("ove sto" sits inside "love story"). A run only claims a match
+  // that starts in its first word and ends in its last, so each occurrence is found once.
+  const ql = [...canonicalMatchText(term).replace(/\$/g, "s").matchAll(WORD_TOKEN_RE)]
+    .map((m) => m[0].toLowerCase()).join(" ");
   const ranges = [];
-  for (const m of line.matchAll(WORD_TOKEN_RE)) {
-    const token = comparableToken(m[0]);
+  if (!ql) return ranges;
+  const toks = [...line.matchAll(WORD_TOKEN_RE)];
+  const n = ql.split(" ").length;
+  for (let i = 0; i + n <= toks.length; i++) {
+    const run = toks.slice(i, i + n);
+    const words = run.map((m) => comparableToken(m[0]));
+    const text = words.join(" ");
+    const lastFrom = text.length - words[n - 1].length;
     let from = 0;
-    while (from <= token.length - ql.length) {
-      const idx = token.indexOf(ql, from);
-      if (idx < 0) break;
-      ranges.push({ start: m.index + idx, len: ql.length, score: 1 });
+    while (from <= text.length - ql.length) {
+      const idx = text.indexOf(ql, from);
+      if (idx < 0 || idx >= words[0].length) break;
+      const end = idx + ql.length;
+      if (end > lastFrom) {
+        const startAt = run[0].index + idx;
+        ranges.push({ start: startAt, len: run[n - 1].index + (end - lastFrom) - startAt, score: 1 });
+      }
       from = idx + 1;
     }
   }
@@ -149,15 +168,18 @@ function searchSong(song, terms, mode) {
     if (state.section !== "any" && sectionType(sec.label) !== state.section) return;
     (sec.lines || []).forEach((line, li) => {
       let ranges = [];
+      const marks = [];
       for (let i = 0; i < terms.length; i++) {
         const candidates = termRanges(line, terms[i], mode, strict);
         const range = chooseRange(line, candidates, i === 0 && state.pos !== "any");
         if (!range) { ranges = null; break; }
         ranges.push(range);
+        // Every occurrence is marked, the chosen one first so it wins an overlap.
+        marks.push(range, ...candidates.filter((r) => r !== range));
       }
       if (!ranges) return;
       const html = mode === "fuzzy" || mode === "contains"
-        ? markRanges(line, ranges) : highlightTerms(line, terms, strict);
+        ? markRanges(line, marks) : highlightTerms(line, terms, strict);
       hits.push(makeHit(sec, si, li, disp[si], html));
     });
   });

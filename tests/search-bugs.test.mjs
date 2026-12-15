@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import * as util from '../js/util.js';
 import * as match from '../js/match.js';
+import { UNRELEASED_ALBUM } from '../js/config.js';
 
 const source = readFileSync(new URL('../search/search.js', import.meta.url), 'utf8');
 const slice = (start, end) => source.slice(source.indexOf(start), source.indexOf(end, source.indexOf(start)));
@@ -75,9 +76,9 @@ function renderHarness() {
     }
     return elements.get(id);
   };
-  const context = vm.createContext({ displayText: (text) => util.censorText(text, false), albumColor: () => "#a00", ...util, $: get, getRecent: () => [], pushRecent() {},
+  const context = vm.createContext({ displayText: (text) => util.censorText(text, false), albumColor: () => "#a00", ...util, ...match, $: get, getRecent: () => [], pushRecent() {},
     state: { grouped: true, section: 'any', pos: 'any', mode: 'stem' },
-    SONGS: [], ALBUM_COLORS: { Red: '#a00' }, ALBUM_INDEX: new Map([['Red', 0]]),
+    SONGS: [], ALBUM_COLORS: { Red: '#a00' }, ALBUM_INDEX: new Map([['Red', 0]]), UNRELEASED_ALBUM,
     FAMILY: new Map(), PROMPT_WORDS: new Set(), SHARE_TITLE: '', SHARE_LABEL: '', albumTabInk: () => '#000',
     document: { body: get('body'), querySelectorAll: () => [] },
   });

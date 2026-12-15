@@ -10,16 +10,17 @@ function storage() {
   return { getItem: (key) => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: (key) => values.delete(key) };
 }
 function checkpointHarness(navigation = 'reload') {
-  const stats = [], tally = [];
+  const stats = [], tally = [], unfinished = [];
   const context = vm.createContext({ sessionStorage: storage(), localStorage: storage(),
     performance: { getEntriesByType: () => [{ type: navigation }] },
-    runFolded: false, runProgressId: 'tab:run', TAB_ID: 'tab', gameType: 'classic',
+    runFolded: false, runProgressId: 'tab:run', TAB_ID: 'tab', gameType: 'classic', runCarry: null,
     roundResults: [true, false], roundSongs: ['Love Story', null], roundAlbums: ['Fearless', null],
     roundWords: ['love', 'blue'], score: 1, gameMaxStreak: 1, boardMode: () => 'easy',
     updateStats: (...args) => stats.push(args), recordGameTally: (rounds) => tally.push(rounds),
+    noteUnfinished: (...args) => unfinished.push(args),
   });
-  vm.runInContext(section('const RUN_CHECKPOINT_KEY', '// Fold the rounds completed so far'), context);
-  return { context, stats, tally, run: (code) => vm.runInContext(code, context) };
+  vm.runInContext(section('const RUN_CHECKPOINT_KEY', '// Keep what a run left part-way found'), context);
+  return { context, stats, tally, unfinished, run: (code) => vm.runInContext(code, context) };
 }
 
 test('background checkpoints do not bank a live run; reload recovers its earned pages once', () => {
@@ -28,13 +29,16 @@ test('background checkpoints do not bank a live run; reload recovers its earned 
   assert.equal(h.stats.length, 0);
   const saved = h.context.sessionStorage.getItem('swiftSongAssociation.runCheckpoint');
   assert.equal(h.run('recoverRunProgress()'), true);
-  assert.deepEqual(h.stats, [[1, 'easy', 1, false]]);
+  // A run left part-way is not a game: it is noted unfinished and its finds are folded, but it
+  // never reaches the stats a finished game writes.
+  assert.equal(h.stats.length, 0);
+  assert.deepEqual(h.unfinished, [[1, 'easy']]);
   assert.equal(h.tally[0].length, 2);
   assert.equal(h.tally[0][0].title, 'Love Story');
   assert.equal(h.run('recoverRunProgress()'), false);
   h.context.sessionStorage.setItem('swiftSongAssociation.runCheckpoint', saved);
   assert.equal(h.run('recoverRunProgress()'), false);
-  assert.equal(h.stats.length, 1);
+  assert.equal(h.unfinished.length, 1);
 });
 
 test('normal finish consumes recovery checkpoint without banking a second partial game', () => {
@@ -65,7 +69,8 @@ test('Infinite recovery uses pages survived and cannot set a personal best', () 
   h.context.gameType = 'infinite';
   h.context.score = 200;
   h.run('checkpointRunProgress(); recoverRunProgress()');
-  assert.deepEqual(h.stats, [[2, 'easy', 1, false]]);
+  assert.equal(h.stats.length, 0);
+  assert.deepEqual(h.unfinished, [[2, 'easy']]);
 });
 
 test('damaged checkpoints and inaccessible storage do not break startup', () => {

@@ -63,6 +63,6 @@ test("the app supplies difficulty and an explicit hint count to keepsakes", () =
 
   assert.ok(cardMeta, "could not locate buildCardMeta");
   assert.match(cardMeta[0], /currentMode\.label, l: "difficulty"/);
-  assert.match(cardMeta[0], /String\(hintsUsed\), l: "hints used"/);
+  assert.match(cardMeta[0], /String\(hintsUsed\), l: hintsUsed === 1 \? "hint used" : "hints used"/);
   assert.match(cardMeta[0], /stats: stats\.slice\(0, 6\)/);
 });

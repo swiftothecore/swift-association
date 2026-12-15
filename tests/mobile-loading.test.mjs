@@ -102,6 +102,7 @@ test("optional shelf fetch failures do not prevent installing the core corpus", 
       if (!["data/words.json", "data/songs.json"].includes(path)) throw new TypeError("offline");
       return { ok: true, json: async () => [] };
     }, installCorpus: () => { installed = true; return { allSongs: [] }; },
+    refreshSnowCaps() {}, loadDeskLyric() {},
   });
   await vm.runInContext(`${load}\nloadData()`, context);
   assert.equal(installed, true);
