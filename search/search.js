@@ -135,10 +135,12 @@ function pushRecent(rawTerms) {
   if (trimming && newest && newest.length === lower.length &&
       newest.slice(0, -1).every((term, i) => term === lower[i]) &&
       newest[newest.length - 1].startsWith(lower[lower.length - 1])) return;
-  const recent = prior.filter((entry) => {
+  const recent = prior.filter((entry, at) => {
     const old = entry.map((term) => canonicalMatchText(term).toLowerCase());
     const same = old.length === lower.length && old.every((term, i) => term === lower[i]);
-    const typedPrefix = old.length === lower.length && old.length > 0 &&
+    // Only the newest entry can be the trail this query was typed along. "rain" three
+    // searches back is a search of its own, and searching "rainbow" must not erase it.
+    const typedPrefix = at === 0 && old.length === lower.length && old.length > 0 &&
       old.slice(0, -1).every((term, i) => term === lower[i]) &&
       lower[lower.length - 1].startsWith(old[old.length - 1]);
     return !same && !typedPrefix;
@@ -862,7 +864,7 @@ function init() {
   // A link pasted into a tab already on /search/, and Back/Forward between two of them, only
   // change the hash: the page never reloads, so it is read again here from a clean slate.
   window.addEventListener("hashchange", () => {
-    Object.assign(state, { q: "", terms: [], section: "any", pos: "any" });
+    Object.assign(state, { q: "", terms: [], mode: "stem", grouped: true, section: "any", pos: "any" });
     applyPrefs();
     readHash();
     trimming = false;

@@ -34,7 +34,7 @@ test('ordinary installation performs no challenge scans and first use matches ea
   assert.equal(h.context.challengeWordPools.titleWordList, null);
   assert.equal(Object.keys(h.context.challengeWordPools.shortTitleWordLists).length, 0);
   const expectedTitle = h.run('playableWords.filter((w) => titleSongsForWord(w, true).length >= 1)');
-  const expectedShort = [1, 2].map((max) => h.run(`playableWords.filter((w) => validSongs(w, false, false).some((s) => titleWordCount(s.title) <= ${max}))`));
+  const expectedShort = [1, 2].map((max) => h.run(`playableWords.filter((w) => validSongs(w, true, false).some((s) => titleWordCount(s.title) <= ${max}))`));
   const titles = h.context.titleChallengeWords();
   assert.deepEqual(titles, expectedTitle);
   assert.equal(Object.keys(h.context.challengeWordPools.shortTitleWordLists).length, 0);

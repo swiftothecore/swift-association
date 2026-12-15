@@ -164,7 +164,9 @@ const RULES = {
   },
   "homecoming": (ps, c, done) => {
     const share = biggestShare(ps, guestsOf(c));
-    if (share >= 7) return WON;
+    // Seven is only half of it: the card also asks for nothing wrong all run, which a later
+    // miss can still break, so the seventh page leaves it ALIVE until the run is done.
+    if (share >= 7) return done ? WON : ALIVE;
     return doomed(c, share, 7) ? DEAD : settle(done, false);
   },
   "long-story-short": (ps, c, done) =>

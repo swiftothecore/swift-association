@@ -3743,6 +3743,7 @@ let dailySealHeld = [];   // this run's held ids, until its result is saved and 
 // A held polaroid rides in the same list as the charms, marked so the release knows which door
 // it goes back through. No charm id can start with it: ids are kebab-case.
 const HELD_POLAROID = "polaroid:";
+const HELD_STICKER = "sticker:";
 // Up only while a sealed Daily's endGame is folding the run: the charms read off its pages. One
 // earned afterwards on the sealed page (opening Settings over it, say) says nothing about the score.
 let dailySealHolding = false;
@@ -3767,7 +3768,8 @@ function releaseSealedDailyCharms(day = null) {
     // different days must not count as three off one run (All At Once).
     const was = newlyUnlocked, wasFound = newlyFound;
     if (elsewhere) { newlyUnlocked = []; newlyFound = []; }
-    held.forEach((id) => id.startsWith(HELD_POLAROID) ? earnPolaroid(id.slice(HELD_POLAROID.length)) : unlock(id));
+    held.forEach((id) => id.startsWith(HELD_POLAROID) ? earnPolaroid(id.slice(HELD_POLAROID.length))
+      : id.startsWith(HELD_STICKER) ? earnSticker(id.slice(HELD_STICKER.length)) : unlock(id));
     if (elsewhere) { newlyUnlocked = was; newlyFound = wasFound; }
   }
   if (day === null || day === dailyRunDate) dailySealHeld = [];
@@ -6171,7 +6173,9 @@ function bSidesHTML() {
   if (streak.best > 0) fields.push(["daily streak", `${streak.current}<small> ${streak.current === 1 ? "day" : "days"}</small>`,
     streak.best > streak.current ? `longest ${streak.best}` : "your longest"]);
   const vm = loadMetrics();
-  if (vm.bestVerseBonus > 0) fields.push(["verse bonus", `+${vm.bestVerseBonus}`, "in one game"]);
+  // A sealed Daily's verse bonus can raise this best, and the take sheet keeps that same
+  // figure behind the seal, so the field is left off while any Daily is sealed (as Stats does).
+  if (vm.bestVerseBonus > 0 && !statsSealedDailyDates().length) fields.push(["verse bonus", `+${vm.bestVerseBonus}`, "in one game"]);
   // Counted off DARK_SIDE_IDS, so the "of N" re-targets itself as more dark sides are authored,
   // and read from the dark fields alone: a base win says nothing about the dark side.
   const darkBeaten = DARK_SIDE_IDS.filter((k) => challengeRecord(k).darkDefeated).length;
@@ -7384,6 +7388,9 @@ function earnSticker(id) {
   if (!st) return false;
   const earned = loadStickers();
   if (earned[id]) return false;                      // already stuck down
+  // A sealed Daily's ending holds its stickers with its charms and polaroids: Band-Aid is a
+  // win after a loss, so the badge and the cover would otherwise give the score away.
+  if (dailySealHolding && dailyResultIsSealed()) { holdSealedCharm(HELD_STICKER + id); return false; }
   earned[id] = new Date().toISOString();
   saveStickers(earned);
   newlyFound.push({ kind: "sticker", id });
@@ -9564,6 +9571,7 @@ addEventListener("resize", () => {
 });
 
 function renderBonusRound() {
+  closeGlossNote();   // as advanceRound: the verdict's note must not float over the next page
   const body = $("bonusPlayBody");
   const p = bonusPuzzle;
   const label = p.label ? `<div class="bg-section">${escapeHtml(p.label.toLowerCase())}</div>` : "";
@@ -17407,7 +17415,11 @@ function shortTitleChallengeWords(max) {
   if (!challengeWordPools) return [];
   // Separate cached pools keep both the two-word base and one-word dark side winnable.
   return challengeWordPools.shortTitleWordLists[max] ??= playableWords.filter((w) =>
-    validSongs(w, false, false).some((s) => titleWordCount(s.title) <= max));
+    // Exact matching, whatever the player's stem setting: advanceRound judges the page under
+    // effectiveStrict(), and a word only a stemmed form makes winnable ("lie" in "lies") dealt
+    // to a player with word variants off was a page no answer could take. An exact hit is a
+    // hit under both settings, so this list is winnable either way.
+    validSongs(w, true, false).some((s) => titleWordCount(s.title) <= max));
 }
 
 // Bucket words by how many songs contain them, so each mode draws from an
@@ -17740,7 +17752,10 @@ const HAND_MAX = 3;
 // The cards that are goals at all at this difficulty and on this notebook: never one the run
 // would make true by itself (lineuphand.js `dealable`).
 function lineupDealable(diff = lineupDiff) {
-  const mode = MODES[diff] || MODES.medium, ctx = lineupCtx();
+  const base = MODES[diff] || MODES.medium, ctx = lineupCtx();
+  // Hints switched off in Settings make No Hints true by itself, so the mode only offers
+  // hints here when hintsAllowed would.
+  const mode = { ...base, hint: !!base.hint && settings.enableHints !== false };
   return DECK.filter((c) => dealable(c, mode, ctx)).map((c) => c.id);
 }
 // Whether a five still holds a legal pair, which is the one thing a deal has to guarantee.
@@ -19986,10 +20001,12 @@ function renderHintAffordance() {
     // longer, for a newcomer who has really stopped, since six seconds is only reading time.
     // Both ride hintUrgeTimer, so every path that cancels the pulse (typing, a hint, the page
     // ending) cancels the note with it.
-    if (!(currentMode.seconds > 0) && !motionReduced()) {
+    // Reduced motion drops only the pulse; the "stuck?" note is words, and a newcomer who has
+    // stopped needs it whatever their motion setting.
+    if (!(currentMode.seconds > 0)) {
       hintUrgeTimer = setTimeout(() => {
         if (!(hintsAllowed() && hintTier === 0)) return;
-        btn.classList.add("urge");
+        if (!motionReduced()) btn.classList.add("urge");
         hintUrgeTimer = setTimeout(() => {
           if (hintsAllowed() && hintTier === 0 && !$("songInput").value.trim()) maybeGuideHint();
         }, HINT_STUCK_MS - HINT_URGE_MS);
@@ -26474,6 +26491,9 @@ function revealedHintSong() {
 }
 
 function advanceRound(options = {}) {
+  // A gloss note opened on the verdict points at feedback this turn wipes; a page turn is not
+  // a screen change, so nothing else closes it.
+  closeGlossNote();
   round++;
   roundLocked = false;
   pageDropdownShown = false;   // Cold Open asks per page; see renderDropdown
@@ -27616,6 +27636,16 @@ function rejectNewSong() {
   const t = challengeTargetSong ? challengeTargetSong.title : "your song";
   newSongLives -= 1;
   if (newSongLives <= 0) {                       // out of guesses — the song got away
+    // The page that spent the last guess is a played, lost page. This path leaves before
+    // submitAnswer's verdict code, so without this the ledger read one page short, the strand
+    // lost a bead and the run's time left that page out, as Impostor's fatal page once did.
+    bankImpostorPageTime(false, false);          // before clearTimer, which it reads past
+    roundResults[round - 1] = false;
+    roundAlbums[round - 1] = null;
+    roundBeadTints[round - 1] = null;
+    roundAnswerAlbums[round - 1] = [...new Set(currentSongs.map((s) => s.album).filter(Boolean))];
+    roundWords[round - 1] = loggedPromptWord();
+    roundSongs[round - 1] = null;
     roundLocked = true;
     clearTimer();                                // the run is already lost; the clock has no say
     softRejectFlash(`<b>“${escapeHtml(censor(t))}”</b> doesn't fit, and you're out of guesses`);
@@ -29207,9 +29237,14 @@ function submitAnswer(song, isTimeout) {
         }
         enterHeldFor = "";
         song = dropdownItems[suggestionIndex];
+        // A whole title typed out that the list itself left off (a giveaway struck on Easy, an
+        // off-album or off-limits title) is still the title typed: Enter hands that in, never
+        // the nearest card that merely contains the letters ("Lover" taking "You All Over Me").
+        const typedExact = !ddSteered ? titleIndex.get(line) : null;
+        if (typedExact && !dropdownItems.includes(typedExact)) song = pageTwin(typedExact);
         // A whole title typed out, not a card the arrows chose: the list cannot tell two titles
         // that fold to one key apart, so the twin rule below applies here too.
-        if (!ddSteered && song && song._norm === line) song = pageTwin(song);
+        else if (!ddSteered && song && song._norm === line) song = pageTwin(song);
       } else {
         const raw = $("songInput").value;
         song = pageTwin(resolveTypedTitle(raw));   // exact, then misplaced spaces, then a single typo
@@ -31910,7 +31945,9 @@ function runRoundEggs() {
 
   // The rare pen swap. Which pen is not chance: it is the one most of this page's answers were
   // written with (js/pens.js), so a quill on the line is a quiet nod toward the folklore shelf.
-  if (chance(0.12)) setPen(pagePen(currentSongs.filter(roundAcceptsSong)));
+  // Never on Impostor: a decoy page has no answers and so never gets a pen, which made any pen
+  // proof that the page was real.
+  if (chance(0.12) && !impostorRuleActive()) setPen(pagePen(currentSongs.filter(roundAcceptsSong)));
 }
 
 // The pen most of these songs were written with, a tie split by chance; null when none of them
@@ -32760,8 +32797,13 @@ function bookplateTitleToMastery() {
     scrollMasteryTitlesIntoView();
     return;
   }
-  const from = inRun ? "start"
+  let from = inRun ? "start"
     : (Object.keys(screens).find((k) => screens[k].classList.contains("active")) || "start");
+  // A page Mastery itself opened (its hints door to Charms, its vault door to Challenges) backs
+  // onto Mastery, so Mastery must keep its own back arrow rather than point at that page: the
+  // two would otherwise send ← back round each other forever.
+  const backOf = { achievements: achievementsBackTarget, challenges: challengesBackTarget }[from];
+  if (backOf === "mastery") from = masteryBackTarget;
   // Quit BEFORE the modal closes, so resumeFromSettings finds no game screen to hand the
   // paused clock back to, and suppress the quit's own turn back to the desk: the only page
   // turn the player should see is the one into Mastery.
@@ -33357,7 +33399,8 @@ function wireSettingsBody() {
     else if (b.dataset.action === "credits") {
       const from = Object.keys(screens).find((k) => screens[k].classList.contains("active")) || "start";
       closeSettings();
-      openCredits(from);
+      // Already on Credits: reopening it would point its back arrow at itself.
+      if (from !== "credits") openCredits(from);
     }
   }));
   body.querySelectorAll(".led-row[data-danger]").forEach((r) => r.addEventListener("click", () => armDanger(r)));
