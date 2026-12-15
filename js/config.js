@@ -4775,7 +4775,7 @@ export const ACHIEVEMENTS = [
   { id: "answer-every-catalogue-song",   name: "I Knew Everything", desc: "Answer every song in the catalogue at least once", tier: 3, secret: false, icon: "checklist" },
   { id: "answer-nemesis-word",             name: "The Cycle Ends",   desc: "Answer your nemesis word after it has beaten you five times", tier: 2, secret: true, icon: "banjo" },
   { id: "answer-rain-on-monday",   name: "It's Raining And It's Monday", desc: "Answer “rain” correctly on a Monday", secret: true, icon: "umbrella" },
-  { id: "perfect-13-no-hints-used",                name: "Finally Clean",    desc: "Perfect a run in a mode that offers hints, without opening one",  secret: false, icon: "drop", sitting: true, earn: { cat: "difficulty" } },
+  { id: "perfect-13-no-hints-used",                name: "Finally Clean",    desc: "Perfect a run in a mode that offers hints, without opening one",  secret: false, icon: "drop", sitting: true, earn: { cat: "difficulty", diff: "relaxed" } },
   { id: "win-every-difficulty", name: "Everything & Nothing All At Once", desc: "Win a game in every difficulty", tier: 2, secret: false, icon: "yinyang" },
   { id: "finish-no-timeouts-2-games-in-row",      name: "Fearless (Taylor's Version)", desc: "Two games in a row with no timeouts", tier: 2, secret: false, icon: "vinyl", sitting: true, earn: { cat: "difficulty" } },
   { id: "play-every-required-mode",         name: "Explorer",         desc: "Play every difficulty in Classic and in both Infinite variants, plus Custom", tier: 2, secret: false, icon: "compass" },
@@ -4985,7 +4985,10 @@ export const ACHIEVEMENTS = [
      A bonus run is otherwise sandboxed to its own best score — these charms are the ONE thing
      it writes outside BONUS_KEY, and that is deliberate: a charm is a collection entry, never
      a ranking, so it doesn't breach the rule that a bonus run is never ranked beside the main
-     game. Nothing here may fold stats, history, records or skill XP. */
+     game. Nothing here may fold stats, history, records or skill XP.
+     A charm tied to one game names it as `game` in its earn, so the goal button deals that game
+     rather than any on the shelf. The endless charms and Correct the Slip carry no earn: the
+     dice only deal a ten-page base side, which could never award them. */
   { id: "finish-first-bonus-run",    name: "Play It Again",    desc: "Finish your first bonus run",          secret: false, icon: "openzine", sitting: true, earn: { cat: "bonus" } },
   { id: "play-every-bonus-game",      name: "Vinyl Shelf",      desc: "Play every game on the shelf",         tier: 2, secret: false, icon: "crate" },
   { id: "clean-sweep-bonus-game",     name: "A Clean Kill",     desc: "Clean-sweep a bonus game: ten pages cleared", tier: 2, secret: false, icon: "broom", sitting: true, earn: { cat: "bonus" } },
@@ -4995,20 +4998,20 @@ export const ACHIEVEMENTS = [
   // two that aren't ask for something a sweep doesn't: exactness on Sing It Back, nerve on
   // Redacted. They are NOT masked like the challenge flourishes — a bonus game has no defeat
   // to reveal them on, so they stand as ordinary named targets from the start.
-  { id: "sweep-spot-the-slip", name: "Something’s Changed", desc: "Sweep Spot the Slip",             tier: 2, secret: false, icon: "ringedword", sitting: true, earn: { cat: "bonus" } },
-  { id: "sweep-correct-the-slip", name: "No Really, I Can", desc: "Sweep Correct the Slip: every impostor found and every word put back", tier: 3, secret: false, icon: "whiteout", sitting: true, earn: { cat: "bonus" } },
-  { id: "sweep-name-that-song-one-line-each",   name: "The First Note",   desc: "Sweep Name That Song: all ten off one line each", tier: 2, secret: false, icon: "tuningfork", sitting: true, earn: { cat: "bonus" } },
-  { id: "sweep-sing-it-back-all-words-exact", name: "Right Where You Left Me", desc: "Sweep Sing It Back with every word exact, not one typo forgiven", tier: 2, secret: false, icon: "jigsaw", sitting: true, earn: { cat: "bonus" } },
-  { id: "name-redacted-song-no-strips-removed",      name: "Blind Faith",      desc: "Name a Redacted song with every strip still down", tier: 2, secret: false, icon: "taped", sitting: true, earn: { cat: "bonus" } },
-  { id: "take-rarest-only-here-card-all-10-pages",       name: "Rarest Air",       desc: "Take the rarest card on all ten pages of Only Here", tier: 2, secret: false, icon: "highcard", sitting: true, earn: { cat: "bonus" } },
-  { id: "finish-then-what-unbroken-chain", name: "Follow The Sparks", desc: "Sing a whole Then What run on one unbroken chain", tier: 2, secret: false, icon: "chain", sitting: true, earn: { cat: "bonus" } },
-  { id: "sweep-running-order", name: "I Know Places", desc: "Sweep Running Order", tier: 2, secret: false, icon: "tabbedpage", sitting: true, earn: { cat: "bonus" } },
+  { id: "sweep-spot-the-slip", name: "Something’s Changed", desc: "Sweep Spot the Slip",             tier: 2, secret: false, icon: "ringedword", sitting: true, earn: { cat: "bonus", game: "spot-the-slip" } },
+  { id: "sweep-correct-the-slip", name: "No Really, I Can", desc: "Sweep Correct the Slip: every impostor found and every word put back", tier: 3, secret: false, icon: "whiteout", sitting: true },
+  { id: "sweep-name-that-song-one-line-each",   name: "The First Note",   desc: "Sweep Name That Song: all ten off one line each", tier: 2, secret: false, icon: "tuningfork", sitting: true, earn: { cat: "bonus", game: "name-that-song" } },
+  { id: "sweep-sing-it-back-all-words-exact", name: "Right Where You Left Me", desc: "Sweep Sing It Back with every word exact, not one typo forgiven", tier: 2, secret: false, icon: "jigsaw", sitting: true, earn: { cat: "bonus", game: "sing-it-back" } },
+  { id: "name-redacted-song-no-strips-removed",      name: "Blind Faith",      desc: "Name a Redacted song with every strip still down", tier: 2, secret: false, icon: "taped", sitting: true, earn: { cat: "bonus", game: "redacted" } },
+  { id: "take-rarest-only-here-card-all-10-pages",       name: "Rarest Air",       desc: "Take the rarest card on all ten pages of Only Here", tier: 2, secret: false, icon: "highcard", sitting: true, earn: { cat: "bonus", game: "only-here" } },
+  { id: "finish-then-what-unbroken-chain", name: "Follow The Sparks", desc: "Sing a whole Then What run on one unbroken chain", tier: 2, secret: false, icon: "chain", sitting: true, earn: { cat: "bonus", game: "then-what" } },
+  { id: "sweep-running-order", name: "I Know Places", desc: "Sweep Running Order", tier: 2, secret: false, icon: "tabbedpage", sitting: true, earn: { cat: "bonus", game: "running-order" } },
   // The one page-level charm outside Redacted's pair, and it asks for the thing the game is
   // actually about: the track named while half the clock is still there. Priced off the
   // COUNTDOWN, which is on screen and ticking the whole time the page is live, rather than off
   // a stopwatch the player never sees. That is the Ruthless roster's lesson, and it survived
   // the page's rebuild even though the number it used to be priced in did not.
-  { id: "name-running-order-page-with-half-the-clock-left", name: "By Heart", desc: "Name a Running Order track with half the clock still on it", tier: 2, secret: false, icon: "heartdial", sitting: true, earn: { cat: "bonus" } },
+  { id: "name-running-order-page-with-half-the-clock-left", name: "By Heart", desc: "Name a Running Order track with half the clock still on it", tier: 2, secret: false, icon: "heartdial", sitting: true, earn: { cat: "bonus", game: "running-order" } },
   /* Track by Track's four. None of them is a sweep, because the game has no pages to sweep:
      a run is a whole record or it is nothing, so what is left to ask for is how CLEANLY, how
      FAST, how LONG a record, and how MANY of them. All four stay winnable on a notebook that has
@@ -5019,17 +5022,17 @@ export const ACHIEVEMENTS = [
      debut and on the Anthology; a flat line would only ever be won on the shortest record. Two
      seconds a track is set against the player's own folklore best of 18.44 (about 1.15 a
      track), so it asks for a record known that well, not for the fastest run ever written. */
-  { id: "write-out-an-album-with-no-wrong-guesses", name: "Every Word", desc: "Write out a record in Track by Track without a single wrong guess", tier: 2, secret: false, icon: "cleaneraser", sitting: true, earn: { cat: "bonus" } },
-  { id: "write-out-an-album-at-under-two-seconds-a-track", name: "Fast Forward", desc: "Write out a record in Track by Track at under two seconds a track", tier: 3, secret: false, icon: "ffmark", sitting: true, earn: { cat: "bonus" } },
-  { id: "write-out-the-longest-album", name: "Straight Through", desc: "Write out the longest record on the shelf, top to bottom", tier: 2, secret: false, icon: "longscroll", sitting: true, earn: { cat: "bonus" } },
+  { id: "write-out-an-album-with-no-wrong-guesses", name: "Every Word", desc: "Write out a record in Track by Track without a single wrong guess", tier: 2, secret: false, icon: "cleaneraser", sitting: true, earn: { cat: "bonus", game: "track-by-track" } },
+  { id: "write-out-an-album-at-under-two-seconds-a-track", name: "Fast Forward", desc: "Write out a record in Track by Track at under two seconds a track", tier: 3, secret: false, icon: "ffmark", sitting: true, earn: { cat: "bonus", game: "track-by-track" } },
+  { id: "write-out-the-longest-album", name: "Straight Through", desc: "Write out the longest record on the shelf, top to bottom", tier: 2, secret: false, icon: "longscroll", sitting: true, earn: { cat: "bonus", game: "track-by-track" } },
   { id: "write-out-all-twelve-albums", name: "Remember It All", desc: "Write out all twelve records in Track by Track", tier: 3, secret: false, icon: "twelvering" },
-  { id: "sweep-word-cloud", name: "All The Words", desc: "Sweep Word Cloud", tier: 2, secret: false, icon: "wordcloud", sitting: true, earn: { cat: "bonus" } },
+  { id: "sweep-word-cloud", name: "All The Words", desc: "Sweep Word Cloud", tier: 2, secret: false, icon: "wordcloud", sitting: true, earn: { cat: "bonus", game: "word-cloud" } },
   // Word Cloud's second, and NOT a re-skin of By Heart above: this one is not about speed at
   // all. The run's late pages deal a spare cloud (see CLOUD_WIDE_PAGES), so the player can see
   // the page thinning out under them, and clearing all five of the thin ones is the game's own
   // flex — knowing a song off less of it. Priced in something on screen, like everything else
   // on this shelf: the cloud you are looking at and the page number above it.
-  { id: "clear-every-spare-word-cloud-page", name: "You Saw Enough", desc: "Clear all five of a Word Cloud run's spare pages", tier: 2, secret: false, icon: "spectacles", sitting: true, earn: { cat: "bonus" } },
+  { id: "clear-every-spare-word-cloud-page", name: "You Saw Enough", desc: "Clear all five of a Word Cloud run's spare pages", tier: 2, secret: false, icon: "spectacles", sitting: true, earn: { cat: "bonus", game: "word-cloud" } },
   /* So Many Signs' three. The sweep is the ordinary one. Pictures In My Mind is the game's own
      flex and the reason the rescue exists: a sweep named off every first row, never turned
      over, which is the full twenty. Didn't See The Signs is the shelf's pratfall slot (secret):
@@ -5038,8 +5041,8 @@ export const ACHIEVEMENTS = [
      for ever: every run is a fresh deal. Named off "Picture perfect shiny family" (Midnight
      Rain), "I'm taking pictures in my mind" (Stay Beautiful) and "You didn't even see the
      signs" (exile), the song the game's own name comes from. */
-  { id: "sweep-so-many-signs", name: "Picture Perfect", desc: "Sweep So Many Signs", tier: 2, secret: false, icon: "prizeframe", sitting: true, earn: { cat: "bonus" } },
-  { id: "sweep-so-many-signs-on-first-clues", name: "Pictures In My Mind", desc: "Sweep So Many Signs on the first row every time, never turning over", tier: 3, secret: false, icon: "thoughtrow", sitting: true, earn: { cat: "bonus" } },
+  { id: "sweep-so-many-signs", name: "Picture Perfect", desc: "Sweep So Many Signs", tier: 2, secret: false, icon: "prizeframe", sitting: true, earn: { cat: "bonus", game: "so-many-signs" } },
+  { id: "sweep-so-many-signs-on-first-clues", name: "Pictures In My Mind", desc: "Sweep So Many Signs on the first row every time, never turning over", tier: 3, secret: false, icon: "thoughtrow", sitting: true, earn: { cat: "bonus", game: "so-many-signs" } },
   { id: "miss-a-signs-page-after-its-title-was-spelled-out", name: "Didn't See The Signs", desc: "Miss a So Many Signs page even after its title was spelled out in pictures", secret: true, icon: "bonk" },
   /* The Capitals' two. The sweep is the ordinary one and takes the reachable ceiling's shape,
      but the PAGE charm is the interesting half and it is Both Ways' argument almost exactly:
@@ -5050,8 +5053,8 @@ export const ACHIEVEMENTS = [
      cannot work towards on the page in front of you is a lottery wearing a collection's clothes.
      Named off "Say my name and everything just stops" (Dress), which the shelf can deal, and
      the sweep off "I didn't read between the lines" (The Outside), which is the game itself. */
-  { id: "sweep-the-capitals", name: "Between The Lines", desc: "Sweep The Capitals", tier: 2, secret: false, icon: "magnifier", sitting: true, earn: { cat: "bonus" } },
-  { id: "name-a-one-word-capitals-message", name: "Say My Name", desc: "Place a secret message that is nothing but a name", tier: 2, secret: false, icon: "oneinitial", sitting: true, earn: { cat: "bonus" } },
+  { id: "sweep-the-capitals", name: "Between The Lines", desc: "Sweep The Capitals", tier: 2, secret: false, icon: "magnifier", sitting: true, earn: { cat: "bonus", game: "the-capitals" } },
+  { id: "name-a-one-word-capitals-message", name: "Say My Name", desc: "Place a secret message that is nothing but a name", tier: 2, secret: false, icon: "oneinitial", sitting: true, earn: { cat: "bonus", game: "the-capitals" } },
   /* ---- The endless side (2026-09-13) ----
      Two rungs and a pratfall, and all three are shelf-wide rather than Running Order's: the
      feat is how far an endless run got, which is the same feat out of whichever zine it was
@@ -5059,8 +5062,8 @@ export const ACHIEVEMENTS = [
      Priced in the only number an endless run has, the pages cleared, which is on screen the
      whole way up. Nothing here can be locked out: an endless run is always there to play again,
      and the run that ends on page one is the cheapest thing on the shelf to go and do. */
-  { id: "clear-13-pages-in-an-endless-bonus-run", name: "On And On", desc: "Clear 13 pages in a row in an endless bonus game", tier: 2, secret: false, icon: "concertina", sitting: true, earn: { cat: "bonus" } },
-  { id: "clear-25-pages-in-an-endless-bonus-run", name: "It Never Ends", desc: "Clear 25 pages in a row in an endless bonus game", tier: 2, secret: false, icon: "paperstairs", sitting: true, earn: { cat: "bonus" } },
+  { id: "clear-13-pages-in-an-endless-bonus-run", name: "On And On", desc: "Clear 13 pages in a row in an endless bonus game", tier: 2, secret: false, icon: "concertina", sitting: true },
+  { id: "clear-25-pages-in-an-endless-bonus-run", name: "It Never Ends", desc: "Clear 25 pages in a row in an endless bonus game", tier: 2, secret: false, icon: "paperstairs", sitting: true },
   // The secrets. Three of them are failures worn well (the register of I'm The Problem), which is the
   // shelf's own tone: these games have soft edges and losing on them is funny rather than sore.
   /* Aaron or Jack's only charm, and a single PAGE rather than a run. It has to be: just four
@@ -5078,7 +5081,7 @@ export const ACHIEVEMENTS = [
      so nothing here can be walked past. It is visible on the back cover too: a sweep on such a
      deal is the only way to score above ten. Named off "Did all the extra credit" (Bejeweled),
      which is on Midnights and so is a song this game can deal. */
-  { id: "sweep-aaron-or-jack-with-a-joint-production", name: "Extra Credit", desc: "Sweep Aaron or Jack on a deal with a joint production in it", tier: 2, secret: false, icon: "twostamps", sitting: true, earn: { cat: "bonus" } },
+  { id: "sweep-aaron-or-jack-with-a-joint-production", name: "Extra Credit", desc: "Sweep Aaron or Jack on a deal with a joint production in it", tier: 2, secret: false, icon: "twostamps", sitting: true, earn: { cat: "bonus", game: "aaron-or-jack" } },
   /* Who Held The Pen's two, and they are Aaron or Jack's pair in shape: one ordinary sweep, and
      one PAGE that asks for the thing the game was built around. The page charm is the solo
      credit on a record that almost never carried one — the twelve titles PEN_GUESTS brings up
@@ -5089,7 +5092,7 @@ export const ACHIEVEMENTS = [
      the pool is hiding, which is that the late records have solos on them at all.
      Named off "Watched as you signed your name" (marjorie) and "I'm alone, on my own" (A Place
      In This World), which this game can itself deal. */
-  { id: "sweep-who-held-the-pen", name: "Signed Your Name", desc: "Sweep Who Held The Pen", tier: 2, secret: false, icon: "signature", sitting: true, earn: { cat: "bonus" } },
+  { id: "sweep-who-held-the-pen", name: "Signed Your Name", desc: "Sweep Who Held The Pen", tier: 2, secret: false, icon: "signature", sitting: true, earn: { cat: "bonus", game: "who-held-the-pen" } },
   { id: "call-a-late-solo-credit", name: "On My Own", desc: "Call a song she wrote alone on a record where she almost never did", secret: true, icon: "oneline" },
   /* Nashville's three, and NO SWEEP among them, which is the decision. A sweep here is ten calls
      and no passes, so a charm for it would pay for never using the door the whole game is built
@@ -5104,7 +5107,7 @@ export const ACHIEVEMENTS = [
      passes (a zero with nothing risked) would be the cheap way in.
      Named off "If I didn't know better" (marjorie), "Nothing safe is worth the drive"
      (Treacherous) and "Just walk away" (Cold As You). */
-  { id: "finish-nashville-run-with-no-wrong-calls", name: "Know Better", desc: `Finish a Nashville run with no wrong calls and at least ${NASHVILLE_KNOW_BETTER} right`, tier: 2, secret: false, icon: "emptycross", sitting: true, earn: { cat: "bonus" } },
+  { id: "finish-nashville-run-with-no-wrong-calls", name: "Know Better", desc: `Finish a Nashville run with no wrong calls and at least ${NASHVILLE_KNOW_BETTER} right`, tier: 2, secret: false, icon: "emptycross", sitting: true, earn: { cat: "bonus", game: "nashville" } },
   { id: "finish-nashville-run-below-zero", name: "Nothing Safe", desc: "Finish a Nashville run below zero", secret: true, icon: "dipchart" },
   { id: "pass-last-nashville-page-to-finish-on-zero", name: "Just Walk Away", desc: "Pass the last page of a Nashville run and finish on exactly zero", secret: true, icon: "levelscale" },
   { id: "take-commonest-only-here-card",      name: "I Bought It",      desc: "Take the commonest card in an Only Here hand", secret: true, icon: "receipt" },

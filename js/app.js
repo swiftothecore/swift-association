@@ -366,6 +366,7 @@ let dailyRunDate = null;        // date that seeded the live/saved Daily; fixed 
 let dailyAlbumPool = null;      // on an album-anniversary daily: [{ w, songs, catalogue, score }] the album's words by distinctiveness-desc; null otherwise
 let dailyAlbum = null;          // the album that daily leans toward, non-null only alongside dailyAlbumPool (locks the run's era wash)
 let dailyShareTime = null;      // completion time (sec) of the daily on screen — for the copyable result
+let dailyStoryUnknown = false;     // a reopened Daily saved before its stamp's inputs were kept
 let dailyBraceletSnapshot = null; // versioned finished-strand state, restored when today's result is reopened
 let dailyResultRevealed = true; // false only while the optional Daily result ritual is still sealed
 let dailyPerfectCelebrated = false; // prevents a revealed perfect Daily from celebrating twice
@@ -3130,7 +3131,8 @@ function statsGameHTML(s, viewMode, isAll, lastScore, W, sealedDaily = false) {
    Three stamps and a hole read as a stamp gone missing; a mount reads as one still to collect. */
 const STATS_DIAL = 20;   // seconds round the stopwatch: Lyricist and the slow challenges' clock, so every page's answer fits
 function statsTicksSVG(frac) {
-  const r = mulberry32(11), n = Math.round(frac * 20);
+  // Every mark a tick only when every page was right: 199 of 200 still owes a cross.
+  const r = mulberry32(11), n = frac >= 1 ? 20 : Math.min(19, Math.round(frac * 20));
   let ok = "", no = "";
   for (let i = 0; i < 20; i++) {
     const x = 4.5 + (i % 5) * 11.6 + (r() - .5) * 1.2, y = 7.5 + (i / 5 | 0) * 11.4 + (r() - .5) * 1.2;
@@ -3185,7 +3187,7 @@ function statsStampsHTML(m, t, beside) {
   const sec = (ms) => (ms / 1000).toFixed(1);
   const stamps = [];
   const right = m.roundsCorrect / m.roundsTotal;
-  stamps.push({ ink: 0, big: Math.round(right * 100), unit: "%", cap: "pages right", det: `${fmtN(m.roundsCorrect)} of ${fmtN(m.roundsTotal)}`, art: statsTicksSVG(right) });
+  stamps.push({ ink: 0, big: Math.floor(right * 100), unit: "%", cap: "pages right", det: `${fmtN(m.roundsCorrect)} of ${fmtN(m.roundsTotal)}`, art: statsTicksSVG(right) });
   if (m.answerN) {
     const usual = m.answerSumMs / m.answerN / 1000, quick = m.fastestMs == null ? null : m.fastestMs / 1000;
     stamps.push({ ink: 1, big: usual.toFixed(1), unit: "s", cap: "usual answer", det: quick == null ? "" : `quickest ${sec(m.fastestMs)}s`,
@@ -5056,7 +5058,7 @@ function renderAchievementsPage() {
   const earnedAsc = ACHIEVEMENTS.filter((a) => earnedAchievements[a.id])
     .sort((x, y) => (earnedAchievements[x.id] || "").localeCompare(earnedAchievements[y.id] || ""));
   const earnedCount = earnedAsc.length;
-  const pct = Math.round((earnedCount / total) * 100);
+  const pct = Math.floor((earnedCount / total) * 100);   // floored, as the Songbook's is: 100% means all
 
   let html = `<div class="ach-page-head"><div class="ach-page-title">Charm Collection</div>` +
     `<div class="ach-page-sub">${earnedCount} / ${total} charms collected</div>` +
@@ -5415,6 +5417,8 @@ function goalEntries(earn) {
     // The difficulty category tokenises per mode, so a `diff` is matched against the entry
     // itself. Every other category rolls its difficulty at dispatch, so it rides along there.
     if (earn.diff && e.cat === "difficulty") return e.mode === earn.diff;
+    // A charm one bonus game awards is only a door to that game (see BONUS charms in config.js).
+    if (earn.game && e.cat === "bonus") return e.bonus === earn.game;
     // Custom's lever gate. An empty result here is the honest answer that the player has not
     // written a preset this charm could be earned on yet, and the card already knows how to say
     // a destination isn't open.
@@ -5521,6 +5525,10 @@ function questCardHTML() {
   const total = releasedSongs().length || 1;
   const discovered = releasedSongs().filter((s) => found[s.title]).length;
   const done = discovered >= total;
+  // The aside is the charm's own state, which the meter and the Catalogue grid read too. The
+  // count can pass it (charms reset, tally kept) or fall behind it (songs added since it was won).
+  const earned = !!earnedAchievements[a.id];
+  const sealed = statsSealedDailyDates().length > 0;   // see renderSongbook
   const byAlbum = {};
   for (const s of releasedSongs()) if (found[s.title] && s.album) byAlbum[s.album] = (byAlbum[s.album] || 0) + 1;
   const note = done ? "every song found" : (total - discovered) + " still hiding from you";
@@ -5529,16 +5537,16 @@ function questCardHTML() {
       <div class="ach-quest-eyebrow">the long game · catalogue</div>
       <div class="ach-quest-name">${escapeHtml(a.name)}</div>
       <div class="ach-quest-desc">${escapeHtml(a.desc)}</div>
-      <div class="ach-quest-meterhead"><span>songs named</span><span><b>${discovered}</b> / ${total}</span></div>
-      <div class="cat-bar ach-quest-bar">${albumRainbowSegs(byAlbum, total)}</div>
+      <div class="ach-quest-meterhead"><span>songs named</span><span>${sealed ? "covered" : `<b>${discovered}</b> / ${total}`}</span></div>
+      <div class="cat-bar ach-quest-bar">${sealed ? "" : albumRainbowSegs(byAlbum, total)}</div>
       <div class="ach-quest-foot">
-        <span class="ach-quest-note">${note}</span>
+        <span class="ach-quest-note">${sealed ? "covered while a Daily is sealed" : note}</span>
         <span class="ach-quest-cta">see what's missing ${CTA_ARROW}</span>
       </div>
     </div>
     <div class="ach-quest-aside">
-      <span class="ach-quest-charm${done ? " earned" : ""}">${charmMarkup(a.icon, achColor(a), a.id)}</span>
-      <span class="ach-quest-state">${done ? "earned" : "locked"}</span>
+      <span class="ach-quest-charm${earned ? " earned" : ""}">${charmMarkup(a.icon, achColor(a), a.id)}</span>
+      <span class="ach-quest-state">${earned ? "earned" : "locked"}</span>
     </div>
   </button>`;
 }
@@ -5563,6 +5571,16 @@ function openSongbook(from, album) {
 const SB_HIDE_KEY = "swiftSongAssociation.songbookHideFound";
 function sbHideFound() { try { return localStorage.getItem(SB_HIDE_KEY) === "1"; } catch { return false; } }
 function renderSongbook() {
+  // A sealed Daily's finds are in the tally already, and which songs just got ticked says what
+  // it scored. Stats covers its discoveries for that reason (statsLifetimeHTML); so does this.
+  const sealedDates = statsSealedDailyDates();
+  if (sealedDates.length) {
+    $("songbookBody").innerHTML = `<p class="stp-empty">The songbook is covered while a Daily is sealed.</p>` +
+      `<button type="button" class="stp-door" data-daily-date="${sealedDates[0]}">open a sealed Daily ${CTA_ARROW}</button>`;
+    $("songbookBody").querySelector("[data-daily-date]").addEventListener("click", (e) =>
+      openArchivedDaily(e.currentTarget.dataset.dailyDate));
+    return;
+  }
   // The released catalogue is what 100% means. The unreleased songs get the book's last page,
   // under a hazard stripe, and finding them takes the meter past 100% (see the page below).
   const catalogue = releasedSongs();
@@ -15793,6 +15811,11 @@ function snapshotDailyBracelet() {
     verseBonus,
     trinket: settings.masteryTrinket || "",
     trinketSeed: braceletSeed >>> 0,
+    // What the run stamp reads beyond the strand (runStory). Without them a reopened Daily
+    // re-read its stamp off a reset run: CLEAN COPY over crossed-out pages, FROM MEMORY lost.
+    rejected: roundRejects.some((list) => (list || []).length > 0),
+    lyricLines: lyricLineAnswers,
+    timeouts: gameTimeouts,
   };
 }
 
@@ -15830,6 +15853,10 @@ function normalizeDailyBracelet(data, dateStr) {
     verseBonus: Number.isFinite(Number(saved.verseBonus)) ? Math.max(0, Number(saved.verseBonus)) : 0,
     trinket: typeof saved.trinket === "string" ? saved.trinket : (settings.masteryTrinket || ""),
     trinketSeed: Number.isFinite(seed) ? seed >>> 0 : dailySeed(dateStr),
+    // Absent on a save from before they were kept: null, and runStory then claims nothing.
+    rejected: saved.rejected === true,
+    lyricLines: Number.isFinite(saved.lyricLines) ? Math.max(0, saved.lyricLines) : null,
+    timeouts: Number.isFinite(saved.timeouts) ? Math.max(0, saved.timeouts) : 0,
   };
 }
 
@@ -15844,6 +15871,11 @@ function restoreDailyBracelet(snapshot) {
   verseKeepsake = snapshot.verseKeepsake.map((k) => ({ ...k }));
   verseBonus = snapshot.verseBonus;
   braceletSeed = snapshot.trinketSeed;
+  dailyStoryUnknown = snapshot.lyricLines == null;
+  lyricLineAnswers = snapshot.lyricLines || 0;
+  gameTimeouts = snapshot.timeouts || 0;
+  // One stand-in entry is all the stamp's test reads; the list itself was never saved.
+  roundRejects = snapshot.rejected ? [[{ key: "", title: "", word: "" }]] : [];
   round = roundResults.length;
   hintsUsed = roundHinted.filter(Boolean).length;
   gameTimeSum = roundTimes.reduce((sum, value) =>
@@ -16218,6 +16250,7 @@ let devStoryForce = null;   // dev panel only — a story id to press regardless
    look, which is the one thing the seal exists to prevent. */
 function runStory() {
   if (dailyResultIsSealed()) return null;
+  if (gameType === "daily" && dailyStoryUnknown) return null;   // an old save: nothing to read it from
   if (devStoryForce) return RUN_STORIES.find((s) => s.id === devStoryForce) || null;
   return RUN_STORIES.find((s) => s.test()) || null;
 }
@@ -19559,6 +19592,7 @@ function resetRunState() {
   dailyAlbum = null;
   dailyShareTime = null;
   dailyBraceletSnapshot = null;
+  dailyStoryUnknown = false;
   dailyResultRevealed = true;
   dailyPerfectCelebrated = false;
   dailySealHeld = [];
@@ -20567,7 +20601,7 @@ function startInfinite(variant, opts) {
     runCarry = {
       from: roundResults.length, score, timeSum: gameTimeSum, timedRounds: gameTimedRounds,
       lyricLines: lyricLineAnswers, versePerfect: gameVersePerfect, wholeVerses: gameWholeVerses,
-      timeouts: gameTimeouts, maxStreak: gameMaxStreak,
+      timeouts: gameTimeouts, hints: hintsUsed, maxStreak: gameMaxStreak,
       resolveXp: gameResolveXp, tempoXp: gameTempoXp, lyricistXp: gameLyricistXp,
       fuzzy: gameFuzzyMatches,
     };
@@ -20577,6 +20611,7 @@ function startInfinite(variant, opts) {
     // page lists what the encore earned.
     newlyUnlocked = [];
     newlyFound = [];
+    lyricAnswerSongs = [];   // Someone Has A Favourite Song counts this game's sung answers only
     lastSkillFold = null;
     // The closing flourish is once per RUN, and the encore is a run of its own that ends on its own page.
     flourishThisRun = false;
@@ -22791,8 +22826,11 @@ function revolveWord() {
 // album that actually appears in currentSongs). accepts(song) → false soft-rejects;
 // display(wrap) layers a visual gimmick (reusing the vanish modifier).
 function buildWildcardConstraints() {
-  const rx = wordRegex(currentWord, false);
-  const words = (s) => s.title.trim().split(/\s+/).length;
+  // Under the player's own matching, as currentSongs is: with word variants off, Timeless does
+  // not have "time" in its title, here or under the page's no-title rule.
+  const rx = wordRegex(currentWord, effectiveStrict());
+  // Counted as every other title-length rule counts (titleWordCount): Anti-Hero is two words.
+  const words = (s) => titleWordCount(s.title);
   const firstCh = (s) => ((s.title || "").toUpperCase().match(/[A-Z]/) || [""])[0];
   const isVowel = (c) => "AEIOU".includes(c);
   const albums = [...new Set(currentSongs.map((s) => s.album).filter(Boolean))];
@@ -24798,6 +24836,12 @@ function pickWord() {
       validSongs(w, effectiveStrict(), effectiveNoTitle()).some(devilAllowsSong));
     if (winnable.length) choices = winnable;
   }
+  // Word variants off: playableWords and its buckets are counted leniently, and a guest who only
+  // ever sings "eyes" leaves "eye" a page with no answer under exact matching. Taylor's pools
+  // have none today, so this only narrows a catalogue that has such words. Fall back if empty.
+  const winnableNow = (list) => (effectiveStrict()
+    ? list.filter((w) => validSongs(w, true, effectiveNoTitle()).length > 0) : list);
+  { const live = winnableNow(choices); if (live.length) choices = live; }
   const rng = dailyRng || Math.random;
   const opening = openerWords(currentMode.id, gameType, usedWords);
   if (opening) {
@@ -24829,7 +24873,7 @@ function pickWord() {
   // which previewDailyAlbum mirrors call for call.
   let from = choices;
   if (!opening && normalTailOpen(effectivePool(), gameType, usedWords) && rng() < NORMAL_TAIL_CHANCE) {
-    const tail = wordBuckets.normalTail.filter((w) => !wordSpent(w));
+    const tail = winnableNow(wordBuckets.normalTail.filter((w) => !wordSpent(w)));
     if (tail.length) from = tail;
   }
   const word = noveltySeen
@@ -28994,6 +29038,11 @@ function isTrackNumber(song, n) {
 }
 // Judged on a CORRECT page, after the run's arrays are written for this round. `song` is the
 // credited answer, which several of these read alongside the pages before it.
+// The credited songs of the pages this run owns. "In one game" never reaches back into an
+// encore's carried classic half, which was its own game and was read at its own end.
+function ownRunSongs() {
+  return runCarry ? roundSongs.slice(runCarry.from) : roundSongs;
+}
 function checkCatalogueCharms(song) {
   if (!catalogueCharmsLive() || !song) return;
   const wordPage = cataloguePageHasWord();
@@ -29005,7 +29054,7 @@ function checkCatalogueCharms(song) {
   // Track 5 Lover / Right On Thirteen — where the answer sits on its record.
   if (isTrackNumber(song, 5)) {
     // Three DIFFERENT track 5s: one answered three times is Here We Go Again's feat, not this one.
-    const fifths = new Set(roundSongs.filter((t) => {
+    const fifths = new Set(ownRunSongs().filter((t) => {
       const s = t && titleIndex.get(normalizeTitle(t));
       return s && isTrackNumber(s, 5);
     }).map((t) => normalizeTitle(t))).size;
@@ -29019,7 +29068,7 @@ function checkCatalogueCharms(song) {
      reading of "the shortest": nothing here promises there is only one. */
   const lens = releasedSongs().map((s) => s.title.length);
   const shortest = Math.min(...lens), longest = Math.max(...lens);
-  const named = roundSongs.filter(Boolean);
+  const named = ownRunSongs().filter(Boolean);
   if (named.some((t) => t.length === shortest) && named.some((t) => t.length === longest)) {
     unlock("answer-shortest-and-longest-titles-one-game");
   }
@@ -29528,7 +29577,7 @@ function submitAnswer(song, isTimeout) {
   // Lost In Translation — a song you handed in wrongly for an EARLIER word this game turns out to
   // be the answer to this one. Both kinds of wrong count, a soft-rejected pick and a page-burning
   // miss, because the log holds both; the word check is what keeps it about a song that travelled.
-  if (correct && song && roundRejects.some((list) => (list || []).some((r) => r.title === song.title && r.word !== currentWord))) {
+  if (correct && song && roundRejects.slice(runCarry ? runCarry.from : 0).some((list) => (list || []).some((r) => r.title === song.title && r.word !== currentWord))) {
     unlock("answer-right-with-song-given-wrongly-earlier");
   }
   // Over And Over / Here We Go Again — the same song credited again. Off roundSongs, which only
@@ -29536,7 +29585,7 @@ function submitAnswer(song, isTimeout) {
   // literally the page before, so a miss between them breaks it.
   if (correct && song) {
     if (round >= 2 && roundSongs[round - 2] === song.title) unlock("answer-same-song-twice-in-row");
-    if (roundSongs.filter((t) => t === song.title).length >= 3) unlock("answer-same-song-3-times-one-game");
+    if (ownRunSongs().filter((t) => t === song.title).length >= 3) unlock("answer-same-song-3-times-one-game");
     // August Slipped Away — the folklore song, in the month it is named after. "august" is a song
     // title and not a prompt word (there is no "august" in words.json), so the credited answer is
     // the only reading of this that can ever fire. The month comes off todayKey, dev override and all.
@@ -31020,28 +31069,29 @@ function endGame() {
     }
   }
 
-  // Keepsakes — end-of-game polaroids (classic/infinite/daily; test runs never earn).
+  // Keepsakes — end-of-game polaroids (classic/infinite/daily; test runs never earn). "In one
+  // game" means the pages this run owns: an encore's carried classic half was read at its own end.
   if (!devNoLog) {
     const tk = todayKey();                                                    // respects the dev date
     if (currentMode.id === "relaxed") earnPolaroid("paris");                 // finish a Relaxed game
-    if (gameTimeouts >= 3) earnPolaroid("interview-um");                     // 3+ timeouts in a game
+    if (gameTimeouts - carry.timeouts >= 3) earnPolaroid("interview-um");                     // 3+ timeouts in a game
     if (+tk.slice(5, 7) === 12) earnPolaroid("christmas-tree-farm");         // finished in December
     if (+tk.slice(8, 10) === 22) earnPolaroid("not-a-lot");                  // finished on the 22nd
-    if (hintsUsed >= 10) earnPolaroid("traffic-lights");                     // leaned on 10+ hints
+    if (hintsUsed - (carry.hints || 0) >= 10) earnPolaroid("traffic-lights");                     // leaned on 10+ hints
     // Not an Infinite run: one that ends on exactly 13 right has missed three pages to get there.
     if (!isInfinite && score === TOTAL_ROUNDS && currentMode.id === "hard") earnPolaroid("stars");   // 13/13 on Hard
     // Hey kids! — three word-perfect (or better) lyric lines back to back.
     // Checked against the tier by name, not for a truthy slot: roundVerseTier also carries
     // "good" lines now (they hang a nib), and those must not count toward a word-perfect run.
     let perfectRun = 0;
-    for (let i = 0; i < roundVerseTier.length; i++) {
+    for (let i = from; i < roundVerseTier.length; i++) {
       const t = roundVerseTier[i];
       if (t === "perfect" || t === "verse") { if (++perfectRun >= 3) { earnPolaroid("hey-kids"); break; } }
       else perfectRun = 0;
     }
     // Debutation — a debut song and a reputation song both landed this game (the arc, either way).
     let gotDebut = false, gotRep = false;
-    for (let i = 0; i < roundResults.length; i++) {
+    for (let i = from; i < roundResults.length; i++) {
       if (!roundResults[i]) continue;
       const era = ALBUM_ERA[roundAlbums[i]];
       if (era === "debut") gotDebut = true; else if (era === "reputation") gotRep = true;
@@ -40873,7 +40923,12 @@ async function init() {
   $("inkTrayBackBtn").addEventListener("click", closeInkTray);
   $("ruthlessBtn").addEventListener("click", () => openRuthless("start"));
   $("ruthlessBackBtn").addEventListener("click", () => backToScreen(ruthlessBackTarget));
-  $("tracksBackBtn").addEventListener("click", () => backToScreen(trackBackTarget));
+  // Redrawn on the way, as leaveBonusGame does: a finished album must show on the shelf, and a
+  // picker the dice opened has never had a shelf drawn behind it this session.
+  $("tracksBackBtn").addEventListener("click", () => {
+    if (trackBackTarget === "bonus") renderBonusPage();
+    backToScreen(trackBackTarget);
+  });
   frankGuestStamp();
   $("guestShelfBtn").addEventListener("click", () => openGuestShelf("start"));
   $("guestBackBtn").addEventListener("click", () => backToScreen(guestBackTarget));

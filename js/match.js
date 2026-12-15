@@ -78,11 +78,11 @@ export function wordVariants(word) {
 // can't collide because the tail has no bare "e" to reach the other word's base form.
 export const FALSE_FRIENDS = {
   __proto__: null,
-  bar:  ["bared", "bares", "baring", "barer", "barest"],                        // bare
-  car:  ["cared", "cares", "caring", "carer", "carers",                         // care
+  bar:  ["bared", "bares", "baring", "barin", "barer", "barest"],               // bare
+  car:  ["cared", "cares", "caring", "carin", "carer", "carers",                // care
          "carry", "carried", "carries", "carrier"],                             // carry
-  plan: ["planed", "planes", "planing"],                                        // plane
-  scar: ["scared", "scares", "scaring", "scary", "scarier", "scariest"],        // scare
+  plan: ["planed", "planes", "planing", "planin"],                              // plane
+  scar: ["scared", "scares", "scaring", "scarin", "scary", "scarier", "scariest"], // scare
   spin: ["spines"],                                                             // spine
   star: ["stared", "stares", "staring", "starin"],                              // stare
   // The same collision through the tail itself rather than a silent "e": a whole other word
@@ -348,8 +348,9 @@ export function siblingForm(word, text, own) {
     if (falseFormOf(r, w)) continue;
     for (const t of inflections(r)) {
       if (t === w || falseFormOf(r, t) || !tally.has(t) || own.test(t)) continue;
-      // A g-dropped form is printed the way the booklet spells it: "screamin'".
-      if (tally.get(t) > most) { best = t.endsWith("in") && !r.endsWith("in") ? t + "'" : t; most = tally.get(t); }
+      // A g-dropped form is printed the way the booklet spells it: "screamin'". Tested against
+      // the root itself rather than its ending, so "beginnin'" keeps its apostrophe too.
+      if (tally.get(t) > most) { best = t.endsWith("in") && t !== r ? t + "'" : t; most = tally.get(t); }
     }
   }
   return best;

@@ -332,6 +332,9 @@ export function buildBlankPuzzle(songs, ctx, rng = Math.random, tries = 120, avo
       ...normalizeLyric(song.title).split(/\s+/),
       ...sungTitle(song.title).split(/\s+|(?<=\p{L})(?:\.{2,}|…)(?=\p{L})/u).map(wordKey),
     ].filter(Boolean));
+    // And on their stems, as cloudWords does: "Karma's" under a page headed Karma is the title
+    // read back, and judgeBlank's shared-stem rule would take "karma" for it.
+    const titleStemSet = new Set([...titleWords].map(stemOf));
     const lines = songLines(song);
     // Every line of this song as a token list, for bar 4.
     const shapes = lines.map(({ line }) =>
@@ -351,7 +354,7 @@ export function buildBlankPuzzle(songs, ctx, rng = Math.random, tries = 120, avo
         if (!parts[i] || k.length < 4) continue;                        // bar 1
         if (FUNCTION_WORDS.has(k) || FILLER.has(k)) continue;           // bar 1
         if ((ctx.freq.get(k) || 0) > BLANK_MAX_FREQ) continue;          // bar 1: too well-worn to ask
-        if (titleWords.has(k)) continue;                                // bar 2: the title is on show
+        if (titleWords.has(k) || titleStemSet.has(stemOf(k))) continue; // bar 2: the title is on show
         if (toks.filter((x) => x === k).length > 1) continue;           // bar 2: repeated in the line
         // bar 4: another line of this song, identical but for this slot, would answer just
         // as honestly. Compare against the full shape rather than the text, so punctuation
@@ -764,12 +767,13 @@ export function buildOnlyHerePuzzle(songs, wordIndex, rng = Math.random, tries =
 
     // The title is written across the top of the page, so a card out of it is the page reading
     // itself back.
-    const titleWords = new Set(titleTokens(song.title).map((x) => x.key));
+    // Compared on stems, so "showgirls" is the title too.
+    const titleWords = new Set(titleTokens(song.title).map((x) => stemOf(x.key)));
     const stems = new Set();
     const priced = [];
     lyricTokens(song.lyrics || "").forEach((x) => {
       if (x.key.length < ONLY_MIN_LETTERS) return;
-      if (titleWords.has(x.key) || babble(x.key) || isFiller(x.key)) return;       // bar 4
+      if (titleWords.has(stemOf(x.key)) || babble(x.key) || isFiller(x.key)) return; // bar 4
       if (usedWords && usedWords.has(x.key)) return;                                // bar 3
       const st = stemOf(x.key);
       if (stems.has(st)) return;                                                    // bar 2
