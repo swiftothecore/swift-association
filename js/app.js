@@ -25857,7 +25857,9 @@ const DEVIL_CAT_BY_ID = Object.fromEntries(DEVIL_CURSES.map((c) => [c.id, c.cat]
 function devilOfferPool() {
   const taken = devilCursesTaken;
   const takenCats = new Set(taken.map((id) => DEVIL_CAT_BY_ID[id]).filter(Boolean));
-  const untaken = DEVIL_CURSES.filter((c) => !taken.includes(c.id));
+  // No Giveaways on a run whose difficulty already bars title songs changes nothing, and a
+  // curse that costs nothing makes its fork a free pick. It is only offered where it bites.
+  const untaken = DEVIL_CURSES.filter((c) => !taken.includes(c.id) && !(c.id === "notitle" && effectiveNoTitle()));
   // HARD RULE — at most one "time" curse per run, ever. This is the only stack that can end
   // a run outright, and it is never relaxed, including on the last fork.
   const safe = takenCats.has("time") ? untaken.filter((c) => c.cat !== "time") : untaken;
@@ -27516,6 +27518,9 @@ function isGiveawayPick(song) {
   // hold it out of the list turns the list into a decoder: type "lo", watch Love Story fail
   // to appear, and the warped word is "love". Every title stays on offer there instead.
   if (gameType === "challenge" && currentChallenge && currentChallenge.rule === "wordfx") return false;
+  // Wildcard's "the word must be in the title" is Title...?'s ask for one page, and every song
+  // it accepts holds the word in its title, so filtering them left that page's list empty.
+  if (isWildcardRound() && roundWildcard.id.split("+").includes("titleword")) return false;
   return giveawaysHidden && titleHoldsWord(song);
 }
 let giveawaysHidden = true;   // dev toggle only — see buildDevApi().giveaways
@@ -28100,6 +28105,9 @@ function promptWordLegible() {
   if (!wrap) return true;
   if (wrap.classList.contains("vanished")) return false;
   if (wrap.dataset.fx) return false;
+  // The Smallest Song prints it at a few pixels, faded and drifting: legible to a squint, and
+  // finding it IS the challenge, so the flash must not set it in plain type.
+  if (wrap.dataset.tiny) return false;
   return true;
 }
 
@@ -29254,6 +29262,7 @@ function submitAnswer(song, isTimeout) {
 
   let lyricMatch = null;
   let triedLyric = false;   // was the sung-line path actually open? (it isn't in title-only modes)
+  let excludedLine = false; // a real line of a song this challenge's rule leaves out (see below)
   // Resolving what was typed into a song — skipped by the answer paths that have no typed
   // input at all: Common Thread (a word) and the tap grids (a tile, already judged). Without
   // the exemption the empty box would bail out here and silently eat the answer.
@@ -29315,6 +29324,17 @@ function submitAnswer(song, isTimeout) {
           if (lyricMatch) song = lyricMatch.song;
         }
       }
+    }
+    // The same silence on a challenge whose rule narrows the page (On Tour!'s album, the
+    // chain's letter, Short n' Sweet's length, a Devil's curse, a Wildcard rule, Both Of Us's
+    // other words): the line was matched only against the songs the rule keeps. Hand the song
+    // it does belong to on, so the rule's own soft reject says why, exactly as typing its title
+    // would. It is never scored: the backstop before the verdict refuses it whatever happens.
+    if (!song && triedLyric && gameType === "challenge" && currentChallenge) {
+      const kept = new Set(currentSongs.map((x) => x.title));
+      const left = currentLyricSongs.filter((x) => !kept.has(x.title));
+      const off = left.length ? matchLyricLine($("songInput").value, left) : null;
+      if (off) { song = off.song; excludedLine = true; }
     }
     // Nothing the catalogue recognises. The page isn't burned, but something WAS sent, so it
     // goes in the log: a run that spent three pages guessing at spellings isn't a clean one.
@@ -29482,6 +29502,14 @@ function submitAnswer(song, isTimeout) {
       return;
     }
     // `need` reached — fall through with this final song to resolve the page correct.
+  }
+
+  // The backstop for an excluded line (see above): every rule that leaves songs out soft-rejects
+  // its own before here, and one that somehow did not still never scores a song the page bars.
+  if (excludedLine) {
+    noteWrongSubmission(song);
+    softRejectFlash(`<b>“${escapeHtml(censor(song.title))}”</b> doesn't fit this page's rule`);
+    return;
   }
 
   // Freeze both readings before any verdict work runs. `timerStart` is the gauge baseline,
