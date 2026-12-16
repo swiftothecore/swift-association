@@ -7571,7 +7571,7 @@ function checkAnswerStickers(song, lyricMatch) {
   if (devNoLog || !catalogueCharmsLive()) return;
 
   // Vault door — a From The Vault track named. The flag rides on the song object out of
-  // songs.json through installCorpus, so nothing here has to know which twenty-seven they are.
+  // songs.json through installCorpus, so nothing here has to know which twenty-six they are.
   if (song && song.vault) earnSticker("vault-door");
 
   // Cat in a tiara — the page for karma, answered with Karma. baseTitleOf lets the remix count:

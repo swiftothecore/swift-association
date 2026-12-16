@@ -67,7 +67,7 @@ export function wordTaken(used, w) {
 // match. Verified to produce zero collisions across the catalog. NOTE: the order
 // matters (twenty-two before the single-word folds).
 export function normalizeTitle(s) {
-  return s
+  const key = s
     .toLowerCase()
     // Accents fold away, so "deja vu" names Déjà Vu, and the decorative stars in a title
     // (***Flawless, SWEET ★ HONEY ★ BUCKIIN') are spacing, not letters anyone types.
@@ -83,6 +83,10 @@ export function normalizeTitle(s) {
     .replace(/\bone\b/g, "1")
     .replace(/\s+/g, " ")
     .trim();
+  // A title that is nothing but punctuation (Billie Eilish's "!!!!!!!") folds to an empty key
+  // above, and every lookup treats an empty key as nothing typed, so the song could never be
+  // named. Such a title keys as itself instead, whitespace folded; a blank line stays blank.
+  return key || s.toLowerCase().replace(/\s+/g, " ").trim();
 }
 
 // The fewest words a title needs before its initials stand in for it. Three is where the
@@ -128,9 +132,10 @@ export function titleAcronym(title) {
 // comparison key still ignores them, so punctuation never changes recall grading.
 export function normalizeLyric(s, { keepApostrophes = false } = {}) {
   return s
-    // Zero-width characters ride in on some lyric lines ("\u200b'Tis the damn season"). They are
-    // not whitespace to \s, so left in they glue onto a word and break a sung phrase that
-    // crosses into that line.
+    // Zero-width characters ride in on lyric lines scraped from the web ("\u200b'Tis the damn
+    // season" did, until the data was cleaned, and tests/bughunt-lyric-data-integrity.test.mjs
+    // now keeps them out). They are not whitespace to \s, so left in they glue onto a word and
+    // break a sung phrase that crosses into that line, which is why this stays as a backstop.
     .replace(/[\u200b-\u200d\ufeff]/g, "")
     .toLowerCase()
     .replace(/[’‘]/g, "'")

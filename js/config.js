@@ -3127,11 +3127,14 @@ export const TRACK_ALT_TAKES = new Set([
    know where a song SITS rather than what it says. Held here as literals because none of
    them is derivable from songs.json: the vault list is a fact about the re-recordings, and
    the Album of the Year list is a fact about the Grammys.
-   VAULT_TRACKS is the 26 From The Vault songs. They sit in a contiguous block at the tail of
-   each Taylor's Version album in songs.json but carry no flag of their own, and deriving them
-   from position would quietly break the first time a track is inserted. Deliberately excludes
-   the two Red-era strays that share that tail without being vault tracks: "Ronan" (a charity
-   single) and "State Of Grace (Acoustic Version)" (an alternate take of a standard track). */
+   VAULT_TRACKS is the 26 From The Vault songs. They sit near the tail of each Taylor's Version
+   album in songs.json, and deriving them from position would quietly break the first time a
+   track is inserted. Deliberately excludes the strays that share that tail without being vault
+   tracks: "Ronan" (a charity single), "State Of Grace (Acoustic Version)" (an alternate take of
+   a standard track) and "If This Was A Movie" (a 2010 bonus track re-recorded onto the end of
+   Fearless). songs.json also flags each of these songs `"vault": true` for the Vault door
+   sticker; the flag and this set must name the same 26, which
+   tests/bughunt-lyric-data-integrity.test.mjs holds them to. */
 export const VAULT_TRACKS = new Set([
   "You All Over Me", "Mr. Perfectly Fine", "We Were Happy", "That's When", "Don't You", "Bye Bye Baby",
   "Electric Touch", "When Emma Falls In Love", "I Can See You", "Castles Crumbling", "Foolish One", "Timeless",

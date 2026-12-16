@@ -2988,6 +2988,9 @@
         },
         {
           "title": "u + me = ˂3",
+          "aliases": [
+            "u + me = <3"
+          ],
           "sections": [
             {
               "label": "Verse 1",
