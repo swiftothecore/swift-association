@@ -304,6 +304,7 @@ let roundHow = [];
 let pageDropdownShown = false;   // this page's dropdown opened at all (Cold Open). Per page, not per run.
 let roundWords = [];     // per-round prompt word (for the lifetime tally / Nemesis Word)
 let roundSongs = [];     // per-round answered song title, null on a miss (lifetime tally)
+let roundMultiNamed = []; // per-round: the OTHER songs a multi page took ({title, album}), see endChallenge
 let roundHinted = [];    // per-round true if a hint was taken (the count rides on the record)
 let roundTimes = [];     // per-round seconds spent on the page, EVERY mode including Relaxed (see roundStart)
 // The run-scoped charm batch. Nothing here is persisted (the daily snapshot excepted, which has
@@ -2347,6 +2348,11 @@ function renderExcludedNote() {
   const el = $("excludedNote");
   if (!el) return;
   if (!effectiveNoTitle() || (effectiveDropdown() && !dropdownLate())) { el.style.display = "none"; el.innerHTML = ""; return; }
+  // A list of the titles holding the word spells the word out, so it is never written while the
+  // word itself can't be read: Devil's Path's In The Dark under a Word Salad, Redacted, Backwards
+  // or Disappearing Ink curse printed "Love Story, Lover" beneath a scrambled "love". The vanish
+  // re-asks when the word goes, so a note shown while it was still up comes down with it.
+  if (!promptWordLegible()) { el.style.display = "none"; el.innerHTML = ""; return; }
   const titles = titleSongsForWord(currentWord, effectiveStrict()).map((s) => s.title);
   if (!titles.length) { el.style.display = "none"; el.innerHTML = ""; return; }
   const SHOWN = 3;
@@ -19488,6 +19494,11 @@ function isGameOver() {
   if (comboRuleActive() && comboClock <= 0) return true;
   // Insurance: sudden death — a miss nobody had shielded ends the run where it stands.
   if (insuranceRuleActive() && insuranceDead) return true;
+  // Impostor's fatal misjudgement, and One Of A Kind's last guess spent: both end the run on
+  // the spot and hand it to the results after a gag. Over is over during that gag too, so a
+  // quit or a closed tab banks the finished run (runDecided) rather than filing it as left.
+  if (impostorRuleActive() && impostorFailed) return true;
+  if (newSongRuleActive() && challengeTargetSong && newSongLives <= 0) return true;
   // One Of A Kind: the win is binary and it has just been met. Every page after it was dead
   // time that could not change the outcome, which is exactly why the old thirteen-page run
   // read as arbitrary — you had already done the only thing the card asks. The run ends on
@@ -19571,6 +19582,7 @@ function resetRunState() {
   renderLineupGoals();
   roundWords = [];
   roundSongs = [];
+  roundMultiNamed = [];
   roundHinted = [];
   roundTimes = [];
   roundRejects = [];
@@ -21294,7 +21306,9 @@ function seaMaxValidNow() {
 // plus decoys drawn from songs that hold the word in NEITHER lyrics nor title (so no tile is
 // an unfair "title matches but it's wrong" trap), then shuffled together.
 function buildSeaGrid() {
-  const valids = shuffle(currentSongs.slice());
+  // One pressing per song: All Too Well beside its Ten Minute Version is one right song on two
+  // tiles, which spends the dark side's "as little as ONE right song" on a duplicate.
+  const valids = shuffle(oneVersionEach(currentSongs));
   const lo = seaMinValidNow(), hi = seaMaxValidNow();
   const want = lo + Math.floor(Math.random() * (hi - lo + 1));
   const showValid = Math.max(1, Math.min(valids.length, want));
@@ -21553,7 +21567,9 @@ function oddTilesNow() {
 // thin on holders, but never below one holder + the odd one.
 function buildOddGrid() {
   tapTiles = [];
-  const holders = shuffle(currentSongs.slice()).slice(0, oddTilesNow() - 1);
+  // One pressing per song, as the other grids deal: two tiles of one song (Karma and its remix)
+  // are a pair the player can strike off as holders on sight, which narrows the odd one out.
+  const holders = shuffle(oneVersionEach(currentSongs)).slice(0, oddTilesNow() - 1);
   if (!holders.length) return false;
   const rx = wordRegex(currentWord, effectiveStrict());
   const holderTitles = new Set(currentSongs.map((s) => s.title));
@@ -21587,6 +21603,17 @@ function hookLines(song) {
   });
   return new Set([...seen.entries()].filter(([, n]) => n > 1).map(([k]) => k));
 }
+// Whether a lyric line holds its own song's title. Compared word for word with punctuation
+// read as a break, because the titles carry punctuation the sung line does not: "...Ready For
+// It?" is sung "Are you ready for it?", Question...? "Can I ask you a question?", and Sad
+// Beautiful Tragic "What a sad, beautiful, tragic love affair". A plain substring test let all
+// of those through, and each one names its song on sight. A bracketed subtitle is not part of
+// what is sung, so it is dropped first.
+function lineHoldsTitle(line, song) {
+  const loose = (t) => " " + String(t || "").toLowerCase().replace(/\$/g, "s").replace(/[^a-z0-9]+/g, " ").trim() + " ";
+  const bare = loose(String(song.title || "").replace(/\s*\([^)]*\)\s*/g, " "));
+  return bare.trim() !== "" && loose(line).includes(bare);
+}
 // One showable line from a song: long enough to be a fair puzzle, and never a line containing
 // the song's own title (which would just hand the answer over). Null when the song has none.
 // `hard` (the dark side) additionally drops the song's hook lines and draws from the song's
@@ -21606,7 +21633,7 @@ function pickWhoseLine(song, hard) {
   const lines = shuffle(String(song.lyrics || "").split("\n").map((l) => l.trim()).filter((l) => {
     if (words(l) < min) return false;
     const low = l.toLowerCase();
-    if (low.includes(title) || (bare && low.includes(bare))) return false;
+    if (low.includes(title) || (bare && low.includes(bare)) || lineHoldsTitle(l, song)) return false;
     if (hooks && hooks.has(low.replace(/[^a-z0-9 ]+/g, "").replace(/\s+/g, " ").trim())) return false;
     return true;
   }));
@@ -22448,6 +22475,9 @@ function renderDevilFx(wrap, word, fx) {
     : fx === "drop" ? dropLetters(word)
     : word.split("").reverse().join("");
   if (text === word && word.length > 1) text = word.split("").reverse().join("");  // never show un-warped
+  // A palindrome ("dad", "eye") reads the same backwards, so it drops a letter instead, the
+  // same net renderWordFx has: Word Salad and Backwards both dealt "dad" in plain letters.
+  if (text === word && word.length > 2) text = dropLetters(word);
   wrap.dataset.fx = fx === "drop" ? "2" : fx === "reverse" ? "3" : "1";
   $("wordDisplay").innerHTML = text.split("").map((ch) => `<span class="fx-ch">${escapeHtml(ch)}</span>`).join("");
 }
@@ -23150,7 +23180,12 @@ function challengeTally(c) {
   if (c.rule === "survive") return { got: round - (lives > 0 ? 0 : 1), need: surviveTarget(c), unit: "rounds cleared" };
   // The page that killed the run is in roundResults too, and it was not survived.
   if (c.rule === "insurance") return { got: roundResults.length - (insuranceDead ? 1 : 0), need: TOTAL_ROUNDS, unit: "pages survived" };
-  if (beadScoredRule()) return { got: score, need: riskTarget(), unit: score === 1 ? "bead banked" : "beads banked" };
+  // Only the pot rules bank anything. Confidence Wager's beads are simply held, and its card asks
+  // to finish on a number, so "beads banked" named a move that run never has.
+  if (beadScoredRule()) {
+    const kept = pressRuleActive() || doubleRuleActive() ? "banked" : "held";
+    return { got: score, need: riskTarget(), unit: `${score === 1 ? "bead" : "beads"} ${kept}` };
+  }
   if (c.rule === "chain") return { got: score, need: c.target || TOTAL_ROUNDS, unit: "songs chained" };
   return { got: score, need: c.target || TOTAL_ROUNDS, unit: "pages cleared" };
 }
@@ -23306,12 +23341,16 @@ function endChallenge() {
       ...(verseBonus > 0 ? { v: verseBonus } : {}),
       ...(hintsUsed > 0 ? { h: 1 } : {}),
     });
+    // Every song a multi page took is a song the player named right, page won or not, so each
+    // one reaches the tally. They carry no word: the page's word is counted once, by its own row.
+    const multiNamed = roundMultiNamed.flat().filter(Boolean)
+      .map((n) => ({ correct: true, title: n.title, album: n.album, word: null }));
     const tally = foldCatalogue(roundResults.map((correct, i) => ({
       correct,
       title: roundSongs[i] || null,
       album: roundAlbums[i] || null,
       word: roundWords[i] || null,
-    })));
+    })).concat(multiNamed));
     // "I Knew Everything" — every catalogue song answered correctly at least once.
     // challengeRunActive is already false above, so this unlock fires normally.
     if (releasedSongs().length && releasedSongs().every((s) => tally.songs[s.title])) unlock("answer-every-catalogue-song"); checkSongKeepsakes(tally);
@@ -24838,7 +24877,8 @@ function pickWord() {
   // actually fill it. Fall back if none survive.
   if (oddOneRuleActive()) {
     const need = oddTilesNow() - 1;
-    const enough = choices.filter((w) => validSongs(w, effectiveStrict(), effectiveNoTitle()).length >= need);
+    // Counted in songs, as buildOddGrid deals them: a second pressing fills no tile.
+    const enough = choices.filter((w) => songCount(validSongs(w, effectiveStrict(), effectiveNoTitle())) >= need);
     if (enough.length) choices = enough;
   }
   // Switch-Up: on a lyric page, avoid words that sit in any song title — singing a line
@@ -25204,12 +25244,17 @@ function briefStampHTML(label) {
     `<text x="${w / 2}" y="52" text-anchor="middle" textLength="${w - 64}" lengthAdjust="spacing" fill="currentColor">${escapeHtml(caps)}</text>` +
     `</g></svg></button>`;
 }
-// The terms of the run, one per row, off the blurb's own separators.
+// The terms of the run, one per row, off the blurb's own separators. A card with no blurb of its
+// own (Vanishing Word, One Of A Kind, Choose Your Path, Lyric Lover) runs on the terms of the
+// difficulty it borrows, which is what its challenge card prints beside the same rule marks;
+// reading only `c.blurb` sent those four into their briefing with no terms at all, their clock
+// included.
 function briefTermsHTML(c, base, seed) {
   const split = (b) => String(b || "").split("·").map((t) => t.trim()).filter(Boolean);
-  const terms = split(c.blurb);
+  const blurbOf = (x) => x.blurb || challengeMode(x).blurb;
+  const terms = split(blurbOf(c));
   if (!terms.length) return "";
-  const was = base ? split(base.blurb) : null;
+  const was = base ? split(blurbOf(base)) : null;
   const baseClock = was && was.find((t) => BRIEF_CLOCK.test(t));
   return `<ul class="brief-terms">` + terms.map((t, i) => {
     if (!was || was.includes(t)) return `<li>${escapeHtml(t)}</li>`;
@@ -25673,6 +25718,12 @@ function dealPathOffer() {
   return [first, second];
 }
 
+// The page a fork follows, said as it went. A fork comes round on its page whatever happened
+// there, so a missed page 4 used to be announced as "page 4 cleared" over the verdict that had
+// just said otherwise.
+function forkPageSaid(forkRound) {
+  return `page ${forkRound} ${roundResults[forkRound - 1] ? "cleared" : "missed"}`;
+}
 // Choose Your Path: a mid-run perk fork. Covers the answered page with two perks from two
 // families; the pick applies a run-modifier for the rest of the run, then resumes the
 // page-turn. No scoring change — the win is still the score target.
@@ -25694,7 +25745,7 @@ function showPathFork(forkRound) {
     ov.innerHTML =
       `<div class="chall-path-panel">` +
       `<h3 class="chall-path-title">choose your path</h3>` +
-      `<p class="chall-path-sub">page ${forkRound} cleared: pick a perk for the rest of the run</p>` +
+      `<p class="chall-path-sub">${forkPageSaid(forkRound)}: pick a perk for the rest of the run</p>` +
       `<div class="chall-path-cards">` +
       offer.map((p) =>
         `<button class="chall-path-card" data-perk="${p.id}"><span class="cpc-icon">${perkMark(p.id)}</span>` +
@@ -25901,7 +25952,7 @@ function showDevilFork(forkRound) {
   ov.innerHTML =
     `<div class="chall-path-panel">` +
     `<h3 class="chall-path-title">the devil's bargain</h3>` +
-    `<p class="chall-path-sub">page ${forkRound} cleared: take the lesser of two evils</p>` +
+    `<p class="chall-path-sub">${forkPageSaid(forkRound)}: take the lesser of two evils</p>` +
     `<div class="chall-path-cards">` +
     offers.map((o, i) =>
       `<button class="chall-path-card" data-i="${i}"><span class="cpc-icon">${devilMark(picks[i].id)}</span>` +
@@ -27069,6 +27120,7 @@ function scheduleVanish(wrap, delay) {
     // A gauge lit while the word was still up would otherwise sit there confirming the song
     // for the rest of the page. renderVerseMeter re-reads legibility, so this takes it down.
     renderVerseMeter("");
+    renderExcludedNote();   // and the list of titles that hold the word, for the same reason
   }, ms);
 }
 function clearTimer() {
@@ -29622,6 +29674,12 @@ function submitAnswer(song, isTimeout) {
   // Prompt word — for Nemesis Word. See loggedPromptWord for why two rules log none.
   roundWords[round - 1] = loggedPromptWord();
   roundSongs[round - 1] = correct && song ? song.title : null;  // credited song — for the lifetime tally
+  // Double Trouble / Name Three take several right songs on one page and the slot above credits
+  // only the one that closed it, so the rest are kept here for the tally (see endChallenge).
+  roundMultiNamed[round - 1] = multiRuleActive()
+    ? roundNamed.filter((t) => t !== roundSongs[round - 1])
+      .map((t) => ({ title: t, album: (roundSongByTitle(t) || {}).album || null }))
+    : [];
   // One Of A Kind: the page the named song was finally landed on. This IS the run's score (see
   // isGameOver and the bestScore swap in endChallenge), so it is written once and never
   // rewritten — the win is binary, and the first landing is the only one that can happen.
@@ -40187,7 +40245,7 @@ function buildDevApi() {
           const seen = new Map();
           String(song.lyrics || "").split("\n").map((l) => l.trim()).forEach((l) => {
             if (words(l) < whoseMinWordsNow()) return;
-            if (l.toLowerCase().includes(title) || hooks.has(norm(l))) return;
+            if (l.toLowerCase().includes(title) || lineHoldsTitle(l, song) || hooks.has(norm(l))) return;
             if (!seen.has(norm(l))) seen.set(norm(l), l);
           });
           return [...seen.values()].sort((a, b) => words(a) - words(b))
