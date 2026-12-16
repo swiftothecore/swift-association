@@ -1300,10 +1300,12 @@ export function loadMastery() {
         return {
           skills: { ...d.skills, ...(o.skills || {}) },
           masteryXp: o.masteryXp || 0,
-          // New finishes belong to the existing level-8 set, including on older notebooks.
+          // New finishes belong to the existing level-8 set, including on older notebooks. The
+          // backfill goes under the stored ledger, not over it: laid on top, it replaced the date
+          // each of the three was stamped with by `true` on every load, and the next save kept it.
           unlocked: {
-            ...migrateRewardIds((o.unlocked && typeof o.unlocked === "object") ? o.unlocked : {}),
             ...(masteryLevelFromXp(o.masteryXp || 0) >= 8 ? { "btn-gold": true, "btn-seasons": true, "btn-ivy": true } : {}),
+            ...migrateRewardIds((o.unlocked && typeof o.unlocked === "object") ? o.unlocked : {}),
           },
         };
       }

@@ -9,6 +9,8 @@ import { ACHIEVEMENTS, ACH_ICONS, ACH_GROUPS, ACH_GROUP_OF, ACH_GROUP_COLORS,
          byShelf, auditChallengeShelf } from "./config.js";
 import { POLAROIDS } from "./polaroids.js";
 import { STICKERS } from "./stickers.js";
+// The version the worker that loaded this page reports, asked once at boot (the ~ tag's answer).
+import { running } from "./version.js";
 
 function auditAchievementIdSources(config, app) {
   const failures = [];
@@ -830,7 +832,7 @@ export function initDev(api) {
   // Every precached file is served cache-first, which makes the CACHE version string in sw.js
   // the deploy: edit a precached file without bumping it and the change reaches nobody who has
   // opened the site before. Nothing on the page looks wrong when that happens, which is exactly
-  // why this section exists. "check" reads the version this browser is holding and the version
+  // why this section exists. "check" reads the version this page is running and the version
   // sw.js is actually serving, and says which of the two states you are in.
   const swReport = async () => {
     if (!("serviceWorker" in navigator)) return "no service worker in this browser";
@@ -840,14 +842,19 @@ export function initDev(api) {
       const text = await (await fetch("sw.js", { cache: "reload" })).text();
       served = (text.match(/const CACHE = "([^"]+)"/) || [])[1] || "unparseable";
     } catch { served = "unreachable (offline)"; }
-    const mine = held[0] || "none";
-    const count = mine === "none" ? 0 : (await (await caches.open(mine)).keys()).length;
-    const verdict = !navigator.serviceWorker.controller
-      ? "page not controlled (first visit, or a hard reload)"
+    // What this page is RUNNING is the cache its modules came out of, which is the version the
+    // worker that controlled it at boot reports. The oldest cache on disk is not that: once a new
+    // worker has activated it has deleted the old cache and claimed the page, so disk and sw.js
+    // agree while the modules on screen are still the old ones, and this said "up to date".
+    const ran = await running;
+    const mine = ran || "none";
+    const count = held.includes(mine) ? (await (await caches.open(mine)).keys()).length : 0;
+    const verdict = !ran
+      ? "page not controlled when it loaded (first visit, or a hard reload)"
       : mine === served ? "up to date"
       : `STALE: reload once to take ${served}`;
-    return `holding ${mine} (${count} files) · sw.js serves ${served} · ${verdict}` +
-      (held.length > 1 ? ` · ${held.length} caches still on disk` : "");
+    return `running ${mine} (${count} files) · sw.js serves ${served} · ${verdict}` +
+      (held.length && !(held.length === 1 && held[0] === mine) ? ` · on disk ${held.join(", ")}` : "");
   };
   // Its own output box rather than the shared header readout: the panel tick repaints that
   // every 600ms, and this report is several lines of the kind you want to sit and read.

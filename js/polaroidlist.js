@@ -37,7 +37,7 @@ export const POLAROIDS = [
   { id: "doughphelia", name: "doughphelia", sub: "a fate worse than bread", how: "Discover The Fate of Ophelia", art: "" },
   { id: "stars", name: "stars", sub: "do u like dem", how: "Score a perfect 13/13 on Hard", art: "" },
   { id: "message-in-a-bottle", name: "message in a bottle", sub: "washed up with a secret inside", how: "Catch the bottle drifting past the page", art: "" },
-  { id: "blood-moon", name: "blood moonlit", sub: "it must be counterfeit", how: "Beat a dark side after midnight", art: "" },
+  { id: "blood-moon", name: "blood moonlit", sub: "it must be counterfeit", how: "Beat a dark side between midnight and 5am", art: "" },
   { id: "folklore-cabin", name: "the folklore cabin", sub: "floors creakin' under my step", how: "Discover every song on folklore", art: "" },
   { id: "out-of-the-woods", name: "out of the woods", sub: "are we in the clear yet", how: "Answer with Out of the Woods four games in a row", art: "" },
 ];

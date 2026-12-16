@@ -10439,8 +10439,16 @@ function beginSlipFix(i) {
   const hit = body.querySelector(`.bg-word[data-i="${i}"]`);
   if (hit) {
     hit.classList.add("is-found");
-    hit.innerHTML = `<s class="bg-struck">${escapeHtml(bonusPuzzle.fakeWord)}</s>` +
-      `<span class="bg-blank bg-fix-gap" id="bonusBlank"></span>`;
+    // The token is the impostor with the line's own punctuation round it ("(heart,"). Only the
+    // word is struck: the bracket stays in front and the comma goes after the gap, where the
+    // real word will sit, so the line keeps its punctuation through the fix.
+    const fake = bonusPuzzle.fakeWord;
+    const text = bonusPuzzle.tokens?.[i]?.text || fake;
+    const at = text.indexOf(fake);
+    const pre = at > 0 ? text.slice(0, at) : "";
+    const post = at >= 0 ? text.slice(at + fake.length) : "";
+    hit.innerHTML = escapeHtml(pre) + `<s class="bg-struck">${escapeHtml(fake)}</s>` +
+      `<span class="bg-blank bg-fix-gap" id="bonusBlank"></span>` + escapeHtml(post);
   }
   const ask = body.querySelector(".bg-ask");
   if (ask) ask.textContent = "now write the word that really goes there";
@@ -17061,7 +17069,7 @@ function installSlipSwaps(doc, grouped) {
    can only answer "none" reads as a clean bill of health.
 
    THE AUTHORED POOL IS CHECKED THE SAME WAY, separately, and it is the check that matters more:
-   PEN_GUESTS is thirty hand-typed titles and a typo in one of them is a page that silently stops
+   PEN_GUESTS is twenty-nine hand-typed titles and a typo in one of them is a page that silently stops
    existing. `writerPoolOrphans` is what the dev tool reads back. */
 /* Nashville's pools, normalised to one shape at load so the builder never has to ask which
    side it is holding: `hers` rows are a title and nothing else (that is the whole point — see
@@ -20768,7 +20776,7 @@ function maybeStartFromWordParam() {
     const word = params.get("word");
     params.delete("word");
     const qs = params.toString();
-    history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
+    history.replaceState(history.state, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
     if (word && word.trim()) return startFromWord(word);
   } catch (e) { /* malformed URL — ignore */ }
   return false;
@@ -30615,9 +30623,12 @@ function moreSongsBlock(pool, shown, word) {
   // unscoped page the list already IS the catalogue and the link would only repeat it.
   let searcher = "";
   if (activeCorpus === "taylor" && word && !titleProofActive()) {
-    const listed = new Set([...(pool || []), ...(shown || [])].map((song) => song.title));
+    // Counted by song, not by title, the way songCount counts: "Karma (Remix)" beside a listed
+    // Karma is not one more song with the word, and two pressings of an unlisted one are one.
+    const family = (song) => (song._family || song).title;
+    const listed = new Set([...(pool || []), ...(shown || [])].map(family));
     const unseen = new Set(songsContainingWord(word, effectiveStrict())
-      .map((song) => song.title).filter((title) => !listed.has(title))).size;
+      .map(family).filter((title) => !listed.has(title))).size;
     if (unseen) {
       // `term`, not `q`: q is the legacy space-separated form, which splits "New York" into
       // two words searched apart and loses the searcher's "play this word" link.
@@ -32346,8 +32357,10 @@ function runRoundEggs() {
   // The rare pen swap. Which pen is not chance: it is the one most of this page's answers were
   // written with (js/pens.js), so a quill on the line is a quiet nod toward the folklore shelf.
   // Never on Impostor: a decoy page has no answers and so never gets a pen, which made any pen
-  // proof that the page was real.
-  if (chance(0.12) && !impostorRuleActive()) setPen(pagePen(currentSongs.filter(roundAcceptsSong)));
+  // proof that the page was real. Nor on a page whose word can't be read (a wager's face-down
+  // card, a warp, the Smallest Song): there the pen is a clue to answers the player was meant to
+  // reach only through the word, the same leak the suggestion list and the excluded note closed.
+  if (chance(0.12) && !impostorRuleActive() && promptWordLegible()) setPen(pagePen(currentSongs.filter(roundAcceptsSong)));
 }
 
 // The pen most of these songs were written with, a tie split by chance; null when none of them
@@ -36038,7 +36051,7 @@ function introSuppressed() {
       else { localStorage.removeItem(NO_INTRO_FLAG); restoreFirstImpressions(); introForced = true; }
       params.delete("intro");
       const qs = params.toString();
-      history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
+      history.replaceState(history.state, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
     }
     return localStorage.getItem(NO_INTRO_FLAG) === "1";
   } catch (e) { return false; }
@@ -36390,7 +36403,10 @@ function devActive() {
       else if (v === "swift13" || v === "1") localStorage.setItem(DEV_FLAG, "1");
       params.delete("dev");
       const qs = params.toString();
-      history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
+      // Keep the entry's state. With page turns off the notebook opens synchronously, so a
+      // deep link has already been routed by now, and wiping its { panel } mark made every
+      // reload of /records?dev synthesise another dead front page under it (openBootRoute).
+      history.replaceState(history.state, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
     }
     return localStorage.getItem(DEV_FLAG) === "1";
   } catch (e) { return false; }

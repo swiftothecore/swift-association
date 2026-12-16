@@ -282,7 +282,7 @@ export function addedVariants(word) {
 // belonging to another word entirely.
 export function addedLettersRegex(word) {
   const canonical = canonicalMatchText(word);
-  const key = "a " + canonical;
+  const key = "a\u0000" + canonical;
   const hit = RX_CACHE.get(key);
   if (hit) return hit;
   const body = falseFriendGuard(canonical) + "(?:" + addedVariants(canonical).join("|") + ")";

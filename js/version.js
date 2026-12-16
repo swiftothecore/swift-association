@@ -17,7 +17,8 @@ const askWorker = (worker) => new Promise((resolve) => {
   catch (_) { clearTimeout(timeout); resolve(null); }
 });
 
-const running = askWorker(navigator.serviceWorker?.controller);
+// Exported for the dev panel's service worker check, which needs the same boot-time answer.
+export const running = askWorker(navigator.serviceWorker?.controller);
 
 async function latest() {
   try {
