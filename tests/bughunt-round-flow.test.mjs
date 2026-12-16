@@ -19,7 +19,7 @@ test("a Daily on page 13's verdict is a decided run, so a quit or a closed tab b
     gameType: "daily", dailySurrendered: false, roundLocked: true, round: 13,
     roundResults: Array(13).fill(true), isGameOver: () => true,
   });
-  vm.runInContext(source("runDecided"), ctx);
+  vm.runInContext(`${source("runOver")}\n${source("runDecided")}`, ctx);
   assert.equal(vm.runInContext("runDecided()", ctx), true);
   // Part-way is still part-way: the Daily resumes from its snapshot as before.
   ctx.round = 7; ctx.roundResults = Array(7).fill(true); ctx.isGameOver = () => false;
@@ -40,7 +40,7 @@ test("quitting a Daily on page 13's verdict ends it the way Continue does", () =
     foldRunProgress: () => calls.push("fold"),
     stampDailyLiveClock: () => calls.push("stamp"),
   });
-  vm.runInContext(`${source("runDecided")}\n${source("quitGame")}`, ctx);
+  vm.runInContext(`${source("runOver")}\n${source("runDecided")}\n${source("quitGame")}`, ctx);
   vm.runInContext("quitGame()", ctx);
   assert.deepEqual(calls, ["nextRound"]);
 });

@@ -1861,6 +1861,15 @@ export function importData(obj) {
   const entries = Object.entries(obj).filter(([k, v]) =>
     k.startsWith(APP_PREFIX) && k !== DAILY_OWNER_KEY && typeof v === "string");
   const before = new Map(entries.map(([k]) => [k, localStorage.getItem(k)]));
+  // The two void stamps say "the run log before this moment is not this board's". A backup made
+  // before a void carries no stamp, and restoring it is the undo: left standing, the stamp hid
+  // every restored row from Stats (and Infinite read the restored finishes as DNFs). A stamp the
+  // backup does carry is written like any other key. Only a backup that brings its own run log
+  // can lift one: the stamp is a statement about the rows in the log.
+  const stale = typeof obj[HISTORY_KEY] === "string"
+    ? [STATS_VOIDED_KEY, LOG_VOIDED_KEY].filter((k) => !Object.prototype.hasOwnProperty.call(obj, k) && localStorage.getItem(k) !== null)
+    : [];
+  const staleBefore = new Map(stale.map((k) => [k, localStorage.getItem(k)]));
   const written = [];
   try {
     for (const [k, v] of entries) {
@@ -1868,11 +1877,13 @@ export function importData(obj) {
       localStorage.setItem(k, v);
       written.push(k);
     }
+    for (const k of stale) localStorage.removeItem(k);
   } catch (e) {
     // Remove imported values first to recover the space the original values occupied.
     // Untouched keys, including the write that failed, keep their original contents.
     for (const k of written) localStorage.removeItem(k);
     for (const k of written) if (before.get(k) !== null) localStorage.setItem(k, before.get(k));
+    for (const [k, v] of staleBefore) if (localStorage.getItem(k) === null) localStorage.setItem(k, v);
     throw e;
   }
   return entries.length;
@@ -1898,8 +1909,16 @@ export function statsVoidedAt() {
   try { return localStorage.getItem(STATS_VOIDED_KEY) || ""; } catch (e) { return ""; }
 }
 export function resetStatsAll() {
+  // Three fields of the metrics object are not stats at all but the running count behind a
+  // charm (the desk mug's taps, the page marks poked, the self-titled words), and resetAchievements
+  // is the void that owns them. Wiping them here took a player's 900 taps toward The Thousandth
+  // Cup back to nothing for voiding their scores.
+  const m = loadMetrics();
   removeByPrefix(STATS_KEY);
   try { localStorage.removeItem(METRICS_KEY); } catch (e) { /* ignore */ }
+  if (m.mugSips || Object.keys(m.marksTapped || {}).length || Object.keys(m.selfTitled || {}).length) {
+    saveMetrics({ ...loadMetrics(), mugSips: m.mugSips || 0, marksTapped: m.marksTapped || {}, selfTitled: m.selfTitled || {} });
+  }
   try { localStorage.setItem(STATS_VOIDED_KEY, new Date().toISOString()); } catch (e) { /* ignore */ }
 }
 // Clears the charms AND every ledger that only exists to feed one — otherwise a reset leaves

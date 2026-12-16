@@ -2865,11 +2865,16 @@ const fmtN = (n) => n.toLocaleString("en-GB");
 // record tokens (a mode, every mode for All, or one infinite combo). Each mode keeps its top
 // five, so a score reached more than five times may have dropped its first date; the
 // migrated "best so far" seed has none at all, and then the ticket prints no date.
+// A Stats void empties the boards and leaves Records standing, so a record from before the void
+// is not one this board's best was set by: the ticket read "set 1 Mar" over "001 games played".
 function statsBestSetDate(tokens, best) {
   let first = null;
+  const voided = statsVoidedAt();
+  const floor = voided ? localDayKeyOf(voided) : "";
   for (const t of tokens) for (const r of loadRecords(t)) {
     if (r.score !== best || !r.date) continue;
     const d = storedDayKey(r.date);
+    if (d < floor) continue;
     if (!first || d < first) first = d;
   }
   return first;
@@ -5835,11 +5840,15 @@ function relaxedStopwatch() {
 }
 // Time of day in the player's chosen clock format (settings.clock: "12" | "24").
 // One resolver behind every clock-time surface, so a future one just calls this.
+// In the active zone, like the day it is filed under: the take sheet bands its rows by
+// localDayKeyOf and the keepsake card dates itself off todayKey, so a clock read off the
+// machine's own zone put a take at "4:30 AM" under the evening it was played on.
 function fmtClock(date) {
   return date.toLocaleTimeString("en-US", {
     hour: settings.clock === "24" ? "2-digit" : "numeric",
     minute: "2-digit",
     hour12: settings.clock !== "24",
+    timeZone: activeTimeZone(),
   });
 }
 // Human label for a board-mode token: "medium" → "Normal", "inf-3lives-easy" →
@@ -6156,7 +6165,28 @@ function recordMoves(mode, hist, takes) {
     if (!cur || cmpRecords(e, cur) < 0) moves.push(e);
   }
   const last = moves[moves.length - 1];
-  if (top && (!last || cmpRecords(top, last) < 0)) moves.push({ ...top, date: top.date ? storedDayKey(top.date) : null, take: null });
+  if (top && (!last || cmpRecords(top, last) < 0)) {
+    // The walk never reached the board's top. Either its row is in the log but was banked before
+    // the board kept verse and hints (so the row outranks the entry it set), or the record is
+    // older than every row the log holds: the dateless "best so far" seed, or a take that fell
+    // off the capped log. In the second case every row walked was played AFTER the record and
+    // under it, so none of them was ever a record, and printing them as broken ones invented a
+    // history ("Broken 3 times since take 1") for a best that has never moved.
+    let at = -1;
+    if (top.date) {
+      const day = storedDayKey(top.date);
+      for (let i = hist.length - 1; i >= 0 && at < 0; i--) {
+        const h = hist[i];
+        if (h.m === mode && h.s === top.score && (!timed || top.time == null || h.tm === top.time)
+            && (localDayKeyOf(h.d) === day || String(h.d).slice(0, 10) === day)) at = i;
+      }
+    }
+    if (at < 0) return [{ ...top, date: top.date ? storedDayKey(top.date) : null, take: null }];
+    const take = takes.n - at;
+    const kept = moves.filter((e) => e.take < take);
+    kept.push({ ...top, date: storedDayKey(top.date), take });
+    return kept;
+  }
   return moves;
 }
 function bestNotesHTML(mode) {
@@ -20055,6 +20085,14 @@ function hintBudgetActive() { return Number.isFinite(hintBudgetLeft); }
 // Whether this run offers the hint ladder at all: the mode's own lever, or Choose Your Path's
 // Pocket Hints opening it mid-run on a budget of presses.
 function modeOffersHints() { return !!currentMode.hint || perkHints; }
+// Did this run actually put the hint ladder in front of the player? Finally Clean asks for a
+// perfect run "in a mode that offers hints, without opening one", and a mode whose hint lever
+// is on offers nothing when Settings has hints off, or when every page is sung (hintsAllowed
+// refuses a lyric page outright). Reading currentMode.hint alone handed the charm over for a
+// ladder that was never there, the hole the lineup's No Hints card was closed for.
+function runOfferedHints() {
+  return settings.enableHints !== false && !!currentMode.hint && !currentMode.lyricOnly;
+}
 // Hints and lyric-line answering are mutually exclusive, and it's the hint ladder's own top
 // rung that forces it: tier 3 prints the lyric line, which on a lyric page IS the answer you
 // were about to type. So a hint would stop being a clue and start being a script. Checked per
@@ -20395,10 +20433,20 @@ async function dispatchRandom(entry) {
    guest whose catalogue wouldn't download costs the player nothing.
    No devNoLog guard, for the same reason foldShelfBreadth has none — the caller carries it, and
    the dev tools want to drive this directly. */
+// Counted after the dispatch, so a draw that dealt a challenge or a dark side lands here with
+// the challenge sandbox already up, and unlock() dropped both charms while the ledger still
+// counted the pull: a first pull of the dice that dealt a challenge was never Devils Roll The
+// Dice. The draw is not the run, so the sandbox is lowered for these two and put back.
 function foldDicePick() {
   const n = markDicePick();
-  unlock("play-first-dice-pick");
-  if (n >= 13) unlock("play-13-dice-picks");
+  const sandboxed = challengeRunActive;
+  challengeRunActive = false;
+  try {
+    unlock("play-first-dice-pick");
+    if (n >= 13) unlock("play-13-dice-picks");
+  } finally {
+    challengeRunActive = sandboxed;
+  }
 }
 
 /* The pinned goal as a lean on the draw: every pool entry the goal card would send the player
@@ -23473,8 +23521,10 @@ function endChallenge() {
       && roundResults.every((ok, i) => ok || accelSeconds(i + 1) >= 10)) unlock("win-shrinking-timer-all-pages-under-10s");
   // Part The Sea — won Sea of Songs without ever tapping a decoy tile.
   if (rewardRun && c.rule === "sea" && won && seaDecoyTaps === 0) unlock("win-sea-of-songs-no-decoys");
-  // Knowing All The Words — every scored Lyric Lover line was recalled word-perfect.
-  if (rewardRun && c.rule === "verse" && won && score > 0 && gameVersePerfect === score) unlock("win-lyric-lover-all-lines-word-perfect");
+  // Knowing All The Words — every scored Lyric Lover line was recalled word-perfect, and none of
+  // them by a fuzzy match: a line with a slip in it still grades "perfect" on coverage alone, and
+  // the charm's own words are "no fuzzy recalls".
+  if (rewardRun && c.rule === "verse" && won && score > 0 && gameVersePerfect === score && gameFuzzyMatches === 0) unlock("win-lyric-lover-all-lines-word-perfect");
   // Two Is Better Than One — a perfect Double Trouble run: all 13 pages cleared with two songs.
   // Keyed on the id, not the rule: Name Three borrows the same `multi` rule, and a perfect run
   // of THREE songs a page is a different feat that shouldn't quietly claim this charm.
@@ -23737,7 +23787,9 @@ function endAlbumFocus() {
   // A record is won by clearing its target. The board only marks it BEATEN on a hint-free run,
   // which is a purity rule about the mark rather than about the run, so it is left out here.
   const won = score >= ALBUM_FOCUS_TARGET;
-  if (!devNoLog) noteNearMiss(rec.best || 0, score);   // champagne coupe, off the pre-fold board
+  // Champagne coupe, off the pre-fold board, and off THIS difficulty's line of it, as the
+  // results line quotes it: an Ultra 12 under an Easy 13 is a new Ultra best, not a near miss.
+  if (!devNoLog) noteNearMiss((rec.diffs && rec.diffs[diff]) || 0, score);
   if (!devNoLog) {
     const runTime = currentMode.seconds > 0 ? gameTimeSum : null;
     noteRunOutcome("album", "af-" + album, won);   // before the append, or it reads this run
@@ -23967,7 +24019,7 @@ function endCustom() {
   if (!devNoLog && perfect && total >= TOTAL_ROUNDS && customAtLeastUltra(currentMode)) unlock("perfect-custom-at-least-ultra");
   // Finally Clean, for the hinted preset endGame's own check promises (it hands Custom here
   // before reaching it). Held to the same full-length bar, so a short preset cannot buy it.
-  if (!devNoLog && perfect && total >= TOTAL_ROUNDS && currentMode.hint && hintsUsed === 0) unlock("perfect-13-no-hints-used");
+  if (!devNoLog && perfect && total >= TOTAL_ROUNDS && runOfferedHints() && hintsUsed === 0) unlock("perfect-13-no-hints-used");
 
   showScreen("results");
   renderFinishedBracelet(roundResults, roundAlbums,
@@ -31329,7 +31381,7 @@ function endGame() {
     // preset counts too (checked in endCustom, which a Custom run ends through, on presets of
     // thirteen pages or more); the clock is deliberately not in it, since the only base mode that
     // hands out hints is the one with no clock to beat.
-    if (currentMode.hint && score === TOTAL_ROUNDS && hintsUsed === 0) unlock("perfect-13-no-hints-used");
+    if (runOfferedHints() && score === TOTAL_ROUNDS && hintsUsed === 0) unlock("perfect-13-no-hints-used");
     if (currentMode.lyricOnly) unlock("finish-lyricist-game");
     // The Very First Page used to sit at the head of this ladder on `played >= 1`. It moved to
     // markRunBreadth, which every game-shaped end path calls, so the daily can earn it too. The
@@ -31647,9 +31699,12 @@ function startStillWanted(t) { return t.run === runProgressId && t.screen === ac
 // the Daily again, and only the same day: the next day's key prunes it, so a Daily quit or
 // closed on page 13's verdict and not reopened before midnight lost its result and its streak.
 // Only a Daily surrendered to another tab is left alone, since that tab is finishing it.
+function runOver() {
+  return roundLocked && round > 0 && roundResults.length === round && isGameOver();
+}
 function runDecided() {
   if (gameType === "daily" && dailySurrendered) return false;
-  return roundLocked && round > 0 && roundResults.length === round && isGameOver();
+  return runOver();
 }
 function quitGame() {
   if (!screens.game.classList.contains("active")) return;
@@ -31680,7 +31735,10 @@ function quitGame() {
   // the sticker fires from a challenge too, since it records a decision rather than a result and
   // pays nothing a sandbox exists to protect (see STICKERS.md).
   const ownResults = roundResults.slice(runCarry ? runCarry.from : 0);   // an encore's carried pages were its own run
-  if (!devNoLog && !dailySurrendered && ownResults.length > 0 && ownResults.every(Boolean)) earnSticker("jewel-bathtub");
+  // Not off a Daily whose last verdict is up: that run is over, not walked out of, and it is
+  // finalised from its settled snapshot as a full run (runDecided leaves the Daily to do that).
+  // Earning it there also stuck a perfect-only sticker beside a result still sealed.
+  if (!devNoLog && !dailySurrendered && !runOver() && ownResults.length > 0 && ownResults.every(Boolean)) earnSticker("jewel-bathtub");
 
   // Pin a daily page's clock before the teardown below stops it (see stampDailyLiveClock).
   stampDailyLiveClock();

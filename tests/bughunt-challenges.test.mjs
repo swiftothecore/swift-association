@@ -51,7 +51,7 @@ test("Sea of Songs counts a right song once, not once per pressing", () => {
 });
 
 test("a lost Impostor run or a spent One Of A Kind guess is a decided run", () => {
-  const code = `${source("isGameOver")}\n${source("runDecided")}`;
+  const code = `${source("isGameOver")}\n${source("runOver")}\n${source("runDecided")}`;
   const base = {
     gameType: "challenge", TOTAL_ROUNDS: 13, roundLocked: true, round: 5,
     roundResults: [true, true, true, true, false], lives: 0, spiteSeconds: 0, comboClock: 0,
