@@ -650,7 +650,7 @@ export function laySnowCaps(day, { settle = [], lines = SNOW_LINES, doc = docume
 
   // 3. write, all at once
   clearSnowCaps(doc);
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const still = document.body.dataset.reduceMotion === "on"; // the effective setting, OS or in-game
   for (const j of jobs) {
     // A button's snow goes in BEFORE it, so the button paints over it: a notification badge
     // on the keepsakes jar stays on top of the snow instead of being buried. The cap sits

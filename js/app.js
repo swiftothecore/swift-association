@@ -13648,7 +13648,7 @@ function renderChallengesPage() {
     if (!card || !row) return;
     const over = card.getBoundingClientRect().bottom + 12 - window.innerHeight;
     const room = row.getBoundingClientRect().top - 12;
-    if (over > 0 && room > 0) window.scrollBy({ top: Math.min(over, room), behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
+    if (over > 0 && room > 0) window.scrollBy({ top: Math.min(over, room), behavior: motionReduced() ? "instant" : "smooth" });
   }));
   el.querySelectorAll(".mx-track-pin").forEach((b) =>
     b.addEventListener("click", () => { if (toggleChallengePin(b.dataset.pin)) renderChallengesPage(); }));
@@ -17274,7 +17274,7 @@ function turnSignsOver({ quiet = false, reveal = false } = {}) {
   // Before the motion check: reduced motion and page turns off take the animation away, not
   // the sound, which every other page turn on the shelf still makes.
   if (!quiet) playSound("page");
-  if (quiet || prefersReducedMotion() || !pageTurnAnimated()) { card.replaceWith(face); return; }
+  if (quiet || motionReduced() || !pageTurnAnimated()) { card.replaceWith(face); return; }
   card.disabled = true;
   card.classList.add("is-turning");
   setTimeout(() => {

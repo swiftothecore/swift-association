@@ -1063,8 +1063,9 @@
   header.title.is-home h1 { cursor: pointer; transition: transform 0.18s ease; }
   header.title.is-home h1:hover { transform: rotate(-1.4deg) translateY(-1.5px) scale(1.012); }
   header.title.is-home h1:active { transform: rotate(-1.4deg) translateY(0) scale(0.996); }
+  body[data-reduce-motion="on"] header.title.is-home h1, body[data-reduce-motion="on"] header.title.is-home h1:hover, body[data-reduce-motion="on"] header.title.is-home h1:active { transition: none; transform: rotate(-1.4deg); }
   @media (prefers-reduced-motion: reduce) {
-    header.title.is-home h1, header.title.is-home h1:hover, header.title.is-home h1:active { transition: none; transform: rotate(-1.4deg); }
+    body:not([data-reduce-motion="off"]) header.title.is-home h1, body:not([data-reduce-motion="off"]) header.title.is-home h1:hover, body:not([data-reduce-motion="off"]) header.title.is-home h1:active { transition: none; transform: rotate(-1.4deg); }
   }
 
   /* wet-ink gloss: a sheen at the top of the strokes fading into deeper ink below */
@@ -3377,7 +3378,7 @@
   }
   .btn-primary.chance-cta:is(.is-rolling, .is-landing) .chance-flakes { opacity: 0; }
   body[data-reduce-motion="on"] .chance-clear { transition: none; }
-  @media (prefers-reduced-motion: reduce) { .chance-clear { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .chance-clear { transition: none; } }
   /* Bigger than the CTA's inline mark, because here it is the whole label. Positioned so it
      paints over the card, which is positioned too. */
   .chance-mark { position: relative; margin: 0; width: 28px; height: 28px; vertical-align: 0; }
@@ -4076,8 +4077,10 @@
     /* No hover on touch — keep the controls visible so they stay reachable. */
     .bp-photo-scrim { opacity: 1; background: rgba(28, 24, 20, 0.42); }
   }
-  @media (prefers-reduced-motion: reduce) { .bp-photo-scrim { transition: none; } }
-  @media (prefers-reduced-motion: reduce) { .polaroid { transition: none; } }
+  body[data-reduce-motion="on"] .bp-photo-scrim { transition: none; }
+  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .bp-photo-scrim { transition: none; } }
+  body[data-reduce-motion="on"] .polaroid { transition: none; }
+  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .polaroid { transition: none; } }
 
   /* Keepsake polaroids — the collectible set (see js/polaroids.js). A cream instant-film
      frame that fills its grid cell, carrying SVG art and a two-line handwritten caption.
@@ -4143,9 +4146,11 @@
     transform: translateX(-50%) rotate(-3deg);
     --tape-color: rgba(224, 196, 120, 0.6);
   }
+  body[data-reduce-motion="on"] .polaroid-keep { transition: none; }
+  body[data-reduce-motion="on"] .polaroid-keep .pol-develop, body[data-reduce-motion="on"] .polaroid-keep .pol-murk { animation: none; }
   @media (prefers-reduced-motion: reduce) {
-    .polaroid-keep { transition: none; }
-    .polaroid-keep .pol-develop, .polaroid-keep .pol-murk { animation: none; }
+    body:not([data-reduce-motion="off"]) .polaroid-keep { transition: none; }
+    body:not([data-reduce-motion="off"]) .polaroid-keep .pol-develop, body:not([data-reduce-motion="off"]) .polaroid-keep .pol-murk { animation: none; }
   }
 
   /* The same lamp as the Album Focus board (see .af-tile below): instant film is a physical
@@ -4381,7 +4386,8 @@
     .stick-cell { max-width: 100px; }
     .stick-cell .sticker { width: 68px; }
   }
-  @media (prefers-reduced-motion: reduce) { .sticker { transform: none; } }
+  body[data-reduce-motion="on"] .sticker { transform: none; }
+  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .sticker { transform: none; } }
 
   .rec-group-label {
     font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 1px;
@@ -4746,8 +4752,9 @@
   .chall-detail.is-pinned .chall-swap--pin > .chall-swap-l { visibility: hidden; opacity: 0; }
   .chall-detail.is-peeking .chall-swap:not(.chall-swap--pin) > .chall-swap-d,
   .chall-detail.is-pinned .chall-swap--pin > .chall-swap-d { visibility: visible; opacity: 1; }
+  body[data-reduce-motion="on"] .chall-swap > .chall-swap-l, body[data-reduce-motion="on"] .chall-swap > .chall-swap-d { transition: none; }
   @media (prefers-reduced-motion: reduce) {
-    .chall-swap > .chall-swap-l, .chall-swap > .chall-swap-d { transition: none; }
+    body:not([data-reduce-motion="off"]) .chall-swap > .chall-swap-l, body:not([data-reduce-motion="off"]) .chall-swap > .chall-swap-d { transition: none; }
   }
   /* the swapped-in dark copy: the same three lines in the same three places, rewritten in
      violet pencil so the change reads as a change and the card can't be mistaken for the
@@ -5091,11 +5098,15 @@
        held that way and, on a 320px phone, ran under the token wallet and printed through it. */
     .mx-tally-note { font-size: calc(15px + var(--text-size-adjust)); }
   }
+  body[data-reduce-motion="on"] .mx-tape, body[data-reduce-motion="on"] .mx-tape::after { transition: none; }
+  body[data-reduce-motion="on"] .mx-jcard.is-unfolding { animation: none; }
+  body[data-reduce-motion="on"] .chall-go { transform: none; }
+  body[data-reduce-motion="on"] .chall-go:active { transform: translateY(1px); }
   @media (prefers-reduced-motion: reduce) {
-    .mx-tape, .mx-tape::after { transition: none; }
-    .mx-jcard.is-unfolding { animation: none; }
-    .chall-go { transform: none; }
-    .chall-go:active { transform: translateY(1px); }
+    body:not([data-reduce-motion="off"]) .mx-tape, body:not([data-reduce-motion="off"]) .mx-tape::after { transition: none; }
+    body:not([data-reduce-motion="off"]) .mx-jcard.is-unfolding { animation: none; }
+    body:not([data-reduce-motion="off"]) .chall-go { transform: none; }
+    body:not([data-reduce-motion="off"]) .chall-go:active { transform: translateY(1px); }
   }
   /* ---------- Bonus games shelf ----------
      Not a grid of cards: a shelf of hand-bound zines. One lies OPEN on the desk with its
@@ -5397,10 +5408,13 @@
   :root[data-theme="dark"] .bonus-play:focus-visible { --play-face: var(--ink); }
   /* No tilt and no lift here, so the only thing left to say a pointer has arrived is the
      colour flip the keyboard gets — which is why hover is given it back in this block. */
+  body[data-reduce-motion="on"] .bonus-play, body[data-reduce-motion="on"] .bonus-play:hover, body[data-reduce-motion="on"] .bonus-play:focus-visible { transform: none; }
+  body[data-reduce-motion="on"] .bonus-play:active { transform: translate(1px, 1.5px); }
+  body[data-reduce-motion="on"] .bonus-play:hover { --play-face: var(--ink); color: var(--paper); }
   @media (prefers-reduced-motion: reduce) {
-    .bonus-play, .bonus-play:hover, .bonus-play:focus-visible { transform: none; }
-    .bonus-play:active { transform: translate(1px, 1.5px); }
-    .bonus-play:hover { --play-face: var(--ink); color: var(--paper); }
+    body:not([data-reduce-motion="off"]) .bonus-play, body:not([data-reduce-motion="off"]) .bonus-play:hover, body:not([data-reduce-motion="off"]) .bonus-play:focus-visible { transform: none; }
+    body:not([data-reduce-motion="off"]) .bonus-play:active { transform: translate(1px, 1.5px); }
+    body:not([data-reduce-motion="off"]) .bonus-play:hover { --play-face: var(--ink); color: var(--paper); }
   }
   /* ---- the endless sticker ----
      The two scraps sit SIDE BY SIDE, Play first, and the endless one is the smaller of the
@@ -5446,10 +5460,13 @@
   .bonus-play.is-endless:focus-visible { --play-face: var(--paper); color: var(--ink); }
   :root[data-theme="dark"] .bonus-play.is-endless { --play-face: #8e3a33; --play-back: #5e2724; }
   :root[data-theme="dark"] .bonus-play.is-endless:focus-visible { --play-face: var(--paper); }
+  body[data-reduce-motion="on"] .bonus-play.is-endless, body[data-reduce-motion="on"] .bonus-play.is-endless:hover, body[data-reduce-motion="on"] .bonus-play.is-endless:focus-visible { transform: none; }
+  body[data-reduce-motion="on"] .bonus-play.is-endless:active { transform: translate(1px, 1.5px); }
+  body[data-reduce-motion="on"] .bonus-play.is-endless:hover { --play-face: var(--paper); color: var(--ink); }
   @media (prefers-reduced-motion: reduce) {
-    .bonus-play.is-endless, .bonus-play.is-endless:hover, .bonus-play.is-endless:focus-visible { transform: none; }
-    .bonus-play.is-endless:active { transform: translate(1px, 1.5px); }
-    .bonus-play.is-endless:hover { --play-face: var(--paper); color: var(--ink); }
+    body:not([data-reduce-motion="off"]) .bonus-play.is-endless, body:not([data-reduce-motion="off"]) .bonus-play.is-endless:hover, body:not([data-reduce-motion="off"]) .bonus-play.is-endless:focus-visible { transform: none; }
+    body:not([data-reduce-motion="off"]) .bonus-play.is-endless:active { transform: translate(1px, 1.5px); }
+    body:not([data-reduce-motion="off"]) .bonus-play.is-endless:hover { --play-face: var(--paper); color: var(--ink); }
   }
   /* ---- a hand per zine ----
      Everything above is the DEFAULT pair of tears; what follows overrides it per game, so the
@@ -5775,7 +5792,7 @@
   [data-reduce-motion="on"] .zine-open.drop { animation: none; }
   [data-reduce-motion="on"] .zine-tile .zine-cover { transition: none; }
   @media (prefers-reduced-motion: reduce) {
-    .zine-open.drop { animation: none; }
+    body:not([data-reduce-motion="off"]) .zine-open.drop { animation: none; }
   }
   /* Narrow: the zine stops being a spread and becomes a cover with its page under it. It
      has to be an explicit column — leaving it as a wrapping row lets the text leaf shrink
@@ -6332,7 +6349,8 @@
   .bg-pip.is-wrong path { stroke: #b23a3f; stroke-width: 1.4; opacity: 0.85; }
   .bg-pip.is-wrong .bg-pip-slash { stroke-width: 1.7; stroke-linecap: round; }
   .bg-pip.is-late path { stroke-dasharray: 2 2; opacity: 0.45; }
-  @media (prefers-reduced-motion: reduce) { .bg-pip { transition: none; } }
+  body[data-reduce-motion="on"] .bg-pip { transition: none; }
+  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .bg-pip { transition: none; } }
   /* The three candidates, stacked FULL WIDTH rather than side by side: a lyric line wants to
      be read left to right, and thirds of the page make all three unreadable. The gap is
      generous on purpose — one tap commits with no undo, so the misclick has to be designed
@@ -6847,6 +6865,7 @@
     .bg-drip { animation: bgDrip 0.26s ease both; }
     @keyframes bgDrip { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
   }
+  body[data-reduce-motion="on"] .bg-drip { animation: none; }
   /* Answered: the page stops being the question and becomes the lyric sheet under its heading. */
   .bg-stream.is-done { opacity: 0.78; border-left-color: rgba(43,39,34,0.18); }
   /* ---- Word Cloud ----
@@ -6960,7 +6979,8 @@
   }
   .bg-near--before { margin-bottom: 8px; }
   .bg-near--after { margin-top: -14px; margin-bottom: 22px; }
-  @media (prefers-reduced-motion: reduce) { .bg-near { animation: none; } }
+  body[data-reduce-motion="on"] .bg-near { animation: none; }
+  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .bg-near { animation: none; } }
 
   .bg-lyric {
     font-family: var(--hand); font-size: calc(27px + var(--text-size-adjust)); line-height: 1.35; color: var(--ink);
@@ -7163,8 +7183,9 @@
   .bg-tracks-arrow:last-child:hover { transform: translateX(1.5px); }
   .bg-tracks-arrow:disabled { opacity: 0.22; cursor: default; transform: none; }
   .bg-arrow-svg { width: 15px; height: 15px; display: block; }
+  body[data-reduce-motion="on"] .bg-tracks-arrow, body[data-reduce-motion="on"] .bg-tracks-arrow:hover { transform: none; }
   @media (prefers-reduced-motion: reduce) {
-    .bg-tracks-arrow, .bg-tracks-arrow:hover { transform: none; }
+    body:not([data-reduce-motion="off"]) .bg-tracks-arrow, body:not([data-reduce-motion="off"]) .bg-tracks-arrow:hover { transform: none; }
   }
   /* the track listing — two hand-ruled columns on a wide page, one on a narrow one */
   .bg-tracks { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 22px; }
@@ -7390,7 +7411,8 @@
   }
   .bg-near--before { margin-bottom: 8px; }
   .bg-near--after { margin-top: -14px; margin-bottom: 22px; }
-  @media (prefers-reduced-motion: reduce) { .bg-near { animation: none; } }
+  body[data-reduce-motion="on"] .bg-near { animation: none; }
+  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .bg-near { animation: none; } }
 
   .bg-lyric { font-size: calc(23px + var(--text-size-adjust)); }
     .bg-sheet--ask .bg-sheet-title { font-size: calc(27px + var(--text-size-adjust)); }
@@ -7499,7 +7521,7 @@
   }
   :root[data-theme="dark"] .chall-verdict-stamp.is-dark { color: rgba(208,176,255,0.95); border-color: rgba(196,154,240,0.55); }
   @media (prefers-reduced-motion: reduce) {
-    .chall-verdict.is-win .chall-verdict-stamp { animation: none; }
+    body:not([data-reduce-motion="off"]) .chall-verdict.is-win .chall-verdict-stamp { animation: none; }
   }
   [data-reduce-motion="on"] .chall-verdict.is-win .chall-verdict-stamp { animation: none; }
   /* On a phone the panel is ~250px across and the two words wrap, which leaves the star
@@ -8045,8 +8067,9 @@
      ink's field layer, and keeping the two properties apart here stops a night rule from
      quietly resetting anything the cut relies on. */
   :root[data-theme="dark"] .af-pot-chip { background-color: rgba(255,246,226,0.08); }
+  body[data-reduce-motion="on"] .af-pot, body[data-reduce-motion="on"] .af-pot:hover, body[data-reduce-motion="on"] .af-pot:focus-visible, body[data-reduce-motion="on"] .af-pot:active { transition: none; transform: none; }
   @media (prefers-reduced-motion: reduce) {
-    .af-pot, .af-pot:hover, .af-pot:focus-visible, .af-pot:active { transition: none; transform: none; }
+    body:not([data-reduce-motion="off"]) .af-pot, body:not([data-reduce-motion="off"]) .af-pot:hover, body:not([data-reduce-motion="off"]) .af-pot:focus-visible, body:not([data-reduce-motion="off"]) .af-pot:active { transition: none; transform: none; }
   }
 
   /* The tray. Mirrors the Mastery reward board's swatch idiom (a chip, its name beneath, a
@@ -8234,10 +8257,13 @@
   .af-corner--tl { left: 7px; border-top: 14px solid #ddb43c; border-right: 14px solid transparent; transform: rotate(-2deg); }
   .af-corner--tr { right: 7px; border-top: 13px solid #ddb43c; border-left: 15px solid transparent; transform: rotate(1.5deg); }
 
+  body[data-reduce-motion="on"] .af-board .af-tile,
+  body[data-reduce-motion="on"] .af-board .af-tile:nth-child(n) { transform: none; }
+  body[data-reduce-motion="on"] .af-tile:hover { transform: translateY(-2px); }
   @media (prefers-reduced-motion: reduce) {
-    .af-board .af-tile,
-    .af-board .af-tile:nth-child(n) { transform: none; }
-    .af-tile:hover { transform: translateY(-2px); }
+    body:not([data-reduce-motion="off"]) .af-board .af-tile,
+    body:not([data-reduce-motion="off"]) .af-board .af-tile:nth-child(n) { transform: none; }
+    body:not([data-reduce-motion="off"]) .af-tile:hover { transform: translateY(-2px); }
   }
 
   /* the album's separate menu, matching the guest shelf's shelf-to-catalogue page turn */
@@ -8567,8 +8593,9 @@
     color: var(--ink-soft); opacity: 0.8; transform: rotate(-0.6deg);
   }
 
+  body[data-reduce-motion="on"] .guest-pass { transition: none; }
   @media (prefers-reduced-motion: reduce) {
-    .guest-pass { transition: none; }
+    body:not([data-reduce-motion="off"]) .guest-pass { transition: none; }
   }
 
   /* ---------- Custom start-row — the active preset summary + Change ----------
@@ -8868,8 +8895,9 @@
     .fm-strip--words .fm-o:nth-child(n + 4) { grid-column: span 3; }
     .fm-o small { font-size: calc(9px + var(--text-size-adjust)); }
   }
+  body[data-reduce-motion="on"] .custom-modal :is(.fm-tab, .fm-act .fm-stamp, .fm-rec, .fm-stamp--void, .fill, .fm-tick .bx path, .fm-slip input) { transition: none; animation: none; }
   @media (prefers-reduced-motion: reduce) {
-    .custom-modal :is(.fm-tab, .fm-act .fm-stamp, .fm-rec, .fm-stamp--void, .fill, .fm-tick .bx path, .fm-slip input) { transition: none; animation: none; }
+    body:not([data-reduce-motion="off"]) .custom-modal :is(.fm-tab, .fm-act .fm-stamp, .fm-rec, .fm-stamp--void, .fill, .fm-tick .bx path, .fm-slip input) { transition: none; animation: none; }
   }
   body[data-reduce-motion="on"] .custom-modal :is(.fm-tab, .fm-act .fm-stamp, .fm-rec, .fm-stamp--void, .fill, .fm-tick .bx path, .fm-slip input) { transition: none; animation: none; }
 
@@ -8964,10 +8992,13 @@
   .chall-path-overlay.is-risk .cpc-icon { color: #9c3b2e; }
   /* The margin red is too dark to read on a dark page; lift it to the devil fork's ember. */
   :root[data-theme="dark"] .chall-path-overlay.is-risk :is(.chall-path-title, .cpc-icon) { color: #e2725b; }
+  body[data-reduce-motion="on"] .chall-path-overlay { animation: none; }
+  body[data-reduce-motion="on"] .chall-path-card { transition: none; }
+  body[data-reduce-motion="on"] .chall-path-card:hover { transform: none; }
   @media (prefers-reduced-motion: reduce) {
-    .chall-path-overlay { animation: none; }
-    .chall-path-card { transition: none; }
-    .chall-path-card:hover { transform: none; }
+    body:not([data-reduce-motion="off"]) .chall-path-overlay { animation: none; }
+    body:not([data-reduce-motion="off"]) .chall-path-card { transition: none; }
+    body:not([data-reduce-motion="off"]) .chall-path-card:hover { transform: none; }
   }
 
   /* Confidence Wager — the stake row, standing in for the answer line while the clock is
@@ -9050,9 +9081,11 @@
   /* The shields still in hand, countable without reading a bracket. */
   .rss-pips { display: inline-flex; gap: 3px; }
   .rss-pips i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  body[data-reduce-motion="on"] .risk-shield-stamp { transition: none; }
+  body[data-reduce-motion="on"] .risk-shield-stamp:hover, body[data-reduce-motion="on"] .risk-shield-stamp:focus-visible { transform: rotate(-0.8deg); }
   @media (prefers-reduced-motion: reduce) {
-    .risk-shield-stamp { transition: none; }
-    .risk-shield-stamp:hover, .risk-shield-stamp:focus-visible { transform: rotate(-0.8deg); }
+    body:not([data-reduce-motion="off"]) .risk-shield-stamp { transition: none; }
+    body:not([data-reduce-motion="off"]) .risk-shield-stamp:hover, body:not([data-reduce-motion="off"]) .risk-shield-stamp:focus-visible { transform: rotate(-0.8deg); }
   }
   /* A wiped Press Your Luck pot, said out loud. The bead delta beside the strand reports a
      one-bead swing and a fifty-five-bead wipe in the same 12px, and in playtest the biggest
@@ -9086,8 +9119,9 @@
     58% { transform: translateX(-3px); }
     78% { transform: translateX(2px); }
   }
+  body[data-reduce-motion="on"] .chall-banner.is-wiped .pot-wipe, body[data-reduce-motion="on"] .chall-banner.is-wiped { animation: none; }
   @media (prefers-reduced-motion: reduce) {
-    .chall-banner.is-wiped .pot-wipe, .chall-banner.is-wiped { animation: none; }
+    body:not([data-reduce-motion="off"]) .chall-banner.is-wiped .pot-wipe, body:not([data-reduce-motion="off"]) .chall-banner.is-wiped { animation: none; }
   }
 
   /* The bead swing a bet just paid (or cost), called out at the end of the page line. */
@@ -9102,12 +9136,17 @@
     75% { opacity: 1; }
     100% { opacity: 0; }
   }
+  body[data-reduce-motion="on"] .risk-stake-btn { transition: none; }
+  body[data-reduce-motion="on"] .risk-stake-btn:hover { transform: none; }
+  body[data-reduce-motion="on"] .bead-delta { animation: none; }
+  body[data-reduce-motion="on"] .risk-tease { transform: none; }
+  body[data-reduce-motion="on"] .word-wrap[data-concealed] .word { transform: none; }
   @media (prefers-reduced-motion: reduce) {
-    .risk-stake-btn { transition: none; }
-    .risk-stake-btn:hover { transform: none; }
-    .bead-delta { animation: none; }
-    .risk-tease { transform: none; }
-    .word-wrap[data-concealed] .word { transform: none; }
+    body:not([data-reduce-motion="off"]) .risk-stake-btn { transition: none; }
+    body:not([data-reduce-motion="off"]) .risk-stake-btn:hover { transform: none; }
+    body:not([data-reduce-motion="off"]) .bead-delta { animation: none; }
+    body:not([data-reduce-motion="off"]) .risk-tease { transform: none; }
+    body:not([data-reduce-motion="off"]) .word-wrap[data-concealed] .word { transform: none; }
   }
 
   /* The challenge banner above the prompt word: the rule in force, and — on most of the
@@ -9187,8 +9226,9 @@
   }
   .chall-banner.is-burst { animation: pot-wipe-shake 0.42s ease both; }
   /* Reduced motion gets the outcome without the throw: the name struck off the page. */
+  body[data-reduce-motion="on"] .ns-frag, body[data-reduce-motion="on"] .ns-drop, body[data-reduce-motion="on"] .chall-banner.is-burst { animation: none; }
   @media (prefers-reduced-motion: reduce) {
-    .ns-frag, .ns-drop, .chall-banner.is-burst { animation: none; }
+    body:not([data-reduce-motion="off"]) .ns-frag, body:not([data-reduce-motion="off"]) .ns-drop, body:not([data-reduce-motion="off"]) .chall-banner.is-burst { animation: none; }
   }
   .chall-prog-name.is-struck { text-decoration: line-through; opacity: 0.55; }
   .chall-prog-count {
@@ -9331,7 +9371,8 @@
   .chall-banner.is-clock .chall-prog-count.is-low { color: var(--red-pen); }
   .chall-banner.is-clock.is-wound .chall-prog-count { animation: clock-wind 0.42s cubic-bezier(0.3, 0.7, 0.3, 1); }
   @keyframes clock-wind { 0% { transform: translateY(-5px); } 100% { transform: none; } }
-  @media (prefers-reduced-motion: reduce) { .chall-banner.is-clock.is-wound .chall-prog-count { animation: none; } }
+  body[data-reduce-motion="on"] .chall-banner.is-clock.is-wound .chall-prog-count { animation: none; }
+  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .chall-banner.is-clock.is-wound .chall-prog-count { animation: none; } }
   .chain-cue { display: inline-flex; align-items: center; gap: 9px; font-size: calc(13px + var(--text-size-adjust)); }
   .chain-letter {
     display: inline-flex; align-items: center; justify-content: center;
@@ -9484,13 +9525,19 @@
   }
   .chall-curtain-next:hover, .chall-curtain-next:focus-visible { background-color: var(--ink); color: var(--paper); }
   .chall-curtain-next:active { transform: rotate(-0.6deg) translateY(1px); box-shadow: 1px 1px 0 rgba(43,39,34,0.22); }
+  body[data-reduce-motion="on"] .chall-curtain, body[data-reduce-motion="on"] .chall-curtain.leaving,
+  body[data-reduce-motion="on"] .chall-curtain-card, body[data-reduce-motion="on"] .leaving .chall-curtain-card,
+  body[data-reduce-motion="on"] .chall-curtain-rule::after, body[data-reduce-motion="on"] .chall-curtain-cue { animation: none; }
+  body[data-reduce-motion="on"] .chall-curtain-rule::after { transform: scaleX(1); }
+  body[data-reduce-motion="on"] .chall-curtain-next { transform: none; }
+  body[data-reduce-motion="on"] .chall-curtain-next:active { transform: translateY(1px); }
   @media (prefers-reduced-motion: reduce) {
-    .chall-curtain, .chall-curtain.leaving,
-    .chall-curtain-card, .leaving .chall-curtain-card,
-    .chall-curtain-rule::after, .chall-curtain-cue { animation: none; }
-    .chall-curtain-rule::after { transform: scaleX(1); }
-    .chall-curtain-next { transform: none; }
-    .chall-curtain-next:active { transform: translateY(1px); }
+    body:not([data-reduce-motion="off"]) .chall-curtain, body:not([data-reduce-motion="off"]) .chall-curtain.leaving,
+    body:not([data-reduce-motion="off"]) .chall-curtain-card, body:not([data-reduce-motion="off"]) .leaving .chall-curtain-card,
+    body:not([data-reduce-motion="off"]) .chall-curtain-rule::after, body:not([data-reduce-motion="off"]) .chall-curtain-cue { animation: none; }
+    body:not([data-reduce-motion="off"]) .chall-curtain-rule::after { transform: scaleX(1); }
+    body:not([data-reduce-motion="off"]) .chall-curtain-next { transform: none; }
+    body:not([data-reduce-motion="off"]) .chall-curtain-next:active { transform: translateY(1px); }
   }
 
   /* ---------- The challenge briefing (briefCardHTML) ----------
@@ -9600,8 +9647,9 @@
     .brief-win { flex: none; }
     .brief-go { align-self: flex-end; }
   }
+  body[data-reduce-motion="on"] .brief-go svg, body[data-reduce-motion="on"] .brief-go:hover svg, body[data-reduce-motion="on"] .brief-go:active svg { transition: none; transform: rotate(-1.5deg); }
   @media (prefers-reduced-motion: reduce) {
-    .brief-go svg, .brief-go:hover svg, .brief-go:active svg { transition: none; transform: rotate(-1.5deg); }
+    body:not([data-reduce-motion="off"]) .brief-go svg, body:not([data-reduce-motion="off"]) .brief-go:hover svg, body:not([data-reduce-motion="off"]) .brief-go:active svg { transition: none; transform: rotate(-1.5deg); }
   }
 
   /* Every prompt-word modifier below targets `.word`, never `#wordDisplay`. The page-turn
@@ -9620,7 +9668,8 @@
     white-space: nowrap;   /* the three dots always sit on a single line, never wrapping */
     color: var(--ink-soft); -webkit-text-fill-color: var(--ink-soft); opacity: 0.55; letter-spacing: 2px;
   }
-  @media (prefers-reduced-motion: reduce) { .word-wrap.vanished .word { transition: none; } }
+  body[data-reduce-motion="on"] .word-wrap.vanished .word { transition: none; }
+  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .word-wrap.vanished .word { transition: none; } }
 
   /* Revolving Door challenge — each time the word swaps mid-round it spins in (a quick
      half-turn + fade), so the change reads as the door revolving. Motion-safe; the class
@@ -9644,6 +9693,7 @@
       50%      { transform: rotate(calc(var(--fx-rot, 0deg) * -1)) translateY(-1px); }
     }
   }
+  body[data-reduce-motion="on"] .word-wrap[data-fx="4"] .word .fx-ch { animation: none; }
 
   /* The Smallest Song challenge — the prompt word is shrunk to a pencil
      scrawl, tilted, dropped anywhere along the line, and left wandering while its ink
@@ -10042,7 +10092,8 @@
     .rec-take .no svg { width: 40px; height: 26px; margin: -14px 0 0 -20px; }
     .rec-take .rec-erase { right: 0; }
   }
-  @media (prefers-reduced-motion: reduce) { .rec-ts-next { transition: none; } }
+  body[data-reduce-motion="on"] .rec-ts-next { transition: none; }
+  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .rec-ts-next { transition: none; } }
 
   /* A <select> is a replaced element with no ::after of its own, so the drawn chevron that
      stands in for the browser's arrow hangs off this wrapper instead, masked so it is the
@@ -11542,9 +11593,11 @@
   .impostor-wipe.in .iw-inner { transform: scale(1); }
   .iw-big { font-family: var(--hand); font-size: calc(52px + var(--text-size-adjust)); color: #e88; line-height: 1; }
   .iw-sub { font-family: var(--type); font-size: calc(14px + var(--text-size-adjust)); letter-spacing: 0.3px; margin-top: 12px; color: #d8cfba; max-width: 34ch; }
+  body[data-reduce-motion="on"] .word-wrap.impostor-laugh .word, body[data-reduce-motion="on"] .word-wrap.impostor-wronged .word { animation: none; }
+  body[data-reduce-motion="on"] .impostor-wipe, body[data-reduce-motion="on"] .impostor-wipe .iw-inner { transition: none; }
   @media (prefers-reduced-motion: reduce) {
-    .word-wrap.impostor-laugh .word, .word-wrap.impostor-wronged .word { animation: none; }
-    .impostor-wipe, .impostor-wipe .iw-inner { transition: none; }
+    body:not([data-reduce-motion="off"]) .word-wrap.impostor-laugh .word, body:not([data-reduce-motion="off"]) .word-wrap.impostor-wronged .word { animation: none; }
+    body:not([data-reduce-motion="off"]) .impostor-wipe, body:not([data-reduce-motion="off"]) .impostor-wipe .iw-inner { transition: none; }
   }
   .hint-chip {
     display: inline-block; padding: 0 8px; border-radius: 10px;
@@ -11557,11 +11610,15 @@
     text-align: left;
   }
   .hint-line mark { background: var(--highlighter); color: var(--ink); padding: 0 3px; font-weight: 700; }
+  body[data-reduce-motion="on"] .hint-btn.urge { animation: none; }
+  body[data-reduce-motion="on"] .hint-btn, body[data-reduce-motion="on"] .flag-btn, body[data-reduce-motion="on"] .path-skip-btn, body[data-reduce-motion="on"] .cover-strip, body[data-reduce-motion="on"] .date-stamp,
+  body[data-reduce-motion="on"] .sign-pen, body[data-reduce-motion="on"] .giveup-ticket, body[data-reduce-motion="on"] .env-btn, body[data-reduce-motion="on"] .env-sheet, body[data-reduce-motion="on"] .set-cover-sticker { transition: none; }
+  body[data-reduce-motion="on"] .feedback .sticker { animation: none; }
   @media (prefers-reduced-motion: reduce) {
-    .hint-btn.urge { animation: none; }
-    .hint-btn, .flag-btn, .path-skip-btn, .cover-strip, .date-stamp,
-    .sign-pen, .giveup-ticket, .env-btn, .env-sheet, .set-cover-sticker { transition: none; }
-    .feedback .sticker { animation: none; }
+    body:not([data-reduce-motion="off"]) .hint-btn.urge { animation: none; }
+    body:not([data-reduce-motion="off"]) .hint-btn, body:not([data-reduce-motion="off"]) .flag-btn, body:not([data-reduce-motion="off"]) .path-skip-btn, body:not([data-reduce-motion="off"]) .cover-strip, body:not([data-reduce-motion="off"]) .date-stamp,
+    body:not([data-reduce-motion="off"]) .sign-pen, body:not([data-reduce-motion="off"]) .giveup-ticket, body:not([data-reduce-motion="off"]) .env-btn, body:not([data-reduce-motion="off"]) .env-sheet, body:not([data-reduce-motion="off"]) .set-cover-sticker { transition: none; }
+    body:not([data-reduce-motion="off"]) .feedback .sticker { animation: none; }
   }
 
   /* ---------- Pen-circle confirm ---------- */
@@ -11720,6 +11777,7 @@
   @media (prefers-reduced-motion: no-preference) {
     .revenge-note { animation: revengeInk 340ms ease-out both; }
   }
+  body[data-reduce-motion="on"] .revenge-note { animation: none; }
   /* Written on, left to right, the way the hand would do it. Opacity alone rather than a
      scale or a slide, so nothing under it appears to move. */
   @keyframes revengeInk {
@@ -11779,6 +11837,7 @@
       stroke-dasharray: 20; stroke-dashoffset: 20; animation: urTick .45s ease-out .45s forwards;
     }
   }
+  body[data-reduce-motion="on"] .ur-boxes .sb-box.fresh .sb-box-tick { animation: none; stroke-dashoffset: 0; }
   @keyframes urTick { to { stroke-dashoffset: 0; } }
   .ur-say {
     font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: .8px;
@@ -11947,6 +12006,7 @@
   @media (prefers-reduced-motion: no-preference) {
     .lyric-card.first-find::after { animation: ribbonSwing 0.95s ease-in-out 0.3s both; }
   }
+  body[data-reduce-motion="on"] .lyric-card.first-find::after { animation: none; }
   /* A missed page's card for a song you have never found (see isNotFound): the ribbon is hollow.
      Both notched ends stay inked for 4.2px so the bookmark cut still reads at a glance, and only
      the length between them is open, two 0.85px rails with a hair of paper down the middle. Same
@@ -12865,7 +12925,7 @@
     45% { color: var(--ink-accent); }
   }
   @media (prefers-reduced-motion: reduce) {
-    .stats-title-waving .stats-title-letter { animation: pageTitleWink 0.45s ease both; }
+    body:not([data-reduce-motion="off"]) .stats-title-waving .stats-title-letter { animation: pageTitleWink 0.45s ease both; }
   }
   body[data-reduce-motion="on"] .stats-title-waving .stats-title-letter {
     animation-name: pageTitleWink;
@@ -13004,12 +13064,14 @@
   /* Reduce-motion still gets an acknowledgement, just not a moving one: the swipe
      winks. A poke that does nothing at all would read as a dead element. */
   @media (prefers-reduced-motion: reduce) {
-    .page-mark.mark-poked svg { animation: none; }
-    .charm.charm-poked svg { animation: none; }
-    .page-mark.mark-poked::before,
-    .charm.charm-poked::before { animation: markWink 0.5s ease-out; }
+    body:not([data-reduce-motion="off"]) .page-mark.mark-poked svg { animation: none; }
+    body:not([data-reduce-motion="off"]) .charm.charm-poked svg { animation: none; }
+    body:not([data-reduce-motion="off"]) .page-mark.mark-poked::before,
+    body:not([data-reduce-motion="off"]) .charm.charm-poked::before { animation: markWink 0.5s ease-out; }
   }
+  body[data-reduce-motion="on"] .page-mark.mark-poked svg,
   body[data-reduce-motion="on"] .charm.charm-poked svg { animation: none; }
+  body[data-reduce-motion="on"] .page-mark.mark-poked::before,
   body[data-reduce-motion="on"] .charm.charm-poked::before { animation: markWink 0.5s ease-out; }
   /* The mark and the "← back" link share one row, so the mark is spending the
      title's headroom. On a narrow screen at the large text size the worst case
@@ -14406,8 +14468,9 @@
   .ach-sealed:hover .ach-text { opacity: 1; }
   .ach-sealed:hover .sealed-wax { transform: rotate(7deg) scale(1.06); }
   .ach-sealed:focus-visible { outline: 2px solid var(--ink-accent); outline-offset: 2px; }
+  body[data-reduce-motion="on"] .ach-sealed, body[data-reduce-motion="on"] .ach-sealed .ach-text, body[data-reduce-motion="on"] .sealed-wax { transition: none; }
   @media (prefers-reduced-motion: reduce) {
-    .ach-sealed, .ach-sealed .ach-text, .sealed-wax { transition: none; }
+    body:not([data-reduce-motion="off"]) .ach-sealed, body:not([data-reduce-motion="off"]) .ach-sealed .ach-text, body:not([data-reduce-motion="off"]) .sealed-wax { transition: none; }
   }
 
   .ach.secret .charm-q { font-family: var(--hand); font-weight: 700; font-size: calc(22px + var(--text-size-adjust)); color: var(--ink-soft); width: 30px; text-align: center; flex: none; }
@@ -14519,8 +14582,9 @@
   .ach-theme-mark.is-popping, .ach-group-mark.is-popping, .ach-fam-mark.is-popping {
     animation: achThemeMarkPop 0.6s cubic-bezier(.34, 1.56, .64, 1);
   }
+  body[data-reduce-motion="on"] .ach-theme-mark.is-popping, body[data-reduce-motion="on"] .ach-group-mark.is-popping, body[data-reduce-motion="on"] .ach-fam-mark.is-popping { animation: none; }
   @media (prefers-reduced-motion: reduce) {
-    .ach-theme-mark.is-popping, .ach-group-mark.is-popping, .ach-fam-mark.is-popping { animation: none; }
+    body:not([data-reduce-motion="off"]) .ach-theme-mark.is-popping, body:not([data-reduce-motion="off"]) .ach-group-mark.is-popping, body:not([data-reduce-motion="off"]) .ach-fam-mark.is-popping { animation: none; }
   }
 
   .ach-theme-name { flex: none; min-width: 9ch; }
@@ -14555,8 +14619,9 @@
   }
   /* Run a finger over it and it catches the light. */
   .ach-meter:hover .ach-star { animation-duration: 1.6s; }
+  body[data-reduce-motion="on"] .ach-star { animation: none; transform: translate(-50%, -50%) scale(0.85) rotate(6deg); }
   @media (prefers-reduced-motion: reduce) {
-    .ach-star { animation: none; transform: translate(-50%, -50%) scale(0.85) rotate(6deg); }
+    body:not([data-reduce-motion="off"]) .ach-star { animation: none; transform: translate(-50%, -50%) scale(0.85) rotate(6deg); }
   }
   .ach-meter-note {
     margin-top: auto; padding-top: 8px; text-align: right; line-height: 1;
@@ -14720,7 +14785,8 @@
     background-size: 100% 100%; display: inline-block; }
   .gloss-row.is-found .gloss-term-name { animation: pl-sweep 0.7s ease-out; }
   @keyframes pl-sweep { from { background-size: 0 100%; } to { background-size: 100% 100%; } }
-  @media (prefers-reduced-motion: reduce) { .gloss-row.is-found .gloss-term-name { animation: none; } }
+  body[data-reduce-motion="on"] .gloss-row.is-found .gloss-term-name { animation: none; }
+  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .gloss-row.is-found .gloss-term-name { animation: none; } }
 
   /* A term borrowing its definition wherever it is used. A glyph (tapes, the token wallet)
      carries no mark, since dots under a drawing would look like an error state. */
@@ -15384,7 +15450,8 @@
     0%, 100% { box-shadow: 0 0 0 0 transparent; }
     30% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--alb) 45%, transparent); }
   }
-  @media (prefers-reduced-motion: reduce) { .sb-album.sb-arrive .sb-band { animation: none; } }
+  body[data-reduce-motion="on"] .sb-album.sb-arrive .sb-band { animation: none; }
+  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .sb-album.sb-arrive .sb-band { animation: none; } }
 
   .sb-list { list-style: none; margin: 0; padding: 0 0 0 4px; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 18px; }
   .sb-song { display: flex; padding: 3px 0; min-width: 0; }
@@ -15634,6 +15701,7 @@
       animation: day-glint 7s ease-in-out 1.2s infinite;
     }
   }
+  body[data-reduce-motion="on"] .day:not(.day--done) .day-strip::after { content: none; animation: none; }
   @keyframes day-glint {
     0% { background-position: -120% 0; }
     16%, 100% { background-position: 260% 0; }
@@ -17352,7 +17420,8 @@
   @keyframes lvu-pop { from { transform: scale(.3); opacity: 0; } }
   @keyframes lvu-drop { from { opacity: 0; transform: translateY(-4px); } }
   .lvu.still, .lvu.still * { animation: none !important; }
-  @media (prefers-reduced-motion: reduce) { .lvu, .lvu * { animation: none !important; } }
+  body[data-reduce-motion="on"] .lvu, body[data-reduce-motion="on"] .lvu * { animation: none !important; }
+  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .lvu, body:not([data-reduce-motion="off"]) .lvu * { animation: none !important; } }
   /* Narrow: the words go under the booklet, centred on it. */
   @media (max-width: 480px) {
     .lvu { flex-direction: column; gap: 12px; }
@@ -18725,8 +18794,9 @@
   .about-feedback-ico { width: 15px; height: 15px; flex: none; }
   .about-feedback:focus-visible { outline: 2px solid var(--ink-accent); outline-offset: 4px; }
 
+  body[data-reduce-motion="on"] .about-note, body[data-reduce-motion="on"] .about-note::after { transition: none; }
   @media (prefers-reduced-motion: reduce) {
-    .about-note, .about-note::after { transition: none; }
+    body:not([data-reduce-motion="off"]) .about-note, body:not([data-reduce-motion="off"]) .about-note::after { transition: none; }
   }
   .set-note { font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); color: var(--ink-soft); font-style: italic; }
 
