@@ -65,7 +65,7 @@
              spends pips twice on one promise, so the felt refuses
              the pair, and a card never costs less than what it
              covers (tests/lineupdeck.test.mjs holds that).
-     need / within / hog / cap / hogCap / pace / shuts / away / bans
+     need / within / hog / streak / cap / hogCap / pace / spaced / shuts / away / bans
              the mechanics conflicts() derives a clash from. Two
              cards can be impossible together without ever naming
              each other, so the arithmetic matters more than bans.
@@ -108,7 +108,7 @@ export const DECK = [
   { id:"quiet-half", miss:"skipped", suit:"spades", rank:"Q", name:"Quiet Half",
     rule:"Taylor is allowed for six pages. After that she is shut." },
   { id:"closed-shelf", suit:"spades", rank:"J", name:"Closed Shelf",
-    rule:"The first artist you answer with is banned for the rest of the run.", miss:"skipped",
+    rule:"The first artist you answer with is banned for the rest of the run.", miss:"skipped", shuts:"first",
     bans:["back-to-december","long-story-short","homecoming"] },
   { id:"nobody-admitted", miss:"skipped", suit:"spades", rank:"7", name:"Nobody Admitted",
     rule:"No guest you have been admitted to.",
@@ -116,7 +116,7 @@ export const DECK = [
   // A missed page is skipped over, so it cannot sit between two pages by one artist and part
   // them: that would make a miss the way to keep this card, and a miss never helps.
   { id:"one-and-done", miss:"skipped", suit:"spades", rank:"4", name:"One And Done",
-    rule:"No artist answers two pages in a row.",
+    rule:"No artist answers two pages in a row.", spaced:true,
     bans:["long-story-short","all-too-well","the-last-great"] },
 
   // ---- HEARTS: devotion ----
@@ -129,7 +129,7 @@ export const DECK = [
   { id:"homecoming", hog:7, miss:"fails", suit:"hearts", rank:"A", name:"Homecoming",
     rule:"Seven of the thirteen on one guest, and nothing wrong all run.", guests:true, pools:["easy","normal"],
     covers:["clean-sheet","ten-in-a-row"], bans:["closed-shelf"] },
-  { id:"long-story-short", miss:"breaks", hog:5, suit:"hearts", rank:"J", name:"Long Story Short",
+  { id:"long-story-short", miss:"breaks", hog:5, streak:5, suit:"hearts", rank:"J", name:"Long Story Short",
     rule:"Five pages in a row answered by the same artist.",
     bans:["one-and-done","closed-shelf"] },
   // Two guests and nobody else covers Quiet Half and Undercard, so it costs at least a Queen.

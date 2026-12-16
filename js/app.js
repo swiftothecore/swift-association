@@ -17397,7 +17397,8 @@ function restoreCorpus() {
 // then hand back a snapshot of what was built. Installing as it goes is deliberate: the
 // derivation leans on songsContainingWord / validSongs / titleSongsForWord, which read the
 // globals themselves, so the corpus has to be live to be measured.
-// `opts.aliases` folds in TITLE_ALIASES (Taylor-specific, so guests pass it false);
+// `opts.aliases` folds in TITLE_ALIASES (Taylor-specific, so guests pass it false), or the table
+// it is handed, which is how the lineup's blend takes hers without the two that name an unreleased song;
 // `opts.buckets` is the rarity threshold set (a guest carries its own, see indexPlayableWords).
 function installCorpus(grouped, words, opts = {}) {
   // New songs or changed lyrics always arrive with a fresh derived cache.
@@ -17489,7 +17490,8 @@ function installCorpus(grouped, words, opts = {}) {
   // nothing once the apostrophe is gone, so it is dropped rather than guessed at. What is left
   // is only the tokens whose flattened spelling can have come from one place.
   for (const flat of spelledPlain) lyricApostrophes.delete(flat);
-  for (const [canonical, aliases] of Object.entries(opts.aliases ? TITLE_ALIASES : {})) {
+  const aliasTable = opts.aliases === true ? TITLE_ALIASES : (opts.aliases || {});
+  for (const [canonical, aliases] of Object.entries(aliasTable)) {
     const song = allSongs.find((s) => s.title === canonical);
     if (!song) { console.warn(`TITLE_ALIASES: no song titled "${canonical}"`); continue; }
     for (const alias of aliases) {
@@ -17793,9 +17795,25 @@ function buildBlend(cats) {
   const was = snapshotCorpus(), wasActive = activeCorpus;
   const { grouped, merged } = buildBlendGrouped(cats);
   blendMerges = merged;
-  const words = [...new Set(cats.flatMap((c) => c.words))].sort();
+  // Her songs keep the names every other mode takes for them ("exile bon iver", "all 10 well"):
+  // the blend holds them under the same titles, so her aliases go with them. Only those whose
+  // song is on the shelf, since blendFiles leaves her unreleased ones out and an alias for a
+  // song that is not there is a warning, not a title.
+  const shelved = new Set(grouped.filter((g) => g.artist === HOME_ARTIST).flatMap((g) => g.songs.map((s) => s.title)));
+  const aliases = Object.fromEntries(Object.entries(TITLE_ALIASES).filter(([title]) => shelved.has(title)));
+  // One prompt per word whatever its case: Taylor's list says "Friday" and "Monday" where
+  // Ariana's and Beyoncé's say "friday" and "monday", and matching ignores case, so keeping both
+  // could deal one run the same page twice (wordSpent compares spellings). The first catalogue's
+  // spelling is kept, which is hers.
+  const seenWord = new Set();
+  const words = cats.flatMap((c) => c.words).filter((w) => {
+    const key = w.toLowerCase();
+    if (seenWord.has(key)) return false;
+    seenWord.add(key);
+    return true;
+  }).sort();
   blendCorpus = installCorpus(grouped, words,
-    { aliases: false, buckets: BLEND_BUCKETS, challengePools: false });
+    { aliases, buckets: BLEND_BUCKETS, challengePools: false });
   applyCorpus(was);
   activeCorpus = wasActive;
   return blendCorpus;
@@ -17852,15 +17870,22 @@ async function installBlendCorpus() {
    Fire and forget by design: nothing awaits it, a failure here is silent, and the real
    fetch error is reported by startLineupRun, which is where a player is actually waiting. */
 function warmBlendCorpus(onDone) {
-  if (blendCorpus || blendBuilding) return;
-  blendBuilding = (async () => {
-    const cats = await fetchBlendCats();
-    await paintedOnce();
-    buildBlend(cats);                // which leaves the live corpus as it found it: the panel is not a run
-  })();
-  blendBuilding
-    .catch(() => { blendCorpus = null; })
-    .finally(() => { blendBuilding = null; if (onDone) onDone(); });
+  if (blendCorpus) return;
+  if (!blendBuilding) {
+    blendBuilding = (async () => {
+      const cats = await fetchBlendCats();
+      await paintedOnce();
+      buildBlend(cats);                // which leaves the live corpus as it found it: the panel is not a run
+    })();
+    blendBuilding
+      .catch(() => { blendCorpus = null; })
+      .finally(() => { blendBuilding = null; });
+  }
+  // Every caller hears when it lands, not only the one that started it. A difficulty tab redraws
+  // the panel while the build is still running, and the new panel's line was asked to wait on a
+  // build that had already been given someone else's callback, so it said "putting every
+  // catalogue on one shelf" for as long as the panel stayed up.
+  if (onDone) blendBuilding.then(onDone, onDone);
 }
 
 /* ---------- The lineup run ----------
@@ -18274,7 +18299,8 @@ function beginLineupRun() {
   // The five are played now, so the next visit at this difficulty is a fresh deal, and the hand
   // is on the board as committed from this page on: quitting a run is not a way to unlose it.
   saveLineupDeal(lineupDiff, null);
-  recordLineupStart(lineupHand);
+  // Not on a no-log run, which the dev panel promises writes nothing (endLineup holds the same).
+  if (!devNoLog) recordLineupStart(lineupHand);
   lineupRunLive = true;
   focusDifficulty = currentMode.id;
   applyInputHints();
@@ -18395,7 +18421,11 @@ function renderLineupNaming() {
   const lead = want === 1
     ? "Name the guest you are sworn to."
     : `Name ${want}. ${swornFirst ? "The first is the one you are sworn to." : "Only their catalogues count."}`;
-  const reach = blendCorpus ? lineupReach(lineupRunPool()) : null;
+  const pool = lineupRunPool();
+  const reach = blendCorpus ? lineupReach(pool) : null;
+  // Counted on the pool the hand will actually be dealt, which both naming cards pull down to
+  // Normal's words on Hard and Ultra, so the key says so rather than naming the difficulty.
+  const reachAt = pool !== (MODES[lineupDiff] || MODES.medium).pool ? `${POOL_LABEL[pool] || pool}'s words` : diffLabel(lineupDiff);
   box.innerHTML = `<p class="lu-name-lead">${escapeHtml(lead)}</p><div class="lu-name-row">` +
     lineupNameable().map((who) => {
       const at = lineupNamed.indexOf(who);
@@ -18405,7 +18435,7 @@ function renderLineupNaming() {
         (at > -1 && want > 1 ? `<span class="lu-who-n">${at + 1}</span>` : "") +
         escapeHtml(who) + (reach ? `<span class="lu-who-reach">${reach[who]}</span>` : "") + `</button>`;
     }).join("") + `</div>` +
-    (reach ? `<p class="lu-name-key">beside each name: how many of the ${TOTAL_ROUNDS} pages they usually turn up on at ${escapeHtml(diffLabel(lineupDiff))}</p>` : "");
+    (reach ? `<p class="lu-name-key">beside each name: how many of the ${TOTAL_ROUNDS} pages they usually turn up on at ${escapeHtml(reachAt)}</p>` : "");
 }
 
 function toggleLineupName(who) {
@@ -18495,7 +18525,11 @@ function paintLineupCuff() {
   const el = document.querySelector("#lineupGoals [data-cuff]");
   if (!el || gameType !== "lineup") { stopLineupCuff(); return; }
   if (roundLocked || !screens.game.classList.contains("active")) { el.textContent = ""; el.classList.remove("is-over"); return; }
-  const left = Number(el.dataset.cuff) - (performance.now() - roundStart) / 1000;
+  // The page turn is not clock time: beginRoundClock stamps the stopwatch afresh once the page is
+  // up, so counting from advanceRound's stamp ran the ten seconds down under the turning sheet
+  // and then jumped them back up. Held full until the clock really starts.
+  const left = roundClockPending ? Number(el.dataset.cuff)
+    : Number(el.dataset.cuff) - (performance.now() - roundStart) / 1000;
   el.textContent = left > 0 ? `${Math.ceil(left)}s` : "over";
   el.classList.toggle("is-over", left <= 0);
 }
@@ -18568,7 +18602,7 @@ function endLineup() {
      that answer only exists until it is written down — ask the board afterwards and every card
      you just won looks like one you had already. Only the cards COMMITTED TO are folded in; a
      card dealt and declined is not a card failed. */
-  const firsts = new Set(lineupRunLive ? recordLineupRun(
+  const firsts = new Set(lineupRunLive && !devNoLog ? recordLineupRun(
     verdict.map(({ card, state }) => ({ id: card.id, won: state === WON })), lineupDiff) : []);
   lineupRunLive = false;
   const goals = verdict.map(({ card, state }) =>
@@ -19665,6 +19699,10 @@ function resetRunState() {
   roundHow = [];
   lineupHand = [];
   lineupHandNames = [];
+  // A card that died on the last answer is held for that page's verdict, and a run quit while
+  // the pen was still circling the pick never drew one, so it would be announced on the first
+  // verdict of the next lineup run, naming a card that hand may not even hold.
+  lineupGone = [];
   // The hand strip lives on the game screen, which is reused by every mode, so it is cleared
   // at the choke point every start path passes through rather than on the way out of a lineup
   // run. beginLineupRun re-renders it straight after, once the run HAS a hand.
@@ -24017,13 +24055,18 @@ function endGuest() {
 // set a run's LENGTH rather than its difficulty, `answer` is a modality (lyric-only is a
 // different game, not a harder one), and seconds:0 is Relaxed's no-clock — the easiest setting
 // on the slider, not the hardest, which is why the clock is bounded from BOTH sides here.
+// The suggestions and the hint budget are read as off on a lyric-only preset, because they are:
+// a sung page offers neither (effectiveDropdown, hintsAllowed), and the form crosses both boxes
+// out. Read as stored, the defaults a fresh form carries (a list and three hints) kept a
+// lyric-only preset off this bar unless the player first went back to titles to clear them.
 function customAtLeastUltra(m) {
   const u = MODES.ultra;
+  const sung = !!m.lyricOnly;
   return m.seconds > 0 && m.seconds <= u.seconds
     && m.pool === u.pool
-    && !m.dropdown
+    && (sung || !m.dropdown)
     && (m.examples || 0) <= u.examples
-    && (m.hintBudget || 0) === 0
+    && (sung || (m.hintBudget || 0) === 0)
     && !!m.noTitle;
 }
 

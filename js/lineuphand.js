@@ -74,6 +74,30 @@ export function arithmetic(cards, ctx = {}) {
   if (pace > 1 && cards.some(c => c.need && Math.ceil((c.within || PAGES) / pace) < c.need)) {
     return "too many artists for that pace";
   }
+  /* Closed Shelf shuts whoever answers FIRST, which only bites in company, so it is derived here
+     rather than listed card by card. Beside a pace it shuts the one artist the pace is waiting
+     on: nobody else may come in until the opener has answered twice, and the opener never can. */
+  const opener = cards.some(c => c.shuts === "first");
+  if (opener && pace > 1) return "the opener is shut before anyone else may come in";
+  /* A streak spends pages the pace's stride needed for somebody new: n artists take 2n - 1 pages
+     at a pace of two, and a streak of s holds s - 2 more of them on one artist. Long Story Short
+     beside The Last Great leaves room for five artists, never Headliners' six. */
+  const streak = Math.max(...cards.map(c => c.streak || 0));
+  if (pace > 1 && streak > 2 && cards.some(c => c.need && !c.within && 2 * c.need - 1 + streak - 2 > PAGES)) {
+    return "too many artists for that pace";
+  }
+  /* One And Done spaces every artist out, a page in two at most, so an artist holding more than
+     half the run has to open it and take every odd page. That artist cannot be the one Closed
+     Shelf shuts, and leaves a window like Opening Act's first five too few pages for anyone else.
+     With the opener shut, whoever is left has to take turns, which takes at least two of them. */
+  if (cards.some(c => c.spaced)) {
+    if (hog * 2 - 1 > PAGES) return "one artist cannot take that many pages here";
+    if (hog * 2 > PAGES && opener) return "that artist has to open the run, and the opener is shut";
+    if (hog * 2 > PAGES && cards.some(c => c.need && c.within && Math.floor(c.within / 2) + 1 < c.need)) {
+      return "too many artists for that spacing";
+    }
+    if (opener && cap < 3) return "too few artists left to take turns";
+  }
   if (ctx.shelf) {
     const shut = new Set();
     if (cards.some(c => c.shuts === "home")) shut.add(ctx.home);
