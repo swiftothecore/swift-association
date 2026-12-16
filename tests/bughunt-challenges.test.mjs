@@ -101,7 +101,7 @@ test("the list of titles that can't be played is not shown under a word that can
     effectiveNoTitle: () => true, effectiveDropdown: () => false, dropdownLate: () => false,
     wordConcealed: false, currentWord: "love", effectiveStrict: () => false,
     titleSongsForWord: () => [{ title: "Love Story" }, { title: "Lover" }],
-    escapeHtml, censor: (s) => s,
+    escapeHtml, censor: (s) => s, gameType: "classic", focusAlbum: null,
   });
   vm.runInContext(`${source("promptWordLegible")}\n${source("renderExcludedNote")}\nrenderExcludedNote();`, ctx);
   assert.equal(note.style.display, "none");

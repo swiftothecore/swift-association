@@ -2372,7 +2372,10 @@ function renderExcludedNote() {
   // or Disappearing Ink curse printed "Love Story, Lover" beneath a scrambled "love". The vanish
   // re-asks when the word goes, so a note shown while it was still up comes down with it.
   if (!promptWordLegible()) { el.style.display = "none"; el.innerHTML = ""; return; }
-  const titles = titleSongsForWord(currentWord, effectiveStrict()).map((s) => s.title);
+  // Album Focus names only the album's own: every other album's songs are off the page anyway,
+  // and listing them crowded the one title the rule really bars behind "+N more".
+  const titles = titleSongsForWord(currentWord, effectiveStrict())
+    .filter((s) => !(gameType === "album" && focusAlbum) || s.album === focusAlbum).map((s) => s.title);
   if (!titles.length) { el.style.display = "none"; el.innerHTML = ""; return; }
   const SHOWN = 3;
   const shown = titles.slice(0, SHOWN)
@@ -19829,7 +19832,9 @@ function foldRunProgress() {
   // Sandboxed modes never fold into difficulty stats. Daily is also skipped: it resumes
   // after a refresh/exit and folds its tally in full at completion (endGame), so folding
   // a partial here would double-count the same rounds once the run is finished.
-  if (gameType === "challenge" || gameType === "album" || gameType === "daily" || gameType === "custom" || gameType === "guest" || gameType === "ruthless" || gameType === "lineup") { runFolded = true; return; }
+  // Album Focus is let through for its catalogue alone (see below): it folds the tally at its
+  // own end like the main game, and its pages wear the first-find ribbon on that promise.
+  if (gameType === "challenge" || gameType === "daily" || gameType === "custom" || gameType === "guest" || gameType === "ruthless" || gameType === "lineup") { runFolded = true; return; }
   runFolded = true;
   // An encore left before its first answer has no page of its own: the carried classic pages
   // were folded at their own end, so this is no Infinite run at all, let alone a DNF of 13.
@@ -19838,7 +19843,9 @@ function foldRunProgress() {
   if (runProgressId && !consumeRunCheckpoint(runProgressId)) return;
   clearRunCheckpoint();
   const partialScore = gameType === "infinite" ? roundResults.length : score;
-  noteUnfinished(partialScore, boardMode());
+  // Album Focus has no board an unfinished run could be noted on (boardMode would name its
+  // borrowed difficulty's), so a quit there keeps only what it found.
+  if (gameType !== "album") noteUnfinished(partialScore, boardMode());
   foldCatalogue(roundResults.map((correct, i) => ({
     correct,
     title: roundSongs[i] || null,
@@ -23739,7 +23746,9 @@ function endAlbumFocus() {
       m: "af-" + album, t: "album", w: won ? 1 : 0,
       d: new Date().toISOString(), tm: runTime,
       ...(verseBonus > 0 ? { v: verseBonus } : {}),
-      ...(hintsUsed > 0 ? { h: 1 } : {}),
+      // How many pages took a hint, as endGame logs it: the take sheet reads a number as the
+      // count, so a flat 1 printed "hint used" on a run that leaned on five.
+      ...(hintsUsed > 0 ? { h: hintsUsed } : {}),
     });
     const tally = foldCatalogue(roundResults.map((correct, i) => ({
       correct,
@@ -26767,6 +26776,13 @@ function advanceRound(options = {}) {
   // updateDropdown — a run with autocomplete off, such as Wrapped Like A Chain's dark side).
   dropdownItems = [];
   activeIndex = -1;
+  // Enter's held tie and an arrow-key pick belong to the page that made them, like the list. Left
+  // over (a held tie settled by clicking a card, or a run quit on one), the hold turned a later
+  // page's timeout into a submission of whatever was in the box whenever it read the same line,
+  // and on a page with no list (Ultra, Lyricist) that resolved nothing and never ended: the clock
+  // sat on 0.0, re-sending the line every tick, until the line was changed.
+  enterHeldFor = "";
+  ddSteered = false;
   suggestionIndex = -1;                        // nothing has been taken off the dropdown on this page yet
   roundClockTotal = 0;                         // and no clock is running until startTimer builds one
   checkWrinkleEgg();                           // 13:13 on the 13th, caught at the page-turn end
@@ -27356,10 +27372,17 @@ function pageTwin(song) {
 function resolveTypedTitle(raw) {
   const key = normalizeTitle(raw || "");
   if (!key) return null;
+  return typedTitleSong(key) || typoTitleSong(key);
+}
+// The song a normalized line names outright, forgiving nothing but spacing: its title, its
+// initials, or its title with the spaces misplaced. The typo step is left out on purpose, since
+// the answer box also asks this of a line its suggestion list has already read.
+function typedTitleSong(key) {
+  if (!key) return null;
   return titleIndex.get(key)
     || acronymSong(key)
     || spacelessIndex.get(key.replace(/ /g, ""))
-    || typoTitleSong(key);
+    || null;
 }
 
 /* A title of ACRONYM_MIN_WORDS or more answers to its initials, the way fans already write
@@ -27641,7 +27664,9 @@ function firstAlphaLetter(title) {
 // shouldn't throw the line away — there, the fix is usually to keep going.
 function softRejectFlash(html, keep) {
   const input = $("songInput");
-  if (!keep) input.value = "";
+  // Setting the value fires no input event, so the gauge under the line is redrawn by hand: it
+  // otherwise went on reading the wiped line (lit notches, or "title barred" naming its song).
+  if (!keep) { input.value = ""; renderVerseMeter(""); }
   dropdownItems = []; activeIndex = -1;
   hideDropdown();
   const el = $("rejectFlash");
@@ -29313,7 +29338,10 @@ function submitAnswer(song, isTimeout) {
   // A clock that runs out on a held tie (enterTieOf) hands in the top match, exactly what that
   // Enter did before ties were held. A last-second Enter must never do worse than it used to,
   // and since a second Enter takes the same card, waiting out the clock gains nothing either.
-  if (isTimeout && !song && enterHeldFor && normalizeTitle($("songInput").value) === enterHeldFor) isTimeout = false;
+  // Only while a list is up to have held it: on a page with none the line would resolve to
+  // nothing, the page would not end, and the clock would re-send it every tick from 0.0.
+  if (isTimeout && !song && enterHeldFor && effectiveDropdown()
+      && normalizeTitle($("songInput").value) === enterHeldFor) isTimeout = false;
 
   // Impostor: a fake page can only be cleared by flagging it. Letting the clock run out means
   // you failed to flag it in time — fatal. (A real page's timeout is a normal miss below.)
@@ -29387,7 +29415,16 @@ function submitAnswer(song, isTimeout) {
         // A tie holds the first Enter (see enterTieOf). Not once an arrow key has chosen a card:
         // that is the player settling the tie themselves.
         const line = normalizeTitle($("songInput").value);
-        const tie = !ddSteered && suggestionIndex === 0 && enterTieOf(dropdownItems, line);
+        // A whole title typed out that the list itself left off (a giveaway struck on Easy, an
+        // off-album or off-limits title) is still the title typed: Enter hands that in, never
+        // the nearest card that merely contains the letters ("Lover" taking "You All Over Me").
+        // Initials name a title as surely as the title does, so they count too: "atw" on an Easy
+        // page for "well" struck All Too Well and handed in Now That We Don't Talk, whose letters
+        // run "...at w...". Read before the tie, which is a question about the cards and so not
+        // one to ask of a line that names a song the list left off.
+        const typedExact = !ddSteered ? typedTitleSong(line) : null;
+        const offList = !!typedExact && !dropdownItems.includes(typedExact);
+        const tie = !offList && !ddSteered && suggestionIndex === 0 && enterTieOf(dropdownItems, line);
         if (tie && enterHeldFor !== line) {
           enterHeldFor = line;
           suggestionIndex = -1;
@@ -29398,11 +29435,8 @@ function submitAnswer(song, isTimeout) {
         }
         enterHeldFor = "";
         song = dropdownItems[suggestionIndex];
-        // A whole title typed out that the list itself left off (a giveaway struck on Easy, an
-        // off-album or off-limits title) is still the title typed: Enter hands that in, never
-        // the nearest card that merely contains the letters ("Lover" taking "You All Over Me").
-        const typedExact = !ddSteered ? titleIndex.get(line) : null;
-        if (typedExact && !dropdownItems.includes(typedExact)) song = pageTwin(typedExact);
+        // Typed, not taken off the list, so Took The Money does not count it as the top card.
+        if (offList) { song = pageTwin(typedExact); suggestionIndex = -1; }
         // A whole title typed out, not a card the arrows chose: the list cannot tell two titles
         // that fold to one key apart, so the twin rule below applies here too.
         else if (!ddSteered && song && song._norm === line) song = pageTwin(song);
@@ -29991,7 +30025,9 @@ function submitAnswer(song, isTimeout) {
   checkpointRunProgress(devNoLog);
 
   // Daily: persist every decided page before showing its verdict. Pages 1-12 resume at the
-  // next word; page 13 is marked settled and finalizes from the snapshot after a reload/quit.
+  // next word; page 13 is marked settled, so a tab killed on its verdict before pagehide ran
+  // still finalizes from the snapshot when the Daily is reopened (a quit or a close finalizes
+  // at once, see runDecided).
   // The key is the seed date captured at start, never a fresh reading of "today" mid-run.
   if (gameType === "daily") {
     const dateStr = dailyRunDate || todayKey();
@@ -30668,6 +30704,11 @@ function unreleasedStrip(named) {
     `<span class="ur-say">${say}</span></div>`;
 }
 
+// Where the verdict's way off leads. The page that decided the run (the thirteenth, or the miss
+// that took Infinite's last life) turns to the results, not to a next page, and says so, as the
+// bonus shelf's last page already names its back cover.
+function verdictNextLabel() { return isGameOver() ? "the results" : "next page"; }
+
 function showCorrectFeedback(song, lyricMatch) {
   resetLyricReveals();
   const fb = $("feedback");
@@ -30743,8 +30784,8 @@ function showCorrectFeedback(song, lyricMatch) {
   // Auto-advance setting on → a countdown + skip; off → a plain "next page" button.
   const auto = settings.autoAdvance;
   const advanceUI = auto
-    ? countdownAdvance("next page", "cd", "skipBtn")
-    : turnSlip("continueBtn");
+    ? countdownAdvance(verdictNextLabel(), "cd", "skipBtn")
+    : turnSlip("continueBtn", verdictNextLabel());
   // Scribbled between the banner and the lyric card, where the eye already is, and above
   // everything that explains the page — it is a margin aside, not part of the verdict.
   const revenge = revengeNote();
@@ -30901,7 +30942,7 @@ function showWrongFeedback(song, isTimeout) {
       : `<div class="vw vw-bad"><p class="vw-say">${verdictMark("bad")}<span class="vw-title">` +
         `<span class="sr-only">your answer, </span>${escapeHtml(censor(song.title))}</span>` +
         ` <span class="vw-verb">never sings</span> ${siblingClause(song, verdictWord())}</p>${waveProof(pageWave(song, false), "vw-proof")}</div>`;
-  fb.innerHTML = verdictMarkup(head, help, turnSlip("continueBtn"));
+  fb.innerHTML = verdictMarkup(head, help, turnSlip("continueBtn", verdictNextLabel()));
   if (close) markSoClose(fb.querySelector(".lyric-card.so-close"), close);
   if (countHits) fillCountDots(fb.querySelector(".vw-count"), countHits,
     { words: bothRuleActive() && bothWords.length > 1 ? bothWords : [currentWord], named: multiPart || [] });
@@ -31428,7 +31469,8 @@ function endGame() {
   if (isInfinite) tallyCells.push({ v: String(score), l: "correct" });
   else if (!tallyHidden) tallyCells.push({ v: String(TOTAL_ROUNDS), l: "pages" });
   if (!tallyHidden) tallyCells.push(...tallyTail(shownTime));
-  setFinalTally(tallyHidden ? "?" : boardScore, tallyCells, isInfinite ? "rounds" : "");
+  // One round is a round: a sudden-death run lost on its first page read "1 rounds".
+  setFinalTally(tallyHidden ? "?" : boardScore, tallyCells, isInfinite ? (roundsSurvived === 1 ? "round" : "rounds") : "");
   // PLAY AGAIN replays this mode (a Daily is one play a day, so it has none); ENCORE rolls a finished
   // classic run on into Infinite, which an Infinite run already is.
   if (!isDaily) paintReplayStamp();
@@ -31601,10 +31643,13 @@ function startStillWanted(t) { return t.run === runProgressId && t.screen === ac
 // The last page has been answered and the run is over, with only the verdict left on screen:
 // page 13's, or the miss that took Infinite's last life. Leaving here is not abandoning a run
 // part-way, so it must not be folded as one (foldRunProgress files it unfinished: no best, no
-// history, no charms). The Daily is left out: it persists its own settled page and finalises
-// it on the way back (see dailyProgressSnapshot).
+// history, no charms). The Daily counts too. Its settled snapshot is only finalised by opening
+// the Daily again, and only the same day: the next day's key prunes it, so a Daily quit or
+// closed on page 13's verdict and not reopened before midnight lost its result and its streak.
+// Only a Daily surrendered to another tab is left alone, since that tab is finishing it.
 function runDecided() {
-  return gameType !== "daily" && roundLocked && round > 0 && roundResults.length === round && isGameOver();
+  if (gameType === "daily" && dailySurrendered) return false;
+  return roundLocked && round > 0 && roundResults.length === round && isGameOver();
 }
 function quitGame() {
   if (!screens.game.classList.contains("active")) return;
