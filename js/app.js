@@ -359,6 +359,9 @@ let infiniteVariant = "3lives"; // "3lives" | "sudden"
 // and infiniteVariant (the dice's "Infinite · sudden death", a Daily, a challenge), and
 // renderStartPickers puts these back on the way home, the way it restores currentMode.
 let pickedGameType = "classic", pickedVariant = "3lives";
+// The same for the difficulty: the Default difficulty setting at launch, then each pick (setMode).
+// null until boot has chosen one, when the last pick saved under DIFF_KEY stands in.
+let pickedMode = null;
 let lives = 0;                  // remaining lives in infinite mode
 const DAILY_PROGRESS_VERSION = 2;
 const DAILY_BRACELET_VERSION = 1;
@@ -7302,8 +7305,13 @@ function deskWallTap(cell, body) {
     }, 180);
     return;
   }
+  // The wall is drawn again, which takes the pressed cell with it. A keyboard press hands focus
+  // to the new cell for the same print, or it falls to <body> and out of the drawer's Tab trap.
+  const hadFocus = document.activeElement === cell;
   renderKeepsakesPage(body);
   hangKeepsakeWall(body.querySelector(".keep-wall"));
+  const again = hadFocus && body.querySelector(`.keep-cell[data-id="${CSS.escape(id)}"]`);
+  if (again) { try { again.focus({ preventScroll: true }); } catch (_) { again.focus(); } }
 }
 const deskHangerTip = (kept) => kept ? "Staying on the desk. Tap to hang it back up" : "Out on the desk today. Tap to keep it there";
 
@@ -8239,7 +8247,8 @@ function buildRewardBoard(m, mLevel, unlocked) {
     albumColors: albumPalette(),
     // The real gate, not the ledger: `mastery` on the tapes:4 challenges is what opens the tier.
     superHard: superHardTierOpen(), superHardLevel: lv("hardmode-unlock"),
-    brutal: CHALLENGES.filter((c) => c.tapes === 4 && c.mastery).map((c) => ({ name: c.name, beaten: !!challengeRecord(c.id).defeated })),
+    // In shelf order, the order "take one on" walks (firstSuperHardChallenge), never authoring order.
+    brutal: byShelf(CHALLENGES.filter((c) => c.tapes === 4 && c.mastery)).map((c) => ({ name: c.name, beaten: !!challengeRecord(c.id).defeated })),
     stickerHints: !!m.unlocked["sticker-hints"], stickerLevel: lv("sticker-hints"), stickersLeft: stickersLeft(), stickerTotal: STICKERS.length,
     secretHints: !!m.unlocked["reveal-hints"], secretLevel: lv("reveal-hints"), secretsLeft: secretCharmsLeft().length > 0,
     earned: all.filter((r) => m.unlocked[r.id]).length, total: all.length,
@@ -14801,9 +14810,6 @@ function renderAlbumFocusPage() {
   // the beaten count it is a footnote to.
   const perfectLine = perfected
     ? `<span class="chall-beaten-perf">perfected ${perfected} of ${STUDIO_ALBUMS.length}</span>` : "";
-  const worn = earnedTitleInk();
-  const wornInk = MAST_INK_BY_SLUG[worn];
-  const inkName = worn === MAST_SHUFFLE ? MAST_SHUFFLE_NAME : wornInk ? wornInk.name : "Brand gold";
   const html =
     `<div class="chall-head">` +
       `<div class="chall-head-l">` +
@@ -14818,12 +14824,7 @@ function renderAlbumFocusPage() {
         // shrunk down, writing the word the ink actually writes. That makes the door and the
         // room the same object, and it demonstrates the reward instead of symbolising it —
         // a rectangle of colour would say an ink was chosen without saying what an ink does.
-        `<button type="button" class="af-pot" id="afInkPot" aria-label="Title ink: ${escapeHtml(inkName)}">` +
-          `<span class="af-pot-chip" aria-hidden="true">` +
-            `${worn === MAST_SHUFFLE ? eraCutFields() : ""}` +
-            `<span class="ink-word">Song</span></span>` +
-          `<span class="af-pot-txt"><b>title ink</b><span class="af-pot-name">${escapeHtml(inkName)}</span></span>` +
-        `</button>` +
+        inkPotHTML(earnedTitleInk()) +
       `</div>` +
       `<span class="chall-beaten">` +
         beatenFigure(beaten, STUDIO_ALBUMS.length) +
@@ -14837,6 +14838,21 @@ function renderAlbumFocusPage() {
   el.querySelectorAll(".af-tile").forEach((b) =>
     b.addEventListener("click", () => selectAlbum(b.dataset.album)));
   $("afInkPot").addEventListener("click", openInkTray);
+}
+
+// The board's ink card, naming the player's own ink. The chip states that ink with its own
+// data-ink, as a tray chip does: left to inherit the body's, it was written in an album's ink on
+// that album's release day (which the masthead wears over every pick) beside a name that said
+// Red or Brand gold, and Era ink's fields lost their knocked-out word.
+function inkPotHTML(worn) {
+  const wornInk = MAST_INK_BY_SLUG[worn];
+  const inkName = worn === MAST_SHUFFLE ? MAST_SHUFFLE_NAME : wornInk ? wornInk.name : "Brand gold";
+  return `<button type="button" class="af-pot" id="afInkPot" aria-label="Title ink: ${escapeHtml(inkName)}">` +
+      `<span class="af-pot-chip" data-ink="${escapeHtml(worn || "brand")}" aria-hidden="true">` +
+        `${worn === MAST_SHUFFLE ? eraCutFields() : ""}` +
+        `<span class="ink-word">Song</span></span>` +
+      `<span class="af-pot-txt"><b>title ink</b><span class="af-pot-name">${escapeHtml(inkName)}</span></span>` +
+    `</button>`;
 }
 
 function selectAlbum(album) {
@@ -18737,7 +18753,7 @@ function indexPlayableWords(cfg = TAYLOR_BUCKETS) {
 /* ---------- Difficulty ---------- */
 function setMode(id) {
   if (!MODES[id]) return;
-  currentMode = MODES[id];
+  currentMode = pickedMode = MODES[id];
   try { localStorage.setItem(DIFF_KEY, id); } catch (e) { /* ignore */ }
   renderModePicker();
   refreshStartBoard();
@@ -18981,11 +18997,10 @@ function renderStartPickers() {
   // resetRunState, and the masthead goes on quoting a randomiser-dealt preset's pages and clock
   // over the working copy that the Custom row (and Start) are actually showing.
   customPreset = null;
-  // A daily game forces currentMode to Normal without persisting; restore the
-  // player's preference (a fixed default-difficulty setting, else their last pick).
-  currentMode = (settings.defaultDifficulty !== "last" && MODES[settings.defaultDifficulty])
-    ? MODES[settings.defaultDifficulty]
-    : loadMode();
+  // A daily game forces currentMode to Normal without persisting; restore the front page's own
+  // pick. The Default difficulty setting is applied once, at launch (it says "on launch"), and
+  // not on every return to the desk: that put Hard back over the Easy the player had just tapped.
+  currentMode = pickedMode || loadMode();
   if (firstDeskOn()) { gameType = "classic"; currentMode = MODES.relaxed; }
   applyFirstDesk();
   renderTypePicker();
@@ -31740,6 +31755,7 @@ function promptSignOnce(after) {
     if (v) { settings.playerName = setPlayerName(v); checkPianoEgg(v); }   // keep the in-memory settings in sync (Settings panel reads it)
     nameDiv.style.display = "none";
     after();
+    if (eraAfterSign) { eraAfterSign = false; showAskEra(); }   // the era card that waited for the name
   };
   $("saveNameBtn").onclick = save;
   $("nameInput").onkeydown = (e) => { if (e.key === "Enter") save(); };
@@ -33682,15 +33698,7 @@ function renderSettingsBody() {
   // Every control re-renders the whole body, which throws focus back to <body>. Note
   // where it was so a keyboard can tick three boxes in a row without re-Tabbing.
   const was = document.activeElement;
-  const d = (was && was.dataset) || {};
-  // eraPick is compared against undefined, not truthiness: "" is the "no favourite" chip.
-  const wasSel = d.coverSticker ? `[data-cover-sticker="${CSS.escape(d.coverSticker)}"]`
-    : d.toggle ? `[data-toggle="${CSS.escape(d.toggle)}"]`
-    : d.choice ? `[data-choice="${CSS.escape(d.choice)}"][data-val="${CSS.escape(d.val)}"]`
-    : d.eraPick !== undefined ? `[data-era-pick="${CSS.escape(d.eraPick)}"]`
-    : d.select ? `[data-select="${CSS.escape(d.select)}"]`
-    : d.countdown ? `[data-countdown="${CSS.escape(d.countdown)}"]`
-    : null;
+  const wasSel = settingsFocusSelector((was && was.dataset) || {});
   $("settingsBody").innerHTML = settingsPanels().map((p) =>
     `<div class="set-panel" id="set-panel-${p.id}" role="tabpanel" aria-labelledby="set-tab-${p.id}"` +
     `${p.id === settingsPanel ? "" : " hidden"}>${panels[p.id]}</div>`
@@ -33703,6 +33711,19 @@ function renderSettingsBody() {
     const back = $("settingsBody").querySelector(wasSel);
     if (back) { try { back.focus({ preventScroll: true }); } catch (_) { back.focus(); } }
   }
+}
+
+// The control a re-render should hand focus back to, found again by its data attributes.
+// eraPick is compared against undefined, not truthiness: "" is the "no favourite" chip.
+function settingsFocusSelector(d) {
+  return d.coverSticker ? `[data-cover-sticker="${CSS.escape(d.coverSticker)}"]`
+    : d.toggle ? `[data-toggle="${CSS.escape(d.toggle)}"]`
+    : d.choice ? `[data-choice="${CSS.escape(d.choice)}"][data-val="${CSS.escape(d.val)}"]`
+    : d.eraPick !== undefined ? `[data-era-pick="${CSS.escape(d.eraPick)}"]`
+    : d.select ? `[data-select="${CSS.escape(d.select)}"]`
+    : d.countdown ? `[data-countdown="${CSS.escape(d.countdown)}"]`
+    : d.deskProp ? `[data-desk-prop="${CSS.escape(d.deskProp)}"]`
+    : null;
 }
 
 let dangerTimer = null;
@@ -33746,20 +33767,7 @@ function wireSettingsBody() {
       if (!hintsAllowed()) $("hintBtn").classList.remove("urge");
       applyInputHints();
     }
-    if (disablingDailySeal && !settings.hideDailyScore) {
-      if (revealHeldDaily) revealDailyResult(dailyRunDate || todayKey(), { refreshShare: true });
-      // Turning the seal off exposes every saved score, not only the one whose page is open:
-      // the calendar, the pass and the front page all print them from here on. Record each
-      // reveal so turning the preference back on cannot pretend any of them stayed secret.
-      // Every played day rather than dailyRunDate, which is whatever Daily was last drawn and
-      // can be days old by now.
-      Object.keys(dailyPlayedDates()).forEach((day) => {
-        const saved = loadDailyResult(day);
-        if (saved && saved.revealed !== true) saveDailyResult(day, { ...saved, revealed: true });
-      });
-      releaseSealedDailyCharms();
-      renderDailyButtonState();
-    }
+    if (disablingDailySeal && !settings.hideDailyScore) releaseDailySeal(revealHeldDaily);
   }));
   body.querySelectorAll("[data-choice]").forEach((b) => b.addEventListener("click", () => {
     // Custom opens on the desk as it already stands, so the first tick changes one thing.
@@ -33836,6 +33844,23 @@ function wireSettingsBody() {
   body.querySelectorAll(".led-row[data-danger]").forEach((r) => r.addEventListener("click", () => armDanger(r)));
 }
 
+// The Daily seal coming off, by its own switch or by the Settings void putting it back to its
+// default. `revealHeld` opens the sealed result on screen, read before the setting changed.
+function releaseDailySeal(revealHeld) {
+  if (revealHeld) revealDailyResult(dailyRunDate || todayKey(), { refreshShare: true });
+  // Turning the seal off exposes every saved score, not only the one whose page is open:
+  // the calendar, the pass and the front page all print them from here on. Record each
+  // reveal so turning the preference back on cannot pretend any of them stayed secret.
+  // Every played day rather than dailyRunDate, which is whatever Daily was last drawn and
+  // can be days old by now.
+  Object.keys(dailyPlayedDates()).forEach((day) => {
+    const saved = loadDailyResult(day);
+    if (saved && saved.revealed !== true) saveDailyResult(day, { ...saved, revealed: true });
+  });
+  releaseSealedDailyCharms();
+  renderDailyButtonState();
+}
+
 // Each line needs a second confirming tap within 3s before it fires. The first tap
 // presses the stamp and turns the VOID column into the confirm prompt, so the words
 // change in the column the eye is already on. Disarming (a timeout, or arming another
@@ -33868,6 +33893,9 @@ function performDanger(which) {
   else if (which === "tally") resetTally();
   else if (which === "daily") resetDaily();
   else if (which === "settings") {
+    // The seal goes back to its default (off), which has to do what switching it off does.
+    const sealWasOn = !!settings.hideDailyScore;
+    const revealHeld = sealWasOn && dailyResultIsSealed();
     // Reset preferences, not identity or first-impression history. These fields grew
     // after the original reset, which only knew about the signature and last game type.
     const identity = Object.fromEntries([
@@ -33877,9 +33905,20 @@ function performDanger(which) {
     settings = { ...DEFAULT_SETTINGS, ...identity };
     saveSettings(settings);
     applySettings();
+    if (sealWasOn && !settings.hideDailyScore) releaseDailySeal(revealHeld);
   }
+  // The Daily ticket on the front page prints the day's result, its streak and its seal, and
+  // refreshStartBoard below only redraws the best line beside it.
+  if (which === "daily") renderDailyButtonState();
   // A page open under the modal is redrawn off what is left, not left showing the voided data.
-  if ((which === "hof" || which === "daily") && screens.records.classList.contains("active")) renderRecordsPage();
+  if ((which === "hof" || which === "daily" || which === "settings") && screens.records.classList.contains("active")) renderRecordsPage();
+  if (which === "settings") {
+    // The reset takes the Mastery picks and the title ink back to their defaults, and the body
+    // already wears them; the pages that print those picks as chosen are drawn again with it.
+    if (screens.mastery.classList.contains("active")) renderMasteryPage();
+    if (screens.inktray.classList.contains("active")) renderInkTrayPage();
+    if (screens.albumfocus.classList.contains("active")) renderAlbumFocusPage();
+  }
   if (which === "tally" && screens.songbook.classList.contains("active")) renderSongbook();
   refreshStartBoard();
   renderSettingsBody();   // clears armed states and re-reads any reset data
@@ -36383,11 +36422,22 @@ function maybeAskEra() {
   const delay = animInstant() ? 0 : 900 * (animScale() || 1);
   setTimeout(showAskEra, delay);
 }
+let eraAfterSign = false;   // the era card stood down for the sign prompt, and comes up once it is answered
 function showAskEra(force) {
   if (!force && !screens.results.classList.contains("active")) return;   // they navigated away — skip
   // Marked on show, a one-time invitation answered or not, and not a moment before: marked when
   // it was queued, a player who left the results page inside the delay lost it for good.
   if (!force && coachmarkSeen("askEra")) return;   // a second run's queued ask, already shown
+  if (!force) {
+    // Never over the sign-your-notebook line: the card takes focus out of the name being typed,
+    // and the next space or Enter picks the first era for them. It waits for the name.
+    const sign = $("namePrompt");
+    if (sign && sign.style.display !== "none") { eraAfterSign = true; return; }
+    // Nor over a dialog opened in the meantime (the drawer from a new-polaroid chip, Settings):
+    // it would sit on top of it, and closing it would let the page under the drawer scroll.
+    // Not marked, so a later result asks again.
+    if (document.querySelector("#settingsModal.open, #keepsakesModal.open, #songModal.open, #customModal.open")) return;
+  }
   markCoachmark("askEra");
   firstRunEra = settings.favouriteAlbum || "";
   showOnboardingOverlay();
@@ -41112,7 +41162,9 @@ async function init() {
   migrateRecordsFromStats();   // seed records from pre-existing stats once, before any game runs
   seedRandomFromBoards();      // backfill the randomiser's ledger from play history, once
   console.log("%c♡ written in the margins · 13 pages of you ♡", "font-size:14px;color:#a9791f;font-family:cursive;");
-  currentMode = loadMode();
+  // Default difficulty on launch (or restore the last one picked), kept as the front page's pick.
+  currentMode = pickedMode = (settings.defaultDifficulty !== "last" && MODES[settings.defaultDifficulty])
+    ? MODES[settings.defaultDifficulty] : loadMode();
   // Default game type on launch (or restore the last one clicked).
   gameType = GAME_TYPES.includes(settings.defaultGameType) ? settings.defaultGameType
            : (GAME_TYPES.includes(settings.lastGameType) ? settings.lastGameType : "classic");

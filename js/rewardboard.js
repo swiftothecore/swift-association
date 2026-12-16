@@ -261,7 +261,9 @@ function paperFan(D) {
   const n = slots.length;
   const fan = fanAngles(n, open ? slots.findIndex((p) => p.id === D.wear.paper) : -1);
   const strips = slots.map((p, i) => {
-    const worn = open && D.wear.paper === p.id;
+    // Plain paper is owned from the start, so it is worn (and pressed) with the fan still shut,
+    // the way the plain tape roll and the star trinket are.
+    const worn = (open || !p.rid) && D.wear.paper === p.id;
     const a = !open ? 38 + i * 0.9 : fan[i];
     const inner = `<span class="pf-name">${esc(PAPER_LABEL[p.paper] || p.name)}</span><span class="pf-hole"></span>`;
     const z = !open ? n - i : worn ? 20 : i + 1;

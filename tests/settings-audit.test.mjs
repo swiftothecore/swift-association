@@ -21,6 +21,8 @@ test("resetting preferences preserves identity and learned onboarding while rest
   const context = vm.createContext({
     DEFAULT_SETTINGS, settings: { ...DEFAULT_SETTINGS, ...identity, theme: "dark", countdownSecs: 8 },
     settingsOverRun: () => false, saveSettings() {}, applySettings() {}, refreshStartBoard() {}, renderSettingsBody() {},
+    // The reset redraws whichever of these pages is open under the modal; none is here.
+    screens: new Proxy({}, { get: () => ({ classList: { contains: () => false } }) }),
   });
   vm.runInContext(source(app, "performDanger") + '\nperformDanger("settings");', context);
   for (const [key, value] of Object.entries(identity)) assert.deepEqual(context.settings[key], value, key);

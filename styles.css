@@ -8128,11 +8128,11 @@
      So the knockout goes the OTHER way from the page: cream out of dark fields by day, ink out
      of pale fields by night. Reading --ink or --paper here would get it exactly backwards. */
   .ink-sw[data-ink="shuffle"],
-  body[data-ink="shuffle"] .af-pot-chip { --era-cut: #fbf6ea; }
+  .af-pot-chip[data-ink="shuffle"] { --era-cut: #fbf6ea; }
   :root[data-theme="dark"] .ink-sw[data-ink="shuffle"],
-  :root[data-theme="dark"] body[data-ink="shuffle"] .af-pot-chip { --era-cut: #2b2722; }
+  :root[data-theme="dark"] .af-pot-chip[data-ink="shuffle"] { --era-cut: #2b2722; }
   .ink-sw[data-ink="shuffle"] .ink-word,
-  body[data-ink="shuffle"] .af-pot-chip .ink-word { color: var(--era-cut); }
+  .af-pot-chip[data-ink="shuffle"] .ink-word { color: var(--era-cut); }
   .ink-sw-nm { font-family: var(--type); font-size: calc(8.5px + var(--text-size-adjust)); letter-spacing: 0.03em; color: var(--ink-soft); text-align: center; }
   .ink-sw-col.active .ink-sw-nm { color: var(--ink); }
   /* background-COLOR for the same reason as .af-pot-chip above. */

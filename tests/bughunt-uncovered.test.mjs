@@ -1,0 +1,230 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import vm from "node:vm";
+import { rewardBoardHTML } from "../js/rewardboard.js";
+import { CHALLENGES, byShelf } from "../js/config.js";
+
+const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+function source(name) {
+  const found = app.match(new RegExp(`function ${name}\\([^]*?\\n}`));
+  assert.ok(found, `missing ${name}`);
+  return found[0];
+}
+const classes = (...on) => ({ classList: { contains: (c) => on.includes(c) } });
+const CSSstub = { escape: (s) => String(s) };
+
+/* ---------- The reward board ---------- */
+
+function boardD(over = {}) {
+  return {
+    issued: true, level: 2, dates: {}, has: () => false,
+    wear: { tape: "", paper: "", trinket: "", button: "", label: "" },
+    RANDOM: "random", albumColors: {}, superHard: false, superHardLevel: 6, brutal: [],
+    stickerHints: false, stickerLevel: 8, stickersLeft: [], stickerTotal: 1,
+    secretHints: false, secretLevel: 9, secretsLeft: false, earned: 0, total: 1,
+    miniButton: () => "", decemberSnow: true, december: false, nowButton: () => "", arrow: "",
+    ...over,
+  };
+}
+
+test("the plain paper strip says it is pressed while it is the paper in use, fan shut or open", () => {
+  const strip = (html) => html.match(/<button[^>]*data-reward-reset="paper"[^>]*>/)[0];
+  assert.match(strip(rewardBoardHTML(boardD())), /aria-pressed="true"/);
+  // Still true once the set is open, and false when another stock is worn.
+  assert.match(strip(rewardBoardHTML(boardD({ has: () => true }))), /aria-pressed="true"/);
+  const other = boardD({ has: () => true });
+  other.wear.paper = "manila";
+  assert.match(strip(rewardBoardHTML(other)), /aria-pressed="false"/);
+});
+
+test("the super-hard tape lists its tracks in shelf order, the order 'take one on' walks", () => {
+  let D = null;
+  const ctx = vm.createContext({
+    MASTERY_REWARDS: [], MASTERY_REWARD_BY_ID: {}, CHALLENGES, byShelf,
+    rewardBoardHTML: (d) => { D = d; return ""; },
+    settings: {}, masteryStampDates: () => ({}), albumPalette: () => ({}), superHardTierOpen: () => true,
+    challengeRecord: () => ({}), stickersLeft: () => 0, STICKERS: [], secretCharmsLeft: () => [],
+    finishAttrs: () => "", ctaContentHTML: () => "", wornFinish: () => "", isDecember: () => false,
+    todayKey: () => "2026-12-16", ctaPreviewHTML: () => "", activeCtaLabel: () => "", activeButtonFinish: () => "",
+    CTA_ARROW: "", COSMETIC_RANDOM: "random",
+  });
+  vm.runInContext(source("buildRewardBoard"), ctx);
+  vm.runInContext("buildRewardBoard({ unlocked: {} }, 6, true)", ctx);
+  const shelf = byShelf(CHALLENGES.filter((c) => c.tapes === 4 && c.mastery)).map((c) => c.name);
+  assert.deepEqual(D.brutal.map((t) => t.name), shelf);
+  assert.notDeepEqual(shelf, CHALLENGES.filter((c) => c.tapes === 4 && c.mastery).map((c) => c.name),
+    "the fixture should still tell shelf order from authoring order");
+});
+
+/* ---------- Default difficulty ---------- */
+
+test("Default difficulty applies at launch, and a pick made on the desk survives the trip home", () => {
+  const MODES = { easy: { id: "easy" }, medium: { id: "medium" }, hard: { id: "hard" }, relaxed: { id: "relaxed" } };
+  const stored = { id: "medium" };
+  const ctx = vm.createContext({
+    MODES, GAME_TYPES: ["classic"], pickedGameType: "classic", pickedVariant: "3lives", pickedMode: null,
+    settings: { defaultDifficulty: "hard" }, bonusEnded: false, localStorage: { setItem: (_, id) => { stored.id = id; } },
+    loadMode: () => MODES[stored.id], DIFF_KEY: "d", firstDeskOn: () => false,
+    restoreCorpus() {}, applyFirstDesk() {}, renderTypePicker() {}, renderVariantPicker() {}, applyTypeLayout() {},
+    renderModePicker() {}, refreshStartBoard() {}, renderDailyButtonState() {}, renderAnniversaryNote() {},
+  });
+  vm.runInContext(`var currentMode, gameType, infiniteVariant, challengeDark, customPreset;\n${source("setMode")}\n${source("renderStartPickers")}`, ctx);
+  // Boot, as the launch block sets it.
+  const boot = app.match(/currentMode = pickedMode = \(settings\.defaultDifficulty[^;]*;/);
+  assert.ok(boot, "the launch block no longer seeds pickedMode from the setting");
+  vm.runInContext(boot[0] + "\nrenderStartPickers();", ctx);
+  assert.equal(vm.runInContext("currentMode.id", ctx), "hard");
+  // The player taps Easy, plays (a Daily forces Normal), and comes back to the desk.
+  vm.runInContext("setMode('easy'); currentMode = MODES.medium; renderStartPickers();", ctx);
+  assert.equal(vm.runInContext("currentMode.id", ctx), "easy");
+});
+
+/* ---------- Settings panel ---------- */
+
+test("ticking a Custom desk object keeps keyboard focus on that object's box", () => {
+  const ctx = vm.createContext({ CSS: CSSstub });
+  vm.runInContext(source("settingsFocusSelector"), ctx);
+  ctx.d = { deskProp: "mug" };
+  assert.equal(vm.runInContext("settingsFocusSelector(d)", ctx), '[data-desk-prop="mug"]');
+  ctx.d = { toggle: "sparkles" };
+  assert.equal(vm.runInContext("settingsFocusSelector(d)", ctx), '[data-toggle="sparkles"]');
+});
+
+function dangerCtx(over = {}) {
+  const calls = [];
+  const rec = (name) => (...a) => { calls.push(name); };
+  const ctx = vm.createContext({
+    calls, settingsOverRun: () => false, DEFAULT_SETTINGS: { hideDailyScore: false, masteryTape: "", theme: "light" },
+    settings: { hideDailyScore: false, masteryTape: "dots", theme: "dark" },
+    screens: { records: classes(), songbook: classes(), achievements: classes(), mastery: classes(), inktray: classes(), albumfocus: classes() },
+    resetRecords: rec("resetRecords"), resetStatsAll: rec("resetStatsAll"), resetTally: rec("resetTally"),
+    resetDaily: rec("resetDaily"), saveSettings: rec("saveSettings"), applySettings: rec("applySettings"),
+    renderRecordsPage: rec("renderRecordsPage"), renderSongbook: rec("renderSongbook"),
+    refreshStartBoard: rec("refreshStartBoard"), renderSettingsBody: rec("renderSettingsBody"),
+    renderDailyButtonState: rec("renderDailyButtonState"), releaseSealedDailyCharms: rec("releaseSealedDailyCharms"),
+    renderMasteryPage: rec("renderMasteryPage"), renderInkTrayPage: rec("renderInkTrayPage"),
+    renderAlbumFocusPage: rec("renderAlbumFocusPage"),
+    revealDailyResult: (day) => calls.push("reveal:" + day), dailyResultIsSealed: () => false,
+    dailyPlayedDates: () => ({}), loadDailyResult: () => null, saveDailyResult: rec("saveDailyResult"),
+    todayKey: () => "2026-12-16", dailyRunDate: null,
+    ...over,
+  });
+  vm.runInContext(`${source("releaseDailySeal")}\n${source("performDanger")}`, ctx);
+  return ctx;
+}
+
+test("voiding the Daily redraws the front page's Daily ticket", () => {
+  const ctx = dangerCtx();
+  vm.runInContext("performDanger('daily')", ctx);
+  assert.ok(ctx.calls.includes("resetDaily"));
+  assert.ok(ctx.calls.includes("renderDailyButtonState"), "the ticket kept printing the voided result");
+});
+
+test("voiding Settings with the Daily seal on releases the seal the way its switch does", () => {
+  const saved = { "2026-12-15": { score: 9, revealed: false, held: ["x"] } };
+  const ctx = dangerCtx({
+    settings: { hideDailyScore: true },
+    dailyResultIsSealed: () => ctx.settings.hideDailyScore === true,
+    dailyPlayedDates: () => ({ "2026-12-15": true }),
+    loadDailyResult: (d) => saved[d],
+    saveDailyResult: (d, v) => { saved[d] = v; },
+  });
+  vm.runInContext("performDanger('settings')", ctx);
+  assert.equal(ctx.settings.hideDailyScore, false);
+  assert.equal(saved["2026-12-15"].revealed, true, "a day shown by the reset could be re-sealed later");
+  assert.ok(ctx.calls.includes("releaseSealedDailyCharms"), "held charms stayed held");
+  assert.ok(ctx.calls.includes("reveal:2026-12-16"), "the sealed result on screen stayed sealed");
+  assert.ok(ctx.calls.includes("renderDailyButtonState"));
+});
+
+test("voiding Settings redraws an open Mastery, ink tray or Album Focus page with the defaults", () => {
+  for (const [screen, render] of [["mastery", "renderMasteryPage"], ["inktray", "renderInkTrayPage"], ["albumfocus", "renderAlbumFocusPage"]]) {
+    const ctx = dangerCtx();
+    ctx.screens[screen] = classes("active");
+    vm.runInContext("performDanger('settings')", ctx);
+    assert.ok(ctx.calls.includes(render), `${screen} kept showing the reset picks`);
+  }
+});
+
+/* ---------- The keepsakes wall ---------- */
+
+test("keeping a print on the desk from the keyboard leaves focus on that print", () => {
+  const made = [];
+  const cell = (id) => {
+    const c = { dataset: { id, state: "earned" }, querySelector: () => null, focused: false };
+    c.focus = () => { c.focused = true; ctx.document.activeElement = c; };
+    return c;
+  };
+  const old = cell("p3");
+  const body = {
+    querySelector: (sel) => {
+      if (sel === ".keep-wall") return {};
+      const m = sel.match(/data-id="([^"]+)"/);
+      return m ? made.find((c) => c.dataset.id === m[1]) : null;
+    },
+  };
+  const ctx = vm.createContext({
+    document: { activeElement: old }, CSS: CSSstub, setTimeout,
+    deskNow: () => ({ id: "p1", kept: null, phase: "ready" }), loadDeskPrint: () => ({}), saveDeskPrint() {},
+    todayKey: () => "2026-12-16", renderDeskPrint() {}, deskOpenOnClose: false, deskHangerSVG: () => "",
+    hangKeepsakeWall() {},
+    renderKeepsakesPage: () => { ctx.document.activeElement = null; made.length = 0; made.push(cell("p1"), cell("p3")); },
+  });
+  vm.runInContext(source("deskWallTap"), ctx);
+  ctx.old = old; ctx.body = body;
+  vm.runInContext("deskWallTap(old, body)", ctx);
+  assert.equal(ctx.document.activeElement, made[1], "focus fell out of the drawer with the old cell");
+});
+
+/* ---------- The era card ---------- */
+
+function eraCtx(over = {}) {
+  const shown = [];
+  const ctx = vm.createContext({
+    shown, screens: { results: classes("active") }, settings: { favouriteAlbum: "" },
+    coachmarkSeen: () => false, markCoachmark: (id) => shown.push("mark:" + id),
+    showOnboardingOverlay: () => shown.push("overlay"), renderEra: () => shown.push("era"),
+    firstRunEra: "", document: { querySelector: () => null },
+    $: () => ({ style: { display: "none" } }),
+    ...over,
+  });
+  vm.runInContext(`let eraAfterSign = false;\n${source("showAskEra")}`, ctx);
+  return ctx;
+}
+
+test("the era card waits while the sign-your-notebook line is up, and comes once the name is in", () => {
+  const sign = { style: { display: "" } };
+  const ctx = eraCtx({ $: (id) => (id === "namePrompt" ? sign : null) });
+  vm.runInContext("showAskEra()", ctx);
+  assert.deepEqual(ctx.shown, [], "the card took focus out of the name being typed");
+  assert.equal(vm.runInContext("eraAfterSign", ctx), true);
+  sign.style.display = "none";
+  vm.runInContext("showAskEra()", ctx);
+  assert.deepEqual(ctx.shown, ["mark:askEra", "overlay", "era"]);
+  // promptSignOnce's save brings the waiting card up.
+  assert.match(source("promptSignOnce"), /if \(eraAfterSign\) \{ eraAfterSign = false; showAskEra\(\); \}/);
+});
+
+test("the era card does not open over the keepsakes drawer or Settings, and is not spent doing so", () => {
+  const ctx = eraCtx({ document: { querySelector: (sel) => (/#keepsakesModal\.open/.test(sel) ? {} : null) } });
+  vm.runInContext("showAskEra()", ctx);
+  assert.deepEqual(ctx.shown, []);
+});
+
+/* ---------- The Album Focus ink card ---------- */
+
+test("the Album Focus ink card's chip states the player's own ink, not the day's", () => {
+  const ctx = vm.createContext({
+    MAST_INK_BY_SLUG: { red: { name: "Red" } }, MAST_SHUFFLE: "shuffle", MAST_SHUFFLE_NAME: "Era ink",
+    escapeHtml: (s) => String(s), eraCutFields: () => "<span class=\"era-cut\"></span>",
+  });
+  vm.runInContext(source("inkPotHTML"), ctx);
+  assert.match(vm.runInContext("inkPotHTML('red')", ctx), /class="af-pot-chip" data-ink="red"/);
+  assert.match(vm.runInContext("inkPotHTML('')", ctx), /class="af-pot-chip" data-ink="brand"/);
+  assert.match(vm.runInContext("inkPotHTML('shuffle')", ctx), /data-ink="shuffle"[^>]*><span class="era-cut">/);
+  // Era ink's knockout is keyed on the chip's own ink, not on whatever the body wears today.
+  assert.doesNotMatch(css, /body\[data-ink="shuffle"\] \.af-pot-chip/);
+  assert.match(css, /\.af-pot-chip\[data-ink="shuffle"\] \.ink-word \{ color: var\(--era-cut\); \}/);
+});
