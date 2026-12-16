@@ -2556,8 +2556,16 @@ if (location.pathname.endsWith('/index.html')) {
       if (!got || got.sel !== sel || (p[2] === "day" && !today)) return;
       try {
         if (kind === "attrs") {
-          for (var name in got.attrs) {
-            if (got.attrs[name] === null) el.removeAttribute(name); else el.setAttribute(name, got.attrs[name]);
+          // A kept attribute that was dated when the copy was made (the masthead ink on a
+          // release day) goes back to the player's own on any later day.
+          var attrs = got.attrs;
+          if (!today && got.plain) {
+            attrs = {};
+            for (var was in got.attrs) attrs[was] = got.attrs[was];
+            for (var own in got.plain) attrs[own] = got.plain[own];
+          }
+          for (var name in attrs) {
+            if (attrs[name] === null) el.removeAttribute(name); else el.setAttribute(name, attrs[name]);
           }
         } else if (kind === "props") {
           for (var prop in got.props) if (got.props[prop]) el.style.setProperty(prop, got.props[prop]);

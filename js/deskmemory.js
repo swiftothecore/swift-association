@@ -86,17 +86,25 @@ function strip(el) {
 
 // fresh: { selector: () => html } for a part whose next load should not repeat this one (the
 // coffee's raft of bubbles, which is a new gathering on every load).
-export function rememberDesk({ fresh = {} } = {}) {
+// undated: { selector: { attribute: value } } for a "keep" part whose attribute is dated today
+// (the masthead's ink on a release day): the value it goes back to on any other day, laid when
+// the copy is read on a later day.
+export function rememberDesk({ fresh = {}, undated = {} } = {}) {
   const boot = window.__deskBoot;
   if (!boot) return "no boot";
   const memo = { v: 1, view: boot.view(), day: settingsTodayKey(), parts: [], snow: snowPictures() };
-  boot.parts.forEach(([sel, kind, , ready], i) => {
+  boot.parts.forEach(([sel, kind, tier, ready], i) => {
     const el = document.querySelector(sel);
     if (!el) return;
     const part = { sel };
     if (kind === "attrs") {
       part.attrs = {};
       for (const name of ready.split(" ")) part.attrs[name] = el.getAttribute(name);
+      const plain = tier === "keep" && undated[sel];
+      if (plain) {
+        part.plain = {};
+        for (const name of Object.keys(plain)) if (name in part.attrs) part.plain[name] = plain[name];
+      }
     } else if (kind === "props") {
       part.props = {};
       for (const name of ready.split(" ")) part.props[name] = el.style.getPropertyValue(name) || null;

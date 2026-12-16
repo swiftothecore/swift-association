@@ -994,7 +994,13 @@ function deskAtRest() {
 }
 function rememberDeskNow() {
   if (!deskAtRest()) return null;
-  return rememberDesk({ fresh: { ".di-mug .mg-bubbles": freshMugRaft } });
+  // The masthead ink is a dated surface on a release day but is kept on any day, so the copy also
+  // carries the player's own ink, which is what a later day lays (see "keep" in index.html).
+  const own = ownTitleInk();
+  return rememberDesk({
+    fresh: { ".di-mug .mg-bubbles": freshMugRaft },
+    undated: { body: { "data-ink": own || null, "data-gild": inkGilded(own) ? "leaf" : null } },
+  });
 }
 function rememberDeskSoon() {
   clearTimeout(deskMemoryTimer);
@@ -1400,11 +1406,11 @@ function freezeFlipPalette(src, flip, incoming = false) {
 // cloneNode copies markup, not the whole rendered state. Preserve the live values that can be
 // visible on a turning page, especially a scrolled challenge list or Ruthless lyric stream.
 // The source and copy stay structurally identical, so corresponding nodes pair by tree order,
-// less the streak's in-flight scraps, which settleFlipStreak has already taken off the copy.
+// less the streak's in-flight scraps and the whale, which settleFlipStreak has already taken off the copy.
 // Paired with them still counted, every node after the tally answered to its neighbour a few
 // places on, and a scrolled list or a typed answer turned away showing the wrong thing.
 function copyFlipRuntimeState(src, flip) {
-  const sources = [src, ...[...src.querySelectorAll("*")].filter((n) => !n.closest(FLIP_STREAK_SCRAPS))];
+  const sources = [src, ...[...src.querySelectorAll("*")].filter((n) => !n.closest(FLIP_LEFT_BEHIND))];
   const copies = [flip, ...flip.querySelectorAll("*")];
   sources.forEach((node, i) => {
     const copy = copies[i];
@@ -1479,10 +1485,14 @@ function syncFlipAnimations(sources, copies) {
 // numeral kick and any in-flight scraps start again when the clone is inserted into the DOM.
 // Keep the settled tally itself, but remove the one-shot motion from the visual copy.
 const FLIP_STREAK_SCRAPS = ".streak-bit, .streak-fall";
+// What the copy leaves behind altogether: the streak's scraps, and the whale. The whale's visit
+// is mounted on the play page and outlives the turn on purpose, so a copy of the page took a
+// second tail along with it, which swung down through the top edge with the turning sheet.
+const FLIP_LEFT_BEHIND = `${FLIP_STREAK_SCRAPS}, .whale-egg`;
 function settleFlipStreak(flip) {
   const mark = flip.querySelector(".streak-mark");
   if (mark) mark.classList.remove("is-kick");
-  flip.querySelectorAll(FLIP_STREAK_SCRAPS).forEach((el) => el.remove());
+  flip.querySelectorAll(FLIP_LEFT_BEHIND).forEach((el) => el.remove());
 }
 
 function positionFlipSheet(flip, at) {
@@ -14843,8 +14853,11 @@ function dayInkFor(dateKey) {
   return hit ? MAST_INKS[hit.album].slug : "";
 }
 function wornTitleInk() {
-  const dated = dayInkFor(todayKey());
-  if (dated) return dated;
+  return dayInkFor(todayKey()) || ownTitleInk();
+}
+// The ink the player has chosen, whatever today is. The desk memory keeps it beside the one being
+// worn, so the day after a release day does not open in that record's ink.
+function ownTitleInk() {
   return inkSlugKnown(settings.titleInk) ? settings.titleInk : "";
 }
 // The one writer of data-ink. Called by applySettings and again by refreshDateSurfaces, since
@@ -14856,14 +14869,16 @@ function paintTitleInk() {
   paintTitleGild();   // after data-ink, which it and the favicon both read back off the body
 }
 
-function paintTitleGild() {
-  const ink = wornTitleInk();
-  // The shuffle's album is all twelve, so its leaf is all twelve perfected. Stating it here
-  // rather than exempting the shuffle keeps one rule for the gild — the ink's album, perfected —
-  // and stops the top ink being the one that can never be leafed.
-  const gild = ink === MAST_SHUFFLE
+// The shuffle's album is all twelve, so its leaf is all twelve perfected. Stating it here
+// rather than exempting the shuffle keeps one rule for the gild (the ink's album, perfected)
+// and stops the top ink being the one that can never be leafed.
+function inkGilded(ink) {
+  return ink === MAST_SHUFFLE
     ? STUDIO_ALBUMS.every((a) => albumFocusRecord(a).perfected)
     : !!ink && albumFocusRecord(MAST_INK_BY_SLUG[ink].album).perfected;
+}
+function paintTitleGild() {
+  const gild = inkGilded(wornTitleInk());
   if (gild) document.body.setAttribute("data-gild", "leaf");
   else document.body.removeAttribute("data-gild");
   paintFavicon();
@@ -16103,7 +16118,7 @@ function renderBraceletDetails(results, albums, opts) {
   // agree: every recorded tier hangs a nib, but only a word-perfect one is strung as a pearl,
   // so a run of "good" lines has pages to report and no pearl on it anywhere.
   const recalled = verseTiers.filter(Boolean).length;
-  if (recalled) parts.push(`${recalled} lyric recall`);
+  if (recalled) parts.push(`${recalled} lyric recall${recalled === 1 ? "" : "s"}`);
   // Spoken, not printed. The tally above already says the score and the page count, so a
   // sighted player was reading the same run twice over. A screen reader has neither the tally's
   // layout nor the strand (which is aria-hidden), which is why the sentence still exists — and
@@ -32525,7 +32540,9 @@ function clearPerfectFX() {
   const card = $("screen-results");
   if (!card) return;
   card.classList.remove("perfect");
-  card.querySelectorAll(".perfect-glow, .twinkle-layer, .shine-sweep").forEach((el) => el.remove());
+  // The star shower takes itself away after ten seconds, which is long enough to land on the
+  // next result: a fast loss straight after a perfect run was showered in stars.
+  card.querySelectorAll(".perfect-glow, .twinkle-layer, .shine-sweep, .star-shower").forEach((el) => el.remove());
 }
 
 /* ---------- Input wiring ---------- */

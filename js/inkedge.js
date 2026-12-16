@@ -77,7 +77,7 @@ function firstInkChar(el) {
   for (let node = el.firstChild; node; ) {
     if (node.nodeType === 3) {
       const text = node.data.trimStart();
-      if (text) return text[0];
+      if (text) return cased(text[0], node.parentElement || el);
     } else if (node.nodeType === 1) {
       if (NOT_TEXT.test(node.tagName)) return "";
       const cs = getComputedStyle(node);
@@ -91,6 +91,15 @@ function firstInkChar(el) {
     node = nextNode(node, el);
   }
   return "";
+}
+/* The glyph the browser actually paints, which is the character as text-transform cases it. A
+   typed label written "all" in the markup and set in capitals is inked as an "A", and in Courier
+   Prime the two sit 0.06em apart, so reading the lower case pulled the capital past the edge. */
+function cased(ch, el) {
+  const t = getComputedStyle(el).textTransform;
+  if (t === "uppercase" || t === "capitalize") return ch.toUpperCase()[0];
+  if (t === "lowercase") return ch.toLowerCase()[0];
+  return ch;
 }
 function nextNode(node, root) {
   while (node && node !== root) {
