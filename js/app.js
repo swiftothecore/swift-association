@@ -9402,7 +9402,7 @@ function nextBonusRound(options = {}) {
      screen first: the miss settles like any other, and this is the countdown under it arriving
      at the back cover instead of at another page. */
   if (bonusDead) { endBonusRun(); return; }
-  if (!bonusEndless && bonusRound >= BONUS_ROUNDS) { endBonusRun(); return; }
+  if (!bonusEndless && bonusRound >= BONUS_ROUNDS) { endOrAbandonBonusRun(); return; }
   bonusRound++;
   /* No song comes round twice until every one has been dealt — `bonusRecentSongs` is the ban
      list and nothing trims it, so a ten-page run never repeats and an endless run repeats only
@@ -9424,7 +9424,7 @@ function nextBonusRound(options = {}) {
      of and could only ever loop here through a bug; an endless one has no such floor. */
   if (!bonusPuzzle) {
     const skips = (options.skips || 0) + 1;
-    if (skips > 12) { endBonusRun(); return; }
+    if (skips > 12) { endOrAbandonBonusRun(); return; }
     /* An endless run has one thing left to try before it gives up on a page: empty the ban list
        and deal again. The count above catches the clean exhaustion, but a builder can also fail
        while a handful of songs are still free — 120 random tries do not reliably find the last
@@ -9465,6 +9465,10 @@ function nextBonusRound(options = {}) {
   nashvilleDoor = null;
   nashvillePassed = false;
   signsTurned = false;
+  // A tie held on the last page belongs to it. A page settled some other way than by judgeName
+  // (a Ruthless give-up) left it standing, and the same letters on the next page, or the next
+  // run, then skipped the hold and handed the top match straight in.
+  bonusEnterHeldFor = "";
   if (bonusGame.id === "only-here" && bonusPuzzle.hand)
     bonusPuzzle.hand.forEach((c) => onlyDealt.add(c.key));
   // A fresh chain: nothing picked, nothing banked. The longest run survives the page.
@@ -9507,6 +9511,18 @@ function nextBonusRound(options = {}) {
   if (options.entering) { lay(); flipAwayToScreen("bonusplay", begin); return; }
   if (!pageTurnAnimated()) { lay(); begin(); return; }
   turnPageSheet($("screen-bonusplay"), lay, begin, { inert: true });
+}
+
+/* A run that never dealt a single page is not a run, and must not be banked as one. It happens
+   when a zine's own data file failed to load (the loader survives that on purpose, see loadData),
+   so every deal comes back empty: endBonusRun used to bank a score of 0 and a play, unlock Play
+   It Again for a run nobody saw, and count the zine as played toward Vinyl Shelf, all while the
+   player was still looking at the shelf, since page one never turned. It is put back down
+   instead, without a page turn when the play screen was never reached. */
+function endOrAbandonBonusRun() {
+  if (bonusLog.length) { endBonusRun(); return; }
+  console.warn(`${bonusGame ? bonusGame.name : "bonus game"}: nothing could be dealt, so the run was not started`);
+  leaveBonusGame("bonus", { flip: screens.bonusplay.classList.contains("active") });
 }
 
 /* Every shelf page wears an era, shuffled the way a round's is, so the clock and the
@@ -10008,7 +10024,7 @@ function renderBonusRound() {
        reader walking twenty-five absolutely-positioned spans would not convey, and the sizes are
        the whole question. The label gives the words biggest-first, which is the same reading a
        sighted player gets from the type. */
-    const cloud = bonusPuzzle.words.map((w) => w.word).join(", ");
+    const cloud = bonusPuzzle.words.map((w) => censor(w.word)).join(", ");
     body.innerHTML =
       `<p class="bg-ask">name the song these words came out of</p>` +
       `<div class="bg-cloud" id="bonusCloud" role="img" ` +
@@ -11518,7 +11534,10 @@ function bonusBannerText(correct, isTimeout) {
   if (bonusGame && bonusGame.id === "aaron-or-jack")
     return correct ? (bonusPuzzle.by === "both" ? "both of them, and you knew it" : "that's his")
          : isTimeout ? "the page ran out"
-         : bonusPuzzle.by === "both" ? "it was the two of them" : "the other one";
+         : bonusPuzzle.by === "both" ? "it was the two of them"
+         // "the other one" is the miss between the two men. Calling both on a page one of them
+         // produced alone has no other one, and the credit line below says which it was.
+         : whoPlayed === "both" ? "just one of them" : "the other one";
   /* Three answers again, so "not this one" is nonsense here too, and the miss says which way it
      went. The solo page gets its own good word because it is the one this game is really about
      — the whole pool exists to make "she wrote this one herself" a thing you can be right about
@@ -11632,7 +11651,12 @@ function settleBonusRound(correct, detail, isTimeout = false) {
      happens next is what happens after any page — the banner, the revealed title, the
      countdown — and the only difference is what the countdown turns to. */
   if (bonusEndless && !correct) bonusDead = true;
-  playSound(correct ? "correct" : "wrong");
+  /* No verdict chime for two pages. A Nashville pass is neither right nor wrong (its banner and its
+     margin mark say so), so the "wrong" note was the one thing still calling it a miss. And Then
+     What has already sounded every pick as it landed, the last one included, so a page chime on
+     top of it was the same verdict twice, the two at once under reduced motion. */
+  const passedPage = bonusGame.id === "nashville" && nashvillePassed;
+  if (!passedPage && bonusGame.id !== "then-what") playSound(correct ? "correct" : "wrong");
 
   const input = $("bonusInput");
   if (input) input.disabled = true;
@@ -11747,8 +11771,9 @@ function settleBonusRound(correct, detail, isTimeout = false) {
     // A fix page writes the real word into its gap either way, gold-marked if it was yours and
     // in red pen if it wasn't, so the line on the page ends up the one she sang.
     const gap = slipFixing && $("bonusBlank");
+    // Masked like the rest of the line when the player asked for it, which censor() reads.
     if (gap) {
-      gap.textContent = bonusPuzzle.realWord;
+      gap.textContent = censor(bonusPuzzle.realWord);
       gap.classList.add(correct ? "is-got" : "is-answer");
     }
   } else if (bonusGame.id === "redacted") {
@@ -11856,7 +11881,7 @@ function settleBonusRound(correct, detail, isTimeout = false) {
     // word goes in, so the line is left whole and correct on the page.
     const gap = $("bonusBlank");
     if (gap) {
-      gap.textContent = bonusPuzzle.answer;
+      gap.textContent = censor(bonusPuzzle.answer);
       gap.classList.add(correct ? "is-got" : "is-answer");
     }
   }
@@ -12474,7 +12499,7 @@ function endBonusRun() {
       // A time is a NUMBER, and a clipped number is a wrong one rather than a short one, so
       // Running Order's column is marked to hold its width (see .bg-track-note.is-time).
       (t.note ? `<span class="bg-track-note${listGame.id === "running-order" ? " is-time" : ""}">` +
-                  `${escapeHtml(t.note)}</span>` : "") +
+                  `${escapeHtml(censor(t.note))}</span>` : "") +
       `<span class="bg-track-mark" aria-hidden="true">` +
         `${t.ok ? BG_TICK : t.passed ? BG_DASH : t.half ? BG_HALF : BG_CROSS}</span>` +
       `<span class="sr-only">${t.ok ? "correct" : t.passed ? "passed" : t.half ? "found, not fixed" : "missed"}</span>` +
@@ -12803,7 +12828,7 @@ function endRuthlessRun() {
 /* Out of a bonus run. `to` is the screen it lands on: the shelf by default (the run's own
    section, which is what quitting mid-game means), or the front page, which is where the
    finished back cover's nav link goes. */
-function leaveBonusGame(to = "bonus") {
+function leaveBonusGame(to = "bonus", { flip = true } = {}) {
   disarmBonusQuit();
   stopBonusClock();
   stopBonusCountdown();
@@ -12825,6 +12850,8 @@ function leaveBonusGame(to = "bonus") {
   updateTagline();   // hand the masthead back to the main game's line
   renderBonusPageRegister();
   renderBonusPage();
+  // A run abandoned before its first page turned in is still on the screen it started from.
+  if (!flip) return;
   if (to === "start") { backToScreen("start"); return; }
   // A lens run is never entered through the shelf, so quitting one goes back to the lens sheet
   // it was picked from, the same door its finished results use.
@@ -16618,7 +16645,7 @@ function buildBackMeta() {
     stamp: r.stamp,
     foot: r.foot,
     label: r.label,
-    tracks: r.tracks.map((t) => ({ n: t.n, ok: t.ok, half: !!t.half, passed: !!t.passed, title: censor(t.title), note: t.note || "" })),
+    tracks: r.tracks.map((t) => ({ n: t.n, ok: t.ok, half: !!t.half, passed: !!t.passed, title: censor(t.title), note: censor(t.note || "") })),
     cover,
     signature: (settings.playerName || "").trim(),
     footer: dateLabel + " · " + fmtClock(new Date()) + " · swiftassociation.com",
@@ -17218,6 +17245,9 @@ function turnSignsOver({ quiet = false, reveal = false } = {}) {
   const face = document.createElement("div");
   face.className = "bg-sign-card is-up is-second";
   face.innerHTML = signsRowHTML(bonusPuzzle.second, "bonusSignSecond");
+  // Before the motion check: reduced motion and page turns off take the animation away, not
+  // the sound, which every other page turn on the shelf still makes.
+  if (!quiet) playSound("page");
   if (quiet || prefersReducedMotion() || !pageTurnAnimated()) { card.replaceWith(face); return; }
   card.disabled = true;
   card.classList.add("is-turning");
@@ -17225,7 +17255,6 @@ function turnSignsOver({ quiet = false, reveal = false } = {}) {
     face.classList.add("is-landing");
     card.replaceWith(face);
   }, 160);
-  if (!quiet) playSound("page");
 }
 
 /* The reveal: the title is written over the cards in pen (red on a miss), the album under the

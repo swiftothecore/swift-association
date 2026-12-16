@@ -12,6 +12,8 @@ test('endless deal retries stay bounded when reshuffling retains slip IDs', () =
   const h = vm.createContext({
     bonusDead: false, bonusEndless: true, bonusRound: 1, BONUS_ROUNDS: 10,
     bonusRecentSongs: [], onlyDealt: new Set(), slipDealt: new Set(['dealt-line']),
+    // Page one was dealt and answered, so this is a run to end rather than one to put back.
+    bonusLog: [{ n: 1, ok: true }],
     bonusDealCount: () => 100,
     buildBonusPuzzle: () => { attempts++; return null; },
     endlessReshuffle: () => { h.bonusRecentSongs = []; h.onlyDealt = new Set(); },

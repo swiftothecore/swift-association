@@ -208,14 +208,17 @@ function shuffled(arr, rng) {
    order. The title's own bracketed tail ("(Taylor's Version)", "(10 Minute Version)") is
    dropped first, or no line could ever sing all of it. A title made only of function words
    ("Mine", "Me!") has no stems and falls back on the substring check alone. */
+/* Folded on BOTH sides (foldStem, not stemOf), which is lopsided on a silent e and blind to a
+   plural s on a short root: "loves" kept "Even my daddy just loves him" in play under But Daddy I
+   Love Him, and "thing" kept "a nice thing to do" under This Is Why We Can't Have Nice Things. */
 function titleStems(title) {
   const bare = normalizeLyric(sungTitle(title).replace(/\s*[([][^)\]]*[)\]]/g, ""));
   return [...new Set(bare.split(" ").filter((w) => w.length > 2 && !FUNCTION_WORDS.has(w) &&
-    !FILLER.has(w)).map(stemOf))];
+    !FILLER.has(w)).map(foldStem))];
 }
 function singsTitle(lineKey, stems) {
   if (!stems.length) return false;
-  const sung = lineKey.split(" ").map(stemOf);
+  const sung = lineKey.split(" ").map(foldStem);
   // A long stem also takes a short tail the folding cannot see, so "grown" still sings the
   // "grow" of Never Grow Up. Four letters at least, or "man" would start finding "many".
   return stems.every((w) => sung.some((k) => k === w ||
@@ -861,6 +864,13 @@ export function judgeBlank(typed, puzzle, vocab = null) {
   if (short.length >= 4 && long.startsWith(short) &&
       (long.length - short.length <= 3 || inflects(short, long.slice(short.length))) &&
       (!(vocab && vocab.has(got)) || inflects(short, long.slice(short.length)))) return true;
+  // The two inflections that change the root, so the prefix test above cannot see them: a
+  // silent e dropped for -ing ("dance" for "dancing", "dancin'") and a y turned to i ("worry"
+  // for "worried", "story" for "stories"). Same word, another tense or number, as "wait" is.
+  if (short.length >= 4 && (
+      (short.endsWith("e") && [short.slice(0, -1) + "ing", short.slice(0, -1) + "in"].includes(long)) ||
+      (/[^aeiou]y$/.test(short) && [short.slice(0, -1) + "ied", short.slice(0, -1) + "ies"].includes(long))))
+    return true;
 
   if (got.length >= 4 && Math.abs(got.length - want.length) <= 1 &&
       !(vocab && vocab.has(got)) &&
@@ -1693,6 +1703,8 @@ export function penDealCount(songs, credits) {
    be the era-tell coming back in as a field. Who Held The Pen has no ramp either and balances
    its deal instead, which is what this does. */
 export function buildNashvillePuzzle(pool, rng = Math.random, avoid = null) {
+  // No pool at all when data/nashville.json failed to load, which the loader survives on purpose.
+  if (!pool) return null;
   const live = [["hers", pool.hers], ["decoy", pool.decoys]]
     .map(([side, list]) => [side, avoid ? list.filter((e) => !avoid.has(e.title)) : list])
     .filter(([, list]) => list.length);
@@ -1921,9 +1933,11 @@ export function cloudWords(song, wordIndex, want = 25) {
   // Commonest in the song first, and never two words off one stem: "loved" beside "loving"
   // reads as one word written twice and spends two of the page's slots saying it.
   eligible.sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
+  // Folded (foldStem), for Only Here's reason: stemOf alone leaves "dance" beside "dancin'",
+  // "drive" beside "driving" and "chance" beside "chances".
   const out = [], stems = new Set();
   for (const e of eligible) {
-    const s = stemOf(e.key);
+    const s = foldStem(e.key);
     if (stems.has(s)) continue;
     stems.add(s);
     out.push(e);
