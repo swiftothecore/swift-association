@@ -42,7 +42,7 @@
  * Paths are relative so the worker works at the site root (swiftassociation.com)
  * and under any project subpath, without hardcoding the origin.
  */
-const CACHE = "stta-v939";
+const CACHE = "stta-v940";
 const GUEST_CACHE = "stta-guests";
 const guestRoot = new URL("data/guests/", self.registration.scope);
 const isGuest = (url) => url.origin === guestRoot.origin &&
@@ -57,6 +57,9 @@ const ROUTES = ["records", "charms", "stats", "mastery", "challenges", "bonus", 
 const routeSlug = (url) => url.pathname.replace(/^\/+|\/+$/g, "");
 const isRoute = (url) => ROUTES.includes(routeSlug(url));
 const isAppShellRoute = (url) => routeSlug(url) === "" || isRoute(url);
+// The searcher's spoken addresses. lyric/ and lyrics/ are redirect stubs that nothing precaches,
+// so offline they fell through to the 404 page; the worker sends them where the stubs would.
+const SEARCH_ALIASES = ["lyric", "lyrics"];
 const ASSETS = [
   "./",
   "index.html",
@@ -347,10 +350,12 @@ self.addEventListener("fetch", (e) => {
     // index.html rather than a file, so there is nothing at that path to ask for: the precached
     // shell is the answer, and the route only decides which panel app.js opens.
     e.respondWith(cacheFirst("index.html", new Request("index.html")));
-  } else if (url.origin === location.origin && req.mode === "navigate" && url.pathname === "/search") {
+  } else if (url.origin === location.origin && req.mode === "navigate" &&
+      (url.pathname === "/search" || SEARCH_ALIASES.includes(routeSlug(url)))) {
     // The bare path has to become /search/ before the shell answers it: the searcher's assets
     // are relative to its folder, so served at /search they resolve from the root and miss.
     // GitHub Pages makes the same redirect; answering from the cache here used to skip it.
+    // /lyric and /lyrics go the same way, carrying their query; the browser keeps the hash.
     e.respondWith(Response.redirect(new URL("/search/" + url.search, url.origin).href, 301));
   } else if (url.origin === location.origin && req.mode === "navigate" &&
       ["search", "search/index.html"].includes(routeSlug(url))) {

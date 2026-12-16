@@ -1853,7 +1853,11 @@ function backToScreen(prev, onDone) {
 const routeOpeners = {
   records: () => openRecords("start"),
   charms: () => openAchievements("start"),
-  stats: () => { statsBackTarget = "start"; statsCalendarMonth = null; statsBleedSeq++; renderStats(null); flipAwayToScreen("stats"); },
+  // Every other opener names its route through routeTo (inside openRecords and the rest); Stats
+  // has no such opener, so it names its own, or the dev panel's route check opened it with the
+  // previous URL still in the bar. A popstate or boot deep link runs it with routing set, which
+  // makes this a no-op there, exactly as it is inside the other openers.
+  stats: () => { statsBackTarget = "start"; statsCalendarMonth = null; statsBleedSeq++; routeTo("stats", "start"); renderStats(null); flipAwayToScreen("stats"); },
   mastery: () => openMastery("start"),
   challenges: () => openChallenges("start"),
   bonus: () => openBonus("start"),
@@ -1934,8 +1938,13 @@ function openBootRoute() {
   try {
     // Synthesise the front page beneath this entry, so back lands on the notebook instead of
     // leaving the site — the one thing a deep-linked visitor has no other way to reach.
-    history.replaceState(null, "", "/" + location.search + location.hash);
-    history.pushState({ panel: slug }, "", "/" + slug + location.search + location.hash);
+    // A reload keeps the entry's state, so a panel entry this tab already made has its front
+    // page beneath it already. Synthesising another on every reload left one dead back press
+    // per reload between the panel and the page the player came from.
+    if (history.state?.panel !== slug) {
+      history.replaceState(null, "", "/" + location.search + location.hash);
+      history.pushState({ panel: slug }, "", "/" + slug + location.search + location.hash);
+    }
     routeOwned = true;
   } catch (e) {}
   skipNextFlip = true;   // the notebook just opened; don't turn a second page on top of that
@@ -3060,7 +3069,10 @@ function statsClippingHTML(word, count) {
     `<div class="stp-head">“${w.charAt(0).toUpperCase() + w.slice(1)}” <span>Strikes Again</span></div>` +
     `<div class="stp-deck">${ord.charAt(0).toUpperCase() + ord.slice(1)} miss. Still at large.</div>` +
     `<div class="stp-cols" aria-hidden="true">${Array.from({ length: 60 }, () => w).join(" ")}</div>` +
-    `<a class="stp-pen-note" href="search/#term=${encodeURIComponent(word)}" title="See every song with “${w}” in the lyric searcher">look it up ${CTA_ARROW}</a>` +
+    // The match mode rides in the link, as on the answer page's searcher link: left out, the
+    // searcher reopened in whatever mode it was last left in, and "letters in a word" filled the
+    // page with every song that sings a longer word ("rain" in train and brain).
+    `<a class="stp-pen-note" href="search/#${new URLSearchParams({ term: word, mode: "stem", view: "grouped" })}" title="See every song with “${w}” in the lyric searcher">look it up ${CTA_ARROW}</a>` +
     `</div></div>`;
 }
 
@@ -40713,16 +40725,22 @@ function buildDevApi() {
     // a slug that opens fine in-app but 404s when pasted cold, because the copy in 404.html
     // or sw.js was never updated. `open` exercises the in-app half; `link` hands you the URL
     // to paste into a fresh tab, which is the half that actually proves the bounce works.
+    // On THIS origin, not the public one: a slug half-added in the working tree has not been
+    // deployed, so the public link could only ever test the copy of 404.html already live.
     route: {
       slugs: () => Object.keys(PANEL_ROUTES),
       get: () => currentRouteSlug(),
       open: (slug) => {
         if (!routeOpeners[slug]) return "unknown route: " + slug;
-        backToScreen("start");                       // always enter a route from the front page
+        // Always enter a route from the front page, except from a panel that has its URL in the
+        // bar: its way back is a history.back(), and the popstate that lands after the opener
+        // below turned the new panel straight back to the front page. From there the opener goes
+        // over the panel, as browser forward does, and its URL replaces the panel's.
+        if (!currentRouteSlug()) backToScreen("start");
         setTimeout(() => routeOpeners[slug](), 0);   // after the page turn claims the screen
         return "/" + slug;
       },
-      link: (slug) => SITE_URL.replace(/\/+$/, "") + "/" + slug,
+      link: (slug) => location.origin + "/" + slug,
       clear: () => { clearRoute(); return currentRouteSlug(); },
     },
     // Misc

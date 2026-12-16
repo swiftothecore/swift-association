@@ -720,7 +720,8 @@ function render(terms, groups) {
     if (state.pos === "start") where.push("at line start");
     if (state.pos === "end") where.push("at line end");
     const ctx = where.length ? ` (${where.join(", ")})` : "";
-    const tip = state.mode !== "fuzzy" && !where.length ? " Try fuzzy for typos." : "";
+    // Named the way its button is: nothing on the page is called "fuzzy".
+    const tip = state.mode !== "fuzzy" && !where.length ? " Try “allow typos”." : "";
     const lead = terms.length > 1 ? "No lyric line holds all of " : "No lyrics match ";
     $("counter").innerHTML = `<span class="sx-none">${lead}${termLabels}${ctx}.${tip}</span>`;
     $("bar").innerHTML = "";
@@ -1023,6 +1024,13 @@ async function loadLyricDay() {
   } catch (e) { console.warn("lyric of the day failed to load", e); return; }
   layLyricDay();
   const turn = () => { if (dayKeyIn(notebookSettings.timezone) !== lyricKey) layLyricDay(); };
+  // A time zone changed in the game's tab moves its slip to the new day at once; the tag
+  // follows at once too, rather than showing the other day's line until the minute check.
+  window.addEventListener("storage", (e) => {
+    if (e.key && e.key !== SETTINGS_KEY) return;
+    notebookSettings = readNotebookSettings();
+    turn();
+  });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) turn(); });
   window.addEventListener("focus", turn);
   setInterval(turn, 60000);
