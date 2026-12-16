@@ -15423,7 +15423,9 @@ function lineupWhoTag(song) {
   const names = songArtists(song).filter(Boolean);
   if (!names.length) return "";
   return `<span class="dd-who">` + names.map((n) => {
-    const ink = lineupInk(n);
+    // The night desk's swap, as the strip's beads take it: Billie's and Sabrina's near-black
+    // leads vanished into the dark suggestion card.
+    const ink = lineupInk(n, effectiveTheme() === "dark");
     return `<i class="dd-who-dot"${ink ? ` style="background:${ink}"` : ""}></i>${escapeHtml(n.split(" ")[0])}`;
   }).join(" ") + `</span>`;
 }
@@ -17941,13 +17943,25 @@ function dealLineupFive(diff = lineupDiff) {
 
 // The five already on the table at this difficulty, if they are still a fair deal: every card
 // still in the deck and still dealable here (a notebook's admissions only grow, but a card can
-// be retuned between visits), and still holding a legal pair. Anything else is dealt afresh.
+// be retuned between visits), and still holding a legal pair. A card that has stopped being
+// dealable is replaced on its own, and the rest of the five stay on the table: throwing the
+// whole five back was a free redeal, one Settings toggle away (hints off makes a held No Hints
+// undealable, and hints back on again keeps the fresh five). Anything else is dealt afresh.
 function pendingLineupDeal(diff) {
   const five = loadLineupDeal()[diff];
-  if (!Array.isArray(five) || five.length !== 5) return null;
+  if (!Array.isArray(five) || five.length !== 5 || new Set(five).size !== 5) return null;
   const here = new Set(lineupDealable(diff));
-  if (!five.every((id) => here.has(id)) || new Set(five).size !== 5) return null;
-  return lineupHasPair(five) ? five : null;
+  if (five.every((id) => here.has(id))) return lineupHasPair(five) ? five : null;
+  const kept = five.filter((id) => here.has(id));
+  const spare = [...here].filter((id) => !five.includes(id));
+  for (let attempt = 0; attempt < 40; attempt++) {
+    const patched = kept.concat(shuffle(spare).slice(0, 5 - kept.length));
+    if (patched.length === 5 && lineupHasPair(patched)) {
+      saveLineupDeal(diff, patched);
+      return patched;
+    }
+  }
+  return null;
 }
 
 // A line a card face can only print on this notebook: Nobody Admitted naming what it shuts,
