@@ -16579,14 +16579,14 @@ function buildCardMeta() {
     // A risk challenge is scored in beads against a target rather than out of its pages, the
     // same reading the tally on screen gives it, and the pair reads as the verdict.
     if (ch.bead) {
-      headline = [{ v: String(ch.score), l: "beads" }];
+      headline = [{ v: String(ch.score), l: ch.score === 1 ? "bead" : "beads" }];
       if (ch.target) headline.push({ v: String(ch.target), l: "needed" });
       if (chClock) stats.push(chClock);
     } else if (ch.ink != null) {
       // Long Story Long is scored in characters written, so the keepsake says what the run
       // was actually judged on. Pages cleared are not on the card at all: thirteen cheap
       // answers is a full strand and a lost run, and printing "13/13" would say the opposite.
-      headline = [{ v: String(ch.ink), l: "characters" }];
+      headline = [{ v: String(ch.ink), l: ch.ink === 1 ? "character" : "characters" }];
       if (ch.inkTarget) headline.push({ v: String(ch.inkTarget), l: "needed" });
       if (chClock) stats.push(chClock);
     } else {
@@ -21938,8 +21938,8 @@ function revealTapKnowledge(correct) {
     : `that line is from ${escapeHtml(censor(answer ? answer.title : ""))}`;
   const auto = settings.autoAdvance;
   const advanceUI = auto
-    ? countdownAdvance("next page", "cd", "skipBtn")
-    : turnSlip("continueBtn");
+    ? countdownAdvance(verdictNextLabel(), "cd", "skipBtn")
+    : turnSlip("continueBtn", verdictNextLabel());
   const banner = correct
     ? (oddOneRuleActive() ? "that's the odd one" : "that's the one")
     : (oddOneRuleActive() ? "that one sings it" : "not that one");
@@ -22046,8 +22046,10 @@ function renderBothBanner() {
   if (!bothRuleActive()) return;
   const el = ensureChallBanner();
   const n = bothWords.length;
+  // A page whose anchor found no winnable partner is served with its one word (buildBothWords),
+  // and the banner has to say so: "both words" over a single word reads as a word gone missing.
   el.innerHTML =
-    `<span class="chall-prog-name">one song, ${n === 3 ? "all three" : "both"} words</span>` +
+    `<span class="chall-prog-name">${n >= 3 ? "one song, all three words" : n === 2 ? "one song, both words" : "a one-word page"}</span>` +
     `<span class="chall-prog-count">${score} / ${currentChallenge.target || 9}</span>`;
 }
 
@@ -22209,8 +22211,8 @@ function revealCommon(correct) {
   ).join("") : "";
   const auto = settings.autoAdvance;
   const advanceUI = auto
-    ? countdownAdvance("next page", "cd", "skipBtn")
-    : turnSlip("continueBtn");
+    ? countdownAdvance(verdictNextLabel(), "cd", "skipBtn")
+    : turnSlip("continueBtn", verdictNextLabel());
   // How far the thread runs: every song that sings it, the page's own songs ringed among them.
   // Counted by the same add-only rule the page was dealt and judged by, never the player's
   // word-variants setting, so the count agrees with the lines printed above it.
@@ -23339,26 +23341,29 @@ function judgedBestUnit(c, n) {
   if (c.rule === "album5") return " from one album";
   return null;
 }
+// `unit` is the plural, which is what a fraction reads in ("1 / 9 pages cleared"); `one` is the
+// same unit for a bare count of one, which the results screen's goal line prints on its own
+// ("1 page cleared · needed 9", never "1 pages cleared").
 function challengeTally(c) {
   if (!c) return null;
   if (c.rule === "newsong") return null;
   if (c.rule === "album5") return { got: deepCutLeader().count, need: c.need || 5, unit: "from one album" };
-  if (c.rule === "impostor") return { got: score - impostorFlagged, need: c.target || 6, unit: "real words named" };
-  if (c.rule === "verse") return { got: gameVersePerfect, need: c.target || 4, unit: "lines word-for-word" };
-  if (c.rule === "ink") return { got: gameInk, need: inkTarget(), unit: "characters written" };
+  if (c.rule === "impostor") return { got: score - impostorFlagged, need: c.target || 6, unit: "real words named", one: "real word named" };
+  if (c.rule === "verse") return { got: gameVersePerfect, need: c.target || 4, unit: "lines word-for-word", one: "line word-for-word" };
+  if (c.rule === "ink") return { got: gameInk, need: inkTarget(), unit: "characters written", one: "character written" };
   // Rounds CLEARED, as the win check counts them: the round that took the one life was reached
   // and not survived, so a miss on round 31 read "31 rounds reached · needed 31" under "not yet".
-  if (c.rule === "survive") return { got: round - (lives > 0 ? 0 : 1), need: surviveTarget(c), unit: "rounds cleared" };
+  if (c.rule === "survive") return { got: round - (lives > 0 ? 0 : 1), need: surviveTarget(c), unit: "rounds cleared", one: "round cleared" };
   // The page that killed the run is in roundResults too, and it was not survived.
-  if (c.rule === "insurance") return { got: roundResults.length - (insuranceDead ? 1 : 0), need: TOTAL_ROUNDS, unit: "pages survived" };
+  if (c.rule === "insurance") return { got: roundResults.length - (insuranceDead ? 1 : 0), need: TOTAL_ROUNDS, unit: "pages survived", one: "page survived" };
   // Only the pot rules bank anything. Confidence Wager's beads are simply held, and its card asks
   // to finish on a number, so "beads banked" named a move that run never has.
   if (beadScoredRule()) {
     const kept = pressRuleActive() || doubleRuleActive() ? "banked" : "held";
     return { got: score, need: riskTarget(), unit: `${score === 1 ? "bead" : "beads"} ${kept}` };
   }
-  if (c.rule === "chain") return { got: score, need: c.target || TOTAL_ROUNDS, unit: "songs chained" };
-  return { got: score, need: c.target || TOTAL_ROUNDS, unit: "pages cleared" };
+  if (c.rule === "chain") return { got: score, need: c.target || TOTAL_ROUNDS, unit: "songs chained", one: "song chained" };
+  return { got: score, need: c.target || TOTAL_ROUNDS, unit: "pages cleared", one: "page cleared" };
 }
 
 /* ---------- The margin: how much room the run has left ----------
@@ -23510,7 +23515,9 @@ function endChallenge() {
       w: won ? 1 : 0,
       d: new Date().toISOString(), tm: runTime,
       ...(verseBonus > 0 ? { v: verseBonus } : {}),
-      ...(hintsUsed > 0 ? { h: 1 } : {}),
+      // How many pages took a hint, as endGame and endAlbumFocus log it: the take sheet reads a
+      // number as the count, so a flat 1 printed "hint used" on a run that leaned on five.
+      ...(hintsUsed > 0 ? { h: hintsUsed } : {}),
     });
     // Every song a multi page took is a song the player named right, page won or not, so each
     // one reaches the tally. They carry no word: the page's word is counted once, by its own row.
@@ -23550,8 +23557,10 @@ function endChallenge() {
   // and putting a page score up there in 88px hand would state the opposite of the rule:
   // thirteen cheap answers reads as a flawless 13 and is a lost run.
   const inkRun = c.rule === "ink";
+  const headFigure = inkRun ? gameInk : score;
   setFinalTally(inkRun ? String(gameInk) : score, challengeLedger(c, challengeTotal),
-    inkRun ? "characters" : beadScoredRule() ? "beads" : "");
+    inkRun ? (headFigure === 1 ? "character" : "characters")
+      : beadScoredRule() ? (headFigure === 1 ? "bead" : "beads") : "");
   setResultStamps(false, false);
   $("namePrompt").style.display = "none";
   $("verseAnthology").style.display = "none";
@@ -23698,7 +23707,7 @@ function endChallenge() {
   // the losing sentence, on the one screen where you already knew you'd fallen short.
   const tally = challengeTally(c);
   const goalLine = tally
-    ? `<div class="chall-verdict-goal"><b>${tally.got}</b> ${escapeHtml(tally.unit)} · ` +
+    ? `<div class="chall-verdict-goal"><b>${tally.got}</b> ${escapeHtml(tally.got === 1 && tally.one ? tally.one : tally.unit)} · ` +
       `needed <b>${tally.need}</b></div>`
     // One Of A Kind has no number to hit — it is "find the song" — so it quotes the card's
     // own goal sentence instead of inventing a tally for it.
@@ -29208,13 +29217,18 @@ function flagImpostor() {
   renderBracelet();
   renderImpostorBanner();
   celebrateCorrect(1, 0);
+  // A caught fake is a hit, and auto-advance is "on a hit", so it counts down like every other
+  // won page instead of waiting on a click. Either way it names where it goes: a fake can sit
+  // on page thirteen, and that page turns to the results.
+  const auto = settings.autoAdvance;
   const fb = $("feedback");
   fb.innerHTML = verdictMarkup(
     `<div class="fb-head"><div class="banner good">${IMPOSTOR_FLAG}impostor caught</div></div>`,
     `<div class="impostor-caught">“<b>${escapeHtml(currentWord)}</b>” appears in no Taylor song. Good instinct.</div>`,
-    turnSlip("continueBtn"));
+    auto ? countdownAdvance(verdictNextLabel(), "cd", "skipBtn") : turnSlip("continueBtn", verdictNextLabel()));
   playSound("correct");
-  $("continueBtn").addEventListener("click", advanceFromFeedback);
+  $(auto ? "skipBtn" : "continueBtn").addEventListener("click", advanceFromFeedback);
+  if (auto) runCountdown();
 }
 // A fatal misjudgement ends the run. `kind`: "answered" (named a song for a fake) / "timeout"
 // (let a fake slip past the clock) — both mean you fell for an impostor — or "falseflag"
@@ -32804,11 +32818,12 @@ function wireInput() {
       if (dropdownItems.length) { activeIndex = (activeIndex - 1 + dropdownItems.length) % dropdownItems.length; ddSteered = true; renderDropdown(); }
     } else if (e.key === "Escape") {
       hideDropdown();
-    } else if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === "i" || e.key === "I")) {
+    } else if (insuranceRuleActive() && (e.ctrlKey || e.metaKey) && !e.altKey && (e.key === "i" || e.key === "I")) {
       // Insurance: spend a shield without leaving the keyboard. It has to be a chorded key —
-      // the input has focus and every unmodified letter is part of a title being typed — and
-      // useInsurance is already guarded, so this is inert on every other rule and on a page
-      // that is already covered or already answered.
+      // the input has focus and every unmodified letter is part of a title being typed. Only
+      // taken on an Insurance run: on every other page the chord is the browser's (page info,
+      // mail this page), and swallowing it there broke a shortcut for a control that isn't on
+      // the page. useInsurance still refuses a page that is already covered or answered.
       e.preventDefault();
       useInsurance();
     }
