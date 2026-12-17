@@ -28772,7 +28772,6 @@ function inkSoCloseLine(lineEl, np) {
   const words = [];
   const walker = document.createTreeWalker(lineEl, NodeFilter.SHOW_TEXT);
   for (let n; (n = walker.nextNode());) {
-    if (n.parentElement.closest(".lq")) continue;
     for (const m of n.data.matchAll(/[\p{L}\p{N}'’]+/gu)) {
       const w = normalizeLyric(m[0]);
       if (w) words.push({ node: n, start: m.index, end: m.index + m[0].length, w });
@@ -30398,20 +30397,23 @@ function fullLyricsButton(entry, extra = false) {
 
 /* The card's line and, behind "in context", the lines either side of it (two each way, see
    buildLyricReveal). Opening sets them AROUND the line, in the soft lyric ink, and the line
-   drops its quote marks because it is no longer a line lifted out of anything. That is the whole disclosure: no
+   is the same line, set the same way, before and after. That is the whole disclosure: no
    section caption, no ellipses, no rules, and no stepper between the word's other lines (the
    wave above the card already shows where they are, and "full lyrics" has them all lit). Every
    one of those was reasonable alone and together they were nine kinds of thing doing one job.
    The line holds still on screen while the verse opens round it: see the toggle's handler. */
-/* The card sets its line in quote marks of its own, so a line that is itself speech
-   ("Hey, isn't this easy?") printed them doubled, and a line opening or closing a quotation that
-   runs across lines printed a stray mark against the card's. Where the line already has a mark
-   at an edge, the card leaves its own off that edge, so the pair on screen is always one pair.
-   The lyric itself is never edited: "in context" drops the card's marks and shows it as sung. */
+/* The card prints no quote marks of its own. It used to, and dropped them when "in context"
+   opened, which read as a glitch and slid the line sideways by a mark's width just as the verse
+   was meant to open round it holding still. The album rule down the card's edge and the title
+   above already say it is a quoted line.
+   Whose Line? still sets its line in quote marks, so a line that is itself speech
+   ("Hey, isn't this easy?") would print them doubled, and a line opening or closing a quotation
+   that runs across lines would print a stray mark against the game's. Where the line already has
+   a mark at an edge, that surface leaves its own off that edge, so the pair is always one pair. */
 const LYRIC_OPENS = /^\s*["\u201C\u201D]/, LYRIC_CLOSES = /["\u201C\u201D]\s*$/;
 // Which of its own marks a quoting surface should still print around `line`. An odd count means
 // the edge mark belongs to a quotation running past the line; an even count with marks at both
-// edges is a whole quotation. Anything else keeps the surface's pair. Whose Line? asks too.
+// edges is a whole quotation. Anything else keeps the surface's pair.
 function lyricQuoteEdges(line) {
   const t = String(line || "");
   const opens = LYRIC_OPENS.test(t), closes = LYRIC_CLOSES.test(t);
@@ -30440,14 +30442,10 @@ function lyricRevealInner(entry) {
       `${CTX_LINES}<span class="ctl-lab">${entry.expanded ? "hide context" : "in context"}</span></button>`
     : "";
   const actions = contextButton + (entry.allowContext ? fullLyricsButton(entry, hasContext) : "");
-  const quote = `<span class="lq" aria-hidden="true">"</span>`;
-  const edges = lyricQuoteEdges(entry.line);
-  const openQuote = edges.open ? quote : "";
-  const closeQuote = edges.close ? quote : "";
   // A card with nothing to offer gets no action row at all. An empty flex box still carries its
   // margin, which is where a chunk of the dead space under the smaller proofs was coming from.
   return `${before}<div class="lyric-line">` +
-    `${openQuote}${lyricBreaks(line)}${closeQuote}</div>${after}` +
+    `${lyricBreaks(line)}</div>${after}` +
     (actions ? `<div class="lyric-reveal-actions">${actions}</div>` : "");
 }
 

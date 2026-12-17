@@ -12138,14 +12138,11 @@
   }
 
   /* Context opens around the existing lyric in DOM and reading order: earlier lines, the one
-     large anchor, then later lines. The anchor is never copied into the disclosure. Once open,
-     the anchor is one line of the verse, so it drops the quote marks that said it had been
-     lifted out of one. */
+     large anchor, then later lines. The anchor is never copied into the disclosure. */
   .lyric-context-before { margin: 2px 0 5px; }
   .lyric-context-after { margin: 5px 0 1px; }
   .lyric-context-before[hidden], .lyric-context-after[hidden],
   .lyric-full-wrap[hidden] { display: none; }
-  .lyric-reveal.is-open .lq { display: none; }
   .lyric-reveal-actions {
     display: flex; align-items: center; flex-wrap: wrap; gap: 2px 10px; margin-top: 2px;
   }
