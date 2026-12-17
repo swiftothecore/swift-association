@@ -2052,22 +2052,27 @@
   .cta-sd-snow, .cta-sd-ball, .cta-sd-cap { fill: var(--sd-snow); }
   .cta-sd-edge { fill: none; stroke: var(--sd-shade); stroke-width: .55; }
   .cta-sd-shade { fill: var(--sd-shade); }
-  .cta-sd-ball { stroke: var(--sd-shade); stroke-width: .55; }
-  .cta-sd-round { fill: none; stroke: var(--sd-shade); stroke-width: 1.1; opacity: .7; }
-  .cta-sd-twig { fill: none; stroke: var(--sd-wood); stroke-width: .7; stroke-linecap: round; }
+  .cta-sd-ball { stroke: var(--sd-shade); stroke-width: .45; }
+  .cta-sd-round { fill: var(--sd-shade); opacity: .75; }
   .cta-sd-wood { fill: var(--sd-wood); }
+  .cta-sd-grain { fill: none; stroke: #000; stroke-width: .22; stroke-linecap: round; opacity: .2; }
+  .cta-sd-knot { fill: #000; opacity: .16; }
+  .cta-sd-back { fill: var(--sd-snow); transition: opacity .8s ease; }
   .cta-sd-shed { fill: var(--sd-flake); opacity: 0; }
   .cta-sd-fall { inset: 0; container-type: size; }
   .cta-sd-fall i { position: absolute; width: var(--sz); height: var(--sz); margin: calc(var(--sz) / -2); border-radius: 50%;
     background: var(--sd-flake); opacity: var(--o); animation: ctaSnowDay var(--t) var(--d) linear infinite paused; }
   .cta-sd-heavy { opacity: 0; transition: opacity 1.2s ease; }
-  .cta-sd-cap, .cta-sd-bird { transform-box: fill-box; transform-origin: 50% 100%; }
-  .cta-sd-cap { transition: transform .8s ease; }
+  /* Each pile of snow grows from the line it lies on, given inline in the scene's own units. */
+  .cta-sd-cap { transform-box: view-box; transition: transform .8s ease; }
+  .cta-sd-bird { transform-box: fill-box; transform-origin: 50% 100%; }
   :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta)[data-startbtn="snowday"] .cta-sd-fall i { animation-play-state: running; }
   :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta)[data-startbtn="snowday"] .cta-sd-heavy { opacity: 1; transition: opacity 3s .6s ease-in; }
   :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta)[data-startbtn="snowday"] .cta-sd-cap { transform: scale(1.15, 2.1); transition: transform 5s 1s cubic-bezier(.3,.5,.4,1); }
+  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta)[data-startbtn="snowday"] .cta-sd-cap--hat { transform: scale(1.06, 1.5); }
   :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta)[data-startbtn="snowday"] .cta-sd-bird { animation: ctaSdShake .55s 3.2s ease-in-out both; }
   :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta)[data-startbtn="snowday"] .cta-sd-shed { animation: ctaSdShed .7s 3.3s ease-out both; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta)[data-startbtn="snowday"] .cta-sd-back { opacity: 0; transition: opacity .3s 3.35s ease-out; }
   @keyframes ctaSnowDay {
     0% { opacity: 0; transform: translate(var(--xa), var(--ya)); }
     7%, 93% { opacity: var(--o); }

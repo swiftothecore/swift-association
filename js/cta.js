@@ -403,16 +403,89 @@ const storm = `<i class="cta-storm-sky"></i>${frost("left", 26)}${frost("right",
 // cardinal shakes it off its back. A soft fall straight down, never Winter storm's slant.
 // Designed on scripts/cta/december-board.html (option A, after its paper chain was cut).
 const g2 = (n) => String(Math.round(n * 100) / 100);
-// A snowy fir in silhouette, three tiers, base at y, snow laid on the upper face of each tier.
-const snowFir = (x, base, h, rand) => {
-  const w = h * (.52 + rand() * .12), top = base - h;
-  let tree = "", snow = "";
-  [[0, .34, .2], [.28, .66, .36], [.58, 1, .5]].forEach(([a, b, half]) => {
-    const ya = top + h * a, yb = top + h * b, hw = w * half;
-    tree += `M${g2(x)} ${g2(ya)}L${g2(x + hw)} ${g2(yb)}L${g2(x - hw)} ${g2(yb)}Z`;
-    snow += `M${g2(x)} ${g2(ya)}L${g2(x + hw * .85)} ${g2(yb - .2)}L${g2(x + hw * .3)} ${g2(yb - (yb - ya) * .28)}L${g2(x - hw * .25)} ${g2(yb - (yb - ya) * .22)}L${g2(x - hw * .8)} ${g2(yb - .4)}Z`;
+const sdPt = (x, y) => `${g2(x)} ${g2(y)}`;
+const lerp2 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+const quadAt = (p0, c, p2, t) => lerp2(lerp2(p0, c, t), lerp2(c, p2, t), t);
+const cubicAt = (p0, c0, c1, p1, t) => quadAt(lerp2(p0, c0, t), lerp2(c0, c1, t), lerp2(c1, p1, t), t);
+// The top of the snowfield and of the hill behind it at x. The firs are stood by the field's
+// line, so each one is planted IN the snow rather than balanced on its edge.
+const sdField = (x) => 47 + Math.sin(x * .018 + .6) * 1.6 + Math.sin(x * .07) * .5;
+const sdHill = (x) => 41 - Math.sin(x * .011 + 1.2) * 3.2 - Math.sin(x * .04) * .8;
+// A smooth run through points (Catmull-Rom laid as cubic Béziers), continuing a path that is
+// already standing on pts[0]. Sampled lines drawn straight show their corners up close.
+const sdCurve = (pts) => {
+  let d = "";
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+    d += `C${sdPt(p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6)} ${sdPt(p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6)} ${sdPt(...p2)}`;
+  }
+  return d;
+};
+// A snowy fir: three or four tiers, each flaring out to its bough tips with a skirt that hangs
+// in scallops, and snow lying in lumps on its upper face so a band of dark green shows under
+// every tier. Returned tier by tier from the bottom up, because each tier's skirt has to be laid
+// over the snow on the tier below it.
+const snowFir = (x, h, rand) => {
+  const base = sdField(x) + .9 + rand() * .5, top = base - h;
+  const w = h * (.5 + rand() * .1), lean = (rand() - .5) * .8;
+  const spec = h > 27 ? [[0, .3, .2], [.19, .53, .31], [.41, .77, .42], [.64, 1, .53]] : [[0, .39, .23], [.27, .69, .37], [.56, 1, .52]];
+  const tiers = spec.map(([a, b, half]) => {
+    const ya = top + h * a, yb = top + h * b, th = yb - ya, hw = w * half;
+    const apex = [x + lean * (1 - a), ya];
+    const R = [x + hw * (.94 + rand() * .14), yb - rand() * th * .06], L = [x - hw * (.94 + rand() * .14), yb - rand() * th * .06];
+    const cR = [apex[0] + (R[0] - apex[0]) * .38, apex[1] + (R[1] - apex[1]) * .66];
+    const cL = [apex[0] + (L[0] - apex[0]) * .38, apex[1] + (L[1] - apex[1]) * .66];
+    const n = 3 + (rand() < .5 ? 1 : 0), rise = th * .12;
+    let skirt = "", prev = R;
+    for (let i = 1; i <= n; i++) {
+      const px = i === n ? L[0] : R[0] + (L[0] - R[0]) * (i / n + (rand() - .5) * .08);
+      const py = i === n ? L[1] : yb - rise * (1 - Math.abs(px - x) / hw) - rand() * th * .03;
+      skirt += `Q${sdPt((prev[0] + px) / 2, Math.max(prev[1], py) + th * (.05 + rand() * .04))} ${sdPt(px, py)}`;
+      prev = [px, py];
+    }
+    const sr = .6 + rand() * .12, sl = .55 + rand() * .13;
+    const SR = quadAt(apex, cR, R, sr), SL = quadAt(apex, cL, L, sl);
+    let lumps = "", from = SR;
+    const m = 3 + (rand() < .4 ? 1 : 0);
+    for (let i = 1; i <= m; i++) {
+      const to = i === m ? SL : [SR[0] + (SL[0] - SR[0]) * i / m + (rand() - .5) * hw * .08, SR[1] + (SL[1] - SR[1]) * i / m + (rand() - .3) * th * .05];
+      lumps += `Q${sdPt((from[0] + to[0]) / 2, Math.max(from[1], to[1]) + th * (.06 + rand() * .05))} ${sdPt(...to)}`;
+      from = to;
+    }
+    return [`M${sdPt(...apex)}Q${sdPt(...cR)} ${sdPt(...R)}${skirt}Q${sdPt(...cL)} ${sdPt(...apex)}Z`,
+      `M${sdPt(...apex)}Q${sdPt(...lerp2(apex, cR, sr))} ${sdPt(...SR)}${lumps}Q${sdPt(...lerp2(apex, cL, sl))} ${sdPt(...apex)}Z`];
   });
-  return [tree + `M${g2(x - .4)} ${g2(base)}h.8v1.2h-.8Z`, snow];
+  return { trunk: `M${sdPt(x - .5, base - h * .14)}h1V${g2(base + 1.5)}h-1Z`, tiers: tiers.reverse() };
+};
+// The shaded side of a snowball lit from the upper left: the part of the ball outside a slightly
+// larger circle nudged towards the light. Two arcs, so it is a crescent whose horns taper to
+// nothing, never a stroke with its ends cut square.
+const sdArcFlags = (c, from, to, via) => {
+  const T = Math.PI * 2, ang = (p) => Math.atan2(p[1] - c[1], p[0] - c[0]), m = (v) => ((v % T) + T) % T;
+  const span = m(ang(to) - ang(from)), sweep = m(ang(via) - ang(from)) < span ? 1 : 0;
+  return `${(sweep ? span : T - span) > Math.PI ? 1 : 0} ${sweep}`;
+};
+const sdCrescent = (cx, cy, r) => {
+  const ox = -.2 * r, oy = -.27 * r, r2 = r * 1.04, d = Math.hypot(ox, oy), ux = ox / d, uy = oy / d;
+  const a = (r * r - r2 * r2 + d * d) / (2 * d), hh = Math.sqrt(r * r - a * a);
+  const P1 = [cx + a * ux - hh * uy, cy + a * uy + hh * ux], P2 = [cx + a * ux + hh * uy, cy + a * uy - hh * ux];
+  const C2 = [cx + ox, cy + oy], far = [cx - r * ux, cy - r * uy], inner = [C2[0] - r2 * ux, C2[1] - r2 * uy];
+  return `M${sdPt(...P1)}A${g2(r)} ${g2(r)} 0 ${sdArcFlags([cx, cy], P1, P2, far)} ${sdPt(...P2)}` +
+    `A${g2(r2)} ${g2(r2)} 0 ${sdArcFlags(C2, P2, P1, inner)} ${sdPt(...P1)}Z`;
+};
+// Snow lying along a curve: thickest in the middle, tapering to nothing at both ends, a few
+// lumps in its top, and its underside tucked just inside whatever it lies on. Up is the left of
+// the curve's direction of travel.
+const sdLying = (at, depth, rand, k = 12) => {
+  const top = [], under = [];
+  for (let i = 0; i <= k; i++) {
+    const t = i / k, p = at(t), q = at(Math.min(1, t + .01)), o = at(Math.max(0, t - .01));
+    let nx = q[1] - o[1], ny = o[0] - q[0]; const len = Math.hypot(nx, ny) || 1; nx /= len; ny /= len;
+    const s = Math.sin(Math.PI * t) ** .7, lump = i && i < k ? 1 + (rand() - .5) * .35 : 1;
+    top.push([p[0] + nx * depth * s * lump, p[1] + ny * depth * s * lump]);
+    under.push([p[0] - nx * .14 * s, p[1] - ny * .14 * s]);
+  }
+  return `M${sdPt(...top[0])}${sdCurve(top)}${sdCurve(under.reverse())}Z`;
 };
 // Snow in three depths, plus two heavier ones that only fade in while the pointer stays:
 // [count, radius range, seconds per fall, sideways drift, opacity, heavy]. Each flake is an
@@ -434,42 +507,124 @@ const snowDayFall = (rand) => SNOW_DEPTHS.map(([n, [r0, r1], [t0, t1], drift, o,
   return `<span class="cta-sd-fall${heavy ? " cta-sd-heavy" : ""}">${out}</span>`;
 }).join("");
 const snowDay = (() => {
-  const rand = seededRandom(1201);
-  let ground = "M-5 61V47";
-  for (let x = -5; x <= 605; x += 8) ground += `L${x} ${g2(47 + Math.sin(x * .018 + .6) * 1.6 + Math.sin(x * .07) * .5)}`;
-  ground += "V61Z";
-  let hill = "M-5 47V41";
-  for (let x = -5; x <= 605; x += 10) hill += `L${x} ${g2(41 - Math.sin(x * .011 + 1.2) * 3.2 - Math.sin(x * .04) * .8)}`;
-  hill += "V47Z";
-  let pines = "", pineSnow = "";
+  const rand = seededRandom(1225);
+  const xs = Array.from({ length: 62 }, (_, i) => i * 10 - 5);
+  const edge = `M-5 ${g2(sdField(-5))}${sdCurve(xs.map((x) => [x, sdField(x)]))}`;
+  // The hill runs down behind the whole field: stopped at the field's mean line, it left a
+  // sliver of sky showing wherever the field dipped below it.
+  const hill = `M-5 61V${g2(sdHill(-5))}${sdCurve(xs.map((x) => [x, sdHill(x)]))}V61Z`;
+  const levels = [["", ""], ["", ""], ["", ""], ["", ""]];
+  let trunks = "";
   for (const [x, h] of [[30, 30], [52, 22], [92, 34], [118, 20], [486, 26], [520, 36], [552, 24], [578, 31]]) {
-    const [t, s] = snowFir(x, 48 + rand() * 1.2, h, rand); pines += t; pineSnow += s;
+    const { trunk, tiers } = snowFir(x, h, rand);
+    trunks += trunk;
+    tiers.forEach(([green, snow], k) => { levels[k][0] += green; levels[k][1] += snow; });
   }
-  // The snowman stands in the left gutter, inside what a phone shows.
-  const snowman = `<g transform="translate(174 0)">` +
-    `<ellipse cx="0" cy="56.8" rx="9.6" ry="1.6" class="cta-sd-shade" opacity=".7"/>` +
-    `<path class="cta-sd-twig" d="M-4.8 42.5L-11.5 37.6M-9.3 39.2L-11 41.4M4.6 42L11.2 39M9.3 39.9L10.4 37.4"/>` +
-    [[51, 7.4], [41.6, 5.2], [33.6, 3.8]].map(([y, r]) => `<circle class="cta-sd-ball" cy="${y}" r="${r}"/>` +
-      `<path class="cta-sd-round" d="M${g2(r * .35)} ${g2(y + r * .9)}A${r} ${r} 0 0 0 ${g2(r * .95)} ${g2(y + r * .1)}"/>`).join("") +
-    `<circle cx="-1.3" cy="33" r=".45" fill="#2b2722"/><circle cx="1.2" cy="32.9" r=".45" fill="#2b2722"/><path d="M.1 34.1L4 34.9L.1 35.2Z" fill="#e0782c"/>` +
-    `<circle cy="40.3" r=".42" fill="#2b2722"/><circle cy="42.4" r=".42" fill="#2b2722"/>` +
-    `<path d="M-3.7 37.4Q0 38.9 3.7 37.4L3.6 38.9Q0 40.3 -3.6 38.9Z" fill="#c43c30"/><path d="M2.2 38.6L3.9 43.6L2.5 43.8L1.2 39Z" fill="#a8322a"/>` +
-    `<path d="M-3.9 31.2Q0 27 3.9 31.2Z" fill="#3f7f4b"/><path d="M-4 31.3H4" stroke="#efe2c2" stroke-width="1.1"/><circle cy="27.9" r="1.1" fill="#efe2c2"/>` +
-    `<path class="cta-sd-cap" d="M-3 29.6Q-1.6 28.4 -.9 28.9Q0 29.5 .9 28.9Q1.8 28.5 3 29.6Q0 30.3 -3 29.6Z"/></g>`;
-  // The cardinal on its post in the right gutter, with the snow on its back that it shakes off.
+  const firs = `<path d="${trunks}" class="cta-sd-wood"/>` + levels.map(([green, snow]) => green ? `<path d="${green}" class="cta-sd-pine"/><path d="${snow}" class="cta-sd-snow"/>` : "").join("");
+
+  // The snowman stands in the left gutter, inside what a phone shows. Drawn at the origin and
+  // moved over as one, all but the snow on the hat and the pompom sat on it: the snow grows from
+  // a point given in the scene's own coordinates, so it is placed in them.
+  const SX = 174, twig = (pts) => limb(pts, 6);
+  const arms = [
+    [[-3.6, 42.9, 1], [-6.6, 40.9, .78], [-9.6, 38.9, .5], [-12.1, 37.6, .22]], [[-8.6, 39.6, .42], [-9.9, 40.8, .28], [-11, 41.6, .14]],
+    [[-11.1, 38.1, .3], [-11.5, 36.9, .2], [-11.7, 36.1, .1]],
+    [[3.9, 42.5, 1], [6.6, 41.3, .76], [9.3, 40, .48], [11.9, 39.15, .2]], [[8.4, 40.4, .4], [9.3, 39.1, .27], [9.8, 37.8, .12]], [[10.7, 39.55, .28], [11.7, 40.3, .12]],
+  ].map(twig).join("");
+  const ball = ([cx, cy, r]) => `<circle class="cta-sd-ball" cx="${cx}" cy="${cy}" r="${r}"/><path class="cta-sd-round" d="${sdCrescent(cx, cy, r)}"/>`;
+  const coal = (dots) => dots.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`).join("");
+  // The scarf: a band round the neck, a knot at the front, and two knitted tails, the front one
+  // striped in the hat's cream and fringed at the end.
+  const tail = (l0, lc, l1, r0, rc, r1, fringe) => {
+    const stripe = [quadAt(l0, lc, l1, .7), quadAt(r0, rc, r1, .7), quadAt(r0, rc, r1, .8), quadAt(l0, lc, l1, .8)];
+    return [`M${sdPt(...l0)}Q${sdPt(...lc)} ${sdPt(...l1)}L${sdPt(...r1)}Q${sdPt(...rc)} ${sdPt(...r0)}Z`, `M${stripe.map((p) => sdPt(...p)).join("L")}Z`,
+      fringe.map((t) => { const p = lerp2(l1, r1, t); return `M${sdPt(...p)}l${g2(.08 - t * .1)} .62`; }).join("")];
+  };
+  const [backTail, , backFringe] = tail([1.75, 38.9], [1.55, 40.7], [1.6, 42.6], [2.75, 39.1], [2.45, 40.8], [2.55, 42.75], [.3, .75]);
+  const [frontTail, frontStripe, frontFringe] = tail([2, 39], [2.75, 41.2], [2.95, 43.7], [3.05, 38.75], [3.9, 41.1], [4.35, 43.45], [.15, .4, .65, .9]);
+  const bandTop = [[-2.9, 36.85], [.1, 38], [3, 36.75]], bandBottom = [[3.95, 38.45], [.1, 40.15], [-3.85, 38.55]];
+  const scarf = `<path d="${backTail}" fill="#a12f27"/><path d="${backFringe}" fill="none" stroke="#a12f27" stroke-width=".24" stroke-linecap="round"/>` +
+    `<path d="M-3.85 38.55C-3.9 37.6 -3.5 37 -2.9 36.85Q.1 38 3 36.75C3.6 36.9 4 37.5 3.95 38.45Q.1 40.15 -3.85 38.55Z" fill="#c43c30"/>` +
+    `<path d="${[-2.55, -1.4, -.25, .9].map((x) => { const t = (x - bandTop[0][0]) / (bandTop[2][0] - bandTop[0][0]), u = (bandBottom[0][0] - x) / (bandBottom[0][0] - bandBottom[2][0]);
+      return `M${sdPt(...quadAt(...bandTop, t))}L${sdPt(...quadAt(...bandBottom, u))}`; }).join("")}" fill="none" stroke="#a8322a" stroke-width=".2" opacity=".8"/>` +
+    `<path d="${frontTail}" fill="#c43c30"/><path d="${frontStripe}" fill="#efe2c2"/><path d="${frontFringe}" fill="none" stroke="#c43c30" stroke-width=".24" stroke-linecap="round"/>` +
+    `<ellipse cx="2.45" cy="38.75" rx=".9" ry=".78" fill="#b3352b"/>`;
+  // The knitted hat: a dome, a turned-up cuff ribbed in cream, and a pompom seated on top.
+  const dome = [[-3.2, 30.75], [-3.3, 28.5], [-1.7, 27.25], [.05, 27.2], [1.9, 27.15], [3.25, 28.45], [3.15, 30.75]];
+  const cuffTop = [[-3.4, 30.15], [-.1, 31], [3.25, 30.05]], cuffBottom = [[-3.55, 31.85], [-.1, 32.75], [3.45, 31.75]];
+  const ribs = [-2.75, -1.85, -.95, -.05, .85, 1.75, 2.6].map((x) => {
+    const t = (x - cuffTop[0][0]) / (cuffTop[2][0] - cuffTop[0][0]), u = (x - cuffBottom[0][0]) / (cuffBottom[2][0] - cuffBottom[0][0]);
+    const a = quadAt(...cuffTop, t), b = quadAt(...cuffBottom, u);
+    return `M${sdPt(a[0], a[1] + .16)}L${sdPt(b[0], b[1] - .16)}`;
+  }).join("");
+  const hat = `<path d="M${sdPt(...dome[0])}C${dome.slice(1, 4).map((p) => sdPt(...p)).join(" ")}C${dome.slice(4).map((p) => sdPt(...p)).join(" ")}Z" fill="#3f7f4b"/>` +
+    `<path d="M-3.55 31.85C-3.75 31.2 -3.65 30.55 -3.4 30.15Q-.1 31 3.25 30.05C3.5 30.5 3.6 31.15 3.45 31.75Q-.1 32.75 -3.55 31.85Z" fill="#efe2c2"/>` +
+    `<path d="${ribs}" fill="none" stroke="#d6c69f" stroke-width=".24" stroke-linecap="round"/>`;
+  // Snow lies over the crown the way it lies on the firs: its top a little proud of the dome,
+  // its lower edge hanging in lumps across the green, and the pompom seated on top of it. On
+  // hover it grows from the crown, so it creeps down the dome and stands taller.
+  const crown = (x0, x1) => (t) => {
+    const x = x0 + t * (x1 - x0), [p0, c0, c1, p1] = x < .05 ? dome.slice(0, 4) : dome.slice(3);
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 24; i++) { const mid = (lo + hi) / 2; if (cubicAt(p0, c0, c1, p1, mid)[0] < x) lo = mid; else hi = mid; }
+    const p = cubicAt(p0, c0, c1, p1, (lo + hi) / 2);
+    return [p[0] + SX, p[1]];
+  };
+  const icing = (() => {
+    const at = crown(-2.6, 2.65), top = [];
+    for (let i = 0; i <= 12; i++) {
+      const t = i / 12, p = at(t), q = at(Math.min(1, t + .01)), o = at(Math.max(0, t - .01));
+      const len = Math.hypot(q[0] - o[0], q[1] - o[1]) || 1, s = Math.sin(Math.PI * t) ** .6 * .34;
+      top.push([p[0] + (q[1] - o[1]) / len * s, p[1] - (q[0] - o[0]) / len * s]);
+    }
+    let d = `M${sdPt(...top[0])}${sdCurve(top)}`, from = top[12];
+    for (let i = 1; i <= 4; i++) {
+      const to = i === 4 ? top[0] : [top[12][0] + (top[0][0] - top[12][0]) * i / 4 + (rand() - .5) * .3, Math.max(top[12][1], top[0][1]) - .1 + rand() * .25];
+      d += `Q${sdPt((from[0] + to[0]) / 2, Math.max(from[1], to[1]) + .38 + rand() * .18)} ${sdPt(...to)}`;
+      from = to;
+    }
+    return `${d}Z`;
+  })();
+  const hatSnow = `<path class="cta-sd-cap cta-sd-cap--hat" style="transform-origin:${g2(SX + .05)}px 27.2px" d="${icing}"/>`;
+  const pompom = `<path d="${blotch(SX + .25, 26.35, 1.25, 1.15, rand)}" fill="#efe2c2"/>`;
+  const snowman = `<g transform="translate(${SX} 0)">` +
+    `<ellipse cx=".5" cy="57.3" rx="10.2" ry="1.5" class="cta-sd-shade" opacity=".7"/><path class="cta-sd-wood" d="${arms}"/>` +
+    [[0, 51.2, 7.3], [.3, 41.95, 5.1]].map(ball).join("") +
+    `<g fill="#2b2722">${coal([[.35, 40.7, .42], [.4, 42.65, .42], [.45, 44.55, .4]])}</g>` + ball([-.1, 33.8, 3.8]) +
+    `<g fill="#2b2722">${coal([[-1.4, 33.2, .42], [1.15, 33.1, .4], [-1.75, 35.65, .21], [-1, 36.1, .23], [-.15, 36.3, .24], [.7, 36.2, .22], [1.45, 35.85, .2]])}</g>` +
+    `<path d="M.15 34C1.45 34.05 2.95 34.45 4.15 34.85C2.9 35.05 1.4 35.2 .15 35.1Z" fill="#e0782c"/><path d="M1.45 34.15L1.6 34.98M2.55 34.4L2.65 34.98" stroke="#b95e1f" stroke-width=".18" stroke-linecap="round"/>` +
+    `${scarf}${hat}</g>${hatSnow}${pompom}`;
+
+  // The cardinal on its post in the right gutter: sat down in the snow on the post, snow lying
+  // along its back that it shakes off. Drawn at the origin, which is the top of the post's snow.
+  const back = [[-1.75, -2.9], [-1, -3.85], [.05, -4.45], [.5, -5.15]];
+  const backAt = (t) => cubicAt(...back, .04 + t * .68);
   let shed = "";
   for (let k = 0; k < 7; k++) {
-    const a = (-160 + rand() * 140) * Math.PI / 180, r = 3 + rand() * 4;
-    shed += `<circle class="cta-sd-shed" style="--sx:${g2(Math.cos(a) * r)}px;--sy:${g2(Math.sin(a) * r)}px" cx="${g2(410.6 + rand() * 2)}" cy="${g2(40.4 + rand())}" r="${g2(.35 + rand() * .3)}"/>`;
+    const [x, y] = backAt(.15 + rand() * .7), a = (-170 + rand() * 120) * Math.PI / 180, r = 3 + rand() * 4;
+    shed += `<circle class="cta-sd-shed" style="--sx:${g2(Math.cos(a) * r)}px;--sy:${g2(Math.sin(a) * r)}px" cx="${g2(x)}" cy="${g2(y - .3)}" r="${g2(.35 + rand() * .3)}"/>`;
   }
-  const post = `<path d="M409.6 61V45.4H412.4V61Z" class="cta-sd-wood"/><path class="cta-sd-cap" d="M408.8 45.6Q411 43.4 413.2 45.6Q411 46.2 408.8 45.6Z"/>` +
-    `<g class="cta-sd-bird"><path d="M408.4 43.6C408 41.6 409.4 39.6 411.4 39.8L412.6 38.4L413 40.4C414 41.4 414 43 412.6 44Z" fill="#c22f2a"/>` +
-    `<path d="M408.5 43.4L405.4 45.4L405.9 44.2L408.2 42.4Z" fill="#9b2420"/><path d="M412.9 40.2L414.4 40.9L412.9 41.4Z" fill="#e8a53a"/><path d="M411.9 40.1L413 40.3L413 41.5L412 41.2Z" fill="#2b2722"/><circle cx="412.2" cy="40.6" r=".3" fill="#fff"/>` +
-    `<path d="M408.9 41.2Q410 40.2 411.2 40.4" fill="none" stroke="var(--sd-flake)" stroke-width=".55" stroke-linecap="round" opacity=".9"/></g>${shed}`;
+  const bird = `<g transform="translate(411 44.45)"><g class="cta-sd-bird">` +
+    `<path d="M-1.25 -1.35L-1.95 -2.5L-5.7 -.45L-5.4 -.08L-5.75 .3Z" fill="#962520"/>` +
+    `<path d="M3.05 -4.2C3.15 -3 3.15 -1.55 2.2 -.55C1.35 .25 -.5 .2 -1.45 -.45C-2.25 -1.05 -2.35 -2.15 ${sdPt(...back[0])}C${back.slice(1).map((p) => sdPt(...p)).join(" ")}C.95 -5.95 2.3 -6.1 2.85 -5.3C3.05 -5 3.05 -4.6 3.05 -4.2Z" fill="#c22f2a"/>` +
+    `<path d="M1 -5.75C1.05 -6.5 .9 -7 .35 -7.55C1.4 -7.25 2.2 -6.7 2.55 -5.85Z" fill="#c22f2a"/>` +
+    `<path d="M-.15 -3.55C.95 -3.6 1.5 -2.55 1.05 -1.5C.55 -.55 -.95 -.55 -1.85 -1.25L-2.95 -2C-2.05 -2.2 -1.35 -3.05 -.15 -3.55Z" fill="#a3291f"/>` +
+    `<path d="M.35 -2.35L-1.2 -2.5M-.05 -1.5L-1.75 -1.7" fill="none" stroke="#7f1d19" stroke-width=".16" stroke-linecap="round"/>` +
+    `<path d="M3.1 -5C2.55 -5.05 2.05 -4.75 1.95 -4.2C1.95 -3.5 2.45 -3.05 3.15 -3.1Z" fill="#2b2722"/>` +
+    `<path d="M2.95 -4.75L4.65 -4.05L2.95 -3.4Q2.75 -4.05 2.95 -4.75Z" fill="#ef7b3c"/><circle cx="2.5" cy="-4.35" r=".16" fill="#fff" opacity=".9"/>` +
+    `<path d="M-.15 -.1L.05 .45M.65 -.05L.9 .45" stroke="#4a3524" stroke-width=".26" stroke-linecap="round"/>` +
+    `<path class="cta-sd-back" d="${sdLying(backAt, .52, rand)}"/></g>${shed}</g>`;
+  const post = `<path d="M409.55 61L409.68 45.62Q411 45.3 412.38 45.55L412.5 61Z" class="cta-sd-wood"/>` +
+    `<path d="M410.35 47.4L410.3 53.2M411.75 49.6L411.82 57.2M410.9 55.6L410.85 60" class="cta-sd-grain"/><ellipse cx="411.2" cy="51.6" rx=".28" ry=".55" class="cta-sd-knot"/>` +
+    `<path class="cta-sd-cap" style="transform-origin:411px 45.45px" d="M408.85 45.8C408.8 45.55 409.1 45.45 409.65 45.45L412.4 45.45C412.95 45.45 413.3 45.55 413.3 45.85C413.7 45.3 413.2 44.4 412.3 44.05C411.6 43.75 410.45 43.7 409.75 43.95C408.9 44.25 408.45 44.95 408.85 45.8Z"/>`;
   const scene = `<svg class="cta-sd-scene" viewBox="0 0 600 60" preserveAspectRatio="xMidYMid slice">` +
-    `<path d="${hill}" class="cta-sd-hill"/><path d="${pines}" class="cta-sd-pine"/><path d="${pineSnow}" class="cta-sd-snow"/>` +
-    `<path d="${ground}" class="cta-sd-snow"/><path d="${ground}" class="cta-sd-edge"/>${snowman}${post}</svg>`;
-  return `${scene}${snowDayFall(rand)}`;
+    `<path d="${hill}" class="cta-sd-hill"/>${firs}<path d="${edge}V61H-5Z" class="cta-sd-snow"/><path d="${edge}" class="cta-sd-edge"/>` +
+    `${snowman}${post}${bird}</svg>`;
+  // The fall keeps the deal it shipped with, from a generator the first scene had already drawn
+  // 51 numbers from, so redrawing the scene never moves a flake.
+  const fall = seededRandom(1201);
+  for (let k = 0; k < 51; k++) fall();
+  return `${scene}${snowDayFall(fall)}`;
 })();
 
 // Every copy of the summer finish gets its own gradient id: the home button and the Mastery
