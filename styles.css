@@ -12466,8 +12466,12 @@
     position: relative;
     display: flex; align-items: center; justify-content: center;
     /* stand in for the real page: fill most of the screen so the closed notebook is
-       roughly the size the loaded board will be, and the reveal doesn't jump in scale */
-    min-height: min(84vh, 820px);
+       roughly the size the loaded board will be, and the reveal doesn't jump in scale.
+       The 150px is the masthead above the card plus the desk margins round it (about 144px):
+       on a window under about 900px tall, 84vh alone left less than that, so the page
+       overflowed and a scrollbar showed until the cover opened. The 320px floor keeps room
+       for the title plate on a very short window, which scrolls anyway. */
+    min-height: min(84vh, 820px, max(100vh - 150px, 320px));
     text-align: center;
     font-family: var(--hand); font-size: calc(24px + var(--text-size-adjust)); color: var(--ink-soft);
   }
