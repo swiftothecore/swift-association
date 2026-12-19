@@ -51,12 +51,12 @@ test("a setting pressed while a restored backup reopens the notebook does not su
 
 test("browser back closes a dialog along with the page it was open over", () => {
   const src = cut('window.addEventListener("popstate"', "// Boot: open the panel a deep link asked for.");
-  const closed = [], env = { screens: on("songbook"), currentRouteSlug: () => "", clearRoute() {}, bonusEnded: false, routing: false,
+  const closed = [], env = { settings: { firstRunDone: true }, screens: on("songbook"), currentRouteSlug: () => "", clearRoute() {}, bonusEnded: false, routing: false,
     backToScreen: (s) => closed.push(s), leaveBonusGame() {}, window: { addEventListener: (_, f) => { env.pop = f; } } };
-  for (const f of ["closeFullSong", "closeCustomModal", "closeKeepsakes", "closeSettings"]) env[f] = () => closed.push(f);
+  for (const f of ["closeFullSong", "closeCustomModal", "closeKeepsakes", "closeSettings", "closeFirstRun"]) env[f] = () => closed.push(f);
   run(env, src);
   env.pop();
-  assert.deepEqual(closed, ["closeFullSong", "closeCustomModal", "closeKeepsakes", "closeSettings", "start"]);
+  assert.deepEqual(closed, ["closeFullSong", "closeCustomModal", "closeKeepsakes", "closeSettings", "closeFirstRun", "start"]);
   closed.length = 0; env.screens = on("game");
   env.pop();
   assert.deepEqual(closed, [], "a live run still holds everything");

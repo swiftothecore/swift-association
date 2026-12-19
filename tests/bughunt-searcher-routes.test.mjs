@@ -120,7 +120,7 @@ function bootRouteHarness() {
   let opened = 0;
   const context = vm.createContext({
     location, history, PANEL_ROUTES: { records: 'records' },
-    routeOpeners: { records: () => { opened++; } },
+    routeOpeners: { records: () => { opened++; } }, SONGLESS_ROUTES: [],
   });
   vm.runInContext('let routeOwned = false, routing = false, skipNextFlip = false;\n' +
     between(app, 'function currentRouteSlug()', '// Put a panel') +
@@ -201,6 +201,7 @@ test("the dev panel's route opener reaches its panel from another routed panel",
     window: { addEventListener: (type, fn) => { if (type === 'popstate') popstate = fn; } },
     setTimeout: (fn) => tasks.push(fn),
     $: () => ({ style: {} }), renderStartPickers() {}, flipInToScreen: (name) => { shown = name; },
+    notebookStillShut: () => false,
   });
   const open = app.match(/\n(\s*)open: \(slug\) => \{[^]*?\n\1\},/)[0].trim().replace(/^open: /, '').replace(/,$/, '');
   vm.runInContext('let routing = false, routeOwned = false;\n' +

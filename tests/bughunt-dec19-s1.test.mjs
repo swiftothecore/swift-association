@@ -77,7 +77,7 @@ function popOn(bonusEnded) {
     window: { addEventListener: (_, fn) => { pop = fn; } }, currentRouteSlug: () => null,
     clearRoute: () => calls.push("clearRoute"), leaveBonusGame: (to, o) => calls.push(`leave:${to}:${o.flip}`),
     backToScreen: (to) => calls.push("back:" + to),
-    closeFullSong() {}, closeCustomModal() {}, closeKeepsakes() {}, closeSettings() {},
+    closeFullSong() {}, closeCustomModal() {}, closeKeepsakes() {}, closeSettings() {}, settings: {},
   });
   vm.runInContext(app.slice(start, app.indexOf("// Boot: open the panel", start)), ctx);
   pop();

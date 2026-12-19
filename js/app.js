@@ -1845,9 +1845,11 @@ function backToScreen(prev, onDone) {
   // Stepping back to the panel underneath (Mastery from the charms it opened, the charms from
   // the Songbook) puts that panel's slug back in the bar, so the URL keeps naming the screen on
   // show and the next ← back pops to a front page rather than reopening the panel we left.
-  if (!routing && currentRouteSlug() && ROUTE_SLUGS[prev]) pushRoute(ROUTE_SLUGS[prev]);
+  const slug = ROUTE_SLUGS[prev] || routeUnder[prev];
+  if (!routing && slug && currentRouteSlug()) pushRoute(slug);
   if (prev === "start") {
-    $("startContent").style.display = "";
+    // Back from How to play before the songs are in, the cover is still shut and stays shut.
+    if (!notebookStillShut()) $("startContent").style.display = "";
     renderStartPickers();
   }
   flipInToScreen(prev, onDone);
@@ -1895,6 +1897,9 @@ const routeOpeners = {
 // True while a popstate (or the boot deep-link) is driving the screen change, so the opener
 // it calls doesn't push the very entry we're already sitting on back onto the stack.
 let routing = false;
+// The pages that are only for reading, and so open before the songs have landed. Everything else
+// either draws itself from the catalogue or can start a run on it.
+const SONGLESS_ROUTES = ["how-to-play", "glossary", "graveyard", "credits"];
 // Whether the /slug entry in the bar is one this session created. A cold deep-link starts out
 // unowned, and openBootRoute immediately fixes that by synthesising a front-page entry beneath
 // it — so from then on there is always somewhere for back to land inside the notebook.
@@ -1933,8 +1938,14 @@ function clearRoute() {
 // chain stays one history entry deep and the bar names the screen you are actually looking at.
 // A panel opened off the results page still earns nothing, because a run clears the bar first
 // and so there is no slug to inherit; that panel belongs to the run, not to a link.
+// A page with no address of its own (a Daily reopened from the calendar, an album's page, the ink
+// tray) is shown under the panel it came from. A panel opened from one takes the bar all the
+// same, and routeUnder keeps what the bar said, for the way back (backToScreen).
+const routeUnder = {};
 function routeTo(slug, from) {
-  if (from === "start" || (ROUTE_SLUGS[from] && currentRouteSlug())) pushRoute(slug);
+  const bar = currentRouteSlug();
+  if (bar && !routing && from !== "start" && !ROUTE_SLUGS[from]) routeUnder[from] = bar;
+  if (from === "start" || bar) pushRoute(slug);
 }
 // Browser back/forward. Reads the bar and makes the screen agree with it, using the same page
 // turns as the buttons so a swipe-back looks like a tap on ← back.
@@ -1956,7 +1967,11 @@ window.addEventListener("popstate", () => {
     // Whatever was open over the page goes with it. Left up, it sat over a page it had nothing to
     // do with, holding the keyboard, with the one it came from already turned away underneath.
     closeFullSong(); closeCustomModal(); closeKeepsakes(); closeSettings();
+    if (settings.firstRunDone) closeFirstRun();   // the favourite era card; the welcome itself waits for its answer
     if (slug) {
+      // Forward before the songs are in: the bar names the page now, and openBootRoute opens it
+      // once they land. Opened here, Challenges dealt a run with no word on its page.
+      if (notebookStillShut() && !SONGLESS_ROUTES.includes(slug)) return;
       if (!screens[PANEL_ROUTES[slug]].classList.contains("active")) routeOpeners[slug]();
     } else if (!screens.start.classList.contains("active")) {
       backToScreen("start");
@@ -1980,6 +1995,9 @@ function openBootRoute() {
     }
     routeOwned = true;
   } catch (e) {}
+  // Already being read: How to play, opened while the cover was loading. Opening it again would
+  // turn the reader back to its first card and send its way back home instead of where it came from.
+  if (SONGLESS_ROUTES.includes(slug) && screens[PANEL_ROUTES[slug]].classList.contains("active")) return true;
   skipNextFlip = true;   // the notebook just opened; don't turn a second page on top of that
   routing = true;
   try { routeOpeners[slug](); } finally { routing = false; }
@@ -2070,11 +2088,18 @@ function revealNotebook(onDone) {
 let coverAdmireBack = null;   // where focus goes when the notebook opens again
 
 function admiringCover() { return !!$("loading") && $("loading").classList.contains("is-admiring"); }
+// Shut because the songs have not landed yet (or would not land), not shut again to be admired.
+// Nothing can be dealt until they do, so the board stays under the cover.
+function notebookStillShut() {
+  return screens.start.classList.contains("is-booting") && !admiringCover();
+}
 
 function openCoverAdmire(back) {
   // The notebook can only be shut over the front page: there is nothing to close in the middle
   // of a run, and no surface to put it back on anywhere else.
-  if (!screens.start.classList.contains("active") || admiringCover()) return false;
+  // While the songs are still loading it is shut already, and opening it again is the loading's
+  // to do: let out by hand, it opened onto a board with no songs behind it.
+  if (!screens.start.classList.contains("active") || admiringCover() || notebookStillShut()) return false;
   coverAdmireBack = back || null;
   showCover();
   const loading = $("loading");
@@ -2426,10 +2451,10 @@ function highlightWord(line, word, strict) {
 // strict matching is on, where forms never count). Mirrors highlightWord's own exact-first
 // rule, so a non-empty answer here is precisely what the card's <mark> is wrapping.
 function matchedVariant(line, word) {
-  if (effectiveStrict()) return "";
-  if (new RegExp("\\b" + escapeRegExp(word) + "\\b", "i").test(line)) return "";
-  const m = line.match(new RegExp("\\b(" + variantBody(word) + ")\\b", "i"));
-  return m ? m[1] : "";
+  if (effectiveStrict() || wordRegex(word, true).test(line)) return "";
+  // The matcher's own regex: a plain \b drops the apostrophe the card highlights in "goin'".
+  const m = line.match(wordRegex(word, false));
+  return m ? m[0] : "";
 }
 // How squarely a song answers the word, for ordering a reveal: 0 holds the word itself,
 // 1 holds only the plural / third-person ("ears"), 2 holds only a further-off form
@@ -3055,6 +3080,11 @@ function pencilStroke(r, c, w) {
 function statsGraphSVG(counts, youScore, W) {
   const H = 122, base = 98, max = Math.max(...counts, 1), bw = (W - 16) / 14;
   let lines = "", shade = "", text = "";
+  // The counts are all one size, 13px until two neighbours' figures would run together, as three
+  // digits do over a phone's bars ("173169171"). A Caveat figure is .45em, less .08em
+  // at the ends, and each number wanders up to a pixel off its bar.
+  const size = counts.reduce((fs, c, s) => c && counts[s + 1]
+    ? Math.min(fs, (bw - 2.8) / (.225 * `${c}${counts[s + 1]}`.length - .08)) : fs, 13);
   counts.forEach((c, s) => {
     const h = (c / max) * 74, x = 8 + s * bw + 2.5, w = bw - 5, r = mulberry32(s * 31 + c + 1), you = s === youScore && c > 0;
     if (c) {
@@ -3073,7 +3103,7 @@ function statsGraphSVG(counts, youScore, W) {
         const x1 = wallL(hy) + 1.2 + (r() - .3) * 1.5, x2 = wallR(hy - lift) - 1.2 - (r() - .3) * 1.5;
         shade += `<path${you ? ` class="is-you"` : ""} d="${pencilStroke(r, pencilCurve(r, x1, hy, x2, hy - lift, 0, .45), .85)}"/>`;
       }
-      text += `<text class="stp-ct${you ? " is-you" : ""}" x="${((xlt + xrt) / 2 + (r() - .5) * 1.2).toFixed(1)}" y="${(Math.min(tl, tr) - 4).toFixed(1)}">${c}</text>`;
+      text += `<text class="stp-ct${you ? " is-you" : ""}"${size < 13 ? ` style="font-size:${size.toFixed(1)}px"` : ""} x="${((xlt + xrt) / 2 + (r() - .5) * 1.2).toFixed(1)}" y="${(Math.min(tl, tr) - 4).toFixed(1)}">${c}</text>`;
     }
     text += `<text class="stp-ax" x="${(x + w / 2).toFixed(1)}" y="${base + 13}">${s}</text>`;
   });
@@ -3256,7 +3286,8 @@ function statsStampsHTML(m, t, beside) {
   const sec = (ms) => (ms / 1000).toFixed(1);
   const stamps = [];
   const right = m.roundsCorrect / m.roundsTotal;
-  stamps.push({ ink: 0, big: Math.floor(right * 100), unit: "%", cap: "pages right", det: `${fmtN(m.roundsCorrect)} of ${fmtN(m.roundsTotal)}`, art: statsTicksSVG(right) });
+  // Multiplied before it is divided: 58 of 100 is 0.58, and 0.58 * 100 is a hair under 58.
+  stamps.push({ ink: 0, big: Math.floor(m.roundsCorrect * 100 / m.roundsTotal), unit: "%", cap: "pages right", det: `${fmtN(m.roundsCorrect)} of ${fmtN(m.roundsTotal)}`, art: statsTicksSVG(right) });
   if (m.answerN) {
     const usual = m.answerSumMs / m.answerN / 1000, quick = m.fastestMs == null ? null : m.fastestMs / 1000;
     stamps.push({ ink: 1, big: usual.toFixed(1), unit: "s", cap: "usual answer", det: quick == null ? "" : `quickest ${sec(m.fastestMs)}s`,
@@ -34056,6 +34087,9 @@ function bookplateTitleToMastery() {
     return;
   }
   disarmBookplateTitle();
+  // Before the songs are in, Mastery waits for them with its address in the bar, as a forward
+  // press does: its own doors lead on to Challenges, which dealt a run with no word on its page.
+  if (notebookStillShut()) { closeSettings(); pushRoute("mastery"); return; }
   // Opened the gear while already on Mastery: close it and bring the title picker into view,
   // leaving the back arrow pointing wherever it was already pointing.
   if (screens.mastery.classList.contains("active")) {
@@ -42118,7 +42152,7 @@ async function init() {
   $("dailyBtn").addEventListener("click", startDaily);
   $("firstDeskOff").addEventListener("click", endFirstDesk);
   $("statsBtn").addEventListener("click", () => { statsBackTarget = "start"; statsCalendarMonth = null; statsBleedSeq++; routeTo("stats", "start"); renderStats(null); flipAwayToScreen("stats"); });
-  $("resultsStatsBtn").addEventListener("click", () => { statsBackTarget = "results"; statsCalendarMonth = null; statsBleedSeq++; renderStats(score); flipAwayToScreen("stats"); });
+  $("resultsStatsBtn").addEventListener("click", () => { statsBackTarget = "results"; statsCalendarMonth = null; statsBleedSeq++; routeTo("stats", "results"); renderStats(score); flipAwayToScreen("stats"); });
   if (typeof ResizeObserver === "function") new ResizeObserver(scheduleStatsLayout).observe($("statsBody"));
   $("statsBackBtn").addEventListener("click", () => backToScreen(statsBackTarget));
   // The daily pass's stub is a way into Stats. A day reopened from the Stats calendar already

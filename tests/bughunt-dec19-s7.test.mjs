@@ -112,6 +112,7 @@ function throughTheBookplate(from, over = {}) {
     ...BACKS, screens: screensAt(from), bpTitleBtn: () => ({ classList: classes() }), liveRunScreen: () => null,
     settings: {}, openMastery: (...a) => opened.push(a), ...over,
   };
+  env.notebookStillShut = () => false;
   lift(APP, ['bookplateTitleToMastery', has('backWithoutLoop') && 'backWithoutLoop'].filter(Boolean), env);
   env.bookplateTitleToMastery();
   return opened;
