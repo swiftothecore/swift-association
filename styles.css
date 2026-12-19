@@ -10127,6 +10127,16 @@
     .rec-take .no svg { width: 40px; height: 26px; margin: -14px 0 0 -20px; }
     .rec-take .rec-erase { right: 0; }
   }
+  /* A year's months are narrower than their own names on a phone ("janfebmar"), so every other one
+     is named, as every other day is under the thirty days. */
+  @container records (max-width: 340px) { .rec-bk-mo.many span:nth-child(even) { display: none; } }
+  /* At 320px the recording's column is too narrow for its longest word, and The Tortured Poets
+     Department was split mid-word. The figures give up what they are not using. */
+  @container records (max-width: 280px) {
+    .rec-take-head, .rec-take { grid-template-columns: 36px minmax(0, 1fr) 50px 46px; column-gap: 4px; }
+    .rec-take .no svg { width: 34px; height: 24px; margin: -13px 0 0 -18px; }
+    .rec-take-head span { letter-spacing: 0.6px; }
+  }
   body[data-reduce-motion="on"] .rec-ts-next { transition: none; }
   @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .rec-ts-next { transition: none; } }
 
@@ -15478,6 +15488,9 @@
     font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); letter-spacing: .6px; color: var(--ink-soft);
   }
   .sb-album-count b { color: var(--ink); font-weight: 700; }
+  /* A one-word name (Collaborations, Unreleased) cannot break, so at 320px with large text it ran
+     under its own count. The count takes the next line there. */
+  @media (max-width: 340px) { .sb-band { flex-wrap: wrap; row-gap: 3px; } }
   /* The unreleased page: the same band and checklist as every album, marked off by a hazard
      stripe because these are the songs nobody is expected to know. Kept to two places so it
      reads as a warning label rather than a theme: a short yellow-and-black edge where the album
@@ -15550,11 +15563,21 @@
   .sb-done-mark .sb-box-edge { stroke: color-mix(in srgb, var(--ink) 55%, transparent); }
 
   @media (max-width: 560px) {
-    .ach-head-row { grid-template-columns: 1fr; }
+    /* minmax, not 1fr: the newest charm's label is one unbroken line, and at 320px with large text
+       its width stretched the column, and both cards with it, past the edge of the paper. */
+    .ach-head-row { grid-template-columns: minmax(0, 1fr); }
+    .ach-latest-label { flex-wrap: wrap; white-space: normal; row-gap: 2px; }
     .ach-fam-themes { grid-template-columns: 1fr; }
     /* the name and the count keep the row; the aside is the first thing to go when it gets
        tight, in the panel and on the tabs alike */
     .ach-fam-blurb { display: none; }
+    /* A shut tab's receipt ("16 · 10 sealed") did not fit beside its tab on a phone and pushed
+       the chevron off the page, so a family shut there could not be opened again. The receipt
+       takes a second line first, then the tab does; the chevron always keeps its place. */
+    .ach-fam-divider.is-folded { gap: 8px; }
+    .ach-fam-divider.is-folded .ach-fam-rule { display: none; }
+    .ach-fam-tab { flex-shrink: 1; min-width: 0; padding-right: 13px; letter-spacing: 1px; }
+    .ach-fam-divider.is-folded .ach-fam-count { flex: 1 20 auto; min-width: min-content; white-space: normal; text-align: right; line-height: 1.2; letter-spacing: 0; }
     .ach-quest { flex-direction: column; }
     .ach-quest-aside { flex-direction: row; align-self: flex-start; }
     /* The plate keeps its shape; only the two things that need the width give way. The ghost

@@ -75,7 +75,7 @@ import {
   RANDOM_CATEGORIES, RANDOM_UNPLAYED_WEIGHT, RANDOM_GOAL_WEIGHT,
   STREAK_FLOOR, STREAK_CAP, STREAK_SALT, STREAK_TIERS,
   STREAK_THROW, STREAK_DROP, STREAK_SPIN, STREAK_MS, STREAK_SIZE, STREAK_CONE,
-  DAILY_OWNER_KEY, DAILY_OWNER_BEAT_MS,
+  ACH_KEY, DAILY_OWNER_KEY, DAILY_OWNER_BEAT_MS,
   DESK_PROPS, DESK_PRESET_HIDDEN,
 } from "./config.js";
 import { SONG_PENS } from "./pens.js";
@@ -3804,6 +3804,10 @@ function unlock(id) {
   // The flag is cleared before endChallenge folds, so post-run meta charms still fire.
   if (challengeRunActive && !CHALLENGE_ACH_IDS.has(id)) return;
   if (!ACH_BY_ID[id] || earnedAchievements[id]) return;
+  // The map is held in memory and saved whole, so what another tab has earned since this one read
+  // it is taken in first. This tab's older copy used to be written back over those charms.
+  earnedAchievements = { ...loadAchievements(), ...earnedAchievements };
+  if (earnedAchievements[id]) return;
   // A sealed Daily keeps the charms its ending earns behind the seal with its score: perfect-13,
   // score-zero and their kind ARE the score, and the Charms page would print it. Held until the tear.
   if (dailySealHolding && dailyResultIsSealed()) { holdSealedCharm(id); return; }
@@ -5205,6 +5209,15 @@ function charmMeterNote(earned, total) {
   return `${next - earned} more to <b>${next}</b>`;
 }
 
+// A jump down the collection. Tiles nobody has scrolled to stand at a guessed height (see .ach in
+// styles.css), and the scroll is aimed once: the tiles it passed came in at their real heights and
+// carried the heading off with them, by more than a screen on a phone. So they are laid out first.
+function scrollToCharms(section) {
+  if (!section) return;
+  $("achievementsBody").querySelectorAll(".ach").forEach((t) => { t.style.contentVisibility = "visible"; });
+  section.scrollIntoView({ behavior: motionReduced() ? "auto" : "smooth", block: "start" });
+}
+
 function renderAchievementsPage() {
   const total = ACHIEVEMENTS.length;
   // earned, oldest → newest (the newest is the "latest charm")
@@ -5455,11 +5468,7 @@ function renderAchievementsPage() {
   $("achievementsBody").querySelectorAll("[data-ach-sealed]").forEach((btn) =>
     btn.addEventListener("click", () => {
       revealTheme("secret");
-      const section = document.getElementById("achSecretSection");
-      if (section) section.scrollIntoView({
-        behavior: motionReduced() ? "auto" : "smooth",
-        block: "start",
-      });
+      scrollToCharms(document.getElementById("achSecretSection"));
     }));
   // The section headings wear the same drawn mark as the at-a-glance rows above them, and
   // it's just as fun to click: the heading itself already has a real job (folding sits on
@@ -5476,10 +5485,7 @@ function renderAchievementsPage() {
       // under — otherwise the jump lands on a heading with nothing beneath it, or on nothing
       // at all, and either reads as a broken link.
       revealTheme(theme.dataset.achTheme);
-      if (section) section.scrollIntoView({
-        behavior: motionReduced() ? "auto" : "smooth",
-        block: "start",
-      });
+      scrollToCharms(section);
     }));
   $("achievementsBody").querySelectorAll("[data-open-songbook]").forEach((b) =>
     b.addEventListener("click", () => openSongbook(b.dataset.openSongbook)));
@@ -6582,8 +6588,9 @@ function sessionsHTML(hist) {
     svg = `<svg class="rec-bk-svg" viewBox="-1.5 -1.5 ${(24 * pitch - gap + 3).toFixed(1)} ${(7 * pitch - gap + 3).toFixed(1)}" role="img" aria-label="takes per hour, last seven days">${body}</svg>`;
     side = `<div class="rec-bk-days">${[6, 5, 4, 3, 2, 1, 0].map((n) => `<span>${WD_ABBR[keyDow(keyMinus(today, n))]}</span>`).join("")}</div>`;
   }
-  // A range that opens in the last days of a month would print two names on top of each other.
-  if (months.length > 1 && months[1][0] < 6) months.shift();
+  // A range that opens in the last days of a month would print two names on top of each other: two
+  // days of thirty is still less than a name's width on a phone.
+  if (months.length > 1 && months[1][0] < (view === "m1" ? 8 : 6)) months.shift();
   const opts = [["y1", "12 months"], ["ytd", today.slice(0, 4)], ["m1", "30 days"], ["wk", "this week"]];
   const rng = `<div class="rec-rng" role="group" aria-label="sessions range">${opts.map(([v, l]) =>
     `<button type="button" data-sess="${v}" aria-pressed="${v === view}">${escapeHtml(l)}</button>`).join("")}</div>`;
@@ -6595,7 +6602,7 @@ function sessionsHTML(hist) {
     : `${takesWord(total)} ${view === "ytd" ? span : "in " + span}`;
   return `<div class="rec-bk"><div class="rec-bk-hd"><span>sessions</span>${rng}</div>` +
     `<div class="rec-bk-body${side ? "" : " bare"}">${side}<div class="rec-bk-main"${cap}>` +
-      `<div class="rec-bk-mo">${months.map(([l, t]) => `<span style="left:${l.toFixed(2)}%">${t}</span>`).join("")}</div>${svg}</div></div>` +
+      `<div class="rec-bk-mo${side && months.length > 6 ? " many" : ""}">${months.map(([l, t]) => `<span style="left:${l.toFixed(2)}%">${t}</span>`).join("")}</div>${svg}</div></div>` +
     `<div class="rec-bk-foot"><p>${foot}</p><span class="rec-bk-key">1<svg viewBox="0 0 80 12" aria-hidden="true">${key}</svg>5+ takes</span></div></div>`;
 }
 
@@ -30138,7 +30145,7 @@ function checkCatalogueCharms(song) {
      A dropdown click never writes to the box, so a line that spells the whole title out is one
      the player typed. Apostrophes and ellipsis characters are normalised on both sides, and the
      wrapping quotes of "Slut!" are optional; the marks themselves are not. */
-  if (/[!?…]|\.\.\.|\.$/.test(song.title)) {
+  if (/[!?….]/.test(song.title)) {
     const tidy = (s) => String(s || "").trim().replace(/[’‘]/g, "'").replace(/…/g, "...").replace(/^["“”]+|["“”]+$/g, "").toLowerCase();
     if (tidy($("songInput").value) === tidy(song.title)) unlock("type-title-punctuation-exactly");
   }
@@ -42512,6 +42519,13 @@ async function init() {
   // Another tab took today's daily. The claim it wrote is a storage event here, so this is
   // the instant, ordinary path out; the heartbeat only catches the case where this tab was
   // asleep while it happened.
+  // Charms earned, or voided, in another tab. unlock() merges on top of the copy kept here, so a
+  // void has to reach that copy or the next charm would bring the voided ones back.
+  window.addEventListener("storage", (e) => {
+    if (e.key !== ACH_KEY) return;
+    earnedAchievements = loadAchievements();
+    if (activeScreenName() === "achievements") renderAchievementsPage();
+  });
   window.addEventListener("storage", (e) => {
     if (e.key !== DAILY_OWNER_KEY || gameType !== "daily" || !e.newValue) return;
     let held = null;

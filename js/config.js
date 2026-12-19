@@ -4700,7 +4700,7 @@ export const ACHIEVEMENTS = [
   { id: "perfect-13",       name: "All By Design",    desc: "Score a perfect 13/13",               secret: false, icon: "queen", sitting: true, earn: { cat: "difficulty" } },
   { id: "finish-with-no-timeouts",         name: "Fearless",         desc: "Finish with no timeouts",             secret: false, icon: "dress", sitting: true, earn: { cat: "difficulty", clock: true } },
   { id: "answer-under-2s",        name: "Don't Wait",       desc: "Answer correctly in under 2s",        secret: false, icon: "speech", sitting: true, earn: { cat: "difficulty", clock: true } },
-  { id: "play-5-games",      name: "Watched It Begin Again", desc: "Play 5 games",                        secret: false, icon: "tally" },
+  { id: "play-5-games",      name: "Watched It Begin Again", desc: "Finish 5 Classic games",              secret: false, icon: "tally" },
   { id: "answer-under-1s-left",      name: "The Great Escape", desc: "Answer correctly with under 1s left", secret: true,  icon: "car" },
   { id: "streak-5",        name: "I Polish Up Nice", desc: "Hit a 5-in-a-row streak",             secret: false, icon: "strand", sitting: true, earn: { cat: "difficulty" } },
   { id: "finish-on-5-streak-after-miss", name: "Climbed Right Back Up", desc: "Come back to finish on a 5+ streak",  secret: true,  icon: "scribbleline" },
@@ -4708,8 +4708,8 @@ export const ACHIEVEMENTS = [
   { id: "finish-lyricist-game",     name: "I Remember It All", desc: "Finish a full Lyricist game",          secret: false, icon: "scarf", sitting: true, earn: { cat: "difficulty", diff: "lyricist" } },
   { id: "score-12", name: "Crestfallen On The Landing", desc: "Finish one shy (12/13)",            secret: true,  icon: "flute" },
   { id: "score-zero",        name: "I'm The Problem",  desc: "Score 0/13",                          secret: true,  icon: "votepin" },
-  { id: "play-all-three-game-types",   name: "Hits Different",   desc: "Play all three game types",           secret: false, icon: "shapes", sitting: true },
-  { id: "play-15-games",          name: "When You're Fifteen", desc: "Play 15 games",                       tier: 2, secret: false, icon: "locker" },
+  { id: "play-all-three-game-types",   name: "Hits Different",   desc: "Finish a Classic run, an Infinite run and a Daily", secret: false, icon: "shapes", sitting: true },
+  { id: "play-15-games",          name: "When You're Fifteen", desc: "Finish 15 Classic games",             tier: 2, secret: false, icon: "locker" },
   { id: "recall-5-lyric-lines-one-game", name: "You Knew The Line", desc: "Recall 5 lyric lines in one game",  secret: false, icon: "note", sitting: true, earn: { cat: "difficulty", diff: "lyricist" } },
   { id: "survive-20-rounds-infinite", name: "In The Clear Yet?", desc: "Survive 20+ rounds in Infinite",      secret: false, icon: "pines", sitting: true, earn: { cat: "infinite" } },
   { id: "reach-round-22-infinite",       name: "Feelin' Twenty-Two", desc: "Reach exactly round 22 in Infinite",  secret: false, icon: "balloons", sitting: true, earn: { cat: "infinite" } },
@@ -4841,7 +4841,7 @@ export const ACHIEVEMENTS = [
   { id: "play-in-every-month", name: "Brave The Seasons", desc: "Play in all twelve months of the year", tier: 3, secret: false, icon: "twelvemonths" },
   { id: "answer-500-rounds-correct-lifetime", name: "The Rest Is History", desc: "Answer 500 rounds correctly, lifetime", tier: 2, secret: false, icon: "pagestack" },
   { id: "play-1989-rounds-lifetime", name: "A Thousand Memories", desc: "Play 1,989 rounds in total", tier: 3, secret: false, icon: "ledger" },
-  { id: "play-89-games", name: "I Was Born In 19—", desc: "Play 89 games", tier: 2, secret: false, icon: "pegged" },
+  { id: "play-89-games", name: "I Was Born In 19—", desc: "Finish 89 Classic games", tier: 2, secret: false, icon: "pegged" },
   /* The streak that outlives the run it started in — fifty correct answers with the game
      boundaries counting for nothing. Only the game types the cross-game counter can see
      extend it (see crossGameStreakCounts), and the sandboxed ones can neither feed it nor
@@ -5207,7 +5207,7 @@ export const ACHIEVEMENTS = [
   // Read off the RAW line, before the matcher drops the punctuation — the same trick JE SUIS
   // CALME plays with capitals. A dropdown CLICK never fills the box, so demanding that the
   // line itself spell the title out is what keeps this something the player typed.
-  { id: "type-title-punctuation-exactly", name: "Once Again With Feeling", desc: "Write a title's punctuation out in full, exactly as it's printed", tier: 2, secret: false, icon: "punctuation" },
+  { id: "type-title-punctuation-exactly", name: "Once Again With Feeling", desc: "Write out a title that has a “!”, “?” or “.” in it, exactly as it's printed", tier: 2, secret: false, icon: "punctuation" },
   { id: "answer-title-starting-with-last-word-of-previous", name: "I Always Get The Last Word", desc: "Follow an answer with a title that starts on its last word", tier: 2, secret: false, icon: "wordchain" },
   /* The named pairs. Secret to a charm: each one is a joke that only lands if you find it,
      and a visible card naming the song would be the answer printed on the box. */
@@ -5503,7 +5503,7 @@ export const ACH_FAMILY_COLORS = {
 // (groupOf in app.js). Keeps this in sync without re-listing every achievement.
 export const ACH_GROUP_OF = {
   "first-daily-finished": "daily", "perfect-daily": "daily", "daily-streak-7": "daily", "daily-streak-30": "daily",
-  "survive-20-rounds-infinite": "infinite", "reach-round-22-infinite": "infinite", "finish-on-5-streak-after-miss": "infinite",
+  "survive-20-rounds-infinite": "infinite", "reach-round-22-infinite": "infinite",
   "lose-3-lives-first-4-rounds": "infinite", "reach-round-13-infinite-from-scratch": "infinite",
   "finish-lyricist-game": "lyricist", "recall-5-lyric-lines-one-game": "lyricist", "recall-lyric-line-word-perfect": "lyricist",
   "win-fuzzy-lyric-match": "lyricist", "make-10-fuzzy-matches-one-lyricist-game": "lyricist",
@@ -5610,7 +5610,7 @@ export const ACH_GROUP_OF = {
   /* The crossed-out lines: the charms you earn by getting it wrong, giving up, or repeating
      yourself. Nearly all of them are secret, so the section stays empty until the first one
      lands — recover-after-miss keeps it from being a theme with no visible way in. */
-  "recover-after-miss-3-times-one-game": "misfires", "score-zero": "misfires", "score-12": "misfires",
+  "recover-after-miss-3-times-one-game": "misfires", "finish-on-5-streak-after-miss": "misfires", "score-zero": "misfires", "score-12": "misfires",
   "finish-with-no-answers": "misfires", "submit-same-wrong-answer-5-times-one-round": "misfires",
   "answer-13-wrong-having-typed-every-round": "misfires", "miss-round-after-every-hint": "misfires",
   "miss-only-first-and-last-round": "misfires",
