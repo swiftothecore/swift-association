@@ -1935,6 +1935,10 @@ window.addEventListener("popstate", () => {
   const onShelfRun = screens.bonusplay.classList.contains("active");
   if (screens.game.classList.contains("active") || (onShelfRun && !bonusEnded)) { clearRoute(); return; }
   const slug = currentRouteSlug();
+  // A panel entry that carries its own name is one this tab made, with its front page beneath it
+  // (openBootRoute reads it the same way). A reload forgets that, so the forward button after one
+  // opened a panel whose ← back left its address in the bar over the front page.
+  if (slug && history.state?.panel === slug) routeOwned = true;
   routing = true;
   try {
     // A finished shelf game is a page like the results are, not a run: back leaves it, handing
@@ -2384,8 +2388,8 @@ function renderExcludedNote() {
   if (!promptWordLegible()) { el.style.display = "none"; el.innerHTML = ""; return; }
   // Album Focus names only the album's own: every other album's songs are off the page anyway,
   // and listing them crowded the one title the rule really bars behind "+N more".
-  const titles = titleSongsForWord(currentWord, effectiveStrict())
-    .filter((s) => !(gameType === "album" && focusAlbum) || s.album === focusAlbum).map((s) => s.title);
+  const titles = oneVersionEach(titleSongsForWord(currentWord, effectiveStrict())
+    .filter((s) => !(gameType === "album" && focusAlbum) || s.album === focusAlbum)).map((s) => s.title);
   if (!titles.length) { el.style.display = "none"; el.innerHTML = ""; return; }
   const SHOWN = 3;
   const shown = titles.slice(0, SHOWN)
@@ -2639,7 +2643,8 @@ function renderStats(lastScore, viewMode = defaultStatsView()) {
   // The month at either end switches its own arrow off, and the other one takes the focus.
   const navs = [".stp-dp-nav-prev", ".stp-dp-nav-next"];
   [-1, 1].forEach((step, i) => el.querySelector(navs[i])?.addEventListener("click", (e) => {
-    statsCalendarMonth = shiftMonthKey(statsCalendarMonth || todayKey().slice(0, 7), step);
+    const now = todayKey().slice(0, 7), month = shiftMonthKey(statsCalendarMonth || now, step);
+    statsCalendarMonth = month === now ? null : month;   // paged home again, it goes back to following the month
     redrawKeepingFocus(el, e.currentTarget, [navs[i], navs[1 - i]], () => renderStats(lastScore, "all"));
   }));
 }
@@ -2657,13 +2662,15 @@ function refreshStatsLayout(force = false) {
   if (!statsView || !screens.stats.classList.contains("active") || !el.clientWidth) return;
   if (!force && el.clientWidth === statsLayoutWidth) return;
   const focused = document.activeElement;
+  // Those that carry no view, album or date of their own to be found again by.
+  const lone = [".stp-dp-nav-prev", ".stp-dp-nav-next", ".stp-blot-hd .stp-door", ".stp-pen-note", ".stp-ps-st", "[data-go-play]"];
   const control = el.contains(focused) ? {
     mode: focused.dataset.statmode, album: focused.dataset.songbookAlbum,
-    date: focused.dataset.dailyDate,
+    date: focused.dataset.dailyDate, lone: lone.find((q) => focused.matches?.(q)),
   } : null;
   renderStats(statsView.lastScore, statsView.viewMode);
   if (control) {
-    const next = [...el.querySelectorAll("[data-statmode], [data-songbook-album], [data-daily-date]")].find((b) =>
+    const next = control.lone ? el.querySelector(control.lone) : [...el.querySelectorAll("[data-statmode], [data-songbook-album], [data-daily-date]")].find((b) =>
       control.mode ? b.dataset.statmode === control.mode : control.album
         ? b.dataset.songbookAlbum === control.album : control.date && b.dataset.dailyDate === control.date);
     next?.focus({ preventScroll: true });
@@ -3107,7 +3114,7 @@ function statsClippingHTML(word, count) {
     // The match mode rides in the link, as on the answer page's searcher link: left out, the
     // searcher reopened in whatever mode it was last left in, and "letters in a word" filled the
     // page with every song that sings a longer word ("rain" in train and brain).
-    `<a class="stp-pen-note" href="search/#${new URLSearchParams({ term: word, mode: "stem", view: "grouped" })}" title="See every song with “${w}” in the lyric searcher">look it up ${CTA_ARROW}</a>` +
+    `<a class="stp-pen-note" href="search/#${new URLSearchParams({ term: word, mode: settings.stemMatching === false ? "exact" : "stem", view: "grouped" })}" title="See every song with “${w}” in the lyric searcher">look it up ${CTA_ARROW}</a>` +
     `</div></div>`;
 }
 
@@ -3250,7 +3257,9 @@ function statsStampsHTML(m, t, beside) {
     const perfect = m.versePerfect || 0;
     stamps.push({ ink: 2, big: fmtN(m.lyricLines), unit: "", cap: m.lyricLines === 1 ? "line by heart" : "lines by heart", det: `${fmtN(perfect)} word-perfect`, art: statsSheetSVG(perfect / m.lyricLines) });
   } else stamps.push({ mount: true, cap: "lines by heart", how: "sing a lyric line as your answer" });
-  const got = Object.keys(t.words || {}).length;
+  // Off the list as it stands: a word since taken out of it stays in the tally, and counted here it
+  // filled the box a word early.
+  const got = playableWords.filter((w) => t.words?.[w]).length;
   stamps.push({ ink: 3, big: fmtN(got), unit: "", cap: got === 1 ? "word cracked" : "words cracked", det: `of ${fmtN(playableWords.length)}`, art: statsWordBoxSVG(got, playableWords.length) });
   const tilt = [-1.6, 1.2, .9, -1.3];
   return `<div class="stp-item ${beside ? "stp-w4" : "stp-w6"} stp-o5"><div class="stp-lab">first class</div><div class="stp-ps">` +
@@ -3506,7 +3515,7 @@ function statsBibHTML(e, hero, tilt) {
     `<div class="stp-bib${hero ? " is-hero" : ""}${finished ? "" : " is-dnf"}" style="--bib:${RECORD_PRINT[e.mode]}" role="img" aria-label="${said}">` +
     `<div class="stp-bib-band"><span class="stp-bib-lives">${"<i></i>".repeat(race.lives)}</span>${race.name}</div>` +
     `<div class="stp-bib-num">${number}</div><div class="stp-bib-mode">${mode.toUpperCase()}</div>` +
-    `<div class="stp-bib-strip">${strip.join(" · ")}</div>${finished ? "" : STATS_BIB_DNF}${STATS_BIB_PINS}</div></div>`;
+    `<div class="stp-bib-strip" style="--chars:${strip.join(" · ").length}">${strip.join(" · ")}</div>${finished ? "" : STATS_BIB_DNF}${STATS_BIB_PINS}</div></div>`;
 }
 
 function infiniteTabHTML() {
@@ -3990,6 +3999,9 @@ function markRunBreadth(token, type) {
   // than a second hardcoded 13 December that would then be free to drift from the first.
   const birthday = TS_MILESTONES.find((m) => m.kind === "birthday");
   if (birthday && todayKey().slice(5) === birthday.md) unlock("play-on-taylors-birthday");
+  // And the two polaroids that ask only for a game finished on a date.
+  if (todayKey().slice(5, 7) === "12") earnPolaroid("christmas-tree-farm");   // finished in December
+  if (todayKey().slice(8, 10) === "22") earnPolaroid("not-a-lot");            // finished on the 22nd
 }
 
 /* Record one finished run's game type and take whatever the shelf-breadth ladder now owes.
@@ -4263,8 +4275,14 @@ function watchTip() {
   clearInterval(_tipWatch);
   _tipWatch = setInterval(() => {
     if (!_tipTarget) { clearInterval(_tipWatch); _tipWatch = 0; return; }
-    if (!_tipTarget.isConnected || !_tipTarget.matches(":hover")) hideTip();
+    if (!_tipTarget.isConnected || !(_tipTarget.matches(":hover") || tipHeldByFocus())) hideTip();
   }, 200);
+}
+// Something that is a Tab stop only for its tip (the usual answer stamp) shows it when the keyboard
+// lands there. A button with a tip says what it does in its own label, so those stay on hover.
+const TIP_STOP = "[data-tip][tabindex]";
+function tipHeldByFocus() {
+  return !!_tipTarget && _tipTarget.matches(`${TIP_STOP}:focus-visible`);
 }
 function hideTip() {
   clearTimeout(_tipTimer);
@@ -4291,7 +4309,10 @@ function setupTooltips() {
   // drop the bubble on the way down rather than waiting for the poll above.
   document.addEventListener("pointerdown", hideTip, true);
   window.addEventListener("blur", hideTip);
-  window.addEventListener("scroll", hideTip, true);
+  // Tabbing to a stop below the fold scrolls it up, which must not take down the tip it just raised.
+  window.addEventListener("scroll", () => { if (tipHeldByFocus()) positionTip(_tipEl, _tipTarget); else hideTip(); }, true);
+  document.addEventListener("focusin", (e) => { if (e.target.matches?.(`${TIP_STOP}:focus-visible`)) showTip(e.target); });
+  document.addEventListener("focusout", (e) => { if (e.target === _tipTarget) hideTip(); });
 }
 
 // A plain (non-achievement) toast — a short heading + message. Reuses the
@@ -4426,11 +4447,13 @@ function renderVerseAnthology() {
   el.classList.remove("is-open");
   el.innerHTML = `<span class="stp-tape" aria-hidden="true"></span>` +
     `<p class="va-caption">${n} line${n > 1 ? "s" : ""} you knew by heart</p>` +
-    `<ul class="va-list">${rows}</ul>` + fold;
+    `<ul class="va-list" tabindex="-1">${rows}</ul>` + fold;
   const foldBtn = el.querySelector(".va-fold");
-  if (foldBtn) foldBtn.addEventListener("click", () => {
+  if (foldBtn) foldBtn.addEventListener("click", (e) => {
     el.classList.add("is-open");
     foldBtn.setAttribute("aria-expanded", "true");
+    // Opening hides the button, so a key press (detail 0) hands its focus to the lines it opened.
+    if (e.detail === 0) el.querySelector(".va-list").focus({ preventScroll: true });
   });
   el.style.display = "";
 }
@@ -4552,9 +4575,12 @@ function renderResultRecap() {
   // go to the one place, and the "+N" unfolds the rest in place first rather than sending
   // the player off to find them.
   el.querySelectorAll(".found-chip").forEach((c) => c.addEventListener("click", () => openKeepsakes()));
+  // The count goes as it unfolds, so a keyboard's press (detail 0) moves on to the first one it showed.
   el.querySelector(".found-chip--more")?.addEventListener("click", (e) => {
+    const first = el.querySelector(".found-folded");
     el.querySelectorAll(".found-folded").forEach((c) => c.classList.remove("found-folded"));
     e.currentTarget.remove();
+    if (!e.detail) first?.focus({ preventScroll: true });
   });
 
   // A charm and its handwritten name are two views of the same unlock. Hovering or
@@ -4584,7 +4610,9 @@ function renderResultRecap() {
   // The two overflow counts ("+3" on the charms, "3 more" in the names) are one gesture:
   // either unfolds both halves in place. Only a charm itself still leaves for the
   // collection, which is what a player tapping a charm is actually asking for.
-  const expand = () => {
+  const expand = (e) => {
+    const fromNames = e.currentTarget.classList.contains("ach-names-more");
+    const first = el.querySelector(".ach-folded");
     el.querySelectorAll(".ach-folded").forEach((c) => c.classList.remove("ach-folded"));
     el.querySelector(".ach-chip--more")?.remove();
     const names = el.querySelector(".ach-recap-names");
@@ -4592,6 +4620,8 @@ function renderResultRecap() {
       names.innerHTML = unlockNameLine(ids, false);
       names.querySelectorAll("[data-achievement-id]").forEach(wireAchievementTarget);
     }
+    // Both counts go with the press. A keyboard moves on to the first thing it unfolded.
+    if (!e.detail) (fromNames ? names?.querySelectorAll("[data-achievement-id]")[ACH_NAMES_SHOWN] : first)?.focus({ preventScroll: true });
   };
   el.querySelectorAll(".ach-chip--more, .ach-names-more").forEach((c) => c.addEventListener("click", expand));
   syncRecapBand();
@@ -5353,8 +5383,16 @@ function renderAchievementsPage() {
       next.disabled = isNewest;
       wireAchievementCharmPokes(latestView);
     };
-    previous.addEventListener("click", () => { latestIndex -= 1; showLatestCharm(); });
-    next.addEventListener("click", () => { latestIndex += 1; showLatestCharm(); });
+    // The last charm either way shuts the arrow that reached it, and a shut button drops the
+    // keyboard's focus, so the other arrow takes it (as the Stats calendar's do).
+    const leaf = (by, pressed, other) => {
+      const held = document.activeElement === pressed;
+      latestIndex += by;
+      showLatestCharm();
+      if (held && pressed.disabled && !other.disabled) other.focus({ preventScroll: true });
+    };
+    previous.addEventListener("click", () => leaf(-1, previous, next));
+    next.addEventListener("click", () => leaf(1, next, previous));
     showLatestCharm();
   }
   // Folding is done in place rather than by re-rendering: the page is long, and a re-render
@@ -5562,7 +5600,7 @@ function goalCardHTML() {
     return `<div class="ach-plate ach-plate--empty">
       <div class="ach-plate-kicker">your goal</div>
       <div class="ach-plate-name ach-plate-name--long">Nothing left to pin</div>
-      <div class="ach-plate-desc">Every charm a single sitting could close is already yours. What's left is the long hauls, the streaks that want a calendar, and the secrets.</div>
+      <div class="ach-plate-desc">Every charm a single sitting could close is already yours.${ACHIEVEMENTS.every((x) => earnedAchievements[x.id]) ? "" : " What's left is the long hauls, the streaks that want a calendar, and the secrets."}</div>
     </div>`;
   }
   const done = !!earnedAchievements[a.id];
@@ -5643,7 +5681,7 @@ function questCardHTML() {
       <div class="cat-bar ach-quest-bar">${sealed ? "" : albumRainbowSegs(byAlbum, total)}</div>
       <div class="ach-quest-foot">
         <span class="ach-quest-note">${sealed ? "covered while a Daily is sealed" : note}</span>
-        <span class="ach-quest-cta">see what's missing ${CTA_ARROW}</span>
+        <span class="ach-quest-cta">${done ? "open the songbook" : "see what's missing"} ${CTA_ARROW}</span>
       </div>
     </div>
     <div class="ach-quest-aside">
@@ -6814,6 +6852,7 @@ function earnPolaroid(id) {
   earned[id] = new Date().toISOString();
   saveKeepsakes(earned);
   newlyFound.push({ kind: "polaroid", id });
+  if (activeScreenName() === "results") renderResultRecap();   // found after the recap was drawn, as unlock() does
   if (!polaroidArtLoaded) loadPolaroidArt();
   if (!dailyResultIsSealed()) showKeepsakeToast(p);
   updateKeepsakesNav();
@@ -7580,6 +7619,9 @@ function earnSticker(id) {
   earned[id] = new Date().toISOString();
   saveStickers(earned);
   newlyFound.push({ kind: "sticker", id });
+  // The champagne coupe is read off the board after the recap has been drawn, so the recap is drawn
+  // again for it, the way unlock() does for a charm.
+  if (activeScreenName() === "results") renderResultRecap();
   if (!dailyResultIsSealed()) {
     showStickerToast(st);
     playUnlockChime();
@@ -8333,9 +8375,9 @@ function renderMasteryPage() {
 // unlock something appear.
 const MASTERY_LEVEL_LABEL = {
   1: "polka dot tape", 2: "gingham tape", 3: "sheet music tape", 4: "paper stocks", 5: "bracelet trinkets",
-  6: "super-hard challenges", 7: "a prestige title", 8: "button finishes",
-  9: "sticker hints and a prestige title", 10: "secret hints", 11: "a prestige title",
-  12: "words for the start button", 13: "your final title",
+  6: "super-hard challenges", 7: "prestige titles", 8: "button finishes",
+  9: "sticker hints and prestige titles", 10: "secret hints", 11: "prestige titles",
+  12: "words for the start button", 13: "the last prestige titles",
 };
 function masteryStampTips() {
   const tips = {};
@@ -30113,6 +30155,10 @@ function submitAnswer(song, isTimeout) {
       return;
     }
     roundNamed.push(song.title);
+    // Named right, whichever way the page ends, so the session ledger and the vault door hear of it
+    // here: the page's own stickers below only ever see the song that closed it.
+    noteSessionSong(song);
+    if (song.vault && catalogueCharmsLive()) earnSticker("vault-door");
     renderMultiBanner();
     if (roundNamed.length < need) {
       softRejectFlash(`${verdictMark("good", "inl")}${roundNamed.length} of ${need} · name another song with the word`);
@@ -31755,14 +31801,12 @@ function endGame() {
     }
   }
 
-  // Keepsakes — end-of-game polaroids (classic/infinite/daily; test runs never earn). "In one
+  // Keepsakes — end-of-game polaroids (classic/infinite/daily; test runs never earn). The two that only
+  // ask for a date are in markRunBreadth, where every kind of run ends. "In one
   // game" means the pages this run owns: an encore's carried classic half was read at its own end.
   if (!devNoLog) {
-    const tk = todayKey();                                                    // respects the dev date
     if (currentMode.id === "relaxed") earnPolaroid("paris");                 // finish a Relaxed game
     if (gameTimeouts - carry.timeouts >= 3) earnPolaroid("interview-um");                     // 3+ timeouts in a game
-    if (+tk.slice(5, 7) === 12) earnPolaroid("christmas-tree-farm");         // finished in December
-    if (+tk.slice(8, 10) === 22) earnPolaroid("not-a-lot");                  // finished on the 22nd
     if (hintsUsed - (carry.hints || 0) >= 10) earnPolaroid("traffic-lights");                     // leaned on 10+ hints
     // Not an Infinite run: one that ends on exactly 13 right has missed three pages to get there.
     if (!isInfinite && score === TOTAL_ROUNDS && currentMode.id === "hard") earnPolaroid("stars");   // 13/13 on Hard

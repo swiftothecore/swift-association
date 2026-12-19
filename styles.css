@@ -10460,6 +10460,7 @@
     letter-spacing: 1px; text-transform: uppercase; color: var(--ink-soft); margin: 0 0 12px;
   }
   .va-list { list-style: none; margin: 0; padding: 0; text-align: left; }
+  .va-list:focus { outline: none; }   /* focused only to keep the place when the fold button goes */
   .va-row { display: grid; grid-template-columns: 3.4ch minmax(0, 1fr); column-gap: 12px; align-items: baseline; }
   .va-row + .va-row { margin-top: 9px; }
   .verse-anthology:not(.is-open) .va-row:not(.is-pick) { display: none; }
@@ -13471,6 +13472,9 @@
   }
   .stp-ps-val { grid-area: val; padding-top: 3px; font-family: var(--type); font-weight: 700; font-size: calc(30px + var(--text-size-adjust)); line-height: 1; letter-spacing: -.05em; white-space: nowrap; }
   .stp-ps-val small { font-size: .55em; letter-spacing: 0; margin-left: 1px; }
+  /* Two stamps beside the sleeve on a page this narrow leave a four-figure count, or a ten-second
+     answer, no room at full size: it was printed over the picture. */
+  @media (min-width: 561px) and (max-width: 640px) { .stp-ps-val { font-size: calc(24px + var(--text-size-adjust)); } }
   .stp-ps-pic { grid-area: pic; display: block; width: 46px; margin: 1px 0 0 4px; }
   .stp-ps-pic svg { display: block; width: 100%; height: auto; overflow: visible; }
   .stp-ps-foot {
@@ -13787,11 +13791,15 @@
   .stp-bib-strip {
     position: absolute; left: 0; right: 0; bottom: 0; height: 15cqi; padding: 1.4cqi 5cqi 0;
     display: flex; align-items: center; justify-content: center; text-align: center; white-space: nowrap;
-    font-family: var(--type); font-weight: 700; font-size: calc(max(8px, 4.6cqi) + var(--text-size-adjust)); letter-spacing: 0.3cqi; color: #4a453d;
+    font-family: var(--type); font-weight: 700; letter-spacing: 0.3cqi; color: #4a453d;
+    --strip-size: calc(max(8px, 4.6cqi) + var(--text-size-adjust));
+    /* a long line (runs, usual, DNFs and a date) is set smaller rather than run off the bib: 0.6em and
+       the tracking to a letter, --chars of them, across the strip less its padding */
+    font-size: min(var(--strip-size), calc((90cqi / var(--chars, 1) - 0.36cqi) / 0.602));
     background-image: radial-gradient(circle 0.6cqi, rgba(43, 39, 34, 0.42) 98%, transparent);
     background-size: 2.6cqi 2cqi; background-repeat: repeat-x; background-position: 1cqi 0;
   }
-  .stp-bib.is-hero .stp-bib-strip { font-size: calc(3.6cqi + var(--text-size-adjust)); letter-spacing: 0.35cqi; }
+  .stp-bib.is-hero .stp-bib-strip { --strip-size: calc(3.6cqi + var(--text-size-adjust)); letter-spacing: 0.35cqi; }
   /* never finished: the furthest it got, faint, under the stamp; a blank bib is the race to come */
   .stp-bib.is-dnf .stp-bib-num, .stp-bib.is-blank .stp-bib-num { color: #c9c4b9; }
   .stp-bib-dnf { position: absolute; left: 50%; top: 47%; width: 50cqi; transform: translate(-50%, -50%) rotate(-11deg); color: #b3322c; opacity: 0.9; }
@@ -17028,7 +17036,7 @@
   .bc-x path { stroke: #b07d22; stroke-width: 1.7; stroke-linecap: round; }
   :root[data-theme="dark"] .bc-x path { stroke: #e2b955; }
   .bc-btn { position: relative; width: 108px; height: 34px; display: flex; align-items: center; justify-content: center; }
-  .bc-btn .play-cta { flex: none; width: 214px; margin: 0; transform: scale(.5) rotate(-.6deg); pointer-events: none; animation: none !important; }
+  .bc-btn .play-cta { flex: none; width: 214px; white-space: nowrap; margin: 0; transform: scale(.5) rotate(-.6deg); pointer-events: none; animation: none !important; }
   .bc-btn .play-cta .cta-mark--pencil { animation: none; }
   .bc-cell:not(.empty):hover .bc-btn { transform: translateY(-2px); }
   .bc-nm { font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); color: var(--ink); text-align: center; }
@@ -17325,6 +17333,9 @@
     .recap-band { grid-template-columns: 1fr; }
     .recap-band > * + * { border-left: 0; border-top: 1px dashed rgba(43, 39, 34, 0.18); }
   }
+  /* Last, over all three: the charms are the second half even when the skills are hidden, so a lone
+     strip of them drew the divider down its own edge. */
+  .recap-band--solo > * + * { border: 0; }
 
   .skills-recap { --m-accent: 168, 87, 122; margin: 0; }
   .sr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 5px 16px; }

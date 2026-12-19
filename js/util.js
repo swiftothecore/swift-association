@@ -384,8 +384,9 @@ export function dailySeed(dateStr) {
 const SLUR_RE  = /\bnigg(?:a|er)s?\b/gi;
 // Each stem is bounded so we don't bleed into innocent words (e.g. "country" never
 // matches "cunt", "Dickinson" never matches "dick"). \w* tails catch inflections
-// (fucking, shitty, bitches) without enumerating every form.
-const SWEAR_RE = /\b(?:(?:mother)?fuck\w*|shit\w*|bitch\w*|slut\w*|piss\w*|dick(?:s|head|heads)?|whore\w*|cunt\w*|asshole\w*|prick(?:s)?|bastard\w*|pussy\w*|goddamn\w*)\b/gi;
+// (fucking, shitty, bitches) without enumerating every form. A compound has to name its front
+// half, or the same boundary lets the whole word through (the guests sing bullshit and apeshit).
+const SWEAR_RE = /\b(?:(?:moth(?:er|a))?fuck\w*|(?:bull|ape|bat|dip|dog|horse)?shit\w*|bitch\w*|slut\w*|piss\w*|dick(?:s|head|heads)?|whore\w*|cunt\w*|asshole\w*|prick(?:s)?|bastard\w*|pussy\w*|goddamn\w*)\b/gi;
 
 // Keep the first and last letter, star the middle: fuck → f**k, shit → s**t,
 // nigga → n***a. Trailing non-letters (an apostrophe in "fuckin'") aren't matched

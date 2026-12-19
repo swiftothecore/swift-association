@@ -143,7 +143,7 @@ test("Album Focus's in-the-title note names only the album's own songs", () => {
     titleSongsForWord: () => songs, effectiveStrict: () => false, currentWord: "love",
     censor: (t) => t, escapeHtml, gameType: "album", focusAlbum: "Red", promptWordLegible: () => true,
   });
-  vm.runInContext(source("renderExcludedNote"), ctx);
+  vm.runInContext(`${source("oneVersionEach")}\n${source("renderExcludedNote")}`, ctx);
   vm.runInContext("renderExcludedNote()", ctx);
   assert.match(el.innerHTML, /Lovesick/);
   assert.match(el.innerHTML, /Red Love/);

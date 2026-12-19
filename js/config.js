@@ -4781,7 +4781,7 @@ export const ACHIEVEMENTS = [
   { id: "perfect-13-no-hints-used",                name: "Finally Clean",    desc: "Perfect a run in a mode that offers hints, without opening one",  secret: false, icon: "drop", sitting: true, earn: { cat: "difficulty", diff: "relaxed" } },
   { id: "win-every-difficulty", name: "Everything & Nothing All At Once", desc: "Win a game on Easy, Normal, Hard and Ultra", tier: 2, secret: false, icon: "yinyang" },
   { id: "finish-no-timeouts-2-games-in-row",      name: "Fearless (Taylor's Version)", desc: "Two games in a row with no timeouts", tier: 2, secret: false, icon: "vinyl", sitting: true, earn: { cat: "difficulty", clock: true } },
-  { id: "play-every-required-mode",         name: "Explorer",         desc: "Play every difficulty in Classic and in both Infinite variants, plus Custom", tier: 2, secret: false, icon: "compass" },
+  { id: "play-every-required-mode",         name: "Explorer",         desc: "Play Relaxed through Ultra in Classic and in both Infinite variants, plus Custom", tier: 2, secret: false, icon: "compass" },
   { id: "play-all-seven-weekdays",            name: "Seven",            desc: "Play on all seven days of the week", tier: 2, secret: true,  icon: "swing" },
   { id: "save-first-bracelet-keepsake", name: "Make The Friendship Bracelets", desc: "Save your first bracelet keepsake", secret: false, icon: "keepsake", sitting: true },
   { id: "type-reputation-tv", name: "The Piano Was Hissing", desc: "Type “reputation tv” somewhere",    secret: true,  icon: "piano" },

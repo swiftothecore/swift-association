@@ -103,7 +103,7 @@ test("the list of titles that can't be played is not shown under a word that can
     titleSongsForWord: () => [{ title: "Love Story" }, { title: "Lover" }],
     escapeHtml, censor: (s) => s, gameType: "classic", focusAlbum: null,
   });
-  vm.runInContext(`${source("promptWordLegible")}\n${source("renderExcludedNote")}\nrenderExcludedNote();`, ctx);
+  vm.runInContext(`${source("promptWordLegible")}\n${source("oneVersionEach")}\n${source("renderExcludedNote")}\nrenderExcludedNote();`, ctx);
   assert.equal(note.style.display, "none");
   assert.ok(!note.innerHTML.includes("Love Story"), note.innerHTML);
   // A legible word still gets the note, as Hard and Ultra show it.
