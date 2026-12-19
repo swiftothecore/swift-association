@@ -6271,7 +6271,7 @@ function bestNotesHTML(mode) {
   for (let k = 0; k < 5; k++) {
     const e = list[k];
     if (!e) { top.push(`<li class="rec-t5-none"><span class="rk">${k + 1}</span><span class="sc">–</span><span></span><span></span></li>`); continue; }
-    const how = [e.time != null ? paceTimeHTML(mode, e) : "", e.hints ? hintCountLabel(e.hints) : ""].filter(Boolean).join(" · ");
+    const how = [e.time != null ? paceTimeHTML(mode, e) : "", e.hints ? hintCountLabel(e.hints).replace(" ", "&nbsp;") : ""].filter(Boolean).join(" · ");
     top.push(`<li><span class="rk">${k + 1}</span><span class="sc">${e.score}<small>/${TOTAL_ROUNDS}</small></span>` +
       `<span class="tm">${how}</span><span class="dt">${e.date ? recordDateLabel(e.date) : "–"}</span></li>`);
   }
@@ -6458,8 +6458,9 @@ function sessionsHTML(hist) {
       }
     }
     const W = weeks * pitch - gap, H = 7 * pitch - gap;
-    // A range of a few weeks (early in the year) caps its boxes at the size the year draws them.
-    cap = view === "ytd" ? ` style="max-width:${Math.max(120, weeks * 15)}px"` : "";
+    // A range of a few weeks (early in the year) caps its boxes at the size the year draws them,
+    // and takes no floor: held to 120px, the first days of January were drawn as boxes 90px across.
+    cap = view === "ytd" ? ` style="max-width:${weeks * 15}px"` : "";
     svg = `<svg class="rec-bk-svg" viewBox="-1.5 -1.5 ${(W + 3).toFixed(1)} ${(H + 3).toFixed(1)}"${cap} role="img" aria-label="takes per day">${body}</svg>`;
     const lab = sunFirst ? ["sun", "", "tue", "", "thu", "", ""] : ["mon", "", "wed", "", "fri", "", ""];
     side = `<div class="rec-bk-days">${lab.map((l) => `<span>${l}</span>`).join("")}</div>`;
@@ -6500,13 +6501,15 @@ function sessionsHTML(hist) {
     svg = `<svg class="rec-bk-svg" viewBox="-1.5 -1.5 ${(24 * pitch - gap + 3).toFixed(1)} ${(7 * pitch - gap + 3).toFixed(1)}" role="img" aria-label="takes per hour, last seven days">${body}</svg>`;
     side = `<div class="rec-bk-days">${[6, 5, 4, 3, 2, 1, 0].map((n) => `<span>${WD_ABBR[keyDow(keyMinus(today, n))]}</span>`).join("")}</div>`;
   }
+  // A range that opens in the last days of a month would print two names on top of each other.
+  if (months.length > 1 && months[1][0] < 6) months.shift();
   const opts = [["y1", "12 months"], ["ytd", today.slice(0, 4)], ["m1", "30 days"], ["wk", "this week"]];
   const rng = `<div class="rec-rng" role="group" aria-label="sessions range">${opts.map(([v, l]) =>
     `<button type="button" data-sess="${v}" aria-pressed="${v === view}">${escapeHtml(l)}</button>`).join("")}</div>`;
   const key = [1, 2, 3, 5].map((c, i) => `<rect class="box" x="${i * 19 + 0.5}" y="0.5" width="11" height="11" rx="0.5"/>${sessHatch(i * 19 + 0.5, 0.5, 11, sessLevel(c), 70 + i)}`).join("");
   const span = { y1: "the last twelve months", ytd: "so far this year", m1: "the last thirty days", wk: "the last seven days" }[view];
   const foot = !hist.length ? "No sessions booked yet."
-    : !total ? `Nothing in ${span}.`
+    : !total ? `Nothing ${view === "ytd" ? span : "in " + span}.`
     : view === "y1" ? `${takesWord(total)} across ${days} ${days === 1 ? "session" : "sessions"}`
     : `${takesWord(total)} ${view === "ytd" ? span : "in " + span}`;
   return `<div class="rec-bk"><div class="rec-bk-hd"><span>sessions</span>${rng}</div>` +
@@ -7952,11 +7955,17 @@ function chooseAvatar(cb) {
 // Persist a new (or cleared) photo and refresh wherever it shows.
 function applyAvatar(url) {
   settings.avatar = setAvatar(url);
-  if (screens.records.classList.contains("active")) renderRecordsPage();
+  if (screens.records.classList.contains("active")) renderRecordsPage(takesShown);
   if ($("settingsModal").classList.contains("open")) renderSettingsBody();
 }
 
+// `keepShown` is how many takes were already on the page, for a redraw of a page that is open.
 function renderRecordsPage(keepShown = 0) {
+  // A redraw of the open page (a photo added, a day turned) keeps the name half written on the
+  // signature line and the keyboard's place. Signing takes its own line away, so that goes to the photo.
+  const open = screens.records.classList.contains("active");
+  const at = open && $("recordsBody").contains(document.activeElement) ? document.activeElement : null;
+  const typed = open ? $("recSignInput")?.value : "";
   if (_sessView === null) _sessView = sessDefaultView();
   const name = getPlayerName();
   const avatar = getAvatar();
@@ -7990,7 +7999,7 @@ function renderRecordsPage(keepShown = 0) {
   const saveBtn = $("recSignSave");
   if (saveBtn) saveBtn.addEventListener("click", () => {
     const v = ($("recSignInput").value || "").trim().slice(0, 20);
-    if (v) { settings.playerName = setPlayerName(v); checkPianoEgg(v); refreshStartBoard(); renderRecordsPage(); if ($("masteryBody")) renderMasteryPage(); }
+    if (v) { settings.playerName = setPlayerName(v); checkPianoEgg(v); refreshStartBoard(); renderRecordsPage(takesShown); if ($("masteryBody")) renderMasteryPage(); }
   });
   const signInput = $("recSignInput");
   if (signInput) signInput.addEventListener("keydown", (e) => { if (e.key === "Enter") saveBtn.click(); });
@@ -8003,6 +8012,14 @@ function renderRecordsPage(keepShown = 0) {
   // Clamped to the history: the dev eraser re-renders with the count it had BEFORE a take went,
   // and appendTakes can never pass hist.length, so an unclamped target spun here forever.
   while (takesShown < Math.min(keepShown, hist.length)) appendTakes(hist);
+
+  if (signInput && typed) signInput.value = typed;
+  if (at) {
+    const again = at.matches("button.rec-bar") ? shownBar(at.dataset.mode)
+      : at.dataset.sess ? document.querySelector(`#recSessions [data-sess="${at.dataset.sess}"]`)
+      : at.id ? $(at.id) || $("recPolBtn") : null;
+    again?.focus({ preventScroll: true });
+  }
 
   // One delegated listener for the page, attached once: #recordsBody outlives every render.
   if (!_recWired) {
@@ -8024,7 +8041,14 @@ function renderRecordsPage(keepShown = 0) {
         if (held) $("recSessions").querySelector(`[data-sess="${_sessView}"]`)?.focus({ preventScroll: true });
         return;
       }
-      if (e.target.closest("#recNextSheet")) appendTakes(loadHistory());
+      const next = e.target.closest("#recNextSheet");
+      if (next) {
+        const held = document.activeElement === next, from = takesShown;
+        appendTakes(loadHistory());
+        // The last sheet takes the button away. The keyboard goes on from the first take it laid.
+        const take = held && !next.isConnected && $("recTakes").querySelectorAll(".rec-take")[from];
+        if (take) { take.tabIndex = -1; take.focus({ preventScroll: true }); }
+      }
     });
     window.addEventListener("resize", () => { if (screens.records.classList.contains("active")) placeBestNotes(); });
   }
@@ -8555,7 +8579,7 @@ function setMasteryTitle(value) {
   saveSettings(settings);
   checkTitleCharm();
   renderTitleStepper();
-  if (screens.records.classList.contains("active")) renderRecordsPage();
+  if (screens.records.classList.contains("active")) renderRecordsPage(takesShown);
 }
 
 let _titleView = null;   // index into MASTERY_TITLES the card file is currently showing
@@ -19300,12 +19324,18 @@ function refreshDateSurfaces() {
   window.deskCassette?.refresh();
   window.deskBeads?.refresh();
   renderDeskLyric();
-  renderDeskPrint();
+  refreshKeepsakes();   // the desk's print, and the hanger on its peg if the drawer is open
   paintMugGlaze();   // an album's birthday reglazes the mug
   // Moving the date moves what "today" means to the daily gate, so the button's
   // played/unplayed coat and its countdown have to be redrawn with it.
   renderDailyButtonState();
   refreshStatsLayout(true);   // an open Stats calendar rings today and shuts the days after it
+  // So does the sessions grid on an open Records page, beside a streak that can end with the day,
+  // and a pinned Daily goal says whether today's is still there to play.
+  if (screens.records.classList.contains("active")) renderRecordsPage(takesShown);
+  if (screens.achievements.classList.contains("active") && ACH_BY_ID[(loadGoal() || {}).id]?.earn?.cat === "daily") {
+    redrawKeepingFocus($("achievementsBody"), document.activeElement, ["[data-goal-play]", "[data-goal-repin]"], renderAchievementsPage);
+  }
   // The weather is on the calendar too: snow is a December reading and the leaves are three
   // days in November. Each refresher re-asks its own gate.
   refreshSnow();
@@ -34162,7 +34192,7 @@ function wireSettingsBody() {
     saveSettings(settings);
     checkPianoEgg(settings.playerName);
     refreshStartBoard();   // re-sign the start-screen records live
-    if (screens.records.classList.contains("active")) renderRecordsPage();
+    if (screens.records.classList.contains("active")) renderRecordsPage(takesShown);
     if ($("masteryBody")) renderMasteryPage();   // re-sign the mastery signature previews live
   });
   const titleDoor = body.querySelector("[data-bp-title]");
@@ -34253,7 +34283,7 @@ function performDanger(which) {
   // A page open under the modal is redrawn off what is left, not left showing the voided data.
   // Stats holds the B-sides' verse bonus, Catalogue the count on the charms page's quest card, and
   // the Daily (or a seal lifted with Settings) what both the songbook and that card keep covered.
-  if (["hof", "stats", "daily", "settings"].includes(which) && screens.records.classList.contains("active")) renderRecordsPage();
+  if (["hof", "stats", "daily", "settings"].includes(which) && screens.records.classList.contains("active")) renderRecordsPage(takesShown);
   if (["tally", "daily", "settings"].includes(which)) {
     if (screens.songbook.classList.contains("active")) renderSongbook();
     if (screens.achievements.classList.contains("active")) renderAchievementsPage();

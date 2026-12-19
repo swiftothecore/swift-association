@@ -9873,12 +9873,12 @@
   .rec-notes-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 18px 30px; }
   .rec-sub { font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); line-height: 1.2; letter-spacing: 1.4px; text-transform: uppercase; color: var(--rec-soft); margin: 0 0 8px; }
   .rec-t5 { list-style: none; margin: 0; padding: 0; }
-  .rec-t5 li { display: grid; grid-template-columns: 16px 58px 1fr auto; align-items: baseline; gap: 8px; padding: 3px 0 4px; border-bottom: 1px dotted rgba(43, 39, 34, 0.22); }
+  .rec-t5 li { display: grid; grid-template-columns: 16px 58px minmax(0, 1fr) auto; align-items: baseline; gap: 8px; padding: 3px 0 4px; border-bottom: 1px dotted rgba(43, 39, 34, 0.22); }
   .rec-t5 li:last-child { border-bottom: 0; }
   .rec-t5 .rk, .rec-t5 .dt { font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); color: var(--rec-soft); white-space: nowrap; }
   .rec-t5 .sc { font-family: var(--hand); font-weight: 700; font-size: calc(22px + var(--text-size-adjust)); line-height: 1; }
   .rec-t5 .sc small { font-size: 0.62em; font-weight: 400; color: var(--rec-soft); }
-  .rec-t5 .tm { font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust)); color: var(--rec-soft); white-space: nowrap; }
+  .rec-t5 .tm { font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust)); color: var(--rec-soft); }
   .rec-t5 .rec-t5-none .sc { color: rgba(43, 39, 34, 0.28); font-weight: 400; }
   .rec-moved { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px 16px; margin: 4px 0 12px; }
   .rec-mv { display: flex; flex-direction: column; align-items: center; gap: 3px; }
@@ -9988,7 +9988,9 @@
   .rec-rng button:focus-visible { outline: 2px solid var(--ink-accent); outline-offset: 2px; }
   .rec-bk-body { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 6px; }
   .rec-bk-body.bare { grid-template-columns: minmax(0, 1fr); }
-  .rec-bk-days { display: grid; grid-template-rows: repeat(7, 1fr); padding-top: 13px; font-family: var(--type); font-size: calc(8.5px + var(--text-size-adjust)); color: var(--rec-form-soft); align-items: center; }
+  /* The names take the grid's height and never set it: on a phone a row is five pixels and a line of
+     type is ten, so left to themselves they ran on past the boxes, Friday two rows under Sunday. */
+  .rec-bk-days { display: grid; grid-template-rows: repeat(7, minmax(0, 1fr)); height: 0; min-height: 100%; padding-top: 13px; font-family: var(--type); font-size: calc(8.5px + var(--text-size-adjust)); line-height: 1; color: var(--rec-form-soft); align-items: center; }
   .rec-bk-mo { position: relative; height: 13px; font-family: var(--type); font-size: calc(9px + var(--text-size-adjust)); color: var(--rec-form-soft); }
   .rec-bk-mo span { position: absolute; top: 0; white-space: nowrap; }
   .rec-bk-svg { display: block; width: 100%; height: auto; overflow: visible; }
@@ -9998,6 +10000,12 @@
   .rec-bk-svg .solid { fill: var(--rec-pen); opacity: 0.82; }
   .rec-bk-svg .today { fill: none; stroke: var(--rec-red); stroke-width: 1.1; }
   .rec-bk-svg text { font-family: var(--type); fill: var(--rec-form-soft); }
+  /* The dates are drawn in the grid's own units, which a phone shrinks to three pixels: there they
+     are set at a readable size under every other box, counted back from today's. */
+  @container records (max-width: 520px) {
+    .rec-bk-svg text { font-size: 18px; transform: translateY(8px); }
+    .rec-bk-svg text:nth-of-type(odd) { display: none; }
+  }
   .rec-bk-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 6px 14px; flex-wrap: wrap; margin-top: 8px; }
   .rec-bk-foot p { margin: 0; font-family: var(--hand); font-size: calc(17px + var(--text-size-adjust)); line-height: 1.1; }
   .rec-bk-key { display: flex; align-items: center; gap: 4px; font-family: var(--type); font-size: calc(9.5px + var(--text-size-adjust)); color: var(--rec-form-soft); }
