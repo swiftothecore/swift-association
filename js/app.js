@@ -128,7 +128,7 @@ import { buildLineIndex, buildWordFreq, buildSlipPuzzle, readSlipSwaps, slipDeal
          buildAlbumSheet, trackCandidates, resolveTrackGuess, judgeTrack,
          buildCloudPuzzle, cloudWords,
          buildSignsPuzzle, signsDealable,
-         judgeBlank, blankExact, blankSungOnce } from "./bonus.js";
+         judgeBlank, blankExact, blankSungOnce, sungTitle } from "./bonus.js";
 import { passportHTML, stampCardsHTML, passportStamp, passportTracing, passportCaption, passportStampInk, issuedStampSVG } from "./passport.js";
 import { rewardBoardHTML, titleFileHTML, pinWire } from "./rewardboard.js";
 import { skillMarkHTML } from "./skillmarks.js";
@@ -16596,9 +16596,9 @@ function renderBraceletDetails(results, albums, opts) {
 
 let finishedStrand = null;   // what the results page's strand was last drawn from, for repaintFinishedBracelet
 function renderFinishedBracelet(results, albums, opts = {}) {
+  finishedStrand = { results, albums, opts };
   if (gameType !== "daily") removeTradeTag();
   const resolved = braceletRenderOptions(results, opts);
-  finishedStrand = { results, albums, opts: resolved };
   const el = $("resultBracelet");
   if (el) {
     el.innerHTML = buildBraceletSVG(results, 0, -1, albums, resolved);
@@ -16616,20 +16616,14 @@ function renderFinishedBracelet(results, albums, opts = {}) {
 }
 
 // The album palette or the censor switched in Settings over a finished run: the strand, its beads
-// note and the lines known by heart are all drawn from those two, so they are drawn again.
+// note and the lines known by heart are all drawn from those two, so they are drawn again. Nothing
+// else about the run moves, its postmark included, and the note and the fold stay as open as they were.
 function repaintFinishedBracelet() {
-  if (!finishedStrand || dailyResultIsSealed()) return;
+  // A sealed Daily has nothing out to repaint, and a lens run's card draws its own.
+  if (!finishedStrand || dailyResultIsSealed() || screens.results.classList.contains("rl-end")) return;
   const { results, albums, opts } = finishedStrand;
-  const next = { ...opts, postmarkAt };
-  if (opts.colors) next.colors = albumPalette();
-  // A page of several songs is strung in album colours picked when it was answered.
-  if (multiRuleActive() && opts.beadTints) {
-    const from = settings.colorBlindAlbums ? ALBUM_COLORS : CB_ALBUM_COLORS, to = albumPalette();
-    const swap = (c) => to[Object.keys(from).find((a) => from[a] === c)] || c;
-    next.beadTints = opts.beadTints.map((t) => Array.isArray(t) ? t.map(swap) : t && swap(t));
-  }
   const open = braceletMemoryOpen();
-  renderFinishedBracelet(results, albums, next);
+  renderFinishedBracelet(results, albums, { ...opts, ...(opts.colors ? { colors: albumPalette() } : {}), postmarkAt });
   setBraceletMemoryOpen(open);
   const lines = $("verseAnthology");
   if (lines && lines.style.display !== "none" && lines.innerHTML) {
@@ -21990,8 +21984,10 @@ function buildSeaGrid() {
 
   const rx = wordRegex(currentWord, effectiveStrict());
   const validTitles = new Set(currentSongs.map((s) => s.title));
-  const decoyPool = shuffle(releasedSongs().filter((s) =>
-    !validTitles.has(s.title) && !rx.test(s.lyrics) && !rx.test(s._wordTitle ?? s.title)));
+  // One pressing per song among the decoys too: All Too Well and its Ten Minute Version are one
+  // song to rule out, not two.
+  const decoyPool = shuffle(oneVersionEach(releasedSongs().filter((s) =>
+    !validTitles.has(s.title) && !rx.test(s.lyrics) && !rx.test(s._wordTitle ?? s.title))));
   const need = Math.max(0, SEA_GRID_SIZE - chosen.length);
   const decoys = decoyPool.slice(0, need).map((s) => ({ song: s, valid: false }));
 
@@ -22281,12 +22277,20 @@ function hookLines(song) {
 // read as a break, because the titles carry punctuation the sung line does not: "...Ready For
 // It?" is sung "Are you ready for it?", Question...? "Can I ask you a question?", and Sad
 // Beautiful Tragic "What a sad, beautiful, tragic love affair". A plain substring test let all
-// of those through, and each one names its song on sight. A bracketed subtitle is not part of
-// what is sung, so it is dropped first.
+// of those through, and each one names its song on sight. The title is read the way it is sung
+// ("22" is "twenty-two", "the 1" is "the one"), and a bracketed half counts on its own, since some
+// of those are sung too: "Oh, my, my, my" off Mary's Song, "No, really, I can" off I Can Fix Him.
+// A long title is also compared with its spaces closed up, for imgonnagetyouback's "I'm gonna get
+// you back" and Castles Crumbling's "castle's crumbling". Long only: a short one closed up turns
+// up inside other words ("me" in "some").
 function lineHoldsTitle(line, song) {
-  const loose = (t) => " " + String(t || "").toLowerCase().replace(/\$/g, "s").replace(/[^a-z0-9]+/g, " ").trim() + " ";
-  const bare = loose(String(song.title || "").replace(/\s*\([^)]*\)\s*/g, " "));
-  return bare.trim() !== "" && loose(line).includes(bare);
+  const loose = (t) => " " + sungTitle(t).toLowerCase().replace(/\$/g, "s").replace(/[^a-z0-9]+/g, " ").trim() + " ";
+  const title = String(song.title || ""), sung = loose(line);
+  const halves = [title.replace(/\s*\([^)]*\)\s*/g, " "), ...[...title.matchAll(/\(([^)]*)\)/g)].map((m) => m[1])];
+  return halves.map(loose).some((half) => {
+    const shut = half.replace(/ /g, "");
+    return shut !== "" && (sung.includes(half) || (shut.length >= 8 && sung.replace(/ /g, "").includes(shut)));
+  });
 }
 // One showable line from a song: long enough to be a fair puzzle, and never a line containing
 // the song's own title (which would just hand the answer over). Null when the song has none.
@@ -23065,6 +23069,8 @@ function tinyWander(wrap, el, word, dx, roomX) {
   let x = 0, y = 0, r = 0;
   const leg = () => {
     if (!wrap.dataset.tiny || el.textContent !== word) { tinyLeg = null; return; }
+    // Reduce motion can be switched on over a live page: the word settles where it was placed.
+    if (motionReduced()) { el.getAnimations().forEach((a) => a.cancel()); tinyLeg = null; return; }
     const kind = Math.random();
     let nx, ms;
     if (kind < 0.3) {                       // dash: clean across to the far side of the line
@@ -23131,12 +23137,19 @@ function multiMissCost() {
 // so a page answered from three records wears three colours. Collapses to one flat colour when
 // the songs all came off the same record.
 function multiBeadTint() {
-  const cols = roundNamed.map((t) => {
-    const s = currentSongs.find((x) => x.title === t);
-    return s ? albumColor(s.album) : null;
-  }).filter(Boolean);
+  return bandOf(roundNamed.map((t) => (currentSongs.find((x) => x.title === t) || {}).album));
+}
+function bandOf(albums) {
+  const cols = albums.map(albumColor).filter(Boolean);
   if (!cols.length) return null;
   return cols.every((c) => c === cols[0]) ? cols[0] : cols;
+}
+// Those colours are settled as each page is answered, so a palette switched mid-run or over the
+// results reads them again (the closing song is the page's own album, the rest are kept beside it).
+function retintMultiBeads() {
+  if (!multiRuleActive()) return;
+  roundBeadTints = roundResults.map((ok, i) =>
+    (ok ? bandOf([...(roundMultiNamed[i] || []).map((n) => n.album), roundAlbums[i]]) : null));
 }
 // The page's answers as a row of ruled blanks, one per song wanted, filled in with each title
 // as it is named and underlined in its record's colour (the colour the page's bead will be
@@ -23369,9 +23382,12 @@ function renderChallengeMargin() {
   const m = challengeSlips();
   if (!m) { if (el) { el.hidden = true; el.innerHTML = ""; } return; }
   const wrap = ensureChallMargin();
-  const lost = m.left < 0;
+  // On the run's last verdict there is no page left to slip on or play out, and quitting there
+  // files the run, so the line only says how it came out.
+  const over = runOver();
+  const lost = over ? !challengeWinCheck(currentChallenge) : m.left < 0;
   const spent = lost ? m.of : m.of - m.left;
-  wrap.dataset.state = lost ? "lost" : m.left === 0 ? "spent" : "ok";
+  wrap.dataset.state = lost ? "lost" : m.left === 0 && !over ? "spent" : "ok";
   wrap.hidden = false;
   const marks = m.of > 0 ? tallyMarks(spent, m.of) : "";
   // The lead line is the results screen's own sentence, read a run early: challengeTally is the
@@ -23400,7 +23416,8 @@ function renderChallengeMargin() {
   // rules ("0 / 10 pages cleared" over "10 / 13 is out of reach"), which reads like two
   // different targets rather than one target and its verdict.
   const said = lost
-    ? `<b>out of reach now.</b> ${escapeHtml(deadRunReason(currentChallenge))}`
+    ? `<b>out of reach now.</b>${over ? "" : " " + escapeHtml(deadRunReason(currentChallenge))}`
+    : over ? "target met"
     : m.left === 0
       ? `no slips left · one more and the target is out of reach`
       : `${m.left} slip${m.left === 1 ? "" : "s"} left · ${escapeHtml(m.note)}`;
@@ -26417,7 +26434,7 @@ const PERKS = [
   { id: "openbook", cat: "clue",   name: "Open Book",         desc: "see the first letter of a song that fits, every page", apply: () => { perkReveals.add("letter"); } },
   { id: "liner",    cat: "clue",   name: "Liner Notes",       desc: "see the album of a song that fits, every page", apply: () => { perkReveals.add("album"); } },
   { id: "pocket",   cat: "clue",   name: "Pocket Hints",      desc: `the hint ladder opens, with ${PATH_HINT_PRESSES} presses for the rest of the run`, apply: () => { perkHints = true; hintBudgetLeft = PATH_HINT_PRESSES; } },
-  { id: "crowd",    cat: "deck",   name: "Crowd Pleaser",     desc: "the rest of the words come from popular songs", apply: () => { perkPoolOverride = "easy"; } },
+  { id: "crowd",    cat: "deck",   name: "Crowd Pleaser",     desc: "the rest of the words are common ones, sung in plenty of songs", apply: () => { perkPoolOverride = "easy"; } },
   { id: "offrec",   cat: "deck",   name: "Off The Record",    desc: "the word is allowed to be in the title now", apply: () => { perkNoTitleOff = true; } },
   // Home Turf's album is chosen on a second panel of the fork (showTurfPicker), so its apply()
   // takes the album rather than drawing one.
@@ -26457,6 +26474,9 @@ function showPathFork(forkRound) {
   const ov = document.createElement("div");
   ov.className = "chall-path-overlay";
   $("screen-game").appendChild(ov);
+  // The verdict is still laid under the offer, and its buttons were the first thing Tab reached.
+  // advanceRound gives it back with the next page. The bargain and the bank offer do the same.
+  $("feedback").inert = true;
   const take = (perk, arg) => {
     perk.apply(arg);
     perksTaken.push(perk.id);
@@ -26478,7 +26498,8 @@ function showPathFork(forkRound) {
     ov.querySelectorAll("[data-perk]").forEach((b) => b.addEventListener("click", () => {
       const perk = PERK_BY_ID[b.dataset.perk];
       if (!perk) return;
-      if (perk.id === "turf") showTurfPicker(); else take(perk);
+      // Both panels are drawn over each other, so a keyboard's focus is handed to the new one.
+      if (perk.id === "turf") redrawKeepingFocus(ov, b, [".cpa-album"], showTurfPicker); else take(perk);
     }, { once: true }));
   };
   // Home Turf's second panel: the twelve studio albums as era-coloured chips, the same chip the
@@ -26494,7 +26515,8 @@ function showPathFork(forkRound) {
       albums.map((a) => `<button class="hint-chip cpa-album" style="${albumChipStyle(a)}" data-album="${escapeHtml(a)}">${escapeHtml(a)}</button>`).join("") +
       `</div><button class="cpa-back" type="button">back</button></div>`;
     ov.querySelectorAll("[data-album]").forEach((b) => b.addEventListener("click", () => take(PERK_BY_ID.turf, b.dataset.album), { once: true }));
-    ov.querySelector(".cpa-back").addEventListener("click", showOffer, { once: true });
+    const back = ov.querySelector(".cpa-back");
+    back.addEventListener("click", () => redrawKeepingFocus(ov, back, ['[data-perk="turf"]'], showOffer), { once: true });
   };
   showOffer();
 }
@@ -26687,6 +26709,7 @@ function showDevilFork(forkRound) {
       `<span class="cpc-name">${escapeHtml(o.name)}</span><span class="cpc-desc">${escapeHtml(o.desc)}</span></button>`).join("") +
     `</div></div>`;
   $("screen-game").appendChild(ov);
+  $("feedback").inert = true;
   ov.querySelectorAll("[data-i]").forEach((b) => b.addEventListener("click", () => {
     const o = offers[Number(b.dataset.i)];
     o.apply();
@@ -27110,6 +27133,7 @@ function riskOverlay(o, onPick) {
       `<span class="cpc-name">${escapeHtml(c.name)}</span><span class="cpc-desc">${escapeHtml(c.desc)}</span></button>`).join("") +
     `</div></div>`;
   $("screen-game").appendChild(ov);
+  $("feedback").inert = true;
   ov.querySelectorAll("[data-i]").forEach((b) => b.addEventListener("click", () => {
     const i = Number(b.dataset.i);
     ov.remove();
@@ -27490,6 +27514,7 @@ function advanceRound(options = {}) {
   renderRuleTerms();                           // ...and the marks saying what it will take
   renderExcludedNote();
   $("feedback").innerHTML = "";
+  $("feedback").inert = false;   // a fork or a bank offer had covered it
   $("playArea").style.display = "";
   renderBracelet();
   renderLives();
@@ -34403,6 +34428,7 @@ function redrawUnderSettings(key) {
     return;
   }
   if (!SETTINGS_DRAWN_IN.has(key)) return;
+  if (key === "colorBlindAlbums") retintMultiBeads();
   // The album palette is also in the front page's ticket strand and dated note, and in the strand
   // and day tape of a page being played.
   if (key === "colorBlindAlbums") {
@@ -34634,7 +34660,9 @@ function performDanger(which) {
     if (screens.inktray.classList.contains("active")) renderInkTrayPage();
     if (screens.albumfocus.classList.contains("active")) renderAlbumFocusPage();
     if (screens.albumdetail.classList.contains("active") && afSelectedAlbum) renderAlbumDetail(afSelectedAlbum);
-    if (screens.results.classList.contains("active")) repaintFinishedBracelet();
+    if (screens.tracks?.classList.contains("active")) renderTrackPicker();
+    if (screens.bonusplay?.classList.contains("active") && isTrackRun()) repaintTrackSheet();
+    if (screens.results.classList.contains("active")) { retintMultiBeads(); repaintFinishedBracelet(); }
     refreshDateSurfaces();   // the time zone went back to Auto with the rest, which can move the day
   }
   refreshStartBoard();

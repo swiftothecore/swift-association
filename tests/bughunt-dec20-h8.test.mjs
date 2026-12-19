@@ -140,6 +140,10 @@ test('voiding Records or Achievements over a results page takes the voided best 
 test('voiding Settings moves the desk to the day the default time zone makes it', () => {
   assert.deepEqual(voidOver('start', 'settings'), ['dates']);
   assert.deepEqual(voidOver('albumdetail', 'settings'), ['album Red', 'dates']);
+  const page = (name) => Object.assign(screensAt(name), { tracks: { classList: classes(...(name === 'tracks' ? ['active'] : [])) } });
+  const calls = [];
+  voidOver('tracks', 'settings', { screens: page('tracks'), renderTrackPicker: () => calls.push('tracks') });
+  assert.deepEqual(calls, ['tracks']);
 });
 
 test('the colour-blind palette restrings a finished bracelet and leaves its postmark', () => {

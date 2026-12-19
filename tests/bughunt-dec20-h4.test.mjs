@@ -122,20 +122,18 @@ test('the album palette redraws the track picker, its sheet and a finished stran
   assert.deepEqual(drawn, ['tracks', 'sheet', 'strand', 'postmark', 'postmark']);
 });
 
-test('a finished strand is restrung in the palette now on, its several-song beads too', () => {
+test('a finished strand is restrung in the palette now on, with its postmark and open note kept', () => {
   const strung = [];
   const env = {
     ALBUM_COLORS: C.ALBUM_COLORS, CB_ALBUM_COLORS: C.CB_ALBUM_COLORS, settings: { colorBlindAlbums: true },
-    albumPalette: () => C.CB_ALBUM_COLORS, dailyResultIsSealed: () => false, multiRuleActive: () => true, postmarkAt: 'then',
+    albumPalette: () => C.CB_ALBUM_COLORS, dailyResultIsSealed: () => false, postmarkAt: 'then', screens: { results: { classList: { contains: () => false } } },
     braceletMemoryOpen: () => true, setBraceletMemoryOpen: (v) => strung.push(v), $: () => null,
     renderFinishedBracelet: (_results, _albums, opts) => strung.push(opts),
-    finishedStrand: { results: [true], albums: ['Red'], opts: { colors: C.ALBUM_COLORS,
-      beadTints: [[C.ALBUM_COLORS.Red, C.ALBUM_COLORS.Lover], C.ALBUM_COLORS['1989'], null] } },
+    finishedStrand: { results: [true], albums: ['Red'], opts: { colors: C.ALBUM_COLORS } },
   };
   lift(APP, 'repaintFinishedBracelet', env).repaintFinishedBracelet();
   const [opts, open] = strung;
   assert.equal(opts.colors, C.CB_ALBUM_COLORS);
-  assert.deepEqual(opts.beadTints, [[C.CB_ALBUM_COLORS.Red, C.CB_ALBUM_COLORS.Lover], C.CB_ALBUM_COLORS['1989'], null]);
   assert.equal(opts.postmarkAt, 'then');
   assert.equal(open, true);
 });

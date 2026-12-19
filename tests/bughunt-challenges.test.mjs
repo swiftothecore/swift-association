@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
+import { sungTitle } from "../js/bonus.js";
 
 const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
 // A top-level function lifted out of the source by name. `optional` lifts nothing when the
@@ -86,7 +87,7 @@ test("Whose Line? never deals a line that sings its own title through punctuatio
   ];
   for (const { title, bad } of cases) {
     const safe = "Something else entirely that has nothing to give away";
-    const ctx = vm.createContext({ shuffle: identity, whoseMinWordsNow: () => 5, WHOSE_HARD_POOL: 5 });
+    const ctx = vm.createContext({ shuffle: identity, whoseMinWordsNow: () => 5, WHOSE_HARD_POOL: 5, sungTitle });
     vm.runInContext(`${source("hookLines")}\n${source("lineHoldsTitle", true)}\n${source("pickWhoseLine")}`, ctx);
     ctx.song = { title, lyrics: `${bad}\n${safe}` };
     assert.equal(vm.runInContext("pickWhoseLine(song, false)", ctx), safe, title);

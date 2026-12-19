@@ -49,7 +49,7 @@ function cardKey(s) {
    one", so every title guard keyed off the numeral (no giveaway line, no title word on a card or in
    a cloud) found nothing to guard. normalizeTitle folds the other way, for typing; these guards
    read lyrics. */
-function sungTitle(title) {
+export function sungTitle(title) {
   return String(title || "").replace(/\b22\b/g, "twenty-two").replace(/\b1\b/g, "one");
 }
 /* A sung sound with a hyphen in it ("oh-oh", "uh-huh", "ooh-ayy") keys as one run of letters that

@@ -4805,6 +4805,10 @@
      goal, the flipped card's actual body copy, measure 1.6:1 there. Lift the whole set rather
      than any one line, so the card still reads as written in a single second ink instead of
      as a violet heading over grey text. The hue is held; only the value moves. */
+  /* The dark side's other marks: the masthead's, the fore-edge tab's and the one over the name on
+     the results. The last two are small type on the night page, where the light violet reads 2.5:1. */
+  :root[data-theme="dark"] :is(.tagline-dark, .podium-dark, .ctab-dark),
+  :root[data-theme="dark"] .challenge-tab.is-dark .ctab-name { color: #c49af0; }
   :root[data-theme="dark"] .chall-peek-toggle { color: #c49af0; text-decoration-color: rgba(196,154,240,0.45); }
   :root[data-theme="dark"] .chall-peek-toggle:hover,
   :root[data-theme="dark"] .chall-peek-toggle:focus-visible { color: #dcc2ff; text-decoration-color: rgba(196,154,240,0.85); }
@@ -11297,6 +11301,15 @@
     /* No name means no tall tab, which means no empty column for a ribbon to fill: at this
        size it would be a stub of cloth barely longer than the wax sitting on it. */
     .ctab-ribbon { display: none; }
+  }
+  /* On a phone the seal sits on the two rows above the word, and they run the full width of the
+     page: it covered the figure the run is judged on ("0 beads · need 20" lost its twenty). Both
+     rows end short of it. */
+  @media (max-width: 620px) {
+    .chall-banner, .chall-margin, .chall-margin[data-state] { margin-right: 48px; margin-left: 0; max-width: none; }
+    .chall-banner:has(.chall-prog-count), .chall-banner:has(.chall-prog-slots), .chall-banner.is-risk {
+      margin-right: 48px; margin-left: 0; padding-left: 8px; padding-right: 8px; max-width: none;
+    }
   }
   /* dev only (__dev.challenge.ribbon), for flicking between the ribbon and the bare stamp. */
   body.no-ctab-ribbon .ctab-ribbon { display: none; }

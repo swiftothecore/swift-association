@@ -1702,7 +1702,7 @@ export const CHALLENGES = [
     // reliable, not less. `noTitle` stays off for the reason it always was.
     hard: { target: 8, pool: null, seconds: 8,
       blurb: "8s · suggestions · all words · each title starts with the last letter of the one before",
-      desc: "The same chain on a shorter fuse. Eight seconds a link, no easy words, and two more links to make.",
+      desc: "The same chain on a shorter fuse. Eight seconds a link, every word in play, and two more links to make.",
       win: "Build a chain of 8 linked songs." },
     blurb: "10s · suggestions · each title starts with the last letter of the one before",
     desc: "Link your song answers like a chain, each song title must begin with the last letter of your previous answer.",
@@ -1809,11 +1809,11 @@ export const CHALLENGES = [
   // which is not one: the run fell back to Normal while the card read every lever as off and
   // promised no suggestions, no clock and the word allowed in the title.
   { id: "thirty-one", name: "Thirty-One", rule: "survive", mode: "medium",
-    tagline: "reach page {target}",
+    tagline: "clear page {target}",
     mastery: 6, target: 31, tapes: 4,
-    blurb: "Normal's rules on one life · reach round 31",
-    desc: "Normal's rules, ten seconds a page with the word never in the title, but there is only one life. One miss and it's over, and you have to reach round 31.",
-    win: "Reach round 31 in a single unbroken run." },
+    blurb: "Normal's rules on one life · clear round 31",
+    desc: "Normal's rules, ten seconds a page with the word never in the title, but there is only one life. One miss and it's over, and you have to clear round 31.",
+    win: "Clear round 31 in a single unbroken run." },
   { id: "smallest-song", name: "The Smallest Song", rule: "tiny", mode: "medium",
     mastery: 6, target: 9, tapes: 4,
     blurb: "the word is tiny, tilted, and never quite where you look",

@@ -27,7 +27,7 @@ test("Home Invasion's slips line drops with the break-in, not a page later", () 
     score: 0, roundResults: [], spiteSeconds: 10, correct: false, escapeHtml,
     MARGIN_BLIND: new Set(), MARGIN_ECHO: new Set(), RISK_RULES: new Set(),
     sessionRounds: () => 13, challengeTally: () => ({ got: 0, need: 9, unit: "pages cleared" }),
-    deadRunReason: () => "", tallyMarks: () => "", $: () => margin,
+    runOver: () => false, deadRunReason: () => "", tallyMarks: () => "", $: () => margin,
     ensureChallBanner: () => banner, ensureChallMargin: () => margin,
   });
   vm.runInContext(["spiteRuleActive", "challengeSlips", "renderChallengeMargin", "renderSpiteBanner",
