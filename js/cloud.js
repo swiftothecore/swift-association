@@ -67,7 +67,9 @@ function sizes(words, width) {
   const hi = Math.sqrt(words[0].count), lo = Math.sqrt(words[words.length - 1].count);
   const span = (hi - lo) || 1;
   return words.map((w) => {
-    const t = (Math.sqrt(w.count) - lo) / span;
+    // A page whose words are all sung as often as each other has no head and no tail: the middle of
+    // the scale, where reading it as all tail inked the whole cloud at its smallest and faintest.
+    const t = hi === lo ? 0.5 : (Math.sqrt(w.count) - lo) / span;
     return { ...w, t, pt: min + (max - min) * t };
   });
 }

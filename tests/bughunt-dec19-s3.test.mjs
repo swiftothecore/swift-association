@@ -61,7 +61,7 @@ test("Only Here's panel quotes a line that sings the card", () => {
   const env = {
     escapeHtml, bonusPuzzle: { song: { ...white, sections: null }, hand: [{ word: 'you', key: 'you', count: 200 }] },
     $: (id) => (id === 'bonusOnlyFocus' ? panel : { querySelectorAll: () => [] }),
-    censor: (s) => s, countWord: String, fillOnlyDots() {}, onlyLine: B.onlyLine,
+    censor: (s) => s, countWord: String, fillOnlyDots() {}, onlyLine: B.onlyLine, onlyRuns: B.onlyRuns,
     extractLineWithWord: M.extractLineWithWord, highlightWord: M.highlightWord,
   };
   lift('../../js/app.js', 'focusOnlyCard', env).focusOnlyCard(0);

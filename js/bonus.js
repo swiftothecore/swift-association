@@ -7,7 +7,7 @@
    All three games work off REAL lyric lines, so all three need the same guarantee: the
    puzzle handed to the player must have exactly one defensible answer. Enforcing that is
    most of what this file does. */
-import { normalizeLyric, normalizeTitle, levenshtein, swappedNeighbours } from "./util.js";
+import { normalizeLyric, normalizeTitle, stripLyricBrackets, levenshtein, swappedNeighbours } from "./util.js";
 import { STUDIO_ALBUMS, ALBUM_TRACKS, TRACK_ALT_TAKES, PRODUCER_ALBUMS,
          PEN_ALBUMS, PEN_GUESTS } from "./config.js";
 
@@ -84,14 +84,26 @@ export function buildLineIndex(songs) {
   const idx = new Map();
   songs.forEach((song) => {
     songLines(song).forEach(({ line }) => {
-      const key = normalizeLyric(line);
-      if (!key) return;
-      if (!idx.has(key)) idx.set(key, new Set());
-      idx.get(key).add(song.title);
+      // Filed as written and as sung without its ad-libs, so a line is found from either.
+      new Set([normalizeLyric(line), sungKey(line)]).forEach((key) => {
+        if (!key) return;
+        if (!idx.has(key)) idx.set(key, new Set());
+        idx.get(key).add(song.title);
+      });
     });
   });
   return idx;
 }
+
+/* A line's key with its bracketed ad-libs taken out. "Way to go, tiger (Way to go, tiger)" and "Way
+   to go, tiger" are one line to anyone singing it, so any bar that asks whether two lines are the
+   same line asks it of this. A line that is all bracket keeps its words. */
+export function sungKey(line) {
+  return (/[([]/.test(line) && normalizeLyric(stripLyricBrackets(line))) || normalizeLyric(line);
+}
+// Every song that sings this line, whatever ad-libs each of them hangs on it. The short key alone is
+// enough: the index files every line under it as well.
+function lineOwners(lineIndex, line) { return lineIndex.get(sungKey(line)) || new Set(); }
 
 function contentWords(line) {
   return line.split(/\s+/).map(splitWord).filter(Boolean)
@@ -192,6 +204,19 @@ export function buildSlipPuzzle(songs, slips, lineIndex, rng = Math.random, avoi
       // Belt and braces: the authoring script checks this, but the line index is the catalogue
       // as it stands today, and a doctored line that has since become a real lyric is unfair.
       if (lineIndex.has(normalizeLyric(swapped.join(" ")))) continue;
+      /* Sing It Back's SETTLED bar, met the other way round. A few of these lines come round again in
+         the same song with only this word changed ("This night is sparklin'" / "This night is
+         flawless"), and on the B side either word puts the line right: both are carried, and
+         judgeFix takes the one that was written. */
+      const keys = parts.map((p) => (p ? wordKey(p.core) : ""));
+      const twins = new Map();
+      songLines(song).forEach(({ line: other }) => {
+        const otherParts = other.split(/\s+/).filter(Boolean).map(splitWord);
+        if (otherParts.length !== keys.length || !otherParts[row.at]) return;
+        const theirs = otherParts.map((p) => (p ? wordKey(p.core) : ""));
+        if (theirs[row.at] === keys[row.at] || theirs.some((k, i) => i !== row.at && k !== keys[i])) return;
+        twins.set(theirs[row.at], { word: otherParts[row.at].core, line: other });
+      });
       return {
         song, id: row.id,
         label: song.sections[row.a].label || "",
@@ -200,6 +225,7 @@ export function buildSlipPuzzle(songs, slips, lineIndex, rng = Math.random, avoi
         fakeWord: fake,
         answer: row.at,
         tokens: swapped.map((text, i) => ({ text, tappable: !!parts[i] })),
+        ...(twins.size ? { twins: [...twins.values()] } : {}),
       };
     }
   }
@@ -281,7 +307,7 @@ export function buildNamePuzzle(songs, lineIndex, rng = Math.random, tries = 120
       if (contentWords(line).length < 3) return false;
       const key = normalizeLyric(line);
       if (!key) return false;
-      const owners = liveOwners(lineIndex.get(key));
+      const owners = liveOwners(lineOwners(lineIndex, line));
       if (!owners.length) return false;
       // Every other owner must be a dealable version of this same song, or the line is shared
       // with something the player could name and be wrongly marked down for.
@@ -294,7 +320,7 @@ export function buildNamePuzzle(songs, lineIndex, rng = Math.random, tries = 120
     if (!candidates.length) continue;
 
     const { line, label } = pick(candidates, rng);
-    const also = liveOwners(lineIndex.get(normalizeLyric(line))).filter((o) => o !== song.title);
+    const also = liveOwners(lineOwners(lineIndex, line)).filter((o) => o !== song.title);
     return { song, label, line, also };
   }
   return null;
@@ -499,8 +525,8 @@ export function buildRedactedPuzzle(songs, ctx, lineIndex, rng = Math.random, tr
     let owners = null, bad = false;
     for (const line of win) {
       const key = normalizeLyric(line);
-      const set = key ? lineIndex.get(key) : null;
-      if (!set) { bad = true; break; }
+      const set = key ? lineOwners(lineIndex, line) : null;
+      if (!set || !set.size) { bad = true; break; }
       if (titleKey && (key.includes(titleKey) || key.replace(/ /g, "").includes(titleFlat))) { bad = true; break; }
       if (asideKey && key.includes(asideKey)) { bad = true; break; }
       // A hidden second cut is not an owner here either (liveOwners): it never deals and
@@ -524,8 +550,10 @@ export function buildRedactedPuzzle(songs, ctx, lineIndex, rng = Math.random, tr
         const p = splitWord(w);
         const k = wordKey(p ? p.core : w);
         if (k) words++;
-        const hide = k.length >= 3 && !FUNCTION_WORDS.has(k) && !isFiller(k) &&   // "oh-oh" is filler too
-          ((ctx.freq.get(k) || 0) <= BLANK_MAX_FREQ || titleWords.has(k));
+        // A title word is covered however short it is, or "Mr." stood in plain sight on every verse
+        // of Mr. Perfectly Fine that sings it.
+        const hide = !!k && !FUNCTION_WORDS.has(k) && !isFiller(k) &&   // "oh-oh" is filler too
+          (titleWords.has(k) || (k.length >= 3 && (ctx.freq.get(k) || 0) <= BLANK_MAX_FREQ));
         if (hide) { strips++; covered.add(k); }
         return p
           ? { pre: p.pre, core: p.core, post: p.post, key: k, hide }
@@ -674,6 +702,15 @@ export function lineSingsWord(line, key) {
   return String(line).split(/\s+/).some((w) => {
     const p = splitWord(w);
     return cardKey(p ? p.core : w) === key;
+  });
+}
+
+// The line in runs, the card's own words apart from the rest, so the reveal marks exactly what the
+// count counted and never the same letters inside "you'll".
+export function onlyRuns(line, key) {
+  return String(line).split(/(\s+)/).map((w) => {
+    const p = splitWord(w);
+    return cardKey(p ? p.core : w) === key ? p || { pre: "", core: w, post: "" } : { pre: w, core: "", post: "" };
   });
 }
 
@@ -1062,7 +1099,7 @@ function chainSuccessors(keys) {
    on screen three lines of one song look the same whatever made them a decoy. */
 function chainCards(answer, ranked, used, succNext, rng) {
   const cards = [{ text: answer.line, right: true, from: "answer" }];
-  const ansKey = normalizeLyric(answer.line);
+  const ansKey = sungKey(answer.line);
   for (const c of ranked) {
     if (cards.length === CHAIN_CARDS) break;
     if (used.has(c.key) || !chainLineOk(c.line)) continue;
@@ -1085,7 +1122,10 @@ export function buildChainPuzzle(songs, rng = Math.random, tries = 120, avoid = 
 
     const flat = chainFlat(song);
     if (flat.length < need) continue;
-    const keys = flat.map((f) => normalizeLyric(f.line));
+    // Without the ad-libs: an echo in brackets was two words of difference to every bar below, so one
+    // page in twenty offered the same line with its backing vocal as the wrong card, or a line that
+    // does follow the anchor the next time it is sung.
+    const keys = flat.map((f) => sungKey(f.line));
     const succ = chainSuccessors(keys);
 
     const at = Math.floor(rng() * (flat.length - need + 1));
@@ -1786,6 +1826,10 @@ export function nashvilleDealCount(pool) {
 // what two titles being the same means, so the shelf cannot drift from the main game over a
 // curly apostrophe or a spelled-out numeral.
 const trackKey = (s) => normalizeTitle(String(s == null ? "" : s));
+// The words of a title, or of a guess at one. An ellipsis between letters parts two words. trackKey
+// closes it up ("come backbe here"), which is fine for the whole title and refused "be here", half of
+// Come Back...Be Here, and "back...be here" with it.
+const trackWords = (s) => trackKey(String(s == null ? "" : s).replace(/(?<=\p{L})(?:\.{2,}|…)(?=\p{L})/gu, " ")).split(" ");
 
 /* A fragment must be this long before it counts, which is a probe guard rather than a fairness
    one: a single letter prefix-matches a word on nearly every album, and on the odd album where
@@ -1811,10 +1855,7 @@ export function buildAlbumSheet(album, index) {
 // The candidate set a guess resolves against, normalized once per run rather than per keystroke.
 export function trackCandidates(sheet) {
   return sheet.slots.filter((s) => !s.alt).map((s) => {
-    // An ellipsis between letters parts two words. trackKey closes it up ("come backbe here"), which
-    // is fine for the whole title and refused "be here", half of Come Back...Be Here.
-    const tokens = trackKey(s.title.replace(/(?<=\p{L})(?:\.{2,}|…)(?=\p{L})/gu, " ")).split(" ");
-    return { title: s.title, key: trackKey(s.title), tokens };
+    return { title: s.title, key: trackKey(s.title), tokens: trackWords(s.title) };
   });
 }
 
@@ -1856,7 +1897,7 @@ function nearTitle(cand, got, typed) {
 export function resolveTrackGuess(typed, cands) {
   const got = trackKey(typed);
   if (!got) return { hit: null, why: "empty" };
-  const words = got.split(" ");
+  const words = trackWords(typed);
 
   // The whole title as written always wins, and has to be checked first: a title that happens
   // to sit inside a longer one on the same record would otherwise come back ambiguous when it
@@ -2056,7 +2097,11 @@ export function signsPair(clues, rng = Math.random) {
   const any = (list) => list[Math.floor(rng() * list.length)];
   const lines = rows.filter((c) => c.kind === "L" || c.kind === "S");
   if (!lines.length) return null;
-  const first = any(lines);
+  // A line row that already shows every picture of the title rebus is the title, and turning over
+  // then shows nothing new (cardigan opened on its cardigan). It opens only a song with no other row.
+  const titles = rows.filter((c) => c.kind === "T");
+  const held = lines.filter((c) => !titles.some((t) => t.ids.every((id) => c.ids.includes(id))));
+  const first = any(held.length ? held : lines);
   const rest = rows.filter((c) => c !== first);
   const rebus = rest.filter((c) => c.kind === "T");
   const rescue = rest.filter((c) => c.kind === "R");

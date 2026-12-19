@@ -114,9 +114,9 @@ import { ensureSignDefs, signMark } from "./signs.js";
 // Track by Track's twelve album sleeves (pure; see js/sleeves.js).
 import { albumSleeve, commonNameSize, hasMotif, motifOf, sleeveName } from "./sleeves.js";
 import { cloudMarkup, cloudFontReady } from "./cloud.js";
-import { buildLineIndex, buildWordFreq, buildSlipPuzzle, readSlipSwaps, slipDealCount, buildNamePuzzle,
+import { buildLineIndex, buildWordFreq, buildSlipPuzzle, readSlipSwaps, slipDealCount, buildNamePuzzle, sungKey,
          buildBlankPuzzle, buildRedactedPuzzle,
-         buildWordIndex, buildOnlyHerePuzzle, onlyHerePoints, onlyCuts, onlyLine, lineSingsWord, ONLY_HAND,
+         buildWordIndex, buildOnlyHerePuzzle, onlyHerePoints, onlyCuts, onlyLine, onlyRuns, lineSingsWord, ONLY_HAND,
          buildChainPuzzle, CHAIN_PICKS, CHAIN_CARDS, CHAIN_PAY, CHAIN_PAGE,
          buildRuthlessPuzzle, ruthlessShared, ruthlessPool, ruthlessLens, ruthlessLensAudit, ruthlessGiveUp, ruthlessSnap,
          ruthlessBar, RUTHLESS_LENSES, RUTHLESS_HANDOUT_WORDS,
@@ -10677,8 +10677,13 @@ function judgeFix() {
   // The word just struck out is never the fix. judgeBlank forgives a shared stem, and a few
   // authored swaps are one ("sign" standing in for "signal" in willow), so without this the
   // impostor typed straight back would be taken as the real word.
-  const fixed = !blankExact(raw, { answer: bonusPuzzle.fakeWord }) &&
-    judgeBlank(raw, { answer: bonusPuzzle.realWord }, ctx.freq);
+  const isFake = blankExact(raw, { answer: bonusPuzzle.fakeWord });
+  const fits = (word) => !isFake && judgeBlank(raw, { answer: word }, ctx.freq);
+  // The same line sung again in this song with another word there (see buildSlipPuzzle's twins) is
+  // just as much the line put right, and becomes the one the reveal writes in.
+  const twin = !fits(bonusPuzzle.realWord) && (bonusPuzzle.twins || []).find((t) => fits(t.word));
+  if (twin) Object.assign(bonusPuzzle, { realWord: twin.word, realLine: twin.line });
+  const fixed = fits(bonusPuzzle.realWord);
   settleBonusRound(fixed, fixed ? "" : `you wrote “<b>${escapeHtml(raw)}</b>”`);
 }
 
@@ -10808,7 +10813,7 @@ function renderChainPips() {
   }
   wrap.innerHTML = `<svg width="${W}" height="24" viewBox="0 -1 ${W} 24" aria-hidden="true">${dots.join("")}</svg>`;
   wrap.setAttribute("aria-label", chainStep < CHAIN_PICKS
-    ? `pick ${chainStep + 1} of ${CHAIN_PICKS}, worth ${CHAIN_PAY[chainStep]}` : `all ${CHAIN_PICKS} picks made`);
+    ? `pick ${chainStep + 1} of ${CHAIN_PICKS}${bonusEndless ? "" : `, worth ${CHAIN_PAY[chainStep]}`}` : `all ${CHAIN_PICKS} picks made`);
 }
 
 function renderChainCards() {
@@ -10926,6 +10931,7 @@ function peelTape(btn) {
   twins.forEach((b) => {
     b.classList.add("is-open");
     b.disabled = true;
+    b.removeAttribute("aria-label");   // "peel a strip" was still all a screen reader heard of the word
     const s = b.querySelector(".bg-tape-strip");
     if (!s) return;
     if (motionReduced() || animInstant()) s.remove();
@@ -10955,6 +10961,7 @@ function revealRedacted() {
   body.querySelectorAll(".bg-tape").forEach((b) => {
     b.disabled = true;
     if (b.classList.contains("is-open")) return;
+    b.removeAttribute("aria-label");
     b.classList.add("is-open", "was-taped");
     const strip = b.querySelector(".bg-tape-strip");
     if (strip) strip.remove();
@@ -11059,7 +11066,13 @@ function hideBonusDropdown() {
 // Arrow keys walk the list, Escape puts it away. Returns true when the key belonged to the
 // dropdown, so the caller's own Enter handling doesn't fire as well.
 function bonusDropdownKey(e) {
-  if (e.key === "Escape") { hideBonusDropdown(); return true; }
+  if (e.key === "Escape") {
+    // The line is a search field, and the browser's own Escape empties one. Putting the list away is
+    // not rubbing out the title, so with a list up the key goes no further.
+    if (bonusDdItems.length) e.preventDefault();
+    hideBonusDropdown();
+    return true;
+  }
   if (!bonusDdItems.length) return false;
   if (e.key === "ArrowDown") {
     e.preventDefault();
@@ -11087,9 +11100,20 @@ function judgeName(picked = null, fromTimeout = false) {
   // Same forgiving title resolution the main game uses, so aliases, misplaced spaces and a
   // single typo all work — Ruthless is racing the same clock the typing has to beat.
   const typed = resolveTypedTitle(raw);
+  // Escape puts the list away without taking back what the hint under the line promises: Enter still
+  // accepts the top match, as it does on the round screen.
+  if (!picked && key && !bonusDdItems.length) {
+    bonusDdItems = bonusRankMatches(raw);
+    bonusDdIndex = bonusDdItems.length ? 0 : -1;
+  }
+  /* A whole title typed out that this list leaves off (The Capitals offers five records, and no game
+     here offers a song the shelf does not deal) is still the title typed, never the nearest card that
+     holds the letters: "Lover" was handed in as You All Over Me. The round screen's rule. */
+  const named = !picked && !bonusDdSteered && bonusDdItems.length ? typedTitleSong(key) : null;
+  const offList = !!named && !named._unreleased && !bonusDdItems.includes(named);
   // The same tie hold as the round screen (enterTieOf), and on Ruthless the clock runs on
   // through it exactly as it does there.
-  const tie = !picked && !bonusDdSteered && bonusDdIndex === 0 && enterTieOf(bonusDdItems, key);
+  const tie = !picked && !offList && !bonusDdSteered && bonusDdIndex === 0 && enterTieOf(bonusDdItems, key);
   if (tie && bonusEnterHeldFor !== key) {
     bonusEnterHeldFor = key;
     bonusDdIndex = 0;
@@ -11097,7 +11121,7 @@ function judgeName(picked = null, fromTimeout = false) {
     return;
   }
   bonusEnterHeldFor = "";
-  const song = picked || bonusDdItems[bonusDdIndex] || typed;
+  const song = picked || (offList ? named : null) || bonusDdItems[bonusDdIndex] || typed;
   if (!song) {
     if (!key) return;
     // Not a song we know: don't burn the round, just say so and let them keep typing.
@@ -11120,9 +11144,16 @@ function judgeName(picked = null, fromTimeout = false) {
     // verses), so the label under the heading is read off the version now being shown.
     // So Many Signs deals pictures rather than a line, and has no label to re-read.
     if (bonusPuzzle.line) {
-      const key = normalizeLyric(bonusPuzzle.line);
-      const sec = (song.sections || []).find((x) => (x.lines || []).some((l) => normalizeLyric(l) === key));
-      if (sec) bonusPuzzle.label = sec.label || "";
+      const key = normalizeLyric(bonusPuzzle.line), sung = sungKey(bonusPuzzle.line);
+      const holds = (same) => (song.sections || []).find((x) => (x.lines || []).some(same));
+      const same = holds((l) => normalizeLyric(l) === key) ? (l) => normalizeLyric(l) === key : (l) => sungKey(l) === sung;
+      const sec = holds(same);
+      if (sec) {
+        bonusPuzzle.label = sec.label || "";
+        // Its own spelling of the line too, ad-libs and all, which is what the reveal finds the
+        // lines either side of it by.
+        bonusPuzzle.line = sec.lines.find(same);
+      }
     }
   }
   // The shelf writes to the session ledger too, from the one path where the answer is a SONG.
@@ -11142,6 +11173,9 @@ function judgeName(picked = null, fromTimeout = false) {
     if (twin && ruthlessShared(bonusPuzzle.stream, twin.stream) >= ruthlessShown) {
       Object.assign(bonusPuzzle, { song: twin.song, stream: twin.stream,
         titleAt: twin.titleAt, titleOutside: twin.titleOutside });
+      // It is a page of this run now, so it goes on the ban list with the version that was dealt. Left
+      // off, the same title could come round again and be listed twice.
+      bonusRecentSongs.push(twin.song.title);
       noteSessionSong(twin.song);
       $("bonusInput").disabled = true;
       settleRuthless(true);
@@ -11571,7 +11605,8 @@ function focusOnlyCard(i, byTap = false) {
   panel.innerHTML =
     `<p class="bg-only-said"><span class="bg-only-say">${say}</span></p>` +
     (wave ? `<div class="bg-only-wave">${wave.svg}<span class="wave-count"><b>${wave.hits}</b> / ${wave.lines} lines</span></div>` : "") +
-    (line ? `<p class="bg-only-line">${highlightWord(line, c.word, true)}</p>` : "");
+    (line ? `<p class="bg-only-line">${onlyRuns(line, c.key).map((r) => escapeHtml(censor(r.pre)) +
+      (r.core ? `<mark>${escapeHtml(censor(r.core))}</mark>` : "") + escapeHtml(censor(r.post))).join("")}</p>` : "");
   fillOnlyDots(panel.querySelector(".bg-only-said"), c);
 }
 
@@ -12689,9 +12724,10 @@ function endBonusRun() {
   let slice = 0;
   const sliceOf = (i) => bonusLog.slice(Math.max(0, bonusLog.length - (i + 1) * BONUS_ROUNDS),
                                         bonusLog.length - i * BONUS_ROUNDS);
-  const sliceLabel = (list) => slices > 1
-    ? `pages ${list[0].n}–${list[list.length - 1].n} of ${bonusLog.length}`
-    : "the run, page by page";
+  const sliceLabel = (list) => slices === 1 ? "the run, page by page"
+    // The first slice of an eleven or a twenty-one page run is one page, not "pages 1–1".
+    : list.length === 1 ? `page ${list[0].n} of ${bonusLog.length}`
+    : `pages ${list[0].n}–${list[list.length - 1].n} of ${bonusLog.length}`;
   let shown = sliceOf(slice);
   const listLabel = sliceLabel(shown);
   bonusBackRun = {
@@ -13088,9 +13124,9 @@ function disarmBonusQuit() {
 }
 // A shelf run whose last page has its verdict up is finished, not given up: its score is only
 // filed on the way to the back cover, so leaving from there threw a whole run away. The shelf's
-// runDecided. Track by Track has no pages to count and ends on its own path.
+// runDecided. Track by Track has no pages to count and ends on its own path, so it is the one named:
+// "scored in seconds" also shut out a Ruthless run, whose ten pages were thrown away.
 function bonusRunDecided() {
-  // By name, not by bonusTimed: a Ruthless run is timed too, and it has ten pages like the rest.
   return !!bonusGame && !bonusEnded && bonusLocked && bonusGame.id !== "track-by-track" &&
     (bonusEndless ? bonusDead : bonusRound >= BONUS_ROUNDS && bonusLog.length >= BONUS_ROUNDS);
 }
