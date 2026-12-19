@@ -494,7 +494,8 @@ body::before {
    The journal is the rail's own pseudo-elements (cover on top, page block under it, flags
    tucked under both). Desktop only (needs the desk margin). */
 .sx-rail {
-  position: fixed; top: 50%; right: 0; transform: translateY(-50%);
+  /* Keep the journal's own scrollbar clear of the page handle on short windows. */
+  position: fixed; top: 50%; right: var(--page-scroll-width, 0px); transform: translateY(-50%);
   display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-start;
   gap: 4px; z-index: 5; padding: 34px 26px 38px 6px;
   filter: drop-shadow(3px 7px 6px rgba(46, 32, 14, 0.30));

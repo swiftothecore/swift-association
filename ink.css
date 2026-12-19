@@ -288,6 +288,17 @@
   /* The dev panel keeps its dark background in both themes. */
   #dev-panel { --scroll-thumb: rgb(205 211 220 / 45%); }
 
+  /* Only replace a window gutter after js/scrollbar.js measures one. */
+  :root.overlay-scroll { scrollbar-width: none; }
+  :root.overlay-scroll::-webkit-scrollbar { display: none; }
+  .page-scrollbar {
+    position: fixed; inset: 0 0 0 auto; z-index: 65;
+    width: 32px; overflow: hidden scroll; user-select: none;
+  }
+  /* The handle takes the full width. A zero-area spacer creates no overflow. */
+  .page-scrollbar > div { width: 1px; }
+  .modal-open .page-scrollbar, .page-scrollbar[inert] { visibility: hidden; }
+
   /* Colour inherits into every scroller. Width applies to each one separately. */
   @supports (scrollbar-color: auto) {
     :root, #dev-panel { scrollbar-color: var(--scroll-thumb) transparent; }
@@ -305,4 +316,7 @@
     }
     ::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--scroll-thumb), var(--ink)); }
   }
+}
+@media (forced-colors: active) {
+  .page-scrollbar { display: none; }
 }

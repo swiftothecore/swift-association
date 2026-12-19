@@ -42,7 +42,7 @@
  * Paths are relative so the worker works at the site root (swiftassociation.com)
  * and under any project subpath, without hardcoding the origin.
  */
-const CACHE = "stta-v960";
+const CACHE = "stta-v961";
 const GUEST_CACHE = "stta-guests";
 const guestRoot = new URL("data/guests/", self.registration.scope);
 const isGuest = (url) => url.origin === guestRoot.origin &&
@@ -82,6 +82,7 @@ const ASSETS = [
   "fonts/playfairdisplay-700-latin.woff2",
   "js/app.js",
   "js/offline.js",
+  "js/scrollbar.js",
   "js/version.js",   // The ~ version tag.
   "js/cta.js",   // Shared start-button contents and decorative finish layers.
   "js/anniversarycta.js",   // The dated start-button finishes: the records', the guests' and the 13th's.
