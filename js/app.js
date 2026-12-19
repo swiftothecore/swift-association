@@ -701,6 +701,7 @@ function applySettings() {
   if (deskWired) renderDeskPrint(true);
   window.deskCalendar?.refresh();   // its columns follow the week start, its hearts the album palette
   body.setAttribute("data-reduced-flashing", settings.reducedFlashing ? "on" : "off");
+  if (settings.reducedFlashing) clearPerfectFX();   // switched on over a perfect result, whose shimmer loops until it is left
   if (settings.highContrast) body.setAttribute("data-contrast", "high");
   else body.removeAttribute("data-contrast");
   // One universal dark paper: the earned paper stocks are a light-mode cosmetic, so in dark
@@ -24951,7 +24952,7 @@ function renderDailyResultPanel({ fresh = false } = {}) {
   const was = live && current > 1 ? `<i aria-hidden="true">${current - 1}</i>` : "";
   const stub =
     `<div class="stp-dp-big"><b class="rp-pass-num">${was}<em>${current}</em></b><span>${current === 1 ? "day" : "days"}<br>running</span></div>` +
-    `<dl class="stp-dp-fields"><div><dt>since</dt><dd>${passDate(dayShift(anchor, 1 - current))}</dd></div>` +
+    `<dl class="stp-dp-fields">` + (current ? `<div><dt>since</dt><dd>${passDate(dayShift(anchor, 1 - current))}</dd></div>` : "") +
     (flag ? "" : `<div><dt>longest</dt><dd>${best}</dd></div>`) + `</dl>` +
     (flag ? `<p class="rp-pass-flag">${flag}</p>` : "") +
     `<button type="button" class="rp-pass-stats">stats<b aria-hidden="true">›</b></button>`;
@@ -33384,6 +33385,8 @@ function surfaceWhale() {
 // real Taylor liner-note secret message, and (once the keepsake is wired)
 // earnPolaroid fires.
 let bottleTimers = [];
+const BOTTLE_DESK = 250;        // how far the caught note reaches out from the page (.bottle-note)
+const BOTTLE_WATERLINE = 86;    // from the top of .bottle-window to the foot of its wave
 
 // The liner-note secret messages (secret-messages.json), flattened to a pick-list of
 // { song, album, message }. Lazy: the file is only fetched the first time a bottle
@@ -33446,15 +33449,23 @@ function surfaceBottle(side) {
   // Left or right edge, chosen at random unless the caller pins a side (dev tools).
   const onLeft = side === "left" || (side == null && Math.random() < 0.5);
   const wrap = document.createElement("div");
-  wrap.className = "bottle-egg " + (onLeft ? "on-left" : "on-right");
   wrap.setAttribute("aria-hidden", "true");          // a pointer-only secret, like the whale
   // Pin this visit to one table coordinate beside the visible page. Page turns can change
   // the card's contents and height, but never get another chance to reposition the bottle.
   const tableRect = table.getBoundingClientRect();
   const cardRect = card.getBoundingClientRect();
   const heightRatio = 0.24 + Math.random() * 0.46;
-  wrap.style.top = (cardRect.top - tableRect.top + cardRect.height * heightRatio) + "px";
-  if (onLeft) {
+  // Short of the desk the bottle and its note need beside the page (a phone, a narrow window), the
+  // visit ran off the edge of the screen: nothing to catch, or a note that could not be read. There
+  // it drifts in from the screen's left edge, its waterline on the page's top edge as the whale's
+  // is, clear of the word being answered and of the corner buttons on the right.
+  const besideRoom = onLeft ? cardRect.left : document.documentElement.clientWidth - cardRect.right;
+  const above = besideRoom < BOTTLE_DESK;
+  wrap.className = "bottle-egg " + (onLeft && !above ? "on-left" : "on-right");
+  wrap.style.top = (cardRect.top - tableRect.top + (above ? -BOTTLE_WATERLINE : cardRect.height * heightRatio)) + "px";
+  if (above) {
+    wrap.style.left = -tableRect.left + "px";
+  } else if (onLeft) {
     wrap.style.right = (tableRect.right - cardRect.left) + "px";
   } else {
     wrap.style.left = (cardRect.right - tableRect.left) + "px";
@@ -34324,6 +34335,7 @@ function renderSettingsTabs() {
   rail.querySelectorAll("[data-panel]").forEach((b) => {
     b.addEventListener("click", () => showSettingsPanel(b.dataset.panel));
   });
+  showOpenDivider();
   // Roving tabindex: only the open divider is in the tab order, so the arrow keys
   // are how a keyboard reaches the others (Tab walks past the rail into the page).
   // The rail element outlives every re-render, so bind this once.
@@ -34342,6 +34354,15 @@ function renderSettingsTabs() {
     e.preventDefault();
     showSettingsPanel(next);
   });
+}
+// On a phone the dividers are a strip that scrolls sideways and holds its place from one visit to
+// the next, so the open one can be lying past either end of it.
+function showOpenDivider() {
+  const rail = $("settingsTabs"), tab = $(`set-tab-${settingsPanel}`);
+  if (!rail || !tab) return;
+  const r = rail.getBoundingClientRect(), t = tab.getBoundingClientRect();
+  if (t.left < r.left) rail.scrollLeft += t.left - r.left - 20;
+  else if (t.right > r.right) rail.scrollLeft += t.right - r.right + 20;
 }
 function showSettingsPanel(id) {
   if (!settingsPanels().some((p) => p.id === id)) id = settingsPanels()[0].id;
@@ -34821,6 +34842,7 @@ function performDanger(which) {
     resetAchievements();
     earnedAchievements = loadAchievements();
     if (screens.achievements.classList.contains("active")) renderAchievementsPage();
+    if (screens.mastery.classList.contains("active")) renderMasteryPage();   // its Secret hints reward counts the secrets left to find
   }
   else if (which === "tally") resetTally();
   else if (which === "daily") resetDaily();
@@ -34853,6 +34875,8 @@ function performDanger(which) {
       hideNewBestBanner();
     }
     if (which === "ach") renderResultRecap();
+    // The Daily's own page is headed by its pass, punched and counted off the days just voided.
+    if (which === "daily" && gameType === "daily") renderDailyResultPanel();
   }
   if (["tally", "daily", "settings"].includes(which)) {
     if (screens.songbook.classList.contains("active")) renderSongbook();
@@ -34875,7 +34899,9 @@ function performDanger(which) {
 }
 
 function exportBackup() {
-  const blob = new Blob([JSON.stringify(exportData(), null, 2)], { type: "application/json" });
+  const data = exportData();
+  if (!Object.keys(data).length) { notifyNote("nothing to back up", "this browser isn’t letting the notebook keep anything"); return; }
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -35367,6 +35393,7 @@ function openSettings() {
   settingsPanel = SETTINGS_PANELS[0].id;   // always open on the first divider
   renderSettingsBody();
   m.classList.add("open");
+  showOpenDivider();   // it was drawn before the modal had a width
   m.setAttribute("aria-hidden", "false");
   document.body.classList.add("modal-open");   // freeze the page behind the modal
   containDialogBackground(m);
@@ -35471,7 +35498,9 @@ function renderCustomModalBody() {
   const naming = $("fmNameInput")?.value || "";
   const focusKey = (() => {
     const a = document.activeElement;
-    if (!a || !body.contains(a)) return null;
+    // With the slip open a click on a lever sends the caret back to the name, but a lever being
+    // worked from the keyboard keeps it: every press redraws, and the second one would type nothing.
+    if (!a || !body.contains(a) || (fmNaming && !a.matches(":focus-visible"))) return null;
     const own = a.closest("[data-fm-focus]");
     return own ? own.dataset.fmFocus : null;
   })();
@@ -35585,11 +35614,11 @@ function renderCustomModalBody() {
   fmStampNext = false;
   fmChanged = null;
   wireCustomModalBody();
-  if (fmNaming) { const n = $("fmNameInput"); if (n) { n.value = naming; n.focus({ preventScroll: true }); } }
-  else if (focusKey) {
-    const t = body.querySelector(`[data-fm-focus="${CSS.escape(focusKey)}"]`);
-    if (t && !t.disabled) t.focus({ preventScroll: true });
-  }
+  const n = fmNaming && $("fmNameInput");
+  if (n) n.value = naming;
+  const t = focusKey && body.querySelector(`[data-fm-focus="${CSS.escape(focusKey)}"]`);
+  if (t && !t.disabled) t.focus({ preventScroll: true });
+  else if (n) n.focus({ preventScroll: true });
 }
 
 // A drag tracked on the window rather than captured on the element, because the form re-renders
@@ -35598,6 +35627,9 @@ function fmDrag(onMove) {
   return (e) => {
     if (e.button !== 0) return;
     e.preventDefault();
+    // The press never takes the focus, so a number still being typed lands first: left to land as
+    // the redraw takes its box away, it was filed over the count that had just been pressed.
+    if (document.activeElement?.matches("[data-fm-num]")) document.activeElement.blur();
     onMove(e);
     const up = () => { window.removeEventListener("pointermove", onMove); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); };
     window.addEventListener("pointermove", onMove);
@@ -35628,10 +35660,12 @@ function wireCustomModalBody() {
     fmSet(k, k === "examples" ? Number(v) : k === "dropdown" || k === "noTitle" ? v === "true" : v);
   }));
   body.querySelectorAll("[data-fm-tick]").forEach((b) => b.addEventListener("click", () => {
-    const m = draftNow(), k = b.dataset.fmTick;
-    if (k === "endless") fmSet("rounds", m.rounds === 0 ? CUSTOM_DEFAULT_MODE.rounds : 0);
-    else if (k === "noclock") fmSet("seconds", m.seconds === 0 ? CUSTOM_DEFAULT_MODE.seconds : 0);
-    else if (k === "unlimited") fmSet("hintBudget", m.hintUnlimited ? CUSTOM_DEFAULT_MODE.hintBudget : CUSTOM_HINT_UNLIMITED);
+    // Judged on the tick the player can see, not on the draft: a number typed in the box beside it
+    // lands on the way here and has taken the switch off already, so the press would put it back on.
+    const m = draftNow(), k = b.dataset.fmTick, wasOn = b.getAttribute("aria-pressed") === "true";
+    if (k === "endless") fmSet("rounds", wasOn ? m.rounds || CUSTOM_DEFAULT_MODE.rounds : 0);
+    else if (k === "noclock") fmSet("seconds", wasOn ? m.seconds || CUSTOM_DEFAULT_MODE.seconds : 0);
+    else if (k === "unlimited") fmSet("hintBudget", !wasOn ? CUSTOM_HINT_UNLIMITED : m.hintUnlimited ? CUSTOM_DEFAULT_MODE.hintBudget : m.hintBudget);
   }));
   body.querySelectorAll("[data-fm-life]").forEach((b) => b.addEventListener("click", () => fmSet("lives", Number(b.dataset.fmLife))));
 
@@ -35720,12 +35754,14 @@ function wireCustomModalBody() {
     renderCustomModalBody();
   });
   act("file", () => { fmNaming = true; renderCustomModalBody(); });
-  act("file-cancel", () => {
+  // The slip goes with its name line, so the keyboard is handed back to the stamp that opened it.
+  const putSlipAway = () => {
     fmNaming = false;
     renderCustomModalBody();
     const f = body.querySelector('[data-fm-act="file"]');
     if (f) f.focus({ preventScroll: true });
-  });
+  };
+  act("file-cancel", putSlipAway);
   const fileIt = () => {
     const input = $("fmNameInput");
     const name = (input ? input.value : "").trim().slice(0, CUSTOM_NAME_MAX);
@@ -35747,7 +35783,7 @@ function wireCustomModalBody() {
   const nameInput = $("fmNameInput");
   if (nameInput) nameInput.addEventListener("keydown", (e) => {
     if (e.key === "Enter") { e.preventDefault(); fileIt(); }
-    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); fmNaming = false; renderCustomModalBody(); }
+    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); putSlipAway(); }
   });
   // VOID deletes the filed copy the form came from. A rubber VOID comes down across the sheet
   // first; the form keeps its levers, so what you were looking at is still there to play.
@@ -42542,6 +42578,8 @@ async function init() {
     e.target.value = "";   // allow re-picking the same file later
     if (!file) return;
     const reader = new FileReader();
+    // A file the browser is refused (no permission, a cloud copy that never came down) has no onload.
+    reader.onerror = () => notifyNote("couldn’t read that file", "check it opens on this device, then try it again");
     reader.onload = () => {
       let n = 0, backup = null;
       try { backup = JSON.parse(reader.result); n = importData(backup); }

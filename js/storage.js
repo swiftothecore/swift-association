@@ -807,9 +807,12 @@ export function pickCustomStock(saved) {
 export function newCustomId() {
   return "cp" + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
 }
+// The store as it stands when the browser won't keep it (storage blocked or full). The form is
+// drawn from the store after every mark, so without this each one came straight back off.
+let customUnkept = null;
 export function loadCustom() {
   let o = null;
-  try { const raw = localStorage.getItem(CUSTOM_KEY); if (raw) o = JSON.parse(raw); } catch (e) { /* ignore */ }
+  try { const raw = customUnkept || localStorage.getItem(CUSTOM_KEY); if (raw) o = JSON.parse(raw); } catch (e) { /* ignore */ }
   const clean = (list) => {
     const out = list.filter((p) => p && typeof p.id === "string" && p.id && p.id !== CUSTOM_DRAFT_ID && p.mode && typeof p.mode === "object")
       .map((p) => ({ id: p.id, name: String(p.name || "Custom"), mode: { ...p.mode },
@@ -837,9 +840,11 @@ export function loadCustom() {
   return withHand({ v: 2, draft: { ...CUSTOM_DEFAULT_MODE }, from: null, saved: [] });
 }
 export function saveCustom(o) {
-  try { localStorage.setItem(CUSTOM_KEY, JSON.stringify({ v: 2, draft: o.draft, from: o.from || null, saved: o.saved, hand: o.hand || undefined })); } catch (e) { /* ignore */ }
+  const raw = JSON.stringify({ v: 2, draft: o.draft, from: o.from || null, saved: o.saved, hand: o.hand || undefined });
+  try { localStorage.setItem(CUSTOM_KEY, raw); customUnkept = null; } catch (e) { customUnkept = raw; }
 }
 export function resetCustom() {
+  customUnkept = null;
   try { localStorage.removeItem(CUSTOM_KEY); } catch (e) { /* ignore */ }
 }
 
@@ -1793,9 +1798,12 @@ export function settingsTodayKey() {
 /* ---------- Settings ---------- */
 // DEFAULT_SETTINGS is merged under the stored object, so a newly-added default
 // key fills in for existing players without a migration step.
+// The settings as they stand when the browser won't keep them (storage blocked or full), as
+// customUnkept is for the form: the name and the photo are read back from here, not off `settings`.
+let settingsUnkept = null;
 export function loadSettings() {
   try {
-    const raw = localStorage.getItem(SETTINGS_KEY);
+    const raw = settingsUnkept || localStorage.getItem(SETTINGS_KEY);
     if (raw) {
       const o = JSON.parse(raw);
       if (o && typeof o === "object") {
@@ -1827,7 +1835,8 @@ export function loadSettings() {
   return { ...DEFAULT_SETTINGS };
 }
 export function saveSettings(s) {
-  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch (e) { /* ignore */ }
+  const raw = JSON.stringify(s);
+  try { localStorage.setItem(SETTINGS_KEY, raw); settingsUnkept = null; } catch (e) { settingsUnkept = raw; }
 }
 
 /* ---------- Data management (export / import / reset) ---------- */
@@ -1835,10 +1844,12 @@ export function saveSettings(s) {
 // namespace only, so a backup never drags in unrelated localStorage.
 function appKeys() {
   const keys = [];
-  for (let i = 0; i < localStorage.length; i++) {
-    const k = localStorage.key(i);
-    if (k && k.startsWith(APP_PREFIX)) keys.push(k);
-  }
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(APP_PREFIX)) keys.push(k);
+    }
+  } catch (e) { /* storage blocked: nothing is kept, so there is nothing to list */ }
   return keys;
 }
 // Remove a key family: the exact key plus any "<base>.<suffix>" variants
@@ -1868,9 +1879,10 @@ export function importData(obj) {
   // before a void carries no stamp, and restoring it is the undo: left standing, the stamp hid
   // every restored row from Stats (and Infinite read the restored finishes as DNFs). A stamp the
   // backup does carry is written like any other key. Only a backup that brings its own run log
-  // can lift one: the stamp is a statement about the rows in the log.
+  // can lift one: the stamp is a statement about the rows in the log. So is the take count, which
+  // numbered a restored log off the one it replaced when the backup was older than the count.
   const stale = typeof obj[HISTORY_KEY] === "string"
-    ? [STATS_VOIDED_KEY, LOG_VOIDED_KEY].filter((k) => !Object.prototype.hasOwnProperty.call(obj, k) && localStorage.getItem(k) !== null)
+    ? [STATS_VOIDED_KEY, LOG_VOIDED_KEY, TAKES_KEY].filter((k) => !Object.prototype.hasOwnProperty.call(obj, k) && localStorage.getItem(k) !== null)
     : [];
   const staleBefore = new Map(stale.map((k) => [k, localStorage.getItem(k)]));
   const written = [];

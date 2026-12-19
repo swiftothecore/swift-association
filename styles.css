@@ -8920,6 +8920,12 @@
     .fm-strip--words .fm-o:nth-child(n + 4) { grid-column: span 3; }
     .fm-o small { font-size: calc(9px + var(--text-size-adjust)); }
   }
+  /* the narrowest phones on Large text: the six-letter stops were printed over the next cell's bubble */
+  @media (max-width: 340px) {
+    .fm-ol { gap: 2px; }
+    .fm-o b { letter-spacing: .1px; }
+    .fm-lives .fm-row { gap: 6px; }
+  }
   body[data-reduce-motion="on"] .custom-modal :is(.fm-tab, .fm-act .fm-stamp, .fm-rec, .fm-stamp--void, .fill, .fm-tick .bx path, .fm-slip input) { transition: none; animation: none; }
   @media (prefers-reduced-motion: reduce) {
     body:not([data-reduce-motion="off"]) .custom-modal :is(.fm-tab, .fm-act .fm-stamp, .fm-rec, .fm-stamp--void, .fill, .fm-tick .bx path, .fm-slip input) { transition: none; animation: none; }
