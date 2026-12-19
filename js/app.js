@@ -32830,6 +32830,12 @@ function clearPerfectFX() {
 
 /* ---------- Input wiring ---------- */
 function wireInput() {
+  // A button waiting for its second tap (give up? a ledger void, the bookplate's door) must not
+  // get it from the key that armed it: a browser clicks a button again on every auto-repeat of a
+  // held Enter, so a slow press on "Everything" armed the line and wiped the notebook in one go.
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.repeat && e.target.closest?.(".armed")) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
   // Composition Enter confirms an IME word, it does not submit the page.
   document.addEventListener("keydown", (e) => {
     if (settingsPauseActive && e.target.matches("#songInput, #bonusInput")) { e.preventDefault(); e.stopImmediatePropagation(); return; }
@@ -33266,6 +33272,25 @@ let bpTitleTimer = null;
 function settingsOverRun() {
   return !!liveRunScreen();
 }
+// Where `dest`'s back arrow should point when it is opened from the page `from`. Usually `from`,
+// but a page that itself backs onto `dest`, directly (the charms, off Mastery's hints door) or
+// through others (the songbook off those charms), would send ← back round the two of them forever,
+// so there `dest` keeps the back arrow it already has.
+function backWithoutLoop(dest, from) {
+  const back = {
+    stats: statsBackTarget, records: recordsBackTarget, songbook: songbookBackTarget,
+    achievements: achievementsBackTarget, mastery: masteryBackTarget, challenges: challengesBackTarget,
+    bonus: bonusBackTarget, albumfocus: albumFocusBackTarget, ruthless: ruthlessBackTarget,
+    guests: guestBackTarget, howto: howToBackTarget, glossary: glossaryBackTarget,
+    graveyard: graveyardBackTarget, credits: creditsBackTarget,
+  };
+  const seen = new Set();
+  for (let at = from; back[at] && !seen.has(at); at = back[at]) {
+    if (back[at] === dest) return back[dest];
+    seen.add(at);
+  }
+  return from;
+}
 function bpTitleBtn() { return document.querySelector("#settingsBody [data-bp-title]"); }
 function disarmBookplateTitle() {
   clearTimeout(bpTitleTimer);
@@ -33296,11 +33321,7 @@ function bookplateTitleToMastery() {
   }
   let from = inRun ? "start"
     : (Object.keys(screens).find((k) => screens[k].classList.contains("active")) || "start");
-  // A page Mastery itself opened (its hints door to Charms, its vault door to Challenges) backs
-  // onto Mastery, so Mastery must keep its own back arrow rather than point at that page: the
-  // two would otherwise send ← back round each other forever.
-  const backOf = { achievements: achievementsBackTarget, challenges: challengesBackTarget }[from];
-  if (backOf === "mastery") from = masteryBackTarget;
+  from = backWithoutLoop("mastery", from);
   // Quit BEFORE the modal closes, so resumeFromSettings finds no game screen to hand the
   // paused clock back to, and suppress the quit's own turn back to the desk: the only page
   // turn the player should see is the one into Mastery.
@@ -33308,6 +33329,9 @@ function bookplateTitleToMastery() {
     skipNextFlip = true;
     if (inBonusRun) leaveBonusGame();
     else quitGame();
+    // A run already decided is not given up but finished, and its results page is up: back from
+    // Mastery is the only way the player gets to see it.
+    if (screens.results.classList.contains("active")) from = "results";
   }
   closeSettings();
   openMastery(from, "titles");   // its showScreen focuses Mastery after closeSettings' restore
@@ -33759,7 +33783,8 @@ function renderSettingsBody() {
   wireSettingsBody();
   mountOfflineSettings($("settingsBody"), GUESTS);
   if (wasSel) {
-    const back = $("settingsBody").querySelector(wasSel);
+    // Nothing left to go back to (every ledger line under the voided one dead or locked): the tab.
+    const back = $("settingsBody").querySelector(wasSel) || $(`set-tab-${settingsPanel}`);
     if (back) { try { back.focus({ preventScroll: true }); } catch (_) { back.focus(); } }
   }
 }
@@ -33774,7 +33799,25 @@ function settingsFocusSelector(d) {
     : d.select ? `[data-select="${CSS.escape(d.select)}"]`
     : d.countdown ? `[data-countdown="${CSS.escape(d.countdown)}"]`
     : d.deskProp ? `[data-desk-prop="${CSS.escape(d.deskProp)}"]`
+    // Taking a photo off takes its Remove button too, so both photo controls come back to Change.
+    : d.avatar ? `[data-avatar="change"]`
+    // A voided line has nothing left to lose and goes dead, so the next live one down the ledger.
+    : d.danger ? `[data-danger="${CSS.escape(d.danger)}"]:not([disabled]), [data-danger="${CSS.escape(d.danger)}"] ~ .led-row:not([disabled])`
     : null;
+}
+
+// The settings a browsing page is drawn from rather than styled by: its clock times, its days, its
+// album colours and what a sealed Daily covers. Stats is redrawn as the modal closes
+// (refreshStatsLayout); these pages are not, and kept the old answer until they were left.
+const SETTINGS_DRAWN_IN = new Set(["clock", "weekStart", "timezone", "colorBlindAlbums", "hideDailyScore"]);
+function redrawUnderSettings(key) {
+  if (!SETTINGS_DRAWN_IN.has(key)) return;
+  const up = (name) => screens[name].classList.contains("active");
+  if (up("records")) renderRecordsPage(takesShown);   // as many takes as were already on the page
+  else if (up("songbook")) renderSongbook();
+  else if (up("achievements")) renderAchievementsPage();
+  else if (up("mastery")) renderMasteryPage();
+  else if (up("albumfocus")) renderAlbumFocusPage();
 }
 
 let dangerTimer = null;
@@ -33819,6 +33862,7 @@ function wireSettingsBody() {
       applyInputHints();
     }
     if (disablingDailySeal && !settings.hideDailyScore) releaseDailySeal(revealHeldDaily);
+    redrawUnderSettings(k);
   }));
   body.querySelectorAll("[data-choice]").forEach((b) => b.addEventListener("click", () => {
     // Custom opens on the desk as it already stands, so the first tick changes one thing.
@@ -33827,6 +33871,7 @@ function wireSettingsBody() {
     }
     settings[b.dataset.choice] = b.dataset.val;
     saveSettings(settings); applySettings(); renderSettingsBody();
+    redrawUnderSettings(b.dataset.choice);
   }));
   body.querySelectorAll("[data-desk-prop]").forEach((b) => b.addEventListener("click", () => {
     const id = b.dataset.deskProp, hidden = deskHiddenIds();
@@ -33843,6 +33888,7 @@ function wireSettingsBody() {
     saveSettings(settings);
     refreshDateSurfaces();   // the reset zone dates the desk and seasonal art too
     renderSettingsBody();       // refresh the "today here is…" note
+    redrawUnderSettings(sel.dataset.select);
   }));
   $("settingsBody").querySelectorAll("[data-countdown]").forEach((b) => b.addEventListener("click", () => {
     settings.countdownSecs = parseInt(b.dataset.countdown, 10) || 5;
@@ -33889,7 +33935,7 @@ function wireSettingsBody() {
       const from = Object.keys(screens).find((k) => screens[k].classList.contains("active")) || "start";
       closeSettings();
       // Already on Credits: reopening it would point its back arrow at itself.
-      if (from !== "credits") openCredits(from);
+      if (from !== "credits") openCredits(backWithoutLoop("credits", from));
     }
   }));
   body.querySelectorAll(".led-row[data-danger]").forEach((r) => r.addEventListener("click", () => armDanger(r)));
@@ -33962,7 +34008,13 @@ function performDanger(which) {
   // refreshStartBoard below only redraws the best line beside it.
   if (which === "daily") renderDailyButtonState();
   // A page open under the modal is redrawn off what is left, not left showing the voided data.
-  if ((which === "hof" || which === "daily" || which === "settings") && screens.records.classList.contains("active")) renderRecordsPage();
+  // Stats holds the B-sides' verse bonus, Catalogue the count on the charms page's quest card, and
+  // the Daily (or a seal lifted with Settings) what both the songbook and that card keep covered.
+  if (["hof", "stats", "daily", "settings"].includes(which) && screens.records.classList.contains("active")) renderRecordsPage();
+  if (["tally", "daily", "settings"].includes(which)) {
+    if (screens.songbook.classList.contains("active")) renderSongbook();
+    if (screens.achievements.classList.contains("active")) renderAchievementsPage();
+  }
   if (which === "settings") {
     // The reset takes the Mastery picks and the title ink back to their defaults, and the body
     // already wears them; the pages that print those picks as chosen are drawn again with it.
@@ -33970,7 +34022,6 @@ function performDanger(which) {
     if (screens.inktray.classList.contains("active")) renderInkTrayPage();
     if (screens.albumfocus.classList.contains("active")) renderAlbumFocusPage();
   }
-  if (which === "tally" && screens.songbook.classList.contains("active")) renderSongbook();
   refreshStartBoard();
   renderSettingsBody();   // clears armed states and re-reads any reset data
 }
@@ -34560,6 +34611,9 @@ function renderCustomModalBody() {
   const body = $("customModalBody");
   if (!body) return;
   fmRenders++;
+  // The naming slip stays open while the levers above it are still being changed, and every change
+  // redraws the form: carry the name already written across, or it is wiped mid-thought.
+  const naming = $("fmNameInput")?.value || "";
   const focusKey = (() => {
     const a = document.activeElement;
     if (!a || !body.contains(a)) return null;
@@ -34655,9 +34709,9 @@ function renderCustomModalBody() {
     ? `<div class="fm-slip"><label for="fmNameInput">name this copy</label>` +
         `<input type="text" id="fmNameInput" maxlength="${CUSTOM_NAME_MAX}" placeholder="e.g. Sudden death" autocomplete="off" spellcheck="false" ` +
           `data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-dashlane-ignore="true" data-form-type="other">` +
-        `<button type="button" class="fm-act fm-file" data-fm-act="file-it" data-fm-focus="file-it"><span class="fm-stamp">file it</span></button>` +
+        `<button type="button" class="fm-act fm-file" data-fm-act="file-it" data-fm-focus="file-it"${draft.filed ? " disabled" : ""}><span class="fm-stamp">file it</span></button>` +
         `<button type="button" class="btn-link" data-fm-act="file-cancel" data-fm-focus="file-cancel">cancel</button>` +
-        `<p>A filed copy can't be changed afterwards.</p></div>`
+        `<p>${draft.filed ? "already filed · change it first" : "A filed copy can't be changed afterwards."}</p></div>`
     : `<button type="button" class="fm-act fm-void" data-fm-act="void" data-fm-focus="void"${from ? "" : " disabled"} title="${from ? `void “${escapeHtml(from.name)}”` : "nothing filed to void"}">` +
         `<span class="fm-stamp">void</span><small>${from ? `“${escapeHtml(from.name)}”` : "&nbsp;"}</small></button>` +
       `<span class="fm-grow"></span>` +
@@ -34676,7 +34730,7 @@ function renderCustomModalBody() {
   fmStampNext = false;
   fmChanged = null;
   wireCustomModalBody();
-  if (fmNaming) { const n = $("fmNameInput"); if (n) n.focus({ preventScroll: true }); }
+  if (fmNaming) { const n = $("fmNameInput"); if (n) { n.value = naming; n.focus({ preventScroll: true }); } }
   else if (focusKey) {
     const t = body.querySelector(`[data-fm-focus="${CSS.escape(focusKey)}"]`);
     if (t && !t.disabled) t.focus({ preventScroll: true });
@@ -34819,7 +34873,8 @@ function wireCustomModalBody() {
     const name = (input ? input.value : "").trim().slice(0, CUSTOM_NAME_MAX);
     if (!name) { if (input) { input.classList.remove("is-empty"); void input.offsetWidth; input.classList.add("is-empty"); input.focus(); } return; }
     const s = loadCustom();
-    if (s.saved.length >= CUSTOM_MAX_PRESETS) return;
+    // The levers can be put back to the filed copy they came from with the slip still open.
+    if (s.saved.length >= CUSTOM_MAX_PRESETS || customDraftPreset(s).filed) return;
     const filed = { id: newCustomId(), name: uniqueCustomName(name, s.saved), mode: normalizeCustomMode(s.draft), stock: pickCustomStock(s.saved) };
     s.saved.push(filed);
     s.from = filed.id;
@@ -36109,6 +36164,10 @@ function maybeGuideHint() {
   if (coachmarkSeen("guideHint")) return;
   if (shownCoachmarkId === "guideType") return;   // still reading how to play: not stuck
   if (!firstGameGuideEligible()) return;
+  // Not while the page is paused: the note sits above the Settings modal, so it went up over the
+  // dialog, pointed at nothing and spent its one showing there. It waits on the same timer, so
+  // whatever would have cancelled it still does.
+  if (settingsPauseActive) { hintUrgeTimer = setTimeout(maybeGuideHint, HINT_URGE_MS); return; }
   showGuideBeat("guideHint");
 }
 
@@ -41321,7 +41380,7 @@ async function init() {
     const more = e.target.closest("[data-gloss-more]");
     // Never out of a live run: nothing pauses the clock behind the glossary, and a page left
     // there is not one pagehide would fold. openGlossNote offers no door then; this is the latch.
-    if (more) { if (glossRunLive()) return; closeGlossNote(); openGlossary(activeScreenName(), more.dataset.glossMore); return; }
+    if (more) { if (glossRunLive()) return; closeGlossNote(); openGlossary(backWithoutLoop("glossary", activeScreenName()), more.dataset.glossMore); return; }
     if (e.target.closest(".gloss-note")) return;
     const term = e.target.closest("[data-gloss]");
     // A term sitting inside a real control keeps its tooltip but is NOT a door: hijacking the
