@@ -1940,6 +1940,9 @@ window.addEventListener("popstate", () => {
     // A finished shelf game is a page like the results are, not a run: back leaves it, handing
     // back what its own way home does. Held there, the press did nothing and the next left the site.
     if (onShelfRun) leaveBonusGame("start", { flip: false });
+    // Whatever was open over the page goes with it. Left up, it sat over a page it had nothing to
+    // do with, holding the keyboard, with the one it came from already turned away underneath.
+    closeFullSong(); closeCustomModal(); closeKeepsakes(); closeSettings();
     if (slug) {
       if (!screens[PANEL_ROUTES[slug]].classList.contains("active")) routeOpeners[slug]();
     } else if (!screens.start.classList.contains("active")) {
@@ -5489,6 +5492,17 @@ const CUSTOM_GOAL_LEVERS = {
    open yet, and the card says so instead of offering a door that isn't there. */
 function goalEntries(earn) {
   if (!earn || !earn.cat) return [];
+  const open = goalDoors(earn);
+  if (!earn.beat) return open;
+  // A best to beat, with room above it. With none on any board yet, every difficulty is a first
+  // step toward one, so the whole shelf stays open rather than saying there is nowhere to go.
+  const beatable = open.filter((e) => {
+    const best = (loadRecords(e.mode)[0] || {}).score || 0;
+    return best > 0 && best < TOTAL_ROUNDS;
+  });
+  return beatable.length ? beatable : open;
+}
+function goalDoors(earn) {
   return buildRandomPool().filter((e) => {
     if (e.cat !== earn.cat) return false;
     // The difficulty category tokenises per mode, so a `diff` is matched against the entry
@@ -6762,8 +6776,13 @@ function keepsakePolaroidHTML(p, opts = {}) {
 // Re-render the Keepsakes wall wherever it is open: its modal, or its divider in a phone's
 // settings (otherwise a no-op).
 function refreshKeepsakes() {
+  // The wall also redraws itself, when a print finishes developing. A keyboard resting on a cell
+  // is handed the new one, or it falls to the page body and out of the drawer's Tab trap.
+  const held = document.activeElement?.closest?.(".keep-cell[data-id]");
+  const within = held && ["keepsakesBody", "setKeepsakesBody"].map($).find((b) => b && b.contains(held));
   if ($("keepsakesModal") && $("keepsakesModal").classList.contains("open")) renderKeepsakesPage();
   if (settingsKeepsakesShowing()) renderKeepsakesPage($("setKeepsakesBody"));
+  if (within) within.querySelector(`.keep-cell[data-id="${CSS.escape(held.dataset.id)}"]`)?.focus({ preventScroll: true });
   renderDeskPrint();
 }
 // Dev-only: grant `id` backdated `agoMs` milliseconds (0 = fresh/developing, >13min = developed).
@@ -9218,10 +9237,11 @@ function startBonusGame(g, lensId = null, opts = {}) {
     // Started either way once the fetch settles: a failed one opens on the empty pool the
     // zine has always fallen back to, rather than asking again for ever. Unless the player has
     // gone elsewhere meanwhile: a slow fetch must not flip a run they have since started away.
-    const heldOn = activeScreenName();
+    // Another zine taken down off the shelf is going elsewhere too, on the same screen.
+    const heldOn = activeScreenName(), heldPick = bonusPick;
     loadSigns().then(() => {
       bonusStartHeld = false;
-      if (activeScreenName() !== heldOn || bonusGame) return;
+      if (activeScreenName() !== heldOn || bonusGame || bonusPick !== heldPick) return;
       startBonusGame(g, lensId, { ...opts, signsWaited: true });
     });
     return;
@@ -12016,10 +12036,12 @@ function settleBonusRound(correct, detail, isTimeout = false) {
   // What the countdown is counting down TO. An endless run's last page is the one it just lost
   // on, which nothing but `bonusDead` can know.
   const last = bonusEndless ? bonusDead : bonusRound >= BONUS_ROUNDS;
+  // A lens run has no back cover: it ends on the results page (endRuthlessRun).
+  const nextLabel = !last ? "next page" : ruthlessLensId ? "the results" : "the back cover";
   const auto = settings.autoAdvance;
   const advanceUI = auto
-    ? countdownAdvance(last ? "the back cover" : "next page", "bonusCd", "bonusSkipBtn")
-    : turnSlip("bonusNextBtn", last ? "the back cover" : "next page");
+    ? countdownAdvance(nextLabel, "bonusCd", "bonusSkipBtn")
+    : turnSlip("bonusNextBtn", nextLabel);
   resetLyricReveals();
   const fb = $("bonusFeedback");
   /* A PASSED PAGE IS THE THIRD STATE HERE TOO, and it is the last place on the shelf that had
@@ -14703,6 +14725,7 @@ function renderTrackEnd(rec, secs) {
   const best = rec.isBest && rec.plays > 1;
   const remark = trackWrong === 0
     ? "Straight down the sleeve, not a wrong word in it."
+    : trackWrong === 1 ? "One false start, and then the whole record."
     : trackWrong <= 3 ? "A couple of false starts, and then the whole record."
     : "You got there. The record does not care how many times you tried.";
   const body = $("bonusPlayBody");
@@ -21166,7 +21189,19 @@ function dailyProgressSnapshot(dateStr) {
     // The boombox asks whether the WHOLE run had sound on. resetRunState re-arms it from the
     // live setting, so without this a run played silent and resumed with sound on earned it.
     runSoundOn,
+    ...runFindsSnapshot(),
   };
+}
+
+// The charms, polaroids and stickers the run has found so far. They are earned already; this is
+// what the results recap prints and what All At Once counts, and resetRunState empties both lists
+// when a Daily is picked up again, so a run left half way lost everything its early pages found.
+function runFindsSnapshot() {
+  return { unlocked: newlyUnlocked.slice(), found: newlyFound.map((f) => ({ ...f })) };
+}
+function restoreRunFinds(p) {
+  if (Array.isArray(p.unlocked)) newlyUnlocked = p.unlocked.filter((id) => earnedAchievements[id]);
+  if (Array.isArray(p.found)) newlyFound = p.found.filter((f) => f && f.kind && f.id).map((f) => ({ ...f }));
 }
 
 // Restore a daily run from a saved snapshot (see dailyProgressSnapshot). The PRNG is
@@ -21238,7 +21273,7 @@ function stampDailyLiveClock() {
   // empty roundResults is load-bearing: loadDailyProgress drops any record without one.
   const base = saved && saved.startDate === dateStr
     ? saved : { version: DAILY_PROGRESS_VERSION, startDate: dateStr, round: 0, roundResults: [] };
-  saveDailyProgress(dateStr, { ...base,
+  saveDailyProgress(dateStr, { ...base, ...runFindsSnapshot(),
     live: { round, remaining: Math.max(0, +clock.remaining.toFixed(2)), total: clock.total,
       rejects: (roundRejects[round - 1] || []).map((entry) => ({ ...entry })),
       // The page's first keystroke, so a reload can't wipe it and let Holding My Breath be
@@ -21345,6 +21380,8 @@ function startDaily() {
     restoreDailyProgress(progress);
     if (typeof progress.rngState === "number") dailyRng.seek(progress.rngState);
   }
+  // Page one's record is too early to resume from, but what that page found still counts.
+  if (progress && progress.startDate === dateStr) restoreRunFinds(progress);
   // The current page is dealt again after a return, but its rejected submissions still
   // happened. Keep that log even on page one, whose decided-page snapshot is still empty.
   if (progress && progress.live && progress.live.round === round + 1
@@ -29838,7 +29875,10 @@ function submitAnswer(song, isTimeout) {
         // page for "well" struck All Too Well and handed in Now That We Don't Talk, whose letters
         // run "...at w...". Read before the tie, which is a question about the cards and so not
         // one to ask of a line that names a song the list left off.
-        const typedExact = !ddSteered ? typedTitleSong(line) : null;
+        // Not an unreleased song's, though: the list never offers one for its initials, so "and"
+        // and Enter burned the page on All Night Diner with another card lit on screen.
+        const named = !ddSteered ? typedTitleSong(line) : null;
+        const typedExact = named && named._unreleased && named._acronym === line ? null : named;
         const offList = !!typedExact && !dropdownItems.includes(typedExact);
         const tie = !offList && !ddSteered && suggestionIndex === 0 && enterTieOf(dropdownItems, line);
         if (tie && enterHeldFor !== line) {
@@ -30962,6 +31002,8 @@ function verseSticker(tier, bonus) {
    feedback card can't burn a one-time note the player never got to read. */
 function wordFormsNote(song, lineOverride) {
   if (!song || coachmarkSeen("wordForms")) return "";
+  // Title...? judges the title on the word as printed, so a form in the lyric under it proves nothing.
+  if (gameType === "challenge" && currentChallenge && currentChallenge.rule === "titleHas") return "";
   const variant = matchedVariant(lyricCardLine(song, currentWord, lineOverride), currentWord);
   if (!variant) return "";
   return `<p class="forms-firstnote">“${escapeHtml(currentWord)}” found “${escapeHtml(variant.toLowerCase())}”. ` +
@@ -34004,14 +34046,21 @@ function settingsFocusSelector(d) {
 // (refreshStatsLayout); these pages are not, and kept the old answer until they were left.
 const SETTINGS_DRAWN_IN = new Set(["clock", "weekStart", "timezone", "colorBlindAlbums", "hideDailyScore", "censorExplicit"]);
 function redrawUnderSettings(key) {
-  if (!SETTINGS_DRAWN_IN.has(key)) return;
   const up = (name) => screens[name].classList.contains("active");
+  // Two pages are fitted to the paper off a measurement, which a new text size puts out.
+  if (key === "textSize") {
+    if (up("ruthless")) fitRuthlessDoc();
+    else if (up("bonusplay") && isTrackRun()) snapTrackGrid();
+    return;
+  }
+  if (!SETTINGS_DRAWN_IN.has(key)) return;
   if (up("results")) applyAgainBtnLabel();            // the postmark tells the time the run finished
   else if (up("records")) renderRecordsPage(takesShown);   // as many takes as were already on the page
   else if (up("songbook")) renderSongbook();
   else if (up("achievements")) renderAchievementsPage();
   else if (up("mastery")) renderMasteryPage();
   else if (up("albumfocus")) renderAlbumFocusPage();
+  else if (up("albumdetail") && afSelectedAlbum) renderAlbumDetail(afSelectedAlbum);
 }
 
 let dangerTimer = null;
@@ -36308,7 +36357,7 @@ const GUIDE_BEATS = {
     // the trinket that match just hung, so the nub points at the thing the note names
     aim: () => document.querySelector(".bracelet-wrap .trinket-dangle.fresh"),
     kicker: "nice",
-    body: () => 'Match every song on the page to finish, and each match adds a trinket to your <b>bracelet</b>.',
+    body: () => 'One song is all a page needs, and every page you get adds a trinket to your <b>bracelet</b>.',
     got: null,
     autoMs: () => (animInstant() ? 0 : 6500),   // brief and self-clearing; also cleared on the next page
     // The bracelet sits at the top of the page with the word directly beneath it, so "below"
@@ -41856,14 +41905,20 @@ async function init() {
     if (!file) return;
     const reader = new FileReader();
     reader.onload = () => {
-      let n = 0;
-      try { n = importData(JSON.parse(reader.result)); }
+      let n = 0, backup = null;
+      try { backup = JSON.parse(reader.result); n = importData(backup); }
       // Told on the notebook's own toast, never a browser alert(): the grey system box was the
       // one thing in the whole game that wasn't paper.
       catch (err) { notifyNote("couldn’t restore that backup", "check the file, and that the browser has room to store it"); return; }
       if (n > 0) {
         notifyNote("backup restored", `${n} thing${n === 1 ? "" : "s"} back in the notebook · reopening it`);
-        setTimeout(() => location.reload(), 1600);
+        // Laid down again on the way out. The page is still live while the note is read, holding
+        // the old notebook in memory, and any switch pressed in that time saves it back over the
+        // one just restored.
+        setTimeout(() => {
+          try { importData(backup); } catch (_) { /* the first pass is in, less whatever was pressed */ }
+          location.reload();
+        }, 1600);
       }
       else notifyNote("nothing to restore", "that file had nothing from this notebook in it");
     };

@@ -52,6 +52,7 @@ for (const completed of [0, 4]) {
         state.roundResults = progress.roundResults.slice();
         state.roundRejects = (progress.roundRejects || []).map((list) => list.slice());
       },
+      runFindsSnapshot: () => ({}), restoreRunFinds() {},
       startDailyOwnerBeat() {}, applyInputHints() {}, updateTagline() {}, showScreen() {},
       $: () => ({ style: {}, textContent: "" }),
       advanceRound() { state.round++; }, beginRoundClock() {},

@@ -4760,7 +4760,7 @@ export const ACHIEVEMENTS = [
      METRICS_KEY so progress survives a reload and an interrupted unlock can be backfilled. */
   { id: "tap-desk-mug-1000-times", name: "The Thousandth Cup", desc: "Tap the coffee on the desk 1,000 times", tier: 2, secret: true, icon: "cuprings" },
   { id: "play-easy-3-times-in-row",   name: "Safe & Sound",     desc: "Play Easy three times in a row",       secret: false, icon: "lantern", sitting: true, earn: { cat: "difficulty", diff: "easy" } },
-  { id: "beat-personal-best-score",          name: "R-E-V-E-N-G-E",    desc: "Beat your own best score on any board", secret: false, icon: "megaphone", sitting: true, earn: { cat: "difficulty" } },
+  { id: "beat-personal-best-score",          name: "R-E-V-E-N-G-E",    desc: "Beat your own best score on any board", secret: false, icon: "megaphone", sitting: true, earn: { cat: "difficulty", beat: true } },
   { id: "perfect-13-every-mode",       name: "Every Version Of Yourself", desc: "Score a perfect 13/13 on Easy, Normal, Hard and Ultra", tier: 3, secret: false, icon: "mirrorball" },
   { id: "streak-3-rare-words-no-ultra",         name: "Diamonds Are Forever", desc: "3 rare words right in a row (no Ultra)", secret: false, icon: "diamond", sitting: true, earn: { cat: "difficulty", rare: true } },
   { id: "win-fuzzy-lyric-match",        name: "Wordsmith",        desc: "Win a round on a fuzzy lyric match",    secret: false, icon: "anvil", sitting: true, earn: { cat: "difficulty", diff: "lyricist" } },

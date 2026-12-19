@@ -87,6 +87,25 @@ function trailingStreak(pages, shelf) {
   }
   return best;
 }
+/* Who the latest page can still be credited to with no artist twice running, and nobody once the
+   run has broken that. Checking pairs of pages in isolation would let A / [A,B] / B give the
+   shared page two incompatible credits. One name left is the artist the next page is shut to. */
+function lastCredits(pages) {
+  let last = null;
+  for (const p of pages) {
+    last = p.artists.filter((a) => !last || last.length > 1 || last[0] !== a);
+    if (!last.length) return last;
+  }
+  return last || [];
+}
+/* Every pair of guests that could have answered the whole run between them. */
+function pairsLeft(pages, c) {
+  const guests = guestsOf(c), pairs = [];
+  guests.forEach((a, i) => guests.slice(i + 1).forEach((b) => {
+    if (pages.every((p) => p.artists.includes(a) || p.artists.includes(b))) pairs.push([a, b]);
+  }));
+  return pairs;
+}
 /* Two different shapes of failure, and conflating them was the first bug in this file.
    KEEP is for a promise you can BREAK — a ban, or an "every page…" rule. Once broken it is
    broken forever, so it must die the moment it is, not wait politely for page thirteen.
@@ -141,18 +160,7 @@ const RULES = {
     const shut = new Set(c.admitted || []);
     return keep(done, ps.every((p) => p.artists.some((a) => !shut.has(a))));
   },
-  "one-and-done": (ps, c, done) => {
-    let previous = null;
-    for (const p of ps) {
-      // Keep only credits reachable without repeating the previous page. Checking pairs in
-      // isolation would let A / [A,B] / B give the shared page two incompatible credits.
-      const next = new Set(p.artists.filter((a) =>
-        !previous || previous.size > 1 || !previous.has(a)));
-      if (!next.size) return DEAD;
-      previous = next;
-    }
-    return keep(done, true);
-  },
+  "one-and-done": (ps, c, done) => (lastCredits(ps).length || !ps.length ? keep(done, true) : DEAD),
 
   /* ---- HEARTS: devotion ---- */
   "sworn-in": (ps, c, done) => {
@@ -173,11 +181,7 @@ const RULES = {
     longestStreak(ps, c.shelf) >= 5 ? WON : doomed(c, trailingStreak(ps, c.shelf), 5) ? DEAD : settle(done, false),
   "two-of-us": (ps, c, done) => {
     // Every page on one of two guests. Try each pair the run could support.
-    for (const a of guestsOf(c)) for (const b of guestsOf(c)) {
-      if (a === b) continue;
-      if (ps.every((p) => p.artists.includes(a) || p.artists.includes(b))) return keep(done, true);
-    }
-    return DEAD;
+    return pairsLeft(ps, c).length ? keep(done, true) : DEAD;
   },
   "back-to-december": (ps, c, done) => {
     // A window card: it sees every page. Opening on nobody or finishing on nobody is not
@@ -379,7 +383,7 @@ export function goalNote(card, pages, ctx) {
       const shut = c.admitted || [];
       return !shut.length ? "" : shut.length <= 2 ? `${shut.map(short).join(", ")} shut` : `${shut.length} shut`;
     }
-    case "one-and-done": return ps.length && singles(ps[ps.length - 1]) ? `not ${short(singles(ps[ps.length - 1]))} next` : "";
+    case "one-and-done": { const last = lastCredits(ps); return last.length === 1 ? `not ${short(last[0])} next` : ""; }
     case "sworn-in": {
       const who = (c.named || [])[0];
       return who ? `${short(who)} ${of(ps.filter((p) => p.artists.includes(who)).length, 7)}` : "";
@@ -391,8 +395,9 @@ export function goalNote(card, pages, ctx) {
     }
     case "long-story-short": { const n = trailingStreak(pages, c.shelf); return n ? `${n} in a row` : ""; }
     case "two-of-us": {
-      const used = [...new Set(ps.flatMap((p) => p.artists))].filter((a) => a !== c.home);
-      return used.length && used.length <= 2 ? used.map(short).join(" + ") : "";
+      // Only a guest every pair still open needs: a page two of them share has settled neither.
+      const pairs = ps.length ? pairsLeft(ps, c) : [];
+      return pairs.length ? pairs[0].filter((a) => pairs.every((pair) => pair.includes(a))).map(short).join(" + ") : "";
     }
     case "back-to-december": return pages.length && singles(pages[0]) ? `opened on ${short(singles(pages[0]))}` : "";
     case "the-last-great": {

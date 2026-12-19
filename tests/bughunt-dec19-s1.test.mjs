@@ -77,6 +77,7 @@ function popOn(bonusEnded) {
     window: { addEventListener: (_, fn) => { pop = fn; } }, currentRouteSlug: () => null,
     clearRoute: () => calls.push("clearRoute"), leaveBonusGame: (to, o) => calls.push(`leave:${to}:${o.flip}`),
     backToScreen: (to) => calls.push("back:" + to),
+    closeFullSong() {}, closeCustomModal() {}, closeKeepsakes() {}, closeSettings() {},
   });
   vm.runInContext(app.slice(start, app.indexOf("// Boot: open the panel", start)), ctx);
   pop();
@@ -95,7 +96,7 @@ const pool = [
   ...BONUS_GAMES.filter((g) => g.ready).map((g) => ({ cat: "bonus", bonus: g.id })),
   { cat: "ruthless", lens: "chorus" }, { cat: "ruthless", lens: "bridge" },
 ];
-const doors = (id) => lift(APP, "goalEntries", {
+const doors = (id) => lift(APP, ["goalEntries", "goalDoors"], {
   MODES, BONUS_GAMES, buildRandomPool: () => pool, bonusTimed: (g) => !!(g && g.timed),
   ruthlessRecord: (lens) => ({ plays: lens === "chorus" ? 2 : 0 }),
 }).goalEntries(ACH_BY_ID[id].earn);

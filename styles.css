@@ -14165,7 +14165,7 @@
      nub points back at the anchor, its side set via data-place. Stays typewriter/clean per
      the functional-UI rule, on notebook paper with the red margin rule down its edge. */
   .coachmark {
-    position: fixed; z-index: 210; left: 0; top: 0; width: max-content; max-width: 236px;
+    position: fixed; z-index: 190; left: 0; top: 0; width: max-content; max-width: 236px;   /* under every dialog (200 up) */
     box-sizing: border-box; padding: 10px 13px 11px 15px;
     font-family: var(--type); color: var(--ink);
     background: var(--paper); border: 1.5px solid var(--ink); border-left: 3px solid var(--margin);

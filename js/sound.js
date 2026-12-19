@@ -80,13 +80,17 @@ function ensureCtx() {
   return ctx;
 }
 
+// Asleep for any reason. Safari has a state of its own, "interrupted", for a context a phone call
+// or the lock screen took: it is not "suspended", and nothing woke it, so the sound never came back.
+const asleep = (c) => c.state !== "running" && c.state !== "closed";
+
 // Resume a suspended context on the player's next gesture (autoplay policy).
 function bindPrime() {
   if (primeBound) return;
   primeBound = true;
   const prime = () => {
     const c = ensureCtx();
-    if (c && c.state === "suspended") c.resume().catch(() => {});
+    if (c && asleep(c)) c.resume().catch(() => {});
     window.removeEventListener("pointerdown", prime);
     window.removeEventListener("keydown", prime);
   };
@@ -133,7 +137,7 @@ export const sfx = {
     if (!spec) return false;
     const c = ensureCtx();
     if (!c) return false;
-    if (c.state === "suspended") c.resume().catch(() => {});
+    if (asleep(c)) c.resume().catch(() => {});
     loadBuffer(name)
       .then((buf) => {
         if (!enabled && !force) return;
