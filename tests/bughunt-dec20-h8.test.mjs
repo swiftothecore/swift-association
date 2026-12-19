@@ -126,7 +126,7 @@ const voidOver = (page, which, over = {}) => {
     screens: screensAt(page), settings: {}, DEFAULT_SETTINGS: {}, boardMode: () => 'medium', afSelectedAlbum: 'Red',
     $: () => ({ querySelector: (sel) => (sel === '.best-line' ? {} : null) }), settingsOverRun: () => false, dailyResultIsSealed: () => false,
     renderBestLine: (_, mode) => calls.push(`best ${mode}`), hideNewBestBanner: note('no banner'), renderResultRecap: note('recap'),
-    refreshDateSurfaces: note('dates'), renderAlbumDetail: note('album'), recolourFinishedBracelet: note('strand'), ...over,
+    refreshDateSurfaces: note('dates'), renderAlbumDetail: note('album'), repaintFinishedBracelet: note('strand'), ...over,
   }).performDanger(which);
   return calls;
 };
@@ -144,14 +144,14 @@ test('voiding Settings moves the desk to the day the default time zone makes it'
 
 test('the colour-blind palette restrings a finished bracelet and leaves its postmark', () => {
   const strung = [];
-  const names = ['redrawUnderSettings', 'recolourFinishedBracelet'].filter(has);
+  const names = ['redrawUnderSettings', 'repaintFinishedBracelet'].filter(has);
   const opts = { colors: { Red: 'old' }, total: 13 };
   const over = (o) => lift(APP, names, { SETTINGS_DRAWN_IN: new Set(['colorBlindAlbums', 'clock']), screens: screensAt('results'), albumPalette: () => ({ Red: 'new' }),
-    finishedStrand: { results: [true], albums: ['Red'], opts: o }, postmarkAt: 'then', renderFinishedBracelet: (r, a, x) => strung.push(x) }).redrawUnderSettings('colorBlindAlbums');
+    finishedStrand: { results: [true], albums: ['Red'], opts: o }, postmarkAt: 'then', dailyResultIsSealed: () => false, multiRuleActive: () => false, renderFinishedBracelet: (r, a, x) => strung.push(x) }).redrawUnderSettings('colorBlindAlbums');
   over(opts);
   assert.deepEqual(strung, [{ colors: { Red: 'new' }, total: 13, postmarkAt: 'then' }]);
   over({ beadTints: ['#123'] });
-  assert.equal(strung.length, 1, "a guest's strand is in the guest's own colours");
+  assert.equal(strung[1].colors, undefined, "a guest's strand stays in the guest's own colours");
 });
 
 /* ---------- Charms ---------- */

@@ -34,7 +34,7 @@ test('Enter held down on a ledger line arms it and never voids it; a second pres
   const act = { dataset: {}, textContent: 'void' };
   const row = {
     dataset: { danger: 'all' }, classList: classes('led-row'), querySelector: () => act, matches: () => false,
-    closest: (sel) => (sel === '.armed' && row.classList.contains('armed') ? row : null),
+    closest: (sel) => (/(^|, *)\.armed(,|$)/.test(sel) && row.classList.contains('armed') ? row : null),
     click: () => env.armDanger(row),
   };
   const env = {

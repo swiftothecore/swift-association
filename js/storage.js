@@ -334,7 +334,8 @@ function perDiffBests(e) {
 function bankDiffBest(e, score, diff) {
   if (!diff) return;
   const d = e.diffs && typeof e.diffs === "object" ? e.diffs : perDiffBests(e);
-  if (score > (d[diff] || 0)) d[diff] = score;
+  // A run that scored nothing is kept as a 0, so the panel can tell it from a difficulty never played.
+  if (!(diff in d) || score > d[diff]) d[diff] = score;
   e.diffs = d;
 }
 // Keep the harder of two difficulty ids (null-safe).

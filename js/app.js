@@ -303,6 +303,7 @@ let roundArtists = [];
 let roundHow = [];
 let pageDropdownShown = false;   // this page's dropdown opened at all (Cold Open). Per page, not per run.
 let roundWords = [];     // per-round prompt word (for the lifetime tally / Nemesis Word)
+let roundPrompts = [];   // what the page actually showed, where roundWords logs none (see notePagePrompt)
 let roundSongs = [];     // per-round answered song title, null on a miss (lifetime tally)
 let roundMultiNamed = []; // per-round: the OTHER songs a multi page took ({title, album}), see endChallenge
 let roundHinted = [];    // per-round true if a hint was taken (the count rides on the record)
@@ -13334,7 +13335,7 @@ function beatenFigure(done, total) {
   } else {
     inner = `<path d="${figurePoly(n, R, seed)}" fill="${full ? "rgba(239,183,62,0.32)" : "none"}" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
   }
-  return `<svg class="chall-beaten-fig" viewBox="${-SIZE / 2} ${-SIZE / 2} ${SIZE} ${SIZE}" aria-hidden="true" style="filter:url(#${figureWobble(n)})">${inner}</svg>`;
+  return `<svg class="chall-beaten-fig${n === 0 ? " is-none" : full ? " is-full" : ""}" viewBox="${-SIZE / 2} ${-SIZE / 2} ${SIZE} ${SIZE}" aria-hidden="true" style="filter:url(#${figureWobble(n)})">${inner}</svg>`;
 }
 
 // The pin: a drawing pin pushed in at an angle, grip up and needle running down to the
@@ -14640,6 +14641,20 @@ function renderTrackSheet(finished = false, preserveInput = false) {
   snapTrackGrid();
 }
 
+// The palette or the censor switched in Settings over a sheet: recoloured and relettered where it
+// lies, since a redraw would take the end card or a half-typed title with it.
+function repaintTrackSheet() {
+  const sheet = $("bonusPlayBody").querySelector(".tbt-sheet");
+  if (!sheet || !trackSheet) return;
+  sheet.style.setProperty("--era", albumColor(trackSheet.album) || "#999");
+  sheet.querySelectorAll(".tbt-row").forEach((row, i) => {
+    const title = row.querySelector(".tbt-title");
+    if (!title || trackWritten[i] == null) return;
+    title.textContent = censor(trackWritten[i]);
+    row.setAttribute("aria-label", `Track ${trackSheet.slots[i].n}: ${censor(trackWritten[i])}`);
+  });
+}
+
 /* THE SHEET IS SNAPPED ONTO THE PAPER'S OWN RULING. .card paints ruled paper at a `--line`
    pitch from the top of its padding box, and the rows are exactly one line tall, so the only
    thing standing between the handwriting and the printed lines is wherever the sheet happens
@@ -15081,9 +15096,10 @@ function renderAlbumFocusPage() {
   let tiles = "";
   STUDIO_ALBUMS.forEach((a) => {
     const rec = albumFocusRecord(a);
-    const state = rec.perfected ? "is-perfect" : rec.beaten ? "is-beaten" : rec.best > 0 ? "is-played" : "is-fresh";
-    const stateWord = rec.perfected ? "perfected" : rec.beaten ? "beaten" : rec.best > 0 ? "in progress" : "not played yet";
-    const score = (rec.best > 0 && !rec.beaten) ? `<span class="af-tile-score">${rec.best}/${TOTAL_ROUNDS}</span>` : "";
+    const played = rec.best > 0 || Object.keys(rec.diffs).length > 0;   // a run that scored 0 was still played
+    const state = rec.perfected ? "is-perfect" : rec.beaten ? "is-beaten" : played ? "is-played" : "is-fresh";
+    const stateWord = rec.perfected ? "perfected" : rec.beaten ? "beaten" : played ? "in progress" : "not played yet";
+    const score = (played && !rec.beaten) ? `<span class="af-tile-score">${rec.best}/${TOTAL_ROUNDS}</span>` : "";
     const gold = rec.perfected
       ? `<span class="af-corner af-corner--tl" aria-hidden="true"></span><span class="af-corner af-corner--tr" aria-hidden="true"></span>` : "";
     // how far the square is coloured in: the best score over the thirteen pages, with a
@@ -15376,11 +15392,16 @@ function inkSwatch(slug, name, album, active, available) {
     `<span class="ink-sw-nm">${escapeHtml(active ? "in use" : name)}</span></button>`;
 }
 
+// Its own function because the day can turn over an open tray (refreshDateSurfaces).
+function inkTrayLine() {
+  const dayInk = dayInkFor(todayKey());
+  return dayInk ? `tap an ink · today the title wears ${albumTileName(MAST_INK_BY_SLUG[dayInk].album)}`
+    : "tap an ink · the title above is written in it";
+}
 function renderInkTrayPage() {
   const el = $("inkTrayBody");
   if (!el) return;
   const worn = earnedTitleInk();
-  const dayInk = dayInkFor(todayKey());
   // STUDIO_ALBUMS, never Object.keys(MAST_INKS): "1989" is an integer-like key, so JS hoists it
   // to the front of any object-key walk and the tray comes out shuffled. Walking the album list
   // also keeps the tray in the same order as the board it hangs off, which is the point of it.
@@ -15404,9 +15425,7 @@ function renderInkTrayPage() {
     `<div class="chall-head">` +
       // On a release day the masthead is pinned to the album and stops previewing the tray, so
       // the line says so rather than letting every tap look broken.
-      `<div class="chall-head-sub">${dayInk
-        ? `tap an ink · today the title wears ${escapeHtml(albumTileName(MAST_INK_BY_SLUG[dayInk].album))}`
-        : "tap an ink · the title above is written in it"}</div>` +
+      `<div class="chall-head-sub">${escapeHtml(inkTrayLine())}</div>` +
       `<span class="chall-beaten"><span class="chall-beaten-txt">` +
         `<b>${owned}</b>of ${albums.length} inks earned` +
         // Second line, not a clause: the <b> above is the hand-set headline numeral and the leaf
@@ -15445,9 +15464,9 @@ function renderAlbumDetail(album) {
   // The line above the button answers the difficulty the tabs have highlighted, not the album
   // as a whole. Reading back a best set on Easy while Hard is selected made the panel look
   // like it was quoting a record for a run you have never had.
-  const diffBest = rec.diffs[afSelectedDiff] || 0;
+  const diffBest = rec.diffs[afSelectedDiff];   // undefined until a run at it, which may have scored 0
   const meta = `${diffLabel(afSelectedDiff)} · ` +
-    (diffBest > 0 ? `best ${diffBest}/${TOTAL_ROUNDS}` : "not played yet");
+    (diffBest != null ? `best ${diffBest}/${TOTAL_ROUNDS}` : "not played yet");
 
   el.innerHTML =
     `<div class="chall-detail af-detail">` +
@@ -15457,7 +15476,7 @@ function renderAlbumDetail(album) {
       // object, and said nothing the album's name had not already said. The snapshot says how
       // far this one is coloured in — the record — and it is the same drawing the player just
       // tapped, so the turn from board to menu keeps hold of the thing they picked.
-      `<span class="af-detail-pic ${rec.beaten ? "is-beaten" : rec.best > 0 ? "is-played" : "is-fresh"}" aria-hidden="true">${albumDots(album, col || "#999999", level)}</span>` +
+      `<span class="af-detail-pic ${rec.beaten ? "is-beaten" : rec.best > 0 || Object.keys(rec.diffs).length ? "is-played" : "is-fresh"}" aria-hidden="true">${albumDots(album, col || "#999999", level)}</span>` +
       `<span class="chall-detail-name">${escapeHtml(album)}</span>${stamp}` +
     `</div>` +
     `<div class="chall-sec">` +
@@ -15474,7 +15493,7 @@ function renderAlbumDetail(album) {
     `</div>` +
     `<div class="chall-act">` +
       `<span class="chall-meta">${escapeHtml(meta)}</span>` +
-      `<button type="button" class="chall-go" data-play="${escapeHtml(album)}">${diffBest > 0 ? "Play again" : "Start writing"}</button>` +
+      `<button type="button" class="chall-go" data-play="${escapeHtml(album)}">${diffBest != null ? "Play again" : "Start writing"}</button>` +
     `</div></div>`;
 
   el.querySelectorAll(".af-diffs [data-diff]").forEach((b) =>
@@ -16106,9 +16125,9 @@ function renderGuestDetail(id) {
         `<span class="chall-detail-stamp af-stamp">admitted${diffSuffix(rec.admittedDiff)}</span>` : "";
     // Same as the album panel: the record quoted here is the picked difficulty's, and the
     // residency stamp above carries the one it was earned at.
-    const diffBest = rec.diffs[guestSelectedDiff] || 0;
+    const diffBest = rec.diffs[guestSelectedDiff];   // undefined until a run at it, which may have scored 0
     const meta = `${diffLabel(guestSelectedDiff)} · ` +
-      (diffBest > 0 ? `best ${diffBest}/${TOTAL_ROUNDS}` : "not played yet");
+      (diffBest != null ? `best ${diffBest}/${TOTAL_ROUNDS}` : "not played yet");
     $("guestDetailBody").innerHTML =
       `<div class="chall-detail guest-detail">` +
       `<div class="guest-detail-head" style="--g-pen:${g.ink.pen}">` +
@@ -16527,9 +16546,14 @@ function renderBraceletDetails(results, albums, opts) {
       const i = slot.index;
       const ok = results[i] === true;
       const finish = braceletFinish(results[i], i, opts);
-      const prompt = words[i] ? `“${String(words[i])}”` : "prompt not kept";
-      const title = ok && songs[i] ? censor(String(songs[i])) : ok ? "correct answer" : "no song strung";
-      const album = albums[i] ? String(albums[i]) : "";
+      const shown = words[i] || (Array.isArray(opts.words) ? null : roundPrompts[i]);
+      const prompt = shown === "" ? "" : shown ? [].concat(shown).map((w) => `“${w}”`).join(" + ") : "prompt not kept";
+      // A Double Trouble or Name Three page took several songs and its bead is strung in all of
+      // them, so the note names them all rather than only the one that closed the page.
+      const also = ok && !Array.isArray(opts.songs) ? roundMultiNamed[i] || [] : [];
+      const title = ok && songs[i] ? [...also.map((a) => a.title), songs[i]].map((t) => censor(String(t))).join(" + ")
+        : ok ? "correct answer" : "no song strung";
+      const album = [...new Set([...also.map((a) => a.album), albums[i]].filter(Boolean))].join(" + ");
       const elapsed = typeof times[i] === "number" && isFinite(times[i])
         ? `${times[i].toFixed(times[i] < 10 ? 1 : 0).replace(/\.0$/, "")}s` : "";
       const trinket = ok ? braceletTrinketId(i, opts) : null;
@@ -16549,7 +16573,7 @@ function renderBraceletDetails(results, albums, opts) {
         : raw && Array.isArray(raw.colors) ? { ...raw, colors: raw.colors.filter(hex) } : "";
       return `<li class="bracelet-recap-item" value="${i + 1}">` +
         `<span class="bracelet-recap-bead">${beadPreviewSVG(finish, hue || undefined, i)}</span>` +
-        `<span class="bracelet-recap-page">page ${i + 1} · ${escapeHtml(prompt)}</span>` +
+        `<span class="bracelet-recap-page">page ${i + 1}${prompt ? ` · ${escapeHtml(prompt)}` : ""}</span>` +
         `<span class="bracelet-recap-title">${escapeHtml(title)}` +
           `<span class="sr-only"> · ${escapeHtml(BRACELET_FINISH_COPY[finish] || "")}</span></span>` +
         (meta ? `<span class="bracelet-recap-meta">${escapeHtml(meta)}</span>` : "") + `</li>`;
@@ -16562,11 +16586,11 @@ function renderBraceletDetails(results, albums, opts) {
   setBraceletMemoryOpen(false);
 }
 
-let finishedStrand = null;   // what the results strand was last drawn from, to draw it again (recolourFinishedBracelet)
+let finishedStrand = null;   // what the results page's strand was last drawn from, for repaintFinishedBracelet
 function renderFinishedBracelet(results, albums, opts = {}) {
-  finishedStrand = { results, albums, opts };
   if (gameType !== "daily") removeTradeTag();
   const resolved = braceletRenderOptions(results, opts);
+  finishedStrand = { results, albums, opts: resolved };
   const el = $("resultBracelet");
   if (el) {
     el.innerHTML = buildBraceletSVG(results, 0, -1, albums, resolved);
@@ -16582,12 +16606,32 @@ function renderFinishedBracelet(results, albums, opts = {}) {
   applyAgainBtnLabel();
   return resolved;
 }
-// The colour-blind palette switched over a results page: the same strand, strung in the new colours
-// and still dated when it was.
-function recolourFinishedBracelet() {
-  if (!finishedStrand || !finishedStrand.opts.colors) return;
+
+// The album palette or the censor switched in Settings over a finished run: the strand, its beads
+// note and the lines known by heart are all drawn from those two, so they are drawn again.
+function repaintFinishedBracelet() {
+  if (!finishedStrand || dailyResultIsSealed()) return;
   const { results, albums, opts } = finishedStrand;
-  renderFinishedBracelet(results, albums, { ...opts, colors: albumPalette(), postmarkAt });
+  const next = { ...opts, postmarkAt };
+  if (opts.colors) next.colors = albumPalette();
+  // A page of several songs is strung in album colours picked when it was answered.
+  if (multiRuleActive() && opts.beadTints) {
+    const from = settings.colorBlindAlbums ? ALBUM_COLORS : CB_ALBUM_COLORS, to = albumPalette();
+    const swap = (c) => to[Object.keys(from).find((a) => from[a] === c)] || c;
+    next.beadTints = opts.beadTints.map((t) => Array.isArray(t) ? t.map(swap) : t && swap(t));
+  }
+  const open = braceletMemoryOpen();
+  renderFinishedBracelet(results, albums, next);
+  setBraceletMemoryOpen(open);
+  const lines = $("verseAnthology");
+  if (lines && lines.style.display !== "none" && lines.innerHTML) {
+    const unfolded = lines.classList.contains("is-open");
+    renderVerseAnthology();
+    if (unfolded) {
+      lines.classList.add("is-open");
+      lines.querySelector(".va-fold")?.setAttribute("aria-expanded", "true");
+    }
+  }
 }
 
 // ---- Bracelet-as-PNG keepsake ----
@@ -16918,6 +16962,7 @@ function buildCardMeta() {
     } else {
       // No target on the card to read a verdict off, so the score's label carries it.
       headline = [{ v: ch.score + "/" + ch.total, l: ch.won ? "defeated" : "strung" }, chClock].filter(Boolean);
+      perfect = ch.won && ch.score === ch.total;   // the same run the results page foils
     }
   } else if (gameType === "daily") {
     // Stamp the puzzle day even when an old Daily is reopened. Everyone plays
@@ -17022,6 +17067,8 @@ async function saveKeepsakePNG(e, { btn, meta, copy, download, noun, onKept, int
   const label = btn ? keepsakeLabel(btn) : "";
   let kept = false;
   let snapshot;
+  // Disabling the pressed button drops a keyboard's focus to the page, so it is handed back with it.
+  const hadFocus = !!btn && document.activeElement === btn;
   if (btn) { btn.disabled = true; setKeepsakeLabel(btn, wantDownload ? "Saving…" : "Copying…", "busy"); }
   try {
     snapshot = meta();
@@ -17050,7 +17097,12 @@ async function saveKeepsakePNG(e, { btn, meta, copy, download, noun, onKept, int
   } finally {
     keepsakeSaveBusy = false;
     if (kept && onKept) onKept();
-    if (btn) setTimeout(() => { btn.disabled = false; setKeepsakeLabel(btn, label, ""); }, 1800);
+    if (btn) setTimeout(() => {
+      btn.disabled = false;
+      setKeepsakeLabel(btn, label, "");
+      const at = document.activeElement;
+      if (hadFocus && (!at || at === document.body)) btn.focus({ preventScroll: true });
+    }, 1800);
   }
 }
 
@@ -19440,6 +19492,8 @@ function refreshDateSurfaces() {
   // its release day and comes back the day after. Repainting it is cheap, so it always repaints.
   paintStartButton();
   paintTitleInk();   // an album's release day wears its ink in the masthead
+  const trayLine = document.querySelector("#inkTrayBody .chall-head-sub");
+  if (trayLine) trayLine.textContent = inkTrayLine();   // ...and an open tray says why it does
   // The Mastery card's December switch only shows in December, so an open card redraws when
   // the month turns into December or out of it.
   const december = isDecember(todayKey());
@@ -20087,6 +20141,7 @@ function resetRunState() {
   // run. beginLineupRun re-renders it straight after, once the run HAS a hand.
   renderLineupGoals();
   roundWords = [];
+  roundPrompts = [];
   roundSongs = [];
   roundMultiNamed = [];
   roundHinted = [];
@@ -28448,6 +28503,7 @@ function rejectNewSong() {
     roundBeadTints[round - 1] = null;
     roundAnswerAlbums[round - 1] = [...new Set(currentSongs.map((s) => s.album).filter(Boolean))];
     roundWords[round - 1] = loggedPromptWord();
+    notePagePrompt();
     roundSongs[round - 1] = null;
     roundLocked = true;
     clearTimer();                                // the run is already lost; the clock has no say
@@ -29628,6 +29684,7 @@ function recordImpostorPage(caught, act) {
   roundAlbums[round - 1] = null;
   roundBeadTints[round - 1] = null;
   roundWords[round - 1] = null;
+  notePagePrompt();
   roundSongs[round - 1] = null;
   roundAnswerAlbums[round - 1] = [];
   roundImpostorAct[round - 1] = act;
@@ -30371,6 +30428,7 @@ function submitAnswer(song, isTimeout) {
   roundAnswerAlbums[round - 1] = [...new Set(currentSongs.map((s) => s.album).filter(Boolean))];
   // Prompt word — for Nemesis Word. See loggedPromptWord for why two rules log none.
   roundWords[round - 1] = loggedPromptWord();
+  notePagePrompt();
   roundSongs[round - 1] = correct && song ? song.title : null;  // credited song — for the lifetime tally
   // Double Trouble / Name Three take several right songs on one page and the slot above credits
   // only the one that closed it, so the rest are kept here for the tally (see endChallenge).
@@ -31203,6 +31261,12 @@ function wordFormsNote(song, lineOverride) {
    "storm". The song still logs normally in both. */
 function loggedPromptWord() {
   return (whoseLineRuleActive() || bothRuleActive()) ? null : currentWord;
+}
+// The same page for the beads note, which plays the run back and so wants what was on it: both
+// words of a Both Of Us page and an impostor's fake, neither of which the ledgers may log. ""
+// for Whose Line?, which prints no prompt at all.
+function notePagePrompt() {
+  roundPrompts[round - 1] = whoseLineRuleActive() ? "" : bothRuleActive() ? bothWords.slice() : currentWord;
 }
 
 /* A revenge note. The word that has beaten the player more than any other, finally answered,
@@ -33251,8 +33315,10 @@ function wireInput() {
   // A button waiting for its second tap (give up? a ledger void, the bookplate's door) must not
   // get it from the key that armed it: a browser clicks a button again on every auto-repeat of a
   // held Enter, so a slow press on "Everything" armed the line and wiped the notebook in one go.
+  // A challenge card's actions hand focus to whatever replaced them, so the same press that tore a
+  // token went on to start the run, and one on "return it" bought the challenge straight back.
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && e.repeat && e.target.closest?.(".armed")) { e.preventDefault(); e.stopImmediatePropagation(); }
+    if (e.key === "Enter" && e.repeat && e.target.closest?.(".armed, .chall-act, .chall-return-slot")) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
   // Composition Enter confirms an IME word, it does not submit the page.
   document.addEventListener("keydown", (e) => {
@@ -34245,8 +34311,8 @@ function redrawUnderSettings(key) {
     else if (up("game")) { if (!roundLocked) renderBracelet(); renderDayTape(); }
   }
   if (up("results")) {
-    if (key === "colorBlindAlbums") recolourFinishedBracelet();
-    else applyAgainBtnLabel();                        // the postmark tells the time the run finished
+    if (key === "colorBlindAlbums" || key === "censorExplicit") repaintFinishedBracelet();
+    applyAgainBtnLabel();            // the postmark tells the time the run finished
   }
   else if (up("records")) renderRecordsPage(takesShown);   // as many takes as were already on the page
   else if (up("songbook")) renderSongbook();
@@ -34254,6 +34320,8 @@ function redrawUnderSettings(key) {
   else if (up("mastery")) renderMasteryPage();
   else if (up("albumfocus")) renderAlbumFocusPage();
   else if (up("albumdetail") && afSelectedAlbum) renderAlbumDetail(afSelectedAlbum);
+  else if (up("tracks")) renderTrackPicker();
+  else if (up("bonusplay") && isTrackRun()) repaintTrackSheet();
 }
 
 let dangerTimer = null;
@@ -34467,7 +34535,7 @@ function performDanger(which) {
     if (screens.inktray.classList.contains("active")) renderInkTrayPage();
     if (screens.albumfocus.classList.contains("active")) renderAlbumFocusPage();
     if (screens.albumdetail.classList.contains("active") && afSelectedAlbum) renderAlbumDetail(afSelectedAlbum);
-    if (screens.results.classList.contains("active")) recolourFinishedBracelet();
+    if (screens.results.classList.contains("active")) repaintFinishedBracelet();
     refreshDateSurfaces();   // the time zone went back to Auto with the rest, which can move the day
   }
   refreshStartBoard();

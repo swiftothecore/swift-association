@@ -4439,6 +4439,10 @@
      turns back into a progress meter. */
   .chall-beaten { display: inline-flex; align-items: center; gap: 11px; }
   .chall-beaten-fig { display: block; width: 38px; height: 38px; flex: none; }
+  /* its day inks are written in the drawing (beatenFigure) and all but vanish on the night page */
+  :root[data-theme="dark"] .chall-beaten-fig path { stroke: var(--ink); }
+  :root[data-theme="dark"] .chall-beaten-fig.is-none path { stroke: var(--ink-soft); }
+  :root[data-theme="dark"] .chall-beaten-fig.is-full path { stroke: var(--red-pen); }
   .chall-beaten-txt {
     font-family: var(--type); font-size: calc(10px + var(--text-size-adjust));
     letter-spacing: 1.4px; text-transform: uppercase; color: var(--ink-soft); line-height: 1.3;
@@ -4722,6 +4726,8 @@
     color: rgba(178,58,58,0.82); border: 2px double rgba(178,58,58,0.6); border-radius: 3px;
     padding: 2px 7px; transform: rotate(-4deg);
   }
+  /* The results page's copy of this stamp had its night red; this one was left in the day's, 1.8:1. */
+  :root[data-theme="dark"] .chall-detail-stamp { color: #e58a84; border-color: rgba(223,107,100,0.6); }
   /* "what changes on the dark side?" — the switch that rewrites the card's rule, goal and
      mods in the dark figures, and back again. Deliberately quiet: it's an aside on the card,
      and must never compete with the Dark Side button above it, which is the actual
@@ -5023,6 +5029,8 @@
   .chall-prog-marks .is-todo { stroke-width: 1.8; opacity: 0.14; }
   .chall-prog-said b { font-weight: 700; color: #5f5749; }
   .chall-prog-said i { font-style: normal; display: block; opacity: 0.82; }
+  :root[data-theme="dark"] .chall-prog :is(.chall-prog-marks, .chall-prog-said b) { color: var(--ink); }
+  :root[data-theme="dark"] .chall-prog-marks .is-todo { opacity: 0.22; }
 
   /* the offer: no card, just what it does and what it pays, inked inside a library's red
      returns stamp, double ruled (the inner rule is an inset shadow over a ring of the page) and
@@ -5065,6 +5073,9 @@
   }
   .chall-return-cancel { color: #5a5042; background: rgba(255,255,255,0.34); border: 1.5px solid rgba(60,40,18,0.3); }
   .chall-return-cancel:hover, .chall-return-cancel:focus-visible { background: rgba(255,255,255,0.7); border-color: rgba(60,40,18,0.5); }
+  :root[data-theme="dark"] .chall-return-cancel { color: var(--ink); background: rgba(255,246,226,0.06); border-color: rgba(255,246,226,0.3); }
+  :root[data-theme="dark"] .chall-return-cancel:hover,
+  :root[data-theme="dark"] .chall-return-cancel:focus-visible { background: rgba(255,246,226,0.14); border-color: rgba(255,246,226,0.5); }
   .chall-return-final {
     display: inline-flex; align-items: center; gap: 6px;
     color: #f7ecd8; background: #8a2f22; border: 1.5px solid #6d2419;
@@ -7537,7 +7548,7 @@
     }
     .chall-verdict-stamp .chall-star-svg { width: 16px; height: 16px; }
   }
-  .chall-result-token { font-family: var(--type); font-size: calc(13px + var(--text-size-adjust)); color: #2b2722; margin-bottom: 4px; }
+  .chall-result-token { font-family: var(--type); font-size: calc(13px + var(--text-size-adjust)); color: var(--ink); margin-bottom: 4px; }
   .chall-result-meta { font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); color: var(--ink-soft); margin-bottom: 12px; }
   /* The podium's end row (END ROW above), sitting over the full-width way home (the
      postmark, .postmark). Challenges, Album Focus, Custom, the guest shelf and the lineup all
@@ -8283,6 +8294,7 @@
     box-shadow: inset 0 0 0 1px rgba(43,39,34,0.1), 2px 3px 7px rgba(60,50,35,0.24);
   }
   .af-stamp { color: rgba(60,90,70,0.85); border-color: rgba(60,90,70,0.55); }
+  :root[data-theme="dark"] .af-stamp { color: #9cc2a8; border-color: rgba(156,194,168,0.6); }
   /* The picker itself is .mode-tabs, borrowed whole from the front page (see difficultyTabs
      in app.js), shelf and all: it stands on the front page's line, inked in the picked
      difficulty's edge colour and broken under the picked tab. */
@@ -9333,6 +9345,8 @@
        floating in the middle of a paragraph. */
     align-items: flex-start; opacity: 0.86;
   }
+  :root[data-theme="dark"] .chall-margin[data-state="lost"],
+  :root[data-theme="dark"] .chall-margin[data-state="lost"] .chall-margin-prog { color: var(--red-pen); }
 
   /* The risk batch's banner is a SCOREBOARD, not a reminder. On those four rules the whole
      decision is what you hold against what you need, and at the shared banner's 12px it was

@@ -1836,6 +1836,9 @@ const trackWords = (s) => trackKey(String(s == null ? "" : s).replace(/(?<=\p{L}
    it matches exactly one it would hand over a track for one keystroke. An EXACT title is exempt
    and has to be, or "22" could never be typed on Red. */
 const TRACK_FRAGMENT_MIN = 3;
+// Counted on the keys pressed, not on the key they fold to: "one" folds to "1", and at one
+// character it was refused as a probe on the two records where only one title has it.
+const keysTyped = (typed) => (String(typed == null ? "" : typed).match(/[\p{L}\p{N}]/gu) || []).length;
 
 /* One album's sheet: every slot the pressing has, in running order, alt takes marked. Built off
    buildTrackIndex rather than off the song list so the numbering is the same numbering Running
@@ -1868,7 +1871,9 @@ function tokenRun(tokens, want) {
     let ok = true;
     for (let j = 0; j < want.length; j++) {
       const have = tokens[i + j], typed = want[j];
-      if (j === want.length - 1 ? !have.startsWith(typed) : have !== typed) { ok = false; break; }
+      // A numeral is never half-typed, or "two" (which folds to "2") would open "22".
+      const half = j === want.length - 1 && !/^\d+$/.test(typed);
+      if (half ? !have.startsWith(typed) : have !== typed) { ok = false; break; }
     }
     if (ok) return true;
   }
@@ -1912,7 +1917,7 @@ export function resolveTrackGuess(typed, cands) {
   const spaced = cands.filter((c) => c.key.replace(/ /g, "") === squeezed);
   if (spaced.length === 1) return { hit: spaced[0].title, why: "spaces" };
 
-  if (got.length >= TRACK_FRAGMENT_MIN) {
+  if (Math.max(got.length, keysTyped(typed)) >= TRACK_FRAGMENT_MIN) {
     const frag = cands.filter((c) => tokenRun(c.tokens, words));
     if (frag.length === 1) return { hit: frag[0].title, why: "fragment" };
     if (frag.length > 1) return { hit: null, why: "several" };
