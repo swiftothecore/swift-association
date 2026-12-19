@@ -110,6 +110,16 @@ export function arithmetic(cards, ctx = {}) {
     const guests = open.filter(a => a !== ctx.home).length;
     if (cards.some(c => c.guests && (c.names || 1) > guests)) return "too few guests left open";
     if (cards.some(c => c.away) && !open.some(a => a !== ctx.home)) return "nobody left but Taylor";
+    /* Who is left to take turns. Closed Shelf shuts one more artist after page one, and One And
+       Done needs two to alternate, so a notebook admitted nearly everywhere can leave a hand
+       with nobody to answer page two or page three. A card that caps the run to guests draws
+       on the open guests alone. */
+    const players = Math.min(cap, cards.some(c => c.guests && c.cap) ? guests : open.length) - (opener ? 1 : 0);
+    const spaced = cards.some(c => c.spaced);
+    if (players < (spaced ? 2 : 1)) return "too few artists left to take turns";
+    // Every other page is the most one guest can hold there, seven of the thirteen, so a single
+    // open guest never answers Undercard's eight.
+    if (spaced && Math.max(...cards.map(c => c.away || 0)) > guests * Math.ceil(PAGES / 2)) return "too few guests left open";
   }
   if (!poolForHand(cards)) return "no pool allows both";
   return "";

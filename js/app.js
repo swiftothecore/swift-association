@@ -17694,8 +17694,11 @@ function lineupEraFor(artists, song) {
   // wins. The bead is the surface that shows both, and it does.
   const name = names[0];
   if (name === HOME_ARTIST) {
-    const rec = song && song._record;
-    return (rec && ALBUM_ERA[rec]) || null;
+    const era = ALBUM_ERA[song && song._record];
+    // Her soundtrack, Christmas and guest-spot shelves have no era. Holding the last wash there
+    // left the desk in a guest's colours over a page of hers, so whoever she shares the song
+    // with paints it, and on her own it is the plain gold desk.
+    return era || (names.length > 1 ? lineupEraFor(names.slice(1), song) : "gold");
   }
   const g = GUESTS.find((x) => x.name === name);
   return (g && g.era) || null;
@@ -18483,7 +18486,10 @@ function toggleLineupName(who) {
   if (at > -1) lineupNamed.splice(at, 1);
   else if (lineupNamed.length < want && !lineupNameVeto(who)) lineupNamed.push(who);
   else return;
+  // Naming somebody redraws the row, which would drop a keyboard player out of it (see the felt).
+  const held = $("lineupNaming").contains(document.activeElement);
   renderLineupFelt();
+  if (held) [...$("lineupNaming").querySelectorAll(".lu-who")].find((b) => b.dataset.who === who)?.focus({ preventScroll: true });
 }
 
 /* ---------- The hand, judged ----------
@@ -18566,8 +18572,10 @@ function paintLineupCuff() {
   // The page turn is not clock time: beginRoundClock stamps the stopwatch afresh once the page is
   // up, so counting from advanceRound's stamp ran the ten seconds down under the turning sheet
   // and then jumped them back up. Held full until the clock really starts.
+  // Nor is time spent in Settings or under the pause card: the stopwatch is pushed forward when
+  // they close (resumeFromSettings), so until then it is read as it stood when they opened.
   const left = roundClockPending ? Number(el.dataset.cuff)
-    : Number(el.dataset.cuff) - (performance.now() - roundStart) / 1000;
+    : Number(el.dataset.cuff) - ((pausedStopwatchAt ?? performance.now()) - roundStart) / 1000;
   el.textContent = left > 0 ? `${Math.ceil(left)}s` : "over";
   el.classList.toggle("is-over", left <= 0);
 }
@@ -18616,6 +18624,7 @@ function endLineup() {
   stopLineupCuff();
   const covered = lineupCovered();
   showScreen("results");
+  applyEra(lineupWash);   // endGame applies a random finale era of hers; the desk stays on who was answered last
   // The strand, coloured by ARTIST. roundAlbums is still handed over and is still ignored for
   // every page that has a tint, because a blended album name ("Sabrina Carpenter · Short n'
   // Sweet") is in none of Taylor's colour maps: the tints are the whole picture here, and the
@@ -18929,6 +18938,14 @@ function rankTabs(row) {
     }
   }
 }
+// Picking a tab rebuilds its row, which drops a keyboard player's focus to the page body: Space on
+// one tab and the next Tab starts again from the top of the notebook. So a row that held focus
+// hands it to the tab now in that one's place. `key` is the data attribute the row is keyed by.
+function rebuildTabs(row, key, html) {
+  const held = row.contains(document.activeElement) ? document.activeElement.dataset[key] : null;
+  row.innerHTML = html;
+  if (held) [...row.querySelectorAll(".mode-tab")].find((t) => t.dataset[key] === held)?.focus({ preventScroll: true });
+}
 function standTabs(row) {
   rankTabs(row);
   if (tabRankWatch) tabRankWatch.observe(row);
@@ -18950,7 +18967,7 @@ function renderModePicker() {
     ? `<span class="mode-tab-sep" aria-hidden="true"></span>` +
       MODALITY_MODES.map((m) => tab(m, " mode-tab--modality")).join("")
     : "";
-  tabs.innerHTML = ladder + modality;
+  rebuildTabs(tabs, "mode", ladder + modality);
   tabs.querySelectorAll("[data-mode]").forEach((b) =>
     b.addEventListener("click", () => setMode(b.dataset.mode)));
   standTabs(tabs);
@@ -18959,9 +18976,9 @@ function renderModePicker() {
 function renderTypePicker() {
   const tabs = $("typeTabs");
   if (!tabs) return;
-  tabs.innerHTML = GAME_TYPES.map((g) =>
+  rebuildTabs(tabs, "type", GAME_TYPES.map((g) =>
     `<button type="button" class="mode-tab${g === gameType ? " active" : ""}" data-type="${g}">${TYPE_GLYPHS[g] || ""}${GAMETYPE_LABELS[g]}</button>`
-  ).join("");
+  ).join(""));
   tabs.querySelectorAll("[data-type]").forEach((b) =>
     b.addEventListener("click", () => setGameType(b.dataset.type)));
   standTabs(tabs);
@@ -18969,9 +18986,9 @@ function renderTypePicker() {
 function renderVariantPicker() {
   const tabs = $("variantTabs");
   if (!tabs) return;
-  tabs.innerHTML = ["3lives", "sudden"].map((v) =>
+  rebuildTabs(tabs, "variant", ["3lives", "sudden"].map((v) =>
     `<button type="button" class="mode-tab${v === infiniteVariant ? " active" : ""}" data-variant="${v}">${VARIANT_LABELS[v]}</button>`
-  ).join("");
+  ).join(""));
   tabs.querySelectorAll("[data-variant]").forEach((b) =>
     b.addEventListener("click", () => setVariant(b.dataset.variant)));
   standTabs(tabs);
@@ -21291,7 +21308,13 @@ async function startGuestRun(id, diffId) {
   if (!corpus) {
     let cat;
     try { cat = await loadGuest(id); }
-    catch (e) { notifyNote("guest shelf", "couldn't fetch that catalogue. check your connection"); return; }
+    catch (e) {
+      // Moved on while it failed: say nothing over what they are doing now, and tell the dice so
+      // too, or they count a failed draw and deal a second run over the one just begun.
+      if (!startStillWanted(ticket)) return "left";
+      notifyNote("guest shelf", "couldn't fetch that catalogue. check your connection");
+      return;
+    }
     // Checked BEFORE installCorpus, which swaps the globals as it builds. The download is kept
     // (loadGuest caches it), so asking again starts at once.
     if (!startStillWanted(ticket)) return "left";

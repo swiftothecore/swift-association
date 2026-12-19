@@ -106,7 +106,8 @@ export const DECK = [
     rule:"Name three guests before page one. Only their catalogues count.", cap:3, names:3, guests:true,
     pools:["easy","normal"], covers:["quiet-half","undercard"], flag:"pick three first" },
   { id:"quiet-half", miss:"skipped", suit:"spades", rank:"Q", name:"Quiet Half",
-    rule:"Taylor is allowed for six pages. After that she is shut." },
+    // Six of hers is two short of the eight pages any card needs, so two have to come from a guest.
+    rule:"Taylor is allowed for six pages. After that she is shut.", away:2 },
   { id:"closed-shelf", suit:"spades", rank:"J", name:"Closed Shelf",
     rule:"The first artist you answer with is banned for the rest of the run.", miss:"skipped", shuts:"first",
     bans:["back-to-december","long-story-short","homecoming"] },

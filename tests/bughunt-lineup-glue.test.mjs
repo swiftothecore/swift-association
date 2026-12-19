@@ -111,6 +111,7 @@ test("Off The Cuff's countdown holds full under the page turn, where the judge's
     gameType: 'lineup', roundLocked: false, roundClockPending: true,
     screens: { game: { classList: { contains: () => true } } },
     document: { querySelector: () => el },
+    pausedStopwatchAt: null,
     roundStart: 0, performance: { now: () => 4000 },   // four seconds since advanceRound's stamp
   };
   lift(APP, ['paintLineupCuff'], env);
