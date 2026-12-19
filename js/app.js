@@ -27552,9 +27552,11 @@ function setTension(t) {
   screens.game.style.setProperty("--vignette", v);
 }
 function updateTally(remaining) {
-  if (!settings.timerTension) return;
   const el = $("marginTally");
-  if (remaining > 0 && remaining <= 3) {
+  // With the setting off nothing is scrawled, but a numeral already up when it was switched off
+  // (Settings opened inside the last three seconds) still has to come down, or it sat there
+  // reading "3" while the clock beside it ran out.
+  if (settings.timerTension && remaining > 0 && remaining <= 3) {
     const n = String(Math.ceil(remaining));
     if (el.dataset.n !== n) {
       el.dataset.n = n;
@@ -27631,6 +27633,14 @@ function roundBonusFor() {
 const sameSong = (a, b) => a.title === b.title && a.artist === b.artist;
 function roundTakesSong(song) {
   return !!song && (currentSongs.some((s) => sameSong(s, song)) || roundBonusSongs.some((s) => sameSong(s, song)));
+}
+// Whether a named song sings the page's word at all, whatever the page's rule then makes of it:
+// the test each rule's soft reject asks before it says "right word, wrong rule". The lyrics-valid
+// set holds released songs only, so an unreleased one is read for itself. Without that, naming
+// I'd Lie on an On Tour! page burned it as a wrong answer where any other off-album song bounced.
+function fitsPageWord(song) {
+  return currentLyricSongs.some((s) => s.title === song.title) ||
+    (!!song._unreleased && wordRegex(currentWord).test(song.lyrics || ""));
 }
 function roundSongByTitle(title) {
   return currentSongs.find((s) => s.title === title) || roundBonusSongs.find((s) => s.title === title);
@@ -29849,7 +29859,7 @@ function submitAnswer(song, isTimeout) {
   // fall through to score as wrong; a null-accepts rule (vanishing) never rejects.
   if (song && !isTimeout && currentChallenge && currentChallenge.rule === "wildcard"
       && roundWildcard && roundWildcard.accepts
-      && currentLyricSongs.some((s) => s.title === song.title)
+      && fitsPageWord(song)
       && !roundWildcard.accepts(song)) {
     noteWrongSubmission(song); rejectWildcard(roundWildcard.label); return;
   }
@@ -29887,7 +29897,7 @@ function submitAnswer(song, isTimeout) {
   // letter is soft-rejected so the player can keep the chain going.
   if (song && !isTimeout && currentChallenge && currentChallenge.rule === "chain"
       && chainLetter
-      && currentLyricSongs.some((s) => s.title === song.title)
+      && fitsPageWord(song)
       && firstAlphaLetter(song.title) !== chainLetter) {
     noteWrongSubmission(song); rejectChain(); return;
   }
@@ -29895,7 +29905,7 @@ function submitAnswer(song, isTimeout) {
   // On Tour!: a valid-by-lyrics answer from the wrong album is soft-rejected so the
   // player keeps looking for one off tonight's album.
   if (song && !isTimeout && currentChallenge && currentChallenge.rule === "setlist"
-      && currentLyricSongs.some((s) => s.title === song.title)
+      && fitsPageWord(song)
       && song.album !== tourSetlist[round - 1]) {
     noteWrongSubmission(song); rejectTour(); return;
   }
@@ -29911,7 +29921,7 @@ function submitAnswer(song, isTimeout) {
   // forbidden initial / too-long title) is soft-rejected so the player keeps looking; a
   // wholly unrelated song still falls through and scores wrong.
   if (song && !isTimeout && currentChallenge && currentChallenge.rule === "devil"
-      && currentLyricSongs.some((s) => s.title === song.title) && !devilAllowsSong(song)) {
+      && fitsPageWord(song) && !devilAllowsSong(song)) {
     noteWrongSubmission(song); rejectDevil(song); return;
   }
 
@@ -31066,7 +31076,11 @@ function showCorrectFeedback(song, lyricMatch) {
   // over the song's drawing. A sung line keeps its recall banner, because how much of the line
   // came back is the news there, and still gets the drawing under it.
   const wave = !multi && !both && waveVerdictActive() ? pageWave(song, true) : null;
-  const times = wave && wave.hits === 2 ? ", twice" : wave && wave.hits > 2 ? `, ${countWord(wave.hits)} times` : "";
+  // How often it sings the word, not how many lines do (the drawing's own caption says that):
+  // Shake It Off has "fake" on three lines and sings it twenty-one times. Counted with the same
+  // expression the dots' tooltips use, so the two never give one song two figures.
+  const sung = wave ? ((song.lyrics || "").match(new RegExp(wordRegex(currentWord).source, "giu")) || []).length : 0;
+  const times = sung === 2 ? ", twice" : sung > 2 ? `, ${countWord(sung)} times` : "";
   const head = banner || !song || !waveVerdictActive()
     ? `<div class="banner good">${verdictMark("good", "inl")}${banner || "that's the one"}</div>`
     : `<p class="vw-say good">${verdictMark("good")}<span class="vw-title">${escapeHtml(censor(song.title))}</span>` +
@@ -31111,7 +31125,10 @@ function showCorrectFeedback(song, lyricMatch) {
   const shownSongs = multi
     ? roundNamed.map(roundSongByTitle).filter(Boolean)
     : song ? [song] : [];
-  const more = moreSongsBlock(shuffle(currentSongs.slice()), shownSongs, currentWord);
+  // One entry per song, as on a miss: another pressing of the song just named is not one more
+  // song with the word, and a listed song's remix is not a second one.
+  const shownFams = new Set(shownSongs.map((s) => s._family || s));
+  const more = moreSongsBlock(oneVersionEach(shuffle(currentSongs.filter((s) => !shownFams.has(s._family || s)))), shownSongs, currentWord);
   // Name Three / Double Trouble / Both Of Us: how many songs the page could have been answered
   // with, the ones just named ringed among them. The whole of Name Three is "how many songs sing
   // this", and Both Of Us is "how few hold all of them", so the count is the page's real news.
@@ -31997,8 +32014,9 @@ function quitGame() {
   // for challenges (sandboxed — a challenge run never fires global achievements), and for a
   // daily surrendered to another tab, where nobody decided to leave (see surrenderDailyRun).
   if (gameType !== "challenge" && !dailySurrendered) {
-    // She Must Bolt: bail in round 1 having typed nothing.
-    if (round === 1 && roundResults.length === 0 && !($("songInput").value || "").trim()) {
+    // She Must Bolt: bail in round 1 having typed nothing. The box alone can't say so: a soft
+    // reject wipes it, and so does backspacing, so the page's first-keystroke stamp is asked too.
+    if (round === 1 && roundResults.length === 0 && roundFirstKeyLeft[0] == null && !($("songInput").value || "").trim()) {
       unlock("quit-round-1-before-typing");
     }
     // No Closure: answered the first 12 of a 13-round run, then leave the 13th blank.

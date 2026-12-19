@@ -74,8 +74,8 @@ export function wordVariants(word) {
 // Each list is the OTHER word's family, never the prompt word's own: scar keeps scarred,
 // scarring and scars, it only loses the forms that belong to "scare".
 // Not listed, deliberately: breath/breathe, which are one family (breathed is a form of the
-// prompt word, not a false friend), and mad/made, bar/bare-as-a-noun and suit/suite, which
-// can't collide because the tail has no bare "e" to reach the other word's base form.
+// prompt word, not a false friend), and mad/made and bar/bare-as-a-noun, which can't collide
+// because the tail has no bare "e" to reach the other word's base form.
 export const FALSE_FRIENDS = {
   __proto__: null,
   bar:  ["bared", "bares", "baring", "barin", "barer", "barest",                // bare
@@ -83,6 +83,7 @@ export const FALSE_FRIENDS = {
   car:  ["cared", "cares", "caring", "carin", "carer", "carers",                // care
          "carry", "carried", "carries", "carrier"],                             // carry
   plan: ["planed", "planes", "planing", "planin"],                              // plane
+  cab:  ["cabin", "cabins"],                                                    // cabin
   scar: ["scared", "scares", "scaring", "scarin", "scary", "scarier", "scariest"], // scare
   spin: ["spines"],                                                             // spine
   star: ["stared", "stares", "staring", "starin"],                              // stare
@@ -92,6 +93,7 @@ export const FALSE_FRIENDS = {
   bus:    ["busy", "busier", "busiest", "busied", "busies"],                    // busy
   cat:    ["cater", "caters"],                                                  // cater
   ear:    ["early"],                                                            // early
+  hero:   ["heroin", "heroins"],                                                // heroin
   hung:   ["hunger", "hungers"],                                                // hunger
   man:    ["many", "manner", "manners"],                                        // many, manner
   should: ["shoulder", "shoulders"],                                            // shoulder
@@ -104,6 +106,7 @@ export const FALSE_FRIENDS = {
   hole:   ["holy"],                                                             // holy
   let:    ["letter", "letters"],                                                // letter
   move:   ["movie", "movies"],                                                  // movie
+  store:  ["story", "stories", "storied"],                                      // story
   pen:    ["penny", "pennies"],                                                 // penny
   // And the "-er" nouns that are a thing of their own rather than a form of the verb: 5 of
   // draw's 8 songs only had a drawer in them, and 4 of sweat's 7 only a sweater.
@@ -116,6 +119,9 @@ export const FALSE_FRIENDS = {
   // "ready" (Are You Ready, Let's Get Crazy), "met" took Sabrina Carpenter's "meter".
   read:   ["ready", "readied", "readies"],                                      // ready
   met:    ["meter", "meters"],                                                  // meter
+  angel:  ["angeles"],                                                          // Los Angeles
+  live:   ["liver", "livers"],                                                  // liver
+  suit:   ["suites"],                                                           // suite
   phone:  ["phony", "phonies"],                                                 // phony
   home:   ["homie", "homies"],                                                  // homie
 };
