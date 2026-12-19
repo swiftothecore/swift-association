@@ -258,6 +258,26 @@
   translate: none;
 }
 
+/* Caveat's last stroke often reaches into the following space. When that
+   space is outside the inline element, its selection can paint over the
+   stroke. Relative positioning paints the ink after the space, keeping the
+   same line breaks and one continuous selection. Keep this to text runs,
+   since positioning a wrapper can move decorations anchored outside it.
+   Both desks use mark for matches. Where the highlighter extends into
+   adjacent punctuation, lift only the letters inside it, leaving the
+   swipe behind the punctuation. */
+:where(
+  mark:not(:has(> span)), mark > span, .sc-had, .vw-say > span,
+  .bg-word-plain, .bg-tok, .bg-blank,
+  .nb-cover-gold, .chall-aside-hl, .lu-gone > span,
+  .forms-firstnote i, .rec-moved-line em, .rec-ts-fields small,
+  :is(.hint-tier, .vm-label, .rf-text, .red-note, .banner, .impostor-caught,
+      .brief-body, .chall-rule, .chall-goal, .lu-gone, .stp-slip-song,
+      .cat-meter-num, .ach-quest-meterhead) b
+) {
+  position: relative;
+}
+
 /* Scrollbars on the desk and inside the notebook. The thumb takes its ink
    from the page, while the wood and paper show through the track. */
 @media not (forced-colors: active) {

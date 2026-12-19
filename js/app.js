@@ -4450,7 +4450,7 @@ function renderVerseAnthology() {
     const verse = k.tier === "verse" ? `<em class="va-verse">whole verse</em>` : "";
     return `<li class="va-row${i === pick ? " is-pick" : ""}">` +
       `<span class="va-pg">${k.page ? `p.${k.page}` : ""}</span><div class="va-body">` +
-      `<span class="va-text">${lyricBreaks(highlightWord(k.line, k.word))}</span>` +
+      `<span class="va-text">${lyricLineHTML(highlightWord(k.line, k.word))}</span>` +
       (song || verse ? `<span class="va-src">${song}${verse}</span>` : "") + `</div></li>`;
   }).join("");
   const fold = n > 1
@@ -11618,7 +11618,7 @@ function focusOnlyCard(i, byTap = false) {
     `<p class="bg-only-said"><span class="bg-only-say">${say}</span></p>` +
     (wave ? `<div class="bg-only-wave">${wave.svg}<span class="wave-count"><b>${wave.hits}</b> / ${wave.lines} lines</span></div>` : "") +
     (line ? `<p class="bg-only-line">${onlyRuns(line, c.key).map((r) => escapeHtml(censor(r.pre)) +
-      (r.core ? `<mark>${escapeHtml(censor(r.core))}</mark>` : "") + escapeHtml(censor(r.post))).join("")}</p>` : "");
+      (r.core ? `<mark><span>${escapeHtml(censor(r.core))}</span></mark>` : "") + escapeHtml(censor(r.post))).join("")}</p>` : "");
   fillOnlyDots(panel.querySelector(".bg-only-said"), c);
 }
 
@@ -31000,10 +31000,12 @@ function lyricCardLine(song, word, lineOverride) {
   return line && wordRegex(word).test(line) ? line : "";
 }
 
-// A recovered lyric span keeps the newlines it was sung across (see recoverLyricLine), so a
-// two-line answer is displayed as two lines rather than one run-on sentence. Called on already
-// escaped/highlighted HTML, after the escaping, because escapeHtml leaves newlines alone.
-function lyricBreaks(html) { return html.replace(/\n/g, "<br>"); }
+// Keep the line breaks in a recovered verse. The lyric is already escaped, so the only
+// tags here are the matcher's marks. Give the ink its own span so it can paint above a
+// text selection without lifting the chisel swipe over the next comma (ink.css).
+function lyricLineHTML(html) {
+  return html.replace(/<mark>([^<]*)<\/mark>/g, "<mark><span>$1</span></mark>").replace(/\n/g, "<br>");
+}
 
 let lyricRevealSeq = 0;
 const lyricRevealRegistry = new Map();
@@ -31098,7 +31100,7 @@ function lyricRevealInner(entry) {
   // A card with nothing to offer gets no action row at all. An empty flex box still carries its
   // margin, which is where a chunk of the dead space under the smaller proofs was coming from.
   return `${before}<div class="lyric-line">` +
-    `${lyricBreaks(line)}</div>${after}` +
+    `${lyricLineHTML(line)}</div>${after}` +
     (actions ? `<div class="lyric-reveal-actions">${actions}</div>` : "");
 }
 
@@ -31487,7 +31489,7 @@ function pageWave(song, lit) {
 function waveProof(w, cls) {
   return w ? `<div class="${cls}">${w.svg}<span class="wave-count"><b>${w.hits}</b> / ${w.lines} lines</span></div>` : "";
 }
-const verdictWord = () => `<mark class="vw-word">${escapeHtml(currentWord)}</mark>`;
+const verdictWord = (word = currentWord) => `<mark class="vw-word"><span>${escapeHtml(word)}</span></mark>`;
 // A miss that sang another form of the word says so: "illicit affairs never sings works, but
 // it does sing worked", or, failing a form, a compound it hides in: "ivy never sings damn, but
 // it does sing goddamn". Judged against the page's own regex, so a form the page would have
@@ -37061,7 +37063,7 @@ function firstRunWelcomeHTML() {
     `<div class="fr-demo" role="img" aria-label="You'll see a word, like golden. Name a Taylor Swift song that has it somewhere in the lyrics, like Daylight.">` +
       `<div class="fr-demo-word" aria-hidden="true"><span class="word">golden</span></div>` +
       `<p class="vw-say good fr-demo-say" aria-hidden="true">${verdictMark("good")}<span class="vw-title">Daylight</span> ` +
-        `<span class="vw-verb">sings</span> <mark class="vw-word">golden</mark></p>` +
+        `<span class="vw-verb">sings</span> ${verdictWord("golden")}</p>` +
     `</div>` +
     `<ul class="fr-terms" aria-label="Relaxed">` +
       `<li>${FR_RULE("rule-clock", "rule-strike")}no clock</li>` +

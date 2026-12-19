@@ -2,8 +2,16 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { buildLyricReveal, revealSections } from "../js/lyric-reveal.mjs";
-import { extractLineWithWord, wordRegex } from "../js/match.js";
+import { extractLineWithWord, highlightWord, wordRegex } from "../js/match.js";
 import { normalizeLyric } from "../js/util.js";
+import { lift } from "./helpers/lift.mjs";
+
+test("each highlighted lyric keeps its ink separate from punctuation and line breaks", () => {
+  const { lyricLineHTML } = lift("../../js/app.js", "lyricLineHTML");
+  const line = highlightWord("Stars, stars & <light>\nstars!", "stars", true);
+  assert.equal(lyricLineHTML(line),
+    "<mark><span>Stars</span></mark>, <mark><span>stars</span></mark> &amp; &lt;light&gt;<br><mark><span>stars</span></mark>!");
+});
 
 const normalize = (text) => String(text || "")
   .toLowerCase()
