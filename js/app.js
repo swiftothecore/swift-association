@@ -9305,9 +9305,11 @@ function startBonusGame(g, lensId = null, opts = {}) {
     // gone elsewhere meanwhile: a slow fetch must not flip a run they have since started away.
     // Another zine taken down off the shelf is going elsewhere too, on the same screen.
     const heldOn = activeScreenName(), heldPick = bonusPick;
-    loadSigns().then(() => {
+    loadSigns().then((landed) => {
       bonusStartHeld = false;
       if (activeScreenName() !== heldOn || bonusGame || bonusPick !== heldPick) return;
+      // Nothing happens on the shelf below when there is nothing to deal, so say why.
+      if (!landed) notifyNote("bonus games", "couldn't fetch the pictures. check your connection");
       startBonusGame(g, lensId, { ...opts, signsWaited: true });
     });
     return;
@@ -13088,7 +13090,8 @@ function disarmBonusQuit() {
 // filed on the way to the back cover, so leaving from there threw a whole run away. The shelf's
 // runDecided. Track by Track has no pages to count and ends on its own path.
 function bonusRunDecided() {
-  return !!bonusGame && !bonusEnded && bonusLocked && !bonusTimed(bonusGame) &&
+  // By name, not by bonusTimed: a Ruthless run is timed too, and it has ten pages like the rest.
+  return !!bonusGame && !bonusEnded && bonusLocked && bonusGame.id !== "track-by-track" &&
     (bonusEndless ? bonusDead : bonusRound >= BONUS_ROUNDS && bonusLog.length >= BONUS_ROUNDS);
 }
 // Quit does what it does on the round screen (see quitGame): a decided run goes where its own
@@ -17502,7 +17505,12 @@ function renderSignsPage(body) {
       : `<p class="bg-worth">this page is worth <b id="bonusWorth">2</b></p>`) +
     bonusWritingLine({ placeholder: "type the title…", aria: "Type the song title",
                        hint: "Enter accepts the top match", dropdown: true });
-  $("bonusSignTurn").addEventListener("click", () => { if (!bonusLocked) turnSignsOver(); });
+  $("bonusSignTurn").addEventListener("click", () => {
+    if (bonusLocked) return;
+    turnSignsOver();
+    // The card is the button, and turning it over takes it off the page: the writing line is next.
+    focusRoundInput($("bonusInput"));
+  });
   const input = $("bonusInput");
   input.addEventListener("input", updateBonusDropdown);
   input.addEventListener("keydown", (e) => {
@@ -20208,13 +20216,17 @@ function consumeRunCheckpoint(id) {
   clearRunCheckpoint();
   return true;
 }
-function checkpointRunProgress(noLog = false) {
-  if (noLog || runFolded || !["classic", "infinite"].includes(gameType) || !roundResults.length) return;
+// `parked` marks the checkpoint of a run whose page has just been put away whole (parkRun below):
+// no live tab is playing it, so any page opened after it may bank it. An Album Focus run joins in
+// there, since a quit of one keeps what it found (foldRunProgress).
+function checkpointRunProgress(noLog = false, parked = false) {
+  const kept = parked ? ["classic", "infinite", "album"] : ["classic", "infinite"];
+  if (noLog || runFolded || !kept.includes(gameType) || !roundResults.length) return;
   if (!runProgressId) runProgressId = TAB_ID + ":" + Math.random().toString(36).slice(2);
   const from = runCarry ? runCarry.from : 0;   // an encore's carried pages are folded already
   if (roundResults.length <= from) return;
   const checkpoint = {
-    version: 1, id: runProgressId, type: gameType, mode: boardMode(),
+    version: 1, id: runProgressId, type: gameType, mode: boardMode(), parked,
     score: gameType === "infinite" ? roundResults.length : score,
     rounds: roundResults.map((correct, i) => ({ correct, title: roundSongs[i] || null,
       album: roundAlbums[i] || null, word: roundWords[i] || null })).slice(from),
@@ -20230,19 +20242,55 @@ function recoverRunProgress() {
   const navigation = performance.getEntriesByType("navigation")[0];
   // A new tab can inherit its opener's sessionStorage. Only a restored/reloaded document may
   // adopt it; a fresh navigation must never bank another tab's still-live game.
-  if (navigation && !["reload", "back_forward"].includes(navigation.type)) {
+  if (navigation && !["reload", "back_forward"].includes(navigation.type) && checkpoint.parked !== true) {
     clearRunCheckpoint(); return false;
   }
   if (checkpoint.version !== 1 || typeof checkpoint.id !== "string" ||
-      !["classic", "infinite"].includes(checkpoint.type) || typeof checkpoint.mode !== "string" ||
+      !["classic", "infinite", "album"].includes(checkpoint.type) || typeof checkpoint.mode !== "string" ||
       !Number.isFinite(checkpoint.score) || checkpoint.score < 0 || !Array.isArray(checkpoint.rounds) ||
       !checkpoint.rounds.length || checkpoint.rounds.some((r) => !r || typeof r.correct !== "boolean")) {
     clearRunCheckpoint(); return false;
   }
   if (!consumeRunCheckpoint(checkpoint.id)) { clearRunCheckpoint(); return false; }
-  noteUnfinished(checkpoint.score, checkpoint.mode);
+  if (checkpoint.type !== "album") noteUnfinished(checkpoint.score, checkpoint.mode);   // no board to note it on
   recordGameTally(checkpoint.rounds);
   return true;
+}
+
+/* Browsers keep a page they leave whole in memory (the back/forward cache), so that Back can
+   resume it where it stood. But the usual way back to the notebook is a link, the searcher's "play
+   this word" or a bookmark, and that opens a fresh page the kept one never hears about. So a run
+   left that way is PARKED: a decided one is banked as finished, the day is handed back so the new
+   page can pick the Daily up, and a part-played run leaves a checkpoint any later page may bank.
+   unparkRun is the other road, the same page coming back: it plays on, unless the run was taken
+   further or banked by a page opened in between, in which case it is put away like a Daily that
+   has moved tabs. Nothing is ever counted by both. */
+let parkedRun = null;
+function parkRun() {
+  if (!screens.game.classList.contains("active")) return;
+  if (runDecided()) { endGame(); return; }
+  if (gameType === "daily") {
+    const day = dailyRunDate || todayKey();
+    parkedRun = { day, record: JSON.stringify(loadDailyProgress(day)) };
+    releaseDailyRun(TAB_ID);
+    return;
+  }
+  parkedRun = { id: runProgressId };
+  checkpointRunProgress(devNoLog, true);
+}
+function unparkRun() {
+  const was = parkedRun;
+  parkedRun = null;
+  if (!was || !screens.game.classList.contains("active")) return;
+  if (was.day) {
+    if (loadDailyResult(was.day) || JSON.stringify(loadDailyProgress(was.day)) !== was.record) surrenderDailyRun();
+    return;
+  }
+  if (!runCheckpointReceipts().includes(was.id)) { clearRunCheckpoint(); checkpointRunProgress(devNoLog); return; }   // live again, so no other page may bank it
+  runFolded = true;
+  notifyNote("that run is put away", "Its pages were saved when the notebook was opened again.");
+  dailySurrendered = true;   // nobody chose to leave, so no quit charms
+  try { dropRunPause(); quitGame(); } finally { dailySurrendered = false; }
 }
 
 // Keep what a run left part-way found: the songs and words it discovered fold into the lifetime
@@ -20513,7 +20561,9 @@ function renderHintAffordance() {
   box.innerHTML = "";
   hintTier = 0;
   holdPageLines(false);
-  typeHintCountArmed = true;   // one fresh page = one showing banked against the typing hint's fade
+  // One fresh page = one showing banked against the typing hint's fade. A tap grid hides the whole
+  // writing line, so nothing was shown there and nothing is spent.
+  typeHintCountArmed = !tapGridActive();
   applyInputHints();   // restore the default placeholder/hint (a prior round's tier-3 may have changed it)
   if (!btn) return;
   btn.classList.remove("urge");
@@ -20809,7 +20859,15 @@ async function dispatchRandom(entry) {
         startTrackRun(entry.album);
         return isTrackRun();
       }
-      startBonusGame(BONUS_GAMES.find((g) => g.id === entry.bonus)); return true;
+      // So Many Signs waits on its pictures, so the draw waits with it, as it does for a guest.
+      if (entry.bonus === "so-many-signs" && !signsLoaded()) {
+        const ticket = startTicket();
+        const landed = await loadSigns();
+        if (!startStillWanted(ticket)) return "left";
+        if (!landed) return false;
+      }
+      startBonusGame(BONUS_GAMES.find((g) => g.id === entry.bonus));
+      return !!bonusGame;   // a zine whose data never arrived has nothing to deal and hands itself back
     case "ruthless":  startRuthlessMode(entry.lens); return true;
     // Started from the drawn preset's id, not from the shelf's active one, and WITHOUT moving
     // the active pick: a roll is one run, the same way a drawn difficulty doesn't rewrite the
@@ -21007,7 +21065,8 @@ async function rollRandom() {
   try {
     if (moving) await throwDice(btn);
     else if (btn) tumbleDice(btn);
-    if (!startStillWanted(ticket)) return;
+    // A panel can be a dialog as well as a page (the keepsakes drawer, Settings, the Custom form).
+    if (!startStillWanted(ticket) || document.body.classList.contains("modal-open")) return;
     // Most deals leave the page at once. One that is still waiting on a download a beat after
     // the landing shakes the dice again, so the tap visibly took.
     if (moving) reshake = setTimeout(() => { tumble = shakeDice(btn); }, 150);
@@ -21026,9 +21085,8 @@ async function dealRandom() {
   let pool = buildRandomPool();
   const seen = loadRandomSeen();
   const goal = goalLean();
-  // One retry, and only for the one failure mode that exists: a guest whose catalogue wouldn't
-  // download. Re-drawing from a pool with guests removed can't loop, because every other
-  // category starts synchronously and cannot fail.
+  // One retry, for a draw that could not start: a guest whose catalogue wouldn't download, or a
+  // zine whose data didn't. Two goes at most, so it can't loop.
   for (let attempt = 0; attempt < 2; attempt++) {
     const entry = drawRandom(pool, seen, Math.random, RANDOM_UNPLAYED_WEIGHT, goal);
     if (!entry) break;
@@ -21337,6 +21395,7 @@ function stampDailyLiveClock() {
     ? { remaining: pausedClockState.remaining, total: pausedClockState.total }
     : timerId ? { remaining: clockRemaining(), total: roundClockTotal } : null;
   if (!clock || clock.remaining == null || !(clock.total > 0)) return;
+  if (dailySurrendered) return;   // the record belongs to whoever took the day, even once they have let it go
   const dateStr = dailyRunDate || todayKey();
   if (!claimDailyRun(dateStr, TAB_ID)) return;   // another tab holds the day; its record is its own
   const saved = loadDailyProgress(dateStr);
@@ -27834,7 +27893,8 @@ function roundSongByTitle(title) {
 // a misplaced space is already forgiven. Counting it as two costs the light side nothing (it
 // allows two) and gives the dark side back the rule it prints on the card.
 function titleWordCount(title) {
-  return (title || "").trim().split(/[\s\-\u2010-\u2015/]+/).filter(Boolean).length;
+  // A star set between the words ("SWEET ★ HONEY ★ BUCKIIN'") is an ornament, not a word.
+  return (title || "").trim().split(/[\s\-\u2010-\u2015/★]+/).filter(Boolean).length;
 }
 
 /* ---------- Resolving a typed title ---------- */
@@ -32172,7 +32232,12 @@ function sameLiveRun(run) {
 // up on and start something else, and a catalogue landing after that used to take over whatever
 // was on screen, a Classic run halfway through included.
 function startTicket() { return { run: runProgressId, screen: activeScreenName() }; }
-function startStillWanted(t) { return t.run === runProgressId && t.screen === activeScreenName(); }
+// A drawer or form opened over that screen is going elsewhere too: a run started under one ran its
+// clock unseen. Settings alone is let through, because it holds the run's clock until it closes.
+function startStillWanted(t) {
+  return t.run === runProgressId && t.screen === activeScreenName()
+    && (settingsPauseActive || !document.body.classList.contains("modal-open"));
+}
 
 // Abandon the in-progress run and return to the start screen. A quit isn't a finished
 // game, so nothing is logged to stats / records / history — but two fail-fun
@@ -34128,6 +34193,12 @@ function redrawUnderSettings(key) {
     return;
   }
   if (!SETTINGS_DRAWN_IN.has(key)) return;
+  // The album palette is also in the front page's ticket strand and dated note, and in the strand
+  // and day tape of a page being played.
+  if (key === "colorBlindAlbums") {
+    if (up("start")) { renderDailyButtonState(); renderAnniversaryNote(); }
+    else if (up("game")) { if (!roundLocked) renderBracelet(); renderDayTape(); }
+  }
   if (up("results")) applyAgainBtnLabel();            // the postmark tells the time the run finished
   else if (up("records")) renderRecordsPage(takesShown);   // as many takes as were already on the page
   else if (up("songbook")) renderSongbook();
@@ -34167,6 +34238,7 @@ function wireSettingsBody() {
          (screens.bonusplay.classList.contains("active") && bonusLocked && !bonusEnded && bonusCdValue > 0))) {
       pauseAutoAdvanceForReading();
     }
+    if (k === "enableHints" && screens.game.classList.contains("active")) renderRuleTerms();   // the hint mark goes with the hints
     if (k === "enableHints" && screens.game.classList.contains("active") && !roundLocked) {
       // Do not reset the ladder: already revealed hints and their accounting survive a toggle.
       const btn = $("hintBtn");
@@ -34552,8 +34624,13 @@ function runPauseHasStakes() {
 function pausesWhenAway() {
   return !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
 }
+// A page on its way out hears pagehide first and is told it is hidden AFTERWARDS. By then the run
+// has been banked and the Daily handed back, and stamping it a second time took the day again for a
+// page that no longer existed: a refresh mid-page met "already open" for the next two minutes.
+let pageLeft = false;
 // `force` is the dev panel's, so the touch path can be walked through from a desktop.
 function interruptRun(force = false) {
+  if (pageLeft) return;
   checkpointRunProgress(devNoLog);
   stampDailyLiveClock();
   if (!liveRunScreen() || runPauseOwners.has("background")) return;
@@ -41943,14 +42020,21 @@ async function init() {
   });
 
   document.addEventListener("visibilitychange", handleRunVisibility);
-  window.addEventListener("pageshow", handleRunVisibility);
+  window.addEventListener("pageshow", (e) => {
+    pageLeft = false;
+    if (e.persisted) unparkRun();
+    handleRunVisibility();
+  });
 
   // Leaving the page mid-game (reload / close) still banks the progress made so
-  // far, exactly like the quit button. Skipped for bfcache restores (persisted),
-  // where the in-memory game just resumes.
+  // far, exactly like the quit button. A page the browser keeps whole (persisted) may yet
+  // resume its in-memory game, so it is parked instead.
   window.addEventListener("pagehide", (e) => {
     interruptRun();
-    if (e.persisted) return;   // a bfcache restore keeps the same tab, and its claim with it
+    pageLeft = true;
+    // A shelf or Ruthless run with its last page answered is finished, as it is to the quit link.
+    if (screens.bonusplay.classList.contains("active") && bonusRunDecided()) quitBonusGame();
+    if (e.persisted) { parkRun(); return; }   // the page may come back whole, or never (see parkRun)
     // A decided run is banked as the finished run it is; only a run left part-way is folded.
     if (screens.game.classList.contains("active")) { if (runDecided()) endGame(); else foldRunProgress(); }
     // Hand today's daily back on the way out. Without this a plain refresh mid-daily would

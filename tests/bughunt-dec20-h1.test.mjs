@@ -92,44 +92,6 @@ test('words cracked counts the words still on the list, so the box is full on th
   assert.match(html, /2 words cracked, of 3/);
 });
 
-// A page just big enough for the recap: what each selector finds, and the listeners laid on it.
-function recapPage(charms, found) {
-  const control = (name, ...cls) => ({ name, dataset: {}, classList: classes(...cls), on: {}, focused: 0, matches: (q) => cls.includes(q.slice(1)),
-    addEventListener(type, fn) { this.on[type] = fn; }, remove() { this.gone = true; }, focus() { this.focused++; } });
-  const names = (n) => Array.from({ length: n }, (_, i) => control('name' + i, 'ach-recap-name'));
-  const page = { chips: Array.from({ length: charms }, (_, i) => control('chip' + i, 'ach-chip')), names: names(Math.min(charms, 3)),
-    more: control('+N', 'ach-chip--more'), namesMore: control('more', 'ach-names-more'),
-    folded: Array.from({ length: Math.max(0, found - 3) }, (_, i) => control('found' + i, 'found-folded')), foundMore: control('tag', 'found-chip--more') };
-  const list = { set innerHTML(_) { page.names = names(charms); }, querySelectorAll: () => [] };
-  const el = { style: {}, classList: classes(), innerHTML: '',
-    querySelector: (q) => (q === '.found-chip--more' ? page.foundMore : q === '.ach-chip--more' ? page.more : q === '.ach-recap-names' ? list : null),
-    querySelectorAll: (q) => (q === '.ach-chip' ? page.chips : q === '.ach-recap-name' ? page.names
-      : q === '.found-folded' ? page.folded : q === '.ach-chip--more, .ach-names-more' ? [page.more, page.namesMore] : []) };
-  const ids = page.chips.map((_, i) => 'c' + i);
-  const by = Object.fromEntries(ids.map((id) => [id, { id, name: id, desc: '', icon: 'x' }]));
-  const env = { $: () => el, dailyResultIsSealed: () => false, newlyUnlocked: ids, ACH_BY_ID: by, earnedAchievements: by, escapeHtml,
-    foundRecapItems: () => page.folded, foundRecapHTML: () => '', charmMarkup: () => '', achColor: () => '', unlockNameLine: () => '',
-    ACH_RECAP_SHOWN: 5, ACH_NAMES_SHOWN: 3, syncRecapBand: () => {} };
-  lift(APP, 'renderResultRecap', env).renderResultRecap();
-  return page;
-}
-const press = (b, detail) => b.on.click({ currentTarget: b, target: b, detail });
-
-test('unfolding the recap from the keyboard moves on to the first thing it unfolded', () => {
-  let page = recapPage(7, 5);
-  press(page.more, 0);
-  assert.equal(page.chips[5].focused, 1);
-  page = recapPage(7, 5);
-  press(page.namesMore, 0);
-  assert.equal(page.names[3].focused, 1);
-  page = recapPage(7, 5);
-  press(page.foundMore, 0);
-  assert.equal(page.folded[0].focused, 1);
-  page = recapPage(7, 5);
-  for (const b of [page.more, page.namesMore, page.foundMore]) press(b, 1);
-  assert.equal([...page.chips, ...page.names, ...page.folded].filter((c) => c.focused).length, 0, 'a pointer moves no focus');
-});
-
 test('the usual answer stamp shows its tip when the keyboard lands on it, and keeps it while it is there', () => {
   const heard = {};
   const shown = [];

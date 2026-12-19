@@ -35,7 +35,7 @@ for (const completed of [0, 4]) {
       gameType: "daily", screens: { game: activeScreen() }, roundLocked: false,
       round: completed + 1, roundResults: Array(completed).fill(true),
       roundRejects: Array.from({ length: completed + 1 }, (_, i) => i === completed ? [reject] : []),
-      pausedClockState: null, timerId: 1, roundClockTotal: 10,
+      dailySurrendered: false, pausedClockState: null, timerId: 1, roundClockTotal: 10,
       clockRemaining: () => 4, dailyRunDate: "2026-10-30", todayKey: () => "2026-10-30", roundFirstKeyLeft: [],
       TAB_ID: "this-tab", DAILY_PROGRESS_VERSION: 1, TOTAL_ROUNDS: 13,
       claimDailyRun: () => true, loadDailyProgress: () => saved,
