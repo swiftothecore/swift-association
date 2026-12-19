@@ -31,6 +31,7 @@ const SOUTHERN_ZONES = new Set([
   "America/Araguaina", "America/Belem", "America/Santarem", "America/Manaus", "America/Boa_Vista",
   "America/Porto_Velho", "America/Rio_Branco", "America/Eirunepe", "America/Campo_Grande",
   "America/Cuiaba", "America/Noronha", "America/Santiago", "America/Punta_Arenas",
+  "America/Coyhaique",   // Aysén, split from Santiago in 2025
   "America/Montevideo", "America/Asuncion", "America/La_Paz", "America/Lima",
   "Atlantic/Stanley",   // the Falklands, at 52 S
   // the pre-2009 Argentine ids, still handed out by older browsers

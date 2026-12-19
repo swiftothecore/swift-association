@@ -209,6 +209,7 @@ test('a setting a page is drawn from redraws it while it is open under Settings'
   assert.deepEqual(changed('records', 'data-select', { select: 'timezone' }, { value: 'UTC' }), ['records']);
   assert.deepEqual(changed('songbook', 'data-toggle', { toggle: 'colorBlindAlbums' }), ['songbook']);
   assert.deepEqual(changed('songbook', 'data-toggle', { toggle: 'hideDailyScore' }, {}, { hideDailyScore: true }), ['songbook']);
+  assert.deepEqual(changed('achievements', 'data-toggle', { toggle: 'censorExplicit' }), ['achievements']);
   assert.deepEqual(changed('records', 'data-toggle', { toggle: 'sparkles' }), []);
 });
 

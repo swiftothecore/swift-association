@@ -4744,7 +4744,7 @@ export const ACHIEVEMENTS = [
   { id: "lose-3-lives-first-4-rounds",     name: "Summer's A Knife", desc: "Lose all 3 lives in the first 4 rounds", secret: true, icon: "lolly" },
   { id: "finish-with-no-answers",   name: "I Can't See You",  desc: "Finish a game without answering once", secret: true, icon: "blindfold" },
   { id: "miss-1000-rounds-lifetime",    name: "A Thousand Cuts",          desc: "1,000 lifetime missed rounds", tier: 2, secret: true, icon: "scissors" },
-  { id: "reach-round-13-infinite-from-scratch",      name: "Where We Stood",   desc: "Reach round 13 from scratch in Infinite", secret: false, icon: "summit", sitting: true, earn: { cat: "infinite" } },
+  { id: "reach-round-13-infinite-from-scratch",      name: "Where We Stood",   desc: "Get the first 13 pages of an Infinite run right, from scratch", secret: false, icon: "summit", sitting: true, earn: { cat: "infinite" } },
   { id: "answer-if-this-was-a-movie",      name: "Spicy Drama",      desc: "Answer with \"If This Was A Movie\". Fearless or Speak Now? Fans still argue", secret: true, icon: "clapper" },
   { id: "recall-lyric-line-word-perfect",    name: "Word For Word",    desc: "Recall a lyric line word-perfect",     secret: false, icon: "quote", sitting: true, earn: { cat: "difficulty", diff: "lyricist" } },
   { id: "open-settings-menu", name: "I Look In People's Windows", desc: "Open the settings menu",      secret: true,  icon: "window" },
@@ -4761,8 +4761,8 @@ export const ACHIEVEMENTS = [
   { id: "tap-desk-mug-1000-times", name: "The Thousandth Cup", desc: "Tap the coffee on the desk 1,000 times", tier: 2, secret: true, icon: "cuprings" },
   { id: "play-easy-3-times-in-row",   name: "Safe & Sound",     desc: "Play Easy three times in a row",       secret: false, icon: "lantern", sitting: true, earn: { cat: "difficulty", diff: "easy" } },
   { id: "beat-personal-best-score",          name: "R-E-V-E-N-G-E",    desc: "Beat your own best score on any board", secret: false, icon: "megaphone", sitting: true, earn: { cat: "difficulty" } },
-  { id: "perfect-13-every-mode",       name: "Every Version Of Yourself", desc: "Score a perfect 13/13 in every difficulty", tier: 3, secret: false, icon: "mirrorball" },
-  { id: "streak-3-rare-words-no-ultra",         name: "Diamonds Are Forever", desc: "3 rare words right in a row (no Ultra)", secret: false, icon: "diamond", sitting: true, earn: { cat: "difficulty" } },
+  { id: "perfect-13-every-mode",       name: "Every Version Of Yourself", desc: "Score a perfect 13/13 on Easy, Normal, Hard and Ultra", tier: 3, secret: false, icon: "mirrorball" },
+  { id: "streak-3-rare-words-no-ultra",         name: "Diamonds Are Forever", desc: "3 rare words right in a row (no Ultra)", secret: false, icon: "diamond", sitting: true, earn: { cat: "difficulty", rare: true } },
   { id: "win-fuzzy-lyric-match",        name: "Wordsmith",        desc: "Win a round on a fuzzy lyric match",    secret: false, icon: "anvil", sitting: true, earn: { cat: "difficulty", diff: "lyricist" } },
   { id: "recall-10-lyric-lines-word-perfect",     name: "I've Got You Down", desc: "Recall 10 lyric lines word-perfect",   tier: 2, secret: false, icon: "pencil" },
   { id: "recall-50-lyric-lines-word-perfect",         name: "I Know You By Heart", desc: "Recall 50 lyric lines word-perfect", tier: 2, secret: false, icon: "locket" },
@@ -4779,7 +4779,7 @@ export const ACHIEVEMENTS = [
   { id: "answer-nemesis-word",             name: "The Cycle Ends",   desc: "Answer your nemesis word after it has beaten you five times", tier: 2, secret: true, icon: "banjo" },
   { id: "answer-rain-on-monday",   name: "It's Raining And It's Monday", desc: "Answer “rain” correctly on a Monday", secret: true, icon: "umbrella" },
   { id: "perfect-13-no-hints-used",                name: "Finally Clean",    desc: "Perfect a run in a mode that offers hints, without opening one",  secret: false, icon: "drop", sitting: true, earn: { cat: "difficulty", diff: "relaxed" } },
-  { id: "win-every-difficulty", name: "Everything & Nothing All At Once", desc: "Win a game in every difficulty", tier: 2, secret: false, icon: "yinyang" },
+  { id: "win-every-difficulty", name: "Everything & Nothing All At Once", desc: "Win a game on Easy, Normal, Hard and Ultra", tier: 2, secret: false, icon: "yinyang" },
   { id: "finish-no-timeouts-2-games-in-row",      name: "Fearless (Taylor's Version)", desc: "Two games in a row with no timeouts", tier: 2, secret: false, icon: "vinyl", sitting: true, earn: { cat: "difficulty", clock: true } },
   { id: "play-every-required-mode",         name: "Explorer",         desc: "Play every difficulty in Classic and in both Infinite variants, plus Custom", tier: 2, secret: false, icon: "compass" },
   { id: "play-all-seven-weekdays",            name: "Seven",            desc: "Play on all seven days of the week", tier: 2, secret: true,  icon: "swing" },
@@ -4994,9 +4994,9 @@ export const ACHIEVEMENTS = [
      dice only deal a ten-page base side, which could never award them. */
   { id: "finish-first-bonus-run",    name: "Play It Again",    desc: "Finish your first bonus run",          secret: false, icon: "openzine", sitting: true, earn: { cat: "bonus" } },
   { id: "play-every-bonus-game",      name: "Vinyl Shelf",      desc: "Play every game on the shelf",         tier: 2, secret: false, icon: "crate" },
-  { id: "clean-sweep-bonus-game",     name: "A Clean Kill",     desc: "Clean-sweep a bonus game: ten pages cleared", tier: 2, secret: false, icon: "broom", sitting: true, earn: { cat: "bonus" } },
+  { id: "clean-sweep-bonus-game",     name: "A Clean Kill",     desc: "Clean-sweep a bonus game: ten pages cleared", tier: 2, secret: false, icon: "broom", sitting: true, earn: { cat: "bonus", pages: true } },
   { id: "clean-sweep-every-bonus-game", name: "Every Single One", desc: "Clean-sweep every game on the shelf that runs ten pages",  tier: 3, secret: false, icon: "goldrecord" },
-  { id: "keep-bonus-back-cover", name: "One Last Souvenir", desc: "Take a back cover off the page and keep it", secret: false, icon: "backcover", sitting: true, earn: { cat: "bonus" } },
+  { id: "keep-bonus-back-cover", name: "One Last Souvenir", desc: "Take a back cover off the page and keep it", secret: false, icon: "backcover", sitting: true, earn: { cat: "bonus", pages: true } },
   // One per game, and five of the seven are that game's clean sweep said in its own voice. The
   // two that aren't ask for something a sweep doesn't: exactness on Sing It Back, nerve on
   // Redacted. They are NOT masked like the challenge flourishes — a bonus game has no defeat
@@ -5027,7 +5027,7 @@ export const ACHIEVEMENTS = [
      track), so it asks for a record known that well, not for the fastest run ever written. */
   { id: "write-out-an-album-with-no-wrong-guesses", name: "Every Word", desc: "Write out a record in Track by Track without a single wrong guess", tier: 2, secret: false, icon: "cleaneraser", sitting: true, earn: { cat: "bonus", game: "track-by-track" } },
   { id: "write-out-an-album-at-under-two-seconds-a-track", name: "Fast Forward", desc: "Write out a record in Track by Track at under two seconds a track", tier: 3, secret: false, icon: "ffmark", sitting: true, earn: { cat: "bonus", game: "track-by-track" } },
-  { id: "write-out-the-longest-album", name: "Straight Through", desc: "Write out the longest record on the shelf, top to bottom", tier: 2, secret: false, icon: "longscroll", sitting: true, earn: { cat: "bonus", game: "track-by-track" } },
+  { id: "write-out-the-longest-album", name: "Straight Through", desc: "Write out the longest record on the shelf, top to bottom", tier: 2, secret: false, icon: "longscroll", sitting: true, earn: { cat: "bonus", game: "track-by-track", longest: true } },
   { id: "write-out-all-twelve-albums", name: "Remember It All", desc: "Write out all twelve records in Track by Track", tier: 3, secret: false, icon: "twelvering" },
   { id: "sweep-word-cloud", name: "All The Words", desc: "Sweep Word Cloud", tier: 2, secret: false, icon: "wordcloud", sitting: true, earn: { cat: "bonus", game: "word-cloud" } },
   // Word Cloud's second, and NOT a re-skin of By Heart above: this one is not about speed at
@@ -5166,7 +5166,7 @@ export const ACHIEVEMENTS = [
   { id: "every-ruthless-lens-best-under-60s",              name: "Time Moves Faster",  desc: "Hold a best under 60 seconds on all six Ruthless Game lenses", tier: 2, secret: false, icon: "clockrush", earn: { cat: "ruthless" } },
   { id: "every-ruthless-lens-best-under-45s",              name: "Blink Of An Eye",    desc: "Hold a best under 45 seconds on all six Ruthless Game lenses", tier: 3, secret: false, icon: "blink", earn: { cat: "ruthless" } },
   // Walking away, priced as the decision it is rather than the surrender it looks like.
-  { id: "give-up-a-page-and-still-beat-last-ruthless-run", name: "Smart To Walk Away", desc: "Hand a page back and still finish faster than your last run down that lens", secret: false, icon: "walkedaway", sitting: true, earn: { cat: "ruthless" } },
+  { id: "give-up-a-page-and-still-beat-last-ruthless-run", name: "Smart To Walk Away", desc: "Hand a page back and still finish faster than your last run down that lens", secret: false, icon: "walkedaway", sitting: true, earn: { cat: "ruthless", again: true } },
   /* The secret, and the only charm in the notebook for being told the answer. The stream runs
      on past your lens into the rest of the song, so a page you cannot place will eventually
      sing its own name at you — and taking it within a few words is a visible, specific, faintly

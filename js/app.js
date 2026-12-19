@@ -1932,10 +1932,14 @@ function routeTo(slug, from) {
 window.addEventListener("popstate", () => {
   // A live run owns the screen. Its URL was already cleared, so this is someone reaching back
   // past the run; let the browser do whatever it was going to do and leave the board alone.
-  if (screens.game.classList.contains("active") || screens.bonusplay.classList.contains("active")) { clearRoute(); return; }
+  const onShelfRun = screens.bonusplay.classList.contains("active");
+  if (screens.game.classList.contains("active") || (onShelfRun && !bonusEnded)) { clearRoute(); return; }
   const slug = currentRouteSlug();
   routing = true;
   try {
+    // A finished shelf game is a page like the results are, not a run: back leaves it, handing
+    // back what its own way home does. Held there, the press did nothing and the next left the site.
+    if (onShelfRun) leaveBonusGame("start", { flip: false });
     if (slug) {
       if (!screens[PANEL_ROUTES[slug]].classList.contains("active")) routeOpeners[slug]();
     } else if (!screens.start.classList.contains("active")) {
@@ -2564,6 +2568,15 @@ const MORE_CHEV = `<svg class="more-chev" viewBox="0 0 10 7" aria-hidden="true">
   `<path d="M0.9 1.5C2.3 2.9 3.5 4.3 4.9 5.9" stroke-width="1.6"/>` +
   `<path d="M4.6 5.7C6 4.4 7.3 2.8 9.1 1.1" stroke-width="1.35"/></svg>`;
 
+// A button that redraws the page it sits on is replaced by its own press, and keyboard focus goes
+// with it, back to the top of the page. Hand it to the button's successor: the first of
+// `selectors` still there and still usable. A press that never had focus (a tap) moves nothing.
+function redrawKeepingFocus(root, button, selectors, redraw) {
+  const held = document.activeElement === button;
+  redraw();
+  if (held) selectors.map((q) => root.querySelector(q)).find((b) => b && !b.disabled)?.focus({ preventScroll: true });
+}
+
 let statsView = null, statsLayoutWidth = 0, statsResizeFrame = null;
 function renderStats(lastScore, viewMode = defaultStatsView()) {
   const el = $("statsBody");
@@ -2592,12 +2605,13 @@ function renderStats(lastScore, viewMode = defaultStatsView()) {
       ).join("") + `</div>`
     : "";
   const tabs = tier1 + tier2;
+  const turnTo = (b) => redrawKeepingFocus(el, b, [`[data-statmode="${b.dataset.statmode}"]`],
+    () => renderStats(lastScore, b.dataset.statmode));
 
   // Infinite is its own game type, with its own bibs, not the 0–13 distribution.
   if (isInf) {
     el.innerHTML = tabs + infiniteTabHTML();
-    el.querySelectorAll("[data-statmode]").forEach((b) =>
-      b.addEventListener("click", () => renderStats(lastScore, b.dataset.statmode)));
+    el.querySelectorAll("[data-statmode]").forEach((b) => b.addEventListener("click", () => turnTo(b)));
     return;
   }
 
@@ -2607,8 +2621,7 @@ function renderStats(lastScore, viewMode = defaultStatsView()) {
   el.innerHTML = tabs + statsBoardHTML(s, viewMode, isAll, lastScore);
   alignStatsTicket(el);
   bleedStatsBlotter(el);
-  el.querySelectorAll("[data-statmode]").forEach((b) =>
-    b.addEventListener("click", () => renderStats(lastScore, b.dataset.statmode)));
+  el.querySelectorAll("[data-statmode]").forEach((b) => b.addEventListener("click", () => turnTo(b)));
   // the "to go" door opens the songbook at the top; a blot opens it at that album's page
   el.querySelectorAll("[data-open-songbook]").forEach((b) => {
     b.addEventListener("click", () => openSongbook(b.dataset.openSongbook, b.dataset.songbookAlbum));
@@ -2620,14 +2633,12 @@ function renderStats(lastScore, viewMode = defaultStatsView()) {
   });
   el.querySelectorAll("[data-daily-date]").forEach((b) =>
     b.addEventListener("click", () => openArchivedDaily(b.dataset.dailyDate)));
-  el.querySelector(".stp-dp-nav-prev")?.addEventListener("click", () => {
-    statsCalendarMonth = shiftMonthKey(statsCalendarMonth || todayKey().slice(0, 7), -1);
-    renderStats(lastScore, "all");
-  });
-  el.querySelector(".stp-dp-nav-next")?.addEventListener("click", () => {
-    statsCalendarMonth = shiftMonthKey(statsCalendarMonth || todayKey().slice(0, 7), 1);
-    renderStats(lastScore, "all");
-  });
+  // The month at either end switches its own arrow off, and the other one takes the focus.
+  const navs = [".stp-dp-nav-prev", ".stp-dp-nav-next"];
+  [-1, 1].forEach((step, i) => el.querySelector(navs[i])?.addEventListener("click", (e) => {
+    statsCalendarMonth = shiftMonthKey(statsCalendarMonth || todayKey().slice(0, 7), step);
+    redrawKeepingFocus(el, e.currentTarget, [navs[i], navs[1 - i]], () => renderStats(lastScore, "all"));
+  }));
 }
 
 // Highest-count entry of a {key: count} map (first one wins ties), or null if empty.
@@ -3800,20 +3811,37 @@ function holdSealedCharm(id) {
 // unlock() earns them rather than holding them again.
 function releaseSealedDailyCharms(day = null) {
   const elsewhere = !day;
-  for (const d of day ? [day] : Object.keys(dailyPlayedDates())) {
-    const saved = loadDailyResult(d);
-    if (!saved || !Array.isArray(saved.held)) continue;
-    const { held, ...rest } = saved;
-    saveDailyResult(d, rest);
-    // A day that is not the page on screen has no recap to join, and three of them across
-    // different days must not count as three off one run (All At Once).
-    const was = newlyUnlocked, wasFound = newlyFound;
-    if (elsewhere) { newlyUnlocked = []; newlyFound = []; }
-    held.forEach((id) => id.startsWith(HELD_POLAROID) ? earnPolaroid(id.slice(HELD_POLAROID.length))
-      : id.startsWith(HELD_STICKER) ? earnSticker(id.slice(HELD_STICKER.length)) : unlock(id));
-    if (elsewhere) { newlyUnlocked = was; newlyFound = wasFound; }
-  }
+  // The seal can come off from Settings over a live challenge, whose sandbox would turn these
+  // away after they had already left the saved day, for good. They belong to the Daily, not to
+  // the challenge, so the sandbox is lowered for them and put back, as foldDicePick does.
+  const sandboxed = challengeRunActive;
+  challengeRunActive = false;
+  let released = false;
+  try {
+    for (const d of day ? [day] : Object.keys(dailyPlayedDates())) {
+      const saved = loadDailyResult(d);
+      if (!saved || !Array.isArray(saved.held)) continue;
+      const { held, ...rest } = saved;
+      saveDailyResult(d, rest);
+      released = true;
+      // A day that is not the page on screen has no recap to join, and three of them across
+      // different days must not count as three off one run (All At Once).
+      const was = newlyUnlocked, wasFound = newlyFound;
+      if (elsewhere) { newlyUnlocked = []; newlyFound = []; }
+      held.forEach((id) => id.startsWith(HELD_POLAROID) ? earnPolaroid(id.slice(HELD_POLAROID.length))
+        : id.startsWith(HELD_STICKER) ? earnSticker(id.slice(HELD_STICKER.length)) : unlock(id));
+      if (elsewhere) { newlyUnlocked = was; newlyFound = wasFound; }
+    }
+  } finally { challengeRunActive = sandboxed; }
   if (day === null || day === dailyRunDate) dailySealHeld = [];
+  // unlock() redraws the recap on screen as it goes, which here was off the stand-in lists: a
+  // finished run's own charms gave way to the Daily's. Draw it again off the run's, and the
+  // charms page too when the seal came off over it.
+  if (!elsewhere || !released) return;
+  const on = activeScreenName();
+  if (on === "results") renderResultRecap();
+  else if (on === "bonusplay" && bonusEnded) refreshBonusCharmRow();
+  else if (on === "achievements") renderAchievementsPage();
 }
 
 // The charms that count as hidden for Is It Over Now?. Frozen as a literal rather than
@@ -3949,6 +3977,16 @@ function markRunBreadth(token, type) {
   if (dayStreakEnding(todayKey(), led) >= 7) unlock("play-7-days-in-row");
   if (distinctDaysPlayed(led) >= 13) unlock("play-on-13-different-days");
   if (hasPlayedEveryMonth(led)) unlock("play-in-every-month");
+  // The three about when you sat down, here for the same reason: a challenge on her birthday, or
+  // an Album Focus run past midnight, is playing then just as much as a Classic game is.
+  if (activeClock().hour === 0) unlock("play-between-midnight-and-1am");   // played in the midnight hour
+  // 3 AM And I'm Still Awake: the WHOLE game inside that hour, so both ends are checked. A run
+  // resumed after a refresh keeps the hour it opened on (see restoreDailyProgress).
+  if (runStartHour === 3 && activeClock().hour === 3) unlock("play-whole-game-in-3am-hour");
+  // Happy Birthday To You: off TS_MILESTONES, which the dated marginalia already reads, rather
+  // than a second hardcoded 13 December that would then be free to drift from the first.
+  const birthday = TS_MILESTONES.find((m) => m.kind === "birthday");
+  if (birthday && todayKey().slice(5) === birthday.md) unlock("play-on-taylors-birthday");
 }
 
 /* Record one finished run's game type and take whatever the shelf-breadth ladder now owes.
@@ -5366,7 +5404,7 @@ function renderAchievementsPage() {
     const rec = loadGoal();
     const id = pickGoal(rec && rec.id);
     if (id) saveGoal(id); else clearGoal();
-    renderAchievementsPage();
+    redrawKeepingFocus($("achievementsBody"), repin, ["[data-goal-repin]"], renderAchievementsPage);
   });
   const play = $("achievementsBody").querySelector("[data-goal-play]");
   if (play) play.addEventListener("click", () => { playGoal(); });
@@ -5458,6 +5496,12 @@ function goalEntries(earn) {
     if (earn.diff && e.cat === "difficulty") return e.mode === earn.diff;
     // A charm read off the clock is no door to a mode without one (Relaxed).
     if (earn.clock && e.cat === "difficulty") return (MODES[e.mode]?.seconds || 0) > 0;
+    // Three rare words in a row: Ultra is barred by the charm and Easy deals no rare word at all.
+    if (earn.rare && e.cat === "difficulty") return !["ultra", "easy"].includes(MODES[e.mode]?.pool);
+    // A ten-page sweep and a back cover to keep: Track by Track is one sheet and has neither.
+    if (earn.pages && e.cat === "bonus") return !bonusTimed(BONUS_GAMES.find((g) => g.id === e.bonus));
+    // Beating the last run down a lens takes a lens with a last run.
+    if (earn.again && e.cat === "ruthless") return ruthlessRecord(e.lens).plays > 0;
     // A charm one bonus game awards is only a door to that game (see BONUS charms in config.js).
     if (earn.game && e.cat === "bonus") return e.bonus === earn.game;
     // Custom's lever gate. An empty result here is the honest answer that the player has not
@@ -5518,8 +5562,10 @@ function goalCardHTML() {
         // pool came back empty has a destination that is not open: no dark side unlocked yet,
         // say, or no preset of your own that a lever-gated Custom charm could be earned on.
         // A charm with no `earn` has no destination at all — the desk and drawer actions aren't
-        // runs. Neither may pretend to be the other.
-        : `<span class="ach-plate-note">${escapeHtml(a.earn ? "not open to you yet" : "you'll have to go and find this one")}</span>`) +
+        // runs. Neither may pretend to be the other. The Daily is a third: it is out of the pool
+        // only once today's is written, so its door was open and opens again tomorrow.
+        : `<span class="ach-plate-note">${escapeHtml(!a.earn ? "you'll have to go and find this one"
+          : a.earn.cat === "daily" ? "today's Daily is done. back tomorrow" : "not open to you yet")}</span>`) +
       `<button type="button" class="ach-plate-swap" data-goal-repin="1">pin me something else</button>`;
 
   const group = ACH_GROUPS.find((g) => g.id === achGroupOf(a.id));
@@ -5554,6 +5600,7 @@ async function playGoal() {
   // along on the entry. The rest of the deal (Infinite's difficulty, Track by Track's album) is
   // resolved the way the randomiser resolves it: dispatchRandom has no roll of its own for those.
   const entry = a.earn.diff ? { ...e, diff: a.earn.diff } : { ...e };
+  if (a.earn.longest) entry.album = longestTrackAlbum();   // the one record that charm is won on
   resolveRandomDifficulty(entry);
   await dispatchRandom(entry);
 }
@@ -5618,8 +5665,15 @@ function renderSongbook() {
   if (sealedDates.length) {
     $("songbookBody").innerHTML = `<p class="stp-empty">The songbook is covered while a Daily is sealed.</p>` +
       `<button type="button" class="stp-door" data-daily-date="${sealedDates[0]}">open a sealed Daily ${CTA_ARROW}</button>`;
-    $("songbookBody").querySelector("[data-daily-date]").addEventListener("click", (e) =>
-      openArchivedDaily(e.currentTarget.dataset.dailyDate));
+    $("songbookBody").querySelector("[data-daily-date]").addEventListener("click", (e) => {
+      const date = e.currentTarget.dataset.dailyDate;
+      // A reopened Daily turns back to the Stats calendar, which nothing on this way in has
+      // drawn: it came back blank, or on whatever tab Stats was last left at.
+      statsCalendarMonth = date.slice(0, 7);
+      statsBleedSeq++;
+      renderStats(null, "all");
+      openArchivedDaily(date);
+    });
     return;
   }
   // The released catalogue is what 100% means. The unreleased songs get the book's last page,
@@ -5710,9 +5764,9 @@ function renderSongbook() {
     b.addEventListener("click", () => songbookJump(b.dataset.sbJump)));
   $("songbookBody").querySelectorAll("[data-sb-song]").forEach((b) =>
     b.addEventListener("click", () => openFullSong(b.dataset.sbSong)));
-  $("songbookHide")?.addEventListener("click", () => {
+  $("songbookHide")?.addEventListener("click", (e) => {
     try { localStorage.setItem(SB_HIDE_KEY, sbHideFound() ? "0" : "1"); } catch { /* the toggle just won't stick */ }
-    renderSongbook();
+    redrawKeepingFocus($("songbookBody"), e.currentTarget, ["#songbookHide"], renderSongbook);
   });
   fillSongbookGlance(found);
 }
@@ -8198,7 +8252,7 @@ function renderMasteryPage() {
       body.querySelectorAll("[data-open-set-picker][aria-controls]").forEach((d) =>
         d.setAttribute("aria-expanded", String(opening && d.getAttribute("aria-controls") === id)));
       const door = body.querySelector(`[data-open-set-picker="${id}"][aria-controls]`);
-      if (opening) tray.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      if (opening) tray.scrollIntoView({ block: "nearest", behavior: motionReduced() ? "auto" : "smooth" });
       else if (door) door.focus();
     });
   });
@@ -12320,6 +12374,15 @@ function foldShelfLedgerCharms() {
 // Fast Forward's pace, in seconds a written track. Read the note on its row in config.js
 // before moving it.
 const TRACK_PACE_SECONDS = 2;
+// The longest record on the shelf, worked out rather than named: ALBUM_TRACKS is the one
+// pressing each album is counted at, and hard-coding "the Anthology" here would go quietly
+// wrong the day a cap moves. Straight Through is judged on it, and its pinned goal deals it.
+function longestTrackAlbum(index = trackIndexNow()) {
+  const longest = trackAlbums(index)
+    .map((a) => ({ a, n: (buildAlbumSheet(a, index) || { total: 0 }).total }))
+    .sort((x, y) => y.n - x.n)[0];
+  return longest ? longest.a : null;
+}
 function foldTrackCharms(secs, rec) {
   if (!trackSheet) return;
   unlock("finish-first-bonus-run");
@@ -12328,14 +12391,8 @@ function foldTrackCharms(secs, rec) {
   // them, and counting it would hand Red a free ten seconds of pace.
   if (trackSheet.asked && secs < trackSheet.asked * TRACK_PACE_SECONDS)
     unlock("write-out-an-album-at-under-two-seconds-a-track");
-  // The longest record on the shelf, worked out rather than named: ALBUM_TRACKS is the one
-  // pressing each album is counted at, and hard-coding "the Anthology" here would go quietly
-  // wrong the day a cap moves.
   const index = trackIndexNow();
-  const longest = trackAlbums(index)
-    .map((a) => ({ a, n: (buildAlbumSheet(a, index) || { total: 0 }).total }))
-    .sort((x, y) => y.n - x.n)[0];
-  if (longest && longest.a === trackSheet.album) unlock("write-out-the-longest-album");
+  if (longestTrackAlbum(index) === trackSheet.album) unlock("write-out-the-longest-album");
   const board = loadTracks();
   if (trackAlbums(index).every((a) => board[a] && board[a].plays > 0))
     unlock("write-out-all-twelve-albums");
@@ -31713,7 +31770,6 @@ function endGame() {
   if (recoveryCount(ownResults) >= 3) unlock("recover-after-miss-3-times-one-game");
   if (hasTriangle(ownSongs)) unlock("answer-cardigan-betty-august-one-game");
   if (longestBTitleRun(ownResults, ownSongs) >= 3) unlock("streak-3-b-titles");
-  if (activeClock().hour === 0) unlock("play-between-midnight-and-1am");   // played in the midnight hour
   // Safe & Sound — the three most recent finished runs were all classic Easy.
   const recent = loadHistory();
   if (recent.length >= 3 && recent.slice(0, 3).every((h) => h.m === "easy")) unlock("play-easy-3-times-in-row");
@@ -31725,14 +31781,7 @@ function endGame() {
   if (priorRuns.length >= 2 && priorRuns[0].s === boardScore && priorRuns[1].s === boardScore) {
     unlock("same-final-score-3-games-in-row");
   }
-  // 3 AM And I'm Still Awake — the WHOLE game inside that hour, so both ends are checked. A run
-  // resumed after a refresh keeps the hour it opened on (see restoreDailyProgress).
-  if (runStartHour === 3 && activeClock().hour === 3) unlock("play-whole-game-in-3am-hour");
-  // Happy Birthday To You — off TS_MILESTONES, which the dated marginalia already reads, rather
-  // than a second hardcoded 13 December that would then be free to drift from the first.
-  const birthday = TS_MILESTONES.find((m) => m.kind === "birthday");
-  if (birthday && todayKey().slice(5) === birthday.md) unlock("play-on-taylors-birthday");
-  // The calendar charms are read in markRunBreadth, off the ledger it has just written.
+  // The clock and calendar charms are read in markRunBreadth, which every kind of run ends in.
   dailySealHolding = false;   // the run's own charms are read; a sealed Daily's are held
 
   showScreen("results");
@@ -33858,9 +33907,9 @@ function settingsFocusSelector(d) {
 }
 
 // The settings a browsing page is drawn from rather than styled by: its clock times, its days, its
-// album colours and what a sealed Daily covers. Stats is redrawn as the modal closes
+// album colours, its bleeped titles and what a sealed Daily covers. Stats is redrawn as the modal closes
 // (refreshStatsLayout); these pages are not, and kept the old answer until they were left.
-const SETTINGS_DRAWN_IN = new Set(["clock", "weekStart", "timezone", "colorBlindAlbums", "hideDailyScore"]);
+const SETTINGS_DRAWN_IN = new Set(["clock", "weekStart", "timezone", "colorBlindAlbums", "hideDailyScore", "censorExplicit"]);
 function redrawUnderSettings(key) {
   if (!SETTINGS_DRAWN_IN.has(key)) return;
   const up = (name) => screens[name].classList.contains("active");
