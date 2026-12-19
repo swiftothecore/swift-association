@@ -752,6 +752,15 @@ function babble(k) {
   return /(.)\1\1/.test(k);
 }
 
+/* The same joke with a hyphen in it: a word sung with its own echo or stutter ("insane-ane",
+   "vendetta-ta", "trip-trippin'"). Its run of letters is in no other song, so it was always the rarest
+   card in the hand. Read off the word as written, since the key has lost the hyphen. A real compound
+   never repeats the part before it. */
+function echoed(word) {
+  const parts = String(word).toLowerCase().split("-");
+  return parts.some((p, i) => i > 0 && !!p && (parts[i - 1].endsWith(p) || p.startsWith(parts[i - 1])));
+}
+
 /* Bar 2. Crude on purpose: what it has to catch is a pair the eye reads as one word, and
    "lover"/"lovers"/"loving" all fold to the same root under this. It is never used to judge an
    answer, only to keep two cards from looking like the same card. */
@@ -857,7 +866,7 @@ export function buildOnlyHerePuzzle(songs, wordIndex, rng = Math.random, tries =
       // The look-alike bars read the bare letters, so "we'll" and "well" are still one stem.
       const bare = wordKey(x.word);
       if (bare.length < ONLY_MIN_LETTERS) return;
-      if (titleGiveaway(bare, titleKeys) || babble(bare) || isFiller(bare)) return; // bar 4
+      if (titleGiveaway(bare, titleKeys) || babble(bare) || echoed(x.word) || isFiller(bare)) return; // bar 4
       if (usedWords && usedWords.has(x.key)) return;                                // bar 3
       const st = foldStem(bare);   // folded, so "love" and "loving" are one stem
       if (stems.has(st)) return;                                                    // bar 2
@@ -1994,7 +2003,7 @@ export function cloudWords(song, wordIndex, want = 25) {
   for (const [k, n] of counts) {
     const bare = wordKey(k);
     if (bare.length < 3 || FUNCTION_WORDS.has(bare) || isFiller(bare)) continue;
-    if (titleGiveaway(bare, titleKeys) || babble(bare)) continue;   // "grown", "dance", "times" too
+    if (titleGiveaway(bare, titleKeys) || babble(bare) || echoed(spelling.get(k) || k)) continue;   // "grown", "dance", "times" too
     const idx = wordIndex.get(k);
     if (!idx || idx.size > CLOUD_DF_MAX) continue;
     eligible.push({ word: spelling.get(k) || k, key: k, count: n });

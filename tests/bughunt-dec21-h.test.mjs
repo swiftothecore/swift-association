@@ -122,7 +122,7 @@ test('voiding Achievements over the Mastery page hands back the door to the secr
 });
 
 test('the explicit-words switch masks the lyrics already on a page being played, and hands them back', () => {
-  const nodes = ['So shit up', 'a clean line'].map((nodeValue) => ({ nodeValue }));
+  const nodes = ['So shit up', 'a clean line'].map((nodeValue) => ({ nodeValue, parentElement: { closest: () => null } }));
   let on = true, asked = 0;
   const walker = () => { let i = -1; return { nextNode: () => ++i < nodes.length, get currentNode() { return nodes[i]; } }; };
   const env = { document: { createTreeWalker: walker }, NodeFilter: { SHOW_TEXT: 4 }, uncensoredText: new WeakMap(), censor: (s) => censorText(s, on) };
@@ -134,7 +134,7 @@ test('the explicit-words switch masks the lyrics already on a page being played,
   assert.equal(nodes[0].nodeValue, 'So shit up');
   for (const name of ['game', 'bonusplay']) {
     const screens = screensAt(name);
-    lift(APP, 'redrawUnderSettings', { screens, SETTINGS_DRAWN_IN: new Set(['censorExplicit']), recensorPage: () => { asked++; }, isTrackRun: () => false }).redrawUnderSettings('censorExplicit');
+    lift(APP, 'redrawUnderSettings', { screens, SETTINGS_DRAWN_IN: new Set(['censorExplicit']), recensorPage: () => { asked++; }, repaintLivePage: () => { asked++; }, isTrackRun: () => false }).redrawUnderSettings('censorExplicit');
   }
   assert.equal(asked, 2);
 });

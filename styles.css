@@ -1398,6 +1398,7 @@
      programmatically for screen-reader/keyboard users, not by tabbing). */
   .screen:focus { outline: none; }
   .screen:focus-visible { outline: none; }
+  #bonusPlayBody:focus { outline: none; }   /* holds the keyboard's place between pages (holdBonusFocus) */
 
   .screen { display: none; }
   /* the play page paints over the challenge tab tucked behind its fore-edge */
@@ -6157,6 +6158,10 @@
   /* Spot the Slip's short prompt should still open as a full notebook page. This is a
      minimum only: its answer card and narrow layouts remain free to extend the paper. */
   :is(#screen-bonusplay, [data-flip-id="screen-bonusplay"])[data-bonus-game="spot-the-slip"] { min-height: 540px; }
+  /* Beside a long name on a phone the link shrank until its arrow stood on top of the word. As a
+     row it never parts from it. */
+  :is(#bonusQuitBtn:not(.armed), #bonusHomeBtn):not([hidden]) { display: inline-flex; align-items: center; text-align: left; }
+  :is(#bonusQuitBtn, #bonusHomeBtn) > .back-arrow { flex: none; }
   .bg-hud {
     display: flex; justify-content: space-between; align-items: baseline;
     font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 1.2px; text-transform: uppercase;
@@ -6249,7 +6254,7 @@
   /* Reveal: the impostor is circled in red pen; a wrong tap is struck through. */
   .bg-word.is-answer {
     background: rgba(178,58,63,0.14); box-shadow: inset 0 0 0 1.5px rgba(178,58,63,0.55);
-    color: #8a2626;
+    color: var(--red-pen);   /* the day red was unreadable on the night page */
   }
   .bg-word.is-wrong { text-decoration: line-through; text-decoration-color: rgba(43,39,34,0.5); opacity: 0.6; }
   /* Correct the Slip, after the find: the impostor stays where it stood, struck through in the
@@ -6279,7 +6284,7 @@
      The fixed width has done its job by now, so the stroke closes in to hug the word the way
      it hugs one on a lyric card. */
   .bg-blank:is(.is-got, .is-answer) { min-width: 0; border-bottom-color: transparent; }
-  .bg-blank.is-answer { --hl: rgba(178,58,58,0.15); color: #8a2626; }
+  .bg-blank.is-answer { --hl: rgba(178,58,58,0.15); color: var(--red-pen); }
   /* THE SONG'S OWN COLOUR (paintSongEra). Every shelf page already wears a shuffled era, which
      says nothing; this is the album colour of the song on the page, which can, so it is only up
      where the page has already said it. data-song-era="page" is a game that names its song (or
@@ -6804,6 +6809,14 @@
   .bg-rline { text-align: center; text-wrap: balance; word-spacing: calc(7px - 1ch); }
   .bg-rline > * { word-spacing: normal; }
   .bg-tok { font-family: var(--hand); font-size: calc(24px + var(--text-size-adjust)); line-height: 1.35; color: var(--ink); }
+  /* A word keeps its own punctuation. A strip and a gap are both boxes, and a line may break on
+     either side of a box, which set "open" at the end of one row and its comma at the start of the
+     next. A token is a single word, so it has nowhere to break that is wanted. */
+  .bg-tok, .bg-word-plain:has(> .bg-blank) { white-space: nowrap; }
+  /* What is typed into the gap may still be more than one word, or a key held down: it folds inside
+     the line rather than pushing the page sideways. */
+  .bg-blank { white-space: normal; max-width: 100%; overflow-wrap: anywhere; }
+  .bg-word.is-found { max-width: 100%; }
   .bg-tape {
     position: relative; display: inline-block; font: inherit; color: inherit;
     background: none; border: 0; padding: 0; margin: 0; cursor: pointer;
@@ -7067,6 +7080,7 @@
   .bg-detail {
     font-family: var(--type); font-size: calc(12.5px + var(--text-size-adjust)); line-height: 1.5; color: var(--ink-soft);
     margin: 0 0 14px;
+    overflow-wrap: anywhere;   /* it quotes back whatever was typed */
   }
   .bg-feedback .lyric-card { text-align: left; }
   .bg-context .lyric-reveal-actions { justify-content: center; }

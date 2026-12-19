@@ -588,13 +588,16 @@ export function saveBonus(o) {
 // no sweep has ever been recorded. A zero is unambiguous here in a way it is not on the timed
 // board: this number is only ever written alongside a ten-out-of-ten, so an unplayed game and
 // a swept one can never both read 0.
-export function bonusRecord(id) {
-  const e = loadBonus()[id] || {};
+export function bonusRecord(id) { return bonusEntry(loadBonus()[id] || {}); }
+function bonusEntry(e) {
   return { best: e.best || 0, bestOf: e.bestOf || 0, plays: e.plays || 0, last: e.last || 0,
            sweep: e.sweep || 0, swept: !!e.swept };
 }
 // Fold a finished bonus run into the board and return the updated record, plus whether the
-// run set a new best (the end card calls that out).
+// run set a new best (the end card calls that out). The record handed back is the one just
+// folded, not a second read of the board: a browser that refuses the write (full, or blocked)
+// would answer that read without this run in it, and the card would print "best 0 · played 0"
+// under the score. recordRuthlessRun and recordTrackRun do the same.
 // `max` is what a run of that game is out of TODAY. A game's scale can be retuned after a run
 // has been banked (Redacted's page went from ten points to six), and a best from the old
 // pressing would then sit above everything the game can still score — quoted as "best 74 / 60"
@@ -633,7 +636,7 @@ export function recordBonusRun(id, score, max = Infinity, lower = false, sweepSe
     e.last = score;
     all[id] = e;
     saveBonus(all);
-    return { ...bonusRecord(id), isBest, isSweepBest };
+    return { ...bonusEntry(e), isBest, isSweepBest };
   }
   if (e.best > max) e.best = max;
   /* THE FIRST RUN IS THE BEST RUN OUTRIGHT, exactly as the `lower` branch above takes it, and
@@ -657,7 +660,7 @@ export function recordBonusRun(id, score, max = Infinity, lower = false, sweepSe
   e.last = score;
   all[id] = e;
   saveBonus(all);
-  return { ...bonusRecord(id), isBest, isSweepBest };
+  return { ...bonusEntry(e), isBest, isSweepBest };
 }
 // Dev only: put a clean-sweep time on the board without playing ten perfect pages for it.
 // Writes the sweep and nothing else, deliberately — going through recordBonusRun would bank a
@@ -701,8 +704,8 @@ export function loadRuthless() {
 export function saveRuthless(o) {
   try { localStorage.setItem(RUTHLESS_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ }
 }
-export function ruthlessRecord(lensId) {
-  const e = loadRuthless()[lensId] || {};
+export function ruthlessRecord(lensId) { return ruthlessEntry(loadRuthless()[lensId] || {}); }
+function ruthlessEntry(e) {
   return {
     best: e.best || 0, bestGaveUp: e.bestGaveUp || 0,
     plays: e.plays || 0, last: e.last || 0, date: e.date || null,
@@ -718,7 +721,7 @@ export function recordRuthlessRun(lensId, seconds, gaveUp = 0, date = null) {
   e.last = seconds;
   all[lensId] = e;
   saveRuthless(all);
-  return { ...ruthlessRecord(lensId), isBest };
+  return { ...ruthlessEntry(e), isBest };
 }
 export function resetRuthless() {
   try { localStorage.removeItem(RUTHLESS_KEY); } catch (e) { /* ignore */ }
@@ -751,8 +754,8 @@ export function loadTracks() {
 export function saveTracks(o) {
   try { localStorage.setItem(TRACKS_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ }
 }
-export function trackRecord(album) {
-  const e = loadTracks()[album] || {};
+export function trackRecord(album) { return trackEntry(loadTracks()[album] || {}); }
+function trackEntry(e) {
   return { best: e.best || 0, plays: e.plays || 0, last: e.last || 0, date: e.date || null };
 }
 /* Fold a finished album into the board and say whether it set a best.
@@ -774,7 +777,7 @@ export function recordTrackRun(album, seconds, date = null) {
   e.last = seconds;
   all[album] = e;
   saveTracks(all);
-  return { ...trackRecord(album), isBest };
+  return { ...trackEntry(e), isBest };
 }
 export function resetTracks() {
   try { localStorage.removeItem(TRACKS_KEY); } catch (e) { /* ignore */ }

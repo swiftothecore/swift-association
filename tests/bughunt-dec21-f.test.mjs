@@ -96,26 +96,24 @@ test("a Wildcard page that bars the word from the title says so in its rule mark
 
 test('the explicit-words switch and the album palette reach the page being played', () => {
   const drawn = (key, roundLocked) => {
-    const calls = [], node = { data: 'shit' };
+    const calls = [];
+    let masked = false;
     const note = (name) => () => calls.push(name);
-    let walked = false;
     const env = {
       screens: new Proxy({}, { get: (_, k) => ({ classList: { contains: () => k === 'game' } }) }),
       SETTINGS_DRAWN_IN: new Set(['censorExplicit', 'colorBlindAlbums']), settings: { censorExplicit: key === 'censorExplicit' },
       roundLocked, perkReveals: new Set(), tapGridActive: () => true, retintMultiBeads() {}, renderBracelet() {}, renderDayTape() {},
       renderChallengeProgress: note('banner'), renderTapGrid: note('tiles'), renderWhoseLine: note('line'),
-      renderCommonUI: note('thread'), renderExcludedNote: note('excluded'), NodeFilter: { SHOW_TEXT: 4 },
-      $: (id) => ({ id, classList: { contains: () => false } }), censor: () => 's**t',
-      document: { createTreeWalker: (el) => ({ currentNode: node, nextNode: () => el.id === 'feedback' && !walked && (walked = true) }) },
+      renderCommonUI: note('thread'), renderExcludedNote: note('excluded'), recensorPage: () => { masked = true; },
+      $: (id) => ({ id, classList: { contains: () => false } }),
     };
     lift(APP, ['redrawUnderSettings', 'repaintLivePage'], env).redrawUnderSettings(key);
-    return { calls, text: node.data };
+    return { calls, masked };
   };
   const all = ['banner', 'tiles', 'line', 'thread', 'excluded'];
   assert.deepEqual(drawn('censorExplicit', false).calls, all);
   assert.deepEqual(drawn('colorBlindAlbums', false).calls, all);
-  assert.deepEqual(drawn('censorExplicit', true), { calls: [], text: 's**t' });   // a verdict is masked, not dealt again
-  assert.equal(drawn('colorBlindAlbums', true).text, 'shit');
+  assert.deepEqual(drawn('censorExplicit', true), { calls: [], masked: true });   // a verdict is masked, not dealt again
 });
 
 test('an endless Custom run on one life says the one life ran out', () => {

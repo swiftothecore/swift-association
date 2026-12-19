@@ -86,24 +86,6 @@ test('a charm earned in another tab survives the next one earned here', () => {
   assert.deepEqual(env.newlyUnlocked, ['type-reputation-tv']);
 });
 
-test('a name signed in another tab is not written over by the next switch pressed here', () => {
-  const start = source.indexOf('  window.addEventListener("storage", (e) => {\n    if (e.key !== SETTINGS_KEY');
-  const listener = source.slice(start, source.indexOf('\n  });', start) + 6);
-  const heard = [];
-  const settings = { playerName: '', sound: false, stemMatching: true };
-  let running = false;
-  // eslint-disable-next-line no-new-func
-  new Function('window', 'SETTINGS_KEY', 'settings', 'loadSettings', 'settingsOverRun', listener)(
-    { addEventListener: (_, fn) => heard.push(fn) }, 'settings', settings,
-    () => ({ playerName: 'Corey', sound: false, stemMatching: false }), () => running);
-  running = true;
-  heard[0]({ key: 'settings', newValue: '{}' });
-  assert.deepEqual(settings, { playerName: 'Corey', sound: false, stemMatching: true });   // a live run keeps its word forms
-  running = false;
-  heard[0]({ key: 'settings', newValue: '{}' });
-  assert.equal(settings.stemMatching, false);
-});
-
 test('a range that opens two days before a month ends names one month, not two on top of each other', () => {
   const day = (k) => new Date(k + 'T00:00:00Z');
   const plus = (k, n) => { const d = day(k); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };

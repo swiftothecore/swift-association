@@ -9386,10 +9386,10 @@ function startBonusGame(g, lensId = null, opts = {}) {
   // Correct the Slip is a side of the Spot the Slip zine, and the randomiser deals the zine,
   // so the ledger marks the zine. The visitor count wants the finer answer, though: which side
   // was played, and for Track by Track which album (startTrackRun sets trackAlbum just before).
-  else {
-    notePlayed("bonus", g.base || g.id, false);
-    if (g.id === "track-by-track" && trackAlbum) countRun("tracks", trackAlbum);
-    else countRun("bonus", g.id);
+  // A zine of pages is marked by nextBonusRound instead, once it has really dealt one.
+  else if (g.id === "track-by-track") {
+    notePlayed("bonus", g.id, false);
+    countRun(trackAlbum ? "tracks" : "bonus", trackAlbum || g.id);
   }
   bonusRound = 0;
   bonusScore = 0;
@@ -9634,7 +9634,8 @@ function bonusBansRepeats() {
    cleared together and never apart, because a reshuffle that hands back the songs while still
    barring their words is a reshuffle that changes nothing. */
 function endlessReshuffle() {
-  bonusRecentSongs = [];
+  // All but the page just answered, which could otherwise open the new pack straight after itself.
+  bonusRecentSongs = bonusRecentSongs.slice(-1);
   onlyDealt = new Set();
   // Spot the Slip's dealt lines outlast the song list on purpose: a song handed back deals one
   // of its other lines, and only once every line is spent can a page come round again.
@@ -9686,6 +9687,12 @@ function nextBonusRound(options = {}) {
     }
     nextBonusRound({ ...options, skips });
     return;
+  }
+  // Played, now that there is a page: a zine whose data never arrived was marked as seen, and the dice
+  // went on avoiding the one game the player had not been able to open. (A lens marks itself.)
+  if (options.entering && !isRuthlessRun()) {
+    notePlayed("bonus", bonusGame.base || bonusGame.id, false);
+    countRun("bonus", bonusGame.id);
   }
   if (bonusPuzzle.fakeWord) {
     bonusRecentFakes.push(bonusPuzzle.fakeWord.toLowerCase());
@@ -9754,6 +9761,7 @@ function nextBonusRound(options = {}) {
     bonusLocked = false;
     startBonusClock();
     focusBonusRoundInput();
+    holdBonusFocus();
   };
   // The same page turn the round screen uses, and the same whoosh — a bonus page is a page of
   // this notebook too. Page 1 is prepared while hidden, then its clock begins only after the
@@ -9773,6 +9781,10 @@ function nextBonusRound(options = {}) {
 function endOrAbandonBonusRun() {
   if (bonusLog.length) { endBonusRun(); return; }
   console.warn(`${bonusGame ? bonusGame.name : "bonus game"}: nothing could be dealt, so the run was not started`);
+  // Asked for off the shelf, the Play sticker just did nothing. So Many Signs has already said its own
+  // (startBonusGame), and the dice on the front page draw again without a word.
+  if (bonusGame && bonusGame.id !== "so-many-signs" && ["bonus", "bonusplay"].includes(activeScreenName()))
+    notifyNote("bonus games", "this one's pages didn't load. refresh to try again");
   leaveBonusGame("bonus", { flip: screens.bonusplay.classList.contains("active") });
 }
 
@@ -10317,6 +10329,17 @@ function focusBonusRoundInput() {
   if (bonusLocked || settingsPauseActive || !bonusGame || bonusGame.id === "redacted") return;
   const input = $("bonusInput");
   if (input && screens.bonusplay.classList.contains("active")) focusRoundInput(input);
+}
+
+/* Turning a page takes the button that was pressed with it (skip, or a card), so the keyboard was
+   left on nothing and the next Tab walked the corner controls and the header first: eight presses to
+   reach the cards of a page that gives eight seconds. Held at the top of the page's body instead, the
+   next Tab is the page's first control. Only when focus really was lost, so a line being typed in, or
+   a dialog over the page, keeps it. */
+function holdBonusFocus() {
+  const at = document.activeElement;
+  if ((at && at !== document.body) || settingsPauseActive) return;
+  if (screens.bonusplay.classList.contains("active")) $("bonusPlayBody").focus({ preventScroll: true });
 }
 
 /* ---------- the clock ----------
@@ -11142,6 +11165,23 @@ function bonusDropdownKey(e) {
   return false;
 }
 
+/* A SECOND CUT IS NEVER OFFERED BUT CAN BE TYPED. The line and verse games count the acoustic State Of
+   Grace as no owner of its lines (liveOwners in bonus.js), because it is not dealt and not on the
+   list, so its line deals as State Of Grace's alone. The whole title typed out still resolves, and
+   was marked wrong on a page printing words that cut sings. It is right wherever the page could not
+   have told the two apart: every line on it is sung on the cut too, or the page has no line and
+   counts other versions anyway. Ruthless keeps its own rule (its notes in bonus.js), and Running
+   Order and The Capitals ask about one pressing. */
+function secondCutCounts(song) {
+  if (ruthlessBar(song) !== "second cut" || baseTitleOf(song.title) !== bonusPuzzle.song.title) return false;
+  if (bonusGame.id === "word-cloud" || bonusGame.id === "so-many-signs") return true;
+  const shown = bonusGame.id === "name-that-song" ? [bonusPuzzle.line]
+    : bonusGame.id === "redacted" ? bonusPuzzle.rows.map((row) => row.map((t) => t.pre + t.core + t.post).join(" "))
+    : [];
+  const sings = new Set((song.sections || []).flatMap((sec) => (sec.lines || []).map(sungKey)));
+  return shown.length > 0 && shown.every((line) => sings.has(sungKey(line)));
+}
+
 // `picked` is a suggestion clicked outright; otherwise Enter takes the highlighted one, and
 // failing that whatever was typed is resolved as a title.
 function judgeName(picked = null, fromTimeout = false) {
@@ -11187,7 +11227,7 @@ function judgeName(picked = null, fromTimeout = false) {
      the listing and the context peek all show the one they wrote, and the version the line was
      dealt from moves into `also` for the reveal's note. */
   const also = bonusPuzzle.also || [];
-  const correct = song.title === bonusPuzzle.song.title || also.includes(song.title);
+  const correct = song.title === bonusPuzzle.song.title || also.includes(song.title) || secondCutCounts(song);
   if (correct && song.title !== bonusPuzzle.song.title) {
     bonusPuzzle.also = [bonusPuzzle.song.title, ...also.filter((t) => t !== song.title)];
     bonusPuzzle.song = song;
@@ -11921,7 +11961,7 @@ function settleBonusRound(correct, detail, isTimeout = false) {
   /* A Name That Song line both versions of a song share says so (as does a So Many Signs page
      drawn from one of them), because either title was right and the page should not let a
      player think the one it shows was the only answer.
-     Only for versions the shelf deals: a hidden acoustic or piano cut can never be named, so
+     Only for versions the shelf deals: a hidden acoustic or piano cut is never offered, so
      "also on" one of those would be trivia rather than part of the answer. */
   if (bonusGame && (bonusGame.id === "name-that-song" || bonusGame.id === "so-many-signs" ||
                     bonusGame.id === "word-cloud") &&
@@ -12810,6 +12850,8 @@ function endBonusRun() {
       `<span class="sr-only">${t.ok ? "correct" : t.passed ? "passed" : t.half ? "found, not fixed" : "missed"}</span>` +
     `</li>`;
   const tracks = shown.map(trackRow).join("");
+  // The rows on screen again, for "Censor explicit words" switched with the card up.
+  bonusBackRun.relist = () => { $("bgTracks").innerHTML = shown.map(trackRow).join(""); };
 
   $("bonusPlayBody").innerHTML =
     `<div class="bg-end">` +
@@ -12880,6 +12922,7 @@ function endBonusRun() {
   // the button is pressed, but it is captured anyway: the run is over, and what the button
   // means must not depend on nothing else having touched a live flag in between.
   wireBonusCharmRow($("bonusPlayBody"));
+  holdBonusFocus();
   $("bonusAgainBtn").addEventListener("click", () => startBonusGame(bonusGame, null, { endless }));
   // The other side of the same game, which is the only button here that changes what a run is.
   if ($("bonusOtherBtn"))
@@ -13119,7 +13162,9 @@ function endRuthlessRun() {
 
   // The finished run, written down for the bracelet keepsake, which is pressed long after
   // `bonusGame` and `bonusScore` have been cleared — the back cover's snapshot, for that reason.
-  ruthlessCard = { lens: lens ? lens.label : "", secs, named, pages: pages.length };
+  ruthlessCard = { lens: lens ? lens.label : "", secs, named, pages: pages.length,
+    // The titles on the card again, for "Censor explicit words" switched with it up.
+    relist: () => $("resultPodium").querySelectorAll(".rl-page-title").forEach((el, i) => { el.textContent = censor(pages[i].title); }) };
   bonusGame = null;
   bonusPuzzle = null;
 
@@ -34643,6 +34688,7 @@ function redrawUnderSettings(key) {
   if (up("results")) {
     if (key === "colorBlindAlbums" || key === "censorExplicit") repaintFinishedBracelet();
     applyAgainBtnLabel();            // the postmark tells the time the run finished
+    if (key === "censorExplicit" && screens.results.classList.contains("rl-end")) ruthlessCard?.relist();
   }
   else if (up("records")) renderRecordsPage(takesShown);   // as many takes as were already on the page
   else if (up("songbook")) renderSongbook();
@@ -34652,6 +34698,13 @@ function redrawUnderSettings(key) {
   else if (up("albumdetail") && afSelectedAlbum) renderAlbumDetail(afSelectedAlbum);
   else if (up("tracks")) renderTrackPicker();
   else if (up("bonusplay") && isTrackRun()) repaintTrackSheet();
+  // A finished shelf run prints its pages on the back cover; a live one has its lyrics masked where
+  // they stand, and wears its song's album colour.
+  else if (up("bonusplay") && bonusEnded) { if (key === "censorExplicit") bonusBackRun?.relist(); }
+  else if (up("bonusplay")) {
+    if (key === "censorExplicit") recensorPage(screens.bonusplay);
+    if (screens.bonusplay.dataset.songEra) paintSongEra(screens.bonusplay.dataset.songEra);
+  }
 }
 
 // The page being played, when Settings changes the album palette or the explicit-words switch over
@@ -34668,10 +34721,21 @@ function repaintLivePage() {
     renderExcludedNote();
     if ($("dropdown").classList.contains("show")) renderDropdown();
   }
-  if (!settings.censorExplicit) return;
-  for (const el of [$("hintBox"), ...(roundLocked ? [$("feedback"), $("tapGrid"), $("whoseLine"), $("challBanner")] : [])]) {
-    const words = el && document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    while (words && words.nextNode()) words.currentNode.data = censor(words.currentNode.data);
+  recensorPage(screens.game);
+}
+
+// The lyrics on a page being played are masked where they stand, and unmasked again if the switch
+// goes back. A page written masked keeps its stars until it is turned: what they stand for isn't on
+// it. Never the prompt word, which a page dealt with the switch on prints whole.
+const uncensoredText = new WeakMap();   // text node -> [its words before the mask, and after]
+function recensorPage(root) {
+  const texts = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  while (texts.nextNode()) {
+    const node = texts.currentNode, [before, after] = uncensoredText.get(node) || [];
+    const was = after === node.nodeValue ? before : node.nodeValue, now = censor(was);
+    if (now === node.nodeValue || node.parentElement.closest(".word-wrap")) continue;
+    uncensoredText.set(node, [was, now]);
+    node.nodeValue = now;
   }
 }
 
@@ -34878,6 +34942,8 @@ function performDanger(which) {
     // The Daily's own page is headed by its pass, punched and counted off the days just voided.
     if (which === "daily" && gameType === "daily") renderDailyResultPanel();
   }
+  // And a shelf run's ending, which lists its own under the card (bonusCharmRow).
+  if (which === "ach" && bonusEnded && screens.bonusplay.classList.contains("active")) refreshBonusCharmRow();
   if (["tally", "daily", "settings"].includes(which)) {
     if (screens.songbook.classList.contains("active")) renderSongbook();
     if (screens.achievements.classList.contains("active")) renderAchievementsPage();
@@ -42294,7 +42360,7 @@ async function init() {
     openGlossNote(term);
   });
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && glossNoteFor) { closeGlossNote(true); return; }
+    if (e.key === "Escape" && glossNoteFor) { e.preventDefault(); closeGlossNote(true); return; }
     if ((e.key === "Enter" || e.key === " ") && e.target.closest && e.target.closest(".gloss-word")) {
       e.preventDefault();
       openGlossNote(e.target.closest(".gloss-word"), true);
@@ -42558,7 +42624,7 @@ async function init() {
   // Charms earned, or voided, in another tab. unlock() merges on top of the copy kept here, so a
   // void has to reach that copy or the next charm would bring the voided ones back.
   window.addEventListener("storage", (e) => {
-    if (e.key !== ACH_KEY) return;
+    if (e.key && e.key !== ACH_KEY) return;   // no key is the whole notebook cleared
     earnedAchievements = loadAchievements();
     if (activeScreenName() === "achievements") renderAchievementsPage();
   });
@@ -42568,10 +42634,16 @@ async function init() {
     try { held = JSON.parse(e.newValue); } catch (err) { return; }
     if (held && held.owner !== TAB_ID && held.date === (dailyRunDate || todayKey())) surrenderDailyRun();
   });
+  // One press shuts one thing. It is marked as spent, or the listener that holds a verdict's countdown
+  // (registered after this one, so it finds the modal already closed) held the page as well.
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && $("settingsModal").classList.contains("open")) closeSettings();
-    else if (e.key === "Escape" && $("customModal").classList.contains("open")) closeCustomModal();
-    else if (e.key === "Escape" && $("keepsakesModal").classList.contains("open")) closeKeepsakes();
+    if (e.key !== "Escape") return;
+    const shut = $("settingsModal").classList.contains("open") ? closeSettings
+      : $("customModal").classList.contains("open") ? closeCustomModal
+      : $("keepsakesModal").classList.contains("open") ? closeKeepsakes : null;
+    if (!shut) return;
+    e.preventDefault();
+    shut();
   });
   $("importFile").addEventListener("change", (e) => {
     const file = e.target.files && e.target.files[0];

@@ -104,7 +104,7 @@ test('the back cover listing masks a censored word on the page', () => {
     recordBonusRun: () => ({ best: 0, plays: 1, sweep: 0, isBest: true, isSweepBest: false }),
     foldBonusRunCharms() {}, disarmBonusQuit() {}, bonusScoreText: () => '', bonusRemark: () => '',
     endlessRemark: () => '', fmtTimeFine: String, bonusCover: () => '', bonusCharmRow: () => '', endRow: () => '',
-    wireBonusCharmRow() {}, BG_TICK: '', BG_CROSS: '', BG_DASH: '', BG_HALF: '', BG_ARROW_L: '', BG_ARROW_R: '',
+    wireBonusCharmRow() {}, holdBonusFocus() {}, BG_TICK: '', BG_CROSS: '', BG_DASH: '', BG_HALF: '', BG_ARROW_L: '', BG_ARROW_R: '',
     KEEPSAKE_COPY_MARK: '',
   };
   const { endBonusRun } = load(['endBonusRun'], stubs);
@@ -135,6 +135,7 @@ test('a zine that cannot deal a single page is put back, never banked as a run',
       bonusDealCount: () => 0, buildBonusPuzzle: () => null, endlessReshuffle() {},
       endBonusRun: () => { ended++; }, leaveBonusGame: (to, opts) => { left = { to, opts }; },
       screens: { bonusplay: { classList: { contains: () => false } } }, console: { warn() {} },
+      activeScreenName: () => 'bonus', notifyNote() {},
     };
     const { nextBonusRound } = load(['nextBonusRound', 'endOrAbandonBonusRun'], stubs);
     nextBonusRound({ entering: true });
@@ -152,7 +153,7 @@ test('a held Enter tie does not outlive its page', () => {
     buildBonusPuzzle: () => ({ song: { title: 'Red' } }), bonusBansRepeats: () => true, bonusPagePoints: () => 1,
     stopChainBeat() {}, playSound() {}, pageTurnAnimated: () => false, $: () => fakeEl(),
     renderBonusPageRegister() {}, applyEra() {}, bonusPageEra: () => 'gold', renderBonusRound() {},
-    showBonusClockReady() {}, startBonusClock() {}, focusBonusRoundInput() {}, bonusScoreText: () => '',
+    showBonusClockReady() {}, startBonusClock() {}, focusBonusRoundInput() {}, holdBonusFocus() {}, bonusScoreText: () => '',
     bonusRunStart: 1,
   };
   const { nextBonusRound } = load(['nextBonusRound'], stubs);
