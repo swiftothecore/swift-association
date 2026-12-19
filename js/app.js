@@ -21875,11 +21875,17 @@ function whoseSongPool() {
   const studio = allSongs.filter((s) => STUDIO_ALBUMS.includes(s.album));
   return studio.length ? studio : allSongs;
 }
+// The songs this run has already dealt a line from, so no page asks for one twice: the verdict
+// has just named it. Every other rule keeps its words from repeating through usedWords, and this
+// page has no word to keep. Started afresh on page one.
+let whoseDealt = [];
 function buildWhosePuzzle() {
   whosePuzzle = null;
   tapTiles = [];
+  if (round <= 1) whoseDealt = [];
   const catalogue = whoseSongPool();
-  const pool = shuffle(catalogue.slice());
+  const fresh = catalogue.filter((s) => !whoseDealt.includes(s.title));
+  const pool = shuffle(fresh.length ? fresh : catalogue.slice());
   let source = null, line = null;
   // On a dark run, look for a hook-free line first. Those are strictly rarer, and a build that
   // returns false renders a DEAD page (the caller ignores the return, leaving no line and no
@@ -21909,6 +21915,7 @@ function buildWhosePuzzle() {
   }
   if (!decoys.length) return false;
   whosePuzzle = { song: source, line };
+  whoseDealt.push(source.title);
   tapTiles = shuffle(decoys.map((s) => ({ song: s, correct: false }))
     .concat([{ song: source, correct: true }]));
   return true;
@@ -21974,12 +21981,15 @@ function revealTapKnowledge(correct) {
   const note = odd
     ? `“<b>${escapeHtml(currentWord)}</b>” is nowhere in ${escapeHtml(censor(answer ? answer.title : ""))}`
     : `that line is from ${escapeHtml(censor(answer ? answer.title : ""))}`;
-  const auto = settings.autoAdvance;
+  // Auto-advance is "on a hit", as on the ordinary verdict: a missed page waits to be read.
+  const auto = settings.autoAdvance && correct;
   const advanceUI = auto
     ? countdownAdvance(verdictNextLabel(), "cd", "skipBtn")
     : turnSlip("continueBtn", verdictNextLabel());
+  // With no tile tapped (tapPicked is -1) there is no "that one" to speak of: the clock took it.
   const banner = correct
     ? (oddOneRuleActive() ? "that's the odd one" : "that's the one")
+    : tapPicked < 0 ? "the page ran out"
     : (oddOneRuleActive() ? "that one sings it" : "not that one");
   const fb = $("feedback");
   fb.innerHTML = verdictMarkup(
@@ -22197,14 +22207,18 @@ function buildCommonPuzzle() {
 // at four lines that all say "hazy" has no way to know a different word was also being accepted,
 // and a rule you cannot see is worse than a hard one. Letters added to the end are the honest
 // case — you read the thread and wrote a form of it — and they still count, on both cards.
+// What is typed has to be a word itself, though: the suffix rule alone read "k" as a form of
+// "king", "r" of "red" and "wat" of "water", so a letter or two and Enter won the page. A stem
+// under four letters counts only if the catalogue sings it or it is the word less its plural.
 // The accept set is drawn only from playable words, so filler like "the"/"you" (never promptable)
 // can't win even if it sits in every line.
 function commonAnswerMatches(raw) {
   const token = String(raw || "").trim().toLowerCase();
   if (!token || !commonPuzzle) return false;
   const rx = addedLettersRegex(token);
+  const stem = token.length >= 4 || (token.length > 1 && lyricVocab.has(normalizeLyric(token)));
   for (const w of commonPuzzle.accept) {
-    if (w === token || rx.test(w) || addedLettersRegex(w).test(token)) return true;
+    if (w === token || ((stem || wordTaken([w], token)) && rx.test(w)) || addedLettersRegex(w).test(token)) return true;
   }
   return false;
 }
@@ -22247,16 +22261,20 @@ function revealCommon(correct) {
     `<span class="common-reveal-text">${highlightWord(line, word, false)}</span>` +
     `<span class="common-reveal-song">${escapeHtml(censor(song.title))}</span></div>`
   ).join("") : "";
-  const auto = settings.autoAdvance;
+  // Auto-advance is "on a hit", as on the ordinary verdict: a missed page waits to be read.
+  const auto = settings.autoAdvance && correct;
   const advanceUI = auto
     ? countdownAdvance(verdictNextLabel(), "cd", "skipBtn")
     : turnSlip("continueBtn", verdictNextLabel());
+  // A page the clock took had no word sent in, so there is no answer to call wrong.
+  const banner = correct ? "that's the thread"
+    : roundTyped[round - 1] === false ? "the page ran out" : "not the thread";
   // How far the thread runs: every song that sings it, the page's own songs ringed among them.
   // Counted by the same add-only rule the page was dealt and judged by, never the player's
   // word-variants setting, so the count agrees with the lines printed above it.
   const hits = word ? songsThreadingWord(word) : [];
   fb.innerHTML = verdictMarkup(
-    `<div class="banner ${correct ? "good" : "bad"}">${verdictMark(correct ? "good" : "bad", "inl")}${correct ? "that's the thread" : "not the thread"}</div>`,
+    `<div class="banner ${correct ? "good" : "bad"}">${verdictMark(correct ? "good" : "bad", "inl")}${banner}</div>`,
     `<p class="red-note">the thread was “<b>${escapeHtml(word)}</b>”</p>` +
     `<div class="common-reveal">${cards}</div>` + (hits.length ? countLabel(hits.length, "sing it") : ""),
     advanceUI);
@@ -22516,6 +22534,9 @@ function renderSpiteBanner() {
   el.innerHTML =
     `<span class="chall-prog-name">${spiteSeconds}s a page</span>` +
     `<span class="chall-prog-count">${score} / ${currentChallenge.target || 9}</span>`;
+  // The slips line counts the break-ins the clock has left as well as the score, and
+  // submitAnswer cuts the clock after the every-rule refresh, then asks for this banner alone.
+  renderChallengeMargin();
 }
 // Thirty-One: how far the unbroken run has climbed toward round 31.
 function renderSurviveBanner() {
@@ -22758,7 +22779,9 @@ function renderChainBanner() {
     ? `<span class="chain-cue">next title starts with` +
       `<span class="chain-letter" aria-hidden="true">${escapeHtml(chainLetter.toUpperCase())}</span>` +
       `<span class="sr-only">${escapeHtml(chainLetter.toUpperCase())}</span></span>`
-    : `<span class="chain-cue">first link · <b>start anywhere</b></span>`;
+    // No letter on a chain already under way: the last title had none to hand on ("22"), or no
+    // song starts with it (a "(Remix)"). That is a free link, not the first one.
+    : `<span class="chain-cue">${score > 0 ? "no letter to follow" : "first link"} · <b>start anywhere</b></span>`;
   el.innerHTML =
     `<span class="chall-prog-name">chain</span>` +
     `<span class="chall-prog-count">${score} / ${target}</span>` + link;
@@ -25602,6 +25625,13 @@ let curtainKeyOff = null;       // detaches the live gated card's Enter listener
 // True while a curtain is over the board (including its lift animation). The curtain is
 // captive: the round beneath it must not answer to the keyboard.
 function curtainUp() { return !!document.querySelector(".chall-curtain"); }
+// Nor to its buttons. The page is already laid under the curtain, so Tab from the answer line
+// reaches a tile, the impostor flag or the shield stamp before it reaches the curtain's own
+// stamp, and Space then played it unseen. The curtain takes every pointer, so a click that gets
+// as far as the play area while one is up can only be one of those.
+$("playArea").addEventListener("click", (e) => {
+  if (curtainUp()) { e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
 // Curtain beats are deadlines rather than bare timeout ids so Settings can pause them at
 // their exact phase. Otherwise an auto-lifting rule card can disappear behind the modal, or
 // close the instant Settings does because its original timeout kept running underneath.
