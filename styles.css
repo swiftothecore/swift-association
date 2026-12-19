@@ -11156,8 +11156,10 @@
      sibling of it, so it would paint over that seal despite the curtain's z-index. On a wide
      page the tab hangs off the fore-edge, clear of the curtain, and stays up: the briefing is
      where the run begins, and the tab should not drop out for every page's card either. */
+  /* A fork or bank offer is laid over the page the same way, and on a small phone its line of
+     copy runs under where the seal sits. */
   @media (max-width: 900px) {
-    body:has(#screen-game .chall-curtain) .challenge-tab { visibility: hidden; }
+    body:has(#screen-game :is(.chall-curtain, .chall-path-overlay)) .challenge-tab { visibility: hidden; }
   }
   .challenge-tab {
     --bite: 46px; --notch: 15px; --tab-y: 92px;

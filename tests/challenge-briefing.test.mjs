@@ -75,7 +75,7 @@ function queuedCards() {
   });
   vm.runInContext(begin + "\nbeginRoundClock();", context);
   const event = (repeat = false) => ({
-    key: "Enter", repeat, stopped: false,
+    key: "Enter", repeat, stopped: false, target: {},
     stopPropagation() { this.stopped = true; }, preventDefault() {},
   });
   return { overlay, timers, classes,

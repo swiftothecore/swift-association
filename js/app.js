@@ -20555,10 +20555,12 @@ function typeHintSegments(input) {
   // the hint line because on Insurance it is the more consequential of the two, and it stops
   // appearing the moment the page is covered or the shields are gone — a shortcut for a thing
   // you cannot do is worse than no line at all.
+  // A phone's keyboard has no ctrl or ⌘, so there the line names the stamp instead of the chord.
   if (insuranceRuleActive() && insuranceTokens > 0 && !roundInsured) {
+    const by = insureChordable() ? keycap(INSURE_KEY_LABEL) : "The stamp";
     segs.push({ id: "insure-page", sticky: true,
-      full: `${keycap(INSURE_KEY_LABEL)} insures this page: a shield takes the miss for you.`,
-      short: `${keycap(INSURE_KEY_LABEL)} insures this page` });
+      full: `${by} insures this page: a shield takes the miss for you.`,
+      short: `${by} insures this page` });
   }
   if (settings.enableHints !== false && modeOffersHints() && gameType !== "daily" && hintBudgetLeft > 0) {
     // Keep Tab available for normal keyboard navigation. The visible hint button works with
@@ -22130,7 +22132,8 @@ function currentRuleTerms() {
     // budget does belong here — Custom's last hint being spent genuinely changes what the
     // NEXT page will offer, which is exactly the sort of thing this row exists to say.
     hint: gameType !== "daily" && modeOffersHints() && hintBudgetLeft > 0,
-    noTitle: effectiveNoTitle(),
+    // Wildcard deals "the word can't be in the title" as a page's rule, which no lever knows.
+    noTitle: effectiveNoTitle() || (isWildcardRound() && roundWildcard.id.split("+").includes("notitle")),
     seconds: baseSeconds(),
     lyricOnly: lyricModeNow(),
     titleOnly: currentMode.titleOnly,
@@ -22403,6 +22406,10 @@ function renderTapKnowledgeUI() {
   const onWhose = whoseLineRuleActive();
   const on = tapKnowledgeActive();
   if (on) { if (onWhose) buildWhosePuzzle(); else buildOddGrid(); renderTapGrid(); }
+  renderWhoseLine(panel, onWhose);
+}
+// The lone line of a Whose Line? page, apart from the deal above so Settings can write it again.
+function renderWhoseLine(panel = $("whoseLine"), onWhose = whoseLineRuleActive()) {
   if (panel) {
     panel.hidden = !onWhose;
     panel.innerHTML = (onWhose && whosePuzzle)
@@ -22593,11 +22600,20 @@ function commonAcceptSet(lines) {
 }
 // Songs whose lyrics hold an add-only form of the word — Common Thread's version of
 // songsContainingWord. Kept local to the rule so nothing else inherits the tighter match.
+// Asked of the songs the word index says hold the word at all, and held per corpus array: every
+// page weighs the whole word list to find its band, and reading every lyric for every word froze
+// the page turn each time (a second on the first page of a desktop's run, far longer on a phone).
+const threadSongs = new WeakMap();
 function songsThreadingWord(word) {
-  const rx = addedLettersRegex(word);
-  // One version of each song: All Too Well and its 10 Minute Version, or a song and its remix,
-  // usually give the identical line, and a three-line page showing one line twice is two lines.
-  return oneVersionEach(releasedSongs().filter((s) => rx.test(s.lyrics)));
+  let lists = threadSongs.get(allSongs);
+  if (!lists) threadSongs.set(allSongs, lists = new Map());
+  if (!lists.has(word)) {
+    const rx = addedLettersRegex(word);
+    // One version of each song: All Too Well and its 10 Minute Version, or a song and its remix,
+    // usually give the identical line, and a three-line page showing one line twice is two lines.
+    lists.set(word, oneVersionEach(songsContainingWord(word, false).filter((s) => rx.test(s.lyrics))));
+  }
+  return lists.get(word);
 }
 // The line this song will show for the thread word. Prefers a line holding the word exactly
 // (so a page about "haze" leads with "haze" rather than "hazes" where it can), then any line
@@ -24694,7 +24710,7 @@ function endCustom() {
   const name = preset && preset.name ? preset.name : "Custom";
   document.querySelector("#screen-results .podium-title").textContent = name;
   const statusTxt = perfect ? "a flawless custom run"
-    : infinite ? `${score} named before your lives ran out`
+    : infinite ? `${score} named before your ${currentMode.lives === 1 ? "life" : "lives"} ran out`
     : score >= Math.ceil(total * 0.7) ? "a strong run on your own rules"
     : "your mode, your rules";
   const status = `<div class="chall-result-status${perfect ? " win" : ""}">${escapeHtml(statusTxt)}</div>`;
@@ -26365,6 +26381,9 @@ function beginRoundClock() {
       const onKey = (e) => {
         if (e.key !== "Enter") return;
         if ($("settingsModal").classList.contains("open")) return;   // a modal over the curtain is captive in turn
+        // Nor is the desk round the page: Enter on the Settings or sound button there is theirs.
+        const on = e.target.closest?.("button, a[href]");
+        if (on && !screens.game.contains(on)) return;
         // An Enter still held from the previous page's advance must not auto-repeat
         // through the notice. A deliberate fresh press is always allowed straight away.
         if (e.repeat) { e.preventDefault(); return; }
@@ -27078,13 +27097,17 @@ function renderInsuranceBtn() {
     `<span class="rss-body">` +
       `<span class="rss-lab">insure this page</span>` +
       `<span class="rss-sub"><span class="rss-pips" aria-hidden="true">${pips}</span>` +
-        `${insuranceTokens} left · ${INSURE_KEY_LABEL}</span>` +
+        `${insuranceTokens} left${insureChordable() ? ` · ${INSURE_KEY_LABEL}` : ""}</span>` +
     `</span>`;
 }
 // One label for the shortcut, printed on the stamp and spoken in the typing hint, so the two
 // can never drift. Ctrl and Cmd both fire it (see the input's keydown), because the game runs
 // on both and neither key is used for anything else on this screen.
 const INSURE_KEY_LABEL = "ctrl / ⌘ + I";
+// Whether to print it at all. A touch-first device has no key to hold, so the stamp is the control.
+function insureChordable() {
+  return !(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
+}
 
 /* ---------- The between-pages offer ---------- */
 // Press Your Luck and Double Or Nothing both stop between the answered page and the next
@@ -27241,7 +27264,10 @@ function applyRiskScoring(correct) {
       // they could afford took the page's maximum risk even when the configured ceiling was
       // temporarily out of reach (Dark Side opens on one bead against a ceiling of four).
       const affordableCap = Math.min(riskMaxStake(), Math.max(0, score - (correct ? 1 : 0)));
-      adjustBeads(correct ? roundStake : -roundStake);
+      // The page's own bead is already in the total, and the swing the player sees is both: three
+      // staked took 3 beads to 7 under a "+3".
+      score = Math.max(0, score + (correct ? roundStake : -roundStake));
+      flashBeadDelta(correct ? roundStake + 1 : -roundStake);
       if (correct && roundStake >= affordableCap) riskTrinket[round - 1] = true;
     }
   } else if (rule === "doubleup") {
@@ -30144,6 +30170,9 @@ function submitAnswer(song, isTimeout) {
   if (roundClockPending) {
     if (!pendingRoundSubmission) {
       const input = $("songInput");
+      // A second tap of the Enter that turned the page: there is no answer to hold, and shutting
+      // the line for one dropped whatever was typed until the sheet cleared.
+      if (!song && !isTimeout && input && !input.value.trim()) return;
       pendingRoundSubmission = {
         song,
         isTimeout,
@@ -31805,9 +31834,14 @@ function showWrongFeedback(song, isTimeout) {
       // …followed by the songs themselves as dots (js/countdots.js), drawn once the label is on
       // the page and its width can be measured: see fillCountDots.
       if (sentence) countHits = ordered;
+      // A rule that leaves some of the word's songs out (the chain's letter, tonight's album, a
+      // curse, Album Focus) leaves this a count of what the page would take. "one song does" over
+      // a word thirty songs sing was simply untrue.
+      const ruled = songCount(currentLyricSongs) > songCount(currentSongs);
       const label = sentence
         ? `<p class="vw-label vw-count"><span class="vw-count-say"><b>${countWord(ordered.length)}</b> song${one ? "" : "s"} ` +
-          `${isTimeout ? (one ? "sings it" : "sing it") : (one ? "does" : "do")}</span></p>`
+          `${ruled ? (one ? "fits the page" : "fit the page")
+            : isTimeout ? (one ? "sings it" : "sing it") : (one ? "does" : "do")}</span></p>`
         : `<span class="red-note">songs that hold "<b>${escapeHtml(currentWord)}</b>"</span>`;
       // The expansion continues `ordered`, so the list picks up exactly where the cards left
       // off instead of re-shuffling the same songs into a different sequence.
@@ -34500,6 +34534,7 @@ function redrawUnderSettings(key) {
     if (up("start")) { renderDailyButtonState(); renderAnniversaryNote(); }
     else if (up("game")) { if (!roundLocked) renderBracelet(); renderDayTape(); }
   }
+  if (up("game")) repaintLivePage();
   if (up("results")) {
     if (key === "colorBlindAlbums" || key === "censorExplicit") repaintFinishedBracelet();
     applyAgainBtnLabel();            // the postmark tells the time the run finished
@@ -34512,6 +34547,27 @@ function redrawUnderSettings(key) {
   else if (up("albumdetail") && afSelectedAlbum) renderAlbumDetail(afSelectedAlbum);
   else if (up("tracks")) renderTrackPicker();
   else if (up("bonusplay") && isTrackRun()) repaintTrackSheet();
+}
+
+// The page being played, when Settings changes the album palette or the explicit-words switch over
+// it: the rule banner, the tiles and the lines a challenge lays out print titles, lyrics and album
+// colours, and a swear switched off stayed on the page that had just shown it. A verdict and an
+// opened hint are not written twice, so there the words already printed are masked where they stand.
+function repaintLivePage() {
+  if (!roundLocked) {
+    renderChallengeProgress();
+    if (perkReveals.size) renderPerkReveals();
+    if (tapGridActive()) renderTapGrid();
+    renderWhoseLine();
+    renderCommonUI();
+    renderExcludedNote();
+    if ($("dropdown").classList.contains("show")) renderDropdown();
+  }
+  if (!settings.censorExplicit) return;
+  for (const el of [$("hintBox"), ...(roundLocked ? [$("feedback"), $("tapGrid"), $("whoseLine"), $("challBanner")] : [])]) {
+    const words = el && document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (words && words.nextNode()) words.currentNode.data = censor(words.currentNode.data);
+  }
 }
 
 let dangerTimer = null;
