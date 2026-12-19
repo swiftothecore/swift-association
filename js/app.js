@@ -3802,6 +3802,9 @@ function unlock(id) {
   // charm earned on the page itself (copying the bracelet is the one that matters) would
   // otherwise toast and then be missing from "newly unlocked" right underneath it.
   else if (screenNow === "results") renderResultRecap();
+  // And the charm collection itself: opening Settings over it, or poking its page mark, earns a
+  // charm the page went on counting as locked.
+  else if (screenNow === "achievements") renderAchievementsPage();
 }
 
 /* ---------- Charms held behind a sealed Daily ----------
@@ -29370,8 +29373,10 @@ function soCloseShownLine(song, np, bare) {
   if (sings(text)) return text;
   const rows = song.lyrics.split("\n").map((l) => l.trim()).filter(Boolean);
   const span = text.split("\n");
-  // A chorus line comes round more than once, and the word may be beside only one of them.
-  const at = rows.map((_, i) => i).filter((i) => span.every((l, k) => rows[i + k] === l));
+  // A chorus line comes round more than once, and the word may be beside only one of them. Read
+  // without punctuation, since one singing can be printed in quotes or brackets and the next not.
+  const keys = rows.map((l) => normalizeLyric(l)), want = span.map((l) => normalizeLyric(l));
+  const at = rows.map((_, i) => i).filter((i) => want.every((l, k) => keys[i + k] === l));
   const after = at.map((i) => rows[i + span.length]).find((l) => l && sings(l));
   if (after) return [...span, after].join("\n");
   const before = at.map((i) => rows[i - 1]).find((l) => l && sings(l));
@@ -34421,9 +34426,14 @@ function settingsFocusSelector(d) {
 const SETTINGS_DRAWN_IN = new Set(["clock", "weekStart", "timezone", "colorBlindAlbums", "hideDailyScore", "censorExplicit"]);
 function redrawUnderSettings(key) {
   const up = (name) => screens[name].classList.contains("active");
-  // Two pages are fitted to the paper off a measurement, which a new text size puts out.
+  // The glossary's leaders are drawn to measured words: a new size moves those, and reduced motion
+  // takes the tilt off the sticker one of them points at.
+  if ((key === "textSize" || key === "reduceMotion") && up("glossary")) { relayGlossary(); return; }
+  // These pages are fitted off a measurement, which a new text size puts out. On the charms it is
+  // the height the newest-charm card is held at so its arrows stay put under the cursor.
   if (key === "textSize") {
     if (up("ruthless")) fitRuthlessDoc();
+    else if (up("achievements")) renderAchievementsPage();
     else if (up("bonusplay") && isTrackRun()) snapTrackGrid();
     return;
   }
@@ -36017,8 +36027,14 @@ function renderGlossary() {
     (hidden ? `<span class="pl-index-rest">and ${hidden} more you haven't met yet</span>` : "") +
     `</nav>`;
   el.innerHTML = html;
-  glossLayoutKey = "";
-  layoutGlossary();
+  relayGlossary();
+}
+function relayGlossary() {
+  const lay = () => { glossLayoutKey = ""; layoutGlossary(); };
+  lay();
+  // Again once js/inkedge.js has pulled the fresh text onto its left edge, a frame from now: that
+  // moves the ends of the words some leaders are drawn to.
+  requestAnimationFrame(() => requestAnimationFrame(lay));
 }
 
 /* ---- the plate layout ----

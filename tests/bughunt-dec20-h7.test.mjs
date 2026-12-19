@@ -192,6 +192,9 @@ test('so close shows the line being written even when the word is only beside a 
   assert.equal(close.song.title, "Now That We Don't Talk");
   assert.ok(close.line?.split('\n').includes(typed), close.line);
   assert.match(close.line, /acid/);
+  // Printed in quotes the first time it is sung and bare the time it is beside the word.
+  box.setWord('miracle');
+  assert.match(box.c.soCloseLine('Come on, baby, with me').line, /miracle[^]*Come on, baby, with me/);
 });
 
 test('a title written out with a phone\'s curly quotes has its punctuation', () => {

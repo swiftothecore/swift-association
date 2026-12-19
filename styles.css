@@ -14816,6 +14816,9 @@
      over the page; here it is laid in the flow so the hint button can sit under it. */
   .pl-answer .input-area { position: relative; }
   .pl-answer .dropdown { position: relative; top: auto; left: auto; right: auto; margin-top: 14px; }
+  /* It is a drawing here, not a card opening. The plate is measured as it is laid, and partway
+     through the card's own entrance its word was written a line too high. */
+  .pl-answer .dropdown.show { animation: none; }
   .pl-answer .hint-btn { display: inline-block; margin-top: 22px; }
   /* plate iv: a challenge card under the shelf's token wallet */
   .pl-chall .chall-head { justify-content: flex-end; margin: 0 0 12px; }

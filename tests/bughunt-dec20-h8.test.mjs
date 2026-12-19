@@ -187,25 +187,45 @@ test("voiding Records takes the best Daily off the front page's ticket", () => {
   assert.equal(redrawn, 1);
 });
 
-/* ---------- "+N" on the results recap ---------- */
+/* ---------- Pages redrawn as they stand ---------- */
 
-// The recap with eight charms and six finds: what each count unfolds, and where the focus went.
-function recap(press, detail) {
-  let focused = null;
-  const thing = (id) => ({ dataset: { achievementId: id }, classList: classes(), addEventListener() {}, focus: () => { focused = id; }, remove() {} });
-  const counts = {};
-  for (const sel of ['.ach-chip--more', '.ach-names-more', '.found-chip--more']) {
-    counts[sel] = { matches: (s) => s === sel, remove() {}, addEventListener: (_, fn) => { counts[sel].click = fn; } };
-  }
-  const names = { innerHTML: '', querySelectorAll: () => ['n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8'].map(thing) };
-  const el = {
-    innerHTML: '', style: {}, classList: classes(), contains: () => true,
-    querySelector: (sel) => counts[sel] || (sel === '.ach-recap-names' ? names : null),
-    querySelectorAll: (sel) => (sel === '.ach-folded' ? [thing('c6'), thing('c7')] : sel === '.found-folded' ? [thing('f5')]
-      : sel === '.ach-chip--more, .ach-names-more' ? [counts['.ach-chip--more'], counts['.ach-names-more']] : []),
+test('a charm earned over the charm collection shows on it at once', () => {
+  const earnOn = (screen) => {
+    let drawn = 0;
+    lift(APP, 'unlock', { devNoLog: false, challengeRunActive: false, ACH_BY_ID: { poke: {} }, earnedAchievements: {}, newlyUnlocked: [], bonusEnded: false,
+      bonusGame: null, gameType: 'classic', dailySealHolding: false, dailyResultIsSealed: () => false, activeScreenName: () => screen,
+      renderAchievementsPage: () => { drawn++; } }).unlock('poke');
+    return drawn;
   };
-  lift(APP, 'renderResultRecap', { $: () => el, newlyUnlocked: ['a'], ACH_BY_ID: { a: { name: 'A', desc: '' } }, earnedAchievements: { a: '1' },
-    dailyResultIsSealed: () => false, foundRecapItems: () => [{}], ACH_RECAP_SHOWN: 5, ACH_NAMES_SHOWN: 3 }).renderResultRecap();
-  counts[press].click({ detail, currentTarget: counts[press] });
-  return focused;
-}
+  assert.equal(earnOn('achievements'), 1);
+  assert.equal(earnOn('start'), 0);
+});
+
+test('a new text size measures the newest-charm card again', () => {
+  let drawn = 0;
+  lift(APP, 'redrawUnderSettings', { screens: screensAt('achievements'), isTrackRun: () => false, SETTINGS_DRAWN_IN: new Set(),
+    renderAchievementsPage: () => { drawn++; } }).redrawUnderSettings('textSize');
+  assert.equal(drawn, 1);
+});
+
+test('the glossary is laid out again once its text has settled on its left edge', () => {
+  const frames = [];
+  let laid = 0;
+  const env = { $: () => ({}), screens: { glossary: { querySelector: () => null, classList: { contains: () => true } } }, GLOSS_PLATES: [], GLOSS_LOOSE: [], GLOSSARY: [],
+    POLAROIDS: [], loadKeepsakes: () => ({}), polaroidArtLoaded: true, glossLayoutKey: 'old', requestAnimationFrame: (fn) => frames.push(fn),
+    layoutGlossary: () => { if (env.glossLayoutKey === '') laid++; env.glossLayoutKey = 'laid'; } };
+  lift(APP, ['renderGlossary', 'relayGlossary'], env).renderGlossary();
+  assert.equal(laid, 1);
+  while (frames.length) frames.shift()();
+  assert.equal(laid, 2);
+});
+
+test('a setting that moves the glossary\'s words lays its pointers out again', () => {
+  let laid = 0;
+  const env = { screens: screensAt('glossary'), isTrackRun: () => false, SETTINGS_DRAWN_IN: new Set(), relayGlossary: () => { laid++; } };
+  const { redrawUnderSettings } = lift(APP, 'redrawUnderSettings', env);
+  redrawUnderSettings('textSize');
+  redrawUnderSettings('reduceMotion');
+  redrawUnderSettings('paperGrain');
+  assert.equal(laid, 2);
+});
