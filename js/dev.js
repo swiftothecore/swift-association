@@ -1126,14 +1126,20 @@ export function initDev(api) {
         btn("reset (teach again)", () => { api.typingHint.reset(); toast("typing hint reset"); }, "warn"))));
 
   // ---- Timer -----------------------------------------------------------------
-  let frozen = false;
+  // The button reads the clock rather than remembering its own last press: a page turned while
+  // frozen starts a clock of its own, and "unfreeze" then wound it back to the old page's.
   const freezeBtn = btn("freeze", () => {
-    if (!frozen) { if (api.timer.freeze()) { frozen = true; freezeBtn.textContent = "unfreeze"; freezeBtn.classList.add("on"); } }
-    else { api.timer.unfreeze(); frozen = false; freezeBtn.textContent = "freeze"; freezeBtn.classList.remove("on"); }
+    if (api.timer.frozen()) api.timer.unfreeze(); else api.timer.freeze();
+    showFrozen();
   });
+  const showFrozen = () => {
+    const on = api.timer.frozen();
+    freezeBtn.textContent = on ? "unfreeze" : "freeze";
+    freezeBtn.classList.toggle("on", on);
+  };
   body.append(section("timer",
     row(freezeBtn, btn("+5s", () => api.timer.add(5)), btn("−5s", () => api.timer.add(-5)),
-        btn("set 3s", () => api.timer.set(3)), btn("buzzer", () => api.timer.buzzer()), btn("disable", () => { api.timer.disable(); frozen = false; freezeBtn.textContent = "freeze"; freezeBtn.classList.remove("on"); }, "warn"))));
+        btn("set 3s", () => api.timer.set(3)), btn("buzzer", () => api.timer.buzzer()), btn("disable", () => { api.timer.disable(); showFrozen(); }, "warn"))));
 
   // ---- Sound -------------------------------------------------------------------
   // Audition buttons force each effect past the sound setting (api.sound.play).
@@ -1941,10 +1947,22 @@ export function initDev(api) {
   body.replaceChildren(filter, ...(quick ? [quick] : []), ...groupEls);
 
   // ---- live readout + toast --------------------------------------------------
+  // Half the tools above answer in this same strip. Painting the status over them every 600ms
+  // wiped an answer before it could be read, so one that landed since the last tick is left up
+  // for a few seconds (wrapped, since a report is longer than the strip) and the status waits.
+  let statusLine = readout.textContent, answerLine = null, answerUntil = 0;
   function tick() {
+    showFrozen();
+    const shown = readout.textContent;
+    if (shown !== statusLine && shown !== answerLine) { answerLine = shown; answerUntil = Date.now() + 8000; }
+    const answering = shown === answerLine && Date.now() < answerUntil;
+    readout.classList.toggle("dv-answer", answering);
+    if (answering) { renderRevealBox(); return; }
+    answerLine = null;
     const s = api.getState();
-    readout.textContent = `${s.screen} · r${s.round}/${s.total} · ${s.score}pt · ${s.mode}/${s.gameType} · ${s.era || "—"}` +
+    statusLine = `${s.screen} · r${s.round}/${s.total} · ${s.score}pt · ${s.mode}/${s.gameType} · ${s.era || "—"}` +
       (s.word ? ` · “${s.word}”` : "") + (s.devDate ? ` · date:${s.devDate}` : "") + (s.devNoLog ? " · NOLOG" : "");
+    readout.textContent = statusLine;
     renderRevealBox();
   }
   tick();
@@ -1984,6 +2002,7 @@ function injectStyles() {
     border-bottom: 1px solid #2c313c; cursor: default; }
   .dv-title { color: #7cd; font-weight: 700; white-space: nowrap; }
   .dv-readout { flex: 1; color: #8a93a3; font-size: 10px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dv-readout.dv-answer { white-space: normal; overflow-wrap: anywhere; max-height: 30vh; overflow-y: auto; color: #cdd3dc; }
   .dv-collapse { background: none; border: none; color: #8a93a3; cursor: pointer; font-size: 13px; padding: 0 2px; }
   #dev-panel.dv-min .dv-body { display: none; }
   #dev-panel.dv-min .dv-collapse { transform: rotate(-90deg); }

@@ -4,7 +4,7 @@
 // search returns exactly the lines the game would count as a match. Loads songs.json
 // itself and works off the structured `sections` (label + lines) so every hit knows
 // its section and per-section line number without re-parsing strings.
-import { escapeHtml, censorText, fuzzySubstringRatio, swappedNeighbours, versionFamilies } from "../js/util.js";
+import { escapeHtml, censorText, fuzzySubstringRatio, paperTextInk, swappedNeighbours, versionFamilies } from "../js/util.js";
 import "../js/credential-guard.js";
 import {
   boundedWordBody,
@@ -706,6 +706,17 @@ function hitHTML(h, flatMeta, album) {
   return `<div class="sx-hit${flatMeta ? " sx-hit-flat" : ""}"${dataAl}>${ann}<div class="sx-lines">${ctx(h.prev)}<div class="sx-main">${h.html}</div>${ctx(h.next)}</div></div>`;
 }
 
+// An album's song titles: its colour mixed 80/20 with the page's ink, as every studio album is
+// printed. A colour close to the paper's own value (the holiday ice by day, the colour-blind
+// palette's charcoal by night) came out too faint to read, so it takes more ink until it does.
+function songTitleInk(color, paper, ink) {
+  const rgb = (hex) => hex.slice(1).match(/../g).map((part) => parseInt(part, 16));
+  const mix = (a, b, share) => "#" + rgb(a)
+    .map((v, i) => Math.round(v * share + rgb(b)[i] * (1 - share)).toString(16).padStart(2, "0")).join("");
+  const album = /^#[0-9a-f]{6}$/i.test(color) ? color : "#999999";
+  return paperTextInk(mix(album, ink, 0.8), mix(album, paper, 0.08), ink, 2.7);   // on .sx-album-body's tint
+}
+
 function render(terms, groups) {
   // A new result state clears both the hidden albums and the bar's hover/lock
   // classes. Replacing only its spans would leave every new colour dimmed.
@@ -782,7 +793,7 @@ function render(terms, groups) {
             <span class="sx-song-count">${plural(g.hits.length, "line")}</span>
           </div>${hits}</div>`;
       }).join("");
-      return `<section id="sx-al-${i}" class="sx-album" data-album="${escapeHtml(al)}" style="--album:${color};--album-ink:${albumTabInk(color)}">
+      return `<section id="sx-al-${i}" class="sx-album" data-album="${escapeHtml(al)}" style="--album:${color};--album-ink:${albumTabInk(color)};--title-day:${songTitleInk(color, "#f5efe1", "#2b2722")};--title-night:${songTitleInk(color, "#2a241b", "#ece5d6")}">
         <span class="sx-album-rule" aria-hidden="true"></span>
         <div class="sx-album-tab"><span class="sx-album-era">${escapeHtml(al)}</span></div>
         <div class="sx-album-body">${songs}</div></section>`;
@@ -876,6 +887,9 @@ function init() {
     runSearch();
   });
   const input = $("q");
+  // The field is live before the lyrics have loaded, so a word typed while they came in is a
+  // search waiting to run. Only a link's own search takes its place.
+  if (!state.q && !state.terms.length) state.q = input.value;
   input.value = state.q;
   renderChips();
 
@@ -887,11 +901,19 @@ function init() {
   syncToggles();
 
   let t;
-  input.addEventListener("input", () => {
+  input.addEventListener("input", (e) => {
     trimming = input.value.trim().length < state.q.trim().length;
     state.q = input.value;
     updateClear();
     clearTimeout(t);
+    // A phone's keyboard hides which key was pressed, so its comma never reaches the keydown
+    // below and lands in the field instead. It commits the word from here.
+    if (!e.isComposing && /,\s*$/.test(input.value)) {
+      state.q = input.value = input.value.replace(/[,\s]+$/, "");
+      updateClear();
+      commitTerm();
+      return;
+    }
     t = setTimeout(runSearch, state.mode === "fuzzy" ? 220 : 120);
   });
   // Clear cross: wipe the live word and every committed chip, then hand focus back.
@@ -915,6 +937,8 @@ function init() {
   // Album rail: scroll to the chosen album's results block.
   $("rail").addEventListener("click", (e) => {
     const b = e.target.closest("button[data-al]");
+    // A locked album hides every other block, and a hidden block cannot be scrolled to.
+    if (b && pinnedAlbum) { pinnedAlbum = null; clearIsolate(); }
     if (b) document.getElementById("sx-al-" + b.dataset.al)?.scrollIntoView({ behavior: reducedMotion() ? "instant" : "smooth", block: "start" });
   });
 
@@ -993,7 +1017,7 @@ function init() {
   $("results").addEventListener("click", (e) => {
     const item = e.target.closest(".sx-recent-item");
     if (item) { applyRecent(item.dataset.terms); runSearch(); input.focus(); return; }
-    if (e.target.closest("#recentClear")) { clearRecent(); renderInitial(state.q.trim()); }
+    if (e.target.closest("#recentClear")) { clearRecent(); renderInitial(state.q.trim()); input.focus(); }
   });
 
   runSearch();

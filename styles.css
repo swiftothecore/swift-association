@@ -7335,7 +7335,9 @@
        ruthless    its own door, a stamp on the front page: that stamp's burnt orange
      Each cloth is its door's colour taken deep enough for pale foil to read on it, which is
      why the gold is an ochre. Cloth is a thing, not ink, so it keeps its colour at night. */
-  .end-row { display: flex; gap: 10px; padding: 3px 0 9px; container-type: inline-size; }
+  /* It wraps as the last resort: larger text on a narrow phone sends a key to a second row rather
+     than cutting its word short. */
+  .end-row { display: flex; flex-wrap: wrap; gap: 8px 10px; padding: 3px 0 9px; container-type: inline-size; }
   .end-row[data-family="notebook"]   { --cloth: #93680c; }
   .end-row[data-family="challenges"] { --cloth: #8e2a25; }
   .end-row[data-family="bonus"]      { --cloth: #1f6a52; }
@@ -7400,6 +7402,10 @@
   }
   @container (max-width: 340px) {
     .end-key, .end-row-n3 .end-key { font-size: calc(11.5px + var(--text-size-adjust)); letter-spacing: 0.9px; }
+  }
+  /* The narrowest phones: the three keys give up padding before a word. */
+  @container (max-width: 280px) {
+    .end-row-n3 .end-key-face, .end-row-n3 .end-key.is-again .end-key-face { padding: 0 4px; }
   }
   /* Night. The cloth keeps its colour; the linen comes down a step so it is not the brightest
      thing on a dark page, and the shadow has to be darker than the page to fall on it. */
@@ -11631,7 +11637,7 @@
   .hint-chip {
     display: inline-block; padding: 0 8px; border-radius: 10px;
     font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); letter-spacing: 0.5px; text-transform: uppercase;
-    color: #fffdf6; background: var(--chip, var(--bead)); vertical-align: middle;
+    color: var(--chip-ink, #fffdf6); background: var(--chip, var(--bead)); vertical-align: middle;
   }
   .hint-line {
     font-family: var(--hand); font-size: calc(24px + var(--text-size-adjust)); color: var(--ink); line-height: 1.3;
@@ -18555,6 +18561,9 @@
     transition: color 0.14s ease, opacity 0.14s ease, border-color 0.14s ease;
   }
   .bp-title-src:hover { color: #7a3d59; opacity: 1; border-bottom-color: rgba(168, 87, 122, 0.5); }
+  /* At night the plum sinks into the plate's dark stock, so both take the rose the Records
+     signature's title takes there. */
+  :root[data-theme="dark"] :is(.bp-title-nm, .bp-title-src:not(.armed):hover) { color: #d79ab9; }
   .bp-title-src:focus-visible { outline: 2px solid var(--ink-accent); outline-offset: 3px; }
   .bp-title-src.armed { color: var(--margin); opacity: 1; font-weight: 700; border-bottom-color: transparent; }
   .np-hint {
@@ -18668,7 +18677,7 @@
   .danger-led { border: 1.5px solid var(--led-frame); border-radius: 3px; overflow: hidden; }
   .led-row {
     position: relative; width: 100%; margin: 0; padding: 0;
-    display: grid; grid-template-columns: minmax(0, 1fr) 132px 66px; align-items: center;
+    display: grid; grid-template-columns: minmax(0, 1fr) 168px 66px; align-items: center;
     background: transparent; border: none; border-bottom: 1px solid var(--led-rule);
     border-radius: 0; cursor: pointer; text-align: left;
   }
@@ -18680,7 +18689,8 @@
   /* the ledger's vertical rules, which are what make it read as columns not a list */
   .led-count {
     font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); color: var(--ink-soft); text-align: right;
-    padding: 7px 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    /* a long figure takes a second row: cut short, it hides what the line is about to void */
+    padding: 7px 10px; overflow-wrap: anywhere;
     border-left: 1px solid var(--led-rule); border-right: 1px solid var(--led-rule);
   }
   /* the void column reads like a pre-printed ledger heading and is always visible:

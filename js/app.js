@@ -560,6 +560,14 @@ function animScale() { return settings.animSpeed === "instant" ? 0 : settings.an
 // The active album→colour palette (colour-blind variant when that setting is on).
 function albumPalette() { return settings.colorBlindAlbums ? CB_ALBUM_COLORS : ALBUM_COLORS; }
 function albumColor(name) { return albumPalette()[name] || null; }
+// An album's chip: its colour, and the lettering that reads on it. Cream, as the chip has always
+// been printed, unless the stock is too pale to hold it (the holiday ice, or the colour-blind palette's sand).
+function albumChipStyle(name) {
+  const color = albumColor(name);
+  if (!color) return "--chip:var(--bead)";
+  const cream = "#fffdf6", ink = "#2b2722";
+  return `--chip:${color};--chip-ink:${paperTextInk(cream, color, ink, 2.3) === cream ? cream : ink}`;
+}
 
 // Push the settings that are realised via CSS onto <body> data-attributes, and
 // keep the easter-egg / motion code paths reading the live `settings` object.
@@ -20714,9 +20722,8 @@ function useHint() {
   if (hintTier >= 1) {
     const n = songCount(currentSongs);
     const album = roundHintSong.album || "";
-    const color = albumColor(album) || "var(--bead)";
     const chip = album && !albumHintLadder()
-      ? ` · one's from <span class="hint-chip" style="--chip:${color}">${escapeHtml(album)}</span>`
+      ? ` · one's from <span class="hint-chip" style="${albumChipStyle(album)}">${escapeHtml(album)}</span>`
       : "";
     tiers.push(`<p class="hint-tier">in <b>${n}</b> song${n === 1 ? "" : "s"}${chip}</p>`);
   }
@@ -26473,7 +26480,7 @@ function showPathFork(forkRound) {
       `<h3 class="chall-path-title">home turf</h3>` +
       `<p class="chall-path-sub">pick an album: the rest of the words come from its songs. answers from any album still count</p>` +
       `<div class="chall-path-albums">` +
-      albums.map((a) => `<button class="hint-chip cpa-album" style="--chip:${albumColor(a) || "var(--bead)"}" data-album="${escapeHtml(a)}">${escapeHtml(a)}</button>`).join("") +
+      albums.map((a) => `<button class="hint-chip cpa-album" style="${albumChipStyle(a)}" data-album="${escapeHtml(a)}">${escapeHtml(a)}</button>`).join("") +
       `</div><button class="cpa-back" type="button">back</button></div>`;
     ov.querySelectorAll("[data-album]").forEach((b) => b.addEventListener("click", () => take(PERK_BY_ID.turf, b.dataset.album), { once: true }));
     ov.querySelector(".cpa-back").addEventListener("click", showOffer, { once: true });
@@ -27714,6 +27721,7 @@ function pathClockBonus() {
 }
 function startTimer(resume, resumeTotal, revolveDelay) {
   clearTimer();
+  devFrozenRemaining = null;   // a new clock is running, so a freeze left on the last page is over
   const fill = $("timerFill");
   const label = $("timerLabel");
   // Choose Your Path's clock perks (and Devil's Path's clock curses) move the page's seconds,
@@ -37943,7 +37951,7 @@ function buildDevApi() {
       },
     },
     // Timer
-    timer: { freeze: devTimerFreeze, unfreeze: devTimerUnfreeze, add: devTimerAdd,
+    timer: { frozen: () => devFrozenRemaining != null, freeze: devTimerFreeze, unfreeze: devTimerUnfreeze, add: devTimerAdd,
              set: devTimerSet, disable: devTimerDisable, buzzer: devAnswerAtBuzzer },
     // Sound (sample palette): play() forces the effect even while the setting
     // is off, so the palette can be auditioned; all() walks every sound in turn.

@@ -460,7 +460,7 @@ body::before {
 .sx-song-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; padding-bottom: 2px;
   border-bottom: 1px solid color-mix(in srgb, var(--album) 24%, #e3d9c2); }
 .sx-song-title { font-family: var(--hand); font-size: calc(23px + var(--text-size-adjust)); line-height: 1.1;
-  color: color-mix(in srgb, var(--album) 80%, var(--ink)); }
+  color: var(--title-day, color-mix(in srgb, var(--album) 80%, var(--ink))); }
 .sx-song-count { font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); color: var(--ink-faint); margin-left: auto; }
 
 /* a single hit — section jotted in the margin (hand), line number in typewriter */
@@ -556,6 +556,10 @@ body::before {
   .sx-filter select { width: 100%; font-size: max(16px, calc(14px + var(--text-size-adjust))); }
   #q { font-size: calc(28px + var(--text-size-adjust)); }
   .sx-hit { grid-template-columns: 42px minmax(0, 1fr); gap: 7px; }
+}
+/* On the narrowest phones "and another word…" is wider than the field, and lost its last letters. */
+@media (max-width: 350px) {
+  #q::placeholder { font-size: calc(22px + var(--text-size-adjust)); }
 }
 
 /* =========================================================
@@ -719,8 +723,13 @@ body::before {
    with the theme, so the mix self-corrects. Measured across the twelve it lands at 3.0–6.8:1
    on dark paper against 3.2–7.9:1 on cream — the same spread, with the weak end simply moving
    from the pale albums to the dark ones. Do not "fix" this by lifting the album share.
+   Colours outside that spread (the holiday ice, some of the colour-blind palette) take more
+   ink instead, worked out per theme by songTitleInk in search.js.
    The one member of that family that cannot self-correct is the song rule, which mixes into a
    hardcoded cream instead of a token. */
+:root[data-theme="dark"] .sx-song-title {
+  color: var(--title-night, color-mix(in srgb, var(--album) 80%, var(--ink)));
+}
 :root[data-theme="dark"] .sx-song-head {
   border-bottom-color: color-mix(in srgb, var(--album) 24%, #4a4238);
 }
