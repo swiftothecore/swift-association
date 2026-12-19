@@ -12284,7 +12284,7 @@
   .more-songs-next:hover:not(:disabled) { color: var(--ink); }
   .more-songs-next:disabled { opacity: 0.58; cursor: default; }
   .more-songs-all {
-    gap: 0.5em; margin-top: 1px;
+    gap: 0.5em; margin-top: 1px; text-wrap: balance;
   }
   .more-songs-all:hover { color: var(--ink); }
 

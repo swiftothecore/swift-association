@@ -107,7 +107,7 @@ test("blood moonlit's description names the five o'clock cut-off the trigger enf
   assert.match(how, /5am|five/);
 });
 
-/* ---------- "N more songs beyond this page" counts songs, not pressings ---------- */
+/* ---------- The searcher link counts songs, not pressings ---------- */
 
 test("the searcher link counts a second pressing of a listed song as no extra song", () => {
   const karma = { title: "Karma", album: "Midnights" };
@@ -119,11 +119,13 @@ test("the searcher link counts a second pressing of a listed song as no extra so
     moreSongsAllowed: () => true, MORE_EXAMPLES_BATCH: 3, MORE_CHEV: "", CTA_ARROW: "",
     nextLyricRevealId: () => "id", moreSongRow: () => "<li></li>", activeCorpus: "taylor",
     titleProofActive: () => false, effectiveStrict: () => false, escapeHtml, URLSearchParams,
+    gameType: "classic", currentSongs: [karma], currentLyricSongs: [karma],
     songsContainingWord: () => [karma, remix, other, otherAcoustic],
   });
-  vm.runInContext(source("moreSongsBlock"), ctx);
-  const html = vm.runInContext("moreSongsBlock([karma], [], 'word')", Object.assign(ctx, { karma }));
-  assert.match(html, /1 more song with/);
+  for (const name of ["moreSongsBlock", "moreSongsLabel", "songExclusionReason", "oneVersionEach"])
+    vm.runInContext(source(name), ctx);
+  const html = ctx.moreSongsBlock([karma], [], "mastermind");
+  assert.match(html, /1 more song with “mastermind” \(word in the title\)/);
 });
 
 /* ---------- Correct the Slip keeps the line's punctuation round the struck word ---------- */

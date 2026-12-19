@@ -23601,19 +23601,26 @@ function buildWildcardConstraints() {
   const albums = [...new Set(currentSongs.map((s) => s.album).filter(Boolean))];
   const album = albums.length ? shuffle(albums.slice())[0] : null;
   const cons = [
-    { id: "oneword",   label: "only one-word titles",            accepts: (s) => words(s) === 1 },
-    { id: "twoword",   label: "only two-word titles",            accepts: (s) => words(s) === 2 },
-    { id: "long",      label: "only titles of 3+ words",         accepts: (s) => words(s) >= 3 },
-    { id: "vowel",     label: "title must start with a vowel",   accepts: (s) => isVowel(firstCh(s)) },
-    { id: "consonant", label: "title must start with a consonant", accepts: (s) => { const c = firstCh(s); return !!c && !isVowel(c); } },
-    { id: "notitle",   label: "the word can't be in the title",  accepts: (s) => !rx.test(s._wordTitle ?? s.title) },
-    { id: "titleword", label: "the word must be in the title",   accepts: (s) => rx.test(s._wordTitle ?? s.title) },
+    { id: "oneword", label: "only one-word titles", excluded: "without a one-word title",
+      accepts: (s) => words(s) === 1 },
+    { id: "twoword", label: "only two-word titles", excluded: "without a two-word title",
+      accepts: (s) => words(s) === 2 },
+    { id: "long", label: "only titles of 3+ words", excluded: "with fewer than three words in the title",
+      accepts: (s) => words(s) >= 3 },
+    { id: "vowel", label: "title must start with a vowel", excluded: "without an initial vowel",
+      accepts: (s) => isVowel(firstCh(s)) },
+    { id: "consonant", label: "title must start with a consonant", excluded: "without an initial consonant",
+      accepts: (s) => { const c = firstCh(s); return !!c && !isVowel(c); } },
+    { id: "notitle", label: "the word can't be in the title", excluded: "with the word in the title",
+      accepts: (s) => !rx.test(s._wordTitle ?? s.title) },
+    { id: "titleword", label: "the word must be in the title", excluded: "without the word in the title",
+      accepts: (s) => rx.test(s._wordTitle ?? s.title) },
     { id: "vanish",    label: "the word vanishes",               accepts: null,
       display: (w) => { scheduleVanish(w, 1500); } },
     { id: "scramble",  label: "the word is jumbled",              accepts: null, instant: true,
       display: (w) => renderWordFx(w, currentWord, 1) },
   ];
-  if (album) cons.push({ id: "album", label: `only from ${album}`, accepts: (s) => s.album === album });
+  if (album) cons.push({ id: "album", label: `only from ${album}`, excluded: `not on ${album}`, accepts: (s) => s.album === album });
   return cons;
 }
 // Fuse two sub-rules into one constraint object shaped exactly like a single rule, so every
@@ -23626,6 +23633,7 @@ function fuseWildcard(a, b) {
   return {
     id: `${a.id}+${b.id}`,
     label: `${a.label} · and · ${b.label}`,
+    parts: [a, b],   // the verdict can say which half actually kept songs out
     accepts: both ? (s) => a.accepts(s) && b.accepts(s) : (a.accepts || b.accepts || null),
     // At most one half carries a gimmick (see wildcardPairs), so `instant` is unambiguous:
     // it belongs to that half. Stacking an instant and a timed gimmick would start the
@@ -26587,20 +26595,23 @@ function pickDevilAlbum(exclude) {
   const opts = STUDIO_ALBUMS.filter((a) => (albumWordMap[a] || []).length && !banned.includes(a));
   return opts.length ? shuffle(opts.slice())[0] : null;
 }
-// Whether a song clears the active answer-restriction curses (No Giveaways is handled
-// upstream by effectiveNoTitle). Shared by advanceRound's narrowing, the dropdown gate,
-// the per-answer soft-reject and pickWord's winnability guard.
+// The curse that bars a song, shared by the answer pool, dropdown, word picker, rejection
+// and verdict. No Giveaways is handled upstream by effectiveNoTitle.
+function devilSongRestriction(song) {
+  if (devilShortOnly && titleWordCount(song.title) > 2) return "short";
+  if (devilBannedAlbums.includes(song.album)) return "album";
+  if (devilBannedInitials.length && devilBannedInitials.includes(firstAlphaLetter(song.title))) return "initials";
+  return null;
+}
 function devilAllowsSong(song) {
-  if (devilShortOnly && titleWordCount(song.title) > 2) return false;
-  if (devilBannedAlbums.includes(song.album)) return false;
-  if (devilBannedInitials.length && devilBannedInitials.includes(firstAlphaLetter(song.title))) return false;
-  return true;
+  return !devilSongRestriction(song);
 }
 // Soft-reject a curse-breaking pick with a message naming the curse it broke.
 function rejectDevil(song) {
-  if (devilShortOnly && titleWordCount(song.title) > 2) {
+  const restriction = devilSongRestriction(song);
+  if (restriction === "short") {
     softRejectFlash(`too long: one- or two-word titles only`);
-  } else if (devilBannedAlbums.includes(song.album)) {
+  } else if (restriction === "album") {
     softRejectFlash(`<b>${escapeHtml(song.album)}</b> is off-limits`);
   } else {
     softRejectFlash(`no titles starting with <b>${escapeHtml(firstAlphaLetter(song.title))}</b>`);
@@ -31280,6 +31291,54 @@ function moreSongRow(song, word, index, initial) {
       `</div>${proof}</div></li>`;
 }
 
+// Give each omitted song one reason, even when it fails two rules. In Album Focus the title
+// rule only needs explaining for songs on the chosen album, just like renderExcludedNote.
+function songExclusionReason(song) {
+  if (gameType === "album" && song.album !== focusAlbum) return `not on ${focusAlbum}`;
+  // currentLyricSongs has already cleared the title rule, before any challenge restrictions.
+  if (!currentLyricSongs.includes(song)) return "with the word in the title";
+  const rule = gameType === "challenge" && currentChallenge?.rule;
+  if (rule === "setlist") return `not on ${tourSetlist[round - 1]}`;
+  if (rule === "chain") {
+    // A correct answer has already moved chainLetter on. Every legal title still carries
+    // the letter this page asked for, and a free link never leaves any songs out.
+    return `title doesn't start with ${firstAlphaLetter(currentSongs[0].title)}`;
+  }
+  if (rule === "shorttitle") return maxTitleWordsNow() === 1
+    ? "with more than one word in the title" : "with more than two words in the title";
+  if (rule === "devil") {
+    const restriction = devilSongRestriction(song);
+    if (restriction === "short") return "with more than two words in the title";
+    if (restriction === "album") return `from the blocked album ${song.album}`;
+    if (restriction === "initials") return `with a title starting with ${devilBannedInitials.join(" or ")}`;
+  }
+  if (rule === "wildcard") {
+    const failed = (roundWildcard.parts || [roundWildcard]).find((part) => part.accepts && !part.accepts(song));
+    if (failed) return failed.excluded;
+  }
+  return "outside this page’s rules";
+}
+
+function moreSongsLabel(word) {
+  // Compare against the whole answer pool. On a partly solved multi-answer page the player
+  // has already named songs that are absent from both the examples and the expansion.
+  const allowed = new Set(currentSongs.map((s) => s._family || s));
+  const missing = oneVersionEach(songsContainingWord(word, effectiveStrict())
+    .filter((s) => !allowed.has(s._family || s)));
+  if (!missing.length) return "";
+  const counts = new Map();
+  for (const song of missing) {
+    const reason = songExclusionReason(song);
+    counts.set(reason, (counts.get(reason) || 0) + 1);
+  }
+  // A lone reason reads as a note ("word in the title"). Keep the preposition after a
+  // number in a breakdown ("5 not on Red · 1 with the word in the title").
+  const why = [...counts].map(([reason, n]) => counts.size === 1
+    ? reason.replace(/^with (?:the |a )?/, "")
+    : `${n} ${reason}`).join(" · ");
+  return `${missing.length} more song${missing.length === 1 ? "" : "s"} with “${word}” (${why})`;
+}
+
 /* The rest of the already-narrowed answer pool. The first batch opens with the fold; every
    further press reveals another batch until the exact pool is exhausted. Each row carries its
    own lyric proof, so the list teaches where the word lives rather than becoming a title index. */
@@ -31305,17 +31364,11 @@ function moreSongsBlock(pool, shown, word) {
   // unscoped page the list already IS the catalogue and the link would only repeat it.
   let searcher = "";
   if (activeCorpus === "taylor" && word && !titleProofActive()) {
-    // Counted by song, not by title, the way songCount counts: "Karma (Remix)" beside a listed
-    // Karma is not one more song with the word, and two pressings of an unlisted one are one.
-    const family = (song) => (song._family || song).title;
-    const listed = new Set([...(pool || []), ...(shown || [])].map(family));
-    const unseen = new Set(songsContainingWord(word, effectiveStrict())
-      .map(family).filter((title) => !listed.has(title))).size;
-    if (unseen) {
+    const label = escapeHtml(moreSongsLabel(word));
+    if (label) {
       // `term`, not `q`: q is the legacy space-separated form, which splits "New York" into
       // two words searched apart and loses the searcher's "play this word" link.
       const hash = new URLSearchParams({ term: word, mode: effectiveStrict() ? "exact" : "stem", view: "grouped" });
-      const label = `${unseen} more song${unseen === 1 ? "" : "s"} with “${escapeHtml(word)}” beyond this page`;
       searcher = `<a class="more-songs-all" href="search/#${hash.toString()}" target="_blank" rel="noopener"` +
         ` aria-label="${label}, in Swift to the Lyric">` +
         `<span class="cta-run">${label}${CTA_ARROW}</span></a>`;
