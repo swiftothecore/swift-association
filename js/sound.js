@@ -84,18 +84,20 @@ function ensureCtx() {
 // or the lock screen took: it is not "suspended", and nothing woke it, so the sound never came back.
 const asleep = (c) => c.state !== "running" && c.state !== "closed";
 
-// Resume a suspended context on the player's next gesture (autoplay policy).
+// Resume a suspended context on the player's next gesture (autoplay policy). A finger going down
+// is not a gesture the policy accepts, only the same finger coming up, so both ends of a tap are
+// heard and the listeners stay until the context is really running.
+const PRIME_EVENTS = ["pointerdown", "pointerup", "touchend", "keydown"];
 function bindPrime() {
   if (primeBound) return;
   primeBound = true;
+  const done = () => PRIME_EVENTS.forEach((t) => window.removeEventListener(t, prime));
   const prime = () => {
     const c = ensureCtx();
-    if (c && asleep(c)) c.resume().catch(() => {});
-    window.removeEventListener("pointerdown", prime);
-    window.removeEventListener("keydown", prime);
+    if (!c || !asleep(c)) { done(); return; }
+    c.resume().then(() => { if (!asleep(c)) done(); }).catch(() => {});
   };
-  window.addEventListener("pointerdown", prime, { passive: true });
-  window.addEventListener("keydown", prime);
+  PRIME_EVENTS.forEach((t) => window.addEventListener(t, prime, { passive: true }));
 }
 
 function loadBuffer(name) {

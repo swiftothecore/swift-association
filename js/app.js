@@ -16562,7 +16562,9 @@ function renderBraceletDetails(results, albums, opts) {
   setBraceletMemoryOpen(false);
 }
 
+let finishedStrand = null;   // what the results strand was last drawn from, to draw it again (recolourFinishedBracelet)
 function renderFinishedBracelet(results, albums, opts = {}) {
+  finishedStrand = { results, albums, opts };
   if (gameType !== "daily") removeTradeTag();
   const resolved = braceletRenderOptions(results, opts);
   const el = $("resultBracelet");
@@ -16579,6 +16581,13 @@ function renderFinishedBracelet(results, albums, opts = {}) {
   postmarkAt = opts.postmarkAt !== undefined ? opts.postmarkAt : new Date();
   applyAgainBtnLabel();
   return resolved;
+}
+// The colour-blind palette switched over a results page: the same strand, strung in the new colours
+// and still dated when it was.
+function recolourFinishedBracelet() {
+  if (!finishedStrand || !finishedStrand.opts.colors) return;
+  const { results, albums, opts } = finishedStrand;
+  renderFinishedBracelet(results, albums, { ...opts, colors: albumPalette(), postmarkAt });
 }
 
 // ---- Bracelet-as-PNG keepsake ----
@@ -33248,7 +33257,7 @@ function wireInput() {
   // Composition Enter confirms an IME word, it does not submit the page.
   document.addEventListener("keydown", (e) => {
     if (settingsPauseActive && e.target.matches("#songInput, #bonusInput")) { e.preventDefault(); e.stopImmediatePropagation(); return; }
-    if ((e.isComposing || e.keyCode === 229) && e.target.matches("#songInput, #bonusInput")) e.stopImmediatePropagation();
+    if ((e.isComposing || e.keyCode === 229) && e.target.matches("#songInput, #bonusInput, #nameInput, #fmNameInput")) e.stopImmediatePropagation();
   }, true);
   window.visualViewport?.addEventListener("resize", refreshAnswerViewport);
   window.visualViewport?.addEventListener("scroll", refreshAnswerViewport);
@@ -34235,7 +34244,10 @@ function redrawUnderSettings(key) {
     if (up("start")) { renderDailyButtonState(); renderAnniversaryNote(); }
     else if (up("game")) { if (!roundLocked) renderBracelet(); renderDayTape(); }
   }
-  if (up("results")) applyAgainBtnLabel();            // the postmark tells the time the run finished
+  if (up("results")) {
+    if (key === "colorBlindAlbums") recolourFinishedBracelet();
+    else applyAgainBtnLabel();                        // the postmark tells the time the run finished
+  }
   else if (up("records")) renderRecordsPage(takesShown);   // as many takes as were already on the page
   else if (up("songbook")) renderSongbook();
   else if (up("achievements")) renderAchievementsPage();
@@ -34429,13 +34441,21 @@ function performDanger(which) {
     applySettings();
     if (sealWasOn && !settings.hideDailyScore) releaseDailySeal(revealHeld);
   }
-  // The Daily ticket on the front page prints the day's result, its streak and its seal, and
-  // refreshStartBoard below only redraws the best line beside it.
-  if (which === "daily") renderDailyButtonState();
+  // The Daily ticket on the front page prints the day's result, its streak, its seal and the best
+  // Daily the run log holds, and refreshStartBoard below only redraws the best line beside it.
+  if (which === "daily" || which === "hof") renderDailyButtonState();
   // A page open under the modal is redrawn off what is left, not left showing the voided data.
   // Stats holds the B-sides' verse bonus, Catalogue the count on the charms page's quest card, and
   // the Daily (or a seal lifted with Settings) what both the songbook and that card keep covered.
   if (["hof", "stats", "daily", "settings"].includes(which) && screens.records.classList.contains("active")) renderRecordsPage(takesShown);
+  // So is a finished run's results page: the best it prints, and the charms it lists as just earned.
+  if (screens.results.classList.contains("active")) {
+    if (which === "hof" && $("resultPodium").querySelector(".best-line")) {
+      renderBestLine($("resultPodium"), boardMode());
+      hideNewBestBanner();
+    }
+    if (which === "ach") renderResultRecap();
+  }
   if (["tally", "daily", "settings"].includes(which)) {
     if (screens.songbook.classList.contains("active")) renderSongbook();
     if (screens.achievements.classList.contains("active")) renderAchievementsPage();
@@ -34446,6 +34466,9 @@ function performDanger(which) {
     if (screens.mastery.classList.contains("active")) renderMasteryPage();
     if (screens.inktray.classList.contains("active")) renderInkTrayPage();
     if (screens.albumfocus.classList.contains("active")) renderAlbumFocusPage();
+    if (screens.albumdetail.classList.contains("active") && afSelectedAlbum) renderAlbumDetail(afSelectedAlbum);
+    if (screens.results.classList.contains("active")) recolourFinishedBracelet();
+    refreshDateSurfaces();   // the time zone went back to Auto with the rest, which can move the day
   }
   refreshStartBoard();
   renderSettingsBody();   // clears armed states and re-reads any reset data
@@ -35022,7 +35045,9 @@ function fmSet(k, v, { soon = false } = {}) {
 /* A comb commits on blur, and the blur is usually the press on whatever is clicked next. Redrawing
    the form there and then swaps that control out from under the pointer, so its click lands on
    nothing: type 20 pages, click Rare, and Rare is never filled in. While a button is held the
-   redraw waits for it to come up, and is dropped if the click has redrawn the form itself. */
+   redraw waits for it to come up, and is dropped if the click has redrawn the form itself. A Tab
+   out of the box is the same story: the change is told before the focus has landed on the next
+   control, so the redraw waits for it to land and hands it on. */
 let fmRenders = 0;
 let fmPointerHeld = false;
 document.addEventListener("pointerdown", () => { fmPointerHeld = true; }, true);
@@ -35030,7 +35055,7 @@ for (const t of ["pointerup", "pointercancel"]) document.addEventListener(t, () 
 function fmRedrawSoon() {
   const at = fmRenders;
   const go = () => { if (fmRenders === at && $("customModal").classList.contains("open")) renderCustomModalBody(); };
-  if (!fmPointerHeld) { go(); return; }
+  if (!fmPointerHeld) { setTimeout(go, 0); return; }
   let done = false;
   const up = () => { if (done) return; done = true; setTimeout(go, 0); };
   window.addEventListener("pointerup", up, { once: true });
@@ -35224,8 +35249,11 @@ function wireCustomModalBody() {
       fmSet(k, Math.max(Number(inp.dataset.min), Math.min(Number(inp.dataset.max), Number(inp.value))), { soon: true });
     });
     inp.addEventListener("keydown", (e) => {
-      if (e.key === "Enter") { e.preventDefault(); inp.blur(); }
-      else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); renderCustomModalBody(); }
+      // Out and straight back in: leaving is what commits the number, and the box keeps the focus.
+      if (e.key === "Enter") { e.preventDefault(); inp.blur(); inp.focus({ preventScroll: true }); }
+      // Put back first: a browser that tells a field it has changed as the redraw takes it away
+      // would file the number being cancelled, under a form still showing the old one.
+      else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); inp.value = inp.defaultValue; renderCustomModalBody(); }
     });
   });
 
@@ -35476,6 +35504,8 @@ function openGlossNote(term, viaKey = false) {
   const head = sk ? sk.name : g.term, body = sk ? sk.blurb : glossaryDefn(slug);
   if (glossNoteFor === term) { closeGlossNote(); return; }
   closeGlossNote();
+  // A note on a verdict is reading like any other there, and turning the page would take it away.
+  if (term.closest("#feedback, #bonusFeedback")) pauseAutoAdvanceForReading();
   const n = document.createElement("div");
   n.className = "gloss-note";
   n.setAttribute("role", "dialog");
@@ -35559,9 +35589,10 @@ function glossLifted(id) {
   // part of the card it happens to be stuck to.
   for (const t of n.querySelectorAll(".nav-tape")) t.remove();
   const html = n.outerHTML.replace(/<!--[\s\S]*?-->/g, "");
-  const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((m) => m[1]));
+  // A leading space, or the id in data-flip-id gets the suffix too and the card loses its colour.
+  const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
   const k = ++glossLiftSeq;
-  return ids.size ? html.replace(/(\bid="|url\(#|href="#)([^")]+)/g, (m, pre, x) => ids.has(x) ? `${pre}${x}--gl${k}` : m) : html;
+  return ids.size ? html.replace(/(\sid="|url\(#|href="#)([^")]+)/g, (m, pre, x) => ids.has(x) ? `${pre}${x}--gl${k}` : m) : html;
 }
 
 // Targets that are not simply an element. A pony bead is a stack of same-sized rounded rects

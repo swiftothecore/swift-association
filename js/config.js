@@ -4760,7 +4760,7 @@ export const ACHIEVEMENTS = [
      METRICS_KEY so progress survives a reload and an interrupted unlock can be backfilled. */
   { id: "tap-desk-mug-1000-times", name: "The Thousandth Cup", desc: "Tap the coffee on the desk 1,000 times", tier: 2, secret: true, icon: "cuprings" },
   { id: "play-easy-3-times-in-row",   name: "Safe & Sound",     desc: "Play Easy three times in a row",       secret: false, icon: "lantern", sitting: true, earn: { cat: "difficulty", diff: "easy" } },
-  { id: "beat-personal-best-score",          name: "R-E-V-E-N-G-E",    desc: "Beat your own best score on any board", secret: false, icon: "megaphone", sitting: true, earn: { cat: "difficulty", beat: true } },
+  { id: "beat-personal-best-score",          name: "R-E-V-E-N-G-E",    desc: "Beat your own best score in Classic or Infinite, without hints", secret: false, icon: "megaphone", sitting: true, earn: { cat: "difficulty", beat: true } },
   { id: "perfect-13-every-mode",       name: "Every Version Of Yourself", desc: "Score a perfect 13/13 on Easy, Normal, Hard and Ultra", tier: 3, secret: false, icon: "mirrorball" },
   { id: "streak-3-rare-words-no-ultra",         name: "Diamonds Are Forever", desc: "3 rare words right in a row (no Ultra)", secret: false, icon: "diamond", sitting: true, earn: { cat: "difficulty", rare: true } },
   { id: "win-fuzzy-lyric-match",        name: "Wordsmith",        desc: "Win a round on a fuzzy lyric match",    secret: false, icon: "anvil", sitting: true, earn: { cat: "difficulty", diff: "lyricist" } },
@@ -5827,7 +5827,7 @@ export const GLOSSARY = [
   { term: "lens", slug: "lens", seen: "ruthlessPlayed", also: ["run"],
     defn: "In the Ruthless Game, the part of the song you are shown: the whole thing from the top, or one named section. Each lens keeps its own best time." },
   { term: "mastery", slug: "mastery", seen: "always", also: ["skill", "trinket"],
-    defn: `The reward ladder your five skills climb together. Until it opens, its count is your five skill levels added up, and it opens at ${MASTERY_GATE}. It's what unlocks the things you get to choose: your pen, your paper, your trinket, your title.` },
+    defn: `The reward ladder your five skills climb together. Until it opens, its count is your five skill levels added up, and it opens at ${MASTERY_GATE}. It's what unlocks the things you get to choose: your tape, your paper, your trinket, your title.` },
   { term: "page", slug: "page", seen: "always", also: ["run"],
     defn: "One word, and your answer to it. The whole game is counted in pages: a run is usually thirteen, and your score is how many you named." },
   { term: "page mark", slug: "page-mark", seen: "always", also: ["rule-mark"],
