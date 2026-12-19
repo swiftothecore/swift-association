@@ -69,6 +69,9 @@
 html, body { margin: 0; }
 /* Keep the desk from sliding sideways or bouncing past the page edges, as in the game. */
 html { overflow-x: clip; overscroll-behavior: none; }
+/* And on the body, whose edge is the screen's: clipping the root alone still counts what runs past
+   it, and December's snow runs 4px past a phone's full-width sheet, so the page could be dragged. */
+body { position: relative; overflow-x: clip; }
 
 body {
   /* Light blonde-oak desk, the exact same vertically seamless 1600x1600 SVG tile the

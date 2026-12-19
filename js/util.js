@@ -144,6 +144,9 @@ export function normalizeLyric(s, { keepApostrophes = false } = {}) {
     // break a sung phrase that crosses into that line, which is why this stays as a backstop.
     .replace(/[\u200b-\u200d\ufeff]/g, "")
     .toLowerCase()
+    // Accents fold away here as they do in a title, so "deja vu" sings déjà vu. Kept, each one
+    // was a letter typed wrong: the verdict forgave it as a slip and the gauge sat dark.
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[’‘]/g, "'")
     .replace(/\$/g, "s")
     .replace(/[&+]/g, "and")

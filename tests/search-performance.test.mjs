@@ -36,14 +36,16 @@ test('prepared search preserves complete hits, highlighting, section labels and 
     { label: 'Chorus', lines: ["LOVE, love, loving & <love>!", "babe baby babes", "star stared starry", "could've could’ve could‘ve", 'café cafe İSTANBUL', 'New York, New York', 'love is love'] },
     { label: 'Chorus', lines: ['you love love you', '', 'lvoe love'] },
   ] };
-  const corpus = [...songs, edgeSong];
+  // The oracle predates accent folding, so it is asked the same question with the accents off.
+  const folded = (value) => JSON.parse(JSON.stringify(value).replace(/[À-ÿ]/g, (c) => c.normalize('NFD')[0]));
+  const corpus = [...songs, edgeSong].map((song) => [song, folded(song)]);
   probes.push({ terms: ['café'], section: 'any', pos: 'any' }, { terms: ['İS'], section: 'any', pos: 'any' });
   for (const mode of ['stem', 'exact', 'fuzzy', 'contains']) for (const probe of probes) {
     Object.assign(h.state, probe, { mode });
     const query = h.context.prepareSearch(probe.terms, mode);
-    for (const song of corpus) {
-      const expected = referenceSearch(song, probe.terms, mode, probe);
-      const actual = h.context.searchSong(song, probe.terms, mode, query);
+    for (const [song, plain] of corpus) {
+      const expected = referenceSearch(plain, folded(probe.terms), mode, probe);
+      const actual = folded(h.context.searchSong(song, probe.terms, mode, query));
       assert.equal(JSON.stringify(actual), JSON.stringify(expected), `${mode} ${probe.terms} ${probe.section}/${probe.pos} ${song.title}`);
     }
   }

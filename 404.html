@@ -52,8 +52,8 @@
 
   * { box-sizing: border-box; }
 
-  html, body { height: 100%; }
-
+  /* Never a fixed height: the sheet is centred, and on a screen shorter than it is (a phone on
+     its side) it would hang off the top, where nothing can scroll to. min-height below. */
   body {
     margin: 0;
     font-family: var(--type);
@@ -238,6 +238,8 @@
     .page { padding: 48px 26px 44px 52px; }
     .page::before { left: 30px; }
     .holes { gap: 90px; }
+    /* Smaller and further into its corner, off the end of the searcher link. */
+    .doodle { right: 12px; bottom: 12px; width: 44px; height: 44px; }
   }
 </style>
 </head>

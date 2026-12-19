@@ -99,10 +99,12 @@ function applyPrefs() {
   if (s.view === "flat") state.grouped = false;
   else if (s.view === "grouped") state.grouped = true;
 }
-function savePrefs() {
+// Only the one just chosen: a link carries a mode and a layout of its own, and saving both put
+// the link's over a preference the player had not touched.
+function savePrefs(chosen) {
   const s = loadStore();
-  s.mode = state.mode;
-  s.view = state.grouped ? "grouped" : "flat";
+  if (chosen !== "view") s.mode = state.mode;
+  if (chosen !== "mode") s.view = state.grouped ? "grouped" : "flat";
   saveStore(s);
 }
 
@@ -235,25 +237,44 @@ function markRanges(line, ranges) {
   return html + escapeHtml(line.slice(pos));
 }
 
-// Highlight every occurrence of every term in one pass (stem/exact). Mirrors the game's
-// highlightWord: prefer the exact word when the line holds it, else the stem variants, so
-// "babe" never circles "baby". One combined global regex marks all the terms at once.
-function highlightTerms(line, query, extra = []) {
-  const body = query.terms.map((t) => query.mode === "exact" || t.exactRx.test(line)
-    ? t.exactBody : t.variantBody).join("|");
-  let rx = query.highlights.get(body);
-  if (!rx) {
-    rx = new RegExp(boundedWordBody("(" + body + ")"), "giu");
-    query.highlights.set(body, rx);
+// Two terms can share a word ("love" beside "love story"), and the line is marked from the start
+// of the first to the end of the last. Marked apart, one of them lost the shared word's run.
+function joinOverlaps(ranges) {
+  const joined = [];
+  for (const { start, len } of ranges.slice().sort((a, b) => a.start - b.start)) {
+    const last = joined[joined.length - 1];
+    if (last && start < last.start + last.len) last.len = Math.max(last.len, start + len - last.start);
+    else joined.push({ start, len });
   }
-  rx.lastIndex = 0;
-  // Locate matches before escaping so punctuation still matches and entity names
-  // such as "amp" cannot become spurious highlights inside escaped text.
-  return markRanges(line, extra.concat([...line.matchAll(rx)].map((m) => ({ start: m.index, len: m[0].length }))));
+  return joined;
 }
 
+// Highlight every occurrence of every term (stem/exact). Mirrors the game's highlightWord:
+// prefer the exact word when the line holds it, else the stem variants, so "babe" never
+// circles "baby".
+function highlightTerms(printed, query, extra = []) {
+  const line = unaccented(printed);
+  // Locate matches before escaping so punctuation still matches and entity names
+  // such as "amp" cannot become spurious highlights inside escaped text.
+  const found = query.terms.flatMap((t) => {
+    const body = query.mode === "exact" || t.exactRx.test(line) ? t.exactBody : t.variantBody;
+    let rx = query.highlights.get(body);
+    if (!rx) {
+      rx = new RegExp(boundedWordBody("(" + body + ")"), "giu");
+      query.highlights.set(body, rx);
+    }
+    return [...line.matchAll(rx)].map((m) => ({ start: m.index, len: m[0].length }));
+  });
+  return markRanges(printed, joinOverlaps(extra.concat(found)));
+}
+
+// A lyric's accents folded away, so "cafe" and "patron" find café and Patrón, as an unaccented
+// title names Déjà Vu in the game. One letter for one letter, so every match found in the folded
+// line marks the same place in the line as printed.
+const unaccented = (line) => line.replace(/[\u00c0-\u00ff]/g, (c) => c.normalize("NFD")[0]);
+
 const WORD_TOKEN_RE = /[\p{L}\p{M}\p{N}]+(?:['’‘][\p{L}\p{M}\p{N}]+)*/gu;
-const comparableToken = (text) => canonicalMatchText(text).toLowerCase();
+const comparableToken = (text) => unaccented(canonicalMatchText(text).normalize("NFC")).toLowerCase();
 
 // Only catalogue lines enter this cache; arbitrary queries cannot grow it.
 // Original offsets and lengths stay alongside normalized text for exact highlighting.
@@ -274,8 +295,8 @@ function tokensForLine(line) {
 // punctuation sat in the comparison against lines that had none, and fuzzy found nothing for
 // queries the exact mode answers. A "$" reads as the "s" it stands for, as in titles.
 function fuzzyQuery(term) {
-  return [...canonicalMatchText(term).replace(/\$/g, "s").matchAll(WORD_TOKEN_RE)]
-    .map((m) => m[0].toLowerCase()).join(" ");
+  return [...comparableToken(term).replace(/\$/g, "s").matchAll(WORD_TOKEN_RE)]
+    .map((m) => m[0]).join(" ");
 }
 
 function prepareSearch(terms, mode) {
@@ -393,7 +414,8 @@ function searchSong(song, terms, mode, query = prepareSearch(terms, mode)) {
   const disp = sectionDisplays(song);
   song.sections.forEach((sec, si) => {
     if (state.section !== "any" && sectionType(sec.label) !== state.section) return;
-    (sec.lines || []).forEach((line, li) => {
+    (sec.lines || []).forEach((printed, li) => {
+      const line = unaccented(printed);
       let ranges = [];
       const marks = [];
       for (let i = 0; i < terms.length; i++) {
@@ -410,7 +432,8 @@ function searchSong(song, terms, mode, query = prepareSearch(terms, mode)) {
       const html = mode === "fuzzy" || mode === "contains"
         // With a position filter on, the form that passed it is marked even when the line also
         // holds the exact word elsewhere ("dream ... dreams" ending the line).
-        ? markRanges(line, marks) : highlightTerms(line, query, state.pos !== "any" ? [ranges[0]] : []);
+        ? markRanges(printed, joinOverlaps(ranges).concat(marks))
+        : highlightTerms(printed, query, state.pos !== "any" ? [ranges[0]] : []);
       hits.push(makeHit(sec, si, li, disp[si], html));
     });
   });
@@ -768,7 +791,9 @@ function render(terms, groups) {
   // The rarity read is the game's band for ONE word, so it is only printed for a plain search
   // of one word: a section or position filter, a second chip, or letters-inside-words mode
   // counts something else, and "rain" in bridges is not a deep cut.
-  const plainWord = terms.length === 1 && (state.mode === "stem" || state.mode === "exact") &&
+  // Nor is a phrase a word, "love story" included, unless the game deals it as one (New York).
+  const plainWord = terms.length === 1 && (!/\s/.test(terms[0].trim()) || PROMPT_WORDS.has(playWord)) &&
+    (state.mode === "stem" || state.mode === "exact") &&
     state.section === "any" && state.pos === "any";
   renderConcord(groups, counts, plainWord);
   const top = topAlbum(counts);
@@ -984,10 +1009,10 @@ function init() {
     btn.textContent = expanded ? "show fewer" : `+${n} more album${n === "1" ? "" : "s"}`;
   });
   for (const b of document.querySelectorAll("[data-mode]")) {
-    b.addEventListener("click", () => { state.mode = b.dataset.mode; savePrefs(); syncToggles(); runSearch(); });
+    b.addEventListener("click", () => { state.mode = b.dataset.mode; savePrefs("mode"); syncToggles(); runSearch(); });
   }
   for (const b of document.querySelectorAll("[data-view]")) {
-    b.addEventListener("click", () => { state.grouped = b.dataset.view !== "flat"; savePrefs(); syncToggles(); runSearch(); });
+    b.addEventListener("click", () => { state.grouped = b.dataset.view !== "flat"; savePrefs("view"); syncToggles(); runSearch(); });
   }
   $("section").addEventListener("change", (e) => { state.section = e.target.value; syncToggles(); runSearch(); });
   $("pos").addEventListener("change", (e) => { state.pos = e.target.value; syncToggles(); runSearch(); });
