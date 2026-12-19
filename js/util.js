@@ -61,6 +61,11 @@ export function wordTaken(used, w) {
   return used.some((u) => u === w || pluralPair(u, w));
 }
 
+// Punctuation with a word hard against both sides of it ("Come Back...Be Here", or a comma typed
+// in a hurry: "ever been mine,you are") is standing in for the space as well. Dropped like any
+// other mark it ran the two words into one that nothing sings. A single dot is left to be
+// dropped, since "L.A" and "D.R.E.A.M." are one word each.
+const GLUED_WORDS = /([a-z])(?:[,;:!?…]|\.{2,})+(?=[a-z])/g;
 // Canonical comparison key for a song title (or a typed answer). Lets a player's
 // answer match regardless of punctuation, & vs "and", the $ stylisation, bracket
 // tags, or numerals-vs-words. Display titles stay canonical — this only feeds the
@@ -76,6 +81,7 @@ export function normalizeTitle(s) {
     .replace(/[’‘]/g, "'")                 // curly apostrophe -> straight
     .replace(/\$/g, "s")                     // Wi$h Li$t -> wish list
     .replace(/[&+]/g, "and")                 // & / + -> and
+    .replace(GLUED_WORDS, "$1 ")             // "Back...Be" is two words, not one
     .replace(/[()[\]#.!?,:;"“”'…]/g, "")   // drop punctuation + bracket chars (keep content)
     .replace(/[-–—/]/g, " ")        // dashes & slashes -> space
     .replace(/\btwenty[\s-]?two\b/g, "22")
@@ -141,6 +147,7 @@ export function normalizeLyric(s, { keepApostrophes = false } = {}) {
     .replace(/[’‘]/g, "'")
     .replace(/\$/g, "s")
     .replace(/[&+]/g, "and")
+    .replace(GLUED_WORDS, "$1 ")
     .replace(keepApostrophes ? /(?<![\p{L}\p{N}])'|'(?![\p{L}\p{N}])/gu : /'/g, "")
     .replace(/[().!?,:;"“”…]/g, "")
     .replace(/[-–—/]/g, " ")

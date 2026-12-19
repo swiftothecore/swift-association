@@ -17906,6 +17906,17 @@ function installCorpus(grouped, words, opts = {}) {
       song._aliasNorms.push(key);
     }
   }
+  // Keys write a number as its digits ("the lucky 1"), so a title still being typed ("the lucky
+  // on"), closed up ("theluckyone") or one letter out ("the lucky oen") was nowhere near its own
+  // key, and The Lucky One fell out of the list and out of both forgiveness rules where every
+  // other title stayed. The spelled-out key goes in beside it, found as an alias is. It can't
+  // shadow anything: no other key ever holds these words.
+  for (const s of allSongs) {
+    const spelled = s._norm.replace(/\b22\b/g, "twenty two").replace(/\b10\b/g, "ten").replace(/\b1\b/g, "one");
+    if (spelled === s._norm || titleIndex.has(spelled)) continue;
+    titleIndex.set(spelled, s);
+    s._aliasNorms.push(spelled);
+  }
   // Spaceless fallback: forgive misplaced spaces ("all to owell" -> "all too well") by
   // indexing each title/alias with its spaces stripped. Only kept when unambiguous — if
   // two distinct songs collapse to the same spaceless key, we drop it rather than guess.
@@ -26636,7 +26647,11 @@ function devilOfferPool() {
   const takenCats = new Set(taken.map((id) => DEVIL_CAT_BY_ID[id]).filter(Boolean));
   // No Giveaways on a run whose difficulty already bars title songs changes nothing, and a
   // curse that costs nothing makes its fork a free pick. It is only offered where it bites.
-  const untaken = DEVIL_CURSES.filter((c) => !taken.includes(c.id) && !(c.id === "notitle" && effectiveNoTitle()));
+  // The same for a second way of warping the word: a page wears one at a time, so Backwards taken
+  // on top of Word Salad put the letters back in order, and the bargain lifted a curse.
+  const warps = ["scramble", "drop", "reverse"];
+  const untaken = DEVIL_CURSES.filter((c) => !taken.includes(c.id) && !(c.id === "notitle" && effectiveNoTitle()) &&
+    !(warps.includes(c.id) && taken.some((id) => warps.includes(id))));
   // HARD RULE — at most one "time" curse per run, ever. This is the only stack that can end
   // a run outright, and it is never relaxed, including on the last fork.
   const safe = takenCats.has("time") ? untaken.filter((c) => c.cat !== "time") : untaken;
@@ -28124,7 +28139,10 @@ function titleMatchScore(title, query) {
    Mid-alias hits must start a word: every featured credit spells "feat", and without that
    "eat" or "at" would drag in thirty songs whose titles hold neither. */
 function songMatchScore(song, query) {
-  let best = titleMatchScore(song._norm, query);
+  // The key's last word folds to digits the moment it spells one, so "dark blue ten", on its way
+  // to Tennessee, reads "dark blue 10" and lost the song for that one letter. Read it open too.
+  let best = titleMatchScore(song._norm, query) ||
+    (/\b10?$/.test(query) ? titleMatchScore(song._norm, query.replace(/\b10$/, "ten").replace(/\b1$/, "one")) : null);
   if (best) best.text = song._norm;
   for (const alias of song._aliasNorms || []) {
     const m = titleMatchScore(alias, query);
@@ -28597,13 +28615,29 @@ function promptWordRegex(word, strict) {
   // so nothing here has to guess: a page for "could" admits "couldve" because the catalogue
   // sings "could've" and the matcher already reads that, while "car" never admits "carve" or
   // "card", since no apostrophe was ever taken out of either of them.
+  // A word written with dots ("L.A") loses them down here, and the endings belong to the word as
+  // written: on the bare "la" they made "lay me down" sing L.A.
   const raw = wordRegex(word, strict);
-  const alts = [strict ? exactWordBody(nw) : variantBody(nw)];
+  const alts = [strict || /\./.test(word) ? exactWordBody(nw) : variantBody(nw)];
   for (const [flat, spelling] of lyricApostrophes) if (raw.test(spelling)) alts.push(exactWordBody(flat));
   const rx = new RegExp(boundedWordBody("(?:" + alts.join("|") + ")"), "iu");
   if (promptRxCache.size >= PROMPT_RX_CACHE_MAX) promptRxCache.clear();
   promptRxCache.set(key, rx);
   return rx;
+}
+
+// The flattened phrase with every contraction that only LOOKS like the word once its apostrophe is
+// gone blanked out: "he'll" is "hell" down here, and a page for "hell" took "just leave him, he'll
+// suffocate you". Only a spelling with the apostrophe in it says which word was meant, so a bare
+// "hell" is still taken at its word. The two keys share their word offsets, except where a closed
+// space has been put back, and a phrase repaired like that is left as it is.
+const CONTRACTION = /'(?:ll|re|ve|d|m|t)$/;
+function withoutContractions(normPhrase, spelled, word) {
+  if (!spelled.includes("'")) return normPhrase;
+  const flat = normPhrase.split(" "), said = spelled.split(" ");
+  if (flat.length !== said.length) return normPhrase;
+  const raw = wordRegex(word);
+  return flat.map((t, i) => (CONTRACTION.test(said[i]) && !raw.test(said[i]) ? "'" : t)).join(" ");
 }
 
 // Does the typed phrase actually sing one of the page's words? Judged at the same
@@ -28628,12 +28662,13 @@ function phraseSingsPromptWord(normPhrase, rawPhrase) {
   return need.some((w) => {
     const nw = normalizeLyric(w);
     if (!nw) return false;
+    const flat = withoutContractions(normPhrase, spelled, w);
     // Asked of the whole phrase rather than token by token, because the page's word can BE
     // two words ("New York", the one such word in the list) and a token-wise test could never
     // see it. For the other 732 it is the same question: the pattern is bounded at both ends,
     // and a space is a boundary.
     const rx = promptWordRegex(w);
-    if (rx.test(normPhrase) || rx.test(spelled)) return true;
+    if (rx.test(flat) || rx.test(spelled)) return true;
     return nw.length >= LYRIC_TYPO_MIN_WORD &&
       tokens.some((t) => !lyricVocab.has(t) && oneTypoApart(t, nw));
   });
@@ -29035,8 +29070,26 @@ function lineSingsPromptWord(line) {
   const spelled = normalizeLyric(line || "", { keepApostrophes: true });
   return lyricRequiredWords().some((w) => {
     const rx = promptWordRegex(w);
-    return rx.test(norm) || rx.test(bare) || rx.test(spelled);
+    return rx.test(withoutContractions(norm, spelled, w)) ||
+      rx.test(withoutContractions(bare, normalizeLyric(stripLyricBrackets(line || ""), { keepApostrophes: true }), w)) ||
+      rx.test(spelled);
   });
+}
+// The same question of a FUZZY match. The span it is shown as can miss the word a phrase really
+// sang (one that runs a word or two into the next line is mapped back to the line it mostly is),
+// so a span without the word is asked again from the other side: take the word out of what was
+// typed, and if that saves most of the letters it took, the song never sang it there.
+function fuzzySingsPromptWord(song, normPhrase, span, bare) {
+  const need = lyricRequiredWords().map((w) => ({ rx: promptWordRegex(w), nw: normalizeLyric(w) }));
+  if (!need.length || lineSingsPromptWord(span)) return true;
+  let rest = normPhrase;
+  for (const { rx, nw } of need) {
+    while (rx.test(rest)) rest = rest.replace(rx, " ");
+    rest = rest.split(" ").filter((t) => t && (lyricVocab.has(t) || !oneTypoApart(t, nw))).join(" ");
+  }
+  const blob = bare ? song._normLyricsBare : song._normLyrics;
+  const slips = (text) => (1 - fuzzySubstringRatio(text, blob)) * text.length;
+  return !!rest && (slips(normPhrase) - slips(rest)) * 2 <= normPhrase.length - rest.length;
 }
 // Every spelling of the page's word(s) the catalogue sings: "burnin", "burns", "burned" on a
 // page for "burn". A garble is measured against these rather than the bare word, because a
@@ -29078,6 +29131,17 @@ function garbleRepairs(normPhrase) {
   return out.sort((a, b) => a.d - b.d).map((r) => r.text);
 }
 
+// The pool with the song that has this phrase as a WHOLE line at its head, when one does. Songs
+// share lines ("To take me away" is all of one and the end of a longer one in another), and the
+// song whose line it is gets the credit and the grade, as shortLineSong already has it below the
+// length floor. The verdict and the gauge both read their songs in this order.
+function wholeLineFirst(pool, normPhrase) {
+  if (normPhrase.split(" ").length < MIN_LYRIC_WORDS_SHORT) return pool;
+  const at = pool.findIndex((s) =>
+    (s._normLyrics.includes(normPhrase) || s._normLyricsBare.includes(normPhrase)) && normLineSet(s).has(normPhrase));
+  return at > 0 ? [pool[at], ...pool.slice(0, at), ...pool.slice(at + 1)] : pool;
+}
+
 // The verdict proper, on a phrase the gate has already passed.
 function matchSungPhrase(normPhrase, pool) {
   const wordCount = normPhrase.split(" ").length;
@@ -29099,7 +29163,7 @@ function matchSungPhrase(normPhrase, pool) {
 
   // Fast path: a verbatim contiguous run anywhere in the lyrics (incl. across lines), read
   // with its bracketed ad-libs or without them, since a player sings the lead line.
-  for (const s of pool) {
+  for (const s of wholeLineFirst(pool, normPhrase)) {
     if (s._normLyrics.includes(normPhrase) || s._normLyricsBare.includes(normPhrase)) {
       const { text: line, lines } = recoverLyricLine(s, normPhrase);
       return { song: s, line, fuzzy: false, ink: lyricInk(normPhrase, line), ...gradeLyricRecall(normPhrase, line, lines) };
@@ -29128,11 +29192,15 @@ function matchSungPhrase(normPhrase, pool) {
     if (!best || ratio > best.ratio ||
         (ratio === best.ratio && (s.lyrics.length < best.song.lyrics.length ||
           (s.lyrics.length === best.song.lyrics.length && s.title < best.song.title)))) {
-      best = { song: s, ratio, bare };
+      // The gate only read what was TYPED, and this path forgives a word that is not in the
+      // lyric, so the page's word dropped into any line of a suspected song ("put on your
+      // headphones love and burn my city") was taken as word-perfect. The lyric has to sing it.
+      const span = recoverFuzzyLine(s, normPhrase, bare);
+      if (fuzzySingsPromptWord(s, normPhrase, span.text, bare)) best = { song: s, ratio, span };
     }
   }
   if (!best) return null;
-  const { text: line, lines } = recoverFuzzyLine(best.song, normPhrase, best.bare);
+  const { text: line, lines } = best.span;
   return { song: best.song, line, fuzzy: true, ink: lyricInk(normPhrase, line), ...gradeLyricRecall(normPhrase, line, lines) };
 }
 
@@ -29176,8 +29244,7 @@ function barredLyricProgress(text) {
   if (isTitleFragment(np)) return null;
   if (currentSongs.some((s) => s._normLyrics.includes(np) || s._normLyricsBare.includes(np))) return null;
   for (const s of barredLyricSongs()) {
-    const at = s._normLyrics.indexOf(np);
-    if (at >= 0 && nearPromptWord(s, at, np)) return s;
+    if (sungNearPromptWord(s, np)) return s;
   }
   return null;
 }
@@ -29277,12 +29344,13 @@ function soCloseShownLine(song, np, bare) {
   const sings = (l) => wordRegex(currentWord).test(l);
   if (sings(text)) return text;
   const rows = song.lyrics.split("\n").map((l) => l.trim()).filter(Boolean);
-  const span = text.split("\n"), at = rows.indexOf(span[0]);
-  if (at < 0) return null;
-  const after = rows[at + span.length], before = rows[at - 1];
-  if (after && sings(after)) return [...span, after].join("\n");
-  if (before && sings(before)) return [before, ...span].join("\n");
-  return null;
+  const span = text.split("\n");
+  // A chorus line comes round more than once, and the word may be beside only one of them.
+  const at = rows.map((_, i) => i).filter((i) => span.every((l, k) => rows[i + k] === l));
+  const after = at.map((i) => rows[i + span.length]).find((l) => l && sings(l));
+  if (after) return [...span, after].join("\n");
+  const before = at.map((i) => rows[i - 1]).find((l) => l && sings(l));
+  return before ? [before, ...span].join("\n") : null;
 }
 // Put the player's words back in full ink on the card's line: an in-order alignment of what
 // was typed against the line's words, each allowed one slip (on a short word, only two letters
@@ -29350,14 +29418,14 @@ function recoverLyricLine(song, normPhrase) {
   }
   return recoverLyricSpan(song, normPhrase, false);
 }
+// A phrase can fall in several places, and it is mapped to the one it fills best: "Baby, we're
+// the new romantics" is a whole line of that song's chorus, and its first place in the song is
+// half of a longer one, which graded a word-perfect line as a fragment and paid no bonus.
 function recoverLyricSpan(song, normPhrase, bare) {
   const normLine = (l) => normalizeLyric(bare ? stripLyricBrackets(l) : l);
   const rawLines = song.lyrics.split("\n");
-  // Single-line hit — the common case.
-  const single = rawLines.find((l) => normLine(l).includes(normPhrase));
-  if (single) return { text: single.trim(), lines: 1 };
-  // Cross-line phrase: rebuild each non-empty line's char span within the blob
-  // (lines join with one space, matching how _normLyrics was normalized).
+  // Rebuild each non-empty line's char span within the blob (lines join with one space,
+  // matching how _normLyrics was normalized).
   const segs = [];
   let pos = 0;
   for (let i = 0; i < rawLines.length; i++) {
@@ -29366,15 +29434,26 @@ function recoverLyricSpan(song, normPhrase, bare) {
     segs.push({ i, start: pos, end: pos + norm.length });   // end exclusive
     pos += norm.length + 1;                                  // + joining space
   }
-  const at = (bare ? song._normLyricsBare : song._normLyrics).indexOf(normPhrase);
-  if (at < 0) return { text: (rawLines.find(Boolean) || "").trim(), lines: 1 };
-  const endAt = at + normPhrase.length - 1;
-  const startSeg = segs.find((s) => at >= s.start && at < s.end);
-  const endSeg = segs.find((s) => endAt >= s.start && endAt < s.end);
-  if (!startSeg || !endSeg) return { text: (rawLines.find(Boolean) || "").trim(), lines: 1 };
-  const spanLines = rawLines.slice(startSeg.i, endSeg.i + 1)
-    .map((l) => l.trim()).filter(Boolean);
-  return { text: spanLines.join("\n"), lines: spanLines.filter((l) => normLine(l)).length };
+  const blob = bare ? song._normLyricsBare : song._normLyrics;
+  const starts = segs.map((g) => g.start);
+  let best = null;
+  for (let at = blob.indexOf(normPhrase); at >= 0; at = blob.indexOf(normPhrase, at + 1)) {
+    const endAt = at + normPhrase.length - 1;
+    let from = starts.length - 1;
+    while (from > 0 && starts[from] > at) from--;
+    let to = from;
+    while (to < segs.length - 1 && starts[to + 1] <= endAt) to++;
+    // What the span holds beyond the phrase. Counted without its bracketed ad-libs too when the
+    // phrase is all there without them, since the grade reads the line both ways.
+    const text = rawLines.slice(segs[from].i, segs[to].i + 1).map((l) => l.trim()).filter(Boolean);
+    let over = segs[to].end - segs[from].start - normPhrase.length;
+    const lead = normalizeLyric(stripLyricBrackets(text.join("\n")));
+    if (lead.includes(normPhrase)) over = Math.min(over, lead.length - normPhrase.length);
+    if (!best || over < best.over) best = { over, text };
+    if (over === 0) break;
+  }
+  if (!best) return { text: (rawLines.find(Boolean) || "").trim(), lines: 1 };
+  return { text: best.text.join("\n"), lines: best.text.filter((l) => normLine(l)).length };
 }
 
 // Grade how much of the matched real line the player actually typed. Typing the
@@ -29558,15 +29637,16 @@ function wordSpots(song, bare = false) {
   if (cache.has(bare)) return cache.get(bare);
   // Judged on a window the length of the word, not on the single token at that index, since a
   // prompt word can be two words ("New York") and would otherwise be sung nowhere at all.
-  const needs = lyricRequiredWords().map((w) => ({ rx: promptWordRegex(w), span: normalizeLyric(w).split(" ").length }));
-  const toks = (bare ? song._normLyricsBare : song._normLyrics).split(" ");
+  const blob = bare ? song._normLyricsBare : song._normLyrics;
   // The two keys have identical word offsets. Retaining the source apostrophes
   // locates possessives without treating a plural elsewhere in the song as a hit.
   const source = bare ? stripLyricBrackets(song.lyrics) : song.lyrics;
-  const spelled = normalizeLyric(source, { keepApostrophes: true }).split(" ");
+  const spelledBlob = normalizeLyric(source, { keepApostrophes: true }), spelled = spelledBlob.split(" ");
+  const needs = lyricRequiredWords().map((w) => ({ rx: promptWordRegex(w), span: normalizeLyric(w).split(" ").length,
+    toks: withoutContractions(blob, spelledBlob, w).split(" ") }));
   const spots = [];
-  toks.forEach((t, i) => {
-    if (needs.some((n) => n.rx.test(n.span > 1 ? toks.slice(i, i + n.span).join(" ") : t) ||
+  spelled.forEach((_, i) => {
+    if (needs.some((n) => n.rx.test(n.span > 1 ? n.toks.slice(i, i + n.span).join(" ") : n.toks[i]) ||
         n.rx.test(n.span > 1 ? spelled.slice(i, i + n.span).join(" ") : spelled[i]))) spots.push(i);
   });
   cache.set(bare, spots);
@@ -29590,6 +29670,17 @@ function nearPromptWord(song, at, np, bare = false) {
   return spots.some((i) => (i < start ? start - i : i > end ? i - end : 0) <= LYRIC_PROXIMITY);
 }
 
+// Does the song sing this fragment anywhere near the page's word? Every place it falls, not just
+// the first: "I hope" opens two lines of Tim McGraw and only the second is the little black dress,
+// so reading the first alone held the gauge dark over the very line being written.
+function sungNearPromptWord(song, np, bare = false) {
+  const blob = bare ? song._normLyricsBare : song._normLyrics;
+  for (let at = blob.indexOf(np); at >= 0; at = blob.indexOf(np, at + 1)) {
+    if (nearPromptWord(song, at, np, bare)) return true;
+  }
+  return false;
+}
+
 // Live verse-bonus gauge for what's CURRENTLY typed — drives #verseMeter so a player
 // sees the reward climb as they write more of the line. Deliberately non-revealing:
 // it only ever reacts to text the player has ALREADY typed (a real contiguous lyric
@@ -29603,13 +29694,10 @@ function verseProgress(text) {
   const np = normalizeSungPhrase(text);
   if (!np || np.split(" ").length < 2) return null;
   if (isTitleFragment(np)) return null;
-  for (const s of currentSongs) {
+  for (const s of wholeLineFirst(currentSongs, np)) {
     // Read with its bracketed ad-libs first, then without them, as the verdict does.
-    let at = s._normLyrics.indexOf(np);
-    if (at < 0 || !nearPromptWord(s, at, np)) {
-      at = s._normLyricsBare === s._normLyrics ? -1 : s._normLyricsBare.indexOf(np);
-      if (at < 0 || !nearPromptWord(s, at, np, true)) continue;
-    }
+    if (!sungNearPromptWord(s, np) &&
+        (s._normLyricsBare === s._normLyrics || !sungNearPromptWord(s, np, true))) continue;
     // Graded by the verdict's own grader, so the meter can never promise a rung the verdict
     // won't pay out (the tiny-line cap included) and climbs the same way it does.
     const { text: line, lines } = recoverLyricLine(s, np);
@@ -29919,7 +30007,7 @@ function checkCatalogueCharms(song) {
      the player typed. Apostrophes and ellipsis characters are normalised on both sides, and the
      wrapping quotes of "Slut!" are optional; the marks themselves are not. */
   if (/[!?…]|\.\.\.|\.$/.test(song.title)) {
-    const tidy = (s) => String(s || "").trim().replace(/[’]/g, "'").replace(/…/g, "...").replace(/^"+|"+$/g, "").toLowerCase();
+    const tidy = (s) => String(s || "").trim().replace(/[’‘]/g, "'").replace(/…/g, "...").replace(/^["“”]+|["“”]+$/g, "").toLowerCase();
     if (tidy($("songInput").value) === tidy(song.title)) unlock("type-title-punctuation-exactly");
   }
 
@@ -29993,11 +30081,12 @@ function checkCatalogueEggs(raw, song, correct) {
   if (!cataloguePageHasWord()) return;
   const said = normalizeTitle(raw || "");
   const w = currentWord.toLowerCase();
-  if (said) {
-    if (w === "karma" && said === normalizeTitle("The Man")) unlock("submit-the-man-for-karma");
-    if (w === "wedding" && said === normalizeTitle("Speak Now")) unlock("submit-speak-now-for-wedding");
-    if (w === "grave" && (said === normalizeTitle("Look What You Made Me Do") || said === titleAcronym("Look What You Made Me Do"))) unlock("submit-lwymmd-for-grave");
-  }
+  // Or the song itself, however it was named: "the m" and its card, or Enter on the top match,
+  // hands in The Man as surely as the whole title does.
+  const named = (title) => said === normalizeTitle(title) || (!!song && song.title === title);
+  if (w === "karma" && named("The Man")) unlock("submit-the-man-for-karma");
+  if (w === "wedding" && named("Speak Now")) unlock("submit-speak-now-for-wedding");
+  if (w === "grave" && (named("Look What You Made Me Do") || said === titleAcronym("Look What You Made Me Do"))) unlock("submit-lwymmd-for-grave");
   if (!correct && song) {
     const titled = songsTitledExactly(currentWord);
     if (titled.length && titled.some((s) => s.album === song.album && s.title !== song.title)) {
@@ -30484,6 +30573,8 @@ function submitAnswer(song, isTimeout) {
   // The six stickers about THIS page: the vault track, lonely word, sung verse, cat, boots and koi guitar. Fed lyricMatch, since one of them is about how the page was answered rather than what.
   if (correct) checkAnswerStickers(song, lyricMatch);
   if (!isTimeout) checkCatalogueEggs($("songInput").value, song, correct);
+  // The Paris egg again, for a Paris picked off the list rather than typed out (see the top).
+  if (!isTimeout && song && currentWord === "somewhere" && normalizeTitle(song.title) === "paris") unlock("answer-paris-for-somewhere");
   // Bullet Holes — every rung of the hint ladder burned on this page and the page missed anyway.
   // A timeout counts: the hints were still spent, and the page was still lost.
   if (!correct && hintTier >= 3) unlock("miss-round-after-every-hint");

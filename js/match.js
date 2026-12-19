@@ -120,6 +120,9 @@ export const FALSE_FRIENDS = {
   read:   ["ready", "readied", "readies"],                                      // ready
   met:    ["meter", "meters"],                                                  // meter
   angel:  ["angeles"],                                                          // Los Angeles
+  town:   ["townes"],                                                           // Townes, a name
+  turn:   ["turner"],                                                           // Turner, a name
+  skin:   ["skinny", "skinnier", "skinniest"],                                  // skinny
   live:   ["liver", "livers"],                                                  // liver
   suit:   ["suites"],                                                           // suite
   phone:  ["phony", "phonies"],                                                 // phony
@@ -308,11 +311,12 @@ export function addedLettersRegex(word) {
 // "greed" never finds "green" and "lately" never finds "late". Two kinds of near-twin are
 // refused by name: the false friends above in both directions ("scared" is not a form of
 // "scar", and "scar" is not a form of "scared"), and a few prompt words whose apparent root is
-// another word ("news" is not new things, "clothes" are not cloths, "tired" is not tires).
+// another word ("news" is not new things, "clothes" are not cloths, "tired" is not tires, and the
+// "tears" a song cries are not its "tear us apart").
 // The refusal is per root, not per word: "scared" loses the root "scar" and keeps "scare", so
 // a page for "scared" still hears that False God sings "scare", and "baby" still finds "babies".
 const falseFormOf = (root, form) => !!(FALSE_FRIENDS[root] && FALSE_FRIENDS[root].includes(form));
-const NO_SIBLINGS = new Set(["news", "clothes", "tired"]);
+const NO_SIBLINGS = new Set(["news", "clothes", "tired", "tears"]);
 function inflections(r) {
   const f = new Set([r, r + "s"]);
   const add = (stem, tails) => tails.forEach((t) => f.add(stem + t));
@@ -368,8 +372,9 @@ export function siblingForm(word, text, own) {
 // corpus's prompt words) and three letters or more, which is what keeps "art" out of "heart"
 // and "ear" out of "year". A few dealt words are also common endings, and a compound that
 // splits on one of them is usually an inflection in disguise ("barbed" is not bar and bed,
-// "season" is not sea and son, "scarlet" is not scar and let), so those never count as halves.
-const SUFFIX_SHAPED = new Set(["red", "bed", "ring", "king", "let", "ten", "son"]);
+// "season" is not sea and son, "scarlet" is not scar and let, "friendship" has no ship in it), so
+// those never count as halves.
+const SUFFIX_SHAPED = new Set(["red", "bed", "ring", "king", "let", "ten", "son", "ship"]);
 export function compoundForm(word, text, own, dict) {
   const w = canonicalMatchText(word).toLowerCase();
   if (!dict || w.length < 3) return "";

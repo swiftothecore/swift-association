@@ -21,6 +21,7 @@ test('same-title songs retain independent word positions in both lyric readings'
   const guest = song(read('../data/guests/harry-styles.json').albums);
   const context = vm.createContext({ normalizeLyric, stripLyricBrackets,
     lyricRequiredWords: () => ['would'], promptWordRegex: (w) => wordRegex(w, false),
+    withoutContractions: (text) => text,
   });
   vm.runInContext(source.slice(start, end), context);
   for (const bare of [false, true]) {
