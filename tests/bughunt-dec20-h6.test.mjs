@@ -110,7 +110,7 @@ test("the album palette and the censor redraw the strand of the run on the resul
   const drawn = [];
   const env = {
     SETTINGS_DRAWN_IN: new Set(["colorBlindAlbums", "censorExplicit", "clock"]),
-    screens: Object.fromEntries(["start", "game", "results"].map((k) => [k, { classList: { contains: (c) => k === "results" && c === "active" } }])),
+    screens: Object.fromEntries(["start", "game", "bonusplay", "results"].map((k) => [k, { classList: { contains: (c) => k === "results" && c === "active" } }])),
     finishedStrand: { results: [true], albums: ["Red"], opts: { colors: ALBUM_COLORS, hinted: [] } },
     postmarkAt: "then", albumPalette: () => CB_ALBUM_COLORS, applyAgainBtnLabel() {}, multiRuleActive: () => false, dailyResultIsSealed: () => false, braceletMemoryOpen: () => false,
     $: (id) => (id === "verseAnthology" ? { style: { display: "none" }, classList: { contains: () => false } } : { hidden: true }),

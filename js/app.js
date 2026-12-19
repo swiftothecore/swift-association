@@ -75,7 +75,7 @@ import {
   RANDOM_CATEGORIES, RANDOM_UNPLAYED_WEIGHT, RANDOM_GOAL_WEIGHT,
   STREAK_FLOOR, STREAK_CAP, STREAK_SALT, STREAK_TIERS,
   STREAK_THROW, STREAK_DROP, STREAK_SPIN, STREAK_MS, STREAK_SIZE, STREAK_CONE,
-  ACH_KEY, DAILY_OWNER_KEY, DAILY_OWNER_BEAT_MS,
+  ACH_KEY, SETTINGS_KEY, RECORDS_KEY, DAILY_KEY, DAILY_OWNER_KEY, DAILY_OWNER_BEAT_MS,
   DESK_PROPS, DESK_PRESET_HIDDEN,
 } from "./config.js";
 import { SONG_PENS } from "./pens.js";
@@ -563,8 +563,9 @@ function albumColor(name) { return albumPalette()[name] || null; }
 // An album's chip: its colour, and the lettering that reads on it. Cream, as the chip has always
 // been printed, unless the stock is too pale to hold it (the holiday ice, or the colour-blind palette's sand).
 function albumChipStyle(name) {
-  const color = albumColor(name);
-  if (!color) return "--chip:var(--bead)";
+  // A guest's record has no colour in her palette and wears the run's own bead, which the night desk
+  // lightens past what cream lettering can be read on.
+  const color = albumColor(name) || getComputedStyle(document.body).getPropertyValue("--bead").trim();
   const cream = "#fffdf6", ink = "#2b2722";
   return `--chip:${color};--chip-ink:${paperTextInk(cream, color, ink, 2.3) === cream ? cream : ink}`;
 }
@@ -6068,7 +6069,8 @@ function renderBestLine(el, mode, opts = {}) {
   // Records alone. Falling back on the stats board's best (which migrateRecordsFromStats has
   // already turned into a record on any notebook that had one) only ever fired after Records
   // was voided, and drew the erased best straight back onto the page.
-  const rec = loadRecords(mode)[0];
+  // `opts.rec` is a run just folded, which the board may not hold if the browser refused the save.
+  const rec = opts.rec || loadRecords(mode)[0];
   if (!rec) {
     // The invitation is its own span so the start page can cut it when a dated day's note
     // needs the room beside it (fitAnniversaryNote, .an-short), leaving "no runs yet".
@@ -9757,6 +9759,9 @@ function nextBonusRound(options = {}) {
     showBonusClockReady();
   };
   const begin = () => {
+    // Left while the page was still turning: there is no page for the clock to run on, and it ran
+    // out a few seconds later over whatever the player had gone to.
+    if (!bonusGame || bonusEnded) return;
     if (!(bonusRunStart > 0)) bonusRunStart = performance.now();
     bonusLocked = false;
     startBonusClock();
@@ -20481,7 +20486,7 @@ function recoverRunProgress() {
 let parkedRun = null;
 function parkRun() {
   if (!screens.game.classList.contains("active")) return;
-  if (runDecided()) { endGame(); return; }
+  if (runDecided()) { dropRunPause(); endGame(); return; }   // a finished run has no page for the pause card to be waiting on
   if (gameType === "daily") {
     const day = dailyRunDate || todayKey();
     parkedRun = { day, record: JSON.stringify(loadDailyProgress(day)) };
@@ -24598,7 +24603,7 @@ function endAlbumFocus() {
   }
 
   // Album Focus achievements (post-run, off the updated board — not sandbox-gated).
-  const board = loadAlbumFocus();
+  const board = { ...loadAlbumFocus(), [album]: rec };   // this run's own, though the browser may not have kept it
   const beatenCount = STUDIO_ALBUMS.filter((a) => board[a] && board[a].beaten).length;
   const perfectedCount = STUDIO_ALBUMS.filter((a) => board[a] && board[a].perfected).length;
   if (rec.beaten) unlock("beat-first-album-focus");
@@ -24679,7 +24684,7 @@ function endGuest() {
     // Endurance earns: a streak held on a catalogue you know less well is still a streak.
     foldSkillXp(["resolve", "tempo", "lyricist", "endurance"]);
   }
-  const admittedCount = GUESTS.filter((x) => guestRecord(x.id).admitted).length;
+  const admittedCount = GUESTS.filter((x) => (x.id === id ? rec : guestRecord(x.id)).admitted).length;
   if (rec.admitted) unlock("admit-guest");
   // The rungs above admission, judged on THIS run rather than off the board: a guest already
   // admitted on Easy should still earn these the first time the same perfect, hint-free run
@@ -24963,6 +24968,9 @@ function renderDailyResultPanel({ fresh = false } = {}) {
   const today = todayKey();
   const anchor = dailyRunDate || today;
   const played = dailyPlayedDates();
+  // In a browser whose storage is full or shut, the day just finished was never written down, and
+  // its own pass said nought days running, since tomorrow.
+  if (fresh) played[anchor] ??= score;
   const stored = loadDailyStreak();
   let current = 0;
   if (stored.lastPlayed === anchor) current = stored.current;
@@ -25703,9 +25711,15 @@ function pickWord() {
     bucket = wordBuckets[effectivePool()] || playableWords;
   }
   // No-repeat within a game: exclude every word already used this run. Buckets
-  // are guaranteed ≥ TOTAL_ROUNDS words (see indexPlayableWords' MIN), so the pool
-  // only empties on a degenerate list — fall back to the full bucket if so.
-  const pool = bucket.filter((w) => !wordSpent(w));
+  // are guaranteed ≥ TOTAL_ROUNDS words (see indexPlayableWords' MIN), but an endless run, or a
+  // Custom one of hundreds of pages, can outlast its pool (Easy's is about two hundred words).
+  // From there only the words of the last half-pool of pages are held back: a draw from the
+  // whole bucket could put the same word on two pages running.
+  let pool = bucket.filter((w) => !wordSpent(w));
+  if (!pool.length) {
+    const lately = usedWords.slice(-Math.floor(bucket.length / 2));
+    pool = bucket.filter((w) => !wordTaken(lately, w));
+  }
   let choices = pool.length ? pool : bucket;
   // Double Trouble: a page is only winnable if the word has at least `need` valid
   // songs (after the no-title rule). Keep only such words; fall back if none remain.
@@ -32180,6 +32194,9 @@ function emitSkillToast(sk, level, fallbackId) {
 
 /* ---------- End game ---------- */
 function endGame() {
+  // A run can be ended under its last verdict's countdown (a page put away whole, see parkRun). Left
+  // ticking, it turned the page again when the player came back, and counted the same run twice.
+  if (countdownId) { clearInterval(countdownId); countdownId = null; }
   // A rapid second Continue, or a recovered settled snapshot racing a completed tab, must not
   // fold the same Daily into history, tallies, metrics, skills, and keepsakes twice.
   if (gameType === "daily") {
@@ -32584,8 +32601,8 @@ function endGame() {
   if (boardScore > 0 && !devNoLog) {
     const recTime = isInfinite ? null : runTime;   // infinite ranks by rounds, not speed
     const prevBest = loadRecords(mode)[0];
-    const { isBest } = insertRecord(mode, boardScore, todayKey(), recTime, verseBonus, hintsUsed);
-    const draw = () => renderBestLine($("resultPodium"), mode);
+    const { isBest, list } = insertRecord(mode, boardScore, todayKey(), recTime, verseBonus, hintsUsed);
+    const draw = () => renderBestLine($("resultPodium"), mode, { rec: list[0] });
     if (!getPlayerName()) {   // first record ever → sign once, reuse silently after
       $("resultPodium").innerHTML = "";   // the line waits for the name, and the last run's must not stand in for it
       promptSignOnce(draw);
@@ -33740,7 +33757,9 @@ function wireInput() {
       useInsurance();
     }
   });
-  $("hintBtn").addEventListener("click", () => { useHint(); input.focus(); });
+  // Back to the writing line, unless the player keeps the phone's keyboard shut as a page opens: it
+  // would come up over the clue they have just asked for.
+  $("hintBtn").addEventListener("click", () => { useHint(); focusRoundInput(input); });
   $("flagBtn").addEventListener("click", () => flagImpostor());   // Impostor: 🚩 call the fake
   // The shared tap grid: delegate tile taps (buttons are rebuilt each round) to whichever
   // tap-to-answer challenge is live — Sea of Songs answers with the song, the knowledge
@@ -42608,7 +42627,7 @@ async function init() {
     interruptRun();
     pageLeft = true;
     // A shelf or Ruthless run with its last page answered is finished, as it is to the quit link.
-    if (screens.bonusplay.classList.contains("active") && bonusRunDecided()) quitBonusGame();
+    if (screens.bonusplay.classList.contains("active") && bonusRunDecided()) { dropRunPause(); quitBonusGame(); }
     if (e.persisted) { parkRun(); return; }   // the page may come back whole, or never (see parkRun)
     // A decided run is banked as the finished run it is; only a run left part-way is folded.
     if (screens.game.classList.contains("active")) { if (runDecided()) endGame(); else foldRunProgress(); }
@@ -42618,9 +42637,6 @@ async function init() {
     endDailyOwnership();
   });
 
-  // Another tab took today's daily. The claim it wrote is a storage event here, so this is
-  // the instant, ordinary path out; the heartbeat only catches the case where this tab was
-  // asleep while it happened.
   // Charms earned, or voided, in another tab. unlock() merges on top of the copy kept here, so a
   // void has to reach that copy or the next charm would bring the voided ones back.
   window.addEventListener("storage", (e) => {
@@ -42628,11 +42644,38 @@ async function init() {
     earnedAchievements = loadAchievements();
     if (activeScreenName() === "achievements") renderAchievementsPage();
   });
+  // Another tab took today's daily. The claim it wrote is a storage event here, so this is
+  // the instant, ordinary path out; the heartbeat only catches the case where this tab was
+  // asleep while it happened.
   window.addEventListener("storage", (e) => {
     if (e.key !== DAILY_OWNER_KEY || gameType !== "daily" || !e.newValue) return;
     let held = null;
     try { held = JSON.parse(e.newValue); } catch (err) { return; }
     if (held && held.owner !== TAB_ID && held.date === (dailyRunDate || todayKey())) surrenderDailyRun();
+  });
+  // Settings changed in another tab, or while this page was put away whole. They are taken on here
+  // because this page writes them all back with the next thing it saves, and it saves the typing
+  // hints' count on every page. Those counts alone are not worth a repaint. A run in hand keeps the
+  // word forms it was started under, as Settings itself does (settingsOverRun).
+  const adoptSettings = () => {
+    const theirs = loadSettings();
+    if (settingsOverRun()) theirs.stemMatching = settings.stemMatching;
+    const shown = (s) => JSON.stringify({ ...s, typingHintsSeen: null });
+    const same = shown(theirs) === shown(settings);
+    settings = theirs;
+    if (same) return;
+    applySettings();
+    if ($("settingsModal").classList.contains("open")) renderSettingsBody();
+  };
+  window.addEventListener("storage", (e) => { if (!e.key || e.key === SETTINGS_KEY) adoptSettings(); });
+  window.addEventListener("pageshow", (e) => { if (e.persisted) adoptSettings(); });
+  // The front page prints the Daily and the best on the board, and either can be played in another
+  // tab: the ticket went on saying "not played yet" over a Daily that was finished there.
+  window.addEventListener("storage", (e) => {
+    if (!screens.start.classList.contains("active") || e.key === DAILY_OWNER_KEY) return;
+    if (e.key && ![DAILY_KEY, RECORDS_KEY].some((k) => e.key.startsWith(k))) return;
+    renderDailyButtonState();
+    refreshStartBoard();
   });
   // One press shuts one thing. It is marked as spent, or the listener that holds a verdict's countdown
   // (registered after this one, so it finds the modal already closed) held the page as well.

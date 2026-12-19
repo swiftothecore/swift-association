@@ -107,12 +107,15 @@ test("the searcher's song titles read on every album's tint, in both palettes an
 
 test("a hint's album chip never prints cream on a stock too pale to hold it", () => {
   for (const palette of [ALBUM_COLORS, CB_ALBUM_COLORS]) {
-    const { albumChipStyle } = lift('../../js/app.js', 'albumChipStyle', { paperTextInk, albumColor: (a) => palette[a] || null });
+    const { albumChipStyle } = lift('../../js/app.js', 'albumChipStyle', {
+      paperTextInk, albumColor: (a) => palette[a] || null, document: {}, getComputedStyle: () => ({ getPropertyValue: () => '#7a55b0' }),
+    });
     for (const [album, color] of Object.entries(palette)) {
       const ink = /--chip-ink:(#[0-9a-f]{6})/.exec(albumChipStyle(album))[1];
       assert.ok(ratio(ink, color) >= 2.3, `${album}: ${ink} on ${color}`);
     }
-    assert.match(albumChipStyle('a guest record'), /^--chip:var\(--bead\)$/);
+    // A guest's record is on nobody's palette and wears the run's bead (its night lettering is tested in dec21-e).
+    assert.match(albumChipStyle('a guest record'), /^--chip:#7a55b0;/);
   }
   assert.match(read('../styles.css'), /\.hint-chip \{[^}]*color: var\(--chip-ink, #fffdf6\)/);
   // Both chips go through it: the hint ladder's and Home Turf's album buttons.

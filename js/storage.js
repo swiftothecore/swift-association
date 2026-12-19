@@ -314,8 +314,8 @@ export function saveAlbumFocus(o) {
   try { localStorage.setItem(ALBUM_FOCUS_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ }
 }
 // One album's record, with defaults filled in.
-export function albumFocusRecord(album) {
-  const e = loadAlbumFocus()[album] || {};
+export function albumFocusRecord(album) { return albumFocusEntry(loadAlbumFocus()[album] || {}); }
+function albumFocusEntry(e) {
   return {
     best: e.best || 0, bestDiff: e.bestDiff || null,
     beaten: !!e.beaten, beatenDiff: e.beatenDiff || null,
@@ -361,7 +361,7 @@ export function recordAlbumFocusRun(album, score, diff, countBest = true) {
   }
   all[album] = e;
   saveAlbumFocus(all);
-  return albumFocusRecord(album);
+  return albumFocusEntry(e);   // the run just folded, even where the save was refused (see recordBonusRun)
 }
 export function resetAlbumFocus() {
   try { localStorage.removeItem(ALBUM_FOCUS_KEY); } catch (e) { /* ignore */ }
@@ -383,8 +383,8 @@ export function saveGuests(o) {
   try { localStorage.setItem(GUEST_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ }
 }
 // One guest's record, with defaults filled in.
-export function guestRecord(id) {
-  const e = loadGuests()[id] || {};
+export function guestRecord(id) { return guestEntry(loadGuests()[id] || {}); }
+function guestEntry(e) {
   return {
     best: e.best || 0, bestDiff: e.bestDiff || null,
     admitted: !!e.admitted, admittedDiff: e.admittedDiff || null,
@@ -405,7 +405,7 @@ export function recordGuestRun(id, score, diff, countBest = true) {
   if (countBest && score >= GUEST_TARGET) { e.admitted = true; e.admittedDiff = harderDiff(e.admittedDiff, diff); }
   all[id] = e;
   saveGuests(all);
-  return guestRecord(id);
+  return guestEntry(e);
 }
 /* ---------- The lineup's goal board ----------
    The mode's record, and it is a BOARD TICKED ACROSS MANY RUNS rather than a score. The lineup

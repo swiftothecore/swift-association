@@ -95,7 +95,7 @@ test('the Enter that confirms a composed word does not sign the Records page', (
 
 /* ---------- The ledger ---------- */
 
-const screensAt = (name) => new Proxy({}, { get: (_, k) => ({ classList: { contains: (c) => c === 'active' && k === name } }) });
+const screensAt = (name) => new Proxy({}, { get: (_, k) => ({ dataset: {}, classList: { contains: (c) => c === 'active' && k === name } }) });
 
 test('voiding the Daily over its own results page redraws the pass it heads', () => {
   const drawn = (gameType) => {
@@ -134,7 +134,7 @@ test('the explicit-words switch masks the lyrics already on a page being played,
   assert.equal(nodes[0].nodeValue, 'So shit up');
   for (const name of ['game', 'bonusplay']) {
     const screens = screensAt(name);
-    lift(APP, 'redrawUnderSettings', { screens, SETTINGS_DRAWN_IN: new Set(['censorExplicit']), recensorPage: () => { asked++; }, repaintLivePage: () => { asked++; }, isTrackRun: () => false }).redrawUnderSettings('censorExplicit');
+    lift(APP, 'redrawUnderSettings', { screens, SETTINGS_DRAWN_IN: new Set(['censorExplicit']), recensorPage: () => { asked++; }, repaintLivePage: () => { asked++; }, bonusEnded: false, isTrackRun: () => false }).redrawUnderSettings('censorExplicit');
   }
   assert.equal(asked, 2);
 });
