@@ -111,8 +111,9 @@ function heartHandsMark(markup, x, y, w, h, fill) {
 }
 
 // The dark side's violet, the one the game already marks a dark run in (.tagline-dark /
-// .podium-dark in styles.css). Kept as one constant so the badge and the tape agree.
-export const DARK_INK = "#7a4bb0";
+// .podium-dark in styles.css), and the lighter one those wear on the night page, where the first
+// reads 2.5:1.
+const DARK_INK = "#7a4bb0", DARK_INK_NIGHT = "#c49af0";
 
 // The eclipse the game stamps on a dark run, drawn from scratch rather than lifted off the
 // page: index.html's CHALL_ECLIPSE is a class-styled, currentColor SVG, and neither the class
@@ -194,6 +195,45 @@ function dailyStamp(date, night) {
   return `<g transform="translate(591 86) rotate(-5)" fill="${ink}" opacity=".91">` +
     `<rect x="-119" y="-22" width="238" height="44" rx="3" stroke="${ink}" stroke-width="2" fill="none"/>` +
     `<text font-family="Courier Prime" font-size="${size}" font-weight="700" letter-spacing="1" text-anchor="middle" y="6">${esc(text)}</text></g>`;
+}
+
+// The row both keepsakes end on: the player's signature on the left, the date, time and domain on
+// the right. The signature is always inked in the house gold (with the heart-hands emblem), a
+// fixed brand mark: the stats above are in ink (or foil, on a perfect run), and the name stays
+// gold in every era.
+const GOLD = "#a9791f";
+export function signOffLine(meta, { left, right, y, size, ink }) {
+  const lineW = right - left, GAP = 24;
+  const hw = 46, hh = 37;
+  const markW = meta.signature && meta.heartHands ? hw + 14 : 0;
+  const sigFont = (px) => `700 ${px}px Caveat, cursive`;
+  const footFont = (px) => `${px}px "Courier Prime", monospace`;
+  const raw = String(meta.footer || "");
+  const footWidth = (text, px) => measureText(text, footFont(px)) + Math.max(0, Array.from(text).length - 1) * 0.4;
+  // The footer is given the line MINUS what the signature actually needs, not a flat share of
+  // it. A fixed 52% cut the date-and-domain line short under a short name like "Corey" while
+  // half the row sat empty.
+  // The footer carries the date, the time and the domain, and the domain is the half a trimmed
+  // line loses. So under a long signature it sets itself smaller rather than shorter, down to
+  // 9.5px, and from there the signature gives way instead: smaller first, letters last.
+  const SMALL = 9.5;
+  const sigNeeds = meta.signature ? measureText(meta.signature, sigFont(34)) + markW + GAP : 0;
+  const footMax = Math.max(lineW - sigNeeds, Math.min(footWidth(raw, SMALL), lineW * 0.6));
+  while (size > SMALL && footWidth(raw, size) > footMax) size -= 0.5;
+  const footer = fitText(raw, footFont(size), footMax, 0.4);
+  let sig = "";
+  if (meta.signature) {
+    const sigMax = Math.max(42, lineW - footWidth(footer, size) - GAP - markW);
+    let px = 34;
+    while (px > 24 && measureText(meta.signature, sigFont(px)) > sigMax) px -= 1;
+    const signature = fitText(meta.signature, sigFont(px), sigMax);
+    const nameW = measureText(signature, sigFont(px));
+    sig = `<g transform="rotate(-3 ${left} ${y})">` +
+      `<text x="${left}" y="${y}" font-family="Caveat" font-weight="700" font-size="${px}" fill="${GOLD}">${esc(signature)}</text>` +
+      heartHandsMark(meta.heartHands, left + nameW + (markW ? 14 : 0), y - 30, hw, hh, GOLD) +
+    `</g>`;
+  }
+  return sig + `<text x="${right}" y="${y}" text-anchor="end" font-family="Courier Prime" font-size="${size}" letter-spacing="0.4" fill="${ink}">${esc(footer)}</text>`;
 }
 
 export function buildCardSVG(meta, fontCss) {
@@ -289,46 +329,8 @@ export function buildCardSVG(meta, fontCss) {
     ? `<line x1="${contentL}" y1="${divY}" x2="${contentR}" y2="${divY}" stroke="${v.inkSoft}" stroke-dasharray="4 5" stroke-width="1" opacity="0.45"/>`
     : "";
 
-  // Signature + footer along the bottom. The signature is always inked in the house
-  // gold (with the heart-hands emblem), a fixed brand mark — the stats above are in
-  // ink (or foil, on a perfect run), and the name stays gold in every era.
-  const GOLD = "#a9791f";
-  const sigY = H - 46;
-  const hw = 46, hh = 37;
-  const sigFont = "700 34px Caveat, cursive";
-  const markW = meta.signature && meta.heartHands ? hw + 14 : 0;
-  const GAP = 24;
-  // The footer is given the line MINUS what the signature actually needs, not a flat share of
-  // it. A fixed 52% cut the date-and-domain line short under a short name like "Corey" while
-  // half the row sat empty; the signature is still capped at 55% so a long one can't do the
-  // same thing back to the footer.
-  const sigNeeds = meta.signature
-    ? Math.min(measureText(meta.signature, sigFont) + markW, contentW * 0.55) : 0;
-  const footerMax = sigNeeds ? Math.max(140, contentW - sigNeeds - GAP) : contentW;
-  // The footer carries the date, the time and the domain, and the domain is the half a
-  // trimmed line loses. So under a long signature it sets itself smaller rather than shorter,
-  // down to 9.5px, and only then gives up characters.
-  let footerSize = daily ? 14 : 12;
-  const footerAt = (px) => `${px}px "Courier Prime", monospace`;
-  const footerRaw = String(meta.footer || "");
-  while (footerSize > 9.5 &&
-         measureText(footerRaw, footerAt(footerSize)) +
-           Math.max(0, footerRaw.length - 1) * 0.4 > footerMax) footerSize -= 0.5;
-  const footerFontSized = footerAt(footerSize);
-  const footerText = fitText(footerRaw, footerFontSized, footerMax, 0.4);
-  const footerW = measureText(footerText, footerFontSized) +
-    Math.max(0, Array.from(footerText).length - 1) * 0.4;
-  let sig = "";
-  if (meta.signature) {
-    const sigMax = Math.max(42, contentW - footerW - GAP - markW);
-    const signature = fitText(meta.signature, sigFont, sigMax);
-    const nameW = measureText(signature, sigFont);
-    sig = `<g transform="rotate(-3 ${contentL} ${sigY})">` +
-      `<text x="${contentL}" y="${sigY}" font-family="Caveat" font-weight="700" font-size="34" fill="${GOLD}">${esc(signature)}</text>` +
-      heartHandsMark(meta.heartHands, contentL + nameW + (markW ? 14 : 0), sigY - 30, hw, hh, GOLD) +
-    `</g>`;
-  }
-  const footer = `<text x="${contentR}" y="${sigY}" text-anchor="end" font-family="Courier Prime" font-size="${footerSize}" letter-spacing="0.4" fill="${v.inkSoft}">${esc(footerText)}</text>`;
+  // Signature + footer along the bottom.
+  const signOff = signOffLine(meta, { left: contentL, right: contentR, y: H - 46, size: daily ? 14 : 12, ink: v.inkSoft });
   const title = fitText(meta.title || "", "700 46px Caveat, cursive", contentW);
 
   // A dark run is marked the way the game marks it everywhere else: the eclipse and the word,
@@ -339,10 +341,10 @@ export function buildCardSVG(meta, fontCss) {
   let darkBadge = "";
   if (meta.dark) {
     const kickW = measureText(kicker, kickFont) + Math.max(0, kicker.length - 1) * 2.6;
-    const x = contentL + kickW + 16;
-    darkBadge = eclipseMark(x + 5.5, 50, 11, DARK_INK) +
+    const x = contentL + kickW + 16, violet = meta.night ? DARK_INK_NIGHT : DARK_INK;
+    darkBadge = eclipseMark(x + 5.5, 50, 11, violet) +
       `<text x="${x + 16}" y="54" font-family="Courier Prime" font-weight="700" font-size="11"` +
-      ` letter-spacing="1.5" fill="${DARK_INK}">DARK SIDE</text>`;
+      ` letter-spacing="1.5" fill="${violet}">DARK SIDE</text>`;
   }
   const print = daily && TAPE_PRINTS[meta.tape];
   const pattern = dailyTapePattern(print?.layers?.[0]);
@@ -372,7 +374,7 @@ export function buildCardSVG(meta, fontCss) {
     darkBadge +
     `<text x="${contentL}" y="112" font-family="Caveat" font-weight="700" font-size="46" fill="${v.ink}">${esc(title)}</text>` +
     (daily ? dailyStamp(meta.dailyDate, meta.night) : "") +
-    strand + divider + statSvg + sig + footer +
+    strand + divider + statSvg + signOff +
     washiTape(80, -9, 104, 30, -4, 0, tapeTint, !!pattern) + washiTape(W - 190, -9, 104, 30, 3, 1, tapeTint, !!pattern) +
   `</svg>`;
 }

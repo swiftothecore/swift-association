@@ -84,6 +84,7 @@ test('the back cover keepsake masks a censored word in its listing notes', () =>
       tracks: [{ n: 1, ok: false, title: 'champagne problems', note: 'fucked' }] },
     window: { __devDate: '2026-12-16' }, todayKey: () => '2026-12-16', bonusCover: () => '',
     censor: censorOn, settings: { playerName: '' }, fmtClock: () => '', HEART_HANDS_SVG: '', cardVars: () => ({}),
+    document: { documentElement: { dataset: {} } },
   };
   const { buildBackMeta } = load(['buildBackMeta'], stubs);
   assert.equal(buildBackMeta().tracks[0].note, censorOn('fucked'));

@@ -11,7 +11,7 @@
 // CSS colour functions precisely so it can be lifted in here whole.
 
 import {
-  fontFaceCss, esc, measureText, fitText, washiTape, TAPE_DEFS,
+  fontFaceCss, esc, measureText, fitText, washiTape, TAPE_DEFS, signOffLine,
   rasterisePng, downloadPng, copyPng,
 } from "./braceletcard.js";
 
@@ -23,7 +23,9 @@ const ROW_TOP = 226, ROW_H = 30, ROWS = 5;
 const SB = 422;                           // the card's bottom edge
 
 const RED = "rgba(160,62,46,0.82)";
-const GOLD = "#a9791f";
+// The inks the card is written in from the night page. Its stock stays printed cream whatever the
+// screen is wearing, and the night page's own inks are near-white.
+const CARD_INK = { ink: "#2b2722", inkSoft: "#6f675a" };
 
 // Mix a hex tint toward the ink, the way the on-screen kicker does with color-mix() —
 // which is a CSS function an <img>-rasterised SVG will not evaluate, so it is done in
@@ -55,18 +57,6 @@ function tintWash(hex, alpha) {
 function coverMark(markup, x, y, h) {
   if (!markup) return "";
   return markup.replace("<svg ", `<svg x="${x}" y="${y}" width="${(h * 0.75).toFixed(1)}" height="${h}" `);
-}
-
-// The heart-hands emblem, re-tinted and placed — the bracelet card's own trick, kept here
-// rather than exported because the two cards want different boxes.
-function heartHandsMark(markup, x, y, w, h, fill) {
-  if (!markup) return "";
-  return markup
-    .replace('class="np-hands" ', "")
-    .replace('width="52"', `width="${w}"`)
-    .replace('height="42"', `height="${h}"`)
-    .replace('fill="currentColor"', `fill="${fill}"`)
-    .replace("<svg ", `<svg x="${x}" y="${y}" `);
 }
 
 // The rubber stamp pressed into the card's corner ("clean sweep" / "new best"), drawn the way
@@ -132,7 +122,8 @@ function track(t, x, baseline, v) {
 }
 
 export function buildBackSVG(meta, fontCss) {
-  const v = meta.vars;
+  const v = meta.vars;                                       // the page behind the card
+  const c = meta.night ? { ...v, ...CARD_INK } : v;          // the card itself
   const tint = meta.tint || "#4a8c87";
 
   // faint ruled feint across the page, under everything
@@ -152,15 +143,15 @@ export function buildBackSVG(meta, fontCss) {
     coverMark(meta.cover, SL, headTop, 92) +
     `<text x="${titleX}" y="${headTop + 12}" font-family="Courier Prime" font-weight="700" font-size="10.5"` +
       ` letter-spacing="2" fill="${towardInk(tint, 0.78)}">${esc(String(meta.kicker).toUpperCase())}</text>` +
-    `<text x="${titleX}" y="${headTop + 44}" font-family="Caveat" font-weight="700" font-size="32" fill="${v.ink}">` +
+    `<text x="${titleX}" y="${headTop + 44}" font-family="Caveat" font-weight="700" font-size="32" fill="${c.ink}">` +
       `${esc(fitText(meta.name, '700 32px Caveat, cursive', titleMax))}</text>` +
-    `<text x="${titleX}" y="${headTop + 62}" font-family="Courier Prime" font-size="12" fill="${v.inkSoft}">` +
+    `<text x="${titleX}" y="${headTop + 62}" font-family="Courier Prime" font-size="12" fill="${c.inkSoft}">` +
       `${esc(fitText(meta.remark, '12px "Courier Prime", monospace', titleMax))}</text>` +
     (meta.aside
       ? `<text x="${titleX}" y="${headTop + 78}" font-family="Courier Prime" font-size="9.5" letter-spacing="1.4"` +
-        ` fill="${v.inkSoft}" opacity="0.75">${esc(String(meta.aside).toUpperCase())}</text>` : "") +
-    `<text x="${SR}" y="${headTop + (meta.stamp ? 64 : 56)}" text-anchor="end" font-family="Caveat" font-weight="700" font-size="52" fill="${v.ink}">` +
-      `${esc(meta.score)}${meta.scoreSub ? `<tspan font-size="22" fill="${v.inkSoft}">${esc(meta.scoreSub)}</tspan>` : ""}</text>` +
+        ` fill="${c.inkSoft}" opacity="0.75">${esc(String(meta.aside).toUpperCase())}</text>` : "") +
+    `<text x="${SR}" y="${headTop + (meta.stamp ? 64 : 56)}" text-anchor="end" font-family="Caveat" font-weight="700" font-size="52" fill="${c.ink}">` +
+      `${esc(meta.score)}${meta.scoreSub ? `<tspan font-size="22" fill="${c.inkSoft}">${esc(meta.scoreSub)}</tspan>` : ""}</text>` +
     `<line x1="${SL}" y1="${SY + 120}" x2="${SR}" y2="${SY + 120}" stroke="rgba(43,39,34,0.16)" stroke-width="1.5"/>`;
 
   // ---- the listing: two columns of five pages, read down then across, as on screen
@@ -168,20 +159,12 @@ export function buildBackSVG(meta, fontCss) {
     const col = i < ROWS ? 0 : 1;
     const x = SL + col * (COL_W + COL_GAP);
     const baseline = ROW_TOP + ROW_H * (i % ROWS) + 19;
-    return track(t, x, baseline, v);
+    return track(t, x, baseline, c);
   }).join("");
   const lastRow = ROW_TOP + ROW_H * (ROWS - 1) + 19;
 
   // ---- signature and footer, on the page below the card (the bracelet's bottom row)
-  const sigY = H - 46;
-  let sig = "";
-  if (meta.signature) {
-    const nameW = measureText(meta.signature, "700 34px Caveat");
-    sig = `<g transform="rotate(-3 74 ${sigY})">` +
-      `<text x="74" y="${sigY}" font-family="Caveat" font-weight="700" font-size="34" fill="${GOLD}">${esc(meta.signature)}</text>` +
-      heartHandsMark(meta.heartHands, 74 + nameW + 14, sigY - 30, 46, 37, GOLD) +
-    `</g>`;
-  }
+  const signOff = signOffLine(meta, { left: 74, right: SX + SW - 4, y: H - 46, size: 12, ink: v.inkSoft });
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">` +
     `<defs><style>${fontCss}</style>` + TAPE_DEFS + `</defs>` +
@@ -198,18 +181,16 @@ export function buildBackSVG(meta, fontCss) {
       // The listing's own heading. Written by the caller because an endless run's listing is a
       // SLICE of the run rather than the whole of it, and a card that says "the run, page by
       // page" over the last ten of forty is telling the reader something untrue about itself.
-      ` fill="${v.inkSoft}">${esc(String(meta.label || "the run, page by page").toUpperCase())}</text>` +
+      ` fill="${c.inkSoft}">${esc(String(meta.label || "the run, page by page").toUpperCase())}</text>` +
     tracks +
     `<text x="${(SL + SR) / 2}" y="${lastRow + 30}" text-anchor="middle" font-family="Courier Prime" font-size="10"` +
-      ` letter-spacing="0.9" fill="${v.inkSoft}">${esc(meta.foot)}</text>` +
+      ` letter-spacing="0.9" fill="${c.inkSoft}">${esc(meta.foot)}</text>` +
     // The stamp is pressed INSIDE the card's top-right corner, 8px clear of its edge, as on
     // screen, and the score steps down out from under it the way .bg-back-score does when the
     // head carries a stamp.
     (meta.stamp ? stamp(meta.stamp, SX + SW - 8, headTop - 12) : "") +
     washiTape(W / 2 - 44, SY - 13, 88, 26, -2.4, 0, tintWash(tint, 0.4)) +
-    sig +
-    `<text x="${SX + SW - 4}" y="${sigY}" text-anchor="end" font-family="Courier Prime" font-size="12"` +
-      ` letter-spacing="0.4" fill="${v.inkSoft}">${esc(meta.footer)}</text>` +
+    signOff +
   `</svg>`;
 }
 

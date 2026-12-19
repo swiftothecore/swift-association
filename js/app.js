@@ -14769,7 +14769,10 @@ function submitTrack() {
      off the window. Centring every row means the whole list slides on every single answer, which
      on a thirty-track record is thirty unnecessary scrolls and makes the page feel like it is
      fighting the player. */
-  const el = $("bonusPlayBody").querySelector(".tbt-row.is-now");
+  const el = $("bonusPlayBody").querySelector(".tbt-row.is-now"), pen = $("bonusPlayBody").querySelector(".tbt-pen");
+  // The window ends where the writing line stuck to its foot begins: measured to the real edge, a
+  // row was called in view with the line lying over it and the two tracks above it.
+  if (el && pen) el.style.scrollMarginBottom = Math.max(0, window.innerHeight - pen.getBoundingClientRect().top) + "px";
   if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest", behavior: motionReduced() ? "auto" : "smooth" });
 }
 
@@ -14848,6 +14851,11 @@ function endTrackRun() {
      paper's ruling, and the sheet left on screen is the keepsake, which is the one that most
      wants to be written on the lines. */
   snapTrackGrid();
+  // The pen finishes at the foot of the sheet, and the time and the way on are at its head: on a
+  // long record they were off the top of the window. The writing line has gone as well, and took
+  // the keyboard's place on the page with it.
+  focusScreen("bonusplay");
+  window.scrollTo({ top: 0, behavior: motionReduced() ? "auto" : "smooth" });
 }
 
 function renderTrackEnd(rec, secs) {
@@ -16622,8 +16630,7 @@ function renderFinishedBracelet(results, albums, opts = {}) {
 // note and the lines known by heart are all drawn from those two, so they are drawn again. Nothing
 // else about the run moves, its postmark included, and the note and the fold stay as open as they were.
 function repaintFinishedBracelet() {
-  // A sealed Daily has nothing out to repaint, and a lens run's card draws its own.
-  if (!finishedStrand || dailyResultIsSealed() || screens.results.classList.contains("rl-end")) return;
+  if (!finishedStrand || dailyResultIsSealed()) return;   // a sealed Daily has nothing out to repaint
   const { results, albums, opts } = finishedStrand;
   const open = braceletMemoryOpen();
   renderFinishedBracelet(results, albums, { ...opts, ...(opts.colors ? { colors: albumPalette() } : {}), postmarkAt });
@@ -16871,8 +16878,9 @@ function centreTallyHead() {
 
 function buildCardMeta() {
   const correct = roundResults.filter(Boolean).length;
-  const runTime = gameType === "daily" ? dailyShareTime
-    : currentMode.seconds > 0 ? gameTimeSum : null;
+  // The time and the verse bonus the results page rules off under the score (tallyTail), so the
+  // card keeps whatever the page printed: Relaxed's count-up included.
+  const runTime = gameType === "daily" ? dailyShareTime : tallyTime();
   const dateKey = window.__devDate || todayKey();
   const dateLabel = new Date(dateKey + "T00:00:00").toLocaleDateString("en-US",
     { month: "long", day: "numeric", year: "numeric" });
@@ -16909,6 +16917,7 @@ function buildCardMeta() {
     headline = [{ v: focusAlbum, l: "the album" }];
     stats.push(strung(correct, TOTAL_ROUNDS));
     stats.push({ v: currentMode.label, l: "difficulty" });
+    if (clock) stats.push(clock);
   } else if (gameType === "guest" && guestRunId) {
     // The same shape as Album Focus: the catalogue is the thing that was played.
     const guest = GUESTS.find((x) => x.id === guestRunId);
@@ -16916,10 +16925,12 @@ function buildCardMeta() {
     headline = [{ v: (guest && guest.name) || "Guest", l: "the catalogue" }];
     stats.push(strung(correct, TOTAL_ROUNDS));
     stats.push({ v: currentMode.label, l: "difficulty" });
+    if (clock) stats.push(clock);
   } else if (gameType === "lineup") {
     title = "The Lineup";
     headline = [strung(correct, TOTAL_ROUNDS), { v: lineupCovered().length + "/" + SHELF, l: "artists" }];
     stats.push({ v: currentMode.label, l: "difficulty" });
+    if (clock) stats.push(clock);
   } else if (gameType === "ruthless" && ruthlessCard) {
     // Read off the run's own snapshot rather than roundResults, which a Ruthless run never
     // touches: the bonus loop keeps its pages in bonusLog and would otherwise hand the card
@@ -16984,9 +16995,10 @@ function buildCardMeta() {
     title = (GAMETYPE_LABELS[gameType] || "Classic") + " Game";
     headline = [strung(correct, TOTAL_ROUNDS), clock].filter(Boolean);
     stats.push({ v: currentMode.label, l: "difficulty" });
-    if (verseBonus > 0) stats.push({ v: "+" + verseBonus, l: "verse bonus" });
   }
 
+  // The Daily sets its bonus in the headline, and a Ruthless run never sings a line.
+  if (verseBonus > 0 && !dailyDate && gameType !== "ruthless") stats.push({ v: "+" + verseBonus, l: "verse bonus" });
   // Daily disables hints. Keep the explicit zero on other cards.
   if (!dailyDate) stats.push({ v: String(hintsUsed), l: hintsUsed === 1 ? "hint used" : "hints used" });
 
@@ -17037,6 +17049,7 @@ function buildBackMeta() {
     footer: dateLabel + " · " + fmtClock(new Date()) + " · swiftassociation.com",
     filename: "swift-" + r.game.id + (r.endless ? "-endless" : "") + "-" + dateKey + ".png",
     heartHands: HEART_HANDS_SVG,
+    night: document.documentElement.dataset.theme === "dark",
     vars: cardVars(),
   };
 }
@@ -37866,7 +37879,7 @@ function buildDevApi() {
     getState: () => ({
       screen: Object.keys(screens).find((k) => screens[k].classList.contains("active")),
       round, score,
-      total: gameType === "infinite" || customInfinite() ? INF_GLYPH
+      total: gameType === "infinite" || customInfinite() ? "∞"   // printed as text by the panel
         : surviveRuleActive() ? surviveTarget()
         : gameType === "custom" ? (customSessionLen || currentMode.rounds || TOTAL_ROUNDS)
         : sessionRounds(),

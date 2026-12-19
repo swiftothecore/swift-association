@@ -3271,6 +3271,7 @@
   .podium-title {
     font-family: var(--hand); font-weight: 700; font-size: calc(26px + var(--text-size-adjust));
     color: var(--ink); margin: 0 0 6px; transform: rotate(-0.8deg);
+    overflow-wrap: anywhere;   /* a Custom run is headed with its filed name, which may hold no space */
   }
   /* A dark challenge run signs its results the way the briefing card announced it: the small
      typewriter kicker in violet, sitting above the handwritten challenge name. Set upright
@@ -6100,6 +6101,11 @@
     background: var(--tbt-foot);
     box-shadow: 0 -14px 18px -8px var(--tbt-foot);
   }
+  /* "not that one" is written where the hint is: every other writing line leaves room under itself
+     for the suggestion cards, and this one has none. The hint makes way for as long as it shows. */
+  .tbt-pen .bg-write:has(.bg-reject.show) + .bg-hint { animation: tbtHintYield 1.1s ease; }
+  [data-reduce-motion="on"] .tbt-pen .bg-write:has(.bg-reject.show) + .bg-hint { animation: none; opacity: 0; }
+  @keyframes tbtHintYield { 0%, 100% { opacity: 1; } 12%, 80% { opacity: 0; } }
   /* The clock IS the score in this game, and the shelf's shared readout sets it at 12px under
      a bar sized for a countdown. Scoped up here only — every other game on the shelf is scored
      in points and its clock is a thing running out, not the number being played for. */
@@ -8179,6 +8185,11 @@
   @media (max-width: 620px) {
     .af-board { grid-template-columns: repeat(3, 1fr); gap: 24px 12px; }
   }
+  /* Two on the narrowest phones at the Large text size: "reputation" is one unbreakable word, so
+     three columns came out wider than the paper and the last one hung off the screen. */
+  @media (max-width: 339px) {
+    body[data-text-size="large"] .af-board { grid-template-columns: repeat(2, 1fr); }
+  }
   .af-tile {
     position: relative; width: 100%; max-width: 136px; cursor: pointer;
     background: #fbf6ea; padding: 7px 7px 0; border: none; border-radius: 3px;
@@ -8320,6 +8331,10 @@
   /* Pin and gold leaf are objects too: same colours, one stop down for the same lamp. */
   :root[data-theme="dark"] .af-pin {
     background: #ad382f; box-shadow: inset 0 0 0 1.2px rgba(43,39,34,0.5), 1px 2px 0 rgba(0,0,0,0.28);
+  }
+  :root[data-theme="dark"] .af-tile.is-perfect .af-pin {
+    background: #cfab47;
+    box-shadow: inset 2px 2px 2px rgba(255,255,255,0.45), inset -1px -2px 2px rgba(90,66,14,0.4), 0 3px 4px rgba(0,0,0,0.34);
   }
   :root[data-theme="dark"] .af-corner--tl,
   :root[data-theme="dark"] .af-corner--tr { border-top-color: #c9a435; }
@@ -8645,7 +8660,8 @@
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
     padding-bottom: 8px; border-bottom: 1.5px solid rgba(187,86,64,0.55);
   }
-  .custom-active-name { font-family: var(--hand); font-size: calc(25px + var(--text-size-adjust)); line-height: 1.1; color: var(--ink); }
+  /* A filed name can be 24 letters with no space in it, and unbroken it pushed Change off a phone. */
+  .custom-active-name { font-family: var(--hand); font-size: calc(25px + var(--text-size-adjust)); line-height: 1.1; color: var(--ink); overflow-wrap: anywhere; }
 
   /* Change is Custom's own small button: a brick-rust wash under a vertical ledger ruling, and
      the levers glyph off Custom's own tab in place of the gear. The label is 11px and full-
@@ -12447,6 +12463,13 @@
       white-space: normal; text-align: center; line-height: 1.2;
     }
     .run-stamp .rs-w { display: block; }
+  }
+  /* The narrowest phones have less paper still, and the label's last letter ran under the press.
+     It closes up its tracking and steps left, only on a page that has been stamped. */
+  @media (max-width: 339px) {
+    :is(#screen-results, [data-flip-id="screen-results"]):has(> .run-stamp) > .word-label {
+      letter-spacing: 0; transform: translateX(-10px);
+    }
   }
   .tally-rule { display: block; width: 408px; max-width: calc(100% - 20px); height: 5px; margin: 6px auto 0; }
   .tally-ledger { display: grid; width: 408px; max-width: calc(100% - 20px); margin: 0 auto; }
@@ -19377,9 +19400,11 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
      thing on the screen for links you need once. seatCornerLinks in app.js moves the element
      into #screen-start below 560px, so they show on the front page only and every panel ends on
      its own content. Each stays a 44px target; only the pill around it is gone. The mark sits
-     over the word in three even columns, under a dotted rule that closes the page off. */
+     over the word in three columns, each as wide as its own words need (three equal ones hung
+     "search every lyric" off the edge of the screen), under a dotted rule that closes the page
+     off. Where the words still don't fit they take a second line. */
   :is(#screen-start, [data-flip-id="screen-start"]) .corner-links {
-    position: static; display: flex; flex-wrap: nowrap; justify-content: center; gap: 0;
+    position: static; display: flex; flex-wrap: nowrap; justify-content: center; align-items: flex-start; gap: 10px;
     max-width: none; margin: 18px -6px 0; padding-top: 10px;
     border-top: 1px dotted color-mix(in srgb, var(--ink-soft) 35%, transparent);
   }
@@ -19387,7 +19412,7 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
      corner, to clear the right-hand link once the page is scrolled to its end. */
   :is(#screen-start, [data-flip-id="screen-start"]):has(> .corner-links) { margin-bottom: 18px; }
   :is(#screen-start, [data-flip-id="screen-start"]) .corner-link {
-    flex: 1 1 0; min-width: 0; flex-direction: column; gap: 4px;
+    flex: 1 1 auto; min-width: 0; flex-direction: column; gap: 4px;
     min-height: 44px; padding: 4px 2px; border-radius: 6px;
     color: var(--ink-soft); background-color: transparent; background-image: none; border: 0; box-shadow: none;
   }
@@ -19396,6 +19421,7 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   :is(#screen-start, [data-flip-id="screen-start"]) .corner-link-ic { width: 18px; height: 18px; }
   :is(#screen-start, [data-flip-id="screen-start"]) .corner-link-label {
     max-width: none; opacity: 1; font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 0.06em;
+    white-space: normal; text-align: center; line-height: 1.3;
   }
   :root[data-theme="dark"] :is(#screen-start, [data-flip-id="screen-start"]) .corner-link { background-color: transparent; box-shadow: none; color: var(--ink-soft); }
   .mode-tabs { gap: 5px; }

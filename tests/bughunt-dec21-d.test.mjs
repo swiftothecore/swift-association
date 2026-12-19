@@ -1,0 +1,144 @@
+// Regression tests for the December 21 sweep of the saved cards, the Challenges, Album Focus, track
+// and guest pages and the results strand. Each one fails on the code as it stood before the fix.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { lift } from './helpers/lift.mjs';
+
+const APP = '../../js/app.js';
+
+// A ruler for the card builders, which measure with a canvas: every glyph is a fixed share of the
+// type size, near enough to Caveat's and Courier Prime's own averages.
+globalThis.document ??= {
+  querySelector: () => null,
+  createElement: () => ({ getContext: () => ({
+    font: '',
+    measureText(text) {
+      const px = parseFloat(/([\d.]+)px/.exec(this.font)[1]);
+      return { width: Array.from(String(text)).length * px * (/Courier/.test(this.font) ? 0.6 : 0.42) };
+    },
+  }) }),
+};
+const { buildCardSVG } = await import('../js/braceletcard.js');
+const { buildBackSVG } = await import('../js/backcard.js');
+
+const DAY = { ink: '#2b2722', inkSoft: '#6f675a', paper: '#f5efe1', paperEdge: '#efe7d4', bead: '#c8951f', margin: '#b55', rule: '#ddd' };
+const NIGHT = { ...DAY, ink: '#ece5d6', inkSoft: '#9d947f', paper: '#2b241b' };
+const FOOTER = 'December 19, 2026 · 10:52 PM · swiftassociation.com';
+const card = (over = {}) => buildCardSVG({
+  vars: DAY, kicker: 'Swift to the Song Association', title: 'Classic Game',
+  braceletMarkup: '<svg viewBox="0 0 520 132"></svg>', headline: [{ v: '12/13', l: 'strung' }], stats: [], footer: FOOTER, ...over,
+}, '');
+
+/* ---------- the saved bracelet card ---------- */
+
+test('a long signature does not cost the saved card its web address', () => {
+  const name = 'Bartholomew Longname';   // twenty letters, the most the notebook takes
+  const svg = card({ signature: name, heartHands: '<svg width="52" height="42"></svg>' });
+  assert.ok(svg.includes(FOOTER), 'the domain was cut off the end of the line');
+  assert.ok(svg.includes(`>${name}</text>`), 'and the name is still whole');
+  assert.match(card({ signature: 'Corey' }), /font-size="34" fill="#a9791f">Corey/, 'a short name keeps its size');
+});
+
+test('a dark side saved from the night page is marked in the ink the night page uses', () => {
+  const badge = (over) => /fill="([^"]+)">DARK SIDE/.exec(card({ dark: true, ...over }))[1];
+  assert.equal(badge({}), '#7a4bb0');
+  assert.equal(badge({ night: true, vars: NIGHT }), '#c49af0', 'the day violet is 2.5:1 on the night paper');
+});
+
+/* ---------- the saved back cover ---------- */
+
+const back = (over = {}) => buildBackSVG({
+  vars: DAY, name: 'Name That Song', kicker: 'lyric in, title out', eyebrow: 'bonus games', remark: 'a clean copy',
+  score: '7', scoreSub: '/10', foot: 'best 7 / 10', footer: FOOTER,
+  tracks: [{ n: 1, ok: true, title: 'Babylon' }, { n: 2, ok: false, title: 'Opalite' }], ...over,
+}, '');
+
+test('a back cover saved at night is still written in ink on its cream card', () => {
+  const night = back({ night: true, vars: NIGHT });
+  const inkOf = (text) => new RegExp(`fill="([^"]+)"[^>]*>${text}`).exec(night)[1];
+  for (const text of ['Name That Song', 'a clean copy', '7<', 'Babylon', 'Opalite', 'best 7'])
+    assert.ok(['#2b2722', '#6f675a'].includes(inkOf(text)), `${text} was written in ${inkOf(text)} on cream`);
+  assert.equal(inkOf('December 19'), NIGHT.inkSoft, 'the page behind the card is the night page');
+  assert.match(liftMeta('dark').night + '', /true/);
+  assert.equal(liftMeta('light').night, false);
+});
+function liftMeta(theme) {
+  const env = { document: { documentElement: { dataset: { theme } } }, bonusBackRun: { game: {}, tracks: [] }, window: {}, settings: {} };
+  return lift(APP, 'buildBackMeta', env).buildBackMeta();
+}
+
+test('a long signature on a back cover stops short of the date line', () => {
+  const svg = back({ signature: 'Bartholomew Longname', heartHands: '<svg width="52" height="42"></svg>' });
+  const foot = /<text x="([\d.]+)"[^>]*text-anchor="end"[^>]*font-size="([\d.]+)" letter-spacing="0.4"[^>]*>([^<]+)/.exec(svg);
+  const hands = /<svg x="([\d.]+)" y="[\d.]+" width="46"/.exec(svg);
+  const footLeft = +foot[1] - Array.from(foot[3]).length * (+foot[2] * 0.6 + 0.4);
+  assert.ok(+hands[1] + 46 < footLeft, `the name ran to ${+hands[1] + 46} and the date starts at ${Math.round(footLeft)}`);
+  assert.equal(foot[3], FOOTER);
+});
+
+/* ---------- what the saved card says ---------- */
+
+// The card's chips for a finished run, as "value label" strings, headline first.
+function cardChips(over) {
+  const env = { window: {}, document: { documentElement: { dataset: {} } }, settings: {}, $: () => ({ innerHTML: '' }),
+    Date, TOTAL_ROUNDS: 13, todayKey: () => '2026-12-21', GAMETYPE_LABELS: { classic: 'Classic' }, GUESTS: [{ id: 'g', name: 'A Guest' }],
+    roundResults: Array(13).fill(true), roundTimes: Array(13).fill(4), gameTimedRounds: 13, gameTimeSum: 52, verseBonus: 6, hintsUsed: 0,
+    currentMode: { label: 'Normal', seconds: 10 }, customInfinite: () => false, customSessionLen: 13, customPreset: null,
+    challengeCard: null, focusAlbum: null, guestRunId: null, ruthlessCard: null, dailyResultIsSealed: () => false,
+    fmtTime: (s) => `0:${s}`, fmtClock: () => '', ...over };
+  const { buildCardMeta } = lift(APP, ['buildCardMeta', 'tallyTime', 'relaxedStopwatch'], env);
+  const meta = buildCardMeta();
+  return [...meta.headline, ...meta.stats].map((c) => `${c.v} ${c.l}`);
+}
+
+test('a saved card keeps the time and the verse bonus its results page printed', () => {
+  const runs = {
+    classic: { gameType: 'classic' },
+    relaxed: { gameType: 'classic', currentMode: { label: 'Relaxed', seconds: 0 }, gameTimedRounds: 0, gameTimeSum: 0 },
+    infinite: { gameType: 'infinite' }, album: { gameType: 'album', focusAlbum: 'Red' }, guest: { gameType: 'guest', guestRunId: 'g' },
+    custom: { gameType: 'custom' },
+    challenge: { gameType: 'challenge', challengeCard: { name: 'Title...?', score: 13, total: 13, won: true, secs: 52, ink: null } },
+  };
+  for (const [name, run] of Object.entries(runs)) {
+    const chips = cardChips(run);
+    assert.ok(chips.includes('0:52 on the clock'), `${name} lost its time: ${chips.join(', ')}`);
+    assert.ok(chips.includes('+6 verse bonus'), `${name} lost its verse bonus: ${chips.join(', ')}`);
+  }
+  const ruthless = cardChips({ gameType: 'ruthless', ruthlessCard: { lens: 'Chorus', secs: 90, named: 8, pages: 10 } });
+  assert.ok(!ruthless.some((c) => /verse bonus/.test(c)), 'a Ruthless run sings nothing; the bonus was the last run\'s');
+  assert.ok(!cardChips({ gameType: 'classic', verseBonus: 0 }).some((c) => /verse bonus/.test(c)));
+});
+
+/* ---------- Track by Track and the results strand ---------- */
+
+test('finishing a Track by Track sheet brings the time to the player', () => {
+  const calls = [];
+  const env = { performance, ruthlessStart: 0, trackSheet: { album: 'Red' }, motionReduced: () => true,
+    recordTrackRun: () => ({}), snapTrackGrid: () => calls.push('snap'), $: () => ({ style: {} }),
+    focusScreen: (name) => calls.push('focus ' + name), window: { scrollTo: (o) => calls.push('scroll ' + o.top) } };
+  lift(APP, 'endTrackRun', env).endTrackRun();
+  assert.deepEqual(calls, ['snap', 'focus bonusplay', 'scroll 0'], 'the sheet was left at its last track with its result off the top');
+});
+
+test('a Ruthless card restrings its bracelet when the album palette is switched', () => {
+  const drawn = [];
+  const env = { finishedStrand: { results: [true], albums: ['Red'], opts: { colors: 'old', total: 10 } }, dailyResultIsSealed: () => false,
+    screens: { results: { classList: { contains: (c) => c === 'rl-end' || c === 'active' } } }, albumPalette: () => 'new',
+    braceletMemoryOpen: () => false, postmarkAt: 'then', setBraceletMemoryOpen: () => {}, $: () => null,
+    renderFinishedBracelet: (r, a, opts) => drawn.push(opts) };
+  lift(APP, 'repaintFinishedBracelet', env).repaintFinishedBracelet();
+  assert.deepEqual(drawn, [{ colors: 'new', total: 10, postmarkAt: 'then' }], 'the strand on the card kept the old colours');
+});
+
+test('the track being written is scrolled clear of the writing line stuck over the foot of the window', () => {
+  let margin = null;
+  const row = { style: {}, scrollIntoView() { margin = this.style.scrollMarginBottom; } };
+  const pen = { getBoundingClientRect: () => ({ top: 576 }) };
+  const input = { value: 'Peter', focus() {} };
+  const env = { settingsPauseActive: false, bonusLocked: false, trackAt: 0, trackWritten: [null, null], trackWrong: 0, ruthlessStart: 1, trackCands: [],
+    trackSheet: { album: 'Red', slots: [{ title: 'Peter' }, { title: 'Robin' }] }, window: { innerHeight: 667 }, motionReduced: () => true,
+    judgeTrack: () => ({ correct: true }), trackDone: () => false, skipToNextBlank() {},
+    $: (id) => (id === 'bonusInput' ? input : { querySelector: (sel) => (sel === '.tbt-pen' ? pen : row) }) };
+  lift(APP, 'submitTrack', env).submitTrack();
+  assert.equal(margin, '91px', 'the row was brought to the window edge, under the line');
+});
