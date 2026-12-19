@@ -6177,11 +6177,15 @@ function recordMoves(mode, hist, takes) {
     // history ("Broken 3 times since take 1") for a best that has never moved.
     let at = -1;
     if (top.date) {
-      const day = storedDayKey(top.date);
-      for (let i = hist.length - 1; i >= 0 && at < 0; i--) {
-        const h = hist[i];
-        if (h.m === mode && h.s === top.score && (!timed || top.time == null || h.tm === top.time)
-            && (localDayKeyOf(h.d) === day || String(h.d).slice(0, 10) === day)) at = i;
+      const day = Date.parse(storedDayKey(top.date));
+      // The entry keeps the day it was in the zone it was played in, and the row is read in the
+      // zone set now, so a player who has moved zones since can find the two a day apart.
+      for (const slack of [0, 864e5]) {
+        for (let i = hist.length - 1; i >= 0 && at < 0; i--) {
+          const h = hist[i];
+          if (h.m === mode && h.s === top.score && (!timed || top.time == null || h.tm === top.time)
+              && [localDayKeyOf(h.d), String(h.d).slice(0, 10)].some((k) => Math.abs(Date.parse(k) - day) <= slack)) at = i;
+        }
       }
     }
     if (at < 0) return [{ ...top, date: top.date ? storedDayKey(top.date) : null, take: null }];
@@ -6450,7 +6454,10 @@ function sessionsHTML(hist) {
 // first day to post the best score; a Ruthless lens's is the run that posted its time.
 function recordHolderRows(hist) {
   const held = new Set();
-  const days = (h) => [localDayKeyOf(h.d), String(h.d).slice(0, 10)];
+  // `slack` allows the day either side: a board entry keeps the day it was in the zone it was
+  // played in, which is not always the day its row reads as once the player has moved zones.
+  const onDay = (h, date, slack) => [localDayKeyOf(h.d), String(h.d).slice(0, 10)]
+    .some((k) => Math.abs(Date.parse(k) - Date.parse(date)) <= slack);
   const oldestMatch = (pred) => { for (let i = hist.length - 1; i >= 0; i--) if (pred(hist[i])) return hist[i]; return null; };
   const tokens = new Set(hist.map((h) => h.m).filter((m) => typeof m === "string" && (MODES[m] || isInfiniteToken(m))));
   for (const tok of tokens) {
@@ -6460,10 +6467,11 @@ function recordHolderRows(hist) {
     // every Infinite token) breaks a same-day tie on those, and matching the score alone circled
     // the earlier take while the board held the later one.
     // A board entry written before it kept verse and hints falls back to the score match.
-    const same = (h) => h.m === tok && h.s === top.score && days(h).includes(top.date)
+    const same = (slack) => (h) => h.m === tok && h.s === top.score && onDay(h, top.date, slack)
       && (top.time == null || h.tm === top.time);
-    const row = oldestMatch((h) => same(h) && (h.v || 0) === (top.verse || 0)
-      && (typeof h.h === "number" ? h.h : (h.h ? 1 : 0)) === (top.hints || 0)) || oldestMatch(same);
+    const exact = (slack) => (h) => same(slack)(h) && (h.v || 0) === (top.verse || 0)
+      && (typeof h.h === "number" ? h.h : (h.h ? 1 : 0)) === (top.hints || 0);
+    const row = oldestMatch(exact(0)) || oldestMatch(same(0)) || oldestMatch(exact(864e5)) || oldestMatch(same(864e5));
     if (row) held.add(row);
   }
   const db = dailyBest();
@@ -7028,7 +7036,7 @@ function openKeepsakes() {
 function closeKeepsakes() {
   const m = $("keepsakesModal");
   if (!m.classList.contains("open")) return;
-  stopKeepsakeDevWatch();
+  // The develop watch is left running: the print on the desk may be waiting on it.
   stopShelfSweepWatch();
   m.classList.remove("open");
   m.setAttribute("aria-hidden", "true");
@@ -7142,7 +7150,12 @@ async function renderDeskPrint(force = false) {
   if (waits.length) { await Promise.all(waits); return renderDeskPrint(force); }
   const now = deskNow(), print = $("deskPrint");
   document.body.setAttribute("data-desk-print", now.phase);
-  const shown = [now.phase, now.id, now.face, now.level, now.creased].join("|");
+  // A print still in its thirteen minutes holds at the stage it was laid down at (styles.css), so
+  // the stage is part of what is shown, and the watch calls back here when it finishes. Without
+  // both, the murk stayed on the desk for as long as the page was open.
+  const stage = now.phase === "out" && now.id && !now.dated ? polaroidState(now.id) : "";
+  if (stage === "developing") scheduleKeepsakeDevWatch();
+  const shown = [now.phase, now.id, now.face, now.level, now.creased, stage].join("|");
   if (!force && shown === deskShown) { deskEaseBall(now); return; }
   deskShown = shown;
   const renderId = ++deskRenderId;
@@ -7403,7 +7416,7 @@ function scheduleKeepsakeDevWatch() {
   if (!Number.isFinite(soonest)) return;   // nothing developing → no timer needed
   keepsakeDevTimer = setTimeout(() => {
     keepsakeDevTimer = null;
-    refreshKeepsakes();   // re-renders + reschedules for the next pending tile, if a wall is open
+    refreshKeepsakes();   // re-renders + reschedules for the next pending tile, if a wall is open, and the desk's print
   }, Math.min(soonest + 250, 0x7fffffff));
 }
 function stopKeepsakeDevWatch() {
@@ -7548,13 +7561,17 @@ function devSetSticker(id, on) {
 // shelf and Ruthless), because the coincidence is about the SONGS, not about how you reached
 // them. The one exclusion is the guest shelf: a guest run swaps the whole corpus for another
 // artist's catalogue, and its albums have no business in a ledger read against Taylor's records.
-// catalogueCharmsLive() is the same gate the Catalogue charms already use for that reason.
+// catalogueCharmsLive() is the same gate the Catalogue charms already use for that reason, and
+// the shelf asks the corpus alone (see noteSessionSong).
 let sessionSongs = new Map();     // title -> album, first correct naming wins
 let sessionAlbums = new Set();    // the albums those songs came off
 
 // Record one correctly named song and take whatever the ledger now owes.
 function noteSessionSong(song) {
-  if (devNoLog || !song || !song.title || !catalogueCharmsLive()) return;
+  // A shelf game deals from Taylor's records whatever gameType says: opened off a guest run's
+  // results, the type is still that guest's, held for the results page the shelf goes back to.
+  const live = bonusGame ? activeCorpus === "taylor" : catalogueCharmsLive();
+  if (devNoLog || !song || !song.title || !live) return;
   if (sessionSongs.has(song.title)) return;          // already on the ledger this sitting
   sessionSongs.set(song.title, song.album || null);
   if (song.album) sessionAlbums.add(song.album);
@@ -7927,7 +7944,13 @@ function renderRecordsPage(keepShown = 0) {
         return;
       }
       const sess = e.target.closest("[data-sess]");
-      if (sess) { _sessView = sess.dataset.sess; $("recSessions").innerHTML = sessionsHTML(loadHistory()); return; }
+      if (sess) {
+        const held = document.activeElement === sess;   // the redraw takes the pressed button with it
+        _sessView = sess.dataset.sess;
+        $("recSessions").innerHTML = sessionsHTML(loadHistory());
+        if (held) $("recSessions").querySelector(`[data-sess="${_sessView}"]`)?.focus({ preventScroll: true });
+        return;
+      }
       if (e.target.closest("#recNextSheet")) appendTakes(loadHistory());
     });
     window.addEventListener("resize", () => { if (screens.records.classList.contains("active")) placeBestNotes(); });
@@ -8075,9 +8098,21 @@ function hiddenHintsUnlocked() { return !!loadMastery().unlocked["reveal-hints"]
 
 // The Mastery page: a headline rank, the five skills with their levels + progress, and the
 // reward ladder (unlocked cosmetics are selectable; still-locked tiers read "locked").
+// The control a redraw of the board hands focus back to, found again by its own data attributes.
+// A pick made inside a set's tray goes to the set's door, since the redraw shuts every tray.
+function masteryFocusSelector(el) {
+  const tray = el.closest(".set-picker");
+  if (tray) return `[data-open-set-picker="${CSS.escape(tray.id)}"][aria-controls]`;
+  for (const name of ["data-reward", "data-reward-reset", "data-reward-random", "data-december-snow"]) {
+    if (el.hasAttribute(name)) return `[${name}="${CSS.escape(el.getAttribute(name))}"]`;
+  }
+  return null;
+}
 function renderMasteryPage() {
   const body = $("masteryBody");
   if (!body) return;
+  const at = document.activeElement;
+  const refocus = at && body.contains(at) ? masteryFocusSelector(at) : null;
   const m = loadMastery();
   const unlocked = isMasteryUnlocked(m);
   const total = totalSkillLevels(m);
@@ -8191,6 +8226,7 @@ function renderMasteryPage() {
       within: () => document.querySelector("#keepsakesModal .settings-card"),
     });
   });
+  if (refocus) body.querySelector(refocus)?.focus({ preventScroll: true });
 }
 
 // ---- Mastery passport ----
@@ -8464,6 +8500,10 @@ function renderTitleStepper() {
   const wornIdx = MASTERY_TITLES.findIndex((t) => t.payload.title === worn);
   if (_titleView == null) _titleView = wornIdx >= 0 ? wornIdx : 0;
   _titleView = Math.max(0, Math.min(last, _titleView));
+  // A press redraws the file under itself, so a keyboard press hands focus on: a tab to the same
+  // tab, anything else (a label holder, "wear", the reset) to the card now in view's holder.
+  const at = document.activeElement;
+  const refocus = !at || !host.contains(at) ? null : at.classList.contains("tf-tab") ? ".tf-tab.here" : ".tf-hold.here";
   host.innerHTML = titleFileHTML({
     view: _titleView, worn, picked: !!settings.masteryTitle, has: (id) => !!m.unlocked[id],
     level: masteryLevelFromXp(m.masteryXp), issued: isMasteryUnlocked(m), dates: masteryStampDates(m),
@@ -8474,6 +8514,7 @@ function renderTitleStepper() {
   host.querySelectorAll("[data-title-wear]").forEach((el) => {
     el.onclick = () => setMasteryTitle(el.getAttribute("data-title-wear"));
   });
+  if (refocus) host.querySelector(refocus)?.focus({ preventScroll: true });
 }
 
 /* ---------- Bonus games shelf ----------
@@ -9102,7 +9143,10 @@ function selectBonusGame(id) {
   const g = BONUS_GAMES.find((x) => x.id === id);
   if (!g) return;
   bonusPick = id;
+  // The redraw takes the pressed tile with it, so a keyboard press hands focus to the new one.
+  const held = !!document.activeElement?.closest?.("#bonusBody .zine-tile");
   renderBonusPage();
+  if (held) $("bonusBody").querySelector(".zine-tile.is-on")?.focus({ preventScroll: true });
   const open = $("bonusBody").querySelector(".zine-open");
   if (open) { open.classList.remove("drop"); void open.offsetWidth; open.classList.add("drop"); }
 }
@@ -9478,6 +9522,11 @@ function nextBonusRound(options = {}) {
   // (a Ruthless give-up) left it standing, and the same letters on the next page, or the next
   // run, then skipped the hold and handed the top match straight in.
   bonusEnterHeldFor = "";
+  // The last line's suggestions go with it. A page quit with its card still open left them
+  // standing, and Enter on the next run's empty line handed the old top match in as its answer.
+  bonusDdItems = [];
+  bonusDdIndex = -1;
+  bonusDdSteered = false;
   if (bonusGame.id === "only-here" && bonusPuzzle.hand)
     bonusPuzzle.hand.forEach((c) => onlyDealt.add(c.key));
   // A fresh chain: nothing picked, nothing banked. The longest run survives the page.
@@ -9660,7 +9709,9 @@ function paintCloud() {
   }
   if (!cloudFontReady() && !cloudRepaintQueued) {
     cloudRepaintQueued = true;
-    document.fonts.ready.then(() => { cloudRepaintQueued = false; paintCloud(); });
+    // Once the faces have settled, and only if this one arrived. A face that failed to load never
+    // reads as ready, and painting again regardless queued itself for ever and froze the tab.
+    document.fonts.ready.then(() => { cloudRepaintQueued = false; if (cloudFontReady()) paintCloud(); });
   }
 }
 let cloudRepaintQueued = false;
