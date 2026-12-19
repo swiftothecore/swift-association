@@ -28111,11 +28111,14 @@ const TYPO_MIN_TITLE = 6;
 let typosForgiven = true;   // dev toggle only — see buildDevApi().typos
 function typoTitleSong(key) {
   if (!typosForgiven || !key) return null;
+  // The key turned every "one" and "ten" into its digit, and a slip can spell one by accident: "jump
+  // ten fall" is a letter off Jump Then Fall, but "jump 10 fall" is nowhere near it. Read both ways.
+  const open = key.replace(/\b10\b/g, "ten").replace(/\b1\b/g, "one");
   let found = null;
   for (const [k, song] of titleIndex) {
     if (k.length < TYPO_MIN_TITLE) continue;
-    if (Math.abs(k.length - key.length) > 1) continue;   // one edit can't span more than that
-    if (!oneTypoApart(k, key)) continue;
+    // one edit can't span more than a letter either way
+    if (![key, open].some((t) => Math.abs(k.length - t.length) <= 1 && oneTypoApart(k, t))) continue;
     if (found && found !== song) return null;            // ambiguous: refuse to guess
     found = song;
   }
@@ -29140,21 +29143,31 @@ function lineSingsPromptWord(line) {
       rx.test(spelled);
   });
 }
-// The same question of a FUZZY match. The span it is shown as can miss the word a phrase really
-// sang (one that runs a word or two into the next line is mapped back to the line it mostly is),
-// so a span without the word is asked again from the other side: take the word out of what was
-// typed, and if that saves most of the letters it took, the song never sang it there.
-function fuzzySingsPromptWord(song, normPhrase, span, bare) {
+// The same question of a whole match. Two things can be wrong with it. Matching reads letters, so "when
+// I picture my home" is all there in "When I picture my hometown", a line with no home in it: the
+// longer words the page's word only sits inside are blanked out of the sheet, and a match that fits
+// worse for it was leaning on one. And the span it is shown as can miss the word a phrase really sang
+// (one that runs a word or two into the next line is mapped back to the line it mostly is). Either way
+// it is asked again from the other side: take the word out of what was typed, and if that saves most
+// of the letters it took, the song never sang it there.
+function matchSingsPromptWord(song, normPhrase, span, bare) {
   const need = lyricRequiredWords().map((w) => ({ rx: promptWordRegex(w), nw: normalizeLyric(w) }));
-  if (!need.length || lineSingsPromptWord(span)) return true;
+  if (!need.length) return true;
+  const blob = bare ? song._normLyricsBare : song._normLyrics;
+  const spots = new Set(wordSpots(song, bare));
+  const own = blob.split(" ").map((t, i) =>
+    (!spots.has(i) && need.some(({ rx, nw }) => t.includes(nw) && !rx.test(t)) ? "'" : t)).join(" ");
+  const slips = (text, sheet = own) => (1 - fuzzySubstringRatio(text, sheet)) * text.length;
+  const shown = lineSingsPromptWord(span);
+  if (shown && own === blob) return true;   // the usual case, and the live gauge asks on every key
+  const typed = slips(normPhrase);
+  if (shown && typed - slips(normPhrase, blob) < 1) return true;
   let rest = normPhrase;
   for (const { rx, nw } of need) {
     while (rx.test(rest)) rest = rest.replace(rx, " ");
     rest = rest.split(" ").filter((t) => t && (lyricVocab.has(t) || !oneTypoApart(t, nw))).join(" ");
   }
-  const blob = bare ? song._normLyricsBare : song._normLyrics;
-  const slips = (text) => (1 - fuzzySubstringRatio(text, blob)) * text.length;
-  return !!rest && (slips(normPhrase) - slips(rest)) * 2 <= normPhrase.length - rest.length;
+  return !!rest && (typed - slips(rest)) * 2 <= normPhrase.length - rest.length;
 }
 // Every spelling of the page's word(s) the catalogue sings: "burnin", "burns", "burned" on a
 // page for "burn". A garble is measured against these rather than the bare word, because a
@@ -29231,6 +29244,7 @@ function matchSungPhrase(normPhrase, pool) {
   for (const s of wholeLineFirst(pool, normPhrase)) {
     if (s._normLyrics.includes(normPhrase) || s._normLyricsBare.includes(normPhrase)) {
       const { text: line, lines } = recoverLyricLine(s, normPhrase);
+      if (!matchSingsPromptWord(s, normPhrase, line, !s._normLyrics.includes(normPhrase))) continue;
       return { song: s, line, fuzzy: false, ink: lyricInk(normPhrase, line), ...gradeLyricRecall(normPhrase, line, lines) };
     }
   }
@@ -29261,7 +29275,7 @@ function matchSungPhrase(normPhrase, pool) {
       // lyric, so the page's word dropped into any line of a suspected song ("put on your
       // headphones love and burn my city") was taken as word-perfect. The lyric has to sing it.
       const span = recoverFuzzyLine(s, normPhrase, bare);
-      if (fuzzySingsPromptWord(s, normPhrase, span.text, bare)) best = { song: s, ratio, span };
+      if (matchSingsPromptWord(s, normPhrase, span.text, bare)) best = { song: s, ratio, span };
     }
   }
   if (!best) return null;
@@ -29567,8 +29581,10 @@ function gradeSpan(normPhrase, line, lines) {
 function gradeSpanOn(normPhrase, normLine, lines) {
   const total = normLine ? normLine.split(" ").length : 0;
   const typed = normPhrase ? normPhrase.split(" ").length : 0;
-  const verbatim = normPhrase === normLine;
-  const coverage = total ? Math.min(typed / total, 1) : 0;
+  // Letter for letter, whatever the spaces: counted in words, "smalltown" for "small-town" was a
+  // word short of its own line, where a misspelt word costs the grade nothing.
+  const verbatim = normPhrase.replace(/ /g, "") === normLine.replace(/ /g, "");
+  const coverage = !total ? 0 : verbatim ? 1 : Math.min(typed / total, 1);
   const perfect = verbatim || coverage >= RECALL_PERFECT;
   // A line of a word or two ("in you", "and the dancers") is a correct answer but not a
   // feat of recall, so it can't reach the word-perfect rungs however completely it was
@@ -29772,8 +29788,13 @@ function verseProgress(text) {
     // The top two rungs are the ones that pay beads, and the verdict won't pay them for a line
     // that doesn't sing the page's word — so they stay dark until it does, however much of
     // the line has been typed. Same invariant as the tiny-line cap above: the gauge may run
-    // ahead of the answer, but it must never promise more than the answer will honour.
-    if ((tier === "perfect" || tier === "verse") && !phraseSingsPromptWord(np, text)) return "good";
+    // ahead of the answer, but it must never promise more than the answer will honour. Nor for one
+    // that only has the word inside a longer one so far ("cursive let", on the way to "letters").
+    // Nor for one still under the length a sung answer needs and not a whole short line yet, which
+    // Enter would not take at all ("We lie b", on the way to "We lie back").
+    if ((tier === "perfect" || tier === "verse") && (!phraseSingsPromptWord(np, text) ||
+        !matchSingsPromptWord(s, np, line, !s._normLyrics.includes(np)) ||
+        (!sungPhraseLongEnough(np) && !shortLineSong(np)))) return "good";
     return tier === "base" ? "fragment" : tier;
   }
   return verseTypoProgress(np, text) || garbledLineProgress(np, text);
@@ -30542,8 +30563,10 @@ function submitAnswer(song, isTimeout) {
     roundLocked = false;
     $("songInput").disabled = false;
     $("playArea").style.display = "";
+    if (song && !isTimeout) noteWrongSubmission(song);   // the page goes on, but the song was still given wrongly
     softRejectFlash(`second chance! try again (${pathMulligans} left)`);
     roundStart = performance.now();   // a fresh clock is a fresh page as far as the stopwatch is concerned
+    roundFirstKeyLeft[round - 1] = null;   // and nothing has been typed against it yet
     startTimer();
     return;
   }
@@ -31586,7 +31609,7 @@ function siblingClause(song, word) {
     : "";
   // The comma rides with the word so a wrapped row never opens on it.
   return form
-    ? `<span class="vw-tie">${word},</span> <span class="vw-but">but it does sing</span> <span class="vw-sib">${escapeHtml(form)}</span>`
+    ? `<span class="vw-tie">${word},</span> <span class="vw-but">but it does sing</span> <span class="vw-sib">${escapeHtml(censor(form))}</span>`
     : word;
 }
 
@@ -31654,11 +31677,13 @@ function showCorrectFeedback(song, lyricMatch) {
   // Shake It Off has "fake" on three lines and sings it twenty-one times. Counted with the same
   // expression the dots' tooltips use, so the two never give one song two figures.
   const sung = wave ? ((song.lyrics || "").match(new RegExp(wordRegex(currentWord).source, "giu")) || []).length : 0;
-  const times = sung === 2 ? ", twice" : sung > 2 ? `, ${countWord(sung)} times` : "";
+  const times = sung === 2 ? "twice" : sung > 2 ? `${countWord(sung)} times` : "";
+  // The comma rides with the word here too (see siblingClause).
+  const word = times ? `<span class="vw-tie">${verdictWord()},</span> <span>${times}</span>` : verdictWord();
   const head = banner || !song || !waveVerdictActive()
     ? `<div class="banner good">${verdictMark("good", "inl")}${banner || "that's the one"}</div>`
     : `<p class="vw-say good">${verdictMark("good")}<span class="vw-title">${escapeHtml(censor(song.title))}</span>` +
-      ` <span class="vw-verb">sings</span> ${verdictWord()}${times}</p>`;
+      ` <span class="vw-verb">sings</span> ${word}</p>`;
   const bonus = lyricMatch ? lyricMatch.bonus : 0;
   const sticker = lyricMatch ? verseSticker(lyricMatch.tier, bonus) : "";
   // First time a verse bonus is ever earned, teach what it is — once, then silent.
@@ -32464,8 +32489,10 @@ function endGame() {
     const prevBest = loadRecords(mode)[0];
     const { isBest } = insertRecord(mode, boardScore, todayKey(), recTime, verseBonus, hintsUsed);
     const draw = () => renderBestLine($("resultPodium"), mode);
-    if (!getPlayerName()) promptSignOnce(draw);   // first record ever → sign once, reuse silently after
-    else draw();
+    if (!getPlayerName()) {   // first record ever → sign once, reuse silently after
+      $("resultPodium").innerHTML = "";   // the line waits for the name, and the last run's must not stand in for it
+      promptSignOnce(draw);
+    } else draw();
     if (isBest) {
       const improvedScore = !prevBest || boardScore > prevBest.score;
       // A tie can also be won on verse bonus or fewer hints, and a clockless board never on time.
@@ -33536,12 +33563,15 @@ function wireInput() {
   // A challenge card's actions hand focus to whatever replaced them, so the same press that tore a
   // token went on to start the run, and one on "return it" bought the challenge straight back.
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && e.repeat && e.target.closest?.(".armed, .chall-act, .chall-return-slot")) { e.preventDefault(); e.stopImmediatePropagation(); }
+    // One press is one answer, too: the repeats of a held Enter took the first card of a tie the same
+    // press had just been held on, and sent one wrong line over and over. Nor does the press that
+    // turned the last page sign the empty name line it lands on.
+    if (e.key === "Enter" && e.repeat && e.target.closest?.(".armed, .chall-act, .chall-return-slot, #songInput, #bonusInput, #nameInput")) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
   // Composition Enter confirms an IME word, it does not submit the page.
   document.addEventListener("keydown", (e) => {
     if (settingsPauseActive && e.target.matches("#songInput, #bonusInput")) { e.preventDefault(); e.stopImmediatePropagation(); return; }
-    if ((e.isComposing || e.keyCode === 229) && e.target.matches("#songInput, #bonusInput, #nameInput, #fmNameInput")) e.stopImmediatePropagation();
+    if ((e.isComposing || e.keyCode === 229) && e.target.matches("#songInput, #bonusInput, #nameInput, #recSignInput, #fmNameInput")) e.stopImmediatePropagation();
   }, true);
   window.visualViewport?.addEventListener("resize", refreshAnswerViewport);
   window.visualViewport?.addEventListener("scroll", refreshAnswerViewport);

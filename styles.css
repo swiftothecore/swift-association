@@ -16702,7 +16702,7 @@
   .mastery-skills { margin-top: 30px; }
   .msc-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
   .msc-note { font-family: var(--hand); font-weight: 600; font-size: calc(19px + var(--text-size-adjust)); line-height: 1; color: var(--ink-soft); }
-  .msc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .msc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .msc { --card: color-mix(in srgb, var(--t) 11%, var(--paper)); --skm-ink: var(--t); --skm-cut: var(--card);
     position: relative; padding: 11px 14px 10px; border-radius: 10px; color: var(--ink); background: var(--card);
     border: 1.5px solid color-mix(in srgb, var(--t) 48%, var(--paper));
@@ -16736,7 +16736,10 @@
   /* Pretty: in the half-width cards on a phone, The Long Game's blurb closed on "run." alone. */
   .msc-blurb { font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); line-height: 1.45; color: var(--ink-soft); text-wrap: pretty; }
   .msc-next { font-family: var(--type); font-weight: 700; font-size: calc(10.5px + var(--text-size-adjust)); white-space: nowrap; color: var(--ink); }
-  .msc.maxed .msc-lv { display: flex; align-items: center; }
+  .msc.maxed .msc-lv { display: flex; align-items: center; min-width: 0; }
+  /* A long name and the MASTERED stamp can be wider than a narrow card, and used to push it off the
+     page. The name wraps first where it can, then the stamp gives up the rest. */
+  .msc.maxed .msc-name { flex-shrink: 1000; }
   /* A full card comes out of the packet dyed: card stock in a deep shade of the skill's colour
      (dusk blue, brick, dusty plum, moss, slate violet) with everything printed on it in a
      near-black of the same ink. Stock is a material, so both are mixed from the DAY ink (--td)
@@ -16747,7 +16750,7 @@
   .msc.maxed .msc-blurb { color: color-mix(in srgb, var(--dink) 82%, var(--stock)); }
   .msc.maxed .msc-s.on { background: var(--dink); color: var(--stock); }
   .msc.maxed .msc-mastered { color: #3a2a08; mix-blend-mode: multiply; }
-  .msc-mastered { display: block; width: 112px; height: auto; margin: -8px -6px -8px 0; transform: rotate(var(--r));
+  .msc-mastered { display: block; width: 112px; max-width: 100%; height: auto; margin: -8px -6px -8px 0; transform: rotate(var(--r));
     color: var(--mpp-gold); mix-blend-mode: var(--mpp-blend); pointer-events: none; overflow: visible; }
   .msc-mastered text, .msc-post text { font-family: var(--type); font-weight: 700; }
   /* the sixth cell: a postmark, whose waves are the five cards in miniature */
@@ -19489,7 +19492,7 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   .mpp-slot.cap { grid-column: span 4; }
   .mpp-stamp { width: min(100%, 84px); height: auto; aspect-ratio: 1; }
   .mpp-slot.cap .mpp-stamp { width: 180px; height: 90px; aspect-ratio: auto; }
-  .msc-grid { grid-template-columns: 1fr; }
+  .msc-grid { grid-template-columns: minmax(0, 1fr); }
 
   .settings-card, .song-card, .firstrun-card {
     --rule-x: 17px; padding: 18px 14px 22px 30px;
