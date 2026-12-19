@@ -8097,7 +8097,7 @@ let achievementsBackTarget = "start";  // where the Charm Collection's ← back 
 // collection: "secret" brings the trailing Secret section up, which is what the Mastery hints
 // vault's door is for. The page has no inner scroller, so it's the window that moves.
 function openAchievements(from, focus) {
-  achievementsBackTarget = from;
+  achievementsBackTarget = backWithoutLoop("achievements", from);
   routeTo("charms", from);
   renderAchievementsPage();
   flipAwayToScreen("achievements");
@@ -11477,7 +11477,9 @@ function focusOnlyCard(i, byTap = false) {
     : `<b>${word}</b> · ${countWord(c.count)} songs do`;
   const wave = Array.isArray(p.song.sections) && p.song.sections.length
     ? songWave(p.song, { test: (line) => lineSingsWord(line, c.key) }, "lit") : null;
-  const line = extractLineWithWord(p.song.lyrics, c.word, true);
+  // Cut from the same line as the scrap. The round's matcher takes "can" inside "can't" and "you"
+  // inside "you're", so it could put up a line that never sings the card at all.
+  const line = (onlyLine(p.song, c.key) || { line: "" }).line.trim();
   panel.innerHTML =
     `<p class="bg-only-said"><span class="bg-only-say">${say}</span></p>` +
     (wave ? `<div class="bg-only-wave">${wave.svg}<span class="wave-count"><b>${wave.hits}</b> / ${wave.lines} lines</span></div>` : "") +
@@ -12618,7 +12620,8 @@ function endBonusRun() {
   // rows after the run is over, and `bonusGame` is cleared the moment the player leaves.
   const listGame = bonusGame;
   const trackRow = (t) =>
-    `<li class="bg-track ${t.ok ? "ok" : "no"}${t.half ? " half" : ""}">` +
+    // A passed page is neither: "no" inks its note in the red pen, which calls it a miss.
+    `<li class="bg-track ${t.ok ? "ok" : t.passed ? "pass" : "no"}${t.half ? " half" : ""}">` +
       `<span class="bg-track-n">${t.n}</span>` +
       `<span class="bg-track-title">${escapeHtml(censor(t.title))}</span>` +
       // A time is a NUMBER, and a clipped number is a wrong one rather than a short one, so
@@ -12993,11 +12996,26 @@ function disarmBonusQuit() {
   btn.classList.remove("armed");
   btn.querySelector(".ctl-lab").textContent = "quit";
 }
+// A shelf run whose last page has its verdict up is finished, not given up: its score is only
+// filed on the way to the back cover, so leaving from there threw a whole run away. The shelf's
+// runDecided. Track by Track has no pages to count and ends on its own path.
+function bonusRunDecided() {
+  return !!bonusGame && !bonusEnded && bonusLocked && !bonusTimed(bonusGame) &&
+    (bonusEndless ? bonusDead : bonusRound >= BONUS_ROUNDS && bonusLog.length >= BONUS_ROUNDS);
+}
+// Quit does what it does on the round screen (see quitGame): a decided run goes where its own
+// countdown was going.
+function quitBonusGame() {
+  if (!bonusRunDecided()) { leaveBonusGame(); return; }
+  disarmBonusQuit();
+  stopBonusCountdown();
+  nextBonusRound();
+}
 function armBonusQuit() {
   const btn = $("bonusQuitBtn");
   if (!btn) return;
-  if (settings.confirmLeave === false) { leaveBonusGame(); return; }
-  if (btn.classList.contains("armed")) { leaveBonusGame(); return; }
+  if (settings.confirmLeave === false) { quitBonusGame(); return; }
+  if (btn.classList.contains("armed")) { quitBonusGame(); return; }
   btn.classList.add("armed");
   btn.querySelector(".ctl-lab").textContent = "give up? tap again";
   bonusQuitTimer = setTimeout(disarmBonusQuit, 3000);
@@ -13391,7 +13409,7 @@ function tapesMarkup(n) {
 }
 
 function openChallenges(from, focusId) {
-  challengesBackTarget = from;
+  challengesBackTarget = backWithoutLoop("challenges", from);
   routeTo("challenges", from);
   // Arriving at the page always starts with the dark rules folded away — they're an aside
   // you go looking for, not the first thing the card says.
@@ -13482,6 +13500,34 @@ function revealAfterFlip(find, opts) {
     if (now !== settled) { settled = now; if (--tries > 0) requestAnimationFrame(step); }
   };
   requestAnimationFrame(step);
+}
+
+// Put the window somewhere once a page turn has landed. A turn pins the scroll position for its
+// half second, so a placement made under it is undone on the next scroll event, and coming BACK to
+// a page with a URL the landing then scrolls to its heading (focusScreen). So a menu opened off the
+// foot of a board arrived part-way down, and the way back always dropped the board at its top.
+function placeWindowAfterTurn(top) {
+  const place = () => window.scrollTo({ top, behavior: "instant" });
+  if (activePageTurn) activePageTurn.whenDone(place);
+  else place();
+}
+
+/* Redraw a page whose pressed control is one of the things being redrawn, and hand a keyboard its
+   control back, found again by its data attribute. Without it the focus falls to the page body and
+   the next Tab starts from the top. Only for a press from the keyboard (a click with no detail): a
+   pointer never had a place to lose, and on the Challenges shelf a focus left standing on a tape
+   would take the Enter that plays the selected track. `fallback` is where focus goes when the
+   control itself is gone. */
+function redrawForKeyboard(e, root, draw, fallback = "") {
+  const was = e.detail === 0 && document.activeElement === e.currentTarget ? e.currentTarget : null;
+  const name = was && ["data-tape", "data-pin", "data-diff", "data-ink-pick"].find((n) => was.hasAttribute(n));
+  const sel = name ? `[${name}="${CSS.escape(was.getAttribute(name))}"]` : "";
+  const drawn = draw();
+  if (!was) return;
+  const back = () => ((sel && root.querySelector(sel)) || (fallback && root.querySelector(fallback)) || null)
+    ?.focus({ preventScroll: true });
+  if (drawn && drawn.then) drawn.then(back);   // a guest's panel is drawn when its file answers
+  else back();
 }
 
 const CHALLENGE_PIN_LIMIT = 3;
@@ -13730,7 +13776,7 @@ function renderChallengesPage() {
 
   const el = $("challengesBody");
   el.innerHTML = html;
-  el.querySelectorAll(".mx-tape").forEach((b) => b.addEventListener("click", () => {
+  el.querySelectorAll(".mx-tape").forEach((b) => b.addEventListener("click", (e) => {
     const key = b.dataset.tape === "pinned" ? "pinned" : +b.dataset.tape;
     if (key === open.key) return;
     challTape = key;
@@ -13741,7 +13787,7 @@ function renderChallengesPage() {
       const kept = t.list.find((c) => c.id === challTapePicks[key]);
       challSelectedId = kept ? kept.id : firstOpenIn(t.list);
     }
-    renderChallengesPage();
+    redrawForKeyboard(e, el, renderChallengesPage);
     el.querySelector(".mx-jcard")?.classList.add("is-unfolding");
   }));
   el.querySelectorAll(".mx-track-select").forEach((b) => b.addEventListener("click", () => {
@@ -13759,7 +13805,10 @@ function renderChallengesPage() {
     if (over > 0 && room > 0) window.scrollBy({ top: Math.min(over, room), behavior: motionReduced() ? "instant" : "smooth" });
   }));
   el.querySelectorAll(".mx-track-pin").forEach((b) =>
-    b.addEventListener("click", () => { if (toggleChallengePin(b.dataset.pin)) renderChallengesPage(); }));
+    b.addEventListener("click", (e) => {
+      if (toggleChallengePin(b.dataset.pin))
+        redrawForKeyboard(e, el, renderChallengesPage, '.mx-track-select[aria-current="true"]');
+    }));
 
   selectChallenge(challSelectedId);
 }
@@ -14062,7 +14111,10 @@ function renderChallengeDetail(id) {
   const peek = el.querySelector("[data-peek]");
   if (peek) peek.addEventListener("click", () => { challDetailPeek = !challDetailPeek; paintPeek(); });
   const ub = el.querySelector("[data-unlock]");
-  if (ub) ub.addEventListener("click", () => { if (unlockChallenge(ub.dataset.unlock)) renderChallengesPage(); });
+  if (ub) ub.addEventListener("click", (e) => {
+    if (unlockChallenge(ub.dataset.unlock))
+      redrawForKeyboard(e, $("challengesBody"), renderChallengesPage, "[data-play]");
+  });
   const armReturn = el.querySelector("[data-return]");
   if (armReturn) armReturn.addEventListener("click", () => {
     challReturnConfirmId = armReturn.dataset.return;
@@ -14353,6 +14405,9 @@ function beginTrackSheet() {
   };
   const begin = () => {
     bonusLocked = false;
+    // The turn leaves the window where the picker was scrolled to, and a sleeve from the foot of
+    // that board opened its sheet with the album's name and the first tracks off the top.
+    window.scrollTo({ top: 0, behavior: "instant" });
     // The sheet was laid out inside the flip, where the card it has to measure against is the
     // clone rather than the live page. Snap again now that it is on the real paper, and once
     // more when Caveat lands, since the album's name is set in it and a heading that changes
@@ -14969,13 +15024,13 @@ function selectAlbum(album) {
   albumFocusScrollY = window.scrollY;
   renderAlbumDetail(album);
   flipAwayToScreen("albumdetail");
-  window.scrollTo({ top: 0, behavior: "instant" });
+  placeWindowAfterTurn(0);
 }
 
 function closeAlbumDetail() {
   renderAlbumFocusPage();
   flipInToScreen("albumfocus");
-  requestAnimationFrame(() => window.scrollTo({ top: albumFocusScrollY, behavior: "instant" }));
+  placeWindowAfterTurn(albumFocusScrollY);
 }
 
 /* ---------- The ink tray ----------
@@ -15120,12 +15175,12 @@ function openInkTray() {
   inkTrayScrollY = window.scrollY;
   renderInkTrayPage();
   flipAwayToScreen("inktray");
-  window.scrollTo({ top: 0, behavior: "instant" });
+  placeWindowAfterTurn(0);
 }
 function closeInkTray() {
   renderAlbumFocusPage();   // the pot on the board is a readout, so it has to be redrawn
   flipInToScreen("albumfocus");
-  requestAnimationFrame(() => window.scrollTo({ top: inkTrayScrollY, behavior: "instant" }));
+  placeWindowAfterTurn(inkTrayScrollY);
 }
 
 // The masthead's own star with its gild beside it, small. Same two paths as the pair over the i
@@ -15235,11 +15290,11 @@ function renderInkTrayPage() {
     `</div>` +
     `<div class="ink-tray">${sw}</div>`;
 
-  el.querySelectorAll("[data-ink-pick]").forEach((b) => b.addEventListener("click", () => {
+  el.querySelectorAll("[data-ink-pick]").forEach((b) => b.addEventListener("click", (e) => {
     settings.titleInk = b.dataset.inkPick || "";
     saveSettings(settings);
     applySettings();
-    renderInkTrayPage();
+    redrawForKeyboard(e, el, renderInkTrayPage);
   }));
 }
 
@@ -15295,7 +15350,10 @@ function renderAlbumDetail(album) {
     `</div></div>`;
 
   el.querySelectorAll(".af-diffs [data-diff]").forEach((b) =>
-    b.addEventListener("click", () => { afSelectedDiff = b.dataset.diff; renderAlbumDetail(album); }));
+    b.addEventListener("click", (e) => {
+      afSelectedDiff = b.dataset.diff;
+      redrawForKeyboard(e, el, () => renderAlbumDetail(album));
+    }));
   const pb = el.querySelector("[data-play]");
   if (pb) pb.addEventListener("click", () => startAlbumFocus(pb.dataset.play, afSelectedDiff));
 }
@@ -15663,7 +15721,7 @@ function selectGuest(id) {
   if (id === LINEUP_PASS.id && !LINEUP_OPEN) return;   // the shut laminate is not a door
   if (id === LINEUP_PASS.id) renderLineupDetail(); else renderGuestDetail(id);
   flipAwayToScreen("guestdetail");
-  window.scrollTo({ top: 0, behavior: "instant" });
+  placeWindowAfterTurn(0);
 }
 
 function closeGuestDetail() {
@@ -15671,7 +15729,7 @@ function closeGuestDetail() {
   dropFinishedRunTagline("guest", "lineup");
   renderGuestShelfPage();
   flipInToScreen("guests");
-  requestAnimationFrame(() => window.scrollTo({ top: guestShelfScrollY, behavior: "instant" }));
+  placeWindowAfterTurn(guestShelfScrollY);
 }
 
 // The pass turned over: what is actually in this catalogue. The record list comes straight
@@ -15792,12 +15850,12 @@ function openLineupBoard() {
   lineupBoardScrollY = window.scrollY;
   renderLineupBoardPage();
   flipAwayToScreen("lineupboard");
-  window.scrollTo({ top: 0, behavior: "instant" });
+  placeWindowAfterTurn(0);
 }
 function closeLineupBoard() {
   renderLineupDetail();
   flipInToScreen("guestdetail");
-  requestAnimationFrame(() => window.scrollTo({ top: lineupBoardScrollY, behavior: "instant" }));
+  placeWindowAfterTurn(lineupBoardScrollY);
 }
 let lineupBoardScrollY = 0;
 
@@ -15860,7 +15918,10 @@ function renderLineupDetail() {
       `<button type="button" class="chall-go" data-lineup-go="1">Deal me a hand</button>` +
     `</div></div>`;
   el.querySelectorAll(".af-diffs [data-diff]").forEach((b) =>
-    b.addEventListener("click", () => { guestSelectedDiff = b.dataset.diff; renderLineupDetail(); }));
+    b.addEventListener("click", (e) => {
+      guestSelectedDiff = b.dataset.diff;
+      redrawForKeyboard(e, el, renderLineupDetail);
+    }));
   const go = el.querySelector("[data-lineup-go]");
   if (go) go.addEventListener("click", () => startLineupRun(guestSelectedDiff));
   const board = el.querySelector("[data-lineup-board]");
@@ -15889,7 +15950,7 @@ function renderGuestDetail(id) {
   const g = GUESTS.find((x) => x.id === id);
   if (!g) { el.innerHTML = ""; return; }
 
-  loadGuest(id).then((c) => {
+  const drawn = loadGuest(id).then((c) => {
     if (guestSelected !== id || !$("guestDetailBody")) return;
     const counts = guestCounts(c);
     const rec = guestRecord(id);
@@ -15946,7 +16007,10 @@ function renderGuestDetail(id) {
       `</div></div>`;
     const el2 = $("guestDetailBody");
     el2.querySelectorAll(".af-diffs [data-diff]").forEach((b) =>
-      b.addEventListener("click", () => { guestSelectedDiff = b.dataset.diff; renderGuestDetail(id); }));
+      b.addEventListener("click", (e) => {
+        guestSelectedDiff = b.dataset.diff;
+        redrawForKeyboard(e, el2, () => renderGuestDetail(id));
+      }));
     const pb = el2.querySelector("[data-play]");
     if (pb) pb.addEventListener("click", () => startGuestRun(pb.dataset.play, guestSelectedDiff));
   }).catch(() => {
@@ -15958,6 +16022,7 @@ function renderGuestDetail(id) {
   // keeping what is there would show the last guest's pass, and its live play stamp, while this
   // one downloads. A cached catalogue replaces it in a microtask, before anything is painted.
   el.innerHTML = `<p class="guest-detail-note">reading the sleeve…</p>`;
+  return drawn;
 }
 
 /* ---------- Custom mode start-row (the active preset summary + Change) ----------
@@ -18999,14 +19064,17 @@ function updateTagline() {
   // Without this a dark run is indistinguishable from the base challenge: same tagline, same
   // page count, just quietly harder numbers. The eclipse + "dark side" is the only thing on
   // the game screen that says which variant you're actually in.
-  el.classList.toggle("is-dark-run", !!challengeDark);
+  // Only over the challenge itself: the flag outlives the run, for its results page, so a shelf or
+  // Ruthless game opened off those results was called a dark side too.
+  const dark = challengeDark && gameType === "challenge" && !bonusGame && !screens.ruthless.classList.contains("active");
+  el.classList.toggle("is-dark-run", dark);
   // Each " · " segment is unbreakable, so a line too long for a phone breaks between them
   // ("13 pages · 7 seconds each" over "Hard difficulty") and never inside one ("7 seconds"
   // over "each"). The row is balanced in styles.css so neither line is left with one word.
   // The dot rides at the end of the segment before it, so a second line never opens on one.
   const parts = line.split(" · ");
   const segs = parts.map((t, i) => `<span class="tag-seg">${escapeHtml(t)}${i < parts.length - 1 ? "\u00a0·" : ""}</span>`).join(" ");
-  el.innerHTML = challengeDark ? `${segs}<span class="tagline-dark">${CHALL_ECLIPSE}dark side</span>` : segs;
+  el.innerHTML = dark ? `${segs}<span class="tagline-dark">${CHALL_ECLIPSE}dark side</span>` : segs;
 }
 // A front-page tab row wraps on a phone, and a tab on any line but the last has nothing under
 // it: the page (or the shelf the row stands on) is only under the last line. Those tabs are
@@ -19214,6 +19282,7 @@ function refreshDateSurfaces() {
   // Moving the date moves what "today" means to the daily gate, so the button's
   // played/unplayed coat and its countdown have to be redrawn with it.
   renderDailyButtonState();
+  refreshStatsLayout(true);   // an open Stats calendar rings today and shuts the days after it
   // The weather is on the calendar too: snow is a December reading and the leaves are three
   // days in November. Each refresher re-asks its own gate.
   refreshSnow();
@@ -20428,6 +20497,8 @@ function useHint() {
   // which closes lyric-line answering (see submitAnswer), and on the way there a spent hint
   // has just moved the budget the hint chip is reading out.
   applyInputHints();
+  // The gauge shuts with it: one already lit went on promising a verse bonus for the line.
+  if (hintTier >= 3) renderVerseMeter($("songInput").value);
   if (btn && hintTier >= 3) {
     paintHintBtn(btn, "no more hints", 0);
     btn.disabled = true;
@@ -30283,6 +30354,9 @@ function submitAnswer(song, isTimeout) {
       gameFuzzyMatches++;
       unlock("win-fuzzy-lyric-match");
     }
+    // Lyric Lover counts word-perfect lines, and this one has only just been counted: the refresh
+    // above read the page as a slip, and said "out of reach now" over a perfect last chance.
+    renderChallengeMargin();
   }
 
   // Diamonds Are Forever — three rare/scarce prompt words answered right in a row.
@@ -33445,11 +33519,12 @@ function bookplateTitleToMastery() {
   // turn the player should see is the one into Mastery.
   if (inRun) {
     skipNextFlip = true;
-    if (inBonusRun) leaveBonusGame();
+    if (inBonusRun) quitBonusGame();
     else quitGame();
-    // A run already decided is not given up but finished, and its results page is up: back from
-    // Mastery is the only way the player gets to see it.
+    // A run already decided is not given up but finished, and its results page (or back cover) is
+    // up: back from Mastery is the only way the player gets to see it.
     if (screens.results.classList.contains("active")) from = "results";
+    else if (screens.bonusplay.classList.contains("active") && bonusGame) from = "bonusplay";
   }
   closeSettings();
   openMastery(from, "titles");   // its showScreen focuses Mastery after closeSettings' restore
@@ -33931,7 +34006,8 @@ const SETTINGS_DRAWN_IN = new Set(["clock", "weekStart", "timezone", "colorBlind
 function redrawUnderSettings(key) {
   if (!SETTINGS_DRAWN_IN.has(key)) return;
   const up = (name) => screens[name].classList.contains("active");
-  if (up("records")) renderRecordsPage(takesShown);   // as many takes as were already on the page
+  if (up("results")) applyAgainBtnLabel();            // the postmark tells the time the run finished
+  else if (up("records")) renderRecordsPage(takesShown);   // as many takes as were already on the page
   else if (up("songbook")) renderSongbook();
   else if (up("achievements")) renderAchievementsPage();
   else if (up("mastery")) renderMasteryPage();
@@ -34414,7 +34490,7 @@ function armRunPauseQuit() {
   const screen = liveRunScreen();
   dropRunPause();
   if (screen === screens.game) quitGame();
-  else if (screen) leaveBonusGame();
+  else if (screen) quitBonusGame();
 }
 // Take the card (if any) and the page's cover down and release the background owner. Every
 // timer it resumes is torn down straight after by the quit paths above.

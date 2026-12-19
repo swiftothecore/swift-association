@@ -34,10 +34,24 @@ function splitWord(w) {
   return m ? { pre: m[1], core: m[2], post: m[3] } : null;
 }
 function wordKey(s) { return String(s).toLowerCase().replace(/[^\p{L}]/gu, ""); }
-/* A title the way its song sings it. "22" is only ever sung as "twenty-two", so every title guard
-   keyed off the numeral (no giveaway line, no title word on a card or in a cloud) found nothing to
-   guard. normalizeTitle folds the other way, for typing; these guards read lyrics. */
-function sungTitle(title) { return String(title || "").replace(/\b22\b/g, "twenty-two"); }
+/* Only Here's and Word Cloud's key for a word. wordKey drops the apostrophe, which is right for
+   judging what somebody typed and wrong for counting: "we'll" counted as "well", "we're" as "were",
+   "he'll" as "hell", "it's" as "its" and "let's" as "lets", so a card for a word five songs sing said
+   a hundred and eighty-six do. These few contractions spell another word without their apostrophe and
+   keep it. */
+const APOSTROPHE_TWINS = new Set(["we'll", "we're", "he'll", "it's", "let's",
+  "she'll", "i'll", "i'd", "we'd", "she'd", "can't", "won't", "who're"]);
+function cardKey(s) {
+  const w = String(s).toLowerCase().replace(/’/g, "'").replace(/[^\p{L}']/gu, "").replace(/^'+|'+$/g, "");
+  return APOSTROPHE_TWINS.has(w) ? w : wordKey(s);
+}
+/* A title the way its song sings it. "22" is only ever sung as "twenty-two" and "the 1" as "the
+   one", so every title guard keyed off the numeral (no giveaway line, no title word on a card or in
+   a cloud) found nothing to guard. normalizeTitle folds the other way, for typing; these guards
+   read lyrics. */
+function sungTitle(title) {
+  return String(title || "").replace(/\b22\b/g, "twenty-two").replace(/\b1\b/g, "one");
+}
 /* A sung sound with a hyphen in it ("oh-oh", "uh-huh", "ooh-ayy") keys as one run of letters that
    no FILLER entry matches. A key that is nothing but filler sounds end to end is filler too. */
 function isFiller(k) {
@@ -459,6 +473,9 @@ export function buildRedactedPuzzle(songs, ctx, lineIndex, rng = Math.random, tr
     if (avoid && avoid.has(song.title) && t < tries * 0.7) continue;
 
     const titleKey = normalizeLyric(sungTitle(versionFamily(song.title)));
+    // The half of the title in brackets is the title too: "Oh My My My" is all filler and grammar,
+    // so no strip covers it, and Mary's Song printed it in plain sight.
+    const asideKey = normalizeLyric((/\(([^()]*)\)\s*$/.exec(song.title) || ["", ""])[1]);
     // Keyed the way each token is (wordKey) as well, splitting on an ellipsis between letters:
     // the lyric key reads "Come Back...Be Here" as "come backbe here", which left "back"
     // uncovered on that song's own page.
@@ -485,6 +502,7 @@ export function buildRedactedPuzzle(songs, ctx, lineIndex, rng = Math.random, tr
       const set = key ? lineIndex.get(key) : null;
       if (!set) { bad = true; break; }
       if (titleKey && (key.includes(titleKey) || key.replace(/ /g, "").includes(titleFlat))) { bad = true; break; }
+      if (asideKey && key.includes(asideKey)) { bad = true; break; }
       // A hidden second cut is not an owner here either (liveOwners): it never deals and
       // cannot be named, and counting it barred every verse its original shares with it.
       const live = new Set(liveOwners(set));
@@ -627,7 +645,7 @@ function firstCut(lines, key) {
     const toks = lines[li].split(/(\s+)/);
     for (let i = 0; i < toks.length; i++) {
       const p = splitWord(toks[i]);
-      if (toks[i] && wordKey(p ? p.core : toks[i]) === key) return { li, i, toks, p };
+      if (toks[i] && cardKey(p ? p.core : toks[i]) === key) return { li, i, toks, p };
     }
   }
   return null;
@@ -655,7 +673,7 @@ export function onlyLine(song, key) { return onlyCuts(song, [key])[0]; }
 export function lineSingsWord(line, key) {
   return String(line).split(/\s+/).some((w) => {
     const p = splitWord(w);
-    return wordKey(p ? p.core : w) === key;
+    return cardKey(p ? p.core : w) === key;
   });
 }
 
@@ -666,7 +684,7 @@ function lyricTokens(text) {
   text.split(/\s+/).forEach((w) => {
     const p = splitWord(w);
     const word = p ? p.core : looseCore(w);
-    const key = wordKey(word);
+    const key = cardKey(word);
     if (!key || seen.has(key)) return;
     seen.add(key);
     out.push({ key, word });
@@ -795,14 +813,16 @@ export function buildOnlyHerePuzzle(songs, wordIndex, rng = Math.random, tries =
     // The title is written across the top of the page, so a card out of it is the page reading
     // itself back.
     // In any form, so "showgirls" is the title too (titleGiveaway).
-    const titleKeys = titleTokens(song.title).map((x) => x.key);
+    const titleKeys = titleTokens(song.title).map((x) => wordKey(x.word));
     const stems = new Set();
     const priced = [];
     lyricTokens(song.lyrics || "").forEach((x) => {
-      if (x.key.length < ONLY_MIN_LETTERS) return;
-      if (titleGiveaway(x.key, titleKeys) || babble(x.key) || isFiller(x.key)) return; // bar 4
+      // The look-alike bars read the bare letters, so "we'll" and "well" are still one stem.
+      const bare = wordKey(x.word);
+      if (bare.length < ONLY_MIN_LETTERS) return;
+      if (titleGiveaway(bare, titleKeys) || babble(bare) || isFiller(bare)) return; // bar 4
       if (usedWords && usedWords.has(x.key)) return;                                // bar 3
-      const st = foldStem(x.key);   // folded, so "love" and "loving" are one stem
+      const st = foldStem(bare);   // folded, so "love" and "loving" are one stem
       if (stems.has(st)) return;                                                    // bar 2
       const owners = wordIndex.get(x.key);
       if (!owners) return;
@@ -1791,8 +1811,10 @@ export function buildAlbumSheet(album, index) {
 // The candidate set a guess resolves against, normalized once per run rather than per keystroke.
 export function trackCandidates(sheet) {
   return sheet.slots.filter((s) => !s.alt).map((s) => {
-    const key = trackKey(s.title);
-    return { title: s.title, key, tokens: key.split(" ") };
+    // An ellipsis between letters parts two words. trackKey closes it up ("come backbe here"), which
+    // is fine for the whole title and refused "be here", half of Come Back...Be Here.
+    const tokens = trackKey(s.title.replace(/(?<=\p{L})(?:\.{2,}|…)(?=\p{L})/gu, " ")).split(" ");
+    return { title: s.title, key: trackKey(s.title), tokens };
   });
 }
 
@@ -1914,18 +1936,19 @@ const CLOUD_MIN_WORDS = 12;
 /* Which of a song's words go on its page, in the order they would be dealt. Exported for the
    dev panel, which wants to see the whole ranked list rather than the slice a page took. */
 export function cloudWords(song, wordIndex, want = 25) {
-  const titleKeys = titleTokens(song.title).map(({ key }) => key);
+  const titleKeys = titleTokens(song.title).map(({ word }) => wordKey(word));
   const counts = new Map(), spelling = cloudSpellings(song);
   for (const w of String(song.lyrics || "").split(/\s+/)) {
     const p = splitWord(w);
-    const k = wordKey(p ? p.core : w);
+    const k = cardKey(p ? p.core : w);
     if (!k) continue;
     counts.set(k, (counts.get(k) || 0) + 1);
   }
   const eligible = [];
   for (const [k, n] of counts) {
-    if (k.length < 3 || FUNCTION_WORDS.has(k) || isFiller(k)) continue;
-    if (titleGiveaway(k, titleKeys) || babble(k)) continue;   // "grown", "dance", "times" too
+    const bare = wordKey(k);
+    if (bare.length < 3 || FUNCTION_WORDS.has(bare) || isFiller(bare)) continue;
+    if (titleGiveaway(bare, titleKeys) || babble(bare)) continue;   // "grown", "dance", "times" too
     const idx = wordIndex.get(k);
     if (!idx || idx.size > CLOUD_DF_MAX) continue;
     eligible.push({ word: spelling.get(k) || k, key: k, count: n });
@@ -1937,7 +1960,7 @@ export function cloudWords(song, wordIndex, want = 25) {
   // "drive" beside "driving" and "chance" beside "chances".
   const out = [], stems = new Set();
   for (const e of eligible) {
-    const s = foldStem(e.key);
+    const s = foldStem(wordKey(e.key));
     if (stems.has(s)) continue;
     stems.add(s);
     out.push(e);
@@ -1962,7 +1985,7 @@ function cloudSpellings(song) {
     words.forEach((w, i) => {
       const p = splitWord(w);
       const core = p ? p.core : looseCore(w);
-      const k = wordKey(core);
+      const k = cardKey(core);
       if (!k) return;
       if (!first.has(k)) first.set(k, core);
       if (i === 0) return;

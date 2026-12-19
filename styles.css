@@ -10136,12 +10136,13 @@
   .rule-terms { display: inline-flex; align-items: center; gap: 7px; }
   /* The mode's name, in the close button's own type, heading the marks it sits before. The
      hairline keeps it from reading as a sixth mark. Ellipsised rather than wrapped: a long
-     challenge name on a phone must never push the marks onto a second line. */
+     challenge name on a phone must never push the marks onto a second line. Only a phone caps
+     it (the narrow block): everywhere else the row has room for the longest dark run's name. */
   .mode-label {
     font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 0.6px; text-transform: uppercase;
     line-height: 14px; padding-right: 11px;
     border-right: 1px solid color-mix(in srgb, var(--ink-soft) 45%, transparent);
-    max-width: 16ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .mode-label[hidden] { display: none; }
   /* Every mark gets the same box, so the spacing between them is even whatever they are drawn
@@ -19285,6 +19286,7 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   .screen.card, [data-flip-id].card { --rule-x: 17px; }
   .screen.card:not(.is-booting), [data-flip-id].card:not(.is-booting) { padding: 20px 14px 26px 30px; }
   .bracelet-meta-right { margin-right: 4px; }
+  .mode-label { max-width: 16ch; }
   /* The charm plate's bleed is tied to the card's padding (see .ach-plate), so it follows the
      phone padding: -13px still lands its left edge on the moved rule, -14px runs it off the
      paper's right edge instead of 16px past the screen's. */
