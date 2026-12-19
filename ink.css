@@ -257,3 +257,32 @@
   rotate: 0deg;
   translate: none;
 }
+
+/* Scrollbars on the desk and inside the notebook. The thumb takes its ink
+   from the page, while the wood and paper show through the track. */
+@media not (forced-colors: active) {
+  :root { --scroll-thumb: color-mix(in srgb, var(--ink) 36%, transparent); }
+  :root[data-contrast="high"], :root:has(> body[data-contrast="high"]) {
+    --scroll-thumb: color-mix(in srgb, var(--ink) 68%, transparent);
+  }
+  /* The dev panel keeps its dark background in both themes. */
+  #dev-panel { --scroll-thumb: rgb(205 211 220 / 45%); }
+
+  /* Colour inherits into every scroller. Width applies to each one separately. */
+  @supports (scrollbar-color: auto) {
+    :root, #dev-panel { scrollbar-color: var(--scroll-thumb) transparent; }
+    * { scrollbar-width: thin; }
+  }
+
+  /* Keep native overlay behaviour wherever the browser can colour its own bar. */
+  @supports (color: color-mix(in srgb, black, transparent)) and (not (scrollbar-color: auto)) {
+    ::-webkit-scrollbar { width: 12px; height: 12px; background: transparent; }
+    ::-webkit-scrollbar-track, ::-webkit-scrollbar-corner { background: transparent; }
+    ::-webkit-scrollbar-thumb {
+      background: var(--scroll-thumb) padding-box;
+      border: 3px solid transparent;
+      border-radius: 8px;
+    }
+    ::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--scroll-thumb), var(--ink)); }
+  }
+}

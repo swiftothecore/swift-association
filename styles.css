@@ -306,13 +306,8 @@
     --highlighter: rgba(240, 196, 90, 0.32);
     --bead: #e0a83a;
     --page-wash: rgba(224, 168, 58, 0.06);
-    /* Hands the browser's OWN widgets to the dark side: the settings sliders, the <select>
-       dropdowns, the scrollbars, and the text fields' insertion caret and selection. None of
-       those are drawn by this stylesheet, so no amount of dark rules reaches them — the range
-       inputs in Gameplay were rendering as full-brightness light-mode tracks on a night page,
-       measured at 1.0 luminance, the brightest thing in the settings binder. One line, and it
-       has to live here on :root rather than on body: a scrollbar on the scrolling element
-       reads it off the root. */
+    /* Keep native controls, including the Gameplay sliders and select menus,
+       dark on a night page. The shared scrollbar colours live in ink.css. */
     color-scheme: dark;
   }
   /* ---- Dark era palettes ----
@@ -4186,20 +4181,7 @@
      read as clutter. The extra width is spent on the tiles, not on more of them. */
   .keepsakes-modal .settings-card {
     width: min(880px, calc(100vw - 28px));
-    scrollbar-width: thin;
-    scrollbar-color: color-mix(in srgb, var(--ink) 26%, transparent) transparent;
   }
-  /* The drawer is the one sheet tall enough to scroll every time, and the platform bar lays
-     a white trough down its right edge that breaks every rule line it crosses. Track goes
-     transparent so the ruling runs under it; the thumb is a soft bar of the page's own ink,
-     darkening under the cursor so it still reads as a handle. Drawn from --ink, so the
-     night page gets a light bar rather than a brown one it can't show. */
-  .keepsakes-modal .settings-card::-webkit-scrollbar { width: 8px; }
-  .keepsakes-modal .settings-card::-webkit-scrollbar-track { background: transparent; }
-  .keepsakes-modal .settings-card::-webkit-scrollbar-thumb {
-    background: color-mix(in srgb, var(--ink) 26%, transparent); border-radius: 4px;
-  }
-  .keepsakes-modal .settings-card::-webkit-scrollbar-thumb:hover { background: color-mix(in srgb, var(--ink) 42%, transparent); }
   .keep-lead {
     font-family: var(--type); font-size: calc(12.5px + var(--text-size-adjust)); color: var(--ink-soft);
     line-height: 1.55; margin: 4px 0 14px; max-width: 60ch;
@@ -17981,6 +17963,7 @@
      is what keeps them still as you page through the binder. */
   .settings-tabs {
     position: absolute; left: 100%; top: 50%; transform: translateY(-50%);
+    z-index: -1; /* Tuck the dividers behind the paper so the entire scrollbar stays draggable. */
     display: flex; flex-direction: column; align-items: flex-start; gap: 5px;
   }
   .set-tab {
@@ -18080,7 +18063,7 @@
     }
     #settingsModal .settings-card { max-height: calc(100vh - 70px); }
     .settings-tabs {
-      left: 0; right: 0; top: 0; bottom: auto; transform: none; flex-direction: row; gap: 4px;
+      left: 0; right: 0; top: 0; bottom: auto; z-index: auto; transform: none; flex-direction: row; gap: 4px;
       /* overflow-x: auto alone computes overflow-y to auto too, and the open tab's
          2px drop makes the strip 2px taller than its box, so a thumb could nudge the
          rail up and down. Pin the cross axis and let the strip only pan sideways. */
