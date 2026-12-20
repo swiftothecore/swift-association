@@ -10185,6 +10185,50 @@
      right padding (30px here, 14px on a phone: see the narrow block). */
   .bracelet-meta-right { display: flex; align-items: center; gap: 11px; margin-right: -12px; }
 
+  /* ---- The best, on the count line (renderBestMark) ----------------------------
+     Typed in the row's own face until the run goes past it. Then the old number is knocked
+     back and ruled through, and the page the run is on is typed beside it in full ink, the
+     one thing on this row darker than the count it follows.
+
+     The rule is centred on the figures' INK, not on the line box. Courier Prime's figures
+     stand 0.59em above the baseline with nothing below it, and the baseline sits 0.792em down
+     a line-height: normal box, so the box's own middle lands 1.3px under the middle of the
+     figures at 12px, which is enough to see. Both terms are em, so the rule keeps its place
+     under --text-size-adjust. A 4's crossbar sits just under that middle and the two run
+     close together: that is the face, not the rule. */
+  .best-wrap { white-space: nowrap; }
+  .best-wrap[hidden] { display: none; }
+  .best-old {
+    position: relative; display: inline-block; text-decoration: none;
+    color: color-mix(in srgb, var(--ink-soft) 58%, transparent);
+  }
+  .best-old::after {
+    content: ""; position: absolute; left: -2px; right: -2px;
+    top: calc(0.792em - 0.295em - 0.5px); height: 1px;
+    background: var(--ink-soft); transform-origin: 0 50%;
+  }
+  .best-new { margin-left: 7px; color: var(--ink); }
+  /* High contrast asks for every figure at full strength; the rule still says it is spent. */
+  body[data-contrast="high"] .best-old { color: var(--ink-soft); }
+  /* The page that goes past the best: the rule is drawn across, then the new number lands. */
+  @media (prefers-reduced-motion: no-preference) {
+    .best-wrap.is-arriving .best-old::after { animation: best-rule 0.26s ease-out both; }
+    .best-wrap.is-arriving .best-new { animation: best-new-in 0.2s 0.22s ease-out both; }
+  }
+  @keyframes best-rule { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  @keyframes best-new-in { from { opacity: 0; } to { opacity: 1; } }
+  body[data-reduce-motion="on"] .best-wrap.is-arriving .best-old::after,
+  body[data-reduce-motion="on"] .best-wrap.is-arriving .best-new,
+  body[data-anim-speed="instant"] .best-wrap.is-arriving .best-old::after,
+  body[data-anim-speed="instant"] .best-wrap.is-arriving .best-new { animation: none; }
+  /* A phone's count line shares its row with the mode and the rule marks and cannot take
+     another clause, so the best takes a line of its own under the count for the whole run
+     rather than wrapping in the middle of a phrase. */
+  @media (max-width: 560px) {
+    .best-wrap { display: block; margin-top: 3px; }
+    .best-dot { display: none; }
+  }
+
   /* ---- Rule marks: the terms of the page --------------------------------------
      The five marks that say what a round will and will not take. Drawn once as symbols
      in index.html and built in js/rulemarks.js; everything visual is here.

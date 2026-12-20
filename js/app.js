@@ -331,6 +331,11 @@ let runFolded = false;   // partial/full stats already saved for the current run
 // catalogue, the metrics, skill XP, a quit's partial fold) takes only the pages from
 // `from` on, and the accumulators net of what they read at the hand-over.
 let runCarry = null;
+// The page this board's best run reached, read once per Infinite run for the count line's best
+// mark (renderBestMark). Null until that first read, and again at every run start, so a run is
+// measured against the board it walked in on: a record another tab sets half way through must
+// not move the number the player is chasing. 0 is a board with no best yet.
+let runBestPage = null;
 // The word that had beaten the player most often BEFORE this run opened, snapshotted at run
 // start so a word missed on page three and answered on page nine cannot crown itself and be
 // avenged in the same breath. Null when nothing has ever been missed. The note it feeds is
@@ -17283,6 +17288,7 @@ function renderBracelet() {
     : Math.min(Math.max(round, 1), sessionRounds());
   $("pageNum").textContent = pg;
   renderPageRegister(pg, uncapped);
+  renderBestMark(pg);
   // The gutter's third occupant, painted from the same place as the other two so a resumed
   // run puts its streak back in the margin without a start path having to remember to.
   renderStreakMark();
@@ -17297,8 +17303,61 @@ function renderBracelet() {
       braceletRenderOptions(roundResults, opts)) : null;
     const bead = finish && BRACELET_FINISH_COPY[finish]
       ? ` Latest bead: ${BRACELET_FINISH_COPY[finish]}.` : "";
-    sr.textContent = progress + `${correct} correct so far.` + bead;
+    // The best mark is on the count line all run. Said aloud it would be a sentence a page, so it
+    // is spoken twice: what the best is as the run opens, and the page that goes past it.
+    const best = gameType === "infinite" && runBestPage
+      ? (pg === runBestPage + 1 ? ` You are past your best of ${runBestPage} pages.`
+        : pg === 1 ? ` Your best is ${runBestPage} pages.` : "")
+      : "";
+    sr.textContent = progress + `${correct} correct so far.` + bead + best;
   }
+}
+
+/* ---------- The best, on the count line ----------
+   An Infinite best is a page number, how far the run got, and the run used to meet it only
+   twice: on the start screen before the first page and on the results after the last. The page
+   that went past it looked like every other page. So the best is typed on the count line from
+   page one, and on the first page beyond it the old number is ruled through and the page the
+   run is on is typed beside it, turning over with every page after.
+
+   Ruled and typed, never handwritten. A pen strike with the new number in the hand face was
+   drawn first and read as a scrawl in a line of type; a strike shown for the one page and then
+   dropped, and the highlighter with nothing crossed out, were both on the board as well
+   (scripts/ui/best-mark). One straight rule in the line's own face is the one that stayed clean.
+
+   Past the best on ARRIVAL at the next page, not on its verdict: a run that reaches page 25
+   has gone further than one that ended on 24 whatever page 25 does. It says nothing about a
+   record being set, because a run left part-way from here sets none.
+
+   Infinite only. It reads loadRecords and writes nothing, so a "don't log runs" run shows it
+   too. Custom's endless runs keep no board, and a first run has no best to show. */
+function renderBestMark(pg) {
+  const el = $("bestWrap");
+  if (!el) return;
+  if (gameType === "infinite" && runBestPage == null)
+    runBestPage = (loadRecords(boardMode())[0] || {}).score || 0;
+  const best = gameType === "infinite" ? runBestPage : 0;
+  if (!best) {
+    el.hidden = true;
+    el.textContent = "";
+    el.classList.remove("is-arriving");
+    delete el.dataset.key;
+    return;
+  }
+  const past = pg > best;
+  // renderBracelet runs again at every verdict. Rebuilding the line each time would restart the
+  // rule's arrival half way through the page it arrived on.
+  const key = best + ":" + (past ? pg : "to");
+  if (!el.hidden && el.dataset.key === key) return;
+  // The rule is only ever drawn in front of the player: on the turn from the best's own page to
+  // the one after. A run resumed further on finds it already there.
+  const arriving = past && pg === best + 1 && !el.hidden && el.dataset.key === best + ":to";
+  el.dataset.key = key;
+  el.hidden = false;
+  el.classList.toggle("is-arriving", arriving);
+  el.innerHTML = `<span class="best-dot"> · </span>best ` + (past
+    ? `<s class="best-old">${best}</s><b class="best-new">${pg}</b>`
+    : `<b>${best}</b>`);
 }
 
 // A quiet, hand-drawn register in the paper margin for the notebook's canonical 13 pages.
@@ -20192,6 +20251,7 @@ function boardMode() {
 
 function resetRunState() {
   clearRuthlessEnding();   // a lens run's card is the finished run's, not the next one's
+  runBestPage = null;      // the next run reads its own board's best (renderBestMark)
   // A finished shelf run left through its charm row never passes leaveBonusGame, and the
   // masthead and the All At Once gate would go on reading the bonus game into this run.
   bonusGame = null;
