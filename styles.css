@@ -11860,6 +11860,9 @@
     .revenge-note { animation: revengeInk 340ms ease-out both; }
   }
   body[data-reduce-motion="on"] .revenge-note { animation: none; }
+  /* A habit note can carry a long title, and at the note's tilt its near end would dip into the
+     card below. */
+  .habit-note { margin: 3px 0 17px; }
   /* Written on, left to right, the way the hand would do it. Opacity alone rather than a
      scale or a slide, so nothing under it appears to move. */
   @keyframes revengeInk {

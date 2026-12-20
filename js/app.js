@@ -1,5 +1,5 @@
 "use strict";
-import { $, escapeRegExp, escapeHtml, prefersReducedMotion, shuffle, chance, paperTextInk, normalizeTitle, titleAcronym, normalizeLyric, fuzzySubstringRatio, levenshtein, swappedNeighbours, typoDistance, mulberry32, fnv1a, charmBlob, dailySeed, censorText, anniversaryNote, thirteenNote, guestDayNote, versionFamilies, stripLyricBrackets, wordTaken } from "./util.js";
+import { $, escapeRegExp, escapeHtml, prefersReducedMotion, shuffle, chance, paperTextInk, normalizeTitle, titleAcronym, normalizeLyric, fuzzySubstringRatio, levenshtein, swappedNeighbours, typoDistance, mulberry32, fnv1a, charmBlob, dailySeed, censorText, anniversaryNote, thirteenNote, guestDayNote, versionFamilies, stripLyricBrackets, wordTaken, answerHabit, habitRemarkDue } from "./util.js";
 import { guestStampHTML } from "./gueststamp.js";
 import "./credential-guard.js";
 import { offlineSettingsHTML, mountOfflineSettings, readOfflineStatus } from "./offline.js";
@@ -76,7 +76,7 @@ import {
   STREAK_FLOOR, STREAK_CAP, STREAK_SALT, STREAK_TIERS,
   STREAK_THROW, STREAK_DROP, STREAK_SPIN, STREAK_MS, STREAK_SIZE, STREAK_CONE,
   ACH_KEY, SETTINGS_KEY, RECORDS_KEY, DAILY_KEY, DAILY_OWNER_KEY, DAILY_OWNER_BEAT_MS,
-  DESK_PROPS, DESK_PRESET_HIDDEN,
+  DESK_PROPS, DESK_PRESET_HIDDEN, WORD_SONGS_KEY,
 } from "./config.js";
 import { SONG_PENS } from "./pens.js";
 import { tapeVars } from "./tapeprints.js";
@@ -342,6 +342,7 @@ let runBestPage = null;
 // once a run, which is what runNemesisNoted holds.
 let runNemesis = null;
 let runNemesisNoted = false;
+let runHabitNoted = false;      // the "again. that's five." remark is once a run too (see habitNote)
 let hintTier = 0;        // hints revealed this round (0..3); reset each round
 let roundHintSong = null;// the valid song this round's hints zoom in on
 let hintUrgeTimer = null;// idle nudge timer for Relaxed (no clock)
@@ -20344,6 +20345,7 @@ function resetRunState() {
   // Read before a single page of this run exists, which is the whole point of it.
   runNemesis = topTallyEntry(loadSongTally().misses || {});
   runNemesisNoted = false;
+  runHabitNoted = false;
   flourishThisRun = false;   // the closing flourish is once per run, and this is every run's start
   braceletSeed = (Math.random() * 0x100000000) >>> 0;   // a fresh shuffle for a random trinket strand
   noveltySeen = null;
@@ -31749,6 +31751,45 @@ function revengeNote() {
   return `<p class="revenge-note" aria-label="finally answered your most missed word">finally.</p>`;
 }
 
+/* The notebook noticing how you always answer a word, in the revenge note's pen and place. Two
+   remarks off the word-to-song record (answerHabit):
+     "not Daylight, for once."     a word that only ever got one song gets another
+     "Daylight again. that's five." the same song, at a few spaced counts (habitRemarkDue)
+   The first is a reward and prints whenever it is true. The second is a tease, so it is held to
+   once a run and to a page answered with half its clock left: on a tight clock the safe answer
+   is the right answer, and being ribbed for it is no fun.
+   Neither is fair unless the player had the choice, so the page must have taken the usual song
+   for the first, and some other song for the second. That covers Album Focus, every challenge
+   that narrows the answers, and the words only one song sings. Pages that take several songs are
+   left out, as are the runs that never reach the record. */
+function habitNote(song) {
+  const word = roundWords[round - 1];
+  if (!song || !word || !foldsCatalogue() || !recallsOwnSongs() || multiRuleActive()) return "";
+  const counts = { ...loadWordSongs()[word] };
+  // Pages of this run are not in the record yet, and a long Infinite run can deal a word twice.
+  for (let i = runCarry ? runCarry.from : 0; i < round - 1; i++) {
+    if (roundResults[i] && roundSongs[i] && roundWords[i] === word) counts[roundSongs[i]] = (counts[roundSongs[i]] || 0) + 1;
+  }
+  const family = (title) => { const s = allSongs.find((x) => x.title === title); return s ? s._family || s : title; };
+  const same = (a, b) => family(a) === family(b);
+  const habit = answerHabit(counts, song.title, same);
+  if (!habit) return "";
+  const open = [...currentSongs, ...roundBonusSongs].filter(roundAcceptsSong);
+  let say;
+  if (habit.broke) {
+    if (!open.some((s) => same(s.title, habit.broke))) return "";
+    // A title that ends on its own mark ("ME!") takes no comma after it.
+    const usual = censor(habit.broke);
+    say = `not ${usual}${/[?!.]$/.test(usual) ? "" : ","} for\u00a0once.`;
+  } else {
+    if (runHabitNoted || !habitRemarkDue(habit.again) || open.every((s) => same(s.title, song.title))) return "";
+    if (roundClockTotal > 0 && roundTimes[round - 1] > roundClockTotal / 2) return "";
+    runHabitNoted = true;
+    say = `${censor(song.title)} again. that's\u00a0${countWord(habit.again)}.`;
+  }
+  return `<p class="revenge-note habit-note">${escapeHtml(say)}</p>`;
+}
+
 /* The verdict as one sentence about the page's word ("Style never sings gold", "End Game sings
    bury"), with the song it is about drawn underneath: one pencil bar per lyric line, the lines
    that sing the word lit (js/songwave.js). A missed title shows its whole sheet with nothing
@@ -31964,10 +32005,12 @@ function showCorrectFeedback(song, lyricMatch) {
     : turnSlip("continueBtn", verdictNextLabel());
   // Scribbled between the banner and the lyric card, where the eye already is, and above
   // everything that explains the page — it is a margin aside, not part of the verdict.
-  const revenge = revengeNote();
+  // One aside a page. It rides in the head so a phone, which puts the countdown straight under
+  // the verdict, still shows it above the countdown.
+  const aside = revengeNote() || habitNote(multi || both ? null : song);
   fb.innerHTML = verdictMarkup(`
-    <div class="fb-head"><div class="vw vw-good">${head}${waveProof(wave, "vw-proof")}</div>${sticker}</div>`, `
-    ${revenge}
+    <div class="fb-head"><div class="vw vw-good">${head}${waveProof(wave, "vw-proof")}</div>${sticker}</div>
+    ${aside}`, `
     ${inkNote}
     ${firstNote}
     ${card}
@@ -39537,7 +39580,19 @@ function buildDevApi() {
         return { nemesis: w, misses: runNemesis.count, foldsCatalogue: foldsCatalogue() };
       },
       // Hand the once-a-run latch back, to see a second note without restarting the run.
-      rearm: () => { runNemesisNoted = false; return { noted: false }; },
+      rearm: () => { runNemesisNoted = runHabitNoted = false; return { noted: false }; },
+      // The habit notes: file a song (by default the one the dev "correct" names) against this
+      // page's word n times, as finished games would have, replacing what the word had.
+      habit: (n = 4, title) => {
+        const w = loggedPromptWord(), t = title || (currentSongs[0] || {}).title;
+        if (!w || !t) return "this page logs no prompt word";
+        const all = loadWordSongs();
+        all[w] = {};
+        localStorage.setItem(WORD_SONGS_KEY, JSON.stringify(all));
+        recordWordSongs(Array.from({ length: n }, () => ({ correct: true, title: t, word: w })));
+        runHabitNoted = false;
+        return { word: w, usual: t, times: n };
+      },
       // Forget the run's snapshot entirely — the no-history case, where no note can fire.
       clear: () => { runNemesis = null; runNemesisNoted = false; return { nemesis: null }; },
     },

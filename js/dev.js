@@ -338,6 +338,8 @@ export function initDev(api) {
   };
   body.append(section("revenge note",
     row(btn("arm this page", () => { toast(String(JSON.stringify(api.revenge.arm()))); readRevenge(); }),
+        btn("habit ×2", () => toast(JSON.stringify(api.revenge.habit(2)))),
+        btn("habit ×4", () => toast(JSON.stringify(api.revenge.habit(4)))),
         btn("un-note", () => { api.revenge.rearm(); readRevenge(); }),
         btn("clear", () => { api.revenge.clear(); readRevenge(); }),
         btn("read", readRevenge)),

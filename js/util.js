@@ -641,3 +641,22 @@ export function thirteenNote(dateKey) {
     aria: `Today's date adds up to 13. ${sumPhrase}.`,
   };
 }
+
+/* What a right answer says about the player's habit with a word. `counts` is how often each
+   title has answered it before this page, and `same` says whether two titles are one song (its
+   other pressings are the same habit).
+     { again: n }  the song has answered this word before, and this makes n
+     { broke: t }  every answer before this one was t, at least twice, and this one is not
+     null          neither: a first answer, a lone earlier one, or a word already varied */
+export function answerHabit(counts, title, same = (a, b) => a === b) {
+  const before = Object.keys(counts || {}).filter((t) => counts[t] > 0).sort((a, b) => counts[b] - counts[a]);
+  const times = (list) => list.reduce((n, t) => n + counts[t], 0);
+  const mine = before.filter((t) => same(t, title));
+  if (mine.length) return { again: times(mine) + 1 };
+  if (times(before) >= 2 && before.every((t) => same(t, before[0]))) return { broke: before[0] };
+  return null;
+}
+// The repeats worth a remark. Spaced out on purpose: said every time, it is nagging.
+export function habitRemarkDue(n) {
+  return [3, 5, 8, 13].includes(n) || (n >= 20 && n % 10 === 0);
+}
