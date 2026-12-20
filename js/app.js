@@ -16545,7 +16545,7 @@ const BRACELET_FINISH_COPY = {
   gloss: "glossy bead, correct without a hint",
   matte: "matte bead, correct with a hint",
   pearl: "pearl bead, a word-perfect lyric recall",
-  clear: "frosted bead, a missed page",
+  clear: "clear bead, a missed page",
   shielded: "patched bead, a miss a shield took for you",
   skull: "bone bead, the miss that ended the run",
   empty: "an unfinished page",

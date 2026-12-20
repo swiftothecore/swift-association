@@ -10322,10 +10322,6 @@
     fill: var(--ink-soft); font-family: var(--type); font-size: 10px;
     font-weight: 700; letter-spacing: 0.04em;
   }
-  /* the bone bead on the page a sudden-death run died (Insurance) */
-  .b-skull { fill: #f3ece0; stroke: var(--ink-soft); stroke-linejoin: round; }
-  .b-skull-hole { fill: var(--ink-soft); }
-  .b-skull-line { fill: none; stroke: var(--ink-soft); stroke-linecap: round; opacity: 0.75; }
   .b-halo {
     fill: none; stroke: var(--bead);
     transform-box: fill-box; transform-origin: center;

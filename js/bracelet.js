@@ -187,23 +187,33 @@ export function braceletLayout(totalValue, activeRound = 0, filledValue = 0, com
   };
 }
 
-// The bone bead. Not a dangling trinket but a BEAD: it replaces the matte spacer on the one
+// The bone bead. Not a dangling trinket but a BEAD: it replaces the clear miss on the one
 // page a sudden-death run actually died on (Insurance's uninsured miss), so the strand says
-// where it ended without a caption. Drawn in the miss bead's own muted paper, since it is
-// still a page that was lost — the shape does the talking, not the colour.
-export function skullBead(cx, cy, r, sw) {
-  const X = (p) => (cx + p * r).toFixed(2), Y = (p) => (cy + p * r).toFixed(2);
-  const w = Number(sw);
-  // cranium + a jaw block tucked under it, drawn as one silhouette
-  const jaw = `<rect x="${X(-0.52)}" y="${Y(0.34)}" width="${(1.04 * r).toFixed(2)}" height="${(0.66 * r).toFixed(2)}" ` +
-    `rx="${(0.16 * r).toFixed(2)}" class="b-skull" stroke-width="${sw}"/>`;
-  const cranium = `<circle cx="${X(0)}" cy="${Y(-0.12)}" r="${(0.96 * r).toFixed(2)}" class="b-skull" stroke-width="${sw}"/>`;
-  const socket = (dx) => `<ellipse cx="${X(dx)}" cy="${Y(-0.16)}" rx="${(0.27 * r).toFixed(2)}" ry="${(0.31 * r).toFixed(2)}" class="b-skull-hole"/>`;
-  const nose = `<path d="M${X(0)},${Y(0.08)} L${X(-0.13)},${Y(0.32)} L${X(0.13)},${Y(0.32)} Z" class="b-skull-hole"/>`;
-  // two gaps in the teeth, kept clear of the nose above them so the jaw doesn't read as one block
-  const teeth = [-0.21, 0.21].map((dx) =>
-    `<path d="M${X(dx)},${Y(0.50)} L${X(dx)},${Y(0.90)}" class="b-skull-line" stroke-width="${Math.max(0.6, w * 0.8).toFixed(2)}"/>`).join("");
-  return jaw + cranium + socket(-0.40) + socket(0.40) + nose + teeth;
+// where it ended without a caption. It is still a page that was lost, so it carries no album
+// colour and the shape does the talking: a skull carved in the bone the spacer discs are cut
+// from, lit by the same lamp as everything else on the cord (`u` is the strand's def prefix,
+// for the bone's shading). Nothing on it is mirrored: the sockets are two drawings and the jaw
+// sits a hair off centre. Drawn in a unit box and scaled by `r`; `sw` is the pen's width.
+export function skullBead(u, cx, cy, r, sw) {
+  const w = Number(sw) || 1;
+  const k = (v) => n(v / r);                       // a width in strand units, inside the scale(r)
+  const head = "M-0.53,0.66 A0.96,0.96 0 1 1 0.51,0.68 L0.5,0.86 Q0.49,1 0.36,1 L-0.38,0.99 Q-0.52,0.99 -0.53,0.85 Z";
+  return `<g transform="translate(${n(cx)} ${n(cy)}) scale(${n(r)})" stroke-linejoin="round" stroke-linecap="round">` +
+    `<path d="${head}" fill="#f3ece0"/>` +
+    `<path d="${head}" fill="url(#${u}disc)" opacity="0.8"/>` +
+    // the hollow of each cheek, where the jaw begins
+    `<path d="M-0.86,0.24 C-0.7,0.5 -0.6,0.58 -0.5,0.62 M0.84,0.26 C0.7,0.5 0.6,0.58 0.49,0.63" fill="none" stroke="#8a7550" stroke-width="${k(1.1)}" opacity="0.4"/>` +
+    // the sockets, and the lower rim of each catching the lamp
+    `<ellipse cx="-0.4" cy="-0.15" rx="0.27" ry="0.31" fill="${PEN}" opacity="0.82" transform="rotate(-8 -0.4 -0.15)"/>` +
+    `<ellipse cx="0.39" cy="-0.17" rx="0.255" ry="0.3" fill="${PEN}" opacity="0.82" transform="rotate(10 0.39 -0.17)"/>` +
+    `<path d="M-0.6,0.02 C-0.5,0.17 -0.3,0.19 -0.2,0.06 M0.2,0.03 C0.3,0.16 0.49,0.15 0.58,0" fill="none" stroke="#fff" stroke-width="${k(0.7)}" opacity="0.55"/>` +
+    `<path d="M-0.01,0.1 C-0.1,0.2 -0.14,0.28 -0.13,0.33 C-0.08,0.36 -0.04,0.33 0,0.29 C0.04,0.34 0.09,0.36 0.13,0.32 C0.13,0.26 0.08,0.19 -0.01,0.1 Z" fill="${PEN}" opacity="0.8"/>` +
+    // the teeth, kept clear of the nose above them so the jaw doesn't read as one block
+    `<path d="M-0.25,0.56 L-0.26,0.93 M0,0.54 L-0.01,0.95 M0.24,0.56 L0.24,0.93" fill="none" stroke="${PEN}" stroke-width="${k(Math.max(0.6, w * 0.8))}" opacity="0.62"/>` +
+    `<path d="M-0.5,0.56 C-0.2,0.5 0.2,0.5 0.48,0.57" fill="none" stroke="${PEN}" stroke-width="${k(0.6)}" opacity="0.3"/>` +
+    // the lamp on the dome
+    `<path d="M-0.62,-0.6 C-0.46,-0.82 -0.2,-0.94 0.06,-0.95" fill="none" stroke="#fff" stroke-width="${k(1.5)}" opacity="0.9"/>` +
+    `<path d="${head}" fill="none" stroke="${PEN}" stroke-opacity="0.72" stroke-width="${k(w * 1.15)}"/></g>`;
 }
 
 // A standalone trinket glyph for the Mastery picker (no bead or thread). `tint` sets
@@ -222,10 +232,10 @@ export function beadPreviewSVG(finish, tint, i = 0) {
   const paint = beadPaint(tint);
   const fill = paint ? `url(#${u}paint)` : (typeof tint === "string" && tint) || "var(--bead)";
   const body = finish === "skull"
-    ? `<g class="b-skull-bead">${skullBead(0, -1.8, 13.4, 1)}</g>`
+    ? `<g class="b-skull-bead">${skullBead(u, 0, -1.8, 13.4, 1)}</g>`
     : ponyBead(0, 0, fill, 1, jitter(i, 1, 9), finish, u, i);
   return `<svg viewBox="-16 -17 32 34" class="bead-preview" aria-hidden="true" focusable="false">` +
-    `<defs>${beadDefs(u)}${paint ? beadPaintDef(`${u}paint`, paint) : ""}</defs>${body}</svg>`;
+    `<defs>${beadDefs(u, { finish, i })}${paint ? beadPaintDef(`${u}paint`, paint) : ""}</defs>${body}</svg>`;
 }
 
 // ---- The strand's materials ----
@@ -259,51 +269,209 @@ function jitter(i, salt, amp) {
 // can hold a strand while another is still mounted, and the keepsake card nests a third.
 let BR_UID = 0;
 
-// The light on the beads is colour-agnostic on purpose: one white overlay and one graphite
-// overlay, reused by every bead whatever colour it is. That means a bead can be filled with
-// var(--bead) — a CSS variable no arithmetic could interpolate — and still be lit exactly
-// like the album-coloured ones beside it.
-function beadDefs(u) {
-  return `<linearGradient id="${u}lit" x1="0.12" y1="0" x2="0.72" y2="0.9">` +
-      `<stop offset="0" stop-color="#fff" stop-opacity="0.44"/>` +
-      `<stop offset="0.42" stop-color="#fff" stop-opacity="0.07"/>` +
-      `<stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>` +
-    `<linearGradient id="${u}dim" x1="0.28" y1="0.12" x2="0.92" y2="1">` +
-      `<stop offset="0" stop-color="${PEN}" stop-opacity="0"/>` +
-      `<stop offset="0.55" stop-color="${PEN}" stop-opacity="0.07"/>` +
-      `<stop offset="1" stop-color="${PEN}" stop-opacity="0.34"/></linearGradient>` +
-    // Nacre: the pearl's whole surface, not a shape sitting on it. Every attempt to give the
-    // pearl a coloured AREA inside an ivory body failed the same way, whether the area had a
-    // hard edge or a soft one — a shape inside a bead reads as something printed on the bead.
-    // So the pearl is now covered in album colour like every other finish, and what marks it
-    // out is TEXTURE, the way matte's is. Mother-of-pearl's texture is banding: bands of
-    // lustre sweeping the surface at an angle, catching the light unevenly. One diagonal
-    // gradient of alternating white gives all of it, at any colour, with no geometry of its
-    // own to go stale at strand size.
-    // The bands alternate LIGHT AND DARK, not light and nothing. All-white banding averages
-    // to a veil: it drains the album colour until a pearl sits as pale as the frosted miss
-    // two beads along, which is the one thing this finish must never do. Alternating keeps
-    // the mean where the album colour is and spends the contrast on the layering instead.
-    `<linearGradient id="${u}nacre" x1="0.02" y1="0.06" x2="0.98" y2="0.98">` +
-      `<stop offset="0" stop-color="#fff" stop-opacity="0.46"/>` +
-      `<stop offset="0.1" stop-color="${PEN}" stop-opacity="0.12"/>` +
-      `<stop offset="0.2" stop-color="#fff" stop-opacity="0.34"/>` +
-      `<stop offset="0.3" stop-color="${PEN}" stop-opacity="0.14"/>` +
-      `<stop offset="0.41" stop-color="#fff" stop-opacity="0.30"/>` +
-      `<stop offset="0.52" stop-color="${PEN}" stop-opacity="0.16"/>` +
-      `<stop offset="0.63" stop-color="#fff" stop-opacity="0.30"/>` +
-      `<stop offset="0.74" stop-color="${PEN}" stop-opacity="0.13"/>` +
-      `<stop offset="0.85" stop-color="#fff" stop-opacity="0.34"/>` +
-      `<stop offset="0.94" stop-color="${PEN}" stop-opacity="0.10"/>` +
-      `<stop offset="1" stop-color="#fff" stop-opacity="0.42"/></linearGradient>` +
-    // The cross-band, at the opposite angle and much weaker. Nacre is not corduroy: one set of
-    // parallel stripes reads as a machined ridge, and the interference between two sets at
-    // different angles is what makes the surface look layered rather than combed.
-    `<linearGradient id="${u}nacre2" x1="0.96" y1="0.1" x2="0.1" y2="0.9">` +
-      `<stop offset="0" stop-color="#fff" stop-opacity="0.20"/>` +
-      `<stop offset="0.4" stop-color="#fff" stop-opacity="0"/>` +
-      `<stop offset="0.72" stop-color="#fff" stop-opacity="0.17"/>` +
-      `<stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`;
+/* ---- The moulding ----
+   A pony bead is a 9x6mm barrel, seen here side on with the cord running through it left to
+   right, in a 24 x 28 box centred on the cord. It is not a rounded rectangle: the crown is one
+   continuous curve from shoulder to shoulder, and the ends, where the hole is, stay nearer flat.
+   The outline is solved radially so its points fall evenly round it, and there are four pulls
+   off the same mould, each a hair different, so thirteen in a row are not one stamp repeated.
+
+   Everything is drawn in that 24 x 28 box and placed by a transform, so the outlines and the
+   marks that follow them are computed once, when the module loads, and every bead on every
+   strand refers to them with <use>. */
+const HALF_W = 12, HALF_H = 14, END_P = 5.2, CROWN_Q = 3.0;
+// The pearl is not off the pony mould. It is a freshwater pearl: a little taller than it is
+// wide, and not quite an ellipse.
+const PEARL_W = 12.5, PEARL_H = 13.3, PEARL_N = 2.16;
+const SIL_COUNT = 4;
+
+function radial(theta, inset, k, round = false) {
+  const a = (round ? PEARL_W : HALF_W) - inset, b = (round ? PEARL_H : HALF_H) - inset;
+  const p = round ? PEARL_N : END_P, q = round ? PEARL_N : CROWN_Q;
+  const c = Math.abs(Math.cos(theta)), s = Math.abs(Math.sin(theta));
+  let lo = 0, hi = 40;
+  for (let it = 0; it < 40; it++) {
+    const r = (lo + hi) / 2;
+    if ((r * c / a) ** p + (r * s / b) ** q > 1) hi = r; else lo = r;
+  }
+  // the hand: two slow lobes, a different phase per pull, about a tenth of a unit at most
+  const w = 1 + 0.0055 * Math.sin(2 * theta + k * 1.7) + 0.004 * Math.sin(3 * theta + k * 2.9 + 0.6);
+  const r = lo * w;
+  return [r * Math.cos(theta), r * Math.sin(theta)];
+}
+
+// A smooth closed line through the points (Catmull-Rom, written out as cubics).
+function closedPath(pts) {
+  const N = pts.length;
+  let d = `M${n(pts[0][0])},${n(pts[0][1])}`;
+  for (let i = 0; i < N; i++) {
+    const p0 = pts[(i - 1 + N) % N], p1 = pts[i], p2 = pts[(i + 1) % N], p3 = pts[(i + 2) % N];
+    d += `C${n(p1[0] + (p2[0] - p0[0]) / 6)},${n(p1[1] + (p2[1] - p0[1]) / 6)} ` +
+      `${n(p2[0] - (p3[0] - p1[0]) / 6)},${n(p2[1] - (p3[1] - p1[1]) / 6)} ${n(p2[0])},${n(p2[1])}`;
+  }
+  return d + "Z";
+}
+// The same curve left open.
+function openCurve(pts) {
+  let d = "";
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+    d += `C${n(p1[0] + (p2[0] - p0[0]) / 6)},${n(p1[1] + (p2[1] - p0[1]) / 6)} ` +
+      `${n(p2[0] - (p3[0] - p1[0]) / 6)},${n(p2[1] - (p3[1] - p1[1]) / 6)} ${n(p2[0])},${n(p2[1])}`;
+  }
+  return d;
+}
+
+function silhouette(k, round = false) {
+  const pts = [];
+  const N = round ? 20 : 28;
+  for (let i = 0; i < N; i++) pts.push(radial((i / N) * 2 * Math.PI, 0, k * (round ? 1.6 : 1), round));
+  return closedPath(pts);
+}
+
+// A mark that follows the moulding: a band `inset` in from the edge between two angles (degrees,
+// 0 is the right-hand end, 90 the underside, 270 the crown), `thick` at its fattest and drawn
+// out to nothing at both ends. `lean` moves the fat part toward the start (below 1) or the end.
+function band(d0, d1, inset, thick, lean = 1, M = 11, round = false) {
+  const out = [], inn = [];
+  for (let i = 0; i <= M; i++) {
+    const s = i / M, th = ((d0 + (d1 - d0) * s) * Math.PI) / 180;
+    const w = (thick / 2) * Math.sin(Math.PI * s ** lean) ** 0.62;
+    out.push(radial(th, inset - w, 0, round));
+    inn.push(radial(th, inset + w, 0, round));
+  }
+  return closedPath(out.concat(inn.reverse().slice(1, -1)));
+}
+
+const BEAD_SILS = Array.from({ length: SIL_COUNT }, (_, k) => silhouette(k));
+const PEARL_SILS = Array.from({ length: SIL_COUNT }, (_, k) => silhouette(k, true));
+// the window: the lamp's reflection lying along the crown, broken once the way a pane is
+const BEAD_WINDOW = band(219, 289, 3.5, 2.35, 0.92);
+const BEAD_WINDOW_END = band(296, 310, 3.55, 1.7, 1.0, 6);
+// The room, reflected: everything above the horizon of a shiny barrel is a shade lighter. Its
+// top edge runs just inside the moulding and its lower edge is the horizon, sagging the way a
+// straight line does when a barrel bends it.
+const BEAD_ROOM = (() => {
+  const top = [];
+  for (let i = 0; i <= 14; i++) top.push(radial(((193 + (347 - 193) * i / 14) * Math.PI) / 180, 2.45, 0));
+  const [x0, y0] = top[0], [x1, y1] = top[14];
+  return `M${n(x0)},${n(y0)}` + openCurve(top) +
+    `C${n(x1 - 4.6)},${n(y1 + 2.9)} ${n(x0 + 6.4)},${n(y0 + 3.4)} ${n(x0)},${n(y0)}Z`;
+})();
+// what the paper sends back up into the underside
+const BEAD_BOUNCE = band(44, 124, 2.3, 1.15, 1.1);
+// the clear bead: light pooling at the far wall
+const BEAD_CAUSTIC = band(26, 104, 2.9, 1.5, 1.1);
+// the light a pearl lets back in along its far rim
+const PEARL_RIM = band(8, 96, 1.9, 1.7, 1.0, 11, true);
+
+const gstop = (o, c, a) => `<stop offset="${o}" stop-color="${c}" stop-opacity="${a}"/>`;
+// A ramp through [offset, alpha] points with the corners taken off: three eased steps between
+// each pair, because a straight ramp that stops dead draws a visible line where it stops.
+function ramp(c, pts) {
+  let o = "";
+  pts.forEach(([x, a], i) => {
+    if (i) {
+      const [px, pa] = pts[i - 1];
+      for (const t of [0.25, 0.5, 0.75]) {
+        const e = (1 - Math.cos(Math.PI * t)) / 2;
+        o += gstop(n(px + (x - px) * t), c, n(pa + (a - pa) * e));
+      }
+    }
+    o += gstop(x, c, a);
+  });
+  return o;
+}
+
+/* ---- The lamp ----
+   Every bead is the same moulding under the same lamp, top left, and what changes with how the
+   page was answered is the material, which is to say how the surface answers that lamp.
+
+   The body is never lightened with white or darkened with grey. It is shaded WITH ITSELF: the
+   lit side is the bead's own paint screened over itself and the shadow side the same paint
+   multiplied by itself, each through a mask. That is what keeps a red bead red in its shadow
+   and a gold one gold in its light, where a white veil goes chalky and a grey one goes muddy.
+   It is also paint-agnostic, which is the property the old white and graphite overlays were
+   there for: the same two layers work on an album hex, on var(--bead), which no arithmetic
+   could interpolate, on a banded gradient and on the twelve-wedge cake. Where a browser has no
+   blend modes the two layers draw as the paint laid over itself, which is invisible, and the
+   neutral form gradients underneath still carry the shape. */
+// What each finish draws from, so a bead on its own (beadPreviewSVG) can carry only its own defs.
+// A strand carries the lot once; a results recap lists thirteen single beads, and thirteen
+// copies of everything is a quarter of a megabyte of markup nobody is looking at.
+const BEAD_DEF_NEEDS = {
+  gloss: ["barrel", "window", "room", "bounce", "lit", "shade", "form"],
+  matte: ["barrel", "lit", "shade", "form", "matte"],
+  pearl: ["pearl"],
+  clear: ["barrel", "window", "caustic", "form"],
+  shielded: ["barrel", "window", "caustic", "form"],
+  sealed: ["barrel", "form"],
+  skull: ["bone"],
+};
+
+// `one` is { finish, i } for a single bead; left out, every def a strand can ask for.
+function beadDefs(u, one) {
+  const W = "#fff";
+  const want = one ? (BEAD_DEF_NEEDS[one.finish] || BEAD_DEF_NEEDS.gloss) : null;
+  const has = (key) => !want || want.includes(key);
+  const pull = one ? Math.abs(one.i | 0) % SIL_COUNT : -1;
+  const sils = (list, tag) => list.map((p, k) => (pull < 0 || k === pull) ? `<path id="${u}${tag}${k}" d="${p}"/>` : "").join("");
+  let d = "";
+
+  if (has("barrel")) d += sils(BEAD_SILS, "s");
+  if (has("window")) d += `<path id="${u}win" d="${BEAD_WINDOW}"/><path id="${u}wend" d="${BEAD_WINDOW_END}"/>`;
+  if (has("room")) d += `<path id="${u}room" d="${BEAD_ROOM}"/>`;
+  if (has("bounce")) d += `<path id="${u}bnc" d="${BEAD_BOUNCE}"/>`;
+  if (has("caustic")) d += `<path id="${u}cau" d="${BEAD_CAUSTIC}"/>`;
+
+  // the two masks a barrel is shaded through: where the lamp lands, and where it does not
+  // (the underside, and both ends, where the wall turns in toward the hole)
+  if (has("lit")) d += `<linearGradient id="${u}gLit" x1="0.40" y1="0" x2="0.56" y2="1">` +
+      ramp(W, [[0, 0.1], [0.22, 0.8], [0.54, 0]]) + `</linearGradient>` +
+    `<mask id="${u}mLit" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#${u}gLit)"/></mask>`;
+  if (has("shade")) d += `<linearGradient id="${u}gSh" x1="0.42" y1="0" x2="0.60" y2="1">` +
+      ramp(W, [[0, 0.34], [0.09, 0], [0.46, 0], [0.84, 0.95], [1, 0.5]]) + `</linearGradient>` +
+    `<linearGradient id="${u}gEnd" x1="0" y1="0.5" x2="1" y2="0.5">` +
+      ramp(W, [[0, 0.7], [0.27, 0], [0.71, 0], [1, 0.82]]) + `</linearGradient>` +
+    `<mask id="${u}mSh" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#${u}gSh)"/>` +
+      `<rect width="1" height="1" fill="url(#${u}gEnd)"/></mask>`;
+
+  // neutral form, for the materials and the browsers the self-shading does not reach
+  if (has("form")) d += `<linearGradient id="${u}form" x1="0.42" y1="0" x2="0.60" y2="1">` +
+      ramp(PEN, [[0, 0.1], [0.09, 0]]) + ramp(W, [[0.1, 0], [0.26, 0.1], [0.44, 0]]) +
+      ramp(PEN, [[0.5, 0], [0.84, 0.17], [1, 0.05]]) + `</linearGradient>` +
+    `<linearGradient id="${u}ends" x1="0" y1="0.5" x2="1" y2="0.5">` +
+      ramp(PEN, [[0, 0.2], [0.25, 0], [0.74, 0], [1, 0.24]]) + `</linearGradient>`;
+
+  // matte: the one wide lobe a sanded surface makes of the lamp, and the haze at its edge
+  if (has("matte")) d += `<radialGradient id="${u}soft">` + gstop(0, W, 0.34) + gstop(0.5, W, 0.16) + gstop(1, W, 0) + `</radialGradient>` +
+    `<radialGradient id="${u}haze" cx="0.5" cy="0.52" r="0.72">` + ramp(W, [[0.5, 0], [1, 0.26]]) + `</radialGradient>`;
+
+  // Pearl. Lustre is not a window but a point: the glow round it, the ring of shadow a sphere
+  // carries opposite the lamp (a mask, for the pearl's own paint), and between them the rose,
+  // the green and the little gold a nacre throws. The colours are screened on, so they add
+  // light of their own hue to whatever album the pearl is and never grey it.
+  if (has("pearl")) d += sils(PEARL_SILS, "p") + `<path id="${u}prim" d="${PEARL_RIM}"/>` +
+    `<radialGradient id="${u}orient" cx="0.34" cy="0.28" r="0.44" fx="0.32" fy="0.26">` +
+      ramp(W, [[0, 0.66], [0.3, 0.36], [1, 0]]) + `</radialGradient>` +
+    `<radialGradient id="${u}gRing" cx="0.36" cy="0.30" r="0.80">` +
+      ramp(W, [[0.42, 0], [0.80, 0.86], [1, 0.6]]) + `</radialGradient>` +
+    `<mask id="${u}mRing" maskContentUnits="objectBoundingBox"><rect width="1" height="1" fill="url(#${u}gRing)"/></mask>` +
+    `<radialGradient id="${u}nacre" cx="0.36" cy="0.30" r="0.80">` +
+      ramp("#ff8fcb", [[0.30, 0], [0.46, 0.30], [0.60, 0]]) + ramp("#7ff0d8", [[0.61, 0], [0.73, 0.22], [0.84, 0]]) +
+      ramp("#ffd98a", [[0.85, 0], [0.96, 0.26], [1, 0.16]]) + `</radialGradient>`;
+
+  // the bone the discs and the skull are cut from, and the white cube
+  if (has("bone")) d += `<linearGradient id="${u}disc" x1="0.2" y1="0" x2="0.8" y2="1">` +
+      gstop(0, W, 0.85) + gstop(0.22, W, 0.25) + gstop(0.5, "#8a7550", 0) + gstop(0.86, "#8a7550", 0.30) + gstop(1, "#8a7550", 0.16) +
+    `</linearGradient>`;
+  if (has("cube")) d += `<linearGradient id="${u}cube" x1="0.3" y1="0" x2="0.7" y2="1">` +
+      gstop(0, W, 0.9) + gstop(0.5, "#9a8a68", 0) + gstop(0.88, "#9a8a68", 0.20) + gstop(1, "#9a8a68", 0.30) +
+    `</linearGradient>` +
+    `<linearGradient id="${u}cubeface" x1="0.2" y1="0" x2="0.8" y2="1">` +
+      gstop(0, W, 0.95) + gstop(0.6, W, 0.55) + gstop(1, DISC, 0.5) +
+    `</linearGradient>`;
+  return d;
 }
 
 /* ---- beads painted in more than one colour ----
@@ -398,121 +566,133 @@ function wedgePattern(id, cols) {
 }
 
 // ---- One pony bead ----
-// A 9x6mm barrel reads TALLER THAN IT IS WIDE on a cord — a short fat cylinder, not a
-// lozenge lying down. `finish` is the strand's second channel, on top of album colour:
-//   gloss  a page you named        matte    a page where a hint was taken (sanded, so it
-//   pearl  a line written from     |        still reads on the albums that are already grey)
-//   |      memory, word-perfect    clear    a page you missed
-//                                  shielded a miss an Insurance shield took for you
+// `finish` is the strand's second channel, on top of album colour, and each one is a MATERIAL:
+//   gloss     a page you named. Hard shiny plastic: a crisp window, the room reflected above
+//             the horizon, a deep core shadow and a bounce off the paper underneath.
+//   matte     a page where a hint was taken. The same bead sanded: the same lamp spread into
+//             one wide dim lobe with no edge anywhere in it, and a haze where it turns away.
+//             Three albums are already grey or near grey, so this cannot rest on hue; it rests
+//             on the bead having no highlight at all beside neighbours that all have one.
+//   pearl     a line written from memory, word-perfect. A freshwater pearl, round where every
+//             other bead is a barrel, so it can be told from across the page and without colour.
+//   clear     a page you missed. Nothing in it: the cord shows through, running in its bore.
+//   shielded  a miss an Insurance shield took for you. The clear bead, patched.
+//   sealed    the hidden Daily. A letter folded round the bead and closed with wax.
 function ponyBead(x, y, fill, sc, rot, finish, u, idx) {
-  const w = 24 * sc, h = 28 * sc, rx = 7.6 * sc;
-  const box = `x="${n(x - w / 2)}" y="${n(y - h / 2)}" width="${n(w)}" height="${n(h)}" rx="${n(rx)}"`;
-  const lit = `<rect ${box} fill="url(#${u}lit)"/>`;
-  const dim = `<rect ${box} fill="url(#${u}dim)"/>`;
-  // light coming back up through the bottom of the plastic off the paper
-  const bounce = `<path d="M${n(x - w * 0.30)},${n(y + h * 0.36)} q${n(w * 0.30)},${n(h * 0.14)} ${n(w * 0.60)},0" ` +
-    `fill="none" stroke="#fff" stroke-width="${n(2.6 * sc)}" stroke-linecap="round" opacity="0.34"/>`;
-  const spec = `<rect x="${n(x - w * 0.33)}" y="${n(y - h * 0.34)}" width="${n(w * 0.30)}" height="${n(h * 0.24)}" ` +
-      `rx="${n(3.4 * sc)}" fill="#fff" opacity="0.30"/>` +
-    `<circle cx="${n(x - w * 0.25)}" cy="${n(y - h * 0.27)}" r="${n(1.7 * sc)}" fill="#fff" opacity="0.82"/>`;
-  const bore = `<ellipse cx="${n(x - w / 2 + 2.2 * sc)}" cy="${n(y)}" rx="${n(2.1 * sc)}" ry="${n(h * 0.19)}" fill="${PEN}" opacity="0.30"/>` +
-    `<ellipse cx="${n(x + w / 2 - 2.2 * sc)}" cy="${n(y)}" rx="${n(2.1 * sc)}" ry="${n(h * 0.19)}" fill="${PEN}" opacity="0.22"/>`;
-  // packed beads shade each other along the touching edge; without it a row of barrels
-  // reads as one flat printed strip rather than as separate objects
-  const contact = `<rect x="${n(x - w / 2)}" y="${n(y - h / 2)}" width="${n(w * 0.26)}" height="${n(h)}" ` +
-    `rx="${n(rx * 0.9)}" fill="${PEN}" opacity="0.10"/>`;
+  const i = Math.abs(idx | 0);
+  const sil = `${u}s${i % SIL_COUNT}`;
+  const use = (id, attrs) => `<use href="#${id}" ${attrs}/>`;
+  // each bead's marks sit a hair differently on it
+  const nudge = `transform="translate(${n(jitter(i, 21, 0.7))} ${n(jitter(i, 22, 0.5))}) rotate(${n(jitter(i, 23, 5))})"`;
+  const form = use(sil, `fill="url(#${u}form)"`) + use(sil, `fill="url(#${u}ends)"`);
 
   let body;
   if (finish === "sealed") {
-    // A hidden Daily result is not merely covered with CSS. The real finishes
-    // never enter the DOM until reveal, so the strand cannot leak through an
-    // export, accessibility text, dev inspection, or a failed overlay.
-    body = `<rect ${box} fill="var(--paper-edge)" stroke="var(--ink-soft)" stroke-width="${n(1.15 * sc)}" opacity="0.92"/>` +
-      `<path d="M${n(x - w * 0.34)},${n(y - h * 0.22)} L${n(x + w * 0.34)},${n(y + h * 0.22)} ` +
-        `M${n(x - w * 0.34)},${n(y + h * 0.22)} L${n(x + w * 0.34)},${n(y - h * 0.22)}" ` +
-        `fill="none" stroke="var(--ink-soft)" stroke-width="${n(0.8 * sc)}" opacity="0.22"/>` + lit;
-  } else if (finish === "clear") {
+    // A hidden Daily result is not merely covered with CSS. The real finishes never enter the
+    // DOM until reveal, so the strand cannot leak through an export, accessibility text, dev
+    // inspection, or a failed overlay. What is drawn instead is a letter not opened yet: the
+    // page folded round the bead like an envelope and closed with a dab of sealing wax.
+    body = use(sil, `fill="var(--paper-edge)"`) + form +
+      // the two side folds, and the flap that comes down over them
+      `<path d="M-10.6,9.6 C-7,6.4 -4.4,4.2 -2.2,2.6 M10.7,9.4 C7.2,6.2 4.6,4.2 2.3,2.7" fill="none" stroke="var(--ink-soft)" stroke-width="0.6" opacity="0.4" stroke-linecap="round"/>` +
+      `<path d="M-11.1,-8.6 C-6.6,-4.6 -3,-0.9 0.1,2.3 C3.3,-1 6.9,-4.8 11.2,-8.9" fill="#fff" fill-opacity="0.2" stroke="var(--ink-soft)" stroke-width="0.8" opacity="0.72"/>` +
+      // the wax, pressed a little out of round, and the lamp on it
+      `<path d="M-2.5,2.2 C-2.9,0.2 -1.2,-1.1 0.5,-0.9 C2.3,-0.8 3.4,0.7 3,2.5 C2.7,4.3 1,5.3 -0.6,4.9 C-1.8,4.6 -2.4,3.5 -2.5,2.2 Z" fill="#a3302c" stroke="#5e1512" stroke-width="0.5"/>` +
+      `<path d="M-1.4,0.9 C-0.8,0.2 0.2,-0.1 1.1,0.2" fill="none" stroke="#fff" stroke-width="0.6" opacity="0.6" stroke-linecap="round"/>` +
+      use(sil, `fill="none" stroke="var(--ink-soft)" stroke-width="1.15"`);
+  } else if (finish === "clear" || finish === "shielded") {
     // The tint is the album of the song the player actually NAMED on this page, which the run
     // records even for a wrong answer. It is deliberately faint and must stay that way: the
     // strand's colour language is that colour means a page you landed, and a miss carrying its
     // album at any real strength makes a bad run read as a full bracelet at a glance, on the
     // keepsake card most of all. 0.13 was too faint to see at all, which is the bead lying by
     // omission about something it is already holding; at 0.22 you can pick the album out of a
-    // bead you are looking at, while the strand still reads plainly frosted from across the
-    // page. Not every miss has one — a timeout names no song — so this can only ever be a
+    // bead you are looking at, while the strand still reads plainly empty from across the
+    // page. Not every miss has one (a timeout names no song), so this can only ever be a
     // detail found on a single bead, never a signal read along the strand.
-    body = `<rect ${box} fill="#fff" fill-opacity="0.34" stroke="${PEN}" stroke-opacity="0.55" stroke-width="${n(1.25 * sc)}"/>` +
-      `<rect ${box} fill="${fill}" fill-opacity="0.22"/>` +
-      `<rect x="${n(x - w / 2 + 3 * sc)}" y="${n(y - h / 2 + 3 * sc)}" width="${n(w - 6 * sc)}" height="${n(h - 6 * sc)}" ` +
-        `rx="${n(rx * 0.6)}" fill="none" stroke="#fff" stroke-width="${n(1.6 * sc)}" opacity="0.7"/>` + lit + spec;
-  } else if (finish === "shielded") {
-    // The frosted miss, patched. Insurance's whole decision is whether to spend a shield, and
-    // a rescued page used to string the same bead a plain miss gets — so the strand said
-    // nothing about the only choice the challenge asks for. It is built ON the frosted body
-    // rather than beside it, because it IS a miss and must never read along the strand as a
-    // page landed: the album tint stays at the frosted 0.22 and the colour language holds.
-    // What is added is a repair. A red-inked patch stitched across the bead, corner to corner,
-    // with the stitches drawn rather than dashed so it reads as something done by hand to a
-    // bead that had already gone wrong — the same margin red the shield button is inked in,
-    // which is what ties the mark back to the thing that was spent for it.
-    const px = x - w * 0.30, py = y - h * 0.20, pw = w * 0.60, ph = h * 0.40;
-    const stitch = [0.18, 0.5, 0.82].map((t) =>
-      `<path d="M${n(px + pw * t)},${n(py - 1.4 * sc)} L${n(px + pw * t)},${n(py + ph + 1.4 * sc)}" ` +
-        `stroke="${MEND}" stroke-width="${n(1.0 * sc)}" stroke-linecap="round" opacity="0.72" ` +
-        `stroke-dasharray="${n(2.1 * sc)} ${n(2.4 * sc)}"/>`).join("");
-    body = `<rect ${box} fill="#fff" fill-opacity="0.34" stroke="${PEN}" stroke-opacity="0.55" stroke-width="${n(1.25 * sc)}"/>` +
-      `<rect ${box} fill="${fill}" fill-opacity="0.22"/>` +
-      `<rect x="${n(px)}" y="${n(py)}" width="${n(pw)}" height="${n(ph)}" rx="${n(2.2 * sc)}" ` +
-        `fill="${MEND}" fill-opacity="0.18" stroke="${MEND}" stroke-width="${n(1.25 * sc)}" ` +
-        `stroke-opacity="0.85" transform="rotate(-7 ${n(x)} ${n(y)})"/>` +
-      `<g transform="rotate(-7 ${n(x)} ${n(y)})">${stitch}</g>` + lit;
-  } else if (finish === "matte") {
-    // Sanded, not merely flat. Three albums are already grey or near-grey, so a matte bead
-    // that differed from a gloss one by hue alone would be invisible on exactly the pages
-    // where it matters most. The texture is what carries it, at any colour.
-    body = `<rect ${box} fill="${fill}" stroke="var(--ink)" stroke-width="${n(1.3 * sc)}"/>` +
-      `<rect ${box} fill="#fff" opacity="0.13"/>` +
-      `<rect x="${n(x - w * 0.32)}" y="${n(y - h * 0.34)}" width="${n(w * 0.28)}" height="${n(h * 0.20)}" rx="${n(3 * sc)}" fill="#fff" opacity="0.15"/>`;
-    for (let k = 0; k < 16; k++) {
-      const gx = x + jitter(idx, k * 2 + 1, w * 0.74), gy = y + jitter(idx, k * 2 + 2, h * 0.72);
-      body += `<circle cx="${n(gx)}" cy="${n(gy)}" r="${n((0.55 + Math.abs(jitter(idx, k + 40, 0.9))) * sc)}" ` +
-        `fill="${k % 2 ? "#fff" : PEN}" opacity="0.18"/>`;
+    body = use(sil, `fill="#fff" fill-opacity="0.26"`) +
+      use(sil, `fill="${fill}" fill-opacity="0.22"`) +
+      // the bore the cord runs in: its roof in shadow and its floor catching light, both bowed
+      // by the wall they are seen through
+      `<path d="M-11.1,-4.7 C-5,-5.6 5,-5.6 11.1,-4.7 L11.1,4.7 C5,5.6 -5,5.6 -11.1,4.7 Z" fill="#fff" opacity="0.10"/>` +
+      `<path d="M-11.1,-4.7 C-5,-5.6 5,-5.6 11.1,-4.7" fill="none" stroke="${PEN}" stroke-width="0.6" opacity="0.17"/>` +
+      `<path d="M-11.1,4.7 C-5,5.6 5,5.6 11.1,4.7" fill="none" stroke="#fff" stroke-width="0.8" opacity="0.62"/>` +
+      use(sil, `fill="url(#${u}ends)" opacity="0.7"`) +
+      use(`${u}cau`, `fill="#fff" opacity="0.62"`) +
+      use(`${u}win`, `fill="#fff" opacity="0.92" ${nudge}`) + use(`${u}wend`, `fill="#fff" opacity="0.8" ${nudge}`);
+    if (finish === "shielded") {
+      // The miss, patched. Insurance's whole decision is whether to spend a shield, and a
+      // rescued page used to string the same bead a plain miss gets, so the strand said nothing
+      // about the only choice the challenge asks for. It is built ON the clear body rather than
+      // beside it, because it IS a miss and must never read along the strand as a page landed:
+      // the album tint stays at 0.22 and the colour language holds. What is added is a repair:
+      // a patch of red cloth sewn down with a running stitch a little in from its edge, the way
+      // a patch is really sewn, in the same margin red the shield button is inked in, which is
+      // what ties the mark back to the thing that was spent for it. The stitches run ALONG the
+      // edge on purpose. Stitches drawn across it, radiating, turn the patch into a mouth.
+      body += `<g transform="rotate(-8)">` +
+        `<path d="M-6.4,-5.6 C-2,-6.5 2.4,-6.3 6.3,-5.5 C6.9,-2 6.8,2 6.2,5.4 C2,6.3 -2.4,6.4 -6.3,5.6 C-6.9,2 -6.8,-2 -6.4,-5.6 Z" ` +
+          `fill="${MEND}" fill-opacity="0.92" stroke="${PEN}" stroke-opacity="0.55" stroke-width="0.6"/>` +
+        // the cloth takes the lamp across its upper half, as the bead under it does
+        `<path d="M-6.4,-5.6 C-2,-6.5 2.4,-6.3 6.3,-5.5 C6.7,-3.4 6.8,-1.4 6.7,0 C2,-1.2 -2,-1.3 -6.8,0 C-6.8,-2 -6.7,-3.8 -6.4,-5.6 Z" fill="#fff" opacity="0.14"/>` +
+        `<path d="M-4.6,-3.9 C-1.6,-4.6 1.7,-4.5 4.6,-3.9 C5,-1.4 4.9,1.4 4.5,3.8 C1.5,4.5 -1.7,4.6 -4.6,4 C-5,1.4 -5,-1.4 -4.6,-3.9 Z" ` +
+          `fill="none" stroke="#fbf1de" stroke-width="0.8" stroke-linecap="round" stroke-dasharray="1.7 1.5"/>` +
+        `</g>`;
     }
+    body += use(sil, `fill="none" stroke="${PEN}" stroke-opacity="0.6" stroke-width="1.2"`);
+  } else if (finish === "matte") {
+    body = use(sil, `fill="${fill}"`) +
+      use(sil, `fill="${fill}" mask="url(#${u}mLit)" style="mix-blend-mode:screen" opacity="0.5"`) +
+      use(sil, `fill="${fill}" mask="url(#${u}mSh)" style="mix-blend-mode:multiply" opacity="0.72"`) +
+      use(sil, `fill="#fff" opacity="0.09"`) + form +
+      use(sil, `fill="url(#${u}haze)"`) +
+      `<ellipse cx="-1.6" cy="-6.2" rx="9.2" ry="5.6" fill="url(#${u}soft)" ${nudge}/>` +
+      use(sil, `fill="none" stroke="var(--ink)" stroke-width="1.25"`);
   } else if (finish === "pearl") {
-    // Album colour edge to edge, then the lustre laid over the whole of it. The bead still has
-    // to stay clearly the BEST bead on the strand rather than the palest, so the two things
-    // holding it apart from its neighbours are both surface: it is lustrous where a gloss bead
-    // is merely lit, and it is layered where a matte bead is dusty. Nothing bounds the lustre.
-    // An inset rim was tried to keep the bands from running off the edges and it put a visible
-    // frame around them, which is the sticker read arriving by another door.
-    body = `<rect ${box} fill="${fill}" stroke="${PEN}" stroke-width="${n(1.3 * sc)}"/>` +
-      `<rect ${box} fill="url(#${u}nacre)"/>` +
-      `<rect ${box} fill="url(#${u}nacre2)"/>` +
-      `<path d="M${n(x - w * 0.30)},${n(y - h * 0.30)} q${n(w * 0.30)},${n(-h * 0.06)} ${n(w * 0.58)},${n(h * 0.04)}" ` +
-        `fill="none" stroke="#fff" stroke-width="${n(3.4 * sc)}" stroke-linecap="round" opacity="0.9"/>` +
-      `<circle cx="${n(x - w * 0.25)}" cy="${n(y - h * 0.30)}" r="${n(1.7 * sc)}" fill="#fff" opacity="0.95"/>`;
+    // Album colour edge to edge, as every finish is, so the pearl stays the BEST bead on the
+    // strand rather than the palest. Every attempt to give a pearl a coloured AREA inside an
+    // ivory body failed the same way: a shape inside a bead reads as something printed on it.
+    const ps = `${u}p${i % SIL_COUNT}`;
+    body = use(ps, `fill="${fill}"`) +
+      use(ps, `fill="${fill}" mask="url(#${u}mRing)" style="mix-blend-mode:multiply"`) +
+      use(ps, `fill="url(#${u}nacre)" style="mix-blend-mode:screen"`) +
+      use(ps, `fill="url(#${u}orient)"`) +
+      use(`${u}prim`, `fill="#fff" opacity="0.5"`) +
+      `<ellipse cx="-4.3" cy="-6.2" rx="2.3" ry="1.35" fill="#fff" opacity="0.97" transform="rotate(-32 -4.3 -6.2)"/>` +
+      use(ps, `fill="none" stroke="${PEN}" stroke-width="1.25"`);
   } else {
-    body = `<rect ${box} fill="${fill}" stroke="var(--ink)" stroke-width="${n(1.3 * sc)}"/>` + lit + dim + bounce + spec;
+    body = use(sil, `fill="${fill}"`) +
+      use(sil, `fill="${fill}" mask="url(#${u}mLit)" style="mix-blend-mode:screen"`) +
+      use(sil, `fill="${fill}" mask="url(#${u}mSh)" style="mix-blend-mode:multiply"`) + form +
+      use(`${u}room`, `fill="#fff" opacity="0.13"`) +
+      use(`${u}win`, `fill="#fff" opacity="0.94" ${nudge}`) + use(`${u}wend`, `fill="#fff" opacity="0.84" ${nudge}`) +
+      use(`${u}bnc`, `fill="#fff6e2" opacity="0.36"`) +
+      use(sil, `fill="none" stroke="var(--ink)" stroke-width="1.25"`);
   }
-  return `<g transform="rotate(${n(rot)} ${n(x)} ${n(y)})">${body}${contact}${bore}</g>`;
+  return `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(rot)}) scale(${n(sc)})" stroke-linejoin="round">${body}</g>`;
 }
 
-// A flat pearl disc: the spacer that stops thirteen barrels reading as one long tube.
-function heishi(x, y, sc, rot) {
-  const w = 4.6 * sc, h = 16 * sc;
-  return `<g transform="rotate(${n(rot)} ${n(x)} ${n(y)})">` +
-    `<rect x="${n(x - w / 2)}" y="${n(y - h / 2)}" width="${n(w)}" height="${n(h)}" rx="${n(1.8 * sc)}" fill="${DISC}" stroke="${PEN}" stroke-width="${n(sc)}"/>` +
-    `<path d="M${n(x - w * 0.18)},${n(y - h * 0.28)} L${n(x - w * 0.18)},${n(y + h * 0.24)}" stroke="#fff" stroke-width="${n(1.1 * sc)}" opacity="0.75" stroke-linecap="round"/></g>`;
+// The spacer that stops thirteen barrels reading as one long tube: a clay disc seen edge on.
+function heishi(u, x, y, sc, rot) {
+  const box = `x="-2.3" y="-8" width="4.6" height="16" rx="2.1"`;
+  return `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(rot)}) scale(${n(sc)})">` +
+    `<rect ${box} fill="${DISC}"/><rect ${box} fill="url(#${u}disc)"/>` +
+    `<rect ${box} fill="none" stroke="${PEN}" stroke-width="0.95"/></g>`;
 }
 
-// An alphabet cube: square, white, letter cut in typewriter caps.
-function alphaCube(x, y, ch, sc, rot) {
-  const s = 25 * sc;
-  return `<g transform="rotate(${n(rot)} ${n(x)} ${n(y)})">` +
-    `<rect x="${n(x - s / 2)}" y="${n(y - s / 2)}" width="${n(s)}" height="${n(s)}" rx="${n(4.4 * sc)}" fill="${CUBE}" stroke="${PEN}" stroke-width="${n(1.3 * sc)}"/>` +
-    `<rect x="${n(x - s * 0.30)}" y="${n(y - s * 0.36)}" width="${n(s * 0.44)}" height="${n(s * 0.15)}" rx="${n(2 * sc)}" fill="#fff" opacity="0.95"/>` +
-    `<text x="${n(x)}" y="${n(y + s * 0.21)}" text-anchor="middle" font-size="${n(s * 0.62)}" fill="${PEN}" class="b-cube-text">${ch}</text>` +
-    `<ellipse cx="${n(x - s / 2 + 2.2 * sc)}" cy="${n(y)}" rx="${n(2 * sc)}" ry="${n(s * 0.16)}" fill="${PEN}" opacity="0.22"/></g>`;
+// An alphabet cube: square and white, its edges rounded over, the letter cut in typewriter
+// caps and inked. The pale copy of the letter a hair down and right is the far lip of the cut.
+function alphaCube(u, x, y, ch, sc, rot) {
+  const s = 25, h = s / 2;
+  const box = `x="${-h}" y="${-h}" width="${s}" height="${s}" rx="4.6"`;
+  const letter = (dx, dy, ink) => `<text x="${dx}" y="${n(s * 0.21 + dy)}" text-anchor="middle" ` +
+    `font-size="${n(s * 0.62)}" fill="${ink}" class="b-cube-text">${ch}</text>`;
+  return `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(rot)}) scale(${n(sc)})">` +
+    `<rect ${box} fill="${CUBE}"/><rect ${box} fill="url(#${u}cube)"/>` +
+    // the face, inside the rounded-over edges
+    `<rect x="${-h + 2.5}" y="${-h + 2.3}" width="${s - 5}" height="${s - 5}" rx="3" fill="url(#${u}cubeface)"/>` +
+    letter(0.45, 0.5, "#fff") + letter(0, 0, PEN) +
+    `<rect ${box} fill="none" stroke="${PEN}" stroke-width="1.25"/></g>`;
 }
 
 // The elastic itself. One path drawn five times: a soft dark rim sunk under the cord, the
@@ -686,7 +866,7 @@ function buildSingleRowBraceletSVG(results, activeRound, freshIndex, albums, opt
     const rot = jitter(i, 1, 9);
     // the spacer disc that sits in the gap before this bead
     const gx = x - PITCH * 0.5;
-    if (i && (answered != null || i + 1 === activeRound)) svg += heishi(gx, yAt(gx), sc, jitter(i, 2, 10));
+    if (i && (answered != null || i + 1 === activeRound)) svg += heishi(u, gx, yAt(gx), sc, jitter(i, 2, 10));
 
     if (answered === true) {
       const tier = verseTiers[i];
@@ -707,7 +887,7 @@ function buildSingleRowBraceletSVG(results, activeRound, freshIndex, albums, opt
       // the page the run died on: a bone bead in place of the frosted one. Sized and nudged
       // to fill a bead's slot — skullBead hangs its jaw below the centre it is given, so a
       // skull placed on the bead's own centre floats high and reads as a charm, not a bead.
-      svg += `<g class="b-skull-bead">${skullBead(x, y - 1.8 * sc, 13.4 * sc, 1)}</g>`;
+      svg += `<g class="b-skull-bead">${skullBead(u, x, y - 1.8 * sc, 13.4 * sc, 1)}</g>`;
     } else if (answered === false) {
       svg += ponyBead(x, y, fill, sc, rot, shieldSaved[i] ? "shielded" : "clear", u, i);
     } else if (i + 1 === activeRound) {
@@ -721,13 +901,13 @@ function buildSingleRowBraceletSVG(results, activeRound, freshIndex, albums, opt
   // They only exist once the run is over: the bracelet is unfinished until the run is.
   if (tie) {
     const sx = tieX - PITCH * 0.42;
-    svg += heishi(sx, yAt(sx), sc, 5);
+    svg += heishi(u, sx, yAt(sx), sc, 5);
     tie.forEach((ch, k) => {
       const x = tieX + k * 27 * sc;
-      svg += alphaCube(x, yAt(x), ch, sc, k % 2 ? 5.5 : -6);
+      svg += alphaCube(u, x, yAt(x), ch, sc, k % 2 ? 5.5 : -6);
     });
     const ex = tieX + (tie.length - 1) * 27 * sc + 17 * sc;
-    svg += heishi(ex, yAt(ex), sc, -4) + tieKnot(knotX, yAt(knotX), 1);
+    svg += heishi(u, ex, yAt(ex), sc, -4) + tieKnot(knotX, yAt(knotX), 1);
   } else {
     // still on the needle: the beading needle, threaded, waiting for the next page
     svg += beadingNeedle(tipX - 2, tipY + 0.5, -12);
@@ -847,7 +1027,7 @@ function buildCoiledBraceletSVG(results, activeRound, freshIndex, albums, opts =
     const rot = jitter(i, 1, 9);
     const gx = x - slot.dir * layout.pitch * 0.5;
     if (slot.col > 0 && (sealed || answered != null || i + 1 === activeRound)) {
-      svg += heishi(gx, yAt(gx, row), 1, jitter(i, 2, 10));
+      svg += heishi(u, gx, yAt(gx, row), 1, jitter(i, 2, 10));
     }
 
     const finish = braceletFinish(answered, i, opts);
@@ -863,7 +1043,7 @@ function buildCoiledBraceletSVG(results, activeRound, freshIndex, albums, opts =
       const hy = y + 14;
       svg += trinketDangle(id, x, hy + 3.2, hy + drop, cr, i, fresh ? " fresh" : "", delay, tint);
     } else if (finish === "skull") {
-      svg += `<g class="b-skull-bead">${skullBead(x, y - 1.8, 13.4, 1)}</g>`;
+      svg += `<g class="b-skull-bead">${skullBead(u, x, y - 1.8, 13.4, 1)}</g>`;
     } else if (finish === "clear" || finish === "shielded") {
       svg += ponyBead(x, y, fill, 1, rot, finish, u, i);
     } else if (i + 1 === activeRound) {
@@ -874,13 +1054,13 @@ function buildCoiledBraceletSVG(results, activeRound, freshIndex, albums, opts =
 
   if (tie) {
     const sx = tieX - layout.pitch * 0.42;
-    svg += heishi(sx, yAt(sx, lastRow), 1, 5);
+    svg += heishi(u, sx, yAt(sx, lastRow), 1, 5);
     tie.forEach((ch, k) => {
       const x = tieX + k * tiePitch;
-      svg += alphaCube(x, yAt(x, lastRow), ch, tieSc, k % 2 ? 5.5 : -6);
+      svg += alphaCube(u, x, yAt(x, lastRow), ch, tieSc, k % 2 ? 5.5 : -6);
     });
     const ex = tieX + (tie.length - 1) * tiePitch + 17 * tieSc;
-    svg += heishi(ex, yAt(ex, lastRow), tieSc, -4) + tieKnot(knotX, yAt(knotX, lastRow), 1);
+    svg += heishi(u, ex, yAt(ex, lastRow), tieSc, -4) + tieKnot(knotX, yAt(knotX, lastRow), 1);
   } else {
     svg += beadingNeedle(tipX - 2, tipY + 0.5, -12);
   }
@@ -948,7 +1128,7 @@ export function streakStrandSVG(inks, { over = false } = {}) {
   if (!over) s += tieKnot(L, yAt(L), -1);
   inks.forEach((ink, i) => {
     const x = i * P, y = yAt(x), rot = jitter(i, 1, 9);
-    if (i) s += heishi(x - P / 2, yAt(x - P / 2), 1, jitter(i, 2, 10));
+    if (i) s += heishi(u, x - P / 2, yAt(x - P / 2), 1, jitter(i, 2, 10));
     if (ink === SEALED_STREAK_BEAD) { s += ponyBead(x, y, "var(--paper-edge)", 1, rot, "sealed", u, i); return; }
     const paint = beadPaint(ink);
     if (paint) paintDefs += beadPaintDef(`${u}paint${i}`, paint);

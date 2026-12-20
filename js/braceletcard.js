@@ -361,9 +361,6 @@ export function buildCardSVG(meta, fontCss) {
       `.b-cord-twist{fill:none;stroke:#8a7550;stroke-linecap:butt;opacity:.13}` +
       `.b-prefix{font-family:"Courier Prime",monospace;font-size:10px;font-weight:700;letter-spacing:.04em;fill:var(--ink-soft)}` +
       `.b-cube-text{font-family:"Courier Prime",monospace;font-weight:700}` +
-      `.b-skull{fill:#f3ece0;stroke:var(--ink-soft);stroke-linejoin:round}` +
-      `.b-skull-hole{fill:var(--ink-soft)}` +
-      `.b-skull-line{fill:none;stroke:var(--ink-soft);stroke-linecap:round;opacity:.75}` +
     `</style>` +
     // washi-tape surface bits, mirroring styles.css .nav-tape (sheen + fibre + torn-edge shadow)
     TAPE_DEFS + pattern + (meta.perfect ? FOIL_DEF : "") + `</defs>` +
