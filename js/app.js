@@ -1,5 +1,5 @@
 "use strict";
-import { $, escapeRegExp, escapeHtml, tabNameLines, prefersReducedMotion, shuffle, chance, paperTextInk, normalizeTitle, titleAcronym, normalizeLyric, fuzzySubstringRatio, levenshtein, swappedNeighbours, typoDistance, mulberry32, fnv1a, charmBlob, dailySeed, censorText, anniversaryNote, thirteenNote, guestDayNote, versionFamilies, stripLyricBrackets, wordTaken } from "./util.js";
+import { $, escapeRegExp, escapeHtml, prefersReducedMotion, shuffle, chance, paperTextInk, normalizeTitle, titleAcronym, normalizeLyric, fuzzySubstringRatio, levenshtein, swappedNeighbours, typoDistance, mulberry32, fnv1a, charmBlob, dailySeed, censorText, anniversaryNote, thirteenNote, guestDayNote, versionFamilies, stripLyricBrackets, wordTaken } from "./util.js";
 import { guestStampHTML } from "./gueststamp.js";
 import "./credential-guard.js";
 import { offlineSettingsHTML, mountOfflineSettings, readOfflineStatus } from "./offline.js";
@@ -1520,8 +1520,8 @@ function positionFlipSheet(flip, at) {
 // The challenge bookmark belongs to the notebook, not to any one page, so it deliberately
 // lives outside #screen-game and is not part of the turning sheet. The fixed flip layer sits
 // above the whole .app, though, which also puts it above that live bookmark for half a second.
-// Mirror only the exposed tongue into the layer: it stays still while the paper turns, while
-// --bite remains clipped away so the part tucked under the page never floats over the sheet.
+// Mirror only the exposed ribbon into the layer: it stays still while the paper turns, and the
+// end tucked under the page stays clipped away so it never floats over the sheet.
 // renameFlipIds is load-bearing here because the wax seal carries gradients and filters of its
 // own, and a straight clone would duplicate those ids with the live tab beneath it.
 function mirrorChallengeTabForTurn(layer, app, appRect) {
@@ -23014,9 +23014,9 @@ function comboRemaining() {
 // Per-round modifier for the active challenge (called from advanceRound after the
 // word is written). Vanishing Word hides the prompt after a beat; matching is
 // unaffected (currentWord/currentSongs live in state, not the DOM).
-// The active challenge, hung off the fore-edge of the play page on a paper tab wearing its
-// wax seal, so you always know which challenge you're in. Silent (and cleared) outside a
-// challenge run.
+// The active challenge, marked at the fore-edge of the play page by a ribbon bookmark wearing its
+// wax seal and its name, so you always know which challenge you're in. Silent (and cleared)
+// outside a challenge run.
 function renderChallengeTab() {
   const el = $("challengeTab");
   if (!el) return;
@@ -23025,35 +23025,23 @@ function renderChallengeTab() {
     el.classList.remove("is-dark");
     return;
   }
-  // On a dark run the seal pours black-violet like every other dark-side surface, and the
-  // tab marks the name with the eclipse, so the tab alone tells you which version you're
-  // playing — the tagline marker is at the top of the page and easy to lose. The mark goes
-  // INSIDE the name rather than beside it: as a flex item of its own it took a whole column
-  // between the wax and the wording and sat centred in it, which read as a stray dot floating
-  // in the middle of the tab rather than as a mark against anything. Inline, it flows with the
-  // vertical text and lands at the foot of the name like a bullet before it.
+  // On a dark run the wax pours black-violet like every other dark-side surface and the ribbon
+  // turns violet with it. No eclipse mark beside the name: the whole object already says it.
   const dark = !!challengeDark;
   const seals = dark ? CHALLENGE_SEALS_DARK : CHALLENGE_SEALS;
-  const { lines, size } = tabNameLines(currentChallenge.name);
   positionChallengeTab(el);
   el.classList.toggle("is-dark", dark);
-  // The ribbon is what gives the seal somewhere to be. Wax on a real document is pressed over
-  // a ribbon or a folded tail that runs out both sides of it, and that is exactly the strip of
-  // nothing the tab had above and below its 27px stamp. It is a sibling of the seal rather than
-  // a child because it has to reach the tab's paper edges, past the padding the flex row sits
-  // inside, and it is drawn entirely in CSS so it costs nothing at any tab height.
+  // The cloth is drawn entirely in CSS and takes its length from the name, so nothing here has
+  // to be measured and a late font load cannot leave the ribbon the wrong length.
   el.innerHTML =
-    `<i class="ctab-ribbon" aria-hidden="true"></i>` +
+    `<i class="ctab-under" aria-hidden="true"></i><i class="ctab-cloth" aria-hidden="true"></i>` +
     `<div class="ctab-seal">${sealMarkup(seals[currentChallenge.id])}</div>` +
-    `<div class="ctab-name" style="font-size:${size}px">` +
-      (dark ? `<span class="ctab-dark">${CHALL_ECLIPSE}</span>` : "") +
-      lines.map(escapeHtml).join("<br>") +
-    `</div>`;
+    `<div class="ctab-name">${escapeHtml(currentChallenge.name)}</div>`;
   el.setAttribute("aria-label", "Challenge: " + currentChallenge.name + (dark ? " (dark side)" : ""));
   el.hidden = false;
 }
 
-// The tab hangs off .app, not off the play page (see index.html), so it has to be told
+// The ribbon hangs off .app, not off the play page (see index.html), so it has to be told
 // where down the notebook that page starts. The masthead above it changes height with the
 // viewport, which is why this is re-run on resize rather than measured once.
 function positionChallengeTab(el) {
@@ -23066,7 +23054,7 @@ window.addEventListener("resize", () => { const t = $("challengeTab"); if (t && 
 
 function applyChallengeRound(wrap) {
   if (gameType !== "challenge" || !currentChallenge || !wrap) return;
-  renderChallengeTab();    // the challenge's tab, hung off the page edge for the run
+  renderChallengeTab();    // the challenge's ribbon, out of the page edge for the run
   // `wordScale` (Vanishing Word's dark side) renders the prompt at a fraction of its normal
   // size. Read here, before the rule dispatch, so it's one lever any challenge can carry
   // rather than a per-rule special case. Display only — matching always reads currentWord
@@ -41461,13 +41449,6 @@ function buildDevApi() {
         brink: () => { const m = challengeSlips(); return m ? burnSlips(m.left - 1) : null; },
         // Past the end — the run cannot reach its target any more, which is the note itself.
         doom: () => { const m = challengeSlips(); return m ? burnSlips(m.left + 1) : null; },
-      },
-      // The fore-edge tab's ribbon on or off, for judging the two side by side mid-run.
-      // Display only, and never persisted: it is a look under the hood, not a setting.
-      ribbon: (on) => {
-        const off = on == null ? !document.body.classList.contains("no-ctab-ribbon") : !on;
-        document.body.classList.toggle("no-ctab-ribbon", off);
-        return off ? "ribbon off: bare seal" : "ribbon on";
       },
       // startChallenge silently refuses a locked challenge, so `start` alone can't reach any
       // non-free one. These open the door directly, without the token wallet or I Like Shiny Things.

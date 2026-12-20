@@ -4789,10 +4789,9 @@
      goal, the flipped card's actual body copy, measure 1.6:1 there. Lift the whole set rather
      than any one line, so the card still reads as written in a single second ink instead of
      as a violet heading over grey text. The hue is held; only the value moves. */
-  /* The dark side's other marks: the masthead's, the fore-edge tab's and the one over the name on
-     the results. The last two are small type on the night page, where the light violet reads 2.5:1. */
-  :root[data-theme="dark"] :is(.tagline-dark, .podium-dark, .ctab-dark),
-  :root[data-theme="dark"] .challenge-tab.is-dark .ctab-name { color: #c49af0; }
+  /* The dark side's other marks: the masthead's and the one over the name on the results, which is
+     small type on the night page, where the light violet reads 2.5:1. */
+  :root[data-theme="dark"] :is(.tagline-dark, .podium-dark) { color: #c49af0; }
   :root[data-theme="dark"] .chall-peek-toggle { color: #c49af0; text-decoration-color: rgba(196,154,240,0.45); }
   :root[data-theme="dark"] .chall-peek-toggle:hover,
   :root[data-theme="dark"] .chall-peek-toggle:focus-visible { color: #dcc2ff; text-decoration-color: rgba(196,154,240,0.85); }
@@ -11167,170 +11166,121 @@
     .day-tape-cap { display: none; }
   }
 
-  /* ---------- Challenge tab (the active challenge, hung off the fore-edge) ----------
-     A slip of the same paper as the page, wearing the challenge's wax seal and its name,
-     tucked into the notebook at the right-hand edge. Decorative and non-interactive — it
-     just names the challenge you're in. beginPageTurn mirrors its exposed tongue into the
-     fixed turn layer, since that layer necessarily outranks the whole notebook while active.
+  /* ---------- Challenge ribbon (the active challenge, marked at the fore-edge) ----------
+     A ribbon bookmark out of the pages at the right-hand edge: it runs out a little way, folds
+     over once at 45 degrees and lies down the desk, with the challenge's wax pressed on below
+     the fold and its name running down the cloth. Decorative and non-interactive. It replaced a
+     paper pennant that wore a strip of ribbon, a seal and a small grey name side by side, three
+     objects none of which was doing the job.
 
-     The trick that makes it belong to the notebook rather than sit beside it is that the
-     play page outranks it: #screen-game takes z-index 1 and the tab sits at 0 beneath it,
-     so the page edge crops the tab's inner end and the card's own drop shadow falls across
-     it. They are siblings, which is what keeps that true through a page turn — as a child
-     of the card the tab was cloned into every .page-flip-sheet, and a transformed sheet is
-     a stacking context, so the cloned tab dropped behind the turning paper and the tab
-     appeared to darken under the flip shade and then vanish. The separate turn-layer mirror
-     avoids both failures while clipping away the part still tucked under the page.
-
-     The right edge, not the left, because the app's page turns pivot on a left spine
-     (see .page-flip-sheet--side) — a tab out of that edge is a tab out of the binding.
-
-     `--bite` is how much of the tab is buried behind the paper; the tab is anchored by
-     the edge it grows OUT of, never by the far edge, because with width:max-content a
-     right-anchored tab grows leftwards and swallows its own seal under the page.
+     The trick that makes it belong to the notebook rather than sit beside it is that the play
+     page outranks it: #screen-game takes z-index 1 and the ribbon sits at 0 beneath it, so the
+     page edge crops its inner end and the card's own drop shadow falls across it. They are
+     siblings, which is what keeps that true through a page turn: as a child of the card it was
+     cloned into every .page-flip-sheet, and a transformed sheet is a stacking context, so the
+     clone dropped behind the turning paper, darkened under the flip shade and vanished.
+     beginPageTurn mirrors the exposed part into the fixed turn layer instead, since that layer
+     necessarily outranks the whole notebook while it is up.
 
      It is positioned against .app rather than the page, so `--card-top` (set by
-     renderChallengeTab, and refreshed on resize) carries the play page's offset inside
-     the notebook and `--tab-y` is where the tab sits down that page. */
+     renderChallengeTab, and refreshed on resize) carries the play page's offset inside the
+     notebook and `--tab-y` is where the ribbon leaves the page. */
   .challenge-tab[hidden] { display: none; }
   /* A MAIN run is the only place this belongs, so it asks for the round screen by name rather
      than for body.in-game, which since 2026-09-18 also covers a run on the bonus shelf — where
      a challenge tab left up by a run that ended untidily would hang off a zine. Results and
      panels never wear it either. */
   body:not(:has(#screen-game.active)) .challenge-tab { display: none; }
-  /* The curtain already carries the challenge's seal. The phone bookmark sits ON the page as a
+  /* The curtain already carries the challenge's seal. The narrow-page ribbon end sits ON the page as a
      sibling of it, so it would paint over that seal despite the curtain's z-index. On a wide
-     page the tab hangs off the fore-edge, clear of the curtain, and stays up: the briefing is
+     page the ribbon hangs off the fore-edge, clear of the curtain, and stays up: the briefing is
      where the run begins, and the tab should not drop out for every page's card either. */
   /* A fork or bank offer is laid over the page the same way, and on a small phone its line of
      copy runs under where the seal sits. */
-  @media (max-width: 900px) {
+  @media (max-width: 780px) {
     body:has(#screen-game :is(.chall-curtain, .chall-path-overlay)) .challenge-tab { visibility: hidden; }
   }
   .challenge-tab {
-    --bite: 46px; --notch: 15px; --tab-y: 92px;
-    /* --pad-l is a variable rather than a literal because the ribbon has to line its column
-       up with the seal's, and the seal's left edge IS the padding. */
-    --pad-l: calc(var(--bite) + 6px); --seal: 27px; --ribbon: 15px;
+    /* --rib: the cloth's width. One width for every challenge, because it is one ribbon, so a
+       name is never broken into lines: it makes the ribbon longer. --run: how far it comes out
+       of the page before the fold. --tuck: how much more of it is under the page. */
+    --rib: 30px; --run: 12px; --tuck: 30px; --tab-y: 84px;
+    --cloth: #6f1c23; --cloth-under: #5f171d; --weave: #470f14; --crease: rgba(255,217,196,0.34); --foil: #f6e6cd;
     position: absolute; z-index: 0;
-    left: calc(100% - var(--bite)); top: calc(var(--card-top, 0px) + var(--tab-y)); width: max-content;
-    padding: 11px calc(8px + var(--notch)) 13px var(--pad-l);
-    display: flex; align-items: center; gap: 8px;
-    background: var(--paper); border: 1px solid var(--paper-edge);
-    box-shadow: 2px 3px 8px rgba(60,50,35,0.22);
-    transform: rotate(1.1deg);
-    /* the V-cut outer end. --notch also buys the wording its clearance from the cut, so
-       the notch never eats the room the name needs — that is the whole reason a plain
-       tongue used to read better than a notched one. */
-    clip-path: polygon(0 0, 100% 0, calc(100% - 12px) 50%, 100% 100%, 0 100%);
+    left: 100%; top: calc(var(--card-top, 0px) + var(--tab-y));
+    width: calc(var(--run) + var(--rib)); padding: calc(var(--rib) + 1px) 0 27px var(--run);
+    box-sizing: border-box; display: flex; flex-direction: column; align-items: center;
+    /* box-shadow would draw the box; this follows the cut cloth and the wax together. */
+    filter: drop-shadow(1px 2px 2px rgba(50,30,15,0.42));
     pointer-events: none; user-select: none;
   }
-  /* The flip layer outranks .app, so it carries a temporary mirror of the exposed bookmark
-     while a page is in the air. It sits UNDER the turning sheet, letting the paper and its
-     shadow pass over naturally. Only the tongue beyond the paper edge is allowed through this
-     clip, so the 46px tucked into the notebook cannot appear as the sheet lifts away. */
-  .page-flip-challenge-tab {
-    z-index: 0;
-    clip-path: polygon(
-      var(--bite) 0,
-      100% 0,
-      calc(100% - 12px) 50%,
-      100% 100%,
-      var(--bite) 100%
-    );
-  }
-  /* The ribbon the wax is pressed over. Deliberately NARROWER than the seal, because that is
-     the only arrangement that reads correctly: the wax has to overhang the ribbon on both
-     sides, the way it does when a real seal is poured across one. It runs flush into the tab's
-     top and bottom edges, where the tab's own clip-path cuts it off — which is what sells it
-     as continuing under the page rather than stopping. Positioned against .challenge-tab
-     (already position:absolute), not against the seal, so it can cross the flex row's padding.
-     .ctab-seal takes position:relative purely to get back on top of it: a positioned sibling
-     otherwise paints over an in-flow flex item regardless of DOM order. */
-  .ctab-ribbon {
-    position: absolute; top: 0; bottom: 0;
-    left: calc(var(--pad-l) + (var(--seal) - var(--ribbon)) / 2); width: var(--ribbon);
+  /* The dark side turns the whole ribbon violet under its black-violet wax, and that is the only
+     signal: an eclipse mark beside the name was saying it a second time. */
+  .challenge-tab.is-dark { --cloth: #422468; --cloth-under: #371c59; --weave: #27123f; --foil: #eadcff; }
+  :root[data-theme="dark"] .challenge-tab { filter: brightness(0.88) drop-shadow(1px 2px 3px rgba(0,0,0,0.6)); }
+  /* The flip layer outranks .app, so it carries a mirror of the ribbon while a page is in the
+     air. It sits UNDER the turning sheet, letting the paper pass over naturally, and is cut at
+     the page's edge so the tucked end cannot appear as the sheet lifts away. */
+  .page-flip-challenge-tab { z-index: 0; clip-path: inset(-12px -20px -12px 0); }
+  /* Grosgrain, ribbed ACROSS the ribbon's own length in both pieces, which is why the weave
+     turns a quarter at the fold. The light is even: it is a flat thing on a flat desk. */
+  /* the piece coming out of the page, under the fold, in the fold's shadow where they meet */
+  .ctab-under {
+    position: absolute; top: 0; left: calc(var(--tuck) * -1); height: var(--rib);
+    width: calc(var(--tuck) + var(--run));
     background:
-      /* two creases, held at a fixed distance from the ends so they never stretch with the
-         name's length; the tab is tall enough for both only because the name runs vertically */
-      linear-gradient(to bottom, transparent, rgba(30,10,12,0.26) 45%, rgba(255,226,214,0.11) 62%, transparent)
-        no-repeat 0 10px / 100% 7px,
-      linear-gradient(to bottom, transparent, rgba(255,226,214,0.09) 38%, rgba(30,10,12,0.24) 58%, transparent)
-        no-repeat 0 calc(100% - 17px) / 100% 6px,
-      /* the grosgrain rib. Regular on purpose: this is woven cloth, not a drawn ornament, and
-         a wobbling weave reads as a mistake where a wobbling pen-line reads as a hand. */
-      repeating-linear-gradient(to bottom,
-        rgba(255,222,210,0.07) 0 1px, rgba(24,6,8,0.11) 1px 2.4px, transparent 2.4px 3.9px),
-      /* the silk itself, lit down one side of its curve */
-      linear-gradient(to right, var(--rib-a), var(--rib-b) 34%, var(--rib-c) 50%, var(--rib-d) 76%, var(--rib-e));
-    /* the cut edges of grosgrain are never straight. Asymmetric left to right on purpose. */
-    clip-path: polygon(
-      1.2px 0, 13.6px 0, 14.2px 14%, 12.9px 31%, 14.1px 49%, 13.2px 68%, 14.4px 85%, 13.4px 100%,
-      1.6px 100%, 0.6px 82%, 2.1px 63%, 0.9px 44%, 2.3px 26%, 1.1px 11%);
-    /* box-shadow would be clipped away with the rest; drop-shadow follows the clipped shape. */
-    filter: drop-shadow(1px 0.5px 1.4px rgba(60,50,35,0.3));
+      linear-gradient(to right, transparent calc(100% - 5px), rgba(29,5,8,0.5)),
+      linear-gradient(to bottom, transparent 1px, var(--weave) 1px 2.1px, transparent 2.1px calc(100% - 2.1px), var(--weave) calc(100% - 2.1px) calc(100% - 1px), transparent calc(100% - 1px)),
+      repeating-linear-gradient(to right, color-mix(in srgb, var(--weave) 45%, transparent) 0 0.9px, transparent 0.9px 2.4px),
+      var(--cloth-under);
   }
-  /* Deeper than the wax on purpose. The seal and the ribbon are the same family of red, and if
-     the cloth matches the wax the stamp stops reading as an object sitting on top of it. But
-     only one step deeper: taken further the edges go near-black, and against lettering this
-     soft the ribbon turns into the heaviest thing on the tab and reads as shadow, not silk.
-     The dark side's violet is pitched under the black-violet wax by the same logic, and is
-     darker than the red in absolute terms only because the wax it answers to is darker too. */
-  .challenge-tab { --rib-a:#4a1418; --rib-b:#87282d; --rib-c:#9a3438; --rib-d:#6b1d22; --rib-e:#3f1114; }
-  .challenge-tab.is-dark { --rib-a:#190a2c; --rib-b:#3d1f61; --rib-c:#4c2877; --rib-d:#2c1550; --rib-e:#120720; }
-  .ctab-seal { position: relative; width: 27px; height: 27px; flex: none; transform: rotate(-6deg); }
+  /* the piece lying down the desk: the 45 degree fold along its top, the swallowtail at its
+     foot, and edges a hair off true because cloth is never straight */
+  .ctab-cloth {
+    position: absolute; top: 0; bottom: 0; left: var(--run); width: var(--rib);
+    background:
+      linear-gradient(45deg, transparent calc(50% - 1.3px), var(--crease) calc(50% - 1.3px) 50%, transparent 50%) no-repeat 0 0 / var(--rib) var(--rib),
+      linear-gradient(to right, transparent 1.4px, var(--weave) 1.4px 2.5px, transparent 2.5px calc(100% - 2.5px), var(--weave) calc(100% - 2.5px) calc(100% - 1.4px), transparent calc(100% - 1.4px)),
+      repeating-linear-gradient(to bottom, color-mix(in srgb, var(--weave) 38%, transparent) 0 0.9px, transparent 0.9px 2.4px),
+      var(--cloth);
+    clip-path: polygon(0 0, 100% var(--rib), calc(100% - 0.4px) 58%, 100% calc(100% - 1.5px), 52% calc(100% - 14px), 0 100%, 0.5px 48%);
+  }
+  /* The wax must stay WIDER than the ribbon: it only reads as poured across cloth if it overhangs
+     both sides. Its box is wider still, because the pour fills about four fifths of it. The cloth
+     stays a step deeper than the wax so the seal reads as an object on top of it. */
+  .ctab-seal { position: relative; width: 48px; height: 48px; flex: none; transform: rotate(-5deg); }
   .ctab-seal svg { width: 100%; height: 100%; display: block; }
-  /* The name runs bottom-to-top, so a line break starts a new COLUMN and a long name
-     grows the tab sideways instead of down past the bottom of the page. Centred rather
-     than flush because the seal sits on the tab's long axis and a notched end reads as
-     centred: ragged lines beside both of those look like a mistake. Inline font-size
-     comes from tabNameLines(). */
+  /* Reads top to bottom, so it starts at the seal, the way a spine is lettered. */
   .ctab-name {
-    writing-mode: vertical-rl; transform: rotate(180deg);
-    font-family: var(--hand); line-height: 1.25; text-align: center; color: var(--ink-soft);
+    position: relative; margin-top: 4px; writing-mode: vertical-rl; white-space: nowrap;
+    font-family: var(--hand); font-weight: 700; font-size: 20px; line-height: 1.12; color: var(--foil);
   }
-  /* dark side: the seal is already poured black-violet by the caller, so the tab adds
-     only the eclipse mark and a violet hairline down its inner edge — the same violet
-     ink as the tagline marker, so the two read as one signal. */
-  .challenge-tab.is-dark { box-shadow: 2px 3px 8px rgba(40,25,60,0.28); }
-  .challenge-tab.is-dark .ctab-name { color: #7a4bb0; }
-  /* Inline inside .ctab-name, so it rides the vertical text instead of claiming a column of its
-     own. The inline axis here is vertical (vertical-rl), which is why the gap to the first
-     letter is a physical bottom margin and why vertical-align is what places it ACROSS the
-     column. It must stay `baseline`: `middle` sounds like the centring one but resolves to the
-     baseline plus half an x-height, and Caveat's metrics are lopsided enough that this landed
-     the dot ~3px left of the letters — a fifth of the column, plainly visible. Measured across
-     the 11-16px tabNameLines range, baseline holds the dot on the glyphs' centre to under a
-     pixel at every size, while middle drifts 2.5-3.3px at all of them. */
-  .ctab-dark { display: inline-block; vertical-align: baseline; margin-bottom: 5px; color: #7a4bb0; }
-  .ctab-dark .chall-mark-svg { width: 10px; height: 10px; color: currentColor; display: block; }
 
-  /* The tongue stands up to ~110px clear of the paper (a two-line name is the widest it
-     gets), so it needs a desk gutter at least that deep: 660px of notebook plus two
-     gutters puts the floor at ~880px of window. Under that the tab cannot hang off the
-     edge without dragging a horizontal scrollbar onto the page, so it comes inboard and
-     presses onto the paper instead.
+  /* The ribbon and its wax stand about 48px clear of the paper, so they need a desk gutter that
+     deep: 660px of notebook plus two of them. Under that it cannot hang off the edge without
+     dragging a horizontal scrollbar onto the page, so a short end of the same ribbon comes
+     round the page's edge instead and lies on the paper, wearing only the wax.
 
-     It also loses the name there, and that is deliberate rather than lazy: on a phone the
-     page has no free column down its right-hand side at all — the bracelet, the rule
-     banner, the prompt word and the feedback cards each span the full width in turn — so
-     a named tab has nowhere to sit that does not land on something. The seal alone clears
-     the bracelet and stays on the first screen, which is already more than the corner
-     stamp this replaced managed: at `bottom: 16px` on a page this tall, that stamp sat
-     below the fold and was never seen on a phone either. */
-  @media (max-width: 900px) {
+     It loses the name there deliberately: on a phone the bracelet, the rule banner, the prompt
+     word and the feedback cards each span the full width in turn, so a named ribbon has nowhere
+     to lie that does not land on something. */
+  @media (max-width: 780px) {
     .challenge-tab {
-      --bite: 0px; --notch: 9px; --tab-y: 112px;
-      left: auto; right: 6px;
-      padding: 7px calc(6px + var(--notch)) 7px 7px;
-      box-shadow: -2px 2px 7px rgba(60,50,35,0.18);
-      z-index: 4;
+      --rib: 22px; --tab-y: 112px;
+      left: auto; right: 0; width: 52px; height: 40px; padding: 0 0 0 8px;
+      justify-content: center; z-index: 4;
     }
-    .ctab-name { display: none; }
-    .ctab-seal { width: 26px; height: 26px; }
-    /* No name means no tall tab, which means no empty column for a ribbon to fill: at this
-       size it would be a stub of cloth barely longer than the wax sitting on it. */
-    .ctab-ribbon { display: none; }
+    .page-flip-challenge-tab { clip-path: none; }
+    .ctab-under, .ctab-name { display: none; }
+    .ctab-seal { width: 40px; height: 40px; }
+    .ctab-cloth {
+      top: calc(50% - var(--rib) / 2); bottom: auto; left: 0; width: 100%; height: var(--rib);
+      background:
+        linear-gradient(to bottom, transparent 1.4px, var(--weave) 1.4px 2.5px, transparent 2.5px calc(100% - 2.5px), var(--weave) calc(100% - 2.5px) calc(100% - 1.4px), transparent calc(100% - 1.4px)),
+        repeating-linear-gradient(to right, color-mix(in srgb, var(--weave) 38%, transparent) 0 0.9px, transparent 0.9px 2.4px),
+        var(--cloth);
+      clip-path: polygon(100% 0, 0.8px 0, 9px 52%, 0 100%, 100% 100%);
+    }
   }
   /* On a phone the seal sits on the two rows above the word, and they run the full width of the
      page: it covered the figure the run is judged on ("0 beads · need 20" lost its twenty). Both
@@ -11341,9 +11291,6 @@
       margin-right: 48px; margin-left: 0; padding-left: 8px; padding-right: 8px; max-width: none;
     }
   }
-  /* dev only (__dev.challenge.ribbon), for flicking between the ribbon and the bare stamp. */
-  body.no-ctab-ribbon .ctab-ribbon { display: none; }
-
   /* ---------- Sacred-13 days (the 13th / dates that add up to 13) ----------
      A quieter cousin of the album marginalia: smaller and in muted ink, so an ordinary lucky
      day never competes with an album release or her birthday. */

@@ -4579,6 +4579,9 @@ function waxPourFaults(seed) {
 // coexist in one document; the motif is stamped three times (shadow, highlight, face)
 // to sit in raised relief on the die. `seed` overrides the motif's locked pour, which is
 // what lets the dev gallery audition alternates without editing this file.
+// The grain at the end of the fx filter is a straight product (arithmetic k1) and not feBlend
+// multiply: where the wax edge is part-transparent, a blend lets the bare grey light map through,
+// which cream paper hides and dark cloth or the night page shows as a grey line round the seal.
 function waxSealSvg(id, motif, seed) {
   const p = `wax-${id}`;
   const w = waxPour(seed == null ? waxSeedOf(id, motif) : seed);
@@ -4620,8 +4623,7 @@ function waxSealSvg(id, motif, seed) {
           <feFuncG type="linear" slope="0.3" intercept="0.76"/>
           <feFuncB type="linear" slope="0.3" intercept="0.76"/>
         </feComponentTransfer>
-        <feComposite in="litsoft" in2="disp" operator="in" result="litclip"/>
-        <feBlend in="disp" in2="litclip" mode="multiply"/>
+        <feComposite in="disp" in2="litsoft" operator="arithmetic" k1="1" k2="0" k3="0" k4="0"/>
       </filter>
     </defs>
     <use href="#${p}-blob" transform="translate(1.7,2.5)" fill="rgba(46,33,25,0.2)" filter="url(#${p}-b26)"/>

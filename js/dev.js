@@ -548,7 +548,6 @@ export function initDev(api) {
     row(playSel, btn("start", () => api.challenge.start(playSel.value)),
         btn("start dark", () => api.challenge.dark.start(playSel.value)),
         btn("dark diff", () => { console.log("[dev] dark diff", playSel.value, api.challenge.dark.diff(playSel.value)); toast("dark diff in console"); })),
-    row(btn("tab ribbon", () => { readout.textContent = api.challenge.ribbon(); })),
     // The margin line only says anything interesting at the end of its own countdown, and
     // reaching that honestly is eleven pages of deliberately playing badly. `brink` parks the
     // live run on its last affordable miss; `doom` steps past it, which is the lost note and
