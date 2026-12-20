@@ -11565,6 +11565,21 @@
     background: color-mix(in srgb, var(--red-pen) 12%, transparent);
   }
   .tap-tile--miss .tap-tile-title { color: var(--red-pen); }
+  /* Sea of Songs' reveal: the right songs you didn't tap open their line on a slip laid over the
+     grid (showSeaSlip). It takes no clicks, so it can never sit between the pointer and a tile. */
+  .tap-grid { position: relative; }
+  .tap-tile--reads:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--green-pen) 24%, transparent); }
+  .tap-slip {
+    position: absolute; z-index: 3; width: max-content; max-width: min(290px, 100%);
+    padding: 7px 12px 8px; text-align: left; pointer-events: none;
+    background: var(--paper); border: 1px solid var(--paper-edge); border-radius: 2px;
+    box-shadow: 0 1px 1px rgba(43,39,34,0.14), 0 5px 12px rgba(43,39,34,0.2);
+  }
+  /* A shadow says nothing on the night sheet, so there the slip is a lighter paper. */
+  :root[data-theme="dark"] .tap-slip {
+    background: color-mix(in srgb, var(--ink) 11%, var(--paper)); border-color: color-mix(in srgb, var(--ink) 24%, var(--paper));
+  }
+  .tap-grid .tap-slip .lyric-line { color: var(--ink); overflow-wrap: anywhere; text-wrap: balance; }
   /* Odd One Out's reveal: each tile's song drawn under its title, the singers' lines lit. */
   .tap-tile:has(.tap-tile-wave) { flex-direction: column; align-items: stretch; justify-content: center; gap: 5px; }
   .tap-tile-wave { display: flex; min-width: 0; }

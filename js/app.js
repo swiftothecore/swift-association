@@ -22157,14 +22157,57 @@ function renderSeaBanner() {
 // the reveal, so the usual example-card feedback is suppressed (see showWrongFeedback).
 function revealSea(pickedSong) {
   const grid = $("tapGrid");
+  seaSlipKept = null;
   if (!grid) return;
   grid.querySelectorAll(".tap-tile").forEach((b, i) => {
     b.disabled = true;
     const t = seaTiles[i];
     if (!t) return;
-    if (t.valid) b.classList.add("tap-tile--valid");
-    else if (pickedSong && t.song.title === pickedSong.title) b.classList.add("tap-tile--miss");
+    if (!t.valid) {
+      if (pickedSong && t.song.title === pickedSong.title) b.classList.add("tap-tile--miss");
+      return;
+    }
+    b.classList.add("tap-tile--valid");
+    // The song you tapped already has its line on the card below. The others open theirs here.
+    const line = pickedSong && t.song.title === pickedSong.title ? "" : lyricCardLine(t.song, currentWord);
+    if (!line) return;
+    b.disabled = false;
+    b.classList.add("tap-tile--reads");
+    b.insertAdjacentHTML("beforeend", `<span class="sr-only">: ${escapeHtml(censor(line))}</span>`);
   });
+}
+/* The other right songs' lines, read off the revealed grid. Pointing at a green tile lays a slip
+   with its line beside it, and a tap or click keeps the slip there until the next one. It floats
+   over the grid rather than opening a card below, so the page never jumps under a moving pointer.
+   The slip is hidden from screen readers because each tile carries its own line (see revealSea). */
+let seaSlipKept = null;           // the tile whose slip was tapped open, or null
+function showSeaSlip(tile) {
+  const grid = $("tapGrid");
+  const old = grid.querySelector(".tap-slip");
+  if (old && old._tile === tile) return;
+  if (old) old.remove();
+  const t = tile && tile.isConnected && seaTiles[Number(tile.dataset.tap)];
+  if (!t) return;
+  const slip = document.createElement("div");
+  slip.className = "tap-slip lyric-reveal--compact";
+  slip.setAttribute("aria-hidden", "true");
+  slip.innerHTML = `<div class="lyric-line">${lyricLineHTML(highlightWord(lyricCardLine(t.song, currentWord), currentWord, effectiveStrict()))}</div>`;
+  slip._tile = tile;
+  grid.appendChild(slip);
+  // Toward the middle of the grid, so it covers spent tiles and never the word or the verdict.
+  const left = tile.offsetLeft + (tile.offsetWidth - slip.offsetWidth) / 2;
+  slip.style.left = `${Math.max(0, Math.min(left, grid.clientWidth - slip.offsetWidth))}px`;
+  const upper = tile.offsetTop + tile.offsetHeight / 2 < grid.clientHeight / 2;
+  slip.style.top = `${upper ? tile.offsetTop + tile.offsetHeight + 5 : tile.offsetTop - slip.offsetHeight - 5}px`;
+}
+function keepSeaSlip(tile) {
+  seaSlipKept = seaSlipKept === tile ? null : tile;
+  showSeaSlip(seaSlipKept);
+  if (seaSlipKept) pauseAutoAdvanceForReading();
+}
+function seaSlipNote(hit) {
+  const n = seaRuleActive() ? $("tapGrid").querySelectorAll(".tap-tile--reads").length : 0;
+  return n ? `<p class="red-note">tap ${n === 1 ? "the " : hit ? "an" : "a "}${hit ? "other " : ""}green title to read its line</p>` : "";
 }
 
 // The prompt chrome — the big word and its "write a song with" lead-in — doesn't suit every
@@ -31859,6 +31902,7 @@ function showCorrectFeedback(song, lyricMatch) {
     ${inkNote}
     ${firstNote}
     ${card}
+    ${seaSlipNote(true)}
     ${unreleasedNote}
     ${count}
     ${deepCutNote}
@@ -32011,7 +32055,7 @@ function showWrongFeedback(song, isTimeout) {
       : `<div class="vw vw-bad"><p class="vw-say">${verdictMark("bad")}<span class="vw-title">` +
         `<span class="sr-only">your answer, </span>${escapeHtml(censor(song.title))}</span>` +
         ` <span class="vw-verb">never sings</span> ${siblingClause(song, verdictWord())}</p>${waveProof(pageWave(song, false), "vw-proof")}</div>`;
-  fb.innerHTML = verdictMarkup(head, help, turnSlip("continueBtn", verdictNextLabel()));
+  fb.innerHTML = verdictMarkup(head, help + seaSlipNote(false), turnSlip("continueBtn", verdictNextLabel()));
   if (close) markSoClose(fb.querySelector(".lyric-card.so-close"), close);
   if (countHits) fillCountDots(fb.querySelector(".vw-count"), countHits,
     { words: bothRuleActive() && bothWords.length > 1 ? bothWords : [currentWord], named: multiPart || [] });
@@ -32037,6 +32081,7 @@ function runCountdown() {
   if (countdownId) clearInterval(countdownId);
   countdownId = setInterval(() => {
     if (settingsPauseActive) return;   // Settings and hidden-page interruptions share this pause
+    if ($("tapGrid").querySelector(".tap-slip")) return;   // a Sea of Songs line is being read
     n--;
     if (n <= 0) {
       clearInterval(countdownId);
@@ -32053,7 +32098,7 @@ function runCountdown() {
 // been used — a pointer press focuses the button, and the song modal hands focus back on
 // close — so any of them would otherwise hold Enter hostage for the rest of the verdict.
 const FEEDBACK_READING_CONTROLS =
-  ".lyric-ctx-toggle, .lyric-fullsong, .more-songs-toggle, .more-songs-next";
+  ".lyric-ctx-toggle, .lyric-fullsong, .more-songs-toggle, .more-songs-next, .tap-tile--reads";
 
 // A verdict's plain Enter shortcut must never steal Enter from a focused link or form
 // control. Native activation then reaches the delegated click handler exactly once.
@@ -33768,8 +33813,28 @@ function wireInput() {
     const tile = e.target.closest(".tap-tile");
     if (!tile) return;
     const i = Number(tile.dataset.tap);
-    if (seaRuleActive()) onSeaTileClick(i);
+    if (tile.matches(".tap-tile--reads")) keepSeaSlip(tile);
+    else if (seaRuleActive()) onSeaTileClick(i);
     else if (tapKnowledgeActive()) onTapKnowledgeClick(i);
+  });
+  // Sea of Songs' revealed tiles: a mouse reads a line by pointing, the keyboard by landing on the
+  // tile. Moving off goes back to the slip that was tapped open, if there is one. Touch is left to
+  // the tap. Listening for moves rather than enters catches a mouse already resting on the tile
+  // when the clock ran out.
+  const readingTile = (e) => e.target.closest?.(".tap-tile--reads");
+  $("tapGrid").addEventListener("pointermove", (e) => {
+    if (e.pointerType === "mouse" && readingTile(e)) showSeaSlip(readingTile(e));
+  });
+  $("tapGrid").addEventListener("pointerout", (e) => {
+    const tile = readingTile(e);
+    if (e.pointerType === "mouse" && tile && !tile.contains(e.relatedTarget)) showSeaSlip(seaSlipKept);
+  });
+  $("tapGrid").addEventListener("focusin", (e) => {
+    if (e.target.matches(".tap-tile--reads:focus-visible")) showSeaSlip(e.target);
+  });
+  $("tapGrid").addEventListener("focusout", (e) => { if (readingTile(e)) showSeaSlip(seaSlipKept); });
+  document.addEventListener("click", (e) => {
+    if (seaSlipKept && !readingTile(e)) { seaSlipKept = null; showSeaSlip(null); }
   });
   // After a verdict the input is disabled, so a document-level Enter advances
   // the page: skips the correct-answer countdown, or fires "next page" on a miss.
