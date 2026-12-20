@@ -16146,27 +16146,35 @@
      sticky writing line came to read through them. The pickers are not runs and keep them. */
   body.in-game .corner-links { display: none; }
   @media (min-width: 1040px) { .corner-links { left: 22px; bottom: 18px; } }
+  /* The desk buttons keep one warm gold across eras. Opaque fills keep the wood
+     from showing through as the paper fades to gold, even on the dark desk. */
+  .corner-link, .settings-gear {
+    color: #5c4326;
+    background-color: #f5efe1;
+    border: 1.5px solid #cdbf9f;
+    box-shadow: 0 2px 6px rgba(60, 50, 35, 0.22);
+  }
+  :is(.corner-link, .settings-gear):is(:hover, :focus-visible) {
+    background-color: #f7db97;
+  }
+  :root[data-theme="dark"] :is(.corner-link, .settings-gear) {
+    color: #d9cfb8;
+    background-color: #2c261d;
+    border-color: #4b4031;
+    box-shadow: 0 2px 7px rgba(0, 0, 0, 0.5);
+  }
+  :root[data-theme="dark"] :is(.corner-link, .settings-gear):is(:hover, :focus-visible) {
+    color: var(--ink);
+    background-color: #503d20;
+  }
   /* Collapsed to an icon-only disc by default so it recedes and lets gameplay stay
      dominant; smoothly expands to reveal its label on hover or keyboard focus. On touch
      (no hover) it stays expanded so the companion tools are never a mystery. */
-  /* The hover wash on every round desk button, gears included. --highlighter is translucent,
-     so as a plain fill it lets the wood back through a solid disc: it rides as an image layer
-     over the disc's own background-color instead. Registered so that layer can still fade,
-     which a gradient can't do by itself. Keep the disc colours as background-color, never the
-     background shorthand: the night rules outrank the hovers and the shorthand would wipe it.
-     The rim is the disc's own cut edge, the cream (or the night stock) a few shades down, so
-     it stays warm against the oak. It was a cool grey once, left over from when the ring was
-     translucent, and on the wood it read as plastic. The settings gear's rule shares it. */
-  @property --disc-wash { syntax: "<color>"; inherits: false; initial-value: transparent; }
   .corner-link {
     display: inline-flex; align-items: center; gap: 0;
     padding: 8px; border-radius: 999px;
-    text-decoration: none; color: #5c4326;
-    background-color: #f5efe1;
-    background-image: linear-gradient(var(--disc-wash), var(--disc-wash));
-    border: 1.5px solid #cdbf9f;
-    box-shadow: 0 2px 6px rgba(60, 50, 35, 0.22);
-    transition: transform 0.18s ease, background-color 0.18s, --disc-wash 0.18s, color 0.18s,
+    text-decoration: none;
+    transition: transform 0.18s ease, background-color 0.18s, color 0.18s,
                 border-color 0.18s, gap 0.22s ease, padding 0.22s ease;
   }
   /* The red is faded with element opacity, not a translucent colour: a translucent
@@ -16183,23 +16191,11 @@
     transition: max-width 0.28s ease, opacity 0.18s ease;
   }
   .corner-link:hover, .corner-link:focus-visible {
-    --disc-wash: var(--highlighter); transform: translateY(-1px); color: var(--ink); outline: none;
+    transform: translateY(-1px); color: var(--ink); outline: none;
     gap: 7px; padding: 8px 14px 8px 8px;
   }
   .corner-link:hover .corner-link-label,
   .corner-link:focus-visible .corner-link-label { max-width: 160px; opacity: 1; }
-  /* Same treatment as the settings gear, and for the same reason: these are discs on the
-     desk rather than marks on the page. The red pen the icons are drawn in comes up to the
-     dark page's --red-pen value, and keeps carrying its fade as element opacity rather than
-     a translucent stroke — see the note above, the doubled join it prevents is still there
-     at night. */
-  :root[data-theme="dark"] .corner-link {
-    color: #d9cfb8;
-    background-color: #2c261d;
-    border-color: #4b4031;
-    box-shadow: 0 2px 7px rgba(0, 0, 0, 0.5);
-  }
-  :root[data-theme="dark"] :is(.corner-link:hover, .corner-link:focus-visible) { color: var(--ink); }
   :root[data-theme="dark"] .corner-link-ic { color: #df6b64; }
   /* No hover means touch: keep the labels out so mobile users can read what these are. */
   @media (hover: none) {
@@ -17924,14 +17920,10 @@
   .settings-gear {
     position: fixed; top: 14px; right: 14px; z-index: 60;
     width: 42px; height: 42px; padding: 8.5px; border-radius: 50%;
-    color: #5c4326; background-color: #f5efe1;
-    background-image: linear-gradient(var(--disc-wash), var(--disc-wash));
-    border: 1.5px solid #cdbf9f;
-    box-shadow: 0 2px 6px rgba(60, 50, 35, 0.22);
-    transition: transform 0.18s ease, background-color 0.18s, --disc-wash 0.18s, color 0.18s;
+    transition: transform 0.18s ease, background-color 0.18s, color 0.18s;
   }
   .settings-gear svg { display: block; width: 100%; height: 100%; }
-  .settings-gear:hover { --disc-wash: var(--highlighter); transform: scale(1.08); }
+  .settings-gear:hover { transform: scale(1.08); }
   @media (min-width: 1040px) { .settings-gear { top: 18px; right: 22px; } }
   /* The masthead has the top of the desk to itself until there is room for it and all four
      icons side by side (900px, with the weather icon showing). Short of that the icons cross
@@ -17990,21 +17982,6 @@
   }
   .keepsakes-gear-badge.is-empty { display: none; }
   .settings-gear-badge { display: none; }
-
-  /* The three desk buttons at night. They are chips of stationery lying on the DESK, not on
-     the page, so a cream disc has nothing dark behind it to be read against and simply burns
-     — measured, they were the brightest thing on the night screen after the start button.
-     Repaint rather than dim: these are chrome you have to hit, not props, and a brightness
-     filter would take the icon down with the disc. The disc goes to the notebook's own dark
-     stock so it still reads as an object set on the wood, and the ink comes up to meet it.
-     The hover keeps reading --highlighter, which is already the era's dark mark. */
-  :root[data-theme="dark"] .settings-gear {
-    color: #d9cfb8;
-    background-color: #2c261d;
-    border-color: #4b4031;
-    box-shadow: 0 2px 7px rgba(0, 0, 0, 0.5);
-  }
-  :root[data-theme="dark"] .settings-gear:hover { color: var(--ink); }
 
   .settings-modal { position: fixed; inset: 0; z-index: 200; display: none; }
   .settings-modal.open { display: block; }
