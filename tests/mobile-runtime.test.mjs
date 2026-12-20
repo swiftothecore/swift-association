@@ -16,7 +16,7 @@ function checkpointHarness(navigation = 'reload') {
     runFolded: false, runProgressId: 'tab:run', TAB_ID: 'tab', gameType: 'classic', runCarry: null,
     roundResults: [true, false], roundSongs: ['Love Story', null], roundAlbums: ['Fearless', null],
     roundWords: ['love', 'blue'], score: 1, gameMaxStreak: 1, boardMode: () => 'easy',
-    updateStats: (...args) => stats.push(args), recordGameTally: (rounds) => tally.push(rounds),
+    updateStats: (...args) => stats.push(args), recordGameTally: (rounds) => tally.push(rounds), recordWordSongs: () => {},
     noteUnfinished: (...args) => unfinished.push(args),
   });
   vm.runInContext(section('const RUN_CHECKPOINT_KEY', '// Keep what a run left part-way found'), context);

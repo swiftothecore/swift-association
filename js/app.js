@@ -157,7 +157,7 @@ import {
   loadRandomSeen, markRandomSeen, seedRandomSeen, randomSeeded, resetRandomSeen,
   loadGoal, saveGoal, clearGoal,
   loadCharmFolds, setCharmFold, saveCharmFolds,
-  loadSongTally, saveSongTally, recordGameTally,
+  loadSongTally, saveSongTally, recordGameTally, loadWordSongs, recordWordSongs,
   loadCustom, saveCustom, resetCustom, newCustomId, pickCustomStock, CUSTOM_DRAFT_ID,
   runLogVoided, statsVoidedAt, loadMetrics, saveMetrics, recordGameMetrics, bumpCorrectRunStreak, bumpMugSips, tapPageMark, pageMarksTapped,
   noteSelfTitledWord,
@@ -20408,7 +20408,15 @@ function foldsCatalogue(type = gameType) { return CATALOGUE_FOLD_TYPES.includes(
 // untouched, so callers that read the result back (for "I Knew Everything" and the song
 // keepsakes) still see the truth rather than a half-built object.
 function foldCatalogue(rounds) {
-  return foldsCatalogue() ? recordGameTally(rounds) : loadSongTally();
+  if (!foldsCatalogue()) return loadSongTally();
+  if (recallsOwnSongs()) recordWordSongs(rounds);
+  return recordGameTally(rounds);
+}
+// Whether this run's songs came out of the player's own head, which is what the word-to-song
+// record is about. Sea of Songs and Odd One Out deal the songs on tiles (and Odd One Out's right
+// tile is the one WITHOUT the word), and Common Thread is answered with a word.
+function recallsOwnSongs() {
+  return !seaRuleActive() && !oddOneRuleActive() && !commonRuleActive();
 }
 
 // A tab-local checkpoint protects completed ordinary pages if a mobile browser discards the
@@ -20471,6 +20479,7 @@ function recoverRunProgress() {
   }
   if (!consumeRunCheckpoint(checkpoint.id)) { clearRunCheckpoint(); return false; }
   if (checkpoint.type !== "album") noteUnfinished(checkpoint.score, checkpoint.mode);   // no board to note it on
+  recordWordSongs(checkpoint.rounds);
   recordGameTally(checkpoint.rounds);
   return true;
 }
@@ -24235,8 +24244,9 @@ function endChallenge() {
     });
     // Every song a multi page took is a song the player named right, page won or not, so each
     // one reaches the tally. They carry no word: the page's word is counted once, by its own row.
-    const multiNamed = roundMultiNamed.flat().filter(Boolean)
-      .map((n) => ({ correct: true, title: n.title, album: n.album, word: null }));
+    // `answered` hands it to the word-to-song record alone, which does want every one of them.
+    const multiNamed = roundMultiNamed.flatMap((named, i) => (named || []).filter(Boolean)
+      .map((n) => ({ correct: true, title: n.title, album: n.album, word: null, answered: roundWords[i] || null })));
     const tally = foldCatalogue(roundResults.map((correct, i) => ({
       correct,
       title: roundSongs[i] || null,
@@ -39359,6 +39369,13 @@ function buildDevApi() {
     tally: {
       // Read: the whole record, or just the nemesis standings.
       all: () => loadSongTally(),
+      // Which songs have answered a word, e.g. tally.songsFor("gold"); no word prints them all.
+      songsFor: (word) => {
+        const all = loadWordSongs();
+        if (!word) return all;
+        const key = Object.keys(all).find((k) => k.toLowerCase() === String(word).toLowerCase());
+        return key ? all[key] : {};
+      },
       nemesis: () => {
         const t = loadSongTally();
         const top = topTallyEntry(t.misses);

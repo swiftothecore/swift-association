@@ -3,7 +3,7 @@
 // achievements map are passed in explicitly rather than closed over.
 import {
   HS_KEY, RECORDS_KEY, HISTORY_KEY, TAKES_KEY, STATS_KEY, ACH_KEY, DIFF_KEY,
-  DAILY_KEY, DAILY_PROGRESS_KEY, DAILY_BOARD_KEY, DAILY_STREAK_KEY, TYPES_KEY, TALLY_KEY,
+  DAILY_KEY, DAILY_PROGRESS_KEY, DAILY_BOARD_KEY, DAILY_STREAK_KEY, TYPES_KEY, TALLY_KEY, WORD_SONGS_KEY,
   DAILY_OWNER_KEY, DAILY_OWNER_TTL_MS,
   BREADTH_KEY, WEEKDAYS_KEY, DATES_KEY, EXPLORER_TOKENS, RANDOM_KEY, GOAL_KEY, ACH_FOLD_KEY,
   DAY_TYPES_KEY, DICE_KEY, SHELF_TYPES,
@@ -1174,6 +1174,47 @@ export function recordGameTally(rounds) {
   return t;
 }
 
+/* ---------- Which song answered which word ---------- */
+// The tally above counts songs and words apart, so it cannot say that "gold" always gets the
+// same answer. This does: { [word]: { [title]: correctCount } }, only ever growing from the day
+// it shipped, since no earlier record holds the pairing.
+// It has a key of its own rather than a field on the tally because loadSongTally returns a fixed
+// shape: a tab still running older code would save the tally back without the field and wipe it.
+export function loadWordSongs() {
+  try {
+    const o = JSON.parse(localStorage.getItem(WORD_SONGS_KEY) || "null");
+    if (o && typeof o === "object" && !Array.isArray(o)) {
+      for (const songs of Object.values(o)) {
+        for (const [was, now] of Object.entries(TITLE_RENAMES)) {
+          if (!songs || !songs[was]) continue;
+          songs[now] = (songs[now] || 0) + songs[was];
+          delete songs[was];
+        }
+      }
+      return o;
+    }
+  } catch (e) { /* ignore */ }
+  return {};
+}
+// Fold finished pages in, the same rows recordGameTally takes. A row may name its word as
+// `answered` instead of `word`: an extra song off a page that took several, whose word the tally
+// must not count a second time.
+export function recordWordSongs(rounds) {
+  const all = loadWordSongs();
+  let wrote = false;
+  for (const r of rounds) {
+    const word = r && (r.word || r.answered);
+    if (!word || !r.correct || !r.title) continue;
+    const songs = all[word] || (all[word] = {});
+    songs[r.title] = (songs[r.title] || 0) + 1;
+    wrote = true;
+  }
+  if (wrote) {
+    try { localStorage.setItem(WORD_SONGS_KEY, JSON.stringify(all)); } catch (e) { /* ignore */ }
+  }
+  return all;
+}
+
 /* ---------- Lifetime metrics (cross-game, cross-mode counters) ---------- */
 // One record across every game type & difficulty, folded once per finished game.
 // Backs the Stats page's label tape and staff tempo: fastest/avg answer, accuracy, lyric lines,
@@ -1965,7 +2006,10 @@ export function resetAchievements() {
     saveMetrics(m);
   }
 }
-export function resetTally()      { try { localStorage.removeItem(TALLY_KEY); } catch (e) { /* ignore */ } }
+export function resetTally() {
+  try { localStorage.removeItem(TALLY_KEY); } catch (e) { /* ignore */ }
+  try { localStorage.removeItem(WORD_SONGS_KEY); } catch (e) { /* ignore */ }
+}
 export function resetDaily() {
   try { localStorage.removeItem(DAILY_STREAK_KEY); } catch (e) { /* ignore */ }
   removeByPrefix(DAILY_KEY);

@@ -49,7 +49,7 @@ function openPage({ tab, local, session, navigation = 'navigate', run = {} }) {
     pausedClockState: null, timerId: 1, roundClockTotal: 10, clockRemaining: () => 6, DAILY_PROGRESS_VERSION: 2,
     devNoLog: false, runPauseOwners: new Set(), parkedRun: null, pageLeft: false, DAILY_OWNER_KEY: 'owner',
     boardMode: () => 'medium', todayKey: () => '2026-12-20', runFindsSnapshot: () => ({}),
-    noteUnfinished: (...a) => log.unfinished.push(a), recordGameTally: (r) => log.tally.push(r),
+    noteUnfinished: (...a) => log.unfinished.push(a), recordGameTally: (r) => log.tally.push(r), recordWordSongs: () => {},
     foldRunProgress() {}, endGame() { log.ended++; }, runDecided: () => false, dropRunPause() {},
     bonusRunDecided: () => false, quitBonusGame() { log.shelfEnded++; },
     quitGame() { log.quits++; ctx.stampDailyLiveClock(); screen.remove('active'); },
