@@ -10171,9 +10171,11 @@
   }
 
   /* ---------- Bracelet (round progress + score) ---------- */
-  /* The strip's SVG already keeps room under the beads for the longest dangling trinket, so
-     the wrap adds almost nothing of its own: "write a song with" brings its own 12px. */
-  .bracelet-wrap { margin-bottom: 4px; }
+  /* The strip's SVG keeps room under the beads for the lowest-hanging trinket (STRIP_H in
+     js/bracelet.js, which grew by the 4px this margin used to be when the trinkets turned out
+     to hang out of the old box), so the wrap adds nothing of its own: "write a song with"
+     brings its own 12px. */
+  .bracelet-wrap { margin-bottom: 0; }
   .bracelet-meta {
     display: flex; justify-content: space-between; align-items: center; gap: 8px;
     font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); color: var(--ink-soft);

@@ -49,13 +49,14 @@ function trinketDangle(id, x, ty, cy, r, i, cls, delay, tint) {
   const uw = Math.max(1.1, 0.15 * r) * 0.9, bw = Math.max(0.65, 0.085 * r) * 0.92;
   const apart = bw * 1.25;
   const run = (side) => `M${n(x + side * apart)},${n(top)} L${n(ex + side * bw * 0.2)},${n(ey)}`;
-  const strand = (side) =>
-    `<path d="${run(side)}" fill="none" stroke="${CORD_DK}" stroke-opacity="0.5" stroke-width="${n(uw)}" stroke-linecap="round"/>` +
-    `<path d="${run(side)}" fill="none" stroke="${side < 0 ? "#d9c9a4" : CORD}" stroke-width="${n(bw)}" stroke-linecap="round"/>`;
-  return `<g class="trinket-dangle${cls}"${delay}>` + strand(1) + strand(-1) +
+  const body = (side) => `<path d="${run(side)}" fill="none" stroke="${side < 0 ? "#d9c9a4" : CORD}" stroke-width="${n(bw)}" stroke-linecap="round"/>`;
+  return `<g class="trinket-dangle${cls}"${delay}>` +
+    // one shadow under both strands, as one path: two of them would darken twice where they meet
+    `<path d="${run(1)} ${run(-1)}" fill="none" stroke="${CORD_DK}" stroke-opacity="0.5" stroke-width="${n(uw)}" stroke-linecap="round"/>` +
+    body(1) + body(-1) +
     // the hitch, where the doubled thread is drawn down onto the trinket
-    `<ellipse cx="${n(ex)}" cy="${n(ey)}" rx="${n(bw * 1.45)}" ry="${n(bw * 1.05)}" fill="${CORD}" stroke="${CORD_DK}" stroke-opacity="0.6" stroke-width="${n(bw * 0.42)}"/>` +
-    `<path d="M${n(ex - bw * 0.8)},${n(ey - bw * 0.25)} q${n(bw * 0.8)},${n(-bw * 0.5)} ${n(bw * 1.5)},0" fill="none" stroke="${CORD_LT}" stroke-opacity="0.75" stroke-width="${n(bw * 0.4)}" stroke-linecap="round"/>` +
+    `<ellipse cx="${n(ex)}" cy="${n(ey)}" rx="${n(bw * 1.45)}" ry="${n(bw * 1.05)}" fill="${CORD}" stroke="#998560" stroke-width="${n(bw * 0.42)}"/>` +
+    `<path d="M${n(ex - bw * 0.8)},${n(ey - bw * 0.25)} q${n(bw * 0.8)},${n(-bw * 0.5)} ${n(bw * 1.5)},0" fill="none" stroke="${CORD_LT}" stroke-width="${n(bw * 0.4)}" stroke-linecap="round"/>` +
     `<g${tint}>${c.svg}</g></g>`;
 }
 
@@ -116,6 +117,9 @@ export function braceletTrinketId(i, opts = {}) {
 }
 
 export const BRACELET_ROW_CAP = 13;
+// How tall the in-run strip's box is. It has to hold the lowest-hanging trinket with a little
+// paper under it: at 88 every trinket on the strip hung one to two units out of the bottom.
+const STRIP_H = 92;
 export const BRACELET_RESULT_ROWS = 3;
 
 // Pure geometry model for both the SVG and the developer audit. A live long run
@@ -189,7 +193,7 @@ export function braceletLayout(totalValue, activeRound = 0, filledValue = 0, com
   }
 
   const height = live
-    ? prefixOffset + (compact ? 88 : 132)
+    ? prefixOffset + (compact ? STRIP_H : 132)
     : prefixOffset + (rowCount - 1) * rowStep + 132;
   return {
     width: W, height, total, filled, live, compact,
@@ -205,6 +209,10 @@ export function braceletLayout(totalValue, activeRound = 0, filledValue = 0, com
 // from, lit by the same lamp as everything else on the cord (`u` is the strand's def prefix,
 // for the bone's shading). Nothing on it is mirrored: the sockets are two drawings and the jaw
 // sits a hair off centre. Drawn in a unit box and scaled by `r`; `sw` is the pen's width.
+// Where it goes in a bead's slot. The skull's own box is not centred on the point it is given
+// (the dome rises 1.1 of r above it and the jaw drops 1.0 below), so it is set down by the
+// difference and sized to a barrel's width: as wide as its neighbours, and level with them.
+const SKULL_R = 12.7, SKULL_DY = 0.62;
 export function skullBead(u, cx, cy, r, sw) {
   const w = Number(sw) || 1;
   const k = (v) => n(v / r);                       // a width in strand units, inside the scale(r)
@@ -212,19 +220,19 @@ export function skullBead(u, cx, cy, r, sw) {
   return `<g transform="translate(${n(cx)} ${n(cy)}) scale(${n(r)})" stroke-linejoin="round" stroke-linecap="round">` +
     `<path d="${head}" fill="#f3ece0"/>` +
     `<path d="${head}" fill="url(#${u}disc)" opacity="0.8"/>` +
-    // the hollow of each cheek, where the jaw begins
-    `<path d="M-0.86,0.24 C-0.7,0.5 -0.6,0.58 -0.5,0.62 M0.84,0.26 C0.7,0.5 0.6,0.58 0.49,0.63" fill="none" stroke="#8a7550" stroke-width="${k(1.1)}" opacity="0.4"/>` +
-    // the sockets, and the lower rim of each catching the lamp
-    `<ellipse cx="-0.4" cy="-0.15" rx="0.27" ry="0.31" fill="${PEN}" opacity="0.82" transform="rotate(-8 -0.4 -0.15)"/>` +
-    `<ellipse cx="0.39" cy="-0.17" rx="0.255" ry="0.3" fill="${PEN}" opacity="0.82" transform="rotate(10 0.39 -0.17)"/>` +
-    `<path d="M-0.6,0.02 C-0.5,0.17 -0.3,0.19 -0.2,0.06 M0.2,0.03 C0.3,0.16 0.49,0.15 0.58,0" fill="none" stroke="#fff" stroke-width="${k(0.7)}" opacity="0.55"/>` +
-    `<path d="M-0.01,0.1 C-0.1,0.2 -0.14,0.28 -0.13,0.33 C-0.08,0.36 -0.04,0.33 0,0.29 C0.04,0.34 0.09,0.36 0.13,0.32 C0.13,0.26 0.08,0.19 -0.01,0.1 Z" fill="${PEN}" opacity="0.8"/>` +
-    // the teeth, kept clear of the nose above them so the jaw doesn't read as one block
-    `<path d="M-0.25,0.56 L-0.26,0.93 M0,0.54 L-0.01,0.95 M0.24,0.56 L0.24,0.93" fill="none" stroke="${PEN}" stroke-width="${k(Math.max(0.6, w * 0.8))}" opacity="0.62"/>` +
-    `<path d="M-0.5,0.56 C-0.2,0.5 0.2,0.5 0.48,0.57" fill="none" stroke="${PEN}" stroke-width="${k(0.6)}" opacity="0.3"/>` +
+    // The sockets, the nose and the teeth, and nothing else. A curve under each socket turns
+    // them into closed, smiling eyes, and a shadow down each cheek joins the gum line into a
+    // grin, so the face keeps to the four marks a skull cannot be mistaken without.
+    `<ellipse cx="-0.4" cy="-0.15" rx="0.27" ry="0.31" fill="${BONE_DARK}" transform="rotate(-8 -0.4 -0.15)"/>` +
+    `<ellipse cx="0.39" cy="-0.17" rx="0.255" ry="0.3" fill="${BONE_DARK}" transform="rotate(10 0.39 -0.17)"/>` +
+    `<path d="M-0.01,0.1 C-0.1,0.2 -0.14,0.28 -0.13,0.33 C-0.08,0.36 -0.04,0.33 0,0.29 C0.04,0.34 0.09,0.36 0.13,0.32 C0.13,0.26 0.08,0.19 -0.01,0.1 Z" fill="${BONE_DARK}"/>` +
+    // the gum line, then the teeth over it, kept clear of the nose so the jaw doesn't read as
+    // one block
+    `<path d="M-0.43,0.55 C-0.15,0.53 0.15,0.54 0.41,0.56" fill="none" stroke="#b5b2aa" stroke-width="${k(0.6)}"/>` +
+    `<path d="M-0.25,0.56 L-0.26,0.93 M0,0.54 L-0.01,0.95 M0.24,0.56 L0.24,0.93" fill="none" stroke="#76746e" stroke-width="${k(Math.max(0.6, w * 0.8))}"/>` +
     // the lamp on the dome
     `<path d="M-0.62,-0.6 C-0.46,-0.82 -0.2,-0.94 0.06,-0.95" fill="none" stroke="#fff" stroke-width="${k(1.5)}" opacity="0.9"/>` +
-    `<path d="${head}" fill="none" stroke="${PEN}" stroke-opacity="0.72" stroke-width="${k(w * 1.15)}"/></g>`;
+    `<path d="${head}" fill="none" stroke="${BONE_LINE}" stroke-width="${k(w * 1.15)}"/></g>`;
 }
 
 // A standalone trinket glyph for the Mastery picker (no bead or thread). `tint` sets
@@ -243,7 +251,7 @@ export function beadPreviewSVG(finish, tint, i = 0) {
   const paint = beadPaint(tint);
   const fill = paint ? `url(#${u}paint)` : (typeof tint === "string" && tint) || "var(--bead)";
   const body = finish === "skull"
-    ? `<g class="b-skull-bead">${skullBead(u, 0, -1.8, 13.4, 1)}</g>`
+    ? `<g class="b-skull-bead">${skullBead(u, 0, SKULL_DY, SKULL_R, 1)}</g>`
     : ponyBead(0, 0, fill, 1, jitter(i, 1, 9), finish, u, i);
   return `<svg viewBox="-16 -17 32 34" class="bead-preview" aria-hidden="true" focusable="false">` +
     `<defs>${beadDefs(u, { finish, i })}${paint ? beadPaintDef(`${u}paint`, paint) : ""}</defs>${body}</svg>`;
@@ -263,6 +271,10 @@ const CORD_DK = "#7a6743", CORD_LT = "#fffcf0";
 // patch over a miss an Insurance shield took. Fixed rather than var(--ink) for the same reason
 // PEN is: it has to hold its meaning on the night page as well as the cream one.
 const MEND = "#9c3b2e";
+// The pen where it draws glass and bone: the same line, lighter, and SOLID. Anything translucent
+// that overlaps something else translucent, or straddles two surfaces, shows the overlap as a
+// third tone, so nothing on the strand that could overlap is drawn see-through.
+const GLASS_LINE = "#7c7870", BONE_LINE = "#63605a", BONE_DARK = "#4e4b45";
 
 // What the strand throws on the paper, in two parts: a tight dark line right under each thing,
 // which is what seats it on the page, and the wide soft fall of the lamp behind that. One soft
@@ -298,8 +310,9 @@ let BR_UID = 0;
    strand refers to them with <use>. */
 const HALF_W = 12, HALF_H = 14, END_P = 5.2, CROWN_Q = 3.0;
 // The pearl is not off the pony mould. It is a freshwater pearl: a little taller than it is
-// wide, and not quite an ellipse.
-const PEARL_W = 12.5, PEARL_H = 13.3, PEARL_N = 2.16;
+// wide, and not quite an ellipse. It is exactly as wide as a barrel, so it sits between its two
+// discs the way a barrel does and does not push over either of them.
+const PEARL_W = 12, PEARL_H = 12.9, PEARL_N = 2.16;
 const SIL_COUNT = 4;
 
 function radial(theta, inset, k, round = false) {
@@ -390,7 +403,10 @@ const BEAD_SILS = Array.from({ length: SIL_COUNT }, (_, k) => silhouette(k));
 const PEARL_SILS = Array.from({ length: SIL_COUNT }, (_, k) => silhouette(k, true));
 const BEAD_LINES = Array.from({ length: SIL_COUNT }, (_, k) => penLine(k));
 const PEARL_LINES = Array.from({ length: SIL_COUNT }, (_, k) => penLine(k, true));
-const DISC_LINE = boxLine(-2.2, -8, 4.4, 16, 2.1);
+// A spacer is a wafer: 3 wide in a 4-wide gap once its line is on, which is exactly the room two
+// barrels at one pitch leave between them. DISC_HALF is that half-width, line included.
+const DISC_HALF = 2;
+const DISC_LINE = boxLine(-1.5, -8, 3, 16, 1.4);
 const CUBE_LINE = boxLine(-12.5, -12.5, 25, 25, 4.6);
 // The window: the lamp's reflection lying along the crown, broken once the way a pane is. Three
 // cuts of it, a little longer or fatter or further round, dealt by the bead's place on the
@@ -413,7 +429,8 @@ const BEAD_ROOM = (() => {
 // what the paper sends back up into the underside
 const BEAD_BOUNCE = band(44, 124, 2.3, 1.15, 1.1);
 // the clear bead: light pooling at the far wall
-const BEAD_CAUSTIC = band(26, 104, 2.9, 1.5, 1.1);
+// (it starts below the bore's floor, so the two never cross)
+const BEAD_CAUSTIC = band(39, 106, 2.9, 1.5, 1.1);
 // the light a pearl lets back in along its far rim
 const PEARL_RIM = band(8, 96, 1.9, 1.7, 1.0, 11, true);
 
@@ -639,7 +656,7 @@ function ponyBead(x, y, fill, sc, rot, finish, u, idx) {
   // each bead's marks sit a hair differently on it
   const nudge = `transform="translate(${n(jitter(i, 21, 0.7))} ${n(jitter(i, 22, 0.5))}) rotate(${n(jitter(i, 23, 5))})"`;
   const form = use(sil, `fill="url(#${u}form)"`) + use(sil, `fill="url(#${u}ends)"`);
-  const line = (ink, o = 1) => use(`${u}ln${i % SIL_COUNT}`, `fill="${ink}" fill-rule="evenodd"` + (o < 1 ? ` fill-opacity="${o}"` : ""));
+  const line = (ink) => use(`${u}ln${i % SIL_COUNT}`, `fill="${ink}" fill-rule="evenodd"`);
 
   let body;
   if (finish === "sealed") {
@@ -687,14 +704,16 @@ function ponyBead(x, y, fill, sc, rot, finish, u, idx) {
       // edge on purpose. Stitches drawn across it, radiating, turn the patch into a mouth.
       body += `<g transform="rotate(-8)">` +
         `<path d="M-6.4,-5.6 C-2,-6.5 2.4,-6.3 6.3,-5.5 C6.9,-2 6.8,2 6.2,5.4 C2,6.3 -2.4,6.4 -6.3,5.6 C-6.9,2 -6.8,-2 -6.4,-5.6 Z" ` +
-          `fill="${MEND}" fill-opacity="0.92" stroke="${PEN}" stroke-opacity="0.55" stroke-width="0.6"/>` +
+          `fill="${MEND}" stroke="#63261d" stroke-width="0.6"/>` +
         // the cloth takes the lamp across its upper half, as the bead under it does
         `<path d="M-6.4,-5.6 C-2,-6.5 2.4,-6.3 6.3,-5.5 C6.7,-3.4 6.8,-1.4 6.7,0 C2,-1.2 -2,-1.3 -6.8,0 C-6.8,-2 -6.7,-3.8 -6.4,-5.6 Z" fill="#fff" opacity="0.14"/>` +
         `<path d="M-4.6,-3.9 C-1.6,-4.6 1.7,-4.5 4.6,-3.9 C5,-1.4 4.9,1.4 4.5,3.8 C1.5,4.5 -1.7,4.6 -4.6,4 C-5,1.4 -5,-1.4 -4.6,-3.9 Z" ` +
           `fill="none" stroke="#fbf1de" stroke-width="0.8" stroke-linecap="round" stroke-dasharray="1.7 1.5"/>` +
         `</g>`;
     }
-    body += line(PEN, 0.6);
+    // The line is a solid grey, not the pen at part strength. A see-through line laid half on
+    // the bead and half on the paper is two greys with a seam down the middle of it.
+    body += line(GLASS_LINE);
   } else if (finish === "matte") {
     body = use(sil, `fill="${fill}"`) +
       use(sil, `fill="${fill}" mask="url(#${u}mLit)" style="mix-blend-mode:screen" opacity="0.62"`) +
@@ -712,7 +731,7 @@ function ponyBead(x, y, fill, sc, rot, finish, u, idx) {
       use(ps, `fill="url(#${u}nacre)" style="mix-blend-mode:screen"`) +
       use(ps, `fill="url(#${u}orient)"`) +
       use(`${u}prim`, `fill="#fff" opacity="0.5"`) +
-      `<ellipse cx="-4.3" cy="-6.2" rx="2.3" ry="1.35" fill="#fff" opacity="0.97" transform="rotate(-32 -4.3 -6.2)"/>` +
+      `<ellipse cx="-4.1" cy="-6" rx="2.2" ry="1.3" fill="#fff" opacity="0.97" transform="rotate(-32 -4.1 -6)"/>` +
       use(`${u}pl${i % SIL_COUNT}`, `fill="${PEN}" fill-rule="evenodd"`);
   } else {
     body = use(sil, `fill="${fill}"`) +
@@ -729,12 +748,15 @@ function ponyBead(x, y, fill, sc, rot, finish, u, idx) {
 }
 
 // The spacer that stops thirteen barrels reading as one long tube: a clay disc seen edge on.
+// It fits the gap between two beads and no more, and every disc on a strand is drawn before
+// any bead, so where a bead leans into one the disc goes under it on both sides alike. Drawn
+// in the order they are strung, each disc lay over the bead before it and under the bead after.
 function heishi(u, x, y, sc, rot) {
-  const box = `x="-2.2" y="-8" width="4.4" height="16" rx="2.1"`;
+  const box = `x="-1.5" y="-8" width="3" height="16" rx="1.4"`;
   return `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(rot)}) scale(${n(sc)})">` +
     `<rect ${box} fill="${DISC}"/><rect ${box} fill="url(#${u}disc)"/>` +
     // the edge of a disc is a turned surface, so the lamp lies along it in one narrow line
-    `<path d="M-0.75,-5.6 C-0.95,-2 -0.9,2 -0.7,4.6" fill="none" stroke="#fff" stroke-width="0.7" stroke-linecap="round" opacity="0.8"/>` +
+    `<path d="M-0.5,-5.6 C-0.62,-2 -0.6,2 -0.45,4.4" fill="none" stroke="#fff" stroke-width="0.5" stroke-linecap="round" opacity="0.85"/>` +
     `<path d="${DISC_LINE}" fill="${PEN}" fill-rule="evenodd"/></g>`;
 }
 
@@ -786,57 +808,86 @@ function flattenPath(d) {
   return pts;
 }
 
-// Points along a flattened path every `step`, starting `lead` in, each with the way it is heading.
-function stepAlong(pts, step, lead) {
-  const out = [];
-  let want = lead, run = 0;
-  for (let i = 1; i < pts.length; i++) {
-    const [ax, ay] = pts[i - 1], [bx, by] = pts[i];
-    const len = Math.hypot(bx - ax, by - ay);
-    if (!len) continue;
-    const tx = (bx - ax) / len, ty = (by - ay) / len;
-    while (want <= run + len) {
-      const f = want - run;
-      out.push([ax + tx * f, ay + ty * f, tx, ty]);
-      want += step;
-    }
-    run += len;
-  }
-  return out;
-}
-
 const n1 = (v) => (+v).toFixed(1);
-// `over` is for a piece laid across cord already drawn (the loose end's loop): its shadow keeps
-// square ends, so it falls on the cord it crosses and not back along the cord it continues.
-// `covered` is where the cord cannot be seen, as [x, y, half-width] for each opaque bead on it.
-// Most of a strung cord is inside a bead, and its twist there is markup nobody will ever look
-// at, so the twist is left out wherever one of those sits over it.
-function cordStack(d, w = 3.6, over = false, covered = null) {
-  const h = w / 2, pitch = w * 0.58, lean = w * 0.46;
+const PLY = 0.58, PLY_LEAD = 0.6;            // a ply's length and the first groove's place, in cord widths and plies
+function runLength(flat) {
+  let total = 0;
+  for (let i = 1; i < flat.length; i++) total += Math.hypot(flat[i][0] - flat[i - 1][0], flat[i][1] - flat[i - 1][1]);
+  return total;
+}
+// Where the first groove of a piece that runs on from `d` has to fall for the twist to carry
+// straight across the join: one ply on from the last groove `d` laid down.
+function runOnLead(d, w) {
+  const pitch = w * PLY, past = (runLength(flattenPath(d)) - pitch * PLY_LEAD) % pitch;
+  return pitch - past;
+}
+// Options, all off unless given:
+//   over     a piece laid across cord already drawn (the loose end's loop). It has square ends
+//            all through, so neither it nor its shadow reaches back along the cord it
+//            continues and covers the twist there.
+//   lead     how far in the first groove falls. A piece that runs on from another takes
+//            runOnLead of that piece, so the twist keeps its step across the join.
+//   covered  where the cord cannot be seen, as [x, y, half-width] for each opaque bead on it.
+//            Most of a strung cord is inside a bead, and its twist there is markup nobody will
+//            ever look at, so the twist is left out wherever one of those sits over it.
+//   cut      a cord that simply ends (a knot's tail): square ends all through, for its cut face.
+//   runOn    "start", "end" or both in one string: that end carries straight on into another
+//            piece of the same cord. At any other end the twist stops a ply short, because a
+//            groove is drawn about its middle and one centred on the very end hangs half its
+//            length out past it.
+function cordStack(d, w = 3.6, o = {}) {
+  const h = w / 2, pitch = w * PLY, lean = w * 0.46;
+  const runOn = o.runOn || "", covered = o.covered;
   let grooves = "", glints = "";
-  const at = stepAlong(flattenPath(d), pitch, pitch * 0.6);
-  at.forEach(([x, y, tx, ty], k) => {
-    if (covered && covered.some(([cx, cy, hw]) => Math.abs(x - cx) < hw && Math.abs(y - cy) < 11)) return;
-    // across the cord, to the right of the way it runs
-    const nx = -ty, ny = tx;
-    const x0 = x - tx * lean - nx * h, y0 = y - ty * lean - ny * h;
-    const x3 = x + tx * lean + nx * h, y3 = y + ty * lean + ny * h;
-    grooves += `M${n1(x0)},${n1(y0)}L${n1(x3)},${n1(y3)}`;
+  const flat = flattenPath(d), total = runLength(flat);
+  const from = runOn.includes("start") ? 0 : lean * 1.1, to = runOn.includes("end") ? total : total - lean * 1.1;
+  // where the cord is, and which way it is heading, `at` along it
+  const cum = [0];
+  for (let i = 1; i < flat.length; i++) cum.push(cum[i - 1] + Math.hypot(flat[i][0] - flat[i - 1][0], flat[i][1] - flat[i - 1][1]));
+  const place = (at) => {
+    let lo = 1, hi = flat.length - 1;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (cum[mid] < at) lo = mid + 1; else hi = mid; }
+    const [ax, ay] = flat[lo - 1], [bx, by] = flat[lo], len = cum[lo] - cum[lo - 1] || 1;
+    const tx = (bx - ax) / len, ty = (by - ay) / len, f = at - cum[lo - 1];
+    return [ax + tx * f, ay + ty * f, tx, ty];
+  };
+  const gw = Math.max(0.28, w * 0.085), reach = h - gw / 2 - 0.1;
+  let k = 0;
+  for (let at = o.lead == null ? pitch * PLY_LEAD : o.lead; at <= total; at += pitch, k++) {
+    if (at < from || at > to) continue;
+    const [x, y, tx, ty] = place(at);
+    if (covered && covered.some(([cx, cy, hw]) => Math.abs(x - cx) < hw && Math.abs(y - cy) < 11)) continue;
+    // A groove runs from one edge, a little back, to the other, a little on. Each end is found
+    // where the cord actually is at that point and stops just short of its edge, round cap and
+    // all: laid out from the middle alone, the ends of it stand clear of the cord on the outside
+    // of any tight turn.
+    const [ax, ay, atx, aty] = place(Math.max(0, at - lean)), [bx, by, btx, bty] = place(Math.min(total, at + lean));
+    grooves += `M${n1(ax + aty * reach)},${n1(ay - atx * reach)}L${n1(bx - bty * reach)},${n1(by + btx * reach)}`;
+    if (at + pitch * 0.5 + w * 0.2 > to) continue;
     // the glint sits half a ply on, on whichever side of the cord faces the lamp
+    const [cx, cy, ctx, cty] = place(Math.min(total, at + pitch * 0.5));
+    const nx = -cty, ny = ctx;
     const up = Math.abs(ny) > 0.35 ? (ny < 0 ? 1 : -1) : (nx < 0 ? 1 : -1);
-    const gx = x + tx * pitch * 0.5 + nx * up * h * 0.44, gy = y + ty * pitch * 0.5 + ny * up * h * 0.44;
+    const gx = cx + nx * up * h * 0.44, gy = cy + ny * up * h * 0.44;
     // along the lay: the groove's own lean, so the glint lies on its ply and not across it
-    const lx = tx * lean + nx * h, ly = ty * lean + ny * h, ll = Math.hypot(lx, ly) || 1;
+    const lx = ctx * lean + nx * h, ly = cty * lean + ny * h, ll = Math.hypot(lx, ly) || 1;
     const q = (w * 0.13 * (k % 3 === 1 ? 0.7 : 1)) / ll;
     glints += `M${n1(gx - lx * q)},${n1(gy - ly * q)}L${n1(gx + lx * q)},${n1(gy + ly * q)}`;
-  });
+  }
+  const cap = o.cut || o.over ? ` style="stroke-linecap:butt"` : "";
   return `<path class="b-cord-under" d="${d}" stroke-width="${n(w + 1.1)}" transform="translate(0 ${n(w * 0.16)})"` +
-      ` stroke-linejoin="round"` + (over ? ` style="stroke-linecap:butt"` : "") + `/>` +
-    `<path class="b-cord" d="${d}" stroke-width="${n(w)}" stroke-linejoin="round"/>` +
-    `<path class="b-cord-mid" d="${d}" stroke-width="${n(w * 0.56)}" stroke-linejoin="round" transform="translate(${n(-w * 0.05)} ${n(-w * 0.16)})"/>` +
-    `<path d="${grooves}" fill="none" stroke="#6b5836" stroke-opacity="0.5" stroke-width="${n(Math.max(0.28, w * 0.085))}" stroke-linecap="round"/>` +
+      ` stroke-linejoin="round"` + (o.over || o.cut || runOn.includes("end") ? ` style="stroke-linecap:butt"` : "") + `/>` +
+    `<path class="b-cord" d="${d}" stroke-width="${n(w)}" stroke-linejoin="round"${cap}/>` +
+    `<path class="b-cord-mid" d="${d}" stroke-width="${n(w * 0.56)}" stroke-linejoin="round"${cap} transform="translate(${n(-w * 0.05)} ${n(-w * 0.16)})"/>` +
+    `<path d="${grooves}" fill="none" stroke="#6b5836" stroke-opacity="0.5" stroke-width="${n(gw)}" stroke-linecap="round"/>` +
     `<path d="${glints}" fill="none" stroke="${CORD_LT}" stroke-opacity="0.7" stroke-width="${n(Math.max(0.28, w * 0.13))}" stroke-linecap="round"/>`;
 }
+
+// How the tie sits after the last bead, in strand units before any scale. Measured, not eyed:
+// a cube is 26 across its line and stands five or six degrees off square, each the other way
+// from the last, so two at less than TIE_PITCH put one corner over the other; and a disc lies
+// TIE_DISC from a cube's centre to clear its leaning edge. BEAD_DISC is the same for a bead.
+const BEAD_DISC = 14.5, TIE_DISC = 15.3, TIE_PITCH = 28.8, KNOT_GAP = 8.5;
 
 // The knot the strand is tied off with, plus the tail nobody trimmed. `dir` is which way the
 // tail falls away from the beads. An overhand knot is the cord passing over itself, so that is
@@ -850,9 +901,9 @@ const KNOT_TURNS = {
 function tieKnot(x, y, dir) {
   const tail = `M${n(x + dir * 2.6)},${n(y + 1.8)} c${dir * 6},7 ${dir * 12},8.6 ${dir * 18.5},7.4`;
   const ex = x + dir * 21.1, ey = y + 9.2;
-  return cordStack(tail, 2.6) +
-    // the cut: the cord's own section, seen a little end on
-    `<ellipse cx="${n(ex)}" cy="${n(ey)}" rx="0.62" ry="1.28" fill="#a8905f" stroke="${CORD_DK}" stroke-width="0.35" ` +
+  return cordStack(tail, 2.6, { cut: true }) +
+    // the cut: the cord's own section, seen a little end on, and nothing of the cord beyond it
+    `<ellipse cx="${n(ex)}" cy="${n(ey)}" rx="0.6" ry="1.32" fill="#a8905f" stroke="${CORD_DK}" stroke-width="0.35" ` +
       `transform="rotate(${dir * -11} ${n(ex)} ${n(ey)})"/>` +
     `<g transform="translate(${n(x)} ${n(y)})">${KNOT_TURNS[dir > 0 ? "1" : "-1"].map((t) => cordStack(t, 3.1)).join("")}</g>`;
 }
@@ -941,7 +992,7 @@ function buildSingleRowBraceletSVG(results, activeRound, freshIndex, albums, opt
 
   const u = "br" + (++BR_UID);
   const W = 520, X0 = 46, XEND = 494;
-  const BH = compact ? 88 : 132;
+  const BH = compact ? STRIP_H : 132;
   const yMid = compact ? 38 : 44;
   // This path only draws thirteen pages or fewer. The scale still lets a non-standard short
   // run leave enough room for its tie without changing the familiar thirteen-page strand.
@@ -966,13 +1017,15 @@ function buildSingleRowBraceletSVG(results, activeRound, freshIndex, albums, opt
   // never stretched to fill the strip, and shortens rather than backing up under the beads
   // once the strand has nearly filled the page.
   const curlAt = Math.min(XEND - 44, lastX + PITCH * 0.95);
-  const curlW = Math.min(128, XEND - 8 - curlAt);
-  let tieX = 0, knotX = 0;
+  // the needle on the end of it is 43 long, and all of that has to stay inside the box
+  const curlW = Math.min(128, XEND - 20 - curlAt);
+  let tieX = 0, tieEnd = 0, knotX = 0;
   if (tie) {
-    tieX = lastX + PITCH * 0.9;
-    knotX = tieX + (tie.length - 1) * 27 * sc + 30;
+    tieX = lastX + (BEAD_DISC + TIE_DISC) * sc;
+    tieEnd = tieX + (tie.length - 1) * TIE_PITCH * sc;
+    knotX = tieEnd + (TIE_DISC + DISC_HALF) * sc + KNOT_GAP;
   }
-  const elEnd = live ? curlAt : knotX + 4;
+  const elEnd = live ? curlAt : knotX;
   let el = "";
   for (let k = 0; k <= 50; k++) {
     const x = X0 - 22 + ((elEnd - (X0 - 22)) * k) / 50;
@@ -989,6 +1042,7 @@ function buildSingleRowBraceletSVG(results, activeRound, freshIndex, albums, opt
   let paintDefs = "";              // defs for any bead painted in more than one colour
   const covered = [];              // where a bead hides the cord (see cordStack)
   const finishes = new Set();      // what is on this strand, so it carries only those defs
+  let discs = "";                  // every spacer, drawn under every bead (see heishi)
 
   // the knot the whole thing is strung off
   let svg = tieKnot(X0 - 22, yAt(X0 - 22), -1);
@@ -1013,7 +1067,7 @@ function buildSingleRowBraceletSVG(results, activeRound, freshIndex, albums, opt
     const rot = jitter(i, 1, 9);
     // the spacer disc that sits in the gap before this bead
     const gx = x - PITCH * 0.5;
-    if (i && (answered != null || i + 1 === activeRound)) svg += heishi(u, gx, yAt(gx), sc, jitter(i, 2, 10));
+    if (i && (answered != null || i + 1 === activeRound)) discs += heishi(u, gx, yAt(gx), sc, jitter(i, 2, 10));
 
     if (answered === true) {
       const tier = verseTiers[i];
@@ -1038,7 +1092,7 @@ function buildSingleRowBraceletSVG(results, activeRound, freshIndex, albums, opt
       // the page the run died on: a bone bead in place of the frosted one. Sized and nudged
       // to fill a bead's slot — skullBead hangs its jaw below the centre it is given, so a
       // skull placed on the bead's own centre floats high and reads as a charm, not a bead.
-      svg += `<g class="b-skull-bead">${skullBead(u, x, y - 1.8 * sc, 13.4 * sc, 1)}</g>`;
+      svg += `<g class="b-skull-bead">${skullBead(u, x, y + SKULL_DY * sc, SKULL_R * sc, 1)}</g>`;
     } else if (answered === false) {
       svg += ponyBead(x, y, fill, sc, rot, shieldSaved[i] ? "shielded" : "clear", u, i);
       finishes.add("clear");
@@ -1054,15 +1108,16 @@ function buildSingleRowBraceletSVG(results, activeRound, freshIndex, albums, opt
   // ---- the tie beads ----
   // They only exist once the run is over: the bracelet is unfinished until the run is.
   if (tie) {
-    const sx = tieX - PITCH * 0.42;
-    svg += heishi(u, sx, yAt(sx), sc, 5);
+    const sx = tieX - TIE_DISC * sc;
+    discs += heishi(u, sx, yAt(sx), sc, 5);
     tie.forEach((ch, k) => {
-      const x = tieX + k * 27 * sc;
+      const x = tieX + k * TIE_PITCH * sc;
       svg += alphaCube(u, x, yAt(x), ch, sc, k % 2 ? 5.5 : -6);
       covered.push([x, yAt(x), 10.5 * sc]);
     });
-    const ex = tieX + (tie.length - 1) * 27 * sc + 17 * sc;
-    svg += heishi(u, ex, yAt(ex), sc, -4) + tieKnot(knotX, yAt(knotX), 1);
+    const ex = tieEnd + TIE_DISC * sc;
+    discs += heishi(u, ex, yAt(ex), sc, -4);
+    svg += tieKnot(knotX, yAt(knotX), 1);
   } else {
     // still on the needle: the beading needle, threaded, waiting for the next page
     svg += beadingNeedle(tipX - 2, tipY + 0.5, -12);
@@ -1071,8 +1126,8 @@ function buildSingleRowBraceletSVG(results, activeRound, freshIndex, albums, opt
   return `<svg viewBox="0 0 ${W} ${BH}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">` +
     `<defs>${beadDefs(u, null, finishes)}${paintDefs}<filter id="${u}drop" x="-10%" y="-30%" width="120%" height="185%">` +
     `${STRAND_SHADOW}</filter></defs>` +
-    `<g filter="url(#${u}drop)"><g class="b-strand">${cordStack(el, 3.6, false, covered)}` +
-    `${curlOver ? cordStack(curlOver, 3.6, true) : ""}${svg}</g></g></svg>`;
+    `<g filter="url(#${u}drop)"><g class="b-strand">${cordStack(el, 3.6, { covered, runOn: curlOver ? "end" : "" })}` +
+    `${curlOver ? cordStack(curlOver, 3.6, { over: true, runOn: "start", lead: runOnLead(el, 3.6) }) : ""}${discs}${svg}</g></g></svg>`;
 }
 
 // Long and sealed strands use the readable geometry model above. The ordinary
@@ -1099,9 +1154,12 @@ function buildCoiledBraceletSVG(results, activeRound, freshIndex, albums, opts =
     : String(opts.tieText != null ? opts.tieText
       : opts.letterBead === false ? total : TOTAL_ROUNDS).split(""));
   const tieSc = tie ? Math.max(0.58, Math.min(1, 2.6 / Math.max(1, tie.length))) : 1;
-  const tiePitch = 27 * tieSc;
-  const tieX = tie ? lastSlot.x + layout.pitch * 0.9 : 0;
-  const knotX = tie ? tieX + (tie.length - 1) * tiePitch + 30 * tieSc : 0;
+  const tiePitch = TIE_PITCH * tieSc;
+  // the beads keep their size on a long strand and only the tie shrinks, so the disc between
+  // them stays full size and the first cube stands off it by its own, smaller, half-width
+  const tieX = tie ? lastSlot.x + BEAD_DISC + DISC_HALF + (TIE_DISC - DISC_HALF) * tieSc : 0;
+  const tieEnd = tie ? tieX + (tie.length - 1) * tiePitch : 0;
+  const knotX = tie ? tieEnd + (TIE_DISC + DISC_HALF) * tieSc + KNOT_GAP : 0;
 
   let prefixLabel = "";
   if (layout.omitted > 0) {
@@ -1119,18 +1177,25 @@ function buildCoiledBraceletSVG(results, activeRound, freshIndex, albums, opts =
   // then let it fall into the first visible row just as the row-to-row turns do below.
   // Keeping it inside .b-strand also means finished-result centring moves the join and
   // the visible bracelet together instead of opening a hairline gap between them.
-  const prefixCord = layout.omitted > 0
-    ? `<g class="b-prefix-cord">${cordStack(
-      `M37 12 C31 8 23 13 29 18 C36 24 48 21 43 13 C38 5 25 5 18 14 ` +
-      `C10 27 11 44 16 54 C18 60 21 64 ${n(startKnotX)},${n(startKnotY)}`,
-      2.5,
-    )}</g>`
-    : "";
+  // It is the SAME cord, so it is the same path: the strand's cord simply starts here, at the
+  // middle of the coil, and no join exists to show. (As a thinner piece of its own it stepped
+  // out to full width where the two met, and came into the row at a corner.) It winds out from
+  // its centre a turn and a half, leaves the coil heading straight down the left, and comes
+  // round into the row level.
+  let prefixPath = "";
+  if (layout.omitted > 0) {
+    const cx = 30, cy = 14.6, turns = 1.5, N = 40;
+    for (let k = 0; k <= N; k++) {
+      const t = k / N, r = 3.7 + (10 - 3.7) * t, a = Math.PI * (1 + 2 * turns * (1 - t));
+      prefixPath += (k ? "L" : "M") + n(cx + r * Math.cos(a)) + "," + n(cy + r * Math.sin(a));
+    }
+    prefixPath += `C${n(cx - 10)},${n(cy + 30)} ${n(startKnotX - 21)},${n(startKnotY)} ${n(startKnotX)},${n(startKnotY)}`;
+  }
 
   if (live) {
     const curlAt = Math.min(XEND - 44, lastSlot.x + layout.pitch * 0.95);
-    const curlW = Math.max(0, Math.min(128, XEND - 8 - curlAt));
-    cord = `M${n(startKnotX)},${n(startKnotY)}`;
+    const curlW = Math.max(0, Math.min(128, XEND - 20 - curlAt));
+    cord = prefixPath || `M${n(startKnotX)},${n(startKnotY)}`;
     for (let k = 1; k <= 40; k++) {
       const x = startKnotX + ((curlAt - startKnotX) * k) / 40;
       cord += `L${n(x)},${n(yAt(x, firstRow))}`;
@@ -1142,11 +1207,11 @@ function buildCoiledBraceletSVG(results, activeRound, freshIndex, albums, opts =
     tipX = curlAt + curlW;
     tipY = y + 3;
   } else {
-    cord = `M${n(startKnotX)},${n(startKnotY)}`;
+    cord = prefixPath || `M${n(startKnotX)},${n(startKnotY)}`;
     layout.rows.forEach((row, r) => {
       const fromX = row.startX - row.dir * 22;
       const final = r === layout.rows.length - 1;
-      const toX = final ? knotX + 4 : row.endX + row.dir * 22;
+      const toX = final ? knotX : row.endX + row.dir * 22;
       for (let k = 1; k <= 28; k++) {
         const x = fromX + ((toX - fromX) * k) / 28;
         cord += `L${n(x)},${n(yAt(x, row))}`;
@@ -1172,6 +1237,7 @@ function buildCoiledBraceletSVG(results, activeRound, freshIndex, albums, opts =
   // sprouting a second loose tail at the join.
   const covered = [];              // where a bead hides the cord (see cordStack)
   const finishes = new Set();      // what is on this strand, so it carries only those defs
+  let discs = "";                  // every spacer, drawn under every bead (see heishi)
   let svg = layout.omitted > 0 ? "" : tieKnot(startKnotX, startKnotY, -firstRow.dir);
 
   for (const slot of layout.slots) {
@@ -1188,7 +1254,7 @@ function buildCoiledBraceletSVG(results, activeRound, freshIndex, albums, opts =
     const rot = jitter(i, 1, 9);
     const gx = x - slot.dir * layout.pitch * 0.5;
     if (slot.col > 0 && (sealed || answered != null || i + 1 === activeRound)) {
-      svg += heishi(u, gx, yAt(gx, row), 1, jitter(i, 2, 10));
+      discs += heishi(u, gx, yAt(gx, row), 1, jitter(i, 2, 10));
     }
 
     const finish = braceletFinish(answered, i, opts);
@@ -1206,7 +1272,7 @@ function buildCoiledBraceletSVG(results, activeRound, freshIndex, albums, opts =
       svg += trinketDangle(id, x, hy, hy + drop, cr, i, fresh ? " fresh" : "", delay, tint) +
         ponyBead(x, y, fill, 1, rot, finish, u, i);
     } else if (finish === "skull") {
-      svg += `<g class="b-skull-bead">${skullBead(u, x, y - 1.8, 13.4, 1)}</g>`;
+      svg += `<g class="b-skull-bead">${skullBead(u, x, y + SKULL_DY, SKULL_R, 1)}</g>`;
     } else if (finish === "clear" || finish === "shielded") {
       svg += ponyBead(x, y, fill, 1, rot, finish, u, i);
     } else if (i + 1 === activeRound) {
@@ -1216,15 +1282,16 @@ function buildCoiledBraceletSVG(results, activeRound, freshIndex, albums, opts =
   }
 
   if (tie) {
-    const sx = tieX - layout.pitch * 0.42;
-    svg += heishi(u, sx, yAt(sx, lastRow), 1, 5);
+    const sx = lastSlot.x + BEAD_DISC;
+    discs += heishi(u, sx, yAt(sx, lastRow), 1, 5);
     tie.forEach((ch, k) => {
       const x = tieX + k * tiePitch;
       svg += alphaCube(u, x, yAt(x, lastRow), ch, tieSc, k % 2 ? 5.5 : -6);
       covered.push([x, yAt(x, lastRow), 10.5 * tieSc]);
     });
-    const ex = tieX + (tie.length - 1) * tiePitch + 17 * tieSc;
-    svg += heishi(u, ex, yAt(ex, lastRow), tieSc, -4) + tieKnot(knotX, yAt(knotX, lastRow), 1);
+    const ex = tieEnd + TIE_DISC * tieSc;
+    discs += heishi(u, ex, yAt(ex, lastRow), tieSc, -4);
+    svg += tieKnot(knotX, yAt(knotX, lastRow), 1);
   } else {
     svg += beadingNeedle(tipX - 2, tipY + 0.5, -12);
   }
@@ -1234,8 +1301,9 @@ function buildCoiledBraceletSVG(results, activeRound, freshIndex, albums, opts =
     `data-visible-start="${layout.visibleStart}" data-visible-count="${layout.visibleCount}">` +
     `<defs>${beadDefs(u, null, finishes)}${paintDefs}<filter id="${u}drop" x="-15%" y="-18%" width="130%" height="145%">` +
     `${STRAND_SHADOW}</filter></defs>` +
-    `<g filter="url(#${u}drop)">${prefixLabel}<g class="b-strand">${prefixCord}${cordStack(cord, 3.6, false, covered)}` +
-    `${curlOver ? cordStack(curlOver, 3.6, true) : ""}${svg}</g></g></svg>`;
+    `<g filter="url(#${u}drop)">${prefixLabel}<g class="b-strand">` +
+    `${cordStack(cord, 3.6, { covered, runOn: curlOver ? "end" : "" })}` +
+    `${curlOver ? cordStack(curlOver, 3.6, { over: true, runOn: "start", lead: runOnLead(cord, 3.6) }) : ""}${discs}${svg}</g></g></svg>`;
 }
 
 // A finished strand is drawn from a fixed layout centre, but what lands on the paper is
@@ -1290,10 +1358,11 @@ export function streakStrandSVG(inks, { over = false } = {}) {
   }
   let paintDefs = "";
   const covered = [];
+  let discs = "";
   let s = over ? "" : tieKnot(L, yAt(L), -1);
   inks.forEach((ink, i) => {
     const x = i * P, y = yAt(x), rot = jitter(i, 1, 9);
-    if (i) s += heishi(u, x - P / 2, yAt(x - P / 2), 1, jitter(i, 2, 10));
+    if (i) discs += heishi(u, x - P / 2, yAt(x - P / 2), 1, jitter(i, 2, 10));
     if (ink === SEALED_STREAK_BEAD || ink) covered.push([x, y, 10]);
     if (ink === SEALED_STREAK_BEAD) { s += ponyBead(x, y, "var(--paper-edge)", 1, rot, "sealed", u, i); return; }
     const paint = beadPaint(ink);
@@ -1309,7 +1378,14 @@ export function streakStrandSVG(inks, { over = false } = {}) {
     `<defs>${beadDefs(u, null, new Set(["gloss", "clear", "sealed"]))}${paintDefs}<filter id="${u}drop" x="-10%" y="-30%" width="120%" height="185%">` +
     `<feDropShadow dx="0.4" dy="0.8" stdDeviation="0.45" flood-color="${PEN}" flood-opacity="0.24"/>` +
     `<feDropShadow dx="1.1" dy="2.5" stdDeviation="1.7" flood-color="${PEN}" flood-opacity="0.19"/></filter></defs>` +
-    `<g filter="url(#${u}drop)">${cordStack(d, 3.6, false, covered)}${s}</g></svg>`;
+    // A streak longer than the strand shows has no left knot: the cord goes on back the way it
+    // came. It fades out as it leaves, over the first of the box, so it neither stops in a
+    // round end nor hangs out of the left edge.
+    (over ? `<linearGradient id="${u}gOff" gradientUnits="userSpaceOnUse" x1="${n(x0)}" y1="0" x2="${n(x0 + 20)}" y2="0">` +
+      `<stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff"/></linearGradient>` +
+      `<mask id="${u}mOff" maskUnits="userSpaceOnUse" x="${n(x0)}" y="${y0 - 20}" width="${n(w + 40)}" height="${h + 40}">` +
+      `<rect x="${n(x0)}" y="${y0 - 20}" width="${n(w + 40)}" height="${h + 40}" fill="url(#${u}gOff)"/></mask>` : "") +
+    `<g${over ? ` mask="url(#${u}mOff)"` : ""}><g filter="url(#${u}drop)">${cordStack(d, 3.6, { covered })}${discs}${s}</g></g></svg>`;
 }
 
 export function buildBraceletSVG(results, activeRound, freshIndex, albums, opts = {}) {
