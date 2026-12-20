@@ -16801,7 +16801,7 @@ function trailingCorrect() {
 
 /* Resolved in order, first match wins. Each `words` array is the press's own lines: one word
    per line on a phone, where the slab has to stack to clear the label beside it. `tip` is the
-   stamp's spoken label, what it was pressed for, stated as the test's own condition so the two
+   stamp's spoken label and the note a tap writes, what it was pressed for, stated as the test's own condition so the two
    cannot drift into describing different feats. */
 const RUN_STORIES = [
   // A full run, every page landed, nothing crossed out and nothing asked for. The page count
@@ -16857,7 +16857,7 @@ function renderRunStamp() {
   const story = runStory();
   if (!story) return null;
   const el = document.createElement("div");
-  // A glossary word like any other: dotted, and a tap writes what the three stamps mean.
+  // Dotted like a glossary word, but a tap explains only the stamp on this page (openGlossNote).
   el.className = "run-stamp gloss-term gloss-word";
   el.dataset.story = story.id;
   el.dataset.gloss = "run-stamp";
@@ -36087,7 +36087,11 @@ function openGlossNote(term, viaKey = false) {
   const slug = term.dataset.gloss, g = GLOSSARY_BY_SLUG[slug];
   if (!g) return;
   const sk = SKILL_BY_ID[term.dataset.glossSkill];
-  const head = sk ? sk.name : g.term, body = sk ? sk.blurb : glossaryDefn(slug);
+  // A run stamp's note says what that one stamp was pressed for and stops: no list of the other
+  // stamps, and no door to the glossary row that has it.
+  const story = RUN_STORIES.find((s) => s.id === term.dataset.story);
+  const head = story ? story.words.join(" ") : sk ? sk.name : g.term;
+  const body = story ? story.tip + "." : sk ? sk.blurb : glossaryDefn(slug);
   if (glossNoteFor === term) { closeGlossNote(); return; }
   closeGlossNote();
   // A note on a verdict is reading like any other there, and turning the page would take it away.
@@ -36101,7 +36105,7 @@ function openGlossNote(term, viaKey = false) {
     // No door to a row the glossary is still hiding (the dark side before any challenge is beaten).
     // Nor out of a live run (the first verse bonus's note sits on the game page): the glossary
     // would turn over a page whose clock keeps running underneath it.
-    (glossaryMet(g) && !glossRunLive() ? `<button type="button" class="gloss-note-more" data-gloss-more="${g.slug}">more in the glossary` +
+    (!story && glossaryMet(g) && !glossRunLive() ? `<button type="button" class="gloss-note-more" data-gloss-more="${g.slug}">more in the glossary` +
     `<svg viewBox="0 0 20 10" aria-hidden="true"><use href="#back-arrow"/></svg></button>` : "");
   document.body.append(n);
   const vw = document.documentElement.clientWidth, vh = window.innerHeight;
