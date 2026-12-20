@@ -35,16 +35,27 @@ const trinketOf = (id) => {
 // Every bead's trinket hangs a few degrees off plumb, each bead its own way.
 const TRINKET_TILT = [-3.5, 2.5, -1.5, 4, -2.5, 1.5, -4, 3, -1, 2, -3, 1, 3.5];
 
-// One dangle: the bracelet's own elastic looped round the cord under the bead and run down
-// through the trinket's punched hole. (x, ry) is the loop; cy is where the trinket centres.
-function trinketDangle(id, x, ry, cy, r, i, cls, delay, tint) {
+// One dangle: a length of fine thread doubled through the trinket's punched hole and drawn
+// tight, its two ends gone up behind the bead to the cord. So what shows is two strands, a
+// thread's width apart where they come out from under the bead and closing to the hitch that
+// sits on the trinket's top edge, and it is drawn BEFORE its bead so the bead covers where they
+// go. A ring under the bead with a stick hanging off it, which is what this used to be, is a
+// lollipop. (x, ty) is the bead's lower edge on the cord's line; cy is where the trinket centres.
+function trinketDangle(id, x, ty, cy, r, i, cls, delay, tint) {
   const c = hangTrinket(id, x, cy, r, TRINKET_TILT[i % 13]);
-  const [ex, ey] = c.end, lr = 2.1, top = n(ry + lr);
-  return `<g class="trinket-dangle${cls}"${delay}>` +
-    `<circle cx="${n(x)}" cy="${n(ry)}" r="${lr}" fill="none" stroke="#7a6743" stroke-opacity="0.5" stroke-width="1.5"/>` +
-    `<circle cx="${n(x)}" cy="${n(ry)}" r="${lr}" fill="none" stroke="#c8b28c" stroke-width="0.9"/>` +
-    `<path d="M${n(x)},${top} L${n(ex)},${n(ey)}" stroke="#7a6743" stroke-opacity="0.45" stroke-width="1.5" stroke-linecap="round"/>` +
-    `<path d="M${n(x)},${top} L${n(ex)},${n(ey)}" stroke="#c8b28c" stroke-width="0.85" stroke-linecap="round"/>` +
+  const [ex, ey] = c.end;
+  const top = ty - 5;
+  // the same thread the trinket draws through its own hole, so the two meet without a step
+  const uw = Math.max(1.1, 0.15 * r) * 0.9, bw = Math.max(0.65, 0.085 * r) * 0.92;
+  const apart = bw * 1.25;
+  const run = (side) => `M${n(x + side * apart)},${n(top)} L${n(ex + side * bw * 0.2)},${n(ey)}`;
+  const strand = (side) =>
+    `<path d="${run(side)}" fill="none" stroke="${CORD_DK}" stroke-opacity="0.5" stroke-width="${n(uw)}" stroke-linecap="round"/>` +
+    `<path d="${run(side)}" fill="none" stroke="${side < 0 ? "#d9c9a4" : CORD}" stroke-width="${n(bw)}" stroke-linecap="round"/>`;
+  return `<g class="trinket-dangle${cls}"${delay}>` + strand(1) + strand(-1) +
+    // the hitch, where the doubled thread is drawn down onto the trinket
+    `<ellipse cx="${n(ex)}" cy="${n(ey)}" rx="${n(bw * 1.45)}" ry="${n(bw * 1.05)}" fill="${CORD}" stroke="${CORD_DK}" stroke-opacity="0.6" stroke-width="${n(bw * 0.42)}"/>` +
+    `<path d="M${n(ex - bw * 0.8)},${n(ey - bw * 0.25)} q${n(bw * 0.8)},${n(-bw * 0.5)} ${n(bw * 1.5)},0" fill="none" stroke="${CORD_LT}" stroke-opacity="0.75" stroke-width="${n(bw * 0.4)}" stroke-linecap="round"/>` +
     `<g${tint}>${c.svg}</g></g>`;
 }
 
@@ -253,6 +264,12 @@ const CORD_DK = "#7a6743", CORD_LT = "#fffcf0";
 // PEN is: it has to hold its meaning on the night page as well as the cream one.
 const MEND = "#9c3b2e";
 
+// What the strand throws on the paper, in two parts: a tight dark line right under each thing,
+// which is what seats it on the page, and the wide soft fall of the lamp behind that. One soft
+// shadow alone leaves everything floating a finger above the paper.
+const STRAND_SHADOW = `<feDropShadow dx="0.5" dy="1.1" stdDeviation="0.6" flood-color="${PEN}" flood-opacity="0.25"/>` +
+  `<feDropShadow dx="1.5" dy="3.7" stdDeviation="2.5" flood-color="${PEN}" flood-opacity="0.2"/>`;
+
 const n = (v) => (+v).toFixed(2);
 
 // Stable per-bead wobble. Seeded from the bead's index and nothing else, because the strand
@@ -343,11 +360,46 @@ function band(d0, d1, inset, thick, lean = 1, M = 11, round = false) {
   return closedPath(out.concat(inn.reverse().slice(1, -1)));
 }
 
+// The pen line round a bead is not one weight all the way round. It is a filled shape, the
+// moulding a little outside itself with a slightly smaller one cut out of it up and to the
+// left, so the line is fine where the lamp is and heavy on the side in shadow: about 0.65 at
+// the top left and 1.45 at the bottom right. One weight all round is what a sticker's die
+// line is.
+const LINE_OUT = 0.55, LINE_IN = 0.5, LINE_DX = -0.26, LINE_DY = -0.3;
+function penLine(k, round = false) {
+  const N = round ? 16 : 22, outer = [], inner = [];
+  for (let i = 0; i < N; i++) {
+    const th = (i / N) * 2 * Math.PI, kk = k * (round ? 1.6 : 1);
+    outer.push(radial(th, -LINE_OUT, kk, round));
+    const [x, y] = radial(th, LINE_IN, kk, round);
+    inner.push([x + LINE_DX, y + LINE_DY]);
+  }
+  return closedPath(outer) + closedPath(inner);
+}
+// The same line round a rounded box (a spacer disc, an alphabet cube).
+function boxLine(x, y, w, h, r) {
+  const rr = (X, Y, W, H, R) => `M${n(X + R)},${n(Y)}H${n(X + W - R)}A${n(R)},${n(R)} 0 0 1 ${n(X + W)},${n(Y + R)}` +
+    `V${n(Y + H - R)}A${n(R)},${n(R)} 0 0 1 ${n(X + W - R)},${n(Y + H)}H${n(X + R)}A${n(R)},${n(R)} 0 0 1 ${n(X)},${n(Y + H - R)}` +
+    `V${n(Y + R)}A${n(R)},${n(R)} 0 0 1 ${n(X + R)},${n(Y)}Z`;
+  const o = 0.5, i = 0.42;
+  return rr(x - o, y - o, w + 2 * o, h + 2 * o, r + o) +
+    rr(x + i - 0.2, y + i - 0.24, w - 2 * i, h - 2 * i, Math.max(0.2, r - i));
+}
+
 const BEAD_SILS = Array.from({ length: SIL_COUNT }, (_, k) => silhouette(k));
 const PEARL_SILS = Array.from({ length: SIL_COUNT }, (_, k) => silhouette(k, true));
-// the window: the lamp's reflection lying along the crown, broken once the way a pane is
-const BEAD_WINDOW = band(219, 289, 3.5, 2.35, 0.92);
-const BEAD_WINDOW_END = band(296, 310, 3.55, 1.7, 1.0, 6);
+const BEAD_LINES = Array.from({ length: SIL_COUNT }, (_, k) => penLine(k));
+const PEARL_LINES = Array.from({ length: SIL_COUNT }, (_, k) => penLine(k, true));
+const DISC_LINE = boxLine(-2.2, -8, 4.4, 16, 2.1);
+const CUBE_LINE = boxLine(-12.5, -12.5, 25, 25, 4.6);
+// The window: the lamp's reflection lying along the crown, broken once the way a pane is. Three
+// cuts of it, a little longer or fatter or further round, dealt by the bead's place on the
+// strand, because the same mark on thirteen beads in a row is a rubber stamp.
+const BEAD_WINDOWS = [
+  band(219, 289, 3.5, 2.35, 0.92) + band(296, 310, 3.55, 1.7, 1.0, 6),
+  band(224, 284, 3.45, 2.6, 0.86) + band(291.5, 304, 3.5, 1.85, 1.0, 6),
+  band(215, 291, 3.6, 2.1, 1.0) + band(298.5, 313, 3.6, 1.55, 1.0, 6),
+];
 // The room, reflected: everything above the horizon of a shiny barrel is a shade lighter. Its
 // top edge runs just inside the moulding and its lower edge is the horizon, sagging the way a
 // straight line does when a barrel bends it.
@@ -409,17 +461,20 @@ const BEAD_DEF_NEEDS = {
   skull: ["bone"],
 };
 
-// `one` is { finish, i } for a single bead; left out, every def a strand can ask for.
-function beadDefs(u, one) {
+// `one` is { finish, i } for a single bead. A strand passes `used`, the set of finishes it
+// actually strung, and gets those plus the bone and the cube its discs and tie are made of.
+function beadDefs(u, one, used) {
   const W = "#fff";
-  const want = one ? (BEAD_DEF_NEEDS[one.finish] || BEAD_DEF_NEEDS.gloss) : null;
+  const want = one ? (BEAD_DEF_NEEDS[one.finish] || BEAD_DEF_NEEDS.gloss)
+    : used ? ["bone", "cube"].concat(...[...used].map((f) => BEAD_DEF_NEEDS[f] || [])) : null;
   const has = (key) => !want || want.includes(key);
   const pull = one ? Math.abs(one.i | 0) % SIL_COUNT : -1;
+  const cut = one ? Math.abs(one.i | 0) % BEAD_WINDOWS.length : -1;
   const sils = (list, tag) => list.map((p, k) => (pull < 0 || k === pull) ? `<path id="${u}${tag}${k}" d="${p}"/>` : "").join("");
   let d = "";
 
-  if (has("barrel")) d += sils(BEAD_SILS, "s");
-  if (has("window")) d += `<path id="${u}win" d="${BEAD_WINDOW}"/><path id="${u}wend" d="${BEAD_WINDOW_END}"/>`;
+  if (has("barrel")) d += sils(BEAD_SILS, "s") + sils(BEAD_LINES, "ln");
+  if (has("window")) d += BEAD_WINDOWS.map((p, k) => (!one || k === cut) ? `<path id="${u}win${k}" d="${p}"/>` : "").join("");
   if (has("room")) d += `<path id="${u}room" d="${BEAD_ROOM}"/>`;
   if (has("bounce")) d += `<path id="${u}bnc" d="${BEAD_BOUNCE}"/>`;
   if (has("caustic")) d += `<path id="${u}cau" d="${BEAD_CAUSTIC}"/>`;
@@ -443,15 +498,14 @@ function beadDefs(u, one) {
     `<linearGradient id="${u}ends" x1="0" y1="0.5" x2="1" y2="0.5">` +
       ramp(PEN, [[0, 0.2], [0.25, 0], [0.74, 0], [1, 0.24]]) + `</linearGradient>`;
 
-  // matte: the one wide lobe a sanded surface makes of the lamp, and the haze at its edge
-  if (has("matte")) d += `<radialGradient id="${u}soft">` + gstop(0, W, 0.34) + gstop(0.5, W, 0.16) + gstop(1, W, 0) + `</radialGradient>` +
-    `<radialGradient id="${u}haze" cx="0.5" cy="0.52" r="0.72">` + ramp(W, [[0.5, 0], [1, 0.26]]) + `</radialGradient>`;
+  // matte: the haze a sanded surface carries where it turns away from you
+  if (has("matte")) d += `<radialGradient id="${u}haze" cx="0.5" cy="0.5" r="0.74">` + ramp(W, [[0.42, 0], [1, 0.2]]) + `</radialGradient>`;
 
   // Pearl. Lustre is not a window but a point: the glow round it, the ring of shadow a sphere
   // carries opposite the lamp (a mask, for the pearl's own paint), and between them the rose,
   // the green and the little gold a nacre throws. The colours are screened on, so they add
   // light of their own hue to whatever album the pearl is and never grey it.
-  if (has("pearl")) d += sils(PEARL_SILS, "p") + `<path id="${u}prim" d="${PEARL_RIM}"/>` +
+  if (has("pearl")) d += sils(PEARL_SILS, "p") + sils(PEARL_LINES, "pl") + `<path id="${u}prim" d="${PEARL_RIM}"/>` +
     `<radialGradient id="${u}orient" cx="0.34" cy="0.28" r="0.44" fx="0.32" fy="0.26">` +
       ramp(W, [[0, 0.66], [0.3, 0.36], [1, 0]]) + `</radialGradient>` +
     `<radialGradient id="${u}gRing" cx="0.36" cy="0.30" r="0.80">` +
@@ -580,11 +634,12 @@ function wedgePattern(id, cols) {
 //   sealed    the hidden Daily. A letter folded round the bead and closed with wax.
 function ponyBead(x, y, fill, sc, rot, finish, u, idx) {
   const i = Math.abs(idx | 0);
-  const sil = `${u}s${i % SIL_COUNT}`;
+  const sil = `${u}s${i % SIL_COUNT}`, win = `${u}win${i % BEAD_WINDOWS.length}`;
   const use = (id, attrs) => `<use href="#${id}" ${attrs}/>`;
   // each bead's marks sit a hair differently on it
   const nudge = `transform="translate(${n(jitter(i, 21, 0.7))} ${n(jitter(i, 22, 0.5))}) rotate(${n(jitter(i, 23, 5))})"`;
   const form = use(sil, `fill="url(#${u}form)"`) + use(sil, `fill="url(#${u}ends)"`);
+  const line = (ink, o = 1) => use(`${u}ln${i % SIL_COUNT}`, `fill="${ink}" fill-rule="evenodd"` + (o < 1 ? ` fill-opacity="${o}"` : ""));
 
   let body;
   if (finish === "sealed") {
@@ -599,7 +654,7 @@ function ponyBead(x, y, fill, sc, rot, finish, u, idx) {
       // the wax, pressed a little out of round, and the lamp on it
       `<path d="M-2.5,2.2 C-2.9,0.2 -1.2,-1.1 0.5,-0.9 C2.3,-0.8 3.4,0.7 3,2.5 C2.7,4.3 1,5.3 -0.6,4.9 C-1.8,4.6 -2.4,3.5 -2.5,2.2 Z" fill="#a3302c" stroke="#5e1512" stroke-width="0.5"/>` +
       `<path d="M-1.4,0.9 C-0.8,0.2 0.2,-0.1 1.1,0.2" fill="none" stroke="#fff" stroke-width="0.6" opacity="0.6" stroke-linecap="round"/>` +
-      use(sil, `fill="none" stroke="var(--ink-soft)" stroke-width="1.15"`);
+      line("var(--ink-soft)");
   } else if (finish === "clear" || finish === "shielded") {
     // The tint is the album of the song the player actually NAMED on this page, which the run
     // records even for a wrong answer. It is deliberately faint and must stay that way: the
@@ -619,7 +674,7 @@ function ponyBead(x, y, fill, sc, rot, finish, u, idx) {
       `<path d="M-11.1,4.7 C-5,5.6 5,5.6 11.1,4.7" fill="none" stroke="#fff" stroke-width="0.8" opacity="0.62"/>` +
       use(sil, `fill="url(#${u}ends)" opacity="0.7"`) +
       use(`${u}cau`, `fill="#fff" opacity="0.62"`) +
-      use(`${u}win`, `fill="#fff" opacity="0.92" ${nudge}`) + use(`${u}wend`, `fill="#fff" opacity="0.8" ${nudge}`);
+      use(win, `fill="#fff" opacity="0.9" ${nudge}`);
     if (finish === "shielded") {
       // The miss, patched. Insurance's whole decision is whether to spend a shield, and a
       // rescued page used to string the same bead a plain miss gets, so the strand said nothing
@@ -639,15 +694,14 @@ function ponyBead(x, y, fill, sc, rot, finish, u, idx) {
           `fill="none" stroke="#fbf1de" stroke-width="0.8" stroke-linecap="round" stroke-dasharray="1.7 1.5"/>` +
         `</g>`;
     }
-    body += use(sil, `fill="none" stroke="${PEN}" stroke-opacity="0.6" stroke-width="1.2"`);
+    body += line(PEN, 0.6);
   } else if (finish === "matte") {
     body = use(sil, `fill="${fill}"`) +
-      use(sil, `fill="${fill}" mask="url(#${u}mLit)" style="mix-blend-mode:screen" opacity="0.5"`) +
-      use(sil, `fill="${fill}" mask="url(#${u}mSh)" style="mix-blend-mode:multiply" opacity="0.72"`) +
-      use(sil, `fill="#fff" opacity="0.09"`) + form +
+      use(sil, `fill="${fill}" mask="url(#${u}mLit)" style="mix-blend-mode:screen" opacity="0.62"`) +
+      use(sil, `fill="${fill}" mask="url(#${u}mSh)" style="mix-blend-mode:multiply" opacity="0.66"`) +
+      use(sil, `fill="#fff" opacity="0.08"`) + use(sil, `fill="url(#${u}ends)" opacity="0.6"`) +
       use(sil, `fill="url(#${u}haze)"`) +
-      `<ellipse cx="-1.6" cy="-6.2" rx="9.2" ry="5.6" fill="url(#${u}soft)" ${nudge}/>` +
-      use(sil, `fill="none" stroke="var(--ink)" stroke-width="1.25"`);
+      line("var(--ink)");
   } else if (finish === "pearl") {
     // Album colour edge to edge, as every finish is, so the pearl stays the BEST bead on the
     // strand rather than the palest. Every attempt to give a pearl a coloured AREA inside an
@@ -659,25 +713,29 @@ function ponyBead(x, y, fill, sc, rot, finish, u, idx) {
       use(ps, `fill="url(#${u}orient)"`) +
       use(`${u}prim`, `fill="#fff" opacity="0.5"`) +
       `<ellipse cx="-4.3" cy="-6.2" rx="2.3" ry="1.35" fill="#fff" opacity="0.97" transform="rotate(-32 -4.3 -6.2)"/>` +
-      use(ps, `fill="none" stroke="${PEN}" stroke-width="1.25"`);
+      use(`${u}pl${i % SIL_COUNT}`, `fill="${PEN}" fill-rule="evenodd"`);
   } else {
     body = use(sil, `fill="${fill}"`) +
       use(sil, `fill="${fill}" mask="url(#${u}mLit)" style="mix-blend-mode:screen"`) +
       use(sil, `fill="${fill}" mask="url(#${u}mSh)" style="mix-blend-mode:multiply"`) + form +
       use(`${u}room`, `fill="#fff" opacity="0.13"`) +
-      use(`${u}win`, `fill="#fff" opacity="0.94" ${nudge}`) + use(`${u}wend`, `fill="#fff" opacity="0.84" ${nudge}`) +
-      use(`${u}bnc`, `fill="#fff6e2" opacity="0.36"`) +
-      use(sil, `fill="none" stroke="var(--ink)" stroke-width="1.25"`);
+      use(win, `fill="#fff" opacity="0.93" ${nudge}`) +
+      // the bounce is the bead's own colour coming back off the paper, then a little of the paper's
+      use(`${u}bnc`, `fill="${fill}" style="mix-blend-mode:screen" opacity="0.9"`) +
+      use(`${u}bnc`, `fill="#fff6e2" opacity="0.24"`) +
+      line("var(--ink)");
   }
   return `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(rot)}) scale(${n(sc)})" stroke-linejoin="round">${body}</g>`;
 }
 
 // The spacer that stops thirteen barrels reading as one long tube: a clay disc seen edge on.
 function heishi(u, x, y, sc, rot) {
-  const box = `x="-2.3" y="-8" width="4.6" height="16" rx="2.1"`;
+  const box = `x="-2.2" y="-8" width="4.4" height="16" rx="2.1"`;
   return `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(rot)}) scale(${n(sc)})">` +
     `<rect ${box} fill="${DISC}"/><rect ${box} fill="url(#${u}disc)"/>` +
-    `<rect ${box} fill="none" stroke="${PEN}" stroke-width="0.95"/></g>`;
+    // the edge of a disc is a turned surface, so the lamp lies along it in one narrow line
+    `<path d="M-0.75,-5.6 C-0.95,-2 -0.9,2 -0.7,4.6" fill="none" stroke="#fff" stroke-width="0.7" stroke-linecap="round" opacity="0.8"/>` +
+    `<path d="${DISC_LINE}" fill="${PEN}" fill-rule="evenodd"/></g>`;
 }
 
 // An alphabet cube: square and white, its edges rounded over, the letter cut in typewriter
@@ -692,43 +750,132 @@ function alphaCube(u, x, y, ch, sc, rot) {
     // the face, inside the rounded-over edges
     `<rect x="${-h + 2.5}" y="${-h + 2.3}" width="${s - 5}" height="${s - 5}" rx="3" fill="url(#${u}cubeface)"/>` +
     letter(0.45, 0.5, "#fff") + letter(0, 0, PEN) +
-    `<rect ${box} fill="none" stroke="${PEN}" stroke-width="1.25"/></g>`;
+    `<path d="${CUBE_LINE}" fill="${PEN}" fill-rule="evenodd"/></g>`;
 }
 
-// The elastic itself. One path drawn five times: a soft dark rim sunk under the cord, the
-// waxed body, a lifted mid tone and a narrow specular along the top, then the faint banding
-// of the twist crossing all of it. Five cheap strokes are the difference between a strung
-// cord and a flat grey noodle, and every strand and knot tail on the page goes through here.
-function cordStack(d, w = 3.6) {
-  const up = (v) => ` transform="translate(0 ${n(-v)})"`;
-  return `<path class="b-cord-under" d="${d}" stroke-width="${n(w + 1.1)}" transform="translate(0 ${n(w * 0.16)})"/>` +
-    `<path class="b-cord" d="${d}" stroke-width="${n(w)}"/>` +
-    `<path class="b-cord-mid" d="${d}" stroke-width="${n(w * 0.6)}"${up(w * 0.17)}/>` +
-    `<path class="b-cord-hi" d="${d}" stroke-width="${n(Math.max(0.7, w * 0.24))}"${up(w * 0.31)}/>` +
-    `<path class="b-cord-twist" d="${d}" stroke-width="${n(w * 0.94)}" ` +
-      `stroke-dasharray="${n(w * 0.42)} ${n(w * 0.66)}"/>`;
+/* ---- The cord ----
+   A waxed two-ply cotton, laid right-handed, and drawn as one: a body, a paler band along the
+   side the lamp is on, and then the twist itself, which is what makes it a cord and not a tube.
+   The twist is geometry, not a dash pattern. Dashes cut straight across a stroke, and squares of
+   dark across a striped stroke are a checkerboard. A real ply boundary crosses a cord on a
+   lean, so every groove here is a short line laid across the cord at its own place and angle,
+   and every ply between two grooves carries one glint on its lit shoulder. The grooves follow the cord (the lay is the cord's own, whichever
+   way it runs) and the glints follow the lamp (always the upper side, or the left where the cord
+   runs straight down), which is why a loop of it still reads as one cord under one light.
+
+   The builders write their cords as path strings (M, L and C, and a relative c for a knot's
+   tail), so the cord is walked from that string: flattened to points, then stepped along at one
+   ply's length. */
+function flattenPath(d) {
+  const toks = d.match(/[MLCc]|-?\d*\.?\d+/g) || [];
+  const pts = [];
+  let i = 0, cmd = "", cx = 0, cy = 0;
+  const num = () => +toks[i++];
+  while (i < toks.length) {
+    if (/[MLCc]/.test(toks[i])) cmd = toks[i++];
+    if (cmd === "M" || cmd === "L") { cx = num(); cy = num(); pts.push([cx, cy]); cmd = "L"; continue; }
+    const ox = cmd === "c" ? cx : 0, oy = cmd === "c" ? cy : 0;
+    const x1 = ox + num(), y1 = oy + num(), x2 = ox + num(), y2 = oy + num(), x3 = ox + num(), y3 = oy + num();
+    for (let k = 1; k <= 14; k++) {
+      const t = k / 14, m = 1 - t;
+      pts.push([m * m * m * cx + 3 * m * m * t * x1 + 3 * m * t * t * x2 + t * t * t * x3,
+        m * m * m * cy + 3 * m * m * t * y1 + 3 * m * t * t * y2 + t * t * t * y3]);
+    }
+    cx = x3; cy = y3;
+  }
+  return pts;
 }
 
-// The knot the strand is tied off with, plus the tail nobody trimmed. `dir` is which way
-// the tail falls away from the beads. Two crossed lobes rather than one ellipse: an overhand
-// knot is a bundle of cord passing over itself, and a single flat oval reads as one more
-// bead. The back lobe is darkened because it is the pass underneath.
+// Points along a flattened path every `step`, starting `lead` in, each with the way it is heading.
+function stepAlong(pts, step, lead) {
+  const out = [];
+  let want = lead, run = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const [ax, ay] = pts[i - 1], [bx, by] = pts[i];
+    const len = Math.hypot(bx - ax, by - ay);
+    if (!len) continue;
+    const tx = (bx - ax) / len, ty = (by - ay) / len;
+    while (want <= run + len) {
+      const f = want - run;
+      out.push([ax + tx * f, ay + ty * f, tx, ty]);
+      want += step;
+    }
+    run += len;
+  }
+  return out;
+}
+
+const n1 = (v) => (+v).toFixed(1);
+// `over` is for a piece laid across cord already drawn (the loose end's loop): its shadow keeps
+// square ends, so it falls on the cord it crosses and not back along the cord it continues.
+// `covered` is where the cord cannot be seen, as [x, y, half-width] for each opaque bead on it.
+// Most of a strung cord is inside a bead, and its twist there is markup nobody will ever look
+// at, so the twist is left out wherever one of those sits over it.
+function cordStack(d, w = 3.6, over = false, covered = null) {
+  const h = w / 2, pitch = w * 0.58, lean = w * 0.46;
+  let grooves = "", glints = "";
+  const at = stepAlong(flattenPath(d), pitch, pitch * 0.6);
+  at.forEach(([x, y, tx, ty], k) => {
+    if (covered && covered.some(([cx, cy, hw]) => Math.abs(x - cx) < hw && Math.abs(y - cy) < 11)) return;
+    // across the cord, to the right of the way it runs
+    const nx = -ty, ny = tx;
+    const x0 = x - tx * lean - nx * h, y0 = y - ty * lean - ny * h;
+    const x3 = x + tx * lean + nx * h, y3 = y + ty * lean + ny * h;
+    grooves += `M${n1(x0)},${n1(y0)}L${n1(x3)},${n1(y3)}`;
+    // the glint sits half a ply on, on whichever side of the cord faces the lamp
+    const up = Math.abs(ny) > 0.35 ? (ny < 0 ? 1 : -1) : (nx < 0 ? 1 : -1);
+    const gx = x + tx * pitch * 0.5 + nx * up * h * 0.44, gy = y + ty * pitch * 0.5 + ny * up * h * 0.44;
+    // along the lay: the groove's own lean, so the glint lies on its ply and not across it
+    const lx = tx * lean + nx * h, ly = ty * lean + ny * h, ll = Math.hypot(lx, ly) || 1;
+    const q = (w * 0.13 * (k % 3 === 1 ? 0.7 : 1)) / ll;
+    glints += `M${n1(gx - lx * q)},${n1(gy - ly * q)}L${n1(gx + lx * q)},${n1(gy + ly * q)}`;
+  });
+  return `<path class="b-cord-under" d="${d}" stroke-width="${n(w + 1.1)}" transform="translate(0 ${n(w * 0.16)})"` +
+      ` stroke-linejoin="round"` + (over ? ` style="stroke-linecap:butt"` : "") + `/>` +
+    `<path class="b-cord" d="${d}" stroke-width="${n(w)}" stroke-linejoin="round"/>` +
+    `<path class="b-cord-mid" d="${d}" stroke-width="${n(w * 0.56)}" stroke-linejoin="round" transform="translate(${n(-w * 0.05)} ${n(-w * 0.16)})"/>` +
+    `<path d="${grooves}" fill="none" stroke="#6b5836" stroke-opacity="0.5" stroke-width="${n(Math.max(0.28, w * 0.085))}" stroke-linecap="round"/>` +
+    `<path d="${glints}" fill="none" stroke="${CORD_LT}" stroke-opacity="0.7" stroke-width="${n(Math.max(0.28, w * 0.13))}" stroke-linecap="round"/>`;
+}
+
+// The knot the strand is tied off with, plus the tail nobody trimmed. `dir` is which way the
+// tail falls away from the beads. An overhand knot is the cord passing over itself, so that is
+// what is drawn: three short turns of the same cord, each laid over the last with its own shadow
+// under it, the back one first. The two knots on a strand are two drawings, not one mirrored.
+// The tail ends in its cut face.
+const KNOT_TURNS = {
+  "1": ["M-4.4,0.6C-3.2,-4 2.8,-4.6 4,-0.6", "M-4,-1.8C-1.2,0.2 1.2,2.8 4.2,2.6", "M1.6,-3.6C-0.4,-1.6 -0.8,1.6 0.6,3.8"],
+  "-1": ["M4.2,0.9C3.4,-3.8 -2.4,-4.8 -4.2,-0.9", "M4.2,-1.5C1.4,0.6 -1.6,2.4 -4,3", "M-1.2,-3.8C0.6,-1.4 1,1.2 -0.2,3.6"],
+};
 function tieKnot(x, y, dir) {
-  const tail = `M${n(x + dir * 3)},${n(y + 2)} c${dir * 6},7 ${dir * 12},8 ${dir * 18},7`;
-  const lobe = (rot, fill, stroke) => `<ellipse cx="${n(x)}" cy="${n(y)}" rx="5.4" ry="3.1" fill="${fill}"` +
-    (stroke ? ` stroke="${stroke}" stroke-width="0.9"` : "") +
-    ` transform="rotate(${rot} ${n(x)} ${n(y)})"/>`;
+  const tail = `M${n(x + dir * 2.6)},${n(y + 1.8)} c${dir * 6},7 ${dir * 12},8.6 ${dir * 18.5},7.4`;
+  const ex = x + dir * 21.1, ey = y + 9.2;
   return cordStack(tail, 2.6) +
-    `<g transform="rotate(${dir * 9} ${n(x)} ${n(y)})">` +
-      lobe(-31, "#a8905f", "") +
-      lobe(27, CORD, CORD_DK) +
-      `<g transform="rotate(27 ${n(x)} ${n(y)})">` +
-        `<path d="M${n(x - 3.4)},${n(y - 1.1)} c1.6,-1.5 4,-1.7 5.6,-0.8" fill="none" ` +
-          `stroke="${CORD_LT}" stroke-width="1.1" opacity="0.7" stroke-linecap="round"/>` +
-        `<path d="M${n(x - 3.6)},${n(y + 1.5)} c1.8,1.1 4.2,1 5.8,0.1" fill="none" ` +
-          `stroke="${CORD_DK}" stroke-width="0.9" opacity="0.3" stroke-linecap="round"/>` +
-      `</g>` +
-    `</g>`;
+    // the cut: the cord's own section, seen a little end on
+    `<ellipse cx="${n(ex)}" cy="${n(ey)}" rx="0.62" ry="1.28" fill="#a8905f" stroke="${CORD_DK}" stroke-width="0.35" ` +
+      `transform="rotate(${dir * -11} ${n(ex)} ${n(ey)})"/>` +
+    `<g transform="translate(${n(x)} ${n(y)})">${KNOT_TURNS[dir > 0 ? "1" : "-1"].map((t) => cordStack(t, 3.1)).join("")}</g>`;
+}
+
+// The loose end of a strand still being strung: elastic just cut off the reel does not lie
+// flat, so it lies in one slack loop. It crosses itself, and one path stroked in layers cannot
+// cross itself (every shadow lands under every body and the crossing goes flat), so it comes
+// back as two pieces: `a`, to run on from the cord, and `b`, the piece that lies over it, cut
+// from the third curve a little way down the far side of the loop, clear of the crossing.
+function looseCurl(at, y, r) {
+  const P = (fx, dy) => [at + r * fx, y + dy];
+  const c3 = [P(0.66, -3), P(0.53, -7), P(0.49, 8), P(0.64, 12)];
+  const t = 0.4, mix = (a, b) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  const q0 = mix(c3[0], c3[1]), q1 = mix(c3[1], c3[2]), q2 = mix(c3[2], c3[3]);
+  const r0 = mix(q0, q1), r1 = mix(q1, q2), cut = mix(r0, r1);
+  const pt = (p) => `${n(p[0])},${n(p[1])}`;
+  return {
+    a: ` C${pt(P(0.26, -7))} ${pt(P(0.40, 13))} ${pt(P(0.56, 14))}` +
+      ` C${pt(P(0.73, 15))} ${pt(P(0.81, 1))} ${pt(c3[0])}` +
+      ` C${pt(q0)} ${pt(r0)} ${pt(cut)}`,
+    b: `M${pt(cut)} C${pt(r1)} ${pt(q2)} ${pt(c3[3])}` +
+      ` C${pt(P(0.82, 17))} ${pt(P(0.95, 9))} ${pt(P(1, 3))}`,
+  };
 }
 
 // The beading needle a strand is still on mid-run, at `ang` degrees off flat with its eye
@@ -828,23 +975,23 @@ function buildSingleRowBraceletSVG(results, activeRound, freshIndex, albums, opt
   const elEnd = live ? curlAt : knotX + 4;
   let el = "";
   for (let k = 0; k <= 50; k++) {
-    const x = 14 + ((elEnd - 14) * k) / 50;
+    const x = X0 - 22 + ((elEnd - (X0 - 22)) * k) / 50;
     el += (k ? "L" : "M") + n(x) + "," + n(yAt(x));
   }
-  let tipX = curlAt + curlW, tipY = yAt(curlAt) + 3;
+  let tipX = curlAt + curlW, tipY = yAt(curlAt) + 3, curlOver = "";
   if (live) {
     const y = yAt(curlAt), r = curlW;
-    el += ` C${n(curlAt + r * 0.26)},${n(y - 7)} ${n(curlAt + r * 0.40)},${n(y + 13)} ${n(curlAt + r * 0.56)},${n(y + 14)}` +
-      ` C${n(curlAt + r * 0.73)},${n(y + 15)} ${n(curlAt + r * 0.81)},${n(y + 1)} ${n(curlAt + r * 0.66)},${n(y - 3)}` +
-      ` C${n(curlAt + r * 0.53)},${n(y - 7)} ${n(curlAt + r * 0.49)},${n(y + 8)} ${n(curlAt + r * 0.64)},${n(y + 12)}` +
-      ` C${n(curlAt + r * 0.82)},${n(y + 17)} ${n(curlAt + r * 0.95)},${n(y + 9)} ${n(curlAt + r)},${n(y + 3)}`;
+    const curl = looseCurl(curlAt, y, r);
+    el += curl.a;
+    curlOver = curl.b;
     tipY = y + 3;
   }
   let paintDefs = "";              // defs for any bead painted in more than one colour
-  let svg = cordStack(el, 3.6);
+  const covered = [];              // where a bead hides the cord (see cordStack)
+  const finishes = new Set();      // what is on this strand, so it carries only those defs
 
   // the knot the whole thing is strung off
-  svg += tieKnot(X0 - 22, yAt(X0 - 22), -1);
+  let svg = tieKnot(X0 - 22, yAt(X0 - 22), -1);
 
   // ---- the beads ----
   for (let i = 0; i < total; i++) {
@@ -871,7 +1018,6 @@ function buildSingleRowBraceletSVG(results, activeRound, freshIndex, albums, opt
     if (answered === true) {
       const tier = verseTiers[i];
       const finish = tier === "perfect" ? "pearl" : hinted[i] ? "matte" : "gloss";
-      svg += ponyBead(x, y, fill, sc, rot, finish, u, i);
       const fresh = i === freshIndex;
       const delay = fresh ? "" : ` style="animation-delay:${(-(i * 0.9) % 5.5).toFixed(2)}s"`;
       // Sung pages always hang the reserved pen-nib; otherwise the player's chosen trinket
@@ -882,18 +1028,26 @@ function buildSingleRowBraceletSVG(results, activeRound, freshIndex, albums, opt
       const drop = (compact ? 18 : 32) * Math.max(sc, 0.55) + (i % 2 ? 8 * sc : 0);
       const cr = Math.max(4.4, (compact ? 7 : 10.2) * Math.max(sc, 0.62));
       const hy = y + 14 * sc;
-      svg += trinketDangle(id, x, hy + 3.2, hy + drop, cr, i, fresh ? " fresh" : "", delay, tint);
+      // the dangle first: its thread runs up behind the bead
+      svg += trinketDangle(id, x, hy, hy + drop, cr, i, fresh ? " fresh" : "", delay, tint) +
+        ponyBead(x, y, fill, sc, rot, finish, u, i);
+      covered.push([x, y, 10 * sc]);
+      finishes.add(finish);
     } else if (answered === false && skullMiss[i]) {
+      covered.push([x, y, 9 * sc]);
       // the page the run died on: a bone bead in place of the frosted one. Sized and nudged
       // to fill a bead's slot — skullBead hangs its jaw below the centre it is given, so a
       // skull placed on the bead's own centre floats high and reads as a charm, not a bead.
       svg += `<g class="b-skull-bead">${skullBead(u, x, y - 1.8 * sc, 13.4 * sc, 1)}</g>`;
     } else if (answered === false) {
       svg += ponyBead(x, y, fill, sc, rot, shieldSaved[i] ? "shielded" : "clear", u, i);
+      finishes.add("clear");
     } else if (i + 1 === activeRound) {
       svg += `<rect class="b-halo" x="${n(x - 19 * sc)}" y="${n(y - 21 * sc)}" width="${n(38 * sc)}" height="${n(42 * sc)}" ` +
         `rx="${n(13 * sc)}" stroke-width="2"/>` +
         ponyBead(x, y, "var(--bead)", sc * 1.06, rot, "gloss", u, i);
+      covered.push([x, y, 10 * sc]);
+      finishes.add("gloss");
     }
   }
 
@@ -905,6 +1059,7 @@ function buildSingleRowBraceletSVG(results, activeRound, freshIndex, albums, opt
     tie.forEach((ch, k) => {
       const x = tieX + k * 27 * sc;
       svg += alphaCube(u, x, yAt(x), ch, sc, k % 2 ? 5.5 : -6);
+      covered.push([x, yAt(x), 10.5 * sc]);
     });
     const ex = tieX + (tie.length - 1) * 27 * sc + 17 * sc;
     svg += heishi(u, ex, yAt(ex), sc, -4) + tieKnot(knotX, yAt(knotX), 1);
@@ -914,9 +1069,10 @@ function buildSingleRowBraceletSVG(results, activeRound, freshIndex, albums, opt
   }
 
   return `<svg viewBox="0 0 ${W} ${BH}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">` +
-    `<defs>${beadDefs(u)}${paintDefs}<filter id="${u}drop" x="-10%" y="-30%" width="120%" height="185%">` +
-    `<feDropShadow dx="1.4" dy="3.4" stdDeviation="2.2" flood-color="${PEN}" flood-opacity="0.28"/></filter></defs>` +
-    `<g filter="url(#${u}drop)"><g class="b-strand">${svg}</g></g></svg>`;
+    `<defs>${beadDefs(u, null, finishes)}${paintDefs}<filter id="${u}drop" x="-10%" y="-30%" width="120%" height="185%">` +
+    `${STRAND_SHADOW}</filter></defs>` +
+    `<g filter="url(#${u}drop)"><g class="b-strand">${cordStack(el, 3.6, false, covered)}` +
+    `${curlOver ? cordStack(curlOver, 3.6, true) : ""}${svg}</g></g></svg>`;
 }
 
 // Long and sealed strands use the readable geometry model above. The ordinary
@@ -953,7 +1109,7 @@ function buildCoiledBraceletSVG(results, activeRound, freshIndex, albums, opts =
     prefixLabel = `<text x="52" y="18" class="b-prefix">${pages} already strung</text>`;
   }
 
-  let cord = "";
+  let cord = "", curlOver = "";
   let tipX = 0, tipY = 0;
   const firstRow = layout.rows[0];
   const startKnotX = firstRow.startX - firstRow.dir * 22;
@@ -980,10 +1136,9 @@ function buildCoiledBraceletSVG(results, activeRound, freshIndex, albums, opts =
       cord += `L${n(x)},${n(yAt(x, firstRow))}`;
     }
     const y = yAt(curlAt, firstRow), r = curlW;
-    cord += ` C${n(curlAt + r * 0.26)},${n(y - 7)} ${n(curlAt + r * 0.40)},${n(y + 13)} ${n(curlAt + r * 0.56)},${n(y + 14)}` +
-      ` C${n(curlAt + r * 0.73)},${n(y + 15)} ${n(curlAt + r * 0.81)},${n(y + 1)} ${n(curlAt + r * 0.66)},${n(y - 3)}` +
-      ` C${n(curlAt + r * 0.53)},${n(y - 7)} ${n(curlAt + r * 0.49)},${n(y + 8)} ${n(curlAt + r * 0.64)},${n(y + 12)}` +
-      ` C${n(curlAt + r * 0.82)},${n(y + 17)} ${n(curlAt + r * 0.95)},${n(y + 9)} ${n(curlAt + r)},${n(y + 3)}`;
+    const curl = looseCurl(curlAt, y, r);
+    cord += curl.a;
+    curlOver = curl.b;
     tipX = curlAt + curlW;
     tipY = y + 3;
   } else {
@@ -1000,8 +1155,13 @@ function buildCoiledBraceletSVG(results, activeRound, freshIndex, albums, opts =
         const next = layout.rows[r + 1];
         const nextX = next.startX - next.dir * 22;
         const y1 = yAt(toX, row), y2 = yAt(nextX, next);
-        cord += `C${n(toX + row.dir * 18)},${n(y1 + 30)} ` +
-          `${n(nextX + row.dir * 18)},${n(y2 - 30)} ${n(nextX)},${n(y2)}`;
+        // Out of the row level, round a quarter turn, down the side and round another into the
+        // next row, every join tangent to the last. A single curve hung between the two rows
+        // leaves each one with a corner, and a cord does not have corners.
+        const out = row.dir * 20, ax = toX + out, bx = nextX + out;
+        cord += `C${n(toX + out * 0.55)},${n(y1)} ${n(ax)},${n(y1 + 9)} ${n(ax)},${n(y1 + 20)}` +
+          `C${n(ax)},${n(y1 + 40)} ${n(bx)},${n(y2 - 40)} ${n(bx)},${n(y2 - 20)}` +
+          `C${n(bx)},${n(y2 - 9)} ${n(nextX + out * 0.55)},${n(y2)} ${n(nextX)},${n(y2)}`;
       }
     });
   }
@@ -1010,8 +1170,9 @@ function buildCoiledBraceletSVG(results, activeRound, freshIndex, albums, opts =
   // A genuinely new strand starts at a knot. Once pages have been omitted, the prefix
   // cord replaces that beginning and must flow straight into the visible beads without
   // sprouting a second loose tail at the join.
-  let svg = prefixCord + cordStack(cord, 3.6) +
-    (layout.omitted > 0 ? "" : tieKnot(startKnotX, startKnotY, -firstRow.dir));
+  const covered = [];              // where a bead hides the cord (see cordStack)
+  const finishes = new Set();      // what is on this strand, so it carries only those defs
+  let svg = layout.omitted > 0 ? "" : tieKnot(startKnotX, startKnotY, -firstRow.dir);
 
   for (const slot of layout.slots) {
     const i = slot.index, x = slot.x, row = layout.rows[slot.row], y = yAt(x, row);
@@ -1031,17 +1192,19 @@ function buildCoiledBraceletSVG(results, activeRound, freshIndex, albums, opts =
     }
 
     const finish = braceletFinish(answered, i, opts);
+    if (finish !== "clear" && finish !== "shielded" && (finish !== "empty" || i + 1 === activeRound)) covered.push([x, y, finish === "skull" ? 9 : 10]);
+    finishes.add(finish === "empty" ? "gloss" : finish);
     if (finish === "sealed") {
       svg += ponyBead(x, y, fill, 1, rot, finish, u, i);
     } else if (answered === true) {
-      svg += ponyBead(x, y, fill, 1, rot, finish, u, i);
       const fresh = i === freshIndex;
       const delay = fresh ? "" : ` style="animation-delay:${(-(i * 0.9) % 5.5).toFixed(2)}s"`;
       const id = braceletTrinketId(i, opts);
       const drop = (compact ? 18 : 32) + (i % 2 ? 8 : 0);
       const cr = compact ? 7 : 10.2;
       const hy = y + 14;
-      svg += trinketDangle(id, x, hy + 3.2, hy + drop, cr, i, fresh ? " fresh" : "", delay, tint);
+      svg += trinketDangle(id, x, hy, hy + drop, cr, i, fresh ? " fresh" : "", delay, tint) +
+        ponyBead(x, y, fill, 1, rot, finish, u, i);
     } else if (finish === "skull") {
       svg += `<g class="b-skull-bead">${skullBead(u, x, y - 1.8, 13.4, 1)}</g>`;
     } else if (finish === "clear" || finish === "shielded") {
@@ -1058,6 +1221,7 @@ function buildCoiledBraceletSVG(results, activeRound, freshIndex, albums, opts =
     tie.forEach((ch, k) => {
       const x = tieX + k * tiePitch;
       svg += alphaCube(u, x, yAt(x, lastRow), ch, tieSc, k % 2 ? 5.5 : -6);
+      covered.push([x, yAt(x, lastRow), 10.5 * tieSc]);
     });
     const ex = tieX + (tie.length - 1) * tiePitch + 17 * tieSc;
     svg += heishi(u, ex, yAt(ex, lastRow), tieSc, -4) + tieKnot(knotX, yAt(knotX, lastRow), 1);
@@ -1068,9 +1232,10 @@ function buildCoiledBraceletSVG(results, activeRound, freshIndex, albums, opts =
   return `<svg viewBox="0 0 ${layout.width} ${layout.height}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" ` +
     `data-bracelet-layout="${layout.rows.length > 1 ? "coil" : "section"}" data-bracelet-total="${total}" ` +
     `data-visible-start="${layout.visibleStart}" data-visible-count="${layout.visibleCount}">` +
-    `<defs>${beadDefs(u)}${paintDefs}<filter id="${u}drop" x="-15%" y="-18%" width="130%" height="145%">` +
-    `<feDropShadow dx="1.4" dy="3.4" stdDeviation="2.2" flood-color="${PEN}" flood-opacity="0.28"/></filter></defs>` +
-    `<g filter="url(#${u}drop)">${prefixLabel}<g class="b-strand">${svg}</g></g></svg>`;
+    `<defs>${beadDefs(u, null, finishes)}${paintDefs}<filter id="${u}drop" x="-15%" y="-18%" width="130%" height="145%">` +
+    `${STRAND_SHADOW}</filter></defs>` +
+    `<g filter="url(#${u}drop)">${prefixLabel}<g class="b-strand">${prefixCord}${cordStack(cord, 3.6, false, covered)}` +
+    `${curlOver ? cordStack(curlOver, 3.6, true) : ""}${svg}</g></g></svg>`;
 }
 
 // A finished strand is drawn from a fixed layout centre, but what lands on the paper is
@@ -1124,11 +1289,12 @@ export function streakStrandSVG(inks, { over = false } = {}) {
     d += (k ? "L" : "M") + n(x) + "," + n(yAt(x));
   }
   let paintDefs = "";
-  let s = cordStack(d, 3.6);
-  if (!over) s += tieKnot(L, yAt(L), -1);
+  const covered = [];
+  let s = over ? "" : tieKnot(L, yAt(L), -1);
   inks.forEach((ink, i) => {
     const x = i * P, y = yAt(x), rot = jitter(i, 1, 9);
     if (i) s += heishi(u, x - P / 2, yAt(x - P / 2), 1, jitter(i, 2, 10));
+    if (ink === SEALED_STREAK_BEAD || ink) covered.push([x, y, 10]);
     if (ink === SEALED_STREAK_BEAD) { s += ponyBead(x, y, "var(--paper-edge)", 1, rot, "sealed", u, i); return; }
     const paint = beadPaint(ink);
     if (paint) paintDefs += beadPaintDef(`${u}paint${i}`, paint);
@@ -1140,9 +1306,10 @@ export function streakStrandSVG(inks, { over = false } = {}) {
   const x0 = over ? L : L - 26, w = R + 26 - x0, y0 = -17, h = 38;
   return `<svg viewBox="${n(x0)} ${y0} ${n(w)} ${h}" width="${n(w / 2)}" height="${h / 2}" ` +
     `xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">` +
-    `<defs>${beadDefs(u)}${paintDefs}<filter id="${u}drop" x="-10%" y="-30%" width="120%" height="185%">` +
-    `<feDropShadow dx="1.1" dy="2.4" stdDeviation="1.6" flood-color="${PEN}" flood-opacity="0.26"/></filter></defs>` +
-    `<g filter="url(#${u}drop)">${s}</g></svg>`;
+    `<defs>${beadDefs(u, null, new Set(["gloss", "clear", "sealed"]))}${paintDefs}<filter id="${u}drop" x="-10%" y="-30%" width="120%" height="185%">` +
+    `<feDropShadow dx="0.4" dy="0.8" stdDeviation="0.45" flood-color="${PEN}" flood-opacity="0.24"/>` +
+    `<feDropShadow dx="1.1" dy="2.5" stdDeviation="1.7" flood-color="${PEN}" flood-opacity="0.19"/></filter></defs>` +
+    `<g filter="url(#${u}drop)">${cordStack(d, 3.6, false, covered)}${s}</g></svg>`;
 }
 
 export function buildBraceletSVG(results, activeRound, freshIndex, albums, opts = {}) {

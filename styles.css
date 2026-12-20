@@ -10307,14 +10307,14 @@
      spacer discs are inlined by the renderer so a bead can be lit identically whether it
      carries an album hex or the era's --bead variable. Only the pieces that must track the
      page's tokens live here. */
-  /* The elastic: five strokes of one path, bottom to top. The rim sits a touch low so the
-     cord has a shadowed underside, the mid and specular ride high, and the twist bands cross
-     the lot. Widths and offsets come from cordStack so any cord width lights the same. */
+  /* The cord's three strokes, bottom to top: the rim sits a touch low so the cord has a
+     shadowed underside, and the paler band rides high on the side the lamp is on. The twist
+     and its glints are geometry laid over these by cordStack, which also sets every width
+     and offset, so any cord width lights the same. The needle's thread borrows the last. */
   .b-cord-under { fill: none; stroke: #7a6743; stroke-linecap: round; opacity: 0.32; }
   .b-cord { fill: none; stroke: #c8b28c; stroke-linecap: round; }
   .b-cord-mid { fill: none; stroke: #ded0ae; stroke-linecap: round; }
   .b-cord-hi { fill: none; stroke: #fffcf0; stroke-linecap: round; opacity: 0.6; }
-  .b-cord-twist { fill: none; stroke: #8a7550; stroke-linecap: butt; opacity: 0.13; }
   .b-cube-text { font-family: "Courier Prime", "Courier New", monospace; font-weight: 700; }
   /* A long finished strand keeps only its newest coils on the page. This small
      typewritten note belongs to the loose cord mark that accounts for the rest. */

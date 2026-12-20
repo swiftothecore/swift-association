@@ -358,7 +358,6 @@ export function buildCardSVG(meta, fontCss) {
       `.b-cord{fill:none;stroke:#c8b28c;stroke-linecap:round}` +
       `.b-cord-mid{fill:none;stroke:#ded0ae;stroke-linecap:round}` +
       `.b-cord-hi{fill:none;stroke:#fffcf0;stroke-linecap:round;opacity:.6}` +
-      `.b-cord-twist{fill:none;stroke:#8a7550;stroke-linecap:butt;opacity:.13}` +
       `.b-prefix{font-family:"Courier Prime",monospace;font-size:10px;font-weight:700;letter-spacing:.04em;fill:var(--ink-soft)}` +
       `.b-cube-text{font-family:"Courier Prime",monospace;font-weight:700}` +
     `</style>` +
