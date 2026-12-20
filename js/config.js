@@ -257,7 +257,7 @@ export const DEFAULT_SETTINGS = {
   animSpeed: "normal",      // "normal" | "fast" | "instant"
   pageTurn: true,           // page-flip between rounds
   penCircle: true,          // pen-circle confirm before the verdict
-  sparkles: true,           // sparkle burst on a correct answer
+  sparkles: true,           // sparkle burst on a correct answer, and the few for a finished lyric line
   timerTension: true,       // vignette / word tremor / red margin tally / countdown tick in the final seconds
   reducedFlashing: false,   // also suppress the perfect-game star shower
   // gameplay pacing

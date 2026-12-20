@@ -68,7 +68,7 @@ test("the service worker check judges the version the page loaded with, not the 
 test("the pen never comes out on a page whose word is hidden", () => {
   const pens = [];
   const ctx = vm.createContext({
-    clearEggs() {}, setPen: (p) => pens.push(p), blueUsedThisRound: true, lyricEggMatched: true,
+    clearEggs() {}, setPen: (p) => pens.push(p), blueUsedThisRound: true, lyricEggLines: new Set(),
     whaleSeenThisGame: true, document: { querySelector: () => null },
     chance: (p) => p > 0.1,              // the pen's roll lands, the visitors' don't
     impostorRuleActive: () => false, promptWordLegible: () => false,

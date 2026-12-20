@@ -32847,7 +32847,7 @@ let titleTaps = 0;
 let activePen = null;            // 'quill' | 'fountain' | 'glitter' | null
 let blueUsedThisRound = false;
 let whaleSeenThisGame = false;   // caps "yes, whale!" at one surfacing per game — see runRoundEggs
-let lyricEggMatched = false;     // whether the typed text is currently sitting on a real lyric (so the sparkle fires once per crossing, not every keystroke)
+let lyricEggLines = new Set();   // the lyric lines already sparkled on this page, so each one only ever sparkles once
 let blueWashTimer = null;        // so the wash can be cut short when the page turns under it
 let correctStreak = 0;           // consecutive correct answers this game
 let gameTimeouts = 0;            // timeouts this game (for Fearless)
@@ -33305,7 +33305,7 @@ function runRoundEggs() {
   clearEggs();
   setPen(null);
   blueUsedThisRound = false;
-  lyricEggMatched = false;
+  lyricEggLines = new Set();
 
   // Yes, whale! — a rare visitor behind the top edge of the notebook.
   // One visitor at a time; the click-to-catch keepsake trigger lives in surfaceWhale.
@@ -33352,59 +33352,91 @@ function handleTypingEggs(val) {
     triggerBlueWash();
   }
 
-  // A sparkle wink when what you've typed is a real Taylor lyric. Matched against
-  // ALL songs, not just this round's valid answers, on purpose: the verse meter
-  // already lights for the round's songs (that's the verse-bonus gauge). Keeping
-  // this egg song-agnostic makes it a "I see you know your Taylor" flourish, never
-  // a tell about which answer is correct. Fires once as the text crosses onto a
-  // line; clearing the phrase re-arms it so retyping sparkles again.
-  const onLyric = isKnownLyricPhrase(val);
-  if (onLyric && !lyricEggMatched) { lyricEggMatched = true; lyricSparkle(); }
-  else if (!onLyric) lyricEggMatched = false;
+  // A sparkle wink for finishing a real Taylor lyric. Matched against ALL songs, not just
+  // this round's valid answers, on purpose: the verse meter already lights for the round's
+  // songs (that's the verse-bonus gauge). Keeping this egg song-agnostic makes it a "I see
+  // you know your Taylor" flourish, never a tell about which answer is correct.
+  if (!lyricEggAllowed()) return;
+  const line = finishedLyricLine(val);
+  if (!line) return;
+  // Once per line per page. A line that only grows out of one already sparkled is still the
+  // same line being written ("a b c d" is a whole line in one song and the start of one in
+  // another), so it doesn't go off a second time.
+  const again = [...lyricEggLines].some((l) => line.includes(l));
+  lyricEggLines.add(line);
+  if (!again) lyricSparkle();
 }
 
-// Is the typed text a substantial, verbatim lyric line from any song? Mirrors
-// matchLyricLine's length gate (4+ words, a long-enough 3-word phrase, or a whole
-// short line) but scans
-// allSongs and stops at the first hit. Cheap: an indexOf over precomputed blobs,
-// gated behind the input debounce and the word-count floor.
-function isKnownLyricPhrase(text) {
+// Where the sparkle stays quiet. Impostor, for the reason its meter does: no decoy is in any
+// lyric, so a sparkle on a line holding the page's word would prove the word genuine. And once
+// the last hint has put the line on the page, since writing it out is copying, not knowing.
+function lyricEggAllowed() { return !impostorRuleActive() && hintTier < 3; }
+
+// The complete lyric line the typed text has just reached the end of, normalized, or null. It
+// waits for the END of a line: it used to go off on the first letter of the fourth word, less
+// than halfway through, which praised ordinary phrases and half-typed titles and read as "right
+// answer". The line has to clear the ordinary sung-answer length floor, with no exception for
+// tiny whole lines ("I know" is one), or everyday words would set it off again. Everything typed
+// before the line has to be sung verbatim too. Cheap: an indexOf over precomputed blobs, and only
+// a song that holds the phrase has its lines looked at.
+function finishedLyricLine(text) {
   const np = normalizeSungPhrase(text);
-  if (!np) return false;
-  const wc = np.split(" ").length;
-  if (wc < MIN_LYRIC_WORDS &&
-      !(wc >= MIN_LYRIC_WORDS_SHORT && np.length >= MIN_LYRIC_SHORT_CHARS)) {
-    // Same short-line exception the verdict grants — a whole little line is still a
-    // lyric you knew. No prompt-word guard here: this egg is song-agnostic by design,
-    // so there's no free round to protect, only "oh oh" to keep out.
-    if (!shortLineSubstantial(np, "")) return false;
-    return allSongs.some((s) => normLineSet(s).has(np));
-  }
+  if (!np || !sungPhraseLongEnough(np)) return null;
+  let best = null;
   for (const s of allSongs) {
-    if (s._normLyrics.includes(np)) return true;
+    if (!s._normLyrics.includes(np) && !s._normLyricsBare.includes(np)) continue;
+    for (const l of normLineSet(s)) {
+      if ((l === np || np.endsWith(" " + l)) && sungPhraseLongEnough(l) && l.length > (best || "").length) best = l;
+    }
   }
-  return false;
+  return best;
 }
 
-// A small trio of sparkles hovering over the input — deliberately quieter and fewer
+// Where the typed words stop, measured on a copy of the writing line, since a textarea won't
+// say. Viewport coordinates: the row the last word sits on, and the first row's top.
+function writingEnd(input) {
+  const css = getComputedStyle(input), box = input.getBoundingClientRect();
+  const copy = document.createElement("div"), mark = document.createElement("span");
+  copy.setAttribute("aria-hidden", "true");
+  for (const k of ["font", "letterSpacing", "wordSpacing", "lineHeight", "textAlign", "textTransform",
+    "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "overflowWrap", "wordBreak"]) copy.style[k] = css[k];
+  Object.assign(copy.style, { position: "fixed", visibility: "hidden", pointerEvents: "none", boxSizing: "border-box",
+    left: box.left + "px", top: box.top + "px", width: input.clientWidth + "px", whiteSpace: "pre-wrap" });
+  copy.textContent = input.value;
+  mark.textContent = "\u200b";
+  copy.appendChild(mark);
+  document.body.appendChild(copy);
+  const at = mark.getBoundingClientRect();
+  copy.remove();
+  return { x: at.left, top: at.top - input.scrollTop, height: at.height, firstTop: box.top + parseFloat(css.paddingTop),
+    left: box.left + parseFloat(css.paddingLeft), right: box.left + input.clientWidth - parseFloat(css.paddingRight) };
+}
+
+// A small trio of sparkles by the writing line — deliberately quieter and fewer
 // than the correct-answer burst, since this fires mid-thought, not on a verdict.
+// Never on top of the words: they go in the blank paper after the last one, or, when the
+// line is written too near the edge for that, along the gap just above the writing.
 // Honours the same sparkles / motion / flashing guards.
+const LYRIC_SPARKLE_ROOM = 72;   // px of blank line the trio needs before it will sit after the words
 function lyricSparkle() {
   if (motionReduced() || !settings.sparkles || settings.reducedFlashing) return;
   const card = $("screen-game");
   const input = $("songInput");
   if (!card || !input) return;
   const cardRect = card.getBoundingClientRect();
-  const inRect = input.getBoundingClientRect();
-  const baseLeft = inRect.left - cardRect.left;
-  const baseTop = inRect.top - cardRect.top;
+  const end = writingEnd(input);
+  const after = end.right - (end.x + 8) >= LYRIC_SPARKLE_ROOM;
+  const from = after ? end.x + 8 : end.left + (end.right - end.left) * 0.4;
+  const slot = (end.right - from) / 3;      // a third of the room each, so they never pile up
   for (let i = 0; i < 3; i++) {
     const s = document.createElement("span");
     s.className = "sparkle"; s.setAttribute("aria-hidden", "true");
     const size = 10 + Math.round(Math.random() * 8);
+    const top = after ? end.top + Math.random() * Math.max(0, end.height - size)
+      : end.firstTop - size - 2 - Math.random() * 4;
     s.style.width = s.style.height = size + "px";
-    s.style.left = (baseLeft + inRect.width * (0.52 + Math.random() * 0.42)) + "px";
-    s.style.top = (baseTop + (Math.random() - 0.35) * inRect.height) + "px";
+    s.style.left = (from + slot * i + Math.random() * Math.max(0, slot - size) - cardRect.left) + "px";
+    s.style.top = (top - cardRect.top) + "px";
     s.style.animationDelay = (Math.random() * 0.22).toFixed(2) + "s";
     s.style.animationDuration = (0.8 + Math.random() * 0.4).toFixed(2) + "s";
     s.innerHTML = SPARKLE_SVG;
@@ -34596,7 +34628,7 @@ function renderSettingsBody() {
         // No row on a touch device, where the turn never plays and the switch would do nothing.
         ...(pageTurnTooHeavy() ? [] : [setCheckHTML("pageTurn", "Page turn", "the paper flip between rounds")]),
         setCheckHTML("penCircle", "Pen-circle confirm", "marks your pick before the verdict"),
-        setCheckHTML("sparkles", "Sparkles", "a burst on a correct answer"),
+        setCheckHTML("sparkles", "Sparkles", "a burst on a correct answer, and a few when you finish typing a real lyric line"),
         setCheckHTML("timerTension", "Timer tension", "vignette, tremor and the countdown tick as the clock runs low"),
         setCheckHTML("reducedFlashing", "Reduced flashing", "also mutes the perfect-game star shower"),
       ])
