@@ -23207,11 +23207,17 @@ function renderImpostorBanner() {
 // the word did a moment ago says where it is going next. Retune size, spread, speed and fade
 // together: any one alone hands it back.
 let tinyLeg = null;   // the running Web Animation for the current leg, so a new page can stop it
+// The only way to stop the wander. Every leg fills forwards, so one dropped without a cancel goes
+// on holding its tilt and offset on #wordDisplay, and whatever is played next wears them.
+function stopTinyWander() {
+  if (tinyLeg) tinyLeg.cancel();
+  tinyLeg = null;
+}
 function renderTinyWord(wrap, word) {
   wrap.dataset.tiny = "1";
   const el = $("wordDisplay");
   el.textContent = word;
-  if (tinyLeg) { tinyLeg.cancel(); tinyLeg = null; }
+  stopTinyWander();
   const rnd = (lo, hi) => lo + Math.random() * (hi - lo);
   const half = Math.max(40, (wrap.clientWidth || 320) / 2);
   const wordHalf = Math.min(half * 0.5, word.length * 3.5 + 14);   // ~11px hand, plus padding
@@ -23232,7 +23238,7 @@ function tinyWander(wrap, el, word, dx, roomX) {
   const EASES = ["ease-in-out", "ease-out", "ease-in", "linear", "cubic-bezier(.7,0,.2,1)"];
   let x = 0, y = 0, r = 0;
   const leg = () => {
-    if (!wrap.dataset.tiny || el.textContent !== word) { tinyLeg = null; return; }
+    if (!wrap.dataset.tiny || el.textContent !== word) { stopTinyWander(); return; }
     // Reduce motion can be switched on over a live page: the word settles where it was placed.
     if (motionReduced()) { el.getAnimations().forEach((a) => a.cancel()); tinyLeg = null; return; }
     const kind = Math.random();
@@ -23251,10 +23257,15 @@ function tinyWander(wrap, el, word, dx, roomX) {
     nx = Math.max(-roomX - dx, Math.min(roomX - dx, nx));
     const ny = rnd(-18, 18), nr = rnd(-18, 18);
     const hold = Math.random() < 0.2 ? rnd(150, 500) : 0;   // the odd stall, so it never settles into a rhythm
+    const last = tinyLeg;
     tinyLeg = el.animate([
       { translate: `${x}px ${y}px`, rotate: `${r}deg` },
       { translate: `${nx}px ${ny}px`, rotate: `${nr}deg` },
     ], { duration: ms, endDelay: hold, easing: EASES[Math.floor(Math.random() * EASES.length)], fill: "forwards" });
+    // The finished leg is let go as the next one takes over from the same spot. Left filling
+    // underneath, it showed through the moment the live leg was cancelled, and the next page's
+    // word came up slanted.
+    if (last) last.cancel();
     x = nx; y = ny; r = nr;
     tinyLeg.onfinish = leg;
   };
@@ -27662,7 +27673,7 @@ function advanceRound(options = {}) {
   wrap.classList.remove("impostor-laugh", "impostor-ha", "impostor-wronged");   // clear any prior gag
   wrap.removeAttribute("data-fx");            // clear any prior round's Word Games distortion
   wrap.removeAttribute("data-tiny");          // clear any prior round's Smallest Song shrink
-  if (tinyLeg) { tinyLeg.cancel(); tinyLeg = null; }   // …and stop its wander
+  stopTinyWander();                           // …and its wander
   wrap.style.removeProperty("--tiny-rot");
   wrap.style.removeProperty("--tiny-dx");
   wrap.style.removeProperty("--tiny-dy");
