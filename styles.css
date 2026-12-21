@@ -4841,7 +4841,10 @@
      intent, and stranded in the light palette. Both this and .chall-need below now read the
      token, which is a no-op by day and the difference between 1.95:1 and legible at night. */
   .chall-mods { font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); line-height: 1.45; color: var(--ink-soft); }
-  .chall-mods .blurb-clause { white-space: nowrap; }
+  /* inline-block, not nowrap: a short clause still drops to the next line whole, but a clause
+     wider than the column (Wrapped Like A Chain's whole sentence) wraps inside itself instead of
+     running off the page. */
+  .chall-mods .blurb-clause { display: inline-block; }
   /* a challenge's `aside`: playing advice pencilled beside the goal in the era's ink, a degree and
      a half off square, with its key phrase swiped in the era highlighter. Hand, not typewriter,
      because it is a note in the margin, not one of the rules. */
