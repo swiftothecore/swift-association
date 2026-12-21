@@ -9242,22 +9242,47 @@
      :has() rather than :not(:has()) — the negated form outranks `.chall-banner.is-chain` on
      specificity and silently flattened the chain row. */
   .chall-banner:has(.chall-prog-count), .chall-banner:has(.chall-prog-slots) {
-    display: flex; align-items: baseline; justify-content: center; gap: 12px; flex-wrap: wrap;
+    display: flex; align-items: baseline; justify-content: center; column-gap: 22px; row-gap: 4px; flex-wrap: wrap;
     margin: 4px auto 9px; padding: 4px 16px 5px; max-width: 420px;
-    border-top: 1.5px solid rgba(43, 39, 34, 0.14);
-    border-bottom: 1.5px solid rgba(43, 39, 34, 0.14);
+    /* Mixed from the ink rather than written as the day ink at 14%, so the rules are still
+       there on the night page instead of dark lines on dark paper. */
+    border-top: 1.5px solid color-mix(in srgb, var(--ink) 14%, transparent);
+    border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 14%, transparent);
   }
+  /* The row's spacing follows its meaning. A label and its count (or a tag and the title it
+     names, or the pips and the figure they count toward) are one PAIR, held close and never
+     split across lines; the space goes between pairs. Before this the name took 8px of margin
+     on top of the row's 12px gap, so on a three-part row the name sat further from its own
+     count than the count sat from the next clause, and at 375px the pips could wrap away from
+     the figure they belong to. A row with a pair but no count (One Of A Kind) still lays out
+     as a row, so its tag stays with its title and the guesses left stand apart. */
+  .chall-banner:has(> .chall-pair) {
+    display: flex; align-items: baseline; justify-content: center; column-gap: 22px; row-gap: 4px; flex-wrap: wrap;
+  }
+  .chall-pair { display: inline-flex; align-items: baseline; gap: 7px; min-width: 0; }
+  .chall-pair .chall-prog-count { white-space: nowrap; }
+  .chall-pair .chall-banner-tag, .chall-banner:has(> .chall-pair) > .chall-banner-tag { margin-right: 0; }
   .chall-banner-tag {
     font-weight: 700; text-transform: uppercase; font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 1px;
     color: #b23a3a; border: 1px solid rgba(178, 58, 58, 0.5); border-radius: 3px;
     padding: 1px 5px; margin-right: 6px;
   }
+  :root[data-theme="dark"] .chall-banner-tag { color: var(--red-pen); border-color: color-mix(in srgb, var(--red-pen) 50%, transparent); }
+  /* An album's name on the banner prints in the album's colour. Several of those colours are
+     dark inks (Midnights, Reputation, folklore) that vanish on the night page, so at night the
+     colour is mixed toward the page's ink: still that album, but readable. */
+  .chall-banner .is-album { color: var(--alb); }
+  :root[data-theme="dark"] .chall-banner .is-album { color: color-mix(in srgb, var(--alb) 55%, var(--ink)); }
   /* Deep Cut live album tally + One Of A Kind target name share the banner row */
   .chall-prog-name { font-weight: 700; }
   .chall-pips { display: inline-flex; gap: 4px; margin: 0 8px; vertical-align: middle; }
+  /* In a row the pips sit on the text's baseline like a letter would, and a nudge down puts
+     their middle on the middle of the lowercase rather than riding above it. */
+  .chall-banner > .chall-pips, .chall-pair > .chall-pips { margin: 0; flex: none; transform: translateY(1.5px); }
   .chall-pip {
     width: 9px; height: 9px; border-radius: 50%;
-    border: 1.5px solid rgba(43, 39, 34, 0.35); background: transparent;
+    /* From the ink, so an unspent pip is still a ring on the night page. */
+    border: 1.5px solid color-mix(in srgb, var(--ink) 35%, transparent); background: transparent;
     transition: background 0.2s ease, border-color 0.2s ease;
   }
   /* One Of A Kind — a remaining guess (drains to a hollow pip as guesses are spent) */
@@ -9324,6 +9349,8 @@
     font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust));
     letter-spacing: 0.3px; color: var(--ink-soft); opacity: 0.85;
   }
+  /* One Devil's Path curse: a long list wraps between curses, never through the middle of one. */
+  .chall-curse { white-space: nowrap; }
   /* Double Trouble / Name Three: one ruled blank per song the page wants, on its own row under
      the rule. Each fills in with a title as it is named, handwritten because it is the player's
      answer, and its rule turns the record's colour, the colour the page's bead will be strung in.
@@ -9410,10 +9437,10 @@
      being read past entirely (playtest, all three of Press / Wager / Insurance). Sized up,
      ruled off, and the count set in the hand so the number is the loudest thing on the row. */
   .chall-banner.is-risk {
-    display: flex; align-items: baseline; justify-content: center; gap: 14px; flex-wrap: wrap;
+    display: flex; align-items: baseline; justify-content: center; column-gap: 22px; row-gap: 4px; flex-wrap: wrap;
     margin: 4px auto 10px; padding: 5px 16px 6px; max-width: 420px;
-    border-top: 1.5px solid rgba(43, 39, 34, 0.16);
-    border-bottom: 1.5px solid rgba(43, 39, 34, 0.16);
+    border-top: 1.5px solid color-mix(in srgb, var(--ink) 16%, transparent);
+    border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 16%, transparent);
     color: var(--ink);
   }
   .chall-banner.is-risk .chall-prog-name {
@@ -9428,19 +9455,15 @@
      word to find it on every single page: the rule was harder to read than the answer. It is an
      alphabet bead now, the same white cube the strand strings, set at the size it is actually
      being asked at. */
-  /* The row is two pairs, "chain 2/6" and "next title starts with G", so the space goes
-     between the pairs and each pair stays tight. It used to be the other way round (22px inside
-     the tally, 9px before the bead), which pushed the name away from its own count. Baseline
-     alignment keeps the hand-written count on the typed words' line; centring boxes dropped it. */
-  .chall-banner.is-chain { display: flex; align-items: baseline; justify-content: center; column-gap: 26px; row-gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
-  .chain-tally { display: inline-flex; align-items: baseline; gap: 7px; }
-  .chall-banner.is-chain .chall-prog-count { font-size: calc(19px + var(--text-size-adjust)); margin-left: 0; }
+  /* Baseline, not centre: centring the boxes put "chain", its count and the cue on three
+     different lines, because a 34px bead makes the cue's box tallest. */
+  .chall-banner.is-chain { display: flex; align-items: baseline; justify-content: center; column-gap: 22px; row-gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .chall-banner.is-chain .chall-prog-count { font-size: calc(19px + var(--text-size-adjust)); }
   .chall-banner.is-chain .chall-prog-name { font-size: calc(13px + var(--text-size-adjust)); }
   /* It's A Clock!: the shared clock. The label steps back to a small-caps caption so the
      figure is the thing on the row, and the figure ticks live with the bar below it. A fixed
      width keeps the row from twitching as the digits change; it goes red over the last five
      seconds, and lifts once when a right answer winds it back up. */
-  .chall-banner.is-clock { gap: 10px; }
   .chall-banner.is-clock .chall-prog-name {
     font-weight: 400; text-transform: uppercase; letter-spacing: 1.4px;
     font-size: calc(10px + var(--text-size-adjust));
@@ -9454,7 +9477,7 @@
   @keyframes clock-wind { 0% { transform: translateY(-5px); } 100% { transform: none; } }
   body[data-reduce-motion="on"] .chall-banner.is-clock.is-wound .chall-prog-count { animation: none; }
   @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .chall-banner.is-clock.is-wound .chall-prog-count { animation: none; } }
-  .chain-cue { display: inline-flex; align-items: center; gap: 10px; font-size: calc(13px + var(--text-size-adjust)); }
+  .chain-cue { display: inline-flex; align-items: center; gap: 8px; font-size: calc(13px + var(--text-size-adjust)); }
   .chain-letter {
     display: inline-flex; align-items: center; justify-content: center;
     min-width: 34px; height: 34px; padding: 0 5px;
@@ -9466,9 +9489,6 @@
     box-shadow: 1px 2px 0 rgba(43, 39, 34, 0.22);
     transform: rotate(-2deg);
   }
-  /* When the count sits directly after the name (no pips between — Shrinking Timer,
-     Wrapped Like A Chain, On Tour!, It's A Clock!), keep them from butting together. */
-  .chall-prog-name + .chall-prog-count { margin-left: 8px; }
 
   /* Challenge curtain — the full-screen reveal that precedes a round's word: Wildcard's
      per-round rule, One Of A Kind's target song, Choose Your Path's run intro. A paper

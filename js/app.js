@@ -22242,8 +22242,8 @@ function renderSeaBanner() {
   if (!seaRuleActive()) return;
   const el = ensureChallBanner();
   el.innerHTML =
-    `<span class="chall-prog-name">tap the sea</span>` +
-    `<span class="chall-prog-count">${score} / ${currentChallenge.target || 9}</span>`;
+    `<span class="chall-pair"><span class="chall-prog-name">tap the sea</span>` +
+    `<span class="chall-prog-count">${score}/${currentChallenge.target || 9}</span></span>`;
 }
 // Sea of Songs verdict: light up every title whose lyrics actually held the word (the ones
 // you could have tapped) in green, right on the grid, and mark a wrong pick red. The grid IS
@@ -22723,8 +22723,8 @@ function renderTapKnowledgeBanner() {
   if (!tapKnowledgeActive()) return;
   const el = ensureChallBanner();
   el.innerHTML =
-    `<span class="chall-prog-name">${oddOneRuleActive() ? "spot the odd one" : "place the line"}</span>` +
-    `<span class="chall-prog-count">${score} / ${currentChallenge.target || 9}</span>`;
+    `<span class="chall-pair"><span class="chall-prog-name">${oddOneRuleActive() ? "spot the odd one" : "place the line"}</span>` +
+    `<span class="chall-prog-count">${score}/${currentChallenge.target || 9}</span></span>`;
 }
 
 /* ---------- Both Of Us — the multi-word page ---------- */
@@ -22814,8 +22814,8 @@ function renderBothBanner() {
   // A page whose anchor found no winnable partner is served with its one word (buildBothWords),
   // and the banner has to say so: "both words" over a single word reads as a word gone missing.
   el.innerHTML =
-    `<span class="chall-prog-name">${n >= 3 ? "one song, all three words" : n === 2 ? "one song, both words" : "a one-word page"}</span>` +
-    `<span class="chall-prog-count">${score} / ${currentChallenge.target || 9}</span>`;
+    `<span class="chall-pair"><span class="chall-prog-name">${n >= 3 ? "one song, all three words" : n === 2 ? "one song, both words" : "a one-word page"}</span>` +
+    `<span class="chall-prog-count">${score}/${currentChallenge.target || 9}</span></span>`;
 }
 
 /* ---------- Common Thread ---------- */
@@ -22974,8 +22974,8 @@ function renderCommonBanner() {
   if (!commonRuleActive()) return;
   const el = ensureChallBanner();
   el.innerHTML =
-    `<span class="chall-prog-name">the thread</span>` +
-    `<span class="chall-prog-count">${score} / ${currentChallenge.target || 9}</span>`;
+    `<span class="chall-pair"><span class="chall-prog-name">the thread</span>` +
+    `<span class="chall-prog-count">${score}/${currentChallenge.target || 9}</span></span>`;
 }
 // Common Thread verdict: the answer, plus the three lines with the thread lit and the songs they
 // came from. Reuses the feedback shell + advance affordance (auto-advance aware) like the others.
@@ -23238,16 +23238,16 @@ function renderFlashwarpBanner() {
   if (!(gameType === "challenge" && currentChallenge && currentChallenge.rule === "flashwarp")) return;
   const el = ensureChallBanner();
   el.innerHTML =
-    `<span class="chall-prog-name">warped · vanishing</span>` +
-    `<span class="chall-prog-count">${score} / ${currentChallenge.target || 9}</span>`;
+    `<span class="chall-pair"><span class="chall-prog-name">warped · vanishing</span>` +
+    `<span class="chall-prog-count">${score}/${currentChallenge.target || 9}</span></span>`;
 }
 // Home Invasion: the current run-scoped per-page clock (drops on wrong answers).
 function renderSpiteBanner() {
   if (!spiteRuleActive()) return;
   const el = ensureChallBanner();
   el.innerHTML =
-    `<span class="chall-prog-name">${spiteSeconds}s a page</span>` +
-    `<span class="chall-prog-count">${score} / ${currentChallenge.target || 9}</span>`;
+    `<span class="chall-pair"><span class="chall-prog-name">${spiteSeconds}s a page</span>` +
+    `<span class="chall-prog-count">${score}/${currentChallenge.target || 9}</span></span>`;
   // The slips line counts the break-ins the clock has left as well as the score, and
   // submitAnswer cuts the clock after the every-rule refresh, then asks for this banner alone.
   renderChallengeMargin();
@@ -23257,8 +23257,8 @@ function renderSurviveBanner() {
   if (!surviveRuleActive()) return;
   const el = ensureChallBanner();
   el.innerHTML =
-    `<span class="chall-prog-name">sudden death</span>` +
-    `<span class="chall-prog-count">round ${round} / ${currentChallenge.target || 31}</span>`;
+    `<span class="chall-pair"><span class="chall-prog-name">sudden death</span>` +
+    `<span class="chall-prog-count">round ${round}/${currentChallenge.target || 31}</span></span>`;
 }
 // Impostor: run progress. Deliberately says nothing about THIS page — only the tally of real
 // words named (toward target) and impostors caught so far, so it never gives the round away.
@@ -23272,7 +23272,7 @@ function renderImpostorBanner() {
   // show real words named (score minus flags) against it — never the padded raw score.
   el.innerHTML =
     `<span class="chall-prog-name">${IMPOSTOR_FLAG}${impostorFlagged} caught</span>` +
-    `<span class="chall-prog-count">${score - impostorFlagged} / ${currentChallenge.target || 6}</span>`;
+    `<span class="chall-prog-count">${score - impostorFlagged}/${currentChallenge.target || 6}</span>`;
 }
 // The Smallest Song: render the prompt word tiny, faint, tilted, and dropped
 // anywhere along the word line, then set it wandering and fading — every round, constant.
@@ -23358,8 +23358,8 @@ function renderSwitchBanner() {
   if (gameType !== "challenge" || !currentChallenge || currentChallenge.rule !== "switchup") return;
   const el = ensureChallBanner();
   el.innerHTML =
-    `<span class="chall-prog-name">${roundLyricOnly ? "sing a lyric line" : "name a title"}</span>` +
-    `<span class="chall-prog-count">${score} / ${currentChallenge.target || 9}</span>`;
+    `<span class="chall-pair"><span class="chall-prog-name">${roundLyricOnly ? "sing a lyric line" : "name a title"}</span>` +
+    `<span class="chall-prog-count">${score}/${currentChallenge.target || 9}</span></span>`;
 }
 // Long Story Long: the run's whole score, since pages cleared mean nothing here. Reads the
 // tally and what is still owed rather than a page count, because the decision the rule is
@@ -23372,7 +23372,7 @@ function renderInkBanner() {
   const left = Math.max(0, inkTarget() - gameInk);
   el.innerHTML =
     `<span class="chall-prog-name">${left ? `${left} still to write` : "written"}</span>` +
-    `<span class="chall-prog-count">${gameInk} / ${inkTarget()}</span>`;
+    `<span class="chall-prog-count">${gameInk}/${inkTarget()}</span>`;
 }
 function multiRuleActive() {
   return gameType === "challenge" && !!currentChallenge && currentChallenge.rule === "multi";
@@ -23462,9 +23462,9 @@ function renderDevilBanner() {
   if (devilBannedInitials.length) parts.push(`no ${devilBannedInitials.join("/")}`);
   if (devilPoolHard) parts.push("rarer words");
   el.innerHTML =
-    `<span class="chall-prog-name">devil's path</span>` +
-    `<span class="chall-prog-count">${score} / ${currentChallenge.target || 9}</span>` +
-    `<span class="chall-prog-note">${parts.length ? parts.map(escapeHtml).join(" · ") : "no curses… yet"}</span>`;
+    `<span class="chall-pair"><span class="chall-prog-name">devil's path</span>` +
+    `<span class="chall-prog-count">${score}/${currentChallenge.target || 9}</span></span>` +
+    `<span class="chall-prog-note">${parts.length ? parts.map((p) => `<span class="chall-curse">${escapeHtml(p)}</span>`).join(" · ") : "no curses… yet"}</span>`;
 }
 
 // Shrinking Timer: this round's clock, shrinking linearly from accelFrom (round 1)
@@ -23484,8 +23484,8 @@ function renderAccelBanner() {
   if (gameType !== "challenge" || !currentChallenge || currentChallenge.rule !== "accelerate") return;
   const el = ensureChallBanner();
   el.innerHTML =
-    `<span class="chall-prog-name">shrinking clock</span>` +
-    `<span class="chall-prog-count">${accelSeconds(round)}s this page</span>`;
+    `<span class="chall-pair"><span class="chall-prog-name">shrinking clock</span>` +
+    `<span class="chall-prog-count">${accelSeconds(round)}s this page</span></span>`;
 }
 // Title...? / Short n' Sweet: a fixed reminder of the standing title rule.
 function renderTitleRuleBanner() {
@@ -23517,7 +23517,7 @@ function renderChainBanner() {
     // song starts with it (a "(Remix)"). That is a free link, not the first one.
     : `<span class="chain-cue">${score > 0 ? "no letter to follow" : "first link"} · <b>start anywhere</b></span>`;
   el.innerHTML =
-    `<span class="chain-tally"><span class="chall-prog-name">chain</span>` +
+    `<span class="chall-pair"><span class="chall-prog-name">chain</span>` +
     `<span class="chall-prog-count">${score}/${target}</span></span>` + link;
 }
 // On Tour!: tonight's album (in its colour) + which stop on the setlist this is.
@@ -23527,8 +23527,8 @@ function renderTourBanner() {
   const album = tourSetlist[round - 1] || "";
   const col = (album && albumColor(album)) || "var(--ink-soft)";
   el.innerHTML =
-    `<span class="chall-prog-name" style="color:${col}">${escapeHtml(album)}</span>` +
-    `<span class="chall-prog-count">stop ${Math.min(round, TOTAL_ROUNDS)} / ${TOTAL_ROUNDS}</span>`;
+    `<span class="chall-prog-name is-album" style="--alb:${col}">${escapeHtml(album)}</span>` +
+    `<span class="chall-prog-count">stop ${Math.min(round, TOTAL_ROUNDS)}/${TOTAL_ROUNDS}</span>`;
 }
 // It's A Clock!: the shared clock's current reading + the per-correct bonus.
 // The figure ticks with the bar (paintComboFigure, from startTimer's interval). It used to be
@@ -23542,8 +23542,8 @@ function renderComboBanner() {
   // a class, because the every-rule banner refresh straight after an answer re-renders this row.
   el.classList.toggle("is-wound", performance.now() - comboWoundAt < 400);
   el.innerHTML =
-    `<span class="chall-prog-name">shared clock</span>` +
-    `<span class="chall-prog-count"></span>` +
+    `<span class="chall-pair"><span class="chall-prog-name">shared clock</span>` +
+    `<span class="chall-prog-count"></span></span>` +
     `<span class="chall-prog-note">+${comboBonus()}s per correct</span>`;
   paintComboFigure(comboClock);
 }
@@ -23656,7 +23656,7 @@ function renderChallengeMargin() {
   // like two different numbers about two different things. Those two keep the slips line alone,
   // which is the half they were missing.
   const t = MARGIN_ECHO.has(currentChallenge.rule) ? null : challengeTally(currentChallenge);
-  const prog = t ? `${t.got} / ${t.need} ${t.unit}` : "";
+  const prog = t ? `${t.got}/${t.need} ${t.unit}` : "";
   // The three second lines all have to survive being read cold, by someone who has not been
   // following the counter down. Each one therefore carries its own definition: the healthy line
   // says what a slip IS on this rule, and the last-slip line says what spending it COSTS. "no
@@ -23752,9 +23752,9 @@ function renderDeepCutCounter() {
     pips += `<span class="chall-pip${i < count ? " on" : ""}" style="${i < count ? `background:${col};border-color:${col}` : ""}"></span>`;
   }
   el.innerHTML =
-    `<span class="chall-prog-name" style="color:${col}">${escapeHtml(label)}</span>` +
-    `<span class="chall-pips">${pips}</span>` +
-    `<span class="chall-prog-count">${count} / ${target}</span>`;
+    `<span class="chall-prog-name is-album" style="--alb:${col}">${escapeHtml(label)}</span>` +
+    `<span class="chall-pair"><span class="chall-pips">${pips}</span>` +
+    `<span class="chall-prog-count">${count}/${target}</span></span>`;
 }
 
 // One Of A Kind: name the target song the player is hunting for, written as a
@@ -23771,10 +23771,10 @@ function renderNewSongBanner() {
       `<span class="chall-pip${i < newSongLives ? " filled" : ""}"></span>`).join("") +
     `</span>`;
   el.innerHTML = got
-    ? `<span class="chall-banner-tag" style="border-color:${col};color:${col}">found</span> ` +
-      `<span style="text-decoration:line-through;opacity:0.7">${escapeHtml(censor(challengeTargetSong.title))}</span> ${verdictMark("good", "inl")}`
-    : `<span class="chall-banner-tag">find</span> ` +
-      `<span class="chall-prog-name" style="color:${col}">${escapeHtml(censor(challengeTargetSong.title))}</span>` +
+    ? `<span class="chall-pair"><span class="chall-banner-tag" style="border-color:${col};color:${col}">found</span>` +
+      `<span style="text-decoration:line-through;opacity:0.7">${escapeHtml(censor(challengeTargetSong.title))}</span></span>${verdictMark("good", "inl")}`
+    : `<span class="chall-pair"><span class="chall-banner-tag">find</span>` +
+      `<span class="chall-prog-name is-album" style="--alb:${col}">${escapeHtml(censor(challengeTargetSong.title))}</span></span>` +
       livesPips;
 }
 
@@ -23796,9 +23796,9 @@ function renderRevolveCounter() {
       `${i === revolveIndex ? ` style="background:var(--ink-accent);border-color:var(--ink-accent)"` : ""}></span>`;
   }
   el.innerHTML =
-    `<span class="chall-banner-tag">revolving</span> ` +
-    `<span class="chall-pips">${pips}</span>` +
-    `<span class="chall-prog-count">word ${Math.min(revolveIndex + 1, slots)} / ${slots}</span>`;
+    `<span class="chall-banner-tag">revolving</span>` +
+    `<span class="chall-pair"><span class="chall-pips">${pips}</span>` +
+    `<span class="chall-prog-count">word ${Math.min(revolveIndex + 1, slots)}/${slots}</span></span>`;
 }
 
 // Revolving Door: swap to a fresh word mid-round WITHOUT touching the round clock. Fired
@@ -26812,7 +26812,7 @@ function renderPerkReveals() {
   if (perkReveals.has("letter"))  parts.push(`starts with “${escapeHtml((sample.title.match(/[A-Za-z0-9]/) || ["?"])[0].toUpperCase())}”`);
   if (perkReveals.has("album") && sample.album) {
     const col = albumColor(sample.album) || "var(--ink-soft)";
-    parts.push(`from <span style="color:${col};font-weight:700">${escapeHtml(sample.album)}</span>`);
+    parts.push(`from <span class="is-album" style="--alb:${col};font-weight:700">${escapeHtml(sample.album)}</span>`);
   }
   el.innerHTML = `<span class="chall-banner-tag">help</span> ${parts.join(" · ")}`;
 }
@@ -27045,7 +27045,7 @@ function pressMinRide() { const n = currentChallenge && Number(currentChallenge.
 function riskProgressText(n) {
   if (insuranceRuleActive()) {
     const pages = n == null ? roundResults.length : n;
-    return `page ${Math.min(TOTAL_ROUNDS, Math.max(pages, round))} / ${TOTAL_ROUNDS}`;
+    return `page ${Math.min(TOTAL_ROUNDS, Math.max(pages, round))}/${TOTAL_ROUNDS}`;
   }
   const v = n == null ? score : n;
   return `${v} bead${v === 1 ? "" : "s"} · need ${riskTarget()}`;
