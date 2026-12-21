@@ -9428,8 +9428,13 @@
      word to find it on every single page: the rule was harder to read than the answer. It is an
      alphabet bead now, the same white cube the strand strings, set at the size it is actually
      being asked at. */
-  .chall-banner.is-chain { display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; margin-bottom: 10px; }
-  .chall-banner.is-chain .chall-prog-count { font-size: calc(19px + var(--text-size-adjust)); }
+  /* The row is two pairs, "chain 2/6" and "next title starts with G", so the space goes
+     between the pairs and each pair stays tight. It used to be the other way round (22px inside
+     the tally, 9px before the bead), which pushed the name away from its own count. Baseline
+     alignment keeps the hand-written count on the typed words' line; centring boxes dropped it. */
+  .chall-banner.is-chain { display: flex; align-items: baseline; justify-content: center; column-gap: 26px; row-gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .chain-tally { display: inline-flex; align-items: baseline; gap: 7px; }
+  .chall-banner.is-chain .chall-prog-count { font-size: calc(19px + var(--text-size-adjust)); margin-left: 0; }
   .chall-banner.is-chain .chall-prog-name { font-size: calc(13px + var(--text-size-adjust)); }
   /* It's A Clock!: the shared clock. The label steps back to a small-caps caption so the
      figure is the thing on the row, and the figure ticks live with the bar below it. A fixed
@@ -9449,7 +9454,7 @@
   @keyframes clock-wind { 0% { transform: translateY(-5px); } 100% { transform: none; } }
   body[data-reduce-motion="on"] .chall-banner.is-clock.is-wound .chall-prog-count { animation: none; }
   @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .chall-banner.is-clock.is-wound .chall-prog-count { animation: none; } }
-  .chain-cue { display: inline-flex; align-items: center; gap: 9px; font-size: calc(13px + var(--text-size-adjust)); }
+  .chain-cue { display: inline-flex; align-items: center; gap: 10px; font-size: calc(13px + var(--text-size-adjust)); }
   .chain-letter {
     display: inline-flex; align-items: center; justify-content: center;
     min-width: 34px; height: 34px; padding: 0 5px;

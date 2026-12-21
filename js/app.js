@@ -23506,8 +23506,8 @@ function renderChainBanner() {
     // song starts with it (a "(Remix)"). That is a free link, not the first one.
     : `<span class="chain-cue">${score > 0 ? "no letter to follow" : "first link"} · <b>start anywhere</b></span>`;
   el.innerHTML =
-    `<span class="chall-prog-name">chain</span>` +
-    `<span class="chall-prog-count">${score} / ${target}</span>` + link;
+    `<span class="chain-tally"><span class="chall-prog-name">chain</span>` +
+    `<span class="chall-prog-count">${score}/${target}</span></span>` + link;
 }
 // On Tour!: tonight's album (in its colour) + which stop on the setlist this is.
 function renderTourBanner() {
