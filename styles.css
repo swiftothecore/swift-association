@@ -1414,7 +1414,14 @@
 
   /* The viewport layer keeps transformed sheets out of document layout and catches pointer
      input until the destination is genuinely live. Its perspective origin is aligned to the
-     notebook by beginPageTurn, so moving the clone to <body> does not change the hinge. */
+     notebook by beginPageTurn, so moving the clone to <body> does not change the hinge.
+     THE TURNING PAGE GOES SOFT, AND THAT IS KEPT. Chromium draws any layer seen through a
+     perspective at a low resolution and stretches it, so on a dense screen the sheet blurs for
+     its half-second (the beads show it most). Dropping the perspective makes it sharp, but the
+     page then folds flat without coming toward you, and stretching it taller to fake the depth
+     elongates everything on it. Both were shown against this turn on a board and the 3D turn
+     was kept (2026-12-21). Putting perspective() on the sheet itself, removing will-change,
+     and drawing the sheet larger then scaling it down all stay blurry. */
   .page-flip-layer {
     position: fixed; inset: 0; z-index: 80; overflow: clip;
     pointer-events: auto; touch-action: none;
