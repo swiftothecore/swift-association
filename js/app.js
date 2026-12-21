@@ -5214,6 +5214,8 @@ function charmMeterBarHTML(earned, total) {
 function charmMeterNote(earned, total) {
   if (earned >= total) return "every last one";
   const next = Math.min(total, (Math.floor(earned / 50) + 1) * 50);
+  // From nothing, "50 more to 50" said the same number twice.
+  if (!earned) return `<b>${next}</b> to go`;
   return `${next - earned} more to <b>${next}</b>`;
 }
 
@@ -5264,7 +5266,9 @@ function renderAchievementsPage() {
       mark +
       `<span class="ach-theme-name">${g.short}</span>` +
       `<span class="ach-theme-bar">${fill}</span>` +
-      `<span class="ach-theme-count">${got} / ${tot}</span>` +
+      // A single-digit total is padded with a figure space, so its slash stands in the same
+      // column as the two-digit rows' ("0 / 9" sat a digit right of "0 / 19").
+      `<span class="ach-theme-count">${got} / ${String(tot).padStart(2, "\u2007")}</span>` +
       `</button>`;
   };
   const familyBlocks = achFamilies().map((f) => {
@@ -5690,7 +5694,7 @@ function goalCardHTML() {
   return `<div class="ach-plate${done ? " done" : ""}" style="--plate:${achColor(a)}">
     <span class="ach-plate-ghost" aria-hidden="true">${charmMarkup(a.icon, achColor(a), a.id)}</span>
     ${stamp}
-    <div class="ach-plate-kicker">${group ? `<b>${escapeHtml(group.label)}</b> · ` : ""}${done ? "and it's yours" : "go and get this one"}</div>
+    <div class="ach-plate-kicker"><span>${group ? `<b>${escapeHtml(group.label)}</b> · ` : ""}${done ? "and it's yours" : "go and get this one"}</span></div>
     <div class="ach-plate-name${long}">${escapeHtml(a.name)}</div>
     <div class="ach-plate-desc">${escapeHtml(a.desc)}</div>
     <div class="ach-plate-foot">${foot}</div>
@@ -8078,7 +8082,8 @@ function renderRecordsPage(keepShown = 0) {
   const since = takes.since
     ? new Date(localDayKeyOf(takes.since) + "T00:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" })
     : "";
-  const cat = `<span class="rec-sig-sub">${takes.n ? `<b>${takes.n}</b> ${takes.n === 1 ? "take" : "takes"}${since ? ` since ${since}` : ""}` : "no takes yet"}</span>`;
+  // The date is held together, so a phone never strands its year on a line of its own.
+  const cat = `<span class="rec-sig-sub">${takes.n ? `<b>${takes.n}</b> ${takes.n === 1 ? "take" : "takes"}${since ? ` since ${since.replace(/ /g, "\u00a0")}` : ""}` : "no takes yet"}</span>`;
   // Unsigned, the notebook is an unsigned artist, and the pen lies at the end of the line.
   const sigText = name
     ? `<span class="rec-sig-name">${escapeHtml(name)}’s notebook</span>${titleHTML}${cat}`
@@ -14308,9 +14313,9 @@ function renderChallengeDetail(id) {
       // this card is the only place the rule is ever stated before the run starts.
       swap("div", "chall-mods",
         ruleTermsMarkup(challengeRuleTerms(c, mode), { labelled: false, cls: "chall-terms" }) +
-          escapeHtml(c.blurb || mode.blurb),
+          blurbClauses(c.blurb || mode.blurb),
         dk && (ruleTermsMarkup(challengeRuleTerms({ ...c, ...dk }, dkMode), { labelled: false, cls: "chall-terms" }) +
-          escapeHtml(dk.blurb || dkMode.blurb))) +
+          blurbClauses(dk.blurb || dkMode.blurb))) +
       // A pencilled aside in the era's ink, beside the goal it helps with. Outside the swap
       // cells on purpose: it is advice about playing, true on both sides, so the flip leaves it be.
       (c.aside
@@ -15234,7 +15239,7 @@ function renderAlbumFocusPage() {
   const html =
     `<div class="chall-head">` +
       `<div class="chall-head-l">` +
-        `<div class="chall-head-sub">tap an album · beat all 12</div>` +
+        `<div class="chall-head-sub">tap an album · beat all&nbsp;12</div>` +
         // The ink card: what beating an album buys. It stands in the header beside the
         // instruction line rather than on a row of its own, so the board starts a line
         // higher and the reward is read on the way past instead of stepped over. It stays
@@ -19357,6 +19362,14 @@ function applyTypeLayout() {
   const dr = $("difficultyRow"); if (dr) dr.style.display = isCustom ? "none" : "";
   const cr = $("customRow"); if (cr) cr.style.display = isCustom ? "" : "none";
 }
+// A mode blurb as whole clauses, each carrying its own trailing dot, so a strip that wraps breaks
+// BETWEEN clauses ("all words" never splits) and never opens a line on a "·". The challenge card
+// prints the same blurbs and wraps the same way.
+function blurbClauses(text) {
+  const clauses = String(text || "").split(" · ");
+  return clauses.map((c, i) =>
+    `<span class="blurb-clause">${escapeHtml(c)}${i < clauses.length - 1 ? " ·" : ""}</span>`).join(" ");
+}
 function updateBlurb() {
   if (gameType === "custom") {
     renderCustomRow();   // the custom row carries its own summary; there's no shared blurb line
@@ -19370,10 +19383,8 @@ function updateBlurb() {
       // It no longer restates Infinite's lives: the lives row sits directly above it.
       // Each clause is kept whole and carries its own trailing dot, so when the strip wraps
       // (always, on a phone) it breaks BETWEEN clauses and never opens a line on a "·".
-      const clauses = currentMode.blurb.split(" · ");
       b.innerHTML = ruleTermsMarkup(modeRuleTerms(currentMode), { labelled: false, cls: "mode-terms" }) +
-        clauses.map((c, i) =>
-          `<span class="blurb-clause">${escapeHtml(c)}${i < clauses.length - 1 ? " ·" : ""}</span>`).join(" ");
+        blurbClauses(currentMode.blurb);
     }
   }
   updateTagline();
@@ -27594,6 +27605,10 @@ function renderRarityStamp() {
   const wrap = $("wordDisplay").parentNode;   // .word-wrap
   wrap.dataset.rarity = hide ? "common" : rar.name;
   wrap.style.setProperty("--rarity", hide ? 0 : rar.t);
+  // A prompt of more than one word ("Grand Theft Auto") is written smaller and kept to one line
+  // (styles.css), because the swipe is drawn across the word's box and a second line put it in
+  // the gap between them.
+  wrap.toggleAttribute("data-phrase", /\s/.test(currentWord || ""));
   const stamp = $("rarityStamp");
   stamp.classList.remove("show");
   stamp.textContent = hide ? "" : rar.stamp;
@@ -36331,14 +36346,10 @@ function glossLifted(id) {
 
 // Targets that are not simply an element. A pony bead is a stack of same-sized rounded rects
 // (body, light, shade), so the first full-size rect at each x is one bead.
+// The beads are moulded groups now (ponyBead's .b-pony), not the rounded rects this used to look
+// for, and finding none left the "bead" label floating at the plate's corner with no leader.
 function glossBeadAt(fig, n) {
-  const seen = new Set(), beads = [];
-  for (const r of fig.querySelectorAll(".bracelet svg rect")) {
-    const b = r.getBoundingClientRect();
-    if (+r.getAttribute("rx") < 7 || b.width < 12) continue;
-    const key = Math.round(b.left);
-    if (!seen.has(key)) { seen.add(key); beads.push(r); }
-  }
+  const beads = [...fig.querySelectorAll(".bracelet svg .b-pony")].filter((g) => g.getBoundingClientRect().width >= 12);
   return beads[n] || beads[0];
 }
 // "bracelet" names the strand, so it lands on the cord, half way along its path.

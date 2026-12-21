@@ -660,8 +660,9 @@ export function titleFileHTML(F) {
       ` aria-label="${esc(x.name)}${w ? ", worn" : ""}"${here ? ` aria-current="true"` : ""}><span class="tf-lab">${esc(x.name)}</span>${w ? TITLE_PIN : ""}</button>`;
   }).join("");
   let act;
-  if (!reachedL(TIER_LEVELS[0])) act = `<span class="tt-act lock">your first title comes at Mastery ${TIER_LEVELS[0]}</span>`;
-  else if (!open) { const n = Math.max(1, t.level - F.level); act = `<span class="tt-act lock">${n} level${n === 1 ? "" : "s"} to go</span>`; }
+  // Before the first title the signature above already says when it comes, so the foot counts
+  // down to this card's own level rather than printing the same sentence a second time.
+  if (!open) { const n = Math.max(1, t.level - (F.issued ? F.level : 0)); act = `<span class="tt-act lock">${n} level${n === 1 ? "" : "s"} to go</span>`; }
   else if (isWorn) act = `<span class="tt-act worn">engraved on your signature</span>`;
   else act = `<button type="button" class="tt-act wear" data-title-wear="${t.payload.title}">wear this title</button>`;
   const reset = F.picked ? `<button type="button" class="tt-reset" data-title-wear="">always wear my newest rank's title</button>`
@@ -681,6 +682,6 @@ export function rewardBoardHTML(D) {
   const cells = [["tape", tapeRolls], ["paper", paperFan], ["trinket", trinketPins], ["hard", cassette], ["button", buttonCard],
     ["words", labelTape], ["stick", stickerSheet], ["hint", diary], ["title", titlesShell]]
     .map(([area, fn]) => `<div class="rw-cell" style="grid-area:${area}">${fn(D)}</div>`).join("");
-  return `<div class="rw"><div class="rw-head"><span class="mpp-kick">Rewards</span><span class="msc-note">what each stamp opened <i>· ${D.earned} of ${D.total} in hand</i></span></div>` +
+  return `<div class="rw"><div class="rw-head"><span class="mpp-kick">Rewards</span><span class="msc-note">what each stamp opened&nbsp;<i>·</i> <i>${D.earned} of ${D.total} in hand</i></span></div>` +
     `<div class="rw-grid">${cells}</div></div>`;
 }

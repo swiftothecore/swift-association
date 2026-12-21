@@ -744,7 +744,7 @@ function ponyBead(x, y, fill, sc, rot, finish, u, idx) {
       use(`${u}bnc`, `fill="#fff6e2" opacity="0.24"`) +
       line("var(--ink)");
   }
-  return `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(rot)}) scale(${n(sc)})" stroke-linejoin="round">${body}</g>`;
+  return `<g class="b-pony" transform="translate(${n(x)} ${n(y)}) rotate(${n(rot)}) scale(${n(sc)})" stroke-linejoin="round">${body}</g>`;
 }
 
 // The spacer that stops thirteen barrels reading as one long tube: a clay disc seen edge on.
