@@ -416,7 +416,7 @@ const BEAD_WINDOWS = [
   band(224, 284, 3.45, 2.6, 0.86) + band(291.5, 304, 3.5, 1.85, 1.0, 6),
   band(215, 291, 3.6, 2.1, 1.0) + band(298.5, 313, 3.6, 1.55, 1.0, 6),
 ];
-// The room, reflected: everything above the horizon of a shiny barrel is a shade lighter. Its
+// The room, reflected: everything above the horizon of a shiny barrel is a hair lighter. Its
 // top edge runs just inside the moulding and its lower edge is the horizon, sagging the way a
 // straight line does when a barrel bends it.
 const BEAD_ROOM = (() => {
@@ -638,8 +638,9 @@ function wedgePattern(id, cols) {
 
 // ---- One pony bead ----
 // `finish` is the strand's second channel, on top of album colour, and each one is a MATERIAL:
-//   gloss     a page you named. Hard shiny plastic: a crisp window, the room reflected above
-//             the horizon, a deep core shadow and a bounce off the paper underneath.
+//   gloss     a page you named. Hard shiny plastic: one crisp window on the crown, a deep core
+//             shadow, and only a trace of the room above the horizon and of the paper's bounce
+//             underneath.
 //   matte     a page where a hint was taken. The same bead sanded: the same lamp spread into
 //             one wide dim lobe with no edge anywhere in it, and a haze where it turns away.
 //             Three albums are already grey or near grey, so this cannot rest on hue; it rests
@@ -734,14 +735,21 @@ function ponyBead(x, y, fill, sc, rot, finish, u, idx) {
       `<ellipse cx="-4.1" cy="-6" rx="2.2" ry="1.3" fill="#fff" opacity="0.97" transform="rotate(-32 -4.1 -6)"/>` +
       use(`${u}pl${i % SIL_COUNT}`, `fill="${PEN}" fill-rule="evenodd"`);
   } else {
+    // ONE highlight. The window is the only light on this bead allowed to be loud: it is what
+    // says pony bead, and it is the whole difference between this and the sanded one. The room
+    // and the bounce are kept as a breath each and no more. At 0.13 the room drew a hard horizon
+    // across the middle, which is a gel button and not moulded plastic, and it bleached the
+    // album out of the top half (Red went salmon, reputation mid-grey); at 0.9 the bounce was a
+    // second highlight along the bottom and the bead read as backlit glass. The lit side is
+    // held to 0.8 for the same reason: the colour is the first thing the strand says.
     body = use(sil, `fill="${fill}"`) +
-      use(sil, `fill="${fill}" mask="url(#${u}mLit)" style="mix-blend-mode:screen"`) +
+      use(sil, `fill="${fill}" mask="url(#${u}mLit)" style="mix-blend-mode:screen" opacity="0.8"`) +
       use(sil, `fill="${fill}" mask="url(#${u}mSh)" style="mix-blend-mode:multiply"`) + form +
-      use(`${u}room`, `fill="#fff" opacity="0.13"`) +
+      use(`${u}room`, `fill="#fff" opacity="0.04"`) +
       use(win, `fill="#fff" opacity="0.93" ${nudge}`) +
       // the bounce is the bead's own colour coming back off the paper, then a little of the paper's
-      use(`${u}bnc`, `fill="${fill}" style="mix-blend-mode:screen" opacity="0.9"`) +
-      use(`${u}bnc`, `fill="#fff6e2" opacity="0.24"`) +
+      use(`${u}bnc`, `fill="${fill}" style="mix-blend-mode:screen" opacity="0.4"`) +
+      use(`${u}bnc`, `fill="#fff6e2" opacity="0.08"`) +
       line("var(--ink)");
   }
   return `<g class="b-pony" transform="translate(${n(x)} ${n(y)}) rotate(${n(rot)}) scale(${n(sc)})" stroke-linejoin="round">${body}</g>`;
