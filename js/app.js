@@ -7289,6 +7289,9 @@ function deskNow(earned = loadKeepsakes()) {
 // Her own birthday has no album, and her name is the debut's title, so its print is keyed
 // "birthday". It is captioned like a card instead: the margin note's headline ("Happy 37th
 // birthday, Taylor") is too long for the print's lip, which is cut to one line.
+// A guest's day (GUEST_DAYS) wears that guest's print, keyed by the guest's id, and is captioned
+// the same way: the day tape's wish ("happy birthday, harry"), then the age, or the years since
+// a show's first night. Like every day print it is worn and never owned.
 // The prints themselves are a few days' worth of a year, so they are fetched only on a day the
 // margin marks, by renderDeskPrint before it works the desk out. Until they are in, no day has a
 // print. A failed import settles as an empty set, for the same reason as loadPolaroidArt.
@@ -7309,7 +7312,14 @@ function dayPrintOn(dateKey) {
   }
   const tv = TS_MILESTONES.find((m) => m.md === dateKey.slice(5) && m.kind === "tv");
   const art = note && !note.songday && note.album ? (tv && DAY_PRINTS[tv.title]) || DAY_PRINTS[note.album] : null;
-  return art ? { id: `day-${dateKey.slice(5)}`, name: note.headline.toLowerCase(), sub: note.caption, art } : null;
+  if (art) return { id: `day-${dateKey.slice(5)}`, name: note.headline.toLowerCase(), sub: note.caption, art };
+  // A guest's day, on the same terms as the margin (dayNote): only when no milestone of hers
+  // has the date. The row is read for its year, which the note folds into its headline.
+  const guest = note ? null : guestDayNote(dateKey, GUEST_DAYS);
+  const row = guest && GUEST_DAYS.find((g) => g.md === dateKey.slice(5));
+  if (!guest || !DAY_PRINTS[guest.guest]) return null;
+  const years = +dateKey.slice(0, 4) - row.year;
+  return { id: `day-${dateKey.slice(5)}`, name: guest.caption.toLowerCase(), sub: `${years}${row.arrived ? " years" : ""} today`, art: DAY_PRINTS[guest.guest] };
 }
 function deskPlaceBall() {
   if (deskStage) deskStage.place($("deskBall").getBoundingClientRect(), $("deskPrint").getBoundingClientRect(), $("deskPrint").offsetWidth);
@@ -7320,11 +7330,12 @@ async function renderDeskPrint(force = false) {
   if (!deskWired || deskOpening || document.body.classList.contains("in-game")) return;
   if (!deskShows()) { document.body.removeAttribute("data-desk-print"); closeDeskMenu(); deskShown = ""; dropDeskGhost(); return; }
   // Fetch whatever this desk could be about to show before working out what it shows: the
-  // polaroids' pictures once one is owned, and the day prints on a marked day once the ball is
-  // open. Then start again from the top, since the page may have moved on while it waited.
+  // polaroids' pictures once one is owned, and the day prints on a marked day (hers or a
+  // guest's) once the ball is open. Then start again from the top, since the page may have
+  // moved on while it waited.
   const waits = [];
   if (!polaroidArtLoaded && Object.keys(loadKeepsakes()).length) waits.push(loadPolaroidArt());
-  if (!DAY_PRINTS && loadDeskPrint().opened && anniversaryNote(todayKey(), TS_MILESTONES)) waits.push(loadDayPrints());
+  if (!DAY_PRINTS && loadDeskPrint().opened && (anniversaryNote(todayKey(), TS_MILESTONES) || guestDayNote(todayKey(), GUEST_DAYS))) waits.push(loadDayPrints());
   if (waits.length) { await Promise.all(waits); return renderDeskPrint(force); }
   const now = deskNow(), print = $("deskPrint");
   document.body.setAttribute("data-desk-print", now.phase);
