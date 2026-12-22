@@ -3729,7 +3729,49 @@ if (location.pathname.endsWith('/index.html')) {
 </main>
 
 <script type="module" src="js/scrollbar.js"></script>
-<script type="module" src="js/app.js"></script>
+<!-- The game itself, asked for in an order a slow connection can feel. A `src` here is found by the
+     browser's look-ahead the moment the HTML lands, and app.js then halves the line with the
+     stylesheet the first paint is waiting for. Inside an inline module it is only asked for when
+     the parser arrives, which is once the stylesheet is in.
+     Everything app.js imports is listed beside it so the whole set is asked for at once; left to
+     itself the browser finds them a layer at a time, a round trip each. The data and the desk props are
+     asked for with them, for init() to pick up. app.js stays first: it decides the order things run in.
+     tests/first-load.test.mjs keeps the list complete. -->
+<script>
+  // The files init() reads, then the desk props it imports one after another before the cover opens.
+  ["songs", "words", "producers", "secret-messages", "writers", "nashville", "slips", "lyric-days"].forEach(function (name) {
+    var link = document.createElement("link");
+    link.rel = "preload"; link.as = "fetch"; link.crossOrigin = "anonymous";
+    link.href = "data/" + name + ".json";
+    document.head.appendChild(link);
+  });
+  ["cassette", "floss", "beads", "lyricday"].forEach(function (name) {
+    var link = document.createElement("link");
+    link.rel = "modulepreload";
+    link.href = "js/" + name + ".js";
+    document.head.appendChild(link);
+  });
+</script>
+<script type="module">
+  import "./js/app.js";
+  import "./js/util.js"; import "./js/gueststamp.js"; import "./js/credential-guard.js";
+  import "./js/offline.js"; import "./js/share.js"; import "./js/cta.js"; import "./js/config.js";
+  import "./js/anniversarycta.js"; import "./js/dicetrinkets.js"; import "./js/season.js";
+  import "./js/storage.js"; import "./js/lineupdeck.js"; import "./js/lineuphand.js";
+  import "./js/lineupcards.js"; import "./js/lineupgoals.js"; import "./js/pens.js";
+  import "./js/tapeprints.js"; import "./js/random.js"; import "./js/polaroidlist.js";
+  import "./js/deskprint.js"; import "./js/crumple.js"; import "./js/snowcap.js"; import "./js/snowlines.js";
+  import "./js/deskmemory.js"; import "./js/snowfall.js"; import "./js/albumdots.js";
+  import "./js/albumtone.js"; import "./js/zine.js"; import "./js/stickers.js"; import "./js/stickercover.js";
+  import "./js/stickerselection.js"; import "./js/bracelet.js"; import "./js/trinkets.js";
+  import "./js/braceletcard.js"; import "./js/backcard.js"; import "./js/sound.js";
+  import "./js/soundbank.js"; import "./js/favicon.js"; import "./js/inkedge.js"; import "./js/match.js";
+  import "./js/lyric-reveal.mjs"; import "./js/verdictmark.js"; import "./js/songwave.js";
+  import "./js/countdots.js"; import "./js/penfill.js"; import "./js/form13.js"; import "./js/postmark.js";
+  import "./js/signs.js"; import "./js/sleeves.js"; import "./js/cloud.js"; import "./js/bonus.js";
+  import "./js/passport.js"; import "./js/skillmarks.js"; import "./js/rewardboard.js";
+  import "./js/ctasketch.js"; import "./js/rulemarks.js";
+</script>
 <!-- The stickers stuck to the closed notebook cover. Loaded on its own rather than through
      app.js: the cover is on screen before the game data is, and this must not wait for it. -->
 <script type="module" src="js/stickercover.js"></script>
