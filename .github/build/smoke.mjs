@@ -70,9 +70,11 @@ visits.push(visit("a page of the game can be answered", async (page) => {
   const input = page.locator("#songInput");
   await input.waitFor({ state: "visible" });
   await input.click();
-  await page.keyboard.type("Love Story");
+  // Not a song with "love" in its title: the page refuses those. And it is the score that is
+  // checked, because a page that runs out of time names plenty of songs in its verdict too.
+  await page.keyboard.type("Cruel Summer");
   await page.keyboard.press("Enter");
-  await page.locator("#feedback", { hasText: /love story/i }).waitFor();
+  await page.getByText(/\b1 correct so far/).waitFor({ state: "attached" });
 }));
 
 visits.push(visit("a panel's address opens its panel", async (page) => {
