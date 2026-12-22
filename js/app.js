@@ -22367,11 +22367,13 @@ function buildSeaGrid() {
   const chosen = valids.slice(0, showValid).map((s) => ({ song: s, valid: true }));
 
   const rx = wordRegex(currentWord, effectiveStrict());
-  const validTitles = new Set(currentSongs.map((s) => s.title));
+  // Every pressing of a right song is off the decoy pile, not just the one that holds the word:
+  // a word only the Ten Minute Version sings would otherwise seat All Too Well beside it as wrong.
+  const validFamilies = new Set(currentSongs.map((s) => s._family || s));
   // One pressing per song among the decoys too: All Too Well and its Ten Minute Version are one
   // song to rule out, not two.
   const decoyPool = shuffle(oneVersionEach(releasedSongs().filter((s) =>
-    !validTitles.has(s.title) && !rx.test(s.lyrics) && !rx.test(s._wordTitle ?? s.title))));
+    !validFamilies.has(s._family || s) && !rx.test(s.lyrics) && !rx.test(s._wordTitle ?? s.title))));
   const need = Math.max(0, SEA_GRID_SIZE - chosen.length);
   const decoys = decoyPool.slice(0, need).map((s) => ({ song: s, valid: false }));
 
@@ -22670,9 +22672,10 @@ function buildOddGrid() {
   const holders = shuffle(oneVersionEach(currentSongs)).slice(0, oddTilesNow() - 1);
   if (!holders.length) return false;
   const rx = wordRegex(currentWord, effectiveStrict());
-  const holderTitles = new Set(currentSongs.map((s) => s.title));
+  // Never another pressing of a holder, which would seat one song as both a singer and the odd one.
+  const holderFamilies = new Set(currentSongs.map((s) => s._family || s));
   const odd = shuffle(releasedSongs().filter((s) =>
-    !holderTitles.has(s.title) && !rx.test(s.lyrics) && !rx.test(s._wordTitle ?? s.title)))[0];
+    !holderFamilies.has(s._family || s) && !rx.test(s.lyrics) && !rx.test(s._wordTitle ?? s.title)))[0];
   if (!odd) return false;
   tapTiles = shuffle(holders.map((s) => ({ song: s, correct: false }))
     .concat([{ song: odd, correct: true }]));
