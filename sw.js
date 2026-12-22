@@ -42,8 +42,10 @@
  * Paths are relative so the worker works at the site root (swiftassociation.com)
  * and under any project subpath, without hardcoding the origin.
  */
-const CACHE = "stta-v981";
+const CACHE = "stta-v982";
 const GUEST_CACHE = "stta-guests";
+// Filled by js/sound.js, and only for a player who turns the sound on. Named here so activate keeps it.
+const SOUND_CACHE = "stta-sounds";
 const guestRoot = new URL("data/guests/", self.registration.scope);
 const isGuest = (url) => url.origin === guestRoot.origin &&
   url.pathname.startsWith(guestRoot.pathname) && /^[a-z0-9-]+\.json$/.test(url.pathname.slice(guestRoot.pathname.length));
@@ -195,33 +197,6 @@ const ASSETS = [
   // reason as the cover: applySettings swaps the <link> on the first paint, and without this the
   // tab would sit on the static gold tile until the network came back.
   "js/favicon.js",
-  // The sound palette (opt-in sfx; what each one is: js/sound.js).
-  "sounds/pearl.mp3",
-  "sounds/wrong.mp3",
-  "sounds/patched.mp3",
-  "sounds/bone.mp3",
-  "sounds/strand.mp3",
-  "sounds/tickoff.mp3",
-  "sounds/strikeoff.mp3",
-  "sounds/page.mp3",
-  "sounds/tick.mp3",
-  "sounds/scratch.mp3",
-  "sounds/close.mp3",
-  "sounds/charm.mp3",
-  "sounds/polaroid.mp3",
-  "sounds/trinket.mp3",
-  "sounds/dice.mp3",
-  "sounds/pot.mp3",
-  "sounds/bank.mp3",
-  "sounds/unfold.mp3",
-  "sounds/seal.mp3",
-  "sounds/correct.mp3",
-  "sounds/hinted.mp3",
-  "sounds/hint.mp3",
-  "sounds/mastery.mp3",
-  "sounds/sticker.mp3",
-  "sounds/cardslide.mp3",
-  "sounds/cardturn.mp3",
   "data/songs.json",
   "data/producers.json",
   "data/slips.json",
@@ -255,6 +230,9 @@ const ASSETS = [
   "icons/icon-search-512-maskable.png",
   "icons/apple-touch-icon-search.png",
   "icons/og-image-search.png",
+  // NOT precached, deliberately: sounds/*.mp3. The sound ships off, and the set weighs more than
+  // the page's own code; js/sound.js saves it on the device when a player turns the sound on.
+  //
   // NOT precached, deliberately: data/guests/*.json. songs.json alone is ~1MB, and a player who
   // never opens the guest shelf should never pay for a catalogue they haven't asked for. The
   // network-first branch below still caches a guest file the first time the shelf fetches it,
@@ -298,7 +276,7 @@ self.addEventListener("install", (e) => {
 self.addEventListener("activate", (e) => {
   e.waitUntil((async () => {
     const guests = await caches.open(GUEST_CACHE);
-    const old = (await caches.keys()).filter((key) => key.startsWith("stta-") && key !== CACHE && key !== GUEST_CACHE);
+    const old = (await caches.keys()).filter((key) => key.startsWith("stta-") && key !== CACHE && key !== GUEST_CACHE && key !== SOUND_CACHE);
     for (const key of old.reverse()) {
       const cache = await caches.open(key);
       for (const req of await cache.keys()) {
@@ -358,6 +336,9 @@ self.addEventListener("fetch", (e) => {
   // panel). Cached by the network-first branch below, it answered that question offline with
   // the last copy seen, so the tag read "latest" with no network at all.
   if (url.origin === location.origin && url.pathname.endsWith("/sw.js")) return;
+  // js/sound.js keeps its own copies, in a cache that outlives versions. Answered here, every one
+  // would be stored a second time in this version's cache.
+  if (url.origin === location.origin && url.pathname.startsWith(new URL("sounds/", self.registration.scope).pathname)) return;
   // Anything on the ASSETS list, same-origin. Navigations are NOT excluded: the searcher and the
   // 404 page are on the list under their own paths and are answered from the cache like
   // everything else, so a page and the modules it loads always come from one version. Fonts land

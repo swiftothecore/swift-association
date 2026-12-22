@@ -1,5 +1,5 @@
 "use strict";
-import { SOUND_BANK } from "./soundbank.js";
+import { SOUND_BANK, SOUND_MB } from "./soundbank.js";
 
 /* Swift to the Song Association - sound design.
  *
@@ -27,6 +27,11 @@ import { SOUND_BANK } from "./soundbank.js";
  * twenty times the size of the file, and a phone has better uses for thirty megabytes. The rest are
  * decoded when first asked for, or a moment before by sfx.warm().
  *
+ * A player with the sound off never downloads any of it. Turning it on saves each file on the device
+ * in SOUND_CACHE, which this module alone reads and writes: sw.js leaves sounds/ to the page and only
+ * promises not to delete that cache with an old version. Each address carries a hash of its file, so
+ * an update fetches the sounds that changed and no others. sfx.status() says how much of it is here.
+ *
  * Browsers gate audio behind a user gesture. The AudioContext is created lazily; if it comes up
  * suspended (setting already on at page load, before any tap), a pointer/key listener resumes it on
  * the first gesture. A sound scheduled while suspended is not lost: the context clock is paused, so
@@ -48,6 +53,16 @@ const STALE_MS = 1000;       // a file that arrives this late has missed its mom
 // An mp3 opens with 1105 samples of encoder silence. Most decoders drop it; one that does not hands
 // back a longer buffer, and every variation in it sits that much further along.
 const PRIMING = 1105 / 44100;
+
+// The name is also in sw.js (activate), which has to leave it alone.
+const SOUND_CACHE = "stta-sounds";
+const NAMES = Object.keys(SOUND_BANK);
+const urlOf = (name) => new URL(`../sounds/${name}.mp3?v=${SOUND_BANK[name].v}`, import.meta.url).href;
+const saved = new Set();   // names on the device, there next time too
+const held = new Set();    // names this visit has in memory, saved or not
+let looked = false;        // whether the device has been checked yet
+let filling = false;
+let onStatus = () => {};
 
 const bytes = {};      // name -> Promise<ArrayBuffer>, spent by the decode
 const buffers = {};    // name -> Promise<AudioBuffer>
@@ -90,12 +105,58 @@ function bindPrime() {
   PRIME_EVENTS.forEach((t) => window.addEventListener(t, prime, { passive: true }));
 }
 
+// The saved copy, or the network and then a saved copy. Storage can be missing, full or refused
+// (private windows), and none of that may cost the player the sound itself.
+async function readSound(name) {
+  const url = urlOf(name);
+  let cache = null;
+  try {
+    cache = await caches.open(SOUND_CACHE);
+    const hit = await cache.match(url);
+    if (hit) { saved.add(name); return await hit.arrayBuffer(); }
+  } catch (_) { /* no storage: play from the network */ }
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`sound fetch ${res.status}`);
+  const copy = cache && res.clone(), data = await res.arrayBuffer();
+  if (cache) cache.put(url, copy).then(() => { saved.add(name); onStatus(); }, () => {});
+  return data;
+}
+// What an earlier visit saved. has() first, so a player with the sound off is not given an empty cache.
+async function lookOnDevice() {
+  try {
+    if (await caches.has(SOUND_CACHE)) {
+      const kept = new Set((await (await caches.open(SOUND_CACHE)).keys()).map((req) => req.url));
+      NAMES.forEach((n) => { if (kept.has(urlOf(n))) saved.add(n); });
+    }
+  } catch (_) { /* no storage, so nothing is saved */ }
+  looked = true;
+  onStatus();
+}
+// Copies of sounds that have since changed or gone. Only once the new ones are in.
+async function dropOldCopies() {
+  try {
+    const cache = await caches.open(SOUND_CACHE), wanted = new Set(NAMES.map(urlOf));
+    for (const req of await cache.keys()) if (!wanted.has(req.url)) await cache.delete(req);
+  } catch (_) { /* nothing to tidy */ }
+}
+// Everything the palette still lacks, the page's own sounds first.
+async function fill() {
+  if (filling) return;
+  filling = true;
+  onStatus();
+  await Promise.allSettled(CORE.map(loadBuffer));
+  if (enabled) {
+    const rest = await Promise.allSettled(NAMES.map((n) => buffers[n] || loadBytes(n)));
+    if (rest.every((r) => r.status === "fulfilled")) await dropOldCopies();
+  }
+  filling = false;
+  onStatus();
+}
+
 function loadBytes(name) {
   if (!bytes[name]) {
-    bytes[name] = fetch(new URL(`../sounds/${name}.mp3`, import.meta.url)).then((res) => {
-      if (!res.ok) throw new Error(`sound fetch ${res.status}`);
-      return res.arrayBuffer();
-    });
+    bytes[name] = readSound(name);
+    bytes[name].then(() => { held.add(name); onStatus(); }, () => {});
     bytes[name].catch(() => { delete bytes[name]; });   // a failed fetch retries on the next play
   }
   return bytes[name];
@@ -106,7 +167,11 @@ function loadBuffer(name) {
   if (!c) return Promise.reject(new Error("no AudioContext"));
   buffers[name] = loadBytes(name).then((data) => c.decodeAudioData(data));
   // The decode spends the bytes whether or not it works, so a retry has to fetch again.
-  buffers[name].then(() => { delete bytes[name]; }, () => { delete buffers[name]; delete bytes[name]; });
+  buffers[name].then(() => { delete bytes[name]; }, () => {
+    delete buffers[name]; delete bytes[name]; held.delete(name);
+    // Nor may a saved copy that will not decode be the one every later visit is handed.
+    if (saved.delete(name)) caches.open(SOUND_CACHE).then((cache) => cache.delete(urlOf(name))).catch(() => {});
+  });
   return buffers[name];
 }
 
@@ -127,7 +192,7 @@ const drift = (span) => (Math.random() * 2 - 1) * span;
 const fromDb = (d) => 10 ** (d / 20);
 
 export const sfx = {
-  names: Object.keys(SOUND_BANK),
+  names: NAMES,
   // Gate follows settings.sound (applySettings). Arming also binds the gesture primer, fetches the
   // palette and decodes the page's own sounds, so the first real verdict is instant.
   setEnabled(on) {
@@ -136,8 +201,20 @@ export const sfx = {
     if (!enabled) { if (was) sfx.hush(...sfx.names); return; }
     bindPrime();
     if (was || !ensureCtx()) return;
-    Promise.allSettled(CORE.map(loadBuffer))
-      .then(() => sfx.names.forEach((n) => { if (!buffers[n]) loadBytes(n).catch(() => {}); }));
+    fill();
+  },
+  // `unavailable` is the one state with nothing to offer: offline, without the page's own sounds.
+  status() {
+    const offline = navigator.onLine === false;
+    return { saved: saved.size, total: NAMES.length, mb: SOUND_MB, filling, offline,
+      unavailable: looked && offline && !CORE.every((n) => saved.has(n) || held.has(n)) };
+  },
+  // Called whenever status() may have changed; the first call comes once the device is checked.
+  watch(fn) {
+    onStatus = fn;
+    window.addEventListener("offline", () => onStatus());
+    window.addEventListener("online", () => { if (enabled) fill(); onStatus(); });
+    lookOnDevice();
   },
   // Decode something rare a moment before it is needed.
   warm(...names) { if (enabled) names.forEach((n) => loadBuffer(n).catch(() => {})); },

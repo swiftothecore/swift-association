@@ -156,7 +156,7 @@ test("a sound context a phone call interrupted is woken by the next sound", asyn
   globalThis.fetch = () => Promise.reject(new Error("offline"));
   try {
     const { sfx } = await import("../js/sound.js?interrupted");
-    sfx.play("correct", true);
+    sfx.play("correct", { force: true });
     assert.equal(woke, 1);
   } finally { [globalThis.window, globalThis.fetch] = had; }
 });

@@ -18078,6 +18078,17 @@
   .sound-gear[data-on="false"] .sg-on,
   .sound-gear[data-on="true"] .sg-off { display: none; }
   .sound-gear[data-on="true"] { color: var(--ink-accent); }
+  /* Offline with no sounds saved: knocked back, not hidden. The disc stays opaque so the wood does
+     not show through; only the drawing and the edge fade. */
+  .sound-gear[aria-disabled="true"],
+  .sound-gear[aria-disabled="true"]:is(:hover, :focus-visible) {
+    color: #a89c86; background-color: #ddd6c7; border-color: #c3b9a3; box-shadow: none; transform: none; cursor: default;
+  }
+  :root[data-theme="dark"] .sound-gear[aria-disabled="true"],
+  :root[data-theme="dark"] .sound-gear[aria-disabled="true"]:is(:hover, :focus-visible) {
+    color: #665c4b; background-color: #211d17; border-color: #383126;
+  }
+  #set-panel-sound .set-check:disabled { opacity: 0.5; cursor: default; }
 
   /* Keepsakes icon — sits to the left of the sound icon. Hidden during active play so it
      doesn't clutter the board (and can't sidestep the timer, which only the gear pauses) —

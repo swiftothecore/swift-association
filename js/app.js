@@ -763,8 +763,34 @@ function paintSoundGear() {
   const on = !!settings.sound;
   b.dataset.on = on ? "true" : "false";
   b.setAttribute("aria-pressed", on ? "true" : "false");
+  // Offline with no sounds saved there is nothing to switch: the icon greys out, and a tap opens
+  // the settings page that says why (aria-disabled, because a disabled button swallows the tap).
+  const out = sfx.status().unavailable;
+  if (out) b.setAttribute("aria-disabled", "true"); else b.removeAttribute("aria-disabled");
   // The title carries the invitation the icon can only imply.
-  b.title = on ? "Sound effects on. Tap to mute." : "Sound effects off. Tap to turn them on.";
+  b.title = out ? "Sound effects need a connection the first time." : on ? "Sound effects on. Tap to mute." : "Sound effects off. Tap to turn them on.";
+}
+// The line under the switches in Settings: what the sounds weigh, and whether they are on this device.
+function soundStatusText() {
+  const { saved, total, mb, filling, offline, unavailable } = sfx.status();
+  if (unavailable) return settings.sound
+    ? "You’re offline, and the sounds aren’t saved on this device yet. They’ll download when you’re back online."
+    : "You’re offline, and the sounds aren’t saved on this device yet. Turn them on when you’re back online.";
+  if (saved === total) return `All ${total} sounds are saved on this device, so they play offline too.`;
+  if (offline) return `You’re offline. ${saved} of ${total} sounds are saved on this device; the rest need a connection.`;
+  if (filling) return `Downloading the sounds: ${saved} of ${total} saved.`;
+  if (settings.sound) return `${saved} of ${total} sounds are saved on this device.`;
+  return `Turning sound on downloads about ${mb} MB, once. After that the sounds play offline too.`;
+}
+// Repainted in place as files land, so a download never redraws the page under the player's finger.
+function paintSoundStatus() {
+  paintSoundGear();
+  const note = $("soundStatus"), master = document.querySelector('#settingsBody [data-toggle="sound"]');
+  if (note) {
+    const text = soundStatusText();
+    if (note.textContent !== text) note.textContent = text;
+  }
+  if (master) master.disabled = sfx.status().unavailable;
 }
 // The single writer for settings.sound, shared by the corner icon and the settings toggle.
 // Turning it on auditions the chime, which is also the gesture that wakes the AudioContext
@@ -34511,8 +34537,9 @@ function bookplateTitleToMastery() {
 const SET_TICK_SVG = `<svg class="set-check-tick" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.4 10.6 C4.6 12.1 6.3 13.8 7.6 16.4 C10.4 10.2 13.6 5.6 18.2 2.2"/></svg>`;
 function setCheckHTML(key, name, desc) {
   // The current answer pool was built under this rule. Keep it fixed until the run ends.
-  const locked = key === "stemMatching" && settingsOverRun();
-  if (locked) desc += "; change between runs";
+  const midRun = key === "stemMatching" && settingsOverRun();
+  const locked = midRun || (key === "sound" && sfx.status().unavailable);
+  if (midRun) desc += "; change between runs";
   return `<button type="button" class="set-check" data-toggle="${key}" aria-pressed="${!!settings[key]}"${locked ? " disabled" : ""}>` +
     `<span class="set-check-box">${SET_TICK_SVG}</span>` +
     `<span class="set-check-lbl"><span class="set-check-name">${setIco(key)}${name}</span>` +
@@ -34889,7 +34916,8 @@ function renderSettingsBody() {
         setCheckHTML("soundPaper", "Paper &amp; pencil", "page turns, pen strokes, cards, dice and closing the notebook"),
         setCheckHTML("soundTimer", "Countdown tick", "the final three seconds when timer tension is on"),
         setCheckHTML("soundUnlocks", "Unlock chimes", "charms, stickers, polaroids and Mastery levels"),
-      ])
+      ]) +
+      `<p class="set-note" id="soundStatus">${soundStatusText()}</p>`
     );
   panels.data =
     setSection("On your phone", offlineSettingsHTML()) +
@@ -42903,7 +42931,13 @@ async function init() {
   $("quitBtn").addEventListener("click", armQuit);
 
   // Sound icon: a straight toggle beside the gear, no modal and no confirm.
+  sfx.watch(paintSoundStatus);
   $("soundGear").addEventListener("click", () => {
+    if (sfx.status().unavailable) {
+      openSettings();
+      showSettingsPanel("sound");
+      return;
+    }
     setSound(!settings.sound);
     // If they got here with settings open behind, keep that toggle honest too.
     if ($("settingsModal").classList.contains("open")) renderSettingsBody();
