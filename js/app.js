@@ -17025,6 +17025,38 @@ const TALLY_PREVIEWS = {
    the gate. Adding a mode list here would be a second gate to keep in step with the first. */
 const STORY_COMEBACK_TAIL = 5;   // correct answers to close on, after a run that had a miss in it
 const STORY_MEMORY_LINES = 3;    // accepted lyric-line answers that make a run one sung from memory
+// The sung stamps, for a run where a lyric line is the only answer taken. Each count is for a
+// thirteen-page run (see sungNeed).
+const STORY_PERFECT_LINES = 5;   // the fewest landed lines that can be called word perfect
+const STORY_SETLIST_ALBUMS = 8;  // different albums sung from
+const STORY_REPEAT_LINES = 3;    // lines off one song
+const STORY_LATE_LINES = 3;      // lines landed at the buzzer...
+const STORY_LATE_SECONDS = 3;    // ...which is under this many seconds left
+const STORY_LATE_CLOCK = 10;     // a shorter clock than this is always nearly out, so its pages never count
+
+// A line went in: what the run's stamp will want to know about it. `forced` marks a page where
+// a title was never on offer, `left` is the clock when it landed (null with no clock).
+function noteSungPage(lyricMatch, song, left) {
+  sungPages.push({
+    song: song.title,
+    album: song.album && song.album !== UNRELEASED_ALBUM && !NON_ALBUM_TRACKS.has(song.title) ? song.album : "",
+    tier: lyricMatch.tier,
+    late: left != null && left < STORY_LATE_SECONDS && roundClockTotal >= STORY_LATE_CLOCK,
+    forced: lyricModeNow(),
+  });
+}
+// A run that only ever took lyric lines. The Daily is always Normal, and one reopened from the
+// calendar can be drawn while the start page is set to Lyricist, so it is ruled out by name.
+function sungOnlyRun() { return gameType !== "daily" && !!currentMode.lyricOnly; }
+// Infinite has no last page, and left alone a long enough run would collect every one of these.
+// The price grows with the pages past thirteen instead.
+function sungNeed(n) { return Math.ceil(n * Math.max(1, roundResults.length / TOTAL_ROUNDS)); }
+function sungAlbums() { return new Set(sungPages.map((p) => p.album).filter(Boolean)).size; }
+function mostSungSong() {
+  const n = {};
+  sungPages.forEach((p) => { n[p.song] = (n[p.song] || 0) + 1; });
+  return Math.max(0, ...Object.values(n));
+}
 
 // Correct answers at the very end of the run, which is what "closes with" means: a miss
 // anywhere in the tail ends the count, so a good middle cannot be read as a recovery.
@@ -17055,11 +17087,38 @@ const RUN_STORIES = [
     tip: `Missed a page, then closed the run on ${STORY_COMEBACK_TAIL} right in a row`,
     test: () =>
       roundResults.includes(false) && trailingCorrect() >= STORY_COMEBACK_TAIL },
-  // Sung rather than named, three times over. lyricLineAnswers is already counted for a charm.
+  // Sung rather than named, three times over. It has to have been a choice, so a page that took
+  // nothing but a line (all of Lyricist, half of Switch-Up) does not count: pressed on those, it
+  // landed on nearly every run.
   { id: "from-memory", words: ["from", "memory"],
-    tip: `Answered ${STORY_MEMORY_LINES} or more pages by singing a lyric line`,
+    tip: `Answered ${STORY_MEMORY_LINES} or more pages by singing a lyric line instead of naming the song`,
     test: () =>
-      lyricLineAnswers >= STORY_MEMORY_LINES },
+      lyricLineAnswers - sungPages.filter((p) => p.forced).length >= STORY_MEMORY_LINES },
+  // What Lyricist gets instead: HOW it was sung, scarcest first. A run that did none of these
+  // goes unstamped, as anywhere else. "By ear", for lines landed without the exact words, was
+  // left out because it would have been the common case.
+  { id: "whole-verse", words: ["whole", "verse"],
+    tip: "Sang four lines in a row on a single page",
+    test: () => sungOnlyRun()
+      && sungPages.filter((p) => p.tier === "verse").length >= sungNeed(1) },
+  { id: "word-perfect", words: ["word", "perfect"],
+    tip: `Landed ${STORY_PERFECT_LINES} or more lyric lines, every one of them word for word`,
+    test: () => sungOnlyRun() && sungPages.length >= STORY_PERFECT_LINES
+      && sungPages.every((p) => p.tier === "perfect" || p.tier === "verse") },
+  { id: "full-setlist", words: ["full", "setlist"],
+    tip: `Sang lines from ${STORY_SETLIST_ALBUMS} or more different albums`,
+    test: () => sungOnlyRun()
+      && sungAlbums() >= Math.min(STUDIO_ALBUMS.length, sungNeed(STORY_SETLIST_ALBUMS)) },
+  // Needs a second album in the run: Album Focus has a dozen songs to its name, so coming back
+  // to one of them there is arithmetic rather than a habit.
+  { id: "on-repeat", words: ["on", "repeat"],
+    tip: `Kept going back to one song, for ${STORY_REPEAT_LINES} or more lines`,
+    test: () => sungOnlyRun() && sungAlbums() > 1
+      && mostSungSong() >= sungNeed(STORY_REPEAT_LINES) },
+  { id: "late-cue", words: ["late", "cue"],
+    tip: `Landed ${STORY_LATE_LINES} or more lyric lines with under ${STORY_LATE_SECONDS} seconds left`,
+    test: () => sungOnlyRun()
+      && sungPages.filter((p) => p.late).length >= sungNeed(STORY_LATE_LINES) },
 ];
 
 let devStoryForce = null;   // dev panel only — a story id to press regardless of the run
@@ -20521,6 +20580,7 @@ function resetRunState() {
   verseKeepsake = [];
   roundVerseTier = [];
   lyricAnswerSongs = [];
+  sungPages = [];
   gameInk = 0;
   roundInk = [];
   inkTitlePages = 0;
@@ -31316,6 +31376,7 @@ function submitAnswer(song, isTimeout) {
 
   if (lyricMatch) {
     lyricLineAnswers++;                  // recalled a lyric line (for You Knew The Line)
+    noteSungPage(lyricMatch, song, answerClockLeft);
     verseBonus += lyricMatch.bonus;      // reward fuller recall, separate from the 0–13 score
     // By Heart skill: reward faithful recall by tier (verse > perfect > good > base), scaled
     // by coverage and a capped length factor — fidelity first, with longer lines a small plus.
@@ -33264,6 +33325,7 @@ let gameWholeVerses = 0;         // whole-verse (4-line) recalls this game (Over
 let verseKeepsake = [];          // { line, word, tier, page, song, album } for each perfect+ recall — results-page anthology
 let roundVerseTier = [];         // per-round recall tier ("good"/"perfect"/"verse") → nib bracelet trinket
 let lyricAnswerSongs = [];       // titles answered via a lyric line this game (for Someone Has A Favourite Song)
+let sungPages = [];              // { song, album, tier, late, forced } per lyric line landed — the run stamp's reading
 let gameInk = 0;                 // Long Story Long: characters of real lyric (or title) written this run
 let roundInk = [];               // ...and what each page was worth, for the banner and the results recap
 let inkTitlePages = 0;           // ...how many of those pages were banked by naming the song, not singing a line
@@ -39868,6 +39930,7 @@ function buildDevApi() {
         rejects: roundRejects.reduce((n, l) => n + ((l || []).length ? 1 : 0), 0),
         hadMiss: roundResults.includes(false), closingRun: trailingCorrect(),
         lyricLines: lyricLineAnswers,
+        sungOnly: sungOnlyRun(), sung: sungPages.map((p) => ({ ...p })),
       }),
       // Force one onto the page. Re-renders through the real path, so what appears is what a
       // run that earned it would get, not a mock-up pasted into the DOM.

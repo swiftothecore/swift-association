@@ -5841,9 +5841,9 @@ export const GLOSSARY = [
   { term: "run", slug: "run", seen: "always", also: ["page", "take"],
     defn: "One whole game, from the first page to the results." },
   { term: "run stamp", slug: "run-stamp", seen: "always", also: ["run"],
-    // The three conditions restate RUN_STORIES in app.js (and STORY_COMEBACK_TAIL /
-    // STORY_MEMORY_LINES); retune one there and this row has to follow.
-    defn: "A word pressed in red on the results when a run had a shape worth noticing. CLEAN COPY: every page named, with no misses and no help. COMEBACK: a miss, then the last five pages right. FROM MEMORY: three or more pages answered by singing a lyric line. Most runs get none." },
+    // The conditions restate RUN_STORIES in app.js (and its STORY_ numbers); retune one there and
+    // this row has to follow. ON REPEAT goes unlisted: it shares its feat with a secret charm.
+    defn: "A word pressed in red on the results when a run had a shape worth noticing. CLEAN COPY: every page named, with no misses and no help. COMEBACK: a miss, then the last five pages right. FROM MEMORY: three or more pages answered by singing a lyric line when the title would have done. Where only lyric lines are taken, the stamps are about the singing instead: WHOLE VERSE, WORD PERFECT, FULL SETLIST for lines from eight albums, LATE CUE for lines landed at the last second, and one more to find. Most runs get none." },
   { term: "skill", slug: "skill", seen: "always", also: ["mastery"],
     defn: "One of five kinds of progress that grow from how you play rather than what you score: Instinct, Quick Pen, By Heart, The Long Game and Discography. Together they feed Mastery." },
   { term: "sticker", slug: "sticker", seen: "stickerEarned", also: ["charm", "keepsake"],

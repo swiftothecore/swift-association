@@ -303,7 +303,7 @@ export function initDev(api) {
 
   // ---- Run-story stamp -------------------------------------------------------
   // A story is rare by design, so the panel presses one rather than waiting for one. The
-  // readout is every clause the three tests read, because a stamp that did not appear is
+  // readout is every clause the tests read, because a stamp that did not appear is
   // otherwise indistinguishable from a stamp that is not implemented.
   const storyOut = mk("span", { class: "dv-note" }, "—");
   const readStory = () => {
@@ -314,7 +314,8 @@ export function initDev(api) {
       `${s.pages}/${s.of} pages${s.allCorrect ? " all correct" : ""} · ` +
       `${s.hints} hints · ${s.timeouts} timeouts · ${s.rejects} rejected · ` +
       `closing run ${s.closingRun}${s.hadMiss ? " after a miss" : " (no miss yet)"} · ` +
-      `${s.lyricLines} sung`;
+      `${s.lyricLines} sung${s.sungOnly ? " (lines only)" : ""}` +
+      `${s.sung.length ? ": " + s.sung.map((p) => p.tier + (p.late ? " late" : "")).join(", ") : ""}`;
   };
   const storyRow = row();
   api.story.ids().forEach((id) => storyRow.append(btn(id, () => { api.story.press(id); readStory(); })));
