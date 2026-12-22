@@ -952,11 +952,12 @@ function init() {
     input.focus();
   });
   // Enter / comma commits the live word into a chip (AND-ed with the rest); Backspace on an
-  // empty input peels the last chip back off.
+  // empty input peels the last chip back off. One chip to a press: a Backspace held down to
+  // erase the live word used to run on and take every committed word with it.
   input.addEventListener("keydown", (e) => {
     if (e.isComposing || e.keyCode === 229) return;
     if (e.key === "Enter" || e.key === ",") { e.preventDefault(); commitTerm(); }
-    else if (e.key === "Backspace" && input.value === "" && state.terms.length) { e.preventDefault(); removeTermAt(state.terms.length - 1); }
+    else if (e.key === "Backspace" && !e.repeat && input.value === "" && state.terms.length) { e.preventDefault(); removeTermAt(state.terms.length - 1); }
   });
   $("chips").addEventListener("click", (e) => {
     const x = e.target.closest(".sx-chip-x");
@@ -981,9 +982,10 @@ function init() {
     if (!s) return;
     togglePinnedAlbum(s.dataset.album);
   });
-  // Clicking anywhere off either album control releases a lock and shows every album.
+  // Clicking anywhere off either album control releases a lock and shows every album. The
+  // "+N more albums" toggle is part of the breakdown: unfolding it is how another album is found.
   document.addEventListener("click", (e) => {
-    if (!pinnedAlbum || e.target.closest("#bar [data-album], #concord [data-album]")) return;
+    if (!pinnedAlbum || e.target.closest("#bar [data-album], #concord [data-album], #moreAlbums")) return;
     pinnedAlbum = null;
     clearIsolate();
   });

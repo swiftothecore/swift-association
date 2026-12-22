@@ -47,11 +47,12 @@ export const STEM_TAIL =
 // These are the common inflections that CHANGE the stem first and so slip past even an
 // open tail: silent-e drop (love→loving), consonant+y→i (city→cities), and final-consonant
 // doubling (run→running). Each mutated stem is followed by its own bounded suffix set, so
-// time→timing matches but "timber" never does.
+// time→timing matches but "timber" never does. The bare "est" is the superlative of all three
+// (brave→bravest, happy→happiest, sad→saddest), beside the "braver" and "sadder" already here.
 // Bare "in" (not "in'") so it still matches before a trailing apostrophe. A closing
 // boundary after the apostrophe cannot work, but the boundary after the "n" can
 // backtrack onto the "n" inside "lovin'". Covers g-dropped forms either way.
-export const INFLECT = "(?:ing|in|ins|ings|ed|er|ers|es|y|ies|ied|ier|iest|able)";
+export const INFLECT = "(?:ing|in|ins|ings|ed|er|ers|es|est|y|ies|ied|ier|iest|able)";
 export function wordVariants(word) {
   const w = canonicalMatchText(word).toLowerCase();
   const alts = [exactWordBody(w) + STEM_TAIL];   // base: word + one bounded suffix
