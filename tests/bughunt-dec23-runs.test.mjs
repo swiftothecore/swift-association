@@ -49,6 +49,24 @@ test('Enter is swallowed by the answer box while a curtain or Settings is over i
   assert.equal(spent, 1);
 });
 
+test('runs started from a panel do not stack up back presses that do nothing', () => {
+  const stack = [{ path: '/', state: null }];
+  let at = 0;
+  const env = {
+    routing: false, routeOwned: false, PANEL_ROUTES: { challenges: 'challenges' },
+    location: { search: '', hash: '' }, currentRouteSlug: () => (stack[at].path === '/' ? null : stack[at].path.slice(1)),
+    history: {
+      get state() { return stack[at].state; },
+      pushState: (state, _t, path) => { stack.splice(at + 1, Infinity, { path, state }); at++; },
+      replaceState: (state, _t, path) => { stack[at] = { path, state }; },
+    },
+  };
+  const { pushRoute, clearRoute } = lift(APP, ['pushRoute', 'clearRoute'], env);
+  for (let i = 0; i < 3; i++) { pushRoute('challenges'); clearRoute(); }
+  pushRoute('challenges');
+  assert.deepEqual(stack.map((e) => e.path), ['/', '/challenges']);
+});
+
 test('a run can be given up from a stake panel that is holding the clock back', () => {
   let quits = 0, panel = null;
   const env = {

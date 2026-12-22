@@ -1991,17 +1991,18 @@ function pushRoute(slug) {
   if (routing || !Object.prototype.hasOwnProperty.call(PANEL_ROUTES, slug)) return;
   try {
     const url = "/" + slug + location.search + location.hash;
-    if (currentRouteSlug()) history.replaceState({ panel: slug }, "", url);
+    if (currentRouteSlug() || history.state?.spent) history.replaceState({ panel: slug }, "", url);
     else history.pushState({ panel: slug }, "", url);
     routeOwned = true;
   } catch (e) { /* history blocked (file://, sandbox) — the panel still opens */ }
 }
 // Drop the panel URL without touching the history stack. Used when a run starts: a game is
 // not a place, and leaving /challenges in the bar under a live board would mean back closes
-// the game the player is in the middle of.
+// the game the player is in the middle of. The entry is marked spent, and the next panel takes it
+// back: pushed on top of it, every run started from a panel left one more back press that did nothing.
 function clearRoute() {
   if (routing || !currentRouteSlug()) return;
-  try { history.replaceState(null, "", "/" + location.search + location.hash); } catch (e) {}
+  try { history.replaceState({ spent: true }, "", "/" + location.search + location.hash); } catch (e) {}
 }
 // Called by every panel opener. `from` is the opener's own back-target. The front page always
 // earns a URL. A panel opened FROM another panel, like Mastery's vault door into the charms or

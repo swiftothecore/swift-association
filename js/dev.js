@@ -52,7 +52,7 @@ function auditAchievementIdSources(config, app) {
   const groupBlock = sliceBetween(
     config,
     "export const ACH_GROUP_OF = {",
-    "/* ---------- Easter-egg art ---------- */",
+    "export const PEN_SVG",   // the next export: comments are stripped from the live site
     "the ACH_GROUP_OF table in js/config.js",
   );
   const groupIds = captures(groupBlock, /["']([a-z0-9-]+)["']\s*:/g);
