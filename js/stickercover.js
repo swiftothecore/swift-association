@@ -244,20 +244,28 @@ export function fakeEarned(ids) {
 // vinyl border whatever its shape. Guarded because the drawer's copy of this feature adds the
 // same def to index.html: whichever arrives first wins and the other is a no-op.
 const CUT_ID = "stickCut";
-function ensureDieCut() {
-  if (document.getElementById(CUT_ID)) return;
+// The cut itself, shared with the holo finish below: the same border width, edge and lift.
+const CUT_STEPS =
+  `<feMorphology in="SourceAlpha" operator="dilate" radius="2.6" result="fat"/>` +
+  `<feGaussianBlur in="fat" stdDeviation="1.5" result="soft"/>` +
+  `<feComponentTransfer in="soft" result="mask"><feFuncA type="linear" slope="16" intercept="-4.6"/></feComponentTransfer>` +
+  `<feFlood flood-color="#fbf6e9" result="paper"/>` +
+  `<feComposite in="paper" in2="mask" operator="in" result="cut"/>` +
+  `<feDropShadow in="cut" dx="0.7" dy="1.6" stdDeviation="1.2" flood-color="#2b2722" flood-opacity="0.3" result="lift"/>`;
+// An empty, unseen svg to hang a filter on.
+function defsSvg() {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("width", "0"); svg.setAttribute("height", "0");
   svg.setAttribute("aria-hidden", "true");
   svg.style.cssText = "position:absolute;width:0;height:0;overflow:hidden";
+  return svg;
+}
+function ensureDieCut() {
+  if (document.getElementById(CUT_ID)) return;
+  const svg = defsSvg();
   svg.innerHTML =
     `<filter id="${CUT_ID}" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">` +
-    `<feMorphology in="SourceAlpha" operator="dilate" radius="2.6" result="fat"/>` +
-    `<feGaussianBlur in="fat" stdDeviation="1.5" result="soft"/>` +
-    `<feComponentTransfer in="soft" result="mask"><feFuncA type="linear" slope="16" intercept="-4.6"/></feComponentTransfer>` +
-    `<feFlood flood-color="#fbf6e9" result="paper"/>` +
-    `<feComposite in="paper" in2="mask" operator="in" result="cut"/>` +
-    `<feDropShadow in="cut" dx="0.7" dy="1.6" stdDeviation="1.2" flood-color="#2b2722" flood-opacity="0.3" result="lift"/>` +
+    CUT_STEPS +
     `<feMerge><feMergeNode in="lift"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`;
   document.body.appendChild(svg);
 }
@@ -300,21 +308,12 @@ const HOLO_REST = 0.3;
 
 function ensureHolo() {
   if (document.getElementById(HOLO_ID)) return;
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("width", "0"); svg.setAttribute("height", "0");
-  svg.setAttribute("aria-hidden", "true");
-  svg.style.cssText = "position:absolute;width:0;height:0;overflow:hidden";
+  const svg = defsSvg();
   const img = (href, result, kind) =>
     `<feImage href="${href}" x="-30%" y="-30%" width="160%" height="160%" preserveAspectRatio="none" result="${result}" data-shift="${kind}"/>`;
-  // The first six primitives are #stickCut's, verbatim: the same border width, edge and lift.
   svg.innerHTML =
     `<filter id="${HOLO_ID}" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">` +
-    `<feMorphology in="SourceAlpha" operator="dilate" radius="2.6" result="fat"/>` +
-    `<feGaussianBlur in="fat" stdDeviation="1.5" result="soft"/>` +
-    `<feComponentTransfer in="soft" result="mask"><feFuncA type="linear" slope="16" intercept="-4.6"/></feComponentTransfer>` +
-    `<feFlood flood-color="#fbf6e9" result="paper"/>` +
-    `<feComposite in="paper" in2="mask" operator="in" result="cut"/>` +
-    `<feDropShadow in="cut" dx="0.7" dy="1.6" stdDeviation="1.2" flood-color="#2b2722" flood-opacity="0.3" result="lift"/>` +
+    CUT_STEPS +
     // Foil wherever the cut is not printed: the border, and the gaps inside the outline.
     `<feComposite in="mask" in2="SourceAlpha" operator="out" result="ring"/>` +
     img(HOLO_PRISM, "prism", "prism") +

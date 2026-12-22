@@ -259,9 +259,10 @@ export function drawn(cs) {
 // The front page's top edge sits a little under the tagline, closer still on a phone, and a
 // drift as deep as the desk props' would bury the bottom of that line. So the edge's pile is
 // sized to the room above it, and `ceil` stops any single lump from rising into the type.
-function cardRoom(doc, r) {
-  // the lowest of the header and what is in it, since the tagline hangs out of the header's box
-  const head = doc.querySelector("header.title");
+const cardRoom = (doc, r) => roomUnder(doc.querySelector("header.title"), r);
+// Down from the lowest of the header and what is in it, since a tagline or a tab can hang out of
+// the header's own box. The searcher measures its paper the same way (search/snow.js).
+export function roomUnder(head, r) {
   if (!head) return Infinity;
   let bottom = -Infinity;
   for (const el of [head, ...head.children]) {

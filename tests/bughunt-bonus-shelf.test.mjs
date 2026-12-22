@@ -121,7 +121,7 @@ test('Word Cloud does not read a censored word out in its accessible name', () =
     bonusGame: { id: 'word-cloud' }, bonusPuzzle: { words: [{ word: 'shit', count: 3 }, { word: 'rain', count: 2 }] },
     bonusWritingLine: () => '', paintCloud() {}, updateBonusDropdown() {}, focusRoundInput() {},
   };
-  const { renderBonusRound } = load(['renderBonusRound'], stubs);
+  const { renderBonusRound } = load(['renderBonusRound', 'wireBonusTitle'], stubs);
   renderBonusRound();
   assert.doesNotMatch(els.bonusPlayBody.innerHTML, /shit/);
 });

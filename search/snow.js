@@ -28,7 +28,7 @@
  * has actually come out from under it. The paper growing as results come in is not that.
  */
 
-import { laySnowCaps, clearSnowCaps, snowCapsStale, turnedTop, roundedTop, drawn } from "../js/snowcap.js";
+import { laySnowCaps, clearSnowCaps, snowCapsStale, roomUnder, turnedTop, roundedTop, drawn } from "../js/snowcap.js";
 import { startSnowfall, stopSnowfall } from "../js/snowfall.js";
 import { dayKeyIn, TAG_CUT } from "../js/lyricday.js";
 import { SETTINGS_KEY } from "../js/config.js";
@@ -76,17 +76,7 @@ function journalTop(h) {
 
 // The room above the paper's top edge: down from the lowest of the header and what hangs out of
 // it (the back tab sits above the paper's left end), so a drift never buries the masthead.
-function headerRoom(doc, r) {
-  const head = doc.querySelector(".sx-top");
-  if (!head) return Infinity;
-  let bottom = -Infinity;
-  for (const el of [head, ...head.children]) {
-    if (el.classList.contains("snowcap")) continue;
-    const b = el.getBoundingClientRect();
-    if (b.height) bottom = Math.max(bottom, b.bottom);
-  }
-  return bottom === -Infinity ? Infinity : r.top - bottom - 1.5;
-}
+const headerRoom = (doc, r) => roomUnder(doc.querySelector(".sx-top"), r);
 
 // READ ONLY, and cheap: one box read per item, because snowCapsStale runs it whenever the page
 // changes size. Anything display:none (the desk and the journal below 1280) reads as no width

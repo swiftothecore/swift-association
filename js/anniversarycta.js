@@ -687,6 +687,15 @@ function thirteenMarks() {
   return { fx: strip('ch-slate', `<defs>${defs}</defs><g class="ch-smear" filter="url(#${id}s)">${smears}</g><g class="ch-ghost" filter="url(#${id}c)">${ghosts}</g>` +
     `<rect x="-6" y="54.6" width="612" height="8" fill="url(#${id}w)"/><path class="ch-ledge-hi" d="M-6 55H606"/>${crumbs}${stick}`) + Object.keys(COUNT_BOX).map(half).join('') };
 }
+// The room either side of the button's words, in the button's own pixels, with `u` one unit of the
+// 60-tall strip the art is drawn on. Null for a button that is not laid out.
+function gutters(btn, fx, label) {
+  const box = btn.getBoundingClientRect(), text = label.getBoundingClientRect();
+  if (!box.width) return null;
+  const k0 = btn.offsetWidth / box.width; // undo a preview's scale
+  const from = (x) => (x - box.left) * k0 - btn.clientLeft;
+  return { W: fx.clientWidth, H: fx.clientHeight, u: fx.clientHeight / 60, labelL: from(text.left), labelR: from(text.right) };
+}
 // Lays the count beside the words: the left half ends a gap short of the label, the right half
 // starts a gap past it, and both share one scale, the largest that lets each fit its gutter. The
 // drawn split is kept while it fits at nine tenths of full size or better; below that the even
@@ -695,12 +704,9 @@ function layCount(btn) {
   const fx = btn.querySelector('.cta-fx'), label = btn.querySelector('.cta-label');
   const counts = btn.querySelectorAll('.ch-count');
   if (!fx || !label || counts.length !== 4 || !btn.offsetWidth) return;
-  const box = btn.getBoundingClientRect(), text = label.getBoundingClientRect();
-  if (!box.width) return;
-  const k0 = btn.offsetWidth / box.width; // undo a preview's scale: work in the button's own pixels
-  const W = fx.clientWidth, H = fx.clientHeight, u = H / 60;
-  const from = (x) => (x - box.left) * k0 - btn.clientLeft;
-  const labelL = from(text.left), labelR = from(text.right);
+  const room = gutters(btn, fx, label);
+  if (!room) return;
+  const { W, H, u, labelL, labelR } = room;
   const fit = (a, b, gap, edge) => Math.min(1, (labelL - gap - edge) / (COUNT_BOX[a][2] * u), (W - labelR - gap - edge) / (COUNT_BOX[b][2] * u));
   const drawn = fit('l', 'r', 7, 5);
   const [a, b, gap, k] = drawn >= .9 ? ['l', 'r', 7, drawn] : ['l2', 'r2', 5, Math.max(.2, fit('l2', 'r2', 5, 3))];
@@ -830,12 +836,9 @@ const CAKE_BOX = { l: [144, 13, 47, 35], r: [417, 6, 43, 42] };
 function layCake(btn) {
   const fx = btn.querySelector('.cta-fx'), label = btn.querySelector('.cta-label');
   if (!fx || !label || btn.querySelectorAll('.bd-half').length !== 2 || !btn.offsetWidth) return;
-  const box = btn.getBoundingClientRect(), text = label.getBoundingClientRect();
-  if (!box.width) return;
-  const k0 = btn.offsetWidth / box.width; // undo a preview's scale: work in the button's own pixels
-  const W = fx.clientWidth, H = fx.clientHeight, u = H / 60;
-  const from = (x) => (x - box.left) * k0 - btn.clientLeft;
-  const labelL = from(text.left), labelR = from(text.right);
+  const room = gutters(btn, fx, label);
+  if (!room) return;
+  const { W, H, u, labelL, labelR } = room;
   const fit = (gap) => Math.min(1, (labelL - gap - 3) / (CAKE_BOX.l[2] * u), (W - labelR - gap - 3) / (CAKE_BOX.r[2] * u));
   const gap = fit(14) >= 1 ? 14 : 6, k = Math.max(.2, fit(gap));
   const put = (side, left) => { const [, y, w, h] = CAKE_BOX[side];

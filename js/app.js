@@ -10131,12 +10131,7 @@ function renderBonusRound() {
       bonusWritingLine({ placeholder: "type the title…", aria: "Type the song title",
                          hint: "a wrong guess costs nothing but the seconds it took", dropdown: true }) +
       `<button type="button" id="bonusGiveUp" class="giveup-ticket bg-giveup"></button>`;
-    const input = $("bonusInput");
-    input.addEventListener("input", updateBonusDropdown);
-    input.addEventListener("keydown", (e) => {
-      if (bonusDropdownKey(e)) return;
-      if (e.key === "Enter") { e.preventDefault(); judgeName(); }
-    });
+    const input = wireBonusTitle();
     $("bonusGiveUp").addEventListener("click", giveUpRuthless);
     // The first word is on the page before the clock's first tick, so it never opens blank and
     // the player is reading something from the moment the sheet lands.
@@ -10176,12 +10171,7 @@ function renderBonusRound() {
       bonusWritingLine({ placeholder: "type the title…", aria: "Type the song title",
                          hint: "Enter accepts the top match", dropdown: true });
     body.querySelectorAll(".bg-tape").forEach((b) => b.addEventListener("click", () => peelTape(b)));
-    const input = $("bonusInput");
-    input.addEventListener("input", updateBonusDropdown);
-    input.addEventListener("keydown", (e) => {
-      if (bonusDropdownKey(e)) return;
-      if (e.key === "Enter") { e.preventDefault(); judgeName(); }
-    });
+    wireBonusTitle();
     // Deliberately NOT focused: the first thing to do on this page is read it and choose a
     // strip, and a focused field on a phone would put a keyboard over the verse before the
     // player had seen it.
@@ -10333,12 +10323,7 @@ function renderBonusRound() {
       `</div>` +
       bonusWritingLine({ placeholder: "type the title…", aria: "Type the song title",
                          hint: "Enter accepts the top match", dropdown: true });
-    const input = $("bonusInput");
-    input.addEventListener("input", updateBonusDropdown);
-    input.addEventListener("keydown", (e) => {
-      if (bonusDropdownKey(e)) return;
-      if (e.key === "Enter") { e.preventDefault(); judgeName(); }
-    });
+    const input = wireBonusTitle();
     if (!bonusLocked) focusRoundInput(input);
   } else if (bonusGame.id === "the-capitals") {
     /* THE PAGE IS THE MESSAGE AND NOTHING ELSE, standing in Running Order's slot for Running
@@ -10374,12 +10359,7 @@ function renderBonusRound() {
       `<div class="bg-caps-said" id="bonusCapsSaid"></div>` +
       bonusWritingLine({ placeholder: "type the title\u2026", aria: "Type the song title",
                          hint: "Enter accepts the top match", dropdown: true });
-    const input = $("bonusInput");
-    input.addEventListener("input", updateBonusDropdown);
-    input.addEventListener("keydown", (e) => {
-      if (bonusDropdownKey(e)) return;
-      if (e.key === "Enter") { e.preventDefault(); judgeName(); }
-    });
+    const input = wireBonusTitle();
     if (!bonusLocked) focusRoundInput(input);
   } else if (bonusGame.id === "so-many-signs") {
     renderSignsPage(body);
@@ -10402,12 +10382,7 @@ function renderBonusRound() {
       bonusWritingLine({ placeholder: "type the title…", aria: "Type the song title",
                          hint: "Enter accepts the top match", dropdown: true });
     paintCloud();
-    const input = $("bonusInput");
-    input.addEventListener("input", updateBonusDropdown);
-    input.addEventListener("keydown", (e) => {
-      if (bonusDropdownKey(e)) return;
-      if (e.key === "Enter") { e.preventDefault(); judgeName(); }
-    });
+    const input = wireBonusTitle();
     if (!bonusLocked) focusRoundInput(input);
   } else {
     /* NO SECTION LABEL ON THE PAGE. The game promises nothing to go on but the lyric, and a
@@ -10420,14 +10395,20 @@ function renderBonusRound() {
       `<blockquote class="bg-lyric">${escapeHtml(censor(p.line))}</blockquote>` +
       bonusWritingLine({ placeholder: "type the title…", aria: "Type the song title",
                          hint: "Enter accepts the top match", dropdown: true });
-    const input = $("bonusInput");
-    input.addEventListener("input", updateBonusDropdown);
-    input.addEventListener("keydown", (e) => {
-      if (bonusDropdownKey(e)) return;
-      if (e.key === "Enter") { e.preventDefault(); judgeName(); }
-    });
+    const input = wireBonusTitle();
     if (!bonusLocked) focusRoundInput(input);
   }
+}
+
+// The writing line on a page that is answered with a title: the list as you type, Enter to name it.
+function wireBonusTitle() {
+  const input = $("bonusInput");
+  input.addEventListener("input", updateBonusDropdown);
+  input.addEventListener("keydown", (e) => {
+    if (bonusDropdownKey(e)) return;
+    if (e.key === "Enter") { e.preventDefault(); judgeName(); }
+  });
+  return input;
 }
 
 function focusBonusRoundInput() {
@@ -17870,12 +17851,7 @@ function renderSignsPage(body) {
     // The card is the button, and turning it over takes it off the page: the writing line is next.
     focusRoundInput($("bonusInput"));
   });
-  const input = $("bonusInput");
-  input.addEventListener("input", updateBonusDropdown);
-  input.addEventListener("keydown", (e) => {
-    if (bonusDropdownKey(e)) return;
-    if (e.key === "Enter") { e.preventDefault(); judgeName(); }
-  });
+  const input = wireBonusTitle();
   if (!bonusLocked) focusRoundInput(input);
 }
 
@@ -19281,11 +19257,7 @@ function endLineup() {
   // beads must be passed explicitly because by now the blend has been handed back to Taylor.
   renderFinishedBracelet(roundResults, roundAlbums,
     { beadTints: roundBeadTints.slice(), hinted: roundHinted, verseTiers: roundVerseTier });
-  setFinalTally(score, [{ v: String(TOTAL_ROUNDS), l: "pages" }, ...tallyTail(tallyTime())]);
-  setResultStamps(false, false);
-  $("namePrompt").style.display = "none";
-  $("verseAnthology").style.display = "none";
-  hideNewBestBanner();
+  plainResultsTop();
 
   document.querySelector("#screen-results .podium-title").textContent = "the lineup";
   // The verdict, card by card. By page thirteen nothing is still ALIVE, so every card here
@@ -24847,11 +24819,7 @@ function endAlbumFocus() {
   showScreen("results");
   renderFinishedBracelet(roundResults, roundAlbums,
     { colors: albumPalette(), hinted: roundHinted, verseTiers: roundVerseTier });
-  setFinalTally(score, [{ v: String(TOTAL_ROUNDS), l: "pages" }, ...tallyTail(tallyTime())]);
-  setResultStamps(false, false);
-  $("namePrompt").style.display = "none";
-  $("verseAnthology").style.display = "none";
-  hideNewBestBanner();
+  plainResultsTop();
 
   const beat = score >= ALBUM_FOCUS_TARGET;
   const perfect = score >= TOTAL_ROUNDS;
@@ -24933,11 +24901,7 @@ function endGuest() {
   // the time this draws, and the strand must still be the guest's colours.
   renderFinishedBracelet(roundResults, roundAlbums,
     { beadTints: roundBeadTints.slice(), hinted: roundHinted, verseTiers: roundVerseTier });
-  setFinalTally(score, [{ v: String(TOTAL_ROUNDS), l: "pages" }, ...tallyTail(tallyTime())]);
-  setResultStamps(false, false);
-  $("namePrompt").style.display = "none";
-  $("verseAnthology").style.display = "none";
-  hideNewBestBanner();
+  plainResultsTop();
 
   const admitted = score >= GUEST_TARGET;
   document.querySelector("#screen-results .podium-title").textContent = g.name;
@@ -25304,6 +25268,15 @@ function paintPostmark(label) {
     ? postmarkDate(new Date(`${unknownDay}T12:00:00`), "DAILY")
     : postmarkDate(zoneWallClock(postmarkAt instanceof Date ? postmarkAt : new Date()), "", settings.clock === "24");
   press.innerHTML = postmarkSVG(label, stamp);
+}
+// The top of a thirteen-page results sheet with no signature, anthology or best to announce:
+// the lineup's, Album Focus's and the guest shelf's.
+function plainResultsTop() {
+  setFinalTally(score, [{ v: String(TOTAL_ROUNDS), l: "pages" }, ...tallyTail(tallyTime())]);
+  setResultStamps(false, false);
+  $("namePrompt").style.display = "none";
+  $("verseAnthology").style.display = "none";
+  hideNewBestBanner();
 }
 
 // The results page's stamps, shown and hidden together so none is left standing from the last
@@ -37180,6 +37153,20 @@ function handleBrowseArrow(e) {
   // One column already holds the row steady in the click; side by side, follow it down a short window.
   if (!onBonus && !across && !CHALL_NARROW.matches) next.closest(".mx-track").scrollIntoView({ block: "nearest" });
 }
+// Arrow keys turn a page of cards. On the document, not the screen, so they still turn them after
+// a click on the desk or anywhere else that leaves focus outside the page, and left alone when
+// the player is in a field or a dialog that wants its own arrow behaviour.
+function turnByArrows(screen, turn) {
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    if (!screen.classList.contains("active")) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) return;
+    if (document.querySelector("#settingsModal.open, #customModal.open, #keepsakesModal.open")) return;
+    e.preventDefault();
+    turn(e.key === "ArrowRight" ? 1 : -1);
+  });
+}
 
 function turnHowTo(step) {
   const next = howToIndex + step;
@@ -42685,17 +42672,7 @@ async function init() {
     if (e.target.closest("[data-grave-prev]")) turnGraveyard(-1);
     else if (e.target.closest("[data-grave-next]")) turnGraveyard(1);
   });
-  // On the document, not the screen, so the arrows still turn plots after a click on the desk
-  // or anywhere else that leaves focus outside the page.
-  document.addEventListener("keydown", (e) => {
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-    if (!screens.graveyard.classList.contains("active")) return;
-    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) return;
-    if (document.querySelector("#settingsModal.open, #customModal.open, #keepsakesModal.open")) return;
-    e.preventDefault();
-    turnGraveyard(e.key === "ArrowRight" ? 1 : -1);
-  });
+  turnByArrows(screens.graveyard, turnGraveyard);
   // On the whole screen, not just the body: the header's "page mark" label is a jump too.
   screens.glossary.addEventListener("click", (e) => {
     const jump = e.target.closest("[data-gloss-jump]");
@@ -42746,18 +42723,7 @@ async function init() {
       if (to === "graveyard") openGraveyard("howto"); else openGlossary("howto");
     }
   });
-  // Arrow keys turn the cards too. On the document, not the screen, so they still turn cards
-  // after a click on the desk or anywhere else that leaves focus outside the page, and left
-  // alone when the player is in a field or a dialog that wants its own arrow behaviour.
-  document.addEventListener("keydown", (e) => {
-    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-    if (!screens.howto.classList.contains("active")) return;
-    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-    if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) return;
-    if (document.querySelector("#settingsModal.open, #customModal.open, #keepsakesModal.open")) return;
-    e.preventDefault();
-    turnHowTo(e.key === "ArrowRight" ? 1 : -1);
-  });
+  turnByArrows(screens.howto, turnHowTo);
   document.addEventListener("keydown", handleBrowseArrow);
   document.addEventListener("keydown", handlePlayEnter);
   $("masteryBtn").addEventListener("click", () => openMastery("start"));

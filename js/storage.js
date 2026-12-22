@@ -337,18 +337,21 @@ function harderDiff(a, b) {
   if (!a) return b; if (!b) return a;
   return (DIFF_RANK[b] || 0) > (DIFF_RANK[a] || 0) ? b : a;
 }
-// Fold a finished Album Focus run into the board. `score` is 0..TOTAL_ROUNDS, `diff` a MODES id.
-// Returns the updated record. (Caller gates beaten/perfected on a hint-free run.)
-export function recordAlbumFocusRun(album, score, diff, countBest = true) {
-  const all = loadAlbumFocus();
-  const e = all[album] || {};
-  // best score ever — ties keep the harder difficulty
+// The best score ever, on an Album Focus or guest record. Ties keep the harder difficulty.
+function bankBest(e, score, diff) {
   // Before the two lines below touch best/bestDiff: a record written before `diffs` existed
   // is backfilled from exactly those two fields, so banking after them would file the old
   // score under this run's difficulty and lose the one it was actually set at.
   bankDiffBest(e, score, diff);
   if (score > (e.best || 0)) { e.best = score; e.bestDiff = diff; }
   else if (score === (e.best || 0) && score > 0) { e.bestDiff = harderDiff(e.bestDiff, diff); }
+}
+// Fold a finished Album Focus run into the board. `score` is 0..TOTAL_ROUNDS, `diff` a MODES id.
+// Returns the updated record. (Caller gates beaten/perfected on a hint-free run.)
+export function recordAlbumFocusRun(album, score, diff, countBest = true) {
+  const all = loadAlbumFocus();
+  const e = all[album] || {};
+  bankBest(e, score, diff);
   if (countBest) {
     if (score >= ALBUM_FOCUS_TARGET) { e.beaten = true; e.beatenDiff = harderDiff(e.beatenDiff, diff); }
     if (score >= TOTAL_ROUNDS) { e.perfected = true; e.perfectedDiff = harderDiff(e.perfectedDiff, diff); }
@@ -386,12 +389,7 @@ function guestEntry(e) {
 export function recordGuestRun(id, score, diff, countBest = true) {
   const all = loadGuests();
   const e = all[id] || {};
-  // Before the two lines below touch best/bestDiff: a record written before `diffs` existed
-  // is backfilled from exactly those two fields, so banking after them would file the old
-  // score under this run's difficulty and lose the one it was actually set at.
-  bankDiffBest(e, score, diff);
-  if (score > (e.best || 0)) { e.best = score; e.bestDiff = diff; }
-  else if (score === (e.best || 0) && score > 0) { e.bestDiff = harderDiff(e.bestDiff, diff); }
+  bankBest(e, score, diff);
   if (countBest && score >= GUEST_TARGET) { e.admitted = true; e.admittedDiff = harderDiff(e.admittedDiff, diff); }
   all[id] = e;
   saveGuests(all);
