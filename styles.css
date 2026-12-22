@@ -1142,6 +1142,27 @@
     fill: var(--leaf);
     filter: drop-shadow(0 1px 0 rgba(255,248,232,0.4)) drop-shadow(0 1.5px 3px rgba(58,30,8,0.26));
   }
+  /* Christmas Day's Santa hat, pulled down over the first S (paintTitleHat in js/app.js). It is
+     in the markup all year and shown for the one day. Placed in ems from the wordmark's left
+     edge, so it holds its seat at every size. The fur is the settled snow's own white and shade
+     (js/snowcap.js), day and night, because it sits among that snow. Its tilt is drawn inside the
+     SVG, not turned here, so its box is a tight one: the snow stays out of that whole box, and a
+     turned box is wide enough to sweep the w bare as well. */
+  .mast-hat { display: none; }
+  body[data-mast-hat] .mast-hat {
+    display: block;
+    position: absolute; left: -0.008em; top: -0.21em;
+    width: 0.761em; height: auto; overflow: visible;
+    pointer-events: none;
+    filter: drop-shadow(0 1px 0.6px rgba(50,26,7,0.34)) drop-shadow(0 2.5px 4px rgba(58,30,8,0.18));
+  }
+  .mast-hat { --felt: #b3262b; --felt-dk: #861a21; --fur: #f8fafc; --fur-dk: #ccd6e2; --fur-rim: rgba(112,128,150,0.5); }
+  :root[data-theme="dark"] .mast-hat { --felt: #a52a2f; --felt-dk: #741a21; --fur: #d6dde6; --fur-dk: #a9b5c4; --fur-rim: rgba(60,72,90,0.5); }
+  .mh-felt { fill: var(--felt); }
+  .mh-fold { fill: var(--felt-dk); }
+  .mh-crease { fill: none; stroke: var(--felt-dk); stroke-width: 1.5; stroke-linecap: round; }
+  .mh-fur { fill: var(--fur); stroke: var(--fur-rim); stroke-width: 0.9; stroke-linejoin: round; }
+  .mh-under { fill: var(--fur-dk); }
   /* a songwriter's underline flourish, drawn in the same pen as the era ink: the
      pen comes in low at the left, turns a single leaning loop under the "S",
      then runs the width of the title in three easing swings and lifts off the

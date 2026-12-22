@@ -729,6 +729,7 @@ function applySettings() {
   // choosing path is what refuses a locked ink and falls back if a board reset relocks one.
   // On an album's release day the record's own ink is worn instead (see wornTitleInk).
   paintTitleInk();
+  paintTitleHat();
   paintStartButton();
   sfx.setEnabled(!!settings.sound);   // sound gate lives in js/sound.js
   // The boombox only pays out for a run played with the sound on, so turning it off mid-run
@@ -15600,6 +15601,14 @@ function paintTitleInk() {
   else document.body.removeAttribute("data-ink");
   paintTitleGild();   // after data-ink, which it and the favicon both read back off the body
 }
+// Christmas Day puts a Santa hat on the wordmark's first S, for the day and for everybody, on the
+// same date the button wears Fresh off the baler. The drawing is always in the markup (.mast-hat)
+// and this only shows it. The settled snow keeps clear of it (js/snowcap.js, letterTops), so call
+// this before the snow is laid. index.html's boot script puts the same attribute on before the
+// first paint; keep the two in step.
+function paintTitleHat() {
+  document.body.toggleAttribute("data-mast-hat", !!christmasFinishFor(todayKey()));
+}
 
 // The shuffle's album is all twelve, so its leaf is all twelve perfected. Stating it here
 // rather than exempting the shuffle keeps one rule for the gild (the ink's album, perfected)
@@ -19957,6 +19966,7 @@ function refreshDateSurfaces() {
   if (screens.achievements.classList.contains("active") && ACH_BY_ID[(loadGoal() || {}).id]?.earn?.cat === "daily") {
     redrawKeepingFocus($("achievementsBody"), document.activeElement, ["[data-goal-play]", "[data-goal-repin]"], renderAchievementsPage);
   }
+  paintTitleHat();   // Christmas Day's, and before the snow, which lies round it
   // The weather is on the calendar too: snow is a December reading and the leaves are three
   // days in November. Each refresher re-asks its own gate.
   refreshSnow();

@@ -137,6 +137,7 @@ export function turnedTop(el, cs, step, poly = null) {
 // `skip` names drawn marks left out of the outline (the underline), and `bare` names marks too
 // small to hold snow, whose columns stay bare all the way down: snow on the star's arms is two
 // white lumps stuck to it, and snow on the stem under it reads as having slid off the star.
+// Christmas Day's hat is bare for the other reason: the letter under it is indoors.
 // The turn is lifted for the reading and put straight back, all inside one task, so nothing is
 // ever painted without it: read through the turn instead, a character's box comes back as the
 // box round its turned box, and the letters drifted off their snow by a pixel.
@@ -279,7 +280,7 @@ function outlines(hs, lines, doc) {
       return { name, el, r, depth: h.depth ?? DEPTH[name], k: h.k ?? SCALE[name] ?? 2, step: r.width / m, pts: ys.map((fy, i) => [r.left + (i / m) * r.width, fy < 0 ? null : r.top + (fy / 10000) * r.height]) };
     }
     if (h.kind === "letters") {   // in the element's own pixels: its snow is laid inside it
-      const pts = letterTops(el, LETTER_STEP, h.skip ?? ".mast-swash", h.bare ?? ".mast-star, .mast-gild");
+      const pts = letterTops(el, LETTER_STEP, h.skip ?? ".mast-swash", h.bare ?? ".mast-star, .mast-gild, .mast-hat");
       if (!pts) return null;
       // Only the tops of the letters. Below the x-height the topmost ink in a column is a foot
       // or a tail (the h's, the a's) with open sky over it, and snow there reads as a blot
