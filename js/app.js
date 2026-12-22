@@ -7294,6 +7294,7 @@ function closeKeepsakes() {
   if (!m.classList.contains("open")) return;
   // The develop watch is left running: the print on the desk may be waiting on it.
   stopShelfSweepWatch();
+  landDeskFlights();
   m.classList.remove("open");
   m.setAttribute("aria-hidden", "true");
   // Only unfreeze the page if no other modal is still holding it open.
@@ -7530,6 +7531,7 @@ function openDeskMenu() {
     e.stopPropagation();
     const b = e.target.closest("button");
     if (!b) return;
+    landDeskFlights();
     const ds = loadDeskPrint(), now = deskNow();
     if (b.dataset.day) ds.skipDay = null;
     else if (b.dataset.keep === "0") ds.kept = null;
@@ -7540,8 +7542,17 @@ function openDeskMenu() {
       ds.kept = b.dataset.print || now.under;
     }
     saveDeskPrint(ds);
+    const next = deskNow(), moves = next.id !== now.id && deskSwapMoves(), old = moves && deskPrintCopy();
     renderDeskPrint();
     renderDeskMenu();
+    if (!moves) return;
+    // The print comes up out of its own picture on the slip, and the old one goes back into its.
+    const desk = deskSpot("out");
+    const pic = (n) => printSpot(m.querySelector(n.dated ? "[data-day]" : `[data-print="${CSS.escape(n.id)}"]`));
+    playSound("cardslide", { level: 0.63 });
+    deskSnowLifts();
+    flyPrint(old, desk, { ...pic(now), off: true }, { over: -1 });
+    flyPrint(deskPrintCopy(), { ...pic(next), off: true }, desk, { real: $("deskPrint").firstElementChild });
   });
 }
 function closeDeskMenu() { $("deskMenu")?.remove(); }
@@ -7560,22 +7571,118 @@ function wireDeskPrint() {
   window.addEventListener("resize", () => {
     if (queued) return;
     queued = true;
-    requestAnimationFrame(() => { queued = false; closeDeskMenu(); deskPlaceBall(); });
+    requestAnimationFrame(() => { queued = false; landDeskFlights(); closeDeskMenu(); deskPlaceBall(); });
   });
   deskWired = true;
   renderDeskPrint(true);
+}
+
+/* ---------- A print changing places ----------
+   A print crosses the gap in front of the player, between its peg (or its picture on the desk's
+   slip) and the desk, and whatever it replaces goes the other way. State is saved and both ends
+   are drawn first, so this is only a picture of a swap that has already happened: the print that
+   just arrived is held invisible until its flyer reaches it, and a second tap, a resize or the
+   drawer shutting simply lands everything early. The holding is done with animations and never an
+   inline style, because the desk memory copies #deskPrint's markup as it stands. */
+let deskFlights = [];
+function landDeskFlights() { for (const land of deskFlights.splice(0)) land(); }
+function deskSwapMoves() { return deskShows() && polaroidArtLoaded && !motionReduced() && !animInstant(); }
+// Where a print is on screen: its centre (which a turn does not move), its width and its turn.
+function printSpot(el) {
+  const r = el.getBoundingClientRect(), t = getComputedStyle(el).transform;
+  const m = t && t !== "none" ? new DOMMatrix(t) : null;
+  return { x: r.left + r.width / 2, y: r.top + r.height / 2, w: el.offsetWidth, turn: m ? Math.atan2(m.b, m.a) * 180 / Math.PI : 0 };
+}
+// The desk's end. Before the ball has opened there is no flat print to land on, so the flyer
+// fades out on its way to the ball instead (`off`).
+function deskSpot(phase) {
+  return phase === "out" ? printSpot($("deskPrint")) : { ...printSpot($("deskBall")), w: 110, turn: 5, off: true };
+}
+// A peg's end. One scrolled out of the drawer is met at the drawer's edge, and faded there.
+function pegSpot(print, body) {
+  const s = printSpot(print), card = (body.closest(".settings-card") || body).getBoundingClientRect();
+  const y = Math.max(card.top + 30, Math.min(card.bottom - 30, s.y));
+  return { ...s, y, off: y !== s.y };
+}
+// The desk's own print as a loose copy, wearing the desk's proportions rather than the wall's.
+function deskPrintCopy() {
+  const c = $("deskPrint").cloneNode(true);
+  c.removeAttribute("id");
+  c.style.cssText = "position:static;transform:none;pointer-events:none;--text-size-adjust:0px";
+  return c;
+}
+function wallPrintCopy(print, w) {
+  const c = print.cloneNode(true);
+  c.style.width = `${w}px`;
+  c.style.setProperty("--tilt", "0deg");
+  return c;
+}
+// Something hanging from a peg, knocked and coming to rest. Its transform-origin is the peg.
+function swingFromPeg(el, deg, opts = {}) {
+  const at = (d) => ({ transform: `rotate(calc(var(--tilt, 0deg) + ${d}deg))` });
+  el.animate([at(0), at(deg), at(-deg * 0.6), at(deg * 0.3), at(-deg * 0.12), at(0)], { duration: 900 * animScale(), easing: "ease-in-out", ...opts });
+}
+// Carry `node` from one spot to another. `real` is the element waiting at the far end.
+function flyPrint(node, from, to, { real = null, tug = false, over = 1, fade = 0, landed } = {}) {
+  const fly = document.createElement("div");
+  fly.className = "desk-flyer";
+  fly.setAttribute("aria-hidden", "true");
+  fly.append(node);
+  document.body.append(fly);
+  const w = fly.offsetWidth, h = fly.offsetHeight, dx = to.x - from.x, dy = to.y - from.y;
+  fly.style.left = `${to.x - w / 2}px`;
+  fly.style.top = `${to.y - h / 2}px`;
+  const held = real?.animate([{ opacity: 0 }, { opacity: 0 }], { duration: 1, fill: "forwards" });
+  const dist = Math.hypot(dx, dy), lift = Math.min(80, dist * 0.15) * over, lean = 8 * Math.sign(dx || 1);
+  const frames = [], N = 24;
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, e = smooth(Math.max(0, (t - 0.1) / 0.9)), arc = Math.sin(Math.PI * e);
+    const pull = tug && t < 0.24 ? 9 * Math.sin(Math.PI * t / 0.24) : 0;   // tugged down out of the peg
+    const x = dx * (e - 1), y = dy * (e - 1) - arc * lift + pull;
+    const k = (from.w + (to.w - from.w) * e) / w * (1 + 0.07 * arc);
+    const turn = from.turn + (to.turn - from.turn) * e + arc * lean;
+    const opacity = Math.min(from.off ? Math.min(1, t * 4) : 1, to.off ? Math.min(1, (1 - t) * 3) : 1);
+    frames.push({ transform: `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${turn.toFixed(2)}deg) scale(${k.toFixed(4)})`, opacity });
+  }
+  const trip = fly.animate(frames, { duration: Math.min(780, 440 + dist * 0.35) * animScale(), fill: "forwards" });
+  let down = false;
+  const land = (early) => {
+    if (down) return;
+    down = true;
+    deskFlights = deskFlights.filter((f) => f !== cut);
+    held?.cancel();
+    if (early || !fade) fly.remove();
+    else fly.animate([{ opacity: 1 }, { opacity: 0 }], { duration: fade, fill: "forwards" }).onfinish = () => fly.remove();
+    if (!early) landed?.();
+  };
+  const cut = () => land(true);
+  deskFlights.push(cut);
+  trip.onfinish = () => land(false);
+}
+// The print set aside for good today (a birthday's, which has no peg) slides off the desk's edge.
+const offTheDesk = (s) => ({ ...s, x: s.x + 40, y: s.y + 190, turn: s.turn + 10, off: true });
+// The snow settled on the print goes with the one that left, and gathers again on the new one.
+function deskSnowLifts() {
+  document.querySelector('.snowcap[data-snow-for="print"]')?.animate(
+    [{ opacity: 0 }, { opacity: 0, offset: 0.35 }, { opacity: 1 }], { duration: 2600 });
 }
 
 // A tap on the wall. A print on the line goes out and stays out. The hanger either turns over, when
 // the same print is still the one on the desk afterwards, or that print goes back on its peg.
 function deskWallTap(cell, body) {
   if (cell.dataset.state === "locked") return;
+  landDeskFlights();
   const id = cell.dataset.id, was = deskNow(), ds = loadDeskPrint();
   ds.kept = was.id === id && was.kept ? null : id;
   if (was.dated) ds.skipDay = todayKey();
   saveDeskPrint(ds);
   deskOpenOnClose = was.phase === "ready" && !!ds.kept;
   const now = deskNow();
+  // Where everything is standing has to be read before either end is drawn again.
+  const printOf = (pid) => pid && body.querySelector(`.keep-cell[data-id="${CSS.escape(pid)}"] .polaroid-keep`);
+  const moves = now.id !== was.id && deskSwapMoves(), leaving = moves && printOf(now.id);
+  const from = leaving && pegSpot(leaving, body);
+  const setAside = moves && was.dated ? deskPrintCopy() : null;
   renderDeskPrint();
   const hanger = cell.querySelector(".keep-hanger");
   if (hanger && now.id === id) {
@@ -7595,6 +7702,24 @@ function deskWallTap(cell, body) {
   hangKeepsakeWall(body.querySelector(".keep-wall"));
   const again = hadFocus && body.querySelector(`.keep-cell[data-id="${CSS.escape(id)}"]`);
   if (again) { try { again.focus({ preventScroll: true }); } catch (_) { again.focus(); } }
+  if (!moves) return;
+  const desk = deskSpot(now.phase), flat = now.phase === "out", back = printOf(was.id);
+  playSound("cardslide", { level: 0.63 });
+  deskSnowLifts();
+  if (back) {
+    const peg = pegSpot(back, body);
+    flyPrint(wallPrintCopy(back, peg.w), desk, peg, { real: back, over: -1, landed: () => swingFromPeg(back, 4) });
+  } else if (setAside) flyPrint(setAside, desk, offTheDesk(desk));
+  if (from) {
+    flyPrint(flat ? deskPrintCopy() : wallPrintCopy(leaving, from.w), from, desk,
+      { real: flat ? $("deskPrint").firstElementChild : null, tug: true, fade: flat ? 180 : 0 });
+    const sign = body.querySelector(`.keep-cell[data-id="${CSS.escape(now.id)}"] .keep-hanger`);
+    if (sign) {
+      const delay = 200 * animScale();
+      sign.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 90, delay, fill: "backwards" });
+      swingFromPeg(sign, 7, { delay });
+    }
+  }
 }
 const deskHangerTip = (kept) => kept ? "Staying on the desk. Tap to hang it back up" : "Out on the desk today. Tap to keep it there";
 

@@ -169,7 +169,7 @@ test("keeping a print on the desk from the keyboard leaves focus on that print",
     document: { activeElement: old }, CSS: CSSstub, setTimeout,
     deskNow: () => ({ id: "p1", kept: null, phase: "ready" }), loadDeskPrint: () => ({}), saveDeskPrint() {},
     todayKey: () => "2026-12-16", renderDeskPrint() {}, deskOpenOnClose: false, deskHangerSVG: () => "",
-    hangKeepsakeWall() {},
+    hangKeepsakeWall() {}, landDeskFlights() {}, deskSwapMoves: () => false,
     renderKeepsakesPage: () => { ctx.document.activeElement = null; made.length = 0; made.push(cell("p1"), cell("p3")); },
   });
   vm.runInContext(source("deskWallTap"), ctx);
