@@ -1,0 +1,53 @@
+// What one run or screen leaves behind for the next: a shelf clock, a held start, a key, a
+// history entry and a count taken off the wrong catalogue.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { lift } from './helpers/lift.mjs';
+
+const APP = '../../js/app.js';
+const source = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+const between = (from, to) => { const a = source.indexOf(from); return source.slice(a, source.indexOf(to, a)); };
+
+test('a run started over a live shelf run stops the shelf run\'s clock and countdown', () => {
+  const stopped = [];
+  const env = {
+    bonusGame: { id: 'then-what' }, bonusPuzzle: {}, bonusEndless: true, bonusEnded: false,
+    stopBonusClock: () => stopped.push('clock'), stopBonusCountdown: () => stopped.push('countdown'),
+    stopChainBeat: () => stopped.push('beat'), disarmBonusQuit: () => {},
+    document: { querySelectorAll: () => [] },
+  };
+  lift(APP, ['resetRunState', 'dropBonusRun'], env).resetRunState();
+  assert.deepEqual(stopped, ['clock', 'countdown', 'beat']);
+  assert.equal(env.bonusGame, null);
+  assert.equal(env.bonusEndless, false);
+});
+
+test('a zine waiting on its pictures is not dealt under a drawer opened meanwhile', async () => {
+  let dealt = 0, open = false;
+  const env = {
+    signsLoaded: () => false, loadSigns: () => Promise.resolve(true), bonusStartHeld: false,
+    activeScreenName: () => 'bonus', bonusPick: 'so-many-signs', bonusGame: null, settingsPauseActive: false,
+    document: { body: { classList: { contains: () => open } } },
+    disarmBonusQuit: () => { dealt++; throw new Error('dealt'); },
+  };
+  const { startBonusGame } = lift(APP, 'startBonusGame', env);
+  startBonusGame({ id: 'so-many-signs' });
+  open = true;
+  await new Promise((r) => setImmediate(r));
+  assert.equal(dealt, 0);
+});
+
+test('back from Mastery returns to a finished back cover opened from the bookplate', () => {
+  const on = (name) => Object.fromEntries(['start', 'game', 'bonusplay', 'results', 'mastery']
+    .map((k) => [k, { classList: { contains: () => k === name } }]));
+  const opened = [];
+  const env = {
+    screens: on('bonusplay'), bonusEnded: true, bpTitleBtn: () => ({ classList: { contains: () => false } }),
+    liveRunScreen: () => null, settings: {}, notebookStillShut: () => false, backWithoutLoop: (_to, from) => from,
+    disarmBookplateTitle() {}, closeSettings() {}, quitBonusGame: () => assert.fail('the card was thrown away'),
+    openMastery: (from) => opened.push(from),
+  };
+  lift(APP, 'bookplateTitleToMastery', env).bookplateTitleToMastery();
+  assert.deepEqual(opened, ['bonusplay']);
+});

@@ -9595,6 +9595,8 @@ function startBonusGame(g, lensId = null, opts = {}) {
     loadSigns().then((landed) => {
       bonusStartHeld = false;
       if (activeScreenName() !== heldOn || bonusGame || bonusPick !== heldPick) return;
+      // A drawer or form opened over the shelf is elsewhere too (see startStillWanted).
+      if (document.body.classList.contains("modal-open") && !settingsPauseActive) return;
       // Nothing happens on the shelf below when there is nothing to deal, so say why.
       if (!landed) notifyNote("bonus games", "couldn't fetch the pictures. check your connection");
       startBonusGame(g, lensId, { ...opts, signsWaited: true });
@@ -13407,17 +13409,7 @@ function endRuthlessRun() {
    finished back cover's nav link goes. */
 function leaveBonusGame(to = "bonus", { flip = true } = {}) {
   disarmBonusQuit();
-  stopBonusClock();
-  stopBonusCountdown();
-  stopChainBeat();
-  bonusEnded = true;
-  // Both sides of the run are handed back, not just the game. A quit endless run leaving its
-  // flag up would have the shelf answering questions about a run that is no longer on the desk.
-  bonusEndless = false;
-  slipFixing = false;
-  bonusDead = false;
-  bonusGame = null;
-  bonusPuzzle = null;
+  dropBonusRun();
   // A quit lens run hands back its gameType too, the way startBonusGame does when a shelf game
   // follows one: left at "ruthless", the masthead kept the Ruthless line on the shelf.
   const wasRuthless = gameType === "ruthless";
@@ -13434,6 +13426,23 @@ function leaveBonusGame(to = "bonus", { flip = true } = {}) {
   // it was picked from, the same door its finished results use.
   if (wasRuthless && to === "bonus") { openRuthless(ruthlessBackTarget); return; }
   flipInToScreen(to);
+}
+
+// Let go of the shelf's run, whatever it was doing: its clock and countdowns go with it. One left
+// running ran out a few seconds later, with no game to read, over whatever had been started since.
+function dropBonusRun() {
+  disarmBonusQuit();
+  stopBonusClock();
+  stopBonusCountdown();
+  stopChainBeat();
+  bonusEnded = true;
+  // Both sides of the run are handed back, not just the game. A quit endless run leaving its
+  // flag up would have the shelf answering questions about a run that is no longer on the desk.
+  bonusEndless = false;
+  slipFixing = false;
+  bonusDead = false;
+  bonusGame = null;
+  bonusPuzzle = null;
 }
 
 let bonusQuitTimer = null;
@@ -20472,10 +20481,9 @@ function resetRunState() {
   clearRuthlessEnding();   // a lens run's card is the finished run's, not the next one's
   beadSwingHeld = false;
   runBestPage = null;      // the next run reads its own board's best (renderBestMark)
-  // A finished shelf run left through its charm row never passes leaveBonusGame, and the
-  // masthead and the All At Once gate would go on reading the bonus game into this run.
-  bonusGame = null;
-  bonusPuzzle = null;
+  // A shelf run left any way but leaveBonusGame (a finished one through its charm row) would
+  // otherwise go on being read into this run, by the masthead, the All At Once gate and its clock.
+  dropBonusRun();
   // A fork or bank offer left on the page by a run quit at it would cover the next run's first
   // page, and its "never stack two" guard would hang the next fork that run reaches.
   document.querySelectorAll(".chall-path-overlay").forEach((o) => o.remove());
@@ -34641,7 +34649,8 @@ function bookplateTitleToMastery() {
   const btn = bpTitleBtn();
   if (!btn) return;
   const inNotebookRun = screens.game.classList.contains("active");
-  const inBonusRun = screens.bonusplay.classList.contains("active");
+  // A finished back cover is a page to come back to, not a run to leave.
+  const inBonusRun = screens.bonusplay.classList.contains("active") && !bonusEnded;
   const inRun = inNotebookRun || inBonusRun;
   if (inRun && liveRunScreen() && settings.confirmLeave !== false && !btn.classList.contains("armed")) {
     btn.classList.add("armed");
