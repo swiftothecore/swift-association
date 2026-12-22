@@ -7282,6 +7282,7 @@ function openKeepsakes() {
   m.classList.add("open");
   m.setAttribute("aria-hidden", "false");
   document.body.classList.add("modal-open");
+  containDialogBackground(m);
   // The wall was rendered while the modal was still display:none, so its first hang found no
   // width and bailed. Hang it now, before the first paint, rather than leave the twine to the
   // ResizeObserver, whose rAF puts it a whole (heavy) frame behind the pegs and prints.
@@ -7301,6 +7302,7 @@ function closeKeepsakes() {
   m.setAttribute("aria-hidden", "true");
   // Only unfreeze the page if no other modal is still holding it open.
   if (!$("settingsModal").classList.contains("open")) document.body.classList.remove("modal-open");
+  releaseDialogBackground(m);
   const back = lastFocusedBeforeKeepsakes;
   lastFocusedBeforeKeepsakes = null;
   const target = (back && typeof back.focus === "function" && document.contains(back)) ? back : $("keepsakesGear");
@@ -10094,7 +10096,7 @@ function bonusWritingLine({ placeholder, aria, hint, dropdown = false }) {
                  `aria-haspopup="listbox" aria-autocomplete="list"`
                : "") + ` />` +
       `<button type="button" class="input-clear" tabindex="-1" aria-label="Clear what you&#39;ve written"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5.9c3.6 3.9 7.4 8.1 11.3 12.4"/><path d="M17.6 6.3c-4.1 3.5-7.7 7.6-11.1 11.9"/></svg></button>` +
-      `<div id="bonusReject" class="bg-reject"></div>` +
+      `<div id="bonusReject" class="bg-reject" aria-live="assertive"></div>` +
       (dropdown ? `<div id="bonusDropdown" class="dropdown" role="listbox" aria-label="Matching songs"></div>` : "") +
     `</div>` +
     `<p class="bg-hint">${escapeHtml(hint)}</p>`;
@@ -11157,6 +11159,10 @@ function judgeChain(i) {
   renderChainSheet();
   // The dot fills the moment the tap lands, so the beat before the next deal reads it.
   renderChainPips();
+  // The marks are ink and colour on cards that are about to be redealt, so a pick is said too.
+  if (i >= 0) $("bonusSr").textContent =
+    (right ? "Right." : `Not that one. The next line was ${censor(pick.cards.find((c) => c.right).text)}.`) +
+    (chainStep < CHAIN_PICKS ? ` Pick ${chainStep + 1} of ${CHAIN_PICKS}.` : "");
   $("bonusScore").textContent = bonusScoreText();
 
   const on = () => {
@@ -11226,6 +11232,9 @@ function peelTape(btn) {
   });
   redactPeeled++;
   redactWorth = Math.max(REDACT_MIN_POINTS, bonusPagePoints(bonusGame) - redactPeeled);
+  // The strip is disabled as it comes off, so the word under it is read out here.
+  const said = $("bonusSr"), word = btn.querySelector(".bg-tape-word");
+  if (said && word) said.textContent = `${word.textContent}. Worth ${redactWorth}.`;
   const worth = $("bonusWorth");
   if (worth) {
     worth.textContent = redactWorth;
@@ -11421,6 +11430,7 @@ function judgeName(picked = null, fromTimeout = false) {
   if (tie && bonusEnterHeldFor !== key) {
     bonusEnterHeldFor = key;
     renderBonusDropdown(true);
+    $("bonusSr").textContent = enterTieText(tie);
     return;
   }
   bonusEnterHeldFor = "";
@@ -12150,7 +12160,9 @@ const HELD_TEACUP = `<svg class="cd-teacup" viewBox="0 0 60 40" aria-hidden="tru
   `<path d="M42.8 20.4 Q51.6 19.4 50.6 25.6 Q49.6 30.4 40.6 29.4"/><path d="M6.4 37.6 Q27.4 39.6 47.8 37.2"/>` +
   `<path d="M22.4 13 Q19.4 9.4 22.6 6.4 Q25.6 3.6 23.2 0.8"/><path d="M30.8 13.4 Q28.6 10.2 31.4 7.6"/></svg>`;
 function countdownAdvance(lead, cdId, skipId) {
-  return `<div class="countdown">${lead} in <b id="${cdId}">${settings.countdownSecs}</b></div>` +
+  // The verdict is a live region, so the numeral is switched off in it: a screen reader was read
+  // "4, 3, 2, 1" over the answer it had just started on.
+  return `<div class="countdown">${lead} in <b id="${cdId}" aria-live="off">${settings.countdownSecs}</b></div>` +
     `<div class="countdown-acts">` +
       `<button type="button" class="countdown-hold" aria-label="Hold this page, stop the countdown">` +
         `<span class="cd-hold-word">hold${HOLD_DASHES}</span></button>` +
@@ -19709,7 +19721,7 @@ function renderModePicker() {
   const later = (m) => firstDeskOn() && m !== "relaxed";
   const tab = (m, extra) =>
     `<button type="button" class="mode-tab${extra || ""}${m === currentMode.id ? " active" : ""}${later(m) ? " is-later" : ""}"` +
-    ` data-mode="${m}"${later(m) ? ' disabled title="opens after your first game"' : ""}>${MODES[m].label}</button>`;
+    ` data-mode="${m}" aria-pressed="${m === currentMode.id}"${later(m) ? ' disabled title="opens after your first game"' : ""}>${MODES[m].label}</button>`;
   // The relaxed→ultra ladder is one axis; lyricist is a separate modality, so it sits past a
   // divider with its own "by heart" caption rather than reading as a sixth difficulty rung.
   const ladder = DIFFICULTY_LADDER.map((m) => tab(m)).join("");
@@ -19727,7 +19739,7 @@ function renderTypePicker() {
   const tabs = $("typeTabs");
   if (!tabs) return;
   rebuildTabs(tabs, "type", GAME_TYPES.map((g) =>
-    `<button type="button" class="mode-tab${g === gameType ? " active" : ""}" data-type="${g}">${TYPE_GLYPHS[g] || ""}${GAMETYPE_LABELS[g]}</button>`
+    `<button type="button" class="mode-tab${g === gameType ? " active" : ""}" data-type="${g}" aria-pressed="${g === gameType}">${TYPE_GLYPHS[g] || ""}${GAMETYPE_LABELS[g]}</button>`
   ).join(""));
   tabs.querySelectorAll("[data-type]").forEach((b) =>
     b.addEventListener("click", () => setGameType(b.dataset.type)));
@@ -19737,7 +19749,7 @@ function renderVariantPicker() {
   const tabs = $("variantTabs");
   if (!tabs) return;
   rebuildTabs(tabs, "variant", ["3lives", "sudden"].map((v) =>
-    `<button type="button" class="mode-tab${v === infiniteVariant ? " active" : ""}" data-variant="${v}">${VARIANT_LABELS[v]}</button>`
+    `<button type="button" class="mode-tab${v === infiniteVariant ? " active" : ""}" data-variant="${v}" aria-pressed="${v === infiniteVariant}">${VARIANT_LABELS[v]}</button>`
   ).join(""));
   tabs.querySelectorAll("[data-variant]").forEach((b) =>
     b.addEventListener("click", () => setVariant(b.dataset.variant)));
@@ -22397,6 +22409,13 @@ function renderTapGrid() {
     `style="--album-color:${albumColor(t.song.album) || "var(--ink-soft)"}">` +
     `<span class="tap-tile-title">${escapeHtml(censor(t.song.title))}</span></button>`
   ).join("");
+}
+// A tap page has no answer line to hold the keyboard, so it was left on nothing and the next Tab
+// walked the corner controls and the header before the first tile, on a clock. Held on the grid
+// instead, as holdBonusFocus does on the shelf; a tile is never focused, or Enter would answer it.
+function holdTapFocus() {
+  if (!tapGridActive() || (document.activeElement && document.activeElement !== document.body)) return;
+  $("tapGrid").focus({ preventScroll: true });
 }
 // A tile was tapped — lock the grid and answer with that song. A valid tile scores correct;
 // a decoy falls through submitAnswer as a wrong pick (the page is lost), same as the game.
@@ -26696,6 +26715,25 @@ function mountCurtain(innerHTML) {
   return ov;
 }
 
+/* Says a card laid over the page (a challenge's curtain, a fork, a bank offer, the wager) through
+   the round screen's status line. None of them takes the focus, so to a screen reader nothing had
+   happened: the page had stopped, with its rule or its choice unread. `skip` leaves out the card's
+   own way on. */
+function readCardAloud(card, skip = "") {
+  const sr = $("srStatus");
+  if (!sr || !card) return;
+  const walk = document.createTreeWalker(card, NodeFilter.SHOW_TEXT);
+  const blocks = new Map();
+  for (let node = walk.nextNode(); node; node = walk.nextNode()) {
+    const el = node.parentElement, words = node.textContent.trim();
+    if (!words || el.closest('svg, [aria-hidden="true"]') || (skip && el.closest(skip))) continue;
+    const block = el.closest("div, p, h3, li, button, .cpc-name, .cpc-desc") || card;
+    blocks.set(block, (blocks.get(block) || "") + node.textContent);
+  }
+  sr.textContent = [...blocks.values()].map((t) => t.replace(/\s+/g, " ").trim().replace(/:$/, ""))
+    .map((t) => /[.!?…]$/.test(t) ? t : t + ".").join(" ");
+}
+
 // Gate between a round being set up and its clock starting. When the round has a curtain
 // (see roundCurtainHTML), hold the already-mounted curtain a beat — announcing the rule /
 // the target song / how the run works — then lift it to reveal the word. onDone (the
@@ -26735,6 +26773,7 @@ function beginRoundClock() {
     }
     input.disabled = false;
     focusRoundInput(input);
+    holdTapFocus();
     // A daily page walked out of mid-clock comes back on the clock it was left on, and the
     // stopwatch is backdated to match so the page's time still counts what was spent before.
     const pinned = dailyPinnedClock();
@@ -26781,6 +26820,7 @@ function beginRoundClock() {
       ov.classList.remove("swapping");
       if (i > 0 || !ov.querySelector(".chall-curtain-card")) { ov.innerHTML = html; fitCurtain(ov); }
     } else ov = mountCurtain(html);
+    readCardAloud(ov, ".brief-go, .chall-curtain-next");
     let acted = false;
     const next = (event) => {
       // Reduced motion mounts the next notice synchronously. This acknowledgement must
@@ -26960,6 +27000,7 @@ function showPathFork(forkRound) {
         `<button class="chall-path-card" data-perk="${p.id}"><span class="cpc-icon">${perkMark(p.id)}</span>` +
         `<span class="cpc-name">${escapeHtml(p.name)}</span><span class="cpc-desc">${escapeHtml(p.desc)}</span></button>`).join("") +
       `</div></div>`;
+    readCardAloud(ov);
     ov.querySelectorAll("[data-perk]").forEach((b) => b.addEventListener("click", () => {
       const perk = PERK_BY_ID[b.dataset.perk];
       if (!perk) return;
@@ -26979,6 +27020,7 @@ function showPathFork(forkRound) {
       `<div class="chall-path-albums">` +
       albums.map((a) => `<button class="hint-chip cpa-album" style="${albumChipStyle(a)}" data-album="${escapeHtml(a)}">${escapeHtml(a)}</button>`).join("") +
       `</div><button class="cpa-back" type="button">back</button></div>`;
+    readCardAloud(ov, ".cpa-album, .cpa-back");
     ov.querySelectorAll("[data-album]").forEach((b) => b.addEventListener("click", () => take(PERK_BY_ID.turf, b.dataset.album), { once: true }));
     const back = ov.querySelector(".cpa-back");
     back.addEventListener("click", () => redrawKeepingFocus(ov, back, ['[data-perk="turf"]'], showOffer), { once: true });
@@ -27178,6 +27220,7 @@ function showDevilFork(forkRound) {
     `</div></div>`;
   $("screen-game").appendChild(ov);
   $("feedback").inert = true;
+  readCardAloud(ov);
   ov.querySelectorAll("[data-i]").forEach((b) => b.addEventListener("click", () => {
     const o = offers[Number(b.dataset.i)];
     o.apply();
@@ -27446,6 +27489,7 @@ function showWagerStake(done) {
       ? `you can only stake what you hold`
       : `a right answer pays your stake back doubled`}</p>`;
   $("playArea").appendChild(panel);
+  readCardAloud(panel, ".risk-stake-btn");
   panel.querySelectorAll("[data-stake]").forEach((b) => b.addEventListener("click", () => {
     roundStake = Number(b.dataset.stake) || 0;
     // Measured against `cap`, the most this page could actually be staked, not against the
@@ -27610,6 +27654,7 @@ function riskOverlay(o, onPick) {
     `</div></div>`;
   $("screen-game").appendChild(ov);
   $("feedback").inert = true;
+  readCardAloud(ov);
   ov.querySelectorAll("[data-i]").forEach((b) => b.addEventListener("click", () => {
     const i = Number(b.dataset.i);
     ov.remove();
@@ -33014,7 +33059,10 @@ function promptSignOnce(after) {
   const save = () => {
     const v = ($("nameInput").value || "").trim().slice(0, 20);
     if (v) { settings.playerName = setPlayerName(v); checkPianoEgg(v); }   // keep the in-memory settings in sync (Settings panel reads it)
+    const held = nameDiv.contains(document.activeElement);
     nameDiv.style.display = "none";
+    // The line goes with the focus on it, so the page takes it back rather than losing it.
+    if (held) screens.results.focus({ preventScroll: true });
     after();
     if (eraAfterSign) { eraAfterSign = false; showAskEra(); }   // the era card that waited for the name
   };
@@ -42884,16 +42932,7 @@ async function init() {
   $("keepsakesCloseBtn").addEventListener("click", closeKeepsakes);
   $("keepsakesModalScrim").addEventListener("click", closeKeepsakes);
   $("keepsakesModal").addEventListener("keydown", (e) => {
-    if (e.key !== "Tab" || !$("keepsakesModal").classList.contains("open")) return;
-    const card = $("keepsakesModal").querySelector(".settings-card");
-    if (!card) return;
-    const focusables = Array.from(
-      card.querySelectorAll('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])')
-    ).filter((el) => !el.disabled && el.offsetParent !== null);
-    if (!focusables.length) return;
-    const first = focusables[0], last = focusables[focusables.length - 1];
-    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    trapDialogTab(e, $("keepsakesModal"), $("keepsakesModal").querySelector(".settings-card"));
   });
   // Starbucks Lovers keepsake — the misheard "long list of ex-lovers", typed into ANY text field.
   document.addEventListener("input", (e) => {

@@ -1409,6 +1409,7 @@
   .screen:focus { outline: none; }
   .screen:focus-visible { outline: none; }
   #bonusPlayBody:focus { outline: none; }   /* holds the keyboard's place between pages (holdBonusFocus) */
+  #tapGrid:focus { outline: none; }   /* the same on a tap page (holdTapFocus) */
 
   .screen { display: none; }
   /* the play page paints over the challenge tab tucked behind its fore-edge */

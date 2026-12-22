@@ -3087,7 +3087,7 @@ if (location.pathname.endsWith('/index.html')) {
       <div id="whoseLine" class="whose-line" role="group" aria-label="A lyric line: name the song it came from" hidden></div>
       <!-- The shared tap grid for every tap-to-answer challenge (Sea of Songs, Odd One Out,
            Whose Line?). Each rule fills it with its own tiles; no typing on these pages. -->
-      <div id="tapGrid" class="tap-grid" role="group" aria-label="Tap a song" hidden></div>
+      <div id="tapGrid" class="tap-grid" role="group" aria-label="Tap a song" tabindex="-1" hidden></div>
       <!-- The typing hint. Written by applyInputHints, which decides what this page accepts and
            how much of it still needs saying — so it ships empty rather than with a default line
            that could contradict the round about to open. -->
@@ -3585,6 +3585,9 @@ if (location.pathname.endsWith('/index.html')) {
     </div>
     <div id="bonusPlayBody" tabindex="-1"></div>
     <div id="bonusFeedback" class="bg-feedback" aria-live="polite"></div>
+    <!-- What happens on the page short of a verdict, for a screen reader: a held tie, a pick or a
+         peel. Out here so every game has it, writing line or not. -->
+    <p id="bonusSr" class="sr-only" aria-live="polite"></p>
   </section>
 
   <!-- ALBUM FOCUS SCREEN — pick an album, pick a difficulty, beat all 12 -->

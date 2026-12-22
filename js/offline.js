@@ -76,6 +76,8 @@ export function mountOfflineSettings(body, guests) {
     if (!installPrompt) return;
     const prompt = installPrompt;
     installPrompt = null;
+    // The button goes with its own press, so the keyboard moves to the stamp beside it.
+    if (document.activeElement === install) body.querySelector("#offlineCheck").focus({ preventScroll: true });
     install.hidden = true;
     try { await prompt.prompt(); await prompt.userChoice; }
     catch (_) { /* The browser menu remains available if the native prompt is unavailable. */ }

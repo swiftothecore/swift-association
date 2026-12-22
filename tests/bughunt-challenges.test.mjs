@@ -126,7 +126,7 @@ for (const [name, extra] of [
     const ctx = vm.createContext({
       document: { querySelector: () => null, createElement: () => overlay },
       $: () => ({ appendChild() {} }), escapeHtml, shuffle: identity, STUDIO_ALBUMS: [], albumWordMap: {},
-      roundResults: [true, true, true, false], ...extra,
+      roundResults: [true, true, true, false], readCardAloud() {}, ...extra,
     });
     vm.runInContext(`${source("forkPageSaid", true)}\n${source(name)}\n${name}(4);`, ctx);
     assert.ok(!/page 4 cleared/.test(overlay.innerHTML), overlay.innerHTML);
