@@ -1366,12 +1366,14 @@ function clearRuthlessEnding() {
   $("resultPodium").innerHTML = "";
 }
 
+let resultsEra = "";   // the wash the results page was left wearing, for the turn back to it
 function showScreen(name, options = {}) {
   closeGlossNote();
   explicitScreenReveal = null;
   const deferFocus = !!options.deferFocus;
   const deferPresentation = !!options.deferPresentation;
   const wasRuthlessPicker = screens.ruthless.classList.contains("active");
+  if (name !== "results" && screens.results.classList.contains("active")) resultsEra = document.body.getAttribute("data-era");
   if (name !== "start") dropCoverAdmire();   // the shut book is the front page's, see openCoverAdmire
   // Defensive: clear any stray inline animation a flip sheet helper might have left on a real
   // screen, so every screen animates normally on its next genuine show.
@@ -1825,6 +1827,8 @@ function flipAwayToScreen(name, onDone) {
 // already be rendered (and any display fix applied) by the caller before this runs.
 function flipInToScreen(name, onDone) {
   const current = Object.values(screens).find((s) => s.classList.contains("active"));
+  // Back from a panel, which wore the gold desk: the finished run gets its own wash back.
+  if (name === "results" && resultsEra) applyEra(resultsEra);
   if (flipDisabled(name, current)) { showScreen(name); if (onDone) onDone(); return; }
   const dest = screens[name];
   const turn = beginPageTurn(current);
@@ -43044,6 +43048,10 @@ async function init() {
     // The relabel waits for the turn to land: the page being turned away is a clone of this
     // one, so doing it first would show "Turn back to the front page" all the way through it.
     if (archivedDailyDate) {
+      // This page is the reopened day, so Stats has no results page left to turn back to. The
+      // stats card on that day had pointed its back link here, which landed on the day again,
+      // now passed off as the run just finished.
+      statsBackTarget = "start";
       backToScreen("stats", () => {
         archivedDailyDate = null;
         applyAgainBtnLabel();
