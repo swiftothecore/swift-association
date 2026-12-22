@@ -23725,7 +23725,9 @@ function renderChainBanner() {
       `<span class="sr-only">${escapeHtml(chainLetter.toUpperCase())}</span></span>`
     // No letter on a chain already under way: the last title had none to hand on ("22"), or no
     // song starts with it (a "(Remix)"). That is a free link, not the first one.
-    : `<span class="chain-cue">${score > 0 ? "no letter to follow" : "first link"} · <b>start anywhere</b></span>`;
+    // One span inside the flex cue, so the two halves wrap as a sentence. Loose, they were two
+    // flex columns and a phone set each on two lines, with the middle dot alone on the second.
+    : `<span class="chain-cue"><span>${score > 0 ? "no letter to follow" : "first link"} · <b>start anywhere</b></span></span>`;
   el.innerHTML =
     `<span class="chall-pair"><span class="chall-prog-name">chain</span>` +
     `<span class="chall-prog-count">${score}/${target}</span></span>` + link;

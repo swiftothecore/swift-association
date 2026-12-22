@@ -377,30 +377,35 @@ body::before {
 .sx-concord-legend.expanded .sx-leg-extra { display: inline-flex; }
 .sx-leg-more {
   font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); color: var(--pen); font-style: italic;
-  background: none; border: 0; cursor: pointer; padding: 8px 4px; min-height: 44px; border-bottom: 1px dashed rgba(185, 64, 47, .4);
+  background: none; border: 0; cursor: pointer; padding: 8px 4px; min-height: 44px;
+  text-decoration: underline dashed 1px rgba(185, 64, 47, .4); text-underline-offset: 4px;
 }
-.sx-leg-more:hover { color: #8f2e20; border-bottom-color: rgba(185, 64, 47, .9); }
+.sx-leg-more:hover { color: #8f2e20; text-decoration-color: rgba(185, 64, 47, .9); }
 
-/* "play this word in the game" — a red-pen invitation tucked beside the counter */
+/* "play this word in the game": a red-pen invitation tucked beside the counter.
+   The three actions here are 44px tall for the thumb, so their dashes are a text underline and
+   not a border: a border sits at the foot of the box, 14px under the words, and read as a
+   stray rule across the page. */
 .sx-play {
   font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); letter-spacing: .02em;
-  color: var(--pen); text-decoration: none; display: inline-flex; align-items: center;
-  border-bottom: 1px dashed rgba(185, 64, 47, .45); padding: 8px 0; min-height: 44px;
+  color: var(--pen); display: inline-flex; align-items: center;
+  text-decoration: underline dashed 1px rgba(185, 64, 47, .45); text-underline-offset: 4px;
+  padding: 8px 0; min-height: 44px;
 }
-.sx-play:hover { color: #8f2e20; border-bottom-color: rgba(185, 64, 47, .9); }
+.sx-play:hover { color: #8f2e20; text-decoration-color: rgba(185, 64, 47, .9); }
 .sx-play .cta-arrow { display: inline-block; width: 1.9em; height: 0.95em; margin-left: 0.45em; vertical-align: -0.235em; }
 
 /* "copy link" — a quiet typewriter button beside the counter that mints a shareable link */
 .sx-copy {
   font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); letter-spacing: .02em;
   color: var(--ink-soft); background: transparent; cursor: pointer;
-  border: 0; border-bottom: 1px dashed rgba(111, 103, 90, .45);
+  border: 0; text-decoration: underline dashed 1px rgba(111, 103, 90, .45); text-underline-offset: 4px;
   padding: 8px 0; min-height: 44px;
   display: inline-flex; align-items: center; gap: 5px;
 }
 .sx-result-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 2px; }
 .sx-copy svg { width: 13px; height: 13px; flex: none; }
-.sx-copy:hover { color: var(--ink); border-bottom-color: rgba(111, 103, 90, .9); }
+.sx-copy:hover { color: var(--ink); text-decoration-color: rgba(111, 103, 90, .9); }
 
 .sx-hint { font-family: var(--hand); font-size: calc(21px + var(--text-size-adjust)); color: var(--ink-faint); margin-top: 22px; }
 
@@ -687,10 +692,10 @@ body::before {
 :root[data-theme="dark"] .sx-seg button.on .sx-seg-eg { color: #d99f92; }
 :root[data-theme="dark"] .sx-chip-x { color: var(--pen); }
 :root[data-theme="dark"] :is(.sx-chip-x, .sx-leg-more, .sx-play):hover { color: #f6b7ae; }
-:root[data-theme="dark"] :is(.sx-play, .sx-leg-more) { border-bottom-color: rgba(223, 107, 100, 0.45); }
-:root[data-theme="dark"] :is(.sx-play, .sx-leg-more):hover { border-bottom-color: rgba(223, 107, 100, 0.9); }
-:root[data-theme="dark"] .sx-copy { border-bottom-color: rgba(157, 148, 127, 0.45); }
-:root[data-theme="dark"] .sx-copy:hover { border-bottom-color: rgba(157, 148, 127, 0.9); }
+:root[data-theme="dark"] :is(.sx-play, .sx-leg-more) { text-decoration-color: rgba(223, 107, 100, 0.45); }
+:root[data-theme="dark"] :is(.sx-play, .sx-leg-more):hover { text-decoration-color: rgba(223, 107, 100, 0.9); }
+:root[data-theme="dark"] .sx-copy { text-decoration-color: rgba(157, 148, 127, 0.45); }
+:root[data-theme="dark"] .sx-copy:hover { text-decoration-color: rgba(157, 148, 127, 0.9); }
 /* The "letters in a word" caveat badge: a printed warning, so it keeps its amber rather than
    going neutral, lifted to the dark page's gold. */
 :root[data-theme="dark"] .sx-explain-note { color: #c9a961; border-color: rgba(224, 168, 58, 0.4); }
