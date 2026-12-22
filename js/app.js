@@ -779,15 +779,46 @@ function setSound(on) {
 // Category gates sit above the palette's master switch. Dev auditions still call sfx.play
 // directly so a muted category can be inspected without rewriting the player's preferences.
 const SOUND_CATEGORIES = {
-  correct: "soundFeedback", wrong: "soundFeedback", hint: "soundFeedback",
-  page: "soundPaper", scratch: "soundPaper", close: "soundPaper",
-  tick: "soundTimer", unlock: "soundUnlocks",
+  correct: "soundFeedback", hinted: "soundFeedback", pearl: "soundFeedback",
+  wrong: "soundFeedback", patched: "soundFeedback", bone: "soundFeedback",
+  strand: "soundFeedback", tickoff: "soundFeedback", strikeoff: "soundFeedback", hint: "soundFeedback",
+  page: "soundPaper", scratch: "soundPaper", close: "soundPaper", dice: "soundPaper",
+  pot: "soundPaper", bank: "soundPaper", unfold: "soundPaper", seal: "soundPaper",
+  cardslide: "soundPaper", cardturn: "soundPaper",
+  tick: "soundTimer",
+  charm: "soundUnlocks", mastery: "soundUnlocks", polaroid: "soundUnlocks",
+  sticker: "soundUnlocks", trinket: "soundUnlocks",
 };
-function playSound(name, force = false, level = 1) {
+function playSound(name, opts) {
   const key = SOUND_CATEGORIES[name];
   if (key && settings[key] === false) return false;
-  return sfx.play(name, force, level);
+  return sfx.play(name, opts);
 }
+
+/* The verdict on a round's page, as the bead it strings: a pearl for a word-perfect line, matte for
+   a page that took a hint, a frosted knock for a miss, tape over it if Insurance paid, bone for the
+   miss that ends the run. Read off the same ledgers the bracelet is drawn from, so the two agree.
+   On a streak the new bead nudges the ones before it, a little more each time, and a page that hung
+   something on its bead is heard tapping it on the first swing back (the trinket's own 1.4s drop). */
+const TRINKET_TAP_MS = 560;
+function playVerdict(correct) {
+  const i = roundResults.length - 1;
+  if (correct) {
+    playSound(roundVerseTier[i] === "perfect" ? "pearl" : roundHinted[i] ? "hinted" : "correct");
+    if (streakMarkActive() && correctStreak >= 2 && roundVerseTier[i] !== "perfect") {
+      playSound("strand", { delay: 90, level: 10 ** ((Math.min(6, (correctStreak - 2) * 0.6) - 4) / 20) });
+    }
+    if (roundVerseTier[i] || riskTrinket[i] || roundImpostorAct[i] === "flag") playSound("trinket", { delay: TRINKET_TAP_MS });
+  } else {
+    const over = (gameType === "infinite" || customInfinite()) && lives <= 0;
+    playSound(riskSaved[i] ? "patched" : riskSkull[i] || over ? "bone" : "wrong");
+  }
+  if (beadSwingHeld) playSound("pot", { delay: 180 });
+  beadSwingHeld = false;
+}
+// Beads change hands before the pen ring has closed on the answer, so their sound is held for the
+// verdict: played on the spot it would say how the page went two thirds of a second early.
+let beadSwingHeld = false;
 
 function phoneViewport() {
   return !!(window.matchMedia && window.matchMedia("(max-width: 760px)").matches);
@@ -3769,15 +3800,25 @@ function totalLifetimeMisses() {
 // challenge run is active — everything else is sandboxed out). Derived from the group
 // map so future challenge charms are covered automatically.
 const CHALLENGE_ACH_IDS = new Set(ACHIEVEMENTS.filter((a) => ACH_GROUP_OF[a.id] === "challenges").map((a) => a.id));
-// The unlock chime (a glockenspiel flourish) marks the rare grand beats: a charm earned or
-// a mastery level reached. A finished game can land several at once — a fistful of charms and
+// The unlock chime marks the rare grand beats: a charm earned, a mastery level reached, a
+// polaroid or a sticker found. A finished game can land several at once — a fistful of charms and
 // a mastery level-up all in the same results tick — so this coalesces a burst into one chime.
 // The small lead also keeps it off the top of the answer chime when a charm unlocks mid-round,
 // so it reads as "ding... flourish" rather than a pile-up.
-let unlockChimePending = false;
-function playUnlockChime() {
-  if (unlockChimePending) return;
-  unlockChimePending = true;
+//
+// Each reward has a sound of its own now, and a burst still gets one: the grandest thing in it.
+const REWARD_RANK = ["sticker", "polaroid", "charm", "mastery"];
+const STAMP_LANDS_MS = 1050;   // the passport stamp coming down (.lvu-new), after its banner enters
+let unlockChimePending = null; // the grandest reward waiting on the chime
+let stampLandsAt = 0;
+function playUnlockChime(kind = "charm") {
+  sfx.warm(kind);
+  if (kind === "mastery" && !motionReduced()) stampLandsAt = Date.now() + STAMP_LANDS_MS;
+  if (unlockChimePending) {
+    if (REWARD_RANK.indexOf(kind) > REWARD_RANK.indexOf(unlockChimePending)) unlockChimePending = kind;
+    return;
+  }
+  unlockChimePending = kind;
   // A run that ends holding new charms fires both sounds in the same tick, and the
   // flourish is the longer one, so the chime waits out whatever is left of it. Any
   // other unlock keeps the small 300ms lead.
@@ -3785,7 +3826,12 @@ function playUnlockChime() {
   const lead = sinceFlourish < FLOURISH_MS + UNLOCK_LEAD_MS
     ? FLOURISH_MS + UNLOCK_LEAD_MS - sinceFlourish
     : UNLOCK_LEAD_MS;
-  setTimeout(() => { unlockChimePending = false; playSound("unlock"); }, lead);
+  setTimeout(() => {
+    const reward = unlockChimePending;
+    unlockChimePending = null;
+    // The stamp's thud belongs to the stamp, so that one waits for it to land.
+    playSound(reward, { delay: reward === "mastery" ? Math.max(0, stampLandsAt - Date.now()) : 0 });
+  }, lead);
 }
 
 // The results flourish: the notebook shutting as a run ends. Every page turn in a
@@ -3793,7 +3839,7 @@ function playUnlockChime() {
 // takes that slot rather than adding a beat of its own. It plays on EVERY finished
 // run, won or lost (it is the book closing, not a verdict), and once per run, since
 // several end paths can fold through here.
-const FLOURISH_MS = 650;      // length of close.mp3
+const FLOURISH_MS = 560;      // the longest of the variations in close.mp3
 const UNLOCK_LEAD_MS = 300;   // the chime's ordinary lead off a mid-round unlock
 let flourishPlayedAt = -Infinity;
 let flourishThisRun = false;
@@ -4849,7 +4895,7 @@ function celebrateMastery(res, host) {
     `</div>`;
   host.insertBefore(banner, host.firstChild);
   banner.querySelector(".lvu-go").addEventListener("click", () => openMastery("results"));
-  playUnlockChime();   // same grand chime as a charm; coalesced if charms unlocked this tick too
+  playUnlockChime("mastery");   // coalesced if charms unlocked this tick too
 }
 
 // Is this charm still behind the ??? mask? Secret by default, but a flourish charm names a
@@ -6917,7 +6963,10 @@ function earnPolaroid(id) {
   newlyFound.push({ kind: "polaroid", id });
   if (activeScreenName() === "results") renderResultRecap();   // found after the recap was drawn, as unlock() does
   if (!polaroidArtLoaded) loadPolaroidArt();
-  if (!dailyResultIsSealed()) showKeepsakeToast(p);
+  if (!dailyResultIsSealed()) {
+    showKeepsakeToast(p);
+    playUnlockChime("polaroid");
+  }
   updateKeepsakesNav();
   refreshKeepsakes();                                // if the wall is open, show it developing
   checkKeepsakeMeta(earned);
@@ -7400,7 +7449,10 @@ async function openDeskBall() {
   if (now.phase !== "ready" || deskOpening || !deskShows()) return;
   deskOpening = true;
   closeDeskMenu();
-  if (!motionReduced() && deskStage) await deskStage.glide(1, DESK_OPEN_MS * (1 - deskStage.t * 0.5), smooth);
+  if (!motionReduced() && deskStage) {
+    playSound("unfold");
+    await deskStage.glide(1, DESK_OPEN_MS * (1 - deskStage.t * 0.5), smooth);
+  }
   saveDeskPrint({ ...loadDeskPrint(), eased: true, opened: todayKey(), ball: now.face });
   deskOpening = false;
   renderDeskPrint(true);
@@ -7698,7 +7750,7 @@ function earnSticker(id) {
   if (activeScreenName() === "results") renderResultRecap();
   if (!dailyResultIsSealed()) {
     showStickerToast(st);
-    playUnlockChime();
+    playUnlockChime("sticker");
   }
   const foiled = !!loadStickerHolo();
   updateKeepsakesNav();
@@ -10955,7 +11007,7 @@ function judgeChain(i) {
   // builder tags as it deals. A fact about one tap, so it is judged here and nowhere else.
   if (i >= 0 && pick.cards[i].from === "parallel") unlock("pick-a-then-what-line-from-the-wrong-verse");
   chainTaken.push({ picked: i, right });
-  playSound(right ? "correct" : "wrong");
+  playSound(right ? "tickoff" : "strikeoff");   // picks come fast, so a list is ticked rather than rung
 
   // Mark the cards where they sit: the real one either way, and the wrong tap struck out. The
   // player's eye is on the cards at this moment, so that is where the verdict has to land.
@@ -11047,7 +11099,7 @@ function peelTape(btn) {
     // something you notice later.
     worth.classList.remove("is-spent"); void worth.offsetWidth; worth.classList.add("is-spent");
   }
-  playSound("hint");   // the same quiet pip the round screen's hint ladder uses — this is one
+  playSound("hint");   // the same quiet notes the round screen's hint ladder uses — this is one
 }
 
 // Everything still taped comes off when the page settles, so the verse is left whole and
@@ -14857,7 +14909,7 @@ function submitTrack() {
       r.textContent = "not that one";
       r.classList.remove("show"); void r.offsetWidth; r.classList.add("show");
     }
-    playSound("wrong");
+    playSound("strikeoff");
     // The wrong count lives in the score slot, so it has to be repainted here: nothing else
     // redraws on a reject, and a counter that only catches up on the next correct answer reads
     // as though the miss had not registered.
@@ -14872,7 +14924,7 @@ function submitTrack() {
   if (input) input.value = "";
   trackAt++;
   skipToNextBlank();
-  playSound("correct");
+  playSound("tickoff");
   if (trackDone()) { endTrackRun(); return; }
   renderTrackSheet(false, true);
   focusTrackInput();
@@ -18739,6 +18791,8 @@ function dealLineupFlourish(kind) {
   const mine = ++dealToken;
   const S = DEAL_CRAWL;
   felt.classList.add("dealing");
+  sfx.hush("cardslide", "cardturn");   // a deal dealt over the last one takes its sound over too
+  sfx.warm("cardslide", "cardturn");
 
   // Face-down until it lands. The back is only in the DOM for the length of the flight, so a
   // re-render (which is every single card toggle) never has to know the flourish exists.
@@ -18798,6 +18852,13 @@ function dealLineupFlourish(kind) {
     flips[i].style.animation = `lu-turn ${flipDur}ms both`;
     flips[i].style.animationDelay = flipAt + "ms";
     last = Math.max(last, delay + dur, flipAt + flipDur);
+    // Each card is heard twice: sliding out of the deck, then turning over as it lands. The ribbon's
+    // five move nearly as one, so each is quieter, and they slide again as the fan comes in (the
+    // 64% keyframe of lu-ribbon).
+    const fan = which === "ribbon";
+    playSound("cardslide", { delay, level: fan ? 0.63 : 1 });
+    playSound("cardturn", { delay: flipAt, level: fan ? 0.71 : 1 });
+    if (fan) playSound("cardslide", { delay: delay + dur * 0.64, level: 0.63 });
   });
 
   // Snap to the settled felt: the end of the flight, and also what a click buys you. The deal
@@ -18810,6 +18871,7 @@ function dealLineupFlourish(kind) {
     clearTimeout(timer);
     if (mine !== dealToken) return;
     dealToken++;
+    sfx.hush("cardslide", "cardturn");   // a skipped deal stops being heard as well as seen
     felt.classList.remove("dealing");
     cards.forEach((el, i) => {
       el.style.animation = "";
@@ -20274,6 +20336,7 @@ function boardMode() {
 
 function resetRunState() {
   clearRuthlessEnding();   // a lens run's card is the finished run's, not the next one's
+  beadSwingHeld = false;
   runBestPage = null;      // the next run reads its own board's best (renderBestMark)
   // A finished shelf run left through its charm row never passes leaveBonusGame, and the
   // masthead and the All At Once gate would go on reading the bonus game into this run.
@@ -20947,7 +21010,7 @@ function useHint() {
     tiers.push(`<blockquote class="hint-tier hint-line">${highlightWord(line, currentWord)}</blockquote>`);
   }
   box.innerHTML = tiers.join("");
-  playSound("hint");   // a small pip as the clue reveals (quietest in the palette; see sound.js)
+  playSound("hint");   // two notes left hanging as the clue reveals, under the verdicts
 
   const outOfBudget = hintBudgetActive() && hintBudgetLeft <= 0;
   // Re-read the typing hint against the new state: past tier 3 the line itself is on screen,
@@ -21288,6 +21351,7 @@ function resyncDice(btn) {
 }
 // The shake and the landing, with nothing dealt. rollRandom's throw, and the dev panel's.
 async function throwDice(btn) {
+  playSound("dice");   // one throw per file, each cut so its hardest knock is the landing
   btn.style.setProperty("--dice-land", `${DICE_LAND_MS}ms`);
   const tumble = shakeDice(btn);
   try {
@@ -22713,7 +22777,7 @@ function revealTapKnowledge(correct) {
     `<div class="banner ${correct ? "good" : "bad"}">${verdictMark(correct ? "good" : "bad", "inl")}${banner}</div>`,
     `<p class="red-note">${note}</p>${proof}`,
     advanceUI);
-  playSound(correct ? "correct" : "wrong");
+  playVerdict(correct);
   $(auto ? "skipBtn" : "continueBtn").addEventListener("click", advanceFromFeedback);
   if (correct) celebrateCorrect(correctStreak, 0);
   if (auto) runCountdown();
@@ -23005,7 +23069,7 @@ function revealCommon(correct) {
     `<div class="common-reveal">${cards}</div>` + (hits.length ? countLabel(hits.length, "sing it") : ""),
     advanceUI);
   if (hits.length) fillCountDots(fb.querySelector(".vw-count"), hits, { words: [word], named: commonPuzzle.lines.map((l) => l.song) });
-  playSound(correct ? "correct" : "wrong");
+  playVerdict(correct);
   $(auto ? "skipBtn" : "continueBtn").addEventListener("click", advanceFromFeedback);
   if (correct) celebrateCorrect(correctStreak, 0);
   if (auto) runCountdown();
@@ -25516,6 +25580,7 @@ function renderShareButton(dateStr, hidden) {
   btn.addEventListener("click", async () => {
     const ok = await copyToClipboard(`${buildShareString(dateStr)}\n${SITE_URL}`);
     if (ok && held) {
+      playSound("seal");
       revealDailyResult(dateStr);
       held = false;
       place();   // the opened strand is centred on its own ink, so its knot may have moved
@@ -27062,6 +27127,7 @@ function adjustBeads(n) {
 // Also used for beads lost from a pot that never reached `score` at all (Press Your Luck),
 // which is why it takes the delta rather than reading the score itself.
 function flashBeadDelta(n) {
+  beadSwingHeld = true;   // heard with the verdict (see playVerdict)
   const meta = document.querySelector("#screen-game .bracelet-meta-left");
   if (!meta) return;
   const old = meta.querySelector(".bead-delta");
@@ -27162,7 +27228,12 @@ function bankPot(quiet) {
   // The charm asks for a ride CARRIED HOME, so it is recorded here rather than off
   // beadRideBest, which a ride wiped by a miss would have set just as high.
   if (beadRide > beadRideBanked) beadRideBanked = beadRide;
-  if (quiet) score += n; else adjustBeads(n);
+  if (quiet) score += n;
+  else {
+    adjustBeads(n);
+    beadSwingHeld = false;   // cashing in has its own sound, and there is no verdict to wait for
+    playSound("bank", { delay: 140 });
+  }
   beadPot = 0;
   beadRide = 0;
   beadsBanked += 1;
@@ -28101,7 +28172,7 @@ function startTimer(resume, resumeTotal, revolveDelay) {
   let tickedNumeral = begin <= 3 ? Math.ceil(begin) : 0;
   // One tick per margin numeral over the last three seconds, on exactly the numerals
   // updateTally scrawls (ceil of what's left), so the sound and the scrawl are one
-  // event. The three ticks rise, which is the whole cue: the same sample, leaning in.
+  // event. The three ticks rise, which is the whole cue: one clock, leaning in.
   // Skipped on a clock of 3s or less (a deliberately tiny custom/Shrinking Timer page
   // is all "final seconds", and would open on a tick over the page turn) — the same
   // guard the spoken low-time cue uses.
@@ -28111,7 +28182,7 @@ function startTimer(resume, resumeTotal, revolveDelay) {
     const n = Math.ceil(remaining);
     if (n === tickedNumeral) return;
     tickedNumeral = n;
-    playSound("tick", false, COUNTDOWN_TICK_GAIN[n] || 1);
+    playSound("tick", { level: COUNTDOWN_TICK_GAIN[n] || 1 });
   };
   timerSpark.start();
   startRevolve(revolveDelay);   // Revolving Door: preserve the next swap's phase on resume
@@ -28830,7 +28901,7 @@ function burstNewSongTitle() {
   banner.classList.remove("is-burst");
   void banner.offsetWidth;
   banner.classList.add("is-burst");
-  // The graphite stroke that crosses out a spent life, on the stroke rather than after it —
+  // The pen stroke that crosses out a spent life, on the stroke rather than after it —
   // here it is the pen going through the title. Nothing new in the palette for one event.
   playSound("scratch");
   return 1150;
@@ -30188,7 +30259,7 @@ function flagImpostor() {
     `<div class="fb-head"><div class="banner good">${IMPOSTOR_FLAG}impostor caught</div></div>`,
     `<div class="impostor-caught">“<b>${escapeHtml(currentWord)}</b>” appears in no Taylor song. Good instinct.</div>`,
     auto ? countdownAdvance(verdictNextLabel(), "cd", "skipBtn") : turnSlip("continueBtn", verdictNextLabel()));
-  playSound("correct");
+  playVerdict(true);
   $(auto ? "skipBtn" : "continueBtn").addEventListener("click", advanceFromFeedback);
   if (auto) runCountdown();
 }
@@ -30998,7 +31069,7 @@ function submitAnswer(song, isTimeout) {
   // The margin numeral moves with the verdict; the glitter is thrown later, from the
   // feedback, so it lands behind the verdict rather than on top of it.
   foldStreakMark(correct, streakBefore);
-  // A life is spent: the tally mark is struck out in the margin, and the pencil is heard doing
+  // A life is spent: the tally mark is struck out in the margin, and the pen is heard doing
   // it. The scratch is deliberately glued to the mark rather than given the unlock chime's lead,
   // because it is the sound of THAT stroke being drawn — offset it and it stops being the mark.
   // On the common wrong answer the pen circle buys it 640ms of clear air before the verdict
@@ -32049,7 +32120,7 @@ function showCorrectFeedback(song, lyricMatch) {
   if (count) fillCountDots(fb.querySelector(".vw-count"), countPool, { words: both ? bothWords : [currentWord], named: shownSongs });
   if (formsNote) markCoachmark("wordForms");   // it's on screen now — spend the one-time note
   $(auto ? "skipBtn" : "continueBtn").addEventListener("click", advanceFromFeedback);
-  playSound("correct");
+  playVerdict(true);
   // One celebration per answer. Where the streak glitter runs it IS the celebration, because
   // the two do the same job (a correct answer, scaled by the streak) and stacking two
   // streak-scaled particle effects on one page is just noise. Everywhere else — Challenges,
@@ -32197,7 +32268,7 @@ function showWrongFeedback(song, isTimeout) {
   if (close) markSoClose(fb.querySelector(".lyric-card.so-close"), close);
   if (countHits) fillCountDots(fb.querySelector(".vw-count"), countHits,
     { words: bothRuleActive() && bothWords.length > 1 ? bothWords : [currentWord], named: multiPart || [] });
-  playSound("wrong");
+  playVerdict(false);
   $("continueBtn").addEventListener("click", advanceFromFeedback);
 }
 
@@ -34815,9 +34886,9 @@ function renderSettingsBody() {
       setChecklistHTML([
         setCheckHTML("sound", "Sound effects", "master switch; off by default"),
         setCheckHTML("soundFeedback", "Answers &amp; hints", "hit, miss and hint sounds"),
-        setCheckHTML("soundPaper", "Paper &amp; pencil", "page turns, graphite strikes and closing the notebook"),
+        setCheckHTML("soundPaper", "Paper &amp; pencil", "page turns, pen strokes, cards, dice and closing the notebook"),
         setCheckHTML("soundTimer", "Countdown tick", "the final three seconds when timer tension is on"),
-        setCheckHTML("soundUnlocks", "Unlock chimes", "achievements and Mastery rewards"),
+        setCheckHTML("soundUnlocks", "Unlock chimes", "charms, stickers, polaroids and Mastery levels"),
       ])
     );
   panels.data =
@@ -35118,7 +35189,10 @@ function wireSettingsBody() {
 // The Daily seal coming off, by its own switch or by the Settings void putting it back to its
 // default. `revealHeld` opens the sealed result on screen, read before the setting changed.
 function releaseDailySeal(revealHeld) {
-  if (revealHeld) revealDailyResult(dailyRunDate || todayKey(), { refreshShare: true });
+  if (revealHeld) {
+    playSound("seal");
+    revealDailyResult(dailyRunDate || todayKey(), { refreshShare: true });
+  }
   // Turning the seal off exposes every saved score, not only the one whose page is open:
   // the calendar, the pass and the front page all print them from here on. Record each
   // reveal so turning the preference back on cannot pretend any of them stayed secret.
@@ -38651,13 +38725,13 @@ function buildDevApi() {
         saveSettings(settings); applySettings();
         return settings.sound;
       },
-      play: (n) => sfx.play(n, true),
-      all: (gapMs = 800) => sfx.names.forEach((n, i) => setTimeout(() => sfx.play(n, true), i * gapMs)),
+      play: (n) => sfx.play(n, { force: true }),
+      all: (gapMs = 1600) => sfx.names.forEach((n, i) => setTimeout(() => sfx.play(n, { force: true }), i * gapMs)),
       // The countdown is a sequence, not a sound: play() only ever gives you one tick of
       // it. This walks the real ladder, on the real spacing, without needing a round in
       // its last three seconds (use __dev.timer.set(3.4) to hear it in place instead).
       countdown: () => {
-        [3, 2, 1].forEach((n, i) => setTimeout(() => sfx.play("tick", true, COUNTDOWN_TICK_GAIN[n]), i * 1000));
+        [3, 2, 1].forEach((n, i) => setTimeout(() => sfx.play("tick", { force: true, level: COUNTDOWN_TICK_GAIN[n] }), i * 1000));
       },
       // The pencil scratch is the same case as the countdown: play("scratch") gives you the
       // sample, but the cue is the sample UNDER the mark being struck out, which is the only
@@ -38666,7 +38740,7 @@ function buildDevApi() {
       strike: () => {
         if (gameType !== "infinite" && !customInfinite()) return "no lives on this run";
         if (lives <= 0) return "no lives left to spend";
-        lives--; renderLives(); sfx.play("scratch", true);
+        lives--; renderLives(); sfx.play("scratch", { force: true });
         return `${lives} left`;
       },
       // The flourish is the third of these: play("close") is the sample, but the cue is the
@@ -38674,10 +38748,10 @@ function buildDevApi() {
       // whether it reads as the book closing or as a second verdict. charm() adds the unlock
       // chime on its real lead, the way a run that ends holding new charms sounds.
       flourish: (charm = false) => {
-        sfx.play("correct", true);
+        sfx.play("correct", { force: true });
         setTimeout(() => {
-          sfx.play("close", true);
-          if (charm) setTimeout(() => sfx.play("unlock", true), FLOURISH_MS + UNLOCK_LEAD_MS);
+          sfx.play("close", { force: true });
+          if (charm) setTimeout(() => sfx.play("charm", { force: true }), FLOURISH_MS + UNLOCK_LEAD_MS);
         }, 1100);
         return charm ? "verdict, flourish, charm" : "verdict, flourish";
       },

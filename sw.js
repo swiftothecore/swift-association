@@ -42,7 +42,7 @@
  * Paths are relative so the worker works at the site root (swiftassociation.com)
  * and under any project subpath, without hardcoding the origin.
  */
-const CACHE = "stta-v980";
+const CACHE = "stta-v981";
 const GUEST_CACHE = "stta-guests";
 const guestRoot = new URL("data/guests/", self.registration.scope);
 const isGuest = (url) => url.origin === guestRoot.origin &&
@@ -154,6 +154,7 @@ const ASSETS = [
   "js/lineupgoals.js",
   "js/storage.js",
   "js/sound.js",
+  "js/soundbank.js",
   // Share/copy plumbing — imported by both the game and the searcher.
   "js/share.js",
   // The desk calendar draws every date itself; index.html only holds its blank
@@ -194,15 +195,33 @@ const ASSETS = [
   // reason as the cover: applySettings swaps the <link> on the first paint, and without this the
   // tab would sit on the static gold tile until the network came back.
   "js/favicon.js",
-  // The sound palette (opt-in sfx; see js/sound.js for sources + licences).
-  "sounds/correct.mp3",
+  // The sound palette (opt-in sfx; what each one is: js/sound.js).
+  "sounds/pearl.mp3",
   "sounds/wrong.mp3",
+  "sounds/patched.mp3",
+  "sounds/bone.mp3",
+  "sounds/strand.mp3",
+  "sounds/tickoff.mp3",
+  "sounds/strikeoff.mp3",
   "sounds/page.mp3",
-  "sounds/unlock.mp3",
-  "sounds/hint.mp3",
   "sounds/tick.mp3",
   "sounds/scratch.mp3",
   "sounds/close.mp3",
+  "sounds/charm.mp3",
+  "sounds/polaroid.mp3",
+  "sounds/trinket.mp3",
+  "sounds/dice.mp3",
+  "sounds/pot.mp3",
+  "sounds/bank.mp3",
+  "sounds/unfold.mp3",
+  "sounds/seal.mp3",
+  "sounds/correct.mp3",
+  "sounds/hinted.mp3",
+  "sounds/hint.mp3",
+  "sounds/mastery.mp3",
+  "sounds/sticker.mp3",
+  "sounds/cardslide.mp3",
+  "sounds/cardturn.mp3",
   "data/songs.json",
   "data/producers.json",
   "data/slips.json",

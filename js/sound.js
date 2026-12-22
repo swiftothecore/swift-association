@@ -1,50 +1,36 @@
 "use strict";
+import { SOUND_BANK } from "./soundbank.js";
 
 /* Swift to the Song Association - sound design.
  *
- * The palette is short recordings, auditioned and picked by ear from many
- * candidates, trimmed and level-matched offline. They live in sounds/:
- *   correct.mp3 - a small rising confirm (Material sound kit, CC-BY 4.0)
- *   wrong.mp3   - its sibling, a soft descending no (same kit, CC-BY 4.0)
- *   page.mp3    - a real paper page turn (freesound #630019, CC0)
- *   unlock.mp3  - a glockenspiel flourish for the rare achievement/mastery
- *                 unlock (freesound #456965, CC0), peak-matched to correct.
- *   hint.mp3    - that same glockenspiel's first note alone, trimmed dry and
- *                 mixed well under the verdicts (-13 dBFS): a small pip when a
- *                 hint tier reveals, reading as a cousin of the unlock.
- *   tick.mp3    - a real clock escapement, one tick (freesound #534094, CC0),
- *                 trimmed to the strike and mixed to -12 dBFS. Played three
- *                 times on the last three seconds of a round, and only ever
- *                 through a rising gain (see app.js) - the file is the loudest
- *                 of the three, the earlier two are attenuated at the call.
- *   close.mp3   - a notebook being shut: a hand on the cover, then it lands
- *                 (freesound #393842, CC0), mixed to -12.4 dBFS peak. It marks
- *                 the end of a run, taking the slot where a page turn would be
- *                 if the run were going on: the last page never turns, the
- *                 book closes. Softer than the verdict chime on purpose: it is
- *                 the furniture moving, not a verdict on the run.
- *   scratch.mp3 - one dry graphite stroke (freesound #181056, CC0), trimmed to
- *                 a single mark and mixed quieter than anything else in the
- *                 palette (-15.8 dBFS peak, -34.5 RMS): it plays under the red
- *                 slash that crosses out a spent infinite-mode life, so it is a
- *                 texture beside the verdict chime, never a second verdict.
- * correct and wrong come from the same Material family on purpose: their
- * relative balance (bright yes / softer no) is the kit's own, preserved when
- * the files were level-matched. Keep the palette stationery, never arcade.
+ * The palette is the desk: paper, pen, beads, a guitar, a music box. Each file in sounds/ holds
+ * every variation of one sound, end to end; js/soundbank.js (generated) says where each one starts
+ * and how loud it is played. Balance lives there and is baked from one set of recipes, so nothing
+ * here or in app.js is ever used to level-match a sound.
  *
- * The module holds no game state. app.js flips sfx.setEnabled() whenever the
- * sound setting changes and calls sfx.play(name) at the moments that should
- * sound; everything here stays inert while the setting is off.
+ *   the page    correct (two guitar notes up), hinted (one muted note), pearl (a word-perfect line),
+ *               wrong (a frosted bead), patched (Insurance paid), bone (the miss that ends a run),
+ *               strand (neighbour beads settling, on a streak), tickoff / strikeoff (lists, where
+ *               answers come fast), page, hint, tick, scratch, close
+ *   rewards     charm, mastery, polaroid, sticker, trinket
+ *   the desk    dice, pot, bank, unfold (the crushed print), seal, cardslide + cardturn (the lineup)
  *
- * Buffers are fetched + decoded lazily and cached (as promises, so concurrent
- * plays never double-fetch); enabling the setting pre-warms the whole palette
- * so the first real verdict doesn't wait on a fetch.
+ * Three things keep a sound heard hundreds of times from wearing: a variation never plays twice
+ * running, each play drifts a hair in pitch and level, and an answer landing on the heels of the
+ * last one stands down a little.
  *
- * Browsers gate audio behind a user gesture. The AudioContext is created
- * lazily; if it comes up suspended (setting already on at page load, before
- * any tap), a one-time pointer/key listener resumes it on the first gesture.
- * A sound scheduled while suspended is not lost: the context clock is paused,
- * so it plays the instant the primer wakes it.
+ * The module holds no game state. app.js flips sfx.setEnabled() whenever the sound setting changes
+ * and calls sfx.play(name) at the moments that should sound; everything here stays inert while the
+ * setting is off.
+ *
+ * Enabling the setting fetches every file, but decodes only the ones a page needs: decoded audio is
+ * twenty times the size of the file, and a phone has better uses for thirty megabytes. The rest are
+ * decoded when first asked for, or a moment before by sfx.warm().
+ *
+ * Browsers gate audio behind a user gesture. The AudioContext is created lazily; if it comes up
+ * suspended (setting already on at page load, before any tap), a pointer/key listener resumes it on
+ * the first gesture. A sound scheduled while suspended is not lost: the context clock is paused, so
+ * it plays the instant the primer wakes it.
  */
 
 let ctx = null;        // lazy AudioContext
@@ -53,27 +39,31 @@ let enabled = false;
 let primeBound = false;
 
 const MASTER_LEVEL = 0.55;
+const CORE = ["correct", "hinted", "wrong", "strand", "tickoff", "strikeoff", "page", "hint", "tick", "scratch", "close"];
+const DRIFT_CENTS = 15;      // a sound with a note in it gets a third of this, so it stays in key
+const DRIFT_DB = 1;
+const FAST_MS = 1200;        // the same answer sound again inside this plays 4 dB under
+const FAST = new Set(["correct", "hinted", "tickoff", "strikeoff"]);
+const STALE_MS = 1000;       // a file that arrives this late has missed its moment
+// An mp3 opens with 1105 samples of encoder silence. Most decoders drop it; one that does not hands
+// back a longer buffer, and every variation in it sits that much further along.
+const PRIMING = 1105 / 44100;
 
-// The files peak around -6 dBFS already; per-sound gain is for palette
-// balance tweaks only, not level-matching (that is baked into the files).
-const SOUNDS = {
-  correct: { url: new URL("../sounds/correct.mp3", import.meta.url), gain: 1 },
-  wrong:   { url: new URL("../sounds/wrong.mp3", import.meta.url), gain: 1 },
-  page:    { url: new URL("../sounds/page.mp3", import.meta.url), gain: 1 },
-  unlock:  { url: new URL("../sounds/unlock.mp3", import.meta.url), gain: 1 },
-  hint:    { url: new URL("../sounds/hint.mp3", import.meta.url), gain: 1 },
-  tick:    { url: new URL("../sounds/tick.mp3", import.meta.url), gain: 1 },
-  scratch: { url: new URL("../sounds/scratch.mp3", import.meta.url), gain: 1 },
-  close:   { url: new URL("../sounds/close.mp3", import.meta.url), gain: 1 },
-};
-
-const buffers = {}; // name -> Promise<AudioBuffer>
+const bytes = {};      // name -> Promise<ArrayBuffer>, spent by the decode
+const buffers = {};    // name -> Promise<AudioBuffer>
+const bags = {};       // name -> variations still to be dealt
+const dealt = {};      // name -> the variation last played
+const lastAt = {};     // name -> when it was last asked for
+const ringing = {};    // name -> Set of { src, out } still sounding or waiting to
+const hushes = {};     // name -> how many times it has been hushed
 
 function ensureCtx() {
   if (ctx) return ctx;
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!AC) return null;
   ctx = new AC();
+  // On iOS, sit under whatever the player already has on rather than stopping it.
+  try { if (navigator.audioSession) navigator.audioSession.type = "ambient"; } catch (_) { /* read-only somewhere */ }
   master = ctx.createGain();
   master.gain.value = MASTER_LEVEL;
   master.connect(ctx.destination);
@@ -100,63 +90,99 @@ function bindPrime() {
   PRIME_EVENTS.forEach((t) => window.addEventListener(t, prime, { passive: true }));
 }
 
+function loadBytes(name) {
+  if (!bytes[name]) {
+    bytes[name] = fetch(new URL(`../sounds/${name}.mp3`, import.meta.url)).then((res) => {
+      if (!res.ok) throw new Error(`sound fetch ${res.status}`);
+      return res.arrayBuffer();
+    });
+    bytes[name].catch(() => { delete bytes[name]; });   // a failed fetch retries on the next play
+  }
+  return bytes[name];
+}
 function loadBuffer(name) {
   if (buffers[name]) return buffers[name];
   const c = ensureCtx();
   if (!c) return Promise.reject(new Error("no AudioContext"));
-  buffers[name] = fetch(SOUNDS[name].url)
-    .then((res) => {
-      if (!res.ok) throw new Error(`sound fetch ${res.status}`);
-      return res.arrayBuffer();
-    })
-    .then((data) => c.decodeAudioData(data))
-    .catch((err) => {
-      delete buffers[name]; // a failed fetch/decode retries on the next play
-      throw err;
-    });
+  buffers[name] = loadBytes(name).then((data) => c.decodeAudioData(data));
+  // The decode spends the bytes whether or not it works, so a retry has to fetch again.
+  buffers[name].then(() => { delete bytes[name]; }, () => { delete buffers[name]; delete bytes[name]; });
   return buffers[name];
 }
 
+// Every variation once in a shuffled order, then again in another, and never the same one across the join.
+function deal(name) {
+  const n = SOUND_BANK[name].at.length;
+  if (n === 1) return 0;
+  if (!bags[name] || !bags[name].length) {
+    const bag = Array.from({ length: n }, (_, i) => i);
+    for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; }
+    if (bag[n - 1] === dealt[name]) bag.reverse();
+    bags[name] = bag;
+  }
+  return (dealt[name] = bags[name].pop());
+}
+
+const drift = (span) => (Math.random() * 2 - 1) * span;
+const fromDb = (d) => 10 ** (d / 20);
+
 export const sfx = {
-  names: Object.keys(SOUNDS),
-  // Gate follows settings.sound (applySettings). Arming also binds the gesture
-  // primer and pre-warms the decoded palette so the first play is instant.
+  names: Object.keys(SOUND_BANK),
+  // Gate follows settings.sound (applySettings). Arming also binds the gesture primer, fetches the
+  // palette and decodes the page's own sounds, so the first real verdict is instant.
   setEnabled(on) {
+    const was = enabled;
     enabled = !!on;
-    if (!enabled) return;
+    if (!enabled) { if (was) sfx.hush(...sfx.names); return; }
     bindPrime();
-    if (ensureCtx()) for (const n of Object.keys(SOUNDS)) loadBuffer(n).catch(() => {});
+    if (was || !ensureCtx()) return;
+    Promise.allSettled(CORE.map(loadBuffer))
+      .then(() => sfx.names.forEach((n) => { if (!buffers[n]) loadBytes(n).catch(() => {}); }));
   },
-  // force=true bypasses the setting (the dev panel's audition buttons).
-  // level is a per-play attenuation for a sound that is deliberately played at
-  // more than one weight (the countdown tick's rising ladder); it multiplies
-  // the sound's own palette gain and is never used to level-match a file.
-  // Returns whether the sound was scheduled (it plays as soon as its buffer
-  // is decoded, which after the pre-warm means immediately).
-  play(name, force = false, level = 1) {
+  // Decode something rare a moment before it is needed.
+  warm(...names) { if (enabled) names.forEach((n) => loadBuffer(n).catch(() => {})); },
+  // force: play past the setting (the dev panel's audition buttons).
+  // level: for a sound deliberately played at more than one weight (the countdown's rising ladder,
+  //        the strand growing with a streak). Never for level-matching.
+  // delay: ms from now, kept on the audio clock.
+  // Returns whether the sound was scheduled.
+  play(name, { force = false, level = 1, delay = 0 } = {}) {
     if (!enabled && !force) return false;
-    const spec = SOUNDS[name];
+    const spec = SOUND_BANK[name];
     if (!spec) return false;
     const c = ensureCtx();
     if (!c) return false;
-    if (asleep(c)) c.resume().catch(() => {});
-    loadBuffer(name)
-      .then((buf) => {
-        if (!enabled && !force) return;
-        const src = c.createBufferSource();
-        src.buffer = buf;
-        const gain = spec.gain * level;
-        if (gain !== 1) {
-          const g = c.createGain();
-          g.gain.value = gain;
-          src.connect(g); g.connect(master);
-        } else {
-          src.connect(master);
-        }
-        src.start();
-      })
-      .catch(() => {});
+    const asked = performance.now(), wasAsleep = asleep(c), gen = hushes[name] || 0;
+    if (wasAsleep) c.resume().catch(() => {});
+    if (FAST.has(name) && asked - (lastAt[name] ?? -Infinity) < FAST_MS) level *= fromDb(-4);
+    lastAt[name] = asked;
+    loadBuffer(name).then((buf) => {
+      if ((!enabled && !force) || gen !== (hushes[name] || 0)) return;
+      const wait = delay - (performance.now() - asked);
+      if (wait < -STALE_MS && !wasAsleep) return;
+      const [from, len] = spec.at[deal(name)];
+      const shift = buf.duration > spec.dur + PRIMING * 0.8 ? PRIMING : 0;
+      const src = c.createBufferSource(), out = c.createGain();
+      src.buffer = buf;
+      src.playbackRate.value = 2 ** (drift(spec.tuned ? DRIFT_CENTS / 3 : DRIFT_CENTS) / 1200);
+      out.gain.value = spec.gain * level * fromDb(drift(DRIFT_DB));
+      src.connect(out); out.connect(master);
+      const live = ringing[name] || (ringing[name] = new Set()), note = { src, out };
+      live.add(note);
+      src.onended = () => { live.delete(note); out.disconnect(); };
+      src.start(c.currentTime + Math.max(0, wait) / 1000, from + shift, len + 0.03);
+    }).catch(() => {});
     return true;
+  },
+  // The moment being heard was skipped: fade what is sounding, and drop what was still to come.
+  hush(...names) {
+    for (const n of names) {
+      hushes[n] = (hushes[n] || 0) + 1;
+      for (const { src, out } of ringing[n] || []) {
+        out.gain.setTargetAtTime(0, ctx.currentTime, 0.04);
+        src.stop(ctx.currentTime + 0.25);
+      }
+    }
   },
   // Introspection for the dev panel: "uncreated" until the first play/prime.
   state: () => (ctx ? ctx.state : "uncreated"),

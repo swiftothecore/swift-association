@@ -300,9 +300,9 @@ export const DEFAULT_SETTINGS = {
   // meta
   sound: false,             // opt-in; the recorded palette lives in js/sound.js
   soundFeedback: true,      // correct, wrong and hint sounds
-  soundPaper: true,         // page turns, pencil strikes and the closing book
+  soundPaper: true,         // page turns, pen strokes, cards, dice, the closing book
   soundTimer: true,         // final-seconds clock ticks
-  soundUnlocks: true,       // achievement and mastery unlock flourish
+  soundUnlocks: true,       // charms, stickers, polaroids, mastery levels
   lastGameType: "classic",  // runtime memory backing defaultGameType: "last" — the last type clicked (not shown in UI)
   playerName: "",           // notebook signature — set once, reused on every personal record
   avatar: "",               // profile polaroid — a center-cropped data-URL, stays on this device
@@ -6046,8 +6046,8 @@ export const CREDITS = [
     what: "The code was written by AI coding tools working from my direction: mostly Claude Code, with a little help from Codex. I said what I wanted, they built it, and I played it and sent it back until it was right." },
   { role: "Lyrics", who: "Taylor Swift and her co-writers", icon: "cassette",
     what: "And the guest shelf\u2019s artists and theirs. Quoted for a fan-made word game. They belong to the people who wrote them, not to me." },
-  { role: "Sounds", who: "Google\u2019s Material Design kit, and freesound", icon: "glockenspiel",
-    what: "The verdict sounds are from Google\u2019s Material Design sound kit (CC-BY\u00a04.0). The page turn, the glockenspiel, the clock tick, the pencil stroke and the book closing are CC0 recordings from freesound." },
+  { role: "Sounds", who: "Made for this notebook", icon: "glockenspiel",
+    what: "Paper, pens, glass and bone beads, a guitar, a marimba, a music box and one mantel clock. Every sound was made for this game, and the notes all share one key." },
   { role: "Type", who: "Caveat and Courier Prime", icon: "specimen",
     what: "Caveat for the hand, Courier Prime for the typewriter, and for the one newspaper cutting in the notebook, UnifrakturCook and Playfair Display. All four under the SIL Open Font License." },
   { role: "Small print", who: "Made by a fan", icon: "star",
