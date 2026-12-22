@@ -23,6 +23,19 @@ import {
   CHALLENGES,
 } from "./config.js";
 
+// The two halves of nearly every store below. A key that is missing, unreadable or not an object
+// reads as an empty board, and a write the browser refuses (full, or blocked) is let go.
+function readBoard(key) {
+  try {
+    const raw = localStorage.getItem(key);
+    if (raw) { const o = JSON.parse(raw); if (o && typeof o === "object") return o; }
+  } catch (e) { /* ignore */ }
+  return {};
+}
+function writeJSON(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) { /* ignore */ }
+}
+
 const HISTORY_CAP = 1000;   // keep the most recent N runs; older ones drop off
 
 const STREAK_THRESHOLD = 7; // score >= this counts toward a streak
@@ -50,7 +63,7 @@ export function loadStats(mode) {
 }
 
 export function saveStats(s, mode) {
-  try { localStorage.setItem(statsKey(mode), JSON.stringify(s)); } catch (e) { /* ignore */ }
+  writeJSON(statsKey(mode), s);
 }
 
 // Total games across every mode — for the global "play N games" achievements.
@@ -120,21 +133,17 @@ export function loadAchievements() {
   return {};
 }
 export function saveAchievements(earned) {
-  try { localStorage.setItem(ACH_KEY, JSON.stringify(earned)); } catch (e) { /* ignore */ }
+  writeJSON(ACH_KEY, earned);
 }
 
 /* ---------- Keepsakes (collectible polaroids) ---------- */
 // Same shape as achievements: { [polaroidId]: isoDate }. The isoDate is the unlock time,
 // which drives the develop clock (unlock+POLAROID_DEVELOP_MS = developed) at render time.
 export function loadKeepsakes() {
-  try {
-    const raw = localStorage.getItem(KEEPSAKES_KEY);
-    if (raw) { const o = JSON.parse(raw); if (o && typeof o === "object") return o; }
-  } catch (e) { /* ignore */ }
-  return {};
+  return readBoard(KEEPSAKES_KEY);
 }
 export function saveKeepsakes(earned) {
-  try { localStorage.setItem(KEEPSAKES_KEY, JSON.stringify(earned)); } catch (e) { /* ignore */ }
+  writeJSON(KEEPSAKES_KEY, earned);
 }
 export function resetKeepsakes() {
   try { localStorage.removeItem(KEEPSAKES_KEY); localStorage.removeItem(WOODS_KEY); } catch (e) { /* ignore */ }
@@ -154,14 +163,10 @@ export function saveWoodsRun(n) {
 // Same shape as the keepsakes store: { [stickerId]: isoDate }. Stickers have no develop
 // clock, so the date is kept only as the earn record, for ordering and for the drawer.
 export function loadStickers() {
-  try {
-    const raw = localStorage.getItem(STICKERS_KEY);
-    if (raw) { const o = JSON.parse(raw); if (o && typeof o === "object") return o; }
-  } catch (e) { /* ignore */ }
-  return {};
+  return readBoard(STICKERS_KEY);
 }
 export function saveStickers(earned) {
-  try { localStorage.setItem(STICKERS_KEY, JSON.stringify(earned)); } catch (e) { /* ignore */ }
+  writeJSON(STICKERS_KEY, earned);
 }
 // The date the full set was first completed, or null. The finish it unlocks outlives a set
 // that later grows, so this is written once and only cleared alongside the stickers themselves.
@@ -198,7 +203,7 @@ export function loadKeepsakesSeen() {
   return { polaroids: {}, stickers: {} };
 }
 export function saveKeepsakesSeen(seen) {
-  try { localStorage.setItem(KEEPSAKES_SEEN_KEY, JSON.stringify(seen)); } catch (e) { /* ignore */ }
+  writeJSON(KEEPSAKES_SEEN_KEY, seen);
 }
 /* ---------- The print on the desk ---------- */
 // The ball's own history, the print the player chose to keep out, and the date they set an
@@ -212,7 +217,7 @@ export function loadDeskPrint() {
   return { eased: false, opened: null, ball: null, kept: null, skipDay: null };
 }
 export function saveDeskPrint(state) {
-  try { localStorage.setItem(DESK_PRINT_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+  writeJSON(DESK_PRINT_KEY, state);
 }
 export function resetDeskPrint() {
   try { localStorage.removeItem(DESK_PRINT_KEY); } catch (e) { /* ignore */ }
@@ -234,14 +239,10 @@ export function resetKeepsakesSeen() {
 // deliberately NOT the same tally as `attempts`, which banks at run start. `runs` never
 // freezes because it supports the separate At Least I'm Trying achievement.
 export function loadChallengeState() {
-  try {
-    const raw = localStorage.getItem(CHALLENGES_KEY);
-    if (raw) { const o = JSON.parse(raw); if (o && typeof o === "object") return o; }
-  } catch (e) { /* ignore */ }
-  return {};
+  return readBoard(CHALLENGES_KEY);
 }
 export function saveChallengeState(o) {
-  try { localStorage.setItem(CHALLENGES_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ }
+  writeJSON(CHALLENGES_KEY, o);
 }
 // The rules whose win is judged on something other than the page score: Impostor on real words
 // named, Lyric Lover on word-perfect lines, Deep Cut on songs from one album. Their bests used to
@@ -286,7 +287,7 @@ export function loadChallengeTokens() {
   return { balance: 1 };
 }
 export function saveChallengeTokens(o) {
-  try { localStorage.setItem(CHALLENGE_TOKENS_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ }
+  writeJSON(CHALLENGE_TOKENS_KEY, o);
 }
 
 /* ---------- Album Focus board (sandboxed, like challenges) ----------
@@ -301,14 +302,10 @@ export function saveChallengeTokens(o) {
    filled in from bestDiff on read, which is the one difficulty it can honestly be attributed
    to; nothing is written back, so an old board is never rewritten behind the player. */
 export function loadAlbumFocus() {
-  try {
-    const raw = localStorage.getItem(ALBUM_FOCUS_KEY);
-    if (raw) { const o = JSON.parse(raw); if (o && typeof o === "object") return o; }
-  } catch (e) { /* ignore */ }
-  return {};
+  return readBoard(ALBUM_FOCUS_KEY);
 }
 export function saveAlbumFocus(o) {
-  try { localStorage.setItem(ALBUM_FOCUS_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ }
+  writeJSON(ALBUM_FOCUS_KEY, o);
 }
 // One album's record, with defaults filled in.
 export function albumFocusRecord(album) { return albumFocusEntry(loadAlbumFocus()[album] || {}); }
@@ -370,17 +367,13 @@ export function resetAlbumFocus() {
    no beaten/perfected pair to keep apart. admittedDiff = the HARDEST difficulty it was
    admitted at, so the pass's stamp can say how it was earned. */
 export function loadGuests() {
-  try {
-    const raw = localStorage.getItem(GUEST_KEY);
-    if (raw) { const o = JSON.parse(raw); if (o && typeof o === "object") return o; }
-  } catch (e) { /* ignore */ }
-  return {};
+  return readBoard(GUEST_KEY);
 }
 export function saveGuests(o) {
-  try { localStorage.setItem(GUEST_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ }
+  writeJSON(GUEST_KEY, o);
 }
 // One guest's record, with defaults filled in.
-export function guestRecord(id) { return guestEntry(loadGuests()[id] || {}); }
+export function guestRecord(id, board = loadGuests()) { return guestEntry(board[id] || {}); }
 function guestEntry(e) {
   return {
     best: e.best || 0, bestDiff: e.bestDiff || null,
@@ -423,19 +416,15 @@ export function recordGuestRun(id, score, diff, countBest = true) {
    Keyed by card id, and every reader must walk DECK rather than lineupdeck's `byId`, which also
    carries the three BENCH cards that nothing deals. */
 export function loadLineupBoard() {
-  try {
-    const raw = localStorage.getItem(LINEUP_KEY);
-    if (raw) { const o = JSON.parse(raw); if (o && typeof o === "object") return o; }
-  } catch (e) { /* ignore */ }
-  return {};
+  return readBoard(LINEUP_KEY);
 }
 export function saveLineupBoard(o) {
-  try { localStorage.setItem(LINEUP_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ }
+  writeJSON(LINEUP_KEY, o);
 }
 // One card's record, with defaults filled in. `held` counts committed hands it was in, `won`
 // how many of those it survived, so held > 0 && won === 0 is the struck state.
-export function lineupCardRecord(id) {
-  const e = loadLineupBoard()[id] || {};
+export function lineupCardRecord(id, board = loadLineupBoard()) {
+  const e = board[id] || {};
   return { held: e.held || 0, won: e.won || 0, at: e.at || null };
 }
 /* A hand is folded into the board in two halves. `recordLineupStart` runs when the player deals
@@ -483,16 +472,12 @@ export function recordLineupRun(verdict, diff) {
    clears them. Per difficulty because which cards may be dealt depends on it (No Hints only
    where there are hints), so a Normal five shown at Ultra could hold a card Ultra never deals. */
 export function loadLineupDeal() {
-  try {
-    const raw = localStorage.getItem(LINEUP_DEAL_KEY);
-    if (raw) { const o = JSON.parse(raw); if (o && typeof o === "object") return o; }
-  } catch (e) { /* ignore */ }
-  return {};
+  return readBoard(LINEUP_DEAL_KEY);
 }
 export function saveLineupDeal(diff, ids) {
   const all = loadLineupDeal();
   if (ids && ids.length) all[diff] = ids.slice(); else delete all[diff];
-  try { localStorage.setItem(LINEUP_DEAL_KEY, JSON.stringify(all)); } catch (e) { /* ignore */ }
+  writeJSON(LINEUP_DEAL_KEY, all);
 }
 export function resetLineupBoard() {
   try { localStorage.removeItem(LINEUP_KEY); } catch (e) { /* ignore */ }
@@ -572,20 +557,16 @@ export function purgeAdaptive() {
    they stay entirely out of the difficulty stats, records, history and the song tally — a
    Name That Song run is not a run of the association game and must not be ranked beside one. */
 export function loadBonus() {
-  try {
-    const raw = localStorage.getItem(BONUS_KEY);
-    if (raw) { const o = JSON.parse(raw); if (o && typeof o === "object") return o; }
-  } catch (e) { /* ignore */ }
-  return {};
+  return readBoard(BONUS_KEY);
 }
 export function saveBonus(o) {
-  try { localStorage.setItem(BONUS_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ }
+  writeJSON(BONUS_KEY, o);
 }
 // `sweep` is the best CLEAN-SWEEP TIME in seconds, for the games that carry one, and 0 means
 // no sweep has ever been recorded. A zero is unambiguous here in a way it is not on the timed
 // board: this number is only ever written alongside a ten-out-of-ten, so an unplayed game and
 // a swept one can never both read 0.
-export function bonusRecord(id) { return bonusEntry(loadBonus()[id] || {}); }
+export function bonusRecord(id, board = loadBonus()) { return bonusEntry(board[id] || {}); }
 function bonusEntry(e) {
   return { best: e.best || 0, bestOf: e.bestOf || 0, plays: e.plays || 0, last: e.last || 0,
            sweep: e.sweep || 0, swept: !!e.swept };
@@ -692,14 +673,10 @@ export function resetBonus() {
    the whole ranking. It is carried so the best LINE can say how the time was got, since "4:12,
    named all ten" and "4:12 with two given up" are the same record and a different run. */
 export function loadRuthless() {
-  try {
-    const raw = localStorage.getItem(RUTHLESS_KEY);
-    if (raw) { const o = JSON.parse(raw); if (o && typeof o === "object") return o; }
-  } catch (e) { /* ignore */ }
-  return {};
+  return readBoard(RUTHLESS_KEY);
 }
 export function saveRuthless(o) {
-  try { localStorage.setItem(RUTHLESS_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ }
+  writeJSON(RUTHLESS_KEY, o);
 }
 export function ruthlessRecord(lensId) { return ruthlessEntry(loadRuthless()[lensId] || {}); }
 function ruthlessEntry(e) {
@@ -742,16 +719,11 @@ export function resetRuthless() {
    shelf's own convention: a charm is a collection entry and never a ranking, so it can ask for
    the whole discography without printing a misleading figure on a tile. */
 export function loadTracks() {
-  try {
-    const raw = localStorage.getItem(TRACKS_KEY);
-    if (raw) { const o = JSON.parse(raw); if (o && typeof o === "object") return o; }
-  } catch (e) { /* ignore */ }
-  return {};
+  return readBoard(TRACKS_KEY);
 }
 export function saveTracks(o) {
-  try { localStorage.setItem(TRACKS_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ }
+  writeJSON(TRACKS_KEY, o);
 }
-export function trackRecord(album) { return trackEntry(loadTracks()[album] || {}); }
 function trackEntry(e) {
   return { best: e.best || 0, plays: e.plays || 0, last: e.last || 0, date: e.date || null };
 }
@@ -851,18 +823,14 @@ export function resetCustom() {
 /* ---------- Game types ever played (for "Hits Different") ---------- */
 // Value: { classic?: true, infinite?: true, daily?: true }
 export function loadTypesPlayed() {
-  try {
-    const raw = localStorage.getItem(TYPES_KEY);
-    if (raw) { const o = JSON.parse(raw); if (o && typeof o === "object") return o; }
-  } catch (e) { /* ignore */ }
-  return {};
+  return readBoard(TYPES_KEY);
 }
 // Mark a game type as played; returns the updated record.
 export function markTypePlayed(type) {
   const o = loadTypesPlayed();
   if (o[type]) return o;
   o[type] = true;
-  try { localStorage.setItem(TYPES_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ }
+  writeJSON(TYPES_KEY, o);
   return o;
 }
 
@@ -924,18 +892,14 @@ export function markDicePick() {
 // daily) is harmless breadth we simply don't ask for.
 // Value: { [token]: true }
 export function loadModesSeen() {
-  try {
-    const raw = localStorage.getItem(BREADTH_KEY);
-    if (raw) { const o = JSON.parse(raw); if (o && typeof o === "object") return o; }
-  } catch (e) { /* ignore */ }
-  return {};
+  return readBoard(BREADTH_KEY);
 }
 // Record one mode token as played; returns the updated record.
 export function markModeSeen(token) {
   const o = loadModesSeen();
   if (!token || o[token]) return o;
   o[token] = true;
-  try { localStorage.setItem(BREADTH_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ }
+  writeJSON(BREADTH_KEY, o);
   return o;
 }
 // Has every Explorer token been seen?
@@ -946,18 +910,14 @@ export function hasExploredEverything(seen = loadModesSeen()) {
 /* ---------- Weekdays ever played on (for "Seven") ---------- */
 // Value: { [0-6]: true }, Sunday = 0, matching Date#getDay.
 export function loadWeekdaysPlayed() {
-  try {
-    const raw = localStorage.getItem(WEEKDAYS_KEY);
-    if (raw) { const o = JSON.parse(raw); if (o && typeof o === "object") return o; }
-  } catch (e) { /* ignore */ }
-  return {};
+  return readBoard(WEEKDAYS_KEY);
 }
 // Record today's weekday as played; returns the updated record.
 export function markWeekdayPlayed(day = new Date().getDay()) {
   const o = loadWeekdaysPlayed();
   if (o[day]) return o;
   o[day] = true;
-  try { localStorage.setItem(WEEKDAYS_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ }
+  writeJSON(WEEKDAYS_KEY, o);
   return o;
 }
 // All seven days ticked off?
@@ -997,7 +957,7 @@ export function markDatePlayed(iso) {
   if (o.days[iso] && o.months[month]) return o;
   o.days[iso] = true;
   o.months[month] = true;
-  try { localStorage.setItem(DATES_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ }
+  writeJSON(DATES_KEY, o);
   return o;
 }
 // How many distinct calendar days have ever been played on.
@@ -1045,18 +1005,14 @@ export function resetBreadth() {
    from the album shelf didn't count would keep dealing you Midnights. Value: { [token]: true }.
    Tokens are minted by app.js (randomToken) and never parsed back apart here. */
 export function loadRandomSeen() {
-  try {
-    const raw = localStorage.getItem(RANDOM_KEY);
-    if (raw) { const o = JSON.parse(raw); if (o && typeof o === "object") return o; }
-  } catch (e) { /* ignore */ }
-  return {};
+  return readBoard(RANDOM_KEY);
 }
 // Record one token as shown; returns the updated record.
 export function markRandomSeen(token) {
   const o = loadRandomSeen();
   if (!token || o[token]) return o;
   o[token] = true;
-  try { localStorage.setItem(RANDOM_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ }
+  writeJSON(RANDOM_KEY, o);
   return o;
 }
 // Has the ledger ever been written? Distinguishes a notebook that has genuinely seen nothing
@@ -1073,7 +1029,7 @@ export function seedRandomSeen(tokens) {
   if (randomSeeded()) return loadRandomSeen();
   const o = {};
   for (const t of tokens || []) if (t) o[t] = true;
-  try { localStorage.setItem(RANDOM_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ }
+  writeJSON(RANDOM_KEY, o);
   return o;
 }
 export function resetRandomSeen() {
@@ -1093,7 +1049,7 @@ export function loadGoal() {
 }
 export function saveGoal(id) {
   const o = { id, pinned: new Date().toISOString() };
-  try { localStorage.setItem(GOAL_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ }
+  writeJSON(GOAL_KEY, o);
   return o;
 }
 export function clearGoal() {
@@ -1113,12 +1069,12 @@ export function loadCharmFolds() {
 export function setCharmFold(id, folded) {
   const next = loadCharmFolds().filter((x) => x !== id);
   if (folded) next.push(id);
-  try { localStorage.setItem(ACH_FOLD_KEY, JSON.stringify(next)); } catch (e) { /* ignore */ }
+  writeJSON(ACH_FOLD_KEY, next);
   return next;
 }
 export function saveCharmFolds(ids) {
   const next = (ids || []).filter((id) => typeof id === "string");
-  try { localStorage.setItem(ACH_FOLD_KEY, JSON.stringify(next)); } catch (e) { /* ignore */ }
+  writeJSON(ACH_FOLD_KEY, next);
   return next;
 }
 
@@ -1149,7 +1105,7 @@ export function loadSongTally() {
   return { songs: {}, albums: {}, words: {}, misses: {} };
 }
 export function saveSongTally(t) {
-  try { localStorage.setItem(TALLY_KEY, JSON.stringify(t)); } catch (e) { /* ignore */ }
+  writeJSON(TALLY_KEY, t);
 }
 // Fold one finished game into the lifetime tally. `rounds` is an array of
 // { correct, title, album, word } — one entry per played round. A correct round
@@ -1207,7 +1163,7 @@ export function recordWordSongs(rounds) {
     wrote = true;
   }
   if (wrote) {
-    try { localStorage.setItem(WORD_SONGS_KEY, JSON.stringify(all)); } catch (e) { /* ignore */ }
+    writeJSON(WORD_SONGS_KEY, all);
   }
   return all;
 }
@@ -1238,7 +1194,7 @@ export function loadMetrics() {
   return d;
 }
 export function saveMetrics(m) {
-  try { localStorage.setItem(METRICS_KEY, JSON.stringify(m)); } catch (e) { /* ignore */ }
+  writeJSON(METRICS_KEY, m);
 }
 // Fold one finished game into the lifetime metrics. `g` carries the per-game totals
 // gathered during play (see app.js submitAnswer / endGame). Returns the updated record.
@@ -1361,7 +1317,7 @@ export function loadMastery() {
   return d;
 }
 export function saveMastery(m) {
-  try { localStorage.setItem(MASTERY_KEY, JSON.stringify(m)); } catch (e) { /* ignore */ }
+  writeJSON(MASTERY_KEY, m);
 }
 // Total of the five skills' levels (0..50). The Mastery unlock gate compares against this.
 export function totalSkillLevels(m = loadMastery()) {
@@ -1453,7 +1409,7 @@ export function migrateRecordsFromStats() {
   try { localStorage.setItem(RECORDS_MIGRATED_KEY, "1"); } catch (e) { /* retry next load */ }
 }
 export function saveRecords(list, mode) {
-  try { localStorage.setItem(recordsKey(mode), JSON.stringify(list)); } catch (e) { /* ignore */ }
+  writeJSON(recordsKey(mode), list);
 }
 // Ranking for a mode's records: higher score first, then — at an equal score — the
 // FASTER completion time (a run with a recorded time outranks one without, so a real
@@ -1516,7 +1472,7 @@ export function loadHistory() {
 // Writes the whole log back. Only the dev panel's record eraser calls it; a finished run
 // goes through appendHistory.
 export function saveHistory(list) {
-  try { localStorage.setItem(HISTORY_KEY, JSON.stringify(list)); } catch (e) { /* ignore */ }
+  writeJSON(HISTORY_KEY, list);
 }
 export function appendHistory(entry) {
   const list = loadHistory();
@@ -1587,7 +1543,7 @@ export function loadDailyResult(dateStr) {
   return null;
 }
 export function saveDailyResult(dateStr, data) {
-  try { localStorage.setItem(DAILY_KEY + "." + dateStr, JSON.stringify(data)); } catch (e) { /* ignore */ }
+  writeJSON(DAILY_KEY + "." + dateStr, data);
 }
 // Drop just one day's saved daily result (dev helper) — lets a single day be
 // replayed without nuking the streak the way resetDaily() does.
@@ -1748,7 +1704,7 @@ export function loadDailyStreak() {
   return { current: 0, best: 0, lastPlayed: null };
 }
 export function saveDailyStreak(d) {
-  try { localStorage.setItem(DAILY_STREAK_KEY, JSON.stringify(d)); } catch (e) { /* ignore */ }
+  writeJSON(DAILY_STREAK_KEY, d);
 }
 // Record a completed daily play on `dateStr`. Consecutive days extend the streak;
 // a gap resets it to 1. Idempotent for the same day (the one-play gate already
@@ -1834,6 +1790,15 @@ export function settingsTodayKey() {
     if (tz && tz !== "auto") return new Date().toLocaleDateString("en-CA", { timeZone: tz });
   } catch (e) { /* invalid stored zone, so fall through to the device's own */ }
   return new Date().toLocaleDateString("en-CA");
+}
+
+// The day a desk object is dressed for: the dev panel's date override (window.__devDate,
+// "YYYY-MM-DD", session-only), so scrubbing the date turns every one of them together, and
+// otherwise the daily's own.
+export function deskDayKey() {
+  const dev = typeof window !== "undefined" && window.__devDate;
+  if (dev && /^\d{4}-\d{2}-\d{2}$/.test(dev)) return dev;
+  return settingsTodayKey();
 }
 
 /* ---------- Settings ---------- */

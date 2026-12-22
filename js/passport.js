@@ -52,7 +52,7 @@ const STAMPS = {
 export const PASSPORT_LEVELS = Object.keys(STAMPS).length;
 
 // A fixed wobble per level, so a stamp lands at the same angle every time the page is drawn.
-const settle = (k) => { const x = Math.sin(k * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+export const settle = (k) => { const x = Math.sin(k * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
 const tilt = (L) => settle(L) * 22 - 11;
 const pad = (n) => String(n).padStart(2, "0");
 const inner = (svg) => (svg || "").replace(/^<svg[^>]*>/, "").replace(/<\/svg>\s*$/, "");

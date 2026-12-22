@@ -49,7 +49,7 @@
 
 import { STUDIO_ALBUMS, TS_MILESTONES, ALBUM_COLORS } from "./config.js";
 import { mulberry32, dailySeed } from "./util.js";
-import { settingsTodayKey } from "./storage.js";
+import { deskDayKey } from "./storage.js";
 import { dye as dyeFloss } from "./floss.js";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
@@ -240,13 +240,7 @@ export function render(dateKey) {
 
 /* ---------- wiring ---------- */
 
-// The same dev date override every dated desk prop honours, and otherwise the daily's own zone.
-function currentKey() {
-  const dev = typeof window !== "undefined" && window.__devDate;
-  if (dev && /^\d{4}-\d{2}-\d{2}$/.test(dev)) return dev;
-  return settingsTodayKey();
-}
-export const refresh = () => render(currentKey());
+export const refresh = () => render(deskDayKey());
 
 // Hand the module the catalogue and let it spill. Called once, from loadData, with TAYLOR'S
 // songs, like the cassette: a guest run leaves her beads on the desk.

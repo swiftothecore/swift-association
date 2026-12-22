@@ -1788,7 +1788,6 @@
   .cta-bough-sway { transition: transform 1s cubic-bezier(.3,.7,.3,1); }
   .cta-bough--left .cta-bough-sway { transform-origin: 0 0; }
   .cta-bough--right .cta-bough-sway { transform-origin: 100% 0; }
-  .cta-bark { fill: none; stroke: var(--bark); stroke-linecap: round; stroke-linejoin: round; }
   .cta-bloom path { stroke: var(--petal-edge); stroke-width: .45; }
   .cta-bloom-eye { fill: var(--eye); }
   .cta-stamen { stroke: #a8506c; stroke-width: .5; fill: none; }
@@ -8965,7 +8964,6 @@
   @media (prefers-reduced-motion: reduce) {
     body:not([data-reduce-motion="off"]) .custom-modal :is(.fm-tab, .fm-act .fm-stamp, .fm-rec, .fm-stamp--void, .fill, .fm-tick .bx path, .fm-slip input) { transition: none; animation: none; }
   }
-  body[data-reduce-motion="on"] .custom-modal :is(.fm-tab, .fm-act .fm-stamp, .fm-rec, .fm-stamp--void, .fill, .fm-tick .bx path, .fm-slip input) { transition: none; animation: none; }
 
   /* the working copy's name on the start row, when it isn't a filed mode yet */
   .custom-active-name.is-unfiled { color: var(--ink-soft); }
@@ -13250,12 +13248,8 @@
     .stats-nav .title-group, .settings-nav .title-group { gap: 7px; }
     .page-mark { width: 30px; --mark-h: 20px; }
   }
-  .btn-link {
-    font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); letter-spacing: 1px;
-    color: var(--ink-soft); background: none; border: none; cursor: pointer;
-    text-decoration: underline; text-underline-offset: 3px; padding: 4px 0;
-  }
-  .btn-link:hover { color: var(--ink); }
+  /* the rest of it is with the settings nav, further down */
+  .btn-link { text-decoration: underline; text-underline-offset: 3px; }
   /* Armed: the second tap really leaves. Same red margin ink the round screen's own quit
      wears, so "give up? tap again" reads as a warning on both screens rather than as more
      grey nav. */
@@ -14719,7 +14713,7 @@
   .ach-fam-themes { display: grid; grid-template-columns: 1fr 1fr; gap: 9px 26px; }
   .ach-theme {
     display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0;
-    padding: 0; border: 0; color: inherit; background: transparent; text-align: left; cursor: pointer;
+    padding: 0; border: 0; background: transparent; text-align: left; cursor: pointer;
     font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); color: var(--ink-soft);
   }
   .ach-theme:hover .ach-theme-name { color: var(--ink); }
@@ -16965,9 +16959,9 @@
   }
   .rw-cell { min-width: 0; }
 
-  .rw-obj { --oi: var(--o); --ow: color-mix(in srgb, var(--o) 10%, var(--paper)); --ow2: color-mix(in srgb, var(--o) 19%, var(--paper));
+  .rw-obj { --oi: var(--o); --ow2: color-mix(in srgb, var(--o) 19%, var(--paper));
     position: relative; }
-  :root[data-theme="dark"] .rw-obj { --oi: color-mix(in srgb, var(--o) 58%, #ece5d6); --ow: color-mix(in srgb, var(--o) 24%, var(--paper)); --ow2: color-mix(in srgb, var(--o) 36%, var(--paper)); }
+  :root[data-theme="dark"] .rw-obj { --oi: color-mix(in srgb, var(--o) 58%, #ece5d6); --ow2: color-mix(in srgb, var(--o) 36%, var(--paper)); }
   .rw button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: inherit; }
   .rw button:focus-visible { outline: 2px solid var(--red-pen); outline-offset: 3px; }
   .rw-cap { display: flex; align-items: flex-start; gap: 6px; margin: 0 0 12px; }

@@ -44,7 +44,7 @@
 // nothing.
 
 import { TS_MILESTONES, TS_LORE_DAYS, GUEST_DAYS, guestInk, guestShelfState, ALBUM_COLORS, CB_ALBUM_COLORS } from "./config.js";
-import { loadSettings, settingsTodayKey } from "./storage.js";
+import { loadSettings, deskDayKey } from "./storage.js";
 import { MONTH_SEASON, southernSeasons, seasonMonth } from "./season.js";
 import { rng } from "./zine.js";
 
@@ -853,9 +853,7 @@ export function render(now) {
 // date in the dev panel scrubs the calendar with it.
 // Otherwise it is today in the daily's time zone, the day the rollover watcher turns it on.
 function currentDate() {
-  const dev = typeof window !== "undefined" && window.__devDate;
-  const key = dev && /^\d{4}-\d{2}-\d{2}$/.test(dev) ? dev : settingsTodayKey();
-  const [y, m, d] = key.split("-").map(Number);
+  const [y, m, d] = deskDayKey().split("-").map(Number);
   return new Date(y, m - 1, d);
 }
 export const refresh = () => render(currentDate());

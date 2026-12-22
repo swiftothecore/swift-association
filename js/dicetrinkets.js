@@ -22,9 +22,9 @@
 // Back die corners: TL (0.8, 4) TR (12.8, 1.2) BR (15.6, 13.2) BL (3.6, 16).
 // Front die corners: TL (10.8, 8) TR (23, 10.6) BR (20.4, 22.8) BL (8.3, 20.2).
 
+import { mulberry32 as rng } from "./util.js";
+
 const f = (n) => +(+n).toFixed(2);
-const rng = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const pt = (p) => `${f(p[0])} ${f(p[1])}`;
 const rot = ([x, y], a, [cx, cy] = [0, 0]) => { const c = Math.cos(a), s = Math.sin(a);
   return [cx + (x - cx) * c - (y - cy) * s, cy + (x - cx) * s + (y - cy) * c]; };

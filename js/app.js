@@ -167,7 +167,7 @@ import {
   loadChallengeTokens, saveChallengeTokens,
   loadAlbumFocus, saveAlbumFocus, albumFocusRecord, recordAlbumFocusRun, resetAlbumFocus,
   loadGuests, saveGuests, guestRecord, recordGuestRun, resetGuests,
-  lineupCardRecord, recordLineupStart, recordLineupRun, resetLineupBoard,
+  loadLineupBoard, lineupCardRecord, recordLineupStart, recordLineupRun, resetLineupBoard,
   loadLineupDeal, saveLineupDeal,
   purgeAdaptive,
   bonusRecord, recordBonusRun, resetBonus, seedBonusSweep,
@@ -8922,11 +8922,9 @@ let whoPlayed = null;
 // whoPlayed: the two games have different card values and a single variable would only be
 // telling them apart by which game is live, which is what two names already do.
 let penPlayed = null;
-/* Which door was tapped, and it is a THIRD state rather than a boolean beside `correct`: a
-   passed page is not a wrong one, and the scoring, the banner and the listing all three have
-   to be able to tell them apart. Null means nothing was tapped, which is what an expired clock
-   leaves behind — and an expired clock is a wrong answer here, not a free pass. */
-let nashvilleDoor = null;
+/* Whether the page was passed. A passed page is not a wrong one, and the scoring, the banner
+   and the listing all three have to be able to tell them apart. It stays false when the clock
+   runs out: an expired clock is a wrong answer here, not a free pass. */
 let nashvillePassed = false;
 /* WHAT THIS RUN COULD HAVE PAID. Aaron or Jack has no fixed maximum (see `dealMax`): a page is
    worth one, or three on the four joint productions, and which of those you are dealt is not
@@ -9820,7 +9818,6 @@ function nextBonusRound(options = {}) {
   slipFoundMs = 0;
   whoPlayed = null;
   penPlayed = null;
-  nashvilleDoor = null;
   nashvillePassed = false;
   signsTurned = false;
   // A tie held on the last page belongs to it. A page settled some other way than by judgeName
@@ -11652,7 +11649,6 @@ const NASH_TICK =
    so in its own words. */
 function judgeNashville(choice) {
   if (bonusLocked || !bonusPuzzle) return;
-  nashvilleDoor = choice;
   nashvillePassed = choice === "pass";
   const called = choice === "hers" ? true : choice === "not" ? false : null;
   markNashvilleDoors(choice);
@@ -16121,8 +16117,9 @@ function closeGuestDetail() {
    separately from `won`: five off a shuffled twenty-four means a blank cell is usually chance
    rather than failure, and only one of those two is about the player. */
 function lineupBoardTally() {
-  const won = DECK.filter((c) => lineupCardRecord(c.id).won).length;
-  const struck = DECK.filter((c) => { const r = lineupCardRecord(c.id); return !r.won && r.held; }).length;
+  const board = loadLineupBoard();
+  const won = DECK.filter((c) => lineupCardRecord(c.id, board).won).length;
+  const struck = DECK.filter((c) => { const r = lineupCardRecord(c.id, board); return !r.won && r.held; }).length;
   const line = won === DECK.length
     ? "every card in the deck, held at least once"
     : `${won} of ${DECK.length} held` + (struck ? ` · ${struck} still owed` : "");
@@ -16221,7 +16218,8 @@ let lineupBoardScrollY = 0;
 // a twenty-fifth card un-completes a board that was complete, which is correct: the pass says
 // you have held every card there is, and tomorrow there would be one you had not.
 function lineupBoardComplete() {
-  return DECK.every((c) => lineupCardRecord(c.id).won);
+  const board = loadLineupBoard();
+  return DECK.every((c) => lineupCardRecord(c.id, board).won);
 }
 
 /* The rarer the words, the more of them are hers: her catalogue is several times any guest's, so
@@ -19327,7 +19325,8 @@ function endLineup() {
   // New to the board, said plainly and only when there is something to say. This is the whole
   // reward: the board is not a score, so the news is "one you have never held before", not a
   // number going up.
-  const onBoard = DECK.filter((c) => lineupCardRecord(c.id).won).length;
+  const board = loadLineupBoard();
+  const onBoard = DECK.filter((c) => lineupCardRecord(c.id, board).won).length;
   const newsLine = firsts.size
     ? `<div class="lu-board-news">` +
       `${firsts.size === 1 ? "a card you had never held" : firsts.size + " cards you had never held"}` +
@@ -25181,11 +25180,7 @@ function showDailyResult(data, dateStr) {
    Just finished (`fresh`), today's box is punched in front of the player: the aim ring closes,
    the hole is cut, the chad drops out and the stub counts on from yesterday's number. The pass
    sits below the fold on most screens, so all of that waits, paused, until it is on screen. */
-const dayShift = (key, n) => {
-  const d = new Date(key + "T00:00:00Z");
-  d.setUTCDate(d.getUTCDate() + n);
-  return d.toISOString().slice(0, 10);
-};
+const dayShift = keyPlus;
 const passDate = (key) => `${+key.slice(8)} ${MONTH_NAMES[+key.slice(5, 7) - 1].slice(0, 3).toUpperCase()}`;
 let passWatch = null;   // the IntersectionObserver holding a fresh punch until the pass is seen
 
@@ -36641,7 +36636,8 @@ function renderGlossary() {
   if (!el) return;
   // A routed /glossary can open before an owned polaroid's picture is in. Fetch it now and
   // draw again when it lands, so the collect plate gets its print rather than going without.
-  if (!polaroidArtLoaded && POLAROIDS.some((p) => loadKeepsakes()[p.id])) {
+  const pols = loadKeepsakes();
+  if (!polaroidArtLoaded && POLAROIDS.some((p) => pols[p.id])) {
     loadPolaroidArt().then(() => {
       if (screens.glossary.classList.contains("active")) renderGlossary();
     });

@@ -26,7 +26,7 @@
    The hands themselves (rng, torn, sheet, grain) are imported from js/zine.js rather than
    written again. See the note over the workshop there. */
 
-import { rng, sheet, grain, seedOf } from "./zine.js";
+import { rng, sheet, grain, seedOf, roundRectPts } from "./zine.js";
 import { escapeHtml } from "./util.js";
 
 /* The field. Nothing outside this module should know these numbers: a sleeve is handed out as
@@ -67,20 +67,6 @@ function ellipsePts(cx, cy, rx, ry, rand, n = 30, wob = 1.2) {
     const k = wob ? (rand() * 2 - 1) * wob : 0;
     pts.push([cx + Math.cos(a) * (rx + k), cy + Math.sin(a) * (ry + k)]);
   }
-  return pts;
-}
-function roundRectPts(x, y, w, h, r, per = 4) {
-  const pts = [];
-  const corner = (cx, cy, from) => {
-    for (let i = 0; i <= per; i++) {
-      const a = from + (i / per) * (Math.PI / 2);
-      pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
-    }
-  };
-  corner(x + w - r, y + h - r, 0);
-  corner(x + r, y + h - r, Math.PI / 2);
-  corner(x + r, y + r, Math.PI);
-  corner(x + w - r, y + r, -Math.PI / 2);
   return pts;
 }
 

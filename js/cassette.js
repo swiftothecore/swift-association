@@ -65,7 +65,7 @@
 import { STUDIO_ALBUMS, ALBUM_TRACKS, NON_ALBUM_TRACKS, TS_MILESTONES, ALBUM_COLORS } from "./config.js";
 import { toLch, toHex } from "./floss.js";
 import { mulberry32, dailySeed } from "./util.js";
-import { settingsTodayKey } from "./storage.js";
+import { deskDayKey } from "./storage.js";
 
 const svg = document.querySelector(".di-cassette svg");
 const titleEl = svg && svg.querySelector(".cs-title");
@@ -276,15 +276,7 @@ export function render(dateKey) {
 
 /* ---------- wiring ---------- */
 
-// What day the tape is dubbed for. Same dev date override the desk calendar
-// honours (window.__devDate, "YYYY-MM-DD", session-only), so scrubbing the date
-// in the dev panel re-dubs the tape with everything else.
-function currentKey() {
-  const dev = typeof window !== "undefined" && window.__devDate;
-  if (dev && /^\d{4}-\d{2}-\d{2}$/.test(dev)) return dev;
-  return settingsTodayKey();   // the daily's time zone, which is the day the watcher turns it on
-}
-export const refresh = () => render(currentKey());
+export const refresh = () => render(deskDayKey());
 
 // No midnight timer of its own, for the same reason the desk calendar has none: app.js's
 // day-rollover watcher turns every dated surface together, and a long setTimeout aimed at

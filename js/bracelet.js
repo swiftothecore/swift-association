@@ -264,7 +264,7 @@ export function beadPreviewSVG(finish, tint, i = 0) {
 // would lose both its outline and its letters against its own body. Coloured beads keep
 // var(--ink), where the theme-aware pen line still reads.
 const PEN = "#2b2722";
-const CORD = "#c8b28c", CORD_HI = "#efe6d2", DISC = "#efe6d2", CUBE = "#fffdf6";
+const CORD = "#c8b28c", DISC = "#efe6d2", CUBE = "#fffdf6";
 // the knot is the cord seen bunched, so it is shaded as a body rather than a flat disc
 const CORD_DK = "#7a6743", CORD_LT = "#fffcf0";
 // The margin red, for the one mark on the strand that is a REPAIR rather than a result: the
@@ -863,7 +863,7 @@ function cordStack(d, w = 3.6, o = {}) {
   let k = 0;
   for (let at = o.lead == null ? pitch * PLY_LEAD : o.lead; at <= total; at += pitch, k++) {
     if (at < from || at > to) continue;
-    const [x, y, tx, ty] = place(at);
+    const [x, y] = place(at);
     if (covered && covered.some(([cx, cy, hw]) => Math.abs(x - cx) < hw && Math.abs(y - cy) < 11)) continue;
     // A groove runs from one edge, a little back, to the other, a little on. Each end is found
     // where the cord actually is at that point and stops just short of its edge, round cap and

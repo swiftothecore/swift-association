@@ -1,17 +1,11 @@
 // Shared start-button contents and opt-in hover behaviour for the launchpad and Mastery pickers.
 // Decorative layers never own the label, take pointer input, or enter the accessible name.
 import { CTA_LABELS, CTA_MARKS } from "./config.js";
-import { escapeHtml } from "./util.js";
+import { escapeHtml, mulberry32 as seededRandom } from "./util.js";
 import { anniversaryArt, anniversaryWords } from "./anniversarycta.js";
 
-// mulberry32: fixed draws from load to load, so hand-scattered art never re-deals on reload,
+// The random draws (seededRandom) are fixed from load to load, so hand-scattered art never re-deals on reload,
 // without the lockstep patterns an index formula leaves between one property and the next.
-const seededRandom = (seed) => () => {
-  seed = (seed + 0x6d2b79f5) | 0;
-  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-};
 // Rain in two depths, laid out from the seeded generator rather than index arithmetic, so no
 // run of drops repeats a spacing, start height or pace.
 const rain = (count, seed) => {

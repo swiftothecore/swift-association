@@ -19,7 +19,7 @@
    its colours at night, the way the start-button finishes do; only what is ink on the page
    follows the theme. The styles are the REWARD BOARD block in styles.css. */
 import { MASTERY_REWARDS, MASTERY_TILE_MARKS, MASTERY_ICONS, MASTERY_TITLES, MASTERY_TIER_ICONS, CTA_LABELS } from "./config.js";
-import { passportStamp, passportGhost, passportTracing, passportStampInk } from "./passport.js";
+import { passportStamp, passportGhost, passportTracing, passportStampInk, settle } from "./passport.js";
 import { TAPE_PRINTS } from "./tapeprints.js";
 import { beadPreviewSVG } from "./bracelet.js";
 import { hangTrinket, trinketHoleY } from "./trinkets.js";
@@ -29,8 +29,7 @@ import { escapeValue as esc } from "./util.js";
 
 const T = MASTERY_TILE_MARKS;
 const ofKind = (k) => MASTERY_REWARDS.filter((r) => r.kind === k);
-// A fixed wobble per seed, so nothing reshuffles when the page redraws.
-const settle = (k) => { const x = Math.sin(k * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+// settle is a fixed wobble per seed, so nothing reshuffles when the page redraws.
 const jit = (k, span) => (settle(k) * 2 - 1) * span;
 const reached = (D, L) => D.issued && D.level >= L;
 

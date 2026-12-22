@@ -24,9 +24,8 @@
 // the 13th on scripts/cta/thirteenth-board.html and the guests' on scripts/cta/guest-days-board.html;
 // change a finish there first and carry it across, so the board and the button do not drift apart.
 import { TS_MILESTONES, ALBUM_COLORS, GUEST_DAYS } from "./config.js";
+import { mulberry32 as R } from "./util.js";
 
-const R = (seed) => () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 const f = (n) => String(Math.round(n * 100) / 100);
 // Every strip is drawn 600 x 60 and cropped from the middle, never stretched, the way js/cta.js
 // draws its finishes. At the desktop width about 18..582 shows; at a phone width about 127..473.
