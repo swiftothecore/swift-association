@@ -2349,7 +2349,9 @@ function applyEra(era) {
 // global "stem matching off" opt-out (Settings → Gameplay) which forces exact-word
 // matching even in lenient modes. NOT used for the rarity buckets/daily determinism
 // (those pass explicit strict args), only for judging/highlighting a round.
-function effectiveStrict() { return currentMode.strict || settings.stemMatching === false; }
+// The word forms a run in hand keeps after another tab changes the setting. Never written back.
+let heldStem = null;
+function effectiveStrict() { return currentMode.strict || (heldStem ?? settings.stemMatching) === false; }
 // Per-challenge lever overrides: a challenge entry may set `noTitle` / `pool` to
 // override the difficulty mode it borrows (e.g. Word Games allows title-word songs,
 // Short n' Sweet draws from the common pool so every round has options). Falls back to
@@ -20484,6 +20486,7 @@ function resetRunState() {
   // A shelf run left any way but leaveBonusGame (a finished one through its charm row) would
   // otherwise go on being read into this run, by the masthead, the All At Once gate and its clock.
   dropBonusRun();
+  heldStem = null;
   // A fork or bank offer left on the page by a run quit at it would cover the next run's first
   // page, and its "never stack two" guard would hang the next fork that run reaches.
   document.querySelectorAll(".chall-path-overlay").forEach((o) => o.remove());
@@ -43183,10 +43186,11 @@ async function init() {
   // Settings changed in another tab, or while this page was put away whole. They are taken on here
   // because this page writes them all back with the next thing it saves, and it saves the typing
   // hints' count on every page. Those counts alone are not worth a repaint. A run in hand keeps the
-  // word forms it was started under, as Settings itself does (settingsOverRun).
+  // word forms it was started under, as Settings itself does (settingsOverRun), but only in memory:
+  // kept in `settings`, they were saved back over the choice made in the other tab.
   const adoptSettings = () => {
     const theirs = loadSettings();
-    if (settingsOverRun()) theirs.stemMatching = settings.stemMatching;
+    heldStem = settingsOverRun() ? heldStem ?? settings.stemMatching : null;
     const shown = (s) => JSON.stringify({ ...s, typingHintsSeen: null });
     const same = shown(theirs) === shown(settings);
     settings = theirs;

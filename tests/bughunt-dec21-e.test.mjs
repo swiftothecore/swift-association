@@ -90,17 +90,18 @@ test('settings changed in another tab are taken on, not written back over by the
   let stored = { theme: 'light', stemMatching: true, typingHintsSeen: { a: 1 } };
   let applied = 0, live = true;
   const box = new Function('window', 'loadSettings', 'settingsOverRun', 'applySettings', '$', 'SETTINGS_KEY',
-    "let settings = loadSettings();\n" + between('  const adoptSettings = () => {', '  // The front page prints the Daily') +
-    "\nreturn { get settings() { return settings; } };")(
+    "let settings = loadSettings(), heldStem = null;\n" + between('  const adoptSettings = () => {', '  // The front page prints the Daily') +
+    "\nreturn { get settings() { return settings; }, get heldStem() { return heldStem; } };")(
     { addEventListener: (type, fn) => { heard[type] = fn; } }, () => ({ ...stored }), () => live, () => { applied++; },
     () => ({ classList: { contains: () => false } }), 'settings');
   stored = { theme: 'dark', stemMatching: false, typingHintsSeen: { a: 1 } };
   heard.storage({ key: 'settings' });
   assert.equal(box.settings.theme, 'dark');
-  assert.equal(box.settings.stemMatching, true, 'a run in hand keeps its word forms');
+  assert.equal(box.heldStem, true, 'a run in hand keeps its word forms');
+  assert.equal(box.settings.stemMatching, false, 'and never writes them back over the other tab');
   assert.equal(applied, 1);
   live = false;
-  stored = { ...stored, stemMatching: true, typingHintsSeen: { a: 9 } };
+  stored = { ...stored, typingHintsSeen: { a: 9 } };
   heard.storage({ key: 'settings' });
   assert.equal(box.settings.typingHintsSeen.a, 9);
   assert.equal(applied, 1, 'the hint counts alone repaint nothing');
