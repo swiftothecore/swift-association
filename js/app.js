@@ -67,7 +67,7 @@ import {
   ENDURANCE_BASE, ENDURANCE_GROWTH, ENDURANCE_RUN_CAP, RANGE_RATIO_XP, RANGE_PER_ALBUM,
   RESOLVE_BASE, RESOLVE_STREAK_CAP,
   MASTERY_REWARDS, MASTERY_REWARD_BY_ID, MASTERY_GATE, MASTERY_MAX_LEVEL, MASTERY_LEVEL_STEP, SKILL_MAX_LEVEL, SKILL_EVEN_LEVEL,
-  CTA_LABELS, PRIDE_BUTTONS, PRIDE_BUTTON_BY_ID, prideStripes,
+  CTA_LABELS, PRIDE_BUTTONS, prideStripes,
   MASTERY_TITLES, MASTERY_TITLE_BY_VALUE, masteryDefaultTitle, MASTERY_ICONS,
   skillXpForLevel, skillLevelFromXp, masteryXpForLevel, masteryLevelFromXp,
   POLAROID_DEVELOP_MS, POLAROID_TOTAL,
@@ -116,8 +116,8 @@ import { albumSleeve, commonNameSize, hasMotif, motifOf, sleeveName } from "./sl
 import { cloudMarkup, cloudFontReady } from "./cloud.js";
 import { buildLineIndex, buildWordFreq, buildSlipPuzzle, readSlipSwaps, slipDealCount, buildNamePuzzle, sungKey,
          buildBlankPuzzle, buildRedactedPuzzle,
-         buildWordIndex, buildOnlyHerePuzzle, onlyHerePoints, onlyCuts, onlyLine, onlyRuns, lineSingsWord, ONLY_HAND,
-         buildChainPuzzle, CHAIN_PICKS, CHAIN_CARDS, CHAIN_PAY, CHAIN_PAGE,
+         buildWordIndex, buildOnlyHerePuzzle, onlyCuts, onlyLine, onlyRuns, lineSingsWord,
+         buildChainPuzzle, CHAIN_PICKS, CHAIN_PAY, CHAIN_PAGE,
          buildRuthlessPuzzle, ruthlessShared, ruthlessPool, ruthlessLens, ruthlessLensAudit, ruthlessGiveUp, ruthlessSnap,
          ruthlessBar, RUTHLESS_LENSES, RUTHLESS_HANDOUT_WORDS,
          buildTrackIndex, buildTrackPuzzle,
@@ -164,15 +164,15 @@ import {
   loadSettings, saveSettings,
   exportData, importData,
   loadChallengeState, saveChallengeState, challengeRecord,
-  loadChallengeTokens, saveChallengeTokens, resetChallenges,
+  loadChallengeTokens, saveChallengeTokens,
   loadAlbumFocus, saveAlbumFocus, albumFocusRecord, recordAlbumFocusRun, resetAlbumFocus,
   loadGuests, saveGuests, guestRecord, recordGuestRun, resetGuests,
-  loadLineupBoard, lineupCardRecord, recordLineupStart, recordLineupRun, resetLineupBoard,
+  lineupCardRecord, recordLineupStart, recordLineupRun, resetLineupBoard,
   loadLineupDeal, saveLineupDeal,
   purgeAdaptive,
   bonusRecord, recordBonusRun, resetBonus, seedBonusSweep,
   ruthlessRecord, recordRuthlessRun, resetRuthless, loadRuthless, saveRuthless,
-  loadTracks, saveTracks, trackRecord, recordTrackRun, resetTracks,
+  loadTracks, saveTracks, recordTrackRun, resetTracks,
   resetRecords, resetStatsAll, resetAchievements, resetTally, resetDaily, clearAllData,
   loadMastery, saveMastery, recordSkillXp, resetMastery, totalSkillLevels, isMasteryUnlocked,
 } from "./storage.js";
@@ -4152,7 +4152,6 @@ function foldShelfBreadth(type) {
 /* ---------- Challenges mode: token wallet + progress mutators ----------
    These run OUTSIDE the per-run fold (called from the page / endChallenge), so the
    challenge achievements they unlock don't violate the run sandbox. */
-function tokenBalance() { return loadChallengeTokens().balance; }
 
 // The token price an unlock would spend, or null when the wallet cannot cover it.
 function unlockPayment(c) {
@@ -4187,13 +4186,14 @@ function unlockChallenge(id) {
 // with no buy left to notice it, and the charm would sit unearned forever. Called from the
 // challenges page render too, so simply looking at the board closes it.
 function checkChallengeBoardCharms() {
-  if (CHALLENGES.every((ch) => challengeUnlocked(ch.id))) unlock("unlock-every-challenge");
+  const board = loadChallengeState();   // read once: every record below comes off the same save
+  if (CHALLENGES.every((ch) => challengeUnlocked(ch.id, challengeRecord(ch.id, board)))) unlock("unlock-every-challenge");
   // The defeat milestones are read off the board too, not only at a first-time defeat: after
   // a void of Achievements every defeat is already on the board, and nothing left to beat would
   // ever award them again (and "earn every other charm" with them).
-  if (CHALLENGES.some((ch) => challengeRecord(ch.id).defeated)) unlock("defeat-first-challenge");
-  if (CHALLENGES.every((ch) => challengeRecord(ch.id).defeated)) unlock("defeat-every-challenge");
-  const beaten = DARK_SIDE_IDS.filter((k) => challengeRecord(k).darkDefeated).length;
+  if (CHALLENGES.some((ch) => challengeRecord(ch.id, board).defeated)) unlock("defeat-first-challenge");
+  if (CHALLENGES.every((ch) => challengeRecord(ch.id, board).defeated)) unlock("defeat-every-challenge");
+  const beaten = DARK_SIDE_IDS.filter((k) => challengeRecord(k, board).darkDefeated).length;
   if (beaten >= 1) unlock("beat-first-dark-side");
   if (beaten >= DARK_SIDE_MILESTONE) unlock("beat-5-dark-sides");
   if (DARK_SIDE_IDS.length && beaten >= DARK_SIDE_IDS.length) unlock("beat-every-dark-side");
@@ -4312,8 +4312,10 @@ function markChallengeDefeated(id, score, dark, lower, clean) {
   // that reward, and the jet seal and tick past them reward winning the top side clean. The
   // "every dark side" charm counts DARK_SIDE_IDS rather than a fixed total, so it re-targets
   // itself as more dark sides get authored.
+  // Read back rather than taken from `st`, so a save the browser refused is not counted.
+  const board = loadChallengeState();
   if (firstTime && dark) {
-    const beaten = DARK_SIDE_IDS.filter((k) => challengeRecord(k).darkDefeated).length;
+    const beaten = DARK_SIDE_IDS.filter((k) => challengeRecord(k, board).darkDefeated).length;
     unlock("beat-first-dark-side");
     if (beaten >= DARK_SIDE_MILESTONE) unlock("beat-5-dark-sides");
     if (DARK_SIDE_IDS.length && beaten >= DARK_SIDE_IDS.length) unlock("beat-every-dark-side");
@@ -4323,7 +4325,7 @@ function markChallengeDefeated(id, score, dark, lower, clean) {
     wallet.balance += 1;                              // the self-feeding reward
     saveChallengeTokens(wallet);
     unlock("defeat-first-challenge");                             // first challenge ever defeated
-    if (CHALLENGES.every((ch) => challengeRecord(ch.id).defeated)) unlock("defeat-every-challenge");
+    if (CHALLENGES.every((ch) => challengeRecord(ch.id, board).defeated)) unlock("defeat-every-challenge");
   }
   return firstTime;
 }
@@ -6514,7 +6516,8 @@ function bSidesHTML() {
   if (vm.bestVerseBonus > 0 && !statsSealedDailyDates().length) fields.push(["verse bonus", `+${vm.bestVerseBonus}`, "in one game"]);
   // Counted off DARK_SIDE_IDS, so the "of N" re-targets itself as more dark sides are authored,
   // and read from the dark fields alone: a base win says nothing about the dark side.
-  const darkBeaten = DARK_SIDE_IDS.filter((k) => challengeRecord(k).darkDefeated).length;
+  const board = loadChallengeState();
+  const darkBeaten = DARK_SIDE_IDS.filter((k) => challengeRecord(k, board).darkDefeated).length;
   if (darkBeaten > 0) fields.push(["dark sides", `${darkBeaten}<small> of ${DARK_SIDE_IDS.length}</small>`, "beaten"]);
   tracks += fields.length;
   if (fields.length) parts.push(`<div class="rec-bs-fields">${fields.map(([label, value, note]) =>
@@ -15792,7 +15795,7 @@ function guestCounts(cat) {
 // is readable, so a narrow page gets MORE rails rather than smaller passes. The count comes
 // from the notebook card's real content width (NOT the window: the card is narrower than the
 // viewport, and its left margin gutter is wide), so it stays right at any page width.
-const GUEST_PASS_W = 128, GUEST_PASS_MIN = 100, GUEST_RAIL_GAP = 14;
+const GUEST_PASS_MIN = 100, GUEST_RAIL_GAP = 14;
 function guestRailWidth() {
   const el = $("guestBody");
   if (el && el.clientWidth) return el.clientWidth;
@@ -26147,9 +26150,10 @@ function turnPageSheet(card, fill, done, options = {}) {
 // device: the turn clones the whole page into a 3D-rotated layer, and a phone has to
 // re-rasterise every SVG filter and blend inside it each frame, which stuttered badly.
 function pageTurnAnimated() {
-  return !motionReduced() && !animInstant() && settings.pageTurn && !pageTurnTooHeavy();
+  return !motionReduced() && !animInstant() && settings.pageTurn && !touchFirst();
 }
-function pageTurnTooHeavy() {
+// A touch-first device: a phone or a tablet, rather than a window with a mouse.
+function touchFirst() {
   return !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
 }
 
@@ -34862,7 +34866,7 @@ function renderSettingsBody() {
       setChoiceHTML("animSpeed", "Animation speed", "", [{ val: "normal", label: "Normal" }, { val: "fast", label: "Fast" }, { val: "instant", label: "Instant" }]) +
       setChecklistHTML([
         // No row on a touch device, where the turn never plays and the switch would do nothing.
-        ...(pageTurnTooHeavy() ? [] : [setCheckHTML("pageTurn", "Page turn", "the paper flip between rounds")]),
+        ...(touchFirst() ? [] : [setCheckHTML("pageTurn", "Page turn", "the paper flip between rounds")]),
         setCheckHTML("penCircle", "Pen-circle confirm", "marks your pick before the verdict"),
         setCheckHTML("sparkles", "Sparkles", "a burst on a correct answer, and a few when you finish typing a real lyric line"),
         setCheckHTML("timerTension", "Timer tension", "vignette, tremor and the countdown tick as the clock runs low"),
@@ -35528,9 +35532,7 @@ function runPauseHasStakes() {
 // mouse it is a choice, and a frozen clock turns that choice into a free window for looking the
 // word up in another tab, so on desktop the clock simply keeps running while they are gone.
 // Every clock is deadline-based, so a throttled background tab still runs out on time.
-function pausesWhenAway() {
-  return !!(window.matchMedia && window.matchMedia("(pointer: coarse)").matches);
-}
+const pausesWhenAway = touchFirst;
 // A page on its way out hears pagehide first and is told it is hidden AFTERWARDS. By then the run
 // has been banked and the Daily handed back, and stamping it a second time took the day again for a
 // page that no longer existed: a refresh mid-page met "already open" for the next two minutes.

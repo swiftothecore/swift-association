@@ -25,8 +25,8 @@ import { beadPreviewSVG } from "./bracelet.js";
 import { hangTrinket, trinketHoleY } from "./trinkets.js";
 import { stickerArt } from "./stickers.js";
 import { ctaSketch } from "./ctasketch.js";
+import { escapeValue as esc } from "./util.js";
 
-const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const T = MASTERY_TILE_MARKS;
 const ofKind = (k) => MASTERY_REWARDS.filter((r) => r.kind === k);
 // A fixed wobble per seed, so nothing reshuffles when the page redraws.

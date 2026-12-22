@@ -7,6 +7,13 @@ export function escapeHtml(s) {
   return s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 }
 
+// The same escaping for a value that may be missing or not a string: nothing prints as nothing.
+export const escapeValue = (s) => escapeHtml(String(s ?? ""));
+// Tags only, for SVG text, where a quote needs no escaping.
+export function escapeTags(s) {
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
 export function prefersReducedMotion() {
   return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 }

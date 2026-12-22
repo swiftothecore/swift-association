@@ -2500,7 +2500,7 @@
      pulls in again on the right with its brake lights lit. */
   .play-cta[data-startbtn="anv-red-tv"] { --cta-fill:#f1cdb0; --cta-text:#2e0c13; --cta-hover-text:#2e0c13;
     --up-hill:#d4a39a; --up-verge:#8a4a34; --up-road:#4a2126; --up-dash:#f1cdb0; --up-trunk:#3b1d19; --up-birch:#f4ece0;
-    --up-car:#7a1b2a; --up-car-dark:#4d0f19; --up-glass:#f6e3d2; --up-chrome:#efe6da; --up-tyre:#231012; --up-beam:#fff1b8;
+    --up-car:#7a1b2a; --up-car-dark:#4d0f19; --up-glass:#f6e3d2; --up-chrome:#efe6da; --up-tyre:#231012;
     --up-t1:#8a2230; --up-t1s:#5e1420; --up-t2:#b9482f; --up-t2s:#8a2f1f; --up-t3:#d98c35; --up-t3s:#aa6420; --up-t4:#e4b24c; --up-t4s:#b88427; --up-pine:#3d3a2a;
     --cta-art:linear-gradient(180deg, #e7ae9a 0%, #f0c7ad 42%, #f7e0c6 78%);
     background-image:linear-gradient(168deg, #ffffff2a 0%, #ffffff00 46%, #0000001a 100%), var(--cta-art); }
@@ -2763,13 +2763,13 @@
      length of the tree, the net springs apart behind them, the boughs relax open, a few needles
      come down and the tag swings once. */
   .play-cta[data-startbtn="anv-christmas"] { --cta-fill:#1f3b29; --cta-text:#2b2722; --cta-hover-text:#2b2722;
-    --nt-deep:#11251a; --nt-mat:#1a3726; --nt-dim:#244a33; --nt-dim-tip:#33603f; --nt-lo:#2f5f40; --nt-lo-tip:#4a7d4f; --nt-hi:#41794f; --nt-hi-tip:#6b9e62;
+    --nt-mat:#1a3726; --nt-dim:#244a33; --nt-dim-tip:#33603f; --nt-lo:#2f5f40; --nt-lo-tip:#4a7d4f; --nt-hi:#41794f; --nt-hi-tip:#6b9e62;
     --nt-silver:#9ab8a6; --nt-twig:#4b4a30; --nt-glow:#d6f0c0;
     --nt-twine:#c8412c; --nt-twine-hi:#f39a78; --nt-twine-lo:#4b1209;
     --cta-art:linear-gradient(180deg, #1b3826 0%, #122a1b 58%, #0b1d12 100%);
     background-image:linear-gradient(168deg, #ffffff12 0%, #ffffff00 46%, #0000002e 100%), var(--cta-art); }
   :root[data-theme="dark"] .play-cta[data-startbtn="anv-christmas"] { --cta-fill:#0e1e14;
-    --nt-deep:#0b1b11; --nt-mat:#132a1c; --nt-dim:#1b3826; --nt-dim-tip:#264b31; --nt-lo:#244a32; --nt-lo-tip:#3a6240; --nt-hi:#33603f; --nt-hi-tip:#557f4f;
+    --nt-mat:#132a1c; --nt-dim:#1b3826; --nt-dim-tip:#264b31; --nt-lo:#244a32; --nt-lo-tip:#3a6240; --nt-hi:#33603f; --nt-hi-tip:#557f4f;
     --nt-silver:#7f998b; --nt-twig:#3a3a26; --nt-glow:#a9c99a;
     --nt-twine:#a83524; --nt-twine-hi:#d27f62; --nt-twine-lo:#330b05;
     --cta-art:linear-gradient(180deg, #132a1c 0%, #0d2015 58%, #08150d 100%);
@@ -3822,8 +3822,6 @@
     --tab-pencil: color-mix(in srgb, var(--ink) 18%, var(--paper));
     --tab-wash: var(--highlighter);
     --tab-edge: color-mix(in srgb, var(--ink) 32%, var(--paper));
-    /* The divider sheet: the tab and its page are one piece of paper in one ink. */
-    --tab-sheet: color-mix(in srgb, var(--tab-wash) 62%, transparent);
     --tab-rim: color-mix(in srgb, var(--tab-edge) 78%, var(--paper));
     /* A faint paper grain laid over every gradient wash, so a blend reads as ink soaked into
        the stock rather than a screen fill. */
@@ -6644,7 +6642,6 @@
   /* The neutral verdict: neither the good banner's gold nor the bad one's red, because a
      passed page was neither. */
   .banner.pass { color: var(--ink-soft); opacity: 0.82; }
-  .bg-feedback.pass { --bg-fb: var(--ink-soft); }
 
   .bg-nash-row, .bg-nash-pass { --nash-ink: #9c4a22; --nash-wash: rgba(156, 74, 34, 0.08); }
   :root[data-theme="dark"] :is(.bg-nash-row, .bg-nash-pass) { --nash-ink: #d0804f; --nash-wash: rgba(208, 128, 79, 0.1); }
@@ -6786,11 +6783,6 @@
   .bg-pen.is-answer .bg-pen-slip { border-color: var(--pen-ink); }
   .bg-pen.is-answer .bg-pen-hand { color: var(--pen-ink); }
   .bg-pen.is-answer .bg-pen-word { color: var(--pen-ink); font-weight: 700; }
-  /* GHOSTED, NOT EMPTIED. The pens that were not picked up fade almost out rather than
-     vanishing: an empty card with no object on it reads as a rendering fault, where a faint
-     pen reads as the answer it wasn't. It is also why nothing is crossed through — the inked
-     card is right beside it, and two marks competing on one row is noise. */
-  .bg-pen.is-blank .bg-pen-ink { opacity: 0.2; }
   .bg-pen.is-missed { opacity: 0.55; }
   .bg-pen:disabled { cursor: default; }
   .bg-pen:disabled:not(.is-answer):not(.is-missed) { opacity: 0.6; }
@@ -9572,11 +9564,6 @@
   .chall-curtain-sub {
     font-family: var(--type); font-size: calc(12.5px + var(--text-size-adjust)); line-height: 1.5;
     color: var(--ink-soft); max-width: 340px; margin: 14px auto 0;
-  }
-  /* The "to beat it" win condition under a challenge's round-1 intro. */
-  .chall-curtain-win {
-    display: block; margin-top: 9px; font-style: italic;
-    color: var(--ink); opacity: 0.82;
   }
   /* The terms of the run, off the challenge's own blurb: the clock, the suggestions, the word
      pool, the title rule. Ruled off above and below like a clause pasted into the page, and
@@ -16688,15 +16675,10 @@
   }
 
   /* ===== Mastery screen ===== */
-  .mastery-page { --m-accent: 168, 87, 122; --m-accent-deep: 104, 36, 68; --m-gold: 199, 149, 31; --m-red: 178, 58, 58; --m-goldink: 150, 105, 20; }
-  /* --m-accent-deep is the "worn" rose, and worn has to stay the LOUDER of the two states.
-     On the light page that means going deeper than the rose; on the dark page deeper is the
-     way to disappear, so it inverts and goes brighter instead. Same job, opposite direction. */
-  /* The rose itself needed the same move and did not get it in the earlier pass, which is why
-     every count, tag and medal state on this page sat at 2.7-3.0:1. Lifted to 4.6:1, matching
-     the 4.25:1 the light rose has on cream, and deliberately left well under deep's 7.5 so the
-     "worn" state stays the louder of the two in both themes. */
-  :root[data-theme="dark"] .mastery-page { --m-accent: 201, 112, 155; --m-accent-deep: 240, 156, 196; }
+  .mastery-page { --m-accent: 168, 87, 122; }
+  /* Lifted at night, or every count, tag and medal state on this page sits at 2.7-3.0:1. This
+     is 4.6:1, matching the 4.25:1 the light rose has on cream. */
+  :root[data-theme="dark"] .mastery-page { --m-accent: 201, 112, 155; }
   /* The five skill inks at night. config.js says outright that each tint is "drawn from the era
      palette", so each one here is simply that era's DARK accent — midnight, red, lover,
      lavender. Nothing is hand-picked, which is the point: a stamp card cannot drift away from
@@ -17130,7 +17112,6 @@
     background: var(--ow2); border: 1.6px solid var(--ink); }
   .pf-band b { font-family: var(--hand); font-size: 16px; line-height: 1; color: var(--ink); }
   .pf-band i { font-style: normal; font-family: var(--type); font-size: 8.5px; letter-spacing: .04em; color: var(--ink-soft); }
-  .pf-stamp { right: 0; bottom: 6px; width: 86px; height: 86px; }
 
   /* ================= TRINKETS: two safety pins ================= */
   /* The pins are one drawing held to a pin's length, so a one-column page does not blow it up;
@@ -17190,7 +17171,6 @@
   .cs-rule { stroke: rgba(43, 39, 34, .25); stroke-width: 1; fill: none; }
   .cs-window { fill: #2a1f1c; stroke: #2b2722; stroke-width: 1.4; }
   .cs-pack { fill: #5b3a25; stroke: #3a2416; stroke-width: 1; }
-  .cs-film { fill: none; stroke: #5b3a25; stroke-width: 1.4; }
   .cs-hub-o { fill: #fbf8ef; stroke: #2b2722; stroke-width: 1.3; }
   .cs-hub-i { fill: #2a1f1c; stroke: #2b2722; stroke-width: 1; }
   .cs-hub rect { fill: #fbf8ef; }
@@ -17205,7 +17185,6 @@
   .cs-tg { width: 17px; height: 12px; display: block; }
   .cs-tg rect, .cs-tg circle { fill: none; stroke: #8a3b2f; stroke-width: 1.4; }
   .cs-tapes i { margin-left: 4px; font-style: normal; font-family: var(--type); font-weight: 700; font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: #8a3b2f; }
-  .cs-stamp { right: 4%; top: 25%; width: 74px; height: 74px; }
   .cs-seal { position: absolute; left: -5%; right: -5%; top: 47%; z-index: 7; display: flex; align-items: center; justify-content: center; gap: 10px; height: 28px;
     transform: rotate(-9deg); background: #f3e6b4; border-top: 1.4px solid var(--ink); border-bottom: 1.4px solid var(--ink);
     background-image: repeating-linear-gradient(-45deg, transparent 0 7px, rgba(168, 50, 46, .13) 7px 9px); }
@@ -17342,8 +17321,6 @@
   .ss-glass span { font-family: var(--type); font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); background: var(--mpp-card); padding: 2px 8px; border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); }
   .ss.open .ss-glass { display: none; }
   .ss.open .ss-glass span { display: none; }
-  .ss-stamp { right: -14px; bottom: 34px; width: 80px; height: 80px; }
-  .ss.shut .ss-stamp { bottom: auto; top: 46%; right: 50%; transform: translate(50%, -50%); }
 
   /* ================= SECRET HINTS: the diary ================= */
   .dy { position: relative; }
@@ -17576,11 +17553,6 @@
     font-family: var(--type); font-size: calc(9px + var(--text-size-adjust)); letter-spacing: 0.9px; text-transform: uppercase; color: var(--ink-soft); }
   .sr-mrow span { white-space: nowrap; }
   .sr-mrow .ms-bar { flex: 1; min-width: 40px; max-width: none; height: 6px; margin: 0; }
-  .sr-mastery { max-width: 320px; margin: 14px auto 0; }
-  .sr-mtop { display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
-    font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-soft); }
-  .sr-mtop span:first-child { font-family: var(--hand); font-weight: 700; font-size: calc(15px + var(--text-size-adjust)); letter-spacing: 0; text-transform: none; color: var(--ink); }
-  .sr-mastery.locked .sr-mtop span:first-child { color: var(--ink-soft); }
   .sr-mbar { margin-top: 6px; }
 
   /* ---- The Mastery moment on the results card (unlock / level-up): the passport in the hand,
@@ -18554,19 +18526,6 @@
     #settingsBody .set-control { flex: 1 1 auto; width: 100%; justify-content: flex-start; }
     #settingsBody .set-choice { justify-content: flex-start; }
   }
-
-  /* on/off toggle — an inked switch */
-  .set-toggle {
-    position: relative; width: 46px; height: 25px; border-radius: 13px;
-    border: 1.5px solid var(--ink-soft); background: var(--paper-edge); cursor: pointer; padding: 0;
-  }
-  .set-toggle::after {
-    content: ""; position: absolute; top: 1.5px; left: 1.5px; width: 19px; height: 19px;
-    border-radius: 50%; background: var(--ink-soft); transition: transform 0.16s ease, background 0.16s;
-  }
-  .set-toggle[aria-pressed="true"] { background: var(--highlighter); border-color: var(--ink); }
-  .set-toggle[aria-pressed="true"]::after { transform: translateX(21px); background: var(--ink); }
-  body[data-reduce-motion="on"] .set-toggle::after { transition: none; }
 
   /* ---------- The checklist: a run of plain on/off settings ----------
      A column of switches gives eight equal decisions eight full-height rows and no

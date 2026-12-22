@@ -15,6 +15,7 @@
 // text silently falls back to a system font in the exported PNG.
 
 import { TAPE_PRINTS } from "./tapeprints.js";
+import { escapeTags as esc } from "./util.js";
 
 const FONT_FILES = [
   { family: "Caveat",        weight: "400 700", style: "normal", file: "fonts/caveat-latin.woff2" },
@@ -49,9 +50,7 @@ export function fontFaceCss() {
   return fontCssPromise;
 }
 
-export function esc(s) {
-  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
+export { esc };
 
 // Trim a string until it fits `maxW` in `font`, appending an ellipsis. Measured rather
 // than counted: a card sets song titles in Caveat, where "Illicit Affairs" and "WWWWWWW"

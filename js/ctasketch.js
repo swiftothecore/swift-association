@@ -18,9 +18,9 @@
    would be without its 280px minimum. Courier Prime is monospaced at 0.6em an advance, which is
    what lets the width be worked out here without measuring the type on a canvas. */
 import { CTA_MARKS } from "./config.js";
+import { escapeValue as esc } from "./util.js";
 
 const f = (v) => +v.toFixed(2);
-const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 // mulberry32: a fixed sequence per seed
 const rng = (seed) => () => {
   seed |= 0; seed = seed + 0x6D2B79F5 | 0;

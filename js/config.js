@@ -6,7 +6,6 @@ export const TOTAL_ROUNDS = 13;
 // which keeps a fake serial off the card during development.
 export const LAUNCH_DATE = null;    // set to "YYYY-MM-DD" on the day it goes public
 export const SERIAL_DIGITS = 4;     // "No. 0001"
-export const ROUND_SECONDS = 10;
 
 /* ---------- The streak mark and its glitter ----------
    A run's correct-in-a-row count, penciled small in the notebook's outer margin below the

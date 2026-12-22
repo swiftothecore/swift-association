@@ -288,9 +288,6 @@ export function loadChallengeTokens() {
 export function saveChallengeTokens(o) {
   try { localStorage.setItem(CHALLENGE_TOKENS_KEY, JSON.stringify(o)); } catch (e) { /* ignore */ }
 }
-export function resetChallenges() {
-  try { localStorage.removeItem(CHALLENGES_KEY); localStorage.removeItem(CHALLENGE_TOKENS_KEY); } catch (e) { /* ignore */ }
-}
 
 /* ---------- Album Focus board (sandboxed, like challenges) ----------
    { [album]: { best, bestDiff, beaten, beatenDiff, perfected, perfectedDiff, diffs } }

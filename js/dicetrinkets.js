@@ -399,4 +399,3 @@ export function dayTrinket(slug) {
   if (!d) return null;
   return made[slug] ||= { at: d[0], svg: d[1]() };
 }
-export const DAY_TRINKET_SLUGS = Object.keys(DRAW);

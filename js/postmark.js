@@ -25,8 +25,9 @@
    past both window edges. CSS translates it one wavelength every two seconds, so the loop
    has no seam and the ring and lettering never move. */
 
+import { escapeValue as esc } from "./util.js";
+
 const f = (v) => +v.toFixed(2);
-const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 // mulberry32: a fixed sequence per seed, so the cancel lines never re-wave between visits
 const rng = (seed) => () => {
   seed |= 0; seed = seed + 0x6D2B79F5 | 0;

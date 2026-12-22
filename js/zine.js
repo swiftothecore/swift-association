@@ -38,6 +38,7 @@
      neither index.html's defs nor the page's custom properties. Everything a cover needs is
      inside its own <svg>, and every colour is a literal. Fonts are named literally too
      ("Caveat"), because that is the family the card embeds. */
+import { escapeTags as esc } from "./util.js";
 
 /* ---------- the torn-paper workshop ----------
    Everything down to `grain` is EXPORTED, because the bonus shelf is no longer the only
@@ -740,10 +741,6 @@ const LABELS = {
   "ruthless-game":  { x: 12, y: 16,  w: 96, h: 23, rot: -1.8 },
 };
 const BLANK_LABEL = { x: 16, y: 28, w: 88, h: 20, rot: -1, fill: "#cdb489", ink: "rgba(52,42,30,0.68)" };
-
-function esc(s) {
-  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
 
 // A seed from the id, so a cover's raggedness is tied to the game rather than to where it
 // happens to sit in the roster.

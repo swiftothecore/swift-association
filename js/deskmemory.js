@@ -144,7 +144,3 @@ export function rememberDesk({ fresh = {}, undated = {} } = {}) {
   try { localStorage.removeItem(boot.KEY); } catch (e) {}
   return "too big";
 }
-
-export function forgetDesk() {
-  try { localStorage.removeItem(window.__deskBoot?.KEY || "swiftSongAssociation.deskMemory"); } catch (e) {}
-}
