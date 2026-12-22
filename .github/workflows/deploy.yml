@@ -1,0 +1,55 @@
+# Publishes the site with its comments stripped. Runs on a push to main and never writes to the
+# repo: the stripped copy goes straight to GitHub Pages. If any step fails, the site that is
+# already up stays up.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deploy at a time. A newer push waits for the one running and replaces any still in line.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Install the build tools
+        working-directory: .github/build
+        run: npm ci --ignore-scripts
+      - name: Test the stripper
+        run: node --test .github/build/strip.test.mjs
+      - name: Strip the comments
+        run: node .github/build/strip.mjs _site
+      - name: Open the stripped site and play a page
+        run: node .github/build/smoke.mjs _site
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

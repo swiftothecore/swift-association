@@ -1,0 +1,16 @@
+{
+  "name": "site-build",
+  "private": true,
+  "type": "module",
+  "description": "Strips comments from the published copy of the site. Nothing here ships, and nothing here is needed to run the game locally.",
+  "scripts": {
+    "build": "node strip.mjs",
+    "smoke": "node smoke.mjs"
+  },
+  "dependencies": {
+    "@csstools/css-tokenizer": "4.0.3",
+    "acorn": "8.19.2",
+    "parse5": "8.1.1",
+    "playwright-core": "1.66.1"
+  }
+}

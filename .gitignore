@@ -24,3 +24,7 @@ readme/hero.png
 # Logs and temp
 *.log
 Thumbs.db
+
+# The published copy of the site and the tools that make it (.github/build)
+_site/
+node_modules/
