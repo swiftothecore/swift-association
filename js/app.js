@@ -4046,6 +4046,13 @@ const HIDDEN_ACH_IDS = [
   "answer-begin-again-for-wednesday-on-a-wednesday", "answer-only-me-for-friday-on-a-friday-night",
   "submit-the-man-for-karma", "submit-speak-now-for-wedding", "submit-lwymmd-for-grave",
   "submit-wrong-song-from-same-titled-albums-record",
+  // Three that shipped without being listed: an off-limits title, Insurance lost on page one with
+  // every shield in hand, and a Ruthless page taken just after the song sings its own name.
+  "submit-title-answer-off-limits", "lose-insurance-page-1-shields-unspent",
+  "name-ruthless-page-just-after-its-title-appears",
+  /* DELIBERATELY ABSENT: The Quiet One and Hands Of Fate. Both are worn, not found, and
+     what they wear comes off the Mastery ladder, so listing them would put a levelling grind
+     in front of a capstone about noticing things. */
   /* DELIBERATELY ABSENT: The Thousandth Cup. It is masked like the rest, but its price is a
      thousand taps on a coffee cup, and folding that into "earn every hidden charm" would put
      an afternoon of clicking between the player and a capstone that is supposed to be about
@@ -16370,7 +16377,7 @@ function renderLineupDetail() {
   const tabs = difficultyTabs(GUEST_DIFFS, guestSelectedDiff);
   el.innerHTML =
     `<div class="chall-detail guest-detail">` +
-    `<div class="guest-detail-head" style="--g-pen:#6b5324">` +
+    `<div class="guest-detail-head" style="--g-pen:#6b5324;--g-pen-night:#d8bd7e">` +
       `<span class="guest-detail-name">The Lineup</span>` +
       `<span class="guest-detail-nums">${shelf.length} catalogues · ${TOTAL_ROUNDS} pages · one strand</span>` +
     `</div>` +
@@ -16466,7 +16473,7 @@ function renderGuestDetail(id) {
       (diffBest != null ? `best ${diffBest}/${TOTAL_ROUNDS}` : "not played yet");
     $("guestDetailBody").innerHTML =
       `<div class="chall-detail guest-detail">` +
-      `<div class="guest-detail-head" style="--g-pen:${g.ink.pen}">` +
+      `<div class="guest-detail-head" style="--g-pen:${g.ink.pen};--g-pen-night:${g.stampNight || g.ink.accent}">` +
         `<span class="guest-detail-name">${escapeHtml(g.name)}</span>${stamp}` +
         `<span class="guest-detail-nums">${counts.songs} songs · ${counts.records} records · ${counts.words} words</span>` +
       `</div>` +
