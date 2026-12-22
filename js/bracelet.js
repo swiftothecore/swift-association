@@ -105,6 +105,12 @@ export function braceletFinish(result, i, opts = {}) {
   return "empty";
 }
 
+// What hangs from a page's bead. The earned ones win: a devil for a caught fake (Impostor), a
+// horseshoe for a page won at stake, a stopwatch for a Ruthless page named inside its lens's snap
+// window, the reserved pen-nib for any sung page. The strand stays one bead per page whatever a
+// bet paid; the trinket is how a high-stakes page shows what it was worth. Otherwise it is
+// opts.trinket, the Mastery-chosen id (default "star"), where "random" gives every bead its own,
+// shuffled per run by opts.trinketSeed.
 export function braceletTrinketId(i, opts = {}) {
   if (opts.sealed) return null;
   const tier = (opts.verseTiers || [])[i];
@@ -966,37 +972,14 @@ function buildSingleRowBraceletSVG(results, activeRound, freshIndex, albums, opt
   // (see beadTints in app.js). A literal colour, never a token: the keepsake PNG rasterises
   // this markup outside the page's own CSS, so a var() here would export as black.
   const tints = (opts && opts.beadTints) || [];
-  // per-round flags: was a hint taken that round? the bead is strung sanded rather than glossy.
-  const hinted = (opts && opts.hinted) || [];
-  // per-round recall tier ("good"/"perfect"/"verse"): all three hang the reserved pen-nib
-  // trinket, because the nib's meaning is that the page was sung rather than named. A
-  // word-perfect one is additionally strung as a pearl, which is the narrower second step.
-  const verseTiers = (opts && opts.verseTiers) || [];
-  // per-round flag (Impostor challenge): this bead flagged a fake, so it dangles a devil.
-  const impostorCaught = (opts && opts.impostorCaught) || [];
-  // per-round flag (the risk challenges): this bead was won at stake, so it dangles a
-  // horseshoe. The strand stays one bead per page whatever a bet paid — the trinket is how
-  // a high-stakes page shows what it was worth.
-  const riskWon = (opts && opts.riskWon) || [];
   // per-round flag (Insurance): the uninsured miss that ended the run — this page's bead is
   // a skull rather than a frosted spacer. At most one page a run ever carries it.
   const skullMiss = (opts && opts.skullMiss) || [];
   // Insurance: the pages a shield took the miss for (see braceletFinish "shielded").
   const shieldSaved = (opts && opts.shieldSaved) || [];
-  // per-round flag (Ruthless): this page was named inside its lens's snap window, so it dangles
-  // a stopwatch.
-  const snapPage = (opts && opts.snapPage) || [];
   // compact: the in-run strip, where gameplay has to stay visually dominant. Same beads,
   // charms tucked up close, no tie beads yet.
   const compact = !!(opts && opts.compact);
-  // opts.trinket: the Mastery-chosen dangling trinket id (see TRINKETS); default "star". The
-  // special value "random" gives every bead its own trinket instead of the whole strand
-  // wearing one, shuffled per run by opts.trinketSeed. Either way this only supplies a bead's
-  // DEFAULT trinket: the earned overrides below (nib, devil, horseshoe, stopwatch) still win.
-  const wantRandom = !!(opts && opts.trinket === "random");
-  const trinketSeed = (opts && opts.trinketSeed) || 0;
-  const pickedTrinket = trinketOf(opts && opts.trinket);
-  const defaultTrinket = wantRandom ? (i) => randomTrinketForBead(trinketSeed, i) : () => pickedTrinket;
 
   const u = "br" + (++BR_UID);
   const W = 520, X0 = 46, XEND = 494;
@@ -1078,15 +1061,10 @@ function buildSingleRowBraceletSVG(results, activeRound, freshIndex, albums, opt
     if (i && (answered != null || i + 1 === activeRound)) discs += heishi(u, gx, yAt(gx), sc, jitter(i, 2, 10));
 
     if (answered === true) {
-      const tier = verseTiers[i];
-      const finish = tier === "perfect" ? "pearl" : hinted[i] ? "matte" : "gloss";
+      const finish = braceletFinish(true, i, opts);
       const fresh = i === freshIndex;
       const delay = fresh ? "" : ` style="animation-delay:${(-(i * 0.9) % 5.5).toFixed(2)}s"`;
-      // Sung pages always hang the reserved pen-nib; otherwise the player's chosen trinket
-      // (default star), hung on the cord by trinketDangle.
-      const isNib = NIB_TIERS.has(tier);
-      const id = impostorCaught[i] ? "devil" : riskWon[i] ? "horseshoe"
-        : snapPage[i] ? "stopwatch" : (isNib ? "nib" : defaultTrinket(i));
+      const id = braceletTrinketId(i, opts);   // hung on the cord by trinketDangle
       const drop = (compact ? 18 : 32) * Math.max(sc, 0.55) + (i % 2 ? 8 * sc : 0);
       const cr = Math.max(4.4, (compact ? 7 : 10.2) * Math.max(sc, 0.62));
       const hy = y + 14 * sc;

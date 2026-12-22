@@ -388,6 +388,9 @@ function passesPosition(line, range) {
 }
 
 function regexTermRanges(line, term) {
+  // Asked first because matchAll copies the regex, and most lines hold no match at all.
+  term.rangeRx.lastIndex = 0;
+  if (!term.rangeRx.test(line)) return [];
   term.rangeRx.lastIndex = 0;
   return [...line.matchAll(term.rangeRx)].map((m) => ({ start: m.index, len: m[0].length, score: 1 }));
 }

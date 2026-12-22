@@ -38,7 +38,7 @@
      neither index.html's defs nor the page's custom properties. Everything a cover needs is
      inside its own <svg>, and every colour is a literal. Fonts are named literally too
      ("Caveat"), because that is the family the card embeds. */
-import { escapeTags as esc } from "./util.js";
+import { escapeTags as esc, fnv1a } from "./util.js";
 
 /* ---------- the torn-paper workshop ----------
    Everything down to `grain` is EXPORTED, because the bonus shelf is no longer the only
@@ -744,11 +744,7 @@ const BLANK_LABEL = { x: 16, y: 28, w: 88, h: 20, rot: -1, fill: "#cdb489", ink:
 
 // A seed from the id, so a cover's raggedness is tied to the game rather than to where it
 // happens to sit in the roster.
-export function seedOf(id) {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 0x01000193); }
-  return h >>> 0;
-}
+export const seedOf = fnv1a;
 
 /* The paper the collage is pasted onto. Bone unless a cover says otherwise: Redacted wants
    a darker manila so the cream sheet on top of it reads as a separate sheet rather than as

@@ -59,6 +59,7 @@
  */
 
 import { SNOW_LINES } from "./snowlines.js";
+import { fnv1a, mulberry32 } from "./util.js";
 
 const BAKED = [".di-glasses", ".di-calendar", ".di-mug", ".di-floss", ".di-cassette"];
 // how deep the snow is on each kind of thing by the 31st, in page pixels
@@ -71,16 +72,7 @@ const SCALE = { ".di-calendar": 1.2, print: 2, card: 2.5, bead: 1, button: 1.5 }
 const STEP = 0.5;   // px between the points of an outline that is worked out, not traced
 const BEAD_FACE = 10.8;   // the letter bead's face in its own units: #bdDisc's radius and half its rim line
 
-function rng(seed) {
-  let h = 2166136261;
-  for (const c of String(seed)) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
-  return () => {
-    h = (h + 0x6D2B79F5) | 0;
-    let t = Math.imul(h ^ (h >>> 15), 1 | h);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
+const rng = (seed) => mulberry32(fnv1a(String(seed)));
 const LATTICES = new Map();   // the lumps never change, so a re-lay keeps them
 function noise1(seed) {
   let lat = LATTICES.get(seed);
@@ -627,15 +619,14 @@ export function laySnowCaps(day, { settle = [], lines = SNOW_LINES, doc = docume
     const ctx = cv.getContext("2d");
     ctx.setTransform(res, 0, 0, res, -j.box.left * res, -j.box.top * res);
     for (const seg of j.segs) {
-      const capPath = lunePath;
       // lifted a hair off what it sits on: its own shape a pixel lower in shadow (a plain
       // offset fill, because a canvas shadowBlur is the slow part of a canvas)
-      ctx.save(); ctx.translate(0.3, 1.1); capPath(ctx, seg);
+      ctx.save(); ctx.translate(0.3, 1.1); lunePath(ctx, seg);
       ctx.fillStyle = "rgba(40,52,70,0.22)"; ctx.fill(); ctx.restore();
-      capPath(ctx, seg);
+      lunePath(ctx, seg);
       ctx.fillStyle = SNOW; ctx.fill();
       // the underside in cool shade, the crown edged
-      ctx.save(); capPath(ctx, seg); ctx.clip();
+      ctx.save(); lunePath(ctx, seg); ctx.clip();
       const deep = seg.reduce((m, s) => Math.max(m, s.d), 0);
       for (const [wd, a] of [[Math.min(6, deep * 0.8), 0.22], [Math.min(3, deep * 0.4), 0.3]]) {
         ctx.strokeStyle = SHADE + a + ")"; ctx.lineWidth = Math.max(1, wd);

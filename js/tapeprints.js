@@ -24,14 +24,11 @@
    wraps its motifs across its own edges so a strip shows no seam. Seven other prints were drawn
    and turned down on scripts/mastery/tape-board.html, whose tape-prints.js holds all ten. */
 
+import { mulberry32 as rng } from "./util.js";
+
 const DARK = "92, 82, 74";          // multiplied, so this is a darkening, not a colour
 const WHITE = "255, 252, 244";
 
-function rng(seed) {             // mulberry32, as the rest of the project seeds itself
-  let h = seed >>> 0;
-  return () => { h = (h + 0x6D2B79F5) >>> 0; let t = Math.imul(h ^ (h >>> 15), 1 | h);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-}
 const f = (n) => +n.toFixed(2);
 
 // A tile's markup drawn again across each edge it crosses, so a motif cut by the right edge

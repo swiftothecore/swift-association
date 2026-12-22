@@ -27,6 +27,7 @@ const FUNCTION_WORDS = new Set([
 ]);
 const FILLER = new Set(["oh", "ooh", "ah", "aah", "mmm", "mm", "la", "na", "da", "yeah", "hey",
   "woah", "whoa", "uh", "eh", "ha", "hoo", "ay", "hmm", "huh", "eeh", "ayy", "woo", "haha"]);
+const FILLER_LIST = [...FILLER];
 
 const WORD_PARTS = /^([^\p{L}]*)(\p{L}[\p{L}'’]*)([^\p{L}]*)$/u;
 function splitWord(w) {
@@ -56,7 +57,7 @@ export function sungTitle(title) {
    no FILLER entry matches. A key that is nothing but filler sounds end to end is filler too. */
 function isFiller(k) {
   if (FILLER.has(k)) return true;
-  const seg = (rest) => !rest || [...FILLER].some((f) => rest.startsWith(f) && seg(rest.slice(f.length)));
+  const seg = (rest) => !rest || FILLER_LIST.some((f) => rest.startsWith(f) && seg(rest.slice(f.length)));
   return k.length > 0 && seg(k);
 }
 /* A token WORD_PARTS cannot split (a hyphen inside it) keeps its letters and loses the brackets,
@@ -1074,18 +1075,7 @@ function chainDecoyRank(flat, keys, ai, rng) {
    fan wrong over a conjunction has failed at the one thing this game must never do (Sing It
    Back's rule: telling someone they are wrong about a lyric they know). Counted in words, so a
    comma or an apostrophe never makes two lines different. */
-function wordEdits(a, b) {
-  const x = a.split(" "), y = b.split(" ");
-  let prev = y.map((_, j) => j + 1);
-  prev.unshift(0);
-  for (let i = 1; i <= x.length; i++) {
-    const cur = [i];
-    for (let j = 1; j <= y.length; j++)
-      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (x[i - 1] === y[j - 1] ? 0 : 1));
-    prev = cur;
-  }
-  return prev[y.length];
-}
+const wordEdits = (a, b) => levenshtein(a.split(" "), b.split(" "));
 
 /* Bar 3, precomputed for the whole song: what follows each line EVERY time it is sung. A line
    whose set has more than one entry has more than one honest answer and can never be an anchor;

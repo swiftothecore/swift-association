@@ -5,13 +5,14 @@
 // Pure and state-free: callers hand over the structured song and the regex they already match
 // with, so the picture can never disagree with the verdict. Bars are nudged off true from a
 // seed taken from the title, so a song always draws the same and no two draw alike.
+import { fnv1a } from "./util.js";
+
 const STEP = 3.1;          // one line
 const BREATH = 4.2;        // extra room between sections
 const H = 18, MID = 9;
 
 function seeded(str) {
-  let h = 2166136261;
-  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  let h = fnv1a(str) | 0;   // signed, as the shifts below leave it
   return () => { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 1000) / 1000; };
 }
 const f = (n) => +n.toFixed(2);

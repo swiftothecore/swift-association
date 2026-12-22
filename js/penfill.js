@@ -20,11 +20,9 @@
    seed for a fill is the lever and value it marks, so changing an answer gives a new fill, and
    changing it back gives the old one back. */
 
-export function rng(seed) {
-  let h = 2166136261;
-  for (const c of String(seed)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
-  return () => { h = (h + 0x6D2B79F5) >>> 0; let t = Math.imul(h ^ (h >>> 15), 1 | h); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-}
+import { fnv1a, mulberry32 } from "./util.js";
+
+export const rng = (seed) => mulberry32(fnv1a(String(seed)));
 const f1 = (n) => n.toFixed(2).replace(/\.?0+$/, "");
 
 export const TECHNIQUES = ["zig", "rows", "diag", "spiral", "ring"];

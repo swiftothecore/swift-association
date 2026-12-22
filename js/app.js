@@ -11293,7 +11293,6 @@ function judgeName(picked = null, fromTimeout = false) {
   const tie = !picked && !offList && !bonusDdSteered && bonusDdIndex === 0 && enterTieOf(bonusDdItems, key);
   if (tie && bonusEnterHeldFor !== key) {
     bonusEnterHeldFor = key;
-    bonusDdIndex = 0;
     renderBonusDropdown(true);
     return;
   }
@@ -13589,15 +13588,24 @@ const AGED_SEAL_HILITE = {
   "rgba(246,184,164,0.28)": "rgba(213,204,194,0.28)", "rgba(252,198,180,0.45)": "rgba(218,209,199,0.45)",
   "rgba(252,198,182,0.5)": "rgba(218,209,199,0.5)",
 };
-function agedSealSvg(redSvg) {
-  let s = redSvg.split("wax-").join("waxaged-");   // re-scope ids so aged + red can coexist
-  for (const k in AGED_SEAL_BODY) s = s.split(k).join(AGED_SEAL_BODY[k]);
-  for (const k in AGED_SEAL_HILITE) s = s.split(k).join(AGED_SEAL_HILITE[k]);
+// Each copy re-scopes the ids to its own prefix so they can all coexist, then swaps the colours.
+function pourSeal(svg, scope, ...tables) {
+  let s = svg.split("wax-").join(scope + "-");
+  for (const table of tables) for (const k in table) s = s.split(k).join(table[k]);
   return s;
 }
-const CHALLENGE_SEALS_AGED = Object.fromEntries(
-  Object.entries(CHALLENGE_SEALS).map(([id, svg]) => [id, agedSealSvg(svg)])
-);
+// A copy of every seal, each poured the first time it is asked for: most visits never open the
+// challenges page, and pouring them all was several milliseconds of every one.
+function lazySeals(pour) {
+  const out = {};
+  for (const [id, svg] of Object.entries(CHALLENGE_SEALS)) {
+    let made;
+    Object.defineProperty(out, id, { enumerable: true, get: () => (made ??= pour(svg)) });
+  }
+  return out;
+}
+const agedSealSvg = (svg) => pourSeal(svg, "waxaged", AGED_SEAL_BODY, AGED_SEAL_HILITE);
+const CHALLENGE_SEALS_AGED = lazySeals(agedSealSvg);
 
 // The dark side's seal: the same wax poured black. Derived exactly like the aged copy, but
 // the swap is wider — as well as the body reds and the pink relief, the deep red SHADOW
@@ -13630,16 +13638,8 @@ const DARK_SEAL_SHADOW = {
   "rgba(56,7,10,0.55)": "rgba(20,11,32,0.55)", "rgba(56,7,10,0.5)": "rgba(20,11,32,0.5)",
   "rgba(56,7,10,0.45)": "rgba(20,11,32,0.45)", "rgba(50,6,9,0.6)": "rgba(18,10,30,0.6)",
 };
-function darkSealSvg(redSvg) {
-  let s = redSvg.split("wax-").join("waxdark-");   // re-scope ids so all three copies coexist
-  for (const k in DARK_SEAL_BODY) s = s.split(k).join(DARK_SEAL_BODY[k]);
-  for (const k in DARK_SEAL_HILITE) s = s.split(k).join(DARK_SEAL_HILITE[k]);
-  for (const k in DARK_SEAL_SHADOW) s = s.split(k).join(DARK_SEAL_SHADOW[k]);
-  return s;
-}
-const CHALLENGE_SEALS_DARK = Object.fromEntries(
-  Object.entries(CHALLENGE_SEALS).map(([id, svg]) => [id, darkSealSvg(svg)])
-);
+const darkSealSvg = (svg) => pourSeal(svg, "waxdark", DARK_SEAL_BODY, DARK_SEAL_HILITE, DARK_SEAL_SHADOW);
+const CHALLENGE_SEALS_DARK = lazySeals(darkSealSvg);
 
 // The jet seal: a card whose top side has been won without missing a page. The same wax poured
 // true black, derived like the other copies. Its rim is gold, which is what separates it from
@@ -13667,16 +13667,7 @@ const JET_SEAL_SHADOW = {
   "rgba(56,7,10,0.55)": "rgba(8,7,6,0.55)", "rgba(56,7,10,0.5)": "rgba(8,7,6,0.5)",
   "rgba(56,7,10,0.45)": "rgba(8,7,6,0.45)", "rgba(50,6,9,0.6)": "rgba(8,7,6,0.6)",
 };
-function jetSealSvg(redSvg) {
-  let s = redSvg.split("wax-").join("waxjet-");   // re-scope ids so every copy can coexist
-  for (const k in JET_SEAL_BODY) s = s.split(k).join(JET_SEAL_BODY[k]);
-  for (const k in JET_SEAL_HILITE) s = s.split(k).join(JET_SEAL_HILITE[k]);
-  for (const k in JET_SEAL_SHADOW) s = s.split(k).join(JET_SEAL_SHADOW[k]);
-  return s;
-}
-const CHALLENGE_SEALS_JET = Object.fromEntries(
-  Object.entries(CHALLENGE_SEALS).map(([id, svg]) => [id, jetSealSvg(svg)])
-);
+const CHALLENGE_SEALS_JET = lazySeals((svg) => pourSeal(svg, "waxjet", JET_SEAL_BODY, JET_SEAL_HILITE, JET_SEAL_SHADOW));
 // The seal a card shows on its record: jet once perfected, black-violet once the dark side is
 // beaten, aged taupe once the card is, and the fresh red before that.
 function recordSeals(id, rec) {
@@ -21131,13 +21122,15 @@ function buildRandomPool() {
   for (const g of GUESTS) push("guest", g.id, "Guest · " + g.name, { guest: g.id });
 
   // Unlocked challenges only, so the draw can never spend a token or a ticket.
+  const board = loadChallengeState();
   for (const c of CHALLENGES) {
-    if (!challengeUnlocked(c.id)) continue;
+    const rec = challengeRecord(c.id, board);
+    if (!challengeUnlocked(c.id, rec)) continue;
     push("challenge", c.id, "Challenge · " + c.name, { challenge: c.id });
     // The dark side is a separate entry with its own token: beating a challenge and beating its
-    // dark side are two different things to have been shown, and darkSideUnlocked already
-    // requires the base one defeated.
-    if (darkSideUnlocked(c.id)) push("dark", c.id, "Dark side · " + c.name, { challenge: c.id, dark: true });
+    // dark side are two different things to have been shown, and it opens only once the base
+    // one is defeated (see darkSideUnlocked).
+    if (hasDarkSide(c.id) && rec.defeated) push("dark", c.id, "Dark side · " + c.name, { challenge: c.id, dark: true });
   }
 
   for (const g of BONUS_GAMES) {
@@ -27962,11 +27955,7 @@ function showTimerFull() {
     label.textContent = shared.toFixed(1);
     return;
   }
-  const base = baseSeconds();
-  // Floor a clocked page so stacked time penalties (Devil's Path) can't zero it, but never
-  // above the mode's own base, so a deliberately short custom clock (e.g. 2s) stays as set.
-  const floor = Math.min(base, 3);
-  const total = base > 0 ? Math.max(floor, base + pathClockBonus()) : base;
+  const total = pageClockTotal();
   if (!(total > 0)) { if (wrap) wrap.style.display = "none"; return; }
   if (wrap) wrap.style.display = "";
   paintTimerFill(fill, 1);
@@ -28119,6 +28108,14 @@ function expireComboRun() {
 function pathClockBonus() {
   return (extraSecondsPerRound || 0) + (perkBank ? bankedSeconds : 0);
 }
+// The page's seconds, or the mode's own zero where there is no clock.
+function pageClockTotal() {
+  const base = baseSeconds();
+  // Floor a clocked page so stacked time penalties (Devil's Path) can't zero it, but never
+  // above the mode's own base, so a deliberately short custom clock (e.g. 2s) stays as set.
+  const floor = Math.min(base, 3);
+  return base > 0 ? Math.max(floor, base + pathClockBonus()) : base;
+}
 function startTimer(resume, resumeTotal, revolveDelay) {
   clearTimer();
   devFrozenRemaining = null;   // a new clock is running, so a freeze left on the last page is over
@@ -28138,12 +28135,7 @@ function startTimer(resume, resumeTotal, revolveDelay) {
     comboClock = begin;
     if (wrap) wrap.style.display = "";
   } else {
-    const base = baseSeconds();
-    // Floor a clocked page so stacked time penalties (Devil's Path) can't zero it, but never
-    // above the mode's own base, so a deliberately short custom clock (e.g. 2s) stays as set.
-    const floor = Math.min(base, 3);
-    const builtTotal = base > 0 ? Math.max(floor, base + pathClockBonus()) : base;
-    total = Number.isFinite(resumeTotal) && resumeTotal > 0 ? resumeTotal : builtTotal;
+    total = Number.isFinite(resumeTotal) && resumeTotal > 0 ? resumeTotal : pageClockTotal();
     // Relaxed mode (seconds <= 0): no clock at all — hide the bar and never time out.
     if (!(total > 0)) {
       if (wrap) wrap.style.display = "none";
@@ -29640,9 +29632,11 @@ function barredLyricProgress(text) {
   const count = np.split(" ").length;
   if (count < MIN_LYRIC_WORDS &&
       !(count >= MIN_LYRIC_WORDS_SHORT && np.length >= MIN_LYRIC_SHORT_CHARS)) return null;
-  if (isTitleFragment(np)) return null;
+  // Asked before the scans below: most modes bar nothing, and this runs on every keystroke.
+  const barred = barredLyricSongs();
+  if (!barred.length || isTitleFragment(np)) return null;
   if (currentSongs.some((s) => s._normLyrics.includes(np) || s._normLyricsBare.includes(np))) return null;
-  for (const s of barredLyricSongs()) {
+  for (const s of barred) {
     if (sungNearPromptWord(s, np)) return s;
   }
   return null;
@@ -30126,7 +30120,6 @@ function verseProgress(text) {
 // keeps the full-catalogue fuzzy pass off every ordinary keystroke.
 function garbledLineProgress(np, raw) {
   if (!sungPhraseLongEnough(np) || phraseSingsPromptWord(np, raw)) return null;
-  if (!garbleRepairs(np).length) return null;
   const m = matchGarbledLine(np, currentSongs);
   if (!m) return null;
   return m.tier === "base" ? "fragment" : m.tier;
@@ -34025,10 +34018,10 @@ function wireInput() {
       submitAnswer(null, false);
     } else if (e.key === "ArrowDown" && dropdownItems.length && $("dropdown").classList.contains("show")) {
       e.preventDefault();
-      if (dropdownItems.length) { activeIndex = (activeIndex + 1) % dropdownItems.length; ddSteered = true; renderDropdown(); }
+      activeIndex = (activeIndex + 1) % dropdownItems.length; ddSteered = true; renderDropdown();
     } else if (e.key === "ArrowUp" && dropdownItems.length && $("dropdown").classList.contains("show")) {
       e.preventDefault();
-      if (dropdownItems.length) { activeIndex = (activeIndex - 1 + dropdownItems.length) % dropdownItems.length; ddSteered = true; renderDropdown(); }
+      activeIndex = (activeIndex - 1 + dropdownItems.length) % dropdownItems.length; ddSteered = true; renderDropdown();
     } else if (e.key === "Escape") {
       hideDropdown();
     } else if (insuranceRuleActive() && (e.ctrlKey || e.metaKey) && !e.altKey && (e.key === "i" || e.key === "I")) {

@@ -4910,10 +4910,6 @@
     background-image: linear-gradient(168deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0) 46%, rgba(43,39,34,0.2) 100%);
   }
 
-  /* the pre-run briefing for a dark run: the kicker carries the marker, inked violet, and
-     the card's rule underline follows it so the whole card reads dark at a glance */
-  .chall-curtain-card.is-dark .chall-curtain-kicker { color: #7a4bb0; }
-  .chall-curtain-card.is-dark .chall-curtain-rule { text-decoration-color: #7a4bb0; }
 
   /* in-run marker: the only thing on the game screen saying you're in the dark variant.
      Violet ink on the tagline, set in the functional typewriter face like the rest of it. */
@@ -6119,7 +6115,7 @@
   :root { --tbt-foot: color-mix(in srgb, #4a351d 7.5%, var(--paper)); }
   :root[data-theme="dark"] { --tbt-foot: color-mix(in srgb, #000000 17%, var(--paper)); }
   .tbt-pen {
-    position: sticky; bottom: 0; z-index: 3; padding: 10px 30px 4px 40px;
+    position: sticky; z-index: 3; padding: 10px 30px 4px 40px;   /* bottom is with the phone rules */
     margin-left: -40px; margin-right: -30px;
     background: var(--tbt-foot);
     box-shadow: 0 -14px 18px -8px var(--tbt-foot);
@@ -7891,7 +7887,7 @@
   }
   .rl-lines { display: grid; gap: clamp(3px, calc(var(--rl-u) * 19), 7px); }
   .rl-ln {
-    display: flex; gap: 5px; align-items: center;
+    display: flex; gap: 5px;
     height: clamp(4px, calc(var(--rl-u) * 23), 9px); overflow: hidden;
   }
   /* A pencil mark: no radius, lifted at both ends, and sitting on the seeded jitter rlStrokes
@@ -10549,13 +10545,7 @@
     outline-color: var(--ink); outline-width: 3px;
   }
 
-  /* The narrow page has 58px of margin-side padding and 30px at the outer edge.
-     Let this one visual keepsake borrow 32px on each side, still leaving 30px of
-     viewport gutter and never widening the page itself. */
   @media (max-width: 560px) {
-    :is(#screen-results, [data-flip-id="screen-results"]) .bracelet-result {
-      width: calc(100% + 64px); max-width: calc(100vw - 60px); margin-left: -32px;
-    }
     .bracelet-keepsake > .bracelet-actions { flex: 1 0 100%; }
     .bracelet-actions { padding: 0 3px; }
     /* The pages toggle wraps to a line of its own and kept the row's full width, so its edges
@@ -11631,7 +11621,7 @@
   .tap-tile-wave { display: flex; min-width: 0; }
   .tap-tile-wave .songwave { height: 16px; }
   @media (max-width: 560px) {
-    .tap-grid { grid-template-columns: repeat(2, 1fr); gap: 7px; }
+    .tap-grid { gap: 7px; }
     .tap-tile-title { font-size: calc(17px + var(--text-size-adjust)); }
   }
 
@@ -16699,10 +16689,9 @@
      The column is the HIGH-CONTRAST dark ERA accents, the same mapping ordinary dark mode uses
      one step quieter, so nothing here is a fourth hand-picked palette. */
   :root[data-theme="dark"] body[data-contrast="high"] {
-    /* The red and green pens and the five family hues, lifted one more step for the same
+    /* The green pen and the five family hues, lifted one more step for the same
        reason everything else in this block is: the dark rule outranks the contrast rule, so
        an ordinary-dark value left here would make the setting do nothing on these. */
-    --red-pen: #ff9a92;
     --green-pen: #8fe0ab;
     --blue-pencil: #84a5c5;
     --ach-fam-craft:     #f0c46a;
