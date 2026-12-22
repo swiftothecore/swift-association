@@ -36,7 +36,7 @@ function verdictContext(extra) {
     countdownAdvance: (label) => { said.push(label); return ""; },
     turnSlip: (id, label = "next page") => { said.push(label); return ""; },
     $: () => node(), verdictMarkup: (...parts) => parts.join(""), verdictMark: () => "",
-    escapeHtml, censor: (s) => s, playSound() {}, celebrateCorrect() {}, runCountdown() {},
+    escapeHtml, censor: (s) => s, playSound() {}, playVerdict() {}, celebrateCorrect() {}, runCountdown() {},
     advanceFromFeedback() {}, correctStreak: 1, ...extra,
   });
   vm.runInContext(source("verdictNextLabel"), ctx);

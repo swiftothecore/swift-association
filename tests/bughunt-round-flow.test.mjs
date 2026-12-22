@@ -196,8 +196,8 @@ test("the verdict on the page that ends the run leads to the results, not a next
     resetLyricReveals() {}, $: (id) => (id === "feedback" ? fb : btn),
     multiRuleActive: () => false, waveVerdictActive: () => false, settings: { showExamples: false },
     tapGridActive: () => false, currentMode: { examples: 3 }, verdictMark: () => "",
-    verdictMarkup: (head, body, adv) => head + body + adv, playSound() {}, advanceFromFeedback() {},
-    escapeHtml, censor: (t) => t, CTA_ARROW: "", over: false,
+    verdictMarkup: (head, body, adv) => head + body + adv, playSound() {}, playVerdict() {}, advanceFromFeedback() {},
+    seaSlipNote: () => "", escapeHtml, censor: (t) => t, CTA_ARROW: "", over: false,
   });
   vm.runInContext(`${source("turnSlip")}\nfunction isGameOver() { return over; }\n` +
     (app.includes("function verdictNextLabel(") ? source("verdictNextLabel") : "") +

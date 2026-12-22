@@ -103,7 +103,7 @@ function dangerCtx(over = {}) {
     resetDaily: rec("resetDaily"), saveSettings: rec("saveSettings"), applySettings: rec("applySettings"),
     renderRecordsPage: rec("renderRecordsPage"), renderSongbook: rec("renderSongbook"),
     refreshStartBoard: rec("refreshStartBoard"), renderSettingsBody: rec("renderSettingsBody"),
-    renderDailyButtonState: rec("renderDailyButtonState"), releaseSealedDailyCharms: rec("releaseSealedDailyCharms"),
+    renderDailyButtonState: rec("renderDailyButtonState"), releaseSealedDailyCharms: rec("releaseSealedDailyCharms"), playSound() {},
     renderMasteryPage: rec("renderMasteryPage"), renderInkTrayPage: rec("renderInkTrayPage"),
     renderAlbumFocusPage: rec("renderAlbumFocusPage"), refreshDateSurfaces: rec("refreshDateSurfaces"),
     revealDailyResult: (day) => calls.push("reveal:" + day), dailyResultIsSealed: () => false,

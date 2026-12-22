@@ -101,7 +101,7 @@ test("the exposed challenge bookmark stays in the turn layer beneath the sheet",
   assert.match(app, /mirror\.classList\.add\("page-flip-challenge-tab"\);/);
   assert.doesNotMatch(app, /mirror\.style\.(?:width|height)\s*=/);
   assert.match(app, /mirrorChallengeTabForTurn\(layer, app, appRect\);/);
-  assert.match(css, /\.page-flip-challenge-tab\s*\{[\s\S]*?z-index:\s*0;[\s\S]*?clip-path:\s*polygon\([\s\S]*?var\(--bite\) 0/);
+  assert.match(css, /\.page-flip-challenge-tab\s*\{[^}]*z-index:\s*0;[^}]*clip-path:\s*inset\([^)]* 0\);/);
   assert.match(css, /\.page-flip-sheet\s*\{[\s\S]*?z-index:\s*1;/);
 });
 

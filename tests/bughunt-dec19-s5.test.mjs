@@ -50,7 +50,7 @@ function verdict(fn, env) {
     settings: { autoAdvance: true }, $: () => node, escapeHtml, censor: (s) => s,
     verdictMarkup: (...parts) => parts.join(""), verdictMark: () => "", verdictNextLabel: () => "next page",
     countdownAdvance: () => `<i id="cd"></i>`, turnSlip: () => `<i id="continueBtn"></i>`,
-    playSound() {}, celebrateCorrect() {}, advanceFromFeedback() {}, correctStreak: 0,
+    playSound() {}, playVerdict() {}, celebrateCorrect() {}, advanceFromFeedback() {}, correctStreak: 0,
     runCountdown: () => { out.counted++; }, round: 1, roundTyped: [true],
     tapTiles: [{ correct: true, song: { title: "Clean" } }, { correct: false, song: { title: "Style" } }],
     tapPicked: 1, whosePuzzle: null, pageWave: () => null, currentWord: "rain",

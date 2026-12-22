@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   wordTaken, normalizeTitle, normalizeLyric, titleAcronym, versionFamilies,
-  dailySeed, mulberry32, charmBlob, anniversaryNote, guestDayNote, thirteenNote, balanceLines,
+  dailySeed, mulberry32, charmBlob, anniversaryNote, guestDayNote, thirteenNote,
 } from '../js/util.js';
 
 test('the prompt ledger treats a singular and its regular plural as one deal', () => {
@@ -93,8 +93,3 @@ test('the lucky thirteen note recognizes both kinds of sums and a double thirtee
   assert.equal(thirteenNote('2026-07-25'), null);
 });
 
-test('a long challenge label wraps to minimize its longest line without splitting words', () => {
-  assert.deepEqual(balanceLines('I Have No Experience With Home Invasion', 2),
-    ['I Have No Experience', 'With Home Invasion']);
-  assert.deepEqual(balanceLines('  Homecoming  ', 2), ['Homecoming']);
-});
