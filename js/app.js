@@ -25136,11 +25136,13 @@ function endCustom() {
         { id: "replayCustom", role: "again", label: "replay" },
       ]) +
     `</div>`;
-  // Back to the launchpad with Custom still selected (gameType stays "custom" through
-  // renderStartPickers since it's a real game type now).
+  // Back to the launchpad on the Custom tab. Asked for by name: renderStartPickers goes back to
+  // the tab the player picked, and a run the dice or a pinned goal dealt never changed that, so
+  // "modes" landed on Classic with no mode in sight.
   $("backToCustom").addEventListener("click", () => {
     applyEra("gold");
     renderStartPickers();
+    setGameType("custom");
     showScreen("start");
     $("startContent").style.display = "";
   });
@@ -34694,7 +34696,10 @@ function dangerItems() {
   const charms = ACHIEVEMENTS.filter((a) => earnedAchievements[a.id]).length;
   const tally = loadSongTally();
   const found = tally.songs || {};
-  const songs = releasedSongs().filter((s) => found[s.title]).length;
+  // Hers by name: the gear opens over a guest run, whose catalogue is the one installed, and the
+  // line read "0 / 54 songs" against a notebook holding two hundred of Taylor's.
+  const hers = taylorCorpus ? taylorCorpus.allSongs.filter((s) => !s._unreleased) : releasedSongs();
+  const songs = hers.filter((s) => found[s.title]).length;
   // A notebook that has only ever missed still holds words and misses (the nemesis) to clear.
   const met = Object.keys(tally.words || {}).length + Object.keys(tally.misses || {}).length;
   const dailies = Object.keys(dailyPlayedDates()).length;
@@ -34710,7 +34715,7 @@ function dangerItems() {
     { key: "stats", name: "Stats & streaks", n: games || quits || (hasMetrics ? 1 : 0),
       cost: games ? plural(games, "game") : quits ? plural(quits, "unfinished run") : hasMetrics ? "lifetime totals" : plural(0, "game") },
     { key: "ach", name: "Achievements", n: charms, cost: `${charms} / ${ACHIEVEMENTS.length} charms` },
-    { key: "tally", name: "Catalogue", n: songs || met, cost: `${songs} / ${releasedSongs().length} songs` },
+    { key: "tally", name: "Catalogue", n: songs || met, cost: `${songs} / ${hers.length} songs` },
     { key: "daily", name: "Daily challenge", n: dailyEntries,
       cost: dailyProgress
         ? `${dailies} played, ${dailyProgress} in progress`
@@ -36133,20 +36138,41 @@ function renderCustomModalBody() {
 
 // A drag tracked on the window rather than captured on the element, because the form re-renders
 // on every step and the element under the finger is replaced as you drag.
-function fmDrag(onMove) {
+// `scrolls` is for a strip a finger may scroll the form by (touch-action: pan-y, the tallies): a
+// touch there marks nothing until it runs along the strip or lifts where it landed, or a swipe up
+// the page that happened to start on one rewrote its count on the way past.
+function fmDrag(onMove, { scrolls = false } = {}) {
   return (e) => {
     if (e.button !== 0) return;
     e.preventDefault();
-    // The press never takes the focus, so a number still being typed lands first: left to land as
-    // the redraw takes its box away, it was filed over the count that had just been pressed.
-    if (document.activeElement?.matches("[data-fm-num]")) document.activeElement.blur();
-    onMove(e);
-    const up = () => { window.removeEventListener("pointermove", onMove); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up); };
-    window.addEventListener("pointermove", onMove);
+    let held = scrolls && e.pointerType === "touch";
+    const mark = (ev) => {
+      held = false;
+      // The press never takes the focus, so a number still being typed lands first: left to land as
+      // the redraw takes its box away, it was filed over the count that had just been pressed.
+      if (document.activeElement?.matches("[data-fm-num]")) document.activeElement.blur();
+      onMove(ev);
+    };
+    const move = (ev) => {
+      if (held) {
+        const along = Math.abs(ev.clientX - e.clientX);
+        if (along < FM_TOUCH_SLOP || along <= Math.abs(ev.clientY - e.clientY)) return;
+      }
+      mark(ev);
+    };
+    const up = (ev) => {
+      // A scroll the browser takes over ends in pointercancel; one with nothing to scroll ends in
+      // pointerup, further up or down the page than it started.
+      if (held && ev.type === "pointerup" && Math.abs(ev.clientY - e.clientY) < FM_TOUCH_SLOP) mark(ev);
+      window.removeEventListener("pointermove", move); window.removeEventListener("pointerup", up); window.removeEventListener("pointercancel", up);
+    };
+    if (!held) mark(e);
+    window.addEventListener("pointermove", move);
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
   };
 }
+const FM_TOUCH_SLOP = 8;   // px a finger wanders without meaning to
 
 function wireCustomModalBody() {
   const body = $("customModalBody");
@@ -36210,7 +36236,7 @@ function wireCustomModalBody() {
       if (!el) return;
       const v = F13.tallyCountAt(el, ev.clientX);
       if (v !== now()) fmSet(k, v);
-    }));
+    }, { scrolls: true }));
     t.addEventListener("keydown", (e) => {
       const d = arrow(e);
       if (!d) return;
