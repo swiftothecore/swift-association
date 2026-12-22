@@ -117,7 +117,7 @@ test("a soft reject that wipes the line takes the gauge down with it", () => {
   const ctx = vm.createContext({
     $: (id) => (id === "songInput" ? input : flash), hideDropdown() {},
     renderVerseMeter: (t) => meter.push(t), setTimeout: () => 0, clearTimeout() {},
-    dropdownItems: [1], activeIndex: 0, rejectFlashTimer: null,
+    dropdownItems: [1], activeIndex: 0, rejectFlashTimer: null, focusRoundInput() {},
   });
   vm.runInContext(source("softRejectFlash"), ctx);
   vm.runInContext("softRejectFlash('nope')", ctx);

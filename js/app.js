@@ -27450,7 +27450,6 @@ function showWagerStake(done) {
     stakeChosen = true;
     clearWagerStake();
     revealPromptWord();   // the bet is placed, so the card turns over — then `done` starts the clock
-    input.focus();
     renderRiskBanner();
     done();
   }, { once: true }));
@@ -27490,7 +27489,6 @@ function useInsurance() {
   renderRiskBanner();
   applyInputHints();   // the shortcut line goes with the button: this page is covered now
   softRejectFlash(`insured: a miss on this page won't end the run`, true);   // keep the half-typed title
-  $("songInput").focus();
 }
 // The shield drawn as an object rather than typed as an emoji, so it can be inked in the same
 // margin red as the stamp around it and sized with the type. The emoji version rendered as a
@@ -28896,7 +28894,7 @@ function softRejectFlash(html, keep) {
     el.classList.remove("show");
     input.classList.remove("reject-pulse");
   }, 1700);
-  input.focus();
+  focusRoundInput(input);   // the Insurance shield lands here too, and it is a tap, not typing
 }
 // Short n' Sweet: how many words a title may have this run. Base allows one or two; the dark
 // side allows one only. Read everywhere the rule is judged so the pool, the suggestion filter,
