@@ -6489,8 +6489,8 @@
      stroke itself is the shared rule, named there), so the perfect play is visible on every
      page including one played badly. It is marked whether or not it was picked — that is the
      whole reveal. Gold rather than the era's highlighter, because gold is what "the right card"
-     means everywhere on the shelf. */
-  .bg-scrap.is-best .bg-scrap-word { --hl: rgba(240, 190, 50, 0.6); }
+     means everywhere on the shelf. The light gold sits straight after the shared rule, which
+     names this same selector and would otherwise set it back to the era's. */
   .bg-scrap.is-best .bg-scrap-count { color: #8a6a17; }
   :root[data-theme="dark"] .bg-scrap.is-best .bg-scrap-word { --hl: rgba(214, 165, 40, 0.5); }
   :root[data-theme="dark"] .bg-scrap.is-best .bg-scrap-count { color: #e0b54a; }
@@ -12205,6 +12205,7 @@
       linear-gradient(104deg, transparent 0 3px, var(--hl) 3px calc(100% - 3px), transparent calc(100% - 3px))
         var(--hl-in, 4px) var(--hl-y, 70%) / calc(100% - var(--hl-in, 4px)) var(--hl-h, 66%) no-repeat;
   }
+  .bg-scrap.is-best .bg-scrap-word { --hl: rgba(240, 190, 50, 0.6); }
   /* A mark inside a sung line hands its padding back as margin, so the pen overhangs the word
      without moving the text: padded and nothing more, it pushed the next character off and the
      line read "Please , take my hand". */
@@ -15291,8 +15292,8 @@
   .ach-fam-foldall:focus-visible { outline: 2px solid var(--ink-accent); outline-offset: 1px; }
   /* the shut family's receipt, held back until the fold like .ach-section-count is: an open
      tab has the real fractions sitting a few rows below it and does not need a second one. */
-  .ach-fam-count {
-    flex: none; font-family: var(--type); font-size: calc(9.5px + var(--text-size-adjust));
+  .ach-fam-divider .ach-fam-count {   /* the divider's only: the panel's heads show theirs */
+    flex: none; font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust));
     letter-spacing: 0.5px; color: var(--fam); white-space: nowrap;
     max-width: 0; overflow: hidden; opacity: 0;
     /* A zero-width box still gets its share of the head's gap, which stopped every family
@@ -15303,7 +15304,6 @@
     margin-left: -8px;
     transition: max-width 0.18s ease, opacity 0.18s ease, margin-left 0.18s ease;
   }
-  .ach-fam-divider .ach-fam-count { font-size: calc(11.5px + var(--text-size-adjust)); }
   .ach-fam-divider.is-folded .ach-fam-count { max-width: 18ch; opacity: 0.7; margin-left: 0; }
   /* The family shut all the way: its theme headings go with it. Leaving five headings standing
      under a closed tab kept the rows the at-a-glance panel above already covers, on the one
