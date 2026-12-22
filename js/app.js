@@ -33105,7 +33105,9 @@ let quitTimer = null;
 // in-progress run against a stray click. Wired to #quitBtn.
 function armQuit() {
   const btn = $("quitBtn");
-  if (!btn || roundClockPending) return;
+  // Not while the sheet is turning. A stake panel holds the clock back too, but that page is lying
+  // still and waiting, and the quit link on it has to work.
+  if (!btn || (roundClockPending && !$("wagerStake"))) return;
   if (settings.confirmLeave === false) { quitGame(); return; }
   if (btn.classList.contains("armed")) {
     clearTimeout(quitTimer);
@@ -34202,10 +34204,11 @@ function wireInput() {
     renderVerseMeter(input.value);          // live verse-bonus gauge (non-revealing)
   });
   input.addEventListener("keydown", (e) => {
+    // A textarea: a plain Enter is spent here even when nothing is submitted, or it writes a new line.
+    if (e.key === "Enter" && !e.shiftKey) e.preventDefault();
     if ($("settingsModal").classList.contains("open")) return;   // modal is captive
     if (curtainUp()) return;    // so is a curtain — no answering the word it's covering
     if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
       e.stopPropagation();        // this keypress submits — don't let it also bubble to the page-advance handler
       submitAnswer(null, false);
     } else if (e.key === "ArrowDown" && dropdownItems.length && $("dropdown").classList.contains("show")) {

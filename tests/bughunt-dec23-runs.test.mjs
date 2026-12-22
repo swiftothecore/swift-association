@@ -38,6 +38,31 @@ test('a zine waiting on its pictures is not dealt under a drawer opened meanwhil
   assert.equal(dealt, 0);
 });
 
+test('Enter is swallowed by the answer box while a curtain or Settings is over it', () => {
+  const body = between('  input.addEventListener("keydown", (e) => {\n    // A textarea', '  // Back to the writing line');
+  let handler = null, curtain = true;
+  new Function('input', '$', 'curtainUp', 'submitAnswer', body)(
+    { addEventListener: (_t, fn) => { handler = fn; } }, () => ({ classList: { contains: () => false } }), () => curtain,
+    () => { throw new Error('submitted'); });
+  let spent = 0;
+  handler({ key: 'Enter', shiftKey: false, preventDefault: () => { spent++; }, stopPropagation() {} });
+  assert.equal(spent, 1);
+});
+
+test('a run can be given up from a stake panel that is holding the clock back', () => {
+  let quits = 0, panel = null;
+  const env = {
+    roundClockPending: true, settings: { confirmLeave: false }, quitGame: () => { quits++; },
+    $: (id) => (id === 'quitBtn' ? {} : panel),
+  };
+  const { armQuit } = lift(APP, 'armQuit', env);
+  armQuit();
+  assert.equal(quits, 0, 'not while the page is turning');
+  panel = {};
+  armQuit();
+  assert.equal(quits, 1);
+});
+
 test('back from Mastery returns to a finished back cover opened from the bookplate', () => {
   const on = (name) => Object.fromEntries(['start', 'game', 'bonusplay', 'results', 'mastery']
     .map((k) => [k, { classList: { contains: () => k === name } }]));
