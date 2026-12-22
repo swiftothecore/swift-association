@@ -202,6 +202,23 @@ body::before {
   filter: drop-shadow(0 1px 0 rgba(255,248,232,0.45)) drop-shadow(0 2px 5px rgba(58,30,8,0.28));
 }
 .sx-title .mast-i .mast-loupe line { stroke-width: 2.6; }
+/* Christmas Day's Santa hat on the first S: the game's drawing, seat and colours (.mast-hat in
+   styles.css). Keep the two in step. */
+.mast-hat { display: none; }
+:root[data-mast-hat] .mast-hat {
+  display: block;
+  position: absolute; left: -0.008em; top: -0.21em;
+  width: 0.761em; height: auto; overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 0.6px rgba(50,26,7,0.34)) drop-shadow(0 2.5px 4px rgba(58,30,8,0.18));
+}
+.mast-hat { --felt: #b3262b; --felt-dk: #861a21; --fur: #f8fafc; --fur-dk: #ccd6e2; --fur-rim: rgba(112,128,150,0.5); }
+:root[data-theme="dark"] .mast-hat { --felt: #a52a2f; --felt-dk: #741a21; --fur: #d6dde6; --fur-dk: #a9b5c4; --fur-rim: rgba(60,72,90,0.5); }
+.mh-felt { fill: var(--felt); }
+.mh-fold { fill: var(--felt-dk); }
+.mh-crease { fill: none; stroke: var(--felt-dk); stroke-width: 1.5; stroke-linecap: round; }
+.mh-fur { fill: var(--fur); stroke: var(--fur-rim); stroke-width: 0.9; stroke-linejoin: round; }
+.mh-under { fill: var(--fur-dk); }
 /* a songwriter's underline flourish, drawn in the same pen as the era ink */
 .sx-title .mast-swash {
   position: absolute; left: 50%; bottom: -0.18em;

@@ -92,7 +92,7 @@ function holders(doc) {
   // The lettering is traced where it stands, in whichever face it came up in, and its snow is
   // laid inside it (js/snowcap.js, letterTops and letterCaps). The loupe over the i holds none.
   const h1 = doc.querySelector(".sx-title");
-  if (h1) add("sx-title", h1, "letters", { inside: true, bare: ".mast-loupe" });
+  if (h1) add("sx-title", h1, "letters", { inside: true, bare: ".mast-loupe, .mast-hat" });
   const back = doc.querySelector(".sx-back");
   if (back && drawn(getComputedStyle(back))) add("btn-back", back, "rounded");
   const page = doc.querySelector(".sx-page");
@@ -121,6 +121,9 @@ function refresh() {
   settings = readSettings();
   if (falling()) startSnowfall(document.getElementById("snowfall"), falling); else stopSnowfall();
   laidFor = today();
+  // Christmas Day's hat on the masthead's S, as on the game's (paintTitleHat in js/app.js). On
+  // before the snow is laid, which keeps clear of it.
+  document.documentElement.toggleAttribute("data-mast-hat", laidFor.slice(5) === "12-25");
   laySettled();
 }
 

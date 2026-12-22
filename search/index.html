@@ -35,6 +35,12 @@
       // The Mastery paper stock, light mode only, as applySettings does it in the game.
       if (cfg.masteryPaper && !dark) root.setAttribute("data-paper", cfg.masteryPaper);
       else root.removeAttribute("data-paper");
+      // Christmas Day's hat on the masthead, by the notebook's own time zone (refresh in snow.js
+      // keeps it after this, and turns it with the day).
+      var day = new Date().toLocaleDateString("en-CA");
+      try { if (cfg.timezone && cfg.timezone !== "auto") day = new Date().toLocaleDateString("en-CA", { timeZone: cfg.timezone }); } catch (e) {}
+      if (day.slice(5) === "12-25") root.setAttribute("data-mast-hat", "");
+      else root.removeAttribute("data-mast-hat");
       root.setAttribute("data-text-size", ["small", "large"].includes(cfg.textSize) ? cfg.textSize : "standard");
       var motion = cfg.reduceMotion === "on" || (cfg.reduceMotion !== "off" &&
         window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -256,7 +262,7 @@
 </div>
 <header class="sx-top">
   <a class="sx-back" href="../">&larr; the game</a>
-  <h1 class="sx-title" aria-label="Swift to the Lyric"><span class="mast-line" aria-hidden="true">Sw<span class="mast-i">&#x131;<svg class="mast-loupe" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="6"/><line x1="7.8" y1="7.8" x2="2.6" y2="2.6"/></svg></span>ft to the <span class="mast-hl">Lyric</span></span><svg class="mast-swash" viewBox="0 0 300 22" fill="none" aria-hidden="true"><path d="M2 13 C 40 5, 78 6, 120 11 C 150 14.5, 168 8, 200 13 C 232 16.5, 262 16, 298 14" stroke-width="2.2" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></h1>
+  <h1 class="sx-title" aria-label="Swift to the Lyric"><span class="mast-line" aria-hidden="true">Sw<span class="mast-i">&#x131;<svg class="mast-loupe" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="6"/><line x1="7.8" y1="7.8" x2="2.6" y2="2.6"/></svg></span>ft to the <span class="mast-hl">Lyric</span></span><svg class="mast-hat" viewBox="4 6 59 47" aria-hidden="true"><g transform="rotate(-13 31 27)"><path class="mh-felt" d="M21.4 43.6 C20.9 35.2 23.4 27.6 27.6 21.4 C23.8 19.4 18.7 21.6 14.6 28.2 L7.9 24.4 C12.6 11.6 24.2 4.3 35.3 7.2 C47.4 10.4 55.2 25.3 56.2 41.2 Z"/><path class="mh-fold" d="M27.6 21.4 C23.8 19.4 18.7 21.6 14.6 28.2 L11.5 26.4 C15.4 18.2 22.6 14.3 30.9 17.1 C29.6 18.3 28.6 19.7 27.6 21.4 Z"/><path class="mh-crease" d="M30.9 17.1 C34.6 18.4 37.2 20.9 38.8 24.3 M27.2 24.6 C29.9 25.6 31.9 27.7 33 30.6"/><path class="mh-fur" d="M18.9 41.2 C21.3 38.6 24.2 40.4 26.3 39.2 C28.9 37.4 31.6 39.4 34.3 38.2 C37 36.6 39.9 38.6 42.4 37.5 C45.2 36.1 47.8 38 50.3 36.9 C53.6 35.7 57.3 36.5 58.9 39.2 C60.7 42.4 59.6 46.2 56.4 47.2 C53.9 49.1 51.2 47.3 48.8 48.7 C46.1 50.3 43.4 48.4 40.9 49.7 C38.2 51.1 35.4 49.2 32.8 50.4 C30.2 51.7 27.4 50 25.1 50.9 C21.6 52 18 50.5 17 47.4 C16.3 45 17.1 42.7 18.9 41.2 Z"/><path class="mh-under" d="M17.7 48.6 C19.4 50.7 22.4 51.7 25.1 50.9 C27.4 50 30.2 51.7 32.8 50.4 C35.4 49.2 38.2 51.1 40.9 49.7 C43.4 48.4 46.1 50.3 48.8 48.7 C51.2 47.3 53.9 49.1 56.4 47.2 C58.3 46.6 59.4 45 59.6 43.1 C57.2 45.4 54.4 44.6 51.9 45.6 C48.9 46.9 46.2 45.4 43.3 46.5 C40.2 47.8 37.4 46.1 34.4 47.2 C31.2 48.4 28.6 47 25.7 47.9 C22.9 48.7 20 48.5 17.7 48.6 Z"/><path class="mh-fur" d="M10.2 20.9 C12.5 20.1 14.3 21.7 15.2 23.2 C17.3 24 17.9 26.3 17 28.1 C17.2 30.4 15.4 32 13.4 32 C11.8 33.5 9.3 33.3 8 31.8 C5.8 31.7 4.3 29.8 4.7 27.7 C3.6 25.8 4.4 23.6 6.3 22.8 C7.1 21.3 8.7 20.5 10.2 20.9 Z"/><path class="mh-under" d="M5.3 29.9 C5.9 31.1 6.9 31.8 8 31.8 C9.3 33.3 11.8 33.5 13.4 32 C15.4 32 17.2 30.4 17 28.1 C17.3 27.4 17.4 26.6 17.2 25.9 C15.9 28.3 14.3 28.2 13 29.3 C10.6 30.7 8.3 29.2 5.3 29.9 Z"/></g></svg><svg class="mast-swash" viewBox="0 0 300 22" fill="none" aria-hidden="true"><path d="M2 13 C 40 5, 78 6, 120 11 C 150 14.5, 168 8, 200 13 C 232 16.5, 262 16, 298 14" stroke-width="2.2" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></h1>
 </header>
 
 <main class="sx-page">
