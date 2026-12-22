@@ -1070,7 +1070,9 @@ function deskAtRest() {
     window.scrollX === 0 && window.scrollY === 0 && !document.querySelector(".page-flip-sheet");
 }
 function rememberDeskNow() {
-  if (!deskAtRest()) return null;
+  // Past midnight and not yet redrawn (the rollover poll can be half a minute behind), a copy
+  // would be stamped today over yesterday's drawing and laid back as today's on the next load.
+  if (!deskAtRest() || (shownDayKey && todayKey() !== shownDayKey)) return null;
   // The masthead ink is a dated surface on a release day but is kept on any day, so the copy also
   // carries the player's own ink, which is what a later day lays (see "keep" in index.html).
   const own = ownTitleInk();
@@ -6956,12 +6958,12 @@ function keepsakePolaroidHTML(p, opts = {}) {
 // settings (otherwise a no-op).
 function refreshKeepsakes() {
   // The wall also redraws itself, when a print finishes developing. A keyboard resting on a cell
-  // is handed the new one, or it falls to the page body and out of the drawer's Tab trap.
-  const held = document.activeElement?.closest?.(".keep-cell[data-id]");
+  // or on "Look at the cover" is handed the new one, or it falls to the page body.
+  const held = document.activeElement?.closest?.(".keep-cell[data-id], [data-close-notebook]");
   const within = held && ["keepsakesBody", "setKeepsakesBody"].map($).find((b) => b && b.contains(held));
   if ($("keepsakesModal") && $("keepsakesModal").classList.contains("open")) renderKeepsakesPage();
   if (settingsKeepsakesShowing()) renderKeepsakesPage($("setKeepsakesBody"));
-  if (within) within.querySelector(`.keep-cell[data-id="${CSS.escape(held.dataset.id)}"]`)?.focus({ preventScroll: true });
+  if (within) within.querySelector(held.dataset.id ? `.keep-cell[data-id="${CSS.escape(held.dataset.id)}"]` : "[data-close-notebook]")?.focus({ preventScroll: true });
   renderDeskPrint();
 }
 // Dev-only: grant `id` backdated `agoMs` milliseconds (0 = fresh/developing, >13min = developed).
