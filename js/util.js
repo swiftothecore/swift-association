@@ -91,6 +91,7 @@ export function normalizeTitle(s) {
     .replace(GLUED_WORDS, "$1 ")             // "Back...Be" is two words, not one
     .replace(/[()[\]#.!?,:;"“”'…]/g, "")   // drop punctuation + bracket chars (keep content)
     .replace(/[-–—/]/g, " ")        // dashes & slashes -> space
+    .replace(/\b(?:ft|featu[a-z]*)\b/g, "feat")   // "ft." and "featuring", whole or half typed
     .replace(/\btwenty[\s-]?two\b/g, "22")
     .replace(/\bten\b/g, "10")
     .replace(/\bone\b/g, "1")

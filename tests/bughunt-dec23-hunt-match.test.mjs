@@ -123,3 +123,14 @@ test('a title in text-speak answers to the words written out', () => {
   assert.equal(ariana.listed('thank you n'), 'thank u, next', 'and half typed');
   for (const book of [ariana, olivia]) for (const s of book.allSongs) assert.equal(normalizeKey(book.named(s.title)), normalizeKey(s.title));
 });
+
+test('a featured name is a featured name however it is abbreviated', () => {
+  for (const [typed, title] of [['snow on the beach ft lana del rey', 'Snow On The Beach'], ['Breathe (ft. Colbie Caillat)', 'Breathe'], ['bad blood ft. kendrick lamar', 'Bad Blood (Remix)'],
+    ['exile featuring bon iver', 'exile'], ['nothing new (ft. phoebe bridgers) (taylor\'s version)', 'Nothing New'], ['karma feat. ice spice', 'Karma (Remix)'],
+    ['the life of a showgirl ft sabrina carpenter', 'The Life of a Showgirl'], ['renegade ft taylor swift', 'Renegade']]) {
+    assert.equal(taylor.named(typed), title, `typed: ${typed}`);
+    assert.equal(taylor.listed(typed), title, `listed: ${typed}`);
+  }
+  assert.equal(taylor.listed('exile featuri'), 'exile', 'and half typed');
+  for (const s of taylor.allSongs) assert.equal(normalizeKey(taylor.named(s.title)), normalizeKey(s.title));
+});

@@ -3413,6 +3413,7 @@ export const TITLE_ALIASES = {
   "Karma (Remix)": ["karma feat ice spice", "karma ice spice"],
   "Fortnight": ["fortnight feat post malone", "fortnight post malone"],
   "Florida!!!": ["florida feat florence and the machine", "florida florence and the machine", "florida florence"],
+  "The Life of a Showgirl": ["the life of a showgirl feat sabrina carpenter", "the life of a showgirl sabrina carpenter"],
   "Safe & Sound": ["safe and sound feat the civil wars", "safe and sound the civil wars"],
   // Her features on other artists' songs: the credit a streaming service prints, and the lead
   // artist's name, which is the one a player is likelier to reach for.
@@ -3421,6 +3422,8 @@ export const TITLE_ALIASES = {
   "Half of My Heart": ["half of my heart feat taylor swift", "half of my heart john mayer"],
   "Two Is Better Than One": ["two is better than one feat taylor swift", "two is better than one boys like girls"],
   "The Alcott": ["the alcott feat taylor swift", "the alcott the national"],
+  "Renegade": ["renegade feat taylor swift", "renegade big red machine"],
+  "Birch": ["birch feat taylor swift", "birch big red machine"],
   "us.": ["us feat taylor swift", "us gracie abrams"],
   // These two remixes are also known by the bare title (the "(remix)" form still matches via
   // normalizeTitle); the first alias makes the plain name work too.
