@@ -5858,8 +5858,10 @@ function questCardHTML() {
 
 /* ---------- Songbook — the missing-songs checklist (backs "I Knew Everything") ---------- */
 let songbookBackTarget = "stats";  // where the Songbook's ← back returns to
+let songbookBackScrollY = 0;       // and how far down that page its door was
 function openSongbook(from, album) {
   songbookBackTarget = from;
+  songbookBackScrollY = window.scrollY;
   routeTo("songbook", from);
   renderSongbook();
   // A blot on the Stats blotter opens the book at its own album. Placed once the turn has
@@ -5867,6 +5869,12 @@ function openSongbook(from, album) {
   // and a late album sits further down the book than the outgoing page was tall.
   flipAwayToScreen("songbook", album ? () => revealAfterFlip(() => [...document.querySelectorAll("#songbookBody .sb-album")]
     .find((sec) => sec.dataset.album === album), { pad: 18 }) : undefined);
+}
+// Its doors are the blotter and the quest card, both well down a long page, so the way back finds the
+// page where it was. The front page opens as it always does.
+function closeSongbook() {
+  backToScreen(songbookBackTarget);
+  if (songbookBackTarget !== "start") placeWindowAfterTurn(songbookBackScrollY);
 }
 // A full per-album checklist of the catalogue: which songs you've named (ticked off in the
 // album's own ink) and which are still missing (an empty box). Reads the lifetime tally, so it
@@ -43144,7 +43152,7 @@ async function init() {
   // The same for the charm ladder: a meta charm reached inside a challenge's sandbox before the
   // run was closed with the tab never had a later chance.
   checkMetaAchievements();
-  $("songbookBackBtn").addEventListener("click", () => backToScreen(songbookBackTarget));
+  $("songbookBackBtn").addEventListener("click", closeSongbook);
   $("challengesBtn").addEventListener("click", () => openChallenges("start"));
   $("viewChallengesBtn").addEventListener("click", () => openChallenges("results"));
   $("challengesBackBtn").addEventListener("click", () => backToScreen(challengesBackTarget));

@@ -88,3 +88,21 @@ test("back to your calendar lands on the calendar, on the day that was opened", 
   assert.equal(revealed, pass, "Stats opens at its top, a screen and a half above the calendar");
   assert.match(focused ?? "", /2026-12-19/);
 });
+
+test("back from the songbook finds Stats and the charms where they were left", () => {
+  for (const [from, y] of [["stats", 1475], ["achievements", 1095], ["start", 200]]) {
+    const queue = [], window = { scrollY: y, scrollTo({ top }) { this.scrollY = top; } };
+    // A turn lands on the new page's heading, as focusScreen has it.
+    const turn = () => { env.activePageTurn = { whenDone: (fn) => queue.push(fn) }; queue.push(() => { window.scrollY = 0; }); };
+    const env = { window, songbookBackTarget: "stats", flipAwayToScreen: turn, backToScreen: turn, activePageTurn: null };
+    const land = () => { env.activePageTurn = null; queue.splice(0).forEach((fn) => fn()); };
+    lift(APP, ["openSongbook", "placeWindowAfterTurn", ...(source.includes("\nfunction closeSongbook(") ? ["closeSongbook"] : [])], env);
+    env.openSongbook(from);
+    land();
+    window.scrollY = 6500;
+    const wired = source.match(/\$\("songbookBackBtn"\)\.addEventListener\("click", (.+)\);/)[1];
+    new Function("env", `with (env) { (${wired})(); }`)(env);
+    land();
+    assert.equal(window.scrollY, from === "start" ? 0 : y, from);
+  }
+});
