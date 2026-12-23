@@ -14,7 +14,7 @@ function spokenProgress(run) {
   const sr = { textContent: '' };
   const env = {
     $: (id) => (id === 'srStatus' ? sr : { classList: { toggle() {} } }),
-    gameType: 'infinite', runBestPage: 0, round: 1, roundResults: [], roundAlbums: [], lives: 3,
+    gameType: 'infinite', runBestPage: 0, runCarry: null, round: 1, roundResults: [], roundAlbums: [], lives: 3,
     customInfinite: () => false, surviveRuleActive: () => false, currentChallenge: null,
     BRACELET_ROW_CAP: 13, TOTAL_ROUNDS: 13, sessionRounds: () => 13, plural,
     braceletFilledCount: () => 0,
@@ -110,4 +110,11 @@ test("a reopened Daily's results wear the Daily's line in the masthead, not the 
   assert.equal(line(), "today's daily · 13 pages · 10 seconds each");
   showDailyResult({ score: 9 }, '2026-12-21');   // from the Stats calendar
   assert.equal(line(), "December 21's daily · 13 pages · 10 seconds each");
+});
+
+test('an encore says the best on the page it opens on, as a fresh run does on page one', () => {
+  const encore = { runCarry: { from: 13 }, round: 14 };
+  assert.match(spokenProgress({ ...encore, runBestPage: 24 }), /Your best is 24 pages\.$/);
+  assert.match(spokenProgress({ ...encore, runBestPage: 5 }), /You are past your best of 5 pages\.$/);
+  assert.doesNotMatch(spokenProgress({ ...encore, round: 15, runBestPage: 24 }), /best/);
 });

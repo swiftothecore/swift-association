@@ -17680,10 +17680,12 @@ function renderBracelet() {
     const bead = finish && BRACELET_FINISH_COPY[finish]
       ? ` Latest bead: ${BRACELET_FINISH_COPY[finish]}.` : "";
     // The best mark is on the count line all run. Said aloud it would be a sentence a page, so it
-    // is spoken twice: what the best is as the run opens, and the page that goes past it.
+    // is spoken twice: what the best is as the run opens, and the page that goes past it. An
+    // encore opens on the page after the run it carried, which can be past the best already.
+    const opening = pg === (runCarry ? runCarry.from + 1 : 1);
     const best = gameType === "infinite" && runBestPage
-      ? (pg === runBestPage + 1 ? ` You are past your best of ${plural(runBestPage, "page")}.`
-        : pg === 1 ? ` Your best is ${plural(runBestPage, "page")}.` : "")
+      ? (pg === runBestPage + 1 || (opening && pg > runBestPage) ? ` You are past your best of ${plural(runBestPage, "page")}.`
+        : opening ? ` Your best is ${plural(runBestPage, "page")}.` : "")
       : "";
     // The tally in the margin is aria-hidden, and the lives are what the run is played against.
     const left = Math.max(0, lives);
