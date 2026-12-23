@@ -35384,7 +35384,7 @@ function renderSettingsBody() {
     );
   panels.data =
     setSection("On your phone", offlineSettingsHTML()) +
-    setSection("",
+    setSection("", pendingRestore ? restoreAskHTML() :
       `<p class="set-note">Your stats, achievements, and records live in this browser’s storage. That’s safe day-to-day, but not fool-proof: clearing your browser data, switching devices, or some private-browsing modes can wipe it. If you’d hate to lose your progress, export a backup now and then.</p>` +
       `<div class="set-actions"><button class="env-btn sealed" data-action="export">${ENVELOPE_SEALED}<span class="env-lab">Export backup</span></button>` +
       // Not over a live run, for the reason "Everything" is locked: the reload's pagehide folds
@@ -35669,6 +35669,14 @@ function wireSettingsBody() {
   body.querySelectorAll("[data-action]").forEach((b) => b.addEventListener("click", () => {
     if (b.dataset.action === "export") exportBackup();
     else if (b.dataset.action === "import" && !settingsOverRun()) $("importFile").click();
+    else if (b.dataset.action === "keep" || b.dataset.action === "restore") {
+      if (b.dataset.action === "restore" && settingsOverRun()) return;
+      const { backup } = pendingRestore;
+      pendingRestore = null;
+      renderSettingsBody();
+      $("settingsBody").querySelector('[data-action="import"]')?.focus();
+      if (b.dataset.action === "restore") restoreBackup(backup);
+    }
     else if (b.dataset.action === "credits") {
       const from = Object.keys(screens).find((k) => screens[k].classList.contains("active")) || "start";
       closeSettings();
@@ -35783,6 +35791,38 @@ function performDanger(which) {
   }
   refreshStartBoard();
   renderSettingsBody();   // clears armed states and re-reads any reset data
+}
+
+/* A backup lays its own copy over everything it holds, so over a notebook with runs in it the player
+   is asked first: one picked by mistake, or an old one, took back every score and charm since. A
+   notebook with nothing in it yet (a new phone) has nothing to lose and is filled straight away. */
+let pendingRestore = null;   // { backup, day } read off a file and waiting on the answer
+function restoreNeedsAsking(backup) {
+  return !!backup && typeof backup === "object" && Object.keys(backup).some((k) => k.startsWith(APP_PREFIX))
+    && (loadHistory().length > 0 || Object.keys(earnedAchievements).length > 0);
+}
+function restoreAskHTML() {
+  const from = pendingRestore.day
+    ? "from " + new Date(pendingRestore.day + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "in that file";
+  return `<p class="set-note" id="restoreAsk">Restore the backup ${from}? Your scores, charms and settings go back to how they were in it, and anything earned since is lost. To keep a copy of today’s notebook, leave this one and export first.</p>` +
+    `<div class="set-actions"><button class="env-btn sealed" data-action="keep" aria-describedby="restoreAsk">${ENVELOPE_SEALED}<span class="env-lab">Leave it</span></button>` +
+    `<button class="env-btn opened" data-action="restore" aria-describedby="restoreAsk"${settingsOverRun() ? " disabled" : ""}>${ENVELOPE_OPENED}<span class="env-lab">Restore it</span></button></div>`;
+}
+function restoreBackup(backup) {
+  let n = 0;
+  try { n = importData(backup); }
+  // Told on the notebook's own toast, never a browser alert(): the grey system box was the
+  // one thing in the whole game that wasn't paper.
+  catch (err) { notifyNote("couldn’t restore that backup", "check the file, and that the browser has room to store it"); return; }
+  if (!n) { notifyNote("nothing to restore", "that file had nothing from this notebook in it"); return; }
+  notifyNote("backup restored", `${n} thing${n === 1 ? "" : "s"} back in the notebook · reopening it`);
+  // Laid down again on the way out. The page is still live while the note is read, holding
+  // the old notebook in memory, and any switch pressed in that time saves it back over the
+  // one just restored.
+  setTimeout(() => {
+    try { importData(backup); } catch (_) { /* the first pass is in, less whatever was pressed */ }
+    location.reload();
+  }, 1600);
 }
 
 function exportBackup() {
@@ -36295,6 +36335,7 @@ function closeSettings() {
   document.body.classList.remove("modal-open");
   releaseDialogBackground(m);
   disarmBookplateTitle();   // an armed bookplate door must never survive the modal closing
+  pendingRestore = null;    // nor a backup left unanswered
   resumeFromSettings();
   refreshStatsLayout(true);
   // Restore focus to wherever it was before opening (falls back to the gear).
@@ -43552,22 +43593,18 @@ async function init() {
     // A file the browser is refused (no permission, a cloud copy that never came down) has no onload.
     reader.onerror = () => notifyNote("couldn’t read that file", "check it opens on this device, then try it again");
     reader.onload = () => {
-      let n = 0, backup = null;
-      try { backup = JSON.parse(reader.result); n = importData(backup); }
-      // Told on the notebook's own toast, never a browser alert(): the grey system box was the
-      // one thing in the whole game that wasn't paper.
+      let backup = null;
+      try { backup = JSON.parse(reader.result); }
       catch (err) { notifyNote("couldn’t restore that backup", "check the file, and that the browser has room to store it"); return; }
-      if (n > 0) {
-        notifyNote("backup restored", `${n} thing${n === 1 ? "" : "s"} back in the notebook · reopening it`);
-        // Laid down again on the way out. The page is still live while the note is read, holding
-        // the old notebook in memory, and any switch pressed in that time saves it back over the
-        // one just restored.
-        setTimeout(() => {
-          try { importData(backup); } catch (_) { /* the first pass is in, less whatever was pressed */ }
-          location.reload();
-        }, 1600);
+      if (restoreNeedsAsking(backup)) {
+        pendingRestore = { backup, day: (/(\d{4}-\d{2}-\d{2})/.exec(file.name) || [])[1] || "" };
+        if ($("settingsModal").classList.contains("open")) {
+          renderSettingsBody();
+          $("settingsBody").querySelector('[data-action="keep"]')?.focus();
+        }
+        return;
       }
-      else notifyNote("nothing to restore", "that file had nothing from this notebook in it");
+      restoreBackup(backup);
     };
     reader.readAsText(file);
   });

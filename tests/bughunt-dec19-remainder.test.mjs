@@ -38,12 +38,10 @@ test("startDaily hands those finds back, on page one's record too", () => {
 });
 
 test("a setting pressed while a restored backup reopens the notebook does not survive it", () => {
-  const src = cut("    reader.onload = () => {", "    reader.readAsText(file);");
-  const store = {}, timers = [], reader = { result: JSON.stringify({ settings: "restored" }) };
+  const store = {}, timers = [];
   let atReload = null;
-  run({ reader, JSON, importData: (o) => { Object.assign(store, o); return 1; }, notifyNote() {},
-    setTimeout: (f) => timers.push(f), location: { reload: () => { atReload = store.settings; } } }, src);
-  reader.onload();
+  lift(APP, "restoreBackup", { importData: (o) => { Object.assign(store, o); return 1; }, notifyNote() {},
+    setTimeout: (f) => timers.push(f), location: { reload: () => { atReload = store.settings; } } }).restoreBackup({ settings: "restored" });
   store.settings = "the old notebook's";
   timers.forEach((f) => f());
   assert.equal(atReload, "restored");
