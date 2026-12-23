@@ -21,7 +21,7 @@ function stamp(pages, over = {}) {
       if ("forced" in p) env.forced = p.forced;
       if ("clock" in p) env.roundClockTotal = p.clock;
       lyricLineAnswers++;
-      noteSungPage({ tier: p.tier || "good" }, { title: p.song, album: p.album }, p.left === undefined ? 12 : p.left);
+      noteSungPage({ tier: p.tier || "good", fuzzy: !!p.fuzzy }, { title: p.song, album: p.album }, p.left === undefined ? 12 : p.left);
     });
     return (RUN_STORIES.find((s) => s.test()) || {}).id || null; }`)(env, pages);
 }
@@ -38,6 +38,9 @@ test("each way of singing presses its own stamp", () => {
   assert.equal(stamp([...run(8).map((p, i) => ({ ...p, album: STUDIO_ALBUMS[i] })), ...end]), "full-setlist");
   assert.equal(stamp([...run(6), line(0), line(0), ...end]), "on-repeat");
   assert.equal(stamp([...run(3, { left: 2.9 }), ...run(3), ...end].map((p, i) => p && { ...p, song: "s" + i })), "late-cue");
+});
+test("WORD PERFECT wants every word spelt right, though the grade forgives a slip", () => {
+  assert.equal(stamp([...run(4, { tier: "perfect" }), line(5, { tier: "perfect", fuzzy: true }), ...end]), null);
 });
 test("each stops one short of its line", () => {
   assert.equal(stamp([...run(4, { tier: "perfect" }), ...end]), null);

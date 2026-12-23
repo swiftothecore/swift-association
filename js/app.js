@@ -17136,6 +17136,7 @@ function noteSungPage(lyricMatch, song, left) {
     song: song.title,
     album: song.album && song.album !== UNRELEASED_ALBUM && !NON_ALBUM_TRACKS.has(song.title) ? song.album : "",
     tier: lyricMatch.tier,
+    exact: !lyricMatch.fuzzy,   // the grade forgives a misspelt word, which WORD PERFECT does not
     late: left != null && left < STORY_LATE_SECONDS && roundClockTotal >= STORY_LATE_CLOCK,
     forced: lyricModeNow(),
   });
@@ -17199,7 +17200,7 @@ const RUN_STORIES = [
   { id: "word-perfect", words: ["word", "perfect"],
     tip: `Landed ${STORY_PERFECT_LINES} or more lyric lines, every one of them word for word`,
     test: () => sungOnlyRun() && sungPages.length >= STORY_PERFECT_LINES
-      && sungPages.every((p) => p.tier === "perfect" || p.tier === "verse") },
+      && sungPages.every((p) => p.exact && (p.tier === "perfect" || p.tier === "verse")) },
   { id: "full-setlist", words: ["full", "setlist"],
     tip: `Sang lines from ${STORY_SETLIST_ALBUMS} or more different albums`,
     test: () => sungOnlyRun()
@@ -33540,7 +33541,7 @@ let gameWholeVerses = 0;         // whole-verse (4-line) recalls this game (Over
 let verseKeepsake = [];          // { line, word, tier, page, song, album } for each perfect+ recall — results-page anthology
 let roundVerseTier = [];         // per-round recall tier ("good"/"perfect"/"verse") → nib bracelet trinket
 let lyricAnswerSongs = [];       // titles answered via a lyric line this game (for Someone Has A Favourite Song)
-let sungPages = [];              // { song, album, tier, late, forced } per lyric line landed — the run stamp's reading
+let sungPages = [];              // { song, album, tier, exact, late, forced } per lyric line landed — the run stamp's reading
 let gameInk = 0;                 // Long Story Long: characters of real lyric (or title) written this run
 let roundInk = [];               // ...and what each page was worth, for the banner and the results recap
 let inkTitlePages = 0;           // ...how many of those pages were banked by naming the song, not singing a line
