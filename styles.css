@@ -19517,6 +19517,9 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
 @media (max-width: 560px) {
   body {
     position: relative; flex-direction: column; align-items: center; justify-content: flex-start;
+    /* On the body as well as the root: clipping the root alone still counts what runs past it, and
+       the shut tray inside a large-text matchbox laid the Mastery page out wider than the phone. */
+    overflow-x: clip;
     min-height: 100svh;
     padding: calc(22px + env(safe-area-inset-top, 0px))
       max(10px, env(safe-area-inset-right, 0px))

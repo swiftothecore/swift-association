@@ -46,3 +46,7 @@ test("the glossary's suggestion card shrinks to fit a phone instead of wrapping 
   const plate = read("js/app.js").match(/id: "answer", num: "iii", title: "Answering"(?:, minArt: (\d+))?/);
   assert.ok(+plate[1] >= 232, `minArt ${plate[1]}`);
 });
+
+test("art that runs past the paper cannot lay a phone's page out wider than the phone", () => {
+  assert.match(css, /\n  body \{\n    position: relative; flex-direction: column;[^}]*\n    overflow-x: clip;/);
+});
