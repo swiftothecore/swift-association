@@ -1,0 +1,61 @@
+// Answering a page: the sung line, the live gauge, the typed title and the verdict's count,
+// each checked against the real songs and word list.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import * as util from '../js/util.js';
+import * as match from '../js/match.js';
+import * as config from '../js/config.js';
+
+const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
+const section = (a, b) => {
+  const start = app.indexOf(a), end = app.indexOf(b, start);
+  assert.ok(start >= 0 && end > start, `Missing app section: ${a}`);
+  return app.slice(start, end);
+};
+
+// The answer path as the page runs it, over a real catalogue (Taylor's unless one is handed in).
+function harness(albums = read('../data/songs.json'), words = read('../data/words.json')) {
+  const context = vm.createContext({ ...util, ...match, ...config, console,
+    wordRegexCore: match.wordRegex, strict: false, effectiveStrict: () => context.strict,
+    bothRuleActive: () => false, bothWords: [], currentWord: '',
+    indexPlayableWords() {}, allSongs: [], titleIndex: new Map(), spacelessIndex: new Map(),
+    playableWords: [], challengeWordPools: null, albumWordMap: {}, albumOrder: [], wordBuckets: {}, rareFindMax: 5,
+    lyricVocab: new Set(), lyricApostrophes: new Map(), currentSongs: [],
+  });
+  vm.runInContext(section('const MIN_LYRIC_WORDS =', 'let currentMode =') +
+    section('function wordRegex(', '// Marginalia warning:') +
+    section('function snapshotCorpus()', '// Put Taylor') +
+    section('function baseTitleOf(', '// The song a variant is') +
+    section('function installCorpus(', '// These builders run synchronously') +
+    section('const TYPO_MIN_TITLE', '// The line for initials that belong') +
+    section('function normLineSet(', 'const VERSE_METER ='), context);
+  context.installCorpus(albums, words);
+  const setWord = (word) => {
+    context.currentWord = word;
+    context.currentSongs = context.validSongs(word, context.strict, false);
+    context.resetWordCaches();
+  };
+  return { context, setWord };
+}
+const taylor = harness();
+
+test('a real line is taken when a longer word in it holds the page word too', () => {
+  const { context, setWord } = taylor;
+  for (const [word, line, title] of [
+    ['now', 'And tell yourself what you know now', 'Fifteen'],
+    ['now', 'If I had known what I know now', 'Come Back...Be Here'],
+    ['where', 'I wanna be somewhere where you are', 'Beautiful Eyes'],
+  ]) {
+    setWord(word);
+    assert.equal(context.matchLyricLine(line)?.song.title, title, line);
+    assert.equal(context.verseProgress(line), 'perfect', line);
+  }
+  // The word dropped into a line that never sings it, or read out of a longer word, still fails.
+  setWord('now');
+  assert.equal(context.matchLyricLine('And tell now yourself what you know'), null);
+  setWord('home');
+  assert.equal(context.matchLyricLine('When I picture my home'), null);
+});

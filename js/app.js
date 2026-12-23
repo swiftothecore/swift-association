@@ -29839,7 +29839,11 @@ function matchSingsPromptWord(song, normPhrase, span, bare) {
     while (rx.test(rest)) rest = rest.replace(rx, " ");
     rest = rest.split(" ").filter((t) => t && (lyricVocab.has(t) || !oneTypoApart(t, nw))).join(" ");
   }
-  return !!rest && (typed - slips(rest)) * 2 <= normPhrase.length - rest.length;
+  // The word's own places are blanked for this one, or the letters left behind settle on them: with "now"
+  // taken out of "what you know now", "know" sat on the sheet's "now" at a letter's cost, and the
+  // whole line, typed perfectly, was refused.
+  const without = own.split(" ").map((t, i) => (spots.has(i) ? "'" : t)).join(" ");
+  return !!rest && (typed - slips(rest, without)) * 2 <= normPhrase.length - rest.length;
 }
 // Every spelling of the page's word(s) the catalogue sings: "burnin", "burns", "burned" on a
 // page for "burn". A garble is measured against these rather than the bare word, because a
