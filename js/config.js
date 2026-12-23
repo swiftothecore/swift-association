@@ -78,6 +78,12 @@ export const DAILY_ALBUM_MIN_ANSWERS = 3;
 // previous anniversaries bottoms out and why no daily already played changes its words. Moving
 // it re-deals every anniversary after it, so it stays put.
 export const DAILY_ALBUM_SKIP_FROM = "2026-10-29";
+// The daily is Normal in everything but its clock: one go a day, on the same words as everybody
+// else, so a missed page should mean "I didn't know one" and not "I couldn't type it in time".
+// Dated, because a shared result only compares if everyone played that day on the same clock, and
+// a daily from before it, reopened from the calendar, still says the ten seconds it was played on.
+export const DAILY_SECONDS = 15;
+export const DAILY_SECONDS_FROM = "2026-12-24";
 // The exponent the anniversary daily's distinctiveness score is raised to when it becomes a draw
 // weight (see weightedAlbumWord). Steeper means the album's signature words surface more often at
 // the cost of variety between one anniversary and the next. Re-derived against the score's units,

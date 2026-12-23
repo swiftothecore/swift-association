@@ -18,7 +18,7 @@ import { cardFace, SUIT_LOOK, mark as suitMark, BACKS, backCard, missLine } from
 import { judge, WON, DEAD, ALIVE, FLOOR as LINEUP_FLOOR, goalNote, deathNote, deathPage, landed as lineupLanded } from "./lineupgoals.js";
 import {
   PANEL_ROUTES,
-  TOTAL_ROUNDS, RECENT_WINDOW, NOVELTY_BOOST, NORMAL_TAIL_CHANCE, DAILY_ALBUM_SKEW, DAILY_ALBUM_WEIGHT_EXP, DAILY_ALBUM_MIN_ANSWERS, DAILY_ALBUM_SKIP_FROM, DIFF_KEY, DEFAULT_SETTINGS,
+  TOTAL_ROUNDS, RECENT_WINDOW, NOVELTY_BOOST, NORMAL_TAIL_CHANCE, DAILY_ALBUM_SKEW, DAILY_ALBUM_WEIGHT_EXP, DAILY_ALBUM_MIN_ANSWERS, DAILY_ALBUM_SKIP_FROM, DAILY_SECONDS, DAILY_SECONDS_FROM, DIFF_KEY, DEFAULT_SETTINGS,
   LAUNCH_DATE, SERIAL_DIGITS,
   GRAVEYARD,
   CREDITS,
@@ -22270,8 +22270,15 @@ function endDailyOwnership() {
   releaseDailyRun(TAB_ID);
 }
 
+// The mode a given day's daily is played on: Normal, with its own longer clock from
+// DAILY_SECONDS_FROM on. A clone, so the shared MODES object (and Normal itself) keeps its ten.
+// Keyed by the daily's own date and never by now, so a run carried past midnight keeps its clock.
+function dailyMode(dateStr) {
+  return dateStr >= DAILY_SECONDS_FROM ? { ...MODES.medium, seconds: DAILY_SECONDS } : MODES.medium;
+}
+
 // Daily challenge: the same seeded 13 words + eras for everyone on a given date,
-// one play per day. Always Normal settings. If you've already played today, jump
+// one play per day. Always Normal settings but for the clock (see dailyMode). If you've already played today, jump
 // straight to your saved result instead of replaying.
 function startDaily() {
   const dateStr = todayKey();
@@ -22286,7 +22293,7 @@ function startDaily() {
   }
   gameType = "daily";
   notePlayed("daily");
-  currentMode = MODES.medium;   // daily is always Normal — override without persisting via DIFF_KEY
+  currentMode = dailyMode(dateStr);   // Normal but for the clock; override without persisting via DIFF_KEY
   resetRunState();
   dailyRunDate = dateStr;
   dailyRng = mulberry32(dailySeed(dateStr));   // set AFTER resetRunState (which clears it)
@@ -25550,10 +25557,10 @@ function revealDailyResult(dateStr, { refreshShare = false } = {}) {
 // record cannot borrow songs, verse finishes, times, or unlock recaps from the preceding run.
 function showDailyResult(data, dateStr) {
   gameType = "daily";
-  currentMode = MODES.medium;
+  currentMode = dailyMode(dateStr);
   resetRunState();
   gameType = "daily";
-  currentMode = MODES.medium;
+  currentMode = dailyMode(dateStr);
   dailyRunDate = dateStr;
   updateTagline();   // no run start came through here to say it, so the front page's pick stood over the result
   dailyBraceletSnapshot = normalizeDailyBracelet(data, dateStr);
@@ -33297,8 +33304,9 @@ function endGame() {
     if (gameTimeouts === 0 && everyPage((t) => t < 3)) unlock("answer-all-13-rounds-under-3s");
     // You Are The Best Thing — the same idea two seconds tighter, and every page right.
     if (score === TOTAL_ROUNDS && everyPage((t) => t < 2)) unlock("perfect-13-every-answer-under-2s");
-    // Slow Motion — the opposite feat, and only Easy (15s) and Relaxed (no clock) have room for
-    // it: Normal's clock IS ten seconds, and Hard and Ultra are shorter still.
+    // Slow Motion — the opposite feat, and only Easy (15s) and Relaxed (no clock) are asked for
+    // it: Normal's clock IS ten seconds, and Hard and Ultra are shorter still. The Daily has had
+    // the room since DAILY_SECONDS_FROM, and is left out on purpose: the desc names the two modes.
     if (win && gameTimeouts === 0 && (currentMode.id === "easy" || currentMode.id === "relaxed")
         && everyPage((t) => t > 10)) unlock("win-with-every-answer-over-10s");
     // I Take My Time — every page answered inside its final second. Needs a clock to be late
@@ -38532,7 +38540,7 @@ function wireFirstRun() {
 // timed modes never sees it at all. ?intro=0 still silences it through the coachmark.
 function readyForNormalEarned() {
   if (score < NORMAL_NUDGE_SCORE) return false;
-  // Every Daily is played on Normal's clock, and timed Infinite runs keep their own boards.
+  // Every Daily is played against a clock, and timed Infinite runs keep their own boards.
   if (Object.keys(dailyPlayedDates()).length) return false;
   return !MODE_ORDER.some((m) => MODES[m].seconds > 0 && (loadStats(m).played > 0
     || loadStats("inf-3lives-" + m).played > 0 || loadStats("inf-sudden-" + m).played > 0));
@@ -38852,7 +38860,7 @@ function devSimulate(correctCount, opts = {}) {
   gameType = type === "infinite" ? "infinite" : type === "daily" ? "daily"
            : type === "album" ? "album" : "classic";
   if (opts.mode && MODES[opts.mode]) currentMode = MODES[opts.mode];
-  if (gameType === "daily") currentMode = MODES.medium;
+  if (gameType === "daily") currentMode = dailyMode(todayKey());
   // Album Focus runs on its own difficulty list, so a mode the shelf doesn't offer is not a
   // run the board could ever have recorded. Cloned for the same reason startAlbumFocus clones.
   if (gameType === "album")

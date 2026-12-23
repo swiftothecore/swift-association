@@ -40,7 +40,7 @@ for (const completed of [0, 4]) {
       TAB_ID: "this-tab", DAILY_PROGRESS_VERSION: 1, TOTAL_ROUNDS: 13,
       claimDailyRun: () => true, loadDailyProgress: () => saved,
       saveDailyProgress(_date, value) { saved = value; },
-      loadDailyResult: () => null, notePlayed() {}, MODES: { medium: {} },
+      loadDailyResult: () => null, notePlayed() {}, MODES: { medium: {} }, dailyMode: () => ({}),
       currentMode: {}, dailyRng: null, braceletSeed: null, dailyAlbumPool: null, dailyAlbum: null,
       resetRunState() {
         state.round = 0; state.roundResults = []; state.roundRejects = [];

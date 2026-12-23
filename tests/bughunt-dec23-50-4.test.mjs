@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { lift } from './helpers/lift.mjs';
 import { censorText } from '../js/util.js';
+import { DAILY_SECONDS, DAILY_SECONDS_FROM } from '../js/config.js';
 
 const APP = '../../js/app.js';
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -100,16 +101,21 @@ test("a reopened Daily's results wear the Daily's line in the masthead, not the 
   const env = {
     $: (id) => (id === 'tagline' ? tagline : { style: {} }), plural, escapeHtml: (s) => s,
     gameType: 'infinite', currentMode: { seconds: 5, label: 'Ultra' }, MODES: { medium: { seconds: 10, label: 'Normal' } },
+    DAILY_SECONDS, DAILY_SECONDS_FROM,
     screens: { ruthless: idle }, bonusGame: null, challengeDark: false, dailyRunDate: null,
     TOTAL_ROUNDS: 13, todayKey: () => '2026-12-23', settings: {}, devNoLog: true,
     dailyResultIsSealed: () => false,
   };
-  const { showDailyResult } = lift(APP, ['showDailyResult', 'updateTagline', 'longDailyDay'], env);
+  const { showDailyResult } = lift(APP, ['showDailyResult', 'dailyMode', 'updateTagline', 'longDailyDay'], env);
   const line = () => tagline.innerHTML.replace(/<[^>]*>/g, '').replace(/\u00a0/g, ' ');
   showDailyResult({ score: 9 }, '2026-12-23');
   assert.equal(line(), "today's daily · 13 pages · 10 seconds each");
   showDailyResult({ score: 9 }, '2026-12-21');   // from the Stats calendar
   assert.equal(line(), "December 21's daily · 13 pages · 10 seconds each");
+  // The clock belongs to the day, so the first fifteen-second daily says so and the days before it don't.
+  showDailyResult({ score: 9 }, '2026-12-24');
+  assert.equal(line(), "December 24's daily · 13 pages · 15 seconds each");
+  assert.equal(env.MODES.medium.seconds, 10, 'Normal keeps its own clock');
 });
 
 test('an encore says the best on the page it opens on, as a fresh run does on page one', () => {
