@@ -29465,7 +29465,7 @@ function shortLineSubstantial(normPhrase, word) {
 
 // The round's valid song that has this phrase as a COMPLETE line, or null. Verbatim
 // only — at this length a fuzzy window match would be noise, not recall.
-function shortLineSong(normPhrase, pool = currentSongs) {
+function shortLineSong(normPhrase, pool = singableSongs()) {
   if (!shortLineSubstantial(normPhrase, currentWord)) return null;
   return pool.find((s) => normLineSet(s).has(normPhrase)) || null;
 }
@@ -29906,10 +29906,18 @@ function inkRuleActive() {
   return gameType === "challenge" && !!currentChallenge && currentChallenge.rule === "ink";
 }
 
-// `pool` is the set of songs the line may be credited to. It is the page's valid songs everywhere
-// a verdict is being given; offLimitsLyricSong below is the one caller that passes another set,
-// and it only ever uses the answer to explain a rejection.
-function matchLyricLine(phrase, pool = currentSongs) {
+// Every song a sung line can answer this page with: the released answers, then the unreleased
+// ones (roundBonusFor), which are right answers when sung just as they are when named. The verdict
+// and the gauge both read this one list, so neither can know a song the other does not. Released
+// songs come first and keep any line they share with an unreleased one.
+function singableSongs() {
+  return roundBonusSongs.length ? [...currentSongs, ...roundBonusSongs] : currentSongs;
+}
+
+// `pool` is the set of songs the line may be credited to. It is singableSongs() everywhere a
+// verdict is being given; the callers that pass another set (offLimitsLyricSong, and the excluded
+// and off-album lines in submitAnswer) only ever use the answer to explain a rejection.
+function matchLyricLine(phrase, pool = singableSongs()) {
   const normPhrase = normalizeSungPhrase(phrase);
   if (!normPhrase) return null;
   if (!phraseSingsPromptWord(normPhrase, phrase)) return matchGarbledLine(normPhrase, pool);
@@ -30037,6 +30045,9 @@ function wholeLineFirst(pool, normPhrase) {
   if (normPhrase.split(" ").length < MIN_LYRIC_WORDS_SHORT) return pool;
   const at = pool.findIndex((s) =>
     (s._normLyrics.includes(normPhrase) || s._normLyricsBare.includes(normPhrase)) && normLineSet(s).has(normPhrase));
+  // An unreleased song never takes a phrase a released one sings, whole line or not.
+  if (at > 0 && pool[at]._unreleased && pool.some((s) => !s._unreleased &&
+      (s._normLyrics.includes(normPhrase) || s._normLyricsBare.includes(normPhrase)))) return pool;
   return at > 0 ? [pool[at], ...pool.slice(0, at), ...pool.slice(at + 1)] : pool;
 }
 
@@ -30089,8 +30100,9 @@ function matchSungPhrase(normPhrase, pool) {
     }
     if (ratio < FUZZY_THRESHOLD) continue;
     if (!best || ratio > best.ratio ||
-        (ratio === best.ratio && (s.lyrics.length < best.song.lyrics.length ||
-          (s.lyrics.length === best.song.lyrics.length && s.title < best.song.title)))) {
+        (ratio === best.ratio && (!!s._unreleased !== !!best.song._unreleased ? !s._unreleased
+          : s.lyrics.length < best.song.lyrics.length ||
+            (s.lyrics.length === best.song.lyrics.length && s.title < best.song.title)))) {
       // The gate only read what was TYPED, and this path forgives a word that is not in the
       // lyric, so the page's word dropped into any line of a suspected song ("put on your
       // headphones love and burn my city") was taken as word-perfect. The lyric has to sing it.
@@ -30119,7 +30131,7 @@ function matchSungPhrase(normPhrase, pool) {
 function barredLyricSongs() {
   if (!currentWord || !effectiveNoTitle() || impostorRuleActive()) return [];
   if (gameType === "challenge" && currentChallenge && currentChallenge.rule === "titleHas") return [];
-  return validSongs(currentWord, effectiveStrict(), false).filter(isOffLimitsPick);
+  return validSongs(currentWord, effectiveStrict(), false, true).filter(isOffLimitsPick);
 }
 function offLimitsLyricSong(phrase) {
   const barred = barredLyricSongs();
@@ -30143,7 +30155,7 @@ function barredLyricProgress(text) {
   // Asked before the scans below: most modes bar nothing, and this runs on every keystroke.
   const barred = barredLyricSongs();
   if (!barred.length || isTitleFragment(np)) return null;
-  if (currentSongs.some((s) => s._normLyrics.includes(np) || s._normLyricsBare.includes(np))) return null;
+  if (singableSongs().some((s) => s._normLyrics.includes(np) || s._normLyricsBare.includes(np))) return null;
   for (const s of barred) {
     if (sungNearPromptWord(s, np)) return s;
   }
@@ -30511,7 +30523,8 @@ function verseTypoProgress(np, raw) {
   if (allSongs.some((s) => s._normTitleLyric.length >= np.length - 2 &&
       !typoLyricFragments(query, s._normTitleLyric).next().done)) return null;
   // Each song is read with its bracketed ad-libs and, when it has any, without them.
-  const reads = currentSongs.flatMap((s) => s._normLyricsBare === s._normLyrics
+  const pool = singableSongs();
+  const reads = pool.flatMap((s) => s._normLyricsBare === s._normLyrics
     ? [{ s, bare: false }] : [{ s, bare: false }, { s, bare: true }]);
   for (const { s, bare } of reads) {
     for (const hit of typoLyricFragments(query, bare ? s._normLyricsBare : s._normLyrics)) {
@@ -30527,7 +30540,7 @@ function verseTypoProgress(np, raw) {
       // and the rest bail early. The order cannot change the verdict here: this phrase is
       // past the short-line floor and matched no song verbatim, so only the fuzzy path,
       // whose tie-break ignores order, can answer it.
-      const verdict = matchLyricLine(raw, [s, ...currentSongs.filter((x) => x !== s)]);
+      const verdict = matchLyricLine(raw, [s, ...pool.filter((x) => x !== s)]);
       if (!verdict) return null;
       const earned = RECALL_RANK[tier] < RECALL_RANK[verdict.tier] ? tier : verdict.tier;
       return earned === "base" ? "fragment" : earned;
@@ -30606,7 +30619,8 @@ function verseProgress(text) {
   // Under the length floor Enter takes only a whole short line, off the song whose line it is, so that
   // song is read first there: "The end" is all of one line and the start of a longer one elsewhere.
   const short = !sungPhraseLongEnough(np) && phraseSingsPromptWord(np, text) ? shortLineSong(np) : null;
-  for (const s of short ? [short, ...currentSongs] : wholeLineFirst(currentSongs, np)) {
+  const pool = singableSongs();
+  for (const s of short ? [short, ...pool] : wholeLineFirst(pool, np)) {
     // Read with its bracketed ad-libs first, then without them, as the verdict does.
     if (!sungNearPromptWord(s, np) &&
         (s._normLyricsBare === s._normLyrics || !sungNearPromptWord(s, np, true))) continue;
@@ -30640,7 +30654,7 @@ function verseProgress(text) {
 // keeps the full-catalogue fuzzy pass off every ordinary keystroke.
 function garbledLineProgress(np, raw) {
   if (!sungPhraseLongEnough(np) || phraseSingsPromptWord(np, raw)) return null;
-  const m = matchGarbledLine(np, currentSongs);
+  const m = matchGarbledLine(np, singableSongs());
   if (!m) return null;
   return m.tier === "base" ? "fragment" : m.tier;
 }
@@ -31175,6 +31189,10 @@ function submitAnswer(song, isTimeout) {
     if (!song && triedLyric && gameType === "challenge" && currentChallenge) {
       const kept = new Set(currentSongs.map((x) => x.title));
       const left = currentLyricSongs.filter((x) => !kept.has(x.title));
+      // The unreleased songs the rule leaves out get the same news. Not the title-barred ones,
+      // which offLimitsLyricSong explains below, and never on a decoy page.
+      if (!roundIsImpostor) left.push(...allSongs.filter((x) => x._unreleased && fitsPageWord(x) &&
+        !roundBonusSongs.includes(x) && !isOffLimitsPick(x)));
       const off = left.length ? matchLyricLine($("songInput").value, left) : null;
       if (off) { song = off.song; excludedLine = true; }
     }
@@ -31189,7 +31207,7 @@ function submitAnswer(song, isTimeout) {
       // gets the same news as typing that song's title.
       if (triedLyric && gameType === "album" && focusAlbum) {
         const off = matchLyricLine($("songInput").value,
-          validSongs(currentWord, effectiveStrict(), effectiveNoTitle()).filter((s) => s.album !== focusAlbum));
+          validSongs(currentWord, effectiveStrict(), effectiveNoTitle(), true).filter((s) => s.album !== focusAlbum));
         if (off) { noteWrongSubmission(off.song); rejectAlbumFocus(); return; }
       }
       noteWrongSubmission(null);

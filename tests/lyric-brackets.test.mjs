@@ -21,7 +21,7 @@ function harness(albums = grouped, terms = words) {
     bothRuleActive: () => context.bothWords.length > 0, bothWords: [], currentWord: '',
     indexPlayableWords() {}, allSongs: [], titleIndex: new Map(), spacelessIndex: new Map(),
     playableWords: [], challengeWordPools: null, albumWordMap: {}, albumOrder: [], wordBuckets: {}, rareFindMax: 5,
-    lyricVocab: new Set(), lyricApostrophes: new Map(), currentSongs: [],
+    lyricVocab: new Set(), lyricApostrophes: new Map(), currentSongs: [], roundBonusSongs: [],
   });
   vm.runInContext(section('const MIN_LYRIC_WORDS =', 'let currentMode =') +
     section('function wordRegex(', '// Marginalia warning:') +

@@ -23,7 +23,7 @@ function harness() {
     bothRuleActive: () => false, bothWords: [], currentWord: '',
     indexPlayableWords() {}, allSongs: [], titleIndex: new Map(), spacelessIndex: new Map(),
     playableWords: [], challengeWordPools: null, albumWordMap: {}, albumOrder: [], wordBuckets: {}, rareFindMax: 5,
-    lyricVocab: new Set(), lyricApostrophes: new Map(), currentSongs: [],
+    lyricVocab: new Set(), lyricApostrophes: new Map(), currentSongs: [], roundBonusSongs: [],
     noTitle: true, effectiveNoTitle: () => context.noTitle,
     impostor: false, impostorRuleActive: () => context.impostor,
     gameType: 'normal', currentChallenge: null,

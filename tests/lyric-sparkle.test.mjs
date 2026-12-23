@@ -24,7 +24,7 @@ function harness(albums = grouped, terms = words) {
     playableWords: [], challengeWordPools: null, albumWordMap: {}, albumOrder: [], wordBuckets: {}, rareFindMax: 5,
     blueUsedThisRound: false, triggerBlueWash() {}, impostor: false, hintTier: 0, lyricEggLines: new Set(), sparkles: 0,
     impostorRuleActive: () => context.impostor, lyricSparkle: () => { context.sparkles++; },
-    lyricVocab: new Set(), lyricApostrophes: new Map(), currentSongs: [],
+    lyricVocab: new Set(), lyricApostrophes: new Map(), currentSongs: [], roundBonusSongs: [],
   });
   vm.runInContext(section('const MIN_LYRIC_WORDS =', 'let currentMode =') +
     section('function wordRegex(', '// Marginalia warning:') +
