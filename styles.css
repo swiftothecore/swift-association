@@ -11256,6 +11256,9 @@
      would otherwise vanish, where on the old slip they sat on paper that stayed light. */
   .an-name { font-weight: 700; color: var(--an-ink, var(--ink)); }
   :root[data-theme="dark"] .an-name { color: color-mix(in srgb, var(--an-ink, var(--ink)) 55%, var(--ink)); }
+  /* High contrast gives the name the page's own ink, as it does an album tag or a guest's name:
+     1989's blue and Fearless's gold read at about 2:1 on the cream. */
+  :root body[data-contrast="high"] .an-name { color: var(--ink); }
   .an-line {
     font-family: var(--hand); font-size: calc(15px + var(--text-size-adjust)); line-height: 1.1;
     color: var(--ink-soft); margin-top: 2px; text-wrap: balance;

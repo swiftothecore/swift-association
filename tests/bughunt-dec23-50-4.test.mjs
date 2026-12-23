@@ -118,3 +118,11 @@ test('an encore says the best on the page it opens on, as a fresh run does on pa
   assert.match(spokenProgress({ ...encore, runBestPage: 5 }), /You are past your best of 5 pages\.$/);
   assert.doesNotMatch(spokenProgress({ ...encore, round: 15, runBestPage: 24 }), /best/);
 });
+
+// Rendered, 1989's name went from 2.4:1 to 20.9:1; this pins the rule, and that it outranks both
+// the day's and the night's album tint.
+test("High contrast prints a dated note's album name in the page's own ink", () => {
+  const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  const at = css.indexOf(':root body[data-contrast="high"] .an-name { color: var(--ink); }');
+  assert.ok(at > css.indexOf(':root[data-theme="dark"] .an-name {'));
+});
