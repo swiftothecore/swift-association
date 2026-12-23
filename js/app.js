@@ -8342,7 +8342,7 @@ function renderRecordsPage(keepShown = 0) {
   const saveBtn = $("recSignSave");
   if (saveBtn) saveBtn.addEventListener("click", () => {
     const v = ($("recSignInput").value || "").trim().slice(0, 20);
-    if (v) { settings.playerName = setPlayerName(v); checkPianoEgg(v); refreshStartBoard(); renderRecordsPage(takesShown); if ($("masteryBody")) renderMasteryPage(); }
+    if (v) { settings.playerName = setPlayerName(v); checkPianoEgg(v); signedElsewhere(); refreshStartBoard(); renderRecordsPage(takesShown); if ($("masteryBody")) renderMasteryPage(); }
   });
   const signInput = $("recSignInput");
   if (signInput) signInput.addEventListener("keydown", (e) => { if (e.key === "Enter") saveBtn.click(); });
@@ -33148,7 +33148,9 @@ function endGame() {
 
 // First personal record with no signature yet → ask for a name once, store it globally,
 // and reuse it on every future record (no prompt thereafter). Reuses the #namePrompt markup.
+let afterSigning = null;   // what the line still showing on the results page does once it is signed
 function promptSignOnce(after) {
+  afterSigning = after;
   const nameDiv = $("namePrompt");
   const p = nameDiv.querySelector("p");
   if (p) p.textContent = "sign your notebook, and you will be remembered";
@@ -33166,6 +33168,17 @@ function promptSignOnce(after) {
   $("saveNameBtn").onclick = save;
   $("nameInput").onkeydown = (e) => { if (e.key === "Enter") save(); };
   setTimeout(() => $("nameInput").focus(), 50);
+}
+// The notebook was signed somewhere else (Settings, the Records page) with the line still up on
+// the results page: it has its answer, so it goes and the best it was holding back is drawn.
+// The era card that waited for the name is left for a later results page (maybeAskEra), since
+// the player is in the middle of something else.
+function signedElsewhere() {
+  const nameDiv = $("namePrompt");
+  if (!afterSigning || nameDiv.style.display === "none" || !getPlayerName()) return;
+  nameDiv.style.display = "none";
+  eraAfterSign = false;
+  afterSigning();
 }
 
 // "New personal best" banner above the records — a brief pop, static under reduced motion.
@@ -35448,6 +35461,7 @@ function wireSettingsBody() {
     settings.playerName = nameField.value.trim().slice(0, 20);
     saveSettings(settings);
     checkPianoEgg(settings.playerName);
+    signedElsewhere();
     refreshStartBoard();   // re-sign the start-screen records live
     if (screens.records.classList.contains("active")) renderRecordsPage(takesShown);
     if ($("masteryBody")) renderMasteryPage();   // re-sign the mastery signature previews live
