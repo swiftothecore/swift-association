@@ -106,3 +106,27 @@ test("back from the songbook finds Stats and the charms where they were left", (
     assert.equal(window.scrollY, from === "start" ? 0 : y, from);
   }
 });
+
+test("a charm section folded where the browser keeps nothing opens again", () => {
+  const button = (dataset, id) => {
+    const attrs = { "aria-expanded": "true" }, on = {};
+    return { dataset, id, on, getAttribute: (k) => attrs[k], setAttribute: (k, v) => { attrs[k] = v; }, addEventListener: (t, fn) => { on[t] = fn; },
+      closest: () => ({ classList: { toggle() {} }, querySelector: () => null }), querySelector() { return this; }, classList: { toggle() {} } };
+  };
+  const section = button({ achFold: "core" }), family = button({ achFamFold: "craft" });
+  const env = {
+    earnedAchievements: {}, ACHIEVEMENTS: [], ACH_GROUPS: [], achFamilies: () => [], secretCharmsLeft: () => [], famFoldKey: (id) => `fam:${id}`,
+    loadCharmFolds: () => [], setCharmFold() {},   // the write was refused
+    isSectionFolded: () => false, isFamilyFolded: () => false,
+    document: { activeElement: null, getElementById: () => ({ classList: { toggle() {} } }), querySelector: (q) => (q.includes("fam") ? family : section) },
+    $: () => ({ innerHTML: "", querySelector: () => null, querySelectorAll: (q) => ({ "[data-ach-fold]": [section], "[data-ach-fam-fold]": [family] })[q] || [] }),
+  };
+  lift(APP, ["renderAchievementsPage", "setSectionFold", "setFamilyFold"], env);
+  env.renderAchievementsPage();
+  for (const fold of [section, family]) {
+    fold.on.click({});
+    assert.equal(fold.getAttribute("aria-expanded"), "false");
+    fold.on.click({});
+    assert.equal(fold.getAttribute("aria-expanded"), "true", "the second press opens it");
+  }
+});

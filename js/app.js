@@ -5159,7 +5159,6 @@ function achFamilyOf(themeId) {
    store of their own: a family added later then arrives open for free, exactly as a new theme
    does, and one cleared notebook opens the lot. */
 const famFoldKey = (id) => `fam:${id}`;
-const isFamilyFolded = (id) => loadCharmFolds().includes(famFoldKey(id));
 
 // Fold or unfold a whole family, in the DOM and in storage at once. Safe to call for a family
 // that isn't on the page, and safe to call for a state already set.
@@ -5186,8 +5185,6 @@ function revealTheme(id) {
   if (fam) setFamilyFold(fam, false);
   setSectionFold(id, false);
 }
-
-const isSectionFolded = (id) => loadCharmFolds().includes(id);
 
 // Fold or unfold one section of the Charm Collection, in the DOM and in storage at once.
 // Safe to call for a section that isn't on the page (the hints vault can fold "secret"
@@ -5564,17 +5561,21 @@ function renderAchievementsPage() {
     next.addEventListener("click", () => leaf(1, next, previous));
     showLatestCharm();
   }
+  // A press turns over what is on the page, not what is in storage: a browser that keeps nothing never
+  // had the fold on file, so a section shut there could not be opened again, and one folded in another
+  // tab took two presses here.
+  const foldNow = (btn) => btn.getAttribute("aria-expanded") === "true";
   // Folding is done in place rather than by re-rendering: the page is long, and a re-render
   // would throw away the reader's scroll position on the very gesture meant to shorten it.
   $("achievementsBody").querySelectorAll("[data-ach-fold]").forEach((btn) =>
     btn.addEventListener("click", () =>
-      setSectionFold(btn.dataset.achFold, !isSectionFolded(btn.dataset.achFold))));
+      setSectionFold(btn.dataset.achFold, foldNow(btn))));
   // The tab's own fold: the whole family away, or the whole family back. It does not touch the
   // themes' own folds, so a family opened again comes back exactly as the reader left it.
   $("achievementsBody").querySelectorAll("[data-ach-fam-fold]").forEach((btn) =>
     btn.addEventListener("click", () => {
       popAchMark(btn.closest(".ach-fam-divider")?.querySelector(".ach-fam-mark"));
-      setFamilyFold(btn.dataset.achFamFold, !isFamilyFolded(btn.dataset.achFamFold));
+      setFamilyFold(btn.dataset.achFamFold, foldNow(btn));
     }));
   // A sealed stub is a door to the drawer, and a door onto a folded section opens onto
   // nothing — so it unfolds the drawer on the way, exactly as the theme jumps do.
