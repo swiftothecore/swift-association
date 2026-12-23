@@ -4691,6 +4691,20 @@ function foundRecapHTML(items) {
     `</div>`;
 }
 
+function wireFoundRecap(el) {
+  // Every object in the found line is the same request — "show me the drawer" — so they all
+  // go to the one place, and the "+N" unfolds the rest in place first rather than sending
+  // the player off to find them.
+  el.querySelectorAll(".found-chip").forEach((c) => c.addEventListener("click", () => openKeepsakes()));
+  // The count goes as it unfolds, so a keyboard's press (detail 0) moves on to the first one it showed.
+  el.querySelector(".found-chip--more")?.addEventListener("click", (e) => {
+    const first = el.querySelector(".found-folded");
+    el.querySelectorAll(".found-folded").forEach((c) => c.classList.remove("found-folded"));
+    e.currentTarget.remove();
+    if (!e.detail) first?.focus({ preventScroll: true });
+  });
+}
+
 const ACH_RECAP_SHOWN = 5;   // unlock charms shown before "+N" points at the collection
 // (5, not 6: six charms plus the overflow count wrap to a second line in the band's half-width column)
 function renderResultRecap() {
@@ -4724,17 +4738,7 @@ function renderResultRecap() {
   el.classList.toggle("ach-recap--found-only", !ids.length);
   el.style.display = "";
 
-  // Every object in the found line is the same request — "show me the drawer" — so they all
-  // go to the one place, and the "+N" unfolds the rest in place first rather than sending
-  // the player off to find them.
-  el.querySelectorAll(".found-chip").forEach((c) => c.addEventListener("click", () => openKeepsakes()));
-  // The count goes as it unfolds, so a keyboard's press (detail 0) moves on to the first one it showed.
-  el.querySelector(".found-chip--more")?.addEventListener("click", (e) => {
-    const first = el.querySelector(".found-folded");
-    el.querySelectorAll(".found-folded").forEach((c) => c.classList.remove("found-folded"));
-    e.currentTarget.remove();
-    if (!e.detail) first?.focus({ preventScroll: true });
-  });
+  wireFoundRecap(el);
 
   // A charm and its handwritten name are two views of the same unlock. Hovering or
   // keyboard-focusing either keeps that pair vivid and quietens the other unlocks.
@@ -7960,6 +7964,7 @@ function earnSticker(id) {
   // The champagne coupe is read off the board after the recap has been drawn, so the recap is drawn
   // again for it, the way unlock() does for a charm.
   if (activeScreenName() === "results") renderResultRecap();
+  else if (bonusEnded && activeScreenName() === "bonusplay") refreshBonusCharmRow();
   if (!dailyResultIsSealed()) {
     showStickerToast(st);
     playUnlockChime("sticker");
@@ -12954,13 +12959,13 @@ function foldTrackCharms(secs, rec) {
    absent entirely on a run that earned none — which is most runs, so the common case is the
    screen exactly as it was.
 
-   NO KEEPSAKES LINE, and that is not an omission: nothing on the shelf reaches earnSticker or
-   the polaroid path, so `newlyFound` is always empty here (startBonusGame clears it, so a main
-   run's finds cannot leak in either). If a shelf game is ever given one, this is where it goes
-   and foundRecapHTML already draws it. */
+   Under them, the stickers the run turned up, drawn by the results page's own foundRecapHTML: the
+   session ledger (noteSessionSong) counts songs named on the shelf, so Pegacorn, Junior Jewels and
+   Rocking Horse can all land here, and a toast mid-page was the only word of them. */
 function bonusCharmRow() {
   const ids = [...new Set(newlyUnlocked)].filter((id) => ACH_BY_ID[id] && earnedAchievements[id]);
-  if (!ids.length) return "";
+  const found = foundRecapItems();
+  if (!ids.length && !found.length) return "";
   const items = ids.map((id) => {
     const a = ACH_BY_ID[id];
     // The description is the tooltip rather than the name, because the name is already printed
@@ -12972,8 +12977,9 @@ function bonusCharmRow() {
       `<span class="bg-charm-nm">${escapeHtml(a.name)}</span></button></li>`;
   }).join("");
   return `<div class="bg-charms">` +
-    `<p class="sr-lab bg-charms-lab">picked up · ${ids.length}</p>` +
-    `<ul class="bg-charms-row">${items}</ul>` +
+    (ids.length ? `<p class="sr-lab bg-charms-lab">picked up · ${ids.length}</p>` +
+      `<ul class="bg-charms-row">${items}</ul>` : "") +
+    (found.length ? foundRecapHTML(found) : "") +
     `</div>`;
 }
 
@@ -12985,6 +12991,7 @@ function bonusCharmRow() {
 function wireBonusCharmRow(root) {
   root.querySelectorAll(".bg-charm-go").forEach((b) =>
     b.addEventListener("click", () => openAchievements("bonusplay")));
+  wireFoundRecap(root);
 }
 
 /* Redraw the row where it stands, for a charm earned while the ending is already on screen.

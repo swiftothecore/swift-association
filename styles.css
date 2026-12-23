@@ -7372,6 +7372,8 @@
   .bg-charm-ic .charm { width: 100%; height: 100%; display: block; }
   .bg-charm-nm { font-family: var(--hand); font-size: calc(16px + var(--text-size-adjust));
     line-height: 1.2; color: var(--ach-theme); }
+  .bg-charms .found-recap:first-child { margin: 0; padding: 0; border-top: 0; }
+  .bg-charms :is(.found-recap-row, .found-recap-names) { justify-content: center; }
   /* Track by Track's ending is a bordered panel rather than a card that gets rasterised, so the
      row goes INSIDE it — there is no PNG here for a line to disagree with. It sits below the
      record's own numbers and above the actions, cut off from the time by a dotted rule so

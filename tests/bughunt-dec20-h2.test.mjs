@@ -56,7 +56,7 @@ function recap(press, detail) {
     ACH_BY_ID: Object.fromEntries(ids.map((id) => [id, { id, name: id, desc: id }])),
     earnedAchievements: Object.fromEntries(ids.map((id) => [id, "2026-12-19"])),
     foundRecapItems: () => [{}], ACH_RECAP_SHOWN: 5, ACH_NAMES_SHOWN: 3 };
-  lift(APP, "renderResultRecap", env).renderResultRecap();
+  lift(APP, ["renderResultRecap", "wireFoundRecap"], env).renderResultRecap();
   // the list is redrawn whole as it unfolds, which takes "3 more" with it
   Object.defineProperty(list, "innerHTML", { set() { more[".ach-names-more"].remove(); } });
   more[press].press(detail);
