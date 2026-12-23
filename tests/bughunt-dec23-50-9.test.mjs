@@ -23,3 +23,12 @@ test("the glossary's copy of the masthead leaves December's snow on the desk", (
   assert.equal(glossLifted("masthead"), '<i class="mast"><i class="mast-line"></i></i>');
   assert.equal(masthead.children.length, 3);   // the live one keeps its own
 });
+
+test("a phone's section column holds the word Breakdown at every text size", () => {
+  // Widths of "Breakdown" as .sx-sec prints it, measured in the browser: 51.6px at the standard
+  // size and 59px at the large one. The column was 42px, so the word ran on into the lyric.
+  const [, base, step] = read("search/search.css")
+    .match(/\.sx-hit \{ grid-template-columns: calc\((\d+)px \+ (\d+) \* var\(--text-size-adjust\)\)/) || [];
+  assert.ok(+base >= 51.6, `standard ${base}`);
+  assert.ok(+base + 2 * step >= 59, `large ${+base + 2 * step}`);
+});

@@ -581,7 +581,8 @@ body::before {
   .sx-filter { flex: 1 1 100%; }
   .sx-filter select { width: 100%; font-size: max(16px, calc(14px + var(--text-size-adjust))); }
   #q { font-size: calc(28px + var(--text-size-adjust)); }
-  .sx-hit { grid-template-columns: 42px minmax(0, 1fr); gap: 7px; }
+  /* Wide enough for "Breakdown", the longest label with nowhere to break, at every text size. */
+  .sx-hit { grid-template-columns: calc(52px + 4 * var(--text-size-adjust)) minmax(0, 1fr); gap: 7px; }
 }
 /* On the narrowest phones "and another word…" is wider than the field, and lost its last letters. */
 @media (max-width: 350px) {
