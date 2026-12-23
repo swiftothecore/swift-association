@@ -150,3 +150,15 @@ test('a page that bars title songs does not claim its count is every song that s
   // A word in nobody's title is counted in full either way.
   assert.match(label('advice', true), /songs? sings? it$/);
 });
+
+test('the gauge reads a whole short line off the song Enter credits it to', () => {
+  const { context, setWord } = taylor;
+  for (const [word, line] of [['end', 'The end'], ['hope', 'I hope'], ['run', 'Can run']]) {
+    setWord(word);
+    assert.equal(context.matchLyricLine(line)?.tier, 'good', line);
+    assert.equal(context.verseProgress(line), 'good', line);
+  }
+  // Two words that are nobody's whole line are still only a fragment.
+  setWord('love');
+  assert.notEqual(context.verseProgress('love would'), 'good');
+});

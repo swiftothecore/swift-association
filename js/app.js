@@ -30469,7 +30469,10 @@ function verseProgress(text) {
   const np = normalizeSungPhrase(text);
   if (!np || np.split(" ").length < 2) return null;
   if (isTitleFragment(np)) return null;
-  for (const s of wholeLineFirst(currentSongs, np)) {
+  // Under the length floor Enter takes only a whole short line, off the song whose line it is, so that
+  // song is read first there: "The end" is all of one line and the start of a longer one elsewhere.
+  const short = !sungPhraseLongEnough(np) && phraseSingsPromptWord(np, text) ? shortLineSong(np) : null;
+  for (const s of short ? [short, ...currentSongs] : wholeLineFirst(currentSongs, np)) {
     // Read with its bracketed ad-libs first, then without them, as the verdict does.
     if (!sungNearPromptWord(s, np) &&
         (s._normLyricsBare === s._normLyrics || !sungNearPromptWord(s, np, true))) continue;
