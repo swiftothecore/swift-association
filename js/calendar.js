@@ -869,7 +869,11 @@ function currentDate() {
   const [y, m, d] = deskDayKey().split("-").map(Number);
   return new Date(y, m - 1, d);
 }
-export const refresh = () => render(currentDate());
+// Below 1120px styles.css has no desk to lay the pad on, and every setting switched and every
+// arrival redrew its thirty-odd figures out of sight. It waits there, and draws when it is wanted.
+const wide = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(min-width: 1120px)") : { matches: true };
+export const refresh = () => { if (wide.matches) render(currentDate()); };
+wide.addEventListener?.("change", refresh);
 
 // The pad does NOT keep its own midnight timer. A page left open overnight is refreshed
 // by app.js's day-rollover watcher, which calls refreshDateSurfaces and so turns this pad,

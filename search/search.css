@@ -68,7 +68,9 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 /* Keep the desk from sliding sideways or bouncing past the page edges, as in the game. */
-html { overflow-x: clip; overscroll-behavior: none; }
+html { overflow-x: clip; overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* as styles.css: no iPhone enlarging type by itself on its side */
+:is(button, a, summary, label, select, input) { touch-action: manipulation; }
 /* And on the body, whose edge is the screen's: clipping the root alone still counts what runs past
    it, and December's snow runs 4px past a phone's full-width sheet, so the page could be dragged. */
 body { position: relative; overflow-x: clip; }
@@ -84,6 +86,7 @@ body {
   color: var(--ink);
   font-family: var(--hand);
   min-height: 100vh;
+  min-height: 100svh;   /* as styles.css: a page that fits a phone should not scroll by its toolbar */
   /* No -webkit-font-smoothing override: the game leaves it at the browser default so
      its ink renders full-weight. Matching that keeps the searcher's type as bold. */
 }
@@ -311,7 +314,7 @@ body::before {
   background: #f1ead9; border: 1px solid #cbbfa8; border-radius: 4px; padding: 8px 10px; min-height: 44px; cursor: pointer;
   line-height: 1.15; text-align: left;
 }
-.sx-seg button:hover { border-color: var(--ink-soft); }
+@media (hover: hover) { .sx-seg button:hover { border-color: var(--ink-soft); } }
 .sx-seg button.on { color: #7a2f24; border-color: #c08274; background: #f3e2dc; }
 .sx-seg-name { display: block; }
 .sx-seg-eg { display: block; font-size: calc(12px + var(--text-size-adjust)); letter-spacing: .01em; color: var(--ink-faint); margin-top: 1px; }
@@ -322,7 +325,7 @@ body::before {
   font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); color: var(--ink-soft);
   background: #f1ead9; border: 1px solid #cbbfa8; border-radius: 4px; padding: 8px; min-height: 44px; max-width: 100%; cursor: pointer;
 }
-.sx-filter select:hover { border-color: var(--ink-soft); }
+@media (hover: hover) { .sx-filter select:hover { border-color: var(--ink-soft); } }
 /* The browser's own arrow off, and a drawn chevron in its place, hung off the label because a
    <select> has no ::after. Masked, so it follows the select's ink, red pen included. */
 .sx-filter { position: relative; }
@@ -846,4 +849,10 @@ body::before {
   animation: none !important;
   transition: none !important;
   scroll-behavior: auto !important;
+}
+
+/* iOS zooms the page in on a select set under 16px and leaves it there. The phone layout already
+   floors these; a phone on its side and a tablet are wider than that layout reaches. */
+@media (pointer: coarse) {
+  .sx-filter select { font-size: max(16px, calc(12px + var(--text-size-adjust))); }
 }

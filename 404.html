@@ -66,6 +66,7 @@
   }
 
   * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* no iPhone enlarging type by itself on its side */
 
   /* Never a fixed height: the sheet is centred, and on a screen shorter than it is (a phone on
      its side) it would hang off the top, where nothing can scroll to. min-height below. */
@@ -81,6 +82,7 @@
     justify-content: center;
     padding: 32px 20px;
     min-height: 100vh;
+    min-height: 100svh;   /* 100vh counts a phone's toolbars as page: the sheet sat low and scrolled */
   }
   @media (min-width: 1200px) { body { background-size: 100% auto; } }
 
@@ -229,6 +231,10 @@
     text-decoration: none;
     border-bottom: 2px solid var(--bead);
     padding-bottom: 1px;
+  }
+  @media (pointer: coarse) {   /* a finger's worth of room round it, drawn no bigger */
+    a.link { position: relative; }
+    a.link::after { content: ""; position: absolute; inset: -7px -8px; }
   }
   a.link:hover,
   a.link:focus-visible {

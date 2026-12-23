@@ -95,7 +95,9 @@ export function rememberDesk({ fresh = {}, undated = {} } = {}) {
   const memo = { v: 1, view: boot.view(), day: settingsTodayKey(), parts: [], snow: snowPictures() };
   boot.parts.forEach(([sel, kind, tier, ready], i) => {
     const el = document.querySelector(sel);
-    if (!el) return;
+    // Nothing on a desk too narrow to be shown is worth keeping: the copy is only ever laid back
+    // at this same window size.
+    if (!el || (el.closest?.(".desk-items") && !el.checkVisibility?.())) return;
     const part = { sel };
     if (kind === "attrs") {
       part.attrs = {};

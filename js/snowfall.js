@@ -17,13 +17,24 @@
 let raf = null, flakes = [], canvas = null, ctx = null, last = 0, resizeT = null, resizeBound = false, isActive = () => false;
 let askedAt = 0;   // when `active` was last asked; it is asked once a second, not every frame
 const ASK_EVERY_MS = 1000;
+// A phone draws every other frame. The flakes drift a pixel or less between frames either way, and
+// a full-screen canvas redrawn at the display's own rate, up to 120 times a second, is what warms
+// a phone left on the front page. The slack keeps a 60Hz frame that lands early from being skipped.
+const FRAME_MS = window.matchMedia("(pointer: coarse)").matches ? 30 : 0;
 
 function size() {
   if (!canvas) return;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const w = window.innerWidth, h = window.innerHeight;
-  canvas.width = Math.max(1, Math.round(w * dpr));
+  // A phone's toolbar folding away changes the height and nothing else, over and over as the page
+  // is scrolled. The canvas grows to the tallest window seen at this width and stays there, held
+  // at its own size so the flakes never stretch, instead of being thrown away each time.
+  const w = window.innerWidth, wide = Math.max(1, Math.round(w * dpr));
+  const had = parseFloat(canvas.style.height) || 0;
+  if (canvas.width === wide && had >= window.innerHeight) return;
+  const h = canvas.width === wide ? Math.max(window.innerHeight, had) : window.innerHeight;
+  canvas.width = wide;
   canvas.height = Math.max(1, Math.round(h * dpr));
+  canvas.style.height = h + "px";
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const target = Math.min(150, Math.round((w * h) / 13000));
   if (flakes.length > target) flakes.length = target;
@@ -37,6 +48,7 @@ function size() {
 
 function frame(ts) {
   if (!ctx) { stopSnowfall(); return; }
+  if (last && ts - last < FRAME_MS) { raf = requestAnimationFrame(frame); return; }
   if (ts - askedAt >= ASK_EVERY_MS || ts < askedAt) {
     askedAt = ts;
     if (!isActive()) { stopSnowfall(); return; }

@@ -988,11 +988,16 @@ function resizeSongInput() {
   if (emptyKey) emptyAnswerFit.set(emptyKey, { height: input.style.height, overflowY: input.style.overflowY, floor: input.dataset.floor });
 }
 
+let keyboardInset = "";
 function refreshAnswerViewport() {
+  // Called on every focus, and every frame a phone's viewport slides. With no writing line on the
+  // page there is nothing to fit, and measuring for one laid the results page out twice.
+  if (!screens.game.classList.contains("active") && !screens.bonusplay.classList.contains("active")) return;
   const viewport = window.visualViewport;
   // iOS overlays the visual viewport while Android may resize the layout viewport.
   const inset = viewport ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) : 0;
-  document.documentElement.style.setProperty("--keyboard-inset", inset + "px");
+  // On the root, so writing it restyles the whole notebook: only when it has moved.
+  if (keyboardInset !== inset + "px") document.documentElement.style.setProperty("--keyboard-inset", keyboardInset = inset + "px");
   resizeSongInput();
   fitAnswerDropdown($("dropdown"), $("songInput"));
   fitAnswerDropdown($("bonusDropdown"), $("bonusInput"));
@@ -1035,7 +1040,14 @@ function snowCapDay() {
 function refreshSnowCaps(opts = {}) {
   if (!snowCapResizeBound) {
     snowCapResizeBound = true;
-    window.addEventListener("resize", () => { clearTimeout(snowCapResize); snowCapResize = setTimeout(refreshSnowCaps, 200); });
+    // A phone resizes the window every time its toolbar folds, which moves nothing the snow sits
+    // on. Only a new width lays it again unasked; a new height is a question like any other.
+    let snowWidth = window.innerWidth;
+    window.addEventListener("resize", () => {
+      if (window.innerWidth === snowWidth) { check(); return; }
+      snowWidth = window.innerWidth;
+      clearTimeout(snowCapResize); snowCapResize = setTimeout(refreshSnowCaps, 200);
+    });
     // The question waits for the browser to go idle. The page changes size on every page turn,
     // and asking there measured every desk item in the middle of building the next page, forcing
     // an early layout on the click that turns it. Idle comes after the paint, when the boxes are
@@ -1045,7 +1057,7 @@ function refreshSnowCaps(opts = {}) {
       ? (fn) => requestIdleCallback(fn, { timeout: 1000 })
       : (fn) => setTimeout(fn, 200);
     const check = () => {
-      if (checkQueued) return;
+      if (checkQueued || !screens.start.classList.contains("active")) return;   // coming home lays it afresh
       checkQueued = true;
       idle(() => { checkQueued = false; if (!snowCapPending && snowCapsStale()) refreshSnowCaps(); });
     };
@@ -1176,9 +1188,14 @@ function makeLeaf(w, h) {
 function sizeLeafCanvas() {
   if (!leafCanvas) return;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const w = window.innerWidth, h = window.innerHeight;
-  leafCanvas.width = Math.max(1, Math.round(w * dpr));
+  // Grown to the tallest window seen at this width and never shrunk, as the snow's canvas is.
+  const w = window.innerWidth, had = parseFloat(leafCanvas.style.height) || 0;
+  const wide = Math.max(1, Math.round(w * dpr));
+  if (leafCanvas.width === wide && had >= window.innerHeight) return;
+  const h = leafCanvas.width === wide ? Math.max(window.innerHeight, had) : window.innerHeight;
+  leafCanvas.width = wide;
   leafCanvas.height = Math.max(1, Math.round(h * dpr));
+  leafCanvas.style.height = h + "px";
   leafCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
   // Leaf count scales with viewport area, capped for performance. Leaves are large,
   // so this runs sparser than snow. Depth is faked per leaf (size/speed/spin/opacity).
@@ -1206,8 +1223,15 @@ function drawLeaf(ctx, lf) {
     ctx.stroke();
   }
 }
+let leafAskedAt = 0;   // the season is asked once a second, as the snow's is: it reads the date
+const LEAF_FRAME_MS = window.matchMedia("(pointer: coarse)").matches ? 30 : 0;   // see js/snowfall.js
 function leafFrame(ts) {
-  if (!leavesActive() || !leafCtx) { stopLeaves(); return; }
+  if (!leafCtx) { stopLeaves(); return; }
+  if (leafLast && ts - leafLast < LEAF_FRAME_MS) { leafRaf = requestAnimationFrame(leafFrame); return; }
+  if (ts - leafAskedAt >= 1000 || ts < leafAskedAt) {
+    leafAskedAt = ts;
+    if (!leavesActive()) { stopLeaves(); return; }
+  }
   const w = window.innerWidth, h = window.innerHeight;
   let dt = leafLast ? (ts - leafLast) / 1000 : 0.016;
   leafLast = ts;
@@ -5608,16 +5632,25 @@ function renderAchievementsPage() {
       twin.removeAttribute("aria-live");
       twin.setAttribute("aria-hidden", "true");
       twin.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;width:${width}px;min-height:0`;
-      latestCard.appendChild(twin);
-      let tallest = 0;
-      for (let i = 0; i < earnedAsc.length; i++) {
-        twin.innerHTML = latestCharmHTML(i);
-        tallest = Math.max(tallest, twin.offsetHeight);
-      }
-      twin.remove();
+      // Every charm gets its own twin and they are all read together: one twin refilled for each
+      // charm laid the page out again every time, two seconds of a phone's life on a full notebook.
+      const twins = earnedAsc.map((_, i) => {
+        const t = twin.cloneNode(false);
+        t.innerHTML = latestCharmHTML(i);
+        return t;
+      });
+      latestCard.append(...twins);
+      const tallest = Math.max(0, ...twins.map((t) => t.offsetHeight));
+      twins.forEach((t) => t.remove());
       latestView.style.minHeight = `${tallest}px`;
     };
     if (typeof ResizeObserver === "function") new ResizeObserver(holdLatestHeight).observe(latestView);
+    // The meter's stars twinkle for ever and the page under them is twenty screens long, so they
+    // stop while they are scrolled out of sight.
+    const stars = $("achievementsBody").querySelector(".ach-stars");
+    if (stars && typeof IntersectionObserver === "function") {
+      new IntersectionObserver(([e]) => stars.classList.toggle("is-away", !e.isIntersecting)).observe(stars);
+    }
     const showLatestCharm = () => {
       const charm = earnedAsc[latestIndex];
       const isNewest = latestIndex === earnedAsc.length - 1;
@@ -7876,7 +7909,7 @@ function wireDeskPrint() {
   document.addEventListener("visibilitychange", () => renderDeskPrint());
   let queued = false;
   window.addEventListener("resize", () => {
-    if (queued) return;
+    if (queued || !deskShows()) return;   // no print on this desk to keep up with the window
     queued = true;
     requestAnimationFrame(() => { queued = false; landDeskFlights(); closeDeskMenu(); deskPlaceBall(); });
   });
@@ -18587,6 +18620,13 @@ async function loadData() {
   taylorCorpus = installCorpus(grouped, words, { aliases: true, artist: HOME_ARTIST });
   // Dub the desk cassette. It is handed Taylor's songs once and never re-pointed,
   // so a guest run leaves her tape sitting on the desk where it belongs.
+  // None of it is laid on a screen too narrow for the desk, so a phone neither fetches the props
+  // nor keeps the notebook shut for them. A window widened later has them laid then.
+  if (DESK_WIDE.matches) await layDeskProps();
+  else DESK_WIDE.addEventListener("change", layDeskProps, { once: true });
+}
+const DESK_WIDE = window.matchMedia("(min-width: 1120px)");   // where styles.css shows .desk-items
+async function layDeskProps() {
   try { (await import("./cassette.js")).install(taylorCorpus.allSongs); }
   catch (e) { console.warn("desk cassette failed to load", e); }
   // Spill the desk beads, the same way and for the same reason.
@@ -18678,6 +18718,7 @@ function installCorpus(grouped, words, opts = {}) {
   lyricVocab = new Set();
   lyricApostrophes = new Map();
   const spelledPlain = new Set();      // the same flattened token, seen somewhere WITHOUT one
+  const flatOf = new Map();            // token -> its flattened spelling: the same few thousand words, over and over
   const families = versionFamilies(allSongs);
   for (const s of allSongs) {
     s._norm = normalizeTitle(s.title);
@@ -18694,7 +18735,8 @@ function installCorpus(grouped, words, opts = {}) {
     // The same blob with the bracketed ad-libs taken out, so a line sung without its backing
     // vocals still matches (and grades) as the whole line. Identical to _normLyrics, the same
     // string, when the song has no brackets, which is how callers skip the second look.
-    const bare = normalizeLyric(stripLyricBrackets(s.lyrics));
+    const bareLyrics = stripLyricBrackets(s.lyrics);
+    const bare = bareLyrics === s.lyrics ? s._normLyrics : normalizeLyric(bareLyrics);
     s._normLyricsBare = bare === s._normLyrics ? s._normLyrics : bare;
     // The title in LYRIC normalization (not normalizeTitle's), so isTitleFragment can
     // compare it against typed text on the same footing as a lyric fragment. A per-song
@@ -18711,7 +18753,8 @@ function installCorpus(grouped, words, opts = {}) {
     for (const raw of s.lyrics.toLowerCase().split(/[^\p{L}\p{N}'’]+/u)) {
       const bare = raw.replace(/^['’]+|['’]+$/g, "");
       if (!bare) continue;
-      const flat = normalizeLyric(bare);
+      let flat = flatOf.get(bare);
+      if (flat === undefined) flatOf.set(bare, flat = normalizeLyric(bare));
       if (!flat) continue;
       if (/['’]/.test(bare)) { if (!lyricApostrophes.has(flat)) lyricApostrophes.set(flat, bare); }
       else spelledPlain.add(flat);
@@ -20195,14 +20238,17 @@ const tabRankWatch = typeof ResizeObserver === "function"
   : null;
 function rankTabs(row) {
   const tabs = [...row.querySelectorAll(".mode-tab")];
-  if (!tabs.length) return;
+  // A row on a page that is put away has nothing to measure; the watch asks again when it shows.
+  if (!tabs.length || row.offsetWidth === 0) return;
   const foot = (t) => t.offsetTop + t.offsetHeight;
   const last = foot(tabs[tabs.length - 1]);
-  tabs.forEach((t) => t.classList.toggle("is-back", foot(t) < last - 8));
+  // Every foot is read before any class is written, or each tab lays the page out again.
+  const seps = [...row.querySelectorAll(".mode-tab-sep")];
+  const back = tabs.map((t) => foot(t) < last - 8), sepBack = seps.map((s) => foot(s.previousElementSibling) < last - 8);
+  tabs.forEach((t, i) => t.classList.toggle("is-back", back[i]));
   // Lyricist's divider stands between two tabs. With Lyricist wrapped onto a line of its own it is
   // left at the end of the line above with nothing on its far side, so it is not drawn.
-  row.querySelectorAll(".mode-tab-sep").forEach((s) =>
-    s.classList.toggle("is-back", foot(s.previousElementSibling) < last - 8));
+  seps.forEach((s, i) => s.classList.toggle("is-back", sepBack[i]));
   // The picked difficulty tab is the top of its page's sheet, so the sheet's field of 13s has to
   // run up into it unbroken: the tab's grid is started where the page's is (styles.css).
   const page = row.id === "modeTabs" && row.parentElement?.querySelector(".mode-blurb");
@@ -22221,7 +22267,8 @@ function knockOnArrival(tries = 0) {
     diceArrivalLaps = Math.floor(lap) + (lap % 1 < DICE_KNOCK[0] ? 1 : 2);
     if (btn.style.getPropertyValue("--rattle-laps") !== "infinite") btn.style.setProperty("--rattle-laps", diceArrivalLaps);
   });
-  if (!started && tries < 40) setTimeout(() => knockOnArrival(tries + 1), 250);
+  // Off the front page the dice are not drawn, so there is no lap to wait for: the next arrival asks.
+  if (!started && tries < 40 && screens.start.classList.contains("active")) setTimeout(() => knockOnArrival(tries + 1), 250);
 }
 
 async function rollRandom() {
@@ -34345,7 +34392,7 @@ function seedMugRaft(svg) {
 // The next load's raft, dealt off the page so the cup in front of the player is left alone.
 function freshMugRaft() {
   const live = document.querySelector(".di-mug .mg-bubbles");
-  if (!live) return null;
+  if (!live || !DESK_WIDE.matches) return null;
   const keep = mugRaftClumps, layer = live.cloneNode(false);
   try {
     mugRaftClumps = dealMugClumps();
@@ -34380,7 +34427,7 @@ function scheduleMugPop(layer) {
   clearTimeout(mugPopTimer);
   mugPopTimer = setTimeout(() => {
     if (!layer.isConnected) return;
-    if (!motionReduced()) popMugBubble(layer);
+    if (DESK_WIDE.matches && !document.hidden && !motionReduced()) popMugBubble(layer);
     scheduleMugPop(layer);
   }, MUG_POP_GAP.min + Math.random() * MUG_POP_GAP.spread);
 }
@@ -35046,6 +35093,9 @@ function wireInput() {
   }).observe(input);
   document.fonts.ready.then(() => { forgetEmptyAnswerFit(); refreshAnswerViewport(); });
   document.fonts.addEventListener?.("loadingdone", forgetEmptyAnswerFit);
+  // The page's one writing line is a line of type tall, with the padding round it on the box it
+  // sits in, so a finger a hair above or below the writing opened no keyboard.
+  input.parentElement.addEventListener("click", (e) => { if (e.target === e.currentTarget && !input.disabled) input.focus(); });
   input.addEventListener("input", () => {
     resizeSongInput();
     // Hard/Ultra have no autocomplete — you type the full title.

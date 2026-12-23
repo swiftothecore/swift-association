@@ -98,7 +98,7 @@ if (location.pathname.endsWith('/index.html')) {
 <link rel="preload" href="textures/oak-tablet.webp" as="image" type="image/webp" media="(min-width: 701px) and (pointer: coarse)" />
 <link rel="preload" href="textures/oak-phone.webp" as="image" type="image/webp" media="(max-width: 700px)" />
   <link rel="stylesheet" href="ink.css" />
-  <link rel="stylesheet" href="styles.css?v=84" />
+  <link rel="stylesheet" href="styles.css?v=85" />
 <!-- Umami visitor counts: cookieless, no personal data. data-domains keeps local previews out of
      the numbers. app.js adds one "run" event per run started (countRun). The searcher is left
      untracked on purpose: its description promises "no tracking". -->
@@ -3738,13 +3738,15 @@ if (location.pathname.endsWith('/index.html')) {
      tests/first-load.test.mjs keeps the list complete. -->
 <script>
   // The files init() reads, then the desk props it imports one after another before the cover opens.
-  ["songs", "words", "producers", "secret-messages", "writers", "nashville", "slips", "lyric-days"].forEach(function (name) {
+  // The props only on a screen wide enough for a desk to lay them on (layDeskProps in app.js).
+  var wide = matchMedia("(min-width: 1120px)").matches;
+  ["songs", "words", "producers", "secret-messages", "writers", "nashville", "slips"].concat(wide ? ["lyric-days"] : []).forEach(function (name) {
     var link = document.createElement("link");
     link.rel = "preload"; link.as = "fetch"; link.crossOrigin = "anonymous";
     link.href = "data/" + name + ".json";
     document.head.appendChild(link);
   });
-  ["cassette", "floss", "beads", "lyricday"].forEach(function (name) {
+  (wide ? ["cassette", "floss", "beads", "lyricday"] : []).forEach(function (name) {
     var link = document.createElement("link");
     link.rel = "modulepreload";
     link.href = "js/" + name + ".js";

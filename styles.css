@@ -442,11 +442,18 @@
      accidental pull mid-run currently costs the player the run. Inner scrollers
      set their own overscroll-behavior: contain and are unaffected. Neither
      property stops a pinch-zoom pan, and neither should. */
-  html { overflow-x: clip; overscroll-behavior: none; }
+  html { overflow-x: clip; overscroll-behavior: none;
+    /* An iPhone turned on its side sets text larger on its own account unless told not to, and the
+       type here is fitted to objects drawn at a fixed size. The Text size setting is the lever. */
+    -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  /* Two quick taps on a control are two taps, not a request to zoom the page: the arrows, the tap
+     grids and the beads are all worked that way. Pinching still zooms. */
+  :is(button, a, summary, label, select, input, textarea, [role="button"], .gloss-word) { touch-action: manipulation; }
 
   body {
     margin: 0;
     min-height: 100vh;
+    min-height: 100svh;   /* 100vh is a phone with its toolbars away: a page that fits still scrolled */
     font-family: var(--type);
     color: var(--ink);
     /* Blonde oak, as ONE image: the stitched turbulence ground and the
@@ -3197,6 +3204,16 @@
     0%, 100% { transform: rotate(-0.6deg) translateY(0); box-shadow: 3px 3px 0 rgba(43, 39, 34, 0.22); }
     50%      { transform: rotate(-0.6deg) translateY(-3px); box-shadow: 3px 6px 0 rgba(43, 39, 34, 0.18); }
   }
+  /* A shadow cannot be animated off the main thread, so the two bobbing buttons kept a phone
+     restyling and repainting sixty times a second for as long as the front page was up. There the
+     shadow rides along with the button (the 1px it stretched by is not seen at that size) and the
+     bob is the compositor's alone. */
+  @media (pointer: coarse) {
+    @keyframes playBob {
+      0%, 100% { transform: rotate(-0.6deg) translateY(0); }
+      50%      { transform: rotate(-0.6deg) translateY(-3px); }
+    }
+  }
   @keyframes playPencil {
     0%, 100% { transform: rotate(0deg); }
     45%      { transform: rotate(-12deg) translateY(-1px); }
@@ -3401,9 +3418,9 @@
   }
   /* The family's hover inverts the button to ink. The card holds still instead and lets the
      coin do the work, so the inversion is put back to the card here. */
-  .btn-primary.chance-cta:hover {
+  @media (hover: hover) { .btn-primary.chance-cta:hover {
     background-color: var(--chance-board); background-image: var(--chance-sheen); color: var(--ink);
-  }
+  } }
   .btn-primary.chance-cta:active { transform: rotate(0.7deg) translateY(1px) scale(0.99); }
   /* Keyboard focus gets the same outline the start button beside it wears. Without it, focus
      would only show as the clearing widening, which is far too quiet to find a cursor by. */
@@ -3419,8 +3436,8 @@
     transition: transform 0.28s cubic-bezier(.3, .7, .4, 1);
   }
   .chance-flakes { transition: opacity 0.2s ease; }
-  .btn-primary.chance-cta:hover .chance-clear,
   .btn-primary.chance-cta:focus-visible .chance-clear { transform: scale(1.14); }
+  @media (hover: hover) { .btn-primary.chance-cta:hover .chance-clear { transform: scale(1.14); } }
   /* The throw: the coin takes the whole card, quickly, while the dice shake. 2.4 is the scale
      at which the clearing's narrowest reach still covers the foil's far corners. */
   .btn-primary.chance-cta:is(.is-rolling, .is-landing) .chance-clear {
@@ -3622,6 +3639,12 @@
     0%, 100% { transform: rotate(0.7deg) translateY(0); box-shadow: 3px 3px 0 rgba(43, 39, 34, 0.22); }
     50%      { transform: rotate(2.3deg) translateY(-3px); box-shadow: 3px 6px 0 rgba(43, 39, 34, 0.18); }
   }
+  @media (pointer: coarse) {   /* no shadow in it on a phone: see playBob */
+    @keyframes chanceBob {
+      0%, 100% { transform: rotate(0.7deg) translateY(0); }
+      50%      { transform: rotate(2.3deg) translateY(-3px); }
+    }
+  }
   /* The slide line is x against -0.35x. A keyframe that STARTS a travel eases in, so the die
      arrives at speed; one that ends it is linear, the quick turn at the wall. */
   @keyframes chanceRattleFront {
@@ -3729,10 +3752,10 @@
     transition: color 0.15s, background 0.15s, transform 0.12s;
   }
   .mode-tab:nth-child(even) { transform: translateY(1px) rotate(0.5deg); }
-  .mode-tab:hover { color: var(--ink); }
+  @media (hover: hover) { .mode-tab:hover { color: var(--ink); } }
   /* The first desk's other difficulties: in the row, but not yet to be picked. */
   .mode-tab.is-later { cursor: default; opacity: 0.38; }
-  .mode-tab.is-later:hover { color: var(--ink-soft); }
+  @media (hover: hover) { .mode-tab.is-later:hover { color: var(--ink-soft); } }
   .mode-tab.active {
     color: var(--ink); background: var(--tab-wash, var(--highlighter));
     border-color: var(--tab-edge, rgba(var(--line-rgb), 0.32)); transform: translateY(0) rotate(0deg);
@@ -4531,7 +4554,7 @@
   .mx-tape:nth-child(5n+3) { --lean: -0.7deg; }
   .mx-tape:nth-child(5n+4) { --lean: 1.9deg; }
   .mx-tape:nth-child(5n+5) { --lean: -1.4deg; }
-  .mx-tape:hover { transform: translateY(-3px) rotate(calc(var(--lean) * 0.5)); }
+  @media (hover: hover) { .mx-tape:hover { transform: translateY(-3px) rotate(calc(var(--lean) * 0.5)); } }
   .mx-tape.is-open { transform: translateY(-9px) rotate(calc(var(--lean) * 0.4)); cursor: default; }
   .mx-tape:focus-visible { outline: none; }
   .mx-tape:focus-visible .mx-cass { outline: 1.5px dashed var(--ink); outline-offset: 4px; border-radius: 9px; }
@@ -4637,9 +4660,9 @@
     border-radius: 2px; transition: background 0.12s;
   }
   .mx-track { scroll-margin-block: 28px; }   /* the arrow keys stop a row short of the window edge */
-  .mx-track:hover { background: rgba(43,39,34,0.05); }
+  @media (hover: hover) { .mx-track:hover { background: rgba(43,39,34,0.05); } }
   .mx-track.selected { background: rgba(39,69,96,0.10); }
-  :root[data-theme="dark"] .mx-track:hover { background: rgba(236,229,214,0.05); }
+  @media (hover: hover) { :root[data-theme="dark"] .mx-track:hover { background: rgba(236,229,214,0.05); } }
   :root[data-theme="dark"] .mx-track.selected { background: rgba(116,171,225,0.14); }
   .mx-track-no { font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 0.5px; color: var(--ink-soft); }
   .mx-track-select {
@@ -4683,20 +4706,28 @@
     border: 1px dashed rgba(39,69,96,0.48); border-radius: 50%; cursor: pointer; opacity: 0;
     transform: rotate(2deg) scale(0.76); transition: transform 0.12s, background 0.12s;
   }
-  .mx-track:hover .mx-track-mark, .mx-track:has(.mx-track-pin:focus-visible) .mx-track-mark { opacity: 0; }
-  .mx-track:hover .mx-track-pin, .mx-track-pin:focus-visible { opacity: 1; transform: rotate(2deg) scale(1); }
-  .mx-track-pin:hover, .mx-track-pin:focus-visible { color: #1f3a52; background: #e7eef3; border-style: solid; outline: none; }
+  .mx-track:has(.mx-track-pin:focus-visible) .mx-track-mark { opacity: 0; }
+  @media (hover: hover) { .mx-track:hover .mx-track-mark { opacity: 0; } }
+  .mx-track-pin:focus-visible { opacity: 1; transform: rotate(2deg) scale(1); }
+  @media (hover: hover) { .mx-track:hover .mx-track-pin { opacity: 1; transform: rotate(2deg) scale(1); } }
+  .mx-track-pin:focus-visible { color: #1f3a52; background: #e7eef3; border-style: solid; outline: none; }
+  @media (hover: hover) { .mx-track-pin:hover { color: #1f3a52; background: #e7eef3; border-style: solid; outline: none; } }
   /* Pinned is a pressed pin in blue pencil. The red cross only arrives under the pointer, as the
      thing a click will do: left standing beside the status marks it read as a failed track. */
   .mx-track-pin.is-pinned { color: #f4ecd8; background: var(--blue-pencil); border-color: var(--blue-pencil); border-style: solid; }
-  .mx-track-pin.is-pinned:hover, .mx-track-pin.is-pinned:focus-visible { color: #9b2f35; background: #f4d9d8; border-color: #b64a4f; }
-  .mx-track-pin.is-pinned:hover .chall-pin-svg, .mx-track-pin.is-pinned:focus-visible .chall-pin-svg { display: none; }
-  .mx-track-pin.is-pinned:hover .chall-unpin-svg, .mx-track-pin.is-pinned:focus-visible .chall-unpin-svg { display: block; }
+  .mx-track-pin.is-pinned:focus-visible { color: #9b2f35; background: #f4d9d8; border-color: #b64a4f; }
+  @media (hover: hover) { .mx-track-pin.is-pinned:hover { color: #9b2f35; background: #f4d9d8; border-color: #b64a4f; } }
+  .mx-track-pin.is-pinned:focus-visible .chall-pin-svg { display: none; }
+  @media (hover: hover) { .mx-track-pin.is-pinned:hover .chall-pin-svg { display: none; } }
+  .mx-track-pin.is-pinned:focus-visible .chall-unpin-svg { display: block; }
+  @media (hover: hover) { .mx-track-pin.is-pinned:hover .chall-unpin-svg { display: block; } }
   .mx-track-pin:disabled { color: #aaa18f; background: rgba(245,239,225,0.76); border-color: #c9c0ad; cursor: default; }
   :root[data-theme="dark"] .mx-track-pin { color: var(--blue-pencil); background: var(--paper); border-color: color-mix(in srgb, var(--blue-pencil) 60%, transparent); }
-  :root[data-theme="dark"] .mx-track-pin:hover, :root[data-theme="dark"] .mx-track-pin:focus-visible { color: #cfe0ef; background: #2c3c4c; }
+  :root[data-theme="dark"] .mx-track-pin:focus-visible { color: #cfe0ef; background: #2c3c4c; }
+  @media (hover: hover) { :root[data-theme="dark"] .mx-track-pin:hover { color: #cfe0ef; background: #2c3c4c; } }
   :root[data-theme="dark"] .mx-track-pin.is-pinned { color: #1c1a17; background: var(--blue-pencil); border-color: var(--blue-pencil); }
-  :root[data-theme="dark"] .mx-track-pin.is-pinned:hover, :root[data-theme="dark"] .mx-track-pin.is-pinned:focus-visible { color: #f0b3b0; background: #4a2626; border-color: #b0605c; }
+  :root[data-theme="dark"] .mx-track-pin.is-pinned:focus-visible { color: #f0b3b0; background: #4a2626; border-color: #b0605c; }
+  @media (hover: hover) { :root[data-theme="dark"] .mx-track-pin.is-pinned:hover { color: #f0b3b0; background: #4a2626; border-color: #b0605c; } }
   :root[data-theme="dark"] .mx-track-pin:disabled { color: #6f6656; background: var(--paper); border-color: #5a5246; }
   /* Without hover the pin can't borrow the mark's square on demand, and laid permanently over
      it the pin would hide every tick on the tape. So on touch it gets a column of its own. */
@@ -5282,10 +5313,14 @@
     filter: drop-shadow(-1.5px 2px 1.5px rgba(26, 18, 12, 0.32));
     transition: filter 0.16s ease-out, transform 0.16s ease-out;
   }
-  .zine-dogear:hover, .zine-dogear:focus-visible {
+  .zine-dogear:focus-visible {
     filter: drop-shadow(-3px 4px 2.5px rgba(26, 18, 12, 0.36));
     transform: translate(-1px, 1px);
   }
+  @media (hover: hover) { .zine-dogear:hover {
+    filter: drop-shadow(-3px 4px 2.5px rgba(26, 18, 12, 0.36));
+    transform: translate(-1px, 1px);
+  } }
   .zine-dogear:focus-visible { outline: none; }
   .zine-dogear:active { transform: translate(-2px, 2px); }
   .zine-dogear-flap {
@@ -5747,8 +5782,8 @@
     box-shadow: 0 3px 6px rgba(43, 39, 34, 0.3);
     transition: transform 0.18s ease;
   }
-  .zine-tile:hover .zine-cover,
   .zine-tile:focus-visible .zine-cover { transform: translateY(-3px) rotate(-1.5deg); }
+  @media (hover: hover) { .zine-tile:hover .zine-cover { transform: translateY(-3px) rotate(-1.5deg); } }
   .zine-tile-meta {
     font-family: var(--type); font-size: calc(8px + var(--text-size-adjust)); letter-spacing: 1px;
     text-transform: uppercase; color: var(--ink-soft); opacity: 0.8; line-height: 1.35;
@@ -6310,7 +6345,7 @@
     cursor: pointer; background: none; border: none; border-radius: 3px;
     padding: 1px calc(4px + 0.085em) 1px calc(4px - 0.085em); transition: background 0.12s, transform 0.12s;
   }
-  .bg-word:hover:not(:disabled) { background: rgba(199,149,31,0.22); }
+  @media (hover: hover) { .bg-word:hover:not(:disabled) { background: rgba(199,149,31,0.22); } }
   .bg-word:active:not(:disabled) { transform: translateY(1px); }
   .bg-word:disabled { cursor: default; }
   /* Reveal: the impostor is circled in red pen; a wrong tap is struck through. */
@@ -6372,7 +6407,7 @@
   [data-song-era="page"] .song-input { caret-color: var(--era-pen); }
   [data-song-era="page"] .song-input:focus { border-bottom-color: var(--era-pen); }
   [data-song-era="page"] .bg-timer-fill:not(.low) { background: var(--era-pen); }
-  [data-song-era="page"] .bg-chain-card:hover:not(:disabled) { background: color-mix(in srgb, var(--song-era) 16%, transparent); }
+  @media (hover: hover) { [data-song-era="page"] .bg-chain-card:hover:not(:disabled) { background: color-mix(in srgb, var(--song-era) 16%, transparent); } }
   [data-song-era="reveal"] .bg-feedback .lyric-card .lyric-line mark { --hl: var(--era-hl); }
 
   /* Then What — a verse growing down the page, and three lines under it of which one comes
@@ -6439,7 +6474,7 @@
     border-radius: 4px; padding: 8px 11px; color: var(--ink);
     transition: background 0.14s, box-shadow 0.14s, transform 0.1s;
   }
-  .bg-chain-card:hover:not(:disabled) { background: rgba(199,149,31,0.14); }
+  @media (hover: hover) { .bg-chain-card:hover:not(:disabled) { background: rgba(199,149,31,0.14); } }
   /* A white wash lifts a card off cream paper and IS the light on a dark one. Inverted, so the
      three lines still read as cards you can tap rather than as lit bars. The gold hover wash
      works on either ground and is left alone. */
@@ -6490,7 +6525,7 @@
     background: var(--scrap-stock, #fbf6ea);
     transition: background-color 0.14s;
   }
-  .bg-scrap:hover:not(:disabled) .bg-scrap-paper { background-color: var(--scrap-hi, #fff8e6); }
+  @media (hover: hover) { .bg-scrap:hover:not(:disabled) .bg-scrap-paper { background-color: var(--scrap-hi, #fff8e6); } }
   .bg-scrap:active:not(:disabled) { transform: rotate(var(--scrap-tilt, 0deg)) translateY(1px); }
   .bg-scrap:focus-visible { outline: none; }
   .bg-scrap:focus-visible .bg-scrap-paper { box-shadow: inset 0 0 0 2px var(--ink-accent); }
@@ -6717,7 +6752,7 @@
   }
   .bg-nash[data-v="not"] .bg-nash-word { font-size: 20px; letter-spacing: 2px; }
   .bg-nash-rules { width: 82%; height: 5px; border-top: 1.5px solid var(--nash-ink); border-bottom: 1px solid var(--nash-ink); opacity: 0.7; }
-  .bg-nash:not([disabled]):hover .bg-nash-card { background: var(--nash-wash); }
+  @media (hover: hover) { .bg-nash:not([disabled]):hover .bg-nash-card { background: var(--nash-wash); } }
   .bg-nash:not([disabled]):active .bg-nash-card { transform: translate(1px, 1px); }
   /* THE TRUE DOOR TOOK THE INK and the other is left as an impression — Aaron or Jack's "this
      one printed", said again deliberately rather than invented a fourth way. On a poster block
@@ -6745,8 +6780,8 @@
   .bg-nash-fist { width: 38px; height: 17px; overflow: visible; transition: transform 0.15s; }
   .bg-nash-fist path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
   .bg-nash-fist .cuff { fill: currentColor; stroke: none; }
-  .bg-nash-pass:not([disabled]):hover { opacity: 1; }
-  .bg-nash-pass:not([disabled]):hover .bg-nash-fist { transform: translateX(3px); }
+  @media (hover: hover) { .bg-nash-pass:not([disabled]):hover { opacity: 1; } }
+  @media (hover: hover) { .bg-nash-pass:not([disabled]):hover .bg-nash-fist { transform: translateX(3px); } }
   .bg-nash-pass[disabled] { cursor: default; opacity: 0.3; }
   .bg-nash-pass.is-took { opacity: 1; }
   .bg-nash-pass.is-took .hand { fill: currentColor; }
@@ -6900,7 +6935,7 @@
     box-shadow: 0 1px 1.5px rgba(43,39,34,0.22), inset 0 0 0 0.5px rgba(43,39,34,0.14);
     border-radius: 1px; transform-origin: 8% 60%;
   }
-  .bg-tape:hover:not(.is-open) .bg-tape-strip { background-color: #f7f4ea; }
+  @media (hover: hover) { .bg-tape:hover:not(.is-open) .bg-tape-strip { background-color: #f7f4ea; } }
   .bg-tape:active:not(.is-open) .bg-tape-strip { transform: translateY(1px); }
   /* The peel: the strip lifts from its left edge and flicks away off the page. */
   .bg-tape-strip.is-peeling { animation: bgPeel 0.34s ease-in forwards; pointer-events: none; }
@@ -7308,14 +7343,17 @@
     color: var(--ink-soft); opacity: 0.72; cursor: pointer; line-height: 0;
     transition: opacity 0.14s ease-out, transform 0.14s ease-out;
   }
-  .bg-tracks-arrow:hover, .bg-tracks-arrow:focus-visible { opacity: 1; }
-  .bg-tracks-arrow:first-child:hover { transform: translateX(-1.5px); }
-  .bg-tracks-arrow:last-child:hover { transform: translateX(1.5px); }
+  .bg-tracks-arrow:focus-visible { opacity: 1; }
+  @media (hover: hover) { .bg-tracks-arrow:hover { opacity: 1; } }
+  @media (hover: hover) { .bg-tracks-arrow:first-child:hover { transform: translateX(-1.5px); } }
+  @media (hover: hover) { .bg-tracks-arrow:last-child:hover { transform: translateX(1.5px); } }
   .bg-tracks-arrow:disabled { opacity: 0.22; cursor: default; transform: none; }
   .bg-arrow-svg { width: 15px; height: 15px; display: block; }
-  body[data-reduce-motion="on"] .bg-tracks-arrow, body[data-reduce-motion="on"] .bg-tracks-arrow:hover { transform: none; }
+  body[data-reduce-motion="on"] .bg-tracks-arrow { transform: none; }
+  @media (hover: hover) { body[data-reduce-motion="on"] .bg-tracks-arrow:hover { transform: none; } }
   @media (prefers-reduced-motion: reduce) {
-    body:not([data-reduce-motion="off"]) .bg-tracks-arrow, body:not([data-reduce-motion="off"]) .bg-tracks-arrow:hover { transform: none; }
+    body:not([data-reduce-motion="off"]) .bg-tracks-arrow { transform: none; }
+    @media (hover: hover) { body:not([data-reduce-motion="off"]) .bg-tracks-arrow:hover { transform: none; } }
   }
   /* the track listing — two hand-ruled columns on a wide page, one on a narrow one */
   .bg-tracks { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 22px; }
@@ -7381,11 +7419,11 @@
     stroke-linecap: round; stroke-linejoin: round;
   }
   .keepsake-ic--kept { display: none; }
-  .bg-back-copy:hover {
+  @media (hover: hover) { .bg-back-copy:hover {
     color: var(--ink);
     background: color-mix(in srgb, var(--bg-tint, #4a8c87) 14%, transparent);
     border-color: color-mix(in srgb, var(--bg-tint, #4a8c87) 55%, rgba(var(--line-rgb), 0.28));
-  }
+  } }
   .bg-back-copy:active { transform: translateY(1px); }
   .bg-back-copy:focus-visible { outline: 2px dotted rgba(var(--line-rgb), 0.5); outline-offset: 2px; }
   .bg-back-copy[data-state="busy"] { opacity: 0.5; }
@@ -7964,10 +8002,10 @@
   .rl-sec[data-lens="post-chorus"] { --rl-ink: var(--rl-ink-post-chorus); }
   .rl-sec[data-lens="verse-2"]     { --rl-ink: var(--rl-ink-verse-2); }
   .rl-sec[data-lens="bridge"]      { --rl-ink: var(--rl-ink-bridge); }
-  .rl-sec:hover {
+  @media (hover: hover) { .rl-sec:hover {
     border-left-color: var(--rl-ink);
     background: color-mix(in srgb, var(--rl-ink) 7%, transparent);
-  }
+  } }
   .rl-sec:focus-visible { outline: 1.5px dashed var(--rl-ink); outline-offset: 2px; }
 
   .rl-h {
@@ -8840,11 +8878,16 @@
     transform: rotate(0.5deg);
     transition: --btn-wash 0.22s ease, --btn-mark 0.22s ease, color 0.2s ease, transform 0.12s, box-shadow 0.2s;
   }
-  .custom-change-btn:hover, .custom-change-btn:focus-visible {
+  .custom-change-btn:focus-visible {
     color: var(--paper); border-color: var(--ink);
     --btn-wash: #b5563f;
     --btn-mark: rgba(245, 239, 225, 0.16);
   }
+  @media (hover: hover) { .custom-change-btn:hover {
+    color: var(--paper); border-color: var(--ink);
+    --btn-wash: #b5563f;
+    --btn-mark: rgba(245, 239, 225, 0.16);
+  } }
   .custom-change-btn .type-glyph { width: 15px; height: 15px; margin-right: 0; vertical-align: 0; }
   .custom-change-btn .type-glyph--levers circle { fill: none; }
   .custom-active-levers { font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust)); line-height: 1.5; color: var(--ink-soft); }
@@ -8885,7 +8928,7 @@
   .fm-tab small { display: block; font: calc(8.5px + var(--text-size-adjust))/1.25 var(--type); letter-spacing: 1.5px; text-transform: uppercase; opacity: .8; }
   /* the copy's name is the player's own writing, so it is pen */
   .fm-tab span { display: block; font: 700 calc(17px + var(--text-size-adjust))/1.05 var(--hand); color: var(--fm-pen); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .fm-tab:hover { transform: translateY(2px); }
+  @media (hover: hover) { .fm-tab:hover { transform: translateY(2px); } }
   .fm-tab.is-on { z-index: 2; transform: translateY(1px); }
   /* copied then changed: half raised; the office box says what changed */
   .fm-tab.is-src { z-index: 2; transform: translateY(3px); }
@@ -8965,7 +9008,7 @@
   .fm-tick .bx { position: relative; width: 15px; height: 15px; flex: none; border: 1.4px solid var(--fm-print); background: var(--fm-c); }
   .fm-tick .bx svg { position: absolute; left: -2px; top: -9px; width: 24px; height: 24px; overflow: visible; }
   .fm-tick .bx path { fill: none; stroke: var(--fm-pen); stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 44; animation: fm-draw .22s ease-out both; }
-  .fm-tick:hover .bx { background: var(--fm-tint-2); }
+  @media (hover: hover) { .fm-tick:hover .bx { background: var(--fm-tint-2); } }
   .fm-tick:focus-visible { outline: 2px dashed var(--fm-pen); outline-offset: 2px; }
   @keyframes fm-draw { from { stroke-dashoffset: 44; } to { stroke-dashoffset: 0; } }
 
@@ -8978,12 +9021,12 @@
   .fm-o b { font: 700 calc(11.5px + var(--text-size-adjust))/1.15 var(--type); letter-spacing: 1.1px; text-transform: uppercase; white-space: nowrap; }
   .fm-o small { font: calc(9.5px + var(--text-size-adjust))/1.25 var(--type); letter-spacing: .1px; opacity: .92; }
   .fm-o small q { display: inline-block; margin-top: 2px; letter-spacing: .3px; }
-  .fm-o:hover { background: var(--fm-tint); }
+  @media (hover: hover) { .fm-o:hover { background: var(--fm-tint); } }
   .fm-o:focus-visible { outline: 2px dashed var(--fm-pen); outline-offset: -4px; }
   .fm-mk { display: inline-block; flex: none; }
   .fm-mk svg { display: block; width: 17px; height: 9.5px; overflow: visible; }
   .fm-lz, .fm-hz { fill: var(--fm-c); stroke: var(--fm-print); stroke-width: 1.2; }
-  .fm-o:hover .fm-lz, .fm-heart:hover:not(:disabled) .fm-hz { fill: var(--fm-tint-2); }
+  @media (hover: hover) { .fm-o:hover .fm-lz, .fm-heart:hover:not(:disabled) .fm-hz { fill: var(--fm-tint-2); } }
   /* a fill draws on at the pen's pace: pathLength 100 makes every scribble one length to the
      animation, and the flick only leaves the paper once the scribble is done */
   .custom-modal .fill { fill: none; stroke: var(--fm-pen); stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 100; animation: fm-fill .5s cubic-bezier(.35, .1, .6, 1) both; }
@@ -9048,7 +9091,7 @@
   .fm-grow { flex: 1; }
   .fm-act { cursor: pointer; background: none; border: 0; padding: 0; }
   .fm-act .fm-stamp { transition: transform .12s ease; }
-  .fm-act:hover:not(:disabled) .fm-stamp { transform: rotate(var(--r, -3deg)) translateY(1px); }
+  @media (hover: hover) { .fm-act:hover:not(:disabled) .fm-stamp { transform: rotate(var(--r, -3deg)) translateY(1px); } }
   .fm-act:focus-visible { outline: 2px dashed var(--fm-pen); outline-offset: 4px; }
   .fm-act:disabled { cursor: default; opacity: .32; }
   .fm-void .fm-stamp { --r: -4deg; transform: rotate(-4deg); }
@@ -9447,8 +9490,9 @@
   .risk-stake-btn + .risk-stake-btn { border-left: 2px dashed var(--slip-edge); }
   .risk-stake-btn:first-child { border-left: 1.5px solid var(--slip-edge); border-bottom-left-radius: 5px; }
   .risk-stake-btn:last-child { border-right: 1.5px solid var(--slip-edge); border-bottom-right-radius: 5px; }
-  .risk-stake-btn:is(:hover, :focus-visible) { z-index: 1; }
-  .risk-stake-btn:hover { transform: translateY(3px); box-shadow: 3px 5px 0 rgba(43, 39, 34, 0.22); }
+  .risk-stake-btn:focus-visible { z-index: 1; }
+  @media (hover: hover) { .risk-stake-btn:hover { z-index: 1; } }
+  @media (hover: hover) { .risk-stake-btn:hover { transform: translateY(3px); box-shadow: 3px 5px 0 rgba(43, 39, 34, 0.22); } }
   .rs-n { font-family: var(--hand); font-weight: 700; font-size: calc(26px + var(--text-size-adjust)); color: var(--ink); line-height: 1; }
   .rs-l { font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 0.6px; color: var(--ink-soft); }
   .risk-stake-note { font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); color: var(--ink-soft); margin: 10px 0 0; }
@@ -9468,11 +9512,16 @@
     transform: rotate(-0.8deg);
     transition: background 0.14s ease, color 0.14s ease, transform 0.12s ease, box-shadow 0.14s ease;
   }
-  .risk-shield-stamp:hover, .risk-shield-stamp:focus-visible {
+  .risk-shield-stamp:focus-visible {
     background: var(--red-pen); color: var(--paper);
     transform: rotate(-0.8deg) translateY(-1px);
     box-shadow: 0 0 0 1.5px var(--paper) inset, 3px 4px 0 rgba(156, 59, 46, 0.28);
   }
+  @media (hover: hover) { .risk-shield-stamp:hover {
+    background: var(--red-pen); color: var(--paper);
+    transform: rotate(-0.8deg) translateY(-1px);
+    box-shadow: 0 0 0 1.5px var(--paper) inset, 3px 4px 0 rgba(156, 59, 46, 0.28);
+  } }
   .rss-shield { width: 24px; height: 24px; display: block; }
   .rss-body { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
   .rss-lab {
@@ -9488,10 +9537,12 @@
   .rss-pips { display: inline-flex; gap: 3px; }
   .rss-pips i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
   body[data-reduce-motion="on"] .risk-shield-stamp { transition: none; }
-  body[data-reduce-motion="on"] .risk-shield-stamp:hover, body[data-reduce-motion="on"] .risk-shield-stamp:focus-visible { transform: rotate(-0.8deg); }
+  body[data-reduce-motion="on"] .risk-shield-stamp:focus-visible { transform: rotate(-0.8deg); }
+  @media (hover: hover) { body[data-reduce-motion="on"] .risk-shield-stamp:hover { transform: rotate(-0.8deg); } }
   @media (prefers-reduced-motion: reduce) {
     body:not([data-reduce-motion="off"]) .risk-shield-stamp { transition: none; }
-    body:not([data-reduce-motion="off"]) .risk-shield-stamp:hover, body:not([data-reduce-motion="off"]) .risk-shield-stamp:focus-visible { transform: rotate(-0.8deg); }
+    body:not([data-reduce-motion="off"]) .risk-shield-stamp:focus-visible { transform: rotate(-0.8deg); }
+    @media (hover: hover) { body:not([data-reduce-motion="off"]) .risk-shield-stamp:hover { transform: rotate(-0.8deg); } }
   }
   /* A wiped Press Your Luck pot, said out loud. The bead delta beside the strand reports a
      one-bead swing and a fifty-five-bead wipe in the same 12px, and in playtest the biggest
@@ -9543,12 +9594,12 @@
     100% { opacity: 0; }
   }
   body[data-reduce-motion="on"] .risk-stake-btn { transition: none; }
-  body[data-reduce-motion="on"] .risk-stake-btn:hover { transform: none; }
+  @media (hover: hover) { body[data-reduce-motion="on"] .risk-stake-btn:hover { transform: none; } }
   body[data-reduce-motion="on"] .bead-delta { animation: none; }
   body[data-reduce-motion="on"] .word-wrap[data-concealed] .word { transform: none; }
   @media (prefers-reduced-motion: reduce) {
     body:not([data-reduce-motion="off"]) .risk-stake-btn { transition: none; }
-    body:not([data-reduce-motion="off"]) .risk-stake-btn:hover { transform: none; }
+    @media (hover: hover) { body:not([data-reduce-motion="off"]) .risk-stake-btn:hover { transform: none; } }
     body:not([data-reduce-motion="off"]) .bead-delta { animation: none; }
     body:not([data-reduce-motion="off"]) .word-wrap[data-concealed] .word { transform: none; }
   }
@@ -10406,7 +10457,7 @@
   .rec-bk-hd > span { padding-bottom: 6px; font-family: var(--type); font-size: calc(9.5px + var(--text-size-adjust)); letter-spacing: 1.5px; text-transform: uppercase; color: var(--rec-form); }
   .rec-rng { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 2px; }
   .rec-rng button { position: relative; background: none; border: 1px solid transparent; border-bottom: 0; margin-bottom: -1px; padding: 5px 9px; cursor: pointer; font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); line-height: 1; color: var(--rec-form-ink); }
-  .rec-rng button:hover { color: var(--rec-form); }
+  @media (hover: hover) { .rec-rng button:hover { color: var(--rec-form); } }
   .rec-rng button[aria-pressed="true"] { padding-top: 7px; background: var(--rec-stock); border-color: var(--rec-form-soft); border-bottom: 1px solid var(--rec-stock); border-radius: 2px 2px 0 0; color: var(--rec-pen); font-weight: 700; cursor: default; }
   .rec-rng button:focus-visible { outline: 2px solid var(--ink-accent); outline-offset: 2px; }
   .rec-bk-body { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 6px; }
@@ -10487,7 +10538,8 @@
     font-family: var(--type); font-size: calc(9.5px + var(--text-size-adjust)); line-height: 1; letter-spacing: 1.4px; text-transform: uppercase; color: var(--rec-form-ink);
   }
   .rec-ts-next b { font-family: var(--type); font-weight: 700; font-size: calc(12px + var(--text-size-adjust)); letter-spacing: 0.6px; text-transform: none; color: var(--rec-form); }
-  .rec-ts-next:hover, .rec-ts-next:focus-visible { padding-top: 25px; transform: rotate(-0.45deg) translateY(1px); }
+  .rec-ts-next:focus-visible { padding-top: 25px; transform: rotate(-0.45deg) translateY(1px); }
+  @media (hover: hover) { .rec-ts-next:hover { padding-top: 25px; transform: rotate(-0.45deg) translateY(1px); } }
   .rec-ts-next:focus-visible { outline: 2px solid var(--ink-accent); outline-offset: 3px; }
 
   /* Dev only: the record eraser's cross (js/dev.js "✕ on records"). */
@@ -10794,10 +10846,10 @@
                 border-color 0.18s ease, transform 0.1s ease;
   }
   .bracelet-action .keepsake-ic { width: 12px; height: 12px; flex: none; }
-  .bracelet-action:hover {
+  @media (hover: hover) { .bracelet-action:hover {
     color: var(--ink); border-color: var(--ink-soft);
     background: color-mix(in srgb, var(--ink) 7%, var(--paper));
-  }
+  } }
   .bracelet-action:active { transform: translateY(1px); }
   .bracelet-action:focus-visible {
     outline: 3px solid var(--ink-accent); outline-offset: 2px;
@@ -11800,7 +11852,7 @@
     color: var(--ink-soft); background: transparent; border: none;
     padding: 4px 6px; opacity: 0.85; transition: color 0.15s, opacity 0.15s;
   }
-  .quit-btn:hover { color: var(--ink); opacity: 1; }
+  @media (hover: hover) { .quit-btn:hover { color: var(--ink); opacity: 1; } }
   .quit-btn.armed { color: var(--red-pen); opacity: 1; font-weight: 700; }
 
   /* ---------- Hints (progressive ladder) ---------- */
@@ -11818,9 +11870,12 @@
     transform: rotate(-0.8deg);
     transition: background 0.14s ease, color 0.14s ease, transform 0.12s ease, opacity 0.15s;
   }
-  .hint-btn:is(:hover, :focus-visible):not(:disabled) {
+  .hint-btn:focus-visible:not(:disabled) {
     background: var(--ink-accent); color: var(--paper); transform: rotate(-0.8deg) translateY(-1px);
   }
+  @media (hover: hover) { .hint-btn:hover:not(:disabled) {
+    background: var(--ink-accent); color: var(--paper); transform: rotate(-0.8deg) translateY(-1px);
+  } }
   .hint-btn:disabled { cursor: default; opacity: 0.5; }
   .hint-lab {
     font-family: var(--type); font-weight: 700; letter-spacing: 1.1px; text-transform: uppercase;
@@ -11881,7 +11936,8 @@
   }
   .flag-btn::before { background: var(--flag-ink); clip-path: polygon(0 0, 100% 50%, 0 100%); }
   .flag-btn::after { background: var(--flag-fill); clip-path: polygon(0 2.9px, 18.24px 22px, 0 41.1px); }
-  .flag-btn:is(:hover, :focus-visible):not(:disabled) { --flag-fill: color-mix(in srgb, var(--flag-ink) 24%, var(--paper)); transform: translateX(5px); }
+  .flag-btn:focus-visible:not(:disabled) { --flag-fill: color-mix(in srgb, var(--flag-ink) 24%, var(--paper)); transform: translateX(5px); }
+  @media (hover: hover) { .flag-btn:hover:not(:disabled) { --flag-fill: color-mix(in srgb, var(--flag-ink) 24%, var(--paper)); transform: translateX(5px); } }
   .flag-btn:active:not(:disabled) { transform: translateX(8px); }
   .flag-btn:disabled { --flag-ink: var(--ink-soft); cursor: default; opacity: 0.6; }
   .flag-flag {
@@ -11934,9 +11990,9 @@
   .tap-tile-title {
     font-family: var(--hand); font-size: calc(19px + var(--text-size-adjust)); line-height: 1.1; color: var(--ink);
   }
-  .tap-tile:hover:not(:disabled) {
+  @media (hover: hover) { .tap-tile:hover:not(:disabled) {
     background: var(--paper-edge); box-shadow: 0 2px 4px rgba(43,39,34,0.12);
-  }
+  } }
   .tap-tile:active:not(:disabled) { transform: scale(0.97); }
   .tap-tile:disabled { cursor: default; opacity: 0.55; }
   /* Reveal: the tile(s) you could have tapped light up green; a wrong pick is marked red.
@@ -12553,11 +12609,7 @@
      The paint starts --hl-in short of the left edge: the hand leans right and the mark sits
      low, so an even overhang read as running off to the left of the word.
      The "more songs" rows are list items, not cards, so they are named here too. */
-  .lyric-card .lyric-line mark,
-  .lyric-reveal--compact .lyric-line mark,
-  .vw-say mark, .bg-only-line mark, .va-text mark, .sb-line mark,
-  .bg-scrap.is-best .bg-scrap-word, .bg-blank,
-  .dropdown .item:is(.active, :hover) .dd-title {
+  .lyric-card .lyric-line mark, .lyric-reveal--compact .lyric-line mark, .vw-say mark, .bg-only-line mark, .va-text mark, .sb-line mark, .bg-scrap.is-best .bg-scrap-word, .bg-blank, .dropdown .item:is(.active, :hover) .dd-title {
     --hl: var(--highlighter);
     color: var(--ink); font-weight: 700;
     padding: 0 4px; margin: 0;
@@ -12571,6 +12623,20 @@
       linear-gradient(104deg, transparent 0 3px, var(--hl) 3px calc(100% - 3px), transparent calc(100% - 3px))
         var(--hl-in, 4px) var(--hl-y, 70%) / calc(100% - var(--hl-in, 4px)) var(--hl-h, 66%) no-repeat;
   }
+  @media (hover: hover) {  {
+    --hl: var(--highlighter);
+    color: var(--ink); font-weight: 700;
+    padding: 0 4px; margin: 0;
+    -webkit-box-decoration-break: clone; box-decoration-break: clone;
+    background:
+      linear-gradient(transparent 46%, rgba(255,255,255,0.16) 47% 51%, transparent 52%)
+        var(--hl-in, 4px) var(--hl-y, 70%) / calc(100% - var(--hl-in, 4px)) var(--hl-h, 66%) no-repeat,
+      linear-gradient(104deg, transparent 0 3px, var(--hl) 3px 8px, transparent 11px calc(100% - 11px),
+        var(--hl) calc(100% - 8px) calc(100% - 3px), transparent calc(100% - 3px))
+        var(--hl-in, 4px) var(--hl-y, 70%) / calc(100% - var(--hl-in, 4px)) var(--hl-h, 66%) no-repeat,
+      linear-gradient(104deg, transparent 0 3px, var(--hl) 3px calc(100% - 3px), transparent calc(100% - 3px))
+        var(--hl-in, 4px) var(--hl-y, 70%) / calc(100% - var(--hl-in, 4px)) var(--hl-h, 66%) no-repeat;
+  } }
   .bg-scrap.is-best .bg-scrap-word { --hl: rgba(240, 190, 50, 0.6); }
   /* A mark inside a sung line hands its padding back as margin, so the pen overhangs the word
      without moving the text: padded and nothing more, it pushed the next character off and the
@@ -12696,7 +12762,8 @@
      the turn-over both already own the transform. */
   .more-chev { position: relative; top: -0.07em; width: 10px; height: 7px; flex: none; overflow: visible; transition: transform 0.2s ease; }
   .more-chev path { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
-  :is(.more-songs-toggle, .more-songs-next):is(:hover, :focus-visible):not(:disabled) .more-chev { transform: translateY(2px); }
+  :is(.more-songs-toggle, .more-songs-next):focus-visible:not(:disabled) .more-chev { transform: translateY(2px); }
+  @media (hover: hover) { :is(.more-songs-toggle, .more-songs-next):hover:not(:disabled) .more-chev { transform: translateY(2px); } }
   .more-songs-toggle[aria-expanded="true"] .more-chev { transform: rotate(180deg); }
   .more-songs-next:disabled .more-chev { display: none; }
   /* Every one of these controls keeps a 44px touch target on a finger, but a mouse does not
@@ -12731,7 +12798,7 @@
   .more-songs-toggle {
     margin: 2px 0 0;
   }
-  .more-songs-toggle:hover { color: var(--ink); }
+  @media (hover: hover) { .more-songs-toggle:hover { color: var(--ink); } }
   .more-songs { margin-top: 10px; text-align: left; }
   .more-songs[hidden], .ms-row[hidden] { display: none; }
   .more-songs-list { list-style: none; margin: 0 0 5px; padding: 0; }
@@ -12769,7 +12836,7 @@
   .lyric-reveal--compact .lyric-line mark { padding: 0 3px; margin: 0 -3px; }
   .lyric-reveal--compact .lc-line { font-size: calc(16px + var(--text-size-adjust)); }
   .more-songs-next { margin: 2px 0; }
-  .more-songs-next:hover:not(:disabled) { color: var(--ink); }
+  @media (hover: hover) { .more-songs-next:hover:not(:disabled) { color: var(--ink); } }
   .more-songs-next:disabled { opacity: 0.58; cursor: default; }
   .more-songs-all {
     gap: 0.5em; margin-top: 1px; text-wrap: balance;
@@ -12834,8 +12901,10 @@
     fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round;
   }
   .cd-hold-dashes path { vector-effect: non-scaling-stroke; }
-  .countdown-hold:is(:hover, :focus-visible) { color: var(--ink); }
-  .countdown-hold:is(:hover, :focus-visible) .cd-hold-dashes { color: var(--ink-accent); }
+  .countdown-hold:focus-visible { color: var(--ink); }
+  @media (hover: hover) { .countdown-hold:hover { color: var(--ink); } }
+  .countdown-hold:focus-visible .cd-hold-dashes { color: var(--ink-accent); }
+  @media (hover: hover) { .countdown-hold:hover .cd-hold-dashes { color: var(--ink-accent); } }
 
   /* On a desktop the way off a verdict comes last, under everything that explains the page
      (phones get it straight under the verdict instead: verdictMarkup in app.js). The countdown and its skip stack on one centre line so the skip
@@ -14083,14 +14152,16 @@
   .stp-dp-month i { font-style: normal; font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 1.4px; color: var(--dp-soft); margin-left: 7px; }
   .stp-dp-nav { border: 0; background: none; padding: 4px 6px; margin: 0; cursor: pointer; color: var(--dp-soft); border-radius: 5px; }
   .stp-dp-nav svg { display: block; width: 18px; height: 9px; }
-  .stp-dp-nav:is(:hover, :focus-visible):not(:disabled) { color: var(--dp-pen); background: rgba(31, 61, 61, 0.08); outline: none; }
+  .stp-dp-nav:focus-visible:not(:disabled) { color: var(--dp-pen); background: rgba(31, 61, 61, 0.08); outline: none; }
+  @media (hover: hover) { .stp-dp-nav:hover:not(:disabled) { color: var(--dp-pen); background: rgba(31, 61, 61, 0.08); outline: none; } }
   .stp-dp-nav:disabled { opacity: 0.25; cursor: default; }
   .stp-dp-grid { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
   .stp-dp-dows span { text-align: center; font-family: var(--type); font-weight: 700; font-size: calc(9px + var(--text-size-adjust)); letter-spacing: 1.5px; color: var(--dp-soft); padding: 2px 0 4px; }
   .stp-dp-boxes { border-top: 1px solid var(--dp-rule); border-left: 1px solid var(--dp-rule); }
   .stp-dp-box { position: relative; height: 44px; margin: 0; padding: 0; border: 0; border-right: 1px solid var(--dp-rule); border-bottom: 1px solid var(--dp-rule); background: none; font: inherit; color: inherit; }
   button.stp-dp-box { cursor: pointer; }
-  button.stp-dp-box:is(:hover, :focus-visible) { background: rgba(31, 61, 61, 0.07); outline: none; }
+  button.stp-dp-box:focus-visible { background: rgba(31, 61, 61, 0.07); outline: none; }
+  @media (hover: hover) { button.stp-dp-box:hover { background: rgba(31, 61, 61, 0.07); outline: none; } }
   button.stp-dp-box:focus-visible { box-shadow: inset 0 0 0 2px var(--dp-hot); }
   .stp-dp-box.is-blank { background: repeating-linear-gradient(135deg, transparent 0 7px, var(--dp-hatch) 7px 8px); }
   .stp-dp-n { position: absolute; left: 4px; top: 2px; font-family: var(--type); font-size: calc(9.5px + var(--text-size-adjust)); line-height: 1.2; color: var(--dp-soft); }
@@ -14098,7 +14169,8 @@
   .stp-dp-box.is-today .stp-dp-n { left: 2px; top: 2px; padding: 0 3px; border-radius: 1.5px; background: var(--dp-hot); color: var(--dp-stock); font-weight: 700; }
   /* today is printed, not written: a persimmon wash, the date reversed out of a chip the way a pass prints its valid day */
   .stp-dp-box.is-today { background: color-mix(in srgb, var(--dp-hot) 17%, transparent); }
-  button.stp-dp-box.is-today:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--dp-hot) 25%, transparent); }
+  button.stp-dp-box.is-today:focus-visible { background: color-mix(in srgb, var(--dp-hot) 25%, transparent); }
+  @media (hover: hover) { button.stp-dp-box.is-today:hover { background: color-mix(in srgb, var(--dp-hot) 25%, transparent); } }
   .stp-dp-hole { position: absolute; left: 50%; top: 54%; width: 27px; height: 27px; margin: -13.5px 0 0 -13.5px; overflow: visible; }
   .stp-dp-hole .sh { fill: rgba(28, 40, 38, 0.44); }
   .stp-dp-hole .pg { fill: var(--paper); }
@@ -14872,7 +14944,7 @@
   .found-chip { background: none; border: none; padding: 0; border-radius: 0; cursor: pointer;
     font: inherit; line-height: 0; flex: none;
     transition: transform 0.12s ease, filter 0.16s ease; }
-  .found-chip:hover { transform: translateY(-2px); }
+  @media (hover: hover) { .found-chip:hover { transform: translateY(-2px); } }
   .found-chip:focus-visible { outline: 2px solid var(--ink-accent); outline-offset: 3px; }
   .found-chip--sticker .sticker { width: 64px; }
   /* The toast's frame, restated here rather than shared: that copy is scoped to .toast so a
@@ -15122,7 +15194,7 @@
     padding: 0; border: 0; background: transparent; text-align: left; cursor: pointer;
     font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); color: var(--ink-soft);
   }
-  .ach-theme:hover .ach-theme-name { color: var(--ink); }
+  @media (hover: hover) { .ach-theme:hover .ach-theme-name { color: var(--ink); } }
   .ach-theme:focus-visible { outline: 2px solid var(--ink-accent); outline-offset: 5px; border-radius: 2px; }
   /* The charm's own construction — wash underneath, drawing on top — with the blob swapped
      for a triangle. Two things here are deliberate and will look like mistakes:
@@ -15154,7 +15226,7 @@
     overflow: visible; fill: none; stroke: currentColor; stroke-width: 1.7;
     stroke-linecap: round; stroke-linejoin: round; filter: url(#charmWobble);
   }
-  .ach-theme:hover .ach-theme-mark { color: color-mix(in srgb, var(--fam) 88%, var(--ink)); }
+  @media (hover: hover) { .ach-theme:hover .ach-theme-mark { color: color-mix(in srgb, var(--fam) 88%, var(--ink)); } }
   /* A click on the at-a-glance icon jumps the page, and the icon itself gets a little fun out
      of the tap too: an overshoot bounce with a full spin along for the ride. The same mark on
      a section heading below has no other job, so there the spin is the whole point of the
@@ -15204,6 +15276,7 @@
     0%, 40%, 100% { transform: translate(-50%, -50%) scale(0) rotate(-10deg); }
     62%, 78% { transform: translate(-50%, -50%) scale(1) rotate(6deg); }
   }
+  .ach-stars.is-away .ach-star { animation-play-state: paused; }   /* scrolled off: see renderAchievementsPage */
   /* Run a finger over it and it catches the light. */
   .ach-meter:hover .ach-star { animation-duration: 1.6s; }
   body[data-reduce-motion="on"] .ach-star { animation: none; transform: translate(-50%, -50%) scale(0.85) rotate(6deg); }
@@ -15294,7 +15367,8 @@
     font: inherit; color: var(--ink-accent); background: none; border: 0; padding: 0;
     cursor: pointer; text-decoration: underline; text-underline-offset: 2px;
   }
-  .gloss-jump:hover, .gloss-jump:focus-visible { background: var(--highlighter); outline: none; }
+  .gloss-jump:focus-visible { background: var(--highlighter); outline: none; }
+  @media (hover: hover) { .gloss-jump:hover { background: var(--highlighter); outline: none; } }
   /* spaced by margin, not a space character, so the underline stops at the last letter */
   .gloss-jump .cta-arrow { margin-left: 0.45em; }
   /* GLOSSARY PLATES — the page as a field guide (renderGlossary / layoutGlossary in app.js). Each
@@ -15326,7 +15400,8 @@
     font-family: var(--hand); font-weight: 700; font-size: calc(18px + var(--text-size-adjust)); line-height: 1;
     color: var(--ink); background: none; border: 0; padding: 2px 3px; cursor: pointer; white-space: nowrap;
   }
-  .pl-label:hover, .pl-label:focus-visible, .pl-label.is-lit { background: var(--highlighter); outline: none; border-radius: 2px; }
+  .pl-label:focus-visible, .pl-label.is-lit { background: var(--highlighter); outline: none; border-radius: 2px; }
+  @media (hover: hover) { .pl-label:hover { background: var(--highlighter); outline: none; border-radius: 2px; } }
   .pl-leaders g.is-lit .pl-lead { stroke: var(--ink); stroke-width: 1.6; }
   .pl-leaders g.is-lit .pl-dot { fill: var(--ink); }
   @media (max-width: 480px) { .pl-label { font-size: calc(15px + var(--text-size-adjust)); } }
@@ -15703,7 +15778,7 @@
   }
   .ach-fam-foldall svg { width: 17px; height: 17px; transition: transform 0.18s ease; }
   .ach-fam-divider.is-folded .ach-fam-foldall svg { transform: rotate(-90deg); }
-  .ach-fam-foldall:hover { opacity: 1; background: color-mix(in srgb, var(--fam) 12%, transparent); }
+  @media (hover: hover) { .ach-fam-foldall:hover { opacity: 1; background: color-mix(in srgb, var(--fam) 12%, transparent); } }
   .ach-fam-foldall:focus-visible { outline: 2px solid var(--ink-accent); outline-offset: 1px; }
   /* the shut family's receipt, held back until the fold like .ach-section-count is: an open
      tab has the real fractions sitting a few rows below it and does not need a second one. */
@@ -15780,8 +15855,8 @@
   .ach-section--secret .ach-section-fold { opacity: 0.45; }
   .ach-section-fold svg { width: 14px; height: 14px; transition: transform 0.18s ease; }
   .ach-section.is-folded .ach-section-fold svg { transform: rotate(-90deg); }
-  .ach-section-fold:hover { opacity: 1; background: rgba(43,39,34,0.07); }
-  :root[data-theme="dark"] .ach-section-fold:hover { background: rgba(236,229,214,0.07); }
+  @media (hover: hover) { .ach-section-fold:hover { opacity: 1; background: rgba(43,39,34,0.07); } }
+  @media (hover: hover) { :root[data-theme="dark"] .ach-section-fold:hover { background: rgba(236,229,214,0.07); } }
   .ach-section-fold:focus-visible { outline: 2px solid var(--ink-accent); outline-offset: 1px; }
 
   .ach-grid--folded { display: none; }
@@ -15860,7 +15935,7 @@
     font-family: var(--hand); font-size: calc(19px + var(--text-size-adjust)); color: var(--ink-soft);
     text-decoration: underline; text-decoration-color: rgba(43, 39, 34, 0.24); text-underline-offset: 4px;
   }
-  .ach-plate-swap:hover { color: var(--ink); }
+  @media (hover: hover) { .ach-plate-swap:hover { color: var(--ink); } }
   .ach-plate-swap:focus-visible { outline: 2px solid var(--ink-accent); outline-offset: 2px; }
   .ach-plate-note { font-family: var(--hand); font-size: calc(19px + var(--text-size-adjust)); color: var(--ink-soft); }
   .ach-plate-earned { font-family: var(--hand); font-size: calc(21px + var(--text-size-adjust)); color: var(--ink-accent); }
@@ -15905,7 +15980,7 @@
     background: var(--page-wash);
     transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
   }
-  .ach-quest:hover { background: rgba(212,160,23,0.09); transform: translateY(-1px); }
+  @media (hover: hover) { .ach-quest:hover { background: rgba(212,160,23,0.09); transform: translateY(-1px); } }
   .ach-quest:focus-visible { outline: 2px solid var(--ink-accent); outline-offset: 3px; }
   .ach-quest-main { flex: 1; min-width: 0; }
   .ach-quest-eyebrow {
@@ -15973,8 +16048,9 @@
   .cat-glance circle:hover { transform: scale(1.35); }
   /* each segment of the songbook's bar is a door to its album's page */
   .sb-bar .cat-seg { border: 0; padding: 0; margin: 0; cursor: pointer; transition: filter .12s, transform .12s; transform-origin: center bottom; }
-  .sb-bar:hover .cat-seg:not(:hover) { filter: saturate(.55) opacity(.6); }
-  .sb-bar .cat-seg:hover, .sb-bar .cat-seg:focus-visible { transform: scaleY(1.35); }
+  @media (hover: hover) { .sb-bar:hover .cat-seg:not(:hover) { filter: saturate(.55) opacity(.6); } }
+  .sb-bar .cat-seg:focus-visible { transform: scaleY(1.35); }
+  @media (hover: hover) { .sb-bar .cat-seg:hover { transform: scaleY(1.35); } }
   .sb-bar .cat-seg:focus-visible { outline: 1.5px solid var(--ink); outline-offset: 2px; }
   /* the track the found share sits in, drawn off --ink so it is still there on the night page */
   .sb-bar { overflow: visible; background: color-mix(in srgb, var(--ink) 10%, transparent); }
@@ -15992,7 +16068,8 @@
     font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); letter-spacing: .6px; color: var(--ink-soft);
     --alb: var(--ink-accent);
   }
-  .sb-hide:hover, .sb-hide.on { color: var(--ink); }
+  .sb-hide.on { color: var(--ink); }
+  @media (hover: hover) { .sb-hide:hover { color: var(--ink); } }
   .sb-hide:focus-visible { outline: 1.5px solid var(--ink-accent); outline-offset: 3px; }
 
   .sb-album { margin-bottom: 20px; scroll-margin-top: 14px; }
@@ -16081,7 +16158,7 @@
     text-align: left; cursor: pointer;
   }
   .sb-song-open .sb-title { transition: color .15s ease; }
-  .sb-song-open:hover .sb-title { color: color-mix(in srgb, var(--alb) 70%, var(--ink)); }
+  @media (hover: hover) { .sb-song-open:hover .sb-title { color: color-mix(in srgb, var(--alb) 70%, var(--ink)); } }
   .sb-song-open:focus-visible { outline: 2px solid color-mix(in srgb, var(--alb) 60%, var(--ink)); outline-offset: 2px; border-radius: 3px; }
   /* the checklist box: a pencil square, ticked in the album's own ink */
   .sb-box { width: 17px; height: 17px; flex: none; margin-top: 2px; display: block; }
@@ -16750,19 +16827,26 @@
     border: 1.5px solid #cdbf9f;
     box-shadow: 0 2px 6px rgba(60, 50, 35, 0.22);
   }
-  :is(.corner-link, .settings-gear):is(:hover, :focus-visible) {
+  :is(.corner-link, .settings-gear):focus-visible {
     background-color: #f7db97;
   }
+  @media (hover: hover) { :is(.corner-link, .settings-gear):hover {
+    background-color: #f7db97;
+  } }
   :root[data-theme="dark"] :is(.corner-link, .settings-gear) {
     color: #d9cfb8;
     background-color: #2c261d;
     border-color: #4b4031;
     box-shadow: 0 2px 7px rgba(0, 0, 0, 0.5);
   }
-  :root[data-theme="dark"] :is(.corner-link, .settings-gear):is(:hover, :focus-visible) {
+  :root[data-theme="dark"] :is(.corner-link, .settings-gear):focus-visible {
     color: var(--ink);
     background-color: #503d20;
   }
+  @media (hover: hover) { :root[data-theme="dark"] :is(.corner-link, .settings-gear):hover {
+    color: var(--ink);
+    background-color: #503d20;
+  } }
   /* Collapsed to an icon-only disc by default so it recedes and lets gameplay stay
      dominant; smoothly expands to reveal its label on hover or keyboard focus. On touch
      (no hover) it stays expanded so the companion tools are never a mystery. */
@@ -17502,7 +17586,7 @@
   .rw-die .mb-on, .rw-die.on .mb-off { opacity: 0; }
   .rw-die.on .mb-on { opacity: 1; }
   .mb-tray { transform: translateX(-25px); }
-  .rw-die:not(.on):hover .mb-tray { transform: translateX(-20px); }
+  @media (hover: hover) { .rw-die:not(.on):hover .mb-tray { transform: translateX(-20px); } }
   .rw-die.on .mb-tray { transform: none; }
   .mb-tray-o { fill: #dcbd8e; stroke: var(--ink); stroke-width: 1.4; stroke-linejoin: round; }
   .mb-tray-f { fill: #cfa877; stroke: #8a6a43; stroke-width: .8; }
@@ -17535,7 +17619,8 @@
   .tr-roll.owed { cursor: default; }
   .tr-roll > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
   .tr-swing { transform-box: view-box; transform-origin: 50% 24.3%; transition: transform .28s cubic-bezier(.3, 1.4, .5, 1); }
-  .tr-roll:not(.owed):not(.worn):is(:hover, :focus-visible) .tr-swing { transform: rotate(-4deg); }
+  .tr-roll:not(.owed):not(.worn):focus-visible .tr-swing { transform: rotate(-4deg); }
+  @media (hover: hover) { .tr-roll:not(.owed):not(.worn):hover .tr-swing { transform: rotate(-4deg); } }
   .tr-roll:focus-visible { outline: none; }
   .tr-roll:focus-visible .tr-lab { outline: 1.5px dashed var(--ink); outline-offset: 3px; }
   .tr-roll.fresh .tr-tail { animation: trDrop .5s cubic-bezier(.25, 1.3, .5, 1) both; }
@@ -17585,7 +17670,7 @@
   .pf .pf-strip.paper-chip::before { left: 8px; }
   .pf .pf-strip.worn { border-width: 2px !important; }
   :root[data-theme="dark"] .pf .pf-strip.paper-chip { filter: brightness(.74) saturate(.95); }
-  .pf .pf-strip:not(.worn):not(.shut):hover { transform: rotate(var(--a)) translateY(-7px); }
+  @media (hover: hover) { .pf .pf-strip:not(.worn):not(.shut):hover { transform: rotate(var(--a)) translateY(-7px); } }
   .pf-name { position: absolute; left: 50%; top: 14px; writing-mode: vertical-rl; transform: translateX(-50%) rotate(180deg);
     font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: .1em; color: #2b2722; white-space: nowrap; }
   .pf-strip.worn .pf-name { font-weight: 700; }
@@ -17639,7 +17724,7 @@
   /* a charm swings in when it is strung, and nudges when you reach for it */
   @media (prefers-reduced-motion: no-preference) {
     body:not([data-reduce-motion="on"]) .sp-ch.fresh .sp-sw { animation: spSwing 1.3s ease-out var(--d, 0s) both; }
-    body:not([data-reduce-motion="on"]) button.sp-ch:not(.fresh):hover .sp-sw { animation: spNudge .9s ease-out both; }
+    @media (hover: hover) { body:not([data-reduce-motion="on"]) button.sp-ch:not(.fresh):hover .sp-sw { animation: spNudge .9s ease-out both; } }
   }
   @keyframes spSwing { 0% { transform: rotate(16deg); } 30% { transform: rotate(-9deg); } 58% { transform: rotate(4deg); } 82% { transform: rotate(-1.5deg); } 100% { transform: rotate(0); } }
   @keyframes spNudge { 0% { transform: rotate(0); } 25% { transform: rotate(7deg); } 55% { transform: rotate(-3.5deg); } 80% { transform: rotate(1.2deg); } 100% { transform: rotate(0); } }
@@ -17720,7 +17805,7 @@
   .bc-btn { --text-size-adjust: 0px; }
   .bc-btn .play-cta { flex: none; width: 214px; white-space: nowrap; margin: 0; transform: scale(.5) rotate(-.6deg); pointer-events: none; animation: none !important; }
   .bc-btn .play-cta .cta-mark--pencil { animation: none; }
-  .bc-cell:not(.empty):hover .bc-btn { transform: translateY(-2px); }
+  @media (hover: hover) { .bc-cell:not(.empty):hover .bc-btn { transform: translateY(-2px); } }
   .bc-nm { font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); color: var(--ink); text-align: center; }
   /* the button in use is sewn on over a pinked square of gingham in the card's gold, the way a
      button card shows a button on cloth; its name sits on a little paper label over the check */
@@ -17783,8 +17868,9 @@
   .ls-mk .ink { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
   /* the ones not in use are a light first pass, darkening when reached for */
   .ls-pick:not(.worn) .ls-sk { opacity: .58; transition: opacity .15s; }
-  .ls-pick:not(.worn):is(:hover, :focus-visible) .ls-sk { opacity: .82; }
-  .ls-pick:not(.worn):not(.owed):hover { transform: rotate(var(--r, -.6deg)) translateY(-2px); }
+  .ls-pick:not(.worn):focus-visible .ls-sk { opacity: .82; }
+  @media (hover: hover) { .ls-pick:not(.worn):hover .ls-sk { opacity: .82; } }
+  @media (hover: hover) { .ls-pick:not(.worn):not(.owed):hover { transform: rotate(var(--r, -.6deg)) translateY(-2px); } }
   .ls-pick.owed .ls-sk { opacity: .2; }
   .ls-real { display: block; padding: 6px 6px 9px; }
   .ls-real .cta-prev { width: auto; height: auto; }
@@ -17850,7 +17936,7 @@
   .tt-foot { display: flex; flex-direction: column; align-items: center; gap: 7px; margin-top: 18px; }
   .tt-act { font-family: var(--type) !important; font-size: calc(11px + var(--text-size-adjust)) !important; letter-spacing: .14em; text-transform: uppercase; }
   .tt-act.wear { padding: 8px 18px !important; border: 2px solid var(--ink) !important; border-radius: 4px; background: var(--paper) !important; font-weight: 700; color: var(--ink) !important; }
-  .tt-act.wear:hover { background: var(--ink) !important; color: var(--paper) !important; }
+  @media (hover: hover) { .tt-act.wear:hover { background: var(--ink) !important; color: var(--paper) !important; } }
   .tt-act.worn { font-weight: 700; color: var(--red-pen); }
   .tt-act.lock { color: var(--ink-soft); letter-spacing: .08em; text-transform: none; }
   .tt-reset { font-family: var(--type) !important; font-size: 10px !important; color: var(--ink-soft) !important; text-decoration: underline; }
@@ -17941,7 +18027,7 @@
     font-family: var(--hand); font-size: calc(14px + var(--text-size-adjust)); line-height: 1.05; color: #6b6357; text-align: center; overflow-wrap: anywhere; }
   .tf-hold.here { border-color: var(--ink) !important; transform: translateY(-3px); box-shadow: 0 3px 0 var(--ink); }
   .tf-hold.here .tf-lab { font-weight: 700; color: #2b2722; }
-  .tf-hold:not(.here):hover { transform: translateY(-2px); }
+  @media (hover: hover) { .tf-hold:not(.here):hover { transform: translateY(-2px); } }
   .tf-hold > .tf-pin { top: -9px; right: -6px; width: 14px; height: 17px; }
   .rw-title .tt-foot { margin-top: 20px; }
   @container rw (max-width: 440px) {
@@ -18525,7 +18611,7 @@
     transition: transform 0.18s ease, background-color 0.18s, color 0.18s;
   }
   .settings-gear svg { display: block; width: 100%; height: 100%; }
-  .settings-gear:hover { transform: scale(1.08); }
+  @media (hover: hover) { .settings-gear:hover { transform: scale(1.08); } }
   @media (min-width: 1040px) { .settings-gear { top: 18px; right: 22px; } }
   /* The masthead has the top of the desk to itself until there is room for it and all four
      icons side by side (900px, with the weather icon showing). Short of that the icons cross
@@ -18707,7 +18793,7 @@
     width: 15px; height: 15px; flex: 0 0 auto; margin-right: 6px;
     fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
   }
-  .set-tab:hover { transform: translateX(3px); color: var(--ink); }
+  @media (hover: hover) { .set-tab:hover { transform: translateX(3px); color: var(--ink); } }
   .set-tab.active {
     /* the open divider is pulled clear of the stack and pinned to the paper's colour,
        so its tab and its page look like one sheet */
@@ -18803,7 +18889,8 @@
       border-radius: 5px 5px 0 0;
     }
     .set-tab-icon { width: 13px; height: 13px; margin-right: 4px; }
-    .set-tab:hover, .set-tab.active { transform: translateY(2px); }
+    .set-tab.active { transform: translateY(2px); }
+    @media (hover: hover) { .set-tab:hover { transform: translateY(2px); } }
     /* rail along the top edge, so the reinforced edge is the top one */
     .set-tab.active::after {
       top: -1px; bottom: auto; left: -1px; right: -1px; width: auto; height: 4px;
@@ -18856,7 +18943,8 @@
   }
   .fr-tab + .fr-tab { transform: rotate(0.6deg); }
   .fr-tab small { display: block; font-weight: 400; font-size: calc(11px + var(--text-size-adjust)); color: var(--ink-soft); margin-top: 2px; letter-spacing: 0; }
-  .fr-tab:is(:hover, :focus-visible) { transform: translateY(-2px); box-shadow: 2px 4px 0 #2b272233; }
+  .fr-tab:focus-visible { transform: translateY(-2px); box-shadow: 2px 4px 0 #2b272233; }
+  @media (hover: hover) { .fr-tab:hover { transform: translateY(-2px); box-shadow: 2px 4px 0 #2b272233; } }
   .fr-tab:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
   body[data-reduce-motion="on"] .fr-tab { transition: none; }
   /* The welcome's theme switch, pinned to the card's top-right corner (frThemeHTML). A strip
@@ -18891,7 +18979,7 @@
     border: 1.5px solid var(--chip-edge, rgba(43, 39, 34, 0.16)); color: var(--ink);
     font-family: var(--hand); font-size: calc(18px + var(--text-size-adjust)); transition: border-color .15s, background .15s;
   }
-  .fr-era:hover { background: var(--chip-wash-hi, rgba(255, 255, 255, 0.6)); border-color: var(--era-c); }
+  @media (hover: hover) { .fr-era:hover { background: var(--chip-wash-hi, rgba(255, 255, 255, 0.6)); border-color: var(--era-c); } }
   .fr-era.is-selected { border-color: var(--era-c); background: var(--chip-wash-on, rgba(255, 255, 255, 0.72)); box-shadow: 0 0 0 1px var(--era-c) inset; }
   .fr-era-dot { width: 14px; height: 14px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1.5px var(--dot-ring, rgba(255, 255, 255, 0.7)); }
   /* Era chips at night. A white wash lifts a chip off cream paper; on the night page the same
@@ -19022,10 +19110,10 @@
   .set-cover-sticker[aria-pressed="true"] .set-cover-state { color: #4a3a22; font-weight: 700; }
   .set-cover-sticker[aria-disabled="true"] { cursor: default; opacity: 0.5; }
   .set-cover-sticker:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-  .set-cover-sticker[aria-pressed="false"]:not([aria-disabled="true"]):hover {
+  @media (hover: hover) { .set-cover-sticker[aria-pressed="false"]:not([aria-disabled="true"]):hover {
     border-color: #6a5029; background: color-mix(in srgb, #c4a676 26%, var(--paper));
-  }
-  .set-cover-sticker[aria-pressed="true"]:hover { transform: translateY(-2px); }
+  } }
+  @media (hover: hover) { .set-cover-sticker[aria-pressed="true"]:hover { transform: translateY(-2px); } }
   .set-cover-sticker .sticker { width: 70px; height: 70px; margin-bottom: 5px; }
   .set-cover-sticker .sticker svg { width: 100%; height: 100%; }
   .set-cover-name { font-family: var(--hand); font-size: calc(16px + var(--text-size-adjust)); line-height: 1.15; }
@@ -19127,10 +19215,10 @@
     transition: border-color 0.14s, background 0.14s, box-shadow 0.14s;
   }
   body[data-reduce-motion="on"] .set-check-box { transition: none; }
-  .set-check:hover .set-check-box {
+  @media (hover: hover) { .set-check:hover .set-check-box {
     border-color: var(--ink); background: var(--box-wash-hi, rgba(255, 255, 255, 0.85));
     box-shadow: 0 0 0 3px var(--box-ring, rgba(43, 39, 34, 0.07));
-  }
+  } }
   /* The hover wash went to 0.85 white, which on cream paper is "this box is lit up under your
      cursor" and on the night page is a small white rectangle. Inverted, keeping the same
      two-step ladder; the seating ring inverts with it. */
@@ -19305,7 +19393,7 @@
     position: relative; font: 700 calc(22px + var(--text-size-adjust)) var(--hand); line-height: 1;
     color: var(--ink-soft); background: none; border: 0; padding: 3px 7px; cursor: pointer;
   }
-  .set-length-opt:hover { color: var(--ink); }
+  @media (hover: hover) { .set-length-opt:hover { color: var(--ink); } }
   .set-length-opt.on { color: var(--ink); }
   .set-length-opt.on::after {
     content: ""; position: absolute; inset: auto 1px -5px 0; height: 9px; background: var(--ink-accent); pointer-events: none;
@@ -19360,10 +19448,14 @@
     font-size: calc(9.5px + var(--text-size-adjust)); letter-spacing: 0.8px;
     margin-top: 3px; padding-top: 2px; border-top: 1.5px solid currentColor;
   }
-  .date-stamp:hover, .date-stamp:focus-visible {
+  .date-stamp:focus-visible {
     background: var(--ink-accent); color: var(--paper);
     box-shadow: inset 0 0 0 2px var(--ink-accent), inset 0 0 0 3.3px var(--paper);
   }
+  @media (hover: hover) { .date-stamp:hover {
+    background: var(--ink-accent); color: var(--paper);
+    box-shadow: inset 0 0 0 2px var(--ink-accent), inset 0 0 0 3.3px var(--paper);
+  } }
 
   /* ---------- Danger zone: the ledger ----------
      An accounts book ruled into three columns (entry / figure / void), not a row of
@@ -19411,8 +19503,8 @@
     color: var(--red-pen); text-align: center; padding: 7px 4px; white-space: nowrap;
     opacity: 0.72; transition: opacity 0.14s;
   }
-  .led-row:hover:not(:disabled) { background: rgba(168, 50, 46, 0.05); }
-  .led-row:hover:not(:disabled) .led-act { opacity: 0.85; }
+  @media (hover: hover) { .led-row:hover:not(:disabled) { background: rgba(168, 50, 46, 0.05); } }
+  @media (hover: hover) { .led-row:hover:not(:disabled) .led-act { opacity: 0.85; } }
   .led-row:focus-visible { outline: 2px solid var(--red-pen); outline-offset: -2px; }
   .led-row:disabled { cursor: default; }
   .led-row:disabled .led-item { color: var(--ink-soft); opacity: 0.5; }
@@ -20235,6 +20327,10 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   .fr-era-dot { width: 11px; height: 11px; }
 }
 
+/* A finger has no hover, but a phone leaves :hover on whatever was tapped last until something
+   else is. A control that is still on the page after its own tap (a tab, a tick, a fold, a pin) was
+   left looking pointed at, or showing the wrong mark: a track just pinned drew the unpin. So a
+   :hover on one of those goes inside @media (hover: hover), and its :focus-visible stays outside. */
 /* Keep the drawn marks small while their touch area is comfortable. */
 @media (pointer: coarse) {
   .btn-link, .countdown-skip, .countdown-hold, .tt-reset, .bc-refill-hd button { min-height: 44px; padding-block: 10px; }
@@ -20247,7 +20343,46 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
      page. A finger aiming for it caught the page line instead (and missed the second, arming
      tap). The hit area grows invisibly up and out from the word, so the corner it sits in does
      not move, and never down: the rule marks sit just under it and keep their own taps. */
-  .quit-btn::after { content: ""; position: absolute; inset: -12px -10px 0; }
+  .quit-btn::after { content: ""; position: absolute; inset: -24px -10px 0; }
+  /* The rest of the notebook's small type and small marks, grown the same way: each keeps its
+     drawn size and its place, and an unseen margin round it takes the finger. The margins stop
+     where the next target's begins, so none of them reaches over a neighbour. */
+  :is(.mx-track-pin, .ach-fam-foldall, .ach-section-fold, .ach-theme, .ach-plate-go, .ach-plate-swap,
+    .empty-cta, .stp-door, .sb-hide, .sb-song-open, .cat-seg, .custom-change-btn, .fm-file, .bg-nash-pass,
+    .about-feedback, .gloss-jump, .chall-peek-toggle, .gloss-word) { position: relative; }   /* the rest are placed already */
+  :is(.mx-track-pin, .ach-fam-foldall, .ach-section-fold, .ach-theme, .ach-latest-nav, .ach-plate-go, .ach-plate-swap,
+    .empty-cta, .stp-door, .sb-hide, .sb-song-open, .cat-seg, .custom-change-btn, .fm-file, .fm-tick, .bg-nash-pass,
+    .about-feedback, .gloss-jump, .pl-label, .chall-peek-toggle, .sign-pen, .rec-rng button)::after {
+    content: ""; position: absolute; inset: var(--hit);
+  }
+  .mx-track-pin { --hit: -4px -9px; }
+  .ach-fam-foldall { --hit: -9px; }
+  .ach-section-fold { --hit: -10px; }
+  .ach-theme { --hit: -5px 0 -4px; }
+  .ach-latest-nav { --hit: -7px -2px; }
+  .ach-plate-go { --hit: -3px 0; }
+  .ach-plate-swap { --hit: -4px 0 -10px; }
+  .empty-cta { --hit: -12px -8px; }
+  .stp-door { --hit: -9px -6px; }
+  .sb-hide { --hit: -9px 0; }
+  .sb-song-open { --hit: -4px 0; }
+  .cat-seg { --hit: -16px 0; }
+  .custom-change-btn { --hit: -8px -6px; }
+  .fm-file { --hit: -10px 0; }
+  .fm-tick { position: relative; --hit: -10px -4px; }
+  .bg-nash-pass { --hit: -12px; }
+  .about-feedback { --hit: -4px -12px -12px; }
+  .about-credits { --hit: -14px -16px -4px; }
+  .gloss-jump { --hit: -5px -3px; }
+  .gloss-word::before { content: ""; position: absolute; inset: -5px -4px; }   /* its ::after is the underline */
+  .pl-label { --hit: -7px -4px; }
+  .chall-peek-toggle { --hit: -14px 0; }
+  .sign-pen { --hit: -7px 0; }
+  .rec-rng button { --hit: -11px 0; }
+  .set-length-opt { min-width: 34px; min-height: 36px; }
+  .set-choice .mode-tab { min-width: 44px; min-height: 40px; }
+  .set-select { min-height: 40px; }
+  .bracelet-action { min-height: 38px; }
   .see-also--row .nav-card-title {
     position: static; display: block; width: auto; height: auto; margin: 7px 0 0; padding: 0;
     overflow: visible; clip: auto; clip-path: none; border: 0; white-space: normal; text-align: center; line-height: 1.15;

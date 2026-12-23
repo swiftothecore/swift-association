@@ -128,6 +128,8 @@ function centredInColumn(el, cs) {
 function settle(el) {
   // SVG text has no text-indent; its x is the drawing's business.
   if (el.namespaceURI !== "http://www.w3.org/1999/xhtml" || el.isContentEditable) return;
+  // Nothing in it is nothing to move: spares a style read on every tape, bead and rule on the page.
+  if (!el.firstChild && !("inkEdge" in el.dataset)) return;
   const cs = getComputedStyle(el);
   let em = 0;
   const family = FACE.exec(cs.fontFamily)?.[1];
@@ -162,7 +164,7 @@ export function watchInkEdges(root = document.body) {
     for (const el of deep) {
       if (!el.isConnected) continue;
       settle(el);
-      for (const child of el.getElementsByTagName("*")) settle(child);
+      if (el.firstElementChild) for (const child of el.querySelectorAll(":not(svg *)")) settle(child);
     }
     for (const el of shallow) {
       const block = el.isConnected && blockOf(el);

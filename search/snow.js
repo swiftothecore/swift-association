@@ -144,7 +144,13 @@ export function initSnow() {
   document.addEventListener("visibilitychange", () => { if (!document.hidden) turn(); });
   window.addEventListener("focus", turn);
   setInterval(turn, 60000);
-  window.addEventListener("resize", () => { clearTimeout(resizeT); resizeT = setTimeout(laySettled, 200); });
+  // only a new width: a phone's toolbar folding is a resize too, and moves nothing the snow sits on
+  let laidWidth = window.innerWidth;
+  window.addEventListener("resize", () => {
+    if (window.innerWidth === laidWidth) return;
+    laidWidth = window.innerWidth;
+    clearTimeout(resizeT); resizeT = setTimeout(laySettled, 200);
+  });
   if ("ResizeObserver" in window) {
     const check = () => { if (!pending && snowCapsStale(document, holders)) laySettled(); };
     const ro = new ResizeObserver(check);
