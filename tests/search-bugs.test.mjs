@@ -23,7 +23,7 @@ test('search highlighting matches original text and preserves escaped content', 
   for (const [line, terms, expected] of [
     ['amp & amp', ['amp'], '<mark>amp</mark> &amp; <mark>amp</mark>'],
     ['She said "quot"', ['quot'], 'She said &quot;<mark>quot</mark>&quot;'],
-    ['You & me <forever> "always"', ['"always"'], 'You &amp; me &lt;forever&gt; <mark>&quot;always&quot;</mark>'],
+    ['You & me <forever> "always"', ['"always"'], 'You &amp; me &lt;forever&gt; &quot;<mark>always</mark>&quot;'],
     ['You & me <forever>', ['&', 'me'], 'You <mark>&amp;</mark> <mark>me</mark> &lt;forever&gt;'],
   ]) {
     for (const mode of ['stem', 'exact']) {

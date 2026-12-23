@@ -64,3 +64,32 @@ test('a page opened from part-way down another goes back to where it was pressed
     assert.equal(window.scrollY, 2400, open);
   }
 });
+
+// The searcher's own search, over a catalogue of these lines (one song each), as its page runs it.
+async function searcher(lines) {
+  const [util, match, config] = await Promise.all(['util', 'match', 'config'].map((m) => import(`../js/${m}.js`)));
+  const context = vm.createContext({ ...util, ...match, ...config, notebookSettings: {}, displayText: (x) => x, console,
+    fetch: async (url) => ({ ok: true, json: async () => (/songs/.test(url)
+      ? [{ album: '1989', songs: lines.map((line, i) => ({ title: `song ${i}`, sections: [{ label: 'Verse', lines: [line] }] })) }] : []) }) });
+  vm.runInContext(between(search, 'let SONGS = [];', '/* ---------- persistence') + 'let lastSearch = null;\n' +
+    between(search, 'async function loadData()', '// The terms to search:'), context);
+  await context.loadData();
+  // Which of the lines a search finds, and how the last of them is marked.
+  return (term, mode) => vm.runInContext(`(() => { const found = [];
+    for (const song of SONGS) for (const hit of searchSong(song, [${JSON.stringify(term)}], ${JSON.stringify(mode)})) found.push(hit.html);
+    return found; })()`, context);
+}
+
+test('a remembered line is found without its commas, and a word with a full stop after it', async () => {
+  const find = await searcher(['It’s a love story, baby, just say, "Yes"', 'Oh, my God, who is she?', 'when she’s in L.A.', 'oh, oh, oh']);
+  for (const mode of ['stem', 'exact']) {
+    assert.deepEqual([...find('baby just say yes', mode)], ['It’s a love story, <mark>baby, just say, &quot;Yes</mark>&quot;'], mode);
+    assert.equal(find('oh my god who is she', mode).length, 1, mode);
+    assert.equal(find('story. ', mode).length, 1, mode);
+    assert.equal(find('"love story"', mode).length, 1, mode);
+    assert.equal(find('L.A', mode).length, 1, mode);
+    assert.equal(find('l a', mode).length, 1, mode);
+    assert.equal(find('?!', mode).length, 0, mode);
+    assert.equal(find('just yes', mode).length, 0, mode);
+  }
+});

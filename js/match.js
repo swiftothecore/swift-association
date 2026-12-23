@@ -18,6 +18,14 @@ export function canonicalMatchText(text) {
   return String(text).replace(/[’‘]/g, "'");
 }
 
+// Typed words without the punctuation round them: a query pasted in quotes, or ended with the full
+// stop a phone writes for two spaces. What is inside a word stays ("L.A", "oh-oh"), so do its
+// apostrophes ('cause, goin'), and punctuation with no word in it is left as it was typed.
+const LOOSE_ENDS = /^[^\p{L}\p{M}\p{N}']+|[^\p{L}\p{M}\p{N}']+$/gu;
+export function plainWords(text) {
+  return text.split(/\s+/).map((word) => word.replace(LOOSE_ENDS, "")).filter(Boolean).join(" ") || text.trim();
+}
+
 export function exactWordBody(word) {
   return escapeRegExp(canonicalMatchText(word)).replace(/'/g, APOSTROPHE_PATTERN);
 }

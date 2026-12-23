@@ -10,7 +10,7 @@ import {
   boundedWordBody,
   canonicalMatchText,
   exactWordBody,
-  wordRegex,
+  plainWords,
   variantBody,
 } from "../js/match.js";
 import { ALBUM_COLORS, CB_ALBUM_COLORS, SEARCH_KEY, SETTINGS_KEY, UNRELEASED_ALBUM } from "../js/config.js";
@@ -299,6 +299,15 @@ function fuzzyQuery(term) {
     .map((m) => m[0]).join(" ");
 }
 
+// A phrase as stem and exact look for it: a line remembered is typed without its commas and quotes
+// ("baby just say yes"), so between two words any punctuation will do.
+const BETWEEN_WORDS = "[^\\p{L}\\p{M}\\p{N}_]+";
+function phraseBody(ql, lastBody) {
+  const words = ql.split(" ");
+  const last = words.pop();
+  return [...words.map(exactWordBody), `(?:${lastBody(last)})`].join(BETWEEN_WORDS);
+}
+
 function prepareSearch(terms, mode) {
   return {
     mode, highlights: new Map(),
@@ -306,16 +315,16 @@ function prepareSearch(terms, mode) {
       // Contains reads the query the way fuzzy does, for the same reason: a line's words are
       // held with their punctuation stripped, so "mr." or "(oh)" kept whole never sat inside one.
       const ql = mode === "fuzzy" || mode === "contains" ? fuzzyQuery(term)
-        : comparableToken(term).replace(/\s+/g, " ").trim();
+        : plainWords(comparableToken(term));
       if (mode === "fuzzy" || mode === "contains") {
         return { ql, minimum: ql.length === 4 ? FUZZY_FOUR_MIN : FUZZY_MIN, scores: new Map() };
       }
-      const rx = wordRegex(ql, mode === "exact");
-      const exactBody = exactWordBody(ql);
+      const exactBody = phraseBody(ql, exactWordBody);
+      const looseBody = mode === "exact" ? exactBody : phraseBody(ql, variantBody);
       return {
-        rangeRx: new RegExp(rx.source, rx.flags.includes("g") ? rx.flags : rx.flags + "g"),
+        rangeRx: new RegExp(boundedWordBody(looseBody), "giu"),
         exactBody, exactRx: new RegExp(boundedWordBody(exactBody), "iu"),
-        variantBody: mode === "exact" ? exactBody : variantBody(ql),
+        variantBody: looseBody,
       };
     }),
   };
@@ -793,7 +802,7 @@ function render(terms, groups) {
   const CTA_ARROW = `<svg class="cta-arrow" viewBox="0 0 20 10" aria-hidden="true">` +
     `<path d="M1.3 5.5 Q8.6 4.6 17.4 5.1 M13.1 1.7 Q15.6 3.5 18.1 5.1 Q15.9 6.6 13.8 8.6" fill="none" ` +
     `stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-  const playWord = terms.length === 1 ? canonicalMatchText(terms[0]).toLowerCase() : "";   // "don’t" is "don't"
+  const playWord = terms.length === 1 ? plainWords(canonicalMatchText(terms[0])).toLowerCase() : "";   // "don’t" is "don't"
   const play = (playWord && PROMPT_WORDS.has(playWord))
     ? ` <a class="sx-play" href="../?word=${encodeURIComponent(playWord)}" title="Start a game round on this word"><span class="cta-run">play this word in the game${CTA_ARROW}</span></a>`
     : "";
