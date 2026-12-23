@@ -909,9 +909,16 @@ function syncToggles() {
 }
 
 function init() {
+  // The game writes its settings on every page it turns (the typing hints' count), and most of its
+  // switches change nothing here. Only the two the results are drawn from draw them again: drawn on
+  // every write, a run in the next tab kept letting go of the album the results were narrowed to.
+  const drawnFrom = () => `${notebookSettings.censorExplicit === true}|${!!notebookSettings.colorBlindAlbums}`;
+  let drawn = drawnFrom();
   window.addEventListener("storage", (event) => {
     if (event.key && event.key !== SETTINGS_KEY) return;
     notebookSettings = readNotebookSettings();
+    if (drawnFrom() === drawn) return;
+    drawn = drawnFrom();
     lastSearch = null;   // cached hits contain display HTML, so censoring needs a fresh render
     runSearch();
   });

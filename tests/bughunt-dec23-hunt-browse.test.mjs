@@ -23,3 +23,24 @@ test('the first-game note is kept for pages where every song with the word count
     assert.equal(notes, shown, gameType);
   }
 });
+
+test('a page turned in the game leaves the searcher narrowed to the album it was on', () => {
+  let stored = { typingHintsSeen: { 'top-match': 3 } }, searches = 0, fire = null;
+  const context = vm.createContext({
+    SETTINGS_KEY: 'settings', localStorage: { getItem: () => JSON.stringify(stored) },
+    window: { addEventListener: (type, fn) => { if (type === 'storage') fire = fn; } },
+    runSearch: () => { searches++; }, applyPrefs() {}, readHash() {},
+  });
+  vm.runInContext('let lastSearch = {}, notebookSettings = readNotebookSettings();\n' +
+    between(search, 'function readNotebookSettings()', 'function albumColor(') +
+    between(search, 'function init() {', '  applyPrefs();') + '}\ninit();', context);
+  stored = { typingHintsSeen: { 'top-match': 4 } };
+  fire({ key: 'settings' });
+  assert.equal(searches, 0, 'a typing hint counted in the game drew the results again');
+  stored = { ...stored, censorExplicit: true };
+  fire({ key: 'settings' });
+  assert.equal(searches, 1);
+  stored = { ...stored, colorBlindAlbums: true };
+  fire({ key: 'settings' });
+  assert.equal(searches, 2);
+});
