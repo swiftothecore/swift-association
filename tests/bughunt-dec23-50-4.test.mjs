@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { lift } from './helpers/lift.mjs';
+import { censorText } from '../js/util.js';
 
 const APP = '../../js/app.js';
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -62,4 +63,10 @@ test('the desk cassette masks a title when explicit words are censored', async (
     cassette.refresh();
     assert.equal(title.textContent, '"Slut!"');
   } finally { Object.assign(globalThis, kept); }
+});
+
+test('goddammit is masked like the goddamn it is a spelling of', () => {
+  assert.equal(censorText('Goddammit, goddamn', true), 'G*******t, g*****n');
+  assert.equal(censorText('Goddammit', false), 'Goddammit');
+  assert.equal(censorText('dammit, damn', true), 'dammit, damn');   // the mild ones are left alone
 });
