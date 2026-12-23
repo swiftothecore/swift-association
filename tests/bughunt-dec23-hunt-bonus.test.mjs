@@ -71,3 +71,13 @@ test('an accent left off is not a different word on Sing It Back', () => {
   assert.equal(B.blankExact('rose', { answer: 'Rosé' }), true, 'nor a slip of the pen');
   assert.equal(blank('nose', 'Rosé'), false);
 });
+
+test('a word the lyric sheet spells another way is still the word on Sing It Back', () => {
+  for (const [typed, answer] of [['grey', 'gray'], ['gray', 'grey'], ['whiskey', 'Whisky'], ['ok', 'okay'],
+    ['cancelled', 'canceled'], ['around', "'round"], ['about', "'Bout"], ["'cause", 'Because'], ['till', 'until'],
+    ['should have', "Should've"], ['shoulda', "should've"]])
+    assert.equal(blank(typed, answer), true, `${typed} for ${answer}`);
+  for (const [typed, answer] of [['green', 'gray'], ['would have', "should've"], ['though', 'through'],
+    ['found', 'around'], ['night', 'right']])
+    assert.equal(blank(typed, answer), false, `${typed} for ${answer}`);
+});

@@ -971,12 +971,22 @@ function spellFigures(typed) {
 // "rose" is rosé, though it is also a word the catalogue sings and so was never forgiven as a slip.
 const answerKey = (s) => wordKey(String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, ""));
 
+/* One word that is spelt or clipped more than one way, and sounds the same or is the same either way.
+   The player is writing down what they heard, and the page cannot tell them the lyric sheet has "gray"
+   or "'round". Most of these are spellings the catalogue uses itself on another song, which is what
+   kept the typo rule from ever forgiving them. */
+const SAME_WORD = [["gray", "grey"], ["whiskey", "whisky"], ["okay", "ok"], ["canceled", "cancelled"],
+  ["jewelry", "jewellery"], ["mama", "momma"], ["because", "cause", "cos", "cuz"], ["until", "till", "til"],
+  ["around", "round"], ["about", "bout"], ["shouldve", "shoulda", "shouldhave"],
+  ["couldve", "coulda", "couldhave"], ["wouldve", "woulda", "wouldhave"]];
+
 export function judgeBlank(typed, puzzle, vocab = null) {
   const got = answerKey(spellFigures(typed));
   if (!got) return false;
   const want = answerKey(puzzle.answer);
   if (!want) return false;
   if (got === want) return true;
+  if (SAME_WORD.some((forms) => forms.includes(got) && forms.includes(want))) return true;
 
   const short = got.length <= want.length ? got : want;
   const long = got.length <= want.length ? want : got;
