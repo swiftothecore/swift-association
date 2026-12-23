@@ -4,7 +4,7 @@
 // search returns exactly the lines the game would count as a match. Loads songs.json
 // itself and works off the structured `sections` (label + lines) so every hit knows
 // its section and per-section line number without re-parsing strings.
-import { escapeHtml, censorText, fuzzySubstringRatio, paperTextInk, swappedNeighbours, versionFamilies } from "../js/util.js";
+import { escapeHtml, censorText, formerReading, fuzzySubstringRatio, paperTextInk, swappedNeighbours, versionFamilies } from "../js/util.js";
 import "../js/credential-guard.js";
 import {
   boundedWordBody,
@@ -171,7 +171,7 @@ async function loadData() {
     if (wr.ok) for (const w of await wr.json()) PROMPT_WORDS.add(String(w).toLowerCase());
   } catch (e) { /* searcher still works without the play-in-game link */ }
   SONGS = grouped.flatMap(({ album, songs }) =>
-    songs.map((s) => ({ title: s.title, album, sections: Array.isArray(s.sections) ? s.sections : [] }))
+    songs.map((s) => ({ title: s.title, album, sections: Array.isArray(s.sections) ? s.sections : [], former: formerReading(s) }))
   );
   FAMILY = versionFamilies(SONGS);
   lineTokenCache.clear();
@@ -415,31 +415,43 @@ function chooseRange(line, candidates, enforcePosition) {
 function searchSong(song, terms, mode, query = prepareSearch(terms, mode)) {
   const hits = [];
   const disp = sectionDisplays(song);
+  const inSection = (sec) => state.section === "any" || sectionType(sec.label) === state.section;
+  // The line marked up if it answers the search, or null.
+  const lineHTML = (printed) => {
+    const line = unaccented(printed);
+    let ranges = [];
+    const marks = [];
+    for (let i = 0; i < terms.length; i++) {
+      const candidates = termRanges(line, query.terms[i], mode);
+      const range = chooseRange(line, candidates, i === 0 && state.pos !== "any");
+      if (!range) { ranges = null; break; }
+      ranges.push(range);
+      // Every occurrence is marked, as stem and exact mark every one: "love, love, love"
+      // under fuzzy "lvoe" used to light only the first. The chosen range goes first so
+      // it wins an overlap with a weaker candidate.
+      marks.push(range, ...candidates.filter((r) => r !== range));
+    }
+    if (!ranges) return null;
+    return mode === "fuzzy" || mode === "contains"
+      // With a position filter on, the form that passed it is marked even when the line also
+      // holds the exact word elsewhere ("dream ... dreams" ending the line).
+      ? markRanges(printed, joinOverlaps(ranges).concat(marks))
+      : highlightTerms(printed, query, state.pos !== "any" ? [ranges[0]] : []);
+  };
   song.sections.forEach((sec, si) => {
-    if (state.section !== "any" && sectionType(sec.label) !== state.section) return;
+    if (!inSection(sec)) return;
     (sec.lines || []).forEach((printed, li) => {
-      const line = unaccented(printed);
-      let ranges = [];
-      const marks = [];
-      for (let i = 0; i < terms.length; i++) {
-        const candidates = termRanges(line, query.terms[i], mode);
-        const range = chooseRange(line, candidates, i === 0 && state.pos !== "any");
-        if (!range) { ranges = null; break; }
-        ranges.push(range);
-        // Every occurrence is marked, as stem and exact mark every one: "love, love, love"
-        // under fuzzy "lvoe" used to light only the first. The chosen range goes first so
-        // it wins an overlap with a weaker candidate.
-        marks.push(range, ...candidates.filter((r) => r !== range));
-      }
-      if (!ranges) return;
-      const html = mode === "fuzzy" || mode === "contains"
-        // With a position filter on, the form that passed it is marked even when the line also
-        // holds the exact word elsewhere ("dream ... dreams" ending the line).
-        ? markRanges(printed, joinOverlaps(ranges).concat(marks))
-        : highlightTerms(printed, query, state.pos !== "any" ? [ranges[0]] : []);
-      hits.push(makeHit(sec, si, li, disp[si], html));
+      const html = lineHTML(printed);
+      if (html !== null) hits.push(makeHit(sec, si, li, disp[si], html));
     });
   });
+  // A line she has since rewritten, listed once after the ones she sings now, however often the
+  // section comes round, and labelled so it can't be taken for the current lyric.
+  for (const { section, line, entry } of song.former ? song.former.changed : []) {
+    const sec = song.former.sections[section];
+    const html = inSection(sec) ? lineHTML(sec.lines[line]) : null;
+    if (html !== null) hits.push({ ...makeHit(sec, section, line, sectionName(sec.label), html), former: entry });
+  }
   return hits;
 }
 
@@ -684,8 +696,9 @@ function albumBar(counts) {
 // acoustic cut are one song here too and a word is never read a band commoner than it plays.
 // The game never counts an Unreleased song toward a word's band (they only ever ADD), so
 // neither does the read here, or "black" reads common in a search and rare on the page.
+const sungNow = (g) => g.hits.some((h) => !h.former);   // a rewritten line is no page's answer
 function rarityCount(groups) {
-  return new Set(groups.filter((g) => g.song.album !== UNRELEASED_ALBUM)
+  return new Set(groups.filter((g) => g.song.album !== UNRELEASED_ALBUM && sungNow(g))
     .map((g) => FAMILY.get(g.song) || g.song)).size;
 }
 function rarityNote(songCount) {
@@ -729,7 +742,10 @@ function hitHTML(h, flatMeta, album) {
   // Flat rows carry data-album so hover-isolate can dim them individually (grouped hits are
   // dimmed by their parent .sx-album block, so they don't need it).
   const dataAl = album ? ` data-album="${escapeHtml(album)}"` : "";
-  return `<div class="sx-hit${flatMeta ? " sx-hit-flat" : ""}"${dataAl}>${ann}<div class="sx-lines">${ctx(h.prev)}<div class="sx-main">${h.html}</div>${ctx(h.next)}</div></div>`;
+  const was = h.former
+    ? `<div class="sx-was"><b>The ${h.former.year} lyric.</b> Now sung: ` +
+      `${escapeHtml(displayText(h.former.now.join(" / ")))}</div>` : "";
+  return `<div class="sx-hit${flatMeta ? " sx-hit-flat" : ""}"${dataAl}>${ann}<div class="sx-lines">${ctx(h.prev)}<div class="sx-main">${h.html}</div>${ctx(h.next)}${was}</div></div>`;
 }
 
 // An album's song titles: its colour mixed 80/20 with the page's ink, as every studio album is
@@ -798,7 +814,7 @@ function render(terms, groups) {
   const plainWord = terms.length === 1 && (!/\s/.test(terms[0].trim()) || PROMPT_WORDS.has(playWord)) &&
     (state.mode === "stem" || state.mode === "exact") &&
     state.section === "any" && state.pos === "any";
-  renderConcord(groups, counts, plainWord);
+  renderConcord(groups, counts, plainWord && groups.some(sungNow));
   const top = topAlbum(counts);
   setEraTint(top ? albumColor(top[0]) : null);
   pushRecent(terms);

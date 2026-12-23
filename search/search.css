@@ -496,6 +496,8 @@ body::before {
 .sx-lines { padding-bottom: 4px; overflow-wrap: anywhere; }
 .sx-main { font-family: var(--hand); font-size: calc(21px + var(--text-size-adjust)); color: var(--ink); line-height: 1.55; }
 .sx-ctx { font-family: var(--hand); font-size: calc(16px + var(--text-size-adjust)); color: var(--ink-faint); line-height: 1.45; }
+/* under a line she has since rewritten: its year, and what is sung there now */
+.sx-was { font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); color: var(--ink-soft); line-height: 1.5; margin-top: 4px; }
 /* the matched word, swiped with the game's gold highlighter (not circled) */
 .sx-main mark {
   background: var(--highlighter); color: var(--ink); padding: 0 3px; font-weight: 700;

@@ -175,6 +175,34 @@ export function stripLyricBrackets(s) {
   return String(s).replace(/[ \t]*[([][^()[\]\n]*[)\]]/g, " ");
 }
 
+// Lyrics she has since rewritten. A song in songs.json may carry
+//   "formerly": [{ year, now: [lines as sung today], was: [the lines they replaced] }]
+// and its `sections` always hold today's words. This gives the song as it was first sung: the
+// same sections with every singing of `now` put back to `was`, and `changed`, the first place
+// each old line falls ({ section, line, entry }). Null for a song that never changed.
+// Only two things read it: a sung answer, which takes either wording, and the searcher, which
+// lists the old line under its year. Nothing that deals, counts, hints or reveals may.
+export function formerReading(song) {
+  const entries = Array.isArray(song.formerly) ? song.formerly : [];
+  if (!entries.length || !Array.isArray(song.sections)) return null;
+  const changed = [], placed = new Set();
+  const sections = song.sections.map((sec, section) => {
+    const from = sec.lines || [], lines = [];
+    for (let i = 0; i < from.length;) {
+      const entry = entries.find((e) => e.now.length && e.now.every((l, k) => from[i + k] === l));
+      if (!entry) { lines.push(from[i++]); continue; }
+      if (!placed.has(entry)) {
+        placed.add(entry);
+        entry.was.forEach((_, k) => changed.push({ section, line: lines.length + k, entry }));
+      }
+      lines.push(...entry.was);
+      i += entry.now.length;
+    }
+    return { ...sec, lines };
+  });
+  return changed.length ? { sections, changed } : null;
+}
+
 // Second pressings of one song: "State Of Grace (Acoustic Version)" beside "State Of Grace",
 // "Karma (Remix)" beside "Karma". Returns a Map from each song object to the song its family
 // is counted as (itself, when it is nobody's version), so "how many songs sing this word"

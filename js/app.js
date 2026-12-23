@@ -1,5 +1,5 @@
 "use strict";
-import { $, escapeRegExp, escapeHtml, prefersReducedMotion, shuffle, chance, paperTextInk, normalizeTitle, titleAcronym, normalizeLyric, fuzzySubstringRatio, levenshtein, swappedNeighbours, typoDistance, mulberry32, fnv1a, charmBlob, dailySeed, censorText, anniversaryNote, thirteenNote, guestDayNote, versionFamilies, stripLyricBrackets, wordTaken, answerHabit, habitRemarkDue } from "./util.js";
+import { $, escapeRegExp, escapeHtml, prefersReducedMotion, shuffle, chance, paperTextInk, normalizeTitle, titleAcronym, normalizeLyric, fuzzySubstringRatio, levenshtein, swappedNeighbours, typoDistance, mulberry32, fnv1a, charmBlob, dailySeed, censorText, anniversaryNote, thirteenNote, guestDayNote, versionFamilies, stripLyricBrackets, formerReading, wordTaken, answerHabit, habitRemarkDue } from "./util.js";
 import { guestStampHTML } from "./gueststamp.js";
 import "./credential-guard.js";
 import { offlineSettingsHTML, mountOfflineSettings, readOfflineStatus } from "./offline.js";
@@ -8124,7 +8124,7 @@ function sangWholeSection(song, match) {
   if (!song || !match || !Array.isArray(song.sections)) return false;
   const np = normalizeLyric(match.line || "");
   if (!np) return false;
-  for (const sec of song.sections) {
+  for (const sec of [...song.sections, ...(song._former ? song._former.sections : [])]) {
     const lines = (sec.lines || []).map((l) => normalizeLyric(l)).filter(Boolean);
     if (lines.length < WHOLE_VERSE_LINES) continue;
     // Rebuild each line's character span inside the section's own blob, then map the phrase's
@@ -18471,7 +18471,10 @@ function installCorpus(grouped, words, opts = {}) {
     // field rather than a corpus-level index on purpose: it rides on allSongs, so a guest
     // swap carries it automatically and there is nothing to add to snapshotCorpus.
     s._normTitleLyric = normalizeLyric(s.title);
+    s._former = formerSong(s);
     for (const t of s._normLyrics.split(" ")) lyricVocab.add(t);
+    // The replaced words are words she sang too, or "mattress" reads as a garbled "matches".
+    if (s._former) for (const t of s._former._normLyrics.split(" ")) lyricVocab.add(t);
     // Walk the RAW lyrics for the apostrophe index: _normLyrics has already lost the thing
     // it is built to remember. Quote marks around a word are stripped first, since a lyric
     // sheet's 'quoted' word is not a contraction.
@@ -18573,6 +18576,19 @@ function installCorpus(grouped, words, opts = {}) {
   // One walk of the catalogue per word feeds both (see indexPlayableWords).
   indexPlayableWords(opts.buckets);
   return snapshotCorpus();
+}
+
+// The song as it was sung before she changed a line of it ("formerly" in songs.json), or null.
+// A stand-in for the song with its own lyrics and nothing else different, so everything on the
+// sung-line path reads it like any other song. It is never in allSongs, and matchLyricLine hands
+// back the real song (_nowSong), so nothing past the matcher ever meets one.
+function formerSong(song) {
+  const reading = formerReading(song);
+  if (!reading) return null;
+  const lyrics = reading.sections.flatMap((sec) => sec.lines).join("\n");
+  return Object.assign(Object.create(song), { sections: reading.sections, lyrics,
+    _normLyrics: normalizeLyric(lyrics), _normLyricsBare: normalizeLyric(stripLyricBrackets(lyrics)),
+    _normLineSet: null, _former: null, _nowSong: song });
 }
 
 // These builders run synchronously against the installed corpus, with explicit matching
@@ -29908,12 +29924,21 @@ function inkRuleActive() {
   return gameType === "challenge" && !!currentChallenge && currentChallenge.rule === "ink";
 }
 
+// A pool with its songs' former readings (formerSong) behind it, so today's words always get the first say. A reading
+// that doesn't sing the page's word stays out: nearPromptWord takes a song with no spot for the
+// word as near everywhere, and "flame" would light the gauge for any old piece of the 2010 song.
+function withFormerReadings(pool) {
+  const add = pool.filter((s) => s._former && !pool.includes(s._former) && wordSpots(s._former).length)
+    .map((s) => s._former);
+  return add.length ? [...pool, ...add] : pool;
+}
+
 // Every song a sung line can answer this page with: the released answers, then the unreleased
 // ones (roundBonusFor), which are right answers when sung just as they are when named. The verdict
 // and the gauge both read this one list, so neither can know a song the other does not. Released
 // songs come first and keep any line they share with an unreleased one.
 function singableSongs() {
-  return roundBonusSongs.length ? [...currentSongs, ...roundBonusSongs] : currentSongs;
+  return withFormerReadings(roundBonusSongs.length ? [...currentSongs, ...roundBonusSongs] : currentSongs);
 }
 
 // `pool` is the set of songs the line may be credited to. It is singableSongs() everywhere a
@@ -29922,8 +29947,9 @@ function singableSongs() {
 function matchLyricLine(phrase, pool = singableSongs()) {
   const normPhrase = normalizeSungPhrase(phrase);
   if (!normPhrase) return null;
-  if (!phraseSingsPromptWord(normPhrase, phrase)) return matchGarbledLine(normPhrase, pool);
-  return matchSungPhrase(normPhrase, pool);
+  const songs = withFormerReadings(pool);
+  const m = phraseSingsPromptWord(normPhrase, phrase) ? matchSungPhrase(normPhrase, songs) : matchGarbledLine(normPhrase, songs);
+  return m && m.song._nowSong ? { ...m, song: m.song._nowSong } : m;
 }
 
 // The page's word, badly typed, inside a line that is otherwise plainly right: "i once
@@ -30102,7 +30128,7 @@ function matchSungPhrase(normPhrase, pool) {
     }
     if (ratio < FUZZY_THRESHOLD) continue;
     if (!best || ratio > best.ratio ||
-        (ratio === best.ratio && (!!s._unreleased !== !!best.song._unreleased ? !s._unreleased
+        (ratio === best.ratio && !s._nowSong && (!!s._unreleased !== !!best.song._unreleased ? !s._unreleased
           : s.lyrics.length < best.song.lyrics.length ||
             (s.lyrics.length === best.song.lyrics.length && s.title < best.song.title)))) {
       // The gate only read what was TYPED, and this path forgives a word that is not in the
@@ -30158,8 +30184,8 @@ function barredLyricProgress(text) {
   const barred = barredLyricSongs();
   if (!barred.length || isTitleFragment(np)) return null;
   if (singableSongs().some((s) => s._normLyrics.includes(np) || s._normLyricsBare.includes(np))) return null;
-  for (const s of barred) {
-    if (sungNearPromptWord(s, np)) return s;
+  for (const s of withFormerReadings(barred)) {
+    if (sungNearPromptWord(s, np)) return s._nowSong || s;
   }
   return null;
 }
@@ -30238,7 +30264,7 @@ function soCloseLine(typed) {
   if (held && roundTakesSong(held.song)) return { song: held.song, line: held.line, had: true, np };
   // Scored per song, not per pressing: a remix singing the same line is not a rival.
   const best = new Map();
-  for (const s of currentSongs) {
+  for (const s of withFormerReadings(currentSongs)) {
     let ratio = fuzzySubstringRatio(np, s._normLyrics), bare = false;
     if (s._normLyricsBare !== s._normLyrics) {
       const r = fuzzySubstringRatio(np, s._normLyricsBare);
@@ -30249,7 +30275,7 @@ function soCloseLine(typed) {
   }
   const [top, next] = [...best.values()].sort((a, b) => b.ratio - a.ratio);
   if (!top || top.ratio < SO_CLOSE_MIN || (next && top.ratio - next.ratio < SO_CLOSE_LEAD)) return null;
-  return { song: top.song, line: soCloseShownLine(top.song, np, top.bare), had: false, np };
+  return { song: top.song._nowSong || top.song, line: soCloseShownLine(top.song, np, top.bare), had: false, np };
 }
 // The card shows the line the player was writing. When that stops short of the page's word
 // ("the only thing that keeps me"), the next line over that sings it comes too, so the card
@@ -32096,7 +32122,10 @@ function registerLyricReveal(song, word, line, options = {}) {
   const id = nextLyricRevealId("reveal");
   const strict = effectiveStrict();
   const matchesLine = word ? (candidate) => wordRegex(word, strict).test(candidate) : null;
-  const model = buildLyricReveal(song, line, { normalize: normalizeLyric, matchesLine });
+  // A line sung in its old wording is peeked at among the lines it was sung with then.
+  const key = song._former ? normalizeLyric(line) : "";
+  const then = key && !song._normLyrics.includes(key) && song._former._normLyrics.includes(key);
+  const model = buildLyricReveal(then ? song._former : song, line, { normalize: normalizeLyric, matchesLine });
   const entry = {
     id, song, word, line, strict, matchesLine, model,
     allowContext: options.context !== false,
@@ -34149,7 +34178,7 @@ function finishedLyricLine(text) {
   const np = normalizeSungPhrase(text);
   if (!np || !sungPhraseLongEnough(np)) return null;
   let best = null;
-  for (const s of allSongs) {
+  for (const s of allSongs.flatMap((x) => (x._former ? [x, x._former] : x))) {
     if (!s._normLyrics.includes(np) && !s._normLyricsBare.includes(np)) continue;
     for (const l of normLineSet(s)) {
       if ((l === np || np.endsWith(" " + l)) && sungPhraseLongEnough(l) && l.length > (best || "").length) best = l;

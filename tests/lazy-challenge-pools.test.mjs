@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { wordRegex, buildLyricTokenIndex, indexMatches } from '../js/match.js';
-import { normalizeTitle, normalizeLyric, versionFamilies, stripLyricBrackets, titleAcronym } from '../js/util.js';
+import { normalizeTitle, normalizeLyric, versionFamilies, stripLyricBrackets, formerReading, titleAcronym } from '../js/util.js';
 import { TITLE_ALIASES, TAYLOR_BUCKETS, RECENT_WINDOW, UNRELEASED_ALBUM } from '../js/config.js';
 const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
 const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
@@ -11,7 +11,7 @@ const grouped = read('../data/songs.json'), words = read('../data/words.json');
 const guest = read('../data/guests/olivia-rodrigo.json');
 const section = (a, b) => app.slice(app.indexOf(a), app.indexOf(b, app.indexOf(a)));
 function harness() {
-  const context = vm.createContext({ console, normalizeTitle, normalizeLyric, versionFamilies, stripLyricBrackets, titleAcronym, TITLE_ALIASES, UNRELEASED_ALBUM, buildLyricTokenIndex, indexMatches,
+  const context = vm.createContext({ console, normalizeTitle, normalizeLyric, versionFamilies, stripLyricBrackets, formerReading, titleAcronym, TITLE_ALIASES, UNRELEASED_ALBUM, buildLyricTokenIndex, indexMatches,
     wordRegexCore: wordRegex, effectiveStrict: () => { throw Error('Pool used live difficulty'); },
     indexPlayableWords() {}, allSongs: [], titleIndex: new Map(), spacelessIndex: new Map(),
     playableWords: [], challengeWordPools: null, albumWordMap: {}, albumOrder: [], wordBuckets: {}, rareFindMax: 5,
