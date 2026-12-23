@@ -26317,7 +26317,9 @@ function renderShareButton(dateStr, hidden) {
 
   btn.addEventListener("click", async () => {
     const ok = await copyToClipboard(`${buildShareString(dateStr)}\n${SITE_URL}`);
-    if (ok && held) {
+    // Opened whether or not the copy took: a browser that refuses the clipboard (an app's own, most
+    // often) turned the tag to "failed" and kept the day shut, with no other way in on the page.
+    if (held) {
       playSound("seal");
       revealDailyResult(dateStr);
       held = false;

@@ -110,3 +110,23 @@ test("a Daily answered to the last page keeps past midnight, and is filed when t
   assert.equal(open(), false);       // filed already: the leftover record goes, and nothing is run twice
   assert.equal(store.leftDailyDay(), null);
 });
+
+test("a sealed Daily opens on its tag even where the browser refuses the clipboard", async () => {
+  const press = async (sealed, copies) => {
+    let click = null;
+    const opened = [];
+    const node = () => ({ dataset: {}, style: {}, append() {}, after() {}, classList: { add() {}, remove() {} },
+      setAttribute() {}, addEventListener(type, fn) { if (type === "click") click = fn; } });
+    lift(APP, "renderShareButton", {
+      $: () => node(), removeTradeTag() {}, tagFace: () => "", shareScoreLine: () => "9/13", todayKey: () => "2026-12-23",
+      document: { createElement: node, body: { dataset: { animSpeed: "instant" } } },
+      copyToClipboard: async () => copies, buildShareString: () => "", SITE_URL: "", playSound() {},
+      revealDailyResult: (day) => opened.push(day), setTimeout: () => 0, clearTimeout() {}, ResizeObserver: undefined,
+    }).renderShareButton("2026-12-23", sealed);
+    await click();
+    return opened;
+  };
+  assert.deepEqual(await press(true, true), ["2026-12-23"]);
+  assert.deepEqual(await press(true, false), ["2026-12-23"]);
+  assert.deepEqual(await press(false, false), []);
+});
