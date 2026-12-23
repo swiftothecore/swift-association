@@ -17511,7 +17511,7 @@ const RUN_STORIES = [
   // is read off sessionRounds rather than TOTAL_ROUNDS so a Custom run of seven pages can earn
   // it honestly, and a partial run can never claim it.
   { id: "clean-copy", words: ["clean", "copy"],
-    tip: "Every page named, with no misses, no hints, no timeouts and nothing crossed out",
+    tip: "Every page named, with no misses, no hints, no timeouts, and nothing crossed out",
     test: () =>
       roundResults.length > 0
       && roundResults.length === (surviveRuleActive() ? surviveTarget() : sessionRounds())   // Thirty-One runs to its own target
@@ -35975,7 +35975,7 @@ function renderSettingsBody() {
         ...(touchFirst() ? [] : [setCheckHTML("pageTurn", "Page turn", "the paper flip between rounds")]),
         setCheckHTML("penCircle", "Pen-circle confirm", "marks your pick before the verdict"),
         setCheckHTML("sparkles", "Sparkles", "a burst on a correct answer, and a few when you finish typing a real lyric line"),
-        setCheckHTML("timerTension", "Timer tension", "vignette, tremor and the countdown tick as the clock runs low"),
+        setCheckHTML("timerTension", "Timer tension", "vignette, tremor, and the countdown tick as the clock runs low"),
         setCheckHTML("reducedFlashing", "Reduced flashing", "also mutes the perfect-game star shower"),
       ])
     );
@@ -36022,10 +36022,10 @@ function renderSettingsBody() {
     setSection("",
       setChecklistHTML([
         setCheckHTML("sound", "Sound effects", "master switch; off by default"),
-        setCheckHTML("soundFeedback", "Answers &amp; hints", "hit, miss and hint sounds"),
-        setCheckHTML("soundPaper", "Paper &amp; pencil", "page turns, pen strokes, cards, dice and closing the notebook"),
+        setCheckHTML("soundFeedback", "Answers &amp; hints", "hit, miss, and hint sounds"),
+        setCheckHTML("soundPaper", "Paper &amp; pencil", "page turns, pen strokes, cards, dice, and closing the notebook"),
         setCheckHTML("soundTimer", "Countdown tick", "the final three seconds when timer tension is on"),
-        setCheckHTML("soundUnlocks", "Unlock chimes", "charms, stickers, polaroids and Mastery levels"),
+        setCheckHTML("soundUnlocks", "Unlock chimes", "charms, stickers, polaroids, and Mastery levels"),
       ]) +
       `<p class="set-note" id="soundStatus">${soundStatusText()}</p>`
     );
@@ -36460,7 +36460,7 @@ function restoreNeedsAsking(backup) {
 function restoreAskHTML() {
   const from = pendingRestore.day
     ? "from " + new Date(pendingRestore.day + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "in that file";
-  return `<p class="set-note" id="restoreAsk">Restore the backup ${from}? Your scores, charms and settings go back to how they were in it, and anything earned since is lost. To keep a copy of today’s notebook, leave this one and export first.</p>` +
+  return `<p class="set-note" id="restoreAsk">Restore the backup ${from}? Your scores, charms, and settings go back to how they were in it, and anything earned since is lost. To keep a copy of today’s notebook, leave this one and export first.</p>` +
     `<div class="set-actions"><button class="env-btn sealed" data-action="keep" aria-describedby="restoreAsk">${ENVELOPE_SEALED}<span class="env-lab">Leave it</span></button>` +
     `<button class="env-btn opened" data-action="restore" aria-describedby="restoreAsk"${settingsOverRun() ? " disabled" : ""}>${ENVELOPE_OPENED}<span class="env-lab">Restore it</span></button></div>`;
 }
@@ -38219,7 +38219,7 @@ const HOWTO_PAGES = [
     body: `Each page of the notebook gives you a single word. Name a Taylor Swift song with that ` +
       `word somewhere in its lyrics, and the page is yours. That really is the whole game.`,
     note: `A run is ${TOTAL_ROUNDS} pages, or as long as you last in Infinite. Your difficulty ` +
-      `sets the clock, how rare the words are and how much help you get.`,
+      `sets the clock, how rare the words are, and how much help you get.`,
   },
   {
     label: "answering",

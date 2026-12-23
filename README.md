@@ -39,4 +39,4 @@ I want the game to be fun, challenging, and accessible to as many people as poss
 
 The source code in this repository is © Corey Shurdington, all rights reserved. You are very welcome to read it, poke around it, and learn from it. It is not licensed for reuse, redistribution, or deployment, commercially or otherwise. If you want to do something with it, just ask me.
 
-This covers my code only. The lyrics and liner-note messages in `data/songs.json`, `data/guests/` and `data/secret-messages.json` belong to their respective writers and publishers. They are not mine, and nothing above grants any rights to them. The fonts carry their own licences, which are set out in [NOTICE.md](NOTICE.md).
+This covers my code only. The lyrics and liner-note messages in `data/songs.json`, `data/guests/`, and `data/secret-messages.json` belong to their respective writers and publishers. They are not mine, and nothing above grants any rights to them. The fonts carry their own licences, which are set out in [NOTICE.md](NOTICE.md).
