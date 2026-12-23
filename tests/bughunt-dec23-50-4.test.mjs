@@ -1,0 +1,30 @@
+// The Dec 23 bug hunt, area 4: guests, the bracelet and its card, the front page, the desk's
+// daily objects and the shared helpers. Each test failed before its fix.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { lift } from './helpers/lift.mjs';
+
+const APP = '../../js/app.js';
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+// The line a screen reader is given as a page opens and again at its verdict.
+function spokenProgress(run) {
+  const sr = { textContent: '' };
+  const env = {
+    $: (id) => (id === 'srStatus' ? sr : { classList: { toggle() {} } }),
+    gameType: 'infinite', runBestPage: 0, round: 1, roundResults: [], roundAlbums: [], lives: 3,
+    customInfinite: () => false, surviveRuleActive: () => false, currentChallenge: null,
+    BRACELET_ROW_CAP: 13, TOTAL_ROUNDS: 13, sessionRounds: () => 13, plural,
+    braceletFilledCount: () => 0,
+    ...run,
+  };
+  lift(APP, 'renderBracelet', env).renderBracelet();
+  return sr.textContent;
+}
+
+test('an Infinite best of one page is read out as one page', () => {
+  assert.match(spokenProgress({ runBestPage: 1 }), /Your best is 1 page\.$/);
+  assert.match(spokenProgress({ runBestPage: 1, round: 2 }), /past your best of 1 page\.$/);
+  assert.match(spokenProgress({ runBestPage: 24 }), /Your best is 24 pages\.$/);
+});

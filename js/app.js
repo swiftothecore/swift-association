@@ -17681,8 +17681,8 @@ function renderBracelet() {
     // The best mark is on the count line all run. Said aloud it would be a sentence a page, so it
     // is spoken twice: what the best is as the run opens, and the page that goes past it.
     const best = gameType === "infinite" && runBestPage
-      ? (pg === runBestPage + 1 ? ` You are past your best of ${runBestPage} pages.`
-        : pg === 1 ? ` Your best is ${runBestPage} pages.` : "")
+      ? (pg === runBestPage + 1 ? ` You are past your best of ${plural(runBestPage, "page")}.`
+        : pg === 1 ? ` Your best is ${plural(runBestPage, "page")}.` : "")
       : "";
     sr.textContent = progress + `${correct} correct so far.` + bead + best;
   }
