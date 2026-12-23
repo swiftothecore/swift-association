@@ -78,3 +78,43 @@ test("every new song named on a Double Trouble page wears the first-find ribbon,
   Object.assign(env, { round: 3, roundSongs: ["Fifteen", "Love Story", null], roundMultiNamed: [[], [], [other("Hey Stephen")]] });
   assert.equal(isFirstFind({ title: "Hey Stephen" }), true);
 });
+
+/* ---------- A Daily never gone back to ---------- */
+
+test("a Daily left part-way and never gone back to keeps the songs it found", () => {
+  const left = { version: 2, startDate: "2026-12-22", round: 2, roundResults: [true, false], roundSongs: ["Mirrorball", null],
+    roundAlbums: ["folklore", "Red"], roundWords: ["shine", "gold"] };
+  globalThis.localStorage = memory();
+  storage.saveDailyProgress("2026-12-22", left);
+  assert.ok(storage.loadDailyProgress("2026-12-22"), "still there to pick up on its own day");
+  assert.deepEqual(storage.loadSongTally().songs, {}, "and not counted while it can be");
+  storage.loadDailyProgress("2026-12-23");   // the front page, the next morning
+  assert.deepEqual(storage.loadSongTally().songs, { Mirrorball: 1 });
+  assert.deepEqual(storage.loadSongTally().misses, { gold: 1 });
+  assert.deepEqual(storage.loadWordSongs(), { shine: { Mirrorball: 1 } });
+  storage.loadDailyProgress("2026-12-23");
+  assert.deepEqual(storage.loadSongTally().songs, { Mirrorball: 1 }, "once");
+
+  // A day that was finished folded its own pages at its end.
+  globalThis.localStorage = memory();
+  storage.saveDailyProgress("2026-12-22", left);
+  storage.saveDailyResult("2026-12-22", { score: 9 });
+  storage.loadDailyProgress("2026-12-23");
+  assert.deepEqual(storage.loadSongTally().songs, {});
+
+  // One still being played past midnight folds at its own end, so its record is not taken from it.
+  globalThis.localStorage = memory();
+  storage.saveDailyProgress("2026-12-22", left);
+  storage.claimDailyRun("2026-12-22", "tab-a");
+  storage.loadDailyProgress("2026-12-23");
+  assert.deepEqual(storage.loadSongTally().songs, {});
+  assert.ok(storage.loadDailyProgress("2026-12-22"));
+  // Nor from a laptop that slept past midnight on it, whose claim is hours old when it wakes.
+  storage.claimDailyRun("2026-12-22", "tab-a", Date.now() - 6 * 3600e3);
+  storage.loadDailyProgress("2026-12-23");
+  assert.deepEqual(storage.loadSongTally().songs, {});
+  // The next Daily takes the claim, and the day before it is put away.
+  storage.claimDailyRun("2026-12-23", "tab-b");
+  storage.loadDailyProgress("2026-12-23");
+  assert.deepEqual(storage.loadSongTally().songs, { Mirrorball: 1 });
+});

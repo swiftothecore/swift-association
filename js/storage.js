@@ -1555,11 +1555,26 @@ export function clearDailyResult(dateStr) {
 // Key: swiftSongAssociation.dailyProgress.YYYY-MM-DD
 // Only the current day's snapshot can ever be resumed. Sweep older snapshots whenever a
 // daily is opened or saved so abandoned runs do not accumulate forever.
+// What an abandoned day found goes into the lifetime tally on its way out, as any run left part-way
+// does (foldRunProgress in app.js, which leaves the Daily alone because it can be picked up again).
+// This is the moment it no longer can. A day still claimed is left be, however old the claim: a
+// laptop that slept past midnight wakes with a stale one and its run still open, and folding that
+// here would count its pages again at its end. Quitting, closing or the next Daily frees the claim.
 function pruneDailyProgress(keepDateStr) {
   const keepKey = keepDateStr ? DAILY_PROGRESS_KEY + "." + keepDateStr : null;
   for (const k of appKeys()) {
     if ((k === DAILY_PROGRESS_KEY || k.startsWith(DAILY_PROGRESS_KEY + ".")) && (!keepKey || k < keepKey)) {
+      const day = k.slice(DAILY_PROGRESS_KEY.length + 1);
+      if (day && readDailyOwner()?.date === day) continue;
+      let left = null;
+      try { left = JSON.parse(localStorage.getItem(k)); } catch (e) { /* nothing in it to keep */ }
       localStorage.removeItem(k);
+      if (!day || loadDailyResult(day) || !left || !Array.isArray(left.roundResults) || !left.roundResults.length) continue;
+      const at = (list, i) => (Array.isArray(list) && list[i]) || null;
+      const pages = left.roundResults.map((correct, i) => ({ correct: !!correct,
+        title: at(left.roundSongs, i), album: at(left.roundAlbums, i), word: at(left.roundWords, i) }));
+      recordWordSongs(pages);
+      recordGameTally(pages);
     }
   }
 }
