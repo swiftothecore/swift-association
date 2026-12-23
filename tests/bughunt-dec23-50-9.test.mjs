@@ -79,3 +79,19 @@ test("a bonus game's name wraps under itself, not under its cover", () => {
   assert.equal(pad, 34);
   assert.equal(pull, pad + 8);   // 8px of it was already the button's own
 });
+
+test("a page's points hold their width beside a long title on the back cover", () => {
+  const app = read("js/app.js");
+  const start = app.indexOf("const trackRow = (t) =>") + "const trackRow = ".length;
+  const body = app.slice(start, app.indexOf("</li>`;", start) + 6);
+  const noteClass = (id, note) => {
+    const same = (s) => s;
+    const row = new Function("listGame", "escapeHtml", "censor", "BG_TICK", "BG_DASH", "BG_HALF", "BG_CROSS", `return ${body}`)({ id }, same, same);
+    return row({ n: 1, ok: true, title: "The Tortured Poets Department", note }).match(/class="(bg-track-note[^"]*)"/)[1];
+  };
+  assert.equal(noteClass("redacted", "4 pts"), "bg-track-note is-count");
+  assert.equal(noteClass("redacted", "1 pt"), "bg-track-note is-count");
+  assert.equal(noteClass("running-order", "10.0s"), "bg-track-note is-time");
+  assert.equal(noteClass("sing-it-back", "remember"), "bg-track-note");   // a word still gives way
+  assert.match(css, /\.bg-track-note\.is-count \{ flex: none; \}/);
+});

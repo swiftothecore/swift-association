@@ -13158,8 +13158,9 @@ function endBonusRun() {
       `<span class="bg-track-n">${t.n}</span>` +
       `<span class="bg-track-title">${escapeHtml(censor(t.title))}</span>` +
       // A time is a NUMBER, and a clipped number is a wrong one rather than a short one, so
-      // Running Order's column is marked to hold its width (see .bg-track-note.is-time).
-      (t.note ? `<span class="bg-track-note${listGame.id === "running-order" ? " is-time" : ""}">` +
+      // Running Order's column is marked to hold its width (see .bg-track-note.is-time). So is a
+      // count, "4 pts" or "2 peeled", which a long title cut to "4 P…".
+      (t.note ? `<span class="bg-track-note${listGame.id === "running-order" ? " is-time" : /^\d+ [a-z]+$/.test(t.note) ? " is-count" : ""}">` +
                   `${escapeHtml(censor(t.note))}</span>` : "") +
       `<span class="bg-track-mark" aria-hidden="true">` +
         `${t.ok ? BG_TICK : t.passed ? BG_DASH : t.half ? BG_HALF : BG_CROSS}</span>` +

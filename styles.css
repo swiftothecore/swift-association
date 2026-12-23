@@ -7284,6 +7284,7 @@
      as a different run. It is at most five characters, so holding its width costs the title
      almost nothing. */
   .bg-track-note.is-time { flex: none; max-width: none; }
+  .bg-track-note.is-count { flex: none; }
   .bg-track-mark { flex: none; width: 14px; }
   .bg-mark-svg { width: 100%; height: auto; display: block; }
   .bg-track.no .bg-track-title { color: var(--ink-soft); }
