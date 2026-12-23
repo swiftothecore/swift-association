@@ -19,7 +19,7 @@ I made a Taylor Swift game inspired by ELLE’s Song Association. Each page give
 
 **The long game**
 
-- Take on 32 challenges and unlock harder Dark Sides and Mastery challenges.
+- Take on 33 challenges and unlock harder Dark Sides and Mastery challenges.
 - Build your skills, earn achievement charms, and track your personal bests and run history.
 - Collect Polaroids for the desk and stickers for the notebook cover.
 

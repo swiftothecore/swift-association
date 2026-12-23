@@ -1437,7 +1437,7 @@ export const RUTHLESS_RUN_RUNGS = [90, 60, 45];
 
    Two rules shape the draw, and they pull in opposite directions.
 
-   CATEGORY BALANCE. The leaves are wildly uneven — 32 challenges and 26 dark sides against one
+   CATEGORY BALANCE. The leaves are wildly uneven — 33 challenges and 27 dark sides against one
    Custom preset — so a flat roll over every playable configuration would be a challenge machine
    that mentions Custom twice a year. Each category therefore carries its own share of the draw and
    splits it between its own entries, which is why `weight` below is a share of the whole and not
@@ -2084,6 +2084,25 @@ export const CHALLENGES = [
     blurb: "15s · sudden death · three shields · survive all thirteen pages",
     desc: "One miss ends the run. You start with three shields and may spend one before you answer: a shield takes that page's miss for you, and nothing else will. Spend them and they are gone.",
     win: "Survive all 13 pages." },
+  // Named for the opening track of folklore, and for the rule: one song, and no second choice.
+  // The words are ONE_SONG_WORDS, never a rarity pool, so `pool` is not a lever here. Twenty
+  // seconds, not Normal's ten, because the page is a search of the whole catalogue with nothing
+  // to narrow it, and the pleasure is in the placing. `noTitle: false` because no title holds any
+  // of these words, so the ban would be a rule with nothing to do.
+  // Tapes 3 was reasoned, not played: it is the only card where a page has a single right answer
+  // and a wrong title ends it. Both Of Us keeps two songs in hand, and Name Three wants a word
+  // with nine and charges a wrong song five seconds. The target is a first guess too.
+  { id: "the-1", name: "The 1", rule: "onesong", mode: "medium",
+    free: false, cost: 1, target: 7, seconds: 20, noTitle: false, tapes: 3,
+    // Dark: the same words, because there is no rarer page than one song. What goes is the list,
+    // which was catching a title half remembered, and with it most of the thinking time.
+    hard: { seconds: 12, dropdown: false,
+      blurb: "12s · no suggestions · words only one song sings",
+      desc: "Every word is still sung in just one song. Now you have twelve seconds and no suggestions, so the title has to come from you.",
+      win: "Score 7 / 13 with no suggestions to help." },
+    blurb: "20s · suggestions · words only one song sings",
+    desc: "Every word in this run is sung in just one song. There's one right answer a page, so name it.",
+    win: "Score 7 / 13 naming the only song." },
 ];
 /* Both Of Us — the multi-word page. BOTH_WORDS prompt words are drawn per page (the dark side
    carries a wider `words`), and a set is only served once at least BOTH_MIN_SONGS songs hold
@@ -2182,6 +2201,46 @@ export const SEA_GRID_SIZE = 16;
 export const SEA_MIN_VALID = 2;
 export const SEA_MAX_VALID = 4;
 
+/* The 1: its own hand-picked prompt words, each sung in exactly one song in the catalogue.
+   Kept out of data/words.json on purpose: two hundred one-song words there would flood Ultra's
+   pool and Normal's rare page. Some are in both, because the main game already dealt them.
+   What a word has to pass to be on this list:
+     - one song sings it, counting a remix or a re-recording as the same song;
+     - no title holds it, so the obvious title is never the wrong answer ("karma" is only sung
+       in Look What You Made Me Do once Karma itself is ruled out, and everybody types Karma);
+     - no other song sings a near form of it. The matcher takes "sidewalks" for "sidewalk" but
+       not the other way round, so "sidewalks" had one legal answer and four fair ones.
+   A new song can break any of these. oneSongChallengeWords (app.js) drops a word that has
+   stopped being true rather than deal it, and tests/one-song-words.test.mjs names it. */
+export const ONE_SONG_WORDS = [
+  "airport", "alleyway", "altruism", "antique", "applause", "arcade", "architect", "Aristotle",
+  "asylum", "avalanche", "ballet", "basketball", "bathtub", "battleships", "bedsheets",
+  "bloodstain", "blouse", "boardwalk", "borealis", "bracelets", "briefcase", "bronze", "burgundy",
+  "buzzcut", "cabin", "cannonball", "carnations", "Cartier", "casino", "chalkboard", "chariot",
+  "checkmate", "chess", "chihuahua", "chocolate", "cider", "cinephile", "clandestine",
+  "classroom", "Cleopatra", "college", "combat", "comet", "confetti", "conquest",
+  "constellations", "corsage", "cosmic", "crescent", "crossword", "curfew", "cursive", "dopamine",
+  "dragonflies", "drought", "duchess", "dynamite", "eagles", "esoteric", "exorcise", "feather",
+  "fishnets", "flamingo", "flannel", "folklore", "foxes", "freshman", "friction", "Friday",
+  "furniture", "galaxies", "gallows", "Gatsby", "Georgia", "girlhood", "graveyard", "gunfight",
+  "gymnasium", "Halloween", "handwritten", "hardwood", "hatchets", "headfirst", "heist",
+  "hipsters", "hologram", "homecoming", "homeroom", "hurricane", "illusionist", "indigo",
+  "jaguars", "January", "jungle", "kaleidoscope", "lantern", "lunchbox", "magician", "mahogany",
+  "Maserati", "maze", "megaphone", "melancholia", "mercurial", "merlot", "meteor", "methodist",
+  "moonshine", "mosaic", "mural", "napkin", "necktie", "nightlight", "nurses", "oasis", "onyx",
+  "paperweight", "passport", "pastry", "pawn", "payroll", "pedigree", "Pennsylvania", "penthouse",
+  "peppermint", "phoenix", "picket", "pistol", "pitchforks", "playthings", "podium", "popcorn",
+  "poppy", "Portofino", "postcard", "pumpkin", "purgatory", "purple", "rainbow", "rainstorm",
+  "ransom", "redwood", "refrigerator", "riddles", "Riviera", "rodeo", "rollercoaster", "Romeo",
+  "rowboats", "rugby", "saltbox", "sandlot", "sapphire", "scarf", "scooter", "scoreboard",
+  "sharks", "shipwrecked", "sideshow", "situationship", "skateboard", "skeletons", "sneakers",
+  "soliloquies", "solitaire", "sorceress", "sprinkler", "stairwell", "stilettos", "strollers",
+  "sweatshirt", "symphony", "synchronicity", "tangerine", "tapestry", "temptress", "tiger",
+  "touchdown", "tractor", "trapeze", "treason", "trenches", "Tupelo", "typewriter", "ultraviolet",
+  "underlined", "understudy", "underworld", "veil", "vending", "vipers", "vultures", "Wednesday",
+  "whisky", "wildfire", "windshield", "wintergreen", "wisteria", "wonderstruck", "yogurt",
+];
+
 export const CHALLENGE_BY_ID = Object.fromEntries(CHALLENGES.map((c) => [c.id, c]));
 export const CHALLENGE_ORDER = CHALLENGES.map((c) => c.id);
 /* ---------------------------------------------------------------------------
@@ -2249,7 +2308,10 @@ export const CHALLENGE_SHELF = [
 
   // ---- tapes 3 (tough)
   "wrapped-chain",      // catalogue filter
-  "name-three",         // catalogue depth
+  "name-three",         // catalogue depth: three songs for one word
+  "the-1",              // catalogue depth: one song for one word, and only one. After Name Three
+                        // because that page forgives a wrong guess and this one doesn't, and last
+                        // of its family because it is pure knowing, which is where the taps start
   "sea-of-songs",       // knowledge tap
   "lyric-lover",        // lyric writing: the pure ask, exact recall
   "lyric-ink",          // lyric writing: scored by sheer volume of ink
@@ -2288,6 +2350,9 @@ export const DARK_SIDE_MILESTONE = 5;
    that needs rule code goes back into DARK_SIDE_TODO until it's real.
 
    Shipped since:
+   - the-1        `dropdown: false` and `seconds: 12`. The words cannot get rarer than one song, so
+                  the levers are the help and the clock. Pulling the list is fair here because a
+                  player who knows the song knows its title; what it takes away is recognising it.
    - common-thread `commonLines` (4 on dark) shows a fourth lyric via commonLinesNow, routed
                   through the generator's candidate band, line draw and the panel lead; the
                   candidate band lifts its song-count floor to the line count so a 4-line page
@@ -4383,6 +4448,8 @@ const WAX_SEAL_MOTIFS = {
   // a tilted die landed on two: the pot that doubles, or goes. Shelved with its challenge
   // (see CHALLENGES above); seed 32 stays reserved so the seal returns with the same pour.
   // "double-or-nothing": { wax: 32, fr: "evenodd", d: "M24.8 21 L43 24.8 L39.2 43 L21 39.2 Z M26.9 27.6 a2.3 2.3 0 1 1 4.6 0 a2.3 2.3 0 1 1 -4.6 0 M32.5 36.4 a2.3 2.3 0 1 1 4.6 0 a2.3 2.3 0 1 1 -4.6 0" },
+  // a numeral one, slab-footed like a typewriter's: the only song there is
+  "the-1": { fr: "nonzero", d: "M30 45 V25.6 L25 28.4 V23.9 L31.2 19.6 H35 V41 H39.6 V45 H25.4 V41 H30 Z" },
   // a shield holding one bead safe inside it: every shield you keep is worth beads
   "insurance": { wax: 33, fr: "evenodd", d: "M32 18.5 C36 21 40 21.8 44 22.2 V31 C44 38.5 39 43.5 32 46.5 C25 43.5 20 38.5 20 31 V22.2 C24 21.8 28 21 32 18.5 Z M27 31 a5 5 0 1 1 10 0 a5 5 0 1 1 -10 0 M29.6 31 a2.4 2.4 0 1 1 4.8 0 a2.4 2.4 0 1 1 -4.8 0" },
 };
@@ -4951,7 +5018,7 @@ export const ACHIEVEMENTS = [
   // The risk three. Flourishes like the rest, so they carry `reveal` and stay masked until
   // their challenge is beaten — nobody rides a pot five deep by accident. Each one asks for
   // the thing its rule is really about: depth on Press, restraint on Insurance, nerve on
-  // Wager. Deliberately NOT a rule that every challenge gets one; three of thirty-two.
+  // Wager. Deliberately NOT a rule that every challenge gets one; three of thirty-three.
   { id: "bank-press-your-luck-pot-5-pages-deep", name: "Bonnie And Clyde",       desc: `Bank a pot on Press Your Luck ridden ${PRESS_FLOURISH_RIDE} pages deep`, tier: 2, secret: true, reveal: "press-your-luck", icon: "getaway" },
   { id: "win-insurance-no-shields-spent",       name: "Untouchable",       desc: "Win Insurance with every shield still unspent", tier: 2, secret: true, reveal: "insurance", icon: "belljar" },
   { id: "win-confidence-wager-max-every-page",           name: "Let The Players Play", desc: "Win Confidence Wager having staked the most you could hold on every page", tier: 2, secret: true, reveal: "confidence-wager", icon: "allin" },

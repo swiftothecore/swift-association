@@ -42,7 +42,7 @@ import {
   BONUS_CLOUD_SECONDS, BONUS_SIGNS_SECONDS, CLOUD_WIDE_PAGES, CLOUD_WORDS_WIDE, CLOUD_WORDS_SPARE,
   RUTHLESS_WORD_MS, RUTHLESS_OPEN_WORDS,
   RUTHLESS_PACE_SECONDS, RUTHLESS_RUN_RUNGS,
-  CHALLENGES, CHALLENGE_BY_ID, CHALLENGE_ORDER, CHALLENGE_SEALS, byShelf, DARK_SIDE_IDS, DARK_SIDE_TODO,
+  CHALLENGES, CHALLENGE_BY_ID, ONE_SONG_WORDS, CHALLENGE_ORDER, CHALLENGE_SEALS, byShelf, DARK_SIDE_IDS, DARK_SIDE_TODO,
   DARK_SIDE_MILESTONE, CHALLENGE_RETURN_RUNS, THIN_RECORD_WORDS,
   IMPOSTOR_WORDS, IMPOSTOR_COUNT, DARK_IMPOSTOR_WORDS,
   SEA_GRID_SIZE, SEA_MIN_VALID, SEA_MAX_VALID,
@@ -8186,7 +8186,8 @@ function checkAnswerStickers(song, lyricMatch) {
   // Measured live off the same call the word buckets are built from rather than kept as a list,
   // because a list would quietly become a lie the first time a lyric was corrected. Six words
   // qualify as this is written, which is about one run in ten dealing you the shot at it.
-  if (cataloguePageHasWord() && songCount(songsContainingWord(currentWord, false)) === 1) {
+  // Not on The 1, which deals nothing else and would hand it over on the first page.
+  if (cataloguePageHasWord() && !oneSongRuleActive() && songCount(songsContainingWord(currentWord, false)) === 1) {
     earnSticker("solitaire");
   }
 
@@ -18569,7 +18570,7 @@ function installCorpus(grouped, words, opts = {}) {
   // only its own pool on first use, before its first clock starts. Keep the cache in the
   // corpus snapshot by reference so later guest restores retain already-built Taylor pools.
   // A guest or blend carries null and can never build a Taylor challenge pool.
-  challengeWordPools = opts.challengePools === false ? null : { titleWordList: null, shortTitleWordLists: {} };
+  challengeWordPools = opts.challengePools === false ? null : { titleWordList: null, shortTitleWordLists: {}, oneSongWordList: null };
   albumOrder = grouped.map((g) => g.album);
   // The rarity buckets, plus the On Tour! pools: for each album, the playable words that
   // have a valid (lyrics) song in it, so each tour stop can be handed a winnable word.
@@ -18608,6 +18609,14 @@ function shortTitleChallengeWords(max) {
     // to a player with word variants off was a page no answer could take. An exact hit is a
     // hit under both settings, so this list is winnable either way.
     validSongs(w, true, false).some((s) => titleWordCount(s.title) <= max));
+}
+// The 1: the hand-picked list, held to its own promise. A word a new song has picked up is
+// dropped here instead of dealt, since the card says there is one right answer. The exact form
+// has to be sung too, so the page can be won with word variants off.
+function oneSongChallengeWords() {
+  if (!challengeWordPools) return [];
+  return challengeWordPools.oneSongWordList ??= ONE_SONG_WORDS.filter((w) =>
+    songCount(validSongs(w, false, false)) === 1 && validSongs(w, true, false).length > 0);
 }
 
 // Bucket words by how many songs contain them, so each mode draws from an
@@ -23316,6 +23325,16 @@ function renderBothBanner() {
     `<span class="chall-prog-count">${score}/${currentChallenge.target || 9}</span></span>`;
 }
 
+/* ---------- The 1 ---------- */
+function oneSongRuleActive() {
+  return gameType === "challenge" && currentChallenge && currentChallenge.rule === "onesong";
+}
+// The rule only: the margin line under it already counts the pages.
+function renderOneSongBanner() {
+  if (!oneSongRuleActive()) return;
+  ensureChallBanner().innerHTML = `<span class="chall-prog-name">only one song sings this word</span>`;
+}
+
 /* ---------- Common Thread ---------- */
 // True while a Common Thread run is live (guards the puzzle build, the lines panel, the
 // word-answer intercept in submitAnswer, and the several song-centric scoring branches skipped
@@ -23724,6 +23743,7 @@ function renderChallengeProgress() {
   else if (rule === "sea") renderSeaBanner();
   else if (rule === "oddone" || rule === "whoseline") renderTapKnowledgeBanner();
   else if (rule === "bothwords") renderBothBanner();
+  else if (rule === "onesong") renderOneSongBanner();
   else if (rule === "common") renderCommonBanner();
   // The risk batch shares one banner (what's at stake · beads against the target).
   else if (RISK_RULES.has(rule)) renderRiskBanner();
@@ -26343,6 +26363,7 @@ function pickWord() {
   const rule = gameType === "challenge" ? currentChallenge?.rule : null;
   const titleWords = rule === "titleHas" ? titleChallengeWords() : null;
   const shortWords = rule === "shorttitle" ? shortTitleChallengeWords(maxTitleWordsNow()) : null;
+  const oneSongWords = rule === "onesong" ? oneSongChallengeWords() : null;
   let bucket;
   if (titleWords?.length) {
     bucket = titleWords;
@@ -26352,6 +26373,8 @@ function pickWord() {
     const set = new Set(shortWords);
     const narrowed = poolBucket.filter((w) => set.has(w));
     bucket = narrowed.length >= TOTAL_ROUNDS ? narrowed : shortWords;
+  } else if (oneSongWords?.length) {
+    bucket = oneSongWords;
   } else {
     bucket = wordBuckets[effectivePool()] || playableWords;
   }
@@ -28167,8 +28190,11 @@ function renderRarityStamp() {
   wrap.toggleAttribute("data-phrase", /\s/.test(currentWord || ""));
   const stamp = $("rarityStamp");
   stamp.classList.remove("show");
-  stamp.textContent = hide ? "" : rar.stamp;
-  if (!hide && rar.stamp) { void stamp.offsetWidth; stamp.classList.add("show"); } // reflow re-fires the stamp-in
+  // The 1 deals nothing but one-song words, so "one of one" would be on every page of the run
+  // under a banner that has just said it. The heavy swipe stays.
+  const say = !hide && !oneSongRuleActive();
+  stamp.textContent = say ? rar.stamp : "";
+  if (say && rar.stamp) { void stamp.offsetWidth; stamp.classList.add("show"); } // reflow re-fires the stamp-in
 }
 
 // The valid song this round's hints zoom in on. Prefer one whose lyrics hold the
@@ -31711,10 +31737,11 @@ function submitAnswer(song, isTimeout) {
   }
 
   // Diamonds Are Forever — three rare/scarce prompt words answered right in a row.
-  // Disqualified on Ultra's pool (the rarest words, so a streak there is trivial). Read off the
+  // Disqualified on Ultra's pool (the rarest words, so a streak there is trivial), and on The 1,
+  // where every page is a one-song word. Read off the
   // pool, not the mode id, or a Custom preset dealing from Ultra's pool walks straight past it.
   const rar = rarityTier(songCount(currentSongs));
-  if (effectivePool() !== "ultra" && correct && !commonRuleActive() && (rar.name === "rare" || rar.name === "scarce" || rar.name === "singular")) {
+  if (effectivePool() !== "ultra" && !oneSongRuleActive() && correct && !commonRuleActive() && (rar.name === "rare" || rar.name === "scarce" || rar.name === "singular")) {
     rareStreak++;
     if (rareStreak >= 3) unlock("streak-3-rare-words-no-ultra");
   } else {
@@ -32377,8 +32404,12 @@ function wordFormsNote(song, lineOverride) {
    they were never asked about would poison the catalogue. Both Of Us logs none for the mirror
    reason: the page's difficulty belongs to the SET of words, and the tally has one slot per
    round, so either half would be a lie — a miss on "storm + diamond" is no evidence at all about
-   "storm". The song still logs normally in both. */
+   "storm". The song still logs normally in both.
+
+   The 1 logs only the words the rest of the game deals too. The others turn up nowhere else, so
+   one of them could be crowned the nemesis and then never come round again to be beaten. */
 function loggedPromptWord() {
+  if (oneSongRuleActive() && !playableWords.includes(currentWord)) return null;
   return (whoseLineRuleActive() || bothRuleActive()) ? null : currentWord;
 }
 // The same page for the beads note, which plays the run back and so wants what was on it: both
@@ -42919,6 +42950,14 @@ function buildDevApi() {
         // reading the base nine here would have the diagnostic overshoot a run already won.
         win: () => { score = (currentChallenge && currentChallenge.target)
           || CHALLENGE_BY_ID["both-of-us"].target || 9; endGame(); },
+      },
+      // The 1. `dropped` is the drift check: listed words the catalogue no longer keeps to one song.
+      oneSong: {
+        words: () => oneSongChallengeWords().slice(),
+        dropped: () => { const ok = new Set(oneSongChallengeWords()); return ONE_SONG_WORDS.filter((w) => !ok.has(w)); },
+        page: () => ({ word: currentWord, answers: currentSongs.map((s) => s.title), logs: loggedPromptWord() }),
+        answer: () => { if (currentSongs[0]) submitAnswer(currentSongs[0]); },
+        win: () => { score = CHALLENGE_BY_ID["the-1"].target; endGame(); },
       },
       // Double Trouble / Name Three — the "name N different songs a page" rule.
       multi: {
