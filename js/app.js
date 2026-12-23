@@ -38191,9 +38191,11 @@ let shownCoachmarkId = "";   // which beat is currently on screen (for advance-s
 // What the note on screen is placed against, kept so it can be re-fitted when the room around it
 // changes (a phone keyboard, the suggestions card), and how much it covered when it went up.
 let coachmarkFit = null;
-// Gate for both beats: brand-new player, welcome finished, no classic games logged yet.
+// Gate for every beat: brand-new player, welcome finished, no classic games logged yet. Not on an
+// Album Focus or a challenge page either: "every song that uses the word counts" is untrue on one
+// album's pages, and some challenges have no answer line to point at. The notes wait, unspent.
 function firstGameGuideEligible() {
-  return !!settings.firstRunDone && totalPlayed() === 0;
+  return !!settings.firstRunDone && totalPlayed() === 0 && gameType !== "album" && gameType !== "challenge";
 }
 const COACH_GAP = 10;   // breathing room between the note and its anchor
 const COACH_PAD = 8;    // keep the note this far off the viewport edge
