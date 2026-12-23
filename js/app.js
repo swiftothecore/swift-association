@@ -139,7 +139,7 @@ import { buildLineIndex, buildWordFreq, buildSlipPuzzle, readSlipSwaps, slipDeal
 import { passportHTML, stampCardsHTML, passportStamp, passportTracing, passportCaption, passportStampInk, issuedStampSVG } from "./passport.js";
 import { rewardBoardHTML, titleFileHTML, pinWire } from "./rewardboard.js";
 import { skillMarkHTML } from "./skillmarks.js";
-import { ruleSlotsMarkup, ruleTermsMarkup, ruleTermsLabel, ruleLegendMarkup,
+import { ruleSlotsMarkup, ruleTermsMarkup, ruleTermsLabel, ruleLegendMarkup, ruleMarkMarkup,
          ruleTermsFrom, ruleShapeFor } from "./rulemarks.js";
 import {
   loadRecords, saveRecords, insertRecord, migrateRecordsFromStats, getPlayerName, setPlayerName,
@@ -1448,14 +1448,16 @@ function showScreen(name, options = {}) {
   const deferFocus = !!options.deferFocus;
   const deferPresentation = !!options.deferPresentation;
   const startArriving = name === "start" && !screens.start.classList.contains("active");
-  const wasRuthlessPicker = screens.ruthless.classList.contains("active");
+  // The two pages with a masthead line of their own, for the turn onto them and the turn off.
+  const ownLine = (n) => n === "ruthless" || n === "challenges";
+  const hadOwnLine = Object.keys(screens).some((n) => ownLine(n) && screens[n].classList.contains("active"));
   if (name !== "results" && screens.results.classList.contains("active")) resultsEra = document.body.getAttribute("data-era");
   if (name !== "start") dropCoverAdmire();   // the shut book is the front page's, see openCoverAdmire
   // Defensive: clear any stray inline animation a flip sheet helper might have left on a real
   // screen, so every screen animates normally on its next genuine show.
   Object.values(screens).forEach((s) => { s.classList.remove("active"); s.style.animation = ""; });
   screens[name].classList.add("active");
-  if (wasRuthlessPicker || name === "ruthless") updateTagline();
+  if (hadOwnLine || ownLine(name)) updateTagline();
   // Drop any lingering perfect-game shimmer; celebratePerfect re-adds it after
   // showScreen("results") when the run was actually flawless.
   clearPerfectFX();
@@ -1485,7 +1487,7 @@ function showScreen(name, options = {}) {
   }
   // Re-scatter the keepsake-card tape each time its screen is shown, so the pinning
   // feels hand-done rather than templated.
-  if (name === "start" || name === "results") { scatterNavTape(name); updateMasteryNav(); updateKeepsakesNav(); }
+  if (name === "start" || name === "results") { scatterNavTape(name); updateMasteryNav(); updateChallengesNav(); updateKeepsakesNav(); }
   // Move keyboard/screen-reader focus onto the newly shown screen so the next Tab
   // (and the SR reading position) start there, not on the now-hidden trigger. The
   // game screen manages its own focus on #songInput, so don't steal it there.
@@ -4400,6 +4402,18 @@ function returnChallenge(id) {
   wallet.balance += c.cost || 1;
   saveChallengeTokens(wallet);
   return true;
+}
+
+// How near a losing run came, on the side it was played, in the figure that side is judged on. Only
+// a side not yet beaten keeps one: after a win the best says it better.
+function recordChallengeClosest(id, got, dark) {
+  const rec = challengeRecord(id);
+  if (!(got > 0) || (dark ? rec.darkDefeated : rec.defeated)) return;
+  const key = dark ? "darkClosest" : "closest";
+  if (got <= rec[key]) return;
+  const st = loadChallengeState();
+  st[id] = { ...rec, [key]: got };
+  saveChallengeState(st);
 }
 
 // Record a defeat. First-ever defeat awards a token and the milestone charms.
@@ -8869,6 +8883,21 @@ function updateMasteryNav() {
     : totalSkillLevels(m) + "/" + MASTERY_GATE + " levels";
   document.querySelectorAll(".js-mastery-kicker").forEach((el) => { el.textContent = text; });
 }
+// The challenges card counts too, once there is something to count: cards beaten, then the dark
+// sides when every card is. A new notebook keeps the invitation.
+function updateChallengesNav() {
+  const board = loadChallengeState();
+  const beaten = CHALLENGES.filter((c) => challengeRecord(c.id, board).defeated).length;
+  const dark = DARK_SIDE_IDS.filter((id) => challengeRecord(id, board).darkDefeated).length;
+  const text = !beaten ? "unlock & beat" : beaten < CHALLENGES.length ? `${beaten}/${CHALLENGES.length} beaten`
+    : `${dark}/${DARK_SIDE_IDS.length} dark sides`;
+  // The front page card has room for "26/26 dark" and no more: on a phone the longer line ran under
+  // the card's tape.
+  document.querySelectorAll(".js-challenges-kicker").forEach((el) => {
+    el.textContent = el.closest("#viewChallengesBtn") ? text : text.replace("dark sides", "dark");
+  });
+  $("viewChallengesBtn")?.setAttribute("data-tip", `challenges · ${text}`);   // the results row shows its cards' words on hover
+}
 
 // Mastery cosmetic kinds: which setting persists the choice, the payload field holding the
 // value, and the labels for that kind's "reset to default" row. Tape prints the strips that
@@ -9025,7 +9054,7 @@ function renderMasteryPage() {
 // unlock something appear.
 const MASTERY_LEVEL_LABEL = {
   1: "polka dot tape", 2: "gingham tape", 3: "sheet music tape", 4: "paper stocks", 5: "bracelet trinkets",
-  6: "super-hard challenges", 7: "prestige titles", 8: "button finishes",
+  6: "brutal challenges", 7: "prestige titles", 8: "button finishes",
   9: "sticker hints and prestige titles", 10: "secret hints", 11: "prestige titles",
   12: "words for the start button", 13: "the last prestige titles",
 };
@@ -13895,9 +13924,10 @@ const CHALL_NARROW = matchMedia("(max-width: 620px)");   // the J-card in one co
 
 // Status marks for the contents list (gold tick = defeated, violet tick = dark side also
 // defeated, jet tick = the top side won without missing a page, hollow ring = open,
-// lock = locked).
-const CHALL_TICK = `<svg viewBox="0 0 20 20" class="chall-mark-svg" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="none" stroke="#d8a32f" stroke-width="1.6"/><path d="M5.5 10.2 L8.7 13.4 L14.5 6.4" fill="none" stroke="#d8a32f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const CHALL_TICK_DARK = `<svg viewBox="0 0 20 20" class="chall-mark-svg" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="none" stroke="#7a4bb0" stroke-width="1.6"/><path d="M5.5 10.2 L8.7 13.4 L14.5 6.4" fill="none" stroke="#7a4bb0" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+// lock = locked). Their colours are in styles.css (.chall-mark-gold and the rest), so the night
+// page and High contrast can each set their own.
+const CHALL_TICK = `<svg viewBox="0 0 20 20" class="chall-mark-svg chall-mark-gold" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 10.2 L8.7 13.4 L14.5 6.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const CHALL_TICK_DARK = `<svg viewBox="0 0 20 20" class="chall-mark-svg chall-mark-dark" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 10.2 L8.7 13.4 L14.5 6.4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 // The jet tick is the one mark filled rather than outlined, inked in the page's own --ink so it
 // is black on paper and paper-white on the night sheet, where a black disc would vanish. The
 // check is cut through in --paper. Both have to be style declarations: a var() in an SVG
@@ -13910,7 +13940,7 @@ const CHALL_TICK_JET = `<svg viewBox="0 0 20 20" class="chall-mark-svg chall-mar
 function perfectedChallenge(id, rec = challengeRecord(id)) {
   return hasDarkSide(id) ? rec.darkClean : rec.clean;
 }
-const CHALL_RING = `<svg viewBox="0 0 20 20" class="chall-mark-svg" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="none" stroke="#b6a98d" stroke-width="1.6"/></svg>`;
+const CHALL_RING = `<svg viewBox="0 0 20 20" class="chall-mark-svg chall-mark-ring" aria-hidden="true"><circle cx="10" cy="10" r="8.5" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>`;
 const CHALL_LOCK = `<svg viewBox="0 0 20 20" class="chall-mark-svg" aria-hidden="true"><rect x="4.5" y="9" width="11" height="8" rx="1.4" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M6.8 9 V6.7 a3.2 3.2 0 0 1 6.4 0 V9" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>`;
 const CHALL_STAR = `<svg viewBox="0 0 24 24" class="chall-star-svg" aria-hidden="true"><path d="${STAR_PATH}" fill="#e0a32f" stroke="#b9821f" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
 // The token itself: an admission ticket with a notch bitten out of the top and bottom of its
@@ -13988,7 +14018,7 @@ function tallyStroke(i, x) {
 function tallyCross(i, x) {
   const r = penRng(i + 40);
   const y1 = 27 + r() * 3, y2 = 4 + r() * 3;
-  const x1 = x - 4 - r() * 3, x2 = x + 30 + r() * 4;
+  const x1 = x - 4 - r() * 2, x2 = x + 34 + r() * 3;
   return `M${x1.toFixed(1)} ${y1.toFixed(1)} C${(x1 + 12).toFixed(1)} ${(y1 - 7).toFixed(1)}, ` +
     `${(x2 - 12).toFixed(1)} ${(y2 + 7).toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
 }
@@ -13998,7 +14028,7 @@ function tallyCross(i, x) {
 function tallyMarks(done, total) {
   const GAP = 10, GATE = 20;
   const inked = [], ghost = [];
-  let x = 2, idx = 0;
+  let x = 7, idx = 0;   // clear of the edge: the fifth stroke starts up to 7 to the left of its gate
   for (let g = 0; g * 5 < total; g++) {
     const n = Math.min(5, total - g * 5), gateX = x;
     for (let k = 0; k < n; k++) {
@@ -14457,7 +14487,12 @@ const CELLO_SHEEN = "M-8 82 L70 -6 H96 L2 101 H-8 Z M11 101 L105 -6 H111.5 L17.5
 // number doing all the work the reels were drawn to do. The window is squared off and 30 tall so
 // the fullest pack (r 14.2) is still a whole circle: the old stadium window clipped a full reel
 // into a capsule with its hub off-centre. The two radii always sum to 21, so the packs never meet.
-function mixtapeSVG(key, word, done, total, { wrapped = false, wind } = {}) {
+// `clean` snaps off the two write-protect tabs along the top edge, which is what people did to a
+// recording they never wanted taped over: every track on this tier has been won clean. It is cut out
+// of the shell's own outline, the left gap a little narrower than the right, and it takes no colour.
+const MX_SHELL_SNAPPED = "M9 2 H17.4 L17.9 6.3 H27.1 L27.7 2 H121.6 L122.1 6.3 H132 L132.5 2 H141 A7 7 0 0 1 148 9 V89 " +
+  "A7 7 0 0 1 141 96 H9 A7 7 0 0 1 2 89 V9 A7 7 0 0 1 9 2 Z";
+function mixtapeSVG(key, word, done, total, { wrapped = false, wind, clean = false } = {}) {
   const n = ++mixtapeSeq;
   const p = wind != null ? wind : total ? done / total : 0, rMin = 6.8, rMax = 14.2;
   const rl = rMin + (1 - p) * (rMax - rMin), rr = rMin + p * (rMax - rMin);
@@ -14474,7 +14509,8 @@ function mixtapeSVG(key, word, done, total, { wrapped = false, wind } = {}) {
   return `<svg class="mx-cass" viewBox="0 0 150 98" aria-hidden="true">` +
     (wrapped ? `<defs><clipPath id="mxc${n}"><path d="${CELLO_EDGE}"/></clipPath></defs>` : "") +
     `<rect class="mx-shadow" x="4" y="5" width="146" height="94" rx="7"/>` +
-    `<rect class="mx-shell" x="2" y="2" width="146" height="94" rx="7"/>` +
+    (clean ? `<path class="mx-shell" stroke-linejoin="round" d="${MX_SHELL_SNAPPED}"/>`
+      : `<rect class="mx-shell" x="2" y="2" width="146" height="94" rx="7"/>`) +
     screw(9, 9, 20) + screw(141, 9, -35) + screw(9, 89, 60) + screw(141, 89, 5) +
     `<rect class="mx-label" x="14" y="8" width="122" height="71" rx="3"/>` +
     `<path class="mx-rule" d="M21 37 H129"/>` +
@@ -14524,6 +14560,52 @@ function tallyCounterSVG(count) {
     wheels + `</svg>`;
 }
 
+/* ---- what is left, and what to open on ----
+   A card has three rungs: beat it, beat its dark side, win its top side clean. The page counts all
+   three, because a shelf that said "all beaten" with seventeen dark sides still shut read as over. */
+function challengeNextStep(c, rec) {
+  if (!rec.defeated) return "beat";
+  if (hasDarkSide(c.id) && !rec.darkDefeated) return "dark";
+  return perfectedChallenge(c.id, rec) ? "" : "clean";
+}
+// A token has something to buy while any card it could open is still shut. Once none is, the wallet,
+// the line about spending and the offer to hand a card back all step off the page; handing nothing
+// back can never strand anyone when everything is open. Tokens are still earned and kept, so the
+// wallet is back, with its balance, the day a new challenge ships.
+function tokensCanBuy(isOpen = (c) => challengeUnlocked(c.id)) {
+  return CHALLENGES.some((c) => !c.free && !c.mastery && !isOpen(c));
+}
+// The card worth landing on, nearest thing to play first: a pinned one still to beat (only when the
+// whole page is choosing), an open one, one the wallet can afford, a dark side, a clean win. A card
+// Mastery is still holding shut comes last, because there is nothing on it to press.
+function challengeToOpen(list, { recOf, isOpen, tokens, pins = false }) {
+  const step = (c, want) => isOpen(c) && challengeNextStep(c, recOf(c)) === want;
+  const tries = [
+    (c) => pins && recOf(c).pinned && step(c, "beat"),
+    (c) => step(c, "beat"),
+    (c) => !isOpen(c) && !c.mastery && tokens >= (c.cost || 1),
+    (c) => step(c, "dark"),
+    (c) => step(c, "clean"),
+    (c) => !recOf(c).defeated,
+  ];
+  for (const t of tries) { const hit = list.find(t); if (hit) return hit.id; }
+  return list[0].id;
+}
+// One line for a screen reader when the card under it changes. It sits beside the page body, not in
+// it, because the body is rebuilt and a live region that is replaced says nothing.
+function sayChallenge(text) { const el = $("challSay"); if (el) el.textContent = text; }
+function challengeStateWords(c, rec, isOpen) {
+  if (perfectedChallenge(c.id, rec)) return "won clean";
+  if (rec.darkDefeated) return "dark side beaten";
+  if (rec.defeated) return "beaten";
+  if (isOpen) return "not beaten yet";
+  return c.mastery ? `locked until Mastery ${c.mastery}` : `locked, ${plural(c.cost || 1, "token")}`;
+}
+function sayChallengeCard(id, lead = "") {
+  const c = CHALLENGE_BY_ID[id];
+  sayChallenge(`${lead}${c.name}, ${challengeStateWords(c, challengeRecord(id), challengeUnlocked(id))}.`);
+}
+
 function renderChallengesPage() {
   checkChallengeBoardCharms();   // mastery-gated locks fall with no purchase to notice them
   const wallet = loadChallengeTokens();
@@ -14546,12 +14628,12 @@ function renderChallengesPage() {
     .filter((t) => t.list.length);
   if (pinned.length) tapes.push({ key: "pinned", word: "pinned", list: pinned });
   const tapeOf = (key) => tapes.find((t) => t.key === key);
-  const firstOpenIn = (list) => (list.find((c) => unlocked.get(c.id) && !records.get(c.id).defeated)
-    || list.find((c) => !records.get(c.id).defeated) || list[0]).id;
+  const isOpenCard = (c) => unlocked.get(c.id);
+  const firstOpenIn = (list, pins) =>
+    challengeToOpen(list, { recOf: (c) => records.get(c.id), isOpen: isOpenCard, tokens: tk, pins });
 
-  // Default selection: keep the current pick if still valid, else the first open challenge
-  // still to beat, else the first one still to beat at all, else the shelf's first row.
-  if (!challSelectedId || !CHALLENGE_BY_ID[challSelectedId]) challSelectedId = firstOpenIn(shelf);
+  // Default selection: keep the current pick if still valid, else the one worth opening on.
+  if (!challSelectedId || !CHALLENGE_BY_ID[challSelectedId]) challSelectedId = firstOpenIn(shelf, true);
   // The open tape follows the selection unless a tape was picked by hand, and a hand-picked
   // tape that has since emptied (the last pin pulled) falls back to the selection's tier.
   if (challTape != null && !tapeOf(challTape)) challTape = null;
@@ -14563,6 +14645,19 @@ function renderChallengesPage() {
   // wrapper is off, because a tape you can play from is not a sealed one.
   const sealedTape = (t) => t.key !== "pinned" && t.list.every((c) => c.mastery && !unlocked.get(c.id));
 
+  // What a tape still asks for, one rung at a time: beating its cards, then their dark sides, then
+  // winning each one clean. The spine prints it, and the tape says it aloud.
+  const leftOn = (t) => {
+    if (t.key === "pinned") return `${pinned.length} of ${CHALLENGE_PIN_LIMIT} pins`;
+    if (sealedTape(t)) return `sealed until Mastery ${t.list[0].mastery}`;
+    const at = (want) => t.list.filter((c) => challengeNextStep(c, records.get(c.id)) === want).length;
+    const beat = at("beat"), locked = t.list.filter((c) => !isOpenCard(c)).length;
+    if (beat) return `${beat} to beat${locked ? ` · ${locked} locked` : ""}`;
+    if (at("dark")) return `${plural(at("dark"), "dark side")} left`;
+    return at("clean") ? `${at("clean")} to win clean` : "all won clean";
+  };
+  const cleanTape = (t) => t.key !== "pinned" && t.list.every((c) => perfectedChallenge(c.id, records.get(c.id)));
+
   const tapeBtn = (t) => {
     const done = t.list.filter((c) => records.get(c.id).defeated).length;
     const wrapped = sealedTape(t);
@@ -14570,13 +14665,15 @@ function renderChallengesPage() {
     const isPin = t.key === "pinned";
     const label = isPin
       ? `Pinned challenges, ${t.list.length} of ${CHALLENGE_PIN_LIMIT} pins used`
-      : `${t.word} challenges, ${done} of ${t.list.length} defeated${wrapped ? `, unlocks at Mastery level ${t.list[0].mastery}` : ""}`;
+      : `${t.word} challenges, ${done} of ${t.list.length} defeated` +
+        (wrapped ? `, unlocks at Mastery level ${t.list[0].mastery}` : done === t.list.length ? `, ${leftOn(t)}` : "");
     // The pinned mix is a shortlist, not a tier to finish, so its label counts pins against the
     // limit and its reels stay where a fresh blank sits.
-    return `<button type="button" class="mx-tape mx-tape--${isPin ? "pin" : "t" + t.key}${isOpen ? " is-open" : ""}"` +
-        ` data-tape="${t.key}" aria-pressed="${isOpen}" aria-label="${escapeHtml(label)}">` +
+    return `<button type="button" role="tab" class="mx-tape mx-tape--${isPin ? "pin" : "t" + t.key}${isOpen ? " is-open" : ""}"` +
+        ` data-tape="${t.key}" id="challTape-${t.key}" aria-controls="challJcard" aria-selected="${isOpen}"${isOpen ? "" : ` tabindex="-1"`}` +
+        ` aria-label="${escapeHtml(label)}">` +
       (isPin ? mixtapeSVG(t.key, t.word, t.list.length, CHALLENGE_PIN_LIMIT, { wind: 0 })
-        : mixtapeSVG(t.key, t.word, done, t.list.length, { wrapped })) +
+        : mixtapeSVG(t.key, t.word, done, t.list.length, { wrapped, clean: cleanTape(t) })) +
       (wrapped ? `<span class="mx-sticker">Mastery ${t.list[0].mastery}</span>` : "") +
     `</button>`;
   };
@@ -14601,54 +14698,61 @@ function renderChallengesPage() {
     else if (isOpen)    { mark = CHALL_RING; stateCls = "is-open"; }
     // A track no token can buy says what it is waiting on, in the tape's own sticker stock, so a
     // Mastery lock never passes for a one-token one.
-    else if (c.mastery) { mark = `<span class="mx-track-mastery" title="unlocks at Mastery level ${c.mastery}">M${c.mastery}</span>`; stateCls = "is-locked is-mastery"; }
+    else if (c.mastery) { mark = `<span class="mx-track-mastery" aria-hidden="true">M${c.mastery}</span>`; stateCls = "is-locked is-mastery"; }
     else                { mark = CHALL_LOCK; stateCls = "is-locked"; }
     const pinLimitReached = !rec.pinned && pinned.length >= CHALLENGE_PIN_LIMIT;
+    const picked = c.id === challSelectedId;
+    // One tape and one track are in the Tab order, the ones being shown; the arrow keys do the
+    // walking (handleBrowseArrow). A fourth pin still takes the press, so it can say why it won't go in.
     const pin = isOpen
-      ? `<button type="button" class="mx-track-pin${rec.pinned ? " is-pinned" : ""}" data-pin="${c.id}"` +
-          `${pinLimitReached ? " disabled aria-disabled=\"true\"" : ""}` +
-          ` aria-pressed="${rec.pinned}" aria-label="${rec.pinned ? "Remove " : "Pin "}${escapeHtml(c.name)}${pinLimitReached ? "; pin limit reached" : ""}"` +
-          ` title="${rec.pinned ? "take this off the pinned mix" : pinLimitReached ? "you can pin up to three challenges" : "pin this challenge"}">${CHALL_PIN}${rec.pinned ? CHALL_UNPIN : ""}</button>`
+      ? `<button type="button" class="mx-track-pin${rec.pinned ? " is-pinned" : ""}" data-pin="${c.id}"${picked ? "" : ` tabindex="-1"`}` +
+          `${pinLimitReached ? ` aria-disabled="true"` : ""}` +
+          ` aria-pressed="${rec.pinned}" aria-label="Pin ${escapeHtml(c.name)}"` +
+          ` title="${rec.pinned ? "take this off the pinned mix" : pinLimitReached ? "three pins is the most" : "pin this challenge"}">${CHALL_PIN}${rec.pinned ? CHALL_UNPIN : ""}</button>`
       : "";
     return (twoSides && (i === 0 || i === half) ? `<div class="mx-side">side ${i === 0 ? "a" : "b"}</div>` : "") +
-      `<div class="mx-track ${stateCls}${rec.pinned && isOpen ? " is-pinned" : ""}${c.id === challSelectedId ? " selected" : ""}">` +
+      `<div class="mx-track ${stateCls}${rec.pinned && isOpen ? " is-pinned" : ""}${picked ? " selected" : ""}">` +
         `<span class="mx-track-no" aria-hidden="true">${trackNo(c, i)}</span>` +
-        `<button type="button" class="mx-track-select" data-id="${c.id}" aria-current="${c.id === challSelectedId}">` +
+        `<button type="button" class="mx-track-select" data-id="${c.id}" aria-current="${picked}"${picked ? "" : ` tabindex="-1"`}` +
+          `${c.mastery && !isOpen ? ` title="unlocks at Mastery level ${c.mastery}"` : ""}>` +
           `<span class="mx-track-name">${escapeHtml(c.name)}` +
             // The pin button only shows on hover where there is one, so a pinned track says so
             // beside its name too; the pinned mix needs no reminder of what it is.
             `${rec.pinned && isOpen && open.key !== "pinned" ? `<span class="mx-track-pinned" aria-hidden="true">${CHALL_PIN}</span>` : ""}` +
-          `</span></button>` +
+          `</span><span class="sr-only">, ${challengeStateWords(c, rec, isOpen)}</span></button>` +
         `<span class="mx-track-mark">${mark}</span>${pin}` +
       `</div>`;
   };
-  // The spine says what the tape and the tally above it don't: what is left on this one.
-  const openDone = open.list.filter((c) => records.get(c.id).defeated).length;
-  const openLocked = open.list.filter((c) => !unlocked.get(c.id)).length;
-  const spineNote = open.key === "pinned" ? `${pinned.length} of ${CHALLENGE_PIN_LIMIT} pins`
-    : sealedTape(open) ? `sealed until Mastery ${open.list[0].mastery}`
-    : openDone === open.list.length ? "all beaten"
-    : `${open.list.length - openDone} to beat${openLocked ? ` · ${openLocked} locked` : ""}`;
   // Every tier's J-card is cut to the longest tier's tracklist, so flicking along the shelf
   // never moves the page under the pointer.
   const tierLists = tapes.filter((t) => t.key !== "pinned").map((t) => t.list.length);
   const maxRows = Math.max(...tierLists);
 
+  // The line under the count. It teaches the loop first, starting with the one thing a new player
+  // can do (beat the free card), and turns into the count of what lies past the base cards once a
+  // dark side has been beaten or there is nothing left to buy.
+  const canBuy = tokensCanBuy(isOpenCard);
+  const darkDone = DARK_SIDE_IDS.filter((id) => records.get(id).darkDefeated).length;
+  const cleanDone = CHALLENGES.filter((c) => perfectedChallenge(c.id, records.get(c.id))).length;
+  const allClean = cleanDone === CHALLENGES.length;
+  const note = allClean ? "every one won clean"
+    : canBuy && !darkDone ? "beat one, earn a token, unlock another"
+    : `${darkDone === DARK_SIDE_IDS.length ? `all ${darkDone}` : `${darkDone} of ${DARK_SIDE_IDS.length}`} dark sides` +
+      (cleanDone ? ` · ${cleanDone} won clean` : "");
+
   const html =
     `<div class="chall-head">` +
-      // The note says the whole loop: a first defeat mints the token that opens the next rule
-      // (markChallengeDefeated). A clear shelf has nothing left to spend one on, so it goes.
       `<div class="mx-tally">${full ? "" : `<span class="sr-only">${defeated}</span>`}${tallyCounterSVG(defeated)}` +
         `<span class="mx-tally-txt"><span class="mx-tally-of">${full ? "all" : "of"} ${CHALLENGES.length} defeated</span>` +
-        (full ? "" : `<span class="mx-tally-note">spend a token, defeat the rule, earn another</span>`) + `</span></div>` +
-      `<span class="chall-wallet${tk === 0 ? " is-empty" : ""}">` +
+        `<span class="mx-tally-note">${note.split(" · ").map((t) => `<span>${t}</span>`).join(" · ")}</span></span></div>` +
+      (canBuy ? `<span class="chall-wallet${tk === 0 ? " is-empty" : ""}">` +
         `<span class="chall-wallet-stubs" aria-hidden="true">${walletStubs(tk)}</span>` +
-        `<span class="chall-wallet-cnt"><b>${tk}</b>${glossWord("token", `token${tk === 1 ? "" : "s"}`)}</span></span>` +
+        `<span class="chall-wallet-cnt"><b>${tk}</b>${glossWord("token", `token${tk === 1 ? "" : "s"}`)}</span></span>` : "") +
     `</div>` +
-    `<div class="mx-shelf${tapes.length > 4 ? " mx-shelf--many" : ""}" style="--n:${tapes.length}" role="group" aria-label="Challenge tapes by difficulty">${tapes.map(tapeBtn).join("")}</div>` +
-    `<div class="mx-jcard mx-jcard--${open.key === "pinned" ? "pin" : "t" + open.key}">` +
+    `<div class="mx-shelf${tapes.length > 4 ? " mx-shelf--many" : ""}" style="--n:${tapes.length}" role="tablist" aria-label="Challenge tapes by difficulty">${tapes.map(tapeBtn).join("")}</div>` +
+    `<div class="mx-jcard mx-jcard--${open.key === "pinned" ? "pin" : "t" + open.key}" id="challJcard" role="tabpanel" aria-labelledby="challTape-${open.key}">` +
       `<div class="mx-spine"><span class="mx-spine-word">${open.key === "pinned" ? `${CHALL_PIN}pinned` : escapeHtml(open.word)}</span>` +
-        `<span class="mx-spine-count">${spineNote}</span></div>` +
+        `<span class="mx-spine-count">${leftOn(open)}</span></div>` +
       `<div class="mx-jcard-body" style="--rows:${maxRows};--heads:${maxRows >= SIDES_FROM ? 2 : 0}">` +
         `<div class="mx-tracks">${open.list.map(track).join("")}</div>` +
         `<div class="chall-detail" id="challDetail"></div>` +
@@ -14661,6 +14765,10 @@ function renderChallengesPage() {
     const key = b.dataset.tape === "pinned" ? "pinned" : +b.dataset.tape;
     if (key === open.key) return;
     challTape = key;
+    // A new tape opens on its card's ordinary side with nothing half-asked, as a new track does.
+    // selectChallenge can't do it here: the selection has already moved by the time it compares.
+    challDetailPeek = false;
+    challReturnConfirmId = null;
     // The selection stays put when it is on the tape just picked (a pinned track is on two);
     // otherwise the tape reopens on whatever was last picked on it.
     const t = tapeOf(key);
@@ -14669,29 +14777,88 @@ function renderChallengesPage() {
       challSelectedId = kept ? kept.id : firstOpenIn(t.list);
     }
     redrawForKeyboard(e, el, renderChallengesPage);
+    sayChallengeCard(challSelectedId, `${t.word} tape. `);
     el.querySelector(".mx-jcard")?.classList.add("is-unfolding");
   }));
-  el.querySelectorAll(".mx-track-select").forEach((b) => b.addEventListener("click", () => {
+  el.querySelectorAll(".mx-track-select").forEach((b) => b.addEventListener("click", (e) => {
+    // The second half of a double click: the first may have scrolled the card's button into view, and
+    // put another track under the pointer.
+    if (e.detail > 1) return;
     // In one column the card opens under the row that was tapped, which moves everything below
     // the last open card; hold the tapped row where the finger left it, then bring the card's
-    // foot (and its Play button) into view if there is room to without losing the row.
+    // button into view.
     const before = b.getBoundingClientRect().top;
     selectChallenge(b.dataset.id);
-    if (!CHALL_NARROW.matches) return;
-    window.scrollBy({ top: b.getBoundingClientRect().top - before, behavior: "instant" });
-    const card = $("challDetail"), row = b.closest(".mx-track");
-    if (!card || !row) return;
-    const over = card.getBoundingClientRect().bottom + 12 - window.innerHeight;
-    const room = row.getBoundingClientRect().top - 12;
-    if (over > 0 && room > 0) window.scrollBy({ top: Math.min(over, room), behavior: motionReduced() ? "instant" : "smooth" });
+    sayChallengeCard(b.dataset.id);
+    if (CHALL_NARROW.matches) window.scrollBy({ top: b.getBoundingClientRect().top - before, behavior: "instant" });
+    revealChallengeAction(b.closest(".mx-track"), !e.detail);
   }));
   el.querySelectorAll(".mx-track-pin").forEach((b) =>
     b.addEventListener("click", (e) => {
-      if (toggleChallengePin(b.dataset.pin))
-        redrawForKeyboard(e, el, renderChallengesPage, '.mx-track-select[aria-current="true"]');
+      const id = b.dataset.pin, before = b.getBoundingClientRect().top;
+      if (!toggleChallengePin(id)) {
+        // The page's own click would close the slip this press has just opened.
+        e.stopPropagation();
+        writeGlossSlip(b, "three pins is the most", "Take one off the pinned tape first.");
+        sayChallenge("Three pins is the most. Take one off first.");
+        return;
+      }
+      redrawForKeyboard(e, el, renderChallengesPage, '.mx-track-select[aria-current="true"]');
+      const now = el.querySelector(`.mx-track-pin[data-pin="${CSS.escape(id)}"]`);
+      const on = pinnedChallenges().length;
+      sayChallenge(`${challengeRecord(id).pinned ? "Pinned" : "Unpinned"}. ${on} of ${CHALLENGE_PIN_LIMIT}.`);
+      if (!now) return;
+      // On a phone a fifth tape turns the shelf from two to a row into three, and the list jumps up
+      // under the finger. (On a wide page the shelf keeps its height, see .mx-shelf.)
+      window.scrollBy({ top: now.getBoundingClientRect().top - before, behavior: "instant" });
+      // At the very top there is nothing to scroll back into, so the shelf keeps the height it had
+      // until the page is next drawn.
+      const short = CHALL_NARROW.matches ? before - now.getBoundingClientRect().top : 0;
+      if (short > 1) el.querySelector(".mx-shelf").style.paddingBottom = `${short}px`;
+      // The cross that takes a pin off waits for the next visit: shown at once, under the pointer
+      // that had just pressed it, it read as a refusal.
+      if (now.classList.contains("is-pinned")) {
+        const settle = () => now.classList.remove("just-pinned");
+        now.classList.add("just-pinned");
+        now.closest(".mx-track").addEventListener("pointerleave", settle, { once: true });
+        now.addEventListener("blur", settle, { once: true });
+      }
     }));
 
   selectChallenge(challSelectedId);
+}
+
+// Bring the card's button into view if it isn't, and only then: a page that moved on every pick
+// would never let the pointer rest. It clears the settings gear, which on a phone floats over the
+// foot of the window and used to land on the button's corner, and it never scrolls the picked row
+// off the top. A press from the keyboard jumps instead of gliding, so holding an arrow down does
+// not queue one glide on another.
+function revealChallengeAction(row, instant) {
+  const card = $("challDetail"), act = card?.querySelector(".chall-act-btns");
+  if (!row || !act) return;
+  const box = act.getBoundingClientRect(), gear = $("settingsGear")?.getBoundingClientRect();
+  const under = gear && gear.width && gear.top > window.innerHeight / 2 && gear.left < box.right && gear.right > box.left;
+  let over = box.bottom + 12 - window.innerHeight;
+  if (under) over = Math.max(over, box.bottom + 10 - gear.top);
+  // In one column the rest of the card is worth showing too, where there is room for it.
+  if (CHALL_NARROW.matches) over = Math.max(over, card.getBoundingClientRect().bottom + 12 - window.innerHeight);
+  const room = row.getBoundingClientRect().top - 12;
+  if (over > 0 && room > 0) window.scrollBy({ top: Math.min(over, room), behavior: instant || motionReduced() ? "instant" : "smooth" });
+}
+
+// Go to a card named in another card's words, on its own tape.
+function goToChallenge(id) {
+  challSelectedId = id;
+  challTape = null;
+  challDetailPeek = false;
+  challReturnConfirmId = null;
+  renderChallengesPage();
+  sayChallengeCard(id);
+  const row = $("challengesBody").querySelector(".mx-track.selected");
+  if (!row) return;
+  row.querySelector(".mx-track-select").focus({ preventScroll: true });
+  row.scrollIntoView({ block: "nearest", behavior: "instant" });
+  revealChallengeAction(row, true);
 }
 
 function selectChallenge(id) {
@@ -14708,8 +14875,10 @@ function selectChallenge(id) {
   // The track's data-id is on its select button, not on the .mx-track wrapper that carries the
   // selected styling, so read the id from the button and mark its row.
   body.querySelectorAll(".mx-track-select").forEach((b) => {
-    b.closest(".mx-track").classList.toggle("selected", b.dataset.id === id);
-    b.setAttribute("aria-current", String(b.dataset.id === id));
+    const picked = b.dataset.id === id, row = b.closest(".mx-track");
+    row.classList.toggle("selected", picked);
+    b.setAttribute("aria-current", String(picked));
+    for (const ctl of [b, row.querySelector(".mx-track-pin")]) if (ctl) ctl.tabIndex = picked ? 0 : -1;
   });
   placeChallengeDetail();
   renderChallengeDetail(id);
@@ -14737,6 +14906,20 @@ function thinWordRecord() {
   return new Set([...Object.keys(t.words), ...Object.keys(t.misses)]).size < THIN_RECORD_WORDS;
 }
 
+// The way to a token, by name, for a card the wallet can't open. A card that has earned its way back
+// comes first, because its token is there for the asking; otherwise the nearest open ones still to
+// beat. The numbers mean there is always one: every token spent opened a card, and an empty wallet
+// is a card still unbeaten.
+function tokenRouteHTML() {
+  const door = (c) => `<button type="button" class="chall-need-door" data-goto="${c.id}">${escapeHtml(c.name)}</button>`;
+  const ready = byShelf(CHALLENGES).find((c) => challengeReturnReady(c.id));
+  if (ready) return `${door(ready)} can be handed back for its token`;
+  const next = byShelf(CHALLENGES).filter((c) => challengeUnlocked(c.id) && !challengeRecord(c.id).defeated).slice(0, 2);
+  return next.length ? `beat ${next.map(door).join(" or ")} to earn one` : "beat a new challenge to earn one";
+}
+
+let challUnlockedAt = 0;   // when a pointer last tore a ticket (see startFromCard)
+
 function renderChallengeDetail(id) {
   const el = $("challDetail");
   if (!el) return;
@@ -14749,9 +14932,17 @@ function renderChallengeDetail(id) {
 
   let action;
   if (!open && c.mastery) {
-    // Mastery-gated tier: never purchasable with currency. Show a clear
-    // "unlocks at Mastery L{n}" state.
-    action = `<div class="chall-need chall-need--mastery">${CHALL_LOCK} Unlocks at Mastery level ${c.mastery}</div>`;
+    // Mastery-gated tier: never purchasable with currency. The box is a door to the page that opens
+    // it, and says where the player stands: "Mastery 6" beside the front page's "0/40 levels" read
+    // as six of the forty, when all forty come first.
+    const m = loadMastery();
+    const standing = isMasteryUnlocked(m) ? `you're at Mastery ${masteryLevelFromXp(m.masteryXp)}`
+      : `<span>Mastery opens at ${MASTERY_GATE} skill levels,</span> <span>you have ${totalSkillLevels(m)}</span>`;
+    action = `<div class="chall-need-wrap">` +
+        `<button type="button" class="chall-need chall-need--mastery" data-mastery-door>${CHALL_LOCK}` +
+          `<span>Unlocks at Mastery level&nbsp;${c.mastery}</span>${CTA_ARROW}</button>` +
+        `<div class="chall-need-hint chall-need-standing">${standing}</div>` +
+      `</div>`;
   } else if (!open) {
     const price = unlockPayment(c);
     if (price) {
@@ -14760,7 +14951,7 @@ function renderChallengeDetail(id) {
     } else {
       action = `<div class="chall-need-wrap">` +
           `<div role="img" aria-label="${cost} token${cost === 1 ? "" : "s"} needed to unlock">${unlockTicket(cost, true)}</div>` +
-          `<div class="chall-need-hint">beat a challenge for the first time, or return an eligible challenge to the shelf</div>` +
+          `<div class="chall-need-hint">${tokenRouteHTML()}</div>` +
         `</div>`;
     }
   } else {
@@ -14804,10 +14995,15 @@ function renderChallengeDetail(id) {
     : c.rule === "newsong" ? ""
     : judgedBestUnit(c, best) || `/${c.rule === "survive" ? surviveTarget(c) : TOTAL_ROUNDS}`;
   const bestLabel = (best) => c.rule === "newsong" ? `found on page ${best}` : `best ${best}${outOfFor(best)}`;
-  let meta = "";
-  // A defeated card can hold no best: one banked in the old unit is not read (challengeRecord).
-  if (rec.defeated) meta = `${rec.best ? bestLabel(rec.best) + " · " : ""}${rec.attempts} attempt${rec.attempts === 1 ? "" : "s"}`;
-  else if (rec.attempts) meta = `${rec.attempts} attempt${rec.attempts === 1 ? "" : "s"} · not yet beaten`;
+  // One side's record in a line. A defeated side can hold no best: one banked in the old unit is not
+  // read (challengeRecord). An unbeaten one says how near a losing run has come, which is the figure
+  // that decides whether to go again.
+  const recordLine = (beaten, best, closest, attempts) => {
+    const tries = `<span class="chall-meta-n">${plural(attempts, "attempt")}</span>`;
+    if (beaten) return `${best ? bestLabel(best) + " · " : ""}${tries}`;
+    return closest ? `closest ${closest}${outOfFor(closest)} · ${tries}` : `${tries} · not yet beaten`;
+  };
+  let meta = rec.defeated || rec.attempts ? recordLine(rec.defeated, rec.best, rec.closest, rec.attempts) : "";
 
   // "What changes on the dark side?" — the rules you're being offered, readable without
   // committing to a run. Rather than printing a diff underneath, it swaps the card's own
@@ -14867,25 +15063,29 @@ function renderChallengeDetail(id) {
   // of what you are filling reads from the first stroke — and the offer is one line of red pen.
   // Eligibility stays on the challenge forever once earned; the offer only appears while the
   // undefeated token-bought challenge is open.
+  // One name for it throughout: you hand a challenge back. And none of it shows once every card a
+  // token could open is open, when the token would only buy this same card again.
   const returnPay = `${CHALL_TICKET}<b>+${cost}</b>`;
   const returnSlot = (inner) => `<div class="chall-return-slot">${inner}</div>`;
   let returnPanel = "";
-  if (challengeReturnReady(id)) {
+  if (!tokensCanBuy()) {
+    returnPanel = "";
+  } else if (challengeReturnReady(id)) {
     if (challReturnConfirmId === id) {
       returnPanel = returnSlot(
-        `<div class="chall-return-ask" role="group" aria-label="Confirm challenge return">` +
-          `<span class="chall-return-q">Put ${escapeHtml(c.name)} back on the shelf?` +
-            `<span class="chall-return-note">it relocks · your scores and attempts stay recorded</span>` +
+        `<div class="chall-return-ask" role="group" aria-label="Confirm hand back">` +
+          `<span class="chall-return-q">Hand back ${escapeHtml(c.name)}?` +
+            `<span class="chall-return-note">it locks again · your scores stay</span>` +
           `</span>` +
           `<span class="chall-return-actions">` +
             `<button type="button" class="chall-return-cancel" data-return-cancel>keep it</button>` +
-            `<button type="button" class="chall-return-final" data-return-confirm="${id}">return it ${returnPay}</button>` +
+            `<button type="button" class="chall-return-final" data-return-confirm="${id}">hand it back ${returnPay}</button>` +
           `</span>` +
         `</div>`);
     } else {
       returnPanel = returnSlot(
         `<button type="button" class="chall-refund" data-return="${id}">` +
-          `Return to the shelf, get back ${CHALL_TICKET}${cost}` +
+          `Hand it back for ${cost === 1 ? "its token" : `its ${cost} tokens`} ${CHALL_TICKET}` +
         `</button>` +
         `<span class="chall-refund-sub">your scores stay</span>`);
     }
@@ -14897,46 +15097,53 @@ function renderChallengeDetail(id) {
       `<div class="chall-prog">` +
         tallyMarks(done, CHALLENGE_RETURN_RUNS) +
         `<span class="chall-prog-said"><b>${done} of ${CHALLENGE_RETURN_RUNS} runs finished</b>` +
-          `<i>at ${CHALLENGE_RETURN_RUNS} you can trade it back for its token</i></span>` +
+          `<i>finish ${CHALLENGE_RETURN_RUNS} and you can hand it back for its token. quitting doesn't count</i></span>` +
       `</div>`);
   }
 
   // While the dark rules are showing, the record line has to follow them: quoting the base
   // best beside the dark goal would credit a run played on the easy version.
+  const darkLine = !canPeek ? ""
+    : rec.darkDefeated || rec.darkAttempts
+      ? recordLine(rec.darkDefeated, rec.darkBest, rec.darkClosest, rec.darkAttempts) : "not tried yet";
   const darkMeta = !canPeek ? null
-    : (rec.darkDefeated
-        ? `<span class="chall-meta-stamp">defeated</span>${rec.darkBest ? bestLabel(rec.darkBest) + " · " : ""}${rec.darkAttempts} attempt${rec.darkAttempts === 1 ? "" : "s"}`
-        : rec.darkAttempts
-          ? `${rec.darkAttempts} attempt${rec.darkAttempts === 1 ? "" : "s"} · not yet beaten`
-          : "dark side not yet attempted");
+    : rec.darkDefeated ? `<span class="chall-meta-stamp">defeated</span>${darkLine}`
+    : rec.darkAttempts ? darkLine : "dark side not tried yet";
+  // The ordinary side prints the dark record too, in the dark side's own violet: the button looks
+  // much the same tried or untried, and the flip was the only place that said which.
+  if (canPeek) meta += `<span class="chall-meta-dark">dark side · ${darkLine}</span>`;
 
   // The aside's markup: its copy is plain text with *word* marking the highlighter band.
   const asideText = (s) => escapeHtml(s).replace(/\*([^*]+)\*/g, `<span class="chall-aside-hl">$1</span>`);
 
+  // The stamp names what the seal's colour means, in the seal's own ink. On a three-tape card the
+  // violet one leaves the star off, which is the width it needs to stay on the row.
   const perfected = perfectedChallenge(id, rec);
+  const [stampWord, stampCls] = perfected ? ["won clean", " is-clean"]
+    : rec.darkDefeated ? ["dark side defeated", " is-dark"] : ["defeated", ""];
+  const star = stampCls === " is-dark" && c.tapes > 2 ? "" : `<span class="chall-detail-star">${CHALL_STAR}</span>`;
   const sealClass = perfected ? "is-perfect" : rec.darkDefeated ? "is-dark"
     : rec.defeated ? "is-beaten" : open ? "is-unbeaten" : "is-locked";
 
   el.innerHTML =
     `<div class="chall-detail-head">` +
       `<span class="chall-detail-seal ${sealClass}">${sealMarkup(recordSeals(id, rec)[c.id])}</span>` +
-      `<span class="chall-detail-name">${escapeHtml(c.name)}</span>` +
-      // The two badges share a cell, which is what finally settles the 10px the taller
-      // "defeated" stamp used to knock the head down by on every flip. A card with no dark
-      // side to offer keeps the plain stamp, and one with neither prints nothing at all
-      // rather than an empty span holding the head's gap open after the name.
-      (canPeek || rec.defeated
-        ? swap("span", "chall-detail-flag",
-            rec.defeated
-              ? `<span class="chall-detail-star">${CHALL_STAR}</span><span class="chall-detail-stamp">defeated</span>`
-              : "",
-            canPeek ? `<span class="chall-detail-dark">${CHALL_ECLIPSE}dark side</span>` : null)
-        : "") +
+      `<span class="chall-detail-name" role="heading" aria-level="3">${escapeHtml(c.name)}</span>` +
     `</div>` +
+    // One row under the name on every card: how hard it is on the left, how you've done on the right.
+    // The stamp used to follow the name and fell onto a line of its own on 27 of the 33. The word
+    // "difficulty" gave up the room, since the tape, the spine and the tier's own word all say it.
     `<div class="chall-diff">` +
-      `<span class="chall-eyebrow">Difficulty</span>` +
+      `<span class="sr-only">Difficulty</span>` +
       `${tapesMarkup(c.tapes)}` +
       `<span class="chall-diff-word" data-tier="${TAPE_WORD[(c.tapes || 0) === 0 ? 0 : Math.max(1, Math.min(4, c.tapes))]}">${TAPE_WORD[(c.tapes || 0) === 0 ? 0 : Math.max(1, Math.min(4, c.tapes))]}</span>` +
+      // The two badges share a cell, so the flip between them moves nothing. A card with no dark
+      // side to offer keeps the plain stamp, and one with neither prints nothing at all.
+      (canPeek || rec.defeated
+        ? swap("span", "chall-detail-flag",
+            rec.defeated ? `${star}<span class="chall-detail-stamp${stampCls}">${stampWord}</span>` : "",
+            canPeek ? `<span class="chall-detail-dark">${CHALL_ECLIPSE}dark side</span>` : null)
+        : "") +
     `</div>` +
     `<div class="chall-sec">` +
       `<div class="chall-eyebrow">The rule</div>` +
@@ -14945,14 +15152,9 @@ function renderChallengeDetail(id) {
     `<div class="chall-sec chall-sec--beat">` +
       `<div class="chall-eyebrow">To beat it</div>` +
       swap("div", "chall-goal", escapeHtml(c.win), dk && escapeHtml(dk.win)) +
-      // Same pairing as the difficulty cards, and it matters more here: a noTitle CHALLENGE
-      // strikes the offending songs out of the suggestions rather than refusing a pick, so
-      // this card is the only place the rule is ever stated before the run starts.
-      swap("div", "chall-mods",
-        ruleTermsMarkup(challengeRuleTerms(c, mode), { labelled: false, cls: "chall-terms" }) +
-          blurbClauses(c.blurb || mode.blurb),
-        dk && (ruleTermsMarkup(challengeRuleTerms({ ...c, ...dk }, dkMode), { labelled: false, cls: "chall-terms" }) +
-          blurbClauses(dk.blurb || dkMode.blurb))) +
+      // Each term beside its own mark. They used to be a row of five unlabelled marks and then a
+      // typed line that repeated the rule; the pairs say both once, and nothing needs a tooltip.
+      swap("div", "chall-mods", challengeTermsHTML(c, mode), dk && challengeTermsHTML(dk, dkMode)) +
       // A pencilled aside in the era's ink, beside the goal it helps with. Outside the swap
       // cells on purpose: it is advice about playing, true on both sides, so the flip leaves it be.
       (c.aside
@@ -14985,12 +15187,22 @@ function renderChallengeDetail(id) {
   };
   paintPeek();
   const peek = el.querySelector("[data-peek]");
-  if (peek) peek.addEventListener("click", () => { challDetailPeek = !challDetailPeek; paintPeek(); });
+  if (peek) peek.addEventListener("click", () => {
+    challDetailPeek = !challDetailPeek;
+    paintPeek();
+    sayChallenge(challDetailPeek ? "Showing the dark side's rules." : "Showing the ordinary rules.");
+  });
   const ub = el.querySelector("[data-unlock]");
   if (ub) ub.addEventListener("click", (e) => {
-    if (unlockChallenge(ub.dataset.unlock))
-      redrawForKeyboard(e, $("challengesBody"), renderChallengesPage, "[data-play]");
+    if (!unlockChallenge(ub.dataset.unlock)) return;
+    if (e.detail) challUnlockedAt = Date.now();
+    redrawForKeyboard(e, $("challengesBody"), renderChallengesPage, "[data-play]");
+    // The purchase answers on the thing that was bought: its wax warms from cold grey to red.
+    $("challDetail")?.querySelector(".chall-detail-seal")?.classList.add("is-warming");
+    sayChallenge(`${c.name} unlocked. ${plural(loadChallengeTokens().balance, "token")} left.`);
   });
+  el.querySelector("[data-mastery-door]")?.addEventListener("click", () => openMastery(backWithoutLoop("mastery", "challenges")));
+  el.querySelectorAll("[data-goto]").forEach((b) => b.addEventListener("click", () => goToChallenge(b.dataset.goto)));
   const armReturn = el.querySelector("[data-return]");
   if (armReturn) armReturn.addEventListener("click", () => {
     challReturnConfirmId = armReturn.dataset.return;
@@ -15008,13 +15220,17 @@ function renderChallengeDetail(id) {
     if (!returnChallenge(confirmReturn.dataset.returnConfirm)) return;
     challReturnConfirmId = null;
     renderChallengesPage();
+    sayChallenge(`${c.name} handed back. ${plural(loadChallengeTokens().balance, "token")}.`);
     requestAnimationFrame(() => $("challDetail")?.querySelector("[data-unlock]")?.focus());
   });
+  // Play lands where the ticket was, so the second half of a double click on Unlock used to start the
+  // run it had only just bought. For a beat after a pointer tears a ticket, the start buttons wait.
+  const startFromCard = (which, opts) => { if (Date.now() - challUnlockedAt > 600) startChallenge(which, opts); };
   const pb = el.querySelector("[data-play]");
-  if (pb) pb.addEventListener("click", () => startChallenge(pb.dataset.play));
+  if (pb) pb.addEventListener("click", () => startFromCard(pb.dataset.play));
   const db = el.querySelector("[data-dark]");
   if (db) {
-    db.addEventListener("click", () => startChallenge(db.dataset.dark, { dark: true }));
+    db.addEventListener("click", () => startFromCard(db.dataset.dark, { dark: true }));
     // Hover the button and the card reads in the rules that button would deal you; take the
     // pointer away and it snaps back. Only honest because the flip cannot move anything (see
     // the swap note above) — before that, a hover preview would have thrown the page around
@@ -20201,7 +20417,11 @@ function updateTagline() {
     ? (customPreset ? normalizeCustomMode(customPreset.mode) : activeCustomMode())
     : currentMode;
   const clock = cm.seconds > 0 ? `${plural(cm.seconds, "second")} each` : "no timer";
-  const line = screens.ruthless.classList.contains("active") || gameType === "ruthless"
+  // The Challenges page isn't a run of the mode the front page is set to, and that line could say
+  // "no timer" over a card with a ten-second clock. A newcomer who followed a link here reads this first.
+  const onShelf = !!screens.challenges?.classList.contains("active");
+  const line = onShelf ? "every challenge bends one rule"
+    : screens.ruthless.classList.contains("active") || gameType === "ruthless"
     ? `${BONUS_ROUNDS} pages · the clock is the score`
     // A shelf game is not a gameType, so without this branch its run wore whatever the front
     // page last picked ("13 pages · 10 seconds each · Normal difficulty") over a run of ten
@@ -20238,7 +20458,7 @@ function updateTagline() {
   // the game screen that says which variant you're actually in.
   // Only over the challenge itself: the flag outlives the run, for its results page, so a shelf or
   // Ruthless game opened off those results was called a dark side too.
-  const dark = challengeDark && gameType === "challenge" && !bonusGame && !screens.ruthless.classList.contains("active");
+  const dark = challengeDark && gameType === "challenge" && !bonusGame && !onShelf && !screens.ruthless.classList.contains("active");
   el.classList.toggle("is-dark-run", dark);
   // Each " · " segment is unbreakable, so a line too long for a phone breaks between them
   // ("13 pages · 7 seconds each" over "Hard difficulty") and never inside one ("7 seconds"
@@ -23363,6 +23583,31 @@ function challengeRuleTerms(c, mode) {
     seconds: pick("seconds"), lyricOnly: pick("lyricOnly"), titleOnly: pick("titleOnly"),
   }, c && c.rule);
 }
+// The terms of a challenge as words with their marks, for its card and its briefing. Every one a
+// lever can say is read off the lever, always in this order, so no card can leave one out and no
+// dark side can move one in silence: Impostor's took a third off the clock and never mentioned it.
+// `extra` is the authored rest ("common words", "no typing"). Only the marks that ever change on
+// these cards are used. The struck bulb was on every typed card and the clock on every card there is.
+const NO_TITLE_TERM = new Set(["titleHas", "switchup", "onesong", "wildcard"]);   // the rule itself settles it, page by page on Wildcard
+function challengeTermList(c, mode = challengeMode(c)) {
+  const terms = challengeRuleTerms(c, mode), list = [];
+  const clock = c.rule === "accelerate" ? `${c.accelFrom}s down to ${c.accelTo}s`
+    : c.rule === "combo" ? `one clock, ${c.comboCap}s at most`
+    : `${c.seconds || mode.seconds}s a page`;
+  list.push({ mark: ["clock", true], text: clock });
+  if (terms.sung === "only") list.push({ mark: ["sung", "only"], text: "lyrics only, no titles" });
+  // Switch-Up offers a list on its title pages and takes it away on its lyric ones, so neither is said here.
+  else if (terms.suggest != null && c.rule !== "switchup")
+    list.push({ mark: ["suggest", terms.suggest], text: terms.suggest ? "suggestions" : "no suggestions" });
+  if (terms.title != null && terms.suggest != null && !NO_TITLE_TERM.has(c.rule))
+    list.push({ mark: ["title", terms.title], text: terms.title ? "word can be in the title" : "not in the title" });
+  if (c.extra) list.push({ text: c.extra });
+  return list;
+}
+function challengeTermsHTML(c, mode) {
+  return `<span class="chall-terms">` + challengeTermList(c, mode).map((t) =>
+    `<span class="chall-term">${t.mark ? ruleMarkMarkup(...t.mark) : ""}${escapeHtml(t.text)}</span> `).join("") + `</span>`;
+}
 let devRuleTerms = null;   // dev toggle only — see buildDevApi().terms
 
 // Refill the strip in the meta row. The element itself is long-lived (it is in index.html),
@@ -24605,10 +24850,10 @@ function ensureChallMargin() {
 function deadRunReason(c) {
   const rec = c ? challengeRecord(c.id) : null;
   const banking = rec && !c.free && !c.mastery && !challengeDark && !rec.defeated
-    && rec.returnRuns < CHALLENGE_RETURN_RUNS;
+    && rec.returnRuns < CHALLENGE_RETURN_RUNS && tokensCanBuy();
   return banking
     ? `Play it out: finishing is mark ${rec.returnRuns + 1} of ${CHALLENGE_RETURN_RUNS} toward ` +
-      `trading this challenge back for its token. Quitting banks nothing.`
+      `handing this challenge back for its token. Quitting banks nothing.`
     : `Play it out: the pages still fold into Instinct. Quitting banks nothing.`;
 }
 
@@ -25122,7 +25367,7 @@ function challengeJudgedFigure(c) {
 // total (JUDGED_BEST_RULES); null for the rest, which their callers already name.
 function judgedBestUnit(c, n) {
   if (c.rule === "impostor") return ` real word${n === 1 ? "" : "s"}`;
-  if (c.rule === "verse") return ` line${n === 1 ? "" : "s"} word-for-word`;
+  if (c.rule === "verse") return ` whole line${n === 1 ? "" : "s"}`;
   if (c.rule === "album5") return " from one album";
   return null;
 }
@@ -25364,6 +25609,11 @@ function endChallenge() {
   const firstTime = !devNoLog && won
     ? markChallengeDefeated(c.id, bestScore, challengeDark, lowWinsRule,
         roundResults.length > 0 && roundResults.every(Boolean)) : false;
+  // A run that hit its figure and still lost (an Impostor caught out on its last page) came no
+  // nearer than the figure, so it leaves nothing to print.
+  const near = !devNoLog && !won && challengeTally(c);
+  if (near && near.got < near.need) recordChallengeClosest(c.id, near.got, challengeDark);
+  updateChallengesNav();   // the results page went up before this run was counted
   const rec = challengeRecord(c.id);
   /* The three charms about HOW a challenge was beaten rather than which one. All three used to
      hang off the first-ever defeat of a given challenge, which made each one a single
@@ -25514,11 +25764,12 @@ function endChallenge() {
         `</div>` + goalLine +
       `</div>`;
   // Only a base side mints a token (markChallengeDefeated); a dark side's first win pays its seal.
-  const tokenLine = firstTime && !c.dark ? `<div class="chall-result-token">${CHALL_TICKET} +1 token earned</div>` : "";
+  // With every card a token could open already open, there is nothing to say about one.
+  const tokenLine = firstTime && !c.dark && tokensCanBuy() ? `<div class="chall-result-token">${CHALL_TICKET} +1 token earned</div>` : "";
   // Same ticket mark as the stub this line is pointing at, so the sentence and the object it
   // sends you to are recognisably about the same thing.
-  const returnLine = returnJustReady
-    ? `<div class="chall-result-token">${CHALL_TICKET} this challenge can now be returned for its token</div>` : "";
+  const returnLine = returnJustReady && tokensCanBuy()
+    ? `<div class="chall-result-token">${CHALL_TICKET} you can now hand this one back for its token</div>` : "";
   // Lyric Lover is judged on word-perfect recall, not the 0–13 score — surface that count.
   const verseLine = c.rule === "verse"
     ? `<div class="chall-result-meta">${gameVersePerfect} line${gameVersePerfect === 1 ? "" : "s"} recalled word-for-word</div>`
@@ -25634,7 +25885,13 @@ function endChallenge() {
         { id: "replayChallenge", role: "again", label: "replay" },
       ]) +
     `</div>` + darkInvite + lightInvite;
-  $("backToChallenges").addEventListener("click", () => { dropFinishedRunTagline("challenge"); openChallenges("start"); });
+  // Back to the card just played, which the dice may have dealt without the shelf ever being on it.
+  // Only when it isn't the one selected: naming it also picks its tape, and would take a player who
+  // started from the pinned tape off it.
+  $("backToChallenges").addEventListener("click", () => {
+    dropFinishedRunTagline("challenge");
+    openChallenges("start", c.id === challSelectedId ? undefined : c.id);
+  });
   // Replay means replay THIS run — `c` is the resolved challenge, so a dark run's replay has
   // to ask for the dark side again. startChallenge re-resolves from CHALLENGE_BY_ID and
   // defaults to the base, which would quietly hand back the easy version.
@@ -27203,9 +27460,8 @@ function roundCurtainHTML() {
 // A dark run states itself against the base card rather than repeating it. A term the dark
 // side left alone prints in plain ink; one it changed prints in violet; and the two levers that
 // pair up unambiguously, the clock and the target, also show the base figure pencilled out
-// beside the new one. Everything else in a blurb is free prose, so pairing it would be a guess.
-const BRIEF_CLOCK = /^\d+(?:\.\d+)?s\b/;
-const BRIEF_GOAL = /(\d+(?:\.\d+)?)(\s*\/\s*13)?/;
+// beside the new one. The rest are words rather than figures, so there is nothing to strike.
+const BRIEF_GOAL = /\d+/;   // the goal's first figure: "Clear 9 of 13 pages."
 // Uneven pen strokes, rolled off the challenge id so a card draws the same marks every time.
 function briefUnderlineSVG(seed) {
   const r = mulberry32(seed), a = 6 + r() * 1.5, b = 5 + r() * 2, d = 7 + r() * 1.5;
@@ -27240,21 +27496,14 @@ function briefStampHTML(label) {
     `<text x="${w / 2}" y="52" text-anchor="middle" textLength="${w - 64}" lengthAdjust="spacing" fill="currentColor">${escapeHtml(caps)}</text>` +
     `</g></svg></button>`;
 }
-// The terms of the run, one per row, off the blurb's own separators. A card with no blurb of its
-// own (Vanishing Word, One Of A Kind, Choose Your Path, Lyric Lover) runs on the terms of the
-// difficulty it borrows, which is what its challenge card prints beside the same rule marks;
-// reading only `c.blurb` sent those four into their briefing with no terms at all, their clock
-// included.
+// The terms of the run, one per row: the same list its challenge card prints (challengeTermList),
+// so the card and the briefing cannot disagree about what is being played.
 function briefTermsHTML(c, base, seed) {
-  const split = (b) => String(b || "").split("·").map((t) => t.trim()).filter(Boolean);
-  const blurbOf = (x) => x.blurb || challengeMode(x).blurb;
-  const terms = split(blurbOf(c));
-  if (!terms.length) return "";
-  const was = base ? split(blurbOf(base)) : null;
-  const baseClock = was && was.find((t) => BRIEF_CLOCK.test(t));
-  return `<ul class="brief-terms">` + terms.map((t, i) => {
+  const words = (x) => challengeTermList(x).map((t) => t.text);
+  const was = base ? words(base) : null;
+  return `<ul class="brief-terms">` + words(c).map((t, i) => {
     if (!was || was.includes(t)) return `<li>${escapeHtml(t)}</li>`;
-    const struck = BRIEF_CLOCK.test(t) && baseClock ? briefWas(baseClock, seed + 11 + i) : "";
+    const struck = i === 0 ? briefWas(was[0], seed + 11) : "";   // the clock is always the first of them
     return `<li class="is-changed">${struck}<span>${escapeHtml(t)}</span></li>`;
   }).join("") + `</ul>`;
 }
@@ -27263,10 +27512,7 @@ function briefWinHTML(win, baseWin, seed = 0) {
   const m = String(win).match(BRIEF_GOAL);
   if (!m) return escapeHtml(win);
   const bm = baseWin && String(baseWin).match(BRIEF_GOAL);
-  // The denominator has not changed. Crossing out just the old target keeps the
-  // correction readable in one group on a phone without repeating "/ 13" twice.
-  const old = bm && bm[2] && m[2] ? bm[1] : bm && bm[0];
-  const struck = bm && bm[0] !== m[0] ? briefWas(old, seed + 3) : "";
+  const struck = bm && bm[0] !== m[0] ? briefWas(bm[0], seed + 3) : "";
   return escapeHtml(win.slice(0, m.index)) + `<span class="brief-change">${struck}` +
     `<span class="brief-goal">${briefLoopSVG(seed + 5)}<span class="brief-goal-ink">${escapeHtml(m[0])}</span></span></span>` +
     escapeHtml(win.slice(m.index + m[0].length));
@@ -27301,10 +27547,10 @@ function challengeIntroHTML(c) {
   // The marker rides on the kicker (and the card's is-dark class), and the terms rows carry
   // what actually moved. Note the bespoke branches below read `c.forks`/`c.target` off the
   // RESOLVED entry, so a dark Devil's Path already announces its four forks.
-  // "4 & 8" reads fine; the dark side's "3 & 6 & 9 & 12" does not, so list them properly.
+  // Listed as the card lists them: "4 and 8", "3, 6, 9, and 12".
   const forkList = (fs) => {
     const b = (fs || []).map((f) => `<b>${f}</b>`);
-    return b.length < 3 ? b.join(" & ") : b.slice(0, -1).join(", ") + " & " + b[b.length - 1];
+    return b.length < 3 ? b.join(" and ") : b.slice(0, -1).join(", ") + ", and " + b[b.length - 1];
   };
   // One Of A Kind — reveal the specific song to slip in on a fitting page.
   if (c.rule === "newsong" && challengeTargetSong) {
@@ -27330,14 +27576,13 @@ function challengeIntroHTML(c) {
   if (c.rule === "path") {
     const forks = forkList(c.forks);
     return briefCardHTML(c, { kicker: "choose your path", headline: "forge your own run",
-      body: forks ? `at pages ${forks} you'll pick a perk for the rest of the way. choose wisely` : "",
+      body: forks ? `after pages ${forks} you'll pick a perk for the rest of the way. choose wisely` : "",
       win: briefWinHTML(c.win), button: "let's go" });
   }
-  // Devil's Path — warn that the forks hand you curses, not perks. Its blurb already names
-  // the fork pages in the terms below, so the body only has to say what a fork is.
+  // Devil's Path — warn that the forks hand you curses, not perks, and say when they come.
   if (c.rule === "devil") {
     return briefCardHTML(c, { kicker: "devil's path", headline: "choose your curses",
-      body: `every fork offers two curses, and you have to take one of them. no way out but through`,
+      body: `after pages ${forkList(c.forks)} you're offered two curses, and you have to take one of them. no way out but through`,
       win: briefWinHTML(c.win, c.dark ? CHALLENGE_BY_ID[c.id].win : null, fnv1a("brief:" + c.id)),
       button: "make the deal" });
   }
@@ -37540,7 +37785,7 @@ function closeGlossNote(refocus = false) {
   const term = glossNoteFor;
   glossNoteFor = null;
   if (term) {
-    term.setAttribute("aria-expanded", "false");
+    if (term.hasAttribute("aria-expanded")) term.setAttribute("aria-expanded", "false");
     if (refocus && document.contains(term)) { try { term.focus({ preventScroll: true }); } catch (_) { /* gone */ } }
   }
 }
@@ -37554,20 +37799,27 @@ function openGlossNote(term, viaKey = false) {
   const head = story ? story.words.join(" ") : sk ? sk.name : g.term;
   const body = story ? story.tip + "." : sk ? sk.blurb : glossaryDefn(slug);
   if (glossNoteFor === term) { closeGlossNote(); return; }
-  closeGlossNote();
   // A note on a verdict is reading like any other there, and turning the page would take it away.
   if (term.closest("#feedback, #bonusFeedback")) pauseAutoAdvanceForReading();
+  // No door to a row the glossary is still hiding (the dark side before any challenge is beaten).
+  // Nor out of a live run (the first verse bonus's note sits on the game page): the glossary
+  // would turn over a page whose clock keeps running underneath it.
+  const n = writeGlossSlip(term, head, body,
+    !story && glossaryMet(g) && !glossRunLive() ? `<button type="button" class="gloss-note-more" data-gloss-more="${g.slug}">more in the glossary` +
+    `<svg viewBox="0 0 20 10" aria-hidden="true"><use href="#back-arrow"/></svg></button>` : "");
+  term.setAttribute("aria-expanded", "true");
+  if (viaKey) n.querySelector(".gloss-note-more")?.focus({ preventScroll: true });
+}
+// The slip itself, written beside whatever was pressed: a glossary term, or a control with a reason
+// to give (the fourth pin on the Challenges page).
+function writeGlossSlip(term, head, body, more = "") {
+  closeGlossNote();
   const n = document.createElement("div");
   n.className = "gloss-note";
   n.setAttribute("role", "dialog");
   n.setAttribute("aria-label", head);
   n.innerHTML = `<b class="gloss-note-term">${escapeHtml(head)}</b>` +
-    `<span class="gloss-note-defn">${escapeHtml(body)}</span>` +
-    // No door to a row the glossary is still hiding (the dark side before any challenge is beaten).
-    // Nor out of a live run (the first verse bonus's note sits on the game page): the glossary
-    // would turn over a page whose clock keeps running underneath it.
-    (!story && glossaryMet(g) && !glossRunLive() ? `<button type="button" class="gloss-note-more" data-gloss-more="${g.slug}">more in the glossary` +
-    `<svg viewBox="0 0 20 10" aria-hidden="true"><use href="#back-arrow"/></svg></button>` : "");
+    `<span class="gloss-note-defn">${escapeHtml(body)}</span>` + more;
   document.body.append(n);
   const vw = document.documentElement.clientWidth, vh = window.innerHeight;
   const w = Math.min(270, vw - 24);
@@ -37580,9 +37832,8 @@ function openGlossNote(term, viaKey = false) {
   n.style.left = left + "px";
   n.style.top = (above ? b.top - h - 14 : b.bottom + 14) + "px";
   n.style.setProperty("--nib", Math.max(10, Math.min(w - 24, b.left + b.width / 2 - left - 6)) + "px");
-  term.setAttribute("aria-expanded", "true");
   glossNoteFor = term;
-  if (viaKey) n.querySelector(".gloss-note-more")?.focus({ preventScroll: true });
+  return n;
 }
 function glossRunLive() {
   return screens.game.classList.contains("active") || screens.bonusplay.classList.contains("active");
@@ -37752,8 +38003,10 @@ const GLOSS_PLATES = [
     art: () => {
       const c = CHALLENGE_BY_ID[GLOSS_PLATE_CHALLENGE];
       const t = (c.tapes || 0) === 0 ? 0 : Math.max(1, Math.min(4, c.tapes));
+      // The button that plays it, which is where a player meets one.
       const dark = glossMet("dark-side")
-        ? `<span class="chall-detail-flag"><span class="chall-detail-dark">${CHALL_ECLIPSE}dark side</span></span>` : "";
+        ? `<div class="chall-act"><div class="chall-act-btns"><button type="button" class="chall-dark" tabindex="-1">` +
+          `<span class="chall-dark-mark">${CHALL_ECLIPSE}</span><span class="chall-dark-lab">Dark Side</span></button></div></div>` : "";
       // The wallet sits at the right of the shelf's header, as it does in the game, which leaves
       // the space over the seal clear for the seal's word.
       return `<div class="pl-chall">` +
@@ -37761,22 +38014,22 @@ const GLOSS_PLATES = [
           `<span class="chall-wallet-cnt"><b>2</b>tokens</span></span></div>` +
         `<div class="chall-detail">` +
           `<div class="chall-detail-head"><span class="chall-detail-seal is-unbeaten">${sealMarkup(CHALLENGE_SEALS[c.id])}</span>` +
-            `<span class="chall-detail-name">${escapeHtml(c.name)}</span>${dark}</div>` +
-          `<div class="chall-diff"><span class="chall-eyebrow">Difficulty</span>` +
+            `<span class="chall-detail-name">${escapeHtml(c.name)}</span></div>` +
+          `<div class="chall-diff">` +
             `<span class="chall-tapes t${t}">${TAPE_GLYPH.repeat(Math.max(1, t))}</span>` +
             `<span class="chall-diff-word" data-tier="${TAPE_WORD[t]}">${TAPE_WORD[t]}</span></div>` +
           `<div class="chall-sec"><div class="chall-eyebrow">The rule</div><div class="chall-rule">${escapeHtml(c.desc)}</div></div>` +
-        `</div></div>`;
+        `${dark}</div></div>`;
     },
     labels: [
       { slug: "wax-seal", side: "above", at: ".chall-detail-seal svg" },
       { slug: "token", side: "right", at: ".chall-wallet" },
-      { slug: "dark-side", side: "nearest", prefer: "right", at: ".chall-detail-dark" },
+      { slug: "dark-side", side: "nearest", prefer: "right", at: ".chall-dark" },
       // The rating row's words, not the cassettes alone, so the leader arrives just after the
       // rating rather than running through it.
       { slug: "tape", side: "right", at: (f) => glossInkOf(f.querySelector(".chall-diff")) },
       // A challenge is "one rule of the game bent", so its word lands on the rule. Aimed at the
-      // name it sat beside the dark side flag and the leaders knotted there.
+      // name it crowded the rating's word and the leaders knotted there.
       { slug: "challenge", side: "right", at: (f) => glossInkOf(f.querySelector(".chall-rule")) },
     ],
   },
@@ -38320,11 +38573,12 @@ function browseKeyIsFree(e) {
 }
 
 // Enter plays what the arrows landed on, a challenge or a zine. Nothing else on the page answers
-// to it: a stray Enter must never tear a token, so a locked track stays quiet and Unlock takes a
-// deliberate press, and Endless is the other way to play a zine rather than its front door. A
-// control the player has tabbed to keeps its own Enter, and so does a track not yet selected,
-// which selects itself first. The selected track counts as nothing, so clicking one and then
-// pressing Enter plays it. A key still held from the button that opened this page is ignored.
+// to it: a stray Enter must never tear a token, so on a locked track it only carries the keyboard to
+// the ticket, which still takes a press of its own (and never a held key's repeats), and Endless is
+// the other way to play a zine rather than its front door. A control the player has tabbed to keeps
+// its own Enter, and so does a track not yet selected, which selects itself first. The selected
+// track counts as nothing, and so does the open tape, so clicking one and then pressing Enter plays
+// it. A key still held from the button that opened this page is ignored.
 function handlePlayEnter(e) {
   if (e.key !== "Enter" || e.repeat) return;
   const onBonus = screens.bonus.classList.contains("active");
@@ -38332,10 +38586,15 @@ function handlePlayEnter(e) {
   if ((onBonus ? screens.bonus : screens.challenges).inert || !browseKeyIsFree(e)) return;
   const held = document.activeElement;
   const free = !held || held === document.body || held.classList.contains("screen")
-    || held.matches('.mx-track-select[aria-current="true"]');
-  const play = free && (onBonus ? $("bonusPlayBtn") : $("challDetail")?.querySelector("[data-play]"));
+    || held.matches('.mx-track-select[aria-current="true"], .mx-tape.is-open');
+  const play = free && (onBonus ? $("bonusPlayBtn") : $("challDetail")?.querySelector("[data-play], [data-unlock]"));
   if (!play) return;
   e.preventDefault();
+  if (play.matches("[data-unlock]")) {
+    play.focus({ preventScroll: true });
+    revealChallengeAction($("challengesBody").querySelector(".mx-track.selected"), true);
+    return;
+  }
   play.click();
 }
 
@@ -38358,6 +38617,9 @@ function handleBrowseArrow(e) {
   if ((onStats || onBonus) && !across) return;
   e.preventDefault();
   const held = document.activeElement;
+  // A tape is the exception: only the open one is in the Tab order, so the arrows are how a keyboard
+  // gets to the others, and a player on the shelf has to stay on it.
+  const onTape = across && !onStats && !onBonus && !!held?.matches?.(".mx-tape");
   if (held && held !== document.body && !held.classList.contains("screen")) held.blur();
   const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1;
   // Tracks may be held down to run the list; a tab, a tape or a zine redraws too much to repeat.
@@ -38374,6 +38636,7 @@ function handleBrowseArrow(e) {
   const next = items[at + step];
   if (at < 0 || !next) return;
   next.click();
+  if (onTape) $("challengesBody").querySelector(".mx-tape.is-open")?.focus({ preventScroll: true });
   // One column already holds the row steady in the click; side by side, follow it down a short window.
   if (!onBonus && !across && !CHALL_NARROW.matches) next.closest(".mx-track").scrollIntoView({ block: "nearest" });
 }
@@ -43110,7 +43373,7 @@ function buildDevApi() {
           return ids.length; },
         reset: (id) => { const st = loadChallengeState();
           const ids = id ? [id] : CHALLENGE_ORDER;
-          ids.forEach((k) => { if (st[k]) st[k] = { ...challengeRecord(k), darkDefeated: false, darkAttempts: 0, darkBest: 0, darkClean: false }; });
+          ids.forEach((k) => { if (st[k]) st[k] = { ...challengeRecord(k), darkDefeated: false, darkAttempts: 0, darkBest: 0, darkClosest: 0, darkClean: false }; });
           saveChallengeState(st); if ($("challengesBody")) renderChallengesPage(); return ids.length; },
         // Open every dark side through the REAL gate so it can be played from the UI, not just
         // via dark.start's force hatch: marks each dark-side-bearing challenge unlocked + base-

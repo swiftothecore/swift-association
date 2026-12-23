@@ -29,17 +29,17 @@ test("album briefing text stays readable on every paper and both palettes", () =
 });
 
 const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
-test("a changed page target keeps its unit once and its old target beside the new one", () => {
+test("a changed target shows the old one beside the new one, and says the rest once", () => {
   const context = vm.createContext({
-    BRIEF_GOAL: /(\d+(?:\.\d+)?)(\s*\/\s*13)?/,
+    BRIEF_GOAL: /\d+/,
     escapeHtml: (text) => text,
     briefWas: (text) => `<del>${text}</del>`, briefLoopSVG: () => "",
   });
   vm.runInContext(app.match(/function briefWinHTML\([^]*?\n}/)[0], context);
-  const result = context.briefWinHTML("Score 10 / 13 playing each album.", "Score 9 / 13 playing each album.");
+  const result = context.briefWinHTML("Clear 10 of 13 pages.", "Clear 9 of 13 pages.");
   assert.match(result, /<span class="brief-change"><del>9<\/del>/);
-  assert.equal((result.match(/\/ 13/g) || []).length, 1);
-  assert.match(result, /brief-goal-ink">10 \/ 13/);
+  assert.equal((result.match(/of 13 pages/g) || []).length, 1);
+  assert.match(result, /brief-goal-ink">10</);
   assert.match(context.briefWinHTML("Write 1500 characters.", "Write 1100 characters."), /<del>1100<\/del>/);
 });
 

@@ -141,20 +141,21 @@ test('challenge rows use one fresh board snapshot and preserve pins and locks', 
       CHALL_TICK_DARK: 'dark', CHALL_TICK: 'tick', CHALL_RING: 'open', CHALL_LOCK: 'locked',
       CHALL_PIN: 'pin', CHALL_UNPIN: 'unpin', TAPE_WORD: { 1: 'easy' },
       tapesMarkup: () => '', walletStubs: () => '', tallyCounterSVG: (n) => `<tally ${n}>`, glossaryDefn: () => '', glossWord: (_k, text) => text, escapeHtml: util.escapeHtml,
-      $: () => el, selectChallenge() {},
+      $: () => el, selectChallenge() {}, DARK_SIDE_IDS: [], plural: (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`,
     });
-    vm.runInContext(fn(app, 'challengeUnlocked') + fn(app, 'hasDarkSide') + fn(app, 'perfectedChallenge') + fn(app, 'renderChallengesPage'), context);
+    vm.runInContext(fn(app, 'challengeUnlocked') + fn(app, 'hasDarkSide') + fn(app, 'perfectedChallenge') + fn(app, 'challengeNextStep')
+      + fn(app, 'challengeToOpen') + fn(app, 'tokensCanBuy') + fn(app, 'challengeStateWords') + fn(app, 'renderChallengesPage'), context);
     context.renderChallengesPage();
     assert.equal(reads, 1);
     assert.match(el.innerHTML, /3 \/ 3/);
-    assert.match(el.innerHTML, /data-pin="d" disabled/);
+    assert.match(el.innerHTML, /data-pin="d"[^>]* aria-disabled="true"/);
     assert.doesNotMatch(el.innerHTML, /data-pin="locked"|data-pin="mastery"/);
     assert.equal(challengeRecord('a', board).returnRuns, 7, 'legacy record defaults survive snapshots');
     board = { d: { unlocked: true, pinned: true } };
     context.renderChallengesPage();
     assert.equal(reads, 2);
     assert.match(el.innerHTML, /1 \/ 3/);
-    assert.doesNotMatch(el.innerHTML, /data-pin="d" disabled/);
+    assert.doesNotMatch(el.innerHTML, /data-pin="d"[^>]* aria-disabled="true"/);
   } finally { globalThis.localStorage = previous; }
 });
 

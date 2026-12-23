@@ -38,7 +38,7 @@ const STAMPS = {
   3: { shape: "rect", glyph: rewardMark("tape-music"), word: "SHEET MUSIC", tile: "tape", caption: "Sheet music tape", short: "Sheet music" },
   4: { shape: "notch", glyph: ["rw", "paper"], word: "PAPER", tile: "paper", caption: "Paper stocks" },
   5: { shape: "scallop", glyph: ["rw", "trinket"], word: "TRINKETS", tile: "trinket", caption: "Trinkets" },
-  6: { shape: "shield", glyph: rewardMark("hardmode-unlock"), word: "SUPER-HARD", tile: "hard", caption: "Super-hard" },
+  6: { shape: "shield", glyph: rewardMark("hardmode-unlock"), word: "BRUTAL", tile: "hard", caption: "Brutal" },
   7: { shape: "circle", glyph: tierMark(0), word: "CERTIFIED POET", tile: "title", caption: "Certified Poet", short: "Poet" },
   8: { shape: "rect", glyph: ["rw", "button"], word: "FINISHES", tile: "button", caption: "Button finishes", short: "Finishes" },
   // level 9 opens two things, so it is two stamps pressed over each other: the sticker one

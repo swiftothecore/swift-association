@@ -62,8 +62,7 @@ test('the card is on the shelf with a dark side and a seal', () => {
   assert.equal(c.hard.dropdown, false);
   assert.ok(CHALLENGE_SEALS['the-1']);
   // The copy states the numbers, so it has to move with them.
-  for (const side of [c, { ...c, ...c.hard }]) {
-    assert.ok(side.blurb.startsWith(`${side.seconds}s`));
-    assert.ok(side.win.includes(`${side.target} / 13`));
-  }
+  for (const side of [c, { ...c, ...c.hard }]) assert.equal(side.win, `Clear ${side.target} of 13 pages.`);
+  assert.match(c.hard.desc, /twelve seconds/);
+  assert.equal(c.hard.seconds, 12);
 });

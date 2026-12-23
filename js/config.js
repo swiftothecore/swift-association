@@ -1514,7 +1514,14 @@ export const THIN_RECORD_WORDS = 100;
    It is also set where the terms would be untrue, as on the sudden-death runs, which only
    last thirteen pages if you survive them. `{field}` is filled from the dark-resolved entry,
    so a dark side that moves the number moves the line; one that changes the goal's shape
-   sets its own `tagline` in `hard`. */
+   sets its own `tagline` in `hard`.
+
+   `desc` is the rule, `win` is the goal in one line ("Clear 9 of 13 pages."), and the terms
+   under them (clock, suggestions, the word in the title) are written off the levers by
+   challengeTermList in app.js, so a card cannot forget one or misstate it. `extra` is the one
+   term a lever can't say, and a dark side with nothing to add sets it to null. A number written
+   into `desc`, `win` or `extra` still has to move with its lever: tests/challenge-copy.test.mjs
+   holds each one to it, in a table by card. */
 export const CHALLENGES = [
   { id: "vanishing-word", name: "Vanishing Word", rule: "vanishing", mode: "medium",
     tagline: "{target} of 13 to win",
@@ -1538,35 +1545,31 @@ export const CHALLENGES = [
     // is a word you have to lean into rather than one you take in at a glance. The timer and
     // the flip stayed where they were, since the finding was about the size and nothing else.
     hard: { revealMs: 500, wordScale: 0.18, wordFlip: true,
-      desc: "The word is tiny, upside down, and gone in a blink.",
-      win: "Score 10 / 13 off a word you barely got to read." },
-    desc: "The word vanishes quickly, so pay attention.",
-    win: "Score 10 / 13 with disappearing words." },
+      desc: "The word is tiny, upside down, and gone in half a second." },
+    desc: "The word is gone after a second and a half. Read it fast and answer from memory.",
+    win: "Clear 10 of 13 pages." },
   { id: "deep-cut", name: "Deep Cut", rule: "album5", mode: "easy",
     tagline: "{need} songs from one album",
     free: false, cost: 1, album: null /* any single album */, need: 5, tapes: 1,
-    hint: false, blurb: "15s · suggestions · common words",
+    hint: false, extra: "common words",
     // Dark: the album is DEALT, not chosen. `randomAlbum` makes startChallenge pick a studio
     // album at run start and pin it to `album`, so the run can't be steered onto whichever
     // album happens to be going well — and it wants six, not five.
     // The copy is overridden too, unlike most dark sides: this card's wording states the
     // number out loud ("five"), so reusing it on a dark run would misstate the win condition.
     hard: { tagline: "{need} songs from the album you're dealt", need: 6, randomAlbum: true,
-      desc: "Guess six correct songs from one album, and the album is dealt to you.",
-      win: "Answer 6 correct songs from the album you were dealt." },
-    desc: "Guess five correct songs from the same album.",
-    win: "Answer 5 correct songs from one album." },
+      desc: "Six this time, and the album is dealt to you. Songs from any other album clear the page but don't count.",
+      win: "Name 6 songs from the dealt album in 13 pages." },
+    desc: "Get five right answers off one album. Any of the twelve will do, as long as all five come from the same one.",
+    win: "Name 5 songs from one album in 13 pages." },
   { id: "word-modifiers", name: "Word Games", rule: "wordfx", mode: "medium",
     free: false, cost: 1, target: 9, noTitle: false, tapes: 2,
     // `fxFrom` starts the ladder partway up (page 1 is already warped, no gentle opening) and
     // `fxRamp` climbs it twice as fast, so the run tops out at full nonsense by the halfway mark.
     hard: { dropdown: false, fxFrom: 2, fxRamp: 2,
-      blurb: "10s · no suggestions · all words · title words allowed",
-      desc: "The word is already warped on page one, and it falls apart twice as fast from there.",
-      win: "Score 9 / 13 through the worst of the distortion." },
-    blurb: "10s · suggestions · all words · title words allowed",
-    desc: "The word becomes more warped every round, can you still beat it when it becomes nonsense?",
-    win: "Score 9 / 13 through the distortion." },
+      desc: "The word is already warped on page one, and it falls apart twice as fast from there." },
+    desc: "The word gets more warped every few pages. Can you still read it once it's nonsense?",
+    win: "Clear 9 of 13 pages." },
   { id: "one-of-a-kind", name: "One Of A Kind", rule: "newsong", mode: "easy",
     tagline: "the named song in {guesses} guesses",
     free: false, cost: 1, guesses: 3, tapes: 1,
@@ -1578,70 +1581,63 @@ export const CHALLENGES = [
     // makes the record "found it on page four" — a thing to beat rather than a thing to sit out.
     // One guess, not three. The copy states the number out loud, so it has to move with it.
     hard: { tagline: "the named song in one guess", guesses: 1,
-      desc: "You're given one specific song you've never answered before. Answer it on a round where it fits the word, and the run ends the moment you do. You get ONE guess, so be sure before you commit.",
-      win: "Answer the named song first time, with a single guess. The earlier the page, the better." },
-    desc: "You're given one specific song you've never answered before. Answer it on a round where it fits the word, and the run ends the moment you do. You have three guesses, and getting it wrong costs you a guess.",
-    win: "Answer the named song before your 3 guesses run out. The earlier the page, the better." },
+      desc: "You're handed one song you've never answered. A page it fits is coming, so save it for then. Name it on a page it doesn't fit and the run is over.",
+      win: "Name that song with your 1 guess. The earlier the page, the better." },
+    desc: "You're handed one song you've never answered. A page it fits is coming, so save it for then. Name it on a page it doesn't fit and you lose a guess.",
+    win: "Name that song within 3 guesses. The earlier the page, the better." },
   { id: "choose-your-path", name: "Choose Your Path", rule: "path", mode: "medium",
     free: false, cost: 1, target: 9, forks: [4, 8], tapes: 1,
-    desc: "Pick perks at forks in the run that help you get ahead.",
-    win: "Score 9 / 13, your way." },
+    desc: "After pages 4 and 8 you pick one of two perks to keep: more time, a second go, a clue, or kinder words.",
+    win: "Clear 9 of 13 pages." },
   { id: "wildcard", name: "Wildcard", rule: "wildcard", mode: "medium",
     free: false, cost: 1, target: 9, noTitle: false, tapes: 2,
     // Dark: two sub-rules at once. `stack` is read by applyWildcardRound, which only offers
     // PAIRS whose intersection still has a valid answer, and never pairs two visual gimmicks
     // (one is instant, one is timed — stacking them would start the vanish behind the curtain).
     hard: { stack: 2,
-      blurb: "10s · suggestions · all words · two rules change every page",
-      desc: "Two rules are stacked on every page, and both change before the next one.",
-      win: "Score 9 / 13 with two rules stacked on every page." },
-    blurb: "10s · suggestions · all words · the rule changes every page",
-    desc: "The rule changes every round, so keep up.",
-    win: "Score 9 / 13 across shifting rules." },
+      desc: "Two of those rules at once on every page, and both change before the next one." },
+    desc: "Every page brings its own rule: only one album, only titles that start with a vowel, or a word that vanishes. Read it before you answer.",
+    win: "Clear 9 of 13 pages." },
   { id: "revolving-door", name: "Revolving Door", rule: "revolving", mode: "medium",
     free: false, cost: 1, target: 9, seconds: 20, rotateMs: 5000, noTitle: true, tapes: 1,
     hard: { seconds: 16, rotateMs: 2000,
-      blurb: "16s a page · suggestions · not in the title · the word swaps every 2s",
-      desc: "You get 16 seconds to answer, but the word swaps every 2 seconds. Answer whichever word is showing when you submit." },
-    blurb: "20s a page · suggestions · not in the title · the word swaps every 5s",
-    desc: "You get 20 seconds to answer, but the word swaps every 5 seconds. Answer whichever word is showing when you submit.",
-    win: "Score 9 / 13 while the word keeps revolving." },
+      desc: "The word swaps every 2 seconds now, and whatever you've typed still goes with it. Answer the word that's showing." },
+    desc: "The word swaps every 5 seconds, and whatever you've typed gets wiped with it. Answer the word that's showing.",
+    win: "Clear 9 of 13 pages." },
   { id: "shrinking-timer", name: "Shrinking Timer", rule: "accelerate", mode: "medium",
     free: false, cost: 1, target: 9, noTitle: true, pool: "easy", tapes: 2,
     accelFrom: 16, accelTo: 5,
     hard: { accelFrom: 12, accelTo: 3, pool: null,
-      blurb: "suggestions · not in the title · all words · the clock shrinks every page (12s → 3s)",
-      desc: "The timer shrinks each round, from 12 down to 3, and no word is off the table." },
-    blurb: "suggestions · not in the title · the clock shrinks every page (16s → 5s)",
-    desc: "The timer shrinks each round, from 16 down to 5.",
-    win: "Score 9 / 13 as the clock keeps shrinking." },
+      extra: null,
+      desc: "You start on 12 seconds this time and finish on 3, and the words get rarer." },
+    extra: "common words",
+    desc: "You get 16 seconds on page one, shrinking to 5 by the last.",
+    win: "Clear 9 of 13 pages." },
   { id: "title-in", name: "Title...?", rule: "titleHas", mode: "medium",
     free: false, cost: 1, target: 9, noTitle: false, dropdown: false, tapes: 2,
-    blurb: "10s · no suggestions · the word itself must be in the title",
     // Titles are judged strictly here whatever the notebook's stem setting says (see the
     // titleHas branch in refreshRound): "crazy" wants a title with "crazy" in it, not
     // "Crazier". The pool is built strictly to match, so every page still has an answer.
-    desc: "Flip the script, name a song where the TITLE contains the word itself.",
-    win: "Score 9 / 13, each answer's title holding the word." },
+    desc: "Flip the script: name a song with the word in its title, exactly as printed.",
+    win: "Clear 9 of 13 pages." },
   { id: "short-title", name: "Short n' Sweet", rule: "shorttitle", mode: "medium",
     free: false, cost: 1, target: 9, pool: "easy", noTitle: false, tapes: 1,
     // `maxTitleWords: 1` drops the two-word allowance. The word pool tightens with it, so a
     // page always has a one-word title available to win with.
     hard: { pool: null, dropdown: false, maxTitleWords: 1,
-      blurb: "10s · no suggestions · only one-word titles count",
-      desc: "One-word titles only now. Two words is one too many.",
-      win: "Score 9 / 13 using only one-word titles." },
-    blurb: "10s · suggestions · only one- or two-word titles count",
-    desc: "Only songs with one-word or two-word titles are allowed. Keep it short and sweet.",
-    win: "Score 9 / 13 using only short titles." },
+      extra: "all words",
+      desc: "One-word titles only now. Two words is one too many." },
+    extra: "common words",
+    desc: "Only songs with one- or two-word titles count. Keep it short and sweet.",
+    win: "Clear 9 of 13 pages." },
   { id: "lyric-lover", name: "Lyric Lover", rule: "verse", mode: "lyricist",
     tagline: "{target} lines word for word",
     free: false, cost: 1, target: 6, tapes: 3,
     hard: { target: 8,
-      desc: "Answer by typing the lyric line, and do it word-for-word eight times.",
-      win: "Recall 8 lines word-for-word (or better). Type the line exactly." },
-    desc: "Answer by typing the lyric line, and do it word-for-word six times.",
-    win: "Recall 6 lines word-for-word (or better). Type the line exactly." },
+      desc: "The same again, with two more lines to find. Part of a line still doesn't count.",
+      win: "Write 8 whole lines, word for word, in 13 pages." },
+    desc: "Answer with the lyric line instead of the title. Write the whole line: part of one clears the page but doesn't count here.",
+    win: "Write 6 whole lines, word for word, in 13 pages." },
   { id: "lyric-ink", name: "Long Story Long", rule: "ink", mode: "medium",
     tagline: "{ink} characters in 13 pages",
     free: false, cost: 1, ink: 1100, seconds: 20, noTitle: false, dropdown: true, tapes: 3,
@@ -1680,8 +1676,7 @@ export const CHALLENGES = [
     // are expected to move again once a full thirteen-page run has been measured.
     hard: { ink: 1500,
       desc: "More ink on the same clock. Titles still count, but long lyric passages are what will fill this page.",
-      win: "Write 1500 characters across 13 pages." },
-    blurb: "20s · suggestions · all words · title words allowed",
+      win: "Write 1500 characters in 13 pages. That's about 115 a page." },
     // Pencilled beside the goal on the card (renderChallengeDetail; *stars* mark the highlighter
     // swipe). The paragraph above is why: past recall, this run is a typing test, and a player
     // who knows the passage but types slowly loses it to the clock rather than to the lyric.
@@ -1689,8 +1684,8 @@ export const CHALLENGES = [
     // phone keyboard's mic and the OS's own dictation already type into the answer box, and the
     // ink count runs on normalized text, so dictation's stray capitals and commas cost nothing.
     aside: "Can't type that fast? Tap the mic on your keyboard and *say the line* instead.",
-    desc: "Write the lyric around the word: every character counts. A song title banks only its own length. Submit before time runs out or bank nothing.",
-    win: "Write 1100 characters across 13 pages." },
+    desc: "Write as much of the lyric around the word as you can, because every character counts. A song title only banks its own length. Run out of time and the page banks nothing.",
+    win: "Write 1100 characters in 13 pages. That's about 85 a page." },
   { id: "wrapped-chain", name: "Wrapped Like A Chain", rule: "chain", mode: "medium",
     tagline: "a chain of {target} songs",
     free: false, cost: 1, target: 6, noTitle: false, pool: "easy", tapes: 3,
@@ -1709,12 +1704,12 @@ export const CHALLENGES = [
     // still guarantees an extendable word every page, a guard a WIDER bucket makes more
     // reliable, not less. `noTitle` stays off for the reason it always was.
     hard: { target: 8, pool: null, seconds: 8,
-      blurb: "8s · suggestions · all words · each title starts with the last letter of the one before",
+      extra: null,
       desc: "The same chain on a shorter fuse. Eight seconds a link, every word in play, and two more links to make.",
-      win: "Build a chain of 8 linked songs." },
-    blurb: "10s · suggestions · each title starts with the last letter of the one before",
-    desc: "Link your song answers like a chain, each song title must begin with the last letter of your previous answer.",
-    win: "Build a chain of 6 linked songs." },
+      win: "Link 8 songs in 13 pages." },
+    extra: "common words",
+    desc: "Each title has to start with the last letter of the one before. A miss doesn't break the chain, you just carry on from the same letter.",
+    win: "Link 6 songs in 13 pages." },
   { id: "on-tour", name: "On Tour!", rule: "setlist", mode: "medium",
     free: false, cost: 1, target: 9, noTitle: false, tapes: 2,
     // Dark: roundAcceptsSong filters the dropdown to tonight's album, so the base run's
@@ -1744,12 +1739,10 @@ export const CHALLENGES = [
     //   step for a modest gain on top of a lever that already carries the dark side.
     studioOnly: true,
     hard: { dropdown: false, target: 10, seconds: 12,
-      blurb: "12s · no suggestions · you have to know the tracklists yourself",
       desc: "Same tour, no setlist in your hand. You have to know each album's songs yourself.",
-      win: "Score 10 / 13 playing each album on cue." },
-    blurb: "10s · suggestions · each page wants a song from that night's album",
-    desc: "You're going on tour! A setlist of the twelve studio albums, one per page, and your answer must come from that night's album.",
-    win: "Score 9 / 13 playing each album on cue." },
+      win: "Clear 10 of 13 pages." },
+    desc: "You're going on tour! Thirteen nights through the twelve studio albums, and every answer has to come from that night's album.",
+    win: "Clear 9 of 13 pages." },
   { id: "its-a-clock", name: "It's A Clock!", rule: "combo", mode: "medium",
     free: false, cost: 1, target: 9, noTitle: false, pool: "easy", tapes: 2,
     // The shared-clock economy. comboBonus IS the break-even pace: a correct answer refunds
@@ -1759,15 +1752,16 @@ export const CHALLENGES = [
     // costs 3-5s on its own, so removing them here would put break-even out of reach outright.
     comboStart: 20, comboBonus: 5, comboCap: 30,
     hard: { comboStart: 14, comboBonus: 3, comboCap: 20, pool: null,
-      blurb: "one shared clock, and less of it · every right answer winds it back up by less · all words" },
-    blurb: "one shared clock · every right answer winds it back up · run it dry and it's over",
-    desc: "Per-page timers. Who needs them? How about one shared clock that drains across the whole run. Every correct answer increases the timer, and the run ends when it hits zero.",
-    win: "Score 9 / 13 before the shared clock runs out." },
+      extra: "all words",
+      desc: "The shared clock starts on 14 seconds now, and a right answer only adds 3. Hit zero and it's over." },
+    extra: "common words",
+    desc: "Per-page timers. Who needs them? One 20-second clock runs through the whole game, and every right answer adds 5 seconds. Hit zero and it's over.",
+    win: "Clear 9 of 13 pages." },
   { id: "switch-up", name: "Switch-Up", rule: "switchup", mode: "medium",
     free: false, cost: 1, target: 9, seconds: 12, noTitle: false, tapes: 1,
-    blurb: "12s · each page wants EITHER a title OR a sung lyric line · it keeps switching",
-    desc: "Sometimes answer with a lyric line, sometimes answer with the song's title. It switches up randomly, so read the switch before you answer.",
-    win: "Score 9 / 13 as the answer type keeps switching." },
+    extra: "suggestions on title pages",
+    desc: "Some pages want the song's title, some want a sung lyric line. It switches at random, so read the page before you answer.",
+    win: "Clear 9 of 13 pages." },
   { id: "double-trouble", name: "Double Trouble", rule: "multi", mode: "medium",
     tagline: "{target} pages, {need} songs each",
     free: false, cost: 1, target: 8, need: 2, pool: "easy", seconds: 18, tapes: 2,
@@ -1784,12 +1778,12 @@ export const CHALLENGES = [
     // words; three is the next lever to pull if 9 still plays soft.
     hard: { tagline: "{target} pages, {need} songs each, rarer words", seconds: 15, pool: null,
       target: 9, minSongs: 4,
-      blurb: "15s · suggestions · rarer words · name TWO different songs each page · not in the title",
-      desc: "Rarer words, a tighter clock, and still two songs a page.",
-      win: "Clear 9 pages, naming two different songs each." },
-    blurb: "18s · suggestions · name TWO different songs each page · not in the title",
-    desc: "One song isn't enough! Answer two songs per word or fail the round.",
-    win: "Clear 8 pages, naming two different songs each." },
+      extra: null,
+      desc: "Still two songs a page, on rarer words and a tighter clock.",
+      win: "Clear 9 of 13 pages." },
+    extra: "common words",
+    desc: "One song isn't enough! Name two different songs for every word. One wrong song loses the page.",
+    win: "Clear 8 of 13 pages." },
   { id: "devils-path", name: "Devil's Path", rule: "devil", mode: "medium",
     tagline: "{target} of 13 to win",
     free: false, cost: 1, target: 9, forks: [4, 8], tapes: 2,
@@ -1799,34 +1793,29 @@ export const CHALLENGES = [
     // titles blind in 3s) makes the run unwinnable by draw rather than by play. The cap
     // is live for BASE Devil's Path too, which is why base can no longer draw crunch+drain.
     hard: { forks: [3, 6, 9, 12],
-      blurb: "10s · suggestions · at pages 3, 6, 9 & 12 you must take the lesser of two curses" },
-    blurb: "10s · suggestions · at pages 4 & 8 you must take the lesser of two curses",
-    desc: "Choose Your Path's alter-ego. Pick curses at forks in the run, try taking the lesser of two evils. You will be haunted by your choices for the rest of the run.",
-    win: "Score 9 / 13 despite the curses you take." },
+      desc: "Twice as many curses. After pages 3, 6, 9, and 12 you have to take one of two, and they all haunt you to the end." },
+    desc: "Choose Your Path's alter ego. After pages 4 and 8 you're offered two curses and have to take one. It haunts you for the rest of the run.",
+    win: "Clear 9 of 13 pages." },
   { id: "ready-for-it", name: "…Ready For It???", rule: "flashwarp", mode: "medium",
     mastery: 6, target: 9, revealMs: 1200, noTitle: true, tapes: 4,
-    blurb: "the word flashes warped, then it's gone",
-    desc: "The word is scrambled and vanishes QUICKLY. Good luck reading it warped and answering from memory!",
-    win: "Score 9 / 13 on warped, vanishing words." },
+    desc: "The word comes up scrambled and it's gone in about a second. Read it warped, then answer from memory.",
+    win: "Clear 9 of 13 pages." },
   { id: "home-invasion", name: "Home Invasion", rule: "spite", mode: "medium",
     mastery: 6, target: 9, seconds: 10, penalty: 3, tapes: 4,
-    blurb: "10s a page · every wrong answer cuts 3s off the clock, permanently",
-    desc: "You start with a 10 second timer, but every wrong answer is a home invasion that steals 3 seconds from the timer. Four wrong answers ends the run.",
-    win: "Score 9 / 13 before the clock runs dry." },
+    desc: "You start with 10 seconds a page. Every miss is a home invasion that steals 3 of them for good, so the fourth one ends the run.",
+    win: "Clear 9 of 13 pages." },
   // `mode` is a DIFFICULTY (a MODES key), never a gameType. This entry once said "infinite",
   // which is not one: the run fell back to Normal while the card read every lever as off and
   // promised no suggestions, no clock and the word allowed in the title.
   { id: "thirty-one", name: "Thirty-One", rule: "survive", mode: "medium",
     tagline: "clear page {target}",
     mastery: 6, target: 31, tapes: 4,
-    blurb: "Normal's rules on one life · clear round 31",
-    desc: "Normal's rules, ten seconds a page with the word never in the title, but there is only one life. One miss and it's over, and you have to clear round 31.",
-    win: "Clear round 31 in a single unbroken run." },
+    desc: "Normal's rules, but you only get one life. One miss and it's over.",
+    win: "Clear 31 rounds in a row." },
   { id: "smallest-song", name: "The Smallest Song", rule: "tiny", mode: "medium",
     mastery: 6, target: 9, tapes: 4,
-    blurb: "the word is tiny, tilted, and never quite where you look",
-    desc: "The word shrinks to almost nothing, good luck finding it when it's slanted off-axis and drifting somewhere on the page.",
-    win: "Score 9 / 13 hunting the tiny word." },
+    desc: "The word shrinks to almost nothing, tilts, and drifts around the page. Good luck finding it.",
+    win: "Clear 9 of 13 pages." },
   // ---- Tier C minigames (own input / lose-state). ----
   { id: "impostor", name: "Impostor", rule: "impostor", mode: "medium",
     tagline: "{target} real words, every fake flagged",
@@ -1838,12 +1827,10 @@ export const CHALLENGES = [
     // flags never count toward it, so the base leaves three of its nine real pages spare and
     // the dark side one of its eight. Inheriting 6 would hand the dark side a second one.
     hard: { seconds: 10, impostorCount: 5, impostorHardWords: true, target: 7,
-      win: "Survive the run: flag every impostor and answer 7 real words.",
-      blurb: "more fakes, harder to spot · flag the impostors, answer the real ones",
-      desc: "Same game, tightened: MORE of the pages are impostors now, and the fakes are the kind of word you could swear you've heard her sing. Flag every impostor and answer the real ones. One wrong call still ends the run." },
-    blurb: "some words are fakes · flag the impostors, answer the real ones",
-    desc: "Most pages will show a real word that appears in lyrics, but some are IMPOSTORS that don't appear in any real Taylor songs. Flag the impostors and answer the real ones, but don't flag a real word or fail to flag an impostor because you'll instantly lose.",
-    win: "Survive the run: flag every impostor and answer 6 real words." },
+      win: "Catch every impostor and answer 7 real words.",
+      desc: "More impostors, less time, and the fakes are words you could swear you've heard her sing. One wrong flag or one missed impostor still ends the run." },
+    desc: "Some of these words are impostors no Taylor song sings. Flag those and answer the rest. A wrong flag or a missed impostor ends the run. A wrong song only costs the page.",
+    win: "Catch every impostor and answer 6 real words." },
   { id: "sea-of-songs", name: "Sea of Songs", rule: "sea", mode: "medium",
     free: false, cost: 1, target: 9, seconds: 10, noTitle: false, tapes: 3,
     // Dark: fewer needles AND less time. `seaMinValid`/`seaMaxValid` (read through
@@ -1856,12 +1843,10 @@ export const CHALLENGES = [
     //   vs "Starlight") is a word-perception gotcha, a design lane we deliberately avoid. So the
     //   dark side leans on the honest, plentiful squeeze instead of a trap that can't fire.
     hard: { seconds: 7, seaMinValid: 1, seaMaxValid: 2,
-      blurb: "7s · no typing · a wide sea, as little as ONE right song · tap its title",
-      desc: "The same sea of titles, but far fewer of them are right (sometimes only one), and you have less time to find it. Tap a title whose lyrics hold the word.",
-      win: "Score 9 / 13 fishing the one right song from the sea." },
-    blurb: "10s · no typing · a sea of titles · tap one whose lyrics hold the word",
-    desc: "No typing this time. Instead, each page shows a sea of song titles, click one whose lyrics contain the word. There are multiple correct answers, but most are decoys.",
-    win: "Score 9 / 13 fishing the right song out of the sea." },
+      desc: "The same sea of titles, but only one or two of them are right now, and you have less time to find them." },
+    extra: "no typing",
+    desc: "Sixteen song titles on every page. Tap one whose lyrics hold the word. Two to four of them do, the rest are decoys, and one wrong tap loses the page.",
+    win: "Clear 9 of 13 pages." },
   { id: "common-thread", name: "Common Thread", rule: "common", mode: "medium",
     free: false, cost: 1, target: 9, seconds: 3.5, noTitle: false, dropdown: false, tapes: 2,
     // Dark: a fourth line AND a tighter thread. `commonLines` (read through commonLinesNow) shows
@@ -1871,12 +1856,9 @@ export const CHALLENGES = [
     // 2.5s. Both are fair: the intended word is always accepted, and any genuine thread still
     // counts, so a rare page that can't reach a unique thread doesn't reject a legitimate answer.
     hard: { seconds: 2.5, commonLines: 4, commonMaxAccept: 1,
-      blurb: "2.5s · four lines now, and only one word threads them all",
-      desc: "Throw everything you know about this game out the window. Four lyrics from four different songs, and one word runs through every one of them, and nothing else will do. Can you find it in 2.5 seconds?",
-      win: "Score 9 / 13 finding the one thread through four lines." },
-    blurb: "3.5s · the game flips: three lines, one word runs through all of them",
-    desc: "Throw everything you know about this game out the window. This time you are shown three lyrics from three different songs and you need to type the word they all share. Can you do it in 3.5 seconds?",
-    win: "Score 9 / 13 finding the thread." },
+      desc: "Four lines from four songs now, and one word runs through every one of them. You get 2.5 seconds to type it." },
+    desc: "Throw everything you know about this game out the window. Three lines from three songs, and you type the one word they all share. You get 3.5 seconds.",
+    win: "Clear 9 of 13 pages." },
   // ---- Knowledge-flex batch. tapes:0 (unrated) until they've been played enough to
   //      rate honestly; seals are placeholders pending real motifs. ----
   { id: "odd-one-out", name: "Odd One Out", rule: "oddone", mode: "medium",
@@ -1888,12 +1870,10 @@ export const CHALLENGES = [
     // collapse back to a four-tile page. All three copy sites state the count, so all three
     // move with it.
     hard: { seconds: 8, tiles: 6,
-      blurb: "8s · no typing · six songs, five hold the word · tap the one that doesn't",
-      desc: "Six songs now, and the word hides in the lyrics of five of them. Only one never sings it, and you have less time to find it.",
-      win: "Score 9 / 13 spotting the odd one out of six." },
-    blurb: "12s · no typing · four songs, three hold the word · tap the one that doesn't",
+      desc: "Six songs now, and the word hides in the lyrics of five of them. Only one never sings it, and you have less time to find it." },
+    extra: "no typing",
     desc: "Four songs, and the word hides in the lyrics of three of them. Tap the odd one out, the only song that never sings it.",
-    win: "Score 9 / 13 spotting the odd one out." },
+    win: "Clear 9 of 13 pages." },
   { id: "whose-line", name: "Whose Line?", rule: "whoseline", mode: "medium",
     free: false, cost: 1, target: 10, seconds: 5, noTitle: false, dropdown: false, tapes: 1,
     // Dark: a thinner line AND a shorter clock. `hardLines` drops the song's hook (any line it
@@ -1905,12 +1885,11 @@ export const CHALLENGES = [
     // faster; playtesting said otherwise on both sides, so the base moved to five and the dark
     // side to three, where reading speed is deliberately part of what's being tested.
     hard: { hardLines: true, minWords: 4, seconds: 3, target: 11,
-      blurb: "3s · no typing · one thin line, never the chorus · name the song",
-      desc: "No prompt word, and no chorus to lean on. You get one short line from deep in the lyric, four songs, and three seconds to know whose line it is.",
-      win: "Score 11 / 13 placing lines with nothing to lean on." },
-    blurb: "5s · no typing · one lyric line · name the song it came from",
+      desc: "Still no prompt word, and no chorus to lean on. One short line, four titles, three seconds.",
+      win: "Clear 11 of 13 pages." },
+    extra: "no typing",
     desc: "No prompt word at all. You get a single line of lyric and four songs, five seconds to place it, and no second guesses.",
-    win: "Score 10 / 13 placing the line." },
+    win: "Clear 10 of 13 pages." },
   { id: "both-of-us", name: "Both Of Us", rule: "bothwords", mode: "medium",
     free: false, cost: 1, target: 9, seconds: 20, noTitle: false, pool: "easy", tapes: 2,
     // `bothMinSongs` is the winnability floor: a pair is only served if at least this many
@@ -1929,12 +1908,10 @@ export const CHALLENGES = [
     // genuinely are unfindable and still win on the ones you can read. The bar moves; the page
     // itself is untouched, because the page was never the problem.
     hard: { seconds: 15, words: 3, bothMinSongs: 1, pool: null, target: 6,
-      blurb: "15s · suggestions · THREE words · one song has to hold every one",
       desc: "A third word joins the page and the words get rarer. One song still has to hold all of them, and there may only be one that does.",
-      win: "Score 6 / 13 naming songs that hold all three words." },
-    blurb: "20s · suggestions · two words · name one song whose lyrics hold both",
-    desc: "Two words on the page instead of one. Name a single song whose lyrics hold both of them, because half doesn't count.",
-    win: "Score 9 / 13 naming songs that hold both words." },
+      win: "Clear 6 of 13 pages." },
+    desc: "Two words on the page instead of one. Name a single song whose lyrics hold both of them. Half doesn't count.",
+    win: "Clear 9 of 13 pages." },
   { id: "name-three", name: "Name Three", rule: "multi", mode: "medium",
     tagline: "{target} pages, {need} songs each",
     free: false, cost: 1, target: 8, need: 3, seconds: 30, noTitle: false, tapes: 3,
@@ -1960,12 +1937,12 @@ export const CHALLENGES = [
     // a fourth song is already the whole difficulty, and taking seconds away on top would make
     // it a typing race instead.
     hard: { need: 4, target: 5, noTitle: true, minSongs: 12,
-      blurb: "30s · suggestions · FOUR different songs a page · never in the title · a wrong song costs 5s",
-      desc: "Four songs for one word, on the same clock. The word must be sung in each song; titles no longer count.",
-      win: "Clear 5 pages, naming four different songs each." },
-    blurb: "30s · suggestions · name THREE different songs a page · a wrong song costs 5s",
-    desc: "Three songs for one word. Titles count here; a wrong song costs time rather than the page.",
-    win: "Clear 8 pages, naming three different songs each." },
+      extra: null,
+      desc: "Four different songs for every word now, and none of them with the word in its title.",
+      win: "Clear 5 of 13 pages." },
+    extra: "title songs have to be typed out",
+    desc: "Name three different songs for every word. A wrong song costs 5 seconds, not the page.",
+    win: "Clear 8 of 13 pages." },
   // ---- Risk batch. Four challenges over one shared bead economy: answering is ordinary,
   //      the difficulty is the DECISION you make around each answer. The currency is beads
   //      (`score`, the correct-answer count), so `challengeWinCheck`'s score >= target keeps
@@ -1998,12 +1975,10 @@ export const CHALLENGES = [
     // (4+4+5 = 35) — a pot of 10 or 15 exposed to a single miss, which is the decision the
     // challenge is actually for. Base + 10.
     hard: { target: 30, pressMinRide: 3,
-      blurb: "12s · suggestions · you cannot bank until three deep",
-      desc: "Every correct answer drops beads into a pot, and each one you ride is worth more than the last. But the pot is locked until it is three pages deep, so there is no cashing out early and one miss inside that window wipes the lot.",
-      win: "Bank 30 beads across the run." },
-    blurb: "12s · suggestions · bank the pot or ride on, a miss wipes it",
-    desc: "Every correct answer drops beads into a pot, and each one you ride is worth more than the last. Bank the pot whenever you like, but one miss wipes everything you haven't banked. Whatever is still riding when the 13 pages run out is yours.",
-    win: "Bank 20 beads across the run." },
+      desc: "The same pot, but you can't bank it until it's three pages deep, and one miss still wipes it. Whatever's in the pot after page 13 is yours.",
+      win: "Bank 30 beads in 13 pages." },
+    desc: "Right answers fill a pot: 1 bead, then 2, then 3, and so on. Bank it whenever you like and start again. One miss wipes it. Whatever's in the pot after page 13 is yours.",
+    win: "Bank 20 beads in 13 pages." },
   { id: "confidence-wager", name: "Confidence Wager", rule: "wager", mode: "medium",
     tagline: "finish on {target} beads",
     free: false, cost: 1, target: 26, seconds: 12, noTitle: false, maxStake: 3, startBeads: 3, tapes: 2,
@@ -2035,14 +2010,14 @@ export const CHALLENGES = [
     // page, 30 fell to ten right with the misses last; 36 wants eleven (ten stops on 35).
     // Misses first need fewer, nine, because losses stop at an empty bankroll. Base + 10.
     hard: { startBeads: 1, maxStake: 4, target: 36, wagerTeaseSelf: true,
-      blurb: "12s · suggestions · one bead to start · stake up to four, on nothing but your own record",
-      desc: "Only your record to guide the bet this time. A hit returns double plus one bead; a miss loses the stake.",
-      win: "Finish the run on 36 beads.",
+      extra: "start with 1 bead, stake up to 4",
+      desc: "Only your own record to go by this time. Right, you win your stake plus a bead. Wrong, you lose it.",
+      win: "Finish on 36 beads after 13 pages.",
       thinAside: "This one rewards a *long memory*. With a thin notebook, you'll be betting blind." },
     thinAside: "This one rewards a *long memory*. With a thin notebook, you'll mostly be betting on rarity alone.",
-    blurb: "12s · suggestions · stake beads on a word you haven't seen yet",
-    desc: "Stake up to three beads on a face-down word, guided by its rarity and your record. A hit returns double plus a bead; a miss loses the stake.",
-    win: "Finish the run on 26 beads." },
+    extra: "start with 3 beads, stake up to 3",
+    desc: "Bet on a word before you see it, going by how rare it is and your record with it. Right, you win your stake plus a bead. Wrong, you lose it.",
+    win: "Finish on 26 beads after 13 pages." },
   /* SHELVED (2026-07-28, second time) — Double Or Nothing is off the roster because it and Press
      Your Luck have converged into one challenge. They share the pot, the bank-or-ride offer, the
      wipe on a miss, 13 pages and a target of 20, and differ only in whether the pot escalates by
@@ -2086,11 +2061,9 @@ export const CHALLENGES = [
     // and pays three seconds for them. 15s -> 12s is the only pressure on the answer itself, small
     // enough to leave the survival curve intact.
     hard: { tokens: 2, seconds: 12,
-      blurb: "12s · sudden death · two shields · survive all thirteen pages",
-      desc: "One miss ends the run. Two shields this time, three seconds less on the clock, and nothing else between you and the end of it.",
-      win: "Survive all 13 pages." },
-    blurb: "15s · sudden death · three shields · survive all thirteen pages",
-    desc: "One miss ends the run. You start with three shields and may spend one before you answer: a shield takes that page's miss for you, and nothing else will. Spend them and they are gone.",
+      desc: "One unshielded miss still ends the run. You only get two shields this time, and three seconds less on every page." },
+    extra: "common words",
+    desc: "One miss ends the run, unless you shielded that page first. You have three shields, and you spend one before you answer, so it's gone even if you get the page right.",
     win: "Survive all 13 pages." },
   // Named for the opening track of folklore, and for the rule: one song, and no second choice.
   // The words are ONE_SONG_WORDS, never a rarity pool, so `pool` is not a lever here. Twenty
@@ -2105,12 +2078,9 @@ export const CHALLENGES = [
     // Dark: the same words, because there is no rarer page than one song. What goes is the list,
     // which was catching a title half remembered, and with it most of the thinking time.
     hard: { seconds: 12, dropdown: false,
-      blurb: "12s · no suggestions · words only one song sings",
-      desc: "Every word is still sung in just one song. Now you have twelve seconds and no suggestions, so the title has to come from you.",
-      win: "Score 7 / 13 with no suggestions to help." },
-    blurb: "20s · suggestions · words only one song sings",
+      desc: "Every word is still sung in just one song. Now you have twelve seconds and no suggestions, so the title has to come from you." },
     desc: "Every word in this run is sung in just one song. There's one right answer a page, so name it.",
-    win: "Score 7 / 13 naming the only song." },
+    win: "Clear 7 of 13 pages." },
 ];
 /* Both Of Us — the multi-word page. BOTH_WORDS prompt words are drawn per page (the dark side
    carries a wider `words`), and a set is only served once at least BOTH_MIN_SONGS songs hold
@@ -2727,7 +2697,7 @@ export const MASTERY_REWARDS = [
   { level: 5,  id: "trinket-pick",      kind: "trinket", name: "Pick trinket",      desc: "A guitar pick, for the stage.",  payload: { trinket: "pick" } },
   { level: 5,  id: "trinket-coupe",     kind: "trinket", name: "Champagne trinket", desc: "A champagne coupe, for a toast.", payload: { trinket: "coupe" } },
   { level: 5,  id: "trinket-snake",     kind: "trinket", name: "Snake trinket",     desc: "A reputation serpent.",          payload: { trinket: "snake" } },
-  { level: 6,  id: "hardmode-unlock", kind: "unlock", name: "Super-hard challenges", icon: "swords",  desc: "Unlocks a tier of brutal new challenges in Challenges mode." },
+  { level: 6,  id: "hardmode-unlock", kind: "unlock", name: "Brutal challenges", icon: "swords",  desc: "Unlocks the brutal tape, the four hardest challenges in Challenges mode." },
   // Start-writing button finishes — a set unlocked together at level 8. Each restyles the
   // home-screen hero CTA (CSS .play-cta[data-startbtn="…"], set on the button itself so the
   // reward board can preview them all side by side). Persists in settings.masteryButton,
@@ -5935,7 +5905,7 @@ export const GLOSSARY = [
   { term: "charm", slug: "charm", seen: "always", also: ["sticker", "trinket"],
     defn: "An achievement. Charms are for performance, doing something well or doing something hard, and they're kept on the charms page, not on the bracelet." },
   { term: "dark side", slug: "dark-side", seen: "challengeDefeated", also: ["challenge"],
-    defn: "A harder second version of a challenge, opened by defeating the ordinary one. It keeps its own separate record, so beating the dark side never overwrites the run that opened it." },
+    defn: "A harder version of the same challenge. Beat the ordinary one to open it. Its scores are kept separately." },
   { term: "era", slug: "era", seen: "always", also: ["ink"],
     defn: "An album, worn as colour and mood. Eras tint the desk during a run; they never show album art." },
   { term: "guest", slug: "guest", seen: "always", also: ["run"],
@@ -5973,15 +5943,15 @@ export const GLOSSARY = [
   { term: "take", slug: "take", seen: "always", also: ["run"],
     defn: "One finished run, as the records page writes it down. Every take is numbered from your very first, and the one that still holds a record is circled in red." },
   { term: "tape", slug: "tape", seen: "always", also: ["challenge"],
-    defn: "How hard a challenge is, from one tape to four. A challenge that hasn't been rated yet shows a single faded tape." },
+    defn: "How hard a challenge is. The four tapes on the challenges page run from easy to brutal, and each card wears one to four. A tape with its two tabs snapped off has been won clean." },
   { term: "token", slug: "token", seen: "always", also: ["challenge"],
-    defn: "What unlocks a challenge. You start with one, and beating a challenge for the first time mints another. A challenge you've played seven times without beating can be handed back for its token." },
+    defn: "What unlocks a challenge. You start with one and earn another each time you beat a new challenge. If you finish seven runs of one you unlocked and still can't beat it, you can hand it back for its token." },
   { term: "trinket", slug: "trinket", seen: "always", also: ["bracelet", "charm"],
     defn: "The little dangle hung from the bead of every page you name. It starts out as a star, Mastery lets you pick another, and a few pages earn a special one of their own." },
   { term: "verse bonus", slug: "verse-bonus", seen: "always", also: ["page", "run"],
     defn: "Extra points for answering with the lyric line instead of the title. The more of the line you write, the bigger it is. It's counted on its own, never in your score, and keeps its own best on the records page." },
   { term: "wax seal", slug: "wax-seal", seen: "always", also: ["challenge"],
-    defn: "The wax pressed onto each challenge card. Its colour and its stamp tell you how you've done on that challenge, so you can read the whole shelf at a glance." },
+    defn: "The wax pressed onto each challenge card. Faded is still locked, red is still to beat, grey with a red edge is beaten, and violet means its dark side is beaten too. Black with a gold rim is won clean: its hardest side, without missing a page." },
 ];
 
 /* ---------- The graveyard ----------

@@ -213,18 +213,3 @@ test("every song a Name Three page took reaches the catalogue tally", () => {
   assert.equal(folded.filter((r) => r.word === "love").length, 1);
 });
 
-test("a challenge with no blurb of its own still briefs the terms of the mode it borrows", () => {
-  const MODES = {
-    medium: { blurb: "10s · suggestions · all words · not in the title" },
-    lyricist: { blurb: "20s · type a lyric line, not the title" },
-  };
-  const ctx = vm.createContext({ MODES, escapeHtml, BRIEF_CLOCK: /^\d+(?:\.\d+)?s\b/, briefWas: () => "" });
-  vm.runInContext(`${source("challengeMode")}\n${source("briefTermsHTML")}`, ctx);
-  const vanishing = { id: "vanishing-word", rule: "vanishing", mode: "medium" };
-  assert.match(vm.runInContext("briefTermsHTML", ctx)(vanishing, null, 1), /<li>10s<\/li>/);
-  const lyric = { id: "lyric-lover", rule: "verse", mode: "lyricist", target: 8 };
-  assert.match(vm.runInContext("briefTermsHTML", ctx)(lyric, { ...lyric, target: 6 }, 1), /<li>20s<\/li>/);
-  // A card with its own blurb is untouched.
-  const own = { mode: "medium", blurb: "16s a page · suggestions" };
-  assert.match(vm.runInContext("briefTermsHTML", ctx)(own, null, 1), /16s a page/);
-});

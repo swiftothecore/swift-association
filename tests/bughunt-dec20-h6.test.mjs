@@ -93,7 +93,7 @@ test("Home Turf's two panels hand keyboard focus to each other", () => {
 test("the dark chain does not promise to leave out the words it deals", () => {
   const dark = CHALLENGE_BY_ID["wrapped-chain"].hard;
   assert.equal(dark.pool, null);                     // Normal's pool, which holds every one of Easy's
-  assert.match(dark.blurb, /all words/);
+  assert.equal(dark.extra, null);                    // so the base card's "common words" is not carried over
   assert.doesNotMatch(dark.desc, /no easy words/);
 });
 
@@ -102,7 +102,7 @@ test("Thirty-One asks for what it is judged on: round 31 cleared, not reached", 
   // Missing on round 31 is reaching it, and the judge calls that a loss.
   const env = { round: 31, lives: 0, score: 30 };
   assert.equal(lift(APP, "challengeWinCheck", env).challengeWinCheck(c), false);
-  for (const words of [c.tagline, c.blurb, c.desc, c.win]) assert.doesNotMatch(words, /reach/i);
+  for (const words of [c.tagline, c.desc, c.win]) assert.doesNotMatch(words, /reach/i);
 });
 
 /* ---------- Settings over a finished run ---------- */

@@ -4528,6 +4528,7 @@
     text-transform: uppercase; color: var(--ink); line-height: 1.2;
   }
   .mx-tally-note { font-family: var(--hand); font-size: calc(18px + var(--text-size-adjust)); line-height: 1.05; color: var(--ink-soft); }
+  .mx-tally-note > span { display: inline-block; }   /* breaks at the dot, never between a count and its words */
   /* lifted at night, as the pinned tape's shell is, so the plate keeps an edge on the dark sheet */
   :root[data-theme="dark"] .mx-ctr { --tc: #6c6358; --edge: #14110d; --lab: #e2d7bd; }
 
@@ -4540,7 +4541,10 @@
      turned their plastic a different colour from the open one's. */
   .mx-shelf {
     display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 16px;
-    padding: 12px 6px 0; margin: 0 0 6px;
+    /* A pinned tape makes five, and five across are each a little shorter than four, which used to pull
+       the whole page up under the pointer that had just pinned. The top padding gives back exactly
+       that height (a tape is 98 tall for 150 wide), so the shelf is one height at any count. */
+    padding: calc(12px + 0.6533 * (0.25 - 1 / var(--n)) * (100% + 4px)) 6px 0; margin: 0 0 6px;
   }
   .mx-tape {
     --tc: #2b2722; --lab: #f4ecd8; --edge: #2b2722;
@@ -4566,7 +4570,6 @@
   .mx-tape--pin { --tc: #e6dcc4; }
 
   .mx-cass { display: block; width: 100%; height: auto; overflow: visible; }
-  .mx-cass text { font-family: var(--hand); }
   .mx-shell { fill: var(--tc); stroke: var(--edge); stroke-width: 1.7; }
   /* the screws and the foot: the shell's own plastic taken toward the ink, the same amount on every tier */
   .mx-deep { fill: color-mix(in srgb, var(--tc) 72%, var(--edge)); stroke: var(--edge); stroke-width: 1.1; stroke-linejoin: round; }
@@ -4574,9 +4577,9 @@
   .mx-hole { fill: var(--edge); }
   .mx-label { fill: var(--lab); stroke: var(--edge); stroke-width: 1.2; }
   .mx-rule { fill: none; stroke: #cfc3a6; stroke-width: 1; }
-  .mx-word { font-size: 24px; font-weight: 700; fill: #2b2722; }
+  .mx-word { font-family: var(--hand); font-size: 24px; font-weight: 700; fill: #2b2722; }
   /* the count is information, so it is printed, not written */
-  .mx-num { font-family: var(--type); font-size: 17px; font-weight: 700; letter-spacing: 0.3px; fill: #2b2722; }
+  .mx-num { font-family: var(--type); font-size: 15px; font-weight: 700; letter-spacing: 0.3px; fill: #2b2722; }
   .mx-of { font-weight: 400; fill: #675f50; }
   .mx-win { fill: #2b2722; }
   .mx-pack { fill: #97714f; }
@@ -4669,6 +4672,11 @@
     grid-column: 2; min-width: 0; padding: 5px 0; border: none; background: transparent;
     text-align: left; font: inherit; color: inherit; cursor: pointer;
   }
+  /* the whole row takes the press, its number and its mark included: the row lights up as one, and a
+     click on the number did nothing. The pin sits above this. Held still under a press, because a
+     transform would make the button the box this is measured from and shrink it to the name. */
+  .mx-track-select::before { content: ""; position: absolute; inset: 0; }
+  .mx-track-select:active { transform: none; }
   .mx-track-select:focus-visible { outline: 1px dashed var(--blue-pencil); outline-offset: 2px; border-radius: 2px; }
   .mx-track-name {
     display: block; font-family: var(--hand); font-weight: 700; font-size: calc(20px + var(--text-size-adjust));
@@ -4680,7 +4688,7 @@
   :root[data-theme="dark"] .mx-track.selected .mx-track-name { color: #74abe1; }
   .mx-track.is-locked .mx-track-name { color: var(--ink-soft); }
   .mx-track.is-locked .mx-track-no { color: color-mix(in srgb, var(--ink-soft) 82%, transparent); }
-  .mx-track.is-locked .mx-track-mark { color: #c4bca9; }
+  .mx-track.is-locked .mx-track-mark { color: var(--ink-soft); }
   /* the pinned mix numbers its tracks with their own tier's tape */
   .mx-track-no .chall-tapes { display: flex; }
   .mx-track-no .tape-glyph { width: 17px; height: 11px; }
@@ -4694,9 +4702,8 @@
   /* pinned, said beside the name; on touch the pin button says it instead (below) */
   .mx-track-pinned { display: inline-block; margin-left: 6px; color: var(--blue-pencil); vertical-align: 0.05em; }
   .mx-track-pinned .chall-pin-svg { display: block; width: 14px; height: 14px; }
-  :root[data-theme="dark"] .mx-track.is-locked .mx-track-no,
-  :root[data-theme="dark"] .mx-track.is-locked .mx-track-mark { color: #8b8270; }
-  .mx-track-mark { grid-column: 3; grid-row: 1; display: flex; justify-content: center; }
+  :root[data-theme="dark"] .mx-track.is-locked .mx-track-no { color: #8b8270; }
+  .mx-track-mark { grid-column: 3; grid-row: 1; display: flex; justify-content: center; pointer-events: none; }
   /* The progress mark owns the quiet state. Hover gives its square to a pin, keeping the list
      to one deliberate action at a time; keyboard focus reveals the pin only when the pin itself
      is reached, so selecting a track does not leave the icon showing. */
@@ -4707,7 +4714,8 @@
     transform: rotate(2deg) scale(0.76); transition: transform 0.12s, background 0.12s;
   }
   .mx-track:has(.mx-track-pin:focus-visible) .mx-track-mark { opacity: 0; }
-  @media (hover: hover) { .mx-track:hover .mx-track-mark { opacity: 0; } }
+  /* only where there is a pin to take the square: a locked row's padlock used to vanish for nothing */
+  @media (hover: hover) { .mx-track:has(.mx-track-pin):hover .mx-track-mark { opacity: 0; } }
   .mx-track-pin:focus-visible { opacity: 1; transform: rotate(2deg) scale(1); }
   @media (hover: hover) { .mx-track:hover .mx-track-pin { opacity: 1; transform: rotate(2deg) scale(1); } }
   .mx-track-pin:focus-visible { color: #1f3a52; background: #e7eef3; border-style: solid; outline: none; }
@@ -4715,30 +4723,38 @@
   /* Pinned is a pressed pin in blue pencil. The red cross only arrives under the pointer, as the
      thing a click will do: left standing beside the status marks it read as a failed track. */
   .mx-track-pin.is-pinned { color: #f4ecd8; background: var(--blue-pencil); border-color: var(--blue-pencil); border-style: solid; }
-  .mx-track-pin.is-pinned:focus-visible { color: #9b2f35; background: #f4d9d8; border-color: #b64a4f; }
-  @media (hover: hover) { .mx-track-pin.is-pinned:hover { color: #9b2f35; background: #f4d9d8; border-color: #b64a4f; } }
-  .mx-track-pin.is-pinned:focus-visible .chall-pin-svg { display: none; }
-  @media (hover: hover) { .mx-track-pin.is-pinned:hover .chall-pin-svg { display: none; } }
-  .mx-track-pin.is-pinned:focus-visible .chall-unpin-svg { display: block; }
-  @media (hover: hover) { .mx-track-pin.is-pinned:hover .chall-unpin-svg { display: block; } }
-  .mx-track-pin:disabled { color: #aaa18f; background: rgba(245,239,225,0.76); border-color: #c9c0ad; cursor: default; }
+  /* A pin that has only just gone in (.just-pinned) keeps its blue until the pointer leaves the row. */
+  .mx-track-pin.is-pinned:not(.just-pinned):focus-visible { color: #9b2f35; background: #f4d9d8; border-color: #b64a4f; }
+  @media (hover: hover) { .mx-track-pin.is-pinned:not(.just-pinned):hover { color: #9b2f35; background: #f4d9d8; border-color: #b64a4f; } }
+  .mx-track-pin.just-pinned:focus-visible { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--blue-pencil); }
+  .mx-track-pin.is-pinned:not(.just-pinned):focus-visible .chall-pin-svg { display: none; }
+  @media (hover: hover) { .mx-track-pin.is-pinned:not(.just-pinned):hover .chall-pin-svg { display: none; } }
+  .mx-track-pin.is-pinned:not(.just-pinned):focus-visible .chall-unpin-svg { display: block; }
+  @media (hover: hover) { .mx-track-pin.is-pinned:not(.just-pinned):hover .chall-unpin-svg { display: block; } }
+  /* three are in: greyed, but it still takes the press, to say so */
+  .mx-track-pin[aria-disabled="true"] { color: #aaa18f; background: rgba(245,239,225,0.76); border-color: #c9c0ad; }
   :root[data-theme="dark"] .mx-track-pin { color: var(--blue-pencil); background: var(--paper); border-color: color-mix(in srgb, var(--blue-pencil) 60%, transparent); }
   :root[data-theme="dark"] .mx-track-pin:focus-visible { color: #cfe0ef; background: #2c3c4c; }
   @media (hover: hover) { :root[data-theme="dark"] .mx-track-pin:hover { color: #cfe0ef; background: #2c3c4c; } }
   :root[data-theme="dark"] .mx-track-pin.is-pinned { color: #1c1a17; background: var(--blue-pencil); border-color: var(--blue-pencil); }
-  :root[data-theme="dark"] .mx-track-pin.is-pinned:focus-visible { color: #f0b3b0; background: #4a2626; border-color: #b0605c; }
-  @media (hover: hover) { :root[data-theme="dark"] .mx-track-pin.is-pinned:hover { color: #f0b3b0; background: #4a2626; border-color: #b0605c; } }
-  :root[data-theme="dark"] .mx-track-pin:disabled { color: #6f6656; background: var(--paper); border-color: #5a5246; }
+  :root[data-theme="dark"] .mx-track-pin.is-pinned:not(.just-pinned):focus-visible { color: #f0b3b0; background: #4a2626; border-color: #b0605c; }
+  @media (hover: hover) { :root[data-theme="dark"] .mx-track-pin.is-pinned:not(.just-pinned):hover { color: #f0b3b0; background: #4a2626; border-color: #b0605c; } }
+  :root[data-theme="dark"] .mx-track-pin[aria-disabled="true"] { color: #6f6656; background: var(--paper); border-color: #5a5246; }
   /* Without hover the pin can't borrow the mark's square on demand, and laid permanently over
      it the pin would hide every tick on the tape. So on touch it gets a column of its own. */
   @media (hover: none) {
     .mx-track { grid-template-columns: 24px minmax(0, 1fr) 22px 28px; }
     .mx-track-pin { grid-column: 4; opacity: 1; transform: rotate(2deg) scale(1); }
-    .mx-track:hover .mx-track-mark { opacity: 1; }
+    .mx-track:hover .mx-track-mark, .mx-track:has(.mx-track-pin:focus-visible) .mx-track-mark { opacity: 1; }
     .mx-track-pinned { display: none; }
   }
   .mx-jcard .chall-detail { padding: 16px 18px 18px 20px; }
   .chall-mark-svg { width: 20px; height: 20px; display: block; }
+  /* the list's ringed ticks: gold beaten, violet dark side beaten too, and the open ring still to beat */
+  .chall-mark-gold { color: #d8a32f; }
+  .chall-mark-dark { color: #7a4bb0; }
+  .chall-mark-ring { color: #b6a98d; }
+  :root[data-theme="dark"] .chall-mark-dark { color: #c49af0; }
   /* The token mark. Inline-block with a text-relative nudge so it sits on the line wherever a
      sentence mentions a token, and in currentColor so it inks itself from its surroundings. */
   .chall-ticket-svg { width: 21px; height: 14px; display: inline-block; vertical-align: -0.24em; color: currentColor; }
@@ -4767,6 +4783,13 @@
   /* ---- right: the selected challenge ---- */
   .chall-detail { padding-left: 22px; min-width: 0; }
   .chall-detail-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; }
+  /* The name takes what the seal leaves and breaks into even lines; nothing follows it on the row, so
+     a long one can never push the card's other marks onto a line of their own. The seal is drawn
+     inside its box, so it is drawn back onto the card's left edge. (Album Focus and the guests wear
+     this head too, with their stamp still after the name.) */
+  :is(.mx-jcard, .pl-chall) .chall-detail-head { flex-wrap: nowrap; }
+  :is(.mx-jcard, .pl-chall) .chall-detail-head > .chall-detail-seal { margin-left: -6px; }
+  :is(.mx-jcard, .pl-chall) .chall-detail-head > .chall-detail-name { flex: 1; min-width: 0; text-wrap: balance; }
   .chall-detail-seal {
     position: relative; display: flex; flex: 0 0 53px; width: 53px; height: 53px;
     padding: 0; color: inherit; background: transparent; border: 0; isolation: isolate;
@@ -4784,6 +4807,11 @@
      side won without missing a page, swaps in the JET seal (jetSealSvg): true black wax
      with a gold rim. Both are baked into the SVG too. */
   .chall-detail-seal.is-locked > svg { filter: grayscale(1) opacity(0.42); }
+  /* the card just bought: its wax warms from that cold grey to red */
+  .chall-detail-seal.is-warming > svg { animation: sealWarm 0.6s 0.08s ease-out backwards; }
+  @keyframes sealWarm { from { filter: grayscale(1) opacity(0.42); } to { filter: grayscale(0) opacity(1); } }
+  body[data-reduce-motion="on"] .chall-detail-seal.is-warming > svg { animation: none; }
+  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .chall-detail-seal.is-warming > svg { animation: none; } }
   .chall-detail-name { font-family: var(--hand); font-weight: 700; font-size: calc(32px + var(--text-size-adjust)); line-height: 1; color: var(--ink); }
   .chall-pin-svg { display: block; width: 15px; height: 15px; }
   .chall-detail-star { display: flex; }
@@ -4795,6 +4823,13 @@
   }
   /* The results page's copy of this stamp had its night red; this one was left in the day's, 1.8:1. */
   :root[data-theme="dark"] .chall-detail-stamp { color: #e58a84; border-color: rgba(223,107,100,0.6); }
+  /* each in the ink of the seal it names: violet for the dark side, the page's own black for won clean */
+  .chall-detail-stamp.is-dark { color: #7a4bb0; border-color: rgba(122,75,176,0.6); }
+  .chall-detail-stamp.is-clean { color: var(--ink); border-color: color-mix(in srgb, var(--ink) 65%, transparent); }
+  :root[data-theme="dark"] .chall-detail-stamp.is-dark { color: #c49af0; border-color: rgba(196,154,240,0.6); }
+  :root[data-theme="dark"] .chall-detail-stamp.is-clean { color: var(--ink); border-color: color-mix(in srgb, var(--ink) 65%, transparent); }
+  /* read as one phrase, so set a little closer than the one-word stamp */
+  .chall-detail-stamp.is-dark { letter-spacing: 1.2px; }
   /* "what changes on the dark side?" — the switch that rewrites the card's rule, goal and
      mods in the dark figures, and back again. Deliberately quiet: it's an aside on the card,
      and must never compete with the Dark Side button above it, which is the actual
@@ -4804,7 +4839,7 @@
     display: inline-flex; align-items: center; gap: 6px;
     font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 0.5px;
     color: #7a4bb0; background: transparent; border: none; padding: 2px 0; cursor: pointer;
-    text-decoration: underline; text-decoration-style: dotted;
+    text-align: left; text-decoration: underline; text-decoration-style: dotted;
     text-decoration-color: rgba(122,75,176,0.45); text-underline-offset: 3px;
   }
   .chall-peek-toggle:hover, .chall-peek-toggle:focus-visible { color: #5d3590; text-decoration-color: rgba(122,75,176,0.8); }
@@ -4847,7 +4882,11 @@
   .chall-aside-note > .chall-swap-d { color: #513a72; }
   .chall-detail.is-peeking .chall-sec--beat { border-top-color: rgba(122,75,176,0.35); }
   /* the record line follows the copy: while the dark rules show, this is the dark record */
-  .chall-meta-in { display: grid; }
+  .chall-meta-in:has(> .chall-swap-l) { display: grid; }
+  .chall-meta-n, .chall-need-standing > span { white-space: nowrap; }
+  /* ...and while the ordinary rules show, the dark side's record sits under theirs in violet */
+  .chall-meta-dark { display: block; margin-top: 3px; color: #7a4bb0; }
+  :root[data-theme="dark"] .chall-meta-dark { color: #c49af0; }
   .chall-meta-in > .chall-swap-d { display: flex; align-items: center; gap: 7px; color: #8a7d99; }
   /* the head's two badges share a cell as well, which is what finally settles the 10px the
      taller "defeated" stamp used to knock the whole card down by on every flip */
@@ -4887,8 +4926,8 @@
   :root[data-theme="dark"] .chall-meta-in > .chall-swap-d { color: #a89ab8; }
   :root[data-theme="dark"] .chall-meta-stamp { color: rgba(208,176,255,0.95); border-color: rgba(196,154,240,0.55); }
   :root[data-theme="dark"] .chall-detail-dark { color: rgba(208,176,255,0.95); }
-  .chall-diff { display: flex; align-items: center; gap: 9px; margin-bottom: 14px; }
-  .chall-diff .chall-eyebrow { margin-bottom: 0; }
+  .chall-diff { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px; margin-bottom: 14px; }
+  .chall-diff .chall-detail-flag { margin-left: auto; justify-items: end; align-items: center; }
   /* Keep the tooltip wrapper from adding a text descender below the cassette. */
   .chall-diff > .gloss-term { display: flex; align-items: center; }
   .chall-diff .tape-glyph { width: 22px; height: 15px; }
@@ -4900,18 +4939,23 @@
   .chall-diff-word[data-tier="tricky"] { transform: translateY(-0.1em); }
   .chall-diff-word[data-tier="tough"] { transform: translateY(-0.08em); }
   .chall-sec { margin-bottom: 14px; }
-  .chall-sec--beat { border-top: 1px dashed #c7ba9b; padding-top: 11px; }
+  .chall-sec--beat { border-top: 1px dashed rgba(var(--line-rgb), 0.24); padding-top: 11px; }
   .chall-eyebrow { font-family: var(--type); font-size: calc(9.5px + var(--text-size-adjust)); letter-spacing: 1.6px; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 5px; }
   .chall-rule { font-family: var(--hand); font-size: calc(21px + var(--text-size-adjust)); line-height: 1.25; color: var(--ink); }
   .chall-goal { font-family: var(--hand); font-size: calc(22px + var(--text-size-adjust)); line-height: 1.2; color: var(--ink); margin-bottom: 4px; }
+  .mx-jcard .chall-goal { font-weight: 700; margin-bottom: 7px; text-wrap: balance; }
   /* #5a5042 was --ink-soft spelled out by hand: a hair darker than the token, identical in
      intent, and stranded in the light palette. Both this and .chall-need below now read the
      token, which is a no-op by day and the difference between 1.95:1 and legible at night. */
   .chall-mods { font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); line-height: 1.45; color: var(--ink-soft); }
+  /* The terms, each beside its mark (challengeTermsHTML). A pair drops to the next line whole, and one
+     wider than the column wraps inside itself rather than running off the card. */
+  .chall-terms { display: flex; flex-wrap: wrap; gap: 4px 15px; }
+  .chall-term { display: inline-flex; align-items: center; gap: 6px; }
+  .chall-term .rule-mark { flex: none; width: 15px; height: 15px; }
   /* inline-block, not nowrap: a short clause still drops to the next line whole, but a clause
-     wider than the column (Wrapped Like A Chain's whole sentence) wraps inside itself instead of
-     running off the page. */
-  :is(.chall-mods, .custom-active-levers, .chall-result-meta) .blurb-clause { display: inline-block; }
+     wider than the column wraps inside itself instead of running off the page. */
+  :is(.custom-active-levers, .chall-result-meta) .blurb-clause { display: inline-block; }
   /* a challenge's `aside`: playing advice pencilled beside the goal in the era's ink, a degree and
      a half off square, with its key phrase swiped in the era highlighter. Hand, not typewriter,
      because it is a note in the margin, not one of the rules. */
@@ -4940,14 +4984,31 @@
     color: var(--red-pen);
     border-color: color-mix(in srgb, var(--red-pen) 66%, var(--paper));
     background: color-mix(in srgb, var(--red-pen) 7%, transparent);
+    text-align: left; cursor: pointer; transition: background-color 0.15s ease;
+  }
+  .chall-need--mastery .cta-arrow { flex: none; transition: transform 0.18s ease-out; }
+  .chall-need--mastery:focus-visible { outline: 1.5px dashed var(--red-pen); outline-offset: 4px; }
+  @media (hover: hover) {
+    .chall-need--mastery:hover { background: color-mix(in srgb, var(--red-pen) 13%, transparent); }
+    .chall-need--mastery:hover .cta-arrow { transform: translateX(3px); }
   }
   .chall-need--mastery .chall-mark-svg { width: 15px; height: 15px; color: var(--red-pen); }
   /* can't-afford state: the outline of the ticket you don't have, with the way to earn one pencilled under it */
   .chall-need-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
   .chall-need-hint {
     font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 0.4px; line-height: 1.45;
-    color: var(--ink-soft); text-align: right; max-width: 200px;
+    color: var(--ink-soft); text-align: right; max-width: 240px; text-wrap: balance;
   }
+  .chall-need-standing { max-width: none; }
+  /* a card named in that line is the way to it */
+  .chall-need-door {
+    position: relative; padding: 0; background: none; color: var(--ink); font: inherit; font-weight: 700; letter-spacing: inherit;
+    text-align: right; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2.5px; cursor: pointer;
+  }
+  .chall-need-door::before { content: ""; position: absolute; inset: -7px -3px; }   /* room for a finger */
+  .chall-need-door:active { transform: none; }
+  .chall-need-door:focus-visible { outline: 1.5px dashed var(--ink-soft); outline-offset: 3px; }
+  @media (hover: hover) { .chall-need-door:hover { color: var(--blue-pencil); } }
 
   /* primary action — the gold "Start writing" sticker, reused */
   .chall-go {
@@ -4964,10 +5025,16 @@
     /* Horizontal padding is sized so this sticker and the dark-side button fit the detail
        column side by side. Type size stays put: the sticker has to keep reading as a bold
        stationery object, and it is the padding, not the lettering, that can afford to give. */
-    padding: 11px 16px; cursor: pointer; white-space: nowrap;
+    padding: 11px 14px; cursor: pointer; white-space: nowrap;
     transition: background-color 0.24s ease, color 0.2s ease, transform 0.12s, box-shadow 0.2s;
   }
-  .chall-go::before { content: "\270E"; margin-right: 9px; font-size: calc(17px + var(--text-size-adjust)); vertical-align: -1px; }
+  /* The pencil comes from whichever font on the machine has one, and they set it to different widths:
+     a wide one was a pixel or two too many, and dropped Play under Dark Side on every beaten card. It
+     gets a box of its own, so the button is one width everywhere. */
+  .chall-go::before {
+    content: "\270E"; display: inline-block; width: 0.76em; margin-right: 7px; text-align: center; line-height: 1;
+    font-size: calc(17px + var(--text-size-adjust)); vertical-align: -1px;
+  }
   .chall-go:hover, .chall-go:focus-visible { background-color: var(--ink); color: var(--paper); }
   .chall-go:active { transform: rotate(-0.6deg) translateY(1px); box-shadow: 1px 1px 0 rgba(43,39,34,0.22); }
   /* Deepened for the night desk on the same reasoning as the start button, and to the same
@@ -4978,7 +5045,8 @@
     background-color: #e0a83a;
     background-image: linear-gradient(168deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0) 46%, rgba(43,39,34,0.2) 100%);
   }
-
+  /* that night gold outranks the hover's own ground, so the hover states it again */
+  :root[data-theme="dark"] :is(.chall-go, .chall-curtain-next):is(:hover, :focus-visible) { background-color: var(--ink); }
 
   /* in-run marker: the only thing on the game screen saying you're in the dark variant.
      Violet ink on the tagline, set in the functional typewriter face like the rest of it. */
@@ -5017,11 +5085,11 @@
       linear-gradient(168deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0) 44%, rgba(0,0,0,0.44) 100%);
     border: 2px solid #150e1f; border-radius: 2px;
     box-shadow: 3px 3px 0 rgba(26,15,42,0.34); transform: rotate(-0.6deg);
-    padding: 10px 12px; cursor: pointer; white-space: nowrap;
+    padding: 10px 11px; cursor: pointer; white-space: nowrap;
     transition: background-color 0.24s ease, color 0.2s ease, transform 0.12s, box-shadow 0.2s;
   }
   .chall-dark .chall-mark-svg { width: 15px; height: 15px; color: currentColor; }
-  .chall-dark-lab { line-height: 1; }
+  .chall-dark-lab { line-height: 1; transform: translateY(1.5px); }   /* Courier rides high in its box */
   .chall-dark:hover, .chall-dark:focus-visible {
     background-color: #33244a; color: #ede4f8;
     box-shadow: 3px 3px 0 rgba(26,15,42,0.44);
@@ -5097,7 +5165,7 @@
   .chall-prog-marks .is-cut { stroke-width: 2.1; }
   .chall-prog-marks .is-todo { stroke-width: 1.8; opacity: 0.14; }
   .chall-prog-said b { font-weight: 700; color: #5f5749; }
-  .chall-prog-said i { font-style: normal; display: block; opacity: 0.82; }
+  .chall-prog-said i { font-style: normal; display: block; }
   :root[data-theme="dark"] .chall-prog :is(.chall-prog-marks, .chall-prog-said b) { color: var(--ink); }
   :root[data-theme="dark"] .chall-prog-marks .is-todo { opacity: 0.22; }
 
@@ -5175,7 +5243,7 @@
     :root[data-theme="dark"] .mx-tracks > .chall-detail { background: rgba(116,171,225,0.06); }
     /* When the wallet leaves the words less than they need beside the counter (a 320px phone),
        they drop under it whole rather than stacking a word to a line. */
-    .mx-tally { flex-wrap: wrap; gap: 6px 10px; }
+    .mx-tally { flex: 1 1 auto; flex-wrap: wrap; gap: 6px 10px; }
     .mx-tally-txt { flex: 1 1 108px; }
     .mx-ctr { width: 84px; height: auto; }
     .mx-tally-of { letter-spacing: 1.2px; font-size: calc(10px + var(--text-size-adjust)); }
@@ -10714,9 +10782,8 @@
   }
   /* On a card being read rather than glanced at, the marks carry full weight: nothing is
      competing with them there, and the mode blurb they annotate is full-strength ink. */
-  .mode-terms .rule-mark, .chall-terms .rule-mark, .rule-legend .rule-mark {
-    color: var(--ink-soft);
-  }
+  .mode-terms .rule-mark, .rule-legend .rule-mark { color: var(--ink-soft); }
+  .chall-terms .rule-mark { color: inherit; }   /* the violet of the dark side's terms with them */
 
   /* ---- The legend, on the how-to card -----------------------------------------
      Where the marks are TAUGHT rather than recalled, so each one gets its own line and both
@@ -10744,11 +10811,11 @@
      The marks ride WITH the blurb rather than replacing it. Prose teaches, marks remind, and
      the moment a player is picking between modes is the one moment they have time to read
      both — which is what makes the mark recognisable later, in a row with no words in it. */
-  .mode-terms, .chall-terms {
+  .mode-terms {
     display: inline-flex; align-items: center; gap: 7px;
     vertical-align: -3px; margin-right: 8px;
   }
-  .mode-terms .rule-slot, .chall-terms .rule-slot { width: 15px; height: 15px; }
+  .mode-terms .rule-slot { width: 15px; height: 15px; }
   .bracelet { position: relative; padding: 4px 0 2px; }
   .bracelet svg { width: 100%; height: auto; display: block; overflow: visible; }
 
@@ -18665,7 +18732,9 @@
   body[data-contrast="high"] .guest-admit { color: #7d1410; border-color: currentColor; }
   body[data-contrast="high"] .guest-pass:not(.guest-pass--all) .guest-band { color: #ffffff; background: linear-gradient(100deg, var(--g-deep, #2f2f36), color-mix(in srgb, var(--g-accent, #6b6b7a) 55%, #000)); }
   body[data-contrast="high"] :is(.mx-of, .mx-num) { fill: #2b2722; }
-  body[data-contrast="high"] .chall-detail-stamp { color: var(--red-pen); border-color: currentColor; }
+  body[data-contrast="high"] .chall-detail-stamp:not(.is-dark, .is-clean) { color: var(--red-pen); }
+  :root body[data-contrast="high"] .chall-detail-stamp { border-color: currentColor; }
+  :root[data-theme="dark"] body[data-contrast="high"] .af-stamp { color: #9cc2a8; }
   body[data-contrast="high"] .chall-dark.is-locked { color: #2b2722; }
   :root[data-theme="dark"] body[data-contrast="high"] .chall-dark.is-locked { color: #ece5d6; }
   body[data-contrast="high"] .sb-title { color: color-mix(in srgb, var(--ink) 74%, transparent); }
@@ -18683,6 +18752,16 @@
   body[data-contrast="high"] .dy-sub { opacity: 1; color: #ffe3ec; }
   body[data-contrast="high"] .tf-card.lk > *, body[data-contrast="high"] .tf-card.lk .tc-title, body[data-contrast="high"] .tf-card.lk .tc-desc { opacity: 1; }
   :root body[data-contrast="high"] .mx-track.is-locked .mx-track-no { color: var(--ink-soft); }
+  :root body[data-contrast="high"] .chall-mark-gold { color: #6b4a00; }
+  :root body[data-contrast="high"] :is(.chall-mark-ring, .mx-track.is-locked .mx-track-mark) { color: var(--ink-soft); }
+  /* everything the dark side writes on its card, one deep violet by day and one pale one by night */
+  :root body[data-contrast="high"] :is(.chall-mark-dark, .chall-detail-stamp.is-dark, .chall-detail-dark, .chall-meta-dark,
+    .chall-meta-stamp, .chall-peek-toggle, .chall-meta-in > .chall-swap-d, .chall-mods > .chall-swap-d,
+    :is(.chall-rule, .chall-goal, .chall-aside-note) > .chall-swap-d, .chall-detail.is-peeking .chall-sec .chall-eyebrow) { color: #3a2558; }
+  :root[data-theme="dark"] body[data-contrast="high"] .chall-mark-gold { color: #ffd070; }
+  :root[data-theme="dark"] body[data-contrast="high"] :is(.chall-mark-dark, .chall-detail-stamp.is-dark, .chall-detail-dark, .chall-meta-dark,
+    .chall-meta-stamp, .chall-peek-toggle, .chall-meta-in > .chall-swap-d, .chall-mods > .chall-swap-d,
+    :is(.chall-rule, .chall-goal, .chall-aside-note) > .chall-swap-d, .chall-detail.is-peeking .chall-sec .chall-eyebrow) { color: #e2d0ff; }
   body[data-contrast="high"] :is(.tf-tab .tf-tab-tx, .tf-tab .tf-tag, .sp-ch.owed .sp-nm, .keep-num, .quit-btn, .rl-foot, .rl-pool, .rl-note, .pen-label, .chall-margin-said, .fm-tab small, .bg-nash-pass) { opacity: 1; }
   body[data-contrast="high"] .pol-lip-sub { color: #35302a; }
   body[data-contrast="high"] .bg-scrap-cut { opacity: 0.85; }

@@ -429,13 +429,13 @@ function cassette(D) {
     `<path class="cs-foot" d="M52 164 L62 130 H198 L208 164"/>` +
     `<circle class="cs-hole" cx="84" cy="150" r="4.6"/><circle class="cs-hole" cx="176" cy="150" r="4.6"/>` +
     `<rect class="cs-hole" x="113" y="144" width="7" height="8" rx="1"/><rect class="cs-hole" x="140" y="144" width="7" height="8" rx="1"/></svg>`;
-  const labelText = `<span class="cs-title">Super-hard</span><span class="cs-tapes">${TAPE_GLYPH.repeat(4)}<i>brutal</i></span>`;
+  const labelText = `<span class="cs-title">Brutal</span><span class="cs-tapes">${TAPE_GLYPH.repeat(4)}<i>challenges</i></span>`;
   const seal = open ? "" : `<span class="cs-seal"><b>sealed</b><i>break at Mastery ${D.superHardLevel}</i></span>`;
   const act = open ? `<button type="button" class="cs-play" data-open-brutal><span class="cs-tri"></span>take one on</button>` : "";
   return `<section class="rw-obj rw-hard" style="--o:${T.hard}">` +
-    head("Super-hard", open ? "a whole tier of brutal challenges, on one tape" : "a tier of brutal challenges, still in the wrapper", stamp(D, D.superHardLevel)) +
+    head("Brutal", open ? "a whole tier of the hardest challenges, on one tape" : "a tier of the hardest challenges, still in the wrapper", stamp(D, D.superHardLevel)) +
     `<div class="cs${open ? " open" : " shut"}"><div class="cs-wrap">${svg}<div class="cs-text">${labelText}</div>${seal}</div>` +
-    `<div class="cs-jcard"><span class="cs-spine">super-hard</span><div class="cs-jbody"><span class="cs-jk">side A · ${tracks.length} tracks${open && done ? ` · ${done} beaten` : ""}</span><ol>${list}</ol></div></div>${act}</div></section>`;
+    `<div class="cs-jcard"><span class="cs-spine">brutal</span><div class="cs-jbody"><span class="cs-jk">side A · ${tracks.length} tracks${open && done ? ` · ${done} beaten` : ""}</span><ol>${list}</ol></div></div>${act}</div></section>`;
 }
 
 /* ================================================================

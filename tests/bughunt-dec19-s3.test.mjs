@@ -216,7 +216,8 @@ test('the Challenges shelf hands a keyboard its tape and its pin back, and leave
   let nodes = {};
   const make = (attr, value) => {
     const b = { dataset: { tape: value, pin: value, id: value }, addEventListener: (_t, fn) => { b.press = fn; },
-      hasAttribute: (n) => n === attr, getAttribute: () => value, focus: () => { doc.activeElement = b; } };
+      hasAttribute: (n) => n === attr, getAttribute: () => value, focus: () => { doc.activeElement = b; },
+      getBoundingClientRect: () => ({ top: 0 }), classList: { contains: () => false } };
     return b;
   };
   const root = {
@@ -232,7 +233,8 @@ test('the Challenges shelf hands a keyboard its tape and its pin back, and leave
   const env = { document: doc, CSS: { escape: String }, $: (id) => (id === 'challengesBody' ? root : null), escapeHtml, CHALLENGES,
     CHALLENGE_BY_ID: Object.fromEntries(CHALLENGES.map((c) => [c.id, c])), byShelf: (l) => l.slice(), TAPE_WORD: {},
     loadChallengeTokens: () => ({ balance: 0 }), challengeRecord: () => ({}), challengeUnlocked: () => true,
-    challSelectedId: 'a', challTape: null, challTapePicks: {}, CHALLENGE_PIN_LIMIT: 3, toggleChallengePin: () => true };
+    challSelectedId: 'a', challTape: null, challTapePicks: {}, CHALLENGE_PIN_LIMIT: 3, toggleChallengePin: () => true,
+    DARK_SIDE_IDS: [], window: { scrollBy() {} } };
   const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
   const keep = /^function redrawForKeyboard\(/m.test(app) ? ['redrawForKeyboard'] : [];
   lift('../../js/app.js', ['renderChallengesPage', ...keep], env).renderChallengesPage();
