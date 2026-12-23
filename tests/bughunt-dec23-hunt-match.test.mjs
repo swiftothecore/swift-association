@@ -83,3 +83,13 @@ test('a word the sheets spell two ways is one word', () => {
     assert.deepEqual(match.indexMatches(index, word, strict), texts.flatMap((t, i) => rx.test(t) ? [i] : []));
   }
 });
+
+test('a sung number counts in letters or in digits, whichever the sheet prints', () => {
+  const sings = (word, line) => { taylor.page(word); const m = taylor.matchLyricLine(line); return m && `${m.song.title}, ${m.tier}, ${taylor.verseProgress(line)}`; };
+  assert.equal(sings('fifteen', "'cause when you're 15 and somebody tells you they love you"), 'Fifteen, perfect, perfect');
+  assert.equal(sings('fifteen', "and when you're 15"), "Fifteen, good, good");
+  assert.equal(sings('feeling', "but i'm feeling 22"), '22, perfect, perfect');
+  assert.equal(sings('two', "it's two am feeling like i just lost a friend"), 'Breathe, perfect, perfect');
+  assert.equal(sings('three', 'strike the band up 1 2 3'), 'ME!, perfect, perfect');
+  assert.equal(sings('fifteen', 'when 15 kettles boil on a tuesday'), null, 'a number is still only a line when it is one');
+});

@@ -42,6 +42,16 @@ const NUMERALS = { __proto__: null, zero: 0, two: 2, three: 3, four: 4, five: 5,
   eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16,
   seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60,
   seventy: 70, eighty: 80, ninety: 90 };
+const NUMBER_WORDS = new Map(Object.entries(NUMERALS).map(([word, n]) => [n, word]).concat([[1, "one"]]));
+// A number under a hundred in letters, as a lyric key holds it ("22" is "twenty two"), or "".
+export function numberInWords(n) {
+  return NUMBER_WORDS.get(n) || (n > 20 && n < 100 ? `${NUMBER_WORDS.get(n - n % 10)} ${NUMBER_WORDS.get(n % 10)}` : "");
+}
+// The same number written the other way: "15" for "fifteen", "fifteen" for "15". "" for no number.
+export function otherNumeral(token) {
+  if (/^\d{1,2}$/.test(token)) return numberInWords(+token);
+  return token === "one" ? "1" : token in NUMERALS ? `${NUMERALS[token]}` : "";
+}
 function numeralTokens(word) {
   const n = NUMERALS[canonicalMatchText(word).toLowerCase()];
   return n === undefined ? [] : [`${n}`, `${n}am`, `${n}pm`];

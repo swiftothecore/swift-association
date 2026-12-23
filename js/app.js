@@ -102,7 +102,7 @@ import { exportBackCard, copyBackCard, buildBackSVG } from "./backcard.js";
 import { sfx } from "./sound.js";
 import { faviconBlobUrl, faviconSVG } from "./favicon.js";
 import { watchInkEdges } from "./inkedge.js";
-import { wordRegex as wordRegexCore, extractLineWithWord as extractLineWithWordCore, highlightWord as highlightWordCore, variantBody, exactWordBody, strictBody, boundedWordBody, falseFriendRegex, addedLettersRegex, siblingForm, compoundForm, buildLyricTokenIndex, indexMatches } from "./match.js";
+import { wordRegex as wordRegexCore, extractLineWithWord as extractLineWithWordCore, highlightWord as highlightWordCore, variantBody, exactWordBody, strictBody, otherNumeral, boundedWordBody, falseFriendRegex, addedLettersRegex, siblingForm, compoundForm, buildLyricTokenIndex, indexMatches } from "./match.js";
 import { buildLyricReveal, revealSections } from "./lyric-reveal.mjs";
 import { verdictMark } from "./verdictmark.js";
 import { songWave } from "./songwave.js";
@@ -30004,7 +30004,25 @@ function sungBeside(half, neighbours) {
 // every rule that follows. One funnel so the gauge, the verdict and the nudge can never end
 // up judging three different spellings of what the player typed.
 function normalizeSungPhrase(text) {
-  return repairJoinedPromptWord(normalizeLyric(text || ""));
+  return repairJoinedPromptWord(numbersAsSung(normalizeLyric(text || "")));
+}
+// Nobody knows whether the booklet prints "fifteen" or "15", so a number is read in whichever way the
+// catalogue sings it between the words typed either side: "when youre 15 and somebody" is Fifteen's
+// line, and "its two am feelin like" is Breathe's "2 AM". Left as typed when neither way is sung
+// there. Read off every song, like the closed-up spaces above, so it says nothing about the page.
+function numbersAsSung(np) {
+  const tokens = np.split(" ");
+  if (tokens.length < 2) return np;
+  const sung = (text) => allSongs.some((s) => s._normLyrics.startsWith(text) || s._normLyrics.includes(" " + text));
+  tokens.forEach((t, i) => {
+    const other = otherNumeral(t);
+    if (!other) return;
+    // The word before is already as sung; one after that is a number too ("1 2 3") waits its turn.
+    const next = tokens[i + 1] && !otherNumeral(tokens[i + 1]) ? tokens[i + 1] : "";
+    const around = (x) => [tokens[i - 1], x, next].filter(Boolean).join(" ");
+    if (!sung(around(t)) && sung(around(other))) tokens[i] = other;
+  });
+  return tokens.join(" ");
 }
 
 // One typo apart: a single insertion, deletion or substitution, OR one pair of adjacent
