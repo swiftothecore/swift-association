@@ -44,3 +44,23 @@ test('a page turned in the game leaves the searcher narrowed to the album it was
   fire({ key: 'settings' });
   assert.equal(searches, 2);
 });
+
+test('a page opened from part-way down another goes back to where it was pressed', () => {
+  const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
+  for (const [open, button] of [['openHowTo', 'howToBackBtn'], ['openGlossary', 'glossaryBackBtn'],
+    ['openCredits', 'creditsBackBtn'], ['openMastery', 'masteryBackBtn'], ['openRecords', 'recordsBackBtn']]) {
+    const window = { scrollY: 2400, scrollTo: ({ top }) => { window.scrollY = top; } };
+    // Every page turned to opens at its heading (focusScreen).
+    const turn = () => { window.scrollY = 0; };
+    const env = { window, flipAwayToScreen: turn, backToScreen: turn, activePageTurn: null,
+      activeScreenName: () => 'stats', screens: { glossary: { querySelector: () => null } } };
+    const names = [open, 'placeWindowAfterTurn', 'backToPlace', ...(app.includes('\nfunction noteDoor(') ? ['noteDoor'] : [])];
+    env.doorScrollY = {};
+    lift(APP, names, env);
+    env[open]('stats');
+    assert.equal(window.scrollY, 0);
+    const back = app.match(new RegExp(`\\$\\("${button}"\\)\\.addEventListener\\("click", \\(\\) => (.*)\\);\\n`))[1];
+    new Function('env', `with (env) { ${back}; }`)(env);
+    assert.equal(window.scrollY, 2400, open);
+  }
+});

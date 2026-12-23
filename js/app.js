@@ -5936,7 +5936,14 @@ function openSongbook(from, album) {
 // The songbook's doors are the blotter and the quest card, and the charms' and Challenges' are on
 // Mastery's reward board and the results, all well down a long page, so the way back finds the page
 // where it was. The front page opens as it always does.
-function backToPlace(target, top) {
+// Any other page's door can be down one too: the corner's How to play and the gear's pages are on
+// every screen, and a coined word leads to the glossary from wherever it was read. Their openers
+// note how far down that was, unless the way back skips the page they were pressed on.
+const doorScrollY = {};   // page -> how far down the page its door was on
+function noteDoor(page, from) {
+  if (from === activeScreenName()) doorScrollY[page] = window.scrollY;
+}
+function backToPlace(target, top = 0) {
   backToScreen(target);
   if (target !== "start") placeWindowAfterTurn(top);
 }
@@ -8757,6 +8764,7 @@ document.addEventListener("click", (e) => {
 });
 function openRecords(from) {
   recordsBackTarget = from;
+  noteDoor("records", from);
   _recOpen = null;                                 // the page always opens with every best's notes shut
   routeTo("records", from);
   renderRecordsPage();
@@ -8781,6 +8789,7 @@ function openAchievements(from, focus) {
 let masteryBackTarget = "start";       // where the Mastery page's ← back returns to
 function openMastery(from, focus) {
   masteryBackTarget = from;
+  noteDoor("mastery", from);
   routeTo("mastery", from);
   _titleView = null;   // recenter the title stepper on the worn title each time the page opens
   renderMasteryPage();
@@ -37773,6 +37782,7 @@ function initGlossaryLayout() {
 
 function openGlossary(from, focus = "") {
   glossaryBackTarget = from;
+  noteDoor("glossary", from);
   routeTo("glossary", from);
   renderGlossary();
   flipAwayToScreen("glossary");
@@ -37886,6 +37896,7 @@ function turnGraveyard(step) {
 // reader dropped straight into Study mode's card has no way of knowing how many more there are.
 function openGraveyard(from, index = GRAVEYARD_MAP) {
   graveyardBackTarget = from;
+  noteDoor("graveyard", from);
   routeTo("graveyard", from);
   graveyardIndex = index;
   renderGraveyard();
@@ -37925,6 +37936,7 @@ function renderCredits() {
 
 function openCredits(from) {
   creditsBackTarget = from;
+  noteDoor("credits", from);
   routeTo("credits", from);
   renderCredits();
   flipAwayToScreen("credits");
@@ -38127,6 +38139,7 @@ function turnHowTo(step) {
 // you can reopen, not a task with a completion.
 function openHowTo(from, page = 0) {
   howToBackTarget = from;
+  noteDoor("howto", from);
   routeTo("how-to-play", from);
   howToIndex = page;
   renderHowTo();
@@ -43601,9 +43614,9 @@ async function init() {
   $("dailyBtn").addEventListener("click", startDaily);
   $("firstDeskOff").addEventListener("click", endFirstDesk);
   $("statsBtn").addEventListener("click", () => { statsBackTarget = "start"; statsCalendarMonth = null; statsBleedSeq++; routeTo("stats", "start"); renderStats(null); flipAwayToScreen("stats"); });
-  $("resultsStatsBtn").addEventListener("click", () => { statsBackTarget = "results"; statsCalendarMonth = null; statsBleedSeq++; routeTo("stats", "results"); renderStats(score); flipAwayToScreen("stats"); });
+  $("resultsStatsBtn").addEventListener("click", () => { statsBackTarget = "results"; noteDoor("stats", "results"); statsCalendarMonth = null; statsBleedSeq++; routeTo("stats", "results"); renderStats(score); flipAwayToScreen("stats"); });
   if (typeof ResizeObserver === "function") new ResizeObserver(scheduleStatsLayout).observe($("statsBody"));
-  $("statsBackBtn").addEventListener("click", () => backToScreen(statsBackTarget));
+  $("statsBackBtn").addEventListener("click", () => backToPlace(statsBackTarget, doorScrollY.stats));
   // The daily pass's stub is a way into Stats. A day reopened from the Stats calendar already
   // came from there, so it turns back to that calendar the way the page's own way home does.
   $("resultPodium").addEventListener("click", (e) => {
@@ -43622,7 +43635,7 @@ async function init() {
   });
   $("recordsBtn").addEventListener("click", () => openRecords("start"));
   $("viewRecordsBtn").addEventListener("click", () => openRecords("results"));
-  $("recordsBackBtn").addEventListener("click", () => backToScreen(recordsBackTarget));
+  $("recordsBackBtn").addEventListener("click", () => backToPlace(recordsBackTarget, doorScrollY.records));
   $("achievementsBtn").addEventListener("click", () => openAchievements("start"));
   $("viewAchievementsBtn").addEventListener("click", () => openAchievements("results"));
   $("achievementsBackBtn").addEventListener("click", () => backToPlace(achievementsBackTarget, achievementsBackScrollY));
@@ -43643,15 +43656,15 @@ async function init() {
     phone.addEventListener("change", seatCornerLinks);
     seatCornerLinks();
   }
-  $("howToBackBtn").addEventListener("click", () => backToScreen(howToBackTarget));
+  $("howToBackBtn").addEventListener("click", () => backToPlace(howToBackTarget, doorScrollY.howto));
   // Glossary — its own back target, plus two ways in from elsewhere: the "see also" jumps inside
   // the page, and any `data-gloss` term anywhere in the notebook (delegated, since those live in
   // bodies that re-render).
-  $("glossaryBackBtn").addEventListener("click", () => backToScreen(glossaryBackTarget));
+  $("glossaryBackBtn").addEventListener("click", () => backToPlace(glossaryBackTarget, doorScrollY.glossary));
   // Graveyard — back, the two paging arrows, the return to the map, and a tap on any plot row.
   // All delegated: the body re-renders whole on every view change.
-  $("graveyardBackBtn").addEventListener("click", () => backToScreen(graveyardBackTarget));
-  $("creditsBackBtn").addEventListener("click", () => backToScreen(creditsBackTarget));
+  $("graveyardBackBtn").addEventListener("click", () => backToPlace(graveyardBackTarget, doorScrollY.graveyard));
+  $("creditsBackBtn").addEventListener("click", () => backToPlace(creditsBackTarget, doorScrollY.credits));
   $("graveyardBody").addEventListener("click", (e) => {
     const plot = e.target.closest("[data-grave-open]");
     if (plot) { graveyardIndex = Number(plot.dataset.graveOpen); renderGraveyard(); return; }
@@ -43716,7 +43729,7 @@ async function init() {
   document.addEventListener("keydown", handlePlayEnter);
   $("masteryBtn").addEventListener("click", () => openMastery("start"));
   $("viewMasteryBtn").addEventListener("click", () => openMastery("results"));
-  $("masteryBackBtn").addEventListener("click", () => backToScreen(masteryBackTarget));
+  $("masteryBackBtn").addEventListener("click", () => backToPlace(masteryBackTarget, doorScrollY.mastery));
   // Keepsakes modal — opened from the camera icon beside the gear, closed by ✕, scrim, or ESC.
   $("keepsakesGear").addEventListener("click", openKeepsakes);
   $("randomGear").addEventListener("click", () => { rollRandom(); });
