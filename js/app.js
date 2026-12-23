@@ -102,7 +102,7 @@ import { exportBackCard, copyBackCard, buildBackSVG } from "./backcard.js";
 import { sfx } from "./sound.js";
 import { faviconBlobUrl, faviconSVG } from "./favicon.js";
 import { watchInkEdges } from "./inkedge.js";
-import { wordRegex as wordRegexCore, extractLineWithWord as extractLineWithWordCore, highlightWord as highlightWordCore, variantBody, exactWordBody, boundedWordBody, falseFriendRegex, addedLettersRegex, siblingForm, compoundForm, buildLyricTokenIndex, indexMatches } from "./match.js";
+import { wordRegex as wordRegexCore, extractLineWithWord as extractLineWithWordCore, highlightWord as highlightWordCore, variantBody, exactWordBody, strictBody, boundedWordBody, falseFriendRegex, addedLettersRegex, siblingForm, compoundForm, buildLyricTokenIndex, indexMatches } from "./match.js";
 import { buildLyricReveal, revealSections } from "./lyric-reveal.mjs";
 import { verdictMark } from "./verdictmark.js";
 import { songWave } from "./songwave.js";
@@ -29823,7 +29823,7 @@ function promptWordRegex(word, strict) {
   // A word written with dots ("L.A") loses them down here, and the endings belong to the word as
   // written: on the bare "la" they made "lay me down" sing L.A.
   const raw = wordRegex(word, strict);
-  const alts = [strict || /\./.test(word) ? exactWordBody(nw) : variantBody(nw)];
+  const alts = [strict || /\./.test(word) ? strictBody(nw) : variantBody(nw)];
   for (const [flat, spelling] of lyricApostrophes) if (raw.test(spelling)) alts.push(exactWordBody(flat));
   const rx = new RegExp(boundedWordBody("(?:" + alts.join("|") + ")"), "iu");
   if (promptRxCache.size >= PROMPT_RX_CACHE_MAX) promptRxCache.clear();

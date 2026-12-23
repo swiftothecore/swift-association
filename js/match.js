@@ -34,6 +34,23 @@ export function boundedWordBody(body) {
   return `(?<![${WORD_CHAR}])(?:${body})(?![${WORD_CHAR}])`;
 }
 
+// A number word as the booklet may print it: "It's 2 AM, feelin' like I just lost a friend" sings
+// "two", and a page for "two" that marks Breathe wrong is the game not reading its own lyrics. The
+// digits have to stand alone or run into the hour ("4AM"), so "1944", "4th" and "G5" are no "four"
+// or "five". "One" is not here: "1" is everywhere in a guest's sheets and the word is never dealt.
+const NUMERALS = { __proto__: null, zero: 0, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7,
+  eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16,
+  seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60,
+  seventy: 70, eighty: 80, ninety: 90 };
+function numeralTokens(word) {
+  const n = NUMERALS[canonicalMatchText(word).toLowerCase()];
+  return n === undefined ? [] : [`${n}`, `${n}am`, `${n}pm`];
+}
+// The bare word, in letters or in digits: what a match with word variants off allows.
+export function strictBody(word) {
+  return [exactWordBody(word), ...numeralTokens(word)].join("|");
+}
+
 // Prefix-stem match: the word as the start of a token, plus a suffix, so "gold"
 // matches "golden", "dream" matches "dreamer". The leading boundary keeps it safe (e.g.
 // "love" won't match "glove"/"clover"; "rain" won't match "train").
@@ -161,7 +178,7 @@ export function falseFriendRegex(word) {
 // its own regex out of wordVariants should use this instead, so a form the matcher refuses
 // can never still be the one a card highlights.
 export function variantBody(word) {
-  return falseFriendGuard(word) + "(?:" + wordVariants(word).join("|") + ")";
+  return falseFriendGuard(word) + "(?:" + [...wordVariants(word), ...numeralTokens(word)].join("|") + ")";
 }
 
 // Built regexes, memoised by word. Compiling one is cheap; compiling the same one six
@@ -186,7 +203,7 @@ export function wordRegex(word, strict) {
   const key = (strict ? "s\u0000" : "l\u0000") + canonical;
   const hit = RX_CACHE.get(key);
   if (hit) return hit;
-  const body = strict ? exactWordBody(canonical) : variantBody(canonical);
+  const body = strict ? strictBody(canonical) : variantBody(canonical);
   const rx = new RegExp(boundedWordBody(body), "iu");
   if (RX_CACHE.size >= RX_CACHE_MAX) RX_CACHE.clear();
   RX_CACHE.set(key, rx);
@@ -254,12 +271,13 @@ export function indexMatches(index, word, strict) {
   const bad = FALSE_FRIENDS[w] || [];
   if (bad.some((f) => !/^[a-z0-9]+$/.test(f))) return null;
   let hits;
-  if (strict) hits = index.vocab.get(w) || [];
+  const digits = numeralTokens(w).flatMap((t) => index.vocab.get(t) || []);
+  if (strict) hits = digits.length ? [...new Set([...index.vocab.get(w) || [], ...digits])].sort((x, y) => x - y) : index.vocab.get(w) || [];
   else {
     // The same alternation wordRegex uses, anchored to a whole token and compiled without the
     // Unicode flag: tokens are already cut and lower-cased, so it needs neither.
     const whole = new RegExp("^(?:" + wordVariants(w).join("|") + ")$");
-    const seen = new Set(), out = new Set();
+    const seen = new Set(), out = new Set(digits);
     for (const pre of tokenPrefixes(w)) {
       for (const tok of index.byPrefix.get(pre.slice(0, PREFIX_K)) || []) {
         if (!tok.startsWith(pre) || seen.has(tok)) continue;
@@ -426,10 +444,10 @@ export function extractLineWithWord(lyrics, word, strict) {
 // it doesn't, so "babe" never highlights "baby".
 export function highlightWord(line, word, strict) {
   let body;
-  if (strict) body = exactWordBody(word);
+  if (strict) body = strictBody(word);
   else {
     const exactRx = wordRegex(word, true);   // same expression, so it shares the cache
-    body = exactRx.test(line) ? exactWordBody(word) : variantBody(word);
+    body = exactRx.test(line) ? strictBody(word) : variantBody(word);
   }
   const rx = new RegExp(boundedWordBody("(" + body + ")"), "giu");
   // Match the original text: escaping first hides punctuation matches and lets

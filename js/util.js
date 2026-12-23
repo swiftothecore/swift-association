@@ -158,6 +158,7 @@ export function normalizeLyric(s, { keepApostrophes = false } = {}) {
     .replace(/\$/g, "s")
     .replace(/[&+]/g, "and")
     .replace(GLUED_WORDS, "$1 ")
+    .replace(/(\d)[:.](?=\d)/g, "$1 ")      // "2:30" is sung as two numbers, not as "230"
     .replace(keepApostrophes ? /(?<![\p{L}\p{N}])'|'(?![\p{L}\p{N}])/gu : /'/g, "")
     .replace(/[().!?,:;"“”…]/g, "")
     .replace(/[-–—/]/g, " ")
