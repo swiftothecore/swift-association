@@ -65,3 +65,21 @@ test('a number word is sung by the songs whose lyrics print it in digits', () =>
   }
   taylor.strict = false;
 });
+
+test('a word the sheets spell two ways is one word', () => {
+  for (const strict of [false, true]) {
+    taylor.strict = strict;
+    assert.ok(taylor.page('whiskey').includes('Gorgeous'), '"Whisky on ice, Sunset and Vine"');
+    for (const line of ['whiskey on ice sunset and vine', 'whisky on ice sunset and vine']) assert.equal(taylor.matchLyricLine(line)?.song.title, 'Gorgeous');
+    assert.ok(taylor.page('gray').includes('coney island'));
+    assert.ok(taylor.page('mama').includes('Christmases When You Were Mine'));
+    assert.match(match.highlightWord('Whisky on ice', 'whiskey', strict), /<mark>Whisky<\/mark>/);
+  }
+  taylor.strict = false;
+  // The quick index and the regex it stands in for still name the same songs.
+  const texts = taylor.allSongs.map((s) => s.lyrics), index = match.buildLyricTokenIndex(texts);
+  for (const word of ['two', 'four', 'fifty', 'gray', 'whiskey', 'mama', 'okay']) for (const strict of [false, true]) {
+    const rx = match.wordRegex(word, strict);
+    assert.deepEqual(match.indexMatches(index, word, strict), texts.flatMap((t, i) => rx.test(t) ? [i] : []));
+  }
+});

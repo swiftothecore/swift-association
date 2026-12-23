@@ -2219,7 +2219,7 @@ export const SEA_MAX_VALID = 4;
    A new song can break any of these. oneSongChallengeWords (app.js) drops a word that has
    stopped being true rather than deal it, and tests/one-song-words.test.mjs names it. */
 export const ONE_SONG_WORDS = [
-  "airport", "alleyway", "altruism", "antique", "applause", "arcade", "architect", "Aristotle",
+  "airport", "alleyway", "altruism", "antique", "applause", "aquamarine", "arcade", "architect", "Aristotle",
   "asylum", "avalanche", "ballet", "basketball", "bathtub", "battleships", "bedsheets",
   "bloodstain", "blouse", "boardwalk", "borealis", "bracelets", "briefcase", "bronze", "burgundy",
   "buzzcut", "cabin", "cannonball", "carnations", "Cartier", "casino", "chalkboard", "chariot",
@@ -2244,7 +2244,7 @@ export const ONE_SONG_WORDS = [
   "sweatshirt", "symphony", "synchronicity", "tangerine", "tapestry", "temptress", "tiger",
   "touchdown", "tractor", "trapeze", "treason", "trenches", "Tupelo", "typewriter", "ultraviolet",
   "underlined", "understudy", "underworld", "veil", "vending", "vipers", "vultures", "Wednesday",
-  "whisky", "wildfire", "windshield", "wintergreen", "wisteria", "wonderstruck", "yogurt",
+  "wildfire", "windshield", "wintergreen", "wisteria", "wonderstruck", "yogurt",
 ];
 
 export const CHALLENGE_BY_ID = Object.fromEntries(CHALLENGES.map((c) => [c.id, c]));

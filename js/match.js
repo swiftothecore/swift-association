@@ -46,9 +46,18 @@ function numeralTokens(word) {
   const n = NUMERALS[canonicalMatchText(word).toLowerCase()];
   return n === undefined ? [] : [`${n}`, `${n}am`, `${n}pm`];
 }
-// The bare word, in letters or in digits: what a match with word variants off allows.
+// A word the sheets spell two ways, by who typed the booklet up: Gorgeous has "Whisky on ice" where
+// four other songs drink whiskey, coney island's skies are "the darkest grey", and one Christmas has
+// "My momma's in the kitchen". One word to anyone singing it, so a page for either takes both.
+const SPELLINGS = [["gray", "grey"], ["whiskey", "whisky"], ["mama", "momma"], ["okay", "ok"]];
+// Every other way the page's word may be printed, each a whole token.
+function printedTokens(word) {
+  const w = canonicalMatchText(word).toLowerCase();
+  return [...numeralTokens(w), ...SPELLINGS.filter((pair) => pair.includes(w)).flat().filter((x) => x !== w)];
+}
+// The bare word, however it is printed: what a match with word variants off allows.
 export function strictBody(word) {
-  return [exactWordBody(word), ...numeralTokens(word)].join("|");
+  return [exactWordBody(word), ...printedTokens(word)].join("|");
 }
 
 // Prefix-stem match: the word as the start of a token, plus a suffix, so "gold"
@@ -178,7 +187,7 @@ export function falseFriendRegex(word) {
 // its own regex out of wordVariants should use this instead, so a form the matcher refuses
 // can never still be the one a card highlights.
 export function variantBody(word) {
-  return falseFriendGuard(word) + "(?:" + [...wordVariants(word), ...numeralTokens(word)].join("|") + ")";
+  return falseFriendGuard(word) + "(?:" + [...wordVariants(word), ...printedTokens(word)].join("|") + ")";
 }
 
 // Built regexes, memoised by word. Compiling one is cheap; compiling the same one six
@@ -225,7 +234,8 @@ export function wordRegex(word, strict) {
 // (a run of word characters, cut where the boundary cuts) is, whole, one of the alternation's
 // spellings and not one of the guard's. The alternation's optional apostrophe tails ('s, 'll,
 // lovin') do not break that: each also matches with the tail left off, ending on the same
-// token edge. Tokens are compared lower-cased; the long s is the one letter "iu" folds onto
+// token edge. The other ways a word may be printed (printedTokens) are whole tokens already.
+// Tokens are compared lower-cased; the long s is the one letter "iu" folds onto
 // ASCII that toLowerCase does not, so it is folded by hand. A word that is not plain ASCII
 // letters and digits, or whose guard names a spelling with an apostrophe in it, gets null and
 // the caller runs the real regex instead. Checked against wordRegex on every word and every
@@ -271,13 +281,13 @@ export function indexMatches(index, word, strict) {
   const bad = FALSE_FRIENDS[w] || [];
   if (bad.some((f) => !/^[a-z0-9]+$/.test(f))) return null;
   let hits;
-  const digits = numeralTokens(w).flatMap((t) => index.vocab.get(t) || []);
-  if (strict) hits = digits.length ? [...new Set([...index.vocab.get(w) || [], ...digits])].sort((x, y) => x - y) : index.vocab.get(w) || [];
+  const printed = printedTokens(w).flatMap((t) => index.vocab.get(t) || []);
+  if (strict) hits = printed.length ? [...new Set([...index.vocab.get(w) || [], ...printed])].sort((x, y) => x - y) : index.vocab.get(w) || [];
   else {
     // The same alternation wordRegex uses, anchored to a whole token and compiled without the
     // Unicode flag: tokens are already cut and lower-cased, so it needs neither.
     const whole = new RegExp("^(?:" + wordVariants(w).join("|") + ")$");
-    const seen = new Set(), out = new Set(digits);
+    const seen = new Set(), out = new Set(printed);
     for (const pre of tokenPrefixes(w)) {
       for (const tok of index.byPrefix.get(pre.slice(0, PREFIX_K)) || []) {
         if (!tok.startsWith(pre) || seen.has(tok)) continue;
