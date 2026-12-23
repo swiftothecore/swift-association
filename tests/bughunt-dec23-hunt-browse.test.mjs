@@ -93,3 +93,15 @@ test('a remembered line is found without its commas, and a word with a full stop
     assert.equal(find('just yes', mode).length, 0, mode);
   }
 });
+
+test('a contraction typed without its apostrophe is found, and a word sung as it stands is only itself', async () => {
+  const find = await searcher(['I don’t know', 'It’s me, hi', 'well, she lost its shine', 'we’ll be alright', 'I’m the problem']);
+  for (const mode of ['stem', 'exact']) {
+    assert.deepEqual([...find('dont', mode)], ['I <mark>don’t</mark> know'], mode);
+    assert.deepEqual([...find('its me hi', mode)], ['<mark>It’s me, hi</mark>'], mode);
+    assert.equal(find('im the problem', mode).length, 1, mode);
+    assert.equal(find('well', mode).length, 1, mode);
+    assert.equal(find('its', mode).length, 1, mode);
+    assert.equal(find('were', mode).length, 0, mode);
+  }
+});

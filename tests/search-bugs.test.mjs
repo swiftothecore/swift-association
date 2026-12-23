@@ -12,7 +12,7 @@ const slice = (start, end) => source.slice(source.indexOf(start), source.indexOf
 function searchHarness() {
   const context = vm.createContext({ displayText: (text) => util.censorText(text, false), albumColor: () => "#a00", ...util, ...match,
     state: { section: 'any', pos: 'any' },
-    FUZZY_MIN: 0.78, FUZZY_FOUR_MIN: 0.75, FUZZY_SWAP_MIN_LENGTH: 4,
+    FUZZY_MIN: 0.78, FUZZY_FOUR_MIN: 0.75, FUZZY_SWAP_MIN_LENGTH: 4, SONGS: [],
   });
   vm.runInContext(slice('function sectionName(', '// The terms to search:'), context);
   return context;

@@ -12,7 +12,7 @@ const end = source.indexOf('// The terms to search:', start);
 test('exact and stem phrase searches normalize repeated whitespace for matches and highlights', () => {
   const context = vm.createContext({ ...util, ...match, displayText: (s) => s,
     state: { section: 'any', pos: 'any' },
-    FUZZY_MIN: 0.78, FUZZY_FOUR_MIN: 0.75, FUZZY_SWAP_MIN_LENGTH: 4,
+    FUZZY_MIN: 0.78, FUZZY_FOUR_MIN: 0.75, FUZZY_SWAP_MIN_LENGTH: 4, SONGS: [],
   });
   vm.runInContext(source.slice(start, end), context);
   const song = { sections: [{ label: 'Chorus', lines: ['A love story on the page'] }] };

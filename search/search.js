@@ -175,6 +175,7 @@ async function loadData() {
   );
   FAMILY = versionFamilies(SONGS);
   lineTokenCache.clear();
+  apostrophes = null;
   lastSearch = null;
   const set = new Set();
   for (const s of SONGS) for (const sec of s.sections) set.add(sectionType(sec.label));
@@ -305,7 +306,29 @@ const BETWEEN_WORDS = "[^\\p{L}\\p{M}\\p{N}_]+";
 function phraseBody(ql, lastBody) {
   const words = ql.split(" ");
   const last = words.pop();
-  return [...words.map(exactWordBody), `(?:${lastBody(last)})`].join(BETWEEN_WORDS);
+  const alone = !words.length;
+  const spelt = (word, body) => `(?:${[body(word), ...withApostrophes(word, alone).map(exactWordBody)].join("|")})`;
+  return [...words.map((word) => spelt(word, exactWordBody)), spelt(last, lastBody)].join(BETWEEN_WORDS);
+}
+
+// "dont" and "im" are "don't" and "I'm" typed in a hurry, as the game reads them in a sung line. A
+// word searched for on its own that is sung as it stands ("well", "were") means itself; inside a
+// phrase ("its me hi") the words round it say which is meant, so either will do.
+let apostrophes = null;   // { sung: the words sung without one, marked: "dont" -> ["don't"] }
+function withApostrophes(word, alone) {
+  if (!apostrophes) {
+    const sung = new Set(), marked = new Map();
+    for (const song of SONGS) for (const sec of song.sections) for (const line of sec.lines || []) {
+      for (const [token] of line.matchAll(WORD_TOKEN_RE)) {
+        const spelling = comparableToken(token), flat = spelling.replace(/'/g, "");
+        if (flat === spelling) { sung.add(flat); continue; }
+        if (!marked.has(flat)) marked.set(flat, new Set());
+        marked.get(flat).add(spelling);
+      }
+    }
+    apostrophes = { sung, marked };
+  }
+  return alone && apostrophes.sung.has(word) ? [] : [...(apostrophes.marked.get(word) || [])];
 }
 
 function prepareSearch(terms, mode) {
