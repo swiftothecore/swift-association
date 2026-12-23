@@ -207,3 +207,16 @@ test("Out Of The Woods named first on a Double Trouble page keeps the four-game 
   env.noteWoodsGame();
   assert.equal(run, 0, "a game without it still ends the run");
 });
+
+/* ---------- The pinned goal for beating your best ---------- */
+
+test("the goal to beat your best never deals a difficulty whose best is already thirteen", async () => {
+  const { MODES, ACH_BY_ID, BONUS_GAMES, TOTAL_ROUNDS } = await import("../js/config.js");
+  const dealt = (bests) => lift(APP, ["goalEntries", "goalDoors"], {
+    MODES, BONUS_GAMES, TOTAL_ROUNDS, buildRandomPool: () => Object.keys(bests).map((mode) => ({ cat: "difficulty", mode })),
+    loadRecords: (mode) => (bests[mode] ? [{ score: bests[mode] }] : []),
+  }).goalEntries(ACH_BY_ID["beat-personal-best-score"].earn).map((e) => e.mode);
+  assert.deepEqual(dealt({ easy: 13, medium: 13, hard: 0, ultra: 0 }), ["hard", "ultra"], "a new board can still set a best to beat");
+  assert.deepEqual(dealt({ easy: 13, medium: 9, hard: 0 }), ["medium"], "a best with room comes first");
+  assert.deepEqual(dealt({ easy: 13, medium: 13 }), ["easy", "medium"], "never an empty shelf");
+});

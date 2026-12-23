@@ -5759,11 +5759,12 @@ function goalEntries(earn) {
   if (!earn.beat) return open;
   // A best to beat, with room above it. With none on any board yet, every difficulty is a first
   // step toward one, so the whole shelf stays open rather than saying there is nowhere to go.
-  const beatable = open.filter((e) => {
-    const best = (loadRecords(e.mode)[0] || {}).score || 0;
-    return best > 0 && best < TOTAL_ROUNDS;
-  });
-  return beatable.length ? beatable : open;
+  // A board already at thirteen is no step at all, so it is only offered when every board is
+  // full and the charm is left to Infinite, which no door here deals.
+  const best = (e) => (loadRecords(e.mode)[0] || {}).score || 0;
+  const room = open.filter((e) => best(e) < TOTAL_ROUNDS);
+  const beatable = room.filter((e) => best(e) > 0);
+  return beatable.length ? beatable : room.length ? room : open;
 }
 function goalDoors(earn) {
   return buildRandomPool().filter((e) => {
