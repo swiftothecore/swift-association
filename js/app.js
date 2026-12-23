@@ -27318,9 +27318,10 @@ function showPathFork(forkRound) {
   };
   const showOffer = () => {
     ov.innerHTML =
-      `<div class="chall-path-panel">` +
+      `<div class="chall-path-panel is-signpost">` +
+      `<div class="chall-path-head">` +
       `<h3 class="chall-path-title">choose your path</h3>` +
-      `<p class="chall-path-sub">${forkPageSaid(forkRound)}: pick a perk for the rest of the run</p>` +
+      `<p class="chall-path-sub">${forkPageSaid(forkRound)}: pick a perk for the rest of the run</p></div>` +
       `<div class="chall-path-cards">` +
       offer.map((p) =>
         `<button class="chall-path-card" data-perk="${p.id}"><span class="cpc-icon">${perkMark(p.id)}</span>` +
@@ -27540,13 +27541,14 @@ function showDevilFork(forkRound) {
   ov.className = "chall-path-overlay is-devil";
   ov.innerHTML =
     `<div class="chall-path-panel">` +
+    `<div class="chall-path-head">` +
     `<h3 class="chall-path-title">the devil's bargain</h3>` +
-    `<p class="chall-path-sub">${forkPageSaid(forkRound)}: take the lesser of two evils</p>` +
+    `<p class="chall-path-sub">${forkPageSaid(forkRound)}: take the lesser of two evils</p></div>` +
     `<div class="chall-path-cards">` +
     offers.map((o, i) =>
       `<button class="chall-path-card" data-i="${i}"><span class="cpc-icon">${devilMark(picks[i].id)}</span>` +
       `<span class="cpc-name">${escapeHtml(o.name)}</span><span class="cpc-desc">${escapeHtml(o.desc)}</span></button>`).join("") +
-    `</div></div>`;
+    `</div><span class="contract-seal" aria-hidden="true">${sealMarkup(playedSideSeals(currentChallenge)[currentChallenge.id])}</span></div>`;
   $("screen-game").appendChild(ov);
   $("feedback").inert = true;
   readCardAloud(ov);
@@ -27808,11 +27810,11 @@ function showWagerStake(done) {
   // attribute on would paint the rarity we just removed straight back onto the history line.
   const selfOnly = !!(currentChallenge && currentChallenge.wagerTeaseSelf);
   panel.innerHTML =
+    `<p class="risk-stake-ask">how sure are you?</p>` +
     `<div class="risk-tease"${selfOnly ? "" : ` data-tier="${tease.tier}"`}>` +
       (selfOnly ? "" : `<p class="rt-line">${escapeHtml(tease.spread)}</p>`) +
       `<p class="rt-line rt-you">${escapeHtml(tease.history)}</p>` +
     `</div>` +
-    `<p class="risk-stake-ask">how sure are you?</p>` +
     `<div class="risk-stake-row">${btns}</div>` +
     `<p class="risk-stake-note">${cap < riskMaxStake()
       ? `you can only stake what you hold`

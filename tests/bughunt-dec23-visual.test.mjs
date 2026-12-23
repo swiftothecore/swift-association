@@ -23,7 +23,7 @@ test("a line drawn on the page follows the theme instead of staying the day's in
   assert.match(css, /--line-rgb: 43, 39, 34;/);
   assert.match(css, /--line-rgb: 236, 229, 214;/);
   for (const selector of [".bg-blank", ".bg-track", ".bg-back-head", ".rl-page", ".guest-detail-head", ".custom-change-btn",
-    ".set-tab", ".mode-tab", ".set-choice .mode-tab", ".song-modal-nav", ".risk-tease", ".ach-themes", ".ach-plate", ".sb-meter"]) {
+    ".set-tab", ".mode-tab", ".set-choice .mode-tab", ".song-modal-nav", ".ach-themes", ".ach-plate", ".sb-meter"]) {
     const at = css.indexOf(`\n  ${selector} {`);
     assert.ok(at > 0, selector);
     const body = css.slice(at, css.indexOf("}", at));

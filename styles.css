@@ -9071,6 +9071,61 @@
   .cpc-mark .pk-knock { fill: var(--pk-bg); stroke: none; }
   .cpc-name { font-family: var(--hand); font-weight: 700; font-size: calc(19px + var(--text-size-adjust)); color: var(--ink); }
   .cpc-desc { font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); line-height: 1.35; color: var(--ink-soft); }
+  /* The fork itself is a signpost: the heading is the top board and each perk is an arm pointing
+     its own way. An arm's outline is one clipped shape inside another, so its shadow has to sit on
+     the row, and a focus ring would be clipped off it: focus re-inks the outline instead. The arms
+     are nailed at an angle, so hovering moves them with `translate` and leaves the tilt alone. */
+  .is-signpost { --wood: #e3c797; --post: #c79f68; --wood-line: #4a3520; position: relative; isolation: isolate; width: 100%; max-width: 500px; box-sizing: border-box; padding: 0 12px; }
+  :root[data-theme="dark"] .is-signpost { --wood: #5b4731; --post: #3f3122; --wood-line: #c9ab7e; }
+  .is-signpost::before {
+    content: ""; position: absolute; z-index: -1; left: 50%; top: -20px; bottom: -54px; width: 18px; margin-left: -9px; box-sizing: border-box;
+    background: var(--post); border: 2px solid var(--wood-line); border-bottom-style: dotted; border-radius: 5px 7px 0 0;
+  }
+  .is-signpost .chall-path-head {
+    position: relative; width: max-content; max-width: 100%; box-sizing: border-box; margin: 0 auto 16px; padding: 9px 32px 12px;
+    background: var(--wood); border: 2px solid var(--wood-line); border-radius: 4px 6px 5px 7px;
+    box-shadow: 2px 3px 0 rgba(43, 39, 34, 0.2); transform: rotate(-1deg);
+  }
+  .is-signpost .chall-path-head::before, .is-signpost .chall-path-head::after {
+    content: ""; position: absolute; top: calc(50% - 3px); left: 12px; width: 6px; height: 6px; border-radius: 50%; background: var(--wood-line);
+  }
+  .is-signpost .chall-path-head::after { left: auto; right: 12px; margin-top: 2px; }
+  .is-signpost .chall-path-title { margin: 0; line-height: 1.15; }
+  .is-signpost .chall-path-sub { margin: 2px 0 0; color: var(--ink); }
+  .is-signpost .chall-path-cards { gap: 0; flex-wrap: nowrap; filter: drop-shadow(2px 3px 0 rgba(43, 39, 34, 0.2)); }
+  .is-signpost .chall-path-card {
+    --arm: polygon(0 47%, 24px 0, 100% 1%, 99.4% 100%, 25px 99%);
+    position: relative; isolation: isolate; min-width: 0; max-width: none; padding: 16px 16px 18px 34px;
+    border: 0; border-radius: 0; box-shadow: none; background: var(--wood-line); clip-path: var(--arm);
+    rotate: -1deg; transition: translate 0.12s ease;
+  }
+  .is-signpost .chall-path-card::before { content: ""; position: absolute; z-index: -1; inset: 2px 2px 2px 3px; background: var(--wood); clip-path: var(--arm); }
+  .is-signpost .chall-path-card:last-child {
+    --arm: polygon(100% 53%, calc(100% - 24px) 0, 0 0, 0.6% 100%, calc(100% - 25px) 99%);
+    padding: 16px 34px 18px 16px; rotate: 0.8deg; translate: 0 12px;
+  }
+  .is-signpost .chall-path-card:last-child::before { inset: 2px 3px 2px 2px; }
+  .is-signpost .chall-path-card:hover { transform: none; box-shadow: none; translate: -6px 0; }
+  .is-signpost .chall-path-card:last-child:hover { translate: 6px 12px; }
+  .is-signpost .chall-path-card:focus-visible { outline: none; background: #b23a3a; }
+  .is-signpost .chall-path-card:focus-visible::before { inset: 4px 4px 4px 6px; }
+  .is-signpost .chall-path-card:last-child:focus-visible::before { inset: 4px 6px 4px 4px; }
+  :root[data-theme="dark"] .is-signpost .chall-path-card:focus-visible { background: #f0a08c; }
+  .is-signpost .cpc-mark { --pk-bg: var(--wood); }
+  :root[data-theme="dark"] .is-signpost .cpc-icon { color: #f0a08c; }
+  .is-signpost .cpc-desc { color: var(--ink); }
+  body[data-reduce-motion="on"] .is-signpost .chall-path-card:first-child:hover { translate: none; }
+  body[data-reduce-motion="on"] .is-signpost .chall-path-card:last-child:hover { translate: 0 12px; }
+  @media (prefers-reduced-motion: reduce) {
+    body:not([data-reduce-motion="off"]) .is-signpost .chall-path-card:first-child:hover { translate: none; }
+    body:not([data-reduce-motion="off"]) .is-signpost .chall-path-card:last-child:hover { translate: 0 12px; }
+  }
+  @media (max-width: 480px) {
+    .is-signpost { padding: 0 4px; }
+    .is-signpost .chall-path-head { padding-inline: 24px; }
+    .is-signpost .chall-path-card { padding-left: 28px; padding-right: 9px; }
+    .is-signpost .chall-path-card:last-child { padding-left: 9px; padding-right: 28px; }
+  }
   /* Choose Your Path's mulligan is an eraser: rub the word out and write another. The label
      is on its paper sleeve and the swaps left on the rubber end. Built by renderPathSkip. */
   .path-skip-btn {
@@ -9090,20 +9145,42 @@
     width: 18px; height: 18px; flex: none;
     fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
   }
-  /* Devil's Path — the same fork overlay, but every choice is a curse: a darker,
-     red-tinted wash so a fork visibly reads as a threat, not a treat. */
+  /* Devil's Path — the same fork overlay over a dark red wash, so a fork visibly reads as a
+     threat, not a treat. The bargain is a paper contract: the two curses are its clauses, and it
+     is closed with the challenge's own wax seal, in whichever wax that seal is wearing. */
   .chall-path-overlay.is-devil { background: rgba(58, 30, 28, 0.93); }
-  .chall-path-overlay.is-devil .chall-path-title { color: #f3e9da; }
-  .chall-path-overlay.is-devil .chall-path-sub { color: #d9a59b; }
-  .chall-path-overlay.is-devil .chall-path-card {
-    background: #2c1f1c; border-color: #8a3a32;
-    box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.35);
+  .is-devil .chall-path-panel {
+    --deed: #efe1c0; --clause: #f6ebcf; --deed-ink: #3a1f19; --deed-soft: #5e4037; --deed-red: #8c2a20;
+    position: relative; width: 100%; max-width: 480px; box-sizing: border-box; padding: 24px 26px 54px;
+    background: var(--deed); border-radius: 2px; outline: 1.5px solid var(--deed-red); outline-offset: -9px;
+    box-shadow: 3px 5px 0 rgba(0, 0, 0, 0.4);
   }
-  .chall-path-overlay.is-devil .chall-path-card:hover { box-shadow: 3px 5px 0 rgba(0, 0, 0, 0.45); }
-  .chall-path-overlay.is-devil .cpc-icon { color: #e2725b; }
-  .chall-path-overlay.is-devil .cpc-mark { --pk-bg: #2c1f1c; }
-  .chall-path-overlay.is-devil .cpc-name { color: #f3e9da; }
-  .chall-path-overlay.is-devil .cpc-desc { color: #c9a59c; }
+  /* Paper on a dark desk: taken down a stop, still paper. */
+  :root[data-theme="dark"] .is-devil .chall-path-panel { --deed: #cdbd99; --clause: #dccdaa; --deed-soft: #4f342c; --deed-red: #7d241b; }
+  .is-devil .chall-path-panel::before { content: ""; position: absolute; inset: 13px; border: 1px solid var(--deed-red); opacity: 0.45; pointer-events: none; }
+  .is-devil .chall-path-head { margin-bottom: 16px; }
+  .is-devil .chall-path-title { color: var(--deed-red); margin: 0; line-height: 1.15; }
+  .is-devil .chall-path-sub { color: var(--deed-ink); margin: 3px 0 0; }
+  .is-devil .chall-path-cards { position: relative; flex-wrap: nowrap; gap: 12px; }
+  .is-devil .chall-path-card {
+    position: relative; min-width: 0; max-width: none; padding-top: 18px;
+    background: var(--clause); border-color: var(--deed-red); box-shadow: 2px 3px 0 rgba(58, 31, 25, 0.22);
+  }
+  .is-devil .chall-path-card:hover { box-shadow: 3px 5px 0 rgba(58, 31, 25, 0.3); }
+  .is-devil .chall-path-card:focus-visible { outline: 2px solid var(--deed-ink); outline-offset: 2px; }
+  .is-devil .chall-path-card::before { content: "I."; position: absolute; left: 10px; top: 7px; font: 700 calc(13px + var(--text-size-adjust)) var(--type); color: var(--deed-red); }
+  .is-devil .chall-path-card:last-child::before { content: "II."; }
+  .is-devil .cpc-icon { color: var(--deed-red); }
+  .is-devil .cpc-mark { --pk-bg: var(--clause); }
+  .is-devil .cpc-name { color: var(--deed-ink); }
+  .is-devil .cpc-desc { color: var(--deed-soft); }
+  .contract-seal { position: absolute; left: calc(50% - 37px); bottom: -24px; width: 74px; height: 74px; transform: rotate(-7deg); pointer-events: none; }
+  .contract-seal svg { display: block; width: 100%; height: 100%; }
+  @media (max-width: 480px) {
+    .is-devil .chall-path-panel { width: calc(100% - 12px); padding-inline: 19px; }
+    .is-devil .chall-path-cards { gap: 8px; }
+    .is-devil .chall-path-card { padding-inline: 8px; }
+  }
   /* The risk batch — the same fork overlay for the bank / double-or-nothing offer, tinted
      toward the margin red so a page that is asking you to gamble reads differently from
      one handing out perks. */
@@ -9142,21 +9219,22 @@
 
   /* Confidence Wager — the stake row, standing in for the answer line while the clock is
      still paused. The word is face down above it, so this sits where the typing would be. */
-  .risk-stake { text-align: center; margin: 4px 0 2px; }
+  /* It is a bet, so it is printed on Press Your Luck's betting slip: the question on the red
+     strip, the clue under it, and each stake a stub. The stubs share one row at every width; as
+     loose buttons the last one dropped onto a line of its own on a phone. */
+  .risk-stake { --slip-red: #9c3b2e; --slip-edge: #b06a58; max-width: 420px; margin: 8px auto 2px; text-align: center; }
+  :root[data-theme="dark"] .risk-stake { --slip-red: #87382d; --slip-edge: #a65c4c; }
   /* The word slot with nothing in it yet: the "?" sits back on the page in pencil rather than
      ink, and keeps the slot's full height so turning the card over doesn't shift the board. */
   .word-wrap[data-concealed] .word {
     color: var(--ink-soft); opacity: 0.5;
     display: inline-block; transform: rotate(-3deg);
   }
-  /* What is written on the back of the card: the two readings you place the bet on. Pinned
-     just under the word slot as a torn scrap, so it reads as a note ABOUT the hidden word
-     rather than as part of the stake row. */
+  /* What is written on the back of the card: the two readings you place the bet on, printed on
+     the slip between the question and the stubs. */
   .risk-tease {
-    max-width: 320px; margin: 0 auto 14px; padding: 8px 14px 9px;
-    background: var(--paper); border: 1px solid rgba(var(--line-rgb), 0.18); border-radius: 3px;
-    box-shadow: 1px 2px 0 rgba(43, 39, 34, 0.1);
-    transform: rotate(-0.6deg);
+    padding: 8px 14px 9px; background: var(--paper);
+    border: solid var(--slip-edge); border-width: 0 1.5px; box-shadow: 2px 3px 0 rgba(43, 39, 34, 0.16);
   }
   .rt-line {
     font-family: var(--hand); font-size: calc(16px + var(--text-size-adjust)); color: var(--ink);
@@ -9168,20 +9246,23 @@
   .risk-tease[data-tier="scarce"] .rt-line:first-child { color: #9c3b2e; }
   .risk-stake-ask {
     font-family: var(--hand); font-weight: 700; font-size: calc(22px + var(--text-size-adjust));
-    color: var(--ink); margin: 0 0 8px;
-  }
-  .risk-stake-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-  .risk-stake-btn {
-    cursor: pointer; min-width: 74px; padding: 10px 12px;
-    display: flex; flex-direction: column; align-items: center; gap: 2px;
-    background: var(--paper); border: 1.5px solid var(--ink-soft); border-radius: 4px;
+    margin: 0; padding: 10px 16px 12px; border-radius: 5px 5px 0 0; background: var(--slip-red); color: #f8f1e2;
+    outline: 1px solid rgba(248, 241, 226, 0.45); outline-offset: -5px;
     box-shadow: 2px 3px 0 rgba(43, 39, 34, 0.16);
-    transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
   }
-  .risk-stake-btn:hover {
-    transform: translateY(-2px); border-color: #9c3b2e;
-    box-shadow: 3px 5px 0 rgba(43, 39, 34, 0.22);
+  .risk-stake-row { display: flex; }
+  .risk-stake-btn {
+    position: relative; flex: 1 1 0; min-width: 0; cursor: pointer; padding: 10px 6px;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    background: var(--paper); border: 0 solid var(--slip-edge); border-top: 2px dashed var(--slip-edge); border-bottom-width: 1.5px;
+    border-radius: 0; box-shadow: 2px 3px 0 rgba(43, 39, 34, 0.16);
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
   }
+  .risk-stake-btn + .risk-stake-btn { border-left: 2px dashed var(--slip-edge); }
+  .risk-stake-btn:first-child { border-left: 1.5px solid var(--slip-edge); border-bottom-left-radius: 5px; }
+  .risk-stake-btn:last-child { border-right: 1.5px solid var(--slip-edge); border-bottom-right-radius: 5px; }
+  .risk-stake-btn:is(:hover, :focus-visible) { z-index: 1; }
+  .risk-stake-btn:hover { transform: translateY(3px); box-shadow: 3px 5px 0 rgba(43, 39, 34, 0.22); }
   .rs-n { font-family: var(--hand); font-weight: 700; font-size: calc(26px + var(--text-size-adjust)); color: var(--ink); line-height: 1; }
   .rs-l { font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 0.6px; color: var(--ink-soft); }
   .risk-stake-note { font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); color: var(--ink-soft); margin: 10px 0 0; }
@@ -9278,13 +9359,11 @@
   body[data-reduce-motion="on"] .risk-stake-btn { transition: none; }
   body[data-reduce-motion="on"] .risk-stake-btn:hover { transform: none; }
   body[data-reduce-motion="on"] .bead-delta { animation: none; }
-  body[data-reduce-motion="on"] .risk-tease { transform: none; }
   body[data-reduce-motion="on"] .word-wrap[data-concealed] .word { transform: none; }
   @media (prefers-reduced-motion: reduce) {
     body:not([data-reduce-motion="off"]) .risk-stake-btn { transition: none; }
     body:not([data-reduce-motion="off"]) .risk-stake-btn:hover { transform: none; }
     body:not([data-reduce-motion="off"]) .bead-delta { animation: none; }
-    body:not([data-reduce-motion="off"]) .risk-tease { transform: none; }
     body:not([data-reduce-motion="off"]) .word-wrap[data-concealed] .word { transform: none; }
   }
 

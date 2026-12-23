@@ -119,7 +119,8 @@ test("the word's vanish takes the title list down with it", () => {
 
 for (const [name, extra] of [
   ["showPathFork", { dealPathOffer: () => [{ id: "encore", name: "Encore", desc: "x" }, { id: "swap", name: "Word Swap", desc: "y" }], perkMark: () => "" }],
-  ["showDevilFork", { devilOfferPool: () => [{ id: "crunch", build: () => ({ name: "Time Crunch", desc: "x" }) }, { id: "drop", build: () => ({ name: "Redacted", desc: "y" }) }], devilMark: () => "" }],
+  ["showDevilFork", { devilOfferPool: () => [{ id: "crunch", build: () => ({ name: "Time Crunch", desc: "x" }) }, { id: "drop", build: () => ({ name: "Redacted", desc: "y" }) }], devilMark: () => "",
+    currentChallenge: { id: "devils-path" }, playedSideSeals: () => ({}), sealMarkup: () => "" }],
 ]) {
   test(`${name} does not call a missed fork page cleared`, () => {
     const overlay = { innerHTML: "", querySelectorAll: () => [] };
