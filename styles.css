@@ -3754,6 +3754,7 @@
     align-self: flex-end; width: 0; height: 30px; margin: 0 5px;
     border-left: 1px dashed color-mix(in srgb, var(--ink) 24%, var(--paper));
   }
+  .mode-tab-sep.is-back { border-left-color: transparent; }   /* see rankTabs: it still carries the shelf under it */
   /* Each ladder rung and each game type carries its own highlighter wash when active, so the
      picked mode reads by colour, not just by position. Normal (medium) and Classic keep the
      canonical gold highlighter as the "home base", edged in the era's own accent ink so both

@@ -15924,6 +15924,7 @@ function renderAlbumDetail(album) {
       `<button type="button" class="chall-go" data-play="${escapeHtml(album)}">${diffBest != null ? "Play again" : "Start writing"}</button>` +
     `</div></div>`;
 
+  standTabs(el.querySelector(".af-diffs"));
   el.querySelectorAll(".af-diffs [data-diff]").forEach((b) =>
     b.addEventListener("click", (e) => {
       afSelectedDiff = b.dataset.diff;
@@ -16583,6 +16584,7 @@ function renderGuestDetail(id) {
         guestStampHTML(g) +
       `</div></div>`;
     const el2 = $("guestDetailBody");
+    standTabs(el2.querySelector(".af-diffs"));
     el2.querySelectorAll(".af-diffs [data-diff]").forEach((b) =>
       b.addEventListener("click", (e) => {
         guestSelectedDiff = b.dataset.diff;
@@ -19871,6 +19873,10 @@ function rankTabs(row) {
   const foot = (t) => t.offsetTop + t.offsetHeight;
   const last = foot(tabs[tabs.length - 1]);
   tabs.forEach((t) => t.classList.toggle("is-back", foot(t) < last - 8));
+  // Lyricist's divider stands between two tabs. With Lyricist wrapped onto a line of its own it is
+  // left at the end of the line above with nothing on its far side, so it is not drawn.
+  row.querySelectorAll(".mode-tab-sep").forEach((s) =>
+    s.classList.toggle("is-back", foot(s.previousElementSibling) < last - 8));
   // The picked difficulty tab is the top of its page's sheet, so the sheet's field of 13s has to
   // run up into it unbroken: the tab's grid is started where the page's is (styles.css).
   const page = row.id === "modeTabs" && row.parentElement?.querySelector(".mode-blurb");

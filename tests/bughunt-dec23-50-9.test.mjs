@@ -50,3 +50,24 @@ test("the glossary's suggestion card shrinks to fit a phone instead of wrapping 
 test("art that runs past the paper cannot lay a phone's page out wider than the phone", () => {
   assert.match(css, /\n  body \{\n    position: relative; flex-direction: column;[^}]*\n    overflow-x: clip;/);
 });
+
+test("Lyricist's divider goes when Lyricist wraps onto a line of its own", () => {
+  const item = (cls, offsetTop) => {
+    const on = new Set([cls]);
+    return { offsetTop, offsetHeight: 30, classList: { contains: (c) => on.has(c), toggle: (c, want) => on[want ? "add" : "delete"](c) } };
+  };
+  const row = (lyricistTop) => {
+    const kids = [item("mode-tab", 0), item("mode-tab", 0), item("mode-tab-sep", 0), item("mode-tab", lyricistTop)];
+    kids.forEach((k, i) => { k.previousElementSibling = kids[i - 1]; });
+    return { id: "", kids, querySelectorAll: (sel) => kids.filter((k) => k.classList.contains(sel.slice(1))) };
+  };
+  const { rankTabs } = lift(APP, "rankTabs");
+  for (const [top, back] of [[0, false], [40, true], [0, false]]) {
+    const r = row(top);
+    rankTabs(r);
+    assert.equal(r.kids[2].classList.contains("is-back"), back);
+  }
+  assert.match(css, /\.mode-tab-sep\.is-back \{ border-left-color: transparent; \}/);
+  // The album and guest pages print the same row, and measure it the same way.
+  assert.equal(read("js/app.js").match(/standTabs\(el2?\.querySelector\("\.af-diffs"\)\);/g).length, 2);
+});
