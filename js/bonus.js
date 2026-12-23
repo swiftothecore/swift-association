@@ -102,6 +102,16 @@ export function buildLineIndex(songs) {
 export function sungKey(line) {
   return (/[([]/.test(line) && normalizeLyric(stripLyricBrackets(line))) || normalizeLyric(line);
 }
+/* The same line again to anyone singing it, give or take the word it leans in on: "But we were
+   something, don't you think so?" against "We were something, don't you think so?". The bars that ask
+   whether two lines could be taken for each other read a line without these. A line that is nothing
+   else keeps them. */
+const LEAD_INS = new Set([...FILLER, "and", "but", "so", "cause", "because", "well"]);
+function plainWords(words) {
+  const kept = words.filter((w) => !LEAD_INS.has(w));
+  return kept.length ? kept : words;
+}
+const plainKey = (key) => plainWords(key.split(" ")).join(" ");
 // Every song that sings this line, whatever ad-libs each of them hangs on it. The short key alone is
 // enough: the index files every line under it as well.
 function lineOwners(lineIndex, line) { return lineIndex.get(sungKey(line)) || new Set(); }
@@ -389,6 +399,7 @@ export function buildBlankPuzzle(songs, ctx, rng = Math.random, tries = 120, avo
     // anyone singing them, and the raw shapes are never the same length.
     const bareShape = (words) => stripLyricBrackets(words.join(" ")).split(/\s+/).map(wordKey).filter(Boolean);
     const bare = lines.map(({ line }) => bareShape(line.split(/\s+/)));
+    const plain = bare.map(plainWords);
 
     const candidates = [];
     lines.forEach(({ line, label }, li) => {
@@ -415,10 +426,15 @@ export function buildBlankPuzzle(songs, ctx, rng = Math.random, tries = 120, avo
         const twin = shapes.some((sh, si) => si !== li && sh.length === toks.length &&
           sh[i] !== k && sh.every((w, j) => j === i || w === toks[j]));
         if (twin) continue;
+        // Asked again without the lead-ins: "Well, I'm sick and tired of your attitude" and "I'm sick
+        // and tired of your reasons" are the same question with two honest answers.
         const slot = bareShape(raw.map((w, j) => (j === i ? BLANK_SLOT : w)));
-        const gap = slot.indexOf(BLANK_SLOT);
-        if (gap >= 0 && bare.some((sh) => sh.length === slot.length &&
-          sh[gap] !== k && sh.every((w, j) => j === gap || w === slot[j]))) continue;
+        const twinned = (want, lines) => {
+          const gap = want.indexOf(BLANK_SLOT);
+          return gap >= 0 && lines.some((sh) => sh.length === want.length &&
+            sh[gap] !== k && sh.every((w, j) => j === gap || w === want[j]));
+        };
+        if (twinned(slot, bare) || twinned(plainWords(slot), plain)) continue;
         candidates.push({ line, label, raw, parts, at: i });
       }
     });
@@ -1029,8 +1045,10 @@ export function blankSungOnce(puzzle, freq) {
      4. NOT ITSELF   — no line is followed by a copy of itself, or the correct card is the line
                        already sitting directly above it.
      5. NO SECOND WAY — a decoy is barred if it legitimately follows its anchor anywhere in the
-                       song, which is bar 3 read from the other end.
-     6. NOT A QUIBBLE — a decoy differs from the answer by two words or more (`wordEdits`).
+                       song, which is bar 3 read from the other end. The anchor sung with an "and"
+                       or an "oh" on it is still the anchor (`plainKey`).
+     6. NOT A QUIBBLE — a decoy differs from the answer by two words or more (`wordEdits`), and
+                       by more than its lead-ins.
    Across a run the caller asks for a chain kept inside one section for the early pages and lets
    the later ones cross a section boundary (`opts.cross`), which is a harder and more interesting
    question: does the verse hand off to the chorus, the pre-chorus, the bridge? The section is
@@ -1106,7 +1124,9 @@ const wordEdits = (a, b) => levenshtein(a.split(" "), b.split(" "));
    whose set has more than one entry has more than one honest answer and can never be an anchor;
    the empty string stands for "and once it ended the song", which counts as a second answer for
    exactly the same reason. Read the other way round (bar 5), the same map says whether a decoy
-   is a line that legitimately follows the anchor somewhere else. */
+   is a line that legitimately follows the anchor somewhere else; that reading is asked of the
+   lines without their lead-ins (plainKey), since "and I almost do" and "I almost do" are one line
+   to whoever is singing it and the song goes on differently after each. */
 function chainSuccessors(keys) {
   const succ = new Map();
   keys.forEach((k, i) => {
@@ -1127,8 +1147,8 @@ function chainCards(answer, ranked, used, succNext, rng) {
   for (const c of ranked) {
     if (cards.length === CHAIN_CARDS) break;
     if (used.has(c.key) || !chainLineOk(c.line)) continue;
-    if (succNext && succNext.has(c.key)) continue;                       // bar 5
-    if (wordEdits(c.key, ansKey) < 2) continue;                          // bar 6
+    if (succNext && succNext.has(plainKey(c.key))) continue;             // bar 5
+    if (wordEdits(c.key, ansKey) < 2 || plainKey(c.key) === plainKey(ansKey)) continue;   // bar 6
     used.add(c.key);
     cards.push({ text: c.line, right: false, from: CHAIN_TIERS[c.t] });
   }
@@ -1151,6 +1171,7 @@ export function buildChainPuzzle(songs, rng = Math.random, tries = 120, avoid = 
     // does follow the anchor the next time it is sung.
     const keys = flat.map((f) => sungKey(f.line));
     const succ = chainSuccessors(keys);
+    const plainSucc = chainSuccessors(keys.map(plainKey));
 
     const at = Math.floor(rng() * (flat.length - need + 1));
     const win = flat.slice(at, at + need);
@@ -1180,7 +1201,8 @@ export function buildChainPuzzle(songs, rng = Math.random, tries = 120, avoid = 
     const picks = [];
     for (let j = 0; j < CHAIN_PICKS; j++) {
       const ai = at + j + 1;
-      const cards = chainCards(flat[ai], chainDecoyRank(flat, keys, ai, rng), used, succ.get(wk[j]), rng);
+      const cards = chainCards(flat[ai], chainDecoyRank(flat, keys, ai, rng), used,
+                               plainSucc.get(plainKey(wk[j])), rng);
       if (!cards) break;
       picks.push({ answer: { text: win[j + 1].line, label: win[j + 1].label, si: win[j + 1].si }, cards });
     }
