@@ -12369,7 +12369,7 @@
      The "more songs" rows are list items, not cards, so they are named here too. */
   .lyric-card .lyric-line mark,
   .lyric-reveal--compact .lyric-line mark,
-  .vw-say mark, .bg-only-line mark, .va-text mark,
+  .vw-say mark, .bg-only-line mark, .va-text mark, .sb-line mark,
   .bg-scrap.is-best .bg-scrap-word, .bg-blank,
   .dropdown .item:is(.active, :hover) .dd-title {
     --hl: var(--highlighter);
@@ -12389,7 +12389,7 @@
   /* A mark inside a sung line hands its padding back as margin, so the pen overhangs the word
      without moving the text: padded and nothing more, it pushed the next character off and the
      line read "Please , take my hand". */
-  .lyric-card .lyric-line mark, .vw-say mark, .bg-only-line mark, .va-text mark { margin: 0 -4px; }
+  .lyric-card .lyric-line mark, .vw-say mark, .bg-only-line mark, .va-text mark, .sb-line mark { margin: 0 -4px; }
   .lyric-card:nth-child(3n+2) .lyric-line mark,
   .ms-row:nth-child(3n+2) .lyric-line mark { --hl-y: 78%; --hl-h: 62%; }
   .lyric-card:nth-child(3n) .lyric-line mark,
@@ -13627,19 +13627,22 @@
      plain rectangle and nothing is masked. The ruling is one tile from the head rule down and
      never repeats, because a repeating background also tiles UPWARD from its position, which
      put a stray blue line in the head band (hidden behind the red rule only by luck of height). */
+  /* The white card itself, shared with a word's card in the Songbook (.sb-card). */
+  :is(.stp-idx, .sb-card) {
+    background-color: #fdfbf4;
+    box-shadow: inset 1px 1px 0 rgba(255, 253, 246, 0.7), inset -1px -1px 0 rgba(43, 39, 34, 0.1), 0 0 0 0.5px rgba(43, 39, 34, 0.1), 0.6px 1px 0 rgba(43, 39, 34, 0.16), 1.4px 2.6px 2px rgba(43, 39, 34, 0.12);
+  }
   .stp-idx {
     --row: 26px; --head: 28px;
     min-height: calc(var(--head) + 4 * var(--row) + 6px); padding: 0 12px; color: var(--stp-pen);
-    background-color: #fdfbf4;
     background-image:
       linear-gradient(transparent calc(var(--head) - 1.5px), #d3878a calc(var(--head) - 1.5px), #d3878a var(--head), transparent var(--head)),
       repeating-linear-gradient(transparent 0 calc(var(--row) - 1px), #b9cde0 calc(var(--row) - 1px) var(--row));
     background-position: 0 0, 0 var(--head);
     background-size: 100% 100%, 100% calc(100% - var(--head));
     background-repeat: no-repeat;
-    box-shadow: inset 1px 1px 0 rgba(255, 253, 246, 0.7), inset -1px -1px 0 rgba(43, 39, 34, 0.1), 0 0 0 0.5px rgba(43, 39, 34, 0.1), 0.6px 1px 0 rgba(43, 39, 34, 0.16), 1.4px 2.6px 2px rgba(43, 39, 34, 0.12);
   }
-  :root[data-theme="dark"] .stp-idx { box-shadow: inset 1px 1px 0 rgba(255, 253, 246, 0.7), inset -1px -1px 0 rgba(43, 39, 34, 0.1), 0 0 0 0.5px rgba(0, 0, 0, 0.3), 0.6px 1px 0 rgba(0, 0, 0, 0.45), 1.4px 2.6px 2px rgba(0, 0, 0, 0.35); }
+  :root[data-theme="dark"] :is(.stp-idx, .sb-card) { box-shadow: inset 1px 1px 0 rgba(255, 253, 246, 0.7), inset -1px -1px 0 rgba(43, 39, 34, 0.1), 0 0 0 0.5px rgba(0, 0, 0, 0.3), 0.6px 1px 0 rgba(0, 0, 0, 0.45), 1.4px 2.6px 2px rgba(0, 0, 0, 0.35); }
   .stp-idx .stp-lab { color: var(--stp-soft); height: var(--head); line-height: 1; padding-top: 11px; box-sizing: border-box; }
   /* Each line follows one row of the ruling; a narrow card can wrap onto another row.
      The bold figure is a size up, and its inline box
@@ -15864,6 +15867,59 @@
   .sb-box-edge { stroke: color-mix(in srgb, var(--ink) 34%, transparent); stroke-width: 1.4; }
   .sb-box-tick { stroke: var(--alb); stroke-width: 2.4; }
   .sb-done-mark .sb-box-edge { stroke: color-mix(in srgb, var(--ink) 55%, transparent); }
+
+  /* The Words tab. An open card is as wide as the column, and the list rows are set in by the
+     card's own padding (--sb-in), so its word and its count stand exactly under the ones in the
+     rows. Narrower and centred, it lined up with nothing on the page and read as off to one side. */
+  .sb-tabs { margin-bottom: 16px; }
+  .sb-words-sum { margin: 0 0 10px; font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); color: var(--ink-soft); }
+  .sb-words-sum b { color: var(--ink); }
+  .sb-letters { display: grid; grid-template-columns: repeat(26, minmax(0, 1fr)); margin-bottom: 12px; }
+  .sb-letters button { display: grid; place-items: center; height: 32px; padding: 0; border: 0; background: none; cursor: pointer; font-family: var(--type); font-size: calc(14px + var(--text-size-adjust)); line-height: 1; color: var(--ink); }
+  .sb-letters button:disabled { color: var(--ink-soft); opacity: .5; cursor: default; }
+  .sb-letters span { display: grid; place-items: center; width: 100%; max-width: 24px; height: 23px; padding-top: 2px; box-sizing: border-box; }
+  .sb-letters button:not(:disabled):hover span { text-decoration: underline; text-underline-offset: 3px; }
+  .sb-letters [aria-pressed="true"] span { font-weight: 700; background: var(--highlighter); }
+  .sb-words { --sb-in: 14px; }
+  :is(.sb-word-row, .sb-card-head) {
+    display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; height: 40px; box-sizing: border-box;
+    margin: 0; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer;
+  }
+  .sb-word-row { padding: 0 var(--sb-in); }
+  /* The two faces sit differently in their own line boxes: centred as boxes, the handwriting fell
+     4px low and the type 1px high, so a word and its count never looked level. Each is nudged by
+     its own measure (in em, so text size carries it) to put the lowercase and the figures on one
+     line through the middle of the row. */
+  .sb-word { position: relative; top: -0.11em; }
+  .sb-word-n { position: relative; top: 0.18em; }
+  .sb-word { font-family: var(--hand); font-size: calc(24px + var(--text-size-adjust)); font-weight: 400; line-height: 1; min-width: 0; overflow-wrap: anywhere; }
+  .sb-word-n { flex: none; font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust)); font-weight: 400; line-height: 1; color: var(--ink-soft); }
+  .sb-word-n b { color: var(--ink); }
+  .sb-word-row:hover .sb-word { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  .sb-card { --ink: #2b2722; --ink-soft: #6f675a; color: var(--ink); margin: 6px 0 12px; padding: 0 var(--sb-in); }
+  .sb-card h3 { margin: 0 calc(-1 * var(--sb-in)); padding: 0 var(--sb-in); border-bottom: 1.5px solid #d3878a; font: inherit; }
+  .sb-card-head { height: 46px; }
+  .sb-card .sb-word { font-weight: 700; font-size: calc(28px + var(--text-size-adjust)); }
+  .sb-card ul { list-style: none; margin: 0; padding: 0; }
+  .sb-line { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 calc(-1 * var(--sb-in)); padding: 10px var(--sb-in); }
+  .sb-line + .sb-line, .sb-card-more, .sb-card-left { border-top: 1px solid #b9cde0; }
+  .sb-line > div { min-width: 0; }
+  .sb-line p { margin: 0 0 5px; font-family: var(--hand); font-size: calc(22px + var(--text-size-adjust)); line-height: 1.1; text-wrap: pretty; overflow-wrap: anywhere; }
+  .sb-line-song { display: block; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust)); line-height: 1.25; color: var(--ink-soft); }
+  .sb-line-song:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+  .sb-tally { flex: none; display: block; overflow: visible; fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linecap: round; }
+  .sb-times { flex: none; font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust)); color: var(--ink-soft); }
+  .sb-card-more, .sb-card-left { display: flex; align-items: center; box-sizing: border-box; min-height: 36px; width: calc(100% + 2 * var(--sb-in)); margin: 0 calc(-1 * var(--sb-in)); padding: 4px var(--sb-in) 0; font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust)); line-height: 1.3; color: var(--ink-soft); }
+  .sb-card-more { border-width: 1px 0 0; background: none; color: var(--ink); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .sb-words-note { margin: 18px 0 0; font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust)); line-height: 1.5; color: var(--ink-soft); }
+  :is(.sb-letters button, .sb-word-row, .sb-card-head, .sb-line-song, .sb-card-more):focus-visible { outline: 1.5px dashed currentColor; outline-offset: 1px; }
+  body[data-contrast="high"] .sb-card { --ink-soft: #35302a; }
+  @media (max-width: 560px) {
+    .sb-words { --sb-in: 11px; }
+    .sb-letters { grid-template-columns: repeat(13, minmax(0, 1fr)); }
+    .sb-letters button { height: 38px; }
+    .sb-word-row { height: 44px; }
+  }
 
   @media (max-width: 560px) {
     /* minmax, not 1fr: the newest charm's label is one unbroken line, and at 320px with large text

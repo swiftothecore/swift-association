@@ -5918,6 +5918,8 @@ let songbookBackScrollY = 0;       // and how far down that page its door was
 function openSongbook(from, album) {
   songbookBackTarget = from;
   songbookBackScrollY = window.scrollY;
+  songbookTab = "songs";   // every door in is about the songs, so the book opens there
+  sbWord = "";
   routeTo("songbook", from);
   renderSongbook();
   // A blot on the Stats blotter opens the book at its own album. Placed once the turn has
@@ -5961,6 +5963,7 @@ function renderSongbook() {
     });
     return;
   }
+  if (songbookTab === "words") { renderSongbookWords(); return; }
   // The released catalogue is what 100% means. The unreleased songs get the book's last page,
   // under a hazard stripe, and finding them takes the meter past 100% (see the page below).
   const catalogue = releasedSongs();
@@ -5992,7 +5995,7 @@ function renderSongbook() {
 
   // The count sits in a typed capsule led by a little mark: a magnifier while songs are still
   // out there, the songbook's own gold star once they are all in.
-  let html = `<div class="sb-meter${complete ? " done" : ""}">
+  let html = `${songbookTabs()}<div class="sb-meter${complete ? " done" : ""}">
       <div class="cat-meter-head"><span>songs named correctly</span><span>${pct}%</span></div>
       <div class="cat-meter-num"><b>${discovered}</b> / ${total} songs</div>
       <div class="cat-bar sb-bar">${albumRainbowSegs(byAlbum, total, true)}</div>
@@ -6045,6 +6048,7 @@ function renderSongbook() {
   }).join("");
 
   $("songbookBody").innerHTML = html;
+  wireSongbookTabs();
   $("songbookBody").querySelectorAll("[data-sb-jump]").forEach((b) =>
     b.addEventListener("click", (e) => carryFocusTo(e, songbookJump(b.dataset.sbJump)?.querySelector(".sb-band"))));
   $("songbookBody").querySelectorAll("[data-sb-song]").forEach((b) =>
@@ -6054,6 +6058,126 @@ function renderSongbook() {
     redrawKeepingFocus($("songbookBody"), e.currentTarget, ["#songbookHide"], renderSongbook);
   });
   fillSongbookGlance(found);
+}
+
+/* ---------- The Songbook's Words tab ----------
+   Every word that has been answered, and the songs it was answered with (loadWordSongs). A word
+   opens into its index card, which holds one line from each song used: the line that sings it.
+   Songs not used yet are only ever counted, never named, because each one is still an answer. */
+let songbookTab = "songs";   // "songs" | "words"
+let sbLetter = "";           // the letter turned to
+let sbWord = "";             // the word whose card is out, or ""
+let sbWordAll = false;       // that card is showing every line it has
+const SB_LETTERS_FROM = 25;  // a shorter list than this is read whole, without the letters
+const SB_LINES = 6;          // lines on a card before the rest are asked for
+
+function songbookTabs() {
+  const tab = (id, label) => `<button type="button" class="mode-tab${songbookTab === id ? " active" : ""}" aria-pressed="${songbookTab === id}" data-sb-tab="${id}">${label}</button>`;
+  return `<div class="mode-tabs mode-tabs--shelf sb-tabs">${tab("songs", "Songs")}${tab("words", "Words")}</div>`;
+}
+function wireSongbookTabs() {
+  $("songbookBody").querySelectorAll("[data-sb-tab]").forEach((b) => b.addEventListener("click", () => {
+    songbookTab = b.dataset.sbTab;
+    redrawKeepingFocus($("songbookBody"), b, [`[data-sb-tab="${songbookTab}"]`], renderSongbook);
+  }));
+}
+/* One word's card. A song is counted once whichever version answered it, and always by the
+   lenient match, so a card never shrinks when "match word variants" is switched off. An unreleased
+   song keeps its line but stays out of the count, as it does on the page. */
+function sbWordEntry(word, counts) {
+  const byTitle = new Map(allSongs.map((s) => [s.title, s]));
+  const used = new Map();
+  for (const [title, n] of Object.entries(counts)) {
+    const song = byTitle.get(title);
+    if (!song || !(n > 0)) continue;
+    const key = song._family || song, had = used.get(key);
+    if (had) { had.n += n; if (song === key) had.song = song; } else used.set(key, { song, n });
+  }
+  const singers = new Set(songsContainingWord(word, false).map((s) => s._family || s));
+  const list = [...used.values()].sort((a, b) => b.n - a.n || a.song.title.localeCompare(b.song.title));
+  return { word, list, total: singers.size, got: [...used.keys()].filter((k) => singers.has(k)).length };
+}
+function sbWordCount({ got, total }) {
+  return total && got === total ? `<b>all ${total}</b> found` : `<b>${got}</b> of ${total} song${total === 1 ? "" : "s"}`;
+}
+// Pencil strokes in fives, one for each time the song has answered the word. Past fifteen it is a number.
+function sbTally(n, seed) {
+  if (n > 15) return `<span class="sb-times">${fmtN(n)} times</span>`;
+  const rnd = mulberry32(fnv1a("tally:" + seed)), j = (a) => (rnd() * 2 - 1) * a, f = (v) => v.toFixed(1);
+  let d = "", x = 2;
+  for (let i = 1; i <= n; i++) {
+    if (i % 5) { const lean = j(0.8); d += `M${f(x + lean)} ${f(1.6 + j(0.7))}Q${f(x + j(0.6))} 8 ${f(x - lean * 0.6)} ${f(14.4 + j(0.7))}`; x += 5.4; }
+    else { d += `M${f(x - 23.4)} ${f(12.2 + j(0.7))}Q${f(x - 12)} ${f(8 + j(0.8))} ${f(x - 1)} ${f(3.8 + j(0.7))}`; x += 4; }
+  }
+  const w = f(x - (n % 5 ? 3.4 : 3));
+  return `<svg class="sb-tally" role="img" aria-label="${n === 1 ? "once" : `${n} times`}" width="${w}" height="16" viewBox="0 0 ${w} 16"><path d="${d}"/></svg>`;
+}
+function sbCardHTML(entry) {
+  const { word, list, total, got } = entry, left = total - got;
+  const shown = sbWordAll ? list : list.slice(0, SB_LINES), rest = list.length - shown.length;
+  const rx = wordRegex(word, false);
+  const lines = shown.map(({ song, n }) => {
+    const sung = rx.test(song.lyrics || "") ? extractLineWithWord(song.lyrics, word, false) : "";
+    return `<li class="sb-line"><div>${sung ? `<p>${highlightWord(sung, word, false)}</p>` : ""}` +
+      `<button type="button" class="sb-line-song" data-sb-song="${escapeHtml(song.title)}">${escapeHtml(censor(song.title))}${song._unreleased ? " (unreleased)" : ""}<span class="sr-only">, open lyrics</span></button></div>` +
+      `${sbTally(n, word + song.title)}</li>`;
+  }).join("");
+  return `<article class="sb-card">
+      <h3><button type="button" class="sb-card-head" data-sb-word="${escapeHtml(word)}" aria-expanded="true"><span class="sb-word">${escapeHtml(word)}</span><span class="sb-word-n">${sbWordCount(entry)}</span></button></h3>
+      <ul>${lines}</ul>
+      ${rest > 0 ? `<button type="button" class="sb-card-more" id="sbCardMore">show ${rest} more</button>` : ""}
+      ${left > 0 ? `<p class="sb-card-left">${left} more song${left === 1 ? " sings" : "s sing"} it</p>` : ""}
+    </article>`;
+}
+function renderSongbookWords() {
+  const body = $("songbookBody"), record = loadWordSongs();
+  const words = playableWords.filter((w) => record[w] && Object.keys(record[w]).length)
+    .sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }));
+  // The lifetime tally is older than this record, so a long-kept notebook has words it cannot file.
+  const tally = loadSongTally().words || {};
+  const unfiled = playableWords.some((w) => tally[w] && !record[w]);
+  let html = songbookTabs();
+  if (!words.length) {
+    html += `<p class="stp-empty">No words yet. Get a page right to file its word with the line that sings it.</p>`;
+  } else {
+    const first = (w) => w[0].toUpperCase(), has = new Set(words.map(first)), lettered = words.length >= SB_LETTERS_FROM;
+    if (!has.has(sbLetter)) sbLetter = first(words[0]);
+    html += `<p class="sb-words-sum"><b>${fmtN(words.length)}</b> of ${fmtN(playableWords.length)} words filed</p>`;
+    if (lettered) html += `<div class="sb-letters" role="group" aria-label="Words by first letter">${[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].map((c) =>
+      `<button type="button" data-sb-letter="${c}" aria-pressed="${c === sbLetter}"${has.has(c) ? "" : " disabled"}><span>${c}</span></button>`).join("")}</div>`;
+    html += `<div class="sb-words">${words.filter((w) => !lettered || first(w) === sbLetter).map((w) => {
+      const entry = sbWordEntry(w, record[w]);
+      return w === sbWord ? sbCardHTML(entry)
+        : `<button type="button" class="sb-word-row" data-sb-word="${escapeHtml(w)}" aria-expanded="false"><span class="sb-word">${escapeHtml(w)}</span><span class="sb-word-n">${sbWordCount(entry)}</span></button>`;
+    }).join("")}</div>`;
+  }
+  if (unfiled) html += `<p class="sb-words-note">Words you got right before 20 December 2026 are filed the next time you answer them.</p>`;
+  body.innerHTML = html;
+  wireSongbookTabs();
+  const same = (key, value) => [...body.querySelectorAll(`[data-${key}]`)].find((b) => b.getAttribute(`data-${key}`) === value);
+  const redraw = (button, find) => {
+    const held = document.activeElement === button;
+    renderSongbookWords();
+    if (held) find()?.focus({ preventScroll: true });
+  };
+  body.querySelectorAll("[data-sb-letter]").forEach((b) => b.addEventListener("click", () => {
+    sbLetter = b.dataset.sbLetter; sbWord = "";
+    redraw(b, () => same("sb-letter", sbLetter));
+  }));
+  body.querySelectorAll("[data-sb-word]").forEach((b) => b.addEventListener("click", () => {
+    const w = b.dataset.sbWord, top = b.getBoundingClientRect().top;
+    sbWord = sbWord === w ? "" : w; sbWordAll = false;
+    redraw(b, () => same("sb-word", w));
+    // A card closing further up the list must not slide the word just pressed out from under the hand.
+    const now = same("sb-word", w);
+    if (now) window.scrollBy({ top: now.getBoundingClientRect().top - top, behavior: "instant" });
+  }));
+  body.querySelectorAll("[data-sb-song]").forEach((b) =>
+    b.addEventListener("click", () => openFullSong(b.dataset.sbSong, sbWord)));
+  $("sbCardMore")?.addEventListener("click", (e) => {
+    sbWordAll = true;
+    redraw(e.currentTarget, () => body.querySelectorAll(".sb-line-song")[SB_LINES]);
+  });
 }
 
 // The checklist box, drawn by hand: a slightly crooked square, and once the song is found a
