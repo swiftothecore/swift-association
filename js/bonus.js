@@ -924,6 +924,20 @@ function inflects(stem, tail) {
   return false;
 }
 
+/* The same question for a stem of three letters ("day" for "days", "try" for "trying"), which is too
+   short for judgeBlank's looser prefix rule but is still the player holding the line and not the
+   ending. Tighter, because a short stem runs into other words: a vowel between two consonants has to
+   double before -ing or -ed ("beg" is not "begin", nor "cab" "cabin"), "see" does not make "seed",
+   and "news" is not more than one "new". */
+function shortStem(short, long) {
+  if (short.length !== 3 || FUNCTION_WORDS.has(short) || long === "news") return false;
+  const tail = long.slice(3);
+  if (/[^aeiou]y$/.test(short) && (long === short.slice(0, -1) + "ied" || long === short.slice(0, -1) + "ies")) return true;
+  if (!long.startsWith(short) || !inflects(short, tail)) return false;
+  if (/^(ed|in|ing)$/.test(tail) && /^[^aeiou][aeiou][^aeiouwxy]$/.test(short)) return false;
+  return !(tail === "d" && short.endsWith("ee"));
+}
+
 export function judgeBlank(typed, puzzle, vocab = null) {
   const got = wordKey(typed);
   if (!got) return false;
@@ -948,6 +962,7 @@ export function judgeBlank(typed, puzzle, vocab = null) {
       (short.endsWith("e") && [short.slice(0, -1) + "ing", short.slice(0, -1) + "in"].includes(long)) ||
       (/[^aeiou]y$/.test(short) && [short.slice(0, -1) + "ied", short.slice(0, -1) + "ies"].includes(long))))
     return true;
+  if (shortStem(short, long)) return true;
 
   if (got.length >= 4 && Math.abs(got.length - want.length) <= 1 &&
       !(vocab && vocab.has(got)) &&

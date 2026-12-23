@@ -23,3 +23,14 @@ test('Sing It Back never blanks a word the song sings another way under differen
   }
   assert.ok(dealt > 50, 'the song still deals');
 });
+
+test('a three-letter stem answers its own inflection, as a longer one does', () => {
+  const ok = (typed, answer) => B.judgeBlank(typed, { answer }, ctx.freq);
+  assert.equal(ok('stay', 'staying'), true);   // the rule as it already stood
+  for (const [typed, answer] of [['day', 'days'], ['eye', 'eyes'], ['try', "tryin'"], ['cry', 'crying'],
+    ['say', 'saying'], ['ask', 'asked'], ['end', 'ending'], ['lie', 'lies'], ['use', 'used'], ['cry', 'cried']])
+    assert.equal(ok(typed, answer), true, `${typed} for ${answer}`);
+  for (const [typed, answer] of [['beg', 'begin'], ['cab', 'cabin'], ['see', 'seed'], ['new', 'news'],
+    ['car', 'card'], ['win', 'wind'], ['the', 'then'], ['the', 'thing'], ['men', 'mend'], ['pin', 'pining']])
+    assert.equal(ok(typed, answer), false, `${typed} for ${answer}`);
+});
