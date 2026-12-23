@@ -11365,6 +11365,7 @@ let bonusDdItems = [];
 let bonusDdTotal = 0;
 let bonusDdIndex = -1;
 let bonusDdSteered = false;   // an arrow key has picked a card since the line last changed
+let bonusDdPick = 0;          // which card that was, kept for an Enter pressed after Escape put the list away
 let bonusEnterHeldFor = "";   // the line Enter's tie hold last held on (see enterTieOf)
 
 /* Which songs the dropdown may offer. The Capitals offers only the RECORDS that hid messages,
@@ -11448,14 +11449,14 @@ function bonusDropdownKey(e) {
   if (!bonusDdItems.length) return false;
   if (e.key === "ArrowDown") {
     e.preventDefault();
-    bonusDdIndex = (bonusDdIndex + 1) % bonusDdItems.length;
+    bonusDdIndex = bonusDdPick = (bonusDdIndex + 1) % bonusDdItems.length;
     bonusDdSteered = true;
     renderBonusDropdown();
     return true;
   }
   if (e.key === "ArrowUp") {
     e.preventDefault();
-    bonusDdIndex = (bonusDdIndex - 1 + bonusDdItems.length) % bonusDdItems.length;
+    bonusDdIndex = bonusDdPick = (bonusDdIndex - 1 + bonusDdItems.length) % bonusDdItems.length;
     bonusDdSteered = true;
     renderBonusDropdown();
     return true;
@@ -11490,10 +11491,10 @@ function judgeName(picked = null, fromTimeout = false) {
   // single typo all work — Ruthless is racing the same clock the typing has to beat.
   const typed = resolveTypedTitle(raw);
   // Escape puts the list away without taking back what the hint under the line promises: Enter still
-  // accepts the top match, as it does on the round screen.
+  // accepts the top match, or the card the arrows had moved to, as it does on the round screen.
   if (!picked && key && !bonusDdItems.length) {
     bonusDdItems = bonusRankMatches(raw);
-    bonusDdIndex = bonusDdItems.length ? 0 : -1;
+    bonusDdIndex = !bonusDdItems.length ? -1 : bonusDdSteered ? bonusDdPick : 0;
   }
   /* A whole title typed out that this list leaves off (The Capitals offers five records, and no game
      here offers a song the shelf does not deal) is still the title typed, never the nearest card that

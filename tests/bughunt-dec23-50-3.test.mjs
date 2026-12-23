@@ -56,3 +56,21 @@ test('a strip peeled on an endless Redacted run is not read out with a price', (
   assert.equal(peel(false), 'affair. Worth 5.');
   assert.equal(peel(true), 'affair.');
 });
+
+test('Escape on a bonus page keeps the card the arrows had moved to', () => {
+  const cards = ['the 1', 'The Albatross', 'The Alchemy'].map((title) => ({ title, album: 'x' }));
+  let named = null;
+  const env = {
+    settingsPauseActive: false, bonusLocked: false, bonusEnterHeldFor: '', bonusDdSteered: false, bonusDdPick: 0,
+    bonusDdItems: cards.slice(), bonusDdIndex: 0, bonusGame: { id: 'name-that-song' },
+    bonusPuzzle: { song: { title: 'Mine', album: 'y' } }, $: () => ({ value: 'the', setAttribute() {}, removeAttribute() {}, classList: { remove() {}, add() {} } }),
+    normalizeTitle: (s) => s, resolveTypedTitle: () => null, typedTitleSong: () => null, enterTieOf: () => null,
+    bonusRankMatches: () => cards.slice(), renderBonusDropdown() {}, secondCutCounts: () => false, bonusTimed: () => false,
+    censor: (s) => s, escapeHtml: (s) => s, settleBonusRound: (ok, detail) => { named = detail; },
+  };
+  const { bonusDropdownKey, judgeName } = lift(APP, ['bonusDropdownKey', 'hideBonusDropdown', 'judgeName'], env);
+  const key = (k) => bonusDropdownKey({ key: k, preventDefault() {} });
+  key('ArrowDown'); key('ArrowDown'); key('Escape');
+  judgeName();
+  assert.match(named, /The Alchemy/);
+});
