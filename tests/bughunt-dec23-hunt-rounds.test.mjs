@@ -36,3 +36,36 @@ test("a mouse press on the gear, the sound icon or the quit link leaves the keyb
   assert.equal(press(el(".settings-gear"), false), false);
   assert.equal(press(el(".word")), false);
 });
+
+test("with the focus on the paper, Enter hands in the title that is written and a space goes on with it", () => {
+  const sent = [];
+  const input = {
+    value: "cruel summer", disabled: false, getClientRects: () => [{}], focus() { sent.push("focus"); },
+    setSelectionRange() {}, dispatchEvent(e) { sent.push(e.key); },
+  };
+  let control = false, prevented = 0;
+  const type = listener("keydown", "setSelectionRange", {
+    settingsPauseActive: false, curtainUp: () => false, roundLocked: false, bonusLocked: false, bonusEnded: true,
+    feedbackEnterBelongsToControl: (e) => control || !!e.repeat,
+    document: { body: { classList: { contains: () => false } } },
+    screens: { game: { classList: { contains: () => true } }, bonusplay: { classList: { contains: () => false } } },
+    $: (id) => (id === "songInput" ? input : { classList: { contains: () => false } }),
+    KeyboardEvent: class { constructor(_, o) { Object.assign(this, o); } },
+  });
+  const press = (o = {}) => {
+    sent.length = 0;
+    type({ key: "Enter", target: el("section"), preventDefault() { prevented++; }, ...o });
+    return sent.join(" ");
+  };
+  assert.equal(press(), "focus Enter");
+  assert.equal(prevented, 1);
+  assert.equal(press({ key: " " }), "focus");
+  assert.equal(press({ repeat: true }), "");        // a key still held from the last page
+  control = true;
+  assert.equal(press(), "");                        // a focused button's Enter is its own
+  assert.equal(press({ key: " " }), "");
+  control = false; input.value = "";
+  assert.equal(press(), "");                        // nothing written, nothing to send
+  assert.equal(press({ key: " " }), "");            // and a space scrolls the page, as it does anywhere
+  assert.equal(press({ key: "c" }), "focus");       // and a letter still only brings the line back
+});

@@ -35068,9 +35068,14 @@ function wireInput() {
   // Enter and Tab are left alone, since on a focused control they press it or move on, and no
   // title starts with a space. Keyed rather than clicked, so it never opens a phone keyboard
   // that the player didn't ask for by typing.
+  // With the focus on no control at all (the paper was clicked) they press nothing. There an Enter
+  // hands in the line that is written, and a space goes on with it: the one used to do nothing while
+  // the clock ran out on the answer, and the other to scroll the page and close two words up.
   document.addEventListener("keydown", (e) => {
     if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
-    if ((e.key.length !== 1 || e.key === " ") && e.key !== "Backspace") return;
+    const send = e.key === "Enter", onLine = send || e.key === " ";
+    if (onLine && feedbackEnterBelongsToControl(e)) return;
+    if (e.key.length !== 1 && e.key !== "Backspace" && !send) return;
     if (settingsPauseActive || curtainUp()) return;
     if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) return;
     if (document.body.classList.contains("modal-open") || $("songModal").classList.contains("open")) return;
@@ -35078,9 +35083,14 @@ function wireInput() {
     if (screens.game.classList.contains("active") && !roundLocked) input = $("songInput");
     else if (screens.bonusplay.classList.contains("active") && !bonusLocked && !bonusEnded) input = $("bonusInput");
     if (!input || input.disabled || !input.getClientRects().length) return;
+    if (onLine && !input.value.trim()) return;
     input.focus({ preventScroll: true });
     const end = input.value.length;
     try { input.setSelectionRange(end, end); } catch (_) {}
+    if (send) {
+      e.preventDefault();
+      input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }));
+    }
   });
 
   // Result controls live inside rebuilt feedback blocks, so delegate from the two stable hosts.
