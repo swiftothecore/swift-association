@@ -11309,7 +11309,8 @@ function peelTape(btn) {
   redactWorth = Math.max(REDACT_MIN_POINTS, bonusPagePoints(bonusGame) - redactPeeled);
   // The strip is disabled as it comes off, so the word under it is read out here.
   const said = $("bonusSr"), word = btn.querySelector(".bg-tape-word");
-  if (said && word) said.textContent = `${word.textContent}. Worth ${redactWorth}.`;
+  if (said && word) said.textContent = `${word.textContent}.` +
+    (bonusEndless ? "" : ` Worth ${redactWorth}.`);   // an endless page has no price (see redactDetail)
   const worth = $("bonusWorth");
   if (worth) {
     worth.textContent = redactWorth;

@@ -104,7 +104,7 @@ test("a peeled Redacted strip reads out its word", () => {
   const strip = { dataset: {}, classList: { contains: () => false, add() {} }, removeAttribute() {},
     querySelector: (sel) => (sel === ".bg-tape-word" ? { textContent: "affair" } : null) };
   lift(APP, "peelTape", {
-    bonusLocked: false, redactPeeled: 0, REDACT_MIN_POINTS: 1, bonusPagePoints: () => 10,
+    bonusLocked: false, bonusEndless: false, redactPeeled: 0, REDACT_MIN_POINTS: 1, bonusPagePoints: () => 10,
     $: (id) => (id === "bonusSr" ? sr : null),
   }).peelTape(strip);
   assert.equal(sr.textContent, "affair. Worth 9.");

@@ -43,3 +43,16 @@ test('Track by Track takes a title ending in "One" with its space missed', () =>
     assert.equal(B.judgeTrack(typed, cands, title).correct, true, typed);
   }
 });
+
+test('a strip peeled on an endless Redacted run is not read out with a price', () => {
+  const peel = (bonusEndless) => {
+    const sr = { textContent: '' };
+    const strip = { dataset: {}, classList: { contains: () => false, add() {} }, removeAttribute() {},
+      querySelector: (sel) => (sel === '.bg-tape-word' ? { textContent: 'affair' } : null) };
+    lift(APP, 'peelTape', { bonusEndless, bonusLocked: false, redactPeeled: 0, REDACT_MIN_POINTS: 1,
+      bonusPagePoints: () => 6, $: (id) => (id === 'bonusSr' ? sr : null) }).peelTape(strip);
+    return sr.textContent;
+  };
+  assert.equal(peel(false), 'affair. Worth 5.');
+  assert.equal(peel(true), 'affair.');
+});
