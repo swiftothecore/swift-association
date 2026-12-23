@@ -93,3 +93,21 @@ test('a sung number counts in letters or in digits, whichever the sheet prints',
   assert.equal(sings('three', 'strike the band up 1 2 3'), 'ME!, perfect, perfect');
   assert.equal(sings('fifteen', 'when 15 kettles boil on a tuesday'), null, 'a number is still only a line when it is one');
 });
+
+test('a title with a number in it answers to the figure and to the word', () => {
+  const both = (book, typed, title) => { assert.equal(book.named(typed), title, `typed: ${typed}`); assert.equal(book.listed(typed), title, `listed: ${typed}`); };
+  for (const [typed, title] of [['15', 'Fifteen'], ['7', 'seven'], ['death by 1000 cuts', 'Death By A Thousand Cuts'], ['Death by a 1,000 cuts', 'Death By A Thousand Cuts'],
+    ['2 is better than 1', 'Two Is Better Than One'], ['twenty two', '22'], ['the one', 'the 1'], ['the lucky one', 'The Lucky One']]) both(taylor, typed, title);
+  assert.equal(taylor.listed('fifteen'), 'Fifteen');
+  const ariana = catalogue('ariana-grande'), olivia = catalogue('olivia-rodrigo'), miley = catalogue('miley-cyrus'), beyonce = catalogue('beyonce');
+  both(ariana, 'seven rings', '7 rings');
+  both(ariana, 'thirty four plus thirty five', '34+35');
+  both(ariana, '6:30', 'six thirty');
+  both(olivia, 'one step forward three steps back', '1 step forward, 3 steps back');
+  both(miley, 'seven things', '7 Things');
+  both(beyonce, 'sixteen carriages', '16 CARRIAGES');
+  assert.equal(ariana.listed('seven ri'), '7 rings', 'and half typed');
+  // Nothing that named a song before names another one now.
+  for (const book of [taylor, ariana, olivia, miley, beyonce]) for (const s of book.allSongs) assert.equal(normalizeKey(book.named(s.title)), normalizeKey(s.title));
+});
+function normalizeKey(title) { return util.normalizeTitle(title || ''); }

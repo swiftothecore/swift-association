@@ -102,6 +102,19 @@ export function normalizeTitle(s) {
   return key || s.toLowerCase().replace(/\s+/g, " ").trim();
 }
 
+/* The other ways a title's numbers get written, as keys: "15" for Fifteen, "seven rings" for 7 rings,
+   "death by 1000 cuts". Each spelled way comes twice, once through normalizeTitle, which is how it
+   reads typed out in full ("1 step forward three steps back"), and once left in words, which is how
+   it reads half typed or run together. `inWords` turns a number into words (numberInWords). */
+export function titleNumberKeys(key, inWords) {
+  const words = new Map(Array.from({ length: 100 }, (_, n) => [inWords(n), n]).filter(([w]) => w));
+  // "34+35" is keyed as "34and35", and said with a plus.
+  const open = key.replace(/(\d)and(?=\d)/g, "$1 plus ");
+  const spelled = open.replace(/\b\d{1,2}\b/g, (n) => inWords(+n) || n);
+  const figures = open.replace(/\b(?:a )?thousand\b/g, "1000").replace(/\b[a-z]+\b/g, (w) => (words.has(w) ? words.get(w) : w));
+  return [...new Set([open, spelled, normalizeTitle(spelled), figures, figures.replace(/\b1000\b/, "a 1000")])].filter((k) => k !== key);
+}
+
 // The fewest words a title needs before its initials stand in for it. Three is where the
 // typing starts to cost something ("Sweeter Than Fiction"); two-word titles would answer to
 // two letters, which is a guess, not a name.

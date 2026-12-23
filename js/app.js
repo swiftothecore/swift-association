@@ -1,5 +1,5 @@
 "use strict";
-import { $, escapeRegExp, escapeHtml, prefersReducedMotion, shuffle, chance, paperTextInk, normalizeTitle, titleAcronym, normalizeLyric, fuzzySubstringRatio, levenshtein, swappedNeighbours, typoDistance, mulberry32, fnv1a, charmBlob, dailySeed, censorText, anniversaryNote, thirteenNote, guestDayNote, versionFamilies, stripLyricBrackets, formerReading, wordTaken, answerHabit, habitRemarkDue } from "./util.js";
+import { $, escapeRegExp, escapeHtml, prefersReducedMotion, shuffle, chance, paperTextInk, normalizeTitle, titleNumberKeys, titleAcronym, normalizeLyric, fuzzySubstringRatio, levenshtein, swappedNeighbours, typoDistance, mulberry32, fnv1a, charmBlob, dailySeed, censorText, anniversaryNote, thirteenNote, guestDayNote, versionFamilies, stripLyricBrackets, formerReading, wordTaken, answerHabit, habitRemarkDue } from "./util.js";
 import { guestStampHTML } from "./gueststamp.js";
 import "./credential-guard.js";
 import { offlineSettingsHTML, mountOfflineSettings, readOfflineStatus } from "./offline.js";
@@ -102,7 +102,7 @@ import { exportBackCard, copyBackCard, buildBackSVG } from "./backcard.js";
 import { sfx } from "./sound.js";
 import { faviconBlobUrl, faviconSVG } from "./favicon.js";
 import { watchInkEdges } from "./inkedge.js";
-import { wordRegex as wordRegexCore, extractLineWithWord as extractLineWithWordCore, highlightWord as highlightWordCore, variantBody, exactWordBody, strictBody, otherNumeral, boundedWordBody, falseFriendRegex, addedLettersRegex, siblingForm, compoundForm, buildLyricTokenIndex, indexMatches } from "./match.js";
+import { wordRegex as wordRegexCore, extractLineWithWord as extractLineWithWordCore, highlightWord as highlightWordCore, variantBody, exactWordBody, strictBody, otherNumeral, numberInWords, boundedWordBody, falseFriendRegex, addedLettersRegex, siblingForm, compoundForm, buildLyricTokenIndex, indexMatches } from "./match.js";
 import { buildLyricReveal, revealSections } from "./lyric-reveal.mjs";
 import { verdictMark } from "./verdictmark.js";
 import { songWave } from "./songwave.js";
@@ -18718,13 +18718,15 @@ function installCorpus(grouped, words, opts = {}) {
   // on"), closed up ("theluckyone") or one letter out ("the lucky oen") was nowhere near its own
   // key, and The Lucky One fell out of the list and out of both forgiveness rules where every
   // other title stayed. The spelled-out key goes in beside it, found as an alias is. It can't
-  // shadow anything: no other key ever holds these words.
-  for (const s of allSongs) {
-    const spelled = s._norm.replace(/\b22\b/g, "twenty two").replace(/\b10\b/g, "ten").replace(/\b1\b/g, "one");
-    if (spelled === s._norm || titleIndex.has(spelled)) continue;
-    titleIndex.set(spelled, s);
-    s._aliasNorms.push(spelled);
+  // shadow anything: no other key ever holds these words. The same goes for every other number: "15"
+  // names Fifteen and "seven rings" 7 rings, unless two songs would answer to it.
+  const respelled = new Map();
+  for (const s of allSongs) for (const base of new Set([s._norm, normalizeTitle(baseTitleOf(s.title))])) {
+    for (const key of titleNumberKeys(base, numberInWords)) {
+      if (!titleIndex.has(key)) respelled.set(key, respelled.has(key) && respelled.get(key) !== s ? null : s);
+    }
   }
+  for (const [key, s] of respelled) if (s) { titleIndex.set(key, s); s._aliasNorms.push(key); }
   // A title is known by the part outside its brackets, so "mary's song" and "i can fix him" name
   // theirs, as their initials already do. Only where that short form names nothing else: a second
   // pressing's base is the original's own title, and two songs with one short form keep neither.
