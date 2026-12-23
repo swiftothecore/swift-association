@@ -85,3 +85,15 @@ test("a swapped-in word is not marked hinted for a hint taken on the word it rep
   assert.equal(!!env.roundHinted[env.round - 1], false, "the new word's bead is a clean one");
   assert.equal(env.hintsUsed, 1, "the hint was still spent");
 });
+
+test("Both Of Us strikes a title holding either of the page's words from the suggestions", () => {
+  const env = {
+    gameType: "challenge", currentChallenge: { rule: "bothwords" }, currentWord: "hate", bothWords: ["hate", "burn"],
+    effectiveNoTitle: () => false, promptWordLegible: () => true, isWildcardRound: () => false,
+    effectiveStrict: () => false, wordRegex: (w) => new RegExp(`\\b${w}`, "i"), giveawaysHidden: true,
+  };
+  lift(APP, ["isGiveawayPick", "titleHoldsWord", "bothRuleActive"], env);
+  assert.equal(env.isGiveawayPick({ title: "Picture To Burn" }), true, "typing burn and Enter was the answer");
+  assert.equal(env.isGiveawayPick({ title: "I Hate It Here" }), true);
+  assert.equal(env.isGiveawayPick({ title: "Mean" }), false);
+});

@@ -29138,6 +29138,9 @@ function isGiveawayPick(song) {
   // Wildcard's "the word must be in the title" is Title...?'s ask for one page, and every song
   // it accepts holds the word in its title, so filtering them left that page's list empty.
   if (isWildcardRound() && roundWildcard.id.split("+").includes("titleword")) return false;
+  // Both Of Us puts two or three words on the page, and any of them typed back in is the same shortcut.
+  if (giveawaysHidden && bothRuleActive() && bothWords.length > 1)
+    return bothWords.some((w) => wordRegex(w, effectiveStrict()).test(song._wordTitle ?? song.title));
   return giveawaysHidden && titleHoldsWord(song);
 }
 let giveawaysHidden = true;   // dev toggle only — see buildDevApi().giveaways
