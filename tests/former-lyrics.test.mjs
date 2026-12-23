@@ -98,7 +98,7 @@ test('the searcher lists the old line once, under its year, beside the current o
   const from = slicer(search);
   const state = { q: '', terms: [], mode: 'stem', grouped: true, section: 'any', pos: 'any' };
   const ctx = vm.createContext({ ...util, ...match, state, displayText: (t) => t,
-    FUZZY_MIN: 0.78, FUZZY_FOUR_MIN: 0.75, FUZZY_SWAP_MIN_LENGTH: 4, UNRELEASED_ALBUM: 'Unreleased', FAMILY: new Map() });
+    FUZZY_MIN: 0.78, FUZZY_FOUR_MIN: 0.75, FUZZY_SWAP_MIN_LENGTH: 4, UNRELEASED_ALBUM: 'Unreleased', FAMILY: new Map(), SONGS: [] });
   vm.runInContext(from('function sectionName(', '// Narrate the live match/layout') +
     from('const sungNow', 'function rarityNote') + from('function hitHTML(', '// An album'), ctx);
   const s = { ...raw, former: util.formerReading(raw) };

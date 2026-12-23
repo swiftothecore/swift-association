@@ -220,3 +220,14 @@ test("the goal to beat your best never deals a difficulty whose best is already 
   assert.deepEqual(dealt({ easy: 13, medium: 9, hard: 0 }), ["medium"], "a best with room comes first");
   assert.deepEqual(dealt({ easy: 13, medium: 13 }), ["easy", "medium"], "never an empty shelf");
 });
+
+test("a Daily answered to its last page waits to be filed, and is not swept into the songbook first", () => {
+  const settled = { version: 2, startDate: "2026-12-22", round: 13, settled: true, roundResults: Array(13).fill(true),
+    roundSongs: Array(13).fill("Mirrorball"), roundAlbums: Array(13).fill("folklore"), roundWords: Array(13).fill("shine") };
+  globalThis.localStorage = memory();
+  storage.saveDailyProgress("2026-12-22", settled);
+  storage.loadDailyProgress("2026-12-23");
+  // Its own ending writes these songs. Counted here as well, every one of them would be in twice.
+  assert.deepEqual(storage.loadSongTally().songs, {});
+  assert.equal(storage.leftDailyDay(), "2026-12-22");
+});
