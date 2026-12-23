@@ -120,7 +120,8 @@ test("a hint's album chip never prints cream on a stock too pale to hold it", ()
   assert.match(read('../styles.css'), /\.hint-chip \{[^}]*color: var\(--chip-ink, #fffdf6\)/);
   // Both chips go through it: the hint ladder's and Home Turf's album buttons.
   const app = read('../js/app.js');
-  assert.equal(app.match(/class="hint-chip[^"]*" style="\$\{albumChipStyle\(/g).length, 2);
+  assert.equal(app.match(/class="(?:hint-chip[^"]*|cpa-album)"[^>]*style="\$\{albumChipStyle\(/g).length, 2);
+  assert.match(read('../styles.css'), /\.cpa-album \{[^}]*color: var\(--chip-ink, #fffdf6\)/);
 });
 
 /* ---------- Words cut short, and one lost on a dark plate (measured in the browser) ---------- */

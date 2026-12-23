@@ -42,7 +42,7 @@
  * Paths are relative so the worker works at the site root (swiftassociation.com)
  * and under any project subpath, without hardcoding the origin.
  */
-const CACHE = "stta-v1010";
+const CACHE = "stta-v1011";
 const GUEST_CACHE = "stta-guests";
 // Filled by js/sound.js, and only for a player who turns the sound on. Named here so activate keeps it.
 const SOUND_CACHE = "stta-sounds";
@@ -139,6 +139,8 @@ const ASSETS = [
   // workshop exported from js/zine.js, so the two are one deploy: a stale copy of either is a
   // board pasted up by different hands from the shelf beside it.
   "js/sleeves.js",
+  // The lawn under Home Turf's album picker (pure; see js/turf.js).
+  "js/turf.js",
   // Album Focus's twelve halftone snapshots (pure; see js/albumdots.js). It shares the seeded
   // random source in js/zine.js, so it deploys with that one for the same reason the sleeves do.
   "js/albumdots.js",

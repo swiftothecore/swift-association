@@ -77,6 +77,7 @@ test("Home Turf's two panels hand keyboard focus to each other", () => {
     document: { querySelector: () => null, createElement: () => ov }, $: () => ({ appendChild() {} }),
     dealPathOffer: () => [perk], PERK_BY_ID: { turf: perk }, perkMark: () => "", escapeHtml: String, forkPageSaid: () => "",
     STUDIO_ALBUMS: ["Red"], albumWordMap: { Red: ["gold"] }, albumColor: () => "#a32a2a",
+    turfScene: null, TURF_SCENES: ["signs", "quilt"], turfSlab: () => "", legTufts: () => "", sleeveName: String,
     redrawKeepingFocus: (root, b, sel, draw) => { draw(); moves.push([b === turf ? "turf" : "back", sel[0]]); },
   };
   lift(APP, "showPathFork", env).showPathFork(4);

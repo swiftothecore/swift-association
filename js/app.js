@@ -116,6 +116,8 @@ import { ensureSignDefs, signMark } from "./signs.js";
 // Track by Track's twelve album sleeves (pure; see js/sleeves.js).
 import { albumSleeve, commonNameSize, hasMotif, motifOf, sleeveName } from "./sleeves.js";
 import { cloudMarkup, cloudFontReady } from "./cloud.js";
+// The lawn under Home Turf's album picker (pure; see js/turf.js).
+import { TURF_SCENES, turfSlab, legTufts } from "./turf.js";
 import { buildLineIndex, buildWordFreq, buildSlipPuzzle, readSlipSwaps, slipDealCount, buildNamePuzzle, sungKey,
          buildBlankPuzzle, buildRedactedPuzzle,
          buildWordIndex, buildOnlyHerePuzzle, onlyCuts, onlyLine, onlyRuns, lineSingsWord,
@@ -423,6 +425,7 @@ let extraSecondsPerRound = 0;   // Choose Your Path: bonus seconds added to ever
 let skipTokens = 0;             // Choose Your Path: one-time word "swaps" earned at a fork
 let pathForksTaken = [];        // Choose Your Path: fork rounds whose perk has been chosen
 let perksTaken = [];            // Choose Your Path: perk ids already chosen (never re-offered)
+let turfScene = null;           // Choose Your Path: which lawn this run's Home Turf picker is laid on (dealt on first look)
 let pathMulligans = 0;          // Choose Your Path: wrong answers that can be retried (Second Chance)
 let perkReveals = new Set();    // Choose Your Path: active per-round reveals (letter/album/count/example)
 let perkPoolOverride = null;    // Choose Your Path: Crowd Pleaser → draw words from the common pool
@@ -21087,6 +21090,7 @@ function resetRunState() {
   skipTokens = 0;
   pathForksTaken = [];
   perksTaken = [];
+  turfScene = null;
   pathMulligans = 0;
   perkReveals = new Set();
   perkPoolOverride = null;
@@ -27520,18 +27524,27 @@ function showPathFork(forkRound) {
       if (perk.id === "turf") redrawKeepingFocus(ov, b, [".cpa-album"], showTurfPicker); else take(perk);
     }, { once: true }));
   };
-  // Home Turf's second panel: the twelve studio albums as era-coloured chips, the same chip the
-  // hint ladder names an album with. "back" returns to the two cards, so picking Home Turf is
-  // never a commitment made before seeing what it asks of you.
+  // Home Turf's second panel: the twelve studio albums, out on the lawn in their era colours. "back"
+  // returns to the two cards, so picking Home Turf is never a commitment made before seeing what it
+  // asks of you. The lawn is dealt one of two scenes, yard signs or a picnic quilt, once a run: going
+  // back and in again finds the one you left.
   const showTurfPicker = () => {
     const albums = STUDIO_ALBUMS.filter((a) => (albumWordMap[a] || []).length);
-    ov.innerHTML =
-      `<div class="chall-path-panel">` +
-      `<h3 class="chall-path-title">home turf</h3>` +
+    turfScene = turfScene || TURF_SCENES[Math.floor(Math.random() * TURF_SCENES.length)];
+    const signs = turfScene === "signs";
+    const head = `<div class="chall-path-head"><h3 class="chall-path-title">home turf</h3>` +
       `<p class="chall-path-sub">pick an album: the rest of the words come from its songs. answers from any album still count</p>` +
-      `<div class="chall-path-albums">` +
-      albums.map((a) => `<button class="hint-chip cpa-album" style="${albumChipStyle(a)}" data-album="${escapeHtml(a)}">${escapeHtml(a)}</button>`).join("") +
-      `</div><button class="cpa-back" type="button">back</button></div>`;
+      (signs ? legTufts(13, 228, 1.05) : "") + `</div>`;
+    const plots = `<div class="chall-path-albums">` +
+      albums.map((a, i) => `<button class="cpa-album" type="button" style="${albumChipStyle(a)}" data-album="${escapeHtml(a)}" aria-label="${escapeHtml(a)}">` +
+        `<span class="cpa-name">${escapeHtml(sleeveName(a))}</span>${signs ? legTufts(22 + i) : ""}</button>`).join("") + `</div>`;
+    ov.innerHTML =
+      `<div class="chall-path-panel is-turf is-${turfScene}">` +
+      // The big sign stands at the back of its lawn, so it is outside it; the quilt is spread on top.
+      (signs ? head + `<div class="turf-lawn">${turfSlab([["2%", "78%"], ["96%", "48%"], ["49.5%", "calc(100% - 33px)"]])}${plots}</div>`
+        : `<div class="turf-lawn">${turfSlab([["1.5%", "42%"], ["96.5%", "62%"], ["24%", "calc(100% - 34px)"], ["72%", "calc(100% - 32px)"]])}` +
+          `<div class="turf-quilt">${head}${plots}</div></div>`) +
+      `<button class="cpa-back" type="button">back</button></div>`;
     readCardAloud(ov, ".cpa-album, .cpa-back");
     ov.querySelectorAll("[data-album]").forEach((b) => b.addEventListener("click", () => take(PERK_BY_ID.turf, b.dataset.album), { once: true }));
     const back = ov.querySelector(".cpa-back");
@@ -42659,6 +42672,9 @@ function buildDevApi() {
           if (gameType !== "challenge" || !currentChallenge || currentChallenge.rule !== "path") return "start a Choose Your Path run first";
           showPathFork(round); return pathOfferPool().length + " perks still on offer";
         },
+        // Which lawn Home Turf's picker is laid on this run: "signs" or "quilt". No argument reads it
+        // (null until the picker has been opened); set it before opening the picker.
+        turf: (scene) => { if (TURF_SCENES.includes(scene)) turfScene = scene; return turfScene; },
         marks: () => Object.keys(PERK_MARKS),
       },
       // Devil's Path — inspect the curse categories and the offer pool the cap allows.

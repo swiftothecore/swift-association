@@ -9039,14 +9039,131 @@
   .chall-path-title { font-family: var(--hand); font-weight: 700; font-size: calc(30px + var(--text-size-adjust)); color: var(--ink); margin: 0 0 2px; }
   .chall-path-sub { font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); color: var(--ink-soft); margin: 0 0 18px; }
   .chall-path-cards { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
-  /* Home Turf's second panel: the studio albums as the hint ladder's era-coloured chips, set a
-     size up so they read as buttons, with a plain typed "back" to the two cards beneath. Scoped
-     under .chall-path-albums because .hint-chip is declared later and would win a tie. */
-  .chall-path-albums { display: flex; flex-wrap: wrap; gap: 8px 10px; justify-content: center; max-width: 420px; margin: 0 auto; }
-  .chall-path-albums .cpa-album { border: none; cursor: pointer; padding: 4px 12px; font-size: calc(12px + var(--text-size-adjust));
-    box-shadow: 1px 2px 0 rgba(43, 39, 34, 0.18); transition: transform 0.12s ease; }
-  .chall-path-albums .cpa-album:is(:hover, :focus-visible) { transform: translateY(-2px) rotate(-1deg); }
-  .cpa-back { margin-top: 16px; background: none; border: none; cursor: pointer; padding: 4px 8px;
+  /* Home Turf's second panel is a lawn, drawn by js/turf.js, with the studio albums out on it in
+     their era colours: yard signs in one run, a patchwork quilt in the next. */
+  .is-turf {
+    --turf: #86ab62; --turf-mid: #97ba70; --turf-lit: #b4d089; --turf-ink: #39502a;
+    --soil: #8a6242; --soil-ink: #3f2a1a; --pebble: #b48b66; --stake: #d9d6cc; --turf-line: #39302a;
+    width: 100%; max-width: 510px; box-sizing: border-box; padding: 0 8px;
+  }
+  :root[data-theme="dark"] .is-turf {
+    --turf: #3f5a34; --turf-mid: #4a693c; --turf-lit: #688a52; --turf-ink: #1c2a15;
+    --soil: #4a3323; --soil-ink: #1f140c; --pebble: #6d5239; --stake: #b3ab98; --turf-line: #1f1812;
+  }
+  .turf-lawn { position: relative; isolation: isolate; filter: drop-shadow(2px 4px 0 rgba(43, 39, 34, 0.18)); }
+  .turf-slab { position: absolute; inset: 0; z-index: -1; overflow: hidden; }
+  .turf-slab svg { position: absolute; left: 0; }
+  .turf-slab .tf-fringe { top: 0; }
+  .turf-slab .tf-soil { bottom: 0; }
+  .tf-field { position: absolute; inset: 28px 0 0; overflow: hidden; background: var(--turf); }
+  .turf-slab::after { content: ""; position: absolute; z-index: 1; inset: 28px 0 0; border: 2px solid var(--soil-ink); border-top: 0; }
+  .tf-marks path { fill: none; stroke: var(--turf-ink); stroke-width: 1.1; stroke-linecap: round; opacity: 0.34; }
+  .is-turf :is(.tf-a, .tf-b, .tf-c) { stroke: var(--turf-ink); stroke-width: 1; stroke-linejoin: round; }
+  .tf-a { fill: var(--turf); }
+  .tf-b { fill: var(--turf-mid); }
+  .tf-c { fill: var(--turf-lit); }
+  .tf-dirt { fill: var(--soil); }
+  .tf-pebble { fill: var(--pebble); }
+  .turf-slab .tf-daisy { width: 14px; height: 14px; left: auto; overflow: visible; stroke: var(--turf-ink); stroke-width: 0.8; }
+  .tf-petal { fill: #fffaf0; }
+  .tf-eye { fill: #e9b93a; }
+  .tf-tufts { position: absolute; left: 50%; top: 100%; height: 20px; translate: -50% 0; overflow: visible; pointer-events: none; }
+  .is-turf .chall-path-head { color: #2b2722; }
+  .is-turf .chall-path-title { margin: 0; line-height: 1.1; }
+  .is-turf .chall-path-sub { margin: 2px 0 0; color: inherit; }
+  .chall-path-albums { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .cpa-album {
+    position: relative; min-width: 0; padding: 0 4px; border: 0; cursor: pointer; white-space: nowrap;
+    font-family: var(--hand); font-weight: 700; font-size: calc(18px + var(--text-size-adjust)); line-height: 1.1;
+    color: var(--chip-ink, #fffdf6); background-color: var(--chip, var(--bead)); transition: translate 0.12s ease;
+  }
+  /* The longest name on the board, a step down so it stays inside its keyline. */
+  .cpa-album[data-album="The Tortured Poets Department"] { font-size: calc(16px + var(--text-size-adjust)); letter-spacing: -0.2px; }
+  .cpa-album:focus-visible { outline: 3px solid #fff3c4; outline-offset: -6px; }
+
+  /* The yard signs. Each one's wire legs are the two side borders of a box hung under it, and the
+     tufts drawn over them are what plants it. */
+  .is-signs .chall-path-head {
+    position: relative; z-index: 1; box-sizing: border-box; max-width: 420px; margin: 0 auto -14px; padding: 9px 20px 12px;
+    background: #fbf6e8; border: 2px solid var(--turf-line); border-radius: 4px; outline: 2px solid #4d7a3e; outline-offset: -7px;
+    box-shadow: 2px 2px 0 rgba(43, 39, 34, 0.22); transform: rotate(-0.6deg);
+  }
+  :root[data-theme="dark"] .is-signs .chall-path-head { background: #d8cfb8; }
+  .is-signs .chall-path-title { color: #3c6630; }
+  .is-signs :is(.chall-path-head, .cpa-album)::before {
+    content: ""; position: absolute; left: 50%; top: calc(100% + 1px); width: 52px; height: 15px; margin-left: -26px; box-sizing: content-box;
+    border: solid var(--stake); border-width: 0 3px; filter: drop-shadow(1px 0 0 var(--turf-line)) drop-shadow(-1px 0 0 var(--turf-line));
+  }
+  .is-signs .chall-path-head::before { width: 226px; height: 20px; margin-left: -116px; }
+  .is-signs .chall-path-head .tf-tufts { top: calc(100% + 5px); }
+  .is-signs .turf-lawn { padding: 48px 20px 42px; }
+  .is-signs .chall-path-albums { gap: 27px 11px; }
+  .is-signs .cpa-album {
+    height: calc(48px + var(--text-size-adjust)); border: 2px solid var(--turf-line); border-radius: 3px;
+    outline: 1.5px solid color-mix(in srgb, var(--chip-ink) 72%, transparent); outline-offset: -6px;
+  }
+  .is-signs .cpa-album:focus-visible { outline: 3px solid #fff3c4; }
+  .is-signs .cpa-album:nth-child(4n + 1) { rotate: -1.4deg; }
+  .is-signs .cpa-album:nth-child(3n + 2) { rotate: 0.8deg; }
+  .is-signs .cpa-album:nth-child(5n + 4) { rotate: 1.5deg; }
+  .is-signs .cpa-album:nth-child(6n) { rotate: -0.9deg; }
+  .is-signs .cpa-album:hover { translate: 0 -4px; }
+
+  /* The picnic quilt: the heading is a gingham strip sewn across the top, each album a patch. The
+     six prints are woven from the lettering's own colour, kept faint enough to read a name over. */
+  .is-quilt .turf-lawn { padding: 40px 26px; }
+  .turf-quilt {
+    padding: 5px; background: #f6ecd4; border: 2px solid var(--turf-line); border-radius: 5px 7px 6px 8px;
+    box-shadow: 3px 4px 0 rgba(30, 42, 20, 0.38); transform: rotate(-1.3deg);
+  }
+  :root[data-theme="dark"] .turf-quilt { background: #c9bc9c; }
+  .is-quilt .chall-path-head {
+    margin: 0 0 5px; padding: 10px 16px 13px; outline: 1.6px dashed rgba(156, 59, 46, 0.75); outline-offset: -5px;
+    background: repeating-linear-gradient(90deg, rgba(178, 58, 58, 0.13) 0 9px, transparent 9px 18px),
+      repeating-linear-gradient(0deg, rgba(178, 58, 58, 0.13) 0 9px, transparent 9px 18px);
+  }
+  .is-quilt .chall-path-title { color: #8c2a20; }
+  .is-quilt .chall-path-albums { gap: 3px; }
+  .is-quilt .cpa-album {
+    --thread: color-mix(in srgb, currentColor 13%, transparent);
+    height: calc(66px + var(--text-size-adjust)); font-size: calc(19px + var(--text-size-adjust));
+    outline: 1.6px dashed color-mix(in srgb, var(--chip-ink) 78%, transparent); outline-offset: -6px;
+  }
+  .is-quilt .cpa-album[data-album="The Tortured Poets Department"] { font-size: calc(16.5px + var(--text-size-adjust)); }
+  .is-quilt .cpa-album:focus-visible { outline: 3px solid #fff3c4; }
+  .is-quilt .cpa-album:nth-child(6n + 1) { background-image: repeating-linear-gradient(0deg, var(--thread) 0 3px, transparent 3px 12px); }
+  .is-quilt .cpa-album:nth-child(6n + 2) { background-image: repeating-linear-gradient(45deg, var(--thread) 0 3px, transparent 3px 9px); }
+  .is-quilt .cpa-album:nth-child(6n + 3) { background-image: repeating-linear-gradient(0deg, var(--thread) 0 3px, transparent 3px 12px), repeating-linear-gradient(90deg, var(--thread) 0 3px, transparent 3px 12px); }
+  .is-quilt .cpa-album:nth-child(6n + 4) { background-image: radial-gradient(circle, var(--thread) 0 1.9px, transparent 2.3px); background-size: 9px 9px; }
+  .is-quilt .cpa-album:nth-child(6n + 5) { background-image: repeating-linear-gradient(90deg, var(--thread) 0 3px, transparent 3px 12px); }
+  .is-quilt .cpa-album:nth-child(6n) { background-image: repeating-linear-gradient(-45deg, var(--thread) 0 3px, transparent 3px 9px); }
+  .is-quilt .cpa-album:hover { translate: 0 -3px; z-index: 1; box-shadow: 0 4px 0 rgba(43, 39, 34, 0.35); }
+
+  body[data-reduce-motion="on"] .cpa-album { transition: none; }
+  body[data-reduce-motion="on"] .cpa-album:nth-child(n):hover { translate: none; }
+  @media (prefers-reduced-motion: reduce) {
+    body:not([data-reduce-motion="off"]) .cpa-album { transition: none; }
+    body:not([data-reduce-motion="off"]) .cpa-album:nth-child(n):hover { translate: none; }
+  }
+  @media (max-width: 480px) {
+    .is-turf { padding: 0 3px; }
+    /* A short page grows to hold the lawn, which the overlay would otherwise centre off its ends.
+       The room follows the text size, and goes the moment the picker does. */
+    #screen-game:has(.is-turf) { min-height: calc(570px + 40 * var(--text-size-adjust)); }
+    .chall-path-albums { grid-template-columns: repeat(3, 1fr); }
+    .is-signs .turf-lawn { padding: 48px 12px 38px; }
+    .is-signs .chall-path-albums { gap: 25px 9px; }
+    .is-quilt .turf-lawn { padding: 36px 11px 34px; }
+    .is-quilt .cpa-album { height: calc(58px + var(--text-size-adjust)); font-size: calc(18px + var(--text-size-adjust)); }
+    .cpa-album:nth-child(n)[data-album="The Tortured Poets Department"] { font-size: calc(15.5px + var(--text-size-adjust)); }
+    /* The two daisies out at the sides have no lawn left to stand on at this width. */
+    .turf-slab .tf-soil + .tf-daisy, .turf-slab .tf-soil + .tf-daisy + .tf-daisy { display: none; }
+  }
+  @media (max-width: 360px) {
+    .is-turf .cpa-album { font-size: calc(15.5px + var(--text-size-adjust)); }
+    .is-turf .cpa-album:nth-child(n)[data-album="The Tortured Poets Department"] { font-size: calc(13px + var(--text-size-adjust)); }
+  }
+  .cpa-back { margin-top: 10px; background: none; border: none; cursor: pointer; padding: 4px 8px;
     font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); letter-spacing: 1px; text-transform: uppercase;
     color: var(--ink-soft); text-decoration: underline; text-underline-offset: 3px; }
   .chall-path-card {
