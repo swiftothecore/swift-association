@@ -24832,18 +24832,9 @@ function challengeWinCheck(c) {
   if (c.rule === "newsong") {
     return !!challengeTargetSong && roundSongs.includes(challengeTargetSong.title);
   }
-  if (c.rule === "album5") {
-    const counts = {};
-    let best = 0;
-    roundResults.forEach((ok, i) => {
-      if (!ok) return;
-      const a = roundAlbums[i];
-      if (!a || (c.album && a !== c.album)) return;
-      counts[a] = (counts[a] || 0) + 1;
-      if (counts[a] > best) best = counts[a];
-    });
-    return best >= (c.need || 5);
-  }
+  // Off the tally the pips and the goal line read. Counted a second time here, it went on taking
+  // the unreleased songs for an album after the tally had stopped.
+  if (c.rule === "album5") return deepCutLeader().count >= (c.need || 5);
   // Impostor: survive the run (no fatal misjudgement) AND name enough REAL words. Caught
   // impostors fill beads and count into `score`, so the real-answer tally is score - flagged.
   if (c.rule === "impostor") return !impostorFailed && (score - impostorFlagged) >= (c.target || 6);
