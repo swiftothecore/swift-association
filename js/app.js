@@ -18449,6 +18449,16 @@ function installCorpus(grouped, words, opts = {}) {
     titleIndex.set(spelled, s);
     s._aliasNorms.push(spelled);
   }
+  // A title is known by the part outside its brackets, so "mary's song" and "i can fix him" name
+  // theirs, as their initials already do. Only where that short form names nothing else: a second
+  // pressing's base is the original's own title, and two songs with one short form keep neither.
+  const shortForms = new Map();
+  for (const s of allSongs) {
+    const key = normalizeTitle(baseTitleOf(s.title));
+    if (!key || titleIndex.has(key)) continue;
+    shortForms.set(key, shortForms.has(key) ? null : s);
+  }
+  for (const [key, s] of shortForms) if (s) titleIndex.set(key, s);
   // Spaceless fallback: forgive misplaced spaces ("all to owell" -> "all too well") by
   // indexing each title/alias with its spaces stripped. Only kept when unambiguous — if
   // two distinct songs collapse to the same spaceless key, we drop it rather than guess.

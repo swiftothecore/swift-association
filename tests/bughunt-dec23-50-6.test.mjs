@@ -103,3 +103,18 @@ test('a word ending in y reaches its -ly and -ness forms, as every other word do
   assert.ok(taylor.context.currentSongs.some((s) => s.title === 'happiness'));
   assert.equal(taylor.context.matchLyricLine("There'll be happiness after you").song.title, 'happiness');
 });
+
+test('a title typed without its bracketed half still names its song', () => {
+  const { context } = taylor;
+  for (const [typed, title] of [["mary's song", "Mary's Song (Oh My My My)"], ['I Can Fix Him', 'I Can Fix Him (No Really I Can)'],
+    ['icfh', 'I Can Fix Him (No Really I Can)'], ['i can fxi him', 'I Can Fix Him (No Really I Can)'],
+    // A second pressing never takes the original's name.
+    ['Karma', 'Karma'], ['State Of Grace', 'State Of Grace'], ['All Too Well', 'All Too Well']]) {
+    assert.equal(context.resolveTypedTitle(typed)?.title, title, typed);
+  }
+  const read = (id) => JSON.parse(readFileSync(new URL(`../data/guests/${id}.json`, import.meta.url), 'utf8'));
+  const beyonce = read('beyonce'), ariana = read('ariana-grande');
+  assert.equal(harness(beyonce.albums, beyonce.words).context.resolveTypedTitle('single ladies')?.title, 'Single Ladies (Put a Ring on It)');
+  // Ariana has a song called Intro and two more that open on the word: the plain one keeps it.
+  assert.equal(harness(ariana.albums, ariana.words).context.resolveTypedTitle('intro')?.title, 'Intro');
+});
