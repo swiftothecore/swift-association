@@ -76,7 +76,7 @@ import {
   RANDOM_CATEGORIES, RANDOM_UNPLAYED_WEIGHT, RANDOM_GOAL_WEIGHT,
   STREAK_FLOOR, STREAK_CAP, STREAK_SALT, STREAK_TIERS,
   STREAK_THROW, STREAK_DROP, STREAK_SPIN, STREAK_MS, STREAK_SIZE, STREAK_CONE,
-  ACH_KEY, SETTINGS_KEY, RECORDS_KEY, HISTORY_KEY, TAKES_KEY, METRICS_KEY, CHALLENGES_KEY, RUTHLESS_KEY, TRACKS_KEY, KEEPSAKES_KEY, STICKERS_KEY, KEEPSAKES_SEEN_KEY, DAILY_KEY, DAILY_OWNER_KEY, DAILY_OWNER_BEAT_MS,
+  ACH_KEY, SETTINGS_KEY, RECORDS_KEY, HISTORY_KEY, TAKES_KEY, METRICS_KEY, CHALLENGES_KEY, RUTHLESS_KEY, TRACKS_KEY, CUSTOM_KEY, KEEPSAKES_KEY, STICKERS_KEY, KEEPSAKES_SEEN_KEY, DAILY_KEY, DAILY_OWNER_KEY, DAILY_OWNER_BEAT_MS,
   DESK_PROPS, DESK_PRESET_HIDDEN, WORD_SONGS_KEY,
 } from "./config.js";
 import { SONG_PENS } from "./pens.js";
@@ -16885,10 +16885,20 @@ function renderCustomRow() {
 }
 
 // Re-render whatever custom UI is currently on screen (the start row and/or the open modal).
-// Shared by the dev tools so seeding/patching a preset reflects immediately.
+// Shared by the dev tools, so seeding/patching a preset reflects immediately, by a void and by an
+// edit made in another tab.
 function syncCustomUI() {
   if (screens.start.classList.contains("active") && gameType === "custom") { renderCustomRow(); updateTagline(); }
   if ($("customModal") && $("customModal").classList.contains("open")) renderCustomModalBody();
+}
+// The form filled in from another tab. Start plays the copy as it is stored, so a row left as it
+// was drawn went on naming one clock and one set of words over a run that would be dealt another.
+// Not under a number half typed into the form here: the redraw would take its box away, and the
+// form is drawn again when that number lands.
+function customChangedElsewhere(key) {
+  if (key && key !== CUSTOM_KEY) return;
+  if (document.activeElement?.matches("[data-fm-num]")) return;
+  syncCustomUI();
 }
 
 /* ---------- Bracelet (hand-strung SVG) ---------- */
@@ -43907,6 +43917,7 @@ async function init() {
   });
   window.addEventListener("storage", (e) => recordsChangedElsewhere(e.key));
   window.addEventListener("storage", (e) => keepsakesChangedElsewhere(e.key));
+  window.addEventListener("storage", (e) => customChangedElsewhere(e.key));
   // Another tab took today's daily. The claim it wrote is a storage event here, so this is
   // the instant, ordinary path out; the heartbeat only catches the case where this tab was
   // asleep while it happened.

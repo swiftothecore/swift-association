@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import { lift } from './helpers/lift.mjs';
-import { ALBUM_FOCUS_TARGET, GUESTS, GUEST_TARGET, MODES, STUDIO_ALBUMS, TOTAL_ROUNDS } from '../js/config.js';
+import { ALBUM_FOCUS_TARGET, CUSTOM_KEY, GUESTS, GUEST_TARGET, MODES, STUDIO_ALBUMS, TOTAL_ROUNDS } from '../js/config.js';
 
 const APP = '../../js/app.js';
 const source = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
@@ -46,4 +46,28 @@ test('Choose Your Path does not offer Pocket Hints to a player who has hints swi
   };
   assert.deepEqual(offered(true), { pocket: true, works: true, n: PERKS.length });
   assert.deepEqual(offered(false), { pocket: false, works: false, n: PERKS.length - 1 });
+});
+
+test('the Custom row on the front page follows a form filled in from another tab', () => {
+  let stored = '12s', row = '12s', tagline = '12s';
+  const typing = { matches: () => true };
+  const env = {
+    CUSTOM_KEY, gameType: 'custom', document: { activeElement: null },
+    $: () => ({ classList: { contains: () => false } }),
+    screens: { start: { classList: { contains: () => true } } },
+    renderCustomRow: () => { row = stored; }, updateTagline: () => { tagline = stored; },
+  };
+  const { customChangedElsewhere } = lift(APP, ['customChangedElsewhere', 'syncCustomUI'], env);
+  assert.match(source, /^import \{[^}]*\bCUSTOM_KEY\b[^}]*\} from "\.\/config\.js";/m);
+  assert.match(source, /addEventListener\("storage", \(e\) => customChangedElsewhere\(e\.key\)\)/);
+  assert.match(source, /\bTRACKS_KEY, CUSTOM_KEY, KEEPSAKES_KEY\b/, 'and the key is imported');
+  stored = 'no timer';
+  customChangedElsewhere('swiftSongAssociation.history');
+  assert.equal(row, '12s', 'another key is not the form');
+  env.document.activeElement = typing;
+  customChangedElsewhere(CUSTOM_KEY);
+  assert.equal(row, '12s', 'a number being typed here is not pulled away');
+  env.document.activeElement = null;
+  customChangedElsewhere(CUSTOM_KEY);
+  assert.deepEqual([row, tagline], ['no timer', 'no timer']);
 });
