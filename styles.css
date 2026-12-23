@@ -17493,6 +17493,9 @@
     .tf-box { gap: 5px; padding-inline: 8px; } .tf-lab { padding: 3px 3px; font-size: calc(12.5px + var(--text-size-adjust)); }
   }
   @container rw (max-width: 300px) {
+    /* the tab is 57px here, so its stamp and numeral close up, or III and IV run out of its side */
+    .tf-tab { gap: 2px; padding-inline: 4px !important; } .tf-tab-tx i { font-size: 9px; letter-spacing: 0; }
+    .tf-tag.wide { width: 30px !important; height: 15px !important; margin-top: 7px; }
     .tf-box { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .tf-hold { max-width: none; }
   }

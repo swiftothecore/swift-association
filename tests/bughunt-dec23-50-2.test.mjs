@@ -17,3 +17,23 @@ test("a prestige title card grows with its title instead of sliding under the dr
   const foot = +card.match(/padding: 24px 26px (\d+)(px)?;/)[1], covered = -box.match(/margin-top: (-\d+)px/)[1];
   assert.ok(foot >= covered, `the drawer covers ${covered}px of the card and its foot keeps ${foot} clear`);
 });
+
+// The titles object is 256px wide on a 320px phone, and a tab is 24.4% of the file less its 20px
+// inset. Courier Prime runs .6em a character.
+test("the rank numerals fit inside their tabs on a 320px phone", () => {
+  const px = (body, re) => { const m = body.match(re); return m ? +m[1] : null; };
+  const wide = css.match(/^ {2}\.tf-tab \{([^}]*)\}/m)[1], text = css.match(/^ {2}\.tf-tab-tx i \{([^}]*)\}/m)[1];
+  const phone = [...css.matchAll(/@container rw \(max-width: (\d+)px\) \{\n((?: {4}.*\n)+?) {2}\}/g)]
+    .filter((m) => +m[1] >= 256 && m[2].includes(".tf-")).map((m) => m[2]).join("");
+  const last = (re, base) => [...phone.matchAll(re)].map((m) => +m[1]).at(-1) ?? base;
+  const gap = last(/\.tf-tab \{[^}]*gap: ([\d.]+)px/g, px(wide, /gap: ([\d.]+)px/));
+  const pad = 2 * last(/\.tf-tab \{[^}]*padding-inline: ([\d.]+)px/g, 6.5);
+  const size = last(/\.tf-tab-tx i \{[^}]*font-size: ([\d.]+)px/g, px(text, /font-size: ([\d.]+)px/));
+  const track = last(/\.tf-tab-tx i \{[^}]*letter-spacing: ([\d.]+)/g, 0.14);
+  const stamp = { III: 26, IV: last(/\.tf-tag\.wide \{ width: ([\d.]+)px/g, 36) };
+  const room = (256 - 20) * 0.244 - 3 - pad - gap;
+  for (const [numeral, tag] of Object.entries(stamp)) {
+    const ink = numeral.length * size * (0.6 + track);
+    assert.ok(tag + ink <= room, `${numeral} needs ${(tag + ink).toFixed(1)}px of ${room.toFixed(1)}`);
+  }
+});
