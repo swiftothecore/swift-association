@@ -7327,7 +7327,8 @@ let woodsBeforeLastGame = 0;
 function noteWoodsGame() {
   if (devNoLog || !foldsCatalogue()) return;
   const woods = (t) => t && t.toLowerCase() === "out of the woods";
-  const sang = roundSongs.some(woods);
+  // A Double Trouble or Name Three page takes several songs, and any of them is an answer.
+  const sang = roundSongs.some(woods) || roundMultiNamed.flat().some((n) => n && woods(n.title));
   // An encore is the same game its classic half was, and that half was counted at its own end.
   // So the encore only moves the run when it is what made the game a singing one; otherwise the
   // carried pages would count the same game twice.

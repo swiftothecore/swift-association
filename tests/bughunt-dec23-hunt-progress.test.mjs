@@ -189,3 +189,21 @@ test("a challenge still keeps the charms for a run's own feats to itself", () =>
   const got = endedRun("foldRunProgress", { misses: { gold: 5 }, correct: true });
   assert.ok(!got.includes("answer-nemesis-word") && !got.includes("answer-word-missed-in-earlier-game"));
 });
+
+/* ---------- The Out Of The Woods polaroid ---------- */
+
+test("Out Of The Woods named first on a Double Trouble page keeps the four-game run going", () => {
+  let run = 3;
+  const earned = [];
+  const env = {
+    devNoLog: false, foldsCatalogue: () => true, runCarry: null, woodsBeforeLastGame: 0,
+    loadWoodsRun: () => run, saveWoodsRun: (n) => { run = n; }, earnPolaroid: (id) => earned.push(id),
+    roundSongs: ["Style"], roundMultiNamed: [[{ title: "Out Of The Woods", album: "1989" }]],
+  };
+  lift(APP, "noteWoodsGame", env).noteWoodsGame();
+  assert.equal(run, 4);
+  assert.deepEqual(earned, ["out-of-the-woods"]);
+  Object.assign(env, { roundMultiNamed: [[{ title: "Clean", album: "1989" }]] });
+  env.noteWoodsGame();
+  assert.equal(run, 0, "a game without it still ends the run");
+});
