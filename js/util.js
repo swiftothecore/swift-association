@@ -396,14 +396,15 @@ export function dailySeed(dateStr) {
 //   • SLUR_RE  — the racial slur in one featured song; ALWAYS masked, no opt-out.
 //   • SWEAR_RE — general profanity; masked only when the player opts in (the
 //                "censor explicit words" setting).
-// Mild words ("damn", "hell") are deliberately left alone — "damn" is also a valid
-// prompt word, and masking either would over-censor common, non-explicit lines.
+// Mild words ("damn", "hell", and "ass" with "dumbass" and "badass" beside it) are deliberately
+// left alone: "damn" is also a valid prompt word, and masking them would over-censor common,
+// non-explicit lines. A radio edit is the yardstick, and it leaves those in.
 const SLUR_RE  = /\bnigg(?:a|er)s?\b/gi;
 // Each stem is bounded so we don't bleed into innocent words (e.g. "country" never
 // matches "cunt", "Dickinson" never matches "dick"). \w* tails catch inflections
 // (fucking, shitty, bitches) without enumerating every form. A compound has to name its front
 // half, or the same boundary lets the whole word through (the guests sing bullshit and apeshit).
-const SWEAR_RE = /\b(?:(?:moth(?:er|a))?fuck\w*|(?:bull|ape|bat|dip|dog|horse)?shit\w*|bitch\w*|slut\w*|piss\w*|dick(?:s|head|heads)?|whore\w*|cunt\w*|asshole\w*|prick(?:s)?|bastard\w*|pussy\w*|goddam(?:n\w*|mit))\b/gi;
+const SWEAR_RE = /\b(?:(?:moth(?:er|a))?fuck\w*|(?:bull|ape|bat|dip|dog|horse)?shit\w*|bitch\w*|slut\w*|piss\w*|dick(?:s|head|heads)?|whore\w*|cunt\w*|asshole\w*|prick(?:s)?|bastard\w*|pussy\w*|goddam(?:n\w*|mit)|cocks?|tits|titt(?:y|ies)|hoes?|thot(?:s|t\w*)?|retard(?:s|ed)?)\b/gi;
 
 // Keep the first and last letter, star the middle: fuck → f**k, shit → s**t,
 // nigga → n***a. Trailing non-letters (an apostrophe in "fuckin'") aren't matched
