@@ -21778,6 +21778,8 @@ function startInfinite(variant, opts) {
     lastSkillFold = null;
     // The closing flourish is once per RUN, and the encore is a run of its own that ends on its own page.
     flourishThisRun = false;
+    // And the boombox asks how THIS run opened: sound switched on at the results page counts.
+    runSoundOn = settings.sound;
     // The unseen-words lean is a Normal classic run's alone; an Infinite run draws uniformly
     // whether it started fresh or as an encore, so both halves of its board are dealt alike.
     noveltySeen = null;

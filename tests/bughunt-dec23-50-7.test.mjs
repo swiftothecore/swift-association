@@ -35,3 +35,16 @@ test('signing in Settings answers the sign line still up on the results page', (
   nameField.change();   // a later change of name has no line to answer
   assert.equal(drawn, 1);
 });
+
+test('an encore opened with the sound on can finish with the sound on', () => {
+  for (const [sound, stuck] of [[true, ['boombox']], [false, []]]) {
+    const earned = [];
+    const env = { settings: { sound }, runSoundOn: false, devNoLog: false, roundResults: [true], TAB_ID: 't',
+      currentMode: { id: 'medium' }, earnSticker: (id) => { earned.push(id); }, startingLives: () => 3,
+      $: () => ({ style: {} }) };
+    const { startInfinite, foldRunStickers } = lift(APP, ['startInfinite', 'foldRunStickers'], env);
+    startInfinite('3lives', { carry: true });   // the finished run had been silent
+    foldRunStickers();
+    assert.deepEqual(earned, stuck);
+  }
+});
