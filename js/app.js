@@ -25523,6 +25523,13 @@ function openArchivedDaily(dateStr) {
   applyAgainBtnLabel();
 }
 
+// The calendar is the last thing on a long page, and Stats opens at its top. The way back says it goes
+// to the calendar, so it does, with the keyboard on the day that was opened.
+function landOnStatsCalendar(day) {
+  revealAfterFlip(() => document.querySelector("#statsBody .stp-dp"), { pad: 24 });
+  document.querySelector(`#statsBody [data-daily-date="${day}"]`)?.focus({ preventScroll: true });
+}
+
 /* The way home is struck as a postmark (js/postmark.js): a ring with the game's name round it
    and the run's finishing time, day and year in the middle, beside the way home as its slogan
    between wavy cancel lines. A third stamp in post-office black over the navy and red pair, the
@@ -43239,10 +43246,12 @@ async function init() {
       // stats card on that day had pointed its back link here, which landed on the day again,
       // now passed off as the run just finished.
       statsBackTarget = "start";
+      const day = archivedDailyDate;
       backToScreen("stats", () => {
         archivedDailyDate = null;
         applyAgainBtnLabel();
         refreshStatsLayout(true);
+        landOnStatsCalendar(day);
       });
       return;
     }

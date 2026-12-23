@@ -72,3 +72,19 @@ test("the usual answer's stopwatch is shaded all the way round when every page r
     assert.equal(large, usual > 10 ? "1" : "0");
   }
 });
+
+test("back to your calendar lands on the calendar, on the day that was opened", () => {
+  const start = source.indexOf('$("againBtn").addEventListener("click", () => {');
+  const body = source.slice(start, source.indexOf("\n  });\n", start) + 6);
+  let revealed = null, focused = null;
+  const pass = {}, env = {
+    archivedDailyDate: "2026-12-19", statsBackTarget: "start", $: () => ({ addEventListener: (_, fn) => fn() }),
+    applyAgainBtnLabel() {}, refreshStatsLayout() {}, backToScreen: (_, done) => done(),
+    revealAfterFlip: (find) => { revealed = find(); },
+    document: { querySelector: (q) => (q.endsWith(".stp-dp") ? pass : { focus: () => { focused = q; } }) },
+  };
+  if (source.includes("\nfunction landOnStatsCalendar(")) lift(APP, "landOnStatsCalendar", env);
+  new Function("env", `with (env) { ${body} }`)(env);
+  assert.equal(revealed, pass, "Stats opens at its top, a screen and a half above the calendar");
+  assert.match(focused ?? "", /2026-12-19/);
+});

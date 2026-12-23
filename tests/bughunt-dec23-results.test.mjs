@@ -17,6 +17,7 @@ function pressPostmark(env) {
   const ctx = vm.createContext({
     ...env, $: () => ({ style: {}, addEventListener: (_, fn) => fn() }),
     applyEra() {}, renderStartPickers() {}, flipInToScreen() {}, applyAgainBtnLabel() {}, refreshStatsLayout() {},
+    landOnStatsCalendar: (day) => { ctx.landed = day; },
     backToScreen: (name, done) => { ctx.went.push(name); done?.(); }, went: [],
   });
   vm.runInContext(body, ctx);
