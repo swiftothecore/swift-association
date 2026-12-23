@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import { lift } from './helpers/lift.mjs';
 import { ALBUM_FOCUS_TARGET, GUESTS, GUEST_TARGET, MODES, STUDIO_ALBUMS, TOTAL_ROUNDS } from '../js/config.js';
 
 const APP = '../../js/app.js';
+const source = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
 
 // The results sheet an Album Focus or guest run ends on, for a run that scored `score` over a
 // board that already held `rec`.
@@ -29,4 +31,19 @@ test('a run that falls short on an album or a guest already won does not say it 
   assert.match(shelfResult('endGuest', 5, { admitted: true, diffs: {} }, guest), /not this time: every one/);
   assert.match(shelfResult('endAlbumFocus', 5, { beaten: false, diffs: {} }, album), /not yet: score 9\/13/);
   assert.match(shelfResult('endGuest', 5, { admitted: false, diffs: {} }, guest), /not yet: every one/);
+});
+
+test('Choose Your Path does not offer Pocket Hints to a player who has hints switched off', () => {
+  const list = source.slice(source.indexOf('const PATH_BANK_CAP ='), source.indexOf('const PERK_BY_ID ='));
+  const PERKS = new Function(`${list} return PERKS;`)();
+  const offered = (enableHints) => {
+    const env = { PERKS, PERK_BY_ID: Object.fromEntries(PERKS.map((p) => [p.id, p])), perksTaken: [], settings: { enableHints } };
+    const { pathOfferPool } = lift(APP, ['pathOfferPool', 'hintsAllowed'], env);
+    // What the pick would do for them: the ladder the perk opens, asked of the game's own gate.
+    Object.assign(env, { currentMode: { ...MODES.medium }, perkHints: true, hintBudgetLeft: 4, gameType: 'challenge',
+      roundLocked: false, lyricModeNow: () => false, modeOffersHints: () => env.perkHints });
+    return { pocket: pathOfferPool().some((p) => p.id === 'pocket'), works: env.hintsAllowed(), n: pathOfferPool().length };
+  };
+  assert.deepEqual(offered(true), { pocket: true, works: true, n: PERKS.length });
+  assert.deepEqual(offered(false), { pocket: false, works: false, n: PERKS.length - 1 });
 });

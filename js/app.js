@@ -27468,7 +27468,10 @@ const PERK_BY_ID = Object.fromEntries(PERKS.map((p) => [p.id, p]));
 // Four families against two forks means the second fork always has three families left.
 function pathOfferPool() {
   const takenCats = new Set(perksTaken.map((id) => PERK_BY_ID[id]?.cat).filter(Boolean));
-  return PERKS.filter((p) => !perksTaken.includes(p.id) && !takenCats.has(p.cat));
+  // Pocket Hints opens the hint ladder, and with hints switched off in Settings there is no
+  // ladder to open: the pick was spent and nothing came of it (see hintsAllowed).
+  return PERKS.filter((p) => !perksTaken.includes(p.id) && !takenCats.has(p.cat) &&
+    !(p.id === "pocket" && settings.enableHints === false));
 }
 // Two perks from two different families: the first drawn from the whole pool, the second from
 // whatever is left outside its family. Falls back to any two if the families somehow run dry.
