@@ -30172,10 +30172,14 @@ function markSoClose(card, close) {
 // on the bare reading, and the lines handed back are still the raw ones, brackets and all, so
 // the feedback card shows the whole line. A line that was nothing BUT an aside is not counted.
 function recoverLyricLine(song, normPhrase) {
-  if (!song._normLyrics.includes(normPhrase) && song._normLyricsBare.includes(normPhrase)) {
-    return recoverLyricSpan(song, normPhrase, true);
-  }
-  return recoverLyricSpan(song, normPhrase, false);
+  const full = song._normLyrics.includes(normPhrase) ? recoverLyricSpan(song, normPhrase, false) : null;
+  if (full && (full.over === 0 || song._normLyricsBare === song._normLyrics)) return full;
+  // A phrase both readings hold goes where it fills best, as it does within one: "But I love you,
+  // we'll get past this" is a whole line of ghostin with its ad-lib left out, and half of the
+  // longer line that sings it straight through.
+  const bare = song._normLyricsBare.includes(normPhrase) ? recoverLyricSpan(song, normPhrase, true) : null;
+  if (full && bare) return bare.over < full.over ? bare : full;
+  return bare || full || recoverLyricSpan(song, normPhrase, false);
 }
 // A phrase can fall in several places, and it is mapped to the one it fills best: "Baby, we're
 // the new romantics" is a whole line of that song's chorus, and its first place in the song is
@@ -30212,7 +30216,7 @@ function recoverLyricSpan(song, normPhrase, bare) {
     if (over === 0) break;
   }
   if (!best) return { text: (rawLines.find(Boolean) || "").trim(), lines: 1 };
-  return { text: best.text.join("\n"), lines: best.text.filter((l) => normLine(l)).length };
+  return { text: best.text.join("\n"), lines: best.text.filter((l) => normLine(l)).length, over: best.over };
 }
 
 // Grade how much of the matched real line the player actually typed. Typing the

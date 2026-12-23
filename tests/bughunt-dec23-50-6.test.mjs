@@ -59,3 +59,19 @@ test('a real line is taken when a longer word in it holds the page word too', ()
   setWord('home');
   assert.equal(context.matchLyricLine('When I picture my home'), null);
 });
+
+test('a whole line sung without its ad-lib is graded whole, though a longer line holds the words too', () => {
+  const { context, setWord } = taylor;
+  setWord('sorry');
+  assert.equal(context.matchLyricLine("I'm sorry, I'm sorry, I'm sorry").tier, 'perfect');
+  const read = (id) => JSON.parse(readFileSync(new URL(`../data/guests/${id}.json`, import.meta.url), 'utf8'));
+  for (const [guest, word, line] of [
+    ['ariana-grande', 'love', "But I love you, we'll get past this"],
+    ['beyonce', 'heart', 'Rest your weary heart and relax your mind'],
+  ]) {
+    const g = read(guest), h = harness(g.albums, g.words);
+    h.setWord(word);
+    assert.equal(h.context.matchLyricLine(line).tier, 'perfect', line);
+    assert.equal(h.context.verseProgress(line), 'perfect', line);
+  }
+});
