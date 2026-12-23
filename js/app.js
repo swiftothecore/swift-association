@@ -37543,6 +37543,14 @@ function openHowTo(from, page = 0) {
   renderHowTo();
   flipAwayToScreen("howto");
 }
+// The corner link is on every page but a live board, so back goes to the page it was pressed on. It
+// used to go to the front page from all of them, and a finished run's results can't be reopened.
+// Pressed on How to play itself it only turns to card one.
+function openHowToFromCorner() {
+  const from = activeScreenName();
+  if (from === "howto") { howToIndex = 0; renderHowTo(); return; }
+  openHowTo(backWithoutLoop("howto", from));
+}
 
 /* ---------- First-run welcome (onboarding) ----------
    A one-time captive flow shown to genuinely new players (never to established players who
@@ -43005,7 +43013,7 @@ async function init() {
   $("achievementsBackBtn").addEventListener("click", () => backToScreen(achievementsBackTarget));
   // How to play — the bottom-left corner link, and the card's own paging. The arrows are
   // delegated because renderHowTo replaces them on every turn.
-  $("howToPlayLink").addEventListener("click", () => openHowTo("start"));
+  $("howToPlayLink").addEventListener("click", openHowToFromCorner);
   // On a phone the corner links leave the desk for the foot of the front page's sheet (the
   // phone block in styles.css styles them there), and go back to their fixed corner when the
   // window widens. Same 560px breakpoint as phoneDesk().
