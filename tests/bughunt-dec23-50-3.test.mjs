@@ -93,3 +93,25 @@ test('a sweep is not timed while Settings, opened during the first page turn, is
   assert.equal(env.bonusPageStart, now, 'the page starts fresh');
   assert.equal(env.bonusRunStart, now, 'and so does the run');
 });
+
+test('the album palette switched over an answered shelf page recolours its dots and its card', () => {
+  const card = { style: { set: {}, setProperty(k, v) { this.set[k] = v; } } };
+  let drawn = 0, removed = 0;
+  const label = { querySelector: () => ({ remove: () => removed++ }) };
+  const env = {
+    screens: { bonusplay: { classList: { contains: () => true }, dataset: {} } }, bonusEnded: false,
+    SETTINGS_DRAWN_IN: new Set(['colorBlindAlbums']), isTrackRun: () => false, retintMultiBeads() {},
+    bonusPuzzle: { song: { album: 'Lover' }, hand: [{ key: 'a' }, { key: 'b' }] },
+    albumColor: () => '#123456', fillOnlyDots: (_, c) => { assert.equal(c.key, 'b'); drawn++; },
+    $: (id) => (id === 'bonusOnlyFocus' ? { dataset: { at: '1' }, querySelector: () => label }
+      : { querySelectorAll: () => [card] }),
+  };
+  for (const name of ['game', 'results', 'records', 'songbook', 'achievements', 'mastery', 'albumfocus', 'albumdetail',
+    'tracks', 'start', 'ruthless', 'glossary']) env.screens[name] = { classList: { contains: () => false } };
+  let fns;
+  try { fns = lift(APP, ['redrawUnderSettings', 'retintBonusReveal'], env); }
+  catch { fns = lift(APP, 'redrawUnderSettings', env); }
+  fns.redrawUnderSettings('colorBlindAlbums');
+  assert.deepEqual([removed, drawn], [1, 1]);
+  assert.equal(card.style.set['--album-color'], '#123456');
+});

@@ -12001,6 +12001,19 @@ function focusOnlyCard(i, byTap = false) {
   fillOnlyDots(panel.querySelector(".bg-only-said"), c);
 }
 
+// The album palette switched over a settled page: Only Here's dots are drawn again in it, and the album
+// chip and rule of a lyric card take the new colour where they stand.
+function retintBonusReveal() {
+  const panel = $("bonusOnlyFocus"), song = bonusPuzzle && bonusPuzzle.song;
+  if (panel) {
+    const at = +panel.dataset.at, label = panel.querySelector(".bg-only-said");
+    label?.querySelector(".count-dots")?.remove();
+    if (label) fillOnlyDots(label, bonusPuzzle.hand[at]);
+  }
+  const colour = song && albumColor(song.album);
+  if (colour) $("bonusFeedback").querySelectorAll("[style*='--album-color']").forEach((el) => el.style.setProperty("--album-color", colour));
+}
+
 /* The card's songs as dots, laid out exactly as the round screen lays its count's out: a strip
    beside the label while it fits, tracklists past that, on a line of their own when even those
    won't. A re-recording is the song it re-records (see buildWordIndex), so the index holds base
@@ -35397,6 +35410,7 @@ function redrawUnderSettings(key) {
   else if (up("bonusplay")) {
     if (key === "censorExplicit") recensorPage(screens.bonusplay);
     if (screens.bonusplay.dataset.songEra) paintSongEra(screens.bonusplay.dataset.songEra);
+    if (key === "colorBlindAlbums") retintBonusReveal();
   }
 }
 
