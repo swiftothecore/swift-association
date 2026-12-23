@@ -7982,13 +7982,13 @@
     font-size: clamp(.5rem, calc(var(--rl-u) * 24), .6rem); color: var(--ink-soft); opacity: .9;
     margin-left: 9px;
   }
-  /* The recommended first lens, rubber-stamped in red pen with the passport's #stampType ink
+  /* The recommended first lens, rubber-stamped in red pen with the small stamps' #stampSmall ink
      (index.html). Only From the Top wears it, and only until it has a time: see renderRuthlessPage. */
   .rl-start {
     display: inline-block; margin-left: 12px; padding: 2px 7px 1px; vertical-align: 2px;
     font-weight: 700; font-size: .66em; letter-spacing: .16em; line-height: 1.2;
     color: var(--red-pen); border: 2px solid currentColor; border-radius: 3px;
-    transform: rotate(-4deg); filter: url(#stampType);
+    transform: rotate(-4deg); filter: url(#stampSmall);
   }
   .rl-lines { display: grid; gap: clamp(3px, calc(var(--rl-u) * 19), 7px); }
   .rl-ln {
@@ -8021,7 +8021,12 @@
   }
   .rl-rec .rl-best { align-self: end; }
   .rl-rec .rl-note { align-self: start; }
-  .rl-rec .mm { grid-area: 1 / 2 / 3 / 3; height: 52px; margin: -8px 0; }
+  /* It scales off the sheet like everything else on it, or six of them stack into one another on a short
+     window. The margin holds its place at 36px, so a taller one overhangs its lines and never spreads them. */
+  .rl-rec .mm {
+    --mm-h: clamp(32px, calc(var(--rl-u) * 90), var(--mm-max, 52px));
+    grid-area: 1 / 2 / 3 / 3; height: var(--mm-h); margin: calc((36px - var(--mm-h)) / 2) 0;
+  }
   /* The time is the score on this board, so it is the second-loudest thing on the sheet after the
      heading. It takes that weight from SIZE and from the section's own pen — never from the hand,
      because a record is functional text and functional text on this desk is typewritten. */
@@ -8081,7 +8086,7 @@
     /* the song count is the first thing to go: it is context, not what a pick turns on */
     .rl-pool { display: none; }
     .rl-rec { grid-template-columns: auto 32px; gap: 0 8px; }
-    .rl-rec .mm { height: 48px; }
+    .rl-rec .mm { --mm-max: 48px; }
   }
   [data-reduce-motion="on"] .rl-sec { transition: none; }
 
