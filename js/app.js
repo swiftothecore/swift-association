@@ -260,6 +260,9 @@ let wordBuckets = { easy: [], all: [], normal: [], normalTail: [], hard: [], ult
 // to prevent. See rarityTier.
 let rareFindMax = 5;
 let recentEras = [];
+// The era the shuffle dressed this page in, or null on a page whose colour was settled by the run
+// (Album Focus, a guest, an On Tour! night), where matching it would be no feat at all.
+let shuffledEra = null;
 
 let allSongs = [];
 // Every word the catalogue actually sings. Used only to tell a typo from a different word
@@ -2371,6 +2374,7 @@ function scatterNavTape(screenName) {
 
 /* ---------- Era selection ---------- */
 function pickEra() {
+  shuffledEra = null;
   // Album Focus locks the whole run to its album's era wash (bracelet/cards already use
   // the album colour; this themes the page to match).
   if (gameType === "album" && focusAlbum) return ALBUM_ERA[focusAlbum] || "gold";
@@ -2406,6 +2410,7 @@ function pickEra() {
   const era = pool[Math.floor(rng() * pool.length)];
   recentEras.push(era);
   if (recentEras.length > 3) recentEras.shift();
+  shuffledEra = era;
   return era;
 }
 // The era wash. Under the shuffle ink it also has to repaint the tab icon, because that ink
@@ -21338,6 +21343,7 @@ function resetRunState() {
   gameHitRedZone = false;
   runSoundOn = settings.sound;    // the boombox: was the sound already on when this run began
   rareStreak = 0;
+  eraMatchRun = 0;
   gameFuzzyMatches = 0;
   gameTimedRounds = 0;
   gameFastestMs = null;
@@ -22776,7 +22782,7 @@ function dailyProgressSnapshot(dateStr) {
     gameTimeSum, gameTimedRounds, gameFastestMs, gameHitRedZone,
     lyricLineAnswers, verseBonus, gameVersePerfect, gameWholeVerses, gameFuzzyMatches,
     gameTempoXp, gameLyricistXp, gameResolveXp,
-    rareStreak,
+    rareStreak, eraMatchRun,
     roundAnswerAlbums: roundAnswerAlbums.map((albums) => Array.isArray(albums) ? albums.slice() : []),
     verseKeepsake: verseKeepsake.slice(),
     lyricAnswerSongs: lyricAnswerSongs.slice(),
@@ -22835,6 +22841,7 @@ function restoreDailyProgress(p) {
   gameLyricistXp = p.gameLyricistXp || 0;
   gameResolveXp = p.gameResolveXp || 0;
   rareStreak = p.rareStreak || 0;
+  eraMatchRun = p.eraMatchRun || 0;
   roundAnswerAlbums = Array.isArray(p.roundAnswerAlbums)
     ? p.roundAnswerAlbums.map((albums) => Array.isArray(albums) ? albums.slice() : [])
     : [];
@@ -32506,6 +32513,16 @@ function submitAnswer(song, isTimeout) {
     rareStreak = 0;
   }
 
+  // In Screaming Color — three pages running, each answered off an album the page was coloured
+  // for. The shuffle never looks at the word, so some pages can't be matched at all, and those
+  // break the run like any other miss. Two washes stand for two albums each (see ALBUM_ERA), and
+  // either one counts.
+  if (correct && song && shuffledEra && ALBUM_ERA[song.album] === shuffledEra) {
+    if (++eraMatchRun >= 3) unlock("answer-page-era-colour-3-in-a-row");
+  } else {
+    eraMatchRun = 0;
+  }
+
   // How long this page took was recorded for EVERY mode at the top of the verdict, from the page
   // stopwatch frozen there. That remains correct when the visible gauge is shorter, longer, or
   // shared across the run, and a timeout alone is capped to the page's real built clock to
@@ -34427,6 +34444,7 @@ let inkFilledOnPage = 0;         // ...and the page the target was first reached
 let gameTimeSum = 0;             // total answer time this game, secs (for Perfect Storm)
 let gameHitRedZone = false;      // any round answered with ≤3s left this game (for Peace)
 let rareStreak = 0;              // consecutive correct rare/scarce words this game (for Diamonds Are Forever)
+let eraMatchRun = 0;             // consecutive pages answered off an album in the page's own era colour (for In Screaming Color)
 let gameFuzzyMatches = 0;        // fuzzy (non-verbatim) lyric matches this game (for Wordsmith / Eyes Closed)
 let gameTimedRounds = 0;         // rounds answered in a timed mode this game (for the lifetime avg answer time)
 let gameFastestMs = null;        // fastest single correct answer this game, ms (for the lifetime fastest-answer metric)
@@ -40129,7 +40147,8 @@ function buildDevApi() {
     startInfinite: (variant) => startInfinite(variant || infiniteVariant),
     startDaily: () => startDaily(),
     // Word / era / mode
-    setEra: (era) => applyEra(era),
+    // Counts as the page's dealt colour, so In Screaming Color can be tested without waiting on the shuffle.
+    setEra: (era) => { shuffledEra = era; applyEra(era); },
     setMode: (id) => setMode(id),
     // Onboarding / first-run
     onboarding: {

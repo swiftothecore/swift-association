@@ -4807,6 +4807,9 @@ export const ACHIEVEMENTS = [
   // that check lands. Landing inside it is mostly nerve and a little luck, which is the charm.
   { id: "answer-with-a-hundredth-of-a-second-left", name: "Nick Of Time", desc: "Answer right with 0.01s left", tier: 3, secret: true, icon: "lastfuse" },
   { id: "streak-3-same-album",       name: "Time To Branch Out?", desc: "3 correct in a row from one album", secret: true, icon: "branch" },
+  // Pinned to Easy because its common words sit on nearly every album, so most pages can be matched.
+  // On Ultra's pool a run of three hardly ever exists to be found.
+  { id: "answer-page-era-colour-3-in-a-row", name: "In Screaming Color", desc: "Three pages in a row, answer from an album that matches the page's colour", secret: false, icon: "placeholder", sitting: true, earn: { cat: "difficulty", diff: "easy" } },
   { id: "score-nearly-every-studio-album-one-game",        name: "The Eras Tour",    desc: "Score from nearly every studio album in one game", tier: 2, secret: false, icon: "ticket", sitting: true, earn: { cat: "difficulty" } },
   { id: "perfect-daily",         name: "Golden Like Daylight", desc: "Score a perfect Daily",               tier: 2, secret: false, icon: "sunrise", sitting: true, earn: { cat: "daily" } },
   { id: "daily-streak-7",      name: "Next Chapter",     desc: "Keep a 7-day Daily streak",           tier: 2, secret: false, icon: "openbook" },
@@ -5599,7 +5602,7 @@ export const ACH_GROUP_OF = {
   "win-fuzzy-lyric-match": "lyricist", "make-10-fuzzy-matches-one-lyricist-game": "lyricist",
   "recall-10-lyric-lines-word-perfect": "lyricist", "recall-50-lyric-lines-word-perfect": "lyricist", "recall-100-lyric-lines-word-perfect": "lyricist",
   "recall-1000-lyric-lines-word-perfect": "lyricist", "recall-whole-verse-word-perfect": "lyricist", "recall-whole-verse-every-page": "lyricist", "answer-3-rounds-same-song": "lyricist",
-  "streak-3-same-album": "catalogue", "score-nearly-every-studio-album-one-game": "catalogue", "answer-cardigan-betty-august-one-game": "catalogue",
+  "streak-3-same-album": "catalogue", "answer-page-era-colour-3-in-a-row": "catalogue", "score-nearly-every-studio-album-one-game": "catalogue", "answer-cardigan-betty-august-one-game": "catalogue",
   "streak-3-b-titles": "catalogue", "miss-1000-rounds-lifetime": "catalogue", "answer-if-this-was-a-movie": "catalogue",
   "streak-3-rare-words-no-ultra": "catalogue", "answer-paris-for-somewhere": "catalogue", "answer-every-catalogue-song": "catalogue",
   /* The 2026-08-18 batch, all one theme: every charm in it is a fact about the records. */
