@@ -141,3 +141,51 @@ test("sealing Daily results does not cover the old Dailies already read", () => 
   storage.saveDailyResult("2026-12-24", { score: 12, revealed: false });
   assert.deepEqual(env.statsSealedDailyDates(), ["2026-12-24"], "the next one played is sealed");
 });
+
+/* ---------- The charms read off the lifetime tally ---------- */
+
+// One page of "gold", ended by the real end path over a real tally. Whatever the ending draws
+// afterwards is stubbed; everything it unlocks is kept.
+function endedRun(name, { misses, songs = {}, words = {}, correct, over = {} }) {
+  globalThis.localStorage = memory();
+  const rows = (map, row) => Object.entries(map).flatMap(([k, n]) => Array(n).fill(row(k)));
+  storage.recordGameTally([...rows(misses, (word) => ({ correct: false, title: null, album: null, word })),
+    ...rows(songs, (title) => ({ correct: true, title, album: "Red", word: null })),
+    ...rows(words, (word) => ({ correct: true, title: null, album: null, word }))]);
+  const got = [];
+  const env = doubleTrouble({
+    unlock: (id) => got.push(id), noteUnfinished() {}, round: 1, runFolded: false,
+    roundResults: [correct], roundSongs: [correct ? "Style" : null], roundAlbums: ["1989"], roundWords: ["gold"], roundMultiNamed: [],
+    MEAN_GRUDGE: 5, playableWords: ["gold", "rain"], releasedSongs: () => [{ title: "Style" }, { title: "Red" }],
+    topTallyEntry: (o) => { const [key, count] = Object.entries(o || {}).sort((a, b) => b[1] - a[1])[0] || []; return key ? { key, count } : null; },
+    checkSongKeepsakes() {}, currentMode: { id: "medium", seconds: 10 }, hintsUsed: 0, gameTimedRounds: 0, ...over,
+  });
+  const helpers = ["foldCatalogue", "checkTallyCharms", "checkGrudgeCharms", "recallsOwnSongs", "multiNamedRows"];
+  lift(APP, [name, ...helpers], env)[name]();
+  return got;
+}
+const FOCUS = { gameType: "album", focusAlbum: "1989", focusDifficulty: "medium", ALBUM_FOCUS_TARGET: 10, challengeRunActive: false,
+  albumFocusRecord: () => ({ diffs: {} }), recordGameMetrics: () => ({ noTimeoutStreak: 0 }), recordAlbumFocusRun: () => ({ diffs: {} }) };
+
+test("an Album Focus run that answers the word that keeps beating you earns the charms for it", () => {
+  const got = endedRun("endAlbumFocus", { misses: { gold: 5 }, correct: true, over: FOCUS });
+  assert.ok(got.includes("answer-word-missed-in-earlier-game"), "The Moment I Knew");
+  assert.ok(got.includes("answer-nemesis-word"), "The Cycle Ends");
+});
+
+test("a third miss of one word counts whichever run it falls in, a quit included", () => {
+  assert.ok(endedRun("endAlbumFocus", { misses: { gold: 2 }, correct: false, over: FOCUS }).includes("miss-same-word-in-3-games"));
+  assert.ok(endedRun("foldRunProgress", { misses: { gold: 2 }, correct: false }).includes("miss-same-word-in-3-games"));
+  assert.ok(!endedRun("foldRunProgress", { misses: { gold: 1 }, correct: false }).includes("miss-same-word-in-3-games"));
+});
+
+test("a quit that finds the last song, or is dealt the last word, earns the charm the songbook is showing", () => {
+  const got = endedRun("foldRunProgress", { misses: { rain: 1 }, songs: { Red: 1 }, correct: true, over: { gameType: "classic" } });
+  assert.ok(got.includes("answer-every-catalogue-song"));
+  assert.ok(got.includes("be-dealt-every-prompt-word"));
+});
+
+test("a challenge still keeps the charms for a run's own feats to itself", () => {
+  const got = endedRun("foldRunProgress", { misses: { gold: 5 }, correct: true });
+  assert.ok(!got.includes("answer-nemesis-word") && !got.includes("answer-word-missed-in-earlier-game"));
+});

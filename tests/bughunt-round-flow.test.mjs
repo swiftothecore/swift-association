@@ -168,7 +168,7 @@ test("an Album Focus run logs how many pages took a hint, not a flat one", () =>
     noteNearMiss() {}, currentMode: { seconds: 0 }, gameTimeSum: 0, noteRunOutcome() {},
     appendHistory: (row) => rows.push(row), roundResults: Array(13).fill(true), verseBonus: 0,
     roundSongs: [], roundAlbums: [], roundWords: [],
-    foldCatalogue() { throw new Error("stop"); },
+    checkGrudgeCharms() {}, checkSongKeepsakes() {}, foldCatalogue() { throw new Error("stop"); },
   });
   vm.runInContext(source("endAlbumFocus"), ctx);
   assert.throws(() => vm.runInContext("endAlbumFocus()", ctx), /stop/);

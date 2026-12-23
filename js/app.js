@@ -21174,7 +21174,37 @@ function foldsCatalogue(type = gameType) { return CATALOGUE_FOLD_TYPES.includes(
 function foldCatalogue(rounds) {
   if (!foldsCatalogue()) return loadSongTally();
   if (recallsOwnSongs()) recordWordSongs(rounds);
-  return recordGameTally(rounds);
+  const tally = recordGameTally(rounds);
+  checkTallyCharms(rounds, tally);
+  return tally;
+}
+// The charms that are a fact about the lifetime tally, read by whichever run tips it over: every
+// end that writes the tally comes through foldCatalogue, a quit's included. Read at each end
+// instead, they had drifted: only endGame looked for a word missed three times or a word list
+// fully dealt, and nothing looked at all when a quit found the last song.
+function checkTallyCharms(rounds, tally) {
+  // "I Knew Everything" — every song in the catalogue answered correctly at least once.
+  // Count discovered against the released catalogue (not raw tally keys) so it's exact.
+  if (releasedSongs().length && releasedSongs().every((s) => tally.songs[s.title])) unlock("answer-every-catalogue-song");
+  // Haunted — the POST-fold reading, and deliberately so: the tally folds once per game, so
+  // three misses on one word means three separate games by construction.
+  if (rounds.some((r) => !r.correct && r.word && (tally.misses[r.word] || 0) >= 3)) unlock("miss-same-word-in-3-games");
+  // You Learn My Secrets — every word in the list has been dealt to you at least once. The union
+  // of the answered and the missed keys IS every word ever put in front of you, and it's checked
+  // against playableWords rather than the tally's own keys so the count is exact.
+  if (playableWords.length && playableWords.every((w) => tally.words[w] || tally.misses[w])) unlock("be-dealt-every-prompt-word");
+}
+// The two charms for answering a word that has beaten you before. Read BEFORE the run folds in,
+// or a word missed on page three and answered on page nine would qualify inside the same run.
+// Feats of a run rather than of the tally, so a challenge (sandboxed) never asks.
+function checkGrudgeCharms(rounds) {
+  const before = loadSongTally();
+  // "The Cycle Ends" — the nemesis word is whichever word you've missed most. It needs a real
+  // history of beating you (MEAN_GRUDGE misses) before overcoming it means anything.
+  const nemesis = topTallyEntry(before.misses);
+  if (nemesis && nemesis.count >= MEAN_GRUDGE && rounds.some((r) => r.correct && r.word === nemesis.key)) unlock("answer-nemesis-word");
+  // The Moment I Knew — any word that has ever beaten you, answered.
+  if (rounds.some((r) => r.correct && r.word && (before.misses[r.word] || 0) >= 1)) unlock("answer-word-missed-in-earlier-game");
 }
 // Whether this run's songs came out of the player's own head, which is what the word-to-song
 // record is about. Sea of Songs and Odd One Out deal the songs on tiles (and Odd One Out's right
@@ -21322,6 +21352,7 @@ function foldRunProgress() {
   // name the borrowed difficulty's), so a quit there keeps only what it found.
   const catalogueOnly = gameType === "album" || gameType === "challenge";
   if (!catalogueOnly) noteUnfinished(partialScore, boardMode());
+  challengeRunActive = false;   // the run is over, so its sandbox does not stand over a lifetime count
   foldCatalogue(roundResults.map((correct, i) => ({
     correct,
     title: roundSongs[i] || null,
@@ -21329,7 +21360,6 @@ function foldRunProgress() {
     word: roundWords[i] || null,
   })).slice(runCarry ? runCarry.from : 0)   // an encore's carried pages were folded at their own end
     .concat(gameType === "challenge" ? multiNamedRows() : []));
-  challengeRunActive = false;   // the run is over, so its sandbox does not stand over a lifetime count
   checkLifetimeLadders();   // a quit's misses count toward the thousand too
 }
 /* ---------- The typing hint under the answer line ----------
@@ -25068,9 +25098,7 @@ function endChallenge() {
       album: roundAlbums[i] || null,
       word: roundWords[i] || null,
     })).concat(multiNamedRows()));
-    // "I Knew Everything" — every catalogue song answered correctly at least once.
-    // challengeRunActive is already false above, so this unlock fires normally.
-    if (releasedSongs().length && releasedSongs().every((s) => tally.songs[s.title])) unlock("answer-every-catalogue-song"); checkSongKeepsakes(tally);
+    checkSongKeepsakes(tally);
     const metrics = recordGameMetrics({
       rounds: roundResults.length, correct: logged,
       timeSumMs: gameTimeSum * 1000, timedRounds: gameTimedRounds,
@@ -25440,13 +25468,14 @@ function endAlbumFocus() {
       // count, so a flat 1 printed "hint used" on a run that leaned on five.
       ...(hintsUsed > 0 ? { h: hintsUsed } : {}),
     });
-    const tally = foldCatalogue(roundResults.map((correct, i) => ({
+    const rounds = roundResults.map((correct, i) => ({
       correct,
       title: roundSongs[i] || null,
       album: roundAlbums[i] || null,
       word: roundWords[i] || null,
-    })));
-    if (releasedSongs().length && releasedSongs().every((s) => tally.songs[s.title])) unlock("answer-every-catalogue-song"); checkSongKeepsakes(tally);
+    }));
+    checkGrudgeCharms(rounds);   // before the fold: it compares the run with the ones before it
+    checkSongKeepsakes(foldCatalogue(rounds));
     const metrics = recordGameMetrics({
       rounds: roundResults.length, correct: score,
       timeSumMs: gameTimeSum * 1000, timedRounds: gameTimedRounds,
@@ -33323,7 +33352,6 @@ function endGame() {
   const carry = runCarry || { from: 0, score: 0, timeSum: 0, timedRounds: 0, lyricLines: 0,
     versePerfect: 0, wholeVerses: 0, timeouts: 0, maxStreak: 0, resolveXp: 0, tempoXp: 0, lyricistXp: 0 };
   const from = carry.from;
-  const ownPage = (i) => i >= from;
   if (isDaily) {
     dailyBraceletSnapshot = snapshotDailyBracelet();
   }
@@ -33376,40 +33404,14 @@ function endGame() {
   // record, not a per-mode board). Powers Favourite Song, Songs Discovered,
   // Favourite Album, Nemesis Word.
   if (!devNoLog) {
-    // "The Cycle Ends" — the nemesis word is whichever word you've missed most, so it has to be read
-    // BEFORE this game folds in, or a word missed again this run could crown itself and be
-    // "beaten" in the same breath. A word needs a real history of beating you (MEAN_GRUDGE
-    // misses) before overcoming it means anything.
-    const before = loadSongTally();
-    const nemesisBefore = topTallyEntry(before.misses);
-    if (nemesisBefore && nemesisBefore.count >= MEAN_GRUDGE
-        && roundResults.some((correct, i) => ownPage(i) && correct && roundWords[i] === nemesisBefore.key)) unlock("answer-nemesis-word");
-    // The Moment I Knew — any word that has ever beaten you, answered. Also pre-fold, or a word
-    // missed on page three and answered on page nine would qualify inside the same run.
-    if (roundResults.some((correct, i) => ownPage(i) && correct && roundWords[i] && (before.misses[roundWords[i]] || 0) >= 1)) {
-      unlock("answer-word-missed-in-earlier-game");
-    }
-
-    const tally = foldCatalogue(roundResults.map((correct, i) => ({
+    const rounds = roundResults.map((correct, i) => ({
       correct,
       title: roundSongs[i] || null,
       album: roundAlbums[i] || null,
       word: roundWords[i] || null,
-    })).slice(from));
-    // "I Knew Everything" — every song in the catalogue answered correctly at least once.
-    // Count discovered against the released catalogue (not raw tally keys) so it's exact.
-    if (releasedSongs().length && releasedSongs().every((s) => tally.songs[s.title])) unlock("answer-every-catalogue-song"); checkSongKeepsakes(tally);
-    // Haunted — the POST-fold reading, and deliberately so: the tally folds once per finished
-    // game, so three misses on one word means three separate games by construction.
-    if (roundResults.some((correct, i) => ownPage(i) && !correct && roundWords[i] && (tally.misses[roundWords[i]] || 0) >= 3)) {
-      unlock("miss-same-word-in-3-games");
-    }
-    // You Learn My Secrets — every word in the list has been dealt to you at least once. The union
-    // of the answered and the missed keys IS every word ever put in front of you, and it's checked
-    // against playableWords rather than the tally's own keys so the count is exact.
-    if (playableWords.length && playableWords.every((w) => tally.words[w] || tally.misses[w])) {
-      unlock("be-dealt-every-prompt-word");
-    }
+    })).slice(from);
+    checkGrudgeCharms(rounds);   // before the fold: it compares the run with the ones before it
+    checkSongKeepsakes(foldCatalogue(rounds));
   }
 
   // Keepsakes — end-of-game polaroids (classic/infinite/daily; test runs never earn). The two that only
