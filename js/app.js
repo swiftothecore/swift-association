@@ -21183,6 +21183,14 @@ function recallsOwnSongs() {
   return !seaRuleActive() && !oddOneRuleActive() && !commonRuleActive();
 }
 
+// Every song a multi page took is a song the player named right, page won or not, so each
+// one reaches the tally. They carry no word: the page's word is counted once, by its own row.
+// `answered` hands it to the word-to-song record alone, which does want every one of them.
+function multiNamedRows() {
+  return roundMultiNamed.flatMap((named, i) => (named || []).filter(Boolean)
+    .map((n) => ({ correct: true, title: n.title, album: n.album, word: null, answered: roundWords[i] || null })));
+}
+
 // A tab-local checkpoint protects completed ordinary pages if a mobile browser discards the
 // process without pagehide. It deliberately uses the existing abandoned-run fold: no record,
 // best, skill XP or completion reward is minted from an unfinished notebook. Daily keeps its
@@ -21207,10 +21215,10 @@ function consumeRunCheckpoint(id) {
   return true;
 }
 // `parked` marks the checkpoint of a run whose page has just been put away whole (parkRun below):
-// no live tab is playing it, so any page opened after it may bank it. An Album Focus run joins in
-// there, since a quit of one keeps what it found (foldRunProgress).
+// no live tab is playing it, so any page opened after it may bank it. An Album Focus run and a
+// challenge join in there, since a quit of one keeps what it found (foldRunProgress).
 function checkpointRunProgress(noLog = false, parked = false) {
-  const kept = parked ? ["classic", "infinite", "album"] : ["classic", "infinite"];
+  const kept = parked ? ["classic", "infinite", "album", "challenge"] : ["classic", "infinite"];
   if (noLog || runFolded || !kept.includes(gameType) || !roundResults.length) return;
   if (!runProgressId) runProgressId = TAB_ID + ":" + Math.random().toString(36).slice(2);
   const from = runCarry ? runCarry.from : 0;   // an encore's carried pages are folded already
@@ -21221,6 +21229,10 @@ function checkpointRunProgress(noLog = false, parked = false) {
     rounds: roundResults.map((correct, i) => ({ correct, title: roundSongs[i] || null,
       album: roundAlbums[i] || null, word: roundWords[i] || null })).slice(from),
   };
+  if (gameType === "challenge") {
+    checkpoint.rounds.push(...multiNamedRows());
+    checkpoint.dealt = !recallsOwnSongs();   // songs off tiles are no answer habit (foldCatalogue)
+  }
   try { sessionStorage.setItem(RUN_CHECKPOINT_KEY, JSON.stringify(checkpoint)); }
   catch (_) { /* private browsing may provide no writable session storage */ }
 }
@@ -21236,14 +21248,14 @@ function recoverRunProgress() {
     clearRunCheckpoint(); return false;
   }
   if (checkpoint.version !== 1 || typeof checkpoint.id !== "string" ||
-      !["classic", "infinite", "album"].includes(checkpoint.type) || typeof checkpoint.mode !== "string" ||
+      !["classic", "infinite", "album", "challenge"].includes(checkpoint.type) || typeof checkpoint.mode !== "string" ||
       !Number.isFinite(checkpoint.score) || checkpoint.score < 0 || !Array.isArray(checkpoint.rounds) ||
       !checkpoint.rounds.length || checkpoint.rounds.some((r) => !r || typeof r.correct !== "boolean")) {
     clearRunCheckpoint(); return false;
   }
   if (!consumeRunCheckpoint(checkpoint.id)) { clearRunCheckpoint(); return false; }
-  if (checkpoint.type !== "album") noteUnfinished(checkpoint.score, checkpoint.mode);   // no board to note it on
-  recordWordSongs(checkpoint.rounds);
+  if (["classic", "infinite"].includes(checkpoint.type)) noteUnfinished(checkpoint.score, checkpoint.mode);   // the others have no board to note it on
+  if (!checkpoint.dealt) recordWordSongs(checkpoint.rounds);
   recordGameTally(checkpoint.rounds);
   return true;
 }
@@ -21294,9 +21306,10 @@ function foldRunProgress() {
   // Sandboxed modes never fold into difficulty stats. Daily is also skipped: it resumes
   // after a refresh/exit and folds its tally in full at completion (endGame), so folding
   // a partial here would double-count the same rounds once the run is finished.
-  // Album Focus is let through for its catalogue alone (see below): it folds the tally at its
-  // own end like the main game, and its pages wear the first-find ribbon on that promise.
-  if (gameType === "challenge" || gameType === "daily" || gameType === "custom" || gameType === "guest" || gameType === "ruthless" || gameType === "lineup") { runFolded = true; return; }
+  // Album Focus and Challenges are let through for their catalogue alone (see below): they fold
+  // the tally at their own end like the main game, and their pages wear the first-find ribbon on
+  // that promise.
+  if (gameType === "daily" || gameType === "custom" || gameType === "guest" || gameType === "ruthless" || gameType === "lineup") { runFolded = true; return; }
   runFolded = true;
   // An encore left before its first answer has no page of its own: the carried classic pages
   // were folded at their own end, so this is no Infinite run at all, let alone a DNF of 13.
@@ -21305,15 +21318,18 @@ function foldRunProgress() {
   if (runProgressId && !consumeRunCheckpoint(runProgressId)) return;
   clearRunCheckpoint();
   const partialScore = gameType === "infinite" ? roundResults.length : score;
-  // Album Focus has no board an unfinished run could be noted on (boardMode would name its
-  // borrowed difficulty's), so a quit there keeps only what it found.
-  if (gameType !== "album") noteUnfinished(partialScore, boardMode());
+  // Album Focus and a challenge have no board an unfinished run could be noted on (boardMode would
+  // name the borrowed difficulty's), so a quit there keeps only what it found.
+  const catalogueOnly = gameType === "album" || gameType === "challenge";
+  if (!catalogueOnly) noteUnfinished(partialScore, boardMode());
   foldCatalogue(roundResults.map((correct, i) => ({
     correct,
     title: roundSongs[i] || null,
     album: roundAlbums[i] || null,
     word: roundWords[i] || null,
-  })).slice(runCarry ? runCarry.from : 0));   // an encore's carried pages were folded at their own end
+  })).slice(runCarry ? runCarry.from : 0)   // an encore's carried pages were folded at their own end
+    .concat(gameType === "challenge" ? multiNamedRows() : []));
+  challengeRunActive = false;   // the run is over, so its sandbox does not stand over a lifetime count
   checkLifetimeLadders();   // a quit's misses count toward the thousand too
 }
 /* ---------- The typing hint under the answer line ----------
@@ -25046,17 +25062,12 @@ function endChallenge() {
       // number as the count, so a flat 1 printed "hint used" on a run that leaned on five.
       ...(hintsUsed > 0 ? { h: hintsUsed } : {}),
     });
-    // Every song a multi page took is a song the player named right, page won or not, so each
-    // one reaches the tally. They carry no word: the page's word is counted once, by its own row.
-    // `answered` hands it to the word-to-song record alone, which does want every one of them.
-    const multiNamed = roundMultiNamed.flatMap((named, i) => (named || []).filter(Boolean)
-      .map((n) => ({ correct: true, title: n.title, album: n.album, word: null, answered: roundWords[i] || null })));
     const tally = foldCatalogue(roundResults.map((correct, i) => ({
       correct,
       title: roundSongs[i] || null,
       album: roundAlbums[i] || null,
       word: roundWords[i] || null,
-    })).concat(multiNamed));
+    })).concat(multiNamedRows()));
     // "I Knew Everything" — every catalogue song answered correctly at least once.
     // challengeRunActive is already false above, so this unlock fires normally.
     if (releasedSongs().length && releasedSongs().every((s) => tally.songs[s.title])) unlock("answer-every-catalogue-song"); checkSongKeepsakes(tally);

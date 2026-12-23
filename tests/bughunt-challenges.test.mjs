@@ -189,7 +189,7 @@ function endChallengeHarness(state) {
     get: (t, k) => (k === Symbol.unscopables ? undefined : k in t ? t[k] : stub()),
     set: (t, k, v) => { t[k] = v; return true; },
   });
-  const run = new Function("scope", `with (scope) { ${source("endChallenge")}\n endChallenge(); }`);
+  const run = new Function("scope", `with (scope) { ${source("endChallenge")}\n${source("multiNamedRows")}\n endChallenge(); }`);
   run(scope);
   return folded;
 }
