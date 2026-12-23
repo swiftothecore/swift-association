@@ -32396,21 +32396,24 @@ function registerLyricReveal(song, word, line, options = {}) {
 
 /* A first find: the song this page is credited with, never recorded in the lifetime tally and
    not already named earlier in this run. Its card's ribbon is left hanging out of the book
-   (.lyric-card.first-find). Only the credited song can qualify, because it is the only one the
-   tally will write: a Name Three page names several but folds one. And only on game types that
-   fold the catalogue at all, or a custom or guest run would mark the same song "first" every
+   (.lyric-card.first-find). Only a song the tally will write can qualify: the credited one, and
+   on a Double Trouble or Name Three page every other song the player named, since each of those
+   is written too (multiNamedRows). And only on game types that fold the catalogue at all, or a custom or guest run would mark the same song "first" every
    time it was played, since nothing there is ever remembered. */
 let devFirstFind = false;       // dev: every correct card wears the first-find ribbon
 let devNotFound = false;        // dev: every missed page's card wears the hollow ribbon
 // Found before this page: in the lifetime tally, or credited on an earlier page of this run,
 // which the tally won't hear about until the run folds.
 function foundBefore(title) {
-  return !!loadSongTally().songs[title] || roundSongs.slice(0, round - 1).includes(title);
+  return !!loadSongTally().songs[title] || roundSongs.slice(0, round - 1).includes(title)
+    || roundMultiNamed.slice(0, round - 1).some((named) => namedAmong(named, title));
 }
+const namedAmong = (named, title) => (named || []).some((n) => n && n.title === title);
 function isFirstFind(song) {
   if (!song) return false;
   if (devFirstFind) return true;
-  return foldsCatalogue() && roundSongs[round - 1] === song.title && !foundBefore(song.title);
+  return foldsCatalogue() && (roundSongs[round - 1] === song.title || namedAmong(roundMultiNamed[round - 1], song.title))
+    && !foundBefore(song.title);
 }
 /* The other side of the same ledger. The cards on a missed page are the right answers you
    didn't give, and one you have never found wears its ribbon hollow (.lyric-card.not-found):
@@ -33073,7 +33076,7 @@ function showWrongFeedback(song, isTimeout) {
         // (ringed), so "two of three" sits against how many there were to find.
         countHits = oneVersionEach(currentSongs);
         help = countLabel(countHits.length, pageLeavesSongsOut() ? "fit the page" : "sing it") + `<span class="red-note">you named</span>` +
-          multiPart.map((s) => lyricCard(s, currentWord, false, null, true, true)).join("") + also;
+          multiPart.map((s) => lyricCard(s, currentWord, false, null, true, true, isFirstFind(s) ? "first-find" : "")).join("") + also;
       }
     }
   }
@@ -33081,7 +33084,7 @@ function showWrongFeedback(song, isTimeout) {
   // the player's own answers, not a reveal, so they still show.
   if (multiPart && !help)
     help = `<span class="red-note">you named</span>` +
-      multiPart.map((s) => lyricCard(s, currentWord, false, null, true)).join("");
+      multiPart.map((s) => lyricCard(s, currentWord, false, null, true, false, isFirstFind(s) ? "first-find" : "")).join("");
   const need = multiPart ? (currentChallenge.need || 2) : 0;
   const head = multiPart
     ? `<div class="banner bad">${verdictMark("bad", "inl")}${countWord(multiPart.length)} of ${countWord(need)} wasn't enough</div>${submitted}`

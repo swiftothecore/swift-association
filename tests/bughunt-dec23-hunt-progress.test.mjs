@@ -54,3 +54,27 @@ test("a challenge left by a link keeps its finds too", () => {
   assert.equal(page.recoverRunProgress(), true);
   assert.deepEqual(storage.loadSongTally().songs, { Fifteen: 1, "Love Story": 1 });
 });
+
+/* ---------- The first-find ribbon on a page that takes several songs ---------- */
+
+test("every new song named on a Double Trouble page wears the first-find ribbon, and only once", () => {
+  globalThis.localStorage = memory();
+  storage.recordGameTally([{ correct: true, title: "Style", album: "1989", word: "red" }]);
+  const other = (title) => ({ title, album: "Fearless" });
+  const env = {
+    devFirstFind: false, devNotFound: false, round: 1, foldsCatalogue: () => true, loadSongTally: storage.loadSongTally,
+    namedAmong: (named, title) => (named || []).some((n) => n && n.title === title),
+    roundSongs: ["Fifteen"], roundMultiNamed: [[other("Love Story")]],
+  };
+  const { isFirstFind, isNotFound } = lift(APP, ["isFirstFind", "isNotFound", "foundBefore"], env);
+  assert.equal(isFirstFind({ title: "Fifteen" }), true, "the song that closed the page");
+  assert.equal(isFirstFind({ title: "Love Story" }), true, "the song named before it is found too");
+  // The page after: Love Story is no longer new, nor one the player has never found.
+  Object.assign(env, { round: 2, roundSongs: ["Fifteen", "Love Story"], roundMultiNamed: [[other("Love Story")], [other("Style")]] });
+  assert.equal(isFirstFind({ title: "Love Story" }), false);
+  assert.equal(isFirstFind({ title: "Style" }), false, "in the songbook already");
+  assert.equal(isNotFound({ title: "Love Story" }), false, "named a page ago, so not a song still to find");
+  // A page lost one song short still found the ones it took.
+  Object.assign(env, { round: 3, roundSongs: ["Fifteen", "Love Story", null], roundMultiNamed: [[], [], [other("Hey Stephen")]] });
+  assert.equal(isFirstFind({ title: "Hey Stephen" }), true);
+});
