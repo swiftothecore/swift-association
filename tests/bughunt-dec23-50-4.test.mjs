@@ -35,3 +35,31 @@ test('a run played on lives says how many are left, and no other run does', () =
   assert.match(spokenProgress({ gameType: 'custom', customInfinite: () => true, lives: 12 }), / 12 lives left\./);
   assert.doesNotMatch(spokenProgress({ gameType: 'classic' }), /lives|life/);
 });
+
+test('the desk cassette masks a title when explicit words are censored', async () => {
+  const node = () => ({
+    textContent: '', style: { setProperty() {}, removeProperty() {} },
+    setAttribute() {}, appendChild() {}, classList: { add() {} },
+  });
+  const title = node(), note = node();
+  const svg = { ...node(), closest: () => null,
+    querySelector: (q) => (q === '.cs-title' ? title : q === '.cs-note' ? note : node()) };
+  const kept = { document: globalThis.document, window: globalThis.window, localStorage: globalThis.localStorage };
+  const settings = { censorExplicit: true };
+  globalThis.document = { querySelector: () => svg };
+  globalThis.window = { addEventListener() {}, __devDate: '2027-01-01' };
+  globalThis.localStorage = { getItem: () => JSON.stringify(settings), setItem() {}, removeItem() {} };
+  try {
+    const songs = JSON.parse(readFileSync(new URL('../data/songs.json', import.meta.url), 'utf8'))
+      .flatMap((a) => a.songs.map((s, i) => ({ title: s.title, album: a.album, track: i + 1 })));
+    const cassette = await import('../js/cassette.js');
+    cassette.install(songs);
+    const days = Array.from({ length: 3000 }, (_, i) => new Date(Date.UTC(2027, 0, 1 + i)).toISOString().slice(0, 10));
+    globalThis.window.__devDate = days.find((d) => cassette.pick(d).title === '"Slut!"');   // a day the tape comes up
+    cassette.refresh();
+    assert.equal(title.textContent, '"S**t!"');
+    settings.censorExplicit = false;
+    cassette.refresh();
+    assert.equal(title.textContent, '"Slut!"');
+  } finally { Object.assign(globalThis, kept); }
+});

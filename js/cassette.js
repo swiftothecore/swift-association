@@ -64,8 +64,8 @@
 
 import { STUDIO_ALBUMS, ALBUM_TRACKS, NON_ALBUM_TRACKS, TS_MILESTONES, ALBUM_COLORS } from "./config.js";
 import { toLch, toHex } from "./floss.js";
-import { mulberry32, dailySeed } from "./util.js";
-import { deskDayKey } from "./storage.js";
+import { mulberry32, dailySeed, censorText } from "./util.js";
+import { deskDayKey, loadSettings } from "./storage.js";
 
 const svg = document.querySelector(".di-cassette svg");
 const titleEl = svg && svg.querySelector(".cs-title");
@@ -214,7 +214,8 @@ function fitLine(el, prop, base, extra, span) {
 // track on the blue rule at the foot.
 function write(song, tv) {
   tint(song.album);
-  titleEl.textContent = song.title;
+  // Two of the titles in the draw are ones "Censor explicit words" masks everywhere else.
+  titleEl.textContent = censorText(song.title, loadSettings().censorExplicit === true);
   if (tv) {
     const sub = document.createElementNS("http://www.w3.org/2000/svg", "tspan");
     sub.setAttribute("class", "cs-sub");

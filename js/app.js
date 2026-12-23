@@ -707,6 +707,7 @@ function applySettings() {
   body.setAttribute("data-desk-hide", settings.deskDensity === "custom" ? deskHiddenIds().join(" ") : "");
   if (deskWired) renderDeskPrint(true);
   window.deskCalendar?.refresh();   // its columns follow the week start, its hearts the album palette
+  window.deskCassette?.refresh();   // its title is masked with every other when explicit words are censored
   body.setAttribute("data-reduced-flashing", settings.reducedFlashing ? "on" : "off");
   if (settings.reducedFlashing) clearPerfectFX();   // switched on over a perfect result, whose shimmer loops until it is left
   if (settings.highContrast) body.setAttribute("data-contrast", "high");
