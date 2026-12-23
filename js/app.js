@@ -1053,10 +1053,31 @@ function refreshSnowCaps(opts = {}) {
   Promise.all([document.fonts.ready, settled]).then(() => setTimeout(() => {
     const { settle } = snowCapPending;
     snowCapPending = null;
-    const day = snowCapDay();
-    if (day) laySnowCaps(day, { settle }); else clearSnowCaps();
-    rememberDeskSoon();
+    layDeskSnow(settle);
   }, 0));
+}
+function layDeskSnow(settle = []) {
+  const day = snowCapDay();
+  if (day) laySnowCaps(day, { settle }); else clearSnowCaps();
+  rememberDeskSoon();
+}
+/* The snow along the front page's top edge is a canvas beside the page, not in it, so a turning
+   sheet cloned from the page comes out bare. Left to itself the real canvas showed at once with
+   the sheets over it, and since they cover everything below the page's edge, the top of the snow
+   arrived first and the rest half a second later. So the sheet carries a copy, and the stylesheet
+   holds the real one back until the turn is over. */
+function putSnowOnSheet(flip, page) {
+  const cv = page === screens.start && document.querySelector('canvas.snowcap[data-snow-for="card"]');
+  if (!cv || !cv.width) return;
+  const c = cv.getBoundingClientRect(), p = page.getBoundingClientRect();
+  if (!c.width) return;
+  const copy = cv.cloneNode(false);   // a cloned canvas keeps its size and loses its picture
+  copy.className = "sheet-snow";      // not a .snowcap: the desk re-laying mid-turn clears those
+  copy.getContext("2d").drawImage(cv, 0, 0);
+  copy.style.left = (c.left - p.left - page.clientLeft) + "px";
+  copy.style.top = (c.top - p.top - page.clientTop) + "px";
+  copy.style.zIndex = "11";   // on the page, under the turn's shade
+  flip.appendChild(copy);
 }
 
 /* ---------- The desk memory ----------
@@ -1415,7 +1436,9 @@ function showScreen(name, options = {}) {
   // Re-scatter the keepsake-card tape each time its screen is shown, so the pinning
   // feels hand-done rather than templated.
   if (name === "start" || name === "results") { scatterNavTape(name); updateMasteryNav(); updateKeepsakesNav(); }
-  if (name === "start") refreshSnowCaps();   // the front page's top edge is laid only while it is up
+  // The front page's top edge is laid only while it is up. A page turning in lays its own first,
+  // so that the snow is on the sheet as it turns (flipInToScreen).
+  if (name === "start" && !options.snowLaid) refreshSnowCaps();
   // Move keyboard/screen-reader focus onto the newly shown screen so the next Tab
   // (and the SR reading position) start there, not on the now-hidden trigger. The
   // game screen manages its own focus on #songInput, so don't steal it there.
@@ -1777,6 +1800,7 @@ function makeFlipSheet(src, at, sideClass, shadeClass, turn, incoming = false) {
   flip.style.opacity = "";
   flip.style.transition = "";
   positionFlipSheet(flip, at);
+  putSnowOnSheet(flip, src);
   const shade = document.createElement("div");
   shade.className = "flip-shade " + shadeClass;
   flip.appendChild(shade);
@@ -1843,7 +1867,8 @@ function flipInToScreen(name, onDone) {
   const backdrop = makeFlipSheet(current, current, "flip-static", "flip-shade--off", turn);
   // 2. Activate the destination beneath the backdrop NOW — so it's fully prepared (tape
   //    re-scattered, etc.) before we clone it.
-  showScreen(name, { deferFocus: true, deferPresentation: true });
+  const snowLaid = name === "start" && document.fonts.status === "loaded";
+  showScreen(name, { deferFocus: true, deferPresentation: true, snowLaid });
   // Suppress the destination's own enter-fade: the incoming flip sheet IS the motion, and
   // when the page we're leaving is shorter than the destination (e.g. give-up: the game
   // card is shorter than the start screen) the real screen's fade would otherwise play in
@@ -1852,6 +1877,7 @@ function flipInToScreen(name, onDone) {
   // destination to its CSS fade and replay it (an extra flash). The next genuine showScreen
   // clears every screen's inline animation, so the fade plays normally on the next show.
   dest.style.animation = "none";
+  if (snowLaid) layDeskSnow();   // before the clone, which takes a copy of it
   // 3. Clone the now-final destination for the incoming sheet — so its tape and id-styled
   //    buttons match the real screen exactly — and flip it in over the backdrop. (dest is the
   //    visible active screen now, so its offsets are real.)
@@ -1865,6 +1891,7 @@ function flipInToScreen(name, onDone) {
   //    sheets are removed (below), so there's no frame without a page. Order matters: the clone
   //    above is taken while the destination is still visible.
   dest.style.opacity = "0";
+  dest.classList.add("is-turning-in");   // and the snow along its top edge with it
   // 5. The destination is often SHORTER than the page we're leaving, so fade the backdrop's
   //    lower (uncovered) half out near the end — it dissolves into the desk instead of snapping
   //    away when the sheets are removed.
@@ -1874,7 +1901,11 @@ function flipInToScreen(name, onDone) {
   backdrop.style.opacity = "0";
   scheduleFlipRemoval(incoming, () => {
     dest.style.opacity = "";
+    dest.classList.remove("is-turning-in");
     commitScreenPresentation(name, false);
+    // Letting go of the page's height can bring a scrollbar in and shift the desk. Put the snow
+    // right in this same frame instead of leaving it to the idle check.
+    if (snowLaid && snowCapsStale()) layDeskSnow();
     if (dest.classList.contains("active")) focusScreen(name);
     if (onDone) onDone();
   }, turn);

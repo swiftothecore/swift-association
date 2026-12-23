@@ -580,6 +580,8 @@
      pictures of last time's canvases (img.snowcap) in the same places, and they must obey the
      same rules until the real snow replaces them. */
   #screen-start:not(.active) + .snowcap { display: none; }
+  /* While the page turns in, the sheet wears a copy of it (putSnowOnSheet in js/app.js). */
+  #screen-start.is-turning-in + .snowcap { visibility: hidden; }
   /* Autumn leaves: the snowfall's seasonal sibling. Same layer, same rules, but gated
      on the Halloween week (28 Oct–3 Nov, active timezone) instead of December. */
   #autumnleaves { position: fixed; inset: 0; z-index: 50; pointer-events: none; display: none; }

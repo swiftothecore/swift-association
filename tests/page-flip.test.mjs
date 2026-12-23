@@ -155,9 +155,21 @@ test("side destinations stay inert and unfocused until the shared completion", (
   assert.equal(occurrences(app, "turn.holdInert(dest);"), 2);
   assert.match(app, /function revealNotebook[\s\S]*?const turn = beginPageTurn\(card\);\s*turn\.holdInert\(card\);/);
   assert.match(app, /if \(card\.classList\.contains\("active"\)\) focusScreen\("start"\);\s*done\(\);/);
-  assert.equal(occurrences(app, "showScreen(name, { deferFocus: true, deferPresentation: true });"), 2);
+  assert.equal(occurrences(app, "showScreen(name, { deferFocus: true, deferPresentation: true"), 2);
   assert.equal(occurrences(app, "commitScreenPresentation(name, false);"), 2);
   assert.equal(occurrences(app, 'if (dest.classList.contains("active")) focusScreen(name);'), 2);
+});
+
+// The snow is a canvas beside the page. Coming home it showed above the turning sheet at once and
+// below the page's edge only when the turn ended, so it arrived in two pieces.
+test("the front page's snow turns with the page", () => {
+  const turnIn = app.slice(app.indexOf("function flipInToScreen("), app.indexOf("const HOME_LINK_OFF"));
+  const order = ["showScreen(name", "if (snowLaid) layDeskSnow();", "const incoming = makeFlipSheet(", 'classList.add("is-turning-in")', 'classList.remove("is-turning-in")']
+    .map((s) => turnIn.indexOf(s));
+  assert.ok(order.every((at, i) => at > (order[i - 1] ?? -1)), order.join());
+  assert.match(app, /putSnowOnSheet\(flip, src\);/);
+  assert.match(app, /copy\.className = "sheet-snow";/);   // clearSnowCaps would take a .snowcap off mid-turn
+  assert.match(css, /#screen-start\.is-turning-in \+ \.snowcap \{ visibility: hidden; \}/);
 });
 
 test("main-game early input is timed and submitted at the reveal boundary", () => {
