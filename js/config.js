@@ -1443,9 +1443,9 @@ export const RUTHLESS_RUN_RUNGS = [90, 60, 45];
 
    Two rules shape the draw, and they pull in opposite directions.
 
-   CATEGORY BALANCE. The leaves are wildly uneven — 33 challenges and 27 dark sides against one
-   Custom preset — so a flat roll over every playable configuration would be a challenge machine
-   that mentions Custom twice a year. Each category therefore carries its own share of the draw and
+   CATEGORY BALANCE. The leaves are wildly uneven — 33 challenges and 27 dark sides against two
+   Infinite variants — so a flat roll over every playable configuration would be a challenge machine
+   that mentions Infinite twice a year. Each category therefore carries its own share of the draw and
    splits it between its own entries, which is why `weight` below is a share of the whole and not
    a per-entry multiplier. The shares are an editorial hand, not a formula: they say roughly how
    much of the notebook each shelf is, damped so the big shelves can't drown the small ones.
@@ -1462,9 +1462,7 @@ export const RUTHLESS_RUN_RUNGS = [90, 60, 45];
    Album Focus is the reason: playing Midnights once is knowing Midnights, so it marks
    `album:midnights` and every difficulty of it counts as seen. Guests and Infinite variants
    follow the same reading. A plain difficulty run is the exception where the difficulty IS the
-   thing drawn, so it tokenises per mode, and a Custom preset is the same exception read the
-   other way round: the levers ARE the game there, so it tokenises per preset and a preset the
-   player has just written is something they have never been dealt. */
+   thing drawn, so it tokenises per mode. */
 export const RANDOM_UNPLAYED_WEIGHT = 4;
 
 /* THE GOAL LEAN. A pinned charm is the one thing the player has said out loud that they are
@@ -1480,6 +1478,9 @@ export const RANDOM_GOAL_WEIGHT = 3;
 // `weight` is a share of the draw; the numbers are relative and don't need to total anything.
 // `empty` categories (no unlocked entries yet, no guest fetched, today's daily already played)
 // simply contribute nothing and the rest re-normalise around them.
+// Custom is weight 0: the dice never deal it. A mode the player wrote themselves is no surprise,
+// and a notebook that has never opened the workshop was being dealt "Unsaved mode". It keeps its
+// row, and buildRandomPool keeps its entries, because the goal card finds its doors in the same pool.
 export const RANDOM_CATEGORIES = [
   { id: "difficulty", weight: 12, label: "a difficulty" },
   { id: "infinite",   weight: 8,  label: "Infinite" },
@@ -1489,7 +1490,7 @@ export const RANDOM_CATEGORIES = [
   { id: "dark",       weight: 14, label: "a dark side" },
   { id: "bonus",      weight: 12, label: "a bonus game" },
   { id: "ruthless",   weight: 8,  label: "Ruthless Game" },
-  { id: "custom",     weight: 8,  label: "your own rules" },
+  { id: "custom",     weight: 0,  label: "your own rules" },
   { id: "daily",      weight: 8,  label: "the daily" },
 ];
 

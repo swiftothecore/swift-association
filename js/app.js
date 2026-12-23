@@ -21840,9 +21840,10 @@ function buildRandomPool() {
     push("bonus", g.id, "Bonus · " + g.name, { bonus: g.id });
   }
 
-  /* Custom, one entry per filed mode, plus the working copy when it isn't simply one of them.
+  /* Custom is here for the goal card alone (goalDoors): its category weighs 0, so the dice never
+     deal it. One entry per filed mode, plus the working copy when it isn't simply one of them.
      The levers ARE the game here, so two modes are two different things to be dealt in the way
-     two Infinite variants are, and the token goes per mode (see RANDOM_CATEGORIES). The working
+     two Infinite variants are, and the token goes per mode. The working
      copy is always playable, so even a notebook with nothing filed has one entry; a mode can't
      be locked, and playing one spends nothing. */
   const customStore = loadCustom();

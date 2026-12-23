@@ -8,7 +8,7 @@
 // from the dev console without starting a game.
 //
 // Pool entry shape: { cat, token, label, ...payload }
-//   cat     — a RANDOM_CATEGORIES id; entries with an unknown cat are ignored
+//   cat     — a RANDOM_CATEGORIES id; entries with an unknown cat, or one at weight 0, are ignored
 //   token   — the RANDOM_KEY ledger token deciding whether this counts as already played.
 //             NOT unique per entry: every difficulty of one album shares "album:midnights",
 //             which is exactly the point (see RANDOM_CATEGORIES' note on granularity).
@@ -17,7 +17,8 @@
 
 import { RANDOM_CATEGORIES, RANDOM_UNPLAYED_WEIGHT, RANDOM_GOAL_WEIGHT } from "./config.js";
 
-const CAT_WEIGHT = new Map(RANDOM_CATEGORIES.map((c) => [c.id, c.weight]));
+// A category at weight 0 is left out altogether, so nothing can land on it, not even by rounding.
+const CAT_WEIGHT = new Map(RANDOM_CATEGORIES.filter((c) => c.weight > 0).map((c) => [c.id, c.weight]));
 
 // Weigh every entry in the pool. Returns [{ entry, weight }] plus the running total, so the
 // draw and the dev-tools report read the same numbers rather than computing them twice.
