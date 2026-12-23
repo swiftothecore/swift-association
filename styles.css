@@ -6945,6 +6945,58 @@
   body[data-reduce-motion="on"] .bg-drip { animation: none; }
   /* Answered: the page stops being the question and becomes the lyric sheet under its heading. */
   .bg-stream.is-done { opacity: 0.78; border-left-color: rgba(var(--line-rgb), 0.18); }
+  /* ---------- The Ruthless metronome (js/metronome.js) ----------
+     Its colours are the object's own and stay put. What changes at night is the pale line round the case, its shadow on the
+     page, the wet ink, and the pencil greys of a section nobody has played. */
+  .mm { display: block; width: 100%; overflow: visible; }
+  .mm {
+    --mmp-ink: #a59c8b; --mmp-front: #dbd3c4; --mmp-frontLit: #e8e1d3; --mmp-side: #c9c0af; --mmp-sideLit: #d5ccbc;
+    --mmp-top: #e8e1d3; --mmp-edge: #f1ebde; --mmp-well: #c2b9a8; --mmp-wall: #d0c7b6; --mmp-plate: #f3eddf;
+    --mmp-plateEdge: #d5ccbc; --mmp-print: #a59c8b; --mmp-red: #a59c8b; --mmp-brass: #d3cab9; --mmp-brassLit: #e8e1d3;
+    --mmp-brassDark: #b8ae9d; --mmp-ivory: #f3eddf; --mmp-ivoryDark: #dcd3c3; --mmp-enamel: #c2b9a8; --mmp-enamelLit: #d5ccbc;
+    --mmp-enamelDark: #aca291; --mmp-shade: #8d8474;
+  }
+  :root[data-theme="dark"] .mm {
+    --mmp-ink: #6f6759; --mmp-front: #3b342a; --mmp-frontLit: #463e33; --mmp-side: #322c23; --mmp-sideLit: #3b342a;
+    --mmp-top: #463e33; --mmp-edge: #5a5143; --mmp-well: #2d271f; --mmp-wall: #352f26; --mmp-plate: #4c4437;
+    --mmp-plateEdge: #5a5143; --mmp-print: #7d7464; --mmp-red: #7d7464; --mmp-brass: #5a5143; --mmp-brassLit: #6a6050;
+    --mmp-brassDark: #463e33; --mmp-ivory: #5a5143; --mmp-ivoryDark: #4c4437; --mmp-enamel: #4c4437; --mmp-enamelLit: #5a5143;
+    --mmp-enamelDark: #3b342a; --mmp-shade: #15110c;
+  }
+  .mm-rim { display: none; fill: none; stroke: #8f8270; stroke-linecap: round; stroke-linejoin: round; }
+  :root[data-theme="dark"] .mm-rim { display: inline; }
+  .mm-ground { fill: rgba(43, 34, 30, 0.2); }
+  :root[data-theme="dark"] .mm-ground { fill: rgba(0, 0, 0, 0.3); }
+  .mm-ink { fill: #b02c2c; }
+  :root[data-theme="dark"] .mm-ink { fill: #d9574f; }
+  /* The live one is four sheets, and only the ink and the arm are ever repainted. */
+  .mm-stack { position: relative; }
+  .mm-stack > .mm + .mm { position: absolute; inset: 0; }
+  .mm-stack > :is(.mm-ink, .mm-still, .mm-arm) { will-change: transform; }
+
+  /* The page: the song writes itself against the margin rule, and the metronome stands at the foot of it. The bar and its
+     label go, because the arm keeps the time and the seconds are already under the words. */
+  [data-bonus-game="ruthless"] .bg-timer { display: none; }
+  [data-bonus-game="ruthless"] .bg-ask { text-align: left; margin: 16px 0 10px; }
+  [data-bonus-game="ruthless"] .bg-worth { text-align: left; }
+  .rl-stage { display: grid; grid-template-columns: minmax(0, 1fr) 206px; column-gap: 8px; align-items: end; margin-bottom: 14px; }
+  .rl-stage .bg-stream { max-width: none; margin: 0; height: 9em; }
+  .rl-metronome { margin: -60px 0 -12px; pointer-events: none; }
+  @media (max-width: 560px) {
+    .rl-stage { grid-template-columns: minmax(0, 1fr) 116px; column-gap: 0; margin-right: -10px; }
+    .rl-stage .bg-stream { height: 8em; }
+    .rl-metronome { margin-bottom: -6px; }
+  }
+  /* each word lands wet, in the pen's own red, and dries */
+  @media (prefers-reduced-motion: no-preference) {
+    /* :where, so the reduced-motion switch above still wins */
+    :where(.bg-stream:not(.is-done)) .bg-drip { animation: bgDrip 0.26s ease both, rlDry 1.5s ease-out both; }
+    @keyframes rlDry { 0%, 40% { color: var(--red-pen); } }
+  }
+  .bonus-cover-play--mm .bonus-cover-stack { width: 30px; height: 38px; }
+  .bonus-cover-play--mm .bonus-cover-stack::before, .bonus-cover-play--mm .bonus-cover-stack::after { content: none; }
+  .bonus-cover-play--mm .mm { height: 44px; margin-top: -4px; }
+
   /* ---- Word Cloud ----
      The words are absolutely positioned by js/cloud.js, which has already measured the real
      glyphs, fitted the whole block to this box's width and hung every word off the box's own
@@ -7401,7 +7453,7 @@
        challenges  the wax-seal red
        bonus       the bonus shelf (every zine, Track by Track): its nav card's green
        guests      the guest shelf, and the lineup dealt from it: denim
-       ruthless    its own door, a stamp on the front page: that stamp's burnt orange
+       ruthless    its own door, a stamp on the front page: that stamp's lacquer red
      Each cloth is its door's colour taken deep enough for pale foil to read on it, which is
      why the gold is an ochre. Cloth is a thing, not ink, so it keeps its colour at night. */
   /* It wraps as the last resort: larger text on a narrow phone sends a key to a second row rather
@@ -7411,7 +7463,7 @@
   .end-row[data-family="challenges"] { --cloth: #8e2a25; }
   .end-row[data-family="bonus"]      { --cloth: #1f6a52; }
   .end-row[data-family="guests"]     { --cloth: #2b4e85; }
-  .end-row[data-family="ruthless"]   { --cloth: #a54c18; }
+  .end-row[data-family="ruthless"]   { --cloth: #8c2425; }
   .end-key {
     --linen: #e3d8bd; --stock: var(--linen);
     --weave:
@@ -7963,7 +8015,13 @@
     opacity: calc(.4 + var(--j, .5) * .25);
   }
 
-  .rl-rec { text-align: right; white-space: nowrap; }
+  .rl-rec {
+    display: grid; grid-template-columns: auto 36px; gap: 0 12px; align-items: center;
+    text-align: right; white-space: nowrap;
+  }
+  .rl-rec .rl-best { align-self: end; }
+  .rl-rec .rl-note { align-self: start; }
+  .rl-rec .mm { grid-area: 1 / 2 / 3 / 3; height: 52px; margin: -8px 0; }
   /* The time is the score on this board, so it is the second-loudest thing on the sheet after the
      heading. It takes that weight from SIZE and from the section's own pen — never from the hand,
      because a record is functional text and functional text on this desk is typewritten. */
@@ -8022,6 +8080,8 @@
     .rl-ln { gap: 1%; }
     /* the song count is the first thing to go: it is context, not what a pick turns on */
     .rl-pool { display: none; }
+    .rl-rec { grid-template-columns: auto 32px; gap: 0 8px; }
+    .rl-rec .mm { height: 48px; }
   }
   [data-reduce-motion="on"] .rl-sec { transition: none; }
 
@@ -8062,6 +8122,10 @@
   @media (max-width: 560px) {
     .rl-back .bg-back-kicker { display: block; }
   }
+  /* The metronome stands on the head's rule, stopped beside the time. */
+  .rl-back .bg-back-head { min-height: 104px; box-sizing: border-box; }
+  .rl-back-mm { flex: none; align-self: flex-end; width: 70px; margin: -10px 0 -13px; }
+  @media (max-width: 560px) { .rl-back-mm { width: 54px; } }
 
   /* The listing — the ten pages, and the only place a given-up page is readable as the song it
      was, which the strand's matte spacer cannot say. Two ruled columns on a wide page, one on a
@@ -13452,10 +13516,10 @@
   .page-mark.mark-challenges { --mark-tint: #2b2722; }  /* graphite card */
   .page-mark.mark-bonus      { --mark-tint: #4a8c87; }  /* teal card */
   .page-mark.mark-album      { --mark-tint: #2b3a5e; }  /* the framed tile on the album stamp */
-  /* A knocked-back cousin of the rust in the Ruthless die's torn rays, dark enough to sit in
-     a line of page marks. That rust goes dusty at the standard 42% and starts reading as
-     Mastery's rose, so its swipe is laid on heavier to keep the brick in it. */
-  .page-mark.mark-ruthless   { --mark-tint: #8c4a34; --mark-wash: 56%; }
+  /* Ruthless Game's is its metronome (js/metronome.js), an object in its own colours, so it takes no swipe and no wobble. */
+  .page-mark.mark-ruthless { width: 34px; height: 40px; margin: -8px 2px -6px 0; }
+  .page-mark.mark-ruthless::before { content: none; }
+  .page-mark.mark-ruthless svg { filter: none; stroke: none; }
   .page-mark.mark-guests {
     --mark-tint-a: var(--guest-shelf-ink-a, var(--guest-shelf-ink, #40769e));
     --mark-tint-b: var(--guest-shelf-ink-b, #284576);
@@ -14605,6 +14669,42 @@
   .toast .t-label { font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 1px; color: var(--ink-soft); text-transform: uppercase; }
   .toast .t-name { font-family: var(--hand); font-weight: 700; font-size: calc(21px + var(--text-size-adjust)); color: var(--ink); line-height: 1.05; }
   .toast .t-sub { font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 0.4px; color: var(--ink-soft); margin-top: 1px; }
+  /* ---------- What the dice dealt ----------
+     The note with the thing itself sticking out past its left edge (notifyDraw, js/drawnote.js). --z sizes the
+     thing and nothing else, so a wide ticket and a round seal can weigh the same. */
+  .toast-draw { --z: 1; gap: 0; padding: 11px 16px 11px 0; min-height: 76px; max-width: 300px; margin-left: 24px; box-sizing: border-box; }
+  .toast-draw .t-label { font-weight: 700; font-size: calc(11px + var(--text-size-adjust)); line-height: 1.2; }
+  .toast-draw .t-name { font-size: calc(25px + var(--text-size-adjust)); line-height: 1; margin-top: 3px; text-wrap: balance; }
+  .toast-draw .t-sub { font-size: calc(12px + var(--text-size-adjust)); letter-spacing: 0; line-height: 1.25; margin-top: 4px; }
+  .draw-art {
+    flex: none; display: grid; place-items: center; width: 88px; margin: -20px 14px -20px -22px;
+    transform: rotate(-6deg); animation: drawArtIn 0.34s 0.26s cubic-bezier(.34,1.56,.64,1) backwards;
+  }
+  @keyframes drawArtIn { from { opacity: 0; scale: 1.5; } }
+  .draw-art > * { flex: none; }
+  .draw-art svg { display: block; overflow: visible; width: calc(var(--w, 84px) * var(--z)); height: calc(var(--h, 84px) * var(--z)); }
+  .toast-draw:is([data-cat="challenge"], [data-cat="dark"]) .draw-art { --w: 78px; --h: 78px; }
+  .toast-draw[data-cat="bonus"] .draw-art { --w: 66px; --h: 88px; }
+  .toast-draw[data-cat="ruthless"] .draw-art { --w: 70px; --h: 87px; }
+  .toast-draw[data-cat="daily"] .draw-art { --w: 87px; --h: 55px; }
+  .toast-draw:is([data-cat="bonus"], [data-cat="album"]) .draw-art svg { overflow: hidden; }
+  .toast-draw:is([data-cat="difficulty"], [data-cat="infinite"], [data-cat="bonus"], [data-cat="daily"]) .draw-art svg { filter: drop-shadow(1px 2px 1px rgba(43, 39, 34, 0.32)); }
+  .toast-draw[data-cat="album"] .draw-art svg {
+    --w: 80px; --h: 88px; box-sizing: border-box; padding: 5px 5px 13px; background: #fbf6ea;
+    box-shadow: 0 0 0 0.7px rgba(43, 39, 34, 0.25), 1px 3px 5px rgba(43, 39, 34, 0.28);
+  }
+  .draw-art .guest-pass { zoom: 0.62; display: block; width: 124px; margin: 0; transform: none; pointer-events: none; }
+  .draw-art .guest-name { font-size: 25px; }
+  .draw-art .guest-band { font-size: 6.5px; }
+  .draw-art .guest-ticks { margin: 0; }
+  .draw-art .guest-band-star { width: 8px; height: 8px; }
+  /* At night a lit thing comes down to the lamp, and the two drawn in ink get a pale cut edge so their outline survives. */
+  :root[data-theme="dark"] .toast-draw .draw-art { filter: brightness(0.86); }
+  :root[data-theme="dark"] .toast-draw[data-cat="guest"] .draw-art { filter: none; }
+  :root[data-theme="dark"] .toast-draw:is([data-cat="difficulty"], [data-cat="infinite"]) .draw-art svg {
+    filter: drop-shadow(0.8px 0 0 #cfc6b3) drop-shadow(-0.8px 0 0 #cfc6b3) drop-shadow(0 0.8px 0 #cfc6b3) drop-shadow(0 -0.8px 0 #cfc6b3);
+  }
+  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .draw-art { animation: none; } }
   /* Keepsake toast thumbnail — a tiny cream polaroid caught mid-develop: the art under a
      black veil held at half opacity, so the unlock note shows a photo just coming through. */
   .toast .pol-thumb {
@@ -18074,12 +18174,10 @@
     font-family: var(--type); font-weight: 700; letter-spacing: 0.6px;
   }
   .stamp--focus { --stamp-rot: -4deg; --stamp-lean: -8deg; width: 46px; }
-  /* The Ruthless die: the mode's own bonus-shelf cover, printed small — the sun going down
-     behind torn rays with the ridges closing in front. It leans the other way from the album
-     sheet so three in a row read as stamps torn off a sheet rather than as a toolbar, and it
-     overlaps its neighbours slightly for the same reason. Nothing here tints it: unlike the
-     guest die, which is franked in one of several inks per page load, this one is a picture in
-     paper colours and every colour is baked into the markup by scripts/stamps/make_stamps.py. */
+  /* The Ruthless die: the mode's metronome, seen from the floor so it stands over you. It leans the
+     other way from the album sheet so three in a row read as stamps torn off a sheet rather than as
+     a toolbar, and it overlaps its neighbours slightly for the same reason. Nothing here tints it:
+     every colour is baked into the markup by scripts/stamps/make_stamps.py. */
   .stamp--ruthless {
     --stamp-rot: 2.5deg; --stamp-lean: 6deg; width: 44px; margin-left: -3px;
   }
@@ -18214,7 +18312,7 @@
   body[data-reduce-motion="on"] .shine-sweep,
   body[data-reduce-motion="on"] .perfect-glow { display: none; }
   body[data-reduce-motion="on"] .card.perfect .final-score .big { animation: none; -webkit-text-fill-color: var(--ink); color: var(--ink); }
-  body[data-reduce-motion="on"] .toast,
+  body[data-reduce-motion="on"] :is(.toast, .draw-art),
   body[data-reduce-motion="on"] .toast.leaving,
   body[data-reduce-motion="on"] .toast-skill .ts-lv { animation: none; }
   body[data-reduce-motion="on"] .desk-steam path,

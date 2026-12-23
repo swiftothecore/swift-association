@@ -229,7 +229,7 @@ test('a drawn zine with nothing to deal is not a pick, and the dice draw again',
     signsLoaded: () => false, loadSigns: async () => false, MODES: { easy: { id: 'easy' } },
     startBonusGame: (g) => { started.push(g.id); },     // hands itself back: bonusGame stays null
     startGame: () => started.push('classic'),
-    loadRandomSeen: () => ({}), goalLean: () => null, resolveRandomDifficulty() {}, randomDrawLabel: () => 'drawn',
+    loadRandomSeen: () => ({}), goalLean: () => null, resolveRandomDifficulty() {}, notifyDraw() {},
     notifyNote() {}, drawRandom: (pool) => pool[0], foldDicePick: () => picks.push(started.at(-1)),
   };
   wireTickets(env);

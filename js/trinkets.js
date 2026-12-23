@@ -324,47 +324,34 @@ function horseshoe() {
   };
 }
 
-function stopwatch() {
-  // a pocket stopwatch: the bow it hangs from, the winding crown, a pusher at half past one, and
-  // a bare dial with one stubby sweep hand a few seconds past twelve
-  const cx = 0.0, cy = 0.22;
-  const circle = (x, y, R) => `M${P([x, y - R])} A${R} ${R} 0 1 1 ${P([x, y + R])} A${R} ${R} 0 1 1 ${P([x, y - R])}Z`;
-  const cap = roundPoly([[-0.17, -0.72], [0.18, -0.73], [0.18, -0.58], [-0.17, -0.58]], [0.3]).d;
-  const stem = `M${P([-0.1, -0.46])} L${P([-0.1, -0.6])} L${P([0.11, -0.6])} L${P([0.11, -0.46])}Z`;
-  const d = [Math.sin(45 * D), -Math.cos(45 * D)], q = [-d[1], d[0]];
-  const pc = [cx + 0.8 * d[0], cy + 0.8 * d[1]];
-  const corner = (a, b) => [pc[0] + d[0] * a + q[0] * b, pc[1] + d[1] * a + q[1] * b];
-  const pusher = roundPoly([corner(-0.1, -0.065), corner(0.1, -0.06), corner(0.1, 0.06), corner(-0.1, 0.065)], [0.25]).d;
-  const dc = [0.01, 0.23];
-  const tick = (deg, len) => { const v = [Math.sin(deg * D), -Math.cos(deg * D)];
-    return `M${P([dc[0] + v[0] * 0.505, dc[1] + v[1] * 0.505])} L${P([dc[0] + v[0] * (0.505 - len), dc[1] + v[1] * (0.505 - len)])}`; };
-  const hv = [Math.sin(58 * D), -Math.cos(58 * D)];
-  const hand = `M${P([dc[0] - hv[0] * 0.1, dc[1] - hv[1] * 0.1])} L${P([dc[0] + hv[0] * 0.38, dc[1] + hv[1] * 0.38])}`;
-  const o = (deg) => onCircle(cx, cy, 0.66, deg);
+function metronome() {
+  // the Ruthless Game's own metronome: a tapered case on its plinth with the scale left bare, and the
+  // arm swung out past the side with its weight on it, which is what tells it from a bell at this size
+  const box = (pts, t) => roundPoly(pts, [t]).d;
+  const pivot = [0.0, 0.42], a = 31 * D, along = [Math.sin(a), -Math.cos(a)], across = [Math.cos(a), Math.sin(a)];
+  const arm = (v, u) => [pivot[0] + along[0] * v + across[0] * u, pivot[1] + along[1] * v + across[1] * u];
+  const mark = (y, w) => `M${P([-w, y])} L${P([w * 0.55, y - 0.01])}`;
   return {
     parts: [
-      { d: circle(0, -0.87, 0.2), role: "accent" },
-      { d: cap, role: "accent" },
-      { d: stem, role: "accent" },
-      { d: pusher, role: "accent" },
-      { d: circle(cx, cy, 0.74), role: "colour" },
-      { d: circle(dc[0], dc[1], 0.52), role: "metal" },
+      { d: box([[-0.37, -0.6], [-0.15, -0.93], [0.16, -0.94], [0.38, -0.61]], 0.16), role: "accent" },
+      { d: box([[-0.31, -0.62], [0.32, -0.63], [0.6, 0.66], [-0.59, 0.67]], 0.05), role: "colour" },
+      { d: box([[-0.15, -0.42], [0.16, -0.43], [0.35, 0.55], [-0.34, 0.56]], 0.06), role: "metal" },
+      { d: box([[-0.74, 0.65], [0.75, 0.63], [0.78, 0.92], [-0.77, 0.94]], 0.14), role: "accent" },
+      { d: roundPoly([arm(-0.04, -0.055), arm(1.0, -0.075), arm(1.27, 0), arm(1.0, 0.075), arm(-0.04, 0.055)], [0.1]).d, role: "metal" },
+      { d: roundPoly([arm(0.76, -0.2), arm(0.76, 0.2), arm(0.5, 0.15), arm(0.5, -0.15)], [0.14]).d, role: "accent" },
     ],
-    lines: [
-      { d: tick(0, 0.12) + tick(90, 0.09) + tick(180, 0.1) + tick(270, 0.09), w: 0.06 },
-      { d: hand, w: 0.09, feature: true },
-    ],
-    dots: [[dc[0], dc[1], 0.075]],
-    hang: [0.0, -1.07],
-    hole: [0.0, -0.87], holeEdge: -1.07,
-    gloss: `M${P(o(204))} A0.66 0.66 0 0 1 ${P(o(150))}`,
+    lines: [{ d: mark(-0.18, 0.12) + mark(0.04, 0.15) + mark(0.26, 0.19), w: 0.055 }],
+    dots: [[pivot[0], pivot[1], 0.085]],
+    hang: [0.0, -0.93],
+    hole: [0.0, -0.77], holeEdge: -0.93,
+    gloss: `M${P([-0.44, 0.42])} L${P([-0.29, -0.3])}`,
   };
 }
 
 const SHAPES = {
   star: star(), heart: heart(), moon: moon(), mirrorball: mirrorball(), coupe: coupe(),
   pick: pick(), note: note(), lightning: lightning(), snake: snake(),
-  devil: devil(), horseshoe: horseshoe(), stopwatch: stopwatch(), nib: nib(),
+  devil: devil(), horseshoe: horseshoe(), metronome: metronome(), nib: nib(),
 };
 export const TRINKET_IDS = Object.keys(SHAPES);
 

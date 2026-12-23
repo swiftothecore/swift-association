@@ -18,7 +18,7 @@ export function starPath(cx, cy, rOut, rIn) {
 
 // ---- Dangling trinkets (Mastery level-5 reward) ----
 // The drawings live in trinkets.js. "star" is the default keepsake; "nib" is reserved for a page
-// won by singing the line, "stopwatch" for a Ruthless page named on sight, "devil" for a caught
+// won by singing the line, "metronome" for a Ruthless page named on sight, "devil" for a caught
 // Impostor and "horseshoe" for a page won at stake; the rest are player-selectable via
 // settings.masteryTrinket. TRINKETS[id](cx, cy, r) draws one on its own, centred and without its
 // cord (the reward board, the History nib); a strand hangs them with hangTrinket instead.
@@ -63,7 +63,7 @@ function trinketDangle(id, x, ty, cy, r, i, cls, delay, tint) {
 // ---- Random strands ----
 // What a "random" strand draws from: the eight player-unlockable trinkets plus the star. The
 // star is in the pool deliberately, so it isn't the one trinket random can never hand you.
-// The automatic keepsakes (nib, devil, horseshoe, stopwatch) are NOT here and never will be:
+// The automatic keepsakes (nib, devil, horseshoe, metronome) are NOT here and never will be:
 // those are earned marks, and a random strand must never counterfeit one.
 export const RANDOM_TRINKET_IDS = ["star", "heart", "moon", "mirrorball", "coupe", "pick", "note", "lightning", "snake"];
 
@@ -106,7 +106,7 @@ export function braceletFinish(result, i, opts = {}) {
 }
 
 // What hangs from a page's bead. The earned ones win: a devil for a caught fake (Impostor), a
-// horseshoe for a page won at stake, a stopwatch for a Ruthless page named inside its lens's snap
+// horseshoe for a page won at stake, a metronome for a Ruthless page named inside its lens's snap
 // window, the reserved pen-nib for any sung page. The strand stays one bead per page whatever a
 // bet paid; the trinket is how a high-stakes page shows what it was worth. Otherwise it is
 // opts.trinket, the Mastery-chosen id (default "star"), where "random" gives every bead its own,
@@ -116,7 +116,7 @@ export function braceletTrinketId(i, opts = {}) {
   const tier = (opts.verseTiers || [])[i];
   if ((opts.impostorCaught || [])[i]) return "devil";
   if ((opts.riskWon || [])[i]) return "horseshoe";
-  if ((opts.snapPage || [])[i]) return "stopwatch";
+  if ((opts.snapPage || [])[i]) return "metronome";
   if (NIB_TIERS.has(tier)) return "nib";
   if (opts.trinket === "random") return randomTrinketForBead(opts.trinketSeed || 0, i);
   return trinketOf(opts.trinket);

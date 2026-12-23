@@ -99,7 +99,7 @@ test('a guest the dice drew that fails to download after the player moved on dea
     notifyNote: (head, line) => told.push(line),
     guestEntry: { cat: 'guest', guest: GUESTS[0].id, diff: 'medium' },
     buildRandomPool: () => [env.guestEntry, { cat: 'difficulty', mode: 'medium' }],
-    loadRandomSeen: () => ({}), goalLean: () => null, resolveRandomDifficulty() {}, randomDrawLabel: () => 'drawn',
+    loadRandomSeen: () => ({}), goalLean: () => null, resolveRandomDifficulty() {}, notifyDraw: () => told.push('drawn'),
     drawRandom: (pool) => pool[0],
     startGame: () => started.push('second run'),
     startTicket: () => ({ run: env.runProgressId, screen: env.screen }),

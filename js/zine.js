@@ -671,18 +671,6 @@ const COVERS = {
     s += sheet(circlePts(75, 81, 7, r, 18, 0.6), GROUND, r, { amp: 0.6, step: 3.5, sx: -1, sy: -1 });
     return s;
   },
-
-  /* RUTHLESS GAME — the sun going down on you. A huge ochre sun half off the page behind
-     hot torn rays, with the ridges closing in front of it in the mode's own deep red. The
-     one cover that is about a clock without drawing one. */
-  "ruthless-game": (r) => {
-    let s = sheet(circlePts(60, 74, 46, r, 34, 1.6), "#e8a23a", r, { amp: 1.3, step: 6 });
-    const ray = (y, w) => sheet([[-6, y], [126, y - 2], [126, y + w], [-6, y + w + 2]], "#c4562f", r, { amp: 0.9, step: 5 });
-    s += ray(46, 5) + ray(64, 7) + ray(86, 6);
-    s += sheet([[-6, 96], [30, 86], [66, 100], [126, 88], [126, 170], [-6, 170]], "#7d2b34", r, { amp: 1.3, step: 7 });
-    s += sheet([[-6, 122], [44, 112], [90, 126], [126, 116], [126, 170], [-6, 170]], "#4a1620", r, { amp: 1.3, step: 7 });
-    return s;
-  },
 };
 
 /* The unwritten game's cover: a blank sheet of kraft with nothing pasted on it but the
@@ -738,7 +726,6 @@ const LABELS = {
   // The top band is the quiet one here: the top leaf's type starts at y=56 and the first capital
   // stands up into it, so a label anywhere lower would sit on the three things the cover is about.
   "the-capitals":   { x: 12, y: 10,  w: 96, h: 22, rot: 1.4 },
-  "ruthless-game":  { x: 12, y: 16,  w: 96, h: 23, rot: -1.8 },
 };
 const BLANK_LABEL = { x: 16, y: 28, w: 88, h: 20, rot: -1, fill: "#cdb489", ink: "rgba(52,42,30,0.68)" };
 

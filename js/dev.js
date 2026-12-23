@@ -519,7 +519,7 @@ export function initDev(api) {
   // quickly live here: `play` opens a real run on the chosen lens (the picker is no longer the
   // only door, which matters when the picker is the thing under test), and `finish` fabricates a
   // settled one and jumps to the results — the only sane way to look at the strand's album
-  // tints, its stopwatch trinkets and the page listing more than once an afternoon.
+  // tints, its metronome trinkets and the page listing more than once an afternoon.
   const rlRunLens = select(api.ruthless.board().map((r) => r.lens), (x) => x, (x) => x);
   const rlNamed = num(8);
   const rlSnaps = num(3);
@@ -1532,6 +1532,7 @@ export function initDev(api) {
         btn("audit", () => { console.log("[dev] bonus audit", api.bonus.audit(bonusSel.value, 200)); toast("audit in console"); }),
         btn("covers", () => toast(api.bonus.covers()))),
     row(btn("random sample", () => { console.log("[dev] random", api.random.sample(1000)); toast("random sample in console"); }),
+        btn("dice note", () => api.random.note()),
         btn("reset random", () => toast(api.random.reset()), "warn"),
         btn("goal sample", () => { console.log("[dev] goals", api.goal.sample(1000)); toast("goal sample in console"); }),
         // The goal plate takes its colour from the pinned charm's theme, so the only way to

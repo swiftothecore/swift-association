@@ -113,6 +113,8 @@ import { handFrom } from "./penfill.js";
 import * as F13 from "./form13.js";
 import { postmarkSVG, postmarkDate } from "./postmark.js";
 import { zineCover, hasCover } from "./zine.js";
+import { metronomeStill, liveMetronome } from "./metronome.js";
+import { pageArt, heartsArt, ticketArt, passArt } from "./drawnote.js";
 import { ensureSignDefs, signMark } from "./signs.js";
 // Track by Track's twelve album sleeves (pure; see js/sleeves.js).
 import { albumSleeve, commonNameSize, hasMotif, motifOf, sleeveName } from "./sleeves.js";
@@ -9428,6 +9430,7 @@ let ruthlessStart = 0;
 let ruthlessPenalty = 0;
 let ruthlessSpent = 0;
 let ruthlessDripId = null;
+let ruthlessArm = null;           // the page's metronome (liveMetronome), rebuilt with every page
 let ruthlessDripDeadline = 0;
 /* Skill XP earned by a Ruthless MODE run, accrued page by page. It is kept here rather than in
    the main game's `gameTempoXp`/`gameResolveXp` because the bonus loop never calls
@@ -10036,8 +10039,9 @@ function startBonusGame(g, lensId = null, opts = {}) {
   // cannot tell them apart is a run you can forget the rules of halfway down.
   const title = lens ? `Ruthless Game · ${lens.label}` : bonusEndless ? `${g.name} · endless` : g.name;
   screens.bonusplay.dataset.bonusGame = lens ? "ruthless" : g.id;
-  $("bonusPlayTitle").innerHTML = `<button type="button" class="bonus-cover-play" aria-label="Make the ${escapeHtml(g.name)} cover dance" title="a little encore">` +
-    `<span class="bonus-cover-stack" aria-hidden="true">${bonusCover(g, "bonus-cover-sm")}</span>` +
+  // Ruthless Game has no zine to bring in, so its own metronome stands there.
+  $("bonusPlayTitle").innerHTML = `<button type="button" class="bonus-cover-play${lens ? " bonus-cover-play--mm" : ""}" aria-label="Make the ${lens ? "metronome" : `${escapeHtml(g.name)} cover`} dance" title="a little encore">` +
+    `<span class="bonus-cover-stack" aria-hidden="true">${lens ? metronomeStill() : bonusCover(g, "bonus-cover-sm")}</span>` +
     `<span class="bonus-cover-stars" aria-hidden="true">${BONUS_COVER_TWINKLES}</span></button><span class="bonus-title-label">${escapeHtml(title)}</span>`;
   /* Track by Track is not a run of pages, so it never enters the page loop. This is the same
      hand-over the Ruthless Game makes at the other end of a run, and for the same reason: the
@@ -10584,8 +10588,11 @@ function renderBonusRound() {
     // section — because the stream is the only evidence there is meant to be.
     body.innerHTML =
       `<p class="bg-ask">name the song: a word arrives every second</p>` +
-      `<div class="bg-stream" id="bonusStream" role="log" aria-live="polite" ` +
-           `aria-label="The song, one word at a time"></div>` +
+      `<div class="rl-stage">` +
+        `<div class="bg-stream" id="bonusStream" role="log" aria-live="polite" ` +
+             `aria-label="The song, one word at a time"></div>` +
+        `<div class="rl-metronome" id="ruthlessMetronome" aria-hidden="true"></div>` +
+      `</div>` +
       `<p class="bg-worth"><b id="bonusWords">0</b> words · <b id="bonusSpent">0:00</b> on this page` +
         `<span id="bonusOut" class="bg-out"></span></p>` +
       bonusWritingLine({ placeholder: "type the title…", aria: "Type the song title",
@@ -10593,6 +10600,10 @@ function renderBonusRound() {
       `<button type="button" id="bonusGiveUp" class="giveup-ticket bg-giveup"></button>`;
     const input = wireBonusTitle();
     $("bonusGiveUp").addEventListener("click", giveUpRuthless);
+    // At rest while the page turns. The first word below is already up by then, half a second before the
+    // clock starts, so the arm sets off with the clock (startRuthlessDrip) and never with a word:
+    // started on that one it reached the far side early and stood there waiting for the second.
+    ruthlessArm = liveMetronome($("ruthlessMetronome"), { lod: window.matchMedia("(max-width: 560px)").matches ? 1 : 0 });
     // The first word is on the page before the clock's first tick, so it never opens blank and
     // the player is reading something from the moment the sheet lands.
     for (let i = 0; i < RUTHLESS_OPEN_WORDS; i++) revealRuthlessWord();
@@ -11030,10 +11041,12 @@ function startRuthlessDrip(firstDelay = RUTHLESS_WORD_MS) {
     // scheduled beat, not callback time, so Settings captures the real next beat instead of
     // silently granting the callback delay a second time.
     ruthlessDripDeadline = scheduled + RUTHLESS_WORD_MS;
+    swingRuthlessArm(ruthlessDripDeadline - performance.now());
   };
   const delay = Number.isFinite(firstDelay)
     ? Math.max(1, Math.min(RUTHLESS_WORD_MS, firstDelay)) : RUTHLESS_WORD_MS;
   ruthlessDripDeadline = performance.now() + delay;
+  swingRuthlessArm(delay);
   if (delay === RUTHLESS_WORD_MS) {
     ruthlessDripId = setInterval(tick, RUTHLESS_WORD_MS);
     return;
@@ -11056,6 +11069,13 @@ function stopRuthlessDrip() {
   if (ruthlessDripId) clearInterval(ruthlessDripId);
   ruthlessDripId = null;
   ruthlessDripDeadline = 0;
+  ruthlessArm?.hold();   // the words have stopped (named, given up, quit, or Settings is open), so the arm stops dead
+}
+/* The metronome's arm, sent across to land as the next word does. It goes on swinging after a song has run
+   out of words, because the clock does. With reduced motion it stands where it is. */
+function swingRuthlessArm(ms) {
+  if (motionReduced()) ruthlessArm?.hold();
+  else ruthlessArm?.go(ms);
 }
 
 // One more word onto the page. The stream simply stops when the song runs out — by then the
@@ -11178,7 +11198,7 @@ function revealRuthless() {
   const stream = $("bonusStream");
   if (!stream) return;
   stream.classList.add("is-done");
-  stream.insertAdjacentHTML("beforebegin", bonusSongHead(bonusPuzzle.song, ""));
+  (stream.closest(".rl-stage") || stream).insertAdjacentHTML("beforebegin", bonusSongHead(bonusPuzzle.song, ""));
 }
 
 function bonusTimeout() {
@@ -13611,7 +13631,7 @@ function endRuthlessRun() {
   // thirteen-round run and would be a borrowed flourish here.
   const results = pages.map((t) => t.ok);
   const albums = pages.map((t) => t.album || null);
-  // A page named inside the lens's snap window hangs a stopwatch instead of the usual trinket.
+  // A page named inside the lens's snap window hangs a metronome instead of the usual trinket.
   // It is read off the words that were ON the page when it was named, not off the seconds,
   // which are the same number here and would stop being if the drip were ever retuned.
   const snapWords = ruthlessSnap(lens);
@@ -13659,14 +13679,14 @@ function endRuthlessRun() {
       `<span class="rl-page-words">${t.ok ? `${t.words}w` : "gave up"}</span>` +
       `<span class="rl-page-time">${escapeHtml(t.note)}</span>` +
     `</li>`).join("");
-  // What the stopwatch trinkets on the strand mean, said once and in the lens's own number.
+  // What the metronome trinkets on the strand mean, said once and in the lens's own number.
   // A trinket nobody can read is decoration, and the window moves per lens, so the line has to
   // carry the figure rather than describe the rule in words.
   const snapFoot = snaps
     ? `<p class="rl-pages-foot">${snaps} named inside ${snapWords} word${snapWords === 1 ? "" : "s"}` +
-      ` (a stopwatch on the strand)</p>`
+      ` (a metronome on the strand)</p>`
     : `<p class="rl-pages-foot">name one inside ${snapWords} word${snapWords === 1 ? "" : "s"}` +
-      ` and its bead wears a stopwatch</p>`;
+      ` and its bead wears a metronome</p>`;
 
   $("resultPodium").innerHTML =
     `<div class="bg-end">` +
@@ -13682,6 +13702,8 @@ function endRuthlessRun() {
             `<h3 class="bg-back-name">Ruthless Game</h3>` +
             (aside ? `<div class="bg-back-chain">${escapeHtml(aside)}</div>` : "") +
           `</div>` +
+          // Stopped, beside the time it stopped at.
+          `<span class="rl-back-mm">${metronomeStill({ lod: 0, ang: 17, ground: true })}</span>` +
           // A time is the whole result, so it takes the big number, and the pages it bought
           // are the sub. Prose rather than a ledger: "all 10 named" is the finding.
           `<div class="bg-back-score">${escapeHtml(fmtTimeFine(secs))}</div>` +
@@ -15735,9 +15757,12 @@ function renderRuthlessPage() {
         `<span class="rl-h"><span>[${escapeHtml(lens.label)}]</span>${stamp}<span class="rl-pool">${pool} songs</span></span>` +
         `<span class="rl-lines" aria-hidden="true">${rlStrokes(lens)}</span>` +
       `</span>` +
-      `<span class="rl-rec">${best}<span class="rl-note">${escapeHtml(note)}</span></span>` +
+      `<span class="rl-rec">${best}<span class="rl-note">${escapeHtml(note)}</span>` +
+        // the metronome is in pencil until the section has been run, then stands in full colour with a stroke of its pen
+        `${rec.plays ? metronomeStill({ stroke: "var(--rl-ink)" }) : metronomeStill({ pencil: true, ang: 0 })}</span>` +
       `</button>`;
   });
+  $("ruthlessMark").innerHTML ||= metronomeStill();
   const el = $("ruthlessBody");
   el.innerHTML =
     `<p class="rl-blurb">Pick a starting section. Name the songs as they write themselves, one word a second.</p>` +
@@ -17144,11 +17169,11 @@ const BRACELET_FINISH_COPY = {
 };
 // The dangles a run has to earn, as against whichever trinket the player's Mastery reward
 // hangs on every correct bead. Only these are worth naming twice.
-const BRACELET_SPECIAL_TRINKETS = ["devil", "horseshoe", "stopwatch", "nib"];
+const BRACELET_SPECIAL_TRINKETS = ["devil", "horseshoe", "metronome", "nib"];
 const BRACELET_TRINKET_COPY = {
   devil: "devil for catching an impostor",
   horseshoe: "horseshoe for winning at risk",
-  stopwatch: "stopwatch for a snap answer",
+  metronome: "metronome for a snap answer",
   nib: "pen nib for lyric recall",
 };
 
@@ -21916,11 +21941,54 @@ function resolveRandomDifficulty(entry) {
   }
 }
 
-function randomDrawLabel(entry) {
-  const mode = entry.diff ? MODES[entry.diff] : null;
-  if (entry.cat === "difficulty") return entry.label + " difficulty";
-  if (entry.cat === "bonus" && entry.album) return entry.label + " · " + entry.album;
-  return mode ? entry.label + " · " + mode.label + " difficulty" : entry.label;
+// What a deal is called, in the note's three lines: the shelf, the thing, and the difficulty (or album) it is played on.
+function drawWords(entry) {
+  const [kind, name] = {
+    difficulty: () => ["classic", MODES[entry.mode].label],
+    infinite: () => ["infinite", entry.variant === "sudden" ? "Sudden death" : "Three lives"],
+    album: () => ["album focus", entry.album],
+    guest: () => ["guest", GUESTS.find((g) => g.id === entry.guest).name],
+    challenge: () => ["challenge", CHALLENGES.find((c) => c.id === entry.challenge).name],
+    dark: () => ["dark side", CHALLENGES.find((c) => c.id === entry.challenge).name],
+    bonus: () => ["bonus game", BONUS_GAMES.find((g) => g.id === entry.bonus).name],
+    ruthless: () => ["ruthless game", ruthlessLens(entry.lens).label],
+    daily: () => ["today's", "Daily challenge"],
+  }[entry.cat]();
+  return { kind, name, on: entry.diff ? `${MODES[entry.diff].label} difficulty` : entry.cat === "bonus" && entry.album || "" };
+}
+/* The real thing wherever there is one, so the note is a picture of what is about to open and not a set of icons to learn. */
+let drawStampSeq = 0, devNoteSeq = 0;
+function drawArt(entry) {
+  switch (entry.cat) {
+    case "difficulty": return pageArt(entry.mode);
+    case "infinite": return heartsArt(entry.variant === "sudden" ? 1 : 3);
+    case "album": return albumDots(entry.album, albumColor(entry.album) || "#999999", 1);
+    case "guest": {
+      const g = GUESTS.find((x) => x.id === entry.guest);
+      return passArt(g.ink, escapeHtml(g.name).replace(" ", "<br>"), GUEST_STAR);
+    }
+    case "challenge": return sealMarkup(CHALLENGE_SEALS[entry.challenge]);
+    case "dark": return sealMarkup(CHALLENGE_SEALS_DARK[entry.challenge]);
+    case "bonus": return bonusCover(BONUS_GAMES.find((g) => g.id === entry.bonus));
+    // The front page's own stamp. Its ids are re-scoped, or the copy would borrow the original's masks and
+    // lose them the moment the front page is hidden.
+    case "ruthless": return $("ruthlessBtn").querySelector("svg").outerHTML.replace(/\brs-/g, `rs${++drawStampSeq}-`);
+    case "daily": return ticketArt(dayChipFields(todayKey()));
+    default: return "";
+  }
+}
+function notifyDraw(entry) {
+  const layer = $("toastLayer");
+  if (!layer) return;
+  const { kind, name, on } = drawWords(entry);
+  const t = document.createElement("div");
+  t.className = "toast toast-draw";
+  t.dataset.cat = entry.cat;
+  t.innerHTML = `<div class="draw-art" aria-hidden="true">${drawArt(entry)}</div>` +
+    `<div><div class="t-label">${escapeHtml(kind)}</div><div class="t-name">${escapeHtml(name)}</div>` +
+    `${on ? `<div class="t-sub">${escapeHtml(on)}</div>` : ""}</div>`;
+  layer.appendChild(t);
+  scheduleToastDismiss();
 }
 
 // Start whatever was drawn. Returns false when the entry couldn't actually be started, which
@@ -22196,7 +22264,7 @@ async function dealRandom() {
     const entry = drawRandom(pool, seen, Math.random, RANDOM_UNPLAYED_WEIGHT, goal);
     if (!entry) break;
     resolveRandomDifficulty(entry);
-    notifyNote("the draw", randomDrawLabel(entry));
+    notifyDraw(entry);
     const dealt = await dispatchRandom(entry);
     if (dealt === "left") return;
     if (dealt) { if (!devNoLog) foldDicePick(); return; }
@@ -36504,7 +36572,7 @@ function pausedClockLine() {
   if (pausedClockState && pausedClockState.remaining > 0) return secs(pausedClockState.remaining);
   const c = pausedBonusState && pausedBonusState.clock;
   if (c && c.kind === "countdown" && c.remaining > 0) return secs(c.remaining / 1000);
-  if (c && c.kind === "ruthless") return `the stopwatch stopped at ${c.elapsed.toFixed(1)}s`;
+  if (c && c.kind === "ruthless") return `the metronome stopped at ${c.elapsed.toFixed(1)}s`;
   return "nothing ticks while you're away";
 }
 // The page's body is put away while the run is paused (.is-put-away), so the card has nothing
@@ -41539,7 +41607,7 @@ function buildDevApi() {
       covers: () => {
         if (!$("bonusBody")) return "open the shelf first";
         renderBonusPage();
-        const row = (px) => [...BONUS_GAMES, CORRECT_THE_SLIP, RUTHLESS_GAME].map((g) =>
+        const row = (px) => [...BONUS_GAMES, CORRECT_THE_SLIP].map((g) =>
           `<span style="display:inline-block;width:${px}px">${bonusCover(g)}</span>`).join("") +
           `<span style="display:inline-block;width:${px}px">${bonusCover({ id: "not-yet", name: "Something New", ready: false })}</span>`;
         const strip = document.createElement("div");
@@ -41547,7 +41615,7 @@ function buildDevApi() {
         strip.innerHTML = [200, 96, 24].map((px) =>
           `<div style="display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap">${row(px)}</div>`).join("");
         $("bonusBody").prepend(strip);
-        return [...BONUS_GAMES, CORRECT_THE_SLIP, RUTHLESS_GAME].map((g) => `${g.id}: ${hasCover(g.id) ? "drawn" : "NO COVER: blank kraft"}`);
+        return [...BONUS_GAMES, CORRECT_THE_SLIP].map((g) => `${g.id}: ${hasCover(g.id) ? "drawn" : "NO COVER: blank kraft"}`);
       },
       /* Then What. `chainClock(s)` trials the shared page clock's length. Every decoy is off the
          page's own song, so on screen three lines look alike by design, and `chain()` is the
@@ -41844,10 +41912,10 @@ function buildDevApi() {
       },
       /* Fabricate a finished run and go straight to the results, the shelf's `fill` for the
          mode that no longer ends on a back cover. Ten honest pages is four minutes of metronome, and
-         the surfaces that need ten SETTLED pages — the strand's tints and stopwatches, the page
+         the surfaces that need ten SETTLED pages — the strand's tints and metronomes, the page
          listing, the best-time copy — are the ones you want to look at twenty times in a row.
          `named` is how many were named and `snaps` how many of those were named on sight, so
-         the strand's stopwatch can be seen at none, some and all without waiting for a lucky
+         the strand's metronome can be seen at none, some and all without waiting for a lucky
          run. `wrong` and `handouts` are the two things the charms need and a fabricated run
          cannot otherwise have: how many wrong titles were typed across the run, and how many
          pages took the answer off the song. It is `finish` rather than `fill` because `fill` on
@@ -42001,6 +42069,14 @@ function buildDevApi() {
           out.push(e ? { cat: e.cat, label: e.label, played: !!seen[e.token] } : null);
         }
         return out.length === 1 ? out[0] : out;
+      },
+      // The dice's note for one shelf, without dealing it. With no shelf named, each call shows the next.
+      note: (cat) => {
+        const pool = buildRandomPool().filter((e) => e.cat !== "custom"), cats = [...new Set(pool.map((e) => e.cat))];
+        const want = cats.includes(cat) ? cat : cats[devNoteSeq++ % cats.length];
+        const e = randomDiff(pool.filter((x) => x.cat === want));
+        resolveRandomDifficulty(e); notifyDraw(e);
+        return e.label;
       },
       // Draw n times and tally where they landed — the real check on the weighting. Compare the
       // category counts against summary()'s shares, and `unplayed` against how much of the pool
