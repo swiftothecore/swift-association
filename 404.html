@@ -26,6 +26,21 @@
 <title>Page not found · Swift to the Song Association</title>
 <meta name="description" content="This page slipped out of the notebook. Head back to the front page." />
 <meta name="theme-color" content="#f5efe1" />
+<script>
+// The player's own theme before first paint, off the game's settings: the same script as
+// /index.html and /search, and like them it falls back to day.
+(function () {
+  try {
+    var cfg = JSON.parse(localStorage.getItem("swiftSongAssociation.settings")) || {};
+    var dark = cfg.theme === "dark" ||
+      (cfg.theme === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    var root = document.documentElement;
+    root.setAttribute("data-theme", dark ? "dark" : "light");
+    if (cfg.highContrast) root.setAttribute("data-contrast", "high");
+    if (dark) document.querySelector('meta[name="theme-color"]').setAttribute("content", "#14110d");
+  } catch (e) { /* day is the default */ }
+})();
+</script>
 <meta name="robots" content="noindex" />
 <link rel="icon" type="image/svg+xml" href="/icons/favicon-404.svg" />
 <link rel="stylesheet" href="/ink.css" />
@@ -233,6 +248,30 @@
     pointer-events: none;
   }
   .doodle path { stroke: var(--ink-accent); }
+
+  /* The night page and High contrast, in the game's own values (styles.css). */
+  :root[data-theme="dark"] {
+    --paper: #2a241b; --paper-edge: #362e24; --desk: #12100c;
+    --ink: #ece5d6; --ink-soft: #b5ab96;
+    --rule: rgba(236, 229, 214, 0.08); --margin: rgba(206, 86, 86, 0.5);
+    --ink-accent: #e6ad3d; --highlighter: rgba(240, 196, 90, 0.32); --bead: #e6ad3d;
+    color-scheme: dark;
+  }
+  :root[data-theme="dark"] body { background-color: #12100c; }
+  :root[data-theme="dark"] body::before {
+    background:
+      radial-gradient(ellipse 66% 52% at 50% 26%, rgba(255, 212, 148, 0.12), rgba(255, 212, 148, 0) 62%),
+      linear-gradient(rgba(6, 5, 3, 0.88), rgba(6, 5, 3, 0.93));
+  }
+  :root[data-theme="dark"] .page { box-shadow: 0 0 0 1px rgba(236, 229, 214, 0.06), 0 18px 40px rgba(0, 0, 0, 0.5); }
+  :root[data-contrast="high"] {
+    --paper: #ffffff; --paper-edge: #f0f0f0; --ink: #000000; --ink-soft: #3a3a3a;
+    --margin: rgba(190, 0, 0, 0.85); --ink-accent: #7a5300; --highlighter: rgba(202, 152, 0, 0.88); --bead: #7a5300;
+  }
+  :root[data-theme="dark"][data-contrast="high"] {
+    --paper: #17130d; --paper-edge: #221c14; --ink: #ffffff; --ink-soft: #cfc6b2;
+    --margin: rgba(255, 118, 118, 0.9); --ink-accent: #ffc94a; --highlighter: rgba(255, 205, 80, 0.46); --bead: #ffc94a;
+  }
 
   @media (max-width: 480px) {
     .page { padding: 48px 26px 44px 52px; }
