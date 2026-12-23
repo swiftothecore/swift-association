@@ -37,3 +37,25 @@ test("the rank numerals fit inside their tabs on a 320px phone", () => {
     assert.ok(tag + ink <= room, `${numeral} needs ${(tag + ink).toFixed(1)}px of ${room.toFixed(1)}`);
   }
 });
+
+test("no two trinket names on the safety pins run into each other", async () => {
+  const { rewardBoardHTML } = await import("../js/rewardboard.js");
+  const html = rewardBoardHTML({ issued: true, level: 13, dates: {}, has: () => true, RANDOM: "random",
+    wear: { tape: "", paper: "", trinket: "", button: "", label: "" }, albumColors: {}, brutal: [], stickersLeft: [],
+    superHard: true, superHardLevel: 6, stickerHints: true, stickerLevel: 9, stickerTotal: 27, secretHints: true, secretLevel: 10,
+    miniButton: () => "", nowButton: () => "", arrow: "" });
+  const names = [...html.matchAll(/class="sp-ch[^"]*" style="left:([\d.]+)%;top:([\d.]+)%"[^]*?class="sp-nm">([^<]*)</g)]
+    .map(([, left, top, name]) => ({ left: +left, top: +top, name }));
+  assert.equal(names.length, 9);
+  // Courier Prime: .6em a character and .04em of tracking. The sizes are .sp-nm's own, at the
+  // widths the pins are drawn at from the narrowest cell to the widest.
+  for (const width of [225, 235, 256, 273, 320]) {
+    const large = Math.min(11, Math.max(8.5, 0.033 * width + 2));
+    for (const size of [9, large]) for (let i = 1; i < names.length; i++) {
+      const a = names[i - 1], b = names[i];
+      if (Math.abs(a.top - b.top) > 10) continue;   // the next pin down
+      const gap = (b.left - a.left) / 100 * width - (a.name.length + b.name.length) / 2 * size * 0.64;
+      assert.ok(gap > 0, `${a.name} and ${b.name} overlap by ${(-gap).toFixed(1)}px at ${width}px, ${size.toFixed(1)}px type`);
+    }
+  }
+});

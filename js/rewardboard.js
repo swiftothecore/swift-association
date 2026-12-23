@@ -296,8 +296,9 @@ const PIN_W = 273, PIN_H = 222;
 // second pin spreads its four wide on purpose: the names are type and do not shrink with the
 // drawing, so "mirrorball" and "champagne" need that room to clear their neighbours in the narrowest
 // cell. MASTERY_REWARDS orders the set so no two long names hang side by side.
+// The first pin leaves its longest name, "lightning", a wider gap for the same reason.
 const PINS = [
-  { x0: 12, x1: 260, yb: 40, tilt: -1.4, dive: [58, 206], at: [46, 91, 137, 182, 226] },
+  { x0: 12, x1: 260, yb: 40, tilt: -1.4, dive: [58, 206], at: [44, 86, 128, 169, 220] },
   { x0: 22, x1: 256, yb: 152, tilt: 1.1, dive: [80, 196], at: [60, 112, 168, 222] },
 ];
 // The beads a shaken set hangs from, one album apiece, in the active palette (D.albumColors).
