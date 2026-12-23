@@ -31551,6 +31551,13 @@ function submitAnswer(song, isTimeout) {
       noteWrongSubmission(null);
       const said = normalizeTitle($("songInput").value || "");
       if (!lyricModeNow() && acronymSongs(said).length > 1) { softRejectFlash(acronymClashText(said)); return; }
+      // A whole title on a page that takes only a line: Enter did nothing at all, on the one page
+      // where the player is most likely to have forgotten which it wants. True of any title, so it
+      // says nothing about whether the song fits.
+      if (lyricModeNow() && typedTitleSong(typedTitleKey($("songInput").value))) {
+        softRejectFlash(`a title won't count here. <b>sing the line</b> the word is in`);
+        return;
+      }
       if (triedLyric) nudgeLyricNeedsWord($("songInput").value);
       // Judged on length alone, never on whether the line is real, so it confirms no song.
       else if (switchTitlePage() && sungPhraseLongEnough(normalizeSungPhrase($("songInput").value)))

@@ -103,3 +103,8 @@ test("a Switch-Up page that wants the title does not take a sung line", () => {
   assert.equal(page.input.placeholder, "type the title…");
   assert.ok(!ids.includes("verse-bonus"), "and does not invite one");
 });
+
+test("a title sent in on a page that takes only a line is told so", () => {
+  assert.equal(sent("Getaway Car", true), "kept: a title won't count here. sing the line the word is in");
+  assert.equal(sent("getaway c", true), "kept: nothing said", "a title still being typed is not");
+});
