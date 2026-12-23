@@ -5319,6 +5319,13 @@ function scrollToCharms(section) {
   $("achievementsBody").querySelectorAll(".ach").forEach((t) => { t.style.contentVisibility = "visible"; });
   section.scrollIntoView({ behavior: motionReduced() ? "auto" : "smooth", block: "start" });
 }
+// A jump down a page moves what is on screen and nothing else, so the next Tab after a key press
+// (detail 0) threw the reader back up to the button they had just used. The keyboard goes along.
+function carryFocusTo(e, heading) {
+  if (e.detail !== 0 || !heading) return;
+  heading.tabIndex = -1;
+  heading.focus({ preventScroll: true });
+}
 
 function renderAchievementsPage() {
   const total = ACHIEVEMENTS.length;
@@ -5570,9 +5577,11 @@ function renderAchievementsPage() {
   // A sealed stub is a door to the drawer, and a door onto a folded section opens onto
   // nothing — so it unfolds the drawer on the way, exactly as the theme jumps do.
   $("achievementsBody").querySelectorAll("[data-ach-sealed]").forEach((btn) =>
-    btn.addEventListener("click", () => {
+    btn.addEventListener("click", (e) => {
+      const section = document.getElementById("achSecretSection");
       revealTheme("secret");
-      scrollToCharms(document.getElementById("achSecretSection"));
+      scrollToCharms(section);
+      carryFocusTo(e, section);
     }));
   // The section headings wear the same drawn mark as the at-a-glance rows above them, and
   // it's just as fun to click: the heading itself already has a real job (folding sits on
@@ -5580,7 +5589,7 @@ function renderAchievementsPage() {
   $("achievementsBody").querySelectorAll(".ach-group-mark").forEach((mark) =>
     mark.addEventListener("click", () => popAchMark(mark)));
   $("achievementsBody").querySelectorAll("[data-ach-theme]").forEach((theme) =>
-    theme.addEventListener("click", () => {
+    theme.addEventListener("click", (e) => {
       const section = document.getElementById(`achTheme-${theme.dataset.achTheme}`);
       // A little fun on the tap itself: the icon bounces and spins, restarted cleanly if the
       // player clicks again before the last spin finished.
@@ -5590,6 +5599,7 @@ function renderAchievementsPage() {
       // at all, and either reads as a broken link.
       revealTheme(theme.dataset.achTheme);
       scrollToCharms(section);
+      carryFocusTo(e, section);
     }));
   $("achievementsBody").querySelectorAll("[data-open-songbook]").forEach((b) =>
     b.addEventListener("click", () => openSongbook(b.dataset.openSongbook)));
@@ -5966,7 +5976,7 @@ function renderSongbook() {
 
   $("songbookBody").innerHTML = html;
   $("songbookBody").querySelectorAll("[data-sb-jump]").forEach((b) =>
-    b.addEventListener("click", () => songbookJump(b.dataset.sbJump)));
+    b.addEventListener("click", (e) => carryFocusTo(e, songbookJump(b.dataset.sbJump)?.querySelector(".sb-band"))));
   $("songbookBody").querySelectorAll("[data-sb-song]").forEach((b) =>
     b.addEventListener("click", () => openFullSong(b.dataset.sbSong)));
   $("songbookHide")?.addEventListener("click", (e) => {
@@ -5986,14 +5996,15 @@ function sbBox(ticked) {
 }
 
 // Turn to one album's page of the book, from the bar or from the dots, and let its band
-// blink once so the eye lands on the right one when several are in view.
+// blink once so the eye lands on the right one when several are in view. Hands back the page.
 function songbookJump(album) {
   const sec = [...document.querySelectorAll("#songbookBody .sb-album")].find((x) => x.dataset.album === album);
-  if (!sec) return;
+  if (!sec) return null;
   sec.scrollIntoView({ behavior: motionReduced() ? "auto" : "smooth", block: "start" });
   sec.classList.remove("sb-arrive");
   void sec.offsetWidth;
   sec.classList.add("sb-arrive");
+  return sec;
 }
 
 const SB_LOUPE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round">` +
@@ -43053,6 +43064,7 @@ async function init() {
     if (!row) return;
     row.scrollIntoView({ behavior: motionReduced() ? "auto" : "smooth", block: "center" });
     sweepGlossRow(row);
+    carryFocusTo(e, row);
   });
   screens.glossary.addEventListener("pointerover", (e) => {
     const hit = e.target.closest(".pl-label, .gloss-row");
