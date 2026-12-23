@@ -72,3 +72,16 @@ test("Whose Line?'s dark side never deals a chorus line, as its card promises", 
   }
   assert.ok(dealt > songs.length * 0.9, `only ${dealt} of ${songs.length} songs can still be dealt`);
 });
+
+test("a swapped-in word is not marked hinted for a hint taken on the word it replaced", () => {
+  const env = {
+    skipTokens: 2, round: 5, roundLocked: false, roundClockPending: false, hintsUsed: 1,
+    roundFirstKeyLeft: [], roundHinted: [false, false, false, false, true],
+    clearTimer() {}, startTimer() {}, advanceRound() { env.round += 1; },
+  };
+  lift(APP, ["usePathSkip"], env);
+  env.usePathSkip();
+  assert.equal(env.round, 5);
+  assert.equal(!!env.roundHinted[env.round - 1], false, "the new word's bead is a clean one");
+  assert.equal(env.hintsUsed, 1, "the hint was still spent");
+});

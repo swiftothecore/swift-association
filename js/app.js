@@ -27268,6 +27268,9 @@ function usePathSkip() {
   // The page keeps its number but not its first keystroke: a stamp from the discarded word would
   // otherwise judge Holding My Breath on a word the player never typed into.
   roundFirstKeyLeft[round] = null;
+  // Nor its hint: one taken on the discarded word would string the fresh word's bead as a hinted one.
+  // The run's own count keeps it, since the hint was still spent.
+  roundHinted[round] = false;
   clearTimer();
   advanceRound();
   startTimer();
