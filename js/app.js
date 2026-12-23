@@ -24128,7 +24128,8 @@ function deepCutLeader() {
   roundResults.forEach((ok, i) => {
     if (!ok) return;
     const a = roundAlbums[i];
-    if (!a || (currentChallenge.album && a !== currentChallenge.album)) return;
+    // The unreleased songs are a shelf of loose demos, not an album five of them could come from.
+    if (!a || a === UNRELEASED_ALBUM || (currentChallenge.album && a !== currentChallenge.album)) return;
     counts[a] = (counts[a] || 0) + 1;
     if (counts[a] > best) { best = counts[a]; album = a; }
   });
