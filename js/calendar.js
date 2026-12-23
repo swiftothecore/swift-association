@@ -413,7 +413,8 @@ function typeInk(hex) {
 // drawing wears in the title (MARK_WASH_D under an open pen line), grown to hold a number. A
 // release, a songday and a lyric day are a heart; her birthday is a cake with the date on its
 // front and three candles over it; a guest's birthday is a crown (we all got crowns); 25
-// December stands in the bottom tier of a tree, and the 1 of August inside the salt shaker.
+// December stands in the bottom tier of a tree, the 24th rides in the side of a car bringing
+// that tree home on its roof, and the 1 of August inside the salt shaker.
 // scripts/ui/calendar-occasions.html is the board it was picked from, beside three others.
 //
 // A hollow day is PENCILLED IN: the outline in the strikes' graphite with no colour under
@@ -443,6 +444,13 @@ const FRAMES = {
   tree: {
     d: "M0.3 -13 L4.6 -8.2 L3 -8 L9.2 -2.6 L7.2 -2.4 L12 5 L-11.8 5.2 L-7 -2.3 L-9 -2.5 L-3.2 -8 L-4.8 -8.2 Z",
     seams: "M-1.6 5.3 L-1.7 8.3 L1.8 8.2 L1.6 5.2",
+  },
+  // the 24th in the side of the car, the tree lying on its roof. The wheels sit low and wide so
+  // neither one touches the date's feet
+  car: {
+    d: "M-11.9 6 L-11.9 0.8 L-9.6 -4.3 Q-9.2 -5.1 -7.8 -5.1 L10 -5.3 Q11.6 -5.2 11.7 -3.7 L11.9 5.8 Z",
+    seams: "M-10.6 -8.4 L-4.6 -11.4 L-4.8 -10 L1.6 -12.8 L1.4 -11.2 L8 -13.2 L8.3 -6 L1.5 -6.7 L1.7 -5.6 L-4.7 -7 L-4.5 -5.9 Z M8.2 -10.6 L10.8 -10.7 L10.9 -8.6 L8.3 -8.5",
+    wheels: [[-7.2, 6.9], [7.4, 6.7]],
   },
   // the 1 of August in the shaker's body, the holes in an arc high on the cap. Neck narrower
   // than the cap, cap narrower than the lip, lip narrower than the body: config.js's note on
@@ -494,7 +502,7 @@ function heartPath(seed) {
 }
 
 const frameShape = (mark) => (mark.kind === "birthday" ? "cake" : mark.kind === "guest" ? "crown"
-  : mark.mark === "tree" ? "tree" : mark.mark === "salt" ? "salt" : "heart");
+  : mark.mark === "tree" ? "tree" : mark.mark === "car" ? "car" : mark.mark === "salt" ? "salt" : "heart");
 const frameScale = (shape, narrow) => (shape === "salt" ? 1 : narrow ? 0.8 : 0.93);
 
 // Draws the occasion and hands back its outline and placement, so a today that falls on it
@@ -504,7 +512,7 @@ function drawFrame(g, mark, cx, cy, colors, s, narrow) {
   const shape = frameShape(mark);
   const F = FRAMES[shape] || {};
   const k = frameScale(shape, narrow);
-  // a heart can lean; a cake, a shaker and a tree leaning that far are falling over
+  // a heart can lean; a cake, a shaker, a car and a tree leaning that far are falling over
   const upright = shape === "heart" || shape === "crown" ? 1 : 0.4;
   const rot = (-5 + jit(s) * 10) * upright;
   const at = `translate(${(cx + (jit(s + 3) - 0.5) * 0.8).toFixed(2)} ${(cy + NUM_CY + (jit(s + 5) - 0.5) * 0.6).toFixed(2)}) ` +
@@ -523,6 +531,11 @@ function drawFrame(g, mark, cx, cy, colors, s, narrow) {
   });
   frame.appendChild(el("path", { d }));
   if (F.seams) frame.appendChild(el("path", { d: F.seams, "stroke-width": w(0.7) }));
+  // a wheel is filled with the sheet's own stock, so the car's sill doesn't run through it
+  for (const [x, y] of F.wheels || []) {
+    frame.appendChild(el("circle", { cx: x, cy: y, r: 2.3, fill: "#f4ecd8" }));
+    frame.appendChild(el("circle", { cx: x, cy: y, r: 0.6, fill: pen, stroke: "none" }));
+  }
   for (const [x, y, r] of F.beads || []) frame.appendChild(el("circle", { cx: x, cy: y, r, fill: pen, stroke: "none" }));
   for (const [x, y] of F.holes || []) frame.appendChild(el("circle", { cx: x, cy: y, r: 0.5, fill: pen, stroke: "none" }));
   for (const [x, y0, y1] of F.candles || []) {

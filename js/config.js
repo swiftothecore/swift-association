@@ -2912,11 +2912,13 @@ export const TS_MILESTONES = [
   // Christmas is not a date a song names, so these two stretch the songday shape rather than
   // fit it: the headline is the fans' own word for the day and the line is the Taylor fact that
   // earns it. The Eve leans on 'tis the damn season, evermore's coming-home-for-the-holidays
-  // song, and wears evermore's ink. The day itself is the farm she grew up on, and it is the one
-  // row that wears no era: `album: null` with its own `ink`, because a Christmas tree is green
+  // song, so its mark is that song's drive: a car with the farm's tree tied to the roof, on its
+  // way to being the 25th's. It keeps `album` (it is still an evermore song's day) but its `ink`
+  // is the tree green, because evermore's brown heart read as a mistake here too. The day itself is the farm she grew up on, and it is the one
+  // row that belongs to no era: `album: null` with its own `ink`, because a Christmas tree is green
   // and an era colour on it read as a mistake. `icon`/`mark` swap the heart for the tree.
-  { md: "12-24", kind: "songday", title: "Merry Swiftmas Eve", album: "evermore", day: "Merry Swiftmas Eve",
-    line: "'tis the damn season, on evermore", caption: "swiftmas eve" },
+  { md: "12-24", kind: "songday", title: "Merry Swiftmas Eve", album: "evermore", ink: SWIFTMAS_GREEN, day: "Merry Swiftmas Eve",
+    line: "'tis the damn season, on evermore", icon: "car", mark: "car", caption: "swiftmas eve" },
   { md: "12-25", kind: "songday", title: "Merry Swiftmas", album: null, ink: SWIFTMAS_GREEN, day: "Merry Swiftmas",
     line: "she grew up on a Christmas tree farm", icon: "tree", mark: "tree", caption: "merry swiftmas" },
 ];

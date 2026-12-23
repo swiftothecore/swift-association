@@ -20472,6 +20472,7 @@ function dayNoteIcon(note) {
     : note.icon === "thirteen" ? thirteenSvg()
     : note.icon === "crown" ? crownSvg(ink?.accent || "var(--ink-soft)", ink?.deep, note.soon)
     : note.icon === "salt" ? saltSvg(milestoneColor(note.album) || "var(--bead)")
+    : note.icon === "car" ? carSvg(note.ink || milestoneColor(note.album) || "var(--bead)")
     : note.icon === "tree" ? treeSvg(note.ink || milestoneColor(note.album) || "var(--bead)")
     : heartSvg(milestoneColor(note.album) || "var(--bead)");
 }
@@ -20555,6 +20556,22 @@ function treeSvg(fill) {
       `transform="translate(16.4 3.6) rotate(-7) scale(0.3)" fill="#b8943a" stroke="rgba(0,0,0,0.3)" stroke-width="4" stroke-linejoin="round"/>` +
     bauble(13.6, 14.8, 1.15, "#a32a2a") + bauble(19.4, 20.6, 1.2, "#b8943a") +
     bauble(11.2, 22.2, 1.05, "#fbf6e9") + bauble(18.6, 12.8, 0.9, "#fbf6e9") +
+    `</svg>`;
+}
+// The 24 December mark: a car driving home with the farm's tree lashed to its roof, which is
+// the day's song ('tis the damn season) and tomorrow's mark at once. `fill` is the tree's; the
+// car is Red's red and the ropes, windows and hubs the tree's cream. Picked off
+// scripts/ui/swiftmas-eve-board.html over a bare tree, a stocking and a present.
+function carSvg(fill) {
+  const f = (d, c) => `<path d="${d}" fill="${c}" stroke="rgba(0,0,0,0.24)" stroke-width="0.7" stroke-linejoin="round"/>`;
+  return `<svg viewBox="0 0 32 32" width="38" height="38" aria-hidden="true">` +
+    f("M22.8 5.6 L27 5.4 L27.1 8 L22.8 8.2 Z", TREE_TRUNK) +
+    f("M2.8 7.8 L9.6 3.7 L9.3 5.4 L16.2 2.2 L15.9 4 L23 1.6 Q24 6.4 23.4 11.6 L16 10.4 L16.3 12 L9.4 10.2 L9.7 11.6 Z", fill) +
+    f("M2.6 24.6 L2.7 20.6 Q2.9 18.7 5 18.4 L8 18 L11 12.9 Q11.5 12 12.8 12 L26 11.7 Q27.7 11.8 28 13.5 L29.2 19.2 L29.3 24.4 Z", "#a32a2a") +
+    f("M10.6 17.8 L12.9 14 L17.4 13.9 L17.5 17.7 Z", "#fbf6e9") + f("M19.3 13.9 L25.8 13.7 L26.6 17.4 L19.4 17.6 Z", "#fbf6e9") +
+    `<path d="M12.4 3.9 L13 12 M20.2 2.6 L20.6 11.8" fill="none" stroke="#fbf6e9" stroke-width="0.8"/>` +
+    `<g fill="#3a332a" stroke="rgba(0,0,0,0.3)" stroke-width="0.5"><circle cx="9.3" cy="24.8" r="3.5"/><circle cx="23.2" cy="24.6" r="3.5"/></g>` +
+    `<g fill="#fbf6e9"><circle cx="9.3" cy="24.8" r="1.3"/><circle cx="23.2" cy="24.6" r="1.3"/></g>` +
     `</svg>`;
 }
 // The sacred-13 mark for a 13 day: a hand-drawn "13" in a soft ring, in
