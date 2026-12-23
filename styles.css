@@ -3721,7 +3721,7 @@
     font-family: var(--hand); font-size: calc(19px + var(--text-size-adjust)); line-height: 1; color: var(--ink-soft);
     --tab-foot: 7px;
     background: transparent; cursor: pointer; padding: 6px 13px var(--tab-foot);
-    border: 1.5px solid rgba(43,39,34,0.18);
+    border: 1.5px solid rgba(var(--line-rgb), 0.18);
     border-bottom: none; border-radius: 6px 6px 0 0;
     transform: translateY(1px) rotate(-0.4deg);
     transition: color 0.15s, background 0.15s, transform 0.12s;
@@ -18179,7 +18179,7 @@
   :root:not([data-theme="dark"]) body[data-contrast="high"] .msc:not(.maxed) .msc-s.on { background: color-mix(in srgb, var(--t) 72%, #000); }
   body[data-contrast="high"] .msc:not(.maxed) .msc-name { color: var(--ink); }
   body[data-contrast="high"] .dy-sub { opacity: 1; color: #ffe3ec; }
-  body[data-contrast="high"] .tf-card.lk > *, body[data-contrast="high"] .tf-card.lk .tc-title { opacity: .8; }
+  body[data-contrast="high"] .tf-card.lk > *, body[data-contrast="high"] .tf-card.lk .tc-title, body[data-contrast="high"] .tf-card.lk .tc-desc { opacity: 1; }
   :root body[data-contrast="high"] .mx-track.is-locked .mx-track-no { color: var(--ink-soft); }
   body[data-contrast="high"] :is(.tf-tab .tf-tab-tx, .tf-tab .tf-tag, .sp-ch.owed .sp-nm, .keep-num, .quit-btn, .rl-foot, .rl-pool, .rl-note, .pen-label, .chall-margin-said, .fm-tab small, .bg-nash-pass) { opacity: 1; }
   body[data-contrast="high"] .pol-lip-sub { color: #35302a; }
