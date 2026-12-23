@@ -16642,7 +16642,7 @@ function renderCustomRow() {
         `<span class="custom-active-name${active.filed ? "" : " is-unfiled"}">${escapeHtml(active.name)}</span>` +
         `<button type="button" id="customChangeBtn" class="custom-change-btn">${TYPE_GLYPHS.custom}Change</button>` +
       `</div>` +
-      `<span class="custom-active-levers">${escapeHtml(customLeverSummary(activeMode))}</span>` +
+      `<span class="custom-active-levers">${blurbClauses(customLeverSummary(activeMode))}</span>` +
     `</div>`;
 
   $("customChangeBtn").addEventListener("click", () => openCustomModal());
@@ -19754,7 +19754,7 @@ function applyTypeLayout() {
 }
 // A mode blurb as whole clauses, each carrying its own trailing dot, so a strip that wraps breaks
 // BETWEEN clauses ("all words" never splits) and never opens a line on a "·". The challenge card
-// prints the same blurbs and wraps the same way.
+// prints the same blurbs and wraps the same way, and so does a Custom mode's summary of its levers.
 function blurbClauses(text) {
   const clauses = String(text || "").split(" · ");
   return clauses.map((c, i) =>
@@ -25343,7 +25343,7 @@ function endCustom() {
     : score >= Math.ceil(total * 0.7) ? "a strong run on your own rules"
     : "your mode, your rules";
   const status = `<div class="chall-result-status${perfect ? " win" : ""}">${escapeHtml(statusTxt)}</div>`;
-  const meta = `<div class="chall-result-meta">${escapeHtml(customLeverSummary(currentMode))}</div>`;
+  const meta = `<div class="chall-result-meta">${blurbClauses(customLeverSummary(currentMode))}</div>`;
   $("resultPodium").innerHTML = status + meta +
     `<div class="chall-result-actions">` +
       endRow("notebook", [

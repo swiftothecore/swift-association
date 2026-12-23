@@ -4871,7 +4871,7 @@
   /* inline-block, not nowrap: a short clause still drops to the next line whole, but a clause
      wider than the column (Wrapped Like A Chain's whole sentence) wraps inside itself instead of
      running off the page. */
-  .chall-mods .blurb-clause { display: inline-block; }
+  :is(.chall-mods, .custom-active-levers, .chall-result-meta) .blurb-clause { display: inline-block; }
   /* a challenge's `aside`: playing advice pencilled beside the goal in the era's ink, a degree and
      a half off square, with its key phrase swiped in the era highlighter. Hand, not typewriter,
      because it is a note in the margin, not one of the rules. */

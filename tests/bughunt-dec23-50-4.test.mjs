@@ -70,3 +70,19 @@ test('goddammit is masked like the goddamn it is a spelling of', () => {
   assert.equal(censorText('Goddammit', false), 'Goddammit');
   assert.equal(censorText('dammit, damn', true), 'dammit, damn');   // the mild ones are left alone
 });
+
+// The rule blurbClauses states: a strip that wraps breaks between clauses, and no line opens on a "·".
+test("a Custom mode's levers wrap between clauses, as every other mode's do", () => {
+  const row = { innerHTML: '' };
+  const env = {
+    $: (id) => (id === 'customStartSummary' ? row : { addEventListener() {} }),
+    document: { activeElement: null },
+    customDraftPreset: () => ({ name: 'Mine', filed: true, mode: {} }), normalizeCustomMode: () =>
+      ({ rounds: 13, seconds: 12, dropdown: true, pool: 'normal', noTitle: true, hintBudget: 3 }),
+    CUSTOM_DEFAULT_MODE: { pool: 'normal' }, TYPE_GLYPHS: { custom: '' }, escapeHtml: (s) => s,
+  };
+  lift(APP, ['renderCustomRow', 'customLeverSummary', 'blurbClauses'], env).renderCustomRow();
+  const levers = row.innerHTML.split('custom-active-levers">')[1];
+  const clauses = [...levers.matchAll(/<span class="blurb-clause">([^<]*)<\/span>/g)].map((m) => m[1]);
+  assert.deepEqual(clauses, ['13 pages ·', '12s ·', 'title or line ·', 'suggestions ·', 'normal words ·', 'not in the title ·', '3 hints']);
+});
