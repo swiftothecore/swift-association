@@ -44,7 +44,8 @@ test("a changed page target keeps its unit once and its old target beside the ne
 });
 
 const begin = app.match(/function beginRoundClock\([^]*?\n}/)[0];
-function queuedCards() {
+function queuedCards({ phone = false, wager = false } = {}) {
+  const focused = [];
   const timers = [], clicks = [];
   const classes = new Set();
   let key;
@@ -60,6 +61,8 @@ function queuedCards() {
   };
   const context = vm.createContext({
     settingsPauseActive: false, settingsDeferredRoundClock: false,
+    phoneViewport: () => phone, wagerRuleActive: () => wager,
+    focusRoundInput: () => focused.push(overlay.innerHTML),
     roundCurtainHTML: () => ["brief", "notice"],
     $: () => ({ parentNode: {}, classList: { contains: () => false } }),
     gameType: "challenge", currentChallenge: { rule: "switchup" },
@@ -78,7 +81,7 @@ function queuedCards() {
     key: "Enter", repeat, stopped: false, target: {},
     stopPropagation() { this.stopped = true; }, preventDefault() {},
   });
-  return { overlay, timers, classes,
+  return { overlay, timers, classes, focused,
     clickStamp() {
       const e = event();
       button.click(e);
@@ -108,4 +111,33 @@ test("Enter acknowledges the briefing without also spending the following notice
   assert.equal(cards.classes.has("leaving"), false);
   cards.enter(true);
   assert.equal(cards.classes.has("leaving"), false);
+});
+
+test("on a phone the start button's own tap opens the keyboard, and nothing does before it", () => {
+  const cards = queuedCards({ phone: true });
+  assert.deepEqual(cards.focused, [], "the briefing is still being read");
+  cards.clickStamp();
+  assert.equal(cards.focused.length, 1, "iOS only allows it inside the tap");
+  const desk = queuedCards();
+  desk.clickStamp();
+  assert.equal(desk.focused.length, 0, "a desktop line never lost the focus");
+  const wager = queuedCards({ phone: true, wager: true });
+  wager.clickStamp();
+  assert.equal(wager.focused.length, 0, "the stake is asked before the answer line");
+});
+
+test("a briefing still up refuses the answer line on a phone only", () => {
+  const src = app.match(/function briefingHoldsKeyboard\([^]*?\n}/)[0] + app.match(/function focusRoundInput\([^]*?\n}/)[0];
+  const focuses = (phone, up) => {
+    let n = 0;
+    const context = vm.createContext({
+      settingsPauseActive: false, settings: { openKeyboard: true }, phoneViewport: () => phone,
+      document: { querySelector: () => (up ? {} : null) }, input: { focus: () => { n++; } },
+    });
+    vm.runInContext(src + "\nfocusRoundInput(input);", context);
+    return n;
+  };
+  assert.equal(focuses(true, true), 0);
+  assert.equal(focuses(true, false), 1);
+  assert.equal(focuses(false, true), 1);
 });

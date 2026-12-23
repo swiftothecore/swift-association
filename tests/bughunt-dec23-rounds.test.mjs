@@ -25,6 +25,7 @@ function env(input, { phone = true, openKeyboard = false, extra = {} } = {}) {
     settings: { openKeyboard },
     settingsPauseActive: false,
     phoneViewport: () => phone,
+    briefingHoldsKeyboard: () => false,
     $: (id) => (id === "songInput" ? input : flash),
     setTimeout: () => 0,
     clearTimeout: () => {},

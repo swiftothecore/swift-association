@@ -858,8 +858,15 @@ let beadSwingHeld = false;
 function phoneViewport() {
   return !!(window.matchMedia && window.matchMedia("(max-width: 760px)").matches);
 }
+// A challenge's briefing waits for its own button, so on a phone nothing may focus the line under
+// it: that opens the keyboard over a card still being read. The button's tap focuses it instead.
+function briefingHoldsKeyboard() {
+  return phoneViewport()
+    && !!document.querySelector(".chall-curtain:not(.leaving):not(.swapping) .brief-go");
+}
 function focusRoundInput(input, preventScroll = false) {
   if (settingsPauseActive || !input || (phoneViewport() && settings.openKeyboard === false)) return;
+  if (briefingHoldsKeyboard()) return;
   if (!preventScroll) { input.focus(); return; }
   try { input.focus({ preventScroll: true }); } catch (_) { input.focus(); }
 }
@@ -27444,6 +27451,9 @@ function beginRoundClock() {
         ov.classList.add("swapping");
         scheduleCurtainTimer(showCard, 240);
       }
+      // iOS only opens the keyboard from inside a tap, so waiting for onDone would leave it shut
+      // with the clock running. The wager still has its stake to ask first, and focuses after it.
+      if (event && nextBtn && phoneViewport() && !wagerRuleActive()) focusRoundInput($("songInput"), true);
     };
     const nextBtn = ov.querySelector(".chall-curtain-next, .brief-go");
     if (nextBtn) {
@@ -28679,7 +28689,9 @@ function advanceRound(options = {}) {
   $("rejectFlash").classList.remove("show");
   hideDropdown();
   renderVerseMeter("");                 // reset the live verse gauge for the new round
-  focusRoundInput(input, roundClockPending);
+  // Every challenge opens on its briefing, which is not mounted yet for focusRoundInput to see.
+  const briefingNext = round === 1 && gameType === "challenge" && !!currentChallenge;
+  if (!(briefingNext && phoneViewport())) focusRoundInput(input, roundClockPending);
 
   resetTension();
   if (roundClockPending) showTimerFull();

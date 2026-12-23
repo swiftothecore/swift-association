@@ -134,7 +134,7 @@ test('asking for a hint leaves the phone keyboard shut for a player who turned i
   const body = between('  $("hintBtn").addEventListener("click", () => {', '\n  $("flagBtn")');
   const press = (openKeyboard) => {
     let tap = null, focused = 0;
-    const env = { settingsPauseActive: false, settings: { openKeyboard }, phoneViewport: () => true };
+    const env = { settingsPauseActive: false, settings: { openKeyboard }, phoneViewport: () => true, briefingHoldsKeyboard: () => false };
     const { focusRoundInput } = lift(APP, 'focusRoundInput', env);
     new Function('$', 'useHint', 'input', 'focusRoundInput', body)(
       () => ({ addEventListener: (_, fn) => { tap = fn; } }), () => {}, { focus: () => { focused++; } }, focusRoundInput);
