@@ -52,7 +52,7 @@ test("Deep Cut counts one song twice, and never the unreleased shelf", () => {
 test("the censor takes the words a radio edit would and leaves the mild ones", () => {
   const on = (t) => censorText(t, true);
   assert.equal(on("cock tits hoes thottie retarded"), "c**k t**s h**s t*****e r******d");
-  for (const t of ["cocky", "cockpit", "peacock", "shoes", "dumbass", "badass", "damn", "hell", "titled", "tit for tat"]) assert.equal(on(t), t);
+  for (const t of ["ready to cock back (ratchet)", "What chick you know got cock, Glocks back?", "cocky", "cockpit", "peacock", "shoes", "dumbass", "badass", "damn", "hell", "titled", "tit for tat"]) assert.equal(on(t), t);
   assert.equal(censorText("cock", false), "cock", "only with the setting on");
 });
 

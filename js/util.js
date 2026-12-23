@@ -398,13 +398,14 @@ export function dailySeed(dateStr) {
 //                "censor explicit words" setting).
 // Mild words ("damn", "hell", and "ass" with "dumbass" and "badass" beside it) are deliberately
 // left alone: "damn" is also a valid prompt word, and masking them would over-censor common,
-// non-explicit lines. A radio edit is the yardstick, and it leaves those in.
+// non-explicit lines. A radio edit is the yardstick, and it leaves those in. Cocking a gun is not
+// swearing either ("ready to cock back", "got cock, Glocks back").
 const SLUR_RE  = /\bnigg(?:a|er)s?\b/gi;
 // Each stem is bounded so we don't bleed into innocent words (e.g. "country" never
 // matches "cunt", "Dickinson" never matches "dick"). \w* tails catch inflections
 // (fucking, shitty, bitches) without enumerating every form. A compound has to name its front
 // half, or the same boundary lets the whole word through (the guests sing bullshit and apeshit).
-const SWEAR_RE = /\b(?:(?:moth(?:er|a))?fuck\w*|(?:bull|ape|bat|dip|dog|horse)?shit\w*|bitch\w*|slut\w*|piss\w*|dick(?:s|head|heads)?|whore\w*|cunt\w*|asshole\w*|prick(?:s)?|bastard\w*|pussy\w*|goddam(?:n\w*|mit)|cocks?|tits|titt(?:y|ies)|hoes?|thot(?:s|t\w*)?|retard(?:s|ed)?)\b/gi;
+const SWEAR_RE = /\b(?:(?:moth(?:er|a))?fuck\w*|(?:bull|ape|bat|dip|dog|horse)?shit\w*|bitch\w*|slut\w*|piss\w*|dick(?:s|head|heads)?|whore\w*|cunt\w*|asshole\w*|prick(?:s)?|bastard\w*|pussy\w*|goddam(?:n\w*|mit)|cocks?(?!\W+(?:\w+\W+)?back\b)|tits|titt(?:y|ies)|hoes?|thot(?:s|t\w*)?|retard(?:s|ed)?)\b/gi;
 
 // Keep the first and last letter, star the middle: fuck → f**k, shit → s**t,
 // nigga → n***a. Trailing non-letters (an apostrophe in "fuckin'") aren't matched
