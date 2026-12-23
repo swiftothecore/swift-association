@@ -17275,6 +17275,8 @@
   .bc-x path { stroke: #b07d22; stroke-width: 1.7; stroke-linecap: round; }
   :root[data-theme="dark"] .bc-x path { stroke: #e2b955; }
   .bc-btn { position: relative; width: 108px; height: 34px; display: flex; align-items: center; justify-content: center; }
+  /* A button to scale, so its words keep to it: grown by large text they ran under the stitches. */
+  .bc-btn { --text-size-adjust: 0px; }
   .bc-btn .play-cta { flex: none; width: 214px; white-space: nowrap; margin: 0; transform: scale(.5) rotate(-.6deg); pointer-events: none; animation: none !important; }
   .bc-btn .play-cta .cta-mark--pencil { animation: none; }
   .bc-cell:not(.empty):hover .bc-btn { transform: translateY(-2px); }

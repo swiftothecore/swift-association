@@ -32,3 +32,11 @@ test("a phone's section column holds the word Breakdown at every text size", () 
   assert.ok(+base >= 51.6, `standard ${base}`);
   assert.ok(+base + 2 * step >= 59, `large ${+base + 2 * step}`);
 });
+
+// The layout below was measured in the browser; these pin the rule each measurement led to.
+const css = read("styles.css");
+
+test("the buttons sewn onto the finishes card keep their words clear of the stitches", () => {
+  // Drawn at half scale in a fixed 214px, so the words may not grow with the page's text.
+  assert.match(css, /\.bc-btn \{ --text-size-adjust: 0px; \}/);
+});
