@@ -80,3 +80,33 @@ test("coming back to a verdict on a phone leaves it scrolled where it was being 
   }).liftRunPause();
   assert.deepEqual(asked, [{ preventScroll: true }]);
 });
+
+// A phone that kills the tab on the last verdict runs nothing on the way out, so all that is left of
+// the Daily is the settled record its last answer wrote.
+test("a Daily answered to the last page keeps past midnight, and is filed when the notebook opens", async () => {
+  const values = new Map();
+  globalThis.localStorage = {
+    get length() { return values.size; }, key: (i) => [...values.keys()][i] ?? null,
+    getItem: (k) => values.get(k) ?? null, setItem: (k, v) => values.set(k, String(v)), removeItem: (k) => values.delete(k),
+  };
+  const store = await import("../js/storage.js");
+  const pages = Array(13).fill(true);
+  store.saveDailyProgress("2026-12-21", { round: 6, roundResults: pages.slice(0, 6) });
+  store.saveDailyProgress("2026-12-22", { settled: true, round: 13, roundResults: pages });
+  store.loadDailyProgress("2026-12-23");                       // the next morning's ticket is drawn
+  assert.equal(store.loadDailyProgress("2026-12-21"), null);   // a part-played day is still swept
+  assert.equal(store.leftDailyDay?.(), "2026-12-22");
+
+  const filed = [];
+  let held = false;
+  const env = { ...store, TAB_ID: "me", dailyRunHeldByOther: () => held, startDaily: (day) => filed.push(day) };
+  const open = () => lift(APP, "finishLeftDaily", env).finishLeftDaily();
+  held = true;
+  assert.equal(open(), false);       // another tab is still showing that verdict
+  held = false;
+  assert.equal(open(), true);
+  assert.deepEqual(filed, ["2026-12-22"]);
+  store.saveDailyResult("2026-12-22", { score: 13 });
+  assert.equal(open(), false);       // filed already: the leftover record goes, and nothing is run twice
+  assert.equal(store.leftDailyDay(), null);
+});

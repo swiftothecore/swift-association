@@ -1554,7 +1554,8 @@ export function clearDailyResult(dateStr) {
 // instead of silently restarting. Cleared the moment the run is completed.
 // Key: swiftSongAssociation.dailyProgress.YYYY-MM-DD
 // Only the current day's snapshot can ever be resumed. Sweep older snapshots whenever a
-// daily is opened or saved so abandoned runs do not accumulate forever.
+// daily is opened or saved so abandoned runs do not accumulate forever. A `settled` one is not
+// abandoned: every page is answered and only its results are owed, so it waits for leftDailyDay.
 // What an abandoned day found goes into the lifetime tally on its way out, as any run left part-way
 // does (foldRunProgress in app.js, which leaves the Daily alone because it can be picked up again).
 // This is the moment it no longer can. A day still claimed is left be, however old the claim: a
@@ -1563,7 +1564,7 @@ export function clearDailyResult(dateStr) {
 function pruneDailyProgress(keepDateStr) {
   const keepKey = keepDateStr ? DAILY_PROGRESS_KEY + "." + keepDateStr : null;
   for (const k of appKeys()) {
-    if ((k === DAILY_PROGRESS_KEY || k.startsWith(DAILY_PROGRESS_KEY + ".")) && (!keepKey || k < keepKey)) {
+    if ((k === DAILY_PROGRESS_KEY || k.startsWith(DAILY_PROGRESS_KEY + ".")) && (!keepKey || k < keepKey) && !settledDaily(k)) {
       const day = k.slice(DAILY_PROGRESS_KEY.length + 1);
       if (day && readDailyOwner()?.date === day) continue;
       let left = null;
@@ -1577,6 +1578,17 @@ function pruneDailyProgress(keepDateStr) {
       recordGameTally(pages);
     }
   }
+}
+function settledDaily(key) {
+  try { return JSON.parse(localStorage.getItem(key)).settled === true; } catch (e) { return false; }
+}
+// The oldest day whose Daily was answered to the last page and never got its results, or null. The
+// record is dropped as the results are filed, so one still here belongs to a tab the browser killed.
+export function leftDailyDay() {
+  try {
+    const key = appKeys().filter((k) => k.startsWith(DAILY_PROGRESS_KEY + ".") && settledDaily(k)).sort()[0];
+    return key ? key.slice(DAILY_PROGRESS_KEY.length + 1) : null;
+  } catch (e) { return null; }
 }
 export function loadDailyProgress(dateStr) {
   try {

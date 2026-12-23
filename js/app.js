@@ -150,7 +150,7 @@ import {
   loadDeskPrint, saveDeskPrint, resetDeskPrint,
   loadMode,
   loadDailyResult, saveDailyResult, clearDailyResult, dailyTotals, dailyPlayedDates,
-  loadDailyProgress, saveDailyProgress, clearDailyProgress, dailyProgressCount,
+  loadDailyProgress, saveDailyProgress, clearDailyProgress, dailyProgressCount, leftDailyDay,
   claimDailyRun, releaseDailyRun, readDailyOwner, dailyRunHeldByOther,
   bumpDailyStreak, effectiveDailyStreak, saveDailyStreak, loadDailyStreak, recentDailyAlbums, yesterdayOf,
   markTypePlayed, loadTypesPlayed, shelfTypesPlayed,
@@ -22541,8 +22541,7 @@ function dailyMode(dateStr) {
 // Daily challenge: the same seeded 13 words + eras for everyone on a given date,
 // one play per day. Always Normal settings but for the clock (see dailyMode). If you've already played today, jump
 // straight to your saved result instead of replaying.
-function startDaily() {
-  const dateStr = todayKey();
+function startDaily(dateStr = todayKey()) {
   const existing = loadDailyResult(dateStr);
   if (existing) { showDailyResult(existing, dateStr); return; }
   // One tab at a time. A second tab is turned away rather than allowed to play a run whose
@@ -22595,7 +22594,7 @@ function startDaily() {
   }
   // A settled page 13 has no page left to replay. Finish its ordinary Daily fold from the
   // saved accumulators; endGame's saved-result guard makes this safe if another path won first.
-  if (settled) { endGame(); return; }
+  if (settled) { updateTagline(); endGame(); return; }
   startDailyOwnerBeat(dateStr);   // hold the day for as long as this run is live
   applyInputHints();
   updateTagline();
@@ -22606,6 +22605,19 @@ function startDaily() {
   // page); a fresh run goes through nextRound's round-0 instant path.
   if (resuming) { advanceRound(); beginRoundClock(); }
   else nextRound();
+}
+
+/* A phone can kill a tab in the background without a word to it, so a Daily left on its last verdict
+   was never filed: the ticket offered it as not played, and the next morning it was gone, with the
+   streak. Its answers are all in the record, so the notebook files it as it next opens and shows
+   its results, whatever day that is. A tab still showing that verdict holds the day, and keeps it. */
+function finishLeftDaily() {
+  const day = leftDailyDay();
+  if (!day) return false;
+  if (loadDailyResult(day)) { clearDailyProgress(day); return false; }
+  if (dailyRunHeldByOther(day, TAB_ID)) return false;
+  startDaily(day);
+  return true;
 }
 
 // A Challenge run: a fixed-13 game with a rule modifier, sandboxed like daily (no
@@ -43676,7 +43688,7 @@ async function init() {
     else if (gameType === "custom") startCustom();
     else startGame();
   });
-  $("dailyBtn").addEventListener("click", startDaily);
+  $("dailyBtn").addEventListener("click", () => startDaily());
   $("firstDeskOff").addEventListener("click", endFirstDesk);
   $("statsBtn").addEventListener("click", () => { statsBackTarget = "start"; statsCalendarMonth = null; statsBleedSeq++; routeTo("stats", "start"); renderStats(null); flipAwayToScreen("stats"); });
   $("resultsStatsBtn").addEventListener("click", () => { statsBackTarget = "results"; noteDoor("stats", "results"); statsCalendarMonth = null; statsBleedSeq++; routeTo("stats", "results"); renderStats(score); flipAwayToScreen("stats"); });
@@ -44134,7 +44146,7 @@ async function init() {
     if (startedFromWord) welcomeSkipped = true;
     revealNotebook(startedFromWord ? null : () => {
       if (openBootRoute()) { welcomeSkipped = true; applyFirstDesk(); renderModePicker(); }
-      else maybeRunFirstRun();
+      else if (!finishLeftDaily()) maybeRunFirstRun();
     });
   } catch (err) {
     showLoadError(err);
