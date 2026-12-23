@@ -15872,6 +15872,18 @@
      card's own padding (--sb-in), so its word and its count stand exactly under the ones in the
      rows. Narrower and centred, it lined up with nothing on the page and read as off to one side. */
   .sb-tabs { margin-bottom: 16px; }
+  /* Each tab has an ink of its own, blended across the tab the way the front page's modes are:
+     leaf into teal for the songs (the book in the page's own mark), sky into violet for the words.
+     --own is the solid pen, for the edge, the shelf and the tab standing behind. */
+  .sb-tabs [data-sb-tab="songs"] { --own: #4c8264; --own-grad: linear-gradient(118deg, rgba(150,190,105,0.50) 5%, rgba(62,146,134,0.44) 100%); }
+  .sb-tabs [data-sb-tab="words"] { --own: #6460ae; --own-grad: linear-gradient(118deg, rgba(118,178,226,0.50) 5%, rgba(142,104,196,0.44) 100%); }
+  .sb-tabs:has([data-sb-tab="songs"].active) { --tab-edge: color-mix(in srgb, #4c8264 58%, var(--paper)); }
+  .sb-tabs:has([data-sb-tab="words"].active) { --tab-edge: color-mix(in srgb, #6460ae 58%, var(--paper)); }
+  .sb-tabs > .mode-tab.active { background: var(--tab-grain), var(--own-grad); background-origin: border-box; }
+  .sb-tabs > .mode-tab:not(.active) {
+    border-color: color-mix(in srgb, var(--own) 34%, var(--paper)) color-mix(in srgb, var(--own) 34%, var(--paper)) transparent;
+    background: color-mix(in srgb, var(--own) 9%, transparent) padding-box;
+  }
   .sb-words-sum { margin: 0 0 10px; font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); color: var(--ink-soft); }
   .sb-words-sum b { color: var(--ink); }
   .sb-letters { display: grid; grid-template-columns: repeat(26, minmax(0, 1fr)); margin-bottom: 12px; }
