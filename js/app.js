@@ -75,7 +75,7 @@ import {
   RANDOM_CATEGORIES, RANDOM_UNPLAYED_WEIGHT, RANDOM_GOAL_WEIGHT,
   STREAK_FLOOR, STREAK_CAP, STREAK_SALT, STREAK_TIERS,
   STREAK_THROW, STREAK_DROP, STREAK_SPIN, STREAK_MS, STREAK_SIZE, STREAK_CONE,
-  ACH_KEY, SETTINGS_KEY, RECORDS_KEY, DAILY_KEY, DAILY_OWNER_KEY, DAILY_OWNER_BEAT_MS,
+  ACH_KEY, SETTINGS_KEY, RECORDS_KEY, HISTORY_KEY, TAKES_KEY, METRICS_KEY, CHALLENGES_KEY, RUTHLESS_KEY, TRACKS_KEY, DAILY_KEY, DAILY_OWNER_KEY, DAILY_OWNER_BEAT_MS,
   DESK_PROPS, DESK_PRESET_HIDDEN, WORD_SONGS_KEY,
 } from "./config.js";
 import { SONG_PENS } from "./pens.js";
@@ -8406,6 +8406,19 @@ function renderRecordsPage(keepShown = 0) {
     });
     window.addEventListener("resize", () => { if (screens.records.classList.contains("active")) placeBestNotes(); });
   }
+}
+// A run finished in another tab puts a take on top of the log this page was written from. Left as
+// it was, the page went on showing the old bests, and "next sheet", which counts its place from the
+// newest take, wrote the last one on the page a second time. A run saves several things as it ends,
+// so the redraw waits for the last of them.
+const RECORDS_DRAWN_FROM = [HISTORY_KEY, TAKES_KEY, RECORDS_KEY, DAILY_KEY, METRICS_KEY, CHALLENGES_KEY, RUTHLESS_KEY, TRACKS_KEY];
+let _recElsewhere = null;
+function recordsChangedElsewhere(key) {
+  if (key && !RECORDS_DRAWN_FROM.some((k) => key === k || key.startsWith(k + "."))) return;
+  clearTimeout(_recElsewhere);
+  _recElsewhere = setTimeout(() => {
+    if (screens.records.classList.contains("active")) renderRecordsPage(takesShown);
+  }, 80);
 }
 // The lead sheet is written twice (leadSheetHTML) and only one copy is laid out, so a bar is
 // always found by asking which copy is on the page.
@@ -43337,6 +43350,7 @@ async function init() {
     renderDailyButtonState();
     refreshStartBoard();
   });
+  window.addEventListener("storage", (e) => recordsChangedElsewhere(e.key));
   // One press shuts one thing. It is marked as spent, or the listener that holds a verdict's countdown
   // (registered after this one, so it finds the modal already closed) held the page as well.
   document.addEventListener("keydown", (e) => {

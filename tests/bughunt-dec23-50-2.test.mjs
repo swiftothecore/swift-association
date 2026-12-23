@@ -106,3 +106,19 @@ test("a sticker sheet with every sticker stuck down does not promise a nudge for
     assert.match(what({ stickerHints, stickersLeft: [boots] }), /every shape still on the sheet/);
   }
 });
+
+test("an open Records page is written again when another tab finishes a run", () => {
+  const drawn = [], timers = new Map(); let id = 0, active = true;
+  const env = { RECORDS_DRAWN_FROM: ["s.history", "s.takes", "s.records", "s.daily"], _recElsewhere: null, takesShown: 40,
+    setTimeout: (fn) => { timers.set(++id, fn); return id; }, clearTimeout: (n) => timers.delete(n),
+    screens: { records: { classList: { contains: () => active } } }, renderRecordsPage: (n) => drawn.push(n) };
+  const { recordsChangedElsewhere } = lift(APP, "recordsChangedElsewhere", env);
+  const settle = () => { for (const [n, fn] of [...timers]) { timers.delete(n); fn(); } };
+  for (const key of ["s.history", "s.takes", "s.records.easy", "s.settings", "s.dailyOwner"]) recordsChangedElsewhere(key);
+  settle();
+  assert.deepEqual(drawn, [40], "once for the whole run, keeping the sheets already on the page");
+  recordsChangedElsewhere("s.settings"); recordsChangedElsewhere("s.dailyOwner"); settle();
+  assert.equal(drawn.length, 1, "nothing the page is not written from");
+  active = false; recordsChangedElsewhere("s.history"); settle();
+  assert.equal(drawn.length, 1, "nor while it is not the page that is up");
+});
