@@ -18118,9 +18118,11 @@ function installSigns(doc, grouped) {
 let signsTurned = false;   // the page's second row is face up
 
 // One row of pictures, as a strip of marks. Read out by name, since a row is a sentence.
+function signsSaid(row) {
+  return "Pictures: " + row.ids.map((i) => signsData.names[i] || "a picture").join(", ");
+}
 function signsRowHTML(row, id) {
-  const said = row.ids.map((i) => signsData.names[i] || "a picture").join(", ");
-  return `<div class="bg-sign-row" id="${id}" role="img" aria-label="Pictures: ${escapeHtml(said)}">` +
+  return `<div class="bg-sign-row" id="${id}" role="img" aria-label="${escapeHtml(signsSaid(row))}">` +
     row.ids.map((i) => `<span class="bg-sign">${signMark(signsData.marks[i] || "")}</span>`).join("") + `</div>`;
 }
 
@@ -18163,6 +18165,8 @@ function turnSignsOver({ quiet = false, reveal = false } = {}) {
   if (!reveal) {
     if (signsTurned) return;
     signsTurned = true;
+    // The row that was just paid for is read out: the keyboard goes to the writing line, not to the card.
+    $("bonusSr").textContent = `${signsSaid(bonusPuzzle.second)}.`;
   }
   const card = $("bonusSignTurn");
   const worth = $("bonusWorth");

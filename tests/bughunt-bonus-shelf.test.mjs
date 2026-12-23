@@ -177,8 +177,8 @@ test('a So Many Signs card turned over makes its sound with motion reduced', () 
   const card = fakeEl();
   const stubs = {
     bonusPuzzle: { second: { kind: 'T', ids: [] } }, signsTurned: false, bonusLocked: false,
-    $: (id) => (id === 'bonusSignTurn' ? card : null), document: { createElement: () => fakeEl() },
-    signsRowHTML: () => '', prefersReducedMotion: () => true, motionReduced: () => true, pageTurnAnimated: () => true,
+    $: (id) => (id === 'bonusSignTurn' ? card : id === 'bonusSr' ? fakeEl() : null), document: { createElement: () => fakeEl() },
+    signsRowHTML: () => '', signsSaid: () => '', prefersReducedMotion: () => true, motionReduced: () => true, pageTurnAnimated: () => true,
     playSound: (s) => sounds.push(s),
   };
   const { turnSignsOver } = load(['turnSignsOver'], stubs);

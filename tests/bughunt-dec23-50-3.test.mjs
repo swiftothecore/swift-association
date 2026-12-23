@@ -128,3 +128,14 @@ test('a track written in is said, with the number of the next one', () => {
   lift(APP, ['submitTrack', 'skipToNextBlank'], env).submitTrack();
   assert.equal(sr.textContent, 'State Of Grace, written in. Track 2 next.');
 });
+
+test('the second row of a So Many Signs page is read out when it is turned over', () => {
+  const sr = { textContent: '' };
+  const env = { bonusLocked: false, signsTurned: false, bonusPuzzle: { second: { kind: 'T', ids: [0, 1] } },
+    signsData: { names: ['rain cloud', 'kiss print'], marks: ['', ''] },
+    $: (id) => (id === 'bonusSr' ? sr : null) };
+  let fns;
+  try { fns = lift(APP, ['turnSignsOver', 'signsSaid'], env); } catch { fns = lift(APP, 'turnSignsOver', env); }
+  fns.turnSignsOver();
+  assert.equal(sr.textContent, 'Pictures: rain cloud, kiss print.');
+});
