@@ -5231,7 +5231,7 @@ export const ACHIEVEMENTS = [
   { id: "submit-lwymmd-for-grave", name: "Here Lies Your Answer Streak", desc: "Answer “Look What You Made Me Do” when the word is “grave”", secret: true, icon: "headstone" },
   { id: "submit-wrong-song-from-same-titled-albums-record", name: "Burning Red (With Anger)", desc: "Miss a word that titles a song with another song off that song's album", secret: true, icon: "burningsleeve" },
   /* ---- Skills & Mastery ---- */
-  { id: "unlock-mastery", name: "Bigger Than The Whole Sky", desc: "Press the wax and unlock Mastery", tier: 2, secret: false, icon: "waxpress" },
+  { id: "unlock-mastery", name: "Bigger Than The Whole Sky", desc: "Earn 40 skill levels and unlock Mastery", tier: 2, secret: false, icon: "waxpress" },
   { id: "reach-level-10-one-skill",        name: "Superstar",        desc: `Take a single skill all the way to level ${SKILL_MAX_LEVEL}`, tier: 2, secret: false, icon: "rosette" },
   { id: "wear-prestige-title", name: "Call It What You Want", desc: "Wear a prestige title on your signature", tier: 2, secret: false, icon: "nametag" },
   /* The two rungs above Superstar. MASTERY_GATE lets you through on a SUM, so it can be cleared

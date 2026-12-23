@@ -48,3 +48,11 @@ test('an encore opened with the sound on can finish with the sound on', () => {
     assert.deepEqual(earned, stuck);
   }
 });
+
+test('the Mastery charm says how Mastery is really unlocked', async () => {
+  const { ACHIEVEMENTS, MASTERY_GATE } = await import('../js/config.js');
+  const { desc } = ACHIEVEMENTS.find((a) => a.id === 'unlock-mastery');
+  // The wax seal it used to name left the page when the passport came in.
+  assert.doesNotMatch(desc, /wax/i);
+  assert.ok(desc.includes(`${MASTERY_GATE} skill levels`), desc);
+});
