@@ -107,6 +107,7 @@ import { buildLyricReveal, revealSections } from "./lyric-reveal.mjs";
 import { verdictMark } from "./verdictmark.js";
 import { songWave } from "./songwave.js";
 import { countDots, tipOutCountDots, catalogueDots } from "./countdots.js";
+import { scarfSVG, scarfStitch, scarfKey } from "./scarf.js";
 import { handFrom } from "./penfill.js";
 import * as F13 from "./form13.js";
 import { postmarkSVG, postmarkDate } from "./postmark.js";
@@ -6084,8 +6085,7 @@ function wireSongbookTabs() {
 /* One word's card. A song is counted once whichever version answered it, and always by the
    lenient match, so a card never shrinks when "match word variants" is switched off. An unreleased
    song keeps its line but stays out of the count, as it does on the page. */
-function sbWordEntry(word, counts) {
-  const byTitle = new Map(allSongs.map((s) => [s.title, s]));
+function sbWordEntry(word, counts, byTitle = new Map(allSongs.map((s) => [s.title, s]))) {
   const used = new Map();
   for (const [title, n] of Object.entries(counts)) {
     const song = byTitle.get(title);
@@ -6097,7 +6097,14 @@ function sbWordEntry(word, counts) {
   const list = [...used.values()].sort((a, b) => b.n - a.n || a.song.title.localeCompare(b.song.title));
   return { word, list, total: singers.size, got: [...used.keys()].filter((k) => singers.has(k)).length };
 }
-function sbWordCount({ got, total }) {
+function sbWordShare({ got, total }) {
+  return total ? got / total : 0;
+}
+// A word's count, and the stitch it is in the scarf.
+function sbWordCount(entry) {
+  return `<span class="sb-word-n">${sbWordFound(entry)}</span>${scarfStitch(sbWordShare(entry))}`;
+}
+function sbWordFound({ got, total }) {
   return total && got === total ? `<b>all ${total}</b> found` : `<b>${got}</b> of ${total} song${total === 1 ? "" : "s"}`;
 }
 // Pencil strokes in fives, one for each time the song has answered the word. Past fifteen it is a number.
@@ -6123,11 +6130,26 @@ function sbCardHTML(entry) {
       `${sbTally(n, word + song.title)}</li>`;
   }).join("");
   return `<article class="sb-card">
-      <h3><button type="button" class="sb-card-head" data-sb-word="${escapeHtml(word)}" aria-expanded="true"><span class="sb-word">${escapeHtml(word)}</span><span class="sb-word-n">${sbWordCount(entry)}</span></button></h3>
+      <h3><button type="button" class="sb-card-head" data-sb-word="${escapeHtml(word)}" aria-expanded="true"><span class="sb-word">${escapeHtml(word)}</span><span class="sb-word-end">${sbWordCount(entry)}</span></button></h3>
       <ul>${lines}</ul>
       ${rest > 0 ? `<button type="button" class="sb-card-more" id="sbCardMore">show ${rest} more</button>` : ""}
       ${left > 0 ? `<p class="sb-card-left">${left} more song${left === 1 ? " sings" : "s sing"} it</p>` : ""}
     </article>`;
+}
+// Knitted at the width it is shown at, there and then, so a redraw never leaves a gap for the page
+// to jump over, and again if the page changes width.
+let sbScarfWatch = null;
+function knitScarf(shares) {
+  const box = $("sbScarf");
+  sbScarfWatch?.disconnect();
+  let laidAt = 0;
+  const knit = () => {
+    const w = box.clientWidth;
+    if (w > 0 && w !== laidAt) { laidAt = w; box.innerHTML = scarfSVG(shares, w); }
+  };
+  knit();
+  sbScarfWatch = new ResizeObserver(knit);
+  sbScarfWatch.observe(box);
 }
 function renderSongbookWords() {
   const body = $("songbookBody"), record = loadWordSongs();
@@ -6136,23 +6158,38 @@ function renderSongbookWords() {
   // The lifetime tally is older than this record, so a long-kept notebook has words it cannot file.
   const tally = loadSongTally().words || {};
   const unfiled = playableWords.some((w) => tally[w] && !record[w]);
-  let html = songbookTabs();
+  const byTitle = new Map(allSongs.map((s) => [s.title, s]));
+  const entries = new Map(words.map((w) => [w, sbWordEntry(w, record[w], byTitle)]));
+  // Every word there is, for the scarf. One filed only by an unreleased song has found none of its
+  // released ones, but it is filed, so it still gets the palest stitch rather than a blank.
+  const shares = playableWords.map((w) => entries.has(w) ? Math.max(0.0001, sbWordShare(entries.get(w))) : 0);
+  const finished = (list) => list.filter((w) => sbWordShare(entries.get(w)) >= 1).length;
+  const done = finished(words);
+  let html = songbookTabs() + `<div class="sb-scarf">
+      <div class="sb-scarf-head"><div class="cat-meter-num"><b>${fmtN(words.length)}</b> / ${fmtN(playableWords.length)} words</div>${done ? `<span>${fmtN(done)} finished</span>` : ""}</div>
+      <div id="sbScarf"></div>${words.length ? scarfKey() : ""}
+    </div>`;
   if (!words.length) {
     html += `<p class="stp-empty">No words yet. Get a page right to file its word with the line that sings it.</p>`;
   } else {
     const first = (w) => w[0].toUpperCase(), has = new Set(words.map(first)), lettered = words.length >= SB_LETTERS_FROM;
     if (!has.has(sbLetter)) sbLetter = first(words[0]);
-    html += `<p class="sb-words-sum"><b>${fmtN(words.length)}</b> of ${fmtN(playableWords.length)} words filed</p>`;
+    const here = lettered ? words.filter((w) => first(w) === sbLetter) : words;
     if (lettered) html += `<div class="sb-letters" role="group" aria-label="Words by first letter">${[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].map((c) =>
       `<button type="button" data-sb-letter="${c}" aria-pressed="${c === sbLetter}"${has.has(c) ? "" : " disabled"}><span>${c}</span></button>`).join("")}</div>`;
-    html += `<div class="sb-words">${words.filter((w) => !lettered || first(w) === sbLetter).map((w) => {
-      const entry = sbWordEntry(w, record[w]);
+    if (lettered) {
+      const all = playableWords.filter((w) => first(w) === sbLetter).length, whole = finished(here);
+      html += `<h3 class="sb-letter-head"><b>${sbLetter}</b><span><i>${here.length}</i> of ${all} word${all === 1 ? "" : "s"} filed${whole ? `, <i>${whole}</i> finished` : ""}</span></h3>`;
+    }
+    html += `<div class="sb-words">${here.map((w) => {
+      const entry = entries.get(w);
       return w === sbWord ? sbCardHTML(entry)
-        : `<button type="button" class="sb-word-row" data-sb-word="${escapeHtml(w)}" aria-expanded="false"><span class="sb-word">${escapeHtml(w)}</span><span class="sb-word-n">${sbWordCount(entry)}</span></button>`;
+        : `<button type="button" class="sb-word-row" data-sb-word="${escapeHtml(w)}" aria-expanded="false"><span class="sb-word">${escapeHtml(w)}</span><span class="sb-word-end">${sbWordCount(entry)}</span></button>`;
     }).join("")}</div>`;
   }
   if (unfiled) html += `<p class="sb-words-note">Words you got right before 20 December 2026 are filed the next time you answer them.</p>`;
   body.innerHTML = html;
+  knitScarf(shares);
   wireSongbookTabs();
   const same = (key, value) => [...body.querySelectorAll(`[data-${key}]`)].find((b) => b.getAttribute(`data-${key}`) === value);
   const redraw = (button, find) => {
@@ -40434,6 +40471,19 @@ function buildDevApi() {
         if (!word) return all;
         const key = Object.keys(all).find((k) => k.toLowerCase() === String(word).toLowerCase());
         return key ? all[key] : {};
+      },
+      // Knit the Songbook's scarf: file this share of the words, each with a few of its songs (or
+      // every song, `whole`), replacing the word record. tally.file(0) empties it.
+      file: (share = 0.3, whole = false) => {
+        const all = {};
+        for (const w of playableWords) {
+          if (Math.random() >= share) continue;
+          const songs = shuffle(songsContainingWord(w, false).slice()), n = whole ? songs.length : 1 + Math.floor(Math.random() ** 2 * songs.length);
+          all[w] = Object.fromEntries(songs.slice(0, n).map((x) => [x.title, 1 + Math.floor(Math.random() ** 2 * 6)]));
+        }
+        localStorage.setItem(WORD_SONGS_KEY, JSON.stringify(all));
+        if (screens.songbook.classList.contains("active")) renderSongbook();
+        return { filed: Object.keys(all).length, of: playableWords.length };
       },
       nemesis: () => {
         const t = loadSongTally();

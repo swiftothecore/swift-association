@@ -104,6 +104,7 @@ const ASSETS = [
   "js/songwave.js",
   // The dots after a missed page's "twenty-one songs do" (pure; imported at load).
   "js/countdots.js",
+  "js/scarf.js",
   // The handwriting's per-letter left sidebearings (imported at load; see js/inkedge.js).
   "js/inkedge.js",
   // Bonus-game puzzle builders (pure; see js/bonus.js).

@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { lift } from "./helpers/lift.mjs";
 import { mulberry32, fnv1a, escapeHtml } from "../js/util.js";
+import { scarfStitch } from "../js/scarf.js";
 import { wordRegex, extractLineWithWord, highlightWord } from "../js/match.js";
 
 const song = (title, lyrics, extra = {}) => ({ title, lyrics, ...extra });
@@ -12,11 +13,11 @@ function card(over = {}) {
   const demo = song("Demo", "gold on tape", { _unreleased: true });
   const allSongs = [daylight, dress, live, song("Hidden Answer", "all that gold"), demo];
   const env = {
-    allSongs, Map, Set, Object, Math, mulberry32, fnv1a, escapeHtml, wordRegex, extractLineWithWord, highlightWord,
+    allSongs, Map, Set, Object, Math, mulberry32, fnv1a, escapeHtml, wordRegex, extractLineWithWord, highlightWord, scarfStitch,
     censor: String, fmtN: String, SB_LINES: 6, sbWordAll: false,
     songsContainingWord: () => allSongs.filter((s) => !s._unreleased), ...over,
   };
-  lift("../../js/app.js", ["sbWordEntry", "sbWordCount", "sbTally", "sbCardHTML"], env);
+  lift("../../js/app.js", ["sbWordEntry", "sbWordShare", "sbWordCount", "sbWordFound", "sbTally", "sbCardHTML"], env);
   return env;
 }
 
