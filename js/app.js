@@ -36601,7 +36601,8 @@ function liftRunPause() {
   dropRunPause();
   if ($("settingsModal").classList.contains("open")) $("settingsCloseBtn").focus();
   else if (liveRunScreen() === screens.game) {
-    if (roundLocked) ($("continueBtn") || $("skipBtn"))?.focus();
+    // The verdict may have been read part way down, and the button is up under its heading.
+    if (roundLocked) ($("continueBtn") || $("skipBtn"))?.focus({ preventScroll: true });
     else focusRoundInput($("songInput"));
   } else if (liveRunScreen()) focusBonusRoundInput();
 }

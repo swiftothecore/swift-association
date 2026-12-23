@@ -69,3 +69,14 @@ test("with the focus on the paper, Enter hands in the title that is written and 
   assert.equal(press({ key: " " }), "");            // and a space scrolls the page, as it does anywhere
   assert.equal(press({ key: "c" }), "focus");       // and a letter still only brings the line back
 });
+
+test("coming back to a verdict on a phone leaves it scrolled where it was being read", () => {
+  const asked = [];
+  const game = {}, next = { focus: (opts) => asked.push(opts) };
+  lift(APP, "liftRunPause", {
+    roundLocked: true, screens: { game }, liveRunScreen: () => game,
+    reclaimDailyOnReturn() {}, dropRunPause() {},
+    $: (id) => (id === "settingsModal" ? { classList: { contains: () => false } } : id === "continueBtn" ? next : null),
+  }).liftRunPause();
+  assert.deepEqual(asked, [{ preventScroll: true }]);
+});
