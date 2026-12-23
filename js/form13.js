@@ -168,14 +168,18 @@ export function watch(sec, seed) {
   return `<svg viewBox="0 0 ${WVB.w} ${WVB.h}" aria-hidden="true">${print}${wedgePen}${hub}${handPen}</svg>`;
 }
 /* The seconds a pointer at (x, y) means on the watch. A hand dragged past the top stays at 60
-   rather than wrapping round to no clock, and one dragged back past the top stays at 0. */
-export function watchSecondsAt(el, clientX, clientY, cur) {
+   rather than wrapping round to no clock, and one dragged back past the top stays at 0. `press`
+   is a stroke's first touch, which may be anywhere: only one on the hand itself takes hold of it,
+   and a tap further round the face is the number it lands on (5 on a watch at 60 was 60 again). */
+export function watchSecondsAt(el, clientX, clientY, cur, press = false) {
   const r = el.getBoundingClientRect();
   const cx = r.left + r.width * (WC.x / WVB.w), cy = r.top + r.height * (WC.y / WVB.h);
   let a = Math.atan2(clientY - cy, clientX - cx) + Math.PI / 2;
   if (a < 0) a += Math.PI * 2;
   const v = Math.round((a / (Math.PI * 2)) * 60) % 60, c = Math.min(cur, 60);
   if (v === 0) return c > 30 ? 60 : 0;
+  const off = Math.abs(v - c);
+  if (press && Math.min(off, 60 - off) > 4) return v;
   if (c >= 55 && v < 10) return 60;
   if (c > 0 && c <= 5 && v > 50) return 0;
   return v;

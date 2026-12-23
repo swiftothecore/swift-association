@@ -36414,7 +36414,7 @@ function wireCustomModalBody() {
       if (!el) return;
       if (ev.type === "pointerdown") pinnedAtZero = false;
       const cur = draftNow().seconds;
-      let v = F13.watchSecondsAt(el, ev.clientX, ev.clientY, cur);
+      let v = F13.watchSecondsAt(el, ev.clientX, ev.clientY, cur, ev.type === "pointerdown");
       if (ev.type !== "pointerdown") {
         if (v === 0 && cur > 0 && cur <= 30) pinnedAtZero = true;
         else if (pinnedAtZero && v > 30) v = 0;
