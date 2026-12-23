@@ -29234,7 +29234,11 @@ function acronymSongs(key) {
 }
 function acronymSong(key) {
   const hits = acronymSongs(key);
-  return hits.length === 1 ? hits[0] : null;
+  if (hits.length < 2) return hits[0] || null;
+  // Every answer in Album Focus is off the one album, so initials only one of its songs has are
+  // that song's: "tbd" on a Fearless page is The Best Day, as it is where the list is up.
+  const here = gameType === "album" && focusAlbum && !bonusGame ? hits.filter((s) => s.album === focusAlbum) : [];
+  return here.length === 1 ? here[0] : null;
 }
 // The line for initials that belong to two songs, so a no-list page explains the silence.
 function acronymClashText(key) {

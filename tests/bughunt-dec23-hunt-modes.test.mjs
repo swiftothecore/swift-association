@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
+import * as match from '../js/match.js';
+import * as util from '../js/util.js';
 import { lift } from './helpers/lift.mjs';
 import { ALBUM_FOCUS_TARGET, CUSTOM_KEY, GUESTS, GUEST_TARGET, MODES, STUDIO_ALBUMS, TOTAL_ROUNDS } from '../js/config.js';
 
@@ -70,4 +72,19 @@ test('the Custom row on the front page follows a form filled in from another tab
   env.document.activeElement = null;
   customChangedElsewhere(CUSTOM_KEY);
   assert.deepEqual([row, tagline], ['no timer', 'no timer']);
+});
+
+test('initials two songs share name the one on the album, where Album Focus takes no other', () => {
+  const songs = JSON.parse(readFileSync(new URL('../data/songs.json', import.meta.url)))
+    .flatMap(({ album, songs: list }) => list.map((s) => ({ title: s.title, album, _norm: util.normalizeTitle(s.title) })));
+  const env = { ...util, ...match, allSongs: songs, titleIndex: new Map(songs.map((s) => [s._norm, s])),
+    spacelessIndex: new Map(), gameType: 'album', focusAlbum: null, bonusGame: null, baseTitleOf: (t) => t };
+  for (const s of songs) { s._acronym = util.titleAcronym(s.title); s._family = s; }
+  const { typedTitleSong } = lift(APP, ['typedTitleSong', 'acronymSong', 'acronymSongs'], env);
+  const named = (over) => { Object.assign(env, { gameType: 'album', bonusGame: null }, over); return typedTitleSong('tbd')?.title; };
+  assert.equal(named({ focusAlbum: 'Fearless' }), 'The Best Day');
+  assert.equal(named({ focusAlbum: 'The Tortured Poets Department' }), 'The Black Dog');
+  assert.equal(named({ focusAlbum: 'Red' }), undefined, 'neither is on this album, so it is still a clash');
+  assert.equal(named({ gameType: 'classic', focusAlbum: null }), undefined);
+  assert.equal(named({ focusAlbum: 'Fearless', bonusGame: { id: 'x' } }), undefined, 'a shelf game opened off the results');
 });
