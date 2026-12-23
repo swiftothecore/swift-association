@@ -35051,6 +35051,15 @@ function wireInput() {
     advanceFromBonusFeedback();
   });
 
+  // The corner buttons and the quit link sit beside the page, and a mouse press on one must not take
+  // the keyboard off a page being played, as a press on the hint button never has. It stayed on the
+  // gear once Settings was shut, so the next space (or the Enter that turns a verdict) opened it
+  // again, and on a quit link pressed by mistake the Enter meant for the answer was the second tap
+  // that gave the run up.
+  document.addEventListener("mousedown", (e) => {
+    if (e.target.closest(".settings-gear, #quitBtn, #bonusQuitBtn") && liveRunScreen()) e.preventDefault();
+  });
+
   // Type anywhere: focus wanders off the answer line all the time (a click on the paper, a
   // context fold, a peeled Redacted strip, which leaves its title line unfocused on purpose so
   // a phone keyboard never lands over the verse unread). Typing on a live page is still plainly
