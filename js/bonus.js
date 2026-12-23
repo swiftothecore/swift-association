@@ -954,8 +954,21 @@ function shortStem(short, long) {
   return !(tail === "d" && short.endsWith("ee"));
 }
 
+/* A number written in figures is the word that is sung: "I'm 13 now" is The Best Day's line. wordKey
+   keeps letters only, so the figures left nothing at all to judge and the page was lost. */
+const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+  "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
+const TENS_WORDS = { 20: "twenty", 30: "thirty", 40: "forty", 50: "fifty", 60: "sixty", 70: "seventy",
+  80: "eighty", 90: "ninety", 100: "hundred", 1000: "thousand", 1000000: "million" };
+function spellFigures(typed) {
+  return String(typed).trim().replace(/^(\d[\d,]*)('?s)?$/, (all, n, s = "") => {
+    const at = Number(n.replace(/,/g, "")), word = NUMBER_WORDS[at] || TENS_WORDS[at];
+    return word ? word + s : all;
+  });
+}
+
 export function judgeBlank(typed, puzzle, vocab = null) {
-  const got = wordKey(typed);
+  const got = wordKey(spellFigures(typed));
   if (!got) return false;
   const want = wordKey(puzzle.answer);
   if (!want) return false;

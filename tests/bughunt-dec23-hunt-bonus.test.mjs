@@ -54,3 +54,13 @@ test('Sing It Back never blanks a word the song sings another way under a differ
   }
   assert.ok(dealt > 50, 'the song still deals');
 });
+
+const blank = (typed, answer) => B.judgeBlank(typed, { answer }, ctx.freq);
+
+test('a number written in figures answers the word on Sing It Back', () => {
+  for (const [typed, answer] of [['13', 'thirteen'], ['17', 'seventeen'], ['50', 'fifty'], ['1000', 'thousand'],
+    ['1,000', 'thousand'], ['100', 'hundred'], ['3', 'three'], ['20', 'Twenty']])
+    assert.equal(blank(typed, answer), true, `${typed} for ${answer}`);
+  for (const [typed, answer] of [['16', 'seventeen'], ['5', 'fifteen'], ['99', 'ninety'], ['2', 'thousand']])
+    assert.equal(blank(typed, answer), false, `${typed} for ${answer}`);
+});
