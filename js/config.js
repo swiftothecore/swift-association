@@ -2072,15 +2072,16 @@ export const CHALLENGES = [
   // of these words, so the ban would be a rule with nothing to do.
   // Tapes 3 was reasoned, not played: it is the only card where a page has a single right answer
   // and a wrong title ends it. Both Of Us keeps two songs in hand, and Name Three wants a word
-  // with nine and charges a wrong song five seconds. The target is a first guess too.
+  // with nine and charges a wrong song five seconds. The target is nine because seven was a soft
+  // ask for a tough card. The dark side keeps the nine and takes the help away instead.
   { id: "the-1", name: "The 1", rule: "onesong", mode: "medium",
-    free: false, cost: 1, target: 7, seconds: 20, noTitle: false, tapes: 3,
+    free: false, cost: 1, target: 9, seconds: 20, noTitle: false, tapes: 3,
     // Dark: the same words, because there is no rarer page than one song. What goes is the list,
     // which was catching a title half remembered, and with it most of the thinking time.
     hard: { seconds: 12, dropdown: false,
       desc: "Every word is still sung in just one song. Now you have twelve seconds and no suggestions, so the title has to come from you." },
     desc: "Every word in this run is sung in just one song. There's one right answer a page, so name it.",
-    win: "Clear 7 of 13 pages." },
+    win: "Clear 9 of 13 pages." },
 ];
 /* Both Of Us — the multi-word page. BOTH_WORDS prompt words are drawn per page (the dark side
    carries a wider `words`), and a set is only served once at least BOTH_MIN_SONGS songs hold
