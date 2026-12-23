@@ -967,10 +967,14 @@ function spellFigures(typed) {
   });
 }
 
+// An accent is not a letter anybody is asked for, here or in a title or a sung line (normalizeLyric):
+// "rose" is rosé, though it is also a word the catalogue sings and so was never forgiven as a slip.
+const answerKey = (s) => wordKey(String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, ""));
+
 export function judgeBlank(typed, puzzle, vocab = null) {
-  const got = wordKey(spellFigures(typed));
+  const got = answerKey(spellFigures(typed));
   if (!got) return false;
-  const want = wordKey(puzzle.answer);
+  const want = answerKey(puzzle.answer);
   if (!want) return false;
   if (got === want) return true;
 
@@ -1004,8 +1008,8 @@ export function judgeBlank(typed, puzzle, vocab = null) {
 // what a word is: a copy of wordKey in app.js would drift the first time punctuation or an
 // apostrophe form was reconsidered, and then the two would quietly disagree about the same page.
 export function blankExact(typed, puzzle) {
-  const got = wordKey(typed);
-  return !!got && got === wordKey(puzzle.answer);
+  const got = answerKey(typed);
+  return !!got && got === answerKey(puzzle.answer);
 }
 
 // Whether the lifted word is one the catalogue sings exactly once (Just One Time). Read off the

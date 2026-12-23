@@ -64,3 +64,10 @@ test('a number written in figures answers the word on Sing It Back', () => {
   for (const [typed, answer] of [['16', 'seventeen'], ['5', 'fifteen'], ['99', 'ninety'], ['2', 'thousand']])
     assert.equal(blank(typed, answer), false, `${typed} for ${answer}`);
 });
+
+test('an accent left off is not a different word on Sing It Back', () => {
+  assert.equal(blank('rose', 'Rosé'), true);
+  assert.equal(blank('cafe', 'café'), true);
+  assert.equal(B.blankExact('rose', { answer: 'Rosé' }), true, 'nor a slip of the pen');
+  assert.equal(blank('nose', 'Rosé'), false);
+});
