@@ -115,3 +115,16 @@ test('the album palette switched over an answered shelf page recolours its dots 
   assert.deepEqual([removed, drawn], [1, 1]);
   assert.equal(card.style.set['--album-color'], '#123456');
 });
+
+test('a track written in is said, with the number of the next one', () => {
+  const sr = { textContent: '' };
+  const env = {
+    settingsPauseActive: false, bonusLocked: false, trackAt: 0, trackWritten: [null, null, null], ruthlessStart: 1, trackWrong: 0,
+    trackSheet: { album: 'Red', slots: [{ n: 1, title: 'State Of Grace' }, { n: 2, title: 'Red' }, { n: 3, title: 'Treacherous' }] },
+    trackDone: () => false, judgeTrack: (raw, _, want) => ({ correct: raw === want }), censor: (s) => s, motionReduced: () => true,
+    $: (id) => (id === 'bonusSr' ? sr : id === 'bonusInput' ? { value: 'State Of Grace', focus() {} }
+      : { querySelector: () => null }),
+  };
+  lift(APP, ['submitTrack', 'skipToNextBlank'], env).submitTrack();
+  assert.equal(sr.textContent, 'State Of Grace, written in. Track 2 next.');
+});

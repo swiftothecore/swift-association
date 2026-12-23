@@ -15162,6 +15162,8 @@ function submitTrack() {
   playSound("tickoff");
   if (trackDone()) { endTrackRun(); return; }
   renderTrackSheet(false, true);
+  // The writing goes on the sheet above and the line's number is only its placeholder, so both are said.
+  $("bonusSr").textContent = `${censor(want)}, written in. Track ${trackSheet.slots[trackAt].n} next.`;
   focusTrackInput();
   /* `nearest` rather than `center`: the sheet should only move when the pen has actually walked
      off the window. Centring every row means the whole list slides on every single answer, which
