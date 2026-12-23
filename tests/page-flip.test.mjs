@@ -172,6 +172,14 @@ test("the front page's snow turns with the page", () => {
   assert.match(css, /#screen-start\.is-turning-in \+ \.snowcap \{ visibility: hidden; \}/);
 });
 
+test("with no page turn the front page's snow makes the page's own entrance", () => {
+  const fn = app.slice(app.indexOf("function snowInWithPage("), app.indexOf("function putSnowOnSheet("));
+  // laid with the entrance held off, since the fade starts the page 8px low
+  const order = ['animation = "none"', "layDeskSnow();", 'animation = ""', "cv.style.animation = getComputedStyle(page).animation"].map((x) => fn.indexOf(x));
+  assert.ok(order.every((at, i) => at > (order[i - 1] ?? -1)), order.join());
+  assert.match(app, /if \(startArriving && [^\n]*snowInWithPage\(\);\s*else refreshSnowCaps\(\);/);
+});
+
 test("main-game early input is timed and submitted at the reveal boundary", () => {
   assert.match(app, /advanceRound\(\{ clockPending: true \}\);/);
   assert.match(app, /if \(roundClockPending\) showTimerFull\(\);/);

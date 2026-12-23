@@ -47,7 +47,7 @@ function desk(washAtTheEnd) {
   };
   const env = {
     resultsEra: '', screens: { results: page(true), records: page(false), start: page(false), ruthless: page(false) },
-    document: { body: { getAttribute: () => wash } }, applyEra: (era) => { wash = era; }, flipDisabled: () => true,
+    document: { body: { getAttribute: () => wash }, fonts: { status: 'loaded' } }, applyEra: (era) => { wash = era; }, flipDisabled: () => true,
   };
   const fns = lift('../../js/app.js', ['showScreen', 'flipInToScreen'], env);
   return { ...fns, wash: () => wash };

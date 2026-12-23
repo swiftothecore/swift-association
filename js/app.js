@@ -1061,6 +1061,17 @@ function layDeskSnow(settle = []) {
   if (day) laySnowCaps(day, { settle }); else clearSnowCaps();
   rememberDeskSoon();
 }
+// With no page turn (switched off, or a touch screen) the front page fades up into place. Its snow
+// is laid at once against where the page will come to rest, and makes the same entrance beside it,
+// rather than waiting for the page to stop and landing on it afterwards.
+function snowInWithPage() {
+  const page = screens.start;
+  page.style.animation = "none";
+  layDeskSnow();
+  page.style.animation = "";
+  const cv = document.querySelector('canvas.snowcap[data-snow-for="card"]');
+  if (cv) cv.style.animation = getComputedStyle(page).animation;   // none, when motion is off
+}
 /* The snow along the front page's top edge is a canvas beside the page, not in it, so a turning
    sheet cloned from the page comes out bare. Left to itself the real canvas showed at once with
    the sheets over it, and since they cover everything below the page's edge, the top of the snow
@@ -1398,6 +1409,7 @@ function showScreen(name, options = {}) {
   explicitScreenReveal = null;
   const deferFocus = !!options.deferFocus;
   const deferPresentation = !!options.deferPresentation;
+  const startArriving = name === "start" && !screens.start.classList.contains("active");
   const wasRuthlessPicker = screens.ruthless.classList.contains("active");
   if (name !== "results" && screens.results.classList.contains("active")) resultsEra = document.body.getAttribute("data-era");
   if (name !== "start") dropCoverAdmire();   // the shut book is the front page's, see openCoverAdmire
@@ -1436,14 +1448,18 @@ function showScreen(name, options = {}) {
   // Re-scatter the keepsake-card tape each time its screen is shown, so the pinning
   // feels hand-done rather than templated.
   if (name === "start" || name === "results") { scatterNavTape(name); updateMasteryNav(); updateKeepsakesNav(); }
-  // The front page's top edge is laid only while it is up. A page turning in lays its own first,
-  // so that the snow is on the sheet as it turns (flipInToScreen).
-  if (name === "start" && !options.snowLaid) refreshSnowCaps();
   // Move keyboard/screen-reader focus onto the newly shown screen so the next Tab
   // (and the SR reading position) start there, not on the now-hidden trigger. The
   // game screen manages its own focus on #songInput, so don't steal it there.
   if (!deferFocus) focusScreen(name);
   if (!deferPresentation) commitScreenPresentation(name);
+  // The front page's top edge is laid only while it is up. A page turning in lays its own first,
+  // so that the snow is on the sheet as it turns (flipInToScreen). Last, because the line above
+  // brings back the corner buttons that hold snow of their own.
+  if (name === "start" && !options.snowLaid) {
+    if (startArriving && document.fonts.status === "loaded" && !screens.start.classList.contains("is-booting")) snowInWithPage();
+    else refreshSnowCaps();
+  }
 }
 
 /* ---------- Renaming the ids inside a flip sheet ----------
