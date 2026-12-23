@@ -26,7 +26,8 @@ import {
   ERAS, TENDER_ERAS, FINALE_ERAS, ALBUM_ERA, TS_MILESTONES, TS_LORE_DAYS, GUEST_DAYS, guestInk, guestShelfState, SALT_SHAKER_D, SALT_CAP_D, CROWN_D, CROWN_BAND_D, TREE_D, TREE_TRUNK_D, TREE_TRUNK,
   ALBUM_COLORS, CB_ALBUM_COLORS, MUG_GLAZES, IMPOSTOR_BEAD, COMMON_THREAD_BEADS,
   MAST_INKS, MAST_INK_BY_SLUG, MAST_SHUFFLE, MAST_SHUFFLE_NAME,
-  STUDIO_ALBUMS, NON_ALBUM_TRACKS, UNRELEASED_ALBUM, TITLE_ALIASES, STAMP_INKS, pressingName,
+  APP_PREFIX,
+  STUDIO_ALBUMS, NON_ALBUM_TRACKS, UNRELEASED_ALBUM, TITLE_ALIASES, hasTaylorsVersion, STAMP_INKS, pressingName,
   VAULT_TRACKS, AOTY_ALBUMS, VAULT_ALBUMS,
   ACHIEVEMENTS, ACH_ICONS, ACH_BY_ID, ACH_GROUPS, ACH_GROUP_COLORS, ACH_GROUP_OF,
   ACH_FAMILIES, ACH_FAMILY_COLORS,
@@ -10934,7 +10935,7 @@ function bonusTimeout() {
   // the page open after its clock had gone.
   const input = $("bonusInput");
   if (bonusEnterHeldFor && !bonusTimed(bonusGame) && input
-      && normalizeTitle(input.value) === bonusEnterHeldFor) { judgeName(null, true); return; }
+      && typedTitleKey(input.value) === bonusEnterHeldFor) { judgeName(null, true); return; }
   // Then What's clock is the page's, so running it dry misses every pick still to come. The
   // verse still writes itself out in full, so the page ends reading as the song.
   if (bonusGame && bonusGame.id === "then-what") { judgeChain(-1); return; }
@@ -11391,7 +11392,7 @@ function bonusRankMatches(query) {
   return bonusAllMatches(query).slice(0, 6);
 }
 function bonusAllMatches(query) {
-  const q = normalizeTitle(query);
+  const q = typedTitleKey(query);
   if (!q) return [];
   const scored = [];
   for (const song of bonusSuggestPool()) {
@@ -11491,7 +11492,7 @@ function secondCutCounts(song) {
 function judgeName(picked = null, fromTimeout = false) {
   if (settingsPauseActive || bonusLocked) return;
   const raw = $("bonusInput").value;
-  const key = normalizeTitle(raw);
+  const key = typedTitleKey(raw);
   // Same forgiving title resolution the main game uses, so aliases, misplaced spaces and a
   // single typo all work — Ruthless is racing the same clock the typing has to beat.
   const typed = resolveTypedTitle(raw);
@@ -15135,7 +15136,9 @@ function submitTrack() {
   if (!ruthlessStart) startBonusClock();
 
   const want = trackSheet.slots[trackAt].title;
-  const res = judgeTrack(raw, trackCands, want);
+  const key = typedTitleKey(raw);
+  // The key only where it dropped a "(Taylor's Version)": the sheet reads a title its own way.
+  const res = judgeTrack(key === normalizeTitle(raw) ? raw : key, trackCands, want);
   if (!res.correct) {
     trackWrong++;
     /* THE REJECT SAYS NOTHING BUT "NOT THAT", and every other thing it could say is a real
@@ -28854,12 +28857,27 @@ function pageTwin(song) {
   if (twins.length < 2) return song;
   return twins.find((s) => currentSongs.some((c) => sameSong(c, s))) || song;
 }
+/* What was typed as a title, as a key. "Love Story (Taylor's Version)" names Love Story, so the tag
+   comes off a song she re-recorded, half written too or the list would empty on the way to its end.
+   Only there: "Lover (Taylor's Version)" is no song, and is left as typed to match nothing. */
+const VERSION_TAGS = ["taylors version", "taylor version", "tv"].map((t) => t + " from the vault");
+function typedTitleKey(raw) {
+  const key = normalizeTitle(raw || "");
+  for (let at = key.lastIndexOf(" t"); at > 0; at = key.lastIndexOf(" t", at - 1)) {
+    const tail = key.slice(at + 1), base = key.slice(0, at);
+    if (tail !== "tv" && (tail.length < 3 || !VERSION_TAGS.some((t) => t.startsWith(tail)))) continue;
+    if (titleIndex.has(key)) return key;
+    const song = typedTitleSong(base) || typoTitleSong(base);
+    if (song && hasTaylorsVersion(song)) return base;
+  }
+  return key;
+}
 // The one place that turns typed text into a song, in order of how much it forgives:
 // the title as written, then misplaced spaces, then a single typo. Shared by the game's
 // answer box and the bonus shelf's, so the two can never disagree about what counts as
 // naming a song.
 function resolveTypedTitle(raw) {
-  const key = normalizeTitle(raw || "");
+  const key = typedTitleKey(raw);
   if (!key) return null;
   return typedTitleSong(key) || typoTitleSong(key);
 }
@@ -28961,7 +28979,7 @@ function rankMatches(query) {
 }
 // Every title the typing matches, ranked. The card shows the first six and counts the rest.
 function allMatches(query) {
-  const q = normalizeTitle(query);
+  const q = typedTitleKey(query);
   if (!q) return [];
   // The late gate lives HERE rather than in updateDropdown because submitAnswer re-ranks
   // through this same function to resolve Enter. Gated in only one of the two, a Hard page
@@ -29011,7 +29029,7 @@ function allMatches(query) {
      and Enter read the whole list for free. */
 function enterTieOf(items, query) {
   if (items.length < 2) return null;
-  const q = normalizeTitle(query);
+  const q = typedTitleKey(query);
   const top = songMatchScore(items[0], q);
   if (!top || top.rank < 2) return null;
   const base = (s) => normalizeTitle(baseTitleOf(s.title));
@@ -30967,7 +30985,7 @@ function submitAnswer(song, isTimeout) {
   // Only while a list is up to have held it: on a page with none the line would resolve to
   // nothing, the page would not end, and the clock would re-send it every tick from 0.0.
   if (isTimeout && !song && enterHeldFor && effectiveDropdown()
-      && normalizeTitle($("songInput").value) === enterHeldFor) isTimeout = false;
+      && typedTitleKey($("songInput").value) === enterHeldFor) isTimeout = false;
 
   // Impostor: a fake page can only be cleared by flagging it. Letting the clock run out means
   // you failed to flag it in time — fatal. (A real page's timeout is a normal miss below.)
@@ -31040,7 +31058,7 @@ function submitAnswer(song, isTimeout) {
         suggestionIndex = activeIndex >= 0 ? activeIndex : 0;
         // A tie holds the first Enter (see enterTieOf). Not once an arrow key has chosen a card:
         // that is the player settling the tie themselves.
-        const line = normalizeTitle($("songInput").value);
+        const line = typedTitleKey($("songInput").value);
         // A whole title typed out that the list itself left off (a giveaway struck on Easy, an
         // off-album or off-limits title) is still the title typed: Enter hands that in, never
         // the nearest card that merely contains the letters ("Lover" taking "You All Over Me").

@@ -148,7 +148,7 @@ function name(raw, { pool = shelf, answer = "Red", items = null, over = {} } = {
   let detail = null;
   const el = { value: raw, classList: { add() {}, remove() {} } };
   const env = { settingsPauseActive: false, bonusLocked: false, bonusDdSteered: false, bonusEnterHeldFor: "", bonusGame: { id: "the-capitals" },
-    bonusPuzzle: { song: byTitle(answer), album: byTitle(answer).album }, $: () => el, normalizeTitle, normalizeLyric, sungKey: bonus.sungKey,
+    bonusPuzzle: { song: byTitle(answer), album: byTitle(answer).album }, $: () => el, normalizeTitle, typedTitleKey: normalizeTitle, normalizeLyric, sungKey: bonus.sungKey,
     resolveTypedTitle: (r) => titleIndex.get(normalizeTitle(r)) || null, typedTitleSong: (k) => titleIndex.get(k) || null,
     bonusSuggestPool: () => pool, hideBonusDropdown() {}, renderBonusDropdown() {}, noteSessionSong() {}, unlock() {}, bonusTimed: () => false,
     baseTitleOf: (t) => t, secondCutCounts: () => false, acronymSongs: () => [], escapeHtml: (s) => s, censor: (s) => s, signsTurned: false,

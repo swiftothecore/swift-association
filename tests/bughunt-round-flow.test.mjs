@@ -83,7 +83,7 @@ test("initials typed on a page whose list struck their song hand that song in", 
   const struck = (song) => new RegExp(`\\b${word}`, "i").test(song.title);
   const input = { value: "atw" };
   const ctx = vm.createContext({
-    allSongs, titleIndex, spacelessIndex, normalizeTitle,
+    allSongs, titleIndex, spacelessIndex, normalizeTitle, typedTitleKey: normalizeTitle,
     dropdownLate: () => false, roundAcceptsSong: () => true, isGiveawayPick: struck,
     effectiveDropdown: () => true, $: (id) => (id === "songInput" ? input : { textContent: "" }),
     ddSteered: false, enterHeldFor: "", activeIndex: 0, suggestionIndex: -1, dropdownItems: [],

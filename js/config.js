@@ -3287,6 +3287,13 @@ export const MAST_INK_BY_SLUG = Object.fromEntries(
   Object.entries(MAST_INKS).map(([album, ink]) => [ink.slug, { album, ...ink }])
 );
 
+// The songs she has re-recorded, so the only ones "(Taylor's Version)" can be typed after: all four
+// albums (vault, bonus tracks and remix included), and the two Hunger Games songs she put out alone.
+const TAYLORS_VERSION_LOOSE = new Set(["Safe & Sound", "Eyes Open"]);
+export function hasTaylorsVersion(song) {
+  return VAULT_ALBUMS.includes(song.album) || TAYLORS_VERSION_LOOSE.has(song.title);
+}
+
 // Extra accepted spellings for titles whose forgiving forms normalizeTitle can't
 // derive (irregular abbreviations). Keyed by the canonical title; each alias is run
 // through normalizeTitle at index-build time, so list them readably. The "ten"
