@@ -86,3 +86,10 @@ test("a Custom mode's levers wrap between clauses, as every other mode's do", ()
   const clauses = [...levers.matchAll(/<span class="blurb-clause">([^<]*)<\/span>/g)].map((m) => m[1]);
   assert.deepEqual(clauses, ['13 pages ·', '12s ·', 'title or line ·', 'suggestions ·', 'normal words ·', 'not in the title ·', '3 hints']);
 });
+
+// A render can't be measured here, so this pins the rule that keeps the third column on the paper.
+test('the Album Focus board keeps three even columns on a narrow phone', () => {
+  const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  const phone = css.match(/@media \(max-width: 620px\) \{\s*\.af-board \{([^}]*)\}/);
+  assert.match(phone[1], /repeat\(3, minmax\(0, 1fr\)\)/);
+});

@@ -8240,12 +8240,14 @@
     padding: 16px 6px 24px; justify-items: center;
   }
   /* Three across on a phone. This has to live below the four-column rule, not up in the
-     main narrow-screen block: same specificity, and the later rule wins. */
+     main narrow-screen block: same specificity, and the later rule wins. minmax(0, …), or
+     "reputation", one unbreakable word with the tile's padding either side of it, holds its column
+     open and the third one hangs over the edge of the paper. */
   @media (max-width: 620px) {
-    .af-board { grid-template-columns: repeat(3, 1fr); gap: 24px 12px; }
+    .af-board { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 12px; }
   }
-  /* Two on the narrowest phones at the Large text size: "reputation" is one unbreakable word, so
-     three columns came out wider than the paper and the last one hung off the screen. */
+  /* Two on the narrowest phones at the Large text size, where the word itself is as wide as a
+     third of the page. */
   @media (max-width: 339px) {
     body[data-text-size="large"] .af-board { grid-template-columns: repeat(2, 1fr); }
   }
