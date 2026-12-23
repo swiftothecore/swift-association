@@ -108,10 +108,10 @@ test("a sticker sheet with every sticker stuck down does not promise a nudge for
 });
 
 test("an open Records page is written again when another tab finishes a run", () => {
-  const drawn = [], timers = new Map(); let id = 0, active = true;
+  const drawn = [], timers = new Map(); let id = 0, active = true, signing = "";
   const env = { RECORDS_DRAWN_FROM: ["s.history", "s.takes", "s.records", "s.daily"], _recElsewhere: null, takesShown: 40,
     setTimeout: (fn) => { timers.set(++id, fn); return id; }, clearTimeout: (n) => timers.delete(n),
-    screens: { records: { classList: { contains: () => active } } }, renderRecordsPage: (n) => drawn.push(n) };
+    screens: { records: { classList: { contains: () => active } } }, renderRecordsPage: (n) => drawn.push(n), $: () => ({ value: signing }) };
   const { recordsChangedElsewhere } = lift(APP, "recordsChangedElsewhere", env);
   const settle = () => { for (const [n, fn] of [...timers]) { timers.delete(n); fn(); } };
   for (const key of ["s.history", "s.takes", "s.records.easy", "s.settings", "s.dailyOwner"]) recordsChangedElsewhere(key);
@@ -119,6 +119,8 @@ test("an open Records page is written again when another tab finishes a run", ()
   assert.deepEqual(drawn, [40], "once for the whole run, keeping the sheets already on the page");
   recordsChangedElsewhere("s.settings"); recordsChangedElsewhere("s.dailyOwner"); settle();
   assert.equal(drawn.length, 1, "nothing the page is not written from");
+  signing = "Bet"; recordsChangedElsewhere("s.history"); settle(); signing = "";
+  assert.equal(drawn.length, 1, "nor under a name half written on the sign line");
   active = false; recordsChangedElsewhere("s.history"); settle();
   assert.equal(drawn.length, 1, "nor while it is not the page that is up");
 });

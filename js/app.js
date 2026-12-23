@@ -8427,7 +8427,8 @@ function recordsChangedElsewhere(key) {
   if (key && !RECORDS_DRAWN_FROM.some((k) => key === k || key.startsWith(k + "."))) return;
   clearTimeout(_recElsewhere);
   _recElsewhere = setTimeout(() => {
-    if (screens.records.classList.contains("active")) renderRecordsPage(takesShown);
+    // Not under a name half written on the sign line: a redraw would wipe it.
+    if (screens.records.classList.contains("active") && !$("recSignInput")?.value) renderRecordsPage(takesShown);
   }, 80);
 }
 // The lead sheet is written twice (leadSheetHTML) and only one copy is laid out, so a bar is
