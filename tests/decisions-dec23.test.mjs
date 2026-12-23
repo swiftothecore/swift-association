@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { lift } from "./helpers/lift.mjs";
 import { normalizeTitle, censorText } from "../js/util.js";
-import { hasTaylorsVersion, UNRELEASED_ALBUM, TITLE_ALIASES } from "../js/config.js";
+import { hasTaylorsVersion, STUDIO_ALBUMS, UNRELEASED_ALBUM, TITLE_ALIASES } from "../js/config.js";
 
 const APP = "../../js/app.js";
 const albums = JSON.parse(readFileSync(new URL("../data/songs.json", import.meta.url), "utf8"));
@@ -42,11 +42,16 @@ test("the list keeps the song while the tag is being typed, and every plain titl
   for (const s of songs) assert.equal(typedTitleKey(s.title), normalizeTitle(s.title));
 });
 
-test("Deep Cut counts one song twice, and never the unreleased shelf", () => {
-  const leader = (list) => lift(APP, "deepCutLeader", { currentChallenge: {}, UNRELEASED_ALBUM,
+test("Deep Cut counts one song twice, and only on one of the twelve albums", () => {
+  const leader = (list) => lift(APP, "deepCutLeader", { currentChallenge: {}, STUDIO_ALBUMS,
     roundResults: list.map(() => true), roundAlbums: list }).deepCutLeader();
   assert.deepEqual(leader([UNRELEASED_ALBUM, UNRELEASED_ALBUM, UNRELEASED_ALBUM, "Red"]), { album: "Red", count: 1 });
   assert.deepEqual(leader(["Red", "Red"]), { album: "Red", count: 2 });
+  // Every shelf in the data, so one added later has to be an album before it can win the challenge.
+  const shelves = albums.map((g) => g.album);
+  const count = shelves.filter((a) => leader(Array(5).fill(a)).count === 5);
+  assert.deepEqual(count, STUDIO_ALBUMS);
+  assert.equal(count.length, 12);
 });
 
 test("the censor takes the words a radio edit would and leaves the mild ones", () => {

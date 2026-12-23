@@ -10,7 +10,7 @@ const APP = "../../js/app.js";
 
 test("Deep Cut is not won on unreleased songs, which its own tally says are no album", () => {
   const run = (albums, album) => {
-    const env = { UNRELEASED_ALBUM, currentChallenge: { rule: "album5", need: 5, album: album || null },
+    const env = { STUDIO_ALBUMS, currentChallenge: { rule: "album5", need: 5, album: album || null },
       roundAlbums: albums, roundResults: albums.map(() => true) };
     lift(APP, ["deepCutLeader", "challengeWinCheck", "challengeTally"], env);
     return { won: env.challengeWinCheck(env.currentChallenge), got: env.challengeTally(env.currentChallenge).got };
@@ -23,7 +23,7 @@ test("Deep Cut is not won on unreleased songs, which its own tally says are no a
 test("a run already on its target says so, instead of counting more slips than it has pages", () => {
   const line = (rule, need, results) => {
     const wrap = { dataset: {}, innerHTML: "" };
-    const env = { UNRELEASED_ALBUM, MARGIN_BLIND: new Set(), MARGIN_ECHO: new Set(), TOTAL_ROUNDS: 13, gameType: "challenge",
+    const env = { STUDIO_ALBUMS, MARGIN_BLIND: new Set(), MARGIN_ECHO: new Set(), TOTAL_ROUNDS: 13, gameType: "challenge",
       currentChallenge: { rule, target: need, need }, roundResults: results, roundAlbums: results.map(() => "Red"),
       score: results.filter(Boolean).length, sessionRounds: () => 13, runOver: () => results.length === 13,
       ensureChallMargin: () => wrap, $: () => null, tallyMarks: () => "", escapeHtml: String,

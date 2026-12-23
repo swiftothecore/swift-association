@@ -24554,8 +24554,9 @@ function deepCutLeader() {
   roundResults.forEach((ok, i) => {
     if (!ok) return;
     const a = roundAlbums[i];
-    // The unreleased songs are a shelf of loose demos, not an album five of them could come from.
-    if (!a || a === UNRELEASED_ALBUM || (currentChallenge.album && a !== currentChallenge.album)) return;
+    // One of the twelve. The other shelves (collaborations, film songs, Christmas, songs she wrote for
+    // other people, the unreleased) are loose songs filed together, not an album five could come from.
+    if (!STUDIO_ALBUMS.includes(a) || (currentChallenge.album && a !== currentChallenge.album)) return;
     counts[a] = (counts[a] || 0) + 1;
     if (counts[a] > best) { best = counts[a]; album = a; }
   });
