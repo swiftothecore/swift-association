@@ -27928,15 +27928,17 @@ function riskMark(id) {
 }
 
 // That is structurally a fork, so it hooks nextRound the same way Choose Your Path does, and
-// wears the same overlay.
+// wears the same overlay. The offer is printed as one betting slip: .chall-path-head is its red
+// strip and the cards are the stubs under it, joined at a perforation (see .is-risk in styles.css).
 function riskOverlay(o, onPick) {
   if (document.querySelector(".chall-path-overlay")) return;   // never stack two offers
   const ov = document.createElement("div");
   ov.className = "chall-path-overlay is-risk";
   ov.innerHTML =
     `<div class="chall-path-panel">` +
+    `<div class="chall-path-head">` +
     `<h3 class="chall-path-title">${escapeHtml(o.title)}</h3>` +
-    `<p class="chall-path-sub">${o.sub}</p>` +
+    `<p class="chall-path-sub">${o.sub}</p></div>` +
     `<div class="chall-path-cards">` +
     o.cards.map((c, i) =>
       `<button class="chall-path-card" data-i="${i}"><span class="cpc-icon">${riskMark(c.mark)}</span>` +
