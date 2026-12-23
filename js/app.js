@@ -6623,7 +6623,7 @@ function bSidesHTML() {
   tracks += albums.length;
   if (albums.length) parts.push(`<div class="rec-bs-fam"><h4>Track by Track<span>lowest wins</span></h4>` +
     `<div class="rec-bs-list" style="--rows:${Math.ceil(albums.length / 2)}">${albums.map((a) =>
-      row(recEraseX("tbt:" + a), `<span style="color:${mixHex(albumColor(a) || "#6f675a", "#2b2722", 0.3)}">${escapeHtml(STATS_ALBUM_SHORT[a] || a)}</span>`,
+      row(recEraseX("tbt:" + a), `<span style="color:${paperTextInk(albumColor(a) || "#6f675a", "#f6f3eb", "#2b2722", settings.highContrast ? 7 : 4.5)}">${escapeHtml(STATS_ALBUM_SHORT[a] || a)}</span>`,
         fmtTimeFine(tbt[a].best), "")).join("")}</div></div>`);
   if (!parts.length) return "";
   return `<section class="rec-sec"><div class="rec-head"><p class="rec-group-label">everything else</p><span class="rec-aside">every other best you hold</span></div>` +
@@ -24176,7 +24176,7 @@ function deepCutMissedAlbumNote(song) {
   const col = albumColor(album) || "var(--ink-soft)";
   return `<p class="deepcut-note">but you could have had ` +
     `<b>${escapeHtml(censor(alt.title))}</b>` +
-    `<span class="deepcut-note-album" style="color:${col}">${escapeHtml(album)}</span></p>`;
+    `<span class="deepcut-note-album" style="--alb:${col}">${escapeHtml(album)}</span></p>`;
 }
 function renderDeepCutCounter() {
   if (gameType !== "challenge" || !currentChallenge || currentChallenge.rule !== "album5") return;
@@ -24209,7 +24209,7 @@ function renderNewSongBanner() {
       `<span class="chall-pip${i < newSongLives ? " filled" : ""}"></span>`).join("") +
     `</span>`;
   el.innerHTML = got
-    ? `<span class="chall-pair"><span class="chall-banner-tag" style="border-color:${col};color:${col}">found</span>` +
+    ? `<span class="chall-pair"><span class="chall-banner-tag is-album" style="--alb:${col}">found</span>` +
       `<span style="text-decoration:line-through;opacity:0.7">${escapeHtml(censor(challengeTargetSong.title))}</span></span>${verdictMark("good", "inl")}`
     : `<span class="chall-pair"><span class="chall-banner-tag">find</span>` +
       `<span class="chall-prog-name is-album" style="--alb:${col}">${escapeHtml(censor(challengeTargetSong.title))}</span></span>` +

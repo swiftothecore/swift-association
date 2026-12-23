@@ -9313,11 +9313,8 @@
     padding: 1px 5px; margin-right: 6px;
   }
   :root[data-theme="dark"] .chall-banner-tag { color: var(--red-pen); border-color: color-mix(in srgb, var(--red-pen) 50%, transparent); }
-  /* An album's name on the banner prints in the album's colour. Several of those colours are
-     dark inks (Midnights, Reputation, folklore) that vanish on the night page, so at night the
-     colour is mixed toward the page's ink: still that album, but readable. */
-  .chall-banner .is-album { color: var(--alb); }
-  :root[data-theme="dark"] .chall-banner .is-album { color: color-mix(in srgb, var(--alb) 55%, var(--ink)); }
+  /* An album's name on the banner prints in the album's colour, by the rule beside .album-tag. */
+  .chall-banner-tag.is-album { border-color: currentColor; }
   /* Deep Cut live album tally + One Of A Kind target name share the banner row */
   .chall-prog-name { font-weight: 700; }
   .chall-pips { display: inline-flex; gap: 4px; margin: 0 8px; vertical-align: middle; }
@@ -12304,15 +12301,22 @@
   .album-tag {
     display: inline-block; margin-left: 8px;
     font-family: var(--type); font-size: calc(9px + var(--text-size-adjust)); letter-spacing: 0.8px;
-    /* Taken toward the ink: 1989's blue and folklore's grey printed straight were under 2:1 at 9px. */
-    color: color-mix(in srgb, var(--album-color, var(--ink-soft)) 70%, #2b2722);
     vertical-align: middle; text-transform: uppercase;
   }
-  body[data-contrast="high"] .album-tag { color: var(--ink); opacity: 1; }
+  /* An album's name printed as text keeps its hue and is held to a depth cream paper can carry:
+     1989's blue, folklore's grey and above all the colour-blind palette's sand (The Life of a
+     Showgirl, 1.4:1) printed straight could hardly be read. At night it is lifted instead, below. */
+  :is(.album-tag, .ms-album, .lyric-fullsong, .deepcut-note-album, .chall-banner .is-album) {
+    --name-hue: var(--alb, var(--album-color, var(--ink-soft)));
+    color: oklch(from var(--name-hue) min(l, 0.5) c h);
+  }
+  body[data-contrast="high"] :is(.album-tag, .ms-album, .deepcut-note-album, .chall-banner .is-album) { color: var(--ink); opacity: 1; }
   /* The album colours are tuned as flat tags on cream, and several are dark inks (reputation's
      grey, Midnights' navy, evermore's brown) that sank into the night sheet. The tag and the
      card's ribbon are mixed toward the page's own ink there, keeping each album's hue. */
-  :root[data-theme="dark"] .album-tag { color: color-mix(in oklab, var(--album-color, var(--ink-soft)) 62%, var(--ink)); }
+  :root[data-theme="dark"] body:not([data-contrast="high"]) :is(.album-tag, .ms-album, .lyric-fullsong, .deepcut-note-album, .chall-banner .is-album) {
+    color: color-mix(in oklab, var(--name-hue) 46%, var(--ink));
+  }
   :root[data-theme="dark"] .lyric-card::before,
   :root[data-theme="dark"] .lyric-card.first-find::after {
     background: color-mix(in oklab, var(--album-color, var(--ink-soft)) 70%, var(--ink));
@@ -12424,7 +12428,7 @@
   .lc-line.lc-match { color: var(--ink); }
   .lc-line.lc-match mark { background: var(--highlighter); color: var(--ink); padding: 0 3px; font-weight: 700; }
   .lyric-fullsong {
-    gap: 0.5em; color: var(--album-color, var(--ink-soft));
+    gap: 0.5em;
   }
   .lyric-fullsong:hover { text-decoration: underline; }
 
@@ -12472,7 +12476,6 @@
      as a mistake, and breaks the one album-naming pattern the verdict already had. */
   .ms-album {
     font-family: var(--type); font-size: calc(9px + var(--text-size-adjust)); letter-spacing: 0.8px; text-transform: uppercase;
-    color: var(--album-color, var(--ink-soft)); opacity: 0.8;
   }
   .lyric-reveal--compact .lyric-line {
     font-family: var(--hand); font-size: calc(18px + var(--text-size-adjust));
