@@ -35956,6 +35956,10 @@ function wireSettingsBody() {
     // applies, repaints that icon, and auditions the chime) rather than duplicating the flip.
     if (k === "sound") { setSound(!settings.sound); renderSettingsBody(); return; }
     settings[k] = !settings[k];
+    // The seal going on covers the Dailies to come. The ones already on the calendar have been read
+    // with it off, and one saved before a day kept `revealed` would count as sealed: Stats, the
+    // songbook and the best Daily all went under cover until every such day was opened again.
+    if (k === "hideDailyScore" && settings.hideDailyScore) markDailiesRevealed();
     saveSettings(settings); applySettings(); renderSettingsBody();
     if (k === "autoAdvance" && !settings.autoAdvance &&
         ((screens.game.classList.contains("active") && countdownId) ||
@@ -36063,6 +36067,14 @@ function wireSettingsBody() {
   body.querySelectorAll(".led-row[data-danger]").forEach((r) => r.addEventListener("click", () => armDanger(r)));
 }
 
+// Every Daily played so far has been on show, so none of them is behind the seal.
+function markDailiesRevealed() {
+  Object.keys(dailyPlayedDates()).forEach((day) => {
+    const saved = loadDailyResult(day);
+    if (saved && saved.revealed !== true) saveDailyResult(day, { ...saved, revealed: true });
+  });
+}
+
 // The Daily seal coming off, by its own switch or by the Settings void putting it back to its
 // default. `revealHeld` opens the sealed result on screen, read before the setting changed.
 function releaseDailySeal(revealHeld) {
@@ -36075,10 +36087,7 @@ function releaseDailySeal(revealHeld) {
   // reveal so turning the preference back on cannot pretend any of them stayed secret.
   // Every played day rather than dailyRunDate, which is whatever Daily was last drawn and
   // can be days old by now.
-  Object.keys(dailyPlayedDates()).forEach((day) => {
-    const saved = loadDailyResult(day);
-    if (saved && saved.revealed !== true) saveDailyResult(day, { ...saved, revealed: true });
-  });
+  markDailiesRevealed();
   releaseSealedDailyCharms();
   renderDailyButtonState();
 }

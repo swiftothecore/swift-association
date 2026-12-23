@@ -118,3 +118,26 @@ test("a Daily left part-way and never gone back to keeps the songs it found", ()
   storage.loadDailyProgress("2026-12-23");
   assert.deepEqual(storage.loadSongTally().songs, { Mirrorball: 1 });
 });
+
+/* ---------- The Daily's seal going on ---------- */
+
+test("sealing Daily results does not cover the old Dailies already read", () => {
+  // A day saved before results kept `revealed`, and one from since, both played with the seal off.
+  globalThis.localStorage = memory();
+  storage.saveDailyResult("2026-07-04", { score: 11, roundResults: [], roundAlbums: [] });
+  storage.saveDailyResult("2026-12-01", { score: 8, revealed: true });
+  const settings = { hideDailyScore: false };
+  let press;
+  const seal = { dataset: { toggle: "hideDailyScore" }, addEventListener: (_, fn) => { press = fn; } };
+  const env = {
+    settings, dailyPlayedDates: storage.dailyPlayedDates, loadDailyResult: storage.loadDailyResult, saveDailyResult: storage.saveDailyResult,
+    saveSettings() {}, applySettings() {}, renderSettingsBody() {}, redrawUnderSettings() {}, dailyResultIsSealed: () => false,
+    $: (id) => (id === "settingsBody" ? { querySelectorAll: (q) => (q === "[data-toggle]" ? [seal] : []), querySelector: () => null } : null),
+  };
+  lift(APP, ["wireSettingsBody", "markDailiesRevealed"], env).wireSettingsBody();
+  press();
+  assert.equal(settings.hideDailyScore, true);
+  assert.deepEqual(lift(APP, "statsSealedDailyDates", env).statsSealedDailyDates(), [], "Stats and the songbook stay open");
+  storage.saveDailyResult("2026-12-24", { score: 12, revealed: false });
+  assert.deepEqual(env.statsSealedDailyDates(), ["2026-12-24"], "the next one played is sealed");
+});

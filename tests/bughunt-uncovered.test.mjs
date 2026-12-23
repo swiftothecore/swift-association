@@ -111,7 +111,7 @@ function dangerCtx(over = {}) {
     todayKey: () => "2026-12-16", dailyRunDate: null,
     ...over,
   });
-  vm.runInContext(`${source("releaseDailySeal")}\n${source("performDanger")}`, ctx);
+  vm.runInContext(`${source("markDailiesRevealed")}\n${source("releaseDailySeal")}\n${source("performDanger")}`, ctx);
   return ctx;
 }
 
