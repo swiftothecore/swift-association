@@ -47,3 +47,18 @@ test("a jump down the charms, the songbook or the glossary takes the keyboard wi
     assert.equal(land.focused, 1, "the next Tab carries on from where the jump landed");
   }
 });
+
+test("a four-figure count clears the picture on its stamp at every phone width", () => {
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  const on = (query, w) => query.split(",").some((part) => [...part.matchAll(/(min|max)-width: (\d+)px/g)].every(([, end, px]) => (end === "min" ? w >= px : w <= px)));
+  const small = css.match(/@media ([^{]+)\{ \.stp-ps-val \{ font-size: calc\((\d+)px/);
+  const stacked = css.match(/@media ([^{]+)\{\s*\.stp-ps \{ grid-template-columns: minmax\(0, 1fr\)/)[1];
+  const full = +css.match(/\.stp-ps-val \{[^}]*font-size: calc\((\d+)px/)[1];
+  for (let w = 360; w <= 440; w++) {
+    if (on(stacked, w)) continue;
+    const size = on(small[1], w) ? +small[2] : full;
+    // Measured in the browser at 390: 81px from the figure's left edge to the picture, half of every
+    // px the page gains after that. Courier Prime is .6em a figure, tracked in .05em.
+    assert.ok("1,234".length * 0.55 * size + 3 <= 81 + (w - 390) / 2, `the count runs onto the picture at ${w}px`);
+  }
+});

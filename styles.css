@@ -13667,9 +13667,10 @@
   }
   .stp-ps-val { grid-area: val; padding-top: 3px; font-family: var(--type); font-weight: 700; font-size: calc(30px + var(--text-size-adjust)); line-height: 1; letter-spacing: -.05em; white-space: nowrap; }
   .stp-ps-val small { font-size: .55em; letter-spacing: 0; margin-left: 1px; }
-  /* Two stamps beside the sleeve on a page this narrow leave a four-figure count, or a ten-second
-     answer, no room at full size: it was printed over the picture. */
-  @media (min-width: 561px) and (max-width: 640px) { .stp-ps-val { font-size: calc(24px + var(--text-size-adjust)); } }
+  /* Two stamps beside the sleeve on a page this narrow, or two abreast on a phone just past the
+     stacking width, leave a four-figure count, or a ten-second answer, no room at full size: it
+     was printed over the picture. */
+  @media (min-width: 390px) and (max-width: 420px), (min-width: 561px) and (max-width: 640px) { .stp-ps-val { font-size: calc(24px + var(--text-size-adjust)); } }
   .stp-ps-pic { grid-area: pic; display: block; width: 46px; margin: 1px 0 0 4px; }
   .stp-ps-pic svg { display: block; width: 100%; height: auto; overflow: visible; }
   .stp-ps-foot {
