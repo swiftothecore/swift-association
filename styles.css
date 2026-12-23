@@ -72,6 +72,10 @@
     --desk: #c8bca6;
     --ink: #2b2722;            /* graphite body ink */
     --ink-soft: #6f675a;       /* faded pencil */
+    /* The page's ink as bare channels, for a rule or a frame drawn ON the page at some strength.
+       Written as a literal it stays the day's brown-black, which at night is the paper. */
+    --line-rgb: 43, 39, 34;
+    --zine-teal: #35716c;      /* the bonus shelf's small print */
     --rule: rgba(43, 39, 34, 0.07);   /* ruled lines */
     --margin: rgba(178, 58, 58, 0.45); /* red margin rule: a printed line, meant to sit UNDER text */
     --red-pen: #a8322e;                /* the editor's red pen: solid ink, for text you must be able to read */
@@ -267,6 +271,8 @@
     --desk: #12100c;
     --ink: #ece5d6;            /* warm paper-white */
     --ink-soft: #9d947f;       /* faded pencil, lifted for a dark page */
+    --line-rgb: 236, 229, 214;
+    --zine-teal: #6db3ad;
     --rule: rgba(236, 229, 214, 0.08);
     --margin: rgba(206, 86, 86, 0.5);  /* the red rule still reads as red */
     --red-pen: #df6b64;                /* brightened so editor's ink stays legible */
@@ -3727,7 +3733,7 @@
   .mode-tab.is-later:hover { color: var(--ink-soft); }
   .mode-tab.active {
     color: var(--ink); background: var(--tab-wash, var(--highlighter));
-    border-color: var(--tab-edge, rgba(43,39,34,0.32)); transform: translateY(0) rotate(0deg);
+    border-color: var(--tab-edge, rgba(var(--line-rgb), 0.32)); transform: translateY(0) rotate(0deg);
   }
   /* Pen-stroke glyphs before a mode label (Infinite's ∞, Custom's levers). They
      inherit the tab's ink via currentColor: soft when resting, full ink on
@@ -4183,7 +4189,7 @@
   }
   .pol-lip-sub {
     font-family: var(--hand); font-weight: 500; font-size: calc(13px + var(--text-size-adjust)); line-height: 1.1;
-    color: #8b8272; max-width: 100%;
+    color: #6b6355; max-width: 100%;
   }
   .polaroid-keep .pol-tape {
     width: 58px; height: 17px; top: -9px;
@@ -4326,7 +4332,7 @@
   .keep-hanger .kh-type { font-family: var(--type); }
   .keep-num {
     margin-top: 22px; font-family: var(--hand); font-size: calc(18px + var(--text-size-adjust));
-    color: var(--ink-soft); opacity: 0.6; transform: rotate(var(--nr, 0deg));
+    color: var(--ink-soft); opacity: 0.85; transform: rotate(var(--nr, 0deg));
   }
   .keep-twine { position: absolute; z-index: 0; overflow: visible; pointer-events: none; }
   .keep-twine .tw { fill: none; stroke: #8b7254; stroke-width: 1.6; stroke-linecap: round; }
@@ -4365,7 +4371,7 @@
      presentation attribute on every path; .ln only ever sets STROKE, so a fill is never
      overridden from here. The die cut and the locked silhouette are the two shared filters
      in index.html, applied once per sticker rather than drawn into fifteen SVGs. */
-  .stick-shelf { margin: 26px 0 4px; padding-top: 20px; border-top: 1px solid var(--rule-soft, rgba(43, 39, 34, 0.14)); }
+  .stick-shelf { margin: 26px 0 4px; padding-top: 20px; border-top: 1px solid var(--rule-soft, rgba(var(--line-rgb), 0.14)); }
   .sticker { display: block; line-height: 0; transform: rotate(var(--rot, 0deg)); }
   .sticker svg {
     /* overflow MUST stay visible: the die cut is a dilation drawn outside the artwork's own
@@ -4546,7 +4552,7 @@
   .mx-word { font-size: 24px; font-weight: 700; fill: #2b2722; }
   /* the count is information, so it is printed, not written */
   .mx-num { font-family: var(--type); font-size: 17px; font-weight: 700; letter-spacing: 0.3px; fill: #2b2722; }
-  .mx-of { font-weight: 400; fill: #7a7160; }
+  .mx-of { font-weight: 400; fill: #675f50; }
   .mx-win { fill: #2b2722; }
   .mx-pack { fill: #97714f; }
   .mx-hub { fill: var(--lab); stroke: var(--edge); stroke-width: 1; }
@@ -4638,7 +4644,7 @@
     grid-column: 2; min-width: 0; padding: 5px 0; border: none; background: transparent;
     text-align: left; font: inherit; color: inherit; cursor: pointer;
   }
-  .mx-track-select:focus-visible { outline: 1px dashed #274560; outline-offset: 2px; border-radius: 2px; }
+  .mx-track-select:focus-visible { outline: 1px dashed var(--blue-pencil); outline-offset: 2px; border-radius: 2px; }
   .mx-track-name {
     display: block; font-family: var(--hand); font-weight: 700; font-size: calc(20px + var(--text-size-adjust));
     line-height: 1.02; color: var(--ink); overflow-wrap: break-word;
@@ -4648,7 +4654,7 @@
   .mx-track.selected .mx-track-name { color: #1f3a52; }
   :root[data-theme="dark"] .mx-track.selected .mx-track-name { color: #74abe1; }
   .mx-track.is-locked .mx-track-name { color: var(--ink-soft); }
-  .mx-track.is-locked .mx-track-no { color: #b3a993; }
+  .mx-track.is-locked .mx-track-no { color: color-mix(in srgb, var(--ink-soft) 82%, transparent); }
   .mx-track.is-locked .mx-track-mark { color: #c4bca9; }
   /* the pinned mix numbers its tracks with their own tier's tape */
   .mx-track-no .chall-tapes { display: flex; }
@@ -4664,7 +4670,7 @@
   .mx-track-pinned { display: inline-block; margin-left: 6px; color: var(--blue-pencil); vertical-align: 0.05em; }
   .mx-track-pinned .chall-pin-svg { display: block; width: 14px; height: 14px; }
   :root[data-theme="dark"] .mx-track.is-locked .mx-track-no,
-  :root[data-theme="dark"] .mx-track.is-locked .mx-track-mark { color: #6f6656; }
+  :root[data-theme="dark"] .mx-track.is-locked .mx-track-mark { color: #8b8270; }
   .mx-track-mark { grid-column: 3; grid-row: 1; display: flex; justify-content: center; }
   /* The progress mark owns the quiet state. Hover gives its square to a pin, keeping the list
      to one deliberate action at a time; keyboard focus reveals the pin only when the pin itself
@@ -4995,13 +5001,13 @@
   /* locked: the same object, unlinked — pencil-grey stock, padlock in place of the eclipse,
      and none of the ink. Deliberately flat so the unlocked state reads as an event. */
   .chall-dark.is-locked {
-    color: #8b8375; background-color: #cec7b7; background-image: none;
+    color: #6d6557; background-color: #cec7b7; background-image: none;
     border-color: #a79e8b; box-shadow: 3px 3px 0 rgba(43,39,34,0.14);
     cursor: pointer;   /* a tap writes the dark side's note (data-gloss) */
   }
   .chall-dark-lab.gloss-word::after { bottom: -6px; }
   .chall-dark.is-locked:hover, .chall-dark.is-locked:focus-visible {
-    background-color: #cec7b7; color: #8b8375; box-shadow: 3px 3px 0 rgba(43,39,34,0.14);
+    background-color: #cec7b7; color: #6d6557; box-shadow: 3px 3px 0 rgba(43,39,34,0.14);
   }
   .chall-dark.is-locked:active { transform: rotate(-0.6deg); }
   /* Locked at night. The point of this state is that it is FLAT and dead beside the inked one,
@@ -5012,7 +5018,7 @@
   :root[data-theme="dark"] .chall-dark.is-locked,
   :root[data-theme="dark"] .chall-dark.is-locked:hover,
   :root[data-theme="dark"] .chall-dark.is-locked:focus-visible {
-    color: #8d8677; background-color: #423c31; border-color: #2e2921;
+    color: #aaa28f; background-color: #423c31; border-color: #6b6353;
     box-shadow: 3px 3px 0 rgba(0,0,0,0.34);
   }
 
@@ -5049,7 +5055,7 @@
      the column the loudest object in it: full-width, with its own stock, edge, stamp and
      drop shadow, outweighing the Play button above it. The wait is pencil now, and the
      offer is one line of red pen. */
-  .chall-return-slot { margin-top: 15px; padding-top: 12px; border-top: 1px dashed rgba(60,40,18,0.24); }
+  .chall-return-slot { margin-top: 15px; padding-top: 12px; border-top: 1px dashed rgba(var(--line-rgb), 0.24); }
 
   /* the wait: hand-cut tally marks, the unearned ones ghosted so the shape of what you are
      filling reads from the first stroke. currentColor throughout, so the two weights are set
@@ -5310,7 +5316,7 @@
   /* ---- what is written on the right-hand leaf ---- */
   .bonus-now-kicker {
     font-family: var(--type); font-size: calc(8.5px + var(--text-size-adjust)); letter-spacing: 1.5px; text-transform: uppercase;
-    color: #4a8c87; margin-bottom: 2px;
+    color: var(--zine-teal); margin-bottom: 2px;
   }
   .bonus-now-name {
     font-family: var(--hand); font-weight: 700; font-size: calc(30px + var(--text-size-adjust)); line-height: 1.02; color: var(--ink);
@@ -5656,7 +5662,7 @@
   }
 
   /* ---- the rest of the shelf ---- */
-  .bonus-shelf { margin-top: 26px; border-top: 1px solid rgba(60, 40, 18, 0.16); padding-top: 6px; }
+  .bonus-shelf { margin-top: 26px; border-top: 1px solid rgba(var(--line-rgb), 0.16); padding-top: 6px; }
   .bonus-shelf-label {
     font-family: var(--type); font-size: calc(9px + var(--text-size-adjust)); letter-spacing: 1.6px; text-transform: uppercase;
     color: var(--ink-soft); margin: 8px 0 6px;
@@ -5725,7 +5731,7 @@
     padding: 8px 4px 7px; background: none; border: none; cursor: pointer; text-align: center;
     border-radius: 3px; position: relative;
   }
-  .zine-tile:focus-visible { outline: 2px dotted rgba(43, 39, 34, 0.5); outline-offset: 2px; }
+  .zine-tile:focus-visible { outline: 2px dotted rgba(var(--line-rgb), 0.5); outline-offset: 2px; }
   .zine-tile-cover { display: block; width: 100%; position: relative; z-index: 1; }
   /* The booklet's thickness: two more sheets peeking out behind the cover, down the right
      edge and along the bottom. Without them a cover is a card, and a shelf of cards is a
@@ -5854,14 +5860,14 @@
     .bonus-head { flex-direction: column; gap: 9px; }
     .zine-open { flex-direction: column; align-items: center; max-width: 300px; }
     .zine-leaf-art {
-      flex: none; width: 100%; border-right: 1px solid rgba(60, 40, 18, 0.16);
+      flex: none; width: 100%; border-right: 1px solid rgba(var(--line-rgb), 0.16);
       border-radius: 3px 3px 0 0; border-bottom: none;
       box-shadow: inset 0 -14px 14px -14px rgba(43, 39, 34, 0.4);
     }
     :root[data-theme="dark"] .zine-leaf-art { box-shadow: inset 0 -14px 14px -14px rgba(0, 0, 0, 0.55); }
     :root[data-theme="dark"] .zine-leaf-page { box-shadow: inset 0 14px 14px -14px rgba(0, 0, 0, 0.55); }
     .zine-leaf-page {
-      width: 100%; border-left: 1px solid rgba(60, 40, 18, 0.16); border-top: none;
+      width: 100%; border-left: 1px solid rgba(var(--line-rgb), 0.16); border-top: none;
       border-radius: 0 0 3px 3px; text-align: center;
       box-shadow: inset 0 14px 14px -14px rgba(43, 39, 34, 0.4);
     }
@@ -5952,7 +5958,7 @@
     letter-spacing: 1px; text-transform: uppercase; color: var(--ink-soft);
   }
   .tbt-rec:hover { transform: translateY(-3px) rotate(-0.6deg); }
-  .tbt-rec:focus-visible { outline: 2px dotted rgba(43, 39, 34, 0.5); outline-offset: 3px; }
+  .tbt-rec:focus-visible { outline: 2px dotted rgba(var(--line-rgb), 0.5); outline-offset: 3px; }
   .tbt-foot {
     font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust));
     color: var(--ink-soft); line-height: 1.6; margin: 0; max-width: 56ch;
@@ -6172,7 +6178,7 @@
   .tbt-end {
     border: 1px solid var(--rule); border-radius: 4px; padding: 14px 16px 12px;
     margin: 0 0 16px; text-align: center; position: relative;
-    background: rgba(43, 39, 34, 0.035);
+    background: rgba(var(--line-rgb), 0.035);
   }
   /* 700, like every other number this notebook writes big (the personal best, the keepsake
      counter, a challenge's name). Caveat ships 400-700 in one variable file, and this was the
@@ -6278,7 +6284,7 @@
   }
   .bg-section {
     font-family: var(--type); font-size: calc(9px + var(--text-size-adjust)); letter-spacing: 1.6px; text-transform: uppercase;
-    color: #4a8c87; text-align: center; margin-bottom: 14px;
+    color: var(--zine-teal); text-align: center; margin-bottom: 14px;
   }
 
   /* Spot the Slip — the doctored line, each word its own tappable chip. */
@@ -6331,7 +6337,7 @@
   .bg-blank-line { margin-bottom: 22px; }
   .bg-blank {
     display: inline-block; min-width: 4.6ch; min-height: 1.05em; text-align: center; line-height: 1.05;
-    border-bottom: 1.5px solid rgba(43,39,34,0.55);
+    border-bottom: 1.5px solid rgba(var(--line-rgb), 0.55);
   }
   /* Reveal: the word you got is written in as if it always belonged; the one you missed goes
      in red, the same pen that circles Spot the Slip's impostor, over the wrong card's blush.
@@ -6390,7 +6396,7 @@
      boundary shows where it crossed. */
   .bg-chain-sec {
     display: block; font-family: var(--type); font-size: calc(8.5px + var(--text-size-adjust)); letter-spacing: 1.5px;
-    text-transform: uppercase; color: #4a8c87; margin: 5px 0 1px;
+    text-transform: uppercase; color: var(--zine-teal); margin: 5px 0 1px;
   }
   /* The newest line inks in. Nothing waits on it: the cards are dealt on their own beat. */
   .bg-chain-row.is-new .bg-chain-text {
@@ -6775,7 +6781,7 @@
   .bg-pen-slip {
     width: 100%; box-sizing: border-box;
     display: grid; justify-items: center; gap: 2px; padding: 8px 8px 6px;
-    border: 1.5px solid rgba(60, 40, 18, 0.22); border-radius: 2px;
+    border: 1.5px solid rgba(var(--line-rgb), 0.22); border-radius: 2px;
     background: rgba(255, 252, 243, 0.5); transition: transform 0.1s, border-color 0.14s;
   }
   :root[data-theme="dark"] .bg-pen-slip { background: rgba(255, 252, 243, 0.05); }
@@ -6817,7 +6823,7 @@
   .bg-pen:disabled { cursor: default; }
   .bg-pen:disabled:not(.is-answer):not(.is-missed) { opacity: 0.6; }
   .bg-pen:active:not(:disabled) .bg-pen-slip { transform: translateY(1px); }
-  .bg-pen:not(:disabled):hover .bg-pen-slip { border-color: rgba(60, 40, 18, 0.45); }
+  .bg-pen:not(:disabled):hover .bg-pen-slip { border-color: rgba(var(--line-rgb), 0.45); }
 
   /* Oxblood on near-black stock goes to a dusty rose, or the signed line is a hole in the page. */
   :root[data-theme="dark"] .bg-pen-row { --pen-ink: #d4808a; --pen-pencil: rgba(240, 232, 214, 0.38); }
@@ -6936,7 +6942,7 @@
   }
   body[data-reduce-motion="on"] .bg-drip { animation: none; }
   /* Answered: the page stops being the question and becomes the lyric sheet under its heading. */
-  .bg-stream.is-done { opacity: 0.78; border-left-color: rgba(43,39,34,0.18); }
+  .bg-stream.is-done { opacity: 0.78; border-left-color: rgba(var(--line-rgb), 0.18); }
   /* ---- Word Cloud ----
      The words are absolutely positioned by js/cloud.js, which has already measured the real
      glyphs, fitted the whole block to this box's width and hung every word off the box's own
@@ -7092,7 +7098,7 @@
      drop the claim by dropping one class when the slot stops holding a quote. */
   .bg-caps-note::before { content: "\201C"; }
   .bg-caps-note::after  { content: "\201D"; }
-  .bg-caps-note::before, .bg-caps-note::after { color: var(--margin); font-weight: 400; }
+  .bg-caps-note::before, .bg-caps-note::after { color: var(--red-pen); font-weight: 400; }
   /* NO SIZE STEP FOR A LONG MESSAGE, and it is not an omission — see renderBonusRound. The
      longest in the pool balances to two lines here and four on a phone with the writing line
      still well above the fold, so the only thing a shrink would buy is a smaller page for the
@@ -7112,7 +7118,7 @@
 
   .bg-reject {
     opacity: 0; font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 0.8px;
-    color: var(--margin); text-align: center; pointer-events: none;
+    color: var(--red-pen); text-align: center; pointer-events: none;
   }
   .bg-reject.show { animation: bgReject 1.1s ease forwards; }
   @keyframes bgReject { 0% { opacity: 0; } 15% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
@@ -7170,7 +7176,7 @@
   /* The kicker mixes the game's tint DOWN towards ink to sit on cream; on the dark stock it has
      to come up instead. Same mix, other direction, so a game's own tint still identifies it. */
   :root[data-theme="dark"] .bg-back-kicker {
-    color: color-mix(in srgb, var(--bg-tint, #4a8c87) 72%, #ece5d6);
+    color: color-mix(in srgb, var(--bg-tint, #4a8c87) 48%, #ece5d6);
   }
   /* washi tape pinning the back cover to the page, tinted to the game (shared .nav-tape surface) */
   .bg-back::before {
@@ -7180,7 +7186,7 @@
   }
   .bg-back-head {
     position: relative; display: flex; align-items: center; gap: 14px;
-    padding-bottom: 12px; border-bottom: 1.5px solid rgba(43,39,34,0.16);
+    padding-bottom: 12px; border-bottom: 1.5px solid rgba(var(--line-rgb), 0.16);
   }
   .bg-back-cover { width: 58px; flex: none; }
   .bg-back-cover .zine-cover {
@@ -7190,7 +7196,7 @@
   .bg-back-titles { flex: 1; min-width: 0; text-align: left; }
   .bg-back-kicker {
     font-family: var(--type); font-size: calc(8.5px + var(--text-size-adjust)); letter-spacing: 1.8px; text-transform: uppercase;
-    color: color-mix(in srgb, var(--bg-tint, #4a8c87) 78%, #2b2722);
+    color: color-mix(in srgb, var(--bg-tint, #4a8c87) 70%, #2b2722);
   }
   .bg-back-name {
     font-family: var(--hand); font-weight: 700; font-size: calc(26px + var(--text-size-adjust)); line-height: 1.05;
@@ -7261,7 +7267,7 @@
   .bg-tracks { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 22px; }
   .bg-track {
     display: flex; align-items: baseline; gap: 6px; break-inside: avoid;
-    padding: 3px 0 4px; border-bottom: 1px dotted rgba(43,39,34,0.16);
+    padding: 3px 0 4px; border-bottom: 1px dotted rgba(var(--line-rgb), 0.16);
   }
   .bg-track-n {
     flex: none; width: 1.5em; font-family: var(--type); font-size: calc(9px + var(--text-size-adjust)); color: var(--ink-soft);
@@ -7272,9 +7278,13 @@
     flex: 1 1 auto; min-width: 0;
     font-family: var(--hand); font-size: calc(16px + var(--text-size-adjust)); line-height: 1.15; color: var(--ink);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    padding-right: 0.12em;   /* Caveat's last letter leans out past its own width */
   }
   .bg-track-note {
-    flex: 0 1 auto; max-width: 10ch;
+    /* Whatever the title leaves, and no less: a flat 10ch cut "The Road to Here" to "THE ROA…"
+       beside a short title with half the row standing empty. It gives way first, down to ten
+       characters (or its own --n of them), and only then does the title. */
+    flex: 0 99999 auto; min-width: min(10ch, calc(var(--n, 10) * (1ch + 0.7px)));
     font-family: var(--type); font-size: calc(8.5px + var(--text-size-adjust)); letter-spacing: 0.7px;
     text-transform: uppercase; color: var(--ink-soft); text-align: right;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -7283,7 +7293,7 @@
      gives way does not come back shorter, it comes back WRONG: "10.0s" clipped to "10..." reads
      as a different run. It is at most five characters, so holding its width costs the title
      almost nothing. */
-  .bg-track-note.is-time { flex: none; max-width: none; }
+  .bg-track-note.is-time { flex: none; }
   .bg-track-note.is-count { flex: none; }
   .bg-track-mark { flex: none; width: 14px; }
   .bg-mark-svg { width: 100%; height: auto; display: block; }
@@ -7307,8 +7317,8 @@
     position: absolute; right: 0; top: 0; bottom: 0; margin: auto 0;
     display: inline-flex; align-items: center; justify-content: center;
     width: 30px; height: 28px; padding: 0;
-    border: 1px solid rgba(43,39,34,0.16); border-radius: 4px;
-    background: rgba(43,39,34,0.035); color: var(--ink-soft); cursor: pointer;
+    border: 1px solid rgba(var(--line-rgb), 0.16); border-radius: 4px;
+    background: rgba(var(--line-rgb), 0.035); color: var(--ink-soft); cursor: pointer;
     transition: color 0.18s ease, background-color 0.18s ease, border-color 0.18s ease, transform 0.1s ease;
   }
   .keepsake-ic {
@@ -7320,10 +7330,10 @@
   .bg-back-copy:hover {
     color: var(--ink);
     background: color-mix(in srgb, var(--bg-tint, #4a8c87) 14%, transparent);
-    border-color: color-mix(in srgb, var(--bg-tint, #4a8c87) 55%, rgba(43,39,34,0.28));
+    border-color: color-mix(in srgb, var(--bg-tint, #4a8c87) 55%, rgba(var(--line-rgb), 0.28));
   }
   .bg-back-copy:active { transform: translateY(1px); }
-  .bg-back-copy:focus-visible { outline: 2px dotted rgba(43,39,34,0.5); outline-offset: 2px; }
+  .bg-back-copy:focus-visible { outline: 2px dotted rgba(var(--line-rgb), 0.5); outline-offset: 2px; }
   .bg-back-copy[data-state="busy"] { opacity: 0.5; }
   .bg-back-copy[data-state="kept"] {
     color: #c7951f; border-color: rgba(199,149,31,0.5); background: rgba(199,149,31,0.12);
@@ -7527,7 +7537,8 @@
        padding is too thin here to pull the stamp in as far as on a wide screen. */
     .bg-back-head:has(.bg-stamp) { padding-top: 32px; }
     .bg-back-head:has(.bg-stamp) .bg-back-score { margin-top: 0; }
-    .bg-stamp { right: -6px; top: -6px; font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 2.1px; } and the small print gives back the padding it was
+    .bg-stamp { right: -6px; top: -6px; font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 2.1px; }
+    /* The copy mark comes down a size, and the small print gives back the padding it was
        holding: on a phone the card is narrow enough that the two together wrap the footer
        onto a second line. */
     .bg-back-copy { width: 26px; height: 24px; }
@@ -7912,7 +7923,7 @@
   /* the one number the strokes cannot draw: how many songs even have this section */
   .rl-pool {
     font-weight: 400; letter-spacing: .06em; text-transform: none;
-    font-size: clamp(.5rem, calc(var(--rl-u) * 24), .6rem); color: var(--ink-soft); opacity: .7;
+    font-size: clamp(.5rem, calc(var(--rl-u) * 24), .6rem); color: var(--ink-soft); opacity: .9;
     margin-left: 9px;
   }
   /* The recommended first lens, rubber-stamped in red pen with the passport's #stampType ink
@@ -7965,12 +7976,12 @@
   }
   .rl-note {
     display: block; font-family: var(--type); font-size: clamp(.48rem, calc(var(--rl-u) * 24), .58rem);
-    letter-spacing: .04em; color: var(--ink-soft); opacity: .7; margin-top: 3px;
+    letter-spacing: .04em; color: var(--ink-soft); opacity: .9; margin-top: 3px;
   }
 
   .rl-foot {
     flex: 0 0 auto; font-family: var(--type); font-size: clamp(.56rem, 1.2vh, .66rem);
-    letter-spacing: .04em; color: var(--ink-soft); opacity: .62;
+    letter-spacing: .04em; color: var(--ink-soft); opacity: .9;
     margin: 0; padding-top: clamp(5px, 1vh, 9px); border-top: 1px solid var(--rule);
     max-width: 64ch; line-height: 1.5;
     display: flex; align-items: center; gap: 7px;
@@ -8054,7 +8065,7 @@
   .rl-page-list { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 22px; }
   .rl-page {
     display: flex; align-items: baseline; gap: 6px; break-inside: avoid;
-    padding: 3px 0 4px; border-bottom: 1px dotted rgba(43,39,34,0.16);
+    padding: 3px 0 4px; border-bottom: 1px dotted rgba(var(--line-rgb), 0.16);
   }
   .rl-page-n { flex: none; width: 1.5em; font-family: var(--type); font-size: calc(9px + var(--text-size-adjust)); color: var(--ink-soft); }
   /* The title takes the room and the two small columns give way — a truncated song name is
@@ -8080,7 +8091,7 @@
      without printing a second glyph an inch below the first one. */
   .rl-page.snap .rl-page-words {
     color: var(--ink); font-weight: 700;
-    border-bottom: 1.4px solid rgba(43,39,34,0.5);
+    border-bottom: 1.4px solid rgba(var(--line-rgb), 0.5);
   }
   .rl-pages-foot {
     margin: 8px 0 0; font-family: var(--type);
@@ -8500,6 +8511,9 @@
      polaroids settled on. Six cream cards measured 0.94 luminance on the night desk before
      this; they were the brightest thing in the notebook. */
   :root[data-theme="dark"] .guest-pass { filter: brightness(0.62) saturate(0.94); }
+  /* The brightness takes the pass and its print down together and closes the gap between them. */
+  :root[data-theme="dark"] .guest-pass:not(.guest-pass--all) .guest-line { color: #4a4338; }
+  :root[data-theme="dark"] .guest-band { color: #fffdf6; text-shadow: 0 0 1px rgba(0, 0, 0, 0.5); }
   :root[data-theme="dark"] .guest-pass:hover,
   :root[data-theme="dark"] .guest-pass:focus-visible,
   :root[data-theme="dark"] .guest-pass.selected { filter: brightness(0.78) saturate(0.96); }
@@ -8643,7 +8657,7 @@
     transform: translate(-50%, -50%) rotate(var(--stamp-rot, -3deg));
     font-family: var(--type); font-weight: 700; font-size: calc(8px + var(--text-size-adjust)); letter-spacing: 2.2px;
     text-transform: uppercase; font-style: normal; white-space: nowrap;
-    color: rgba(160,62,46,0.72); padding: 2px 6px;
+    color: rgba(146,48,34,0.92); padding: 2px 6px;
     border: 1.4px solid rgba(160,62,46,0.6); border-radius: 2px;
   }
 
@@ -8651,7 +8665,7 @@
   .guest-detail-head {
     display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
     flex-wrap: wrap; padding-bottom: 7px; margin-bottom: 10px;
-    border-bottom: 1.5px solid rgba(43,39,34,0.18);
+    border-bottom: 1.5px solid rgba(var(--line-rgb), 0.18);
   }
   .guest-detail-name { font-family: var(--hand); font-size: calc(26px + var(--text-size-adjust)); line-height: 1.05; color: var(--g-pen, var(--ink)); }
   /* The pens are all dark inks, and every one of them vanishes on the night page. By night the
@@ -8664,7 +8678,7 @@
   .guest-recs { list-style: none; margin: 0 0 14px; padding: 0; }
   .guest-recs li {
     display: flex; align-items: baseline; gap: 10px;
-    padding: 5px 0; border-bottom: 1px dotted rgba(43,39,34,0.22);
+    padding: 5px 0; border-bottom: 1px dotted rgba(var(--line-rgb), 0.22);
     font-family: var(--type); font-size: calc(12px + var(--text-size-adjust));
   }
   /* The record's own bead, at index scale (the same colour-only language .ms-dot uses on the
@@ -8747,7 +8761,7 @@
     font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); letter-spacing: 0.8px; color: var(--ink);
     background-color: var(--btn-wash);
     background-image: repeating-linear-gradient(90deg, var(--btn-mark) 0 1px, transparent 1px 11px);
-    border: 1.5px solid rgba(43,39,34,0.42); border-radius: 2px;
+    border: 1.5px solid rgba(var(--line-rgb), 0.42); border-radius: 2px;
     padding: 5px 13px; cursor: pointer;
     box-shadow: 2px 2px 0 rgba(43,39,34,0.15);
     transform: rotate(0.5deg);
@@ -8795,7 +8809,7 @@
     transform: translateY(5px); transition: transform .14s ease;
   }
   :root[data-theme="dark"] .fm-tab { color: var(--ink); border-color: color-mix(in srgb, #000 40%, var(--tc)); }
-  .fm-tab small { display: block; font: calc(8.5px + var(--text-size-adjust))/1.25 var(--type); letter-spacing: 1.5px; text-transform: uppercase; opacity: .62; }
+  .fm-tab small { display: block; font: calc(8.5px + var(--text-size-adjust))/1.25 var(--type); letter-spacing: 1.5px; text-transform: uppercase; opacity: .8; }
   /* the copy's name is the player's own writing, so it is pen */
   .fm-tab span { display: block; font: 700 calc(17px + var(--text-size-adjust))/1.05 var(--hand); color: var(--fm-pen); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .fm-tab:hover { transform: translateY(2px); }
@@ -9118,7 +9132,7 @@
      rather than as part of the stake row. */
   .risk-tease {
     max-width: 320px; margin: 0 auto 14px; padding: 8px 14px 9px;
-    background: var(--paper); border: 1px solid rgba(43, 39, 34, 0.18); border-radius: 3px;
+    background: var(--paper); border: 1px solid rgba(var(--line-rgb), 0.18); border-radius: 3px;
     box-shadow: 1px 2px 0 rgba(43, 39, 34, 0.1);
     transform: rotate(-0.6deg);
   }
@@ -9431,7 +9445,7 @@
        a narrow page the sentence wraps within itself instead, which is what it is for. */
     display: flex; align-items: center; justify-content: center; gap: 7px; flex-wrap: nowrap;
     font-size: calc(9.5px + var(--text-size-adjust)); letter-spacing: 0.3px; line-height: 1.4;
-    opacity: 0.72; text-align: left;
+    opacity: 0.9; text-align: left;
   }
   .chall-margin-said b { font-weight: 700; }
   /* The gate tally at second-line size. The shelf's own weights are drawn for a 19px mark, and
@@ -9541,7 +9555,7 @@
   .chall-curtain-card {
     position: relative; text-align: center; max-width: 460px;
     padding: 26px 30px 24px 38px;
-    background: var(--paper); border: 1px solid rgba(43, 39, 34, 0.18);
+    background: var(--paper); border: 1px solid rgba(var(--line-rgb), 0.18);
     border-radius: 4px; box-shadow: 3px 5px 0 rgba(43, 39, 34, 0.14);
     animation: curtain-card-in 0.42s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
   }
@@ -9613,8 +9627,8 @@
      itself. A lone term takes the full width rather than half of it. */
   .chall-curtain-terms {
     list-style: none; margin: 15px auto 0; padding: 9px 0 10px; max-width: 340px;
-    border-top: 1px solid rgba(43, 39, 34, 0.16);
-    border-bottom: 1px solid rgba(43, 39, 34, 0.16);
+    border-top: 1px solid rgba(var(--line-rgb), 0.16);
+    border-bottom: 1px solid rgba(var(--line-rgb), 0.16);
     font-family: var(--type); font-size: calc(11px + var(--text-size-adjust));
     line-height: 1.5; color: var(--ink-soft); text-align: left;
   }
@@ -9883,7 +9897,7 @@
   :is(#recordsBody, [data-flip-id="recordsBody"]) {
     container: records / inline-size;
     --rec-pen: #2b2722; --rec-soft: #6f675a; --rec-red: #a8322e;
-    --rec-form: #4c6680; --rec-form-soft: #8197ad; --rec-stock: #fbf9f2;
+    --rec-form: #4c6680; --rec-form-soft: #8197ad; --rec-form-ink: #587089; --rec-stock: #fbf9f2;
   }
   .rec-sec { margin-top: 30px; }
   .rec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 14px; flex-wrap: wrap; margin-bottom: 10px; }
@@ -10088,12 +10102,12 @@
   .rec-ts-top { display: grid; grid-template-columns: 1fr auto; gap: 4px 20px; align-items: end; padding-bottom: 10px; border-bottom: 2px solid var(--rec-form); }
   .rec-ts-title { font-family: var(--type); font-weight: 700; font-size: calc(17px + var(--text-size-adjust)); line-height: 1; letter-spacing: 5px; color: var(--rec-form); }
   /* balanced: on a phone "studio copy" broke one word short and left COPY alone on a line */
-  .rec-ts-sub { grid-column: 1; font-family: var(--type); font-size: calc(9.5px + var(--text-size-adjust)); line-height: 1.3; letter-spacing: 1.4px; text-transform: uppercase; color: var(--rec-form-soft); text-wrap: balance; }
+  .rec-ts-sub { grid-column: 1; font-family: var(--type); font-size: calc(9.5px + var(--text-size-adjust)); line-height: 1.3; letter-spacing: 1.4px; text-transform: uppercase; color: var(--rec-form-ink); text-wrap: balance; }
   /* minmax(0, auto) and the break-anywhere on the fields: a name is up to 20 characters with no
      space promised, and an unbreakable one set the column's width, ran off the sheet and let a
      phone pan the whole page sideways. */
   .rec-ts-fields { grid-column: 2; grid-row: 1 / span 2; display: grid; grid-template-columns: auto minmax(0, auto); column-gap: 8px; row-gap: 2px; align-items: baseline; }
-  .rec-ts-fields span { font-family: var(--type); font-size: calc(9.5px + var(--text-size-adjust)); line-height: 1; letter-spacing: 1.4px; text-transform: uppercase; color: var(--rec-form-soft); text-align: right; }
+  .rec-ts-fields span { font-family: var(--type); font-size: calc(9.5px + var(--text-size-adjust)); line-height: 1; letter-spacing: 1.4px; text-transform: uppercase; color: var(--rec-form-ink); text-align: right; }
   .rec-ts-fields b { min-width: 90px; overflow-wrap: anywhere; padding: 0 4px 1px; border-bottom: 1px solid var(--rec-form-soft); font-family: var(--hand); font-weight: 700; font-size: calc(20px + var(--text-size-adjust)); line-height: 1; }
   .rec-ts-fields b small { font-size: 0.7em; font-weight: 400; }
   .rec-ts-empty { margin: 0; padding: 18px 4px 14px; text-align: center; font-family: var(--hand); font-size: calc(19px + var(--text-size-adjust)); line-height: 1.3; color: var(--rec-soft); }
@@ -10107,7 +10121,7 @@
   .rec-bk-hd { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; margin-bottom: 10px; border-bottom: 1px solid var(--rec-form-soft); }
   .rec-bk-hd > span { padding-bottom: 6px; font-family: var(--type); font-size: calc(9.5px + var(--text-size-adjust)); letter-spacing: 1.5px; text-transform: uppercase; color: var(--rec-form); }
   .rec-rng { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 2px; }
-  .rec-rng button { position: relative; background: none; border: 1px solid transparent; border-bottom: 0; margin-bottom: -1px; padding: 5px 9px; cursor: pointer; font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); line-height: 1; color: var(--rec-form-soft); }
+  .rec-rng button { position: relative; background: none; border: 1px solid transparent; border-bottom: 0; margin-bottom: -1px; padding: 5px 9px; cursor: pointer; font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); line-height: 1; color: var(--rec-form-ink); }
   .rec-rng button:hover { color: var(--rec-form); }
   .rec-rng button[aria-pressed="true"] { padding-top: 7px; background: var(--rec-stock); border-color: var(--rec-form-soft); border-bottom: 1px solid var(--rec-stock); border-radius: 2px 2px 0 0; color: var(--rec-pen); font-weight: 700; cursor: default; }
   .rec-rng button:focus-visible { outline: 2px solid var(--ink-accent); outline-offset: 2px; }
@@ -10115,8 +10129,8 @@
   .rec-bk-body.bare { grid-template-columns: minmax(0, 1fr); }
   /* The names take the grid's height and never set it: on a phone a row is five pixels and a line of
      type is ten, so left to themselves they ran on past the boxes, Friday two rows under Sunday. */
-  .rec-bk-days { display: grid; grid-template-rows: repeat(7, minmax(0, 1fr)); height: 0; min-height: 100%; padding-top: 13px; font-family: var(--type); font-size: calc(8.5px + var(--text-size-adjust)); line-height: 1; color: var(--rec-form-soft); align-items: center; }
-  .rec-bk-mo { position: relative; height: 13px; font-family: var(--type); font-size: calc(9px + var(--text-size-adjust)); color: var(--rec-form-soft); }
+  .rec-bk-days { display: grid; grid-template-rows: repeat(7, minmax(0, 1fr)); height: 0; min-height: 100%; padding-top: 13px; font-family: var(--type); font-size: calc(8.5px + var(--text-size-adjust)); line-height: 1; color: var(--rec-form-ink); align-items: center; }
+  .rec-bk-mo { position: relative; height: 13px; font-family: var(--type); font-size: calc(9px + var(--text-size-adjust)); color: var(--rec-form-ink); }
   .rec-bk-mo span { position: absolute; top: 0; white-space: nowrap; }
   .rec-bk-svg { display: block; width: 100%; height: auto; overflow: visible; }
   .rec-bk-svg .box { fill: none; stroke: var(--rec-form-soft); stroke-width: 0.6; opacity: 0.75; }
@@ -10124,7 +10138,7 @@
   .rec-bk-svg .ht { fill: none; stroke: var(--rec-pen); stroke-linecap: round; }
   .rec-bk-svg .solid { fill: var(--rec-pen); opacity: 0.82; }
   .rec-bk-svg .today { fill: none; stroke: var(--rec-red); stroke-width: 1.1; }
-  .rec-bk-svg text { font-family: var(--type); fill: var(--rec-form-soft); }
+  .rec-bk-svg text { font-family: var(--type); fill: var(--rec-form-ink); }
   /* The dates are drawn in the grid's own units, which a phone shrinks to three pixels: there they
      are set at a readable size under every other box, counted back from today's. */
   @container records (max-width: 520px) {
@@ -10133,7 +10147,7 @@
   }
   .rec-bk-foot { display: flex; justify-content: space-between; align-items: baseline; gap: 6px 14px; flex-wrap: wrap; margin-top: 8px; }
   .rec-bk-foot p { margin: 0; font-family: var(--hand); font-size: calc(17px + var(--text-size-adjust)); line-height: 1.1; }
-  .rec-bk-key { display: flex; align-items: center; gap: 4px; font-family: var(--type); font-size: calc(9.5px + var(--text-size-adjust)); color: var(--rec-form-soft); }
+  .rec-bk-key { display: flex; align-items: center; gap: 4px; font-family: var(--type); font-size: calc(9.5px + var(--text-size-adjust)); color: var(--rec-form-ink); }
   .rec-bk-key svg { width: 76px; height: 12px; overflow: visible; }
   .rec-bk-key .box { fill: none; stroke: var(--rec-form-soft); stroke-width: 0.6; }
   .rec-bk-key .ht { fill: none; stroke: var(--rec-pen); stroke-linecap: round; }
@@ -10150,7 +10164,7 @@
     border-top: 1px solid color-mix(in srgb, var(--rec-form) 32%, transparent); border-bottom: 1px solid color-mix(in srgb, var(--rec-form) 32%, transparent);
   }
   .rec-sess span { font-family: var(--type); font-size: calc(9.5px + var(--text-size-adjust)); line-height: 1.2; letter-spacing: 1.4px; text-transform: uppercase; color: var(--rec-form); }
-  .rec-sess span + span { color: var(--rec-form-soft); white-space: nowrap; }
+  .rec-sess span + span { color: var(--rec-form-ink); white-space: nowrap; }
   .rec-take { position: relative; min-height: 31px; padding: 5px 0 3px; border-bottom: 1px solid color-mix(in srgb, var(--rec-form) 18%, transparent); }
   .rec-take > span { min-width: 0; }
   .rec-take .no { position: relative; font-family: var(--hand); font-size: calc(17px + var(--text-size-adjust)); line-height: 1; color: var(--rec-soft); }
@@ -10174,19 +10188,19 @@
   .rec-take .fold { display: none; }
   .rec-ts-key {
     display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; padding: 9px 0 10px; margin-top: 2px; border-top: 1px solid var(--rec-form-soft);
-    font-family: var(--type); font-size: calc(9.5px + var(--text-size-adjust)); line-height: 1.2; letter-spacing: 0.8px; text-transform: uppercase; color: var(--rec-form-soft);
+    font-family: var(--type); font-size: calc(9.5px + var(--text-size-adjust)); line-height: 1.2; letter-spacing: 0.8px; text-transform: uppercase; color: var(--rec-form-ink);
   }
   .rec-ts-key i { display: inline-flex; align-items: center; gap: 5px; font-style: normal; }
   .rec-ts-key svg { width: 13px; height: 13px; }
   .rec-ts-key i:first-child svg { width: 22px; height: 14px; }
   .rec-ts-key i:first-child svg path { fill: none; stroke: var(--rec-red); stroke-width: 1.5; stroke-linecap: round; }
-  .rec-ts-key .dk span { color: var(--rec-form-soft); }
+  .rec-ts-key .dk span { color: var(--rec-form-ink); }
   /* The next sheet down the pile, peeking out from under this one: pull it for twenty more. */
   .rec-ts-next {
     z-index: 0; display: flex; align-items: baseline; justify-content: center; gap: 14px;
     width: calc(100% - 22px); margin: -10px auto 0; padding: 20px 14px 9px; cursor: pointer;
     transform: rotate(-0.45deg); transition: transform 0.16s ease, padding 0.16s ease;
-    font-family: var(--type); font-size: calc(9.5px + var(--text-size-adjust)); line-height: 1; letter-spacing: 1.4px; text-transform: uppercase; color: var(--rec-form-soft);
+    font-family: var(--type); font-size: calc(9.5px + var(--text-size-adjust)); line-height: 1; letter-spacing: 1.4px; text-transform: uppercase; color: var(--rec-form-ink);
   }
   .rec-ts-next b { font-family: var(--type); font-weight: 700; font-size: calc(12px + var(--text-size-adjust)); letter-spacing: 0.6px; text-transform: none; color: var(--rec-form); }
   .rec-ts-next:hover, .rec-ts-next:focus-visible { padding-top: 25px; transform: rotate(-0.45deg) translateY(1px); }
@@ -10855,11 +10869,11 @@
   .excluded-note .ex-lead {
     flex-basis: 100%; text-align: center; margin-bottom: 2px;
     font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 0.5px;
-    color: #9b2226; text-transform: uppercase;
+    color: var(--red-pen); text-transform: uppercase;
   }
   .excluded-note .ex-title {
     font-family: var(--hand); font-weight: 700; font-size: calc(18px + var(--text-size-adjust)); line-height: 1;
-    color: #9b2226; background: rgba(178,58,58,0.12);
+    color: var(--red-pen); background: color-mix(in srgb, var(--red-pen) 12%, transparent);
     padding: 3px 12px; border-radius: 13px;
     /* Never nowrap: the longest titles run about 280px at this size, wider than a 320px
        phone's page, and an unbreakable pill in a centred row spilled over the margin rule
@@ -11500,10 +11514,10 @@
     position: absolute; top: 10px; right: 12px; z-index: 7; cursor: pointer;
     font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 0.6px; text-transform: uppercase;
     color: var(--ink-soft); background: transparent; border: none;
-    padding: 4px 6px; opacity: 0.65; transition: color 0.15s, opacity 0.15s;
+    padding: 4px 6px; opacity: 0.85; transition: color 0.15s, opacity 0.15s;
   }
   .quit-btn:hover { color: var(--ink); opacity: 1; }
-  .quit-btn.armed { color: var(--margin); opacity: 1; font-weight: 700; }
+  .quit-btn.armed { color: var(--red-pen); opacity: 1; font-weight: 700; }
 
   /* ---------- Hints (progressive ladder) ---------- */
   .hint-btn[hidden] { display: none; }
@@ -12288,8 +12302,9 @@
   .album-tag {
     display: inline-block; margin-left: 8px;
     font-family: var(--type); font-size: calc(9px + var(--text-size-adjust)); letter-spacing: 0.8px;
-    color: var(--album-color, var(--ink-soft));
-    vertical-align: middle; opacity: 0.85; text-transform: uppercase;
+    /* Taken toward the ink: 1989's blue and folklore's grey printed straight were under 2:1 at 9px. */
+    color: color-mix(in srgb, var(--album-color, var(--ink-soft)) 70%, #2b2722);
+    vertical-align: middle; text-transform: uppercase;
   }
   body[data-contrast="high"] .album-tag { color: var(--ink); opacity: 1; }
   /* The album colours are tuned as flat tags on cream, and several are dark inks (reputation's
@@ -12307,7 +12322,7 @@
   .lyric-card.both-proof { margin-bottom: 12px; }
   .lyric-card.both-proof .lyric-line { font-size: calc(21px + var(--text-size-adjust)); }
   .lyric-card.both-proof .lyric-reveal + .lyric-reveal {
-    margin-top: 9px; padding-top: 9px; border-top: 1px dashed rgba(43,39,34,0.14);
+    margin-top: 9px; padding-top: 9px; border-top: 1px dashed rgba(var(--line-rgb), 0.14);
   }
 
   /* Wrong cards: album border stays, lyric slightly faded, keyword blushes */
@@ -13312,7 +13327,7 @@
   /* Armed: the second tap really leaves. Same red margin ink the round screen's own quit
      wears, so "give up? tap again" reads as a warning on both screens rather than as more
      grey nav. */
-  .btn-link.armed { color: var(--margin); opacity: 1; font-weight: 700; text-decoration-color: var(--margin); }
+  .btn-link.armed { color: var(--red-pen); opacity: 1; font-weight: 700; text-decoration-color: var(--margin); }
   /* A way back wears no underline: the drawn arrow already says it goes somewhere, and a line
      under the words alone left the arrow standing outside it. The words take one on hover and
      keyboard focus so it still answers like a link. Armed is a warning, so it keeps its line. */
@@ -13463,7 +13478,7 @@
   .stp-ticket-date span { position: relative; z-index: 2; }
   .stp-ticket-date .m { font-family: var(--type); font-weight: 700; font-size: calc(9px + var(--text-size-adjust)); letter-spacing: 2.4px; padding-left: 2.4px; color: var(--stp-red); }
   .stp-ticket-date .n { font-family: var(--hand); font-weight: 700; font-size: calc(32px + var(--text-size-adjust)); line-height: 0.95; transform: translateX(var(--d-nudge, -3px)); }
-  .stp-ticket-date .y { font-family: var(--type); font-size: calc(8.5px + var(--text-size-adjust)); letter-spacing: 1.4px; padding-left: 1.4px; color: var(--stp-soft); }
+  .stp-ticket-date .y { font-family: var(--type); font-size: calc(8.5px + var(--text-size-adjust)); letter-spacing: 1.4px; padding-left: 1.4px; color: color-mix(in srgb, var(--stp-soft) 70%, var(--stp-pen)); }
   .stp-ticket-stub {
     position: relative; width: var(--stub); flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
     text-align: center;
@@ -13786,7 +13801,7 @@
   button.stp-dp-box:focus-visible { box-shadow: inset 0 0 0 2px var(--dp-hot); }
   .stp-dp-box.is-blank { background: repeating-linear-gradient(135deg, transparent 0 7px, var(--dp-hatch) 7px 8px); }
   .stp-dp-n { position: absolute; left: 4px; top: 2px; font-family: var(--type); font-size: calc(9.5px + var(--text-size-adjust)); line-height: 1.2; color: var(--dp-soft); }
-  .stp-dp-box.is-future .stp-dp-n { opacity: 0.45; }
+  .stp-dp-box.is-future .stp-dp-n { opacity: 0.88; }
   .stp-dp-box.is-today .stp-dp-n { left: 2px; top: 2px; padding: 0 3px; border-radius: 1.5px; background: var(--dp-hot); color: var(--dp-stock); font-weight: 700; }
   /* today is printed, not written: a persimmon wash, the date reversed out of a chip the way a pass prints its valid day */
   .stp-dp-box.is-today { background: color-mix(in srgb, var(--dp-hot) 17%, transparent); }
@@ -14193,7 +14208,7 @@
   .pen-label {
     position: absolute; left: 24px; bottom: -17px; z-index: 1;
     font-family: var(--hand); font-size: calc(12px + var(--text-size-adjust)); color: var(--ink-soft);
-    opacity: 0.7; white-space: nowrap; pointer-events: none;
+    opacity: 0.9; white-space: nowrap; pointer-events: none;
   }
   .cc-box[data-pen="glitter"] .cc-ring { stroke: var(--bead); }
 
@@ -14603,7 +14618,9 @@
   .ach .ach-text { min-width: 0; text-wrap: pretty; }
   .ach .ach-nm { font-family: var(--hand); font-weight: 700; font-size: calc(18px + var(--text-size-adjust)); color: var(--ink); line-height: 1.05; }
   .ach .ach-dc { font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); color: var(--ink-soft); line-height: 1.25; margin-top: 2px; }
-  .ach.locked { opacity: 0.55; }
+  /* Knocked back, but the line under the name says how to earn it and has to be read. */
+  .ach.locked { opacity: 0.78; }
+  body[data-contrast="high"] .ach.locked { opacity: 1; }
   /* locked = pencil, no highlighter: pen goes soft grey and the swipe is dropped */
   .ach.locked .charm { color: var(--ink-soft); }
   .ach.locked .charm::before { display: none; }
@@ -14692,7 +14709,7 @@
     transition: border-color 0.15s ease;
   }
   :root[data-theme="dark"] .ach-sealed { border-color: rgba(236,229,214,0.2); }
-  .ach-sealed .ach-text { opacity: 0.72; transition: opacity 0.15s ease; }
+  .ach-sealed .ach-text { opacity: 0.88; transition: opacity 0.15s ease; }
   .ach-sealed .ach-nm { color: var(--ink-soft); }
   .sealed-wax {
     width: 32px; height: 32px; flex: none; overflow: visible;
@@ -14728,7 +14745,7 @@
      carried by the headings, not by a gesture: the grouping IS the point of the panel, so
      making the reader click for it would be charging them for the fix. */
   .ach-themes {
-    border: 1.5px solid rgba(43,39,34,0.12); border-radius: 3px; padding: 14px 16px; margin-bottom: 14px;
+    border: 1.5px solid rgba(var(--line-rgb), 0.12); border-radius: 3px; padding: 14px 16px; margin-bottom: 14px;
     /* The unfilled remainder has to stay visible: on these bars it is the half carrying the
        information. A flat ink wash disappeared entirely on the dark notebook, which left the
        filled stubs floating with nothing to measure them against. */
@@ -15212,7 +15229,7 @@
   }
   .grave-card {
     position: relative; max-width: 560px; margin: 6px auto 0;
-    border: 1.5px solid rgba(43,39,34,0.12); border-radius: 3px;
+    border: 1.5px solid rgba(var(--line-rgb), 0.12); border-radius: 3px;
     padding: 16px 20px 40px; min-height: 232px;
     display: flex; align-items: flex-start;
   }
@@ -15336,7 +15353,7 @@
     flex: none; display: inline-flex; align-items: center; gap: 9px;
     padding: 6px 18px 6px 12px; border-radius: 3px 13px 13px 3px;
     font-family: var(--type); font-size: calc(13px + var(--text-size-adjust)); font-weight: 700;
-    letter-spacing: 1.6px; text-transform: uppercase; color: var(--fam);
+    letter-spacing: 1.6px; text-transform: uppercase; color: color-mix(in srgb, var(--fam) 72%, var(--ink));
     background: color-mix(in srgb, var(--fam) 15%, transparent);
     box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--fam) 38%, transparent);
   }
@@ -15464,7 +15481,7 @@
        .card's own padding (58px left, 30px right); move that and these follow. */
     margin: 16px -30px 10px -14px; padding: 20px 22px 20px 24px;
     border-top: 3px solid var(--plate);
-    border-bottom: 1px solid rgba(43, 39, 34, 0.28);
+    border-bottom: 1px solid rgba(var(--line-rgb), 0.28);
     background: linear-gradient(100deg,
       color-mix(in srgb, var(--plate) 13%, transparent),
       color-mix(in srgb, var(--plate) 3%, transparent) 58%, transparent);
@@ -15545,8 +15562,8 @@
     letter-spacing: 2.2px; text-transform: uppercase;
   }
   /* nothing to pin: no colour, no ghost, no stamp — the plate is blank stock */
-  .ach-plate--empty { border-top-color: rgba(43, 39, 34, 0.3); background: none; }
-  .ach-plate--empty .ach-plate-kicker { color: var(--margin); }
+  .ach-plate--empty { border-top-color: rgba(var(--line-rgb), 0.3); background: none; }
+  .ach-plate--empty .ach-plate-kicker { color: var(--red-pen); }
   .ach-plate--empty .ach-plate-desc { max-width: 60ch; }
 
   /* the pinned "long game" quest card — catalogue completion ("I Hate It Here").
@@ -15595,7 +15612,7 @@
 
   /* Songbook — the per-album missing-songs checklist */
   .sb-meter {
-    border: 1.5px solid rgba(43,39,34,0.12); border-radius: 3px;
+    border: 1.5px solid rgba(var(--line-rgb), 0.12); border-radius: 3px;
     padding: 14px 16px 16px; margin-bottom: 18px; background: var(--page-wash);
   }
   .sb-meter.done { border-color: var(--bead); }
@@ -15722,8 +15739,9 @@
   .sb-title {
     /* A song you have not found yet is the ink faded, so it is written as a mix of --ink and
        follows the theme. As a literal it was the LIGHT ink, which put every unfound title on
-       the night page at 1.01:1 — the checklist was a list of blanks. Identical by day. */
-    font-family: var(--hand); font-size: calc(20px + var(--text-size-adjust)); line-height: 1.1; color: color-mix(in srgb, var(--ink) 42%, transparent); min-width: 0;
+       the night page at 1.01:1 — the checklist was a list of blanks. Not under 56%, which is
+       where it stops clearing 3:1 on the cream. */
+    font-family: var(--hand); font-size: calc(20px + var(--text-size-adjust)); line-height: 1.1; color: color-mix(in srgb, var(--ink) 56%, transparent); min-width: 0;
   }
   .sb-song.got .sb-title { color: var(--ink); }
   /* The row is the door to the song's lyrics, but it must still read as a checklist line, so
@@ -16716,7 +16734,7 @@
     box-shadow: 0 3px 7px rgba(43, 39, 34, 0.18);
   }
   .see-also--row .nav-card:focus-visible .nav-card-seat {
-    outline: 2px dotted rgba(43, 39, 34, 0.55); outline-offset: 3px;
+    outline: 2px dotted rgba(var(--line-rgb), 0.55); outline-offset: 3px;
   }
   /* Six across is unreadably narrow on a phone sheet, so the row folds to 3 + 3 —
      still edge to edge, just two rows deep. */
@@ -17017,7 +17035,7 @@
   }
   .rw-cell { min-width: 0; }
 
-  .rw-obj { --oi: var(--o); --ow2: color-mix(in srgb, var(--o) 19%, var(--paper));
+  .rw-obj { --oi: color-mix(in srgb, var(--o) 74%, #2b2722); --ow2: color-mix(in srgb, var(--o) 19%, var(--paper));
     position: relative; }
   :root[data-theme="dark"] .rw-obj { --oi: color-mix(in srgb, var(--o) 58%, #ece5d6); --ow2: color-mix(in srgb, var(--o) 36%, var(--paper)); }
   .rw button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: inherit; }
@@ -17193,7 +17211,7 @@
   body[data-text-size="large"] .sp-nm { font-size: clamp(8.5px, calc(3.3cqw + 2px), 11px); }
   /* what you wear is the one on a bead; its name goes bold ink, never red */
   .sp-ch.worn .sp-nm { color: var(--ink); font-weight: 700; }
-  .sp-ch.owed .sp-nm { opacity: .5; }
+  .sp-ch.owed .sp-nm { opacity: .8; }
   /* owed: traced in pencil, as every owed thing on the page is */
   .sp-trace { filter: url(#pencilLine); opacity: .62; }
   .sp-sw { transform-box: view-box; }
@@ -17445,13 +17463,13 @@
   /* locked: no stock at all, so a prize rank can never shout louder than the one you hold */
   .tf-tab:not(.on) { background: color-mix(in srgb, var(--paper) 70%, transparent) !important; box-shadow: none; border-style: dashed !important;
     border-color: color-mix(in srgb, var(--ink) 55%, transparent) !important; --tf-ink: var(--ink); --tf-sub: var(--ink-soft); }
-  .tf-tab:not(.on) .tf-tab-tx, .tf-tab:not(.on) .tf-tag { opacity: .5; }
+  .tf-tab:not(.on) .tf-tab-tx, .tf-tab:not(.on) .tf-tag { opacity: .78; }
   /* the open tab is the top of its card, one piece with it: the tab drops its bottom edge and a
      strip of its own stock runs down over the card's top border */
   .tf-tab.here { top: 0; z-index: 3; height: 60px; background: var(--stock) !important; border-bottom: 0 !important; border-style: solid !important; border-color: var(--ink) !important; }
   .tf-tab.tier3.here { border-color: #c8951f !important; }
   .tf-tab.here::after { content: ""; position: absolute; left: 0; right: 0; bottom: -8px; height: 9px; background: var(--stock); }
-  .tf-tab.here:not(.on) .tf-tab-tx, .tf-tab.here:not(.on) .tf-tag { opacity: .7; }
+  .tf-tab.here:not(.on) .tf-tab-tx, .tf-tab.here:not(.on) .tf-tag { opacity: .85; }
   .tf-tab.here:not(.on) { --tf-ink: initial; --tf-sub: initial; }
   .tf-tab.tier3.here:not(.on) { --tf-ink: #e8c46a; --tf-sub: #bfa264; }
   .tf-tab:not(.here):hover { top: 4px; }
@@ -17484,6 +17502,8 @@
   .tf-corner { position: absolute; top: 12px; right: 14px; width: 22px; height: 22px; color: var(--tc-acc); }
   .tf-card.lk > * { opacity: .45; }
   .tf-card.lk .tc-title { opacity: .32; }
+  /* what it would take to open it is the one line on a locked card there to be read */
+  .tf-card.lk .tc-kick { opacity: 1; }
   /* the worn card's drawing pin: an object, so its colours hold at night */
   .tf-pin { position: absolute; z-index: 4; width: 20px; height: 24px; transform: rotate(-12deg); pointer-events: none; }
   .tf-card > .tf-pin { top: -10px; right: 52px; opacity: 1; }
@@ -17580,7 +17600,7 @@
   /* A lone half would otherwise stretch two skills across the whole card. */
   .recap-band--solo .sr-grid, .recap-band--solo .sr-mrow { max-width: 440px; margin-left: auto; margin-right: auto; }
   .recap-band--moment { grid-template-columns: 1fr; }
-  .recap-band--moment > * + * { border-left: 0; border-top: 1px dashed rgba(43, 39, 34, 0.18); }
+  .recap-band--moment > * + * { border-left: 0; border-top: 1px dashed rgba(var(--line-rgb), 0.18); }
   /* Narrow enough that auto-fit has already dropped to one column: the divider has to
      become a rule between stacked halves, not a stray line down the left of the lower one. */
   @media (max-width: 560px) {
@@ -17596,6 +17616,7 @@
   .recap-band--solo > * + * { border: 0; }
 
   .skills-recap { --m-accent: 168, 87, 122; margin: 0; }
+  :root[data-theme="dark"] .skills-recap { --m-accent: 222, 138, 176; }
   .sr-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 5px 16px; }
   .sr-grid .sr-it { justify-content: flex-start; }
   .sr-grid .sr-xp { margin-left: auto; padding-left: 4px; }
@@ -17995,6 +18016,8 @@
      chips wear their own, so the palette is keyed on [data-ink] rather than body[data-ink] — but
      data-contrast lives on the body, and a descendant combinator does not match the element it
      hangs off. One half of each pair catches the body, the other catches the chips. */
+  body[data-contrast="high"][data-ink="brand"],
+  body[data-contrast="high"] [data-ink="brand"]        { --mast-ink-day:#6b4700; --mast-ink-night:#ffc94a; }
   body[data-contrast="high"][data-ink="debut"],
   body[data-contrast="high"] [data-ink="debut"]        { --mast-ink-day:#00524c; --mast-ink-night:#62e2d7; }
   body[data-contrast="high"][data-ink="fearless"],
@@ -18115,6 +18138,61 @@
   :root[data-theme="dark"] .sound-gear[data-on="true"] { color: #e0a83a; }
   body[data-contrast="high"] .sound-gear[data-on="true"]:not([aria-disabled="true"]) { color: #7a5300; }
   :root[data-theme="dark"] body[data-contrast="high"] .sound-gear[data-on="true"]:not([aria-disabled="true"]) { color: #ffc94a; }
+  /* High contrast on the printed props. A prop keeps its own stock in every palette, so the
+     tokens above never reached the inks printed on it and the setting left them as faint as
+     they were: each is taken to 4.5:1 or better on its own card here. The stocks stay light at
+     night too (the prop is dimmed whole), so one column serves both themes unless said. */
+  body[data-contrast="high"] { --brand-gold: #6b4700; --zine-teal: #14504b; }
+  :root[data-theme="dark"] body[data-contrast="high"] { --brand-gold: #ffc94a; --zine-teal: #8fd8d1; }
+  :root[data-theme="dark"] body[data-contrast="high"] .rec-stock { --brand-gold: #5c3d00; }
+  body[data-contrast="high"] .tagline-row { color: #4a3518; }
+  :root[data-theme="dark"] body[data-contrast="high"] .tagline-row { color: #e6d2ad; }
+  body[data-contrast="high"] :is(#recordsBody, [data-flip-id="recordsBody"]) {
+    --rec-soft: #35302a; --rec-red: #7d1410; --rec-form: #23384c; --rec-form-ink: #23384c;
+  }
+  body[data-contrast="high"] :is(.rec-take .rc, .rec-bar-nm, .rec-bs-grid .hd, .rec-bs-grid .hdm) { color: var(--rec-pen) !important; }   /* the names are inked inline, in RECORD_PRINT */
+  body[data-contrast="high"] .rec-take .none { color: rgba(43, 39, 34, 0.8); }
+  body[data-contrast="high"] .rec-bs-grid .c i { opacity: 1; }
+  body[data-contrast="high"] .stp { --stp-soft: #35302a; --stp-red: #7d1410; --stp-green: #1d452a; }
+  body[data-contrast="high"] :is(.stp-deck, .stp-cols) { color: #2b2722; }
+  :root body[data-contrast="high"] .stp-dp { --dp-pen: #0d2424; --dp-soft: #1c3331; --dp-hot: #82300f; --dp-stub: #123332; --dp-stub-ink: #ffffff; }
+  :root[data-theme="dark"] body[data-contrast="high"] .stp-dp { --dp-hot: #6b2408; }
+  :is(:root[data-theme="dark"], body[data-contrast="high"]) .stp-dp-box.is-future .stp-dp-n { opacity: 1; }
+  :root[data-theme="dark"] body[data-contrast="high"] .guest-pass:not(.guest-pass--all) .guest-line { color: #17130d; }
+  body[data-contrast="high"] .guest-pass:not(.guest-pass--all) .guest-line { color: #2b2722; }
+  body[data-contrast="high"] .guest-admit { color: #7d1410; border-color: currentColor; }
+  body[data-contrast="high"] .guest-pass:not(.guest-pass--all) .guest-band { color: #ffffff; background: linear-gradient(100deg, var(--g-deep, #2f2f36), color-mix(in srgb, var(--g-accent, #6b6b7a) 55%, #000)); }
+  body[data-contrast="high"] :is(.mx-of, .mx-num) { fill: #2b2722; }
+  body[data-contrast="high"] .chall-detail-stamp { color: var(--red-pen); border-color: currentColor; }
+  body[data-contrast="high"] .chall-dark.is-locked { color: #2b2722; }
+  :root[data-theme="dark"] body[data-contrast="high"] .chall-dark.is-locked { color: #ece5d6; }
+  body[data-contrast="high"] .sb-title { color: color-mix(in srgb, var(--ink) 74%, transparent); }
+  body[data-contrast="high"] .sb-song.got .sb-title { color: var(--ink); }
+  body[data-contrast="high"] .rw-obj { --oi: color-mix(in srgb, var(--o) 48%, #000); }
+  :root[data-theme="dark"] body[data-contrast="high"] .rw-obj { --oi: color-mix(in srgb, var(--o) 40%, #fff); }
+  body[data-contrast="high"] .mastery-page { --mpp-gold: #6b4a00; }
+  :root[data-theme="dark"] body[data-contrast="high"] .mastery-page { --mpp-gold: #ffd070; }
+  body[data-contrast="high"] .mpp-inked { color: color-mix(in srgb, var(--mpp-ink) 62%, #000); }
+  :root[data-theme="dark"] body[data-contrast="high"] .mpp-inked { color: color-mix(in srgb, var(--mpp-ink) 40%, #fff); }
+  body[data-contrast="high"] .msc.maxed .msc-blurb { color: #110c09; }
+  body[data-contrast="high"] .msc.maxed .msc-s.on { color: #fff; }
+  :root:not([data-theme="dark"]) body[data-contrast="high"] .msc:not(.maxed) .msc-s.on { background: color-mix(in srgb, var(--t) 72%, #000); }
+  body[data-contrast="high"] .msc:not(.maxed) .msc-name { color: var(--ink); }
+  body[data-contrast="high"] .dy-sub { opacity: 1; color: #ffe3ec; }
+  body[data-contrast="high"] .tf-card.lk > *, body[data-contrast="high"] .tf-card.lk .tc-title { opacity: .8; }
+  :root body[data-contrast="high"] .mx-track.is-locked .mx-track-no { color: var(--ink-soft); }
+  body[data-contrast="high"] :is(.tf-tab .tf-tab-tx, .tf-tab .tf-tag, .sp-ch.owed .sp-nm, .keep-num, .quit-btn, .rl-foot, .rl-pool, .rl-note, .pen-label, .chall-margin-said, .fm-tab small, .bg-nash-pass) { opacity: 1; }
+  body[data-contrast="high"] .pol-lip-sub { color: #35302a; }
+  body[data-contrast="high"] .bg-scrap-cut { opacity: 0.85; }
+  body[data-contrast="high"] .bg-scrap.is-best .bg-scrap-count { color: #5c4500; }
+  :root[data-theme="dark"] body[data-contrast="high"] .bg-scrap.is-best .bg-scrap-count { color: #ffd070; }
+  body[data-contrast="high"] .bg-back-kicker { color: var(--ink-soft); }
+  body[data-contrast="high"] .rl-page.no .rl-page-words { color: var(--red-pen); }
+  body[data-contrast="high"] .lyric-fullsong { color: var(--ink); }
+  body[data-contrast="high"] .about-note--ts .about-note-lbl { color: #ffffff; }
+  body[data-contrast="high"] .rarity-stamp { --stamp-op: 1; }
+  :root:not([data-theme="dark"]) body[data-contrast="high"] .word-wrap[data-rarity="rare"] .rarity-stamp { color: #6b4500; }
+
   /* Offline with no sounds saved: knocked back, not hidden. The disc stays opaque so the wood does
      not show through; only the drawing and the edge fade. */
   .sound-gear[aria-disabled="true"],
@@ -18205,7 +18283,7 @@
     font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); letter-spacing: 1px; text-transform: uppercase;
     color: var(--ink-soft); cursor: pointer;
     background: var(--tab-tint, var(--paper-edge));
-    border: 1px solid rgba(43, 39, 34, 0.2); border-left: none;
+    border: 1px solid rgba(var(--line-rgb), 0.2); border-left: none;
     border-radius: 0 5px 5px 0;
     box-shadow: 1px 1px 0 rgba(43, 39, 34, 0.07);
     transition: transform 0.14s ease, color 0.14s;
@@ -18220,7 +18298,7 @@
        so its tab and its page look like one sheet */
     transform: translateX(9px); color: var(--ink); font-weight: 700;
     background: var(--paper); box-shadow: 3px 2px 0 rgba(43, 39, 34, 0.12);
-    border-color: rgba(43, 39, 34, 0.45);
+    border-color: rgba(var(--line-rgb), 0.45);
   }
   /* The open divider taking the paper's colour is what makes it read as one sheet
      with its page — but it also drains the one thing that told the tabs apart, so
@@ -18306,7 +18384,7 @@
     .settings-tabs::-webkit-scrollbar { display: none; }
     .set-tab {
       margin-left: 0; min-width: 0; flex: none; padding: 6px 11px 9px;
-      border: 1px solid rgba(43, 39, 34, 0.2); border-bottom: none;
+      border: 1px solid rgba(var(--line-rgb), 0.2); border-bottom: none;
       border-radius: 5px 5px 0 0;
     }
     .set-tab-icon { width: 13px; height: 13px; margin-right: 4px; }
@@ -18433,7 +18511,7 @@
   }
   .song-modal-nav {
     display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
-    margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px dashed rgba(43, 39, 34, 0.2);
+    margin-bottom: 14px; padding-bottom: 8px; border-bottom: 1px dashed rgba(var(--line-rgb), 0.2);
     position: sticky; top: 0; z-index: 3; background: var(--paper);
   }
   /* Cover the scrollport's top padding and the quoted line's small left overhang too. */
@@ -18679,7 +18757,7 @@
 
   /* multi-choice — reuse the notebook tab look, compact */
   .set-choice { display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; }
-  .set-choice .mode-tab { font-size: calc(16px + var(--text-size-adjust)); padding: 4px 9px 5px; border-bottom: 1.5px solid rgba(43,39,34,0.18); border-radius: 5px; transform: none; }
+  .set-choice .mode-tab { font-size: calc(16px + var(--text-size-adjust)); padding: 4px 9px 5px; border-bottom: 1.5px solid rgba(var(--line-rgb), 0.18); border-radius: 5px; transform: none; }
   .set-choice .mode-tab:nth-child(even) { transform: none; }
   .set-choice .mode-tab.active { transform: none; }
 
@@ -18783,7 +18861,7 @@
      signature's title takes there. */
   :root[data-theme="dark"] :is(.bp-title-nm, .bp-title-src:not(.armed):hover) { color: #d79ab9; }
   .bp-title-src:focus-visible { outline: 2px solid var(--ink-accent); outline-offset: 3px; }
-  .bp-title-src.armed { color: var(--margin); opacity: 1; font-weight: 700; border-bottom-color: transparent; }
+  .bp-title-src.armed { color: var(--red-pen); opacity: 1; font-weight: 700; border-bottom-color: transparent; }
   .np-hint {
     font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); color: var(--ink-soft);
     margin: 7px 2px 0; text-wrap: pretty;   /* no "device" left alone on the last line */
@@ -18882,9 +18960,9 @@
      alpha and turns to unreadable pink the moment it's used as text. */
   /* the ruling is a local token so high contrast can darken the whole grid in one place
      rather than leaving the ledger pale while the page around it sharpens */
-  .set-danger { margin: 22px 0 18px; --led-frame: rgba(43, 39, 34, 0.22); --led-rule: rgba(43, 39, 34, 0.11); }
+  .set-danger { margin: 22px 0 18px; --led-frame: rgba(var(--line-rgb), 0.22); --led-rule: rgba(var(--line-rgb), 0.11); }
   body[data-contrast="high"] .set-danger { --led-frame: rgba(0, 0, 0, 0.55); --led-rule: rgba(0, 0, 0, 0.32); }
-  body[data-contrast="high"] .led-act { opacity: 0.72; }
+  body[data-contrast="high"] .led-act { opacity: 1; }
   /* the heading is scrawled in the margin, not set in 10px caps like a form label */
   .danger-head {
     font-family: var(--hand); font-size: calc(23px + var(--text-size-adjust)); line-height: 1; color: var(--red-pen);
@@ -18916,7 +18994,7 @@
   .led-act {
     font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 1.2px; text-transform: uppercase;
     color: var(--red-pen); text-align: center; padding: 7px 4px; white-space: nowrap;
-    opacity: 0.38; transition: opacity 0.14s;
+    opacity: 0.72; transition: opacity 0.14s;
   }
   .led-row:hover:not(:disabled) { background: rgba(168, 50, 46, 0.05); }
   .led-row:hover:not(:disabled) .led-act { opacity: 0.85; }
@@ -19044,7 +19122,7 @@
     filter: drop-shadow(0 1px 1px rgba(0,0,0,0.3));
   }
   .about-note--ts .about-note-sig path { fill: #34dcc0; }
-  .about-note--ts .about-note-lbl { color: #34dcc0; text-shadow: 0 1px 2px rgba(0,0,0,0.25); }
+  .about-note--ts .about-note-lbl { color: #7af0dc; text-shadow: 0 1px 2px rgba(0,0,0,0.25); }
 
   /* ELLE's Song Association — a warm rose note with the YouTube logo */
   .about-note--elle { --note-arrow: #8a2b22; }

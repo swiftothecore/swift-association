@@ -573,7 +573,9 @@ function albumChipStyle(name) {
   // lightens past what cream lettering can be read on.
   const color = albumColor(name) || getComputedStyle(document.body).getPropertyValue("--bead").trim();
   const cream = "#fffdf6", ink = "#2b2722";
-  return `--chip:${color};--chip-ink:${paperTextInk(cream, color, ink, 2.3) === cream ? cream : ink}`;
+  // High contrast holds the lettering to the small-text line and lets go of the cream sooner.
+  const least = settings.highContrast ? 4.5 : 2.3;
+  return `--chip:${color};--chip-ink:${paperTextInk(cream, color, ink, least) === cream ? cream : ink}`;
 }
 
 // Push the settings that are realised via CSS onto <body> data-attributes, and
@@ -13160,7 +13162,7 @@ function endBonusRun() {
       // A time is a NUMBER, and a clipped number is a wrong one rather than a short one, so
       // Running Order's column is marked to hold its width (see .bg-track-note.is-time). So is a
       // count, "4 pts" or "2 peeled", which a long title cut to "4 P…".
-      (t.note ? `<span class="bg-track-note${listGame.id === "running-order" ? " is-time" : /^\d+ [a-z]+$/.test(t.note) ? " is-count" : ""}">` +
+      (t.note ? `<span class="bg-track-note${listGame.id === "running-order" ? " is-time" : /^\d+ [a-z]+$/.test(t.note) ? " is-count" : ""}" style="--n:${censor(t.note).length}">` +
                   `${escapeHtml(censor(t.note))}</span>` : "") +
       `<span class="bg-track-mark" aria-hidden="true">` +
         `${t.ok ? BG_TICK : t.passed ? BG_DASH : t.half ? BG_HALF : BG_CROSS}</span>` +
