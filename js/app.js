@@ -75,7 +75,7 @@ import {
   RANDOM_CATEGORIES, RANDOM_UNPLAYED_WEIGHT, RANDOM_GOAL_WEIGHT,
   STREAK_FLOOR, STREAK_CAP, STREAK_SALT, STREAK_TIERS,
   STREAK_THROW, STREAK_DROP, STREAK_SPIN, STREAK_MS, STREAK_SIZE, STREAK_CONE,
-  ACH_KEY, SETTINGS_KEY, RECORDS_KEY, HISTORY_KEY, TAKES_KEY, METRICS_KEY, CHALLENGES_KEY, RUTHLESS_KEY, TRACKS_KEY, DAILY_KEY, DAILY_OWNER_KEY, DAILY_OWNER_BEAT_MS,
+  ACH_KEY, SETTINGS_KEY, RECORDS_KEY, HISTORY_KEY, TAKES_KEY, METRICS_KEY, CHALLENGES_KEY, RUTHLESS_KEY, TRACKS_KEY, KEEPSAKES_KEY, STICKERS_KEY, KEEPSAKES_SEEN_KEY, DAILY_KEY, DAILY_OWNER_KEY, DAILY_OWNER_BEAT_MS,
   DESK_PROPS, DESK_PRESET_HIDDEN, WORD_SONGS_KEY,
 } from "./config.js";
 import { SONG_PENS } from "./pens.js";
@@ -7165,6 +7165,16 @@ function updateKeepsakesNav() {
     gear.setAttribute("title", label);
   }
   rememberDeskSoon();
+}
+
+// A keepsake earned in another tab, or the drawer opened there, which is looking at them wherever
+// it is done. Without this the badge here went on counting things the player had already seen.
+function keepsakesChangedElsewhere(key) {
+  if (key && ![KEEPSAKES_KEY, STICKERS_KEY, KEEPSAKES_SEEN_KEY].includes(key)) return;
+  updateKeepsakesNav();
+  if (key === KEEPSAKES_SEEN_KEY) return;
+  refreshKeepsakes();
+  placeCoverStickers();
 }
 
 // The drawer is a drying line, the way a darkroom hangs its prints: each row of the wall is a
@@ -43311,6 +43321,8 @@ async function init() {
     earnedAchievements = loadAchievements();
     if (activeScreenName() === "achievements") renderAchievementsPage();
   });
+  window.addEventListener("storage", (e) => recordsChangedElsewhere(e.key));
+  window.addEventListener("storage", (e) => keepsakesChangedElsewhere(e.key));
   // Another tab took today's daily. The claim it wrote is a storage event here, so this is
   // the instant, ordinary path out; the heartbeat only catches the case where this tab was
   // asleep while it happened.
@@ -43350,7 +43362,6 @@ async function init() {
     renderDailyButtonState();
     refreshStartBoard();
   });
-  window.addEventListener("storage", (e) => recordsChangedElsewhere(e.key));
   // One press shuts one thing. It is marked as spent, or the listener that holds a verdict's countdown
   // (registered after this one, so it finds the modal already closed) held the page as well.
   document.addEventListener("keydown", (e) => {

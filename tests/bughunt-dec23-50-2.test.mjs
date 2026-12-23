@@ -122,3 +122,15 @@ test("an open Records page is written again when another tab finishes a run", ()
   active = false; recordsChangedElsewhere("s.history"); settle();
   assert.equal(drawn.length, 1, "nor while it is not the page that is up");
 });
+
+test("the keepsakes badge follows a drawer opened in another tab", () => {
+  const did = [];
+  const { keepsakesChangedElsewhere } = lift(APP, "keepsakesChangedElsewhere", { KEEPSAKES_KEY: "k", STICKERS_KEY: "s", KEEPSAKES_SEEN_KEY: "seen",
+    updateKeepsakesNav: () => did.push("badge"), refreshKeepsakes: () => did.push("wall"), placeCoverStickers: () => did.push("cover") });
+  keepsakesChangedElsewhere("settings");
+  assert.deepEqual(did.splice(0), []);
+  keepsakesChangedElsewhere("seen");
+  assert.deepEqual(did.splice(0), ["badge"]);
+  keepsakesChangedElsewhere("s");
+  assert.deepEqual(did.splice(0), ["badge", "wall", "cover"]);
+});
