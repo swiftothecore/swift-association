@@ -28616,6 +28616,7 @@ function scheduleVanish(wrap, delay) {
     // for the rest of the page. renderVerseMeter re-reads legibility, so this takes it down.
     renderVerseMeter("");
     renderExcludedNote();   // and the list of titles that hold the word, for the same reason
+    rerankOpenDropdown();
   }, ms);
 }
 function clearTimer() {
@@ -29011,6 +29012,20 @@ function updateDropdown() {
   dropdownItems = all.slice(0, 6);
   activeIndex = dropdownItems.length ? 0 : -1;
   renderDropdown();
+}
+// The word went with a title half typed. Enter ranks the line afresh, by the rules of a page whose
+// word is gone (isGiveawayPick), so the open list is ranked that way too, with the highlight left on
+// the card it was on while that is still there. Left as it stood, Enter handed in a song that was
+// nowhere on the list being looked at.
+function rerankOpenDropdown() {
+  if (roundLocked || !effectiveDropdown() || !$("songInput").value) return;
+  if (dropdownItems.length && !$("dropdown").classList.contains("show")) return;
+  const was = dropdownItems[activeIndex];
+  const all = allMatches($("songInput").value);
+  dropdownTotal = all.length;
+  dropdownItems = all.slice(0, 6);
+  activeIndex = dropdownItems.length ? Math.max(0, dropdownItems.indexOf(was)) : -1;
+  renderDropdown(!!enterHeldFor);
 }
 function renderDropdown(ask = false) {
   const dd = $("dropdown");
