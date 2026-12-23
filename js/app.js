@@ -7788,7 +7788,7 @@ function renderKeepsakesPage(body = $("keepsakesBody")) {
       : keepsakePolaroidHTML(p, { earned, state, tilt: h.swing });
     const tip = out ? deskHangerTip(!!now.kept) : label;
     const act = deskOn && state !== "locked" ? ` role="button" tabindex="0" aria-label="${escapeHtml(out ? tip : p.name + ". Keep it on the desk")}"` : "";
-    return `<div class="keep-cell${out ? " is-out" : ""}" data-id="${p.id}" data-state="${state}" style="--px:${h.px}%" title="${escapeHtml(tip)}"${act}>` +
+    return `<div class="keep-cell${out ? " is-out" : ""}" data-id="${p.id}" data-state="${state}" style="--px:${h.px}%" title="${escapeHtml(tip)}"${act || (state === "locked" ? "" : tapTip(tip))}>` +
       peg + print + `</div>`;
   }).join("");
 
@@ -8170,6 +8170,15 @@ function noteRunOutcome(type, token, won, same) {
   if (won && prior && !prior.w) earnSticker("band-aid");
 }
 
+// A `title` only ever opens under a mouse, so a touch screen had no way to ask the drawer what
+// anything was for. There the same line rides the game's own bubble, which a tap raises.
+function noHover() {
+  return window.matchMedia("(hover: none)").matches;
+}
+function tapTip(text) {
+  return noHover() ? ` data-tip="${escapeHtml(text)}"` : "";
+}
+
 // The sticker shelf: its own lead, its own counter and its own grid, sitting BELOW the polaroid
 // wall inside the keepsakes drawer and never mixed into it. Locked cells carry no caption, on
 // purpose: the silhouette is the question, and a name under it would be the answer. An EARNED
@@ -8191,7 +8200,7 @@ function stickerShelfHTML() {
     `<p class="chall-eyebrow">Your stickers</p>` +
     `<p class="keep-lead">Die-cut vinyl, earned by noticing rather than scoring. An unearned one ` +
     `shows as its shape and nothing else: work out what the picture wants, then go and do it.` +
-    (hinting ? ` Hover one you have not earned and the shelf will nudge you.` : ``) +
+    (hinting ? ` ${noHover() ? "Tap" : "Hover"} one you have not earned and the shelf will nudge you.` : ``) +
     `</p>`;
 
   const counter =
@@ -8210,7 +8219,7 @@ function stickerShelfHTML() {
       `<span class="stick-cap"><span class="stick-cap-name">${escapeHtml(st.name)}</span>` +
       `<span class="stick-cap-sub">${escapeHtml(st.sub)}</span></span>`;
     return `<div class="stick-cell" data-id="${st.id}" data-state="${locked ? "locked" : "earned"}" ` +
-      `title="${escapeHtml(label)}">${stickerMarkup(st, locked)}${cap}</div>`;
+      `title="${escapeHtml(label)}"${locked && !(hinting && st.hint) ? "" : tapTip(label)}>${stickerMarkup(st, locked)}${cap}</div>`;
   }).join("");
 
   // The shelf is where the set is catalogued; the cover is where it LIVES. That surface is

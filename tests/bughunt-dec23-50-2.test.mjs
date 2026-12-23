@@ -76,3 +76,21 @@ test("the sessions grid tells the hours in the player's own time format", () => 
   assert.match(day, /1 take · 2026-12-22, 21:00/);
   assert.doesNotMatch(day, /\d(am|pm|a|p)</);
 });
+
+test("a touch screen can ask a sticker for its hint, and is told to tap for it", () => {
+  const shelf = (touch) => lift(APP, ["stickerShelfHTML", "noHover", "tapTip"], {
+    window: { matchMedia: () => ({ matches: touch }) }, screens: { start: { classList: { contains: () => true } } },
+    loadStickers: () => ({ ufo: "2026-12-01" }), stickerCount: () => 1, stickerHintsOn: () => true, escapeHtml: String,
+    STICKERS: [{ id: "ufo", name: "UFO", sub: "Down Bad", how: "Catch the bottle", hint: "drifts" },
+      { id: "boots", name: "Boots", sub: "", how: "secret", hint: "A dance can be a dangerous thing." },
+      { id: "vault-door", name: "Vault", sub: "", how: "secret", hint: null }],
+    STICKER_TOTAL: 3, COVER_STICKER_LIMIT: 15, stickerMarkup: () => "",
+  }).stickerShelfHTML();
+  const phone = shelf(true), desk = shelf(false);
+  assert.match(phone, /Tap one you have not earned/);
+  assert.match(phone, /data-tip="A dance can be a dangerous thing\."/);
+  assert.match(phone, /data-tip="Catch the bottle"/);
+  assert.equal((phone.match(/data-tip=/g) || []).length, 2, "the shape with no hint has nothing to say");
+  assert.match(desk, /Hover one you have not earned/);
+  assert.doesNotMatch(desk, /data-tip=/);
+});
