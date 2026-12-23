@@ -62,3 +62,13 @@ test("a four-figure count clears the picture on its stamp at every phone width",
     assert.ok("1,234".length * 0.55 * size + 3 <= 81 + (w - 390) / 2, `the count runs onto the picture at ${w}px`);
   }
 });
+
+test("the usual answer's stopwatch is shaded all the way round when every page ran out the clock", () => {
+  const { statsWatchSVG } = lift(APP, "statsWatchSVG", { STATS_DIAL: 20 });
+  for (const usual of [5, 12, 19.99, 20, 24]) {
+    const [, from, large, to] = statsWatchSVG(usual, null).match(/class="stp-ps-wash" d="M29 29 L(\S+ \S+) A13\.5 13\.5 0 (\d) 1 (\S+ \S+) Z"/);
+    const same = from.split(" ").map(Number).join() === to.split(" ").map(Number).join();
+    assert.ok(!same, `an arc from a point to itself draws nothing (${usual}s)`);
+    assert.equal(large, usual > 10 ? "1" : "0");
+  }
+});

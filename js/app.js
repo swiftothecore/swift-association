@@ -3323,7 +3323,9 @@ function statsWatchSVG(usual, quick) {
     const [x1, y1] = pt(sec, sec % 5 ? 18 : 15.5), [x2, y2] = pt(sec, 20.2);
     ticks += `M${f(x1)} ${f(y1)} L${f(x2)} ${f(y2)} `;
   }
-  const [ux, uy] = pt(usual, 13.5), [hx, hy] = pt(usual, 16);
+  // A hair short of the whole dial at most: an arc that ends where it began is drawn as nothing, so
+  // a first Lyricist game timed out on every page read 20.0s with no time shaded at all.
+  const [ux, uy] = pt(Math.min(usual, STATS_DIAL - 0.05), 13.5), [hx, hy] = pt(usual, 16);
   const wedge = `M${cx} ${cy} L${cx} ${cy - 13.5} A13.5 13.5 0 ${usual / STATS_DIAL > .5 ? 1 : 0} 1 ${f(ux)} ${f(uy)} Z`;
   let q = "";
   if (quick != null) { const [a, b] = pt(quick, 17.2), [c, e] = pt(quick, 23.4); q = `<path class="stp-ps-red stp-ps-fat" d="M${f(a)} ${f(b)} L${f(c)} ${f(e)}"/>`; }
