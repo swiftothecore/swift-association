@@ -1,5 +1,6 @@
 import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { watchSecondsAt } from "../js/form13.js";
 import {
   appendHistory, bumpDailyStreak, exportData, importData, loadDailyStreak, loadHistory, loadMetrics, loadStats,
@@ -139,4 +140,22 @@ test("a backup from before Records and the randomiser's ledger gets both filled 
   importData(old);
   boot();
   assert.deepEqual(loadRecords("hard"), []);
+});
+
+test("a setting changed in another tab redraws the page here that is drawn from it", () => {
+  const src = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  const from = src.indexOf("  const adoptSettings = () => {"), to = src.indexOf("  // The front page prints the Daily", from);
+  const heard = {}, drawn = [];
+  let stored = { clock: "12", timezone: "auto", textSize: "standard", theme: "light" };
+  new Function("window", "loadSettings", "redrawUnderSettings", "refreshDateSurfaces", "refreshStatsLayout",
+    `const settingsOverRun = () => false, applySettings = () => {}, SETTINGS_KEY = "settings";
+     const $ = () => ({ classList: { contains: () => false } });
+     const SETTINGS_DRAWN_IN = new Set(["clock", "weekStart", "timezone"]);
+     let settings = loadSettings(), heldStem = null;\n` + src.slice(from, to))(
+    { addEventListener: (type, fn) => { heard[type] = fn; } }, () => ({ ...stored }),
+    (key) => drawn.push(key), () => drawn.push("the day"), () => drawn.push("stats"));
+  const change = (next) => { drawn.length = 0; stored = { ...stored, ...next }; heard.storage({ key: "settings" }); return drawn; };
+  assert.deepEqual(change({ clock: "24" }), ["clock", "stats"]);
+  assert.deepEqual(change({ timezone: "UTC", textSize: "large" }), ["the day", "timezone", "textSize", "stats"]);
+  assert.deepEqual(change({ typingHintsSeen: { a: 2 } }), [], "the hint counts alone redraw nothing");
 });

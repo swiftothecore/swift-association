@@ -90,6 +90,7 @@ test('settings changed in another tab are taken on, not written back over by the
   let stored = { theme: 'light', stemMatching: true, typingHintsSeen: { a: 1 } };
   let applied = 0, live = true;
   const box = new Function('window', 'loadSettings', 'settingsOverRun', 'applySettings', '$', 'SETTINGS_KEY',
+    "const SETTINGS_DRAWN_IN = new Set(), refreshStatsLayout = () => {}, redrawUnderSettings = () => {};" +
     "let settings = loadSettings(), heldStem = null;\n" + between('  const adoptSettings = () => {', '  // The front page prints the Daily') +
     "\nreturn { get settings() { return settings; }, get heldStem() { return heldStem; } };")(
     { addEventListener: (type, fn) => { heard[type] = fn; } }, () => ({ ...stored }), () => live, () => { applied++; },

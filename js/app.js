@@ -43289,10 +43289,15 @@ async function init() {
     const theirs = loadSettings();
     heldStem = settingsOverRun() ? heldStem ?? settings.stemMatching : null;
     const shown = (s) => JSON.stringify({ ...s, typingHintsSeen: null });
-    const same = shown(theirs) === shown(settings);
+    const same = shown(theirs) === shown(settings), was = settings;
     settings = theirs;
     if (same) return;
     applySettings();
+    // What the page here is drawn from is drawn again, as when the switch is pressed over it: a
+    // Records page left open beside the other tab went on telling the time on the old clock.
+    if (theirs.timezone !== was.timezone) refreshDateSurfaces();
+    [...SETTINGS_DRAWN_IN, "textSize", "reduceMotion"].filter((k) => theirs[k] !== was[k]).forEach(redrawUnderSettings);
+    refreshStatsLayout(true);
     if ($("settingsModal").classList.contains("open")) renderSettingsBody();
   };
   window.addEventListener("storage", (e) => { if (!e.key || e.key === SETTINGS_KEY) adoptSettings(); });
