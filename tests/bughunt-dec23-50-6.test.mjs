@@ -7,6 +7,7 @@ import vm from 'node:vm';
 import * as util from '../js/util.js';
 import * as match from '../js/match.js';
 import * as config from '../js/config.js';
+import { lift } from './helpers/lift.mjs';
 
 const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
 const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
@@ -117,4 +118,35 @@ test('a title typed without its bracketed half still names its song', () => {
   assert.equal(harness(beyonce.albums, beyonce.words).context.resolveTypedTitle('single ladies')?.title, 'Single Ladies (Put a Ring on It)');
   // Ariana has a song called Intro and two more that open on the word: the plain one keeps it.
   assert.equal(harness(ariana.albums, ariana.words).context.resolveTypedTitle('intro')?.title, 'Intro');
+});
+
+test('a page that bars title songs does not claim its count is every song that sings the word', () => {
+  const { context, setWord } = taylor;
+  // Enough of the verdict to read the count label it prints on a page that ran out.
+  const label = (word, noTitle) => {
+    setWord(word);
+    const valid = context.validSongs(word, false, noTitle);
+    const fb = { innerHTML: '', querySelector: () => null };
+    const env = {
+      $: (id) => (id === 'feedback' ? fb : { value: '', addEventListener() {} }),
+      currentWord: word, currentSongs: valid, currentLyricSongs: valid, currentMode: { examples: 2 },
+      settings: { showExamples: true }, currentChallenge: null, roundNamed: [], hintTier: 0,
+      multiRuleActive: () => false, bothRuleActive: () => false, tapGridActive: () => false, commonRuleActive: () => false,
+      waveVerdictActive: () => true, wordRegex: (w) => match.wordRegex(w, false), effectiveStrict: () => false,
+      songsContainingWord: (w, s) => context.songsContainingWord(w, s),
+      soCloseLine: () => null, deepCutRevealSong: () => null, revealedHintSong: () => null, rankByProximity: (l) => l,
+      isAlbumAnswer: () => true, oneVersionEach: (l) => [...new Set(l.map((s) => s._family || s))],
+      songCount: (l) => new Set(l.map((s) => s._family || s)).size, countWord: String, lyricCard: () => '',
+      moreSongsBlock: () => '', isNotFound: () => false, escapeHtml: (t) => t, censor: (t) => t, resetLyricReveals() {},
+      verdictMarkup: (head, help) => head + help, verdictMark: () => '', verdictWord: () => '', siblingClause: () => '',
+      waveProof: () => '', pageWave: () => null, turnSlip: () => '', verdictNextLabel: () => '', fillCountDots() {}, playSound() {},
+    };
+    lift('../../js/app.js', app.includes('function pageLeavesSongsOut(') ? ['showWrongFeedback', 'pageLeavesSongsOut'] : ['showWrongFeedback'], env)
+      .showWrongFeedback(null, true);
+    return fb.innerHTML.replace(/<[^>]+>/g, '').trim();
+  };
+  assert.match(label('fearless', false), /songs? sings? it$/);
+  assert.match(label('fearless', true), /songs? fits? the page$/);
+  // A word in nobody's title is counted in full either way.
+  assert.match(label('advice', true), /songs? sings? it$/);
 });

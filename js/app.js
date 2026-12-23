@@ -32315,6 +32315,12 @@ function countLabel(n, verb) {
   if (n === 1) verb = verb.replace(/^(\w+)/, "$1s");
   return `<p class="vw-label vw-count"><span class="vw-count-say"><b>${countWord(n)}</b> song${n === 1 ? "" : "s"} ${verb}</span></p>`;
 }
+// Does the catalogue sing this word in more songs than the page takes? Asked of the whole word, not
+// of currentLyricSongs, which has already lost the songs a no-title page bars: on Normal "love"
+// counted its songs without Lover or Love Story among them and still said they were all that sing it.
+function pageLeavesSongsOut() {
+  return songCount(songsContainingWord(currentWord, effectiveStrict())) > songCount(currentSongs);
+}
 // Sea of Songs is a tap grid but still a one-word "name a song" page, so it keeps the sentence;
 // the knowledge grids (Odd One Out, Whose Line?) draw their songs on the grid instead.
 function waveVerdictActive() {
@@ -32469,7 +32475,7 @@ function showCorrectFeedback(song, lyricMatch) {
   // this", and Both Of Us is "how few hold all of them", so the count is the page's real news.
   const countPool = (multi || both) && settings.showExamples && currentMode.examples > 0 ? oneVersionEach(currentSongs) : null;
   const count = countPool && countPool.length
-    ? countLabel(countPool.length, both ? (bothWords.length === 2 ? "hold both" : "hold all three") : "sing it") : "";
+    ? countLabel(countPool.length, both ? (bothWords.length === 2 ? "hold both" : "hold all three") : pageLeavesSongsOut() ? "fit the page" : "sing it") : "";
   // Auto-advance setting on → a countdown + skip; off → a plain "next page" button.
   const auto = settings.autoAdvance;
   const advanceUI = auto
@@ -32599,9 +32605,9 @@ function showWrongFeedback(song, isTimeout) {
       // the page and its width can be measured: see fillCountDots.
       if (sentence) countHits = ordered;
       // A rule that leaves some of the word's songs out (the chain's letter, tonight's album, a
-      // curse, Album Focus) leaves this a count of what the page would take. "one song does" over
+      // curse, Album Focus, the no-title rule) leaves this a count of what the page would take. "one song does" over
       // a word thirty songs sing was simply untrue.
-      const ruled = songCount(currentLyricSongs) > songCount(currentSongs);
+      const ruled = pageLeavesSongsOut();
       const label = sentence
         ? `<p class="vw-label vw-count"><span class="vw-count-say"><b>${countWord(ordered.length)}</b> song${one ? "" : "s"} ` +
           `${ruled ? (one ? "fits the page" : "fit the page")
@@ -32619,7 +32625,7 @@ function showWrongFeedback(song, isTimeout) {
         // The count is of every song the page would take, the ones already named among them
         // (ringed), so "two of three" sits against how many there were to find.
         countHits = oneVersionEach(currentSongs);
-        help = countLabel(countHits.length, "sing it") + `<span class="red-note">you named</span>` +
+        help = countLabel(countHits.length, pageLeavesSongsOut() ? "fit the page" : "sing it") + `<span class="red-note">you named</span>` +
           multiPart.map((s) => lyricCard(s, currentWord, false, null, true, true)).join("") + also;
       }
     }

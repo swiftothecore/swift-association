@@ -40,6 +40,7 @@ test('a missed page whose rule leaves songs out counts the songs that fit, not t
       currentWord: 'watch', currentSongs: valid, currentLyricSongs: songs, currentMode: { examples: 2 },
       settings: { showExamples: true }, currentChallenge: { rule: 'chain' }, roundNamed: [], hintTier: 0,
       multiRuleActive: () => false, bothRuleActive: () => false, tapGridActive: () => false, commonRuleActive: () => false,
+      songsContainingWord: () => songs,
       waveVerdictActive: () => true, wordRegex: () => /watch/, soCloseLine: () => null, deepCutRevealSong: () => null,
       revealedHintSong: () => null, rankByProximity: (l) => l, isAlbumAnswer: () => true, oneVersionEach: (l) => l,
       songCount: (l) => l.length, countWord: (n) => ['no', 'one', 'two', 'three', 'four', 'five'][n], lyricCard: () => '',
@@ -47,7 +48,7 @@ test('a missed page whose rule leaves songs out counts the songs that fit, not t
       verdictMarkup: (head, help) => head + help, verdictMark: () => '', verdictWord: () => '', siblingClause: () => '',
       waveProof: () => '', pageWave: () => null, turnSlip: () => '', verdictNextLabel: () => '', fillCountDots() {}, playSound() {},
     };
-    lift(APP, 'showWrongFeedback', env).showWrongFeedback(isTimeout ? null : { title: 'Tim McGraw', lyrics: '' }, isTimeout);
+    lift(APP, ['showWrongFeedback', 'pageLeavesSongsOut'], env).showWrongFeedback(isTimeout ? null : { title: 'Tim McGraw', lyrics: '' }, isTimeout);
     return fb.innerHTML.replace(/<[^>]+>/g, '').trim();
   };
   assert.match(say(songs.slice(0, 1), false), /one song fits the page/);
