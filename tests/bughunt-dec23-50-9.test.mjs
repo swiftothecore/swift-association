@@ -40,3 +40,9 @@ test("the buttons sewn onto the finishes card keep their words clear of the stit
   // Drawn at half scale in a fixed 214px, so the words may not grow with the page's text.
   assert.match(css, /\.bc-btn \{ --text-size-adjust: 0px; \}/);
 });
+
+test("the glossary's suggestion card shrinks to fit a phone instead of wrapping its count", () => {
+  // "suggestions 3 of 8" needs a 232px card with large text. A 360px phone leaves it 203.
+  const plate = read("js/app.js").match(/id: "answer", num: "iii", title: "Answering"(?:, minArt: (\d+))?/);
+  assert.ok(+plate[1] >= 232, `minArt ${plate[1]}`);
+});

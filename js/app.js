@@ -36996,7 +36996,7 @@ const GLOSS_PLATES = [
     ],
   },
   {
-    id: "answer", num: "iii", title: "Answering",
+    id: "answer", num: "iii", title: "Answering", minArt: 235,
     art: () => `<div class="pl-answer"><div class="input-area">` +
       `<textarea class="song-input" rows="1" tabindex="-1" aria-hidden="true">love</textarea>` +
       `<div class="dropdown show" data-side="below">` +
