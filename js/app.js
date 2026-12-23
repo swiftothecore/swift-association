@@ -19790,6 +19790,10 @@ function challengeTagline(c, clock) {
     : clock;
   return `${TOTAL_ROUNDS} pages · ${terms}`;
 }
+// "December 21": a Daily reopened from the calendar, or finished after midnight, is not today's.
+function longDailyDay(key) {
+  return new Date(key + "T00:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", timeZone: "UTC" });
+}
 // Masthead tagline reflects the active/selected game config.
 function updateTagline() {
   const el = $("tagline");
@@ -19830,7 +19834,7 @@ function updateTagline() {
     : gameType === "challenge" && currentChallenge
     ? `${currentChallenge.name} · ${challengeTagline(currentChallenge, clock)}`
     : gameType === "daily"
-    ? `today's daily · ${TOTAL_ROUNDS} pages · ${clock}`
+    ? `${dailyRunDate && dailyRunDate !== todayKey() ? longDailyDay(dailyRunDate) + "'s" : "today's"} daily · ${TOTAL_ROUNDS} pages · ${clock}`
     : gameType === "album" && focusAlbum
     ? `${focusAlbum} · ${TOTAL_ROUNDS} pages · ${clock}`
     : `${TOTAL_ROUNDS} pages · ${clock} · ${currentMode.label} difficulty`;
@@ -25433,6 +25437,7 @@ function showDailyResult(data, dateStr) {
   gameType = "daily";
   currentMode = MODES.medium;
   dailyRunDate = dateStr;
+  updateTagline();   // no run start came through here to say it, so the front page's pick stood over the result
   dailyBraceletSnapshot = normalizeDailyBracelet(data, dateStr);
   restoreDailyBracelet(dailyBraceletSnapshot);
   const savedScore = Number(data && data.score);

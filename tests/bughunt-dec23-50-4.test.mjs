@@ -93,3 +93,21 @@ test('the Album Focus board keeps three even columns on a narrow phone', () => {
   const phone = css.match(/@media \(max-width: 620px\) \{\s*\.af-board \{([^}]*)\}/);
   assert.match(phone[1], /repeat\(3, minmax\(0, 1fr\)\)/);
 });
+
+test("a reopened Daily's results wear the Daily's line in the masthead, not the front page's pick", () => {
+  const tagline = { innerHTML: 'endless pages · 5 seconds each', classList: { toggle() {} } };
+  const idle = { classList: { contains: () => false } };
+  const env = {
+    $: (id) => (id === 'tagline' ? tagline : { style: {} }), plural, escapeHtml: (s) => s,
+    gameType: 'infinite', currentMode: { seconds: 5, label: 'Ultra' }, MODES: { medium: { seconds: 10, label: 'Normal' } },
+    screens: { ruthless: idle }, bonusGame: null, challengeDark: false, dailyRunDate: null,
+    TOTAL_ROUNDS: 13, todayKey: () => '2026-12-23', settings: {}, devNoLog: true,
+    dailyResultIsSealed: () => false,
+  };
+  const { showDailyResult } = lift(APP, ['showDailyResult', 'updateTagline', 'longDailyDay'], env);
+  const line = () => tagline.innerHTML.replace(/<[^>]*>/g, '').replace(/\u00a0/g, ' ');
+  showDailyResult({ score: 9 }, '2026-12-23');
+  assert.equal(line(), "today's daily · 13 pages · 10 seconds each");
+  showDailyResult({ score: 9 }, '2026-12-21');   // from the Stats calendar
+  assert.equal(line(), "December 21's daily · 13 pages · 10 seconds each");
+});
