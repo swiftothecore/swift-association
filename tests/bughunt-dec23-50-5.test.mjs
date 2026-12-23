@@ -26,3 +26,30 @@ test("a word that vanishes over an open list leaves Enter the card that is highl
   assert.equal(env.rankMatches("sp")[env.activeIndex], "Speak Now");
   assert.deepEqual(env.dropdownItems, blind);
 });
+
+test("the suggestions never spell out a word the page is hiding", () => {
+  const songs = ["Love Story", "Lover", "London Boy"].map((title) => ({ title }));
+  const env = {
+    allSongs: songs, gameType: "challenge", currentChallenge: { rule: "tiny" }, currentWord: "love",
+    normalizeTitle: (t) => t.toLowerCase(), dropdownLate: () => false, isGiveawayPick: () => false,
+    songMatchScore: (s, q) => { const idx = s.title.toLowerCase().indexOf(q); return idx < 0 ? null : { rank: 2, idx }; },
+    effectiveNoTitle: () => true, effectiveStrict: () => false, wordRegex: (w) => new RegExp(`\\b${w}`, "i"),
+    promptWordLegible: () => false, roundWildcard: null,
+  };
+  lift(APP, ["allMatches", "roundAcceptsSong"], env);
+  const list = () => env.allMatches("lo").map((s) => s.title);
+  assert.deepEqual(list(), ["London Boy", "Love Story", "Lover"], "The Smallest Song keeps every title on offer");
+  env.promptWordLegible = () => true;
+  assert.deepEqual(list(), ["London Boy"], "a word on show still bars its titles");
+
+  // Wildcard's dark side can pair "the word must be in the title" with a jumbled word.
+  env.effectiveNoTitle = () => false;
+  env.currentChallenge = { rule: "wildcard" };
+  const holds = (s) => /love/i.test(s.title), oneWord = (s) => !/ /.test(s.title);
+  env.roundWildcard = { id: "titleword", accepts: (s) => holds(s) && oneWord(s),
+    parts: [{ id: "titleword", accepts: holds }, { id: "scramble", accepts: null }] };
+  env.promptWordLegible = () => false;
+  assert.deepEqual(list(), ["London Boy", "Love Story", "Lover"]);
+  env.roundWildcard.parts[1] = { id: "oneword", accepts: oneWord };
+  assert.deepEqual(list(), ["Lover"], "a rule about the title alone still narrows the list");
+});

@@ -28708,15 +28708,21 @@ function resetTension() {
 // suggestions never reveal an answer the rule would soft-reject (e.g. a multi-word
 // title under "only one-word titles", or an off-chain title in Wrapped Like A Chain).
 // Non-constraint rules (and non-challenge play) accept everything.
-function roundAcceptsSong(song) {
+// `listed` is the suggestion list asking. On a page whose word can't be read, a title left out for
+// holding the word, or for not holding it, spells the word out, so there the list lets the rules
+// about the word go. The pick is still refused on Enter.
+function roundAcceptsSong(song, { listed = false } = {}) {
   // Album Focus: only ever suggest songs from the locked album.
   if (gameType === "album" && focusAlbum) return song.album === focusAlbum;
   if (gameType !== "challenge" || !currentChallenge) return true;
+  const wordHidden = listed && !promptWordLegible();
   // noTitle challenges (e.g. Revolving Door): never suggest a song whose title
   // contains the prompt word — the round would reject it.
-  if (effectiveNoTitle() && currentWord &&
+  if (!wordHidden && effectiveNoTitle() && currentWord &&
       wordRegex(currentWord, effectiveStrict()).test(song._wordTitle ?? song.title)) return false;
   if (currentChallenge.rule === "wildcard") {
+    if (wordHidden && roundWildcard) return (roundWildcard.parts || [roundWildcard]).every((c) =>
+      !c.accepts || c.id === "notitle" || c.id === "titleword" || c.accepts(song));
     return !roundWildcard || !roundWildcard.accepts || roundWildcard.accepts(song);
   }
   if (currentChallenge.rule === "titleHas")
@@ -28747,7 +28753,7 @@ function roundBonusFor() {
   if (!pool.length) return pool;
   if (bothRuleActive() && bothWords.length > 1)
     pool = pool.filter((s) => bothWords.every((w) => wordRegex(w, effectiveStrict()).test(s.lyrics)));
-  return pool.filter(roundAcceptsSong);
+  return pool.filter((s) => roundAcceptsSong(s));
 }
 // Whether a named song answers this page: the released answers, or an unreleased one.
 // Title AND artist: the lineup's blend keeps same-titled songs by different artists (Daylight,
@@ -28963,7 +28969,7 @@ function allMatches(query) {
     // the tail of a word can't fish one out.
     if (song._unreleased && (match.rank === 5 || (match.idx > 0 && match.text[match.idx - 1] !== " ")
         || q.length < Math.max(4, Math.ceil(match.text.length * UNRELEASED_TYPED)))) continue;
-    if (!roundAcceptsSong(song)) continue;   // hide rule-breaking suggestions
+    if (!roundAcceptsSong(song, { listed: true })) continue;   // hide rule-breaking suggestions
     if (isGiveawayPick(song)) continue;      // ...and answers the prompt word alone would hand over
     scored.push({ song, ...match });
   }
@@ -32276,7 +32282,7 @@ function habitNote(song) {
   const same = (a, b) => family(a) === family(b);
   const habit = answerHabit(counts, song.title, same);
   if (!habit) return "";
-  const open = [...currentSongs, ...roundBonusSongs].filter(roundAcceptsSong);
+  const open = [...currentSongs, ...roundBonusSongs].filter((s) => roundAcceptsSong(s));
   let say;
   if (habit.broke) {
     if (!open.some((s) => same(s.title, habit.broke))) return "";
@@ -33966,7 +33972,7 @@ function runRoundEggs() {
   // proof that the page was real. Nor on a page whose word can't be read (a wager's face-down
   // card, a warp, the Smallest Song): there the pen is a clue to answers the player was meant to
   // reach only through the word, the same leak the suggestion list and the excluded note closed.
-  if (chance(0.12) && !impostorRuleActive() && promptWordLegible()) setPen(pagePen(currentSongs.filter(roundAcceptsSong)));
+  if (chance(0.12) && !impostorRuleActive() && promptWordLegible()) setPen(pagePen(currentSongs.filter((s) => roundAcceptsSong(s))));
 }
 
 // The pen most of these songs were written with, a tie split by chance; null when none of them
@@ -42877,7 +42883,7 @@ function buildDevApi() {
             // what this page's pen would be, from which of its answers, and any js/pens.js
             // title that no longer names a song in the corpus (a rename leaves it silently unrated)
             pagePen: () => {
-              const songs = currentSongs.filter(roundAcceptsSong);
+              const songs = currentSongs.filter((s) => roundAcceptsSong(s));
               return { pen: pagePen(songs), songs: songs.map((s) => `${s.title}: ${PEN_BY_SONG.get(s.album + "\n" + s.title) || "none"}`) };
             },
             penAudit: () => [...PEN_BY_SONG.keys()].filter((k) => !allSongs.some((s) => s.album + "\n" + s.title === k)) },
