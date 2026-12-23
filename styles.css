@@ -17451,8 +17451,9 @@
   :root[data-theme="dark"] .tf-tab.tier1, :root[data-theme="dark"] .tf-card.tier1 { --stock: #443a2d; }
   :root[data-theme="dark"] .tf-tab.tier2, :root[data-theme="dark"] .tf-card.tier2 { --stock: #42382a; }
   :root[data-theme="dark"] .tf-tab.tier3, :root[data-theme="dark"] .tf-card.tier3 { --stock: #14110d; }
-  .tf-card { --type-ink: var(--tf-ink, #2b2722); --tc-acc: var(--oi); position: relative; z-index: 2; height: 176px; margin: 0 10px; display: flex; flex-direction: column; align-items: center;
-    gap: 2px; padding: 24px 26px 0; text-align: center; background: var(--stock); border: 1.5px solid var(--ink); border-radius: 5px;
+  .tf-card { --type-ink: var(--tf-ink, #2b2722); --tc-acc: var(--oi); position: relative; z-index: 2; min-height: 176px; margin: 0 10px; display: flex; flex-direction: column; align-items: center;
+    /* the foot is the 40px the drawer front covers: a title of three lines grows the card, never slides under it */
+    gap: 2px; padding: 24px 26px 42px; text-align: center; background: var(--stock); border: 1.5px solid var(--ink); border-radius: 5px;
     box-shadow: inset 0 0 0 6px var(--stock), inset 0 0 0 7px color-mix(in srgb, var(--tc-acc) 40%, transparent); }
   :root[data-theme="dark"] .tf-card { --type-ink: var(--tf-ink, #ece5d6); }
   .tf-card.tier1 { background: transparent; border: 0; box-shadow: none; isolation: isolate; }
