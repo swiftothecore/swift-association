@@ -17684,7 +17684,11 @@ function renderBracelet() {
       ? (pg === runBestPage + 1 ? ` You are past your best of ${plural(runBestPage, "page")}.`
         : pg === 1 ? ` Your best is ${plural(runBestPage, "page")}.` : "")
       : "";
-    sr.textContent = progress + `${correct} correct so far.` + bead + best;
+    // The tally in the margin is aria-hidden, and the lives are what the run is played against.
+    const left = Math.max(0, lives);
+    const livesLeft = gameType === "infinite" || customInfinite()
+      ? ` ${left} ${left === 1 ? "life" : "lives"} left.` : "";
+    sr.textContent = progress + `${correct} correct so far.` + livesLeft + bead + best;
   }
 }
 

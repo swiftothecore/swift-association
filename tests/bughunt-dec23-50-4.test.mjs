@@ -28,3 +28,10 @@ test('an Infinite best of one page is read out as one page', () => {
   assert.match(spokenProgress({ runBestPage: 1, round: 2 }), /past your best of 1 page\.$/);
   assert.match(spokenProgress({ runBestPage: 24 }), /Your best is 24 pages\.$/);
 });
+
+test('a run played on lives says how many are left, and no other run does', () => {
+  assert.match(spokenProgress({}), /Round 1\. 0 correct so far\. 3 lives left\./);
+  assert.match(spokenProgress({ round: 4, lives: 1 }), / 1 life left\./);
+  assert.match(spokenProgress({ gameType: 'custom', customInfinite: () => true, lives: 12 }), / 12 lives left\./);
+  assert.doesNotMatch(spokenProgress({ gameType: 'classic' }), /lives|life/);
+});
