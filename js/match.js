@@ -53,6 +53,10 @@ export const STEM_TAIL =
 // boundary after the apostrophe cannot work, but the boundary after the "n" can
 // backtrack onto the "n" inside "lovin'". Covers g-dropped forms either way.
 export const INFLECT = "(?:ing|in|ins|ings|ed|er|ers|es|est|y|ies|ied|ier|iest|able)";
+// The y-to-i words take "ly" and "ness" too, as every other word does through the tail: happy
+// reaches happiness and easy easily, the way sad reaches sadness and safe safely. Not "ful":
+// "beautiful" is a prompt word of its own, and would be 27 of the songs on a page for "beauty".
+const Y_INFLECT = INFLECT.replace(")", "|ly|ness)");
 export function wordVariants(word) {
   const w = canonicalMatchText(word).toLowerCase();
   const alts = [exactWordBody(w) + STEM_TAIL];   // base: word + one bounded suffix
@@ -62,7 +66,7 @@ export function wordVariants(word) {
   // adds nothing else on the catalogue.
   if (w.length >= 3 && w.endsWith("e")) alts.push(exactWordBody(w.slice(0, -1)) + INFLECT);
   if (w.length >= 3 && w.endsWith("ie")) alts.push(exactWordBody(w.slice(0, -2) + "y") + "(?:ing|in|ings|ins)");
-  if (w.length >= 3 && /[^aeiou]y$/.test(w)) alts.push(exactWordBody(w.slice(0, -1) + "i") + INFLECT);
+  if (w.length >= 3 && /[^aeiou]y$/.test(w)) alts.push(exactWordBody(w.slice(0, -1) + "i") + Y_INFLECT);
   if (w.length >= 3 && /[^aeiou][aeiou][^aeiouwxy]$/.test(w)) alts.push(exactWordBody(w + w.slice(-1)) + INFLECT);
   return alts;
 }

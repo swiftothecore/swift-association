@@ -91,3 +91,15 @@ test('the gauge reads a whole line whose word is misspelt at the rung Enter pays
   setWord('burning');
   assert.ok(!['perfect', 'verse'].includes(context.verseProgress('i once believed love would be turning red but its golden')));
 });
+
+test('a word ending in y reaches its -ly and -ness forms, as every other word does', () => {
+  for (const [word, form] of [['happy', 'happiness'], ['happy', 'happily'], ['easy', 'easily'], ['lonely', 'loneliness'], ['empty', 'emptiness']]) {
+    assert.ok(match.wordRegex(word, false).test(form), `${word} should take ${form}`);
+    assert.deepEqual(match.indexMatches(match.buildLyricTokenIndex([form]), word, false), [0], `${word} in the index`);
+    assert.ok(!match.wordRegex(word, true).test(form), 'strict takes the word alone');
+  }
+  assert.ok(!match.wordRegex('beauty', false).test('beautiful'));
+  taylor.setWord('happy');
+  assert.ok(taylor.context.currentSongs.some((s) => s.title === 'happiness'));
+  assert.equal(taylor.context.matchLyricLine("There'll be happiness after you").song.title, 'happiness');
+});
