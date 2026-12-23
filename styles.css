@@ -17465,6 +17465,8 @@
   .tf-tab.tier1, .tf-card.tier1 { --stock: #efe9da; }
   .tf-tab.tier2, .tf-card.tier2 { --stock: #fbf3df; }
   .tf-tab.tier3, .tf-card.tier3 { --stock: #1f1b17; --tf-ink: #e8c46a; --tf-sub: #bfa264; }
+  /* Its gold is for its own dark stock. Locked it has none, and gold on the bare paper can't be read. */
+  .tf-tab.tier3:not(.on, .here) { --tf-ink: var(--ink); --tf-sub: var(--ink-soft); }
   :root[data-theme="dark"] .tf-tab.tier0, :root[data-theme="dark"] .tf-card.tier0 { --stock: #3a3227; }
   :root[data-theme="dark"] .tf-tab.tier1, :root[data-theme="dark"] .tf-card.tier1 { --stock: #443a2d; }
   :root[data-theme="dark"] .tf-tab.tier2, :root[data-theme="dark"] .tf-card.tier2 { --stock: #42382a; }

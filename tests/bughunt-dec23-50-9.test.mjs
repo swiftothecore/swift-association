@@ -95,3 +95,26 @@ test("a page's points hold their width beside a long title on the back cover", (
   assert.equal(noteClass("sing-it-back", "remember"), "bg-track-note");   // a word still gives way
   assert.match(css, /\.bg-track-note\.is-count \{ flex: none; \}/);
 });
+
+test("the locked Showgirl tab is written in the page's ink, not gold on cream", () => {
+  // The cascade for one tab's --tf-ink: every matching rule, by specificity and then by order.
+  const inkOf = (classes) => {
+    const has = (c) => classes.includes(c);
+    let best = { weight: -1 };
+    for (const [, list, body] of css.matchAll(/^ *(\.tf-tab[^{\n]*) \{([^}]*)\}/gm)) {
+      const value = body.match(/--tf-ink: ([^;]+);/)?.[1];
+      if (!value) continue;
+      for (const sel of list.split(/, (?=\.)(?![^(]*\))/)) {
+        const nots = [...sel.matchAll(/:not\(([^)]*)\)/g)].map((m) => m[1].split(", ").map((c) => c.slice(1)));
+        const needs = [...sel.replace(/:not\([^)]*\)/g, "").matchAll(/\.([\w-]+)/g)].map((m) => m[1]);
+        const weight = needs.length + nots.length;
+        if (needs.every(has) && !nots.flat().some(has) && weight >= best.weight) best = { weight, value };
+      }
+    }
+    return best.value;
+  };
+  assert.equal(inkOf(["tf-tab", "tier3"]), "var(--ink)");                  // locked
+  assert.equal(inkOf(["tf-tab", "tier2"]), "var(--ink)");                  // as the other locked tabs are
+  assert.equal(inkOf(["tf-tab", "tier3", "on"]), "#e8c46a");               // held: gold on its dark stock
+  assert.equal(inkOf(["tf-tab", "tier3", "here"]), "#e8c46a");             // open, on the same stock
+});
