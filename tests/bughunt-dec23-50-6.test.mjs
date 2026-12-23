@@ -75,3 +75,19 @@ test('a whole line sung without its ad-lib is graded whole, though a longer line
     assert.equal(h.context.verseProgress(line), 'perfect', line);
   }
 });
+
+test('the gauge reads a whole line whose word is misspelt at the rung Enter pays', () => {
+  const { context, setWord } = taylor;
+  for (const [word, line] of [
+    ['gold', 'Once, I had an empire in a goledn age'],
+    ['friend', "But you're comin' at my friedns like a missile"],
+    ['light', 'Your string of lihgts are still bright to me, oh'],
+  ]) {
+    setWord(word);
+    assert.equal(context.matchLyricLine(line).tier, 'perfect', line);
+    assert.equal(context.verseProgress(line), 'perfect', line);
+  }
+  // A real word in the page word's place is still no more than finding the line.
+  setWord('burning');
+  assert.ok(!['perfect', 'verse'].includes(context.verseProgress('i once believed love would be turning red but its golden')));
+});

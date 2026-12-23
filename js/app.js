@@ -30479,7 +30479,12 @@ function verseProgress(text) {
         (!sungPhraseLongEnough(np) && !shortLineSong(np)))) return "good";
     return tier === "base" ? "fragment" : tier;
   }
-  return verseTypoProgress(np, text) || garbledLineProgress(np, text);
+  // The typo reading stops at "finding the line" while the word itself is misspelt, but Enter puts a
+  // garbled word back and can pay the line in full, so the better of the two readings stands.
+  const typo = verseTypoProgress(np, text);
+  if (typo && typo !== "good") return typo;
+  const garbled = garbledLineProgress(np, text);
+  return garbled === "fragment" && typo ? typo : garbled || typo;
 }
 
 // The gauge for a line whose prompt word is garbled past one slip ("brunnign"): it reads the
