@@ -23712,11 +23712,16 @@ function buildCommonPuzzle() {
 // The accept set is drawn only from playable words, so filler like "the"/"you" (never promptable)
 // can't win even if it sits in every line.
 function commonAnswerMatches(raw) {
-  const token = String(raw || "").trim().toLowerCase();
+  // Stray punctuation round the word is nothing, but a second word is a second answer: the forms are
+  // looked for inside what was typed, so a whole line copied off the page used to win it. Only as many
+  // words as the thread has ("New York") can be the thread.
+  const token = String(raw || "").trim().toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, "");
   if (!token || !commonPuzzle) return false;
+  const size = (text) => text.split(/[^\p{L}\p{M}\p{N}'’‘.]+/u).filter(Boolean).length;
   const rx = addedLettersRegex(token);
   const stem = token.length >= 4 || (token.length > 1 && lyricVocab.has(normalizeLyric(token)));
   for (const w of commonPuzzle.accept) {
+    if (size(token) !== size(w)) continue;
     if (w === token || ((stem || wordTaken([w], token)) && rx.test(w)) || addedLettersRegex(w).test(token)) return true;
   }
   return false;
@@ -31399,7 +31404,14 @@ function submitAnswer(song, isTimeout) {
   // empty box isn't an answer (don't burn the page); a timeout is a miss.
   if (commonRuleActive()) {
     if (!isTimeout) {
-      if (!String($("songInput").value || "").trim()) return;
+      const typed = String($("songInput").value || "").trim().toLowerCase();
+      if (!typed) return;
+      // The answer is one word. Judged by whether the thread was in there somewhere, "love night
+      // baby" took any page threaded on one of the three, and so did a whole line copied off it.
+      if (/\s/.test(typed) && !playableWords.some((w) => w.toLowerCase() === typed)) {
+        softRejectFlash(`just <b>one word</b>: the one they all share`);
+        return;
+      }
       commonAnswerCorrect = commonAnswerMatches($("songInput").value);
     } else {
       commonAnswerCorrect = false;
