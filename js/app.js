@@ -14439,7 +14439,14 @@ function toggleChallengePin(id) {
 //   label   plain cream, the tier word handwritten and the count printed, the game's two voices;
 //   reels   whole circles in a squared window, on the desk cassette's hubs (teeth pointing IN).
 // A finished tier is said by its count and a reel wound right across, with no colour of its own.
-let mixtapeSeq = 0;   // every render scopes its pattern ids, as sealMarkup does for seals
+let mixtapeSeq = 0;   // every render scopes its clip ids, as sealMarkup does for seals
+
+// The cellophane: its edge, standing just clear of the shell, and the light on it. A reflection on
+// film is a flat band that runs right across and is cut off by the film's own edge. Glare drawn as
+// loose strokes that stopped in mid-air read as scratches, creases at the corners read the same
+// way, and a hatched wash over the lot only faded the tape.
+const CELLO_EDGE = "M6.5 -0.9 L143.8 -1.1 Q151.2 -0.9 151.1 6.4 L150.9 91.8 Q150.8 99.1 143.6 99 L6.2 99.2 Q-1 99 -0.9 91.6 L-1.1 6.2 Q-0.9 -0.8 6.5 -0.9 Z";
+const CELLO_SHEEN = "M-8 82 L70 -6 H96 L2 101 H-8 Z M11 101 L105 -6 H111.5 L17.5 101 Z M127 101 L156 68 V88 L144.5 101 Z";
 
 // One cassette in a 150 x 98 box. `done` of `total` is printed on the label and, unless `wind`
 // says otherwise, wound onto the take-up reel; `wrapped` lays the cellophane over it. The pinned
@@ -14462,23 +14469,23 @@ function mixtapeSVG(key, word, done, total, { wrapped = false, wind } = {}) {
     }).join(" ")}"/>`;
   const screw = (x, y, a) => `<circle class="mx-deep" cx="${x}" cy="${y}" r="2.4"/>` +
     `<path class="mx-screw-slot" d="M${x - 1.5} ${y} L${x + 1.5} ${y}" transform="rotate(${a} ${x} ${y})"/>`;
+  const lettering = `<text class="mx-word" x="21" y="31">${escapeHtml(word)}</text>` +
+    `<text class="mx-num" x="129" y="30" text-anchor="end">${done}<tspan class="mx-of">/${total}</tspan></text>`;
   return `<svg class="mx-cass" viewBox="0 0 150 98" aria-hidden="true">` +
-    (wrapped ? `<defs><pattern id="mxc${n}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(38)">` +
-      `<rect width="6" height="6" class="mx-cello-wash"/><path d="M0 0 V6" class="mx-cello-line"/></pattern></defs>` : "") +
+    (wrapped ? `<defs><clipPath id="mxc${n}"><path d="${CELLO_EDGE}"/></clipPath></defs>` : "") +
     `<rect class="mx-shadow" x="4" y="5" width="146" height="94" rx="7"/>` +
     `<rect class="mx-shell" x="2" y="2" width="146" height="94" rx="7"/>` +
     screw(9, 9, 20) + screw(141, 9, -35) + screw(9, 89, 60) + screw(141, 89, 5) +
     `<rect class="mx-label" x="14" y="8" width="122" height="71" rx="3"/>` +
     `<path class="mx-rule" d="M21 37 H129"/>` +
-    `<text class="mx-word" x="21" y="31">${escapeHtml(word)}</text>` +
-    `<text class="mx-num" x="129" y="30" text-anchor="end">${done}<tspan class="mx-of">/${total}</tspan></text>` +
+    (wrapped ? "" : lettering) +
     `<rect class="mx-win" x="29" y="45" width="92" height="30" rx="3.5"/>` +
     `<circle class="mx-pack" cx="52" cy="60" r="${rl.toFixed(1)}"/><circle class="mx-pack" cx="98" cy="60" r="${rr.toFixed(1)}"/>` +
     hub(52, 14) + hub(98, 41) +
     `<path class="mx-deep" d="M35 96 L41 83.5 H109 L115 96"/>` +
     `<circle class="mx-hole" cx="54" cy="90" r="2.1"/><circle class="mx-hole" cx="96" cy="90" r="2.1"/>` +
-    (wrapped ? `<rect class="mx-cello" x="0.5" y="0.5" width="149" height="97" rx="8" fill="url(#mxc${n})"/>` +
-      `<path class="mx-glare" d="M8 31 L37 4 M113 95 L146 64 M120 95 L146 71"/>` : "") +
+    // the lettering goes on over the sheen: with the band across it, half the word went grey
+    (wrapped ? `<path class="mx-sheen" clip-path="url(#mxc${n})" d="${CELLO_SHEEN}"/><path class="mx-cello" d="${CELLO_EDGE}"/>` + lettering : "") +
     `</svg>`;
 }
 

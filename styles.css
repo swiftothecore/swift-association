@@ -4591,10 +4591,8 @@
   .mx-tape--t0 .mx-shell { fill: color-mix(in srgb, var(--paper) 60%, #d9cfb6); stroke-dasharray: 4 3; }
   .mx-tape--t0 .mx-word { fill: #8d8468; }
   /* the cellophane over a tape Mastery still holds shut */
-  .mx-cello { stroke: rgba(255,255,255,0.55); stroke-width: 1; }
-  .mx-cello-wash { fill: rgba(255,255,255,0.13); }
-  .mx-cello-line { stroke: rgba(255,255,255,0.32); stroke-width: 1.5; }
-  .mx-glare { fill: none; stroke: rgba(255,255,255,0.72); stroke-width: 1.6; stroke-linecap: round; }
+  .mx-cello { fill: none; stroke: color-mix(in srgb, var(--edge) 42%, transparent); stroke-width: 0.9; }
+  .mx-sheen { fill: rgba(255,255,255,0.24); }
   /* the Mastery level, on the same gold sticker stock as Play */
   .mx-sticker {
     position: absolute; left: 50%; bottom: 7px; transform: translateX(-50%) rotate(-4deg); white-space: nowrap;
@@ -4605,6 +4603,8 @@
   :root[data-theme="dark"] .mx-tape { --edge: #14110d; --lab: #e2d7bd; }
   :root[data-theme="dark"] .mx-shadow { fill: rgba(0,0,0,0.4); }
   :root[data-theme="dark"] .mx-tape.is-open .mx-shadow { fill: rgba(0,0,0,0.5); }
+  :root[data-theme="dark"] .mx-cello { stroke: rgba(236,229,214,0.42); }
+  :root[data-theme="dark"] .mx-sheen { fill: rgba(255,255,255,0.2); }
   :root[data-theme="dark"] .mx-tape--pin { --tc: #a89c82; }
   :root[data-theme="dark"] .mx-tape--pin .mx-word { fill: #274560; }
   :root[data-theme="dark"] .mx-tape--t0 .mx-shell { fill: color-mix(in srgb, var(--paper) 70%, #8d8468); stroke: #8d8468; }
