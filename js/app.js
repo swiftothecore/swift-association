@@ -25400,6 +25400,7 @@ function endAlbumFocus() {
   markRunBreadth(null, "album");   // one album, not a difficulty of the main game — the day and the shelf breadth count, the token doesn't
   const hintFree = hintsUsed === 0;
   let rec = albumFocusRecord(album);
+  const beatenBefore = rec.beaten;   // read before this run folds: a run that fell short takes no win back
   // A record is won by clearing its target. The board only marks it BEATEN on a hint-free run,
   // which is a purity rule about the mark rather than about the run, so it is left out here.
   const won = score >= ALBUM_FOCUS_TARGET;
@@ -25478,7 +25479,7 @@ function endAlbumFocus() {
   } else if (beat && !hintFree) {
     status = `<div class="chall-result-status">beaten, but hinted runs don't count toward completion</div>`;
   } else {
-    status = `<div class="chall-result-status">not yet: score ${ALBUM_FOCUS_TARGET}/${TOTAL_ROUNDS} to beat it</div>`;
+    status = `<div class="chall-result-status">${beatenBefore ? "not this time" : "not yet"}: score ${ALBUM_FOCUS_TARGET}/${TOTAL_ROUNDS} to beat it</div>`;
   }
   const diffLabel = (MODES[diff] && MODES[diff].label) || diff;
   // This difficulty's best, as the detail panel quotes it: the board's overall best may be
@@ -25517,6 +25518,7 @@ function endGuest() {
   markRunBreadth(null, "guest");   // someone else's catalogue, not a difficulty of the main game
   const hintFree = hintsUsed === 0;
   let rec = guestRecord(id);
+  const admittedBefore = rec.admitted;   // as Album Focus: a run that fell short takes no stamp back
   if (!devNoLog) {
     // Admission only counts a hint-free run (mirrors "a hinted run can't set a personal
     // best"); the best score still updates either way.
@@ -25557,7 +25559,7 @@ function endGuest() {
   } else if (admitted && !hintFree) {
     status = `<div class="chall-result-status">perfect, but hinted runs don't earn the stamp</div>`;
   } else {
-    status = `<div class="chall-result-status">not yet: every one of the ${TOTAL_ROUNDS} to be admitted</div>`;
+    status = `<div class="chall-result-status">${admittedBefore ? "not this time" : "not yet"}: every one of the ${TOTAL_ROUNDS} to be admitted</div>`;
   }
   const diffLabel = (MODES[diff] && MODES[diff].label) || diff;
   // This difficulty's best, as the detail panel quotes it: the board's overall best may be
