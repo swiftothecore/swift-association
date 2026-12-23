@@ -166,6 +166,7 @@ export const DAY_TYPES_KEY = "swiftSongAssociation.dayTypes";  // { d: "YYYY-MM-
 export const DICE_KEY = "swiftSongAssociation.dicePicks";      // { n } — how many runs the randomiser has dealt you, for the two dice charms
 export const TALLY_KEY = "swiftSongAssociation.songTally";     // lifetime per-song/per-word tally — Favourite Song, Songs Discovered, Nemesis Word, I Hate It Here
 export const WORD_SONGS_KEY = "swiftSongAssociation.wordSongs"; // which songs have answered which word: { [word]: { [title]: count } }
+export const WORD_RECENT_KEY = "swiftSongAssociation.wordRecent"; // the last few songs each word was answered with, oldest first: { [word]: [title, …] }, for Change Of Heart
 export const SETTINGS_KEY = "swiftSongAssociation.settings";   // user preferences (see DEFAULT_SETTINGS)
 export const METRICS_KEY = "swiftSongAssociation.metrics";    // lifetime cross-game counters — fastest/avg answer, accuracy, lyric lines, daily totals
 export const CHALLENGES_KEY = "swiftSongAssociation.challenges";        // per-challenge progress — { [id]: {unlocked, defeated, attempts, best} }
@@ -3572,7 +3573,8 @@ export const ACH_ICONS = {
   // TEMPORARY placeholder charm — a dashed frame around a question mark. Any icon set to
   // "placeholder" is art-pending (new challenges / achievements before their real icon is
   // drawn). Search "placeholder" to find everything still awaiting a bespoke charm; as of
-  // 2026-11-25 nothing wears it, and a new charm borrowing it should not stay on it for long.
+  // 2026-12-23 the four word charms (Nothing New to Change Of Heart) wear it. A new charm borrowing
+  // it should not stay on it for long.
   placeholder: `<svg viewBox="0 0 24 24"><rect class="ink" fill="none" stroke-width="1.5" stroke-dasharray="2.6 2.2" x="4" y="4" width="16" height="16" rx="3"/><path class="ink" fill="none" stroke-width="1.8" stroke-linecap="round" d="M9.3 9.5 a2.7 2.7 0 1 1 3.5 2.6 c-0.95 0.32 -1.05 0.95 -1.05 1.9"/><circle class="ink-fill" cx="11.75" cy="16.6" r="1.05"/></svg>`,
 
   /* ---- Achievement charm overhaul (every charm bespoke) ---- */
@@ -4756,6 +4758,12 @@ export function reseedSeal(id, seed) {
   const m = WAX_SEAL_MOTIFS[id];
   return m ? waxSealSvg(id, m, seed) : "";
 }
+// The word charms' numbers: the fewest songs a word needs before finishing it counts, the finished
+// words Twenty Stitches asks for, and how many times running Change Of Heart wants the same song.
+export const FINISH_WORD_SONGS = 3;
+export const FINISH_WORDS_STITCHES = 20;
+export const CHANGE_OF_HEART_RUN = 5;
+
 /* Charm names are LYRIC FRAGMENTS, not song titles: every name below is a real contiguous
    phrase in songs.json, so reading the collection rewards knowing the words rather than the
    tracklist. A handful of titles survive because the title IS the joke and no fragment beats
@@ -5297,6 +5305,19 @@ export const ACHIEVEMENTS = [
   // line itself spell the title out is what keeps this something the player typed.
   { id: "type-title-punctuation-exactly", name: "Once Again With Feeling", desc: "Write out a title that has a “!”, “?” or “.” in it, exactly as it's printed", tier: 2, secret: false, icon: "punctuation" },
   { id: "answer-title-starting-with-last-word-of-previous", name: "I Always Get The Last Word", desc: "Follow an answer with a title that starts on its last word", tier: 2, secret: false, icon: "wordchain" },
+  /* The word charms (2026-12-23), read off the record behind the Songbook's Words tab. A word is
+     finished when every song that sings it has answered it, and words with fewer than
+     FINISH_WORD_SONGS songs don't count, since one song would finish them on sight. All three
+     read the record as it stands, so words finished before the charms existed count too.
+     "page" is the third one's word because exactly thirteen songs sing it, New Year's Day (the
+     charm's own song) is one, and none has it in the title, so any mode can finish it.
+     Change Of Heart is masked because naming it asks the player to repeat a song on purpose. It
+     reads the ORDER of a word's latest answers, never whether a song is new to the word: that is
+     what keeps it open on a notebook that has already used every song (see changeOfHeart). */
+  { id: "answer-word-with-every-song-that-sings-it", name: "Nothing New", desc: `Answer a word with every song that sings it (${FINISH_WORD_SONGS} songs or more)`, secret: false, icon: "placeholder" },
+  { id: "answer-20-words-with-every-song-that-sings-them", name: "Twenty Stitches", desc: `Finish ${FINISH_WORDS_STITCHES} words: every song that sings each one (${FINISH_WORD_SONGS} songs or more)`, tier: 2, secret: false, icon: "placeholder" },
+  { id: "answer-page-with-every-song-that-sings-it", name: "The Last Page", desc: "Answer “page” with every song that sings it", tier: 3, secret: false, icon: "placeholder" },
+  { id: "answer-word-with-other-song-after-same-song-5-times-running", name: "Change Of Heart", desc: `Answer a word with the same song ${CHANGE_OF_HEART_RUN} times running, then with a different one`, secret: true, icon: "placeholder" },
   /* The named pairs. Secret to a charm: each one is a joke that only lands if you find it,
      and a visible card naming the song would be the answer printed on the box. */
   { id: "answer-karma-for-cat", name: "Karma Is A Cat", desc: "Answer “Karma” when the word is “cat”", secret: true, icon: "pawprint" },
@@ -5612,6 +5633,9 @@ export const ACH_GROUP_OF = {
   "answer-begin-again-for-wednesday-on-a-wednesday": "catalogue", "answer-only-me-for-friday-on-a-friday-night": "catalogue",
   "submit-the-man-for-karma": "catalogue", "submit-speak-now-for-wedding": "catalogue",
   "submit-lwymmd-for-grave": "catalogue", "submit-wrong-song-from-same-titled-albums-record": "catalogue",
+  "answer-word-with-every-song-that-sings-it": "catalogue", "answer-20-words-with-every-song-that-sings-them": "catalogue",
+  "answer-page-with-every-song-that-sings-it": "catalogue",
+  "answer-word-with-other-song-after-same-song-5-times-running": "catalogue",
   "defeat-first-challenge": "challenges", "defeat-every-challenge": "challenges", "unlock-every-challenge": "challenges",
   "defeat-challenge-no-misses": "challenges", "defeat-challenge-after-7-runs": "challenges",
   "defeat-impostor-flawlessly": "challenges", "fall-for-first-impostor": "challenges", "defeat-common-thread-every-line": "challenges",

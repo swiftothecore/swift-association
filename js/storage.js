@@ -3,7 +3,7 @@
 // achievements map are passed in explicitly rather than closed over.
 import {
   HS_KEY, RECORDS_KEY, HISTORY_KEY, TAKES_KEY, STATS_KEY, ACH_KEY, DIFF_KEY,
-  DAILY_KEY, DAILY_PROGRESS_KEY, DAILY_BOARD_KEY, DAILY_STREAK_KEY, TYPES_KEY, TALLY_KEY, WORD_SONGS_KEY,
+  DAILY_KEY, DAILY_PROGRESS_KEY, DAILY_BOARD_KEY, DAILY_STREAK_KEY, TYPES_KEY, TALLY_KEY, WORD_SONGS_KEY, WORD_RECENT_KEY,
   DAILY_OWNER_KEY, DAILY_OWNER_TTL_MS,
   BREADTH_KEY, WEEKDAYS_KEY, DATES_KEY, EXPLORER_TOKENS, RANDOM_KEY, GOAL_KEY, ACH_FOLD_KEY,
   DAY_TYPES_KEY, DICE_KEY, SHELF_TYPES,
@@ -1151,19 +1151,43 @@ export function loadWordSongs() {
 // `answered` instead of `word`: an extra song off a page that took several, whose word the tally
 // must not count a second time.
 export function recordWordSongs(rounds) {
-  const all = loadWordSongs();
+  const all = loadWordSongs(), recent = loadWordRecent();
   let wrote = false;
   for (const r of rounds) {
     const word = r && (r.word || r.answered);
     if (!word || !r.correct || !r.title) continue;
     const songs = all[word] || (all[word] = {});
+    const last = recent[word] || (recent[word] = settledAnswers(songs));
+    last.push(r.title);
+    recent[word] = last.slice(-WORD_RECENT_CAP);
     songs[r.title] = (songs[r.title] || 0) + 1;
     wrote = true;
   }
   if (wrote) {
     writeJSON(WORD_SONGS_KEY, all);
+    writeJSON(WORD_RECENT_KEY, recent);
   }
   return all;
+}
+// The counts above hold no order, and Change Of Heart is about order, so each word's last few
+// answers are kept as well. Only a few: the charm is read after every finished run, and all it
+// needs is one run of repeats and the song that ended it.
+const WORD_RECENT_CAP = 10;
+export function loadWordRecent() {
+  try {
+    const o = JSON.parse(localStorage.getItem(WORD_RECENT_KEY) || "null");
+    if (o && typeof o === "object" && !Array.isArray(o)) {
+      return Object.fromEntries(Object.entries(o).filter(([, list]) => Array.isArray(list))
+        .map(([word, list]) => [word, list.map((t) => TITLE_RENAMES[t] || t)]));
+    }
+  } catch (e) { /* ignore */ }
+  return {};
+}
+// A word answered before the order was kept. If it only ever had one song the order is known
+// anyway; with more than one it isn't, and the list starts empty rather than guessing.
+function settledAnswers(songs) {
+  const titles = Object.keys(songs).filter((t) => songs[t] > 0);
+  return titles.length === 1 ? Array(Math.min(songs[titles[0]], WORD_RECENT_CAP)).fill(titles[0]) : [];
 }
 
 /* ---------- Lifetime metrics (cross-game, cross-mode counters) ---------- */
@@ -2017,6 +2041,7 @@ export function resetAchievements() {
     localStorage.removeItem(DAY_TYPES_KEY);
     localStorage.removeItem(DICE_KEY);
   } catch (e) { /* ignore */ }
+  try { localStorage.removeItem(WORD_RECENT_KEY); } catch (e) { /* ignore */ }   // Change Of Heart's
   // More ledgers that exist only for a charm, kept in the metrics object: the desk mug's taps,
   // the page marks poked, the self-titled words and the two cross-run streaks. Left standing,
   // each charm re-awards itself on the next load or the next answer.
@@ -2034,6 +2059,7 @@ export function resetAchievements() {
 export function resetTally() {
   try { localStorage.removeItem(TALLY_KEY); } catch (e) { /* ignore */ }
   try { localStorage.removeItem(WORD_SONGS_KEY); } catch (e) { /* ignore */ }
+  try { localStorage.removeItem(WORD_RECENT_KEY); } catch (e) { /* ignore */ }
 }
 export function resetDaily() {
   try { localStorage.removeItem(DAILY_STREAK_KEY); } catch (e) { /* ignore */ }

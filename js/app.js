@@ -1,5 +1,5 @@
 "use strict";
-import { $, escapeRegExp, escapeHtml, prefersReducedMotion, shuffle, chance, paperTextInk, normalizeTitle, titlePlainKeys, titleNumberKeys, titleAcronym, normalizeLyric, fuzzySubstringRatio, levenshtein, swappedNeighbours, typoDistance, mulberry32, fnv1a, charmBlob, dailySeed, censorText, anniversaryNote, thirteenNote, guestDayNote, versionFamilies, stripLyricBrackets, formerReading, wordTaken, answerHabit, habitRemarkDue } from "./util.js";
+import { $, escapeRegExp, escapeHtml, prefersReducedMotion, shuffle, chance, paperTextInk, normalizeTitle, titlePlainKeys, titleNumberKeys, titleAcronym, normalizeLyric, fuzzySubstringRatio, levenshtein, swappedNeighbours, typoDistance, mulberry32, fnv1a, charmBlob, dailySeed, censorText, anniversaryNote, thirteenNote, guestDayNote, versionFamilies, stripLyricBrackets, formerReading, wordTaken, answerHabit, habitRemarkDue, changeOfHeart } from "./util.js";
 import { guestStampHTML } from "./gueststamp.js";
 import "./credential-guard.js";
 import { offlineSettingsHTML, mountOfflineSettings, readOfflineStatus } from "./offline.js";
@@ -77,7 +77,8 @@ import {
   STREAK_FLOOR, STREAK_CAP, STREAK_SALT, STREAK_TIERS,
   STREAK_THROW, STREAK_DROP, STREAK_SPIN, STREAK_MS, STREAK_SIZE, STREAK_CONE,
   ACH_KEY, SETTINGS_KEY, RECORDS_KEY, HISTORY_KEY, TAKES_KEY, METRICS_KEY, CHALLENGES_KEY, RUTHLESS_KEY, TRACKS_KEY, CUSTOM_KEY, KEEPSAKES_KEY, STICKERS_KEY, KEEPSAKES_SEEN_KEY, DAILY_KEY, DAILY_OWNER_KEY, DAILY_OWNER_BEAT_MS,
-  DESK_PROPS, DESK_PRESET_HIDDEN, WORD_SONGS_KEY,
+  DESK_PROPS, DESK_PRESET_HIDDEN, WORD_SONGS_KEY, WORD_RECENT_KEY,
+  FINISH_WORD_SONGS, FINISH_WORDS_STITCHES, CHANGE_OF_HEART_RUN,
 } from "./config.js";
 import { SONG_PENS } from "./pens.js";
 import { tapeVars } from "./tapeprints.js";
@@ -161,7 +162,7 @@ import {
   loadRandomSeen, markRandomSeen, seedRandomSeen, randomSeeded, resetRandomSeen,
   loadGoal, saveGoal, clearGoal,
   loadCharmFolds, setCharmFold, saveCharmFolds,
-  loadSongTally, saveSongTally, recordGameTally, loadWordSongs, recordWordSongs,
+  loadSongTally, saveSongTally, recordGameTally, loadWordSongs, recordWordSongs, loadWordRecent,
   loadCustom, saveCustom, resetCustom, newCustomId, pickCustomStock, CUSTOM_DRAFT_ID,
   runLogVoided, statsVoidedAt, loadMetrics, saveMetrics, recordGameMetrics, bumpCorrectRunStreak, bumpMugSips, tapPageMark, pageMarksTapped,
   noteSelfTitledWord,
@@ -4125,6 +4126,8 @@ const HIDDEN_ACH_IDS = [
   // every shield in hand, and a Ruthless page taken just after the song sings its own name.
   "submit-title-answer-off-limits", "lose-insurance-page-1-shields-unspent",
   "name-ruthless-page-just-after-its-title-appears",
+  // A habit with a word, broken. Any word and any two of its songs will do, at any time.
+  "answer-word-with-other-song-after-same-song-5-times-running",
   /* DELIBERATELY ABSENT: The Quiet One and Hands Of Fate. Both are worn, not found, and
      what they wear comes off the Mastery ladder, so listing them would put a levelling grind
      in front of a capstone about noticing things. */
@@ -21223,6 +21226,36 @@ function checkTallyCharms(rounds, tally) {
   // of the answered and the missed keys IS every word ever put in front of you, and it's checked
   // against playableWords rather than the tally's own keys so the count is exact.
   if (playableWords.length && playableWords.every((w) => tally.words[w] || tally.misses[w])) unlock("be-dealt-every-prompt-word");
+  checkWordCharms();
+}
+// The words every one of their songs has answered, by the count the word's own card prints.
+function finishedWords(record = loadWordSongs()) {
+  const byTitle = new Map(allSongs.map((s) => [s.title, s]));
+  return playableWords.filter((w) => {
+    if (Object.keys(record[w] || {}).length < FINISH_WORD_SONGS) return false;   // saves the lookup
+    const { got, total } = sbWordEntry(w, record[w], byTitle);
+    return total >= FINISH_WORD_SONGS && got === total;
+  });
+}
+// Nothing New, Twenty Stitches, The Last Page and Change Of Heart. All read from what is saved and
+// not from this run, so a run banked by a later page (recoverRunProgress) still counts here.
+const FINISH_WORD_CHARMS = ["answer-word-with-every-song-that-sings-it",
+  "answer-20-words-with-every-song-that-sings-them", "answer-page-with-every-song-that-sings-it"];
+function checkWordCharms() {
+  if (FINISH_WORD_CHARMS.some((id) => !earnedAchievements[id])) {
+    const done = finishedWords();
+    if (done.length) unlock("answer-word-with-every-song-that-sings-it");
+    if (done.length >= FINISH_WORDS_STITCHES) unlock("answer-20-words-with-every-song-that-sings-them");
+    if (done.includes("page")) unlock("answer-page-with-every-song-that-sings-it");
+  }
+  if (!earnedAchievements["answer-word-with-other-song-after-same-song-5-times-running"]) {
+    // Two pressings of a song are the same song, as they are to the habit note.
+    const family = new Map(allSongs.map((s) => [s.title, (s._family || s).title]));
+    const same = (a, b) => (family.get(a) || a) === (family.get(b) || b);
+    if (Object.values(loadWordRecent()).some((list) => changeOfHeart(list, CHANGE_OF_HEART_RUN, same))) {
+      unlock("answer-word-with-other-song-after-same-song-5-times-running");
+    }
+  }
 }
 // The two charms for answering a word that has beaten you before. Read BEFORE the run folds in,
 // or a word missed on page three and answered on page nine would qualify inside the same run.
@@ -40779,6 +40812,9 @@ function buildDevApi() {
         const all = loadWordSongs();
         all[w] = {};
         localStorage.setItem(WORD_SONGS_KEY, JSON.stringify(all));
+        const recent = loadWordRecent();
+        delete recent[w];
+        localStorage.setItem(WORD_RECENT_KEY, JSON.stringify(recent));
         recordWordSongs(Array.from({ length: n }, () => ({ correct: true, title: t, word: w })));
         runHabitNoted = false;
         return { word: w, usual: t, times: n };

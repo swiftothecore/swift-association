@@ -716,6 +716,19 @@ export function answerHabit(counts, title, same = (a, b) => a === b) {
   if (times(before) >= 2 && before.every((t) => same(t, before[0]))) return { broke: before[0] };
   return null;
 }
+/* Change Of Heart: somewhere in a word's latest answers (oldest first), the same song `run` times in
+   a row and then a different one. The different one may be a song the word has had before. Asking
+   for a NEW one would shut the charm for good on a notebook that has used every song, whereas a
+   fresh run of repeats can always be started, whatever came before it. */
+export function changeOfHeart(titles, run, same = (a, b) => a === b) {
+  let n = 0;
+  for (let i = 0; i < (titles || []).length; i++) {
+    if (i && same(titles[i], titles[i - 1])) { n++; continue; }
+    if (n >= run) return true;
+    n = 1;
+  }
+  return false;
+}
 // The repeats worth a remark. Spaced out on purpose: said every time, it is nagging.
 export function habitRemarkDue(n) {
   return [3, 5, 8, 13].includes(n) || (n >= 20 && n % 10 === 0);
