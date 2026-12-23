@@ -68,3 +68,38 @@ test("Common Thread takes one word, not a handful with the thread somewhere amon
   assert.equal(send("day"), false);
   assert.equal(send("New York", "new york"), true, "a prompt word can be two words long");
 });
+
+// A Switch-Up page as submitAnswer meets it: "Getaway Car" is the only song, and its line the only line.
+function switchPage(typed, lyricPage, extra = {}) {
+  const song = { title: "Getaway Car", album: "reputation", lyrics: "You were driving the getaway car", _norm: "getaway car" };
+  const input = { value: typed, style: {}, classList: { remove() {}, add() {} } };
+  const env = { settingsPauseActive: false, roundLocked: false, roundClockPending: false, round: 2, enterHeldFor: "",
+    gameType: "challenge", currentChallenge: { rule: "switchup" }, currentMode: { dropdown: true }, roundLyricOnly: lyricPage,
+    hintTier: 0, currentWord: "driving", currentSongs: [song], currentLyricSongs: [song], roundBonusSongs: [], allSongs: [song],
+    STUDIO_ALBUMS, AOTY_ALBUMS: [], performance, input, $: () => input, clockRemaining: () => 5, focusAlbum: null,
+    rankMatches: () => [], typedTitleKey: (t) => t.toLowerCase(), pageTwin: (s) => s, acronymSongs: () => [],
+    typedTitleSong: (k) => (k === "getaway car" ? song : null), resolveTypedTitle: (t) => (/^getaway car$/i.test(t) ? song : null),
+    matchLyricLine: (t) => (/driving/.test(t) ? { song, line: song.lyrics, tier: "perfect", bonus: 2 } : null),
+    offLimitsLyricSong: () => null, sungPhraseLongEnough: (t) => t.split(" ").length >= 4, normalizeSungPhrase: (t) => t,
+    impostorRuleActive: () => false, tapKnowledgeActive: () => false, tapGridActive: () => false, isOffLimitsPick: () => false,
+    roundTakesSong: (s) => s === song, softRejectFlash: (html) => { env.said = html; }, multiMissCost: () => 0,
+    roundTimes: [], roundResults: [], roundAlbums: [], roundWords: [], roundSongs: [], commonRuleActive: () => false, ...extra };
+  lift(APP, ["lyricModeNow", "effectiveDropdown", "submitAnswer"], env);
+  try { lift(APP, ["titleOnlyNow", "switchTitlePage"], env); } catch { /* not in the old code */ }
+  return env;
+}
+const sent = (typed, lyricPage) => {
+  const env = switchPage(typed, lyricPage);
+  try { env.submitAnswer(null, false); } catch { /* the verdict's drawing */ }
+  return env.roundResults[1] ?? `kept: ${(env.said || "nothing said").replace(/<[^>]+>/g, "")}`;
+};
+
+test("a Switch-Up page that wants the title does not take a sung line", () => {
+  assert.equal(sent("you were driving the getaway car", true), true, "a lyric page takes the line");
+  assert.equal(sent("getaway car", false), true, "a title page takes the title");
+  assert.equal(sent("you were driving the getaway car", false), "kept: a sung line won't count here. name the title");
+  const page = switchPage("", false, { settings: {}, dropdownLate: () => false, insuranceRuleActive: () => false, keycap: String });
+  const ids = lift(APP, "typeHintSegments", page).typeHintSegments(page.input).map((s) => s.id);
+  assert.equal(page.input.placeholder, "type the title…");
+  assert.ok(!ids.includes("verse-bonus"), "and does not invite one");
+});

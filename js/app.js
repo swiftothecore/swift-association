@@ -2450,6 +2450,15 @@ function lyricModeNow() {
   if (currentMode.lyricOnly) return true;
   return gameType === "challenge" && currentChallenge && currentChallenge.rule === "switchup" && roundLyricOnly;
 }
+// ...and whether it accepts only a title: a title-only Custom preset, and the other half of
+// Switch-Up. The card says each page wants one or the other, and without this a line sung on a
+// title page cleared it, so a player who only ever sang never had to read the switch.
+function titleOnlyNow() {
+  return !!currentMode.titleOnly || switchTitlePage();
+}
+function switchTitlePage() {
+  return gameType === "challenge" && currentChallenge && currentChallenge.rule === "switchup" && !roundLyricOnly;
+}
 // Lenient (default) also matches the inflected forms above (cheat→cheats); strict
 // requires the exact word. Defaults to the active mode + the stem-matching opt-out.
 function wordRegex(word, strict) {
@@ -21458,17 +21467,17 @@ function typeHintSegments(input) {
   // it late get said — you write first, and you write it from the FIRST word — because the
   // second half is the one that costs a page when nobody mentions it.
   if (suggesting && dropdownLate()) {
-    input.placeholder = currentMode.titleOnly ? "start the title…" : "start the title… or sing me the line";
+    input.placeholder = titleOnlyNow() ? "start the title…" : "start the title… or sing me the line";
     segs.push({ id: "late-match",
       full: `Suggestions come once you're a few letters in, and only from a title's <b>first</b> word.`,
       short: "suggestions once you're a few letters in" });
   } else if (suggesting) {
-    input.placeholder = currentMode.titleOnly ? "type the title…" : "a title… or sing me the line";
+    input.placeholder = titleOnlyNow() ? "type the title…" : "a title… or sing me the line";
     segs.push({ id: "top-match",
       full: `Pick a suggestion, or <span class="nowrap">press ${keycap("Enter")}</span> for the top match.`,
       short: `${keycap("Enter")} top match` });
   } else {
-    input.placeholder = currentMode.titleOnly ? "the full title…" : "the full title… or the line with the word";
+    input.placeholder = titleOnlyNow() ? "the full title…" : "the full title… or the line with the word";
     segs.push({ id: "no-suggestions",
       full: `No suggestions here. Type the title, or its initials if it's three words or more, <span class="nowrap">then ${keycap("Enter")}.</span>`,
       short: `${keycap("Enter")} the full title` });
@@ -21477,7 +21486,7 @@ function typeHintSegments(input) {
   // else both halves name the WORD, because a sung line only counts when it's the line the
   // word is in — an invitation to write "a lyric line" would be promising more than the
   // verdict pays, and the player would find that out the hard way with the clock running.
-  if (!currentMode.titleOnly) {
+  if (!titleOnlyNow()) {
     segs.push({ id: "verse-bonus",
       full: "Or write the line the word is in, for a verse bonus.",
       short: "or the line, for a verse bonus" });
@@ -23132,7 +23141,7 @@ function currentRuleTerms() {
     noTitle: effectiveNoTitle() || (isWildcardRound() && roundWildcard.id.split("+").includes("notitle")),
     seconds: baseSeconds(),
     lyricOnly: lyricModeNow(),
-    titleOnly: currentMode.titleOnly,
+    titleOnly: titleOnlyNow(),
     ...ruleShapeFor(rule),
   });
   // The player's own switch empties the slot rather than striking it. A struck match on
@@ -31002,9 +31011,9 @@ function renderVerseMeter(text) {
   // nudge has the same guard for the same reason (see promptWordLegible) — the whole point of
   // those challenges is that the word is gone, and nothing else on screen may hand it back.
   if (!promptWordLegible()) { meter.hidden = true; return; }
-  // A title-only Custom run never takes a sung line (see submitAnswer), so a gauge climbing
-  // toward a verse bonus would be promising a page the verdict is about to refuse.
-  if (currentMode.titleOnly) { meter.hidden = true; return; }
+  // A title-only page never takes a sung line (see submitAnswer), so a gauge climbing toward a
+  // verse bonus would be promising a page the verdict is about to refuse.
+  if (titleOnlyNow()) { meter.hidden = true; return; }
   const tier =(gameType !== "daily" && hintTier >= 3) ? null : verseProgress(text);
   // Dark gauge, but the line is one of a song the page bars by its title: say so in the gauge's
   // place instead of letting the clock run out on it. Only ever when the gauge itself is dark.
@@ -31497,13 +31506,13 @@ function submitAnswer(song, isTimeout) {
       } else {
         const raw = $("songInput").value;
         song = pageTwin(resolveTypedTitle(raw));   // exact, then misplaced spaces, then a single typo
-        // Not a title — try it as a lyric line. EXCEPT: a custom title-only preset never
-        // accepts a sung line (you must name the title), and when this round's tier-3 line
+        // Not a title — try it as a lyric line. EXCEPT: a title-only page never accepts a sung
+        // line (you must name the title), and when this round's tier-3 line
         // hint has been revealed the line is on screen, so accepting a typed line would just
         // be copying the hint. Naming the title stays open on this branch whatever the mode,
         // so tier 3 narrows the round rather than closing it — and a lyric-only run can't
         // reach here at all, since hintsAllowed retires the ladder outright.
-        if (!song && hintTier < 3 && !currentMode.titleOnly) {
+        if (!song && hintTier < 3 && !titleOnlyNow()) {
           triedLyric = true;
           lyricMatch = matchLyricLine(raw);
           if (lyricMatch) song = lyricMatch.song;
@@ -31543,6 +31552,9 @@ function submitAnswer(song, isTimeout) {
       const said = normalizeTitle($("songInput").value || "");
       if (!lyricModeNow() && acronymSongs(said).length > 1) { softRejectFlash(acronymClashText(said)); return; }
       if (triedLyric) nudgeLyricNeedsWord($("songInput").value);
+      // Judged on length alone, never on whether the line is real, so it confirms no song.
+      else if (switchTitlePage() && sungPhraseLongEnough(normalizeSungPhrase($("songInput").value)))
+        softRejectFlash(`a sung line won't count here. <b>name the title</b>`);
       return;
     }
   }
@@ -31862,7 +31874,7 @@ function submitAnswer(song, isTimeout) {
     // resolved, the tier-3 line hint not up, and not a title-only preset.
     const held = lyricModeNow() ? (matchLyricLine(typed) || {}).song
       : (resolveTypedTitle(typed) ||
-         (hintTier < 3 && !currentMode.titleOnly ? (matchLyricLine(typed) || {}).song : null));
+         (hintTier < 3 && !titleOnlyNow() ? (matchLyricLine(typed) || {}).song : null));
     if (roundTakesSong(held)) unlock("time-out-with-right-answer-typed");
   }
   justEarnedIndex = correct ? round - 1 : -1;
@@ -33034,7 +33046,7 @@ function showWrongFeedback(song, isTimeout) {
   // (title-only presets, the common-word rule), and not on the multi-answer reveals, whose
   // cards are proof of something else.
   const close = isTimeout && n > 0 && !multiPart && !(bothRuleActive() && bothWords.length > 1) &&
-    hintTier < 3 && !currentMode.titleOnly && !commonRuleActive()
+    hintTier < 3 && !titleOnlyNow() && !commonRuleActive()
     ? soCloseLine($("songInput").value) : null;
   let help = "";
   let countHits = null;
@@ -38385,7 +38397,7 @@ const GUIDE_BEATS = {
       if (lyricModeNow()) return 'Type a <b>lyric line</b> with the word in it. Get close enough and it counts.';
       if (dropdownLate()) return 'Type a song\'s <b>title</b> from its first word. A few letters in, <b>suggestions</b> appear to finish it. Every song that uses the word counts.';
       if (effectiveDropdown()) return 'Start typing a song\'s <b>title</b> and pick it from the <b>suggestions</b>. Every song that uses the word counts.';
-      if (currentMode.titleOnly) return 'Type a song\'s <b>full title</b>. Every song that uses the word counts.';
+      if (titleOnlyNow()) return 'Type a song\'s <b>full title</b>. Every song that uses the word counts.';
       return 'Type a song\'s <b>full title</b>, or a <b>lyric line</b> with the word in it.';
     },
     got: "got it",
