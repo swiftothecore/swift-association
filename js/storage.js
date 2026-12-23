@@ -1906,7 +1906,19 @@ export function importData(obj) {
     throw e;
   }
   if (Object.prototype.hasOwnProperty.call(obj, DAILY_STREAK_KEY)) rejoinDailyStreak();
+  if (typeof obj[HISTORY_KEY] === "string") markBoardsOffLog(obj);
   return entries.length;
+}
+// An Infinite board the backup has no copy of stays, while the log that held its runs is replaced.
+// Its played count can't be read against that log to recover old quits any more: every run it
+// finished would come back as one left part-way (infiniteTabHTML).
+function markBoardsOffLog(backup) {
+  const prefix = STATS_KEY + ".inf-";
+  for (const k of appKeys()) {
+    if (!k.startsWith(prefix) || typeof backup[k] === "string") continue;
+    const mode = k.slice(STATS_KEY.length + 1), s = loadStats(mode);
+    if (s.played && !s.offLog) saveStats({ ...s, offLog: true }, mode);
+  }
 }
 // A restore lays the backup's days in beside the ones played here since it was made, but its streak
 // over the one that counted them. Left ending on the backup's last day, the next Daily read the

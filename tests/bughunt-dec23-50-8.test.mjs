@@ -2,8 +2,9 @@ import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { watchSecondsAt } from "../js/form13.js";
 import {
-  bumpDailyStreak, exportData, importData, loadDailyStreak, loadMetrics, loadTypesPlayed, markTypePlayed,
-  saveDailyResult, saveStats, totalPlayed,
+  appendHistory, bumpDailyStreak, exportData, importData, loadDailyStreak, loadHistory, loadMetrics, loadStats,
+  loadTakes, loadTypesPlayed, markTypePlayed, noteUnfinished, runLogVoided, saveDailyResult, saveStats, totalPlayed,
+  updateStats,
 } from "../js/storage.js";
 import { lift } from "./helpers/lift.mjs";
 
@@ -92,4 +93,29 @@ test("a restored backup's streak carries on through the days played since it was
   play("2026-12-23");
   importData(older);
   assert.deepEqual(loadDailyStreak(), { current: 1, best: 3, lastPlayed: "2026-12-23" });
+});
+
+test("Infinite runs finished since a backup are not counted as left part-way once it is restored", () => {
+  const dnfs = () => {
+    const bibs = [];
+    lift(APP, "infiniteTabHTML", { loadHistory, loadStats, loadTakes, runLogVoided, statsHistory: (h) => h,
+      MODE_ORDER: ["easy", "medium"], statsBestSetDate: () => null, statsBibHTML: (e) => { bibs.push(e); return ""; },
+      statsGistHTML: () => "", statsLatelyLine: () => "" }).infiniteTabHTML();
+    return bibs.map((e) => [e.mode, e.games, e.dnf]);
+  };
+  const run = (mode) => {
+    updateStats(20, "inf-3lives-" + mode, 3);
+    appendHistory({ s: 20, c: 17, n: 20, m: "inf-3lives-" + mode, t: "infinite", d: "2026-12-20T10:00:00.000Z" });
+  };
+  run("medium");
+  // One quit from before quits were counted apart: inside played, and not in the log.
+  updateStats(4, "inf-3lives-medium", 1);
+  const backup = exportData();
+  run("easy"); run("easy"); run("easy");
+  assert.deepEqual(dnfs(), [["easy", 3, 0], ["medium", 2, 1]]);
+  importData(backup);
+  assert.deepEqual(dnfs(), [["easy", 3, 0], ["medium", 2, 1]]);
+  run("easy");
+  noteUnfinished(6, "inf-3lives-easy");
+  assert.deepEqual(dnfs()[0], ["easy", 4, 1], "a run really left is still counted");
 });

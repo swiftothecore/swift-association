@@ -3651,7 +3651,8 @@ function infiniteTabHTML() {
       (st.scoreCounts || []).forEach((c, n) => { if (c) furthest = Math.max(furthest, n); });
       // DNFs are counted outright now (noteUnfinished). An older notebook's quits sit inside
       // played, so those are still recovered as the games the log doesn't hold, until the cap.
-      const legacy = capped ? 0 : Math.max(0, st.played - finished.length);
+      // Nor off a log a restored backup brought, for a board it had no copy of (importData).
+      const legacy = capped || st.offLog ? 0 : Math.max(0, st.played - finished.length);
       entries.push({ variant, mode: m, best: st.best, played: st.played + unf, games: st.played, total: st.totalScore || 0,
         bestInRow: st.bestInRow || 0, finished, furthest, dnf: unf + legacy,
         set: st.best > 0 ? statsBestSetDate([token], st.best) : null });
