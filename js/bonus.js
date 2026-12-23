@@ -361,6 +361,7 @@ export function buildNamePuzzle(songs, lineIndex, rng = Math.random, tries = 120
                         two honest answers and only one of them would score.
    Returns null if nothing cleared the bars in `tries` attempts (the caller re-rolls). */
 const BLANK_MAX_FREQ = 200;
+const BLANK_SLOT = "blankslot";   // stands in for the lifted word while two lines are compared
 export function buildBlankPuzzle(songs, ctx, rng = Math.random, tries = 120, avoid = null) {
   for (let t = 0; t < tries; t++) {
     const song = pick(songs, rng);
@@ -383,6 +384,11 @@ export function buildBlankPuzzle(songs, ctx, rng = Math.random, tries = 120, avo
     // Every line of this song as a token list, for bar 4.
     const shapes = lines.map(({ line }) =>
       line.split(/\s+/).filter(Boolean).map(splitWord).map((p) => (p ? wordKey(p.core) : "")));
+    // And the same without its bracketed ad-libs (sungKey's reading of what one line is): "can't have
+    // nice (Nice things) things (Baby), honey" and "can't have nice things, darlin'" are one line to
+    // anyone singing them, and the raw shapes are never the same length.
+    const bareShape = (words) => stripLyricBrackets(words.join(" ")).split(/\s+/).map(wordKey).filter(Boolean);
+    const bare = lines.map(({ line }) => bareShape(line.split(/\s+/)));
 
     const candidates = [];
     lines.forEach(({ line, label }, li) => {
@@ -409,6 +415,10 @@ export function buildBlankPuzzle(songs, ctx, rng = Math.random, tries = 120, avo
         const twin = shapes.some((sh, si) => si !== li && sh.length === toks.length &&
           sh[i] !== k && sh.every((w, j) => j === i || w === toks[j]));
         if (twin) continue;
+        const slot = bareShape(raw.map((w, j) => (j === i ? BLANK_SLOT : w)));
+        const gap = slot.indexOf(BLANK_SLOT);
+        if (gap >= 0 && bare.some((sh) => sh.length === slot.length &&
+          sh[gap] !== k && sh.every((w, j) => j === gap || w === slot[j]))) continue;
         candidates.push({ line, label, raw, parts, at: i });
       }
     });
