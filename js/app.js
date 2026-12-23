@@ -36904,7 +36904,9 @@ function glossLifted(id) {
   n.removeAttribute("title");
   // The washi tape is the front page's own scattered dressing, re-dealt on every visit, not
   // part of the card it happens to be stuck to.
-  for (const t of n.querySelectorAll(".nav-tape")) t.remove();
+  // Neither is December's snow: its canvas copies blank, still as wide as the desk's lettering,
+  // and that ran past a phone's screen and took the page's corner buttons with it.
+  for (const t of n.querySelectorAll(".nav-tape, .snowcap")) t.remove();
   const html = n.outerHTML.replace(/<!--[\s\S]*?-->/g, "");
   // A leading space, or the id in data-flip-id gets the suffix too and the card loses its colour.
   const ids = new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]));
