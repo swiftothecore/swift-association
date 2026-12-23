@@ -24449,7 +24449,9 @@ function renderChallengeMargin() {
   // different targets rather than one target and its verdict.
   const said = lost
     ? `<b>out of reach now.</b>${over ? "" : " " + escapeHtml(deadRunReason(currentChallenge))}`
-    : over ? "target met"
+    // Met with pages still to play is met for good. Counted on, the slips outran the pages: "4 slips
+    // left" on page thirteen, where there was only one page left to miss.
+    : over || m.met ? "target met"
     : m.left === 0
       ? `no slips left · one more and the target is out of reach`
       : `${m.left} slip${m.left === 1 ? "" : "s"} left · ${escapeHtml(m.note)}`;
@@ -24974,7 +24976,7 @@ function challengeSlips(c = currentChallenge) {
   // `note` says what a slip IS here, and it is not the same sentence on every rule: on Deep Cut
   // a page answered correctly off the wrong album has still spent one.
   const slips = (got, need, goal, note) =>
-    ({ left: got + toPlay - need, of: Math.max(0, total - need), goal, note });
+    ({ left: got + toPlay - need, of: Math.max(0, total - need), goal, note, met: got >= need });
   // Deep Cut counts one album, so a page that scored on a different one was still a slip. The
   // leader plus the pages left is the best that album can finish on, which is the same bound.
   if (c.rule === "album5") {
