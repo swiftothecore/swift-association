@@ -1,7 +1,10 @@
 import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { watchSecondsAt } from "../js/form13.js";
-import { loadMetrics, loadTypesPlayed, markTypePlayed, saveStats, totalPlayed } from "../js/storage.js";
+import {
+  bumpDailyStreak, exportData, importData, loadDailyStreak, loadMetrics, loadTypesPlayed, markTypePlayed,
+  saveDailyResult, saveStats, totalPlayed,
+} from "../js/storage.js";
 import { lift } from "./helpers/lift.mjs";
 
 const APP = "../../js/app.js";
@@ -68,4 +71,25 @@ test("a notebook that has only played a guest, or only has old boards, is not we
   localStorage = new MemoryStorage();
   saveStats({ played: 9, best: 11 }, "medium");
   assert.equal(greeted(), false, "a backup from before the metrics");
+});
+
+test("a restored backup's streak carries on through the days played since it was made", () => {
+  const play = (day) => { saveDailyResult(day, { score: 7 }); bumpDailyStreak(day); };
+  ["2026-12-20", "2026-12-21"].forEach(play);
+  const backup = exportData();
+  ["2026-12-22", "2026-12-23"].forEach(play);
+  importData(backup);
+  importData(backup);   // the app lays it down twice
+  assert.deepEqual(loadDailyStreak(), { current: 4, best: 4, lastPlayed: "2026-12-23" });
+  play("2026-12-24");
+  assert.equal(loadDailyStreak().current, 5, "no day was missed");
+
+  // A day really missed between the two still ends the older run, and keeps its best.
+  localStorage = new MemoryStorage();
+  ["2026-12-19", "2026-12-20", "2026-12-21"].forEach(play);
+  const older = exportData();
+  localStorage = new MemoryStorage();
+  play("2026-12-23");
+  importData(older);
+  assert.deepEqual(loadDailyStreak(), { current: 1, best: 3, lastPlayed: "2026-12-23" });
 });

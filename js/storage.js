@@ -1905,7 +1905,22 @@ export function importData(obj) {
     for (const [k, v] of staleBefore) if (localStorage.getItem(k) === null) localStorage.setItem(k, v);
     throw e;
   }
+  if (Object.prototype.hasOwnProperty.call(obj, DAILY_STREAK_KEY)) rejoinDailyStreak();
   return entries.length;
+}
+// A restore lays the backup's days in beside the ones played here since it was made, but its streak
+// over the one that counted them. Left ending on the backup's last day, the next Daily read the
+// days between as missed and started again at one. Carried on through the days that are saved.
+function rejoinDailyStreak() {
+  const d = loadDailyStreak(), played = dailyPlayedDates();
+  const latest = Object.keys(played).sort().pop();
+  if (!latest || (d.lastPlayed && latest <= d.lastPlayed)) return;
+  let run = 0, day = latest;
+  for (; played[day] != null && day !== d.lastPlayed; day = yesterdayOf(day)) run++;
+  d.current = day === d.lastPlayed ? d.current + run : run;
+  d.best = Math.max(d.best || 0, d.current);
+  d.lastPlayed = latest;
+  saveDailyStreak(d);
 }
 
 // Per-category resets (the danger zone). Each clears one family of keys.
