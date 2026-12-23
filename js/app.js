@@ -13935,13 +13935,33 @@ function penRng(seed) { let s = (seed * 9301 + 49297) % 233280; return () => (s 
 /* An admission stub with the notch cut OUT of the outline, so the silhouette itself
    is torn. The old stub was a rounded div with two paper-coloured circles floating
    off its edge, which never read as a tear because the shape underneath stayed a
-   plain rectangle. `filled` inks the kraft stock; the unlock button leaves it hollow
-   so the sticker can invert cleanly on hover. */
-function challStub(cls, filled) {
+   plain rectangle. */
+function challStub(cls) {
   return `<svg class="${cls}" viewBox="0 0 92 60" aria-hidden="true">` +
-    `<path d="M5 2 H87 A3 3 0 0 1 90 5 V18 A12 12 0 0 0 90 42 V55 A3 3 0 0 1 87 58 H5 A3 3 0 0 1 2 55 V42 A12 12 0 0 0 2 18 V5 A3 3 0 0 1 5 2 Z" fill="${filled ? "#dcc396" : "none"}" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>` +
+    `<path d="M5 2 H87 A3 3 0 0 1 90 5 V18 A12 12 0 0 0 90 42 V55 A3 3 0 0 1 87 58 H5 A3 3 0 0 1 2 55 V42 A12 12 0 0 0 2 18 V5 A3 3 0 0 1 5 2 Z" fill="#dcc396" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>` +
     `<path d="M2 9 H90 M2 51 H90" fill="none" stroke="currentColor" stroke-width="1.1" opacity="0.28"/>` +
     `<path d="M30 12 V48" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3 4.5" opacity="0.6"/>` +
+    `</svg>`;
+}
+
+/* The unlock button: one of the wallet's stubs at full size, so what you press is the thing
+   you are spending. It is drawn in two pieces that share one zigzag perforation, which is what
+   lets the stub come away on hover and still close without a gap. With no token to spend the
+   same ticket is a dashed outline with nothing on it to press.
+   It replaced a kraft copy of the Play sticker holding a hollow ticket, the word and a red
+   numeral, three things in three hands on a box the same brown as the ticket. */
+const TICKET_PERF = Array.from({ length: 11 }, (_, i) => `L${i % 2 ? 63.6 : 61.4} ${+(2 + i * 5.6).toFixed(1)}`);
+const TICKET_STUB = `M5 2 ${TICKET_PERF.join(" ")} L5 58 A3 3 0 0 1 2 55 V40 A10 10 0 0 0 2 20 V5 A3 3 0 0 1 5 2 Z`;
+const TICKET_BODY = `M213 2 A3 3 0 0 1 216 5 V20 A10 10 0 0 0 216 40 V55 A3 3 0 0 1 213 58 ${[...TICKET_PERF].reverse().join(" ")} Z`;
+function unlockTicket(price, short) {
+  const piece = (d) => `<path class="chall-tk-shade" d="${d}" transform="translate(2.5 3.5)"/><path class="chall-tk-stock" d="${d}"/>`;
+  return `<svg class="chall-tk${short ? " is-short" : ""}" viewBox="-2 -2 222 65" aria-hidden="true">` +
+    `<g>${piece(TICKET_BODY)}` +
+      `<path class="chall-tk-rule" d="M71 8.5 H204.5 V17.5 A14.5 14.5 0 0 0 204.5 42.5 V51.5 H71 Z"/>` +
+      `<text class="chall-tk-word" x="137" y="${short ? 36 : 37}">${short ? "NEEDED" : "UNLOCK"}</text></g>` +
+    `<g class="chall-tk-stub">${piece(TICKET_STUB)}` +
+      `<text class="chall-tk-num" x="35.5" y="34">${price}</text>` +
+      `<text class="chall-tk-unit" x="36" y="47">TOKEN${price === 1 ? "" : "S"}</text></g>` +
     `</svg>`;
 }
 
@@ -13951,7 +13971,7 @@ function challStub(cls, filled) {
 function walletStubs(n) {
   const drawn = Math.max(1, Math.min(3, n));
   let out = "";
-  for (let i = 0; i < drawn; i++) out += challStub("chall-stub", true);
+  for (let i = 0; i < drawn; i++) out += challStub("chall-stub");
   return out;
 }
 
@@ -14728,16 +14748,11 @@ function renderChallengeDetail(id) {
   } else if (!open) {
     const price = unlockPayment(c);
     if (price) {
-      action = `<div class="chall-buy">` +
-        `<button type="button" class="chall-go is-unlock" data-unlock="${id}" title="tear a ticket to unlock"` +
-          ` aria-label="Unlock for ${price} token${price === 1 ? "" : "s"}">` +
-          challStub("chall-unlock-stub", false) +
-          `<span class="chall-unlock-lab">Unlock</span>` +
-          `<span class="chall-unlock-cost">${price}</span></button>` +
-      `</div>`;
+      action = `<button type="button" class="chall-unlock" data-unlock="${id}"` +
+        ` aria-label="Unlock for ${price} token${price === 1 ? "" : "s"}">${unlockTicket(price)}</button>`;
     } else {
       action = `<div class="chall-need-wrap">` +
-          `<div class="chall-need">need a token · ${CHALL_TICKET} ${cost}</div>` +
+          `<div role="img" aria-label="${cost} token${cost === 1 ? "" : "s"} needed to unlock">${unlockTicket(cost, true)}</div>` +
           `<div class="chall-need-hint">beat a challenge for the first time, or return an eligible challenge to the shelf</div>` +
         `</div>`;
     }

@@ -4942,7 +4942,7 @@
     background: color-mix(in srgb, var(--red-pen) 7%, transparent);
   }
   .chall-need--mastery .chall-mark-svg { width: 15px; height: 15px; color: var(--red-pen); }
-  /* can't-afford state: the torn ticket stub, with the way to earn one pencilled under it */
+  /* can't-afford state: the outline of the ticket you don't have, with the way to earn one pencilled under it */
   .chall-need-wrap { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
   .chall-need-hint {
     font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 0.4px; line-height: 1.45;
@@ -4974,7 +4974,6 @@
      place: gold here is the era accent worn as a sticker, and the era accent has a night value.
      The white sheen down the face drops with it, since a highlight only reads as one on a lit
      surface. The hover still flips to ink-on-paper, which themes itself. */
-  :root[data-theme="dark"] .chall-go.is-unlock { background-color: #c9ac74; }
   :root[data-theme="dark"] :is(.chall-go, .chall-curtain-next) {
     background-color: #e0a83a;
     background-image: linear-gradient(168deg, rgba(255,255,255,0.12) 0%, rgba(255,255,255,0) 46%, rgba(43,39,34,0.2) 100%);
@@ -5056,31 +5055,31 @@
   }
 
 
-  /* unlock action — the same stationery sticker as Play, inked in kraft, carrying the
-     ticket it tears and the price it costs. ONE telling of that price, inside the object
-     doing the spending: the old button stamped "admit one", said "unlock", and pencilled
-     "spends 1 token" underneath, which is the same fact three times in a 300px column. */
-  .chall-go.is-unlock {
-    display: inline-flex; align-items: center; gap: 10px;
-    /* Ink on a kraft sticker, stated rather than read from --ink, exactly as .chall-go above
-       it — this is that button wearing its unlock face. The hover still inverts to
-       ink-on-paper, which themes itself, and the stub stays hollow so the kraft cannot fight
-       it. See the note below. */
-    background-color: #e0c48c; color: #2b2722; padding: 10px 15px;
+  /* unlock action: one of the wallet's tickets at full size (unlockTicket in app.js), printed in
+     the wax-seal red. The stub tears off under the pointer. A ticket is a thing, not ink, so the
+     stock and its print keep their colours at night. */
+  .chall-unlock {
+    display: block; margin: 0; padding: 0; border: 0; background: none; cursor: pointer;
+    transform: rotate(-1deg); transition: transform 0.12s ease; -webkit-tap-highlight-color: transparent;
   }
-  .chall-go.is-unlock::before { content: none; margin-right: 0; }
-  /* hollow, so the whole sticker can invert to ink-on-paper on hover without the kraft
-     fill fighting it */
-  .chall-unlock-stub { display: block; width: 30px; height: 20px; flex: none; }
-  .chall-unlock-lab { font-size: calc(15px + var(--text-size-adjust)); letter-spacing: 1px; }
-  .chall-unlock-cost {
-    font-family: var(--hand); font-weight: 700; font-size: calc(23px + var(--text-size-adjust));
-    letter-spacing: 0; line-height: 0.85; color: #8a2f22;
-  }
-  .chall-go.is-unlock:hover, .chall-go.is-unlock:focus-visible { background-color: var(--ink); color: var(--paper); }
-  .chall-go.is-unlock:hover .chall-unlock-cost,
-  .chall-go.is-unlock:focus-visible .chall-unlock-cost { color: #efb73e; }
-  .chall-buy { display: flex; justify-content: flex-end; }
+  .chall-tk { display: block; width: calc(222px + 8 * var(--text-size-adjust)); height: auto; overflow: visible; }
+  .chall-tk-shade { fill: rgba(43,39,34,0.22); }
+  .chall-tk-stock { fill: #ecd29a; stroke: #5e3517; stroke-width: 1.8; stroke-linejoin: round; }
+  .chall-tk-rule { fill: none; stroke: #8a2a1e; stroke-width: 1.5; }
+  .chall-tk text { font-family: var(--type); font-weight: 700; text-anchor: middle; fill: #8a2a1e; }
+  .chall-tk-word { font-size: 22px; letter-spacing: 2.4px; }
+  .chall-tk-num { font-size: 27px; }
+  .chall-tk-unit { font-size: 10.5px; letter-spacing: 0.7px; }
+  .chall-tk-stub { transform-box: fill-box; transform-origin: 100% 100%; transition: transform 0.2s cubic-bezier(0.3, 1.5, 0.6, 1); }
+  .chall-unlock:is(:focus-visible, :active) .chall-tk-stub { transform: translate(-5px, 1px) rotate(-7deg); }
+  @media (hover: hover) { .chall-unlock:hover .chall-tk-stub { transform: translate(-5px, 1px) rotate(-7deg); } }
+  .chall-unlock:active { transform: rotate(-1deg) translateY(2px); }
+  .chall-unlock:focus-visible { outline: 1.5px dashed var(--ink-soft); outline-offset: 6px; }
+  /* no token to spend: where the ticket would go */
+  .chall-tk.is-short :is(.chall-tk-shade, .chall-tk-rule) { display: none; }
+  .chall-tk.is-short .chall-tk-stock { fill: none; stroke: var(--ink-soft); stroke-width: 1.4; stroke-dasharray: 4 3.4; }
+  .chall-tk.is-short text { fill: var(--ink-soft); }
+  .chall-tk.is-short .chall-tk-word { font-size: 18px; letter-spacing: 1.6px; }
 
   /* ---- challenge return, below the action row ----
      A rare, reversible shelf decision, written on the page rather than staged on a card.
@@ -5187,11 +5186,13 @@
   body[data-reduce-motion="on"] .mx-tape, body[data-reduce-motion="on"] .mx-tape::after { transition: none; }
   body[data-reduce-motion="on"] .mx-jcard.is-unfolding { animation: none; }
   body[data-reduce-motion="on"] .chall-go { transform: none; }
+  body[data-reduce-motion="on"] :is(.chall-unlock, .chall-tk-stub) { transform: none !important; transition: none; }
   body[data-reduce-motion="on"] .chall-go:active { transform: translateY(1px); }
   @media (prefers-reduced-motion: reduce) {
     body:not([data-reduce-motion="off"]) .mx-tape, body:not([data-reduce-motion="off"]) .mx-tape::after { transition: none; }
     body:not([data-reduce-motion="off"]) .mx-jcard.is-unfolding { animation: none; }
     body:not([data-reduce-motion="off"]) .chall-go { transform: none; }
+    body:not([data-reduce-motion="off"]) :is(.chall-unlock, .chall-tk-stub) { transform: none !important; transition: none; }
     body:not([data-reduce-motion="off"]) .chall-go:active { transform: translateY(1px); }
   }
   /* ---------- Bonus games shelf ----------
