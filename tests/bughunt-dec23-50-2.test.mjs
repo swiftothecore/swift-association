@@ -59,3 +59,20 @@ test("no two trinket names on the safety pins run into each other", async () => 
     }
   }
 });
+
+test("the sessions grid tells the hours in the player's own time format", () => {
+  const week = (clock) => lift(APP, "sessionsHTML", {
+    settings: { clock, weekStart: "mon" }, _sessView: "wk", todayKey: () => "2026-12-23",
+    localDayKeyOf: (d) => d.slice(0, 10), localHourOf: (d) => (d.length > 20 && d.startsWith("20") ? +d.slice(11, 13) : 23),
+    keyMinus: (k, n) => new Date(Date.parse(k) - n * 864e5).toISOString().slice(0, 10),
+    keyDiff: (a, b) => (Date.parse(a) - Date.parse(b)) / 864e5, keyDow: (k) => new Date(k).getUTCDay(),
+    WD_ABBR: ["sun", "mon", "tue", "wed", "thu", "fri", "sat"], sessionDayLabel: (k) => k,
+    sessHatch: () => "", sessLevel: () => 1, escapeHtml: String,
+  }).sessionsHTML([{ d: "2026-12-22T21:10:00.000Z" }]);
+  const twelve = week("12"), day = week("24");
+  assert.match(twelve, />6p</);
+  assert.match(twelve, /1 take · 2026-12-22, 9pm/);
+  assert.match(day, />18</);
+  assert.match(day, /1 take · 2026-12-22, 21:00/);
+  assert.doesNotMatch(day, /\d(am|pm|a|p)</);
+});

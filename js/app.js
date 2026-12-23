@@ -6679,6 +6679,8 @@ function sessionsHTML(hist) {
       if (keyDiff(today, dk) > 6 || keyDiff(today, dk) < 0) continue;
       const k = dk + "|" + localHourOf(h.d); byHour[k] = (byHour[k] || 0) + 1;
     }
+    const h24 = settings.clock === "24", two = (hr) => String(hr).padStart(2, "0");
+    const hourName = (hr) => (h24 ? `${two(hr)}:00` : `${hr % 12 || 12}${hr < 12 ? "am" : "pm"}`);
     const cell = 13, gap = 2, pitch = cell + gap;
     let body = "";
     for (let d = 0; d < 7; d++) {
@@ -6687,10 +6689,10 @@ function sessionsHTML(hist) {
         if (dk === today && hr > nowHour) continue;
         const c = byHour[dk + "|" + hr] || 0;
         if (c) { total += c; days++; }
-        body += box(hr * pitch, d * pitch, cell, c, `${takesWord(c)} · ${sessionDayLabel(dk)}, ${hr % 12 || 12}${hr < 12 ? "am" : "pm"}`, 500 + d * 24 + hr);
+        body += box(hr * pitch, d * pitch, cell, c, `${takesWord(c)} · ${sessionDayLabel(dk)}, ${hourName(hr)}`, 500 + d * 24 + hr);
       }
     }
-    for (const [hr, l] of [[0, "12a"], [6, "6a"], [12, "12p"], [18, "6p"]]) months.push([hr / 24 * 100, l]);
+    for (const [hr, l] of [[0, "12a"], [6, "6a"], [12, "12p"], [18, "6p"]]) months.push([hr / 24 * 100, h24 ? two(hr) : l]);
     svg = `<svg class="rec-bk-svg" viewBox="-1.5 -1.5 ${(24 * pitch - gap + 3).toFixed(1)} ${(7 * pitch - gap + 3).toFixed(1)}" role="img" aria-label="takes per hour, last seven days">${body}</svg>`;
     side = `<div class="rec-bk-days">${[6, 5, 4, 3, 2, 1, 0].map((n) => `<span>${WD_ABBR[keyDow(keyMinus(today, n))]}</span>`).join("")}</div>`;
   }
