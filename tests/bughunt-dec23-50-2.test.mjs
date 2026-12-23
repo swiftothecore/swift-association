@@ -38,12 +38,14 @@ test("the rank numerals fit inside their tabs on a 320px phone", () => {
   }
 });
 
+const BOARD = { issued: true, level: 13, dates: {}, has: () => true, RANDOM: "random",
+  wear: { tape: "", paper: "", trinket: "", button: "", label: "" }, albumColors: {}, brutal: [], stickersLeft: [],
+  superHard: true, superHardLevel: 6, stickerHints: true, stickerLevel: 9, stickerTotal: 27, secretHints: true, secretLevel: 10,
+  miniButton: () => "", nowButton: () => "", arrow: "" };
+
 test("no two trinket names on the safety pins run into each other", async () => {
   const { rewardBoardHTML } = await import("../js/rewardboard.js");
-  const html = rewardBoardHTML({ issued: true, level: 13, dates: {}, has: () => true, RANDOM: "random",
-    wear: { tape: "", paper: "", trinket: "", button: "", label: "" }, albumColors: {}, brutal: [], stickersLeft: [],
-    superHard: true, superHardLevel: 6, stickerHints: true, stickerLevel: 9, stickerTotal: 27, secretHints: true, secretLevel: 10,
-    miniButton: () => "", nowButton: () => "", arrow: "" });
+  const html = rewardBoardHTML(BOARD);
   const names = [...html.matchAll(/class="sp-ch[^"]*" style="left:([\d.]+)%;top:([\d.]+)%"[^]*?class="sp-nm">([^<]*)</g)]
     .map(([, left, top, name]) => ({ left: +left, top: +top, name }));
   assert.equal(names.length, 9);
@@ -93,4 +95,14 @@ test("a touch screen can ask a sticker for its hint, and is told to tap for it",
   assert.equal((phone.match(/data-tip=/g) || []).length, 2, "the shape with no hint has nothing to say");
   assert.match(desk, /Hover one you have not earned/);
   assert.doesNotMatch(desk, /data-tip=/);
+});
+
+test("a sticker sheet with every sticker stuck down does not promise a nudge for the rest", async () => {
+  const { rewardBoardHTML } = await import("../js/rewardboard.js");
+  const what = (board) => rewardBoardHTML({ ...BOARD, ...board }).match(/Sticker hints<\/h3><p class="rw-what">([^<]*)/)[1];
+  const boots = { id: "boots", hint: "A dance", art: "<svg ></svg>" };
+  for (const stickerHints of [false, true]) {
+    assert.equal(what({ stickerHints, stickersLeft: [] }), "nothing left on the sheet to hint at");
+    assert.match(what({ stickerHints, stickersLeft: [boots] }), /every shape still on the sheet/);
+  }
 });

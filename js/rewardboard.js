@@ -554,7 +554,7 @@ function stickerSheet(D) {
   const cells = shown.map((s, i) => `<span class="ss-cell"><span class="ss-cut" style="--r:${jit(i + 120, 9).toFixed(0)}deg">${stickerArt(s)}</span>` +
     `<span class="ss-hint">${open && s.hint ? esc(s.hint) : ""}</span></span>`).join("");
   const empty = shown.length ? "" : `<p class="ss-done">all ${D.stickerTotal} stuck down</p>`;
-  const what = !open ? "a nudge for every shape still on the sheet" : left.length ? "every shape still on the sheet says what it wants" : "nothing left on the sheet to hint at";
+  const what = !left.length ? "nothing left on the sheet to hint at" : open ? "every shape still on the sheet says what it wants" : "a nudge for every shape still on the sheet";
   return `<section class="rw-obj rw-stick" style="--o:${T.stick}">` +
     head("Sticker hints", what, stamp(D, D.stickerLevel)) +
     `<div class="ss${open ? " open" : " shut"}"><div class="ss-sheet"><div class="ss-hd"><b>stickers</b><span>kiss-cut</span></div><div class="ss-grid">${cells}</div>${empty}` +
