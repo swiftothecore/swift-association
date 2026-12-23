@@ -34,3 +34,12 @@ test('a three-letter stem answers its own inflection, as a longer one does', () 
     ['car', 'card'], ['win', 'wind'], ['the', 'then'], ['the', 'thing'], ['men', 'mend'], ['pin', 'pining']])
     assert.equal(ok(typed, answer), false, `${typed} for ${answer}`);
 });
+
+test('Track by Track takes a title ending in "One" with its space missed', () => {
+  const index = B.buildTrackIndex(songs);
+  for (const [album, title, typed] of [['Red', 'The Lucky One', 'the luckyone'], ['Red', 'The Lucky One', 'theluckyone'],
+    ['Speak Now', 'Foolish One', 'foolishone'], ['Red', 'The Last Time', 'the lasttime']]) {
+    const cands = B.trackCandidates(B.buildAlbumSheet(album, index));
+    assert.equal(B.judgeTrack(typed, cands, title).correct, true, typed);
+  }
+});

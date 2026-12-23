@@ -1937,8 +1937,11 @@ export function resolveTrackGuess(typed, cands) {
   // The same title with its spaces in other places: "im gonna get you back" is imgonnagetyouback
   // written out, not a near miss on some other track, so it is the title as written. Only when
   // exactly one track on the record squeezes to it, like the answer box's own spaceless rule.
+  // The key turns a "one" or a "ten" that stands alone into its digit, and run into the word before it
+  // ("the luckyone") it no longer stands alone, so a title is squeezed with its numerals spelled as well.
   const squeezed = got.replace(/ /g, "");
-  const spaced = cands.filter((c) => c.key.replace(/ /g, "") === squeezed);
+  const spelled = (key) => key.replace(/\b22\b/g, "twentytwo").replace(/\b10\b/g, "ten").replace(/\b1\b/g, "one");
+  const spaced = cands.filter((c) => [c.key, spelled(c.key)].some((k) => k.replace(/ /g, "") === squeezed));
   if (spaced.length === 1) return { hit: spaced[0].title, why: "spaces" };
 
   if (Math.max(got.length, keysTyped(typed)) >= TRACK_FRAGMENT_MIN) {
