@@ -37836,13 +37836,19 @@ function introSuppressed() {
   } catch (e) { return false; }
 }
 
+// Whether a game has ever been finished here. The lifetime metrics alone don't say: a guest or
+// Custom run writes nothing to them (someone who followed a link to the guest shelf came back to
+// the welcome), and a backup from before they were kept has only its boards.
+function playedBefore() {
+  return loadMetrics().roundsTotal > 0 || totalPlayed() > 0 || Object.keys(loadTypesPlayed()).length > 0;
+}
 function maybeRunFirstRun() {
   if (settings.firstRunDone) return;
   // Someone who has already played (this shipped after they started) isn't a first-timer —
   // mark them done silently so the welcome never ambushes an existing notebook, and mark the
   // era prompt + guided-round beats seen too so none of them spring on a long-time player.
   // A notebook running with the testing flag armed takes the same silent path.
-  if (!introForced && (introArmed || loadMetrics().roundsTotal > 0)) { silenceFirstImpressions(); return; }
+  if (!introForced && (introArmed || playedBefore())) { silenceFirstImpressions(); return; }
   openFirstRun();
 }
 // Show the onboarding overlay with whatever #firstRunBody currently holds. Shared by the
@@ -37945,7 +37951,7 @@ function finishFirstRun() {
 let welcomeSkipped = false;
 function welcomeAhead() {
   if (settings.firstRunDone || welcomeSkipped) return false;
-  return introForced || !(introArmed || loadMetrics().roundsTotal > 0);
+  return introForced || !(introArmed || playedBefore());
 }
 function firstDeskOn() { return !!settings.firstDesk || welcomeAhead(); }
 function applyFirstDesk() {

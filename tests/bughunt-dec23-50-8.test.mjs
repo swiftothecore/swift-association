@@ -1,6 +1,7 @@
 import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { watchSecondsAt } from "../js/form13.js";
+import { loadMetrics, loadTypesPlayed, markTypePlayed, saveStats, totalPlayed } from "../js/storage.js";
 import { lift } from "./helpers/lift.mjs";
 
 const APP = "../../js/app.js";
@@ -47,4 +48,24 @@ test("the repeats of a held Enter do not work the control the press moved on to"
   assert.equal(press(close, true), true, "still the gear's press");
   assert.equal(press(close, false), false, "a press of its own");
   assert.equal(press(close, true), false);
+});
+
+test("a notebook that has only played a guest, or only has old boards, is not welcomed as new", () => {
+  const greeted = () => {
+    let shown = false;
+    const env = { settings: { firstRunDone: false }, introForced: false, introArmed: false, welcomeSkipped: false,
+      loadMetrics, loadTypesPlayed, totalPlayed, silenceFirstImpressions() {}, openFirstRun() { shown = true; } };
+    const names = ["maybeRunFirstRun", "welcomeAhead"];
+    try { lift(APP, "playedBefore", env); } catch { /* not there before the fix */ }
+    const { maybeRunFirstRun, welcomeAhead } = lift(APP, names, env);
+    maybeRunFirstRun();
+    assert.equal(welcomeAhead(), shown, "the desk behind it is stripped only for the welcome");
+    return shown;
+  };
+  assert.equal(greeted(), true, "a blank notebook");
+  markTypePlayed("guest");
+  assert.equal(greeted(), false, "a guest run finished");
+  localStorage = new MemoryStorage();
+  saveStats({ played: 9, best: 11 }, "medium");
+  assert.equal(greeted(), false, "a backup from before the metrics");
 });
