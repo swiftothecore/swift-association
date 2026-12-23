@@ -34246,6 +34246,15 @@ function wireInput() {
     // turned the last page sign the empty name line it lands on.
     if (e.key === "Enter" && e.repeat && e.target.closest?.(".armed, .chall-act, .chall-return-slot, #songInput, #bonusInput, #nameInput")) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
+  // And it presses one button. A press that opens something moves the focus into it, and the repeats
+  // of the same press worked whatever they landed on: the gear's shut Settings and opened it again,
+  // and a coined word's went through "more" to the glossary.
+  let enterPressedOn = null;
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    if (!e.repeat) enterPressedOn = e.target;
+    else if (e.target !== enterPressedOn) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
   // Composition Enter confirms an IME word, it does not submit the page.
   document.addEventListener("keydown", (e) => {
     if (settingsPauseActive && e.target.matches("#songInput, #bonusInput")) { e.preventDefault(); e.stopImmediatePropagation(); return; }

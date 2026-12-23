@@ -1,6 +1,9 @@
 import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { watchSecondsAt } from "../js/form13.js";
+import { lift } from "./helpers/lift.mjs";
+
+const APP = "../../js/app.js";
 
 class MemoryStorage {
   values = new Map();
@@ -25,4 +28,23 @@ test("a tap on Form 13's watch is the second it lands on, wherever the hand was"
   assert.equal(at(2, 60, true), 60);
   assert.equal(at(5, 60), 60);
   assert.equal(at(55, 3), 0);
+});
+
+test("the repeats of a held Enter do not work the control the press moved on to", () => {
+  const heard = [];
+  const env = { document: { addEventListener: (type, fn, capture) => { if (type === "keydown" && capture) heard.push(fn); } },
+    window: { addEventListener() {} } };
+  try { lift(APP, "wireInput", env).wireInput(); } catch { /* the rest of the wiring needs a page */ }
+  const control = () => ({ matches: () => false, closest: () => null });
+  const press = (target, repeat) => {
+    let spent = false;
+    const e = { key: "Enter", repeat, target, preventDefault() { spent = true; }, stopImmediatePropagation() {} };
+    heard.forEach((fn) => fn(e));
+    return spent;
+  };
+  const gear = control(), close = control();
+  assert.equal(press(gear, false), false);
+  assert.equal(press(close, true), true, "still the gear's press");
+  assert.equal(press(close, false), false, "a press of its own");
+  assert.equal(press(close, true), false);
 });
