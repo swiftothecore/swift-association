@@ -1885,9 +1885,20 @@ export function importData(obj) {
   // backup does carry is written like any other key. Only a backup that brings its own run log
   // can lift one: the stamp is a statement about the rows in the log. So is the take count, which
   // numbered a restored log off the one it replaced when the backup was older than the count.
+  const has = (k) => Object.prototype.hasOwnProperty.call(obj, k);
   const stale = typeof obj[HISTORY_KEY] === "string"
     ? [STATS_VOIDED_KEY, LOG_VOIDED_KEY, TAKES_KEY].filter((k) => !Object.prototype.hasOwnProperty.call(obj, k) && localStorage.getItem(k) !== null)
     : [];
+  // The one-time backfills (each mode's best into Records, the boards into the randomiser's ledger)
+  // have always run by now, on this notebook's boards. A backup from before either store existed
+  // brings boards that still need them, so their marks go too and the reload runs them again. Not
+  // the Records one over a Records void still standing here, which it would undo.
+  if (entries.some(([k]) => k === STATS_KEY || k.startsWith(STATS_KEY + "."))) {
+    const voided = runLogVoided() && !stale.includes(LOG_VOIDED_KEY);
+    for (const k of voided ? [RANDOM_KEY] : [RECORDS_MIGRATED_KEY, RANDOM_KEY]) {
+      if (!has(k) && localStorage.getItem(k) !== null) stale.push(k);
+    }
+  }
   const staleBefore = new Map(stale.map((k) => [k, localStorage.getItem(k)]));
   const written = [];
   try {

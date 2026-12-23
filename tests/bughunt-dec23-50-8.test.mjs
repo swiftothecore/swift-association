@@ -3,9 +3,11 @@ import assert from "node:assert/strict";
 import { watchSecondsAt } from "../js/form13.js";
 import {
   appendHistory, bumpDailyStreak, exportData, importData, loadDailyStreak, loadHistory, loadMetrics, loadStats,
-  loadTakes, loadTypesPlayed, markTypePlayed, noteUnfinished, runLogVoided, saveDailyResult, saveStats, totalPlayed,
+  loadRecords, loadTakes, loadTypesPlayed, markTypePlayed, migrateRecordsFromStats, noteUnfinished, randomSeeded,
+  resetRecords, runLogVoided, seedRandomSeen, saveDailyResult, saveStats, totalPlayed,
   updateStats,
 } from "../js/storage.js";
+import { STATS_KEY } from "../js/config.js";
 import { lift } from "./helpers/lift.mjs";
 
 const APP = "../../js/app.js";
@@ -118,4 +120,23 @@ test("Infinite runs finished since a backup are not counted as left part-way onc
   run("easy");
   noteUnfinished(6, "inf-3lives-easy");
   assert.deepEqual(dnfs()[0], ["easy", 4, 1], "a run really left is still counted");
+});
+
+test("a backup from before Records and the randomiser's ledger gets both filled in from its boards", () => {
+  const old = { [STATS_KEY + ".hard"]: JSON.stringify({ played: 9, best: 12, totalScore: 80, scoreCounts: [] }) };
+  const boot = () => { migrateRecordsFromStats(); const due = !randomSeeded(); seedRandomSeen([]); return due; };
+  assert.equal(boot(), true, "a fresh notebook opened once");
+  assert.equal(boot(), false);
+  importData(old);
+  assert.equal(boot(), true, "the ledger is read off the boards that came in");
+  assert.deepEqual(loadRecords("hard"), [{ score: 12, date: null }]);
+
+  // A backup that has both is laid down as it is, and a Records void here is not undone.
+  const whole = exportData();
+  importData(whole);
+  assert.equal(boot(), false);
+  resetRecords();
+  importData(old);
+  boot();
+  assert.deepEqual(loadRecords("hard"), []);
 });
