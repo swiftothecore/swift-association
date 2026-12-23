@@ -71,3 +71,11 @@ test("Lyricist's divider goes when Lyricist wraps onto a line of its own", () =>
   // The album and guest pages print the same row, and measure it the same way.
   assert.equal(read("js/app.js").match(/standTabs\(el2?\.querySelector\("\.af-diffs"\)\);/g).length, 2);
 });
+
+test("a bonus game's name wraps under itself, not under its cover", () => {
+  // The cover's 40px button takes 34px of the line once its margins are counted.
+  const pad = +css.match(/\.stats-title:has\(> \.bonus-cover-play\) \{ padding-left: (\d+)px; \}/)?.[1];
+  const pull = +css.match(/\.stats-title > \.bonus-cover-play \{ margin-left: -(\d+)px; \}/)?.[1];
+  assert.equal(pad, 34);
+  assert.equal(pull, pad + 8);   // 8px of it was already the button's own
+});

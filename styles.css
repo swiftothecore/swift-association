@@ -5789,6 +5789,10 @@
     cursor: pointer; -webkit-tap-highlight-color: transparent;
   }
   .bonus-cover-play:focus-visible { outline: 2px dashed var(--ink-accent); outline-offset: 2px; }
+  /* Hung in the title's margin, so a name too long for a phone's line starts its second under its
+     first and not under the cover, as every other page's title does. */
+  .stats-title:has(> .bonus-cover-play) { padding-left: 34px; }
+  .stats-title > .bonus-cover-play { margin-left: -42px; }
   .bonus-cover-stack { position: relative; display: block; width: 18px; height: 24px; }
   .bonus-cover-play .bonus-cover-sm { position: relative; z-index: 2; margin: 0; vertical-align: top; }
   .bonus-cover-stack::before, .bonus-cover-stack::after {
