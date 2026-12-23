@@ -74,3 +74,22 @@ test('Escape on a bonus page keeps the card the arrows had moved to', () => {
   judgeName();
   assert.match(named, /The Alchemy/);
 });
+
+test('a sweep is not timed while Settings, opened during the first page turn, is still up', () => {
+  let now = 1000;
+  const env = {
+    performance: { now: () => now }, bonusDead: false, bonusEndless: false, bonusRound: 0, BONUS_ROUNDS: 10,
+    bonusGame: { id: 'name-that-song' }, bonusEnded: false, bonusRunStart: 0, bonusPageStart: 0, bonusLocked: true,
+    settingsPauseActive: false, settingsDeferredBonusClock: false,
+    buildBonusPuzzle: () => ({ song: { title: 'Mine' } }), bonusBansRepeats: () => true, bonusRecentSongs: [],
+    bonusTimed: () => false, bonusSeconds: () => 15, setInterval: () => 1,
+    flipAwayToScreen: (_, begin) => { env.settingsPauseActive = true; now += 400; begin(); },
+  };
+  const { nextBonusRound, startBonusClock } = lift(APP, ['nextBonusRound', 'startBonusClock'], env);
+  nextBonusRound({ entering: true });
+  now += 60000;                       // a minute in Settings
+  env.settingsPauseActive = false;
+  startBonusClock();                  // what closing it does (resumeBonusFromSettings)
+  assert.equal(env.bonusPageStart, now, 'the page starts fresh');
+  assert.equal(env.bonusRunStart, now, 'and so does the run');
+});

@@ -10066,7 +10066,6 @@ function nextBonusRound(options = {}) {
     // Left while the page was still turning: there is no page for the clock to run on, and it ran
     // out a few seconds later over whatever the player had gone to.
     if (!bonusGame || bonusEnded) return;
-    if (!(bonusRunStart > 0)) bonusRunStart = performance.now();
     bonusLocked = false;
     startBonusClock();
     focusBonusRoundInput();
@@ -10655,6 +10654,9 @@ function startBonusClock(resumeState = null) {
   settingsDeferredBonusClock = false;
   stopBonusClock();
   if (bonusLocked) return;
+  // The run's own clock starts with its first page's. Started as the page turn landed instead, it ran
+  // on behind a Settings opened during the turn, which holds the page's clock back until it closes.
+  if (!(bonusRunStart > 0)) bonusRunStart = performance.now();
   if (bonusTimed(bonusGame)) { startRuthlessClock(resumeState); return; }
   // Then What past its first pick picks the page's clock up where the last pick left it,
   // rather than handing out a fresh one: the four picks share one pool.
