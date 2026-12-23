@@ -2891,7 +2891,7 @@ export const TS_MILESTONES = [
   // row that belongs to no era: `album: null` with its own `ink`, because a Christmas tree is green
   // and an era colour on it read as a mistake. `icon`/`mark` swap the heart for the tree.
   { md: "12-24", kind: "songday", title: "Merry Swiftmas Eve", album: "evermore", ink: SWIFTMAS_GREEN, day: "Merry Swiftmas Eve",
-    line: "'tis the damn season, on evermore", icon: "car", mark: "car", caption: "swiftmas eve" },
+    line: "home for the holidays, 'tis the damn season", icon: "car", mark: "car", caption: "swiftmas eve" },
   { md: "12-25", kind: "songday", title: "Merry Swiftmas", album: null, ink: SWIFTMAS_GREEN, day: "Merry Swiftmas",
     line: "she grew up on a Christmas tree farm", icon: "tree", mark: "tree", caption: "merry swiftmas" },
 ];
