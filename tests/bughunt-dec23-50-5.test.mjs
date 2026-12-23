@@ -53,3 +53,22 @@ test("the suggestions never spell out a word the page is hiding", () => {
   env.roundWildcard.parts[1] = { id: "oneword", accepts: oneWord };
   assert.deepEqual(list(), ["Lover"], "a rule about the title alone still narrows the list");
 });
+
+test("Whose Line?'s dark side never deals a chorus line, as its card promises", () => {
+  const groups = JSON.parse(readFileSync(new URL("../data/songs.json", import.meta.url), "utf8"));
+  const songs = groups.flatMap((a) => a.songs).map((s) => (
+    { ...s, lyrics: s.sections.flatMap((x) => x.lines || []).join("\n") }));
+  const env = { currentChallenge: { minWords: 4 }, WHOSE_HARD_POOL: 5, shuffle: (list) => list.reverse(),
+    whoseMinWordsNow: () => 4, lineHoldsTitle: () => false };
+  lift(APP, ["pickWhoseLine", "hookLines"], env);
+  const loose = (l) => l.toLowerCase().replace(/[^a-z0-9 ]+/g, "").replace(/\s+/g, " ").trim();
+  let dealt = 0;
+  for (const song of songs) {
+    const line = env.pickWhoseLine(song, true);
+    if (!line) continue;
+    dealt++;
+    const chorus = song.sections.filter((x) => /^chorus/i.test(x.label)).flatMap((x) => x.lines.map(loose));
+    assert.ok(!chorus.includes(loose(line)), `${song.title}: ${line}`);
+  }
+  assert.ok(dealt > songs.length * 0.9, `only ${dealt} of ${songs.length} songs can still be dealt`);
+});

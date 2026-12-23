@@ -22908,17 +22908,21 @@ function whoseMinWordsNow() {
 function whoseHardLinesNow() {
   return !!(gameType === "challenge" && currentChallenge && currentChallenge.hardLines);
 }
-// A song's hook lines: any line it sings more than once. A repeated line is the chorus, and a
-// chorus is the single most recognisable thing about a song — hearing it names the track
+// A song's hook lines: any line it sings more than once, and any line of a section marked as the
+// chorus. The chorus is the single most recognisable thing about a song: hearing it names the track
 // instantly. The dark side refuses to serve them, so it has to be placed on a deeper cut of
-// the lyric. Compared on a loose normalisation so punctuation and case can't split a repeat.
+// the lyric. A repeat alone missed the chorus lines a song words differently each time round
+// ("That's how you got the girl"), which was one dark page in ten under a card that says "never
+// the chorus". Compared on a loose normalisation so punctuation and case can't split a repeat.
 function hookLines(song) {
+  const loose = (l) => String(l).toLowerCase().replace(/[^a-z0-9 ]+/g, "").replace(/\s+/g, " ").trim();
   const seen = new Map();
   String(song.lyrics || "").split("\n").forEach((l) => {
-    const k = l.toLowerCase().replace(/[^a-z0-9 ]+/g, "").replace(/\s+/g, " ").trim();
+    const k = loose(l);
     if (k) seen.set(k, (seen.get(k) || 0) + 1);
   });
-  return new Set([...seen.entries()].filter(([, n]) => n > 1).map(([k]) => k));
+  const chorus = (song.sections || []).filter((s) => /^chorus\b/i.test(s.label || "")).flatMap((s) => s.lines || []);
+  return new Set([...[...seen.entries()].filter(([, n]) => n > 1).map(([k]) => k), ...chorus.map(loose)]);
 }
 // Whether a lyric line holds its own song's title. Compared word for word with punctuation
 // read as a break, because the titles carry punctuation the sung line does not: "...Ready For
