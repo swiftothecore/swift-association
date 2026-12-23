@@ -115,6 +115,14 @@ export function titleNumberKeys(key, inWords) {
   return [...new Set([open, spelled, normalizeTitle(spelled), figures, figures.replace(/\b1000\b/, "a 1000")])].filter((k) => k !== key);
 }
 
+// A title in text-speak, as somebody who writes the words out would key it: "thank you next" for
+// thank u, next, "good for you" for good 4 u, "hope you're ok" and "hope your ok" for hope ur ok.
+export function titlePlainKeys(key) {
+  const plain = key.replace(/\bu\b/g, "you").replace(/\b4\b/g, "for").replace(/\bn\b/g, "and");
+  return [...new Set([key.replace(/\bu\b/g, "you"), ...["youre", "your"].map((ur) => plain.replace(/\bur\b/g, ur))])]
+    .filter((k) => k !== key);
+}
+
 // The fewest words a title needs before its initials stand in for it. Three is where the
 // typing starts to cost something ("Sweeter Than Fiction"); two-word titles would answer to
 // two letters, which is a guess, not a name.

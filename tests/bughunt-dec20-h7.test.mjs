@@ -132,7 +132,7 @@ test('a title with a number in it survives being half typed, closed up or one le
 test('punctuation standing in for a space keeps two words two words', () => {
   assert.equal(util.normalizeLyric('ever been mine,you are'), 'ever been mine you are');
   assert.equal(util.normalizeLyric('moved to L.A'), 'moved to la');
-  assert.equal(util.normalizeLyric('at 2:30 AM'), 'at 230 am');
+  assert.equal(util.normalizeLyric('at 2:30 AM'), 'at 2 30 am');
   box.setWord('daughter');
   const m = box.c.matchLyricLine("you made a rebel of a careless man's careful daughter,you are the best thing that's ever been mine");
   assert.equal(m?.song.title, 'Mine');

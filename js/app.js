@@ -1,5 +1,5 @@
 "use strict";
-import { $, escapeRegExp, escapeHtml, prefersReducedMotion, shuffle, chance, paperTextInk, normalizeTitle, titleNumberKeys, titleAcronym, normalizeLyric, fuzzySubstringRatio, levenshtein, swappedNeighbours, typoDistance, mulberry32, fnv1a, charmBlob, dailySeed, censorText, anniversaryNote, thirteenNote, guestDayNote, versionFamilies, stripLyricBrackets, formerReading, wordTaken, answerHabit, habitRemarkDue } from "./util.js";
+import { $, escapeRegExp, escapeHtml, prefersReducedMotion, shuffle, chance, paperTextInk, normalizeTitle, titlePlainKeys, titleNumberKeys, titleAcronym, normalizeLyric, fuzzySubstringRatio, levenshtein, swappedNeighbours, typoDistance, mulberry32, fnv1a, charmBlob, dailySeed, censorText, anniversaryNote, thirteenNote, guestDayNote, versionFamilies, stripLyricBrackets, formerReading, wordTaken, answerHabit, habitRemarkDue } from "./util.js";
 import { guestStampHTML } from "./gueststamp.js";
 import "./credential-guard.js";
 import { offlineSettingsHTML, mountOfflineSettings, readOfflineStatus } from "./offline.js";
@@ -18719,10 +18719,11 @@ function installCorpus(grouped, words, opts = {}) {
   // key, and The Lucky One fell out of the list and out of both forgiveness rules where every
   // other title stayed. The spelled-out key goes in beside it, found as an alias is. It can't
   // shadow anything: no other key ever holds these words. The same goes for every other number: "15"
-  // names Fifteen and "seven rings" 7 rings, unless two songs would answer to it.
+  // names Fifteen and "seven rings" 7 rings, unless two songs would answer to it. So does a title in
+  // text-speak written out: "thank you next".
   const respelled = new Map();
   for (const s of allSongs) for (const base of new Set([s._norm, normalizeTitle(baseTitleOf(s.title))])) {
-    for (const key of titleNumberKeys(base, numberInWords)) {
+    for (const key of [...titleNumberKeys(base, numberInWords), ...titlePlainKeys(base)]) {
       if (!titleIndex.has(key)) respelled.set(key, respelled.has(key) && respelled.get(key) !== s ? null : s);
     }
   }

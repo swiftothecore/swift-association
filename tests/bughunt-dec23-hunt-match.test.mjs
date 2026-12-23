@@ -111,3 +111,15 @@ test('a title with a number in it answers to the figure and to the word', () => 
   for (const book of [taylor, ariana, olivia, miley, beyonce]) for (const s of book.allSongs) assert.equal(normalizeKey(book.named(s.title)), normalizeKey(s.title));
 });
 function normalizeKey(title) { return util.normalizeTitle(title || ''); }
+
+test('a title in text-speak answers to the words written out', () => {
+  const ariana = catalogue('ariana-grande'), olivia = catalogue('olivia-rodrigo');
+  for (const [book, typed, title] of [[ariana, 'thank you next', 'thank u, next'], [ariana, 'thank u next', 'thank u, next'], [olivia, 'good for you', 'good 4 u'],
+    [olivia, 'good 4 u', 'good 4 u'], [olivia, "hope you're ok", 'hope ur ok'], [olivia, 'take me home for christmas', 'take me home (4 christmas)'],
+    [catalogue('sabrina-carpenter'), 'bet you wanna', 'bet u wanna'], [ariana, 'goodnight and go', 'goodnight n go']]) {
+    assert.equal(book.named(typed), title, `typed: ${typed}`);
+    assert.equal(book.listed(typed), title, `listed: ${typed}`);
+  }
+  assert.equal(ariana.listed('thank you n'), 'thank u, next', 'and half typed');
+  for (const book of [ariana, olivia]) for (const s of book.allSongs) assert.equal(normalizeKey(book.named(s.title)), normalizeKey(s.title));
+});
