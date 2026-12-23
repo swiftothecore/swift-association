@@ -96,7 +96,7 @@ test("back from the songbook finds Stats and the charms where they were left", (
     const turn = () => { env.activePageTurn = { whenDone: (fn) => queue.push(fn) }; queue.push(() => { window.scrollY = 0; }); };
     const env = { window, songbookBackTarget: "stats", flipAwayToScreen: turn, backToScreen: turn, activePageTurn: null };
     const land = () => { env.activePageTurn = null; queue.splice(0).forEach((fn) => fn()); };
-    lift(APP, ["openSongbook", "placeWindowAfterTurn", ...(source.includes("\nfunction closeSongbook(") ? ["closeSongbook"] : [])], env);
+    lift(APP, ["openSongbook", "placeWindowAfterTurn", ...(source.includes("\nfunction closeSongbook(") ? ["closeSongbook", "backToPlace"] : [])], env);
     env.openSongbook(from);
     land();
     window.scrollY = 6500;

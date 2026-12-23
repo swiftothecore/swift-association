@@ -5879,11 +5879,15 @@ function openSongbook(from, album) {
   flipAwayToScreen("songbook", album ? () => revealAfterFlip(() => [...document.querySelectorAll("#songbookBody .sb-album")]
     .find((sec) => sec.dataset.album === album), { pad: 18 }) : undefined);
 }
-// Its doors are the blotter and the quest card, both well down a long page, so the way back finds the
-// page where it was. The front page opens as it always does.
+// The songbook's doors are the blotter and the quest card, and the charms' and Challenges' are on
+// Mastery's reward board and the results, all well down a long page, so the way back finds the page
+// where it was. The front page opens as it always does.
+function backToPlace(target, top) {
+  backToScreen(target);
+  if (target !== "start") placeWindowAfterTurn(top);
+}
 function closeSongbook() {
-  backToScreen(songbookBackTarget);
-  if (songbookBackTarget !== "start") placeWindowAfterTurn(songbookBackScrollY);
+  backToPlace(songbookBackTarget, songbookBackScrollY);
 }
 // A full per-album checklist of the catalogue: which songs you've named (ticked off in the
 // album's own ink) and which are still missing (an empty box). Reads the lifetime tally, so it
@@ -8545,11 +8549,13 @@ function openRecords(from) {
   flipAwayToScreen("records");
 }
 let achievementsBackTarget = "start";  // where the Charm Collection's ← back returns to
+let achievementsBackScrollY = 0;       // and how far down that page its door was
 // `focus` is the one place a caller can ask to land somewhere other than the top of the charm
 // collection: "secret" brings the trailing Secret section up, which is what the Mastery hints
 // vault's door is for. The page has no inner scroller, so it's the window that moves.
 function openAchievements(from, focus) {
   achievementsBackTarget = backWithoutLoop("achievements", from);
+  if (achievementsBackTarget === from) achievementsBackScrollY = window.scrollY;
   routeTo("charms", from);
   renderAchievementsPage();
   flipAwayToScreen("achievements");
@@ -13580,6 +13586,7 @@ function armBonusQuit() {
 
 /* ---------- Challenges page ---------- */
 let challengesBackTarget = "start";  // where the Challenges' back link returns to
+let challengesBackScrollY = 0;       // and how far down that page its door was
 let challSelectedId = null;          // which challenge the detail panel is showing
 let challDetailPeek = false;         // ...and whether its "what changes on the dark side?" is unfolded
 let challDetailHover = false;        // ...and whether the Dark Side button is being hovered/focused right now
@@ -13959,6 +13966,7 @@ function tapesMarkup(n) {
 
 function openChallenges(from, focusId) {
   challengesBackTarget = backWithoutLoop("challenges", from);
+  if (challengesBackTarget === from) challengesBackScrollY = window.scrollY;
   routeTo("challenges", from);
   // Arriving at the page always starts with the dark rules folded away — they're an aside
   // you go looking for, not the first thing the card says.
@@ -43217,7 +43225,7 @@ async function init() {
   $("recordsBackBtn").addEventListener("click", () => backToScreen(recordsBackTarget));
   $("achievementsBtn").addEventListener("click", () => openAchievements("start"));
   $("viewAchievementsBtn").addEventListener("click", () => openAchievements("results"));
-  $("achievementsBackBtn").addEventListener("click", () => backToScreen(achievementsBackTarget));
+  $("achievementsBackBtn").addEventListener("click", () => backToPlace(achievementsBackTarget, achievementsBackScrollY));
   // How to play — the bottom-left corner link, and the card's own paging. The arrows are
   // delegated because renderHowTo replaces them on every turn.
   $("howToPlayLink").addEventListener("click", openHowToFromCorner);
@@ -43334,7 +43342,7 @@ async function init() {
   $("songbookBackBtn").addEventListener("click", closeSongbook);
   $("challengesBtn").addEventListener("click", () => openChallenges("start"));
   $("viewChallengesBtn").addEventListener("click", () => openChallenges("results"));
-  $("challengesBackBtn").addEventListener("click", () => backToScreen(challengesBackTarget));
+  $("challengesBackBtn").addEventListener("click", () => backToPlace(challengesBackTarget, challengesBackScrollY));
   $("bonusBtn").addEventListener("click", () => openBonus("start"));
   $("viewBonusBtn").addEventListener("click", () => openBonus("results"));
   $("bonusBackBtn").addEventListener("click", () => backToScreen(bonusBackTarget));
