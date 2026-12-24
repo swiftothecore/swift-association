@@ -7876,7 +7876,11 @@ function polaroidHTML(photo, caption, opts = {}) {
       : `<span class="pol-develop" style="filter:saturate(${(p * p).toFixed(2)}) contrast(${(0.45 + 0.55 * p).toFixed(2)}) ` +
         `brightness(${(0.86 + 0.14 * p).toFixed(2)});${anim}">${polaroidArt(opts.art)}</span>` +
         `<span class="pol-murk" style="opacity:${Math.pow(1 - p, 1.3).toFixed(3)};${anim}"></span>`;
-    const well = `<span class="pol-photo pol-art">${art}</span>`;
+    // The wall leaves a picture undrawn until it is on the screen, and an undrawn picture has no name:
+    // what it shows is said by the frame, from the title the art carries.
+    const shows = (String(opts.art || "").match(/<title>([^<]*)/)?.[1] || "").replace(/"/g, "&quot;");
+    const well = `<span class="pol-photo pol-art"${shows ? ` role="img" aria-label="${shows}"` : ""}>` +
+      `${shows ? art.replace('role="img"', 'aria-hidden="true"') : art}</span>`;
     const lines = `<span class="pol-lip-main">${escapeHtml(cap)}</span>` +
       (state === "developed" && opts.sub ? `<span class="pol-lip-sub">${escapeHtml(opts.sub)}</span>` : "");
     return `<span class="${cls}" style="--tilt:${tilt}deg">` +

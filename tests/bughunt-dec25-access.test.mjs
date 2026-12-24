@@ -102,3 +102,8 @@ test("the searcher's albums and songs are headings to move between", () => {
   assert.match(js, /class="sx-album-era" role="heading" aria-level="2"/);
   assert.match(js, /class="sx-song-title" role="heading" aria-level="3"/);
 });
+
+test("a polaroid off the screen, and so not drawn, still has its name", () => {
+  const at = app.indexOf('<span class="pol-photo pol-art"');
+  assert.match(app.slice(at, at + 90), /role="img" aria-label="\$\{shows\}"/);
+});
