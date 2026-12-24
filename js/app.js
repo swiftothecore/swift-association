@@ -775,7 +775,9 @@ function applySettings() {
   paintCoverRibbon();  // the bookmark wears the player's era, once they have named one
   paintCoverName();    // and the label their name, once they have signed
   document.querySelectorAll(".chall-curtain-card").forEach(settleCurtainCard);
-  window.dispatchEvent(new CustomEvent("desk:refresh"));
+  // The desk is measured once the caller has drawn what the change is for, which on Mastery is the page
+  // itself: measured here, the old page was styled whole in its new paper and then thrown away.
+  queueMicrotask(() => window.dispatchEvent(new CustomEvent("desk:refresh")));
   rememberDeskSoon();
 }
 
@@ -1156,11 +1158,15 @@ function refreshSnowCaps(opts = {}) {
   if (snowCapPending) { snowCapPending.settle.push(...(opts.settle || [])); return; }
   snowCapPending = { settle: [...(opts.settle || [])] };
   const start = $("screen-start");
-  const entrance = (start?.getAnimations() || []).filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}));
+  // Only asked of a page that is up: asking makes the browser finish the styles first, and a page that is
+  // away has no entrance. Mastery repaints the desk on every pick, with four thousand of them waiting.
+  const entrance = (start?.classList.contains("active") ? start.getAnimations() : []).filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {}));
   // The entrance gets a second and a half at most: a tab opened in the background never runs
   // it, and the snow must not wait on a page nobody is looking at.
   const settled = Promise.race([Promise.all(entrance), new Promise((r) => setTimeout(r, 1500))]);
-  Promise.all([document.fonts.ready, settled]).then(() => setTimeout(() => {
+  // The fonts are asked after once the caller has finished drawing, for the same reason: even that is a question
+  // the browser finishes the styles to answer.
+  Promise.all([Promise.resolve().then(() => document.fonts.ready), settled]).then(() => setTimeout(() => {
     const { settle } = snowCapPending;
     snowCapPending = null;
     layDeskSnow(settle);
@@ -17274,11 +17280,17 @@ function paintTitleGild() {
 // because Safari does not fetch a `data:` icon at all and just keeps the one it already has (see
 // faviconBlobUrl). Which is why the dedupe is keyed off the ink instead of the href: every blob
 // url is unique, so comparing hrefs would redraw every time and never match.
-let faviconKey = null;
+let faviconKey = null, faviconWorn = null;
 let faviconUrl = null;
 function paintFavicon() {
   const link = document.querySelector('link[rel="icon"]');
   if (!link) return;
+  // Every ink but the shuffle's is stated outright for its slug, so the same slug, leaf and contrast is
+  // the same icon. Reading the colour to find that out restyled the whole page in the middle of every
+  // settings change: on Mastery, a page of four thousand pieces about to be drawn afresh.
+  const worn = ["data-ink", "data-gild", "data-contrast"].map((a) => document.body.getAttribute(a)).join("|");
+  if (worn === faviconWorn && document.body.getAttribute("data-ink") !== MAST_SHUFFLE) return;
+  faviconWorn = worn;
   const style = getComputedStyle(document.body);
   const ink = style.getPropertyValue("--mast-ink-day").trim();
   const trim = style.getPropertyValue("--mast-trim-day").trim();   // Christmas Day's second colour only

@@ -1982,11 +1982,14 @@ export function layoutAnniversaryArt(btn) {
     if (best[0]) beside(...best[1]);
     if (btn.querySelector(".nt-tag")) layTag(btn);
   };
-  lay();
+  // On a page that is not up it has no size to be laid by, and asking made the browser work out the page
+  // that is up: every pick on Mastery repaints this button. The watcher lays it as its page comes back.
+  const away = !!btn.closest(".screen:not(.active)");
+  if (!away) lay();
   if (watched.has(btn) || typeof ResizeObserver === "undefined") return;
   watched.add(btn);
   document.fonts?.ready.then(lay);
-  let width = btn.offsetWidth, height = btn.offsetHeight;
+  let width = away ? 0 : btn.offsetWidth, height = away ? 0 : btn.offsetHeight;
   new ResizeObserver(() => {
     if (btn.offsetWidth === width && btn.offsetHeight === height) return;
     width = btn.offsetWidth; height = btn.offsetHeight; lay();
