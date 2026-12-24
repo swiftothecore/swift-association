@@ -66,7 +66,7 @@ function queuedCards({ phone = false, wager = false } = {}) {
     roundCurtainHTML: () => ["brief", "notice"],
     $: () => ({ parentNode: {}, classList: { contains: () => false } }),
     gameType: "challenge", currentChallenge: { rule: "switchup" },
-    showTimerFull() {}, motionReduced: () => true, fitCurtain() {}, readCardAloud() {}, seatOnPhone() {}, shieldFreshCard() {},
+    showTimerFull() {}, motionReduced: () => true, fitCurtain() {}, readCardAloud() {}, holdPageUnder() {}, givePageBack() {}, sayPrompt() {}, seatOnPhone() {}, shieldFreshCard() {},
     curtainKeyOff: null, curtainReadLength: () => 30,
     CURTAIN_NOTICE_MS: 900, CURTAIN_MS_PER_CHAR: 45, CURTAIN_MIN_MS: 1750, CURTAIN_MAX_MS: 4200,
     scheduleCurtainTimer: (fn, ms) => timers.push({ fn, ms }),
