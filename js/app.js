@@ -29213,7 +29213,7 @@ function givePageBack() {
 // The word went down while its page was out of reach, so nothing has said it: it is said as the card
 // lifts, over the card's own text, which would otherwise be read at the foot of the page all round.
 function sayPrompt() {
-  const said = [...$("screen-game").querySelectorAll(".word-label, #wordDisplay, #wordExtra, #whoseLine")]
+  const said = [...$("screen-game").querySelectorAll(".word-label, #wordDisplay, #wordExtra, #whoseLine > *")]
     .filter((el) => el.getClientRects().length).map((el) => el.textContent.replace(/\s+/g, " ").trim());
   $("srStatus").textContent = said.filter(Boolean).join(" ");
 }
