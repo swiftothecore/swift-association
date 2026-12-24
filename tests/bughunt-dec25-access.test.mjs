@@ -62,3 +62,20 @@ test("each strip of the custom form is named for its box", () => {
   assert.match(read("js/form13.js"), /role="group" aria-label="\$\{name\}"/);
   for (const [, name] of app.matchAll(/F13\.strip\("\w+", ("[^"]+"|\S+)/g)) assert.match(name, /^"[A-Z]/);
 });
+
+test("the searcher keeps the focus on the page when a tapped button goes", () => {
+  const src = liftSource("../../search/search.js", "restFocus");
+  const run = (active) => {
+    let took = 0;
+    const body = {};
+    new Function("document", `${src}; restFocus();`)({ body, activeElement: active || body, querySelector: () => ({ focus: () => took++ }) });
+    return took;
+  };
+  assert.equal(run(null), 1);
+  assert.equal(run({}), 0);
+  assert.equal(read("search/search.js").match(/onTouch\(\)\) (\{ input\.blur\(\); )?restFocus\(\)/g).length, 3);
+});
+
+test("the searcher's breakdown is not read out on every search", () => {
+  assert.match(read("search/search.js"), /class="sx-concord-legend" aria-live="off"/);
+});

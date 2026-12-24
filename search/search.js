@@ -572,7 +572,14 @@ function commitTerm() {
   state.q = ""; $("q").value = "";
   runSearch();
 }
-function removeTermAt(i) { state.terms.splice(i, 1); runSearch(); if (!onTouch()) $("q").focus(); }
+function removeTermAt(i) { state.terms.splice(i, 1); runSearch(); if (onTouch()) restFocus(); else $("q").focus(); }
+// The button tapped went with the word it took off, and the search line would bring the keyboard up over
+// what was found. The page itself holds the focus instead: on nothing at all, a screen reader starts
+// again from the top. Only ever picked up off the floor, so a Backspace in the line keeps the line.
+function restFocus() {
+  if (document.activeElement && document.activeElement !== document.body) return;
+  document.querySelector(".sx-chip-x, #counter:not(:empty), #results")?.focus({ preventScroll: true });
+}
 // Apply an unambiguous term array. One term stays editable even when it is a phrase;
 // two or more terms become AND chips.
 function applyTerms(rawTerms, syncInput = true) {
@@ -745,6 +752,8 @@ function rarityNote(songCount) {
   return songCount === 1 ? "a one-song deep cut" : "a deep cut";
 }
 
+// The strip is a live region for its one line. The breakdown under it is a dozen buttons, and was read out
+// whole after every few letters typed, over the count anyone was listening for.
 // The concordance strip: which album holds this word most, a rarity read, and a labeled
 // breakdown of the top albums — the readable counterpart to the rainbow bar above it.
 const CONCORD_TOP = 4;
@@ -768,7 +777,7 @@ function renderConcord(groups, counts, showRarity = true) {
     `<div class="sx-concord-line">most in <b>${escapeHtml(topAlbum)}</b> ` +
     `(${plural(topCount, "line")})` +
     (showRarity ? ` &middot; <span class="sx-rarity">${rarityNote(rarityCount(groups))}</span>` : "") + `</div>` +
-    `<div class="sx-concord-legend">${legend}${moreBtn}</div>`;
+    `<div class="sx-concord-legend" aria-live="off">${legend}${moreBtn}</div>`;
 }
 
 function hitHTML(h, flatMeta, album) {
@@ -1138,8 +1147,8 @@ function init() {
   // #results is re-rendered on every search.
   $("results").addEventListener("click", (e) => {
     const item = e.target.closest(".sx-recent-item");
-    if (item) { applyRecent(item.dataset.terms); runSearch(); if (onTouch()) input.blur(); else input.focus(); return; }
-    if (e.target.closest("#recentClear")) { clearRecent(); renderInitial(state.q.trim()); if (!onTouch()) input.focus(); }
+    if (item) { applyRecent(item.dataset.terms); runSearch(); if (onTouch()) { input.blur(); restFocus(); } else input.focus(); return; }
+    if (e.target.closest("#recentClear")) { clearRecent(); renderInitial(state.q.trim()); if (onTouch()) restFocus(); else input.focus(); }
   });
   document.addEventListener("visibilitychange", () => { if (document.hidden) keepSearch(); });
   window.addEventListener("pagehide", keepSearch);
