@@ -162,17 +162,20 @@ function dealEvenly(geo) {
   const least = (spots) => Math.min(...fifteen.map((st) => (spots[st.id] ? spots[st.id].size : 0)));
   if (least(first) >= SIZE_SPECK) return first;
   for (let even = EVEN_FROM; even >= EVEN_TO; even--) {
-    const floor = even * 0.94, n = least(deal(geo, even, floor, EVEN_GAP, fifteen));
-    // n under the floor means one of them still had to shrink. That is fine above the speck line.
-    if (n >= SIZE_SPECK || n >= floor * 0.99) return deal(geo, even, floor, EVEN_GAP);
+    // Under the floor means one of them still had to shrink. That is fine above the speck line. A size
+    // is given up on at the first sticker that falls short: dealing the rest of every size that was
+    // never going to do was most of a phone's wait here, as its notebook opened.
+    const floor = even * 0.94, enough = Math.min(SIZE_SPECK, floor * 0.99);
+    if (least(deal(geo, even, floor, EVEN_GAP, fifteen, enough)) >= enough) return deal(geo, even, floor, EVEN_GAP);
   }
   return first;
 }
 
 // Deal a list of stickers, in array order, each from its own seeded stream, at `base` px across
 // give or take, never drawn under `floor` unless the shrink loop below has to. A shorter list is
-// dealt exactly as the start of the full one is.
-function deal({ field, mask }, base, floor, gap, list = STICKERS) {
+// dealt exactly as the start of the full one is. `enough` hands back an empty deal as soon as one of
+// them would come out smaller than that.
+function deal({ field, mask }, base, floor, gap, list = STICKERS, enough = 0) {
   const placed = [];
   const out = {};
 
@@ -214,6 +217,7 @@ function deal({ field, mask }, base, floor, gap, list = STICKERS) {
     // the same ground at a given field size rather than flickering between sizes on a reload.
     for (let shrink = 0; shrink < 9 && !spot; shrink++) {
       if (shrink > 0) curRad *= 0.82;
+      if (curRad * 2 < enough) return {};
       const useCluster = cluster && shrink === 0;
       spotScore = -1;
       for (let t = 0; t < TRIES; t++) {
@@ -479,11 +483,11 @@ export function placeCoverStickers(cov, opts) {
   if (!geo) return 0;
   ensureDieCut();
 
-  const spots = layout(geo);
   // Dev density boards still show their requested roster, independent of player choices.
   const preference = devPick || (opts && opts.earned) ? null : loadSettings().coverStickerSlots;
-  const set = coverStickerSlots((opts && opts.earned) || earnedMap(), preference, max)
-    .filter((slot) => slot.id && spots[slot.anchor]);
+  const worn = coverStickerSlots((opts && opts.earned) || earnedMap(), preference, max).filter((slot) => slot.id);
+  const spots = worn.length ? layout(geo) : {};   // a new notebook has none to find room for
+  const set = worn.filter((slot) => spots[slot.anchor]);
 
   const layer = document.createElement("div");
   layer.className = "cover-stickers";
