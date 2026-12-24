@@ -30,7 +30,7 @@ test('the goal is true whatever has been done already', () => {
   assert.match(guestGoalHTML(rec()), /without a hint, on any difficulty/);
   assert.match(guestGoalHTML(rec({ best: 13 })), /You got all 13, but with a hint/);
   assert.match(guestGoalHTML(rec({ best: 13, admitted: true, admittedDiff: 'medium' })), /better stamp[\s\S]*a harder difficulty/);
-  assert.match(guestGoalHTML(rec({ best: 13, admitted: true, admittedDiff: 'ultra' })), /pages on Lyricist/);
+  assert.match(guestGoalHTML(rec({ best: 13, admitted: true, admittedDiff: 'ultra' })), /Clear all 13 on Lyricist/);
   assert.match(guestGoalHTML(rec({ best: 13, admitted: true, admittedDiff: 'lyricist' })), /the best stamp there is/);
 });
 

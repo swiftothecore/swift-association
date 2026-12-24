@@ -18104,7 +18104,7 @@ function guestGoalHTML(rec) {
   // is a better one to earn. None of the harder ones has hints, so the line does not bring them up.
   if (rec.admittedDiff === "lyricist") return say("Admitted", `This is the best stamp there is.`);
   if (rec.admitted) {
-    return say("To earn a better stamp", `Clear all ${GUEST_TARGET} pages on ${rec.admittedDiff === "ultra" ? "Lyricist" : "a harder difficulty"}.`);
+    return say("To earn a better stamp", `Clear all ${GUEST_TARGET} on ${rec.admittedDiff === "ultra" ? "Lyricist" : "a harder difficulty"}.`);
   }
   if (rec.best >= GUEST_TARGET) {
     return say("To admit this guest", `You got all ${GUEST_TARGET}, but with a hint. Now do it without one.`);
