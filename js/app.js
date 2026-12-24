@@ -18209,7 +18209,7 @@ function renderGuestDetail(id) {
         `<span class="guest-detail-name">${escapeHtml(g.name)}</span>${stamp}` +
         `<span class="guest-detail-nums">${counts.songs} songs · ${counts.records} records</span>` +
       `</div>` +
-      `<div class="chall-sec">` +
+      `<div class="chall-sec guest-rule">` +
         `<div class="chall-eyebrow">The rule</div>` +
         `<div class="chall-rule">Every word and every answer comes from <b>${escapeHtml(g.name)}</b>.</div>` +
       `</div>` +

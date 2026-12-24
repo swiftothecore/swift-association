@@ -9361,10 +9361,11 @@
     .guest-detail-nums { flex: none; }
   }
   /* Large text on any phone, and any text on a narrow one, runs to more lines. The room for them comes out
-     of the gaps and not the words, so ADMIT ONE still opens on the first screen. It goes by width and never
-     by height: a phone's browser changes its height as its bars slide away, and the page would jump. */
+     of the gaps first, so ADMIT ONE still opens on the first screen; the narrowest phones give up more
+     (further down). It goes by width and never by height: a phone's browser changes its height as its
+     bars slide away, and the page would jump. */
   @media (max-width: 560px) { body[data-text-size="large"] { --snug: 1; } }
-  @media (max-width: 374px) { body { --snug: 1; } }
+  @media (max-width: 380px) { body { --snug: 1; } }
   @media (max-width: 560px) {
     :is(#screen-guest-detail, [data-flip-id="screen-guest-detail"]) .stats-nav { margin-bottom: calc(18px - 12px * var(--snug, 0)); }
     .guest-detail-head { margin-bottom: calc(10px - 2px * var(--snug, 0)); }
@@ -9463,6 +9464,31 @@
   .guest-recs--inline li { flex: 0 0 auto; padding: 3px 0; gap: 7px; }
   .guest-recs--inline .guest-rec-name { flex: 0 0 auto; }
 
+  /* A phone 380px wide or less can be a short one too: between its browser's bars an iPhone SE shows
+     about 550px, and so does a zoomed mini. There the rule heads the list of records it is about, under
+     the stamp, and the page opens on the goal, the difficulty, and ADMIT ONE. */
+  @media (max-width: 380px) {
+    .guest-detail { display: flex; flex-direction: column; }
+    .guest-detail .guest-rule + .chall-sec--beat { border-top: 0; padding-top: 0; }   /* the head's own line is over it now */
+    .guest-detail .chall-goal { margin-bottom: 0; }
+    .guest-detail .guest-rule { order: 1; margin: 20px 0 8px; border-top: 1px dashed rgba(var(--line-rgb), 0.24); padding-top: 11px; }
+    .guest-detail .guest-sleeve { order: 2; margin-top: 0; border-top: 0; padding-top: 0; }
+    .guest-detail > .guest-retry { align-self: flex-start; }
+  }
+  /* The narrowest, and large text on the rest, go without the heading over the tabs. Six tabs on one row
+     name themselves, and it is still read out. */
+  @media (max-width: 340px) { .guest-detail .chall-sec--pick > .chall-eyebrow { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+  @media (max-width: 380px) { body[data-text-size="large"] .guest-detail .chall-sec--pick > .chall-eyebrow { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+  @media (max-width: 340px) {
+    :is(#screen-guest-detail, [data-flip-id="screen-guest-detail"]) .stats-nav { margin-bottom: 0; }
+    .guest-detail .guest-terms { margin-top: 7px; }
+    .guest-detail .chall-act { row-gap: 4px; }
+    body[data-text-size="large"] .guest-detail .chall-goal { font-size: 22px; }   /* holds an admitted guest's goal to one row */
+  }
+  /* Large text would drop the sixth tab to a row of its own, so here the tabs keep their standard size. */
+  @media (max-width: 359px) {
+    body[data-text-size="large"] :is(#screen-guest-detail, [data-flip-id="screen-guest-detail"]) .af-diffs > .mode-tab { font-size: clamp(15px, 4.7vw, 19px); }
+  }
   /* ---- waiting on a catalogue ----
      Before the songs are in, the page stands complete but for them: the records are listed, with no
      bead and no number beside them yet, and a line in the stamp's place says what it is waiting for. */
