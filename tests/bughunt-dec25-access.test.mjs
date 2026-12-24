@@ -96,3 +96,9 @@ test("a page pinched larger is not taken for one with the keyboard up", () => {
   assert.equal(inset({ height: 400, offsetTop: 0, scale: 2 }), "0px");
   assert.equal(inset({ height: 500, offsetTop: 0, scale: 1 }), "300px");
 });
+
+test("the searcher's albums and songs are headings to move between", () => {
+  const js = read("search/search.js");
+  assert.match(js, /class="sx-album-era" role="heading" aria-level="2"/);
+  assert.match(js, /class="sx-song-title" role="heading" aria-level="3"/);
+});

@@ -879,13 +879,13 @@ function render(terms, groups) {
         const hits = g.hits.map((h) => hitHTML(h, null)).join("");
         return `<div class="sx-song" style="--hits:${g.hits.length}">
           <div class="sx-song-head">
-            <span class="sx-song-title">${escapeHtml(displayText(g.song.title))}</span>
+            <span class="sx-song-title" role="heading" aria-level="3">${escapeHtml(displayText(g.song.title))}</span>
             <span class="sx-song-count">${plural(g.hits.length, "line")}</span>
           </div>${hits}</div>`;
       }).join("");
       return `<section id="sx-al-${i}" class="sx-album" data-album="${escapeHtml(al)}" style="--album:${color};--album-ink:${albumTabInk(color)};--title-day:${songTitleInk(color, "#f5efe1", "#2b2722")};--title-night:${songTitleInk(color, "#2a241b", "#ece5d6")}">
         <span class="sx-album-rule" aria-hidden="true"></span>
-        <div class="sx-album-tab"><span class="sx-album-era">${escapeHtml(al)}</span></div>
+        <div class="sx-album-tab"><span class="sx-album-era" role="heading" aria-level="2">${escapeHtml(al)}</span></div>
         <div class="sx-album-body">${songs}</div></section>`;
     }).join("");
     renderRail(albums);
