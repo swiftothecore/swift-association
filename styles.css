@@ -11744,7 +11744,7 @@
   }
   /* isolation stands in for the stacking context the tremor used to give the wrap all round
      long, so the swipe and the stamp layer the same whether or not it is shaking. */
-  .word-wrap { position: relative; text-align: center; margin: 6px 0 14px; isolation: isolate; }
+  .word-wrap { position: relative; text-align: center; margin: 6px 0 14px; isolation: isolate; scroll-margin-top: 10px; }
   /* The tremor only exists while the clock is low. It used to run for the whole round at an
      amplitude of zero, which looked still and was not: an endless animation keeps the page
      producing frames for as long as it is on screen. setTension (js/app.js) raises data-tense
@@ -11989,6 +11989,8 @@
   body[data-reduce-motion="on"] #screen-game .input-area:has(#songInput.reject-pulse) { animation: none; }
   :is(#screen-game, [data-flip-id="screen-game"]) .input-area::before { top: 11px; bottom: auto; }
   :is(#screen-game, [data-flip-id="screen-game"]) .input-clear { top: 3px; bottom: auto; }
+  /* The rarer pens as well: a phone's prompt wraps, and a quill hung by the second line of it. */
+  :is(#screen-game, [data-flip-id="screen-game"]) .pen-glyph { top: calc((17px + var(--text-size-adjust)) * 1.35 - 7px); bottom: auto; }
   /* The bonus writing line is type="search" purely so password managers leave it alone; strip
      every scrap of search-field chrome the browser would otherwise draw on it. */
   .song-input::-webkit-search-cancel-button,
@@ -12373,9 +12375,12 @@
   .day-tape svg { flex: none; width: 19px; height: 19px; }
   /* A phone's header has room for the page count, the rule marks and a mark, not a caption:
      written out, the strip wraps the row onto a second line and pushes the strand down. So
-     the tape carries the mark alone there, and the caption is still read out by its label. */
+     the tape carries the mark alone there, and the caption is still read out by its label. Even
+     that wrapped beside most modes' names, and landed on the page number, so it is stuck in the
+     empty corner over the count, level with the close button. */
   @media (max-width: 520px) {
-    .day-tape { margin-left: 12px; padding: 4px 10px 4px 9px; }
+    .bracelet-meta-left { position: relative; }
+    .day-tape { position: absolute; left: 0; bottom: 100%; margin: 0; padding: 4px 10px 4px 9px; }
     .day-tape-cap { display: none; }
   }
 

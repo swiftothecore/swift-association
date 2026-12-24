@@ -888,8 +888,9 @@ function playVerdict(correct) {
 // verdict: played on the spot it would say how the page went two thirds of a second early.
 let beadSwingHeld = false;
 
+// Most phones are wider than 760px on their side, so there it is asked by height.
 function phoneViewport() {
-  return !!(window.matchMedia && window.matchMedia("(max-width: 760px)").matches);
+  return !!(window.matchMedia && window.matchMedia("(max-width: 760px), (max-height: 560px) and (pointer: coarse)").matches);
 }
 // A challenge's briefing waits for its own button, so on a phone nothing may focus the line under
 // it: that opens the keyboard over a card still being read. The button's tap focuses it instead.
@@ -946,7 +947,8 @@ function wireSuggestion(option, choose) {
   option.addEventListener("click", (e) => { e.preventDefault(); choose(); });
 }
 
-function fitAnswerDropdown(dd, input) {
+// `follow` keeps the highlighted title in sight. A scroll leaves the list where the finger put it.
+function fitAnswerDropdown(dd, input, follow = true) {
   if (!dd || !input || !dd.classList.contains("show")) return;
   const viewport = window.visualViewport;
   const top = viewport ? viewport.offsetTop : 0;
@@ -964,12 +966,24 @@ function fitAnswerDropdown(dd, input) {
   dd.style.maxHeight = Math.max(0, Math.min(320, (up ? above : below) - gap)) + "px";
   // The list scrolls inside the card, never the card itself: a scroll box would clip the tape.
   const scroller = dd.querySelector(".dd-list") || dd;
-  const selected = dd.querySelector('[aria-selected="true"]');
+  const selected = follow && dd.querySelector('[aria-selected="true"]');
   if (selected) {
     const item = selected.getBoundingClientRect(), list = scroller.getBoundingClientRect();
     if (item.top < list.top) scroller.scrollTop -= list.top - item.top;
     else if (item.bottom > list.bottom) scroller.scrollTop += item.bottom - list.bottom;
   }
+}
+
+// With a phone's keyboard up there is seldom room for the card under the line, and hung above it the
+// card covers the page's word. So the page is drawn up first, as far as the word at the top.
+function makeRoomForDropdown(input) {
+  if (!touchFirst()) return;
+  const viewport = window.visualViewport, wrap = $("wordDisplay").parentElement;
+  const top = viewport ? viewport.offsetTop : 0;
+  const bottom = top + (viewport ? viewport.height : window.innerHeight);
+  if (bottom - input.parentElement.getBoundingClientRect().bottom - 12 >= 150) return;
+  // Only ever upward: a word already off the top would bring the line down under the keyboard.
+  if (wrap.getClientRects().length && wrap.getBoundingClientRect().top - top > 8) wrap.scrollIntoView({ block: "start", behavior: "instant" });
 }
 
 // A remembered lyric wraps on the page instead of disappearing off its right edge.
@@ -1026,7 +1040,7 @@ function noteTyping(e) {
 }
 
 let keyboardInset = "";
-function refreshAnswerViewport() {
+function refreshAnswerViewport(e) {
   // Called on every focus, and every frame a phone's viewport slides. With no writing line on the
   // page there is nothing to fit, and measuring for one laid the results page out twice.
   if (!screens.game.classList.contains("active") && !screens.bonusplay.classList.contains("active")) return;
@@ -1037,8 +1051,9 @@ function refreshAnswerViewport() {
   // down to every element of the notebook, on each frame a phone's keyboard was sliding.
   if (screens.bonusplay.classList.contains("active") && keyboardInset !== inset + "px") screens.bonusplay.style.setProperty("--keyboard-inset", keyboardInset = inset + "px");
   resizeSongInput();
-  fitAnswerDropdown($("dropdown"), $("songInput"));
-  fitAnswerDropdown($("bonusDropdown"), $("bonusInput"));
+  const follow = e?.type !== "scroll";
+  fitAnswerDropdown($("dropdown"), $("songInput"), follow);
+  fitAnswerDropdown($("bonusDropdown"), $("bonusInput"), follow);
   refitCoachmark();
 }
 
@@ -1488,6 +1503,7 @@ function showScreen(name, options = {}) {
   explicitScreenReveal = null;
   const deferFocus = !!options.deferFocus;
   const deferPresentation = !!options.deferPresentation;
+  const from = activeScreenName();
   const startArriving = name === "start" && !screens.start.classList.contains("active");
   // The pages with a masthead line of their own, for the turn onto them and the turn off.
   const ownLine = (n) => ["ruthless", "challenges", "guests", "guestdetail", "albumdetail"].includes(n);
@@ -1538,6 +1554,11 @@ function showScreen(name, options = {}) {
   // (and the SR reading position) start there, not on the now-hidden trigger. The
   // game screen manages its own focus on #songInput, so don't steal it there.
   if (!deferFocus) focusScreen(name);
+  // A run's page, its results, and the front page after it open at the top. They kept the scroll of
+  // the page before, so a verdict read to its foot opened the results past the score, and the way
+  // home at the foot of those opened the front page past its start button. A turn does its own.
+  if (!deferFocus && from !== name && (name === "game" || name === "results" && (from === "start" || from === "game")
+      || name === "start" && (from === "results" || from === "game"))) window.scrollTo({ top: 0, behavior: "instant" });
   if (!deferPresentation) commitScreenPresentation(name);
   // The front page's top edge is laid only while it is up. A page turning in lays its own first,
   // so that the snow is on the sheet as it turns (flipInToScreen). Last, because the line above
@@ -13387,7 +13408,7 @@ function verdictMarkup(head, body, advanceUI) {
   // already is: the strip strikes it too, but a strike in 10px type above the word was easy to
   // miss, and two cards could go on page one without the page saying a word.
   const gone = gameType === "lineup" ? lineupGoneHTML() : "";
-  return matchMedia("(max-width: 560px)").matches ? head + gone + adv + body : head + gone + body + adv;
+  return matchMedia("(max-width: 560px), (max-height: 560px) and (pointer: coarse)").matches ? head + gone + adv + body : head + gone + body + adv;
 }
 
 function settleBonusRound(correct, detail, isTimeout = false) {
@@ -28645,6 +28666,8 @@ function nextRound() {
   // First round (from the start screen) advances instantly; so do reduced motion,
   // "instant" animation speed, and the page-turn setting being off.
   if (round === 0 || !pageTurnAnimated()) {
+    // A verdict read to its foot left a phone's next page scrolled off its own word and clock.
+    if (touchFirst()) window.scrollTo({ top: 0, behavior: "instant" });
     advanceRound();
     beginRoundClock();
     return;
@@ -31254,6 +31277,7 @@ function renderDropdown(ask = false) {
   input.setAttribute("aria-expanded", "true");
   if (activeIndex >= 0) input.setAttribute("aria-activedescendant", "dd-opt-" + activeIndex);
   else input.removeAttribute("aria-activedescendant");
+  makeRoomForDropdown(input);
   fitAnswerDropdown(dd, input);
   refitCoachmark();   // the card opens right where the how-to-play note sits on a phone
 }
@@ -35574,7 +35598,9 @@ function promptSignOnce(after) {
   };
   $("saveNameBtn").onclick = save;
   $("nameInput").onkeydown = (e) => { if (e.key === "Enter") save(); };
-  setTimeout(() => $("nameInput").focus(), 50);
+  // Not under a finger: the line is below the score, so a phone scrolled past the result just
+  // earned and opened its keyboard over it.
+  if (!touchFirst()) setTimeout(() => $("nameInput").focus(), 50);
 }
 // The notebook was signed somewhere else (Settings, the Records page) with the line still up on
 // the results page: it has its answer, so it goes and the best it was holding back is drawn.
@@ -36685,7 +36711,13 @@ function wireInput() {
   window.visualViewport?.addEventListener("resize", refreshAnswerViewport);
   window.visualViewport?.addEventListener("scroll", refreshAnswerViewport);
   window.addEventListener("resize", refreshAnswerViewport);
-  window.addEventListener("scroll", refitCoachmark, { passive: true });
+  // The page can scroll under an open list without the visual viewport moving, and the list kept the
+  // size and side it had room for before: cut off by the top of the screen, or a row high with room to spare.
+  window.addEventListener("scroll", () => {
+    refitCoachmark();
+    fitAnswerDropdown($("dropdown"), $("songInput"), false);
+    fitAnswerDropdown($("bonusDropdown"), $("bonusInput"), false);
+  }, { passive: true });
   document.addEventListener("focusin", refreshAnswerViewport);
   // What lies over the page in play, written on it for the stylesheet. Asked by :has() there, every tick
   // of the clock restyled the whole page.
@@ -38377,6 +38409,20 @@ function dropRunPause() {
   if (overlay) { releaseDialogBackground(overlay); overlay.remove(); }
   resumeFromSettings("background");
 }
+// iOS opens the keyboard only from inside the tap, so a line focused once the sheet had lifted sat
+// there with its keyboard shut and the clock running. The page is uncovered for it as the sheet goes.
+function focusUnderPauseSheet(overlay, screen) {
+  const onGame = screen === screens.game;
+  if (!screen || (onGame ? roundLocked : bonusLocked || bonusGame?.id === "redacted")) return false;
+  if (!phoneViewport() || settings.openKeyboard === false || briefingHoldsKeyboard()) return false;
+  if ($("settingsModal").classList.contains("open")) return false;
+  const input = $(onGame ? "songInput" : "bonusInput");
+  if (!input || input.disabled) return false;
+  releaseDialogBackground(overlay);
+  screen.classList.remove("is-put-away");
+  input.focus({ preventScroll: true });
+  return true;
+}
 function resumeInterruptedRun() {
   if (document.hidden) return;
   const overlay = $("runPauseOverlay");
@@ -38384,10 +38430,16 @@ function resumeInterruptedRun() {
   // The sheet comes off before the clock restarts, so no second is spent on a half-hidden word.
   if (document.body.getAttribute("data-reduce-motion") !== "on") {
     overlay.classList.add("is-lifting");
+    const screen = liveRunScreen();
+    const uncovered = focusUnderPauseSheet(overlay, screen);
     setTimeout(() => {
       if (!overlay.isConnected) return;
       overlay.classList.remove("is-lifting");
-      if (!document.hidden) liftRunPause();
+      if (!document.hidden) { liftRunPause(); return; }
+      // Gone again inside the lift: the page is put away once more, as the card still says.
+      if (!uncovered) return;
+      screen.classList.add("is-put-away");
+      containDialogBackground(overlay);
     }, 230);
     return;
   }
