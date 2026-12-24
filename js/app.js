@@ -7743,7 +7743,8 @@ function takeRowHTML(h, take, index, held) {
   let total = Number.isFinite(Number(h.n)) && Number(h.n) > 0 ? Number(h.n) : (ruth ? BONUS_ROUNDS : TOTAL_ROUNDS);
   if (card) total = card.rule === "survive" ? surviveTarget(card) : TOTAL_ROUNDS;
   const sealed = dailyRowSealed(h);
-  const pages = inf ? `${h.s}<small> ${h.s === 1 ? "page" : "pages"}</small>` : `${sealed ? "?" : h.s}<small>/${total}</small>`;
+  // From a hundred pages the word runs into the time on a phone, where its column's heading says it.
+  const pages = inf ? `${h.s}<small${h.s >= 100 ? ' class="far"' : ""}> ${h.s === 1 ? "page" : "pages"}</small>` : `${sealed ? "?" : h.s}<small>/${total}</small>`;
   // A sealed Daily keeps its time and its verse bonus behind the seal with the score: a time is
   // the pages that were answered rather than run out, and a nib is a page that was right.
   const time = h.tm != null && !sealed ? (ruth ? fmtTimeFine(h.tm) : fmtTime(h.tm)) : null;
@@ -7762,7 +7763,7 @@ function takeRowHTML(h, take, index, held) {
     `<span class="no">${take > 0 ? take : ""}${isHeld ? briefLoopSVG(take) : ""}</span>` +
     `<span class="rc"${ink ? ` style="--pk:${ink}"` : ""}>${escapeHtml(name)}${kind ? `<small>${kind}</small>` : ""}</span>` +
     `<span class="pg">${pages}</span>` +
-    `<span class="tm${time ? "" : " none"}">${time || "–"}</span>` +
+    `<span class="tm${time ? "" : " none"}${time && time.length > 6 ? " fine" : ""}">${time || "–"}</span>` +
     `<span class="nt${nt ? "" : " none"}">${nt || "–"}</span>` +
     `<span class="at">${at}</span>` +
     `<span class="fold">${nt ? `<span class="nt">${nt}</span>` : ""}<span class="at">${at}</span></span></div>`;

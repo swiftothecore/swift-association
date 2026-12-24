@@ -11275,6 +11275,8 @@
     .rec-take { grid-template-areas: "no rc pg tm" "no fold pg tm"; row-gap: 2px; }
     .rec-take .no { grid-area: no; } .rec-take .rc { grid-area: rc; } .rec-take .pg { grid-area: pg; } .rec-take .tm { grid-area: tm; }
     .rec-take > .nt, .rec-take > .at { display: none; }
+    .rec-take .pg small.far { display: none; }
+    .rec-take .tm.fine { font-size: calc(14px + var(--text-size-adjust)); }   /* 12:34.56, a Ruthless run, inside its column */
     .rec-take .fold { grid-area: fold; display: flex; gap: 8px; align-items: center; }
     .rec-take .no svg { width: 40px; height: 26px; margin: -14px 0 0 -20px; }
     .rec-take .rec-erase { right: 0; }
