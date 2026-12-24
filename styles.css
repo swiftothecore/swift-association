@@ -9007,7 +9007,7 @@
   :root[data-theme="dark"] .guest-pass:not(.guest-pass--all) .guest-line { color: #4a4338; }
   :root[data-theme="dark"] .guest-pass:not(.guest-pass--all) .guest-stub::before { color: #3a342a; }
   :root[data-theme="dark"] .guest-pass:not(.guest-pass--all) .guest-name { color: color-mix(in srgb, var(--g-pen, #2b2722) 72%, #000); }
-  :root[data-theme="dark"] .guest-pass:not(.guest-pass--all) .guest-band { background: linear-gradient(100deg, color-mix(in oklab, var(--g-deep, #2f2f36) 62%, #000), color-mix(in oklab, var(--g-accent, #6b6b7a) 24%, #000)); }
+  :root[data-theme="dark"] .guest-pass:not(.guest-pass--all) .guest-band { --g-under: color-mix(in oklab, var(--g-deep, #2f2f36) 62%, #000); }
   :root[data-theme="dark"] .guest-band { color: #fffdf6; text-shadow: 0 0 1px rgba(0, 0, 0, 0.5); }
   :root[data-theme="dark"] .guest-pass:hover,
   :root[data-theme="dark"] .guest-pass:focus-visible,
@@ -9114,7 +9114,9 @@
   .guest-band {
     display: flex; align-items: center; justify-content: space-between; gap: 4px;
     padding: 4px 7px;
-    background: linear-gradient(100deg, color-mix(in oklab, var(--g-deep, #2f2f36) 80%, #000), color-mix(in oklab, var(--g-accent, #6b6b7a) 54%, #000));
+    /* The deep ink runs flat under the word and only then turns to the guest's own colour, so the
+       lettering reads at 4.5:1 and the colour is never darkened to buy it. */
+    background: linear-gradient(100deg in oklab, var(--g-under, color-mix(in oklab, var(--g-deep, #2f2f36) 90%, #000)) 35%, var(--g-accent, #6b6b7a) 62%);
     color: #f7f2e6; font-family: var(--type); font-size: calc(6.5px + var(--text-size-adjust)); letter-spacing: 1.6px;
     text-transform: uppercase;
   }
