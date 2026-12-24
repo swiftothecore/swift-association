@@ -413,7 +413,9 @@ export async function downloadPng(render, filename) {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  setTimeout(() => URL.revokeObjectURL(dl), 4000);
+  // An iPhone asks "do you want to download" first and reads the file only on the answer, so a file
+  // let go of after a few seconds failed for anyone who took a moment to reply.
+  setTimeout(() => URL.revokeObjectURL(dl), 60000);
   return true;
 }
 

@@ -34,8 +34,8 @@ import { SOUND_BANK, SOUND_MB } from "./soundbank.js";
  *
  * Browsers gate audio behind a user gesture. The AudioContext is created lazily; if it comes up
  * suspended (setting already on at page load, before any tap), a pointer/key listener resumes it on
- * the first gesture. A sound scheduled while suspended is not lost: the context clock is paused, so
- * it plays the instant the primer wakes it.
+ * the first gesture. A sound asked for while it sleeps waits for it to wake, and is let go if that
+ * takes longer than its moment lasts: kept, everything a phone call had silenced went off at once.
  */
 
 let ctx = null;        // lazy AudioContext
@@ -82,6 +82,9 @@ function ensureCtx() {
   master = ctx.createGain();
   master.gain.value = MASTER_LEVEL;
   master.connect(ctx.destination);
+  // A phone can take a context that was already running (a call, the lock screen), long after the
+  // first tap spent the listeners below. They go back on, so the next tap brings the sound back.
+  ctx.onstatechange = () => { if (!asleep(ctx)) wakeWaiting(); else if (enabled) bindPrime(); };
   return ctx;
 }
 
@@ -96,13 +99,21 @@ const PRIME_EVENTS = ["pointerdown", "pointerup", "touchend", "keydown"];
 function bindPrime() {
   if (primeBound) return;
   primeBound = true;
-  const done = () => PRIME_EVENTS.forEach((t) => window.removeEventListener(t, prime));
+  const done = () => { primeBound = false; PRIME_EVENTS.forEach((t) => window.removeEventListener(t, prime)); };
   const prime = () => {
     const c = ensureCtx();
     if (!c || !asleep(c)) { done(); return; }
     c.resume().then(() => { if (!asleep(c)) done(); }).catch(() => {});
   };
   PRIME_EVENTS.forEach((t) => window.addEventListener(t, prime, { passive: true }));
+}
+
+// Sounds asked for while the context sleeps, each { due, start }, with `due` on the page's own clock.
+let waiting = [];
+function wakeWaiting() {
+  const now = performance.now(), due = waiting;
+  waiting = [];
+  for (const s of due) if (now - s.due <= STALE_MS) s.start();
 }
 
 // The saved copy, or the network and then a saved copy. Storage can be missing, full or refused
@@ -229,14 +240,15 @@ export const sfx = {
     if (!spec) return false;
     const c = ensureCtx();
     if (!c) return false;
-    const asked = performance.now(), wasAsleep = asleep(c), gen = hushes[name] || 0;
-    if (wasAsleep) c.resume().catch(() => {});
+    const asked = performance.now(), gen = hushes[name] || 0;
+    if (asleep(c)) c.resume().then(() => { if (!asleep(c)) wakeWaiting(); }).catch(() => {});
     if (FAST.has(name) && asked - (lastAt[name] ?? -Infinity) < FAST_MS) level *= fromDb(-4);
     lastAt[name] = asked;
-    loadBuffer(name).then((buf) => {
+    const start = (buf) => {
       if ((!enabled && !force) || gen !== (hushes[name] || 0)) return;
       const wait = delay - (performance.now() - asked);
-      if (wait < -STALE_MS && !wasAsleep) return;
+      if (wait < -STALE_MS) return;
+      if (asleep(c)) { waiting.push({ due: asked + delay, start: () => start(buf) }); return; }
       const [from, len] = spec.at[deal(name)];
       const shift = buf.duration > spec.dur + PRIMING * 0.8 ? PRIMING : 0;
       const src = c.createBufferSource(), out = c.createGain();
@@ -248,7 +260,8 @@ export const sfx = {
       live.add(note);
       src.onended = () => { live.delete(note); out.disconnect(); };
       src.start(c.currentTime + Math.max(0, wait) / 1000, from + shift, len + 0.03);
-    }).catch(() => {});
+    };
+    loadBuffer(name).then(start).catch(() => {});
     return true;
   },
   // The moment being heard was skipped: fade what is sounding, and drop what was still to come.

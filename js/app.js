@@ -38099,7 +38099,7 @@ function exportBackup() {
   a.href = url;
   a.download = "swift-association-backup-" + todayKey() + ".json";
   document.body.appendChild(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setTimeout(() => URL.revokeObjectURL(url), 60000);   // an iPhone asks first (downloadPng, js/braceletcard.js)
 }
 
 // Capture every time-bearing part of the Bonus/Ruthless loop. The shelf has its own clock,

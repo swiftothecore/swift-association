@@ -80,6 +80,8 @@ export async function shareOrCopy({ title, text, url, copyText } = {}) {
       return "shared";
     } catch (e) {
       if (e && e.name === "AbortError") return "cancelled";
+      // A second tap while the first one's sheet is still coming up. That sheet is the answer.
+      if (e && e.name === "InvalidStateError") return "cancelled";
       // Anything else (permission, an unsupported target, a platform quirk) is a real
       // failure of the sheet, not of sharing — the clipboard can still do the job.
     }
