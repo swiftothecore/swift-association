@@ -9950,7 +9950,7 @@
     .is-turf { padding: 0 3px; }
     /* A short page grows to hold the lawn, which the overlay would otherwise centre off its ends.
        The room follows the text size, and goes the moment the picker does. */
-    #screen-game:has(.is-turf) { min-height: calc(570px + 40 * var(--text-size-adjust)); }
+    #screen-game[data-turf] { min-height: calc(570px + 40 * var(--text-size-adjust)); }
     .chall-path-albums { grid-template-columns: repeat(3, 1fr); }
     .is-signs .turf-lawn { padding: 48px 12px 38px; }
     .is-signs .chall-path-albums { gap: 25px 9px; }
@@ -12409,7 +12409,7 @@
   /* A fork or bank offer is laid over the page the same way, and on a small phone its line of
      copy runs under where the seal sits. */
   @media (max-width: 780px) {
-    #screen-game:has(> .chall-curtain, > .chall-path-overlay) ~ .challenge-tab { visibility: hidden; }
+    #screen-game[data-covered] ~ .challenge-tab { visibility: hidden; }
   }
   .challenge-tab {
     /* --rib: the cloth's width. One width for every challenge, because it is one ribbon, so a

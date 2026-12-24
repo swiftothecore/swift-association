@@ -11748,6 +11748,13 @@ function holdBonusFocus() {
 const CLOCK_TICK_MS = 16;
 // Slid out of its track like the round's bar (timerFillShift), never narrowed: a width sixty times a
 // second laid the whole page out sixty times a second, for as long as the clock ran.
+// A clock's figures change in the text that is there. textContent swaps in a new node, which every :has()
+// above it answers by restyling what it covers: the whole page in play, ten times a second.
+function setClockText(el, text) {
+  const node = el.firstChild;
+  if (node && node.nodeType === 3 && !node.nextSibling) { if (node.data !== text) node.data = text; }
+  else el.textContent = text;
+}
 const paintBonusFill = (fill, frac) => { fill.style.transform = timerFillShift(frac); };
 function startBonusClock(resumeState = null) {
   // A bonus page can finish turning while Settings is already over it. Keep the page inert
@@ -11785,7 +11792,7 @@ function startBonusClock(resumeState = null) {
     const left = Math.max(0, bonusClockDeadline - performance.now());
     const pct = (left / total) * 100;
     paintBonusFill(fill, pct / 100);
-    label.textContent = (left / 1000).toFixed(2);
+    setClockText(label, (left / 1000).toFixed(2));
     fill.classList.toggle("low", pct <= 25);
     if (left <= 0) bonusTimeout();
   }, CLOCK_TICK_MS);
@@ -11853,13 +11860,13 @@ function startRuthlessClock(resumeState = null) {
   if (spentEl) spentEl.textContent = fmtTimeFine(elapsed);
   bonusRaf = setInterval(() => {
     const spent = (performance.now() - ruthlessStart) / 1000;
-    label.textContent = spent.toFixed(2);
+    setClockText(label, spent.toFixed(2));
     if (onTrack) return;
     const pct = Math.min(100, (spent / RUTHLESS_PACE_SECONDS) * 100);
     paintBonusFill(fill, pct / 100);
     fill.classList.toggle("low", pct >= 75);
     const el = $("bonusSpent");
-    if (el) el.textContent = fmtTimeFine(spent);
+    if (el) setClockText(el, fmtTimeFine(spent));
   }, CLOCK_TICK_MS);
   if (onTrack) return;
   startRuthlessDrip(resumeState && resumeState.kind === "ruthless"
@@ -30509,6 +30516,10 @@ function showTimerFull() {
 const timerSpark = (() => {
   let canvas, ctx, raf = 0, last = 0, burst = 0;
   let W = 0, H = 0, dpr = 1, running = false;
+  // Where the bar lies under the canvas, looked up a few times a second and not every frame: asking
+  // the page to measure itself sixty times a second cost more than drawing the sparks.
+  let bar = null, barAt = 0;
+  const FRAME_MS = window.matchMedia("(pointer: coarse)").matches ? 30 : 0;   // see js/snowfall.js
   const parts = [], MAX = 240, WHITE = [255, 255, 255];
   let core = [255, 250, 242], body = [212, 114, 166], ember = [120, 70, 90];
   const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t | 0, a[1] + (b[1] - a[1]) * t | 0, a[2] + (b[2] - a[2]) * t | 0];
@@ -30544,20 +30555,30 @@ const timerSpark = (() => {
     if (!running) return;
     // toggling tension off (or the calm perk / reduced motion) stops it promptly
     if (!settings.timerTension || motionReduced()) { stop(); return; }
+    if (last && now - last < FRAME_MS) { raf = requestAnimationFrame(frame); return; }
     const dt = Math.min(2.5, Math.max(0.5, (now - (last || now)) / 16.67)); last = now;
+    const look = !bar || now - barAt > 250;
     // keep the backing store in sync with layout — self-heals if the bar wasn't laid
     // out (width 0) the instant start() ran, or after a resize/orientation change
-    if (canvas.clientWidth !== W || canvas.clientHeight !== H) resize();
+    if (look && (canvas.clientWidth !== W || canvas.clientHeight !== H)) resize();
     if (!W || !H) { raf = requestAnimationFrame(frame); return; }
     // locate the draining edge in the canvas's CSS-px space
     // The canvas is wider than the bar on purpose (see .timer-spark), so how far the
     // clock has drained is measured against the TRACK's width, never the canvas's.
-    const fill = $("timerFill"), cr = canvas.getBoundingClientRect();
+    const fill = $("timerFill");
+    if (look && fill) {
+      const cr = canvas.getBoundingClientRect(), fr = fill.getBoundingClientRect(), tr = (fill.parentElement || fill).getBoundingClientRect();
+      bar = { left: tr.left - cr.left, width: cr.width && tr.width, y: (fr.top + fr.height / 2) - cr.top,
+        frac: tr.width ? (fr.right - tr.left) / tr.width : 1 };
+      barAt = now;
+    }
+    // Between looks the drain itself says how far it has got (drainTimerFill).
+    const run = timerFillAnim && roundClockTotal > 0 ? timerFillAnim.effect.getComputedTiming() : null;
     let ex = W * 0.5, ey = H - 6, frac = 1;
-    if (fill && cr.width) {
-      const fr = fill.getBoundingClientRect(), tr = (fill.parentElement || fill).getBoundingClientRect();
-      ex = fr.right - cr.left; ey = (fr.top + fr.height / 2) - cr.top;
-      frac = tr.width ? Math.max(0, Math.min(1, (fr.right - tr.left) / tr.width)) : 1;
+    if (bar && bar.width) {
+      frac = run && run.progress != null ? (run.duration / 1000 / roundClockTotal) * (1 - run.progress) : bar.frac;
+      frac = Math.max(0, Math.min(1, frac));
+      ex = bar.left + bar.width * frac; ey = bar.y;
     }
     const inten = 0.16 + 0.84 * Math.pow(1 - frac, 1.45);  // small at full → big near zero
 
@@ -30610,7 +30631,7 @@ const timerSpark = (() => {
     if (motionReduced() || !settings.timerTension) { stop(); return; }
     canvas = $("timerSpark"); if (!canvas) return;
     ctx = canvas.getContext("2d"); if (!ctx) return;
-    readEra(); resize();                       // refresh era colour + size each round
+    readEra(); resize(); bar = null;           // refresh era colour + size each round
     if (!running) { running = true; last = 0; burst = 0; raf = requestAnimationFrame(frame); }
   }
   function stop() {
@@ -30619,7 +30640,7 @@ const timerSpark = (() => {
     parts.length = 0;
     if (ctx && W && H) ctx.clearRect(0, 0, W, H);
   }
-  window.addEventListener("resize", () => { if (running) resize(); });
+  window.addEventListener("resize", () => { if (running) { resize(); bar = null; } });
   return { start, stop };
 })();
 
@@ -30715,7 +30736,7 @@ function startTimer(resume, resumeTotal, revolveDelay) {
     const elapsed = (performance.now() - timerStart) / 1000;
     const remaining = Math.max(0, total - elapsed);
     if (!timerFillAnim) fill.style.transform = timerFillShift(remaining / total);
-    label.textContent = remaining.toFixed(1);
+    setClockText(label, remaining.toFixed(1));
     fill.classList.toggle("low", remaining <= 3);
     if (comboRuleActive()) paintComboFigure(remaining);
     // One spoken cue when the clock runs low (Relaxed has no clock and never reaches here).
@@ -36666,6 +36687,13 @@ function wireInput() {
   window.addEventListener("resize", refreshAnswerViewport);
   window.addEventListener("scroll", refitCoachmark, { passive: true });
   document.addEventListener("focusin", refreshAnswerViewport);
+  // What lies over the page in play, written on it for the stylesheet. Asked by :has() there, every tick
+  // of the clock restyled the whole page.
+  new MutationObserver(() => {
+    const over = screens.game.querySelector(":scope > .chall-curtain, :scope > .chall-path-overlay");
+    screens.game.toggleAttribute("data-covered", !!over);
+    screens.game.toggleAttribute("data-turf", !!over?.querySelector(".is-turf"));
+  }).observe(screens.game, { childList: true });
   document.addEventListener("focusin", noteTyping);
   document.addEventListener("focusout", noteTyping);
   const input = $("songInput");
