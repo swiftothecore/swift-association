@@ -435,7 +435,7 @@
   :root[data-theme="dark"] .desk-item {
     filter: drop-shadow(3px 8px 8px rgba(0, 0, 0, 0.55)) saturate(0.82) brightness(0.6);
   }
-  :root[data-theme="dark"] .stamp { --stamp-dim: brightness(0.82) saturate(0.9); }   /* the drawing only, never the name under it */
+  :root[data-theme="dark"] .stamp { filter: brightness(0.82) saturate(0.9); }
 
   * { box-sizing: border-box; }
 
@@ -19164,7 +19164,6 @@
      transparent to the pointer and only the stamps themselves take clicks —
      otherwise it would swallow taps on whatever the mode picker wraps underneath
      it at narrow widths */
-  .pl-stamp :is(.stamp-name, .stamp-more) { display: none; }   /* the glossary's copy wears a label of its own */
   .franking {
     position: absolute; top: 12px; right: 12px; z-index: 6;
     display: flex; align-items: flex-start; line-height: 0;
@@ -19175,24 +19174,12 @@
   .stamp {
     display: block; padding: 0; margin: 0; line-height: 0; background: none; border: none;
     cursor: pointer; pointer-events: auto;
+    transform: rotate(var(--stamp-rot));
+    transition: transform 0.18s ease, filter 0.18s ease;
   }
   .stamp-art {
     display: block; width: 100%; height: auto;
-    transform: rotate(var(--stamp-rot));
-    transition: transform 0.18s ease, filter 0.18s ease;
-    filter: var(--stamp-dim,) drop-shadow(0 2px 3px rgba(43, 39, 34, 0.28));
-  }
-  /* The type printed in the dies is 3px tall, so the page says in the pen's own hand what they are:
-     each one's name written under it, level, the way a stamp album labels its page. Where there is
-     no room for three names beside the mode tabs, one line says they are games. */
-  .stamp-name, .stamp-more {
-    font-family: var(--hand); font-weight: 700; line-height: 1; color: var(--ink); text-align: center; white-space: nowrap;
-  }
-  .stamp-name { display: none; }
-  .stamp-more { position: absolute; top: 100%; right: 4px; margin-top: 7px; font-size: calc(16px + var(--text-size-adjust)); }
-  @media (min-width: 700px) and (min-height: 561px), (min-width: 700px) and (pointer: fine) {
-    .stamp-name { display: block; margin: 8px -14px 0; font-size: calc(17px + var(--text-size-adjust)); }
-    .stamp-more { display: none; }
+    filter: drop-shadow(0 2px 3px rgba(43, 39, 34, 0.28));
   }
   /* the printed caption: typewriter caps, set into the corner of each die */
   .stamp-cap {
@@ -19221,24 +19208,18 @@
   .stamp--guest .gs-ink-b { stop-color: var(--gs-ink-b); }
   .stamp--guest .gs-fig,
   .stamp--guest .stamp-cap { fill: var(--gs-paper); }
-  .stamp:focus-visible { outline: none; }
-  .stamp:hover .stamp-art, .stamp:focus-visible .stamp-art {
+  .stamp:hover, .stamp:focus-visible {
     transform: rotate(var(--stamp-lean)) scale(1.07);
-    filter: var(--stamp-dim,) drop-shadow(0 4px 7px rgba(43, 39, 34, 0.34));
+    outline: none;
+  }
+  .stamp:hover .stamp-art, .stamp:focus-visible .stamp-art {
+    filter: drop-shadow(0 4px 7px rgba(43, 39, 34, 0.34));
   }
   .stamp:focus-visible .stamp-art { outline: 1.5px dashed var(--ink-soft); outline-offset: 3px; }
-  .stamp:active .stamp-art { transform: rotate(var(--stamp-rot)) scale(0.97); }
-  [data-reduce-motion="on"] .stamp-art { transition: none; }
-  [data-reduce-motion="on"] .stamp:is(:hover, :focus-visible) .stamp-art { transform: rotate(var(--stamp-rot)); }
-  /* With their names on they stand apart, bigger, feet on one line, and the names keep level under
-     them. 700px is where the page is first wide enough for that beside Custom, and a phone held
-     sideways has no height to spend on it. */
-  @media (min-width: 700px) and (min-height: 561px), (min-width: 700px) and (pointer: fine) {
-    .franking { top: 11px; right: 15px; align-items: flex-end; gap: 14px; }
-    .stamp--focus { width: 54px; }
-    .stamp--ruthless { width: 52px; margin: 0 2px 0 8px; }
-    .stamp--guest { width: 68px; margin-left: 0; }
-  }
+  .stamp:active { transform: rotate(var(--stamp-rot)) scale(0.97); }
+  [data-reduce-motion="on"] .stamp { transition: none; }
+  [data-reduce-motion="on"] .stamp:hover,
+  [data-reduce-motion="on"] .stamp:focus-visible { transform: rotate(var(--stamp-rot)); }
   /* The small dies start at 600px, not at the phone breakpoint: between the two the type tabs
      already reach the page's right edge, and full-size stamps sat on top of Custom. */
   @media (max-width: 600px) {
@@ -21260,8 +21241,6 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   .stamp--focus::after { inset: -8px 0 0 -6px; }
   .stamp--ruthless::after { inset: -8px -8px 0 0; }
   .stamp--guest::after { inset: 7px -14px -5px; }
-  /* Centred under the three, and never wider than they are. */
-  .stamp-more { left: 0; right: 0; margin-top: 4px; font-size: min(calc(15px + var(--text-size-adjust)), 3.9vw); }
   /* Large text is the one thing that can run Custom into the stamps, and only on the narrowest
      screens, so there the tabs hold the standard size. */
   @media (max-width: 349px) {
