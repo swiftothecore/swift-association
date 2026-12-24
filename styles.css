@@ -8423,7 +8423,9 @@
     fill: none; stroke: var(--ink-soft); stroke-width: calc(.4px + var(--lh) * .052);
     stroke-linecap: round; stroke-linejoin: round; opacity: .5;
   }
-  .is-measuring .rl-w { display: none; }   /* fitRuthlessPass */
+  /* fitRuthlessPass: the pencilled words and the metronomes' insides, no height of which is theirs */
+  .is-measuring .rl-ln { content-visibility: hidden; }
+  .is-measuring .mm > * { display: none; }
   .rl-w path { vector-effect: non-scaling-stroke; }
   :root[data-theme="dark"] .rl-w { opacity: .6; }
   /* ...and a lens you have run is written in its pen instead of pencilled. */

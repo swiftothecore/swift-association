@@ -16862,17 +16862,11 @@ function fitRuthlessSheet(doc, card) {
   // scrolled AND was too small to read. Well past fitting, it takes a comfortable size and scrolls.
   if (least > room + RL_GIVE_IN) { settle(`${RL_COMFORT}px`); return; }
   let ask = room;
-  const full = heightAt(room);
-  if (full > room + 0.5) {
-    // Every try restyles the sheet, all seventeen hundred pieces of it, so aim rather than halve:
-    // the height climbs close to a straight line between the two ends, and where that line meets
-    // the room is a pixel or two off at the first guess. Kept clear of both ends, or a bend in the
-    // line could creep up on the answer a pixel at a time.
-    let lo = 0, hi = room, loH = least, hiH = full;
+  if (heightAt(room) > room + 0.5) {
+    let lo = 0, hi = room;
     while (hi - lo > 2) {
-      const aim = lo + (hi - lo) * (room - loH) / (hiH - loH), pad = Math.max(1, (hi - lo) * 0.04);
-      const mid = Math.round(Math.max(lo + pad, Math.min(hi - pad, aim))), h = heightAt(mid);
-      if (h <= room + 0.5) { lo = mid; loH = h; } else { hi = mid; hiH = h; }
+      const mid = Math.round((lo + hi) / 2);
+      if (heightAt(mid) <= room + 0.5) lo = mid; else hi = mid;
     }
     ask = lo;
   }
