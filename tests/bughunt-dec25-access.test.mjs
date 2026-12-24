@@ -79,3 +79,8 @@ test("the searcher keeps the focus on the page when a tapped button goes", () =>
 test("the searcher's breakdown is not read out on every search", () => {
   assert.match(read("search/search.js"), /class="sx-concord-legend" aria-live="off"/);
 });
+
+test("a turned How to play or Graveyard card takes the focus its button lost", () => {
+  for (const name of ["turnHowTo", "turnGraveyard"]) assert.match(liftSource(APP, name), /holdTurnedCard\("/, name);
+  for (const name of ["renderHowTo", "graveyardCardMarkup", "graveyardMapMarkup"]) assert.match(liftSource(APP, name), /tabindex="-1"/, name);
+});

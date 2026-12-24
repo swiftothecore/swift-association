@@ -39961,7 +39961,7 @@ function graveyardMapMarkup() {
       `<span class="grave-plot-text">${graveName(g, "span")}` +
         `<span class="grave-dates">${graveLife(g)}</span></span>` +
     `</button>`).join("");
-  return `<div class="grave-map">` +
+  return `<div class="grave-map" tabindex="-1">` +
     `<p class="grave-lead">Things this notebook used to have. Each one was taken out on purpose, ` +
       `and each one has a reason worth reading.</p>` +
     `<div class="grave-plots">${rows}</div>` +
@@ -39973,7 +39973,7 @@ function graveyardCardMarkup() {
   const g = GRAVEYARD[graveyardIndex];
   const last = graveyardIndex === total - 1;
   return `<div class="grave-card" data-grave-card>` +
-      `<div class="grave-view" data-grave-view aria-live="polite">` +
+      `<div class="grave-view" data-grave-view tabindex="-1">` +
         `<div class="grave-text">` +
           `<div class="ach-latest-label"><span>${graveLife(g)}</span>` +
             `<span class="ach-latest-position">${graveyardIndex + 1} / ${total}</span></div>` +
@@ -39994,14 +39994,18 @@ function graveyardCardMarkup() {
       `&larr; all the plots</button></p>`;
 }
 
+// The re-render destroys the button that was pressed. The arrow keys listen on the document and do not
+// care, but a screen reader was left on nothing, with the new card unsaid. The card takes the focus
+// rather than the new arrow, which a keypress would ring: that is the box these pages don't want.
+function holdTurnedCard(body) {
+  $(body).querySelector("[data-howto-view], [data-grave-view], .grave-map")?.focus({ preventScroll: true });
+}
 function turnGraveyard(step) {
   const next = graveyardIndex + step;
   if (graveyardIndex === GRAVEYARD_MAP || next < 0 || next >= GRAVEYARD.length) return;
   graveyardIndex = next;
   renderGraveyard();
-  // No focus rescue: the arrow keys listen on the document, so focus falling to <body> when the
-  // re-render destroys the pressed button costs nothing. Moving focus onto the new arrow from a
-  // keypress would make it :focus-visible and ring it, which is the box this page doesn't want.
+  holdTurnedCard("graveyardBody");
 }
 
 // Opens on the map, not on plot one: the map is the view that says what the page IS, and a
@@ -40136,7 +40140,7 @@ function renderHowTo() {
   const note = page.note.replace("{HINT}", "<b>need a hint?</b>");
   el.innerHTML =
     `<div class="howto-card" data-howto-card>` +
-      `<div class="howto-view" data-howto-view aria-live="polite">` +
+      `<div class="howto-view" data-howto-view tabindex="-1">` +
         `<div class="howto-text">` +
           `<div class="ach-latest-label"><span>${escapeHtml(page.label)}</span>` +
             `<span class="ach-latest-position">${howToIndex + 1} / ${total}</span></div>` +
@@ -40269,9 +40273,7 @@ function turnHowTo(step) {
   if (next < 0 || next >= HOWTO_PAGES.length) return;
   howToIndex = next;
   renderHowTo();
-  // No focus rescue: the arrow keys listen on the document, so focus falling to <body> when the
-  // re-render destroys the pressed button costs nothing. Moving focus onto the new arrow from a
-  // keypress would make it :focus-visible and ring it, which is the box this page doesn't want.
+  holdTurnedCard("howToBody");
 }
 // Always opens on card one. Deliberately keeps no "you've read this" state: it is a reference
 // you can reopen, not a task with a completion.
@@ -45840,8 +45842,8 @@ async function init() {
   $("creditsBackBtn").addEventListener("click", () => backToPlace(creditsBackTarget, doorScrollY.credits));
   $("graveyardBody").addEventListener("click", (e) => {
     const plot = e.target.closest("[data-grave-open]");
-    if (plot) { graveyardIndex = Number(plot.dataset.graveOpen); renderGraveyard(); return; }
-    if (e.target.closest("[data-grave-map]")) { graveyardIndex = GRAVEYARD_MAP; renderGraveyard(); return; }
+    if (plot) { graveyardIndex = Number(plot.dataset.graveOpen); renderGraveyard(); holdTurnedCard("graveyardBody"); return; }
+    if (e.target.closest("[data-grave-map]")) { graveyardIndex = GRAVEYARD_MAP; renderGraveyard(); holdTurnedCard("graveyardBody"); return; }
     if (e.target.closest("[data-grave-prev]")) turnGraveyard(-1);
     else if (e.target.closest("[data-grave-next]")) turnGraveyard(1);
   });

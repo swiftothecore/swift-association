@@ -16797,6 +16797,7 @@
     display: flex; align-items: flex-start;
   }
   .grave-view { width: 100%; min-width: 0; animation: howToTurn 0.24s ease-out; }
+  :is(.howto-view, .grave-view, .grave-map):focus { outline: none; }   /* holdTurnedCard */
   /* The label the cards borrow carries a short section name everywhere else and a full lifespan
      here, which is long enough to push the counter off a narrow card. Wrapping is the honest fix:
      the dates are the point of this page and must not be the half that gets clipped. */
