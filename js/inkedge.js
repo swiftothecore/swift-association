@@ -165,7 +165,7 @@ export function settleInkEdges(el) {
    in it, and asking makes it work them out, a tile at a time: two hundred and fifty of them on Charms.
    They are left until the browser says it is about to draw one (watchInkEdges), where it can say so. */
 const TELLS = typeof document !== "undefined" && "oncontentvisibilityautostatechange" in document.documentElement;
-const SLEEPER = ".ach";
+const SLEEPER = ".ach, .cta-fx";   // the drawings on Mastery's start button cards sleep the same way
 function settleAll(roots, blocks = []) {
   const found = new Map(), asleep = new Map();
   const sleeping = (el) => {
