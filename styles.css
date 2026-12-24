@@ -7362,6 +7362,8 @@
   [data-bonus-game="ruthless"] .bg-timer { display: none; }
   [data-bonus-game="ruthless"] .bg-ask { text-align: left; margin: 16px 0 10px; }
   [data-bonus-game="ruthless"] .bg-worth { text-align: left; }
+  /* On the narrowest phones the tenth word took this onto a second line and dropped the writing line under it. */
+  @media (max-width: 339px) { [data-bonus-game="ruthless"] .bg-worth { letter-spacing: 0.4px; } }
   .rl-stage { display: grid; grid-template-columns: minmax(0, 1fr) 206px; column-gap: 8px; align-items: end; margin-bottom: 14px; }
   .rl-stage .bg-stream { max-width: none; margin: 0; height: 9em; }
   .rl-metronome { margin: -60px 0 -12px; pointer-events: none; }

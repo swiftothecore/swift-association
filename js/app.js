@@ -1049,7 +1049,10 @@ function refreshAnswerViewport(e) {
   const inset = viewport ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) : 0;
   // Only Track by Track's pinned pen reads it, so it goes on that page alone. On the root it was handed
   // down to every element of the notebook, on each frame a phone's keyboard was sliding.
-  if (screens.bonusplay.classList.contains("active") && keyboardInset !== inset + "px") screens.bonusplay.style.setProperty("--keyboard-inset", keyboardInset = inset + "px");
+  if (screens.bonusplay.classList.contains("active") && keyboardInset !== inset + "px") {
+    screens.bonusplay.style.setProperty("--keyboard-inset", keyboardInset = inset + "px");
+    showTrackRow(true);   // its writing line rode up over the sheet with the keyboard
+  }
   resizeSongInput();
   const follow = e?.type !== "scroll";
   fitAnswerDropdown($("dropdown"), $("songInput"), follow);
@@ -16204,7 +16207,9 @@ function trackRecordRows() {
 function openTrackPicker(from) {
   trackBackTarget = from || "bonus";
   renderTrackPicker();
-  flipAwayToScreen("tracks");
+  // It has no address of its own, so focusScreen leaves the window where the shelf was scrolled to,
+  // which on a phone was past the picker's heading and its way back.
+  flipAwayToScreen("tracks", () => window.scrollTo({ top: 0, behavior: "instant" }));
 }
 
 let trackFontsSettled = false;
@@ -16371,6 +16376,7 @@ function renderTrackSheet(finished = false, preserveInput = false) {
       : finished
         // An unfinished sheet can only be a quit, which banks nothing, so a blank on the
         // finished sheet never happens. Drawn anyway rather than assumed away.
+    if (touchFirst()) showTrackRow(true);   // a phone on its side has no room above the writing line for track one
         ? `<span class="tbt-rule--miss" aria-hidden="true"></span>`
         // A blank track is the paper's own ruled line and nothing drawn on top of it. The rows
         // sit on the page's ruling now, so there is already a line there to write on — and a
@@ -16534,15 +16540,21 @@ function submitTrack() {
   // The writing goes on the sheet above and the line's number is only its placeholder, so both are said.
   $("bonusSr").textContent = `${censor(want)}, written in. Track ${trackSheet.slots[trackAt].n} next.`;
   focusTrackInput();
-  /* `nearest` rather than `center`: the sheet should only move when the pen has actually walked
-     off the window. Centring every row means the whole list slides on every single answer, which
-     on a thirty-track record is thirty unnecessary scrolls and makes the page feel like it is
-     fighting the player. */
+  showTrackRow();
+}
+
+/* `nearest` rather than `center`: the sheet should only move when the pen has actually walked
+   off the window. Centring every row means the whole list slides on every single answer, which
+   on a thirty-track record is thirty unnecessary scrolls and makes the page feel like it is
+   fighting the player. */
+function showTrackRow(atOnce = false) {
+  if (!isTrackRun() || bonusEnded) return;
   const el = $("bonusPlayBody").querySelector(".tbt-row.is-now"), pen = $("bonusPlayBody").querySelector(".tbt-pen");
   // The window ends where the writing line stuck to its foot begins: measured to the real edge, a
   // row was called in view with the line lying over it and the two tracks above it.
-  if (el && pen) el.style.scrollMarginBottom = Math.max(0, window.innerHeight - pen.getBoundingClientRect().top) + "px";
-  if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest", behavior: motionReduced() ? "auto" : "smooth" });
+  // Worked out rather than read off the line: at the top of the page a keyboard lifts its foot above the sheet it sticks to.
+  if (el && pen) el.style.scrollMarginBottom = pen.offsetHeight + (parseFloat(keyboardInset) || 0) + "px";
+  if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest", behavior: atOnce || motionReduced() ? "auto" : "smooth" });
 }
 
 /* ---------- The clock ----------
@@ -38297,7 +38309,7 @@ function pausedClockLine() {
   if (pausedClockState && pausedClockState.remaining > 0) return secs(pausedClockState.remaining);
   const c = pausedBonusState && pausedBonusState.clock;
   if (c && c.kind === "countdown" && c.remaining > 0) return secs(c.remaining / 1000);
-  if (c && c.kind === "ruthless") return `the metronome stopped at ${c.elapsed.toFixed(1)}s`;
+  if (c && c.kind === "ruthless") return `the ${isTrackRun() ? "clock" : "metronome"} stopped at ${c.elapsed.toFixed(1)}s`;   // Track by Track runs on the same clock
   return "nothing ticks while you're away";
 }
 // The page's body is put away while the run is paused (.is-put-away), so the card has nothing
@@ -39063,7 +39075,12 @@ function wireCustomModalBody() {
     fmNaming = false;
     renderCustomModalBody();
   });
-  act("file", () => { fmNaming = true; renderCustomModalBody(); });
+  act("file", () => {
+    fmNaming = true;
+    renderCustomModalBody();
+    // The slip is taller than the row of stamps it takes over from, and its own stamp hung off the form's foot.
+    body.querySelector(".fm-slip")?.scrollIntoView({ block: "nearest" });
+  });
   // The slip goes with its name line, so the keyboard is handed back to the stamp that opened it.
   const putSlipAway = () => {
     fmNaming = false;

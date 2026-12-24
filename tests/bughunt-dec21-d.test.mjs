@@ -2,6 +2,7 @@
 // and guest pages and the results strand. Each one fails on the code as it stood before the fix.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { lift } from './helpers/lift.mjs';
 
 const APP = '../../js/app.js';
@@ -133,12 +134,11 @@ test('a Ruthless card restrings its bracelet when the album palette is switched'
 test('the track being written is scrolled clear of the writing line stuck over the foot of the window', () => {
   let margin = null;
   const row = { style: {}, scrollIntoView() { margin = this.style.scrollMarginBottom; } };
-  const pen = { getBoundingClientRect: () => ({ top: 576 }) };
-  const input = { value: 'Peter', focus() {} };
-  const env = { settingsPauseActive: false, bonusLocked: false, trackAt: 0, trackWritten: [null, null], trackWrong: 0, ruthlessStart: 1, trackCands: [],
-    trackSheet: { album: 'Red', slots: [{ title: 'Peter' }, { title: 'Robin' }] }, window: { innerHeight: 667 }, motionReduced: () => true,
-    judgeTrack: () => ({ correct: true }), trackDone: () => false, skipToNextBlank() {},
-    $: (id) => (id === 'bonusInput' ? input : { querySelector: (sel) => (sel === '.tbt-pen' ? pen : row) }) };
-  lift(APP, 'submitTrack', env).submitTrack();
+  const env = { isTrackRun: () => true, bonusEnded: false, keyboardInset: '0px', motionReduced: () => true,
+    $: () => ({ querySelector: (sel) => (sel === '.tbt-pen' ? { offsetHeight: 91 } : row) }) };
+  lift(APP, 'showTrackRow', env).showTrackRow();
   assert.equal(margin, '91px', 'the row was brought to the window edge, under the line');
+  lift(APP, 'showTrackRow', { ...env, keyboardInset: '283px' }).showTrackRow();
+  assert.equal(margin, '374px', 'the row was left behind the keyboard');
+  assert.match(readFileSync(new URL('../js/app.js', import.meta.url), 'utf8'), /focusTrackInput\(\);\n  showTrackRow\(\);\n\}/, 'an answer no longer walks the sheet on');
 });
