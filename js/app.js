@@ -4950,7 +4950,17 @@ function setupTooltips() {
   });
   // A tap or a click is nearly always about to change what is under the pointer, so
   // drop the bubble on the way down rather than waiting for the poll above.
-  document.addEventListener("pointerdown", hideTip, true);
+  let shownAtPress = null;
+  document.addEventListener("pointerdown", () => { shownAtPress = _tipTarget; hideTip(); }, true);
+  // A finger never moves off the last thing it tapped, so no second mouseover comes from it: a tip
+  // that had been shut, or scrolled away, would not come up again until something else was tapped.
+  // The tap raises it itself, and a tap on the one whose tip was up only shuts it.
+  document.addEventListener("click", (e) => {
+    const t = noHover() && e.target.closest("[data-tip]");
+    if (!t || t === _tipTarget || t === shownAtPress || t.closest("button, a, [role='button']") || !t.getClientRects().length) return;
+    clearTimeout(_tipTimer);
+    showTip(t);
+  });
   window.addEventListener("blur", hideTip);
   // Tabbing to a stop below the fold scrolls it up, which must not take down the tip it just raised.
   window.addEventListener("scroll", () => { if (tipHeldByFocus()) positionTip(_tipEl, _tipTarget); else hideTip(); }, true);
@@ -36724,6 +36734,10 @@ function wireInput() {
     fitAnswerDropdown($("bonusDropdown"), $("bonusInput"), false);
   }, { passive: true });
   document.addEventListener("focusin", refreshAnswerViewport);
+  // The page is held still behind a sheet on the root too, where a phone looks for it (styles.css).
+  new MutationObserver(() => {
+    document.documentElement.classList.toggle("sheet-open", document.body.classList.contains("modal-open"));
+  }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
   // What lies over the page in play, written on it for the stylesheet. Asked by :has() there, every tick
   // of the clock restyled the whole page.
   new MutationObserver(() => {

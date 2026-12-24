@@ -4617,7 +4617,10 @@
   }
   .stick-cell { display: flex; flex-direction: column; align-items: center; gap: 7px; width: 100%; max-width: 118px; }
   /* iOS only sends a tap's mouse events to something it takes for a control, and the tip hangs on them */
-  @media (hover: none) { :is(.stick-cell, .keep-cell, .stp-idx p)[data-tip] { cursor: pointer; } }
+  @media (hover: none) {
+    :is(.stick-cell, .keep-cell, .stp-idx p, .stp-ps-st, .rec-take i, .rule-slot)[data-tip] { cursor: pointer; }
+    .screen .gloss-term { cursor: pointer; }   /* and the click that writes a glossary slip */
+  }
   .stick-cell .sticker { width: 84px; }
   /* The caption lines are flex items, so pin them to the cell: without this a long source
      line would be free to take its own min-content width and lean over the stickers either
@@ -20371,7 +20374,7 @@
   body.modal-open { overflow: hidden; }
   /* The root's own overflow-x: clip keeps the body's from reaching the window, so the page went on
      scrolling under a finger. Said on the root for a touch screen, which has no scrollbar to lose. */
-  @media (hover: none) and (pointer: coarse) { html:has(> body.modal-open) { overflow: hidden; } }
+  @media (hover: none) and (pointer: coarse) { html.sheet-open { overflow: hidden; } }
   body[data-reduce-motion="on"] .settings-scrim { animation: none; }
 
   /* ---------- First-run welcome (onboarding) ---------- */
