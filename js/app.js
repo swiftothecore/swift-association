@@ -1072,7 +1072,9 @@ function refreshAnswerViewport(e) {
   if (!screens.game.classList.contains("active") && !screens.bonusplay.classList.contains("active")) return;
   const viewport = window.visualViewport;
   // iOS overlays the visual viewport while Android may resize the layout viewport.
-  const inset = viewport ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) : 0;
+  // Its height is given in zoomed pixels: unscaled, a page pinched larger read as one with a keyboard up,
+  // so the pinned pen climbed over the sheet and every pan pulled the page back to the row.
+  const inset = viewport ? Math.max(0, window.innerHeight - viewport.height * (viewport.scale || 1) - viewport.offsetTop) : 0;
   // Only Track by Track's pinned pen reads it, so it goes on that page alone. On the root it was handed
   // down to every element of the notebook, on each frame a phone's keyboard was sliding.
   if (screens.bonusplay.classList.contains("active") && keyboardInset !== inset + "px") {

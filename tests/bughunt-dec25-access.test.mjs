@@ -84,3 +84,15 @@ test("a turned How to play or Graveyard card takes the focus its button lost", (
   for (const name of ["turnHowTo", "turnGraveyard"]) assert.match(liftSource(APP, name), /holdTurnedCard\("/, name);
   for (const name of ["renderHowTo", "graveyardCardMarkup", "graveyardMapMarkup"]) assert.match(liftSource(APP, name), /tabindex="-1"/, name);
 });
+
+test("a page pinched larger is not taken for one with the keyboard up", () => {
+  const inset = (viewport) => {
+    let wrote = "";
+    const screen = (on) => ({ classList: { contains: () => on }, style: { setProperty: (_, v) => { wrote = v; } } });
+    lift(APP, "refreshAnswerViewport", { window: { innerHeight: 800, visualViewport: viewport }, keyboardInset: "", $: () => null,
+      screens: { game: screen(false), bonusplay: screen(true) } }).refreshAnswerViewport();
+    return wrote;
+  };
+  assert.equal(inset({ height: 400, offsetTop: 0, scale: 2 }), "0px");
+  assert.equal(inset({ height: 500, offsetTop: 0, scale: 1 }), "300px");
+});
