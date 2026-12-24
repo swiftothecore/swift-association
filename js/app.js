@@ -136,7 +136,7 @@ import { buildLineIndex, buildWordFreq, buildSlipPuzzle, readSlipSwaps, slipDeal
          buildCloudPuzzle, cloudWords,
          buildSignsPuzzle, signsDealable,
          judgeBlank, blankExact, blankSungOnce, sungTitle } from "./bonus.js";
-import { passportHTML, stampCardsHTML, passportStamp, passportTracing, passportCaption, passportStampInk, issuedStampSVG } from "./passport.js";
+import { passportHTML, stampCardsHTML, passportStamp, passportTracing, passportCaption, passportOpens, passportStampInk, issuedStampSVG } from "./passport.js";
 import { rewardBoardHTML, titleFileHTML, pinWire } from "./rewardboard.js";
 import { skillMarkHTML } from "./skillmarks.js";
 import { ruleSlotsMarkup, ruleTermsMarkup, ruleTermsLabel, ruleLegendMarkup, ruleMarkMarkup,
@@ -5007,8 +5007,9 @@ function celebrateMastery(res, host) {
   const today = stampDate(todayKey());
   const pg = (n) => String(n).padStart(2, "0");
   const opened = (res.newUnlocks || []).map((id) => MASTERY_REWARD_BY_ID[id]).filter(Boolean);
-  // a rung still in the workshop grants nothing, so it is never announced as if it did
-  const rewards = opened.filter((r) => !r.soon);
+  // a rung still in the workshop grants nothing, so it is never announced as if it did, and the
+  // gold marker is everyone's from the start (handedOver)
+  const rewards = opened.filter(handedOver);
 
   // the two pages
   const page = (side, no, body, cap2 = "") => `<div class="lvu-pg ${side}"><span class="lvu-no">${no}</span>${body}${cap2 ? `<span class="lvu-ct">${escapeHtml(cap2)}</span>` : ""}</div>`;
@@ -5033,8 +5034,8 @@ function celebrateMastery(res, host) {
       passportCaption(lvl));
   }
 
-  // what it opened: names while there are one or two, the stamp's own caption past that
-  const caption = issued ? "" : passportCaption(lvl);
+  // what it opened: names while there are one or two, the level's own haul past that
+  const caption = issued ? "" : passportOpens(lvl);
   const what = issued ? "every skill now feeds it"
     : !rewards.length && opened.length ? "its reward is still in the workshop"
     : rewards.length > 2 ? `<b>${escapeHtml(caption)}</b> · ${rewards.length} new`
@@ -5045,7 +5046,7 @@ function celebrateMastery(res, host) {
     const at = issued ? 0 : lvl, cur = masteryXpForLevel(at), nxt = masteryXpForLevel(at + 1);
     const n = (v) => Math.round(v).toLocaleString("en-GB");
     next = issued ? `${n(m.masteryXp - cur)} / ${n(nxt - cur)} to your first stamp`
-      : `next: ${escapeHtml(passportCaption(lvl + 1).toLowerCase())} · ${n(m.masteryXp - cur)} / ${n(nxt - cur)}`;
+      : `next: ${escapeHtml(passportOpens(lvl + 1).toLowerCase())} · ${n(m.masteryXp - cur)} / ${n(nxt - cur)}`;
   }
   const rail = Array.from({ length: MASTERY_MAX_LEVEL }, (_, i) => i + 1 === lvl
     ? `<i class="n">${LVU_POINTER}</i>` : `<i class="${i + 1 < lvl ? "d" : "t"}"></i>`).join("");
@@ -6221,6 +6222,7 @@ function noteDoor(page, from) {
 }
 function backToPlace(target, top = 0) {
   backToScreen(target);
+  if (target === "mastery") backToMasteryDoor();
   if (target !== "start") placeWindowAfterTurn(top);
 }
 function closeSongbook() {
@@ -9039,6 +9041,7 @@ document.addEventListener("click", (e) => {
   renderRecordsPage(takesShown);
 });
 function openRecords(from) {
+  from = backWithoutLoop("records", from);         // off Mastery's unsigned title, which Records' own gear can lead to
   recordsBackTarget = from;
   noteDoor("records", from);
   _recOpen = null;                                 // the page always opens with every best's notes shut
@@ -9064,11 +9067,36 @@ function openAchievements(from, focus) {
   }
 }
 let masteryBackTarget = "start";       // where the Mastery page's ← back returns to
+// The control on the Mastery page that a door was taken from, as a selector, so ← back can hand the
+// keyboard back to it: the page turn itself lands focus on the page, and the next Tab was its top.
+let masteryDoor = null;
+function leaveMasteryBy(el, open) {
+  masteryDoor = [...el.attributes].filter((a) => /^data-(open|title)-/.test(a.name))
+    .map((a) => `[${a.name}="${CSS.escape(a.value)}"]`).join("");
+  open();
+}
+function backToMasteryDoor() {
+  if (masteryDoor) focusMasteryAfterTurn(masteryDoor);
+  masteryDoor = null;
+}
+// Once the page has landed, since the turn ends by putting focus on the page itself. The one door
+// that can be gone by then is "sign your records", once they're signed: the title card's holder,
+// just above where it was, takes its place.
+function focusMasteryAfterTurn(sel) {
+  const land = () => {
+    if (!screens.mastery.classList.contains("active")) return;
+    const body = $("masteryBody");
+    (body.querySelector(sel) || body.querySelector(".tf-hold.here"))?.focus({ preventScroll: true });
+  };
+  if (activePageTurn) activePageTurn.whenDone(land);
+  else land();
+}
 function openMastery(from, focus) {
   masteryBackTarget = from;
   noteDoor("mastery", from);
   routeTo("mastery", from);
   _titleView = null;   // recenter the title stepper on the worn title each time the page opens
+  masteryDoor = null;   // a fresh visit owes nothing to the door the last one left by
   renderMasteryPage();
   flipAwayToScreen("mastery");
   if (focus === "titles") scrollMasteryTitlesIntoView();
@@ -9076,9 +9104,10 @@ function openMastery(from, focus) {
 
 // The settings bookplate links to the place where its engraved title is chosen. The reward
 // board is at the bottom of a long page, so wait for the page turn and its layout before
-// placing the Prestige titles tile at the top of the viewport.
+// placing the Prestige titles tile at the top of the viewport. The keyboard goes with it.
 function scrollMasteryTitlesIntoView() {
   revealAfterFlip(() => document.querySelector("#masteryBody .rw-title"), { pad: 18 });
+  focusMasteryAfterTurn(".rw-title .rw-nm");
 }
 // Keep the live indicator on the mastery nav-cards (both start + results) current: the
 // Mastery level once unlocked, otherwise progress toward the unlock gate. It sits under a
@@ -9156,6 +9185,7 @@ function renderMasteryPage() {
     issued: unlocked, total, gate: MASTERY_GATE, level: mLevel, complete, inCur, span,
     frac: complete ? 1 : Math.min(1, inCur / span), step: MASTERY_LEVEL_STEP,
     sheen: complete && !motionReduced(), dates: masteryStampDates(m), tips: masteryStampTips(),
+    hover: !noHover(), climb: masteryClimbDays(m),
   });
 
   // Skills — one stamp card each, printed in the skill's own ink. The ink is handed over as a
@@ -9169,7 +9199,7 @@ function renderMasteryPage() {
     const maxed = lvl >= SKILL_MAX_LEVEL;
     const lo = skillXpForLevel(lvl), hi = skillXpForLevel(lvl + 1);
     return {
-      id: sk.id, name: escapeHtml(sk.name), blurb: escapeHtml(sk.blurb), lvl, maxed,
+      id: sk.id, name: escapeHtml(sk.name), blurb: escapeHtml(sk.blurb), pays: escapeHtml(sk.pays), lvl, maxed,
       frac: maxed ? 0 : Math.max(0, Math.min(1, (xp - lo) / (hi - lo))), toNext: maxed ? 0 : hi - xp,
       ink: `rgb(var(--skill-${sk.id}, ${sk.tint}))`, inkDay: `rgb(${sk.tint})`,
     };
@@ -9186,6 +9216,16 @@ function renderMasteryPage() {
     `</div>`;
 
   renderTitleStepper();   // fills #titleStepper, the card file inside the titles object
+
+  // A passport stamp is a door down the page to the reward it opens. The reward's name takes focus,
+  // so the keyboard and a screen reader arrive with the page.
+  body.querySelectorAll("[data-stamp-to]").forEach((el) => {
+    el.addEventListener("click", () => {
+      const reward = body.querySelector(`.rw-${masteryStampReward(+el.getAttribute("data-stamp-to"))}`);
+      window.scrollTo({ top: reward.getBoundingClientRect().top + window.scrollY - 18, behavior: motionReduced() ? "auto" : "smooth" });
+      reward.querySelector(".rw-nm").focus({ preventScroll: true });
+    });
+  });
 
   // Wire cosmetic selection: data-reward chooses that reward; data-reward-reset reverts a
   // whole kind (pen / paper / charm) to its default; data-reward-random hands a kind over to
@@ -9227,19 +9267,27 @@ function renderMasteryPage() {
       const door = body.querySelector(`[data-open-set-picker="${id}"][aria-controls]`);
       if (opening) tray.scrollIntoView({ block: "nearest", behavior: motionReduced() ? "auto" : "smooth" });
       else if (door) door.focus();
+      if (opening) tray.querySelector(".bc-cell").focus({ preventScroll: true });   // step in, not past four more buttons
     });
   });
-  // The super-hard vault's door: straight to the brutal tape on the Challenges board, its
-  // J-card open on the first brutal challenge still to beat.
-  const brutal = body.querySelector("[data-open-brutal]");
-  if (brutal) brutal.addEventListener("click", () => {
-    const id = firstSuperHardChallenge();
-    if (id) openChallenges("mastery", id);
+  // Escape shuts the tray it is pressed in, by its own way back, which hands focus to the door.
+  body.querySelectorAll(".set-picker").forEach((tray) => {
+    tray.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      tray.querySelector("[data-open-set-picker]").click();
+    });
   });
+  // The super-hard vault's doors: straight to the brutal tape on the Challenges board. A track opens
+  // its own challenge's J-card, and the button, which names none, the first one still to beat.
+  body.querySelectorAll("[data-open-brutal]").forEach((el) => el.addEventListener("click", () => {
+    const id = el.getAttribute("data-open-brutal") || firstSuperHardChallenge();
+    if (id) leaveMasteryBy(el, () => openChallenges("mastery", id));
+  }));
   // The hints vault's door: the Secret section of the charm collection, which is where the
   // reward actually shows itself. Only drawn while that section still has something in it.
   const hints = body.querySelector("[data-open-secret-charms]");
-  if (hints) hints.addEventListener("click", () => openAchievements("mastery", "secret"));
+  if (hints) hints.addEventListener("click", () => leaveMasteryBy(hints, () => openAchievements("mastery", "secret")));
   // The sticker vault's door. The odd one of the three: the shelf lives in the keepsakes
   // DRAWER, which is a modal over whatever screen you were on, so there is no page turn to
   // survive and the window must NOT move — closing the drawer has to give the Mastery page
@@ -9259,8 +9307,8 @@ function renderMasteryPage() {
 // ---- Mastery passport ----
 // The passport itself is drawn by js/passport.js; these two read what it needs off the ledger.
 
-// What each mastery level introduces, named in the passport's tooltips. Only the levels that
-// unlock something appear.
+// What each mastery level introduces, named in the passport's tooltips and in what a screen reader
+// is told of each stamp. Only the levels that unlock something appear.
 const MASTERY_LEVEL_LABEL = {
   1: "polka dot tape", 2: "gingham tape", 3: "sheet music tape", 4: "paper stocks", 5: "bracelet trinkets",
   6: "brutal challenges", 7: "prestige titles", 8: "button finishes",
@@ -9273,20 +9321,34 @@ function masteryStampTips() {
   return tips;
 }
 
+// The object on the reward board (its .rw-<area> class) that each level's stamp leads down to. Level
+// 9 opens two; its stamp says stickers, so it goes there.
+const MASTERY_STAMP_REWARD = { 1: "tape", 2: "tape", 3: "tape", 4: "paper", 5: "trinket", 6: "hard", 8: "button", 9: "stick", 10: "hint", 12: "words" };
+function masteryStampReward(lv) {
+  return MASTERY_STAMP_REWARD[lv] || "title";
+}
+
 // The day each level was stamped: the EARLIEST unlock the ledger holds among that level's
 // rewards. Earliest, because loadMastery backfills rewards added after a player passed their
 // level, and a backfill is stamped with the day it ran, not the day the level was reached. A
 // level with no dated reward gets no date, and its stamp prints its level number instead.
 const STAMP_MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
-function masteryStampDates(m) {
+function masteryStampDays(m) {
   const first = {};
   for (const r of MASTERY_REWARDS) {
     const t = Date.parse(m.unlocked[r.id] || "");
     if (!Number.isNaN(t) && (first[r.level] == null || t < first[r.level])) first[r.level] = t;
   }
-  const out = {};
-  for (const [lv, t] of Object.entries(first)) out[lv] = stampDate(localDayKeyOf(new Date(t).toISOString()));
-  return out;
+  for (const lv of Object.keys(first)) first[lv] = localDayKeyOf(new Date(first[lv]).toISOString());
+  return first;
+}
+function masteryStampDates(m) {
+  return Object.fromEntries(Object.entries(masteryStampDays(m)).map(([lv, day]) => [lv, stampDate(day)]));
+}
+// Days from the first stamp to the last, or 0 when either is undated (or they landed out of order).
+function masteryClimbDays(m) {
+  const day = masteryStampDays(m), last = day[MASTERY_MAX_LEVEL];
+  return day[1] && last ? Math.max(0, keyDiff(last, day[1])) : 0;
 }
 // "YYYY-MM-DD" in the player's active zone, inked as a passport stamp: "04 MAR 27".
 function stampDate(dayKey) {
@@ -9298,11 +9360,22 @@ function stampDate(dayKey) {
 // The objects themselves are drawn by js/rewardboard.js; this reads what they need off the
 // ledger and settings, and hands over the two start-button renderers so every preview of a
 // button is still the real .play-cta wearing the real finish.
+// What a level hands over, for the counts: every reward that is finished, titles included, but not
+// the gold marker, which sits on level 8 in the ledger and is on everyone's button from the start.
+function handedOver(r) {
+  return !r.soon && r.id !== "btn-gold";
+}
+// How far the ink has got from this level's stamp to the next.
+function masteryStampFrac(m, mLevel) {
+  if (mLevel >= MASTERY_MAX_LEVEL) return 0;
+  const at = masteryXpForLevel(mLevel);
+  return Math.max(0, Math.min(1, (m.masteryXp - at) / (masteryXpForLevel(mLevel + 1) - at)));
+}
 function buildRewardBoard(m, mLevel, unlocked) {
-  const all = MASTERY_REWARDS.filter((r) => r.kind !== "title" && !r.soon);
+  const all = MASTERY_REWARDS.filter(handedOver);
   const lv = (id) => (MASTERY_REWARD_BY_ID[id] || {}).level || 0;
   return rewardBoardHTML({
-    issued: unlocked, level: mLevel, dates: masteryStampDates(m), has: (id) => !!m.unlocked[id],
+    issued: unlocked, level: mLevel, frac: masteryStampFrac(m, mLevel), dates: masteryStampDates(m), has: (id) => !!m.unlocked[id],
     wear: { tape: settings.masteryTape || "", paper: settings.masteryPaper || "", trinket: settings.masteryTrinket || "",
       button: settings.masteryButton || "", label: settings.masteryLabel || "" },
     RANDOM: COSMETIC_RANDOM,
@@ -9311,7 +9384,7 @@ function buildRewardBoard(m, mLevel, unlocked) {
     // The real gate, not the ledger: `mastery` on the tapes:4 challenges is what opens the tier.
     superHard: superHardTierOpen(), superHardLevel: lv("hardmode-unlock"),
     // In shelf order, the order "take one on" walks (firstSuperHardChallenge), never authoring order.
-    brutal: byShelf(CHALLENGES.filter((c) => c.tapes === 4 && c.mastery)).map((c) => ({ name: c.name, beaten: !!challengeRecord(c.id).defeated })),
+    brutal: byShelf(CHALLENGES.filter((c) => c.tapes === 4 && c.mastery)).map((c) => ({ id: c.id, name: c.name, beaten: !!challengeRecord(c.id).defeated })),
     stickerHints: !!m.unlocked["sticker-hints"], stickerLevel: lv("sticker-hints"), stickersLeft: stickersLeft(), stickerTotal: STICKERS.length,
     secretHints: !!m.unlocked["reveal-hints"], secretLevel: lv("reveal-hints"), secretsLeft: secretCharmsLeft().length > 0,
     earned: all.filter((r) => m.unlocked[r.id]).length, total: all.length,
@@ -9516,13 +9589,14 @@ let _titleView = null;   // index into MASTERY_TITLES the card file is currently
 
 // The title picker is the card file (titleFileHTML in js/rewardboard.js): the worn title on a
 // signature line, a divider tab per rank, one title card in view, a label holder per card on the
-// drawer front, and a context action (wear / engraved / N levels to go). It redraws only itself on
+// drawer front, and a context action (wear / sign your records / N levels to go). It redraws only itself on
 // each step, so browsing never re-renders the page; "wear" commits.
 function renderTitleStepper() {
   const host = $("titleStepper");
   if (!host) return;
   const m = loadMastery();
   const last = MASTERY_TITLES.length - 1;
+  const mLevel = masteryLevelFromXp(m.masteryXp);
   const worn = wornTitleValue(m);
   const wornIdx = MASTERY_TITLES.findIndex((t) => t.payload.title === worn);
   if (_titleView == null) _titleView = wornIdx >= 0 ? wornIdx : 0;
@@ -9532,15 +9606,22 @@ function renderTitleStepper() {
   const at = document.activeElement;
   const refocus = !at || !host.contains(at) ? null : at.classList.contains("tf-tab") ? ".tf-tab.here" : ".tf-hold.here";
   host.innerHTML = titleFileHTML({
-    view: _titleView, worn, picked: !!settings.masteryTitle, has: (id) => !!m.unlocked[id],
-    level: masteryLevelFromXp(m.masteryXp), issued: isMasteryUnlocked(m), dates: masteryStampDates(m),
+    view: _titleView, worn, picked: !!settings.masteryTitle, signed: !!getPlayerName(), has: (id) => !!m.unlocked[id],
+    level: mLevel, frac: masteryStampFrac(m, mLevel), issued: isMasteryUnlocked(m), dates: masteryStampDates(m),
   });
   host.querySelectorAll("[data-title-view]").forEach((el) => {
     el.onclick = () => { _titleView = +el.getAttribute("data-title-view"); renderTitleStepper(); };
   });
   host.querySelectorAll("[data-title-wear]").forEach((el) => {
-    el.onclick = () => setMasteryTitle(el.getAttribute("data-title-wear"));
+    el.onclick = () => {
+      const title = el.getAttribute("data-title-wear");
+      if (!title) _titleView = null;   // back to the newest rank's: turn the drawer to the card now worn
+      setMasteryTitle(title);
+    };
   });
+  // The signature line is at the top of Records, which is where the title would print.
+  const sign = host.querySelector("[data-title-sign]");
+  if (sign) sign.onclick = () => leaveMasteryBy(sign, () => openRecords("mastery"));
   if (refocus) host.querySelector(refocus)?.focus({ preventScroll: true });
 }
 

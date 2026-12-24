@@ -2487,15 +2487,22 @@ export const DARK_IMPOSTOR_WORDS = [
    (an inclusive record of engagement), not the competitive boards — see foldSkillXp in
    app.js for the per-mode contribution mask. Internal ids stay neutral; the visible names
    are notebook-flavoured and tunable here. No RPG "XP bar / Lvl" chrome in the UI. */
-// `tint` is the skill's own ink (an "r, g, b" triplet, drawn from the era palette): the stamp
-// card, the linocut mark (js/skillmarks.js) and the postmark wave all take it. A maxed card
-// is dyed stock mixed from it (styles.css, .msc.maxed).
+// `tint` is the skill's own ink (an "r, g, b" triplet, drawn from the era palette): its stamp card
+// is tinted with it, and a maxed one is dyed stock mixed from it (styles.css, .msc.maxed). The
+// lettering, the linocut mark (js/skillmarks.js) and the postmark wave are printed in --skill-<id>
+// where styles.css states one (all five at night, three of them by day) and in this where it doesn't.
+// `blurb` is printed on the card; `pays` is its tooltip, and has to agree with foldSkillXp in app.js.
 export const SKILLS = [
-  { id: "resolve",   name: "Instinct",      tint: "61, 79, 134",   blurb: "Grows with every word you match to the right song." },
-  { id: "tempo",     name: "Quick Pen",     tint: "178, 58, 63",   blurb: "Grows when you beat the clock to your answer." },
-  { id: "lyricist",  name: "By Heart",      tint: "200, 95, 151",  blurb: "Grows when you recall the full lyric line, word for word." },
-  { id: "endurance", name: "The Long Game", tint: "78, 143, 99",   blurb: "Grows with the longest unbroken streak you hold in a run." },
-  { id: "range",     name: "Discography",   tint: "125, 104, 184", blurb: "Grows as your answers reach across more albums." },
+  { id: "resolve",   name: "Instinct",      tint: "61, 79, 134",   blurb: "Grows with every word you match to the right song.",
+    pays: "Each right answer in a row pays more, up to ten in a row." },
+  { id: "tempo",     name: "Quick Pen",     tint: "178, 58, 63",   blurb: "Grows when you beat the clock to your answer.",
+    pays: "The faster the answer, the more ink. Relaxed has no clock, so it pays none." },
+  { id: "lyricist",  name: "By Heart",      tint: "200, 95, 151",  blurb: "Grows when you sing a lyric line, most when it's word for word.",
+    pays: "The more of the line you write, the more ink." },
+  { id: "endurance", name: "The Long Game", tint: "78, 143, 99",   blurb: "Grows with the longest unbroken streak you hold in a run.",
+    pays: "Only your longest streak of a run counts." },
+  { id: "range",     name: "Discography",   tint: "125, 104, 184", blurb: "Grows as your answers reach across more albums.",
+    pays: "Only Classic, Infinite, and Daily runs pay." },
 ];
 export const SKILL_IDS = SKILLS.map((s) => s.id);
 export const SKILL_BY_ID = Object.fromEntries(SKILLS.map((s) => [s.id, s]));

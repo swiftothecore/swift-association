@@ -54,7 +54,7 @@ test('a page opened from part-way down another goes back to where it was pressed
     const turn = () => { window.scrollY = 0; };
     const env = { window, flipAwayToScreen: turn, backToScreen: turn, activePageTurn: null,
       activeScreenName: () => 'stats', screens: { glossary: { querySelector: () => null } } };
-    const names = [open, 'placeWindowAfterTurn', 'backToPlace', ...(app.includes('\nfunction noteDoor(') ? ['noteDoor'] : [])];
+    const names = [open, 'placeWindowAfterTurn', 'backToPlace', 'backWithoutLoop', ...(app.includes('\nfunction noteDoor(') ? ['noteDoor'] : [])];
     env.doorScrollY = {};
     lift(APP, names, env);
     env[open]('stats');

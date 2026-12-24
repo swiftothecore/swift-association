@@ -8,11 +8,13 @@
    level not yet reached is that same stamp traced in pencil, its lettering written in by hand
    and LVL where the date will go; the one you are working toward is inked round its own edge
    in red pen, as far as the ink you've earned. Locked, the page is overprinted NOT YET ISSUED.
+   Every slot is a door to the reward it opens (data-stamp-to), which app.js scrolls to.
 
    THE STAMP CARDS. One loyalty card per skill in its own ink: ten slots, one stamp a level,
-   the next slot ringed as it fills. A full card is stamped MASTERED where its level count would
+   the next slot ringed as it fills. Those are always called skill levels, never stamps: a stamp
+   is one of the passport's thirteen. A full card is stamped MASTERED where its level count would
    be, and comes out of the packet dyed: the pale wash turns to card stock in a deep shade of
-   the skill's colour, with everything printed on it in a near-black of the same ink.
+   the skill's colour, printed in a near-black of the same ink by day and in cream at night.
    The sixth cell is a postmark: the count in the ring, one cancellation wave per skill running
    as long as that card is full.
 
@@ -29,25 +31,28 @@ import { skillMarkHTML } from "./skillmarks.js";
    A stamp carries two pieces of type and no more: `word`, what it opened, and the date. The
    level number already sits over the slot and the caption names the reward in full, so neither
    is repeated in rubber, and what is left is set big enough to read at the stamp's real size.
-   `short` is the caption while the stamp is still owed, cut to fit one line of its slot. */
+   `short` is the caption while the stamp is still owed, cut to fit one line of its slot. A
+   caption names the reward as the board's own heading does, and an owed rank says it opens a set
+   of titles; earned, it goes back to the title on the stamp. `opens` is what a level brings when
+   its caption, cut to one line, leaves half of it out (passportOpens). */
 const rewardMark = (id) => ["mi", MASTERY_REWARD_BY_ID[id].icon];
 const tierMark = (i) => ["mi", MASTERY_TIER_ICONS[i]];
 const STAMPS = {
   1: { shape: "circle", glyph: rewardMark("tape-dots"), word: "POLKA DOTS", tile: "tape", caption: "Polka dot tape", short: "Polka dots" },
   2: { shape: "oval", glyph: rewardMark("tape-gingham"), word: "GINGHAM", tile: "tape", caption: "Gingham tape", short: "Gingham" },
   3: { shape: "rect", glyph: rewardMark("tape-music"), word: "SHEET MUSIC", tile: "tape", caption: "Sheet music tape", short: "Sheet music" },
-  4: { shape: "notch", glyph: ["rw", "paper"], word: "PAPER", tile: "paper", caption: "Paper stocks" },
+  4: { shape: "notch", glyph: ["rw", "paper"], word: "PAPER", tile: "paper", caption: "Paper stock" },
   5: { shape: "scallop", glyph: ["rw", "trinket"], word: "TRINKETS", tile: "trinket", caption: "Trinkets" },
   6: { shape: "shield", glyph: rewardMark("hardmode-unlock"), word: "BRUTAL", tile: "hard", caption: "Brutal" },
-  7: { shape: "circle", glyph: tierMark(0), word: "CERTIFIED POET", tile: "title", caption: "Certified Poet", short: "Poet" },
-  8: { shape: "rect", glyph: ["rw", "button"], word: "FINISHES", tile: "button", caption: "Button finishes", short: "Finishes" },
+  7: { shape: "circle", glyph: tierMark(0), word: "CERTIFIED POET", tile: "title", caption: "Certified Poet", short: "Poet titles" },
+  8: { shape: "rect", glyph: ["rw", "button"], word: "FINISHES", tile: "button", caption: "Start buttons" },
   // level 9 opens two things, so it is two stamps pressed over each other: the sticker one
   // carries the word, the title one the date
-  9: { shape: "double", glyph: rewardMark("sticker-hints"), word: "STICKERS", tile: "stick", glyph2: tierMark(1), tile2: "title", caption: "Stickers + titles", short: "Stickers" },
+  9: { shape: "double", glyph: rewardMark("sticker-hints"), word: "STICKERS", tile: "stick", glyph2: tierMark(1), tile2: "title", caption: "Sticker hints", opens: "Sticker hints + titles" },
   10: { shape: "hex", glyph: rewardMark("reveal-hints"), word: "SECRETS", tile: "hint", caption: "Secret hints" },
-  11: { shape: "circle", glyph: tierMark(2), word: "THE CHAIRMAN", tile: "title", caption: "The Chairman" },
+  11: { shape: "circle", glyph: tierMark(2), word: "THE CHAIRMAN", tile: "title", caption: "The Chairman", short: "Chairman titles" },
   12: { shape: "oval", glyph: ["rw", "cta"], word: "WORDS", tile: "cta", caption: "Button words" },
-  13: { shape: "banner", glyph: tierMark(3), word: "ULTIMATE SHOWGIRL", tile: "button", caption: "Ultimate Showgirl" },
+  13: { shape: "banner", glyph: tierMark(3), word: "ULTIMATE SHOWGIRL", tile: "button", caption: "Ultimate Showgirl", short: "Showgirl titles" },
 };
 export const PASSPORT_LEVELS = Object.keys(STAMPS).length;
 
@@ -179,6 +184,9 @@ function doubleBody(L, sp, date, uid) {
 }
 
 const tileInk = (tile) => MASTERY_TILE_MARKS[tile] || MASTERY_TILE_MARKS.title;
+/* What a stamp is pressed in. Only the gold differs from its tile: as lettering on day paper it
+   washed out, so by day it is pressed in an older gold (--press-gold in styles.css). */
+const pressInk = (tile) => tile === "button" ? `var(--press-gold, ${tileInk(tile)})` : tileInk(tile);
 const pressed = (body, ink, filt, at) =>
   `<g class="mpp-inked" style="--mpp-ink:${ink}" transform="${at}"><g filter="url(#stampInk${filt})">${body.ink}</g><g filter="url(#stampType)">${body.type}</g></g>`;
 
@@ -191,10 +199,10 @@ function stampSVG(L, date, pre = "mpp") {
   if (sp.shape === "double") {
     const [a, b] = doubleBody(L, sp, date, uid);
     return `<svg class="mpp-stamp" viewBox="${vb}" aria-hidden="true" focusable="false">` +
-      pressed(a, tileInk(sp.tile), 1, DOUBLE[0].at) + pressed(b, tileInk(sp.tile2), 2, DOUBLE[1].at) + `</svg>`;
+      pressed(a, pressInk(sp.tile), 1, DOUBLE[0].at) + pressed(b, pressInk(sp.tile2), 2, DOUBLE[1].at) + `</svg>`;
   }
   return `<svg class="mpp-stamp" viewBox="${vb}" aria-hidden="true" focusable="false">` +
-    pressed(stampBody(L, sp, date, uid), tileInk(sp.tile), L % 3, `rotate(${(wide ? tilt(L) / 3 : tilt(L)).toFixed(1)})`) + `</svg>`;
+    pressed(stampBody(L, sp, date, uid), pressInk(sp.tile), L % 3, `rotate(${(wide ? tilt(L) / 3 : tilt(L)).toFixed(1)})`) + `</svg>`;
 }
 
 /* Where a stamp will go: the very stamp, traced in pencil. stampBody draws it, so the tracing
@@ -221,31 +229,38 @@ function tracingSVG(L, frac, pre) {
 }
 
 // A stamp's outline pencilled in dashes at the angle it will land, with its level number: what a
-// ladder's tags are cut from (rewardboard.js). The dashes are stated per outline so the two
-// shrunken halves of level 9 dash like the rest.
-const ghostLine = (k = 1) => `class="mpp-ghost-fr" stroke-width="${(1.3 / k).toFixed(2)}" stroke-dasharray="${(2.5 / k).toFixed(2)} ${(3.2 / k).toFixed(2)}"`;
-function ghostSVG(L) {
-  const sp = STAMPS[L], wide = sp.shape === "banner";
+// ladder's tags are cut from (rewardboard.js). Level 9 is two stamps crossed, and a number set
+// where their rings cross can't be read, so a tag is cut from the half that opens titles, the one
+// thing on a ladder it stands for. `frac` inks the outline round in red pen, as on a tracing.
+const GHOST_LINE = `class="mpp-ghost-fr" stroke-width="1.30" stroke-dasharray="2.50 3.20"`;
+function ghostSVG(L, frac) {
+  const shape = STAMPS[L].shape === "double" ? "circle" : STAMPS[L].shape, wide = shape === "banner";
   const vb = wide ? "-80 -40 160 80" : "-41 -41 82 82";
-  const frame = sp.shape === "double"
-    ? `<g transform="${DOUBLE[0].at}">${outline("oval", ghostLine(.66))}</g><g transform="${DOUBLE[1].at}">${outline("circle", ghostLine(.66))}</g>`
-    : `<g transform="rotate(${(wide ? tilt(L) / 3 : tilt(L)).toFixed(1)})">${outline(sp.shape, ghostLine())}</g>`;
-  return `<svg class="mpp-stamp mpp-ghost" viewBox="${vb}" aria-hidden="true" focusable="false">${frame}` +
+  return `<svg class="mpp-stamp mpp-ghost" viewBox="${vb}" aria-hidden="true" focusable="false">` +
+    `<g transform="rotate(${(wide ? tilt(L) / 3 : tilt(L)).toFixed(1)})">${outline(shape, GHOST_LINE)}` +
+    (frac > 0 ? `<g filter="url(#stampInk1)">${outline(shape, `class="mpp-trace" pathLength="1" stroke-dasharray="${frac.toFixed(3)} 1"`)}</g>` : "") + `</g>` +
     `<text class="mpp-ghost-n" x="0" y="${wide ? 7 : 5}" text-anchor="middle" font-size="${wide ? 22 : 17}">${L}</text></svg>`;
 }
 
 const fmt = (n) => Math.round(n).toLocaleString("en-GB");
 
-/* d: { issued, total, gate, level, inCur, span, frac, complete, step, sheen,
-        dates: { [level]: "14 AUG 26" }, tips: { [level]: "Level 4 · paper stocks" } } */
+/* d: { issued, total, gate, level, inCur, span, frac, complete, step, sheen, hover, climb,
+        dates: { [level]: "14 AUG 26" }, tips: { [level]: "Level 4 · paper stocks" } }
+   `climb` is the days from the first stamp to the last; `hover` says a pointer can hover, so the
+   slots may carry a tooltip. Under a finger they carry none: it would open on the very tap that
+   sends the page off to the reward. */
 /* The results screen's level-up spread (celebrateMastery) prints single stamps and slots off
    the same table, so the stamp you are shown at the end of a run is the one on the page. */
 export const passportStamp = (L, date, pre = "lvu") => stampSVG(L, date, pre);
-export const passportGhost = (L) => ghostSVG(L);
+export const passportGhost = (L, frac = 0) => ghostSVG(L, frac);
 // `pre` as for passportStamp: a tracing carries the stamp's own arc lettering, and so its ids.
 export const passportTracing = (L, frac = null, pre = "lvt") => tracingSVG(L, frac, pre);
 export const passportCaption = (L) => STAMPS[L] ? STAMPS[L].caption : "";
-export const passportStampInk = (L) => STAMPS[L] ? tileInk(STAMPS[L].tile) : tileInk("title");
+// The level's whole haul, for a line with the room to say it (the results card).
+export const passportOpens = (L) => STAMPS[L] ? STAMPS[L].opens || STAMPS[L].caption : "";
+export const passportStampInk = (L) => pressInk(STAMPS[L] ? STAMPS[L].tile : "title");
+// A tag's ink, for the stamp half passportGhost cuts it from.
+export const passportTagInk = (L) => tileInk(STAMPS[L].tile2 || STAMPS[L].tile);
 
 /* ISSUED, pressed the way NOT YET ISSUED is (one office, two verdicts), in the laurel green of the
    title tile, for the one level-up spread that has no stamp of its own yet: the unlock. */
@@ -260,30 +275,38 @@ export function passportHTML(d) {
     const s = state(L);
     const date = d.dates[L] || "";
     const body = s === "done" ? stampSVG(L, date) : tracingSVG(L, s === "now" ? d.frac : null, "mpp");
-    const tip = (d.tips[L] || `Level ${L}`) + (s === "done" && date ? ` · stamped ${date.toLowerCase()}` : "");
-    slots += `<div class="mpp-slot ${s}${L === PASSPORT_LEVELS ? " cap" : ""}" data-tip="${tip}" data-tip-delay="200">` +
-      `<span class="mpp-no">${pad(L)}</span>${body}<div class="mpp-ct">${s === "done" ? STAMPS[L].caption : STAMPS[L].short || STAMPS[L].caption}</div></div>`;
+    const opens = d.tips[L] || `Level ${L}`;
+    const tip = d.hover ? ` data-tip="${opens}${s === "done" && date ? ` · stamped ${date.toLowerCase()}` : ""}" data-tip-delay="200"` : "";
+    const said = `${opens.replace(" · ", ", ")}, ${s !== "done" ? "not stamped yet" : date ? `stamped ${date.replace(/[A-Z]{2}(?= )/, (m) => m.toLowerCase())}` : "stamped"}`;
+    slots += `<button type="button" class="mpp-slot ${s}${L === PASSPORT_LEVELS ? " cap" : ""}" data-stamp-to="${L}" aria-label="${said}"${tip}>` +
+      `<span class="mpp-no">${pad(L)}</span>${body}<span class="mpp-ct">${s === "done" ? STAMPS[L].caption : STAMPS[L].short || STAMPS[L].caption}</span></button>`;
   }
-  const bar = (pct, foil) => `<div class="mpp-bar${foil ? " foil" : ""}"><i style="width:${pct.toFixed(1)}%">${foil && d.sheen ? `<span class="mpp-sheen"></span>` : ""}</i></div>`;
+  // an empty bar holds no ink at all: the fill's own edge would show as a sliver of it
+  const bar = (pct, foil) => `<div class="mpp-bar${foil ? " foil" : ""}">${pct < 0.05 ? "" : `<i style="width:${pct.toFixed(1)}%">${foil && d.sheen ? `<span class="mpp-sheen"></span>` : ""}</i>`}</div>`;
+  const top = (level) => `<div><div class="mpp-kick">Mastery · passport</div><div class="mpp-lv" role="heading" aria-level="3">${level}</div></div>`;
   let head, foot;
   if (!d.issued) {
-    head = `<div><div class="mpp-kick">Mastery · passport</div><div class="mpp-lv">Not yet issued</div></div>` +
-      `<div class="mpp-ink">${bar(Math.min(100, d.total / d.gate * 100))}<p><b>${d.total} / ${d.gate}</b> skill levels to issue</p></div>`;
-    foot = `Collect ${d.gate} stamps across the five skill cards below and the passport is issued.`;
+    // The red stamp says it is not issued, so the headline says how far off that is. The stamp is
+    // a drawing, so a screen reader hears it here.
+    const togo = d.gate - d.total;
+    head = top(`<span class="sr-only">Not yet issued, </span>${togo} skill level${togo === 1 ? "" : "s"} to go`) +
+      `<div class="mpp-ink">${bar(Math.min(100, d.total / d.gate * 100))}<p><b>${d.total} / ${d.gate}</b> skill levels</p></div>`;
+    foot = `Reach ${d.gate} skill levels and the passport is yours. Each of its ${PASSPORT_LEVELS} stamps opens a reward below.`;
   } else if (d.complete) {
-    head = `<div><div class="mpp-kick">Mastery · passport</div><div class="mpp-lv"><span class="mpp-foil">Level ${d.level}</span> <small>every page stamped</small></div></div>` +
+    head = top(`<span class="mpp-foil">Level ${d.level}</span> <small>every page stamped</small>`) +
       `<div class="mpp-ink">${bar(100, true)}<p><b>${d.level} / ${d.level}</b> stamps</p></div>`;
     const done = d.dates[PASSPORT_LEVELS];
-    foot = done ? `Issued in full · <b>${done}</b>` : `Every stamp carries the day you earned it.`;
+    // the date is on the stamp above, so the foot adds how long the climb took, when it can tell
+    foot = !done ? `Every stamp carries the day you earned it.`
+      : `Issued in full · <b>${done}</b>${d.climb > 0 ? ` · ${fmt(d.climb)} day${d.climb === 1 ? "" : "s"} after the first stamp` : ""}`;
   } else {
-    head = `<div><div class="mpp-kick">Mastery · passport</div><div class="mpp-lv">${d.level ? `Level ${d.level} <small>of ${PASSPORT_LEVELS}</small>` : `Freshly issued`}</div></div>` +
+    head = top(d.level ? `Level ${d.level} <small>of ${PASSPORT_LEVELS}</small>` : `Freshly issued`) +
       `<div class="mpp-ink">${bar(d.frac * 100)}<p><b>${fmt(d.inCur)} / ${fmt(d.span)}</b> ink to the next stamp</p></div>`;
-    foot = `Each stamp is dated the day you earned it, in the ink of the reward it opens below · every level asks ${d.step} more ink than the last`;
+    foot = `What your skills earn now fills the next stamp too, mastered skills included. Each stamp takes ${d.step} more ink than the last.`;
   }
   const notIssued = d.issued ? "" :
-    `<svg class="mpp-void" viewBox="-110 -30 220 60" aria-hidden="true" focusable="false"><g filter="url(#stampInk2)"><rect x="-104" y="-25" width="208" height="50" rx="6" fill="none" stroke="currentColor" stroke-width="3.4"/>` +
-    `<text x="0" y="-2" text-anchor="middle" font-size="17" letter-spacing="3" fill="currentColor">NOT YET ISSUED</text>` +
-    `<text x="0" y="15" text-anchor="middle" font-size="8.4" letter-spacing="1.6" fill="currentColor">${d.total} OF ${d.gate} SKILL LEVELS</text></g></svg>`;
+    `<svg class="mpp-void" viewBox="-110 -30 220 60" aria-hidden="true" focusable="false"><g filter="url(#stampInk2)"><rect x="-104" y="-19" width="208" height="38" rx="6" fill="none" stroke="currentColor" stroke-width="3.4"/>` +
+    `<text x="0" y="6" text-anchor="middle" font-size="17" letter-spacing="3" fill="currentColor">NOT YET ISSUED</text></g></svg>`;
   return `<div class="mpp${d.issued ? "" : " unissued"}${d.complete ? " complete" : ""}"><div class="mpp-head">${head}</div><div class="mpp-grid">${slots}${notIssued}</div><div class="mpp-foot">${foot}</div></div>`;
 }
 
@@ -338,17 +361,20 @@ function postmark(d) {
     `<svg viewBox="-47 -47 285 94" aria-hidden="true" focusable="false"><g filter="url(#stampInk1)" transform="rotate(-4)" class="msc-post-ring">` +
     `<circle r="44" fill="none" stroke="currentColor" stroke-width="3.4"/><circle r="33" fill="none" stroke="currentColor" stroke-width="1.3"/>` +
     `<path id="mscPostT" d="M-35.4 0 A35.4 35.4 0 0 1 35.4 0" fill="none"/><path id="mscPostB" d="M-40.6 0 A40.6 40.6 0 0 0 40.6 0" fill="none"/>` +
-    `<text font-size="7.6" letter-spacing="1.6" fill="currentColor"><textPath href="#mscPostT" startOffset="50%" text-anchor="middle">SKILL STAMPS</textPath></text>` +
+    `<text font-size="7.6" letter-spacing="1.6" fill="currentColor"><textPath href="#mscPostT" startOffset="50%" text-anchor="middle">SKILL LEVELS</textPath></text>` +
     `<text font-size="6.6" letter-spacing="1.1" fill="currentColor"><textPath href="#mscPostB" startOffset="50%" text-anchor="middle">${open ? `MASTERY OPEN AT ${d.gate}` : `${d.gate} OPENS MASTERY`}</textPath></text>` +
-    `<text class="msc-post-n" y="9" text-anchor="middle" font-size="36" fill="currentColor">${d.total}</text>` +
+    // Caveat leans, so its figures' ink sits right of their advance: pulled back onto the ring's middle
+    `<text class="msc-post-n" x="-4.2" y="9" text-anchor="middle" font-size="36" fill="currentColor">${d.total}</text>` +
     `<text y="21" text-anchor="middle" font-size="7.4" letter-spacing="1.2" fill="currentColor">OF ${d.max}</text></g>` +
     `<g filter="url(#stampInk2)" class="msc-post-waves">${waves}</g></svg></div>`;
 }
 
-/* d: { skills: [{ id, name, blurb, lvl, frac, maxed, toNext, ink, inkDay }], total, gate, max, maxLevel }
+/* d: { skills: [{ id, name, blurb, pays, lvl, frac, maxed, toNext, ink, inkDay }], total, gate, max, maxLevel }
+   `blurb` is printed on the card and says what the skill is; `pays`, its tooltip, says how to earn
+   more. A tooltip never reaches the keyboard or a screen reader, so the card also says it unseen.
    `ink` is the skill's colour as a CSS value; it reaches every part of the card as --t. `inkDay`
-   is the same colour pinned to its day column (--td): a full card is dyed stock, a material that
-   keeps its colour at night, so it is mixed from the day ink whatever the page is wearing. */
+   is the skill's own tint, pinned (--td): the card's stock is mixed from that whatever the page is
+   wearing, so neither theme's column of lettering inks can move it. */
 export function stampCardsHTML(d) {
   const cards = d.skills.map((s, i) => {
     let slots = "";
@@ -356,12 +382,13 @@ export function stampCardsHTML(d) {
       if (k <= s.lvl) slots += `<span class="msc-s on" style="--r:${(settle(k * 7 + i) * 24 - 12).toFixed(0)}deg">${stampedNumeral(k)}</span>`;
       else slots += `<span class="msc-s off">${pencilSlot(k, k === s.lvl + 1 ? s.frac : 0, k * 5 + i)}</span>`;
     }
-    return `<div class="msc${s.maxed ? " maxed" : ""}" style="--t:${s.ink};--td:${s.inkDay}" data-tip="${s.blurb}" data-tip-delay="400">` +
-      `<div class="msc-top"><span class="msc-mark">${skillMarkHTML(s.id)}</span><span class="msc-name">${s.name}</span>` +
+    return `<div class="msc${s.maxed ? " maxed" : ""}" data-skill="${s.id}" style="--t:${s.ink};--td:${s.inkDay}" data-tip="${s.pays}" data-tip-delay="400">` +
+      `<div class="msc-top"><span class="msc-mark">${skillMarkHTML(s.id)}</span><span class="msc-name" role="heading" aria-level="4">${s.name}</span>` +
       (s.maxed ? `<span class="msc-lv" role="img" aria-label="Mastered, ${s.lvl} of ${d.maxLevel}">${masteredStamp(i)}</span>`
         : `<span class="msc-lv">${s.lvl}<small>/${d.maxLevel}</small></span>`) + `</div><div class="msc-slots">${slots}</div>` +
-      `<div class="msc-foot"><span class="msc-blurb">${s.blurb}</span><span class="msc-next">${s.maxed ? "" : `${fmt(s.toNext)} ink to ${s.lvl + 1}`}</span></div></div>`;
+      `<div class="msc-foot"><span class="msc-blurb">${s.blurb}<span class="sr-only"> ${s.pays}</span></span><span class="msc-next">${s.maxed ? "" : `${fmt(s.toNext)} ink to go`}</span></div></div>`;
   }).join("");
-  return `<div class="msc-head"><span class="mpp-kick">Skills</span><span class="msc-note">one stamp a level</span></div>` +
+  return `<div class="msc-head"><span class="mpp-kick" role="heading" aria-level="3">Skills</span><span class="msc-note">ten levels each</span></div>` +
+    `<p class="msc-games"><span>Every finished run fills these except the lineup and bonus games.</span> <span>Challenges and Custom only feed Instinct, and Ruthless only Instinct and Quick Pen.</span></p>` +
     `<div class="msc-grid">${cards}${postmark(d)}</div>`;
 }

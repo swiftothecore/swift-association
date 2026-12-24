@@ -19,22 +19,18 @@ test("a prestige title card grows with its title instead of sliding under the dr
 });
 
 // The titles object is 256px wide on a 320px phone, and a tab is 24.4% of the file less its 20px
-// inset. Courier Prime runs .6em a character.
-test("the rank numerals fit inside their tabs on a 320px phone", () => {
-  const px = (body, re) => { const m = body.match(re); return m ? +m[1] : null; };
-  const wide = css.match(/^ {2}\.tf-tab \{([^}]*)\}/m)[1], text = css.match(/^ {2}\.tf-tab-tx i \{([^}]*)\}/m)[1];
+// inset. There the rank's name goes under its stamp, in Caveat, whose widest rank ("Chairman",
+// measured in a browser) runs .425em a character.
+test("the rank names fit inside their tabs on a 320px phone", () => {
   const phone = [...css.matchAll(/@container rw \(max-width: (\d+)px\) \{\n((?: {4}.*\n)+?) {2}\}/g)]
     .filter((m) => +m[1] >= 256 && m[2].includes(".tf-")).map((m) => m[2]).join("");
-  const last = (re, base) => [...phone.matchAll(re)].map((m) => +m[1]).at(-1) ?? base;
-  const gap = last(/\.tf-tab \{[^}]*gap: ([\d.]+)px/g, px(wide, /gap: ([\d.]+)px/));
-  const pad = 2 * last(/\.tf-tab \{[^}]*padding-inline: ([\d.]+)px/g, 6.5);
-  const size = last(/\.tf-tab-tx i \{[^}]*font-size: ([\d.]+)px/g, px(text, /font-size: ([\d.]+)px/));
-  const track = last(/\.tf-tab-tx i \{[^}]*letter-spacing: ([\d.]+)/g, 0.14);
-  const stamp = { III: 26, IV: last(/\.tf-tag\.wide \{ width: ([\d.]+)px/g, 36) };
-  const room = (256 - 20) * 0.244 - 3 - pad - gap;
-  for (const [numeral, tag] of Object.entries(stamp)) {
-    const ink = numeral.length * size * (0.6 + track);
-    assert.ok(tag + ink <= room, `${numeral} needs ${(tag + ink).toFixed(1)}px of ${room.toFixed(1)}`);
+  assert.match(phone, /\.tf-tab \{ flex-direction: column;[^}]*padding: 4px 2px 0 !important/);
+  assert.doesNotMatch(phone, /\.tf-tab-tx( b)? \{ display: none/, "the name is what is kept");
+  const size = +[...phone.matchAll(/\.tf-tab-tx b \{ font-size: ([\d.]+)px/g)].at(-1)[1];
+  const room = (256 - 20) * 0.244 - 3 - 4;
+  for (const name of ["Poet", "Bridge", "Chairman", "Showgirl"]) {
+    const ink = name.length * size * 0.425;
+    assert.ok(ink <= room, `${name} needs ${ink.toFixed(1)}px of ${room.toFixed(1)}`);
   }
 });
 
@@ -99,11 +95,11 @@ test("a touch screen can ask a sticker for its hint, and is told to tap for it",
 
 test("a sticker sheet with every sticker stuck down does not promise a nudge for the rest", async () => {
   const { rewardBoardHTML } = await import("../js/rewardboard.js");
-  const what = (board) => rewardBoardHTML({ ...BOARD, ...board }).match(/Sticker hints<\/h3><p class="rw-what">([^<]*)/)[1];
+  const what = (board) => rewardBoardHTML({ ...BOARD, ...board }).match(/Sticker hints<\/h4><p class="rw-what">([^<]*)/)[1];
   const boots = { id: "boots", hint: "A dance", art: "<svg ></svg>" };
   for (const stickerHints of [false, true]) {
     assert.equal(what({ stickerHints, stickersLeft: [] }), "nothing left on the sheet to hint at");
-    assert.match(what({ stickerHints, stickersLeft: [boots] }), /every shape still on the sheet/);
+    assert.match(what({ stickerHints, stickersLeft: [boots] }), /what's missing/);
   }
 });
 

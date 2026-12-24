@@ -3,7 +3,8 @@
    one plain object `D` (see buildRewardBoard in app.js), and gets markup back. Nothing here
    reads storage, and every choice is wired by app.js through the attributes it already owns:
    data-reward (+ data-variant), data-reward-reset, data-reward-random, data-open-set-picker,
-   and the three doors (data-open-brutal, data-open-sticker-shelf, data-open-secret-charms).
+   the three doors (data-open-brutal, data-open-sticker-shelf, data-open-secret-charms), and
+   data-title-sign on an unsigned player's title.
 
    One rule ties the objects to the passport above them: each reward wears the stamp that opened
    it. A single-level object carries the passport's real stamp beside its name (passportStamp), a
@@ -19,34 +20,38 @@
    its colours at night, the way the start-button finishes do; only what is ink on the page
    follows the theme. The styles are the REWARD BOARD block in styles.css. */
 import { MASTERY_REWARDS, MASTERY_TILE_MARKS, MASTERY_ICONS, MASTERY_TITLES, MASTERY_TIER_ICONS, CTA_LABELS } from "./config.js";
-import { passportStamp, passportGhost, passportTracing, passportStampInk, settle } from "./passport.js";
+import { passportStamp, passportGhost, passportTracing, passportTagInk, settle } from "./passport.js";
 import { TAPE_PRINTS } from "./tapeprints.js";
 import { beadPreviewSVG } from "./bracelet.js";
 import { hangTrinket, trinketHoleY } from "./trinkets.js";
 import { stickerArt } from "./stickers.js";
 import { ctaSketch } from "./ctasketch.js";
 import { escapeValue as esc } from "./util.js";
+import { numberInWords } from "./match.js";
 
 const T = MASTERY_TILE_MARKS;
 const ofKind = (k) => MASTERY_REWARDS.filter((r) => r.kind === k);
 // settle is a fixed wobble per seed, so nothing reshuffles when the page redraws.
 const jit = (k, span) => (settle(k) * 2 - 1) * span;
 const reached = (D, L) => D.issued && D.level >= L;
+// How far the ink has got round the one stamp being worked toward, or 0 for any other.
+const inked = (D, L) => D.issued && L === D.level + 1 ? D.frac : 0;
 
 /* ---------------- shared pieces ---------------- */
 // The stamp that opened a reward, beside the object's name: the real one once reached, the
-// passport's own pencil tracing while it is owed. The id prefix is per instance, because the
+// passport's own pencil tracing while it is owed, inked round in red as far as the passport's is
+// when it is the next one due. The id prefix is per instance, because the
 // passport above holds the same stamps and a textPath must never point at another copy.
 function stamp(D, L) {
   const on = reached(D, L);
-  const svg = on ? passportStamp(L, D.dates[L] || "", `rw${++D.uid}x`) : passportTracing(L, null, `rw${++D.uid}x`);
+  const svg = on ? passportStamp(L, D.dates[L] || "", `rw${++D.uid}x`) : passportTracing(L, inked(D, L), `rw${++D.uid}x`);
   return `<span class="rw-stamp ${on ? "on" : "owed"}" aria-hidden="true">${svg}</span>`;
 }
 // A ladder member's stamp in short: the same outline at the same tilt with its level in it,
 // inked in the stamp's colour. Built from passportGhost so the shape can never drift.
 function tag(D, L, cls = "") {
   const on = reached(D, L);
-  return `<span class="rw-tag ${on ? "on" : "owed"}${L === 13 ? " wide" : ""} ${cls}" style="--si:${passportStampInk(L)}" aria-hidden="true">${passportGhost(L)}</span>`;
+  return `<span class="rw-tag ${on ? "on" : "owed"}${L === 13 ? " wide" : ""} ${cls}" style="--si:${passportTagInk(L)}" aria-hidden="true">${passportGhost(L, inked(D, L))}</span>`;
 }
 // The randomiser, as a matchbox of dice you shake. A red safety-match sleeve with the front
 // page's two thrown dice (#randomGear in index.html: the front die knocks a hole in the back one)
@@ -74,8 +79,10 @@ const MATCHBOX_ART = `<svg class="mb" viewBox="0 1.8 108 34.2" aria-hidden="true
 function dieControl(kind, active, label) {
   return `<button type="button" class="rw-die${active ? " on" : ""}" data-reward-random="${kind}" aria-pressed="${active}" title="${esc(label)}" aria-label="${esc(label)}">${MATCHBOX_ART}</button>`;
 }
+// The name takes focus (never a Tab stop) when a passport stamp brings the page down to it.
+// `what` is held to one line on desktop: uneven notes knock a pair of objects out of level.
 function head(name, what, stampHTML = "") {
-  return `<header class="rw-cap"><div class="rw-cap-tx"><h3 class="rw-nm">${esc(name)}</h3><p class="rw-what">${what}</p></div>${stampHTML}</header>`;
+  return `<header class="rw-cap"><div class="rw-cap-tx"><h4 class="rw-nm" tabindex="-1">${esc(name)}</h4><p class="rw-what">${what}</p></div>${stampHTML}</header>`;
 }
 const pick = (attr, worn, label) => `${attr} aria-pressed="${worn}" aria-label="${esc(label)}"`;
 
@@ -154,12 +161,14 @@ function tapeTail(uid, x0, tint, p, seed) {
   const outline = `M${x0} ${top} L${x0 + TW_ROLL} ${top} L${tear.slice().reverse().join(" L")} Z`;
   const runs = p ? ["day", "night"].map((t) => [t, printRun(`${uid}t${t[0]}`, x0, top, bottom - top + 4, t === "day" ? p.layers : p.nightLayers, p.ink)]) : [];
   const g = p && p.ground;
+  // a printed roll's own tissue, strong enough that the end is plainly off that roll
+  const [ka, kn] = g ? [g.day[0] / 100, g.night[0] / 100] : p ? [0.68, 0.6] : [0.36, 0.3];
   const sheet = (cls) => `<rect class="${cls}" x="${x0 - 2}" y="${top}" width="${TW_ROLL + 4}" height="${bottom - top + 6}"`;
   return `<g class="tr-tail" transform="rotate(${pf2(1.6 - k(9) * 2.4)} ${x0 + TW_ROLL / 2} ${pf2(CY + RR)})"><clipPath id="${uid}tc"><path d="${outline}"/></clipPath>` +
     runs.map(([, r]) => r.defs).join("") + `<g clip-path="url(#${uid}tc)" style="isolation:isolate">${sheet("tr-base")}/>` +
-    `${sheet("tr-tint")} fill="${tint}" style="--ka:${g ? g.day[0] / 100 : 0.36};--kn:${g ? g.night[0] / 100 : 0.3}"/>` +
+    `${sheet("tr-tint")} fill="${tint}" style="--ka:${ka};--kn:${kn}"/>` +
     runs.map(([t, r]) => `<g class="tr-${t}">${r.body}</g>`).join("") + `</g>` +
-    `<path class="tr-edge" d="M${x0} ${pf2(CY + RR)} L${x0} ${pf2(bottom + 1.4)} M${x0 + TW_ROLL} ${pf2(CY + RR)} L${x0 + TW_ROLL} ${pf2(bottom - 0.6)}"/>` +
+    `<path class="tr-edge" d="M${x0} ${pf2(CY + RR)} L${tear[0]} M${x0 + TW_ROLL} ${pf2(CY + RR)} L${tear[6]}"/>` +
     `<path class="tr-end" d="M${tear.join(" L")}"/></g>`;
 }
 // The shine along the outside of the roll, following its curve.
@@ -224,7 +233,7 @@ function tapeRolls(D) {
       : `<div class="tr-roll owed" ${pos} role="img" aria-label="${esc(label)}">${svg}${lab}</div>`;
   }).join("");
   return `<section class="rw-obj rw-tape" style="--o:${T.tape}">` +
-    head("Washi tape", "the print on the tape that holds the notebook down") +
+    head("Washi tape", "the print on every strip of tape") +
     `<div class="tr"><svg class="tr-bed" viewBox="0 0 ${TV_W} ${TV_H}" aria-hidden="true">${TAPE_PENCIL}</svg>${rolls}</div></section>`;
 }
 
@@ -272,9 +281,10 @@ function paperFan(D) {
     return `<button type="button" class="pf-strip paper-chip${worn ? " worn" : ""}" data-paper="${p.paper}" ${st} ${pick(attr, worn, p.name)}>${inner}</button>`;
   }).join("");
   const level = slots[1] ? MASTERY_REWARDS.find((r) => r.id === slots[1].rid).level : 4;
-  const band = open ? "" : `<span class="pf-arm" style="--a:${(38 + (n - 1) * 0.9).toFixed(1)}deg"><span class="pf-band"><b>${n - 1} more stocks</b><i>banded till Mastery ${level}</i></span></span>`;
+  const band = open ? "" : `<span class="pf-arm" style="--a:${(38 + (n - 1) * 0.9).toFixed(1)}deg"><span class="pf-band"><b>${numberInWords(n - 1)} more stocks</b><i>banded till Mastery ${level}</i></span></span>`;
   return `<section class="rw-obj rw-paper" style="--o:${T.paper}">` +
-    head("Paper stock", "what the whole page is written on", stamp(D, level)) +
+    // a stock shows by day only, so its note says so before six presses at night do nothing
+    head("Paper stock", "your page in the light theme", stamp(D, level)) +
     `<div class="pf${open ? " open" : " shut"}"><div class="pf-fan">${strips}${band}` +
     `<svg class="pf-rivet" viewBox="0 0 24 24" aria-hidden="true"><circle class="pf-rv-o" cx="12" cy="12" r="8.6"/><circle class="pf-rv-i" cx="12" cy="12" r="4.4"/><circle class="pf-rv-h" cx="12" cy="12" r="1.5"/></svg></div></div></section>`;
 }
@@ -376,7 +386,7 @@ function trinketPins(D) {
       // the ring runs through the trinket's punched hole; one still owed is only its pencil trace
       const hung = hangTrinket(s.t, 22, ringY + 3.2 - trinketHoleY(s.t) * r, r, 0, { noCord: true, trace: owed }).svg;
       const body = owed ? `<g class="sp-trace">${hung}</g>` : `<g${tint}>${hung}</g>`;
-      const svg = `<svg class="sp-ch-art" viewBox="0 0 44 67" aria-hidden="true">${bead}` +
+      const svg = `<svg class="sp-ch-art" viewBox="0 0 44 63" aria-hidden="true">${bead}` +
         `<g class="sp-sw" style="transform-origin:22px ${pf(ringY - 4)}px;--d:${pf(i * 0.05)}s">` +
         `<g transform="rotate(${pf(sway)} 22 ${pf(ringY - 4)})">${strung ? PIN_RING(22, ringY) : ""}${body}</g></g></svg>`;
       const at = `left:${pf(((hx - 22) / PIN_W) * 100)}%;top:${pf(((hy - 14) / PIN_H) * 100)}%`;
@@ -390,7 +400,7 @@ function trinketPins(D) {
   }
   const foot = open ? dieControl("trinket", rnd, "Give every bead its own trinket") : `<p class="rw-owe sp-owe">eight more hang here at Mastery ${level}</p>`;
   return `<section class="rw-obj rw-trinket" style="--o:${T.trinket}">` +
-    head("Trinkets", rnd ? "every bead deals its own, off both pins" : "what hangs from every bead you earn", stamp(D, level)) +
+    head("Trinkets", rnd ? "every bead deals its own" : "what hangs from your bracelet", stamp(D, level)) +
     `<div class="sp"><div class="sp-stage"><svg class="sp-art" viewBox="0 0 ${PIN_W} ${PIN_H}" aria-hidden="true">${art}</svg>${charms}</div>` +
     `<div class="sp-foot${open ? "" : " owing"}">${foot}</div></div></section>`;
 }
@@ -415,8 +425,13 @@ function cassette(D) {
   const frac = tracks.length ? done / tracks.length : 0;
   const packL = 8.6 + 14 * (1 - frac), packR = 8.6 + 14 * frac;
   const clip = `rwcs${++D.uid}`;
-  const list = tracks.map((c, i) => `<li><b>A${i + 1}</b><span>${esc(c.name)}</span>${c.beaten ? TICK : "<i></i>"}</li>`).join("");
-  const svg = `<svg class="cs-tape" viewBox="0 0 260 166" aria-hidden="true"><defs><clipPath id="${clip}"><rect x="70" y="58" width="120" height="38" rx="19"/></clipPath></defs>` +
+  // open, each track is a door to its own challenge
+  const list = tracks.map((c, i) => {
+    const row = `<b>A${i + 1}</b> <span>${esc(c.name)}</span>${c.beaten ? TICK : "<i></i>"}`;
+    return open ? `<li><button type="button" class="cs-track" data-open-brutal="${esc(c.id)}">${row}</button></li>` : `<li>${row}</li>`;
+  }).join("");
+  // the box hugs the shell's outer edge, since the shut tape's seal is wrapped round it
+  const svg = `<svg class="cs-tape" viewBox="1 1 258 164" aria-hidden="true"><defs><clipPath id="${clip}"><rect x="70" y="58" width="120" height="38" rx="19"/></clipPath></defs>` +
     `<rect class="cs-shell" x="2" y="2" width="256" height="162" rx="11"/>` +
     [[12, 12], [248, 12], [12, 154], [248, 154], [130, 156]].map(([x, y]) => `<circle class="cs-screw" cx="${x}" cy="${y}" r="3"/><path class="cs-screw-x" d="M${x - 1.6} ${y} H${x + 1.6}"/>`).join("") +
     `<rect class="cs-label" x="18" y="13" width="224" height="98" rx="5"/>` +
@@ -426,14 +441,14 @@ function cassette(D) {
     `<rect class="cs-window" x="70" y="58" width="120" height="38" rx="19"/>` +
     `<g clip-path="url(#${clip})"><circle class="cs-pack" cx="96" cy="77" r="${packL.toFixed(1)}"/><circle class="cs-pack" cx="164" cy="77" r="${packR.toFixed(1)}"/></g>` +
     hub(96, 77) + hub(164, 77) + `<rect class="cs-window-rim" x="70" y="58" width="120" height="38" rx="19"/>` +
-    `<path class="cs-foot" d="M52 164 L62 130 H198 L208 164"/>` +
+    `<path class="cs-foot" d="M52.3 163 L62 130 H198 L207.7 163"/>` +
     `<circle class="cs-hole" cx="84" cy="150" r="4.6"/><circle class="cs-hole" cx="176" cy="150" r="4.6"/>` +
     `<rect class="cs-hole" x="113" y="144" width="7" height="8" rx="1"/><rect class="cs-hole" x="140" y="144" width="7" height="8" rx="1"/></svg>`;
   const labelText = `<span class="cs-title">Brutal</span><span class="cs-tapes">${TAPE_GLYPH.repeat(4)}<i>challenges</i></span>`;
   const seal = open ? "" : `<span class="cs-seal"><b>sealed</b><i>break at Mastery ${D.superHardLevel}</i></span>`;
-  const act = open ? `<button type="button" class="cs-play" data-open-brutal><span class="cs-tri"></span>take one on</button>` : "";
+  const act = open ? `<button type="button" class="cs-play" data-open-brutal><span class="cs-tri"></span>${done === tracks.length ? "play one again" : "take one on"}</button>` : "";
   return `<section class="rw-obj rw-hard" style="--o:${T.hard}">` +
-    head("Brutal", open ? "a whole tier of the hardest challenges, on one tape" : "a tier of the hardest challenges, still in the wrapper", stamp(D, D.superHardLevel)) +
+    head("Brutal", `the ${numberInWords(tracks.length)} hardest challenges`, stamp(D, D.superHardLevel)) +
     `<div class="cs${open ? " open" : " shut"}"><div class="cs-wrap">${svg}<div class="cs-text">${labelText}</div>${seal}</div>` +
     `<div class="cs-jcard"><span class="cs-spine">brutal</span><div class="cs-jbody"><span class="cs-jk">side A · ${tracks.length} tracks${open && done ? ` · ${done} beaten` : ""}</span><ol>${list}</ol></div></div>${act}</div></section>`;
 }
@@ -477,7 +492,7 @@ function buttonCard(D) {
       const id = `setPicker-${r.id}`;
       const worn = r.variants.find((v) => v.id === active);
       cells += buttonCell(D, door(id), worn ? worn.id : r.payload.button, worn ? worn.name : r.name, !rnd && !!worn, i++,
-        worn ? `${esc(r.name.split(" ")[0].toLowerCase())} · +${r.variants.length}` : `+${r.variants.length} ${esc(r.name.split(" ").pop().toLowerCase())}`);
+        `${worn ? "1 of " : ""}${r.variants.length} ${esc(r.name.split(" ").pop().toLowerCase())}`);
       trays += refill(id, r.name, "one at a time", r.variants.map((v, k) =>
         buttonCell(D, `data-reward="${r.id}" data-variant="${v.id}"`, v.id, v.name, active === v.id, 60 + k)).join(""));
     } else {
@@ -495,14 +510,15 @@ function buttonCard(D) {
 // unpicks it or sews it back on (settings.decemberSnow). Sewn on, it is a real button held by
 // its cross-stitches, like every other on the card; unpicked, only the thread holes are left
 // where it was. It is open at every level, because it reaches every player's button, and it is
-// only on the card in December, the one month it does anything.
+// only on the card in December, the one month it does anything. The dated finishes (13 December,
+// Christmas Day and the rest) go over both, so neither of its lines says "all month".
 function decemberRow(D) {
   const on = D.decemberSnow;
   const sew = on ? `${stitch(71)}<span class="bc-btn">${D.miniButton("snowday")}</span>${stitch(73)}`
     : `<span class="bc-holes"></span><span class="bc-btn bc-ghost"></span><span class="bc-holes"></span>`;
   return `<button type="button" class="bc-cell bc-december${on ? " on" : ""}" data-december-snow aria-pressed="${on}">` +
     `<span class="bc-sew">${sew}</span><span class="bc-dec-tx"><b>Every December</b>` +
-    `<span>${on ? "Snow day goes over your button all month." : "Your own button stays on in December."}</span>` +
+    `<span>${on ? "Snow day, except on special days." : "Your own button, except on special days."}</span>` +
     `<i>${on ? "tap to unpick it" : "tap to sew it back on"}</i></span></button>`;
 }
 function refill(id, title, sub, members) {
@@ -546,20 +562,22 @@ function labelTape(D) {
    ================================================================ */
 // The kiss-cut outlines of stickers not yet found, under glassine until the level; earned, each
 // shape carries its own hint line. Three states, because the thing it points at can run out: once
-// every sticker is stuck down there is nothing left on the sheet and no door.
+// every sticker is stuck down there is nothing left on the sheet and no door. It has room for four
+// shapes, so the door counts the rest.
 function stickerSheet(D) {
   const open = D.stickerHints;
   const left = D.stickersLeft;
   const shown = [...left.filter((s) => s.hint), ...left.filter((s) => !s.hint)].slice(0, 4);
-  const cells = shown.map((s, i) => `<span class="ss-cell"><span class="ss-cut" style="--r:${jit(i + 120, 9).toFixed(0)}deg">${stickerArt(s)}</span>` +
+  const cells = shown.map((s, i) => `<span class="ss-cell"><span class="ss-cut" aria-hidden="true" style="--r:${jit(i + 120, 9).toFixed(0)}deg">${stickerArt(s)}</span>` +
     `<span class="ss-hint">${open && s.hint ? esc(s.hint) : ""}</span></span>`).join("");
+  const more = left.length - shown.length;
   const empty = shown.length ? "" : `<p class="ss-done">all ${D.stickerTotal} stuck down</p>`;
-  const what = !left.length ? "nothing left on the sheet to hint at" : open ? "every shape still on the sheet says what it wants" : "a nudge for every shape still on the sheet";
+  const what = !left.length ? "nothing left on the sheet to hint at" : "a nudge toward what's missing";
   return `<section class="rw-obj rw-stick" style="--o:${T.stick}">` +
     head("Sticker hints", what, stamp(D, D.stickerLevel)) +
     `<div class="ss${open ? " open" : " shut"}"><div class="ss-sheet"><div class="ss-hd"><b>stickers</b><span>kiss-cut</span></div><div class="ss-grid">${cells}</div>${empty}` +
-    `<div class="ss-glass"><span>glassine · lift at Mastery ${D.stickerLevel}</span></div></div>` +
-    (open && left.length ? `<button type="button" class="rw-door" data-open-sticker-shelf><span class="cta-run">open the drawer${D.arrow}</span></button>` : "") + `</div></section>`;
+    `<div class="ss-glass"><span>lifts at Mastery ${D.stickerLevel}</span></div></div>` +
+    (open && left.length ? `<button type="button" class="rw-door" data-open-sticker-shelf><span class="cta-run">${more ? `${more} more in the drawer` : "open the drawer"}${D.arrow}</span></button>` : "") + `</div></section>`;
 }
 
 /* ================================================================
@@ -567,8 +585,8 @@ function stickerSheet(D) {
    ================================================================ */
 const HEART = "M0 13 C-9.6 6.6 -12 -0.6 -8 -4.8 C-5 -7.8 -1.6 -6.4 0 -3.4 C1.6 -6.4 5 -7.8 8 -4.8 C12 -0.6 9.6 6.6 0 13 Z";
 const KEYHOLE = `<circle class="dy-kh" cx="0" cy="1" r="2.1"/><path class="dy-kh" d="M-1.1 2 L-1.8 6.6 H1.8 L1.1 2 Z"/>`;
-// Shut: the strap comes round from the back cover over the page edges and a heart lock holds it to
-// the front. Open: the strap hangs loose off the side, and the lock lies open on the page with its
+// Shut: the strap comes round from the back cover, folding over the page edges, and a heart lock
+// holds it to the front. Open: the strap hangs loose off the side, and the lock lies open on the page with its
 // key still in it. Three states, like the sticker sheet: once every secret charm is found, the
 // diary says so and offers no door.
 function diary(D) {
@@ -580,14 +598,14 @@ function diary(D) {
       `<g transform="translate(94 120) rotate(-10) scale(1.12)"><path class="dy-shackle" d="M-6 -4 V-12 a6 6 0 0 1 12 0 V-18"/><path class="dy-heart" d="${HEART}"/>${KEYHOLE}` +
       `<path class="dy-keyshaft" d="M0 3.6 L4 24"/><path class="dy-keybit" d="M3.2 17 l-3.8 .9 M3.9 20.6 l-3.2 .8"/><circle class="dy-keybow" cx="5.2" cy="30.4" r="5.4"/><circle class="dy-keyhole" cx="5.2" cy="30.4" r="1.9"/>` +
       `<path class="dy-ribbon" d="M8.4 34.6 C11 39.4 9.4 43.6 5.6 45 M9.4 33.4 C14.6 34.6 17.4 38.6 16 42"/></g></svg>`
-    : `<svg class="dy-clasp" viewBox="0 0 96 80" aria-hidden="true"><path class="dy-strap" d="M74 18 H26 C22 18 20 20 20 24 V38 C20 42 22 44 26 44 H74"/>` +
-      `<path class="dy-stitch" d="M74 22.4 H27 C25 22.4 24.4 23.4 24.4 25 V37 C24.4 38.6 25 39.6 27 39.6 H74"/>` +
+    : `<svg class="dy-clasp" viewBox="0 0 96 80" aria-hidden="true"><path class="dy-strap" d="M62 18 H26 C22 18 20 20 20 24 V38 C20 42 22 44 26 44 H62 C65.6 44 67 42.6 67 39 V23 C67 19.4 65.6 18 62 18 Z"/>` +
+      `<path class="dy-stitch" d="M63 22.4 H27 C25 22.4 24.4 23.4 24.4 25 V37 C24.4 38.6 25 39.6 27 39.6 H63"/>` +
       `<rect class="dy-metal" x="15.4" y="24" width="15" height="14" rx="2.4"/><path class="dy-shackle" d="M17 44 V34 a6 6 0 0 1 12 0 V44"/>` +
       `<g transform="translate(23 53)"><path class="dy-heart" d="${HEART}"/>${KEYHOLE}</g></svg>`;
   const orn = `<svg class="dy-orn" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">` +
     `<path d="M2 14 V6 Q2 2 6 2 H14 M6 9 Q6 6 9 6"/><path d="M86 2 H94 Q98 2 98 6 V14 M91 6 Q94 6 94 9"/>` +
     `<path d="M98 86 V94 Q98 98 94 98 H86 M94 91 Q94 94 91 94"/><path d="M14 98 H6 Q2 98 2 94 V86 M9 94 Q6 94 6 91"/></svg>`;
-  const what = !open ? "what every secret charm wants, kept under lock" : D.secretsLeft ? "what every secret charm wants from you, written down" : "every secret charm found; nothing left to read";
+  const what = !open || D.secretsLeft ? "how to earn the secret charms" : "every secret charm found; nothing left to read";
   const foot = !open ? `<p class="rw-owe dy-owe">the key comes at Mastery ${D.secretLevel}</p>`
     : D.secretsLeft ? `<button type="button" class="rw-door" data-open-secret-charms><span class="cta-run">read the hints${D.arrow}</span></button>` : "";
   return `<section class="rw-obj rw-hint" style="--o:${T.hint}">` +
@@ -613,7 +631,7 @@ const TITLE_PIN = `<svg class="tf-pin" viewBox="0 0 20 24" aria-hidden="true"><p
 // browsing redraws only the file and never the rest of the page.
 function titlesShell() {
   return `<section class="rw-obj rw-title" style="--o:${T.title}">` +
-    head("Prestige titles", "four ranks, fifteen titles, one engraved on your records signature") +
+    head("Prestige titles", `${numberInWords(MASTERY_TITLES.length)} titles, one worn on your Records page`) +
     `<div id="titleStepper" class="tt tf"></div></section>`;
 }
 
@@ -622,7 +640,9 @@ function titlesShell() {
    never said what you wore or what level you were, its locked ranks wore the richest stock and
    so shouted loudest, and tabs plus arrows were two ways round one box.
    - The signature line on top answers "where am I": the worn title, your level, and whether it
-     was picked or follows your newest rank. Nothing else on the file states your level.
+     was picked or follows your newest rank. Nothing else on the file states any of those, so the
+     foot is empty under the card you wear. Records prints a title beside a name and nowhere else,
+     so with no name signed the line says the title is waiting and the foot offers the way to sign.
    - A tab says reached or not and nothing more. Locked, it drops its stock (a dashed outline on
      the page) and reads "at 11" where the numeral was, so a prize rank can never outshout the
      one you hold. The open tab is the top of its card, one piece with it.
@@ -631,7 +651,8 @@ function titlesShell() {
      put stepping arrows back beside them.
    Every rank is cut from a finer stock than the one before: plain card, deckle edge, gilt edge,
    black card with gold, and that stock lives on the card and on reached tabs only.
-   F: { view, worn, picked, has(id), level, issued }. Wired by data-title-view / data-title-wear. */
+   F: { view, worn, picked, signed, has(id), level, issued, frac }. Wired by data-title-view,
+   data-title-wear and data-title-sign. */
 export function titleFileHTML(F) {
   const reachedL = (L) => F.issued && F.level >= L;
   const v = F.view, t = MASTERY_TITLES[v];
@@ -640,7 +661,7 @@ export function titleFileHTML(F) {
   const wornT = MASTERY_TITLES.find((x) => x.payload.title === F.worn);
   const you = F.issued ? `you're Mastery ${F.level}` : "";
   const sig = wornT
-    ? `<div class="tf-sig"><span class="tf-sig-k">engraved on your records</span><span class="tf-sig-nm">${esc(wornT.name)}</span>` +
+    ? `<div class="tf-sig"><span class="tf-sig-k">${F.signed ? "engraved on your records" : "waiting for your signature"}</span><span class="tf-sig-nm">${esc(wornT.name)}</span>` +
       `<span class="tf-sig-cap">${you} · ${F.picked ? "your pick" : "follows your newest rank"}</span></div>`
     : `<div class="tf-sig none"><span class="tf-sig-cap">${you ? `${you} · ` : ""}your first title comes at Mastery ${TIER_LEVELS[0]}</span></div>`;
   const tabs = TIER_LEVELS.map((L, i) => {
@@ -660,21 +681,21 @@ export function titleFileHTML(F) {
       ` aria-label="${esc(x.name)}${w ? ", worn" : ""}"${here ? ` aria-current="true"` : ""}><span class="tf-lab">${esc(x.name)}</span>${w ? TITLE_PIN : ""}</button>`;
   }).join("");
   let act;
-  // Before the first title the signature above already says when it comes, so the foot counts
-  // down to this card's own level rather than printing the same sentence a second time.
-  if (!open) { const n = Math.max(1, t.level - (F.issued ? F.level : 0)); act = `<span class="tt-act lock">${n} level${n === 1 ? "" : "s"} to go</span>`; }
-  else if (isWorn) act = `<span class="tt-act worn">engraved on your signature</span>`;
-  else act = `<button type="button" class="tt-act wear" data-title-wear="${t.payload.title}">wear this title</button>`;
-  const reset = F.picked ? `<button type="button" class="tt-reset" data-title-wear="">always wear my newest rank's title</button>`
-    : reachedL(TIER_LEVELS[0]) ? `<span class="tt-reset muted">wearing your newest rank's title</span>` : "";
-  return `${sig}<div class="tf-file"><div class="tf-tabs">${tabs}</div>${card}<div class="tf-box">${holders}</div></div><div class="tt-foot">${act}${reset}</div>`;
+  // The signature above already says when the first title comes, so the foot counts down to this
+  // card's own level; before the passport there is no level to count from.
+  if (!F.issued) act = `<span class="tt-act lock">the passport comes first</span>`;
+  else if (!open) { const n = Math.max(1, t.level - F.level); act = `<span class="tt-act lock">${n} level${n === 1 ? "" : "s"} to go</span>`; }
+  else if (!isWorn) act = `<button type="button" class="tt-act wear" data-title-wear="${t.payload.title}">wear this title</button>`;
+  else act = F.signed ? "" : `<button type="button" class="tt-act wear" data-title-sign>sign your records</button>`;
+  const reset = F.picked ? `<button type="button" class="tt-reset" data-title-wear="">always wear my newest rank's title</button>` : "";
+  return `${sig}<div class="tf-file"><div class="tf-tabs">${tabs}</div>${card}<div class="tf-box">${holders}</div></div><div class="tt-foot"><div class="tt-act-at">${act}</div>${reset}</div>`;
 }
 
 /* ================================================================
    the board
    ================================================================ */
-/* D: { issued, level, dates, has(id), wear: { tape, paper, trinket, button, label }, RANDOM, albumColors,
-        superHard, superHardLevel, brutal: [{ name, beaten }], stickerHints, stickerLevel,
+/* D: { issued, level, frac, dates, has(id), wear: { tape, paper, trinket, button, label }, RANDOM, albumColors,
+        superHard, superHardLevel, brutal: [{ id, name, beaten }], stickerHints, stickerLevel,
         stickersLeft: [sticker], stickerTotal, secretHints, secretLevel, secretsLeft,
         earned, total, miniButton(finish), nowButton(), arrow } */
 export function rewardBoardHTML(D) {
@@ -682,6 +703,6 @@ export function rewardBoardHTML(D) {
   const cells = [["tape", tapeRolls], ["paper", paperFan], ["trinket", trinketPins], ["hard", cassette], ["button", buttonCard],
     ["words", labelTape], ["stick", stickerSheet], ["hint", diary], ["title", titlesShell]]
     .map(([area, fn]) => `<div class="rw-cell" style="grid-area:${area}">${fn(D)}</div>`).join("");
-  return `<div class="rw"><div class="rw-head"><span class="mpp-kick">Rewards</span><span class="msc-note">what each stamp opened&nbsp;<i>·</i> <i>${D.earned} of ${D.total} in hand</i></span></div>` +
+  return `<div class="rw"><div class="rw-head"><span class="mpp-kick" role="heading" aria-level="3">Rewards</span><span class="msc-note">what each stamp opens<i>&nbsp;·</i> <i>${D.earned} of ${D.total} in hand</i></span></div>` +
     `<div class="rw-grid">${cells}</div></div>`;
 }

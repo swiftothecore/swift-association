@@ -50,7 +50,7 @@ test("the super-hard tape lists its tracks in shelf order, the order 'take one o
     todayKey: () => "2026-12-16", ctaPreviewHTML: () => "", activeCtaLabel: () => "", activeButtonFinish: () => "",
     CTA_ARROW: "", COSMETIC_RANDOM: "random",
   });
-  vm.runInContext(source("buildRewardBoard"), ctx);
+  vm.runInContext(source("handedOver") + "function masteryStampFrac() { return 0; }" + source("buildRewardBoard"), ctx);
   vm.runInContext("buildRewardBoard({ unlocked: {} }, 6, true)", ctx);
   const shelf = byShelf(CHALLENGES.filter((c) => c.tapes === 4 && c.mastery)).map((c) => c.name);
   assert.deepEqual(D.brutal.map((t) => t.name), shelf);

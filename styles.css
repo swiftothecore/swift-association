@@ -17554,6 +17554,14 @@
 
      As triplets, not colours, because config.js hands the day column over the same way and the
      page wraps both in rgb() at the one place it reads them. */
+  /* By day three of them are pressed a shade deeper than the tint config.js states: as lettering on
+     the page, and on manila most of all, the pink, green and violet were too pale to read. A card's
+     own stock is still mixed from the tint (--td), so no card changed colour. */
+  :root {
+    --skill-lyricist:  160, 58, 112;
+    --skill-endurance: 52, 105, 74;
+    --skill-range:     106, 84, 166;
+  }
   :root[data-theme="dark"] {
     --skill-resolve:   131, 152, 218;   /* dark midnight */
     --skill-tempo:     235, 106, 102;   /* dark red */
@@ -17613,8 +17621,16 @@
      print with multiply, the way ink sits on paper; on the night page multiply would drown them,
      so they print flat and their hue is lifted toward the paper-white ink instead. */
   .mastery-head { margin: 4px 0 6px; }
-  .mastery-page { --mpp-card: #fbf8ef; --mpp-blend: multiply; --mpp-gold: #a8780c; }
+  /* Gold as lettering is an older, deeper gold by day (--mpp-gold, --press-gold for the stamps):
+     the bright one is for leaf and frames, and washed out wherever it had to be read. */
+  .mastery-page { --mpp-card: #fbf8ef; --mpp-blend: multiply; --mpp-gold: #8f6500; }
   :root[data-theme="dark"] .mastery-page { --mpp-card: #332c22; --mpp-blend: normal; --mpp-gold: #e8b64c; }
+  :root:not([data-theme="dark"]) body:not([data-contrast="high"]) { --press-gold: #8f6500; }
+  /* The soft ink was set for the bare page, and most of this one is cards, which are a step nearer
+     to it: lighter at night, and a step darker by day on the tinted ones. A paper stock brings a
+     soft ink of its own. */
+  :root[data-theme="dark"] body:not([data-contrast="high"]) .mastery-page { --ink-soft: #b3aa94; }
+  :root:not([data-theme="dark"]) body:not([data-contrast="high"], [data-paper]) :is(.msc:not(.maxed), .tf-tab) { --ink-soft: #665e51; }
   .mpp { position: relative; border: 2px solid var(--ink); border-radius: 12px; padding: 16px 18px 12px;
     background-color: var(--mpp-card);
     /* the passport's security print: two faint fans of rings from opposite corners */
@@ -17624,7 +17640,7 @@
     box-shadow: inset 0 0 0 4px var(--mpp-card), inset 0 0 0 5px color-mix(in srgb, var(--ink) 35%, transparent); }
   .mpp-kick { font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); letter-spacing: 0.22em; text-transform: uppercase; color: var(--ink-soft); }
   .mpp-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; border-bottom: 1.5px solid var(--ink); padding-bottom: 10px; }
-  .mpp-lv { font-family: var(--hand); font-weight: 700; font-size: calc(40px + var(--text-size-adjust)); line-height: 1; color: var(--ink); margin-top: 2px; }
+  .mpp-lv { font-family: var(--hand); font-weight: 700; font-size: calc(40px + var(--text-size-adjust)); line-height: 1; color: var(--ink); margin-top: 2px; text-wrap: balance; }
   .mpp-lv small { font-family: var(--type); font-weight: 400; font-size: calc(12px + var(--text-size-adjust)); color: var(--ink-soft); margin-left: 6px; }
   .mpp-ink { width: 232px; flex: none; }
   .mpp-ink p { font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); line-height: 1.45; color: var(--ink-soft); margin: 5px 0 0; }
@@ -17658,37 +17674,41 @@
      ink rule and the inner one is laid in it (a masked ring, so the stamps keep the plain paper
      they sit on at every other level), "Level 13" is pressed in it, and the foot dates the book.
      The security rings stay ink: gold across the whole page tinted every stamp under it. */
+  /* --leaf-type is the same leaf for "Level 13" itself: by day it is beaten darker, since the
+     bright folds that suit a frame left the middle of the words close to the paper's own colour.
+     The frame carries no flecks: they landed down one side of a band this narrow. */
   .mpp.complete { --leaf: linear-gradient(100deg, #b7841c 0%, #e6c471 16%, #c8951f 32%, #f4e0a6 50%, #bf891b 66%, #e3c072 84%, #b7841c 100%);
+    --leaf-type: linear-gradient(100deg, #7d5809 0%, #a87a1a 16%, #8a6410 32%, #b98d2c 50%, #7d5809 66%, #a87a1a 84%, #7d5809 100%);
     --leaf-edge: rgba(150, 105, 20, 0.9); box-shadow: none; }
-  :root[data-theme="dark"] .mpp.complete { --leaf-edge: rgba(232, 182, 76, 0.75); }
-  .mpp.complete::before { content: ""; position: absolute; inset: 2px; border-radius: 9.5px; padding: 4.5px; pointer-events: none;
-    background-color: #c8951f; background-image:
-      radial-gradient(circle at 18% 30%, rgba(255, 248, 222, 0.95) 0 0.7px, transparent 1px),
-      radial-gradient(circle at 62% 72%, rgba(255, 248, 222, 0.75) 0 0.6px, transparent 0.9px),
-      radial-gradient(circle at 85% 24%, rgba(110, 74, 10, 0.45) 0 0.6px, transparent 0.9px),
-      var(--leaf);
-    background-size: 37px 37px, 53px 41px, 29px 31px, 100% 100%;
+  :root[data-theme="dark"] .mpp.complete { --leaf-type: var(--leaf); --leaf-edge: rgba(232, 182, 76, 0.75); }
+  .mpp.complete::before { content: ""; position: absolute; inset: 2px; border-radius: 8px; padding: 5px; pointer-events: none;
+    background: #c8951f var(--leaf);
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
     mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
-  .mpp.complete::after { content: ""; position: absolute; inset: 7px; border-radius: 6px; pointer-events: none;
+  .mpp.complete::after { content: ""; position: absolute; inset: 7px; border-radius: 3px; pointer-events: none;
     box-shadow: inset 0 0 0 1px var(--leaf-edge); }
   /* background-clip: text only gilds what falls inside the span's box, and Caveat's figures
      overhang it (the 3's top-right corner was cut off square), so the box is padded out on
      every side and the padding handed back with a matching negative margin. */
-  .mpp-foil { background: var(--leaf); -webkit-background-clip: text; background-clip: text; color: transparent;
+  .mpp-foil { background: var(--leaf-type); -webkit-background-clip: text; background-clip: text; color: transparent;
     -webkit-text-stroke: 0.5px var(--leaf-edge); padding: 0.2em 0.18em; margin: -0.2em -0.18em; }
   .mpp.complete .mpp-foot b { color: var(--mpp-gold); letter-spacing: 0.08em; }
   /* Five a row, not seven: at seven a stamp was 78px and its lettering 5px, which no type size
      could rescue. Thirteen stamps and a capstone three wide fill three rows exactly. */
   .mpp-grid { position: relative; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px 6px; margin-top: 12px; }
-  .mpp-slot { position: relative; display: flex; flex-direction: column; align-items: center; padding-top: 2px; }
+  /* a slot is a door to the reward it opens; it looks like the stamp it is until it is pointed at */
+  .mpp-slot { position: relative; display: flex; flex-direction: column; align-items: center; margin: 0; padding: 2px 0 0;
+    font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  @media (hover: hover) { .mpp-slot:hover .mpp-ct { text-decoration: underline; } }
+  .mpp-slot:focus-visible { outline: none; }
+  .mpp-slot:focus-visible .mpp-ct { outline: 1.5px dashed var(--ink); outline-offset: 3px; }
   .mpp-slot.cap { grid-column: span 3; }
-  .mpp-no { position: absolute; top: 1px; left: 1px; font-family: var(--type); font-size: calc(9px + var(--text-size-adjust)); color: var(--ink-soft); opacity: 0.7; }
+  .mpp-no { position: absolute; top: 1px; left: 1px; font-family: var(--type); font-size: calc(9px + var(--text-size-adjust)); color: var(--ink-soft); }
   .mpp-stamp { width: 96px; height: 96px; display: block; overflow: visible; mix-blend-mode: var(--mpp-blend); }
-  .mpp-slot.cap .mpp-stamp { width: 204px; height: 102px; margin-bottom: -6px; }
+  .mpp-slot.cap .mpp-stamp { width: 290px; height: 145px; margin: -10px 0 -12px; }
   /* The capstone's slot spans three columns, so its number at the slot's corner stood a
      column and a half from its stamp. It sits at the stamp's own corner, as every other does. */
-  .mpp-slot.cap .mpp-no { left: calc(50% - 102px - 14px); }
+  .mpp-slot.cap .mpp-no { left: calc(50% - 151px); }
   .mpp-stamp text { font-family: var(--type); font-weight: 700; }
   .mpp-inked { color: var(--mpp-ink); }
   :root[data-theme="dark"] .mpp-inked { color: color-mix(in srgb, var(--mpp-ink) 58%, #ece5d6); }
@@ -17718,12 +17738,14 @@
   .mpp-ct { font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); line-height: 1.25; text-align: center; color: var(--ink); margin-top: 3px; max-width: 100%; }
   .mpp-slot.todo .mpp-ct, .mpp-slot.locked .mpp-ct { color: var(--ink-soft); }
   .mpp-slot.now .mpp-ct { color: var(--red-pen); font-weight: 700; }
-  .mpp-foot { font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); line-height: 1.5; color: var(--ink-soft);
+  .mpp-foot { font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); line-height: 1.5; color: var(--ink-soft); text-wrap: pretty;
     border-top: 1px dashed color-mix(in srgb, var(--ink) 25%, transparent); margin-top: 6px; padding-top: 7px; }
-  /* Unissued, the page under the NOT YET ISSUED stamp steps back: the outlines are there to show
-     what is coming, not to be read through the ink. */
-  .mpp.unissued .mpp-slot { opacity: 0.4; }
-  .mpp-void { position: absolute; left: 50%; top: 50%; width: 380px; max-width: 94%; transform: translate(-50%, -50%) rotate(-7deg); color: var(--red-pen);
+  /* Unissued, the drawings under the NOT YET ISSUED stamp step back, but never the names: they are
+     the only list a new player has of what there is to earn. The red stamp is set against the
+     middle row (its containing block, by grid-area) so that it crosses that row's drawings and
+     clears every name at every width. */
+  .mpp.unissued :is(.mpp-stamp, .mpp-no) { opacity: .45; }
+  .mpp-void { position: absolute; grid-area: 2 / 1 / 3 / -1; left: 50%; top: 46%; width: 380px; max-width: 94%; transform: translate(-50%, -50%) rotate(-5deg); color: var(--red-pen);
     mix-blend-mode: var(--mpp-blend); pointer-events: none; }
   .mpp-void text { font-family: var(--type); font-weight: 700; }
 
@@ -17734,15 +17756,25 @@
      whole card it landed on the numerals and the blurb, and three inks fought in one band. ---- */
   .mastery-skills { margin-top: 30px; }
   .msc-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 10px; }
+  .msc-head .msc-note { padding-right: 3px; }   /* the hand leans past its own advance, out over the cards' edge */
+  .msc-games { margin: -2px 0 12px; font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); line-height: 1.5; color: var(--ink-soft); text-wrap: pretty; }
+  @media (min-width: 620px) { .msc-games > span { display: block; } }
   .msc-note { font-family: var(--hand); font-weight: 600; font-size: calc(19px + var(--text-size-adjust)); line-height: 1; color: var(--ink-soft); }
   .msc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .msc { --card: color-mix(in srgb, var(--t) 11%, var(--paper)); --skm-ink: var(--t); --skm-cut: var(--card);
+  @media (max-width: 680px) { .msc-grid { grid-template-columns: minmax(0, 1fr); } }   /* under this, a mastered card's name and stamp don't share a line */
+  /* --ny is the slots' own middle, measured down from the card's top, because the foot under them
+     runs to one line or two; the postmark has no slots, so its notches are halfway down. */
+  .msc { --card: color-mix(in srgb, var(--t) 11%, var(--paper)); --skm-ink: var(--t); --skm-cut: var(--card); --ny: 61px;
     position: relative; padding: 11px 14px 10px; border-radius: 10px; color: var(--ink); background: var(--card);
     border: 1.5px solid color-mix(in srgb, var(--t) 48%, var(--paper));
-    -webkit-mask: radial-gradient(circle 7px at left 50%, transparent 6.5px, #000 7px) left / 51% 100% no-repeat,
-                  radial-gradient(circle 7px at right 50%, transparent 6.5px, #000 7px) right / 51% 100% no-repeat;
-            mask: radial-gradient(circle 7px at left 50%, transparent 6.5px, #000 7px) left / 51% 100% no-repeat,
-                  radial-gradient(circle 7px at right 50%, transparent 6.5px, #000 7px) right / 51% 100% no-repeat; }
+    /* both notches cut from one whole card: two half-masks met in the middle, and where they lapped
+       the card's edge printed twice, a dark nick in the border at some heights */
+    -webkit-mask: radial-gradient(circle 7px at left var(--ny), transparent 6.5px, #000 7px),
+                  radial-gradient(circle 7px at right var(--ny), transparent 6.5px, #000 7px);
+    -webkit-mask-composite: source-in;
+            mask: radial-gradient(circle 7px at left var(--ny), transparent 6.5px, #000 7px) intersect,
+                  radial-gradient(circle 7px at right var(--ny), transparent 6.5px, #000 7px); }
+  :root:not([data-theme="dark"]) .msc:not(.msc-post, .maxed) { --card: color-mix(in srgb, var(--td) 11%, var(--paper)); border-color: color-mix(in srgb, var(--td) 48%, var(--paper)); }
   .msc-top { display: flex; align-items: center; gap: 8px; }
   .msc-mark { flex: none; width: 34px; height: 34px; margin: -3px 0 -3px -2px; }
   .msc-mark .skm { width: 100%; height: 100%; }
@@ -17770,24 +17802,31 @@
   .msc-blurb { font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); line-height: 1.45; color: var(--ink-soft); text-wrap: pretty; }
   .msc-next { font-family: var(--type); font-weight: 700; font-size: calc(10.5px + var(--text-size-adjust)); white-space: nowrap; color: var(--ink); }
   .msc.maxed .msc-lv { display: flex; align-items: center; min-width: 0; }
-  /* A long name and the MASTERED stamp can be wider than a narrow card, and used to push it off the
-     page. The name wraps first where it can, then the stamp gives up the rest. */
-  .msc.maxed .msc-name { flex-shrink: 1000; }
+  /* A long name and the MASTERED stamp can be wider than a narrow card. The name keeps its line, or
+     the row of slots drops away from the notches, and the stamp gives up the width. */
+  .msc.maxed .msc-name { white-space: nowrap; }
   /* A full card comes out of the packet dyed: card stock in a deep shade of the skill's colour
      (dusk blue, brick, dusty plum, moss, slate violet) with everything printed on it in a
-     near-black of the same ink. Stock is a material, so both are mixed from the DAY ink (--td)
-     and hold at night. Gold would sink into the stock, so its MASTERED stamp is dark umber. */
-  .msc.maxed { --stock: color-mix(in srgb, var(--td) 42%, #c7b899); --dink: color-mix(in srgb, var(--td) 36%, #110c09);
+     near-black of the same ink, both mixed from the DAY ink (--td). Instinct's is mixed from a
+     cooler stock, because the tan cancelled its blue and left the card grey. Gold would sink into
+     the stock, so its MASTERED stamp is dark umber.
+     At night the stock is a deep dye with cream print and a gold stamp. It held its day colours at
+     first, as a material, and the finished cards were the brightest blocks on the page by far, as
+     if they had been left behind from the day; merely dimmed, they looked disabled. */
+  .msc.maxed { --stock: color-mix(in srgb, var(--td) 42%, #c7b899); --dink: color-mix(in srgb, var(--td) 26%, #110c09);
     --card: var(--stock); --skm-ink: var(--dink); --skm-cut: var(--stock); color: var(--dink); border-color: var(--dink); }
-  .msc.maxed .msc-name { color: var(--dink); }
-  .msc.maxed .msc-blurb { color: color-mix(in srgb, var(--dink) 82%, var(--stock)); }
+  .msc.maxed[data-skill="resolve"] { --stock: color-mix(in srgb, var(--td) 48%, #ccd0da); }
+  :root[data-theme="dark"] .msc.maxed { --stock: color-mix(in srgb, var(--td) 42%, #2b251d); --dink: color-mix(in srgb, var(--td) 12%, #f3ead6);
+    border-color: color-mix(in srgb, var(--dink) 50%, var(--stock)); }
+  .msc.maxed :is(.msc-name, .msc-blurb) { color: var(--dink); }
   .msc.maxed .msc-s.on { background: var(--dink); color: var(--stock); }
   .msc.maxed .msc-mastered { color: #3a2a08; mix-blend-mode: multiply; }
+  :root[data-theme="dark"] .msc.maxed .msc-mastered { color: var(--mpp-gold); mix-blend-mode: normal; }
   .msc-mastered { display: block; width: 112px; max-width: 100%; height: auto; margin: -8px -6px -8px 0; transform: rotate(var(--r));
     color: var(--mpp-gold); mix-blend-mode: var(--mpp-blend); pointer-events: none; overflow: visible; }
   .msc-mastered text, .msc-post text { font-family: var(--type); font-weight: 700; }
   /* the sixth cell: a postmark, whose waves are the five cards in miniature */
-  .msc-post { display: flex; align-items: center; justify-content: center; padding: 10px 10px 10px 14px; }
+  .msc-post { --ny: 50%; display: flex; align-items: center; justify-content: center; padding: 10px 10px 10px 14px; }
   .msc-post svg { width: 100%; height: auto; display: block; overflow: visible; }
   .msc-post-ring { color: var(--ink); }
   .msc-post .msc-post-n { font-family: var(--hand); }
@@ -17829,9 +17868,16 @@
       grid-template-areas: "tape" "paper" "trinket" "hard" "button" "words" "stick" "hint" "title"; }
   }
   .rw-cell { min-width: 0; }
+  /* On one narrow line the count sits under the note, on the right as the Skills note does. */
+  @container rw (max-width: 352px) {
+    .rw-head .msc-note { text-align: right; }
+    .rw-head .msc-note i:first-child { display: none; }
+    .rw-head .msc-note i:last-child { display: block; margin-top: 6px; }
+  }
 
   .rw-obj { --oi: color-mix(in srgb, var(--o) 74%, #2b2722); --ow2: color-mix(in srgb, var(--o) 19%, var(--paper));
     position: relative; }
+  .rw-button { --oi: #8f6500; }   /* gold as lettering, see --mpp-gold */
   :root[data-theme="dark"] .rw-obj { --oi: color-mix(in srgb, var(--o) 58%, #ece5d6); --ow2: color-mix(in srgb, var(--o) 36%, var(--paper)); }
   .rw button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: inherit; }
   .rw button:focus-visible { outline: 2px solid var(--red-pen); outline-offset: 3px; }
@@ -17839,7 +17885,9 @@
   .rw-cap-tx { flex: 1; min-width: 0; }
   .rw-cap > .rw-stamp { position: relative; flex: none; width: 72px; height: 72px; margin: -12px -4px -34px 0; }
   .rw-nm { margin: 0; font-family: var(--hand); font-weight: 700; font-size: calc(24px + var(--text-size-adjust)); line-height: 1; color: var(--oi); }
-  .rw-what { margin: 5px 0 0; font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); line-height: 1.45; color: var(--ink-soft); }
+  .rw-nm:focus { outline: none; }
+  .rw-nm:focus-visible { outline: 1.5px dashed var(--ink); outline-offset: 3px; }
+  .rw-what { margin: 5px 0 0; font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); line-height: 1.45; color: var(--ink-soft); text-wrap: balance; }
 
   /* what an object still owes, said once under it in the hand: every object's line wears this, and
      its own class adds only where the line sits */
@@ -17896,10 +17944,10 @@
   body[data-reduce-motion="on"] :is(.rw-die, .rw-die .mb, .mb-tray, .mb-tx) { transition: none; }
 
   /* a door out of an object: the bold stamp-like button the notebook uses for real actions */
-  .rw-door { display: inline-flex; align-items: center; gap: 8px; margin-top: 16px; padding: 7px 14px !important; border: 2px solid var(--ink) !important;
+  .rw-door { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px !important; border: 2px solid var(--ink) !important;
     border-radius: 4px; background: var(--paper) !important; font-family: var(--type) !important; font-weight: 700; font-size: calc(10.5px + var(--text-size-adjust)) !important;
     letter-spacing: .14em; text-transform: uppercase; color: var(--ink) !important; }
-  .rw-door:hover { background: var(--ink) !important; color: var(--paper) !important; }
+  @media (hover: hover) { .rw-door:hover { background: var(--ink) !important; color: var(--paper) !important; } }
 
   /* ================= TAPE: rolls on a pencil =================
      Drawn by tapeRolls (js/rewardboard.js). The pencil is one SVG across the cell; each roll is a
@@ -17915,7 +17963,7 @@
   .tr-swing { transform-box: view-box; transform-origin: 50% 24.3%; transition: transform .28s cubic-bezier(.3, 1.4, .5, 1); }
   .tr-roll:not(.owed):not(.worn):focus-visible .tr-swing { transform: rotate(-4deg); }
   @media (hover: hover) { .tr-roll:not(.owed):not(.worn):hover .tr-swing { transform: rotate(-4deg); } }
-  .tr-roll:focus-visible { outline: none; }
+  .rw .tr-roll:focus-visible { outline: none; }
   .tr-roll:focus-visible .tr-lab { outline: 1.5px dashed var(--ink); outline-offset: 3px; }
   .tr-roll.fresh .tr-tail { animation: trDrop .5s cubic-bezier(.25, 1.3, .5, 1) both; }
   @keyframes trDrop { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
@@ -17927,7 +17975,6 @@
   .tr-nm { font-family: var(--type); font-size: calc(9px + var(--text-size-adjust)); letter-spacing: .06em; text-transform: uppercase;
     color: var(--ink-soft); white-space: nowrap; line-height: 1.25; }
   .tr-roll.worn .tr-nm { color: var(--ink); font-weight: 700; }
-  .tr-roll.owed .tr-nm { opacity: .7; }
   .tr svg .tr-o { fill: none; stroke: #2b2722; stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
   .tr svg .tr-face { fill: color-mix(in srgb, var(--tt) 80%, #6b5a46); }
   .tr svg .tr-ring { fill: none; stroke: rgba(43, 39, 34, .22); stroke-width: .6; }
@@ -17949,13 +17996,17 @@
   .tr .pn-h :is(path, rect) { stroke: #2b2722; stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
   .tr .pn-h .pn-body { fill: #e8b53f; } .tr .pn-h .pn-wood { fill: #ead3a6; } .tr .pn-h .pn-lead { fill: #3b3631; }
   .tr .pn-h .pn-ferrule { fill: #cdb98a; } .tr .pn-h .pn-eraser { fill: #e5978f; }
+  :root[data-theme="dark"] .tr .pn-h .pn-lead { fill: #8f8778; stroke: #8f8778; }   /* dark lead on the dark page had no point */
   .tr .pn-h .pn-facet { fill: none; stroke: #b5852a; stroke-width: 1; }
   .tr .pn-h .pn-ridge { fill: none; stroke-width: .9; opacity: .55; }
   .tr .pn-h .pn-line { fill: none; }
 
   /* ================= PAPER: the fan deck ================= */
   .pf { position: relative; height: 248px; }
-  .pf-fan { position: absolute; left: 46px; bottom: 26px; width: 0; height: 0; }
+  .pf.shut { height: 196px; }   /* the banded fan stands lower than the open one reaches */
+  /* The rivet stands far enough in that the stocks a pick swings to the left stay under the heading. */
+  @container rw (max-width: 440px) { .pf .pf-fan { left: 62px; } }
+  .pf-fan { position: absolute; left: clamp(46px, 22.7%, 62px); bottom: 26px; width: 0; height: 0; }
   .pf .pf-strip.paper-chip { position: absolute; left: -19px; bottom: -19px; width: 38px; height: 204px; display: block; padding: 0;
     border: 1.5px solid var(--ink) !important; border-radius: 5px 5px 19px 19px; overflow: hidden; box-shadow: none;
     transform-origin: 19px calc(100% - 19px); transform: rotate(var(--a));
@@ -17974,7 +18025,7 @@
   .pf-rv-i { fill: #e3c47e; stroke: #2b2722; stroke-width: 1.2; }
   .pf-rv-h { fill: #2b2722; }
   .pf-arm { position: absolute; left: -19px; bottom: -19px; width: 38px; height: 204px; z-index: 25; transform-origin: 19px calc(100% - 19px); transform: rotate(var(--a)); pointer-events: none; }
-  .pf-band { position: absolute; left: 50%; top: 62px; width: 96px; margin-left: -48px; padding: 6px 4px 7px; display: flex; flex-direction: column; gap: 2px; text-align: center;
+  .pf-band { position: absolute; left: 50%; top: 62px; width: 128px; margin-left: -64px; padding: 6px 4px 7px; display: flex; flex-direction: column; gap: 2px; text-align: center;
     background: var(--ow2); border: 1.6px solid var(--ink); }
   .pf-band b { font-family: var(--hand); font-size: 16px; line-height: 1; color: var(--ink); }
   .pf-band i { font-style: normal; font-family: var(--type); font-size: 8.5px; letter-spacing: .04em; color: var(--ink-soft); }
@@ -17997,6 +18048,8 @@
   .sp-ridge { fill: none; stroke: var(--ink); stroke-width: 3.2; stroke-linecap: round; opacity: .07; }
   .sp-ring-o { fill: none; stroke: var(--ink); stroke-width: 2.8; }
   .sp-ring { fill: none; stroke: #cfc8ba; stroke-width: 1.2; }
+  .rw .sp-ch:focus-visible { outline: none; }
+  .sp-ch:focus-visible .sp-nm { outline: 1.5px dashed var(--ink); outline-offset: 3px; }
   /* one charm: its bead when strung, its ring and the charm in one box, the name under them */
   .sp-ch { position: absolute; width: calc(44 / 273 * 100%); display: flex; flex-direction: column; align-items: center; }
   .sp-ch-art { display: block; width: 100%; height: auto; overflow: visible; }
@@ -18007,7 +18060,6 @@
   body[data-text-size="large"] .sp-nm { font-size: clamp(8.5px, calc(3.3cqw + 2px), 11px); }
   /* what you wear is the one on a bead; its name goes bold ink, never red */
   .sp-ch.worn .sp-nm { color: var(--ink); font-weight: 700; }
-  .sp-ch.owed .sp-nm { opacity: .8; }
   /* owed: traced in pencil, as every owed thing on the page is */
   .sp-trace { filter: url(#pencilLine); opacity: .62; }
   .sp-sw { transform-box: view-box; }
@@ -18027,6 +18079,9 @@
   .cs { position: relative; }
   .cs-wrap { position: relative; max-width: 272px; }
   .cs-tape { display: block; width: 100%; height: auto; overflow: visible; }
+  /* Sealed, the tape is wrapped right round the cassette: cut at its edges, where it turns under. */
+  .cs.shut .cs-wrap { overflow: clip; }
+  .cs.shut .cs-wrap::after { content: ""; position: absolute; z-index: 8; left: 0; right: 0; top: 8%; bottom: 8%; border: solid var(--ink); border-width: 0 2px; pointer-events: none; }
   /* a cassette is an object, not ink: its plastic, label and window keep their colours at night,
      the way the start-button finishes do, and only the outline follows the page's ink */
   .cs-shell { fill: #8a3b2f; stroke: var(--ink); stroke-width: 2; }
@@ -18056,27 +18111,38 @@
     background-image: repeating-linear-gradient(-45deg, transparent 0 7px, rgba(168, 50, 46, .13) 7px 9px); }
   :root[data-theme="dark"] .cs-seal { background-color: #cdbd86; }
   .cs-seal b { font-family: var(--type); font-weight: 700; font-size: 12px; letter-spacing: .3em; text-transform: uppercase; color: #a8322e; }
+  :root[data-theme="dark"] .cs-seal b { color: #8a211d; }
   .cs-seal i { font-style: normal; font-family: var(--type); font-size: 9.5px; letter-spacing: .08em; color: #5a2a24; }
   /* the J-card: its spine folded down the left, the tracklist on the face */
   .cs-jcard { display: flex; max-width: 272px; margin-top: 12px; background: var(--mpp-card); border: 1.4px solid var(--ink); }
-  .cs-spine { flex: none; width: 21px; display: flex; align-items: center; justify-content: center; background: #8a3b2f; border-right: 1.4px solid var(--ink);
+  @container rw (max-width: 440px) { .cs-wrap, .cs-jcard { max-width: none; } }   /* the whole column, as the objects round them take */
+  .cs-spine { flex: none; width: 21px; display: flex; align-items: center; justify-content: center; background: #8a3b2f;
+    border-left: 1.4px solid var(--ink);   /* the fold, on the right once the spine is turned over */
     writing-mode: vertical-rl; transform: rotate(180deg); font-family: var(--type); font-weight: 700; font-size: 9px; letter-spacing: .22em; text-transform: uppercase; color: #fbf8ef; }
   .cs-jbody { flex: 1; min-width: 0; padding: 7px 10px 8px 10px; }
   .cs-jk { display: block; margin-bottom: 5px; font-family: var(--type); font-size: 9px; letter-spacing: .2em; text-transform: uppercase; color: var(--ink-soft); }
   .cs-jcard ol { margin: 0; padding: 0; list-style: none; font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); line-height: 1.4; color: var(--ink); }
   .cs-jcard li { display: grid; grid-template-columns: 22px minmax(0, 1fr) 16px; align-items: start; gap: 0 2px; padding: 2px 0; }
   .cs-jcard li b { color: var(--oi); }
+  .cs.open .cs-jcard li { display: block; padding: 0; }
+  .rw .cs-track { display: grid; grid-template-columns: 22px minmax(0, 1fr) 16px; gap: 0 2px; align-items: start; width: 100%; padding: 4px 0; text-align: left; }
+  @media (hover: hover) { .cs-track:hover span { text-decoration: underline; } }
   .cs-tick { width: 14px; height: 11px; margin-top: 1px; overflow: visible; }
   .cs-tick path { fill: none; stroke: var(--red-pen); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
   .cs.shut .cs-jcard ol { color: var(--ink-soft); }
   .cs-play { display: inline-flex !important; align-items: center; gap: 9px; margin-top: 12px !important; padding: 7px 15px 6px 12px !important; border: 2px solid var(--ink) !important; border-bottom-width: 5px !important;
     border-radius: 4px; background: var(--mpp-card) !important; font-family: var(--type) !important; font-weight: 700; font-size: calc(11px + var(--text-size-adjust)) !important;
     letter-spacing: .14em; text-transform: uppercase; color: var(--ink) !important; }
+  @media (hover: hover) {
+    .cs-play:hover { background: var(--ink) !important; color: var(--paper) !important; }
+    .cs-play:hover .cs-tri { border-left-color: var(--paper); }
+  }
   .cs-play:active { border-bottom-width: 2px !important; transform: translateY(3px); }
   .cs-tri { width: 0; height: 0; border-left: 11px solid var(--oi); border-top: 7px solid transparent; border-bottom: 7px solid transparent; }
 
   /* ================= START BUTTONS: the haberdasher's card ================= */
   .bc { position: relative; }
+  .rw-button .rw-cap { margin-bottom: 20px; }   /* the stamp's foot clears the card's edge */
   .bc-card { position: relative; padding: 28px 16px 16px; background: var(--mpp-card); border: 1.6px solid var(--ink); border-radius: 6px; }
   /* the hang slot a card of buttons is sold on, punched through so the page shows */
   .bc-card::after { content: ""; position: absolute; top: 9px; left: 50%; width: 40px; height: 11px; margin-left: -20px; border: 1.5px solid var(--ink); border-radius: 6px; background: var(--paper); }
@@ -18086,8 +18152,12 @@
   .bc-hd b { font-family: var(--hand); font-size: calc(26px + var(--text-size-adjust)); line-height: 1; color: var(--ink); }
   .bc-sub { font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); color: var(--ink-soft); }
   .bc-hd .rw-die { margin-left: auto; align-self: center; }
-  .bc-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 6px; }
-  @container rw (max-width: 440px) { .bc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  /* aligned to the start, so the worn cell's gingham hugs its own button and not its tallest neighbour */
+  .bc-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 6px; align-items: start; }
+  @container rw (max-width: 440px) {
+    .bc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .bc-sub { align-self: center; }
+  }
   .bc-cell { position: relative; display: flex !important; flex-direction: column; align-items: center; gap: 5px; padding: 6px 0 2px; }
   .bc-sew { display: flex; align-items: center; }
   .bc-x { position: relative; z-index: 3; width: 13px; height: 13px; flex: none; margin: 0 -6px; overflow: visible; }
@@ -18111,7 +18181,9 @@
     background-size: 9px 9px;
     clip-path: polygon(0% 3%, 2.5% 0%, 5% 3%, 7.5% 0%, 10% 3%, 12.5% 0%, 15% 3%, 17.5% 0%, 20% 3%, 22.5% 0%, 25% 3%, 27.5% 0%, 30% 3%, 32.5% 0%, 35% 3%, 37.5% 0%, 40% 3%, 42.5% 0%, 45% 3%, 47.5% 0%, 50% 3%, 52.5% 0%, 55% 3%, 57.5% 0%, 60% 3%, 62.5% 0%, 65% 3%, 67.5% 0%, 70% 3%, 72.5% 0%, 75% 3%, 77.5% 0%, 80% 3%, 82.5% 0%, 85% 3%, 87.5% 0%, 90% 3%, 92.5% 0%, 95% 3%, 97.5% 0%, 100% 3%,
       100% 97%, 97.5% 100%, 95% 97%, 92.5% 100%, 90% 97%, 87.5% 100%, 85% 97%, 82.5% 100%, 80% 97%, 77.5% 100%, 75% 97%, 72.5% 100%, 70% 97%, 67.5% 100%, 65% 97%, 62.5% 100%, 60% 97%, 57.5% 100%, 55% 97%, 52.5% 100%, 50% 97%, 47.5% 100%, 45% 97%, 42.5% 100%, 40% 97%, 37.5% 100%, 35% 97%, 32.5% 100%, 30% 97%, 27.5% 100%, 25% 97%, 22.5% 100%, 20% 97%, 17.5% 100%, 15% 97%, 12.5% 100%, 10% 97%, 7.5% 100%, 5% 97%, 2.5% 100%, 0% 97%); }
-  .bc-cell.worn .bc-nm { padding: 0 6px; font-weight: 700; background: var(--mpp-card); border: 1px solid color-mix(in srgb, var(--ink) 45%, transparent); border-radius: 2px; }
+  .bc-cell.worn .bc-nm { padding: 0 6px; font-weight: 700; background: var(--mpp-card); border: 1px solid color-mix(in srgb, var(--ink) 45%, transparent); border-radius: 2px;
+    position: relative; z-index: 1; }
+  .bc-cell.worn .bc-note { margin-top: -6px; padding: 3px 8px 2px; background: var(--mpp-card); border: 1px solid color-mix(in srgb, var(--ink) 45%, transparent); border-top: 0; border-radius: 0 0 2px 2px; }
   .bc-note { margin-top: -3px; font-family: var(--hand); font-weight: 600; font-size: 15px; line-height: 1; color: var(--ink-soft); }
   .bc-cell.empty .bc-nm { color: var(--ink-soft); }
   .bc-ghost { width: 96px; height: 26px; border: 1.3px dashed color-mix(in srgb, var(--ink) 35%, transparent); border-radius: 8px; margin: 0 4px; }
@@ -18121,6 +18193,15 @@
     radial-gradient(circle at 3px 10px, color-mix(in srgb, var(--ink) 45%, transparent) 1.2px, transparent 1.6px),
     radial-gradient(circle at 10px 10px, color-mix(in srgb, var(--ink) 45%, transparent) 1.2px, transparent 1.6px); }
   .bc-owe { margin-top: 12px; text-align: center; }
+  /* Narrow, seven blanks at a button's own size were most of a phone screen of nothing, so what is
+     owed is drawn smaller than what is owned until it arrives. */
+  @container rw (max-width: 440px) {
+    .bc-grid:has(> .empty) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .bc-grid:has(> .empty) > :first-child { grid-column: span 2; justify-self: start; width: 150px; }
+    .bc-cell.empty { justify-content: center; }
+    .bc-cell.empty .bc-sew { width: 100%; justify-content: center; }
+    .bc-cell.empty .bc-ghost { flex: 0 1 62px; width: auto; }
+  }
   /* Snow day's December switch (decemberRow in js/rewardboard.js): sewn on below the finishes,
      ruled off from them because it is not one of them. Off, it is the empty thread holes. */
   .bc-card .bc-cell.bc-december { flex-direction: row !important; flex-wrap: wrap; justify-content: center; gap: 6px 16px !important;
@@ -18130,12 +18211,23 @@
   .bc-dec-tx span { font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); color: var(--ink); }
   .bc-dec-tx i { font-family: var(--hand); font-weight: 600; font-style: normal; font-size: 15px; line-height: 1; color: var(--ink-soft); }
   .bc-december:not(.on) .bc-dec-tx :is(b, span) { color: var(--ink-soft); }
+  @container rw (max-width: 440px) { .bc-dec-tx { align-items: center; text-align: center; } }   /* wrapped under its button */
   .bc-refill { position: relative; margin: -1px 22px 0; padding: 12px 12px 14px; background: color-mix(in srgb, var(--o) 9%, var(--mpp-card));
     border: 1.5px solid var(--ink); border-top: 1.5px dashed var(--ink); border-radius: 0 0 6px 6px; }
   .bc-refill-hd { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; }
   .bc-refill-hd b { font-family: var(--hand); font-size: 21px; line-height: 1; }
   .bc-refill-hd span { font-family: var(--type); font-size: 10px; color: var(--ink-soft); }
   .bc-refill-hd button { margin-left: auto !important; font-family: var(--type) !important; font-size: 10px !important; text-decoration: underline; color: var(--ink-soft) !important; }
+  .set-picker { scroll-margin-bottom: 72px; }   /* an opened tray stops above the corner buttons */
+  @container rw (max-width: 440px) {
+    .bc-refill { margin-inline: 8px; padding-inline: 8px; }
+    .bc-refill-hd span { display: none; }
+    .bc-refill-hd :is(b, button) { white-space: nowrap; }
+  }
+  @container rw (max-width: 300px) {
+    .bc-grid .bc-btn { width: 96px; }
+    .bc-grid .bc-btn .play-cta { transform: scale(.45) rotate(-.6deg); }
+  }
 
   /* ================= WORDS: the button, sketched =================
      Each set of words is the start button roughed out in charcoal (js/ctasketch.js, filters
@@ -18146,10 +18238,12 @@
   .ls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 2px; margin: -2px -8px 0; }
   .rw-words .rw-cap > .rw-die { align-self: center; margin: 0 10px 0 0; }
   /* narrow, the matchbox would squeeze the name onto two lines: it drops under the subtitle
-     instead, the margin taking up the rest of its row so it wraps rather than shrinks */
+     instead, on the right as the other two are, the margin taking up the rest of its row so it
+     wraps rather than shrinks */
   @container rw (max-width: 440px) {
     .rw-words .rw-cap { flex-wrap: wrap; }
-    .rw-words .rw-cap > .rw-die { order: 5; margin: 6px calc(100% - 85px * var(--mbz)) 0 0; }
+    .rw-words .rw-cap > .rw-die { order: 5; margin: 6px 0 0 calc(100% - 85px * var(--mbz)); }
+    .rw-words .rw-cap > .rw-die.on { margin-left: calc(100% - 108px * var(--mbz)); }
   }
   .ls-pick { display: block; color: var(--ink) !important; transform: rotate(var(--r, -.6deg)); transition: transform .15s; }
   .ls-sk { display: block; overflow: visible; }
@@ -18166,6 +18260,7 @@
   @media (hover: hover) { .ls-pick:not(.worn):hover .ls-sk { opacity: .82; } }
   @media (hover: hover) { .ls-pick:not(.worn):not(.owed):hover { transform: rotate(var(--r, -.6deg)) translateY(-2px); } }
   .ls-pick.owed .ls-sk { opacity: .2; }
+  @container rw (max-width: 440px) { .ls-pick.owed .ls-sk { zoom: .6; } }   /* owed, so drawn small: see the button card's blanks */
   .ls-real { display: block; padding: 6px 6px 9px; }
   .ls-real .cta-prev { width: auto; height: auto; }
   .ls-real .cta-prev .play-cta { position: relative; top: auto; left: auto; min-width: 0; transform: rotate(-.6deg); zoom: .66; }
@@ -18182,18 +18277,23 @@
   .ss-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 98px; }
   .ss-cut { width: 58px; height: 58px; flex: none; filter: url(#rwKiss); transform: rotate(var(--r)); }
   .ss-cut svg { width: 100%; height: 100%; display: block; }
-  .ss-hint { font-family: var(--hand); font-weight: 600; font-size: calc(14.5px + var(--text-size-adjust)); line-height: 1.02; color: var(--oi); text-align: center; }
+  .ss-hint { font-family: var(--hand); font-weight: 600; font-size: calc(14.5px + var(--text-size-adjust)); line-height: 1.02; color: var(--oi); text-align: center; text-wrap: balance; }
+  .ss-sheet + .rw-door { margin-top: 12px; }   /* the cassette and its button's gap */
   .ss-glass { position: absolute; inset: 0; z-index: 4; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 12px;
-    background: color-mix(in srgb, #fbf8ef 68%, transparent); border-radius: 11px;
+    background: color-mix(in srgb, #fbf8ef 42%, transparent); border-radius: 11px;
     background-image: linear-gradient(135deg, transparent 0 calc(100% - 46px), color-mix(in srgb, var(--ink) 18%, transparent) calc(100% - 46px) calc(100% - 45px), var(--paper) calc(100% - 45px)); }
-  :root[data-theme="dark"] .ss-glass { background-color: color-mix(in srgb, var(--paper) 72%, transparent); }
+  :root[data-theme="dark"] .ss-glass { background-color: color-mix(in srgb, var(--paper) 45%, transparent); }
   .ss-glass span { font-family: var(--type); font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); background: var(--mpp-card); padding: 2px 8px; border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); }
+  /* Locked there are no hint lines to leave room for, so the four shapes stand in one row, and the
+     glassine is thin enough to see what it is keeping. */
+  .ss.shut .ss-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 4px; }
+  .ss.shut .ss-cell { min-height: 0; padding: 8px 0 44px; }
   .ss.open .ss-glass { display: none; }
   .ss.open .ss-glass span { display: none; }
 
   /* ================= SECRET HINTS: the diary ================= */
   .dy { position: relative; }
-  .dy-book { position: relative; width: 196px; height: 150px; margin: 4px 0 18px 2px; }
+  .dy-book { position: relative; width: 196px; height: 150px; margin: 4px 0 18px; }
   .dy-pages { position: absolute; left: 10px; right: -7px; top: 6px; bottom: -7px; border: 1.5px solid var(--ink); border-radius: 3px 9px 9px 3px; background: #f3ecdb;
     background-image: repeating-linear-gradient(90deg, transparent 0 2px, rgba(43, 39, 34, .14) 2px 3px); }
   :root[data-theme="dark"] .dy-pages { background-color: #b9ae96; }
@@ -18205,7 +18305,9 @@
   /* Shut, the clasp's catch sits on the cover's right third, and the centred title ran its last
      "s" into the brass. The words centre on the cover the catch leaves free. */
   .dy.shut .dy-cover { padding-right: 30px; }
-  .dy-title { font-family: var(--hand); font-weight: 700; font-size: 34px; line-height: 1; color: #eebccb; }
+  /* Caveat leans, so its ink sits right of its box's middle; the padding on this, .tc-title and
+     .tf-sig-nm hands that lean back, measured off the ink. */
+  .dy-title { padding-right: .22em; font-family: var(--hand); font-weight: 700; font-size: 34px; line-height: 1; color: #eebccb; }
   .dy-sub { font-family: var(--type); font-size: 9px; letter-spacing: .26em; text-transform: uppercase; color: #eebccb; opacity: .85; }
   .dy-clasp { position: absolute; right: -40px; top: 40px; width: 96px; height: 80px; overflow: visible; }
   .dy-clasp.open { top: 30px; right: -74px; width: 124px; height: 160px; }
@@ -18228,26 +18330,27 @@
 
   /* ================= TITLES: the card file ================= */
   .tt-foot { display: flex; flex-direction: column; align-items: center; gap: 7px; margin-top: 18px; }
+  /* the action's own height, held whether or not this card has one, so the page keeps still as you browse */
+  .tt-act-at { display: flex; align-items: center; min-height: calc(36px + var(--text-size-adjust)); }
   .tt-act { font-family: var(--type) !important; font-size: calc(11px + var(--text-size-adjust)) !important; letter-spacing: .14em; text-transform: uppercase; }
   .tt-act.wear { padding: 8px 18px !important; border: 2px solid var(--ink) !important; border-radius: 4px; background: var(--paper) !important; font-weight: 700; color: var(--ink) !important; }
   @media (hover: hover) { .tt-act.wear:hover { background: var(--ink) !important; color: var(--paper) !important; } }
-  .tt-act.worn { font-weight: 700; color: var(--red-pen); }
   .tt-act.lock { color: var(--ink-soft); letter-spacing: .08em; text-transform: none; }
   .tt-reset { font-family: var(--type) !important; font-size: 10px !important; color: var(--ink-soft) !important; text-decoration: underline; }
-  .tt-reset.muted { text-decoration: none; }
   .rw-mk { display: block; width: 100%; height: 100%; }
   .rw-mk svg { width: 100%; height: 100%; display: block; overflow: visible; }
   .rw-mk .ink, .rw-mk .ink-fill { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
   .tc-kick { font-family: var(--type); font-size: 9.5px; letter-spacing: .22em; text-transform: uppercase; color: var(--tc-acc); }
-  .tc-title { margin: 4px 0 3px; font-family: var(--hand); font-weight: 700; font-size: calc(35px + var(--text-size-adjust)); line-height: 1; color: var(--type-ink); }
+  .tc-title { margin: 4px 0 3px; padding-right: .21em; font-family: var(--hand); font-weight: 700; font-size: calc(35px + var(--text-size-adjust)); line-height: 1; color: var(--type-ink); }
   .tc-desc { font-family: var(--type); font-style: italic; font-size: 11px; color: color-mix(in srgb, var(--type-ink) 65%, transparent); }
 
   /* the signature line: the worn title written over a rule, your level under it */
   .tf-sig { display: flex; flex-direction: column; align-items: center; max-width: 380px; margin: 0 auto 16px; }
   .tf-sig-k { font-family: var(--type); font-size: 9px; letter-spacing: .2em; text-transform: uppercase; color: var(--ink-soft); }
-  .tf-sig-nm { align-self: stretch; padding: 0 8px 1px; text-align: center; font-family: var(--hand); font-weight: 700; font-size: calc(27px + var(--text-size-adjust)); line-height: 1.15;
+  .tf-sig-nm { align-self: stretch; padding: 0 calc(8px + .21em) 1px 8px; text-align: center; font-family: var(--hand); font-weight: 700; font-size: calc(27px + var(--text-size-adjust)); line-height: 1.15;
     color: var(--ink); border-bottom: 1.4px solid var(--ink); }
   .tf-sig-cap { margin-top: 4px; font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: .06em; color: var(--ink-soft); text-align: center; }
+  .tf-sig.none { max-width: none; }
   .tf-sig.none .tf-sig-cap { font-size: calc(12px + var(--text-size-adjust)); }
   .tf-file { position: relative; max-width: 600px; margin: 0 auto; padding-top: 52px; }
   /* the dividers are cards the width of the title cards, so their tabs sit within the card's own
@@ -18260,13 +18363,14 @@
   /* locked: no stock at all, so a prize rank can never shout louder than the one you hold */
   .tf-tab:not(.on) { background: color-mix(in srgb, var(--paper) 70%, transparent) !important; box-shadow: none; border-style: dashed !important;
     border-color: color-mix(in srgb, var(--ink) 55%, transparent) !important; --tf-ink: var(--ink); --tf-sub: var(--ink-soft); }
-  .tf-tab:not(.on) .tf-tab-tx, .tf-tab:not(.on) .tf-tag { opacity: .78; }
-  /* the open tab is the top of its card, one piece with it: the tab drops its bottom edge and a
-     strip of its own stock runs down over the card's top border */
-  .tf-tab.here { top: 0; z-index: 3; height: 60px; background: var(--stock) !important; border-bottom: 0 !important; border-style: solid !important; border-color: var(--ink) !important; }
+  .tf-tab:not(.on, .here) .tf-tab-tx b { opacity: .78; }
+  /* the open tab is the top of its card, one piece with it: the tab stops where the card starts,
+     drops its bottom edge, and a strip of its own stock covers the card's top border and no more,
+     so the tab's sides run into the card's own edge */
+  .tf-tab.here { top: 0; z-index: 3; height: 52px; background: var(--stock) !important; border-bottom: 0 !important; border-style: solid !important; border-color: var(--ink) !important; }
   .tf-tab.tier3.here { border-color: #c8951f !important; }
-  .tf-tab.here::after { content: ""; position: absolute; left: 0; right: 0; bottom: -8px; height: 9px; background: var(--stock); }
-  .tf-tab.here:not(.on) .tf-tab-tx, .tf-tab.here:not(.on) .tf-tag { opacity: .85; }
+  .tf-tab.here::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 2px; background: var(--stock); }
+  .tf-tab:is(.tier1, .tier2).here::after { height: 5px; }   /* past the deckle, and the gilt */
   .tf-tab.here:not(.on) { --tf-ink: initial; --tf-sub: initial; }
   .tf-tab.tier3.here:not(.on) { --tf-ink: #e8c46a; --tf-sub: #bfa264; }
   .tf-tab:not(.here):hover { top: 4px; }
@@ -18291,16 +18395,18 @@
     gap: 2px; padding: 24px 26px 42px; text-align: center; background: var(--stock); border: 1.5px solid var(--ink); border-radius: 5px;
     box-shadow: inset 0 0 0 6px var(--stock), inset 0 0 0 7px color-mix(in srgb, var(--tc-acc) 40%, transparent); }
   :root[data-theme="dark"] .tf-card { --type-ink: var(--tf-ink, #ece5d6); }
+  .tf-card.tier0 { border-top-left-radius: 0; }   /* under the first tab, and the last */
   .tf-card.tier1 { background: transparent; border: 0; box-shadow: none; isolation: isolate; }
   .tf-card.tier1::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--stock); border: 1.5px solid var(--ink); filter: url(#rwDeckle); }
-  .tf-card.tier2 { --tc-acc: #a77a1e; border: 4px solid #c8951f; outline: 1.4px solid var(--ink); box-shadow: inset 0 0 0 5px var(--stock), inset 0 0 0 6px #c8951f; }
-  .tf-card.tier3 { --tc-acc: #e8c46a; border-color: #c8951f; }
+  .tf-card.tier2 { --tc-acc: #8f6500; border: 4px solid #c8951f; outline: 1.4px solid var(--ink); box-shadow: inset 0 0 0 5px var(--stock), inset 0 0 0 6px #c8951f; }
+  :root[data-theme="dark"] .tf-card.tier2 { --tc-acc: #dcab42; }
+  .tf-card.tier3 { --tc-acc: #e8c46a; border-color: #c8951f; border-top-right-radius: 0; }
   .tf-card .tc-title { font-size: calc(33px + var(--text-size-adjust)); }
   .tf-corner { position: absolute; top: 12px; right: 14px; width: 22px; height: 22px; color: var(--tc-acc); }
-  .tf-card.lk > * { opacity: .45; }
-  .tf-card.lk .tc-title { opacity: .32; }
-  /* what it would take to open it is the one line on a locked card there to be read */
-  .tf-card.lk .tc-kick { opacity: 1; }
+  /* a step back from a title you own, and still there to be browsed: no title is a secret */
+  .tf-card.lk > * { opacity: .8; }
+  .tf-card.lk .tc-title { opacity: .62; }
+  .tf-card.lk :is(.tc-kick, .tc-desc) { opacity: 1; }
   /* the worn card's drawing pin: an object, so its colours hold at night */
   .tf-pin { position: absolute; z-index: 4; width: 20px; height: 24px; transform: rotate(-12deg); pointer-events: none; }
   .tf-card > .tf-pin { top: -10px; right: 52px; opacity: 1; }
@@ -18319,20 +18425,28 @@
   .tf-hold::before { left: -1px; } .tf-hold::after { right: -1px; }
   .tf-lab { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 3px 6px; background: #fbf8ef; border: 1px solid #8a6d32;
     font-family: var(--hand); font-size: calc(14px + var(--text-size-adjust)); line-height: 1.05; color: #6b6357; text-align: center; overflow-wrap: anywhere; }
+  /* lamplit paper, or the empty labels outshine the title that is worn */
+  :root[data-theme="dark"] .tf-lab { background: #dcd3bd; }
+  :root[data-theme="dark"] .tf-hold:not(.here) .tf-lab { color: #554e43; }
   .tf-hold.here { border-color: var(--ink) !important; transform: translateY(-3px); box-shadow: 0 3px 0 var(--ink); }
   .tf-hold.here .tf-lab { font-weight: 700; color: #2b2722; }
   @media (hover: hover) { .tf-hold:not(.here):hover { transform: translateY(-2px); } }
   .tf-hold > .tf-pin { top: -9px; right: -6px; width: 14px; height: 17px; }
   .rw-title .tt-foot { margin-top: 20px; }
   @container rw (max-width: 440px) {
-    .tf-tab-tx b { display: none; } .tf-tab-tx i { font-size: 11px; padding-top: 7px; }
-    .tf-tab:not(.on) .tf-tab-tx { display: none; }   /* too narrow for "at 11": the stamp carries the level */
+    /* no width beside the stamp, so the rank's name goes under it, in place of the numeral */
+    .tf-tab { flex-direction: column; align-items: center; gap: 0; padding: 4px 2px 0 !important; }
+    .tf-tag { width: 21px; height: 21px; }
+    .tf-tag.wide { width: 38px !important; height: 19px !important; margin: 1px 0; }
+    .tf-tab-tx { padding-top: 0; } .tf-tab-tx i { display: none; } .tf-tab-tx b { font-size: 14.5px; line-height: 1; }
+    /* the pin stands in the gap between two tabs, clear of both names */
+    .tf-card > .tf-pin { right: calc(24.8% - 10px); }
+    .tf-card.tier2 > .tf-pin, .tf-card.tier3 > .tf-pin { left: calc(24.8% - 10px); }
     .tf-box { gap: 5px; padding-inline: 8px; } .tf-lab { padding: 3px 3px; font-size: calc(12.5px + var(--text-size-adjust)); }
   }
   @container rw (max-width: 300px) {
-    /* the tab is 57px here, so its stamp and numeral close up, or III and IV run out of its side */
-    .tf-tab { gap: 2px; padding-inline: 4px !important; } .tf-tab-tx i { font-size: 9px; letter-spacing: 0; }
-    .tf-tag.wide { width: 30px !important; height: 15px !important; margin-top: 7px; }
+    .tf-tab-tx b { font-size: 12.5px; }
+    .tf-card .tc-kick { letter-spacing: .1em; }
     .tf-box { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
     .tf-hold { max-width: none; }
   }
@@ -18972,8 +19086,10 @@
   :root[data-theme="dark"] body[data-contrast="high"] .mastery-page { --mpp-gold: #ffd070; }
   body[data-contrast="high"] .mpp-inked { color: color-mix(in srgb, var(--mpp-ink) 62%, #000); }
   :root[data-theme="dark"] body[data-contrast="high"] .mpp-inked { color: color-mix(in srgb, var(--mpp-ink) 40%, #fff); }
-  body[data-contrast="high"] .msc.maxed .msc-blurb { color: #110c09; }
-  body[data-contrast="high"] .msc.maxed .msc-s.on { color: #fff; }
+  body[data-contrast="high"] .mpp.unissued .mpp-no { opacity: 1; }
+  :root:not([data-theme="dark"]) body[data-contrast="high"] .msc.maxed .msc-blurb { color: #110c09; }
+  :root:not([data-theme="dark"]) body[data-contrast="high"] .msc.maxed .msc-s.on { color: #fff; }
+  :root[data-theme="dark"] body[data-contrast="high"] .msc.maxed .msc-s.on { color: #14100b; }
   :root:not([data-theme="dark"]) body[data-contrast="high"] .msc:not(.maxed) .msc-s.on { background: color-mix(in srgb, var(--t) 72%, #000); }
   body[data-contrast="high"] .msc:not(.maxed) .msc-name { color: var(--ink); }
   body[data-contrast="high"] .dy-sub { opacity: 1; color: #ffe3ec; }
@@ -18989,7 +19105,7 @@
   :root[data-theme="dark"] body[data-contrast="high"] :is(.chall-mark-dark, .chall-detail-stamp.is-dark, .chall-detail-dark, .chall-meta-dark,
     .chall-meta-stamp, .chall-peek-toggle, .chall-meta-in > .chall-swap-d, .chall-mods > .chall-swap-d,
     :is(.chall-rule, .chall-goal, .chall-aside-note) > .chall-swap-d, .chall-detail.is-peeking .chall-sec .chall-eyebrow) { color: #e2d0ff; }
-  body[data-contrast="high"] :is(.tf-tab .tf-tab-tx, .tf-tab .tf-tag, .sp-ch.owed .sp-nm, .keep-num, .quit-btn, .rl-foot, .rl-pool, .rl-note, .pen-label, .chall-margin-said, .fm-tab small, .bg-nash-pass) { opacity: 1; }
+  body[data-contrast="high"] :is(.tf-tab:not(.on) .tf-tab-tx b, .keep-num, .quit-btn, .rl-foot, .rl-pool, .rl-note, .pen-label, .chall-margin-said, .fm-tab small, .bg-nash-pass) { opacity: 1; }
   body[data-contrast="high"] .pol-lip-sub { color: #35302a; }
   body[data-contrast="high"] .bg-scrap-cut { opacity: 0.85; }
   body[data-contrast="high"] .bg-scrap.is-best .bg-scrap-count { color: #5c4500; }
@@ -20623,20 +20739,21 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   .feedback-advance .countdown-skip, .feedback-advance .countdown-hold { margin: 0; }
   .feedback-advance .countdown-acts { gap: 12px; }
 
-  /* The passport folds to four stamps a row with the capstone on its own, and the stamp cards
-     to one column. */
+  /* The passport folds to four stamps a row with the capstone on its own. */
   .mpp { padding: 14px 12px 10px; }
+  .mpp.complete { padding-inline: 17px; }   /* clear of the gold frame */
   .mpp-head { flex-direction: column; align-items: stretch; }
   .mpp-ink { width: auto; }
   /* 8px between columns: at 2px a label as wide as its column ("Sheet music tape", "The
      Chairman") ran straight into the next one and read as one string. */
   .mpp-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px 8px; }
+  .mpp-slot { padding-top: calc(12px + var(--text-size-adjust)); }   /* room for the number over its stamp */
+  .mpp-void { top: 41%; transform: translate(-50%, -50%) rotate(-4deg); }
   .mpp-ct { text-wrap: balance; }
   .mpp-slot.cap { grid-column: span 4; }
   .mpp-stamp { width: min(100%, 84px); height: auto; aspect-ratio: 1; }
-  .mpp-slot.cap .mpp-stamp { width: 180px; height: 90px; aspect-ratio: auto; }
-  .mpp-slot.cap .mpp-no { left: calc(50% - 90px - 14px); }
-  .msc-grid { grid-template-columns: minmax(0, 1fr); }
+  .mpp-slot.cap .mpp-stamp { width: min(270px, 100%); height: auto; aspect-ratio: 2; }
+  .mpp-slot.cap .mpp-no { left: max(0px, calc(50% - 141px)); }
 
   .settings-card, .song-card, .firstrun-card {
     --rule-x: 17px; padding: 18px 14px 22px 30px;
@@ -20662,6 +20779,13 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   .fr-era-dot { width: 11px; height: 11px; }
 }
 
+/* Four a row put "Certified" into "Button" on the narrowest phones; three makes twelve stamps four
+   full rows, big enough to read. */
+@media (max-width: 349px) {
+  .mpp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .mpp-slot.cap { grid-column: span 3; }
+}
+
 /* A finger has no hover, but a phone leaves :hover on whatever was tapped last until something
    else is. A control that is still on the page after its own tap (a tab, a tick, a fold, a pin) was
    left looking pointed at, or showing the wrong mark: a track just pinned drew the unpin. So a
@@ -20669,6 +20793,9 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
 /* Keep the drawn marks small while their touch area is comfortable. */
 @media (pointer: coarse) {
   .btn-link, .countdown-skip, .countdown-hold, .tt-reset, .bc-refill-hd button { min-height: 44px; padding-block: 10px; }
+  .rw :is(.rw-door, .cs-play, .tt-act.wear, .cs-track) { min-height: 44px; }
+  .rw .cs-track { align-items: center; }
+  .tt-act-at { min-height: 44px; }
   .rw-die { min-height: 44px; }   /* the matchbox stays its own size, centred in the taller hit */
   /* iOS zooms the whole page in on any form control set under 16px the moment it takes focus,
      and leaves it zoomed after the picker closes. The calendar's timeframe (12px) and the

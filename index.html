@@ -262,8 +262,9 @@ if (location.pathname.endsWith('/index.html')) {
        a hairline ring a few pixels outside the shape, and a ghost of the shape on the backing.
        rwDeckle tears the edge of the rank II title card. -->
   <filter id="rwKiss" x="-25%" y="-25%" width="150%" height="150%">
-    <feMorphology in="SourceAlpha" operator="dilate" radius="4.2" result="o"/>
-    <feMorphology in="SourceAlpha" operator="dilate" radius="3" result="i"/>
+    <feMorphology in="SourceAlpha" operator="dilate" radius="7" result="f"/>
+    <feMorphology in="f" operator="erode" radius="2.8" result="o"/>
+    <feMorphology in="o" operator="erode" radius="1.2" result="i"/>
     <feComposite in="o" in2="i" operator="out" result="ring"/>
     <feFlood flood-color="#7d7466" result="c"/><feComposite in="c" in2="ring" operator="in" result="cut"/>
     <feFlood flood-color="#7d7466" flood-opacity="0.12" result="c2"/><feComposite in="c2" in2="SourceAlpha" operator="in" result="ghost"/>
@@ -3521,7 +3522,7 @@ if (location.pathname.endsWith('/index.html')) {
     <div class="stats-nav">
       <span class="title-group">
         <span class="page-mark mark-mastery" aria-hidden="true"><svg viewBox="0 0 36 24"><use href="#mark-mastery"/></svg></span>
-        <span class="stats-title">Mastery</span>
+        <span class="stats-title" role="heading" aria-level="2">Mastery</span>
       </span>
       <button id="masteryBackBtn" class="btn-link"><svg class="back-arrow" viewBox="0 0 20 10" aria-hidden="true"><use href="#back-arrow"/></svg><span class="ctl-lab">back</span></button>
     </div>
