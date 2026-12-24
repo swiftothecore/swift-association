@@ -93,10 +93,18 @@ if (location.pathname.endsWith('/index.html')) {
 <!-- The desk's wood is a background image, and a background is only asked for once the page's
      style is first worked out, which the hold above pushes later still. Ask for it now, the
      one each screen will wear (the media queries are the body rules in styles.css), so the
-     grain is in hand for the first paint instead of arriving on a flat tan desk after it. -->
-<link rel="preload" href="textures/oak-figure.svg" as="image" type="image/svg+xml" media="(min-width: 701px) and (not (pointer: coarse))" />
-<link rel="preload" href="textures/oak-tablet.webp" as="image" type="image/webp" media="(min-width: 701px) and (pointer: coarse)" />
-<link rel="preload" href="textures/oak-phone.webp" as="image" type="image/webp" media="(max-width: 700px)" />
+     grain is in hand for the first paint instead of arriving on a flat tan desk after it. Asked for by script and
+     not by three links with a media query each: Chrome reads those before it has taken in the viewport tag,
+     as a page 980px wide, and every Android phone fetched the tablet's wood as well as its own. -->
+<script>
+(function () {
+  var w = innerWidth === 980 && screen.width < 980 ? screen.width : innerWidth;
+  var link = document.createElement("link");
+  link.rel = "preload"; link.as = "image";
+  link.href = "textures/" + (w <= 700 ? "oak-phone.webp" : matchMedia("(pointer: coarse)").matches ? "oak-tablet.webp" : "oak-figure.svg");
+  document.head.appendChild(link);
+})();
+</script>
   <link rel="stylesheet" href="ink.css" />
   <link rel="stylesheet" href="styles.css?v=85" />
 <!-- Umami visitor counts: cookieless, no personal data. data-domains keeps local previews out of
