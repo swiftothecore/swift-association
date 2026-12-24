@@ -4363,6 +4363,10 @@
     display: block; position: relative; width: 100%; height: auto; aspect-ratio: 1 / 1;
     border: 1px solid #cfc6b0; border-radius: 1px; overflow: hidden; background: #0c0a07;
   }
+  /* A full wall is twelve thousand shapes, and most of it is below the fold of the drawer. The frame's
+     size is its own and it already clips, so a print nobody has scrolled to is not styled or drawn.
+     On the picture and never the cell, whose peg and corners stick out of it (see .keep-cell). */
+  .keep-wall .pol-art { content-visibility: auto; }
   .polaroid-keep .pol-art svg { display: block; width: 100%; height: 100%; }
   /* The develop, as old integral film did it rather than the modern black-to-clear: a flat
      grey-green murk (.pol-murk) thins away while the picture under it (.pol-develop) comes
@@ -6599,7 +6603,7 @@
   :root[data-theme="dark"] .bg-timer-track { background: rgba(236,229,214,0.1); }
   .bg-timer-fill {
     height: 100%; width: 100%; border-radius: 6px; background: var(--bead);
-    transition: background 0.3s;
+    transition: background 0.3s; will-change: transform;   /* slid, never narrowed: see paintBonusFill */
   }
   /* Red pen, not --margin, for the same reason as the round clock's .low below. */
   .bg-timer-fill.low { background: var(--red-pen); }
@@ -8413,6 +8417,7 @@
     fill: none; stroke: var(--ink-soft); stroke-width: calc(.4px + var(--lh) * .052);
     stroke-linecap: round; stroke-linejoin: round; opacity: .5;
   }
+  .is-measuring .rl-w { display: none; }   /* fitRuthlessPass */
   .rl-w path { vector-effect: non-scaling-stroke; }
   :root[data-theme="dark"] .rl-w { opacity: .6; }
   /* ...and a lens you have run is written in its pen instead of pencilled. */
@@ -15689,6 +15694,8 @@
        gold to the content box, so pad the box out to stop the right edge slicing the 3. */
     padding: 0.06em 0.2em;
   }
+  /* The foil is repainted, not slid, so on a phone it runs four times and rests where it began. */
+  @media (pointer: coarse) { .card.perfect .final-score .big { animation-iteration-count: 4; } }
   @keyframes foilShift { to { background-position: -240% 0; } }
   /* a soft warm sheen that sweeps across the paper, like light catching the page */
   .shine-sweep { position: absolute; inset: 0; border-radius: 3px; pointer-events: none; z-index: 6; overflow: hidden; container-type: size; }
@@ -19108,6 +19115,8 @@
 
   /* ================= START BUTTONS: the haberdasher's card ================= */
   .bc { position: relative; }
+  /* Six thousand shapes on the card, between them, and a phone shows four buttons at a time. */
+  .bc-cell .play-cta:not([data-startbtn="ivy"]) .cta-fx { content-visibility: auto; }   /* ivy grows out of its button */
   .rw-button .rw-cap { margin-bottom: 20px; }   /* the stamp's foot clears the card's edge */
   .bc-card { position: relative; padding: 28px 16px 16px; background: var(--mpp-card); border: 1.6px solid var(--ink); border-radius: 6px; }
   /* the hang slot a card of buttons is sold on, punched through so the page shows */

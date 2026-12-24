@@ -20,6 +20,7 @@ const ASK_EVERY_MS = 1000;
 // A phone draws every other frame. The flakes drift a pixel or less between frames either way, and
 // a full-screen canvas redrawn at the display's own rate, up to 120 times a second, is what warms
 // a phone left on the front page. The slack keeps a 60Hz frame that lands early from being skipped.
+let viewW = 0, viewH = 0;   // the window as size() last saw it: asking it every frame made the page lay itself out first
 const FRAME_MS = window.matchMedia("(pointer: coarse)").matches ? 30 : 0;
 
 function size() {
@@ -28,10 +29,11 @@ function size() {
   // A phone's toolbar folding away changes the height and nothing else, over and over as the page
   // is scrolled. The canvas grows to the tallest window seen at this width and stays there, held
   // at its own size so the flakes never stretch, instead of being thrown away each time.
-  const w = window.innerWidth, wide = Math.max(1, Math.round(w * dpr));
+  const w = viewW = window.innerWidth, wide = Math.max(1, Math.round(w * dpr));
+  viewH = window.innerHeight;
   const had = parseFloat(canvas.style.height) || 0;
-  if (canvas.width === wide && had >= window.innerHeight) return;
-  const h = canvas.width === wide ? Math.max(window.innerHeight, had) : window.innerHeight;
+  if (canvas.width === wide && had >= viewH) return;
+  const h = canvas.width === wide ? Math.max(viewH, had) : viewH;
   canvas.width = wide;
   canvas.height = Math.max(1, Math.round(h * dpr));
   canvas.style.height = h + "px";
@@ -53,7 +55,7 @@ function frame(ts) {
     askedAt = ts;
     if (!isActive()) { stopSnowfall(); return; }
   }
-  const w = window.innerWidth, h = window.innerHeight;
+  const w = viewW, h = viewH;
   let dt = last ? (ts - last) / 1000 : 0.016;
   last = ts;
   if (dt > 0.05) dt = 0.05;   // clamp big jumps from a throttled/backgrounded tab

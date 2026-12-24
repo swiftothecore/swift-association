@@ -125,11 +125,15 @@ function centredInColumn(el, cs) {
   return (cs.alignSelf === "auto" || cs.alignSelf === "normal" ? ps.alignItems : cs.alignSelf) === "center";
 }
 
-function settle(el) {
+/* Read and write are kept apart. Settled one at a time, every letter moved made the browser work the
+   styles out again before it could answer for the next one, and opening Charms or the Songbook on a
+   phone did that hundreds of times over. No indent changes what another block is measured by, so
+   the whole batch is read first and only then written. */
+function measure(el) {
   // SVG text has no text-indent; its x is the drawing's business.
-  if (el.namespaceURI !== "http://www.w3.org/1999/xhtml" || el.isContentEditable) return;
+  if (el.namespaceURI !== "http://www.w3.org/1999/xhtml" || el.isContentEditable) return null;
   // Nothing in it is nothing to move: spares a style read on every tape, bead and rule on the page.
-  if (!el.firstChild && !("inkEdge" in el.dataset)) return;
+  if (!el.firstChild && !("inkEdge" in el.dataset)) return null;
   const cs = getComputedStyle(el);
   let em = 0;
   const family = FACE.exec(cs.fontFamily)?.[1];
@@ -139,9 +143,14 @@ function settle(el) {
     if (ch) em = inkSidebearing(ch, family, cs.fontWeight, cs.fontStyle !== "normal");
     if (Math.abs(em) * parseFloat(cs.fontSize) < MIN_PX) em = 0;
   }
+  return em;
+}
+function write(el, em) {
   if (em) {
-    el.style.textIndent = `${(-em).toFixed(3)}em`;
-    el.dataset.inkEdge = "";
+    const indent = `${(-em).toFixed(3)}em`;
+    if ("inkEdge" in el.dataset && el.dataset.inkEdge === indent && el.style.textIndent) return;   // already there
+    el.style.textIndent = indent;
+    el.dataset.inkEdge = indent;
   } else if ("inkEdge" in el.dataset) {
     el.style.textIndent = "";
     delete el.dataset.inkEdge;
@@ -150,8 +159,28 @@ function settle(el) {
 
 /* A block and everything in it, now rather than on the next frame, for a caller about to measure it. */
 export function settleInkEdges(el) {
-  settle(el);
-  if (el.firstElementChild) for (const child of el.querySelectorAll(":not(svg *)")) settle(child);
+  settleAll([el]);
+}
+/* A tile the browser is not drawing yet (.ach, content-visibility) has no styles worked out for what is
+   in it, and asking makes it work them out, a tile at a time: two hundred and fifty of them on Charms.
+   They are left until the browser says it is about to draw one (watchInkEdges), where it can say so. */
+const TELLS = typeof document !== "undefined" && "oncontentvisibilityautostatechange" in document.documentElement;
+const SLEEPER = ".ach";
+function settleAll(roots, blocks = []) {
+  const found = new Map(), asleep = new Map();
+  const sleeping = (el) => {
+    const tile = TELLS && el.parentElement?.closest(SLEEPER);
+    if (!tile) return false;
+    if (!asleep.has(tile)) asleep.set(tile, !!tile.firstElementChild && !tile.firstElementChild.checkVisibility({ contentVisibilityAuto: true }));
+    return asleep.get(tile);
+  };
+  const read = (el) => { if (!found.has(el) && !sleeping(el)) found.set(el, measure(el)); };
+  for (const el of roots) {
+    read(el);
+    if (el.firstElementChild) for (const child of el.querySelectorAll(":not(svg *)")) read(child);
+  }
+  for (const el of blocks) read(el);
+  for (const [el, em] of found) if (em !== null) write(el, em);
 }
 
 /* Watches the document for the life of the page. Mutations are gathered and settled once per
@@ -167,14 +196,12 @@ export function watchInkEdges(root = document.body) {
   };
   const flush = () => {
     frame = 0;
-    for (const el of deep) {
-      if (!el.isConnected) continue;
-      settleInkEdges(el);
-    }
+    const blocks = [];
     for (const el of shallow) {
       const block = el.isConnected && blockOf(el);
-      if (block && !deep.has(block)) settle(block);
+      if (block) blocks.push(block);
     }
+    settleAll([...deep].filter((el) => el.isConnected), blocks);
     deep.clear(); shallow.clear();
   };
   const queue = (set, el) => {
@@ -189,5 +216,6 @@ export function watchInkEdges(root = document.body) {
       for (const n of r.addedNodes) queue(deep, n);
     }
   }).observe(root, { childList: true, subtree: true, characterData: true });
+  if (TELLS) root.addEventListener("contentvisibilityautostatechange", (e) => { if (!e.skipped && e.target.matches(SLEEPER)) queue(deep, e.target); });
   queue(deep, root);
 }

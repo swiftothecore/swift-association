@@ -1033,8 +1033,9 @@ function refreshAnswerViewport() {
   const viewport = window.visualViewport;
   // iOS overlays the visual viewport while Android may resize the layout viewport.
   const inset = viewport ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop) : 0;
-  // On the root, so writing it restyles the whole notebook: only when it has moved.
-  if (keyboardInset !== inset + "px") document.documentElement.style.setProperty("--keyboard-inset", keyboardInset = inset + "px");
+  // Only Track by Track's pinned pen reads it, so it goes on that page alone. On the root it was handed
+  // down to every element of the notebook, on each frame a phone's keyboard was sliding.
+  if (screens.bonusplay.classList.contains("active") && keyboardInset !== inset + "px") screens.bonusplay.style.setProperty("--keyboard-inset", keyboardInset = inset + "px");
   resizeSongInput();
   fitAnswerDropdown($("dropdown"), $("songInput"));
   fitAnswerDropdown($("bonusDropdown"), $("bonusInput"));
@@ -1222,14 +1223,16 @@ function makeLeaf(w, h) {
     hue: LEAF_HUES[(Math.random() * LEAF_HUES.length) | 0],
     o: 0.5 + d * 0.4 };
 }
+let leafViewW = 0, leafViewH = 0;   // asked once per size, not once per frame (see js/snowfall.js)
 function sizeLeafCanvas() {
   if (!leafCanvas) return;
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   // Grown to the tallest window seen at this width and never shrunk, as the snow's canvas is.
-  const w = window.innerWidth, had = parseFloat(leafCanvas.style.height) || 0;
+  const w = leafViewW = window.innerWidth, had = parseFloat(leafCanvas.style.height) || 0;
+  leafViewH = window.innerHeight;
   const wide = Math.max(1, Math.round(w * dpr));
-  if (leafCanvas.width === wide && had >= window.innerHeight) return;
-  const h = leafCanvas.width === wide ? Math.max(window.innerHeight, had) : window.innerHeight;
+  if (leafCanvas.width === wide && had >= leafViewH) return;
+  const h = leafCanvas.width === wide ? Math.max(leafViewH, had) : leafViewH;
   leafCanvas.width = wide;
   leafCanvas.height = Math.max(1, Math.round(h * dpr));
   leafCanvas.style.height = h + "px";
@@ -1269,7 +1272,7 @@ function leafFrame(ts) {
     leafAskedAt = ts;
     if (!leavesActive()) { stopLeaves(); return; }
   }
-  const w = window.innerWidth, h = window.innerHeight;
+  const w = leafViewW, h = leafViewH;
   let dt = leafLast ? (ts - leafLast) / 1000 : 0.016;
   leafLast = ts;
   if (dt > 0.05) dt = 0.05;   // clamp big jumps from a throttled/backgrounded tab
@@ -11743,6 +11746,9 @@ function holdBonusFocus() {
    It lives here rather than in config.js because it is how these two intervals paint, not a
    number the game is balanced on. */
 const CLOCK_TICK_MS = 16;
+// Slid out of its track like the round's bar (timerFillShift), never narrowed: a width sixty times a
+// second laid the whole page out sixty times a second, for as long as the clock ran.
+const paintBonusFill = (fill, frac) => { fill.style.transform = timerFillShift(frac); };
 function startBonusClock(resumeState = null) {
   // A bonus page can finish turning while Settings is already over it. Keep the page inert
   // and start its clock from the top when the modal closes, just like beginRoundClock does for
@@ -11770,7 +11776,7 @@ function startBonusClock(resumeState = null) {
     ? Math.max(0, Math.min(total, resumeState.remaining)) : total;
   bonusClockTotal = total;
   bonusClockDeadline = performance.now() + begin;
-  fill.style.width = (begin / total * 100) + "%";
+  paintBonusFill(fill, begin / total);
   fill.classList.remove("low");
   // The seconds are written out as well as drawn, exactly as the round screen does it — a bar
   // alone tells you time is going but never how much of it there is left to spend.
@@ -11778,7 +11784,7 @@ function startBonusClock(resumeState = null) {
   bonusRaf = setInterval(() => {
     const left = Math.max(0, bonusClockDeadline - performance.now());
     const pct = (left / total) * 100;
-    fill.style.width = pct + "%";
+    paintBonusFill(fill, pct / 100);
     label.textContent = (left / 1000).toFixed(2);
     fill.classList.toggle("low", pct <= 25);
     if (left <= 0) bonusTimeout();
@@ -11801,13 +11807,13 @@ function showBonusClockReady() {
   if (!fill || !label || !bonusGame) return;
   fill.classList.remove("low");
   if (bonusTimed(bonusGame)) {
-    fill.style.width = "0%";
+    paintBonusFill(fill, 0);
     label.textContent = (0).toFixed(2);   // the live clock's two decimals, so it doesn't jump
     const spent = $("bonusSpent");
     if (spent) spent.textContent = fmtTimeFine(0);
     return;
   }
-  fill.style.width = "100%";
+  paintBonusFill(fill, 1);
   label.textContent = bonusSeconds().toFixed(2);
 }
 
@@ -11838,7 +11844,7 @@ function startRuthlessClock(resumeState = null) {
   const initialPct = Math.min(100, (elapsed / RUTHLESS_PACE_SECONDS) * 100);
   if (onTrack) paintTrackProgress();
   else {
-    fill.style.width = initialPct + "%";
+    paintBonusFill(fill, initialPct / 100);
     fill.classList.remove("low");
     fill.classList.toggle("low", initialPct >= 75);
   }
@@ -11850,7 +11856,7 @@ function startRuthlessClock(resumeState = null) {
     label.textContent = spent.toFixed(2);
     if (onTrack) return;
     const pct = Math.min(100, (spent / RUTHLESS_PACE_SECONDS) * 100);
-    fill.style.width = pct + "%";
+    paintBonusFill(fill, pct / 100);
     fill.classList.toggle("low", pct >= 75);
     const el = $("bonusSpent");
     if (el) el.textContent = fmtTimeFine(spent);
@@ -16512,7 +16518,7 @@ function paintTrackProgress() {
   if (!fill || !trackSheet) return;
   const done = trackWritten.filter((t, i) => t != null && !trackSheet.slots[i].alt).length;
   const asked = trackSheet.asked || 1;
-  fill.style.width = Math.min(100, (done / asked) * 100) + "%";
+  paintBonusFill(fill, Math.min(1, done / asked));
   fill.classList.remove("low");
   const prog = $("bonusProgress");
   if (prog) prog.textContent = trackDone()
@@ -16693,12 +16699,19 @@ function rlLines(lens) {
    as --rl-h: the document is exactly that tall, spreads its six sections into it, and every size
    inside scales off that one number. Measured from the document top rather than the viewport so
    the answer does not depend on where the page happens to be scrolled. */
+let rlFit = {};   // the last fit's room and smallest sheet, and the answer: kept off the sheet, which every visit redraws
 function fitRuthlessPass() {
   // Held references, never a fresh query: the page-turn clones the whole screen INCLUDING its id,
   // so during a flip a lookup by id or class can hand back the throwaway sheet and the measure
   // lands on a node that is about to be removed.
   const doc = rlDocEl, card = screens.ruthless;
   if (!doc || !card || !card.classList.contains("active")) return;
+  // The sixteen hundred penned words sit in lines of a set height, so they are taken out while the
+  // sheet is measured: each try would otherwise restyle every one of them.
+  doc.classList.add("is-measuring");
+  try { fitRuthlessSheet(doc, card); } finally { doc.classList.remove("is-measuring"); }
+}
+function fitRuthlessSheet(doc, card) {
   // Collapse the document, measure where the page ends without it, and hand back everything that
   // is left. Measuring the CARD's foot rather than adding up paddings means the masthead, the
   // blurb, the foot and the card's own bottom padding are all counted whatever they grow into.
@@ -16738,17 +16751,23 @@ function fitRuthlessPass() {
   // The page turn asks this several times over. The same room and the same smallest sheet, which
   // moves when a font lands or the text size changes, is the same answer.
   const least = heightAt(0), key = `${room}/${least}`;
-  if (doc.dataset.fit === key) { doc.style.setProperty("--rl-h", doc.dataset.ask); return; }
-  const settle = (ask) => { doc.style.setProperty("--rl-h", ask); doc.dataset.fit = key; doc.dataset.ask = ask; };
+  if (rlFit.key === key) { doc.style.setProperty("--rl-h", rlFit.ask); return; }
+  const settle = (ask) => { doc.style.setProperty("--rl-h", ask); rlFit = { key, ask }; };
   // A phone on its side can't hold the sheet at any size, and squeezing it only made a page that
   // scrolled AND was too small to read. Well past fitting, it takes a comfortable size and scrolls.
   if (least > room + RL_GIVE_IN) { settle(`${RL_COMFORT}px`); return; }
   let ask = room;
-  if (heightAt(room) > room + 0.5) {
-    let lo = 0, hi = room;
+  const full = heightAt(room);
+  if (full > room + 0.5) {
+    // Every try restyles the sheet, all seventeen hundred pieces of it, so aim rather than halve:
+    // the height climbs close to a straight line between the two ends, and where that line meets
+    // the room is a pixel or two off at the first guess. Kept clear of both ends, or a bend in the
+    // line could creep up on the answer a pixel at a time.
+    let lo = 0, hi = room, loH = least, hiH = full;
     while (hi - lo > 2) {
-      const mid = Math.round((lo + hi) / 2);
-      if (heightAt(mid) <= room + 0.5) lo = mid; else hi = mid;
+      const aim = lo + (hi - lo) * (room - loH) / (hiH - loH), pad = Math.max(1, (hi - lo) * 0.04);
+      const mid = Math.round(Math.max(lo + pad, Math.min(hi - pad, aim))), h = heightAt(mid);
+      if (h <= room + 0.5) { lo = mid; loH = h; } else { hi = mid; hiH = h; }
     }
     ask = lo;
   }
