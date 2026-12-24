@@ -7146,6 +7146,7 @@
   }
   /* Three slips laid down by hand, so three different tilts — and none of them the negative of
      another, which is the ornament rule everywhere else in the notebook. */
+  @media (max-width: 299px) { .bg-pen-row { grid-template-columns: 1fr 1fr; } .bg-pen[data-v="room"] { grid-column: 1 / -1; } }   /* a zoomed phone: the third ran off the page */
   .bg-pen[data-v="solo"] { transform: rotate(-1.3deg); }
   .bg-pen[data-v="one"]  { transform: rotate(0.6deg); }
   .bg-pen[data-v="room"] { transform: rotate(1.5deg); }
@@ -21764,6 +21765,16 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   .stamp--focus::after { inset: -8px 0 0 -6px; }
   .stamp--ruthless::after { inset: -8px -8px 0 0; }
   .stamp--guest::after { inset: 7px -14px -5px; }
+  /* No phone is this narrow until its browser is zoomed, and then there is no corner left: the stamps
+     lay across Custom. They stand in a row of their own over the tabs. */
+  @media (max-width: 299px) {
+    .franking { position: relative; inset: auto; width: auto; flex-wrap: nowrap; justify-content: flex-end; margin-bottom: 6px; }
+    .stamp--focus { width: 34px; }
+    .stamp--ruthless { width: 33px; }
+    .stamp--guest { width: 43px; margin: 0 0 0 -3px; }
+    .stamp:nth-child(n)::after { inset: 0; }
+    :is(#typeTabs, [data-flip-id="typeTabs"]) { width: 100%; }
+  }
   /* Large text is the one thing that can run Custom into the stamps, and only on the narrowest
      screens, so there the tabs hold the standard size. */
   @media (max-width: 349px) {
