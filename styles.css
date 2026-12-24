@@ -21914,7 +21914,7 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   .gloss-also .gloss-jump, .howto-door .gloss-jump { --hit: -9px -5px; }
   .bg-back-copy { --hit: -10px; }
   .rp-pass-stats { --hit: -13px -10px; }
-  .fr-theme button { width: 40px; height: 38px; }
+  .fr-theme button { height: 38px; }   /* taller, not wider: the kicker beside it has no room to give */
   .gloss-word::before { content: ""; position: absolute; inset: -5px -4px; }   /* its ::after is the underline */
   .pl-label { --hit: -7px -4px; }
   .chall-peek-toggle { --hit: -14px 0; }
