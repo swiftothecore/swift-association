@@ -57,7 +57,7 @@ function settle(over) {
     isSlipGame: () => false, isFixRun: () => false, isRuthlessRun: () => false,
     resetLyricReveals() {}, countdownAdvance: () => '', turnSlip: () => '',
     verdictMarkup: (a, b, c) => a + b + c, verdictMark: () => '', bonusBannerText: () => '',
-    bonusAnswerCard: () => '', bonusScoreText: () => '', advanceFromBonusFeedback() {}, runBonusCountdown() {},
+    bonusAnswerCard: () => '', bonusScoreText: () => '', advanceFromBonusFeedback() {}, runBonusCountdown() {}, seatVerdict() {},
     ...over,
   };
   const { settleBonusRound } = load(['settleBonusRound'], stubs);
@@ -104,7 +104,7 @@ test('the back cover listing masks a censored word on the page', () => {
     recordBonusRun: () => ({ best: 0, plays: 1, sweep: 0, isBest: true, isSweepBest: false }),
     foldBonusRunCharms() {}, disarmBonusQuit() {}, bonusScoreText: () => '', bonusRemark: () => '',
     endlessRemark: () => '', fmtTimeFine: String, bonusCover: () => '', bonusCharmRow: () => '', endRow: () => '',
-    wireBonusCharmRow() {}, holdBonusFocus() {}, BG_TICK: '', BG_CROSS: '', BG_DASH: '', BG_HALF: '', BG_ARROW_L: '', BG_ARROW_R: '',
+    wireBonusCharmRow() {}, holdBonusFocus() {}, touchFirst: () => false, BG_TICK: '', BG_CROSS: '', BG_DASH: '', BG_HALF: '', BG_ARROW_L: '', BG_ARROW_R: '',
     KEEPSAKE_COPY_MARK: '',
   };
   const { endBonusRun } = load(['endBonusRun'], stubs);
@@ -153,7 +153,7 @@ test('a held Enter tie does not outlive its page', () => {
     buildBonusPuzzle: () => ({ song: { title: 'Red' } }), bonusBansRepeats: () => true, bonusPagePoints: () => 1,
     stopChainBeat() {}, playSound() {}, pageTurnAnimated: () => false, $: () => fakeEl(),
     renderBonusPageRegister() {}, applyEra() {}, bonusPageEra: () => 'gold', renderBonusRound() {},
-    showBonusClockReady() {}, startBonusClock() {}, focusBonusRoundInput() {}, holdBonusFocus() {}, bonusScoreText: () => '',
+    showBonusClockReady() {}, startBonusClock() {}, focusBonusRoundInput() {}, seatBonusPage() {}, holdBonusFocus() {}, bonusScoreText: () => '',
     bonusRunStart: 1,
   };
   const { nextBonusRound } = load(['nextBonusRound'], stubs);

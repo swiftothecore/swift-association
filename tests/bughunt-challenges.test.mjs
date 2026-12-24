@@ -123,11 +123,11 @@ for (const [name, extra] of [
     currentChallenge: { id: "devils-path" }, playedSideSeals: () => ({}), sealMarkup: () => "" }],
 ]) {
   test(`${name} does not call a missed fork page cleared`, () => {
-    const overlay = { innerHTML: "", querySelectorAll: () => [] };
+    const overlay = { innerHTML: "", querySelector: () => null, querySelectorAll: () => [] };
     const ctx = vm.createContext({
       document: { querySelector: () => null, createElement: () => overlay },
       $: () => ({ appendChild() {} }), escapeHtml, shuffle: identity, STUDIO_ALBUMS: [], albumWordMap: {},
-      roundResults: [true, true, true, false], readCardAloud() {}, ...extra,
+      roundResults: [true, true, true, false], readCardAloud() {}, shieldFreshCard() {}, seatOnPhone() {}, ...extra,
     });
     vm.runInContext(`${source("forkPageSaid", true)}\n${source(name)}\n${name}(4);`, ctx);
     assert.ok(!/page 4 cleared/.test(overlay.innerHTML), overlay.innerHTML);

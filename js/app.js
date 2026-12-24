@@ -892,6 +892,32 @@ let beadSwingHeld = false;
 function phoneViewport() {
   return !!(window.matchMedia && window.matchMedia("(max-width: 760px), (max-height: 560px) and (pointer: coarse)").matches);
 }
+/* Nothing scrolls a page in play but the browser following the answer line, and a page answered by a
+   tap has no line. A run begun from halfway down the shelf opened with its question off the top of a
+   phone, and a verdict, an offer, or the next cards could land wholly under the fold with a clock on
+   them. This moves the window just far enough that `to`'s foot is on the screen, never past the top
+   of `from`. A window with the room for both moves nothing. */
+function seatOnPhone(from, to = from) {
+  if (!touchFirst() || !from || !to) return;
+  const top = from.getBoundingClientRect().top - 10;
+  const under = to.getBoundingClientRect().bottom + 14 - window.innerHeight;
+  const by = top < 0 ? top : Math.min(top, Math.max(0, under));
+  if (by) window.scrollBy({ top: by, behavior: "instant" });
+}
+/* A phone turns its pages in an instant, so the second tap of a double tap on "next page", or one
+   aimed at a "skip" the countdown beat to it, landed on whatever the new page had put under the finger
+   and answered it. Nobody has read a page this young. A key press or a screen reader's click has no
+   count of taps (detail 0), and is always meant. */
+const TAP_SETTLE_MS = 300;
+function tapTooSoon(e, laidAt) {
+  return e.detail > 0 && touchFirst() && e.timeStamp - laidAt < TAP_SETTLE_MS;   // when the finger landed, however late a busy phone gets to it
+}
+// For a card laid over the page: its choices are one tap each, so the stray one stops at the card.
+function shieldFreshCard(card) {
+  const laidAt = performance.now();
+  card.addEventListener("click", (e) => { if (tapTooSoon(e, laidAt)) { e.preventDefault(); e.stopPropagation(); } }, true);
+}
+
 // A challenge's briefing waits for its own button, so on a phone nothing may focus the line under
 // it: that opens the keyboard over a card still being read. The button's tap focuses it instead.
 function briefingHoldsKeyboard() {
@@ -1561,7 +1587,7 @@ function showScreen(name, options = {}) {
   // A run's page, its results, and the front page after it open at the top. They kept the scroll of
   // the page before, so a verdict read to its foot opened the results past the score, and the way
   // home at the foot of those opened the front page past its start button. A turn does its own.
-  if (!deferFocus && from !== name && (name === "game" || name === "results" && (from === "start" || from === "game")
+  if (!deferFocus && from !== name && (name === "game" || name === "results" && ["start", "game", "bonusplay"].includes(from)
       || name === "start" && (from === "results" || from === "game"))) window.scrollTo({ top: 0, behavior: "instant" });
   if (!deferPresentation) commitScreenPresentation(name);
   // The front page's top edge is laid only while it is up. A page turning in lays its own first,
@@ -11199,6 +11225,7 @@ function nextBonusRound(options = {}) {
     // out a few seconds later over whatever the player had gone to.
     if (!bonusGame || bonusEnded) return;
     bonusLocked = false;
+    seatBonusPage();
     startBonusClock();
     focusBonusRoundInput();
     holdBonusFocus();
@@ -11752,6 +11779,22 @@ function wireBonusTitle() {
   });
   return input;
 }
+
+/* The clock and whatever answers the page, on a phone's screen together (see seatOnPhone). Then What
+   lengthens its verse on every pick and pushes the next three lines down with it, so past the first
+   deal it is the end of the verse that stays. */
+let bonusLaidAt = 0;
+function seatBonusPage(redealt = false) {
+  bonusLaidAt = performance.now();
+  const body = $("bonusPlayBody"), clock = $("bonusTimer");
+  const answers = body.querySelectorAll(".bg-line, .bg-chain-cards, .bg-hand, .bg-who-row, .bg-pen-row, .bg-nash-row, .bg-nash-pass, .bg-write");
+  const top = redealt ? body.querySelector(".bg-chain-row:last-child")
+    : clock.offsetHeight ? clock : body.querySelector(".bg-ask");
+  seatOnPhone(top, answers[answers.length - 1]);
+}
+$("bonusPlayBody").addEventListener("click", (e) => {
+  if (!bonusLocked && !bonusEnded && tapTooSoon(e, bonusLaidAt)) { e.preventDefault(); e.stopPropagation(); }
+}, true);
 
 function focusBonusRoundInput() {
   if (bonusLocked || settingsPauseActive || !bonusGame || bonusGame.id === "redacted") return;
@@ -12410,6 +12453,7 @@ function judgeChain(i) {
        right line is still shown before the page settles. */
     if (chainStep >= CHAIN_PICKS || (bonusEndless && !right)) { settleChain(); return; }
     renderChainCards();
+    seatBonusPage(true);
     startBonusClock();
   };
   if (motionReduced() || animInstant()) on();
@@ -13420,6 +13464,9 @@ function countdownAdvance(lead, cdId, skipId) {
     `</div>`;
 }
 
+// The verdict's heading and the way on, together on a phone's screen (see seatOnPhone).
+function seatVerdict(fb) { seatOnPhone(fb, fb.querySelector(".feedback-advance")); }
+
 function verdictMarkup(head, body, advanceUI) {
   const adv = `<div class="feedback-advance">${advanceUI}</div>`;
   // A lineup card that died on this page says so here, right under the verdict, where the eye
@@ -13727,6 +13774,7 @@ function settleBonusRound(correct, detail, isTimeout = false) {
     (detail ? `<p class="bg-detail">${detail}</p>` : "") + bonusAnswerCard(),
     advanceUI);
   $("bonusScore").textContent = bonusScoreText();
+  seatVerdict(fb);
   $(auto ? "bonusSkipBtn" : "bonusNextBtn").addEventListener("click", advanceFromBonusFeedback);
   if (auto) runBonusCountdown();
 }
@@ -14396,6 +14444,7 @@ function endBonusRun() {
   // means must not depend on nothing else having touched a live flag in between.
   wireBonusCharmRow($("bonusPlayBody"));
   holdBonusFocus();
+  if (touchFirst()) window.scrollTo({ top: 0, behavior: "instant" });   // the last verdict may have been read lower down
   $("bonusAgainBtn").addEventListener("click", () => startBonusGame(bonusGame, null, { endless }));
   // The other side of the same game, which is the only button here that changes what a run is.
   if ($("bonusOtherBtn"))
@@ -16324,6 +16373,7 @@ function beginTrackSheet() {
     snapTrackGrid();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (isTrackRun()) snapTrackGrid(); });
     focusTrackInput();
+    if (touchFirst()) showTrackRow(true);   // a phone on its side has no room above the writing line for track one
   };
   playSound("page");
   lay();
@@ -16376,7 +16426,6 @@ function renderTrackSheet(finished = false, preserveInput = false) {
       : finished
         // An unfinished sheet can only be a quit, which banks nothing, so a blank on the
         // finished sheet never happens. Drawn anyway rather than assumed away.
-    if (touchFirst()) showTrackRow(true);   // a phone on its side has no room above the writing line for track one
         ? `<span class="tbt-rule--miss" aria-hidden="true"></span>`
         // A blank track is the paper's own ruled line and nothing drawn on top of it. The rows
         // sit on the page's ruling now, so there is already a line there to write on — and a
@@ -24700,6 +24749,18 @@ function holdTapFocus() {
   if (!tapGridActive() || (document.activeElement && document.activeElement !== document.body)) return;
   $("tapGrid").focus({ preventScroll: true });
 }
+// The question and as much of its grid as the phone holds: sixteen tiles run well past one screen, and
+// the last page left the window down among them.
+// A typed page is the browser's to scroll, but a briefing read down to its button, or a stake laid
+// under the word, had left that word cut off at the top as its clock started.
+let tapPageLaidAt = 0;
+function seatChallengePage() {
+  if (gameType !== "challenge") return;
+  const taps = tapGridActive();
+  if (taps) tapPageLaidAt = performance.now();
+  const asked = whoseLineRuleActive() ? $("whoseLine") : commonRuleActive() ? $("commonLines") : document.querySelector("#screen-game .word-label");
+  seatOnPhone(asked, taps ? $("tapGrid") : document.querySelector("#screen-game .input-area"));
+}
 // A tile was tapped — lock the grid and answer with that song. A valid tile scores correct;
 // a decoy falls through submitAnswer as a wrong pick (the page is lost), same as the game.
 function onSeaTileClick(index) {
@@ -29074,8 +29135,15 @@ function fitCurtain(ov) {
     if (!card || !ov.isConnected) return;
     settleCurtainCard(card);
     page.style.minHeight = "";
-    const short = card.offsetHeight + CURTAIN_MARGIN * 2 - ov.clientHeight;
+    ov.style.paddingBottom = "";
+    const full = card.offsetHeight + CURTAIN_MARGIN * 2, short = full - ov.clientHeight;
     if (card.offsetHeight && short > 0) page.style.minHeight = `${page.offsetHeight + short}px`;
+    // The middle of a page two phones tall (Sea of Songs' sixteen tiles) is under the fold, start
+    // button and all. There the card is centred on the part that shows with the page at its top.
+    if (!touchFirst() || !card.offsetHeight) return;
+    const shows = window.innerHeight - (ov.getBoundingClientRect().top + window.scrollY);
+    const spare = ov.clientHeight - Math.max(full, shows);
+    if (spare > 0) ov.style.paddingBottom = `${spare}px`;
   };
   if (curtainFit) curtainFit.disconnect();
   curtainFit = typeof ResizeObserver === "function" ? new ResizeObserver(fit) : null;
@@ -29163,6 +29231,7 @@ function beginRoundClock() {
     input.disabled = false;
     focusRoundInput(input);
     holdTapFocus();
+    seatChallengePage();
     // A daily page walked out of mid-clock comes back on the clock it was left on, and the
     // stopwatch is backdated to match so the page's time still counts what was spent before.
     const pinned = dailyPinnedClock();
@@ -29209,6 +29278,7 @@ function beginRoundClock() {
       ov.classList.remove("swapping");
       if (i > 0 || !ov.querySelector(".chall-curtain-card")) { ov.innerHTML = html; fitCurtain(ov); }
     } else ov = mountCurtain(html);
+    seatOnPhone(ov.querySelector(".chall-curtain-card"));
     readCardAloud(ov, ".brief-go, .chall-curtain-next");
     let acted = false;
     const next = (event) => {
@@ -29239,6 +29309,7 @@ function beginRoundClock() {
     if (nextBtn) {
       // Button-gated cards (every challenge's round-1 intro) wait for an explicit tap — the
       // whole-overlay tap is intentionally NOT wired so a stray click can't skip it unread.
+      shieldFreshCard(ov);   // the tap that started the challenge, doubled, put its rules away unread
       nextBtn.addEventListener("click", next);
       // Enter acknowledges the card. Handled here at the document rather than by focusing
       // the button, so the key works wherever focus happens to sit (the answer line keeps
@@ -29377,6 +29448,7 @@ function showPathFork(forkRound) {
   // The verdict is still laid under the offer, and its buttons were the first thing Tab reached.
   // advanceRound gives it back with the next page. The bargain and the bank offer do the same.
   $("feedback").inert = true;
+  shieldFreshCard(ov);
   const take = (perk, arg) => {
     perk.apply(arg);
     perksTaken.push(perk.id);
@@ -29396,6 +29468,7 @@ function showPathFork(forkRound) {
         `<button class="chall-path-card" data-perk="${p.id}"><span class="cpc-icon">${perkMark(p.id)}</span>` +
         `<span class="cpc-name">${escapeHtml(p.name)}</span><span class="cpc-desc">${escapeHtml(p.desc)}</span></button>`).join("") +
       `</div></div>`;
+    seatOnPhone(ov.querySelector(".chall-path-panel"));
     readCardAloud(ov);
     ov.querySelectorAll("[data-perk]").forEach((b) => b.addEventListener("click", () => {
       const perk = PERK_BY_ID[b.dataset.perk];
@@ -29425,6 +29498,7 @@ function showPathFork(forkRound) {
         : `<div class="turf-lawn">${turfSlab([["1.5%", "42%"], ["96.5%", "62%"], ["24%", "calc(100% - 34px)"], ["72%", "calc(100% - 32px)"]])}` +
           `<div class="turf-quilt">${head}${plots}</div></div>`) +
       `<button class="cpa-back" type="button">back</button></div>`;
+    seatOnPhone(ov.querySelector(".chall-path-panel"));
     readCardAloud(ov, ".cpa-album, .cpa-back");
     ov.querySelectorAll("[data-album]").forEach((b) => b.addEventListener("click", () => take(PERK_BY_ID.turf, b.dataset.album), { once: true }));
     const back = ov.querySelector(".cpa-back");
@@ -29629,6 +29703,8 @@ function showDevilFork(forkRound) {
     `</div><span class="contract-seal" aria-hidden="true">${sealMarkup(playedSideSeals(currentChallenge)[currentChallenge.id])}</span></div>`;
   $("screen-game").appendChild(ov);
   $("feedback").inert = true;
+  shieldFreshCard(ov);
+  seatOnPhone(ov.querySelector(".chall-path-panel"));
   readCardAloud(ov);
   ov.querySelectorAll("[data-i]").forEach((b) => b.addEventListener("click", () => {
     const o = offers[Number(b.dataset.i)];
@@ -29898,6 +29974,8 @@ function showWagerStake(done) {
       ? `you can only stake what you hold`
       : `a right answer pays your stake back doubled`}</p>`;
   $("playArea").appendChild(panel);
+  shieldFreshCard(panel);
+  seatOnPhone(panel);
   readCardAloud(panel, ".risk-stake-btn");
   panel.querySelectorAll("[data-stake]").forEach((b) => b.addEventListener("click", () => {
     roundStake = Number(b.dataset.stake) || 0;
@@ -30065,6 +30143,8 @@ function riskOverlay(o, onPick) {
     `</div></div>`;
   $("screen-game").appendChild(ov);
   $("feedback").inert = true;
+  shieldFreshCard(ov);
+  seatOnPhone(ov.querySelector(".chall-path-panel"));
   readCardAloud(ov);
   ov.querySelectorAll("[data-i]").forEach((b) => b.addEventListener("click", () => {
     const i = Number(b.dataset.i);
@@ -33989,12 +34069,15 @@ function submitAnswer(song, isTimeout) {
   // picked it, red = the decoy you tapped). The feedback card then skips its example songs.
   if (seaRuleActive()) revealSea(song);
   // The knowledge grids own their whole verdict (grid + card), like Common Thread above.
-  if (tapKnowledgeActive()) { revealTapKnowledge(correct); return; }
+  if (tapKnowledgeActive()) { revealTapKnowledge(correct); seatVerdict($("feedback")); return; }
 
   // Circle the player's pick before revealing the verdict (skipped on timeout / reduced
   // motion, and on a lyric answer — the circle re-draws a title the player never typed).
   // Sea of Songs shows the verdict on the grid itself, so it skips the pen-circle too.
-  const reveal = () => (correct ? showCorrectFeedback(song, lyricMatch) : showWrongFeedback(song, isTimeout));
+  const reveal = () => {
+    if (correct) showCorrectFeedback(song, lyricMatch); else showWrongFeedback(song, isTimeout);
+    if (tapGridActive()) seatVerdict($("feedback"));   // it lands under a grid as tall as the phone
+  };
   if (song && !isTimeout && !lyricMatch && !tapGridActive() && settings.penCircle && !motionReduced() && !animInstant()) {
     showCircledChoice(song, reveal, correct && firstThoughtAnswer());
   } else {
@@ -36829,6 +36912,7 @@ function wireInput() {
     const tile = e.target.closest(".tap-tile");
     if (!tile) return;
     const i = Number(tile.dataset.tap);
+    if (tapTooSoon(e, tapPageLaidAt)) return;
     if (tile.matches(".tap-tile--reads")) keepSeaSlip(tile);
     else if (seaRuleActive()) onSeaTileClick(i);
     else if (tapKnowledgeActive()) onTapKnowledgeClick(i);
