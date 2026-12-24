@@ -137,6 +137,8 @@ let resizeT = null;
 export function initSnow() {
   refresh();
   window.addEventListener("storage", (e) => { if (!e.key || e.key === SETTINGS_KEY) refresh(); });
+  // a page kept whole and come back to heard none of those
+  window.addEventListener("pageshow", (e) => { if (e.persisted) refresh(); });
   // the theme (night snow is a cooler, dimmer white) and reduce motion, both kept by the boot script
   new MutationObserver(refresh).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-reduce-motion"] });
   // the day can turn under an open page

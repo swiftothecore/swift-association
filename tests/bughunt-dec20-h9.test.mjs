@@ -24,18 +24,19 @@ const mix = (a, b, share) => '#' + [1, 3, 5].map((i) =>
 /* ---------- The searcher's field ---------- */
 
 // The searcher's init() over a page of stand-in elements, each remembering its listeners.
-function searcher({ typed = '', state = {}, pinned = null } = {}) {
+function searcher({ typed = '', state = {}, pinned = null, touch = false } = {}) {
   const els = {};
   const el = (id) => (els[id] ||= {
     id, value: '', on: {}, focused: 0, scrolled: 0, innerHTML: '', classList: { toggle() {} }, dataset: {},
     addEventListener(type, fn) { (this.on[type] ||= []).push(fn); },
-    focus() { this.focused++; }, querySelectorAll: () => [],
+    focus() { this.focused++; }, blur() { this.focused--; }, querySelectorAll: () => [],
   });
   el('q').value = typed;
   const timers = [];
   const env = {
     $: el, SECTION_TYPES: [], SETTINGS_KEY: 's', trimming: false, pinnedAlbum: pinned, log: [],
     state: { q: '', terms: [], mode: 'stem', grouped: true, section: 'any', pos: 'any', ...state },
+    onTouch: () => touch, readKept: () => null,
     window: { addEventListener() {} },
     document: { addEventListener() {}, querySelectorAll: () => [],
       getElementById: (id) => ({ scrollIntoView: () => env.log.push(env.pinnedAlbum ? 'scroll to a hidden block' : 'scroll ' + id) }) },
@@ -87,6 +88,9 @@ test('clearing the recent searches leaves focus in the search field', () => {
   const before = el('q').focused;
   fire('results', 'click', { target: { closest: (sel) => (sel === '#recentClear' ? {} : null) } });
   assert.equal(el('q').focused, before + 1);
+  const phone = searcher({ touch: true }), was = phone.el('q').focused;
+  phone.fire('results', 'click', { target: { closest: (sel) => (sel === '#recentClear' ? {} : null) } });
+  assert.equal(phone.el('q').focused, was, 'and brings no keyboard up on a phone');
 });
 
 /* ---------- Album colours that have to carry words ---------- */

@@ -6,11 +6,12 @@ import vm from 'node:vm';
 const search = readFileSync(new URL('../search/search.js', import.meta.url), 'utf8');
 const from = search.indexOf('  input.addEventListener("keydown",');
 const handlerSource = search.slice(from, search.indexOf('  $("chips").addEventListener', from));
-function harness() {
+function harness(touch = false) {
   let handler;
   const calls = [];
   vm.runInNewContext(handlerSource, {
-    input: { value: '', addEventListener: (_, fn) => { handler = fn; } },
+    input: { value: '', addEventListener: (_, fn) => { handler = fn; }, blur: () => calls.push('keyboard down') },
+    onTouch: () => touch,
     state: { terms: ['love'] }, commitTerm: () => calls.push('commit'),
     removeTermAt: i => calls.push(i),
   });
@@ -33,4 +34,7 @@ test('ordinary search Enter, comma and empty-field Backspace retain their action
     handler({ key, preventDefault() { calls.push('prevented'); } });
     assert.deepEqual(calls, ['prevented', action]);
   }
+  const phone = harness(true);
+  phone.handler({ key: 'Enter', preventDefault() {} });
+  assert.deepEqual(phone.calls, ['commit', 'keyboard down'], 'the results are not left under it');
 });

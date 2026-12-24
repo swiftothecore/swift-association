@@ -174,7 +174,7 @@ test("the searcher's lyric tag turns to the new day as soon as the game's time z
   });
   vm.runInContext('let notebookSettings = readNotebookSettings();\n' +
     between(search, 'function readNotebookSettings()', 'function albumColor(') +
-    between(search, 'let lyricDays = null', 'loadLyricDay();\n'), context);
+    between(search, 'let lyricDays = null', '// Only a window wide enough'), context);
   await context.loadLyricDay();
   assert.equal(host.innerHTML, '2026-12-16');
   stored = JSON.stringify({ timezone: 'Pacific/Kiritimati' });

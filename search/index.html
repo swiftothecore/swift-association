@@ -66,6 +66,9 @@
   window.addEventListener("storage", function (e) {
     if (!e.key || e.key === "swiftSongAssociation.settings") apply();
   });
+  // Swiped back to from the game, the page may be the very one that was left, which heard no
+  // storage event while it was put away.
+  window.addEventListener("pageshow", function (e) { if (e.persisted) apply(); });
 })();
 </script>
 
@@ -102,6 +105,22 @@
 <link rel="preload" href="../fonts/courierprime-400-latin.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="preload" href="../fonts/courierprime-700-latin.woff2" as="font" type="font/woff2" crossorigin />
 <link rel="preload" href="../fonts/courierprime-italic-latin.woff2" as="font" type="font/woff2" crossorigin />
+<!-- What search.js goes on to ask for, asked for with it: left alone the browser finds the modules a
+     layer at a time and the lyrics after the last of them. -->
+<link rel="preload" href="../data/songs.json" as="fetch" type="application/json" crossorigin="anonymous" />
+<link rel="preload" href="../data/words.json" as="fetch" type="application/json" crossorigin="anonymous" />
+<link rel="modulepreload" href="search.js" />
+<link rel="modulepreload" href="snow.js" />
+<link rel="modulepreload" href="snowlines.js" />
+<link rel="modulepreload" href="../js/util.js" />
+<link rel="modulepreload" href="../js/config.js" />
+<link rel="modulepreload" href="../js/match.js" />
+<link rel="modulepreload" href="../js/credential-guard.js" />
+<link rel="modulepreload" href="../js/share.js" />
+<link rel="modulepreload" href="../js/lyricday.js" />
+<link rel="modulepreload" href="../js/snowcap.js" />
+<link rel="modulepreload" href="../js/snowlines.js" />
+<link rel="modulepreload" href="../js/snowfall.js" />
 <link rel="stylesheet" href="../ink.css" />
 <link rel="stylesheet" href="search.css" />
 </head>

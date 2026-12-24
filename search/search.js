@@ -35,6 +35,9 @@ function reducedMotion() {
 }
 
 const $ = (id) => document.getElementById(id);
+// A finger, not a mouse. Focusing the field there brings the keyboard up over the results, so on a
+// phone only a tap on the field itself does it.
+const onTouch = () => !!window.matchMedia?.("(pointer: coarse)").matches;
 const FUZZY_MIN = 0.78;          // token similarity needed for a fuzzy hit (0..1)
 const FUZZY_FOUR_MIN = 0.75;     // one edit in a four-letter word, e.g. lobe -> love
 const FUZZY_SWAP_MIN_LENGTH = 4; // adjacent swaps, e.g. lvoe -> love; shorter is too broad
@@ -159,6 +162,8 @@ function clearRecent() {
 
 /* ---------- data ---------- */
 async function loadData() {
+  // Both asked for at once: one after the other cost a slow connection a second round trip.
+  const wordList = fetch("../data/words.json").then((wr) => (wr.ok ? wr.json() : [])).catch(() => []);
   const res = await fetch("../data/songs.json");
   if (!res.ok) throw new Error("Failed to load songs.json");
   const grouped = await res.json();
@@ -166,10 +171,7 @@ async function loadData() {
   // The prompt-word list the game plays from — gates the "play this word" link so it
   // only appears for words a round can actually start on. A miss is non-fatal: the game
   // re-validates and silently ignores an unknown ?word=, so a stale list never breaks play.
-  try {
-    const wr = await fetch("../data/words.json");
-    if (wr.ok) for (const w of await wr.json()) PROMPT_WORDS.add(String(w).toLowerCase());
-  } catch (e) { /* searcher still works without the play-in-game link */ }
+  for (const w of await wordList) PROMPT_WORDS.add(String(w).toLowerCase());
   SONGS = grouped.flatMap(({ album, songs }) =>
     songs.map((s) => ({ title: s.title, album, sections: Array.isArray(s.sections) ? s.sections : [], former: formerReading(s) }))
   );
@@ -525,7 +527,10 @@ function renderExplain() {
 // Retain only the latest result. Layout changes still run the normal renderer and
 // its side effects, but do not search every lyric again.
 let lastSearch = null;
+let searchTimer = null;   // the pause after a keystroke, before the search it asked for
 function runSearch() {
+  clearTimeout(searchTimer);   // this is that search: left to run, it drew every result a second time
+  keepSearch();
   renderChips();
   renderExplain();
   const terms = activeTerms();
@@ -567,7 +572,7 @@ function commitTerm() {
   state.q = ""; $("q").value = "";
   runSearch();
 }
-function removeTermAt(i) { state.terms.splice(i, 1); runSearch(); $("q").focus(); }
+function removeTermAt(i) { state.terms.splice(i, 1); runSearch(); if (!onTouch()) $("q").focus(); }
 // Apply an unambiguous term array. One term stays editable even when it is a phrase;
 // two or more terms become AND chips.
 function applyTerms(rawTerms, syncInput = true) {
@@ -863,7 +868,7 @@ function render(terms, groups) {
       const color = albumColor(al);
       const songs = byAlbum.get(al).map((g) => {
         const hits = g.hits.map((h) => hitHTML(h, null)).join("");
-        return `<div class="sx-song">
+        return `<div class="sx-song" style="--hits:${g.hits.length}">
           <div class="sx-song-head">
             <span class="sx-song-title">${escapeHtml(displayText(g.song.title))}</span>
             <span class="sx-song-count">${plural(g.hits.length, "line")}</span>
@@ -935,6 +940,23 @@ function shareBlurb() {
   return `${terms.map((t) => `"${t}"`).join(" + ")} in Taylor Swift's lyrics`;
 }
 
+// The search in hand, kept on this page's own history entry: with every search, since a page on its
+// way out may be too late to write one, and as it is put away, for how far down it was read. A phone
+// drops a tab left in the background and loads it again on the way back, which used to come up empty.
+// The address stays clean, and a new visit or another link is another entry, so nothing sticks.
+function keepSearch() {
+  const { q, terms, mode, grouped, section, pos } = state;
+  try { history.replaceState({ ...history.state, search: { q, terms, mode, grouped, section, pos, y: window.scrollY } }, ""); }
+  catch (e) { /* the search is only lost, as it was */ }
+}
+function readKept() {
+  const kept = window.history?.state?.search;
+  if (!kept || typeof kept.q !== "string" || !Array.isArray(kept.terms)) return null;
+  const { q, terms, mode, grouped, section, pos } = kept;
+  Object.assign(state, { q, terms: [...terms], mode, grouped, section: SECTION_TYPES.includes(section) ? section : "any", pos });
+  return kept;
+}
+
 /* ---------- wiring ---------- */
 function syncToggles() {
   for (const b of document.querySelectorAll("[data-mode], [data-view]")) {
@@ -952,22 +974,27 @@ function init() {
   // every write, a run in the next tab kept letting go of the album the results were narrowed to.
   const drawnFrom = () => `${notebookSettings.censorExplicit === true}|${!!notebookSettings.colorBlindAlbums}`;
   let drawn = drawnFrom();
-  window.addEventListener("storage", (event) => {
-    if (event.key && event.key !== SETTINGS_KEY) return;
+  const adoptSettings = () => {
     notebookSettings = readNotebookSettings();
     if (drawnFrom() === drawn) return;
     drawn = drawnFrom();
     lastSearch = null;   // cached hits contain display HTML, so censoring needs a fresh render
     runSearch();
-  });
+  };
+  window.addEventListener("storage", (event) => { if (!event.key || event.key === SETTINGS_KEY) adoptSettings(); });
+  // Back from the game to a page the browser kept whole: it slept through any setting changed there.
+  window.addEventListener("pageshow", (event) => { if (event.persisted) adoptSettings(); });
   applyPrefs();   // remembered mode + layout first; the deep-link hash overrides below
   readHash();
+  // and this very page, come back to, over both; but never over a word already typed
+  const kept = $("q").value ? null : readKept();
   // A link pasted into a tab already on /search/, and Back/Forward between two of them, only
   // change the hash: the page never reloads, so it is read again here from a clean slate.
   window.addEventListener("hashchange", () => {
     Object.assign(state, { q: "", terms: [], mode: "stem", grouped: true, section: "any", pos: "any" });
     applyPrefs();
     readHash();
+    readKept();
     trimming = false;
     $("q").value = state.q;
     $("section").value = state.section;
@@ -989,12 +1016,11 @@ function init() {
   $("pos").value = state.pos;
   syncToggles();
 
-  let t;
   input.addEventListener("input", (e) => {
     trimming = input.value.trim().length < state.q.trim().length;
     state.q = input.value;
     updateClear();
-    clearTimeout(t);
+    clearTimeout(searchTimer);
     // A phone's keyboard hides which key was pressed, so its comma never reaches the keydown
     // below and lands in the field instead. It commits the word from here.
     if (!e.isComposing && /,\s*$/.test(input.value)) {
@@ -1003,7 +1029,7 @@ function init() {
       commitTerm();
       return;
     }
-    t = setTimeout(runSearch, state.mode === "fuzzy" ? 220 : 120);
+    searchTimer = setTimeout(runSearch, state.mode === "fuzzy" ? 220 : 120);
   });
   // Clear cross: wipe the live word and every committed chip, then hand focus back.
   $("clear").addEventListener("click", () => {
@@ -1017,7 +1043,12 @@ function init() {
   // erase the live word used to run on and take every committed word with it.
   input.addEventListener("keydown", (e) => {
     if (e.isComposing || e.keyCode === 229) return;
-    if (e.key === "Enter" || e.key === ",") { e.preventDefault(); commitTerm(); }
+    if (e.key === "Enter" || e.key === ",") {
+      e.preventDefault();
+      commitTerm();
+      // A phone's "search" key means show me: the keyboard goes, and stops covering what was found.
+      if (e.key === "Enter" && onTouch()) input.blur();
+    }
     else if (e.key === "Backspace" && !e.repeat && input.value === "" && state.terms.length) { e.preventDefault(); removeTermAt(state.terms.length - 1); }
   });
   $("chips").addEventListener("click", (e) => {
@@ -1107,12 +1138,15 @@ function init() {
   // #results is re-rendered on every search.
   $("results").addEventListener("click", (e) => {
     const item = e.target.closest(".sx-recent-item");
-    if (item) { applyRecent(item.dataset.terms); runSearch(); input.focus(); return; }
-    if (e.target.closest("#recentClear")) { clearRecent(); renderInitial(state.q.trim()); input.focus(); }
+    if (item) { applyRecent(item.dataset.terms); runSearch(); if (onTouch()) input.blur(); else input.focus(); return; }
+    if (e.target.closest("#recentClear")) { clearRecent(); renderInitial(state.q.trim()); if (!onTouch()) input.focus(); }
   });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) keepSearch(); });
+  window.addEventListener("pagehide", keepSearch);
 
   runSearch();
   if (!state.q) input.focus();
+  if (kept?.y > 0 && !window.scrollY) window.scrollTo(0, kept.y);
 }
 
 // The lyric of the day, on the square tag low on the desk's left (js/lyricday.js). The game's
@@ -1150,7 +1184,10 @@ async function loadLyricDay() {
   window.addEventListener("focus", turn);
   setInterval(turn, 60000);
 }
-loadLyricDay();
+// Only a window wide enough to show the desk (.sx-desk in search.css) has a tag to print.
+const deskWide = window.matchMedia("(min-width: 1280px)");
+if (deskWide.matches) loadLyricDay();
+else deskWide.addEventListener("change", loadLyricDay, { once: true });
 // December: snow falling past the desk and settling on it, as on the game's (search/snow.js)
 initSnow();
 
@@ -1169,9 +1206,14 @@ if ("ResizeObserver" in window) {
 window.addEventListener("resize", updateDeskTail);
 updateDeskTail();
 
-loadData()
-  .then(init)
-  .catch((err) => {
-    console.error(err);
-    $("results").innerHTML = `<p class="sx-hint">Couldn't load the lyrics. ${escapeHtml(err.message)}</p>`;
-  });
+function open() {
+  loadData()
+    .then(init)
+    .catch((err) => {
+      console.error(err);
+      $("results").innerHTML = `<p class="sx-hint">Couldn't load the lyrics. ${escapeHtml(err.message)}</p>`;
+      // Lyrics that never arrived are asked for again once there is a connection to bring them.
+      if (!SONGS.length) window.addEventListener("online", open, { once: true });
+    });
+}
+open();

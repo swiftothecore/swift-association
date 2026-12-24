@@ -485,6 +485,15 @@ body::before {
 }
 .sx-song { margin-top: 16px; }
 .sx-song:first-of-type { margin-top: 4px; }
+/* A common word finds thousands of lines, and a phone spent seconds styling and laying out all of
+   them for the few on screen. The rest are only given a rough height until they are scrolled to.
+   Kept to widths without the album rail, whose jumps need every height above them to be real. The
+   side padding is there because a song kept apart like this is clipped to its own box. */
+@media (max-width: 1279px) {
+  .sx-song { content-visibility: auto; contain-intrinsic-size: auto calc(var(--hits, 3) * 112px + 34px);
+    margin-left: -10px; margin-right: -8px; padding: 0 8px 0 10px; }
+  .sx-flat .sx-hit-flat { content-visibility: auto; contain-intrinsic-size: auto 150px; }
+}
 .sx-song-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px; padding-bottom: 2px;
   border-bottom: 1px solid color-mix(in srgb, var(--album) 24%, #e3d9c2); }
 .sx-song-title { font-family: var(--hand); font-size: calc(23px + var(--text-size-adjust)); line-height: 1.1;
