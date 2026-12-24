@@ -754,7 +754,7 @@ function applySettings() {
   }
   // The masthead ink (the Album Focus reward). ONE attribute: the four painted surfaces that
   // wear it (the wordmark's gold word, the star over the i, the tagline hearts, the closed
-  // cover's title) each read --mast-ink with their own fallback, so no attribute means no
+  // cover's title and star) each read --mast-ink with their own fallback, so no attribute means no
   // change. The tab icon is the fifth and cannot be reached by CSS, so it is redrawn from the
   // attribute we just wrote — which is why paintFavicon has to come after it, not before.
   // Unlock state is deliberately NOT consulted here — this paints whatever is chosen, and the
@@ -771,6 +771,7 @@ function applySettings() {
   refreshSnow();   // December snowfall follows the reduce-motion setting live
   refreshLeaves(); // autumn leaves follow the reduce-motion setting live too
   paintCoverRibbon();  // the bookmark wears the player's era, once they have named one
+  paintCoverName();    // and the label their name, once they have signed
   document.querySelectorAll(".chall-curtain-card").forEach(settleCurtainCard);
   window.dispatchEvent(new CustomEvent("desk:refresh"));
   rememberDeskSoon();
@@ -783,6 +784,12 @@ function paintCoverRibbon() {
   const col = settings.favouriteAlbum ? albumColor(settings.favouriteAlbum) : null;
   if (col) document.documentElement.style.setProperty("--cover-ribbon", col);
   else document.documentElement.style.removeProperty("--cover-ribbon");
+}
+
+// The player's name on the closed cover's label. The drawing of it is boot.paintName, beside the
+// desk memory in index.html, because the first frame needs it before this module has loaded.
+function paintCoverName() {
+  window.__deskBoot?.paintName(settings.playerName);
 }
 
 /* ---------- Sound icon (corner) ----------
@@ -2292,27 +2299,61 @@ function revealNotebook(onDone) {
   // flip sheet (same synchronous tick, so the bare board never flashes before the turn starts).
   layOutBoard();
   loading.style.display = "none";
-  const flip = loading.cloneNode(true);
+  const flip = makeCoverSheet(turn, cardRect, height, "side");
+  scheduleFlipRemoval(flip, () => {
+    // Making the opening board inert drops its old boot-time focus. Restore the page before
+    // the completion hook optionally opens a routed screen, welcome dialog, or cover trigger.
+    if (card.classList.contains("active")) focusScreen("start");
+    done();
+  }, turn);
+}
+
+// The shut cover as a sheet that turns: away on its spine to open the book ("side"), or over from
+// it to shut the book ("in"). `at` is the card's box on screen.
+function makeCoverSheet(turn, at, height, way) {
+  const card = $("screen-start"), flip = $("loading").cloneNode(true);
   freezeFlipPalette(card, flip);
   renameFlipIds(flip);
   flip.setAttribute("aria-hidden", "true");
   flip.setAttribute("inert", "");
   flip.style.display = "";
   flip.classList.remove("loading");
-  flip.classList.add("page-flip-sheet", "page-flip-sheet--side", "cover-flip");
-  flip.style.top = cardRect.top + "px";
-  flip.style.left = cardRect.left + "px";
-  flip.style.width = cardRect.width + "px";
+  flip.classList.add("page-flip-sheet", "page-flip-sheet--" + way, "cover-flip", "cover-flip--" + way);
+  flip.style.top = at.top + "px";
+  flip.style.left = at.left + "px";
+  flip.style.width = at.width + "px";
   flip.style.height = height + "px";
+  // Coming over, it carries the foot of the snow on the page's edge, or that jumps back as it lands.
+  if (way === "in") putSnowOnSheet(flip, card);
   const shade = document.createElement("div");
-  shade.className = "flip-shade flip-shade--side";
+  shade.className = "flip-shade flip-shade--" + way;
   flip.appendChild(shade);
   turn.layer.appendChild(flip);
+  return flip;
+}
+
+// revealNotebook the other way round: the cover comes over from the spine and lands on the open
+// page. The page is held as a still picture while the real cover is put up under it, and the real
+// cover stays unseen until the sheet has landed, or it would be lying there before it arrived.
+function shutNotebook(onDone) {
+  const card = $("screen-start"), loading = $("loading");
+  if (!pageTurnAnimated()) { showCover(); onDone(); return; }
+  window.scrollTo(0, 0);   // a turn holds the page where it is, and the cover is at the top of it
+  const turn = beginPageTurn(card);
+  turn.holdInert(card);
+  const page = makeFlipSheet(card, card, "flip-static", "flip-shade--off", turn);
+  showCover();
+  const flip = makeCoverSheet(turn, card.getBoundingClientRect(), loading.getBoundingClientRect().height, "in");
+  loading.style.opacity = "0";
+  // The open page is longer than the cover, so what the cover leaves showing fades out as it
+  // lands, as in flipInToScreen.
+  const s = animScale() || 1;
+  page.offsetHeight;
+  page.style.transition = `opacity ${(0.16 * s).toFixed(3)}s linear ${(0.32 * s).toFixed(3)}s`;
+  page.style.opacity = "0";
   scheduleFlipRemoval(flip, () => {
-    // Making the opening board inert drops its old boot-time focus. Restore the page before
-    // the completion hook optionally opens a routed screen, welcome dialog, or cover trigger.
-    if (card.classList.contains("active")) focusScreen("start");
-    done();
+    loading.style.opacity = "";
+    onDone();
   }, turn);
 }
 
@@ -2324,9 +2365,10 @@ function revealNotebook(onDone) {
    you are admiring has to be the thing you saw on load and will see next time.
 
    Going back in is the page turn revealNotebook already owns, so the notebook opens exactly
-   the way it opens on boot rather than snapping away. The little corner tag is the labelled
-   way out; a click anywhere on the cover and Escape both do the same thing, because a closed
-   notebook you cannot get out of is a trap. */
+   the way it opens on boot rather than snapping away, and it shuts by the same turn made
+   backwards (shutNotebook). The little tag on the strap is the labelled way out; a click
+   anywhere on the cover and Escape both do the same thing, because a closed notebook you cannot
+   get out of is a trap. */
 
 let coverAdmireBack = null;   // where focus goes when the notebook opens again
 
@@ -2344,30 +2386,38 @@ function openCoverAdmire(back) {
   // to do: let out by hand, it opened onto a board with no songs behind it.
   if (!screens.start.classList.contains("active") || admiringCover() || notebookStillShut()) return false;
   coverAdmireBack = back || null;
-  showCover();
   const loading = $("loading");
-  const tab = $("coverOpenTab");
   loading.classList.add("is-admiring");
+  loading.setAttribute("aria-label", "your notebook, shut");
   loading.addEventListener("click", closeCoverAdmire);
   document.addEventListener("keydown", coverAdmireKey, true);
-  if (tab) { tab.hidden = false; tab.focus(); }
-  window.scrollTo({ top: 0, behavior: motionReduced() ? "auto" : "smooth" });
-  sweepHolo();
+  shutNotebook(() => {
+    if (!admiringCover()) return;   // Escape while the cover was still coming over
+    const tab = $("coverOpenTab");
+    if (tab) { tab.hidden = false; tab.focus({ preventScroll: true }); }
+    window.scrollTo({ top: 0, behavior: motionReduced() ? "auto" : "smooth" });
+    sweepHolo();
+  });
   return true;
+}
+
+// Everything openCoverAdmire put on, taken off again. Returns where focus goes.
+function endCoverAdmire() {
+  const loading = $("loading"), tab = $("coverOpenTab"), back = coverAdmireBack;
+  loading.classList.remove("is-admiring");
+  loading.setAttribute("aria-label", "opening the notebook");
+  loading.removeEventListener("click", closeCoverAdmire);
+  document.removeEventListener("keydown", coverAdmireKey, true);
+  if (tab) tab.hidden = true;
+  coverAdmireBack = null;
+  return back;
 }
 
 function closeCoverAdmire() {
   if (!admiringCover()) return;
-  const loading = $("loading");
-  const tab = $("coverOpenTab");
-  loading.classList.remove("is-admiring");
-  loading.removeEventListener("click", closeCoverAdmire);
-  document.removeEventListener("keydown", coverAdmireKey, true);
-  // Hidden BEFORE the turn: revealNotebook clones the cover into the flip sheet, and a tag
+  // Taken off BEFORE the turn: revealNotebook clones the cover into the flip sheet, and a tag
   // riding round on the turning page would be the one thing out there that is not the cover.
-  if (tab) tab.hidden = true;
-  const back = coverAdmireBack;
-  coverAdmireBack = null;
+  const back = endCoverAdmire();
   revealNotebook(() => {
     if (back && typeof back.focus === "function" && document.contains(back)) back.focus();
   });
@@ -2379,13 +2429,7 @@ function closeCoverAdmire() {
    page after this one, and the front page would come back as a cover with no way out but a click. */
 function dropCoverAdmire() {
   if (!admiringCover()) return;
-  const loading = $("loading");
-  loading.classList.remove("is-admiring");
-  loading.removeEventListener("click", closeCoverAdmire);
-  document.removeEventListener("keydown", coverAdmireKey, true);
-  const tab = $("coverOpenTab");
-  if (tab) tab.hidden = true;
-  coverAdmireBack = null;
+  endCoverAdmire();
   hideCover();
   refreshStartBoard();
 }
@@ -9029,11 +9073,13 @@ function stickerShelfHTML() {
   // the front page — there is no notebook to shut in the middle of a run. Off the front page
   // the line still gets said; only the door is missing, and it says where the door is.
   const onFront = screens.start.classList.contains("active");
+  // Opened over a book that is already shut, the button only puts the drawer away.
+  const lying = admiringCover() || notebookStillShut();
   const cover =
     `<div class="stick-cover-cta">` +
     `<p class="stick-cover-line">${admire}</p>` +
     (onFront
-      ? `<button type="button" class="cover-strip" data-close-notebook>Look at the cover</button>`
+      ? `<button type="button" class="cover-strip" data-close-notebook>${lying ? "Back to" : "Look at"} the cover</button>`
       : `<p class="stick-cover-foot">Shut it from the front page for a proper look.</p>`) +
     `</div>`;
 
@@ -9150,7 +9196,7 @@ function renderRecordsPage(keepShown = 0) {
   const saveBtn = $("recSignSave");
   if (saveBtn) saveBtn.addEventListener("click", () => {
     const v = ($("recSignInput").value || "").trim().slice(0, 20);
-    if (v) { settings.playerName = setPlayerName(v); checkPianoEgg(v); signedElsewhere(); refreshStartBoard(); renderRecordsPage(takesShown); if ($("masteryBody")) renderMasteryPage(); }
+    if (v) { settings.playerName = setPlayerName(v); paintCoverName(); checkPianoEgg(v); signedElsewhere(); refreshStartBoard(); renderRecordsPage(takesShown); if ($("masteryBody")) renderMasteryPage(); }
   });
   const signInput = $("recSignInput");
   if (signInput) signInput.addEventListener("keydown", (e) => { if (e.key === "Enter") saveBtn.click(); });
@@ -16860,7 +16906,7 @@ function closeAlbumDetail() {
 /* ---------- The ink tray ----------
    The Album Focus reward: beating an album earns its INK, and the ink is what the wordmark's
    one gold word is written in (plus the star over the i, the tagline hearts, the closed cover's
-   title and the favicon's blob — see MAST_INKS and the --mast-ink note in styles.css).
+   title and star, and the favicon's blob; see MAST_INKS and the --mast-ink note in styles.css).
 
    The tray is a sub-page of the board, routeless, exactly like the album detail beside it. It
    needs no preview of its own and must never grow one: the masthead is in normal flow directly
@@ -35046,7 +35092,7 @@ function promptSignOnce(after) {
   nameDiv.style.display = "";
   const save = () => {
     const v = ($("nameInput").value || "").trim().slice(0, 20);
-    if (v) { settings.playerName = setPlayerName(v); checkPianoEgg(v); }   // keep the in-memory settings in sync (Settings panel reads it)
+    if (v) { settings.playerName = setPlayerName(v); paintCoverName(); checkPianoEgg(v); }   // keep the in-memory settings in sync (Settings panel reads it)
     const held = nameDiv.contains(document.activeElement);
     nameDiv.style.display = "none";
     // The line goes with the focus on it, so the page takes it back rather than losing it.
@@ -37378,6 +37424,7 @@ function wireSettingsBody() {
   if (nameField) nameField.addEventListener("change", () => {
     settings.playerName = nameField.value.trim().slice(0, 20);
     saveSettings(settings);
+    paintCoverName();
     checkPianoEgg(settings.playerName);
     signedElsewhere();
     refreshStartBoard();   // re-sign the start-screen records live
@@ -44762,7 +44809,7 @@ function buildDevApi() {
               return pool.length;
             },
             removeAch: (id) => { if (earnedAchievements[id]) { delete earnedAchievements[id]; saveAchievements(earnedAchievements); } },
-            setName: (n) => { settings.playerName = setPlayerName(n); } },
+            setName: (n) => { settings.playerName = setPlayerName(n); paintCoverName(); } },
     // Resets
     reset: { records: resetRecords, stats: resetStatsAll, ach: () => { resetAchievements(); earnedAchievements = {}; },
              tally: resetTally, daily: resetDaily, all: clearAllData },
@@ -44863,8 +44910,9 @@ function buildDevApi() {
    the desk exactly as it sat while loading, and a tag is tied to the strap saying why. The
    loading state getting stuck IS what happened, so that is what the player is shown, rather
    than a page-turn onto a blank sheet.
-   The browser's own message is kept, but as the tag's small print: "Failed to fetch" is a
-   diagnosis for us and no use as a headline. The cause is guessed only as far as it honestly
+   The browser's own message is kept only for a bug of ours, as the tag's small print, where it is
+   the one clue a player can send us. "Failed to fetch" under "you look to be offline" says the
+   same thing twice, the second time in code. The cause is guessed only as far as it honestly
    can be. A fetch that never reached the server rejects with a TypeError whose wording differs
    per engine (Chrome "Failed to fetch", Safari "Load failed", Firefox "NetworkError ..."); a
    file that came back missing is loadData's own Error; anything else is a bug of ours. */
@@ -44899,10 +44947,19 @@ function showLoadError(err) {
     <span class="load-tag-string" aria-hidden="true"></span>
     <p class="load-tag-head">Stuck shut.</p>
     <p class="load-tag-why">${LOAD_ERROR_WHY[cause]}</p>
-    ${err?.message ? `<p class="load-tag-raw">${escapeHtml(err.message)}</p>` : ""}
+    ${cause === "broken" && err?.message ? `<p class="load-tag-raw">${escapeHtml(err.message)}</p>` : ""}
     <button class="load-tag-retry" type="button">Try again</button>`;
   tag.querySelector("button").addEventListener("click", () => location.reload());
   loading.append(tag);
+  // Back online, it tries again by itself, as long as the book is still stuck and is what the player
+  // is looking at. How to play and Settings open without the songs, and are not reloaded from under them.
+  if (cause === "offline") {
+    const again = () => {
+      if (!tag.isConnected || !notebookStillShut()) removeEventListener("online", again);
+      else if (screens.start.classList.contains("active") && !document.body.classList.contains("modal-open")) location.reload();
+    };
+    addEventListener("online", again);
+  }
   seatLoadTag();
   if (!loading.dataset.tagSeated) {
     // The stickers can be re-dealt under the tag after it is tied on (the fonts landing, a
@@ -44917,8 +44974,7 @@ function showLoadError(err) {
 
 // The tag hangs off the strap, so any height along it is somewhere a real one could have
 // slid to. It takes the one that hides the fewest stickers, never rising onto the title plate
-// and never dropping below its CSS resting place (which on a phone is what keeps it clear of
-// the floating desk buttons). The stickers themselves are never moved to make room: they are
+// and never dropping below its CSS resting place. The stickers themselves are never moved to make room: they are
 // dealt from the cover's geometry alone, and the tag is not part of it.
 function seatLoadTag() {
   const loading = $("loading");

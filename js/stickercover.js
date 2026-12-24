@@ -8,9 +8,11 @@
    from a stream seeded by the sticker's own id, and only then drawing the subset the player
    has actually earned. Unlock state cannot reach the layout, because the layout never sees it.
 
-   Two consequences worth knowing before changing anything:
+   Three consequences worth knowing before changing anything:
    - Adding a sticker to the END of STICKERS is free. Inserting one in the middle, renaming an
      id, or reordering the array re-deals every sticker after it. Append only.
+   - A cover too small for the fifteen at full size is dealt at one smaller size for all of them.
+     The fifteen decide that, never what is earned, so it holds still like everything else.
    - The layout is measured from the live cover, so it is relative to the field, not absolute.
      Same window size gives the same picture forever; a different window size re-deals, the
      way any responsive layout does.
@@ -61,6 +63,15 @@ let COVER_MAX = COVER_STICKER_LIMIT;
 const SIZE_MIN = 64;
 const SIZE_MAX = 96;
 const SIZE_OF_FIELD = 0.15;   // of the usable field's width, before the per-sticker jitter
+
+// A phone's field cannot hold fifteen at that floor. The shrink loop in deal() was the only thing
+// that gave, and only for the late ones, which left 13px specks beside full-size stickers. So if any
+// of the fifteen would land under SIZE_SPECK the whole cover is dealt again, at the largest ONE size
+// they all fit at, with a little less kraft between them (see layout). A cover with no specks on it
+// never gets there, so it is dealt exactly as it always was.
+const SIZE_SPECK = 44;
+const EVEN_FROM = 62, EVEN_TO = 24;   // the sizes tried, largest first
+const EVEN_GAP = 5;
 
 const GAP = 9;                // clear kraft between two die cuts, px
 const EDGE = 14;              // clear kraft between a die cut and anything it must avoid
@@ -130,20 +141,44 @@ function readCover(cov) {
 
 /* ---------- The layout ---------- */
 
-// Place every sticker, in array order, each from its own seeded stream. Returns a map of
-// id -> { x, y, size, rot } in cover-relative px. Called with the full list every time,
-// whatever the player has earned, which is what makes a placement permanent. Only the first
-// COVER_STICKER_LIMIT spots are ever used as anchors (coverStickerSlots): the field holds about
-// that many at SIZE_MIN, and the spots past them are squeezed into the leftovers far below it.
+// Where all of them go on this cover: { [id]: { x, y, size, rot } } in cover-relative px. Called
+// with the full list every time, whatever the player has earned, which is what makes a placement
+// permanent. Only the first COVER_STICKER_LIMIT spots are ever used as anchors (coverStickerSlots):
+// the field holds about that many at SIZE_MIN, and the spots past them are squeezed into the
+// leftovers far below it. So it is those fifteen, and only those, that have to come out a fair size.
+// A pure function of the cover's geometry, and kept for it, because finding the even size takes
+// many deals and the cover is placed again on every font, resize, and admiring.
+let dealtFor = "", dealtSpots = null;
 function layout(geo) {
-  const { field, mask } = geo;
-  const base = Math.max(SIZE_MIN, Math.min(SIZE_MAX, field.w * SIZE_OF_FIELD));
+  const key = JSON.stringify([geo.field, geo.mask]);
+  if (key === dealtFor) return dealtSpots;
+  dealtFor = key;
+  return (dealtSpots = dealEvenly(geo));
+}
+function dealEvenly(geo) {
+  const base = Math.max(SIZE_MIN, Math.min(SIZE_MAX, geo.field.w * SIZE_OF_FIELD));
+  const first = deal(geo, base, SIZE_MIN, GAP);
+  const fifteen = STICKERS.slice(0, COVER_STICKER_LIMIT);
+  const least = (spots) => Math.min(...fifteen.map((st) => (spots[st.id] ? spots[st.id].size : 0)));
+  if (least(first) >= SIZE_SPECK) return first;
+  for (let even = EVEN_FROM; even >= EVEN_TO; even--) {
+    const floor = even * 0.94, n = least(deal(geo, even, floor, EVEN_GAP, fifteen));
+    // n under the floor means one of them still had to shrink. That is fine above the speck line.
+    if (n >= SIZE_SPECK || n >= floor * 0.99) return deal(geo, even, floor, EVEN_GAP);
+  }
+  return first;
+}
+
+// Deal a list of stickers, in array order, each from its own seeded stream, at `base` px across
+// give or take, never drawn under `floor` unless the shrink loop below has to. A shorter list is
+// dealt exactly as the start of the full one is.
+function deal({ field, mask }, base, floor, gap, list = STICKERS) {
   const placed = [];
   const out = {};
 
-  for (const st of STICKERS) {
+  for (const st of list) {
     const rng = mulberry32(fnv1a("stickercover:" + st.id));
-    const size = Math.max(SIZE_MIN, base * (0.9 + rng() * 0.22));
+    const size = Math.max(floor, base * (0.9 + rng() * 0.22));
     const rad = size / 2;
 
     // Rotation first, so it costs the same draw whether or not a slot is found. The mirror
@@ -185,7 +220,7 @@ function layout(geo) {
         let cx, cy;
         if (useCluster) {
           const near = placed[(rng() * placed.length) | 0];
-          const reach = near.rad + curRad + GAP;
+          const reach = near.rad + curRad + gap;
           const d = reach * (CLUSTER_NEAR + rng() * (CLUSTER_FAR - CLUSTER_NEAR));
           const a = rng() * Math.PI * 2;
           cx = near.cx + Math.cos(a) * d;
@@ -203,9 +238,9 @@ function layout(geo) {
           const dx = p.cx - cx, dy = p.cy - cy;
           near = Math.min(near, Math.sqrt(dx * dx + dy * dy) - p.rad - curRad);
         }
-        // The floor attempt (shrink === 8) asks only to not overlap, GAP included, because by
+        // The floor attempt (shrink === 8) asks only to not overlap, gap included, because by
         // then the point is to still land the sticker somewhere rather than hold a margin.
-        if (near < (shrink < 8 ? GAP : 0)) continue;
+        if (near < (shrink < 8 ? gap : 0)) continue;
         // A cluster wants the FIRST spot that fits, not the roomiest one, or it stops clustering.
         if (useCluster) { spot = { cx, cy }; break; }
         if (near > spotScore) { spotScore = near; spot = { cx, cy }; }
@@ -400,7 +435,7 @@ export function sweepStickerHolo() {
   // Every read before any write: measuring a host after the previous one's layer went in
   // would force a fresh layout per sticker, and that was the sweep's start hitch.
   const hosts = [...document.querySelectorAll(".sticker:not(.sticker-locked), .cover-sticker")].filter((h) => {
-    if (!h.querySelector(":scope > svg") || h.querySelector(":scope > .holo-sweep")) return false;
+    if (!h.querySelector(":scope > svg, :scope > .cover-cut") || h.querySelector(":scope > .holo-sweep")) return false;
     // Rendered at all, not merely in view: the admired cover is still scrolling up to meet
     // the eye when this runs, and a layer off screen costs the compositor nothing.
     return h.getBoundingClientRect().width > 0;
@@ -470,7 +505,7 @@ export function placeCoverStickers(cov, opts) {
       `left:${p.x.toFixed(1)}px;top:${p.y.toFixed(1)}px;` +
       `width:${p.size.toFixed(1)}px;height:${p.size.toFixed(1)}px;` +
       `--rot:${p.rot.toFixed(2)}deg`;
-    cell.innerHTML = stickerArt(st);
+    cell.innerHTML = `<span class="cover-cut">${stickerArt(st)}</span>`;   // turned inside the cut, see styles.css
     layer.appendChild(cell);
   }
   cov.appendChild(layer);
@@ -583,7 +618,12 @@ function coverParts() {
 export function showCover() {
   const { card, loading, content } = coverParts();
   if (!card || !loading) return "no cover";
+  // The card eases its paper, and on a phone it reaches below the cover, so the page being shut
+  // hung there under the book for half a second. The cover arrives with the paper already gone.
+  card.style.transition = "none";
   card.classList.add("is-booting");
+  void card.offsetWidth;
+  card.style.transition = "";
   if (content) content.style.display = "none";
   loading.style.display = "";
   return placeCoverStickers();

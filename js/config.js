@@ -3315,7 +3315,7 @@ export const CB_ALBUM_COLORS = {
 /* ---------- Masthead inks (Album Focus reward) ----------
    Beating an album in Album Focus unlocks that album's INK, and the ink repaints the one gold
    word in the wordmark ("Song"), the star over the i, the tagline hearts, the closed cover's
-   title and the favicon's highlighter blob. This map holds only the album -> slug pairing and
+   title and star, and the favicon's highlighter blob. This map holds only the album -> slug pairing and
    the ink's name; the hexes live in styles.css as `body[data-ink="<slug>"] { --mast-ink: … }`,
    next to every other palette, with their own dark-mode and high-contrast blocks. Anything
    needing the colour in JS (the generated favicon) reads the computed --mast-ink rather than a

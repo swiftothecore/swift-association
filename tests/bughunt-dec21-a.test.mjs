@@ -55,7 +55,7 @@ test('back from How to play before the songs land leaves the board under the cov
 test('look at the cover does nothing more to a cover still shut for the songs', () => {
   const look = (state) => {
     const env = { ...cover(state), coverAdmireBack: null, document: { addEventListener() {} }, window: { scrollTo() {} } };
-    env.nodes.loading.addEventListener = () => {};
+    env.nodes.loading.addEventListener = env.nodes.loading.setAttribute = () => {};
     const opened = lift(APP, ['openCoverAdmire', 'notebookStillShut'], env).openCoverAdmire(null);
     return [opened, env.nodes.loading.classList.contains('is-admiring')];
   };

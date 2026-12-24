@@ -2446,7 +2446,7 @@ if (location.pathname.endsWith('/index.html')) {
        it paints with the desk on the first frame instead of leaving an empty desk while the
        modules load. -->
   <section id="screen-start" class="screen card is-booting active" tabindex="-1" aria-label="Home: choose a mode and play">
-    <div id="loading" class="loading" aria-label="opening the notebook">
+    <div id="loading" class="loading" role="group" aria-label="opening the notebook">
       <div class="nb-cover" aria-hidden="true">
         <span class="nb-cover-board"></span>
         <span class="nb-cover-spine"></span>
@@ -2464,13 +2464,13 @@ if (location.pathname.endsWith('/index.html')) {
           <!-- Two lines stacked in one slot, so the plate is the same height whichever shows and no
                sticker ever moves for it: "opening" while the cover is the loading state and while
                it turns, the tagline while it is admired or stuck shut. -->
-          <p class="nb-cover-sub"><span class="nb-cover-tagline">thirteen songs · one word at a time</span><span class="nb-cover-opening">opening the notebook<span class="nb-cover-dots"><i>.</i><i>.</i><i>.</i></span></span></p>
+          <p class="nb-cover-sub"><span class="nb-cover-tagline"><span>thirteen songs</span><i> · </i><span>one word at a time</span></span><span class="nb-cover-opening">opening the notebook<span class="nb-cover-dots"><i>.</i><i>.</i><i>.</i></span></span></p>
         </div>
       </div>
-      <!-- The way back out of the admiring view (see js/stickercover.js). It sits on the free
-           bottom corner, the one a hand actually lifts to open a notebook, and inside the
-           corner protector's no-go box, so no sticker placement has to move to make room for
-           it. Hidden while the cover is only the loading state, which opens on its own. -->
+      <!-- The way back out of the admiring view (see js/stickercover.js): a card tag tied round the
+           strap, in the strip outboard of it where no sticker is ever dealt, so no placement has to
+           move to make room for it. Hidden while the cover is only the loading state, which opens
+           on its own. -->
       <button id="coverOpenTab" class="nb-open-tab" type="button" hidden
               aria-label="Open the notebook">
         <svg class="nb-open-tab-art" viewBox="0 0 24 18" aria-hidden="true" focusable="false">
@@ -2479,6 +2479,7 @@ if (location.pathname.endsWith('/index.html')) {
           <path class="ink" d="M2.4 15.4 Q8.6 13.6 12 15.9 Q15.4 13.6 21.6 15.4"/>
         </svg>
         <span class="nb-open-tab-word">open</span>
+        <svg class="nb-open-string" viewBox="0 0 60 30" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M59 25.5 C48 27.5 26 20 13 13.5 M59 25.5 C49 24 28 14 13 9.5"/><path d="M13.4 9.3 C8 8.2 4 8.6 0.8 10 M13.4 13.7 C8.6 12.2 4.6 12.4 0.8 13.6"/></svg>
       </button>
     </div>
     <!-- Everything the desk memory holds has been parsed by here. -->
@@ -2632,8 +2633,25 @@ if (location.pathname.endsWith('/index.html')) {
     });
   }
 
+  // Whose notebook it is, over the title on the cover: "Betty's notebook", or a songwriter's until
+  // somebody signs it. Worked out from the settings, not kept in the copy, so it is right in the
+  // first frame at any window size; app.js calls this same function whenever the name changes
+  // (paintCoverName). --kick-n is the line's length in typewriter characters, which styles.css fits
+  // to the label. Anything off a typewriter's keys, such as an emoji, is set about twice as wide.
+  boot.paintName = function (name) {
+    var kick = document.querySelector("#loading .nb-cover-kicker"), who = String(name || "").trim();
+    if (!kick) return;
+    var line = who ? who + (/s$/i.test(who) ? "'" : "'s") + " notebook" : "a songwriter's notebook";
+    if (kick.textContent === line) return;
+    kick.textContent = line;
+    var n = 0;
+    Array.from(line.toUpperCase()).forEach(function (c) { n += c > "\u2100" ? 2.1 : 1; });
+    kick.style.setProperty("--kick-n", n.toFixed(1));
+  };
+
   boot.lay("root");
   boot.lay("desk");
+  boot.paintName(settings.playerName);   // after the stickers, which are only laid on markup still as served
   boot.laidAt = performance.now();   // the dev panel compares this with the first paint
 
   // The weather button: on the desk only while snow or leaves are falling (weatherSeason).
