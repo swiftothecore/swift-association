@@ -21902,7 +21902,7 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
      where the next target's begins, so none of them reaches over a neighbour. */
   :is(.mx-track-pin, .ach-fam-tab, .ach-fam-foldall, .ach-section-fold, .ach-theme, .ach-plate-go, .ach-plate-swap,
     .empty-cta, .stp-door, .sb-hide, .sb-song-open, .cat-seg, .custom-change-btn, .fm-file, .bg-nash-pass,
-    .about-feedback, .gloss-jump, .chall-peek-toggle, .gloss-word, .stp-dp-nav, .stp-pen-note, .rp-pass-stats) { position: relative; }   /* the rest are placed already */
+    .about-feedback, .gloss-jump, .chall-peek-toggle, .stp-dp-nav, .stp-pen-note, .rp-pass-stats) { position: relative; }   /* the rest are placed already; so is .gloss-word, and naming it here took the results stamp out of its corner */
   :is(.mx-track-pin, .ach-fam-tab, .ach-fam-foldall, .ach-section-fold, .ach-theme, .ach-latest-nav, .ach-plate-go, .ach-plate-swap,
     .empty-cta, .stp-door, .sb-hide, .sb-song-open, .cat-seg, .custom-change-btn, .fm-file, .fm-tick, .bg-nash-pass,
     .about-feedback, .gloss-jump, .pl-label, .chall-peek-toggle, .sign-pen, .rec-rng button, .stp-dp-nav, .stp-pen-note, .stp-dp-go, .bg-back-copy, .rp-pass-stats)::after {
