@@ -258,21 +258,29 @@ const PRECACHED = new Set(ASSETS.map((path) => new URL(path, self.location).href
    which is the exact failure this whole strategy has to be immune to. Fetching each file with
    `cache: "reload"` guarantees the precache holds what is really on the server.
    Atomic like addAll: a single missing or non-ok file rejects the install and leaves the old
-   worker (and its complete cache) in charge, rather than claiming clients with half a site. */
+   worker (and its complete cache) in charge, rather than claiming clients with half a site.
+   What a failed install did fetch stays in this version's cache, and the next attempt carries on
+   from there: on a phone whose signal drops, starting over each time could mean never finishing.
+   DONE is written when the whole list is in, so an install over a finished cache (sw.js changed and
+   CACHE not bumped) still fetches every file again. */
+const DONE = "precache-complete";
 self.addEventListener("install", (e) => {
   e.waitUntil(
     caches
       .open(CACHE)
-      .then((c) =>
-        Promise.all(
-          ASSETS.map((path) =>
+      .then(async (c) => {
+        const whole = await c.match(DONE);
+        const have = new Set(whole ? [] : (await c.keys()).map((req) => req.url));
+        await Promise.all(
+          ASSETS.filter((path) => !have.has(new URL(path, self.location).href)).map((path) =>
             fetch(new Request(path, { cache: "reload" })).then((res) => {
               if (!res.ok) throw new Error(`precache failed: ${path} (${res.status})`);
               return c.put(path, res);
             })
           )
-        )
-      )
+        );
+        await c.put(DONE, new Response("1"));
+      })
       .then(() => self.skipWaiting())
   );
 });

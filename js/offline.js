@@ -9,7 +9,15 @@ window.addEventListener("beforeinstallprompt", (event) => {
 window.addEventListener("appinstalled", () => {
   installPrompt = null;
   refreshSettings();
+  keepStorage();
 });
+// A phone short of room clears whole sites away, the ones it was not asked to keep first. A notebook on
+// the home screen asks. Only there: the browsers that grant it do so silently, and the one that
+// puts the question to the player has been told by then that they mean to keep it.
+function keepStorage() {
+  try { navigator.storage?.persist?.().catch(() => {}); } catch (_) { /* not in this browser */ }
+}
+if (window.matchMedia?.("(display-mode: standalone)").matches || navigator.standalone === true) keepStorage();
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.addEventListener("controllerchange", () => refreshSettings());
   navigator.serviceWorker.ready.then(() => refreshSettings());
@@ -71,7 +79,13 @@ export function mountOfflineSettings(body, guests) {
       : "Guest catalogues download when you open them while online. None are confirmed saved yet.";
   };
   refreshSettings = refresh;
-  body.querySelector("#offlineCheck").addEventListener("click", refresh);
+  // A download that broke off is only tried again when the page next loads, so "check again" also
+  // asks for it, and picks up where it stopped.
+  body.querySelector("#offlineCheck").addEventListener("click", async () => {
+    await refresh();
+    const reg = await navigator.serviceWorker?.getRegistration().catch(() => null);
+    if (navigator.serviceWorker && !reg?.active && !reg?.installing) navigator.serviceWorker.register("sw.js").catch(() => {});
+  });
   install.addEventListener("click", async () => {
     if (!installPrompt) return;
     const prompt = installPrompt;
