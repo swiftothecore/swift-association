@@ -181,6 +181,7 @@ test("an open ink tray turns over to a release day's line with the title", () =>
   const env = {
     document: { querySelector: (sel) => (sel.startsWith('#inkTrayBody') ? line : null) }, $: () => null, window: {},
     TS_MILESTONES: C.TS_MILESTONES, MAST_INKS: C.MAST_INKS, MAST_INK_BY_SLUG: C.MAST_INK_BY_SLUG, todayKey: () => '2026-10-22',
+    christmasFinishFor: (day) => (day.endsWith('12-25') ? 'anv-christmas' : ''),
   };
   const { refreshDateSurfaces } = lift(APP, ['albumTileName', 'dayInkFor', 'inkTrayLine', 'refreshDateSurfaces'], env);
   refreshDateSurfaces();
@@ -188,4 +189,7 @@ test("an open ink tray turns over to a release day's line with the title", () =>
   env.todayKey = () => '2026-10-23';
   refreshDateSurfaces();
   assert.equal(line.textContent, 'tap an ink · the title above is written in it');
+  env.todayKey = () => '2026-12-25';
+  refreshDateSurfaces();
+  assert.equal(line.textContent, 'tap an ink · today the title wears red and green');
 });

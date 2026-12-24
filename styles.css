@@ -237,6 +237,11 @@
      either way, and giving the twelve eras a second palette to fix it would cost far more than
      the tab icon being a shade off. */
   [data-ink="shuffle"] { --mast-ink-day: var(--ink-accent); --mast-ink-night: var(--ink-accent); }
+  /* Christmas Day's, for everybody and only for the day (wornTitleInk in js/app.js). The one ink
+     in TWO colours: --mast-trim is the second, worn by the star, the underline and the tagline
+     hearts, while the gold word keeps --mast-ink. No other ink sets a trim, so everywhere else
+     those marks fall through to --mast-ink and the wordmark is still drawn in one pen. */
+  [data-ink="christmas"]    { --mast-ink-day:#a81f27; --mast-ink-night:#f0706b; --mast-trim-day:#1f6b3a; --mast-trim-night:#6cc487; --mast-trim: var(--mast-trim-day); }
   [data-ink] { --mast-ink: var(--mast-ink-day); }
 
   /* ---- Gold leaf (the perfect tier) ----
@@ -353,6 +358,7 @@
      folklore's grey are the tightest pair in the set, held apart only by hue — reputation leans
      violet, folklore leans green — so re-check that pair first if anything here moves. */
   :root[data-theme="dark"] [data-ink] { --mast-ink: var(--mast-ink-night); }
+  :root[data-theme="dark"] [data-ink="christmas"] { --mast-trim: var(--mast-trim-night); }
   /* The desk goes to night: a heavy dark wash over the same oak SVG (so the grain
      survives, just dimmed) plus a warm pool of lamplight over where the notebook
      sits — the "lamp on the desk" read, kept even though the paper itself is dark. */
@@ -1139,8 +1145,8 @@
     /* wears the same gold as the "Song" letters but keeps its own lifted edge:
        a star is a solid little mark, not a run of thin strokes, so the near-white
        top edge that blurred the word reads as a highlight on it instead. */
-    fill: var(--mast-ink, var(--brand-gold));
-    stroke: var(--mast-ink, var(--brand-gold)); stroke-width: 1.1;
+    fill: var(--mast-trim, var(--mast-ink, var(--brand-gold)));
+    stroke: var(--mast-trim, var(--mast-ink, var(--brand-gold))); stroke-width: 1.1;
     stroke-linejoin: round; stroke-linecap: round;
     filter: drop-shadow(0 1px 0 rgba(255,248,232,0.45)) drop-shadow(0 2px 5px rgba(58,30,8,0.28));
   }
@@ -1204,7 +1210,7 @@
        the drawing space is 320x34 with the wave axis on y=14, and the -0.554em
        drop is what lands that axis on the h1 content bottom, where the old flat
        rule sat. Move one and you must move the other. */
-    stroke: var(--mast-ink, var(--brand-gold)); opacity: 0.85; pointer-events: none;
+    stroke: var(--mast-trim, var(--mast-ink, var(--brand-gold))); opacity: 0.85; pointer-events: none;
   }
   header.title p {
     /* enough top clearance that the swash's entry loop never strikes it: the
@@ -1226,7 +1232,7 @@
   .tagline-row .tag-heart {
     width: 13px; height: auto; overflow: visible;
     margin: 0 10px; vertical-align: -2px;
-    fill: none; stroke: var(--mast-ink, var(--brand-gold));
+    fill: none; stroke: var(--mast-trim, var(--mast-ink, var(--brand-gold)));
     stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
     opacity: 0.9;
   }
@@ -19225,6 +19231,7 @@
      data-contrast lives on the body, and a descendant combinator does not match the element it
      hangs off. One half of each pair catches the body, the other catches the chips. */
   body[data-contrast="high"][data-ink="brand"],
+  body[data-contrast="high"][data-ink="christmas"]     { --mast-ink-day:#8a0008; --mast-ink-night:#ff8480; --mast-trim-day:#0b4a22; --mast-trim-night:#86e6a3; }
   body[data-contrast="high"] [data-ink="brand"]        { --mast-ink-day:#6b4700; --mast-ink-night:#ffc94a; }
   body[data-contrast="high"][data-ink="debut"],
   body[data-contrast="high"] [data-ink="debut"]        { --mast-ink-day:#00524c; --mast-ink-night:#62e2d7; }

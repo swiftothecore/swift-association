@@ -2635,8 +2635,13 @@ if (location.pathname.endsWith('/index.html')) {
   var leaf = ["10-28", "10-29", "10-30", "10-31", "11-01", "11-02", "11-03"];   // LEAF_DAYS
   boot.weather = still ? null : md.slice(0, 2) === "12" ? "snow" : leaf.indexOf(md) >= 0 ? "leaf" : null;
   if (boot.weather) document.body.setAttribute("data-weather", boot.weather);
-  // Christmas Day's hat on the wordmark: the date alone decides it (paintTitleHat in js/app.js).
-  if (md === "12-25") document.body.setAttribute("data-mast-hat", "");
+  // Christmas Day's hat and red and green ink on the wordmark: the date alone decides both
+  // (paintTitleHat and wornTitleInk in js/app.js). The ink is never gilded.
+  if (md === "12-25") {
+    document.body.setAttribute("data-mast-hat", "");
+    document.body.setAttribute("data-ink", "christmas");
+    document.body.removeAttribute("data-gild");
+  }
   (function paintWeather() {
     var b = document.getElementById("weatherGear");
     if (!b || !boot.weather) return;

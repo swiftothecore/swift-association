@@ -129,9 +129,12 @@ const STAR_D = "M54.5,8.8 L55.56,11.54 L58.49,11.7 L56.21,13.56 L56.97,16.4 L54.
 const GILD_D = "M44.2,2.4 Q45.1,7.8 50.8,9.4 Q45.2,10.9 43.8,15.9 Q42.9,10.7 37.6,9.1 Q43.1,7.7 44.2,2.4 Z";
 
 /* The tile. `ink` is a hex or "" for the house gold; `gild` sets a leaf twinkle beside the star
-   (the perfect tier). */
-export function faviconSVG(ink, gild) {
-  const blob = ink ? highlighterTint(ink) : FAVICON_BLOB;
+   (the perfect tier); `trim` is a second hex for the blob, which only Christmas Day has. */
+export function faviconSVG(ink, gild, trim) {
+  // Christmas Day's ink has a second colour, `trim`. It goes on the blob and the red stays on the
+  // star, the other way round from the masthead, because at 16px the star is a speck of colour:
+  // a green star left the tab plain red, and the margin rule is red already.
+  const blob = ink ? highlighterTint(trim || ink) : FAVICON_BLOB;
   // The star's body is the ink itself, undiluted, gild or no gild. The perfect tier sets the leaf
   // BESIDE it rather than on it, the same way round as the masthead's star, so the tab icon and
   // the title can never disagree about what a gilded ink looks like.
@@ -175,10 +178,10 @@ export function faviconSVG(ink, gild) {
 
    The caller owns the handle: a blob url pins its blob until URL.revokeObjectURL is called, and
    the tile is redrawn on every ink change, so leaving them unrevoked leaks one per repaint. */
-function faviconDataUrl(ink, gild) {
-  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(faviconSVG(ink, gild));
+function faviconDataUrl(ink, gild, trim) {
+  return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(faviconSVG(ink, gild, trim));
 }
-export function faviconBlobUrl(ink, gild) {
-  if (typeof URL === "undefined" || !URL.createObjectURL) return faviconDataUrl(ink, gild);
-  return URL.createObjectURL(new Blob([faviconSVG(ink, gild)], { type: "image/svg+xml" }));
+export function faviconBlobUrl(ink, gild, trim) {
+  if (typeof URL === "undefined" || !URL.createObjectURL) return faviconDataUrl(ink, gild, trim);
+  return URL.createObjectURL(new Blob([faviconSVG(ink, gild, trim)], { type: "image/svg+xml" }));
 }

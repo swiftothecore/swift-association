@@ -16888,8 +16888,13 @@ function dayInkFor(dateKey) {
     && year >= m.year && MAST_INKS[m.album]);
   return hit ? MAST_INKS[hit.album].slug : "";
 }
+// Christmas Day is the one other day that takes the title: red with a green trim, on the date the
+// Santa hat goes on. It is no album's ink, so it stays out of MAST_INKS, the tray and dayInkFor
+// (which the dice read as a record's day), and it is never gilded.
+const CHRISTMAS_INK = "christmas";
 function wornTitleInk() {
-  return dayInkFor(todayKey()) || ownTitleInk();
+  const day = todayKey();
+  return dayInkFor(day) || (christmasFinishFor(day) ? CHRISTMAS_INK : "") || ownTitleInk();
 }
 // The ink the player has chosen, whatever today is. The desk memory keeps it beside the one being
 // worn, so the day after a release day does not open in that record's ink.
@@ -16919,7 +16924,7 @@ function paintTitleHat() {
 function inkGilded(ink) {
   return ink === MAST_SHUFFLE
     ? STUDIO_ALBUMS.every((a) => albumFocusRecord(a).perfected)
-    : !!ink && albumFocusRecord(MAST_INK_BY_SLUG[ink].album).perfected;
+    : !!MAST_INK_BY_SLUG[ink] && albumFocusRecord(MAST_INK_BY_SLUG[ink].album).perfected;
 }
 function paintTitleGild() {
   const gild = inkGilded(wornTitleInk());
@@ -16947,12 +16952,14 @@ let faviconUrl = null;
 function paintFavicon() {
   const link = document.querySelector('link[rel="icon"]');
   if (!link) return;
-  const ink = getComputedStyle(document.body).getPropertyValue("--mast-ink-day").trim();
+  const style = getComputedStyle(document.body);
+  const ink = style.getPropertyValue("--mast-ink-day").trim();
+  const trim = style.getPropertyValue("--mast-trim-day").trim();   // Christmas Day's second colour only
   const gild = document.body.getAttribute("data-gild") === "leaf";
-  const key = ink + "|" + gild;
+  const key = ink + "|" + trim + "|" + gild;
   if (key === faviconKey) return;
   faviconKey = key;
-  const href = faviconBlobUrl(ink, gild);
+  const href = faviconBlobUrl(ink, gild, trim);
   const next = document.createElement("link");
   next.rel = "icon";
   next.type = "image/svg+xml";
@@ -17047,7 +17054,8 @@ function inkSwatch(slug, name, album, active, available) {
 
 // Its own function because the day can turn over an open tray (refreshDateSurfaces).
 function inkTrayLine() {
-  const dayInk = dayInkFor(todayKey());
+  const day = todayKey(), dayInk = dayInkFor(day);
+  if (!dayInk && christmasFinishFor(day)) return "tap an ink · today the title wears red and green";
   return dayInk ? `tap an ink · today the title wears ${albumTileName(MAST_INK_BY_SLUG[dayInk].album)}`
     : "tap an ink · the title above is written in it";
 }
