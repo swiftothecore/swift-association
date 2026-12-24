@@ -1392,6 +1392,7 @@
   @media (max-width: 560px) {
     .streak-mark { left: 0; top: 30px; width: 26px; font-size: calc(21px + var(--text-size-adjust)); }
     .streak-mark::after { left: 5px; right: 6px; bottom: -4px; }
+    .streak-mark.is-long { width: 24px; top: 33px; font-size: calc(15px + var(--text-size-adjust)); }
   }
 
   /* the numeral kicks as it throws, then settles */
@@ -11883,6 +11884,9 @@
   @media (max-width: 480px) {
     .rarity-stamp { right: 0; font-size: calc(12px + var(--text-size-adjust)); letter-spacing: 1.5px; padding: 2px 7px; }
   }
+  @media (max-width: 339px) {   /* in large text the label is longer again, and lost its "with" */
+    body[data-text-size="large"] .rarity-stamp { font-size: 12px; letter-spacing: 0; padding: 2px 5px; }
+  }
   .rarity-stamp.show { animation: stamp-in 0.45s cubic-bezier(.2,1.4,.4,1) forwards; }
   @keyframes stamp-in {
     0%   { opacity: 0; transform: rotate(7deg) scale(1.6); }
@@ -21667,6 +21671,13 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
     .rec-sig .pol-photo { width: 88px; height: 88px; }
     .rec-sign-row .set-text { padding-right: 10px; }
     body[data-text-size="large"] .rec-sign-row .set-text::placeholder { font-size: 18px; }   /* at 20px it was cut again */
+  }
+  /* Narrower still, a name of ten letters broke before its own "s", and in large text three bars'
+     captions ran into one line ("12 hints12 hints"). */
+  @media (max-width: 339px) {
+    .rec-sig-name { font-size: calc(24px + var(--text-size-adjust)); }
+    body[data-text-size="large"] .rec-bar { font-size: 11px; }
+    body[data-text-size="large"] .rec-bar-nm { font-size: 11px; letter-spacing: 0.5px; }
   }
   /* The close link is pinned in the game card's top-right corner, above the page line. The
      phone padding above would slide the page line up under it and print the link straight

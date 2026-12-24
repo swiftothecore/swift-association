@@ -19667,6 +19667,7 @@ function renderStreakMark() {
   }
   el.textContent = String(correctStreak);
   el.style.color = streakTier(correctStreak).ink;
+  el.classList.toggle("is-long", correctStreak > 99);   // three figures ran into "page" on a phone
   el.classList.add("show");
 }
 
