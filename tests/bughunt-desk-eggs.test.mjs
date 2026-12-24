@@ -151,12 +151,16 @@ test("the desk memory keeps the player's own ink, so the day after a release day
       getAttribute: (n) => attrs.get(n) ?? null, get outerHTML() { return "<body>"; },
     };
     attrs.set("data-gild", "stale");
-    const today = new Date().toLocaleDateString("en-CA");
+    // An ordinary day, whatever day this is run on: Christmas and the release days dress the
+    // wordmark themselves, over the copy.
+    const RealDate = Date, noon = RealDate.parse("2026-06-16T12:00:00");
+    const June = class extends RealDate { constructor(...a) { super(...(a.length ? a : [noon])); } static now() { return noon; } };
+    const today = new June().toLocaleDateString("en-CA");
     const memo = { v: 1, view: "1400x900@2:light", day: memoDay === "today" ? today : memoDay, parts: [] };
     memo.parts[1] = { sel: "body", attrs: { "data-ink": "nineteen89", "data-gild": "leaf" }, plain: { "data-ink": "red", "data-gild": null } };
     const ls = { getItem: (k) => (k === "swiftSongAssociation.deskMemory" ? JSON.stringify(memo) : null) };
     const context = vm.createContext({
-      innerWidth: 1400, innerHeight: 900, devicePixelRatio: 2, localStorage: ls,
+      innerWidth: 1400, innerHeight: 900, devicePixelRatio: 2, localStorage: ls, Date: June,
       matchMedia: () => ({ matches: false }), performance: { now: () => 0 },
       document: {
         documentElement: { getAttribute: () => "light" },
