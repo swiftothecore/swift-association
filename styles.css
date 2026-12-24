@@ -78,6 +78,7 @@
     --zine-teal: #35716c;      /* the bonus shelf's small print */
     --rule: rgba(43, 39, 34, 0.07);   /* ruled lines */
     --margin: rgba(178, 58, 58, 0.45); /* red margin rule: a printed line, meant to sit UNDER text */
+    --margin-line: rgba(178, 58, 58, 0.38);   /* the rule as it is drawn down a page, a touch quieter than the token. The searcher keeps the same pair, stock by stock (search.css) */
     --red-pen: #a8322e;                /* the editor's red pen: solid ink, for text you must be able to read */
     /* --red-pen's opposite number: the tick beside something you got right. Named for the
        same reason the red one is — it is INK, for text and marks you must be able to read,
@@ -261,11 +262,11 @@
      --ink-soft fell to between 4.0:1 and 4.5:1 on them. This one reads 5.0:1 on manila, the darkest.
      Defined before the high-contrast block so high contrast cleanly overrides them. */
   body:is([data-paper="manila"], [data-paper="parchment"], [data-paper="blush"], [data-paper="slate"], [data-paper="sage"]) { --ink-soft: #5f584c; }
-  body[data-paper="manila"]    { --paper:#e8d9b8; --paper-edge:#e0cfa8; --rule:rgba(74,54,30,0.10);  --margin:rgba(160,62,46,0.45); }
-  body[data-paper="parchment"] { --paper:#f1e4c9; --paper-edge:#e9dab9; --rule:rgba(92,70,40,0.11);  --margin:rgba(158,58,46,0.42); }
-  body[data-paper="blush"]     { --paper:#f6e4e4; --paper-edge:#efd6d6; --rule:rgba(120,62,72,0.09);  --margin:rgba(184,70,92,0.45); }
-  body[data-paper="slate"]     { --paper:#dfe3e8; --paper-edge:#d4d9df; --rule:rgba(40,55,75,0.11);   --margin:rgba(160,62,62,0.42); }
-  body[data-paper="sage"] { --paper:#e2e8d8; --paper-edge:#d6ddcb; --rule:rgba(48,66,44,0.11); --margin:rgba(160,62,46,0.42); }
+  body[data-paper="manila"]    { --paper:#e8d9b8; --paper-edge:#e0cfa8; --rule:rgba(74,54,30,0.10);  --margin:rgba(160,62,46,0.45); --margin-line:rgba(160,62,46,0.38); }
+  body[data-paper="parchment"] { --paper:#f1e4c9; --paper-edge:#e9dab9; --rule:rgba(92,70,40,0.11);  --margin:rgba(158,58,46,0.42); --margin-line:rgba(158,58,46,0.35); }
+  body[data-paper="blush"]     { --paper:#f6e4e4; --paper-edge:#efd6d6; --rule:rgba(120,62,72,0.09);  --margin:rgba(184,70,92,0.45); --margin-line:rgba(184,70,92,0.38); }
+  body[data-paper="slate"]     { --paper:#dfe3e8; --paper-edge:#d4d9df; --rule:rgba(40,55,75,0.11);   --margin:rgba(160,62,62,0.42); --margin-line:rgba(160,62,62,0.35); }
+  body[data-paper="sage"] { --paper:#e2e8d8; --paper-edge:#d6ddcb; --rule:rgba(48,66,44,0.11); --margin:rgba(160,62,46,0.42); --margin-line:rgba(160,62,46,0.35); }
 
   /* ---- Dark notebook (Phase 1: base tokens; data-theme lives on <html>) ----
      For genuine low-light reading: a warm dark paper with a warm off-white ink,
@@ -283,6 +284,7 @@
     --zine-teal: #6db3ad;
     --rule: rgba(236, 229, 214, 0.08);
     --margin: rgba(206, 86, 86, 0.5);  /* the red rule still reads as red */
+    --margin-line: rgba(206, 86, 86, 0.42);
     --red-pen: #df6b64;                /* brightened so editor's ink stays legible */
     --green-pen: #6fbf8b;              /* lifted the same way, so a tick reads on a dark sheet */
     --blue-pencil: #7090af;
@@ -401,16 +403,19 @@
      stop glowing. Title/kicker already read from --ink/--ink-soft; the tinted
      seat is lifted so the icon still has a disc to sit on. */
   :root[data-theme="dark"] .nav-card {
-    --card-bg: #2f281f;
+    --card-bg: #3a3226;   /* the night stock every other card in the notebook takes: brighter than the page it lies on */
     box-shadow: 0.5px 1px 0 rgba(0, 0, 0, 0.45), 1px 2px 4px rgba(0, 0, 0, 0.4);
   }
+  /* Both inks come up with the stock: the small print reads 4.3:1 on it in the page's own pencil,
+     and the words 4.2:1 on the gold and the blue highlighter. High contrast brings its own. */
+  :root[data-theme="dark"] body:not([data-contrast="high"]) .nav-card { --ink: #f7f1e4; --ink-soft: #b3aa94; }
   :root[data-theme="dark"] .nav-card-seat { background: rgba(var(--tint), 0.24); }
   /* Graphite is the page's own near-black, which is the one tint that lifting cannot save:
-     at any alpha it lands on #2f281f as nothing, and the challenges target was left
+     at any alpha it lands on the night stock as nothing, and the challenges target was left
      floating with no disc under it and its fills gone. At night it turns to the pale side
      of graphite instead, which is what the same pencil looks like on dark paper. */
   :root[data-theme="dark"] .nav-card[data-era-tint="graphite"] { --tint: 176, 168, 152; }
-  /* The icons' spot is pre-mixed onto the card. Onto #2f281f, 52% of the tint reads as mud,
+  /* The icons' spot is pre-mixed onto the card. Onto the night stock, 52% of the tint reads as mud,
      so at night the spot takes most of it. The pen needs nothing: it is --ink, which night
      already turns pale. */
   :root[data-theme="dark"] .nav-ic .spot  { fill: color-mix(in srgb, rgb(var(--tint)) 72%, var(--card-bg)); }
@@ -430,7 +435,7 @@
   :root[data-theme="dark"] .desk-item {
     filter: drop-shadow(3px 8px 8px rgba(0, 0, 0, 0.55)) saturate(0.82) brightness(0.6);
   }
-  :root[data-theme="dark"] .stamp { filter: brightness(0.82) saturate(0.9); }
+  :root[data-theme="dark"] .stamp { --stamp-dim: brightness(0.82) saturate(0.9); }   /* the drawing only, never the name under it */
 
   * { box-sizing: border-box; }
 
@@ -1218,7 +1223,7 @@
     margin: 24px 0 0;
     font-family: var(--type);
     font-size: calc(12px + var(--text-size-adjust)); letter-spacing: 1px;
-    color: #7a5c38;  /* warm desk-brown, a faded sibling of the title's #4a3518 (sits on wood, not paper) */
+    color: #5b4224;  /* warm desk-brown, a step under the title's #4a3518. It sits on wood, not paper: any paler and it sinks into the oak */
   }
   /* Nudged clear of the swash without paying for it in layout: a transform moves
      the ink only, so the notebook below stays exactly where it was drawn. */
@@ -1243,7 +1248,7 @@
     background:
       /* red margin rule as a background layer so it spans the full scroll height
          (the old absolute ::before stopped at the visible box in scrolling cards). */
-      linear-gradient(to right, transparent var(--rule-x, 44px), rgba(178, 58, 58, 0.38) var(--rule-x, 44px), rgba(178, 58, 58, 0.38) calc(var(--rule-x, 44px) + 2px), transparent calc(var(--rule-x, 44px) + 2px)),
+      linear-gradient(to right, transparent var(--rule-x, 44px), var(--margin-line) var(--rule-x, 44px), var(--margin-line) calc(var(--rule-x, 44px) + 2px), transparent calc(var(--rule-x, 44px) + 2px)),
       repeating-linear-gradient(
         to bottom,
         var(--paper) 0,
@@ -1580,6 +1585,11 @@
   /* Start writing: one surface shared with the Mastery swatches and words picker.
      Each finish supplies its art and colours; the label stays above a clipped decorative
      layer. Physical colours keep the material recognisable on either paper theme. */
+  /* The hard shadow this button and the dice beside it stand on, and the paler, longer one they
+     cast at the top of the bob. The day's ink-brown is the night page's own colour to within a
+     hair, 1.01:1, so at night it is black, as dark as the edge under the daily ticket. */
+  :root { --launch-cast: rgba(43, 39, 34, 0.22); --launch-cast-lift: rgba(43, 39, 34, 0.18); }
+  :root[data-theme="dark"] { --launch-cast: rgba(0, 0, 0, 0.6); --launch-cast-lift: rgba(0, 0, 0, 0.5); }
   .btn-primary.play-cta {
     --cta-fill: #efb73e; --cta-text: #2b2722;
     --cta-hover-fill: var(--cta-fill); --cta-hover-text: #fff0ce;
@@ -1587,8 +1597,21 @@
     font-size: calc(17px + var(--text-size-adjust));
     background-color: var(--cta-fill); color: var(--cta-text);
     background-image: linear-gradient(168deg, #ffffff57 0%, #ffffff00 46%, #2b27221f 100%), var(--cta-art, none);
-    border-color: var(--ink); box-shadow: 3px 3px 0 #2b272238;
+    border-color: var(--ink); box-shadow: 3px 3px 0 var(--launch-cast);
     transition: background-color .45s ease, color .3s ease, transform .2s, box-shadow .2s;
+    text-wrap: balance;   /* words that do have to wrap (large text on a small phone) break into two even lines */
+  }
+  /* On a desk the words stand up to the ticket below, whose name is set at 22px: at the 17px a phone
+     gets, the page's main button was its second loudest. Only where the words are the player's own;
+     a record's or a guest's line is fitted to its art at 17px. */
+  @media (min-width: 561px) {
+    .play-row .play-cta:is(:not([data-startbtn^="anv-"]), [data-startbtn="anv-13th"], [data-startbtn="anv-birthday"], [data-startbtn^="anv-new-years"]) {
+      font-size: calc(20px + var(--text-size-adjust)); padding-block: 12px;   /* the button stays its own height */
+    }
+    .play-row .play-cta:is(:not([data-startbtn^="anv-"]), [data-startbtn="anv-13th"], [data-startbtn="anv-birthday"], [data-startbtn^="anv-new-years"]) .cta-mark {
+      width: calc(22px + var(--text-size-adjust)); height: calc(22px + var(--text-size-adjust)); margin-right: 10.5px; vertical-align: -3.5px;
+    }
+    .play-row .play-cta:is(:not([data-startbtn^="anv-"]), [data-startbtn="anv-13th"], [data-startbtn="anv-birthday"], [data-startbtn^="anv-new-years"]) :is(.cta-label, .cta-copy-label)::before { height: calc(22px + var(--text-size-adjust)); vertical-align: -3.5px; }
   }
   /* The default gold on the night desk. Every other finish is a MATERIAL and keeps its own
      colour on either paper (see above) — but plain gold is not a material, it is the era's
@@ -1616,7 +1639,13 @@
     width: calc(19px + var(--text-size-adjust)); height: calc(19px + var(--text-size-adjust));
   }
   .cta-mark svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  /* A text-shadow does nothing for a drawing, so where the words wear a halo the pencil takes the same
+     one here. A finish sets --mark-halo to its halo's colour; with it unset the filter is simply off. */
+  .play-cta .cta-mark svg { filter: drop-shadow(0 0 1px var(--mark-halo)) drop-shadow(0 0 2px var(--mark-halo)) drop-shadow(0 0 3px var(--mark-halo)); }
   .cta-mark--pencil { transform-origin: 70% 90%; }
+  /* Blank page wears no mark, and the mark is what sets the height of the line, so its button came out
+     3px short of every other. This stands in for one, with no width. */
+  :is(.cta-label, .cta-copy-label):not(:has(.cta-mark))::before { content: ""; display: inline-block; width: 0; height: calc(19px + var(--text-size-adjust)); vertical-align: -3px; }
   .cta-mark .ink-fill { fill: currentColor; stroke: none; }
   .cta-mark .ink { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
   .btn-primary.play-cta::after {
@@ -1625,7 +1654,9 @@
     transform: scaleX(0); transform-origin: left center; transition: transform .28s ease;
   }
   .play-cta[data-startbtn="sky"]::after, .play-cta[data-startbtn="meadow"]::after { content: none; }
-  .cta-fx { position: absolute; inset: 0; z-index: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }
+  /* Square, not inherited: the button's 2px radius is all in its 2px border, so the inside of the frame
+     is square, and a rounded layer let the ground show as a pale nick in each corner. */
+  .cta-fx { position: absolute; inset: 0; z-index: 0; overflow: hidden; border-radius: 0; pointer-events: none; }
   .cta-fx * { pointer-events: none; }
   .cta-fx > * { position: absolute; }
 
@@ -1635,7 +1666,7 @@
     background-color: var(--cta-hover-fill); color: var(--cta-hover-text);
   }
   :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta)::after { transform: scaleX(1); }
-  button.play-cta:is(:hover, :focus-visible) { animation: none; transform: rotate(-.6deg) translateY(-2px); box-shadow: 3px 5px 0 #2b272238; }
+  button.play-cta:is(:hover, :focus-visible) { animation: none; transform: rotate(-.6deg) translateY(-2px); box-shadow: 3px 5px 0 var(--launch-cast); }
   button.play-cta:active { transform: rotate(-.6deg) translateY(1px); }
   .play-cta:focus-visible { outline: 2px solid var(--ink); outline-offset: 5px; }
 
@@ -1683,7 +1714,7 @@
      ink soaks in darker and wetter there rather than gold, which only greyed on the blue. */
   :root[data-theme="dark"] .play-cta[data-startbtn="ink"] {
     --cta-fill: #4a5a7c; --cta-text: #f3eee2; --cta-hover-text: #f3dfa6;
-    --ink-speck: #dfe6f2; --ink-bleed: #141c2e; --ink-edge: #0c1220;
+    --ink-speck: #dfe6f2; --ink-bleed: #141c2e; --ink-edge: #0c1220; --ink-cast: var(--launch-cast);
   }
   .cta-ink { inset: 0; width: 100%; height: 100%; }
   .cta-ink-grain { fill: var(--ink-speck); }
@@ -1695,7 +1726,7 @@
   :root[data-theme="dark"] .play-cta[data-startbtn="ink"] .cta-ink-blot { fill-opacity: .45; stroke-opacity: .5; }
   :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-ink-blot { transform: scale(1); opacity: 1;
     transition: transform 1.1s cubic-bezier(.15,.7,.3,1) var(--ink-delay), opacity .4s ease var(--ink-delay); }
-  button.play-cta[data-startbtn="ink"]:is(:hover, :focus-visible) { transform: rotate(-.6deg) translateY(1px); box-shadow: 1px 1px 0 #2b272255, inset 0 2px 5px #0008; }
+  button.play-cta[data-startbtn="ink"]:is(:hover, :focus-visible) { transform: rotate(-.6deg) translateY(1px); box-shadow: 1px 1px 0 var(--ink-cast, #2b272255), inset 0 2px 5px #0008; }
   button.play-cta[data-startbtn="ink"]:active { transform: rotate(-.6deg) translateY(2px); box-shadow: 0 0 0 #0000, inset 0 3px 8px #000b; }
 
   /* Blush: rose letterpress on thick dyed cotton, chosen on pink-quality-board.html (A).
@@ -1706,10 +1737,10 @@
     --cta-text: #482934; --cta-hover-text: #482934;
     border-color: #bc8295; border-radius: 1px;
     background-image: linear-gradient(170deg, #ffffff20, #0000 50%, #8d455612);
-    box-shadow: 0 1px 0 #fae3ea, 0 3px 0 #bd8496, 0 4px 0 #a47084, 2px 6px 6px #4c263323;
+    box-shadow: 0 1px 0 #fae3ea, 0 3px 0 #bd8496, 0 4px 0 #a47084, 2px 6px 6px var(--rose-cast, #4c263323);
     animation: none;
   }
-  :root[data-theme="dark"] .play-cta[data-startbtn="rose"] { filter: brightness(.88) saturate(.9); }
+  :root[data-theme="dark"] .play-cta[data-startbtn="rose"] { filter: brightness(.88) saturate(.9); --rose-cast: #000000a6; }
   .cta-letterpress-grain { inset: 0; width: 100%; height: 100%; opacity: .11; mix-blend-mode: multiply; }
   .cta-letterpress-frame { inset: 6px; border: 1px solid #b980933b;
     box-shadow: 0 1px 0 #ffe3ec88, inset 0 1px 0 #a861751c; }
@@ -1720,7 +1751,7 @@
   }
   .btn-primary.play-cta[data-startbtn="rose"] .cta-mark--pencil { animation: none; }
   button.play-cta[data-startbtn="rose"]:is(:hover, :focus-visible) {
-    box-shadow: 0 1px 0 #fae3ea, 0 3px 0 #bd8496, 0 4px 0 #a47084, 2px 8px 9px #4c26332c;
+    box-shadow: 0 1px 0 #fae3ea, 0 3px 0 #bd8496, 0 4px 0 #a47084, 2px 8px 9px var(--rose-cast, #4c26332c);
   }
   :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta)[data-startbtn="rose"] .cta-mark--pencil {
     animation: ctaLetterpressWrite .65s both;
@@ -2178,8 +2209,9 @@
 
   /* Pride: all eight flags still come only from PRIDE_BUTTONS (js/config.js), in their own
      colours and proportions, at full strength behind the label. A pale patch under the words
-     was tried and taken off: the dark label reads across every flag without it, and the patch
-     only washed the middle of each flag out to pastel.
+     was tried and taken off: it only washed the middle of each flag out to pastel, and the dark
+     label reads across six of the eight without help. On the other two the lower half of every
+     letter lies on a dark stripe, and they wear a sticker's edge instead (below).
 
      On hover the cloth itself waves. The fx layer holds the flag again cut into thin upright
      slices (js/cta.js, prideRipple), each showing its own sliver of the one --cta-stripes ramp,
@@ -2203,6 +2235,16 @@
      has a white or pale stripe behind the words, where white lettering would vanish, so the
      rest stay dark. */
   .play-cta[data-startbtn="pride-bi"] { --cta-text: #fff; --cta-hover-text: #fff; }
+  /* The rainbow and the nonbinary flag (`edge` in PRIDE_BUTTONS). The words cross from yellow or white
+     into dark green or purple, 3:1, so they are lettered as a die-cut sticker: the same ink with a
+     white edge cut 3px round it, wide enough to close up between the letters. It is hard all the way
+     round, never a blur, because a soft glow is the pale patch again. The words' edge is
+     STICKER_EDGE in js/cta.js, and the mark's is the second drawing styled here. */
+  .cta-label--edge .cta-mark, .cta-label--edge .cta-mark > svg { position: relative; }
+  .cta-mark-edge { position: absolute; inset: 0; }
+  .cta-mark-edge svg * { fill: #fff !important; stroke: #fff !important; stroke-width: 7.6 !important; stroke-linejoin: round; stroke-linecap: round; }
+  /* The hover's underline falls on the lower stripes. Where those are dark, it is white. */
+  .play-cta:is([data-startbtn="pride-rainbow"], [data-startbtn="pride-nonbinary"], [data-startbtn="pride-lesbian"], [data-startbtn="pride-gay-men"], [data-startbtn="pride-asexual"])::after { background: #fff; opacity: 1; }
   @property --cta-wave-y { syntax: "<length>"; inherits: false; initial-value: 0px; }
   @property --cta-wave-shade { syntax: "<color>"; inherits: false; initial-value: #0000; }
   .cta-flag-slice { top: 0; bottom: 0; left: calc(var(--i) * 100% / var(--n)); width: calc(100% / var(--n));
@@ -2240,12 +2282,13 @@
   .anv-fill { inset:0; width:100%; height:100%; }
 
   /* ============ Taylor Swift B: Screen door ============ */
-  .play-cta[data-startbtn="anv-debut"] { --cta-fill:#4f8a8d; --cta-text:#f5f3e6; --cta-hover-text:#f5f3e6; --treeline:#26504f;
-    --cta-art:linear-gradient(180deg, #8bbcb8 0%, #5b9597 55%, #3f7476 100%);
+  .play-cta[data-startbtn="anv-debut"] { --cta-fill:#4f8a8d; --cta-text:#f5f3e6; --cta-hover-text:#f5f3e6; --treeline:#1f4544;
+    --cta-art:linear-gradient(180deg, #7dafac 0%, #477f82 48%, #386b6d 100%);
     background-image:linear-gradient(168deg, #ffffff1c 0%, #ffffff00 46%, #0000002a 100%), var(--cta-art); }
   :root[data-theme="dark"] .play-cta[data-startbtn="anv-debut"] { --cta-fill:#2c5255; --treeline:#112a2b;
     --cta-art:linear-gradient(180deg, #43706f 0%, #2e5759 55%, #1f4042 100%); }
-  .play-cta[data-startbtn="anv-debut"] .cta-label { text-shadow:0 1px 2px #16303199; }
+  .play-cta[data-startbtn="anv-debut"] .cta-label { text-shadow:0 1px 1px #143032, 0 0 4px #1f4a4bcc; }
+  .play-cta[data-startbtn="anv-debut"] .cta-mark svg { filter:drop-shadow(0 1px .5px #143032) drop-shadow(0 0 1.5px #1f4a4bcc); }
   .anv-treeline { fill:var(--treeline); }
   .anv-mesh { inset:0; background:repeating-linear-gradient(0deg, #0000 0 2.4px, #ffffff17 2.4px 3px), repeating-linear-gradient(90deg, #0000 0 2.4px, #ffffff17 2.4px 3px); }
   .anv-firefly { width:3px; height:3px; margin:-1.5px; border-radius:50%; background:#f8ffc6; opacity:0;
@@ -2266,6 +2309,8 @@
   .anv-sq-a1 { stop-color:var(--sqa1); } .anv-sq-a2 { stop-color:var(--sqa2); }
   .anv-sq-b1 { stop-color:var(--sqb1); } .anv-sq-b2 { stop-color:var(--sqb2); } .anv-sq-lit { stop-color:var(--sq-lit); }
   .anv-sequins circle { stroke:var(--sq-edge); stroke-width:.4; }
+  /* A big phone's button ends part way through the 13, which left a few orange discs against the edge like a stain. */
+  @media (max-width: 515px) { .anv-sq-13 { display:none; } }
   .anv-sq-a, .anv-sq-b { transform-box:fill-box; transform-origin:center; transition:transform .14s ease-in; }
   .anv-sq-b { transform:scaleX(0); transition-delay:var(--d); }
   .anv-sq-a { transition-delay:calc(var(--d) + .14s); }
@@ -2288,6 +2333,12 @@
     background-image:linear-gradient(168deg, #ffffff14 0%, #ffffff00 46%, #0000002a 100%), var(--cta-art); }
   .sn-stars circle { fill:var(--star); }
   .sn-moon { fill:var(--moon); }
+  /* Under 385px each pixel lost takes .6 of a unit off either end of the strip, and these two follow the ends in. */
+  .sn-side--l { transform:translateX(max(0px, (385px - 100vw) * .55)); } .sn-side--r { transform:translateX(min(0px, (100vw - 385px) * .55)); }
+  /* Narrower than this the moon and then the towers' flags are left half off the end: a sliver, and a stray fleck of gold. */
+  @media (max-width: 420px) { .sn-moon { display:none; } }
+  @media (max-width: 385px) { .sn-side--r :is(.sn-pole, .sn-pennant) { display:none; } }
+  @media (max-width: 350px) { .sn-side :is(.sn-pole, .sn-pennant) { display:none; } }
   .sn-back { fill:var(--keep-back); } .sn-front { fill:var(--keep); }
   .sn-lit { fill:var(--lit); }
   .sn-pole { fill:none; stroke:var(--keep); stroke-width:.6; }
@@ -2408,6 +2459,8 @@
     --cta-art:radial-gradient(ellipse 24% 120% at 0% 62%, #5f7fb080, #5f7fb000 100%), radial-gradient(ellipse 24% 120% at 100% 38%, #8a70b880, #8a70b800 100%);
     background-image:linear-gradient(168deg, #ffffff18 0%, #ffffff00 46%, #0000002a 100%), var(--cta-art); }
   .anv-bfly { width:20px; height:18px; transform:rotate(var(--rot)); animation:anvLand .5s ease-out both; }
+  /* On a phone the lyric fills the button, so all three rest on its edges. */
+  @media (max-width: 560px) { .play-cta[data-startbtn="anv-lover"] { --bf-1:-9px; --bf-2:calc(100% - 9px); } }
   .anv-bfly svg { display:block; width:100%; height:100%; overflow:visible; }
   .anv-wing path { fill:var(--c); stroke:var(--wing-edge); stroke-width:.55; stroke-linejoin:round; }
   .anv-spot { fill:var(--wing-edge); opacity:.55; }
@@ -2502,19 +2555,24 @@
   .anv-rule { inset:4px; border:1px solid var(--tp-rule); opacity:.55; box-shadow:inset 0 0 0 2px var(--cta-fill), inset 0 0 0 2.7px var(--tp-rule); }
   .anv-typed rect { fill:var(--typed); opacity:.2; }
   .anv-typed path { stroke:var(--typed); stroke-width:.8; opacity:.42; }
+  /* A phone would show only the stubs of the typing, under the ruled frame, so there the sheet is clean,
+     and the lyric keeps clear of the frame. */
+  @media (max-width: 430px) { .anv-typed { display:none; } .play-row .btn-primary.play-cta[data-startbtn="anv-ttpd"] { padding-inline:13px; } }
   .play-cta[data-startbtn^="anv-"]:is(:hover, :focus-visible) .anv-ch { animation:anvType .35s calc(.08s + var(--i) * 62ms) both; }
   @keyframes anvType { 0% { opacity:0; } 1% { opacity:1; transform:translateY(1px); text-shadow:.5px 0 0 currentColor; } 100% { opacity:1; transform:none; text-shadow:none; } }
 
   /* ============ The Life of a Showgirl: Marquee ============ */
   .play-cta[data-startbtn="anv-showgirl"] { --cta-fill:#ee8d3f; --cta-hover-fill:#f2974a; --cta-text:#2a1204; --cta-hover-text:#2a1204;
     --bulb:#fff1c4; --glow:#ffd873; --speck:#c8f5e2; }
-  :root[data-theme="dark"] .play-cta[data-startbtn="anv-showgirl"] { --cta-fill:#b35a23; --cta-hover-fill:#bb6128; --cta-text:#fff1e2; --cta-hover-text:#fff1e2;
+  :root[data-theme="dark"] .play-cta[data-startbtn="anv-showgirl"] { --cta-fill:#a44f1c; --cta-hover-fill:#a9541f; --cta-text:#fff1e2; --cta-hover-text:#fff1e2;
     background-image:linear-gradient(168deg, #ffffff1c 0%, #ffffff00 46%, #0000002a 100%); }
   .anv-glitter circle { fill:var(--speck); }
   .anv-glitter circle.w { fill:#fff; }
   .anv-bulb { width:5px; height:5px; margin:-2.5px 0 0 -2.5px; border-radius:50%;
     background:radial-gradient(circle at 38% 35%, #fff 0 22%, var(--bulb) 62%);
     box-shadow:0 0 0 .7px #6b300a66, 0 0 5px 1.5px var(--glow); }
+  /* On a phone the lyric runs almost to the ends, and a lit bulb there reads as a full stop. */
+  @media (max-width: 430px) { .anv-bulb--end { display:none; } }
   .anv-bulb.dim { opacity:.42; box-shadow:0 0 0 .7px #6b300a66; }
   .play-cta[data-startbtn^="anv-"]:is(:hover, :focus-visible) .anv-bulb { opacity:1; box-shadow:0 0 0 .7px #6b300a66, 0 0 6px 2px var(--glow); animation:anvChase .5s var(--cd) linear 5; }
   @keyframes anvChase { 0%, 33% { opacity:1; box-shadow:0 0 0 .7px #6b300a66, 0 0 6px 2px var(--glow); }
@@ -2527,7 +2585,7 @@
      lowest tier furthest, and light runs over the beads. */
   .play-cta[data-startbtn="anv-fearless-tv"] { --cta-fill:#6d4815; --cta-text:#261602; --cta-hover-text:#261602;
     --fr1:#fff2c6; --fr2:#e2b456; --fr3:#7e5314; --fr-seed:#a87a2c; --fr-drop:#f7dc8c; --fr-halo:#f0cf7d;
-    --fr1b:#ffe7a4; --fr2b:#cf9c3c; --fr1c:#fff9e6; --fr2c:#ecc873;
+    --fr1b:#ffe7a4; --fr2b:#cf9c3c; --fr1c:#fff9e6; --fr2c:#ecc873; --mark-halo:var(--fr-halo);
     background-image:none; }
   :root[data-theme="dark"] .play-cta[data-startbtn="anv-fearless-tv"] { --cta-fill:#2c1c07; --cta-text:#fff4d8; --cta-hover-text:#fff4d8;
     --fr1:#e8cf8c; --fr2:#b1843a; --fr3:#4a300b; --fr-seed:#7a5620; --fr-drop:#d8b664; --fr-halo:#2c1c07;
@@ -2563,6 +2621,7 @@
     background-image:linear-gradient(168deg, #ffffff12 0%, #ffffff00 46%, #0000002a 100%), var(--cta-art); }
   /* The words run over the right-hand stand, and dark type on a red maple or a pine all but vanishes,
      so they carry a halo of the evening sky that lifts them clear of whatever tree is behind them. */
+  :root:not([data-theme="dark"]) .play-cta[data-startbtn="anv-red-tv"] { --mark-halo:#f8e4cf; }
   .play-cta[data-startbtn="anv-red-tv"] .cta-label { text-shadow:0 0 2px #f8e4cf, 0 0 5px #f8e4cf, 0 0 9px #f5dcc3, 0 0 14px #f5dcc3; }
   :root[data-theme="dark"] .play-cta[data-startbtn="anv-red-tv"] .cta-label { text-shadow:0 1px 2px #1a080bcc; }
   .tvr-hill { fill:var(--up-hill); } .tvr-verge { fill:var(--up-verge); } .tvr-road { fill:var(--up-road); }
@@ -2575,7 +2634,7 @@
   .tvr-tyre { fill:var(--up-tyre); } .tvr-hub { fill:var(--up-chrome); } .tvr-spoke { fill:none; stroke:var(--up-tyre); stroke-width:.45; }
   .tvr-head { fill:#f6e8c8; } .tvr-tail { fill:#9a2a22; }
   .tvr-beam { opacity:0; }
-  .tvr-leaf { transform-box:fill-box; transform-origin:center; }
+  .tvr-leaf { transform-box:fill-box; transform-origin:center; transform:rotate(var(--a)); }
   .tvr-drive { transition:transform 1.2s cubic-bezier(.5,0,.3,1); }
   .play-cta[data-startbtn^="anv-"]:is(:hover, :focus-visible) .tvr-drive { transform:translateX(230px); transition:transform 2.8s cubic-bezier(.55,0,.35,1) .35s; }
   .tvr-wheel { transform-box:fill-box; transform-origin:center; }
@@ -2586,8 +2645,8 @@
   .play-cta[data-startbtn^="anv-"]:is(:hover, :focus-visible) .tvr-tail { animation:tvrBrake .5s 2.75s ease-out both; }
   @keyframes tvrBrake { to { fill:#ff4a3a; filter:drop-shadow(0 0 1.5px #ff5a3a); } }
   .play-cta[data-startbtn^="anv-"]:is(:hover, :focus-visible) .tvr-leaf { animation:tvrKick 1.3s var(--d) cubic-bezier(.3,.6,.4,1) both; }
-  @keyframes tvrKick { 0% { transform:translate(0, 0) rotate(0); } 30% { transform:translate(calc(var(--kx) * .5), var(--ky)) rotate(calc(var(--kr) * .6)); }
-    100% { transform:translate(var(--kx), 0) rotate(var(--kr)); } }
+  @keyframes tvrKick { 0% { transform:translate(0, 0) rotate(var(--a)); } 30% { transform:translate(calc(var(--kx) * .5), var(--ky)) rotate(calc(var(--a) + var(--kr) * .6)); }
+    100% { transform:translate(var(--kx), 0) rotate(calc(var(--a) + var(--kr))); } }
 
   /* ============ Speak Now (Taylor's Version): Fireworks ============
      The fireworks drawn for Speak Now before the castle took its place, carried to the
@@ -2665,7 +2724,12 @@
     --cta-art:linear-gradient(180deg, #213f5f 0%, #2d5779 55%, #3f6b90 80%);
     --dusk:linear-gradient(180deg, #1b2747 0%, #3b4577 45%, #86607a 76%);
     background-image:linear-gradient(168deg, #ffffff12 0%, #ffffff00 46%, #0000002a 100%), var(--cta-art); }
+  /* The lettering changes over in one step, once the dusk is about half down. Faded, it met the sky
+     coming the other way and the words went out for half a second. */
+  .btn-primary.play-cta[data-startbtn="anv-1989-tv"] { transition:background-color .45s ease, color 0s .15s, transform .2s, box-shadow .2s; }
+  .btn-primary.play-cta[data-startbtn="anv-1989-tv"]:is(:hover, :focus-visible) { transition-delay:0s, .58s, 0s, 0s; }
   .play-cta[data-startbtn="anv-1989-tv"] .cta-label { transition:text-shadow .6s; }
+  .play-cta[data-startbtn="anv-1989-tv"]:is(:hover, :focus-visible) .cta-label { transition:text-shadow .2s .55s; }
   .play-cta[data-startbtn="anv-1989-tv"]:is(:hover, :focus-visible) .cta-label { text-shadow:0 1px 2px #1b274799; }
   .tv9-dusk { inset:0; background:var(--dusk); opacity:0; transition:opacity .5s ease; }
   .play-cta[data-startbtn^="anv-"]:is(:hover, :focus-visible) .tv9-dusk { opacity:1; transition:opacity 1.4s ease .1s; }
@@ -2827,7 +2891,7 @@
     background-image:linear-gradient(168deg, #ffffff0a 0%, #ffffff00 46%, #00000036 100%), var(--cta-art); }
   /* The words are the tag's: inline-block so the tag can be measured round them, padded for the
      eyelet end, and the padding taken back off the line so the button keeps its own height. Where
-     the words would wrap on the tag but not without it, layTag tightens it (.nt-tight): a shorter
+     the words would wrap on the tag, layTag tightens it (.nt-tight) before anything else: a shorter
      eyelet end, the button's padding lent to it, and the tracking off. */
   .play-cta[data-startbtn="anv-christmas"] .cta-label { display:inline-block; padding:4px 13px 4px 27px; margin:-4px 0;
     transform:rotate(var(--nt-tilt, -2.4deg)); transform-origin:12px 50%; }
@@ -2891,13 +2955,14 @@
      floor of the room the party was in: honey oak, glitter in the boards, candle wax gone hard,
      curls of gold foil, and last night's instant photographs where they fell, one developed and
      the rest still murky. On hover they develop through an instant print's cold blue cast, and the
-     glitter catches the light. Night dims the floor rather than recolouring it, as a lamp would. */
+     glitter catches the light. Night dims the floor rather than recolouring it, as a lamp would, and
+     the words go cream on it, since dark ones needed a halo that read as a light behind them. */
   .play-cta[data-startbtn="anv-new-years-day"] { --cta-fill:#c4945b; --cta-text:#2b2722; --cta-hover-text:#2b2722;
     background-image:linear-gradient(168deg, #ffffff22 0%, #ffffff00 46%, #2b272224 100%); }
-  :root[data-theme="dark"] .play-cta[data-startbtn="anv-new-years-day"] { --cta-fill:#6e5233; }
+  :root[data-theme="dark"] .play-cta[data-startbtn="anv-new-years-day"] { --cta-fill:#6e5233; --cta-text:#f6ead2; --cta-hover-text:#f6ead2; }
   :root[data-theme="dark"] .play-cta[data-startbtn="anv-new-years-day"] .cta-fx { filter:brightness(.66) saturate(.85); }
   .play-cta[data-startbtn="anv-new-years-day"] .cta-label { text-shadow:0 0 3px #f5e6c8, 0 0 7px #f5e6c8cc, 0 0 12px #f5e6c888; }
-  :root[data-theme="dark"] .play-cta[data-startbtn="anv-new-years-day"] .cta-label { text-shadow:0 0 3px #cdbb98, 0 0 7px #cdbb98cc, 0 0 12px #cdbb9888; }
+  :root[data-theme="dark"] .play-cta[data-startbtn="anv-new-years-day"] .cta-label { text-shadow:0 1px 2px #1d130a, 0 0 6px #1d130acc; }
   .ma-glint { opacity:0; transform:scale(.2); transform-box:fill-box; transform-origin:center; }
   .play-cta[data-startbtn="anv-new-years-day"]:is(:hover, :focus-visible) .ma-murk { animation:maDevelop var(--t) var(--d) ease-in both; }
   .play-cta[data-startbtn="anv-new-years-day"]:is(:hover, :focus-visible) .ma-glint { animation:maGlint 1.1s var(--d) ease-in-out 2 both; }
@@ -2922,7 +2987,7 @@
      The seeds lie in their ring either side of the words. On hover each seed lifts out of its pit
      and turns into a note on the way up, and the slice sounds just like a song. */
   .play-cta[data-startbtn="anv-guest-harry-styles"] { --cta-fill:#e6506a; --cta-text:#fff8f1; --cta-hover-text:#fff8f1;
-    --hs-f0:#d9364f; --hs-f1:#e8516a; --hs-f2:#f2848f; --hs-f3:#f8c7bd; --hs-r0:#efe8c4; --hs-r1:#a9c76a; --hs-r2:#4b893c; --hs-r3:#2b5926;
+    --hs-f0:#cf2d47; --hs-f1:#d93e58; --hs-f2:#ee7583; --hs-f3:#f8c7bd; --hs-r0:#efe8c4; --hs-r1:#a9c76a; --hs-r2:#4b893c; --hs-r3:#2b5926;
     --hs-pit:#b2283f; --hs-ink:#26110c; --hs-pale:#fbe4d8;
     background-image:linear-gradient(168deg, #ffffff26 0%, #ffffff00 46%, #00000024 100%); }
   :root[data-theme="dark"] .play-cta[data-startbtn="anv-guest-harry-styles"] { --cta-fill:#a8344b; --cta-text:#fff1ea; --cta-hover-text:#fff1ea;
@@ -3124,22 +3189,22 @@
   .play-cta[data-startbtn="anv-guest-wicked-soundtrack"]:is(:hover, :focus-visible) .wk-bub { transform:translate(-3px, -17px) scale(1.25); }
   .play-cta[data-startbtn="anv-guest-wicked-soundtrack"]:is(:hover, :focus-visible) .wk-trail { animation:wkTrail 1.1s var(--d) ease-out both; }
   .play-cta[data-startbtn="anv-guest-wicked-soundtrack"]:is(:hover, :focus-visible) .wk-glow { opacity:1; }
-  @keyframes wkFly { 0% { transform:translate(0, 0) rotate(0); } 22% { transform:translate(-7px, 3px) rotate(6deg); } 62% { transform:translate(14px, -20px) rotate(-24deg); } 100% { transform:translate(30px, -26.5px) rotate(-10deg); } }
+  @keyframes wkFly { 0% { transform:translate(0, 0) rotate(0); } 22% { transform:translate(-7px, 3px) rotate(6deg); } 62% { transform:translate(5px, -15px) rotate(-28deg); } 100% { transform:translate(.7px, -27.6px) rotate(-10deg); } }
   @keyframes wkTrail { 0% { opacity:0; transform:scale(.2); } 30% { opacity:1; transform:scale(1.2); } 100% { opacity:.25; transform:scale(.5); } }
-  body[data-reduce-motion="on"] .play-cta[data-startbtn="anv-guest-wicked-soundtrack"]:is(:hover, :focus-visible) .wk-fly { transform:translate(30px, -26.5px) rotate(-10deg); }
+  body[data-reduce-motion="on"] .play-cta[data-startbtn="anv-guest-wicked-soundtrack"]:is(:hover, :focus-visible) .wk-fly { transform:translate(.7px, -27.6px) rotate(-10deg); }
 
   /* ============ Miley: Wrecking ball ============
      The sticker, in the bare studio of the video: a wall of board-formed concrete with its tie
      holes, and the ball hanging still in the right gutter. On hover it is drawn back toward you,
      let go into the wall, and the concrete cracks out from behind it; chunks fall to the floor, the
-     dust goes up, and the words take the knock. */
+     dust goes up, and the words take the knock. The words are dark ink at night as well: pale ones on
+     half-dimmed concrete fell to 3.3:1, and a wall dark enough to carry them lost the cracks. */
   .play-cta[data-startbtn="anv-guest-miley-cyrus"] { --cta-fill:#d4cfc6; --cta-text:#2b2722; --cta-hover-text:#2b2722;
     --mc-c0:#dcd8d0; --mc-c1:#c6c0b5; --mc-seam:#9c958a; --mc-hole:#6d685f; --mc-crack:#3c3833; --mc-chunk:#bdb6aa;
     background-image:linear-gradient(168deg, #ffffff40 0%, #ffffff00 46%, #2b27221f 100%); }
-  :root[data-theme="dark"] .play-cta[data-startbtn="anv-guest-miley-cyrus"] { --cta-fill:#8f8a82; --cta-text:#f4f1ec; --cta-hover-text:#f4f1ec;
-    --mc-c0:#96918a; --mc-c1:#7f7a72; --mc-seam:#5e5952; --mc-hole:#3e3a35; --mc-crack:#24211e; --mc-chunk:#8a847a;
+  :root[data-theme="dark"] .play-cta[data-startbtn="anv-guest-miley-cyrus"] { --cta-fill:#a39d94; --cta-text:#231f1b; --cta-hover-text:#231f1b;
+    --mc-c0:#aaa49b; --mc-c1:#979188; --mc-seam:#736d64; --mc-hole:#4d4841; --mc-crack:#2b2824; --mc-chunk:#968f84;
     background-image:linear-gradient(168deg, #ffffff18 0%, #ffffff00 46%, #00000030 100%); }
-  :root[data-theme="dark"] .play-cta[data-startbtn="anv-guest-miley-cyrus"] .cta-label { text-shadow:0 1px 2px #1f1c1999; }
   .mc-c0 { stop-color:var(--mc-c0); } .mc-c1 { stop-color:var(--mc-c1); }
   .mc-seam { stroke:var(--mc-seam); stroke-width:.6; } .mc-hole { fill:var(--mc-hole); }
   .mc-crack { fill:none; stroke:var(--mc-crack); stroke-width:.75; stroke-linejoin:round; stroke-dasharray:1; stroke-dashoffset:1; }
@@ -3187,6 +3252,18 @@
   @keyframes beLegs { from { transform:scaleX(1); } to { transform:scaleX(.9); } }
   body[data-reduce-motion="on"] .play-cta[data-startbtn="anv-guest-billie-eilish"]:is(:hover, :focus-visible) .be-spider { transform:translateY(9.4px); }
 
+  /* Two of the lines, Olivia's and Sabrina's, reach right out to the drawings that flank them, so the
+     drawings step back from the words as far as the button's crop allows: seven units on anything wide,
+     half that on a common phone, and not at all on the smallest, where it would cut them in two. */
+  @media (min-width: 380px) {
+    .anv-step-l { transform: translateX(-3px); }
+    .anv-step-r { transform: translateX(4px); }
+  }
+  @media (min-width: 400px) {
+    .anv-step-l { transform: translateX(-7px); }
+    .anv-step-r { transform: translateX(7px); }
+  }
+
   @media (prefers-reduced-motion: no-preference) {
     .btn-primary.play-cta { animation: playBob 2.8s ease-in-out infinite; }
     .btn-primary.play-cta .cta-mark--pencil { animation: playPencil 2.8s ease-in-out infinite; }
@@ -3210,8 +3287,8 @@
     body:not([data-reduce-motion="off"]) .cta-lightning { display: none; }
   }
   @keyframes playBob {
-    0%, 100% { transform: rotate(-0.6deg) translateY(0); box-shadow: 3px 3px 0 rgba(43, 39, 34, 0.22); }
-    50%      { transform: rotate(-0.6deg) translateY(-3px); box-shadow: 3px 6px 0 rgba(43, 39, 34, 0.18); }
+    0%, 100% { transform: rotate(-0.6deg) translateY(0); box-shadow: 3px 3px 0 var(--launch-cast); }
+    50%      { transform: rotate(-0.6deg) translateY(-3px); box-shadow: 3px 6px 0 var(--launch-cast-lift); }
   }
   /* A shadow cannot be animated off the main thread, so the two bobbing buttons kept a phone
      restyling and repainting sixty times a second for as long as the front page was up. There the
@@ -3421,7 +3498,7 @@
     --chance-sheen: linear-gradient(168deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0) 46%, rgba(43, 39, 34, 0.11) 100%);
     background-color: var(--chance-board);
     background-image: var(--chance-sheen);
-    box-shadow: 3px 3px 0 rgba(43, 39, 34, 0.22);
+    box-shadow: 3px 3px 0 var(--launch-cast);
     transform: rotate(0.7deg);
     transition: transform 0.12s, box-shadow 0.2s;
   }
@@ -3658,8 +3735,8 @@
   .btn-primary.chance-cta.is-landing .die-back .die-rock  { animation: chanceRockBack var(--dice-land, .4s) linear; }
 
   @keyframes chanceBob {
-    0%, 100% { transform: rotate(0.7deg) translateY(0); box-shadow: 3px 3px 0 rgba(43, 39, 34, 0.22); }
-    50%      { transform: rotate(2.3deg) translateY(-3px); box-shadow: 3px 6px 0 rgba(43, 39, 34, 0.18); }
+    0%, 100% { transform: rotate(0.7deg) translateY(0); box-shadow: 3px 3px 0 var(--launch-cast); }
+    50%      { transform: rotate(2.3deg) translateY(-3px); box-shadow: 3px 6px 0 var(--launch-cast-lift); }
   }
   @media (pointer: coarse) {   /* no shadow in it on a phone: see playBob */
     @keyframes chanceBob {
@@ -3767,7 +3844,9 @@
   .mode-tab {
     font-family: var(--hand); font-size: calc(19px + var(--text-size-adjust)); line-height: 1; color: var(--ink-soft);
     --tab-foot: 7px;
-    background: transparent; cursor: pointer; padding: 6px 13px var(--tab-foot);
+    background: transparent; cursor: pointer;
+    /* 4px more on the right: Caveat leans, and its ink sits 2px right of the middle of its own box. */
+    padding: 6px 15px var(--tab-foot) 11px;
     border: 1.5px solid rgba(var(--line-rgb), 0.18);
     border-bottom: none; border-radius: 6px 6px 0 0;
     transform: translateY(1px) rotate(-0.4deg);
@@ -3775,9 +3854,19 @@
   }
   .mode-tab:nth-child(even) { transform: translateY(1px) rotate(0.5deg); }
   @media (hover: hover) { .mode-tab:hover { color: var(--ink); } }
+  /* Under a keyboard, the notebook's ink rather than the browser's blue. A tab's outline is cut
+     off at its foot, so it stands on the shelf the way the tab does instead of running through it. */
+  :is(.mode-tab, .settings-gear):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .mode-tab:focus-visible { clip-path: inset(-5px -5px 0); }
   /* The first desk's other difficulties: in the row, but not yet to be picked. */
   .mode-tab.is-later { cursor: default; opacity: 0.38; }
   @media (hover: hover) { .mode-tab.is-later:hover { color: var(--ink-soft); } }
+  /* Why they are greyed, for as long as they are. No line height, so the row does not move when it goes. */
+  .later-note { display: none; }
+  .first-desk .later-note {
+    display: inline; margin-left: 13px; font: 700 min(calc(17px + var(--text-size-adjust)), 5vw)/0 var(--hand);
+    letter-spacing: 0; text-transform: none; white-space: nowrap;
+  }
   .mode-tab.active {
     color: var(--ink); background: var(--tab-wash, var(--highlighter));
     border-color: var(--tab-edge, rgba(var(--line-rgb), 0.32)); transform: translateY(0) rotate(0deg);
@@ -3793,6 +3882,11 @@
      sinking it through the baseline stretched its line and stood the Infinite tab half a
      pixel taller than Classic and Custom beside it. */
   .type-glyph--inf { width: 22px; height: 18px; position: relative; top: 1px; }
+  /* The three drawings fill their boxes differently, so each has margins of its own: 8px of clear
+     paper between mark and word on all three, and the pair centred on its tab by its ink. */
+  .type-glyph--note { margin-left: -2px; margin-right: 1px; }
+  .type-glyph--inf { margin-left: 2px; margin-right: 6.5px; }
+  .type-glyph--levers { margin-left: 1.5px; margin-right: 3.5px; }
   /* Levers: paper-filled knobs so the rails read as sliders you can slide. */
   .type-glyph--levers circle { fill: var(--paper); }
   /* Gauge: its content sits low in the box, so nudge it up; the hub is inked. */
@@ -3862,6 +3956,12 @@
     background: linear-gradient(100deg, rgba(133,173,96,0.42) 0%, rgba(247,201,72,0.5) 50%, rgba(202,92,74,0.4) 100%);
     border-color: rgba(120,110,70,0.5);
   }
+  /* At night those golds, mixed for black ink on cream, sat halfway up to the cream lettering on them
+     (3.8:1). Night takes a deeper honey of its own rather than less of the same yellow, which over the
+     dark page only goes to mustard. The image alone, or the wash would start again inside the tab's sides. */
+  :root[data-theme="dark"] .mode-tab.active[data-type="classic"] { background-image: var(--tab-grain), linear-gradient(118deg, rgba(214,150,14,0.52) 10%, rgba(196,98,24,0.50) 100%); }
+  :root[data-theme="dark"] :is(.mode-tabs, #difficultyRow, [data-flip-id="difficultyRow"]):has(.mode-tab.active[data-mode="medium"]) { --tab-grad: linear-gradient(180deg, rgba(208,144,10,0.50), rgba(208,144,10,0.33)); }
+  :root[data-theme="dark"] .mode-tab.active[data-variant="3lives"] { background-image: linear-gradient(100deg, rgba(103,150,70,0.50) 0%, rgba(210,150,20,0.48) 50%, rgba(202,82,64,0.50) 100%); }
   .mode-tab.active[data-variant="sudden"] {
     color: #f1e7d3; border-color: #8a2416;
     background: var(--tab-grain), linear-gradient(to top, rgba(240,96,36,0.80) 0%, rgba(150,30,26,0.86) 9%, rgba(96,16,24,0.86) 40%, rgba(14,10,10,0.88) 100%);
@@ -3951,7 +4051,7 @@
      padding is set so one line of terms stands 39px inside the rim, room for exactly three rows of 13s:
      at 35px the field was cut back to two rows and left a bare strip along the foot. */
   :is(#difficultyRow, [data-flip-id="difficultyRow"]) .mode-blurb {
-    margin: 0; padding: 11px 12px 12px;
+    margin: 0; padding: 12px 12px 11px;
     border: 1.5px solid var(--tab-rim); border-radius: 3px 7px 6px 5px;
     background: var(--tab-grain), var(--tab-grad), var(--paper);
     background-size: auto, var(--sheet-w, 100%) var(--sheet-h, 100%), auto;
@@ -3978,6 +4078,10 @@
     -webkit-mask: var(--thirteens) 0 0 / 26px 26px repeat;
             mask: var(--thirteens) 0 0 / 26px 26px repeat;
   }
+  /* At night the edge ink is mixed into the dark page and lands on the sheet's own value, so the field
+     is printed in the page's ink instead, thinned until it is as quiet as by day. */
+  :root[data-theme="dark"] :is(#difficultyRow, [data-flip-id="difficultyRow"]) .mode-blurb::before,
+  :root[data-theme="dark"] :is(#modeTabs, [data-flip-id="modeTabs"]) > .mode-tab.active::before { background: var(--ink); opacity: 0.07; }
   :is(#modeTabs, [data-flip-id="modeTabs"]) > .mode-tab.active:not(.is-back)::before {
     -webkit-mask-position: var(--sheet-x, 0) var(--sheet-y, 0);
             mask-position: var(--sheet-x, 0) var(--sheet-y, 0);
@@ -3997,7 +4101,24 @@
      it. The marks get a heavier stroke for the same reason, so they read as drawn objects over
      the field rather than more fine line among it. */
   :is(#difficultyRow, [data-flip-id="difficultyRow"]) .mode-blurb { color: var(--ink); }
-  :is(#difficultyRow, [data-flip-id="difficultyRow"]) .mode-terms .rule-mark { color: var(--ink); stroke-width: 1.9; }
+  :is(#difficultyRow, [data-flip-id="difficultyRow"]) .mode-blurb .rule-mark { stroke-width: 1.9; }
+  /* A line of terms is a whole 16px, never a multiple of the type: at 15.95 the sheet stood a hair
+     under 39px inside its rim and the field of 13s lost its third row. */
+  :is(#difficultyRow, [data-flip-id="difficultyRow"]) .mode-blurb { display: grid; align-content: center; }
+  :is(#difficultyRow, [data-flip-id="difficultyRow"]) .chall-terms { gap: 3px 13px; line-height: max(16px, 16px + var(--text-size-adjust)); }
+  :is(#difficultyRow, [data-flip-id="difficultyRow"]) .chall-term { gap: 5px; }
+  /* Courier rides high in its line, so a mark centred on the line hung a pixel under its word. */
+  :is(.mode-blurb, .custom-active-levers) .rule-mark { position: relative; top: -1px; }
+  /* Each drawing stands a couple of pixels inside its box, and here it opens lines under plain words. */
+  .custom-active-levers .chall-term .rule-mark { margin-left: -2px; }
+  /* Under this width the longest of them takes a second line, so every sheet stands two lines tall,
+     52px inside the rim and four whole rows of 13s, whichever difficulty is picked: the page under it
+     must not jump as the tabs are tried. */
+  @media (max-width: 695px) {
+    :is(#difficultyRow, [data-flip-id="difficultyRow"]) .mode-blurb { padding-block: 9px 8px; min-height: 54px; }
+  }
+  /* In Large type four of the six take a second line, so all six stand as tall as that. */
+  body[data-text-size="large"] :is(#difficultyRow, [data-flip-id="difficultyRow"]) .mode-blurb { min-height: 67px; }
   /* A picked difficulty wrapped onto a line above its page (a phone) cannot reach it, so it
      stands on its shelf like the rows above; it still wears the page's colour, so the two read
      as a pair across the line between them. */
@@ -4006,7 +4127,6 @@
      shelf's, and only its stubs are inked. After the edge colours above, which set all four. */
   .mode-tabs--shelf > .mode-tab.active,
   :is(#modeTabs, [data-flip-id="modeTabs"]) > .mode-tab.active.is-back { border-bottom-color: transparent; }
-  :is(#difficultyRow, [data-flip-id="difficultyRow"]) .blurb-clause { white-space: nowrap; }
   /* Lyricist's divider stands in the gap between tabs, not on the page: held off the strip by
      the same margin it keeps from the tabs' tops, so it reads as a mark between two tabs rather
      than a crease running into the sheet. */
@@ -4037,7 +4157,7 @@
   /* Just past the phone breakpoint the card keeps its wide margin but the row is at its full
      spacing, which runs about 23px too long. Tighter tabs hold it on one line until 600px. */
   @media (min-width: 561px) and (max-width: 599px) {
-    :is(#modeTabs, [data-flip-id="modeTabs"], .af-diffs, .stats-subtabs) > .mode-tab { padding-inline: 9px; }
+    :is(#modeTabs, [data-flip-id="modeTabs"], .af-diffs, .stats-subtabs) > .mode-tab { padding-inline: 7px 11px; }
   }
   /* the tab rows reused on the stats page — two tiers (view / difficulty) */
   .stats-tabs { margin-bottom: 16px; }
@@ -4068,16 +4188,23 @@
      case: pencil is the meta's own grey, then graphite, the era's pen, and gold. Gold alone gets
      a mark, the masthead's leaf twinkle, flat like the star's, so it reads as gilded rather than
      as a fourth colour. Bold from graphite up, because 11px typewriter in a colour is too thin
-     to tell from the grey beside it. */
+     to tell from the grey beside it. The gold is too pale for words this small on the day page,
+     and the era's pen is gold too on the front page, so by day the words alone go deeper; the
+     leaf keeps its shine. */
   .pace-time { white-space: nowrap; }
   .pace-time[data-pace="graphite"] { color: var(--ink); font-weight: 700; }
   .pace-time[data-pace="pen"] { color: var(--ink-accent); font-weight: 700; }
   .pace-time[data-pace="gold"] { color: var(--brand-gold); font-weight: 700; }
+  :root:not([data-theme="dark"]) .pace-time[data-pace="pen"] { color: oklch(from var(--ink-accent) min(l, 0.5 - var(--deepen, 0)) c h); }
+  :root:not([data-theme="dark"]) .pace-time[data-pace="gold"] { color: oklch(from var(--brand-gold) min(l, 0.5 - var(--deepen, 0)) c h); }
+  /* The front page always wears the gold era, where the era's pen and the gold are one ink, so
+     there the pen is blue. */
+  :root .start-podium-col .pace-time[data-pace="pen"] { color: var(--blue-pencil); }
   .pace-leaf {
     display: inline-block; width: 0.95em; height: 0.95em; margin-right: 3px;
     vertical-align: -0.1em; fill: var(--leaf); transform: rotate(6deg);
   }
-  .best-empty { font-family: var(--hand); font-size: calc(20px + var(--text-size-adjust)); color: var(--ink-soft); opacity: 0.85; padding: 4px 0 8px; }
+  .best-empty { font-family: var(--hand); font-size: calc(20px + var(--text-size-adjust)); color: var(--ink-soft); padding: 4px 0 8px; }
   /* ---------- Records page (personal bests + history) ---------- */
   .rec-sig { display: flex; align-items: center; gap: 18px; margin: 2px 0 16px; padding-bottom: 16px; border-bottom: 1px dashed rgba(43,39,34,0.16); }
   :root[data-theme="dark"] .rec-sig { border-bottom-color: rgba(236,229,214,0.16); }
@@ -4977,7 +5104,7 @@
   .chall-term .rule-mark { flex: none; width: 15px; height: 15px; }
   /* inline-block, not nowrap: a short clause still drops to the next line whole, but a clause
      wider than the column wraps inside itself instead of running off the page. */
-  :is(.custom-active-levers, .chall-result-meta) .blurb-clause { display: inline-block; }
+  .chall-result-meta .blurb-clause { display: inline-block; }
   /* a challenge's `aside`: playing advice pencilled beside the goal in the era's ink, a degree and
      a half off square, with its key phrase swiped in the era highlighter. Hand, not typewriter,
      because it is a note in the margin, not one of the rules. */
@@ -9085,6 +9212,8 @@
     border-color: rgba(236, 229, 214, 0.16);
     box-shadow: 2.5px 3px 0 rgba(0, 0, 0, 0.34);
   }
+  /* The pencil was set for the bare page, and this card is a step nearer to it (the Mastery page's does the same). */
+  :root[data-theme="dark"] body:not([data-contrast="high"]) .custom-active { --ink-soft: #b3aa94; }
   .custom-active-head {
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
     padding-bottom: 8px; border-bottom: 1.5px solid rgba(187,86,64,0.55);
@@ -9110,16 +9239,16 @@
     transition: --btn-wash 0.22s ease, --btn-mark 0.22s ease, color 0.2s ease, transform 0.12s, box-shadow 0.2s;
   }
   .custom-change-btn:focus-visible {
-    color: var(--paper); border-color: var(--ink);
-    --btn-wash: #b5563f;
+    color: #fff6e8; border-color: var(--ink);   /* fixed: at night --paper is the dark page */
+    --btn-wash: #a84d37;
     --btn-mark: rgba(245, 239, 225, 0.16);
   }
   @media (hover: hover) { .custom-change-btn:hover {
-    color: var(--paper); border-color: var(--ink);
-    --btn-wash: #b5563f;
+    color: #fff6e8; border-color: var(--ink);   /* fixed: at night --paper is the dark page */
+    --btn-wash: #a84d37;
     --btn-mark: rgba(245, 239, 225, 0.16);
   } }
-  .custom-change-btn .type-glyph { width: 15px; height: 15px; margin-right: 0; vertical-align: 0; }
+  .custom-change-btn .type-glyph { width: 15px; height: 15px; margin: 0; vertical-align: 0; }
   .custom-change-btn .type-glyph--levers circle { fill: none; }
   .custom-active-levers { font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust)); line-height: 1.5; color: var(--ink-soft); }
 
@@ -10112,7 +10241,7 @@
        so the intro card floats on real ruled paper instead of a flat fill */
     background-color: var(--paper);
     background-image:
-      linear-gradient(to right, transparent var(--rule-x, 44px), rgba(178, 58, 58, 0.38) var(--rule-x, 44px), rgba(178, 58, 58, 0.38) calc(var(--rule-x, 44px) + 2px), transparent calc(var(--rule-x, 44px) + 2px)),
+      linear-gradient(to right, transparent var(--rule-x, 44px), var(--margin-line) var(--rule-x, 44px), var(--margin-line) calc(var(--rule-x, 44px) + 2px), transparent calc(var(--rule-x, 44px) + 2px)),
       repeating-linear-gradient(to bottom, var(--paper) 0, var(--paper) calc(var(--line) - 1px), var(--rule) calc(var(--line) - 1px), var(--rule) var(--line));
     cursor: pointer;
   }
@@ -10943,9 +11072,9 @@
     color: color-mix(in srgb, var(--ink-soft) 74%, transparent);
   }
   /* On a card being read rather than glanced at, the marks carry full weight: nothing is
-     competing with them there, and the mode blurb they annotate is full-strength ink. */
-  .mode-terms .rule-mark, .rule-legend .rule-mark { color: var(--ink-soft); }
-  .chall-terms .rule-mark { color: inherit; }   /* the violet of the dark side's terms with them */
+     competing with them there. */
+  .rule-legend .rule-mark { color: var(--ink-soft); }
+  .chall-terms .rule-mark { color: inherit; }   /* the violet of the dark side's terms with them, and the front page's full ink */
 
   /* ---- The legend, on the how-to card -----------------------------------------
      Where the marks are TAUGHT rather than recalled, so each one gets its own line and both
@@ -10968,16 +11097,6 @@
   .rule-legend-off::before { content: "struck: "; opacity: 0.62; }
   .rule-legend-only::before { content: "doubled: "; opacity: 0.62; }
   .rule-legend-late::before { content: "dashed: "; opacity: 0.62; }
-
-  /* ---- On the cards that choose a mode ----------------------------------------
-     The marks ride WITH the blurb rather than replacing it. Prose teaches, marks remind, and
-     the moment a player is picking between modes is the one moment they have time to read
-     both — which is what makes the mark recognisable later, in a row with no words in it. */
-  .mode-terms {
-    display: inline-flex; align-items: center; gap: 7px;
-    vertical-align: -3px; margin-right: 8px;
-  }
-  .mode-terms .rule-slot { width: 15px; height: 15px; }
   .bracelet { position: relative; padding: 4px 0 2px; }
   .bracelet svg { width: 100%; height: auto; display: block; overflow: visible; }
 
@@ -11792,20 +11911,32 @@
     flex: 1 1 auto; min-width: 0;
     display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 14px;
   }
+  /* A line with no score on it is as tall as one with, so the button under it does not move
+     when a mode never played is picked. This is the score's own line height, standing empty. */
+  .start-podium-col::before {
+    content: "\200b"; width: 0; margin-right: -14px;
+    font: 700 calc(30px + var(--text-size-adjust))/1 var(--hand);
+  }
   .start-podium-col .podium-title { flex: none; margin: 0; font-size: calc(22px + var(--text-size-adjust)); }
-  .start-podium-col .start-best { flex: 1 1 auto; min-width: 0; }
-  .start-podium-col .best-line {
-    flex-direction: row; align-items: baseline; flex-wrap: wrap; gap: 2px 12px; padding: 0;
-  }
-  /* Laid down in a row, the score and its meta run together — both are just words on the
-     same baseline. A hairline rules them apart the way a ledger column would; it rides the
-     meta so a wrap takes it along. */
+  /* The heading, the score and the details are three pieces of ONE row, so on a phone the
+     score stays beside the heading and only the details drop to a line of their own. Wrapped
+     as boxes inside boxes, each took a row to itself. */
+  .start-podium-col :is(.start-best, .best-line) { display: contents; }
+  /* Laid down in a row, the score and its details run together: both are just words on the
+     same baseline. A hairline rules them apart the way a ledger column would. It hangs in the
+     gap to the left of the details, so when they wrap to a line of their own it hangs off the
+     column's edge, where the clip takes it: a rule with nothing in front of it divides nothing.
+     The clip leaves room for a letter's overhang on the left and everything else around. */
+  .start-podium-col { clip-path: inset(-30px -30px -30px -8px); }
+  .start-podium-col .best-meta { position: relative; }
   .start-podium-col .best-meta::before {
-    content: ""; display: inline-block; width: 1px; height: 0.95em;
-    background: currentColor; opacity: 0.4; margin-right: 11px; vertical-align: -0.12em;
+    content: ""; position: absolute; left: -12px; top: 0.12em; width: 1px; height: 0.95em;
+    background: currentColor; opacity: 0.4;
   }
-  .start-podium-col .best-num { font-size: calc(30px + var(--text-size-adjust)); }
-  .start-podium-col .best-unit { font-size: calc(17px + var(--text-size-adjust)); }
+  .start-podium-col .best-num { margin-right: 10px; font-size: calc(30px + var(--text-size-adjust)); }
+  /* the earned papers are darker than the plain sheet, and manila took the gold under 3:1 */
+  :root:not([data-theme="dark"]) body[data-paper]:not([data-contrast="high"]) .start-podium-col .best-num { color: oklch(from var(--ink-accent) min(l, 0.6 - var(--deepen, 0)) c h); }
+  .start-podium-col .best-unit { margin-left: 2.5px; font-size: calc(17px + var(--text-size-adjust)); }   /* the big number leans over the space after it */
   .start-podium-col .best-empty { font-size: calc(17px + var(--text-size-adjust)); padding: 0; }
   .anniversary-note[hidden] { display: none; }
   /* It was a taped paper slip once, and that is the thing NOT to go back to: a slip needs an
@@ -11837,11 +11968,22 @@
   /* The day's mark, drawn at a handwriting size in front of the name. The builders' own
      width/height attributes are sized for the day tape; CSS outranks them. */
   .an-mark svg { width: 21px; height: 21px; vertical-align: -4px; margin-right: 6px; }
-  /* Era ink straight on the page. By day that's the album colour as-is. At night the page
+  /* Era ink straight on the page. By day it is the album's own colour, held to a depth cream
+     paper can carry, as an album's tag is: 1989's blue, folklore's grey and Tortured Poets' tan
+     printed straight were fainter than the small line under them. The earned papers are darker
+     than the plain sheet, so there it goes a step deeper (--deepen). At night the page
      is dark, so the colour is mixed toward the ink: navy Midnights or oxblood reputation
-     would otherwise vanish, where on the old slip they sat on paper that stayed light. */
-  .an-name { font-weight: 700; color: var(--an-ink, var(--ink)); }
-  :root[data-theme="dark"] .an-name { color: color-mix(in srgb, var(--an-ink, var(--ink)) 55%, var(--ink)); }
+     would otherwise vanish, where on the old slip they sat on paper that stayed light. A guest's
+     name is mixed from the colour their crown wears: their deep ink only ever made a grey. */
+  .an-name { font-weight: 700; color: oklch(from var(--an-ink, var(--ink)) min(l, 0.54 - var(--deepen, 0)) c h); }
+  :root[data-theme="dark"] .an-name { color: color-mix(in srgb, var(--an-ink-night, var(--ink)) 55%, var(--ink)); }
+  /* The heart beside it is an object with a colour of its own, so at night it is lifted by
+     lightness alone, to about 3:1 on the page, and keeps its hue: mixed toward the ink like the
+     name, Red's went salmon. The day tape in the game's header draws the same heart in day ink. */
+  :root[data-theme="dark"] .an-mark .day-heart { fill: oklch(from var(--an-ink, var(--bead)) max(l, 0.56) c h); }
+  /* New Year's Eve's glasses are drawn in line, and midnight blue on the dark page is no line at all,
+     so on the note and the tape both they turn to moonlight, with only a breath of white in the glass. */
+  :root[data-theme="dark"] .day-toast { --toast-line: #aab6dc; --toast-glass: rgba(233, 238, 246, 0.2); }
   /* High contrast gives the name the page's own ink, as it does an album tag or a guest's name:
      1989's blue and Fearless's gold read at about 2:1 on the cream. */
   :root body[data-contrast="high"] .an-name { color: var(--ink); }
@@ -11865,7 +12007,7 @@
      opening a gap for nothing. Under 700px the note goes under only when it can't fit
      beside at full or tight size; above it, the old fit steps still apply. */
   .start-podium-row.an-under { display: block; }
-  .start-podium-row.an-short .best-empty-more { display: none; }
+  .start-podium-row.an-short :is(.best-empty-more, .best-date) { display: none; }
   .start-podium-row.an-under > .anniversary-note:not([hidden]) { display: block; height: auto; max-width: none; margin: 10px 0 0; }
 
   /* ---------- Day tape (game screen header, dated days only) ----------
@@ -12027,7 +12169,7 @@
      day never competes with an album release or her birthday. */
   .anniversary-note--minor .an-head { font-size: calc(18px + var(--text-size-adjust)); color: var(--ink-soft); }
   .anniversary-note--minor .an-name { font-weight: 400; }
-  .anniversary-note--minor .an-line { font-size: calc(14px + var(--text-size-adjust)); opacity: 0.85; }
+  .anniversary-note--minor .an-line { font-size: calc(14px + var(--text-size-adjust)); }
 
   /* ---------- Live verse-bonus gauge (climbs as you write more of the line) ---------- */
   .verse-meter[hidden] { display: none; }
@@ -17023,6 +17165,15 @@
     --day-stub-rule: rgba(244, 226, 205, 0.36);
     --day-glint: rgba(255, 244, 222, 0.38);
   }
+  /* High contrast brightens the red pen for writing, and the stub is mixed from that pen, so left
+     alone it paled behind its own lettering and START read worse with the setting on (4.3:1,
+     against 5.5:1 with it off). Mixed deeper, under white, it is 7.1:1. */
+  :root[data-theme="dark"] body[data-contrast="high"] .day {
+    --day-stub: #88453f;
+    --day-stub: color-mix(in srgb, var(--red-pen) 44%, #2a0f0c);
+    --day-stub-ink: #fff;
+    --day-stub-rule: rgba(255, 255, 255, 0.62);
+  }
   /* Spans in the ticket are block by default; the handful that are flex rows have to
      outrank this, which is why they are written `.day .day-*` (a class plus a type
      beats a bare class). Do not flatten them back — a strip whose row silently
@@ -17147,7 +17298,12 @@
   }
   .day-kick::before { content: ""; width: 14px; height: 1px; background: currentColor; opacity: 0.55; filter: url(#day-hair); }
   .day-kick::after { content: ""; order: 1; flex: 1 1 auto; min-width: 6px; height: 1px; background: currentColor; opacity: 0.35; filter: url(#day-hair); }
-  .day-kick-long, .day-kick-short, .day-date .m, .day-date .d { text-shadow: 0 1px 0 var(--day-hi), 0 -0.5px 0 var(--day-lo); }
+  .day-kick-long, .day-kick-short, .day-serial, .day-date .m, .day-date .d { text-shadow: 0 1px 0 var(--day-hi), 0 -0.5px 0 var(--day-lo); }
+  /* with a serial to carry, the line gives up its leading rule: all of it together is 8px wider
+     than the well, and squeezed instead, both rules shrank to dashes */
+  .day-kick:has(.day-serial)::before { display: none; }
+  /* two sizes of type on one line: centered on each other, the number stood half a pixel high */
+  .day-kick:has(.day-serial) :is(.day-kick-long, .day-kick-short, .day-serial) { align-self: baseline; }
   .day-serial { order: 2; font-size: calc(8px + var(--text-size-adjust)); letter-spacing: 2px; color: var(--day-soft); }
   .day .day-next { display: inline; }
   /* played, the small-print line is a countdown rather than an invitation, so it drops
@@ -17190,6 +17346,9 @@
     font-family: var(--hand); font-size: calc(33px + var(--text-size-adjust)); font-weight: 700;
     line-height: 0.92; letter-spacing: -1px; transform: translateX(var(--n-nudge, -3px));
   }
+  /* Forced colours lay a solid plate behind every run of text, and this one is set so tight that
+     its plate covered the month above it and the weekday below */
+  @media (forced-colors: active) { .day-date .n { forced-color-adjust: none; color: ButtonText; } }
   .day-date .d {
     font-size: calc(8.5px + var(--text-size-adjust)); letter-spacing: 2.2px;
     padding-left: 2.2px; color: var(--day-soft); margin-bottom: 3px;
@@ -17216,6 +17375,9 @@
   /* RESUME is a letter longer than START, and at full spacing it runs to the frame */
   .day--resume .day-stub { gap: 6px; }
   .day--resume .day-stub .go { letter-spacing: 0.6px; }
+  /* and at large text either word and its arrow fill the stub from the frame to the bite, worst on a
+     phone, so the arrow goes, as RESUME's already does there */
+  body[data-text-size="large"] .day-stub .arw { display: none; }
 
   /* =====================================================================
      PLAYED — the stub is GONE. The strip is genuinely shorter, the tear is
@@ -17242,12 +17404,14 @@
     content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 11px; z-index: 4; pointer-events: none;
     background: linear-gradient(to left, var(--day-tint), transparent);
   }
-  .day--done .day-frame { right: 144px; }
-  /* Sized off what has to fit INSIDE it — the strand is seven beads and a knot — rather
+  .day--done .day-frame { right: 151px; }   /* the result's 145px and the date's 6px margin */
+  /* Sized off what has to fit INSIDE it (seven beads and their two knots are 128.3px, and the
+     padding is 16) and never a pixel less: short of that the box grows by itself, pushes the
+     date along, and leaves .day-frame's right edge standing where the date was. Sized rather
      than off the stub it replaces. Any wider and it eats the title, which is nowhere near
      as compressible as it looks: "DAILY CHALLENGE" set in a monospace has a fixed width. */
   .day .day-result {
-    position: relative; z-index: 3; flex: 0 0 138px; align-self: center;
+    position: relative; z-index: 3; flex: 0 0 145px; align-self: center;
     padding-right: 16px; text-align: right; transform: rotate(-1deg);
   }
   .day-score {
@@ -17266,7 +17430,7 @@
   .day-strand svg { display: block; height: 18px; width: auto; overflow: visible; }
   .day-strand b {
     display: block; font-family: var(--type); font-weight: 400;
-    font-size: calc(8px + var(--text-size-adjust)); letter-spacing: 1.6px; color: var(--day-soft);
+    font-size: calc(8px + var(--text-size-adjust)); letter-spacing: 1.6px; white-space: nowrap; color: var(--day-soft);
   }
 
   /* THE TICKET READS ITS OWN WIDTH. The strip needs about 600px for everything at full
@@ -17295,8 +17459,7 @@
      rather than a width that would take the full copy away from normal text on a
      desktop. A container query styles the container's descendants, never the container itself,
      which is why the seam and bite are re-set on .day-body here rather than on .day.
-     Re-measure with the serial showing (LAUNCH_DATE set), at both text sizes, from
-     220px up, if the copy or the type changes.
+     Re-measure with the serial showing, at both text sizes, from 220px up, if the copy or the type changes.
      ===================================================================== */
   @container day (max-width: 566px) {
     .day .day-orn { display: none; }
@@ -17328,11 +17491,13 @@
     .day-stub .arw { width: 11px; height: 11px; }
     /* RESUME is two letters longer than START and the stub has no room for the arrow too */
     .day--resume .day-stub .arw { display: none; }
-    .day .day-result { flex-basis: 92px; padding-right: 10px; }
+    .day .day-result { flex-basis: 92px; min-width: 0; padding-right: 10px; }
     .day-strand svg { display: none; }
     .day--done .day-frame { right: 98px; }
     .day-score { font-size: calc(20px + var(--text-size-adjust)); }
     .day-score i { display: none; }
+    /* 0.9px is what lets a three-figure streak stay on one line in the 82px there is */
+    .day-strand b { letter-spacing: 0.9px; }
   }
   @container day (max-width: 270px) {
     .day .day-well { padding: 0 6px 0 13px; }
@@ -17343,7 +17508,7 @@
     .day-date .n { font-size: calc(24px + var(--text-size-adjust)); }
     .day .day-result { flex-basis: 84px; padding-right: 8px; }
     .day--done .day-frame { right: 90px; }
-    .day-strand b { letter-spacing: 1px; }
+    .day-strand b { letter-spacing: 0.5px; }
   }
   @container day (max-width: 230px) {
     .day-body { --day-seam: 66px; }
@@ -17358,7 +17523,16 @@
     .day-date .n { font-size: calc(22px + var(--text-size-adjust)); }
     .day .day-result { flex-basis: 72px; padding-right: 6px; }
     .day--done .day-frame { right: 78px; }
-    .day-strand b { letter-spacing: 0.6px; }
+    .day-strand b { letter-spacing: 0; }
+  }
+  /* the small print closes up on the narrowest phones, where the sentence needs every pixel, and
+     takes a second line on a folded phone's 280px, which has none to give */
+  @container day (max-width: 290px) {
+    .day .day-kick { letter-spacing: 0; }
+    .day:not(.day--resume) .day-kick::after { display: none; }   /* a pixel or two of rule is a stray full stop */
+  }
+  @container day (max-width: 230px) {
+    .day .day-kick { white-space: normal; text-wrap: balance; line-height: 1.15; }
   }
   /* large text: the same steps, reached sooner */
   @container day (min-width: 567px) and (max-width: 630px) {
@@ -17369,6 +17543,18 @@
     body[data-text-size="large"] .day .day-kick-long { display: none; }
     body[data-text-size="large"] .day .day-kick-short { display: block; }
   }
+  /* the streak gives back half of large text's extra size on a phone, which is what keeps it on
+     one line */
+  @container day (max-width: 470px) {
+    body[data-text-size="large"] .day .day-strand b { font-size: 9px; letter-spacing: 0.4px; }
+  }
+  /* on a phone the small print closes up, and gives back most of its size below a 360px screen */
+  @container day (max-width: 470px) {
+    body[data-text-size="large"] .day .day-kick { letter-spacing: 0; }
+  }
+  @container day (max-width: 290px) {
+    body[data-text-size="large"] .day .day-kick { font-size: 9px; }
+  }
   /* On the two smallest steps there is no width left to give large text anything: the
      ticket prints at the normal size there, which is still the largest that fits. */
   @container day (max-width: 270px) {
@@ -17378,7 +17564,7 @@
     body[data-text-size="large"] .day-date :is(.m, .d) { font-size: 8.5px; }
     body[data-text-size="large"] .day-score { font-size: 20px; }
     body[data-text-size="large"] .day-score em { font-size: 14px; }
-    body[data-text-size="large"] .day-strand b { font-size: 8px; }
+    body[data-text-size="large"] .day .day-strand b { font-size: 8px; letter-spacing: 0; }
   }
   @container day (max-width: 230px) {
     body[data-text-size="large"] .day .day-name { font-size: 11px; }
@@ -17489,6 +17675,13 @@
   .corner-link:hover .corner-link-label,
   .corner-link:focus-visible .corner-link-label { max-width: 160px; opacity: 1; }
   :root[data-theme="dark"] .corner-link-ic { color: #df6b64; }
+  /* Until a first game is finished, how to play stays open on a computer: it is the one of the
+     three a newcomer needs, and nothing else on the page says what you do on a page. Below 1160px
+     the desk beside the page is too narrow to hold it open with the other two. */
+  @media (hover: hover) and (min-width: 1160px) {
+    body.first-visit .howto-link { gap: 7px; padding: 8px 14px 8px 8px; }
+    body.first-visit .howto-link .corner-link-label { max-width: 160px; opacity: 1; }
+  }
   /* No hover means touch: keep the labels out so mobile users can read what these are. */
   @media (hover: none) {
     .corner-link { gap: 7px; padding: 8px 14px 8px 8px; }
@@ -17745,8 +17938,8 @@
      desktop width and the other three did not, and on a narrow card "0 / 40 to unlock"
      stacked four words deep; a row of cards with its kickers at three different depths
      puts its titles at three different heights. So the copy is written to fit the
-     narrowest card (the longest is "12/40 levels"), and nowrap is the promise that it
-     does. Re-measure if a kicker gets longer. */
+     narrowest card, 15 characters at most on a 320px phone, and nowrap is the promise that it
+     does. */
   .nav-card-kicker {
     grid-area: kicker; align-self: start;
     /* the font's own descent is most of the gap under the word now there is no rule there,
@@ -17762,6 +17955,10 @@
   .nav-card:hover .nav-card-seat, .nav-card:focus-visible .nav-card-seat {
     background: rgba(var(--tint), 0.22);
   }
+  /* A keyboard gets the outline the start button and the dice wear. The lift alone is far too
+     quiet to find a cursor by, and with motion reduced there is no lift. The results row's
+     tiles have a mark of their own. */
+  .see-also:not(.see-also--row) > .nav-card:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
   .nav-card:active { transform: translateY(0); box-shadow: 0.5px 1px 0 rgba(43, 39, 34, 0.1), 1px 2px 2.5px rgba(43, 39, 34, 0.12); }
   [data-reduce-motion="on"] .nav-card, [data-reduce-motion="on"] .nav-hl { transition: none; }
   [data-reduce-motion="on"] .nav-card:hover, [data-reduce-motion="on"] .nav-card:focus-visible { transform: none; }
@@ -17782,25 +17979,22 @@
   @container navrow (max-width: 567px) {
     .nav-card {
       display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
-      text-align: center; padding: 14px 5px 11px;
+      text-align: center; padding: 14px 5px 18px;
     }
     .nav-card-seat { width: 46px; height: 46px; margin: 0 auto 8px; flex: none; }
     .nav-ic { width: 38px; height: 38px; }
     .nav-card-title { font-size: calc(16px + var(--text-size-adjust)); justify-self: auto; align-self: center; }
-    .nav-card-kicker { font-size: calc(7.5px + var(--text-size-adjust)); letter-spacing: 1px; align-self: center; }
+    .nav-card-kicker { font-size: calc(clamp(8px, 2.77cqi, 10px) + var(--text-size-adjust)); letter-spacing: 0.3px; align-self: center; }
   }
   @container navrow (max-width: 597px) {
     body[data-text-size="large"] .nav-card {
       display: flex; flex-direction: column; align-items: center; justify-content: flex-start;
-      text-align: center; padding: 14px 5px 11px;
+      text-align: center; padding: 14px 5px 18px;
     }
     body[data-text-size="large"] .nav-card-seat { width: 46px; height: 46px; margin: 0 auto 8px; flex: none; }
     body[data-text-size="large"] .nav-ic { width: 38px; height: 38px; }
     body[data-text-size="large"] .nav-card-title { font-size: 18px; align-self: center; }
-    body[data-text-size="large"] .nav-card-kicker { font-size: 9.5px; letter-spacing: 1px; align-self: center; }
-  }
-  @container navrow (max-width: 340px) {
-    body[data-text-size="large"] .nav-card-kicker { font-size: 8.5px; }
+    body[data-text-size="large"] .nav-card-kicker { font-size: clamp(8px, 3.02cqi, 11.5px); letter-spacing: 0.3px; align-self: center; }
   }
   /* A 320px phone leaves each card about 68px, and two of the labels are single
      unbreakable runs: "achievements" and "bonus games". Both come down a step rather than
@@ -17810,9 +18004,10 @@
      into the corner where the bottom row's washi strip crosses (challenges' "unlock" lost
      its U under the tape). A little more paper under the kicker lifts it clear. */
   @container navrow (max-width: 300px) {
-    .nav-card, body[data-text-size="large"] .nav-card { padding-left: 3px; padding-right: 3px; padding-bottom: 17px; }
+    .nav-card, body[data-text-size="large"] .nav-card { padding-left: 3px; padding-right: 3px; padding-bottom: 20px; }
     .nav-card-title, body[data-text-size="large"] .nav-card-title { font-size: 14.5px; }
-    .nav-card-kicker, body[data-text-size="large"] .nav-card-kicker { font-size: 7px; letter-spacing: 0.4px; }
+    .nav-card-kicker { font-size: clamp(8px, 2.92cqi, 9px); letter-spacing: 0.2px; }
+    body[data-text-size="large"] .nav-card-kicker { font-size: clamp(8px, 3.05cqi, 9.5px); letter-spacing: 0.2px; }
   }
   @container navrow (max-width: 240px) {
     .nav-card-title, body[data-text-size="large"] .nav-card-title { font-size: 13.5px; }
@@ -18969,6 +19164,7 @@
      transparent to the pointer and only the stamps themselves take clicks —
      otherwise it would swallow taps on whatever the mode picker wraps underneath
      it at narrow widths */
+  .pl-stamp :is(.stamp-name, .stamp-more) { display: none; }   /* the glossary's copy wears a label of its own */
   .franking {
     position: absolute; top: 12px; right: 12px; z-index: 6;
     display: flex; align-items: flex-start; line-height: 0;
@@ -18979,12 +19175,24 @@
   .stamp {
     display: block; padding: 0; margin: 0; line-height: 0; background: none; border: none;
     cursor: pointer; pointer-events: auto;
-    transform: rotate(var(--stamp-rot));
-    transition: transform 0.18s ease, filter 0.18s ease;
   }
   .stamp-art {
     display: block; width: 100%; height: auto;
-    filter: drop-shadow(0 2px 3px rgba(43, 39, 34, 0.28));
+    transform: rotate(var(--stamp-rot));
+    transition: transform 0.18s ease, filter 0.18s ease;
+    filter: var(--stamp-dim,) drop-shadow(0 2px 3px rgba(43, 39, 34, 0.28));
+  }
+  /* The type printed in the dies is 3px tall, so the page says in the pen's own hand what they are:
+     each one's name written under it, level, the way a stamp album labels its page. Where there is
+     no room for three names beside the mode tabs, one line says they are games. */
+  .stamp-name, .stamp-more {
+    font-family: var(--hand); font-weight: 700; line-height: 1; color: var(--ink); text-align: center; white-space: nowrap;
+  }
+  .stamp-name { display: none; }
+  .stamp-more { position: absolute; top: 100%; right: 4px; margin-top: 7px; font-size: calc(16px + var(--text-size-adjust)); }
+  @media (min-width: 700px) and (min-height: 561px), (min-width: 700px) and (pointer: fine) {
+    .stamp-name { display: block; margin: 8px -14px 0; font-size: calc(17px + var(--text-size-adjust)); }
+    .stamp-more { display: none; }
   }
   /* the printed caption: typewriter caps, set into the corner of each die */
   .stamp-cap {
@@ -19013,18 +19221,24 @@
   .stamp--guest .gs-ink-b { stop-color: var(--gs-ink-b); }
   .stamp--guest .gs-fig,
   .stamp--guest .stamp-cap { fill: var(--gs-paper); }
-  .stamp:hover, .stamp:focus-visible {
-    transform: rotate(var(--stamp-lean)) scale(1.07);
-    outline: none;
-  }
+  .stamp:focus-visible { outline: none; }
   .stamp:hover .stamp-art, .stamp:focus-visible .stamp-art {
-    filter: drop-shadow(0 4px 7px rgba(43, 39, 34, 0.34));
+    transform: rotate(var(--stamp-lean)) scale(1.07);
+    filter: var(--stamp-dim,) drop-shadow(0 4px 7px rgba(43, 39, 34, 0.34));
   }
   .stamp:focus-visible .stamp-art { outline: 1.5px dashed var(--ink-soft); outline-offset: 3px; }
-  .stamp:active { transform: rotate(var(--stamp-rot)) scale(0.97); }
-  [data-reduce-motion="on"] .stamp { transition: none; }
-  [data-reduce-motion="on"] .stamp:hover,
-  [data-reduce-motion="on"] .stamp:focus-visible { transform: rotate(var(--stamp-rot)); }
+  .stamp:active .stamp-art { transform: rotate(var(--stamp-rot)) scale(0.97); }
+  [data-reduce-motion="on"] .stamp-art { transition: none; }
+  [data-reduce-motion="on"] .stamp:is(:hover, :focus-visible) .stamp-art { transform: rotate(var(--stamp-rot)); }
+  /* With their names on they stand apart, bigger, feet on one line, and the names keep level under
+     them. 700px is where the page is first wide enough for that beside Custom, and a phone held
+     sideways has no height to spend on it. */
+  @media (min-width: 700px) and (min-height: 561px), (min-width: 700px) and (pointer: fine) {
+    .franking { top: 11px; right: 15px; align-items: flex-end; gap: 14px; }
+    .stamp--focus { width: 54px; }
+    .stamp--ruthless { width: 52px; margin: 0 2px 0 8px; }
+    .stamp--guest { width: 68px; margin-left: 0; }
+  }
   /* The small dies start at 600px, not at the phone breakpoint: between the two the type tabs
      already reach the page's right edge, and full-size stamps sat on top of Custom. */
   @media (max-width: 600px) {
@@ -19155,6 +19369,7 @@
     --ink-soft: #3a3a3a;
     --rule: rgba(0, 0, 0, 0.14);
     --margin: rgba(190, 0, 0, 0.85);
+    --margin-line: rgba(190, 0, 0, 0.8);
     --red-pen: #9a0006;
     --green-pen: #00521f;
     --blue-pencil: #274560;
@@ -19297,6 +19512,7 @@
     --ink-soft: #cfc6b2;       /* pencil, but no longer faded — it has to survive too */
     --rule: rgba(255, 255, 255, 0.18);
     --margin: rgba(255, 118, 118, 0.9);
+    --margin-line: rgba(255, 118, 118, 0.85);
     --red-pen: #ff8a80;
   }
   :root[data-theme="dark"] body[data-contrast="high"][data-era="gold"]     { --ink-accent:#ffc94a; --highlighter:rgba(255,205,80,0.46);  --bead:#ffc94a; }
@@ -19342,8 +19558,9 @@
   @media (min-width: 1040px) { .settings-gear { top: 18px; right: 22px; } }
   /* The masthead has the top of the desk to itself until there is room for it and all four
      icons side by side (900px, with the weather icon showing). Short of that the icons cross
-     to the bottom corner, level with the corner links, and the wordmark takes the width. From
-     764px there they stand one above the other instead (see the end of the weather icon). */
+     to the bottom corner and stand one above the other up the side of the page (see the end of the
+     weather icon), the links go under it, and the wordmark takes the width. A phone keeps the gear
+     alone. */
   @media (max-width: 899px) {
     .settings-gear { top: auto; bottom: max(14px, env(safe-area-inset-bottom, 0px)); }
     header.title h1 { font-size: clamp(22px, 8.4vw, 44px); }
@@ -19374,6 +19591,12 @@
   body[data-contrast="high"] { --brand-gold: #6b4700; --zine-teal: #14504b; }
   :root[data-theme="dark"] body[data-contrast="high"] { --brand-gold: #ffc94a; --zine-teal: #8fd8d1; }
   :root[data-theme="dark"] body[data-contrast="high"] .rec-stock { --brand-gold: #5c3d00; }
+  /* The setting darkens the ruling, and an outline left at 18% ink sank into the lines behind it. */
+  body[data-contrast="high"] :is(.mode-picker, .mode-tabs--shelf) { --tab-pencil: color-mix(in srgb, var(--ink) 46%, var(--paper)); --tab-rim: color-mix(in srgb, var(--tab-edge) 50%, var(--ink)); }
+  /* The picked tab's edge and the line it stands on go with them, or it would be the palest in its row. */
+  body[data-contrast="high"] .mode-tabs--shelf { --tab-shelf: var(--tab-rim); }
+  body[data-contrast="high"] .mode-tabs--shelf > .mode-tab.active { border-color: var(--tab-rim); border-bottom-color: transparent; }
+  body[data-contrast="high"] .mode-tab-sep:not(.is-back) { border-left-color: color-mix(in srgb, var(--ink) 46%, var(--paper)); }
   body[data-contrast="high"] .tagline-row { color: #4a3518; }
   :root[data-theme="dark"] body[data-contrast="high"] .tagline-row { color: #e6d2ad; }
   body[data-contrast="high"] :is(#recordsBody, [data-flip-id="recordsBody"]) {
@@ -19485,16 +19708,18 @@
     .weather-gear { right: 122px; }
     body[data-weather] .keepsakes-gear { right: 172px; }
   }
-  /* Down in the corner the row ran across the page and lay on the writing. From 764px the desk
-     showing beside the page is wide enough for one button, so they stand up it instead: the gear
+  /* Down in the corner the row ran across the page and lay on the writing, so short of
+     900px they stand one above the other up the side of the page instead: the gear
      stays in the corner, then sound, the weather and the jar above it, so a round that hides the
      jar still moves nothing. The page is 660px wide here, so its strip of desk is half of what is
      left, and they sit in the middle of it until there is room for the usual 14px from the
      window's edge, never under a scrollbar floating there. 44px each for a finger, with room
      between them for a cap of snow. Only a computer worked with a mouse has that scrollbar,
      and a mouse can hit something smaller, so in the narrowest of these windows the buttons
-     shrink a few pixels to make room for it rather than lap over the paper. */
-  @media (min-width: 764px) and (max-width: 899px) {
+     shrink a few pixels to make room for it rather than lap over the paper. Below 764px the desk
+     alone is narrower than a button, so there they stand half on the page, on its 30px right margin,
+     which never has writing on it. */
+  @media (min-width: 561px) and (max-width: 899px) {
     .settings-gear, body[data-weather] .keepsakes-gear {
       right: clamp(max(4px, var(--page-scroll-width, 0px)), (100vw - 660px) / 4 - 22px, 14px);
       bottom: calc(max(14px, env(safe-area-inset-bottom, 0px)) + var(--seat, 0) * 56px);
@@ -19504,6 +19729,11 @@
     .sound-gear { --seat: 1; }
     .weather-gear, .keepsakes-gear { --seat: 2; }
     body[data-weather] .keepsakes-gear { --seat: 3; }
+  }
+  @media (min-width: 561px) and (max-width: 763px) {
+    .settings-gear, body[data-weather] .keepsakes-gear {
+      --side: min(44px, max(48px, (100vw - 600px) / 2) - max(4px, var(--page-scroll-width, 0px)) - 2px);
+    }
   }
   .weather-gear[data-on="false"] .wg-on,
   .weather-gear[data-on="true"] .wg-off,
@@ -20039,6 +20269,7 @@
   .set-choice .mode-tab { font-size: calc(16px + var(--text-size-adjust)); padding: 4px 9px 5px; border-bottom: 1.5px solid rgba(var(--line-rgb), 0.18); border-radius: 5px; transform: none; }
   .set-choice .mode-tab:nth-child(even) { transform: none; }
   .set-choice .mode-tab.active { transform: none; }
+  .set-choice .mode-tab:focus-visible { clip-path: none; outline-offset: 0; }   /* a closed box, not a tab on a shelf, and its neighbours are 4px off */
 
   /* notebook-name text field */
   .set-text {
@@ -20906,6 +21137,20 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   header.title { margin-bottom: 16px; }
   header.title .tagline-row { margin-top: 18px; font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 0.4px; }
   .tagline-row .tag-heart { margin-inline: 5px; }
+  /* Six difficulties are six lengths of line, and one that wraps where the last did not drops the
+     whole page under the finger that picked it. So the line closes up to hold one row on every
+     phone from 340px, and where it cannot (the smallest phones, and Large text), the room for two
+     rows is kept whichever is picked. */
+  @media (min-width: 340px) and (max-width: 374px) {
+    header.title .tagline-row { font-size: calc(min(10px, 2.76vw) + var(--text-size-adjust)); letter-spacing: 0; }
+    .tagline-row .tag-heart { margin-inline: 3px; }
+  }
+  @media (max-width: 460px) {
+    body[data-text-size="large"]:has(#screen-start.active) .tagline-row { min-height: 27.5px; align-content: center; }
+  }
+  @media (max-width: 339px) {
+    body:has(#screen-start.active) .tagline-row { min-height: 25.5px; align-content: center; }
+  }
   /* Not while booting: this outranks .card.is-booting's padding: 0, which sat the closed cover
      inside an empty card and left the card's shadow drawing a pale box of desk round it. */
   .screen.card, [data-flip-id].card { --rule-x: 17px; }
@@ -20940,7 +21185,11 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
      phone padding above would slide the page line up under it and print the link straight
      across the rule marks, so the game page keeps the head room the desktop card gives it. */
   :is(#screen-game, [data-flip-id="screen-game"]).card { padding-top: 32px; }
-  .settings-gear { right: max(12px, env(safe-area-inset-right, 0px)); width: 44px; height: 44px; }
+  /* Close in to the edge and a size down, so it rests on the page's margin and the last few pixels of
+     a card rather than on the card's words. The unseen margin round it keeps a finger's 44px. */
+  .settings-gear { right: max(3px, env(safe-area-inset-right, 0px)); width: 34px; height: 34px; padding: 6px; }
+  .settings-gear::after { content: ""; position: absolute; inset: -7px; border-radius: 50%; }
+  .settings-gear-badge { top: -8px; right: -5px; }
   /* A phone's corner holds the gear alone. Sound is a settings divider already, and the
      keepsakes drawer becomes one here (settingsPanels in app.js, same 560px breakpoint), so
      the gear wears the drawer's unread badge instead. */
@@ -20957,7 +21206,7 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
      off. Where the words still don't fit they take a second line. */
   :is(#screen-start, [data-flip-id="screen-start"]) .corner-links {
     position: static; display: flex; flex-wrap: nowrap; justify-content: center; align-items: flex-start; gap: 10px;
-    max-width: none; margin: 18px -6px 0; padding-top: 10px;
+    max-width: none; margin: 28px -6px 0; padding-top: 10px;
     border-top: 1px dotted color-mix(in srgb, var(--ink-soft) 35%, transparent);
   }
   /* Just enough room under the sheet for the settings gear, fixed in the screen's bottom-right
@@ -20977,11 +21226,12 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   }
   :root[data-theme="dark"] :is(#screen-start, [data-flip-id="screen-start"]) .corner-link { background-color: transparent; box-shadow: none; color: var(--ink-soft); }
   .mode-tabs { gap: 5px; }
-  .mode-tab { --tab-foot: 8px; min-height: 40px; padding: 8px 10px var(--tab-foot); }
+  .mode-tab { --tab-foot: 8px; min-height: 40px; padding: 8px 12px var(--tab-foot) 8px; }
   /* A tab that reaches down through its line has to grow by that reach here, or the min-height
      swallows its longer foot and the tab drops 1.5px below its neighbours' tops. */
-  .mode-tabs--shelf > .mode-tab.active,
-  :is(#modeTabs, [data-flip-id="modeTabs"]) > .mode-tab.active { min-height: 41.5px; }
+  :is(#modeTabs, [data-flip-id="modeTabs"]) > .mode-tab.active:not(.is-back) { min-height: 41.5px; }
+  /* The divider stays in the middle of the taller tabs. */
+  :is(#modeTabs, [data-flip-id="modeTabs"]) > .mode-tab-sep:not(.is-back) { margin-bottom: 9px; }
   /* The type tabs stop short of the page's edge and the franking stands in the corner they
      leave, two dies over one, so the row and the stamps share the top of the page. --frank is
      the franking's width, and everything here is scaled from the screen so the two meet at
@@ -20989,11 +21239,14 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   .franking, :is(#typeTabs, [data-flip-id="typeTabs"]) { --frank: clamp(54px, 18vw, 76px); }
   :is(#typeTabs, [data-flip-id="typeTabs"]) { flex-wrap: nowrap; width: calc(100% - var(--frank)); }
   :is(#typeTabs, [data-flip-id="typeTabs"]) .mode-tab {
-    flex: 1 1 auto; padding-inline: 2px; white-space: nowrap;
+    flex: 1 1 auto; padding-inline: 0 4px; white-space: nowrap;
     font-size: calc(clamp(15px, 4.7vw, 18px) + var(--text-size-adjust));
   }
-  :is(#typeTabs, [data-flip-id="typeTabs"]) .type-glyph { width: 14px; margin-right: 2px; }
-  :is(#typeTabs, [data-flip-id="typeTabs"]) .type-glyph--inf { width: 18px; }
+  :is(#typeTabs, [data-flip-id="typeTabs"]) .type-glyph { width: 14px; }
+  /* 5px clear on all three here, and centred by ink again. */
+  :is(#typeTabs, [data-flip-id="typeTabs"]) .type-glyph--note { margin-inline: 0 -1.25px; }
+  :is(#typeTabs, [data-flip-id="typeTabs"]) .type-glyph--levers { margin-inline: 2px 1.25px; }
+  :is(#typeTabs, [data-flip-id="typeTabs"]) .type-glyph--inf { width: 18px; margin-inline: 2.25px 3.5px; }
   .franking {
     top: 6px; right: 6px; width: var(--frank);
     flex-wrap: wrap; justify-content: center;
@@ -21001,6 +21254,14 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   .stamp--focus { width: 52%; }
   .stamp--ruthless { width: 50%; margin-left: -2%; }
   .stamp--guest { width: 62%; margin: -3px 0 0 8%; }
+  /* Three doors packed edge to edge, each smaller than a fingertip, so the blank paper round a stamp
+     answers for it. Each margin grows outward only: none reaches Custom or another stamp. */
+  .stamp::after { content: ""; position: absolute; }
+  .stamp--focus::after { inset: -8px 0 0 -6px; }
+  .stamp--ruthless::after { inset: -8px -8px 0 0; }
+  .stamp--guest::after { inset: 7px -14px -5px; }
+  /* Centred under the three, and never wider than they are. */
+  .stamp-more { left: 0; right: 0; margin-top: 4px; font-size: min(calc(15px + var(--text-size-adjust)), 3.9vw); }
   /* Large text is the one thing that can run Custom into the stamps, and only on the narrowest
      screens, so there the tabs hold the standard size. */
   @media (max-width: 349px) {
@@ -21012,24 +21273,43 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
      the Large text setting makes the row too long for the screen. */
   :is(#modeTabs, [data-flip-id="modeTabs"], .af-diffs, .stats-subtabs) { gap: 3px; }
   :is(#modeTabs, [data-flip-id="modeTabs"], .af-diffs, .stats-subtabs) > .mode-tab {
-    flex: 1 1 auto; padding-inline: 2px; white-space: nowrap;
+    flex: 1 1 auto; padding-inline: 0 4px; white-space: nowrap;
     font-size: calc(clamp(15px, 4.7vw, 19px) + var(--text-size-adjust));
   }
   :is(#modeTabs, [data-flip-id="modeTabs"], .af-diffs, .stats-subtabs) > .mode-tab-sep { flex: none; margin-inline: 0; }
   .af-diffs > .mode-tab-sep::after { left: -3px; right: -3px; }
+  /* Large text sends Lyricist to a line of its own, where the shared-out width made it a bar right
+     across the page. Alone, it is a tab like the others: its own word and the room round it. */
+  :is(#modeTabs, [data-flip-id="modeTabs"]) > .mode-tab-sep.is-back + .mode-tab { flex-grow: 0; padding-inline: 16px; }
   /* The last tab now stands flush with the page's right edge, so the page's rounded corner
      would bite a notch out of the join under it. The tab's side and the page's run on as one
      straight edge instead. */
   :is(#difficultyRow, [data-flip-id="difficultyRow"]):has(.mode-tab.active:last-child:not(.is-back)) .mode-blurb { border-top-right-radius: 0; }
+  /* Large type takes a third line here, and every sheet stands as tall as that. */
+  body[data-text-size="large"] :is(#difficultyRow, [data-flip-id="difficultyRow"]) .mode-blurb { min-height: 80px; }
+  @media (max-width: 374px) {
+    :is(#difficultyRow, [data-flip-id="difficultyRow"]) .chall-terms { column-gap: 8px; }
+  }
+  /* The narrowest phones need a third line, 65px inside the rim: five whole rows of 13s. The sheet's
+     own sides give way first, so a mark still stands nearer its own word than the last one. */
+  @media (max-width: 359px) {
+    :is(#difficultyRow, [data-flip-id="difficultyRow"]) .mode-blurb { padding: 8px 8px 6px; min-height: 67px; }
+    body[data-text-size="large"] :is(#difficultyRow, [data-flip-id="difficultyRow"]) .mode-blurb { min-height: 93px; }
+    :is(#difficultyRow, [data-flip-id="difficultyRow"]) .chall-terms { column-gap: 9px; line-height: max(15px, 15px + var(--text-size-adjust)); }
+    :is(#difficultyRow, [data-flip-id="difficultyRow"]) .chall-term { gap: 4px; }
+  }
   /* A 320px screen is a few pixels short of holding all six even at the smallest ink. */
   @media (max-width: 339px) {
     :is(#modeTabs, [data-flip-id="modeTabs"], .af-diffs, .stats-subtabs) { gap: 2px; padding-left: 0; }
     :is(#difficultyRow, [data-flip-id="difficultyRow"]):has(.mode-tab.active:first-child:not(.is-back)) .mode-blurb { border-top-left-radius: 0; }
+    :is(#difficultyRow, [data-flip-id="difficultyRow"]):has(.mode-tab-sep.is-back + .mode-tab.active) .mode-blurb { border-top-left-radius: 0; }
     .af-diffs > .mode-tab-sep::after { left: -2px; right: -2px; }
   }
+  /* ...and opens onto the sheet's left end, so the sheet keeps its round corner on the right. */
+  :is(#difficultyRow, [data-flip-id="difficultyRow"]):has(.mode-tab-sep.is-back + .mode-tab.active) .mode-blurb { border-top-right-radius: 7px; }
   .see-also { margin-inline: 0; }
+  .see-also:not(.see-also--row) { margin-top: 25px; }
   .nav-card-title { white-space: normal; }
-  .nav-card-kicker { letter-spacing: 0.6px; }
   .see-also--row .nav-card-title {
     position: static; display: block; width: auto; height: auto; margin: 7px 0 0; padding: 0;
     overflow: visible; clip: auto; clip-path: none; border: 0; white-space: normal;
@@ -21310,14 +21590,27 @@ body[data-contrast="high"] .run-pause-sheet {
 }
 body[data-contrast="high"] .run-pause-sheet::before { outline: 2px solid var(--ink); outline-offset: -2px; }
 
-@media (min-width: 561px) and (max-width: 1000px) and (pointer: coarse) {
+/* The three links lie in a row under the page wherever the desk beside it is too narrow for them:
+   under 900px for everybody, words showing, since a pill that opened under the pointer would push
+   the other two along the row. */
+@media (min-width: 561px) and (max-width: 899px), (min-width: 561px) and (pointer: coarse) {
+  /* no upper limit: on touch their words always show, and the row is wider than the desk beside the
+     page on every tablet there is */
   body { flex-direction: column; align-items: center; justify-content: flex-start; }
   .app { order: 1; }
   .corner-links {
     position: relative; order: 2; inset: auto; justify-content: center; flex-wrap: wrap;
     max-width: 100%; margin-top: 22px;
   }
-  .corner-link { min-height: 44px; }
+  .corner-link { min-height: 44px; gap: 7px; padding: 8px 14px 8px 8px; }
+  .corner-link-label { max-width: 160px; opacity: 1; }
+}
+/* A finger's tab on a tablet as well: the phone's 40px, where a mouse keeps its 33. Not on a phone
+   on its side, which has no height to give. */
+@media (min-width: 561px) and (min-height: 481px) and (pointer: coarse) {
+  .mode-tab { min-height: 40px; }
+  :is(#modeTabs, [data-flip-id="modeTabs"]) > .mode-tab.active:not(.is-back) { min-height: 41.5px; }
+  :is(#modeTabs, [data-flip-id="modeTabs"]) > .mode-tab-sep:not(.is-back) { margin-bottom: 9px; }   /* the middle of the taller tab */
 }
 /* A PHONE ON ITS SIDE: 390px of height at most, and the wordmark, its line and a panel's heading
    took the first 268 of it, with four desk buttons down the corner on top of the page. The wordmark
@@ -21336,6 +21629,20 @@ body[data-contrast="high"] .run-pause-sheet::before { outline: 2px solid var(--i
   .sound-gear, .keepsakes-gear, body[data-weather] .weather-gear { display: none; }
   .settings-gear-badge:not(.is-empty) { display: block; }
   body.in-game .settings-gear-badge { display: none; }
+  /* The front page gives up its air so the start button stands on the first screen: less desk over
+     the wordmark, less paper over the tabs, and the MODE, LIVES, and DIFFICULTY headings spoken but
+     not printed, since the line under the wordmark already reads the pick back. The stamps take
+     their small dies, or they would hang over the Lyricist tab. */
+  body { padding-top: 12px; }
+  :is(#screen-start, [data-flip-id="screen-start"]).card:not(.is-booting) { padding-top: 14px; }
+  :is(#startContent, [data-flip-id="startContent"]) .mode-picker { margin-bottom: 14px; }
+  :is(#startContent, [data-flip-id="startContent"]) .mode-picker:not(#customRow, [data-flip-id="customRow"]) > .mode-picker-label {
+    position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+  .franking { top: 9px; right: 9px; }
+  .stamp--focus { width: 34px; }
+  .stamp--ruthless { width: 33px; margin-left: -2px; }
+  .stamp--guest { width: 43px; margin-left: -3px; }
   /* The shelf opens straight onto the zine, with Play on the first screen. What a run is moves under
      it rather than going. */
   :is(#screen-bonus, [data-flip-id="screen-bonus"]).card { padding-top: 12px; }
@@ -21402,13 +21709,16 @@ body[data-contrast="high"] .run-pause-sheet::before { outline: 2px solid var(--i
    place, so the stripped desk reads as the same desk with things set aside rather than a
    different, smaller page. They fade rather than blink, since the welcome closes onto them.
    applyFirstDesk (js/app.js) holds the reasoning. */
-:is(#startContent, [data-flip-id="startContent"]) :is(.franking, .mode-picker:not(#difficultyRow, [data-flip-id="difficultyRow"]), .start-podium-col, #randomGear, [data-flip-id="randomGear"], .see-also > .nav-card) {
+:is(#startContent, [data-flip-id="startContent"]) :is(.franking, .anniversary-note, .mode-picker:not(#difficultyRow, [data-flip-id="difficultyRow"]), .start-podium-col, #randomGear, [data-flip-id="randomGear"], .see-also > .nav-card) {
   transition: opacity 0.45s ease, visibility 0s linear 0s;
 }
-:is(#startContent, [data-flip-id="startContent"]).first-desk :is(.franking, .mode-picker:not(#difficultyRow, [data-flip-id="difficultyRow"]), .start-podium-col, #randomGear, [data-flip-id="randomGear"], .see-also > .nav-card) {
+:is(#startContent, [data-flip-id="startContent"]).first-desk :is(.franking, .anniversary-note, .mode-picker:not(#difficultyRow, [data-flip-id="difficultyRow"]), .start-podium-col, #randomGear, [data-flip-id="randomGear"], .see-also > .nav-card) {
   opacity: 0; visibility: hidden;
   transition: opacity 0.45s ease, visibility 0s linear 0.45s;
 }
+/* The one piece that does give up its place: on a phone the day's note has a row to itself, and
+   hidden there it left a hole over the button that a quiet day has not got. */
+.first-desk .start-podium-row.an-under > .anniversary-note { position: absolute; right: 0; }
 .see-also { position: relative; }
 .first-desk-off { display: none; }
 :is(#startContent, [data-flip-id="startContent"]).first-desk .first-desk-off {

@@ -65,6 +65,9 @@ export const RULE_MARKS = {
     off: "the full title, nothing else",
     only: "sing the line the word is in; a title won't do",
   },
+  // How rare the words are. Only where a mode is being CHOSEN, so it is not in RULE_ORDER: on a page
+  // the word itself is there to be read, and it is a pool rather than a rule the page could break.
+  words: { symbol: "rule-words", strike: "rule-strike", on: "how often she sings the words you are given" },
 };
 
 // Fixed order, but only the marks that have something to say are drawn. A term the page has no

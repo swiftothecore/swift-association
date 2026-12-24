@@ -29,7 +29,9 @@ import { mulberry32 as R } from "./util.js";
 const f = (n) => String(Math.round(n * 100) / 100);
 // Every strip is drawn 600 x 60 and cropped from the middle, never stretched, the way js/cta.js
 // draws its finishes. At the desktop width about 18..582 shows; at a phone width about 127..473.
-// The label sits in roughly 205..395, so anything that must not cross the words stays outside it.
+// "Start writing" sits in roughly 200..400, pencil and all. A release day's lyric is longer: most run
+// from about 155 to 445 and the longest from 115 to 485, so anything that must not cross the words is
+// placed against that day's own lyric.
 const strip = (cls, inner, extra = '') => `<svg class="anv-fill ${cls}" viewBox="0 0 600 60" preserveAspectRatio="xMidYMid slice" ${extra}>${inner}</svg>`;
 // Single quotes survive encodeURIComponent, and the style attributes these land in are single-quoted.
 const svgUrl = (svg) => `url("data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, '%27')}")`;
@@ -44,7 +46,7 @@ function debutPorch() {
     const mid = x > 205 && x < 395, r = mid ? 2.2 + rand() * 2 : 4 + rand() * 5.5;
     trees += `<circle cx="${f(x)}" cy="${f((mid ? 57 : 54) - rand() * 2)}" r="${f(r)}"/>`;
   }
-  const spots = [[4, 30], [9, 14], [13, 40], [18, 24], [24, 10], [29, 38], [33, 18], [68, 20], [72, 38], [77, 12], [82, 30], [87, 16], [92, 40], [96, 24]];
+  const spots = [[4, 30], [9, 14], [13, 40], [18, 24], [24, 10], [29, 38], [27, 9], [68, 20], [72, 38], [77, 12], [82, 30], [87, 11], [92, 40], [96, 24]];
   const flies = spots.map(([l, t], i) => `<i class="anv-firefly${i % 5 === 1 ? ' rest' : ''}" style="left:${l}%;top:${t}px;--d:${f(rand() * 1.2)}s;--t:${f(1.1 + rand() * .8)}s;--fx:${f(rand() * 16 - 8)}px;--fy:${f(-4 - rand() * 10)}px"></i>`).join('');
   return { fx: strip('anv-field', `<g class="anv-treeline">${trees}</g>`) + flies + `<i class="anv-mesh"></i>` };
 }
@@ -64,14 +66,15 @@ function fearless() {
     for (let row = 0; row < 12; row++) {
       const [x, y] = pos(c, row), roll = rand(), v = roll < .11 ? 'l' : roll < .26 ? 'd' : '';
       const circ = (side, tone = v) => `<circle cx="${f(x)}" cy="${f(y)}" r="${r}" fill="url(#${id}${side}${tone})"/>`;
-      if (mark.has(`${c},${row}`)) fixed += circ('b', ''); else { a += circ('a'); b += circ('b'); }
+      a += circ('a'); b += circ('b');   // under the 13 as well, for the phones that take it off
+      if (mark.has(`${c},${row}`)) fixed += circ('b', '');
     }
     cols += `<g style="--d:${c * 11}ms"><g class="anv-sq-a">${a}</g><g class="anv-sq-b">${b}</g></g>`;
   }
   const grad = (k, s1, s2, cx, cy) => `<radialGradient id="${id}${k}" cx="${cx}" cy="${cy}" r=".9"><stop offset="0" class="${s1}"/><stop offset="1" class="${s2}"/></radialGradient>`;
   const defs = ['a', 'b'].map((side) => grad(side, `anv-sq-${side}1`, `anv-sq-${side}2`, .34, .3) +
     grad(`${side}l`, 'anv-sq-lit', `anv-sq-${side}1`, .4, .36) + grad(`${side}d`, `anv-sq-${side}1`, `anv-sq-${side}2`, .8, .85)).join('');
-  return { fx: strip('anv-sequins', `<defs>${defs}</defs>${cols}<g>${fixed}</g>`) };
+  return { fx: strip('anv-sequins', `<defs>${defs}</defs>${cols}<g class="anv-sq-13">${fixed}</g>`) };
 }
 
 /* ---- Speak Now: Castle ---- */
@@ -115,23 +118,34 @@ function speakCastle() {
     }
   };
   const wall = (x0, x1, top) => { front += `M${f(x0)} 61V${f(top)}H${f(x1)}V61Z` + merlons(x0, x1, top); };
+  // The two towers either side of the words are each their own group, so a narrow phone can slide them
+  // in to stand in what gutter it has (.sn-side in styles.css) instead of losing them off the end.
+  let sides = '';
+  const beside = (side, draw) => {
+    const rest = [front, lit, flags];
+    front = lit = flags = '';
+    draw();
+    sides += `<g class="sn-side sn-side--${side}"><path class="sn-front" d="${front}"/><path class="sn-lit" d="${lit}"/>${flags}</g>`;
+    [front, lit, flags] = rest;
+  };
+  // The dragon that laps the right-hand tower goes in with it.
+  const besideR = (g) => `<g class="sn-side--r">${g}</g>`;
   // Beyond: a far keep and a few thin spires, paler, so the castle has depth to fly through.
   back += `M66 61V35H122V61ZM478 61V27H566V61Z` + merlons(66, 122, 35) + merlons(478, 566, 27);
-  tower(86, 6, 19, { roof: 10, far: true }); tower(141, 6, 31, { roof: 8, far: true });
+  tower(86, 6, 19, { roof: 10, far: true }); tower(130, 6, 31, { roof: 8, far: true });
   tower(466, 6, 25, { roof: 8, far: true }); tower(506, 8, 14, { roof: 11, far: true }); tower(548, 7, 20, { roof: 10, far: true });
-  // The left: a gatehouse tower and its wall, with a small tower kept inside a phone's margin.
-  wall(-4, 186, 46);
+  // The left: a gatehouse tower and its wall, with a small tower standing clear of the pencil.
+  wall(-4, 157, 46);
   tower(22, 11, 33, { crenel: true, wins: [[0, 39]] });
   tower(62, 16, 24, { roof: 16, flag: true, wins: [[0, 29], [-3, 39], [3, 39]] });
   tower(110, 9, 35, { roof: 10, wins: [[0, 40]] });
-  tower(172, 10, 34, { roof: 12, flag: true, wins: [[0, 39]] });
+  beside('l', () => tower(146, 10, 34, { roof: 12, flag: true, wins: [[0, 39]] }));
   // The middle: only the low curtain wall under the words, with the gate lit.
-  wall(184, 426, 53);
+  wall(155, 459, 53);
   lit += 'M296 61V57.6A4 4.2 0 0 1 304 57.6V61Z';
-  // The right: the keep, stepping up to the tallest spire, with its first tower kept inside a
-  // phone's margin too.
-  tower(431, 11, 30, { roof: 14, flag: true, wins: [[0, 36]] });
-  wall(436, 604, 44);
+  // The right: the keep, stepping up to the tallest spire, its first tower just past the last word.
+  beside('r', () => tower(452, 11, 30, { roof: 14, flag: true, wins: [[0, 36]] }));
+  wall(457, 604, 44);
   front += `M468 61V31H566V61Z` + merlons(468, 566, 31);
   tower(488, 12, 22, { roof: 15, flag: true, wins: [[0, 27], [0, 37]] });
   tower(526, 17, 19, { roof: 15, wins: [[0, 24], [-4, 34], [4, 34]] });
@@ -141,16 +155,16 @@ function speakCastle() {
   // A few stars out already, and a thin moon, all clear of the words.
   let stars = '';
   for (let k = 0; k < 14; k++) { let x = rand() * 600; if (x > 196 && x < 410) x = x < 300 ? 196 - rand() * 40 : 410 + rand() * 40; stars += `<circle cx="${f(x)}" cy="${f(1.5 + rand() * 11)}" r="${f(.25 + rand() * .35)}" opacity="${f(.35 + rand() * .45)}"/>`; }
-  const moon = '<path class="sn-moon" d="M140.6 6.4A4.6 4.6 0 1 0 145.3 13.4A3.7 3.7 0 0 1 140.6 6.4Z"/>';
+  const moon = '<path class="sn-moon" d="M140.6 6.4A4.6 4.6 0 1 0 145.3 13.4A3.7 3.7 0 0 1 140.6 6.4Z" transform="translate(-14 0)"/>';
   // The dragons: one lapping the gatehouse tower, one lapping the keep's first spire (resting where
   // a phone still shows it) and breathing fire as it passes, and a small far one beyond them.
   const A = { x: 98, y: 20, s: .95, dir: 1, rx: 36, ry: 8.5, d: .05, t: 3.2 };
-  const B = { x: 441, y: 14.5, s: .9, dir: -1, rx: 32, ry: 7, d: .3, t: 3.2, fire: true };
+  const B = { x: 431, y: 13.5, s: .9, dir: -1, rx: 36, ry: 7, d: .3, t: 3.2, fire: true };
   const C = { x: 160, y: 8, s: .42, dir: 1, rx: 12, ry: 2.5, d: .6, t: 3.6 };
   return { fx: strip('sn-castle', `<g class="sn-stars">${stars}</g>${moon}<path class="sn-back" d="${back}"/>` +
-    dragon(C, 'far') + dragon(A, 'back') + dragon(B, 'back') +
-    `<path class="sn-front" d="${front}"/><path class="sn-lit" d="${lit}"/>${flags}` +
-    dragon(A, 'front') + dragon(B, 'front')) };
+    `<g class="sn-side--l">${dragon(C, 'far')}</g>` + dragon(A, 'back') + besideR(dragon(B, 'back')) +
+    `<path class="sn-front" d="${front}"/><path class="sn-lit" d="${lit}"/>${flags}${sides}` +
+    dragon(A, 'front') + besideR(dragon(B, 'front'))) };
 }
 
 /* ---- Red ---- */
@@ -236,8 +250,8 @@ function rep() {
 /* ---- Lover ---- */
 function lover() {
   const flies = [
-    { pos: 'left:4px;top:6px', fx: -26, fy: -52, rot: -14, c: '#a8cdf0', d: 0 },
-    { pos: 'left:clamp(16px, 14% - 20px, 64px);top:28px', fx: 20, fy: -66, rot: 10, c: '#f4d77f', d: .14 },
+    { pos: 'left:4px;top:var(--bf-1, 6px)', fx: -26, fy: -52, rot: -14, c: '#a8cdf0', d: 0 },
+    { pos: 'left:clamp(16px, 14% - 20px, 64px);top:var(--bf-2, 28px)', fx: 20, fy: -66, rot: 10, c: '#f4d77f', d: .14 },
     { pos: 'right:7%;top:-8px', fx: 30, fy: -46, rot: -6, c: '#cdb2ee', d: .06 },
   ];
   const fly = ({ pos, fx, fy, rot, c, d }) => `<span class="anv-bfly" style="${pos};--fx:${fx}px;--fy:${fy}px;--rot:${rot}deg;--c:${c};--d:${d}s"><svg viewBox="-9 -8 18 16">` +
@@ -294,8 +308,8 @@ function fern(rand, x, y, len, dir) {
 
 // The near trunks are placed by hand, [x, width]: few and wide, so the depth comes from scale
 // rather than from count. A giant cropped by each end, a pair almost touching on the left,
-// and one in each phone gutter.
-const FRONT = [[8, 27], [61, 9], [71, 5], [121, 6.5], [171, 12.5], [430, 11], [487, 5.5], [528, 16.5], [590, 23]];
+// and one in each phone gutter, clear of the pencil and of the g of "trying".
+const FRONT = [[8, 27], [61, 9], [71, 5], [121, 6.5], [161, 12.5], [439, 11], [487, 5.5], [528, 16.5], [590, 23]];
 function timber() {
   const rand = R(724);
   let back = '', mid = '', front = '', furrows = '', ferns = '', midFerns = '';
@@ -362,7 +376,7 @@ function midnights() {
     dots += `<circle cx="${f(x)}" cy="${f(y)}" r="${f(.3 + rand() * rand() * 1)}" opacity="${f(.3 + rand() * .55)}"/>`;
     placed++;
   }
-  const figures = [[[40, 16], [74, 28], [106, 14], [140, 25], [170, 12], [190, 36]], [[410, 43], [427, 20], [458, 31], [490, 12], [526, 27], [561, 16], [579, 41]]];
+  const figures = [[[40, 16], [74, 28], [106, 14], [145, 25], [170, 12], [179, 37]], [[410, 43], [427, 20], [455, 31], [490, 12], [526, 27], [561, 16], [579, 41]]];
   let lines = '', stars = '';
   for (const pts of figures) pts.forEach(([x, y], k) => {
     if (k) lines += `<path class="anv-link" pathLength="1" style="--k:${k - 1}" d="M${pts[k - 1][0]} ${pts[k - 1][1]}L${x} ${y}"/>`;
@@ -377,7 +391,7 @@ function ttpd() {
   const rand = R(419);
   let t = '';
   const block = (x0, x1) => {
-    for (let y = 11; y <= 51; y += 6.6) {
+    for (let y = 13.6; y <= 47; y += 6.6) {
       const end = x1 - rand() * 34, words = [];
       for (let x = x0; x < end;) { const w = 4 + rand() * 13; if (x + w > x1) break; words.push([x, w]); x += w + 3.3; }
       words.forEach(([x, w]) => { t += `<rect x="${f(x)}" y="${f(y - 1.1)}" width="${f(w)}" height="2.2" rx=".4"/>`; });
@@ -387,7 +401,8 @@ function ttpd() {
       }
     }
   };
-  block(24, 188); block(410, 578);
+  // Both stop short of the lyric: a strike behind a word reads as that word crossed out.
+  block(24, 140); block(460, 576);
   return { fx: `<i class="anv-rule"></i>` + strip('anv-typed', t), label: 'typed' };
 }
 
@@ -395,13 +410,17 @@ function ttpd() {
 function showgirl() {
   const rand = R(1003), N = 20;
   let specks = '';
-  for (let k = 0; k < 120; k++) specks += `<circle${rand() < .4 ? ' class="w"' : ''} cx="${f(rand() * 600)}" cy="${f(rand() * 60)}" r="${f(.25 + rand() * rand() * .8)}" opacity="${f(.25 + rand() * .55)}"/>`;
-  const bulb = (style, k) => `<i class="anv-bulb${k % 2 ? ' dim' : ''}" style="${style};--cd:${f((k % 3) * .1667 - .5)}s"></i>`;
+  for (let k = 0; k < 120; k++) {
+    const white = rand() < .4, x = rand() * 600, y = rand() * 60, r = .25 + rand() * rand() * .8, o = .25 + rand() * .55;
+    if (x > 155 && x < 445 && y > 16 && y < 44) continue;   // the words' own band: at night a speck beside a cream letter is a full stop
+    specks += `<circle${white ? ' class="w"' : ''} cx="${f(x)}" cy="${f(y)}" r="${f(r)}" opacity="${f(o)}"/>`;
+  }
+  const bulb = (style, k, end = '') => `<i class="anv-bulb${end}${k % 2 ? ' dim' : ''}" style="${style};--cd:${f((k % 3) * .1667 - .5)}s"></i>`;
   let bulbs = '', k = 0;
   for (let i = 0; i < N; i++) bulbs += bulb(`left:calc(10px + (100% - 20px) * ${f(i / (N - 1))});top:7px`, k++);
-  bulbs += bulb('left:calc(100% - 7px);top:50%', k++);
+  bulbs += bulb('left:calc(100% - 7px);top:50%', k++, ' anv-bulb--end');
   for (let i = N - 1; i >= 0; i--) bulbs += bulb(`left:calc(10px + (100% - 20px) * ${f(i / (N - 1))});top:calc(100% - 7px)`, k++);
-  bulbs += bulb('left:7px;top:50%', k++);
+  bulbs += bulb('left:7px;top:50%', k++, ' anv-bulb--end');
   return { fx: strip('anv-glitter', specks) + bulbs };
 }
 
@@ -494,10 +513,12 @@ function redTV() {
   for (let k = 0; k < 22; k++) {
     const x = 166 + rand() * 276, y = 53 + rand() * 5.5, t = tones[Math.floor(rand() * 4)], kick = x > 206 && x < 436;
     const d = .35 + (x - 170) / 230 * 2.8 * .92;
-    // Only a leaf in the car's path takes the kick: the animation replaces the leaf's own
-    // rotation while it runs, so a leaf that stays put must not carry it.
-    leaves += `<ellipse class="tvr-${t}${kick ? ' tvr-leaf' : ''}" cx="${f(x)}" cy="${f(y)}" rx="1.3" ry=".7" transform="rotate(${f(rand() * 180)} ${f(x)} ${f(y)})"` +
-      (kick ? ` style="--d:${f(d)}s;--kx:${f(6 + rand() * 12)}px;--ky:${f(-5 - rand() * 7)}px;--kr:${f(200 + rand() * 300)}deg"` : '') + '/>';
+    // Only a leaf in the car's path takes the kick. Its angle goes in as --a for the stylesheet to turn
+    // about the leaf's own middle: an attribute that turned it about a point as well was thrown clear
+    // of the road, since .tvr-leaf already moves the origin there.
+    const a = f(rand() * 180);
+    leaves += `<ellipse class="tvr-${t}${kick ? ' tvr-leaf' : ''}" cx="${f(x)}" cy="${f(y)}" rx="1.3" ry=".7"` +
+      (kick ? ` style="--a:${a}deg;--d:${f(d)}s;--kx:${f(6 + rand() * 12)}px;--ky:${f(-5 - rand() * 7)}px;--kr:${f(200 + rand() * 300)}deg"` : ` transform="rotate(${a} ${f(x)} ${f(y)})"`) + '/>';
   }
   const wheel = (x) => `<g class="tvr-wheel"><circle class="tvr-tyre" cx="${x}" cy="-2.9" r="2.9"/><circle class="tvr-hub" cx="${x}" cy="-2.9" r="1.35"/><path class="tvr-spoke" d="M${f(x - 1.3)} -2.9H${f(x + 1.3)}"/></g>`;
   // A late-sixties saloon in profile, facing right, its rear wheel's foot at the origin.
@@ -518,7 +539,7 @@ function redTV() {
 function speakNowTV() {
   const rand = R(7723), hid = `tvsH${++serial}`;
   // Two bursts sit in the gaps a phone still shows; the outer two are desktop only.
-  const plan = [[76, 24, 17, 'g', .15], [186, 15, 11.5, 'p', 0], [416, 17, 12.5, 'v', .38], [528, 23, 18, 'w', .58]];
+  const plan = [[76, 24, 17, 'g', .15], [162, 15, 11.5, 'p', 0], [438, 17, 12.5, 'v', .38], [528, 23, 18, 'w', .58]];
   let stars = '', trails = '', bursts = '', reflects = '', haze = '';
   for (let k = 0; k < 64; k++) { let x = rand() * 600; const y = 1.5 + rand() * 40; if (x > 204 && x < 396 && y > 17) continue; stars += `<circle class="tvs-star" cx="${f(x)}" cy="${f(y)}" r="${f(.22 + rand() * .42)}" opacity="${f(.3 + rand() * .55)}"/>`; }
   plan.forEach(([cx, cy, r, c, d], b) => {
@@ -617,7 +638,7 @@ function n1989TV() {
   }
   // Two gulls standing on the sand, and a third on the dune; on hover they lift off over the water.
   const standing = (x, y, s) => `<g transform="translate(${f(x)} ${f(y)}) scale(${f(s)})"><g class="tv9-sgull"><path d="M-2.6 -2.4C-2.2 -3.6 -.8 -4 .6 -3.6L2.4 -4.2C3.2 -4.8 4 -4.4 3.9 -3.7L3.4 -3.3C3 -2 1.6 -.9 -.2 -.9L-3.4 -1.2Z"/><path class="tv9-tip" d="M-3.4 -1.2L-5 -1.5L-2.6 -2.4Z"/><path d="M-.2 -.9V0M.8 -1V0" stroke="#d48a5a" stroke-width=".35" fill="none"/></g></g>`;
-  const perched = [[176, 56.6, 1, .2, -40, -30], [196, 57.4, .9, .45, 60, -34], [430, 56, 1, .1, -70, -28]];
+  const perched = [[176, 56.6, 1, .2, -40, -30], [196, 57.4, .9, .45, -70, -12], [430, 56, 1, .1, 45, -26]];   // each leaves away from the words, or it flies through them
   // And a pair already up over the water, gliding where a phone still shows them. On hover they
   // drift off along the shore, away from the words, as the light goes.
   const pair = [[176, 12.5, 1.05, .15, -22, -4], [193, 19, .8, .3, -18, -1.5]].map(([x, y, sc, dl, mx, my]) =>
@@ -659,6 +680,11 @@ const chalkGrit = (id) => `<filter id="${id}" x="-20%" y="-20%" width="140%" hei
 // wherever it fits nearly full size. That lopsided split needs a wide left gutter, and a phone's
 // has about half of it, so there l2 and r2 even it out, a gate and two strokes each side of the
 // words, then a gate and the thirteenth, which lets the marks stay large enough to read as chalk.
+//
+// Drawn under SMALL_COUNT of full size either half stops reading as chalk or as a birthday and starts
+// reading as dirt on the button. The mark beside the words steps aside first to win the room back;
+// where even that is not enough the halves are left off, rather than shown as specks.
+const SMALL_COUNT = .45;
 const COUNT_BOX = { l: [123, 13.5, 70, 33], r: [411, 13.5, 24, 33], l2: [123, 13.5, 50, 33], r2: [407, 13.5, 43, 33] };
 function thirteenMarks() {
   const rand = R(3939), id = `anvCh${++serial}`;
@@ -670,8 +696,11 @@ function thirteenMarks() {
     r2: gate(415.2, [0, 6.7, 13.3, 19.9]) + vert(446.2, 'ch-13'),
   };
   // Last month's count, rubbed out but not quite gone, out at each end of a wide button.
-  const ghosts = gate(18, [0, 7, 14, 21.4]) + gate(58, [0, 7.6, 14.6, 22]) + vert(96) + vert(103.4) + vert(110.6) +
-    gate(470, [0, 7.2, 14.4, 21.6]) + gate(510, [0, 7.4, 14.8, 22.2]) + vert(548) + vert(555.6) + vert(562.8);
+  // Each lot goes when longer words push the new count out over it (layCount), or the two run
+  // together and nobody can add them up.
+  const old = (x0, x1, marks) => `<g data-lies="${x0} ${x1}">${marks}</g>`;
+  const ghosts = old(12, 45, gate(18, [0, 7, 14, 21.4])) + old(52, 86, gate(58, [0, 7.6, 14.6, 22])) + old(94, 113, vert(96) + vert(103.4) + vert(110.6)) +
+    old(464, 498, gate(470, [0, 7.2, 14.4, 21.6])) + old(504, 538, gate(510, [0, 7.4, 14.8, 22.2])) + old(546, 565, vert(548) + vert(555.6) + vert(562.8));
   const smears = [[96, 14, 150, 8, -2], [300, 50, 250, 9, 1], [486, 22, 170, 10, -1.5], [220, 7, 130, 6, 1], [560, 44, 110, 8, 2], [40, 44, 90, 9, -1]]
     .map(([cx, cy, w, h, r]) => `<rect x="${f(cx - w / 2)}" y="${f(cy - h / 2)}" width="${w}" height="${h}" rx="${h / 2}" transform="rotate(${r} ${cx} ${cy})" opacity="${f(.035 + rand() * .035)}"/>`).join('');
   // The dust knocked off as the thirteenth lands, falling toward the ledge.
@@ -687,14 +716,67 @@ function thirteenMarks() {
   return { fx: strip('ch-slate', `<defs>${defs}</defs><g class="ch-smear" filter="url(#${id}s)">${smears}</g><g class="ch-ghost" filter="url(#${id}c)">${ghosts}</g>` +
     `<rect x="-6" y="54.6" width="612" height="8" fill="url(#${id}w)"/><path class="ch-ledge-hi" d="M-6 55H606"/>${crumbs}${stick}`) + Object.keys(COUNT_BOX).map(half).join('') };
 }
+// The mark beside the words steps aside on a narrow button when what the day brings has no room
+// beside it. It keeps its height, so the button and the line of the words do not move.
+function markAside(btn, aside) {
+  btn.querySelectorAll(".cta-mark").forEach((el) => Object.assign(el.style, aside ? { width: "0", marginRight: "0", visibility: "hidden" } : { width: "", marginRight: "", visibility: "" }));
+}
+// Anything loose in the day's drawing (a fir, a rose on the icing, last month's rubbed-out count)
+// says where it lies, data-lies="x0 x1" in the strip's units, and is taken out where something that
+// moves with the words comes to rest on it.
+function giveWay(btn, spans) {
+  btn.querySelectorAll(".cta-fx [data-lies]").forEach((el) => { const [a, b] = el.dataset.lies.split(" ").map(Number);
+    el.style.display = spans.some(([c, d]) => b > c && a < d) ? "none" : ""; });
+}
+// A drawing's pieces that stand either side of the words (Snow day's snowman and cardinal), each a
+// <g data-side="l|r" data-span="x0 x1"> in the strip's units. A piece keeps the place it was drawn
+// in wherever that is clear of the words and inside the button. Otherwise it slides: out past a
+// longer wording, or in from the edge of a narrow button. One with no room even so is taken out.
+// data-gap is the clear floor it would like beside the words, down to SIDE_GAP at the least, and
+// data-edge the least it needs at the button's end, below nothing for a piece that may run off it a
+// little, the way the snowman's twig of an arm can. data-over is the stretch, x0 x1, where anything
+// loose gives way to it. data-clear is the box, x0 x1 y0 y1, that no flake of Snow day's may rest
+// in, since one held on the cardinal's face leaves it without one.
+// Returns how many pieces had to go.
+const SIDE_GAP = 3, SIDE_EDGE = 3;
+function laySides(btn) {
+  const fx = btn.querySelector(".cta-fx"), label = btn.querySelector(".cta-label"), pieces = btn.querySelectorAll(".cta-fx [data-side]");
+  const room = fx && label && pieces.length ? gutters(btn, fx, label) : null;
+  if (!room) return 0;
+  const { W, H, s, at, labelL, labelR } = room;
+  let gone = 0;
+  const clear = [], spans = [];
+  pieces.forEach((g) => {
+    const right = g.dataset.side === "r", [x0, x1] = g.dataset.span.split(" ").map(Number);
+    const { gap = 8, edge = SIDE_EDGE } = g.dataset;
+    const near = right ? x0 - at(labelR) : at(labelL) - x1, far = right ? at(W) - x1 : x0 - at(0);
+    let out = Math.min(Math.max(0, gap - near), far - SIDE_EDGE);
+    if (near + out < SIDE_GAP) out = SIDE_GAP - near;
+    const fits = far - out >= edge;
+    if (!fits) gone++;
+    g.style.display = fits ? "" : "none";
+    const dx = right ? out : -out;
+    g.setAttribute("transform", `translate(${f(dx)} 0)`);
+    if (fits && g.dataset.over) spans.push(g.dataset.over.split(" ").map((x) => +x + dx));
+    if (g.dataset.clear) { const [a, b, c, d] = g.dataset.clear.split(" ").map(Number); clear.push([a + dx, b + dx, c, d]); }
+  });
+  giveWay(btn, spans);
+  if (clear.length) btn.querySelectorAll(".cta-sd-fall:not(.cta-sd-heavy) i").forEach((el) => {
+    const x = at(W * parseFloat(el.style.left) / 100), y = 30 + (parseFloat(el.style.top) / 100 - .5) * H / s;
+    el.style.display = clear.some(([a, b, c, d]) => x > a && x < b && y > c && y < d) ? "none" : "";
+  });
+  return gone;
+}
 // The room either side of the button's words, in the button's own pixels, with `u` one unit of the
-// 60-tall strip the art is drawn on. Null for a button that is not laid out.
+// 60-tall strip the art is drawn on, `s` one unit of a scene cropped to fill the button, and `at`
+// the scene's own x under a pixel. Null for a button that is not laid out.
 function gutters(btn, fx, label) {
   const box = btn.getBoundingClientRect(), text = label.getBoundingClientRect();
   if (!box.width) return null;
   const k0 = btn.offsetWidth / box.width; // undo a preview's scale
   const from = (x) => (x - box.left) * k0 - btn.clientLeft;
-  return { W: fx.clientWidth, H: fx.clientHeight, u: fx.clientHeight / 60, labelL: from(text.left), labelR: from(text.right) };
+  const W = fx.clientWidth, H = fx.clientHeight, s = Math.max(W / 600, H / 60);
+  return { W, H, u: H / 60, s, at: (px) => 300 + (px - W / 2) / s, labelL: from(text.left), labelR: from(text.right) };
 }
 // Lays the count beside the words: the left half ends a gap short of the label, the right half
 // starts a gap past it, and both share one scale, the largest that lets each fit its gutter. The
@@ -703,19 +785,23 @@ function gutters(btn, fx, label) {
 function layCount(btn) {
   const fx = btn.querySelector('.cta-fx'), label = btn.querySelector('.cta-label');
   const counts = btn.querySelectorAll('.ch-count');
-  if (!fx || !label || counts.length !== 4 || !btn.offsetWidth) return;
+  if (!fx || !label || counts.length !== 4 || !btn.offsetWidth) return 0;
   const room = gutters(btn, fx, label);
-  if (!room) return;
+  if (!room) return 0;
   const { W, H, u, labelL, labelR } = room;
   const fit = (a, b, gap, edge) => Math.min(1, (labelL - gap - edge) / (COUNT_BOX[a][2] * u), (W - labelR - gap - edge) / (COUNT_BOX[b][2] * u));
   const drawn = fit('l', 'r', 7, 5);
-  const [a, b, gap, k] = drawn >= .9 ? ['l', 'r', 7, drawn] : ['l2', 'r2', 5, Math.max(.2, fit('l2', 'r2', 5, 3))];
+  const [a, b, gap, k] = drawn >= .9 ? ['l', 'r', 7, drawn] : ['l2', 'r2', 5, fit('l2', 'r2', 5, 3)];
+  const out = (side) => gap + COUNT_BOX[side][2] * u * k + 4;
+  giveWay(btn, [[room.at(labelL - out(a)), room.at(labelR + out(b))]]);
   const top = H / 2 - (30 - COUNT_BOX[a][1]) * u * k, h = COUNT_BOX[a][3] * u * k;
   const put = (side, left) => Object.assign(btn.querySelector(`.ch-count--${side}`).style,
     { display: '', left: `${f(left)}px`, top: `${f(top)}px`, width: `${f(COUNT_BOX[side][2] * u * k)}px`, height: `${f(h)}px` });
   counts.forEach((el) => { el.style.display = 'none'; });
+  if (k < SMALL_COUNT) return 2;
   put(a, labelL - gap - COUNT_BOX[a][2] * u * k);
   put(b, labelR + gap);
+  return 0;
 }
 
 // The finish the button is forced into on the 13th of every month, or "". A release day outranks
@@ -779,15 +865,18 @@ function birthdayCake(dateKey) {
   let shells = '';
   for (const [y, dir, x0] of [[3.4, 1, -8], [56.6, -1, -5]]) for (let x = x0; x < 612; x += 6.4)
     shells += `<g transform="translate(${f(x)} ${f(y + (rand() - .5) * .5)}) scale(${dir} 1) rotate(${f((rand() - .5) * 8)})"><path class="bd-shell" d="${SHELL}"/><path class="bd-ridge" d="${RIDGE}"/><path class="bd-hi" d="M-2.6 -.6Q-2.4 -2 -.6 -2.4"/></g>`;
-  // Rosettes out at each end, each with a silver dragee in the middle.
-  const rosette = (x, y, s) => `<g transform="translate(${x} ${y}) scale(${s}) rotate(${f(rand() * 360)})"><path class="bd-shell" d="${scallop(5.4, 9)}"/>` +
+  // Rosettes out at each end, each with a silver dragee in the middle. Everything loose on the icing
+  // says where it lies, and layCake picks off whatever the inscription or a candle is set down on
+  // when longer words push them outward.
+  const lies = (x, r) => `data-lies="${f(x - r)} ${f(x + r)}"`;
+  const rosette = (x, y, s) => `<g ${lies(x, 6 * s)} transform="translate(${x} ${y}) scale(${s}) rotate(${f(rand() * 360)})"><path class="bd-shell" d="${scallop(5.4, 9)}"/>` +
     `<path class="bd-ridge" d="M-.9 .2a.9 .9 0 1 1 1.8 -.1a2 2 0 1 1 -3.9 .3a3.1 3.1 0 1 1 6.2 -.2a4.2 4.2 0 1 1 -8.3 .6"/><path class="bd-hi" d="M-3.6 -2.2Q-2.4 -3.8 -.4 -4.1"/>` +
     `<circle class="bd-pearl" r="1.15"/><circle class="bd-pearl-hi" cx="-.35" cy="-.4" r=".38"/></g>`;
   const roses = rosette(40, 31, 1.45) + rosette(88, 19, 1.1) + rosette(110, 41, 1) + rosette(510, 21, 1.05) + rosette(548, 39, 1.45) + rosette(584, 18, .95);
   let sprinkles = '';
   for (let k = 0; k < 120; k++) { const x = 8 + rand() * 584, y = 10 + rand() * 40; if (!clear(x, y)) continue;
-    sprinkles += rand() < .82 ? `<rect x="${f(x - 1.3)}" y="${f(y - .45)}" width="2.6" height=".9" rx=".45" fill="${SPRINKLES[k % SPRINKLES.length]}" transform="rotate(${f(rand() * 180)} ${f(x)} ${f(y)})"/>`
-      : `<circle class="bd-pearl" cx="${f(x)}" cy="${f(y)}" r=".75"/><circle class="bd-pearl-hi" cx="${f(x - .25)}" cy="${f(y - .28)}" r=".25"/>`; }
+    sprinkles += rand() < .82 ? `<rect ${lies(x, 1.3)} x="${f(x - 1.3)}" y="${f(y - .45)}" width="2.6" height=".9" rx=".45" fill="${SPRINKLES[k % SPRINKLES.length]}" transform="rotate(${f(rand() * 180)} ${f(x)} ${f(y)})"/>`
+      : `<g ${lies(x, .8)}><circle class="bd-pearl" cx="${f(x)}" cy="${f(y)}" r=".75"/><circle class="bd-pearl-hi" cx="${f(x - .25)}" cy="${f(y - .28)}" r=".25"/></g>`; }
   const script = (t, x, y) => `<text class="bd-script-shadow" x="${f(x + .45)}" y="${f(y + .6)}">${t}</text><text class="bd-script" x="${x}" y="${y}">${t}</text>`;
   const words = `<g transform="rotate(-5 166 34)">${script('Happy', 164, 28.5)}${script('birthday', 167, 41)}</g>`;
   // Her age in gold number candles, a digit or two (or three, one day) standing just past the words.
@@ -835,16 +924,21 @@ const CAKE_BOX = { l: [144, 13, 47, 35], r: [417, 6, 43, 42] };
 // about four fifths of full size at 375px.
 function layCake(btn) {
   const fx = btn.querySelector('.cta-fx'), label = btn.querySelector('.cta-label');
-  if (!fx || !label || btn.querySelectorAll('.bd-half').length !== 2 || !btn.offsetWidth) return;
+  if (!fx || !label || btn.querySelectorAll('.bd-half').length !== 2 || !btn.offsetWidth) return 0;
   const room = gutters(btn, fx, label);
-  if (!room) return;
+  if (!room) return 0;
   const { W, H, u, labelL, labelR } = room;
   const fit = (gap) => Math.min(1, (labelL - gap - 3) / (CAKE_BOX.l[2] * u), (W - labelR - gap - 3) / (CAKE_BOX.r[2] * u));
-  const gap = fit(14) >= 1 ? 14 : 6, k = Math.max(.2, fit(gap));
+  const gap = fit(14) >= 1 ? 14 : 6, k = fit(gap);
+  btn.querySelectorAll('.bd-half').forEach((el) => { el.style.display = k < SMALL_COUNT ? 'none' : ''; });
+  if (k < SMALL_COUNT) return 2;
+  const out = (side) => gap + CAKE_BOX[side][2] * u * k + 5;
+  giveWay(btn, [[room.at(labelL - out('l')), room.at(labelL)], [room.at(labelR), room.at(labelR + out('r'))]]);
   const put = (side, left) => { const [, y, w, h] = CAKE_BOX[side];
     Object.assign(btn.querySelector(`.bd-half--${side}`).style, { left: `${f(left)}px`, top: `${f(H / 2 + (y - 30) * u * k)}px`, width: `${f(w * u * k)}px`, height: `${f(h * u * k)}px` }); };
   put('l', labelL - gap - CAKE_BOX.l[2] * u * k);
   put('r', labelR + gap);
+  return 0;
 }
 
 // The finish the button is forced into on her birthday, or "". It outranks the 13th, which her
@@ -992,12 +1086,13 @@ function balerTree() {
 function layTag(btn) {
   const tag = btn.querySelector('.nt-tag'), label = btn.querySelector('.cta-label');
   if (!tag || !label || !label.offsetWidth) return;
-  label.classList.remove('nt-tight');
-  // Where the words would wrap on the tag but not without it, the tag tightens. Only where that
-  // actually saves the line: the longest words wrap on a phone with or without a tag (the plain
-  // button wraps them too), and then the roomier tag is the better one.
+  // Before the words wrap on the tag, in order: the tag tightens, the mark steps aside, and the words
+  // come down as far as they do on every other finish. Where none of that saves the line, it wraps on
+  // the roomier tag, mark and all.
   const wraps = () => label.offsetHeight > parseFloat(getComputedStyle(label).fontSize) * 2 + 8;
-  if (wraps()) { label.classList.add('nt-tight'); if (wraps()) label.classList.remove('nt-tight'); }
+  const hold = (tight, aside, k) => { label.classList.toggle('nt-tight', tight); markAside(btn, aside); label.style.fontSize = k < 1 ? `${k}em` : ''; return !wraps(); };
+  const tries = [[false, false, 1], [true, false, 1], [true, true, 1], [true, true, .95], [true, true, .9], [true, true, .85], [true, true, OWN_MIN_SCALE]];
+  if (!tries.some((t) => hold(...t))) hold(...tries[0]);
   const tight = label.classList.contains('nt-tight'), ex = tight ? 10 : 12;
   const w = label.offsetWidth, h = label.offsetHeight, c = tight ? 8 : 9.5, ey = h / 2;
   Object.assign(tag.style, { left: `${label.offsetLeft}px`, top: `${label.offsetTop}px`, width: `${w}px`, height: `${h}px`, transformOrigin: `${ex}px ${f(ey)}px` });
@@ -1130,12 +1225,14 @@ function gelFireworks() {
   const A = { x: 173, y: 26, r: 16.5 }, B = { x: 424, y: 18, r: 15 };
   const drawn = gelBurst(rand, id, { x: 70, y: 27, r: 19, ink: 'rose', kind: 'ring', drawn: true, ink2: 'gold' }) +
     gelBurst(rand, id, { x: 532, y: 25, r: 18, ink: 'silver', kind: 'chrys', drawn: true, ink2: 'rose' });
-  const rockets = gelClimb(id, A.x - 8, 64, A.x, A.y, 'gold', .05) + gelClimb(id, B.x + 6, 64, B.x, B.y, 'gold', .4);
-  const live = gelBurst(rand, id, { ...A, ink: 'gold', kind: 'chrys', d: .08, ink2: 'silver' }) +
-    gelBurst(rand, id, { ...B, ink: 'gold', kind: 'willow', d: .42 }) +
-    gelBurst(rand, id, { x: 136, y: 13, r: 8, ink: 'rose', kind: 'chrys', d: .7 }) +
-    gelBurst(rand, id, { x: 470, y: 42, r: 7, ink: 'silver', kind: 'ring', d: .8 });
-  const ink = `<g>${drawn}${stars}${rockets}${live}</g>`;
+  // Each rocket goes with its burst and the small one that answers it, and laySides moves the lot
+  // clear of longer words, or in from the edge of a small phone, which would otherwise crop both
+  // sides off and leave a plain black slab.
+  const live = [{ ...A, ink: 'gold', kind: 'chrys', d: .08, ink2: 'silver' }, { ...B, ink: 'gold', kind: 'willow', d: .42 },
+    { x: 136, y: 13, r: 8, ink: 'rose', kind: 'chrys', d: .7 }, { x: 470, y: 42, r: 7, ink: 'silver', kind: 'ring', d: .8 }].map((o) => gelBurst(rand, id, o));
+  const rockets = `<g data-side="l" data-span="164 176.6" data-gap="14">${gelClimb(id, A.x - 8, 64, A.x, A.y, 'gold', .05)}${live[0]}${live[2]}</g>` +
+    `<g data-side="r" data-span="420.4 431" data-gap="14">${gelClimb(id, B.x + 6, 64, B.x, B.y, 'gold', .4)}${live[1]}${live[3]}</g>`;
+  const ink = `<g>${drawn}${stars}${rockets}</g>`;
   // The lamp catching the ink: the ink again, lifted toward white by an SVG filter (a CSS filter
   // on an SVG element does nothing in Safari), seen only through a soft band that runs across once.
   const sheen = `<linearGradient id="${id}sh" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".9"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>` +
@@ -1272,9 +1369,11 @@ function morningAfter() {
   };
   const props = wax(140, 47, 3.2) + wax(129, 9, 2.4) + wax(452, 50, 2.8) + wax(84, 50, 2.2) + ribbon(10, 16, .3) + ribbon(468, 44, -.15) + ribbon(556, 49, .1);
   // The two a phone still shows sit in the gutters either side of the words: the developed one
-  // left, one to develop right. The outer two are for a wide button.
-  const prints = print(40, 6, -9, 'loop', { murky: true, d: .55 }) + print(160, 9, -7, 'peony') +
-    print(413, 9, 8, 'pair', { murky: true, d: .1 }) + print(536, 5, -4, 'willow', { murky: true, d: .9 });
+  // left, one to develop right. laySides moves them clear of whatever words the player has chosen,
+  // and on a small phone they may lie half off the button. The outer two are for a wide button.
+  const beside = (side, span, art) => `<g data-side="${side}" data-span="${span}" data-edge="-16">${art}</g>`;
+  const prints = print(40, 6, -9, 'loop', { murky: true, d: .55 }) + beside('l', '159.6 193.4', print(160, 9, -7, 'peony')) +
+    beside('r', '408.2 442.2', print(413, 9, 8, 'pair', { murky: true, d: .1 })) + print(536, 5, -4, 'willow', { murky: true, d: .9 });
   return { fx: strip('ma-floor', `${lens}<g>${boards}</g><path d="${grain}" fill="none" stroke="#7d5229" stroke-width=".4" opacity=".42"/><path d="${light}" fill="none" stroke="#ecc58c" stroke-width=".55" opacity=".3"/>` +
     `<path d="${seams}" fill="none" stroke="#5c3c1e" stroke-width=".7" opacity=".7"/><path d="${seams}" fill="none" stroke="#f2d3a0" stroke-width=".3" opacity=".35" transform="translate(.5 .6)"/>` +
     `<g>${glitter}</g>${props}${prints}<g>${glints}</g>`) };
@@ -1313,22 +1412,24 @@ function melon() {
   let stripes = '';
   for (let x = -4; x < 606; x += 6 + rand() * 7) { const w = 1.4 + rand() * 2.6, j = (rand() - .5) * 1.6; stripes += `M${f(x)} 62L${f(x + j)} ${f(56.4 + rand())}C${f(x + w * .3)} ${f(55.6)} ${f(x + w * .7)} ${f(55.8)} ${f(x + w + j)} ${f(56.6 + rand())}L${f(x + w)} 62Z`; }
   const rind = `<path class="hs-r0" d="${edge(50.2, .5, 1)}"/><path class="hs-r1" d="${edge(53.2, .45, 2)}"/><path class="hs-r2" d="${edge(55.4, .4, 3)}"/><path class="hs-r3" d="${stripes}"/>`;
-  // The seeds lie in a ring: a row across either side of the words and a sparser one above it.
-  // Under the words there are only a few of the pale, soft ones that never ripened.
+  // The seeds lie in a ring: a row across either side of the words and a sparser one above it,
+  // which lifts toward the top edge as it passes over them. The words run 130 to 470 with their
+  // pencil, so the row level with them stops at 122 and starts again at 478, and the pale, soft
+  // seeds that never ripened lie in the bands above and below the lettering, never behind it.
   const SEED = 'M0 -3.4C1.4 -1.6 2 .3 1.75 1.5C1.45 2.8 -1.45 2.8 -1.75 1.5C-2 .3 -1.4 -1.6 0 -3.4Z';
   const spots = [];
-  for (let x = 9; x < 594; x += 13 + rand() * 9) { if (x > 190 && x < 410) continue; spots.push([x, 32 + Math.sin(x / 41) * 4.5 + (rand() - .5) * 5]); }
-  for (let x = 22; x < 590; x += 28 + rand() * 16) { if (x > 178 && x < 422) continue; spots.push([x, 13 + rand() * 7]); }
+  for (let x = 9; x < 594; x += 13 + rand() * 9) { if (x > 122 && x < 478) continue; spots.push([x, 32 + Math.sin(x / 41) * 4.5 + (rand() - .5) * 5]); }
+  for (let x = 26; x < 590; x += 28 + rand() * 16) spots.push([x, x > 122 && x < 478 ? 5.5 + rand() * 6 : 13 + rand() * 7]);
   let pits = '', seeds = '', notes = '', pale = '';
   spots.forEach(([x, y]) => {
     // The ones nearest the words go first, and the song spreads out to the ends.
-    const rot = (rand() - .5) * 56, s = .9 + rand() * .32, d = (Math.abs(x - 300) - 100) / 200 * .55 + rand() * .06;
+    const rot = (rand() - .5) * 56, s = .9 + rand() * .32, d = Math.max(0, Math.abs(x - 300) - 100) / 200 * .55 + rand() * .06;
     pits += `<path transform="translate(${f(x)} ${f(y + .3)}) rotate(${f(rot)}) scale(${f(s * 1.12)})" d="${SEED}"/>`;
     seeds += `<g transform="translate(${f(x)} ${f(y)}) rotate(${f(rot)}) scale(${f(s)})"><g class="hs-seed" style="--d:${f(d)}s"><path d="${SEED}" fill="url(#${id}s)"/><ellipse class="hs-seed-hi" cx="-.6" cy="-.2" rx=".42" ry="1.15"/></g></g>`;
-    const ty = 9 + rand() * 9 - y, tx = (rand() - .5) * 12;
+    const ty = 9 + rand() * (y < 12 ? 5 : 9) - y, tx = (rand() - .5) * 12;
     notes += `<g transform="translate(${f(x)} ${f(y + 3)})"><g class="hs-note" style="--d:${f(d)}s;--nx:${f(tx)}px;--ny:${f(ty)}px;--nr:${f((rand() - .5) * 26)}deg"><g class="hs-bob" style="--b:${f(-rand() * 2.6)}s"><g transform="scale(${f(.82 + rand() * .22)})">${rand() < .3 ? PAIR : QUAVER}</g></g></g></g>`;
   });
-  for (let k = 0; k < 16; k++) { const x = 206 + rand() * 188, y = 25 + rand() * 13; pale += `<path transform="translate(${f(x)} ${f(y)}) rotate(${f((rand() - .5) * 50)}) scale(${f(.5 + rand() * .2)})" d="${SEED}"/>`; }
+  for (let k = 0; k < 16; k++) { const x = 142 + k * 19.6 + rand() * 9, y = k % 2 ? 42 + rand() * 5 : 15 + rand() * 4; pale += `<path transform="translate(${f(x)} ${f(y)}) rotate(${f((rand() - .5) * 50)}) scale(${f(.5 + rand() * .2)})" d="${SEED}"/>`; }
   const defs = `<linearGradient id="${id}f" x1="0" x2="0" y1="0" y2="1"><stop offset="0" class="hs-f0"/><stop offset=".5" class="hs-f1"/><stop offset=".78" class="hs-f2"/><stop offset=".86" class="hs-f3"/></linearGradient>` +
     `<radialGradient id="${id}s" cx=".38" cy=".32" r=".85"><stop offset="0" stop-color="#55301e"/><stop offset=".55" stop-color="#221009"/><stop offset="1" stop-color="#0b0402"/></radialGradient>`;
   return { fx: strip('hs-melon', `<defs>${defs}</defs><rect x="-6" y="-6" width="612" height="72" fill="url(#${id}f)"/><g class="hs-grain">${grain}</g><g class="hs-grain-dk">${grainDk}</g>` +
@@ -1372,7 +1473,7 @@ function licence() {
     `<linearGradient id="${id}h" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff9ad8"/><stop offset=".35" stop-color="#9ff3ff"/><stop offset=".65" stop-color="#fff6a8"/><stop offset="1" stop-color="#c3a0ff"/></linearGradient>`;
   return { fx: strip('or-licence', `<defs>${defs}</defs><path class="or-gu1" d="${gu1}"/><path class="or-gu2" d="${gu2}"/><path class="or-rose" d="${rose}"/>` +
     `<rect class="or-band" x="-6" y="-6" width="612" height="10.4"/><rect class="or-band" x="-6" y="55.6" width="612" height="10"/><path d="${micro}" stroke="#fff" stroke-width=".5" opacity=".45"/>` +
-    photo(112, 15, 18, 28, true) + photo(151, 10.5, 26, 38, false) + bars + `<path class="or-sig" d="${sig}"/>${seal}`) + `<i class="or-lam"></i><i class="or-holo"></i>` };
+    `<g class="anv-step-l">${photo(112, 15, 18, 28, true)}${photo(151, 10.5, 26, 38, false)}</g><g class="anv-step-r">${bars}</g><path class="or-sig" d="${sig}"/>${seal}`) + `<i class="or-lam"></i><i class="or-holo"></i>` };
 }
 
 const STAR5 = (r, k = .42) => Array.from({ length: 10 }, (_, i) => { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * k : r; return `${i ? 'L' : 'M'}${f(Math.cos(a) * rr)} ${f(Math.sin(a) * rr)}`; }).join('') + 'Z';
@@ -1474,7 +1575,7 @@ function shot() {
     .map(([x, d, p]) => `<g transform="translate(${x} 37.6)"><path class="sc-wisp" d="${p}" style="--d:${d}s"/></g>`).join('');
   // At the left, saucers and cups stacked ready, a sugar jar, a cake under a cherry, and a
   // starburst clock on the wall.
-  const stack = cup(168, 38.6, false, true) + `<g transform="translate(0 -7.6)">${cup(168, 38.6, false, true)}</g>` + `<ellipse class="sc-cream" cx="168" cy="23.2" rx="9" ry="1.5"/><ellipse cx="168" cy="23.2" rx="9" ry="1.5" fill="none" stroke="#cfc5b4" stroke-width=".3"/>`;
+  const stack = cup(168, 38.6, false, true) + `<g transform="translate(0 -7.6)">${cup(168, 38.6, false, true)}</g>` + `<ellipse class="sc-cream" cx="168" cy="29.8" rx="9" ry="1.5"/><ellipse cx="168" cy="29.8" rx="9" ry="1.5" fill="none" stroke="#cfc5b4" stroke-width=".3"/>`;
   let burst = '';
   for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, l = k % 2 ? 7 : 10.5; burst += `M${f(84 + Math.cos(a) * 3.6)} ${f(17 + Math.sin(a) * 3.6)}L${f(84 + Math.cos(a) * l)} ${f(17 + Math.sin(a) * l)}`; }
   const clock = `<path class="sc-brass-s" d="${burst}" stroke-width=".7"/><circle class="sc-brass" cx="84" cy="17" r="3.8"/><circle cx="84" cy="17" r="3" fill="#fbf7ee"/><path d="M84 17V14.8M84 17L85.6 17.8" stroke="#3b2418" stroke-width=".4" stroke-linecap="round"/>`;
@@ -1491,8 +1592,8 @@ function shot() {
     `<linearGradient id="${id}f" x1="0" x2="0" y1="0" y2="1"><stop offset="0" class="sc-f0"/><stop offset="1" class="sc-f1"/></linearGradient>` +
     `<linearGradient id="${id}u" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#e2d9ca"/><stop offset=".35" stop-color="#ffffff"/><stop offset="1" stop-color="#d9cfbf"/></linearGradient>` +
     `<radialGradient id="${id}m" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#d9a066"/><stop offset=".7" stop-color="#a8622c"/><stop offset="1" stop-color="#5a2e12"/></radialGradient>`;
-  return { fx: strip('sc-cafe', `<defs>${defs}</defs>${room}${clock}${cake}${jar}${stack}${machine}<rect x="423" y="45.4" width="25" height="1.2" fill="url(#${id}c)"/>` +
-    `${cup(436, 38.7, true, false)}${full}${head}${pour}${wisps}`) };
+  return { fx: strip('sc-cafe', `<defs>${defs}</defs>${room}${clock}${cake}<g class="anv-step-l">${jar}${stack}</g><g class="anv-step-r">${machine}<rect x="423" y="45.4" width="25" height="1.2" fill="url(#${id}c)"/>` +
+    `${cup(436, 38.7, true, false)}${full}${head}${pour}${wisps}</g>`) };
 }
 
 /* ---- Ariana Grande: petal ---- */
@@ -1550,12 +1651,13 @@ function hive() {
   const id = `byH${++serial}`, rand = R(904), r = 5.2, w = Math.sqrt(3) * r;
   const hex = (cx, cy, rr) => Array.from({ length: 6 }, (_, k) => { const a = (60 * k - 90) * DEG; return `${k ? 'L' : 'M'}${f(cx + rr * Math.cos(a))} ${f(cy + rr * Math.sin(a))}`; }).join('') + 'Z';
   // The comb: honey in most cells, a few capped with wax, a few empty and dark. Under the words it
-  // is all deep honey, so the lettering sits on one tone.
+  // is all deep honey, so the lettering sits on one tone. The line is a long one, 137 to 463 with its
+  // pencil, so the deep honey runs past both ends of it and stops raggedly, a cell here and there.
   let cells = '', walls = '', gloss = '';
   for (let row = 0; row < 10; row++) for (let col = -1; col < 72; col++) {
-    const cx = col * w + (row % 2 ? w / 2 : 0), cy = -1.5 + row * 7.8, core = cx > 186 && cx < 414 && cy > 10 && cy < 50, roll = rand();
+    const cx = col * w + (row % 2 ? w / 2 : 0), cy = -1.5 + row * 7.8, roll = rand(), core = Math.abs(cx - 300) < 168 + roll * 24 && ((cy > 10 && cy < 50) || roll > .76);
     walls += hex(cx, cy, r);
-    const kind = core ? (roll < .9 ? 'h' : 'd') : roll < .56 ? 'h' : roll < .84 ? 'c' : 'e';
+    const kind = core ? (roll < .9 ? 'g' : 'd') : roll < .56 ? 'h' : roll < .84 ? 'c' : 'e';
     cells += `<use href="#${id}cell" x="${f(cx)}" y="${f(cy)}" fill="url(#${id}${kind})"/>`;
     if (kind === 'h' && !core && rand() < .75) gloss += `M${f(cx - 2.4)} ${f(cy - .6)}q.6 -2 2.6 -2.4`;
   }
@@ -1564,23 +1666,25 @@ function hive() {
   const drips = [[60, .2, 1.1], [157, 0, .9], [189, .5, .7], [411, .3, .8], [452, .1, 1], [534, .6, 1.2]]
     .map(([x, d, s]) => `<g transform="translate(${x} -1) scale(${s})"><g class="by-drip" style="--d:${d}s"><path d="${DRIP}" fill="url(#${id}dr)"/><path d="M-.7 1V7.4" stroke="#fff6cc" stroke-width=".5" opacity=".7"/></g></g>`).join('');
   // The bees at work, and where each flies to on hover: a V across the top with the queen at its
-  // point, outer bees to the outer places so no two paths cross the words.
-  const rest = [[16, 50, 100], [40, 30, 40], [88, 12, -70], [122, 46, 150], [168, 20, 30], [418, 46, 120], [500, 40, -140], [540, 14, 60], [574, 34, -30], [588, 52, 160]];
-  const slots = [[150, 17.6], [180, 15.2], [210, 12.8], [240, 10.4], [270, 8], [330, 8], [360, 10.4], [390, 12.8], [420, 15.2], [450, 17.6]];
+  // point, outer bees to the outer places so no two paths cross the words. The three a phone shows
+  // rest in the bands above and below the lettering, and the V stays shallow enough to clear it.
+  const rest = [[16, 50, 100], [40, 30, 40], [88, 12, -70], [122, 46, 150], [190, 8.5, 74], [409, 52, -84], [500, 40, -140], [540, 14, 60], [574, 34, -30], [588, 52, 160]];
+  const slots = [[150, 14.4], [180, 12.8], [210, 11.2], [240, 9.6], [270, 8], [330, 8], [360, 9.6], [390, 11.2], [420, 12.8], [450, 14.4]];
   const order = [0, 1, 2, 3, 4, 9, 8, 7, 6, 5];
   let bees = '';
   rest.forEach(([x, y, r0], i) => { const [sx, sy] = slots[order[i]];
     bees += `<g class="by-fly" style="--fx:${f(sx - x)}px;--fy:${f(sy - y)}px;--d:${f(.05 + rand() * .45)}s"><g transform="translate(${x} ${y}) scale(1.45)"><g class="by-turn" style="--r0:${r0}deg;--d:${f(.05 + rand() * .3)}s"><g class="by-bob" style="--b:${f(-rand())}s">${bee(false)}</g></g></g></g>`; });
-  bees += `<g class="by-fly" style="--fx:-146px;--fy:-9.6px;--d:.55s"><g transform="translate(446 15.2) scale(1.65)"><g class="by-turn" style="--r0:-20deg;--d:.5s"><g class="by-bob" style="--b:-.3s">${bee(true)}</g></g></g></g>`;
+  bees += `<g class="by-fly" style="--fx:-132px;--fy:-.4px;--d:.55s"><g transform="translate(432 9.6) scale(1.65)"><g class="by-turn" style="--r0:-68deg;--d:.5s"><g class="by-bob" style="--b:-.3s">${bee(true)}</g></g></g></g>`;
   const defs = `<path id="${id}cell" d="${hex(0, 0, r - .6)}"/>` +
     `<radialGradient id="${id}h" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#ffd463"/><stop offset=".55" stop-color="#eaa12a"/><stop offset="1" stop-color="#b8670c"/></radialGradient>` +
+    `<radialGradient id="${id}g" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#dc8812"/><stop offset=".55" stop-color="#bf6707"/><stop offset="1" stop-color="#894203"/></radialGradient>` +
     `<radialGradient id="${id}d" cx=".42" cy=".38" r=".7"><stop offset="0" stop-color="#d98e1e"/><stop offset="1" stop-color="#9a530a"/></radialGradient>` +
     `<radialGradient id="${id}c" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#fbeab0"/><stop offset=".7" stop-color="#ecc96f"/><stop offset="1" stop-color="#cf9f45"/></radialGradient>` +
     `<radialGradient id="${id}e" cx=".5" cy=".5" r=".7"><stop offset="0" stop-color="#5a3206"/><stop offset="1" stop-color="#8a5414"/></radialGradient>` +
     `<linearGradient id="${id}dr" x1="0" x2="1"><stop offset="0" stop-color="#c97a10"/><stop offset=".4" stop-color="#ffcf55"/><stop offset="1" stop-color="#b8670c"/></linearGradient>` +
-    `<radialGradient id="${id}v" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#3a1c00" stop-opacity=".38"/><stop offset="1" stop-color="#3a1c00" stop-opacity="0"/></radialGradient>`;
+    `<radialGradient id="${id}v" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#4a1c00" stop-opacity=".2"/><stop offset=".7" stop-color="#4a1c00" stop-opacity=".2"/><stop offset="1" stop-color="#4a1c00" stop-opacity="0"/></radialGradient>`;
   return { fx: strip('by-comb', `<defs>${defs}</defs><rect x="-6" y="-6" width="612" height="72" fill="#7a440a"/>${cells}<path class="by-walls" d="${walls}"/><path class="by-walls2" d="${walls}" transform="translate(.5 .6)"/>` +
-    `<path class="by-gloss" d="${gloss}"/><ellipse cx="300" cy="30" rx="150" ry="34" fill="url(#${id}v)"/>${drips}${bees}`) };
+    `<path class="by-gloss" d="${gloss}"/><ellipse cx="300" cy="30" rx="225" ry="30" fill="url(#${id}v)"/>${drips}${bees}`) };
 }
 
 // Elphaba on her broom, in silhouette, facing right, about eighteen across.
@@ -1599,33 +1703,38 @@ function gravity() {
   const spire = (x, w, h, base = 61) => { const top = base - h, tip = top - w * 1.7;
     return [`M${f(x - w / 2)} ${base}L${f(x - w * .4)} ${f(top)}L${f(x)} ${f(tip)}L${f(x + w * .4)} ${f(top)}L${f(x + w / 2)} ${base}Z`,
       `M${f(x - w / 2)} ${base}L${f(x - w * .4)} ${f(top)}L${f(x)} ${f(tip)}L${f(x - w * .05)} ${base}Z`]; };
-  let far = '', body = '', facet = '', lit = '';
+  let far = '';
   for (let x = -4; x < 608; x += 6 + rand() * 6) { const c = Math.abs(x - 300); if (c < 100 && rand() < .7) continue; far += spire(x, 3 + rand() * 4, 8 + 26 * smooth(90, 280, c) + rand() * 8, 62)[0]; }
-  [[14, 6, 28], [36, 10, 40], [60, 6, 26], [86, 8, 34], [104, 5, 24], [122, 7, 30], [138, 5, 22], [154, 9, 38], [170, 6, 27], [184, 4.5, 17],
-    [416, 4.5, 17], [430, 7, 29], [462, 10, 41], [482, 6, 27], [502, 8, 34], [522, 5, 22], [546, 9, 38], [570, 6, 26], [590, 8, 32]].forEach(([x, w, h]) => {
-    const [b, fc] = spire(x, w, h); body += b; facet += fc;
+  // Each tower is its own group and says where it stands, so the one the moon is brought in over on a
+  // small phone steps out from under it, instead of holding it up like a lamp post.
+  const towers = [[14, 6, 28], [36, 10, 40], [60, 6, 26], [86, 8, 34], [104, 5, 24], [122, 7, 30], [138, 5, 22], [154, 9, 38], [170, 6, 27], [184, 4.5, 17],
+    [416, 4.5, 17], [430, 7, 29], [462, 10, 41], [482, 6, 27], [502, 8, 34], [522, 5, 22], [546, 9, 38], [570, 6, 26], [590, 8, 32]].map(([x, w, h]) => {
+    const [body, facet] = spire(x, w, h); let lit = '';
     for (let y = 61 - h + 4; y < 58; y += 3.4 + rand() * 3) if (rand() < .55) lit += `<rect x="${f(x - w * .25 + rand() * w * .4)}" y="${f(y)}" width=".9" height="1.3"/>`;
-  });
+    return `<g data-lies="${x - w / 2} ${x + w / 2}"><path d="${body}" fill="url(#${id}s)"/><path d="${facet}" fill="#b6ffd2" opacity=".22"/><g class="wk-lit">${lit}</g></g>`;
+  }).join('');
   // Under the words only the low walls and domes of the city, glowing.
   let low = 'M186 62V56';
   for (let x = 186; x <= 414; x += 12) low += `L${x} 56Q${x + 6} ${f(51.5 - rand() * 2)} ${x + 12} 56`;
   low += 'L414 62Z';
+  const beside = (art, over = '') => `<g data-side="r" data-span="424 453"${over}>${art}</g>`;
   const moon = `<circle cx="444" cy="13" r="15" fill="url(#${id}m)"/><circle class="wk-moon" cx="444" cy="13" r="7.8"/><circle cx="441.6" cy="11.4" r="1.4" fill="#cfdcbc" opacity=".55"/><circle cx="446.8" cy="15.6" r="1" fill="#cfdcbc" opacity=".45"/>`;
   // Glinda's bubble, low in the left gutter, rising on hover.
   const bubble = `<g transform="translate(170 46)"><g class="wk-bub"><circle r="6.4" fill="url(#${id}b)"/><circle r="6.4" fill="none" stroke="#ffe6f3" stroke-width=".45" opacity=".8"/>` +
     `<path d="M-4.2 -2.6A5 5 0 0 1 -.6 -5.2" stroke="#fff" stroke-width=".9" fill="none" stroke-linecap="round" opacity=".9"/><path d="M3.6 3.8A5.6 5.6 0 0 1 .8 5.6" stroke="#b8f0ff" stroke-width=".6" fill="none" opacity=".7"/>` +
     `<path transform="translate(1.2 1) scale(.7)" d="${GLINT}" fill="#fff"/></g></g>`;
-  // The witch, waiting low in the right gutter; on hover she goes up across the moon. A trail of
-  // green sparks marks the way she went.
-  const trail = [[412, 37, .15], [417, 33, .3], [423, 28, .45], [429, 23, .6], [435, 19, .75], [440, 16, .9]]
+  // The witch, waiting low past the end of the words; on hover she climbs out and up across the
+  // moon. A trail of green sparks marks the way she went. laySides brings her and the moon in
+  // together on a small phone, by the same span, so she still ends on it.
+  const trail = [[438, 42, .15], [442, 38, .3], [445, 33.5, .45], [446.5, 28.5, .6], [446.5, 23.5, .75], [444.5, 19, .9]]
     .map(([x, y, d]) => `<g transform="translate(${x} ${y})"><path class="wk-trail" d="${GLINT}" fill="#9dffbf" style="--d:${d}s"/></g>`).join('');
-  const witch = `<g transform="translate(414 40) scale(.92)"><g class="wk-fly">${WITCH}</g></g>`;
+  const witch = `<g transform="translate(441 41) scale(.92)"><g class="wk-fly">${WITCH}</g></g>`;
   const defs = `<linearGradient id="${id}s" x1="0" x2="0" y1="0" y2="1"><stop offset="0" class="wk-s0"/><stop offset="1" class="wk-s1"/></linearGradient>` +
     `<radialGradient id="${id}m"><stop offset="0" stop-color="#f4ffe6" stop-opacity=".5"/><stop offset="1" stop-color="#f4ffe6" stop-opacity="0"/></radialGradient>` +
     `<radialGradient id="${id}g" cx=".5" cy="1" r=".7"><stop offset="0" stop-color="#7dffb0" stop-opacity=".45"/><stop offset="1" stop-color="#7dffb0" stop-opacity="0"/></radialGradient>` +
     `<radialGradient id="${id}b" cx=".38" cy=".34" r=".7"><stop offset="0" stop-color="#ffd6ec" stop-opacity=".35"/><stop offset=".65" stop-color="#f07ab4" stop-opacity=".6"/><stop offset="1" stop-color="#ffb3da" stop-opacity=".95"/></radialGradient>`;
-  return { fx: strip('wk-oz', `<defs>${defs}</defs>${stars}${moon}<rect class="wk-glow" x="-6" y="10" width="612" height="56" fill="url(#${id}g)"/><path class="wk-far" d="${far}" opacity=".7"/>` +
-    `<path d="${body}" fill="url(#${id}s)"/><path d="${facet}" fill="#b6ffd2" opacity=".22"/><path class="wk-far" d="${low}"/><g class="wk-lit">${lit}</g>${bubble}${trail}${witch}`) };
+  return { fx: strip('wk-oz', `<defs>${defs}</defs>${stars}${beside(moon, ' data-over="437 451"')}<rect class="wk-glow" x="-6" y="10" width="612" height="56" fill="url(#${id}g)"/><path class="wk-far" d="${far}" opacity=".7"/>` +
+    `${towers}<path class="wk-far" d="${low}"/>${bubble}${beside(trail + witch)}`) };
 }
 
 /* ---- Miley: Wrecking ball ---- */
@@ -1667,8 +1776,8 @@ function wrecking() {
     `<filter id="${id}s" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="2.2"/></filter>`;
   return { fx: strip('mc-wall', `<defs>${defs}</defs><rect x="-6" y="-6" width="612" height="72" fill="url(#${id}c)"/><rect x="0" y="0" width="600" height="60" filter="url(#${id}m)" opacity=".35"/>` +
     `<rect x="0" y="0" width="600" height="60" filter="url(#${id}n)" opacity=".22"/><path d="${boards}" stroke="#fff" stroke-width=".4" opacity=".22"/><path d="${boards}" stroke="#000" stroke-width=".3" opacity=".06" transform="translate(0 .5)"/>${seams}${holes}` +
-    `<ellipse class="mc-spall" cx="${bx}" cy="${by}" rx="15" ry="14" fill="url(#${id}sp)"/>${cracks}` +
-    `<g class="mc-shadow"><circle cx="${bx}" cy="${by}" r="${br}" fill="#1f1c18" filter="url(#${id}s)" opacity=".9"/></g>${ball}${bits}${dust}`) };
+    `<g data-side="r" data-span="422.6 445.4"><ellipse class="mc-spall" cx="${bx}" cy="${by}" rx="15" ry="14" fill="url(#${id}sp)"/>${cracks}` +
+    `<g class="mc-shadow"><circle cx="${bx}" cy="${by}" r="${br}" fill="#1f1c18" filter="url(#${id}s)" opacity=".9"/></g>${ball}${bits}${dust}</g>`) };
 }
 
 /* ---- Billie Eilish: Green roots ---- */
@@ -1813,39 +1922,65 @@ export const anniversaryWords = (finish) => WORDS[finish] || "";
 // with the dice, so the longest ("I’d write this in the sky") want about 295px of a 235px label.
 // Wrapped, they strand their last word on a second line and the button grows a third taller.
 // So the words, and only the words, are set down to fit on one line: the pencil keeps its drawn
-// size, since it is measured against the marks rather than the type. 0.75 is the floor: at 375px
-// the sky line needs 0.78 and the list of names 0.81, both still clean in the typewriter face. A
-// line that would need less wraps instead of shrinking past legibility.
-const LYRIC_MIN_SCALE = 0.75;
-function fitLyric(btn) {
-  const label = btn.querySelector(".cta-label");
-  if (!label || !anniversaryWords(btn.dataset.startbtn) || !btn.clientWidth) return;
-  label.style.fontSize = "";
-  label.style.whiteSpace = "nowrap";
+// size, since it is measured against the marks rather than the type. 0.71 is the floor: at 360px
+// the sky line needs 0.72, about 12px and still clean in the typewriter face, and wrapped there it cost
+// the drive its car and its trees. A
+// line that would need less gives up its pencil (markAside), and one that is still too long wraps
+// instead of shrinking past legibility.
+//
+// The player's own words are fitted the same way on every finish, down to 0.8, since they are read
+// every day and not once a year. Only Christmas is left out: its tag lays them itself (layTag). `cap` asks
+// for them smaller than the line needs, to leave the day's scene its room. Returns 0 when they are
+// on one line, and more than 0 when they wrap, most of all round a mark, which leaves the two lines
+// off centre.
+const OWN_MIN_SCALE = 0.8;
+const LYRIC_MIN_SCALE = 0.71;
+function fitLyric(btn, cap = 1) {
+  const label = btn.querySelector(".cta-label"), finish = btn.dataset.startbtn;
+  if (!label || finish === "anv-christmas" || !btn.clientWidth) return 0;
+  // Gold's hover stroke carries a second copy of the words, which has to stay exactly over them.
+  const set = (css) => btn.querySelectorAll(".cta-label, .cta-copy-label").forEach((el) => Object.assign(el.style, css));
+  set({ fontSize: "", whiteSpace: "nowrap" });
   const cs = getComputedStyle(btn);
   const room = btn.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
   const mark = label.querySelector(".cta-mark");
   const markW = mark ? mark.offsetWidth + parseFloat(getComputedStyle(mark).marginRight) : 0;
   const need = label.offsetWidth;
-  if (need <= room) return;
-  const scale = (room - markW) / (need - markW);
-  if (scale < LYRIC_MIN_SCALE) { label.style.whiteSpace = ""; return; }
   // A hair under the exact fit, so subpixel rounding in the face cannot tip it back onto two lines.
-  label.style.fontSize = `${(scale * 0.99).toFixed(3)}em`;
+  const scale = Math.min(cap, need <= room ? 1 : (room - markW) / (need - markW) * 0.99);
+  if (scale < (anniversaryWords(finish) ? LYRIC_MIN_SCALE : OWN_MIN_SCALE)) { set({ whiteSpace: "" }); return markW ? 2 : 1; }
+  if (scale < 1) set({ fontSize: `${scale.toFixed(3)}em` });
+  return 0;
 }
 
 // Anything that has to measure the button once it is on the page. Red's fringe keeps one spacing
 // at every width, so it is hung by the button's width; the 13th's count and the birthday's
 // inscription and candles are laid beside the words, and Christmas's tag round them, so they are laid by where the label sits,
-// which moves with the button's size and with the face once it has loaded. Safe to call on every paint; the watcher is attached once per button.
+// which moves with the button's size and with the face once it has loaded. A scene's pieces are laid
+// beside the words the same way, and the mark gives up its place when that wins one of them back.
+// Safe to call on every paint; the watcher is attached once per button.
 const watched = new WeakSet();
 export function layoutAnniversaryArt(btn) {
+  const beside = (aside = false, cap = 1) => {
+    markAside(btn, aside);
+    let lost = fitLyric(btn, cap);   // the words first, since everything else is laid by them
+    lost += laySides(btn);
+    if (btn.querySelector(".ch-count")) lost += layCount(btn);
+    if (btn.querySelector(".bd-half")) lost += layCake(btn);
+    return lost;
+  };
   const lay = () => {
     btn.querySelectorAll(".anv-fringe").forEach((el) => { if (el.offsetWidth) hangFringe(el); });
-    if (btn.querySelector(".ch-count")) layCount(btn);
-    if (btn.querySelector(".bd-half")) layCake(btn);
+    // What gives way, in order, until everything has its room: a tenth off the words, then the mark,
+    // then up to a fifth off the words. Nothing on a wide button gets past the first try.
+    let best = [Infinity];
+    for (const t of [[false, 1], [false, .95], [false, .9], [true, 1], [true, .95], [true, .9], [true, .85], [true, .8]]) {
+      const lost = beside(...t);
+      if (lost < best[0]) best = [lost, t];
+      if (!lost) break;
+    }
+    if (best[0]) beside(...best[1]);
     if (btn.querySelector(".nt-tag")) layTag(btn);
-    fitLyric(btn);
   };
   lay();
   if (watched.has(btn) || typeof ResizeObserver === "undefined") return;

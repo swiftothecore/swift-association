@@ -414,7 +414,8 @@ function typeInk(hex) {
 // release, a songday and a lyric day are a heart; her birthday is a cake with the date on its
 // front and three candles over it; a guest's birthday is a crown (we all got crowns); 25
 // December stands in the bottom tier of a tree, the 24th rides in the side of a car bringing
-// that tree home on its roof, and the 1 of August inside the salt shaker.
+// that tree home on its roof, the 31st fills a champagne glass, and the 1 of August is inside the
+// salt shaker.
 // scripts/ui/calendar-occasions.html is the board it was picked from, beside three others.
 //
 // A hollow day is PENCILLED IN: the outline in the strikes' graphite with no colour under
@@ -451,6 +452,14 @@ const FRAMES = {
     d: "M-11.9 6 L-11.9 0.8 L-9.6 -4.3 Q-9.2 -5.1 -7.8 -5.1 L10 -5.3 Q11.6 -5.2 11.7 -3.7 L11.9 5.8 Z",
     seams: "M-10.6 -8.4 L-4.6 -11.4 L-4.8 -10 L1.6 -12.8 L1.4 -11.2 L8 -13.2 L8.3 -6 L1.5 -6.7 L1.7 -5.6 L-4.7 -7 L-4.5 -5.9 Z M8.2 -10.6 L10.8 -10.7 L10.9 -8.6 L8.3 -8.5",
     wheels: [[-7.2, 6.9], [7.4, 6.7]],
+  },
+  // the 31st in a champagne glass, one of the note's two seen upright, wide enough in the bowl to hold
+  // it. `wash` is the wine: the smudge fills the glass that far in champagne, not to the brim in ink
+  toast: {
+    d: "M-9.8 -9.6 L9.7 -9.8 Q11.4 -3.6 10.2 0.6 Q8.4 6 1 7.4 L0.9 10.2 Q4.4 10.5 4.9 11.5 L-4.9 11.6 Q-4.3 10.5 -0.9 10.2 L-1 7.4 Q-8.6 6 -10.3 0.7 Q-11.5 -3.5 -9.8 -9.6 Z",
+    seams: "M-10.7 -5.3 Q-5.4 -4.7 0 -5.2 Q5.4 -5.7 10.7 -5.2",
+    wash: ["M-10.7 -5.3 Q-5.4 -4.7 0 -5.2 Q5.4 -5.7 10.7 -5.2 Q11 -2.2 10.2 0.6 Q8.4 6 0 7.4 Q-8.6 6 -10.3 0.7 Q-11 -2 -10.7 -5.3 Z", "#e6b84f"],
+    beads: [[-4.6, -7.4, 0.55], [0.4, -8, 0.7], [4.9, -7.3, 0.5]],
   },
   // the 1 of August in the shaker's body, the holes in an arc high on the cap. Neck narrower
   // than the cap, cap narrower than the lip, lip narrower than the body: config.js's note on
@@ -502,8 +511,10 @@ function heartPath(seed) {
 }
 
 const frameShape = (mark) => (mark.kind === "birthday" ? "cake" : mark.kind === "guest" ? "crown"
-  : mark.mark === "tree" ? "tree" : mark.mark === "car" ? "car" : mark.mark === "salt" ? "salt" : "heart");
-const frameScale = (shape, narrow) => (shape === "salt" ? 1 : narrow ? 0.8 : 0.93);
+  : FRAMES[mark.mark] ? mark.mark : "heart");
+// A sheet whose rows are pitched close draws them a little smaller, or a heart's point runs into the
+// crown below it (December, whose last row holds the 31st's glass).
+const frameScale = (shape, narrow) => (shape === "salt" ? 1 : narrow ? 0.8 : RH < 24 ? 0.86 : 0.93);
 
 // Draws the occasion and hands back its outline and placement, so a today that falls on it
 // can be traced over in red (drawTodayTrace) rather than looped round.
@@ -520,7 +531,8 @@ function drawFrame(g, mark, cx, cy, colors, s, narrow) {
   const d = shape === "heart" ? heartPath(s) : F.d;
   // the smudge: the same outline filled, a little smaller and off true, the way a quick
   // pass of colour never lands exactly inside the line
-  if (!hollow) g.appendChild(el("path", { d, fill: color, opacity: 0.26, transform: `${at} translate(0.7 0.6) scale(0.95)` }));
+  const [washD, wash] = F.wash || [d, color];
+  if (!hollow) g.appendChild(el("path", { d: washD, fill: wash, opacity: F.wash ? 0.5 : 0.26, transform: `${at} translate(0.7 0.6) scale(0.95)` }));
   // pen weights are quoted on paper and divided by the frame's scale, so a small heart is
   // drawn with the same pen as a big one
   const pen = hollow ? GRAPHITE : typeInk(color);

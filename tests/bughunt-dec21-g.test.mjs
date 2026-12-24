@@ -182,7 +182,7 @@ test('the verdict sentence never opens a row on its comma', () => {
 /* ---------- The results page ---------- */
 
 test("a best still waiting to be signed does not show the last run's line", () => {
-  const podium = { innerHTML: 'no runs yet. set your first record' };
+  const podium = { innerHTML: 'no games yet. set your first record' };
   const env = { gameType: 'classic', currentMode: { id: 'medium', seconds: 10 }, round: 13, score: 8, roundResults: Array(13).fill(true), roundSongs: [], roundAlbums: [],
     roundWords: [], roundRejects: [], roundTimes: [], roundTyped: [], roundFirstPick: [], roundVerseTier: [], runCarry: null, devNoLog: false, hintsUsed: 0, verseBonus: 0,
     settings: {}, TOTAL_ROUNDS: 13, FINALE_ERAS: ['gold'], STUDIO_ALBUMS: [], ALBUM_ERA: {}, MEAN_GRUDGE: 3, gameTimeSum: 20, gameTimeouts: 0, playableWords: [],

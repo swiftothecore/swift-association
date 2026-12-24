@@ -18,7 +18,7 @@ const sides = CHALLENGES.flatMap((c) => [[c.id, c], ...(c.hard ? [[`${c.id} (dar
 const NO_TITLE_TERM = new Set(JSON.parse(app.match(/const NO_TITLE_TERM = new Set\((\[[^\]]*\])\)/)[1]));
 const env = { MODES, ruleTermsFrom, ruleShapeFor, ruleMarkMarkup, escapeHtml, NO_TITLE_TERM, briefWas: (t) => `<s>${t}</s>` };
 const { challengeTermList, challengeTermsHTML, briefTermsHTML } =
-  lift(APP, ['challengeMode', 'modeRuleTerms', 'challengeRuleTerms', 'challengeTermList', 'challengeTermsHTML', 'briefTermsHTML'], env);
+  lift(APP, ['challengeMode', 'modeRuleTerms', 'challengeRuleTerms', 'challengeTermList', 'challengeTermsHTML', 'termPairsHTML', 'briefTermsHTML'], env);
 const words = (c) => challengeTermList(c).map((t) => t.text);
 
 test('every goal states the figure its run is judged on', () => {
@@ -141,7 +141,7 @@ test('a tap card promises no list and no typing, and a lyric card offers no titl
 });
 
 test('the card and the briefing print the same terms, and the briefing strikes the clock that moved', () => {
-  const text = (html) => html.replace(/<s>.*?<\/s>/g, '').replace(/<svg.*?<\/svg>/g, '').match(/>([^<>]+)</g).map((t) => t.slice(1, -1).trim()).filter(Boolean);
+  const text = (html) => html.replace(/<s>.*?<\/s>/g, '').replace(/<span class="sr-only">,<\/span>/g, '').replace(/<svg.*?<\/svg>/g, '').match(/>([^<>]+)</g).map((t) => t.slice(1, -1).trim()).filter(Boolean);
   for (const id of CHALLENGE_SHELF) {
     const c = CHALLENGE_BY_ID[id];
     assert.deepEqual(text(challengeTermsHTML(c)), text(briefTermsHTML(c, null, 1)), id);

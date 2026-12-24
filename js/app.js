@@ -23,7 +23,7 @@ import {
   GRAVEYARD,
   CREDITS,
   MODES, MODE_ORDER, MODE_COLORS, PACE_TIERS, DIFFICULTY_LADDER, MODALITY_MODES, EXPLORER_TOKENS, SHELF_TYPES, PAGE_MARK_KINDS, GLOSSARY,
-  ERAS, TENDER_ERAS, FINALE_ERAS, ALBUM_ERA, TS_MILESTONES, TS_LORE_DAYS, GUEST_DAYS, guestInk, guestShelfState, SALT_SHAKER_D, SALT_CAP_D, CROWN_D, CROWN_BAND_D, TREE_D, TREE_TRUNK_D, TREE_TRUNK,
+  ERAS, TENDER_ERAS, FINALE_ERAS, ALBUM_ERA, TS_MILESTONES, TS_LORE_DAYS, GUEST_DAYS, guestInk, guestShelfState, SALT_SHAKER_D, SALT_CAP_D, CROWN_D, CROWN_BAND_D, TREE_D, TREE_TRUNK_D, TREE_TRUNK, MIDNIGHT_INK,
   ALBUM_COLORS, CB_ALBUM_COLORS, MUG_GLAZES, IMPOSTOR_BEAD, COMMON_THREAD_BEADS,
   MAST_INKS, MAST_INK_BY_SLUG, MAST_SHUFFLE, MAST_SHUFFLE_NAME,
   APP_PREFIX,
@@ -76,7 +76,7 @@ import {
   RANDOM_CATEGORIES, RANDOM_UNPLAYED_WEIGHT, RANDOM_GOAL_WEIGHT,
   STREAK_FLOOR, STREAK_CAP, STREAK_SALT, STREAK_TIERS,
   STREAK_THROW, STREAK_DROP, STREAK_SPIN, STREAK_MS, STREAK_SIZE, STREAK_CONE,
-  ACH_KEY, SETTINGS_KEY, RECORDS_KEY, HISTORY_KEY, TAKES_KEY, METRICS_KEY, CHALLENGES_KEY, RUTHLESS_KEY, TRACKS_KEY, CUSTOM_KEY, KEEPSAKES_KEY, STICKERS_KEY, KEEPSAKES_SEEN_KEY, DAILY_KEY, DAILY_OWNER_KEY, DAILY_OWNER_BEAT_MS,
+  ACH_KEY, SETTINGS_KEY, RECORDS_KEY, HISTORY_KEY, TAKES_KEY, METRICS_KEY, CHALLENGES_KEY, BONUS_KEY, RUTHLESS_KEY, TRACKS_KEY, CUSTOM_KEY, KEEPSAKES_KEY, STICKERS_KEY, KEEPSAKES_SEEN_KEY, DAILY_KEY, DAILY_OWNER_KEY, DAILY_OWNER_BEAT_MS,
   DESK_PROPS, DESK_PRESET_HIDDEN, WORD_SONGS_KEY, WORD_RECENT_KEY, WORD_CAUGHT_KEY, LAST_STATS_TAB_KEY,
   FINISH_WORD_SONGS, FINISH_WORDS_STITCHES, CHANGE_OF_HEART_RUN,
 } from "./config.js";
@@ -102,7 +102,7 @@ import { exportBraceletCard, copyBraceletCard, buildCardSVG, fontFaceCss } from 
 import { exportBackCard, copyBackCard, buildBackSVG } from "./backcard.js";
 import { sfx } from "./sound.js";
 import { faviconBlobUrl, faviconSVG } from "./favicon.js";
-import { watchInkEdges } from "./inkedge.js";
+import { settleInkEdges, watchInkEdges } from "./inkedge.js";
 import { wordRegex as wordRegexCore, extractLineWithWord as extractLineWithWordCore, highlightWord as highlightWordCore, variantBody, exactWordBody, strictBody, otherNumeral, numberInWords, boundedWordBody, falseFriendRegex, addedLettersRegex, siblingForm, compoundForm, buildLyricTokenIndex, indexMatches } from "./match.js";
 import { buildLyricReveal, revealSections } from "./lyric-reveal.mjs";
 import { verdictMark } from "./verdictmark.js";
@@ -573,6 +573,12 @@ function motionReduced() {
 }
 // "Instant" animation speed skips the JS-timed animations (page flip, pen circle).
 function animInstant() { return settings.animSpeed === "instant"; }
+// High contrast, on by hand or because the system asks for more of it.
+function highContrastOn() {
+  if (settings.highContrast === "on") return true;
+  if (settings.highContrast === "off") return false;
+  return !!(window.matchMedia && window.matchMedia("(prefers-contrast: more)").matches);
+}
 // Scale factor for JS animation delays: instant→0, fast→0.5, normal→1.
 function animScale() { return settings.animSpeed === "instant" ? 0 : settings.animSpeed === "fast" ? 0.5 : 1; }
 // The active album→colour palette (colour-blind variant when that setting is on).
@@ -586,7 +592,7 @@ function albumChipStyle(name) {
   const color = albumColor(name) || getComputedStyle(document.body).getPropertyValue("--bead").trim();
   const cream = "#fffdf6", ink = "#2b2722";
   // High contrast holds the lettering to the small-text line and lets go of the cream sooner.
-  const least = settings.highContrast ? 4.5 : 2.3;
+  const least = highContrastOn() ? 4.5 : 2.3;
   return `--chip:${color};--chip-ink:${paperTextInk(cream, color, ink, least) === cream ? cream : ink}`;
 }
 
@@ -621,6 +627,12 @@ function paintThemeColor(dark) {
 // than as writing, and the ones it would suit are not worth a per-mark opt-in.
 function writeCtaLabel(btn, labelId) {
   btn.innerHTML = ctaContentHTML(labelId, btn.dataset.startbtn || "", todayKey());
+  // Aloud, "I wrote a poem" is not a button that starts anything, so any words but the default are
+  // introduced by it. The printed words stay whole inside the name, which is what voice control needs.
+  // It is set for the default too: Chrome stops reading a name out of a button's contents when the
+  // drawing in it runs to hundreds of parts, and said nothing at all on Christmas and Beyoncé's day.
+  const words = btn.querySelector(".cta-label").textContent.trim();
+  btn.setAttribute("aria-label", words === "Start writing" ? words : `Start writing: ${words}`);
 }
 
 // The start-button finish sits on the button itself, not the body: the Mastery reward board
@@ -729,7 +741,7 @@ function applySettings() {
   window.deskCassette?.refresh();   // its title is masked with every other when explicit words are censored
   body.setAttribute("data-reduced-flashing", settings.reducedFlashing ? "on" : "off");
   if (settings.reducedFlashing) clearPerfectFX();   // switched on over a perfect result, whose shimmer loops until it is left
-  if (settings.highContrast) body.setAttribute("data-contrast", "high");
+  if (highContrastOn()) body.setAttribute("data-contrast", "high");
   else body.removeAttribute("data-contrast");
   // One universal dark paper: the earned paper stocks are a light-mode cosmetic, so in dark
   // mode we drop data-paper entirely and let the dark tokens stand for every stock.
@@ -1420,6 +1432,7 @@ function commitScreenPresentation(name, refresh = true) {
   // down until the player leaves — which is right, the shelf's own `← front page` is at the
   // top of the card — and there is no flag that can get stuck up after a run that ended oddly.
   document.body.classList.toggle("in-game", name === "game" || name === "bonusplay");
+  document.body.classList.toggle("first-visit", !playedBefore());   // holds "how to play" open, see .corner-link
   renderDeskPrint();   // a run never changes the desk, so what it earned lands on the way home
   updateMastheadHome(name);
   if (refresh) window.dispatchEvent(new CustomEvent("desk:refresh"));
@@ -1499,7 +1512,7 @@ function showScreen(name, options = {}) {
   }
   // Re-scatter the keepsake-card tape each time its screen is shown, so the pinning
   // feels hand-done rather than templated.
-  if (name === "start" || name === "results") { scatterNavTape(name); updateMasteryNav(); updateChallengesNav(); updateKeepsakesNav(); }
+  if (name === "start" || name === "results") { scatterNavTape(name); updateMasteryNav(); updateChallengesNav(); updateCardLines(); updateKeepsakesNav(); }
   // Move keyboard/screen-reader focus onto the newly shown screen so the next Tab
   // (and the SR reading position) start there, not on the now-hidden trigger. The
   // game screen manages its own focus on #songInput, so don't steal it there.
@@ -4228,6 +4241,7 @@ function unlock(id) {
   if (dailySealHolding && dailyResultIsSealed()) { holdSealedCharm(id); return; }
   earnedAchievements[id] = new Date().toISOString();   // full ISO so same-day charms sort by earn time
   saveAchievements(earnedAchievements);
+  updateCardLines();   // a charm found on the front page counts on its card there and then
   newlyUnlocked.push(id);
   if (!dailyResultIsSealed()) {
     showToast(ACH_BY_ID[id]);
@@ -6940,20 +6954,25 @@ function renderBestLine(el, mode, opts = {}) {
   const rec = opts.rec || loadRecords(mode)[0];
   if (!rec) {
     // The invitation is its own span so the start page can cut it when a dated day's note
-    // needs the room beside it (fitAnniversaryNote, .an-short), leaving "no runs yet".
-    el.innerHTML = `<div class="best-empty">no runs yet<span class="best-empty-more">. set your first record</span></div>`;
+    // needs the room beside it (fitAnniversaryNote, .an-short), leaving "no games yet".
+    el.innerHTML = `<div class="best-empty">no games yet<span class="best-empty-more">. set your first record</span></div>`;
     return;
   }
   const unit = isInfiniteToken(mode) ? (rec.score === 1 ? " page" : " pages") : " / " + TOTAL_ROUNDS;
-  const timePart = rec.time != null ? " · " + paceTimeHTML(mode, rec) : "";
-  const hintPart = rec.hints ? " · " + hintCountLabel(rec.hints) : "";
-  // The start screen sets this line beside its own "Your best" heading, so the "best"
-  // badge would only say the heading again; the stacked results line keeps it.
-  const badge = opts.compact ? "" : "best · ";
+  // The start screen sets this line beside its own "Your best" heading and straight under the
+  // tabs that pick the mode, so the "best" badge and the mode's name would each only say again
+  // what is lit an inch away; the stacked results line keeps both. With no name in front of it
+  // the first detail brings no dot, and a time says "in", or "5:00 · Dec 10" reads as an hour.
+  const dot = (before) => (opts.compact && !before ? "" : " · ");
+  const timePart = rec.time != null ? dot("") + (opts.compact ? "in " : "") + paceTimeHTML(mode, rec) : "";
+  const hintPart = rec.hints ? dot(timePart) + hintCountLabel(rec.hints) : "";
+  const badge = opts.compact ? "" : "best · " + escapeHtml(modeLabel(mode));
+  // A best carried over from before runs were dated has nothing left to say here.
+  const bare = opts.compact && !timePart && !hintPart && !rec.date;
   el.innerHTML =
     `<div class="best-line"><span class="best-num">${rec.score}<span class="best-unit">${unit}</span></span>` +
-    `<span class="best-meta">${badge}${escapeHtml(modeLabel(mode))}${timePart}${hintPart}` +
-    `${rec.date ? " · " + recordDateLabel(rec.date) : ""}</span></div>`;
+    `<span class="best-meta"${bare ? " hidden" : ""}>${badge}${timePart}${hintPart}<span${timePart || hintPart ? ' class="best-date"' : ""}>` +
+    `${rec.date ? dot(timePart + hintPart) + recordDateLabel(rec.date) : ""}</span></span></div>`;
 }
 
 /* ---------- Records page: the lead sheet and the take sheet ----------
@@ -7354,7 +7373,7 @@ function bSidesHTML() {
   tracks += albums.length;
   if (albums.length) parts.push(`<div class="rec-bs-fam"><h4>Track by Track<span>lowest wins</span></h4>` +
     `<div class="rec-bs-list" style="--rows:${Math.ceil(albums.length / 2)}">${albums.map((a) =>
-      row(recEraseX("tbt:" + a), `<span style="color:${paperTextInk(albumColor(a) || "#6f675a", "#f6f3eb", "#2b2722", settings.highContrast ? 7 : 4.5)}">${escapeHtml(STATS_ALBUM_SHORT[a] || a)}</span>`,
+      row(recEraseX("tbt:" + a), `<span style="color:${paperTextInk(albumColor(a) || "#6f675a", "#f6f3eb", "#2b2722", highContrastOn() ? 7 : 4.5)}">${escapeHtml(STATS_ALBUM_SHORT[a] || a)}</span>`,
         fmtTimeFine(tbt[a].best), "")).join("")}</div></div>`);
   if (!parts.length) return "";
   return `<section class="rec-sec"><div class="rec-head"><p class="rec-group-label">everything else</p><span class="rec-aside">every other best you hold</span></div>` +
@@ -9360,6 +9379,17 @@ function updateMasteryNav() {
     ? "level " + masteryLevelFromXp(m.masteryXp)
     : totalSkillLevels(m) + "/" + MASTERY_GATE + " levels";
   document.querySelectorAll(".js-mastery-kicker").forEach((el) => { el.textContent = text; });
+}
+// Stats, charms, and bonus games count the same way on the front page, each with the number its own
+// page prints: every page ever played, the charms won, and the zines opened. Records keeps its
+// words, because the line above the start button already gives a best and its date.
+function updateCardLines() {
+  const line = (id, text) => { $(id).querySelector(".nav-card-kicker").textContent = text; };
+  const pages = loadMetrics().roundsTotal, won = ACHIEVEMENTS.filter((a) => earnedAchievements[a.id]).length;
+  const shelf = BONUS_GAMES.filter((g) => g.ready), played = shelf.filter(zinePlayed).length;
+  line("statsBtn", pages ? `${fmtN(pages)} ${pages === 1 ? "page" : "pages"}` : "your numbers");
+  line("achievementsBtn", won ? `${won}/${ACHIEVEMENTS.length} earned` : "achievements");
+  line("bonusBtn", played ? `${played}/${shelf.length} played` : `${shelf.length} to try`);
 }
 // The challenges card counts too, once there is something to count: cards beaten, then the dark
 // sides when every card is. A new notebook keeps the invitation.
@@ -17853,15 +17883,18 @@ function sameCustomLevers(a, b) {
   return CUSTOM_LEVERS.every((k) => x[k] === y[k]);
 }
 // The working copy as a playable preset, named for what it honestly is: the filed copy's own
-// name while it still matches that copy, "<name>, edited" once it doesn't, and "Unsaved mode"
-// for a form that was never copied from anything. A run on an edited or blank form carries the
+// name while it still matches that copy, "<name>, edited" once it doesn't, "Unsaved mode"
+// for a form that was never copied from anything, and "Starter rules" while nobody has touched
+// that form at all: "unsaved" told a player who had made nothing that they had something to
+// lose. A run on an edited or blank form carries the
 // draft id, so the randomiser's ledger never credits a filed copy with a run it didn't have.
 function customDraftPreset(store = loadCustom()) {
   const src = store.from ? store.saved.find((p) => p.id === store.from) : null;
   const same = !!src && sameCustomLevers(src.mode, store.draft);
   return {
     id: same ? src.id : CUSTOM_DRAFT_ID,
-    name: same ? src.name : src ? `${src.name}, edited` : "Unsaved mode",
+    name: same ? src.name : src ? `${src.name}, edited`
+      : sameCustomLevers(CUSTOM_DEFAULT_MODE, store.draft) ? "Starter rules" : "Unsaved mode",
     mode: { ...store.draft },
     src, filed: same,
   };
@@ -17882,7 +17915,7 @@ function renderCustomRow() {
         `<span class="custom-active-name${active.filed ? "" : " is-unfiled"}">${escapeHtml(active.name)}</span>` +
         `<button type="button" id="customChangeBtn" class="custom-change-btn">${TYPE_GLYPHS.custom}Change</button>` +
       `</div>` +
-      `<span class="custom-active-levers">${blurbClauses(customLeverSummary(activeMode))}</span>` +
+      `<span class="custom-active-levers">${termPairsHTML(customTermList(activeMode))}</span>` +
     `</div>`;
 
   $("customChangeBtn").addEventListener("click", () => openCustomModal());
@@ -21025,11 +21058,18 @@ function refreshStartBoard() {
     // Custom is sandboxed — no ranked board. Say so plainly where "your best" would sit.
     if (t) t.textContent = "Custom";
     const el = $("startBest");
-    if (el) el.innerHTML = `<div class="best-empty">a workshop mode: a run trains your skills, but never sets records</div>`;
-    return;
+    if (el) el.innerHTML = `<div class="best-empty">your own rules, so no records</div>`;
+  } else {
+    if (t) t.textContent = "Your best";
+    renderBestLine($("startBest"), boardMode(), { compact: true });
   }
-  if (t) t.textContent = "Your best";
-  renderBestLine($("startBest"), boardMode(), { compact: true });
+  // The column fills the row, so it is the same width behind a short best line as behind a long
+  // one and the note's size watch never fires on a change of mode. Without this the note kept
+  // whatever the longest line had cost it: a look at Relaxed took its second line for good. The fresh
+  // line's ink is pulled onto its edge first, which makes it a few pixels narrower: left to the next
+  // frame, the note was fitted against a line wider than the one it ends up beside.
+  if ($("startBest")) settleInkEdges($("startBest"));
+  fitAnniversaryNote();
 }
 // The active custom preset's playable lever set (clamped + derived). Reused by the start-row
 // summary, the tagline, and startCustom.
@@ -21042,9 +21082,9 @@ function applyTypeLayout() {
   const dr = $("difficultyRow"); if (dr) dr.style.display = isCustom ? "none" : "";
   const cr = $("customRow"); if (cr) cr.style.display = isCustom ? "" : "none";
 }
-// A mode blurb as whole clauses, each carrying its own trailing dot, so a strip that wraps breaks
-// BETWEEN clauses ("all words" never splits) and never opens a line on a "·". The challenge card
-// prints the same blurbs and wraps the same way, and so does a Custom mode's summary of its levers.
+// A line of terms as whole clauses, each carrying its own trailing dot, so a strip that wraps breaks
+// BETWEEN clauses ("normal words" never splits) and never opens a line on a "·". The results card of a
+// Custom run reads its levers back this way.
 function blurbClauses(text) {
   const clauses = String(text || "").split(" · ");
   return clauses.map((c, i) =>
@@ -21056,15 +21096,12 @@ function updateBlurb() {
   } else {
     const b = $("modeBlurb");
     if (b) {
-      // The marks ride WITH the blurb, never instead of it. Prose teaches and marks remind,
-      // and choosing a difficulty is the one moment the player has time to read both — which
-      // is what makes the mark legible later, in a row of the round's chrome with no words in
-      // it. The blurb is the accessible reading of the pair, so the marks stay aria-hidden.
-      // It no longer restates Infinite's lives: the lives row sits directly above it.
-      // Each clause is kept whole and carries its own trailing dot, so when the strip wraps
-      // (always, on a phone) it breaks BETWEEN clauses and never opens a line on a "·".
-      b.innerHTML = ruleTermsMarkup(modeRuleTerms(currentMode), { labelled: false, cls: "mode-terms" }) +
-        blurbClauses(currentMode.blurb);
+      // Prose teaches and marks remind, and choosing a difficulty is the one moment the player has
+      // time to read both, which is what makes a mark legible later, in a row of the round's chrome
+      // with no words in it. So each mark stands beside its own words. They were a row of five marks
+      // and then a sentence, and the sentence only ever explained two of the five.
+      // Infinite's lives are not restated: the lives row sits directly above.
+      b.innerHTML = termPairsHTML(modeTermList(currentMode));
     }
   }
   updateTagline();
@@ -21111,7 +21148,7 @@ function updateTagline() {
     ? (bonusTimed(bonusGame) ? "one album · the clock is the score"
        : `${bonusEndless ? "endless pages" : `${BONUS_ROUNDS} pages`} · ${bonusSeconds()} seconds each · bonus game`)
     : gameType === "infinite"
-    ? `endless pages · ${clock}`
+    ? `endless pages · ${(VARIANT_LABELS[infiniteVariant] || VARIANT_LABELS["3lives"]).toLowerCase()} · ${clock}`
     : gameType === "custom"
     ? `${cm.rounds === 0 ? "endless pages" : plural(cm.rounds, "page")} · ${clock} · your own rules`
     // A guest run is the one place where "name the song" doesn't mean a Taylor song, and the
@@ -21213,7 +21250,7 @@ function renderModePicker() {
   const later = (m) => firstDeskOn() && m !== "relaxed";
   const tab = (m, extra) =>
     `<button type="button" class="mode-tab${extra || ""}${m === currentMode.id ? " active" : ""}${later(m) ? " is-later" : ""}"` +
-    ` data-mode="${m}" aria-pressed="${m === currentMode.id}"${later(m) ? ' disabled title="opens after your first game"' : ""}>${MODES[m].label}</button>`;
+    ` data-mode="${m}" aria-pressed="${m === currentMode.id}"${m === currentMode.id ? ' aria-describedby="modeBlurb"' : ""}${later(m) ? ' disabled title="opens after your first game"' : ""}>${MODES[m].label}</button>`;
   // The relaxed→ultra ladder is one axis; lyricist is a separate modality, so it sits past a
   // divider with its own "by heart" caption rather than reading as a sixth difficulty rung.
   const ladder = DIFFICULTY_LADDER.map((m) => tab(m)).join("");
@@ -21221,11 +21258,11 @@ function renderModePicker() {
     ? `<span class="mode-tab-sep" aria-hidden="true"></span>` +
       MODALITY_MODES.map((m) => tab(m, " mode-tab--modality")).join("")
     : "";
+  updateBlurb();   // before the tabs: the picked one is described by its sheet, and is read out as focus lands back on it
   rebuildTabs(tabs, "mode", ladder + modality);
   tabs.querySelectorAll("[data-mode]").forEach((b) =>
     b.addEventListener("click", () => setMode(b.dataset.mode)));
   standTabs(tabs);
-  updateBlurb();
 }
 function renderTypePicker() {
   const tabs = $("typeTabs");
@@ -21291,7 +21328,8 @@ function milestoneColor(album) {
 // A guest day's pass hardware, or null for every other kind of note. Resolved here rather
 // than written into GUEST_DAYS so a re-inked pass re-inks its birthday with it: the slip
 // tints the name with `deep` (every accent is chosen to sit on a hanger, and Billie's acid
-// green is unreadable as text on cream), the crown fills with `accent`.
+// green is unreadable as text on cream), the crown fills with `accent`. At night the deep inks
+// are the ones that sink, so there the name takes `accent` too (--an-ink-night).
 function noteInk(note) {
   return note?.guest ? guestInk(note.guest) : null;
 }
@@ -21421,10 +21459,10 @@ function renderAnniversaryNote() {
   const accent = noteInk(note)?.deep || note.ink || milestoneColor(note.album);
   // A 13 day writes its headline bare: the ringed "13" beside "Today adds up to 13" said the
   // number twice and read as a scribble, where the heart, cake and crown each add something.
-  const mark = note.icon === "thirteen" ? "" : `<span class="an-mark">${dayNoteIcon(note)}</span>`;
+  const mark = note.icon === "thirteen" ? "" : `<span class="an-mark"${accent ? ` style="--an-ink:${accent}"` : ""}>${dayNoteIcon(note)}</span>`;
   el.innerHTML =
     `<div class="an-head">${mark}` +
-      `<span class="an-name"${accent ? ` style="--an-ink:${accent}"` : ""}>${escapeHtml(note.headline)}</span></div>` +
+      `<span class="an-name"${accent ? ` style="--an-ink:${accent};--an-ink-night:${noteInk(note)?.accent || note.inkNight || accent}"` : ""}>${escapeHtml(note.headline)}</span></div>` +
     (note.line ? `<div class="an-line">${escapeHtml(note.line)}</div>` : "");
   el.hidden = false;
   watchAnniversaryFit(el);
@@ -21449,13 +21487,14 @@ function watchAnniversaryFit(el) {
   if (anniversaryFitObserver || typeof ResizeObserver === "undefined") return;
   const row = el.parentElement;
   anniversaryFitObserver = new ResizeObserver(() => fitAnniversaryNote());
-  // The row changes size with the window, the text-size setting and the best line (a mode
-  // switch); the column is what changes when the best line does, so both are watched.
+  // The row changes size with the window and the text-size setting. A new best line in the same
+  // row need not change either size, so refreshStartBoard asks for its own fit.
   anniversaryFitObserver.observe(row);
   row.querySelector(".start-podium-col") && anniversaryFitObserver.observe(row.querySelector(".start-podium-col"));
   // Caveat can land after the first draw and change every line's height.
   document.fonts?.ready.then(() => fitAnniversaryNote());
 }
+let noteWentUnder = "";   // the day, width, and text size it last dropped under the best line at
 function fitAnniversaryNote() {
   const el = $("anniversaryNote");
   if (!el) return;
@@ -21472,10 +21511,16 @@ function fitAnniversaryNote() {
   // note to keep it beside would be worse than one line of height. It also counts as not
   // fitting when a word overflows the note sideways (min-width: 0 lets the box squeeze
   // narrower than "Fearless"), which would write it over the best line.
-  // Before it goes under, an empty best line gives up its invitation ("no runs yet. set your
-  // first record" becomes "no runs yet", .an-short): two rows looked wrong for the sake of
-  // four words. A real best line has nothing to cut, so it is the only one that drops.
+  // Before the note loses its second line, or goes under, the best line gives way (.an-short):
+  // an empty one drops its invitation to set a record, and a real one drops its date, the least
+  // of the things it says. A bare "1989" beside a whole best line says nothing at all; the day's
+  // reason is worth more than the record's day.
   const narrow = matchMedia("(max-width: 700px)").matches;
+  // Once a day's note has gone under, it stays there while the modes are tried. Decided afresh for each,
+  // "no games yet" let it back up beside the line and a score sent it down again, and the start button
+  // went up and down with it.
+  const here = [todayKey(), Math.round(row.clientWidth), settings.textSize].join("|");
+  if (narrow && noteWentUnder === here) { row.classList.add("an-under"); return; }
   const budget = rowH + 2 * AN_SPILL;
   const fits = () => {
     const kids = [...el.children].filter((k) => k.offsetParent !== null);
@@ -21492,15 +21537,18 @@ function fitAnniversaryNote() {
     }
     return false;
   };
-  if (!narrow) { tryFits(AN_FITS); return; }
   if (tryFits(AN_FITS.slice(0, 2))) return;
-  if (row.querySelector(".best-empty-more")) {
+  if (row.querySelector(".best-empty-more, .best-date")) {
     row.classList.add("an-short");
     if (tryFits(AN_FITS.slice(0, 2))) return;
+    // The cut did not buy the second line, so it goes back, unless the headline needs it too.
     row.classList.remove("an-short");
+    if (!narrow && !tryFits(AN_FITS.slice(0, 3))) row.classList.add("an-short");
   }
+  if (!narrow) { tryFits(AN_FITS); return; }
   el.classList.remove(...AN_FITS.filter(Boolean));
   row.classList.add("an-under");
+  if (document.fonts?.status !== "loading") noteWentUnder = here;   // never on the word of a fallback face
 }
 // The day's mark, shared by the margin note and the game's day tape so the two surfaces always
 // draw the same thing: the era heart, the cake, the 13, the guest's crown or the salt shaker.
@@ -21512,6 +21560,7 @@ function dayNoteIcon(note) {
     : note.icon === "salt" ? saltSvg(milestoneColor(note.album) || "var(--bead)")
     : note.icon === "car" ? carSvg(note.ink || milestoneColor(note.album) || "var(--bead)")
     : note.icon === "tree" ? treeSvg(note.ink || milestoneColor(note.album) || "var(--bead)")
+    : note.icon === "toast" ? toastSvg()
     : heartSvg(milestoneColor(note.album) || "var(--bead)");
 }
 // The game-screen counterpart: a strip of washi tape stuck across the header beside the page
@@ -21539,7 +21588,7 @@ function renderDayTape() {
 // takes the era ink as its fill, with a translucent dark edge so any era reads on cream.
 function heartSvg(fill) {
   return `<svg viewBox="0 0 32 32" width="38" height="38" aria-hidden="true">` +
-    `<path d="M16 27.5C15.4 27.1 4.5 19.6 4.5 11.7c0-3.6 2.7-6.4 6-6.4 2.3 0 4.2 1.3 5.5 3.4 1.3-2.1 3.2-3.4 5.5-3.4 3.3 0 6 2.8 6 6.4 0 7.9-10.9 15.4-11.5 15.8z" fill="${fill}" stroke="rgba(0,0,0,0.22)" stroke-width="0.7" stroke-linejoin="round"/>` +
+    `<path class="day-heart" d="M16 27.5C15.4 27.1 4.5 19.6 4.5 11.7c0-3.6 2.7-6.4 6-6.4 2.3 0 4.2 1.3 5.5 3.4 1.3-2.1 3.2-3.4 5.5-3.4 3.3 0 6 2.8 6 6.4 0 7.9-10.9 15.4-11.5 15.8z" fill="${fill}" stroke="rgba(0,0,0,0.22)" stroke-width="0.7" stroke-linejoin="round"/>` +
     `<path d="M9.5 9.2c-1 .6-1.6 1.7-1.7 3" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="1.1" stroke-linecap="round"/>` +
     `</svg>`;
 }
@@ -21612,6 +21661,29 @@ function carSvg(fill) {
     `<g fill="#fbf6e9"><circle cx="9.3" cy="24.8" r="1.3"/><circle cx="23.2" cy="24.6" r="1.3"/></g>` +
     `</svg>`;
 }
+// The 31 December mark: two champagne flutes meeting at the rim. The wine lies level in glasses
+// that lean, one poured fuller than the other. The glass is a pen line, so unlike the day's other
+// marks it would vanish on the dark page in its own ink: --toast-line and --toast-glass lift it
+// there (styles.css). Drawn by scripts/ui/nye-icon/toast.mjs, whose board has the ones turned down.
+const TOAST_GLASSES = [   // stem, bowl, wine, shine
+    ["M9.5 18.4Q7.5 24.8 6.6 26.7Q4.1 26.4 3.1 27.4Q6.5 29.6 10.4 29.7Q10.1 28.2 8.1 27.2Q8.4 25.1 10.6 18.7Z",
+      "M16.5 8.9C16.4 9.5 16.3 11.3 16.1 12.4C15.8 13.6 15.5 14.7 15 15.6C14.5 16.6 13.6 17.4 12.9 17.9C12.2 18.5 11.1 18.8 10.7 19L9.3 18.5C9.1 18.2 8.3 17.2 8.1 16.4C7.8 15.5 7.6 14.3 7.8 13.3C7.9 12.2 8.3 11.1 8.8 10C9.2 9 10.2 7.4 10.5 6.9Z",
+      "M15.8 11.4L15.6 12.6L15.3 13.7L15 14.8L14.5 15.7L13.8 16.6L13.1 17.4L12.3 17.9L11.6 18.4L9.3 18.1L8.8 17.3L8.5 16.5L8.2 15.5L8.1 14.5L8.1 13.4L8.3 12.3L8.6 11.4Z",
+      "M10.5 9.8Q9.5 11.8 9 14.1"],
+    ["M21.5 18.4Q24 24.6 24.4 26.7Q22.3 28 22.1 29.5Q26.1 29.1 29.3 26.7Q28.1 25.8 25.9 26.2Q24.8 24.3 22.7 18Z",
+      "M21.3 6.6C21.6 7.1 22.6 8.6 23.1 9.6C23.6 10.7 24.1 11.8 24.2 12.8C24.4 13.9 24.2 15 24 15.9C23.8 16.8 23.1 17.7 22.9 18.1L21.5 18.6C21.1 18.4 20 18.2 19.2 17.6C18.5 17.1 17.6 16.3 17.1 15.4C16.5 14.5 16.2 13.4 15.9 12.3C15.6 11.1 15.4 9.3 15.3 8.7Z",
+      "M23.8 12.6L23.9 13.5L23.9 14.6L23.7 15.6L23.5 16.5L23.1 17.3L21 18.2L20.2 17.8L19.4 17.4L18.7 16.7L17.9 16L17.3 15.1L16.9 14.1L16.5 13L16.4 12.6Z",
+      "M21.3 9.4Q22.4 11.4 23 13.7"],
+];
+function toastSvg() {
+  return `<svg class="day-toast" viewBox="0 0 32 32" width="38" height="38" aria-hidden="true">` +
+    TOAST_GLASSES.map(([stem, bowl, wine, shine]) =>
+      `<path d="${stem}" fill="var(--toast-line, ${MIDNIGHT_INK})"/><path d="${bowl}" fill="var(--toast-glass, #e9eef6)"/><path d="${wine}" fill="#e6b84f"/>` +
+      `<path d="${bowl}" fill="none" stroke="var(--toast-line, ${MIDNIGHT_INK})" stroke-width="1.25" stroke-linejoin="round"/>` +
+      `<path d="${shine}" fill="none" stroke="rgba(255,255,255,0.8)" stroke-width="0.9" stroke-linecap="round"/>`).join("") +
+    `<path d="M15.7 4.3 L15.4 1.1 M11.7 4.6 L9.9 2.3 M19.6 4.2 L21.3 1.5" fill="none" stroke="#c98f24" stroke-width="1.5" stroke-linecap="round"/>` +
+    `</svg>`;
+}
 // The sacred-13 mark for a 13 day: a hand-drawn "13" in a soft ring, in
 // plain ink so it reads as a quieter cousin of the album heart rather than an era colour.
 function thirteenSvg() {
@@ -21664,9 +21736,8 @@ function cakeSvg() {
 const DAY_STRAND_CAP = 7;
 
 // The daily ticket's serial: how many days the game has been public. Derived, never
-// stored, so the same date carries the same serial for everybody. null before
-// LAUNCH_DATE is set (or on a future one), which keeps a fake serial off the card
-// during development.
+// stored, so the same date carries the same serial for everybody. null for
+// a day before LAUNCH_DATE, which only a wrong clock or the dev date can ask for.
 function dailySerial(dateStr) {
   if (!LAUNCH_DATE) return null;
   // Parse both as UTC midnight, exactly as yesterdayOf() does, so DST can never
@@ -21771,14 +21842,18 @@ function renderDailyButtonState() {
         `<span class="day-name">DAILY CHALLENGE</span>` +
         (pageNext
           ? kickHTML(`picks up at page ${pageNext} of ${TOTAL_ROUNDS}`, `page ${pageNext} of ${TOTAL_ROUNDS}`)
-          : kickHTML("thirteen words · the same for everybody", "same for all")) +
+          : live.current > 1
+            // A running streak takes the small print: whoever has one already knows the words are shared.
+            ? kickHTML(`thirteen words · day ${live.current + 1} of your streak`, `day ${live.current + 1} of your streak`)
+            : kickHTML("thirteen words · the same for everybody", "same 13 words for all")) +
       `</span>` + dateHTML +
       `<span class="day-perf"></span>` +
       `<span class="day-stub"><span class="day-stub-frame"></span><span class="go">${pageNext ? "RESUME" : "START"}</span>` +
         `<svg class="arw" viewBox="0 0 24 24" aria-hidden="true"><use href="#day-arw"/></svg></span>`;
     ariaLabel = pageNext
       ? `Daily Challenge for ${month} ${day}, in progress. Resume at page ${pageNext} of ${TOTAL_ROUNDS}.`
-      : `Daily Challenge for ${month} ${day}, thirteen words, the same for everybody. Not played yet.`;
+      : `Daily Challenge for ${month} ${day}, thirteen words, the same for everybody. ` +
+        (live.current > 1 ? `Day ${live.current + 1} of your streak. ` : "") + "Not played yet.";
   } else {
     const scoreVisible = !settings.hideDailyScore || result.revealed === true;
     const scoreText = scoreVisible ? String(result.score) : "?";
@@ -21803,7 +21878,7 @@ function renderDailyButtonState() {
       `<span class="day-well">` +
         `<span class="day-name">DAILY CHALLENGE</span>` +
         kickHTML(`next ticket in <span class="day-next">${left}</span>`,
-                 `in <span class="day-next">${left}</span>`) +
+                 `next in <span class="day-next">${left}</span>`) +
       `</span>` + dateHTML +
       `<span class="day-result">` +
         `<span class="day-score">${scoreText}<em>/${TOTAL_ROUNDS}</em>` +
@@ -21812,7 +21887,10 @@ function renderDailyButtonState() {
       `</span>`;
     ariaLabel = `Daily Challenge for ${month} ${day}, played` +
       (scoreVisible ? `, ${scoreText} out of ${TOTAL_ROUNDS}` : ", result sealed") +
-      (live.current > 0 ? `, ${live.current}-day streak` : "") + ".";
+      (best > 0 ? `, best ${best}` : "") +
+      (live.current > 0 ? `, ${live.current}-day streak` : "") +
+      // "at midnight" and not the countdown: a label that changed every second would be read out every second
+      ". Next ticket at midnight. Opens today's result.";
   }
   btn.setAttribute("aria-label", ariaLabel);
   btn.innerHTML =
@@ -21832,7 +21910,10 @@ function startResetCountdown() {
     const notes = document.querySelectorAll("#dailyBtn .day-next");
     if (!notes.length) { stopResetCountdown(); return; }
     const ms = msUntilDailyReset();
-    if (todayKey() !== dateStr) { renderDailyButtonState(); return; }   // rolled into a new local day → flip to undone
+    // Rolled into a new local day: turn the whole page, not the ticket alone, which would stand under
+    // yesterday's button and note until the half-minute check came round. This redraws the ticket
+    // too, unplayed, and that is what stops this timer.
+    if (todayKey() !== dateStr) { refreshDateSurfaces(); return; }
     const text = formatResetCountdown(ms);
     notes.forEach((n) => { n.textContent = text; });
   };
@@ -24253,7 +24334,9 @@ function currentRuleTerms() {
 // challenge card's base and dark faces. Levers come off the entry rather than the live run,
 // which is the whole point — this is what the mode will do, before it is running.
 function modeRuleTerms(m, rule) {
-  return ruleTermsFrom({ ...m, ...ruleShapeFor(rule || null) });
+  const terms = ruleTermsFrom({ ...m, ...ruleShapeFor(rule || null) });
+  if (settings.enableHints === false) terms.hint = null;   // the player's own switch, as on a live page
+  return terms;
 }
 // A challenge's own lever overrides sit ON the challenge entry and fall back to the difficulty
 // mode it borrows, which is exactly how effectiveNoTitle and friends resolve them at runtime.
@@ -24288,8 +24371,30 @@ function challengeTermList(c, mode = challengeMode(c)) {
   return list;
 }
 function challengeTermsHTML(c, mode) {
-  return `<span class="chall-terms">` + challengeTermList(c, mode).map((t) =>
-    `<span class="chall-term">${t.mark ? ruleMarkMarkup(...t.mark) : ""}${escapeHtml(t.text)}</span> `).join("") + `</span>`;
+  return termPairsHTML(challengeTermList(c, mode));
+}
+// Every list of terms in the notebook is drawn here, each term beside its mark: a challenge's, a
+// difficulty's on the front page, and the ones a Custom mode was written with. The commas are for a
+// screen reader, which would otherwise run the whole list together.
+function termPairsHTML(list) {
+  return `<span class="chall-terms">` + list.map((t) =>
+    `<span class="chall-term">${t.mark ? ruleMarkMarkup(...t.mark) : ""}${escapeHtml(t.text)}`).join(`<span class="sr-only">,</span></span> `) + `</span></span>`;
+}
+// What each word pool is called wherever the page names one. Normal is its own stop, never "all
+// words", or the default Custom form and its All stop would read the same.
+const POOL_WORDS = { easy: "common words", normal: "normal words", all: "all words", hard: "rare words", ultra: "rarest words" };
+// The terms of a mode the player is choosing, always in this order, so two difficulties can be read
+// against each other slot by slot. What a mode does not have is left out rather than struck, except
+// the suggestions, which every other rung offers. The answer comes last: on Lyricist it is the rule.
+function modeTermList(m) {
+  const terms = modeRuleTerms(m), list = [];
+  list.push({ mark: ["clock", terms.clock], text: terms.clock ? `${m.seconds}s` : "no timer" });
+  list.push({ mark: ["suggest", terms.suggest], text: terms.suggest === "late" ? "late suggestions" : terms.suggest ? "suggestions" : "no suggestions" });
+  if (terms.hint) list.push({ mark: ["hint", true], text: "hints" });
+  list.push({ mark: ["words", true], text: POOL_WORDS[m.pool] || POOL_WORDS[CUSTOM_DEFAULT_MODE.pool] });
+  if (terms.title === false) list.push({ mark: ["title", false], text: "not in the title" });
+  list.push({ mark: ["sung", terms.sung], text: terms.sung === "only" ? "a lyric line, not the title" : terms.sung ? "title or lyric" : "titles only" });
+  return list;
 }
 let devRuleTerms = null;   // dev toggle only — see buildDevApi().terms
 
@@ -26888,27 +26993,21 @@ function endCustom() {
 // A short, human summary of a custom lever set — reused on the custom page and the results
 // card. Reads like the MODES `blurb` field but generated from the levers.
 function customLeverSummary(m) {
-  const parts = [];
-  parts.push(m.rounds === 0
-    ? `∞ · ${m.lives} li${m.lives === 1 ? "fe" : "ves"}`
-    : `${m.rounds} page${m.rounds === 1 ? "" : "s"}`);
-  parts.push(m.seconds > 0 ? `${m.seconds}s` : "no timer");
-  parts.push(m.titleOnly ? "titles only" : m.lyricOnly ? "lyric lines only" : "title or line");
-  // Suggestions go dark on a sung page (see effectiveDropdown), so only a titled run lists them.
-  if (m.dropdown && !m.lyricOnly) parts.push("suggestions");
-  // One label per stop on the form's rarity strip. Normal is its own stop, never "all words",
-  // or the default form and the All stop read the same here.
-  const poolLabel = { easy: "common words", normal: "normal words", all: "all words", hard: "rare words", ultra: "rarest words" };
-  parts.push(poolLabel[m.pool] || poolLabel[CUSTOM_DEFAULT_MODE.pool]);
-  if (m.noTitle) parts.push("not in the title");
-  // Lyric-only runs have no hint lever at all (see hintsAllowed), so listing it would read as
-  // a choice the player made rather than one the mode took off the table.
-  if (!m.lyricOnly) {
+  return customTermList(m).map((t) => t.text).join(" · ");
+}
+// The same terms in the same order as a difficulty's (modeTermList), behind how long the run is, and
+// with the hints counted, which only Custom does. Lyric-only runs have no hint lever at all (see
+// hintsAllowed), so listing it would read as a choice the player made rather than one the mode took
+// off the table. Nor is it listed with hints switched off.
+function customTermList(m) {
+  const list = modeTermList(m).filter((t) => t.mark?.[0] !== "hint");
+  if (!m.lyricOnly && settings.enableHints !== false) {
     const budget = m.hintBudget | 0;
-    parts.push(m.hintUnlimited ? "unlimited hints"
-      : budget > 0 ? `${budget} hint${budget === 1 ? "" : "s"}` : "no hints");
+    list.splice(2, 0, { mark: ["hint", m.hintUnlimited || budget > 0], text: m.hintUnlimited ? "unlimited hints"
+      : budget > 0 ? `${budget} hint${budget === 1 ? "" : "s"}` : "no hints" });
   }
-  return parts.join(" · ");
+  return [{ text: m.rounds === 0 ? `endless pages, ${m.lives} li${m.lives === 1 ? "fe" : "ves"}`
+    : `${m.rounds} page${m.rounds === 1 ? "" : "s"}` }, ...list];
 }
 
 function renderDailyTally() {
@@ -28394,7 +28493,7 @@ function settleCurtainCard(card) {
     const ink = cs.getPropertyValue("--ink").trim();
     const paper = cs.getPropertyValue("--paper").trim();
     set(card, "--curtain-album-ink", paperTextInk(albumColor(card.dataset.curtainAlbum), paper, ink,
-      settings.highContrast ? 7 : 4.5));
+      highContrastOn() ? 7 : 4.5));
   }
   const digits = card.querySelectorAll(".brief-goal-ink");
   if (!digits.length) return;
@@ -36981,11 +37080,11 @@ function renderSettingsBody() {
       (settings.deskDensity === "custom" ? setDeskPropsHTML() : "") +
       setChoiceHTML("weekStart", "Week starts on", "for every calendar in the notebook", [{ val: "mon", label: "Monday" }, { val: "sun", label: "Sunday" }]) +
       setChoiceHTML("clock", "Time format", "", [{ val: "12", label: "12-hour" }, { val: "24", label: "24-hour" }]) +
+      // Deliberately theme-neutral: the old "darker ink, whiter paper" described the
+      // light palette only, and became a lie the moment high contrast started working
+      // on the dark page, where the ink goes lighter and the paper darker.
+      setChoiceHTML("highContrast", "High contrast", "stronger ink. Auto follows your system", [{ val: "auto", label: "Auto" }, { val: "on", label: "On" }, { val: "off", label: "Off" }]) +
       setChecklistHTML([
-        // Deliberately theme-neutral: the old "darker ink, whiter paper" described the
-        // light palette only, and became a lie the moment high contrast started working
-        // on the dark page, where the ink goes lighter and the paper darker.
-        setCheckHTML("highContrast", "High contrast", "stronger ink, bolder accents"),
         setCheckHTML("colorBlindAlbums", "Colour-blind album colours", "a more distinguishable palette"),
         setCheckHTML("seasonalEffects", "Seasonal effects", "falling snow in December, leaves in autumn"),
         setCheckHTML("settledSnow", "Settled snow", "builds up on the desk through December"),
@@ -37112,6 +37211,7 @@ function redrawUnderSettings(key) {
     else if (up("bonusplay") && isTrackRun()) snapTrackGrid();
     return;
   }
+  if (key === "enableHints" && up("start")) { updateBlurb(); return; }   // the difficulty sheet and Custom's card both say hints
   if (!SETTINGS_DRAWN_IN.has(key)) return;
   if (key === "colorBlindAlbums") retintMultiBeads();
   // The album palette is also in the front page's ticket strand and dated note, and in the strand
@@ -37423,6 +37523,8 @@ function performDanger(which) {
     refreshDateSurfaces();   // the time zone went back to Auto with the rest, which can move the day
   }
   refreshStartBoard();
+  updateCardLines();   // the cards count charms, pages, and zines, any of which may just have gone
+  if (which === "settings" && screens.start?.classList.contains("active")) updateBlurb();   // hints are back on, and the sheet says so
   renderSettingsBody();   // clears armed states and re-reads any reset data
 }
 
@@ -39872,8 +39974,8 @@ function finishFirstRun() {
 /* ---------- The first desk ----------
    A player who takes "Start me in Relaxed" gets a front page with one road on it: Start writing
    (pinned to Classic, Relaxed, the other difficulties greyed in their row) and the daily. The
-   stamps, mode tabs, empty "your best", dice and nav cards all wait for the first FINISHED run,
-   which markRunBreadth reports, so the daily counts and a quit run does not. Everything comes
+   stamps, mode tabs, empty "your best", the day's note, dice and nav cards all wait for the first
+   FINISHED run, which markRunBreadth reports, so the daily counts and a quit run does not. Everything comes
    back at once and unannounced; a slow drip of reveals would read as gatekeeping. The two
    "I already know this game" paths never see it, and "show me everything" is the way out for
    anyone who changes their mind. Settings, how to play and the corner links stay throughout. */
@@ -44858,6 +44960,7 @@ async function init() {
   // copy loaded ahead of it would keep the dead values in memory and save them straight back.
   purgeAdaptive();
   earnedAchievements = loadAchievements();
+  updateCardLines();   // the front page went up before the charms were read
   settings = loadSettings();
   applySettings();
   // Drop a masthead ink whose album is no longer beaten on the board (a wiped board, a restored
@@ -44872,6 +44975,9 @@ async function init() {
     });
     window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", () => {
       if ((settings.reduceMotion || "auto") === "auto") applySettings();
+    });
+    window.matchMedia("(prefers-contrast: more)").addEventListener("change", () => {
+      if ((settings.highContrast || "auto") === "auto") applySettings();
     });
   }
   recoverRunProgress();
@@ -44896,7 +45002,10 @@ async function init() {
     else startGame();
   });
   $("dailyBtn").addEventListener("click", () => startDaily());
-  $("firstDeskOff").addEventListener("click", endFirstDesk);
+  // The link goes when it is pressed and would take the keyboard with it, back to the top of the
+  // desk. The page it has just filled in takes the focus instead, so it is read out, and the next
+  // Tab lands on the first thing on it.
+  $("firstDeskOff").addEventListener("click", () => { endFirstDesk(); screens.start.focus({ preventScroll: true }); });
   $("statsBtn").addEventListener("click", () => { statsBackTarget = "start"; statsCalendarMonth = null; statsBleedSeq++; routeTo("stats", "start"); renderStats(null); flipAwayToScreen("stats"); });
   $("resultsStatsBtn").addEventListener("click", () => {
     // A day reopened from the Stats calendar is already a step on top of Stats, so its way into
@@ -45233,6 +45342,7 @@ async function init() {
   window.addEventListener("storage", (e) => {
     if (e.key && e.key !== ACH_KEY) return;   // no key is the whole notebook cleared
     earnedAchievements = loadAchievements();
+    updateCardLines();
     if (activeScreenName() === "achievements") renderAchievementsPage();
     if ($("bonusCharmsBtn")) renderBonusPage();   // the shelf counts its charms, and so does Ruthless
     if ($("ruthlessCharmsBtn")) { renderRuthlessPage(); fitRuthlessDoc(); }
@@ -45265,19 +45375,20 @@ async function init() {
     // What the page here is drawn from is drawn again, as when the switch is pressed over it: a
     // Records page left open beside the other tab went on telling the time on the old clock.
     if (theirs.timezone !== was.timezone) refreshDateSurfaces();
-    [...SETTINGS_DRAWN_IN, "textSize", "reduceMotion"].filter((k) => theirs[k] !== was[k]).forEach(redrawUnderSettings);
+    [...SETTINGS_DRAWN_IN, "textSize", "reduceMotion", "enableHints"].filter((k) => theirs[k] !== was[k]).forEach(redrawUnderSettings);
     refreshStatsLayout(true);
     if ($("settingsModal").classList.contains("open")) renderSettingsBody();
   };
   window.addEventListener("storage", (e) => { if (!e.key || e.key === SETTINGS_KEY) adoptSettings(); });
   window.addEventListener("pageshow", (e) => { if (e.persisted) adoptSettings(); });
-  // The front page prints the Daily and the best on the board, and either can be played in another
+  // The front page prints the Daily, the best, the pages played, and the zines opened, all of which go on in another
   // tab: the ticket went on saying "not played yet" over a Daily that was finished there.
   window.addEventListener("storage", (e) => {
     if (!screens.start.classList.contains("active") || e.key === DAILY_OWNER_KEY) return;
-    if (e.key && ![DAILY_KEY, RECORDS_KEY].some((k) => e.key.startsWith(k))) return;
+    if (e.key && ![DAILY_KEY, RECORDS_KEY, METRICS_KEY, BONUS_KEY, TRACKS_KEY].some((k) => e.key.startsWith(k))) return;
     renderDailyButtonState();
     refreshStartBoard();
+    updateCardLines();
   });
   // One press shuts one thing. It is marked as spent, or the listener that holds a verdict's countdown
   // (registered after this one, so it finds the modal already closed) held the page as well.

@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { lift } from './helpers/lift.mjs';
 import { censorText } from '../js/util.js';
 import { DAILY_SECONDS, DAILY_SECONDS_FROM } from '../js/config.js';
+import { ruleTermsFrom, ruleShapeFor, ruleMarkMarkup } from '../js/rulemarks.js';
 
 const APP = '../../js/app.js';
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
@@ -72,20 +73,29 @@ test('goddammit is masked like the goddamn it is a spelling of', () => {
   assert.equal(censorText('dammit, damn', true), 'dammit, damn');   // the mild ones are left alone
 });
 
-// The rule blurbClauses states: a strip that wraps breaks between clauses, and no line opens on a "·".
-test("a Custom mode's levers wrap between clauses, as every other mode's do", () => {
+// Each term is one box beside its own mark, so a line that wraps breaks between terms.
+test("a Custom mode's levers are the same marked terms a difficulty's are, in the same order", () => {
   const row = { innerHTML: '' };
+  const mode = { rounds: 13, seconds: 12, dropdown: true, pool: 'normal', noTitle: true, hintBudget: 3 };
   const env = {
     $: (id) => (id === 'customStartSummary' ? row : { addEventListener() {} }),
-    document: { activeElement: null },
-    customDraftPreset: () => ({ name: 'Mine', filed: true, mode: {} }), normalizeCustomMode: () =>
-      ({ rounds: 13, seconds: 12, dropdown: true, pool: 'normal', noTitle: true, hintBudget: 3 }),
+    document: { activeElement: null }, settings: {}, ruleTermsFrom, ruleShapeFor, ruleMarkMarkup,
+    customDraftPreset: () => ({ name: 'Mine', filed: true, mode: {} }), normalizeCustomMode: () => mode,
     CUSTOM_DEFAULT_MODE: { pool: 'normal' }, TYPE_GLYPHS: { custom: '' }, escapeHtml: (s) => s,
+    POOL_WORDS: { easy: 'common words', normal: 'normal words' },
   };
-  lift(APP, ['renderCustomRow', 'customLeverSummary', 'blurbClauses'], env).renderCustomRow();
-  const levers = row.innerHTML.split('custom-active-levers">')[1];
-  const clauses = [...levers.matchAll(/<span class="blurb-clause">([^<]*)<\/span>/g)].map((m) => m[1]);
-  assert.deepEqual(clauses, ['13 pages ·', '12s ·', 'title or line ·', 'suggestions ·', 'normal words ·', 'not in the title ·', '3 hints']);
+  const { renderCustomRow, modeTermList, customLeverSummary } =
+    lift(APP, ['renderCustomRow', 'customLeverSummary', 'customTermList', 'modeTermList', 'modeRuleTerms', 'termPairsHTML'], env);
+  const terms = () => {
+    renderCustomRow();
+    const levers = row.innerHTML.split('custom-active-levers">')[1].replace(/<svg.*?<\/svg>/g, '').replace(/<span class="sr-only">,<\/span>/g, '');
+    return [...levers.matchAll(/<span class="chall-term">(.*?)<\/span>(?= |<)/g)].map((m) => m[1].replace(/<[^>]*>/g, ''));
+  };
+  assert.deepEqual(terms(), ['13 pages', '12s', 'suggestions', '3 hints', 'normal words', 'not in the title', 'title or lyric']);
+  assert.deepEqual(modeTermList(mode).map((t) => t.text), ['12s', 'suggestions', 'normal words', 'not in the title', 'title or lyric']);
+  assert.equal(customLeverSummary(mode), '13 pages · 12s · suggestions · 3 hints · normal words · not in the title · title or lyric');
+  env.settings.enableHints = false;   // switched off everywhere, so the card stops promising them
+  assert.ok(!terms().some((t) => /hint/.test(t)));
 });
 
 // A render can't be measured here, so this pins the rule that keeps the third column on the paper.

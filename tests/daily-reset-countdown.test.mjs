@@ -15,7 +15,7 @@ test('the Daily ticket counts its final second without redrawing until the date 
     formatResetCountdown: () => '0m 00s',
     setInterval(fn) { timers.set(1, fn); return 1; },
     clearInterval(id) { timers.delete(id); },
-    renderDailyButtonState() {
+    refreshDateSurfaces() {   // the whole page turns, and the ticket is redrawn with it
       renders++;
       if (day === '2026-10-30') h.startResetCountdown();
       else { notes = []; h.stopResetCountdown(); }

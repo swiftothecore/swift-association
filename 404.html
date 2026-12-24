@@ -36,7 +36,9 @@
       (cfg.theme === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
     var root = document.documentElement;
     root.setAttribute("data-theme", dark ? "dark" : "light");
-    if (cfg.highContrast) root.setAttribute("data-contrast", "high");
+    // On, off, or the system's own answer, as /search reads it (an old notebook holds true or false).
+    var hc = cfg.highContrast;
+    if (hc === "on" || hc === true || (hc !== "off" && window.matchMedia && window.matchMedia("(prefers-contrast: more)").matches)) root.setAttribute("data-contrast", "high");
     if (dark) document.querySelector('meta[name="theme-color"]').setAttribute("content", "#14110d");
   } catch (e) { /* day is the default */ }
 })();

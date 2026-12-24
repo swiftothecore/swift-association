@@ -2,9 +2,8 @@
 
 export const TOTAL_ROUNDS = 13;
 // The daily ticket's serial: how many days the game has been public. Derived, never
-// stored, so the same date carries the same serial for everybody. null until launch,
-// which keeps a fake serial off the card during development.
-export const LAUNCH_DATE = null;    // set to "YYYY-MM-DD" on the day it goes public
+// stored, so the same date carries the same serial for everybody. Launch day is No. 0001.
+export const LAUNCH_DATE = "2026-12-13";    // the day the game went public
 export const SERIAL_DIGITS = 4;     // "No. 0001"
 
 /* ---------- The streak mark and its glitter ----------
@@ -57,8 +56,8 @@ export const NOVELTY_BOOST = 6;
 // chance of being dealt from it, and a run gets at most one such page, so a perfect run is
 // never decided by drawing two or three words almost nobody knows. 0.05 is about one tail page
 // every other run, close to the rate Normal dealt them at before October 2026's rare-word batch
-// tripled the tail. Normal's description still says "all words" and that stays true: every
-// word can still come up.
+// tripled the tail. The front page calls the pool "normal words", as the Custom form does: "all words"
+// is Custom's name for the pool that deals the tail on any page.
 export const NORMAL_TAIL_CHANCE = 0.05;
 // On an album's anniversary, the daily challenge draws its prompt words from the words that
 // recur across that album's songs. Per round this is the chance of drawing from that album's
@@ -289,7 +288,7 @@ export const DEFAULT_SETTINGS = {
   // display & accessibility
   theme: "light",           // page theme: "light" | "system" (follow OS) | "dark" (a dark notebook for low light)
   textSize: "standard",     // "small" | "standard" | "large"
-  highContrast: false,
+  highContrast: "auto",     // "auto" (follow OS) | "on" | "off"
   colorBlindAlbums: false,  // swap ALBUM_COLORS for a colour-blind-friendly palette
   deskDensity: "full",      // "full" | "quiet" | "bare" | "custom" decorative desk dressing
   deskHidden: [],           // DESK_PROPS ids left off the desk; read only on the Custom setting
@@ -336,8 +335,8 @@ export const MODES = {
   // sit in the title (noTitle: false), which turns half the pages into a gimme you still have to
   // spot. What it gives up is the hint ladder — that is Relaxed's alone now, the one place the
   // page will answer for you, which is also what stops Relaxed reading as Easy with the clock off.
-  easy:   { id: "easy",   label: "Easy",   seconds: 15, dropdown: true,  pool: "easy",  strict: false, noTitle: false, examples: 3, hint: false, blurb: "15s · suggestions · common words" },
-  medium: { id: "medium", label: "Normal", seconds: 10, dropdown: true,  pool: "normal",   strict: false, noTitle: true,  examples: 3, hint: false, blurb: "10s · suggestions · all words · not in the title" },
+  easy:   { id: "easy",   label: "Easy",   seconds: 15, dropdown: true,  pool: "easy",  strict: false, noTitle: false, examples: 3, hint: false },
+  medium: { id: "medium", label: "Normal", seconds: 10, dropdown: true,  pool: "normal",   strict: false, noTitle: true,  examples: 3, hint: false },
   // Hard's suggestions are LATE (`dropdown: "late"`, see DROPDOWN_LATE_MIN), and that is a
   // deliberate softening of the Normal→Hard step. Three levers move at once on that step —
   // the clock drops 10s→7s, the pool goes rare, and the list used to vanish outright — and the
@@ -350,19 +349,19 @@ export const MODES = {
   // word, so it can finish your sentence but never start it. That keeps three real rungs —
   // Normal completes from the first letter and matches mid-title, Hard waits and only ever
   // completes a beginning, Ultra never helps at all.
-  hard:   { id: "hard",   label: "Hard",   seconds: 7,  dropdown: "late", pool: "hard",  strict: false, noTitle: true,  examples: 3, hint: false, blurb: "7s · late suggestions · rarer words · not in the title" },
+  hard:   { id: "hard",   label: "Hard",   seconds: 7,  dropdown: "late", pool: "hard",  strict: false, noTitle: true,  examples: 3, hint: false },
   // Missed pages show up to three answers, as in the other modes. Ultra's difficulty lives
   // in the timed page; the reveal afterwards lets the player learn from the miss.
   // strict: false is deliberate even though the "rarest words" pool is counted on the exact
   // word: see the note on the ultra line in indexPlayableWords before changing either side.
-  ultra:  { id: "ultra",  label: "Ultra",  seconds: 5,  dropdown: false, pool: "ultra", strict: false, noTitle: true,  examples: 3, hint: false, moreExamples: true, blurb: "5s · no suggestions · rarest words · not in the title" },
+  ultra:  { id: "ultra",  label: "Ultra",  seconds: 5,  dropdown: false, pool: "ultra", strict: false, noTitle: true,  examples: 3, hint: false, moreExamples: true },
   // Lyric-only: no title input (lyricOnly), longer clock. You answer by typing a lyric
   // line (a few words around the prompt word are enough — the matcher is fuzzy).
-  lyricist: { id: "lyricist", label: "Lyricist", seconds: 20, dropdown: false, pool: "normal", strict: false, noTitle: false, examples: 3, hint: false, lyricOnly: true, blurb: "20s · type a lyric line, not the title" },
+  lyricist: { id: "lyricist", label: "Lyricist", seconds: 20, dropdown: false, pool: "normal", strict: false, noTitle: false, examples: 3, hint: false, lyricOnly: true },
   // No-timer practice mode (seconds: 0 → startTimer takes the no-timer path). Normal's word
   // pool and suggestions, with two things neither Normal nor Easy has: no clock at all, and
   // the hint ladder, which lives here and nowhere else on the difficulty ladder.
-  relaxed: { id: "relaxed", label: "Relaxed", seconds: 0, dropdown: true, pool: "normal", strict: false, noTitle: false, examples: 3, hint: true,  blurb: "no timer · suggestions & hints · all words" },
+  relaxed: { id: "relaxed", label: "Relaxed", seconds: 0, dropdown: true, pool: "normal", strict: false, noTitle: false, examples: 3, hint: true },
 };
 /* How many additional proof rows each press on a result page reveals. The player can keep
    pressing until the already-scoped answer pool is exhausted. */
@@ -2638,14 +2637,16 @@ export const CTA_MARKS = {
 // at the joins instead: prideStripes lays a hairline darker seam along each one, where two
 // felt-tip strokes laid side by side overlap and the ink doubles. `bands` are equal widths
 // unless a flag gives each colour a weight.
+// `edge` marks a flag whose words cross into a dark stripe, so they are lettered as a die-cut
+// sticker (js/cta.js, and .cta-label--edge in styles.css).
 export const PRIDE_BUTTONS = [
-  { id: "pride-rainbow",   name: "Rainbow Pride", bands: ["#e40303", "#ff8c00", "#ffed00", "#008026", "#24408e", "#732982"] },
+  { id: "pride-rainbow",   name: "Rainbow Pride", bands: ["#e40303", "#ff8c00", "#ffed00", "#008026", "#24408e", "#732982"], edge: true },
   { id: "pride-trans",     name: "Transgender",   bands: ["#5bcefa", "#f5a9b8", "#ffffff", "#f5a9b8", "#5bcefa"] },
   { id: "pride-lesbian",   name: "Lesbian",       bands: ["#d52d00", "#ef7627", "#ff9a56", "#ffffff", "#d162a4", "#b55690", "#a30262"] },
   { id: "pride-gay-men",   name: "Gay men's",     bands: ["#078d70", "#26ceaa", "#98e8c1", "#ffffff", "#7bade2", "#5049cc", "#3d1a78"] },
   { id: "pride-bi",        name: "Bisexual",      bands: ["#d60270", "#9b4f96", "#0038a8"], weights: [2, 1, 2] },
   { id: "pride-pan",       name: "Pansexual",     bands: ["#ff218c", "#ffd800", "#21b1ff"] },
-  { id: "pride-nonbinary", name: "Nonbinary",     bands: ["#fcf434", "#ffffff", "#9c59d1", "#2c2c2c"] },
+  { id: "pride-nonbinary", name: "Nonbinary",     bands: ["#fcf434", "#ffffff", "#9c59d1", "#2c2c2c"], edge: true },
   { id: "pride-asexual",   name: "Asexual",       bands: ["#000000", "#a3a3a3", "#ffffff", "#800080"] },
 ];
 export const PRIDE_BUTTON_BY_ID = Object.fromEntries(PRIDE_BUTTONS.map((f) => [f.id, f]));
@@ -2852,7 +2853,8 @@ export const FINALE_ERAS = ["gold", "midnight", "reputation"];           // roun
    best line (about thirty-five characters). `day` names the date for screen readers. A
    songday may also carry `headline` (a line to show instead of the song title) and
    `icon`/`mark` (the day tape's mark, and the outline the desk calendar draws round the date,
-   other than the era heart).
+   other than the era heart), `ink` (a colour of the day's own in place of the album's) and
+   `inkNight` (what the note's name is mixed from on the dark page).
    ⚠ Verify every date before editing — fans catch a wrong one instantly. */
 // The Christmas tree for 25 December, in the same 32x32 box as the heart, the shaker and the
 // crown, centred on (16, 16). Three tiers cut to different depths with the tips at different
@@ -2864,6 +2866,10 @@ export const SWIFTMAS_GREEN = "#3f6b4a";
 export const TREE_D = "M16.4 3.4 L11 11.2 L13.6 10.9 L8.6 18.2 L11.8 17.8 L6.2 25 Q16.2 26.9 26.2 24.7 L20.8 17.6 L23.7 18 L19 10.7 L21.6 11.1 Z";
 export const TREE_TRUNK_D = "M14.3 25.6 L14.4 29.2 Q16.1 29.7 17.9 29.1 L17.7 25.6 Z";
 export const TREE_TRUNK = "#6b5136";
+// New Year's Eve's ink, on the note, the tape, and the calendar. A shade deeper than Midnights' blue,
+// which is an album's and has its own days. Gold was tried first and read as mustard on the cream.
+export const MIDNIGHT_INK = "#2b3a6e";
+export const MIDNIGHT_INK_NIGHT = "#677fdf";   // on the dark page, where the note mixes it halfway to the cream ink and the day's own came out grey
 
 export const TS_MILESTONES = [
   { md: "12-13", year: 1989, kind: "birthday", title: "Taylor Swift",                  album: null },
@@ -2908,9 +2914,15 @@ export const TS_MILESTONES = [
   // row that belongs to no era: `album: null` with its own `ink`, because a Christmas tree is green
   // and an era colour on it read as a mistake. `icon`/`mark` swap the heart for the tree.
   { md: "12-24", kind: "songday", title: "Merry Swiftmas Eve", album: "evermore", ink: SWIFTMAS_GREEN, day: "Merry Swiftmas Eve",
-    line: "home for the holidays, 'tis the damn season", icon: "car", mark: "car", caption: "swiftmas eve" },
+    line: "home for the holidays, 'tis the damn season", icon: "car", mark: "car", caption: "swiftmas eve",
+    calKey: "Swiftmas Eve" },   // its whole name put December's small print on a fourth line, and squeezed the rows above it
   { md: "12-25", kind: "songday", title: "Merry Swiftmas", album: null, ink: SWIFTMAS_GREEN, day: "Merry Swiftmas",
     line: "she grew up on a Christmas tree farm", icon: "tree", mark: "tree", caption: "merry swiftmas" },
+  // Nor does New Year's Eve have a song, only the night itself: she sang Welcome to New York and
+  // Shake It Off in Times Square on 31 December 2014. Its mark is a toast, and its ink is the sky at
+  // midnight rather than an era's colour or a gold, which is the champagne's.
+  { md: "12-31", kind: "songday", title: "New Year's Eve", album: null, ink: MIDNIGHT_INK, inkNight: MIDNIGHT_INK_NIGHT, day: "New Year's Eve",
+    line: "she sang 2014 out in Times Square", icon: "toast", mark: "toast", caption: "new year's eve" },
 ];
 
 // The salt shaker silhouette for the August 1st mark, in the same 32x32 box as the milestone

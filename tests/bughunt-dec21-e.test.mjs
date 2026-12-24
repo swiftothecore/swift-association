@@ -112,17 +112,20 @@ test('settings changed in another tab are taken on, not written back over by the
 });
 
 test('the front page ticket is redrawn when the Daily is played in another tab', () => {
-  let hear = null, drawn = 0, board = 0, onStart = true;
+  let hear = null, drawn = 0, board = 0, cards = 0, onStart = true;
   const body = between('  window.addEventListener("storage", (e) => {\n    if (!screens.start', '  // One press shuts one thing.');
-  new Function('window', 'screens', 'DAILY_KEY', 'RECORDS_KEY', 'DAILY_OWNER_KEY', 'renderDailyButtonState', 'refreshStartBoard', body)(
+  new Function('window', 'screens', 'DAILY_KEY', 'RECORDS_KEY', 'DAILY_OWNER_KEY', 'METRICS_KEY', 'BONUS_KEY', 'TRACKS_KEY', 'renderDailyButtonState', 'refreshStartBoard', 'updateCardLines', body)(
     { addEventListener: (_, fn) => { hear = fn; } }, { start: { classList: { contains: () => onStart } } },
-    'app.daily', 'app.records', 'app.dailyOwner', () => { drawn++; }, () => { board++; });
+    'app.daily', 'app.records', 'app.dailyOwner', 'app.metrics', 'app.bonus', 'app.tracks', () => { drawn++; }, () => { board++; }, () => { cards++; });
   hear({ key: 'app.dailyOwner' });   // the other tab's heartbeat, every few seconds
   hear({ key: 'app.settings' });
   assert.equal(drawn, 0);
   hear({ key: 'app.daily.2026-12-21' });
   hear({ key: 'app.records.hard' });
-  assert.deepEqual([drawn, board], [2, 2]);
+  assert.deepEqual([drawn, board, cards], [2, 2, 2]);
+  hear({ key: 'app.metrics' });   // pages played there count on the Stats card here
+  assert.equal(cards, 3);
+  drawn = 2;
   onStart = false;
   hear({ key: 'app.daily.2026-12-21' });
   assert.equal(drawn, 2);
@@ -147,7 +150,7 @@ test('asking for a hint leaves the phone keyboard shut for a player who turned i
 
 test("a guest's record in the first hint can be read on the night desk", () => {
   const chip = (bead, highContrast = false) => {
-    const env = { settings: { highContrast }, albumColor: () => null, paperTextInk, getComputedStyle: () => ({ getPropertyValue: () => ` ${bead}` }), document: {} };
+    const env = { highContrastOn: () => highContrast, albumColor: () => null, paperTextInk, getComputedStyle: () => ({ getPropertyValue: () => ` ${bead}` }), document: {} };
     return lift(APP, 'albumChipStyle', env).albumChipStyle('Dangerously in Love');
   };
   assert.match(chip('#e8b259'), /^--chip:#e8b259;--chip-ink:#2b2722$/, 'the night bead is pale, so dark lettering');

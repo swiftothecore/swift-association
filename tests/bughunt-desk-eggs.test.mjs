@@ -58,6 +58,17 @@ test("a page turn leaves the whale on the page rather than copying a second tail
   assert.equal(flip.querySelector(".word").scrollTop, 3);
 });
 
+test("the first paint wears the same release-day ink the game does", async () => {
+  const { TS_MILESTONES, MAST_INKS } = await import("../js/config.js");
+  const table = html.match(/var dayInk = (\{[^}]*\})\[md\]/);
+  assert.ok(table, "index.html's boot script has lost its table of release-day inks");
+  const real = {};
+  for (const m of TS_MILESTONES) {
+    if ((m.kind === "album" || m.kind === "tv") && MAST_INKS[m.album]) real[m.md] ??= MAST_INKS[m.album].slug;
+  }
+  assert.deepEqual({ ...vm.runInNewContext("(" + table[1] + ")") }, real);
+});
+
 test("the results page clears a perfect run's star shower along with the rest of its shimmer", () => {
   const card = makeNode(["card", "perfect"]).append(
     makeNode(["star-shower"]), makeNode(["perfect-glow"]), makeNode(["twinkle-layer"]), makeNode(["shine-sweep"]), makeNode(["podium"]),

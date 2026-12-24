@@ -22,6 +22,7 @@
 // already body attributes and the two have to compose.
 (function () {
   var mq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  var contrastMq = window.matchMedia ? window.matchMedia("(prefers-contrast: more)") : null;
   function apply() {
     try {
       var raw = localStorage.getItem("swiftSongAssociation.settings");
@@ -30,7 +31,9 @@
       var dark = t === "dark" || (t === "system" && mq && mq.matches);
       var root = document.documentElement;
       root.setAttribute("data-theme", dark ? "dark" : "light");
-      if (cfg.highContrast) root.setAttribute("data-contrast", "high");
+      // On, off, or the system's own answer. A notebook from before it had an auto holds true or false.
+      var hc = cfg.highContrast;
+      if (hc === "on" || hc === true || (hc !== "off" && contrastMq && contrastMq.matches)) root.setAttribute("data-contrast", "high");
       else root.removeAttribute("data-contrast");
       // The Mastery paper stock, light mode only, as applySettings does it in the game.
       if (cfg.masteryPaper && !dark) root.setAttribute("data-paper", cfg.masteryPaper);
@@ -59,6 +62,7 @@
   if (mq && mq.addEventListener) mq.addEventListener("change", apply);
   var motionMq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
   if (motionMq && motionMq.addEventListener) motionMq.addEventListener("change", apply);
+  if (contrastMq && contrastMq.addEventListener) contrastMq.addEventListener("change", apply);
   window.addEventListener("storage", function (e) {
     if (!e.key || e.key === "swiftSongAssociation.settings") apply();
   });

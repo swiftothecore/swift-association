@@ -1,6 +1,6 @@
 // Shared start-button contents and opt-in hover behaviour for the launchpad and Mastery pickers.
 // Decorative layers never own the label, take pointer input, or enter the accessible name.
-import { CTA_LABELS, CTA_MARKS } from "./config.js";
+import { CTA_LABELS, CTA_MARKS, PRIDE_BUTTON_BY_ID } from "./config.js";
 import { escapeHtml, mulberry32 as seededRandom } from "./util.js";
 import { anniversaryArt, anniversaryWords } from "./anniversarycta.js";
 
@@ -507,14 +507,13 @@ const snowDay = (() => {
   // The hill runs down behind the whole field: stopped at the field's mean line, it left a
   // sliver of sky showing wherever the field dipped below it.
   const hill = `M-5 61V${g2(sdHill(-5))}${sdCurve(xs.map((x) => [x, sdHill(x)]))}V61Z`;
-  const levels = [["", ""], ["", ""], ["", ""], ["", ""]];
-  let trunks = "";
-  for (const [x, h] of [[30, 30], [52, 22], [92, 34], [118, 20], [486, 26], [520, 36], [552, 24], [578, 31]]) {
+  // Each fir says where it stands, so one that the snowman or the cardinal is moved in front of can
+  // step out of the scene (giveWay in anniversarycta.js).
+  const firs = [[30, 30], [52, 22], [92, 34], [118, 20], [486, 26], [520, 36], [552, 24], [578, 31]].map(([x, h]) => {
     const { trunk, tiers } = snowFir(x, h, rand);
-    trunks += trunk;
-    tiers.forEach(([green, snow], k) => { levels[k][0] += green; levels[k][1] += snow; });
-  }
-  const firs = `<path d="${trunks}" class="cta-sd-wood"/>` + levels.map(([green, snow]) => green ? `<path d="${green}" class="cta-sd-pine"/><path d="${snow}" class="cta-sd-snow"/>` : "").join("");
+    return `<g data-lies="${g2(x - h * .3)} ${g2(x + h * .3)}"><path d="${trunk}" class="cta-sd-wood"/>` +
+      tiers.map(([green, snow]) => `<path d="${green}" class="cta-sd-pine"/><path d="${snow}" class="cta-sd-snow"/>`).join("") + "</g>";
+  }).join("");
 
   // The snowman stands in the left gutter, inside what a phone shows. Drawn at the origin and
   // moved over as one, all but the snow on the hat and the pompom sat on it: the snow grows from
@@ -613,7 +612,7 @@ const snowDay = (() => {
     `<path class="cta-sd-cap" style="transform-origin:411px 45.45px" d="M408.85 45.8C408.8 45.55 409.1 45.45 409.65 45.45L412.4 45.45C412.95 45.45 413.3 45.55 413.3 45.85C413.7 45.3 413.2 44.4 412.3 44.05C411.6 43.75 410.45 43.7 409.75 43.95C408.9 44.25 408.45 44.95 408.85 45.8Z"/>`;
   const scene = `<svg class="cta-sd-scene" viewBox="0 0 600 60" preserveAspectRatio="xMidYMid slice">` +
     `<path d="${hill}" class="cta-sd-hill"/>${firs}<path d="${edge}V61H-5Z" class="cta-sd-snow"/><path d="${edge}" class="cta-sd-edge"/>` +
-    `${snowman}${post}${bird}</svg>`;
+    `<g data-side="l" data-span="162 186" data-over="162 186" data-edge="-4" data-clear="165.5 182.5 24 58">${snowman}</g><g data-side="r" data-span="405.2 415.8" data-over="405.2 415.8" data-clear="404.5 416.5 35.5 61">${post}${bird}</g></svg>`;
   // The fall keeps the deal it shipped with, from a generator the first scene had already drawn
   // 51 numbers from, so redrawing the scene never moves a flake.
   const fall = seededRandom(1201);
@@ -685,6 +684,12 @@ const FINISH_ART = {
 // whole label cream while half of it still sat on gold, which is about 1.6:1.
 const goldStroke = (words) => `<i class="cta-stroke"><span class="cta-stroke-copy"><span class="cta-copy-label">${words}</span><i class="cta-stroke-line"></i></span></i>`;
 
+// The white edge of a die-cut sticker, 3px round every letter: the letters again in white, once for
+// each of 48 steps round the circle, and a closer ring that fills the counters. A CSS text stroke
+// throws spikes off the w and the n, and at 24 steps the edge shows nicks.
+const ring = (r, n) => Array.from({ length: n }, (_, i) => `${(r * Math.cos(i / n * 2 * Math.PI)).toFixed(2)}px ${(r * Math.sin(i / n * 2 * Math.PI)).toFixed(2)}px #fff`);
+const STICKER_EDGE = [...ring(3, 48), ...ring(1.5, 12)].join(",");
+
 // `say` replaces "Start writing" on a button that is the same object saying something else
 // (the welcome's "Start me in Relaxed"): it keeps the default pencil and stroke.
 export function ctaContentHTML(labelId = "", finish = "", dateKey = "", say = "") {
@@ -695,7 +700,11 @@ export function ctaContentHTML(labelId = "", finish = "", dateKey = "", say = ""
   const plain = lyric || say || "Start writing";
   // No chosen words means the default, which wears the drawn pencil (the one mark that wiggles).
   const markId = opt ? opt.mark : "pencil";
-  const mark = markId ? `<span class="cta-mark${opt ? "" : " cta-mark--pencil"}" aria-hidden="true">${CTA_MARKS[markId] || ""}</span>` : "";
+  // Two of the flags letter the words as a die-cut sticker, white all the way round. The words are
+  // edged by STICKER_EDGE; the mark is a drawing, so it lies on a second copy of itself in one thick
+  // white line.
+  const edge = !!PRIDE_BUTTON_BY_ID[finish]?.edge, drawnMark = CTA_MARKS[markId] || "";
+  const mark = markId ? `<span class="cta-mark${opt ? "" : " cta-mark--pencil"}" aria-hidden="true">${edge ? `<span class="cta-mark-edge">${drawnMark}</span>` : ""}${drawnMark}</span>` : "";
   const words = `${mark}${escapeHtml(opt ? opt.text : plain)}`;
   // An album-anniversary finish (js/anniversarycta.js) brings its own art, and two of them need
   // more than the clipped layer: Red's fringe and Lover's butterflies hang past the button's
@@ -712,7 +721,7 @@ export function ctaContentHTML(labelId = "", finish = "", dateKey = "", say = ""
   const key = finish.startsWith("pride-") ? "pride" : finish;
   const drawn = FINISH_ART[key];
   const art = typeof drawn === "function" ? drawn() : drawn ?? goldStroke(words);
-  return `<span class="cta-fx" aria-hidden="true">${art}</span><span class="cta-label">${words}</span>`;
+  return `<span class="cta-fx" aria-hidden="true">${art}</span><span class="cta-label${edge ? " cta-label--edge" : ""}"${edge ? ` style="text-shadow:${STICKER_EDGE}"` : ""}>${words}</span>`;
 }
 
 

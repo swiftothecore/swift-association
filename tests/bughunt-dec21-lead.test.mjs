@@ -24,5 +24,5 @@ test('the best line on the results page is the run just folded, not a second rea
   renderBestLine(el, 'easy', { rec: { score: 8, date: '2026-12-19' } });
   assert.match(el.innerHTML, />8</);
   renderBestLine(el, 'easy');
-  assert.match(el.innerHTML, /no runs yet/);
+  assert.match(el.innerHTML, /no games yet/);
 });

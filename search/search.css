@@ -232,7 +232,7 @@ body::before {
 .sx-tagline {
   margin: 10px 0 0; font-family: var(--type);
   font-size: calc(12px + var(--text-size-adjust)); letter-spacing: 1px;
-  color: #7a5c38;  /* warm desk-brown, matching the game's tagline */
+  color: #5b4224;  /* warm desk-brown, matching the game's tagline */
 }
 @media (max-width: 560px) {
   .sx-back { position: static; display: inline-block; margin-bottom: 10px; }
@@ -772,8 +772,8 @@ body::before {
    Copied verbatim from body[data-paper] in styles.css, keyed on <html> for the same reason
    as data-theme. The boot script in search/index.html sets data-paper only in light mode,
    exactly as the game drops the stock at night, so none of these ever meets the dark
-   palette. --margin-line is the searcher's own token (the rule actually drawn down the
-   page) and sits 0.07 under each stock's --margin, the same gap the default cream keeps.
+   palette. --margin-line (the rule actually drawn down the page) is the token the game
+   draws its own with, and sits 0.07 under each stock's --margin, the same gap the default cream keeps.
    Defined BEFORE the high-contrast block so high contrast still wins, as it does in the game. */
 :root[data-paper="manila"]    { --paper:#e8d9b8; --paper-edge:#e0cfa8; --rule:rgba(74,54,30,0.10);  --margin:rgba(160,62,46,0.45); --margin-line:rgba(160,62,46,0.38); }
 :root[data-paper="parchment"] { --paper:#f1e4c9; --paper-edge:#e9dab9; --rule:rgba(92,70,40,0.11);  --margin:rgba(158,58,46,0.42); --margin-line:rgba(158,58,46,0.35); }

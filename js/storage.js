@@ -1924,6 +1924,9 @@ export function loadSettings() {
         // The daisy and the bow were redrawn as the mirrorball and the champagne coupe.
         if (o.masteryTrinket === "daisy") o.masteryTrinket = "mirrorball";
         if (o.masteryTrinket === "bow") o.masteryTrinket = "coupe";
+        // High contrast was a switch that never asked the system. On stays on, and off was only ever
+        // its starting place, so it goes to auto.
+        if (typeof o.highContrast === "boolean") o.highContrast = o.highContrast ? "on" : "auto";
         // The writing pens left Mastery (the pen on the line follows the page's songs now).
         delete o.masteryPen;
         return { ...DEFAULT_SETTINGS, ...o };

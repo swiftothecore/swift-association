@@ -20,7 +20,7 @@ test("resetting preferences preserves identity and learned onboarding while rest
   };
   const context = vm.createContext({
     DEFAULT_SETTINGS, settings: { ...DEFAULT_SETTINGS, ...identity, theme: "dark", countdownSecs: 8 },
-    settingsOverRun: () => false, saveSettings() {}, applySettings() {}, refreshStartBoard() {}, renderSettingsBody() {}, refreshDateSurfaces() {},
+    settingsOverRun: () => false, saveSettings() {}, applySettings() {}, refreshStartBoard() {}, updateCardLines() {}, updateBlurb() {}, renderSettingsBody() {}, refreshDateSurfaces() {},
     // The reset redraws whichever of these pages is open under the modal; none is here.
     screens: new Proxy({}, { get: () => ({ classList: { contains: () => false } }) }),
   });

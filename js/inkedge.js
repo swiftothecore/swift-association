@@ -148,6 +148,12 @@ function settle(el) {
   }
 }
 
+/* A block and everything in it, now rather than on the next frame, for a caller about to measure it. */
+export function settleInkEdges(el) {
+  settle(el);
+  if (el.firstElementChild) for (const child of el.querySelectorAll(":not(svg *)")) settle(child);
+}
+
 /* Watches the document for the life of the page. Mutations are gathered and settled once per
    frame, and only what a mutation touched is measured: an added subtree in full, and for a node
    whose children changed, just the block it belongs to, since only its first letter can have
@@ -163,8 +169,7 @@ export function watchInkEdges(root = document.body) {
     frame = 0;
     for (const el of deep) {
       if (!el.isConnected) continue;
-      settle(el);
-      if (el.firstElementChild) for (const child of el.querySelectorAll(":not(svg *)")) settle(child);
+      settleInkEdges(el);
     }
     for (const el of shallow) {
       const block = el.isConnected && blockOf(el);

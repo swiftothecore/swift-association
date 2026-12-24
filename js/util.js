@@ -527,7 +527,7 @@ export function anniversaryNote(dateKey, milestones) {
   if (songday) {
     const headline = songday.headline || songday.title;
     return {
-      icon: songday.icon || "heart", album: songday.album, ink: songday.ink, songday: true,
+      icon: songday.icon || "heart", album: songday.album, ink: songday.ink, inkNight: songday.inkNight, songday: true,
       headline,
       line: songday.line || "",
       caption: songday.caption,
@@ -543,19 +543,17 @@ export function anniversaryNote(dateKey, milestones) {
   const caption = yearsTodayPhrase(year - primary.year);
 
   if (albums.length > 1) {
-    // "turned 12, and its Taylor's Version 3": the original's age, then the re-record's.
-    const line = albums.map((m, i) => {
-      const ago = year - m.year;
-      if (i === 0) return ago <= 0 ? "out today" : `turned ${ago}`;
-      const age = ago <= 0 ? "out today" : String(ago);
-      return m.kind === "tv" ? `its Taylor's Version ${age}` : age;
-    }).join(", and ");
+    // "13 today, Taylor's Version is 4": the original's age, then the re-record's, each with its
+    // own verb. Without one, "Taylor's Version 4" read as the fourth version. Any longer than this
+    // and the note loses the line beside a Relaxed best, so the full sentence is the spoken one.
+    const [first, again] = albums.map((m) => year - m.year);
+    const line = `${first} today, Taylor's Version is ${again || "out today"}`;
     return {
       icon: "heart", album: primary.album,
       headline: primary.title,
       line,
       caption,
-      aria: `On this day: ${primary.title} ${line}.`,
+      aria: `On this day: ${primary.title} turned ${first}, and its Taylor's Version ${again ? `turned ${again}` : "is out today"}.`,
     };
   }
 
@@ -619,10 +617,11 @@ export function guestDayNote(dateKey, guestDays) {
     icon: "crown", album: null, guest: g.guest, soon: !!g.soon,
     headline,
     // The margin note's second line has room for one fact and the Long Live line, and the fact
-    // is the year: a person from the year they were born, an arrival from its first night.
+    // is the year: a person was born in it, and an arrival says what it did, which is the front of
+    // its `arrived` phrase ("opened on Broadway" gives "opened in 2003").
     // Nothing on it implies the player could go and play an announced name this afternoon,
     // and the hollow crown already marks one; the aria says "coming" outright.
-    line: `${g.arrived ? "since" : "born in"} ${g.year}, we all got crowns`,
+    line: `${(g.arrived || "born").split(" on ")[0]} in ${g.year}, we all got crowns`,
     caption: g.caption || `happy birthday, ${first}`,
     aria: `${headline}. ${opening}${g.soon ? " Coming to the guest shelf." : ""}`,
   };
