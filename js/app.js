@@ -20279,9 +20279,7 @@ function installCorpus(grouped, words, opts = {}) {
   // irregular aliases, never letting one shadow a genuine title.
   titleIndex = new Map();
   lyricVocab = new Set();
-  lyricApostrophes = new Map();
-  const spelledPlain = new Set();      // the same flattened token, seen somewhere WITHOUT one
-  const flatOf = new Map();            // token -> its flattened spelling: the same few thousand words, over and over
+  lyricApostrophes = apostropheSpellings(allSongs);
   const families = versionFamilies(allSongs);
   for (const s of allSongs) {
     s._norm = normalizeTitle(s.title);
@@ -20310,18 +20308,6 @@ function installCorpus(grouped, words, opts = {}) {
     for (const t of s._normLyrics.split(" ")) lyricVocab.add(t);
     // The replaced words are words she sang too, or "mattress" reads as a garbled "matches".
     if (s._former) for (const t of s._former._normLyrics.split(" ")) lyricVocab.add(t);
-    // Walk the RAW lyrics for the apostrophe index: _normLyrics has already lost the thing
-    // it is built to remember. Quote marks around a word are stripped first, since a lyric
-    // sheet's 'quoted' word is not a contraction.
-    for (const raw of s.lyrics.toLowerCase().split(/[^\p{L}\p{N}'’]+/u)) {
-      const bare = raw.replace(/^['’]+|['’]+$/g, "");
-      if (!bare) continue;
-      let flat = flatOf.get(bare);
-      if (flat === undefined) flatOf.set(bare, flat = normalizeLyric(bare));
-      if (!flat) continue;
-      if (/['’]/.test(bare)) { if (!lyricApostrophes.has(flat)) lyricApostrophes.set(flat, bare); }
-      else spelledPlain.add(flat);
-    }
     titleIndex.set(s._norm, s);
     // A catalogue may retain an official display title while accepting its common
     // short form. Keep aliases with the song so guest catalogues remain self-contained.
@@ -20336,10 +20322,6 @@ function installCorpus(grouped, words, opts = {}) {
       s._aliasNorms.push(key);
     }
   }
-  // A token the catalogue also sings WITHOUT an apostrophe — "angels" beside "angel's" — says
-  // nothing once the apostrophe is gone, so it is dropped rather than guessed at. What is left
-  // is only the tokens whose flattened spelling can have come from one place.
-  for (const flat of spelledPlain) lyricApostrophes.delete(flat);
   const aliasTable = opts.aliases === true ? TITLE_ALIASES : (opts.aliases || {});
   for (const [canonical, aliases] of Object.entries(aliasTable)) {
     const song = allSongs.find((s) => s.title === canonical);
@@ -20415,6 +20397,38 @@ function installCorpus(grouped, words, opts = {}) {
   // One walk of the catalogue per word feeds both (see indexPlayableWords).
   indexPlayableWords(opts.buckets);
   return snapshotCorpus();
+}
+
+// The apostrophe index (see lyricApostrophes), read through its iterator and built the first time
+// somebody does. Going over every word of the catalogue was the longest single job of a phone's boot, and
+// nothing asks until a lyric is typed; init builds hers once the notebook is open and idle. It holds its
+// own songs, so a corpus swapped out and back keeps the right one, built or not.
+function apostropheSpellings(songs) {
+  let made = null;
+  const make = () => {
+    const spellings = new Map();
+    const spelledPlain = new Set();      // the same flattened token, seen somewhere WITHOUT one
+    const flatOf = new Map();            // token -> its flattened spelling: the same few thousand words, over and over
+    for (const s of songs) {
+      // Walk the RAW lyrics: _normLyrics has already lost the thing this is built to remember. Quote
+      // marks around a word are stripped first, since a lyric sheet's 'quoted' word is not a contraction.
+      for (const raw of s.lyrics.toLowerCase().split(/[^\p{L}\p{N}'’]+/u)) {
+        const bare = raw.replace(/^['’]+|['’]+$/g, "");
+        if (!bare) continue;
+        let flat = flatOf.get(bare);
+        if (flat === undefined) flatOf.set(bare, flat = normalizeLyric(bare));
+        if (!flat) continue;
+        if (/['’]/.test(bare)) { if (!spellings.has(flat)) spellings.set(flat, bare); }
+        else spelledPlain.add(flat);
+      }
+    }
+    // A token the catalogue also sings WITHOUT an apostrophe ("angels" beside "angel's") says
+    // nothing once the apostrophe is gone, so it is dropped rather than guessed at. What is left
+    // is only the tokens whose flattened spelling can have come from one place.
+    for (const flat of spelledPlain) spellings.delete(flat);
+    return spellings;
+  };
+  return { [Symbol.iterator]: () => (made ??= make())[Symbol.iterator]() };
 }
 
 // The song as it was sung before she changed a line of it ("formerly" in songs.json), or null.
@@ -46265,6 +46279,8 @@ async function init() {
 
   try {
     await loadData();
+    const spellings = taylorCorpus.lyricApostrophes;
+    setTimeout(() => (window.requestIdleCallback || setTimeout)(() => spellings[Symbol.iterator]()), 2500);
     // Read (and consume) ?intro= before anything can greet the player, so the flag applies on
     // the very boot that arms it and the param never survives into a shared URL.
     introArmed = introSuppressed();

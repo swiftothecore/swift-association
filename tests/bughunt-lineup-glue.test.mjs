@@ -99,7 +99,7 @@ test("the blend takes Taylor's title aliases with her songs, so a name every oth
   // And installCorpus files a table it is handed under the song, the way it files hers on Taylor's.
   const corpus = { ...config, ...util, songsContainingWord: () => [{}], indexPlayableWords: () => {},
     snapshotCorpus: () => ({}), baseTitleOf: (t) => t };
-  lift(APP, ['installCorpus'], corpus);
+  lift(APP, ['installCorpus', 'apostropheSpellings'], corpus);
   corpus.installCorpus([{ album: 'evermore', artist: config.HOME_ARTIST, songs: [song('exile')] }], ['stars'],
     { aliases: { exile: ['exile bon iver'] } });
   assert.equal(corpus.titleIndex.get(util.normalizeTitle('exile bon iver'))?.title, 'exile');
