@@ -149,13 +149,13 @@ test('asking for a hint leaves the phone keyboard shut for a player who turned i
 });
 
 test("a guest's record in the first hint can be read on the night desk", () => {
-  const chip = (bead, highContrast = false) => {
-    const env = { highContrastOn: () => highContrast, albumColor: () => null, paperTextInk, getComputedStyle: () => ({ getPropertyValue: () => ` ${bead}` }), document: {} };
+  const chip = (bead) => {
+    const env = { albumColor: () => null, paperTextInk, getComputedStyle: () => ({ getPropertyValue: () => ` ${bead}` }), document: {} };
     return lift(APP, 'albumChipStyle', env).albumChipStyle('Dangerously in Love');
   };
-  assert.match(chip('#e8b259'), /^--chip:#e8b259;--chip-ink:#2b2722$/, 'the night bead is pale, so dark lettering');
-  assert.match(chip('#b0701a'), /--chip-ink:#fffdf6$/, 'the day bead still takes the cream');
-  assert.match(chip('#b39a7c', true), /--chip-ink:#2b2722$/, 'High contrast lets go of the cream sooner');
+  assert.match(chip('#e8b259'), /^--chip:#e8b259;--chip-ink:#17130f$/, 'the night bead is pale, so dark lettering');
+  assert.match(chip('#b0701a'), /--chip-ink:#17130f$/, 'cream stops at 4:1 on the day bead');
+  assert.match(chip('#7a55b0'), /--chip-ink:#fffdf6$/, 'a deep bead still takes the cream');
 });
 
 /* ---------- The Daily's pass ---------- */

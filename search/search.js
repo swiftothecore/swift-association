@@ -788,7 +788,7 @@ function songTitleInk(color, paper, ink) {
   const mix = (a, b, share) => "#" + rgb(a)
     .map((v, i) => Math.round(v * share + rgb(b)[i] * (1 - share)).toString(16).padStart(2, "0")).join("");
   const album = /^#[0-9a-f]{6}$/i.test(color) ? color : "#999999";
-  return paperTextInk(mix(album, ink, 0.8), mix(album, paper, 0.08), ink, 2.7);   // on .sx-album-body's tint
+  return paperTextInk(mix(album, ink, 0.8), mix(album, paper, 0.08), ink, 4.6);   // on .sx-album-body's tint
 }
 
 function render(terms, groups) {

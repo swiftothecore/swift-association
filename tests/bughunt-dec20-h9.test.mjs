@@ -97,7 +97,7 @@ test("the searcher's song titles read on every album's tint, in both palettes an
     for (const [album, color] of Object.entries(palette)) {
       for (const [paper, ink] of [['#f5efe1', '#2b2722'], ['#2a241b', '#ece5d6']]) {
         const title = songTitleInk(color, paper, ink);
-        assert.ok(ratio(title, mix(color, paper, 0.08)) >= 2.7, `${album} ${color} on ${paper}: ${title}`);
+        assert.ok(ratio(title, mix(color, paper, 0.08)) >= 4.5, `${album} ${color} on ${paper}: ${title}`);
       }
     }
   }
@@ -112,7 +112,7 @@ test("a hint's album chip never prints cream on a stock too pale to hold it", ()
     });
     for (const [album, color] of Object.entries(palette)) {
       const ink = /--chip-ink:(#[0-9a-f]{6})/.exec(albumChipStyle(album))[1];
-      assert.ok(ratio(ink, color) >= 2.3, `${album}: ${ink} on ${color}`);
+      assert.ok(ratio(ink, color) >= 4.5, `${album}: ${ink} on ${color}`);
     }
     // A guest's record is on nobody's palette and wears the run's bead (its night lettering is tested in dec21-e).
     assert.match(albumChipStyle('a guest record'), /^--chip:#7a55b0;/);

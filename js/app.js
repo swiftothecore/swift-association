@@ -590,10 +590,9 @@ function albumChipStyle(name) {
   // A guest's record has no colour in her palette and wears the run's own bead, which the night desk
   // lightens past what cream lettering can be read on.
   const color = albumColor(name) || getComputedStyle(document.body).getPropertyValue("--bead").trim();
-  const cream = "#fffdf6", ink = "#2b2722";
-  // High contrast holds the lettering to the small-text line and lets go of the cream sooner.
-  const least = highContrastOn() ? 4.5 : 2.3;
-  return `--chip:${color};--chip-ink:${paperTextInk(cream, color, ink, least) === cream ? cream : ink}`;
+  const cream = "#fffdf6", ink = "#17130f";   // a shade under the page ink, which stops at 4:1 on Lover pink
+  // Cream only where it clears the small-text line; a mid-toned chip is lettered in ink.
+  return `--chip:${color};--chip-ink:${paperTextInk(cream, color, ink, 4.5) === cream ? cream : ink}`;
 }
 
 // Push the settings that are realised via CSS onto <body> data-attributes, and
@@ -7142,7 +7141,7 @@ function longDayLabel(key) {
 
    The print on a mode's name here, and written on the take sheet, is its MODE_COLORS pushed
    toward the pen so it reads on cream. */
-const RECORD_PRINT = Object.fromEntries(MODE_ORDER.map((m) => [m, mixHex(MODE_COLORS[m], "#2b2722", 0.32)]));
+const RECORD_PRINT = Object.fromEntries(MODE_ORDER.map((m) => [m, mixHex(MODE_COLORS[m], "#2b2722", 0.42)]));
 // A treble clef in one pen line, drawn for a staff 12 apart with its top line at y 0: the curl
 // round the G line, up over the top, back down the stem to the hook. The blot ends the hook.
 const LEAD_CLEF = "M1.6 38.8C-2.6 40.6-6.6 37.2-5 32.4C-3.2 27 6 26.6 8.6 33.4C11.2 41 4.4 48.6-3.4 47.2C-12 45.6-14.6 34.6-8.4 25.2C-3.4 17.6 7 11 8-1C8.6-9.6 4.6-17 1-13.2C-2.8-9.2-1.2 2 .4 12.6C2.4 26.4 5.4 43.6 5.8 55.6C6 63.6 1 67.6-4 64.6";

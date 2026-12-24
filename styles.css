@@ -71,7 +71,7 @@
     --paper-edge: #efe7d4;
     --desk: #c8bca6;
     --ink: #2b2722;            /* graphite body ink */
-    --ink-soft: #6f675a;       /* faded pencil */
+    --ink-soft: #665e51;       /* faded pencil: 5.6:1 on the bare page, so it still clears 4.5:1 on a tinted card */
     /* The page's ink as bare channels, for a rule or a frame drawn ON the page at some strength.
        Written as a literal it stays the day's brown-black, which at night is the paper. */
     --line-rgb: 43, 39, 34;
@@ -137,7 +137,7 @@
     --brand-gold: #a9791f;
 
     /* Era tokens (overridden per round by [data-era]) */
-    --ink-accent: #a9791f;
+    --ink-accent: #875e0c;  /* deeper than --brand-gold on purpose: the title is a logo, this one is read (5:1) */
     --highlighter: rgba(247, 201, 72, 0.55);
     --bead: #c8951f;
     --page-wash: rgba(212, 160, 23, 0.05);
@@ -158,15 +158,15 @@
      sitting on the page (quest charms, the daily stub and the like), so it still keeps to
      the rule it was written under: it may move a tile's HUE, never its VALUE, which is
      why midnight and reputation carry a pale wash and not their own near-black swatch. */
-  body[data-era="gold"]     { --ink-accent:#a9791f; --highlighter:rgba(247,201,72,0.55); --bead:#c8951f; --page-wash:rgba(212,160,23,0.05); }
+  body[data-era="gold"]     { --ink-accent:#875e0c; --highlighter:rgba(247,201,72,0.55); --bead:#c8951f; --page-wash:rgba(212,160,23,0.05); }
   body[data-era="lavender"] { --ink-accent:#6d5aa6; --highlighter:rgba(186,160,235,0.50); --bead:#8b73c9; --page-wash:rgba(139,115,201,0.05); }
   body[data-era="red"]      { --ink-accent:#9b2226; --highlighter:rgba(225,90,95,0.42);  --bead:#b23a3f; --page-wash:rgba(178,58,63,0.05); }
-  body[data-era="denim"]    { --ink-accent:#3f6fa3; --highlighter:rgba(120,170,220,0.45); --bead:#5b87b8; --page-wash:rgba(91,135,184,0.05); }
+  body[data-era="denim"]    { --ink-accent:#366295; --highlighter:rgba(120,170,220,0.45); --bead:#5b87b8; --page-wash:rgba(91,135,184,0.05); }
   body[data-era="graphite"] { --ink-accent:#4a4a4a; --highlighter:rgba(130,130,130,0.40); --bead:#6b6b6b; --page-wash:rgba(90,90,90,0.05); }
   body[data-era="midnight"] { --ink-accent:#2b3a67; --highlighter:rgba(90,110,180,0.42); --bead:#3d4f86; --page-wash:rgba(150,165,210,0.06); }
   body[data-era="debut"]      { --ink-accent:#19726b; --highlighter:rgba(118,196,188,0.44); --bead:#2e9890; --page-wash:rgba(46,152,144,0.05); }
   body[data-era="reputation"] { --ink-accent:#2c2c2e; --highlighter:rgba(80,80,86,0.42);   --bead:#3a3a3e; --page-wash:rgba(170,172,180,0.07); }
-  body[data-era="lover"]      { --ink-accent:#b8487f; --highlighter:rgba(234,150,196,0.46); --bead:#d472a6; --page-wash:rgba(196,100,154,0.05); }
+  body[data-era="lover"]      { --ink-accent:#ad3f74; --highlighter:rgba(234,150,196,0.46); --bead:#d472a6; --page-wash:rgba(196,100,154,0.05); }
   body[data-era="evermore"]   { --ink-accent:#6b4a2e; --highlighter:rgba(160,120,80,0.42);  --bead:#8a6038; --page-wash:rgba(122,90,56,0.05); }
   /* Guest washes: one per guest shelf catalogue, worn for a whole guest run (GUESTS[].era).
      Kept OUT of ERAS so Taylor's shuffle can never deal one, and drawn from each pass's own
@@ -259,9 +259,19 @@
   /* ---- Paper stocks (Mastery reward, body[data-paper]) ----
      Retint the page surface only — the era accents above keep floating on top.
      The pencil goes with it: every stock is darker than the plain sheet, and the plain sheet's
-     --ink-soft fell to between 4.0:1 and 4.5:1 on them. This one reads 5.0:1 on manila, the darkest.
+     --ink-soft falls to about 4.6:1 on them and lower on a tint. This one reads 5.9:1 on manila, the
+     darkest. The red pen, the shelf's teal and the lighter era accents go a step deeper with it,
+     each measured at 4.7:1 or better there.
      Defined before the high-contrast block so high contrast cleanly overrides them. */
-  body:is([data-paper="manila"], [data-paper="parchment"], [data-paper="blush"], [data-paper="slate"], [data-paper="sage"]) { --ink-soft: #5f584c; }
+  body:is([data-paper="manila"], [data-paper="parchment"], [data-paper="blush"], [data-paper="slate"], [data-paper="sage"]) { --ink-soft: #564f43; --red-pen: #982925; --zine-teal: #29605b; --ink-accent: #735008; }
+  body[data-paper]:not([data-contrast="high"])[data-era="gold"]     { --ink-accent:#735008; }
+  body[data-paper]:not([data-contrast="high"])[data-era="lavender"] { --ink-accent:#5d4c95; }
+  body[data-paper]:not([data-contrast="high"])[data-era="denim"]    { --ink-accent:#325c88; }
+  body[data-paper]:not([data-contrast="high"])[data-era="debut"]    { --ink-accent:#13665f; }
+  body[data-paper]:not([data-contrast="high"])[data-era="lover"]    { --ink-accent:#8f3160; }
+  body[data-paper]:not([data-contrast="high"])[data-era="guest-wicked-soundtrack"] { --ink-accent:#1b6147; }
+  body[data-paper]:not([data-contrast="high"])[data-era="guest-harry-styles"]      { --ink-accent:#8d423c; }
+  body[data-paper]:not([data-contrast="high"])[data-era="guest-beyonce"]           { --ink-accent:#7f4c0c; }
   body[data-paper="manila"]    { --paper:#e8d9b8; --paper-edge:#e0cfa8; --rule:rgba(74,54,30,0.10);  --margin:rgba(160,62,46,0.45); --margin-line:rgba(160,62,46,0.38); }
   body[data-paper="parchment"] { --paper:#f1e4c9; --paper-edge:#e9dab9; --rule:rgba(92,70,40,0.11);  --margin:rgba(158,58,46,0.42); --margin-line:rgba(158,58,46,0.35); }
   body[data-paper="blush"]     { --paper:#f6e4e4; --paper-edge:#efd6d6; --rule:rgba(120,62,72,0.09);  --margin:rgba(184,70,92,0.45); --margin-line:rgba(184,70,92,0.38); }
@@ -279,13 +289,13 @@
     --paper-edge: #362e24;
     --desk: #12100c;
     --ink: #ece5d6;            /* warm paper-white */
-    --ink-soft: #9d947f;       /* faded pencil, lifted for a dark page */
+    --ink-soft: #b3aa94;       /* faded pencil, lifted for a dark page and for the lighter cards on it */
     --line-rgb: 236, 229, 214;
     --zine-teal: #6db3ad;
     --rule: rgba(236, 229, 214, 0.08);
     --margin: rgba(206, 86, 86, 0.5);  /* the red rule still reads as red */
     --margin-line: rgba(206, 86, 86, 0.42);
-    --red-pen: #df6b64;                /* brightened so editor's ink stays legible */
+    --red-pen: #e8847d;                /* brightened so editor's ink stays legible */
     --green-pen: #6fbf8b;              /* lifted the same way, so a tick reads on a dark sheet */
     --blue-pencil: #7090af;
     /* Lifted off the day hues rather than re-picked: same hue, enough lightness to clear the
@@ -1271,6 +1281,10 @@
      the page ten times a second, and an ordinary custom property there would restyle every
      element on the page each time. The pseudo-element asks for it by name instead. A browser
      without @property treats it as an ordinary variable, which is slower and looks the same. */
+  /* What is written near the sheet's edge has to read through that dimming (4.5:1 at its darkest),
+     so it is a deeper pencil than the rest of the page's small print. */
+  :root:not([data-theme="dark"]) body:not([data-contrast="high"]) #screen-game :is(.quit-btn:not(.armed, :hover), .hint, .bracelet-meta, .mode-label) { color: color-mix(in srgb, var(--ink-soft) 40%, var(--ink)); }
+  :root:not([data-theme="dark"]) body:not([data-contrast="high"]) #screen-game .song-input::placeholder { color: color-mix(in srgb, var(--ink-soft) 75%, var(--ink)); }
   @property --vignette { syntax: "<number>"; inherits: false; initial-value: 0; }
   .card::after {
     content: ""; position: absolute; inset: 0; border-radius: 3px;
@@ -1286,7 +1300,7 @@
   .margin-tally {
     position: absolute; left: 8px; top: 39%; z-index: 6;
     font-family: var(--hand); font-weight: 700; font-size: calc(42px + var(--text-size-adjust));
-    color: var(--margin); opacity: 0; transform: rotate(-9deg);
+    color: color-mix(in srgb, var(--red-pen) 78%, var(--ink)); opacity: 0; transform: rotate(-9deg);
     pointer-events: none;
   }
   .margin-tally.show { animation: tally 0.95s ease-out; }
@@ -2287,7 +2301,7 @@
     background-image:linear-gradient(168deg, #ffffff1c 0%, #ffffff00 46%, #0000002a 100%), var(--cta-art); }
   :root[data-theme="dark"] .play-cta[data-startbtn="anv-debut"] { --cta-fill:#2c5255; --treeline:#112a2b;
     --cta-art:linear-gradient(180deg, #43706f 0%, #2e5759 55%, #1f4042 100%); }
-  .play-cta[data-startbtn="anv-debut"] .cta-label { text-shadow:0 1px 1px #143032, 0 0 4px #1f4a4bcc; }
+  .play-cta[data-startbtn="anv-debut"] .cta-label { text-shadow:0 1px 1px #143032, 0 0 2px #143032, 0 0 4px #1f4a4b; }
   .play-cta[data-startbtn="anv-debut"] .cta-mark svg { filter:drop-shadow(0 1px .5px #143032) drop-shadow(0 0 1.5px #1f4a4bcc); }
   .anv-treeline { fill:var(--treeline); }
   .anv-mesh { inset:0; background:repeating-linear-gradient(0deg, #0000 0 2.4px, #ffffff17 2.4px 3px), repeating-linear-gradient(90deg, #0000 0 2.4px, #ffffff17 2.4px 3px); }
@@ -2305,7 +2319,7 @@
   :root[data-theme="dark"] .play-cta[data-startbtn="anv-fearless"] { --cta-fill:#5a4b2e; --cta-text:#fdf4de; --cta-hover-text:#fdf4de;
     --sqa1:#a38e61; --sqa2:#6c5a37; --sqb1:#e2bf66; --sqb2:#9a772b; --sq-edge:#4a3c22; --sq-lit:#c9b27c;
     background-image:linear-gradient(168deg, #ffffff18 0%, #ffffff00 46%, #0000002a 100%); }
-  :root[data-theme="dark"] .play-cta[data-startbtn="anv-fearless"] .cta-label { text-shadow:0 1px 2px #2a1f0bcc, 0 0 6px #2a1f0b88; }
+  :root[data-theme="dark"] .play-cta[data-startbtn="anv-fearless"] .cta-label { text-shadow:0 1px 1px #2a1f0b, 0 0 3px #2a1f0b, 0 0 7px #2a1f0bcc; }
   .anv-sq-a1 { stop-color:var(--sqa1); } .anv-sq-a2 { stop-color:var(--sqa2); }
   .anv-sq-b1 { stop-color:var(--sqb1); } .anv-sq-b2 { stop-color:var(--sqb2); } .anv-sq-lit { stop-color:var(--sq-lit); }
   .anv-sequins circle { stroke:var(--sq-edge); stroke-width:.4; }
@@ -2993,7 +3007,7 @@
   :root[data-theme="dark"] .play-cta[data-startbtn="anv-guest-harry-styles"] { --cta-fill:#a8344b; --cta-text:#fff1ea; --cta-hover-text:#fff1ea;
     --hs-f0:#9c2840; --hs-f1:#b2364d; --hs-f2:#c4606d; --hs-f3:#d39a91; --hs-r0:#cbc4a1; --hs-r1:#829f52; --hs-r2:#356629; --hs-r3:#1d401a; --hs-pit:#7d1a2e; --hs-ink:#1a0a07; --hs-pale:#e0c2b6;
     background-image:linear-gradient(168deg, #ffffff12 0%, #ffffff00 46%, #00000030 100%); }
-  .play-cta[data-startbtn="anv-guest-harry-styles"] .cta-label { text-shadow:0 1px 0 #8f1d33, 0 0 8px #9b1f3a99; }
+  .play-cta[data-startbtn="anv-guest-harry-styles"] .cta-label { text-shadow:0 1px 0 #8f1d33, 0 0 3px #8f1d33, 0 0 8px #9b1f3acc; }
   .hs-f0 { stop-color:var(--hs-f0); } .hs-f1 { stop-color:var(--hs-f1); } .hs-f2 { stop-color:var(--hs-f2); } .hs-f3 { stop-color:var(--hs-f3); }
   .hs-grain { fill:#fff; } .hs-grain-dk { fill:#7d0f25; }
   .hs-r0 { fill:var(--hs-r0); } .hs-r1 { fill:var(--hs-r1); } .hs-r2 { fill:var(--hs-r2); } .hs-r3 { fill:var(--hs-r3); }
@@ -3150,7 +3164,7 @@
   :root[data-theme="dark"] .play-cta[data-startbtn="anv-guest-beyonce"] { --cta-fill:#8a520f; --by-wall:#c6923a; --by-wall2:#7d4a08;
     background-image:linear-gradient(168deg, #ffffff10 0%, #ffffff00 46%, #00000036 100%); }
   :root[data-theme="dark"] .play-cta[data-startbtn="anv-guest-beyonce"] .cta-fx svg { filter:brightness(.82); }
-  .play-cta[data-startbtn="anv-guest-beyonce"] .cta-label { text-shadow:0 1px 2px #4a2600, 0 0 10px #5a2e0099; }
+  .play-cta[data-startbtn="anv-guest-beyonce"] .cta-label { text-shadow:0 1px 2px #4a2600, 0 0 3px #4a2600, 0 0 10px #5a2e00cc; }
   .by-walls { fill:none; stroke:var(--by-wall); stroke-width:1.15; } .by-walls2 { fill:none; stroke:var(--by-wall2); stroke-width:.4; opacity:.6; }
   .by-gloss { fill:none; stroke:#fffbe8; stroke-width:.55; stroke-linecap:round; opacity:.55; }
   .by-wing { fill:#ffffff; opacity:.7; stroke:#c9d4dc; stroke-width:.2; transform-box:fill-box; transform-origin:center; }
@@ -3431,7 +3445,7 @@
   .podium-dark {
     display: flex; align-items: center; gap: 5px;
     font-family: var(--type); font-weight: 700; font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 1.5px;
-    text-transform: uppercase; color: #7a4bb0; margin-bottom: 3px;
+    text-transform: uppercase; color: #6d3fa3; margin-bottom: 3px;
   }
   .podium-dark .chall-mark-svg { width: 11px; height: 11px; color: currentColor; }
   /* The challenge's wax, pressed beside the name on its results screen. Smaller than the
@@ -3945,6 +3959,15 @@
   .mode-tab.active[data-type="classic"]  { background: var(--tab-grain), linear-gradient(118deg, rgba(250,208,64,0.58) 10%, rgba(248,170,70,0.44) 100%); }
   .mode-tab.active[data-type="infinite"] { background: var(--tab-grain), linear-gradient(118deg, rgba(110,186,160,0.40) 5%, rgba(52,110,150,0.40) 100%); }
   .mode-tab.active[data-type="custom"]   { background: var(--tab-grain), linear-gradient(118deg, rgba(222,140,150,0.38) 5%, rgba(130,84,150,0.40) 100%); }
+  /* At night the gold washes come up under pale lettering, so they are laid on thinner there. */
+  :root[data-theme="dark"] :is(.mode-tabs, #difficultyRow, [data-flip-id="difficultyRow"]):has(.mode-tab.active[data-mode="medium"]) { --tab-grad: linear-gradient(180deg, rgba(240,185,50,0.34), rgba(247,201,72,0.21)); }
+  :root[data-theme="dark"] .mode-tab.active[data-type="classic"] { background: var(--tab-grain), linear-gradient(118deg, rgba(250,208,64,0.36) 10%, rgba(248,170,70,0.32) 100%); }
+  :root[data-theme="dark"] .mode-tab.active[data-type="all"] {
+    background: linear-gradient(100deg, rgba(103,150,190,0.34) 0%, rgba(133,173,96,0.32) 25%, rgba(247,201,72,0.31) 50%, rgba(202,92,74,0.34) 75%, rgba(122,98,182,0.34) 100%);
+  }
+  :root[data-theme="dark"] .mode-tab.active[data-variant="3lives"] {
+    background: linear-gradient(100deg, rgba(133,173,96,0.34) 0%, rgba(247,201,72,0.31) 50%, rgba(202,92,74,0.36) 100%);
+  }
   /* The two Infinite variants read as the stakes they set. "3 lives" wears a green→gold→coral
      wash — a health meter draining from safe to danger. "Sudden death" is the one tab inked
      in rather than washed: black at the top, oxblood through the body and a live ember line
@@ -4363,7 +4386,7 @@
   }
   .pol-lip-sub {
     font-family: var(--hand); font-weight: 500; font-size: calc(13px + var(--text-size-adjust)); line-height: 1.1;
-    color: #6b6355; max-width: 100%;
+    color: #5e5649; max-width: 100%;
   }
   .polaroid-keep .pol-tape {
     width: 58px; height: 17px; top: -9px;
@@ -4729,7 +4752,7 @@
   .mx-word { font-family: var(--hand); font-size: 24px; font-weight: 700; fill: #2b2722; }
   /* the count is information, so it is printed, not written */
   .mx-num { font-family: var(--type); font-size: 15px; font-weight: 700; letter-spacing: 0.3px; fill: #2b2722; }
-  .mx-of { font-weight: 400; fill: #675f50; }
+  .mx-of { font-weight: 400; fill: #5d5547; }
   .mx-win { fill: #2b2722; }
   .mx-pack { fill: #97714f; }
   .mx-hub { fill: var(--lab); stroke: var(--edge); stroke-width: 1; }
@@ -4834,7 +4857,7 @@
   /* Selection is said in navy because the unselected names are plain --ink; on the night page
      --ink is cream, so it lifts to the dark denim, the same hue arriving from the other side. */
   .mx-track.selected .mx-track-name { color: #1f3a52; }
-  :root[data-theme="dark"] .mx-track.selected .mx-track-name { color: #74abe1; }
+  :root[data-theme="dark"] .mx-track.selected .mx-track-name { color: #8fbfec; }
   .mx-track.is-locked .mx-track-name { color: var(--ink-soft); }
   .mx-track.is-locked .mx-track-no { color: color-mix(in srgb, var(--ink-soft) 82%, transparent); }
   .mx-track.is-locked .mx-track-mark { color: var(--ink-soft); }
@@ -4901,7 +4924,7 @@
   .chall-mark-svg { width: 20px; height: 20px; display: block; }
   /* the list's ringed ticks: gold beaten, violet dark side beaten too, and the open ring still to beat */
   .chall-mark-gold { color: #d8a32f; }
-  .chall-mark-dark { color: #7a4bb0; }
+  .chall-mark-dark { color: #6d3fa3; }
   .chall-mark-ring { color: #b6a98d; }
   :root[data-theme="dark"] .chall-mark-dark { color: #c49af0; }
   /* The token mark. Inline-block with a text-relative nudge so it sits on the line wherever a
@@ -4967,13 +4990,13 @@
   .chall-star-svg { width: 18px; height: 18px; display: block; }
   .chall-detail-stamp {
     font-family: var(--type); font-weight: 700; font-size: calc(11px + var(--text-size-adjust)); letter-spacing: 2px; text-transform: uppercase;
-    color: rgba(178,58,58,0.82); border: 2px double rgba(178,58,58,0.6); border-radius: 3px;
+    color: var(--red-pen); border: 2px double rgba(178,58,58,0.6); border-radius: 3px;
     padding: 2px 7px; transform: rotate(-4deg);
   }
   /* The results page's copy of this stamp had its night red; this one was left in the day's, 1.8:1. */
   :root[data-theme="dark"] .chall-detail-stamp { color: #e58a84; border-color: rgba(223,107,100,0.6); }
   /* each in the ink of the seal it names: violet for the dark side, the page's own black for won clean */
-  .chall-detail-stamp.is-dark { color: #7a4bb0; border-color: rgba(122,75,176,0.6); }
+  .chall-detail-stamp.is-dark { color: #6d3fa3; border-color: rgba(122,75,176,0.6); }
   .chall-detail-stamp.is-clean { color: var(--ink); border-color: color-mix(in srgb, var(--ink) 65%, transparent); }
   :root[data-theme="dark"] .chall-detail-stamp.is-dark { color: #c49af0; border-color: rgba(196,154,240,0.6); }
   :root[data-theme="dark"] .chall-detail-stamp.is-clean { color: var(--ink); border-color: color-mix(in srgb, var(--ink) 65%, transparent); }
@@ -4987,7 +5010,7 @@
   .chall-peek-toggle {
     display: inline-flex; align-items: center; gap: 6px;
     font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 0.5px;
-    color: #7a4bb0; background: transparent; border: none; padding: 2px 0; cursor: pointer;
+    color: #6d3fa3; background: transparent; border: none; padding: 2px 0; cursor: pointer;
     text-align: left; text-decoration: underline; text-decoration-style: dotted;
     text-decoration-color: rgba(122,75,176,0.45); text-underline-offset: 3px;
   }
@@ -5034,7 +5057,7 @@
   .chall-meta-in:has(> .chall-swap-l) { display: grid; }
   .chall-meta-n, .chall-need-standing > span { white-space: nowrap; }
   /* ...and while the ordinary rules show, the dark side's record sits under theirs in violet */
-  .chall-meta-dark { display: block; margin-top: 3px; color: #7a4bb0; }
+  .chall-meta-dark { display: block; margin-top: 3px; color: #6d3fa3; }
   :root[data-theme="dark"] .chall-meta-dark { color: #c49af0; }
   .chall-meta-in > .chall-swap-d { display: flex; align-items: center; gap: 7px; color: #8a7d99; }
   /* the head's two badges share a cell as well, which is what finally settles the 10px the
@@ -5206,7 +5229,7 @@
        the whole badge on the line — keeping it one atomic unit (so it never breaks the line the
        way loose inline text + a replaced SVG would) while sitting level with "…seconds each". */
     vertical-align: middle;
-    color: #7a4bb0; font-weight: 700; letter-spacing: 0.6px;
+    color: #6d3fa3; font-weight: 700; letter-spacing: 0.6px;
   }
   /* Nudge just the eclipse up a couple px off the flex centre — it reads better sitting a
      hair high against the cap-height of "dark side" than dead-centred on the line. */
@@ -5250,13 +5273,13 @@
   /* locked: the same object, unlinked — pencil-grey stock, padlock in place of the eclipse,
      and none of the ink. Deliberately flat so the unlocked state reads as an event. */
   .chall-dark.is-locked {
-    color: #6d6557; background-color: #cec7b7; background-image: none;
+    color: #585043; background-color: #cec7b7; background-image: none;
     border-color: #a79e8b; box-shadow: 3px 3px 0 rgba(43,39,34,0.14);
     cursor: pointer;   /* a tap writes the dark side's note (data-gloss) */
   }
   .chall-dark-lab.gloss-word::after { bottom: -6px; }
   .chall-dark.is-locked:hover, .chall-dark.is-locked:focus-visible {
-    background-color: #cec7b7; color: #6d6557; box-shadow: 3px 3px 0 rgba(43,39,34,0.14);
+    background-color: #cec7b7; color: #585043; box-shadow: 3px 3px 0 rgba(43,39,34,0.14);
   }
   .chall-dark.is-locked:active { transform: rotate(-0.6deg); }
   /* Locked at night. The point of this state is that it is FLAT and dead beside the inked one,
@@ -5267,7 +5290,7 @@
   :root[data-theme="dark"] .chall-dark.is-locked,
   :root[data-theme="dark"] .chall-dark.is-locked:hover,
   :root[data-theme="dark"] .chall-dark.is-locked:focus-visible {
-    color: #aaa28f; background-color: #423c31; border-color: #6b6353;
+    color: #bbb3a0; background-color: #423c31; border-color: #6b6353;
     box-shadow: 3px 3px 0 rgba(0,0,0,0.34);
   }
 
@@ -6836,7 +6859,7 @@
     content: ""; position: absolute; left: 0; right: 0; bottom: 0.19em; height: 1px;
     background: var(--scrap-rule, rgba(43,39,34,0.12));
   }
-  .bg-scrap-cut { display: flex; min-width: 0; overflow: hidden; color: var(--ink-soft); opacity: 0.42; }
+  .bg-scrap-cut { display: flex; min-width: 0; overflow: hidden; color: var(--ink-soft); opacity: 0.92; }
   .bg-scrap-cut.is-pre { justify-content: flex-end; }
   .bg-scrap-cut > span { flex: none; white-space: pre; }
   .bg-scrap-word {
@@ -6856,7 +6879,7 @@
      means everywhere on the shelf. The light gold sits straight after the shared rule, which
      names this same selector and would otherwise set it back to the era's. */
   .bg-scrap.is-best .bg-scrap-count { color: #8a6a17; }
-  :root[data-theme="dark"] .bg-scrap.is-best .bg-scrap-word { --hl: rgba(214, 165, 40, 0.5); }
+  :root[data-theme="dark"] .bg-scrap.is-best .bg-scrap-word { --hl: rgba(214, 165, 40, 0.36); }
   :root[data-theme="dark"] .bg-scrap.is-best .bg-scrap-count { color: #e0b54a; }
   /* The card the panel underneath is about, lifted a little off the page. Lift and a deeper
      shadow, no outline: an outline would be a UI selection box drawn round a piece of paper. */
@@ -6887,8 +6910,8 @@
      the same two hues pushed down rather than a second palette. Do not let the two drift apart —
      the whole page is one idea printed twice, on the collage and on the controls. */
   .bg-who-row {
-    --who-teal: #2f7f95;
-    --who-verm: #c9552a;
+    --who-teal: #1f6174;
+    --who-verm: #9c3b11;
     display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px;
     max-width: 430px; margin: 4px auto 8px;
   }
@@ -7407,8 +7430,8 @@
      taken; then it goes red pen and names what it adds to the clock. */
   .giveup-ticket {
     align-items: stretch; padding: 0;
-    font-size: calc(12px + var(--text-size-adjust)); font-weight: 700; letter-spacing: 1px; color: var(--red-pen);
-    background: color-mix(in srgb, var(--red-pen) 16%, var(--paper)); border: 2px solid currentColor; border-radius: 3px;
+    font-size: calc(12px + var(--text-size-adjust)); font-weight: 700; letter-spacing: 1px; color: color-mix(in srgb, var(--red-pen) 88%, var(--ink));
+    background: color-mix(in srgb, var(--red-pen) 12%, var(--paper)); border: 2px solid currentColor; border-radius: 3px;
     -webkit-mask: radial-gradient(circle 6px at 0 50%, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 6px at 100% 50%, #0000 97%, #000) right / 51% 100% no-repeat;
     mask: radial-gradient(circle 6px at 0 50%, #0000 97%, #000) left / 51% 100% no-repeat, radial-gradient(circle 6px at 100% 50%, #0000 97%, #000) right / 51% 100% no-repeat;
     transition: background 0.14s;
@@ -7562,7 +7585,7 @@
   /* The kicker mixes the game's tint DOWN towards ink to sit on cream; on the dark stock it has
      to come up instead. Same mix, other direction, so a game's own tint still identifies it. */
   :root[data-theme="dark"] .bg-back-kicker {
-    color: color-mix(in srgb, var(--bg-tint, #4a8c87) 48%, #ece5d6);
+    color: color-mix(in srgb, var(--bg-tint, #4a8c87) 34%, #ece5d6);
   }
   /* washi tape pinning the back cover to the page, tinted to the game (shared .nav-tape surface) */
   .bg-back::before {
@@ -7582,7 +7605,7 @@
   .bg-back-titles { flex: 1; min-width: 0; text-align: left; }
   .bg-back-kicker {
     font-family: var(--type); font-size: calc(8.5px + var(--text-size-adjust)); letter-spacing: 1.8px; text-transform: uppercase;
-    color: color-mix(in srgb, var(--bg-tint, #4a8c87) 70%, #2b2722);
+    color: color-mix(in srgb, var(--bg-tint, #4a8c87) 54%, #2b2722);
   }
   .bg-back-name {
     font-family: var(--hand); font-weight: 700; font-size: calc(26px + var(--text-size-adjust)); line-height: 1.05;
@@ -7593,7 +7616,7 @@
      is, but it is the only thing about a run a total out of sixty cannot say. */
   .bg-back-chain {
     font-family: var(--type); font-size: calc(9px + var(--text-size-adjust)); letter-spacing: 1.4px; text-transform: uppercase;
-    color: var(--ink-soft); opacity: 0.75; margin-top: 3px;
+    color: var(--ink-soft); margin-top: 3px;
   }
   .bg-back-score {
     flex: none; font-family: var(--hand); font-weight: 700; font-size: calc(46px + var(--text-size-adjust)); line-height: 0.9;
@@ -7794,7 +7817,7 @@
   /* It wraps as the last resort: larger text on a narrow phone sends a key to a second row rather
      than cutting its word short. */
   .end-row { display: flex; flex-wrap: wrap; gap: 8px 10px; padding: 3px 0 9px; container-type: inline-size; }
-  .end-row[data-family="notebook"]   { --cloth: #93680c; }
+  .end-row[data-family="notebook"]   { --cloth: #7f560b; }
   .end-row[data-family="challenges"] { --cloth: #8e2a25; }
   .end-row[data-family="bonus"]      { --cloth: #1f6a52; }
   .end-row[data-family="guests"]     { --cloth: #2b4e85; }
@@ -8057,7 +8080,7 @@
   }
   .dark-invite-note {
     font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust));
-    letter-spacing: 0.4px; color: #a591c4;
+    letter-spacing: 0.4px; color: #c3b4db;
   }
   .dark-invite-arrow { flex: 0 0 auto; margin-left: auto; line-height: 0; color: #b79ade; }
   .dark-invite-arrow svg {
@@ -8513,7 +8536,7 @@
   .rl-strand-line {
     margin: 4px 0 8px; text-align: center;
     font-family: var(--type); font-size: calc(9px + var(--text-size-adjust));
-    letter-spacing: 1.4px; text-transform: uppercase; color: var(--ink-soft); opacity: .75;
+    letter-spacing: 1.4px; text-transform: uppercase; color: var(--ink-soft);
   }
   :root[data-theme="dark"] .rl-strand-slot { border-bottom-color: rgba(236,229,214,0.12); }
   /* The shelf drops its kicker on a phone because there it is a flavour line the zine cover
@@ -8554,7 +8577,7 @@
   /* A page handed back goes quiet, and its words column says so in the red pen the sleeve
      wrote its misses in. The seconds stay in black: they were still paid. */
   .rl-page.no .rl-page-title { color: var(--ink-soft); }
-  .rl-page.no .rl-page-words { color: color-mix(in srgb, var(--red-pen) 82%, transparent); }
+  .rl-page.no .rl-page-words { color: var(--red-pen); }
   /* A page named on sight: its word count goes to full ink and gets the underline a marked
      figure would get in a notebook, so the listing agrees with the stopwatch on the strand
      without printing a second glyph an inch below the first one. */
@@ -8982,6 +9005,9 @@
   :root[data-theme="dark"] .guest-pass { filter: brightness(0.62) saturate(0.94); }
   /* The brightness takes the pass and its print down together and closes the gap between them. */
   :root[data-theme="dark"] .guest-pass:not(.guest-pass--all) .guest-line { color: #4a4338; }
+  :root[data-theme="dark"] .guest-pass:not(.guest-pass--all) .guest-stub::before { color: #3a342a; }
+  :root[data-theme="dark"] .guest-pass:not(.guest-pass--all) .guest-name { color: color-mix(in srgb, var(--g-pen, #2b2722) 72%, #000); }
+  :root[data-theme="dark"] .guest-pass:not(.guest-pass--all) .guest-band { background: linear-gradient(100deg, color-mix(in oklab, var(--g-deep, #2f2f36) 62%, #000), color-mix(in oklab, var(--g-accent, #6b6b7a) 24%, #000)); }
   :root[data-theme="dark"] .guest-band { color: #fffdf6; text-shadow: 0 0 1px rgba(0, 0, 0, 0.5); }
   :root[data-theme="dark"] .guest-pass:hover,
   :root[data-theme="dark"] .guest-pass:focus-visible,
@@ -9047,7 +9073,7 @@
   /* The laminate while the lineup is shut (LINEUP_OPEN). It keeps its dark stock, because a
      cream coming-soon card would be a different object, and greys only its print, the way a
      planned guest pass does; the hover lift is cancelled so it does not offer itself. */
-  .guest-pass--shut .guest-print { opacity: 0.55; filter: grayscale(1); }
+  .guest-pass--shut .guest-print { opacity: 0.8; filter: grayscale(1); }
   /* The eight palette ticks ran straight through the COMING SOON stamp's letters. A planned
      guest pass prints no ticks at all, so the shut laminate keeps their room and drops them. */
   .guest-pass--shut .guest-ticks { visibility: hidden; }
@@ -9071,6 +9097,8 @@
     border: 2px solid color-mix(in srgb, var(--red-pen) 75%, transparent); border-radius: 2px;
     box-shadow: 0 0 0 1px color-mix(in srgb, var(--red-pen) 18%, transparent) inset;
   }
+  /* On the black laminate the day pen sinks, so the stamp is pressed there in its night red. */
+  .guest-pass--shut .guest-soon-stamp { color: #f0948d; border-color: rgba(240, 148, 141, 0.75); }
   /* the punched slot the strap's crimp passes through */
   .guest-slot {
     position: absolute; left: 50%; top: 11px; width: 34px; height: 7px; margin-left: -17px;
@@ -9086,7 +9114,7 @@
   .guest-band {
     display: flex; align-items: center; justify-content: space-between; gap: 4px;
     padding: 4px 7px;
-    background: linear-gradient(100deg, var(--g-deep, #2f2f36), var(--g-accent, #6b6b7a));
+    background: linear-gradient(100deg, color-mix(in oklab, var(--g-deep, #2f2f36) 80%, #000), color-mix(in oklab, var(--g-accent, #6b6b7a) 54%, #000));
     color: #f7f2e6; font-family: var(--type); font-size: calc(6.5px + var(--text-size-adjust)); letter-spacing: 1.6px;
     text-transform: uppercase;
   }
@@ -9113,7 +9141,7 @@
   .guest-stub::before {
     content: "admit one"; position: absolute; left: 8px; top: 6px;
     font-family: var(--type); font-size: calc(6px + var(--text-size-adjust)); letter-spacing: 1.4px;
-    text-transform: uppercase; color: var(--ink-soft); opacity: 0.75;
+    text-transform: uppercase; color: var(--ink-soft);
   }
   /* franked: a rubber stamp pressed across the stub once the guest is admitted. House red
      (the margin rule's ink) rather than the guest's own colour — the stamp is the shelf's
@@ -9139,7 +9167,7 @@
   .guest-detail-name { font-family: var(--hand); font-size: calc(26px + var(--text-size-adjust)); line-height: 1.05; color: var(--g-pen, var(--ink)); }
   /* The pens are all dark inks, and every one of them vanishes on the night page. By night the
      name is written in the ink the ADMIT ONE stamp beside it already prints in. */
-  :root[data-theme="dark"] .guest-detail-name { color: var(--g-pen-night, var(--ink)); }
+  :root[data-theme="dark"] .guest-detail-name { color: color-mix(in srgb, var(--g-pen-night, var(--ink)) 76%, var(--ink)); }
   :root body[data-contrast="high"] .guest-detail-name { color: var(--ink); }
   .guest-detail-nums { font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 1px; color: var(--ink-soft); }
   /* the record list, then the rule/goal sections borrowed from a challenge card: the margin
@@ -9285,7 +9313,7 @@
     transform: translateY(5px); transition: transform .14s ease;
   }
   :root[data-theme="dark"] .fm-tab { color: var(--ink); border-color: color-mix(in srgb, #000 40%, var(--tc)); }
-  .fm-tab small { display: block; font: calc(8.5px + var(--text-size-adjust))/1.25 var(--type); letter-spacing: 1.5px; text-transform: uppercase; opacity: .8; }
+  .fm-tab small { display: block; font: calc(8.5px + var(--text-size-adjust))/1.25 var(--type); letter-spacing: 1.5px; text-transform: uppercase; }
   /* the copy's name is the player's own writing, so it is pen */
   .fm-tab span { display: block; font: 700 calc(17px + var(--text-size-adjust))/1.05 var(--hand); color: var(--fm-pen); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   @media (hover: hover) { .fm-tab:hover { transform: translateY(2px); } }
@@ -10591,8 +10619,8 @@
      element, because no filter may reach a strip (see the shared washi rule). */
   :is(#recordsBody, [data-flip-id="recordsBody"]) {
     container: records / inline-size;
-    --rec-pen: #2b2722; --rec-soft: #6f675a; --rec-red: #a8322e;
-    --rec-form: #4c6680; --rec-form-soft: #8197ad; --rec-form-ink: #587089; --rec-stock: #fbf9f2;
+    --rec-pen: #2b2722; --rec-soft: #665e51; --rec-red: #a8322e;
+    --rec-form: #4c6680; --rec-form-soft: #8197ad; --rec-form-ink: #4a6179; --rec-stock: #fbf9f2;
   }
   .rec-sec { margin-top: 30px; }
   .rec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 6px 14px; flex-wrap: wrap; margin-bottom: 10px; }
@@ -10611,8 +10639,13 @@
     filter: brightness(0.8) saturate(0.94);
     --ink: #2b2722; --brand-gold: #a9791f; --leaf: #e0b23c;
   }
-  :root[data-theme="dark"] .rec-stock .pace-time[data-pace="pen"] { color: color-mix(in srgb, var(--ink-accent) 50%, #2b2722); }
+  :root[data-theme="dark"] .rec-stock .pace-time[data-pace="pen"] { color: color-mix(in srgb, var(--ink-accent) 26%, #2b2722); }
+  :root[data-theme="dark"] .rec-stock .pace-time[data-pace="gold"] { color: #5c4210; }
   :root[data-theme="dark"] :is(.rec-ts, .rec-ts-next) { filter: brightness(0.74) saturate(0.94); }
+  /* The lamp takes the sheet and its print down together and closes the gap between them, so the
+     small print is struck darker there. The names are inked inline, hence the filter. */
+  :root[data-theme="dark"] body:not([data-contrast="high"]) .rec-stock { --rec-form: #334960; --rec-form-ink: #33485d; --rec-soft: #4b4439; }
+  :root[data-theme="dark"] body:not([data-contrast="high"]) .rec-stock :is(.rc, .rec-bar-nm, .hd) { filter: brightness(0.7); }
   /* The three sheets are three papers, each the one that thing would really be on: the lead
      sheet (and the best's notes that hang off it) on ivory manuscript paper, the B-sides on the
      board from the back of a record sleeve with a fine linen weave pressed in, the take sheet on
@@ -10878,7 +10911,7 @@
   .rec-take .nt svg { width: 15px; height: 15px; }
   .rec-take .nt .nib { color: var(--rec-pen); }
   .rec-take .nt .nib svg { width: 16px; height: 16px; }
-  .rec-take .nt .dk, .rec-ts-key .dk { color: #7a4bb0; }
+  .rec-take .nt .dk, .rec-ts-key .dk { color: #6d3fa3; }
   .rec-take .at { font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); line-height: 1; color: var(--rec-soft); white-space: nowrap; }
   .rec-take .fold { display: none; }
   .rec-ts-key {
@@ -11094,9 +11127,9 @@
   /* The rows that are not the plain mark name themselves, because a legend row showing three
      drawings of the same mark is otherwise three lines of text with nothing tying each to the
      one above it. */
-  .rule-legend-off::before { content: "struck: "; opacity: 0.62; }
-  .rule-legend-only::before { content: "doubled: "; opacity: 0.62; }
-  .rule-legend-late::before { content: "dashed: "; opacity: 0.62; }
+  .rule-legend-off::before { content: "struck: "; }
+  .rule-legend-only::before { content: "doubled: "; }
+  .rule-legend-late::before { content: "dashed: "; }
   .bracelet { position: relative; padding: 4px 0 2px; }
   .bracelet svg { width: 100%; height: auto; display: block; overflow: visible; }
 
@@ -11510,7 +11543,7 @@
      toward cream, which is what turned a real red into dusty rose. A saturated
      hue only survives here if the ink is laid down heavily enough to keep it. */
   .rarity-stamp {
-    --stamp-op: 0.58;
+    --stamp-op: 0.95;
     position: absolute; top: -14px; right: 6%; z-index: 2;
     font-family: var(--type); font-weight: 700; font-size: calc(14px + var(--text-size-adjust));
     letter-spacing: 2px; text-transform: uppercase; white-space: nowrap;
@@ -11522,8 +11555,8 @@
   }
   /* the gold is pulled toward amber rather than the notebook's own accent gold,
      which the masthead and hint pill already own — a stamp is ink, not accent */
-  .word-wrap[data-rarity="rare"]     .rarity-stamp { color: #af760b; --stamp-op: 0.80; }
-  .word-wrap[data-rarity="scarce"]   .rarity-stamp { color: #c02026; --stamp-op: 0.86; }
+  .word-wrap[data-rarity="rare"]     .rarity-stamp { color: #7f5000; --stamp-op: 0.94; }
+  .word-wrap[data-rarity="scarce"]   .rarity-stamp { color: #b81c22; --stamp-op: 0.90; }
   .word-wrap[data-rarity="singular"] .rarity-stamp { color: #4a1f66; --stamp-op: 0.92; }
   /* A phone's label runs most of the way across, and the stamp's -14px lift put it over "with".
      Smaller and pushed to the edge it clears the label and still reads as stamped on the word. */
@@ -11540,9 +11573,9 @@
   /* Dark page: multiply against a near-black sheet drives every one of these to
      mud, and a deep purple worst of all. Lay the ink on normally instead, in
      lifted variants of the same four hues so the ladder still reads. */
-  :root[data-theme="dark"] .rarity-stamp { mix-blend-mode: normal; color: #9d947f; --stamp-op: 0.62; }
+  :root[data-theme="dark"] .rarity-stamp { mix-blend-mode: normal; color: #b3aa94; --stamp-op: 0.90; }
   :root[data-theme="dark"] .word-wrap[data-rarity="rare"]     .rarity-stamp { color: #e0aa3c; --stamp-op: 0.80; }
-  :root[data-theme="dark"] .word-wrap[data-rarity="scarce"]   .rarity-stamp { color: #e8635c; --stamp-op: 0.86; }
+  :root[data-theme="dark"] .word-wrap[data-rarity="scarce"]   .rarity-stamp { color: #f0807a; --stamp-op: 0.92; }
   :root[data-theme="dark"] .word-wrap[data-rarity="singular"] .rarity-stamp { color: #b493ea; --stamp-op: 0.92; }
 
   /* ---------- Off-limits note (Hard/Ultra "not in the title" rule) ---------- */
@@ -11975,7 +12008,7 @@
      is dark, so the colour is mixed toward the ink: navy Midnights or oxblood reputation
      would otherwise vanish, where on the old slip they sat on paper that stayed light. A guest's
      name is mixed from the colour their crown wears: their deep ink only ever made a grey. */
-  .an-name { font-weight: 700; color: oklch(from var(--an-ink, var(--ink)) min(l, 0.54 - var(--deepen, 0)) c h); }
+  .an-name { font-weight: 700; color: oklch(from var(--an-ink, var(--ink)) min(l, 0.51 - var(--deepen, 0)) c h); }
   :root[data-theme="dark"] .an-name { color: color-mix(in srgb, var(--an-ink-night, var(--ink)) 55%, var(--ink)); }
   /* The heart beside it is an object with a colour of its own, so at night it is lifted by
      lightness alone, to about 3:1 on the page, and keeps its hue: mixed toward the ink like the
@@ -12222,9 +12255,9 @@
     position: absolute; top: 10px; right: 12px; z-index: 7; cursor: pointer;
     font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 0.6px; text-transform: uppercase;
     color: var(--ink-soft); background: transparent; border: none;
-    padding: 4px 6px; opacity: 0.85; transition: color 0.15s, opacity 0.15s;
+    padding: 4px 6px; transition: color 0.15s;
   }
-  @media (hover: hover) { .quit-btn:hover { color: var(--ink); opacity: 1; } }
+  @media (hover: hover) { .quit-btn:hover { color: var(--ink); } }
   .quit-btn.armed { color: var(--red-pen); opacity: 1; font-weight: 700; }
 
   /* ---------- Hints (progressive ladder) ---------- */
@@ -12248,14 +12281,18 @@
   @media (hover: hover) { .hint-btn:hover:not(:disabled) {
     background: var(--ink-accent); color: var(--paper); transform: rotate(-0.8deg) translateY(-1px);
   } }
-  .hint-btn:disabled { cursor: default; opacity: 0.5; }
+  /* Spent, it still has something to say (how many are left), so it is written in pencil, not faded. */
+  .hint-btn:disabled {
+    cursor: default; color: var(--ink-soft); background: none; border-color: color-mix(in srgb, var(--ink-soft) 50%, transparent);
+    box-shadow: 0 0 0 1.5px var(--paper) inset;
+  }
   .hint-lab {
     font-family: var(--type); font-weight: 700; letter-spacing: 1.1px; text-transform: uppercase;
     font-size: calc(12px + var(--text-size-adjust)); line-height: 1.1;
   }
   .hint-sub {
     display: flex; align-items: center; gap: 6px;
-    font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 0.5px; opacity: 0.85;
+    font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 0.5px;
   }
   .hint-pips { display: inline-flex; gap: 3px; }
   .hint-pips i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
@@ -12791,7 +12828,7 @@
   .feedback .banner.bad,
   .bg-feedback .banner.bad {
     font-family: var(--hand); font-weight: 700; font-size: calc(22px + var(--text-size-adjust));
-    color: color-mix(in srgb, var(--red-pen) 75%, transparent);
+    color: var(--red-pen);
     transform: rotate(-1.8deg);
     display: inline-block; margin-bottom: 4px;
     padding: 0;
@@ -13031,7 +13068,7 @@
      Showgirl, 1.4:1) printed straight could hardly be read. At night it is lifted instead, below. */
   :is(.album-tag, .ms-album, .lyric-fullsong, .deepcut-note-album, .chall-banner .is-album) {
     --name-hue: var(--alb, var(--album-color, var(--ink-soft)));
-    color: oklch(from var(--name-hue) min(l, 0.5) c h);
+    color: oklch(from var(--name-hue) min(l, 0.5 - var(--deepen, 0)) c h);
   }
   body[data-contrast="high"] :is(.album-tag, .ms-album, .deepcut-note-album, .chall-banner .is-album) { color: var(--ink); opacity: 1; }
   /* The album colours are tuned as flat tags on cream, and several are dark inks (reputation's
@@ -13408,6 +13445,7 @@
     border: none; border-bottom: 2px solid var(--ink); border-radius: 0;
     background: transparent; color: var(--ink); outline: none; margin-bottom: 12px;
   }
+  .name-prompt input::placeholder { color: var(--ink-soft); opacity: 1; }
 
   /* The signature button keeps its era highlighter wash and picks up a scatter of pen
      crosshatch X's, joining the patterned family (dotted challenges, ruled replay,
@@ -13726,7 +13764,7 @@
     font-size: min(calc(10px + var(--text-size-adjust)), calc(var(--kick-w) / (var(--kick-n, 23) * 0.6)));
     letter-spacing: clamp(0px, calc((var(--kick-w) - var(--kick-n, 23) * 0.6em) / var(--kick-n, 23)), var(--kick-track));
     line-height: calc(11px + var(--text-size-adjust));
-    text-transform: uppercase; color: #5d5040;
+    text-transform: uppercase; color: #544b3f;
   }
   @media (max-width: 560px) { .nb-cover-kicker { --kick-w: calc(73.8vw - 87px); --kick-track: 2px; } }
   .nb-cover-title {
@@ -13738,7 +13776,7 @@
   .nb-cover-gold { color: var(--mast-ink, var(--ink-accent)); padding-right: 0.12em; margin-right: -0.12em; }
   .nb-cover-sub {
     margin: 12px 0 0; font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); letter-spacing: 0.6px;
-    color: #5d5040;
+    color: #544b3f;
     display: grid; place-items: center;
   }
   .nb-cover-sub > span { grid-area: 1 / 1; }
@@ -14293,6 +14331,7 @@
   :root[data-theme="dark"] .stp-staff { --staff: #faf4e5; }
   :root[data-theme="dark"] body:not([data-contrast="high"]) .stp { --stp-soft: #524b40; --stp-red: #801f1a; }
   :root[data-theme="dark"] body:not([data-contrast="high"]) .stp-deck { color: #4a453e; }
+  :root[data-theme="dark"] .stp-songs li { color: color-mix(in srgb, var(--era) 24%, var(--stp-pen)); }
 
   /* The best score: a kept ticket, the game count its serial and the day the best was set
      in a printed compartment. It follows the daily ticket's settled rules (the block over
@@ -14627,7 +14666,6 @@
     min-height: 78px; padding: 8px 10px; box-sizing: border-box; text-align: center; color: var(--ink-soft);
     border: 1px solid color-mix(in srgb, var(--ink-soft) 45%, transparent);
   }
-  .stp-ps-mount .stp-ps-cap { opacity: .8; }
   .stp-ps-how { font-family: var(--hand); font-size: calc(15px + var(--text-size-adjust)); line-height: 1.15; }
   .stp-ps-st {
     --k: #23406b; --pr: 3px; padding: 6px; background: #fcfaf3;
@@ -15280,7 +15318,7 @@
   .pen-label {
     position: absolute; left: 24px; bottom: -17px; z-index: 1;
     font-family: var(--hand); font-size: calc(12px + var(--text-size-adjust)); color: var(--ink-soft);
-    opacity: 0.9; white-space: nowrap; pointer-events: none;
+    white-space: nowrap; pointer-events: none;
   }
   .cc-box[data-pen="glitter"] .cc-ring { stroke: var(--bead); }
 
@@ -15631,6 +15669,8 @@
   .ach-recap-name { min-width: 0; font: inherit; line-height: inherit; color: var(--ach-theme);
     background: none; border: none; border-radius: 0; padding: 0; cursor: pointer;
     text-align: left; transition: opacity 0.16s ease, filter 0.16s ease, text-shadow 0.16s ease; }
+  /* The charm inks are tuned as beads; by day the gold ones are too pale to be a name. */
+  :root:not([data-theme="dark"]) body:not([data-contrast="high"]) .ach-recap-name { color: oklch(from var(--ach-theme) min(l, 0.5 - var(--deepen, 0)) c h); }
   .ach-recap-name:hover, .ach-recap-name.ach-recap-target--active { text-shadow: 0 0 0.01px currentColor; }
   .ach-recap-name:focus-visible { outline: 1.5px dotted currentColor; outline-offset: 2px; }
   /* The final list item is the unfold control, styled like a pencilled continuation. */
@@ -16043,7 +16083,7 @@
   /* The gold is too pale for small words on the day page (3.2:1), so the words alone go deeper:
      the bars, the rules and the borders keep it. The families' own hues do the same on their names.
      The earned papers are all darker than the plain sheet, so there they go a step deeper still. */
-  body[data-paper]:not([data-contrast="high"]) { --deepen: 0.04; --fam-in-tab: 48%; }
+  body[data-paper]:not([data-contrast="high"]) { --deepen: 0.045; --fam-in-tab: 48%; }
   :root:not([data-theme="dark"]) body:not([data-contrast="high"]) :is(.ach-meter-note, .ach-quest-eyebrow, .ach-quest-cta, .ach-quest.done .ach-quest-note, .ach-return .gloss-jump) {
     color: oklch(from var(--ink-accent) min(l, 0.5 - var(--deepen, 0)) c h);
   }
@@ -16760,7 +16800,7 @@
     transform: translateY(-50%) rotate(-6deg);
     display: flex; flex-direction: column; align-items: center; gap: 1px;
     padding: 10px 20px 11px; border: 3.5px solid color-mix(in srgb, var(--red-pen) 55%, transparent); border-radius: 2px;
-    color: var(--red-pen); opacity: 0.9; pointer-events: none;
+    color: color-mix(in srgb, var(--red-pen) 78%, var(--ink)); pointer-events: none;
   }
   .ach-plate-stamp b {
     font-family: var(--type); font-weight: 700; font-size: calc(18px + var(--text-size-adjust));
@@ -16954,9 +16994,9 @@
   .sb-title {
     /* A song you have not found yet is the ink faded, so it is written as a mix of --ink and
        follows the theme. As a literal it was the LIGHT ink, which put every unfound title on
-       the night page at 1.01:1 — the checklist was a list of blanks. Not under 56%, which is
-       where it stops clearing 3:1 on the cream. */
-    font-family: var(--hand); font-size: calc(20px + var(--text-size-adjust)); line-height: 1.1; color: color-mix(in srgb, var(--ink) 56%, transparent); min-width: 0;
+       the night page at 1.01:1 — the checklist was a list of blanks. Not under 78%, which is
+       where it stops clearing 4.5:1 on an album's tint; the tick is what says found. */
+    font-family: var(--hand); font-size: calc(20px + var(--text-size-adjust)); line-height: 1.1; color: color-mix(in srgb, var(--ink) 78%, transparent); min-width: 0;
   }
   .sb-song.got .sb-title { color: var(--ink); }
   /* The row is the door to the song's lyrics, but it must still read as a checklist line, so
@@ -17038,7 +17078,7 @@
   .sb-word-n { flex: none; font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust)); font-weight: 400; line-height: 1; color: var(--ink-soft); }
   .sb-word-n b { color: var(--ink); }
   .sb-word-row:hover .sb-word { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
-  .sb-card { --dye: 100%; --ink: #2b2722; --ink-soft: #6f675a; color: var(--ink); margin: 6px 0 12px; padding: 0 var(--sb-in); }
+  .sb-card { --dye: 100%; --ink: #2b2722; --ink-soft: #665e51; color: var(--ink); margin: 6px 0 12px; padding: 0 var(--sb-in); }
   .sb-card h3 { margin: 0 calc(-1 * var(--sb-in)); padding: 0 var(--sb-in); border-bottom: 1.5px solid #d3878a; font: inherit; }
   .sb-card-head { height: 46px; }
   .sb-card .sb-word { font-weight: 700; font-size: calc(28px + var(--text-size-adjust)); }
@@ -17211,7 +17251,7 @@
     --day-ink: #2f2820;
     --day-ink: color-mix(in srgb, var(--ink) 92%, var(--day-stock));
     --day-soft: #5c554a;
-    --day-soft: color-mix(in srgb, var(--ink) 72%, var(--day-stock));
+    --day-soft: color-mix(in srgb, var(--ink) 78%, var(--day-stock));
     --day-red: var(--red-pen);
     --day-rule: rgba(47, 40, 32, 0.38);
     --day-rule: color-mix(in srgb, var(--ink) 38%, transparent);
@@ -18250,13 +18290,13 @@
   /* Gold as lettering is an older, deeper gold by day (--mpp-gold, --press-gold for the stamps):
      the bright one is for leaf and frames, and washed out wherever it had to be read. */
   .mastery-page { --mpp-card: #fbf8ef; --mpp-blend: multiply; --mpp-gold: #8f6500; }
+  body[data-paper] .mastery-page { --mpp-gold: #755200; }
   :root[data-theme="dark"] .mastery-page { --mpp-card: #332c22; --mpp-blend: normal; --mpp-gold: #e8b64c; }
   :root:not([data-theme="dark"]) body:not([data-contrast="high"]) { --press-gold: #8f6500; }
   /* The soft ink was set for the bare page, and most of this one is cards, which are a step nearer
      to it: lighter at night, and a step darker by day on the tinted ones. A paper stock brings a
      soft ink of its own. */
-  :root[data-theme="dark"] body:not([data-contrast="high"]) .mastery-page { --ink-soft: #b3aa94; }
-  :root:not([data-theme="dark"]) body:not([data-contrast="high"], [data-paper]) :is(.msc:not(.maxed), .tf-tab) { --ink-soft: #665e51; }
+  :root:not([data-theme="dark"]) body:not([data-contrast="high"], [data-paper]) :is(.msc:not(.maxed), .tf-tab) { --ink-soft: #5c5447; }
   .mpp { position: relative; border: 2px solid var(--ink); border-radius: 12px; padding: 16px 18px 12px;
     background-color: var(--mpp-card);
     /* the passport's security print: two faint fans of rings from opposite corners */
@@ -18404,7 +18444,7 @@
   .msc-top { display: flex; align-items: center; gap: 8px; }
   .msc-mark { flex: none; width: 34px; height: 34px; margin: -3px 0 -3px -2px; }
   .msc-mark .skm { width: 100%; height: 100%; }
-  .msc-name { font-family: var(--hand); font-weight: 700; font-size: calc(23px + var(--text-size-adjust)); line-height: 1; color: var(--t); }
+  .msc-name { font-family: var(--hand); font-weight: 700; font-size: calc(23px + var(--text-size-adjust)); line-height: 1; color: color-mix(in srgb, var(--t) 74%, var(--ink)); }
   .msc-lv { margin-left: auto; font-family: var(--type); font-weight: 700; font-size: calc(16px + var(--text-size-adjust)); }
   .msc-lv small { font-size: calc(11px + var(--text-size-adjust)); font-weight: 400; color: var(--ink-soft); }
   .msc-slots { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 4px; margin: 10px 0 8px; }
@@ -18510,7 +18550,7 @@
   .rw-cap { display: flex; align-items: flex-start; gap: 6px; margin: 0 0 12px; }
   .rw-cap-tx { flex: 1; min-width: 0; }
   .rw-cap > .rw-stamp { position: relative; flex: none; width: 72px; height: 72px; margin: -12px -4px -34px 0; }
-  .rw-nm { margin: 0; font-family: var(--hand); font-weight: 700; font-size: calc(24px + var(--text-size-adjust)); line-height: 1; color: var(--oi); }
+  .rw-nm { margin: 0; font-family: var(--hand); font-weight: 700; font-size: calc(24px + var(--text-size-adjust)); line-height: 1; color: color-mix(in srgb, var(--oi) 80%, var(--ink)); }
   .rw-nm:focus { outline: none; }
   .rw-nm:focus-visible { outline: 1.5px dashed var(--ink); outline-offset: 3px; }
   .rw-what { margin: 5px 0 0; font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); line-height: 1.45; color: var(--ink-soft); text-wrap: balance; }
@@ -18749,7 +18789,7 @@
   .cs-jk { display: block; margin-bottom: 5px; font-family: var(--type); font-size: 9px; letter-spacing: .2em; text-transform: uppercase; color: var(--ink-soft); }
   .cs-jcard ol { margin: 0; padding: 0; list-style: none; font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); line-height: 1.4; color: var(--ink); }
   .cs-jcard li { display: grid; grid-template-columns: 22px minmax(0, 1fr) 16px; align-items: start; gap: 0 2px; padding: 2px 0; }
-  .cs-jcard li b { color: var(--oi); }
+  .cs-jcard li b { color: color-mix(in srgb, var(--oi) 80%, var(--ink)); }
   .cs.open .cs-jcard li { display: block; padding: 0; }
   .rw .cs-track { display: grid; grid-template-columns: 22px minmax(0, 1fr) 16px; gap: 0 2px; align-items: start; width: 100%; padding: 4px 0; text-align: left; }
   @media (hover: hover) { .cs-track:hover span { text-decoration: underline; } }
@@ -18881,9 +18921,9 @@
   .ls-mk .ink-fill { fill: currentColor; stroke: none; }
   .ls-mk .ink { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
   /* the ones not in use are a light first pass, darkening when reached for */
-  .ls-pick:not(.worn) .ls-sk { opacity: .58; transition: opacity .15s; }
-  .ls-pick:not(.worn):focus-visible .ls-sk { opacity: .82; }
-  @media (hover: hover) { .ls-pick:not(.worn):hover .ls-sk { opacity: .82; } }
+  .ls-pick:not(.worn) .ls-sk { opacity: .74; transition: opacity .15s; }
+  .ls-pick:not(.worn):focus-visible .ls-sk { opacity: 1; }
+  @media (hover: hover) { .ls-pick:not(.worn):hover .ls-sk { opacity: 1; } }
   @media (hover: hover) { .ls-pick:not(.worn):not(.owed):hover { transform: rotate(var(--r, -.6deg)) translateY(-2px); } }
   .ls-pick.owed .ls-sk { opacity: .2; }
   @container rw (max-width: 440px) { .ls-pick.owed .ls-sk { zoom: .6; } }   /* owed, so drawn small: see the button card's blanks */
@@ -18897,13 +18937,13 @@
   .ss-sheet { position: relative; overflow: hidden; padding: 10px 12px 12px; background: color-mix(in srgb, var(--o) 6%, #fbf8ef); border: 1.6px solid var(--ink); border-radius: 12px; }
   :root[data-theme="dark"] .ss-sheet { background: color-mix(in srgb, var(--o) 20%, var(--paper)); }
   .ss-hd { display: flex; align-items: baseline; justify-content: flex-start; gap: 10px; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1.2px dashed color-mix(in srgb, var(--ink) 35%, transparent); }
-  .ss-hd b { font-family: var(--hand); font-size: 20px; line-height: 1; color: var(--oi); }
+  .ss-hd b { font-family: var(--hand); font-size: 20px; line-height: 1; color: color-mix(in srgb, var(--oi) 80%, var(--ink)); }
   .ss-hd span { font-family: var(--type); font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); }
   .ss-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 10px; }
   .ss-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 98px; }
   .ss-cut { width: 58px; height: 58px; flex: none; filter: url(#rwKiss); transform: rotate(var(--r)); }
   .ss-cut svg { width: 100%; height: 100%; display: block; }
-  .ss-hint { font-family: var(--hand); font-weight: 600; font-size: calc(14.5px + var(--text-size-adjust)); line-height: 1.02; color: var(--oi); text-align: center; text-wrap: balance; }
+  .ss-hint { font-family: var(--hand); font-weight: 600; font-size: calc(14.5px + var(--text-size-adjust)); line-height: 1.02; color: color-mix(in srgb, var(--oi) 80%, var(--ink)); text-align: center; text-wrap: balance; }
   .ss-sheet + .rw-door { margin-top: 12px; }   /* the cassette and its button's gap */
   .ss-glass { position: absolute; inset: 0; z-index: 4; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 12px;
     background: color-mix(in srgb, #fbf8ef 42%, transparent); border-radius: 11px;
@@ -18934,7 +18974,7 @@
   /* Caveat leans, so its ink sits right of its box's middle; the padding on this, .tc-title and
      .tf-sig-nm hands that lean back, measured off the ink. */
   .dy-title { padding-right: .22em; font-family: var(--hand); font-weight: 700; font-size: 34px; line-height: 1; color: #eebccb; }
-  .dy-sub { font-family: var(--type); font-size: 9px; letter-spacing: .26em; text-transform: uppercase; color: #eebccb; opacity: .85; }
+  .dy-sub { font-family: var(--type); font-size: 9px; letter-spacing: .26em; text-transform: uppercase; color: #eebccb; }
   .dy-clasp { position: absolute; right: -40px; top: 40px; width: 96px; height: 80px; overflow: visible; }
   .dy-clasp.open { top: 30px; right: -74px; width: 124px; height: 160px; }
   .dy-strap { fill: #4f2a43; stroke: var(--ink); stroke-width: 1.6; stroke-linejoin: round; }
@@ -18966,7 +19006,7 @@
   .rw-mk { display: block; width: 100%; height: 100%; }
   .rw-mk svg { width: 100%; height: 100%; display: block; overflow: visible; }
   .rw-mk .ink, .rw-mk .ink-fill { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-  .tc-kick { font-family: var(--type); font-size: 9.5px; letter-spacing: .22em; text-transform: uppercase; color: var(--tc-acc); }
+  .tc-kick { font-family: var(--type); font-size: 9.5px; letter-spacing: .22em; text-transform: uppercase; color: color-mix(in srgb, var(--tc-acc) 88%, var(--ink)); }
   .tc-title { margin: 4px 0 3px; padding-right: .21em; font-family: var(--hand); font-weight: 700; font-size: calc(35px + var(--text-size-adjust)); line-height: 1; color: var(--type-ink); }
   .tc-desc { font-family: var(--type); font-style: italic; font-size: 11px; color: color-mix(in srgb, var(--type-ink) 65%, transparent); }
 
@@ -19031,7 +19071,7 @@
   .tf-corner { position: absolute; top: 12px; right: 14px; width: 22px; height: 22px; color: var(--tc-acc); }
   /* a step back from a title you own, and still there to be browsed: no title is a secret */
   .tf-card.lk > * { opacity: .8; }
-  .tf-card.lk .tc-title { opacity: .62; }
+  .tf-card.lk .tc-title { opacity: .72; }
   .tf-card.lk :is(.tc-kick, .tc-desc) { opacity: 1; }
   /* the worn card's drawing pin: an object, so its colours hold at night */
   .tf-pin { position: absolute; z-index: 4; width: 20px; height: 24px; transform: rotate(-12deg); pointer-events: none; }
@@ -19360,10 +19400,10 @@
   .trade-tag {
     --tag-stock: #e7cf9b; --tag-back: #ecdbb0; --tag-ring: #d3b878;
     /* the hand in era ink, taken toward the page's ink so it holds on kraft in every era */
-    --tag-hand: color-mix(in srgb, var(--ink-accent) 68%, var(--ink));
+    --tag-hand: color-mix(in srgb, var(--ink-accent) 60%, var(--ink));
     position: absolute; z-index: 2; width: 50px; transform-origin: 25px 2.4px;
   }
-  :root[data-theme="dark"] .trade-tag { --tag-stock: #57482c; --tag-back: #4f4128; --tag-ring: #6d5a37; --tag-hand: var(--ink-accent); }
+  :root[data-theme="dark"] .trade-tag { --tag-stock: #57482c; --tag-back: #4f4128; --tag-ring: #6d5a37; --tag-hand: color-mix(in srgb, var(--ink-accent) 70%, var(--ink)); }
   /* A manila or parchment page is nearly the tag's own colour, so the tag goes a shade deeper. */
   body:is([data-paper="manila"], [data-paper="parchment"]) .trade-tag { --tag-stock: #dbc184; --tag-back: #e2ca92; --tag-ring: #c8a963; }
   /* The tag is a fixed object with set type, so a larger text setting grows the whole tag. */
@@ -19616,7 +19656,7 @@
     --margin-line: rgba(255, 118, 118, 0.85);
     --red-pen: #ff8a80;
   }
-  :root[data-theme="dark"] body[data-contrast="high"][data-era="gold"]     { --ink-accent:#ffc94a; --highlighter:rgba(255,205,80,0.46);  --bead:#ffc94a; }
+  :root[data-theme="dark"] body[data-contrast="high"][data-era="gold"]     { --ink-accent:#ffc94a; --highlighter:rgba(255,205,80,0.38);  --bead:#ffc94a; }
   :root[data-theme="dark"] body[data-contrast="high"][data-era="lavender"] { --ink-accent:#d3bcff; --highlighter:rgba(190,162,255,0.46); --bead:#d3bcff; }
   :root[data-theme="dark"] body[data-contrast="high"][data-era="red"]      { --ink-accent:#ff8480; --highlighter:rgba(255,110,110,0.46); --bead:#ff8480; }
   :root[data-theme="dark"] body[data-contrast="high"][data-era="denim"]    { --ink-accent:#8fc4ff; --highlighter:rgba(130,185,240,0.46); --bead:#8fc4ff; }
@@ -20383,7 +20423,7 @@
     color: var(--ink); outline: none; padding: 2px 14px 15px;
   }
   .set-text:focus { border-bottom-color: var(--ink-accent); }
-  .set-text::placeholder { color: var(--ink-soft); opacity: 0.7; }
+  .set-text::placeholder { color: var(--ink-soft); opacity: 1; }
 
   /* ---------- "Your name" flyleaf nameplate ----------
      The signature is the marquee setting, so it gets its own bookplate instead of
@@ -20437,7 +20477,7 @@
        heart-hands sibling, so nothing can ever overlap or clip it. */
     position: relative; z-index: 200;
   }
-  .np-name-input::placeholder { color: var(--ink-soft); opacity: 0.55; }
+  .np-name-input::placeholder { color: var(--ink-soft); opacity: 1; }
   /* fixed-size decoration: the flex row always reserves its space so the name's input
      box sits entirely to the left of it and can never be overlapped; it's also a layer
      below the name as a belt-and-suspenders guard. */
@@ -20462,7 +20502,7 @@
      is about to do the same thing. */
   .bp-title-src {
     flex: 0 0 auto; font-family: var(--type); font-size: calc(9.5px + var(--text-size-adjust));
-    color: var(--ink-soft); opacity: 0.8;
+    color: var(--ink-soft);
     background: none; border: 0; padding: 0 1px; margin: 0; cursor: pointer;
     border-bottom: 1px solid transparent; border-radius: 2px;
     transition: color 0.14s ease, opacity 0.14s ease, border-color 0.14s ease;
@@ -20609,10 +20649,9 @@
   .led-act {
     font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 1.2px; text-transform: uppercase;
     color: var(--red-pen); text-align: center; padding: 7px 4px; white-space: nowrap;
-    opacity: 0.72; transition: opacity 0.14s;
   }
   @media (hover: hover) { .led-row:hover:not(:disabled) { background: rgba(168, 50, 46, 0.05); } }
-  @media (hover: hover) { .led-row:hover:not(:disabled) .led-act { opacity: 0.85; } }
+  @media (hover: hover) { .led-row:hover:not(:disabled) .led-act { text-decoration: underline; text-underline-offset: 3px; } }
   .led-row:focus-visible { outline: 2px solid var(--red-pen); outline-offset: -2px; }
   .led-row:disabled { cursor: default; }
   .led-row:disabled .led-item { color: var(--ink-soft); opacity: 0.5; }
@@ -20731,7 +20770,7 @@
   /* Taylor's website — a warm orange note with an aquamarine signature + label.
      Flat (no glitter), and a softened orange so it sits with the set instead of shouting. */
   .about-note--ts { --note-arrow: #34dcc0; }
-  .about-note--ts .about-note-paper { background-color: #c9572a; }
+  .about-note--ts .about-note-paper { background-color: #9f3f1a; }
   .about-note--ts .about-note-sig {
     width: 84px; height: auto; display: block; margin: 4px 0 2px;
     filter: drop-shadow(0 1px 1px rgba(0,0,0,0.3));
@@ -21141,7 +21180,7 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
 }
 .lu-deck-count {
   font-family: var(--type); font-size: calc(9px + var(--text-size-adjust));
-  letter-spacing: 1.2px; text-transform: uppercase; color: var(--ink-soft); opacity: 0.85;
+  letter-spacing: 1.2px; text-transform: uppercase; color: var(--ink-soft);
   padding-bottom: 10px; border-bottom: 1.5px solid rgba(43,39,34,0.18);
 }
 :root[data-theme="dark"] .lu-deck-count { border-bottom-color: rgba(236,229,214,0.22); }
@@ -21158,7 +21197,7 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
 .lu-suit-hearts, .lu-suit-diamonds { --suit: #a8322e; }
 .lu-deck-note {
   font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); line-height: 1.5;
-  color: var(--ink-soft); opacity: 0.85; margin: 0 0 9px;
+  color: var(--ink-soft); margin: 0 0 9px;
 }
 .lu-deck-list { list-style: none; margin: 0; padding: 0; }
 .lu-deck-row {
@@ -21171,7 +21210,7 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
 }
 .lu-deck-pips {
   margin-left: auto; flex: none; font-size: calc(9px + var(--text-size-adjust));
-  letter-spacing: 1px; color: var(--ink-soft); opacity: 0.8;
+  letter-spacing: 1px; color: var(--ink-soft);
 }
 .lu-deck-rule {
   display: block; font-family: var(--hand); font-size: calc(17px + var(--text-size-adjust));
@@ -21179,11 +21218,11 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
 }
 .lu-deck-small {
   display: block; font-family: var(--type); font-size: calc(8.5px + var(--text-size-adjust));
-  letter-spacing: 0.6px; color: var(--ink-soft); opacity: 0.75; margin-top: 1px;
+  letter-spacing: 0.6px; color: var(--ink-soft); margin-top: 1px;
 }
 .lu-deck-rec {
   display: block; font-family: var(--type); font-size: calc(8.5px + var(--text-size-adjust));
-  letter-spacing: 0.8px; text-transform: uppercase; color: var(--ink-soft); opacity: 0.7;
+  letter-spacing: 0.8px; text-transform: uppercase; color: var(--ink-soft);
 }
 .lu-deck-row.is-won .lu-deck-name { font-weight: 700; }
 .lu-deck-row.is-won .lu-deck-name::after {
@@ -21199,7 +21238,8 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   content: ""; position: absolute; left: -2px; top: 13px; width: 40%;
   border-top: 1.5px solid var(--red-pen); transform: rotate(-0.8deg); opacity: 0.8;
 }
-.lu-deck-row.is-undealt { opacity: 0.55; }
+/* A card not dealt yet is pencilled in: the soft ink, never the ink faded out. */
+.lu-deck-row.is-undealt :is(.lu-deck-name, .lu-deck-rule) { color: var(--ink-soft); opacity: 1; }
 
 /* The payload beat, beside the difficulty label in the panel's act row. It is a status, not
    a warning, so it sits quiet and takes the row's own type; it is empty (and so invisible)

@@ -75,9 +75,9 @@ test("a cloud of equally sung words is written at the middle of the scale, not a
     const ink = (words) => [...cloudMarkup(words, { width: 600, rng: () => 0.5 }).html.matchAll(/opacity:([\d.]+)/g)].map((m) => +m[1]);
     const spare = bonus.cloudWords(byTitle("Better Than Revenge"), bonus.buildWordIndex(released), 15);
     assert.equal(new Set(spare.map((w) => w.count)).size, 1, "the page this happens on");
-    assert.ok(ink(spare).every((o) => o > 0.7), "the whole cloud was inked as its faintest tail");
+    assert.ok(ink(spare).every((o) => o > 0.8), "the whole cloud was inked as its faintest tail");
     const mixed = ink([{ word: "a", count: 9 }, { word: "b", count: 1 }]);
-    assert.deepEqual(mixed, [1, 0.55], "a cloud with a head and a tail keeps both");
+    assert.deepEqual(mixed, [1, 0.74], "a cloud with a head and a tail keeps both");
   } finally { globalThis.document = had; }
 });
 

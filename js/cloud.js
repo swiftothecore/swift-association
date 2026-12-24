@@ -243,8 +243,8 @@ export function cloudMarkup(words, opts = {}) {
     const left = `calc(50% ${dx < 0 ? "-" : "+"} ${Math.abs(dx).toFixed(1)}px)`;
     const top = ((p.cy - y0 - off.y) * scale).toFixed(1);
     // The tail of the cloud is lighter than its head, which is the second reading of the
-    // same number the size already says. It never goes far enough to be unreadable.
-    const ink = (0.55 + 0.45 * p.t).toFixed(2);
+    // same number the size already says. It stops at 0.74, which still reads at 4.5:1 or better on every paper.
+    const ink = (0.74 + 0.26 * p.t).toFixed(2);
     return `<span class="bg-cloud-word" style="left:${left};top:${top}px;` +
       `font-size:${(p.pt * scale).toFixed(1)}px;` +
       `transform:translate(-50%,-50%) rotate(${p.rot.toFixed(1)}deg);opacity:${ink}">` +

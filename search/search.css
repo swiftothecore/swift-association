@@ -56,7 +56,7 @@
   --page-wash: rgba(212, 160, 23, 0.05);
   --ink-accent: #a9791f;         /* gold era ink, matching the game masthead */
   --highlighter: rgba(247, 201, 72, 0.55); /* gold highlighter swipe, matching the game */
-  --pen: #b9402f;                /* red pen — accents */
+  --pen: #a43524;                /* red pen — accents */
   --desk: #c8bca6;
   --hand: "Caveat", cursive;
   --type: "Courier Prime", "Courier New", monospace;
@@ -559,7 +559,7 @@ body::before {
   border: 1px solid #ddd2bb; border-right: none; border-left: 5px solid var(--al);
   border-radius: 4px 0 0 4px;
   padding: 4px 22px 4px 9px; cursor: pointer; white-space: nowrap;
-  max-width: 174px; overflow: hidden; text-overflow: ellipsis; opacity: .88;
+  max-width: 174px; overflow: hidden; text-overflow: ellipsis;
   transform-origin: 100% 50%;
   transition: opacity .15s ease, background .15s ease, transform .15s ease;
 }
@@ -567,7 +567,7 @@ body::before {
 .sx-rail button:nth-child(even) { transform: rotate(.5deg); }
 .sx-rail button:first-child { margin-top: auto; }
 .sx-rail button:last-child { margin-bottom: auto; }
-.sx-rail button:hover { opacity: 1; background: #fff8ec; transform: rotate(0) translateX(-3px); }
+.sx-rail button:hover { background: #fff8ec; transform: rotate(0) translateX(-3px); }
 @media (max-width: 1279px) { .sx-rail { display: none; } }
 
 @media (max-width: 560px) {
@@ -626,7 +626,7 @@ body::before {
   --page-wash: rgba(224, 168, 58, 0.06);
   --ink-accent: #e0a83a;
   --highlighter: rgba(240, 196, 90, 0.32);
-  --pen: #df6b64;
+  --pen: #e8847d;
   /* Hands the form controls, the search field's own UI and the scrollbars to the dark
      side. Without it the <select> filters open a white popup list over a night page. */
   color-scheme: dark;
@@ -752,11 +752,9 @@ body::before {
    that mixes into them. They are the game's identity palette and it does not re-tune them
    either, so a second interpretation here would put the two pages' albums out of step for no
    gain. It also is not needed: .sx-song-title is color-mix(album 80%, --ink), and --ink flips
-   with the theme, so the mix self-corrects. Measured across the twelve it lands at 3.0–6.8:1
-   on dark paper against 3.2–7.9:1 on cream — the same spread, with the weak end simply moving
-   from the pale albums to the dark ones. Do not "fix" this by lifting the album share.
-   Colours outside that spread (the holiday ice, some of the colour-blind palette) take more
-   ink instead, worked out per theme by songTitleInk in search.js.
+   with the theme, so the mix mostly self-corrects: the weak end just moves from the pale albums to
+   the dark ones. Do not "fix" one by lifting the album share. A colour that lands under 4.5:1 takes
+   more ink instead, worked out per theme by songTitleInk in search.js.
    The one member of that family that cannot self-correct is the song rule, which mixes into a
    hardcoded cream instead of a token. */
 :root[data-theme="dark"] .sx-song-title {
@@ -775,6 +773,8 @@ body::before {
    palette. --margin-line (the rule actually drawn down the page) is the token the game
    draws its own with, and sits 0.07 under each stock's --margin, the same gap the default cream keeps.
    Defined BEFORE the high-contrast block so high contrast still wins, as it does in the game. */
+:root[data-paper] { --pen: #932d1d; }
+:root[data-paper]:not([data-contrast="high"], [data-theme="dark"]) .sx-song-title { color: color-mix(in srgb, var(--title-day) 76%, var(--ink)); }
 :root[data-paper="manila"]    { --paper:#e8d9b8; --paper-edge:#e0cfa8; --rule:rgba(74,54,30,0.10);  --margin:rgba(160,62,46,0.45); --margin-line:rgba(160,62,46,0.38); }
 :root[data-paper="parchment"] { --paper:#f1e4c9; --paper-edge:#e9dab9; --rule:rgba(92,70,40,0.11);  --margin:rgba(158,58,46,0.42); --margin-line:rgba(158,58,46,0.35); }
 :root[data-paper="blush"]     { --paper:#f6e4e4; --paper-edge:#efd6d6; --rule:rgba(120,62,72,0.09); --margin:rgba(184,70,92,0.45); --margin-line:rgba(184,70,92,0.38); }
