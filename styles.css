@@ -21629,6 +21629,7 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   /* (The bottom is 64px, not 20, because the settings gear is pinned over the page's bottom
      corner: that room lets the last row, SHOW MORE or the results tiles, scroll up clear of it
      rather than ending underneath it.) */
+  body[data-tail="long"] { padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px)); }   /* or the plain 64 above wins, and an iPhone's home bar sits on the last row */
   /* Keep the fixed gear clear of the last lens when the sheet reaches the fold. */
   body[data-screen="ruthless"] {
     padding-bottom: max(34px, calc(20px + env(safe-area-inset-bottom, 0px)));
