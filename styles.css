@@ -17324,15 +17324,24 @@
   .sb-album.folded { margin-bottom: 8px; }
   .sb-album.folded .sb-band { margin-bottom: 0; }
   /* landing from the bar or the dots: the band blinks once */
-  .sb-album.sb-arrive .sb-band { animation: sbArrive 1.1s ease-out .25s; }
-  @keyframes sbArrive {
-    0%, 100% { box-shadow: 0 0 0 0 transparent; }
-    30% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--alb) 45%, transparent); }
+  /* The rule round it stands still and only fades, which the page needn't be drawn again for. Its width
+     used to be what moved, and the whole book was redrawn for every frame of the scroll that brought you. */
+  .sb-album.sb-arrive .sb-band { position: relative; }
+  .sb-album.sb-arrive .sb-band::after {
+    content: ""; position: absolute; inset: 0 0 0 -5px; border-radius: 2px; pointer-events: none; opacity: 0;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--alb) 45%, transparent); animation: sbArrive 1.1s ease-out .25s;
   }
-  body[data-reduce-motion="on"] .sb-album.sb-arrive .sb-band { animation: none; }
-  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .sb-album.sb-arrive .sb-band { animation: none; } }
+  .sb-unreleased.sb-arrive .sb-band::after { left: 0; }
+  @keyframes sbArrive { 0%, 100% { opacity: 0; } 30% { opacity: 1; } }
+  body[data-reduce-motion="on"] .sb-album.sb-arrive .sb-band::after { animation: none; }
+  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .sb-album.sb-arrive .sb-band::after { animation: none; } }
 
-  .sb-list { list-style: none; margin: 0; padding: 0 0 0 4px; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 18px; }
+  /* An album nobody has scrolled to is not styled, laid or drawn: the book is three hundred titles, each
+     with a tilt of its own, and on a phone every song opened from it and every frame scrolled down it paid
+     for them all. --songs says how tall to stand till then. What it closes it also clips, so it reaches
+     past its songs by the width of their focus rings and gives the same back. */
+  .sb-list { list-style: none; margin: -5px; padding: 5px 5px 5px 9px; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 18px;
+    content-visibility: auto; contain-intrinsic-size: auto calc(var(--songs, 20) * 15px); }
   .sb-song { display: flex; padding: 3px 0; min-width: 0; }
   .sb-title {
     /* A song you have not found yet is the ink faded, so it is written as a mix of --ink and
@@ -17502,7 +17511,7 @@
       position: static; order: 9; grid-column: 2; align-self: center; justify-self: end; margin: 14px 2px 0 0;
       padding: 7px 14px 8px; transform: rotate(-3.5deg);
     }
-    .sb-list { grid-template-columns: 1fr; }
+    .sb-list { grid-template-columns: 1fr; contain-intrinsic-size: auto calc(var(--songs, 20) * 30px); }
   }
   /* The quest card's charm goes up beside its name instead of taking a row of its own at the foot.
      Under 350px there is no room beside the name. */

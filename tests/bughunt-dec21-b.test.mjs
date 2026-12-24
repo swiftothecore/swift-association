@@ -104,10 +104,13 @@ test('a range that opens two days before a month ends names one month, not two o
 test('a jump down the charm collection lays every tile out before it aims', () => {
   const tiles = [{ style: {} }, { style: {} }];
   let aimed = null;
-  const { scrollToCharms } = lift(APP, 'scrollToCharms', {
-    $: () => ({ querySelectorAll: () => tiles }), motionReduced: () => false,
+  const frames = [];
+  const { scrollToCharms } = lift(APP, ['scrollToCharms', 'layOutForJump'], {
+    $: () => ({ querySelectorAll: () => tiles }), motionReduced: () => false, requestAnimationFrame: (f) => frames.push(f),
   });
   scrollToCharms({ scrollIntoView: (o) => { aimed = { ...o, laid: tiles.every((t) => t.style.contentVisibility === 'visible') }; } });
   assert.deepEqual(aimed, { behavior: 'smooth', block: 'start', laid: true });
+  while (frames.length) frames.shift()();
+  assert.ok(tiles.every((t) => t.style.contentVisibility === ''), 'and lets them go again once they have been measured');
   scrollToCharms(null);   // a theme with no section on the page
 });

@@ -5909,9 +5909,15 @@ function charmMeterNote(earned, total) {
 // A jump down the collection. Tiles nobody has scrolled to stand at a guessed height (see .ach in
 // styles.css), and the scroll is aimed once: the tiles it passed came in at their real heights and
 // carried the heading off with them, by more than a screen on a phone. So they are laid out first.
+// Only for as long as it takes to be measured: each then keeps the height it was seen at, and the page
+// goes back to drawing the ones on screen. Left open, a phone drew all of them for the whole scroll.
+function layOutForJump(sleepers) {
+  sleepers.forEach((t) => { t.style.contentVisibility = "visible"; });
+  requestAnimationFrame(() => requestAnimationFrame(() => sleepers.forEach((t) => { t.style.contentVisibility = ""; })));
+}
 function scrollToCharms(section) {
   if (!section) return;
-  $("achievementsBody").querySelectorAll(".ach").forEach((t) => { t.style.contentVisibility = "visible"; });
+  layOutForJump($("achievementsBody").querySelectorAll(".ach"));
   section.scrollIntoView({ behavior: motionReduced() ? "auto" : "smooth", block: "start" });
 }
 // A jump down a page moves what is on screen and nothing else, so the next Tab after a key press
@@ -6761,7 +6767,7 @@ function renderSongbook() {
         <span class="sb-album-name">${escapeHtml(album)}</span>
         <span class="sb-album-count">${count}</span>
       </h3>
-      ${items ? `<ul class="sb-list">${items}</ul>` : ""}
+      ${items ? `<ul class="sb-list" style="--songs:${shown.length}">${items}</ul>` : ""}
     </section>`;
   }).join("");
 
@@ -6954,6 +6960,8 @@ function sbBox(ticked) {
 function songbookJump(album) {
   const sec = [...document.querySelectorAll("#songbookBody .sb-album")].find((x) => x.dataset.album === album);
   if (!sec) return null;
+  // An album with long titles comes in taller than it stood for, and carried the page off with it.
+  layOutForJump(document.querySelectorAll("#songbookBody .sb-list"));
   sec.scrollIntoView({ behavior: motionReduced() ? "auto" : "smooth", block: "start" });
   sec.classList.remove("sb-arrive");
   void sec.offsetWidth;
