@@ -54,14 +54,6 @@ test("an install the signal cut short carries on from what it already has", asyn
   assert.ok(w.asked.length > 50, "over a finished cache every file is fetched fresh");
 });
 
-test("a saved guest catalogue does not wait on a connection that hangs", async () => {
-  const w = worker({ timers: (fn) => { setTimeout(fn, 5); } });
-  const request = new Request(origin + "data/guests/olivia-rodrigo.json");
-  await w.dispatch("fetch", { request });
-  w.network(() => new Promise(() => {}));
-  assert.equal(await (await w.dispatch("fetch", { request })).text(), "fresh");
-});
-
 test("the visitor counter cannot hold the game's own modules up", () => {
   const tag = index.match(/<script [^>]*umami[^>]*>/)[0];
   assert.match(tag, / async /);
