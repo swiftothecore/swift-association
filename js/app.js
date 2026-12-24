@@ -39797,6 +39797,11 @@ function layoutGlossary() {
     const draw = art.firstElementChild;
     const fit = () => {
       if (!draw || !plate.minArt) return;
+      // The plates are laid twice as the page opens and the gutters rarely move between: clearing the
+      // scale and putting the same one back restyled every stroke of the drawing, twice over.
+      const room = [fig.offsetWidth, art.style.marginLeft, art.style.marginRight].join("/");
+      if (draw.dataset.fit === room) return;
+      draw.dataset.fit = room;
       draw.style.zoom = "";
       if (art.clientWidth < plate.minArt) draw.style.zoom = (art.clientWidth / plate.minArt).toFixed(3);
     };
