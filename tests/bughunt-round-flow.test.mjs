@@ -177,13 +177,13 @@ test("an Album Focus run logs how many pages took a hint, not a flat one", () =>
 
 /* ---------- Infinite's headline unit ---------- */
 
-test("an Infinite run that ended on its first round is headed 1 round, not 1 rounds", () => {
+test("an Infinite run that ended on its first page is headed 1 page, not 1 pages", () => {
   const call = app.match(/setFinalTally\(tallyHidden \? "\?" : boardScore, tallyCells, ([^\n]*)\);/);
   assert.ok(call, "endGame's tally call moved");
   const unit = (isInfinite, roundsSurvived) =>
     vm.runInContext(call[1], vm.createContext({ isInfinite, roundsSurvived, boardScore: roundsSurvived }));
-  assert.equal(unit(true, 1), "round");
-  assert.equal(unit(true, 2), "rounds");
+  assert.equal(unit(true, 1), "page");
+  assert.equal(unit(true, 2), "pages");
   assert.equal(unit(false, 13), "");
 });
 

@@ -106,7 +106,7 @@ test("a challenge's results say one page, one bead, one character", () => {
   const [goal] = piece("endChallenge", /const goalLine = tally[^]*?;\n/);
   const cases = {
     vanishing: "1 page cleared", chain: "1 song chained", impostor: "1 real word named",
-    verse: "1 line word-for-word", ink: "1 character written", survive: "1 round cleared",
+    verse: "1 line word-for-word", ink: "1 character written", survive: "1 page cleared",
     insurance: "1 page survived",
   };
   for (const [rule, said] of Object.entries(cases)) {

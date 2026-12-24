@@ -158,7 +158,9 @@ export const DECK = [
   // Everyone once before anyone twice puts every artist on the run, so this covers Full Lineup
   // and is priced above it.
   { id:"round-the-table", miss:"window", suit:"diamonds", rank:"A", name:"Round The Table",
-    missText:"a miss before the round ends kills it",
+    // Nobody may answer twice until everybody has once, so the window is one page an artist: the
+    // shelf's own count, live like the rule. Kept to two lines, or Large text runs off the card.
+    missText:`a miss in the first ${SHELF} kills it`,
     rule:"Nobody answers a second page until everybody has answered one.",
     // easy 100% / hard 20.5% / ultra 0.3%. On the no-repeats diagonal nothing above K=3 clears
     // the bar on hard, and K=3 is not a goal, so this one is gated rather than retuned.

@@ -1,5 +1,5 @@
 // Round flow: the answer line must only take focus (and raise a phone keyboard) through
-// focusRoundInput, which honours "Open keyboard each round".
+// focusRoundInput, which honours "Open keyboard on each page".
 import test from "node:test";
 import assert from "node:assert/strict";
 import { lift } from "./helpers/lift.mjs";
@@ -18,7 +18,7 @@ function answerLine() {
 }
 const element = () => ({ classList: { add() {}, remove() {} }, querySelector: () => ({}), offsetWidth: 0 });
 
-// A phone with "Open keyboard each round" switched off, or anything else.
+// A phone with "Open keyboard on each page" switched off, or anything else.
 function env(input, { phone = true, openKeyboard = false, extra = {} } = {}) {
   const flash = element();
   return {

@@ -6708,7 +6708,7 @@ function renderBestLine(el, mode, opts = {}) {
     el.innerHTML = `<div class="best-empty">no runs yet<span class="best-empty-more">. set your first record</span></div>`;
     return;
   }
-  const unit = isInfiniteToken(mode) ? (rec.score === 1 ? " round" : " rounds") : " / " + TOTAL_ROUNDS;
+  const unit = isInfiniteToken(mode) ? (rec.score === 1 ? " page" : " pages") : " / " + TOTAL_ROUNDS;
   const timePart = rec.time != null ? " · " + paceTimeHTML(mode, rec) : "";
   const hintPart = rec.hints ? " · " + hintCountLabel(rec.hints) : "";
   // The start screen sets this line beside its own "Your best" heading, so the "best"
@@ -7080,23 +7080,23 @@ function bSidesHTML() {
     const cell = (v, m) => {
       const rec = inf[v][m], who = `${VARIANT_LABELS[v]}, ${MODES[m].label}`;
       return rec
-        ? `<span role="cell" class="c">${recEraseX("rec:inf-" + v + "-" + m)}<b aria-label="${who}: ${rec.score} ${rec.score === 1 ? "round" : "rounds"}">${rec.score}</b></span>`
+        ? `<span role="cell" class="c">${recEraseX("rec:inf-" + v + "-" + m)}<b aria-label="${who}: ${rec.score} ${rec.score === 1 ? "page" : "pages"}">${rec.score}</b></span>`
         : `<span role="cell" class="c"><i aria-hidden="true">–</i><span class="sr-only">${who}: not played</span></span>`;
     };
     // Written twice, as the lead sheet is. Wide: the six difficulties across, in the lead sheet's
     // own columns. Narrow, where the lead sheet breaks into two systems: on its side, the
     // difficulties down the page and the variants across.
-    const wide = `<div class="rec-bs-grid rec-bs-wide" role="table" aria-label="Infinite, rounds survived">` +
+    const wide = `<div class="rec-bs-grid rec-bs-wide" role="table" aria-label="Infinite, pages survived">` +
       `<div class="rg" role="row"><span role="columnheader" class="cn"></span>` +
       MODE_ORDER.map((m) => `<span role="columnheader" class="hd" style="color:${RECORD_PRINT[m]}">${MODES[m].label}</span>`).join("") + `</div>` +
       variants.map((v) => `<div class="rg" role="row"><span role="rowheader" class="rl">${VARIANT_LABELS[v]}</span>${MODE_ORDER.map((m) => cell(v, m)).join("")}</div>`).join("") + `</div>`;
-    const narrow = `<div class="rec-bs-grid rec-bs-narrow" role="table" aria-label="Infinite, rounds survived" ` +
+    const narrow = `<div class="rec-bs-grid rec-bs-narrow" role="table" aria-label="Infinite, pages survived" ` +
       `style="grid-template-columns:minmax(0,1fr) repeat(${variants.length},minmax(0,96px))">` +
       `<div class="rg" role="row"><span role="columnheader" class="cn"></span>` +
       variants.map((v) => `<span role="columnheader" class="hd">${VARIANT_LABELS[v]}</span>`).join("") + `</div>` +
       MODE_ORDER.map((m) => `<div class="rg" role="row"><span role="rowheader" class="rl hdm" style="color:${RECORD_PRINT[m]}">${MODES[m].label}</span>` +
         variants.map((v) => cell(v, m)).join("") + `</div>`).join("") + `</div>`;
-    parts.push(`<div class="rec-bs-fam"><h4>Infinite<span>rounds survived</span></h4>${wide}${narrow}</div>`);
+    parts.push(`<div class="rec-bs-fam"><h4>Infinite<span>pages survived</span></h4>${wide}${narrow}</div>`);
   }
 
   const row = (erase, name, value, note) => `<div class="rec-bs-tr">${erase}<span class="nm">${name}</span><span class="ld"></span>` +
@@ -7305,7 +7305,7 @@ function takeRowHTML(h, take, index, held) {
   let total = Number.isFinite(Number(h.n)) && Number(h.n) > 0 ? Number(h.n) : (ruth ? BONUS_ROUNDS : TOTAL_ROUNDS);
   if (card) total = card.rule === "survive" ? surviveTarget(card) : TOTAL_ROUNDS;
   const sealed = dailyRowSealed(h);
-  const pages = inf ? `${h.s}<small> ${h.s === 1 ? "round" : "rounds"}</small>` : `${sealed ? "?" : h.s}<small>/${total}</small>`;
+  const pages = inf ? `${h.s}<small> ${h.s === 1 ? "page" : "pages"}</small>` : `${sealed ? "?" : h.s}<small>/${total}</small>`;
   // A sealed Daily keeps its time and its verse bonus behind the seal with the score: a time is
   // the pages that were answered rather than run out, and a nib is a page that was right.
   const time = h.tm != null && !sealed ? (ruth ? fmtTimeFine(h.tm) : fmtTime(h.tm)) : null;
@@ -10669,7 +10669,7 @@ function nextBonusRound(options = {}) {
     $("bonusFeedback").className = "bg-feedback";
     // An endless page is not out of anything, so it is numbered rather than counted down.
     $("bonusProgress").textContent = bonusEndless
-      ? `page ${bonusRound}` : `round ${bonusRound} / ${BONUS_ROUNDS}`;
+      ? `page ${bonusRound}` : `page ${bonusRound} / ${BONUS_ROUNDS}`;
     $("bonusScore").textContent = bonusScoreText();
     $("bonusTimer").style.display = "";
     renderBonusPageRegister();
@@ -17943,7 +17943,7 @@ const TALLY_PREVIEWS = {
   classic:  { score: "10", sub: [{ v: "13", l: "pages" }, { v: "1:42", l: "on the clock" }, { v: "+6", l: "verse bonus", gloss: "verse-bonus" }] },
   relaxed:  { score: "9",  sub: [{ v: "13", l: "pages" }] },
   daily:    { score: "?",  sub: null },
-  infinite: { score: "24", sub: [{ v: "21", l: "correct" }, { v: "6:31", l: "on the clock" }, { v: "+11", l: "verse bonus", gloss: "verse-bonus" }], unit: "rounds" },
+  infinite: { score: "24", sub: [{ v: "21", l: "correct" }, { v: "6:31", l: "on the clock" }, { v: "+11", l: "verse bonus", gloss: "verse-bonus" }], unit: "pages" },
   risk:     { score: "14", sub: [{ v: "12", l: "needed" }, { v: "2:08", l: "on the clock" }], unit: "beads" },
   // A challenge a rule ended early, with the one rule figure a card can add (Insurance's).
   challenge: { score: "6", sub: [{ v: "7/13", l: "pages" }, { v: "1:04", l: "on the clock" }, { v: "+3", l: "verse bonus", gloss: "verse-bonus" }, { v: "3", l: "shields spent" }] },
@@ -18237,7 +18237,7 @@ function buildCardMeta() {
 
   if (gameType === "infinite") {
     title = "Infinite Run";
-    headline = [{ v: String(roundResults.length), l: roundResults.length === 1 ? "round" : "rounds" }, clock].filter(Boolean);
+    headline = [{ v: String(roundResults.length), l: roundResults.length === 1 ? "page" : "pages" }, clock].filter(Boolean);
     stats.push({ v: currentMode.label, l: "difficulty" });
     stats.push({ v: String(correct), l: "strung" });
   } else if (gameType === "album" && focusAlbum) {
@@ -18271,7 +18271,7 @@ function buildCardMeta() {
   } else if (gameType === "custom") {
     const finite = !customInfinite();
     title = "Custom Game";
-    headline = [finite ? strung(correct, customSessionLen) : { v: String(roundResults.length), l: roundResults.length === 1 ? "round" : "rounds" }, clock].filter(Boolean);
+    headline = [finite ? strung(correct, customSessionLen) : { v: String(roundResults.length), l: roundResults.length === 1 ? "page" : "pages" }, clock].filter(Boolean);
     // A form never copied from a filed preset has no name of its own ("Unsaved mode" is a
     // description, not a name), so it gets no preset chip.
     const named = customPreset && !(customPreset.id === CUSTOM_DRAFT_ID && !customPreset.src);
@@ -18532,8 +18532,8 @@ function renderBracelet() {
   // re-announces when the text changes, so it fires on round advance and after a verdict.
   const sr = $("srStatus");
   if (sr) {
-    const progress = surviveRuleActive() ? `Round ${pg} of ${surviveTarget()}. `
-      : uncapped ? `Round ${pg}. ` : `Page ${pg} of ${sessionRounds()}. `;
+    const last = surviveRuleActive() ? surviveTarget() : uncapped ? 0 : sessionRounds();
+    const progress = last ? `Page ${pg} of ${last}. ` : `Page ${pg}. `;
     const latest = braceletFilledCount(roundResults) - 1;
     const finish = latest >= 0 ? braceletFinish(roundResults[latest], latest,
       braceletRenderOptions(roundResults, opts)) : null;
@@ -24768,13 +24768,14 @@ function renderSpiteBanner() {
   // submitAnswer cuts the clock after the every-rule refresh, then asks for this banner alone.
   renderChallengeMargin();
 }
-// Thirty-One: how far the unbroken run has climbed toward round 31.
+// Thirty-One: how far the unbroken run has climbed toward page 31. A bare count, because the line
+// over the bracelet already says "page 12".
 function renderSurviveBanner() {
   if (!surviveRuleActive()) return;
   const el = ensureChallBanner();
   el.innerHTML =
     `<span class="chall-pair"><span class="chall-prog-name">sudden death</span>` +
-    `<span class="chall-prog-count">round ${round}/${currentChallenge.target || 31}</span></span>`;
+    `<span class="chall-prog-count">${round}/${currentChallenge.target || 31}</span></span>`;
 }
 // Impostor: run progress. Deliberately says nothing about THIS page — only the tally of real
 // words named (toward target) and impostors caught so far, so it never gives the round away.
@@ -25356,7 +25357,7 @@ function revolveWord() {
   renderVerseMeter("");
   renderRevolveCounter();
   // Through the same gate a page opening uses: the swap is on a timer, so on a phone with
-  // "Open keyboard each round" off a bare focus() would throw the keyboard up unasked every
+  // "Open keyboard on each page" off a bare focus() would throw the keyboard up unasked every
   // few seconds. A line the player is already typing on keeps its focus either way.
   focusRoundInput(input);
 }
@@ -25617,8 +25618,7 @@ function challengeLedger(c, total) {
     // dry, a caught-out Impostor, One Of A Kind's song found) used to report the card's full
     // thirteen here, which read as a run that went the distance.
     const played = roundResults.length;
-    const unit = c.rule === "survive" ? "rounds" : "pages";
-    cells.push(played < total ? { v: played + "/" + total, l: unit } : { v: String(total), l: unit });
+    cells.push({ v: played < total ? played + "/" + total : String(total), l: "pages" });
   }
   cells.push(...tallyTail(tallyTime()));
   // Insurance: the shields are the whole economy of the card, and Untouchable is won on
@@ -25671,9 +25671,9 @@ function challengeTally(c) {
   if (c.rule === "impostor") return { got: score - impostorFlagged, need: c.target || 6, unit: "real words named", one: "real word named" };
   if (c.rule === "verse") return { got: gameVersePerfect, need: c.target || 4, unit: "lines word-for-word", one: "line word-for-word" };
   if (c.rule === "ink") return { got: gameInk, need: inkTarget(), unit: "characters written", one: "character written" };
-  // Rounds CLEARED, as the win check counts them: the round that took the one life was reached
-  // and not survived, so a miss on round 31 read "31 rounds reached · needed 31" under "not yet".
-  if (c.rule === "survive") return { got: round - (lives > 0 ? 0 : 1), need: surviveTarget(c), unit: "rounds cleared", one: "round cleared" };
+  // Pages CLEARED, as the win check counts them: the page that took the one life was reached
+  // and not survived, so a miss on page 31 read "31 pages reached · needed 31" under "not yet".
+  if (c.rule === "survive") return { got: round - (lives > 0 ? 0 : 1), need: surviveTarget(c), unit: "pages cleared", one: "page cleared" };
   // The page that killed the run is in roundResults too, and it was not survived.
   if (c.rule === "insurance") return { got: roundResults.length - (insuranceDead ? 1 : 0), need: TOTAL_ROUNDS, unit: "pages survived", one: "page survived" };
   // Only the pot rules bank anything. Confidence Wager's beads are simply held, and its card asks
@@ -26451,7 +26451,7 @@ function endCustom() {
       ? { total: Math.max(roundsPlayed, 1), tieText: String(Math.max(roundsPlayed, 1)), colors: albumPalette(), hinted: roundHinted, verseTiers: roundVerseTier }
       : { total, tieText: String(total), colors: albumPalette(), hinted: roundHinted, verseTiers: roundVerseTier });
   setFinalTally(score, [infinite
-    ? { v: String(roundsPlayed), l: roundsPlayed === 1 ? "round" : "rounds" }
+    ? { v: String(roundsPlayed), l: roundsPlayed === 1 ? "page" : "pages" }
     : { v: String(total), l: total === 1 ? "page" : "pages" }, ...tallyTail(tallyTime())]);
   setResultStamps(false, false);
   $("namePrompt").style.display = "none";
@@ -34418,8 +34418,8 @@ function endGame() {
   if (isInfinite) tallyCells.push({ v: String(score), l: "correct" });
   else if (!tallyHidden) tallyCells.push({ v: String(TOTAL_ROUNDS), l: "pages" });
   if (!tallyHidden) tallyCells.push(...tallyTail(shownTime));
-  // One round is a round: a sudden-death run lost on its first page read "1 rounds".
-  setFinalTally(tallyHidden ? "?" : boardScore, tallyCells, isInfinite ? (roundsSurvived === 1 ? "round" : "rounds") : "");
+  // A sudden-death run lost on its first page is headed "1 page", never "1 pages".
+  setFinalTally(tallyHidden ? "?" : boardScore, tallyCells, isInfinite ? (roundsSurvived === 1 ? "page" : "pages") : "");
   // PLAY AGAIN replays this mode (a Daily is one play a day, so it has none); ENCORE rolls a finished
   // classic run on into Infinite, which an Infinite run already is.
   if (!isDaily) paintReplayStamp();
@@ -36525,7 +36525,7 @@ function renderSettingsBody() {
       setChoiceHTML("animSpeed", "Animation speed", "", [{ val: "normal", label: "Normal" }, { val: "fast", label: "Fast" }, { val: "instant", label: "Instant" }]) +
       setChecklistHTML([
         // No row on a touch device, where the turn never plays and the switch would do nothing.
-        ...(touchFirst() ? [] : [setCheckHTML("pageTurn", "Page turn", "the paper flip between rounds")]),
+        ...(touchFirst() ? [] : [setCheckHTML("pageTurn", "Page turn", "the paper flip between words")]),
         setCheckHTML("penCircle", "Pen-circle confirm", "marks your pick before the verdict"),
         setCheckHTML("sparkles", "Sparkles", "a burst on a correct answer, and a few when you finish typing a real lyric line"),
         setCheckHTML("timerTension", "Timer tension", "vignette, tremor, and the countdown tick as the clock runs low"),
@@ -36541,7 +36541,7 @@ function renderSettingsBody() {
         setCheckHTML("stemMatching", "Match word variants", "off = exact word only (love won’t match loving)"),
         setCheckHTML("enableHints", "Hints", "where the mode allows them; records note how many you took"),
         setCheckHTML("censorExplicit", "Censor explicit words", "mask swearing in lyrics &amp; titles (f**k, s**t)"),
-        ...(phoneViewport() ? [setCheckHTML("openKeyboard", "Open keyboard each round", "focus the answer line as a new page opens")] : []),
+        ...(phoneViewport() ? [setCheckHTML("openKeyboard", "Open keyboard on each page", "focus the answer line as each new word comes up")] : []),
         setCheckHTML("confirmLeave", "Confirm before leaving a run", "requires a second tap before giving up"),
       ]) +
       setCountdownHTML() +
@@ -40777,7 +40777,7 @@ function buildDevApi() {
           const i = ink(el);
           rows[k] = { box: +box(el).toFixed(2), ink: i == null ? "—" : +i.toFixed(2) };
         }
-        // With a unit beside it ("24 rounds") it is the PAIR that is centred, so the number
+        // With a unit beside it ("24 pages") it is the PAIR that is centred, so the number
         // on its own reads as far left of the middle as the unit is wide. Measure the row.
         const unit = R.querySelector("#finalUnit"), num = R.querySelector("#finalScore");
         if (unit && unit.offsetWidth && num) {

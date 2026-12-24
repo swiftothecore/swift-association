@@ -235,7 +235,7 @@ export function initDev(api) {
   }
   function renderReveal() {
     const st = api.getState();
-    if (!st.valid.length) { answerBox.textContent = `"${st.word || "—"}": no valid songs (or not in a round)`; return; }
+    if (!st.valid.length) { answerBox.textContent = `"${st.word || "—"}": no valid songs (or no page open)`; return; }
     answerBox.textContent = `"${st.word}" → ${st.valid.length} song(s)\n` +
       st.valid.map((v) => `• ${v.title}${v.album ? "  [" + v.album + "]" : ""}\n    “${v.line}”`).join("\n");
   }
@@ -245,7 +245,7 @@ export function initDev(api) {
   function renderShortLines() {
     const rows = api.shortLines();
     const st = api.getState();
-    if (!rows.length) { answerBox.textContent = `"${st.word || "—"}": no sub-floor lines in this round's songs`; return; }
+    if (!rows.length) { answerBox.textContent = `"${st.word || "—"}": no sub-floor lines in this page's songs`; return; }
     answerBox.textContent = `"${st.word}": ${rows.filter((r) => r.accepted).length}/${rows.length} short lines accepted\n` +
       rows.map((r) => `${r.accepted ? "✓" : "✗"} “${r.line}”  · ${r.title}${r.why ? "  (" + r.why + ")" : ""}`).join("\n");
   }
@@ -268,7 +268,7 @@ export function initDev(api) {
   api.words().forEach((w) => wordList.append(mk("option", { value: w })));
   const jumpN = num(1);
   const scoreN = num(0);
-  body.append(section("round",
+  body.append(section("page",
     row(btn("✓ correct", () => api.answer("correct")),
         btn("✗ wrong", () => api.answer("wrong")),
         btn("⏱ timeout", () => api.answer("timeout")),
@@ -803,10 +803,10 @@ export function initDev(api) {
         btn("mark done", () => { api.onboarding.markDone(); toast("first-run marked done"); })),
     row(btn("first desk on", () => { api.onboarding.firstDesk(true); toast("front page stripped"); }),
         btn("first desk off", () => { api.onboarding.firstDesk(false); toast("front page restored"); })),
-    row(btn("replay guided round", () => { api.onboarding.guideReplay(); toast("guided-round beats re-armed"); }),
+    row(btn("replay guided game", () => { api.onboarding.guideReplay(); toast("guided-game beats re-armed"); }),
         btn("replay word-forms note", () => { api.onboarding.formsReplay(); toast("word-forms note re-armed"); })),
     row(beatSel, btn("show beat", () => {
-      toast(api.onboarding.guideBeat(beatSel.value) ? beatSel.value + " shown" : "can't anchor: need an open round");
+      toast(api.onboarding.guideBeat(beatSel.value) ? beatSel.value + " shown" : "can't anchor: need an open page");
     })),
     // The era is also the colour of the bookmark ribbon, and the ribbon is only on screen while
     // the notebook is shut, so the cover has to be put back to judge the pick against it.
@@ -1117,7 +1117,7 @@ export function initDev(api) {
   body.append(section("rule marks",
     row(termCycle("suggest"), termCycle("title"), termCycle("clock"), termCycle("sung")),
     row(btn("show terms", () => { readout.textContent = JSON.stringify(api.terms.state()); }),
-        btn("back to the real page", () => { api.terms.clear(); toast("terms follow the round again"); }, "warn"))));
+        btn("back to the real page", () => { api.terms.clear(); toast("terms follow the page again"); }, "warn"))));
 
   body.append(section("typing hint",
     row(thTierSel, thSegSel, btn("age to", () => {
@@ -1891,7 +1891,7 @@ export function initDev(api) {
   // shipped and been looked at. A title missing from the table lands in "unsorted" with a
   // console warning, so nothing new can quietly push the play controls down again.
   const DEV_GROUPS = [
-    ["play", true, ["start game", "round", "simulate full game", "inspect", "timer", "era / mode", "date", "reset"]],
+    ["play", true, ["start game", "page", "simulate full game", "inspect", "timer", "era / mode", "date", "reset"]],
     ["modes", true, ["daily", "challenges", "album focus", "ruthless runs", "bonus / random", "custom / breadth"]],
     ["progress", true, ["seed data", "mastery", "collections / shelves"]],
     ["notebook", true, ["appearance", "sound", "routes", "onboarding", "service worker"]],

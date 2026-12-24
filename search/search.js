@@ -827,7 +827,7 @@ function render(terms, groups) {
     `stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
   const playWord = terms.length === 1 ? plainWords(canonicalMatchText(terms[0])).toLowerCase() : "";   // "don’t" is "don't"
   const play = (playWord && PROMPT_WORDS.has(playWord))
-    ? ` <a class="sx-play" href="../?word=${encodeURIComponent(playWord)}" title="Start a game round on this word"><span class="cta-run">play this word in the game${CTA_ARROW}</span></a>`
+    ? ` <a class="sx-play" href="../?word=${encodeURIComponent(playWord)}" title="Start a game on this word"><span class="cta-run">play this word in the game${CTA_ARROW}</span></a>`
     : "";
   const share = ` <button type="button" class="sx-copy" id="copyLink" title="${SHARE_TITLE}">` +
     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">` +

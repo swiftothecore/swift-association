@@ -1819,7 +1819,7 @@ export const CHALLENGES = [
     tagline: "clear page {target}",
     mastery: 6, target: 31, tapes: 4,
     desc: "Normal's rules, but you only get one life. One miss and it's over.",
-    win: "Clear 31 rounds in a row." },
+    win: "Clear 31 pages in a row." },
   { id: "smallest-song", name: "The Smallest Song", rule: "tiny", mode: "medium",
     mastery: 6, target: 9, tapes: 4,
     desc: "The word shrinks to almost nothing, tilts, and drifts around the page. Good luck finding it.",

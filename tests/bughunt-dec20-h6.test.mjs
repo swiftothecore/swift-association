@@ -97,9 +97,9 @@ test("the dark chain does not promise to leave out the words it deals", () => {
   assert.doesNotMatch(dark.desc, /no easy words/);
 });
 
-test("Thirty-One asks for what it is judged on: round 31 cleared, not reached", () => {
+test("Thirty-One asks for what it is judged on: page 31 cleared, not reached", () => {
   const c = CHALLENGE_BY_ID["thirty-one"];
-  // Missing on round 31 is reaching it, and the judge calls that a loss.
+  // Missing on page 31 is reaching it, and the judge calls that a loss.
   const env = { round: 31, lives: 0, score: 30 };
   assert.equal(lift(APP, "challengeWinCheck", env).challengeWinCheck(c), false);
   for (const words of [c.tagline, c.desc, c.win]) assert.doesNotMatch(words, /reach/i);

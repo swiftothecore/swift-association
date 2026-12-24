@@ -27,7 +27,7 @@ test("a six-fact bracelet card keeps difficulty and hint use", () => {
   const svg = buildCardSVG(meta([
     { v: "Infinite", l: "mode" },
     { v: "Easy", l: "difficulty" },
-    { v: "77", l: "rounds" },
+    { v: "77", l: "pages" },
     { v: "74", l: "strung" },
     { v: "12:34", l: "on the clock" },
     { v: "7", l: "hints used" },
@@ -43,7 +43,7 @@ test("longer card summaries split into two balanced rows", () => {
   const svg = buildCardSVG(meta([
     { v: "Infinite", l: "mode" },
     { v: "Easy", l: "difficulty" },
-    { v: "77", l: "rounds" },
+    { v: "77", l: "pages" },
     { v: "74", l: "strung" },
     { v: "12:34", l: "on the clock" },
     { v: "7", l: "hints used" },

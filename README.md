@@ -2,7 +2,7 @@
 
 **[Play free at swiftassociation.com](https://swiftassociation.com)** on your phone or laptop.
 
-[![A round in progress: the word "weather" on a notebook page on a desk, a timer running down, and a half-built friendship bracelet across the top](readme/hero.webp)](https://swiftassociation.com)
+[![A game in progress: the word "weather" on a notebook page on a desk, a timer running down, and a half-built friendship bracelet across the top](readme/hero.webp)](https://swiftassociation.com)
 
 I made a Taylor Swift game inspired by ELLE’s Song Association. Each page gives you a word. Can you name a Taylor song with that word in it? Start without a clock in Relaxed mode, try Normal for 10 seconds per word, or type the lyric itself in Lyricist mode. 🫶
 
