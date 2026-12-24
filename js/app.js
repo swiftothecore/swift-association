@@ -1239,8 +1239,12 @@ function rememberDeskSoon() {
   deskMemoryTimer = setTimeout(rememberDeskNow, 1200);
 }
 // and once more as the tab is put away, which is the desk the player last looked at
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") rememberDeskNow(); });
-window.addEventListener("pagehide", rememberDeskNow);
+// (once: a page being left says both, one after the other, and the snow's pictures are dear to write twice
+// while the next page waits)
+let deskPutAway = false;
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && !deskPutAway) rememberDeskNow(); });
+window.addEventListener("pagehide", () => { deskPutAway = true; rememberDeskNow(); });
+window.addEventListener("pageshow", () => { deskPutAway = false; });
 
 /* ---------- Autumn leaves ---------- */
 // The snowfall's seasonal sibling on the same rAF machinery: a full-viewport canvas of leaves
