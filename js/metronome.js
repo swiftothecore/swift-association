@@ -5,7 +5,7 @@
    put a hand-drawn shake on every line, and redrawn each frame that shake shivered. The case never moves. Only the arm does,
    with its ink and its shadow.
 
-     metronomeStill()   one standing still: page marks, the section sheet, the results card
+     metronomeStill()   one standing still: the play page's header, the section sheet, the results card
      liveMetronome()    the one on the page being played
      swingRecord()      the arm's timing on its own, with no drawing in it
      camera(), parts()  the geometry, also used by scripts/ruthless/metronome/stamp.js to print the front page's stamp

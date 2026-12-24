@@ -330,7 +330,7 @@ if (location.pathname.endsWith('/index.html')) {
      which carries the wobble filter, the stroke and the highlighter swipe).
      All landscape, 36x24. Where a page's object isn't naturally wide it repeats — two
      medals, two notes, two passes — or it trails: Mastery's sparks and
-     Ruthless's speed lines. That is not padding to fill the box; a round object stretched
+     the beats behind Ruthless's metronome. That is not padding to fill the box; a round object stretched
      to 3:2 just reads as a squashed round object, which is why every earlier attempt at a
      wide stopwatch or a wide rosette was thrown away.
      Carry NO stroke or fill attributes here. <use> renders into a shadow tree that CSS
@@ -393,6 +393,18 @@ if (location.pathname.endsWith('/index.html')) {
     <path d="M6.8 5.3 C6.6 9.7 6.6 14.7 6.8 19.2"/>
     <path d="M24.6 5.2 C29.1 5.3 32.7 9 32.6 13.4 C32.5 17.8 28.8 21.3 24.4 21.2 C20 21.1 16.5 17.4 16.6 13 C16.7 8.7 20.3 5.2 24.9 5.2"/>
     <path d="M24.6 11.2 C25.8 11.2 26.7 12.2 26.6 13.4 C26.5 14.5 25.6 15.2 24.5 15.1"/>
+  </symbol>
+  <!-- the metronome off the stamp, mid swing, with the last two beats trailing behind it. The arm
+       leaves the case at a wide angle on purpose: any closer and it runs into the case's edge. The pen
+       it carries everywhere else closes up into a leaf at this size, so here it has a plain bob. -->
+  <symbol id="mark-ruthless" viewBox="0 0 36 24">
+    <path d="M13.6 3.2 C15.5 2.9 18 2.9 19.9 3.2 C21.2 8.9 22.8 14.9 24.4 20.7 C19.4 21.1 14 21.1 9 20.7 C10.6 14.9 12.2 8.9 13.6 3.2 Z"/>
+    <path d="M10.3 16.8 C14.6 16.5 19.2 16.5 23.3 16.8"/>
+    <path d="M16.8 16.6 C19.6 14.4 22.4 12.3 25.1 10.3"/>
+    <circle cx="26.7" cy="9.1" r="2"/>
+    <path d="M28.3 7.9 C29.7 6.9 31 5.9 32.4 4.9"/>
+    <path d="M9.4 5.2 C7.9 6.8 6.9 8.7 6.4 10.8"/>
+    <path d="M5.4 4.2 C3.6 6.2 2.5 8.5 2 11.2"/>
   </symbol>
   <!-- a rail with two passes hanging off it: the shelf, literally -->
   <symbol id="mark-guests" viewBox="0 0 36 24">
@@ -3627,8 +3639,8 @@ if (location.pathname.endsWith('/index.html')) {
   <section id="screen-ruthless" class="screen card" tabindex="-1" aria-label="Ruthless Game">
     <div class="stats-nav">
       <span class="title-group">
-        <span id="ruthlessMark" class="page-mark mark-ruthless" aria-hidden="true"></span>
-        <span class="stats-title">Ruthless Game</span>
+        <span class="page-mark mark-ruthless" aria-hidden="true"><svg viewBox="0 0 36 24"><use href="#mark-ruthless"/></svg></span>
+        <span class="stats-title" role="heading" aria-level="2">Ruthless Game</span>
       </span>
       <button id="ruthlessBackBtn" class="btn-link"><svg class="back-arrow" viewBox="0 0 20 10" aria-hidden="true"><use href="#back-arrow"/></svg><span class="ctl-lab">back</span></button>
     </div>

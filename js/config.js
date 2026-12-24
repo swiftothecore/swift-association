@@ -5256,16 +5256,16 @@ export const ACHIEVEMENTS = [
      same decision (cut the loss, come out ahead) against a mark that moves every time you
      play. */
   { id: "name-ruthless-page-off-one-word",                 name: "One Look",           desc: "Name a Ruthless Game page off a single word", secret: false, icon: "oneword", sitting: true, earn: { cat: "ruthless" } },
-  { id: "finish-ruthless-run-naming-all-ten",              name: "Never Gave In",      desc: "Finish a Ruthless Game run with all ten pages named, none handed back", tier: 2, secret: false, icon: "heldknot", sitting: true, earn: { cat: "ruthless" } },
+  { id: "finish-ruthless-run-naming-all-ten",              name: "Never Gave In",      desc: "Finish a Ruthless Game run with all ten pages named, none given up", tier: 2, secret: false, icon: "heldknot", sitting: true, earn: { cat: "ruthless" } },
   { id: "finish-ruthless-run-with-no-wrong-guess",         name: "Sure Of Everything", desc: "Finish a Ruthless Game run without typing a single wrong song", tier: 2, secret: false, icon: "eraser", sitting: true, earn: { cat: "ruthless" } },
   // The ladder, read off the BOARD and not off the run that happened to close it. Three rungs of
   // the same shape so the descriptions can be read side by side and the only thing that changes
   // is the number, which is the whole point of a ladder.
-  { id: "every-ruthless-lens-best-under-90s",              name: "Green Light, Go",    desc: "Hold a best under 90 seconds on all six Ruthless Game lenses", tier: 2, secret: false, icon: "greenlight", earn: { cat: "ruthless" } },
-  { id: "every-ruthless-lens-best-under-60s",              name: "Time Moves Faster",  desc: "Hold a best under 60 seconds on all six Ruthless Game lenses", tier: 2, secret: false, icon: "clockrush", earn: { cat: "ruthless" } },
-  { id: "every-ruthless-lens-best-under-45s",              name: "Blink Of An Eye",    desc: "Hold a best under 45 seconds on all six Ruthless Game lenses", tier: 3, secret: false, icon: "blink", earn: { cat: "ruthless" } },
+  { id: "every-ruthless-lens-best-under-90s",              name: "Green Light, Go",    desc: "Hold a best under 90 seconds on all six Ruthless Game sections", tier: 2, secret: false, icon: "greenlight", earn: { cat: "ruthless" } },
+  { id: "every-ruthless-lens-best-under-60s",              name: "Time Moves Faster",  desc: "Hold a best under 60 seconds on all six Ruthless Game sections", tier: 2, secret: false, icon: "clockrush", earn: { cat: "ruthless" } },
+  { id: "every-ruthless-lens-best-under-45s",              name: "Blink Of An Eye",    desc: "Hold a best under 45 seconds on all six Ruthless Game sections", tier: 3, secret: false, icon: "blink", earn: { cat: "ruthless" } },
   // Walking away, priced as the decision it is rather than the surrender it looks like.
-  { id: "give-up-a-page-and-still-beat-last-ruthless-run", name: "Smart To Walk Away", desc: "Hand a page back and still finish faster than your last run down that lens", secret: false, icon: "walkedaway", sitting: true, earn: { cat: "ruthless", again: true } },
+  { id: "give-up-a-page-and-still-beat-last-ruthless-run", name: "Smart To Walk Away", desc: "Give up a page and still finish faster than your last run on that section", secret: false, icon: "walkedaway", sitting: true, earn: { cat: "ruthless", again: true } },
   /* The secret, and the only charm in the notebook for being told the answer. The stream runs
      on past your lens into the rest of the song, so a page you cannot place will eventually
      sing its own name at you — and taking it within a few words is a visible, specific, faintly
@@ -5273,7 +5273,7 @@ export const ACHIEVEMENTS = [
      be teaching a tactic, and because the shelf writes its failures this way. Named off "forgets
      he ever even heard my name" (Mr. Perfectly Fine); it was Say My Name until The Capitals took
      that name for a charm that is literally a name. */
-  { id: "name-ruthless-page-just-after-its-title-appears", name: "Heard My Name",      desc: "In the Ruthless Game, name a page just after its title is sung outside your lens", secret: true, icon: "heardit" },
+  { id: "name-ruthless-page-just-after-its-title-appears", name: "Heard My Name",      desc: "In the Ruthless Game, name a page just after its title is sung outside your section", secret: true, icon: "heardit" },
   /* ---- Catalogue knowledge: what you know about the records (2026-08-18 batch) ----
      Twenty-two charms, all in the Catalogue theme, and every one of them is priced in a fact
      about the catalogue rather than in how well the run was played. Three shapes:
@@ -5960,8 +5960,6 @@ export const GLOSSARY = [
     defn: "The colour the word Song is written in, in the title at the top. It starts out gold. Beat an album in Album Focus and you can write it in that album's ink." },
   { term: "keepsake", slug: "keepsake", seen: "always", also: ["polaroid", "sticker"],
     defn: "The drawer, not the things in it. Keepsakes is where the collections that aren't charms are kept." },
-  { term: "lens", slug: "lens", seen: "ruthlessPlayed", also: ["run"],
-    defn: "In the Ruthless Game, the part of the song you are shown: the whole thing from the top, or one named section. Each lens keeps its own best time." },
   { term: "mastery", slug: "mastery", seen: "always", also: ["skill", "trinket"],
     defn: `The reward ladder your five skills climb together. Until it opens, its count is your five skill levels added up, and it opens at ${MASTERY_GATE}. It's what unlocks the things you get to choose: your tape, your paper, your trinket, your title.` },
   { term: "page", slug: "page", seen: "always", also: ["run"],
@@ -5978,6 +5976,8 @@ export const GLOSSARY = [
     // The conditions restate RUN_STORIES in app.js (and its STORY_ numbers); retune one there and
     // this row has to follow. ON REPEAT goes unlisted: it shares its feat with a secret charm.
     defn: "A word pressed in red on the results when a run had a shape worth noticing. CLEAN COPY: every page named, with no misses and no help. COMEBACK: a miss, then the last five pages right. FROM MEMORY: three or more pages answered by singing a lyric line when the title would have done. Where only lyric lines are taken, the stamps are about the singing instead: WHOLE VERSE, WORD PERFECT, FULL SETLIST for lines from eight albums, LATE CUE for lines landed at the last second, and one more to find. Most runs get none." },
+  { term: "section", slug: "section", seen: "ruthlessPlayed", also: ["run"],
+    defn: "In the Ruthless Game, where each song starts: from the top, or at one named part of it. Each section keeps its own best time." },
   { term: "skill", slug: "skill", seen: "always", also: ["mastery"],
     defn: "One of five kinds of progress that grow from how you play rather than what you score: Instinct, Quick Pen, By Heart, The Long Game, and Discography. Together they feed Mastery." },
   { term: "sticker", slug: "sticker", seen: "stickerEarned", also: ["charm", "keepsake"],

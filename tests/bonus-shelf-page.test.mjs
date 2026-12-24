@@ -153,7 +153,7 @@ test('the charms link counts the open ones, and owns up to the secrets only when
     const earnedAchievements = Object.fromEntries([...ACHIEVEMENTS.slice(0, won), ...ACHIEVEMENTS.slice(3, 3 + earnedSecrets)].map((a) => [a.id, '2026-12-24']));
     const env = { ACHIEVEMENTS, earnedAchievements, achGroupOf: () => 'bonus', achMasked: (a) => !!a.secret,
       achSealedInTheme: () => ACHIEVEMENTS.filter((a) => a.secret && !earnedAchievements[a.id]).length };
-    return lift(APP, 'bonusCharmsLink', env).bonusCharmsLink().replace(/<[^>]+>/g, '');
+    return lift(APP, ['charmsLinkWords', 'bonusCharmsLink'], env).bonusCharmsLink().replace(/<[^>]+>/g, '');
   };
   assert.equal(link(0), '3 charms to win here');
   assert.equal(link(2, 1), '2 of 3 charms won');

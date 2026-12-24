@@ -502,8 +502,8 @@ export function initDev(api) {
 
   // ---- Ruthless board --------------------------------------------------------
   // The lens sheet is drawn from the records, and its two states read quite differently: a lens
-  // with a time carries it in the margin and a note saying how it was got, an unplayed one shows
-  // a dash. Getting a real time on the board means playing ten pages at a word a second, so seed
+  // with a time carries it in the margin and a note saying how it was got, an unplayed one says
+  // play over its song count. Getting a real time on the board means playing ten pages at a word a second, so seed
   // them instead — `fill` for the whole sheet, the row below for one lens at a chosen time.
   const rlLens = select(api.ruthless.board().map((r) => r.lens), (x) => x, (x) => x);
   const rlSecs = num(180);

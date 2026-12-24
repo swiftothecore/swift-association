@@ -1461,6 +1461,9 @@ function showScreen(name, options = {}) {
   Object.values(screens).forEach((s) => { s.classList.remove("active"); s.style.animation = ""; });
   screens[name].classList.add("active");
   if (hadOwnLine || ownLine(name)) updateTagline();
+  // Fitted on every showing, not only from its own door: back from How to play in a window that
+  // had changed size, it kept the old height. After the masthead line, which can change height too.
+  if (name === "ruthless") fitRuthlessDoc();
   // Drop any lingering perfect-game shimmer; celebratePerfect re-adds it after
   // showScreen("results") when the run was actually flawless.
   clearPerfectFX();
@@ -7111,7 +7114,7 @@ function bSidesHTML() {
   if (lenses.length) parts.push(`<div class="rec-bs-fam"><h4>Ruthless Game<span>lowest wins</span></h4>` +
     `<div class="rec-bs-list" style="--rows:${Math.ceil(lenses.length / 2)}">${lenses.map((l) => {
       const rec = ruthlessRecord(l.id);
-      return row(recEraseX("rl:" + l.id), `<i>[</i>${escapeHtml(l.label)}<i>]</i>`, fmtTimeFine(rec.best), rec.bestGaveUp ? `${rec.bestGaveUp} given up` : "");
+      return row(recEraseX("rl:" + l.id), `<i>[</i>${escapeHtml(l.label)}<i>]</i>`, fmtTimeFine(rec.best), rec.bestGaveUp ? ruthlessNamed(rec) : "");
     }).join("")}</div></div>`);
   // No combined line and there must not be one: see the storage note on why a sum runs
   // backwards on a low-wins board and an average pays you to bank the shortest albums.
@@ -10044,14 +10047,17 @@ function bonusShelfLabel() {
 
 /* The way through to the shelf's charms, which nothing on this page used to mention. It counts the
    ones a player is told how to win, so the total holds still, and only once those are all won does it
-   own up to the secrets left, in the Charms page's own word for them. */
-function bonusCharmsLink() {
-  const all = ACHIEVEMENTS.filter((a) => achGroupOf(a.id) === "bonus"), open = all.filter((a) => !achMasked(a));
-  const won = open.filter((a) => earnedAchievements[a.id]).length, sealed = achSealedInTheme("bonus");
-  const words = !won ? `${open.length} charms to win here`
+   own up to the secrets left, in the Charms page's own word for them. The Ruthless page says the
+   same line about its own. */
+function charmsLinkWords(theme) {
+  const all = ACHIEVEMENTS.filter((a) => achGroupOf(a.id) === theme), open = all.filter((a) => !achMasked(a));
+  const won = open.filter((a) => earnedAchievements[a.id]).length, sealed = achSealedInTheme(theme);
+  return !won ? `${open.length} charms to win here`
     : won < open.length ? `${won} of ${open.length} charms won`
     : sealed ? `${won} charms won · ${sealed} still sealed` : `all ${all.length} charms won`;
-  return `<p class="bonus-charms"><button type="button" class="btn-link" id="bonusCharmsBtn">${words}</button></p>`;
+}
+function bonusCharmsLink() {
+  return `<p class="bonus-charms"><button type="button" class="btn-link" id="bonusCharmsBtn">${charmsLinkWords("bonus")}</button></p>`;
 }
 
 /* The staples down the spine of the open zine. Three of them, uneven, because a hand-bound
@@ -12874,9 +12880,9 @@ function bonusPageScore(correct) {
 // The handwritten verdict over the page. A game whose page isn't a single right answer needs
 // its own words for a near miss — "not this one" is nonsense about a page of four picks.
 function bonusBannerText(correct, isTimeout) {
-  // Nothing here times out and nothing here is wrong twice — a page is either named or handed
-  // back, so the bad banner reports the decision rather than a mistake.
-  if (bonusTimed(bonusGame)) return correct ? "named it" : "handed it back";
+  // Nothing here times out and nothing here is wrong twice: a page is either named or given
+  // up, so the bad banner reports the decision rather than a mistake, in the button's own words.
+  if (bonusTimed(bonusGame)) return correct ? "named it" : "gave up";
   // Nothing is ever WRONG on an Only Here page — every card is real and every pick pays — so
   // the banners grade the read rather than the answer, and the bad one only ever means the
   // clock or a card that wasn't the rarest.
@@ -14099,8 +14105,7 @@ function endRuthlessRun() {
     : rec.plays <= 1 ? "a time to beat"
     : secs === rec.best ? "level with your best"
     : `${fmtTimeFine(secs - rec.best)} off your best`;
-  const note = rec.bestGaveUp
-    ? `${rec.bestGaveUp} given up` : `named all ${pages.length}`;
+  const note = ruthlessNamed(rec);
 
   // The ten pages: the run's own record of itself, and the only place a page handed back is
   // readable as the song it was, which the strand's frosted spacer cannot say.
@@ -15661,30 +15666,33 @@ function difficultyTabs(list, selected) {
 
 /* ---------- Ruthless: the lens picker ----------
    The page is a LYRIC SHEET, not a board. One song is typed down the paper in the order a song
-   actually runs — verse into pre-chorus into chorus into post-chorus, second verse, bridge — with
-   the words greeked to pencil strokes so the sheet gives nothing away. Picking a lens is pointing
-   at a place in a song and saying start reading here, which is the only thing a lens really is.
-   That order is the design; listing them grouped (both verses, then the choruses) says nothing.
+   actually runs, chorus into post-chorus into second verse, with the words written too loosely to
+   read so the sheet gives nothing away. Picking a lens is pointing at a place in a song and saying
+   start reading here, which is the only thing a lens really is. That order is the design; listing
+   them grouped (the verse, then the choruses) says nothing.
 
    A section IS the play button. Unlike Album Focus there is nothing left to choose once a lens is
-   picked — no difficulty, no variant — so a detail panel would exist only to hold a second tap.
+   picked, no difficulty and no variant, so a detail panel would exist only to hold a second tap.
 
-   THE BLOCK IS THE MEASUREMENT. Each section is drawn as many stroke-lines as its typical page is
-   long, so the chorus is one line and the verses are four, all to one scale. That replaces the old
-   pencil bar and the "~78 words" beside it: the page says the same thing without a single number.
-   The strokes are seeded off the lens id, so the sheet looks the same every time you open it — a
-   document that redraws itself differently on each visit is not a document.
+   THE WRITING IS THE MEASUREMENT, all to one scale: see rlLines. The page says how long a section
+   runs without a single number. The words are seeded off the lens id, so the sheet looks the same
+   every time you open it. A document that redraws itself on each visit is not a document.
 
-   Your best time sits at the end of the section in typewriter; a lens never played shows a dash
-   rather than a zero, which on a low-wins board would read as a perfect run. */
+   Your best time sits at the end of the section in typewriter, and a lens never played says "play"
+   in its place. Never a zero, which on a low-wins board would read as a perfect run.
+
+   A lens is a SECTION everywhere a player can read it: here, in the glossary, on the charms. */
 // Song order, not roster order: this is the running order of an actual pop song, and it is what
 // makes the page an arrangement rather than a list.
 // The sheet reads as one song's running order, so From the Top sits where it belongs: first,
 // because it is the only lens that opens where the song itself does.
 const RUTHLESS_RUNNING_ORDER = ["from-the-top", "pre-chorus", "chorus", "post-chorus", "verse-2", "bridge"];
-// Words of typical page per drawn stroke-line. Tuned so the six blocks add up to a document that
-// fits one screen while the shortest lens still gets a line of its own.
-const RL_LINE_WORDS = 22;
+// Words of a typical page to a drawn line, which is the shortest lens's median, so Chorus is one line
+// exactly and the rest are counted in choruses. A full line runs RL_LINE_FULL percent of the column.
+const RL_LINE_WORDS = 23, RL_LINE_FULL = 82;
+// How far past fitting the smallest sheet has to be before the page stops squeezing and scrolls, and
+// the height it takes when it does. A few pixels of scroll is still worth one screen.
+const RL_GIVE_IN = 60, RL_COMFORT = 440;
 let ruthlessBackTarget = "start";
 let rlDocEl = null;
 /* ---------- Track by Track: the picker, the sheet and the clock ----------
@@ -16241,45 +16249,56 @@ function openRuthless(from) {
   ruthlessBackTarget = from;
   routeTo("ruthless", from);
   renderRuthlessPage();
-  flipAwayToScreen("ruthless");
-  // The measure needs the screen visible and laid out, so it waits for the flip to swap it in.
-  // Belt and braces on purpose: rAF is the fast path, and the timeout covers the case where
-  // frames are throttled (a backgrounded tab is the usual one) and the page would otherwise sit
-  // on the fallback height until something else moved.
-  requestAnimationFrame(fitRuthlessDoc);
-  setTimeout(fitRuthlessDoc, 80);
+  flipAwayToScreen("ruthless");   // showScreen fits the sheet as it comes up
 }
 
-// A tiny seeded generator so a lens's strokes are stable across renders and differ between lenses.
+// A tiny seeded generator so a lens's writing is stable across renders and differs between lenses.
 function rlRandom(seedStr) {
   let s = fnv1a(seedStr);
   return () => ((s = (Math.imul(s, 1103515245) + 12345) >>> 0) / 4294967296);
 }
 
-/* One section's greeked page: whole lines of stroke-words, widths in % of the column so the
-   document reflows with the notebook instead of overflowing it.
+/* One word of a lyric nobody can read: a single pen line of joined humps, now and then a tall letter
+   or one with a tail. 10 is the line it is written on, in a box 16 high. */
+function rlWord(rnd, letters) {
+  const n = (v) => v.toFixed(1), base = 10;
+  let x = 0.8, d = `M${n(x)} ${n(9.6 - rnd() * 2)}`;
+  for (let i = 0; i < letters; i++) {
+    const shape = rnd(), w = 4.6 + rnd() * 2.2, tall = shape > 0.8, tail = shape < 0.1 && i > 0;
+    const h = tall ? 8 + rnd() * 1.7 : 4 + rnd() * 1.7;
+    if (tail) {
+      d += `C${n(x + w * 0.2)} ${n(base - 5)} ${n(x + w * 0.75)} ${n(base - 5)} ${n(x + w * 0.62)} ${n(base + 1)}` +
+        `S${n(x + w * 0.05)} ${n(base + 4.6)} ${n(x + w)} ${n(base - 1.4)}`;
+    } else {
+      d += `C${n(x + w * (tall ? 0.8 : 0.35))} ${n(base - h)} ${n(x + w * (tall ? 0.25 : 0.75))} ${n(base - h - (tall ? 0.8 : 0))} ${n(x + w * 0.6)} ${n(base - 0.4 - rnd() * 0.6)}` +
+        `Q${n(x + w * 0.78)} ${n(base + 0.5)} ${n(x + w)} ${n(base - 1.2 - rnd() * 1.4)}`;
+    }
+    x += w;
+  }
+  return { d, width: Math.ceil(x + 1) };
+}
 
-   Every stroke also carries four numbers off the same seeded draw, which is what stops a hundred
-   of them reading as a loading skeleton rather than as handwriting: --j is how hard the pencil was
-   pressed, --k how tall the word sits, --o how far off the baseline it drifted and --r how far it
-   tilted. They are WRITTEN HERE rather than picked in CSS because the sheet has to be stable — the
-   same lens must greek identically every render, and nth-child cycling would put a visible repeat
-   into a page whose whole job is to look like something a person wrote out. */
-function rlStrokes(lens) {
-  const rnd = rlRandom(lens.id);
-  const lines = Math.max(1, Math.round(lens.median / RL_LINE_WORDS));
+/* One section, written out. THE LENGTH IS THE MEASUREMENT: RL_LINE_WORDS words fill a line, and the
+   last line stops where the words run out, the way a paragraph does. Rounding to whole lines and
+   ending each one at random drew Verse 2, the longest section, shorter than From the Top.
+
+   Each line is dealt more words than the widest column holds and wraps the spare ones out of sight,
+   so it always ends on a whole word. Seeded per lens: the sheet has to be the same sheet every time
+   it is opened. */
+function rlLines(lens) {
+  const rnd = rlRandom(lens.id + "w");
+  const full = lens.median / RL_LINE_WORDS, lines = Math.max(1, Math.ceil(full - 0.06));
   let out = "";
   for (let i = 0; i < lines; i++) {
-    const target = 62 + Math.round(rnd() * 26);   // how far across the column this line runs
-    let words = "", used = 0;
-    while (used < target) {
-      const w = 3.4 + rnd() * 6.4;
-      const jitter = `--j:${rnd().toFixed(3)};--k:${rnd().toFixed(3)};` +
-        `--o:${(rnd() * 2 - 1).toFixed(3)};--r:${(rnd() * 2 - 1).toFixed(3)}`;
-      words += `<span class="rl-w" style="width:${w.toFixed(1)}%;${jitter}"></span>`;
-      used += w + 1;
+    const last = i === lines - 1;
+    const len = Math.max(12, Math.min(1, full - i) * RL_LINE_FULL + (last ? 0 : rnd() * 6 - 3));
+    let words = "";
+    for (let x = 0; x < 640;) {
+      const word = rlWord(rnd, 1 + Math.floor(rnd() * rnd() * 7 + rnd() * 3.2));
+      words += `<svg class="rl-w" viewBox="0 0 ${word.width} 16" style="--w:${word.width}"><path d="${word.d}"/></svg>`;
+      x += word.width + 6;
     }
-    out += `<span class="rl-ln">${words}</span>`;
+    out += `<span class="rl-ln" style="--len:${len.toFixed(1)}%">${words}</span>`;
   }
   return out;
 }
@@ -16301,15 +16320,26 @@ function fitRuthlessPass() {
   // collapse and the page reads its own floor back as the space it has left.
   doc.style.minHeight = "0";
   doc.style.setProperty("--rl-h", "0px");
-  const restingBottom = card.getBoundingClientRect().bottom + window.scrollY;
+  // The page comes up through a short fade that holds it a few pixels low, which is not where it rests.
+  const sunk = new DOMMatrix(getComputedStyle(card).transform).m42;
+  const restingBottom = card.getBoundingClientRect().bottom - sunk + window.scrollY;
   doc.style.minHeight = "";
-  // ...plus the desk showing below the notebook, which is the last thing that can force a scrollbar.
+  // ...plus the desk showing below the notebook, which is the last thing that can force a scrollbar,
+  // and on a touch tablet the row of desk links, which stands in the page's flow under the notebook.
+  // Always the short tail, the one a fitted page ends up on: turning back from a long page like the
+  // charms, the desk still wears that page's tail and the sheet came out 40px short.
+  const tail = document.body.dataset.tail;
+  document.body.dataset.tail = "short";
   const deskBelow = parseFloat(getComputedStyle(document.body).paddingBottom) || 0;
+  if (tail) document.body.dataset.tail = tail; else delete document.body.dataset.tail;
+  const links = document.querySelector(".corner-links"), linkStyle = links && getComputedStyle(links);
+  const linksBelow = linkStyle && linkStyle.position === "relative" && linkStyle.order === "2"
+    ? links.offsetHeight + (parseFloat(linkStyle.marginTop) || 0) : 0;
   // No artificial floor: the CSS min-content is the real one, so a window too short to hold the
   // sheet gives in and scrolls a little instead of the sections overlapping the footnote.
   // 2px of slack: sub-pixel rounding in the measure is enough to put a scrollbar on a page that
   // is otherwise exactly the height of the window, and a scrollbar for one pixel is still a scroll.
-  const room = Math.max(0, Math.round(window.innerHeight - restingBottom - deskBelow - 2));
+  const room = Math.max(0, Math.round(window.innerHeight - restingBottom - deskBelow - linksBelow - 2));
   // What must be true is that the DOCUMENT ends up inside the room — not that it matches the
   // number we asked for. Asking for the whole room can overflow, because the type scales off the
   // ask and drags the content's own minimum up with it, so binary search the ask instead. Height
@@ -16319,21 +16349,31 @@ function fitRuthlessPass() {
     doc.style.setProperty("--rl-h", `${h}px`);
     return doc.getBoundingClientRect().height;
   };
+  // The page turn asks this several times over. The same room and the same smallest sheet, which
+  // moves when a font lands or the text size changes, is the same answer.
+  const least = heightAt(0), key = `${room}/${least}`;
+  if (doc.dataset.fit === key) { doc.style.setProperty("--rl-h", doc.dataset.ask); return; }
+  const settle = (ask) => { doc.style.setProperty("--rl-h", ask); doc.dataset.fit = key; doc.dataset.ask = ask; };
+  // A phone on its side can't hold the sheet at any size, and squeezing it only made a page that
+  // scrolled AND was too small to read. Well past fitting, it takes a comfortable size and scrolls.
+  if (least > room + RL_GIVE_IN) { settle(`${RL_COMFORT}px`); return; }
+  let ask = room;
   if (heightAt(room) > room + 0.5) {
     let lo = 0, hi = room;
     while (hi - lo > 2) {
       const mid = Math.round((lo + hi) / 2);
       if (heightAt(mid) <= room + 0.5) lo = mid; else hi = mid;
     }
-    doc.style.setProperty("--rl-h", `${lo}px`);
+    ask = lo;
   }
+  settle(`${ask}px`);
 }
 /* Two passes, and the second one A FRAME LATER. Straight after a window resize the first measure
    reads chrome that is still laid out for the old height and comes back short — the vh-sized blurb,
    strapline and footnote have not been re-resolved yet, and forcing layout inside the same task
    does not make them so. A second pass on the next frame measures a page that has settled, and the
    fit is idempotent once it has, so a third would change nothing. The timeout is the backstop for
-   throttled frames, the same reason openRuthless has one. */
+   throttled frames, a backgrounded tab being the usual one. */
 function fitRuthlessDoc() {
   fitRuthlessPass();
   requestAnimationFrame(fitRuthlessPass);
@@ -16344,9 +16384,13 @@ function fitRuthlessDoc() {
     window.dispatchEvent(new CustomEvent("desk:refresh"));
   }, 60);
 }
-let rlFitTimer = null;
+// One pass a frame while the window is being dragged, so the sheet never hangs out of it, and the
+// settled fit once it stops.
+let rlFitTimer = null, rlFitFrame = 0;
 addEventListener("resize", () => {
   if (!screens.ruthless.classList.contains("active")) return;
+  cancelAnimationFrame(rlFitFrame);
+  rlFitFrame = requestAnimationFrame(fitRuthlessPass);
   clearTimeout(rlFitTimer);
   rlFitTimer = setTimeout(fitRuthlessDoc, 120);
 });
@@ -16369,51 +16413,72 @@ function repaintRuthless() {
   fitRuthlessDoc();
 }
 
+// How a best was got, in the songs it NAMED: beside "named all 10", a count of the ones given up
+// was the same column counting the other way. Records and the results card say it too.
+function ruthlessNamed(rec) {
+  return rec.bestGaveUp ? `named ${BONUS_ROUNDS - rec.bestGaveUp} of ${BONUS_ROUNDS}` : `named all ${BONUS_ROUNDS}`;
+}
+
+/* The strapline counts sections until all six have a time, and then it counts toward the next rung of
+   the charms' ladder, because "played 6/6" says nothing for the rest of the notebook's life. In the
+   page's own minutes and seconds, so a rung can be read against the times under it. */
+function ruthlessCount(recs) {
+  const played = recs.filter((r) => r.plays).length;
+  if (played < recs.length) return { text: `played ${played}/${recs.length}`, spoken: `${played} of ${recs.length} played` };
+  const rung = RUTHLESS_RUN_RUNGS.find((s) => recs.some((r) => r.best >= s));
+  if (!rung) return { text: `all six under ${fmtTime(RUTHLESS_RUN_RUNGS.at(-1))}` };
+  const under = recs.filter((r) => r.best < rung).length;
+  return { text: `${under}/${recs.length} under ${fmtTime(rung)}`, spoken: `${under} of ${recs.length} under ${fmtTime(rung)}` };
+}
+
 function renderRuthlessPage() {
   const lenses = RUTHLESS_RUNNING_ORDER.map((id) => ruthlessLens(id)).filter(Boolean);
-  const played = lenses.filter((l) => ruthlessRecord(l.id).plays).length;
+  const recs = lenses.map((l) => ruthlessRecord(l.id));
+  const fresh = !recs.some((r) => r.plays), count = ruthlessCount(recs);
   let secs = "";
-  lenses.forEach((lens) => {
-    const rec = ruthlessRecord(lens.id);
-    const pool = ruthlessPool(allSongs, lens).deal.length;
-    const best = rec.plays
-      ? `<span class="rl-best">${fmtTimeFine(rec.best)}</span>`
-      : `<span class="rl-best rl-best--none">—</span>`;
-    // How the best was got, kept UNDER the time. A time with pages handed back is the same record
-    // and a different run, so the section says which without making it a second board.
-    const note = rec.plays
-      ? (rec.bestGaveUp ? `${rec.bestGaveUp} given up` : `named all ${BONUS_ROUNDS}`)
-      : "not played";
-    // From the Top is the lens a first run should take: the whole song, from its first word. It
-    // wears a START HERE stamp until it has a time of its own, then the stamp lifts and the pen
-    // ink is what marks it, the same as every other section you have run.
-    const startHere = lens.id === "from-the-top" && !rec.plays;
-    const stamp = startHere ? `<span class="rl-start" aria-hidden="true">start here</span>` : "";
+  lenses.forEach((lens, i) => {
+    const rec = recs[i], pool = ruthlessPool(allSongs, lens).deal.length;
+    // From the Top is the lens a first run should take: the whole song, from its first word. The
+    // stamp is pressed where that run's time will be printed, and it is advice for a FIRST run, so
+    // any time anywhere on the sheet lifts it for good.
+    const startHere = fresh && lens.id === "from-the-top";
+    // A lens with no time says what to do about it. The row is the button, and a phone has no hover
+    // to say so. Its song count helps you pick one you have not tried, so it stands here and goes
+    // once there is a time to print instead.
+    const best = rec.plays ? `<span class="rl-best">${fmtTimeFine(rec.best)}</span>`
+      : startHere ? `<span class="rl-start">start here</span>`
+      : `<span class="rl-go">play${CTA_ARROW}</span>`;
+    const note = rec.plays ? ruthlessNamed(rec) : `${pool} songs`;
+    // Said out loud, the record comes first and the length of the lines gets words.
+    const label = `${lens.label}${startHere ? ", start here" : ""}: ${rec.plays ? `best ${fmtTimeFine(rec.best)}, ${ruthlessNamed(rec)}` : "not played"}. ` +
+      `The title usually comes around word ${lens.median}. ${pool} songs.`;
     // data-played is what the sheet's ink hangs off: a lens you have run is written in its own
     // pen, one you have not stays pencil grey. See the LENS SHEET note in styles.css.
-    secs += `<button type="button" class="rl-sec" data-lens="${lens.id}" data-played="${rec.plays ? 1 : 0}"` +
-        ` aria-label="${escapeHtml(lens.label)}${startHere ? " (start here)" : ""}: ${pool} songs, ${rec.plays ? "best " + fmtTimeFine(rec.best) + ", " : ""}${escapeHtml(note)}">` +
+    secs += `<button type="button" class="rl-sec" data-lens="${lens.id}" data-played="${rec.plays ? 1 : 0}" aria-label="${escapeHtml(label)}">` +
       `<span>` +
-        `<span class="rl-h"><span>[${escapeHtml(lens.label)}]</span>${stamp}<span class="rl-pool">${pool} songs</span></span>` +
-        `<span class="rl-lines" aria-hidden="true">${rlStrokes(lens)}</span>` +
+        `<span class="rl-h"><span>[${escapeHtml(lens.label)}]</span></span>` +
+        `<span class="rl-lines" aria-hidden="true">${rlLines(lens)}</span>` +
       `</span>` +
       `<span class="rl-rec">${best}<span class="rl-note">${escapeHtml(note)}</span>` +
         // the metronome is in pencil until the section has been run, then stands in full colour with a stroke of its pen
         `${rec.plays ? metronomeStill({ stroke: "var(--rl-ink)" }) : metronomeStill({ pencil: true, ang: 0 })}</span>` +
       `</button>`;
   });
-  $("ruthlessMark").innerHTML ||= metronomeStill();
   const el = $("ruthlessBody");
   el.innerHTML =
-    `<p class="rl-blurb">Pick a starting section. Name the songs as they write themselves, one word a second.</p>` +
-    `<p class="rl-sub"><span>Lowest total time wins</span>` +
-      `<span class="rl-count">played ${played}/${lenses.length}</span></p>` +
-    `<div class="rl-doc">${secs}</div>` +
+    `<p class="rl-blurb">Pick where the songs start. Each page writes one out, a\u00a0word a\u00a0second, until you name it.</p>` +
+    `<p class="rl-sub"><span class="rl-count"${count.spoken ? ` aria-hidden="true"` : ""}>${count.text}</span>` +
+      `${count.spoken ? `<span class="sr-only">${count.spoken}</span>` : ""}` +
+      `<button type="button" class="btn-link rl-charms" id="ruthlessCharmsBtn">${charmsLinkWords("ruthless")}</button></p>` +
+    `<div class="rl-doc" role="group" aria-label="Six sections. Pressing one starts a timed run of ${BONUS_ROUNDS} songs.">${secs}</div>` +
+    // The wrong guess line is printed on the page being played, where it is needed. This one says what
+    // nothing else does: that the clock is about to start, and after that what the lines are for.
     `<p class="rl-foot"><svg class="rl-tip" aria-hidden="true" focusable="false"><use href="#rule-hint"/></svg>` +
-      `<span>A wrong guess costs nothing but the seconds it took.</span></p>`;
+      `<span>${fresh ? "The clock starts as soon as the page turns." : "A shorter section gets to the title sooner."}</span></p>`;
   rlDocEl = el.querySelector(".rl-doc");
   el.querySelectorAll(".rl-sec").forEach((b) =>
     b.addEventListener("click", () => startRuthlessMode(b.dataset.lens)));
+  $("ruthlessCharmsBtn").addEventListener("click", () => openAchievements("ruthless", "ruthless"));
 }
 
 /* A Ruthless mode run: ten pages whose streams all open on the chosen section. It runs on the
@@ -20791,7 +20856,7 @@ function updateTagline() {
   const onShelf = !!screens.challenges?.classList.contains("active");
   const line = onShelf ? "every challenge bends one rule"
     : screens.ruthless.classList.contains("active") || gameType === "ruthless"
-    ? `${BONUS_ROUNDS} pages · the clock is the score`
+    ? `${BONUS_ROUNDS} pages · lowest time wins`
     // A shelf game is not a gameType, so without this branch its run wore whatever the front
     // page last picked ("13 pages · 10 seconds each · Normal difficulty") over a run of ten
     // pages on the game's own clock. Track by Track has no pages, only the one clock. It sits
@@ -37026,8 +37091,9 @@ function performDanger(which) {
     earnedAchievements = loadAchievements();
     if (screens.achievements.classList.contains("active")) renderAchievementsPage();
     if (screens.mastery.classList.contains("active")) renderMasteryPage();   // its Secret hints reward counts the secrets left to find
-    // The shelf counts its charms, and the Charms page goes back to it without a redraw.
+    // The shelf counts its charms, and the Charms page goes back to it without a redraw. Ruthless too.
     if ($("bonusCharmsBtn")) renderBonusPage();
+    if ($("ruthlessCharmsBtn")) { renderRuthlessPage(); fitRuthlessDoc(); }
   }
   else if (which === "tally") resetTally();
   else if (which === "daily") resetDaily();
@@ -37077,6 +37143,7 @@ function performDanger(which) {
     if (screens.albumfocus.classList.contains("active")) renderAlbumFocusPage();
     if (screens.albumdetail.classList.contains("active") && afSelectedAlbum) renderAlbumDetail(afSelectedAlbum);
     if (screens.tracks?.classList.contains("active")) renderTrackPicker();
+    if (screens.ruthless?.classList.contains("active")) fitRuthlessDoc();   // the text size went back too
     if (screens.bonusplay?.classList.contains("active") && isTrackRun()) repaintTrackSheet();
     if (screens.results.classList.contains("active")) { retintMultiBeads(); repaintFinishedBracelet(); }
     refreshDateSurfaces();   // the time zone went back to Auto with the rest, which can move the day
@@ -38444,7 +38511,7 @@ const GLOSS_PLATES = [
 ];
 // The words with nothing on a plate to point at. "page mark" is defined here but labelled on
 // the page's own header.
-const GLOSS_LOOSE = ["era", "lens", "page-mark", "run-stamp", "take", "verse-bonus"];
+const GLOSS_LOOSE = ["era", "page-mark", "run-stamp", "section", "take", "verse-bonus"];
 
 function glossDefRow(g) {
   // Cross-links only point at terms the reader can currently see. A "see also: dark side" on a
@@ -44888,7 +44955,8 @@ async function init() {
     if (e.key && e.key !== ACH_KEY) return;   // no key is the whole notebook cleared
     earnedAchievements = loadAchievements();
     if (activeScreenName() === "achievements") renderAchievementsPage();
-    if ($("bonusCharmsBtn")) renderBonusPage();   // the shelf counts its charms
+    if ($("bonusCharmsBtn")) renderBonusPage();   // the shelf counts its charms, and so does Ruthless
+    if ($("ruthlessCharmsBtn")) { renderRuthlessPage(); fitRuthlessDoc(); }
   });
   window.addEventListener("storage", (e) => recordsChangedElsewhere(e.key));
   window.addEventListener("storage", (e) => keepsakesChangedElsewhere(e.key));

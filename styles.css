@@ -7124,19 +7124,30 @@
      Its colours are the object's own and stay put. What changes at night is the pale line round the case, its shadow on the
      page, the wet ink, and the pencil greys of a section nobody has played. */
   .mm { display: block; width: 100%; overflow: visible; }
+  /* Pencil on THIS paper: every grey is the page's own pencil mixed into its own paper, so the drawing sits on
+     cream, night, an earned paper, or high contrast alike. Fixed greys made it a white model on Manila. */
   .mm {
-    --mmp-ink: #a59c8b; --mmp-front: #dbd3c4; --mmp-frontLit: #e8e1d3; --mmp-side: #c9c0af; --mmp-sideLit: #d5ccbc;
-    --mmp-top: #e8e1d3; --mmp-edge: #f1ebde; --mmp-well: #c2b9a8; --mmp-wall: #d0c7b6; --mmp-plate: #f3eddf;
-    --mmp-plateEdge: #d5ccbc; --mmp-print: #a59c8b; --mmp-red: #a59c8b; --mmp-brass: #d3cab9; --mmp-brassLit: #e8e1d3;
-    --mmp-brassDark: #b8ae9d; --mmp-ivory: #f3eddf; --mmp-ivoryDark: #dcd3c3; --mmp-enamel: #c2b9a8; --mmp-enamelLit: #d5ccbc;
-    --mmp-enamelDark: #aca291; --mmp-shade: #8d8474;
+    --mmp-ink: color-mix(in srgb, var(--ink-soft) 78%, var(--paper)); --mmp-print: var(--mmp-ink); --mmp-red: var(--mmp-ink);
+    --mmp-shade: color-mix(in srgb, var(--ink-soft) 90%, var(--paper)); --mmp-front: color-mix(in srgb, var(--ink-soft) 22%, var(--paper));
+    --mmp-frontLit: color-mix(in srgb, var(--ink-soft) 12%, var(--paper)); --mmp-side: color-mix(in srgb, var(--ink-soft) 36%, var(--paper));
+    --mmp-sideLit: color-mix(in srgb, var(--ink-soft) 28%, var(--paper)); --mmp-top: color-mix(in srgb, var(--ink-soft) 12%, var(--paper));
+    --mmp-edge: color-mix(in srgb, var(--ink-soft) 6%, var(--paper)); --mmp-well: color-mix(in srgb, var(--ink-soft) 40%, var(--paper));
+    --mmp-wall: color-mix(in srgb, var(--ink-soft) 30%, var(--paper)); --mmp-plate: var(--paper);
+    --mmp-plateEdge: color-mix(in srgb, var(--ink-soft) 28%, var(--paper)); --mmp-brass: color-mix(in srgb, var(--ink-soft) 28%, var(--paper));
+    --mmp-brassLit: color-mix(in srgb, var(--ink-soft) 12%, var(--paper)); --mmp-brassDark: color-mix(in srgb, var(--ink-soft) 50%, var(--paper));
+    --mmp-ivory: var(--paper); --mmp-ivoryDark: color-mix(in srgb, var(--ink-soft) 20%, var(--paper));
+    --mmp-enamel: color-mix(in srgb, var(--ink-soft) 42%, var(--paper)); --mmp-enamelLit: color-mix(in srgb, var(--ink-soft) 28%, var(--paper));
+    --mmp-enamelDark: color-mix(in srgb, var(--ink-soft) 56%, var(--paper));
   }
   :root[data-theme="dark"] .mm {
-    --mmp-ink: #6f6759; --mmp-front: #3b342a; --mmp-frontLit: #463e33; --mmp-side: #322c23; --mmp-sideLit: #3b342a;
-    --mmp-top: #463e33; --mmp-edge: #5a5143; --mmp-well: #2d271f; --mmp-wall: #352f26; --mmp-plate: #4c4437;
-    --mmp-plateEdge: #5a5143; --mmp-print: #7d7464; --mmp-red: #7d7464; --mmp-brass: #5a5143; --mmp-brassLit: #6a6050;
-    --mmp-brassDark: #463e33; --mmp-ivory: #5a5143; --mmp-ivoryDark: #4c4437; --mmp-enamel: #4c4437; --mmp-enamelLit: #5a5143;
-    --mmp-enamelDark: #3b342a; --mmp-shade: #15110c;
+    --mmp-edge: color-mix(in srgb, var(--ink-soft) 44%, var(--paper)); --mmp-frontLit: color-mix(in srgb, var(--ink-soft) 30%, var(--paper));
+    --mmp-top: color-mix(in srgb, var(--ink-soft) 30%, var(--paper)); --mmp-side: color-mix(in srgb, var(--ink-soft) 10%, var(--paper));
+    --mmp-sideLit: color-mix(in srgb, var(--ink-soft) 18%, var(--paper)); --mmp-well: color-mix(in srgb, var(--ink-soft) 6%, var(--paper));
+    --mmp-wall: color-mix(in srgb, var(--ink-soft) 12%, var(--paper)); --mmp-plate: color-mix(in srgb, var(--ink-soft) 36%, var(--paper));
+    --mmp-shade: color-mix(in srgb, #000 45%, var(--paper)); --mmp-ivory: color-mix(in srgb, var(--ink-soft) 46%, var(--paper));
+    --mmp-ivoryDark: color-mix(in srgb, var(--ink-soft) 34%, var(--paper)); --mmp-brass: color-mix(in srgb, var(--ink-soft) 44%, var(--paper));
+    --mmp-brassLit: color-mix(in srgb, var(--ink-soft) 55%, var(--paper)); --mmp-brassDark: color-mix(in srgb, var(--ink-soft) 30%, var(--paper));
+    --mmp-enamelDark: color-mix(in srgb, var(--ink-soft) 24%, var(--paper));
   }
   .mm-rim { display: none; fill: none; stroke: #8f8270; stroke-linecap: round; stroke-linejoin: round; }
   :root[data-theme="dark"] .mm-rim { display: inline; }
@@ -8045,54 +8056,68 @@
   }
   :root[data-theme="dark"] .keep-going.postmark { --stamp-ink: #ddd3bf; }
 
-  /* ---------- Ruthless page — the lyric sheet you point at ----------
+  /* ---------- Ruthless page: the lyric sheet you point at ----------
      Not a board of six tiles: one document. The six lenses are the section headings of a
-     song typed down the page in the order a song runs, with the words themselves greeked
-     to pencil strokes so the sheet gives nothing away. You are not picking an item off a
+     song typed down the page in the order a song runs, with the words themselves written too
+     loosely to read, so the sheet gives nothing away. You are not picking an item off a
      list, you are pointing at a place in a song and saying start reading here.
 
-     THE BLOCK IS THE MEASUREMENT. A section is drawn as many stroke-lines as its typical
-     page is long (median words / RL_LINE_WORDS in app.js), so Chorus is one line and the
-     verses are four. That is why there is no bar, no rating and no "~78 words" anywhere:
-     the page already says it, at a glance, in the only unit that matters here.
+     THE WRITING IS THE MEASUREMENT. A section runs as many lines as its typical page is long
+     (median words / RL_LINE_WORDS in app.js), and its last line stops where the words run out,
+     so Chorus is one line and Verse 2 is the longest thing on the sheet. That is why there is
+     no bar, no rating and no "~78 words" anywhere: the page already says it, at a glance, in the
+     only unit that matters here, and the tip under it says how to read that.
 
      COLOUR IS A PEN, NOT A CODE, AND IT IS EARNED. Each heading is inked in one colour from a
-     desk drawer — indigo biro, moss, red pen, ochre, plum, teal. Ink every section's STROKES in
+     desk drawer: indigo biro, moss, red pen, ochre, plum, teal. Ink every section's LINES in
      its pen as well and the page stops being a song someone wrote and becomes six colour-coded
      categories, which is a different and worse screen; that was tried and rejected. So the pen
-     only reaches the strokes of a lens you have actually PLAYED (data-played, written by
+     only reaches the lines of a lens you have actually PLAYED (data-played, written by
      renderRuthlessPage). A fresh notebook is six passages in pencil and no colour at all below
      the headings, and a section you have run is the one thing on the sheet written out in ink.
-     Colour never becomes a code because on almost every notebook only one or two sections carry
-     it, and the album language it might otherwise collide with is never six-at-once here.
 
-     THE STROKES ARE PENCIL MARKS, NOT BARS. A rounded rectangle with an even fill is the shape of
-     a loading skeleton, and there are about a hundred of them on this page; at that count the
-     shape is the whole impression. So a stroke has no radius, fades out at both ends the way a
-     pencil lifts off, and takes its weight, height, baseline drift and tilt from the four seeded
-     numbers rlStrokes writes onto it. Do not give .rl-w a border-radius or a flat background back.
+     THE LINES ARE HANDWRITING, NOT BARS. Until 2026-12-24 each word was a soft-edged block, and
+     sixteen lines of those read as a page still loading, or as a lyric somebody had blacked out.
+     Do not go back to a shape with a fill.
 
-     THE PAGE NEVER SCROLLS. app.js measures what is left below the heading and writes it
-     to --rl-h; the document is exactly that tall, spreads the six sections into it, and
-     every size below scales off that one number. So a short laptop window tightens the
-     whole sheet instead of pushing the bridge past the fold. --rl-h has a vh fallback for
-     the first paint, before the measure has run. */
+     THE PAGE NEVER SCROLLS where it can help it. app.js measures what is left below the heading
+     and writes it to --rl-h; the document is exactly that tall, spreads the six sections into it,
+     and every size below scales off that one number. When it has to give, the lines give first,
+     then the times, and the small type last. --rl-h has a vh fallback for the first paint. */
+  /* Six pens a colour-blind player can still tell apart: the hues are the drawer's, and how light
+     each one is keeps neighbours from meeting. All six clear 4.5:1 on every earned paper. */
   :root {
-    --rl-ink-from-the-top:     #3b4a6b;   /* indigo biro */
-    --rl-ink-pre-chorus:  #55663f;   /* moss */
-    --rl-ink-chorus:      #a8402f;   /* the red pen everyone reaches for */
-    --rl-ink-post-chorus: #856526;   /* ochre */
-    --rl-ink-verse-2:     #67405c;   /* plum */
-    --rl-ink-bridge:      #35605b;   /* teal */
+    --rl-ink-from-the-top: #314878;   /* indigo biro */
+    --rl-ink-pre-chorus:   #485b3e;   /* moss */
+    --rl-ink-chorus:       #922629;   /* the red pen everyone reaches for */
+    --rl-ink-post-chorus:  #7b5b02;   /* ochre */
+    --rl-ink-verse-2:      #5b2652;   /* plum */
+    --rl-ink-bridge:       #215951;   /* teal */
   }
   /* Lifted for the dark page: the light inks are all too deep to read on #2a241b. */
   :root[data-theme="dark"] {
-    --rl-ink-from-the-top:     #8ba4d4;
-    --rl-ink-pre-chorus:  #a3bd7f;
-    --rl-ink-chorus:      #e2857a;
-    --rl-ink-post-chorus: #d8ae5c;
-    --rl-ink-verse-2:     #cf9cc4;
-    --rl-ink-bridge:      #79c2ba;
+    --rl-ink-from-the-top: #8ba9e8;
+    --rl-ink-pre-chorus:   #b0cf86;
+    --rl-ink-chorus:       #e87a80;
+    --rl-ink-post-chorus:  #dcab42;
+    --rl-ink-verse-2:      #c48ac0;
+    --rl-ink-bridge:       #7fd2c6;
+  }
+  :root body[data-contrast="high"] {
+    --rl-ink-from-the-top: #1f3a78;
+    --rl-ink-pre-chorus:   #1c3314;
+    --rl-ink-chorus:       #a8061f;
+    --rl-ink-post-chorus:  #5f4c00;
+    --rl-ink-verse-2:      #46143f;
+    --rl-ink-bridge:       #0c4f48;
+  }
+  :root[data-theme="dark"] body[data-contrast="high"] {
+    --rl-ink-from-the-top: #b0c8ff;
+    --rl-ink-pre-chorus:   #cdeca2;
+    --rl-ink-chorus:       #ff9d9d;
+    --rl-ink-post-chorus:  #ffcb5e;
+    --rl-ink-verse-2:      #e6b0e2;
+    --rl-ink-bridge:       #96ecdf;
   }
 
   #screen-ruthless { display: none; }
@@ -8104,37 +8129,51 @@
   :is(#ruthlessBody, [data-flip-id="ruthlessBody"]) { display: flex; flex-direction: column; }
 
   .rl-blurb {
-    font-family: var(--hand); font-size: clamp(1rem, 2.1vh, 1.18rem); line-height: 1.35;
-    color: var(--ink); margin: 0 0 clamp(5px, 1vh, 9px); max-width: 52ch; flex: 0 0 auto;
+    font-family: var(--hand); font-size: calc(clamp(1rem, 2.1vh, 1.18rem) + var(--text-size-adjust));
+    line-height: 1.35; text-wrap: pretty; color: var(--ink); margin: 0 0 clamp(5px, 1vh, 9px); flex: 0 0 auto;
   }
+  /* The count, and the way through to this mode's charms. No line under it, and none over the
+     footnote: in the ruling's own colour they read as a misprint of it, and drawn darker they still
+     landed wherever they liked against it. The spacing divides the page. */
   .rl-sub {
     display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between;
     gap: 2px 12px; line-height: 1.6; flex: 0 0 auto;
-    font-family: var(--type); font-size: clamp(.6rem, 1.25vh, .72rem); letter-spacing: .09em;
-    text-transform: uppercase; color: var(--ink-soft);
-    margin: 0; padding-bottom: clamp(4px, .9vh, 8px); border-bottom: 1px solid var(--rule);
+    font-family: var(--type); font-size: calc(clamp(.6rem, 1.25vh, .72rem) + var(--text-size-adjust));
+    letter-spacing: .09em; text-transform: uppercase; color: var(--ink-soft);
+    margin: 0 0 clamp(0px, .7vh, 8px); position: relative; z-index: 1;
   }
   .rl-count { white-space: nowrap; }
+  /* A full thumb's reach (44px on a touch screen, off the shared .btn-link rule), taken out of the
+     layout again by the margins. The strapline sits on top, or the lines either side eat the target. */
+  .rl-sub .rl-charms {
+    margin: -20px 0 -14px auto; padding-block: 10px;
+    font-size: 1em; letter-spacing: .02em; text-transform: none; white-space: nowrap;
+  }
   .tbt-sub .sub-clause { white-space: nowrap; }
 
   /* The document: exactly the measured height, with the six sections spread into it. */
   .rl-doc {
     /* Everything inside scales off the measured height, not off vh: when the window is short the
-       block has to get shorter WITH its box, or the strokes keep their vh size and spill over the
+       block has to get shorter WITH its box, or the lines keep their vh size and spill over the
        foot. --rl-u is a thousandth of the box, so the sizes below read as per-mille of it.
-       min-content is the floor — on a window too short to hold the sheet at its smallest, the page
-       gives in and scrolls rather than letting the sections overlap the footnote. */
+       min-content is the floor: on a window too short to hold the sheet at its smallest, the page
+       gives in and scrolls rather than letting the sections overlap the footnote. The gap is part of
+       that floor, so the type can never grow into the space between two sections.
+       The ceiling is for a tall monitor. Everything is at full size by 900px of window, so past here
+       the rest was empty paper, and a chorus 100px from its verse stops being one song. */
     --rl-u: calc(var(--rl-h, 46vh) / 1000);
-    height: var(--rl-h, 46vh); min-height: min-content; flex: 0 0 auto;
-    display: flex; flex-direction: column; justify-content: space-evenly;
+    /* what Large text takes off the lines, so the words can really grow and the sheet still fit */
+    --rl-give: max(0px, var(--text-size-adjust));
+    box-sizing: border-box; height: var(--rl-h, 46vh); min-height: min-content; max-height: 760px; flex: 0 0 auto;
+    display: flex; flex-direction: column; justify-content: space-evenly; gap: calc(var(--rl-u) * 26);
+    padding-block: max(5px, calc(var(--rl-u) * 14)) calc(var(--rl-u) * 12);
   }
+  /* 8px out past the column on both sides, so the writing and the metronomes line up with the heading. */
   .rl-sec {
-    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 14px; align-items: start;
-    width: 100%; text-align: left; cursor: pointer; background: transparent;
-    border: none; border-left: 2px solid transparent; border-radius: 2px;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 14px; align-items: first baseline;
+    text-align: left; cursor: pointer; background: transparent; border: none; border-radius: 3px;
     padding: clamp(2px, calc(var(--rl-u) * 15), 7px) 8px clamp(3px, calc(var(--rl-u) * 18), 8px);
-    margin: 0 -8px;
-    transition: background .13s ease, border-color .13s ease;
+    margin: 0 -8px; -webkit-tap-highlight-color: transparent;
   }
   .rl-sec[data-lens="from-the-top"] { --rl-ink: var(--rl-ink-from-the-top); }
   .rl-sec[data-lens="pre-chorus"]  { --rl-ink: var(--rl-ink-pre-chorus); }
@@ -8142,62 +8181,64 @@
   .rl-sec[data-lens="post-chorus"] { --rl-ink: var(--rl-ink-post-chorus); }
   .rl-sec[data-lens="verse-2"]     { --rl-ink: var(--rl-ink-verse-2); }
   .rl-sec[data-lens="bridge"]      { --rl-ink: var(--rl-ink-bridge); }
-  @media (hover: hover) { .rl-sec:hover {
-    border-left-color: var(--rl-ink);
-    background: color-mix(in srgb, var(--rl-ink) 7%, transparent);
-  } }
-  .rl-sec:focus-visible { outline: 1.5px dashed var(--rl-ink); outline-offset: 2px; }
 
   .rl-h {
     display: block; font-family: var(--type); font-weight: 700;
-    font-size: clamp(.7rem, calc(var(--rl-u) * 37), .98rem); letter-spacing: .18em;
+    font-size: calc(clamp(.76rem, calc(var(--rl-u) * 37), .98rem) + var(--text-size-adjust)); letter-spacing: .18em;
     text-transform: uppercase; color: var(--rl-ink); white-space: nowrap;
     margin-bottom: clamp(3px, calc(var(--rl-u) * 20), 8px);
   }
-  /* the one number the strokes cannot draw: how many songs even have this section */
-  .rl-pool {
-    font-weight: 400; letter-spacing: .06em; text-transform: none;
-    font-size: clamp(.5rem, calc(var(--rl-u) * 24), .6rem); color: var(--ink-soft); opacity: .9;
-    margin-left: 9px;
+  /* The one you are on: a highlighter in the section's own ink across its heading, and its writing up
+     to full strength. The same mark for a mouse, the keyboard and a finger held down. */
+  .rl-h > span { position: relative; isolation: isolate; }
+  .rl-h > span::before {
+    content: ""; position: absolute; z-index: -1; left: -5px; right: -2px; top: 8%; bottom: 0;
+    background: color-mix(in srgb, var(--rl-ink) 24%, transparent);
+    clip-path: polygon(0 14%, 40% 4%, 99% 0, 100% 78%, 97% 94%, 55% 90%, 1% 100%);
+    transform: rotate(-.6deg) scaleX(0); transform-origin: 0 50%; transition: transform .16s ease-out;
   }
-  /* The recommended first lens, rubber-stamped in red pen with the small stamps' #stampSmall ink
-     (index.html). Only From the Top wears it, and only until it has a time: see renderRuthlessPage. */
-  .rl-start {
-    display: inline-block; margin-left: 12px; padding: 2px 7px 1px; vertical-align: 2px;
-    font-weight: 700; font-size: .66em; letter-spacing: .16em; line-height: 1.2;
-    color: var(--red-pen); border: 2px solid currentColor; border-radius: 3px;
-    transform: rotate(-4deg); filter: url(#stampSmall);
+  :is(.rl-sec:focus-visible, .rl-sec:active) .rl-h > span::before { transform: rotate(-.6deg) scaleX(1); }
+  /* three times over, to beat every resting strength below: played, night, and high contrast */
+  .rl-sec.rl-sec.rl-sec:is(:focus-visible, :active) .rl-w { opacity: 1; }
+  :is(.rl-sec:focus-visible, .rl-sec:active) .rl-go { color: var(--rl-ink); }
+  @media (hover: hover) {
+    .rl-sec:hover .rl-h > span::before { transform: rotate(-.6deg) scaleX(1); }
+    .rl-sec.rl-sec.rl-sec:hover .rl-w { opacity: 1; }
+    .rl-sec:hover .rl-go { color: var(--rl-ink); }
+    .rl-sec:hover .cta-arrow { transform: translateX(3px); }
   }
-  .rl-lines { display: grid; gap: clamp(3px, calc(var(--rl-u) * 19), 7px); }
-  .rl-ln {
-    display: flex; gap: 5px;
-    height: clamp(4px, calc(var(--rl-u) * 23), 9px); overflow: hidden;
-  }
-  /* A pencil mark: no radius, lifted at both ends, and sitting on the seeded jitter rlStrokes
-     wrote onto it. --j presses the pencil, --k sets the height, --o drifts it off the baseline
-     and --r tilts it. The fallbacks matter: an --rl-h measure or a re-render can paint a stroke
-     before its inline style lands, and without them the whole page would flash at zero height. */
-  .rl-w {
-    height: calc(100% * (.62 + var(--k, .5) * .5));
-    background: linear-gradient(90deg,
-      transparent 0, var(--ink-soft) 9%, var(--ink-soft) 91%, transparent 100%);
-    opacity: calc(.13 + var(--j, .5) * .12);
-    transform: translateY(calc(var(--o, 0) * 1.6px)) rotate(calc(var(--r, 0) * .5deg));
-  }
-  /* the words sit on a line, so they grow upward off it rather than around their own middle */
-  .rl-ln { align-items: flex-end; padding-bottom: 1px; }
-  /* ...and a lens you have run is written in its pen instead of pencilled. */
-  .rl-sec[data-played="1"] .rl-w {
-    background: linear-gradient(90deg,
-      transparent 0, var(--rl-ink) 9%, var(--rl-ink) 91%, transparent 100%);
-    opacity: calc(.4 + var(--j, .5) * .25);
-  }
+  .rl-sec:focus-visible { outline: 1.5px dashed var(--ink-soft); outline-offset: 0; }
 
-  .rl-rec {
-    display: grid; grid-template-columns: auto 36px; gap: 0 12px; align-items: center;
-    text-align: right; white-space: nowrap;
+  /* A line of writing is --lh tall and --len of the column long. It wraps the words that don't fit
+     onto a second row nobody sees, so it always ends on a whole one. clip and not hidden, with room
+     round it, because a tail hangs below its line. */
+  .rl-lines { display: grid; }
+  .rl-ln {
+    --lh: clamp(9px, calc(var(--rl-u) * 31 - var(--rl-give)), calc(16px - var(--rl-give) * 2));
+    display: flex; flex-wrap: wrap; gap: 20px calc(var(--lh) * .42);
+    height: var(--lh); max-width: var(--len); overflow: clip; overflow-clip-margin: 3px;
   }
-  .rl-rec .rl-best { align-self: end; }
+  .rl-w {
+    flex: none; height: var(--lh); width: calc(var(--lh) * var(--w) / 16); overflow: visible;
+    fill: none; stroke: var(--ink-soft); stroke-width: calc(.4px + var(--lh) * .052);
+    stroke-linecap: round; stroke-linejoin: round; opacity: .5;
+  }
+  .rl-w path { vector-effect: non-scaling-stroke; }
+  :root[data-theme="dark"] .rl-w { opacity: .6; }
+  /* ...and a lens you have run is written in its pen instead of pencilled. */
+  .rl-sec.rl-sec[data-played="1"] .rl-w { stroke: var(--rl-ink); stroke-width: calc(.5px + var(--lh) * .058); opacity: .86; }
+  body[data-contrast="high"] .rl-w.rl-w { opacity: .8; }
+  body[data-contrast="high"] .rl-sec.rl-sec[data-played="1"] .rl-w { opacity: 1; }
+
+  /* The record stands on the heading's own baseline, in a column as wide as the longest time there is.
+     Sized to its words, it squeezed the lines of a section you had played and left the others alone,
+     and the lines are all drawn to one scale. 4.72 is 19:44.93 in ems of the time. */
+  .rl-rec {
+    --rl-bf: calc(clamp(1rem, calc(var(--rl-u) * 58), 1.36rem) + var(--text-size-adjust));
+    display: grid; grid-template-columns: minmax(calc(var(--rl-bf) * 4.72), auto) 36px; gap: 0 12px; align-items: center;
+    text-align: right; white-space: nowrap; margin-top: -5px;
+  }
+  .rl-rec :is(.rl-best, .rl-go, .rl-start) { align-self: end; justify-self: end; }
   .rl-rec .rl-note { align-self: start; }
   /* It scales off the sheet like everything else on it, or six of them stack into one another on a short
      window. The margin holds its place at 36px, so a taller one overhangs its lines and never spreads them. */
@@ -8205,30 +8246,42 @@
     --mm-h: clamp(32px, calc(var(--rl-u) * 90), var(--mm-max, 52px));
     grid-area: 1 / 2 / 3 / 3; height: var(--mm-h); margin: calc((36px - var(--mm-h)) / 2) 0;
   }
+  /* A row of cream scales outshone the times they stand beside. The same step down the front page's
+     stamp of this metronome takes at night. */
+  :root[data-theme="dark"] :is(#screen-ruthless, [data-flip-id="screen-ruthless"]) .rl-sec[data-played="1"] .mm { filter: brightness(.84); }
   /* The time is the score on this board, so it is the second-loudest thing on the sheet after the
-     heading. It takes that weight from SIZE and from the section's own pen — never from the hand,
+     heading. It takes that weight from SIZE and from the section's own pen, never from the hand,
      because a record is functional text and functional text on this desk is typewritten. */
   .rl-best {
-    display: block; font-family: var(--type); font-weight: 700;
-    font-size: clamp(1rem, calc(var(--rl-u) * 58), 1.36rem); letter-spacing: -.01em;
-    color: var(--rl-ink); font-variant-numeric: tabular-nums;
+    font-family: var(--type); font-weight: 700; font-size: var(--rl-bf); letter-spacing: -.01em;
+    line-height: clamp(18px, calc(var(--rl-u) * 64), 24px); color: var(--rl-ink); font-variant-numeric: tabular-nums;
   }
-  /* An unplayed lens has no record to shout, so its dash drops back to the old quiet size and
-     the neutral ink: nothing has been earned here yet, and the pen is what earning looks like. */
-  .rl-best--none {
-    font-weight: 400; font-size: clamp(.8rem, calc(var(--rl-u) * 42), 1.04rem);
-    letter-spacing: 0; color: var(--ink); opacity: .28;
+  /* Where a time will go: what to do about there not being one. In the page's ink, since the pen is
+     what earning looks like. */
+  .rl-go {
+    font-family: var(--type); font-weight: 700; letter-spacing: .04em; color: var(--ink);
+    font-size: calc(clamp(.72rem, calc(var(--rl-u) * 37), .94rem) + var(--text-size-adjust));
+    line-height: clamp(18px, calc(var(--rl-u) * 64), 24px);
+  }
+  .rl-go .cta-arrow { width: 1.35em; height: .68em; margin-left: .36em; vertical-align: -.02em; transition: transform .16s ease; }
+  /* The recommended first lens, rubber-stamped in red pen with the small stamps' #stampSmall ink
+     (index.html), over the spot its first time will be printed on. See renderRuthlessPage. The uneven
+     side padding evens out the space after the last letter. */
+  .rl-start {
+    max-width: max-content; margin: 0 0 3px; padding: 3px 5px 2px 7px;
+    font-family: var(--type); font-weight: 700; font-size: calc(clamp(.62rem, calc(var(--rl-u) * 30), .74rem) + var(--text-size-adjust));
+    letter-spacing: .14em; line-height: 1.2; text-transform: uppercase;
+    color: var(--red-pen); border: 2px solid currentColor; border-radius: 3px;
+    transform: rotate(-3deg); filter: url(#stampSmall);
   }
   .rl-note {
-    display: block; font-family: var(--type); font-size: clamp(.48rem, calc(var(--rl-u) * 24), .58rem);
-    letter-spacing: .04em; color: var(--ink-soft); opacity: .9; margin-top: 3px;
+    font-family: var(--type); font-size: calc(clamp(.625rem, calc(var(--rl-u) * 26), .72rem) + var(--text-size-adjust));
+    letter-spacing: .02em; color: var(--ink-soft); margin-top: 1px;
   }
 
   .rl-foot {
-    flex: 0 0 auto; font-family: var(--type); font-size: clamp(.56rem, 1.2vh, .66rem);
-    letter-spacing: .04em; color: var(--ink-soft); opacity: .9;
-    margin: 0; padding-top: clamp(5px, 1vh, 9px); border-top: 1px solid var(--rule);
-    max-width: 64ch; line-height: 1.5;
+    flex: 0 0 auto; font-family: var(--type); font-size: calc(clamp(.64rem, 1.3vh, .74rem) + var(--text-size-adjust));
+    letter-spacing: .02em; color: var(--ink-soft); margin: 0; padding-top: clamp(6px, 1.4vh, 12px); line-height: 1.5;
     display: flex; align-items: center; gap: 7px;
   }
   /* The tip's bulb is the hints rule mark's own drawing, borrowed rather than redrawn, so the
@@ -8244,29 +8297,48 @@
 
   /* On a window too short for the whole sheet, the footnote goes before the document does: it is
      a reminder, and the six sections are the screen. */
-  @media (max-height: 700px) { .rl-foot { display: none; } }
+  @media (max-height: 640px) { .rl-foot { display: none; } }
+  @media (max-height: 680px) { body[data-text-size="large"] .rl-foot { display: none; } }
   @media (max-width: 560px), (pointer: coarse) {
     .rl-sec { min-height: 44px; }
   }
   @media (max-width: 560px) {
     :is(#screen-ruthless, [data-flip-id="screen-ruthless"]) .stats-nav { margin-bottom: 10px; }
-    .rl-sec { width: auto; column-gap: 12px; }
-    .rl-h {
-      display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px;
-      letter-spacing: .12em; white-space: normal;
-    }
-    .rl-start {
-      margin-left: 0; padding-inline: 5px; font-size: clamp(.48rem, 1.9vw, .6rem);
-      letter-spacing: .1em; white-space: nowrap;
-    }
-    /* Match the percentage spacing used to budget each line in rlStrokes. */
-    .rl-ln { gap: 1%; }
-    /* the song count is the first thing to go: it is context, not what a pick turns on */
-    .rl-pool { display: none; }
-    .rl-rec { grid-template-columns: auto 32px; gap: 0 8px; }
+    .rl-sec { column-gap: 12px; }
+    .rl-h { font-size: calc(clamp(.78rem, calc(var(--rl-u) * 37), .98rem) + var(--text-size-adjust)); letter-spacing: .12em; white-space: normal; }
+    .rl-ln { max-width: min(100%, calc(var(--len) * 1.17)); }
+    .rl-start { font-size: calc(.625rem + var(--text-size-adjust)); letter-spacing: .08em; padding: 3px 4px 2px 5px; }
+    .rl-rec { grid-template-columns: minmax(calc(var(--rl-bf) * 4.72), auto) 32px; gap: 0 8px; }
     .rl-rec .mm { --mm-max: 48px; }
+    .rl-foot { letter-spacing: 0; }
+    body[data-text-size="large"] .rl-h { letter-spacing: .06em; }
+    body[data-text-size="large"] .rl-sub { letter-spacing: .05em; }
   }
-  [data-reduce-motion="on"] .rl-sec { transition: none; }
+  @media (max-width: 560px) and (max-height: 660px) {
+    .rl-ln { --lh: clamp(7px, calc(var(--rl-u) * 31 - var(--rl-give)), 16px); }
+  }
+  /* The shortest phones find their room in blank paper, so the sheet fits and the settings gear stands
+     clear of the last section. */
+  @media (max-width: 560px) and (max-height: 600px) {
+    :is(#screen-ruthless, [data-flip-id="screen-ruthless"]).card:not(.is-booting) { padding-top: 7px; padding-bottom: 16px; }
+    :is(#screen-ruthless, [data-flip-id="screen-ruthless"]) .stats-nav { margin-bottom: 0; }
+  }
+  @media (max-width: 340px) {
+    .rl-h { letter-spacing: .03em; }
+    body[data-text-size="large"] .rl-h { font-size: 14px; letter-spacing: 0; }
+    body[data-text-size="large"] .rl-rec { --rl-bf: 18px; }
+    body[data-text-size="large"] .rl-note { font-size: 11px; letter-spacing: 0; }
+    body[data-text-size="large"] .rl-start { font-size: 12px; letter-spacing: 0; padding-inline: 4px; }
+  }
+  body[data-reduce-motion="on"] :is(.rl-h > span::before, .rl-go .cta-arrow) { transition: none; }
+  @media (prefers-reduced-motion: reduce) {
+    body:not([data-reduce-motion="off"]) :is(.rl-h > span::before, .rl-go .cta-arrow) { transition: none; }
+  }
+  /* A Windows contrast theme keeps no pen colours, and took the lines with them: the length of the
+     writing is the one thing here that is only drawn. */
+  @media (forced-colors: active) {
+    .rl-w { forced-color-adjust: none; stroke: CanvasText !important; }
+  }
 
   /* ---------- The Ruthless ending — ONE CARD ----------
      A lens run ends on the results screen, but not on the results PAGE. The card it prints is
@@ -13677,7 +13749,7 @@
      stroke, and the pen then mixes partway toward that hue so the two read as one
      gesture instead of black-on-a-sticker.
      Landscape (3:2) throughout. Where the object isn't naturally wide it repeats
-     (two medals, two notes) or trails (sparks, speed lines) — a stretched round
+     (two medals, two notes) or trails (sparks, a metronome's beats). A stretched round
      object just looks like a squashed round object.
      The stroke properties sit on the <svg> and are INHERITED by the symbol's paths.
      That is deliberate: <use> renders into a shadow tree that ordinary selectors
@@ -13729,10 +13801,7 @@
   .page-mark.mark-challenges { --mark-tint: #2b2722; }  /* graphite card */
   .page-mark.mark-bonus      { --mark-tint: #4a8c87; }  /* teal card */
   .page-mark.mark-album      { --mark-tint: #2b3a5e; }  /* the framed tile on the album stamp */
-  /* Ruthless Game's is its metronome (js/metronome.js), an object in its own colours, so it takes no swipe and no wobble. */
-  .page-mark.mark-ruthless { width: 34px; height: 40px; margin: -8px 2px -6px 0; }
-  .page-mark.mark-ruthless::before { content: none; }
-  .page-mark.mark-ruthless svg { filter: none; stroke: none; }
+  .page-mark.mark-ruthless   { --mark-tint: #a62f2b; --mark-wash: 46%; }  /* the red plate on its stamp */
   .page-mark.mark-guests {
     --mark-tint-a: var(--guest-shelf-ink-a, var(--guest-shelf-ink, #40769e));
     --mark-tint-b: var(--guest-shelf-ink-b, #284576);
@@ -19105,7 +19174,7 @@
   :root[data-theme="dark"] body[data-contrast="high"] :is(.chall-mark-dark, .chall-detail-stamp.is-dark, .chall-detail-dark, .chall-meta-dark,
     .chall-meta-stamp, .chall-peek-toggle, .chall-meta-in > .chall-swap-d, .chall-mods > .chall-swap-d,
     :is(.chall-rule, .chall-goal, .chall-aside-note) > .chall-swap-d, .chall-detail.is-peeking .chall-sec .chall-eyebrow) { color: #e2d0ff; }
-  body[data-contrast="high"] :is(.tf-tab:not(.on) .tf-tab-tx b, .keep-num, .quit-btn, .rl-foot, .rl-pool, .rl-note, .pen-label, .chall-margin-said, .fm-tab small, .bg-nash-pass) { opacity: 1; }
+  body[data-contrast="high"] :is(.tf-tab:not(.on) .tf-tab-tx b, .keep-num, .quit-btn, .pen-label, .chall-margin-said, .fm-tab small, .bg-nash-pass) { opacity: 1; }
   body[data-contrast="high"] .pol-lip-sub { color: #35302a; }
   body[data-contrast="high"] .bg-scrap-cut { opacity: 0.85; }
   body[data-contrast="high"] .bg-scrap.is-best .bg-scrap-count { color: #5c4500; }

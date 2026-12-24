@@ -682,17 +682,22 @@ export function saveRuthless(o) {
   writeJSON(RUTHLESS_KEY, o);
 }
 export function ruthlessRecord(lensId) { return ruthlessEntry(loadRuthless()[lensId] || {}); }
+/* A page costs at least a second and a run is ten of them, so a stored best under ten seconds, or one
+   that isn't a number, never came from a run. Printed as it stood it read 0:00.00, and on a low-wins
+   board nothing could ever beat it. It counts as no best, and the next run takes the record. */
+const RUTHLESS_LEAST = 10;
 function ruthlessEntry(e) {
+  const best = Number(e.best), real = Number.isFinite(best) && best >= RUTHLESS_LEAST;
   return {
-    best: e.best || 0, bestGaveUp: e.bestGaveUp || 0,
-    plays: e.plays || 0, last: e.last || 0, date: e.date || null,
+    best: real ? best : 0, bestGaveUp: (real && Number(e.bestGaveUp)) || 0,
+    plays: (real && Number(e.plays)) || 0, last: e.last || 0, date: e.date || null,
   };
 }
 // Fold a finished run into the board and return the updated record plus whether it set a best.
 export function recordRuthlessRun(lensId, seconds, gaveUp = 0, date = null) {
   const all = loadRuthless();
   const e = all[lensId] || {};
-  const isBest = !e.plays || seconds < e.best;
+  const isBest = !ruthlessEntry(e).plays || seconds < e.best;
   if (isBest) { e.best = seconds; e.bestGaveUp = gaveUp; e.date = date || null; }
   e.plays = (e.plays || 0) + 1;
   e.last = seconds;
