@@ -80,7 +80,7 @@ test("every charm's height is read in one pass, after all of them are laid", () 
 });
 
 test("a focus on a page with no writing line measures nothing", () => {
-  const screen = (on) => ({ classList: { contains: () => on } });
+  const screen = (on) => ({ classList: { contains: () => on }, style: { setProperty: () => { writes++; } } });
   let writes = 0, fits = 0;
   const context = vm.createContext({ Math, window: { innerHeight: 844 }, screens: { game: screen(false), bonusplay: screen(false) },
     document: { documentElement: { style: { setProperty: () => { writes++; } } } }, $: () => null,
@@ -90,7 +90,10 @@ test("a focus on a page with no writing line measures nothing", () => {
   assert.deepEqual([writes, fits], [0, 0]);
   context.screens.game = screen(true);
   vm.runInContext("refreshAnswerViewport(); refreshAnswerViewport()", context);
-  assert.deepEqual([writes, fits], [1, 2], "the root is written once for an inset that has not moved");
+  assert.deepEqual([writes, fits], [0, 2], "the round's page has no use for the keyboard's height");
+  context.screens.bonusplay = screen(true);
+  vm.runInContext("refreshAnswerViewport(); refreshAnswerViewport()", context);
+  assert.equal(writes, 1, "written once for an inset that has not moved");
 });
 
 test("all three pages keep an iPhone from enlarging their type, and fit under its toolbar", () => {

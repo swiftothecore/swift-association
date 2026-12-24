@@ -106,7 +106,7 @@ test("the ink edge reads the letter text-transform paints, not the one in the ma
     getComputedStyle: (el, pseudo) => (pseudo ? { content: "none" } : styles.get(el)),
     requestAnimationFrame() {}, MutationObserver: class { observe() {} },
   });
-  vm.runInContext(src + "\nthis.settle = settle; this.inkSidebearing = inkSidebearing;", context);
+  vm.runInContext(src + "\nthis.settle = settleInkEdges; this.inkSidebearing = inkSidebearing;", context);
   const label = (text, transform) => {
     const el = { namespaceURI: "http://www.w3.org/1999/xhtml", isContentEditable: false, style: {}, dataset: {}, parentElement: null };
     el.firstChild = { nodeType: 3, data: text, parentElement: el, parentNode: el, nextSibling: null };

@@ -25,10 +25,11 @@ test('a staked page flashes the whole swing the bead total makes', () => {
 });
 
 test('the seal stands down under a fork or a bank offer on a phone, as it does under a curtain', () => {
-  const rule = styles.match(/body:has\(#screen-game ([^{]*)\) \.challenge-tab \{ visibility: hidden; \}/);
-  assert.ok(rule);
-  assert.match(rule[1], /\.chall-curtain/);
-  assert.match(rule[1], /\.chall-path-overlay/);
+  assert.match(styles, /#screen-game\[data-covered\] ~ \.challenge-tab \{ visibility: hidden; \}/);
+  const over = readFileSync(new URL(APP, import.meta.url), 'utf8').match(/const over = screens\.game\.querySelector\("([^"]+)"\);\s*screens\.game\.toggleAttribute\("data-covered", !!over\)/);
+  assert.ok(over);
+  assert.match(over[1], /\.chall-curtain/);
+  assert.match(over[1], /\.chall-path-overlay/);
 });
 
 test('a missed page whose rule leaves songs out counts the songs that fit, not the songs that sing', () => {
