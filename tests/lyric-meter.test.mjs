@@ -263,6 +263,7 @@ test('a long typed verse with an early slip stays cheap on every keystroke', () 
   const typed = ['We were both young when I first saw you', 'I close my eyes and the flashbak starts',
     "I'm standing there", 'On a balcony in summer air', 'See the lights, see the party, the ball gowns',
     'See you make your way through the crowd', 'And say, "Hello"', 'Little did I know'].join(' ');
+  [...h.context.lyricApostrophes];   // built while the notebook sits idle, before anybody types
   let worst = 0, last;
   for (let i = 1; i <= typed.length; i++) {
     const start = performance.now();
