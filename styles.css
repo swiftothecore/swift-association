@@ -20369,6 +20369,9 @@
 
   /* Freeze the page behind an open modal so the background can't scroll. */
   body.modal-open { overflow: hidden; }
+  /* The root's own overflow-x: clip keeps the body's from reaching the window, so the page went on
+     scrolling under a finger. Said on the root for a touch screen, which has no scrollbar to lose. */
+  @media (hover: none) and (pointer: coarse) { html:has(> body.modal-open) { overflow: hidden; } }
   body[data-reduce-motion="on"] .settings-scrim { animation: none; }
 
   /* ---------- First-run welcome (onboarding) ---------- */
@@ -21650,6 +21653,7 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
     .rec-sig { gap: 10px; }
     .rec-sig .pol-photo { width: 88px; height: 88px; }
     .rec-sign-row .set-text { padding-right: 10px; }
+    body[data-text-size="large"] .rec-sign-row .set-text::placeholder { font-size: 18px; }   /* at 20px it was cut again */
   }
   /* The close link is pinned in the game card's top-right corner, above the page line. The
      phone padding above would slide the page line up under it and print the link straight
@@ -21838,6 +21842,7 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   }
   #settingsModal .settings-card { max-height: calc(100dvh - 64px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
   .set-tab { min-height: 44px; }
+  .set-length { flex-wrap: wrap; }   /* at 320px in large text "seconds" ran off the sheet */
   .fr-title { font-size: calc(29px + var(--text-size-adjust)); }
   .fr-sub { font-size: calc(13px + var(--text-size-adjust)); margin-bottom: 14px; }
   /* The tabs stay a pair, side by side at equal widths, rather than stacking at two widths. */

@@ -1500,6 +1500,7 @@ function clearRuthlessEnding() {
 let resultsEra = "";   // the wash the results page was left wearing, for the turn back to it
 function showScreen(name, options = {}) {
   closeGlossNote();
+  hideTip();   // a phone's back gesture turns the page with no press or mouseout to take the bubble down
   explicitScreenReveal = null;
   const deferFocus = !!options.deferFocus;
   const deferPresentation = !!options.deferPresentation;
@@ -7708,12 +7709,13 @@ function takeRowHTML(h, take, index, held) {
   // the pages that were answered rather than run out, and a nib is a page that was right.
   const time = h.tm != null && !sealed ? (ruth ? fmtTimeFine(h.tm) : fmtTime(h.tm)) : null;
   const notes = [];
-  if (h.v > 0 && !sealed) notes.push(`<i class="nib" title="verse bonus">${trinketPreviewSVG("nib")}+${h.v}</i>`);
+  if (h.v > 0 && !sealed) notes.push(`<i class="nib" title="verse bonus"${tapTip("verse bonus")}>${trinketPreviewSVG("nib")}+${h.v}</i>`);
   // A hinted run rides as a pencil stub rather than a count: rows logged before hints could set
   // a record only ever stored the fact, not the number (see appendHistory).
-  if (h.h) notes.push(`<i title="${typeof h.h === "number" && h.h > 1 ? `${h.h} hints` : "hint used"}">${HINT_STUB}</i>`);
+  const hinted = typeof h.h === "number" && h.h > 1 ? `${h.h} hints` : "hint used";
+  if (h.h) notes.push(`<i title="${hinted}"${tapTip(hinted)}>${HINT_STUB}</i>`);
   // `dk` is the dark flag only on a challenge row; a Daily row keeps its own date there.
-  if (h.dk && tok.startsWith("chl-")) notes.push(`<i class="dk" title="dark side">${CHALL_ECLIPSE}</i>`);
+  if (h.dk && tok.startsWith("chl-")) notes.push(`<i class="dk" title="dark side"${tapTip("dark side")}>${CHALL_ECLIPSE}</i>`);
   const nt = notes.join("");
   const at = fmtClock(new Date(h.d));
   const isHeld = held.has(h) && !sealed;
@@ -8239,6 +8241,8 @@ function openKeepsakes() {
   m.setAttribute("aria-hidden", "false");
   document.body.classList.add("modal-open");
   containDialogBackground(m);
+  openSheetAtTop(m);
+  watchSheetBack(m, closeKeepsakes);
   // The wall was rendered while the modal was still display:none, so its first hang found no
   // width and bailed. Hang it now, before the first paint, rather than leave the twine to the
   // ResizeObserver, whose rAF puts it a whole (heavy) frame behind the pegs and prints.
@@ -10241,6 +10245,7 @@ let bonusRunId = 0;
 
 function openBonus(from) {
   bonusBackTarget = from;
+  noteDoor("bonus", from);
   routeTo("bonus", from);
   renderBonusPage();
   flipAwayToScreen("bonus");
@@ -38502,7 +38507,29 @@ function containDialogBackground(modal) {
   });
   dialogBackgroundInerted.set(modal, contained);
 }
+// A closed sheet keeps its scroll, so one opened again came up part-way down with its title and its
+// close button off the top, and one song's words opened as far down as the last song had been read.
+function openSheetAtTop(modal) {
+  modal.querySelector(".card").scrollTop = 0;
+}
+// Android's back closes the sheet on top, as it does in any app. Without this it turned the page
+// under the sheet, or left the site from the front page and out of a run paused behind Settings.
+// Touch only: with a keyboard Escape is already each sheet's own.
+const sheetBackWatch = new WeakMap();
+function watchSheetBack(modal, close) {
+  if (!noHover() || typeof window.CloseWatcher !== "function") return;
+  try {
+    const watch = new window.CloseWatcher();
+    watch.onclose = close;
+    sheetBackWatch.set(modal, watch);
+  } catch (e) { /* the page is not in a state to take one: back does what it did */ }
+}
+function dropSheetBack(modal) {
+  sheetBackWatch.get(modal)?.destroy();
+  sheetBackWatch.delete(modal);
+}
 function releaseDialogBackground(modal) {
+  dropSheetBack(modal);
   const contained = dialogBackgroundInerted.get(modal) || [];
   contained.forEach((el) => { el.removeAttribute("inert"); });
   dialogBackgroundInerted.delete(modal);
@@ -38604,6 +38631,8 @@ function openFullSong(songOrTitle, word, section, line) {
   m.setAttribute("aria-hidden", "false");
   document.body.classList.add("modal-open");
   containDialogBackground(m);
+  openSheetAtTop(m);
+  watchSheetBack(m, closeFullSong);
   const heading = $("songModalTitle");
   if (heading) { try { heading.focus({ preventScroll: true }); } catch (_) { heading.focus(); } }
   // Land the reader on the selected occurrence, with the first highlighted line as fallback.
@@ -38640,6 +38669,8 @@ function openSettings() {
   m.setAttribute("aria-hidden", "false");
   document.body.classList.add("modal-open");   // freeze the page behind the modal
   containDialogBackground(m);
+  openSheetAtTop(m);
+  watchSheetBack(m, closeSettings);
   // Move focus into the dialog so keyboard/SR users land inside it (and the focus
   // trap has somewhere to start). The close button is a safe, always-present target.
   const close = $("settingsCloseBtn");
@@ -39103,6 +39134,8 @@ function openCustomModal() {
   m.setAttribute("aria-hidden", "false");
   document.body.classList.add("modal-open");
   containDialogBackground(m);
+  openSheetAtTop(m);
+  watchSheetBack(m, closeCustomModal);
   const close = $("customModalCloseBtn");
   if (close) { try { close.focus({ preventScroll: true }); } catch (_) { close.focus(); } }
 }
@@ -40498,6 +40531,7 @@ function showOnboardingOverlay() {
   m.setAttribute("aria-hidden", "false");
   document.body.classList.add("modal-open");
   containFirstRunBackground(m);
+  if (settings.firstRunDone) watchSheetBack(m, closeFirstRun);   // the welcome itself waits for its answer
 }
 function openFirstRun() {
   firstRunIndex = 0;
@@ -40513,6 +40547,7 @@ function closeFirstRun() {
   m.setAttribute("aria-hidden", "true");
   if (!$("settingsModal").classList.contains("open")) document.body.classList.remove("modal-open");
   releaseFirstRunBackground();
+  dropSheetBack(m);
   const back = lastFocusedBeforeFirstRun;
   lastFocusedBeforeFirstRun = null;
   const target = (back && typeof back.focus === "function" && document.contains(back)) ? back : $("playBtn");
@@ -45745,7 +45780,7 @@ async function init() {
   $("challengesBackBtn").addEventListener("click", () => backToPlace(challengesBackTarget, challengesBackScrollY));
   $("bonusBtn").addEventListener("click", () => openBonus("start"));
   $("viewBonusBtn").addEventListener("click", () => openBonus("results"));
-  $("bonusBackBtn").addEventListener("click", () => backToScreen(bonusBackTarget));
+  $("bonusBackBtn").addEventListener("click", () => backToPlace(bonusBackTarget, doorScrollY.bonus));
   $("bonusQuitBtn").addEventListener("click", armBonusQuit);
   $("bonusHomeBtn").addEventListener("click", () => leaveBonusGame("start"));
   $("albumFocusBtn").addEventListener("click", () => openAlbumFocus("start"));
