@@ -138,7 +138,7 @@ test("striking the impostor keeps the punctuation its token carried", () => {
   };
   const ctx = vm.createContext({
     stopBonusClock() {}, startBonusClock() {}, focusRoundInput() {}, bonusWritingLine: () => "",
-    performance: { now: () => 0 }, bonusPageStart: 0, slipFoundMs: 0, slipFixing: false, escapeHtml,
+    performance: { now: () => 0 }, bonusPageStart: 0, slipFoundMs: 0, slipFixing: false, escapeHtml, GAP_SAID: "",
     $: (id) => (id === "bonusPlayBody" ? body : { addEventListener() {} }),
     bonusPuzzle: { fakeWord: "heart", tokens: [{ text: "my" }, { text: "(heart," }] },
   });

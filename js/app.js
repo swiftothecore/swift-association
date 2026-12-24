@@ -11437,7 +11437,7 @@ function renderBonusRound() {
     // answer is, so it never quietly hands over a letter count.
     const words = p.tokens.map((t) => escapeHtml(t.pre) +
       (t.blank
-        ? `<span class="bg-blank" id="bonusBlank"></span>`
+        ? `<span class="bg-blank" id="bonusBlank"></span>${GAP_SAID}`
         : escapeHtml(censor(t.core))) +
       escapeHtml(t.post)).map((w) => `<span class="bg-word-plain">${w}</span>`).join(" ");
     body.innerHTML =
@@ -12197,6 +12197,10 @@ function judgeSlip(i) {
   settleBonusRound(correct, `<b>${escapeHtml(bonusPuzzle.fakeWord)}</b> was the slip`);
 }
 
+// An empty gap says nothing, so the line read as whole with a word gone from it somewhere. This is
+// spoken in the gap's place until there is a word in it (styles.css).
+const GAP_SAID = `<span class="sr-only bg-gap-said">blank</span>`;
+
 /* ---------- Correct the Slip: the fix ----------
    The impostor is struck through where it stood and a gap opens beside it, Sing It Back's gap
    exactly (fixed width, so it never hands over a letter count, and the typing mirrored into it),
@@ -12223,7 +12227,7 @@ function beginSlipFix(i) {
     const pre = at > 0 ? text.slice(0, at) : "";
     const post = at >= 0 ? text.slice(at + fake.length) : "";
     hit.innerHTML = escapeHtml(pre) + `<s class="bg-struck">${escapeHtml(fake)}</s>` +
-      `<span class="bg-blank bg-fix-gap" id="bonusBlank"></span>` + escapeHtml(post);
+      `<span class="bg-blank bg-fix-gap" id="bonusBlank"></span>${GAP_SAID}` + escapeHtml(post);
   }
   const ask = body.querySelector(".bg-ask");
   if (ask) ask.textContent = "now write the word that really goes there";
