@@ -169,7 +169,8 @@ const SLEEPER = ".ach";
 function settleAll(roots, blocks = []) {
   const found = new Map(), asleep = new Map();
   const sleeping = (el) => {
-    const tile = TELLS && el.parentElement?.closest(SLEEPER);
+    // The tile itself too: finding its first letter means asking after what is in it.
+    const tile = TELLS && el.closest(SLEEPER);
     if (!tile) return false;
     if (!asleep.has(tile)) asleep.set(tile, !!tile.firstElementChild && !tile.firstElementChild.checkVisibility({ contentVisibilityAuto: true }));
     return asleep.get(tile);
