@@ -1,15 +1,16 @@
 // The drawn extra the dice stamp beside Start writing wears on each studio album's release day
-// (and on its Taylor's Version's, which shares the record's ink): one small object per record,
-// the way her birthday has its candle and Christmas its holly in index.html. paintChanceDice
-// (js/app.js) asks for the day's record and drops the drawing into the stamp; styles.css, THE DICE
-// PICK UP THE DAY, has the rules and the reasoning. Designed on scripts/ui/chance-album-trinkets.html,
-// which draws from this module, as does the close-up renderer beside it.
+// (and on its Taylor's Version's, which shares the record's ink) and on each guest's day: one small
+// object apiece, the way her birthday has its candle and Christmas its holly in index.html.
+// paintChanceDice (js/app.js) asks for the day's record or guest and drops the drawing into the
+// stamp; styles.css, THE DICE PICK UP THE DAY, has the rules and the reasoning. Designed on
+// scripts/ui/chance-album-trinkets.html and chance-guest-trinkets.html, which draw from this module,
+// as do the close-up renderers beside them.
 //
 // The objects are DRAWN AS THINGS, not typed as polygons: the snake, scarf, ivy, quill and plumes
 // are bodies laid round a curved spine with a width that changes along it (tube), so they taper,
 // bend and hang. Each is placed where the real thing would be: resting on a die, hanging off it
 // under gravity, tucked behind it, or growing at its foot. Each is built only when asked for, so
-// the 364 days without one pay nothing for it.
+// a day without one pays nothing for it.
 //
 // Where a drawing goes (`at`), in the stamp's mark (24-unit box, overflow visible):
 //   top       over everything, still while the dice are thrown
@@ -386,16 +387,228 @@ const plume = () => {
     + [0, 55, 118, 180, 236, 298].map((a) => dot(8.3 + 1.02 * Math.cos(a * D), 2.15 + .8 * Math.sin(a * D), .13, '#f4e3a8')).join('');
 };
 
-/* ---- the records, by masthead ink slug ---- */
+/* =============================== THE GUEST SHELF'S DAYS ===============================
+   One object for each day GUEST_DAYS keeps, by the same rules as the records': it rests, hangs or
+   leans where the real thing would. Each belongs with the Start writing finish beside it that day
+   (js/anniversarycta.js) without repeating its drawing. Designed on scripts/ui/chance-guest-trinkets.html. */
+
+/* ===================== Harry Styles: the slice ===================== */
+// Watermelon Sugar: a wedge stood on its point behind the front die, rind up, with a bite gone
+// from one cut side. Polar coordinates about the hidden point: r out along the slice, a in
+// degrees either side of its middle.
+const slice = () => {
+  const P = (r, a) => [r * Math.sin(a * D), -r * Math.cos(a * D)], L = -28, R = 26.5;
+  const bite = (r0, r1, r2, r3) => `L${pt(P(r0, R))}Q${pt(P(r0 - .25, 13.5))} ${pt(P(r1, 15.5))}Q${pt(P(r1 - .5, 8.5))} ${pt(P(r2, 11))}Q${pt(P(r2 - .9, 6))} ${pt(P(r3, R))}`;
+  const wedge = (r) => `M0 0L${pt(P(r, L))}A${r} ${f(r * 1.03)} 0 0 1 ${pt(P(r, R))}${bite(8.35, 7.1, 5.7, 4.5)}Z`;
+  const band = (r0, r1) => `M${pt(P(r0, L))}A${r0} ${r0} 0 0 1 ${pt(P(r0, R))}L${pt(P(r1, R))}A${r1} ${r1} 0 0 0 ${pt(P(r1, L))}Z`;
+  const seed = (r, a, turn, k = 1) => { const [x, y] = P(r, a);
+    return g(`translate(${f(x)} ${f(y)}) rotate(${turn}) scale(${k})`, tk('M0 .62C.42 .1 .5 -.3 .32 -.55C.16 -.74 -.16 -.74 -.32 -.55C-.5 -.3 -.42 .1 0 .62Z', '#2a1510', 0) + dot(-.1, -.3, .09, '#8b5a49')); };
+  const fleck = [[8.9, -21], [8.2, -9], [9.1, 3], [8.8, 20], [6.6, -21], [6.4, -1], [5.2, -11], [4.4, 6], [9.3, -14]]
+    .map(([r, a]) => `M${pt(P(r, a))}L${pt(P(r + .34, a + .6))}`).join('');
+  const stripes = [-25, -19.5, -13, -7.5, -1, 5, 11.5, 17, 23].map((a, i) => `M${pt(P(11.4, a))}L${pt(P(10.92 - (i % 3) * .07, a + (i % 2 ? .9 : -.7)))}`).join('');
+  return g('translate(16.4 11.4) rotate(25)',
+    tk(wedge(11.5), '#e2506a', 0) + tk(band(11.5, 10.72), '#3d7a40', 0) + tk(band(10.75, 10.3), '#bcd48a', 0) + tk(band(10.32, 9.82), '#f3efd6', 0)
+    + ln(stripes, '#24522c', .34) + ln(fleck, '#f39aa6', .2)
+    + seed(8.1, -17, -20) + seed(8.5, -3.5, -2) + seed(8.75, 13, 16, .92) + seed(6.4, -11, -9, .95) + seed(6.9, 3.5, 7, .9)
+    + tk(wedge(11.5), 'none', .55));
+};
+
+/* ===================== Olivia Rodrigo: the car keys ===================== */
+// drivers license. Slung over the back die's shoulder by a violet wrist loop, in the mark's own frame so
+// the key hangs straight down while the die is tilted. The loop lies along the top of the die; the
+// ring at its end carries the key and a butterfly tag, each at the angle its own weight finds.
+const keys = () => {
+  // The wrist loop: one strap, out along the die and back again, both ends caught in the clasp.
+  const loop = [[-.98, 7.7], [-.95, 6.2], [-.6, 4.7], [.45, 3.3], [2.3, 2.3], [4.7, 1.6], [7.2, 1.0], [9.3, .5], [10.75, -.15], [11.15, -1.2], [10.3, -1.95], [8.8, -1.75],
+    [7.0, -1.1], [4.7, -.35], [2.3, .45], [.1, 1.45], [-1.35, 2.95], [-1.95, 4.8], [-1.75, 6.4], [-1.42, 7.7]];
+  const strap = tk(tube(loop, () => .5, () => .5, 90), '#8d63c4', .36) + ln(beside(loop, 0, .06, .93, 90), '#dccaf3', .17, ' stroke-dasharray=".5 .38"');
+  const clasp = tk('M-1.95 7.3L-.45 7.35L-.5 8.35Q-1.2 8.8 -1.9 8.3Z', '#c9ccd2', .34);
+  const RING = 'M-1.2 8.3A1.5 1.55 0 1 1 -1.25 11.4A1.5 1.55 0 1 1 -1.2 8.3';
+  const ring = ln(RING, 'currentColor', .84) + ln(RING, '#d3d6db', .4);
+  // The key: a black moulded head with its own hole, and a cut steel blade.
+  const blade = 'M-.66 4.1L-.7 9.5L-.1 10.4L.66 9.6L.66 8.8L.2 8.35L.66 7.9L.66 7.2L.3 6.85L.66 6.4L.66 5.7L.38 5.4L.66 5.1L.64 4.1Z';
+  const key = g('translate(-.95 10.6) rotate(-5)',
+    tk(blade, '#cfd2d8', .38) + ln('M-.2 4.5L-.22 9.2', '#8b9099', .2)
+    + tk('M-1.2 -.35Q0 -.85 1.2 -.35Q1.95 .5 1.85 2.1Q1.75 3.5 1.05 4.25Q0 4.6 -1.05 4.25Q-1.8 3.4 -1.88 2.1Q-1.95 .5 -1.2 -.35Z', '#3b3444', .42)
+    + dot(0, .5, .5, '#f4eddf', .22) + ln('M-1.35 1.1Q-1.5 2.2 -1.2 3.2', '#7d7389', .22)
+    + dot(0, 2.1, .42, '#a47fd6') + dot(0, 3.25, .4, '#6c6377') + dot(-.1, 1.98, .1, '#efe5fa'));
+  // The tag hangs off the outside of the ring, resting against the key's head.
+  const tag = g('translate(-2.55 10.3) rotate(17) scale(1.12)',
+    ln('M.1 -.4L.02 3.2', 'currentColor', .3) + g('translate(0 1.35)', tk('M-.1 2.05C-.6 1.0 -1.85 .5 -2.2 1.3C-2.45 2.1 -1.55 2.75 -.8 2.75C-1.7 2.95 -1.95 3.85 -1.35 4.25C-.7 4.5 -.2 3.65 0 2.95C.25 3.7 .85 4.4 1.4 4.1C1.9 3.65 1.6 2.9 .8 2.7C1.6 2.65 2.35 1.9 2.05 1.15C1.65 .5 .65 1.0 .1 2.05Z', '#c6a8ea', .36)
+    + tk('M-.45 2.2C-.8 1.6 -1.5 1.3 -1.65 1.7C-1.75 2.1 -1.2 2.35 -.45 2.2ZM.5 2.15C.8 1.55 1.45 1.2 1.6 1.55C1.65 1.95 1.2 2.25 .5 2.15Z', '#efe3fb', 0)
+    + ln('M0 1.75L.03 3.5', 'currentColor', .4)));
+  return strap + clasp + key + tag + ring;
+};
+
+/* ===================== Hannah Montana: the wig ===================== */
+// The best of both worlds: the back die has the wig on. In the die's frame, so it sits on it like a
+// head; the fringe hangs over the face, one length falls down the left side and the other goes
+// behind the front die.
+const wig = () => {
+  const hair = [[-.95, 16.7], [-1.75, 13.2], [-1.35, 8.8], [-.55, 4.6], [1.3, .9], [4.4, -1.25], [8.0, -1.85], [11.8, -1.4], [14.9, .55], [16.6, 4.4], [17.3, 8.8], [17.7, 13], [17.2, 16.9]];
+  const inner = [[15.5, 16.2], [14.75, 12.6], [14.35, 8.8], [13.5, 5.95], [11.7, 6.15], [9.9, 5.75], [8.0, 6.05], [6.1, 5.7], [4.3, 6.1], [2.85, 6.0], [2.05, 9.0], [1.75, 13.0], [.95, 16.0]];
+  const d = `M${pt(hair[0])}${cr(hair)}L${pt(inner[0])}${cr(inner)}L.5 17.3L.05 16.5L-.55 17.9Z`;
+  const lock = (pts, c, w) => ln(smooth(pts, false), c, w);
+  const dark = [[[7.6, -1.4], [4.6, -.2], [2.2, 3.0], [1.1, 7.6], [.45, 12.2], [.1, 15.6]], [[7.0, -.9], [4.3, .9], [3.0, 3.4], [2.4, 5.6]], [[1.9, 1.4], [.1, 5.2], [-.55, 10], [-.55, 14.8]],
+    [[8.7, -1.5], [11.9, -.1], [14.3, 3.1], [15.5, 7.6], [16.0, 12]], [[9.2, -.9], [11.9, .9], [13.2, 3.3], [13.9, 5.9]],
+    [[7.9, -1.0], [6.9, 1.6], [6.2, 5.2]], [[8.3, -1.0], [9.3, 1.7], [9.9, 5.3]], [[7.7, .2], [5.6, 2.5], [4.6, 5.6]], [[8.7, .2], [10.9, 2.6], [11.7, 5.6]]];
+  const lit = [[[5.8, -.7], [3.0, 1.5], [1.6, 5.0], [.9, 9.4]], [[10.6, -.75], [13.4, 1.6], [14.9, 5.4]], [[8.05, .5], [7.7, 3.0], [7.75, 5.4]], [[6.9, 1.2], [5.5, 3.6], [5.2, 5.3]], [[9.8, 1.3], [10.7, 3.4], [10.9, 5.4]], [[-.3, 7.2], [-.6, 10.6], [-.55, 13.6]]];
+  return tk(d, '#eec25c', .5) + dark.map((q, i) => lock(q, '#b27f2c', i % 2 ? .22 : .28)).join('') + lit.map((q) => lock(q, '#fdeab0', .34)).join('');
+};
+// The two lights still on her, in the empty corner.
+const spotlit = () => twinkle(20.6, 3.0, 2.3, 1.55, -8, '#f0cd5e', .3, .27) + twinkle(24.6, -.4, 1.05, .74, 6, '#f0cd5e', .24, .28) + twinkle(24.9, 6.7, .7, .5, -5, '#f0cd5e', .2, .3);
+
+/* ===================== Sabrina Carpenter: the espresso ===================== */
+// Set down on the back die, in its frame: a baby-blue cup on its saucer, crema on top, the
+// lipstick left on the side of it and the steam still coming off.
+const espresso = () => {
+  const LIP = 'M-9 .2C-6.4 -1.4 -4.6 -4.2 -2.4 -4.4C-1.2 -4.5 -.5 -3.6 0 -3C.5 -3.6 1.2 -4.5 2.4 -4.4C4.6 -4.2 6.4 -1.4 9 .2C6 .6 3 .2 0 .5C-3 .2 -6 .6 -9 .2ZM-9 .6C-6 1 -3 .9 0 1.1C3 .9 6 1 9 .6C7 3.6 4.4 5.2 0 5.3C-4.4 5.2 -7 3.6 -9 .6Z';
+  const oval = (x, y, rx, ry, fill, w) => `<ellipse class="day-fill" style="--tf:${fill};--tw:${w}" cx="${x}" cy="${y}" rx="${rx}" ry="${ry}"/>`;
+  const wisp = (pts, w) => tk(tube(pts, (s) => w * Math.sin(Math.PI * Math.min(1, s * .94 + .06)), (s) => w * Math.sin(Math.PI * Math.min(1, s * .94 + .06)), 30), '#fffaf1', .24, '', '#8a6a55');
+  return wisp([[7.2, -4.4], [6.55, -5.5], [7.35, -6.6], [6.75, -7.8], [7.2, -8.7]], .34) + wisp([[9.3, -4.3], [9.95, -5.3], [9.2, -6.3], [9.8, -7.3], [9.5, -8.0]], .3)
+    + oval(8.35, 1.3, 5.3, 1.12, '#f9f2e6', .45) + ln('M4.5 1.45Q8.3 2.35 12.2 1.42', '#cbbba4', .22)
+    + oval(8.3, .95, 2.3, .42, '#cbbba4', 0)
+    + ln('M11.35 -2.35C13.9 -3.2 14.6 -.35 10.7 -.05', 'currentColor', 1.35) + ln('M11.35 -2.35C13.9 -3.2 14.6 -.35 10.7 -.05', '#a9cddb', .62)
+    + tk('M4.7 -3.35C4.75 -1.1 5.75 .85 6.95 1.1Q8.3 1.35 9.65 1.1C10.85 .85 11.85 -1.1 11.9 -3.35Z', '#a9cddb', .45)
+    + tk('M10.4 -2.3C10.3 -.9 9.8 .3 9.2 .85C10.4 .55 11.2 -1 11.35 -2.5Z', '#82aebf', 0)
+    + ln('M5.35 -2.1Q5.65 -.65 6.35 .15', '#e6f3f7', .34)
+    + oval(8.3, -3.35, 3.6, .88, '#f9f2e6', .42) + oval(8.3, -3.22, 2.95, .6, '#6b3617', 0) + oval(8.15, -3.2, 2.35, .4, '#c98a4b', 0) + oval(7.6, -3.26, .9, .15, '#e7b983', 0)
+    + g('translate(7.95 -.95) rotate(-9) scale(.185)', `<path class="day-fill" style="--tf:#c02f40;--tw:0" d="${LIP}"/>`);
+};
+
+/* ===================== Ariana Grande: petal ===================== */
+// A black-and-white daisy, like the record, leaning in behind the front die and turned a little
+// away, so its far petals are shorter. It is letting go of them: there is a gap in the ring, one
+// is on its way down and two have already landed at the foot of the dice.
+const PETAL_GREYS = ['#fdfcfa', '#eceded', '#f6f5f3', '#dedfe2'];
+const loosePetal = (x, y, turn, k, fill) => g(`translate(${x} ${y}) rotate(${turn}) scale(${k})`,
+  tk('M0 1.7C-.75 1.2 -1.2 .1 -1.05 -.85C-.92 -1.6 -.4 -1.85 -.05 -1.45C.3 -1.9 .95 -1.6 1.05 -.8C1.15 .15 .7 1.25 0 1.7Z', fill, .36 / k) + ln('M0 1.3Q.16 .1 -.02 -.95M.3 .7Q.5 0 .45 -.6', '#9b9da3', .17 / k));
+const daisy = () => {
+  const r = rng(817), n = 12, C = [20.6, 2.2];
+  const stem = [[20.2, 3.4], [19.6, 6.2], [18.6, 9.2], [17.4, 12.4]];
+  let back = '', front = '';
+  for (let i = 0; i < n; i++) {
+    if (i === 3) continue;   // the one on its way down
+    const a = i / n * 360 + (r() - .5) * 11, L = 5.0 + (r() - .5) * .6, W = 1.16 + r() * .2, bend = (r() - .5) * .5;
+    const d = smooth([[-.3, -.9], [-W * .8, -L * .45], [-W + bend, -L * .8], [-.5 + bend, -L], [bend + .03, -L * .965], [.55 + bend, -L * .99], [W + bend, -L * .77], [W * .82, -L * .42], [.3, -.9]]);
+    const p = g(`rotate(${f(a)})`, tk(d, PETAL_GREYS[i % 4], .36) + ln(`M-.2 -1.8Q${f(bend * .4 - .25)} ${f(-L * .5)} ${f(bend - .25)} ${f(-L * .76)}M.28 -1.8Q${f(bend * .4 + .3)} ${f(-L * .45)} ${f(bend + .34)} ${f(-L * .64)}`, '#b9bbc0', .15));
+    if (i % 2) back += p; else front += p;
+  }
+  let florets = '';
+  for (let i = 0; i < 26; i++) { const q = Math.sqrt((i + .5) / 26) * 1.2, a = i * 2.39996; florets += dot(q * Math.cos(a), q * Math.sin(a), .13, i % 3 ? '#77787d' : '#a5a6ab'); }
+  return tk(tube(stem, () => .3, () => .3, 20), '#5c5f61', .32)
+    + g(`translate(${C[0]} ${C[1]}) rotate(-24) scale(1 .86)`, back + front + dot(0, 0, 1.5, '#3d3e42', .34) + florets);
+};
+const fallen = () => loosePetal(27.3, 9.6, 62, 1.12, '#f6f5f3') + loosePetal(1.5, 20.2, -56, 1.25, '#fdfcfa') + loosePetal(6.0, 23.2, 74, 1.05, '#e4e5e7');
+
+/* ===================== Beyoncé: honey, and the bee ===================== */
+// Honey run over the top of the back die, in its frame, the drips each let go at their own time.
+const honey = () => {
+  const top = [[2.05, 5.0], [1.75, 3.4], [2.7, 1.65], [5.0, .95], [8.2, .75], [11.4, .95], [14.2, 1.6], [15.5, 3.4], [15.35, 5.2]];
+  const under = [[14.7, 6.7], [13.75, 6.85], [13.05, 5.5], [11.7, 4.35], [10.75, 4.2], [10.25, 5.0], [9.6, 5.25], [9.1, 4.5], [8.0, 3.95], [6.7, 4.2], [6.05, 5.6], [5.95, 8.4], [5.65, 10.1], [4.75, 10.75], [3.9, 10.05], [3.85, 8.3], [3.8, 6.2], [3.2, 5.2]];
+  return tk(smooth([...top, ...under]), '#e79d1f', .45, '', '#6e3d06')
+    + ln('M2.75 3.3Q3.3 2.3 5.1 1.85M6.3 1.65Q7.1 1.55 7.8 1.55', '#fdebb0', .46) + ln('M4.35 7.3Q4.3 8.5 4.45 9.4', '#fdebb0', .4) + ln('M13.5 4.6L13.75 5.5', '#fdebb0', .32)
+    + ln('M5.45 9.9Q5.1 10.35 4.6 10.25M14.8 5.4Q14.7 6.1 14.2 6.35M8.7 3.55Q11 3.3 13.6 4.0', '#b56a0c', .28)
+    + tk(smooth([[4.0, 17.3], [3.4, 18.4], [4.0, 19.15], [4.65, 18.4]]), '#e79d1f', .32, '', '#6e3d06');
+};
+// The bee, having found it: hovering over the front die, with the loop it flew in on.
+const bee = () => {
+  const body = smooth([[-3.05, .1], [-2.5, -.85], [-1.2, -1.32], [.1, -1.1], [.65, -.2], [.4, .75], [-.7, 1.2], [-2.2, 1.0]]);
+  const wing = (pts, c) => tk(smooth(pts), '#eef4f6', .3) + ln(c, '#a7b8c0', .15);
+  return ln('M15.0 -.6C16.3 -2.6 18.6 -3.3 19.6 -2.1C20.5 -.9 19.2 .3 18.3 -.5C17.4 -1.5 19.6 -3.4 21.7 -1.6C22.4 -1 22.7 -.2 22.7 .5', 'currentColor', .3, ' stroke-dasharray=".55 .75"')
+    + g('translate(21.6 4.1) rotate(24) scale(1.12)',
+      wing([[.35, -.9], [.9, -2.6], [2.0, -3.7], [2.75, -3.3], [2.5, -2.1], [1.35, -.95]], 'M.7 -1.3L2.1 -3')
+      + ln('M.5 .9L.2 1.9L-.25 2.2M1.0 .95L1.0 1.95L.65 2.35M1.5 .8L1.85 1.7L1.65 2.15', 'currentColor', .26)
+      + tk(body, '#f0b430', .4)
+      + tk('M-2.55 -.8Q-1.95 .1 -2.3 1.0Q-1.95 1.12 -1.6 1.16Q-1.25 .05 -1.8 -1.15Q-2.2 -1.05 -2.55 -.8ZM-1.15 -1.33Q-.55 -.05 -.95 1.2Q-.6 1.22 -.25 1.12Q.1 -.1 -.45 -1.25Q-.8 -1.35 -1.15 -1.33Z', '#2f2a24', 0)
+      + ln('M-3.05 .1L-3.55 .22', 'currentColor', .3)
+      + tk(smooth([[.25, -.85], [1.1, -1.2], [1.85, -.75], [1.95, .15], [1.35, .9], [.45, .8], [.1, 0]]), '#c98a2a', .36) + ln('M.6 -.6L.45 -.25M1.05 -.8L.95 -.4M1.5 -.55L1.35 -.15M.7 .2L.6 .5M1.25 .25L1.1 .6', '#f6d27a', .18)
+      + dot(2.55, .1, .78, '#2f2a24', .3) + dot(2.8, -.1, .22, '#f4eddf')
+      + ln('M2.85 -.55Q3.3 -1.3 3.95 -1.35M3.15 -.3Q3.8 -.8 4.35 -.6', 'currentColor', .24)
+      + wing([[.75, -1.0], [-.05, -2.7], [-.35, -4.0], [.45, -4.4], [1.35, -3.5], [1.35, -1.9]], 'M.85 -1.4L.45 -3.7M.9 -1.5L1.0 -3'));
+};
+
+/* ===================== Wicked: the hat, and the bubble ===================== */
+// Elphaba's hat put down on the back die, in its frame: a brim wider than the die and a cone that
+// has been sat on once or twice, bent at the point. Glinda is the bubble in the corner.
+const witchHat = () => {
+  const brim = smooth([[1.0, 1.75], [2.1, .65], [4.8, .1], [8.3, -.1], [11.9, .15], [14.6, .85], [15.6, 1.95], [14.0, 2.6], [11.2, 2.75], [8.0, 3.05], [4.6, 2.8], [2.2, 2.55]]);
+  const L = [[4.35, 1.05], [5.0, -.75], [5.25, -2.4], [6.3, -4.3], [6.75, -5.9], [8.0, -7.35], [9.9, -7.95], [11.7, -7.3], [12.75, -5.9]];
+  const R = [[11.4, -6.4], [10.15, -6.1], [9.75, -5.0], [10.35, -3.8], [10.15, -2.5], [11.05, -.95], [12.0, 1.05]];
+  const cone = `M${pt(L[0])}${cr(L)}${cr([L.at(-1), ...R])}Q8.2 2.25 4.35 1.05Z`;
+  return tk(brim, '#3a3b43', .42) + ln('M2.4 1.35Q4 .75 5.0 .62M12.6 .7Q14.0 .98 14.6 1.6', '#777a85', .3)
+    + tk(cone, '#3a3b43', .42)
+    + tk(smooth([[5.2, .95], [5.7, -.9], [6.0, -2.4], [6.95, -4.2], [7.4, -5.7], [8.4, -6.8], [7.55, -5.3], [7.35, -3.8], [6.7, -2.2], [6.65, -.6], [6.3, 1.2]]), '#676a75', 0)
+    + ln('M5.35 -2.35Q7.2 -1.7 8.7 -2.1M10.2 -2.6Q9.3 -1.85 8.0 -1.75M6.4 -4.3Q8.0 -3.7 9.1 -4.1M9.85 -5.0Q9.0 -4.75 8.3 -5.0M7.2 -6.35Q8.5 -5.9 9.6 -6.35', '#17181c', .34)
+    + ln('M4.75 -.15Q8.2 1.0 11.55 -.1M4.45 .65Q8.2 1.85 11.9 .7', '#17181c', .3) + ln('M5.6 .5Q7.6 .98 9.4 .85', '#777a85', .24);
+};
+const bubble = () => `<circle class="day-fill" style="--tf:#f3b6d2;--tw:.36;--tc:#a8517b" cx="20.7" cy="2.7" r="2.75" fill-opacity=".8"/>`
+  + tk(smooth([[22.9, 2.2], [22.6, 3.9], [21.2, 4.95], [19.6, 4.8], [21.3, 4.2]]), '#e58ab5', 0) + ln('M18.75 2.4A2.05 2.05 0 0 1 20.3 .75', '#fffafc', .5) + dot(21.5, .95, .2, '#fffafc')
+  + `<circle class="day-fill" style="--tf:#f3b6d2;--tw:.28;--tc:#a8517b" cx="24.7" cy="-.9" r=".95" fill-opacity=".8"/>` + ln('M24.05 -1.05A.7 .7 0 0 1 24.6 -1.58', '#fffafc', .26)
+  + `<circle class="day-fill" style="--tf:#f3b6d2;--tw:.24;--tc:#a8517b" cx="24.9" cy="5.6" r=".55" fill-opacity=".8"/>`;
+
+/* ===================== Miley Cyrus: the wrecking ball ===================== */
+// Come in off the top of the card on its chain and hit the back die: the ball hangs still, and the
+// cracks it made are in the die's own rock, so they go with the die when it is thrown.
+const ball = () => {
+  const C = [18.15, 3.5], R = 3.45, top = [21.3, -9.3];   // the card's edge is y -9.4
+  const dx = top[0] - C[0], dy = top[1] - C[1], len = Math.hypot(dx, dy), tilt = Math.atan2(dx, -dy) / D;
+  // Links alternate face on and edge on, as a chain hangs. The last is edge on and runs out over the
+  // card's border in the border's own colour (cream at night), so it reads as passing behind it at
+  // every stamp size.
+  const n = 9, step = (len - R - 1.0) / n;
+  let links = ln(`M0 ${f(-len - .1)}L0 ${f(-len - 1.5)}`, 'var(--ink)', .72);
+  for (let k = 0; k < n; k++) { const y = -R - .8 - k * step, link = `M0 ${f(y)}C-.72 ${f(y)} -.72 ${f(y - 1.45)} 0 ${f(y - 1.45)}C.72 ${f(y - 1.45)} .72 ${f(y)} 0 ${f(y)}`;
+    links += k % 2 ? ln(link, 'currentColor', .56) + ln(link, '#8e939c', .26)
+      : `<rect class="day-fill" style="--tf:#8e939c;--tw:.24" x="-.24" y="${f(y - step - .3)}" width=".48" height="${f(step + .5)}" rx=".24"/>`; }
+  return g(`translate(${C[0]} ${C[1]}) rotate(${f(tilt)})`, links + tk(`M-.95 ${f(-R + .35)}L-.7 ${f(-R - .95)}Q0 ${f(-R - 1.3)} .7 ${f(-R - .95)}L.95 ${f(-R + .35)}Z`, '#5b6069', .36))
+    + dot(C[0], C[1], R, '#565b64', .5)
+    + tk(smooth([[21.0, 2.0], [21.25, 4.0], [20.2, 5.8], [18.2, 6.6], [16.2, 6.1], [18.6, 5.5], [20.2, 4.0]]), '#3a3e46', 0)
+    + tk(smooth([[16.0, 2.6], [16.7, 1.35], [17.9, .85], [18.1, 1.35], [17.1, 1.95], [16.5, 2.9]]), '#a9aeb7', 0) + dot(16.1, 3.65, .2, '#a9aeb7')
+    + ln('M18.7 2.6L19.5 3.0M17.1 4.4L17.6 5.1M19.6 1.5L20.0 2.0', '#7d828c', .2);
+};
+const cracks = () => ln('M13.6 4.1L12.3 4.5L11.4 3.75L9.9 4.15L8.9 3.4M12.3 4.5L11.5 5.8L11.75 6.95L10.8 7.9M11.5 5.8L10.0 6.0M12.9 3.7L12.0 2.9L10.9 3.0', 'currentColor', .42)
+  + ln('M9.9 4.15L9.4 5.0L8.6 5.1', 'currentColor', .28);
+// What came off it.
+const chips = () => [[13.9, -1.4, .74, 20], [12.0, -2.7, .5, 70], [14.6, -3.9, .42, -20], [10.4, -1.7, .34, 45]].map(([x, y, s, a]) =>
+  g(`translate(${x} ${y}) rotate(${a}) scale(${s})`, tk('M-1 -.3L-.2 -1L.95 -.45L.7 .75L-.5 .9Z', '#cdbfa4', .3 / s))).join('');
+
+/* ===================== Billie Eilish: the spider ===================== */
+// A web spun in the notch where the back die's foot meets the front one's side, and the spider let
+// down from it on one thread. In the back die's rock; the front die covers its own end of the web.
+const spider = () => {
+  const O = [9.9, 15.55];
+  const spokes = [[4.9, 16.65], [5.2, 18.4], [6.7, 19.65], [8.9, 20.7]];
+  const on = (i, t) => [O[0] + (spokes[i][0] - O[0]) * t, O[1] + (spokes[i][1] - O[1]) * t];
+  let web = spokes.map((s) => `M${pt(O)}L${pt(s)}`).join('');
+  for (const t of [.42, .6, .8, 1]) for (let i = 0; i < 3; i++) { const a = on(i, t - (t < 1 && i % 2) * .02), b = on(i + 1, t - (t < 1 && (i + 1) % 2) * .02), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    web += `M${pt(a)}Q${pt([m[0] + (O[0] - m[0]) * .17, m[1] + (O[1] - m[1]) * .17])} ${pt(b)}`; }
+  const legs = 'M-.8 -.9Q-2.5 -3.0 -3.2 -1.3L-3.75 .35M-.95 -.5Q-3.0 -1.5 -3.75 .1L-4.2 1.9M-.95 -.05Q-2.8 .3 -3.2 1.8L-3.3 3.4M-.75 .3Q-1.9 1.4 -2.0 2.9L-1.65 4.3'
+    + 'M.8 -.9Q2.3 -3.2 3.2 -1.6L3.9 0M.95 -.5Q3.1 -1.3 3.7 .35L4.0 2.1M.95 -.05Q2.7 .45 3.0 2.0L2.95 3.55M.75 .3Q1.7 1.5 1.75 3.0L1.35 4.25';
+  const S = [2.85, 21.9];
+  return ln(web, '#4c514a', .2) + ln(`M2.95 14.9L${pt([S[0], S[1] - 1.2])}`, '#4c514a', .26)
+    + g(`translate(${S[0]} ${S[1]}) rotate(4) scale(.94)`, ln(legs, '#20241f', .44)
+      + tk(smooth([[0, .3], [1.15, .75], [1.55, 1.95], [1.0, 3.1], [0, 3.5], [-1.05, 3.05], [-1.55, 1.9], [-1.1, .7]]), '#262b25', .3)
+      + tk(smooth([[0, 1.1], [.42, 1.65], [.1, 2.05], [.48, 2.75], [-.45, 2.75], [-.1, 2.05], [-.45, 1.65]]), '#a9cc2c', 0)
+      + ln('M-1.0 1.35Q-1.2 1.9 -1.0 2.4', '#6d7568', .22)
+      + dot(0, -.45, 1.02, '#262b25', .3) + dot(-.38, -.85, .2, '#c5e64a') + dot(.36, -.87, .2, '#c5e64a'));
+};
+
+/* ---- the records, by masthead ink slug, and the guests, by GUEST_DAYS id ---- */
 const DRAW = {
   debut: ['between', guitar], fearless: ['top', glitter], speaknow: ['back', crown], red: ['backrock', scarf],
   nineteen89: ['behind', polaroid], reputation: ['backrock', snake], lover: ['frontrock', butterfly], folklore: ['between', mushrooms],
   evermore: ['backrock', ivy], midnights: ['top', moon], poets: ['frontrock', quill], showgirl: ['back', plume],
+  'harry-styles': ['between', slice], 'olivia-rodrigo': ['backrock', keys], 'hannah-montana': ['back', wig, 'top', spotlit],
+  'sabrina-carpenter': ['back', espresso], 'ariana-grande': ['between', daisy, 'top', fallen], beyonce: ['back', honey, 'top', bee],
+  'wicked-soundtrack': ['back', witchHat, 'top', bubble], 'miley-cyrus': ['backrock', cracks, 'between', () => chips() + ball()],
+  'billie-eilish': ['backrock', spider],
 };
 const made = {};
-// { at, svg } for a record's ink slug, or null for any other day.
+// The day's drawing as its pieces, [{ at, svg }], for a record's ink slug or a guest's id; empty for
+// any other day. Most are one piece. A drawing is two when part of it rides a die and part does not.
 export function dayTrinket(slug) {
   const d = DRAW[slug];
-  if (!d) return null;
-  return made[slug] ||= { at: d[0], svg: d[1]() };
+  if (!d) return [];
+  return made[slug] ||= d.flatMap((at, i) => i % 2 ? [] : [{ at, svg: d[i + 1]() }]);
 }

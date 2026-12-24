@@ -42,7 +42,7 @@
  * Paths are relative so the worker works at the site root (swiftassociation.com)
  * and under any project subpath, without hardcoding the origin.
  */
-const CACHE = "stta-v1035";
+const CACHE = "stta-v1036";
 const GUEST_CACHE = "stta-guests";
 // Filled by js/sound.js, and only for a player who turns the sound on. Named here so activate keeps it.
 const SOUND_CACHE = "stta-sounds";
@@ -88,7 +88,7 @@ const ASSETS = [
   "js/version.js",   // The ~ version tag.
   "js/cta.js",   // Shared start-button contents and decorative finish layers.
   "js/anniversarycta.js",   // The dated start-button finishes: the records', the guests' and the 13th's.
-  "js/dicetrinkets.js",     // The object each record puts on the dice stamp on its release day.
+  "js/dicetrinkets.js",     // The object each record and guest puts on the dice stamp on its day.
   // Imported at module evaluation time by both app.js and search/search.js.
   // Missing it makes either surface fail on its first offline reload.
   "js/credential-guard.js",

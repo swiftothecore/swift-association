@@ -3502,6 +3502,13 @@
      coiled snake, a heart balloon, a gold string tying the two dice together, a champagne cork,
      Karma the cat asleep on a die, a UFO, dressing-room bulbs round the card, and a wisp of
      lavender haze across the moon (it read as sea).
+       A guest's day (GUEST_DAYS) does the same in an ink of the guest's own, keyed by their id: a
+     bitten slice of watermelon stood behind the dice for Harry Styles, car keys slung over the back
+     die for Olivia Rodrigo, the back die in the blonde wig for Hannah Montana, an espresso with a
+     kiss on the cup for Sabrina Carpenter, a grey daisy dropping its petals for Ariana Grande, honey
+     and the bee that found it for Beyoncé, the hat on the back die and a pink bubble for Wicked, the
+     wrecking ball and the cracks it made for Miley Cyrus, and a spider let down off its web for
+     Billie Eilish. Their inks sit away from the records' own, and clear 3.7:1 on both cards.
        Her birthday inks the pips in the icing pink of Iced for her and stands a candle on the
      back die, so the die is the cake; the foil stays plain. Christmas tucks holly in above the
      front die and draws the foil in pine, with the pips left in ink. The 13th draws the foil in
@@ -3509,7 +3516,7 @@
      board's own green (#2e3b34) drawn as thin hatching reads as heavier black lines rather than
      green. Her birthday is always a 13th, and wins it, as it does on the button.
        The card does not invert on hover, so the day's colours hold through it. High contrast
-     keeps the pips in ink and the foil plain. The candle, the holly and the records' objects keep
+     keeps the pips in ink and the foil plain. The candle, the holly and the drawn objects keep
      their fills, and their outlines follow the stamp's ink. Turned down: a flame for the lone
      pip (a blob at 28px), sprinkles (read as a mistake), a fir sprig (a feather), snow on the
      foil, red and green pips, and a second scratched window revealing a 13. */
@@ -3525,6 +3532,15 @@
   .btn-primary.chance-cta[data-day-ink="midnights"]  { --pip: #2b3a67; --pip-night: #2b3a67; }
   .btn-primary.chance-cta[data-day-ink="poets"]      { --pip: #856c50; --pip-night: #6a5640; }
   .btn-primary.chance-cta[data-day-ink="showgirl"]   { --pip: #c2571a; --pip-night: #8d451a; }
+  .btn-primary.chance-cta[data-day-ink="harry-styles"]       { --pip: #c93f58; --pip-night: #8f2a3e; }
+  .btn-primary.chance-cta[data-day-ink="olivia-rodrigo"]     { --pip: #7d52ba; --pip-night: #59398a; }
+  .btn-primary.chance-cta[data-day-ink="hannah-montana"]     { --pip: #a3459a; --pip-night: #74306d; }
+  .btn-primary.chance-cta[data-day-ink="sabrina-carpenter"]  { --pip: #b4564a; --pip-night: #83382e; }
+  .btn-primary.chance-cta[data-day-ink="ariana-grande"]      { --pip: #6d6a70; --pip-night: #4b484d; }
+  .btn-primary.chance-cta[data-day-ink="beyonce"]            { --pip: #a9690c; --pip-night: #6f4306; }
+  .btn-primary.chance-cta[data-day-ink="wicked-soundtrack"]  { --pip: #2e7d45; --pip-night: #1f5630; }
+  .btn-primary.chance-cta[data-day-ink="miley-cyrus"]        { --pip: #2f5a92; --pip-night: #264a78; }
+  .btn-primary.chance-cta[data-day-ink="billie-eilish"]      { --pip: #66822a; --pip-night: #43571a; }
   .btn-primary.chance-cta[data-day-ink]              { --day-foil: var(--pip); --day-foil-night: var(--pip-night); }
   .btn-primary.chance-cta[data-day="birthday"]       { --pip: #a4345a; --pip-night: #983254; }
   .btn-primary.chance-cta[data-day="christmas"]      { --day-foil: #2f6b4f; --day-foil-night: #1f4a35; }
@@ -3551,7 +3567,7 @@
   .chance-mark .holly-leaf { fill: #2f6b4f; }
   .chance-mark .holly-leaf--lit { fill: #3d7d5c; }
   .chance-mark .holly-berry { fill: #b3262b; }
-  /* The records' objects carry their own colours and weights per shape, as --tf (fill), --tw
+  /* The records' and guests' objects carry their own colours and weights per shape, as --tf (fill), --tw
      (outline weight) and --tc (an outline in the object's own darker hue, where black would
      harden something soft: the plume, the quill), and --lc / --lw on open strokes. */
   .chance-mark .day-fill {

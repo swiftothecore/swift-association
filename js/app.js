@@ -5,7 +5,7 @@ import "./credential-guard.js";
 import { offlineSettingsHTML, mountOfflineSettings, readOfflineStatus } from "./offline.js";
 import { SITE_URL, copyToClipboard } from "./share.js";
 import { ctaContentHTML, initCtaInteractions } from "./cta.js";
-import { anniversaryFinishFor, anniversaryFinishList, birthdayFinishFor, christmasFinishFor, newYearFinishFor, guestDayFinishFor, thirteenthFinishFor, layoutAnniversaryArt } from "./anniversarycta.js";
+import { anniversaryFinishFor, anniversaryFinishList, birthdayFinishFor, christmasFinishFor, newYearFinishFor, guestDayFinishFor, guestDayFor, thirteenthFinishFor, layoutAnniversaryArt } from "./anniversarycta.js";
 import { dayTrinket } from "./dicetrinkets.js";
 import { southernSeasons } from "./season.js";
 /* The lineup's goal deck. js/lineupdeck.js is the source of truth for what a card says,
@@ -664,39 +664,44 @@ function paintStartButton() {
 // The scratch card beside the button picks up the same days, in the same order, in its foil,
 // its pips and one drawn extra (styles.css, THE DICE PICK UP THE DAY). A release day inks it in the
 // record's masthead ink, read from dayInkFor so the card and the wordmark can never disagree about
-// whose day it is, and that ink also names the record's drawing. Like the button's finish, nothing is
+// whose day it is, and that ink also names the record's drawing. A guest's day goes by the guest's
+// id in the same way, read off the row the button's finish is. Like the button's finish, nothing is
 // stored and the next day hands the plain card back.
 function paintChanceDice(day) {
   const dice = $("randomGear");
   if (!dice) return;
-  const ink = dayInkFor(day);
-  const occasion = ink ? "" : birthdayFinishFor(day) ? "birthday" : christmasFinishFor(day) ? "christmas"
-    : thirteenthFinishFor(day) ? "thirteenth" : "";
+  const record = dayInkFor(day);
+  let occasion = record ? "" : birthdayFinishFor(day) ? "birthday" : christmasFinishFor(day) ? "christmas" : "";
+  const ink = record || (occasion ? "" : guestDayFor(day));
+  if (!ink && !occasion && thirteenthFinishFor(day)) occasion = "thirteenth";
   if (ink) dice.dataset.dayInk = ink;
   else delete dice.dataset.dayInk;
   if (occasion) dice.dataset.day = occasion;
   else delete dice.dataset.day;
   paintDiceTrinket(dice, ink);
 }
-// A release day also puts that record's drawn extra on the stamp (js/dicetrinkets.js), in the
-// layer its drawing asks for, and the next day takes it out again. applySettings repaints the
-// stamp on every settings change, so the drawing is only rebuilt when the record changes.
+// The day also puts that record's or guest's drawn extra on the stamp (js/dicetrinkets.js), each
+// piece in the layer it asks for, and the next day takes it out again. applySettings repaints the
+// stamp on every settings change, so the drawing is only rebuilt when the day's owner changes.
 function paintDiceTrinket(dice, ink) {
   if ((dice.dataset.trinket || "") === ink) return;
   dice.querySelectorAll(".day-trinket").forEach((el) => el.remove());
-  const t = ink ? dayTrinket(ink) : null;
-  if (!t) { delete dice.dataset.trinket; return; }
+  const pieces = dayTrinket(ink);
+  if (!pieces.length) { delete dice.dataset.trinket; return; }
   dice.dataset.trinket = ink;
-  const mark = dice.querySelector(".chance-mark svg"), art = `<g class="day-trinket">${t.svg}</g>`;
-  if (t.at === "top") mark.insertAdjacentHTML("beforeend", art);
-  else if (t.at === "between") dice.querySelector(".die-front").insertAdjacentHTML("beforebegin", art);
-  else if (t.at === "back") dice.querySelector(".die-back .die-rock > g[transform]").insertAdjacentHTML("beforeend", art);
-  else if (t.at === "behind") {
-    // Behind both dice, so the back die needs the knock the front one already has.
-    mark.insertAdjacentHTML("afterbegin", art);
-    dice.querySelector(".die-back .ink").insertAdjacentHTML("beforebegin",
-      '<rect class="knock day-trinket" x="2" y="2.4" width="12.4" height="12.4" rx="2.8"/>');
-  } else dice.querySelector(t.at === "backrock" ? ".die-back .die-rock" : ".die-front .die-rock").insertAdjacentHTML("beforeend", art);
+  const mark = dice.querySelector(".chance-mark svg");
+  for (const t of pieces) {
+    const art = `<g class="day-trinket">${t.svg}</g>`;
+    if (t.at === "top") mark.insertAdjacentHTML("beforeend", art);
+    else if (t.at === "between") dice.querySelector(".die-front").insertAdjacentHTML("beforebegin", art);
+    else if (t.at === "back") dice.querySelector(".die-back .die-rock > g[transform]").insertAdjacentHTML("beforeend", art);
+    else if (t.at === "behind") {
+      // Behind both dice, so the back die needs the knock the front one already has.
+      mark.insertAdjacentHTML("afterbegin", art);
+      dice.querySelector(".die-back .ink").insertAdjacentHTML("beforebegin",
+        '<rect class="knock day-trinket" x="2" y="2.4" width="12.4" height="12.4" rx="2.8"/>');
+    } else dice.querySelector(t.at === "backrock" ? ".die-back .die-rock" : ".die-front .die-rock").insertAdjacentHTML("beforeend", art);
+  }
 }
 
 function applySettings() {

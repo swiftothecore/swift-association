@@ -1784,11 +1784,12 @@ export function anniversaryFinishFor(dateKey) {
 // 2003, only reachable with the dev date) is not its day. paintStartButton asks it after a release
 // day, her birthday and Christmas and before the 13th, the order dayNote resolves the margin in;
 // none of the nine shares a day with any of those yet.
-export function guestDayFinishFor(dateKey) {
+export const guestDayFinishFor = (dateKey) => GUEST_FINISHES[guestDayFor(dateKey)]?.[0] || "";
+// The id of the guest whose day it is, or "". The dice beside the button ask for it by name.
+export function guestDayFor(dateKey) {
   if (!dateKey || dateKey.length < 10) return "";
   const md = dateKey.slice(5), year = +dateKey.slice(0, 4);
-  const day = GUEST_DAYS.find((g) => g.md === md && year >= g.year);
-  return day ? GUEST_FINISHES[day.guest]?.[0] || "" : "";
+  return GUEST_DAYS.find((g) => g.md === md && year >= g.year)?.guest || "";
 }
 
 // Every record with a finish, with its release day, for the dev tools.
