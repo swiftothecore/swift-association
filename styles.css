@@ -11326,6 +11326,12 @@
   .bracelet-meta-right { display: flex; align-items: center; gap: 11px; margin-right: -12px; min-width: 0; }
   #pageTotalWrap { white-space: nowrap; }
   .bracelet-meta-right .rule-terms { flex: none; }
+  @media (max-width: 389px) {   /* room for a name as long as Press Your Luck */
+    .bracelet-meta { gap: 5px; }
+    .bracelet-meta-right { gap: 7px; }
+    .bracelet-meta-right .rule-terms { gap: 6px; }
+    .bracelet-meta-right .mode-label { letter-spacing: 0.4px; padding-right: 7px; }
+  }
   @media (max-width: 359px) {
     .bracelet-meta-right { gap: 8px; }
     .bracelet-meta-right .rule-terms { gap: 5px; }
