@@ -26,7 +26,7 @@ test('a staked page flashes the whole swing the bead total makes', () => {
 
 test('the seal stands down under a fork or a bank offer on a phone, as it does under a curtain', () => {
   assert.match(styles, /#screen-game\[data-covered\] ~ \.challenge-tab \{ visibility: hidden; \}/);
-  const over = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8').match(/const over = screens\.game\.querySelector\("([^"]+)"\);\s*screens\.game\.toggleAttribute\("data-covered", !!over\)/);
+  const over = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8').match(/const over = screens\.game\.querySelector\("([^"]+)"\);[\s\S]{0,240}?screens\.game\.toggleAttribute\("data-covered", !!over\)/);
   assert.ok(over);
   assert.match(over[1], /\.chall-curtain/);
   assert.match(over[1], /\.chall-path-overlay/);

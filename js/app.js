@@ -36879,6 +36879,7 @@ function wireInput() {
   // of the clock restyled the whole page.
   new MutationObserver(() => {
     const over = screens.game.querySelector(":scope > .chall-curtain, :scope > .chall-path-overlay");
+    if (!over && screens.game.hasAttribute("data-covered")) givePageBack();   // whichever way the card went
     screens.game.toggleAttribute("data-covered", !!over);
     screens.game.toggleAttribute("data-turf", !!over?.querySelector(".is-turf"));
   }).observe(screens.game, { childList: true });

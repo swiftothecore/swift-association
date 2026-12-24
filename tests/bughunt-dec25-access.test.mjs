@@ -107,3 +107,7 @@ test("a polaroid off the screen, and so not drawn, still has its name", () => {
   const at = app.indexOf('<span class="pol-photo pol-art"');
   assert.match(app.slice(at, at + 90), /role="img" aria-label="\$\{shows\}"/);
 });
+
+test("a page put out of reach comes back whichever way its card went", () => {
+  assert.match(readFileSync(new URL("../js/app.js", import.meta.url), "utf8"), /if \(!over && screens\.game\.hasAttribute\("data-covered"\)\) givePageBack\(\);/);
+});
