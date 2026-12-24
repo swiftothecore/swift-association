@@ -500,7 +500,7 @@
     background-color: #d9c6a1;
     display: flex;
     justify-content: center;
-    padding: 20px 18px var(--desk-tail, 24px);
+    padding: 20px 18px 24px;
   }
   /* The desk margin under the notebook is a tail, not a constant. On a page that
      genuinely scrolls it is run-off: the last row of a long list needs somewhere to
@@ -510,7 +510,9 @@
      it. So the short tail is the default and the long one is switched back on by
      updateDeskTail (js/app.js) once the notebook overflows the window by enough to
      be worth scrolling on its own. */
-  body[data-tail="long"] { --desk-tail: 64px; }
+  /* Written straight onto the body, not through a custom property: every element inherits one of
+     those, so each change of tail restyled the whole notebook, twice in a page turn. */
+  body[data-tail="long"] { padding-bottom: 64px; }
   /* Below 1200px the tile is pinned at 1200px wide (cropped, centred) so the
      grain stays at a believable scale on phones; from 1200px up it tracks the
      viewport width exactly. */
@@ -1501,7 +1503,7 @@
   #screen-game { z-index: 1; }
   .screen.active { display: block; animation: fade 0.4s ease; }
   /* A page that arrived without a turn, for its first third of a second (layPageDown in app.js). */
-  .screen.is-settling, .screen.is-settling * { pointer-events: none !important; }
+  .app.is-settling::after { content: ""; position: absolute; inset: 0; z-index: 9999; }
   @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
   /* The viewport layer keeps transformed sheets out of document layout and catches pointer

@@ -1995,25 +1995,26 @@ function flipDisabled(name, current) {
    finishing a double tap. The second tap pressed whatever stood there now: a difficulty, the stamp
    that starts a run, or the next page's own way back. A turn holds the page it brings in inert, so a
    page without one takes no pointer for as long as a second tap can follow the first. Not `inert`,
-   which would take the keyboard's focus off it as well. */
+   which would take the keyboard's focus off it as well. A clear sheet is laid over the page rather
+   than the page and everything on it being told to take no pointer: that restyled the whole page as
+   it opened and again as it settled, all four thousand pieces of it on Mastery. */
 const SECOND_TAP_MS = 350;
-let settlingPage = null, settlingTimer = 0;
+let settling = false, settlingTimer = 0;
+const holdPageStill = (on) => { settling = on; document.querySelector(".app").classList.toggle("is-settling", on); };
 function layPageDown(name, current, onDone) {
   showScreen(name);
   if (current && current !== screens[name]) {
-    settlingPage?.classList.remove("is-settling");
-    settlingPage = screens[name];
-    settlingPage.classList.add("is-settling");
+    holdPageStill(true);
     letPageSettle();
   }
   if (onDone) onDone();
 }
 function letPageSettle() {
   clearTimeout(settlingTimer);
-  settlingTimer = setTimeout(() => { settlingPage?.classList.remove("is-settling"); settlingPage = null; }, SECOND_TAP_MS);
+  settlingTimer = setTimeout(() => holdPageStill(false), SECOND_TAP_MS);
 }
 // A press that began in that time ends in it too, however long the finger rests on the glass.
-window.addEventListener("pointerdown", () => { if (settlingPage) letPageSettle(); }, true);
+window.addEventListener("pointerdown", () => { if (settling) letPageSettle(); }, true);
 // FORWARD: the leaving page turns away to reveal the destination beneath it.
 function flipAwayToScreen(name, onDone) {
   const current = Object.values(screens).find((s) => s.classList.contains("active"));
@@ -16826,10 +16827,20 @@ function fitRuthlessPass() {
   // lands on a node that is about to be removed.
   const doc = rlDocEl, card = screens.ruthless;
   if (!doc || !card || !card.classList.contains("active")) return;
+  // Asked three times as the page opens, and the last two nearly always find it as they left it.
+  // Same window, same sheet, same foot, same faces: the fit still stands, and nothing is restyled.
+  const stands = () => {
+    const sunk = new DOMMatrix(getComputedStyle(card).transform).m42;
+    return [window.innerWidth, window.innerHeight, document.fonts?.status, document.body.dataset.textSize, doc.style.getPropertyValue("--rl-h"),
+      (card.getBoundingClientRect().bottom - sunk + window.scrollY).toFixed(1), doc.getBoundingClientRect().height.toFixed(1)].join("/");
+  };
+  if (rlFit.doc === doc && rlFit.stands === stands()) return;
   // The sixteen hundred penned words sit in lines of a set height, so they are taken out while the
   // sheet is measured: each try would otherwise restyle every one of them.
   doc.classList.add("is-measuring");
   try { fitRuthlessSheet(doc, card); } finally { doc.classList.remove("is-measuring"); }
+  rlFit.doc = doc;
+  rlFit.stands = stands();
 }
 function fitRuthlessSheet(doc, card) {
   // Collapse the document, measure where the page ends without it, and hand back everything that
