@@ -21679,6 +21679,7 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
     .rec-sig-name { font-size: calc(24px + var(--text-size-adjust)); }
     body[data-text-size="large"] .rec-bar { font-size: 11px; }
     body[data-text-size="large"] .rec-bar-nm { font-size: 11px; letter-spacing: 0.5px; }
+    body[data-text-size="large"] .see-also--row .nav-card-title { font-size: 17px; }   /* "bonus games" on one line, its card in step */
   }
   /* The close link is pinned in the game card's top-right corner, above the page line. The
      phone padding above would slide the page line up under it and print the link straight
