@@ -9651,7 +9651,7 @@
   .fm-office { grid-column: 5 / 7; background: var(--fm-tint); padding-bottom: 6px; }
   .fm-office .fm-cap { margin-bottom: 4px; }
   .fm-unfiled { margin: 6px 0 0; font: calc(10px + var(--text-size-adjust)) var(--type); letter-spacing: 2px; text-transform: uppercase; color: var(--fm-print-fade); }
-  .fm-note { margin: 5px 0 0; font: 700 calc(14px + var(--text-size-adjust))/1.05 var(--hand); color: var(--fm-pen); }
+  .fm-note { margin: 5px 0 0; font: 700 calc(14px + var(--text-size-adjust))/1.05 var(--hand); color: var(--fm-pen); overflow-wrap: anywhere; }
   /* a part band, reversed out of a solid strip of the print */
   .fm-part { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 10px; background: var(--fm-print); color: var(--fm-c); padding: 3px 9px 2px; }
   .fm-part b { font: 700 calc(10px + var(--text-size-adjust))/1.35 var(--type); letter-spacing: 2.4px; text-transform: uppercase; }
@@ -14834,6 +14834,7 @@
     .stp-idx p { font-size: calc(17.5px + var(--text-size-adjust)); white-space: nowrap; }
     .stp-bibs .stp-idx p { font-size: calc(17px + var(--text-size-adjust) * 0.5); letter-spacing: -0.2px; }
   }
+  @media (max-width: 339px) { .stp-bibs .stp-idx p:last-child { font-size: 15px; } }   /* "123,456 pages in all" */
   .stp-up { color: var(--stp-green); } .stp-down { color: var(--stp-red); }
   .stp-trend { display: inline-block; width: 0.5em; height: 0.78em; margin-left: 0.28em; vertical-align: -0.04em; overflow: visible; }
   .stp-trend path { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
