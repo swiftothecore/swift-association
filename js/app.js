@@ -678,9 +678,9 @@ function paintChanceDice(day) {
   else delete dice.dataset.dayInk;
   if (occasion) dice.dataset.day = occasion;
   else delete dice.dataset.day;
-  paintDiceTrinket(dice, ink);
+  paintDiceTrinket(dice, ink || (occasion === "christmas" ? occasion : ""));
 }
-// The day also puts that record's or guest's drawn extra on the stamp (js/dicetrinkets.js), each
+// The day also puts that record's or guest's drawn extra, or Christmas's hat, on the stamp (js/dicetrinkets.js), each
 // piece in the layer it asks for, and the next day takes it out again. applySettings repaints the
 // stamp on every settings change, so the drawing is only rebuilt when the day's owner changes.
 function paintDiceTrinket(dice, ink) {

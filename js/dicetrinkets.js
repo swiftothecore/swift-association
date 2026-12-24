@@ -1,6 +1,6 @@
 // The drawn extra the dice stamp beside Start writing wears on each studio album's release day
-// (and on its Taylor's Version's, which shares the record's ink) and on each guest's day: one small
-// object apiece, the way her birthday has its candle and Christmas its holly in index.html.
+// (and on its Taylor's Version's, which shares the record's ink), on each guest's day and on Christmas
+// Day: one small object apiece, the way her birthday has its candle in index.html.
 // paintChanceDice (js/app.js) asks for the day's record or guest and drops the drawing into the
 // stamp; styles.css, THE DICE PICK UP THE DAY, has the rules and the reasoning. Designed on
 // scripts/ui/chance-album-trinkets.html and chance-guest-trinkets.html, which draw from this module,
@@ -594,7 +594,32 @@ const spider = () => {
       + dot(0, -.45, 1.02, '#262b25', .3) + dot(-.38, -.85, .2, '#c5e64a') + dot(.36, -.87, .2, '#c5e64a'));
 };
 
-/* ---- the records, by masthead ink slug, and the guests, by GUEST_DAYS id ---- */
+/* ===================== Christmas Day: the Santa hat ===================== */
+// Pulled down over the top of the back die, in its frame, in the felt and fur of the hat on the
+// title's S (.mast-hat, styles.css). The point has flopped over and hangs off the side by its bobble.
+const santaHat = () => {
+  // Fur: a closed run of uneven tufts round a shape given by its angle.
+  const fur = (n, seed, shape) => { const r = rng(seed), pts = [];
+    for (let i = 0; i < n; i++) for (const k of [1, .87]) pts.push(shape((i + (k < 1 ? .5 : 0) + (r() - .5) * .22) / n * 2 * Math.PI, k + (r() - .5) * .05));
+    return smooth(pts); };
+  // The band bows with the die's face: a long flat roll, deeper than the die is wide.
+  const band = fur(22, 1225, (a, k) => { const c = Math.cos(a), q = Math.sin(a), x = Math.sign(c) * Math.pow(Math.abs(c), .55);
+    return [8.2 + x * (7.05 + k * .25), 1.75 + .28 * (1 - x * x) + Math.sign(q) * Math.pow(Math.abs(q), .7) * (1.75 * k)]; });
+  const bobble = fur(10, 24, (a, k) => [16.75 + Math.cos(a) * 2.05 * k, .75 + Math.sin(a) * 1.95 * k]);
+  const felt = 'M2.2 1.4C2.3 -1.6 4.0 -5.0 7.0 -6.5C9.9 -7.8 13.2 -6.5 15.2 -4.0C16.5 -2.4 17.4 -.9 17.5 .4L15.7 .7C15.1 -.8 14.0 -2.0 12.7 -2.5C13.5 -1.3 14.0 .1 14.1 1.4Z';
+  return tk(felt, '#b3262b', .45)
+    // The inside of the flop, and the folds it pulls out of the crown.
+    + tk('M12.7 -2.5C14.0 -2.0 15.1 -.8 15.7 .7L16.5 .55C15.9 -1.6 14.3 -3.5 12.0 -4.0C10.8 -4.2 9.8 -3.9 9.3 -3.4C10.6 -3.6 11.8 -3.2 12.7 -2.5Z', '#861a21', 0)
+    + tk('M14.1 1.4C14.0 .1 13.5 -1.3 12.7 -2.5C12.2 -2.9 11.6 -3.1 11.1 -3.2C12.0 -1.8 12.3 -.2 12.2 1.4Z', '#861a21', 0)
+    + ln('M4.3 -.4C4.7 -2.2 5.8 -3.9 7.3 -4.9M7.2 -.3C7.3 -1.4 7.8 -2.4 8.5 -3.1', '#861a21', .36)
+    + ln('M5.6 -4.6C6.6 -5.6 8.0 -6.1 9.4 -6.1', '#d4565a', .5)
+    + tk(band, '#fbfcfd', .45) + tk('M1.95 2.0Q8.2 3.2 14.45 2.0Q14.2 2.7 13.2 2.85Q8.2 3.5 3.2 2.85Q2.2 2.7 1.95 2.0Z', '#d3dce6', 0)
+    + ln('M3.3 1.0Q3.8 .7 4.3 .95M6.6 1.35Q7.1 1.0 7.7 1.3M10.4 .95Q10.9 .7 11.5 1.0M12.9 1.5Q13.3 1.25 13.7 1.5M5.0 2.1Q5.5 1.85 6.0 2.1M9.0 2.2Q9.6 1.95 10.1 2.2', '#b9c6d4', .22)
+    + tk(bobble, '#fbfcfd', .45) + tk('M15.45 1.3Q17.0 2.1 18.2 .85Q17.95 1.9 16.8 2.1Q15.8 2.1 15.45 1.3Z', '#d3dce6', 0)
+    + ln('M15.9 .1Q16.3 -.3 16.8 0M17.2 .8Q17.6 .5 18.0 .75', '#b9c6d4', .22);
+};
+
+/* ---- the records by masthead ink slug, the guests by GUEST_DAYS id, and Christmas ---- */
 const DRAW = {
   debut: ['between', guitar], fearless: ['top', glitter], speaknow: ['back', crown], red: ['backrock', scarf],
   nineteen89: ['behind', polaroid], reputation: ['backrock', snake], lover: ['frontrock', butterfly], folklore: ['between', mushrooms],
@@ -602,10 +627,10 @@ const DRAW = {
   'harry-styles': ['between', slice], 'olivia-rodrigo': ['backrock', keys], 'hannah-montana': ['back', wig, 'top', spotlit],
   'sabrina-carpenter': ['back', espresso], 'ariana-grande': ['between', daisy, 'top', fallen], beyonce: ['back', honey, 'top', bee],
   'wicked-soundtrack': ['back', witchHat, 'top', bubble], 'miley-cyrus': ['backrock', cracks, 'between', () => chips() + ball()],
-  'billie-eilish': ['backrock', spider],
+  'billie-eilish': ['backrock', spider], christmas: ['back', santaHat],
 };
 const made = {};
-// The day's drawing as its pieces, [{ at, svg }], for a record's ink slug or a guest's id; empty for
+// The day's drawing as its pieces, [{ at, svg }], for a record's ink slug, a guest's id or "christmas"; empty for
 // any other day. Most are one piece. A drawing is two when part of it rides a die and part does not.
 export function dayTrinket(slug) {
   const d = DRAW[slug];

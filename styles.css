@@ -3510,13 +3510,14 @@
      wrecking ball and the cracks it made for Miley Cyrus, and a spider let down off its web for
      Billie Eilish. Their inks sit away from the records' own, and clear 3.7:1 on both cards.
        Her birthday inks the pips in the icing pink of Iced for her and stands a candle on the
-     back die, so the die is the cake; the foil stays plain. Christmas tucks holly in above the
-     front die and draws the foil in pine, with the pips left in ink. The 13th draws the foil in
-     the blackboard green of Thirteen marks, a shade lighter than the board itself, because the
+     back die, so the die is the cake; the foil stays plain. Christmas pulls a Santa
+     hat down over the back die, the felt and fur of the one on the title's S, and draws the foil in
+     pine, with the pips left in ink. The hat replaced a sprig of holly above the front die. The
+     13th draws the foil in the blackboard green of Thirteen marks, a shade lighter than the board itself, because the
      board's own green (#2e3b34) drawn as thin hatching reads as heavier black lines rather than
      green. Her birthday is always a 13th, and wins it, as it does on the button.
        The card does not invert on hover, so the day's colours hold through it. High contrast
-     keeps the pips in ink and the foil plain. The candle, the holly and the drawn objects keep
+     keeps the pips in ink and the foil plain. The candle and the drawn objects keep
      their fills, and their outlines follow the stamp's ink. Turned down: a flame for the lone
      pip (a blob at 28px), sprinkles (read as a mistake), a fir sprig (a feather), snow on the
      foil, red and green pips, and a second scratched window revealing a 13. */
@@ -3554,9 +3555,8 @@
   :root[data-theme="dark"] .btn-primary.chance-cta .chance-mark .pips { fill: var(--pip-night, currentColor); }
   /* The candle stands above the mark's 24-unit box, which is still well inside the stamp. */
   .chance-mark svg { overflow: visible; }
-  .chance-mark .day-candle, .chance-mark .day-holly { display: none; }
-  .btn-primary.chance-cta[data-day="birthday"] .day-candle,
-  .btn-primary.chance-cta[data-day="christmas"] .day-holly { display: inline; }
+  .chance-mark .day-candle { display: none; }
+  .btn-primary.chance-cta[data-day="birthday"] .day-candle { display: inline; }
   .chance-mark .day-x {
     stroke: currentColor; stroke-width: 0.7; stroke-linejoin: round; stroke-linecap: round;
     fill: none;
@@ -3564,10 +3564,7 @@
   .chance-mark .day-x.thin { stroke-width: 0.55; }
   .chance-mark .candle-wax { fill: #f3c4d3; }
   .chance-mark .candle-flame { fill: #e9a23b; }
-  .chance-mark .holly-leaf { fill: #2f6b4f; }
-  .chance-mark .holly-leaf--lit { fill: #3d7d5c; }
-  .chance-mark .holly-berry { fill: #b3262b; }
-  /* The records' and guests' objects carry their own colours and weights per shape, as --tf (fill), --tw
+  /* The objects in js/dicetrinkets.js carry their own colours and weights per shape, as --tf (fill), --tw
      (outline weight) and --tc (an outline in the object's own darker hue, where black would
      harden something soft: the plume, the quill), and --lc / --lw on open strokes. */
   .chance-mark .day-fill {

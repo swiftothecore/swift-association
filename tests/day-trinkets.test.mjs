@@ -19,6 +19,7 @@ test('every guest day has a dice trinket and its own inks', () => {
     for (const { svg } of pieces) { assert.match(svg, /^</, guest); assert.doesNotMatch(svg, /NaN|undefined/, guest); }
     assert.ok(css.includes(`data-day-ink="${guest}"`), guest);
   }
+  assert.match(dayTrinket('christmas')[0].svg, /^</);
   assert.deepEqual(dayTrinket(''), []);
 });
 
