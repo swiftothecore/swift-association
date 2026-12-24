@@ -328,7 +328,7 @@ if (location.pathname.endsWith('/index.html')) {
      <use>d per screen. Same pen as the achievement charms (see .page-mark in styles.css,
      which carries the wobble filter, the stroke and the highlighter swipe).
      All landscape, 36x24. Where a page's object isn't naturally wide it repeats — two
-     medals, two notes, two passes, two pressings — or it trails: Mastery's sparks and
+     medals, two notes, two passes, three zines — or it trails: Mastery's sparks and
      Ruthless's speed lines. That is not padding to fill the box; a round object stretched
      to 3:2 just reads as a squashed round object, which is why every earlier attempt at a
      wide stopwatch or a wide rosette was thrown away.
@@ -377,17 +377,17 @@ if (location.pathname.endsWith('/index.html')) {
     <circle cx="8.1" cy="14.6" r="2"/>
     <circle cx="16" cy="14.7" r="2"/>
   </symbol>
-  <!-- two pressings, side by side. NOT one disc with an arc peeking from behind it:
-       that reads as an eye, unmistakably, which is how the first version died -->
+  <!-- three stapled zines fanned from one foot, uneven, with only the edges you would see. It was
+       two pressings side by side from when the shelf was a record rack, and two rings this small
+       read as a pair of eyes -->
   <symbol id="mark-bonus" viewBox="0 0 36 24">
-    <path d="M11 4.6 C14.9 4.7 18.1 8 18 11.9 C17.9 15.8 14.7 18.9 10.8 18.8 C6.9 18.7 3.8 15.4 3.9 11.5 C4 7.6 7.2 4.5 11.4 4.6"/>
-    <path d="M11 9.4 C12.2 9.4 13.1 10.4 13 11.6 C12.9 12.7 12 13.4 10.9 13.3 C9.8 13.2 9.1 12.3 9.2 11.2"/>
-    <path d="M25.4 8 C28.9 8.1 31.7 11 31.6 14.4 C31.5 17.8 28.6 20.5 25.2 20.4 C21.8 20.3 19.1 17.4 19.2 14 C19.3 10.6 22.2 7.9 25.8 8"/>
-    <path d="M25.4 12.6 C26.4 12.6 27.1 13.4 27 14.3 C26.9 15.2 26.2 15.8 25.3 15.7"/>
+    <path d="M13.2 3.6 C15.6 3.3 18.4 3.5 21.9 3.7 C22.9 3.8 23.3 4.2 23.3 5.2 C23.4 9.9 23.2 14.6 23 19.6 C22.9 20.6 22.5 21 21.5 21 C18.6 21.1 15.7 20.9 12.9 20.7 C11.9 20.6 11.5 20.1 11.6 19.1 C11.7 14.4 11.8 9.8 11.9 5 C11.9 4 12.3 3.7 13.2 3.6 Z"/>
+    <path d="M11.7 9.2 L9.9 4.9 C9.6 4 8.9 3.8 8.1 4.2 L2.7 6.6 C1.9 7 1.7 7.6 2 8.4 L7 20.1 C7.4 20.9 8 21.1 8.8 20.8 L11.6 19.6"/>
+    <path d="M23.3 6 L26.1 5 L32.4 7.5 C33.2 7.8 33.5 8.4 33.2 9.2 L28.8 20.4 C28.5 21.2 27.9 21.4 27.1 21.1 L23.1 19.6"/>
+    <path d="M14.3 7.2 L14.2 9 M14.1 14.8 L14 16.6"/>
   </symbol>
-  <!-- the sleeve with a whole record standing out of it. both shapes stay complete for
-       the same reason as the pressings above: a part-shape resolves into a point, and
-       the point reads as a pencil -->
+  <!-- the sleeve with a whole record standing out of it. both shapes stay complete: a
+       part-shape resolves into a point, and the point reads as a pencil -->
   <symbol id="mark-album" viewBox="0 0 36 24">
     <path d="M3.6 5.4 C8.4 5 14.4 5.1 18.2 5.5 C18.6 9.7 18.5 15 18.1 19.1 C13.8 19.5 8.2 19.4 3.8 19 C3.4 15 3.4 9.4 3.6 5.4 Z"/>
     <path d="M6.8 5.3 C6.6 9.7 6.6 14.7 6.8 19.2"/>
@@ -3555,11 +3555,13 @@ if (location.pathname.endsWith('/index.html')) {
     <div class="stats-nav">
       <span class="title-group">
         <span class="page-mark mark-bonus" aria-hidden="true"><svg viewBox="0 0 36 24"><use href="#mark-bonus"/></svg></span>
-        <span class="stats-title">Bonus games</span>
+        <span class="stats-title" role="heading" aria-level="2">Bonus games</span>
       </span>
       <button id="bonusBackBtn" class="btn-link"><svg class="back-arrow" viewBox="0 0 20 10" aria-hidden="true"><use href="#back-arrow"/></svg><span class="ctl-lab">back</span></button>
     </div>
     <div id="bonusBody"></div>
+    <!-- The zine the arrow keys just opened, for a screen reader (sayBonusPick). -->
+    <p id="bonusSay" class="sr-only" aria-live="polite"></p>
   </section>
 
   <!-- BONUS GAME PLAY SCREEN — shared chrome (name · progress · clock) for every bonus game;

@@ -8854,9 +8854,9 @@ function openAchievements(from, focus) {
   routeTo("charms", from);
   renderAchievementsPage();
   flipAwayToScreen("achievements");
-  if (focus === "secret") {
-    revealTheme("secret");             // a door that opens onto a folded section opens onto nothing
-    revealAfterFlip(() => document.getElementById("achSecretSection"), { pad: 18 });
+  if (focus) {
+    revealTheme(focus);                // a door that opens onto a folded section opens onto nothing
+    revealAfterFlip(() => document.getElementById(focus === "secret" ? "achSecretSection" : `achTheme-${focus}`), { pad: 18 });
   }
 }
 let masteryBackTarget = "start";       // where the Mastery page's ← back returns to
@@ -9569,11 +9569,15 @@ function isFixRun() { return !!bonusGame && bonusGame.id === CORRECT_THE_SLIP.id
 
 /* The shelf is a row of zines: one is OPEN on the desk with its cover on the left leaf and
    everything about it written on the right, and the rest stand closed on the shelf below.
-   Tapping one opens it; Play starts it. Two taps to play instead of one is the deliberate
+   Tapping one opens it; Play, the big cover, or Enter on the open zine starts it. Two taps to play instead of one is the deliberate
    cost of the metaphor, and it buys the games somewhere to be described properly.
    `bonusPick` is the id of the one lying open. It survives the screen, so coming back from
-   a run leaves the shelf exactly as you left it. */
-let bonusPick = null;
+   a run leaves the shelf exactly as you left it, and the visit too: the last zine taken down is
+   the one lying open next time. Only a zine the player took down is written, so a notebook that
+   has never touched the shelf still opens on its first one. */
+const BONUS_OPEN_KEY = "swiftSongAssociation.bonusOpen";
+function lastOpenZine() { try { return localStorage.getItem(BONUS_OPEN_KEY); } catch { return null; } }
+let bonusPick = lastOpenZine();
 
 /* Is the run on screen the Ruthless MODE rather than a game off the shelf? The two share every
    piece of machinery below — the loop, the drip, the clock, the verdict, the countdown — so the
@@ -9674,39 +9678,95 @@ function bonusScoreText() {
   return `${bonusScore} ${bonusGame && bonusGame.points ? (bonusScore === 1 ? "point" : "points") : "correct"}`;
 }
 
-// What a game's record reads under its name: an unpressed record has no score to report,
-// only a promise.
-// `short` is the shelf STRIP, which shares one line with the game's name and clips it rather
-// than wrapping. A game with a sweep on record spends that room on the sweep instead of on the
-// played count: the count is on the platter a tap away, and the sweep is the number the strip
-// exists to tempt you with. Before a first sweep the line is exactly what it always was, so
-// nothing on the shelf announces a ceiling the player has not reached yet.
-function bonusScoreLine(g, short = false) {
-  const rec = bonusRecord(g.id);
-  if (!g.ready) return "not pressed yet";
+// Played on its own board: ten pages, or for Track by Track any album at all. An endless run is a
+// different board and never counts, here or in the charm that asks for every game.
+function zinePlayed(g) {
+  return g.id === "track-by-track"
+    ? Object.values(loadTracks()).some((e) => e && e.plays > 0)
+    : bonusRecord(g.id).plays > 0;
+}
+
+// What one run is, for a zine nobody has played: where "unplayed" said only that nothing had
+// happened yet, this says what is about to. The masthead states the main game's length on every
+// page, so without it the only length on the shelf was one no zine has.
+function bonusRunLength(g) {
+  if (g.id === "track-by-track") return ["one album", "one clock"];
+  const secs = bonusSeconds(g);
+  return [`${BONUS_ROUNDS} pages`, g.id === CORRECT_THE_SLIP.id ? `${secs} seconds, then ${BONUS_FIX_SECONDS}` : `${secs} seconds each`];
+}
+
+/* A game's record on the open leaf, as two rows of units: the best and the sweep that goes with
+   it, then the endless best and the count. Two set rows because one long line wrapped wherever it
+   ran out, with a middot left at the end of the first row or a lone unit on the second.
+   A game with no sweep TIME still says it was swept: three of those four can clear every page and
+   still miss points, so the best alone does not show which ones the every-sweep charm still wants. */
+function bonusRecordRows(g) {
+  if (!g.ready) return [["not pressed yet"]];
   // Track by Track banks nothing in BONUS_KEY: its runs live on their own twelve-album board,
   // so every line below this would read an empty record and report a game nobody had played.
-  if (g.id === "track-by-track") return trackShelfLine(short);
-  // A notebook that has only ever played the endless side has a board to report and no
-  // ten-page run behind it, so the line leads with the number it actually has.
-  if (!rec.plays) return endlessRecord(g).plays
-    ? `endless ${endlessRecord(g).best} · unplayed on ten` : "unplayed";
-  // A time is quoted on its own — "best 3:41 / 10" would be nonsense, and there is no total
-  // for it to be out of.
-  if (bonusTimed(g)) return `best ${fmtTimeFine(bonusBest(g))} · played ${rec.plays}`;
+  if (g.id === "track-by-track") return trackRecordRows();
+  const rec = bonusRecord(g.id), end = endlessRecord(g);
+  const endless = end.plays ? [`endless ${end.best}`] : [];
+  if (!rec.plays) return [bonusRunLength(g), endless].filter((row) => row.length);
+  const swept = rec.sweep ? [`swept ${fmtTimeFine(rec.sweep)}`] : rec.swept ? ["swept"] : [];
+  return [[bonusBestText(g, rec), ...swept], [...endless, `played ${rec.plays}`]];
+}
+function bonusBestText(g, rec = bonusRecord(g.id)) {
+  // A time is quoted on its own: "best 3:41 / 10" would be nonsense, and there is no total for it
+  // to be out of.
+  if (bonusTimed(g)) return `best ${fmtTimeFine(bonusBest(g))}`;
   // Every run of a dealMax game has a different ceiling, so the only honest denominator is the
   // one belonging to the run that scored the best, banked beside it as `bestOf`. A best from
   // before that was kept has no deal on record and stands alone.
-  const score = bonusDealMax(g) ? `best ${bestOfText(bonusBest(g), rec.bestOf)}`
-    : `best ${bonusBest(g)} / ${bonusMaxScore(g)}`;
-  if (rec.sweep && short) return `${score} · swept ${fmtTimeFine(rec.sweep)}`;
-  const swept = rec.sweep ? ` · swept ${fmtTimeFine(rec.sweep)}` : "";
-  // The endless board, on the long line only. The shelf STRIP shares one line with nothing and
-  // already spends its room on the sweep, so a fourth unit there would clip the thing it is
-  // quoting. A game whose endless side has never been played says nothing about it, for the
-  // same reason an unswept game does not advertise a ceiling nobody has reached.
-  const endless = endlessRecord(g).plays ? ` · endless ${endlessRecord(g).best}` : "";
-  return `${score}${swept}${endless} · played ${rec.plays}`;
+  return `best ${bonusDealMax(g) ? bestOfText(bonusBest(g), rec.bestOf) : `${bonusBest(g)} / ${bonusMaxScore(g)}`}`;
+}
+
+/* The same record on a closed zine: never more than two lines, the number to beat over the other
+   one. A sweep time already says ten out of ten, so it takes the best's place and leaves the second
+   line for the endless side, or the count where there is no endless run. A game swept short of full
+   marks keeps its best, which there is still something left of; at full marks the two are one fact
+   and share a line. A game only ever played endless says that and stops: "played" on this shelf is
+   the ten-page count, here and in the label over it. */
+function zineTileLines(g) {
+  if (!g.ready) return ["not pressed yet"];
+  const rec = bonusRecord(g.id), end = endlessRecord(g);
+  if (!zinePlayed(g)) return [end.plays ? `endless ${end.best}` : "unplayed"];
+  if (g.id === "track-by-track") return trackRecordRows()[0];
+  const best = bonusBestText(g, rec);
+  if (rec.swept && !rec.sweep && bonusBest(g) < bonusMaxScore(g)) return [best, "swept"];
+  return [rec.sweep ? `swept ${fmtTimeFine(rec.sweep)}` : rec.swept ? best.replace("best", "swept") : best,
+    end.plays ? `endless ${end.best}` : `played ${rec.plays}`];
+}
+
+// The record out loud, for a tile's accessible name and for the arrow keys: the full one where
+// there is one, with the marks that only work on paper put into words.
+function bonusRecordSpoken(g) {
+  const line = (zinePlayed(g) ? bonusRecordRows(g).flat() : zineTileLines(g)).join(", ").replaceAll(" / ", " of ");
+  return `${line[0].toUpperCase()}${line.slice(1)}.`;
+}
+
+/* The shelf's own label, which counts for the player instead of repeating a number that never
+   moves: what is here, then how many have been played, then how many have been swept. "The first
+   six are taps" is where a new player starts, and it is the roster's order said out loud (see
+   BONUS_GAMES), so a tap game joining or leaving the front of it changes the word here. */
+function bonusShelfLabel() {
+  const shelf = BONUS_GAMES.filter((g) => g.ready), pages = shelf.filter((g) => !bonusTimed(g));
+  const played = shelf.filter(zinePlayed).length;
+  const swept = pages.filter((g) => bonusRecord(g.id).swept).length;
+  if (!played) return `${shelf.length} on the shelf · the first six are taps`;
+  return played < shelf.length || !swept ? `${played} of ${shelf.length} played` : `${swept} of ${pages.length} swept`;
+}
+
+/* The way through to the shelf's charms, which nothing on this page used to mention. It counts the
+   ones a player is told how to win, so the total holds still, and only once those are all won does it
+   own up to the secrets left, in the Charms page's own word for them. */
+function bonusCharmsLink() {
+  const all = ACHIEVEMENTS.filter((a) => achGroupOf(a.id) === "bonus"), open = all.filter((a) => !achMasked(a));
+  const won = open.filter((a) => earnedAchievements[a.id]).length, sealed = achSealedInTheme("bonus");
+  const words = !won ? `${open.length} charms to win here`
+    : won < open.length ? `${won} of ${open.length} charms won`
+    : sealed ? `${won} charms won · ${sealed} still sealed` : `all ${all.length} charms won`;
+  return `<p class="bonus-charms"><button type="button" class="btn-link" id="bonusCharmsBtn">${words}</button></p>`;
 }
 
 /* The staples down the spine of the open zine. Three of them, uneven, because a hand-bound
@@ -9786,6 +9846,7 @@ function renderBonusPage() {
      Spot the Slip has a second one today; the shelf tile below still reads the base game. */
   const g = bonusPickedSide();
   const slipZine = base.id === "spot-the-slip";
+  const endlessTip = g.endlessTip || "No last page: it deals until you miss one";
 
   /* The one lying open on the desk. Its own cover on the left leaf and everything the
      player needs on the right, across a stapled gutter: this is the "big front and centre"
@@ -9795,19 +9856,20 @@ function renderBonusPage() {
      came here to look at is the collage, and hiding it behind a physics lesson would make
      the open zine the one place on the shelf where the art is missing. */
   const open =
-    `<div class="zine-open${g.ready ? "" : " is-soon"}${slipZine && slipCorrectSide ? " is-bside" : ""}">` +
+    `<div class="zine-open${g.ready ? "" : " is-soon"}${slipZine ? " has-dogear" : ""}${slipZine && slipCorrectSide ? " is-bside" : ""}">` +
       `<div class="zine-leaf zine-leaf-art">${bonusCover(g)}</div>` +
+      // On the zine rather than in a leaf, because which leaf holds the top corner turns with the
+      // layout: the page's on a desk, the cover's on a phone.
+      (slipZine ? slipDogEar() : "") +
       ZINE_STAPLES +
-      `<div class="zine-leaf zine-leaf-page${slipZine ? " has-dogear" : ""}">` +
-        (slipZine ? slipDogEar() : "") +
+      `<div class="zine-leaf zine-leaf-page">` +
         `<div class="bonus-now-kicker">${escapeHtml(g.kicker)}</div>` +
         `<h3 class="bonus-now-name">${escapeHtml(g.name)}</h3>` +
         `<p class="bonus-now-blurb">${escapeHtml(g.blurb)}</p>` +
-        // Same rule as the tile's record below, on one line rather than stacked because the
-        // leaf has the room for it: the units are kept whole, so a narrow page breaks BETWEEN
-        // them and never leaves a bare "1" under "played".
-        `<div class="bonus-now-meta">${bonusScoreLine(g).split(" · ")
-            .map((part) => `<span>${escapeHtml(part)}</span>`).join(" · ")}</div>` +
+        // The dot belongs to the row, so it can go with it: a phone stacks the units beside the
+        // cover, where a middot joins nothing.
+        `<div class="bonus-now-meta">${bonusRecordRows(g).map((row) => `<div class="bonus-now-row">` +
+            row.map((part) => `<span>${escapeHtml(part)}</span>`).join(`<i> · </i>`) + `</div>`).join("")}</div>` +
         (g.ready
           /* The Challenges detail's gold pencil sticker, in the same gold with the same
              lettering, so starting a run still looks the same act wherever it is started
@@ -9822,73 +9884,78 @@ function renderBonusPage() {
              itself and inherits none of the traps. See styles.css. */
           /* THE ENDLESS SIDE IS A SECOND SCRAP, NOT A SETTING. A toggle above one Play would
              make the two runs look like one game in two moods, and they keep separate boards
-             and mean different things by a score. Kraft rather than gold: gold on this shelf
+             and mean different things by a score. Oxblood rather than gold: gold on this shelf
              means "start the game this zine is about", and the endless side is the other way
-             to play it rather than a second front door. The note under the pair is the whole
-             rule, said once, because a run with no last page has to say so before it starts. */
+             to play it rather than a second front door. */
           ? `<div class="bonus-play-row">` +
             /* Track by Track's sticker opens the album board instead of starting a run, so it
                says `pick an album` — pressing it never promised a clock, which is what makes
-               going in for a look at the twelve records obviously allowed. */
+               going in for a look at the twelve records obviously allowed.
+               Every other zine says Play, played before or not. "Play again" was too wide to
+               share a phone's row with Endless, and the record above already says how often. */
             `<button type="button" id="bonusPlayBtn" class="bonus-play" data-tear="${g.id}">${PLAY_NIB}` +
-            `<span>${g.id === "track-by-track" ? "Pick an album"
-              : bonusRecord(g.id).plays ? "Play again" : "Play"}</span></button>` +
+            `<span>${g.id === "track-by-track" ? "Pick an album" : "Play"}</span></button>` +
             /* THE RULE RIDES ON THE STICKER, not under it. A line of explanation beneath the
                pair made the leaf read as a form with a footnote, and it was explaining a word
-               the sticker already says: a run with no last page. What is left to know — that
-               one miss ends it — is on the tooltip and in the button's own accessible name, so
-               the pointer and the screen reader both get it and the leaf stays a leaf. */
+               the sticker already says: a run with no last page. What is left to know, that one
+               miss ends it, is in the page's own first line, and on the tooltip and in the
+               button's accessible name besides. Four games mean something else by a miss, and
+               those say so in their own words (`endlessTip` on the roster). */
             (bonusHasEndless(g)
               ? `<button type="button" id="bonusEndlessBtn" class="bonus-play is-endless" data-tear="${g.id}"` +
-                ` data-tip="No last page: it deals until you miss one">${ENDLESS_LOOP}` +
-                `<span>Endless</span><span class="sr-only"> (no last page: it deals until you miss one)</span>` +
+                ` data-tip="${escapeHtml(endlessTip)}">${ENDLESS_LOOP}` +
+                `<span>Endless</span><span class="sr-only"> (${escapeHtml(endlessTip[0].toLowerCase() + endlessTip.slice(1))})</span>` +
                 `</button>` : "") +
             `</div>`
           : `<p class="bonus-now-soon">This one is still being written, so there is nothing inside it yet.</p>`) +
       `</div>` +
     `</div>`;
 
-  /* The rest of the shelf: every zine standing closed, in one row, cover out. The one lying
-     open is on the shelf too, and the whole roster fills a single row, so leaving the current one
-     out would mean either a gap in the row or writing another game to fill a layout.
-     A tile is a COVER and a score line and nothing else. The name is not printed under it
+  /* The rest of the shelf: every zine standing closed, cover out, the open one included, so there is
+     no gap in the row.
+     A tile is a COVER and its record and nothing else. The name is not printed under it
      because it is printed ON it, which is the whole reason the covers were drawn: a shelf of
      seven pictures with seven names pasted across them needs no caption, where a rack of
      near-identical record labels needed one and could not afford one. `line` is still on the
-     roster and is still the tile's accessible name, since a shelf that says only "Redacted"
-     out loud is a shelf with nothing in it. */
-  /* The tile's record is set a UNIT PER LINE rather than as one string left to wrap. The
-     units are what bonusScoreLine already joins with a middot, and a flat string at this
-     width breaks wherever it happens to run out — "best 10 / 10 · swept" on one line and
-     "0:29" alone on the next, which reads as a mistake rather than as a caption. Split on
-     the separator the string is already built with, and the break lands where the meaning
-     does. The middots go with it: they exist to join units on ONE line and are noise once
-     the units are stacked. */
-  const shelf = BONUS_GAMES.map((x) =>
-    `<button type="button" class="zine-tile${x.ready ? "" : " is-soon"}` +
+     roster and is read out in the tile's accessible name, between the game's name and its record,
+     since a shelf that says only "Redacted" out loud is a shelf with nothing in it. */
+  /* The tile's record is set a UNIT PER LINE rather than as one string left to wrap: a flat
+     string at this width breaks wherever it happens to run out, "best 10 / 10 · swept" on one
+     line and "0:29" alone on the next, which reads as a mistake rather than as a caption.
+     One stop for the whole shelf in the Tab order, the zine lying open, and the arrow keys walk
+     the rest from it (handleBrowseArrow), as they do along the Challenges page's tapes. */
+  const shelf = BONUS_GAMES.map((x) => {
+    // Said as the side lying open, since Enter on it plays that; printed as the zine standing closed.
+    const said = x.id === base.id ? g : x;
+    return `<button type="button" class="zine-tile${x.ready ? "" : " is-soon"}` +
       `${x.id === base.id ? " is-on" : ""}" data-id="${escapeHtml(x.id)}"` +
-      `${x.id === base.id ? ' aria-current="true"' : ""}` +
-      ` aria-label="${escapeHtml(x.name + ". " + (x.line || x.kicker))}">` +
+      `${x.id === base.id ? ' aria-current="true"' : ' tabindex="-1"'}` +
+      ` aria-label="${escapeHtml(`${said.name}. ${said.line || said.kicker} ${bonusRecordSpoken(said)}`)}">` +
       `<span class="zine-tile-cover">${bonusCover(x)}</span>` +
-      `<span class="zine-tile-meta">${bonusScoreLine(x, true).split(" · ")
+      `<span class="zine-tile-meta">${zineTileLines(x)
           .map((part) => `<span class="zine-tile-line">${escapeHtml(part)}</span>`).join("")}</span>` +
-    `</button>`).join("");
+    `</button>`;
+  }).join("");
 
   const el = $("bonusBody");
+  $("bonusSay").textContent = "";   // about the zine that was open; sayBonusPick writes the new one
   el.innerHTML =
-    `<div class="bonus-head">` +
-      `<p class="bonus-intro">Quick games kept apart from the main round. Take one off the shelf and play it.</p>` +
-      `<span class="bonus-count">${BONUS_GAMES.filter((x) => x.ready).length} on the shelf</span>` +
-    `</div>` +
+    // A span to a sentence, so a page a few words too narrow breaks between them (styles.css).
+    `<p class="bonus-intro"><span>Ten quick pages, or Endless until you miss one.</span> <span>Nothing here touches your stats.</span></p>` +
     open +
     `<div class="bonus-shelf">` +
-      `<div class="bonus-shelf-label">on the shelf</div>` +
+      `<h3 class="bonus-shelf-label">${bonusShelfLabel()}</h3>` +
       `<div class="zine-row">` + shelf + `</div>` +
+      bonusCharmsLink() +
     `</div>`;
 
   el.querySelectorAll(".zine-tile").forEach((b) =>
     b.addEventListener("click", () => selectBonusGame(b.dataset.id)));
   if ($("bonusDogEar")) $("bonusDogEar").addEventListener("click", turnSlipZine);
+  // The big cover is the largest thing on the page, so it does what Play does. A pointer's shortcut
+  // only: it is a picture to a screen reader, and Play is the button.
+  el.querySelector(".zine-leaf-art .zine-cover").addEventListener("click", () => $("bonusPlayBtn")?.click());
+  $("bonusCharmsBtn").addEventListener("click", () => openAchievements("bonus", "bonus"));
   if ($("bonusPlayBtn")) $("bonusPlayBtn").addEventListener("click", () => {
     const pick = bonusPickedSide();
     if (pick.id === "track-by-track") { openTrackPicker("bonus"); return; }
@@ -9931,7 +9998,9 @@ function slipDogEar() {
 }
 /* The turn is the spread swinging edge-on, swapping sides out of sight, and swinging back in.
    It fades through the edge-on moment rather than relying on backface-visibility, which
-   composited children ignore. Reduced motion, or instant speed, just changes the side. */
+   composited children ignore. Reduced motion, or instant speed, just changes the side.
+   Taking another zine down before the swap redraws the desk, and the turn dies with the spread it
+   was turning: the swap used to land anyway and leave Spot the Slip on its other side. */
 let slipTurning = false;
 function turnSlipZine() {
   if (slipTurning) return;
@@ -9945,6 +10014,8 @@ function turnSlipZine() {
   slipTurning = true;
   open.classList.add("is-turning-out");
   setTimeout(() => {
+    slipTurning = false;
+    if (!open.isConnected) return;
     swap();
     const next = $("bonusBody").querySelector(".zine-open");
     if (next) {
@@ -9953,7 +10024,6 @@ function turnSlipZine() {
       // class left standing would replay the swing the next time the spread is shown.
       setTimeout(() => next.classList.remove("is-turning-in"), 360);
     }
-    slipTurning = false;
   }, ZINE_TURN_MS);
 }
 const ZINE_TURN_MS = 230;
@@ -9965,12 +10035,24 @@ function selectBonusGame(id) {
   const g = BONUS_GAMES.find((x) => x.id === id);
   if (!g) return;
   bonusPick = id;
+  try { localStorage.setItem(BONUS_OPEN_KEY, id); } catch { /* it still lies open for this visit */ }
   // The redraw takes the pressed tile with it, so a keyboard press hands focus to the new one.
   const held = !!document.activeElement?.closest?.("#bonusBody .zine-tile");
   renderBonusPage();
   if (held) $("bonusBody").querySelector(".zine-tile.is-on")?.focus({ preventScroll: true });
   const open = $("bonusBody").querySelector(".zine-open");
-  if (open) { open.classList.remove("drop"); void open.offsetWidth; open.classList.add("drop"); }
+  if (!open) return;
+  // It opens at the top of the page, which on a phone is out of sight of most of the shelf, so a
+  // tap down there looked like nothing had happened. A zine already in view stays where it is.
+  const foot = ($("bonusPlayBtn") || open).getBoundingClientRect().bottom;
+  if (open.getBoundingClientRect().top < 0 || foot > window.innerHeight)
+    open.scrollIntoView({ block: "start", behavior: motionReduced() || animInstant() ? "auto" : "smooth" });
+  open.classList.remove("drop"); void open.offsetWidth; open.classList.add("drop");
+}
+// What the arrow keys just opened, for a screen reader: nothing on the page takes focus for it.
+function sayBonusPick() {
+  const g = bonusPickedSide();   // the side lying open is the one Enter plays
+  $("bonusSay").textContent = `${g.name}, ${BONUS_GAMES.indexOf(bonusPicked()) + 1} of ${BONUS_GAMES.length}. ${bonusRecordSpoken(g)}`;
 }
 
 // `lensId` is the Ruthless mode's section lens, and null for every shelf game including the
@@ -10118,34 +10200,35 @@ function startBonusGame(g, lensId = null, opts = {}) {
   nextBonusRound({ entering: true });
 }
 
-function bonusSeconds() {
-  if (!bonusGame) return BONUS_NAME_SECONDS;
-  if (isSlipGame(bonusGame)) return slipFixing ? BONUS_FIX_SECONDS : BONUS_SLIP_SECONDS;
-  if (bonusGame.id === "sing-it-back") return BONUS_BLANK_SECONDS;
-  if (bonusGame.id === "redacted") return BONUS_REDACT_SECONDS;
-  if (bonusGame.id === "only-here") return BONUS_ONLY_SECONDS;
+// Of the run in play, or of any game asked by name: the shelf quotes a run before there is one.
+function bonusSeconds(g = bonusGame) {
+  if (!g) return BONUS_NAME_SECONDS;
+  if (isSlipGame(g)) return slipFixing && g === bonusGame ? BONUS_FIX_SECONDS : BONUS_SLIP_SECONDS;
+  if (g.id === "sing-it-back") return BONUS_BLANK_SECONDS;
+  if (g.id === "redacted") return BONUS_REDACT_SECONDS;
+  if (g.id === "only-here") return BONUS_ONLY_SECONDS;
   // Then What's budget is ONE pool for the page, spent across all four picks: it does not
   // restart under each set of three cards, so time a quick pick saves is time a hard one has.
   // startBonusClock carries the remainder over (chainLeft).
-  if (bonusGame.id === "then-what") return chainClockSecs || BONUS_CHAIN_SECONDS;
+  if (g.id === "then-what") return chainClockSecs || BONUS_CHAIN_SECONDS;
   // Long enough to type a title you already know, nowhere near long enough to count up from
   // track one, which is the whole game (see BONUS_TRACK_SECONDS).
-  if (bonusGame.id === "running-order") return BONUS_TRACK_SECONDS;
-  if (bonusGame.id === "aaron-or-jack") return BONUS_WHO_SECONDS;
-  if (bonusGame.id === "who-held-the-pen") return BONUS_PEN_SECONDS;
+  if (g.id === "running-order") return BONUS_TRACK_SECONDS;
+  if (g.id === "aaron-or-jack") return BONUS_WHO_SECONDS;
+  if (g.id === "who-held-the-pen") return BONUS_PEN_SECONDS;
   /* The tightest budget on the shelf, and tighter than Aaron or Jack's twelve on purpose:
      there is no slow path here. You place the title or you do not, and every second past
      recognition goes on hunting a tell in the writing rather than on remembering a song. */
-  if (bonusGame.id === "nashville") return BONUS_NASHVILLE_SECONDS;
+  if (g.id === "nashville") return BONUS_NASHVILLE_SECONDS;
   // Not a reading budget — four of the messages are a single word. See BONUS_CAPS_SECONDS:
   // the fifteen pays for the one route the page leaves open, which is hearing which record
   // talks like that and then walking its running order.
-  if (bonusGame.id === "the-capitals") return BONUS_CAPS_SECONDS;
+  if (g.id === "the-capitals") return BONUS_CAPS_SECONDS;
   // A cloud is READ rather than scanned — the eye has to cross the whole page and weigh what
   // it finds — so it gets the reading budget the lyric games get rather than a title game's.
-  if (bonusGame.id === "word-cloud") return BONUS_CLOUD_SECONDS;
+  if (g.id === "word-cloud") return BONUS_CLOUD_SECONDS;
   // One budget across both rows of pictures: turning over gives no time back (see the constant).
-  if (bonusGame.id === "so-many-signs") return BONUS_SIGNS_SECONDS;
+  if (g.id === "so-many-signs") return BONUS_SIGNS_SECONDS;
   // Ruthless Game has no budget: its page runs until it is named or given up on, and the
   // seconds it took ARE the score. Nothing asks this for a timed game (startBonusClock takes
   // the count-up branch before it gets here), so the value is never reached in practice.
@@ -13232,16 +13315,13 @@ function foldShelfLedgerCharms() {
      in words that it is not written yet, and a zine with no Play button can never be played or
      swept — so both charms were unwinnable on every notebook, silently, with nothing failing.
      The filter is what the charms have always MEANT. "Every bonus game" is every game there is
-     to play, which is the same set the shelf counts in its own header, and a zine joining the
+     to play, which is the same set the shelf's own label counts, and a zine joining the
      shelf still makes both harder the day it becomes playable rather than the day it appears.
      This is the same trap Track by Track sprang from the other direction (it banks somewhere
-     other than BONUS_KEY, hence `played`'s branch below), and the rule that catches both is the
+     other than BONUS_KEY, hence `zinePlayed`'s own branch), and the rule that catches both is the
      one to keep: a walk over this roster must ask the question its charm actually means. */
   const shelf = BONUS_GAMES.filter((g) => g.ready);
-  const played = (g) => g.id === "track-by-track"
-    ? Object.values(loadTracks()).some((e) => e && e.plays > 0)
-    : bonusRecord(g.id).plays > 0;
-  if (shelf.every(played)) unlock("play-every-bonus-game");
+  if (shelf.every(zinePlayed)) unlock("play-every-bonus-game");
   if (shelf.filter((g) => !bonusTimed(g)).every((g) => bonusRecord(g.id).swept))
     unlock("clean-sweep-every-bonus-game");
 }
@@ -15364,20 +15444,19 @@ function trackIndexNow() { return buildTrackIndex(allSongs); }
    inks have — an object's keys hoist "1989" to the front and quietly reorder the shelf. */
 function trackAlbums(index) { return STUDIO_ALBUMS.filter((a) => index.albums.includes(a)); }
 
-// The one line the shelf tile and the open leaf get. The fastest album WITH ITS NAME, because a
-// bare time here would be a record of nothing: twelve albums keep twelve separate times and a
-// number with no album against it cannot be read. See the storage note for why there is no
-// combined figure.
-function trackShelfLine(short = false) {
+// The record the shelf tile and the open leaf get, as bonusRecordRows' rows. The fastest album WITH
+// ITS NAME, because a bare time here would be a record of nothing: twelve albums keep twelve separate
+// times and a number with no album against it cannot be read. The time leads, being the part a narrow
+// page must never cut, and the name is the sleeve's own short one: "The Tortured Poets Department" ran
+// off both. See the storage note for why there is no combined figure.
+function trackRecordRows() {
   const board = loadTracks();
   const played = Object.keys(board).filter((a) => board[a] && board[a].plays);
-  if (!played.length) return "unplayed";
+  if (!played.length) return [bonusRunLength({ id: "track-by-track" })];
   let bestAlbum = played[0];
   for (const a of played) if (board[a].best < board[bestAlbum].best) bestAlbum = a;
-  const line = `${bestAlbum} ${fmtTimeFine(board[bestAlbum].best)}`;
-  if (short) return line;
   const runs = played.reduce((n, a) => n + (board[a].plays || 0), 0);
-  return `fastest ${line} · played ${runs}`;
+  return [[`best ${fmtTimeFine(board[bestAlbum].best)}`, sleeveName(bestAlbum)], [`played ${runs}`]];
 }
 
 /* ---------- The picker, which is also the board ----------
@@ -36063,11 +36142,11 @@ const SETTINGS_PANELS = [
   { id: "data", tint: 6, label: "Data", icon: `<path d="M3.6 11.4 C9.2 11 14.8 11 20.4 11.4 C20.6 14.4 20.5 17.4 20.2 20.4 C14.8 20.7 9.2 20.7 3.8 20.4 C3.4 17.4 3.4 14.4 3.6 11.4 Z"/><path d="M6 11.2 C6 9.2 6.1 7.2 6.3 5.4 C9 5.2 11.6 5.2 14.2 5.4 C14.4 7.2 14.4 9.2 14.3 11.2"/><path d="M9.4 5.4 C9.4 4.6 9.5 4 9.6 3.4 C12.4 3.2 15.2 3.2 17.8 3.5 C18 6 18 8.6 17.9 11.2"/><path d="M10 15.6 C11.4 15.5 12.6 15.5 14 15.6"/>` },
   { id: "about", tint: 7, label: "About", icon: `<path d="M9 4.4 C12.6 4.2 16.2 4.2 19.8 4.5 C20 8.8 20 13.1 19.8 17.3 C16.2 17.6 12.6 17.6 9 17.4 L4.2 10.9 Z"/><path d="M10.4 10.9 C10.4 11.6 9.9 12.1 9.2 12.1 C8.5 12.1 8 11.6 8 10.9 C8 10.2 8.5 9.7 9.2 9.7 C9.9 9.7 10.4 10.2 10.4 10.9 Z"/><path d="M12.8 8.6 C14.6 8.5 16.2 8.5 17.8 8.7"/><path d="M12.8 12.8 C14.2 12.7 15.6 12.7 16.8 12.9"/>` },
 ];
-// A phone's corner holds the gear alone: the sound and keepsakes buttons hide below this width
-// (the phone block in styles.css), so the drawer moves in here as a divider and sound is left to
-// its own divider. The two breakpoints must move together.
+// A phone's corner holds the gear alone, upright or on its side: the sound and keepsakes buttons hide
+// (the phone block in styles.css, and A PHONE ON ITS SIDE), so the drawer moves in here as a divider
+// and sound is left to its own divider. The breakpoints must move together.
 function phoneDesk() {
-  return !!(window.matchMedia && window.matchMedia("(max-width: 560px)").matches);
+  return !!(window.matchMedia && window.matchMedia("(max-width: 560px), (min-width: 561px) and (max-width: 1000px) and (max-height: 480px) and (pointer: coarse)").matches);
 }
 function settingsPanels() {
   return phoneDesk() ? SETTINGS_PANELS : SETTINGS_PANELS.filter((p) => !p.phoneOnly);
@@ -36662,6 +36741,8 @@ function performDanger(which) {
     earnedAchievements = loadAchievements();
     if (screens.achievements.classList.contains("active")) renderAchievementsPage();
     if (screens.mastery.classList.contains("active")) renderMasteryPage();   // its Secret hints reward counts the secrets left to find
+    // The shelf counts its charms, and the Charms page goes back to it without a redraw.
+    if ($("bonusCharmsBtn")) renderBonusPage();
   }
   else if (which === "tally") resetTally();
   else if (which === "daily") resetDaily();
@@ -38595,8 +38676,8 @@ function browseKeyIsFree(e) {
 // the ticket, which still takes a press of its own (and never a held key's repeats), and Endless is
 // the other way to play a zine rather than its front door. A control the player has tabbed to keeps
 // its own Enter, and so does a track not yet selected, which selects itself first. The selected
-// track counts as nothing, and so does the open tape, so clicking one and then pressing Enter plays
-// it. A key still held from the button that opened this page is ignored.
+// track counts as nothing, and so do the open tape and the open zine, so clicking one and then
+// pressing Enter plays it. A key still held from the button that opened this page is ignored.
 function handlePlayEnter(e) {
   if (e.key !== "Enter" || e.repeat) return;
   const onBonus = screens.bonus.classList.contains("active");
@@ -38604,7 +38685,7 @@ function handlePlayEnter(e) {
   if ((onBonus ? screens.bonus : screens.challenges).inert || !browseKeyIsFree(e)) return;
   const held = document.activeElement;
   const free = !held || held === document.body || held.classList.contains("screen")
-    || held.matches('.mx-track-select[aria-current="true"], .mx-tape.is-open');
+    || held.matches('.mx-track-select[aria-current="true"], .mx-tape.is-open, .zine-tile[aria-current="true"]');
   const play = free && (onBonus ? $("bonusPlayBtn") : $("challDetail")?.querySelector("[data-play], [data-unlock]"));
   if (!play) return;
   e.preventDefault();
@@ -38635,10 +38716,11 @@ function handleBrowseArrow(e) {
   if ((onStats || onBonus) && !across) return;
   e.preventDefault();
   const held = document.activeElement;
-  // A tape is the exception: only the open one is in the Tab order, so the arrows are how a keyboard
-  // gets to the others, and a player on the shelf has to stay on it.
-  const onTape = across && !onStats && !onBonus && !!held?.matches?.(".mx-tape");
-  if (held && held !== document.body && !held.classList.contains("screen")) held.blur();
+  // A tape is the exception, and so is a zine: only the open one is in the Tab order, so the arrows
+  // are how a keyboard gets to the others, and a player on the shelf has to stay on it.
+  const onShelf = across && !!held?.matches?.(onBonus ? ".zine-tile" : ".mx-tape");
+  // Kept where it is on the shelf, even by a press that moves nothing: a held key's repeats, or the end.
+  if (!onShelf && held && held !== document.body && !held.classList.contains("screen")) held.blur();
   const step = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1;
   // Tracks may be held down to run the list; a tab, a tape or a zine redraws too much to repeat.
   if (across && e.repeat) return;
@@ -38654,7 +38736,9 @@ function handleBrowseArrow(e) {
   const next = items[at + step];
   if (at < 0 || !next) return;
   next.click();
-  if (onTape) $("challengesBody").querySelector(".mx-tape.is-open")?.focus({ preventScroll: true });
+  if (onShelf) document.querySelector(onBonus ? "#bonusBody .zine-tile.is-on" : "#challengesBody .mx-tape.is-open")?.focus({ preventScroll: true });
+  // Focus landing on a zine reads it out. With nothing focused the page has to say it.
+  else if (onBonus) sayBonusPick();
   // One column already holds the row steady in the click; side by side, follow it down a short window.
   if (!onBonus && !across && !CHALL_NARROW.matches) next.closest(".mx-track").scrollIntoView({ block: "nearest" });
 }
@@ -39432,7 +39516,7 @@ function devActive() {
 const RUN_JOURNAL_KEY = "swiftSongAssociation.devRunJournal";
 const RUN_JOURNAL_SKIP = new Set([
   DEV_FLAG, "swiftSongAssociation.devHidden", "swiftSongAssociation.nointro",
-  DIFF_KEY, DAILY_OWNER_KEY, "swiftSongAssociation.settings", "swiftSongAssociation.search",
+  DIFF_KEY, DAILY_OWNER_KEY, BONUS_OPEN_KEY, "swiftSongAssociation.settings", "swiftSongAssociation.search",
   "swiftSongAssociation.charmFolds", "swiftSongAssociation.pinnedGoal", "swiftSongAssociation.runCheckpoint", "swiftSongAssociation.runCheckpointReceipts",
 ]);
 function journalledKey(k) { return k.startsWith("swiftSongAssociation.") && !RUN_JOURNAL_SKIP.has(k); }
@@ -44203,7 +44287,7 @@ async function init() {
   $("howToPlayLink").addEventListener("click", openHowToFromCorner);
   // On a phone the corner links leave the desk for the foot of the front page's sheet (the
   // phone block in styles.css styles them there), and go back to their fixed corner when the
-  // window widens. Same 560px breakpoint as phoneDesk().
+  // window widens. phoneDesk()'s width, but not its sideways phone, whose links sit under the page.
   {
     const links = document.querySelector(".corner-links");
     const home = links.parentElement, after = links.nextSibling;
@@ -44519,6 +44603,7 @@ async function init() {
     if (e.key && e.key !== ACH_KEY) return;   // no key is the whole notebook cleared
     earnedAchievements = loadAchievements();
     if (activeScreenName() === "achievements") renderAchievementsPage();
+    if ($("bonusCharmsBtn")) renderBonusPage();   // the shelf counts its charms
   });
   window.addEventListener("storage", (e) => recordsChangedElsewhere(e.key));
   window.addEventListener("storage", (e) => keepsakesChangedElsewhere(e.key));

@@ -252,7 +252,10 @@
 
   /* ---- Paper stocks (Mastery reward, body[data-paper]) ----
      Retint the page surface only — the era accents above keep floating on top.
+     The pencil goes with it: every stock is darker than the plain sheet, and the plain sheet's
+     --ink-soft fell to between 4.0:1 and 4.5:1 on them. This one reads 5.0:1 on manila, the darkest.
      Defined before the high-contrast block so high contrast cleanly overrides them. */
+  body:is([data-paper="manila"], [data-paper="parchment"], [data-paper="blush"], [data-paper="slate"], [data-paper="sage"]) { --ink-soft: #5f584c; }
   body[data-paper="manila"]    { --paper:#e8d9b8; --paper-edge:#e0cfa8; --rule:rgba(74,54,30,0.10);  --margin:rgba(160,62,46,0.45); }
   body[data-paper="parchment"] { --paper:#f1e4c9; --paper-edge:#e9dab9; --rule:rgba(92,70,40,0.11);  --margin:rgba(158,58,46,0.42); }
   body[data-paper="blush"]     { --paper:#f6e4e4; --paper-edge:#efd6d6; --rule:rgba(120,62,72,0.09);  --margin:rgba(184,70,92,0.45); }
@@ -5272,21 +5275,15 @@
      No name is printed under a closed zine, because the name is printed ON it. That is what
      the covers bought and it is the whole reason they were drawn: a rack of near-identical
      record labels needed a caption under every one and could not afford one. */
-  .bonus-head {
-    display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
-    margin: 2px 0 4px;
-  }
   .bonus-intro {
     font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); letter-spacing: 0.4px; color: var(--ink-soft);
-    line-height: 1.5; margin: 0; max-width: 46ch;
-    /* Pretty, so the paragraph never closes on a word alone: on a phone it ended "Take one off
-       the shelf and play" with "it." on a line of its own. */
+    line-height: 1.5; margin: 2px 0 4px;
+    /* Pretty, so the paragraph never closes on a word alone. */
     text-wrap: pretty;
   }
-  .bonus-count {
-    flex: none; font-family: var(--type); font-size: calc(9px + var(--text-size-adjust)); letter-spacing: 1.5px;
-    text-transform: uppercase; color: var(--ink-soft); opacity: 0.75;
-  }
+  /* On a desk the second sentence misses the first line by two words, so it takes the next one whole.
+     A phone needs three lines for that, and lets them run on. */
+  @media (min-width: 561px) { .bonus-intro span { display: inline-block; } }
 
   /* ---- the zine lying open on the desk ---- */
   /* Cover on the left leaf, everything about the game on the right, across a stapled
@@ -5300,7 +5297,15 @@
     display: flex; align-items: stretch; justify-content: center;
     gap: 0; margin: 20px auto 6px; max-width: 580px; position: relative;
     filter: drop-shadow(0 10px 18px rgba(43, 39, 34, 0.24));
+    /* what is left above it when a pick further down the shelf brings it back into view */
+    scroll-margin-top: 12px;
   }
+  /* Every brown shadow in this block is the night page's own colour, so after dark the open zine
+     and its stickers lay flat on it. Black is the only thing darker. */
+  :root[data-theme="dark"] .zine-open { filter: drop-shadow(0 10px 16px rgba(0, 0, 0, 0.55)); }
+  /* A lighter pencil than the page's: this writing is on the leaf, which is lighter than the sheet
+     round it, and --ink-soft reads 4.2:1 there. High contrast brings its own. */
+  :root[data-theme="dark"] body:not([data-contrast="high"]) .zine-open { --ink-soft: #b3aa94; }
   .zine-leaf {
     background: rgba(251, 247, 234, 0.94); border: 1px solid rgba(60, 40, 18, 0.16);
     padding: 18px 20px; min-width: 0;
@@ -5323,24 +5328,35 @@
   .zine-leaf-art {
     flex: 0 0 40%; border-right: none; border-radius: 3px 0 0 3px;
     display: grid; place-items: center;
+    /* more room on the fold's side, or the cover runs into the shadow the fold throws */
+    padding-right: 32px;
     box-shadow: inset -14px 0 14px -14px rgba(43, 39, 34, 0.4);
   }
   .zine-leaf-art .zine-cover {
     width: 100%; max-width: 168px; height: auto; display: block; border-radius: 2px;
     box-shadow: 0 3px 7px rgba(43, 39, 34, 0.3);
+    transition: transform 0.18s ease;
   }
+  /* A hairline of paper round it at night, where the darkest covers lost their edges in the leaf.
+     The print itself is never touched. */
+  :root[data-theme="dark"] .zine-leaf-art .zine-cover { box-shadow: 0 0 0 1px rgba(236, 229, 214, 0.2), 0 3px 8px rgba(0, 0, 0, 0.55); }
+  /* The big cover does what Play does (renderBonusPage), so it answers a pointer the way the closed
+     ones on the shelf do. */
+  .zine-open:not(.is-soon) .zine-leaf-art .zine-cover { cursor: pointer; }
+  @media (hover: hover) { .zine-open:not(.is-soon) .zine-leaf-art .zine-cover:hover { transform: translateY(-3px) rotate(-1.5deg); } }
   .zine-leaf-page {
     flex: 1 1 60%; border-left: none; border-radius: 0 3px 3px 0; text-align: left;
     box-shadow: inset 14px 0 14px -14px rgba(43, 39, 34, 0.4);
   }
   /* Three staples down the fold, uneven, each one tilted its own way. They sit ON the seam
-     rather than beside it, so they are the thing holding the two leaves together. */
+     rather than beside it, so they are the thing holding the two leaves together, and they lie
+     ALONG it, as the wire of a stitched booklet does: across it they read as the rungs of a ladder. */
   .zine-spine {
     position: absolute; left: 40%; top: 0; bottom: 0; width: 0; z-index: 2; pointer-events: none;
   }
   .zine-spine i {
-    position: absolute; left: -6px; width: 12px; height: 3px; border-radius: 1px;
-    background: linear-gradient(#b9b2a4, #8d8477);
+    position: absolute; left: -2px; width: 4px; height: 14px; margin-top: -5px; border-radius: 1px;
+    background: linear-gradient(90deg, #b9b2a4, #8d8477);
     box-shadow: 0 1px 1px rgba(43, 39, 34, 0.4);
   }
   /* Opening a different one: the left leaf swings across and settles. Short, and on the
@@ -5356,7 +5372,7 @@
      The zine turned over. The page leaf is reprinted on the cover's own slate (#2f4858, the
      ground of the Spot the Slip collage), so the dark side is this zine's colour rather than a
      generic night stock, and it is the same navy by day and by night because it is printed
-     paper, not a theme. Only the page leaf turns: the cover leaf already carries the B side's
+     paper, not a theme. On a desk only the page leaf turns (at 640px and under the writing is on both sheets, so both do): the cover leaf already carries the B side's
      collage, and the bone around it is the same paper on both sides. */
   .zine-open.is-bside .zine-leaf-page {
     background: #2f4858; border-color: rgba(18, 28, 36, 0.5);
@@ -5366,32 +5382,35 @@
   .zine-open.is-bside .bonus-now-name { color: #f3ead7; }
   .zine-open.is-bside .bonus-now-blurb { color: #d9d3c4; }
   .zine-open.is-bside .bonus-now-meta { color: #a9b8bf; }
+  /* The slate is printed, so no token reaches it, and high contrast changed nothing on this side.
+     The same slate a step deeper, with whiter writing. */
+  body[data-contrast="high"] .zine-open.is-bside .zine-leaf-page { background: #1f3340; }
+  body[data-contrast="high"] .zine-open.is-bside .bonus-now-name { color: #fff; }
+  body[data-contrast="high"] .zine-open.is-bside :is(.bonus-now-blurb, .bonus-now-meta) { color: #f3ead7; }
+  body[data-contrast="high"] .zine-open.is-bside .bonus-now-kicker { color: #ffc2b3; }
   /* THE TURNED CORNER. The leaf is cut along the fold and the flap lies folded down over the
      page, showing the back of the paper: the B side's slate on the A side, bone on the B side,
      with the other side's name typed along it like a record label. It is the switch, so it is the only corner
      of any leaf that is turned. The flap's shadow falls through a filter on the button, which
-     is unclipped, so it follows the triangle rather than the box. */
-  .zine-leaf-page.has-dogear {
-    position: relative;
+     is unclipped, so it follows the triangle rather than the box.
+     The button hangs off the ZINE and the leaf under that corner is the one that is cut: the page's
+     here, the cover's on a phone. Hung in the page leaf, the corner landed halfway down a phone's
+     zine. It lifts by its shadow alone. Moved by even a pixel, the flap leaves the cut and shows a
+     sliver of page along the fold. */
+  .zine-open { --dogear: 56px; }
+  .zine-open.has-dogear .zine-leaf-page {
     clip-path: polygon(0 0, calc(100% - var(--dogear)) 0, 100% var(--dogear), 100% 100%, 0 100%);
-    --dogear: 40px;
   }
   .zine-dogear {
     position: absolute; top: 0; right: 0; width: var(--dogear); height: var(--dogear); z-index: 2;
     padding: 0; border: 0; background: none; cursor: pointer;
     filter: drop-shadow(-1.5px 2px 1.5px rgba(26, 18, 12, 0.32));
-    transition: filter 0.16s ease-out, transform 0.16s ease-out;
+    transition: filter 0.16s ease-out;
   }
-  .zine-dogear:focus-visible {
-    filter: drop-shadow(-3px 4px 2.5px rgba(26, 18, 12, 0.36));
-    transform: translate(-1px, 1px);
-  }
-  @media (hover: hover) { .zine-dogear:hover {
-    filter: drop-shadow(-3px 4px 2.5px rgba(26, 18, 12, 0.36));
-    transform: translate(-1px, 1px);
-  } }
-  .zine-dogear:focus-visible { outline: none; }
-  .zine-dogear:active { transform: translate(-2px, 2px); }
+  /* a little more than the flap for a finger, all of it off the writing */
+  .zine-dogear::after { content: ""; position: absolute; inset: -6px -6px -8px -8px; }
+  .zine-dogear:focus-visible { filter: drop-shadow(-3px 4px 2.5px rgba(26, 18, 12, 0.36)); outline: 2px solid transparent; }
+  @media (hover: hover) { .zine-dogear:hover { filter: drop-shadow(-3px 4px 2.5px rgba(26, 18, 12, 0.36)); } }
   .zine-dogear-flap {
     position: absolute; inset: 0; display: block;
     clip-path: polygon(0 0, 100% 100%, 0 100%);
@@ -5406,6 +5425,8 @@
   .zine-dogear-flap path { stroke: currentColor; stroke-width: 0.7; stroke-linecap: round; opacity: 0.8; }
   .zine-open.is-bside .zine-dogear-flap { background: linear-gradient(45deg, #e2d8c2 0%, #f1e9d6 58%, #f8f2e4 100%); }
   .zine-open.is-bside .zine-dogear-flap { color: #8a2626; }
+  /* the back of the sheet it turns to, which high contrast deepens */
+  body[data-contrast="high"] .zine-open:not(.is-bside) .zine-dogear-flap { background: #1f3340; color: #ffc2b3; }
   /* The turn: the spread swings edge-on, the side changes out of sight, and it swings back.
      It fades through edge-on rather than trusting backface-visibility, which composited
      children ignore. turnSlipZine times the swap to the first half (ZINE_TURN_MS). */
@@ -5421,14 +5442,14 @@
 
   /* ---- what is written on the right-hand leaf ---- */
   .bonus-now-kicker {
-    font-family: var(--type); font-size: calc(8.5px + var(--text-size-adjust)); letter-spacing: 1.5px; text-transform: uppercase;
+    font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 1.2px; text-transform: uppercase;
     color: var(--zine-teal); margin-bottom: 2px;
   }
   .bonus-now-name {
     font-family: var(--hand); font-weight: 700; font-size: calc(30px + var(--text-size-adjust)); line-height: 1.02; color: var(--ink);
     margin: 0;
   }
-  /* FOUR LINES RESERVED, always. The open zine is the tallest thing on this page and the
+  /* FOUR LINES RESERVED on a desk (three from 460 to 640px, five at 350px and under). The open zine is the tallest thing on this page and the
      shelf sits directly under it, so a blurb one line longer than the last one moves the whole
      shelf when you click between games — the hero grew and shrank and the row of eight bobbed
      with it. The real fix is upstream: every blurb on the roster is written to one length
@@ -5438,20 +5459,16 @@
      and it is in em so it follows the reader's text size like the text it is reserving. */
   .bonus-now-blurb {
     font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust)); line-height: 1.6; color: var(--ink-soft);
-    margin: 8px 0 0; max-width: 40ch; min-height: 6.4em;
+    margin: 8px 0 0; max-width: 40ch; min-height: 6.4em; text-wrap: pretty;
   }
-  /* TWO LINES RESERVED, for the blurb's reason above. This line is the other thing on the
-     leaf that changes height between games: a swept game's record carries three units
-     ("best 10 / 10 · swept 0:29 · played 1") and wraps, where an unplayed one is the single
-     word "unplayed". Without the floor the hero still moved by 11px the moment you clicked
-     from a game you had swept to one you had not, which is the same fault as the blurb's in
-     a smaller size. `line-height` is set here rather than inherited so the two lines being
-     reserved are a number this rule knows. */
+  /* TWO LINES RESERVED, for the blurb's reason above: a played game has two rows of record
+     (bonusRecordRows) and an unplayed one has only the length of a run. `line-height` is set here
+     rather than inherited so the two lines being reserved are a number this rule knows. */
   .bonus-now-meta {
-    margin-top: 9px; font-family: var(--type); font-size: calc(9.5px + var(--text-size-adjust)); letter-spacing: 1.1px;
-    text-transform: uppercase; color: var(--ink-soft); opacity: 0.85;
-    line-height: 1.5; min-height: 3em;
+    margin-top: 9px; font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 0.8px;
+    text-transform: uppercase; color: var(--ink-soft); line-height: 1.5; min-height: 3em;
   }
+  .bonus-now-row i { font-style: normal; }
   /* ---- the Play sticker: a scrap of collage, not a button ----
      Everywhere else in the game this is .chall-go: a crisp gold rectangle with a 2px ink
      border and a sheen down its face, which is right on a challenge card. Here it sits two
@@ -5481,7 +5498,7 @@
 
      Everything comes out of scripts/bonus/tornclip.py, which runs the same xorshift walk
      zine.js does — the two tears in percentages along each edge and pixels across it, so Play
-     and Play again tear alike, and the grain tile as a data URI. Regenerate there rather than
+     and Pick an album tear alike, and the grain tile as a data URI. Regenerate there rather than
      nudging a number by hand in here.
 
      Shadows are drop-shadow filters, not box-shadows, because a box-shadow is clipped away
@@ -5557,13 +5574,17 @@
   /* Keyboard focus also flips the face to ink. A two-pixel lift is a fine invitation to a
      pointer already sitting on the thing, and useless as the only sign of where the focus
      ring is, so this one state says it in colour as well. */
-  .bonus-play:focus-visible { --play-face: var(--ink); color: var(--paper); }
+  /* The browser's own ring is a blue box ruled across torn paper. Transparent rather than none, so
+     a forced-colours desktop still draws one. */
+  .bonus-play:focus-visible { --play-face: var(--ink); color: var(--paper); outline: 2px solid transparent; }
   .bonus-play:active {
     transform: rotate(-0.8deg) translate(1px, 1.5px);
     filter: drop-shadow(1px 2px 0 rgba(43, 39, 34, 0.32));
   }
   /* night stock: the deepened gold the shared sticker takes after dark, on a darker kraft */
-  :root[data-theme="dark"] .bonus-play { --play-face: #e0a83a; --play-back: #a8803c; }
+  :root[data-theme="dark"] .bonus-play { --play-face: #e0a83a; --play-back: #a8803c; filter: drop-shadow(3px 4px 0 rgba(0, 0, 0, 0.42)); }
+  :root[data-theme="dark"] .bonus-play:is(:hover, :focus-visible) { filter: drop-shadow(5px 7px 0 rgba(0, 0, 0, 0.36)); }
+  :root[data-theme="dark"] .bonus-play:active { filter: drop-shadow(1px 2px 0 rgba(0, 0, 0, 0.5)); }
   :root[data-theme="dark"] .bonus-play:focus-visible { --play-face: var(--ink); }
   /* No tilt and no lift here, so the only thing left to say a pointer has arrived is the
      colour flip the keyboard gets — which is why hover is given it back in this block. */
@@ -5585,7 +5606,8 @@
      otherwise a wrapped stack is spaced by a number chosen for a single sticker. */
   .bonus-play-row {
     display: flex; flex-wrap: wrap; align-items: center;
-    gap: 10px 14px; margin-top: 15px;
+    /* 20px between stacked scraps: each backing hangs 8px below its face, and at ten the two tears touched */
+    gap: 20px 14px; margin-top: 15px;
   }
   .bonus-play-row .bonus-play { margin-top: 0; }
   /* OXBLOOD, AND CHOSEN RATHER THAN INHERITED. Gold on this shelf means "start the game this
@@ -5615,17 +5637,19 @@
   }
   .bonus-play.is-endless:active { transform: rotate(1.4deg) translate(1px, 1.5px); }
   /* The keyboard flip goes the other way here: the gold scrap turns to ink because its face is
-     light, and this one is already dark, so it turns to PAPER with the page's own ink on it. */
-  .bonus-play.is-endless:focus-visible { --play-face: var(--paper); color: var(--ink); }
-  :root[data-theme="dark"] .bonus-play.is-endless { --play-face: #8e3a33; --play-back: #5e2724; }
-  :root[data-theme="dark"] .bonus-play.is-endless:focus-visible { --play-face: var(--paper); }
+     light, and this one is already dark, so it turns to the pale one of the page's pair with the
+     dark one on it. Which is which swaps at night: --paper is nearly black there, and the sticker
+     looked switched off. */
+  .bonus-play.is-endless { --flip-face: var(--paper); --flip-ink: var(--ink); }
+  :root[data-theme="dark"] .bonus-play.is-endless { --play-face: #8e3a33; --play-back: #5e2724; --flip-face: var(--ink); --flip-ink: var(--paper); }
+  .bonus-play.is-endless:focus-visible, :root[data-theme="dark"] .bonus-play.is-endless:focus-visible { --play-face: var(--flip-face); color: var(--flip-ink); }
   body[data-reduce-motion="on"] .bonus-play.is-endless, body[data-reduce-motion="on"] .bonus-play.is-endless:hover, body[data-reduce-motion="on"] .bonus-play.is-endless:focus-visible { transform: none; }
   body[data-reduce-motion="on"] .bonus-play.is-endless:active { transform: translate(1px, 1.5px); }
-  body[data-reduce-motion="on"] .bonus-play.is-endless:hover { --play-face: var(--paper); color: var(--ink); }
+  body[data-reduce-motion="on"] .bonus-play.is-endless:hover { --play-face: var(--flip-face); color: var(--flip-ink); }
   @media (prefers-reduced-motion: reduce) {
     body:not([data-reduce-motion="off"]) .bonus-play.is-endless, body:not([data-reduce-motion="off"]) .bonus-play.is-endless:hover, body:not([data-reduce-motion="off"]) .bonus-play.is-endless:focus-visible { transform: none; }
     body:not([data-reduce-motion="off"]) .bonus-play.is-endless:active { transform: translate(1px, 1.5px); }
-    body:not([data-reduce-motion="off"]) .bonus-play.is-endless:hover { --play-face: var(--paper); color: var(--ink); }
+    body:not([data-reduce-motion="off"]) .bonus-play.is-endless:hover { --play-face: var(--flip-face); color: var(--flip-ink); }
   }
   /* ---- a hand per zine ----
      Everything above is the DEFAULT pair of tears; what follows overrides it per game, so the
@@ -5768,16 +5792,14 @@
   }
 
   /* ---- the rest of the shelf ---- */
-  .bonus-shelf { margin-top: 26px; border-top: 1px solid rgba(var(--line-rgb), 0.16); padding-top: 6px; }
+  .bonus-shelf { margin-top: 20px; padding-top: 6px; }
+  /* 14px under it, because the open zine's whole booklet stands ten proud of the row below. */
   .bonus-shelf-label {
-    font-family: var(--type); font-size: calc(9px + var(--text-size-adjust)); letter-spacing: 1.6px; text-transform: uppercase;
-    color: var(--ink-soft); margin: 8px 0 6px;
+    font-family: var(--type); font-weight: 400; font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 1.6px; text-transform: uppercase;
+    color: var(--ink-soft); margin: 8px 0 14px;
   }
-  /* Six zines standing in ONE row, cover out. A row rather than a grid is the whole read:
-     six portrait covers side by side on a ledge is a shelf, and the same six in two rows of
-     three is a catalogue page.
-     Wrapping and centred, so a seventh game lands as a centred orphan rather than alone at
-     the left margin — there is no layout reason to add games in pairs. */
+  .bonus-charms { margin: 4px 0 0; text-align: right; }
+  /* Closed zines, cover out, in even rows. How many to a row is .zine-row's to say. */
   /* Tops, not bottoms: the covers are all the same size, so aligning their TOPS stands them
      on one shelf line and lets the score lines hang below at whatever height they need. Bottom
      alignment instead lifts a zine whose record has wrapped to two lines, which reads as a
@@ -5829,16 +5851,17 @@
        AVAILABLE: it measures 57px narrow, under the floor, so a twelfth game does not get
        another column. Twelve is 6+6 on this count and needs no change at all; thirteen is where
        this has to be solved properly rather than widened again.
-       The PHONE is three across below. Nine was a clean 3x3 and eleven is 3+3+3+2, which is not
+       Below this the row is four across from 460 to 640px, and three on a phone. Nine was a clean 3x3 and eleven is 3+3+3+2, which is not
        the lonely one — so the phone needs nothing here. Ten would have been 3+3+3+1 and was
        the case this note was holding open; the shelf skipped it. */
     width: 100%;
     display: flex; flex-direction: column; align-items: center; gap: 7px; min-width: 0;
-    padding: 8px 4px 7px; background: none; border: none; cursor: pointer; text-align: center;
+    /* nothing on the left, so the covers start on the open zine's own edge */
+    padding: 8px 4px 7px 0; background: none; border: none; cursor: pointer; text-align: center;
     border-radius: 3px; position: relative;
   }
-  .zine-tile:focus-visible { outline: 2px dotted rgba(var(--line-rgb), 0.5); outline-offset: 2px; }
-  .zine-tile-cover { display: block; width: 100%; position: relative; z-index: 1; }
+  .zine-tile:focus-visible { outline: 1.5px dashed var(--ink-soft); outline-offset: 4px; }
+  .zine-tile-cover { display: block; width: 100%; position: relative; z-index: 1; transition: transform 0.18s ease; }
   /* The booklet's thickness: two more sheets peeking out behind the cover, down the right
      edge and along the bottom. Without them a cover is a card, and a shelf of cards is a
      deck — which is the object this page spent its last redesign getting away from. */
@@ -5846,37 +5869,38 @@
     content: ""; position: absolute; inset: 3px -3px -3px 3px; z-index: -1; border-radius: 2px;
     background: #e7dcc4; box-shadow: 2px 2px 0 -0.5px #d8ccb0;
   }
+  /* the sheets are nearly manila's own colour, so on that page they take a paler stock */
+  body[data-paper="manila"] .zine-tile-cover::after { background: #f4ecd8; box-shadow: 2px 2px 0 -0.5px #c9b88f; }
   .zine-tile .zine-cover {
     width: 100%; height: auto; display: block; border-radius: 2px; position: relative;
     box-shadow: 0 3px 6px rgba(43, 39, 34, 0.3);
-    transition: transform 0.18s ease;
   }
-  .zine-tile:focus-visible .zine-cover { transform: translateY(-3px) rotate(-1.5deg); }
-  @media (hover: hover) { .zine-tile:hover .zine-cover { transform: translateY(-3px) rotate(-1.5deg); } }
+  /* The BOOKLET moves, pages and all. With the cover moving alone it tilted up off its own pages
+     and read as a loose card over a blank one. */
+  .zine-tile:focus-visible .zine-tile-cover { transform: translateY(-3px) rotate(-1.5deg); }
+  @media (hover: hover) { .zine-tile:hover .zine-tile-cover { transform: translateY(-3px) rotate(-1.5deg); } }
   .zine-tile-meta {
-    font-family: var(--type); font-size: calc(8px + var(--text-size-adjust)); letter-spacing: 1px;
-    text-transform: uppercase; color: var(--ink-soft); opacity: 0.8; line-height: 1.35;
+    font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 0.4px;
+    text-transform: uppercase; color: var(--ink-soft); line-height: 1.35;
     position: relative; z-index: 1;
     /* Full width of the tile rather than shrink-to-fit, so an unbreakable line like
        "best 10 / 10" has the tile's whole measure to sit in instead of overrunning a box
        sized to something shorter. */
     align-self: stretch;
   }
-  /* One unit of the record per line (see renderBonusPage): "best 10 / 10" over "swept 0:29".
+  /* One unit of the record per line (zineTileLines): "swept 0:29" over "endless 14".
      Kept off its own internal break too, so a unit is never split down the middle. */
   .zine-tile-line { display: block; white-space: nowrap; }
-  /* The open leaf's record keeps its units whole for the same reason, but stays on one line:
-     the leaf is wide enough that only a phone wraps it, and there it breaks between units. */
+  /* The open leaf's record keeps its units whole for the same reason. */
   .bonus-now-meta span { white-space: nowrap; }
   .zine-tile.is-soon .zine-tile-meta { opacity: 0.6; }
   /* The one lying open is on the shelf too, pulled out of the row rather than left out of it:
-     eight fill the grid exactly, and leaving the current one out would mean a hole in the
-     shelf or a ninth game written to fill a layout.
-     TWO SIGNALS, AND NEITHER IS A COLOUR. The cover lifts, which is the real one and the
+     leaving the current one out would mean a hole in the shelf or a ninth game written to fill a layout.
+     TWO SIGNALS, AND NEITHER IS A COLOUR. The booklet lifts, pages and all, which is the real one and the
      honest one — a shelf tells you which you took out by the fact that it is out — and the
      record under it is written in PEN while every other tile's is in pencil. That contrast
-     is doing more of the work than the weight beside it is: 700 at 8px in a typewriter face
-     is a small change, and --ink against --ink-soft at full opacity is not.
+     is doing more of the work than the weight beside it is: 700 at 10px in a typewriter face
+     is a small change, and --ink against --ink-soft is not.
      It replaced a highlighter swipe (era ink, masked to a marker shape). The swipe was louder
      but it was the only colour on this screen belonging to none of the eight covers, on a page
      whose whole job is showing eight pieces of artwork — and being a shape that has to WRAP
@@ -5884,8 +5908,8 @@
      sat right on both. A mark that adds nothing to the page was the better answer. If it ever
      reads too quiet, the next move is NOT a new mark: it is pushing the unselected records a
      shade lighter, which costs nothing. */
-  .zine-tile.is-on .zine-cover { transform: translateY(-10px) rotate(-2.2deg); }
-  .zine-tile.is-on .zine-tile-meta { color: var(--ink); opacity: 1; font-weight: 700; }
+  .zine-tile.is-on .zine-tile-cover { transform: translateY(-10px) rotate(-2.2deg); }
+  .zine-tile.is-on .zine-tile-meta { color: var(--ink); font-weight: 700; }
 
   /* The same cover, shrunk to sit beside the game's name on the play screen. */
   .bonus-cover-sm {
@@ -5953,47 +5977,16 @@
   @keyframes bonusCoverWink { 0%, 100% { opacity: 0; } 40%, 65% { opacity: 1; } }
 
   [data-reduce-motion="on"] .zine-open.drop { animation: none; }
-  [data-reduce-motion="on"] .zine-tile .zine-cover { transition: none; }
+  [data-reduce-motion="on"] :is(.zine-tile-cover, .zine-leaf-art .zine-cover) { transition: none; }
   @media (prefers-reduced-motion: reduce) {
     body:not([data-reduce-motion="off"]) .zine-open.drop { animation: none; }
   }
-  /* Narrow: the zine stops being a spread and becomes a cover with its page under it. It
-     has to be an explicit column — leaving it as a wrapping row lets the text leaf shrink
-     to a one-word ribbon beside the cover instead of dropping below it. */
-  @media (max-width: 560px) {
-    /* 4px left the tiny caps count tucked up against the intro's last line, reading as a
-       fragment of it rather than a label of its own. */
-    .bonus-head { flex-direction: column; gap: 9px; }
-    .zine-open { flex-direction: column; align-items: center; max-width: 300px; }
-    .zine-leaf-art {
-      flex: none; width: 100%; border-right: 1px solid rgba(var(--line-rgb), 0.16);
-      border-radius: 3px 3px 0 0; border-bottom: none;
-      box-shadow: inset 0 -14px 14px -14px rgba(43, 39, 34, 0.4);
-    }
-    :root[data-theme="dark"] .zine-leaf-art { box-shadow: inset 0 -14px 14px -14px rgba(0, 0, 0, 0.55); }
-    :root[data-theme="dark"] .zine-leaf-page { box-shadow: inset 0 14px 14px -14px rgba(0, 0, 0, 0.55); }
-    .zine-leaf-page {
-      width: 100%; border-left: 1px solid rgba(var(--line-rgb), 0.16); border-top: none;
-      border-radius: 0 0 3px 3px; text-align: center;
-      box-shadow: inset 0 14px 14px -14px rgba(43, 39, 34, 0.4);
-    }
-    .zine-leaf-page .bonus-now-blurb, .zine-leaf-page .bonus-now-soon { margin-left: auto; margin-right: auto; }
-    .zine-leaf-page .bonus-now-soon { text-align: left; }
-    /* The Play and Endless pair is a flex row, which text-align never reaches, so it kept the
-       spread's left edge and sat off to one side under a centred page. */
-    .zine-leaf-page .bonus-play-row { justify-content: center; }
-    /* the staples turn with the fold: across the top of the page leaf, not down a side */
-    /* In flow between the two leaves, so the staples sit on the fold itself. At top: 40% of the
-       stacked spread they landed across the cover art, through its title. */
-    .zine-spine { position: relative; left: auto; right: auto; top: auto; bottom: auto; width: 100%; height: 0; flex: none; }
-    /* The inline top: N% each staple carries resolves to 0 on a spine with no height, so it is
-       the margin that centres them across the fold. */
-    .zine-spine i { left: auto; top: 0; margin-top: -6px; width: 3px; height: 12px; }
-    .zine-spine i:nth-child(1) { left: 18%; }
-    .zine-spine i:nth-child(2) { left: 50%; }
-    .zine-spine i:nth-child(3) { left: 81%; }
-    /* Three across on a phone: a 375px page divided six ways gives a cover 55px, which is
-       below the size its collage still reads at. */
+  /* Four across between a phone and a desk. Just under the phone's width three made the closed zines
+     nearly as big as the open one, and a pixel past it five halved them. */
+  @media (min-width: 460px) and (max-width: 640px) { .zine-row { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  /* Three across on a phone: a 375px page divided six ways gives a cover 55px, which is
+     below the size its collage still reads at. */
+  @media (max-width: 459px) {
     .zine-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
     /* THIRTEEN LEAVES A LONE TILE ON A PHONE AND NO COLUMN COUNT FIXES IT: thirteen is prime,
        and the only width that divides it evenly is five, which gives a 55px cover here. So the
@@ -6003,7 +5996,85 @@
        clean counts are untouched and this quietly stops applying at fourteen. */
     .zine-tile:last-child:nth-child(3n + 1) { grid-column: 2; }
   }
+  /* In large text "swept 1:24.60" outgrew a phone's column and ran into the next one, and it still did
+     where the shelf is narrowest at five across. */
+  @media (max-width: 690px) { .zine-tile-meta { letter-spacing: 0; } }
+  @media (max-width: 360px) { .zine-tile-meta { font-size: min(10px, calc(9.5px + var(--text-size-adjust))); } }
 
+  /* Narrow: the fold turns and the booklet opens upwards. The top leaf holds the cover with the
+     game's name and record written beside it, and the leaf below the fold holds what you do and the
+     stickers. It used to be the cover alone with the whole page under it, 560px tall on a phone, so
+     the first screen of the shelf was one game and no shelf. It turns at 640px rather than a phone's
+     560, because between the two a side by side leaf is too narrow for both stickers.
+     One grid over both leaves, because the writing is split across the fold and the markup is not:
+     the page leaf gives up its box (display: contents), the cover's leaf is the whole top sheet, and
+     the bottom sheet is ::before, drawn under the writing. The two 1fr rows centre the name against
+     the cover, and keep the leaf's margin when the writing is the taller of the two. */
+  @media (max-width: 640px) {
+    .zine-open {
+      --dogear: 52px;
+      display: grid; grid-template: minmax(6px, 1fr) auto auto auto minmax(6px, 1fr) auto auto / 140px minmax(0, 1fr);
+      justify-content: stretch; align-items: start; max-width: none; margin: 14px 0 6px;
+    }
+    .zine-leaf-art {
+      grid-area: 1 / 1 / 6 / 3; align-self: stretch; padding: 16px; justify-items: start;
+      border-right: 1px solid rgba(var(--line-rgb), 0.16); border-bottom: none; border-radius: 3px 3px 0 0;
+      box-shadow: inset 0 -14px 14px -14px rgba(43, 39, 34, 0.4);
+    }
+    .zine-leaf-art .zine-cover { width: 108px; }
+    .zine-leaf-page { display: contents; }
+    .zine-open::before {
+      /* a pixel over the sheet above, or the seam between two backgrounds shows as a line */
+      content: ""; grid-area: 6 / 1 / 8 / 3; height: calc(100% + 1px); margin-top: -1px;
+      background: rgba(251, 247, 234, 0.94); border: 1px solid rgba(var(--line-rgb), 0.16); border-top: none;
+      border-radius: 0 0 3px 3px; box-shadow: inset 0 14px 14px -14px rgba(43, 39, 34, 0.4);
+    }
+    :root[data-theme="dark"] .zine-leaf-art { box-shadow: inset 0 -14px 14px -14px rgba(0, 0, 0, 0.55); }
+    :root[data-theme="dark"] .zine-open::before { background: #3a3226; border-color: rgba(236, 229, 214, 0.14); box-shadow: inset 0 14px 14px -14px rgba(0, 0, 0, 0.55); }
+    /* the seven things written on the page leaf, each in its place */
+    .zine-leaf-page > * { z-index: 1; }
+    .bonus-now-kicker { grid-area: 2 / 2; margin: 0 12px 3px 0; font-size: calc(9.5px + var(--text-size-adjust)); letter-spacing: 0.6px; line-height: 1.3; }
+    .bonus-now-name { grid-area: 3 / 2; margin-right: 8px; font-size: calc(29px + var(--text-size-adjust)); }
+    .bonus-now-meta { grid-area: 4 / 2; margin: 8px 4px 0 0; min-height: 0; }
+    .bonus-now-meta span { display: block; white-space: normal; text-wrap: balance; }
+    .bonus-now-row i { display: none; }
+    .bonus-now-blurb { grid-area: 6 / 1 / 7 / 3; margin: 15px 16px 0; max-width: none; }
+    .bonus-play-row { grid-area: 7 / 1 / 8 / 3; margin: 13px 16px 20px; }
+    .bonus-now-soon { grid-area: 7 / 1 / 8 / 3; margin: 12px 16px 20px; }
+    /* the staples turn with the fold and lie along it */
+    .zine-spine { position: relative; left: auto; top: auto; bottom: auto; grid-area: 6 / 1 / 7 / 3; width: 100%; height: 0; }
+    /* The inline top: N% each staple carries resolves to 0 on a spine with no height, so it is
+       the margin that centres them on the fold. */
+    .zine-spine i { left: 18%; width: 14px; height: 4px; margin-top: -2px; background: linear-gradient(#b9b2a4, #8d8477); }
+    .zine-spine i:nth-child(2) { left: 50%; }
+    .zine-spine i:nth-child(3) { left: 81%; }
+    /* Side B is slate on both sheets here, since the writing is on both, and the corner is the top
+       sheet's. The fold's shadow falls across, where the fold is. */
+    .zine-open.has-dogear .zine-leaf-page { clip-path: none; }
+    /* and the writing starts under it, or the end of the name runs into the flap */
+    .zine-open.has-dogear { grid-template-rows: calc(var(--dogear) + 3px) auto auto auto minmax(6px, 1fr) auto auto; }
+    .zine-open.has-dogear .zine-leaf-art { clip-path: polygon(0 0, calc(100% - var(--dogear)) 0, 100% var(--dogear), 100% 100%, 0 100%); }
+    /* :root, to outrank the night sheet: the slate is printed, and the same at night */
+    .zine-open.is-bside .zine-leaf-art, :root .zine-open.is-bside::before { background: #2f4858; border-color: rgba(18, 28, 36, 0.5); }
+    .zine-open.is-bside .zine-leaf-art { box-shadow: inset 0 -14px 14px -12px rgba(0, 0, 0, 0.5); }
+    :root .zine-open.is-bside::before { box-shadow: inset 0 14px 16px -12px rgba(0, 0, 0, 0.55); }
+    body[data-contrast="high"] .zine-open.is-bside .zine-leaf-art, body[data-contrast="high"] .zine-open.is-bside::before { background: #1f3340; }
+  }
+  /* wide enough here for three lines of blurb, not four */
+  @media (min-width: 460px) and (max-width: 640px) { .bonus-now-blurb { min-height: 4.8em; } }
+  /* the widths where large text needs one line more than is reserved */
+  @media (min-width: 351px) and (max-width: 389px), (min-width: 641px) and (max-width: 679px) { body[data-text-size="large"] .bonus-now-blurb { min-height: 8em; } }
+  @media (min-width: 460px) and (max-width: 479px) { body[data-text-size="large"] .bonus-now-blurb { min-height: 6.4em; } }
+  /* the longest names, "Who Held The Pen" and "Correct the Slip", kept off the edge and on one line */
+  @media (max-width: 400px) { .bonus-now-name { font-size: calc(27px + var(--text-size-adjust)); } }
+  @media (max-width: 360px) {
+    .zine-open { --dogear: 40px; grid-template-columns: 118px minmax(0, 1fr); }
+    .zine-leaf-art { padding: 14px 12px; }
+    .zine-leaf-art .zine-cover { width: 98px; }
+    .bonus-now-name { font-size: calc(26px + var(--text-size-adjust)); }
+    .bonus-shelf-label { letter-spacing: 1px; }
+  }
+  @media (max-width: 350px) { .bonus-now-blurb { min-height: 8em; } }
 
 
   /* ---------- TRACK BY TRACK: the album board and the sheet ----------
@@ -20607,6 +20678,32 @@ body[data-contrast="high"] .run-pause-sheet::before { outline: 2px solid var(--i
     max-width: 100%; margin-top: 22px;
   }
   .corner-link { min-height: 44px; }
+}
+/* A PHONE ON ITS SIDE: 390px of height at most, and the wordmark, its line and a panel's heading
+   took the first 268 of it, with four desk buttons down the corner on top of the page. The wordmark
+   goes to one small line. The line under it stays on the front page, where it reads back the mode
+   you are setting, and on the page in play, the only place a guest or Album Focus run is named, and
+   stands down everywhere else. The corner keeps the gear alone, as an upright phone's does.
+   phoneDesk() in app.js asks the same question, so the drawer and the sound switch are still in
+   Settings. The width keeps out an upright phone whose keyboard has folded the window this short. */
+@media (min-width: 561px) and (max-width: 1000px) and (max-height: 480px) and (pointer: coarse) {
+  header.title { margin-bottom: 10px; }
+  header.title h1 { font-size: 26px; }
+  header.title .tagline-row { margin-top: 12px; }
+  body:not(:has(:is(#screen-start, #screen-game).active)) header.title .tagline-row { display: none; }
+  /* the loop of the swash hangs below the wordmark, and with no line under it that is into the page */
+  body:not(:has(:is(#screen-start, #screen-game).active)) header.title { margin-bottom: 16px; }
+  .sound-gear, .keepsakes-gear, body[data-weather] .weather-gear { display: none; }
+  .settings-gear-badge:not(.is-empty) { display: block; }
+  body.in-game .settings-gear-badge { display: none; }
+  /* The shelf opens straight onto the zine, with Play on the first screen. What a run is moves under
+     it rather than going. */
+  :is(#screen-bonus, [data-flip-id="screen-bonus"]).card { padding-top: 12px; }
+  :is(#screen-bonus, [data-flip-id="screen-bonus"]) .stats-nav { margin-bottom: 0; }
+  :is(#bonusBody, [data-flip-id="bonusBody"]) { display: flex; flex-direction: column; }
+  .zine-open { width: 100%; margin-top: 6px; }
+  .bonus-intro { order: 1; margin-top: 10px; }
+  .bonus-shelf { order: 2; }
 }
 .tbt-pen { bottom: var(--keyboard-inset, 0px); }
 @media (max-width: 560px) {

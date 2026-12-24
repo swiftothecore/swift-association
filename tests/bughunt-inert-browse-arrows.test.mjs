@@ -17,7 +17,7 @@ test('browsing shortcuts wait for an inert destination to finish turning', () =>
     const h = vm.createContext({
       screens, browseKeyIsFree: () => true, document: { body, activeElement: body },
       statsView: { viewMode: 'all' }, MODE_ORDER: ['relaxed'],
-      renderStats: () => { actions++; }, $: () => ({ querySelectorAll: () => items }),
+      renderStats: () => { actions++; }, $: () => ({ querySelectorAll: () => items }), sayBonusPick() {},
     });
     vm.runInContext(source.slice(start, end), h);
     const press = () => h.handleBrowseArrow({ key: 'ArrowRight', preventDefault() {} });

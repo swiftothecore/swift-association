@@ -570,7 +570,7 @@ export function saveBonus(o) {
 export function bonusRecord(id, board = loadBonus()) { return bonusEntry(board[id] || {}); }
 function bonusEntry(e) {
   return { best: e.best || 0, bestOf: e.bestOf || 0, plays: e.plays || 0, last: e.last || 0,
-           sweep: e.sweep || 0, swept: !!e.swept };
+           sweep: e.sweep || 0, swept: !!(e.swept || e.sweep) };
 }
 // Fold a finished bonus run into the board and return the updated record, plus whether the
 // run set a new best (the end card calls that out). The record handed back is the one just
@@ -606,7 +606,9 @@ export function recordBonusRun(id, score, max = Infinity, lower = false, sweepSe
   // "This game has been swept at least once", which is NOT the same as `sweep` and cannot be
   // derived from it: `sweep` is a TIME, and only the three sweeps:true games keep one. The
   // other three top out below their own maximum by design, so on a points game no stored
-  // number can ever say a run cleared ten pages. Only Every Single One reads this.
+  // number can ever say a run cleared ten pages. Every Single One reads this, and so do the
+  // shelf's record lines and its label. Read back through bonusEntry, where a time counts as
+  // one too: the times were kept for four days before this flag was.
   if (swept) e.swept = true;
   if (lower) {
     const isBest = !e.plays || e.best == null || score < e.best;

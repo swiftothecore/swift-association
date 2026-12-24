@@ -840,9 +840,11 @@ export const CUSTOM_DEFAULT_MODE = {
 // Two descriptions, deliberately, and they are not the same sentence at two lengths.
 // `blurb` is written for the open zine, where there is room to say how a game FEELS.
 // `line` is written for the shelf, where a closed zine is a picture and a name: it never
-// appears on screen there, but it IS the tile's accessible name, so a shelf that says only
+// appears on screen there, but it is read out in the tile's accessible name, so a shelf that says only
 // "Redacted" out loud is a shelf with nothing in it. Keep it near 45 characters.
 // The kicker is the open zine's, not the shelf's.
+// `endlessTip` is on the four games whose endless side means something else by a miss than the
+// shelf's ordinary rule; the rest take the default in renderBonusPage.
 /* `sweep: true` is the SECOND AXIS for a game whose ceiling is reachable. The three games
    scored right/wrong over ten pages top out at 10/10 and then have nothing left to chase, so
    clearing all ten additionally stamps a TIME and best clean-sweep time becomes the chase.
@@ -877,7 +879,7 @@ export const CUSTOM_DEFAULT_MODE = {
    that lies open when the shelf is first opened, so the front of the list has to be the one
    that explains what a bonus game IS in a single glance. And the back cover's keepsake reads
    the roster straight, so a run's record card walks the same ladder the shelf does. */
-/* THE BLURB IS THREE LINES ON THE OPEN SPREAD AND EVERY ONE OF THEM IS THE SAME LENGTH BY
+/* THE BLURB IS FOUR LINES ON THE OPEN SPREAD AND EVERY ONE OF THEM IS THE SAME LENGTH BY
    AGREEMENT: 121 to 133 characters, which is the band the first nine were written into. It is
    not a style rule. The shelf's open zine sizes its right leaf off this text, so a blurb 50%
    over the band pushes the Play sticker down and makes one game's spread visibly taller than
@@ -890,14 +892,15 @@ export const BONUS_GAMES = [
   { id: "spot-the-slip", name: "Spot the Slip", ready: true, sweep: true, endless: true,
     kicker: "find the wrong word", tint: "#bf5340",
     line: "One word in the lyric is an impostor. Catch it.",
-    blurb: "One word in the lyric has been swapped for an impostor. Catch it before the ink dries, and trust the ear that says a line is wrong." },
+    blurb: "One word in the lyric has been swapped for an impostor. Catch it before the clock runs out. Turn the corner for the harder side." },
   // Four picks down one song, a point each: every decoy is off the same song (see
   // buildChainPuzzle), so no pick is easier than another and none is paid more.
   // The four is CHAIN_PAGE written out; the two must stay in step.
   { id: "then-what", name: "Then What", ready: true, points: 4, endless: true,
     kicker: "what comes next?", tint: "#4c3f8a",
     line: "Three lines. Pick the one that comes next.",
-    blurb: "One line of the song, and three lines that might follow it. Pick the right one and it locks into the page in pen, four times over." },
+    endlessTip: "No last page: one wrong line ends it",
+    blurb: "One line of the song, and three more of its lines that might come next. Tap the right one, then do it again, four times a page." },
   /* ITS ENDLESS SIDE MOVES THE BAR RATHER THAN ADDING ONE: the page is cleared only by the
      RAREST card, so anything else ends the run. On the ten-page side every pick still pays and
      the page is never failed - the two sides ask different questions of the same hand, which is
@@ -910,9 +913,10 @@ export const BONUS_GAMES = [
   // Last of the tap games because it is the only one that asks about songs you are not being
   // shown: a card is priced by the rest of the catalogue, not by the song at the top.
   { id: "only-here", name: "Only Here", ready: true, points: 5, endless: true,
-    kicker: "the game backwards", tint: "#1c7371",
+    kicker: "pick the rarest word", tint: "#1c7371",
     line: "Six words from the song. Pick the rarest.",
-    blurb: "The game backwards: here is the song, and here are six of its own words. Pick the one you think the fewest other songs sing." },
+    endlessTip: "No last page: pick the rarest word every time, or it ends",
+    blurb: "Here is the song, and here are six of its own words. Tap the one you think fewest other songs sing: the rarer, the more it pays." },
   /* AARON OR JACK — the end of the tap family, and the only game on the shelf that asks about
      something OUTSIDE the songs. A title is written on the page and you say which of the two
      producers made it: Aaron Dessner, Jack Antonoff, or both of them.
@@ -942,9 +946,9 @@ export const BONUS_GAMES = [
      "both" pays five, and only four songs in the whole pool can ever be a five, so there is no
      honest number for a run to be out of. */
   { id: "aaron-or-jack", name: "Aaron or Jack", ready: true, dealMax: true, sweep: true, endless: true,
-    kicker: "whose record is this?", tint: "#3f9fb5",
+    kicker: "name the producer", tint: "#3f9fb5",
     line: "Name the producer: Aaron, Jack, or both.",
-    blurb: "A song from one of the four records the two of them share, and nothing else on the page. Aaron Dessner, Jack Antonoff, or both?" },
+    blurb: "One title from folklore, evermore, Midnights, or Tortured Poets. Who produced it: Aaron Dessner, Jack Antonoff, or both of them?" },
   /* WHO HELD THE PEN — Aaron or Jack's sibling, one axis over: that game asks which of two men
      made the record, this one asks how many people were in the room when the song was written.
      A title and nothing else again, and three cards: she wrote it ALONE, she wrote it with ONE
@@ -982,7 +986,7 @@ export const BONUS_GAMES = [
   { id: "who-held-the-pen", name: "Who Held The Pen", ready: true, sweep: true, endless: true,
     kicker: "how many names?", tint: "#7a2230",
     line: "Alone, with one, or with a room?",
-    blurb: "A title, and the question of who was in the room. She wrote it by herself, with one other person, or with three or more." },
+    blurb: "A title and nothing else on the page. Did she write it alone, with one other person, or in a room of three or more, herself included?" },
   /* NASHVILLE — built to the spec below (opened 2026-09-21).
 
      A title is written on the page and you say whether it is HERS — one of roughly seventy
@@ -1040,8 +1044,9 @@ export const BONUS_GAMES = [
      calibration game and the endless side is the nerve game — the Only Here relationship, two
      questions off one hand, rather than the same game with the lid off. */
   { id: "nashville", name: "Nashville", ready: true, sweep: true, endless: true,
-    kicker: "which one never came out?", tint: "#a8642c",
+    kicker: "hers, or somebody else's?", tint: "#a8642c",
     line: "One title. Hers, not hers, or pass.",
+    endlessTip: "No last page and no passing: one wrong call ends it",
     blurb: "A song she wrote and never released, or somebody else's record from the same few years. Wrong costs a point. Passing costs nothing." },
   // The hinge of the shelf: the song is still named, but the answer is now written rather than
   // pointed at, which is the last page before every game below asks for a title.
@@ -1053,7 +1058,7 @@ export const BONUS_GAMES = [
   { id: "name-that-song", name: "Name That Song", ready: true, sweep: true, endless: true,
     kicker: "lyric in, title out", tint: "#33628f",
     line: "Read the line, name the song, beat the clock.",
-    blurb: "Read the line, name the song, and beat the clock. There is no prompt word to lean on here and nothing to go on but the lyric itself." },
+    blurb: "One line of a lyric and nothing else: no album, no word to start from, no second line. Write the title before the clock runs out." },
   /* ON ITS ENDLESS SIDE THE STRIPS ARE FREE AND THE TITLE IS EVERYTHING: a page is cleared by
      naming the song and lost by naming the wrong one, and what the page cost stops being
      scored. That is the deliberate trade. Peeling is no longer paid for, so the natural play is
@@ -1070,14 +1075,15 @@ export const BONUS_GAMES = [
   { id: "redacted", name: "Redacted", ready: true, points: 6, endless: true,
     kicker: "how little do you need?", tint: "#3b4d31",
     line: "Peel the tape off a verse, and name it cheap.",
-    blurb: "A verse with the telling words taped over. Peel them off one at a time, and name the song before you have spent the page." },
+    endlessTip: "No last page: peel for free, but one wrong title ends it",
+    blurb: "A verse with its telling words taped over. Name the song for six points, less one for each strip you peel, but never less than one." },
   // The one game on the shelf with no lines on the page at all. See buildCloudPuzzle for why
   // the words are CHOSEN by rarity and SIZED by frequency, which are deliberately two
   // different signals doing two different jobs.
   { id: "word-cloud", name: "Word Cloud", ready: true, sweep: true, endless: true,
     kicker: "the song, out of order", tint: "#6b7a50",
     line: "A scatter of a song's own words. Name it.",
-    blurb: "A song's own words scattered across the page, the ones it leans on written biggest and none of it in order. Nothing here can be sung." },
+    blurb: "A song's own words scattered across the page, written biggest where it sings them most. Name the song they were all taken from." },
   /* SO MANY SIGNS — a row of drawn pictures with a song hiding in it. Every page carries TWO
      clues (data/signs.json, built from scripts/bonus/clue-list.md and the drawn marks by
      scripts/bonus/signs/build.py): it opens on a picture of a line or the song's story, and the
@@ -1091,7 +1097,7 @@ export const BONUS_GAMES = [
   { id: "so-many-signs", name: "So Many Signs", ready: true, points: 2, endless: true,
     kicker: "pictures in, title out", tint: "#d8a21e",
     line: "A row of pictures. Name the song.",
-    blurb: "A row of little drawings with a song hiding in them. Name it off the first row for two, or turn the page over for a second row worth one." },
+    blurb: "A row of little drawings with a song hiding in them. Name it off the first row for two points, or turn up a second row for one." },
   // The one game on the shelf that asks nothing about the words: a page is a track number and
   // an album, and ten seconds. Right or wrong like the tap and gap games, so a run is out of
   // ten and it takes `sweep` for their reason too, the reachable ceiling: at 10/10 an eleventh
@@ -1142,7 +1148,7 @@ export const BONUS_GAMES = [
   { id: "the-capitals", name: "The Capitals", ready: true, sweep: true, endless: true,
     kicker: "which song hid this?", tint: "#8c745b",
     line: "A message from the liner notes. Name the song.",
-    blurb: "The first five records hid a message in the lyric booklet, spelled out in capitals song after song. Here is one, and nothing else." },
+    blurb: "Her first five records hid messages in the lyric booklets, spelled out in capital letters. Here is one. Name the song that hid it." },
   /* THE END OF THE SHELF AND THE END OF THE RAMP: every other game hands you something of the
      song's, and Running Order takes even the words away but still asks for one title at a time.
      This one asks for a whole record in order and is the only game here scored purely in
@@ -1192,7 +1198,7 @@ export const CORRECT_THE_SLIP = {
   ready: true, sweep: true, endless: true, points: 2,
   kicker: "find it, then fix it", tint: "#bf5340",
   line: "Catch the impostor, then write the real word back in.",
-  blurb: "One word in the lyric has been swapped for an impostor. Catch it, then write back the word that really goes there. A point for the find and a point for the fix.",
+  blurb: "One word in the lyric is an impostor. Catch it, then write back the word it replaced. One point for the find and one for the fix.",
 };
 // A bonus run is short by design — these sit beside the main game, they don't replace it.
 export const BONUS_ROUNDS = 10;
