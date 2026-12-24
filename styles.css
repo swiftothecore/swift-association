@@ -4616,7 +4616,7 @@
     display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
     gap: 20px 12px; align-items: start; padding: 16px 4px 12px; justify-items: center;
   }
-  .stick-cell { display: flex; flex-direction: column; align-items: center; gap: 7px; width: 100%; max-width: 118px; }
+  .stick-cell { position: relative; display: flex; flex-direction: column; align-items: center; gap: 7px; width: 100%; max-width: 118px; }
   /* iOS only sends a tap's mouse events to something it takes for a control, and the tip hangs on them */
   @media (hover: none) {
     :is(.stick-cell, .keep-cell, .stp-idx p, .stp-ps-st, .rec-take i, .rule-slot)[data-tip] { cursor: pointer; }

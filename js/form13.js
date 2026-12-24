@@ -206,7 +206,7 @@ export const cap = (n, name, how) => `<div class="fm-cap">${n !== "" ? `<i>${n}<
 export const tickBox = (k, label, on) =>
   `<button type="button" class="fm-tick" data-fm-tick="${k}" data-fm-focus="tick:${k}" aria-pressed="${on}"><span class="bx">${on ? penTick(k) : ""}</span>${label}</button>`;
 // A printed strip of options sharing their rules, one bubble each.
-export const strip = (k, opts, cur, hand, cls = "") => `<div class="fm-strip ${cls}" role="group">` + opts.map(([v, label, fine]) => {
+export const strip = (k, name, opts, cur, hand, cls = "") => `<div class="fm-strip ${cls}" role="group" aria-label="${name}">` + opts.map(([v, label, fine]) => {
   const on = String(v) === String(cur), val = escapeHtml(String(v));
   return `<button type="button" class="fm-o" data-fm-circle="${k}" data-val="${val}" data-fm-focus="o:${k}:${val}" aria-pressed="${on}">` +
     `<span class="fm-ol"><span class="fm-mk">${bubble(on, hand, k + ":" + v)}</span><b>${label}</b></span>${fine ? `<small>${fine}</small>` : ""}</button>`;

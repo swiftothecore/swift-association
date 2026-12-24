@@ -7559,7 +7559,7 @@ function bSidesHTML() {
       row(recEraseX("tbt:" + a), `<span style="color:${paperTextInk(albumColor(a) || "#6f675a", "#f6f3eb", "#2b2722", highContrastOn() ? 7 : 4.5)}">${escapeHtml(STATS_ALBUM_SHORT[a] || a)}</span>`,
         fmtTimeFine(tbt[a].best), "")).join("")}</div></div>`);
   if (!parts.length) return "";
-  return `<section class="rec-sec"><div class="rec-head"><p class="rec-group-label">everything else</p><span class="rec-aside">every other best you hold</span></div>` +
+  return `<section class="rec-sec"><div class="rec-head"><p class="rec-group-label" role="heading" aria-level="3">everything else</p><span class="rec-aside">every other best you hold</span></div>` +
     `<div class="rec-taped"><div class="rec-bs rec-stock"><div class="rec-bs-hd"><b>B-SIDES</b><span>${tracks} ${tracks === 1 ? "track" : "tracks"}</span></div>` +
     parts.join("") + `</div>` +
     `<span class="stp-tape" aria-hidden="true" style="left:50%;top:-9px;width:60px;transform:translateX(-50%) rotate(2deg);clip-path:${TORN_EDGES[4]}"></span></div></section>`;
@@ -7749,13 +7749,13 @@ function takeRowHTML(h, take, index, held) {
   // the pages that were answered rather than run out, and a nib is a page that was right.
   const time = h.tm != null && !sealed ? (ruth ? fmtTimeFine(h.tm) : fmtTime(h.tm)) : null;
   const notes = [];
-  if (h.v > 0 && !sealed) notes.push(`<i class="nib" title="verse bonus"${tapTip("verse bonus")}>${trinketPreviewSVG("nib")}+${h.v}</i>`);
+  if (h.v > 0 && !sealed) notes.push(`<i class="nib" title="verse bonus"${tapTip("verse bonus")}>${trinketPreviewSVG("nib")}+${h.v}${tipSaid("verse bonus")}</i>`);
   // A hinted run rides as a pencil stub rather than a count: rows logged before hints could set
   // a record only ever stored the fact, not the number (see appendHistory).
   const hinted = typeof h.h === "number" && h.h > 1 ? `${h.h} hints` : "hint used";
-  if (h.h) notes.push(`<i title="${hinted}"${tapTip(hinted)}>${HINT_STUB}</i>`);
+  if (h.h) notes.push(`<i title="${hinted}"${tapTip(hinted)}>${HINT_STUB}${tipSaid(hinted)}</i>`);
   // `dk` is the dark flag only on a challenge row; a Daily row keeps its own date there.
-  if (h.dk && tok.startsWith("chl-")) notes.push(`<i class="dk" title="dark side"${tapTip("dark side")}>${CHALL_ECLIPSE}</i>`);
+  if (h.dk && tok.startsWith("chl-")) notes.push(`<i class="dk" title="dark side"${tapTip("dark side")}>${CHALL_ECLIPSE}${tipSaid("dark side")}</i>`);
   const nt = notes.join("");
   const at = fmtClock(new Date(h.d));
   const isHeld = held.has(h) && !sealed;
@@ -7794,7 +7794,7 @@ function takeSheetHTML(hist) {
     ? `<div class="rec-ts-key"><i>${briefLoopSVG(7)}circled · still the record</i><i>${trinketPreviewSVG("nib")}verse bonus</i>` +
       `<i>${HINT_STUB}hint</i><i class="dk">${CHALL_ECLIPSE}<span>dark side</span></i></div>`
     : "";
-  return `<section class="rec-sec"><div class="rec-head taped"><p class="rec-group-label">history</p><span class="rec-aside">every run you have played, newest first</span></div>` +
+  return `<section class="rec-sec"><div class="rec-head taped"><p class="rec-group-label" role="heading" aria-level="3">history</p><span class="rec-aside">every run you have played, newest first</span></div>` +
     `<div class="rec-taped rec-ts-pile"><div class="rec-ts rec-stock">` +
       `<div class="rec-ts-top"><span class="rec-ts-title">TAKE SHEET</span><span class="rec-ts-sub">swift to the song association · studio copy</span>` +
         `<div class="rec-ts-fields"><span>artist</span><b>${name ? escapeHtml(name) : "&nbsp;"}</b><span>sheet</span><b id="recSheetNo">1 <small>of</small> ${sheets}</b></div></div>` +
@@ -8771,7 +8771,7 @@ function renderKeepsakesPage(body = $("keepsakesBody")) {
     const tip = out ? deskHangerTip(!!now.kept) : label;
     const act = deskOn && state !== "locked" ? ` role="button" tabindex="0" aria-label="${escapeHtml(out ? tip : p.name + ". Keep it on the desk")}"` : "";
     return `<div class="keep-cell${out ? " is-out" : ""}" data-id="${p.id}" data-state="${state}" style="--px:${h.px}%" title="${escapeHtml(tip)}"${act || (state === "locked" ? "" : tapTip(tip))}>` +
-      peg + print + `</div>`;
+      peg + print + (act || state === "locked" ? "" : tipSaid(tip)) + `</div>`;
   }).join("");
 
   body.innerHTML = intro + deskLead + counter + `<div class="keep-wall">${tiles}</div>` + stickerShelfHTML();
@@ -9162,6 +9162,11 @@ function noHover() {
 function tapTip(text) {
   return noHover() ? ` data-tip="${escapeHtml(text)}"` : "";
 }
+// Neither the title nor the bubble is read out: the thing carrying it is no control, so it cannot be
+// pressed by ear and says nothing for itself. The same line goes in it unseen.
+function tipSaid(text) {
+  return `<span class="sr-only"> ${escapeHtml(text)}</span>`;
+}
 
 // The sticker shelf: its own lead, its own counter and its own grid, sitting BELOW the polaroid
 // wall inside the keepsakes drawer and never mixed into it. Locked cells carry no caption, on
@@ -9203,7 +9208,7 @@ function stickerShelfHTML() {
       `<span class="stick-cap"><span class="stick-cap-name">${escapeHtml(st.name)}</span>` +
       `<span class="stick-cap-sub">${escapeHtml(st.sub)}</span></span>`;
     return `<div class="stick-cell" data-id="${st.id}" data-state="${locked ? "locked" : "earned"}" ` +
-      `title="${escapeHtml(label)}"${locked && !(hinting && st.hint) ? "" : tapTip(label)}>${stickerMarkup(st, locked)}${cap}</div>`;
+      `title="${escapeHtml(label)}"${locked && !(hinting && st.hint) ? "" : tapTip(label)}>${stickerMarkup(st, locked)}${cap}${locked && !(hinting && st.hint) ? "" : tipSaid(label)}</div>`;
   }).join("");
 
   // The shelf is where the set is catalogued; the cover is where it LIVES. That surface is
@@ -9330,7 +9335,7 @@ function renderRecordsPage(keepShown = 0) {
   $("recordsBody").classList.toggle("rec-erasing", devRecordErase);
   $("recordsBody").innerHTML =
     `<div class="rec-sig">${sig}</div>` +
-    `<section class="rec-sec"><div class="rec-head"><p class="rec-group-label">personal bests</p>` +
+    `<section class="rec-sec"><div class="rec-head"><p class="rec-group-label" role="heading" aria-level="3">personal bests</p>` +
       `<span class="rec-aside">${played ? `tap a note for its top five<span class="rec-aside-down">${CTA_ARROW}</span>` : "six bars of rest, for now"}</span></div>` +
       leadSheetHTML() + `<div class="rec-notes" id="recNotes" hidden></div></section>` +
     bSidesHTML() + takeSheetHTML(hist);
@@ -17433,7 +17438,7 @@ function renderAlbumDetail(album) {
       // far this one is coloured in — the record — and it is the same drawing the player just
       // tapped, so the turn from board to menu keeps hold of the thing they picked.
       `<span class="af-detail-pic ${rec.beaten ? "is-beaten" : rec.best > 0 || Object.keys(rec.diffs).length ? "is-played" : "is-fresh"}" aria-hidden="true">${albumDots(album, col || "#999999", level)}</span>` +
-      `<span class="chall-detail-name">${escapeHtml(album)}</span>${stamp}` +
+      `<span class="chall-detail-name" role="heading" aria-level="3">${escapeHtml(album)}</span>${stamp}` +
     `</div>` +
     `<div class="chall-sec">` +
       `<div class="chall-eyebrow">The rule</div>` +
@@ -18167,7 +18172,7 @@ function renderLineupDetail() {
   el.innerHTML =
     `<div class="chall-detail guest-detail">` +
     `<div class="guest-detail-head" style="--g-pen:#6b5324;--g-pen-night:#d8bd7e">` +
-      `<span class="guest-detail-name">The Lineup</span>` +
+      `<span class="guest-detail-name" role="heading" aria-level="3">The Lineup</span>` +
       `<span class="guest-detail-nums">${shelf.length} catalogues · ${TOTAL_ROUNDS} pages · one strand</span>` +
     `</div>` +
     `<ul class="guest-recs guest-recs--inline">${names}</ul>` +
@@ -18336,7 +18341,7 @@ function renderGuestDetail(id) {
       `<div class="chall-detail guest-detail${cat ? "" : " is-waiting"}">` +
       guestHeldMarkup(g) +
       `<div class="guest-detail-head" style="--g-pen:${g.ink.pen};--g-pen-night:${g.stampNight || g.ink.accent}">` +
-        `<span class="guest-detail-name">${escapeHtml(g.name)}</span>${stamp}` +
+        `<span class="guest-detail-name" role="heading" aria-level="3">${escapeHtml(g.name)}</span>${stamp}` +
         `<span class="guest-detail-nums">${counts.songs} songs · ${counts.records} records</span>` +
       `</div>` +
       `<div class="chall-sec guest-rule">` +
@@ -29079,7 +29084,7 @@ function clearCurtain() {
   curtainTimers = [];
   if (curtainKeyOff) curtainKeyOff();
   const ov = document.querySelector(".chall-curtain");
-  if (ov) ov.remove();
+  if (ov) { ov.remove(); givePageBack(); }
   unfitCurtain();
 }
 
@@ -29187,6 +29192,28 @@ function readCardAloud(card, skip = "") {
     .map((t) => /[.!?…]$/.test(t) ? t : t + ".").join(" ");
 }
 
+/* A card laid over the page hides it from the eye alone. To a screen reader the word, the quit button
+   and, on a tap grid, every song on offer were all still there to be read before its first line, with
+   the clock not yet running. So the page is put out of reach until the card is done with. Whatever
+   holds the keyboard is left: a key pressed early under a card belongs to the page after it, and an
+   iPhone's keyboard would not come back. #feedback is the forks' own to put away and give back. */
+function holdPageUnder(card) {
+  for (const el of $("screen-game").children) {
+    if (el === card || ["feedback", "srStatus", "srTimer"].includes(el.id) || el.contains(document.activeElement)) continue;
+    el.inert = true;
+  }
+}
+function givePageBack() {
+  for (const el of $("screen-game").children) if (el.id !== "feedback") el.inert = false;
+}
+// The word went down while its page was out of reach, so nothing has said it: it is said as the card
+// lifts, over the card's own text, which would otherwise be read at the foot of the page all round.
+function sayPrompt() {
+  const said = [...$("screen-game").querySelectorAll(".word-label, #wordDisplay, #wordExtra, #whoseLine")]
+    .filter((el) => el.getClientRects().length).map((el) => el.textContent.replace(/\s+/g, " ").trim());
+  $("srStatus").textContent = said.filter(Boolean).join(" ");
+}
+
 // Gate between a round being set up and its clock starting. When the round has a curtain
 // (see roundCurtainHTML), hold the already-mounted curtain a beat — announcing the rule /
 // the target song / how the run works — then lift it to reveal the word. onDone (the
@@ -29251,6 +29278,7 @@ function beginRoundClock() {
   if (!Array.isArray(queue)) queue = [queue];
   showTimerFull();   // pin the clock at a paused full bar beneath the curtain — no leftover time shows through the lift
   const onDone = () => {
+    sayPrompt();
     // A button-gated card took the focus off the answer line; hand it back now the word is up.
     const input = $("songInput");
     if (!input.disabled) focusRoundInput(input);
@@ -29276,6 +29304,7 @@ function beginRoundClock() {
     } else ov = mountCurtain(html);
     seatOnPhone(ov.querySelector(".chall-curtain-card"));
     readCardAloud(ov, ".brief-go, .chall-curtain-next");
+    holdPageUnder(ov);
     let acted = false;
     const next = (event) => {
       // Reduced motion mounts the next notice synchronously. This acknowledgement must
@@ -29286,6 +29315,7 @@ function beginRoundClock() {
       // This card is done with the keyboard: drop its Enter listener now, so it can't also
       // acknowledge the next card in the queue (which installs its own) or fire mid-lift.
       if (curtainKeyOff) curtainKeyOff();
+      givePageBack();   // before the answer line is focused, which it cannot be out of reach
       i++;
       if (last) {
         ov.classList.add("leaving");
@@ -29445,6 +29475,7 @@ function showPathFork(forkRound) {
   // advanceRound gives it back with the next page. The bargain and the bank offer do the same.
   $("feedback").inert = true;
   shieldFreshCard(ov);
+  holdPageUnder(ov);
   const take = (perk, arg) => {
     perk.apply(arg);
     perksTaken.push(perk.id);
@@ -29701,6 +29732,7 @@ function showDevilFork(forkRound) {
   $("feedback").inert = true;
   shieldFreshCard(ov);
   seatOnPhone(ov.querySelector(".chall-path-panel"));
+  holdPageUnder(ov);
   readCardAloud(ov);
   ov.querySelectorAll("[data-i]").forEach((b) => b.addEventListener("click", () => {
     const o = offers[Number(b.dataset.i)];
@@ -30141,6 +30173,7 @@ function riskOverlay(o, onPick) {
   $("feedback").inert = true;
   shieldFreshCard(ov);
   seatOnPhone(ov.querySelector(".chall-path-panel"));
+  holdPageUnder(ov);
   readCardAloud(ov);
   ov.querySelectorAll("[data-i]").forEach((b) => b.addEventListener("click", () => {
     const i = Number(b.dataset.i);
@@ -30533,6 +30566,7 @@ function advanceRound(options = {}) {
   renderExcludedNote();
   $("feedback").innerHTML = "";
   $("feedback").inert = false;   // a fork or a bank offer had covered it
+  givePageBack();
   $("playArea").style.display = "";
   renderBracelet();
   renderLives();
@@ -30920,6 +30954,8 @@ function scheduleVanish(wrap, delay) {
 }
 function clearTimer() {
   if (timerId) { clearInterval(timerId); timerId = null; }
+  const cue = $("srTimer");
+  if (cue) cue.textContent = "";   // "3 seconds left" is not true of a page that has been answered
   if (revolveId) { clearTimeout(revolveId); revolveId = null; }   // stop Revolving Door's word rotation alongside the clock
   revolveDeadline = 0;
   timerSpark.stop();
@@ -38947,11 +38983,11 @@ function renderCustomModalBody() {
           `${F13.tickBox("noclock", "no clock", m.seconds === 0)}</div></div></div>` +
 
       `<div class="fm-part"><b>Part 2</b><span>the page</span></div>` +
-      `<div class="fm-box fm-words">${F13.cap(3, "which words", "how many songs carry it")}${F13.strip("pool", pools, m.pool, hand, "fm-strip--words")}</div>` +
+      `<div class="fm-box fm-words">${F13.cap(3, "which words", "how many songs carry it")}${F13.strip("pool", "Which words", pools, m.pool, hand, "fm-strip--words")}</div>` +
       `<div class="fm-box fm-answer">${F13.cap(4, "answer with")}` +
-        F13.strip("answer", [["title", "title", "name it"], ["lyric", "a line", "sing it"], ["either", "either", "both work"]], m.answer, hand, "fm-strip--tight") + `</div>` +
+        F13.strip("answer", "Answer with", [["title", "title", "name it"], ["lyric", "a line", "sing it"], ["either", "either", "both work"]], m.answer, hand, "fm-strip--tight") + `</div>` +
       `<div class="fm-box fm-titles">${F13.cap(5, "the word in the title")}` +
-        F13.strip("noTitle", [["false", "allowed"], ["true", "never"]], String(m.noTitle), hand, "fm-strip--tight fm-strip--pair") +
+        F13.strip("noTitle", "The word in the title", [["false", "allowed"], ["true", "never"]], String(m.noTitle), hand, "fm-strip--tight fm-strip--pair") +
         `<div class="fm-eg">never: <q>Red</q> can't answer <q>red</q></div></div>` +
 
       `<div class="fm-part"><b>Part 3</b><span>help on the page</span></div>` +
@@ -38962,10 +38998,10 @@ function renderCustomModalBody() {
         // stored is what they authored, live is what the round allows: the value stays legible under the Z
         (line ? F13.zOut("n/a when singing", "zh") : "") + `</div>` +
       `<div class="fm-box fm-suggest${line ? " na" : ""}">${F13.cap(7, "suggest titles as I type")}` +
-        F13.strip("dropdown", [["true", "yes"], ["false", "no"]], String(m.dropdown), hand, "fm-strip--tight fm-strip--pair") +
+        F13.strip("dropdown", "Suggest titles as I type", [["true", "yes"], ["false", "no"]], String(m.dropdown), hand, "fm-strip--tight fm-strip--pair") +
         (line ? F13.zOut("n/a", "zs") : "") + `</div>` +
       `<div class="fm-box fm-misses">${F13.cap(8, "songs shown after a miss")}` +
-        F13.strip("examples", [[0, "none"], [1, "1"], [2, "2"], [3, "3"]], m.examples, hand, "fm-strip--tight") + `</div>` +
+        F13.strip("examples", "Songs shown after a miss", [[0, "none"], [1, "1"], [2, "2"], [3, "3"]], m.examples, hand, "fm-strip--tight") + `</div>` +
     `</div>`;
 
   const fine = `<div class="fm-fine"><span><b>FORM 13</b> · custom mode</span><span>* and now and then a rarer one</span></div>`;
