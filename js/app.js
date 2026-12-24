@@ -740,8 +740,11 @@ function applySettings() {
   window.deskCassette?.refresh();   // its title is masked with every other when explicit words are censored
   body.setAttribute("data-reduced-flashing", settings.reducedFlashing ? "on" : "off");
   if (settings.reducedFlashing) clearPerfectFX();   // switched on over a perfect result, whose shimmer loops until it is left
-  if (highContrastOn()) body.setAttribute("data-contrast", "high");
-  else body.removeAttribute("data-contrast");
+  // On the root too, for the scrollbars (ink.css), which belong to the window and not the body.
+  for (const el of [body, document.documentElement]) {
+    if (highContrastOn()) el.setAttribute("data-contrast", "high");
+    else el.removeAttribute("data-contrast");
+  }
   // One universal dark paper: the earned paper stocks are a light-mode cosmetic, so in dark
   // mode we drop data-paper entirely and let the dark tokens stand for every stock.
   if (settings.masteryPaper && !dark) body.setAttribute("data-paper", settings.masteryPaper);
@@ -1013,6 +1016,13 @@ function resizeSongInput() {
   input.style.overflowY = full > limit ? "auto" : "hidden";
   input.scrollTop = full > limit ? scrollTop : 0;
   if (emptyKey) emptyAnswerFit.set(emptyKey, { height: input.style.height, overflowY: input.style.overflowY, floor: input.dataset.floor });
+}
+
+// The settings gear stands down while a field has the caret (styles.css, body.is-typing). Asked of
+// the element taking the focus, because on the way out the caret has not left the old one yet.
+function noteTyping(e) {
+  const to = e && e.type === "focusout" ? e.relatedTarget : document.activeElement;
+  document.body.classList.toggle("is-typing", !!to?.matches?.("input, textarea"));
 }
 
 let keyboardInset = "";
@@ -1485,6 +1495,8 @@ function showScreen(name, options = {}) {
   // screen, so every screen animates normally on its next genuine show.
   Object.values(screens).forEach((s) => { s.classList.remove("active"); s.style.animation = ""; });
   screens[name].classList.add("active");
+  document.body.dataset.screen = name;   // what the stylesheet asks, in place of body:has(.active)
+  noteTyping();   // a field torn down with the caret in it never says it lost it
   if (hadOwnLine || ownLine(name)) updateTagline();
   // Fitted on every showing, not only from its own door: back from How to play in a window that
   // had changed size, it kept the old height. After the masthead line, which can change height too.
@@ -36635,6 +36647,8 @@ function wireInput() {
   window.addEventListener("resize", refreshAnswerViewport);
   window.addEventListener("scroll", refitCoachmark, { passive: true });
   document.addEventListener("focusin", refreshAnswerViewport);
+  document.addEventListener("focusin", noteTyping);
+  document.addEventListener("focusout", noteTyping);
   const input = $("songInput");
   // A page becoming visible or changing width needs a new wrap measurement even without typing.
   let answerWidth = 0;

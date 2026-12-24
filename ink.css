@@ -231,7 +231,7 @@ header.title h1 {
    from the page, while the wood and paper show through the track. */
 @media not (forced-colors: active) {
   :root { --scroll-thumb: color-mix(in srgb, var(--ink) 36%, transparent); }
-  :root[data-contrast="high"], :root:has(> body[data-contrast="high"]) {
+  :root[data-contrast="high"] {
     --scroll-thumb: color-mix(in srgb, var(--ink) 68%, transparent);
   }
   /* The dev panel keeps its dark background in both themes. */

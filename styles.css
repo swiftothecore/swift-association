@@ -12392,7 +12392,11 @@
      than for body.in-game, which since 2026-09-18 also covers a run on the bonus shelf — where
      a challenge tab left up by a run that ended untidily would hang off a zine. Results and
      panels never wear it either. */
-  body:not(:has(#screen-game.active)) .challenge-tab { display: none; }
+  /* body[data-screen] is showScreen's, and is asked instead of body:has(#screen-game.active) on every
+     rule that wants to know the page. A :has() on the body is worked out again for the whole notebook,
+     six thousand elements of it, each time anything on it changes: the Daily's countdown alone cost
+     a phone half a second out of every one the front page was open. */
+  body:not([data-screen="game"]) .challenge-tab { display: none; }
   /* The curtain already carries the challenge's seal. The narrow-page ribbon end sits ON the page as a
      sibling of it, so it would paint over that seal despite the curtain's z-index. On a wide
      page the ribbon hangs off the fore-edge, clear of the curtain, and stays up: the briefing is
@@ -12400,7 +12404,7 @@
   /* A fork or bank offer is laid over the page the same way, and on a small phone its line of
      copy runs under where the seal sits. */
   @media (max-width: 780px) {
-    body:has(#screen-game :is(.chall-curtain, .chall-path-overlay)) .challenge-tab { visibility: hidden; }
+    #screen-game:has(> .chall-curtain, > .chall-path-overlay) ~ .challenge-tab { visibility: hidden; }
   }
   .challenge-tab {
     /* --rib: the cloth's width. One width for every challenge, because it is one ribbon, so a
@@ -20005,7 +20009,7 @@
   /* On a phone the keyboard lifts the bottom of the screen to the writing line, so the gear
      stands down while a field has the caret rather than sit over the dropdown. */
   @media (max-width: 560px) {
-    body:has(:is(input, textarea):focus) .settings-gear { visibility: hidden; }
+    body.is-typing .settings-gear { visibility: hidden; }   /* set in app.js, not :has(:focus): see .challenge-tab */
   }
 
   /* Sound icon: the first seat to the left of the gear, and unlike the keepsakes icon it stays
@@ -21569,7 +21573,7 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
      corner: that room lets the last row, SHOW MORE or the results tiles, scroll up clear of it
      rather than ending underneath it.) */
   /* Keep the fixed gear clear of the last lens when the sheet reaches the fold. */
-  body:has(#screen-ruthless.active) {
+  body[data-screen="ruthless"] {
     padding-bottom: max(34px, calc(20px + env(safe-area-inset-bottom, 0px)));
   }
   .app { order: 1; min-width: 0; }
@@ -21585,17 +21589,17 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
     .tagline-row .tag-heart { margin-inline: 3px; }
   }
   @media (max-width: 460px) {
-    body[data-text-size="large"]:has(#screen-start.active) .tagline-row { min-height: 27.5px; align-content: center; }
+    body[data-text-size="large"][data-screen="start"] .tagline-row { min-height: 27.5px; align-content: center; }
     /* the longest album names need the second row only with a clock beside them (updateTagline) */
     .tagline-row:has(> .is-two-rows) { min-height: 25.5px; align-content: center; }
     body[data-text-size="large"] .tagline-row:has(> .is-two-rows) { min-height: 27.5px; }
   }
   /* an artist's page and an album's have the same six tabs, over shorter lines */
   @media (max-width: 417px) {
-    body[data-text-size="large"]:has(:is(#screen-guest-detail, #screen-album-detail).active) .tagline-row { min-height: 27.5px; align-content: center; }
+    body[data-text-size="large"]:is([data-screen="guestdetail"], [data-screen="albumdetail"]) .tagline-row { min-height: 27.5px; align-content: center; }
   }
   @media (max-width: 339px) {
-    body:has(:is(#screen-start, #screen-guest-detail, #screen-album-detail).active) .tagline-row { min-height: 25.5px; align-content: center; }
+    body:is([data-screen="start"], [data-screen="guestdetail"], [data-screen="albumdetail"]) .tagline-row { min-height: 25.5px; align-content: center; }
   }
   /* Not while booting: this outranks .card.is-booting's padding: 0, which sat the closed cover
      inside an empty card and left the card's shadow drawing a pale box of desk round it. */
@@ -22067,9 +22071,9 @@ body[data-contrast="high"] .run-pause-sheet::before { outline: 2px solid var(--i
   header.title { margin-bottom: 10px; }
   header.title h1 { font-size: 26px; }
   header.title .tagline-row { margin-top: 12px; }
-  body:not(:has(:is(#screen-start, #screen-game).active)) header.title .tagline-row { display: none; }
+  body:not([data-screen="start"], [data-screen="game"]) header.title .tagline-row { display: none; }
   /* the loop of the swash hangs below the wordmark, and with no line under it that is into the page */
-  body:not(:has(:is(#screen-start, #screen-game).active)) header.title { margin-bottom: 16px; }
+  body:not([data-screen="start"], [data-screen="game"]) header.title { margin-bottom: 16px; }
   .sound-gear, .keepsakes-gear, body[data-weather] .weather-gear { display: none; }
   .settings-gear-badge:not(.is-empty) { display: block; }
   body.in-game .settings-gear-badge { display: none; }
