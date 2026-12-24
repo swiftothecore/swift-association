@@ -19220,6 +19220,13 @@
   [data-reduce-motion="on"] .stamp { transition: none; }
   [data-reduce-motion="on"] .stamp:hover,
   [data-reduce-motion="on"] .stamp:focus-visible { transform: rotate(var(--stamp-rot)); }
+  /* A size up where the page has the room beside Custom, in the same overlapping corner. A phone
+     held sideways has the width but not the height, so it is left out. */
+  @media (min-width: 700px) and (min-height: 561px), (min-width: 700px) and (pointer: fine) {
+    .stamp--focus { width: 56px; }
+    .stamp--ruthless { width: 54px; margin-left: -4px; }
+    .stamp--guest { width: 71px; margin-left: -5px; }
+  }
   /* The small dies start at 600px, not at the phone breakpoint: between the two the type tabs
      already reach the page's right edge, and full-size stamps sat on top of Custom. */
   @media (max-width: 600px) {
