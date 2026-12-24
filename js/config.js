@@ -461,10 +461,10 @@ export const DIFF_RANK = { relaxed: 0, easy: 1, medium: 2, hard: 3, ultra: 4, ly
    own, the way Album Focus already points the same machinery at a 12-song pool.
 
    A guest's SONGS AND WORDS ARE NOT HERE. They live in one file per guest under data/guests/,
-   fetched on demand by loadGuest (app.js) the first time the shelf needs their counts —
+   fetched on demand by loadGuest (app.js) the first time their pass is opened:
    songs.json is already ~1MB, and a player who never opens the shelf should never pay for it.
-   This list carries only what the shelf itself must draw before the file arrives: the name,
-   where to fetch it, and the ink. Colour and mood only — no album art, ever.
+   This list carries only what the shelf and the page behind it must draw before the file arrives:
+   the name, where to fetch it, the ink, the song count, and the records by name (in the file's order). Colour and mood only: no album art, ever.
 
    `ink` is the PASS's hardware and nothing else. The bead palette is a separate thing living
    in the catalogue file (`palette: {axis, colors}`, see guestPalette in app.js), because four
@@ -555,13 +555,15 @@ export const LINEUP_INKS = {
 // too SMALL to have many words below it, and the blend is the biggest one there is.
 export const BLEND_BUCKETS = { easy: 49, hard: [3, 9], ultra: [1, 3], rare: 5 };
 
-// Shelf counts avoid fetching every catalogue. tests/mobile-loading.test.mjs checks these.
+// The counts and the record names draw the shelf, and a guest's page while its songs are on the way,
+// without fetching a catalogue. tests/mobile-loading.test.mjs checks these.
 export const GUESTS = [
   {
     id: "olivia-rodrigo",
     name: "Olivia Rodrigo",
     file: "data/guests/olivia-rodrigo.json",
     songCount: 54,
+    records: ["SOUR", "GUTS", "you seem pretty sad for a girl so in love", "Soundtracks", "Singles"],
     // pass ink: band gradient (deep → accent), the strap, the name, and the three
     // record ticks. Violet, which is SOUR/GUTS as a mood and nothing more.
     ink: { deep: "#2f1c47", accent: "#7a55b0", strap: "#5b3c88", pen: "#4a2f6b",
@@ -574,31 +576,37 @@ export const GUESTS = [
     era: "guest-olivia-rodrigo",
     // The ADMIT ONE stamp in the detail panel prints in the pen by day and in this, the
     // accent lifted a little toward the paper, by night: the pen vanishes on the night desk.
-    stampNight: "#9475b8",
+    stampNight: "#b99ae0",
     // The mark cut into that stamp, drawn in a 20x20 box (see guestStampHTML).
-    mark: '<path class="gm-b" d="M10 9.1C7.6 4.6 3.4 2.8 2.2 4.6C1.2 6.4 3.6 9.6 9.6 10.2Z"/><path class="gm-b" d="M9.8 10.7C6.4 10.9 3.6 13.1 4.4 15.4C5.4 17.2 8.2 15 9.9 11.7Z"/><path class="gm-b" d="M10.3 9.3C12.3 5.4 16.6 3.6 17.9 5.3C18.8 7.1 16.4 9.9 10.6 10.5Z"/><path class="gm-b" d="M10.3 10.9C13.3 11.3 15.7 13.5 15 15.5C14.1 16.9 11.8 15.1 10.2 11.9Z"/><path class="gm-s" stroke-width="1.9" d="M10 7.8C10.2 10.1 10.1 12.6 10 14.4"/><path class="gm-s" stroke-width="1.4" d="M9.9 7.9C9.4 5.9 8.6 4.7 7.6 4.1M10.1 7.9C10.7 5.7 11.7 4.6 12.9 4.3"/>',
+    mark: '<path class="gm-b" stroke-width="1.5" d="M9.3 10C8.5 7 5.7 3.9 3.3 3.7C1.4 3.6 1.4 5.8 2 7.9C2.6 9.7 3.7 10.9 5.3 11.3C4 12.2 3.5 13.6 4.1 15.2C5 17.2 7.5 16.8 8.5 14.8C8.9 13.9 9.1 13 9.3 12"/><path class="gm-s" stroke-width="1.2" d="M5.3 11.3C6.7 11.6 8.2 11.3 9.3 10.8"/><path class="gm-b" stroke-width="1.5" d="M10.7 10C11.5 6.9 14.4 3.8 16.8 3.6C18.6 3.5 18.6 5.7 18 7.8C17.4 9.6 16.3 10.8 14.8 11.3C16 12.1 16.6 13.4 16 15.1C15.2 17 12.6 16.7 11.6 14.7C11.1 13.8 10.9 13 10.7 12"/><path class="gm-s" stroke-width="1.2" d="M14.8 11.3C13.3 11.6 11.8 11.3 10.7 10.8"/><path class="gm-s" stroke-width="1.7" d="M10 9.1V15.3"/><path class="gm-s" stroke-width="1.05" d="M9.8 8.1C9.5 5.9 8.7 4.4 7.4 3.6M10.2 8.1C10.5 5.8 11.4 4.3 12.8 3.5"/>',
+    // The middle of that mark's own ink in its box, line weight included. guestStampHTML centers the
+    // stamp on it, so measure it again if the mark is redrawn.
+    markMid: [10, 10],
   },
   {
     id: "wicked-soundtrack",
     name: "Wicked",
     file: "data/guests/wicked.json",
     songCount: 22,
+    records: ["Wicked", "Wicked: For Good"],
     // Two shades each of emerald and rose keep the pass rooted in Elphaba and Glinda.
     ink: { deep: "#234b3f", accent: "#c5799b", strap: "#527a50", pen: "#315746",
            ticks: ["#4f8b63", "#c5799b", "#315746", "#a85e82"] },
     // Elphaba is the ink and Glinda the highlighter; the beads already split by singer.
     era: "guest-wicked-soundtrack",
     // The ADMIT ONE stamp in the detail panel prints in the pen by day and in this, the
-    // accent lifted a little toward the paper, by night: the pen vanishes on the night desk.
-    stampNight: "#ce91a8",
+    // pen lifted to a lit green, by night: the accent is Glinda's rose, and the hat is Elphaba's.
+    stampNight: "#8cc49c",
     // The mark cut into that stamp, drawn in a 20x20 box (see guestStampHTML).
     mark: '<path class="gm-b" d="M5.6 15.2C7.4 11.4 8.6 7.6 10.6 4.2C11.4 2.8 12.6 2 14.3 2.7C12.8 3.4 12.4 4.7 12.6 6.4C13 9.4 13.8 12.4 14.8 15Z"/><path class="gm-b" d="M1.8 15.9C5.6 14.4 14.2 14.1 18.4 15.6C17.6 17.5 4.6 17.9 1.8 15.9Z"/><path class="gm-s" d="M6.7 13.1C9 12.5 11.7 12.5 14.1 12.9"/>',
+    markMid: [10.1, 9.85],
   },
   {
     id: "hannah-montana",
     name: "Hannah Montana",
     file: "data/guests/hannah-montana.json",
     songCount: 46,
+    records: ["Hannah Montana", "Hannah Montana 2", "Hannah Montana 3", "Hannah Montana: The Movie", "Hannah Montana Forever"],
     // The show's violet wordmark and warm yellow star translated into the pass hardware.
     ink: { deep: "#56346f", accent: "#e2b63d", strap: "#76528e", pen: "#5a3971",
            ticks: ["#8a63a2", "#e2b63d", "#c78b35", "#6a4c88"] },
@@ -608,13 +616,15 @@ export const GUESTS = [
     // accent lifted a little toward the paper, by night: the pen vanishes on the night desk.
     stampNight: "#e5c15f",
     // The mark cut into that stamp, drawn in a 20x20 box (see guestStampHTML).
-    mark: '<path class="gm-b" d="M10.3 1.7L12.4 7.3L18.5 7.7L13.7 11.4L15.5 17.6L10.1 14L4.7 17.4L6.6 11.3L1.7 7.9L7.8 7.2Z"/><path class="gm-s" stroke-width="1.4" d="M17.3 11.9V14.8M15.8 13.4H18.7"/>',
+    mark: '<path class="gm-b" d="M10.3 1.7L12.4 7.3L18.5 7.7L13.7 11.4L15.5 17.6L10.1 14L4.7 17.4L6.6 11.3L1.7 7.9L7.8 7.2Z"/>',
+    markMid: [10.1, 9.65],
   },
   {
     id: "billie-eilish",
     name: "Billie Eilish",
     file: "data/guests/billie-eilish.json",
     songCount: 62,
+    records: ["dont smile at me", "WHEN WE ALL FALL ASLEEP, WHERE DO WE GO?", "Happier Than Ever", "Guitar Songs", "HIT ME HARD AND SOFT", "Soundtracks", "Collaborations", "Singles"],
     // Near-black, acid green, and cold grey-green: a nocturnal palette translated into pass ink.
     ink: { deep: "#101512", accent: "#b6d62b", strap: "#26332b", pen: "#17211c",
            ticks: ["#b6d62b", "#6f8d37", "#26332b", "#899788"] },
@@ -626,12 +636,14 @@ export const GUESTS = [
     stampNight: "#c3da51",
     // The mark cut into that stamp, drawn in a 20x20 box (see guestStampHTML).
     mark: '<path class="gm-s" stroke-width="1.3" d="M10.2 .4C10.1 2.4 10.3 4 10.1 5.9"/><path class="gm-s" stroke-width="1.5" d="M7.6 9.6C5.6 8 4.4 7.6 2.6 8.7M7.3 11C5 10.4 3.4 10.9 2 12.1M7.4 12.6C5.4 13.1 4 14.1 3.2 15.9M8 14.2C6.8 15.4 6.2 16.6 6 18.4M12.4 9.7C14.2 7.7 15.8 7.4 17.6 8.3M12.7 11.1C15 10.6 16.8 11.3 18 12.5M12.6 12.8C14.6 13.4 15.8 14.7 16.4 16.3M12 14.4C13 15.6 13.8 16.9 13.9 18.6"/><ellipse class="gm-b" cx="10" cy="11.7" rx="2.9" ry="3.6"/><circle class="gm-d" cx="10.1" cy="7.3" r="1.7"/>',
+    markMid: [10, 9.55],
   },
   {
     id: "ariana-grande",
     name: "Ariana Grande",
     file: "data/guests/ariana-grande.json",
     songCount: 159,
+    records: ["Yours Truly", "My Everything", "Dangerous Woman", "Sweetener", "thank u, next", "Positions", "eternal sunshine", "petal", "Christmas Songs", "Soundtracks", "Collaborations", "Singles"],
     // Cocoa, rose and champagne translate the catalogue's warm neutrals and pinks
     // into pass hardware while the full nine-record palette stays in the data file.
     // The ticks are four rungs off that palette — blush, mauve, caramel, near-black.
@@ -643,12 +655,14 @@ export const GUESTS = [
     stampNight: "#dbb1bb",
     // The mark cut into that stamp, drawn in a 20x20 box (see guestStampHTML).
     mark: '<path class="gm-s" d="M9.3 11.3C8.1 13.6 6.9 15.7 5.3 17.6M11 11.4C12 13.7 12.9 15.7 14.7 17.7"/><path class="gm-b" d="M10 9.4C7.4 6.6 3.8 4.6 2.4 6.2C1.4 7.8 1.8 11.4 2.8 12.6C4.4 13.6 7.6 11.6 10 10.4Z"/><path class="gm-b" d="M10.2 9.3C12.4 6.8 16 5.3 17.6 6.7C18.4 8.3 18.2 11.6 17 12.8C15.4 13.6 12.4 11.8 10.2 10.6Z"/><ellipse class="gm-b" cx="10.1" cy="9.9" rx="1.7" ry="2.1"/>',
+    markMid: [9.95, 11.65],
   },
   {
     id: "harry-styles",
     name: "Harry Styles",
     file: "data/guests/harry-styles.json",
     songCount: 47,
+    records: ["Harry Styles", "Fine Line", "Harry's House", "Kiss All the Time. Disco, Occasionally"],
     // The band runs dusk to sand, which is the sky on the fourth record's sleeve. Four
     // albums means the ticks can simply BE the palette, one rung per record, which no
     // other guest on the shelf is small enough to do.
@@ -661,12 +675,14 @@ export const GUESTS = [
     stampNight: "#e0cba8",
     // The mark cut into that stamp, drawn in a 20x20 box (see guestStampHTML).
     mark: '<path class="gm-s" d="M6.6 10.6C7.6 7 9.6 4.4 12.6 2.9M13.4 11.7C13 8 12.8 5.4 12.6 2.9"/><path class="gm-b" d="M12.6 2.9C14.8 1.4 17.6 1.8 18.5 3.6C16.4 4.7 14.2 4.3 12.6 2.9Z"/><circle class="gm-b" cx="6.3" cy="14.2" r="3.6"/><circle class="gm-b" cx="13.7" cy="15" r="3.2"/><path class="gm-s" stroke-width="1.2" d="M4.6 12.9C5 12.1 5.6 11.7 6.3 11.6M12.3 13.6C12.7 12.9 13.2 12.6 13.8 12.5"/>',
+    markMid: [10.6, 10.1],
   },
   {
     id: "sabrina-carpenter",
     name: "Sabrina Carpenter",
     file: "data/guests/sabrina-carpenter.json",
     songCount: 113,
+    records: ["Eyes Wide Open", "EVOLution", "Singular: Act I", "Singular: Act II", "emails i can’t send fwd:", "fruitcake", "Short n’ Sweet", "Man’s Best Friend", "Soundtracks", "Collaborations", "Singles"],
     // Espresso brown, cream and a lipstick accent give the pass its own hardware, and the
     // espresso now answers Man's Best Friend directly. The ticks take the four corners of
     // the nine-record palette: cobalt, burnt orange, pale sky, dark brown.
@@ -679,12 +695,14 @@ export const GUESTS = [
     stampNight: "#c48f7f",
     // The mark cut into that stamp, drawn in a 20x20 box (see guestStampHTML).
     mark: '<g transform="translate(10 10.6) rotate(-6) scale(.98)"><path class="gm-b" stroke-width="1.55" d="M-9 .2C-6.4 -1.4 -4.6 -4.2 -2.4 -4.4C-1.2 -4.5 -.5 -3.6 0 -3C.5 -3.6 1.2 -4.5 2.4 -4.4C4.6 -4.2 6.4 -1.4 9 .2C6 .6 3 .2 0 .5C-3 .2 -6 .6 -9 .2ZM-9 .6C-6 1 -3 .9 0 1.1C3 .9 6 1 9 .6C7 3.6 4.4 5.2 0 5.3C-4.4 5.2 -7 3.6 -9 .6Z"/></g>',
+    markMid: [10.05, 10.95],
   },
   {
     id: "beyonce",
     name: "Beyoncé",
     file: "data/guests/beyonce.json",
     songCount: 221,
+    records: ["Dangerously in Love", "B'Day", "I Am... Sasha Fierce", "4", "Beyoncé", "Lemonade", "EVERYTHING IS LOVE", "The Lion King: The Gift", "RENAISSANCE", "COWBOY CARTER", "Soundtracks", "Collaborations", "Singles"],
     // Honey off the hive, which is where her stamp's ink came from. The ticks are four rungs
     // of the bead palette, each measured off a sleeve: the pink of the self-titled type, the
     // RENAISSANCE chrome, The Gift's amber and the COWBOY CARTER sash.
@@ -698,12 +716,14 @@ export const GUESTS = [
     // The mark cut into that stamp, drawn in a 20x20 box (see guestStampHTML): a Lemonade
     // lemon, since the hive is already her birthday's.
     mark: '<path class="gm-b" d="M1.6 10.9C2.6 10.6 3.2 9.6 3.6 8.6C5 5.8 7.6 4.6 10.4 4.6C13.6 4.6 16.4 6.4 17.2 9C17.5 9.6 18.2 9.9 18.8 10C18.2 10.2 17.6 10.6 17.3 11.4C16.4 14.2 13.6 16.2 10 16.2C6.8 16.2 4.2 14.6 3.4 12.4C3 11.6 2.4 11.1 1.6 10.9Z"/><path class="gm-b" d="M10.6 4.7C11.4 2.6 13.4 1.4 15.8 1.6C15 3.6 13 4.8 10.6 4.7Z"/><path class="gm-s" stroke-width="1.3" d="M5.6 9C6.8 7.4 8.6 6.6 10.6 6.6"/>',
+    markMid: [10.2, 8.9],
   },
   {
     id: "miley-cyrus",
     name: "Miley Cyrus",
     file: "data/guests/miley-cyrus.json",
     songCount: 165,
+    records: ["Meet Miley Cyrus", "Breakout", "The Time of Our Lives", "Can't Be Tamed", "Bangerz", "Miley Cyrus & Her Dead Petz", "Younger Now", "SHE IS COMING", "Plastic Hearts", "Endless Summer Vacation", "Something Beautiful", "Bass Persuades", "Soundtracks", "Collaborations", "Singles"],
     // Denim, which is where her stamp's ink came from. The ticks are four rungs of the bead
     // palette, each taken off a sleeve: the Endless Summer Vacation sky, the Plastic Hearts
     // pink, the Younger Now lime and the Bangerz violet.
@@ -717,7 +737,8 @@ export const GUESTS = [
     stampNight: "#a4bedb",
     // The mark cut into that stamp, drawn in a 20x20 box (see guestStampHTML): a flower, for
     // Flowers, since the wrecking ball is her sticker's.
-    mark: '<path class="gm-s" d="M10 8.6C9.6 12.4 10.5 15.6 9.8 19.2"/><path class="gm-b" d="M9.9 15.4C7.8 13.3 5.2 13.4 4 14.7C5.6 16.1 8 16.3 9.9 15.4Z"/><path class="gm-b" d="M10.1 13.1C11.8 11.4 14.4 11.2 15.6 12.3C14.2 13.9 12 14.1 10.1 13.1Z"/><path class="gm-b" d="M9.2 5.5C7 1.7 13 1.7 10.8 5.5M10.8 5.6C13.5 2.7 15.1 7.9 11.2 7M11.2 7C15.4 8.9 10.4 12.5 10 7.9M10 7.9C9.4 11.9 5 8.5 8.8 7M8.8 7C4.5 7.9 6.3 2.3 9.2 5.5"/><circle class="gm-b" cx="10" cy="6.6" r="1.25"/>',
+    mark: '<path class="gm-s" stroke-width="1.6" d="M9.8 12.1C9.6 14.9 10.1 17.3 9.7 19.8"/><path class="gm-b" stroke-width="1.4" d="M9.7 18.9C8.1 16.1 4.9 15.5 2.9 17.1C4.6 19.6 7.4 20.1 9.7 18.9Z"/><path class="gm-b" stroke-width="1.4" d="M9.9 17.1C11.4 14.5 14.6 13.9 16.7 15.3C15.1 17.8 12.4 18.6 9.9 17.1Z"/><path class="gm-b" stroke-width="1.5" d="M7.8 5.1A2.2 2.2 0 1 1 11.8 5.1A2.2 2.2 0 1 1 13 8.9A2.2 2.2 0 1 1 9.8 11.3A2.2 2.2 0 1 1 6.6 8.9A2.2 2.2 0 1 1 7.8 5.1"/><circle class="gm-b" stroke-width="1.2" cx="9.8" cy="7.8" r="1.3"/>',
+    markMid: [9.8, 10.95],
   },
 ];
 // Names announced on the shelf before their catalogue data is ready. These deliberately have no
@@ -726,7 +747,7 @@ export const GUESTS_COMING_SOON = [
   // Each carries its ADMIT ONE stamp (js/gueststamp.js) ready made: the mark, and the stamp's
   // two inks, picked off scripts/guests/guest-go-buttons.html. A playable guest's stamp prints in
   // its pass's pen, so when the catalogue lands, design the pass around stampPen (it becomes
-  // ink.pen) and move mark and stampNight across to the GUESTS entry. These are deliberately
+  // ink.pen) and move mark, markMid, and stampNight across to the GUESTS entry. These are deliberately
   // not an `ink` object: that is the pass's whole hardware, and it is not designed yet.
 ];
 // Everybody the lineup deals from: every playable guest, plus home. It lives here rather than

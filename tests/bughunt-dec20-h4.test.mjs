@@ -65,7 +65,8 @@ test('a run that scored nothing is a run played, on the album and the guest pane
   renderAlbumDetail('Midnights');
   assert.match(body.innerHTML, /Ultra · not played yet/);
   await renderGuestDetail('beyonce');
-  assert.match(body.innerHTML, /Hard · best 0\/13/);
+  assert.match(body.innerHTML, /class="best-num">0<span class="best-unit"> \/ 13</);
+  assert.match(body.innerHTML, /best on Hard/);
 });
 
 test('the keepsake buttons hand a keyboard its focus back', async () => {

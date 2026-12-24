@@ -74,6 +74,7 @@ function popOn(bonusEnded) {
   let pop = null;
   const ctx = vm.createContext({
     screens: screensOn("bonusplay"), bonusEnded, routing: false, goingHome: false, leavingForRun: false, PANEL_ROUTES: {}, routeOpeners: {},
+    history: { state: null }, BOARD_PAGES: {}, activeScreenName: () => "bonusplay", setTimeout() {},
     window: { addEventListener: (_, fn) => { pop = fn; } }, currentRouteSlug: () => null,
     clearRoute: () => calls.push("clearRoute"), leaveBonusGame: (to, o) => calls.push(`leave:${to}:${o.flip}`),
     backToScreen: (to) => calls.push("back:" + to),

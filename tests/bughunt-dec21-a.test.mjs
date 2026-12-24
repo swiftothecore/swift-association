@@ -74,6 +74,7 @@ function pressForward(slug, state) {
     PANEL_ROUTES: { challenges: 'challenges', 'how-to-play': 'howto' }, routeOwned: false, routing: false, bonusEnded: true, goingHome: false, leavingForRun: false,
     routeOpeners: { challenges: () => opened.push('challenges'), 'how-to-play': () => opened.push('how-to-play') },
     currentRouteSlug: () => slug, notebookStillShut: lift(APP, 'notebookStillShut', desk).notebookStillShut,
+    BOARD_PAGES: {}, activeScreenName: () => 'start', setTimeout() {},
     clearRoute() {}, closeFullSong() {}, closeCustomModal() {}, closeKeepsakes() {}, closeSettings() {}, backToScreen() {},
     settings: { firstRunDone: true }, closeFirstRun: () => opened.push('card closed'),
   });

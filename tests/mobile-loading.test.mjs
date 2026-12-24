@@ -25,14 +25,15 @@ function harness() {
     match: async (req) => { for (const data of stores.values()) if (data.has(key(req))) return data.get(key(req)).clone(); },
   };
   let network = async () => new Response("fresh");
-  const context = vm.createContext({ caches, URL, Response,
+  let later = (fn, ms, ...rest) => setTimeout(fn, ms, ...rest).unref();
+  const context = vm.createContext({ caches, URL, Response, setTimeout: (fn, ms, ...rest) => later(fn, ms, ...rest),
     Request: class extends Request { constructor(input, options) { super(key(input), options); } },
     location: new URL(origin), fetch: (...args) => network(...args),
     self: { location: new URL(origin + "sw.js"), registration: { scope: origin }, addEventListener: (name, cb) => { events[name] = cb; },
       skipWaiting: async () => {}, clients: { claim: async () => {} } },
   });
   vm.runInContext(source, context);
-  return { caches, context, network: (fn) => { network = fn; },
+  return { caches, context, network: (fn) => { network = fn; }, later: (fn) => { later = fn; },
     async dispatch(name, detail = {}) {
       let response;
       const pending = [];
@@ -48,6 +49,7 @@ test("shelf metadata matches each guest without downloading catalogues", () => {
   for (const guest of GUESTS) {
     const data = JSON.parse(readFileSync(new URL(`../${guest.file}`, import.meta.url), "utf8"));
     assert.equal(guest.songCount, data.albums.reduce((sum, album) => sum + album.songs.length, 0), guest.id);
+    assert.deepEqual(guest.records, data.albums.map((album) => album.album), guest.id);
   }
   const shelf = app.slice(app.indexOf("function renderGuestShelfPage("), app.indexOf("function guestPassMarkup("));
   assert.doesNotMatch(shelf, /loadGuest\(/);
@@ -90,6 +92,33 @@ test("a failed guest refresh never overwrites the saved catalogue", async () => 
   const result = await h.dispatch("fetch", { request });
   assert.equal(result.status, 200);
   assert.equal(await result.text(), "fresh");
+});
+
+test("a stalled line opens the saved guest, and the download still replaces it", async () => {
+  const h = harness();
+  const request = new Request(`${origin}data/guests/olivia-rodrigo.json`);
+  await h.dispatch("fetch", { request });
+  let land, waited;
+  h.network(() => new Promise((r) => { land = r; }));
+  h.later((fn, ms, ...rest) => { waited = ms; fn(...rest); });
+  const opened = h.dispatch("fetch", { request });
+  await new Promise((r) => setTimeout(r, 5));
+  land(new Response("newer"));
+  assert.equal(await (await opened).text(), "fresh");
+  assert.ok(waited < 15000, "the copy opens before the page gives up on the line");
+  assert.equal(await (await (await h.caches.open("stta-guests")).match(request)).text(), "newer");
+});
+
+test("a line that dies part way through a file opens the saved guest too", async () => {
+  const h = harness();
+  const request = new Request(`${origin}data/guests/olivia-rodrigo.json`);
+  await h.dispatch("fetch", { request });
+  h.network(async () => new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode("half")); } })));
+  h.later((fn, ms, ...rest) => setTimeout(fn, 20, ...rest));
+  // the copy of the half file that never finishes is what the worker is still waiting on, so do not wait for it
+  const opened = await Promise.race([h.dispatch("fetch", { request }), new Promise((r) => setTimeout(r, 300, null))]);
+  assert.ok(opened, "answered with the copy");
+  assert.equal(await opened.text(), "fresh");
 });
 
 test("optional shelf fetch failures do not prevent installing the core corpus", async () => {

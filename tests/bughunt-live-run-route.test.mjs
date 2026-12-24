@@ -16,7 +16,7 @@ test('restored panel history cannot leave a panel URL on a live run', () => {
       window: { addEventListener: (_, fn) => { popstate = fn; } },
       clearRoute: () => { slug = null; }, currentRouteSlug: () => slug,
       routeOpeners: { stats: () => { opened++; } }, PANEL_ROUTES: { stats: 'stats' },
-      backToScreen: () => { opened++; }, routing: false, leavingForRun: false, bonusEnded: false,
+      backToScreen: () => { opened++; }, setTimeout() {}, routing: false, leavingForRun: false, bonusEnded: false,
     });
     vm.runInContext(source.slice(start, end), h);
     popstate();

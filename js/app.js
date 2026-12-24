@@ -1476,8 +1476,8 @@ function showScreen(name, options = {}) {
   const deferFocus = !!options.deferFocus;
   const deferPresentation = !!options.deferPresentation;
   const startArriving = name === "start" && !screens.start.classList.contains("active");
-  // The two pages with a masthead line of their own, for the turn onto them and the turn off.
-  const ownLine = (n) => n === "ruthless" || n === "challenges";
+  // The pages with a masthead line of their own, for the turn onto them and the turn off.
+  const ownLine = (n) => ["ruthless", "challenges", "guests", "guestdetail", "albumdetail"].includes(n);
   const hadOwnLine = Object.keys(screens).some((n) => ownLine(n) && screens[n].classList.contains("active"));
   if (name !== "results" && screens.results.classList.contains("active")) resultsEra = document.body.getAttribute("data-era");
   if (name !== "start") dropCoverAdmire();   // the shut book is the front page's, see openCoverAdmire
@@ -1923,10 +1923,33 @@ function flipDisabled(name, current) {
   if (skipNextFlip) { skipNextFlip = false; return true; }
   return !current || current === screens[name] || !pageTurnAnimated();
 }
+/* A page laid down with no turn is live the instant it lands, under a finger that may still be
+   finishing a double tap. The second tap pressed whatever stood there now: a difficulty, the stamp
+   that starts a run, or the next page's own way back. A turn holds the page it brings in inert, so a
+   page without one takes no pointer for as long as a second tap can follow the first. Not `inert`,
+   which would take the keyboard's focus off it as well. */
+const SECOND_TAP_MS = 350;
+let settlingPage = null, settlingTimer = 0;
+function layPageDown(name, current, onDone) {
+  showScreen(name);
+  if (current && current !== screens[name]) {
+    settlingPage?.classList.remove("is-settling");
+    settlingPage = screens[name];
+    settlingPage.classList.add("is-settling");
+    letPageSettle();
+  }
+  if (onDone) onDone();
+}
+function letPageSettle() {
+  clearTimeout(settlingTimer);
+  settlingTimer = setTimeout(() => { settlingPage?.classList.remove("is-settling"); settlingPage = null; }, SECOND_TAP_MS);
+}
+// A press that began in that time ends in it too, however long the finger rests on the glass.
+window.addEventListener("pointerdown", () => { if (settlingPage) letPageSettle(); }, true);
 // FORWARD: the leaving page turns away to reveal the destination beneath it.
 function flipAwayToScreen(name, onDone) {
   const current = Object.values(screens).find((s) => s.classList.contains("active"));
-  if (flipDisabled(name, current)) { showScreen(name); if (onDone) onDone(); return; }
+  if (flipDisabled(name, current)) { layPageDown(name, current, onDone); return; }
   const dest = screens[name];
   const turn = beginPageTurn(current);
   turn.holdInert(dest);
@@ -1945,7 +1968,7 @@ function flipInToScreen(name, onDone) {
   const current = Object.values(screens).find((s) => s.classList.contains("active"));
   // Back from a panel, which wore the gold desk: the finished run gets its own wash back.
   if (name === "results" && resultsEra) applyEra(resultsEra);
-  if (flipDisabled(name, current)) { showScreen(name); if (onDone) onDone(); return; }
+  if (flipDisabled(name, current)) { layPageDown(name, current, onDone); return; }
   const dest = screens[name];
   const turn = beginPageTurn(current);
   turn.holdInert(dest);
@@ -2042,6 +2065,7 @@ function backToScreen(prev, onDone) {
   const slug = ROUTE_SLUGS[prev] || routeUnder[prev];
   if (!routing && slug && currentRouteSlug()) {
     pushRoute(slug);
+    if (history.state?.over) keepStep(prev);
     // A reopened Daily is known by its entry alone, so the entry says which day again.
     if (prev === "results" && archivedDailyDate && history.state?.over) {
       try { history.replaceState({ ...history.state, daily: archivedDailyDate }, ""); } catch (e) {}
@@ -2080,7 +2104,8 @@ function backToScreen(prev, onDone) {
    Songbook, the graph's door into Records, and a punched day into its Daily. Each is a look at one
    thing and back, on a phone the way back is a swipe, and it dropped the player on the front page
    with the place lost. Their entry carries `over`, the page beneath it, and their own ← back goes
-   through the history too. */
+   through the history too. So do the pages behind the Guest shelf's passes and Album Focus's
+   snapshots, for the same reason (BOARD_PAGES). */
 const routeOpeners = {
   records: () => openRecords(history.state?.over === "stats" ? "stats" : "start"),   // forward to it, or a reload on it
   charms: () => openAchievements("start"),
@@ -2092,9 +2117,9 @@ const routeOpeners = {
   mastery: () => openMastery("start"),
   challenges: () => openChallenges("start"),
   bonus: () => openBonus("start"),
-  guests: () => openGuestShelf("start"),
+  guests: () => openGuestRoute() || openGuestShelf("start"),
   songbook: () => openSongbook(history.state?.over === "stats" ? "stats" : "start"),
-  "album-focus": () => openAlbumFocus("start"),
+  "album-focus": () => openAlbumRoute() || openAlbumFocus("start"),
   ruthless: () => openRuthless("start"),
   "how-to-play": () => openHowTo("start"),
   glossary: () => openGlossary("start"),
@@ -2150,10 +2175,38 @@ function overStats(slug, daily) {
 }
 // The way back off a page opened that way goes through the history, so the browser's back button
 // and the page's own leave the same trail. True when it has: popstate turns the page a tick later.
+let steppingBack = false;   // a step asked for and not yet taken: a second quick press would take another
 function steppedBackOver(prev) {
+  if (steppingBack) return true;
   if (routing || !prev || history.state?.over !== prev || !currentRouteSlug()) return false;
+  steppingBack = true;
+  setTimeout(() => { steppingBack = false; }, 1000);   // popstate clears it long before, unless the browser never sends one
   history.back();
   return true;
+}
+/* An artist's page, an album's, and the ink tray have no address of their own, but each is a step in
+   from its board and earns a step of history over it: the board's address again, with `page` in the
+   entry naming the one that is open. Browser back is the board where it was left, and forward or a
+   reload opens the page again with the difficulty picked on it (openGuestRoute, openAlbumRoute). */
+const INK_TRAY = "ink-tray";
+const BOARD_PAGES = {
+  guestdetail: { slug: "guests", entry: () => ({ page: guestSelected, diff: guestSelectedDiff, top: guestShelfScrollY }) },
+  albumdetail: { slug: "album-focus", entry: () => ({ page: afSelectedAlbum, diff: afSelectedDiff, top: albumFocusScrollY }) },
+  inktray: { slug: "album-focus", entry: () => ({ page: INK_TRAY, top: inkTrayScrollY }) },
+};
+function stepIn(name) {
+  const { slug, entry } = BOARD_PAGES[name];
+  if (currentRouteSlug() !== slug || history.state?.over === slug) return;
+  // The way back puts the board where it was itself, and by the pass where a phone has been turned since.
+  // The browser's own restoring comes after popstate and would undo that, so it is off until the board is back.
+  try { history.scrollRestoration = "manual"; } catch (e) {}
+  pushRoute(slug, { over: slug, ...entry() });
+}
+// And its entry is kept up with it: the difficulty just picked, or the page back from one opened over it.
+function keepStep(name) {
+  const step = BOARD_PAGES[name];
+  if (!step || currentRouteSlug() !== step.slug || history.state?.over !== step.slug) return;
+  try { history.replaceState({ ...history.state, ...step.entry() }, ""); } catch (e) {}
 }
 // Drop the panel URL without touching the history stack. Used when a run starts: a game is
 // not a place, and leaving /challenges in the bar under a live board would mean back closes
@@ -2161,7 +2214,7 @@ function steppedBackOver(prev) {
 // back: pushed on top of it, every run started from a panel left one more back press that did nothing.
 function clearRoute() {
   if (routing || !currentRouteSlug()) return;
-  // Off a page that opened over Stats, the Stats beneath is spent as well, or browser back from
+  // Off a page that opened over another, the one beneath is spent as well, or browser back from
   // the front page after the run opened it again. popstate comes back here for that entry.
   if (history.state?.over) { leavingForRun = true; history.back(); return; }
   try { history.replaceState({ spent: true }, "", "/" + location.search + location.hash); } catch (e) {}
@@ -2185,6 +2238,8 @@ function routeTo(slug, from) {
 // Browser back/forward. Reads the bar and makes the screen agree with it, using the same page
 // turns as the buttons so a swipe-back looks like a tap on ← back.
 window.addEventListener("popstate", () => {
+  steppingBack = false;
+  setTimeout(() => { if (!history.state?.page) history.scrollRestoration = "auto"; }, 400);   // see stepIn
   if (leavingForRun) { leavingForRun = false; clearRoute(); return; }
   // A live run owns the screen. Its URL was already cleared, so this is someone reaching back
   // past the run; let the browser do whatever it was going to do and leave the board alone.
@@ -2192,6 +2247,15 @@ window.addEventListener("popstate", () => {
   if (screens.game.classList.contains("active") || (onShelfRun && !bonusEnded)) { clearRoute(); return; }
   const slug = currentRouteSlug();
   if (goingHome && slug) { history.back(); return; }   // on through a page left underneath
+  // The board beneath was spent on a game since, or another panel has taken its entry, and forward had
+  // come back to the page over it. The way back still goes to the board, which takes the entry again.
+  const step = goingHome ? null : BOARD_PAGES[activeScreenName()];
+  if (step && (history.state?.spent || (slug && slug !== step.slug))) {
+    closeFullSong(); closeCustomModal(); closeKeepsakes(); closeSettings();
+    pushRoute(step.slug);
+    routeOpeners[step.slug]();
+    return;
+  }
   goingHome = false;
   // A panel entry that carries its own name is one this tab made, with its front page beneath it
   // (openBootRoute reads it the same way). A reload forgets that, so the forward button after one
@@ -2216,7 +2280,7 @@ window.addEventListener("popstate", () => {
       else if (slug === "stats" && screens.records.classList.contains("active") && recordsBackTarget === "stats") closeRecords();
       else if (slug === "stats" && !daily && screens.results.classList.contains("active") && archivedDailyDate) closeArchivedDaily();
       else if (daily && loadDailyResult(daily)) openDailyOffStats(daily);   // and forward onto a reopened Daily
-      else if (!screens[PANEL_ROUTES[slug]].classList.contains("active")) routeOpeners[slug]();
+      else if (history.state?.page || !screens[PANEL_ROUTES[slug]].classList.contains("active")) routeOpeners[slug]();
     } else if (!screens.start.classList.contains("active")) {
       backToScreen("start");
     }
@@ -15113,12 +15177,10 @@ function redrawForKeyboard(e, root, draw, fallback = "") {
   const was = e.detail === 0 && document.activeElement === e.currentTarget ? e.currentTarget : null;
   const name = was && ["data-tape", "data-pin", "data-diff", "data-ink-pick"].find((n) => was.hasAttribute(n));
   const sel = name ? `[${name}="${CSS.escape(was.getAttribute(name))}"]` : "";
-  const drawn = draw();
+  draw();
   if (!was) return;
-  const back = () => ((sel && root.querySelector(sel)) || (fallback && root.querySelector(fallback)) || null)
+  ((sel && root.querySelector(sel)) || (fallback && root.querySelector(fallback)) || null)
     ?.focus({ preventScroll: true });
-  if (drawn && drawn.then) drawn.then(back);   // a guest's panel is drawn when its file answers
-  else back();
 }
 
 const CHALLENGE_PIN_LIMIT = 3;
@@ -16891,12 +16953,33 @@ function selectAlbum(album) {
   if (!STUDIO_ALBUMS.includes(album)) return;
   afSelectedAlbum = album;
   albumFocusScrollY = window.scrollY;
+  stepIn("albumdetail");
   renderAlbumDetail(album);
   flipAwayToScreen("albumdetail");
   placeWindowAfterTurn(0);
 }
 
+// As openGuestRoute, for the board's two kinds of page.
+function openAlbumRoute() {
+  const { page, diff, top } = history.state || {};
+  const onBoard = screens.albumfocus.classList.contains("active");
+  if (page === INK_TRAY) {
+    openInkTray();
+    if (!onBoard) inkTrayScrollY = top || 0;
+    keepStep("inktray");
+  } else if (STUDIO_ALBUMS.includes(page)) {
+    if (ALBUM_FOCUS_DIFFS.includes(diff)) afSelectedDiff = diff;
+    selectAlbum(page);
+    if (!onBoard) albumFocusScrollY = top || 0;
+    keepStep("albumdetail");
+  } else if (screens.albumdetail.classList.contains("active")) closeAlbumDetail();
+  else if (screens.inktray.classList.contains("active")) closeInkTray();
+  else return false;
+  return true;
+}
+
 function closeAlbumDetail() {
+  if (steppedBackOver("album-focus")) return;   // popstate comes back here to turn the page
   renderAlbumFocusPage();
   flipInToScreen("albumfocus");
   placeWindowAfterTurn(albumFocusScrollY);
@@ -17057,11 +17140,13 @@ let inkTrayScrollY = 0;   // the board's scroll position, restored on the way ba
 
 function openInkTray() {
   inkTrayScrollY = window.scrollY;
+  stepIn("inktray");
   renderInkTrayPage();
   flipAwayToScreen("inktray");
   placeWindowAfterTurn(0);
 }
 function closeInkTray() {
+  if (steppedBackOver("album-focus")) return;   // popstate comes back here to turn the page
   renderAlbumFocusPage();   // the pot on the board is a readout, so it has to be redrawn
   flipInToScreen("albumfocus");
   placeWindowAfterTurn(inkTrayScrollY);
@@ -17229,7 +17314,7 @@ function renderAlbumDetail(album) {
       `<div class="chall-goal">Score ${ALBUM_FOCUS_TARGET}/${TOTAL_ROUNDS}. A perfect 13/13 completes it in style.</div>` +
     `</div>` +
     `<div class="chall-sec chall-sec--pick">` +
-      `<div class="chall-eyebrow">Written at</div>` +
+      `<div class="chall-eyebrow">Difficulty</div>` +
       `<div class="mode-tabs mode-tabs--shelf af-diffs">${tabs}</div>` +
     `</div>` +
     `<div class="chall-act">` +
@@ -17241,6 +17326,7 @@ function renderAlbumDetail(album) {
   el.querySelectorAll(".af-diffs [data-diff]").forEach((b) =>
     b.addEventListener("click", (e) => {
       afSelectedDiff = b.dataset.diff;
+      updateTagline();
       redrawForKeyboard(e, el, () => renderAlbumDetail(album));
     }));
   const pb = el.querySelector("[data-play]");
@@ -17250,19 +17336,32 @@ function renderAlbumDetail(album) {
 /* ---------- Guest shelf ----------
    The destination the corner guest stamp franks you through to: other artists' catalogues,
    hung on a rail as backstage passes. GUESTS carries playable catalogues, while
-   GUESTS_COMING_SOON carries name-only disabled passes (plus the mark their ADMIT ONE stamp will wear). Every number on a playable pass (songs,
-   records, prompt words) comes from the guest's own file, fetched the first time the shelf is
-   opened and cached for the session. Nothing about a playable guest is hardcoded here, so
-   growing data/guests/olivia-rodrigo.json changes the pass without touching this file.
+   GUESTS_COMING_SOON carries name-only disabled passes (plus the mark their ADMIT ONE stamp will wear). What a pass prints comes
+   from its GUESTS entry, so the shelf fetches no catalogue. The page behind it is drawn from the same
+   entry at once (guestOutline), then from the guest's own file, fetched the first time that pass is
+   opened and kept for the session.
 
    Slots beyond both lists are drawn as bare rings. */
-// The hardware, shared by every hanger: the split ring the strap loops through (drawn as
-// three ellipses — the metal itself, plus a darker edge either side of it) and the notebook
-// star printed on the pass band.
-const GUEST_RING_SHAPES =
-  `<ellipse class="ring" cx="48" cy="19" rx="12" ry="13.5"/>` +
-  `<ellipse class="ring-edge" cx="48" cy="19" rx="14.7" ry="16.2"/>` +
-  `<ellipse class="ring-edge" cx="48" cy="19" rx="9.3" ry="10.8"/>`;
+// The hardware, shared by every hanger: the split ring the strap loops through, and the notebook
+// star printed on the pass band. The ring is threaded on the rail, so it is drawn in two pieces. The
+// one behind the bar is the right-hand side. The one in front is everything else: the crescent standing above the bar, the left
+// side, and the bottom as far as the strap's fold, which covers the join. "RAIL" is the bar's top edge,
+// in the drawing's own units, and is where the front piece is cut on the right.
+const guestRingPiece = (front) => {
+  const TOP = 6.2, MID = 19.7, RAIL = 9.29, JOIN = front ? 50 : 49, n = (v) => +v.toFixed(2);
+  const across = (o, y) => n(48 + (12 + o) * Math.sqrt(1 - ((y - MID) / (13.5 + o)) ** 2));   // where a band o outside the wire's middle crosses a height
+  const foot = (o) => n(MID + (13.5 + o) * Math.sqrt(1 - ((JOIN - 48) / (12 + o)) ** 2));
+  const arc = (o, flags, x, y) => `A${12 + o} ${13.5 + o} 0 ${flags} ${x} ${y}`;
+  const band = (out, inn) => {
+    if (!front) return `M47 ${TOP - out}H48${arc(out, "0 1", JOIN, foot(out))}V${foot(inn)}${arc(inn, "0 0", 48, n(TOP - inn))}H47Z`;
+    const over = TOP - inn < RAIL;   // a band whose inner edge also stands above the bar is cut twice
+    return `M${across(out, RAIL)} ${RAIL}${arc(out, "1 0", JOIN, foot(out))}V${foot(inn)}${over ? arc(inn, "1 1", across(inn, RAIL), RAIL) : arc(inn, "1 1", 48, n(TOP - inn)) + "V" + RAIL}Z`;
+  };
+  return `<path class="ring-line" d="${band(3.05, -3.05)}"/><path class="ring-metal" d="${band(2.45, -2.45)}"/>` +
+    `<path class="ring-shade" d="${band(-1, -2.45)}"/><path class="ring-coil" d="${band(0.3, -0.25)}"/>`;
+};
+const GUEST_RING_BACK = `<svg class="guest-strap guest-strap--back" viewBox="0 0 96 44" aria-hidden="true">${guestRingPiece(false)}</svg>`;
+const GUEST_RING_SHAPES = guestRingPiece(true);
 const GUEST_STAR =
   `<svg class="guest-band-star" viewBox="0 0 24 24" aria-hidden="true">` +
   `<path d="M12 1.6l2.7 6.1 6.6.6-5 4.4 1.5 6.5L12 16.3 6.2 19.7l1.5-6.5-5-4.4 6.6-.6z"/></svg>`;
@@ -17270,7 +17369,9 @@ const GUEST_STAR =
 let guestBackTarget = "start";        // where the shelf's back link returns to
 let guestSelected = null;             // id of the pass whose detail is open, or null
 let guestSelectedDiff = "medium";     // the difficulty tab the detail panel has picked
+let guestDiffPicked = false;          // true once a tab has been picked by hand: it then holds from artist to artist
 let guestShelfScrollY = 0;             // restored after returning from a visiting catalogue
+let guestShelfFit = 0;                 // and how full its rails were then
 const guestFiles = new Map();         // id -> Promise<catalogue json>, one fetch per session
 
 // Deal the five established strap lengths out in a fresh order on every page load. Keying the
@@ -17289,9 +17390,19 @@ const guestHangLayout = new Map();
    lies at an angle, because straight among crooked is what makes a thing look deliberate. */
 const LINEUP_PASS = { id: "__lineup", name: "The Lineup", allAccess: true };
 const GUEST_SHELF_ENTRIES = [LINEUP_PASS, ...GUESTS, ...GUESTS_COMING_SOON];
+let guestLastStrap = 0;
 for (let offset = 0; offset < GUEST_SHELF_ENTRIES.length; offset += GUEST_STRAP_LENGTHS.length) {
-  const lengths = shuffle(GUEST_STRAP_LENGTHS.slice());
-  GUEST_SHELF_ENTRIES.slice(offset, offset + lengths.length).forEach((guest, i) => {
+  const five = GUEST_SHELF_ENTRIES.slice(offset, offset + GUEST_STRAP_LENGTHS.length);
+  // The laminate always takes the shortest strap, so wherever it hangs, that one is not dealt to its neighbors.
+  const [shortest, ...longer] = GUEST_STRAP_LENGTHS, laminate = five.indexOf(LINEUP_PASS);
+  const lengths = shuffle(laminate < 0 ? [shortest, ...longer] : longer);
+  if (laminate >= 0) lengths.splice(laminate, 0, shortest);
+  // A phone's middle rail holds the end of one five and the start of the next, so the last length dealt
+  // is moved out of the next two places.
+  const again = lengths.indexOf(guestLastStrap);
+  if ((again === 0 || again === 1) && (laminate < 0 || laminate > 2)) [lengths[again], lengths[2]] = [lengths[2], lengths[again]];
+  guestLastStrap = lengths[lengths.length - 1];
+  five.forEach((guest, i) => {
     guestHangLayout.set(guest.id, {
       len: lengths[i],
       tilt: (Math.floor(Math.random() * 7) - 3) * 0.7,
@@ -17299,24 +17410,52 @@ for (let offset = 0; offset < GUEST_SHELF_ENTRIES.length; offset += GUEST_STRAP_
   });
 }
 
+// A catalogue, given up on once the line has said nothing at all for this long. The clock starts over
+// with every piece that lands, so a slow line is left to finish and only a dead one is dropped.
+const GUEST_SILENCE_MS = 15000;
+async function fetchGuestFile(file) {
+  const ctl = new AbortController(), parts = [];
+  let silence = 0;
+  const heard = () => { clearTimeout(silence); silence = setTimeout(() => ctl.abort(), GUEST_SILENCE_MS); };
+  heard();
+  try {
+    const res = await fetch(file, { signal: ctl.signal });
+    if (!res.ok) throw new Error(file + " " + res.status);
+    for (const body = res.body.getReader();;) {
+      const { done, value } = await body.read();
+      if (done) break;
+      parts.push(value);
+      heard();
+    }
+    return JSON.parse(await new Blob(parts).text());
+  } finally { clearTimeout(silence); }
+}
+// A page left saying it could not fetch its songs asks again by itself once there is a connection.
+window.addEventListener("online", () => document.querySelector("#screen-guest-detail.active [data-retry]")?.click());
+
 // Fetch only when a guest is opened or a lineup is requested. Failed requests are not
-// retained, so reopening a guest can retry after the connection returns.
+// retained, so asking again really asks.
 function loadGuest(id) {
   const guest = GUESTS.find((g) => g.id === id);
   if (!guest) return Promise.reject(new Error("unknown guest " + id));
   if (!guestFiles.has(id)) {
-    guestFiles.set(id, fetch(guest.file)
-      .then((r) => { if (!r.ok) throw new Error(guest.file + " " + r.status); return r.json(); })
-      .catch((err) => { guestFiles.delete(id); throw err; }));
+    const asked = fetchGuestFile(guest.file).then(
+      (cat) => (asked.cat = cat),   // kept on the promise too, so a page already read is redrawn at once
+      (err) => { guestFiles.delete(id); throw err; });
+    guestFiles.set(id, asked);
   }
   return guestFiles.get(id);
 }
+
+// The groups at the foot of a catalogue that are not records: songs that came out on no record of
+// theirs. Their songs are dealt like any others, so they stay in the list and in the song count.
+const GUEST_LOOSE = new Set(["Christmas Songs", "Soundtracks", "Collaborations", "Singles"]);
 
 // Detail counts come from the loaded catalogue; shelf song counts are checked by tests.
 function guestCounts(cat) {
   const albums = Array.isArray(cat.albums) ? cat.albums : [];
   return {
-    records: albums.length,
+    records: albums.filter((a) => !GUEST_LOOSE.has(a.album)).length,
     songs: albums.reduce((n, a) => n + (a.songs ? a.songs.length : 0), 0),
     words: Array.isArray(cat.words) ? cat.words.length : 0,
   };
@@ -17327,6 +17466,10 @@ function guestCounts(cat) {
 // from the notebook card's real content width (NOT the window: the card is narrower than the
 // viewport, and its left margin gutter is wide), so it stays right at any page width.
 const GUEST_PASS_MIN = 100, GUEST_RAIL_GAP = 14;
+// A rail this narrow is a phone held upright. Two big passes to a rail there: three would print the
+// whole card at a desk's size on the one screen that is held at arm's length. The same width is the
+// container query that sets the phone's print in styles.css, so change both together.
+const GUEST_PHONE_RAIL = 344;
 function guestRailWidth() {
   const el = $("guestBody");
   if (el && el.clientWidth) return el.clientWidth;
@@ -17343,6 +17486,7 @@ function guestPerRail() {
   // Fit is measured against the pass's floor width, not its comfortable one: five across
   // squeezed to 100 reads better than a rail count that leaves the last rail half empty.
   const fit = Math.floor((guestRailWidth() + GUEST_RAIL_GAP) / (GUEST_PASS_MIN + GUEST_RAIL_GAP));
+  if (guestRailWidth() <= GUEST_PHONE_RAIL) return 2;
   return Math.max(2, Math.min(5, fit));
 }
 // How the slots divide across the rails. Filling each rail to the maximum leaves the last one
@@ -17399,6 +17543,7 @@ function dropFinishedRunTagline(...types) {
   updateTagline();
 }
 
+let guestRailsFit = 0;   // how many passes a rail held when the shelf was last hung
 function openGuestShelf(from) {
   guestBackTarget = from;
   routeTo("guests", from);
@@ -17407,9 +17552,41 @@ function openGuestShelf(from) {
   flipAwayToScreen("guests");
 }
 
+/* Turned on its side, a phone hangs the same passes on fewer rails, and the same distance down the page
+   is another artist. So the shelf keeps hold of the pass in the middle of the screen as it scrolls,
+   and puts it back in the middle once it is hung again. Turned back with nothing scrolled between, the
+   page goes back exactly where it was. */
+let guestLook = null;   // { pass, y, fit, was }: that pass, where the page stood, on how full a rail, and the look before a turn
+const guestPassKey = (b) => b.dataset.guest || LINEUP_PASS.id;
+function noteGuestLook() {
+  if (!screens.guests.classList.contains("active") || guestPerRail() !== guestRailsFit) return;   // mid-turn, the old rails are still up
+  if (guestLook && guestLook.fit === guestRailsFit && Math.abs(guestLook.y - window.scrollY) < 2) return;
+  let pass = null, near = Infinity;
+  for (const b of $("guestBody").querySelectorAll(".guest-pass")) {
+    const r = b.getBoundingClientRect(), off = Math.abs(r.top + r.height / 2 - window.innerHeight / 2);
+    if (off < near) { near = off; pass = guestPassKey(b); }
+  }
+  guestLook = { pass, y: window.scrollY, fit: guestRailsFit, was: null };
+}
+function centerGuestPass(key) {
+  const b = [...$("guestBody").querySelectorAll(".guest-pass")].find((x) => guestPassKey(x) === key);
+  if (b) b.scrollIntoView({ block: "center", behavior: "instant" });
+}
+function rehangGuestShelf() {
+  const look = guestLook;
+  renderGuestShelfPage();
+  if (!look || !look.y) return;   // the top of the page stays the top of the page
+  if (look.was?.fit === guestRailsFit) window.scrollTo({ top: look.was.y, behavior: "instant" });
+  else centerGuestPass(look.pass);
+  guestLook = { pass: look.pass, y: window.scrollY, fit: guestRailsFit, was: look };
+}
+
 function renderGuestShelfPage() {
+  guestLook = null;
+  guestRailsFit = guestPerRail();
   let rails = "", slot = 0;
-  for (const count of guestRailPlan()) {
+  const plan = guestRailPlan();
+  for (const count of plan) {
     let pegs = "";
     for (let n = 0; n < count; n++, slot++) {
       const entry = GUEST_SHELF_ENTRIES[slot];
@@ -17421,28 +17598,54 @@ function renderGuestShelfPage() {
           : guestSoonMarkup(entry, slot))
         : guestEmptyMarkup();
     }
-    rails += `<div class="guest-rail">${pegs}</div>`;
+    // The fullest rail's count, so a shorter rail hangs the same size of pass and just has fewer.
+    rails += `<div class="guest-rail" style="--per:${plan[0]}">${pegs}</div>`;
   }
 
-  // The rack shows its occupancy directly, so keep the count out of the visible header. The
-  // group label preserves the same information for screen readers without adding more UI.
-  const openSlots = Math.max(0, GUEST_SHELF_SLOTS - GUEST_SHELF_ENTRIES.length);
-  const rackLabel = `the lineup, ${LINEUP_OPEN ? "every catalogue at once" : "coming soon"}; ` +
-    `${GUESTS.length} playable guest catalogue${GUESTS.length === 1 ? "" : "s"}; ` +
-    `${GUESTS_COMING_SOON.length} coming soon; ` +
-    `${openSlots} empty shelf slot${openSlots === 1 ? "" : "s"}`;
+  // The rack shows its own occupancy, so the header counts only how many have let you in. The
+  // group label says for a screen reader what a look along the rail does: how many passes, how many
+  // are stamped, and how many cannot be opened yet.
+  const admitted = GUESTS.filter((g) => guestRecord(g.id).admitted).length;
+  const shut = GUESTS_COMING_SOON.length + (LINEUP_OPEN ? 0 : 1);
+  const rackLabel = `${countWord(GUESTS.length)} guest passes, ` +
+    `${admitted === GUESTS.length ? "all admitted" : admitted ? `${admitted} admitted` : "none admitted yet"}` +
+    (shut ? `, and ${countWord(shut)} ${shut === 1 ? "pass that is" : "passes that are"} not open yet` : "");
 
   const el = $("guestBody");
   el.innerHTML =
     `<div class="chall-head">` +
-      `<div class="chall-head-sub">visiting catalogues</div>` +
+      `<p class="guest-intro"><span>Pick a guest for 13 pages on their songs.</span> <span>Get all 13 without a hint to be admitted.</span></p>` +
+      `<p class="chall-beaten-txt guest-count">${admitted === GUESTS.length ? `<b>all ${admitted}</b>` : `<b>${admitted}</b> of ${GUESTS.length}`} admitted</p>` +
+      `<button type="button" class="btn-link guest-charms" id="guestCharmsBtn">${charmsLinkWords("guests")}</button>` +
     `</div>` +
     `<div class="guest-rack" role="group" aria-label="${rackLabel}">${rails}</div>`;
 
   el.querySelectorAll(".guest-pass[data-guest]").forEach((b) =>
     b.addEventListener("click", () => selectGuest(b.dataset.guest)));
+  $("guestCharmsBtn").addEventListener("click", () => openAchievements("guests", "guests"));
   const lam = el.querySelector(".guest-pass[data-lineup]");
   if (lam) lam.addEventListener("click", () => selectGuest(LINEUP_PASS.id));
+}
+
+// What a pass says aloud. The label stands in for everything printed on it, so it carries the song
+// count, and how far you have got with this guest.
+function guestPassSpoken(g, rec) {
+  const how = rec.admitted ? `admitted${rec.admittedDiff ? ` on ${diffLabel(rec.admittedDiff)}` : ""}`
+    : Object.keys(rec.diffs).length ? `best ${rec.best} of ${TOTAL_ROUNDS}${rec.best >= TOTAL_ROUNDS ? ", with a hint" : ""}` : "not played yet";
+  return `${g.name}, ${g.songCount} songs, ${how}`;
+}
+
+// The shelf's small stamps, cut like the ADMIT ONE stamp behind the pass (js/gueststamp.js): a thick
+// frame, a thin one inside it, and the same broken ink over both. Drawn at the size that stamp is
+// drawn and printed smaller, so the grain shrinks with it. The words are fitted to the plate, which
+// also keeps them centered: letter spacing would leave a gap after the last one.
+function guestFrankSVG(words) {
+  const long = words.length > 9, w = 240, size = words.length > 11 ? 21.5 : long ? 25 : 28.5, x = w / 2 + (long ? -0.4 : 1.2);   // by its ink
+  return `<svg viewBox="0 0 ${w} 68" aria-hidden="true"><g filter="url(#stampInk0)">` +
+    `<rect x="4" y="4" width="${w - 8}" height="60" rx="7" fill="none" stroke="currentColor" stroke-width="5.4"/>` +
+    `<rect x="12.4" y="12.4" width="${w - 24.8}" height="43.2" rx="3.5" fill="none" stroke="currentColor" stroke-width="2.2"/>` +
+    `<text x="${x}" y="${(33.2 + size * 0.292).toFixed(1)}" text-anchor="middle" font-size="${size}" textLength="${long ? 190 : 176}" lengthAdjust="spacing" fill="currentColor">${words.toUpperCase()}</text>` +
+    `</g></svg>`;
 }
 
 // One hanger: a ring, a woven strap of its own length, and the pass. The strap length and
@@ -17451,25 +17654,30 @@ function renderGuestShelfPage() {
 function guestPassMarkup(g, slot) {
   const { len, tilt } = guestHangLayout.get(g.id) || { len: 130, tilt: 0 };
   const ticks = g.ink.ticks.map((c) => `<i style="background:${c}"></i>`).join("");
-  // The stub is printed "admit one" until the guest is admitted, then franked across. The
+  // The stub is printed "admit one" until the guest is played, then carries the best, then is franked. The
   // stamp angle is derived from the slot too, so it sits like a hand-pressed one and, like
   // the hang, is the same every time this guest is drawn.
   const rec = guestRecord(g.id);
   const stub = rec.admitted
     ? `<span class="guest-stub guest-stub--stamped">` +
-        `<i class="guest-admit" style="--stamp-rot:${(((slot * 29) % 5) - 2) * 1.6}deg">admitted</i></span>`
+        `<i class="guest-admit guest-frank" style="--stamp-rot:${(((slot * 29) % 5) - 2) * 1.6}deg">${guestFrankSVG("admitted")}</i></span>`
+    : Object.keys(rec.diffs).length
+    // Played and not yet admitted: the best, written the way an album's is on its square. A thirteen
+    // here can only be a hinted one, so it says so, or it reads as a stamp somebody forgot.
+    ? `<span class="guest-stub guest-stub--played"><span class="guest-stub-best">` +
+        `${rec.best >= TOTAL_ROUNDS ? "hinted" : "best"} <b>${rec.best}/${TOTAL_ROUNDS}</b></span></span>`
     : `<span class="guest-stub"></span>`;
   return (
-    `<span class="guest-peg" style="--g-deep:${g.ink.deep};--g-accent:${g.ink.accent};` +
+    `<span class="guest-peg" style="--len:${len};--lean:${tilt < 0 ? -1 : 1};--g-deep:${g.ink.deep};--g-accent:${g.ink.accent};` +
       `--g-strap:${g.ink.strap};--g-pen:${g.ink.pen};">` +
       guestStrapMarkup(len) +
       `<button type="button" class="guest-pass" data-guest="${escapeHtml(g.id)}"` +
-        ` style="--tilt:${tilt.toFixed(1)}deg" aria-label="${escapeHtml(g.name)}: guest catalogue${rec.admitted ? ", admitted" : ""}">` +
+        ` style="--tilt:${tilt.toFixed(1)}deg" aria-label="${escapeHtml(guestPassSpoken(g, rec))}">` +
         `<span class="guest-slot" aria-hidden="true"></span>` +
         `<span class="guest-print">` +
           `<span class="guest-band">guest${GUEST_STAR}</span>` +
           `<span class="guest-face">` +
-            `<span class="guest-name">${escapeHtml(g.name).replace(" ", "<br>")}</span>` +
+            `<span class="guest-name">${guestNameLines(g.name)}</span>` +
             `<span class="guest-ticks" aria-hidden="true">${ticks}</span>` +
             `<span class="guest-line"><span data-count="songs"><strong class="guest-song-count">${g.songCount}</strong> songs</span></span>` +
             stub +
@@ -17524,7 +17732,8 @@ function guestAllAccessMarkup(pass) {
   // a bead colour, because her bead is all twelve records cut as a cake and a 5px tick cannot
   // be a cake; the laminate's own metal stands in for her.
   const ticks = lineupShelf().map((name) => {
-    const ink = lineupInk(name);
+    // The card is dark in both themes, so an artist whose first ink is near black shows the second.
+    const ink = lineupInk(name, true);
     return `<i title="${escapeHtml(name)}"${ink ? ` style="background:${ink}"` : ""}></i>`;
   }).join("");
   // Shut (LINEUP_OPEN false): the same laminate, greyed and stamped like a coming-soon pass,
@@ -17542,20 +17751,20 @@ function guestAllAccessMarkup(pass) {
         `<span class="guest-print">` +
           `<span class="guest-band">all access${GUEST_STAR}</span>` +
           `<span class="guest-face">` +
-            `<span class="guest-name">The<br>Lineup</span>` +
-            `<span class="guest-ticks guest-ticks--all" aria-hidden="true">${ticks}</span>` +
-            `<span class="guest-line"><span><strong>${SHELF}</strong> catalogues</span></span>` +
+            `<span class="guest-name">${guestNameLines(pass.name)}</span>` +
+            `<span class="guest-ticks" aria-hidden="true">${ticks}</span>` +
+            `<span class="guest-line"><span>${shut ? "all at once" : `<strong>${SHELF}</strong> catalogues`}</span></span>` +
             // Franked exactly as a guest's pass is franked on admission, because it means the
             // same kind of thing: the shelf's own mark on a pass that has been earned out. A
             // guest earns it with one perfect run, this with every card in the deck held at
             // least once, which is the work of many.
             (lineupBoardComplete()
               ? `<span class="guest-stub guest-stub--stamped">` +
-                  `<i class="guest-admit" style="--stamp-rot:-1.6deg">the full deck</i></span>`
+                  `<i class="guest-admit guest-frank" style="--stamp-rot:-1.6deg">${guestFrankSVG("the full deck")}</i></span>`
               : `<span class="guest-stub guest-stub--all"></span>`) +
           `</span>` +
         `</span>` +
-        (shut ? `<i class="guest-soon-stamp" aria-hidden="true">coming soon</i>` : "") +
+        (shut ? `<i class="guest-soon-stamp guest-frank" aria-hidden="true">${guestFrankSVG("coming soon")}</i>` : "") +
       `</button>` +
     `</span>`
   );
@@ -17574,51 +17783,99 @@ function guestSoonMarkup(g, slot) {
         `<span class="guest-print">` +
           `<span class="guest-band">guest${GUEST_STAR}</span>` +
           `<span class="guest-face">` +
-            `<span class="guest-name">${escapeHtml(g.name).replace(" ", "<br>")}</span>` +
+            `<span class="guest-name">${guestNameLines(g.name)}</span>` +
             `<span class="guest-ticks guest-ticks--soon" aria-hidden="true"></span>` +
             `<span class="guest-line"><span>catalogue pending</span></span>` +
             `<span class="guest-stub guest-stub--soon"></span>` +
           `</span>` +
         `</span>` +
-        `<i class="guest-soon-stamp" aria-hidden="true">coming soon</i>` +
+        `<i class="guest-soon-stamp guest-frank" aria-hidden="true">${guestFrankSVG("coming soon")}</i>` +
       `</button>` +
     `</span>`
   );
 }
 
+// A name on a pass, a block to a line, so the edge fixer (js/inkedge.js) sets the surname on the
+// same left edge as the first name. It only ever moves the first line of a block.
+const guestNameLines = (name) => name.split(" ").map((w) => `<span>${escapeHtml(w)}</span>`).join("");
+
 // An empty hanger: the ring and nothing on it.
 function guestEmptyMarkup() {
   return `<span class="guest-peg guest-peg--empty" aria-hidden="true">` +
-    `<svg class="guest-strap guest-strap--bare" viewBox="0 0 96 44" aria-hidden="true">${GUEST_RING_SHAPES}</svg></span>`;
+    GUEST_RING_BACK + `<svg class="guest-strap guest-strap--bare" preserveAspectRatio="xMidYMin" viewBox="0 0 96 44" aria-hidden="true">${GUEST_RING_SHAPES}</svg></span>`;
 }
 
+// A phone on its side is too short for a whole pass on a full strap, so there every strap is cut down,
+// and the shelf hangs itself again if the screen is turned and nothing else has already hung it.
+const GUEST_LOW_SCREEN = matchMedia("(max-height: 480px)");
+let guestStrapsCut = false;   // which way the straps on the shelf were last cut
+GUEST_LOW_SCREEN.addEventListener("change", () => {
+  if (guestStrapsCut !== GUEST_LOW_SCREEN.matches && screens.guests.classList.contains("active")) renderGuestShelfPage();
+});
 function guestStrapMarkup(len) {
+  guestStrapsCut = GUEST_LOW_SCREEN.matches;
+  if (guestStrapsCut) len = 80 + Math.round((len - 96) * 0.35);
   const mid = 30 + (len - 48) * 0.3, low = 30 + (len - 48) * 0.66;
   return (
-    `<svg class="guest-strap" viewBox="0 0 96 ${len}" style="height:${Math.round(len * 0.66)}px" aria-hidden="true">` +
+    GUEST_RING_BACK +
+    `<svg class="guest-strap" preserveAspectRatio="xMidYMin" viewBox="0 0 96 ${len}" style="height:${(len * 62 / 96).toFixed(2)}px" aria-hidden="true">` +
+      `<path class="webbing" d="M44 31 C 28 ${mid}, 25 ${low}, 33.1 ${len - 18} L43 ${len - 18} C 36 ${low}, 36 ${mid}, 51 32 Z"/>` +
       GUEST_RING_SHAPES +
-      `<path class="webbing" d="M43 30 C 28 ${mid}, 25 ${low}, 31 ${len - 18} L42 ${len - 18} C 36 ${low}, 36 ${mid}, 50 34 Z"/>` +
-      `<path class="webbing webbing--dark" d="M53 30 C 68 ${mid}, 71 ${low}, 65 ${len - 18} L54 ${len - 18} C 60 ${low}, 60 ${mid}, 46 34 Z"/>` +
+      `<path class="webbing webbing--dark" d="M43.6 30 C 43.2 28.2, 44.3 27.5, 45.8 27.3 Q 48.2 27, 50.6 27.3 C 52 27.5, 52.8 28.3, 53.4 29.4 C 68 ${mid}, 71 ${low}, 62.9 ${len - 18} L53 ${len - 18} C 60 ${low}, 60 ${mid}, 43.6 30 Z"/>` +
+      `<path class="strap-fold" d="M43.7 29.1 C 43.8 27.9, 44.8 27.45, 45.8 27.3 Q 48.2 27, 50.6 27.3 C 51.7 27.45, 52.5 28, 53 28.7 C 52.2 28.3, 51.4 28.15, 50.6 28.1 Q 48.2 27.85, 45.9 28.15 C 45 28.25, 44.2 28.5, 43.7 29.1 Z"/>` +
       `<rect class="crimp" x="31" y="${len - 22}" width="34" height="15" rx="2"/>` +
+    `</svg>` +
+    // the strap's own end: out from under the crimp, over the card's top edge, and into the slot
+    `<svg class="guest-strap guest-tab" viewBox="0 0 96 32" aria-hidden="true">` +
+      `<path class="webbing webbing--dark" d="M38.7 0H57.3V31H38.7Z"/>` +
+      `<path class="guest-tab-stitch" d="M41 19.4H55.4"/>` +
+      `<path class="guest-tab-dip" d="M38.7 23.6H57.3V31H38.7Z"/>` +
     `</svg>`
   );
 }
 
-function selectGuest(id) {
+// `diff` comes with a page opened again from the history, on the tab it was left on.
+function selectGuest(id, diff = null) {
   guestSelected = id;
   guestShelfScrollY = window.scrollY;
+  guestShelfFit = guestRailsFit;
   if (id === LINEUP_PASS.id && !LINEUP_OPEN) return;   // the shut laminate is not a door
+  if (diff) guestSelectedDiff = diff;
+  else if (!guestDiffPicked) guestSelectedDiff = guestOpeningDiff(id);
+  stepIn("guestdetail");
   if (id === LINEUP_PASS.id) renderLineupDetail(); else renderGuestDetail(id);
   flipAwayToScreen("guestdetail");
   placeWindowAfterTurn(0);
 }
 
+// The shelf's address, come to through the history: forward to an artist or a reload on one, or back
+// off an artist to the place on the shelf it was opened from. False when it is only the shelf.
+function openGuestRoute() {
+  const { page, diff, top } = history.state || {};
+  if (GUESTS.some((g) => g.id === page) || (LINEUP_OPEN && page === LINEUP_PASS.id)) {
+    const onShelf = screens.guests.classList.contains("active");
+    selectGuest(page, GUEST_DIFFS.includes(diff) ? diff : null);
+    if (!onShelf) guestShelfScrollY = top || 0;   // selectGuest measured some other page
+    keepStep("guestdetail");
+    return true;
+  }
+  if (!screens.guestdetail.classList.contains("active")) return false;
+  closeGuestDetail();
+  return true;
+}
+
 function closeGuestDetail() {
+  if (steppedBackOver("guests")) return;   // popstate comes back here to turn the page
   // A lineup replay opens the felt and backs out through here, never through openGuestShelf.
   dropFinishedRunTagline("guest", "lineup");
   renderGuestShelfPage();
-  flipInToScreen("guests");
-  placeWindowAfterTurn(guestShelfScrollY);
+  // The keyboard goes back on the pass it opened. The far end of the shelf is ten Tabs from the top.
+  flipInToScreen("guests", () => $("guestBody")
+    .querySelector(guestSelected === LINEUP_PASS.id ? "[data-lineup]" : `[data-guest="${guestSelected}"]`)?.focus({ preventScroll: true }));
+  // Turned on its side while the artist was being read, the phone has other rails now.
+  if (!guestShelfFit || guestShelfFit === guestRailsFit) placeWindowAfterTurn(guestShelfScrollY);
+  else if (activePageTurn) activePageTurn.whenDone(() => centerGuestPass(guestSelected));
+  else centerGuestPass(guestSelected);
 }
 
 // The pass turned over: what is actually in this catalogue. The record list comes straight
@@ -17767,6 +18024,7 @@ const LINEUP_LEAN = {
 };
 
 function renderLineupDetail() {
+  screens.guestdetail.setAttribute("aria-label", `${LINEUP_PASS.name}, guest shelf`);
   const el = $("guestDetailBody");
   if (!el) return;
   const shelf = lineupShelf();
@@ -17799,7 +18057,7 @@ function renderLineupDetail() {
     `</div>` +
     lineupBoardStubHTML() +
     `<div class="chall-sec chall-sec--pick">` +
-      `<div class="chall-eyebrow">Written at</div>` +
+      `<div class="chall-eyebrow">Difficulty</div>` +
       `<div class="mode-tabs mode-tabs--shelf af-diffs">${tabs}</div>` +
       (LINEUP_LEAN[guestSelectedDiff] ? `<p class="lu-lean">${LINEUP_LEAN[guestSelectedDiff]}</p>` : "") +
     `</div>` +
@@ -17810,7 +18068,8 @@ function renderLineupDetail() {
     `</div></div>`;
   el.querySelectorAll(".af-diffs [data-diff]").forEach((b) =>
     b.addEventListener("click", (e) => {
-      guestSelectedDiff = b.dataset.diff;
+      guestSelectedDiff = b.dataset.diff; guestDiffPicked = true;
+      updateTagline();
       redrawForKeyboard(e, el, renderLineupDetail);
     }));
   const go = el.querySelector("[data-lineup-go]");
@@ -17835,14 +18094,82 @@ function renderLineupDetail() {
   }
 }
 
+/* What there is still to win here, over the difficulty tabs. Only Relaxed has hints, but the rule is
+   the same everywhere, and so is the line: "clear" and not "name", because on Lyricist a page is
+   answered by singing. A 13 that did not admit can only have used a hint (endGuest), and is told so,
+   or the page asks for the very thing the player has just done. */
+function guestGoalHTML(rec) {
+  const say = (head, line) => `<div class="chall-eyebrow">${head}</div><div class="chall-goal">${line}</div>`;
+  // The stamp keeps the hardest difficulty it was won on (harderDiff), so until that is Lyricist there
+  // is a better one to earn. None of the harder ones has hints, so the line does not bring them up.
+  if (rec.admittedDiff === "lyricist") return say("Admitted", `This is the best stamp there is.`);
+  if (rec.admitted) {
+    return say("To earn a better stamp", `Clear all ${GUEST_TARGET} pages on ${rec.admittedDiff === "ultra" ? "Lyricist" : "a harder difficulty"}.`);
+  }
+  if (rec.best >= GUEST_TARGET) {
+    return say("To admit this guest", `You got all ${GUEST_TARGET}, but with a hint. Now do it without one.`);
+  }
+  return say("To admit this guest", `Clear all ${GUEST_TARGET} pages without a hint, on any difficulty.`);
+}
+
+// One line for a screen reader when something on a guest's page changes, or fails to. It sits beside
+// the page body, not in it, because a live region that is rebuilt says nothing.
+function sayGuest(text) { const el = $("guestSay"); if (el) el.textContent = text; }
+
+// What a guest's page says by its looks alone: that the name heads it, what the list and the tabs are,
+// what a number down the margin counts, and the best line, which changes under a tab without a word.
+function labelGuestPage(g) {
+  const el = $("guestDetailBody");
+  const set = (sel, attrs) => { const n = el.querySelector(sel); if (n) Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, v)); return n; };
+  set(".guest-detail-name", { role: "heading", "aria-level": 3 });
+  set(".guest-recs", { role: "list", "aria-label": "Records" });
+  el.querySelectorAll(".guest-rec-n").forEach((n) => {
+    if (/^\d+$/.test(n.textContent)) n.insertAdjacentHTML("beforeend", `<span class="sr-only"> song${n.textContent === "1" ? "" : "s"}</span>`);
+  });
+  const tabs = set(".af-diffs", { role: "group", "aria-label": "Difficulty" });
+  // After the tab's own listener, which has redrawn the page by the time the press gets this far.
+  if (tabs) tabs.addEventListener("click", (e) => {
+    const diff = e.target.closest("[data-diff]")?.dataset.diff;
+    if (!diff) return;
+    const best = guestRecord(g.id).diffs[diff];
+    sayGuest(`${diffLabel(diff)}. ${best != null ? `Best ${best} of ${TOTAL_ROUNDS}` : "Not played yet"}.`);
+  });
+}
+
+// A catalogue whose songs have not landed: its records by name, and as many songs as it is known
+// to hold. Shaped like the file, so one function draws the page from either and nothing on it
+// moves when the real one arrives.
+function guestOutline(g) {
+  return { albums: g.records.map((album, i) => ({ album, songs: Array(i ? 0 : g.songCount) })) };
+}
+
+/* The pass itself, unclipped and laid at the head of its own page. It is the rail's own markup with
+   the strap left behind and the button turned into a plain card, so whatever is printed on a pass is
+   printed on this one. The page beside it says the same things in words, so it is not read out. */
+function guestHeldMarkup(g) {
+  const t = document.createElement("template");
+  t.innerHTML = guestPassMarkup(g, GUEST_SHELF_ENTRIES.indexOf(g));
+  const peg = t.content.firstElementChild, btn = peg.querySelector(".guest-pass"), card = document.createElement("span");
+  card.className = btn.className;
+  card.style.cssText = btn.style.cssText;
+  card.append(...btn.childNodes);
+  peg.replaceChildren(card);
+  peg.classList.add("guest-held");
+  peg.setAttribute("aria-hidden", "true");
+  return peg.outerHTML;
+}
+
 function renderGuestDetail(id) {
   const el = $("guestDetailBody");
   if (!el) return;
   const g = GUESTS.find((x) => x.id === id);
   if (!g) { el.innerHTML = ""; return; }
+  screens.guestdetail.setAttribute("aria-label", `${g.name}, guest shelf`);   // read out as the page opens
+  sayGuest("");
 
-  const drawn = loadGuest(id).then((c) => {
-    if (guestSelected !== id || !$("guestDetailBody")) return;
+  const gone = () => guestSelected !== id || !$("guestDetailBody");   // another page was opened meanwhile
+  const paint = (cat) => {
+    const c = cat || guestOutline(g);
     const counts = guestCounts(c);
     const rec = guestRecord(id);
     // A bead of each record's own colour down the left of the list, so the sleeve reads in the
@@ -17860,61 +18187,125 @@ function renderGuestDetail(id) {
         ? `linear-gradient(125deg, ${col[0]} 0 46%, ${col[1]} 54% 100%)` : col;
       return `<span class="guest-rec-dot" style="background:${paint}"></span>`;
     };
+    const looseAt = (c.albums || []).findIndex((a) => GUEST_LOOSE.has(a.album));   // they are always last
     const records = (c.albums || []).map((a, i) =>
-      `<li>${recDot(a.album, i)}<span class="guest-rec-name">${escapeHtml(a.album)}</span>` +
+      (i === looseAt ? `<li class="guest-rec-also chall-eyebrow">also in here</li>` : "") +
+      `<li>${recDot(a.album, i)}<span class="guest-rec-name">${escapeHtml(a.album.replace(/[‘’]/g, "'"))}</span>` +
       `<span class="guest-rec-n">${(a.songs || []).length}</span></li>`).join("");
     const tabs = difficultyTabs(GUEST_DIFFS, guestSelectedDiff);
     const stamp = rec.admitted
-      ? `<span class="chall-detail-star">${CHALL_STAR}</span>` +
-        `<span class="chall-detail-stamp af-stamp">admitted${diffSuffix(rec.admittedDiff)}</span>` : "";
+      ? `<span class="chall-detail-stamp af-stamp">admitted${diffSuffix(rec.admittedDiff)}</span>` : "";
     // Same as the album panel: the record quoted here is the picked difficulty's, and the
     // residency stamp above carries the one it was earned at.
     const diffBest = rec.diffs[guestSelectedDiff];   // undefined until a run at it, which may have scored 0
     const meta = `${diffLabel(guestSelectedDiff)} · ` +
-      (diffBest != null ? `best ${diffBest}/${TOTAL_ROUNDS}` : "not played yet");
+      (diffBest != null ? `best ${diffBest}/${TOTAL_ROUNDS}` : "not played yet" +
+        // the picked difficulty has nothing to show, so the one that does is named beside it
+        (rec.bestDiff ? ` · best ${rec.best}/${TOTAL_ROUNDS} on ${diffLabel(rec.bestDiff)}` : ""));
     $("guestDetailBody").innerHTML =
-      `<div class="chall-detail guest-detail">` +
+      `<div class="chall-detail guest-detail${cat ? "" : " is-waiting"}">` +
+      guestHeldMarkup(g) +
       `<div class="guest-detail-head" style="--g-pen:${g.ink.pen};--g-pen-night:${g.stampNight || g.ink.accent}">` +
         `<span class="guest-detail-name">${escapeHtml(g.name)}</span>${stamp}` +
-        `<span class="guest-detail-nums">${counts.songs} songs · ${counts.records} records · ${counts.words} words</span>` +
+        `<span class="guest-detail-nums">${counts.songs} songs · ${counts.records} records</span>` +
       `</div>` +
-      `<ul class="guest-recs">${records}</ul>` +
       `<div class="chall-sec">` +
         `<div class="chall-eyebrow">The rule</div>` +
-        `<div class="chall-rule">Every word and every answer comes from <b>${escapeHtml(g.name)}</b>'s catalogue. ` +
-          `Nothing here counts toward your Taylor records.</div>` +
+        `<div class="chall-rule">Every word and every answer comes from <b>${escapeHtml(g.name)}</b>.</div>` +
       `</div>` +
       `<div class="chall-sec chall-sec--beat">` +
-        `<div class="chall-eyebrow">To be admitted</div>` +
-        `<div class="chall-goal">Name all ${TOTAL_ROUNDS}. Anything less is a visit, not a residency.</div>` +
+        guestGoalHTML(rec) +
       `</div>` +
       `<div class="chall-sec chall-sec--pick">` +
-        `<div class="chall-eyebrow">Written at</div>` +
+        `<div class="chall-eyebrow">Difficulty</div>` +
         `<div class="mode-tabs mode-tabs--shelf af-diffs">${tabs}</div>` +
+        `<div class="guest-terms">${guestTermsHTML(guestSelectedDiff)}</div>` +
       `</div>` +
       `<div class="chall-act">` +
-        `<span class="chall-meta">${escapeHtml(meta)}</span>` +
+        (diffBest != null
+          ? `<span class="chall-meta guest-best"><span class="best-num">${diffBest}<span class="best-unit"> / ${TOTAL_ROUNDS}</span></span>` +
+            ` <span class="best-meta">best on ${escapeHtml(diffLabel(guestSelectedDiff))}</span></span>`
+          : `<span class="chall-meta guest-best"><span class="best-meta">${blurbClauses(meta)}</span></span>`) +
         guestStampHTML(g) +
+      `</div>` +
+      // Last, so the stamp stands in the same place for every guest however long the sleeve runs. Two
+      // columns read down, not across, so the grid has to know how many rows make half of it.
+      `<div class="guest-sleeve">` +
+        `<ul class="guest-recs" style="--rows:${Math.ceil(records.split("<li").slice(1).length / 2)}">${records}</ul>` +
       `</div></div>`;
-    const el2 = $("guestDetailBody");
+    const el2 = $("guestDetailBody"), go = !cat && el2.querySelector(".guest-go");
+    // Nothing can be started without the songs, so what is keeping it says so where the stamp will print,
+    // in a box the stamp's own size.
+    if (go) {
+      const wait = document.createElement("span");
+      wait.className = go.className + " guest-wait";
+      wait.append(...go.childNodes);
+      wait.insertAdjacentHTML("beforeend", "<span>reading the sleeve…</span>");
+      go.replaceWith(wait);
+    }
     standTabs(el2.querySelector(".af-diffs"));
     el2.querySelectorAll(".af-diffs [data-diff]").forEach((b) =>
       b.addEventListener("click", (e) => {
-        guestSelectedDiff = b.dataset.diff;
+        guestSelectedDiff = b.dataset.diff; guestDiffPicked = true;
+        updateTagline();
         redrawForKeyboard(e, el2, () => renderGuestDetail(id));
       }));
     const pb = el2.querySelector("[data-play]");
     if (pb) pb.addEventListener("click", () => startGuestRun(pb.dataset.play, guestSelectedDiff));
-  }).catch(() => {
-    if (guestSelected !== id || !$("guestDetailBody")) return;
-    $("guestDetailBody").innerHTML =
-      `<p class="guest-detail-note">This catalogue is not available offline yet. Check your connection and open this guest again to download it.</p>`;
-  });
-  // Always, not only on an empty panel: the body is shared with every guest and the Lineup, so
-  // keeping what is there would show the last guest's pass, and its live play stamp, while this
-  // one downloads. A cached catalogue replaces it in a microtask, before anything is painted.
-  el.innerHTML = `<p class="guest-detail-note">reading the sleeve…</p>`;
-  return drawn;
+    labelGuestPage(g);
+  };
+  const READING = "Reading the sleeve.";
+  const land = (cat) => {
+    clearTimeout(slow);
+    if (gone()) return;
+    if ($("guestSay")?.textContent === READING) sayGuest("Ready to play.");
+    // A keyboard already standing on a difficulty stays on it: the tabs were there before the file.
+    const tab = document.activeElement?.closest?.("#guestDetailBody [data-diff]")?.dataset.diff;
+    paint(cat);
+    if (tab) el.querySelector(`[data-diff="${tab}"]`)?.focus({ preventScroll: true });
+  };
+  // The songs would not come: the heading stays, so the page still says whose it is, and everything
+  // that needs them makes way for what happened and a way to ask again.
+  const lose = () => {
+    clearTimeout(slow);
+    if (gone()) return;
+    // A keyboard on a difficulty tab is about to lose it: the one thing left to press takes it over.
+    const held = document.activeElement?.closest?.("#guestDetailBody");
+    paint(null);
+    const page = el.querySelector(".guest-detail"), head = page.querySelector(".guest-detail-head");
+    head.querySelector(".guest-detail-nums")?.remove();
+    page.replaceChildren(head);
+    page.insertAdjacentHTML("beforeend",
+      `<p class="guest-lost">Couldn't fetch these songs. Check your connection.</p>` +
+      `<button type="button" class="btn-link guest-retry" data-retry>try again</button>`);
+    page.querySelector("[data-retry]").addEventListener("click", retry);
+    if (held) page.querySelector("[data-retry]").focus({ preventScroll: true });
+    // With no connection this is known before the page has turned, and a line on a hidden page is never read.
+    const tell = () => { const lost = el.querySelector(".guest-lost"); if (!gone() && lost) sayGuest(lost.textContent); };
+    if (activePageTurn) activePageTurn.whenDone(tell); else tell();
+  };
+  const retry = (e) => {
+    const page = el.querySelector(".guest-detail"), since = performance.now();
+    // Pressed from the keyboard, the link goes and comes back under it, or gives way to the page.
+    const held = e.detail === 0 && document.activeElement === e.currentTarget;
+    page.classList.add("is-asking");
+    const line = page.querySelector(".guest-lost");
+    line.style.minHeight = line.offsetHeight + "px";   // one line where there may have been two: the paper keeps its size
+    line.textContent = "reading the sleeve…";
+    sayGuest(READING);
+    loadGuest(id).then(
+      (cat) => { land(cat); if (held && !gone()) screens.guestdetail.focus({ preventScroll: true }); },
+      // Never quicker than half a second: a second failure in a blink looks like a link that did nothing.
+      () => setTimeout(() => { lose(); if (held && !gone()) el.querySelector("[data-retry]").focus({ preventScroll: true }); },
+        Math.max(0, 500 - (performance.now() - since))));
+  };
+  let slow = 0;   // only a file worth waiting for is announced, and then so is its arrival
+  const here = guestFiles.get(id)?.cat;
+  if (here) { paint(here); return; }
+  // Everything but what is on the records, and the stamp, which wait for the file.
+  paint(null);
+  slow = setTimeout(() => { if (!gone()) sayGuest(READING); }, 1000);
+  loadGuest(id).then(land, lose);
 }
 
 /* ---------- Custom mode start-row (the active preset summary + Change) ----------
@@ -21177,11 +21568,25 @@ function updateTagline() {
   const cm = gameType === "custom"
     ? (customPreset ? normalizeCustomMode(customPreset.mode) : activeCustomMode())
     : currentMode;
-  const clock = cm.seconds > 0 ? `${plural(cm.seconds, "second")} each` : "no timer";
+  const clockOf = (m) => (m.seconds > 0 ? `${plural(m.seconds, "second")} each` : "no timer");
+  const clock = clockOf(cm);
   // The Challenges page isn't a run of the mode the front page is set to, and that line could say
   // "no timer" over a card with a ten-second clock. A newcomer who followed a link here reads this first.
   const onShelf = !!screens.challenges?.classList.contains("active");
-  const line = onShelf ? "every challenge bends one rule"
+  // The guest shelf and the two pages where an artist or an album is about to be played have tabs of
+  // their own, so the front page's pick is the wrong game to name over them. The words are the ones
+  // that run will wear, on the tab picked here.
+  const here = (n) => !!screens[n]?.classList.contains("active");
+  const page = here("guests") ? "other artists' songs · one artist a game"
+    : here("guestdetail") && guestSelected
+    ? `${TOTAL_ROUNDS} pages · ${clockOf(MODES[guestSelectedDiff])} · ` +
+      (guestSelected === LINEUP_PASS.id ? "everybody at once" : (GUESTS.find((g) => g.id === guestSelected) || {}).name || "a guest")
+    : here("albumdetail") && afSelectedAlbum
+    ? `${afSelectedAlbum} · ${TOTAL_ROUNDS} pages · ${clockOf(MODES[afSelectedDiff])}`
+    : "";
+  // The one pair of names long enough to want a second row with a clock beside them and not without.
+  el.classList.toggle("is-two-rows", !!page && here("albumdetail") && afSelectedAlbum.length > 19);
+  const line = page || (onShelf ? "every challenge bends one rule"
     : screens.ruthless.classList.contains("active") || gameType === "ruthless"
     ? `${BONUS_ROUNDS} pages · lowest time wins`
     // A shelf game is not a gameType, so without this branch its run wore whatever the front
@@ -21213,13 +21618,13 @@ function updateTagline() {
     ? `${dailyRunDate && dailyRunDate !== todayKey() ? longDailyDay(dailyRunDate) + "'s" : "today's"} daily · ${TOTAL_ROUNDS} pages · ${clock}`
     : gameType === "album" && focusAlbum
     ? `${focusAlbum} · ${TOTAL_ROUNDS} pages · ${clock}`
-    : `${TOTAL_ROUNDS} pages · ${clock} · ${currentMode.label} difficulty`;
+    : `${TOTAL_ROUNDS} pages · ${clock} · ${currentMode.label} difficulty`);
   // Without this a dark run is indistinguishable from the base challenge: same tagline, same
   // page count, just quietly harder numbers. The eclipse + "dark side" is the only thing on
   // the game screen that says which variant you're actually in.
   // Only over the challenge itself: the flag outlives the run, for its results page, so a shelf or
   // Ruthless game opened off those results was called a dark side too.
-  const dark = challengeDark && gameType === "challenge" && !bonusGame && !onShelf && !screens.ruthless.classList.contains("active");
+  const dark = challengeDark && gameType === "challenge" && !bonusGame && !page && !onShelf && !screens.ruthless.classList.contains("active");
   el.classList.toggle("is-dark-run", dark);
   // Each " · " segment is unbreakable, so a line too long for a phone breaks between them
   // ("13 pages · 7 seconds each" over "Hard difficulty") and never inside one ("7 seconds"
@@ -23061,7 +23466,7 @@ function drawArt(entry) {
     case "album": return albumDots(entry.album, albumColor(entry.album) || "#999999", 1);
     case "guest": {
       const g = GUESTS.find((x) => x.id === entry.guest);
-      return passArt(g.ink, escapeHtml(g.name).replace(" ", "<br>"), GUEST_STAR);
+      return passArt(g.ink, guestNameLines(g.name), GUEST_STAR);
     }
     case "challenge": return sealMarkup(CHALLENGE_SEALS[entry.challenge]);
     case "dark": return sealMarkup(CHALLENGE_SEALS_DARK[entry.challenge]);
@@ -23931,6 +24336,14 @@ function startAlbumFocus(album, diffId) {
   nextRound();
 }
 
+/* The tab an artist's page opens on until one is picked by hand. The difficulty of this artist's own
+   best comes first, so a page you have been to opens on the score you left there and not on "not
+   played yet". An artist never played opens on whatever the front page is set to. */
+function guestOpeningDiff(id) {
+  const rec = guestRecord(id);
+  return [rec.bestDiff, pickedMode?.id].find((d) => GUEST_DIFFS.includes(d)) || "medium";
+}
+
 // A guest run: Album Focus pointed at another artist's catalogue. Thirteen pages whose prompt
 // words and valid answers come from the guest's file alone, at a chosen difficulty. Sandboxed
 // harder than Album Focus — see endGuest — because these songs are not Taylor's and must never
@@ -24440,6 +24853,14 @@ function modeTermList(m) {
   if (terms.title === false) list.push({ mark: ["title", false], text: "not in the title" });
   list.push({ mark: ["sung", terms.sung], text: terms.sung === "only" ? "a lyric line, not the title" : terms.sung ? "title or lyric" : "titles only" });
   return list;
+}
+/* A difficulty's terms under the tabs on an artist's page. They are the front page's own, short of how
+   rare the words are: a small catalogue falls back to every word it has (indexPlayableWords), so that is
+   not a promise a guest can keep. All six stand in one spot with only the picked one showing, so the
+   line is always as tall as its longest and the stamp under it never moves while the tabs are tried. */
+function guestTermsHTML(picked) {
+  return GUEST_DIFFS.map((d) => `<div class="guest-terms-of${d === picked ? " is-on" : ""}"${d === picked ? "" : ' aria-hidden="true"'}>` +
+    termPairsHTML(modeTermList(MODES[d]).filter((t) => t.mark[0] !== "words")) + "</div>").join("");
 }
 let devRuleTerms = null;   // dev toggle only — see buildDevApi().terms
 
@@ -37257,6 +37678,7 @@ function redrawUnderSettings(key) {
     return;
   }
   if (key === "enableHints" && up("start")) { updateBlurb(); return; }   // the difficulty sheet and Custom's card both say hints
+  if (key === "enableHints" && up("guestdetail") && guestSelected && guestSelected !== LINEUP_PASS.id) { renderGuestDetail(guestSelected); return; }
   if (!SETTINGS_DRAWN_IN.has(key)) return;
   if (key === "colorBlindAlbums") retintMultiBeads();
   // The album palette is also in the front page's ticket strand and dated note, and in the strand
@@ -37513,6 +37935,7 @@ function performDanger(which) {
     if (screens.mastery.classList.contains("active")) renderMasteryPage();   // its Secret hints reward counts the secrets left to find
     // The shelf counts its charms, and the Charms page goes back to it without a redraw. Ruthless too.
     if ($("bonusCharmsBtn")) renderBonusPage();
+    if ($("guestCharmsBtn")) renderGuestShelfPage();
     if ($("ruthlessCharmsBtn")) { renderRuthlessPage(); fitRuthlessDoc(); }
   }
   else if (which === "tally") resetTally();
@@ -45228,6 +45651,10 @@ async function init() {
   $("guestShelfBtn").addEventListener("click", () => openGuestShelf("start"));
   $("guestBackBtn").addEventListener("click", () => backToScreen(guestBackTarget));
   $("guestDetailBackBtn").addEventListener("click", closeGuestDetail);
+  // The difficulty picked on an artist's page or an album's goes in its step of history too.
+  for (const [name, body] of [["guestdetail", "guestDetailBody"], ["albumdetail", "albumDetailBody"]]) {
+    $(body).addEventListener("click", () => { if (screens[name].classList.contains("active")) keepStep(name); });
+  }
   $("lineupBoardBackBtn").addEventListener("click", closeLineupBoard);
   // The felt. Delegated, because the five cards are re-rendered on every keep and drop.
   // On a held hand a press on a card behind only brings it forward, so the click that ends that
@@ -45287,14 +45714,14 @@ async function init() {
   });
   // The rail's pass-per-rail count is a layout decision made in markup (a pass cannot shrink
   // past its own name), so a width change that crosses a breakpoint has to re-render. Only
-  // while the shelf is the visible screen, and only when the count actually changes.
-  let guestRailCount = guestPerRail();
+  // while the shelf is the visible screen, and only when the count is not the one it was hung with.
+  // A count taken at startup came off the closed cover, whose card has no margins to give up, so a
+  // window opened between two counts and then widened kept the small window's rails.
   window.addEventListener("resize", () => {
-    const next = guestPerRail();
-    if (next === guestRailCount) return;
-    guestRailCount = next;
-    if (screens.guests.classList.contains("active")) renderGuestShelfPage();
+    if (guestPerRail() === guestRailsFit) return;
+    if (screens.guests.classList.contains("active")) rehangGuestShelf();
   });
+  window.addEventListener("scroll", noteGuestLook, { passive: true });
   $("againBtn").addEventListener("click", () => {
     // A Daily reopened from the Stats calendar turns back to the calendar, not the
     // front page — this button relabels itself for that visit (see applyAgainBtnLabel).
@@ -45399,7 +45826,8 @@ async function init() {
     earnedAchievements = loadAchievements();
     updateCardLines();
     if (activeScreenName() === "achievements") renderAchievementsPage();
-    if ($("bonusCharmsBtn")) renderBonusPage();   // the shelf counts its charms, and so does Ruthless
+    if ($("bonusCharmsBtn")) renderBonusPage();   // the shelves count their charms, and so does Ruthless
+    if ($("guestCharmsBtn")) renderGuestShelfPage();
     if ($("ruthlessCharmsBtn")) { renderRuthlessPage(); fitRuthlessDoc(); }
   });
   window.addEventListener("storage", (e) => recordsChangedElsewhere(e.key));

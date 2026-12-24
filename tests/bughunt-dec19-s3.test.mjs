@@ -112,7 +112,8 @@ function desk(start) {
   const queue = [];
   const env = { activePageTurn: null, explicitScreenReveal: null, screens: new Proxy({}, { get: () => ({ focus() {} }) }),
     ROUTE_SLUGS: { albumfocus: 'album-focus', guests: 'guests' }, document: { querySelector: () => null },
-    $: () => ({ querySelector: () => null }), STUDIO_ALBUMS: ['Red'], LINEUP_PASS: { id: 'lineup' }, LINEUP_OPEN: true };
+    $: () => ({ querySelector: () => null }), STUDIO_ALBUMS: ['Red'], LINEUP_PASS: { id: 'lineup' }, LINEUP_OPEN: true,
+    stepIn() {}, steppedBackOver: () => false };   // the history step is its own test, in guest-shelf-page
   const window = env.window = {
     scrollY: start,
     scrollTo({ top }) {

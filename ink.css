@@ -70,7 +70,7 @@
 *:nth-child(11n+10) > * > * { --ink-jit3: 0.05deg; --ink-lift3: 0.02px; }
 *:nth-child(11n+11) > * > * { --ink-jit3: -0.02deg; --ink-lift3: 0.11px; }
 
-/* Every authored run of handwriting (121 selectors). */
+/* Every authored run of handwriting (123 selectors). */
 .about-note-lbl, .ach .ach-nm, .ach-key-name, .ach-latest-name,
 .ach-quest-cta span, .ach-quest-meterhead b,
 .ach-quest-name, .ach-quest-note, .ach-recap-names,
@@ -89,7 +89,7 @@
 .excluded-note .ex-title, .feedback .banner.bad, .feedback .banner.good,
 .feedback .red-note, .final-score .big, .flag-btn,
 .forms-firstnote, .fr-era, .fr-title,
-.guest-detail-name, .guest-detail-note, .guest-name,
+.guest-detail-name, .guest-lost, .guest-name, .guest-stub-best b, .guest-wait > span,
 .hint, .hint-btn, .hint-line,
 .hint-tier, .impostor-caught, .iw-big,
 .keep-counter-d, .keep-counter-n, .lc-line,
@@ -136,7 +136,7 @@ header.title h1 {
   .excluded-note .ex-title, .feedback .banner.bad, .feedback .banner.good,
   .feedback .red-note, .final-score .big, .flag-btn,
   .forms-firstnote, .fr-era, .fr-title,
-  .guest-detail-name, .guest-detail-note, .guest-name,
+  .guest-detail-name, .guest-lost, .guest-name, .guest-stub-best b, .guest-wait > span,
   .hint, .hint-btn, .hint-line,
   .hint-tier, .impostor-caught, .iw-big,
   .keep-counter-d, .keep-counter-n, .lc-line,
@@ -179,7 +179,7 @@ header.title h1 {
   .excluded-note .ex-title, .feedback .banner.bad, .feedback .banner.good,
   .feedback .red-note, .final-score .big, .flag-btn,
   .forms-firstnote, .fr-era, .fr-title,
-  .guest-detail-name, .guest-detail-note, .guest-name,
+  .guest-detail-name, .guest-lost, .guest-name, .guest-stub-best b, .guest-wait > span,
   .hint, .hint-btn, .hint-line,
   .hint-tier, .impostor-caught, .iw-big,
   .keep-counter-d, .keep-counter-n, .lc-line,

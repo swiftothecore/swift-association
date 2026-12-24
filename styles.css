@@ -1481,6 +1481,8 @@
   /* the play page paints over the challenge tab tucked behind its fore-edge */
   #screen-game { z-index: 1; }
   .screen.active { display: block; animation: fade 0.4s ease; }
+  /* A page that arrived without a turn, for its first third of a second (layPageDown in app.js). */
+  .screen.is-settling, .screen.is-settling * { pointer-events: none !important; }
   @keyframes fade { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
   /* The viewport layer keeps transformed sheets out of document layout and catches pointer
@@ -4990,8 +4992,9 @@
   .chall-star-svg { width: 18px; height: 18px; display: block; }
   .chall-detail-stamp {
     font-family: var(--type); font-weight: 700; font-size: calc(11px + var(--text-size-adjust)); letter-spacing: 2px; text-transform: uppercase;
-    color: var(--red-pen); border: 2px double rgba(178,58,58,0.6); border-radius: 3px;
-    padding: 2px 7px; transform: rotate(-4deg);
+    color: var(--red-pen); border: 3px double rgba(178,58,58,0.6); border-radius: 3px;
+    /* centered by its ink: the last letter's own spacing comes off the right side */
+    padding: 3.3px 4.9px 1.7px 7.2px; transform: rotate(-4deg);
   }
   /* The results page's copy of this stamp had its night red; this one was left in the day's, 1.8:1. */
   :root[data-theme="dark"] .chall-detail-stamp { color: #e58a84; border-color: rgba(223,107,100,0.6); }
@@ -5001,7 +5004,7 @@
   :root[data-theme="dark"] .chall-detail-stamp.is-dark { color: #c49af0; border-color: rgba(196,154,240,0.6); }
   :root[data-theme="dark"] .chall-detail-stamp.is-clean { color: var(--ink); border-color: color-mix(in srgb, var(--ink) 65%, transparent); }
   /* read as one phrase, so set a little closer than the one-word stamp */
-  .chall-detail-stamp.is-dark { letter-spacing: 1.2px; }
+  .chall-detail-stamp.is-dark { letter-spacing: 1.2px; padding-right: 5.7px; }
   /* "what changes on the dark side?" — the switch that rewrites the card's rule, goal and
      mods in the dark figures, and back again. Deliberately quiet: it's an aside on the card,
      and must never compete with the Dark Side button above it, which is the actual
@@ -8911,22 +8914,57 @@
   /* The difficulty row needs no dark rule of its own: it is the front page's .mode-tabs--shelf,
      whose strokes are mixed onto --paper and so already read in both themes. */
 
-  /* ---------- Guest shelf — catalogues hung as backstage passes ----------
+  /* ---------- Guest shelf: catalogues hung as backstage passes ----------
      The one place in the notebook where another artist's name appears, so it is deliberately
      an object brought IN rather than a page of the book: a rail, a split ring, a woven strap
      and a printed card in a laminate pouch. Warm stock and typewriter fields keep it on the
      desk instead of tipping into event-plastic.
 
      Sizing rule: the pass never shrinks past the point where its own name is readable (100px),
-     and it never grows past 128. Between those two the rail squeezes; below 100 a narrow
-     viewport gets MORE rails rather than unreadable passes — which is why guestPerRail
-     (app.js) picks the count in markup and a breakpoint crossing re-renders. Nothing here
-     reflows the passes on its own. */
-  .guest-rack { margin: 4px 0 6px; }
-  :is(#guestDetailBody, [data-flip-id="guestDetailBody"]) { padding-top: 4px; }
-  :is(#guestDetailBody, [data-flip-id="guestDetailBody"]) .guest-detail { margin-top: 0; }
+     and it never grows past 128, or 156 on a phone held upright, where two hang from a rail.
+     Between those the rail squeezes; below 100 a narrow viewport gets MORE rails rather than
+     unreadable passes, which is why guestPerRail (app.js) picks the count in markup and a
+     breakpoint crossing re-renders. Nothing here reflows the passes on its own. */
+
+  /* ---- above the rails: what the page is, and how far along you are ---- */
+  :is(#guestBody, [data-flip-id="guestBody"]) .chall-head {
+    --row: calc(18px + var(--text-size-adjust) * 1.5);
+    flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 14px; margin-bottom: 12px;
+  }
+  @media (min-width: 700px) {
+    :is(#guestBody, [data-flip-id="guestBody"]) .chall-head {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 24px; row-gap: 0;
+    }
+    /* The words take the left of both lines, and the other two fall in beside them, one to a line. */
+    .guest-intro { grid-area: 1 / 1 / span 2; }
+    .guest-count, .guest-charms { justify-self: end; }
+  }
+  @media (max-width: 560px) {
+    :is(#screen-guests, [data-flip-id="screen-guests"]) .stats-nav { margin-bottom: 4px; }
+  }
+  .guest-intro {
+    flex: 1 0 100%; margin: 0; font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); letter-spacing: 0.4px;
+    line-height: calc(18px + var(--text-size-adjust) * 1.5); color: var(--ink-soft); text-wrap: pretty;
+  }
+  .guest-intro span { display: block; }
+  /* A line each while they fit. Where they do not, they run on, which is a line shorter than wrapping both. */
+  @media (max-width: 380px) { .guest-intro { letter-spacing: 0; } }
+  @media (max-width: 358px) { .guest-intro span { display: inline; } }
+  @media (max-width: 425px) { body[data-text-size="large"] .guest-intro span { display: inline; } }
+  .guest-count { margin: 0 -1.4px 0 0; line-height: var(--row); white-space: nowrap; }   /* the last letter's own spacing, or it stops short of the rail's end */
+  .guest-count b { display: inline; margin: 0 2px 0 -2px; line-height: 0; }
+  /* A thumb's reach on a touch screen (off the shared .btn-link rule), taken out of the layout again by the margins. */
+  .btn-link.guest-charms { padding: 0; font-size: calc(12px + var(--text-size-adjust)); letter-spacing: 0.4px; line-height: var(--row); white-space: nowrap; }
+  @media (pointer: coarse) { .btn-link.guest-charms { margin-block: -13px; } }
+  @media (max-width: 345px) {   /* so the two still stand side by side */
+    .guest-count { letter-spacing: 1px; margin-right: -1px; }
+    .btn-link.guest-charms { font-size: calc(11px + var(--text-size-adjust)); letter-spacing: 0; }
+  }
+
+  /* ---- the rails ---- */
+  .guest-rack { container: guestrack / inline-size; margin: 4px 0 6px; }
   .guest-rail {
-    position: relative; display: flex; justify-content: center; align-items: flex-start;
+    position: relative; isolation: isolate; display: flex; justify-content: center; align-items: flex-start;
     gap: 14px; padding: 6px 0 34px;
   }
   /* the rail itself: a turned wooden bar, lit from above */
@@ -8936,29 +8974,48 @@
     background: linear-gradient(180deg, #a9884f 0%, #8a6b3c 14%, #6d4f27 62%, #4a3417 100%);
     box-shadow: 0 4px 8px rgba(30,20,8,0.4), 0 1px 0 rgba(255,235,195,0.35) inset;
   }
-  /* Every hanger occupies a full slot, pass or not, so the rings stay evenly spaced along the
-     rail whether the shelf holds one guest or ten. Slots may SHRINK below 128px but never
-     grow past it: the narrowest phone still wants two passes on a rail rather than one, so
-     128 is a ceiling, not a fixed size. The matching floor lives in guestPerRail. */
+  /* Every hanger takes the share it would have on the fullest rail (--per, set in markup), so all the
+     passes are one size and a shorter rail just hangs fewer of them. Slots may SHRINK below 128px but
+     never grow past it. The matching floor lives in guestPerRail. */
   .guest-peg {
-    position: relative; flex: 0 1 128px; min-width: 0; max-width: 128px;
+    position: relative; flex: 0 1 calc((100% - (var(--per, 1) - 1) * 14px) / var(--per, 1)); min-width: 0; max-width: 128px;
     display: flex; flex-direction: column; align-items: center;
+    /* Point at a pass and it swings from its ring, strap and card as one, the way it already leans. Every
+       part turns about the ring's center, 12.3px down the strap: --hang is how far below that the card starts. */
+    --swing: 0deg; --hang: calc(var(--len, 96) * 0.6458px - 17px);
   }
+  .guest-peg:has(.guest-pass:is(:hover, :focus-visible):not(:disabled)) { --swing: calc(1.5deg * var(--lean, 1)); }
 
   /* hardware + webbing. The strap's viewBox height varies per hanger (so the rail reads as
-     hung, not gridded), which is why the height comes through as an inline style. */
-  .guest-strap { display: block; width: 62px; }
+     hung, not gridded), which is why the height comes through as an inline style. The ring is
+     threaded on the rail, so it is two drawings, one behind the bar and one in front of it. */
+  .guest-strap {
+    position: relative; z-index: 5; display: block; width: 62px; margin-top: -8px; pointer-events: none;
+    transform-origin: 50% 12.3px; transform: rotate(var(--swing)); transition: transform 0.34s cubic-bezier(0.34, 1.5, 0.64, 1);
+  }
   .guest-strap--bare { height: 29px; }
-  .guest-strap .ring { fill: none; stroke: url(#guestMetal); stroke-width: 5.5; }
-  .guest-strap .ring-edge { fill: none; stroke: rgba(70,64,52,0.55); stroke-width: 0.6; }
+  .guest-strap--back { position: absolute; top: 0; z-index: -1; }
+  .guest-strap .ring-line { fill: #6c6558; }
+  .guest-strap .ring-metal { fill: url(#guestMetal); }
+  .guest-strap .ring-shade { fill: rgba(70,64,52,0.2); }
+  .guest-strap .ring-coil { fill: rgba(70,64,52,0.6); }
   .guest-strap .webbing { fill: var(--g-strap, #6a6a72); }
   .guest-strap .webbing--dark { fill: var(--g-deep, #35353c); }
+  .guest-strap .strap-fold { fill: rgba(255,255,255,0.24); }
   .guest-strap .crimp { fill: url(#guestMetal); stroke: #6c6558; stroke-width: 0.7; }
+  .guest-strap:not(.guest-tab) { filter: drop-shadow(0 3px 3px rgba(45,32,16,0.22)); }
+  /* the strap's end: out from under the crimp, over the card's top edge, and down through the slot */
+  .guest-tab { z-index: 4; flex: none; height: 20.7px; margin-bottom: -12.7px; transform-origin: 50% calc(20.3px - var(--len, 96) * 0.6458px); }
+  .guest-tab-stitch { fill: none; stroke: color-mix(in srgb, var(--g-strap, #6a6a72) 45%, #fff); stroke-width: 1; stroke-dasharray: 2.4 1.6; }
+  .guest-tab-dip { fill: url(#guestDip); }
 
-  /* the pass: a printed card inside a laminate pouch. The pouch is the padding — the weld
-     edge you can see around the print — and ::after is its sheen. */
+  /* the pass: a printed card inside a laminate pouch. The pouch is the padding (the weld
+     edge you can see around the print) and ::after is its sheen. --tilt is this pass's own lie
+     on the rail, set in markup, and it leans from the slot (--pin), where the strap holds it. */
   .guest-pass {
-    position: relative; width: 100%; margin-top: -5px; padding: 5px;
+    --pin: 14.5px;
+    --card-ink: #4a4338;   /* the small print: the card's own ink, because the page's turns pale at night and the card does not */
+    position: relative; width: 100%; margin-top: -3px; padding: 5px;
     border-radius: 6px; border: none; cursor: pointer;
     background: linear-gradient(150deg, #fbf8f0 0%, #ece5d6 55%, #f4eee2 100%);
     box-shadow:
@@ -8966,144 +9023,46 @@
       0 2px 5px rgba(45,32,16,0.22),
       0 0 0 1px rgba(120,100,70,0.32),
       0 1px 0 rgba(255,255,255,0.85) inset;
-    transform: rotate(var(--tilt, 0deg));
-    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    transform-origin: 50% var(--pin);
+    transform: translateY(calc(-1 * var(--hang) - var(--pin))) rotate(var(--swing)) translateY(calc(var(--hang) + var(--pin))) rotate(var(--tilt, 0deg));
+    transition: transform 0.34s cubic-bezier(0.34, 1.5, 0.64, 1), box-shadow 0.2s ease;
   }
+  /* The part that is pointed at stays where the card was at rest, by turning back exactly as far as the
+     card swings: an edge that moved out from under the mouse would swing back, and flicker. */
+  .guest-pass::before {
+    content: ""; position: absolute; inset: 0; border-radius: 6px; transform-origin: 50% var(--pin);
+    transform: rotate(calc(-1 * var(--tilt, 0deg))) translateY(calc(-1 * var(--hang) - var(--pin))) rotate(calc(-1 * var(--swing))) translateY(calc(var(--hang) + var(--pin))) rotate(var(--tilt, 0deg));
+    transition: transform 0.34s cubic-bezier(0.34, 1.5, 0.64, 1);
+  }
+  /* The laminate's shine: a catch of light on the bare corner of the pouch, over before the band
+     starts, and one thin glint across the lower right, clear of the star, the name, and the count.
+     It never lies over the band, where it grays the artist's ink and the word GUEST with it. */
   .guest-pass::after {
     content: ""; position: absolute; inset: 0; border-radius: 6px; pointer-events: none;
     background:
-      linear-gradient(116deg, rgba(255,255,255,0.5) 0 14%, rgba(255,255,255,0.05) 30%, rgba(255,255,255,0) 46%),
-      linear-gradient(116deg, rgba(255,255,255,0) 58%, rgba(255,255,255,0.22) 63%, rgba(255,255,255,0) 68%);
+      linear-gradient(116deg, rgba(255,255,255,0.34), rgba(255,255,255,0.12) 9%, rgba(255,255,255,0) 16%),
+      linear-gradient(116deg, rgba(255,255,255,0) 79%, rgba(255,255,255,0.22) 84%, rgba(255,255,255,0) 89%);
   }
-  /* --tilt is this pass's own lie on the rail, set in markup; hover keeps it and adds the
-     lift, so hovering never straightens the card */
-  .guest-pass:hover, .guest-pass:focus-visible {
-    transform: rotate(var(--tilt, 0deg)) translateY(-5px);
+  /* no glint where a best is written on the stub: it crossed the last figures and thinned their ink */
+  .guest-pass:has(.guest-stub--played)::after {
+    background: linear-gradient(116deg, rgba(255,255,255,0.34), rgba(255,255,255,0.12) 9%, rgba(255,255,255,0) 16%);
+  }
+  .guest-pass:is(:hover, :focus-visible):not(:disabled) {
     box-shadow: 0 20px 34px rgba(45,32,16,0.38), 0 2px 5px rgba(45,32,16,0.2),
                 0 0 0 1px rgba(120,100,70,0.32), 0 1px 0 rgba(255,255,255,0.85) inset;
     z-index: 3;
   }
   .guest-pass:focus-visible { outline: 1.5px dashed var(--ink-soft); outline-offset: 4px; }
-  .guest-pass.selected {
-    box-shadow: 0 14px 26px rgba(45,32,16,0.36), 0 2px 5px rgba(45,32,16,0.22),
-                0 0 0 1.5px var(--g-pen, #4a2f6b), 0 1px 0 rgba(255,255,255,0.85) inset;
-  }
-  /* Planned passes are printed but not yet valid for entry. Muting the pass itself keeps the
-     house-red stamp legible, while the forbidden cursor covers the full hanger. */
+  /* Planned passes are printed but not yet valid for entry, so they are muted and never swing. */
   .guest-peg--soon, .guest-peg--soon * { cursor: not-allowed; }
-  .guest-peg--soon .guest-strap { opacity: 0.48; filter: grayscale(1); }
   .guest-pass--soon { background: linear-gradient(150deg, #e3dfd6, #cbc7be); }
-  /* The passes at night. Dimmed, never repainted, and this is the clearest case for it in the
-     whole pass: a guest pass is a laminated card brought in from outside, and EVERY colour on
-     it is the artist's own — the card stock, the woven strap, the band, and the pen the name is
-     written in, which comes from that guest's ink block in config.js. A repaint would have to
-     invent a night version of somebody else's identity, twice per artist and again for every
-     guest ever added. brightness() takes the laminate, the print and the name down together
-     and keeps every ratio the card was designed with, which is exactly the trade the keepsake
-     polaroids settled on. Six cream cards measured 0.94 luminance on the night desk before
-     this; they were the brightest thing in the notebook. */
-  :root[data-theme="dark"] .guest-pass { filter: brightness(0.62) saturate(0.94); }
-  /* The brightness takes the pass and its print down together and closes the gap between them. */
-  :root[data-theme="dark"] .guest-pass:not(.guest-pass--all) .guest-line { color: #4a4338; }
-  :root[data-theme="dark"] .guest-pass:not(.guest-pass--all) .guest-stub::before { color: #3a342a; }
-  :root[data-theme="dark"] .guest-pass:not(.guest-pass--all) .guest-name { color: color-mix(in srgb, var(--g-pen, #2b2722) 72%, #000); }
-  :root[data-theme="dark"] .guest-pass:not(.guest-pass--all) .guest-band { --g-under: color-mix(in oklab, var(--g-deep, #2f2f36) 62%, #000); }
-  :root[data-theme="dark"] .guest-band { color: #fffdf6; text-shadow: 0 0 1px rgba(0, 0, 0, 0.5); }
-  :root[data-theme="dark"] .guest-pass:hover,
-  :root[data-theme="dark"] .guest-pass:focus-visible,
-  :root[data-theme="dark"] .guest-pass.selected { filter: brightness(0.78) saturate(0.96); }
   .guest-pass--soon .guest-print { opacity: 0.55; filter: grayscale(1); }
-  .guest-pass--soon:hover {
-    transform: rotate(var(--tilt, 0deg));
-    box-shadow: 0 12px 22px rgba(45,32,16,0.32), 0 2px 5px rgba(45,32,16,0.22),
-                0 0 0 1px rgba(120,100,70,0.32), 0 1px 0 rgba(255,255,255,0.85) inset;
-    z-index: auto;
-  }
-  /* ---- the all-access laminate ----
-     The lineup's way in, and the one pass on the rail that is not an artist's. It stands out by
-     being a DIFFERENT OBJECT rather than a shoutier version of the same one: seven cream paper
-     passes and one dark crew laminate, which is what the difference actually looks like
-     backstage. Brass rather than any guest's ink, because it admits you to all of them and
-     borrowing one artist's palette would be picking a favourite. */
-  .guest-pass--all {
-    background: linear-gradient(150deg, #4a4036 0%, #2b2722 55%, #3b342c 100%);
-    box-shadow:
-      0 14px 26px rgba(30,20,8,0.44),
-      0 2px 5px rgba(30,20,8,0.3),
-      0 0 0 1px rgba(176,141,70,0.55),
-      0 1px 0 rgba(255,236,198,0.22) inset;
-  }
-  .guest-pass--all:hover, .guest-pass--all:focus-visible {
-    box-shadow: 0 22px 38px rgba(30,20,8,0.5), 0 2px 5px rgba(30,20,8,0.28),
-                0 0 0 1.5px rgba(214,175,96,0.8), 0 1px 0 rgba(255,236,198,0.22) inset;
-  }
-  .guest-pass--all .guest-print {
-    background: linear-gradient(178deg, #37302a, #241f1a);
-    box-shadow: 0 0 0 1px rgba(176,141,70,0.3);
-  }
-  .guest-pass--all .guest-band {
-    background: linear-gradient(100deg, #17140f, #6b5324 62%, #b08d46);
-    color: #fdf6e6; font-weight: 700;
-  }
-  .guest-pass--all .guest-band-star { fill: #fdf6e6; opacity: 1; }
-  .guest-pass--all .guest-name { color: #f2dfb4; }
-  .guest-pass--all .guest-line {
-    color: #c5b48c; border-top-color: rgba(176,141,70,0.38);
-  }
-  .guest-pass--all .guest-line strong { color: #f2dfb4; }
-  /* Eight ticks rather than four, so they are thinner; the gap does the separating. */
-  .guest-ticks--all i { height: 6px; border-radius: 1px; }
-  /* Qualified by the pass, not just the stub: the base .guest-stub rules are declared further
-     down this block, so an equally specific .guest-stub--all would lose on order alone. */
-  .guest-pass--all .guest-stub {
-    border-top-color: rgba(176,141,70,0.42); background: rgba(255,236,198,0.045);
-  }
-  .guest-pass--all .guest-stub::before { content: "admit to all"; color: #c5b48c; opacity: 0.95; }
-  .guest-peg--all .guest-strap .webbing { fill: #2e2822; }
-  .guest-peg--all .guest-strap .webbing--dark { fill: #17140f; }
-  /* EXEMPT FROM THE NIGHT DIM, and for the reason the dim exists. Guest passes are dimmed
-     because six cream cards measured 0.94 luminance on the night desk and were the brightest
-     thing in the notebook. This card is already dark; putting it through brightness(0.62) as
-     well would take a near-black laminate to unreadable, so it keeps its own values and the
-     brass keeps its ratio against them. */
-  :root[data-theme="dark"] .guest-pass--all,
-  :root[data-theme="dark"] .guest-pass--all:hover,
-  :root[data-theme="dark"] .guest-pass--all:focus-visible,
-  :root[data-theme="dark"] .guest-pass--all.selected { filter: none; }
-  /* The laminate while the lineup is shut (LINEUP_OPEN). It keeps its dark stock, because a
-     cream coming-soon card would be a different object, and greys only its print, the way a
-     planned guest pass does; the hover lift is cancelled so it does not offer itself. */
-  .guest-pass--shut .guest-print { opacity: 0.8; filter: grayscale(1); }
-  /* The eight palette ticks ran straight through the COMING SOON stamp's letters. A planned
-     guest pass prints no ticks at all, so the shut laminate keeps their room and drops them. */
-  .guest-pass--shut .guest-ticks { visibility: hidden; }
-  .guest-pass--shut:hover {
-    transform: rotate(var(--tilt, 0deg)); z-index: auto;
-    box-shadow: 0 14px 26px rgba(30,20,8,0.44), 0 2px 5px rgba(30,20,8,0.3),
-                0 0 0 1px rgba(176,141,70,0.55), 0 1px 0 rgba(255,236,198,0.22) inset;
-  }
-  .guest-ticks--soon { height: 5px; }
-  .guest-stub--soon::before { content: none; }
-  .guest-soon-stamp {
-    position: absolute; left: 50%; top: 58%; z-index: 4;
-    transform: translate(-50%, -50%) rotate(-8deg);
-    font-family: var(--type); font-weight: 700; font-style: normal;
-    font-size: calc(9px + var(--text-size-adjust)); letter-spacing: 1.5px;
-    line-height: 1; text-transform: uppercase; white-space: nowrap;
-    /* A rubber stamp, so it keeps its stamp-red — but as a mix of --red-pen rather than a
-       literal, so the red the page is using at night is the red the stamp is pressed in.
-       Composites to within a shade of the old literal by day. */
-    color: color-mix(in srgb, var(--red-pen) 88%, transparent); padding: 5px 7px 4px;
-    border: 2px solid color-mix(in srgb, var(--red-pen) 75%, transparent); border-radius: 2px;
-    box-shadow: 0 0 0 1px color-mix(in srgb, var(--red-pen) 18%, transparent) inset;
-  }
-  /* On the black laminate the day pen sinks, so the stamp is pressed there in its night red. */
-  .guest-pass--shut .guest-soon-stamp { color: #f0948d; border-color: rgba(240, 148, 141, 0.75); }
-  /* the punched slot the strap's crimp passes through */
+
+  /* the punched slot the strap goes through */
   .guest-slot {
     position: absolute; left: 50%; top: 11px; width: 34px; height: 7px; margin-left: -17px;
-    border-radius: 4px; z-index: 2; background: #4c4133;
-    box-shadow: 0 1.5px 0 rgba(255,255,255,0.75), 0 -1px 2px rgba(0,0,0,0.35) inset;
+    border-radius: 4px; z-index: 2; background: #241c13;
+    box-shadow: 0 1.5px 0 rgba(255,255,255,0.75), 0 1px 2px rgba(0,0,0,0.5) inset;
   }
   .guest-print {
     position: relative; display: block; border-radius: 2px; overflow: hidden;
@@ -9111,102 +9070,380 @@
     box-shadow: 0 0 0 1px rgba(120,100,70,0.22);
     padding-top: 22px;                     /* clearance under the punched slot */
   }
+  /* Every line of print starts on one left edge, 8px in: the band's word, the name, the bars, and the count. */
   .guest-band {
     display: flex; align-items: center; justify-content: space-between; gap: 4px;
-    padding: 4px 7px;
+    padding: 5px 8px 3px;
     /* The deep ink runs flat under the word and only then turns to the guest's own colour, so the
        lettering reads at 4.5:1 and the colour is never darkened to buy it. */
-    background: linear-gradient(100deg in oklab, var(--g-under, color-mix(in oklab, var(--g-deep, #2f2f36) 90%, #000)) 35%, var(--g-accent, #6b6b7a) 62%);
-    color: #f7f2e6; font-family: var(--type); font-size: calc(6.5px + var(--text-size-adjust)); letter-spacing: 1.6px;
-    text-transform: uppercase;
+    background: linear-gradient(100deg in oklab, color-mix(in oklab, var(--g-deep, #2f2f36) 90%, #000) 42%, var(--g-accent, #6b6b7a) 66%);
+    color: #f7f2e6; font-family: var(--type); font-size: calc(8px + var(--text-size-adjust)); line-height: calc(9px + var(--text-size-adjust)); letter-spacing: 1.3px;
+    text-transform: uppercase; white-space: nowrap;
   }
-  .guest-band-star { width: 8px; height: 8px; fill: #f7f2e6; opacity: 0.9; flex: none; }
-  .guest-face { display: block; padding: 9px 8px 8px; text-align: left; }
+  .guest-band-star { width: 8px; height: 8px; fill: #f7f2e6; opacity: 0.9; flex: none; transform: translateY(-0.5px); }
+  .guest-face { display: block; container-type: inline-size; padding: 9px 8px 8px; text-align: left; }
+  /* A block to a word (guestNameLines), so the edge fixer sets both on the same left edge. The room is
+     two lines at every text size, and a name of one word fills it by being written bigger. */
   .guest-name {
-    display: block; font-family: var(--hand); font-weight: 700; font-size: calc(20px + var(--text-size-adjust));
-    line-height: 1; color: var(--g-pen, var(--ink)); margin-bottom: 6px; min-height: 40px;
+    display: grid; align-content: center; min-height: 2em; margin-bottom: 6px;
+    font-family: var(--hand); font-weight: 700; font-size: calc(20px + var(--text-size-adjust));
+    line-height: 1; color: var(--g-pen, var(--ink));
   }
+  .guest-name > span { display: block; }
+  .guest-name > span:only-child { position: relative; top: -1px; font-size: min(1.4em, 35cqi); }
   .guest-ticks { display: flex; gap: 2px; margin-bottom: 8px; }
   .guest-ticks i { display: block; height: 5px; flex: 1; border-radius: 1px; }
+  .guest-ticks--soon { height: 5px; }
+  /* a printed edge, for the reason .guest-rec-dot has its ring: a pale sleeve must not sink into the card */
+  .guest-pass:not(.guest-pass--all) .guest-ticks i { box-shadow: inset 0 0 0 0.75px rgba(43,39,34,0.32); }
   .guest-line {
     display: flex; justify-content: space-between; align-items: baseline;
-    font-family: var(--type); font-size: calc(7.5px + var(--text-size-adjust)); letter-spacing: 1.2px;
-    color: var(--ink-soft); text-transform: uppercase;
+    font-family: var(--type); font-size: calc(9px + var(--text-size-adjust)); line-height: calc(10px + var(--text-size-adjust)); letter-spacing: 0.7px;
+    color: var(--card-ink); text-transform: uppercase; white-space: nowrap;
     border-top: 1px solid rgba(43,39,34,0.16); padding-top: 6px;
   }
   .guest-song-count { font-weight: 700; }
-  /* the tear-off stub at the foot — printed, never actually torn */
+  /* the tear-off stub at the foot: printed, never actually torn */
   .guest-stub {
-    position: relative; display: block; height: 26px; margin: 8px -8px -8px;
+    position: relative; display: block; height: var(--stub-h, 26px); margin: 8px -8px -8px;
     border-top: 1px dashed rgba(43,39,34,0.3); background: rgba(43,39,34,0.025);
   }
   .guest-stub::before {
-    content: "admit one"; position: absolute; left: 8px; top: 6px;
-    font-family: var(--type); font-size: calc(6px + var(--text-size-adjust)); letter-spacing: 1.4px;
-    text-transform: uppercase; color: var(--ink-soft);
+    content: "admit one"; position: absolute; left: 8px; top: 0;
+    font-family: var(--type); font-size: calc(8px + var(--text-size-adjust)); line-height: 27px; letter-spacing: 1.3px;
+    text-transform: uppercase; white-space: nowrap; color: var(--card-ink);
   }
-  /* franked: a rubber stamp pressed across the stub once the guest is admitted. House red
-     (the margin rule's ink) rather than the guest's own colour — the stamp is the shelf's
-     mark, not the catalogue's, so it reads the same on every pass. */
-  /* the stub is only 26px tall, so the "admit one" print sits under the stamp rather than
-     beside it and reads as an overlap bug at pass size. The stamp replaces it. */
+  .guest-stub--soon::before { content: none; }
+  /* Played and not yet admitted: the best takes the stub, written the way an album's is on its square. */
+  .guest-stub--played::before { content: none; }
+  .guest-stub-best {
+    position: relative; top: 3.5px; display: flex; align-items: baseline; gap: calc(6px - var(--text-size-adjust)); height: 100%; padding: 0 8px; white-space: nowrap;
+    font-family: var(--type); font-size: calc(8px + var(--text-size-adjust)); letter-spacing: calc(1.3px - var(--text-size-adjust) * 0.45); line-height: 26px;
+    text-transform: uppercase; color: var(--card-ink);
+  }
+  .guest-stub-best b { font-family: var(--hand); font-weight: 700; font-size: calc(17px + var(--text-size-adjust) * 0.5); letter-spacing: 0; line-height: 1; color: var(--g-pen, #2b2722); }
+  /* The shelf's small stamps, drawn by guestFrankSVG with the ADMIT ONE stamp's frame and ink. ADMITTED
+     is pressed in the house red (the margin rule's ink) rather than the guest's own colour: it is the
+     shelf's mark, not the catalogue's, so it reads the same on every pass. It is sized against the card,
+     so it can never be wider than the print, and its top edge lies along the tear line, so the dashes
+     run out from under the frame and never through the words. It replaces the "admit one" print, which
+     read as an overlap bug under it. */
   .guest-stub--stamped::before { content: none; }
-  .guest-admit {
-    position: absolute; left: 50%; top: 50%; z-index: 1;
-    transform: translate(-50%, -50%) rotate(var(--stamp-rot, -3deg));
-    font-family: var(--type); font-weight: 700; font-size: calc(8px + var(--text-size-adjust)); letter-spacing: 2.2px;
-    text-transform: uppercase; font-style: normal; white-space: nowrap;
-    color: rgba(146,48,34,0.92); padding: 2px 6px;
-    border: 1.4px solid rgba(160,62,46,0.6); border-radius: 2px;
+  .guest-frank { position: absolute; left: 50%; z-index: 1; color: #8a2415; line-height: 0; font-style: normal; }
+  .guest-frank svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .guest-frank text { font-family: var(--type); font-weight: 700; }
+  .guest-admit { top: calc(50% - 2px); width: min(84px, 90%); transform: translate(-50%, -50%) rotate(var(--stamp-rot, -3deg)); }
+  /* COMING SOON goes on the stub too, but hangs off the pass and not the print, which is muted. */
+  .guest-soon-stamp { bottom: calc(6.7px + var(--stub-h, 26px) / 2); z-index: 4; width: min(86px, 84%); transform: translate(-50%, 50%) rotate(-2.5deg); }
+
+  /* ---- the all-access laminate ----
+     The lineup's way in, and the one pass on the rail that is not an artist's. It stands out by
+     being a DIFFERENT OBJECT rather than a shoutier version of the same one: nine cream paper
+     passes and one dark crew laminate, which is what the difference actually looks like
+     backstage. Brass rather than any guest's ink, because it admits you to all of them and
+     borrowing one artist's palette would be picking a favourite. */
+  .guest-pass--all {
+    --card-ink: #c5b48c;
+    background: linear-gradient(150deg, #4a4036 0%, #2b2722 55%, #3b342c 100%);
+    box-shadow:
+      0 14px 26px rgba(30,20,8,0.44),
+      0 2px 5px rgba(30,20,8,0.3),
+      0 0 0 1px rgba(176,141,70,0.55),
+      0 1px 0 rgba(255,236,198,0.22) inset;
+  }
+  .guest-pass--all:is(:hover, :focus-visible):not(:disabled) {
+    box-shadow: 0 22px 38px rgba(30,20,8,0.5), 0 2px 5px rgba(30,20,8,0.28),
+                0 0 0 1.5px rgba(214,175,96,0.8), 0 1px 0 rgba(255,236,198,0.22) inset;
+  }
+  .guest-pass--all::after {   /* dark stock: half the shine shows as much */
+    background:
+      linear-gradient(116deg, rgba(255,255,255,0.2), rgba(255,255,255,0.07) 9%, rgba(255,255,255,0) 16%),
+      linear-gradient(116deg, rgba(255,255,255,0) 79%, rgba(255,255,255,0.12) 84%, rgba(255,255,255,0) 89%);
+  }
+  /* a hole in a dark card is darker than the card, and its cut edge catches brass light, not white */
+  .guest-pass--all .guest-slot {
+    background: #0d0a08; box-shadow: 0 1px 0 rgba(255,236,198,0.2), 0 -1px 2px rgba(0,0,0,0.5) inset;
+  }
+  .guest-pass--all .guest-print {
+    background: linear-gradient(178deg, #37302a, #241f1a);
+    box-shadow: 0 0 0 1px rgba(176,141,70,0.3);
+  }
+  /* The Lineup says more on every line than a guest does, so its type stops growing where the card ends.
+     The lines stay as tall as a guest's, so all ten cards are cut to one height at every text size. */
+  .guest-pass--all .guest-band {
+    background: linear-gradient(100deg, #17140f, #6b5324 62%, #b08d46);
+    color: #fdf6e6; font-weight: 700;
+    font-size: min(8px + var(--text-size-adjust), 9px); letter-spacing: calc(1.2px - var(--text-size-adjust) * 0.25);
+  }
+  .guest-pass--all .guest-band-star { fill: #fdf6e6; opacity: 1; }
+  .guest-pass--all .guest-name { color: #f2dfb4; }
+  .guest-pass--all .guest-line {
+    border-top-color: rgba(176,141,70,0.38);
+    font-size: min(9px + var(--text-size-adjust), 9.5px); letter-spacing: calc(0.3px - var(--text-size-adjust) * 0.15);
+  }
+  .guest-pass--all .guest-line strong { color: #f2dfb4; }
+  .guest-pass--all .guest-stub { border-top-color: rgba(176,141,70,0.42); background: rgba(255,236,198,0.045); }
+  .guest-pass--all .guest-stub::before {
+    content: "admit to all";
+    font-size: min(8px + var(--text-size-adjust), 9px); letter-spacing: calc(1.2px - var(--text-size-adjust) * 0.25);
+  }
+  .guest-peg--all .guest-strap .webbing { fill: #2e2822; }
+  .guest-peg--all .guest-strap .webbing--dark { fill: #17140f; }
+  .guest-peg--all .guest-tab-stitch { stroke: #b08d46; }
+  .guest-peg--all .guest-tab-dip { fill: url(#guestDipAll); }
+  /* The laminate while the lineup is shut (LINEUP_OPEN): the real pass, printed and hung, and one stamp
+     says it is not open yet, on the stub, where every other pass is stamped. Its print is a shade under
+     the stamp, so the stamp is read first. The stamp is in the card's own cream and must never follow
+     the page's red pen: that ink was mixed for cream paper, and this card is nearly black. */
+  .guest-pass--shut .guest-print { opacity: 0.88; filter: saturate(0.85); }
+  .guest-pass--shut .guest-stub::before { content: none; }
+  .guest-pass--all .guest-soon-stamp { color: #ecdcb4; }
+
+  /* ---- two to a rail: a phone held upright ----
+     A bigger card, and nothing on it under 9px at any text size. The width is GUEST_PHONE_RAIL in
+     app.js, so change both together. */
+  @container guestrack (max-width: 344px) {
+    .guest-rail { padding-bottom: 26px; }
+    .guest-peg { --stub-h: 30px; flex: 0 1 156px; max-width: 156px; }
+    .guest-band { padding-block: 6px 4px; font-size: max(9px, 9px + var(--text-size-adjust)); line-height: max(10px, 10px + var(--text-size-adjust)); letter-spacing: 1.4px; }
+    .guest-band-star { width: 10px; height: 10px; }
+    .guest-name { font-size: calc(25px + var(--text-size-adjust)); }
+    .guest-ticks i { height: 6px; }
+    .guest-line { font-size: max(9px, 10.5px + var(--text-size-adjust)); line-height: max(11px, 12px + var(--text-size-adjust)); letter-spacing: 0.8px; }
+    .guest-stub::before { line-height: 31px; font-size: max(9px, 9px + var(--text-size-adjust)); letter-spacing: 1.4px; }
+    .guest-stub-best { gap: 6px; font-size: max(9px, 9px + var(--text-size-adjust)); line-height: 30px; }
+    .guest-stub-best b { font-size: calc(21px + var(--text-size-adjust)); }
+    .guest-pass--all .guest-band { font-size: max(9px, 9px + var(--text-size-adjust)); letter-spacing: 1px; }
+    .guest-pass--all .guest-line { font-size: clamp(9px, 10.5px + var(--text-size-adjust), 11.5px); letter-spacing: calc(0.7px - var(--text-size-adjust) * 0.18); }
+    .guest-pass--all .guest-stub::before { font-size: max(9px, 9px + var(--text-size-adjust)); letter-spacing: 1px; }
+    .guest-admit { width: min(106px, 90%); top: calc(50% - 2.6px); }   /* or its low corner runs off the foot of the print */
+    .guest-soon-stamp { width: min(112px, 84%); bottom: calc(7.2px + var(--stub-h, 26px) / 2); }
+  }
+  /* A phone on its side is too short for a whole pass on a full strap, so the straps are cut down
+     (GUEST_LOW_SCREEN in app.js) and the words above the rail give up their room. */
+  @media (max-height: 480px) {
+    .guest-intro { display: none; }
+    :is(#screen-guests, [data-flip-id="screen-guests"]) .stats-nav { margin-bottom: 0; }
+    :is(#guestBody, [data-flip-id="guestBody"]) .chall-head { margin-bottom: 8px; }
+    .guest-rack .guest-peg { --hang: calc((46.4 + var(--len, 96) * 0.35) * 0.6458px - 17px); }
   }
 
-  /* the pass turned over: what is actually in the catalogue */
+  /* ---- the shelf at night ----
+     Dimmed, never repainted, and this is the clearest case for it in the notebook: a guest pass is
+     a laminated card brought in from outside, and EVERY colour on it is the artist's own: the woven
+     strap, the band, and the pen the name is written in, which comes from that guest's ink block in
+     config.js. A repaint would have to invent a night version of somebody else's identity, twice per
+     artist and again for every guest ever added. The lamp is the one the polaroids, the records'
+     sheets, and the stats page's papers take, and no lower: at 0.62 a card you could play looked like
+     one you could not. */
+  :root[data-theme="dark"] .guest-pass:not(.guest-pass--all) { filter: brightness(0.78) saturate(0.94); }
+  :root[data-theme="dark"] .guest-pass:not(.guest-pass--all):is(:hover, :focus-visible):not(:disabled) { filter: brightness(0.88) saturate(0.96); }
+  /* A flat dim turns near-white stock a cold gray on a warm page, so it starts warmer, as the stats
+     page's white stocks do. Only the card: every colour printed on it is the artist's and is left. */
+  :root[data-theme="dark"] .guest-pass:not(.guest-pass--all, .guest-pass--soon) { background: linear-gradient(150deg, #fbf5e6 0%, #eee3cd 55%, #f5ecd8 100%); }
+  :root[data-theme="dark"] .guest-pass:not(.guest-pass--all, .guest-pass--soon) .guest-print { background: linear-gradient(178deg, #fcf6e7, #f5ecda); }
+  :root[data-theme="dark"] .guest-band { color: #fffdf6; text-shadow: 0 0 1px rgba(0, 0, 0, 0.5); }
+  /* The laminate is already dark, so it skips the lamp and keeps its brass's ratio against the card.
+     Its shine has nothing else to bring it down. */
+  :root[data-theme="dark"] .guest-pass--shut::after { opacity: 0.45; }
+  /* The day's brown shadows are the night page's own colour, so after dark every card lay flat on it.
+     Black is the only thing darker (the open zine and the album board follow the same rule). */
+  :root[data-theme="dark"] .guest-pass {
+    box-shadow: 0 12px 20px rgba(0,0,0,0.6), 0 2px 5px rgba(0,0,0,0.45),
+                0 0 0 1px rgba(120,100,70,0.32), 0 1px 0 rgba(255,255,255,0.85) inset;
+  }
+  :root[data-theme="dark"] .guest-pass:is(:hover, :focus-visible):not(:disabled) {
+    box-shadow: 0 20px 30px rgba(0,0,0,0.62), 0 2px 5px rgba(0,0,0,0.4),
+                0 0 0 1px rgba(120,100,70,0.32), 0 1px 0 rgba(255,255,255,0.85) inset;
+  }
+  :root[data-theme="dark"] .guest-pass--all {
+    box-shadow: 0 12px 20px rgba(0,0,0,0.6), 0 2px 5px rgba(0,0,0,0.45),
+                0 0 0 1px rgba(176,141,70,0.55), 0 1px 0 rgba(255,236,198,0.22) inset;
+  }
+  :root[data-theme="dark"] .guest-pass--all:is(:hover, :focus-visible):not(:disabled) {
+    box-shadow: 0 20px 30px rgba(0,0,0,0.62), 0 2px 5px rgba(0,0,0,0.4),
+                0 0 0 1.5px rgba(214,175,96,0.8), 0 1px 0 rgba(255,236,198,0.22) inset;
+  }
+  :root[data-theme="dark"] .guest-strap:not(.guest-tab) { filter: drop-shadow(0 3px 3px rgba(0,0,0,0.5)); }
+  /* The hardware takes the lamp too. The metal is one gradient that every ring and clip on the shelf
+     is painted with, so it is turned down there, once (0.74 of the day's): a filter on a shape inside
+     a drawing is not something every browser does. The rail is wood, and wood is the clothespins'
+     0.8 in the keepsakes drawer. */
+  :root[data-theme="dark"] #guestMetal stop:nth-child(1) { stop-color: #b5b2ac; }
+  :root[data-theme="dark"] #guestMetal stop:nth-child(2) { stop-color: #8c877b; }
+  :root[data-theme="dark"] #guestMetal stop:nth-child(3) { stop-color: #68645a; }
+  :root[data-theme="dark"] #guestMetal stop:nth-child(4) { stop-color: #a4a096; }
+  :root[data-theme="dark"] .guest-strap .crimp { stroke: #504b41; }
+  :root[data-theme="dark"] .guest-strap .ring-line { fill: #504b41; }
+  :root[data-theme="dark"] .guest-rail::before { box-shadow: 0 4px 8px rgba(0,0,0,0.55), 0 1px 0 rgba(255,235,195,0.35) inset; filter: brightness(0.8); }
+  /* The straps keep their own colours at night, and the dark ones are the page's own darkness. So they
+     get what the inked drawings on the dice's note get: a pale cut edge. It is stroked behind the
+     fill, which leaves half its width showing and none of the webbing covered. Solid and not
+     see-through, or it lights up white where a strap crosses its ring. Where a strap lies on a card
+     (.guest-tab) the card already shows it up. */
+  :root[data-theme="dark"] .guest-strap:not(.guest-tab) .webbing {
+    stroke: #7b7569; stroke-width: 1.1px; vector-effect: non-scaling-stroke;
+    stroke-linejoin: round; paint-order: stroke;
+    clip-path: inset(-3px -3px 3.6px -3px);   /* its very end is inside the clip, and the edge must not poke out past the corners */
+  }
+  :root[data-theme="dark"] body[data-contrast="high"] .guest-strap:not(.guest-tab) .webbing { stroke: #9a958a; }
+
+  body[data-reduce-motion="on"] .guest-peg { --swing: 0deg !important; }
+  body[data-reduce-motion="on"] .guest-rack :is(.guest-strap, .guest-pass), body[data-reduce-motion="on"] .guest-pass::before { transition: none; }
+  @media (prefers-reduced-motion: reduce) {
+    body:not([data-reduce-motion="off"]) .guest-peg { --swing: 0deg !important; }
+    body:not([data-reduce-motion="off"]) .guest-rack :is(.guest-strap, .guest-pass), body:not([data-reduce-motion="off"]) .guest-pass::before { transition: none; }
+  }
+  /* A Windows contrast theme drops every background and shadow, which is all the rail, the cards, the
+     bars, and the dots are made of, and it keeps the filters, which gray the player's own colours. */
+  @media (forced-colors: active) {
+    .guest-rail::before, :root[data-theme="dark"] .guest-rail::before { forced-color-adjust: none; background: CanvasText; box-shadow: none; filter: none; }
+    .guest-pass { filter: none !important; }
+    /* the backing painted behind each word covered the tail of the one above it */
+    .guest-pass .guest-name { forced-color-adjust: none; color: ButtonText; }
+    .guest-pass--shut .guest-name.guest-name { color: GrayText; }
+    .guest-pass { outline: 1px solid ButtonText; outline-offset: -1px; }
+    .guest-pass:focus-visible { outline: 3px solid Highlight; outline-offset: 2px; }
+    .guest-pass--shut { outline-color: GrayText; }
+    .guest-pass--shut .guest-print { opacity: 1; filter: none; }
+    .guest-pass::after { background: none; }
+    .guest-pass .guest-band .guest-band-star.guest-band-star { fill: CanvasText; opacity: 1; }
+    .guest-pass--shut .guest-band .guest-band-star.guest-band-star { fill: GrayText; }
+    :root .guest-rack .guest-strap.guest-strap .webbing.webbing { stroke: CanvasText; stroke-width: 1.4px; vector-effect: non-scaling-stroke; paint-order: stroke; }
+    .guest-ticks i, .guest-rec-dot { forced-color-adjust: none; box-shadow: none; outline: 1px solid CanvasText; }
+    .guest-ticks i { outline-offset: -0.5px; }   /* or neighbours touch */
+  }
+
+  /* ---- the pass turned over: what is actually in the catalogue ---- */
+  :is(#guestDetailBody, [data-flip-id="guestDetailBody"]) { padding-top: 4px; }
+  .chall-detail.guest-detail { margin-top: 0; padding-left: 0; }
+  /* One order for every guest: the name, the stamp beside it, and the counts on a line of their own. */
   .guest-detail-head {
-    display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+    display: flex; align-items: center; justify-content: flex-start; gap: 8px 14px;
     flex-wrap: wrap; padding-bottom: 7px; margin-bottom: 10px;
     border-bottom: 1.5px solid rgba(var(--line-rgb), 0.18);
   }
-  .guest-detail-name { font-family: var(--hand); font-size: calc(26px + var(--text-size-adjust)); line-height: 1.05; color: var(--g-pen, var(--ink)); }
+  .guest-detail-name { margin-bottom: 2px; font-family: var(--hand); font-weight: 700; font-size: calc(32px + var(--text-size-adjust)); line-height: 1; color: var(--g-pen, var(--ink)); }
   /* The pens are all dark inks, and every one of them vanishes on the night page. By night the
      name is written in the ink the ADMIT ONE stamp beside it already prints in. */
   :root[data-theme="dark"] .guest-detail-name { color: color-mix(in srgb, var(--g-pen-night, var(--ink)) 76%, var(--ink)); }
   :root body[data-contrast="high"] .guest-detail-name { color: var(--ink); }
-  .guest-detail-nums { font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 1px; color: var(--ink-soft); }
-  /* the record list, then the rule/goal sections borrowed from a challenge card: the margin
-     is what keeps the last record off the "the rule" eyebrow */
+  .guest-detail-nums { flex: 0 0 100%; font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 1px; color: var(--ink-soft); }
+  /* The pass's own stamp, seen again on the page behind it, so it wears the pass's red and not
+     Album Focus's green. The pass is lit paper at night and the page is not, so the night red is lifted. */
+  .guest-detail .chall-detail-stamp { white-space: nowrap; color: #8a2415; border-color: rgba(138,36,21,0.72); }
+  :root[data-theme="dark"] .guest-detail .chall-detail-stamp { color: #e58f80; border-color: rgba(229,143,128,0.68); }
+  :root body[data-contrast="high"] .guest-detail .chall-detail-stamp { color: #7d1410; border-color: currentColor; }
+  :root[data-theme="dark"] body[data-contrast="high"] .guest-detail .chall-detail-stamp { color: #ff8a80; border-color: currentColor; }
+  @media (max-width: 560px) {
+    /* tight enough that ADMIT ONE opens on the first screen of a 664px phone, stamp and all */
+    .guest-detail-head { flex-direction: column; align-items: flex-start; row-gap: 5px; }
+    .guest-detail .chall-sec--pick { margin-bottom: 12px; }
+    .guest-detail .chall-act { margin-top: 0; }
+    .guest-detail-head .chall-detail-stamp { margin: 2px 0 6px; }   /* its low corner has to clear the counts */
+    .guest-detail-nums { flex: none; }
+  }
+  /* The pass itself, laid at the head of its own page (guestHeldMarkup). From tablet width up it stands
+     beside the header, the rule, and the goal, which are together about as tall as it is. On a phone it
+     would only push the stamp off the screen. */
+  .guest-held { display: none; }
+  @media (min-width: 561px) {
+    .guest-detail:has(> .guest-held) { display: grid; grid-template-columns: 104px minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 24px; }
+    .guest-detail:has(> .guest-held) > * { grid-column: 1 / -1; }
+    .guest-detail > .guest-held { display: flex; grid-column: 1; grid-row: 1 / span 3; align-self: start; width: 104px; margin-bottom: 18px; pointer-events: none; }
+    .guest-held ~ :is(.guest-detail-head, .chall-sec:not(.chall-sec--pick)) { grid-column: 2; }
+    .guest-held ~ .chall-act { margin-top: 0; }   /* a grid adds the two margins that used to share one gap */
+    /* lying on the paper now, not hanging off a strap in front of it */
+    .guest-detail > .guest-held > .guest-pass.guest-pass {
+      --lie: rgba(45, 32, 16, 0.2); margin-top: 0;
+      box-shadow: 1px 2px 3px var(--lie), 3px 6px 12px var(--lie), 0 0 0 1px rgba(120, 100, 70, 0.32), 0 1px 0 rgba(255, 255, 255, 0.85) inset;
+    }
+    :root[data-theme="dark"] .guest-detail > .guest-held > .guest-pass.guest-pass { --lie: rgba(0, 0, 0, 0.42); }
+  }
+  /* A small tablet has no room for the longest names and their stamp side by side, so there every
+     stamp stands under its name, as on a phone. */
+  @media (min-width: 561px) and (max-width: 719px) {
+    .guest-held ~ .guest-detail-head { flex-direction: column; align-items: flex-start; }
+    .guest-held ~ .guest-detail-head > .chall-detail-stamp { margin: 2px 0 4px; }
+    .guest-held ~ .guest-detail-head > .guest-detail-nums { flex: none; }
+  }
+  /* Large text on a small tablet: 600px is a common one, and six pixels short of holding all six tabs. */
+  @media (min-width: 561px) and (max-width: 612px) { body[data-text-size="large"] .guest-detail .af-diffs > .mode-tab { padding-inline: 5px 9px; } }
+  .guest-detail :is(.chall-rule, .chall-goal) { text-wrap: pretty; }   /* no line left holding one word */
+  .guest-detail .chall-sec:has(+ .chall-sec--pick) { margin-bottom: 22px; }
+  /* The picked difficulty's terms (guestTermsHTML). All six stand in one spot, so nothing under them moves. */
+  .guest-terms { display: grid; margin-top: 12px; font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); color: var(--ink); }
+  .guest-terms-of { grid-area: 1 / 1; visibility: hidden; }
+  .guest-terms-of.is-on { visibility: visible; }
+  .guest-terms .chall-terms { gap: 3px 15px; line-height: 17px; }
+  .guest-terms .chall-term { gap: 5px; }
+  .guest-terms .rule-mark { position: relative; top: -1px; margin-left: -2px; stroke-width: 1.9; }
+  /* the best on the picked tab, beside the stamp */
+  .guest-best { flex: 1 1 0; display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; column-gap: 11px; min-height: calc(32px + var(--text-size-adjust)); }
+  .guest-best:has(.best-num) { position: relative; top: -2px; }   /* the digits' ink sits low in its line */
+  .guest-best .best-num { font-size: calc(32px + var(--text-size-adjust)); color: var(--ink); white-space: nowrap; }
+  .guest-best .best-unit { margin-left: 2.5px; font-size: calc(18px + var(--text-size-adjust)); }
+  .guest-best .best-meta { font-size: calc(12px + var(--text-size-adjust)); letter-spacing: 0; }
+  .guest-best .blurb-clause { display: inline-block; }
+  /* The round buttons keep the bottom right corner on every screen narrower than the desk, so the
+     stamp stands at the left of the column there, under its best line. */
+  @media (max-width: 763px) {
+    .guest-detail .chall-act { flex-direction: column; align-items: flex-start; }
+    .guest-detail .chall-meta { flex: none; }
+    .guest-detail .brief-go { align-self: flex-start; margin-left: -3px; }
+  }
+  /* The records come last, so the stamp stands in the same place for every guest however long the list
+     runs. The paper is already ruled, so the rows draw no lines of their own. */
+  .guest-sleeve { margin-top: 20px; border-top: 1px dashed rgba(var(--line-rgb), 0.24); padding-top: 9px; }
   .guest-recs { list-style: none; margin: 0 0 14px; padding: 0; }
+  .guest-sleeve .guest-recs { margin-bottom: 0; }
   .guest-recs li {
     display: flex; align-items: baseline; gap: 10px;
-    padding: 5px 0; border-bottom: 1px dotted rgba(var(--line-rgb), 0.22);
+    padding: 5px 0;
     font-family: var(--type); font-size: calc(12px + var(--text-size-adjust));
   }
   /* The record's own bead, at index scale (the same colour-only language .ms-dot uses on the
-     verdict). The ring is what keeps a pale sleeve, like Ariana's Yours Truly or petal's
-     white half, from disappearing into the paper. */
+     verdict). The ring is what keeps a sleeve that is the page's own colour from disappearing into
+     it: near 3:1 on the paper and on the night page. */
   .guest-rec-dot {
+    --rec-dot-ring: rgba(43,39,34,0.5);
     flex: none; align-self: center; width: 9px; height: 9px; border-radius: 50%;
     background: var(--ink-soft);
-    box-shadow: 0 0 0 1px var(--rec-dot-ring, rgba(43,39,34,0.22));
+    box-shadow: 0 0 0 1px var(--rec-dot-ring);
   }
-  :root[data-theme="dark"] .guest-rec-dot { --rec-dot-ring: rgba(236,229,214,0.26); }
+  :root[data-theme="dark"] .guest-rec-dot { --rec-dot-ring: rgba(236,229,214,0.42); }
+  :root body[data-contrast="high"] .guest-rec-dot { --rec-dot-ring: var(--ink-soft); }
   .guest-rec-name { flex: 1; min-width: 0; }
-  /* The lineup's list is eight short NAMES, not a guest's albums with a track count beside
-     each, so it sets as a wrapped row of beads instead of eight full-width ruled lines. The
-     laminate has to be read in one screenful and the ruled version spent two hundred pixels
-     saying eight words. */
-  .guest-recs--inline { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-bottom: 12px; }
-  .guest-recs--inline li { flex: 0 0 auto; padding: 3px 0; gap: 7px; border-bottom: 0; }
-  .guest-recs--inline .guest-rec-name { flex: 0 0 auto; }
   .guest-rec-n { color: var(--ink-soft); font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 1px; }
-  .guest-detail-note {
-    margin: 12px 0 0; font-family: var(--hand); font-size: calc(18px + var(--text-size-adjust));
-    color: var(--ink-soft); opacity: 0.8; transform: rotate(-0.6deg);
+  .guest-sleeve .guest-rec-name { text-wrap: balance; }
+  .guest-sleeve .guest-rec-n { min-width: calc(2ch + 2px); text-align: right; }   /* two figures' room, so nothing shifts when the numbers land */
+  .guest-sleeve .guest-rec-dot { align-self: flex-start; margin-top: calc((1lh - 9px) / 2); }
+  /* the groups that are not records, under a label of their own */
+  .guest-recs .guest-rec-also { font-size: calc(9.5px + var(--text-size-adjust)); margin: 0; padding: 14px 0 3px; }
+  @media (min-width: 561px) {
+    /* two columns as wide as their own names, so the long titles stay on one line and the rows stay level */
+    .guest-sleeve .guest-recs { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows), auto); grid-template-columns: auto auto; column-gap: 28px; }
+    /* a label part way down the list takes a row like any other, or the names across from it step apart */
+    .guest-sleeve .guest-recs > .chall-eyebrow { align-items: flex-end; padding: 0 0 4px; }
   }
+  /* The lineup's list is ten short NAMES, not a guest's albums with a track count beside each, so it
+     sets as a wrapped row of beads instead of ten full-width lines. */
+  .guest-recs--inline { display: flex; flex-wrap: wrap; gap: 2px 18px; margin-bottom: 12px; }
+  .guest-recs--inline li { flex: 0 0 auto; padding: 3px 0; gap: 7px; }
+  .guest-recs--inline .guest-rec-name { flex: 0 0 auto; }
 
-  body[data-reduce-motion="on"] .guest-pass { transition: none; }
-  @media (prefers-reduced-motion: reduce) {
-    body:not([data-reduce-motion="off"]) .guest-pass { transition: none; }
+  /* ---- waiting on a catalogue ----
+     Before the songs are in, the page stands complete but for them: the records are listed, with no
+     bead and no number beside them yet, and a line in the stamp's place says what it is waiting for. */
+  .guest-detail.is-waiting :is(.guest-rec-dot, .guest-rec-n), .guest-wait > svg { visibility: hidden; }
+  .brief-go.guest-wait { position: relative; cursor: default; }
+  .guest-wait > span {
+    position: absolute; inset: 0; display: grid; place-items: center;
+    font-family: var(--hand); font-size: calc(21px + var(--text-size-adjust)); line-height: 1; color: var(--ink);
   }
+  .guest-lost { margin: 14px 0 0; font-family: var(--hand); font-size: calc(22px + var(--text-size-adjust)); line-height: 1.2; color: var(--ink); text-wrap: balance; }
+  .btn-link.guest-retry { margin: 8px 0 0; padding-inline: 0; }
+  .is-asking > .guest-retry { visibility: hidden; }
 
   /* ---------- Custom start-row — the active preset summary + Change ----------
      The mode you wrote yourself, read back to you on an index card laid on the notebook:
@@ -14617,7 +14854,7 @@
   .stp-pen-note:hover { outline: none; }
   :is(.stp-pen-note, .stp-door):hover .cta-arrow { transform: translateX(4px); }
   /* The keyboard gets a pencilled box instead: an arrow moved 4px told nobody where they were. */
-  #screen-stats :is(.btn-link, .mode-tab):focus-visible { outline: 1.5px dashed var(--ink-soft); outline-offset: 3px; }
+  .btn-link:focus-visible, #screen-stats .mode-tab:focus-visible { outline: 1.5px dashed var(--ink-soft); outline-offset: 3px; }
   :is(.stp-pen-note, .stp-door):focus-visible { outline: 1.5px dashed currentColor; outline-offset: 3px; border-radius: 2px; }
 
   /* the home album: its record sleeve (Track by Track's own art, which brings its own torn
@@ -19759,9 +19996,11 @@
   :root body[data-contrast="high"] .stp-ticket-big span { opacity: 1; }
   :root body[data-contrast="high"] .stp-bib-band { background: color-mix(in srgb, var(--bib, #8a8378) 55%, #2b2722); }
   :root body[data-contrast="high"] .stp-bib-mode { color: color-mix(in srgb, var(--bib) 55%, #2b2722); }
-  :root[data-theme="dark"] body[data-contrast="high"] .guest-pass:not(.guest-pass--all) .guest-line { color: #17130d; }
-  body[data-contrast="high"] .guest-pass:not(.guest-pass--all) .guest-line { color: #2b2722; }
-  body[data-contrast="high"] .guest-admit { color: #7d1410; border-color: currentColor; }
+  body[data-contrast="high"] .guest-pass:not(.guest-pass--all) { --card-ink: #17130d; }
+  body[data-contrast="high"] .guest-admit { color: #7d1410; }
+  body[data-contrast="high"] .guest-pass--shut .guest-print { opacity: 1; filter: none; }
+  /* the stamp prints solid: the slight fade is an ink pad's, and all it does here is dim the only button */
+  body[data-contrast="high"] .guest-go svg { opacity: 1; }
   body[data-contrast="high"] .guest-pass:not(.guest-pass--all) .guest-band { color: #ffffff; background: linear-gradient(100deg, var(--g-deep, #2f2f36), color-mix(in srgb, var(--g-accent, #6b6b7a) 55%, #000)); }
   body[data-contrast="high"] :is(.mx-of, .mx-num) { fill: #2b2722; }
   body[data-contrast="high"] .chall-detail-stamp:not(.is-dark, .is-clean) { color: var(--red-pen); }
@@ -21290,9 +21529,16 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   }
   @media (max-width: 460px) {
     body[data-text-size="large"]:has(#screen-start.active) .tagline-row { min-height: 27.5px; align-content: center; }
+    /* the longest album names need the second row only with a clock beside them (updateTagline) */
+    .tagline-row:has(> .is-two-rows) { min-height: 25.5px; align-content: center; }
+    body[data-text-size="large"] .tagline-row:has(> .is-two-rows) { min-height: 27.5px; }
+  }
+  /* an artist's page and an album's have the same six tabs, over shorter lines */
+  @media (max-width: 417px) {
+    body[data-text-size="large"]:has(:is(#screen-guest-detail, #screen-album-detail).active) .tagline-row { min-height: 27.5px; align-content: center; }
   }
   @media (max-width: 339px) {
-    body:has(#screen-start.active) .tagline-row { min-height: 25.5px; align-content: center; }
+    body:has(:is(#screen-start, #screen-guest-detail, #screen-album-detail).active) .tagline-row { min-height: 25.5px; align-content: center; }
   }
   /* Not while booting: this outranks .card.is-booting's padding: 0, which sat the closed cover
      inside an empty card and left the card's shadow drawing a pale box of desk round it. */

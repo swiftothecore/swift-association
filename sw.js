@@ -42,7 +42,7 @@
  * Paths are relative so the worker works at the site root (swiftassociation.com)
  * and under any project subpath, without hardcoding the origin.
  */
-const CACHE = "stta-v1043";
+const CACHE = "stta-v1044";
 const GUEST_CACHE = "stta-guests";
 // Filled by js/sound.js, and only for a player who turns the sound on. Named here so activate keeps it.
 const SOUND_CACHE = "stta-sounds";
@@ -370,15 +370,17 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(cacheFirst("search/index.html", new Request("search/index.html")));
   } else if (url.origin === location.origin && isGuest(url)) {
     e.respondWith((async () => {
-      const cache = await caches.open(GUEST_CACHE);
-      try {
-        const res = await fetch(req, { cache: "reload" });
-        if (res.ok) {
-          try { await cache.put(req, res.clone()); } catch (_) { /* Storage can be full. Keep online play available. */ }
-          return res;
-        }
-        return (await cache.match(req)) || res;
-      } catch (_) { return (await cache.match(req)) || Response.error(); }
+      const cache = await caches.open(GUEST_CACHE), saved = await cache.match(req);
+      const fresh = fetch(req, { cache: "reload" }).catch(() => Response.error());
+      // Stored on the side, and not waited for: the page gives up on a line that has gone silent, and
+      // holding the file back here until its last byte would make every slow line look like one.
+      // Storage can be full. Keep online play available.
+      e.waitUntil(fresh.then((res) => res.ok && cache.put(req, res.clone())).catch(() => {}));
+      // With a copy already saved, the line gets four seconds to bring the whole file, not just the start
+      // of one, then the copy opens. The download carries on behind it, and replaces the copy if it lands.
+      const whole = saved && fresh.then((res) => (res.ok ? res.clone().blob().then(() => res) : res)).catch(() => Response.error());
+      const res = await (saved ? Promise.race([whole, new Promise((r) => setTimeout(r, 4000, saved))]) : fresh);
+      return res.ok ? res : saved || res;
     })());
   } else if (isPrecachedAsset) {
     // The fast path, and the reason this worker exists. Everything in ASSETS was fetched fresh

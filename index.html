@@ -274,6 +274,9 @@ if (location.pathname.endsWith('/index.html')) {
     <feTurbulence type="fractalNoise" baseFrequency="0.22" numOctaves="2" seed="4" result="n"/>
     <feDisplacementMap in="SourceGraphic" in2="n" scale="4.5" xChannelSelector="R" yChannelSelector="G"/>
   </filter>
+  <!-- The dark a strap's end sinks into inside the slot, on a guest's pass and on the Lineup's black one. -->
+  <linearGradient id="guestDip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1c150e" stop-opacity="0"/><stop offset="1" stop-color="#1c150e"/></linearGradient>
+  <linearGradient id="guestDipAll" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0d0a08" stop-opacity="0"/><stop offset="1" stop-color="#0d0a08"/></linearGradient>
   <!-- Brushed nickel for the guest shelf's hardware: the split ring every pass hangs from
        and the crimp at the foot of its strap. The hard stop mid-gradient is the specular
        band that makes it read as turned metal rather than a grey outline. -->
@@ -3698,7 +3701,7 @@ if (location.pathname.endsWith('/index.html')) {
     <div class="stats-nav">
       <span class="title-group">
         <span class="page-mark mark-guests" aria-hidden="true"><svg viewBox="0 0 36 24" style="stroke:url(#guestMarkInkShelf)"><defs><linearGradient id="guestMarkInkShelf" x1="0" y1="0" x2="1" y2="1"><stop class="guest-mark-ink-a" offset="40%"/><stop class="guest-mark-ink-b" offset="60%"/></linearGradient></defs><use href="#mark-guests"/></svg></span>
-        <span class="stats-title">Guest shelf</span>
+        <span class="stats-title" role="heading" aria-level="2">Guest shelf</span>
       </span>
       <button id="guestBackBtn" class="btn-link"><svg class="back-arrow" viewBox="0 0 20 10" aria-hidden="true"><use href="#back-arrow"/></svg><span class="ctl-lab">back</span></button>
     </div>
@@ -3710,10 +3713,11 @@ if (location.pathname.endsWith('/index.html')) {
     <div class="stats-nav">
       <span class="title-group">
         <span class="page-mark mark-guests" aria-hidden="true"><svg viewBox="0 0 36 24" style="stroke:url(#guestMarkInkDetail)"><defs><linearGradient id="guestMarkInkDetail" x1="0" y1="0" x2="1" y2="1"><stop class="guest-mark-ink-a" offset="40%"/><stop class="guest-mark-ink-b" offset="60%"/></linearGradient></defs><use href="#mark-guests"/></svg></span>
-        <span class="stats-title">Guest shelf</span>
+        <span class="stats-title" role="heading" aria-level="2">Guest shelf</span>
       </span>
-      <button id="guestDetailBackBtn" class="btn-link"><svg class="back-arrow" viewBox="0 0 20 10" aria-hidden="true"><use href="#back-arrow"/></svg><span class="ctl-lab">guest shelf</span></button>
+      <button id="guestDetailBackBtn" class="btn-link"><svg class="back-arrow" viewBox="0 0 20 10" aria-hidden="true"><use href="#back-arrow"/></svg><span class="ctl-lab">guests</span></button>
     </div>
+    <p id="guestSay" class="sr-only" aria-live="polite"></p>
     <div id="guestDetailBody"></div>
   </section>
 

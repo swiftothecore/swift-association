@@ -238,7 +238,9 @@ test('every route opener puts its own slug in the bar when it opens from the fro
     between(app, 'const ROUTE_SLUGS =', '// Browser back/forward.'), context);
   // Each openX("start") stands in for the real one by naming the slug its body routes to.
   const block = between(app, 'const routeOpeners = {', '// True while a popstate');
-  for (const [, fn] of block.matchAll(/=> (open[A-Za-z]+)\(/g)) {
+  for (const [, fn] of block.matchAll(/(open[A-Za-z]+)\(/g)) {
+    // a page behind a pass or a snapshot, which only a step already in the history opens
+    if (fn.endsWith('Route')) { context[fn] = () => false; continue; }
     const slug = between(app, `function ${fn}(`, '\n}\n').match(/routeTo\("([a-z-]+)", from\)/)[1];
     context[fn] = () => context.routeTo(slug, 'start');
   }

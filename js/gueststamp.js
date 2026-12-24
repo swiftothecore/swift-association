@@ -16,8 +16,11 @@ const WORDS = "ADMIT ONE";
 
 export function guestStampHTML(g) {
   const lead = 54, w = Math.round(70 + WORDS.length * 17 + lead);
+  // Everything is centered by its ink. The frame's middle is y 42, and the mark goes in by the middle
+  // of its own drawing (markMid), because no two of them fill their 20x20 box the same way.
+  const [mx, my] = g.markMid || [10, 10];
   const mark = g.mark
-    ? `<g transform="translate(20 18) scale(2.4)" stroke-width="1.7">${g.mark}</g>` : "";
+    ? `<g transform="translate(${(49.6 - mx * 2.4).toFixed(2)} ${(42 - my * 2.4).toFixed(2)}) scale(2.4)" stroke-width="1.7">${g.mark}</g>` : "";
   return `<button type="button" class="brief-go guest-go" data-play="${escapeHtml(g.id)}"` +
     ` style="--guest-ink:${g.ink.pen};--guest-ink-night:${g.stampNight || g.ink.accent}"` +
     ` aria-label="${escapeHtml(`Admit one: play ${g.name}`)}">` +
@@ -25,6 +28,6 @@ export function guestStampHTML(g) {
     `<rect x="4" y="4" width="${w - 8}" height="76" rx="7" fill="none" stroke="currentColor" stroke-width="4"/>` +
     `<rect x="12" y="12" width="${w - 24}" height="60" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/>` +
     mark +
-    `<text x="${(w + lead) / 2}" y="52" text-anchor="middle" textLength="${w - 64 - lead}" lengthAdjust="spacing" fill="currentColor">${WORDS}</text>` +
+    `<text x="${(w + lead) / 2 + 5.5}" y="49.8" text-anchor="middle" textLength="${w - 64 - lead}" lengthAdjust="spacing" fill="currentColor">${WORDS}</text>` +
     `</g></svg></button>`;
 }
