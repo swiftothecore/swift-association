@@ -20,6 +20,8 @@ function pressPostmark(env) {
     landOnStatsCalendar: (day) => { ctx.landed = day; },
     backToScreen: (name, done) => { ctx.went.push(name); done?.(); }, went: [],
   });
+  ctx.steppedBackOver = () => false;
+  vm.runInContext(source.match(/\nfunction closeArchivedDaily\([\s\S]*?\n}/)[0], ctx);
   vm.runInContext(body, ctx);
   return ctx;
 }

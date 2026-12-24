@@ -900,6 +900,12 @@ function readHash() {
   else if (p.get("view") === "grouped") state.grouped = true;   // can override a saved "flat"
   if (p.get("section") && SECTION_TYPES.includes(p.get("section"))) state.section = p.get("section");
   if (["start", "end"].includes(p.get("pos"))) state.pos = p.get("pos");
+  // Come from the nemesis on the Stats page, so the way back is there and says so. Not in the
+  // links minted below: whoever they are sent to did not come from anywhere.
+  if (p.get("from") === "stats") {
+    const back = document.querySelector(".sx-back");
+    if (back) { back.textContent = "← your stats"; back.href = "../stats"; }
+  }
 }
 // Build a shareable deep-link URL for the current search. We deliberately do NOT write this
 // to the address bar as you type — the URL stays clean during normal use, and a link is only

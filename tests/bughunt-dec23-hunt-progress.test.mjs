@@ -25,7 +25,7 @@ const doubleTrouble = (over = {}) => ({
   roundMultiNamed: [[{ title: "Love Story", album: "Fearless" }], []],
   seaRuleActive: () => false, oddOneRuleActive: () => false, commonRuleActive: () => false,
   consumeRunCheckpoint: () => true, clearRunCheckpoint() {}, boardMode: () => "medium", checkLifetimeLadders() {},
-  recordGameTally: storage.recordGameTally, recordWordSongs: storage.recordWordSongs, loadSongTally: storage.loadSongTally,
+  recordGameTally: storage.recordGameTally, recordWordSongs: storage.recordWordSongs, loadSongTally: storage.loadSongTally, nemesisWord: storage.nemesisWord,
   foldsCatalogue: () => true, ...over,
 });
 
@@ -62,7 +62,7 @@ test("every new song named on a Double Trouble page wears the first-find ribbon,
   storage.recordGameTally([{ correct: true, title: "Style", album: "1989", word: "red" }]);
   const other = (title) => ({ title, album: "Fearless" });
   const env = {
-    devFirstFind: false, devNotFound: false, round: 1, foldsCatalogue: () => true, loadSongTally: storage.loadSongTally,
+    devFirstFind: false, devNotFound: false, round: 1, foldsCatalogue: () => true, loadSongTally: storage.loadSongTally, nemesisWord: storage.nemesisWord,
     namedAmong: (named, title) => (named || []).some((n) => n && n.title === title),
     roundSongs: ["Fifteen"], roundMultiNamed: [[other("Love Story")]],
   };

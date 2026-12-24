@@ -3,7 +3,7 @@
 // achievements map are passed in explicitly rather than closed over.
 import {
   HS_KEY, RECORDS_KEY, HISTORY_KEY, TAKES_KEY, STATS_KEY, ACH_KEY, DIFF_KEY,
-  DAILY_KEY, DAILY_PROGRESS_KEY, DAILY_BOARD_KEY, DAILY_STREAK_KEY, TYPES_KEY, TALLY_KEY, WORD_SONGS_KEY, WORD_RECENT_KEY,
+  DAILY_KEY, DAILY_PROGRESS_KEY, DAILY_BOARD_KEY, DAILY_STREAK_KEY, TYPES_KEY, TALLY_KEY, WORD_SONGS_KEY, WORD_RECENT_KEY, WORD_CAUGHT_KEY,
   DAILY_OWNER_KEY, DAILY_OWNER_TTL_MS,
   BREADTH_KEY, WEEKDAYS_KEY, DATES_KEY, EXPLORER_TOKENS, RANDOM_KEY, GOAL_KEY, ACH_FOLD_KEY,
   DAY_TYPES_KEY, DICE_KEY, SHELF_TYPES,
@@ -1120,19 +1120,52 @@ export function saveSongTally(t) {
 // credits its song + album + prompt word; a missed round blames its prompt word.
 // Returns the updated tally.
 export function recordGameTally(rounds) {
-  const t = loadSongTally();
+  const t = loadSongTally(), caught = loadCaughtWords(t);
   for (const r of rounds) {
     if (!r) continue;
     if (r.correct) {
       if (r.title) t.songs[r.title] = (t.songs[r.title] || 0) + 1;
       if (r.album) t.albums[r.album] = (t.albums[r.album] || 0) + 1;
-      if (r.word) t.words[r.word] = (t.words[r.word] || 0) + 1;
+      if (r.word) {
+        t.words[r.word] = (t.words[r.word] || 0) + 1;
+        if (t.misses[r.word]) caught[r.word] = t.misses[r.word];
+      }
     } else if (r.word) {
       t.misses[r.word] = (t.misses[r.word] || 0) + 1;
     }
   }
   saveSongTally(t);
+  // Written even with nothing in it: a record that is there says every catch since is in it.
+  writeJSON(WORD_CAUGHT_KEY, caught);
   return t;
+}
+
+/* ---------- The nemesis ---------- */
+// The word missed most that has not been answered since. Answering it catches it, and the next
+// most missed word takes its place. Miss a caught word again and it is back at large, with every
+// old miss still against it. It used to be the most missed word and nothing else, so a word
+// answered five times over stayed on the clipping for good.
+//
+// The tally counts hits and misses apart and cannot say which came last, so this keeps the one
+// thing it is missing: how many misses each word had when it was last answered. It has its own
+// key for the reason loadWordSongs gives.
+export function loadCaughtWords(tally = loadSongTally()) {
+  try {
+    const o = JSON.parse(localStorage.getItem(WORD_CAUGHT_KEY) || "null");
+    if (o && typeof o === "object" && !Array.isArray(o)) return o;
+  } catch (e) { /* ignore */ }
+  // A notebook from before this was kept. Nothing says which came last, so any word it has ever
+  // answered counts as caught, and the next miss of one puts it back at large.
+  return Object.fromEntries(Object.entries(tally.misses).filter(([word]) => tally.words[word]));
+}
+// { key, count, again }, or null with nothing at large. `again` is a word caught once already.
+export function nemesisWord(tally = loadSongTally()) {
+  const caught = loadCaughtWords(tally);
+  let worst = null;
+  for (const [key, count] of Object.entries(tally.misses)) {
+    if (count > (caught[key] || 0) && (!worst || count > worst.count)) worst = { key, count, again: !!caught[key] };
+  }
+  return worst;
 }
 
 /* ---------- Which song answered which word ---------- */
@@ -1202,7 +1235,7 @@ function settledAnswers(songs) {
 
 /* ---------- Lifetime metrics (cross-game, cross-mode counters) ---------- */
 // One record across every game type & difficulty, folded once per finished game.
-// Backs the Stats page's label tape and staff tempo: fastest/avg answer, accuracy, lyric lines,
+// Backs the Stats page's stamps: fastest/avg answer, accuracy, lyric lines,
 // daily totals. Kept separate from per-mode stats so it spans classic/infinite/daily.
 //   fastestMs   — fastest single correct answer in a timed mode (null = none yet)
 //   answerSumMs — total time spent on timed rounds (for the average)
@@ -1960,6 +1993,9 @@ export function importData(obj) {
       if (!has(k) && localStorage.getItem(k) !== null) stale.push(k);
     }
   }
+  // The caught words are read against the tally's misses, so a tally from before they were kept is
+  // read as any older notebook's is, and not against the catches of the one it replaces.
+  if (has(TALLY_KEY) && !has(WORD_CAUGHT_KEY) && localStorage.getItem(WORD_CAUGHT_KEY) !== null) stale.push(WORD_CAUGHT_KEY);
   const staleBefore = new Map(stale.map((k) => [k, localStorage.getItem(k)]));
   const written = [];
   try {
@@ -2070,6 +2106,7 @@ export function resetTally() {
   try { localStorage.removeItem(TALLY_KEY); } catch (e) { /* ignore */ }
   try { localStorage.removeItem(WORD_SONGS_KEY); } catch (e) { /* ignore */ }
   try { localStorage.removeItem(WORD_RECENT_KEY); } catch (e) { /* ignore */ }
+  try { localStorage.removeItem(WORD_CAUGHT_KEY); } catch (e) { /* ignore */ }
 }
 export function resetDaily() {
   try { localStorage.removeItem(DAILY_STREAK_KEY); } catch (e) { /* ignore */ }

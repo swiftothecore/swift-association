@@ -52,18 +52,22 @@ test("a four-figure count clears the picture on its stamp at every phone width",
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   const on = (query, w) => query.split(",").some((part) => [...part.matchAll(/(min|max)-width: (\d+)px/g)].every(([, end, px]) => (end === "min" ? w >= px : w <= px)));
   const small = css.match(/@media ([^{]+)\{ \.stp-ps-val \{ font-size: calc\((\d+)px/);
+  // the small phones' block shrinks the picture with the count
+  const [, tiny, tinySize, tinyPic] = css.match(/@media ([^{]+)\{\s*\.stp-ps \{ gap[^}]*\}\s*\.stp-ps-val \{ font-size: calc\((\d+)px[^}]*\}\s*\.stp-ps-pic \{ width: (\d+)px/);
   const stacked = css.match(/@media ([^{]+)\{\s*\.stp-ps \{ grid-template-columns: minmax\(0, 1fr\)/)[1];
   const full = +css.match(/\.stp-ps-val \{[^}]*font-size: calc\((\d+)px/)[1];
-  for (let w = 360; w <= 440; w++) {
+  const picture = +css.match(/\.stp-ps-pic \{ grid-area: pic; display: block; width: (\d+)px/)[1];
+  for (let w = 340; w <= 440; w++) {
     if (on(stacked, w)) continue;
-    const size = on(small[1], w) ? +small[2] : full;
+    const size = on(tiny, w) ? +tinySize : on(small[1], w) ? +small[2] : full;
     // Measured in the browser at 390: 81px from the figure's left edge to the picture, half of every
     // px the page gains after that. Courier Prime is .6em a figure, tracked in .05em.
-    assert.ok("1,234".length * 0.55 * size + 3 <= 81 + (w - 390) / 2, `the count runs onto the picture at ${w}px`);
+    const room = 81 + (w - 390) / 2 + (on(tiny, w) ? picture - tinyPic : 0);
+    assert.ok("1,234".length * 0.55 * size + 3 <= room, `the count runs onto the picture at ${w}px`);
   }
 });
 
-test("the usual answer's stopwatch is shaded all the way round when every page ran out the clock", () => {
+test("the time per page stopwatch is shaded all the way round when every page ran out the clock", () => {
   const { statsWatchSVG } = lift(APP, "statsWatchSVG", { STATS_DIAL: 20 });
   for (const usual of [5, 12, 19.99, 20, 24]) {
     const [, from, large, to] = statsWatchSVG(usual, null).match(/class="stp-ps-wash" d="M29 29 L(\S+ \S+) A13\.5 13\.5 0 (\d) 1 (\S+ \S+) Z"/);
@@ -83,7 +87,8 @@ test("back to your calendar lands on the calendar, on the day that was opened", 
     revealAfterFlip: (find) => { revealed = find(); },
     document: { querySelector: (q) => (q.endsWith(".stp-dp") ? pass : { focus: () => { focused = q; } }) },
   };
-  if (source.includes("\nfunction landOnStatsCalendar(")) lift(APP, "landOnStatsCalendar", env);
+  env.steppedBackOver = () => false;
+  lift(APP, ["landOnStatsCalendar", "closeArchivedDaily"], env);
   new Function("env", `with (env) { ${body} }`)(env);
   assert.equal(revealed, pass, "Stats opens at its top, a screen and a half above the calendar");
   assert.match(focused ?? "", /2026-12-19/);
@@ -94,7 +99,7 @@ test("back from the songbook finds Stats and the charms where they were left", (
     const queue = [], window = { scrollY: y, scrollTo({ top }) { this.scrollY = top; } };
     // A turn lands on the new page's heading, as focusScreen has it.
     const turn = () => { env.activePageTurn = { whenDone: (fn) => queue.push(fn) }; queue.push(() => { window.scrollY = 0; }); };
-    const env = { window, songbookBackTarget: "stats", flipAwayToScreen: turn, backToScreen: turn, activePageTurn: null };
+    const env = { window, songbookBackTarget: "stats", flipAwayToScreen: turn, backToScreen: turn, activePageTurn: null, steppedBackOver: () => false, statsView: {} };
     const land = () => { env.activePageTurn = null; queue.splice(0).forEach((fn) => fn()); };
     lift(APP, ["openSongbook", "placeWindowAfterTurn", ...(source.includes("\nfunction closeSongbook(") ? ["closeSongbook", "backToPlace"] : [])], env);
     env.openSongbook(from);

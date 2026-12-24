@@ -71,7 +71,7 @@ function pressForward(slug, state) {
   const desk = cover(state), opened = [];
   const ctx = vm.createContext({
     ...desk, window: { addEventListener: (_, fn) => fn() }, history: { state: { panel: slug } },
-    PANEL_ROUTES: { challenges: 'challenges', 'how-to-play': 'howto' }, routeOwned: false, routing: false, bonusEnded: true,
+    PANEL_ROUTES: { challenges: 'challenges', 'how-to-play': 'howto' }, routeOwned: false, routing: false, bonusEnded: true, goingHome: false, leavingForRun: false,
     routeOpeners: { challenges: () => opened.push('challenges'), 'how-to-play': () => opened.push('how-to-play') },
     currentRouteSlug: () => slug, notebookStillShut: lift(APP, 'notebookStillShut', desk).notebookStillShut,
     clearRoute() {}, closeFullSong() {}, closeCustomModal() {}, closeKeepsakes() {}, closeSettings() {}, backToScreen() {},
@@ -123,7 +123,7 @@ test('the word forms note names the form the card highlights', () => {
 test('a panel opened from a page with no address of its own takes the bar, and gives it back', () => {
   const start = source.indexOf('const routeUnder = {};');
   const ctx = vm.createContext({
-    bar: null, routing: false, routeOwned: true, ROUTE_SLUGS: { stats: 'stats', challenges: 'challenges', achievements: 'charms' },
+    bar: null, routing: false, routeOwned: true, archivedDailyDate: null, ROUTE_SLUGS: { stats: 'stats', challenges: 'challenges', achievements: 'charms' },
     currentRouteSlug: () => ctx.bar, pushRoute: (slug) => { if (!ctx.routing) ctx.bar = slug; },
     history: { back() { ctx.bar = null; } }, flipInToScreen() {}, renderStartPickers() {}, ...cover(),
     notebookStillShut: () => false,

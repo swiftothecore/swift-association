@@ -60,7 +60,7 @@ test("a sealed Daily opened from the Songbook has a Stats calendar drawn to turn
     renderStats: (score, view) => { calls.push(`stats:${view}:${env.statsCalendarMonth}`); env.statsView = { viewMode: view }; },
     openArchivedDaily: (d) => calls.push("open:" + d),
   };
-  lift(APP, "renderSongbook", env).renderSongbook();
+  lift(APP, ["renderSongbook", "openDailyOffStats"], env).renderSongbook();
   press({ currentTarget: button });
   assert.deepEqual(calls, ["stats:all:2026-11", "open:2026-11-30"]);
   assert.ok(env.statsView, "refreshStatsLayout has no view to redraw, so the page stays blank");
@@ -73,7 +73,7 @@ function popOn(bonusEnded) {
   const calls = [];
   let pop = null;
   const ctx = vm.createContext({
-    screens: screensOn("bonusplay"), bonusEnded, routing: false, PANEL_ROUTES: {}, routeOpeners: {},
+    screens: screensOn("bonusplay"), bonusEnded, routing: false, goingHome: false, leavingForRun: false, PANEL_ROUTES: {}, routeOpeners: {},
     window: { addEventListener: (_, fn) => { pop = fn; } }, currentRouteSlug: () => null,
     clearRoute: () => calls.push("clearRoute"), leaveBonusGame: (to, o) => calls.push(`leave:${to}:${o.flip}`),
     backToScreen: (to) => calls.push("back:" + to),

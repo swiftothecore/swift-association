@@ -22,7 +22,7 @@ test('the forward button onto a panel this tab opened owns its address again, so
   const run = (state) => {
     const screen = (on) => ({ classList: classes(...(on ? ['active'] : [])) });
     const env = { opened: [] };
-    const fn = new Function('env', `let routeOwned = false, routing = false, bonusEnded = false;
+    const fn = new Function('env', `let routeOwned = false, routing = false, bonusEnded = false, goingHome = false, leavingForRun = false;
       const { screens, currentRouteSlug, PANEL_ROUTES, routeOpeners, history } = env;
       const closeFullSong = () => {}, closeCustomModal = closeFullSong, closeKeepsakes = closeFullSong, closeSettings = closeFullSong;
       const settings = {};
@@ -94,7 +94,7 @@ test('words cracked counts the words still on the list, so the box is full on th
   assert.match(html, /2 words cracked, of 3/);
 });
 
-test('the usual answer stamp shows its tip when the keyboard lands on it, and keeps it while it is there', () => {
+test('the time per page stamp shows its tip when the keyboard lands on it, and keeps it while it is there', () => {
   const heard = {};
   const shown = [];
   let placed = 0;

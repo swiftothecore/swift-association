@@ -77,7 +77,7 @@ import {
   STREAK_FLOOR, STREAK_CAP, STREAK_SALT, STREAK_TIERS,
   STREAK_THROW, STREAK_DROP, STREAK_SPIN, STREAK_MS, STREAK_SIZE, STREAK_CONE,
   ACH_KEY, SETTINGS_KEY, RECORDS_KEY, HISTORY_KEY, TAKES_KEY, METRICS_KEY, CHALLENGES_KEY, RUTHLESS_KEY, TRACKS_KEY, CUSTOM_KEY, KEEPSAKES_KEY, STICKERS_KEY, KEEPSAKES_SEEN_KEY, DAILY_KEY, DAILY_OWNER_KEY, DAILY_OWNER_BEAT_MS,
-  DESK_PROPS, DESK_PRESET_HIDDEN, WORD_SONGS_KEY, WORD_RECENT_KEY,
+  DESK_PROPS, DESK_PRESET_HIDDEN, WORD_SONGS_KEY, WORD_RECENT_KEY, WORD_CAUGHT_KEY, LAST_STATS_TAB_KEY,
   FINISH_WORD_SONGS, FINISH_WORDS_STITCHES, CHANGE_OF_HEART_RUN,
 } from "./config.js";
 import { SONG_PENS } from "./pens.js";
@@ -164,7 +164,7 @@ import {
   loadRandomSeen, markRandomSeen, seedRandomSeen, randomSeeded, resetRandomSeen,
   loadGoal, saveGoal, clearGoal,
   loadCharmFolds, setCharmFold, saveCharmFolds,
-  loadSongTally, saveSongTally, recordGameTally, loadWordSongs, recordWordSongs, loadWordRecent,
+  loadSongTally, saveSongTally, recordGameTally, loadCaughtWords, nemesisWord, loadWordSongs, recordWordSongs, loadWordRecent,
   loadCustom, saveCustom, resetCustom, newCustomId, pickCustomStock, CUSTOM_DRAFT_ID,
   runLogVoided, statsVoidedAt, loadMetrics, saveMetrics, recordGameMetrics, bumpCorrectRunStreak, bumpMugSips, tapPageMark, pageMarksTapped,
   noteSelfTitledWord,
@@ -346,9 +346,10 @@ let runCarry = null;
 // measured against the board it walked in on: a record another tab sets half way through must
 // not move the number the player is chasing. 0 is a board with no best yet.
 let runBestPage = null;
-// The word that had beaten the player most often BEFORE this run opened, snapshotted at run
-// start so a word missed on page three and answered on page nine cannot crown itself and be
-// avenged in the same breath. Null when nothing has ever been missed. The note it feeds is
+// The nemesis as it stood BEFORE this run opened (nemesisWord: the word missed most and not
+// answered since), snapshotted at run start so a word missed on page three and answered on page
+// nine cannot crown itself and be avenged in the same breath. Null when no word has got the player
+// twice and is still at large, which is when Stats prints no clipping either. The note it feeds is
 // once a run, which is what runNemesisNoted holds.
 let runNemesis = null;
 let runNemesisNoted = false;
@@ -2010,12 +2011,18 @@ function backToScreen(prev, onDone) {
   // Strictly `prev === "start"`, because that is the only return the history stack describes:
   // panel -> panel replaced the bar rather than pushing it, so the pop is saved for the last
   // step, out of the routed chain and onto the front page.
-  if (!routing && routeOwned && prev === "start" && currentRouteSlug()) { history.back(); if (onDone) onDone(); return; }
+  if (!routing && routeOwned && prev === "start" && currentRouteSlug()) { goingHome = true; history.back(); if (onDone) onDone(); return; }
   // Stepping back to the panel underneath (Mastery from the charms it opened, the charms from
   // the Songbook) puts that panel's slug back in the bar, so the URL keeps naming the screen on
   // show and the next ← back pops to a front page rather than reopening the panel we left.
   const slug = ROUTE_SLUGS[prev] || routeUnder[prev];
-  if (!routing && slug && currentRouteSlug()) pushRoute(slug);
+  if (!routing && slug && currentRouteSlug()) {
+    pushRoute(slug);
+    // A reopened Daily is known by its entry alone, so the entry says which day again.
+    if (prev === "results" && archivedDailyDate && history.state?.over) {
+      try { history.replaceState({ ...history.state, daily: archivedDailyDate }, ""); } catch (e) {}
+    }
+  }
   if (prev === "start") {
     // Back from How to play before the songs are in, the cover is still shut and stays shut.
     if (!notebookStillShut()) $("startContent").style.display = "";
@@ -2042,9 +2049,16 @@ function backToScreen(prev, onDone) {
    Two rules hold the whole thing together:
      • a route only ever opens a panel FROM the front page, so back always means "back to the
        notebook" and a route can never restore a half-finished board; and
-     • a live run has no URL, so browser back can't yank a game off the board mid-page. */
+     • a live run has no URL, so browser back can't yank a game off the board mid-page.
+
+   A chain of panels is one step of history, so browser back from anywhere in it is the front page.
+   THE DOORS ON STATS ARE THE EXCEPTION, and earn a step of their own (overStats): any door into the
+   Songbook, the graph's door into Records, and a punched day into its Daily. Each is a look at one
+   thing and back, on a phone the way back is a swipe, and it dropped the player on the front page
+   with the place lost. Their entry carries `over`, the page beneath it, and their own ← back goes
+   through the history too. */
 const routeOpeners = {
-  records: () => openRecords("start"),
+  records: () => openRecords(history.state?.over === "stats" ? "stats" : "start"),   // forward to it, or a reload on it
   charms: () => openAchievements("start"),
   // Every other opener names its route through routeTo (inside openRecords and the rest); Stats
   // has no such opener, so it names its own, or the dev panel's route check opened it with the
@@ -2055,7 +2069,7 @@ const routeOpeners = {
   challenges: () => openChallenges("start"),
   bonus: () => openBonus("start"),
   guests: () => openGuestShelf("start"),
-  songbook: () => openSongbook("start"),
+  songbook: () => openSongbook(history.state?.over === "stats" ? "stats" : "start"),
   "album-focus": () => openAlbumFocus("start"),
   ruthless: () => openRuthless("start"),
   "how-to-play": () => openHowTo("start"),
@@ -2073,6 +2087,11 @@ const SONGLESS_ROUTES = ["how-to-play", "glossary", "graveyard", "credits"];
 // unowned, and openBootRoute immediately fixes that by synthesising a front-page entry beneath
 // it — so from then on there is always somewhere for back to land inside the notebook.
 let routeOwned = false;
+// The front page was asked for from a panel that may have a Stats entry under its own (a reload
+// forgets which page opened it), so popstate keeps stepping until the bar is clear.
+let goingHome = false;
+// A run was started from a page with Stats beneath it, and the step off that page is on its way.
+let leavingForRun = false;
 // Screen key -> slug, the inverse of PANEL_ROUTES. Panel openers and back-targets speak in
 // screen keys ("achievements"), the bar speaks in slugs ("charms"); this is the translation.
 const ROUTE_SLUGS = Object.fromEntries(Object.entries(PANEL_ROUTES).map(([slug, screen]) => [screen, slug]));
@@ -2084,15 +2103,33 @@ function currentRouteSlug() {
   } catch (e) { return null; }
 }
 // Put a panel's URL in the bar. Replaces rather than pushes when a panel URL is already
-// showing (panel → panel is one step sideways, not two steps deeper).
-function pushRoute(slug) {
+// showing (panel → panel is one step sideways, not two steps deeper). `over` is one of the
+// doors on Stats that do go deeper: what it pushes says which page is beneath, and every panel
+// that then takes the same entry over keeps saying it.
+function pushRoute(slug, over = null) {
   if (routing || !Object.prototype.hasOwnProperty.call(PANEL_ROUTES, slug)) return;
+  goingHome = leavingForRun = false;
   try {
     const url = "/" + slug + location.search + location.hash;
-    if (currentRouteSlug() || history.state?.spent) history.replaceState({ panel: slug }, "", url);
-    else history.pushState({ panel: slug }, "", url);
+    const beneath = over ? over.over : currentRouteSlug() ? history.state?.over : null;
+    const state = { panel: slug, ...over, ...(beneath ? { over: beneath } : {}) };
+    if (!over && (currentRouteSlug() || history.state?.spent)) history.replaceState(state, "", url);
+    else history.pushState(state, "", url);
     routeOwned = true;
   } catch (e) { /* history blocked (file://, sandbox) — the panel still opens */ }
+}
+// A step of its own over Stats, when Stats is on show with its address in the bar.
+function overStats(slug, daily) {
+  if (routing || currentRouteSlug() !== "stats" || !screens.stats.classList.contains("active")) return false;
+  pushRoute(slug, { over: "stats", ...(daily ? { daily } : {}) });
+  return true;
+}
+// The way back off a page opened that way goes through the history, so the browser's back button
+// and the page's own leave the same trail. True when it has: popstate turns the page a tick later.
+function steppedBackOver(prev) {
+  if (routing || !prev || history.state?.over !== prev || !currentRouteSlug()) return false;
+  history.back();
+  return true;
 }
 // Drop the panel URL without touching the history stack. Used when a run starts: a game is
 // not a place, and leaving /challenges in the bar under a live board would mean back closes
@@ -2100,6 +2137,9 @@ function pushRoute(slug) {
 // back: pushed on top of it, every run started from a panel left one more back press that did nothing.
 function clearRoute() {
   if (routing || !currentRouteSlug()) return;
+  // Off a page that opened over Stats, the Stats beneath is spent as well, or browser back from
+  // the front page after the run opened it again. popstate comes back here for that entry.
+  if (history.state?.over) { leavingForRun = true; history.back(); return; }
   try { history.replaceState({ spent: true }, "", "/" + location.search + location.hash); } catch (e) {}
 }
 // Called by every panel opener. `from` is the opener's own back-target. The front page always
@@ -2114,17 +2154,21 @@ function clearRoute() {
 const routeUnder = {};
 function routeTo(slug, from) {
   const bar = currentRouteSlug();
+  if ((slug === "songbook" || slug === "records") && from === "stats" && overStats(slug)) return;
   if (bar && !routing && from !== "start" && !ROUTE_SLUGS[from]) routeUnder[from] = bar;
   if (from === "start" || bar) pushRoute(slug);
 }
 // Browser back/forward. Reads the bar and makes the screen agree with it, using the same page
 // turns as the buttons so a swipe-back looks like a tap on ← back.
 window.addEventListener("popstate", () => {
+  if (leavingForRun) { leavingForRun = false; clearRoute(); return; }
   // A live run owns the screen. Its URL was already cleared, so this is someone reaching back
   // past the run; let the browser do whatever it was going to do and leave the board alone.
   const onShelfRun = screens.bonusplay.classList.contains("active");
   if (screens.game.classList.contains("active") || (onShelfRun && !bonusEnded)) { clearRoute(); return; }
   const slug = currentRouteSlug();
+  if (goingHome && slug) { history.back(); return; }   // on through a page left underneath
+  goingHome = false;
   // A panel entry that carries its own name is one this tab made, with its front page beneath it
   // (openBootRoute reads it the same way). A reload forgets that, so the forward button after one
   // opened a panel whose ← back left its address in the bar over the front page.
@@ -2142,7 +2186,13 @@ window.addEventListener("popstate", () => {
       // Forward before the songs are in: the bar names the page now, and openBootRoute opens it
       // once they land. Opened here, Challenges dealt a run with no word on its page.
       if (notebookStillShut() && !SONGLESS_ROUTES.includes(slug)) return;
-      if (!screens[PANEL_ROUTES[slug]].classList.contains("active")) routeOpeners[slug]();
+      const daily = history.state?.daily;
+      // Back off one of the pages that open over Stats, to the place on it they were opened from.
+      if (slug === "stats" && screens.songbook.classList.contains("active") && songbookBackTarget === "stats") closeSongbook();
+      else if (slug === "stats" && screens.records.classList.contains("active") && recordsBackTarget === "stats") closeRecords();
+      else if (slug === "stats" && !daily && screens.results.classList.contains("active") && archivedDailyDate) closeArchivedDaily();
+      else if (daily && loadDailyResult(daily)) openDailyOffStats(daily);   // and forward onto a reopened Daily
+      else if (!screens[PANEL_ROUTES[slug]].classList.contains("active")) routeOpeners[slug]();
     } else if (!screens.start.classList.contains("active")) {
       backToScreen("start");
     }
@@ -2170,7 +2220,12 @@ function openBootRoute() {
   if (SONGLESS_ROUTES.includes(slug) && screens[PANEL_ROUTES[slug]].classList.contains("active")) return true;
   skipNextFlip = true;   // the notebook just opened; don't turn a second page on top of that
   routing = true;
-  try { routeOpeners[slug](); } finally { routing = false; }
+  const daily = history.state?.daily;   // a reload on a reopened Daily opens the Daily, whose way back is still beneath it
+  try {
+    // The Daily is put up without a turn, so there is none to skip and the next one is a real one.
+    if (daily && loadDailyResult(daily)) { openDailyOffStats(daily); skipNextFlip = false; }
+    else routeOpeners[slug]();
+  } finally { routing = false; }
   return true;
 }
 
@@ -2703,13 +2758,20 @@ function aggregateStats() {
   }
   return agg;
 }
-// Resolve the Stats tab to open first from the saved preference: "all", "last"
-// (the active difficulty), or a specific mode id.
-function defaultStatsView() {
+// Resolve the Stats tab to open first from the saved preference: "all", "last" (the tab last
+// looked at), or a specific mode id. Off a results page "last" is still the difficulty just
+// played, which is the tab that marks that game on its graph.
+function defaultStatsView(lastScore) {
   const d = settings.defaultStatsTab;
   if (d === "all" || d === "infinite") return d;
   if (d && d !== "last" && MODES[d]) return d;
-  return currentMode.id;
+  return (lastScore == null && lastStatsTab()) || currentMode.id;
+}
+function lastStatsTab() {
+  try {
+    const tab = localStorage.getItem(LAST_STATS_TAB_KEY);
+    return tab === "all" || tab === "infinite" || MODES[tab] ? tab : null;
+  } catch (e) { return null; }
 }
 // The run log as the Stats page may read it. A Stats void empties every board but leaves the log
 // (it is Records'), so the charts drawn beside those boards skip the rows written before it.
@@ -2718,12 +2780,11 @@ function statsHistory(hist = loadHistory()) {
   const since = statsVoidedAt();
   return since ? hist.filter((h) => h && typeof h.d === "string" && h.d >= since) : hist;
 }
-// Finished Classic scores in the retained run log, oldest first. Partial runs belong to
+// Finished Classic games in the retained run log, oldest first. Partial runs belong to
 // the lifetime distribution but cannot be compared with these thirteen-page finishes.
-function recentScores(viewMode, cap = 12) {
-  const picked = statsHistory().filter((e) =>
-    e.t === "classic" && (viewMode === "all" || e.m === viewMode));
-  return picked.slice(0, cap).map((e) => e.s).reverse();
+function recentGames(viewMode) {
+  return statsHistory().filter((e) =>
+    e.t === "classic" && (viewMode === "all" || e.m === viewMode)).reverse();
 }
 // The gist card's "mostly": the narrowest run of scores that holds at least 60% of every game
 // in this view, read off the same per-score counts the graph draws, so "mostly" is always
@@ -2802,7 +2863,7 @@ function redrawKeepingFocus(root, button, selectors, redraw) {
 }
 
 let statsView = null, statsLayoutWidth = 0, statsResizeFrame = null;
-function renderStats(lastScore, viewMode = defaultStatsView()) {
+function renderStats(lastScore, viewMode = defaultStatsView(lastScore)) {
   const el = $("statsBody");
   // "classic" is a tier-1 selector, not a real view — resolve it to a difficulty.
   if (viewMode === "classic") viewMode = lastStatsDifficulty || currentMode.id;
@@ -2811,6 +2872,7 @@ function renderStats(lastScore, viewMode = defaultStatsView()) {
   const isInf = viewMode === "infinite";
   const isClassic = !isAll && !isInf;   // a difficulty mode id
   statsView = { lastScore, viewMode };
+  try { localStorage.setItem(LAST_STATS_TAB_KEY, viewMode); } catch (e) { /* "Last" opens the active difficulty */ }
   statsLayoutWidth = el.clientWidth || 0;
   if (isClassic) lastStatsDifficulty = viewMode;
   // Two-tier tabs (mirrors the start screen). Tier 1 = view / game type:
@@ -2846,14 +2908,20 @@ function renderStats(lastScore, viewMode = defaultStatsView()) {
   alignStatsTicket(el);
   bleedStatsBlotter(el);
   el.querySelectorAll("[data-statmode]").forEach((b) => b.addEventListener("click", () => turnTo(b)));
-  // the "to go" door opens the songbook at the top; a blot opens it at that album's page
+  // the "still hiding" door opens the songbook on the songs it counts; a blot opens it at that album's page
   el.querySelectorAll("[data-open-songbook]").forEach((b) => {
-    b.addEventListener("click", () => openSongbook(b.dataset.openSongbook, b.dataset.songbookAlbum));
+    const open = () => openSongbook(b.dataset.openSongbook, b.dataset.songbookAlbum, "sbHiding" in b.dataset);
+    b.addEventListener("click", open);
     if (b.getAttribute("role") === "button") b.addEventListener("keydown", (e) => {
       if (e.key !== "Enter" && e.key !== " ") return;
       e.preventDefault();
-      openSongbook(b.dataset.openSongbook, b.dataset.songbookAlbum);
+      open();
     });
+  });
+  // The graph counts games, so its door lands on the take sheet, where they are listed.
+  el.querySelector("[data-open-records]")?.addEventListener("click", () => {
+    openRecords("stats");
+    revealAfterFlip(() => document.querySelector("#recTakes")?.closest(".rec-stock"), { pad: 40 });
   });
   el.querySelectorAll("[data-daily-date]").forEach((b) =>
     b.addEventListener("click", () => openArchivedDaily(b.dataset.dailyDate)));
@@ -2880,7 +2948,8 @@ function refreshStatsLayout(force = false) {
   if (!force && el.clientWidth === statsLayoutWidth) return;
   const focused = document.activeElement;
   // Those that carry no view, album or date of their own to be found again by.
-  const lone = [".stp-dp-nav-prev", ".stp-dp-nav-next", ".stp-blot-hd .stp-door", ".stp-pen-note", ".stp-ps-st", "[data-go-play]"];
+  const lone = [".stp-dp-nav-prev", ".stp-dp-nav-next", ".stp-blot-hd .stp-door", ".stp-graph-door", ".stp-pen-note", ".stp-ps-st",
+    ".stp-dp-go", "button.stp-dp-box.is-today", "[data-go-play]"];
   const control = el.contains(focused) ? {
     mode: focused.dataset.statmode, album: focused.dataset.songbookAlbum,
     date: focused.dataset.dailyDate, lone: lone.find((q) => focused.matches?.(q)),
@@ -2917,11 +2986,23 @@ function albumOfTitle(title) {
      the gist             an index card: average, lately, the range most games land in, best streak
      the last twelve      a line graph on a torn strip of staff paper, a dot a game
      the distribution     pencil-hatched bars on a graph-paper scrap
-     the nemesis          a tabloid clipping: the word in the headline (with none, the graph takes the width)
-     the home album       its record sleeve (Track by Track's), the most-sung song on a slip
+     the nemesis          a tabloid clipping: the word in the headline
+     the home album       its record sleeve (Track by Track's), your top songs on a slip
      the quick numbers    four postage stamps
      songs found          a sheet of blotting paper, an album a drop of ink bled out as far as you've found
      the daily            a monthly pass, a day punched through for every daily finished
+
+   WHAT EACH ONE COUNTS IS PRINTED ON IT. The first four read finished Classic games and the rest
+   read every kind of game that reaches the catalogue, so All could say the best streak was 13
+   while Infinite said 16. One loose line over the page used to explain that. Now the ticket, the
+   gist, the strip, and the graph each say Classic, or the difficulty on its own tab, and the
+   stamps say what they add up.
+
+   ON A DESK THE HOME ALBUM SITS UP BESIDE THE TWO GRAPHS (.is-spread), with the stamps and the
+   clipping under them. It is the one piece that names something you love, and it used to start at
+   the foot of the first screen, under four pieces about scores. A phone keeps two
+   narrow columns, the gist beside the clipping and the album straight after them. A notebook that has never finished a Classic game has its own
+   order (.is-late): what it does have first, the blank ticket at the foot.
 
    THE TAPE IS THE HOME SCREEN'S. Same shared washi surface (.stp-tape is on that rule in
    styles.css, day and night), the same six baked tears (TORN_EDGES), one placement per object
@@ -2954,7 +3035,7 @@ function statsTape(key) {
 // and every name on it holds to one line, and the fans' own initials read at once.
 const STATS_ALBUM_SHORT = {
   "The Tortured Poets Department": "TTPD", "The Life of a Showgirl": "Showgirl",
-  "Holiday Collection": "Holiday", "Songs From Movies": "Films",
+  "Holiday Collection": "Holiday", "Songs From Movies": "Movies",
   "Written for Others": "For others", "Collaborations": "Collabs",
 };
 
@@ -3004,14 +3085,19 @@ function blotSparkle(x, y, size, rnd) {
 function statsBlotterHTML(order, found, total, W, phone) {
   const uid = ++statsBlotUid;
   const VW = Math.max(180, Math.round(W - 26));
-  const perRow = Math.max(2, Math.min(phone ? 4 : 8, Math.floor(VW / (settings.textSize === "large" ? 82 : 64))));
+  // Four across still fits a phone in Large text, and at three the sixteenth album sat alone.
+  const perRow = Math.max(2, Math.min(phone ? 4 : 8, Math.floor(VW / (settings.textSize !== "large" ? 64 : phone ? 70 : 82))));
   const colW = VW / perRow;
   const R = Math.min(25, colW * 0.36), rowH = R * 2 + 52, H = Math.ceil(order.length / perRow) * rowH;
   let defs = "", body = "";
   order.forEach((a, i) => {
     const rnd = mulberry32(fnv1a("blot:" + a));
     const f = found[a] || 0, n = total[a], frac = n ? f / n : 0, full = f === n && n > 0;
-    const cx = colW * (i % perRow + 0.5) + (rnd() - 0.5) * 5, cy = Math.floor(i / perRow) * rowH + R + 8 + (rnd() - 0.5) * 4;
+    // The drops land loose and the names under them do not: ink wanders, and a line of type that
+    // wanders with it reads as a mistake. A last row that isn't full sits in the middle.
+    const row = Math.floor(i / perRow), inRow = Math.min(perRow, order.length - row * perRow);
+    const gx = VW / 2 + (i % perRow - (inRow - 1) / 2) * colW, nameY = row * rowH + R * 2 + 27;
+    const cx = gx + (rnd() - 0.5) * 5, cy = row * rowH + R + 8 + (rnd() - 0.5) * 4;
     const rr = R * Math.sqrt(frac), seed = fnv1a(a) % 997, id = `stpBl${uid}-${i}`;
     defs += `<filter id="${id}" x="-40%" y="-40%" width="180%" height="180%">` +
       `<feTurbulence type="fractalNoise" baseFrequency="0.055" numOctaves="2" seed="${seed}" result="slow"/>` +
@@ -3022,12 +3108,17 @@ function statsBlotterHTML(order, found, total, W, phone) {
       `<feColorMatrix in="mott" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  1.1 0 0 0 0.3" result="mask"/>` +
       `<feComposite in="edge" in2="mask" operator="in"/></filter>`;
     // what the drop threw off as it landed: one to three crumbs, sparkles once the album is done
-    // They are spread round the drop, never straight below it, where the album's name is written.
+    // Crumbs are spread round the drop, never straight below it, where the album's name is written.
+    // Sparkles are bigger and reach further, so they keep to the drop's own top, each a step round
+    // from the last: spread all the way round, two of one album's met in a blob and the ones at the
+    // sides landed on the neighbours'.
+    const s0 = full ? -2.75 + rnd() * 0.8 : 0;
     const nCrumbs = !frac ? 0 : full ? 2 + Math.floor(rnd() * 2) : 1 + Math.floor(rnd() * 3), a0 = rnd() * Math.PI * 2;
     const crumbs = Array.from({ length: nCrumbs }, (_, k) => {
       let ang = a0 + k * Math.PI * 2 / nCrumbs + (rnd() - 0.5) * 0.9;
       if (Math.sin(ang) > 0.5) ang = -ang;
-      const dd = rr + (full ? 5 : 3) + rnd() * (full ? 5 : 6);
+      if (full) ang = s0 + k * (nCrumbs === 2 ? 1.28 : 0.9) + (rnd() - 0.5) * 0.2;
+      const dd = rr + (full ? 4 : 3) + rnd() * (full ? 3 : 6);   // a sparkle stops short of the count in the row above
       return { x: cx + Math.cos(ang) * dd, y: cy + Math.sin(ang) * dd, s: full ? 3 + rnd() * 1.6 : 0.7 + rnd() * 1.3 };
     });
     const ring = full ? "" : `<path class="stp-bl-ring" d="${blotPencilRing(cx, cy, R + 1.6, rnd)}"/>`;
@@ -3037,9 +3128,9 @@ function statsBlotterHTML(order, found, total, W, phone) {
       `<circle class="stp-bl-tide" cx="${blotF(cx)}" cy="${blotF(cy)}" r="${blotF(Math.max(0, rr - 0.6))}"/>` +
       (full ? "" : crumbs.map((c) => `<circle class="stp-bl-crumb" cx="${blotF(c.x)}" cy="${blotF(c.y)}" r="${blotF(c.s)}"/>`).join("")) + `</g>` +
       (full ? crumbs.map((c) => `<path class="stp-bl-spark" style="transform-origin:${blotF(c.x)}px ${blotF(c.y)}px" d="${blotSparkle(c.x, c.y, c.s, rnd)}"/>`).join("") : "") +
-      `<circle class="stp-bl-hit" cx="${blotF(cx)}" cy="${blotF(cy)}" r="${blotF(R + 6)}" data-tip="${escapeHtml(a)}: ${f} of ${n}"/>` +
-      `<text class="stp-bl-nm" x="${blotF(cx)}" y="${blotF(cy + R + 19)}" text-anchor="middle">${escapeHtml((STATS_ALBUM_SHORT[a] || a).toUpperCase())}</text>` +
-      `<text class="stp-bl-ct" x="${blotF(cx)}" y="${blotF(cy + R + 36)}" text-anchor="middle">${f}/${n}</text></g>`;
+      `<circle class="stp-bl-hit" cx="${blotF(cx)}" cy="${blotF(cy)}" r="${blotF(R + 6)}" data-tip="${escapeHtml(a)} · tap for its songs"/>` +
+      `<text class="stp-bl-nm" x="${blotF(gx)}" y="${blotF(nameY)}" text-anchor="middle">${escapeHtml((STATS_ALBUM_SHORT[a] || a).toUpperCase())}</text>` +
+      `<text class="stp-bl-ct" x="${blotF(gx)}" y="${blotF(nameY + 17)}" text-anchor="middle">${f}/${n}</text></g>`;
   });
   return `<svg class="stp-blot-svg" viewBox="0 0 ${VW} ${H}" data-columns="${perRow}" role="group" aria-label="Songs found by album"><defs>${defs}</defs>${body}</svg>`;
 }
@@ -3102,13 +3193,14 @@ function statsInnerWidth() {
 const pad3 = (n) => (n < 1000 ? String(n).padStart(3, "0") : String(n));
 const fmtN = (n) => n.toLocaleString("en-GB");
 
-// The day a best was first set: the earliest dated record at that score across the given
-// record tokens (a mode, every mode for All, or one infinite combo). Each mode keeps its top
-// five, so a score reached more than five times may have dropped its first date; the
-// migrated "best so far" seed has none at all, and then the ticket prints no date.
+// The day a best was first set: the earliest dated record or logged game at that score across the
+// given record tokens (a mode, every mode for All, or one infinite combo). Records keeps each
+// mode's five FASTEST at a score, not its first five, so past five it had usually dropped the first
+// one and the ticket printed a later day; the log holds the last thousand games, first one
+// included. The migrated "best so far" seed has no date at all, and then the ticket prints none.
 // A Stats void empties the boards and leaves Records standing, so a record from before the void
 // is not one this board's best was set by: the ticket read "set 1 Mar" over "001 games played".
-function statsBestSetDate(tokens, best) {
+function statsBestSetDate(tokens, best, log = statsHistory()) {
   let first = null;
   const voided = statsVoidedAt();
   const floor = voided ? localDayKeyOf(voided) : "";
@@ -3118,12 +3210,18 @@ function statsBestSetDate(tokens, best) {
     if (d < floor) continue;
     if (!first || d < first) first = d;
   }
+  for (const h of log) {
+    if (!h || h.s !== best || !h.d || (h.t !== "classic" && h.t !== "infinite") || !tokens.includes(h.m)) continue;
+    const d = localDayKeyOf(h.d);
+    if (!first || d < first) first = d;
+  }
   return first;
 }
 const STATS_MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
 // tint is the difficulty the ticket is kept for, printed on that tab's stock; All has none and
 // keeps the plain buff. (Infinite keeps bibs, not a ticket: infiniteTabHTML.)
-function statsTicketHTML({ kicker, value, unit, line, serial, serialLabel, tip, set, tint }) {
+// `written` puts the line under the score in the score's own hand, for the one line there that grows.
+function statsTicketHTML({ kicker, value, unit, line, written, serial, serialLabel, tip, set, tint }) {
   let date = "";
   if (set) {
     const [y, m, d] = set.split("-");
@@ -3134,7 +3232,7 @@ function statsTicketHTML({ kicker, value, unit, line, serial, serialLabel, tip, 
     `<div class="stp-ticket-lift"><div class="stp-ticket"${tint ? ` data-tint="${tint}"` : ""}${tip ? ` role="img" aria-label="${tip}"` : ""}>` +
     `<div class="stp-ticket-main"><span class="stp-ticket-frame" aria-hidden="true"></span><div class="stp-ticket-copy">` +
     `<div class="stp-adm">${kicker ? `<span class="stp-adm-admit">ADMIT ONE · </span>${kicker}` : "ADMIT ONE"}</div>` +
-    `<div class="stp-ticket-big"><b>${value}</b><span>${unit}</span></div><div class="stp-ticket-line">${line}</div></div>${date}</div>` +
+    `<div class="stp-ticket-big"><b>${value}</b><span>${unit}</span></div><div class="stp-ticket-line${written ? " is-written" : ""}">${line}</div></div>${date}</div>` +
     `<div class="stp-ticket-stub"><span class="stp-ticket-frame" aria-hidden="true"></span><span class="stp-stub-no">NO.</span>` +
     `<b style="--digits:${String(serial).length}">${serial}</b><span>${serialLabel}</span></div></div></div></div>`;
 }
@@ -3171,8 +3269,11 @@ const STAFF_FIG_INK = [
   [.084, .556, -.009], [.071, .539, -.022], [.115, .563, .020], [.101, .560, .035], [.138, .574, .027],
   [.109, .556, .012], [.106, .556, .012], [.115, .556, .012], [.109, .556, .012],
 ];
+// How far the text size setting moves the type in the two graphs, as --text-size-adjust does the
+// rest of the page's. Drawn text is placed by its size, so the drawing has to know it.
+function statsTypeStep() { return { small: -1, large: 2 }[settings.textSize] || 0; }
 function statsStaffSVG(recent, W) {
-  const n = recent.length, FS = 14, DOT = 2.9, CLEAR = 5, AX = 18;
+  const n = recent.length, FS = 14 + statsTypeStep(), DOT = 2.9, CLEAR = 5, AX = 18;
   const y = (s) => 100 - s * 6;
   const xs = recent.map((_, i) => n > 1 ? AX + 14 + i * (W - AX - 36) / (n - 1) : (W + AX) / 2), ys = recent.map(y);
   // the axis: each line's score typed in the margin, where the bar graph types its own
@@ -3260,16 +3361,17 @@ function pencilStroke(r, c, w) {
   const pts = (A) => A.map((q) => fx(q[0]) + " " + fx(q[1])).join(" L");
   return `M${pts(L)} ${cap(n, R[n], 1)} L${pts(R.slice(0, n).reverse())} ${cap(0, L[0], -1)}Z`;
 }
-function statsGraphSVG(counts, youScore, W) {
-  const H = 122, base = 98, max = Math.max(...counts, 1), bw = (W - 16) / 14;
+function statsGraphSVG(counts, youScore, W, tall = 0) {
+  const H = 122 + tall, base = 98 + tall, max = Math.max(...counts, 1), bw = (W - 16) / 14;
   let lines = "", shade = "", text = "";
-  // The counts are all one size, 13px until two neighbours' figures would run together, as three
+  // The counts are all one size, full size until two neighbours' figures would run together, as three
   // digits do over a phone's bars ("173169171"). A Caveat figure is .45em, less .08em
   // at the ends, and each number wanders up to a pixel off its bar.
+  const FULL = 13 + statsTypeStep();
   const size = counts.reduce((fs, c, s) => c && counts[s + 1]
-    ? Math.min(fs, (bw - 2.8) / (.225 * `${c}${counts[s + 1]}`.length - .08)) : fs, 13);
+    ? Math.min(fs, (bw - 2.8) / (.225 * `${c}${counts[s + 1]}`.length - .08)) : fs, FULL);
   counts.forEach((c, s) => {
-    const h = (c / max) * 74, x = 8 + s * bw + 2.5, w = bw - 5, r = mulberry32(s * 31 + c + 1), you = s === youScore && c > 0;
+    const h = (c / max) * (74 + tall), x = 8 + s * bw + 2.5, w = bw - 5, r = mulberry32(s * 31 + c + 1), you = s === youScore && c > 0;
     if (c) {
       const k = Math.min(1, h / 14);   // a stub of a bar gets a steadier hand
       const lean = (r() - .5) * 1.4 * k, tl = base - h + lean, tr = base - h - lean;
@@ -3286,7 +3388,7 @@ function statsGraphSVG(counts, youScore, W) {
         const x1 = wallL(hy) + 1.2 + (r() - .3) * 1.5, x2 = wallR(hy - lift) - 1.2 - (r() - .3) * 1.5;
         shade += `<path${you ? ` class="is-you"` : ""} d="${pencilStroke(r, pencilCurve(r, x1, hy, x2, hy - lift, 0, .45), .85)}"/>`;
       }
-      text += `<text class="stp-ct${you ? " is-you" : ""}"${size < 13 ? ` style="font-size:${size.toFixed(1)}px"` : ""} x="${((xlt + xrt) / 2 + (r() - .5) * 1.2).toFixed(1)}" y="${(Math.min(tl, tr) - 4).toFixed(1)}">${c}</text>`;
+      text += `<text class="stp-ct${you ? " is-you" : ""}"${size < FULL ? ` style="font-size:${size.toFixed(1)}px"` : ""} x="${((xlt + xrt) / 2 + (r() - .5) * 1.2).toFixed(1)}" y="${(Math.min(tl, tr) - 4).toFixed(1)}">${c}</text>`;
     }
     text += `<text class="stp-ax" x="${(x + w / 2).toFixed(1)}" y="${base + 13}">${s}</text>`;
   });
@@ -3298,9 +3400,11 @@ function statsGraphSVG(counts, youScore, W) {
     `<g class="stp-shade" filter="url(#pencilGrain)">${shade}</g><g class="stp-pencil" filter="url(#pencilGrain)">${lines}</g>${text}</svg>`;
 }
 
-/* The nemesis: a tabloid cutting, taped in. A blackletter masthead, a dateline that carries the
-   count, the word in the headline and the miss's own ordinal in the deck ("Eighth miss. Still at
-   large."), then the column of newsprint the word fills, set the way the reputation cover sets
+/* The nemesis: a tabloid cutting, taped in. It is the word missed most that has not been answered
+   since (nemesisWord), so catching it puts the next one on the front page, and a word that gets
+   you again is back "at large again". A blackletter masthead, a dateline that says what it is
+   and carries the count, the word in the headline and the miss's own ordinal in the deck ("Eighth
+   miss. Still at large."), then the column of newsprint the word fills, set the way the reputation cover sets
    her name: a layout borrowed, none of the art. The paper is printed; the one red thing on it is
    yours, "look it up" written in the margin.
 
@@ -3323,78 +3427,118 @@ function statsClipTear(seed) {
   bot.push(`0% calc(100% - ${f(r() * 2)}px)`);
   return `polygon(${top.concat(bot).join(", ")})`;
 }
-function statsClippingHTML(word, count) {
+function statsClippingHTML(word, count, again = false) {
   const w = escapeHtml(word), ord = statsOrdinal(count);
   const seed = [...word].reduce((a, c, i) => a + c.charCodeAt(0) * (i + 3), 17);
-  return `<div class="stp-item stp-w2 stp-o2" style="--r:1.6deg">${statsTape("clip")}` +
-    `<div class="stp-clip" style="clip-path:${statsClipTear(seed)}" role="group" aria-label="The word that gets me most: ${w}, missed ${count} times">` +
+  return `<div class="stp-item stp-w2 stp-o2 stp-cut" style="--r:1.6deg">${statsTape("clip")}` +
+    `<div class="stp-clip" style="clip-path:${statsClipTear(seed)}" role="group" aria-label="Your nemesis, the word you have missed most and not answered since: ${w}, missed ${count} times">` +
     `<div class="stp-mast" aria-hidden="true">The Nemesis</div>` +
-    `<div class="stp-dl"><span>Late edition</span><span>missed ×${count}</span></div>` +
+    `<div class="stp-dl"><span>Most-wanted word</span><span><i>missed </i>×${count}</span></div>` +
     `<div class="stp-head">“${w.charAt(0).toUpperCase() + w.slice(1)}” <span>Strikes Again</span></div>` +
-    `<div class="stp-deck">${ord.charAt(0).toUpperCase() + ord.slice(1)} miss. Still at large.</div>` +
+    `<div class="stp-deck">${ord.charAt(0).toUpperCase() + ord.slice(1)} miss. ${again ? "At large again" : "Still at large"}.</div>` +
     `<div class="stp-cols" aria-hidden="true">${Array.from({ length: 60 }, () => w).join(" ")}</div>` +
     // The match mode rides in the link, as on the answer page's searcher link: left out, the
     // searcher reopened in whatever mode it was last left in, and "letters in a word" filled the
     // page with every song that sings a longer word ("rain" in train and brain).
-    `<a class="stp-pen-note" href="search/#${new URLSearchParams({ term: word, mode: settings.stemMatching === false ? "exact" : "stem", view: "grouped" })}" title="See every song with “${w}” in the lyric searcher">look it up ${CTA_ARROW}</a>` +
+    // `from` is what the searcher's own way back reads, so it can say Stats and mean it.
+    `<a class="stp-pen-note" href="search/#${new URLSearchParams({ term: word, mode: settings.stemMatching === false ? "exact" : "stem", view: "grouped", from: "stats" })}" title="See every song with “${w}” in the lyric searcher">look it up ${CTA_ARROW}</a>` +
     `</div></div>`;
 }
 
+// What a line on the gist means: a tooltip under a mouse, and the game's own bubble on a tap.
+function statsNote(text) { return ` title="${text}"${tapTip(text)}`; }
+// The word at large, once it has got you twice. One miss is not a grudge: with every other word
+// caught, a single slip was crowned, and answering it was written up as revenge.
+function statsNemesis() {
+  const n = nemesisWord();
+  return n && n.count > 1 ? n : null;
+}
+function statsNemesisHTML() {
+  const n = statsNemesis();
+  return n ? statsClippingHTML(n.key, n.count, n.again) : "";
+}
 // The gist: an index card of a view's few plain numbers, one line each. Classic views and
-// Infinite write their own lines; `cls` adds to the card's place in the grid.
-function statsGistHTML(lines, cls = "") {
-  return `<div class="stp-item stp-w2 stp-o1${cls}" style="--r:1.8deg">${statsTape("gist")}<div class="stp-idx">` +
-    `<div class="stp-lab">the gist</div>${lines.join("")}</div></div>`;
+// Infinite write their own lines, and a Classic view its name into the label.
+function statsGistHTML(lines, label = "the gist") {
+  return `<div class="stp-item stp-w2 stp-o1" style="--r:1.8deg">${statsTape("gist")}<div class="stp-idx">` +
+    `<div class="stp-lab">${label}</div>${lines.join("")}</div></div>`;
 }
 // "lately", with its trend arrow once it sits clear of the average. Nothing until there is one.
-function statsLatelyLine(lately, lead, baseline = "your average") {
+function statsLatelyLine(lately, lead, note) {
   if (lately == null) return "";
-  return `<p>lately <b>${lately.toFixed(1)}</b>${lead > 0.3 ? `<span class="stp-up" title="up on ${baseline}">${STATS_TREND.up}</span>` : lead < -0.3 ? `<span class="stp-down" title="down on ${baseline}">${STATS_TREND.down}</span>` : ""}</p>`;
+  return `<p${statsNote(note)}>lately <b>${lately.toFixed(1)}</b>${lead > 0.3 ? `<span class="stp-up" title="up on your average">${STATS_TREND.up}</span>` : lead < -0.3 ? `<span class="stp-down" title="down on your average">${STATS_TREND.down}</span>` : ""}</p>`;
+}
+
+// The days the strip's games were played on, "6 Dec to 23 Dec". Only the first is ever given a
+// year, and only when it isn't this one: with both, a strip across New Year ran off a phone's paper.
+function statsStripDates(games) {
+  if (games.length < 2) return "";
+  const day = (g, year) => { const [y, m, d] = localDayKeyOf(g.d).split("-"); return `${+d} ${STATS_MONTHS[+m - 1]}${year ? ` ${y}` : ""}`; };
+  const first = games[0], last = games[games.length - 1];
+  const from = day(first, localDayKeyOf(first.d).slice(0, 4) !== todayKey().slice(0, 4));
+  return localDayKeyOf(first.d) === localDayKeyOf(last.d) ? from : `${from} to ${day(last)}`;
 }
 
 // The pieces every view shares: ticket, the gist, the stave and the graph (and the nemesis on All).
-function statsGameHTML(s, viewMode, isAll, lastScore, W, sealedDaily = false) {
+// `spread` is All with a home album on a desk, where the two graphs share their rows with it.
+function statsGameHTML(s, viewMode, isAll, lastScore, W, sealedDaily = false, spread = false) {
+  const kind = isAll ? "Classic" : MODES[viewMode].label;   // what every piece here counts, printed on each
   const avg = s.totalScore / s.played;
   const perfect = s.scoreCounts[TOTAL_ROUNDS] || 0;
-  const finished = recentScores(viewMode, Infinity), recent = finished.slice(-12);
-  // Both sides of the trend use finished games in the retained log, not the lifetime average:
-  // an older notebook's average still carries the quits it counted before they were split out
-  // (noteUnfinished), which would make merely finishing look like improvement.
+  const games = recentGames(viewMode), finished = games.map((g) => g.s), recent = finished.slice(-12);
+  // The trend compares finished games with finished games, not with the lifetime average: an older
+  // notebook's average still carries the quits it counted before they were split out
+  // (noteUnfinished), which would make merely finishing look like improvement. But the card prints
+  // the lifetime average, and an arrow down from it to a higher number is nonsense, so there is an
+  // arrow only when lately is above both or below both.
   const lately = finished.length > recent.length ? recent.reduce((a, b) => a + b, 0) / recent.length : null;
   const finishedAvg = finished.length ? finished.reduce((a, b) => a + b, 0) / finished.length : 0;
-  const lead = lately == null ? 0 : lately - finishedAvg;
+  const leads = lately == null ? [0, 0] : [lately - finishedAvg, lately - avg];
+  const lead = leads[0] * leads[1] <= 0 ? 0 : Math.sign(leads[0]) * Math.min(...leads.map(Math.abs));
   const mostly = statsMostlyRange(s.scoreCounts, s.played);
-  const phone = W < 520;
+  // Only every game perfect is an average of 13: one 12 among thirty rounded up to it.
+  const avgSaid = (perfect === s.played ? avg : Math.min(TOTAL_ROUNDS - 0.1, avg)).toFixed(1);
+  const stacked = window.innerWidth <= 560;   // the stylesheet's own line for the phone layout
+  const graphW = Math.round(spread ? W * 4 / 6 - 34 : W - 30);
   const out = [];
   out.push(statsTicketHTML({
     kicker: "BEST SCORE", value: s.best, unit: `/${TOTAL_ROUNDS}`,
-    line: perfect ? `${perfect} perfect ${perfect === 1 ? "game" : "games"}` : s.best >= 11 ? "so close to perfect" : "still climbing",
-    serial: pad3(s.played), serialLabel: `${s.played === 1 ? "GAME" : "GAMES"}<br>PLAYED`,
-    tip: `Best score ${s.best} of ${TOTAL_ROUNDS}, ${s.played} ${s.played === 1 ? "game" : "games"} played`,
+    line: perfect ? `<b>${fmtN(perfect)}</b> perfect ${perfect === 1 ? "game" : "games"}`
+      : s.best >= 11 ? "so close to perfect" : s.best ? "still climbing" : "nowhere to go but up",
+    written: !!perfect,
+    serial: pad3(s.played), serialLabel: `${kind.toUpperCase()}<br>${s.played === 1 ? "GAME" : "GAMES"}`,
+    tip: `Best score ${s.best} of ${TOTAL_ROUNDS}, ${s.played} ${kind} ${s.played === 1 ? "game" : "games"} played${perfect ? `, ${perfect} perfect` : ""}`,
     set: s.best > 0 ? statsBestSetDate(isAll ? MODE_ORDER : [viewMode], s.best) : null,
     tint: isAll ? null : viewMode,
   }));
   out.push(statsGistHTML([
-    `<p title="Average across finished Classic runs">avg <b>${avg.toFixed(1)}</b></p>`,
-    statsLatelyLine(lately, lead, "finished games in your run log"),
-    mostly ? `<p title="${Math.round(mostly.n / s.played * 100)}% of your games">mostly <b>${mostly.lo === mostly.hi ? `${mostly.lo}s` : `${mostly.lo}–${mostly.hi}`}</b></p>` : "",
-    `<p title="the most pages right in a row">best streak <b>${s.bestInRow || 0}</b></p>`,
-  ]));
-  if (recent.length) out.push(`<div class="stp-item stp-w6 stp-o3" style="--r:-.4deg">${statsTape("staff")}` +
-    `<div class="stp-staff" role="img" aria-label="Last ${recent.length} finished Classic scores, oldest first: ${recent.join(", ")}.">` +
-    `<div class="stp-lab">last ${recent.length} finished ${recent.length === 1 ? "game" : "games"}</div>` +
-    statsStaffSVG(recent, Math.round(Math.max(260, W - 30))) + `</div></div>`);
-  // The nemesis sits beside the graph. Without one the graph takes the whole width: the sticky of
-  // perfect games that used to fill the gap only repeated the ticket's own line, under a label
-  // ("perfect pages") that miscounted it.
+    `<p${statsNote(`average across finished ${kind} games`)}>avg <b>${avgSaid}</b></p>`,
+    statsLatelyLine(lately, lead, "average of your last 12 finished games"),
+    // "mostly 13s" was read as thirteen seconds, on the page that writes its times that way
+    mostly ? `<p${statsNote(`${Math.floor(mostly.n / s.played * 100)}% of your ${kind} games`)}>mostly <b>${mostly.lo === mostly.hi ? mostly.lo : `${mostly.lo}–${mostly.hi}`}</b></p>` : "",
+    s.bestInRow ? `<p${statsNote("the most pages right in a row")}>best streak <b>${s.bestInRow}</b></p>` : "",
+  ], `the ${kind} gist`));
+  // A line graph needs two games to draw a line between. Its first dot was only the score on the
+  // ticket, the gist, and the graph a fourth time.
+  const span = statsStripDates(games.slice(-12));
+  if (recent.length > 1) out.push(`<div class="stp-item ${spread ? "stp-w4" : "stp-w6"} stp-o3 stp-strip" style="--r:-.4deg">${statsTape("staff")}` +
+    `<div class="stp-staff" role="img" aria-label="Last ${recent.length} finished ${kind} scores, ${span}, oldest first: ${recent.join(", ")}.">` +
+    `<div class="stp-lab">last ${recent.length} ${kind} games, <span>${span}</span></div>` +
+    statsStaffSVG(recent, Math.max(260, graphW)) + `</div></div>`);
+  // Off the spread, the nemesis sits beside the graph, and without one the graph takes the whole
+  // width: the sticky of perfect games that used to fill the gap only repeated the ticket's own
+  // line, under a label ("perfect pages") that miscounted it.
   const youScore = gameType === "classic" && (isAll || viewMode === currentMode.id) ? lastScore : null;
-  const nemesis = isAll && !sealedDaily ? topTallyEntry(loadSongTally().misses) : null;
-  const clip = nemesis && nemesis.count > 1;
-  out.push(`<div class="stp-item ${clip ? "stp-w4" : "stp-w6"} stp-o3" style="--r:.7deg">${statsTape("graph")}` +
-    `<div class="stp-graph" role="img" aria-label="Games at each score: ${s.scoreCounts.map((c, i) => `${i}: ${c}`).join(", ")}">` +
-    `<div class="stp-lab">all runs, by score</div>${statsGraphSVG(Array.from({ length: TOTAL_ROUNDS + 1 }, (_, i) => s.scoreCounts[i] || 0), youScore, Math.round(phone || !clip ? W - 26 : W * 4 / 6 - 30))}</div></div>`);
-  if (clip) out.push(statsClippingHTML(nemesis.key, nemesis.count));
-  return out.join("");
+  const clip = isAll && !sealedDaily ? statsNemesisHTML() : "";
+  out.push(`<div class="stp-item ${clip || spread ? "stp-w4" : "stp-w6"} stp-o3 stp-bars" style="--r:.7deg">${statsTape("graph")}` +
+    `<div class="stp-graph" role="img" aria-label="${kind} games at each score: ${s.scoreCounts.map((c, i) => `${i}: ${c}`).join(", ")}">` +
+    `<div class="stp-lab">every ${kind} game, by score</div>${statsGraphSVG(Array.from({ length: TOTAL_ROUNDS + 1 }, (_, i) => s.scoreCounts[i] || 0), youScore,
+      // alone beside the album, with no strip yet, it is drawn taller, or the slip outran it by a hand's width
+      spread ? graphW : Math.round(stacked || !clip ? W - 26 : W * 4 / 6 - 30), spread && recent.length < 2 ? 70 : 0)}</div>` +
+    // Clearing Records empties the log and leaves this graph: a door to a take sheet with nothing on it.
+    `${games.length ? `<button type="button" class="stp-door stp-graph-door" data-open-records>see the games ${CTA_ARROW}</button>` : ""}</div>`);
+  // On the spread the clipping is drawn after the stamps, so it is written after them (statsLifetimeHTML).
+  return out.join("") + (spread ? "" : clip);
 }
 
 /* The quick numbers: four postage stamps, licked and stuck on, so like the label tape they
@@ -3410,7 +3554,14 @@ function statsGameHTML(s, viewMode, isAll, lastScore, W, sealedDaily = false) {
    right. Printed in the stamp's one ink, with the red pen as a second ink where a drawing uses it.
    A fact with nothing behind it yet (no timed page, no sung line) has no stamp: its place is a
    stamp album's empty mount, its caption printed in the box and the way to fill it under that.
-   Three stamps and a hole read as a stamp gone missing; a mount reads as one still to collect. */
+   Three stamps and a hole read as a stamp gone missing; a mount reads as one still to collect.
+   The words are counted even from a game left part-way and the other three only when one is
+   finished, so a notebook that has only left games part-way has one stamp and three mounts, and those say
+   "finish a game": the player may well have sung a line in one already.
+
+   The line over them says which games they add up, because the ticket and the graphs above count
+   Classic alone. "Lines sung" was "lines by heart", which on a results page means word for word,
+   and "time per page" was "usual answer", which left out that a timeout is in it. */
 const STATS_DIAL = 20;   // seconds round the stopwatch: Lyricist and the slow challenges' clock, so every page's answer fits
 function statsTicksSVG(frac) {
   // Every mark a tick only when every page was right: 199 of 200 still owes a cross.
@@ -3443,7 +3594,8 @@ function statsWatchSVG(usual, quick) {
     `<path class="stp-ps-ink" d="M${cx} ${cy} L${f(hx)} ${f(hy)}"/><circle class="stp-ps-dot" cx="${cx}" cy="${cy}" r="1.6"/>${q}</g></svg>`;
 }
 function statsSheetSVG(frac) {
-  const r = mulberry32(5), N = 7, k = Math.round(frac * N), f = (v) => v.toFixed(1);
+  // Every line highlighted only when every line was word for word: 40 of 41 still leaves one bare.
+  const r = mulberry32(5), N = 7, k = frac >= 1 ? N : frac > 0 ? Math.max(1, Math.min(N - 1, Math.round(frac * N))) : 0, f = (v) => v.toFixed(1);
   // the perfect lines are spread through the sheet, not stacked at the top
   const perfect = Array.from({ length: N }, (_, i) => i).sort(() => r() - .5).slice(0, k);
   let hl = "", ln = "";
@@ -3470,24 +3622,26 @@ function statsWordBoxSVG(n, of) {
 function statsStampsHTML(m, t, beside) {
   const sec = (ms) => (ms / 1000).toFixed(1);
   const stamps = [];
-  const right = m.roundsCorrect / m.roundsTotal;
+  const none = !m.roundsTotal, right = m.roundsCorrect / m.roundsTotal;
+  if (none) stamps.push({ mount: true, cap: "pages right", how: "finish a game" });
   // Multiplied before it is divided: 58 of 100 is 0.58, and 0.58 * 100 is a hair under 58.
-  stamps.push({ ink: 0, big: Math.floor(m.roundsCorrect * 100 / m.roundsTotal), unit: "%", cap: "pages right", det: `${fmtN(m.roundsCorrect)} of ${fmtN(m.roundsTotal)}`, art: statsTicksSVG(right) });
+  else stamps.push({ ink: 0, big: Math.floor(m.roundsCorrect * 100 / m.roundsTotal), unit: "%", cap: "pages right", det: `${fmtN(m.roundsCorrect)} of ${fmtN(m.roundsTotal)}`, art: statsTicksSVG(right) });
   if (m.answerN) {
     const usual = m.answerSumMs / m.answerN / 1000, quick = m.fastestMs == null ? null : m.fastestMs / 1000;
-    stamps.push({ ink: 1, big: usual.toFixed(1), unit: "s", cap: "usual answer", det: quick == null ? "" : `quickest ${sec(m.fastestMs)}s`,
+    stamps.push({ ink: 1, big: usual.toFixed(1), unit: "s", cap: "time per page", det: quick == null ? "" : `quickest ${sec(m.fastestMs)}s`,
       tip: "Average time across all timed pages, including wrong answers and timeouts. Quickest counts correct answers only.", art: statsWatchSVG(usual, quick) });
-  } else stamps.push({ mount: true, cap: "usual answer", how: "answer a page against the clock" });
+  } else stamps.push({ mount: true, cap: "time per page", how: none ? "finish a game with a clock" : "answer a timed page" });
   if (m.lyricLines) {
     const perfect = m.versePerfect || 0;
-    stamps.push({ ink: 2, big: fmtN(m.lyricLines), unit: "", cap: m.lyricLines === 1 ? "line by heart" : "lines by heart", det: `${fmtN(perfect)} word-perfect`, art: statsSheetSVG(perfect / m.lyricLines) });
-  } else stamps.push({ mount: true, cap: "lines by heart", how: "sing a lyric line as your answer" });
+    stamps.push({ ink: 2, big: fmtN(m.lyricLines), unit: "", cap: m.lyricLines === 1 ? "line sung" : "lines sung", det: `${fmtN(perfect)} word-perfect`, art: statsSheetSVG(perfect / m.lyricLines) });
+  } else stamps.push({ mount: true, cap: "lines sung", how: none ? "sing a line in a game you finish" : "sing a lyric line as your answer" });
   // Off the list as it stands: a word since taken out of it stays in the tally, and counted here it
   // filled the box a word early.
   const got = playableWords.filter((w) => t.words?.[w]).length;
-  stamps.push({ ink: 3, big: fmtN(got), unit: "", cap: got === 1 ? "word cracked" : "words cracked", det: `of ${fmtN(playableWords.length)}`, art: statsWordBoxSVG(got, playableWords.length) });
+  if (!got) stamps.push({ mount: true, cap: "words cracked", how: "get a page right" });
+  else stamps.push({ ink: 3, big: fmtN(got), unit: "", cap: got === 1 ? "word cracked" : "words cracked", det: `of ${fmtN(playableWords.length)}`, art: statsWordBoxSVG(got, playableWords.length) });
   const tilt = [-1.6, 1.2, .9, -1.3];
-  return `<div class="stp-item ${beside ? "stp-w4" : "stp-w6"} stp-o5"><div class="stp-lab">first class</div><div class="stp-ps">` +
+  return `<div class="stp-item ${beside ? "stp-w4" : "stp-w6"} stp-o5 stp-post"><div class="stp-scope is-post">Classic, Infinite, Daily, Album Focus, and challenges</div><div class="stp-ps">` +
     stamps.map((s, i) => s.mount
       ? `<div class="stp-ps-mount"><span class="stp-ps-cap">${s.cap}</span><span class="stp-ps-how">${s.how}</span></div>`
       : `<div class="stp-ps-lift" style="--r:${tilt[i]}deg"><div class="stp-ps-st stp-ps--${s.ink}"${s.tip ? ` tabindex="0" data-tip="${s.tip}"` : ""} role="img" aria-label="${s.big}${s.unit} ${s.cap}${s.det ? `, ${s.det}` : ""}${s.tip ? `. ${s.tip}` : ""}">` +
@@ -3496,8 +3650,30 @@ function statsStampsHTML(m, t, beside) {
     `</div></div>`;
 }
 
-// The All view's lifetime pieces: the sleeve, stamps, blotter and the daily's pass.
-function statsLifetimeHTML(W, sealedDates = []) {
+// The home album and the five songs named most. A tie goes to the album with more of its songs
+// found and then to release order, and between songs to one off the home album: left to the tally,
+// keys that look like numbers sort first, so after one game nearly everyone's home album was 1989
+// and their top song 22. A song named once is nobody's top song yet, so it waits for a second.
+function statsFavourites(t) {
+  const place = {}, albumOf = {}, opens = {}, found = {};
+  releasedSongs().forEach((s, i) => {
+    place[s.title] ??= i;
+    albumOf[s.title] ??= s.album;
+    opens[s.album] ??= i;
+    if (t.songs[s.title]) found[s.album] = (found[s.album] || 0) + 1;
+  });
+  const most = (map, tie) => Object.entries(map).filter(([, n]) => n > 0).map(([key, count]) => ({ key, count }))
+    .sort((a, b) => b.count - a.count || tie(a.key, b.key));
+  const LAST = 1e4;   // a title or album the catalogue no longer holds
+  const album = most(t.albums, (a, b) => (found[b] || 0) - (found[a] || 0) || (opens[a] ?? LAST) - (opens[b] ?? LAST))[0] || null;
+  const away = (song) => (album && albumOf[song] === album.key ? 0 : 1);
+  const songs = most(t.songs, (a, b) => away(a) - away(b) || (place[a] ?? LAST) - (place[b] ?? LAST));
+  return { album, songs: songs.filter((x) => x.count > 1).slice(0, 5) };
+}
+
+// The All view's lifetime pieces: the sleeve, stamps, blotter and the daily's pass. `clip` is the
+// clipping, on the spread, where it sits beside the stamps.
+function statsLifetimeHTML(W, sealedDates = [], clip = "") {
   const phone = W < 520;
   const m = loadMetrics();
   const t = loadSongTally();
@@ -3505,29 +3681,28 @@ function statsLifetimeHTML(W, sealedDates = []) {
   const out = [];
   // A change in accuracy, favourite-song count, discoveries or misses can give away a
   // sealed Daily as surely as its star punch. Cover the lifetime spread until it is opened.
-  if (sealedDates.length) return `<div class="stp-item stp-w6 stp-o4"><p class="stp-empty">Lifetime totals are covered while a Daily is sealed.</p>` +
+  if (sealedDates.length) return `<div class="stp-item stp-w6 stp-o4"><p class="stp-empty">Albums, stamps, and songs found stay covered while a Daily is sealed.</p>` +
     `<button type="button" class="stp-door" data-daily-date="${sealedDates[0]}">open a sealed Daily ${CTA_ARROW}</button></div>` + statsDailyPassHTML(d, sealedDates);
-  const favSong = topTallyEntry(t.songs), favAlbum = topTallyEntry(t.albums);
   // The home album is its record: the Track by Track shelf's own sleeve for it (js/sleeves.js),
   // hand-made per album in its era colour and derived from nothing on the real cover, with a
-  // slip tucked under it carrying the count and the most-sung song.
-  // THE SONG IS USUALLY NOT ON THE RECORD. The two are separate tallies (most right by album,
-  // most sung by title), so a slip under Red's sleeve can name an evermore song, and on a bare
-  // slip that reads as a claim it's a Red track. So when it comes off another record the slip
-  // says which, in that record's ink. The count leads at numeral size because it is the stat;
-  // it used to be the middle of a typewriter label, which wrapped and stranded "right".
-  if (favSong && favAlbum) {
-    const songAlbum = albumOfTitle(favSong.key);
-    const off = songAlbum && songAlbum !== favAlbum.key
-      ? ` · <i style="--era:${albumColor(songAlbum) || "#6f675a"}">off ${escapeHtml(STATS_ALBUM_SHORT[songAlbum] || songAlbum)}</i>` : "";
-    out.push(`<div class="stp-item stp-w2 stp-o4${phone ? " stp-solo" : ""}" style="--r:1.6deg"><div class="stp-lab">home album</div>` +
+  // slip tucked under it carrying the count and your top songs.
+  // THE SONGS ARE USUALLY NOT ON THE RECORD. The two are separate tallies (most right by album,
+  // most right by title), and a bare song title under Red's sleeve reads as a claim it's a Red
+  // track. When the slip held one song it said which record it was off; five have no room for
+  // that, so the list's heading says "any album" and each is written in its own record's ink.
+  // The count leads at numeral size because it is the stat.
+  const { album, songs } = statsFavourites(t);
+  if (album) {
+    out.push(`<div class="stp-item stp-w2 stp-o4 stp-album"><div class="stp-lab">home album</div>` +
       `<div class="stp-pair">${statsTape("sleeve")}` +
-      `<div class="stp-sleeve">${albumSleeve(favAlbum.key, albumColor(favAlbum.key) || "#8a7f6b", null, undefined, "stp-sleeve-art")}</div>` +
-      `<div class="stp-slip"><div class="stp-slip-n"><b>${favAlbum.count}</b><span>right</span></div>` +
-      `<div class="stp-slip-song"><b>${escapeHtml(censor(favSong.key))}</b> <span>×${favSong.count}</span></div>` +
-      `<div class="stp-slip-cap">your most sung${off}</div></div></div></div>`);
+      `<div class="stp-sleeve" role="img" aria-label="${escapeHtml(album.key)}">${albumSleeve(album.key, albumColor(album.key) || "#8a7f6b", null, undefined, "stp-sleeve-art")}</div>` +
+      `<div class="stp-slip"><div class="stp-slip-n"><b>${fmtN(album.count)}</b><span>right ${album.count === 1 ? "answer" : "answers"}</span></div>` +
+      (songs.length ? `<div class="stp-slip-cap">top ${songs.length === 1 ? "song" : "songs"}, any album</div><ol class="stp-songs">` +
+        songs.map((x) => `<li style="--era:${albumColor(albumOfTitle(x.key)) || "#6f675a"}"><span>${escapeHtml(censor(x.key))}</span> <i>×${fmtN(x.count)}</i></li>`).join("") + `</ol>` : "") +
+      `</div></div></div>`);
   }
-  if (m.roundsTotal) out.push(statsStampsHTML(m, t, !!favSong));
+  if (m.roundsTotal || Object.keys(t.words).length) out.push(statsStampsHTML(m, t, !!album));
+  out.push(clip);
   // Songs found, album by album, in the order the catalogue runs (pseudo-albums included).
   const found = {}, total = {}, order = [];
   for (const s of releasedSongs()) {
@@ -3540,9 +3715,10 @@ function statsLifetimeHTML(W, sealedDates = []) {
   if (discovered) {
     const left = releasedSongs().length - discovered;
     out.push(`<div class="stp-item stp-w6 stp-o6" style="--r:-.5deg">${statsTape("blot")}<div class="stp-blot">` +
-      `<div class="stp-blot-hd"><b>${discovered}</b><span>of ${releasedSongs().length} songs found</span>` +
-      `<button type="button" class="stp-door" data-open-songbook="stats">${left ? `${left} to go` : "every one found"} ${CTA_ARROW}</button></div>` +
-      statsBlotterHTML(order, found, total, W, phone) + `</div></div>`);
+      `<div class="stp-blot-hd"><b>${discovered}</b><span>${left ? `of ${releasedSongs().length} songs found` : "songs, every one of them found"}</span>` +
+      // the songbook's own words for them, and it opens on just those
+      `<button type="button" class="stp-door" data-open-songbook="stats"${left ? " data-sb-hiding" : ""}>${left ? `${left} still hiding` : "open the songbook"} ${CTA_ARROW}</button></div>` +
+      statsBlotterHTML(order, found, total, W, phone) + `<p class="stp-aside">tap a drop for its songs</p></div></div>`);
   }
   // The daily: its monthly pass, a box a day, punched through for every daily finished.
   out.push(statsDailyPassHTML(d, sealedDates));
@@ -3552,17 +3728,23 @@ function statsLifetimeHTML(W, sealedDates = []) {
 function statsBoardHTML(s, viewMode, isAll, lastScore) {
   const W = statsInnerWidth();
   const sealedDates = isAll ? statsSealedDailyDates() : [];
-  let items = "";
-  if (s.played) items += statsGameHTML(s, viewMode, isAll, lastScore, W, !!sealedDates.length);
-  else {
-    items += statsTicketHTML({ kicker: "", value: "–", unit: `/${TOTAL_ROUNDS}`,
-      line: `your first Classic game goes here${isAll ? "" : `, in ${MODES[viewMode].label}`}`, serial: "000", serialLabel: "GAMES<br>PLAYED",
-      tint: isAll ? null : viewMode });
-    items += `<div class="stp-item stp-w6 stp-o1"><p class="stp-empty">Your Classic scores start with your first run.</p>` +
-      `${playCTA("start writing", { type: "classic", ...(isAll ? {} : { mode: viewMode }) })}</div>`;
+  const t = isAll && !sealedDates.length ? loadSongTally() : null;   // null wherever the lifetime half is not drawn
+  if (s.played) {
+    const spread = !!t && window.innerWidth > 560 && Object.values(t.albums).some((n) => n > 0);
+    return `<div class="stp${spread ? " is-spread" : ""}">${statsGameHTML(s, viewMode, isAll, lastScore, W, !!sealedDates.length, spread)}` +
+      `${isAll ? statsLifetimeHTML(W, sealedDates, spread ? statsNemesisHTML() : "") : ""}</div>`;
   }
-  if (isAll) items += statsLifetimeHTML(W, sealedDates);
-  return `<div class="stp-scope">Classic scores <span>· finished runs</span></div><div class="stp">${items}</div>`;
+  // Never finished a Classic game. A player who has only played the Daily, Infinite, or challenges
+  // has plenty here all the same, so theirs comes first and the blank ticket, with the nemesis
+  // that would have sat by the graph, goes to the foot.
+  const kind = isAll ? "Classic" : MODES[viewMode].label, late = !!t && Object.keys(t.songs).length > 0;
+  const blank = statsTicketHTML({ kicker: "BEST SCORE", value: "–", unit: `/${TOTAL_ROUNDS}`,
+      line: `your first ${kind} game goes here`, serial: "000", serialLabel: `${kind.toUpperCase()}<br>GAMES`,
+      tint: isAll ? null : viewMode }) + (late ? statsNemesisHTML() : "") +
+    `<div class="stp-item stp-w6 stp-o1 stp-ask"><p class="stp-empty">${late ? "Finish a Classic game and its score goes on this ticket." : "Your average, streak, and graphs start here."}</p>` +
+    `${playCTA(isAll ? "start writing" : `play ${kind}`, { type: "classic", ...(isAll ? {} : { mode: viewMode }) })}</div>`;
+  const lifetime = isAll ? statsLifetimeHTML(W, sealedDates) : "";
+  return `<div class="stp${late ? " is-late" : ""}">${late ? lifetime + blank : blank + lifetime}</div>`;
 }
 
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June",
@@ -3593,7 +3775,9 @@ function earliestPlayedMonth() {
    play, is printed with a dashed ring where the punch will go. So a box is only ever plain,
    waiting, punched or star-punched: no mark on a square ever has to be read against another.
    A punched box is a real button (it reopens that day's bracelet), and the stub carries the
-   streak at numeral size with the tallies as printed fields under it.
+   streak at numeral size with the tallies as printed fields under it. Today, still to play, is a
+   button as well, and so is the line on the stub: both turn to the front page, where the Daily's
+   ticket is. Neither starts it, because a stray tap here would start the clock.
    It replaced a strip of pink raffle tickets over a calendar of marker X's: two drawings of one
    streak, the strip pink for no reason, and today's square wearing a green O and a red X at once.
    THE PASS IS NOT THE FRONT PAGE'S TICKET. It shares the ticket's rules (the bite at the
@@ -3603,7 +3787,8 @@ function earliestPlayedMonth() {
    Picked from scripts/stats/daily.html over a calendar of bracelets and a highlighter run. */
 // The punch. The card's thickness throws a crescent of shadow into the hole along the top left
 // of the cut (light is top left everywhere on the desk), so the page is laid in nudged down
-// right, clipped to the cut, over a shade of the cut itself.
+// right, clipped to the cut, over a shade of the cut itself. The clip is on a group round the
+// page and not on the page: a path's own clip moves with its nudge, and let white out past the cut.
 const DP_STAR = (() => {
   let d = "";
   for (let i = 0; i < 10; i++) {
@@ -3616,7 +3801,7 @@ const DP_ROUND = "M13 3.2 A9.8 9.8 0 1 1 12.99 3.2 Z";
 function dailyPunchSVG(star, key) {
   const d = star ? DP_STAR : DP_ROUND, id = `stp-dp-cut-${key}`;
   return `<svg class="stp-dp-hole" viewBox="0 0 26 26" aria-hidden="true"><clipPath id="${id}"><path d="${d}"/></clipPath>` +
-    `<path class="sh" d="${d}"/><path class="pg" d="${d}" transform="translate(1.25 1.4)" clip-path="url(#${id})"/><path class="cut" d="${d}"/></svg>`;
+    `<path class="sh" d="${d}"/><g clip-path="url(#${id})"><path class="pg" d="${d}" transform="translate(1.25 1.4)"/></g><path class="cut" d="${d}"/></svg>`;
 }
 // ‹ › stop at the earliest Daily on record and at the current month.
 function statsDailyPassHTML(streak, sealedDates = statsSealedDailyDates()) {
@@ -3649,23 +3834,29 @@ function statsDailyPassHTML(streak, sealedDates = statsSealedDailyDates()) {
     boxes += done
       ? `<button type="button" class="${cls}"${current} data-daily-date="${key}" aria-label="${MONTH_NAMES[mm - 1]} ${day}, ${sealed ? "sealed" : `${score} of ${TOTAL_ROUNDS}`}, reopen" ` +
         `data-tip="${told} · tap to reopen" data-tip-delay="200">${inner}</button>`
-      : `<div class="${cls}"${current}>${inner}</div>`;
+      : isToday
+      ? `<button type="button" class="${cls}"${current} data-go-play aria-label="${MONTH_NAMES[mm - 1]} ${day}, today’s Daily, still to play" ` +
+        `data-tip="today’s Daily · still to play" data-tip-delay="200">${inner}</button>`
+      : `<div class="${cls}">${inner}</div>`;
   }
   // the printed grid closes as a rectangle, the way a pass is printed
   boxes += blank.repeat(rows * 7 - firstCol - daysInMonth);
   const dows = Array.from({ length: 7 }, (_, c) => `<span>${"SMTWTFS"[(c + weekFrom) % 7]}</span>`).join("");
-  const nav = (dir, on) => `<button type="button" class="stp-dp-nav stp-dp-nav-${dir}" aria-label="${dir === "prev" ? "previous" : "next"} month"` +
+  const nav = (dir, on) => `<button type="button" class="stp-dp-nav stp-dp-nav-${dir}" ` +
+    `aria-label="${dir === "prev" ? "previous" : "next"} month, ${MONTH_NAMES[+shiftMonthKey(viewKey, dir === "prev" ? -1 : 1).slice(5) - 1]}"` +
     `${on ? "" : ` disabled aria-disabled="true"`}>${dir === "prev" ? BACK_ARROW : CTA_ARROW}</button>`;
+  const go = (label) => played[today] == null ? `<button type="button" class="stp-dp-go" data-go-play>${label} ${CTA_ARROW}</button>` : "";
+  // The stub counts every month and not the one on show, which "punched" beside twelve holes did not say.
   const stub = streak.lastPlayed
-    ? `<div class="stp-dp-big"><b>${streak.current}</b><span>${streak.current === 1 ? "day" : "days"}<br>running</span></div>` +
-      `<dl class="stp-dp-fields"><div><dt>longest</dt><dd>${streak.best}</dd></div><div><dt>punched</dt><dd>${totals.played}</dd></div>` +
-      `<div><dt>star punch</dt><dd${sealedDates.length ? ` aria-label="covered until all sealed Dailies are opened"` : ""}>${sealedDates.length ? "?" : totals.perfect}</dd></div></dl>`
-    : `<div class="stp-dp-big is-none"><span>first<br>punch<br>today</span></div>`;
+    ? `<div class="stp-dp-big"><b>${streak.current}</b><span>${streak.current === 1 ? "day" : "days"}<br>running</span></div>${go("play today")}` +
+      `<dl class="stp-dp-fields"><div><dt>longest</dt><dd>${streak.best}</dd></div><div><dt>in all</dt><dd>${totals.played}</dd></div>` +
+      `<div><dt>stars</dt><dd${sealedDates.length ? ` aria-label="covered until all sealed Dailies are opened"` : ""}>${sealedDates.length ? "?" : totals.perfect}</dd></div></dl>`
+    : `<div class="stp-dp-big is-none"><span>play today for your first punch</span></div>${go("play it")}`;
   return `<div class="stp-item stp-w6 stp-o7" style="--r:-.45deg">${statsTape("pass")}<div class="stp-dp-lift"><div class="stp-dp">` +
-    `<div class="stp-dp-main"><div class="stp-dp-head"><span class="stp-dp-title">DAILY CHALLENGE</span><span class="stp-dp-kind">monthly pass</span>` +
+    `<div class="stp-dp-main"><div class="stp-dp-head"><span class="stp-dp-title">DAILY CHALLENGE</span>` +
     `<span class="stp-dp-month">${nav("prev", earliest != null && viewKey > earliest)}<b>${MONTH_NAMES[mm - 1]}</b><i>${yy}</i>${nav("next", viewKey < currentKey)}</span></div>` +
     `<div class="stp-dp-grid stp-dp-dows">${dows}</div><div class="stp-dp-grid stp-dp-boxes">${boxes}</div>` +
-    `<p class="stp-dp-terms">one punch per daily finished · star punch for 13/13</p></div>` +
+    `<p class="stp-dp-terms"><span class="stp-dp-wide">monthly pass · </span>star punch for 13/13${streak.lastPlayed ? " · tap a punch to reopen it" : ""}</p></div>` +
     `<div class="stp-dp-stub">${stub}</div></div></div></div>`;
 }
 
@@ -3729,10 +3920,16 @@ function statsBibHTML(e, hero, tilt) {
   const strip = [`${e.played} ${e.played === 1 ? "RUN" : "RUNS"}`];
   if (usual != null) strip.push(`USUALLY ${usual}`);
   if (e.dnf) strip.push(`${e.dnf} DNF`);
+  // The big bib with only DNFs on it is the whole page, so it says in words what the stamp means.
+  if (hero && !finished) strip.splice(0, strip.length, ...(e.played === 1 ? ["DID NOT FINISH", `${number} ${number === 1 ? "PAGE" : "PAGES"}`] : [`${e.played} GAMES LEFT EARLY`]));
+  let set = "";
   if (finished && e.set) {
-    const [y, m, d] = e.set.split("-");
-    strip.push(hero ? `SET ${+d} ${STATS_MONTHS[+m - 1]} ${y}` : `${+d} ${STATS_MONTHS[+m - 1]}`);
+    const [y, m, d] = e.set.split("-"), month = STATS_MONTHS[+m - 1];
+    // a small bib has no room for the whole date, and a day in a year gone by reads as one still to come
+    set = hero ? `SET ${+d} ${month} ${y}` : y === todayKey().slice(0, 4) ? `${+d} ${month}` : `${month} ${y}`;
   }
+  // The date is a piece of its own, so a phone's small bibs can put it on a second line (.stp-bib-strip).
+  const runs = strip.join(" · "), chars = [runs, set].filter(Boolean).join(" · ").length;
   const mode = MODES[e.mode].label;
   const said = `${mode}, ${race.name.toLowerCase()}: ` + (finished ? `furthest ${e.best} ${e.best === 1 ? "page" : "pages"}` : `furthest ${number} ${number === 1 ? "page" : "pages"}, never finished`) +
     `, ${e.played} ${e.played === 1 ? "run" : "runs"}${e.dnf ? `, ${e.dnf} left part-way` : ""}`;
@@ -3740,7 +3937,7 @@ function statsBibHTML(e, hero, tilt) {
     `<div class="stp-bib${hero ? " is-hero" : ""}${finished ? "" : " is-dnf"}" style="--bib:${RECORD_PRINT[e.mode]}" role="img" aria-label="${said}">` +
     `<div class="stp-bib-band"><span class="stp-bib-lives">${"<i></i>".repeat(race.lives)}</span>${race.name}</div>` +
     `<div class="stp-bib-num">${number}</div><div class="stp-bib-mode">${mode.toUpperCase()}</div>` +
-    `<div class="stp-bib-strip" style="--chars:${strip.join(" · ").length}">${strip.join(" · ")}</div>${finished ? "" : STATS_BIB_DNF}${STATS_BIB_PINS}</div></div>`;
+    `<div class="stp-bib-strip" style="--chars:${chars}"><span>${runs}</span>${set ? `<span>${set}</span>` : ""}</div>${finished ? "" : STATS_BIB_DNF}${STATS_BIB_PINS}</div></div>`;
 }
 
 function infiniteTabHTML() {
@@ -3765,7 +3962,7 @@ function infiniteTabHTML() {
       const legacy = capped || st.offLog ? 0 : Math.max(0, st.played - finished.length);
       entries.push({ variant, mode: m, best: st.best, played: st.played + unf, games: st.played, total: st.totalScore || 0,
         bestInRow: st.bestInRow || 0, finished, furthest, dnf: unf + legacy,
-        set: st.best > 0 ? statsBestSetDate([token], st.best) : null });
+        set: st.best > 0 ? statsBestSetDate([token], st.best, statsHist) : null });
     }
   }
   // No runs yet: one blank bib, the race still to be run.
@@ -3773,27 +3970,39 @@ function infiniteTabHTML() {
     return `<div class="stp"><div class="stp-item stp-w4 stp-o0" style="--r:-1deg"><div class="stp-bib is-hero is-blank">` +
       `<div class="stp-bib-band">INFINITE</div><div class="stp-bib-num">–</div><div class="stp-bib-mode">&nbsp;</div>` +
       `<div class="stp-bib-strip">NO RUNS YET</div>${STATS_BIB_PINS}</div></div>` +
-      `<div class="stp-item stp-w6 stp-o1"><p class="stp-empty">No infinite runs yet. Every difficulty you run keeps its bib, ` +
-      `with the furthest page you got to as its number.</p>${playCTA("play infinite", { type: "infinite" })}</div></div>`;
+      `<div class="stp-item stp-w6 stp-o1 stp-ask"><p class="stp-empty">Each difficulty gets a race bib, numbered with the furthest page you reach.</p>${playCTA("play infinite", { type: "infinite" })}</div></div>`;
   }
   // furthest first, and a difficulty that has only ever been left part-way after every finished one
   const order = entries.slice().sort((a, b) => ((b.best > 0) - (a.best > 0)) || b.best - a.best || b.played - a.played);
   let games = 0, pages = 0, bestInRow = 0;
   for (const e of entries) { games += e.games; pages += e.total; bestInRow = Math.max(bestInRow, e.bestInRow); }
   const avg = games ? pages / games : null;   // finished runs only; every run left part-way is a DNF
-  // lately is the last twelve finished runs, from the log, as the classic gist reads its own
+  // lately is up to the last twelve finished runs, from the log, as the classic gist reads its own
   const recent = hist.filter((h) => h && h.t === "infinite").slice(0, 12).map((h) => h.s);
   const lately = recent.length >= 3 && games > recent.length ? recent.reduce((a, b) => a + b, 0) / recent.length : null;
   // Nothing but DNFs has no gist to give: "0 pages in all" beside a bib saying 7 is a contradiction.
   const gist = avg == null ? "" : statsGistHTML([
-    `<p title="pages a finished run, on average">avg <b>${avg.toFixed(1)}</b></p>`,
-    statsLatelyLine(lately, lately == null ? 0 : lately - avg),
-    `<p title="the most pages right in a row, in any run">best streak <b>${bestInRow}</b></p>`,
-    `<p title="every page survived, across every finished run"><b>${pages}</b> ${pages === 1 ? "page" : "pages"} in all</p>`,
-  ], " stp-solo");
+    `<p${statsNote("pages in a finished game, on average")}>avg <b>${avg.toFixed(1)}</b></p>`,
+    statsLatelyLine(lately, lately == null ? 0 : lately - avg, `average of your last ${recent.length} finished games`),
+    `<p${statsNote("the most pages right in a row, in any game")}>best streak <b>${bestInRow}</b></p>`,
+    `<p${statsNote("every page you got to, across every finished game")}><b>${fmtN(pages)}</b> ${pages === 1 ? "page" : "pages"} in all</p>`,
+  ]);
+  // What the number is, and what DNF is, said where the other tabs would say it. Only the empty tab
+  // used to explain the bibs, so the explanation left with the first run.
+  // A bib shows a finished game's page even when one left early got further, so beside a DNF it says so.
+  const dnf = entries.some((e) => e.dnf);
+  const key = `<div class="stp-scope">${dnf && order[0].best > 0 ? "Furthest page in a finished game · DNF: left early"
+    : `Furthest page reached${dnf ? " · DNF is a game left early" : " on each difficulty"}`}</div>`;
   const tilt = [1.3, -1.6, 0.8, -0.9, 1.7, -1.2];
-  return `<div class="stp stp-bibs">` + statsBibHTML(order[0], true, -1) + gist +
-    order.slice(1).map((e, i) => statsBibHTML(e, false, tilt[i % tilt.length])).join("") + `</div>`;
+  const small = (list, from) => list.map((e, i) => statsBibHTML(e, false, tilt[(i + from) % tilt.length])).join("");
+  if (!gist) {
+    const one = entries.length === 1 && entries[0].played === 1 ? entries[0].furthest : null;
+    return `${key}<div class="stp stp-bibs">${statsBibHTML(order[0], true, -1)}${small(order.slice(1), 0)}<div class="stp-item stp-w6 stp-o9 stp-ask"><p class="stp-empty">` +
+      (one == null ? "Games left part-way aren’t scored." : `You left this game after ${one} ${one === 1 ? "page" : "pages"}, so it isn’t scored.`) +
+      ` Play one until your lives run out and its page goes on the bib.</p>${playCTA("play infinite", { type: "infinite" })}</div></div>`;
+  }
+  // The second furthest is tucked in under the gist, in the hole beside the big one.
+  return `${key}<div class="stp stp-bibs">${statsBibHTML(order[0], true, -1)}<div class="stp-side">${gist}${small(order.slice(1, 2), 0)}</div>${small(order.slice(2), 1)}</div>`;
 }
 
 /* ---------- Achievements ---------- */
@@ -4549,7 +4758,7 @@ function watchTip() {
     if (!_tipTarget.isConnected || !(_tipTarget.matches(":hover") || tipHeldByFocus())) hideTip();
   }, 200);
 }
-// Something that is a Tab stop only for its tip (the usual answer stamp) shows it when the keyboard
+// Something that is a Tab stop only for its tip (the time per page stamp) shows it when the keyboard
 // lands there. A button with a tip says what it does in its own label, so those stay on hover.
 const TIP_STOP = "[data-tip][tabindex]";
 function tipHeldByFocus() {
@@ -6200,9 +6409,14 @@ function questCardHTML() {
 /* ---------- Songbook — the missing-songs checklist (backs "I Knew Everything") ---------- */
 let songbookBackTarget = "stats";  // where the Songbook's ← back returns to
 let songbookBackScrollY = 0;       // and how far down that page its door was
-function openSongbook(from, album) {
+let songbookBackAlbum = null;      // and which album's blot it was, if it was one
+// `hiding` is the Stats door that counts the songs still hiding: the book opens on just those, for
+// this visit only. The player's own "only show what's still hiding" is a saved choice, left as it is.
+function openSongbook(from, album, hiding = false) {
   songbookBackTarget = from;
   songbookBackScrollY = window.scrollY;
+  songbookBackAlbum = album || null;
+  sbHidingVisit = hiding;
   songbookTab = "songs";   // every door in is about the songs, so the book opens there
   sbWord = "";
   routeTo("songbook", from);
@@ -6223,13 +6437,21 @@ const doorScrollY = {};   // page -> how far down the page its door was on
 function noteDoor(page, from) {
   if (from === activeScreenName()) doorScrollY[page] = window.scrollY;
 }
-function backToPlace(target, top = 0) {
-  backToScreen(target);
+function backToPlace(target, top = 0, onDone) {
+  backToScreen(target, onDone);
   if (target === "mastery") backToMasteryDoor();
   if (target !== "start") placeWindowAfterTurn(top);
 }
 function closeSongbook() {
-  backToPlace(songbookBackTarget, songbookBackScrollY);
+  if (steppedBackOver(songbookBackTarget)) return;   // popstate comes back here to turn the page
+  if (songbookBackTarget === "stats" && !statsView) renderStats(null);   // a reload in the book left it undrawn
+  const album = songbookBackAlbum;
+  // The keyboard goes back on the Stats door it left by. A whole page of the blotter is Tab presses.
+  backToPlace(songbookBackTarget, songbookBackScrollY, songbookBackTarget !== "stats" ? undefined : () => {
+    const body = $("statsBody");
+    (album ? [...body.querySelectorAll(".stp-bl-d")].find((d) => d.dataset.songbookAlbum === album)
+      : body.querySelector(".stp-blot-hd .stp-door"))?.focus({ preventScroll: true });
+  });
 }
 // A full per-album checklist of the catalogue: which songs you've named (ticked off in the
 // album's own ink) and which are still missing (an empty box). Reads the lifetime tally, so it
@@ -6237,7 +6459,11 @@ function closeSongbook() {
 // The one view preference: hide what's already ticked, so the page reads as a to-do list.
 // Browser storage is a convenience here; the book renders whole without it.
 const SB_HIDE_KEY = "swiftSongAssociation.songbookHideFound";
-function sbHideFound() { try { return localStorage.getItem(SB_HIDE_KEY) === "1"; } catch { return false; } }
+let sbHidingVisit = false;   // come in by the door that counts them (openSongbook)
+function sbHideFound() {
+  if (sbHidingVisit) return true;
+  try { return localStorage.getItem(SB_HIDE_KEY) === "1"; } catch { return false; }
+}
 function renderSongbook() {
   // A sealed Daily's finds are in the tally already, and which songs just got ticked says what
   // it scored. Stats covers its discoveries for that reason (statsLifetimeHTML); so does this.
@@ -6246,13 +6472,7 @@ function renderSongbook() {
     $("songbookBody").innerHTML = `<p class="stp-empty">The songbook is covered while a Daily is sealed.</p>` +
       `<button type="button" class="stp-door" data-daily-date="${sealedDates[0]}">open a sealed Daily ${CTA_ARROW}</button>`;
     $("songbookBody").querySelector("[data-daily-date]").addEventListener("click", (e) => {
-      const date = e.currentTarget.dataset.dailyDate;
-      // A reopened Daily turns back to the Stats calendar, which nothing on this way in has
-      // drawn: it came back blank, or on whatever tab Stats was last left at.
-      statsCalendarMonth = date.slice(0, 7);
-      statsBleedSeq++;
-      renderStats(null, "all");
-      openArchivedDaily(date);
+      openDailyOffStats(e.currentTarget.dataset.dailyDate);
     });
     return;
   }
@@ -6347,7 +6567,13 @@ function renderSongbook() {
   $("songbookBody").querySelectorAll("[data-sb-song]").forEach((b) =>
     b.addEventListener("click", () => openFullSong(b.dataset.sbSong)));
   $("songbookHide")?.addEventListener("click", (e) => {
-    try { localStorage.setItem(SB_HIDE_KEY, sbHideFound() ? "0" : "1"); } catch { /* the toggle just won't stick */ }
+    // The first press ends the visit's own view. Only a press that would then change nothing, or
+    // any later one, is the player choosing, and that is what gets saved.
+    const was = sbHideFound();
+    sbHidingVisit = false;
+    if (sbHideFound() === was) {
+      try { localStorage.setItem(SB_HIDE_KEY, was ? "0" : "1"); } catch { /* the toggle just won't stick */ }
+    }
     redrawKeepingFocus($("songbookBody"), e.currentTarget, ["#songbookHide"], renderSongbook);
   });
   fillSongbookGlance(found);
@@ -9051,6 +9277,12 @@ function openRecords(from) {
   routeTo("records", from);
   renderRecordsPage();
   flipAwayToScreen("records");
+}
+function closeRecords() {
+  if (steppedBackOver(recordsBackTarget)) return;   // popstate comes back here to turn the page
+  if (recordsBackTarget === "stats" && !statsView) renderStats(null);   // a reload on Records left it undrawn
+  backToPlace(recordsBackTarget, doorScrollY.records, recordsBackTarget !== "stats" ? undefined
+    : () => $("statsBody").querySelector(".stp-graph-door")?.focus({ preventScroll: true }));
 }
 let achievementsBackTarget = "start";  // where the Charm Collection's ← back returns to
 let achievementsBackScrollY = 0;       // and how far down that page its door was
@@ -21825,7 +22057,7 @@ function resetRunState() {
   runProgressId = TAB_ID + ":" + Math.random().toString(36).slice(2);
   clearRunCheckpoint();
   // Read before a single page of this run exists, which is the whole point of it.
-  runNemesis = topTallyEntry(loadSongTally().misses || {});
+  runNemesis = statsNemesis();
   runNemesisNoted = false;
   runHabitNoted = false;
   flourishThisRun = false;   // the closing flourish is once per run, and this is every run's start
@@ -22010,10 +22242,12 @@ function checkWordCharms() {
 // Feats of a run rather than of the tally, so a challenge (sandboxed) never asks.
 function checkGrudgeCharms(rounds) {
   const before = loadSongTally();
-  // "The Cycle Ends" — the nemesis word is whichever word you've missed most. It needs a real
-  // history of beating you (MEAN_GRUDGE misses) before overcoming it means anything.
-  const nemesis = topTallyEntry(before.misses);
-  if (nemesis && nemesis.count >= MEAN_GRUDGE && rounds.some((r) => r.correct && r.word === nemesis.key)) unlock("answer-nemesis-word");
+  // "The Cycle Ends": the nemesis is the word on the Stats clipping (nemesisWord). It needs a real
+  // history of beating you (MEAN_GRUDGE misses) before overcoming it means anything. The word
+  // missed most of all counts too, caught or not: it was the nemesis until the nemesis learned to
+  // move on, and a player part-way to this charm was after that one.
+  const grudges = [nemesisWord(before), topTallyEntry(before.misses)].filter((g) => g && g.count >= MEAN_GRUDGE);
+  if (rounds.some((r) => r.correct && grudges.some((g) => g.key === r.word))) unlock("answer-nemesis-word");
   // The Moment I Knew — any word that has ever beaten you, answered.
   if (rounds.some((r) => r.correct && r.word && (before.misses[r.word] || 0) >= 1)) unlock("answer-word-missed-in-earlier-game");
 }
@@ -26831,6 +27065,7 @@ function renderDailyResultPanel({ fresh = false } = {}) {
 function openArchivedDaily(dateStr) {
   const data = loadDailyResult(dateStr);
   if (!data) return;
+  overStats("stats", dateStr);   // it has no address of its own, but it is a step back to Stats
   showDailyResult(data, dateStr);
   archivedDailyDate = dateStr;
   // The results page this visit may have come from has just been drawn over, so Stats can no
@@ -26839,7 +27074,33 @@ function openArchivedDaily(dateStr) {
   applyAgainBtnLabel();
 }
 
-// The calendar is the last thing on a long page, and Stats opens at its top. The way back says it goes
+// The same day opened from anywhere but the calendar: the sealed Songbook's door, the browser's
+// forward button, or a reload. It turns back to the Stats calendar all the same, which nothing on
+// those ways in has drawn: it came back blank, or on whatever tab Stats was last left at.
+function openDailyOffStats(date) {
+  statsCalendarMonth = date.slice(0, 7);
+  statsBleedSeq++;
+  renderStats(null, "all");
+  openArchivedDaily(date);
+}
+
+// The reopened day turns back to the calendar it was opened from.
+function closeArchivedDaily() {
+  if (steppedBackOver("stats")) return;   // popstate comes back here to turn the page
+  // This page is the reopened day, so Stats has no results page left to turn back to. The
+  // stats card on that day had pointed its back link here, which landed on the day again,
+  // now passed off as the run just finished.
+  statsBackTarget = "start";
+  const day = archivedDailyDate;
+  backToScreen("stats", () => {
+    archivedDailyDate = null;
+    applyAgainBtnLabel();
+    refreshStatsLayout(true);
+    landOnStatsCalendar(day);
+  });
+}
+
+// The calendar is well down a long page, and Stats opens at its top. The way back says it goes
 // to the calendar, so it does, with the keyboard on the day that was opened.
 function landOnStatsCalendar(day) {
   revealAfterFlip(() => document.querySelector("#statsBody .stp-dp"), { pad: 24 });
@@ -33626,9 +33887,9 @@ function notePagePrompt() {
   roundPrompts[round - 1] = whoseLineRuleActive() ? "" : bothRuleActive() ? bothWords.slice() : currentWord;
 }
 
-/* A revenge note. The word that has beaten the player more than any other, finally answered,
-   gets a small `finally.` scribbled beside the verdict — the notebook noticing, and nothing
-   else: no charm, no score, no tally of its own.
+/* A revenge note. The nemesis (nemesisWord: the word missed most and not answered since), finally
+   answered, gets a small `finally.` scribbled beside the verdict: the notebook noticing, and
+   nothing else, no charm, no score, no tally of its own.
 
    Three gates, each closing a way the note could lie. The nemesis is the one snapshotted at
    run start (runNemesis), never a live read, or a word missed earlier in THIS run could be
@@ -33644,7 +33905,7 @@ function revengeNote() {
   if (runNemesisNoted || !runNemesis || !foldsCatalogue()) return "";
   if (roundWords[round - 1] !== runNemesis.key) return "";
   runNemesisNoted = true;
-  return `<p class="revenge-note" aria-label="finally answered your most missed word">finally.</p>`;
+  return `<p class="revenge-note" aria-label="finally answered your nemesis">finally.</p>`;
 }
 
 /* The notebook noticing how you always answer a word, in the revenge note's pen and place. Two
@@ -39068,6 +39329,19 @@ function handleBrowseArrow(e) {
   if ((onStats || onBonus) && !across) return;
   e.preventDefault();
   const held = document.activeElement;
+  // On the Daily pass Left and Right belong to the calendar: along the days that can be opened, or a
+  // month at a time from its arrows. They used to turn the page to another difficulty from there.
+  if (onStats && held?.closest?.(".stp-dp")) {
+    const pass = held.closest(".stp-dp"), by = e.key === "ArrowRight" ? 1 : -1;
+    if (held.matches(".stp-dp-nav")) {
+      const arrow = pass.querySelector(by < 0 ? ".stp-dp-nav-prev" : ".stp-dp-nav-next");
+      if (!e.repeat && !arrow.disabled) { arrow.focus(); arrow.click(); }   // focused first, so the redraw hands focus on
+      return;
+    }
+    const days = [...pass.querySelectorAll("button.stp-dp-box")];
+    if (days.includes(held)) days[days.indexOf(held) + by]?.focus();
+    return;
+  }
   // A tape is the exception, and so is a zine: only the open one is in the Tab order, so the arrows
   // are how a keyboard gets to the others, and a player on the shelf has to stay on it.
   const onShelf = across && !!held?.matches?.(onBonus ? ".zine-tile" : ".mx-tape");
@@ -41561,10 +41835,10 @@ function buildDevApi() {
         return { filed: Object.keys(all).length, of: playableWords.length };
       },
       nemesis: () => {
-        const t = loadSongTally();
-        const top = topTallyEntry(t.misses);
-        return { word: top ? top.key : null, misses: top ? top.count : 0, grudge: MEAN_GRUDGE,
-          missed: Object.keys(t.misses).length, answered: Object.keys(t.words).length };
+        const t = loadSongTally(), top = nemesisWord(t), caught = loadCaughtWords(t);
+        return { word: top ? top.key : null, misses: top ? top.count : 0, again: !!top?.again, grudge: MEAN_GRUDGE,
+          missed: Object.keys(t.misses).length, caught: Object.keys(t.misses).filter((w) => t.misses[w] <= (caught[w] || 0)).length,
+          answered: Object.keys(t.words).length };
       },
       // Blame a word n times, e.g. tally.miss("storm", 3) to make it a three-game curse. The word
       // is checked against the playable pool so a typo doesn't silently seed a nemesis that can
@@ -41574,15 +41848,17 @@ function buildDevApi() {
         if (!w) return `not a playable prompt word: ${word}`;
         const t = loadSongTally();
         t.misses[w] = Math.max(0, (t.misses[w] || 0) + (n | 0));
+        localStorage.setItem(WORD_CAUGHT_KEY, JSON.stringify(loadCaughtWords()));
         saveSongTally(t);
         return { word: w, misses: t.misses[w] };
       },
-      // Credit a word n times, the mirror of miss().
+      // Credit a word n times, the mirror of miss(). It catches the word, as a finished game would.
       hit: (word, n = 1) => {
         const w = playableWords.find((x) => x.toLowerCase() === String(word || "").toLowerCase());
         if (!w) return `not a playable prompt word: ${word}`;
         const t = loadSongTally();
         t.words[w] = Math.max(0, (t.words[w] || 0) + (n | 0));
+        localStorage.setItem(WORD_CAUGHT_KEY, JSON.stringify({ ...loadCaughtWords(), [w]: t.misses[w] || 0 }));
         saveSongTally(t);
         return { word: w, correct: t.words[w] };
       },
@@ -41597,7 +41873,7 @@ function buildDevApi() {
         return { seen, total: playableWords.length, remaining: playableWords.length - seen };
       },
       // Wipe the word history only, leaving the song/album counts (same reach as novelty.forget).
-      forget: () => { const t = loadSongTally(); t.words = {}; t.misses = {}; saveSongTally(t); return loadSongTally(); },
+      forget: () => { const t = loadSongTally(); t.words = {}; t.misses = {}; saveSongTally(t); localStorage.removeItem(WORD_CAUGHT_KEY); return loadSongTally(); },
     },
     /* The run-story stamp. A run with a story is rare on purpose, so waiting for one is not a
        test plan: `press` puts any of the three on the results page, and `state` says which one
@@ -43087,7 +43363,7 @@ function buildDevApi() {
       live: () => (noveltySeen ? { active: true, seen: noveltySeen.size } : { active: false }),  // is the current run biased?
       // Wipe just the encountered history (tally words + misses) so coverage resets to zero. Leaves
       // song/album tallies and everything else intact — this only replays the "have I seen it" side.
-      forget: () => { const t = loadSongTally(); t.words = {}; t.misses = {}; saveSongTally(t); return { seen: 0, total: playableWords.length }; },
+      forget: () => { const t = loadSongTally(); t.words = {}; t.misses = {}; saveSongTally(t); localStorage.removeItem(WORD_CAUGHT_KEY); return { seen: 0, total: playableWords.length }; },
     },
     // Keepsakes — the collectible polaroid set. Grant/backdate/clear polaroids so the three
     // develop states (locked / developing / developed) can be eyeballed without the 13-min
@@ -44609,14 +44885,17 @@ async function init() {
   $("dailyBtn").addEventListener("click", () => startDaily());
   $("firstDeskOff").addEventListener("click", endFirstDesk);
   $("statsBtn").addEventListener("click", () => { statsBackTarget = "start"; statsCalendarMonth = null; statsBleedSeq++; routeTo("stats", "start"); renderStats(null); flipAwayToScreen("stats"); });
-  $("resultsStatsBtn").addEventListener("click", () => { statsBackTarget = "results"; noteDoor("stats", "results"); statsCalendarMonth = null; statsBleedSeq++; routeTo("stats", "results"); renderStats(score); flipAwayToScreen("stats"); });
+  $("resultsStatsBtn").addEventListener("click", () => {
+    // A day reopened from the Stats calendar is already a step on top of Stats, so its way into
+    // Stats is the way back to that calendar. Opened a second time over itself, back did nothing.
+    if (archivedDailyDate) { closeArchivedDaily(); return; }
+    statsBackTarget = "results"; noteDoor("stats", "results"); statsCalendarMonth = null; statsBleedSeq++; routeTo("stats", "results"); renderStats(score); flipAwayToScreen("stats");
+  });
   if (typeof ResizeObserver === "function") new ResizeObserver(scheduleStatsLayout).observe($("statsBody"));
   $("statsBackBtn").addEventListener("click", () => backToPlace(statsBackTarget, doorScrollY.stats));
-  // The daily pass's stub is a way into Stats. A day reopened from the Stats calendar already
-  // came from there, so it turns back to that calendar the way the page's own way home does.
+  // The daily pass's stub is a way into Stats, by the page's own.
   $("resultPodium").addEventListener("click", (e) => {
-    if (!e.target.closest(".rp-pass-stats")) return;
-    $(archivedDailyDate ? "againBtn" : "resultsStatsBtn").click();
+    if (e.target.closest(".rp-pass-stats")) $("resultsStatsBtn").click();
   });
   // Empty-state "start writing →" affordance: wherever a zero-data screen renders one, send the
   // player straight to the start screen's launchpad (same page-flip as a back tap). Delegated once
@@ -44630,7 +44909,7 @@ async function init() {
   });
   $("recordsBtn").addEventListener("click", () => openRecords("start"));
   $("viewRecordsBtn").addEventListener("click", () => openRecords("results"));
-  $("recordsBackBtn").addEventListener("click", () => backToPlace(recordsBackTarget, doorScrollY.records));
+  $("recordsBackBtn").addEventListener("click", () => closeRecords());
   $("achievementsBtn").addEventListener("click", () => openAchievements("start"));
   $("viewAchievementsBtn").addEventListener("click", () => openAchievements("results"));
   $("achievementsBackBtn").addEventListener("click", () => backToPlace(achievementsBackTarget, achievementsBackScrollY));
@@ -44844,20 +45123,7 @@ async function init() {
     // front page — this button relabels itself for that visit (see applyAgainBtnLabel).
     // The relabel waits for the turn to land: the page being turned away is a clone of this
     // one, so doing it first would show "Turn back to the front page" all the way through it.
-    if (archivedDailyDate) {
-      // This page is the reopened day, so Stats has no results page left to turn back to. The
-      // stats card on that day had pointed its back link here, which landed on the day again,
-      // now passed off as the run just finished.
-      statsBackTarget = "start";
-      const day = archivedDailyDate;
-      backToScreen("stats", () => {
-        archivedDailyDate = null;
-        applyAgainBtnLabel();
-        refreshStatsLayout(true);
-        landOnStatsCalendar(day);
-      });
-      return;
-    }
+    if (archivedDailyDate) { closeArchivedDaily(); return; }
     applyEra("gold");
     renderStartPickers();
     $("startContent").style.display = "";

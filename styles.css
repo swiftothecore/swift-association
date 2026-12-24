@@ -4424,7 +4424,7 @@
   }
   .stick-cell { display: flex; flex-direction: column; align-items: center; gap: 7px; width: 100%; max-width: 118px; }
   /* iOS only sends a tap's mouse events to something it takes for a control, and the tip hangs on them */
-  @media (hover: none) { .stick-cell[data-tip], .keep-cell[data-tip] { cursor: pointer; } }
+  @media (hover: none) { :is(.stick-cell, .keep-cell, .stp-idx p)[data-tip] { cursor: pointer; } }
   .stick-cell .sticker { width: 84px; }
   /* The caption lines are flex items, so pin them to the cell: without this a long source
      line would be free to take its own min-content width and lean over the stickers either
@@ -13956,6 +13956,9 @@
   }
   .stp-item { position: relative; min-width: 0; transform: rotate(var(--r, 0deg)); }
   .stp-scope { margin: 2px 0 14px; font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); line-height: 1.5; color: var(--ink-soft); }
+  /* over the stamps: which games they add up. The same size and line as .stp-lab, which it can sit level with. */
+  .stp-scope.is-post { margin: 0 0 7px; font-size: calc(9.5px + var(--text-size-adjust)); line-height: 1.3; text-wrap: balance; }
+  @media (max-width: 640px) { .stp-scope.is-post { font-size: calc(9.4px + var(--text-size-adjust)); letter-spacing: -0.1px; } }   /* one line at 390px, and at 600 */
   .stp-w2 { grid-column: span 2; } .stp-w4 { grid-column: span 4; } .stp-w6 { grid-column: span 6; }
   .stp-tape { position: absolute; z-index: 3; height: 16px; pointer-events: none; }
   .stp-lab {
@@ -13969,11 +13972,58 @@
     .stp-w2 { grid-column: span 1; }
     .stp > .stp-item { order: 9; }
     .stp > .stp-o0 { order: 0; } .stp > .stp-o1 { order: 1; } .stp > .stp-o2 { order: 2; }
-    .stp > .stp-solo { grid-column: span 2; justify-self: center; width: 64%; }
+    /* the home album comes straight after the gist, the full width of the page */
+    .stp > .stp-album { order: 2; grid-column: span 2; }
+    /* With nothing beside it, which is every tab but All, the gist takes the whole row and
+       writes its lines two across. Beside the clipping it stands as tall as the cutting does. */
+    :is(.stp:not(:has(> .stp-cut)) > .stp-o1:not(.stp-ask), .stp-side > .stp-o1:only-child) { --r: 0.8deg !important; grid-column: span 2; }
+    .stp:has(> .stp-cut):not(.is-late) > .stp-o1 { align-self: stretch; }
+    .stp:has(> .stp-cut):not(.is-late) > .stp-o1 .stp-idx { height: 100%; }
   }
-  :root[data-theme="dark"] :is(.stp-ticket, .stp-idx, .stp-staff, .stp-graph, .stp-clip, .stp-slip, .stp-blot, .stp-ps-st, .stp-bib) {
+  /* All on a desk, with a home album: the album down the left beside the two graphs, then the
+     stamps with the clipping beside them (statsBoardHTML has the why). */
+  @media (min-width: 561px) {
+    /* the graph's row takes what a long slip adds, so the two graphs stay together */
+    .stp.is-spread { grid-template-rows: auto auto 1fr; }
+    .stp.is-spread > .stp-item { order: 7; }
+    .stp.is-spread > .stp-o0 { order: 0; } .stp.is-spread > .stp-o1 { order: 1; }
+    .stp.is-spread > .stp-album { order: 2; grid-column: 1 / 3; grid-row: 2 / span 2; }
+    .stp.is-spread > .stp-strip { order: 3; grid-column: 3 / 7; }
+    .stp.is-spread > .stp-bars { order: 4; grid-column: 3 / 7; }
+    .stp.is-spread:not(:has(> .stp-strip)) > .stp-bars { grid-row: 2 / span 2; }
+    .stp.is-spread > .stp-post { order: 5; grid-column: 1 / 5; align-self: center; }
+    .stp.is-spread:not(:has(> .stp-cut)) > .stp-post { grid-column: 1 / 7; }
+    .stp.is-spread > .stp-cut { order: 6; grid-column: 5 / 7; align-self: center; }   /* after the stamps, or the grid starts them a row down */
+    /* The next step sits where the gist will, beside the blank ticket, on any tab never played. */
+    .stp > .stp-ask { grid-column: span 2; align-self: center; }
+  }
+  /* No Classic game yet: what the notebook does hold comes first, and the blank ticket last. */
+  .stp.is-late > .stp-item { order: 5; }
+  .stp.is-late > .stp-o7 { order: 6; }
+  .stp.is-late > .stp-o0 { order: 7; } .stp.is-late > .stp-cut { order: 8; } .stp.is-late > .stp-ask { order: 9; }
+  @media (min-width: 561px) {
+    .stp.is-late:has(> .stp-cut) > .stp-ask { grid-column: span 4; }
+    .stp.is-late > .stp-cut { grid-row: span 2; }
+  }
+  @media (max-width: 560px) {
+    .stp.is-late > .stp-album { order: 4; }
+    .stp.is-late:has(> .stp-cut) > .stp-ask { order: 7; grid-column: span 1; }
+    .stp.is-late:has(> .stp-cut) > .stp-ask .stp-empty { font-size: calc(19px + var(--text-size-adjust)); line-height: 1.2; }
+  }
+  :root[data-theme="dark"] :is(.stp-ticket, .stp-idx, .stp-staff, .stp-graph, .stp-clip, .stp-sleeve-art, .stp-slip, .stp-blot, .stp-ps-st, .stp-bib) {
     filter: brightness(0.78) saturate(0.94);
   }
+  /* Two things a flat dim gets wrong. The white stocks come out a cold grey on a warm page, so
+     they start warmer. And it takes ink and paper down together, which keeps their ratio but not
+     by enough: the small print that only just passes by day (soft grey, the red pen, the deck of
+     the clipping) fell to between 3.2 and 4.5:1. It is written darker before the dim. */
+  :root[data-theme="dark"] :is(.stp-idx, .stp-slip) { background-color: #fbf5e6; }
+  :root[data-theme="dark"] .stp-bib { background-color: #fbf6e9; }
+  :root[data-theme="dark"] :is(.stp-ps-st, .stp-ps-in) { background-color: #fbf4e4; }
+  :root[data-theme="dark"] .stp-blot { background-color: #f7f0e2; }
+  :root[data-theme="dark"] .stp-staff { --staff: #faf4e5; }
+  :root[data-theme="dark"] body:not([data-contrast="high"]) .stp { --stp-soft: #524b40; --stp-red: #801f1a; }
+  :root[data-theme="dark"] body:not([data-contrast="high"]) .stp-deck { color: #4a453e; }
 
   /* The best score: a kept ticket, the game count its serial and the day the best was set
      in a printed compartment. It follows the daily ticket's settled rules (the block over
@@ -14012,11 +14062,12 @@
   }
   .stp-ticket-main { position: relative; flex: 1; min-width: 0; display: flex; }
   .stp-ticket-copy { position: relative; z-index: 2; flex: 1; min-width: 0; padding: 17px 14px 15px 21px; }
-  /* one printed frame each side of the tear: a rule, and a fainter one inside it */
+  /* one printed frame each side of the tear: a rule, and a fainter one inside it. The gap between
+     them is bare and not painted in stock, which printed two pale bars across the date panel. */
   .stp-ticket-frame {
     position: absolute; z-index: 1; pointer-events: none; top: 6px; bottom: 6px; left: 6px; right: 7px;
     border: 1px solid var(--tk-rule); border-radius: 1.5px;
-    box-shadow: inset 0 0 0 3px var(--tk-stock), inset 0 0 0 4px var(--tk-rule-2);
+    outline: 1px solid var(--tk-rule-2); outline-offset: -5px;
   }
   .stp-ticket-stub .stp-ticket-frame { left: 7px; right: 6px; }
   /* letterpress: the printed type and frame are bitten into the card, the bite's lower lip
@@ -14026,24 +14077,30 @@
     text-shadow: 0 0.7px 0 rgba(255, 253, 246, 0.7), 0 -0.5px 0 rgba(43, 39, 34, 0.14);
   }
   .stp-adm { font-family: var(--type); font-weight: 700; font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 2.2px; }
-  /* a phone's ticket has no room for the whole kicker beside the date, and wrapped it stranded
+  /* a narrow ticket has no room for the whole kicker beside the date, and wrapped it stranded
      the last word; what the ticket is for outranks the ADMIT ONE that dresses it */
-  @media (max-width: 459px) { .stp-adm-admit { display: none; } }
+  @container stp-ticket (max-width: 359px) { .stp-adm-admit { display: none; } }
+  @container stp-ticket (max-width: 420px) { body[data-text-size="large"] .stp-adm-admit { display: none; } }
   .stp-ticket-big { display: flex; align-items: baseline; gap: 6px; margin: 9px 0 4px; }
   /* Caveat's digits sit 6 to 11px right of their advance at this size. The ink edge (js/inkedge.js)
      pulls the numeral back onto the typed edge like any other handwriting; it must not be
      nudged here as well, which is how it once landed on the printed frame. */
   .stp-ticket-big b { font-family: var(--hand); font-weight: 700; font-size: calc(64px + var(--text-size-adjust)); line-height: .85; }
   .stp-ticket-big span { font-family: var(--hand); font-size: calc(26px + var(--text-size-adjust)); opacity: .72; }
+  :root[data-theme="dark"] .stp-ticket-big span { opacity: .84; }
   .stp-ticket-line { font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); line-height: 1.4; }
+  /* the perfect games, the one line here that keeps growing, in the score's own hand */
+  .stp-ticket .stp-ticket-line.is-written { margin-top: -1px; font-family: var(--hand); font-size: calc(19px + var(--text-size-adjust)); line-height: 1; text-shadow: none; }
+  .stp-ticket-line.is-written b { font-size: 1.28em; line-height: 0; }
   /* the day the best was set, as the daily ticket prints its date */
   .stp-ticket-date {
     position: relative; flex: 0 0 54px; margin-right: 7px;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
-    background: rgba(43, 39, 34, 0.055); box-shadow: inset 1px 0 0 var(--tk-rule), inset -1px 0 0 var(--tk-rule);
+    background: rgba(43, 39, 34, 0.055); box-shadow: inset 1px 0 0 var(--tk-rule);
   }
   .stp-ticket-date span { position: relative; z-index: 2; }
   .stp-ticket-date .m { font-family: var(--type); font-weight: 700; font-size: calc(9px + var(--text-size-adjust)); letter-spacing: 2.4px; padding-left: 2.4px; color: var(--stp-red); }
+  :root:not([data-theme="dark"]) body:not([data-contrast="high"]) .stp-ticket-date .m { color: #912824; }   /* 4.5:1 on the tinted tickets too */
   .stp-ticket-date .n { font-family: var(--hand); font-weight: 700; font-size: calc(32px + var(--text-size-adjust)); line-height: 0.95; transform: translateX(var(--d-nudge, -3px)); }
   .stp-ticket-date .y { font-family: var(--type); font-size: calc(8.5px + var(--text-size-adjust)); letter-spacing: 1.4px; padding-left: 1.4px; color: color-mix(in srgb, var(--stp-soft) 70%, var(--stp-pen)); }
   .stp-ticket-stub {
@@ -14066,13 +14123,14 @@
     .stp-ticket-copy { padding: 15px 12px 13px 17px; }
     .stp-adm { letter-spacing: 1.4px; }
     .stp-ticket-big b { font-size: calc(56px + var(--text-size-adjust)); }
-    /* INFINITE is the stub's longest word, and at full spacing it runs into a phone stub's rules */
+    /* LYRICIST is the stub's longest word, and at full spacing it runs into a phone stub's rules */
     .stp-ticket-stub span:last-child { letter-spacing: 0.8px; padding-left: 0.8px; }
+    body[data-text-size="large"] .stp-ticket-stub span:last-child { font-size: calc(9px + var(--text-size-adjust) * 0.5); letter-spacing: 0.3px; padding-left: 0.3px; }
   }
   /* The ticket reads its own width, the way the daily's does, because the column it sits in
      is narrower than the screen by a different amount at every size. On a phone the date
-     narrows; under 310px there is no room for it that would not squeeze the score, so the
-     date is left to the Records page rather than crammed. */
+     narrows; under 290px (a 340px screen) there is no room for it that would not squeeze the
+     score, so the date is left to the Records page rather than crammed. */
   @container stp-ticket (max-width: 359px) {
     .stp-ticket-date { flex-basis: 46px; }
     .stp-ticket-date .n { font-size: calc(28px + var(--text-size-adjust)); }
@@ -14080,9 +14138,9 @@
     .stp-ticket-main:has(.stp-ticket-date) .stp-adm { letter-spacing: 1px; }
   }
   @container stp-ticket (max-width: 309px) {
-    .stp-ticket-date { display: none; }
     .stp-ticket .stp-ticket-main .stp-adm { letter-spacing: 0.6px; font-size: calc(9.5px + var(--text-size-adjust)); }
   }
+  @container stp-ticket (max-width: 289px) { .stp-ticket-date { display: none; } }
 
   /* The gist: an index card, red head rule and blue lines. Card stock, not a box: no outline,
      the ticket's lift (same offset, same ink) and a hairline so white stock still has an edge
@@ -14097,16 +14155,22 @@
   }
   .stp-idx {
     --row: 26px; --head: 28px;
-    min-height: calc(var(--head) + 4 * var(--row) + 6px); padding: 0 12px; color: var(--stp-pen);
+    box-sizing: border-box; min-height: calc(var(--head) + 4 * var(--row) + 6px); padding: 0 12px 6px; color: var(--stp-pen);
     background-image:
       linear-gradient(transparent calc(var(--head) - 1.5px), #d3878a calc(var(--head) - 1.5px), #d3878a var(--head), transparent var(--head)),
       repeating-linear-gradient(transparent 0 calc(var(--row) - 1px), #b9cde0 calc(var(--row) - 1px) var(--row));
     background-position: 0 0, 0 var(--head);
-    background-size: 100% 100%, 100% calc(100% - var(--head));
+    background-size: 100% 100%, 100% calc(100% - var(--head) - 5px);   /* no line on the cut edge, however tall it is stretched */
     background-repeat: no-repeat;
   }
   :root[data-theme="dark"] :is(.stp-idx, .sb-card) { box-shadow: inset 1px 1px 0 rgba(255, 253, 246, 0.7), inset -1px -1px 0 rgba(43, 39, 34, 0.1), 0 0 0 0.5px rgba(0, 0, 0, 0.3), 0.6px 1px 0 rgba(0, 0, 0, 0.45), 1.4px 2.6px 2px rgba(0, 0, 0, 0.35); }
-  .stp-idx .stp-lab { color: var(--stp-soft); height: var(--head); line-height: 1; padding-top: 11px; box-sizing: border-box; }
+  .stp-idx .stp-lab { color: var(--stp-soft); height: var(--head); line-height: 1; padding-top: 11px; box-sizing: border-box; white-space: nowrap; }
+  /* the label is one line, or it runs through the red rule, and short of the tape on the corner */
+  body[data-text-size="large"] .stp-idx .stp-lab { letter-spacing: 0.4px; }
+  @media (max-width: 356px), (min-width: 561px) and (max-width: 640px) {
+    .stp .stp-idx .stp-lab { font-size: calc(9px + var(--text-size-adjust) * 0.5); letter-spacing: 0.4px; }
+  }
+  @media (max-width: 374px) { body[data-text-size="large"] .stp .stp-idx .stp-lab { font-size: calc(9px + var(--text-size-adjust) * 0.5); } }
   /* Each line follows one row of the ruling; a narrow card can wrap onto another row.
      The bold figure is a size up, and its inline box
      grew every row to 27.5px, so the writing slid a further 1.5px off the ruling with each line;
@@ -14116,6 +14180,19 @@
   .stp-idx p { margin: 0; min-height: var(--row); line-height: var(--row); position: relative; top: 5px; overflow-wrap: anywhere;
     font-family: var(--hand); font-size: calc(20px + var(--text-size-adjust)); }
   .stp-idx b { font-size: 1.2em; line-height: 0; }
+  @media (max-width: 560px) {
+    :is(.stp:not(:has(> .stp-cut)) > .stp-o1:not(.stp-ask), .stp-side > .stp-o1:only-child) .stp-idx {
+      display: grid; grid-template-columns: 1fr 1fr; column-gap: 16px; align-content: start;
+      min-height: calc(var(--head) + 2 * var(--row) + 6px);
+    }
+    :is(.stp:not(:has(> .stp-cut)) > .stp-o1, .stp-side > .stp-o1:only-child) .stp-lab { grid-column: 1 / -1; }
+  }
+  /* The smallest phones: a size down, or "best streak" is on one line and its number on the next. */
+  @media (max-width: 343px) {
+    .stp-idx { padding-inline: 9px; }
+    .stp-idx p { font-size: calc(17.5px + var(--text-size-adjust)); white-space: nowrap; }
+    .stp-bibs .stp-idx p { font-size: calc(17px + var(--text-size-adjust) * 0.5); letter-spacing: -0.2px; }
+  }
   .stp-up { color: var(--stp-green); } .stp-down { color: var(--stp-red); }
   .stp-trend { display: inline-block; width: 0.5em; height: 0.78em; margin-left: 0.28em; vertical-align: -0.04em; overflow: visible; }
   .stp-trend path { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
@@ -14123,19 +14200,23 @@
   /* the last twelve: a line graph on a torn strip of staff paper. The top padding clears the
      heading of the left tape's lower edge, which crossed its first letter at 10px. */
   .stp-staff {
-    padding: 18px 14px 8px; color: var(--stp-pen); background: #fbf9f2;
+    --staff: #fbf9f2;
+    padding: 18px 14px 8px; color: var(--stp-pen); background: var(--staff);
     clip-path: polygon(0 3%, 4% 0, 9% 2.5%, 15% .5%, 22% 3%, 30% .8%, 38% 2.6%, 47% 0, 55% 2.2%, 63% .4%, 72% 2.8%, 80% .6%, 88% 2.4%, 95% 0, 100% 2%, 100% 97%, 94% 100%, 86% 97.6%, 77% 99.6%, 69% 97.4%, 60% 100%, 51% 97.8%, 42% 99.4%, 33% 97.2%, 24% 99.8%, 15% 97.6%, 7% 99.6%, 0 98%);
   }
   .stp-staff .stp-lab { color: var(--stp-soft); }
+  .stp-staff .stp-lab span { white-space: nowrap; }   /* the dates go to a second line whole, or not at all */
   .stp-staff svg { display: block; width: 100%; height: auto; margin-top: 6px; overflow: visible; }
-  .stp-staff .stp-ax { font-family: var(--type); font-size: 9.5px; text-anchor: end; }
+  .stp-staff .stp-ax { font-family: var(--type); font-size: calc(9.5px + var(--text-size-adjust)); text-anchor: end; }
   /* the stave is the paper the graph is drawn on, so it sits back behind the pen line */
   .stp-sl { stroke: #b9b2a4; stroke-width: .8; }
   .stp-pen { fill: none; stroke: var(--stp-pen); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
   .stp-dot { fill: var(--stp-pen); }
-  /* 14px, fixed: the figures are set off their dots by measured ink (STAFF_FIG_INK, js/app.js),
-     which holds at this size only */
-  .stp-staff text { font-family: var(--hand); font-size: 14px; fill: var(--stp-soft); text-anchor: middle; }
+  /* The figures are set off their dots by measured ink (STAFF_FIG_INK, js/app.js), so this size
+     and the one statsStaffSVG places them by are the same sum. The rim is the paper's own colour,
+     and stops a stave line short of a figure that lands on it: ruled through, a 7 read as crossed out. */
+  .stp-staff text { font-family: var(--hand); font-size: calc(14px + var(--text-size-adjust)); fill: var(--stp-soft); text-anchor: middle;
+    paint-order: stroke; stroke: var(--staff); stroke-width: 3px; stroke-linejoin: round; }
   .stp-star { fill: #d9a93a; stroke: #8a6418; stroke-width: .9; stroke-linejoin: round; }
 
   /* every game by score: pencil on a sheet off an engineering pad, pale green, its grid printed
@@ -14157,10 +14238,22 @@
   .stp-shade { fill: #6a6764; }
   .stp-shade .is-you { fill: var(--stp-red); }
   .stp-graph text { text-anchor: middle; }
-  .stp-ax { font-family: var(--type); font-size: 9.5px; fill: var(--stp-soft); }
-  .stp-ct { font-family: var(--hand); font-size: 13px; fill: #4a4846; }
+  .stp-ax { font-family: var(--type); font-size: calc(9.5px + var(--text-size-adjust)); fill: var(--stp-soft); }
+  .stp-ct { font-family: var(--hand); font-size: calc(13px + var(--text-size-adjust)); fill: #4a4846; }
   .stp-ct.is-you { fill: var(--stp-red); font-weight: 700; }
-
+  /* the way to the games it counts: on the heading's line, or under it wherever the sheet is too
+     narrow for the two to share one */
+  .stp-bars { container: stp-bars / inline-size; }
+  .stp-bars > .stp-graph-door { position: absolute; right: 14px; top: 10px; }
+  body[data-text-size="large"] .stp-bars .stp-lab { letter-spacing: 0.6px; }
+  @container stp-bars (max-width: 350px) {
+    .stp-bars > .stp-graph-door { right: auto; left: 12px; top: calc(31px + var(--text-size-adjust)); }
+    .stp-bars:has(> .stp-graph-door) .stp-graph svg { margin-top: calc(26px + var(--text-size-adjust)); }
+  }
+  @container stp-bars (max-width: 374px) {
+    body[data-text-size="large"] .stp-bars > .stp-graph-door { right: auto; left: 12px; top: calc(31px + var(--text-size-adjust)); }
+    body[data-text-size="large"] .stp-bars:has(> .stp-graph-door) .stp-graph svg { margin-top: calc(26px + var(--text-size-adjust)); }
+  }
 
   /* The nemesis: a tabloid clipping (statsClippingHTML has the why). Sized in container units off
      the cutting's own width, so the masthead and headline keep their proportions from a phone's
@@ -14184,6 +14277,14 @@
     border-top: 1.5px solid #211f1c; border-bottom: .75px solid #211f1c;
     font: 700 5.4cqi/1.2 Georgia, "Times New Roman", serif; letter-spacing: .08em; text-transform: uppercase;
   }
+  .stp-dl i { display: none; font-style: normal; }
+  /* On a phone's half column the whole dateline came out at 5 to 7px, whatever the text size. The
+     count is the part worth reading, so it has the line to itself. */
+  @container (max-width: 148px) {
+    .stp-dl { justify-content: center; font-size: calc(9.5px + var(--text-size-adjust)); letter-spacing: .1em; }
+    .stp-dl span:first-child { display: none; }
+    .stp-dl i { display: inline; }
+  }
   /* Bold and title case, as a broadsheet sets it: in Black capitals the counters closed up and the
      headline came out darker than the masthead it sits under. "Strikes Again" never splits, so the
      line breaks after the word and never strands "Again" on its own. */
@@ -14203,36 +14304,50 @@
   /* The handwritten doors answer a hover by pushing their drawn arrow on, never with a typed
      underline: a browser rule under Caveat looks like a web link pasted onto the clipping. */
   :is(.stp-pen-note, .stp-door) .cta-arrow { transition: transform .18s ease-out; }
-  .stp-pen-note:is(:hover, :focus-visible) { outline: none; }
-  :is(.stp-pen-note, .stp-door):is(:hover, :focus-visible) .cta-arrow { transform: translateX(4px); }
+  .stp-pen-note:hover { outline: none; }
+  :is(.stp-pen-note, .stp-door):hover .cta-arrow { transform: translateX(4px); }
+  /* The keyboard gets a pencilled box instead: an arrow moved 4px told nobody where they were. */
+  #screen-stats :is(.btn-link, .mode-tab):focus-visible { outline: 1.5px dashed var(--ink-soft); outline-offset: 3px; }
+  :is(.stp-pen-note, .stp-door):focus-visible { outline: 1.5px dashed currentColor; outline-offset: 3px; border-radius: 2px; }
 
   /* the home album: its record sleeve (Track by Track's own art, which brings its own torn
-     edges and dark ground, so it takes no night dim), with a slip tucked under it. The slip
+     edges and dark ground), with a slip tucked under it. The label is typed on the page and
+     stays level with its neighbour's; the pair is what leans. The slip
      leans WITH the sleeve and is inset the same on both sides: counter-rotating it, or
      insetting it unevenly, is what made the pair read as two things that happened to land on
      each other rather than a card tucked into a sleeve. A card lift, not an outline, like the
-     gist's index card. The off-album note darkens the era ink halfway to the pen, because a
-     snow-blue or pale grey record name is unreadable on white at typewriter size. */
-  .stp-pair { position: relative; }
+     gist's index card. Each song darkens its era ink more than halfway to the pen, because a
+     snow-blue or pale grey title is unreadable on white. */
+  .stp-pair { position: relative; transform: rotate(1.6deg); }
   .stp-sleeve { position: relative; z-index: 1; }
   .stp-sleeve-art { box-shadow: 1px 2px 0 rgba(43,39,34,.12); }
   .stp-slip { position: relative; margin: -10px 7px 0; padding: 16px 12px 9px; color: var(--stp-pen); background: #fdfcf8;
     box-shadow: inset 1px 1px 0 rgba(255, 253, 246, 0.7), inset -1px -1px 0 rgba(43, 39, 34, 0.1), 0.6px 1px 0 rgba(43, 39, 34, 0.16), 1.4px 2.6px 2px rgba(43, 39, 34, 0.12); }
-  .stp-slip-n { display: flex; align-items: baseline; gap: 6px; font-family: var(--hand); line-height: .9; }
+  .stp-slip-n { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; font-family: var(--hand); line-height: .9; }
   .stp-slip-n b { font-size: calc(36px + var(--text-size-adjust)); font-weight: 700; }
   .stp-slip-n span { font-size: calc(17px + var(--text-size-adjust)); color: var(--stp-soft); }
-  .stp-slip-song { margin-top: 9px; padding-top: 7px; border-top: 1px solid rgba(43,39,34,.16); font-family: var(--hand);
-    font-size: calc(19px + var(--text-size-adjust)); line-height: 1.05; }
-  .stp-slip-song span { color: var(--stp-soft); font-size: .86em; white-space: nowrap; }
-  .stp-slip-cap { margin-top: 4px; font-family: var(--type); font-size: calc(9px + var(--text-size-adjust)); letter-spacing: 1.1px;
-    text-transform: uppercase; color: var(--stp-soft); }
-  .stp-slip-cap i { font-style: normal; white-space: nowrap; color: color-mix(in srgb, var(--era) 50%, var(--stp-pen)); }
+  .stp-slip-cap { margin-top: 9px; padding-top: 7px; border-top: 1px solid rgba(43,39,34,.16);
+    font-family: var(--type); font-size: calc(9px + var(--text-size-adjust)); letter-spacing: 1.1px; text-transform: uppercase; text-wrap: balance; color: var(--stp-soft); }
+  body[data-text-size="large"] .stp-slip-cap { letter-spacing: 0.3px; }
+  .stp-songs { list-style: none; margin: 4px 0 0; padding: 0; font-family: var(--hand); font-size: calc(18px + var(--text-size-adjust)); line-height: 1.02; }
+  .stp-songs li { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 0; padding: 2.5px 0;
+    font-weight: 700; color: color-mix(in srgb, var(--era) 45%, var(--stp-pen)); }
+  .stp-songs i { font-style: normal; font-weight: 400; font-size: .86em; color: var(--stp-soft); white-space: nowrap; }
+  /* On a phone the slip is tucked out to the right of the sleeve, not under it: stacked, the pair stood in the middle of the page with bare paper on both sides. */
+  @media (max-width: 560px) {
+    .stp-album .stp-pair { display: grid; grid-template-columns: 47% 1fr; align-items: start; transform: rotate(0.8deg); }
+    .stp-album .stp-pair > .stp-tape { left: 23% !important; }
+    .stp-album .stp-slip { margin: 6px 0 0 -8px; padding: 9px 11px 9px 19px; }
+  }
+  @media (max-width: 640px) { .stp-songs li:nth-child(n + 4) { display: none; } }   /* three songs, where every title takes two lines */
 
   /* the quick numbers: four postage stamps (statsStampsHTML has the why). Gummed, so no tape;
-     perforated by a mask of round holes centred on the edge over a solid content-box, so only the
-     padding is bitten. Each is printed in one ink (--k, the old label tape's four), its drawing
+     perforated by a mask of round holes centred on the edge over a solid middle, so only the edge
+     is bitten. The middle stops 4px in, short of the second row of holes the tile repeats into: at
+     the padding's own 6px that row showed through as a line of slits round every stamp. Each is printed in one ink (--k, the old label tape's four), its drawing
      included: --ink is re-pointed at the stamp's ink inside it, and the red pen is the second ink. */
-  .stp-ps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; padding: 2px 2px 6px; }
+  .stp-ps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 12px 14px; padding: 2px 2px 6px; }
+  .stp-ps-lift, .stp-ps-st { display: grid; }   /* all four one size, however their small print falls */
   .stp-ps-lift { min-width: 0; filter: drop-shadow(0 0.6px 0 rgba(43, 39, 34, 0.2)) drop-shadow(1.6px 3.4px 2.4px rgba(43, 39, 34, 0.16)); transform: rotate(var(--r, 0deg)); }
   :root[data-theme="dark"] .stp-ps-lift { filter: drop-shadow(0 0.6px 0 rgba(0, 0, 0, 0.5)) drop-shadow(1.2px 2.4px 1.6px rgba(0, 0, 0, 0.45)); }
   /* a stamp not earned yet: the album's printed mount for it, its caption in the box and how to
@@ -14248,14 +14363,14 @@
   .stp-ps-st {
     --k: #23406b; --pr: 3px; padding: 6px; background: #fcfaf3;
     -webkit-mask: radial-gradient(circle at center, #0000 var(--pr), #000 calc(var(--pr) + .4px)) calc(-1 * var(--pr) - 1px) calc(-1 * var(--pr) - 1px) / 8.5px 8.5px round,
-                  linear-gradient(#000 0 0) content-box;
+                  linear-gradient(#000 0 0) center / calc(100% - 8px) calc(100% - 8px) no-repeat;
             mask: radial-gradient(circle at center, #0000 var(--pr), #000 calc(var(--pr) + .4px)) calc(-1 * var(--pr) - 1px) calc(-1 * var(--pr) - 1px) / 8.5px 8.5px round,
-                  linear-gradient(#000 0 0) content-box;
+                  linear-gradient(#000 0 0) center / calc(100% - 8px) calc(100% - 8px) no-repeat;
     -webkit-mask-composite: source-over; mask-composite: add;
   }
   .stp-ps--1 { --k: #2b2722; } .stp-ps--2 { --k: #8c2f2a; } .stp-ps--3 { --k: #2f5a3f; }
   .stp-ps-in {
-    display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "val pic" "foot foot"; align-items: start;
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 1fr auto; grid-template-areas: "val pic" "foot foot"; align-items: start;
     /* engraved: an engraver has no flat tint, so the panel's tint is cut as fine lines */
     padding: 6px 8px 5px 9px; color: var(--k); background-color: #fcfaf3;
     background-image: repeating-linear-gradient(to bottom, color-mix(in srgb, var(--k) 13%, transparent) 0 .6px, transparent .6px 1.7px);
@@ -14270,11 +14385,11 @@
   .stp-ps-pic { grid-area: pic; display: block; width: 46px; margin: 1px 0 0 4px; }
   .stp-ps-pic svg { display: block; width: 100%; height: auto; overflow: visible; }
   .stp-ps-foot {
-    grid-area: foot; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 6px; min-width: 0;
+    grid-area: foot; display: flex; flex-direction: column; align-items: flex-start; min-width: 0;
     margin-top: 7px; padding-top: 3px; border-top: 1px solid color-mix(in srgb, var(--k) 45%, transparent); white-space: nowrap;
   }
   .stp-ps-cap { font-family: var(--type); font-weight: 700; font-size: calc(8.5px + var(--text-size-adjust)); letter-spacing: .9px; text-transform: uppercase; line-height: 1.2; }
-  .stp-ps-det { font-family: var(--type); font-size: calc(8.5px + var(--text-size-adjust)); line-height: 1.2; opacity: .85; }
+  .stp-ps-det { font-family: var(--type); font-size: calc(8.5px + var(--text-size-adjust)); line-height: 1.2; }
   .stp-ps-ink, .stp-ps-red { fill: none; stroke: var(--k); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
   .stp-ps-thin { stroke-width: 1.1; }
   .stp-ps-fat { stroke-width: 2.2; }
@@ -14282,10 +14397,20 @@
   .stp-ps-dot { fill: var(--k); }
   .stp-ps-wash { fill: var(--k); fill-opacity: .2; }
   .stp-ps-hl { fill: none; stroke: var(--highlighter); stroke-width: 5.2; }
+  /* the night highlighter is mixed for the dark page; the stamp is still a pale one */
+  @supports (color: rgb(from red r g b / .62)) { :root[data-theme="dark"] body:not([data-contrast="high"]) .stp-ps-hl { stroke: rgb(from var(--highlighter) r g b / .62); } }
   .stp-ps-word { stroke: var(--k); stroke-width: 3.5; stroke-linecap: round; }
-  @media (max-width: 389px) {
-    .stp-ps { grid-template-columns: minmax(0, 1fr); }
+  /* A small phone keeps them two across, a size down. One across, they stretched into banners and
+     added 200px to the page; only the very smallest screens still stack them. A window just wide
+     enough for the clipping to sit beside them leaves them the same width again. */
+  @media (max-width: 389px), (min-width: 561px) and (max-width: 610px) {
+    .stp-ps { gap: 12px 10px; }
+    .stp-ps-val { font-size: calc(22px + var(--text-size-adjust)); }
+    .stp-ps-pic { width: 36px; margin-left: 2px; }
+    .stp-ps-in { padding: 6px 6px 5px 7px; }
+    .stp-ps-cap { letter-spacing: .5px; }
   }
+  @media (max-width: 339px) { .stp-ps { grid-template-columns: minmax(0, 1fr); } }
 
   /* songs found: a sheet of blotting paper, an album a drop of ink bled out as far as you've
      found (statsBlotterHTML in app.js). The paper is unsized and shows its fibres, and has no
@@ -14298,23 +14423,47 @@
   .stp-blot-hd { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 8px; }
   .stp-blot-hd b { font-family: var(--hand); font-weight: 700; font-size: calc(32px + var(--text-size-adjust)); line-height: 1; }
   .stp-blot-hd span { font-family: var(--hand); font-size: calc(18px + var(--text-size-adjust)); color: var(--stp-soft); }
+  /* The drops are doors and nothing about them says so. On a wide sheet the note shares the
+     heading's line; anywhere narrower it is the caption at the foot, as the Daily pass signs off
+     with its own. Wrapped under the heading instead, it hung off to the right over the drops. */
+  .stp-aside { margin: 0; padding: 2px 0 6px; text-align: center; font-family: var(--hand); font-size: calc(16px + var(--text-size-adjust)); line-height: 1.2; color: var(--stp-soft); }
+  @media (min-width: 696px) {
+    .stp-blot { position: relative; }
+    .stp-aside { position: absolute; right: 14px; top: 24px; padding: 0; }
+    /* every song found, in Large text, the heading runs on under the note, so it goes back to the foot */
+    body[data-text-size="large"] .stp-blot-hd:not(:has([data-sb-hiding])) ~ .stp-aside { position: static; padding: 2px 0 6px; }
+  }
   .stp-door { border: 0; background: none; padding: 2px 0; cursor: pointer; color: var(--stp-red); font-family: var(--hand); font-size: calc(18px + var(--text-size-adjust)); }
-  .stp-door:is(:hover, :focus-visible) { outline: none; }
+  .stp-door:hover { outline: none; }
+  /* the sealed Daily's door is written on the page itself, so it takes the page's own red at night */
+  :root[data-theme="dark"] .stp > .stp-item > .stp-door:not(.stp-graph-door) { color: var(--red-pen); }
   .stp-door .cta-arrow { width: 1.4em; height: .7em; vertical-align: -0.05em; }
   .stp-blot-svg { display: block; width: 100%; height: auto; overflow: visible; }
   .stp-bl-ring { fill: none; stroke: #7d776c; stroke-opacity: .62; stroke-width: .85; stroke-linecap: round; }
   .stp-bl-ink { fill: var(--c); fill-opacity: .68; }
-  .stp-bl-tide { fill: none; stroke: var(--c); stroke-width: 1.5; stroke-opacity: .75; filter: brightness(.82); }
+  /* Ink dries with a darker edge. A finished album has no pencil ring left round it, so on the pale
+     inks (Holiday, folklore, TTPD, 1989, Fearless) that edge is all there is to see it by, and it is
+     held to a lightness that shows on the sheet. The strong inks are darker than that already. A
+     browser that cannot work that out keeps the plain mix (the check asks for the very same kind of
+     sum, as it does for the charms' metal): left to fail, the edge vanished and the sparkles went black. */
+  .stp-bl-tide { fill: none; stroke: color-mix(in srgb, var(--c) 82%, #000); stroke-width: 1.5; stroke-opacity: .75; }
   .stp-bl-crumb { fill: var(--c); fill-opacity: .7; }
   /* a finished album's crumbs: sparkles, in its own ink, a shade deeper at the edge */
   .stp-bl-spark { fill: var(--c); stroke: color-mix(in srgb, var(--c) 72%, #2b2722); stroke-width: .7; stroke-linejoin: round; }
+  @supports (color: oklch(from red min(l, .5) c h)) {
+    .stp-bl-tide { stroke: oklch(from color-mix(in srgb, var(--c) 82%, #000) min(l, .5) c h); }
+    .stp-bl-spark { fill: oklch(from var(--c) min(l, .68) c h); stroke: oklch(from color-mix(in srgb, var(--c) 72%, #2b2722) min(l, .48) c h); }
+  }
   .stp-bl-crumb.is-wet:not(.is-out) { opacity: 0; }
   .stp-bl-spark.is-wet { transition: transform .45s cubic-bezier(.3, 1.6, .5, 1), opacity .2s ease; }
   .stp-bl-spark.is-wet:not(.is-out) { opacity: 0; transform: scale(.2) rotate(-40deg); }
   .stp-bl-hit { fill: transparent; cursor: pointer; }
   .stp-bl-d { cursor: pointer; }
   .stp-bl-d:focus-visible { outline: none; }
-  .stp-bl-d:focus-visible .stp-bl-hit { stroke: var(--stp-red); stroke-width: 2; stroke-dasharray: 3 2; }
+  /* The drop being pointed at or tabbed to is marked on its name, in the red pen: a second ring
+     round the pencil one was one circle too many. */
+  .stp-bl-d:focus-visible .stp-bl-nm { fill: var(--stp-red); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+  @media (hover: hover) { .stp-bl-d:hover .stp-bl-nm { fill: var(--stp-red); font-weight: 700; } }
   .stp-ps-st:focus-visible { outline: 2px solid var(--stp-red); outline-offset: 3px; }
   .stp-bl-nm { font-family: var(--type); font-size: calc(8.5px + var(--text-size-adjust)); letter-spacing: .4px; fill: var(--stp-soft); }
   .stp-bl-ct { font-family: var(--hand); font-weight: 700; font-size: calc(15px + var(--text-size-adjust)); fill: var(--stp-pen); }
@@ -14329,7 +14478,7 @@
   .stp-dp-lift { filter: drop-shadow(0 0.6px 0 rgba(43, 39, 34, 0.2)) drop-shadow(1.6px 3.4px 2.4px rgba(43, 39, 34, 0.16)); container: stp-dp / inline-size; }
   :root[data-theme="dark"] .stp-dp-lift { filter: drop-shadow(0 0.6px 0 rgba(0, 0, 0, 0.5)) drop-shadow(1.2px 2.4px 1.6px rgba(0, 0, 0, 0.45)); }
   .stp-dp {
-    --dp-stock: #dce5d4; --dp-pen: #1f3d3d; --dp-soft: #4c6461; --dp-hot: #bf5229;
+    --dp-stock: #dce5d4; --dp-pen: #1f3d3d; --dp-soft: #4c6461; --dp-hot: #a84019;
     --dp-rule: rgba(31, 61, 61, 0.34); --dp-hatch: rgba(31, 61, 61, 0.1);
     --dp-stub: #24504e; --dp-stub-ink: #e8eedf; --dp-stub-rule: rgba(232, 238, 223, 0.36);
     --dp-stubw: 132px; --dp-bite: 10px;
@@ -14341,26 +14490,42 @@
       radial-gradient(circle var(--dp-bite) at calc(100% - var(--dp-stubw)) 0, transparent 97%, #000) top / 100% 51% no-repeat,
       radial-gradient(circle var(--dp-bite) at calc(100% - var(--dp-stubw)) 100%, transparent 97%, #000) bottom / 100% 51% no-repeat;
   }
-  /* the day stock at brightness(.78), written out */
+  /* the day stock at brightness(.78), written out, with the small print darker than that dim leaves it */
   :root[data-theme="dark"] .stp-dp {
-    --dp-stock: #acb3a5; --dp-pen: #182f2f; --dp-soft: #3b4e4c; --dp-hot: #95401f;
+    --dp-stock: #acb3a5; --dp-pen: #182f2f; --dp-soft: #304140; --dp-hot: #752a0d;
     --dp-rule: rgba(24, 47, 47, 0.36); --dp-hatch: rgba(24, 47, 47, 0.12);
     --dp-stub: #1c3e3d; --dp-stub-ink: #b5baae; --dp-stub-rule: rgba(181, 186, 174, 0.34);
   }
   /* the body carries the stub's security print in its own ink, a shade off, and the card's cut edge */
-  .stp-dp-main { position: relative; flex: 1; min-width: 0; padding: 12px 16px 10px; border-right: 2px dotted var(--dp-rule);
+  .stp-dp-main { position: relative; flex: 1; min-width: 0; padding: 12px 16px 10px;
     background-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20width%3D'44'%20height%3D'18'%3E%3Cg%20fill%3D'none'%20stroke%3D'%231f3d3d'%20stroke-opacity%3D'0.045'%20stroke-width%3D'.8'%3E%3Cpath%20d%3D'M0%209%20C11%201%2011%201%2022%209%20S33%2017%2044%209'%2F%3E%3Cpath%20d%3D'M0%209%20C11%2017%2011%2017%2022%209%20S33%201%2044%209'%2F%3E%3Cpath%20d%3D'M0%204%20C11%20-2%2011%20-2%2022%204%20S33%2010%2044%204'%2F%3E%3Cpath%20d%3D'M0%2014%20C11%2020%2011%2020%2022%2014%20S33%208%2044%2014'%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E"); box-shadow: inset 1px 1px 0 rgba(255, 253, 246, 0.7), inset -1px -1px 0 rgba(43, 39, 34, 0.1); }
   :root[data-theme="dark"] .stp-dp-main { box-shadow: inset 1px 1px 0 rgba(255, 253, 246, 0.25), inset -1px -1px 0 rgba(43, 39, 34, 0.035); }
-  .stp-dp-main::before { content: ""; position: absolute; inset: 6px 8px 6px 7px; border: 1px solid var(--dp-rule); pointer-events: none; }
+  .stp-dp-main::before { content: ""; position: absolute; inset: 6px 9px 6px 7px; border: 1px solid var(--dp-rule); pointer-events: none; }
+  /* The tear: a row of holes through to the page, on the join itself. It was a dotted border on the
+     body's side of it, two pixels off the line the pass would tear along. */
+  .stp-dp-main::after {
+    content: ""; position: absolute; z-index: 2; pointer-events: none;
+    right: -1.5px; width: 3px; top: calc(var(--dp-bite) + 3px); bottom: calc(var(--dp-bite) + 3px);
+    background: radial-gradient(circle 1.25px at 50% 50%, var(--paper) 96%, transparent) 0 0 / 3px 6px;
+  }
   .stp-dp-head { position: relative; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; padding: 2px 4px 8px; margin-bottom: 6px; border-bottom: 1px solid var(--dp-rule); }
   .stp-dp-title { font-family: var(--type); font-weight: 700; font-size: calc(17px + var(--text-size-adjust)); letter-spacing: 2.6px; text-shadow: 0 0.7px 0 rgba(255, 253, 246, 0.45); }
+  :root[data-theme="dark"] .stp-dp-title { text-shadow: 0 0.7px 0 rgba(255, 253, 246, 0.16); }
   .stp-dp-kind { font-family: var(--type); font-size: calc(9px + var(--text-size-adjust)); letter-spacing: 1.6px; text-transform: uppercase; color: var(--dp-soft); }
   .stp-dp-month { margin-left: auto; display: inline-flex; align-items: center; gap: 2px; font-family: var(--type); }
   .stp-dp-month b { font-size: calc(12px + var(--text-size-adjust)); letter-spacing: 2.4px; text-transform: uppercase; color: var(--dp-hot); }
   .stp-dp-month i { font-style: normal; font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 1.4px; color: var(--dp-soft); margin-left: 7px; }
+  /* The monthly pass sets its title and month on one line, on one level. "Monthly pass" used to sit
+     between them, which always sent the month down to a row of its own. Large text takes a little
+     off the tracking to keep the line. */
+  .stp .stp-dp-month { align-items: baseline; }
+  .stp .stp-dp-nav { align-self: center; position: relative; top: -4px; }
+  body[data-text-size="large"] .stp .stp-dp-title { letter-spacing: 0.6px; }
+  body[data-text-size="large"] .stp .stp-dp-month b { letter-spacing: 1px; }
+  body[data-text-size="large"] .stp .stp-dp-month i { letter-spacing: 0.4px; margin-left: 4px; }
   .stp-dp-nav { border: 0; background: none; padding: 4px 6px; margin: 0; cursor: pointer; color: var(--dp-soft); border-radius: 5px; }
   .stp-dp-nav svg { display: block; width: 18px; height: 9px; }
-  .stp-dp-nav:focus-visible:not(:disabled) { color: var(--dp-pen); background: rgba(31, 61, 61, 0.08); outline: none; }
+  .stp-dp-nav:focus-visible:not(:disabled) { color: var(--dp-pen); outline: 1.5px dashed currentColor; outline-offset: 1px; }
   @media (hover: hover) { .stp-dp-nav:hover:not(:disabled) { color: var(--dp-pen); background: rgba(31, 61, 61, 0.08); outline: none; } }
   .stp-dp-nav:disabled { opacity: 0.25; cursor: default; }
   .stp-dp-grid { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
@@ -14373,7 +14538,6 @@
   button.stp-dp-box:focus-visible { box-shadow: inset 0 0 0 2px var(--dp-hot); }
   .stp-dp-box.is-blank { background: repeating-linear-gradient(135deg, transparent 0 7px, var(--dp-hatch) 7px 8px); }
   .stp-dp-n { position: absolute; left: 4px; top: 2px; font-family: var(--type); font-size: calc(9.5px + var(--text-size-adjust)); line-height: 1.2; color: var(--dp-soft); }
-  .stp-dp-box.is-future .stp-dp-n { opacity: 0.88; }
   .stp-dp-box.is-today .stp-dp-n { left: 2px; top: 2px; padding: 0 3px; border-radius: 1.5px; background: var(--dp-hot); color: var(--dp-stock); font-weight: 700; }
   /* today is printed, not written: a persimmon wash, the date reversed out of a chip the way a pass prints its valid day */
   .stp-dp-box.is-today { background: color-mix(in srgb, var(--dp-hot) 17%, transparent); }
@@ -14384,14 +14548,35 @@
   .stp-dp-hole .pg { fill: var(--paper); }
   .stp-dp-hole .cut { fill: none; stroke: rgba(31, 61, 61, 0.5); stroke-width: 0.7; stroke-linejoin: round; }
   .stp-dp-aim { position: absolute; left: 50%; top: 53%; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; border: 1.4px dashed var(--dp-hot); }
+  .stp .is-today .stp-dp-n { line-height: 0.75; padding: 2.5px 3px 0; }   /* the date's tag stops short of the ring under it, its figures in the middle of it */
+  /* A mouse needs less of a box than a finger, and at 44px the pass was the tallest thing on the page. */
+  @media (pointer: fine) {
+    @container stp-dp (min-width: 521px) {
+      .stp .stp-dp-box { height: 36px; }
+      .stp .stp-dp-hole { width: 24px; height: 24px; margin: -12px 0 0 -12px; }
+      .stp .stp-dp-aim { top: 58%; width: 18px; height: 18px; margin: -9px 0 0 -9px; }
+    }
+  }
   .stp-dp-terms { margin: 7px 2px 0; font-family: var(--type); font-size: calc(8px + var(--text-size-adjust)); letter-spacing: 0.9px; text-transform: uppercase; color: var(--dp-soft); }
+  body[data-text-size="large"] .stp-dp-wide { display: none; }   /* the rest of it fits the one line */
   /* the stub, printed over a guilloche in its own ink a shade up, the security print a real pass carries */
   .stp-dp-stub {
     flex: 0 0 var(--dp-stubw); min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 22px;
     padding: 18px 14px 16px 16px; color: var(--dp-stub-ink); background-color: var(--dp-stub);
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='18'%3E%3Cg fill='none' stroke='%23e8eedf' stroke-opacity='.09' stroke-width='.8'%3E%3Cpath d='M0 9 C11 1 11 1 22 9 S33 17 44 9'/%3E%3Cpath d='M0 9 C11 17 11 17 22 9 S33 1 44 9'/%3E%3Cpath d='M0 4 C11 -2 11 -2 22 4 S33 10 44 4'/%3E%3Cpath d='M0 14 C11 20 11 20 22 14 S33 8 44 14'/%3E%3C/g%3E%3C/svg%3E");
-    box-shadow: inset 0 0 0 5px var(--dp-stub), inset 0 0 0 6px var(--dp-stub-rule);
+    position: relative;
   }
+  /* its printed frame, level with the body's and clear of the bites */
+  .stp-dp-stub::before { content: ""; position: absolute; inset: 6px 6px 6px 9px; border: 1px solid var(--dp-stub-rule); pointer-events: none; }
+  /* today's Daily, still to play: under the streak it would carry on, ruled like the results pass's "stats" */
+  .stp-dp-go {
+    position: relative; align-self: flex-start; margin-top: -10px; padding: 2px 0 3px; border: 0; border-bottom: 1px dotted currentColor; border-radius: 0;
+    background: none; cursor: pointer; white-space: nowrap; color: var(--dp-stub-ink);
+    font: 700 calc(9.5px + var(--text-size-adjust))/1.2 var(--type); letter-spacing: 1px; text-transform: uppercase;
+  }
+  .stp-dp-go .cta-arrow { width: 1.6em; height: .8em; vertical-align: -.12em; }
+  .stp-dp-go:is(:hover, :focus-visible) { border-bottom-style: solid; outline: none; }
+  .stp-dp-go:focus-visible { outline: 1.5px dashed currentColor; outline-offset: 4px; }
   /* The stub is held to exactly the width the bite is cut at (min-width above). A run long enough
      that its numeral cannot share a line with the label puts the label under it, rather than
      widening the stub off its perforation, which a two-digit streak used to do by eight pixels. */
@@ -14407,10 +14592,20 @@
   /* narrow: the stub drops under the card and its fields sit in a row */
   @container stp-dp (max-width: 520px) {
     .stp-dp { flex-direction: column; -webkit-mask: none; mask: none; }
-    .stp-dp-main { padding: 10px 10px 8px; border-right: 0; border-bottom: 2px dotted var(--dp-rule); }
-    .stp-dp-main::before { inset: 5px; }
+    .stp-dp-main { padding: 10px 10px 8px; }
+    .stp-dp-main::before, .stp-dp-stub::before { inset: 5px; }
+    .stp-dp-main::after {
+      left: 4px; right: 4px; top: auto; bottom: -1.5px; width: auto; height: 3px;
+      background: radial-gradient(circle 1.25px at 50% 50%, var(--paper) 96%, transparent) 0 0 / 6px 3px;
+    }
     .stp-dp-title { font-size: calc(14px + var(--text-size-adjust)); letter-spacing: 2px; }
-    .stp-dp-kind, .stp-dp-terms { display: none; }
+    .stp-dp-kind, .stp-dp-terms, .stp-dp-wide { display: none; }
+    /* the half of the small print a phone can't do without: nothing else says what a star is */
+    .stp .stp-dp-terms { display: block; margin: 7px 0 0; text-align: center; font-size: calc(8.5px + var(--text-size-adjust)); letter-spacing: 0.6px; text-wrap: balance; }
+    body[data-text-size="large"] .stp .stp-dp-terms { letter-spacing: 0; }   /* one line at 390px */
+    .stp :is(.stp-dp-hole, .stp-dp-aim) { top: 63%; }   /* clear of the date's tag */
+    .stp-dp-go { align-self: center; margin: 0; }
+    .stp .stp-dp-stub:has(.is-none) { gap: 4px 18px; }
     .stp-dp-box { height: 40px; }
     .stp-dp-hole { width: 23px; height: 23px; margin: -11.5px 0 0 -11.5px; }
     .stp-dp-stub { flex: none; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; }
@@ -14425,6 +14620,18 @@
     .stp .stp-dp-big { flex-wrap: wrap; padding-right: 0; border-right: 0; }
     .stp .stp-dp-fields { flex: 1 1 180px; min-width: 0; grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); }
     .stp .stp-dp-fields dt { text-align: center; overflow-wrap: anywhere; }
+  }
+  /* a phone's: one arrow at each edge and the month between them, over the grid */
+  @container stp-dp (max-width: 400px) {
+    .stp .stp-dp-month { margin: 4px 0 0; width: 100%; }
+    .stp .stp-dp-month b { margin-left: auto; }
+    .stp .stp-dp-month i { margin-right: auto; }
+  }
+  /* just wide enough for the stub beside it, the line is a size down, or the month wraps and hangs off to the right */
+  @container stp-dp (min-width: 521px) and (max-width: 566px) {
+    .stp .stp-dp-title { font-size: calc(14px + var(--text-size-adjust)); letter-spacing: 1.2px; }
+    .stp .stp-dp-month b { letter-spacing: 1px; }
+    .stp .stp-dp-month i { letter-spacing: 0.4px; margin-left: 4px; }
   }
 
   .stp-empty { margin: 0 0 4px; font-family: var(--hand); font-size: calc(21px + var(--text-size-adjust)); line-height: 1.3; color: var(--ink-soft); }
@@ -14561,10 +14768,18 @@
      width, so the big bib and the small ones are one drawing; the small print keeps a floor so a
      phone's half-width bib still reads. */
   .stp-bibs { row-gap: 28px; }
+  /* the gist beside the big bib, and the second bib in the space under it */
+  .stp-side { grid-column: span 2; display: grid; gap: 22px; align-content: start; }
+  @media (max-width: 560px) {
+    .stp-side { display: contents; }
+    .stp-side > .stp-item { order: 1; }
+    .stp-side > .stp-o1:not(:only-child) .stp-idx { height: 100%; }
+  }
   .stp-bib {
     container-type: inline-size; position: relative; aspect-ratio: 5 / 4;
     display: flex; flex-direction: column; align-items: center;
-    color: #1f1d1a; background: #fdfdf9; border-radius: 1.6cqi;
+    color: #1f1d1a; background-color: #fdfdf9;
+    border-radius: 1.6% / 2%;   /* 1.6cqi here would be read off the page: a box is never its own container */
     box-shadow: inset 1px 1px 0 rgba(255, 253, 246, 0.56), inset -1px -1px 0 rgba(43, 39, 34, 0.08), 0 0 0 0.6px rgba(43, 39, 34, 0.16), 0.8px 1.2px 0 rgba(43, 39, 34, 0.16), 1.6px 3px 2.4px rgba(43, 39, 34, 0.13);
   }
   :root[data-theme="dark"] .stp-bib { box-shadow: 0 0 0 0.6px rgba(0, 0, 0, 0.3), 1.5px 2px 0 rgba(0, 0, 0, 0.42); }
@@ -14585,6 +14800,9 @@
     margin-top: 0.6cqi; color: var(--bib); font-family: var(--type); font-weight: 700;
     font-size: calc(6cqi + var(--text-size-adjust)); letter-spacing: 1.6cqi; padding-left: 1.6cqi;
   }
+  /* At night, and in high contrast, the print goes a shade or more darker (the dim is below). */
+  :root[data-theme="dark"] .stp-bib-band { background: color-mix(in srgb, var(--bib, #8a8378) 80%, #2b2722); }
+  :root[data-theme="dark"] .stp-bib-mode { color: color-mix(in srgb, var(--bib) 80%, #2b2722); }
   /* the tear-off strip, under a row of punched perforations */
   .stp-bib-strip {
     position: absolute; left: 0; right: 0; bottom: 0; height: 15cqi; padding: 1.4cqi 5cqi 0;
@@ -14595,7 +14813,19 @@
        the tracking to a letter, --chars of them, across the strip less its padding */
     font-size: min(var(--strip-size), calc((90cqi / var(--chars, 1) - 0.36cqi) / 0.602));
     background-image: radial-gradient(circle 0.6cqi, rgba(43, 39, 34, 0.42) 98%, transparent);
-    background-size: 2.6cqi 2cqi; background-repeat: repeat-x; background-position: 1cqi 0;
+    background-size: 2.6cqi 2cqi; background-repeat: round no-repeat; background-position: 0 0;   /* whole holes, edge to edge */
+  }
+  .stp-bib-strip span + span::before { content: " · "; white-space: pre; }
+  /* On a phone the small bibs were left 8px for the runs, the DNFs, and the date on one line, which
+     Large text could not help. The date takes a second line, and the bib a little more height. */
+  @media (max-width: 560px) {
+    .stp-bib:not(.is-hero) { aspect-ratio: 5 / 4.5; }
+    .stp-bib:not(.is-hero) .stp-bib-strip {
+      height: 22cqi; padding: 2cqi 3cqi 0; flex-direction: column; gap: 1px;
+      font-size: calc(9px + var(--text-size-adjust)); line-height: 1.15; letter-spacing: .3px;
+    }
+    .stp-bib:not(.is-hero) .stp-bib-strip span + span::before { content: none; }
+    .stp-bib:not(.is-hero) .stp-bib-pin:nth-last-child(-n + 2) { margin-bottom: 7cqi; }
   }
   .stp-bib.is-hero .stp-bib-strip { --strip-size: calc(3.6cqi + var(--text-size-adjust)); letter-spacing: 0.35cqi; }
   /* never finished: the furthest it got, faint, under the stamp; a blank bib is the race to come */
@@ -19136,7 +19366,13 @@
   body[data-contrast="high"] :is(.stp-deck, .stp-cols) { color: #2b2722; }
   :root body[data-contrast="high"] .stp-dp { --dp-pen: #0d2424; --dp-soft: #1c3331; --dp-hot: #82300f; --dp-stub: #123332; --dp-stub-ink: #ffffff; }
   :root[data-theme="dark"] body[data-contrast="high"] .stp-dp { --dp-hot: #6b2408; }
-  :is(:root[data-theme="dark"], body[data-contrast="high"]) .stp-dp-box.is-future .stp-dp-n { opacity: 1; }
+  :root body[data-contrast="high"] .stp-ps--0 { --k: #12264a; }
+  :root body[data-contrast="high"] .stp-ps--1 { --k: #0f0d0b; }
+  :root body[data-contrast="high"] .stp-ps--2 { --k: #5a1411; }
+  :root body[data-contrast="high"] .stp-ps--3 { --k: #143220; }
+  :root body[data-contrast="high"] .stp-ticket-big span { opacity: 1; }
+  :root body[data-contrast="high"] .stp-bib-band { background: color-mix(in srgb, var(--bib, #8a8378) 55%, #2b2722); }
+  :root body[data-contrast="high"] .stp-bib-mode { color: color-mix(in srgb, var(--bib) 55%, #2b2722); }
   :root[data-theme="dark"] body[data-contrast="high"] .guest-pass:not(.guest-pass--all) .guest-line { color: #17130d; }
   body[data-contrast="high"] .guest-pass:not(.guest-pass--all) .guest-line { color: #2b2722; }
   body[data-contrast="high"] .guest-admit { color: #7d1410; border-color: currentColor; }
@@ -20880,10 +21116,10 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
      where the next target's begins, so none of them reaches over a neighbour. */
   :is(.mx-track-pin, .ach-fam-tab, .ach-fam-foldall, .ach-section-fold, .ach-theme, .ach-plate-go, .ach-plate-swap,
     .empty-cta, .stp-door, .sb-hide, .sb-song-open, .cat-seg, .custom-change-btn, .fm-file, .bg-nash-pass,
-    .about-feedback, .gloss-jump, .chall-peek-toggle, .gloss-word) { position: relative; }   /* the rest are placed already */
+    .about-feedback, .gloss-jump, .chall-peek-toggle, .gloss-word, .stp-dp-nav, .stp-pen-note) { position: relative; }   /* the rest are placed already */
   :is(.mx-track-pin, .ach-fam-tab, .ach-fam-foldall, .ach-section-fold, .ach-theme, .ach-latest-nav, .ach-plate-go, .ach-plate-swap,
     .empty-cta, .stp-door, .sb-hide, .sb-song-open, .cat-seg, .custom-change-btn, .fm-file, .fm-tick, .bg-nash-pass,
-    .about-feedback, .gloss-jump, .pl-label, .chall-peek-toggle, .sign-pen, .rec-rng button)::after {
+    .about-feedback, .gloss-jump, .pl-label, .chall-peek-toggle, .sign-pen, .rec-rng button, .stp-dp-nav, .stp-pen-note, .stp-dp-go)::after {
     content: ""; position: absolute; inset: var(--hit);
   }
   .mx-track-pin { --hit: -4px -9px; }
@@ -20896,6 +21132,9 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   .ach-plate-swap { --hit: -4px 0 -10px; }
   .empty-cta { --hit: -12px -8px; }
   .stp-door { --hit: -9px -6px; }
+  .stp-dp-nav { --hit: -15px -7px -12px; }
+  .stp-pen-note { --hit: -12px -8px; }
+  .stp-dp-go { --hit: -14px -8px; }
   .sb-hide { --hit: -9px 0; }
   .sb-song-open { --hit: -4px 0; }
   .cat-seg { --hit: -16px 0; }

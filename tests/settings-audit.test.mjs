@@ -38,13 +38,21 @@ test("reset cannot change a live run's matching rule", () => {
 });
 
 test("the stats default accepts Infinite and every classic difficulty", () => {
-  const context = vm.createContext({ settings: {}, currentMode: MODES.hard, MODES });
-  vm.runInContext(source(app, "defaultStatsView"), context);
+  let kept = null;
+  const context = vm.createContext({ settings: {}, currentMode: MODES.hard, MODES, LAST_STATS_TAB_KEY: "tab", localStorage: { getItem: () => kept } });
+  vm.runInContext(source(app, "defaultStatsView") + "\n" + source(app, "lastStatsTab"), context);
   for (const value of ["all", "infinite", ...Object.keys(MODES)]) {
     context.settings.defaultStatsTab = value;
     assert.equal(context.defaultStatsView(), value);
   }
   context.settings.defaultStatsTab = "last";
+  assert.equal(context.defaultStatsView(), "hard", "nothing looked at yet");
+  for (const tab of ["infinite", "all", "ultra"]) {
+    kept = tab;
+    assert.equal(context.defaultStatsView(), tab);
+    assert.equal(context.defaultStatsView(9), "hard", "off a results page it is the difficulty just played");
+  }
+  kept = "no-such-mode";
   assert.equal(context.defaultStatsView(), "hard");
 });
 
