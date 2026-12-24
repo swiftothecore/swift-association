@@ -18909,7 +18909,8 @@
   @media (min-width: 1040px) { .settings-gear { top: 18px; right: 22px; } }
   /* The masthead has the top of the desk to itself until there is room for it and all four
      icons side by side (900px, with the weather icon showing). Short of that the icons cross
-     to the bottom corner, level with the corner links, and the wordmark takes the width. */
+     to the bottom corner, level with the corner links, and the wordmark takes the width. From
+     764px there they stand one above the other instead (see the end of the weather icon). */
   @media (max-width: 899px) {
     .settings-gear { top: auto; bottom: max(14px, env(safe-area-inset-bottom, 0px)); }
     header.title h1 { font-size: clamp(22px, 8.4vw, 44px); }
@@ -19042,6 +19043,26 @@
   @media (min-width: 1040px) {
     .weather-gear { right: 122px; }
     body[data-weather] .keepsakes-gear { right: 172px; }
+  }
+  /* Down in the corner the row ran across the page and lay on the writing. From 764px the desk
+     showing beside the page is wide enough for one button, so they stand up it instead: the gear
+     stays in the corner, then sound, the weather and the jar above it, so a round that hides the
+     jar still moves nothing. The page is 660px wide here, so its strip of desk is half of what is
+     left, and they sit in the middle of it until there is room for the usual 14px from the
+     window's edge, never under a scrollbar floating there. 44px each for a finger, with room
+     between them for a cap of snow. Only a computer worked with a mouse has that scrollbar,
+     and a mouse can hit something smaller, so in the narrowest of these windows the buttons
+     shrink a few pixels to make room for it rather than lap over the paper. */
+  @media (min-width: 764px) and (max-width: 899px) {
+    .settings-gear, body[data-weather] .keepsakes-gear {
+      right: clamp(max(4px, var(--page-scroll-width, 0px)), (100vw - 660px) / 4 - 22px, 14px);
+      bottom: calc(max(14px, env(safe-area-inset-bottom, 0px)) + var(--seat, 0) * 56px);
+      --side: min(44px, (100vw - 660px) / 2 - var(--page-scroll-width, 0px) - 2px);
+      width: var(--side); height: var(--side);
+    }
+    .sound-gear { --seat: 1; }
+    .weather-gear, .keepsakes-gear { --seat: 2; }
+    body[data-weather] .keepsakes-gear { --seat: 3; }
   }
   .weather-gear[data-on="false"] .wg-on,
   .weather-gear[data-on="true"] .wg-off,
