@@ -88,14 +88,15 @@ test("leafing to the first or the newest charm keeps the keyboard on the card", 
 });
 
 test("a finished notebook is not told there is more to find", () => {
-  const ACHIEVEMENTS = [{ id: "answer-every-catalogue-song", name: "I Knew Everything", desc: "" }, { id: "secret", name: "s", desc: "" }];
-  const env = { ACHIEVEMENTS, ACH_BY_ID: { "answer-every-catalogue-song": ACHIEVEMENTS[0] }, currentGoal: () => null,
-    earnedAchievements: { "answer-every-catalogue-song": "x", secret: "x" }, escapeHtml: String, CTA_ARROW: "",
+  const ACHIEVEMENTS = [{ id: "answer-every-catalogue-song", name: "I Knew Everything", desc: "" }, { id: "earn-every-other-achievement", name: "s", desc: "" }];
+  const env = { ACHIEVEMENTS, ACH_BY_ID: { "answer-every-catalogue-song": ACHIEVEMENTS[0], "earn-every-other-achievement": ACHIEVEMENTS[1] }, currentGoal: () => null,
+    earnedAchievements: { "answer-every-catalogue-song": "x", "earn-every-other-achievement": "x" }, escapeHtml: String, CTA_ARROW: "",
     loadSongTally: () => ({ songs: { Mine: 1 } }), releasedSongs: () => [{ title: "Mine" }], statsSealedDailyDates: () => [] };
   const { goalCardHTML, questCardHTML } = lift(APP, ["goalCardHTML", "questCardHTML"], env);
-  assert.doesNotMatch(goalCardHTML(), /What's left/);
+  assert.doesNotMatch(goalCardHTML(), /What's left|Nothing left to pin/);
+  assert.match(goalCardHTML(), /The whole collection/);
   assert.doesNotMatch(questCardHTML(), /see what's missing/);
-  delete env.earnedAchievements.secret;
+  delete env.earnedAchievements["earn-every-other-achievement"];
   env.loadSongTally = () => ({ songs: {} });
   assert.match(goalCardHTML(), /What's left/);
   assert.match(questCardHTML(), /see what's missing/);

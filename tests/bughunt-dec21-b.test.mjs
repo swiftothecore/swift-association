@@ -60,7 +60,7 @@ test('a title written with its full stop earns Once Again With Feeling, and the 
   assert.ok(written('Is It Over Now?', 'Is It Over Now?'));
   // An apostrophe or a comma is how the title is spelled, and never counted.
   assert.ok(!written("Don't You", "don't you"));
-  assert.match(ACH_BY_ID['type-title-punctuation-exactly'].desc, /“!”, “\?” or “\.”/);
+  assert.match(ACH_BY_ID['type-title-punctuation-exactly'].desc, /“!”, “\?”, or “\.”/);
 });
 
 test('Climbed Right Back Up is not filed under Infinite, where it cannot be earned', () => {

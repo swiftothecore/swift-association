@@ -119,18 +119,18 @@ test("a pinned goal only deals runs its charm can be won on", () => {
 test("the goal for the longest record deals the longest record", async () => {
   const dealt = [];
   const env = {
-    Math, currentGoal: () => ACH_BY_ID["write-out-the-longest-album"], goalEntries: () => [{ cat: "bonus", bonus: "track-by-track" }],
+    Math, currentGoal: () => ACH_BY_ID["write-out-the-longest-album"], RANDOM_CATEGORIES: [], BONUS_GAMES, goalEntries: () => [{ cat: "bonus", bonus: "track-by-track" }],
     trackIndexNow: () => ({}), trackAlbums: () => ["Red", "Midnights", "Lover"],
     buildAlbumSheet: (a) => ({ total: { Red: 30, Midnights: 22, Lover: 18 }[a] }),
     resolveRandomDifficulty: (e) => { e.album ||= "Lover"; }, dispatchRandom: (e) => { dealt.push(e.album); },
   };
-  lift(APP, ["playGoal", ...(app.includes("\nfunction longestTrackAlbum(") ? ["longestTrackAlbum"] : [])], env);
+  lift(APP, ["playGoal", "goalDoor", "goalDestLabel", ...(app.includes("\nfunction longestTrackAlbum(") ? ["longestTrackAlbum"] : [])], env);
   await env.playGoal();
   assert.deepEqual(dealt, ["Red"]);
 });
 
-const plate = (id) => lift(APP, "goalCardHTML", {
-  currentGoal: () => ACH_BY_ID[id], earnedAchievements: {}, goalEntries: () => [], ACH_GROUPS: [], escapeHtml: String,
+const plate = (id) => lift(APP, ["goalCardHTML", "goalPlateHTML", "goalDoor"], {
+  currentGoal: () => ACH_BY_ID[id], earnedAchievements: {}, goalEntries: () => [], goalPool: () => [], ACH_GROUPS: [], ACHIEVEMENTS: Object.values(ACH_BY_ID), escapeHtml: String,
 }).goalCardHTML();
 
 test("a Daily goal says today's is done once it is, not that the Daily never opened", () => {

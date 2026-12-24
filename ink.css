@@ -71,8 +71,8 @@
 *:nth-child(11n+11) > * > * { --ink-jit3: -0.02deg; --ink-lift3: 0.11px; }
 
 /* Every authored run of handwriting (121 selectors). */
-.about-note-lbl, .ach .ach-nm, .ach-latest-name,
-.ach-page-title, .ach-quest-cta span, .ach-quest-meterhead b,
+.about-note-lbl, .ach .ach-nm, .ach-key-name, .ach-latest-name,
+.ach-quest-cta span, .ach-quest-meterhead b,
 .ach-quest-name, .ach-quest-note, .ach-recap-names,
 .ach.secret .charm-q, .af-tile-cap, .af-tile-score,
 .best-empty, .best-num, .bg-chain-text,
@@ -118,8 +118,8 @@ header.title h1 {
 
 /* A run inside a run is not a second piece of handwriting. */
 :is(
-  .about-note-lbl, .ach .ach-nm, .ach-latest-name,
-  .ach-page-title, .ach-quest-cta span, .ach-quest-meterhead b,
+  .about-note-lbl, .ach .ach-nm, .ach-key-name, .ach-latest-name,
+  .ach-quest-cta span, .ach-quest-meterhead b,
   .ach-quest-name, .ach-quest-note, .ach-recap-names,
   .ach.secret .charm-q, .af-tile-cap, .af-tile-score,
   .best-empty, .best-num, .bg-chain-text,
@@ -161,8 +161,8 @@ header.title h1 {
   header.title h1
 )
 :is(
-  .about-note-lbl, .ach .ach-nm, .ach-latest-name,
-  .ach-page-title, .ach-quest-cta span, .ach-quest-meterhead b,
+  .about-note-lbl, .ach .ach-nm, .ach-key-name, .ach-latest-name,
+  .ach-quest-cta span, .ach-quest-meterhead b,
   .ach-quest-name, .ach-quest-note, .ach-recap-names,
   .ach.secret .charm-q, .af-tile-cap, .af-tile-score,
   .best-empty, .best-num, .bg-chain-text,

@@ -29,7 +29,7 @@ import {
   APP_PREFIX,
   STUDIO_ALBUMS, NON_ALBUM_TRACKS, UNRELEASED_ALBUM, TITLE_ALIASES, hasTaylorsVersion, STAMP_INKS, pressingName,
   VAULT_TRACKS, AOTY_ALBUMS, VAULT_ALBUMS,
-  ACHIEVEMENTS, ACH_ICONS, ACH_BY_ID, ACH_GROUPS, ACH_GROUP_COLORS, ACH_GROUP_OF,
+  ACHIEVEMENTS, ACH_ICONS, ACH_BY_ID, ACH_GROUPS, ACH_GROUP_COLORS, ACH_GROUP_OF, ACH_THEME_ORDER,
   ACH_FAMILIES, ACH_FAMILY_COLORS,
   BONUS_GAMES, RUTHLESS_GAME, CORRECT_THE_SLIP, BONUS_ROUNDS, BONUS_SLIP_SECONDS, BONUS_NAME_SECONDS, BONUS_BLANK_SECONDS, BONUS_FIX_SECONDS,
   BONUS_REDACT_SECONDS, REDACT_MIN_POINTS,
@@ -4606,7 +4606,7 @@ function showToast(a) {
   t.setAttribute("data-tip", a.desc);
   t.setAttribute("data-tip-delay", "500");
   t.innerHTML = charmMarkup(a.icon, achColor(a), a.id) +
-    `<div><div class="t-label">achievement unlocked</div><div class="t-name">${escapeHtml(a.name)}</div></div>`;
+    `<div><div class="t-label">charm unlocked</div><div class="t-name">${escapeHtml(a.name)}</div></div>`;
   layer.appendChild(t);
   scheduleToastDismiss();
 }
@@ -4847,7 +4847,7 @@ function renderResultRecap() {
   const charmHTML = ids.length
     ? `<p class="sr-lab ach-recap-lab">newly unlocked · ${ids.length}</p>` +
       `<div class="ach-recap-row">${chips}${extra}</div>` +
-      `<ul class="ach-recap-names" aria-label="Unlocked achievement names">${unlockNameLine(ids)}</ul>`
+      `<ul class="ach-recap-names" aria-label="Unlocked charm names">${unlockNameLine(ids)}</ul>`
     : "";
   el.innerHTML = charmHTML + (found.length ? foundRecapHTML(found) : "");
   el.classList.toggle("ach-recap--found-only", !ids.length);
@@ -5098,19 +5098,21 @@ const stickerHintsOn = () => !!loadMastery().unlocked["sticker-hints"];
 const achFinish = (a) => (a.tier === 3 ? " ach--struck" : a.tier === 2 ? " ach--punched" : "");
 
 // One charm tile: earned (revealed), a still-masked secret (???), or a visible
-// locked target. Shared by the grid + secret section.
+// locked target. Shared by the grid + secret section. An earned tile carries its theme's
+// colour itself as well as its charm, because the tile is washed in it.
+// The page says which charms are yours in ink alone, so each name says it in words to a
+// screen reader, the way a song in the Songbook does.
 function achTile(a) {
+  const said = `<span class="sr-only">${earnedAchievements[a.id] ? ", earned" : ", not earned yet"}</span>`;
   if (earnedAchievements[a.id]) {
-    return `<div class="ach ach--earned${achFinish(a)}">${charmMarkup(a.icon, achColor(a), a.id)}<div class="ach-text"><div class="ach-nm">${escapeHtml(a.name)}</div><div class="ach-dc">${escapeHtml(a.desc)}</div></div></div>`;
+    return `<div class="ach ach--earned${achFinish(a)}" style="--bead:${achColor(a)}">${charmMarkup(a.icon, achColor(a), a.id)}<div class="ach-text"><div class="ach-nm">${escapeHtml(a.name)}${said}</div><div class="ach-dc">${escapeHtml(a.desc)}</div></div></div>`;
   }
   if (achMasked(a)) {
-    // Once the level-10 "secret hints" reward is earned, reveal the how-to (desc) while
-    // keeping the name and charm a surprise; otherwise it stays fully masked.
-    const dc = hiddenHintsUnlocked() ? escapeHtml(a.desc) : "a secret charm";
-    const cls = hiddenHintsUnlocked() ? "ach locked secret hinted" : "ach locked secret";
-    return `<div class="${cls}"><span class="charm-q" aria-hidden="true">?</span><div class="ach-text"><div class="ach-nm">???</div><div class="ach-dc">${dc}</div></div></div>`;
+    // Only ever drawn once the level-10 "secret hints" reward is earned: the how-to (desc) is
+    // revealed while the name and charm stay a surprise. Until then the drawer keeps its seals.
+    return `<div class="ach locked secret hinted"><span class="charm-q" aria-hidden="true">?</span><div class="ach-text"><div class="ach-nm"><span aria-hidden="true">???</span><span class="sr-only">A secret charm</span></div><div class="ach-dc">${escapeHtml(a.desc)}</div></div></div>`;
   }
-  return `<div class="ach locked${achFinish(a)}">${charmMarkup(a.icon, undefined, a.id)}<div class="ach-text"><div class="ach-nm">${escapeHtml(a.name)}</div><div class="ach-dc">${escapeHtml(a.desc)}</div></div></div>`;
+  return `<div class="ach locked${achFinish(a)}">${charmMarkup(a.icon, undefined, a.id)}<div class="ach-text"><div class="ach-nm">${escapeHtml(a.name)}${said}</div><div class="ach-dc">${escapeHtml(a.desc)}</div></div></div>`;
 }
 
 const achGroupOf = (id) => ACH_GROUP_OF[id] || "core";
@@ -5135,10 +5137,27 @@ const SEALED_WAX = `<svg class="sealed-wax" viewBox="0 0 32 32" aria-hidden="tru
   `<path class="wx" d="M16.6 1.4C19.8 2 21.6.9 24.2 2.9 26.6 4.7 29.4 5.6 30.2 8.9 31 11.9 30.7 13.9 30.8 16.9 30.5 20.3 30.2 23 27.8 25.7 25.4 28.6 22.8 30.1 18.9 30.6 15.7 31.1 13.2 30.8 10.1 29.4 6.9 28.1 4.6 26.6 2.9 23.2 1.4 20.2 1 17.5 1.4 14.3 1.9 10.4 3.1 7.9 5.8 5.4 8.6 2.5 12.5.9 16.6 1.4Z"/>` +
   `<path class="wx-rim" d="M16 5.6C21.9 5.5 26.6 10 26.7 16 26.8 21.9 22.2 26.6 16.2 26.7 10.2 26.8 5.5 22.2 5.4 16.2 5.3 10.3 10 5.7 16 5.6Z"/>` +
   `<use class="wx-mark" href="#theme-secret" x="7" y="6.4" width="18" height="18"/></svg>`;
-/* A folded heading's receipt when some of its charms are secret: what the grid draws, then the
-   sealed ones in the sealed tile's own word. It was "18+6", which read as arithmetic to anyone
-   who had not yet worked out that the second number was the locked drawer's. */
-function achSealedReceipt(shown, sealed) { return `${shown} · ${sealed} sealed`; }
+/* The locked drawer before the Mastery reward has written its hints: one row for each theme that
+   still has secrets, and one wax seal for each of them. It used to be the tiles, which all said
+   "a secret charm" and nothing else, ninety-eight times over. The numbers give nothing away: each
+   theme's own sealed tile already prints its share. Rows keep the page's order rather than going
+   longest first, so none of them moves when a secret is earned. */
+const DRAWER_WAX = SEALED_WAX.match(/class="wx" d="([^"]+)"/)[1];
+const drawerSeal = (turn) => `<svg viewBox="0 0 32 32" style="rotate:${turn}deg"><path class="wx" d="${DRAWER_WAX}"/>` +
+  `<path class="wx-rim" d="M16 6.6C21.4 6.5 25.6 10.6 25.7 16 25.8 21.3 21.6 25.6 16.2 25.7 10.8 25.8 6.5 21.6 6.4 16.2 6.3 10.9 10.6 6.7 16 6.6Z"/></svg>`;
+function achDrawerHTML() {
+  let k = 0;
+  const rows = achFamilies().flatMap((f) => f.themes).map((id) => {
+    const g = ACH_GROUPS.find((x) => x.id === id), n = g ? achSealedInTheme(id) : 0;
+    if (!n) return "";
+    const seals = Array.from({ length: n }, () => drawerSeal(((k++ * 67) % 50) - 25)).join("");
+    return `<li class="ach-seals" id="achSeals-${id}" style="--group:${ACH_GROUP_COLORS[id]}">` +
+      achThemeMarkHTML(id, "ach-group-mark") + `<span class="ach-seals-name">${escapeHtml(g.label)}</span>` +
+      `<span class="ach-seals-wax" aria-hidden="true">${seals}</span>` +
+      `<span class="ach-seals-n">${n}<span class="sr-only"> secret ${n === 1 ? "charm" : "charms"}</span></span></li>`;
+  }).join("");
+  return `<ul class="ach-drawer">${rows}</ul>`;
+}
 function achSealedStubHTML(themeId, n) {
   const plural = n === 1 ? "charm" : "charms";
   return `<button type="button" class="ach ach-sealed" data-ach-sealed="${themeId}"` +
@@ -5167,6 +5186,14 @@ function achThemeTally(themeId) {
   return { got: members.filter((a) => earnedAchievements[a.id]).length, tot: members.length };
 }
 
+// What a heading says about its charms: how many of them are yours, or the Songbook's own ticked
+// box once they all are. Always the panel's figure, secrets included, so the two never disagree.
+function achCountHTML(got, tot) {
+  return tot && got === tot
+    ? `<span class="sb-done-tag"><span class="sb-done-mark" aria-hidden="true">${sbBox(true)}</span>all ${tot}</span>`
+    : `<b>${got}</b> of ${tot}`;
+}
+
 /* Panel order within a family: nearest to finished first, and anything already finished
    pushed to the back. The panel is the "what could I go and do" readout, so it earns the
    right to move about; the sections further down keep their authored order instead, because
@@ -5181,6 +5208,11 @@ function achThemesByProximity(themeIds) {
     .sort((a, b) => (b.r - a.r) || (a.i - b.i))
     .map((x) => x.id);
 }
+
+// The foot of each family: a way back to the panel, which a jump leaves up to ten phone screens
+// behind. The Graveyard's own link home, with the back arrow turned to point up the page.
+const ACH_RETURN = `<p class="ach-return"><button type="button" class="gloss-jump" data-ach-return>` +
+  `<svg class="back-arrow" viewBox="0 0 20 10" aria-hidden="true"><use href="#back-arrow"/></svg>all the themes</button></p>`;
 
 // The one chevron used by every fold on this page — section rules and family tabs.
 const achFoldChevron = () =>
@@ -5229,17 +5261,19 @@ function popAchMark(mark) {
   mark.addEventListener("animationend", () => mark.classList.remove("is-popping"), { once: true });
 }
 
-function achSectionHTML(id, label, markHTML, tiles, count, folded, headStyle = "", extraClass = "", anchorId = "", name = label) {
-  const chevron = achFoldChevron();
-  return `<p class="histogram-label ach-section${folded ? " is-folded" : ""}${extraClass ? " " + extraClass : ""}" id="${anchorId || `achTheme-${id}`}"${headStyle}>` +
-    markHTML + label +
+// `count` is what stands at the end of the rule, open or shut. `bare` is a heading with nothing under
+// it to fold: a finished theme while the page is only showing what is left.
+function achSectionHTML(id, label, markHTML, tiles, count, folded, { style = "", cls = "", anchorId = "", name = label } = {}) {
+  const bare = !tiles;
+  return `<p class="histogram-label ach-section${folded && !bare ? " is-folded" : ""}${bare ? " ach-section--bare" : ""}${cls ? " " + cls : ""}" id="${anchorId || `achTheme-${id}`}"${style ? ` style="${style}"` : ""}>` +
+    markHTML + `<span class="ach-section-name" role="heading" aria-level="4">${label}</span>` +
     `<span class="ach-section-rule"></span>` +
     (count == null ? "" : `<span class="ach-section-count">${count}</span>`) +
-    `<button type="button" class="ach-section-fold" data-ach-fold="${id}" data-ach-fold-name="${escapeHtml(name)}"` +
+    (bare ? "" : `<button type="button" class="ach-section-fold" data-ach-fold="${id}" data-ach-fold-name="${escapeHtml(name)}"` +
     ` aria-controls="achGrid-${id}" aria-expanded="${folded ? "false" : "true"}"` +
-    ` aria-label="${folded ? "Show" : "Hide"} ${escapeHtml(name)} charms">${chevron}</button>` +
+    ` aria-label="${folded ? "Show" : "Hide"} ${escapeHtml(name)} charms">${achFoldChevron()}</button>`) +
     `</p>` +
-    `<div class="ach-grid${folded ? " ach-grid--folded" : ""}" id="achGrid-${id}">${tiles}</div>`;
+    (bare ? "" : `<div class="ach-grid${folded ? " ach-grid--folded" : ""}" id="achGrid-${id}">${tiles}</div>`);
 }
 
 /* An index tab down the side of the collection: the divider that opens one family's run of
@@ -5250,14 +5284,15 @@ function achSectionHTML(id, label, markHTML, tiles, count, folded, headStyle = "
    fraction besides: duplicate chrome, left behind by the one gesture whose whole job is to
    shorten the scroll. The per-theme chevrons still do the finer work, so the split is coarse
    control on the tab and fine control on the headings, and a third state on the same chevron
-   (open, themes shut, family shut) never has to be guessed at. `count` is the folded receipt,
-   the same promise .ach-section makes: a shut family still says how much is under it. */
+   (open, themes shut, family shut) never has to be guessed at. `count` is the folded receipt: a
+   shut family still says how many of its charms are yours. The tab and its words fold it too, for
+   a pointer: they look like the button, and pressing them did nothing. */
 function achFamilyDividerHTML(f, folded, count) {
   const col = ACH_FAMILY_COLORS[f.id] || "var(--ink-soft)";
-  return `<div class="ach-fam-divider${folded ? " is-folded" : ""}" style="--fam:${col}"` +
+  return `<div class="ach-fam-divider${folded ? " is-folded" : ""}" style="--fam:${col};--alb:${col}"` +
     ` data-ach-fam-divider="${f.id}" id="achFamily-${f.id}">` +
     `<span class="ach-fam-tab">${achFamilyMarkHTML(f.id)}` +
-    `<span class="ach-fam-tab-text">${escapeHtml(f.label)}</span></span>` +
+    `<span class="ach-fam-tab-text" role="heading" aria-level="3">${escapeHtml(f.label)}</span></span>` +
     `<span class="ach-fam-blurb">${escapeHtml(f.blurb)}</span>` +
     `<span class="ach-fam-rule"></span>` +
     `<span class="ach-fam-count">${count}</span>` +
@@ -5423,13 +5458,33 @@ function charmMeterBarHTML(earned, total) {
     `</div>`;
 }
 
+/* How hard a charm is shows in what it sits on (achFinish), and nothing in the game said so. The foot of
+   the panel says it, with one charm drawn on all three so the ground is the only thing that changes, in
+   the panel's own gold. Each has its own tally: the panel counts the notebook by theme, and this counts
+   the same charms by how hard they were. */
+const ACH_FINISHES = [
+  { tier: 1, name: "Ink", says: "within reach" },
+  { tier: 2, name: "Card", says: "takes some doing" },
+  { tier: 3, name: "Metal", says: "hardest there is" },
+];
+function achKeyHTML() {
+  const cells = ACH_FINISHES.map(({ tier, name, says }) => {
+    const all = ACHIEVEMENTS.filter((a) => (a.tier || 1) === tier);
+    return `<li class="ach-key-one"><span class="ach-key-charm${achFinish({ tier })}">${charmMarkup("cat", ACH_GROUP_COLORS.core, "earn-13-achievements")}</span>` +
+      `<span class="ach-key-name">${name}</span><span class="ach-key-says">${says}</span>` +
+      `<span class="ach-key-count">${all.filter((a) => earnedAchievements[a.id]).length} / ${all.length}</span></li>`;
+  }).join("");
+  return `<div class="ach-key"><div class="ach-key-head"><span class="ach-key-title" role="heading" aria-level="3">how hard is it?</span>` +
+    `<span class="ach-key-tip">look at what the charm sits on</span><span class="ach-themes-rule"></span></div><ul>${cells}</ul></div>`;
+}
+
 // The hand note under the bar: how far to the next round fifty, which is the nearest thing
 // this page has to a next stop. The last stretch names the total instead.
 function charmMeterNote(earned, total) {
   if (earned >= total) return "every last one";
   const next = Math.min(total, (Math.floor(earned / 50) + 1) * 50);
-  // From nothing, "50 more to 50" said the same number twice.
-  if (!earned) return `<b>${next}</b> to go`;
+  // From nothing, "50 more to 50" said the same number twice, and "50 to go" was not true.
+  if (!earned) return `first stop, <b>${next}</b>`;
   return `${next - earned} more to <b>${next}</b>`;
 }
 
@@ -5449,6 +5504,36 @@ function carryFocusTo(e, heading) {
   heading.focus({ preventScroll: true });
 }
 
+// The one view preference, the Songbook's own: put away what is already earned, so the page reads as
+// what there is left to go and get. A browser that stores nothing just shows the lot.
+const ACH_LEFT_KEY = "swiftSongAssociation.charmsOnlyLeft";
+let achLeft = null;   // read once: after that a press turns over what is on the page, not what is on file
+function achOnlyLeft() {
+  if (achLeft === null) { try { achLeft = localStorage.getItem(ACH_LEFT_KEY) === "1"; } catch { achLeft = false; } }
+  return achLeft;
+}
+function setAchOnlyLeft(on) {
+  achLeft = on;
+  try { localStorage.setItem(ACH_LEFT_KEY, on ? "1" : "0"); } catch { /* it lasts as long as the page is open */ }
+}
+
+// The charms worth measuring when a card has to be as tall as its tallest one: the longest names, the
+// longest descriptions, and the longest of the two together. Every charm in the notebook used to be
+// built a second time for this, half the time the page took to open once they were all earned. Fewer
+// than twelve of each missed the tallest at some phone widths.
+function longestCharms(list) {
+  const top = (size) => [...list].sort((a, b) => size(b) - size(a)).slice(0, 12);
+  return [...new Set([...top((a) => a.name.length), ...top((a) => a.desc.length), ...top((a) => a.name.length + a.desc.length)])];
+}
+
+// A held card takes its height in the same breath as the redraw, and again whenever its width moves. Left
+// to the observer alone it grew a frame late, and with the card scrolled off the top the browser made up
+// the difference by moving the page: the button under the finger went with it, and a jump landed short.
+function holdNow(card, hold) {
+  hold();
+  if (typeof ResizeObserver === "function") new ResizeObserver(hold).observe(card);
+}
+
 function renderAchievementsPage() {
   const total = ACHIEVEMENTS.length;
   // earned, oldest → newest (the newest is the "latest charm")
@@ -5457,11 +5542,7 @@ function renderAchievementsPage() {
   const earnedCount = earnedAsc.length;
   const pct = Math.floor((earnedCount / total) * 100);   // floored, as the Songbook's is: 100% means all
 
-  let html = `<div class="ach-page-head"><div class="ach-page-title">Charm Collection</div>` +
-    `<div class="ach-page-sub">${earnedCount} / ${total} charms collected</div>` +
-    `</div>`;
-
-  /* At a glance: all seventeen themes, always, gathered into four labelled blocks. The
+  /* At a glance: every theme, always, gathered into four labelled blocks. The
      grouping is the whole point of the panel, so it is carried by the headings rather than
      by a gesture — nothing here is worth making the reader click for. What made seventeen
      rows feel like a wall was never the count, it was that each row spent two lines (name
@@ -5483,7 +5564,7 @@ function renderAchievementsPage() {
     // like different states: 2/31 drew a 5px dot the eye read as a rendering fault.
     const fill = got > 0 ? `<i style="width:${(got / tot) * 100}%"></i>` : "";
     const mark = achThemeMarkHTML(id, "ach-theme-mark");
-    return `<button type="button" class="ach-theme" data-ach-theme="${id}" aria-label="Go to ${escapeHtml(g.label)} charms">` +
+    return `<button type="button" class="ach-theme" data-ach-theme="${id}" aria-label="${escapeHtml(g.label)}, ${got} of ${tot}. Go to these charms">` +
       mark +
       `<span class="ach-theme-name">${g.short}</span>` +
       `<span class="ach-theme-bar">${fill}</span>` +
@@ -5512,11 +5593,12 @@ function renderAchievementsPage() {
       `</div>`;
   }).join("");
   // The panel's own label wears a rule out to the edge, the same gesture the four family
-  // heads below it use. It is the one line here with nothing to its right, so without it the
-  // top of the panel reads as an unfinished row rather than as a heading.
-  html += `<div class="ach-themes"><div class="ach-themes-label">` +
-    `<span>at a glance</span><span class="ach-themes-rule"></span></div>` +
-    `<div class="ach-families">${familyBlocks}</div></div>`;
+  // heads below it use, and ends on the one thing the rows never said: that they are themes,
+  // which three charms ask about, and that they can be pressed.
+  const glance = `<div class="ach-themes" id="achThemes"><div class="ach-themes-label">` +
+    `<span role="heading" aria-level="3">at a glance</span><span class="ach-themes-rule"></span>` +
+    `<span class="ach-themes-tip">${ACH_GROUPS.length} themes, pick one</span></div>` +
+    `<div class="ach-families">${familyBlocks}</div>${achKeyHTML()}</div>`;
 
   const meter = `<div class="cat-meter ach-meter">` +
     `<div class="cat-meter-head"><span>charms collected</span><span>${pct}%</span></div>` +
@@ -5528,30 +5610,37 @@ function renderAchievementsPage() {
   // Newest charm as a proper keepsake. Once there is more than one, the corner buttons let
   // the player leaf back through the earned set and then forward to the newest again.
   const latest = earnedAsc[earnedAsc.length - 1];
-  const latestCard = latest ? `<div class="ach-latest" data-ach-latest>` +
+  const latestCard = latest ? `<div class="ach-latest${earnedCount === 1 ? " ach-latest--one" : ""}" data-ach-latest>` +
     `<div class="ach-latest-view" data-ach-latest-view aria-live="polite"></div>` +
     `<button type="button" class="ach-latest-nav ach-latest-prev" data-ach-latest-prev aria-label="Show previous charm">${charmHistoryArrow()}</button>` +
     `<button type="button" class="ach-latest-nav ach-latest-next" data-ach-latest-next aria-label="Show next charm">${charmHistoryArrow(true)}</button>` +
     `</div>` :
     `<div class="ach-latest ach-latest--empty"><div class="ach-latest-text">` +
     `<div class="ach-latest-label">your newest charm</div>` +
-    `<div class="ach-latest-meta">no charms yet. finish a game to earn your first</div>` +
+    `<div class="ach-latest-name">Nothing here yet</div>` +
+    `<div class="ach-latest-meta">Finish a game and your first charm goes here.</div>` +
     playCTA() + `</div></div>`;
 
-  html += `<div class="ach-head-row">${meter}${latestCard}</div>`;
+  /* What is yours and what to do next come first: the meter and the newest charm, the pinned goal,
+     then "The long game", the catalogue-completion charm ("I Knew Everything") on a quest card of
+     its own, with its live progress and a door into the songbook. It is the only charm with a
+     browsable collection behind it, so it's promoted out of its theme grid (it still counts toward
+     Catalogue below). The panel opened the page until 2026-12-24, which put the newest charm most of
+     a screen down and the goal under it; it sits on top of the collection it indexes now. */
+  let html = `<div class="ach-head-row">${meter}${latestCard}</div>` + goalCardHTML() + questCardHTML() + glance;
 
-  // "The long game" — the catalogue-completion charm ("I Knew Everything") gets a pinned
-  // quest card above the grid: live song-completion progress (the album-rainbow bar) and
-  // a door into the songbook. It's the only charm with a browsable collection behind it,
-  // so it's promoted out of its theme grid (it still counts toward Catalogue below).
-  html += goalCardHTML();
-  html += questCardHTML();
+  // Nothing to put away until something is earned, and nothing left to show once it all is.
+  const canHide = earnedCount > 0 && earnedCount < total;
+  const onlyLeft = canHide && achOnlyLeft();
+  if (canHide) html += `<div class="sb-tools ach-tools">` +
+    `<button type="button" class="sb-hide${onlyLeft ? " on" : ""}" id="achOnlyLeft" aria-pressed="${onlyLeft}">` +
+    `<span class="sb-box" aria-hidden="true">${sbBox(onlyLeft)}</span>only show what's left to earn</button></div>`;
 
   /* Themed sections, now behind index tabs: the four families in order, each opening with a
      divider that names the family and can fold every theme under it at once. Themes keep
      their AUTHORED order here rather than the panel's proximity order, so the scroll stays
      somewhere a returning player can learn. Within a theme: earned (revealed, newest first)
-     then visible locked targets. Still-masked secrets are held back for the Secret section,
+     then visible locked targets, each ladder climbing from its first rung (ACH_THEME_ORDER). Still-masked secrets are held back for the Secret section,
      which sits outside the families because it is drawn from all of them. */
   const folded = loadCharmFolds();
   achFamilies().forEach((f) => {
@@ -5563,33 +5652,31 @@ function renderAchievementsPage() {
       return members.length ? { g, members } : null;
     }).filter(Boolean);
     if (!drawn.length) return;
-    /* The family's own receipt, counted the way each section counts its own: what the grids
-       actually draw, sealed slots included. Shutting the tab is the one gesture that takes a
-       whole run of themes off the page, so it is also the one that most owes the reader a
-       number for what went with it. */
-    const famShown = drawn.reduce((n, d) => n + d.members.length, 0);
-    const famSealed = drawn.reduce((n, d) => n + achSealedInTheme(d.g.id), 0);
-    html += achFamilyDividerHTML(f, folded.includes(famFoldKey(f.id)),
-      famSealed ? achSealedReceipt(famShown, famSealed) : `${famShown}`);
+    // The receipt on a shut tab is the panel's own figure for the family, every theme in it
+    // counted, so shutting one never quietly drops a charm the player was just told about.
+    const tallies = f.themes.map(achThemeTally);
+    const sum = (k) => tallies.reduce((n, t) => n + t[k], 0);
+    html += achFamilyDividerHTML(f, folded.includes(famFoldKey(f.id)), achCountHTML(sum("got"), sum("tot")));
     html += `<div class="ach-fam-body${folded.includes(famFoldKey(f.id)) ? " ach-fam-body--folded" : ""}"` +
       ` id="achFamilyBody-${f.id}">`;
     drawn.forEach(({ g, members }) => {
       const earnedM = members.filter((a) => earnedAchievements[a.id])
         .sort((x, y) => (earnedAchievements[y.id] || "").localeCompare(earnedAchievements[x.id] || ""));
-      const lockedM = members.filter((a) => !earnedAchievements[a.id]);
+      const order = ACH_THEME_ORDER[g.id] || [];
+      const rung = (a) => (order.includes(a.id) ? order.indexOf(a.id) : order.length);
+      const lockedM = members.filter((a) => !earnedAchievements[a.id]).sort((a, b) => rung(a) - rung(b));
       const sealed = achSealedInTheme(g.id);
-      const tiles = [...earnedM, ...lockedM].map(achTile).join("") +
+      const tiles = [...(onlyLeft ? [] : earnedM), ...lockedM].map(achTile).join("") +
         (sealed ? achSealedStubHTML(g.id, sealed) : "");
       // The same drawn mark the at-a-glance panel uses, in the theme's own hue rather than
       // its family's: here it is the one thing identifying the section, and a reader who
       // learned the mark upstairs can find its heading without reading the label.
       const mark = achThemeMarkHTML(g.id, "ach-group-mark");
-      // The folded receipt counts what the open grid actually shows, sealed slot included,
-      // so shutting a section never quietly drops a charm the player was just told about.
-      html += achSectionHTML(g.id, g.label, mark, tiles,
-        sealed ? achSealedReceipt(members.length, sealed) : members.length,
-        folded.includes(g.id), ` style="--group:${ACH_GROUP_COLORS[g.id]}"`);
+      const { got, tot } = achThemeTally(g.id), hue = ACH_GROUP_COLORS[g.id];
+      html += achSectionHTML(g.id, g.label, mark, tiles, achCountHTML(got, tot), folded.includes(g.id),
+        { style: `--group:${hue};--alb:${hue}`, cls: got === tot ? "is-done" : "" });
     });
+    html += ACH_RETURN;
     html += `</div>`;
   });
 
@@ -5601,7 +5688,7 @@ function renderAchievementsPage() {
     const sealedFolded = folded.includes(famFoldKey("sealed"));
     html += achFamilyDividerHTML(
       { id: "sealed", label: "The locked drawer", blurb: "who knows" },
-      sealedFolded, `${secretLocked.length}`);
+      sealedFolded, `<b>${secretLocked.length}</b> left`);
     html += `<div class="ach-fam-body${sealedFolded ? " ach-fam-body--folded" : ""}" id="achFamilyBody-sealed">`;
     // This group only ever holds LOCKED secrets (an earned one moves into its real theme),
     // so once the level-10 reveal has spelled out how to earn each of them, the word goes
@@ -5612,12 +5699,14 @@ function renderAchievementsPage() {
       : `Secret charms · ${secretLocked.length}`;
     // The id is an anchor rather than a hook for styling: the Mastery hints vault's door scrolls
     // the window here, since this section is far below the fold on a full charm collection.
+    // With no hints there is nothing to read, so the secrets are seals in a drawer (achDrawerHTML).
+    // Once the reward has written them out, each one has a line of its own and gets its tile back.
     html += achSectionHTML("secret", secretLabel,
       achThemeMarkHTML("secret", "ach-group-mark ach-group-mark--secret"),
-      // the unrevealed label already carries the count, so the folded receipt would double it
-      secretLocked.map(achTile).join(""), revealed ? secretLocked.length : null,
-      folded.includes("secret"), "", "ach-section--secret", "achSecretSection", "secret");
-    html += `</div>`;
+      // the unrevealed label already carries the count, so a second one would double it
+      revealed ? secretLocked.map(achTile).join("") : achDrawerHTML(), revealed ? `<b>${secretLocked.length}</b> left` : null,
+      folded.includes("secret"), { cls: "ach-section--secret", anchorId: "achSecretSection", name: "secret" });
+    html += ACH_RETURN + `</div>`;
   }
 
   $("achievementsBody").innerHTML = html;
@@ -5653,9 +5742,10 @@ function renderAchievementsPage() {
       twin.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;width:${width}px;min-height:0`;
       // Every charm gets its own twin and they are all read together: one twin refilled for each
       // charm laid the page out again every time, two seconds of a phone's life on a full notebook.
-      const twins = earnedAsc.map((_, i) => {
+      // The newest is always one of them: its label is the longer of the two, and can wrap alone.
+      const twins = [...new Set([latest, ...longestCharms(earnedAsc)])].map((a) => {
         const t = twin.cloneNode(false);
-        t.innerHTML = latestCharmHTML(i);
+        t.innerHTML = latestCharmHTML(earnedAsc.indexOf(a));
         return t;
       });
       latestCard.append(...twins);
@@ -5663,7 +5753,6 @@ function renderAchievementsPage() {
       twins.forEach((t) => t.remove());
       latestView.style.minHeight = `${tallest}px`;
     };
-    if (typeof ResizeObserver === "function") new ResizeObserver(holdLatestHeight).observe(latestView);
     // The meter's stars twinkle for ever and the page under them is twenty screens long, so they
     // stop while they are scrolled out of sight.
     const stars = $("achievementsBody").querySelector(".ach-stars");
@@ -5692,6 +5781,7 @@ function renderAchievementsPage() {
     previous.addEventListener("click", () => leaf(-1, previous, next));
     next.addEventListener("click", () => leaf(1, next, previous));
     showLatestCharm();
+    holdNow(latestView, holdLatestHeight);
   }
   // A press turns over what is on the page, not what is in storage: a browser that keeps nothing never
   // had the fold on file, so a section shut there could not be opened again, and one folded in another
@@ -5704,20 +5794,38 @@ function renderAchievementsPage() {
       setSectionFold(btn.dataset.achFold, foldNow(btn))));
   // The tab's own fold: the whole family away, or the whole family back. It does not touch the
   // themes' own folds, so a family opened again comes back exactly as the reader left it.
-  $("achievementsBody").querySelectorAll("[data-ach-fam-fold]").forEach((btn) =>
-    btn.addEventListener("click", () => {
-      popAchMark(btn.closest(".ach-fam-divider")?.querySelector(".ach-fam-mark"));
+  // A pointer can press the tab or the words beside it as well. The rule between them and the arrow
+  // does nothing, so a stray tap on the line while scrolling a phone never shuts a family.
+  $("achievementsBody").querySelectorAll("[data-ach-fam-fold]").forEach((btn) => {
+    const divider = btn.closest(".ach-fam-divider");
+    const turn = () => {
+      popAchMark(divider?.querySelector(".ach-fam-mark"));
       setFamilyFold(btn.dataset.achFamFold, foldNow(btn));
-    }));
+    };
+    btn.addEventListener("click", turn);
+    divider?.querySelectorAll(".ach-fam-tab, .ach-fam-blurb").forEach((el) => el.addEventListener("click", turn));
+  });
   // A sealed stub is a door to the drawer, and a door onto a folded section opens onto
-  // nothing — so it unfolds the drawer on the way, exactly as the theme jumps do.
+  // nothing — so it unfolds the drawer on the way, exactly as the theme jumps do. It lands on
+  // its own theme's row of seals, or on the heading once the secrets are written out as tiles.
   $("achievementsBody").querySelectorAll("[data-ach-sealed]").forEach((btn) =>
     btn.addEventListener("click", (e) => {
-      const section = document.getElementById("achSecretSection");
+      const section = document.getElementById(`achSeals-${btn.dataset.achSealed}`) || document.getElementById("achSecretSection");
       revealTheme("secret");
       scrollToCharms(section);
       carryFocusTo(e, section);
     }));
+  // The way back up from the foot of a family to the panel the jumps start from.
+  $("achievementsBody").querySelectorAll("[data-ach-return]").forEach((btn) =>
+    btn.addEventListener("click", (e) => {
+      const panel = document.getElementById("achThemes");
+      scrollToCharms(panel);
+      carryFocusTo(e, panel);
+    }));
+  $("achievementsBody").querySelector("#achOnlyLeft")?.addEventListener("click", (e) => {
+    setAchOnlyLeft(e.currentTarget.getAttribute("aria-pressed") !== "true");
+    redrawKeepingFocus($("achievementsBody"), e.currentTarget, ["#achOnlyLeft"], renderAchievementsPage);
+  });
   // The section headings wear the same drawn mark as the at-a-glance rows above them, and
   // it's just as fun to click: the heading itself already has a real job (folding sits on
   // its own chevron), so the mark here does nothing but spin.
@@ -5725,10 +5833,14 @@ function renderAchievementsPage() {
     mark.addEventListener("click", () => popAchMark(mark)));
   $("achievementsBody").querySelectorAll("[data-ach-theme]").forEach((theme) =>
     theme.addEventListener("click", (e) => {
-      const section = document.getElementById(`achTheme-${theme.dataset.achTheme}`);
+      // A finished theme is only a heading while the page shows what is left, and a jump that landed
+      // on one with nothing beneath it would read as a broken link. So the switch goes off for it.
+      const id = theme.dataset.achTheme;
+      if (onlyLeft && !document.getElementById(`achGrid-${id}`)) { setAchOnlyLeft(false); renderAchievementsPage(); }
+      const section = document.getElementById(`achTheme-${id}`);
       // A little fun on the tap itself: the icon bounces and spins, restarted cleanly if the
       // player clicks again before the last spin finished.
-      popAchMark(theme.querySelector(".ach-theme-mark"));
+      popAchMark((theme.isConnected === false ? $("achievementsBody").querySelector(`[data-ach-theme="${id}"]`) : theme).querySelector(".ach-theme-mark"));
       // Jumping to a theme you folded shut should open it, and open the family tab it sits
       // under — otherwise the jump lands on a heading with nothing beneath it, or on nothing
       // at all, and either reads as a broken link.
@@ -5743,10 +5855,14 @@ function renderAchievementsPage() {
     const rec = loadGoal();
     const id = pickGoal(rec && rec.id);
     if (id) saveGoal(id); else clearGoal();
-    redrawKeepingFocus($("achievementsBody"), repin, ["[data-goal-repin]"], renderAchievementsPage);
+    // The last goal has no "pin me something else" to hand the keyboard back to, only its play button, and
+    // the card after it has no buttons at all.
+    redrawKeepingFocus($("achievementsBody"), repin, ["[data-goal-repin]", "[data-goal-play]", ".ach-plate"], renderAchievementsPage);
   });
   const play = $("achievementsBody").querySelector("[data-goal-play]");
   if (play) play.addEventListener("click", () => { playGoal(); });
+  const plate = $("achievementsBody").querySelector("[data-goal-hold]");
+  if (plate) holdNow(plate, holdGoalHeight(plate));
   wireAchievementCharmPokes($("achievementsBody"));
 }
 
@@ -5779,11 +5895,22 @@ function goalPool() {
   return ACHIEVEMENTS.filter((a) => a.sitting && !a.secret && !earnedAchievements[a.id]);
 }
 
+// Has it a door that opens today? A charm with no door at all still counts: those are found, not played.
+// "Go and get this one" over "not open to you yet" was one goal in six on an empty notebook, so a shut
+// one is only drawn when nothing else is left. One that shuts after it was pinned keeps its place.
+const goalOpen = (a, doors) => !a.earn || goalEntries(a.earn, doors).length > 0;
+
+const FIRST_GOAL = "first-game-finished";
 function pickGoal(exceptId) {
   let pool = goalPool();
+  // A notebook with no finished game starts at the first page, whatever else is in it: opening Settings earns
+  // a charm. Only as the first pin: "pin me something else" still draws.
+  if (!exceptId && pool.some((a) => a.id === FIRST_GOAL)) return FIRST_GOAL;
   // Never re-pin what we're replacing, unless it's genuinely the last one left.
   if (exceptId && pool.length > 1) pool = pool.filter((a) => a.id !== exceptId);
   if (!pool.length) return null;
+  const doors = buildRandomPool(), open = pool.filter((a) => goalOpen(a, doors));
+  if (open.length) pool = open;
   const byCat = {};
   for (const a of pool) {
     const k = a.earn ? a.earn.cat : "";   // "" = the no-destination charms, their own bucket
@@ -5826,9 +5953,9 @@ const CUSTOM_GOAL_LEVERS = {
    refuses to spend a token or a ticket, and inheriting both beats re-deriving them here and
    getting one of them subtly wrong. An empty result means the destination genuinely isn't
    open yet, and the card says so instead of offering a door that isn't there. */
-function goalEntries(earn) {
+function goalEntries(earn, pool) {
   if (!earn || !earn.cat) return [];
-  const open = goalDoors(earn);
+  const open = goalDoors(earn, pool);
   if (!earn.beat) return open;
   // A best to beat, with room above it. With none on any board yet, every difficulty is a first
   // step toward one, so the whole shelf stays open rather than saying there is nowhere to go.
@@ -5839,8 +5966,8 @@ function goalEntries(earn) {
   const beatable = room.filter((e) => best(e) > 0);
   return beatable.length ? beatable : room.length ? room : open;
 }
-function goalDoors(earn) {
-  return buildRandomPool().filter((e) => {
+function goalDoors(earn, pool = buildRandomPool()) {   // a caller asking about many goals builds it once
+  return pool.filter((e) => {
     if (e.cat !== earn.cat) return false;
     // The difficulty category tokenises per mode, so a `diff` is matched against the entry
     // itself. Every other category rolls its difficulty at dispatch, so it rides along there.
@@ -5875,17 +6002,38 @@ function customPresetById(id) {
   return s.saved.find((cp) => cp.id === id) || { mode: {} };
 }
 
-// Button text: "play Ultra", "play a challenge", "play Album Focus on Lyricist".
+/* The one door the goal's button opens, worked out in one place so the button can print it. It used to
+   say "play a difficulty" and deal one of six at random, so a player on Normal got Ultra one time in
+   six. Where any difficulty will do it is the one the player is on, or the nearest to it that this
+   charm can be won on. A charm one bonus game awards names the game. Everything else keeps its shelf's
+   name and rolls the rest when it is pressed, which is what the name promises.
+   `shelf` on a charm is a door the randomiser doesn't deal: the other side of Spot the Slip and the
+   endless runs are both behind something on the bonus shelf, so the button opens the shelf at them.
+   Null means there is nowhere to go. */
+function goalDoor(a, pool) {
+  if (a.shelf) return { label: "open the bonus shelf", shelf: a.shelf };
+  const { earn } = a, entries = goalEntries(earn, pool);
+  if (!entries.length) return null;
+  if (earn.cat === "difficulty") {
+    const own = MODE_ORDER.indexOf(loadMode().id);
+    const off = (e) => Math.abs(MODE_ORDER.indexOf(e.mode) - own);
+    const entry = entries.reduce((best, e) => (off(e) < off(best) ? e : best));
+    return { label: "play " + MODES[entry.mode].label, entry };
+  }
+  return { label: "play " + goalDestLabel(earn), entries };
+}
+// What that button calls it: "a challenge", "Word Cloud", "Album Focus in Lyricist".
 function goalDestLabel(earn) {
   // A lever-gated Custom goal names the levers it needs, not the shelf they live on.
   if (earn.cat === "custom" && earn.lever && CUSTOM_GOAL_LEVERS[earn.lever]) {
     return CUSTOM_GOAL_LEVERS[earn.lever].label;
   }
+  const game = earn.cat === "bonus" && earn.game && BONUS_GAMES.find((g) => g.id === earn.game);
+  if (game) return game.name;
   const cat = RANDOM_CATEGORIES.find((c) => c.id === earn.cat);
   const base = cat ? cat.label : earn.cat;
-  const diff = earn.diff && MODES[earn.diff] ? MODES[earn.diff].label : "";
-  if (earn.cat === "difficulty") return diff || base;
-  return diff ? base + " on " + diff : base;
+  if (!earn.diff || !MODES[earn.diff]) return base;
+  return `${base} ${earn.diff === "lyricist" ? "in" : "on"} ${MODES[earn.diff].label}`;
 }
 
 /* Set as a printer's plate: one band carrying the charm's OWN theme colour, with the glyph
@@ -5893,60 +6041,107 @@ function goalDestLabel(earn) {
    says which shelf the goal lives on before a word of it is read, and it changes on every
    re-draw — so it comes from ACH_GROUP_COLORS via the same achColor() the rest of the page
    uses, never from the era accent. --plate is the only hook the CSS needs. */
-function goalCardHTML() {
-  const a = currentGoal();
-  if (!a) {
-    return `<div class="ach-plate ach-plate--empty">
-      <div class="ach-plate-kicker">your goal</div>
-      <div class="ach-plate-name ach-plate-name--long">Nothing left to pin</div>
-      <div class="ach-plate-desc">Every charm a single sitting could close is already yours.${ACHIEVEMENTS.every((x) => earnedAchievements[x.id]) ? "" : " What's left is the long hauls, the streaks that want a calendar, and the secrets."}</div>
-    </div>`;
-  }
-  const done = !!earnedAchievements[a.id];
-  const entries = done ? [] : goalEntries(a.earn);
-  const foot = done
-    ? `<span class="ach-plate-earned">earned ${escapeHtml(recordDateLabel(earnedAchievements[a.id]))}</span>` +
-      `<button type="button" class="ach-plate-swap" data-goal-repin="1">pin the next one</button>`
-    : (entries.length
-        ? `<button type="button" class="ach-plate-go" data-goal-play="1"><span class="cta-run">play ${escapeHtml(goalDestLabel(a.earn))}${CTA_ARROW}</span></button>`
-        // Two different truths, and they must not be collapsed. A charm WITH an `earn` whose
-        // pool came back empty has a destination that is not open: no dark side unlocked yet,
-        // say, or no preset of your own that a lever-gated Custom charm could be earned on.
-        // A charm with no `earn` has no destination at all — the desk and drawer actions aren't
-        // runs. Neither may pretend to be the other. The Daily is a third: it is out of the pool
-        // only once today's is written, so its door was open and opens again tomorrow.
-        : `<span class="ach-plate-note">${escapeHtml(!a.earn ? "you'll have to go and find this one"
-          : a.earn.cat === "daily" ? "today's Daily is done. back tomorrow" : "not open to you yet")}</span>`) +
-      `<button type="button" class="ach-plate-swap" data-goal-repin="1">pin me something else</button>`;
-
-  const group = ACH_GROUPS.find((g) => g.id === achGroupOf(a.id));
+const goalPlateName = (name) =>
   // The plate is a fixed-height band until a long name wraps it. Names run from "Three Times"
   // to "Everything & Nothing All At Once", so the display size steps down rather than letting
   // the band grow a whole line for the long half of the roster.
-  const long = a.name.length > 20 ? " ach-plate-name--long" : "";
-  const stamp = done
-    ? `<span class="ach-plate-stamp" aria-hidden="true"><b>earned</b>` +
-      `<i>${escapeHtml(recordDateLabel(earnedAchievements[a.id]))}</i></span>`
-    : "";
-
-  return `<div class="ach-plate${done ? " done" : ""}" style="--plate:${achColor(a)}">
-    <span class="ach-plate-ghost" aria-hidden="true">${charmMarkup(a.icon, achColor(a), a.id)}</span>
-    ${stamp}
-    <div class="ach-plate-kicker"><span>${group ? `<b>${escapeHtml(group.label)}</b> · ` : ""}${done ? "and it's yours" : "go and get this one"}</span></div>
-    <div class="ach-plate-name${long}">${escapeHtml(a.name)}</div>
+  `<div class="ach-plate-name${name.length > 20 ? " ach-plate-name--long" : ""}">${escapeHtml(name)}</div>`;
+// The words and the buttons of a goal still to be won. holdGoalHeight sets every goal's to find the
+// tallest, so this is all that decides the plate's height.
+function goalPlateHTML(a, last, pool) {
+  const group = ACH_GROUPS.find((g) => g.id === achGroupOf(a.id));
+  const door = goalDoor(a, pool);
+  return `<div class="ach-plate-kicker"><span>${group ? `<b>${escapeHtml(group.label)}</b> · ` : ""}${last ? "the last one left to pin" : "go and get this one"}</span></div>
+    ${goalPlateName(a.name)}
     <div class="ach-plate-desc">${escapeHtml(a.desc)}</div>
-    <div class="ach-plate-foot">${foot}</div>
+    <div class="ach-plate-foot">${door
+      // The arrow keeps the last word for company: on a narrow phone it dropped to a line of its own.
+      ? `<button type="button" class="ach-plate-go" data-goal-play="1"><span class="cta-run">${escapeHtml(door.label).replace(/\S+$/, (w) => `<span class="ach-plate-last">${w}${CTA_ARROW}</span>`)}</span></button>`
+      // Two different truths, and they must not be collapsed. A charm WITH an `earn` whose
+      // pool came back empty has a destination that is not open: no dark side unlocked yet,
+      // say, or no preset of your own that a lever-gated Custom charm could be earned on.
+      // A charm with no `earn` has no destination at all — the desk and drawer actions aren't
+      // runs. Neither may pretend to be the other. The Daily is a third: it is out of the pool
+      // only once today's is written, so its door was open and opens again tomorrow.
+      : `<span class="ach-plate-note">${escapeHtml(!a.earn ? "you'll have to go and find this one"
+        : a.earn.cat === "daily" ? "today's Daily is done. back tomorrow" : "not open to you yet")}</span>`}${
+      // The last one left has nothing to be swapped for, and the button only dealt it again.
+      last ? "" : `<button type="button" class="ach-plate-swap" data-goal-repin="1">pin me something else</button>`}</div>`;
+}
+function goalCardHTML() {
+  const whole = ACHIEVEMENTS.every((x) => earnedAchievements[x.id]);
+  const a = whole ? null : currentGoal();
+  if (!a && !whole) {
+    return `<div class="ach-plate ach-plate--empty" tabindex="-1">
+      <div class="ach-plate-kicker">your goal</div>
+      <div class="ach-plate-name ach-plate-name--long">Nothing left to pin</div>
+      <div class="ach-plate-desc">Every charm a single sitting could close is already yours. What's left is the long hauls, the streaks that want a calendar, and the secrets.</div>
+    </div>`;
+  }
+  const plate = (cls, charm, stamp, inside, hold = "") => `<div class="ach-plate${cls}" style="--plate:${achColor(charm)}"${hold}>
+    <span class="ach-plate-ghost" aria-hidden="true">${charmMarkup(charm.icon, achColor(charm), charm.id)}</span>
+    ${stamp}${inside}
   </div>`;
+  const stamp = (word, when) => `<span class="ach-plate-stamp" aria-hidden="true"><b>${word}</b><i>${escapeHtml(when)}</i></span>`;
+  if (whole) {
+    // The whole collection: the plate an earned goal gets, once, for the lot.
+    const dates = ACHIEVEMENTS.map((x) => earnedAchievements[x.id]).sort();
+    const first = recordDateLabel(dates[0]), last = recordDateLabel(dates.at(-1));
+    // Two dates with no years read backwards once they are a year apart, and one charm wants all twelve months.
+    const [y1, y2] = [dates[0], dates.at(-1)].map((d) => storedDayKey(d).slice(0, 4));
+    const day = (s) => `<span class="ach-plate-day">${escapeHtml(s)}</span>`;
+    const when = y1 === y2 ? `the first on ${day(first)} and the last on ${day(last)}` : `from ${day(`${first}, ${y1}`)} to ${day(`${last}, ${y2}`)}`;
+    return plate(" done ach-plate--all", ACH_BY_ID["earn-every-other-achievement"], stamp(`all ${ACHIEVEMENTS.length}`, last),
+      `<div class="ach-plate-kicker"><span><b>The whole collection</b> · and it's yours</span></div>${goalPlateName("Not one left to find")}
+    <div class="ach-plate-desc">${ACHIEVEMENTS.length} charms, ${when}.</div>`);
+  }
+  if (earnedAchievements[a.id]) {
+    const when = recordDateLabel(earnedAchievements[a.id]);
+    const group = ACH_GROUPS.find((g) => g.id === achGroupOf(a.id));
+    // The stamp says the date, and it is hidden from a screen reader, so the line under it says it there.
+    return plate(" done", a, stamp("earned", when),
+      `<div class="ach-plate-kicker"><span>${group ? `<b>${escapeHtml(group.label)}</b> · ` : ""}and it's yours</span></div>
+    ${goalPlateName(a.name)}
+    <div class="ach-plate-desc">${escapeHtml(a.desc)}</div>
+    <div class="ach-plate-foot"><span class="sr-only">earned ${escapeHtml(when)}</span>` +
+      `<button type="button" class="ach-plate-swap" data-goal-repin="1">pin the next one</button></div>`);
+  }
+  return plate("", a, "", goalPlateHTML(a, goalPool().length === 1), ` data-goal-hold="1" tabindex="-1"`);
+}
+
+/* "Pin me something else" is pressed over and over from one spot, and the plate is as tall as its
+   goal's words: the button moved with every draw, so the next press could land on the play button or
+   the Songbook under it. The plate is held at the height of the tallest goal it could deal, at its own
+   width, and its foot stands on the bottom of it. */
+function holdGoalHeight(plate) {
+  let at = 0;
+  return () => {
+    const width = plate.offsetWidth;
+    if (!width || width === at) return;
+    at = width;
+    const pool = goalPool(), doors = buildRandomPool();
+    const twins = pool.map((a) => {
+      const t = plate.cloneNode(false);
+      t.setAttribute("aria-hidden", "true");
+      t.style.cssText = `position:absolute;visibility:hidden;pointer-events:none;left:0;top:0;margin:0;width:${width}px;min-height:0`;
+      t.innerHTML = goalPlateHTML(a, pool.length === 1, doors);
+      return t;
+    });
+    plate.after(...twins);
+    const tallest = Math.max(0, ...twins.map((t) => t.offsetHeight));
+    twins.forEach((t) => t.remove());
+    plate.style.minHeight = `${tallest}px`;
+  };
 }
 
 // Send the player at the pinned goal. Same dispatcher the randomiser uses, so a goal can
 // never open a door the randomiser wouldn't.
 async function playGoal() {
   const a = currentGoal();
-  if (!a) return;
-  const entries = goalEntries(a.earn);
-  if (!entries.length) return;
-  const e = entries[Math.floor(Math.random() * entries.length)];
+  const door = a && goalDoor(a);
+  if (!door) return;
+  if (door.shelf) { openShelfAt(door.shelf); return; }
+  const e = door.entry || door.entries[Math.floor(Math.random() * door.entries.length)];
   // A named difficulty on a category that rolls one at dispatch (album, guest, infinite) rides
   // along on the entry. The rest of the deal (Infinite's difficulty, Track by Track's album) is
   // resolved the way the randomiser resolves it: dispatchRandom has no roll of its own for those.
@@ -5954,6 +6149,14 @@ async function playGoal() {
   if (a.earn.longest) entry.album = longestTrackAlbum();   // the one record that charm is won on
   resolveRandomDifficulty(entry);
   await dispatchRandom(entry);
+}
+
+// The bonus shelf, with the zine a goal needs lying open on it: Spot the Slip turned to its other
+// side, or one with an Endless sticker (the one already picked, if it has one).
+function openShelfAt(place) {
+  if (place === CORRECT_THE_SLIP.id) { bonusPick = "spot-the-slip"; slipCorrectSide = true; }
+  else if (!bonusHasEndless(bonusPickedSide())) { bonusPick = BONUS_GAMES.find((g) => g.ready && bonusHasEndless(g)).id; slipCorrectSide = false; }
+  openBonus("achievements");
 }
 
 // The pinned catalogue-completion quest card on the Charm Collection page.
@@ -5984,7 +6187,7 @@ function questCardHTML() {
       </div>
     </div>
     <div class="ach-quest-aside">
-      <span class="ach-quest-charm${earned ? " earned" : ""}">${charmMarkup(a.icon, achColor(a), a.id)}</span>
+      <span class="ach-quest-charm ach--struck${earned ? " earned" : " locked"}">${charmMarkup(a.icon, achColor(a), a.id)}</span>
       <span class="ach-quest-state">${earned ? "earned" : "locked"}</span>
     </div>
   </button>`;
@@ -8856,7 +9059,8 @@ function openAchievements(from, focus) {
   flipAwayToScreen("achievements");
   if (focus) {
     revealTheme(focus);                // a door that opens onto a folded section opens onto nothing
-    revealAfterFlip(() => document.getElementById(focus === "secret" ? "achSecretSection" : `achTheme-${focus}`), { pad: 18 });
+    const secret = focus === "secret";   // the first section under its tab, so the tab stays in view above it
+    revealAfterFlip(() => document.getElementById(secret ? "achSecretSection" : `achTheme-${focus}`), { pad: secret ? 66 : 18 });
   }
 }
 let masteryBackTarget = "start";       // where the Mastery page's ← back returns to
@@ -13244,9 +13448,9 @@ function foldBonusRunCharms(perfect, cleared) {
     return;
   }
   if (perfect) unlock("clean-sweep-bonus-game");
-  // One page shy, and only on the three games that keep a sweep clock — the shelf's own
-  // Crestfallen On The Landing, and it stings most exactly where a ceiling is reachable.
-  if (!perfect && cleared === BONUS_ROUNDS - 1 && bonusSweeps(bonusGame)) unlock("finish-bonus-run-one-page-short-of-sweep");
+  // One page shy, the shelf's own Crestfallen On The Landing. Any game, because the back cover
+  // stamps ten cleared pages "clean sweep" on any of them, not only the ones that keep a sweep clock.
+  if (!perfect && cleared === BONUS_ROUNDS - 1) unlock("finish-bonus-run-one-page-short-of-sweep");
   // Only Here has no fail state, so every card played banks at least a point: a run that
   // scores nothing is a run where all ten clocks ran out with nothing on the table.
   if (bonusGame.id === "only-here" && bonusScore === 0 && bonusLog.length === BONUS_ROUNDS)
@@ -36078,7 +36282,7 @@ function dangerItems() {
         : plural(takes, "take") },
     { key: "stats", name: "Stats & streaks", n: games || quits || (hasMetrics ? 1 : 0),
       cost: games ? plural(games, "game") : quits ? plural(quits, "unfinished run") : hasMetrics ? "lifetime totals" : plural(0, "game") },
-    { key: "ach", name: "Achievements", n: charms, cost: `${charms} / ${ACHIEVEMENTS.length} charms` },
+    { key: "ach", name: "Charms", n: charms, cost: `${charms} / ${ACHIEVEMENTS.length} charms` },
     { key: "tally", name: "Catalogue", n: songs || met, cost: `${songs} / ${hers.length} songs` },
     { key: "daily", name: "Daily challenge", n: dailyEntries,
       cost: dailyProgress
@@ -36381,7 +36585,7 @@ function renderSettingsBody() {
   panels.data =
     setSection("On your phone", offlineSettingsHTML()) +
     setSection("", pendingRestore ? restoreAskHTML() :
-      `<p class="set-note">Your stats, achievements, and records live in this browser’s storage. That’s safe day-to-day, but not fool-proof: clearing your browser data, switching devices, or some private-browsing modes can wipe it. If you’d hate to lose your progress, export a backup now and then.</p>` +
+      `<p class="set-note">Your stats, charms, and records live in this browser’s storage. That’s safe day-to-day, but not fool-proof: clearing your browser data, switching devices, or some private-browsing modes can wipe it. If you’d hate to lose your progress, export a backup now and then.</p>` +
       `<div class="set-actions"><button class="env-btn sealed" data-action="export">${ENVELOPE_SEALED}<span class="env-lab">Export backup</span></button>` +
       // Not over a live run, for the reason "Everything" is locked: the reload's pagehide folds
       // the run's pages into the notebook that was just restored.

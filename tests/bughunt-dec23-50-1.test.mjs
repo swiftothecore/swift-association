@@ -111,7 +111,7 @@ test("a charm section folded where the browser keeps nothing opens again", () =>
   const button = (dataset, id) => {
     const attrs = { "aria-expanded": "true" }, on = {};
     return { dataset, id, on, getAttribute: (k) => attrs[k], setAttribute: (k, v) => { attrs[k] = v; }, addEventListener: (t, fn) => { on[t] = fn; },
-      closest: () => ({ classList: { toggle() {} }, querySelector: () => null }), querySelector() { return this; }, classList: { toggle() {} } };
+      closest: () => ({ classList: { toggle() {} }, querySelector: () => null, querySelectorAll: () => [] }), querySelector() { return this; }, classList: { toggle() {} } };
   };
   const section = button({ achFold: "core" }), family = button({ achFamFold: "craft" });
   const env = {

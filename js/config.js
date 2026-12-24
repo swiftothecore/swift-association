@@ -136,7 +136,9 @@ export const PANEL_ROUTES = {
    stamped "coming soon" and cannot be opened, so no player can reach the felt. Nothing else
    about the mode is switched off: its code, its board and any stored deal are untouched, and
    __dev.lineup.play / __dev.lineup.deal still open the felt for testing. Flip it to true to
-   open the mode, and put its line back in README's Standout features. */
+   open the mode, and put its line back in README's Standout features. Two charms then need the
+   lineup named beside Ruthless as a run that doesn't count: finish-run-in-5-game-types and
+   finish-3-game-types-one-day. */
 export const LINEUP_OPEN = false;
 
 /* ---------- localStorage keys ---------- */
@@ -1489,14 +1491,14 @@ export const RANDOM_GOAL_WEIGHT = 3;
 // and a notebook that has never opened the workshop was being dealt "Unsaved mode". It keeps its
 // row, and buildRandomPool keeps its entries, because the goal card finds its doors in the same pool.
 export const RANDOM_CATEGORIES = [
-  { id: "difficulty", weight: 12, label: "a difficulty" },
+  { id: "difficulty", weight: 12, label: "a Classic run" },
   { id: "infinite",   weight: 8,  label: "Infinite" },
   { id: "album",      weight: 14, label: "Album Focus" },
   { id: "guest",      weight: 5,  label: "a guest" },
   { id: "challenge",  weight: 22, label: "a challenge" },
   { id: "dark",       weight: 14, label: "a dark side" },
   { id: "bonus",      weight: 12, label: "a bonus game" },
-  { id: "ruthless",   weight: 8,  label: "Ruthless Game" },
+  { id: "ruthless",   weight: 8,  label: "the Ruthless Game" },
   { id: "custom",     weight: 0,  label: "your own rules" },
   { id: "daily",      weight: 8,  label: "the daily" },
 ];
@@ -4783,59 +4785,59 @@ export const CHANGE_OF_HEART_RUN = 5;
    When two charms are the same feat at different depths (recall 10 / 50 / 100 / 1,000 lines),
    only the last one is struck. */
 export const ACHIEVEMENTS = [
-  { id: "first-game-finished",        name: "The Very First Page", desc: "Finish your first game",              secret: false, icon: "wand", sitting: true, earn: { cat: "difficulty" } },
-  { id: "perfect-13",       name: "All By Design",    desc: "Score a perfect 13/13",               secret: false, icon: "queen", sitting: true, earn: { cat: "difficulty" } },
-  { id: "finish-with-no-timeouts",         name: "Fearless",         desc: "Finish with no timeouts",             secret: false, icon: "dress", sitting: true, earn: { cat: "difficulty", clock: true } },
+  { id: "first-game-finished",        name: "The Very First Page", desc: "Finish your first game",              secret: false, icon: "wand", sitting: true, earn: { cat: "difficulty", diff: "relaxed" } },
+  { id: "perfect-13",       name: "All By Design",    desc: "Score a perfect 13/13 (Classic or Daily)",               secret: false, icon: "queen", sitting: true, earn: { cat: "difficulty" } },
+  { id: "finish-with-no-timeouts",         name: "Fearless",         desc: "Finish a timed game with no timeouts (Classic or Daily)",             secret: false, icon: "dress", sitting: true, earn: { cat: "difficulty", clock: true } },
   { id: "answer-under-2s",        name: "Don't Wait",       desc: "Answer correctly in under 2s",        secret: false, icon: "speech", sitting: true, earn: { cat: "difficulty", clock: true } },
   { id: "play-5-games",      name: "Watched It Begin Again", desc: "Finish 5 Classic games",              secret: false, icon: "tally" },
   { id: "answer-under-1s-left",      name: "The Great Escape", desc: "Answer correctly with under 1s left", secret: true,  icon: "car" },
   { id: "streak-5",        name: "I Polish Up Nice", desc: "Hit a 5-in-a-row streak",             secret: false, icon: "strand", sitting: true, earn: { cat: "difficulty" } },
-  { id: "finish-on-5-streak-after-miss", name: "Climbed Right Back Up", desc: "Come back to finish on a 5+ streak",  secret: true,  icon: "scribbleline" },
+  { id: "finish-on-5-streak-after-miss", name: "Climbed Right Back Up", desc: "Come back to finish on a 5+ streak (Classic or Daily)",  secret: true,  icon: "scribbleline" },
   { id: "first-daily-finished", name: "Today Was A Fairytale", desc: "Finish your first Daily Challenge", secret: false, icon: "coach", sitting: true, earn: { cat: "daily" } },
-  { id: "finish-lyricist-game",     name: "I Remember It All", desc: "Finish a full Lyricist game",          secret: false, icon: "scarf", sitting: true, earn: { cat: "difficulty", diff: "lyricist" } },
-  { id: "score-12", name: "Crestfallen On The Landing", desc: "Finish one shy (12/13)",            secret: true,  icon: "flute" },
-  { id: "score-zero",        name: "I'm The Problem",  desc: "Score 0/13",                          secret: true,  icon: "votepin" },
+  { id: "finish-lyricist-game",     name: "I Remember It All", desc: "Finish a full Lyricist game (Classic)",          secret: false, icon: "scarf", sitting: true, earn: { cat: "difficulty", diff: "lyricist" } },
+  { id: "score-12", name: "Crestfallen On The Landing", desc: "Finish one shy: 12/13 (Classic or Daily)",            secret: true,  icon: "flute" },
+  { id: "score-zero",        name: "I'm The Problem",  desc: "Score 0/13 (Classic or Daily)",                          secret: true,  icon: "votepin" },
   { id: "play-all-three-game-types",   name: "Hits Different",   desc: "Finish a Classic run, an Infinite run, and a Daily", secret: false, icon: "shapes", sitting: true },
   { id: "play-15-games",          name: "When You're Fifteen", desc: "Finish 15 Classic games",             tier: 2, secret: false, icon: "locker" },
   { id: "recall-5-lyric-lines-one-game", name: "You Knew The Line", desc: "Recall 5 lyric lines in one game",  secret: false, icon: "note", sitting: true, earn: { cat: "difficulty", diff: "lyricist" } },
-  { id: "survive-20-rounds-infinite", name: "In The Clear Yet?", desc: "Survive 20+ rounds in Infinite",      secret: false, icon: "pines", sitting: true, earn: { cat: "infinite" } },
-  { id: "reach-round-22-infinite",       name: "Feelin' Twenty-Two", desc: "Reach exactly round 22 in Infinite",  secret: false, icon: "balloons", sitting: true, earn: { cat: "infinite" } },
-  { id: "reach-round-89-infinite", name: "1989",         desc: "Reach round 89 in Infinite",          tier: 2, secret: false, icon: "skyline", sitting: true, earn: { cat: "infinite" } },
+  { id: "survive-20-rounds-infinite", name: "In The Clear Yet?", desc: "Survive 20+ pages in Infinite",      secret: false, icon: "pines", sitting: true, earn: { cat: "infinite" } },
+  { id: "reach-round-22-infinite",       name: "Feelin' Twenty-Two", desc: "End an Infinite run on exactly page 22",  secret: false, icon: "balloons", sitting: true, earn: { cat: "infinite" } },
+  { id: "reach-round-89-infinite", name: "1989",         desc: "Reach page 89 in Infinite",          tier: 2, secret: false, icon: "skyline", sitting: true, earn: { cat: "infinite" } },
   { id: "streak-10",       name: "The Lights Go Wild", desc: "Hit a 10-in-a-row streak",            tier: 2, secret: false, icon: "sparkler", sitting: true, earn: { cat: "difficulty" } },
-  { id: "win-ultra-10-correct",        name: "We Survived",      desc: "Win an Ultra game (10+ correct)",     tier: 2, secret: false, icon: "poppy", sitting: true, earn: { cat: "difficulty", diff: "ultra" } },
-  { id: "perfect-13-hard",        name: "Mountains We Moved", desc: "Perfect 13/13 on Hard or Ultra",      tier: 2, secret: false, icon: "coronet", sitting: true, earn: { cat: "difficulty", diff: "hard" } },
+  { id: "win-ultra-10-correct",        name: "We Survived",      desc: "Score 10 or more on Ultra (Classic)",     tier: 2, secret: false, icon: "poppy", sitting: true, earn: { cat: "difficulty", diff: "ultra" } },
+  { id: "perfect-13-hard",        name: "Mountains We Moved", desc: "Perfect 13/13 on Hard or Ultra (Classic)",      tier: 2, secret: false, icon: "coronet", sitting: true, earn: { cat: "difficulty", diff: "hard" } },
   // The two hardest single runs the game can ask for, and the top of their own ladders: Mountains We
   // Moved takes either of the top two difficulties, I Remember It All only asks you to FINISH a
   // Lyricist game. These stay unearned long after the rest of the collection is closed.
-  { id: "perfect-13-ultra",      name: "Who’s Afraid Of Little Old Me?", desc: "Perfect 13/13 on Ultra", tier: 3, secret: false, icon: "cage", sitting: true, earn: { cat: "difficulty", diff: "ultra" } },
-  { id: "perfect-13-lyricist",         name: "Alive In My Head", desc: "Perfect 13/13 in Lyricist",           tier: 3, secret: false, icon: "cameo", sitting: true, earn: { cat: "difficulty", diff: "lyricist" } },
-  { id: "round-1-under-2s",     name: "Let The Games Begin", desc: "Nail round 1 in under 2s",            secret: false, icon: "rocket", sitting: true, earn: { cat: "difficulty", clock: true } },
+  { id: "perfect-13-ultra",      name: "Who's Afraid Of Little Old Me?", desc: "Perfect 13/13 on Ultra (Classic)", tier: 3, secret: false, icon: "cage", sitting: true, earn: { cat: "difficulty", diff: "ultra" } },
+  { id: "perfect-13-lyricist",         name: "Alive In My Head", desc: "Perfect 13/13 in Lyricist (Classic)",           tier: 3, secret: false, icon: "cameo", sitting: true, earn: { cat: "difficulty", diff: "lyricist" } },
+  { id: "round-1-under-2s",     name: "Let The Games Begin", desc: "Nail page 1 in under 2s",            secret: false, icon: "rocket", sitting: true, earn: { cat: "difficulty", clock: true } },
   { id: "answer-under-half-second-left", name: "It Just Felt So Good", desc: "Answer right with under 0.5s left", secret: true, icon: "match" },
   // The top of the buzzer ladder, and struck for it: under 1s, under 0.5s, and then a reading
   // that rounds to nothing. The window is real but tiny — the clock's own interval only checks
   // for expiry every 100ms, so a page whose time has genuinely run out stays answerable until
   // that check lands. Landing inside it is mostly nerve and a little luck, which is the charm.
   { id: "answer-with-a-hundredth-of-a-second-left", name: "Nick Of Time", desc: "Answer right with 0.01s left", tier: 3, secret: true, icon: "lastfuse" },
-  { id: "streak-3-same-album",       name: "Time To Branch Out?", desc: "3 correct in a row from one album", secret: true, icon: "branch" },
+  { id: "streak-3-same-album",       name: "Time To Branch Out?", desc: "Get 3 right in a row from one album (Classic or Daily)", secret: true, icon: "branch" },
   // Pinned to Easy because its common words sit on nearly every album, so most pages can be matched.
   // On Ultra's pool a run of three hardly ever exists to be found.
   { id: "answer-page-era-colour-3-in-a-row", name: "In Screaming Color", desc: "Three pages in a row, answer from an album that matches the page's colour", secret: false, icon: "chameleon", sitting: true, earn: { cat: "difficulty", diff: "easy" } },
-  { id: "score-nearly-every-studio-album-one-game",        name: "The Eras Tour",    desc: "Score from nearly every studio album in one game", tier: 2, secret: false, icon: "ticket", sitting: true, earn: { cat: "difficulty" } },
+  { id: "score-nearly-every-studio-album-one-game",        name: "The Eras Tour",    desc: "Score from 11 of the 12 studio albums in one game (Classic or Daily)", tier: 2, secret: false, icon: "ticket", sitting: true, earn: { cat: "difficulty" } },
   { id: "perfect-daily",         name: "Golden Like Daylight", desc: "Score a perfect Daily",               tier: 2, secret: false, icon: "sunrise", sitting: true, earn: { cat: "daily" } },
   { id: "daily-streak-7",      name: "Next Chapter",     desc: "Keep a 7-day Daily streak",           tier: 2, secret: false, icon: "openbook" },
   { id: "daily-streak-30",         name: "Ever And Evermore", desc: "Reach a 30-day Daily streak",         tier: 3, secret: false, icon: "oak" },
-  { id: "earn-13-achievements",            name: "Coming Back Around", desc: "Earn 13 achievements",                tier: 2, secret: false, icon: "cat" },
-  { id: "play-between-midnight-and-1am",        name: "Midnights Become My Afternoons", desc: "Play between 12 and 1am",             secret: true,  icon: "clock" },
-  { id: "recover-after-miss-3-times-one-game",     name: "I Keep Cruisin'",  desc: "Bounce back from a miss 3× in one game", secret: false, icon: "bounce", sitting: true, earn: { cat: "difficulty" } },
-  { id: "finish-without-timer-red-zone",            name: "I Kept Calm",      desc: "Finish a game without the timer hitting the red",  secret: false, icon: "dove", sitting: true, earn: { cat: "difficulty", clock: true } },
-  { id: "average-under-3s-per-answer",    name: "Perfect Storm",    desc: "Average under 3s per answer in a game", secret: false, icon: "storm", sitting: true, earn: { cat: "difficulty", clock: true } },
+  { id: "earn-13-achievements",            name: "Coming Back Around", desc: "Earn 13 charms",                tier: 2, secret: false, icon: "cat" },
+  { id: "play-between-midnight-and-1am",        name: "Midnights Become My Afternoons", desc: "Finish a run between midnight and 1am",             secret: true,  icon: "clock" },
+  { id: "recover-after-miss-3-times-one-game",     name: "I Keep Cruisin'",  desc: "Bounce back from a miss 3 times in one game", secret: false, icon: "bounce", sitting: true, earn: { cat: "difficulty" } },
+  { id: "finish-without-timer-red-zone",            name: "I Kept Calm",      desc: "Finish a timed game without the clock hitting the red (Classic or Daily)",  secret: false, icon: "dove", sitting: true, earn: { cat: "difficulty", clock: true } },
+  { id: "average-under-3s-per-answer",    name: "Perfect Storm",    desc: "Average under 3s per answer in a timed game (Classic or Daily)", secret: false, icon: "storm", sitting: true, earn: { cat: "difficulty", clock: true } },
   { id: "answer-cardigan-betty-august-one-game",     name: "The Triangle",     desc: "Answer cardigan, betty, and august in one game", secret: true, icon: "trihearts" },
-  { id: "streak-3-b-titles", name: "My Mind Is Alive", desc: "3 correct in a row (titles starting with B)", secret: true, icon: "bee" },
-  { id: "lose-3-lives-first-4-rounds",     name: "Summer's A Knife", desc: "Lose all 3 lives in the first 4 rounds", secret: true, icon: "lolly" },
-  { id: "finish-with-no-answers",   name: "I Can't See You",  desc: "Finish a game without answering once", secret: true, icon: "blindfold" },
-  { id: "miss-1000-rounds-lifetime",    name: "A Thousand Cuts",          desc: "1,000 lifetime missed rounds", tier: 2, secret: true, icon: "scissors" },
+  { id: "streak-3-b-titles", name: "My Mind Is Alive", desc: "Get 3 right in a row with titles starting with B", secret: true, icon: "bee" },
+  { id: "lose-3-lives-first-4-rounds",     name: "Summer's A Knife", desc: "Lose all 3 lives in the first 4 pages of an Infinite run", secret: true, icon: "lolly" },
+  { id: "finish-with-no-answers",   name: "I Can't See You",  desc: "Finish a game without answering once (Classic or Daily)", secret: true, icon: "blindfold" },
+  { id: "miss-1000-rounds-lifetime",    name: "A Thousand Cuts",          desc: "Miss 1,000 pages in total", tier: 2, secret: true, icon: "scissors" },
   { id: "reach-round-13-infinite-from-scratch",      name: "Where We Stood",   desc: "Get the first 13 pages of an Infinite run right, from scratch", secret: false, icon: "summit", sitting: true, earn: { cat: "infinite" } },
-  { id: "answer-if-this-was-a-movie",      name: "Spicy Drama",      desc: "Answer with \"If This Was A Movie\". Fearless or Speak Now? Fans still argue", secret: true, icon: "clapper" },
+  { id: "answer-if-this-was-a-movie",      name: "Spicy Drama",      desc: "Answer with “If This Was A Movie”. Fearless or Speak Now? Fans still argue", secret: true, icon: "clapper" },
   { id: "recall-lyric-line-word-perfect",    name: "Word For Word",    desc: "Recall a lyric line word-perfect",     secret: false, icon: "quote", sitting: true, earn: { cat: "difficulty", diff: "lyricist" } },
   { id: "open-settings-menu", name: "I Look In People's Windows", desc: "Open the settings menu",      secret: true,  icon: "window" },
   { id: "watch-autumn-leaves-fall", name: "Autumn Leaves Falling", desc: "Watch the autumn leaves fall on the page", secret: true, icon: "leaf" },
@@ -4851,9 +4853,9 @@ export const ACHIEVEMENTS = [
   { id: "tap-desk-mug-1000-times", name: "The Thousandth Cup", desc: "Tap the coffee on the desk 1,000 times", tier: 2, secret: true, icon: "cuprings" },
   { id: "play-easy-3-times-in-row",   name: "Safe & Sound",     desc: "Play Easy three times in a row",       secret: false, icon: "lantern", sitting: true, earn: { cat: "difficulty", diff: "easy" } },
   { id: "beat-personal-best-score",          name: "R-E-V-E-N-G-E",    desc: "Beat your own best score in Classic or Infinite, without hints", secret: false, icon: "megaphone", sitting: true, earn: { cat: "difficulty", beat: true } },
-  { id: "perfect-13-every-mode",       name: "Every Version Of Yourself", desc: "Score a perfect 13/13 on Easy, Normal, Hard, and Ultra", tier: 3, secret: false, icon: "mirrorball" },
-  { id: "streak-3-rare-words-no-ultra",         name: "Diamonds Are Forever", desc: "3 rare words right in a row (no Ultra)", secret: false, icon: "diamond", sitting: true, earn: { cat: "difficulty", rare: true } },
-  { id: "win-fuzzy-lyric-match",        name: "Wordsmith",        desc: "Win a round on a fuzzy lyric match",    secret: false, icon: "anvil", sitting: true, earn: { cat: "difficulty", diff: "lyricist" } },
+  { id: "perfect-13-every-mode",       name: "Every Version Of Yourself", desc: "Score a perfect 13/13 on Easy, Normal, Hard, and Ultra (Classic)", tier: 3, secret: false, icon: "mirrorball" },
+  { id: "streak-3-rare-words-no-ultra",         name: "Diamonds Are Forever", desc: "Get 3 rare words right in a row (not on Ultra)", secret: false, icon: "diamond", sitting: true, earn: { cat: "difficulty", rare: true } },
+  { id: "win-fuzzy-lyric-match",        name: "Wordsmith",        desc: "Get a page right with a lyric line you got slightly wrong",    secret: false, icon: "anvil", sitting: true, earn: { cat: "difficulty", diff: "lyricist" } },
   { id: "recall-10-lyric-lines-word-perfect",     name: "I've Got You Down", desc: "Recall 10 lyric lines word-perfect",   tier: 2, secret: false, icon: "pencil" },
   { id: "recall-50-lyric-lines-word-perfect",         name: "I Know You By Heart", desc: "Recall 50 lyric lines word-perfect", tier: 2, secret: false, icon: "locket" },
   { id: "recall-100-lyric-lines-word-perfect",    name: "You Don't Even Know Where I Start", desc: "Recall 100 lyric lines word-perfect", tier: 2, secret: false, icon: "spiral" },
@@ -4861,21 +4863,21 @@ export const ACHIEVEMENTS = [
   { id: "recall-whole-verse-word-perfect",     name: "Overachiever",     desc: "Recall a whole verse (four lines word-perfect)", tier: 2, secret: false, icon: "aplus", sitting: true, earn: { cat: "difficulty", diff: "lyricist" } },
   // The top of the verse ladder: Overachiever on every page of one thirteen-page game. Any mode
   // that deals the thirteen counts, so it is not filed under Lyricist's earn shelf.
-  { id: "recall-whole-verse-every-page",    name: "Memorized For So Long", desc: "Recall a whole verse on all 13 pages of one game", tier: 3, secret: false, icon: "versehead", sitting: true, earn: { cat: "difficulty" } },
-  { id: "answer-3-rounds-same-song",         name: "Someone Has A Favourite Song", desc: "Answer three rounds with lyrics from the same song", secret: true, icon: "repeat" },
-  { id: "make-10-fuzzy-matches-one-lyricist-game",      name: "Eyes Closed",      desc: "10 fuzzy lyric matches in one Lyricist game", secret: false, icon: "eyeclosed", sitting: true, earn: { cat: "difficulty", diff: "lyricist" } },
+  { id: "recall-whole-verse-every-page",    name: "Memorized For So Long", desc: "Recall a whole verse on all 13 pages of one game (Classic or Daily)", tier: 3, secret: false, icon: "versehead", sitting: true, earn: { cat: "difficulty" } },
+  { id: "answer-3-rounds-same-song",         name: "Someone Has A Favourite Song", desc: "Sing lines from the same song on three pages of one game", secret: true, icon: "repeat" },
+  { id: "make-10-fuzzy-matches-one-lyricist-game",      name: "Eyes Closed",      desc: "Get 10 pages right in one Lyricist game with near-miss lines", secret: false, icon: "eyeclosed", sitting: true, earn: { cat: "difficulty", diff: "lyricist" } },
   { id: "answer-paris-for-somewhere",            name: "We Were Somewhere Else", desc: "Answer “Paris” when the word is “somewhere”", secret: true, icon: "tower" },
   { id: "answer-every-catalogue-song",   name: "I Knew Everything", desc: "Answer every song in the catalogue at least once", tier: 3, secret: false, icon: "checklist" },
   { id: "answer-nemesis-word",             name: "The Cycle Ends",   desc: "Answer your nemesis word after it has beaten you five times", tier: 2, secret: true, icon: "banjo" },
   { id: "answer-rain-on-monday",   name: "It's Raining And It's Monday", desc: "Answer “rain” correctly on a Monday", secret: true, icon: "umbrella" },
   { id: "perfect-13-no-hints-used",                name: "Finally Clean",    desc: "Perfect a run in a mode that offers hints, without opening one",  secret: false, icon: "drop", sitting: true, earn: { cat: "difficulty", diff: "relaxed" } },
-  { id: "win-every-difficulty", name: "Everything & Nothing All At Once", desc: "Win a game on Easy, Normal, Hard, and Ultra", tier: 2, secret: false, icon: "yinyang" },
-  { id: "finish-no-timeouts-2-games-in-row",      name: "Fearless (Taylor's Version)", desc: "Two games in a row with no timeouts", tier: 2, secret: false, icon: "vinyl", sitting: true, earn: { cat: "difficulty", clock: true } },
-  { id: "play-every-required-mode",         name: "Explorer",         desc: "Play Relaxed through Ultra in Classic and in both Infinite variants, plus Custom", tier: 2, secret: false, icon: "compass" },
+  { id: "win-every-difficulty", name: "Everything & Nothing All At Once", desc: "Score 7 or more on Easy, Normal, Hard, and Ultra (Classic)", tier: 2, secret: false, icon: "yinyang" },
+  { id: "finish-no-timeouts-2-games-in-row",      name: "Fearless (Taylor's Version)", desc: "Finish two timed games in a row with no timeouts", tier: 2, secret: false, icon: "vinyl", sitting: true, earn: { cat: "difficulty", clock: true } },
+  { id: "play-every-required-mode",         name: "Explorer",         desc: "Finish Relaxed to Ultra in Classic and in both kinds of Infinite, plus one Custom run", tier: 2, secret: false, icon: "compass" },
   { id: "play-all-seven-weekdays",            name: "Seven",            desc: "Play on all seven days of the week", tier: 2, secret: true,  icon: "swing" },
   { id: "save-first-bracelet-keepsake", name: "Make The Friendship Bracelets", desc: "Save your first bracelet keepsake", secret: false, icon: "keepsake", sitting: true },
   { id: "type-reputation-tv", name: "The Piano Was Hissing", desc: "Type “reputation tv” somewhere",    secret: true,  icon: "piano" },
-  { id: "quit-round-1-before-typing",       name: "She Must Bolt",    desc: "Quit before typing anything in round 1", secret: true,  icon: "door" },
+  { id: "quit-round-1-before-typing",       name: "She Must Bolt",    desc: "Quit before typing anything on page 1", secret: true,  icon: "door" },
   { id: "give-up-after-12-before-13",       name: "No Closure",       desc: "Give up after 12, never answer the 13th", secret: true, icon: "unclasped" },
   /* ---- Run-scoped charms: how the thirteen pages were played ----
      None of these read a stored counter. They are judged off the run's own arrays — the
@@ -4883,26 +4885,26 @@ export const ACHIEVEMENTS = [
      (roundRejects) — so every one of them is winnable again on the very next game and none
      can be missed by having already passed some milestone. The end-of-run half all demand a
      FULL thirteen pages, and the mid-run half unlock the moment they happen. */
-  { id: "answer-all-13-rounds-under-3s", name: "Faster Than The Wind", desc: "Answer all 13 rounds in under 3s each", tier: 2, secret: false, icon: "gustpage", sitting: true, earn: { cat: "difficulty" } },
+  { id: "answer-all-13-rounds-under-3s", name: "Faster Than The Wind", desc: "Answer all 13 pages in under 3s each (Classic or Daily)", tier: 2, secret: false, icon: "gustpage", sitting: true, earn: { cat: "difficulty" } },
   // Easy and Relaxed only, and that is the charm rather than a limitation of it: Normal's
   // clock is 10s, so "every answer over 10 seconds" cannot happen there, and Hard and Ultra
   // are shorter still. Sitting on a page you have already solved is the whole feat.
-  { id: "win-with-every-answer-over-10s", name: "Slow Motion", desc: "Win with every answer over 10s (Easy or Relaxed)", secret: true, icon: "dwell" },
-  { id: "answer-in-final-second-all-13-rounds", name: "I Take My Time", desc: "Answer in the final second on all 13 rounds", tier: 2, secret: true, icon: "lasttick" },
-  { id: "answer-under-1s-three-rounds-running", name: "Just Like That", desc: "Answer in under a second three rounds running", secret: false, icon: "snapthree", sitting: true, earn: { cat: "difficulty" } },
-  { id: "perfect-13-every-answer-under-2s", name: "You Are The Best Thing", desc: "Perfect 13/13 with every answer under 2s", tier: 2, secret: false, icon: "blurstar", sitting: true, earn: { cat: "difficulty" } },
-  { id: "win-without-clock-dropping-below-half", name: "The Whole Way Home", desc: "Win without the clock dropping below half", tier: 2, secret: false, icon: "halfdial", sitting: true, earn: { cat: "difficulty", clock: true } },
-  { id: "perfect-13-no-wrong-submissions", name: "One For The Money", desc: "Perfect 13/13 with no wrong submissions", tier: 2, secret: false, icon: "cleanpage", sitting: true, earn: { cat: "difficulty" } },
-  { id: "submit-same-wrong-answer-5-times-one-round", name: "I Once Was Poison Ivy", desc: "Submit the same wrong answer 5 times in one round", secret: true, icon: "ivyword" },
+  { id: "win-with-every-answer-over-10s", name: "Slow Motion", desc: "Score 7 or more with every answer over 10s (Classic, on Easy or Relaxed)", secret: true, icon: "dwell" },
+  { id: "answer-in-final-second-all-13-rounds", name: "I Take My Time", desc: "Answer in the final second on all 13 pages (Classic or Daily)", tier: 2, secret: true, icon: "lasttick" },
+  { id: "answer-under-1s-three-rounds-running", name: "Just Like That", desc: "Get 3 right in a row, each in under a second", secret: false, icon: "snapthree", sitting: true, earn: { cat: "difficulty" } },
+  { id: "perfect-13-every-answer-under-2s", name: "You Are The Best Thing", desc: "Perfect 13/13 with every answer under 2s (Classic or Daily)", tier: 2, secret: false, icon: "blurstar", sitting: true, earn: { cat: "difficulty" } },
+  { id: "win-without-clock-dropping-below-half", name: "The Whole Way Home", desc: "Score 7 or more without the clock dropping below half (Classic or Daily)", tier: 2, secret: false, icon: "halfdial", sitting: true, earn: { cat: "difficulty", clock: true } },
+  { id: "perfect-13-no-wrong-submissions", name: "One For The Money", desc: "Perfect 13/13 with no wrong submissions (Classic or Daily)", tier: 2, secret: false, icon: "cleanpage", sitting: true, earn: { cat: "difficulty" } },
+  { id: "submit-same-wrong-answer-5-times-one-round", name: "I Once Was Poison Ivy", desc: "Submit the same wrong answer 5 times on one page", secret: true, icon: "ivyword" },
   { id: "answer-right-with-song-given-wrongly-earlier", name: "Lost In Translation", desc: "Answer right with a song you gave wrongly earlier", secret: true, icon: "rightsong" },
-  { id: "answer-13-wrong-having-typed-every-round", name: "I Was Wrong", desc: "Answer 13 wrong, having typed something every round", secret: true, icon: "everycrossed" },
+  { id: "answer-13-wrong-having-typed-every-round", name: "I Was Wrong", desc: "Answer 13 wrong, having typed something on every page (Classic or Daily)", secret: true, icon: "everycrossed" },
   // The mirror of that one: a run that dropped nothing except the two pages holding it up.
   // Eleven right in the middle and both ends crossed out, which is the only miss pattern in
   // the game you can see at a glance on the finished bracelet.
-  { id: "miss-only-first-and-last-round", name: "Bookends", desc: "Miss the first and last page of a run and nothing else", secret: true, icon: "bookends" },
+  { id: "miss-only-first-and-last-round", name: "Bookends", desc: "Miss the first and last page of a run and nothing else (Classic or Daily)", secret: true, icon: "bookends" },
   { id: "time-out-with-right-answer-typed", name: "The Words I Held Back", desc: "Run out of time with the right answer typed", secret: true, icon: "unsentword" },
   { id: "type-nothing-until-2s-left-then-answer-right", name: "Holding My Breath", desc: "Type nothing until under 2s left, then answer right", secret: true, icon: "heldbreath" },
-  { id: "take-first-suggestion-all-13-rounds", name: "Took The Money", desc: "Take the first suggestion on all 13 rounds", secret: true, icon: "topofthelist" },
+  { id: "take-first-suggestion-all-13-rounds", name: "Took The Money", desc: "Take the first suggestion on all 13 pages (Classic or Daily)", secret: true, icon: "topofthelist" },
   /* ---- The free charms of the Core batch: readings, not new state ----
      Every one of these is a read against something the notebook already keeps — the lifetime
      per-word tally, the run history, the metrics record, the calendar ledger, or the run's own
@@ -4910,7 +4912,7 @@ export const ACHIEVEMENTS = [
      standing condition that comes round again rather than a window that closes. The secret
      ones join HIDDEN_ACH_IDS in the batch's secrecy phase, which is a deliberate edit of its
      own. */
-  { id: "perfect-13-all-one-album", name: "This Is Our Place", desc: "Score 13/13 all from one album", tier: 2, secret: false, icon: "onesleeve", sitting: true, earn: { cat: "difficulty" } },
+  { id: "perfect-13-all-one-album", name: "This Is Our Place", desc: "Score 13/13 all from one album (Classic or Daily)", tier: 2, secret: false, icon: "onesleeve", sitting: true, earn: { cat: "difficulty" } },
   /* The nemesis thread. The tally is folded once per finished game, so a word missed three
      times in one run counts once — which is exactly what "three separate games" wants. */
   { id: "answer-word-missed-in-earlier-game", name: "The Moment I Knew", desc: "Answer a word you missed in an earlier game", secret: false, icon: "wordreturned", sitting: true, earn: { cat: "difficulty" } },
@@ -4919,8 +4921,8 @@ export const ACHIEVEMENTS = [
   /* Charms judged against the runs BEFORE this one. "In a row" means among runs of the same
      game type: the sandboxed types are invisible to them, neither extending nor breaking a
      chain, which is the rule noTimeoutStreak already set for a cross-run counter. */
-  { id: "score-zero-then-perfect-13-next-game", name: "What Died Didn't Stay Dead", desc: "Score 0/13, then 13/13 the next game", secret: true, icon: "relit" },
-  { id: "perfect-13-two-games-in-row", name: "Two For The Show", desc: "Score two perfect 13/13 games in a row", tier: 2, secret: false, icon: "twostars", sitting: true, earn: { cat: "difficulty" } },
+  { id: "score-zero-then-perfect-13-next-game", name: "What Died Didn't Stay Dead", desc: "Score 0/13, then 13/13 the next game (Classic or Daily)", secret: true, icon: "relit" },
+  { id: "perfect-13-two-games-in-row", name: "Two For The Show", desc: "Score two perfect 13/13 games in a row (Classic or Daily)", tier: 2, secret: false, icon: "twostars", sitting: true, earn: { cat: "difficulty" } },
   { id: "same-final-score-3-games-in-row", name: "It's All The Same", desc: "Finish on the same score three games running", tier: 2, secret: true, icon: "samescore" },
   /* The long haul. The three dated ones read the calendar ledger rather than the run history,
      which is capped — see DATES_KEY. None of these carry `sitting`, and neither does You Learn
@@ -4929,8 +4931,8 @@ export const ACHIEVEMENTS = [
   { id: "play-7-days-in-row", name: "Running Like Water", desc: "Play seven days in a row", tier: 2, secret: false, icon: "sevendays" },
   { id: "play-on-13-different-days", name: "I'm Thirteen Now", desc: "Play on 13 different days", tier: 2, secret: false, icon: "thirteendays" },
   { id: "play-in-every-month", name: "Brave The Seasons", desc: "Play in all twelve months of the year", tier: 3, secret: false, icon: "twelvemonths" },
-  { id: "answer-500-rounds-correct-lifetime", name: "The Rest Is History", desc: "Answer 500 rounds correctly, lifetime", tier: 2, secret: false, icon: "pagestack" },
-  { id: "play-1989-rounds-lifetime", name: "A Thousand Memories", desc: "Play 1,989 rounds in total", tier: 3, secret: false, icon: "ledger" },
+  { id: "answer-500-rounds-correct-lifetime", name: "The Rest Is History", desc: "Answer 500 pages correctly, lifetime", tier: 2, secret: false, icon: "pagestack" },
+  { id: "play-1989-rounds-lifetime", name: "A Thousand Memories", desc: "Play 1,989 pages in total", tier: 3, secret: false, icon: "ledger" },
   { id: "play-89-games", name: "I Was Born In 19—", desc: "Finish 89 Classic games", tier: 2, secret: false, icon: "pegged" },
   /* The streak that outlives the run it started in — fifty correct answers with the game
      boundaries counting for nothing. Only the game types the cross-game counter can see
@@ -4941,17 +4943,17 @@ export const ACHIEVEMENTS = [
      which counts sung LINES from one song; these count the credited answer however it arrived. */
   { id: "answer-same-song-twice-in-row", name: "Over And Over", desc: "Answer with the same song twice in a row", secret: true, icon: "twinsleeve" },
   { id: "answer-same-song-3-times-one-game", name: "Here We Go Again", desc: "Answer with the same song 3 times in one game", secret: true, icon: "triplesleeve" },
-  { id: "miss-round-after-every-hint", name: "Bullet Holes", desc: "Burn every hint in a round and still miss it", secret: true, icon: "hintsburnt" },
+  { id: "miss-round-after-every-hint", name: "Bullet Holes", desc: "Burn every hint on a page and still miss it", secret: true, icon: "hintsburnt" },
   // Read off the RAW line, before the matcher lowercases it — which it does very early.
   { id: "submit-answer-in-all-caps", name: "JE SUIS CALME", desc: "Submit an answer in full caps", secret: true, icon: "shoutcaps" },
   { id: "submit-prompt-word-as-answer", name: "A Crook Who Was Caught", desc: "Submit the prompt word itself as your answer", secret: true, icon: "caughtout" },
   // Fires on the soft-reject itself (rejectOffLimits), so it catches every path a title pick
   // can arrive by — dropdown, Enter, exact-title — not just a clean typed submission.
-  { id: "submit-title-answer-off-limits", name: "It's Me, Hi", desc: "Try an answer with the word right there in the title, on a mode that won't allow it", secret: true, icon: "hellotag" },
+  { id: "submit-title-answer-off-limits", name: "It's Me, Hi", desc: "Try an answer with the word right there in the title, in a mode that won't allow it", secret: true, icon: "hellotag" },
   /* The dated ones. "august" is the folklore song, not a prompt word — there is no "august"
      in words.json, so the song title is the only reading of this that can ever fire. */
   { id: "answer-august-in-august", name: "August Slipped Away", desc: "Answer with “august” in the month of August", secret: true, icon: "tornmonth" },
-  { id: "score-7-on-the-7th", name: "I Hit My Peak At Seven", desc: "Score exactly 7/13 on the 7th of a month", secret: true, icon: "sevenseven" },
+  { id: "score-7-on-the-7th", name: "I Hit My Peak At Seven", desc: "Score exactly 7/13 on the 7th of a month (Classic or Daily)", secret: true, icon: "sevenseven" },
   { id: "play-whole-game-in-3am-hour", name: "3 AM And I'm Still Awake", desc: "Play a whole game between 3am and 4am", secret: true, icon: "nightlamp" },
   { id: "play-at-1313-on-the-13th", name: "A Wrinkle In Time", desc: "Play at 13:13 on the 13th", secret: true, icon: "wrinkletime" },
   // The date comes off TS_MILESTONES, which already knows her birthday — see the dated
@@ -4971,11 +4973,11 @@ export const ACHIEVEMENTS = [
      None can be locked out. The two ledgers they read (SHELF_TYPES and the dice counter) only
      ever grow, the day-scoped one comes round again every day, and the meta rungs are
      re-evaluated after every unlock. */
-  { id: "finish-run-in-5-game-types", name: "On Every Corner", desc: "Finish a run in five different game types", tier: 2, secret: false, icon: "signpost" },
-  { id: "finish-run-in-every-game-type", name: "I Can Go Anywhere", desc: "Finish a run in every game type", tier: 3, secret: false, icon: "suitcase" },
+  { id: "finish-run-in-5-game-types", name: "On Every Corner", desc: "Finish five kinds of run (not bonus games or Ruthless)", tier: 2, secret: false, icon: "signpost" },
+  { id: "finish-run-in-every-game-type", name: "I Can Go Anywhere", desc: "Finish a Classic, Infinite, Daily, Album Focus, Custom, challenge, and guest run", tier: 3, secret: false, icon: "suitcase" },
   // The only one of the three scoped to a sitting rather than a lifetime, which is why it is
   // the only one of the three worth pinning as a goal.
-  { id: "finish-3-game-types-one-day", name: "Every Single Day", desc: "Finish runs in three different game types in one day", secret: false, icon: "daysheet", sitting: true },
+  { id: "finish-3-game-types-one-day", name: "Every Single Day", desc: "Finish three kinds of run in one day (not bonus games or Ruthless)", secret: false, icon: "daysheet", sitting: true },
   /* The dice. The randomiser has never earned a single charm despite being the one launcher
      that can open every door in the notebook, which is exactly the breadth Core is about. Two
      halves of one line, for the two rungs. */
@@ -4984,8 +4986,8 @@ export const ACHIEVEMENTS = [
   /* The collection talking about itself. Self-referential like the four meta charms already
      here, so they are evaluated after every unlock and their price moves on its own as the
      roster grows — which is the honest behaviour for a charm whose subject IS the roster. */
-  { id: "earn-40-achievements", name: "Still Bejeweled", desc: "Earn 40 achievements", tier: 2, secret: false, icon: "jewelring" },
-  { id: "earn-80-achievements", name: "A String Of Lights", desc: "Earn 80 achievements", tier: 3, secret: false, icon: "fairylights" },
+  { id: "earn-40-achievements", name: "Still Bejeweled", desc: "Earn 40 charms", tier: 2, secret: false, icon: "jewelring" },
+  { id: "earn-80-achievements", name: "A String Of Lights", desc: "Earn 80 charms", tier: 3, secret: false, icon: "fairylights" },
   // A whole theme, not a charm from each — the rung above The Things That I Love rather than a
   // second reading of it. The smallest themes run to three charms, so this is real but not a wall.
   { id: "complete-one-charm-theme", name: "One Single Thread Of Gold", desc: "Earn every charm in one theme", tier: 2, secret: false, icon: "goldspool" },
@@ -5020,7 +5022,7 @@ export const ACHIEVEMENTS = [
   { id: "win-home-invasion-clock-untouched",  name: "My Walls Stood Tall", desc: "Win Home Invasion untouched: the clock never once shrinks", tier: 2, secret: true, reveal: "home-invasion", icon: "wall" },
   { id: "win-shrinking-timer-all-pages-under-10s",         name: "Tick-Tock",         desc: "Win Shrinking Timer, clearing every page once the clock hits single digits", tier: 2, secret: true, reveal: "shrinking-timer", icon: "stopwatch" },
   { id: "win-sea-of-songs-no-decoys",      name: "Part The Sea",      desc: "Win Sea of Songs without ever tapping a decoy", tier: 2, secret: true, reveal: "sea-of-songs", icon: "partedsea" },
-  { id: "win-lyric-lover-all-lines-word-perfect", name: "Knowing All The Words", desc: "Win Lyric Lover with every line word-perfect, no fuzzy recalls", tier: 2, secret: true, reveal: "lyric-lover", icon: "cassette" },
+  { id: "win-lyric-lover-all-lines-word-perfect", name: "Knowing All The Words", desc: "Win Lyric Lover with every line word-perfect, not one typo", tier: 2, secret: true, reveal: "lyric-lover", icon: "cassette" },
   // Long Story Long's two, and they pull in opposite directions on purpose: one asks you to
   // refuse the cheap page every single time, the other asks you to write faster than the
   // target needs. A run that does both has played the challenge at its limit.
@@ -5045,9 +5047,9 @@ export const ACHIEVEMENTS = [
   { id: "lose-insurance-page-1-shields-unspent", name: "Can't Have Nice Things", desc: "Lose Insurance on page one with every shield still unspent", secret: true, icon: "struckglass" },
   // Dark sides. A milestone rather than a flourish (no challenge named), so it stays visible.
   { id: "beat-dark-side-no-misses",        name: "Now I Breathe Flames", desc: "Beat a dark side without missing a single page", tier: 2, secret: false, icon: "flame", sitting: true, earn: { cat: "dark" } },
-  { id: "beat-first-album-focus", name: "Girl On A Mission",     desc: "Beat your first album in Album Focus", secret: false, icon: "map", sitting: true, earn: { cat: "album" } },
+  { id: "beat-first-album-focus", name: "Girl On A Mission",     desc: "Beat an album in Album Focus: 9 or more, no hints", secret: false, icon: "map", sitting: true, earn: { cat: "album" } },
   { id: "beat-all-12-album-focus",           name: "Stand Up Champions", desc: "Beat all 12 albums in Album Focus",     tier: 2, secret: false, icon: "butterfly" },
-  { id: "perfect-album-focus",        name: "Gleaming, Twinkling", desc: "Perfect an album in Album Focus (13/13)", secret: false, icon: "coins", sitting: true, earn: { cat: "album" } },
+  { id: "perfect-album-focus",        name: "Gleaming, Twinkling", desc: "Perfect an album in Album Focus: 13/13, no hints", secret: false, icon: "coins", sitting: true, earn: { cat: "album" } },
   { id: "perfect-all-12-album-focus",        name: "Made Of Starlight", desc: "Perfect all 12 albums in Album Focus",  tier: 3, secret: false, icon: "constellation" },
   // Gleaming, Twinkling perfects at any difficulty; these are the two top rungs, and they ask for
   // different things — naming a record cold on a 5s clock, or having its words by heart.
@@ -5064,13 +5066,13 @@ export const ACHIEVEMENTS = [
      `earn` the way the desk charms do. */
   { id: "finish-first-custom-run",             name: "My Choice Is You", desc: "Finish your first Custom run",         secret: false, icon: "levers", sitting: true, earn: { cat: "custom" } },
   { id: "keep-5-custom-presets",             name: "A Drawer Of My Things", desc: `Keep ${CUSTOM_PRESET_SHELF} filed Custom modes at once`, secret: false, icon: "presetbox", sitting: true },
-  { id: "reach-round-50-endless-custom", name: "Forever & Always", desc: `Reach round ${CUSTOM_ENDLESS_MILESTONE} of an endless Custom run`, tier: 2, secret: false, icon: "infinity", sitting: true, earn: { cat: "custom", lever: "endless" } },
+  { id: "reach-round-50-endless-custom", name: "Forever & Always", desc: `Reach page ${CUSTOM_ENDLESS_MILESTONE} of an endless Custom run`, tier: 2, secret: false, icon: "infinity", sitting: true, earn: { cat: "custom", lever: "endless" } },
   // The one Custom charm that rewards authoring something punishing rather than comfortable.
   // "No easier than Ultra" is checked lever by lever against MODES.ultra (see customAtLeastUltra),
   // so retuning Ultra retunes this with it rather than leaving a stale set of numbers here.
   { id: "perfect-custom-at-least-ultra",      name: "Aim At The Devil", desc: "Perfect a full Custom run tuned no easier than Ultra", tier: 2, secret: false, icon: "pitchfork", sitting: true, earn: { cat: "custom", lever: "ultra" } },
   /* ---- Guest shelf (other artists' catalogues) ---- */
-  { id: "admit-guest", name: "Been Waitin' For You", desc: "Admit a guest to the shelf", secret: false, icon: "guestpass", sitting: true, earn: { cat: "guest" } },
+  { id: "admit-guest", name: "Been Waitin' For You", desc: "Admit a guest: 13/13 on their songs, no hints", secret: false, icon: "guestpass", sitting: true, earn: { cat: "guest" } },
   // Admission already means a perfect, hint-free run, so these are the rungs above it.
   { id: "admit-guest-hard",       name: "The Bravest Thing", desc: "Admit a guest on Hard or Ultra",       tier: 2, secret: false, icon: "handstamp", sitting: true, earn: { cat: "guest", diff: "hard" } },
   { id: "admit-guest-lyricist", name: "Know You Better",        desc: "Admit a guest in Lyricist", tier: 2, secret: false, icon: "duetmic", sitting: true, earn: { cat: "guest", diff: "lyricist" } },
@@ -5083,16 +5085,16 @@ export const ACHIEVEMENTS = [
      rather than any on the shelf. The endless charms and Correct the Slip carry no earn: the
      dice only deal a ten-page base side, which could never award them. */
   { id: "finish-first-bonus-run",    name: "Play It Again",    desc: "Finish your first bonus run",          secret: false, icon: "openzine", sitting: true, earn: { cat: "bonus" } },
-  { id: "play-every-bonus-game",      name: "Vinyl Shelf",      desc: "Play every game on the shelf",         tier: 2, secret: false, icon: "crate" },
+  { id: "play-every-bonus-game",      name: "Vinyl Shelf",      desc: "Play every bonus game",         tier: 2, secret: false, icon: "crate" },
   { id: "clean-sweep-bonus-game",     name: "A Clean Kill",     desc: "Clean-sweep a bonus game: ten pages cleared", tier: 2, secret: false, icon: "broom", sitting: true, earn: { cat: "bonus", pages: true } },
-  { id: "clean-sweep-every-bonus-game", name: "Every Single One", desc: "Clean-sweep every game on the shelf that runs ten pages",  tier: 3, secret: false, icon: "goldrecord" },
+  { id: "clean-sweep-every-bonus-game", name: "Every Single One", desc: "Clean-sweep every ten-page bonus game",  tier: 3, secret: false, icon: "goldrecord" },
   { id: "keep-bonus-back-cover", name: "One Last Souvenir", desc: "Take a back cover off the page and keep it", secret: false, icon: "backcover", sitting: true, earn: { cat: "bonus", pages: true } },
   // One per game, and five of the seven are that game's clean sweep said in its own voice. The
   // two that aren't ask for something a sweep doesn't: exactness on Sing It Back, nerve on
   // Redacted. They are NOT masked like the challenge flourishes — a bonus game has no defeat
   // to reveal them on, so they stand as ordinary named targets from the start.
-  { id: "sweep-spot-the-slip", name: "Something’s Changed", desc: "Sweep Spot the Slip",             tier: 2, secret: false, icon: "ringedword", sitting: true, earn: { cat: "bonus", game: "spot-the-slip" } },
-  { id: "sweep-correct-the-slip", name: "No Really, I Can", desc: "Sweep Correct the Slip: every impostor found and every word put back", tier: 3, secret: false, icon: "whiteout", sitting: true },
+  { id: "sweep-spot-the-slip", name: "Something's Changed", desc: "Sweep Spot the Slip",             tier: 2, secret: false, icon: "ringedword", sitting: true, earn: { cat: "bonus", game: "spot-the-slip" } },
+  { id: "sweep-correct-the-slip", name: "No Really, I Can", desc: "Sweep Correct the Slip: every impostor found and every word put back", tier: 3, secret: false, icon: "whiteout", sitting: true, shelf: "correct-the-slip" },
   { id: "sweep-name-that-song-one-line-each",   name: "The First Note",   desc: "Sweep Name That Song: all ten off one line each", tier: 2, secret: false, icon: "tuningfork", sitting: true, earn: { cat: "bonus", game: "name-that-song" } },
   { id: "sweep-sing-it-back-all-words-exact", name: "Right Where You Left Me", desc: "Sweep Sing It Back with every word exact, not one typo forgiven", tier: 2, secret: false, icon: "jigsaw", sitting: true, earn: { cat: "bonus", game: "sing-it-back" } },
   { id: "name-redacted-song-no-strips-removed",      name: "Blind Faith",      desc: "Name a Redacted song with every strip still down", tier: 2, secret: false, icon: "taped", sitting: true, earn: { cat: "bonus", game: "redacted" } },
@@ -5117,7 +5119,7 @@ export const ACHIEVEMENTS = [
      track), so it asks for a record known that well, not for the fastest run ever written. */
   { id: "write-out-an-album-with-no-wrong-guesses", name: "Every Word", desc: "Write out a record in Track by Track without a single wrong guess", tier: 2, secret: false, icon: "cleaneraser", sitting: true, earn: { cat: "bonus", game: "track-by-track" } },
   { id: "write-out-an-album-at-under-two-seconds-a-track", name: "Fast Forward", desc: "Write out a record in Track by Track at under two seconds a track", tier: 3, secret: false, icon: "ffmark", sitting: true, earn: { cat: "bonus", game: "track-by-track" } },
-  { id: "write-out-the-longest-album", name: "Straight Through", desc: "Write out the longest record on the shelf, top to bottom", tier: 2, secret: false, icon: "longscroll", sitting: true, earn: { cat: "bonus", game: "track-by-track", longest: true } },
+  { id: "write-out-the-longest-album", name: "Straight Through", desc: "Write out the longest album in Track by Track", tier: 2, secret: false, icon: "longscroll", sitting: true, earn: { cat: "bonus", game: "track-by-track", longest: true } },
   { id: "write-out-all-twelve-albums", name: "Remember It All", desc: "Write out all twelve records in Track by Track", tier: 3, secret: false, icon: "twelvering" },
   { id: "sweep-word-cloud", name: "All The Words", desc: "Sweep Word Cloud", tier: 2, secret: false, icon: "wordcloud", sitting: true, earn: { cat: "bonus", game: "word-cloud" } },
   // Word Cloud's second, and NOT a re-skin of By Heart above: this one is not about speed at
@@ -5147,7 +5149,7 @@ export const ACHIEVEMENTS = [
      Named off "Say my name and everything just stops" (Dress), which the shelf can deal, and
      the sweep off "I didn't read between the lines" (The Outside), which is the game itself. */
   { id: "sweep-the-capitals", name: "Between The Lines", desc: "Sweep The Capitals", tier: 2, secret: false, icon: "magnifier", sitting: true, earn: { cat: "bonus", game: "the-capitals" } },
-  { id: "name-a-one-word-capitals-message", name: "Say My Name", desc: "Place a secret message that is nothing but a name", tier: 2, secret: false, icon: "oneinitial", sitting: true, earn: { cat: "bonus", game: "the-capitals" } },
+  { id: "name-a-one-word-capitals-message", name: "Say My Name", desc: "In The Capitals, place a secret message that is only a name", tier: 2, secret: false, icon: "oneinitial", sitting: true, earn: { cat: "bonus", game: "the-capitals" } },
   /* ---- The endless side (2026-09-13) ----
      Two rungs and a pratfall, and all three are shelf-wide rather than Running Order's: the
      feat is how far an endless run got, which is the same feat out of whichever zine it was
@@ -5155,8 +5157,8 @@ export const ACHIEVEMENTS = [
      Priced in the only number an endless run has, the pages cleared, which is on screen the
      whole way up. Nothing here can be locked out: an endless run is always there to play again,
      and the run that ends on page one is the cheapest thing on the shelf to go and do. */
-  { id: "clear-13-pages-in-an-endless-bonus-run", name: "On And On", desc: "Clear 13 pages in a row in an endless bonus game", tier: 2, secret: false, icon: "concertina", sitting: true },
-  { id: "clear-25-pages-in-an-endless-bonus-run", name: "It Never Ends", desc: "Clear 25 pages in a row in an endless bonus game", tier: 2, secret: false, icon: "paperstairs", sitting: true },
+  { id: "clear-13-pages-in-an-endless-bonus-run", name: "On And On", desc: "Clear 13 pages in a row in an endless bonus game", tier: 2, secret: false, icon: "concertina", sitting: true, shelf: "endless" },
+  { id: "clear-25-pages-in-an-endless-bonus-run", name: "It Never Ends", desc: "Clear 25 pages in a row in an endless bonus game", tier: 2, secret: false, icon: "paperstairs", sitting: true, shelf: "endless" },
   // The secrets. Three of them are failures worn well (the register of I'm The Problem), which is the
   // shelf's own tone: these games have soft edges and losing on them is funny rather than sore.
   /* Aaron or Jack's only charm, and a single PAGE rather than a run. It has to be: just four
@@ -5165,7 +5167,7 @@ export const ACHIEVEMENTS = [
      the two shelf-wide walks. One page, answered right, is a fact the page itself knows.
      Named off "The knife cuts both ways" (long story short), which is on evermore and so is a
      song this very game can deal. */
-  { id: "name-a-joint-production",             name: "Both Ways",        desc: "Name a song both Aaron and Jack produced", secret: true, icon: "overprint" },
+  { id: "name-a-joint-production",             name: "Both Ways",        desc: "In Aaron or Jack, call a song they both produced", secret: true, icon: "overprint" },
   /* Aaron or Jack's sweep, and deliberately MORE than a sweep: the ten pages have to include a
      joint production called as one. A plain sweep on a deal with no "both" in it is ten coin
      flips read right, which the shelf-wide sweep charms already pay for; the page that asks for
@@ -5186,7 +5188,7 @@ export const ACHIEVEMENTS = [
      Named off "Watched as you signed your name" (marjorie) and "I'm alone, on my own" (A Place
      In This World), which this game can itself deal. */
   { id: "sweep-who-held-the-pen", name: "Signed Your Name", desc: "Sweep Who Held The Pen", tier: 2, secret: false, icon: "signature", sitting: true, earn: { cat: "bonus", game: "who-held-the-pen" } },
-  { id: "call-a-late-solo-credit", name: "On My Own", desc: "Call a song she wrote alone on a record where she almost never did", secret: true, icon: "oneline" },
+  { id: "call-a-late-solo-credit", name: "On My Own", desc: "In Who Held The Pen, call a song she wrote alone on a record where she rarely did", secret: true, icon: "oneline" },
   /* Nashville's three, and NO SWEEP among them, which is the decision. A sweep here is ten calls
      and no passes, so a charm for it would pay for never using the door the whole game is built
      around; Every Single One already asks for Nashville's sweep, and that is enough.
@@ -5219,11 +5221,11 @@ export const ACHIEVEMENTS = [
      (Electric Touch).
      Close Enough To Touch is Name That Song's near miss, priced in the "right record" note the
      page already prints: the wrong title, off the right album. Off Sparks Fly. */
-  { id: "pick-a-then-what-line-from-the-wrong-verse", name: "Wrong Turn", desc: "Pick the right line from the wrong verse", secret: true, icon: "wrongturn" },
-  { id: "write-back-a-word-sung-only-once", name: "Just One Time", desc: "Write back a word she only ever sang once", secret: true, icon: "shootingstar" },
-  { id: "name-wrong-song-off-the-right-record", name: "Close Enough To Touch", desc: "Name the wrong song, but off the right record", secret: true, icon: "twoflames" },
+  { id: "pick-a-then-what-line-from-the-wrong-verse", name: "Wrong Turn", desc: "In Then What, pick the right line from the wrong verse", secret: true, icon: "wrongturn" },
+  { id: "write-back-a-word-sung-only-once", name: "Just One Time", desc: "In Sing It Back, write back a word she only ever sang once", secret: true, icon: "shootingstar" },
+  { id: "name-wrong-song-off-the-right-record", name: "Close Enough To Touch", desc: "In Name That Song, name the wrong song off the right record", secret: true, icon: "twoflames" },
   { id: "time-out-all-10-only-here-pages", name: "Never Heard Silence", desc: "Let all ten Only Here clocks run out without a card played", secret: true, icon: "spider" },
-  { id: "finish-bonus-run-one-page-short-of-sweep",    name: "Almost Had It",    desc: "Finish one page shy of a clean sweep", secret: true, icon: "dart" },
+  { id: "finish-bonus-run-one-page-short-of-sweep",    name: "Almost Had It",    desc: "Finish a bonus game one page shy of a clean sweep", secret: true, icon: "dart" },
   { id: "flag-spot-the-slip-impostor-under-2s",    name: "Saw It Coming",    desc: "Flag a Spot the Slip impostor inside two seconds", secret: true, icon: "mask" },
   { id: "end-an-endless-bonus-run-on-its-first-page", name: "Ending So Suddenly", desc: "End an endless bonus game on its very first page", secret: true, icon: "skid" },
   /* ---- Ruthless: the mode where the clock is the score (2026-08-18) ----
@@ -5264,7 +5266,7 @@ export const ACHIEVEMENTS = [
      be teaching a tactic, and because the shelf writes its failures this way. Named off "forgets
      he ever even heard my name" (Mr. Perfectly Fine); it was Say My Name until The Capitals took
      that name for a charm that is literally a name. */
-  { id: "name-ruthless-page-just-after-its-title-appears", name: "Heard My Name",      desc: "Take the answer within moments of the song singing its own name outside your lens", secret: true, icon: "heardit" },
+  { id: "name-ruthless-page-just-after-its-title-appears", name: "Heard My Name",      desc: "In the Ruthless Game, name a page just after its title is sung outside your lens", secret: true, icon: "heardit" },
   /* ---- Catalogue knowledge: what you know about the records (2026-08-18 batch) ----
      Twenty-two charms, all in the Catalogue theme, and every one of them is priced in a fact
      about the catalogue rather than in how well the run was played. Three shapes:
@@ -5284,12 +5286,12 @@ export const ACHIEVEMENTS = [
      Part) only ever grows. `sitting` is deliberately sparse: it is only on the ones an evening
      can actually chase, never on the ones that need a particular word to be dealt first. */
   { id: "answer-song-titled-the-prompt-word", name: "Well, Yes!", desc: "Answer with the song whose title is the prompt word", secret: false, icon: "equals" },
-  { id: "answer-5-songs-titled-the-prompt-word", name: "Say The Quiet Part", desc: "Answer the song-titled-the-word for five different words", tier: 2, secret: false, icon: "fivewords" },
+  { id: "answer-5-songs-titled-the-prompt-word", name: "Say The Quiet Part", desc: "Answer five different words with the song of that name", tier: 2, secret: false, icon: "fivewords" },
   { id: "answer-alternate-version-when-base-would-do", name: "Acoustic Version Is Better", desc: "Name an alternate version when the original would have counted", secret: false, icon: "parens", sitting: true, earn: { cat: "difficulty" } },
   { id: "answer-3-fifth-tracks-one-game", name: "Track 5 Lover", desc: "Answer three track 5s in one game", secret: false, icon: "trackfive", sitting: true, earn: { cat: "difficulty" } },
   { id: "answer-thirteenth-track-on-page-13", name: "Right On Thirteen", desc: "Answer page 13 with an album's thirteenth track", secret: false, icon: "bookmark", sitting: true, earn: { cat: "difficulty" } },
-  { id: "answer-aoty-word-from-another-aoty-album", name: "Albums Of The Year", desc: "Take a word that titles an Album of the Year track with a song off a different Album of the Year", tier: 2, secret: false, icon: "laurel" },
-  { id: "answer-vault-track-for-tv-track-title", name: "Exploring The Vault", desc: "Take a word that titles a Taylor's Version track with a song From The Vault", tier: 2, secret: false, icon: "vault" },
+  { id: "answer-aoty-word-from-another-aoty-album", name: "Albums Of The Year", desc: "When the word is also an Album of the Year track, answer with a song from another Album of the Year", tier: 2, secret: false, icon: "laurel" },
+  { id: "answer-vault-track-for-tv-track-title", name: "Exploring The Vault", desc: "When the word is also a Taylor's Version track, answer with a different song From The Vault", tier: 2, secret: false, icon: "vault" },
   { id: "answer-song-saying-word-20-times", name: "A Hundred Times", desc: "Answer with a song that sings the word 20 times or more", secret: false, icon: "sameagain", sitting: true, earn: { cat: "difficulty" } },
   { id: "answer-song-with-word-in-first-line", name: "Opening Line", desc: "Answer with a song that holds the word in its very first line", secret: false, icon: "firstline", sitting: true, earn: { cat: "difficulty" } },
   { id: "answer-song-with-word-in-last-line", name: "Closing Line", desc: "Answer with a song that holds the word in its very last line", secret: false, icon: "lastline", sitting: true, earn: { cat: "difficulty" } },
@@ -5297,7 +5299,7 @@ export const ACHIEVEMENTS = [
   // Read off the RAW line, before the matcher drops the punctuation — the same trick JE SUIS
   // CALME plays with capitals. A dropdown CLICK never fills the box, so demanding that the
   // line itself spell the title out is what keeps this something the player typed.
-  { id: "type-title-punctuation-exactly", name: "Once Again With Feeling", desc: "Write out a title that has a “!”, “?” or “.” in it, exactly as it's printed", tier: 2, secret: false, icon: "punctuation" },
+  { id: "type-title-punctuation-exactly", name: "Once Again With Feeling", desc: "Write out a title that has a “!”, “?”, or “.” in it, exactly as it's printed", tier: 2, secret: false, icon: "punctuation" },
   { id: "answer-title-starting-with-last-word-of-previous", name: "I Always Get The Last Word", desc: "Follow an answer with a title that starts on its last word", tier: 2, secret: false, icon: "wordchain" },
   /* The word charms (2026-12-23), read off the record behind the Songbook's Words tab. A word is
      finished when every song that sings it has answered it, and words with fewer than
@@ -5308,9 +5310,9 @@ export const ACHIEVEMENTS = [
      Change Of Heart is masked because naming it asks the player to repeat a song on purpose. It
      reads the ORDER of a word's latest answers, never whether a song is new to the word: that is
      what keeps it open on a notebook that has already used every song (see changeOfHeart). */
-  { id: "answer-word-with-every-song-that-sings-it", name: "Nothing New", desc: `Answer a word with every song that sings it (${FINISH_WORD_SONGS} songs or more)`, secret: false, icon: "placeholder" },
-  { id: "answer-20-words-with-every-song-that-sings-them", name: "Twenty Stitches", desc: `Finish ${FINISH_WORDS_STITCHES} words: every song that sings each one (${FINISH_WORD_SONGS} songs or more)`, tier: 2, secret: false, icon: "placeholder" },
-  { id: "answer-page-with-every-song-that-sings-it", name: "The Last Page", desc: "Answer “page” with every song that sings it", tier: 3, secret: false, icon: "placeholder" },
+  { id: "answer-word-with-every-song-that-sings-it", name: "Nothing New", desc: `Over time, answer one word with every song that sings it (${FINISH_WORD_SONGS} or more)`, secret: false, icon: "placeholder" },
+  { id: "answer-20-words-with-every-song-that-sings-them", name: "Twenty Stitches", desc: `Over time, answer ${FINISH_WORDS_STITCHES} words with every song that sings them (${FINISH_WORD_SONGS} or more each)`, tier: 2, secret: false, icon: "placeholder" },
+  { id: "answer-page-with-every-song-that-sings-it", name: "The Last Page", desc: "Over time, answer “page” with every song that sings it", tier: 3, secret: false, icon: "placeholder" },
   { id: "answer-word-with-other-song-after-same-song-5-times-running", name: "Change Of Heart", desc: `Answer a word with the same song ${CHANGE_OF_HEART_RUN} times running, then with a different one`, secret: true, icon: "placeholder" },
   /* The named pairs. Secret to a charm: each one is a joke that only lands if you find it,
      and a visible card naming the song would be the answer printed on the box. */
@@ -5330,7 +5332,7 @@ export const ACHIEVEMENTS = [
   { id: "submit-the-man-for-karma", name: "13th Street Station", desc: "Answer “The Man” when the word is “karma”", secret: true, icon: "stationsign" },
   { id: "submit-speak-now-for-wedding", name: "Crash The Wedding", desc: "Answer “Speak Now” when the word is “wedding”", secret: true, icon: "weddingbells" },
   { id: "submit-lwymmd-for-grave", name: "Here Lies Your Answer Streak", desc: "Answer “Look What You Made Me Do” when the word is “grave”", secret: true, icon: "headstone" },
-  { id: "submit-wrong-song-from-same-titled-albums-record", name: "Burning Red (With Anger)", desc: "Miss a word that titles a song with another song off that song's album", secret: true, icon: "burningsleeve" },
+  { id: "submit-wrong-song-from-same-titled-albums-record", name: "Burning Red (With Anger)", desc: "When the word is a song's title, miss with another song off its album", secret: true, icon: "burningsleeve" },
   /* ---- Skills & Mastery ---- */
   { id: "unlock-mastery", name: "Bigger Than The Whole Sky", desc: "Earn 40 skill levels and unlock Mastery", tier: 2, secret: false, icon: "waxpress" },
   { id: "reach-level-10-one-skill",        name: "Superstar",        desc: `Take a single skill all the way to level ${SKILL_MAX_LEVEL}`, tier: 2, secret: false, icon: "rosette" },
@@ -5345,14 +5347,14 @@ export const ACHIEVEMENTS = [
   /* Ink in all five in ONE run, which is really a charm about the contribution mask: a Challenge
      pays resolve alone, relaxed never pays tempo, Ruthless never runs the round loop. It takes a
      timed classic run with a sung line, a streak held and answers reaching across albums. */
-  { id: "earn-ink-in-all-five-skills-one-run", name: "None Of It Accidental", desc: "Earn ink in all five skills in a single run", tier: 2, secret: false, icon: "inkedhand" },
+  { id: "earn-ink-in-all-five-skills-one-run", name: "None Of It Accidental", desc: "Earn experience in all five skills in a single run", tier: 2, secret: false, icon: "inkedhand" },
   /* The wardrobe. Around forty cosmetics come off that ladder and nothing rewarded wearing them. */
   { id: "wear-every-mastery-cosmetic-at-once", name: "Style", desc: "Wear a chosen tape, paper, trinket, button finish, and button words all at once", tier: 3, secret: false, icon: "dressednotebook" },
   { id: "wear-blank-start-button", name: "The Quiet One", desc: "Wear the blank start button", secret: true, icon: "restbar" },
   { id: "set-every-cosmetic-to-random", name: "Hands Of Fate", desc: "Hand your trinket, button finish, and button words all to chance at once", secret: true, icon: "fortuneteller" },
   { id: "find-every-polaroid-keepsake", name: "You Took A Polaroid Of Us", desc: "Find every polaroid keepsake", tier: 3, secret: true, icon: "polaroid" },
-  { id: "earn-every-hidden-achievement",   name: "Is It Over Now?",  desc: "Earn every hidden achievement",         tier: 3, secret: true,  icon: "hourglass" },
-  { id: "earn-every-other-achievement",    name: "The Lucky One",    desc: "Earn every other achievement",          tier: 3, secret: true,  icon: "clover" },
+  { id: "earn-every-hidden-achievement",   name: "Is It Over Now?",  desc: "Earn almost every secret charm",         tier: 3, secret: true,  icon: "hourglass" },
+  { id: "earn-every-other-achievement",    name: "The Lucky One",    desc: "Earn every other charm",          tier: 3, secret: true,  icon: "clover" },
 ];
 export const ACH_BY_ID = Object.fromEntries(ACHIEVEMENTS.map((a) => [a.id, a]));
 
@@ -5515,14 +5517,14 @@ export const ACH_GROUPS = [
   { id: "core",      label: "Core",                   short: "Core" },
   { id: "perfect",   label: "Perfect pages",          short: "Perfect" },
   { id: "clock",     label: "Against the clock",      short: "Clock" },
-  { id: "misfires",  label: "The crossed-out lines",  short: "Misfires" },
+  { id: "misfires",  label: "The crossed-out lines",  short: "Crossed out" },
   { id: "daily",     label: "Daily challenge",        short: "Daily" },
   { id: "infinite",  label: "Infinite mode",          short: "Infinite" },
   { id: "lyricist",  label: "Lyricist & lyric lines", short: "Lyricist" },
   { id: "catalogue", label: "Catalogue knowledge",    short: "Catalogue" },
   { id: "nemesis",   label: "Nemesis words",          short: "Nemesis" },
-  { id: "challenges", label: "Challenges",             short: "Challenge" },
-  { id: "albumFocus", label: "Album Focus",            short: "Album" },
+  { id: "challenges", label: "Challenges",             short: "Challenges" },
+  { id: "albumFocus", label: "Album Focus",            short: "Album Focus" },
   { id: "custom",    label: "Custom mode",            short: "Custom" },
   { id: "guests",    label: "Guest shelf",            short: "Guests" },
   { id: "bonus",     label: "Bonus games",            short: "Bonus" },
@@ -5531,6 +5533,27 @@ export const ACH_GROUPS = [
   { id: "margins",   label: "In the margins",         short: "Margins" },
   { id: "mastery",   label: "Skills & Mastery",       short: "Mastery" },
 ];
+/* The order a theme's locked charms are shown in, where the order they were written in splits a
+   ladder: 89 games sat six places below 15, so an easy rung read as a hard one's afterthought.
+   Each ladder is together here and climbs from its first rung. Only the themes that need it are
+   listed, and a charm missing from its theme's list still shows, after the ones that are on it. */
+export const ACH_THEME_ORDER = {
+  core: ["first-game-finished", "play-all-three-game-types", "finish-3-game-types-one-day", "finish-run-in-5-game-types",
+    "finish-run-in-every-game-type", "play-every-required-mode", "play-easy-3-times-in-row", "win-every-difficulty",
+    "play-first-dice-pick", "play-13-dice-picks", "earn-3-achievements-one-run", "earn-13-achievements",
+    "earn-40-achievements", "earn-80-achievements", "earn-charm-in-every-theme", "complete-one-charm-theme",
+    "complete-three-charm-themes"],
+  clock: ["finish-with-no-timeouts", "finish-no-timeouts-2-games-in-row", "answer-under-2s", "round-1-under-2s",
+    "answer-under-1s-three-rounds-running", "average-under-3s-per-answer", "answer-all-13-rounds-under-3s",
+    "perfect-13-every-answer-under-2s", "finish-without-timer-red-zone", "win-without-clock-dropping-below-half"],
+  lyricist: ["finish-lyricist-game", "recall-lyric-line-word-perfect", "recall-5-lyric-lines-one-game",
+    "recall-10-lyric-lines-word-perfect", "recall-50-lyric-lines-word-perfect", "recall-100-lyric-lines-word-perfect",
+    "recall-1000-lyric-lines-word-perfect", "recall-whole-verse-word-perfect", "recall-whole-verse-every-page",
+    "win-fuzzy-lyric-match", "make-10-fuzzy-matches-one-lyricist-game"],
+  longhaul: ["play-5-games", "play-15-games", "play-89-games", "play-7-days-in-row", "play-on-13-different-days",
+    "play-in-every-month", "answer-500-rounds-correct-lifetime", "play-1989-rounds-lifetime",
+    "answer-50-correct-in-a-row-across-games"],
+};
 // One muted notebook hue per theme — the section marks and the by-theme breakdown bars.
 /* TOKENS, not hexes, for the same reason ACH_FAMILY_COLORS below is: every one of these is
    written into a style attribute (--bead on a charm, --ach-theme on a recap name, --plate on

@@ -15123,44 +15123,49 @@
   .ach-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 6px; }
   @media (max-width: 480px) { .ach-grid { grid-template-columns: minmax(0, 1fr); } }
   .ach {
-    display: flex; align-items: center; gap: 10px;
-    border: 1.5px solid rgba(43,39,34,0.12); border-radius: 2px; padding: 9px 11px;
+    /* Every charm takes the width of the widest disc (.charm's side margin), and the room for it
+       comes out of the side padding: a disc used to crowd the words at 5px where a bare charm
+       left 10. The words start on one line whatever the charm sits on, sealed tiles included. */
+    display: flex; align-items: center; gap: 9px;
+    border: 1.5px solid rgba(43,39,34,0.12); border-radius: 2px; padding: 9px 7px;
     /* The tier treatments below hang an inner rule and a struck disc off the tile, so it has
        to be a positioning context even in the untiered case. */
     position: relative;
-    /* The two structural inks the tiers press with. The base border above is a hardcoded ink
-       rgba, but a pressed edge has to flip on a dark page or it disappears into the paper,
-       so anything the tiers draw takes its weight from these instead. */
-    --tier-rule: rgba(43,39,34,0.30);
-    --tier-lift: rgba(43,39,34,0.10);
     /* Skip layout and paint for the tiles that are off-screen. The Charm Collection draws all
        244 tiles at once down a page thirteen thousand pixels tall, of which about a screenful
        is ever in view; laying the other ninety-two percent out was the single most expensive
        thing in the notebook, and it landed inside the page turn that opens this page. Measured
        on the flip in: laying the body out drops from 18.1ms to 5.7ms.
-       The 49px is the CONTENT box, not the tile. contain-intrinsic-size sizes the content box
-       and these tiles add 21px of padding and border on top, so a tile of the commonest height
-       (70px drawn) is 49 here; guessing at the drawn height instead makes the page LONGER than
-       it really is, which is the wrong way round and the easy mistake to make. 49 is the mean
-       drawn height less that chrome, and it holds the page to within 15px of its true 12,998
-       (0.1%). `auto` then lets each tile remember its real height once it has been seen, so the
-       estimate only ever governs a tile nobody has scrolled to yet. Re-measure this number if
-       the tile's padding, border or type sizes move. */
+       The 45px is the CONTENT box, not the tile. contain-intrinsic-size sizes the content box
+       and these tiles add 21px of padding and border on top, so guessing at the drawn height
+       instead makes the page LONGER than it really is, which is the wrong way round and the easy
+       mistake to make. 45 is the mean row's drawn height less that chrome. Phones set the type
+       larger and draw taller tiles, one to a row, so they carry their own 48 (below). `auto` then
+       lets each tile remember its real height once it has been seen, so the estimate only ever
+       governs a tile nobody has scrolled to yet. Re-measure both if the tile's padding, border or
+       type sizes move. */
     content-visibility: auto;
-    contain-intrinsic-size: auto 49px;
+    contain-intrinsic-size: auto 45px;
   }
-  :root[data-theme="dark"] .ach { --tier-rule: rgba(236,229,214,0.32); --tier-lift: rgba(0,0,0,0.38); }
   /* The plain tile's edge is the day's ink at 12%: at night it vanished, and a pencilled gap
      stub or a sealed one ended up with more of a frame than a real charm. */
   :root[data-theme="dark"] .ach { border-color: rgba(236,229,214,0.12); }
-  .ach .charm { width: 30px; height: 30px; flex: none; }
+  .ach .charm { width: 30px; height: 30px; flex: none; margin: 0 5px; }
   /* pretty, so a tile's name or rule does not end on one stranded word ("…in a / row") */
   .ach .ach-text { min-width: 0; text-wrap: pretty; }
   .ach .ach-nm { font-family: var(--hand); font-weight: 700; font-size: calc(18px + var(--text-size-adjust)); color: var(--ink); line-height: 1.05; }
   .ach .ach-dc { font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); color: var(--ink-soft); line-height: 1.25; margin-top: 2px; }
-  /* Knocked back, but the line under the name says how to earn it and has to be read. */
-  .ach.locked { opacity: 0.78; }
-  body[data-contrast="high"] .ach.locked { opacity: 1; }
+  /* Yours: the tile is washed in its theme's colour, so the page fills in as the collection does.
+     The heaviest frames used to be on the charms nobody had yet. --bead is the tile's own copy of
+     its charm's hue; the wash is mixed onto the paper rather than laid over it, so the page's ruling
+     stops at an earned tile and its small type has one flat ground to be read on. */
+  .ach.ach--earned, :root[data-theme="dark"] .ach.ach--earned {
+    background: color-mix(in srgb, var(--bead) 13%, var(--paper)); border-color: color-mix(in srgb, var(--bead) 52%, var(--paper));
+  }
+  .ach--earned .ach-dc { color: color-mix(in srgb, var(--ink-soft) 68%, var(--ink)); }
+  /* Not yours yet: pencil, on one light frame whatever it is made of. Only the name is knocked back.
+     The whole tile used to be faded, which took the line that says how to earn it to 3.2:1. */
+  body:not([data-contrast="high"]) .ach.locked .ach-nm { color: color-mix(in srgb, var(--ink) 78%, var(--paper)); }
   /* locked = pencil, no highlighter: pen goes soft grey and the swipe is dropped */
   .ach.locked .charm { color: var(--ink-soft); }
   .ach.locked .charm::before { display: none; }
@@ -15168,12 +15173,14 @@
   /* ---- Charm tiers (config.js `tier`), drawn as material rather than as motion ----
      Deliberately NOT animated. A collection page is 222 tiles; a shimmer per hard charm is a
      slot machine, and motion only speaks once you already own the thing, whereas the tier's
-     real job is on the LOCKED tile, telling you what is worth crossing the room for. Both
-     treatments therefore read identically earned and locked, and neither introduces a hue. */
+     real job is on the LOCKED tile, telling you what is worth crossing the room for. So the
+     DISC is there earned or locked, and neither treatment introduces a hue. The frame is not
+     part of it: a strong frame means the charm is yours (.ach--earned), and a locked one keeps
+     the same light edge as its neighbours. */
 
   /* The FRAME half of each treatment is scoped to `.ach` and the CHARM half deliberately is
-     not, so any other wrapper — the keepsake card, the unlock toast — earns the same finish
-     by taking the class alone, without also inheriting a tile's border and lift. */
+     not, so any other wrapper — the keepsake card, the quest card, the unlock toast — earns the
+     same finish by taking the class alone, without also inheriting a tile's border and lift. */
 
   /* Tier 2, "punched": a cream disc punched out of card and lifted off the page, with the
      highlighter smudge shrunk down to ride on top of it. Punched paper against tier 3's struck
@@ -15205,24 +15212,29 @@
   /* Tier 3, "struck": the highlighter swipe becomes a stamped metal disc. The alloy is mixed
      FROM --bead, so the charm's group colour survives as the metal instead of being painted
      over by a fourth colour axis — which is also why the disc must not be given a colour of
-     its own. The glyph goes dark ink in BOTH themes: it is sitting on metal now, not on paper,
+     its own. --metal is that hue held to a minimum lightness, because the drawing on it is dark:
+     Challenges is near-black by day, and its charms were stamped black on black. A browser that
+     cannot work it out keeps the plain hue (the check has to ask for the very same sum: Safari 17
+     passes a plainer one and then draws no disc at all). The glyph goes dark ink in BOTH themes: it is sitting on metal now, not on paper,
      and var(--ink) would render it invisible on a dark page's disc. */
-  .ach.ach--struck { border-color: var(--tier-rule); box-shadow: 2px 2px 0 var(--tier-lift); }
+  .ach.ach--earned.ach--struck { box-shadow: 2px 2px 0 color-mix(in srgb, var(--bead) 40%, var(--paper)); }
+  .ach--struck .charm { --metal: var(--bead); }
+  @supports (color: oklch(from red max(l, 0.62) c h)) { .ach--struck .charm { --metal: oklch(from var(--bead) max(l, 0.62) c h); } }
   .ach--struck .charm { color: #2b2722; }
   .ach--struck .charm::before {
     inset: -14%; border-radius: 50%; transform: none;
     background: linear-gradient(138deg,
-      color-mix(in srgb, var(--bead) 18%, #fffaf0) 0%,
-      color-mix(in srgb, var(--bead) 62%, #fff3d6) 26%,
-      var(--bead) 52%,
-      color-mix(in srgb, var(--bead) 45%, #fffaf0) 70%,
-      color-mix(in srgb, var(--bead) 88%, #000) 100%);
+      color-mix(in srgb, var(--metal) 18%, #fffaf0) 0%,
+      color-mix(in srgb, var(--metal) 62%, #fff3d6) 26%,
+      var(--metal) 52%,
+      color-mix(in srgb, var(--metal) 45%, #fffaf0) 70%,
+      color-mix(in srgb, var(--metal) 88%, #000) 100%);
     box-shadow: 0 1px 0 rgba(255,255,255,0.45), 0 1px 3px rgba(0,0,0,0.30);
   }
   /* The struck rim, a hair inside the disc's edge. */
   .ach--struck .charm::after {
     content: ""; position: absolute; inset: -6%; border-radius: 50%;
-    border: 1px solid color-mix(in srgb, var(--bead) 70%, #000); opacity: 0.45;
+    border: 1px solid color-mix(in srgb, var(--metal) 70%, #000); opacity: 0.45;
     pointer-events: none;
   }
   /* Locked, the disc becomes a BLANK: struck, but with nothing struck on it and no alloy. The
@@ -15249,10 +15261,9 @@
     transition: border-color 0.15s ease;
   }
   :root[data-theme="dark"] .ach-sealed { border-color: rgba(236,229,214,0.2); }
-  .ach-sealed .ach-text { opacity: 0.88; transition: opacity 0.15s ease; }
   .ach-sealed .ach-nm { color: var(--ink-soft); }
   .sealed-wax {
-    width: 32px; height: 32px; flex: none; overflow: visible;
+    width: 32px; height: 32px; flex: none; overflow: visible; margin: 0 4px;
     transform: rotate(-9deg); transition: transform 0.2s ease;
   }
   .sealed-wax .wx { fill: #a8322d; }
@@ -15261,37 +15272,53 @@
   :root[data-theme="dark"] .sealed-wax .wx { fill: #9a2e2a; }
   .ach-sealed:hover { border-color: rgba(43,39,34,0.36); }
   :root[data-theme="dark"] .ach-sealed:hover { border-color: rgba(236,229,214,0.4); }
-  .ach-sealed:hover .ach-text { opacity: 1; }
+  .ach-sealed:hover :is(.ach-nm, .ach-dc) { color: var(--ink); }
   .ach-sealed:hover .sealed-wax { transform: rotate(7deg) scale(1.06); }
   .ach-sealed:focus-visible { outline: 2px solid var(--ink-accent); outline-offset: 2px; }
-  body[data-reduce-motion="on"] .ach-sealed, body[data-reduce-motion="on"] .ach-sealed .ach-text, body[data-reduce-motion="on"] .sealed-wax { transition: none; }
+  body[data-reduce-motion="on"] .ach-sealed, body[data-reduce-motion="on"] .sealed-wax { transition: none; }
   @media (prefers-reduced-motion: reduce) {
-    body:not([data-reduce-motion="off"]) .ach-sealed, body:not([data-reduce-motion="off"]) .ach-sealed .ach-text, body:not([data-reduce-motion="off"]) .sealed-wax { transition: none; }
+    body:not([data-reduce-motion="off"]) .ach-sealed, body:not([data-reduce-motion="off"]) .sealed-wax { transition: none; }
   }
 
-  .ach.secret .charm-q { font-family: var(--hand); font-weight: 700; font-size: calc(22px + var(--text-size-adjust)); color: var(--ink-soft); width: 30px; text-align: center; flex: none; }
-  /* Secret charm with the level-10 hints reward earned: the how-to is shown (still masked name). */
-  .ach.secret.hinted { opacity: 0.72; }
-  .ach.secret.hinted .ach-dc { font-style: italic; color: var(--ink-soft); }
+  .ach.secret .charm-q { font-family: var(--hand); font-weight: 700; font-size: calc(22px + var(--text-size-adjust)); color: var(--ink-soft); width: 30px; margin: 0 5px; text-align: center; flex: none; }
+  /* Secret charm with the level-10 hints reward earned: the how-to is shown (still masked name),
+     in the same full pencil as any other. It used to print fainter than before it was revealed. */
+  .ach.secret.hinted .ach-dc { font-style: italic; }
 
-  /* Charm Collection page — header (title + by-theme breakdown + meter/latest), then grouped grid */
-  .ach-page-head { margin-bottom: 14px; }
-  .ach-page-title { font-family: var(--hand); font-weight: 700; font-size: calc(44px + var(--text-size-adjust)); color: var(--ink); line-height: 0.95; }
-  /* The title's 0.95 line-height leaves Caveat's descenders hanging into the line below, and with
-     no gap the count sat jammed against "Charm Collection". */
-  .ach-page-sub { font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); letter-spacing: 1px; color: var(--ink-soft); margin-top: 6px; }
+  /* The locked drawer before that reward: a row for each theme, a wax seal for each secret in it
+     (achDrawerHTML). The seals wear the theme's own ink, and the die's ring is cut a step darker,
+     except into Challenges' black, where only a lighter one can be seen. */
+  .ach-drawer {
+    grid-column: 1 / -1; list-style: none; margin: 2px 0 0; padding: 6px 14px;
+    border: 1.5px solid rgba(var(--line-rgb), 0.14); border-radius: 3px;
+  }
+  .ach-seals {
+    display: grid; grid-template-columns: 18px 146px 1fr 3ch; align-items: center; gap: 9px; padding: 7px 0;
+    font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); color: var(--ink-soft);
+    scroll-margin-top: 130px; --cut: color-mix(in srgb, var(--group) 55%, #000);
+  }
+  .ach-seals + .ach-seals { border-top: 1px dotted color-mix(in srgb, var(--ink-soft) 34%, transparent); }
+  #achSeals-challenges { --cut: color-mix(in srgb, var(--group) 55%, #fff); }
+  :root[data-theme="dark"] #achSeals-challenges { --cut: color-mix(in srgb, var(--group) 55%, #000); }
+  .ach-seals-name { line-height: 1.2; }
+  .ach-seals-n { text-align: right; font-variant-numeric: tabular-nums; }
+  .ach-seals-wax { display: flex; flex-wrap: wrap; gap: 3px 0.5px; }
+  .ach-seals-wax svg { width: 17px; height: 17px; overflow: visible; }
+  .ach-seals-wax .wx { fill: var(--group); }
+  .ach-seals-wax .wx-rim { fill: none; stroke: var(--cut); stroke-width: 2.2; }
 
   /* At a glance — every theme on show, gathered into four labelled blocks. The hierarchy is
      carried by the headings, not by a gesture: the grouping IS the point of the panel, so
      making the reader click for it would be charging them for the fix. */
   .ach-themes {
-    border: 1.5px solid rgba(var(--line-rgb), 0.12); border-radius: 3px; padding: 14px 16px; margin-bottom: 14px;
+    border: 1.5px solid rgba(var(--line-rgb), 0.12); border-radius: 3px; padding: 14px 16px; margin: 20px 0 0; scroll-margin-top: 18px;
     /* The unfilled remainder has to stay visible: on these bars it is the half carrying the
        information. A flat ink wash disappeared entirely on the dark notebook, which left the
        filled stubs floating with nothing to measure them against. */
     --bar-track: color-mix(in srgb, var(--ink-soft) 20%, transparent);
   }
   .ach-themes-label { display: flex; align-items: center; gap: 10px; font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 1px; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 12px; }
+  .ach-themes-tip { flex: none; text-transform: none; letter-spacing: 0; }
   /* The same rule the family heads wear, in ink rather than a family hue and a shade fainter.
      It has to be the quietest of the five: it is the widest line in the panel, and at the
      family heads' weight a neutral rule up here read as a divider cutting the label off from
@@ -15318,7 +15345,7 @@
      was never going to be enough on caps and a hue alone. */
   .ach-fam-name { font-family: var(--type); font-size: calc(13px + var(--text-size-adjust)); font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; color: var(--fam); flex: none; }
   .ach-fam-count { flex: none; font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); color: var(--ink-soft); }
-  .ach-fam-blurb { flex: none; font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); color: var(--ink-soft); opacity: 0.75; }
+  .ach-fam-blurb, .ach-key-tip { flex: none; font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); color: var(--ink-soft); }
 
   /* One line per theme: mark, name, the bar taking up whatever is left, fraction. Two lines
      apiece was what made seventeen rows feel like a wall — on one they fit in nine. The name
@@ -15385,13 +15412,32 @@
     body:not([data-reduce-motion="off"]) .ach-theme-mark.is-popping, body:not([data-reduce-motion="off"]) .ach-group-mark.is-popping, body:not([data-reduce-motion="off"]) .ach-fam-mark.is-popping { animation: none; }
   }
 
-  .ach-theme-name { flex: none; min-width: 9ch; }
+  .ach-theme-name { flex: none; min-width: 11ch; }   /* "Crossed out" and "Album Focus", so every bar starts on one line */
   .ach-theme-count { flex: none; min-width: 7ch; text-align: right; font-variant-numeric: tabular-nums; }
   .ach-theme-bar { flex: 1 1 auto; min-width: 24px; height: 7px; border-radius: 4px; background: var(--bar-track); overflow: hidden; }
   /* min-width keeps a nearly-empty theme legible as STARTED — 2/31 is 0.6% of the track,
      which rounds to a hairline and reads as a broken bar rather than a low one. Safe to put
      on the fill unconditionally because an untouched theme renders no fill at all. */
   .ach-theme-bar > i { display: block; height: 100%; min-width: 5px; border-radius: 4px; background: var(--fam, var(--ink-soft)); }
+
+  /* The key at the foot of the panel: the three things a charm can sit on, easiest first (achKeyHTML).
+     Drawn at the size they are in the newest-charm card, so the ground can be seen for what it is. */
+  .ach-key { margin-top: 16px; }
+  .ach-key-head { display: flex; align-items: center; gap: 8px; }
+  .ach-key-title { flex: none; font-family: var(--type); font-weight: 700; font-size: calc(13px + var(--text-size-adjust)); letter-spacing: 1.2px; text-transform: uppercase; color: var(--ink); }
+  .ach-key ul { list-style: none; margin: 10px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, auto); }
+  .ach-key-one {
+    display: grid; grid-template: "c n t" auto "c s s" auto / 44px 1fr auto; align-items: baseline; align-content: center; column-gap: 10px; row-gap: 2px;
+    padding: 3px 13px; font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); color: var(--ink-soft);
+  }
+  .ach-key-one + .ach-key-one { border-left: 1px dotted color-mix(in srgb, var(--ink-soft) 45%, transparent); }
+  .ach-key-one:first-child { padding-left: 0; }
+  .ach-key-one:last-child { padding-right: 0; }
+  .ach-key-charm { grid-area: c; align-self: center; display: grid; place-items: center; width: 44px; height: 44px; }
+  .ach-key-charm .charm { width: 32px; height: 32px; }
+  .ach-key-name { grid-area: n; font-family: var(--hand); font-weight: 700; font-size: calc(23px + var(--text-size-adjust)); line-height: 1; color: var(--ink); }
+  .ach-key-says { grid-area: s; text-wrap: balance; }
+  .ach-key-count { grid-area: t; white-space: nowrap; }
 
   .ach-head-row { display: grid; grid-template-columns: minmax(0, 0.88fr) minmax(0, 1.12fr); gap: 12px; align-items: stretch; margin-bottom: 8px; }
   .ach-head-row .cat-meter { margin-bottom: 0; }
@@ -15426,13 +15472,22 @@
     margin-top: auto; padding-top: 8px; text-align: right; line-height: 1;
     font-family: var(--hand); font-size: calc(17px + var(--text-size-adjust)); color: var(--ink-accent);
   }
+  /* The gold is too pale for small words on the day page (3.2:1), so the words alone go deeper:
+     the bars, the rules and the borders keep it. The families' own hues do the same on their names.
+     The earned papers are all darker than the plain sheet, so there they go a step deeper still. */
+  body[data-paper]:not([data-contrast="high"]) { --deepen: 0.04; --fam-in-tab: 48%; }
+  :root:not([data-theme="dark"]) body:not([data-contrast="high"]) :is(.ach-meter-note, .ach-quest-eyebrow, .ach-quest-cta, .ach-quest.done .ach-quest-note, .ach-return .gloss-jump) {
+    color: oklch(from var(--ink-accent) min(l, 0.5 - var(--deepen, 0)) c h);
+  }
+  :root:not([data-theme="dark"]) body:not([data-contrast="high"]) .ach-fam-name { color: oklch(from var(--fam) min(l, 0.49 - var(--deepen, 0)) c h); }
+  :root:not([data-theme="dark"]) body:not([data-contrast="high"]) .ach-fam-tab { color: color-mix(in srgb, var(--fam) var(--fam-in-tab, 60%), var(--ink)); }
   .ach-meter-note span { display: inline-block; white-space: nowrap; transform: rotate(-2deg); transform-origin: right center; }
   .ach-meter-note b { font-weight: 700; }
 
   /* latest charm — a proper keepsake: real icon + wrapping name + date */
   .ach-latest { position: relative; border: 1.5px solid color-mix(in srgb, var(--ink) 12%, transparent); border-radius: 3px; padding: 13px 15px 35px; display: flex; align-items: center; }
   .ach-latest-view { display: flex; align-items: center; gap: 13px; min-width: 0; width: 100%; }
-  .ach-latest-charm { flex: none; }
+  .ach-latest-charm { flex: none; margin-right: 5px; }   /* the room a disc needs past the drawing on it */
   .ach-latest-charm .charm { display: inline-flex; width: 46px; height: 46px; }
   .ach-latest-text { flex: 1 1 auto; min-width: 0; }
   .ach-latest-label { display: flex; justify-content: space-between; gap: 10px; white-space: nowrap; font-family: var(--type); font-size: calc(9px + var(--text-size-adjust)); letter-spacing: 1px; text-transform: uppercase; color: var(--ink-soft); }
@@ -15440,16 +15495,20 @@
   .ach-latest-name { overflow-wrap: break-word; font-family: var(--hand); font-weight: 700; font-size: calc(23px + var(--text-size-adjust)); color: var(--ink); line-height: 1.05; margin: 1px 0; }
   .ach-latest-meta { overflow-wrap: break-word; font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); color: var(--ink-soft); line-height: 1.3; }
   .ach-latest-date { white-space: nowrap; }
-  .ach-latest-date::before { content: "· "; }
-  /* The 35px foot is the room the leaf-through arrows sit in, and the empty card has none, so it
-     only left a blank band under the copy. Pretty, so "first" is not left on a line alone. */
-  .ach-latest--empty { opacity: 0.7; padding-bottom: 13px; }
+  /* The dot hangs off the end of the description, so a date that wraps never starts its line with one. */
+  .ach-latest-desc::after { content: "\00a0·"; }
+  /* The 35px foot is the room the leaf-through arrows sit in. A card with nothing to leaf through,
+     empty or on its first charm, has neither the room nor the "1 / 1". */
+  .ach-latest--empty, .ach-latest--one { padding-bottom: 13px; }
+  .ach-latest--one :is(.ach-latest-nav, .ach-latest-position) { display: none; }
+  .ach-latest--empty .ach-latest-name { margin: 3px 0 2px; }
   .ach-latest--empty .ach-latest-meta { text-wrap: pretty; }
+  .ach-latest--empty .empty-cta { margin: 9px 0 0; padding-left: 0; font-weight: 700; }
+  :root:not([data-theme="dark"]) body:not([data-contrast="high"]) .ach-latest--empty .empty-cta:not(:hover, :focus-visible) { color: oklch(from var(--ink-accent) min(l, 0.5 - var(--deepen, 0)) c h); }
   .ach-latest-nav {
     position: absolute; bottom: 4px; width: 40px; height: 31px; padding: 2px 4px;
     border: 0; border-radius: 3px; background: transparent; color: var(--ink);
-    cursor: pointer; opacity: 0; transform: translateY(2px);
-    transition: opacity 0.15s ease, transform 0.15s ease, background 0.15s ease;
+    cursor: pointer; transition: opacity 0.15s ease;
   }
   .ach-latest-prev { left: 8px; }
   .ach-latest-next { right: 8px; }
@@ -15462,19 +15521,35 @@
   }
   /* Hover presses the marker down harder rather than drawing a box behind it: the same
      swipe, mixed nearer to full strength. A rectangular wash is a web control's idea of
-     hover and it squared off the one shape on the button that isn't square. */
+     hover and it squared off the one shape on the button that isn't square. Held to the metal
+     discs' lightness, because Challenges' black hid the arrow at the moment it was pointed at. */
+  .ach-latest-nav { --swipe: var(--bead, var(--highlighter)); }
+  @supports (color: oklch(from red max(l, 0.62) c h)) { .ach-latest-nav { --swipe: oklch(from var(--bead, var(--highlighter)) max(l, 0.62) c h); } }
   .ach-latest-nav:hover .ach-latest-arrow::before,
   .ach-latest-nav:focus-visible .ach-latest-arrow::before {
-    background: color-mix(in srgb, var(--bead, var(--highlighter)) 88%, transparent);
+    background: color-mix(in srgb, var(--swipe) 88%, transparent);
   }
-  .ach-latest:hover .ach-latest-nav:not(:disabled),
-  .ach-latest:focus-within .ach-latest-nav:not(:disabled) { opacity: 1; transform: translateY(0); }
-  .ach-latest-nav:focus-visible { opacity: 1; transform: translateY(0); outline: 2px solid var(--ink-accent); outline-offset: 1px; }
+  .ach-latest-nav:focus-visible { outline: 2px solid var(--ink-accent); outline-offset: 1px; }
   .ach-latest-nav:disabled { opacity: 0; cursor: default; }
-  @media (hover: none) {
-    .ach-latest-nav:not(:disabled) { opacity: 1; transform: translateY(0); }
-  }
 
+  /* Two cards side by side leave the label no room for its count until about 680px, and the key's
+     three grounds no room beside each other. */
+  @media (max-width: 680px) {
+    .ach-latest-label { flex-wrap: wrap; white-space: normal; row-gap: 2px; }
+    .ach-key ul { grid-template-columns: minmax(0, 1fr); }
+    .ach-key-one, .ach-key-one:is(:first-child, :last-child) { padding: 6px 0; }
+    .ach-key-one + .ach-key-one { border-left: 0; border-top: 1px dotted color-mix(in srgb, var(--ink-soft) 45%, transparent); }
+  }
+  /* Large text has no room for them beside each other at any width, and the narrowest two-column panel
+     has to find its counts some room. */
+  body[data-text-size="large"] .ach-key ul { grid-template-columns: minmax(0, 1fr); }
+  body[data-text-size="large"] :is(.ach-key-one, .ach-key-one:is(:first-child, :last-child)) { padding: 6px 0; }
+  body[data-text-size="large"] .ach-key-one + .ach-key-one { border-left: 0; border-top: 1px dotted color-mix(in srgb, var(--ink-soft) 45%, transparent); }
+  @media (max-width: 680px) {
+    body[data-text-size="large"] .ach-fam-themes { column-gap: 12px; }
+    body[data-text-size="large"] .ach-theme { gap: 5px; }
+    body[data-text-size="large"] .ach-theme-count { min-width: 0; word-spacing: -5px; }
+  }
 
   /* GLOSSARY — a definition list, set as a reference rather than as prose. The term sits in the
      hand and its definition in the typewriter face, which is the project's split everywhere
@@ -15645,9 +15720,9 @@
   .howto-door-page { font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
 
   /* HOW TO PLAY — the leafed card stack. It borrows the charm keepsake's corner arrows wholesale
-     (same .ach-latest-nav classes, same inked glyph) with one deliberate difference: there they
-     reveal on hover because browsing is optional, whereas here paging IS the page, so they are
-     always out. The card is sized generously and centred rather than filling the notebook: four
+     (same .ach-latest-nav classes, same inked glyph), always out, as they are there. (The charms'
+     used to wait for a hover, which left a blank strip and no sign the card could be leafed
+     through.) The card is sized generously and centred rather than filling the notebook: four
      short cards in a wide column would each read as an unfinished paragraph. */
   .howto-card {
     position: relative; max-width: 560px; margin: 6px auto 0;
@@ -15681,8 +15756,6 @@
   }
   :root[data-theme="dark"] .howto-card { border-color: rgba(236,229,214,0.12); }
   :root[data-theme="dark"] .howto-note { border-top-color: rgba(236,229,214,0.16); }
-  .howto-card .ach-latest-nav { opacity: 1; transform: none; }
-  .howto-card .ach-latest-nav:disabled { opacity: 0; cursor: default; }
   /* The last card drops the next arrow for a real action, so the sequence ends on a door
      rather than on a greyed-out control. */
   .howto-done { max-width: 560px; margin: 14px auto 0; text-align: center; }
@@ -15796,8 +15869,6 @@
     font-family: var(--type); font-size: calc(13px + var(--text-size-adjust));
     color: var(--ink); line-height: 1.55; margin: 0;
   }
-  .grave-card .ach-latest-nav { opacity: 1; transform: none; }
-  .grave-card .ach-latest-nav:disabled { opacity: 0; cursor: default; }
   .grave-return {
     max-width: 560px; margin: 12px auto 0; text-align: center;
     font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust));
@@ -15892,6 +15963,7 @@
     color: color-mix(in srgb, var(--fam) 82%, var(--ink));
   }
   .ach-fam-mark .ach-mark-glyph { width: 26px; height: 26px; stroke-width: 1.5; }
+  .ach-fam-divider :is(.ach-fam-tab, .ach-fam-blurb) { cursor: pointer; }
   .ach-fam-tab {
     flex: none; display: inline-flex; align-items: center; gap: 9px;
     padding: 6px 18px 6px 12px; border-radius: 3px 13px 13px 3px;
@@ -15899,6 +15971,10 @@
     letter-spacing: 1.6px; text-transform: uppercase; color: color-mix(in srgb, var(--fam) 72%, var(--ink));
     background: color-mix(in srgb, var(--fam) 15%, transparent);
     box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--fam) 38%, transparent);
+  }
+  /* The tab folds its family, so it answers the pointer: more ink, and the arrow at the far end with it. */
+  @media (hover: hover) {
+    .ach-fam-tab:hover { background: color-mix(in srgb, var(--fam) 28%, transparent); box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--fam) 62%, transparent); }
   }
   /* The label is centred on its CAPS, not on its line box. Everything in this tab is
      uppercase, so the descender space the line box reserves is empty and centring on the box
@@ -15912,18 +15988,18 @@
   .ach-fam-divider .ach-fam-rule { height: 3px; border-radius: 2px; opacity: 0.3; }
   .ach-fam-foldall {
     flex: none; display: grid; place-items: center; width: 26px; height: 26px; padding: 0;
-    border: 0; border-radius: 4px; background: transparent; color: var(--fam);
-    opacity: 0.65; cursor: pointer;
+    border: 0; border-radius: 4px; background: transparent; color: color-mix(in srgb, var(--fam) 82%, var(--ink));
+    cursor: pointer;
   }
   .ach-fam-foldall svg { width: 17px; height: 17px; transition: transform 0.18s ease; }
   .ach-fam-divider.is-folded .ach-fam-foldall svg { transform: rotate(-90deg); }
-  @media (hover: hover) { .ach-fam-foldall:hover { opacity: 1; background: color-mix(in srgb, var(--fam) 12%, transparent); } }
+  @media (hover: hover) { .ach-fam-foldall:hover { background: color-mix(in srgb, var(--fam) 12%, transparent); } }
   .ach-fam-foldall:focus-visible { outline: 2px solid var(--ink-accent); outline-offset: 1px; }
-  /* the shut family's receipt, held back until the fold like .ach-section-count is: an open
-     tab has the real fractions sitting a few rows below it and does not need a second one. */
+  /* the shut family's receipt, held back until the fold: an open tab has its themes' own counts
+     sitting a few rows below it and does not need a sum of them. */
   .ach-fam-divider .ach-fam-count {   /* the divider's only: the panel's heads show theirs */
     flex: none; font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust));
-    letter-spacing: 0.5px; color: var(--fam); white-space: nowrap;
+    letter-spacing: 0.5px; color: color-mix(in srgb, var(--fam) var(--fam-in-tab, 60%), var(--ink)); white-space: nowrap;
     max-width: 0; overflow: hidden; opacity: 0;
     /* A zero-width box still gets its share of the head's gap, which stopped every family
        rule 8px short of the panel's right edge while the rule above them ran the whole way.
@@ -15933,7 +16009,8 @@
     margin-left: -8px;
     transition: max-width 0.18s ease, opacity 0.18s ease, margin-left 0.18s ease;
   }
-  .ach-fam-divider.is-folded .ach-fam-count { max-width: 18ch; opacity: 0.7; margin-left: 0; }
+  .ach-fam-divider.is-folded .ach-fam-count { max-width: 18ch; opacity: 1; margin-left: 0; overflow: visible; }
+  @media (max-width: 680px) { .ach-fam-divider.is-folded .ach-fam-blurb { display: none; } }   /* or the count and the arrow run off the paper */
   /* The family shut all the way: its theme headings go with it. Leaving five headings standing
      under a closed tab kept the rows the at-a-glance panel above already covers, on the one
      gesture whose job is to give the scroll back. */
@@ -15943,7 +16020,9 @@
   /* a theme heading directly under its own tab does not need the full gap again */
   .ach-fam-body > .ach-section:first-child { margin-top: 14px; }
 
+  /* A jump to a family's first theme stops with the family's whole tab still on screen above it. */
   .ach-section { margin-top: 22px; display: flex; align-items: center; gap: 7px; scroll-margin-top: 18px; }
+  .ach-fam-body > .ach-section:first-child { scroll-margin-top: 66px; }
   /* The section heading wears the same drawn mark as its row in the at-a-glance panel, in
      the theme's OWN hue (--group, set inline on the heading) rather than its family's. A
      coloured dot could only ever be looked up; the mark is the thing a reader already met
@@ -15971,34 +16050,40 @@
     background: var(--group, var(--ink-soft)); opacity: 0.5;
   }
   .ach-section--secret .ach-section-rule { opacity: 0.3; }
+  .ach-section.is-done .ach-section-rule { opacity: 1; }   /* a finished theme: its rule in full ink, and a tick */
 
-  /* fold toggle: a small chevron in the corner the rule leaves free, inked in the section's
-     own colour so the dot, the rule and the toggle read as one heading. It sits a touch
-     stronger than the rule's 0.5 because a 14px stroke needs it, and goes to full on hover.
-     The count beside it is the folded section's receipt — it only shows once the grid is
-     shut, so a closed theme still says how much is under it. */
+  /* The count stands at the end of the rule whether the theme is open or shut, always the panel's own
+     figure (achCountHTML). A finished theme swaps it for the ticked box off the Songbook's bands, in
+     the theme's ink (--alb, set on the heading). It used to show only on a fold, and then said how
+     many charms the theme held rather than how many of them were yours. */
   .ach-section-count {
-    font-family: var(--type); font-size: calc(9.5px + var(--text-size-adjust));
-    letter-spacing: 0.5px; color: var(--ink-soft); flex: none; white-space: nowrap;
-    max-width: 0; overflow: hidden; opacity: 0;
-    transition: max-width 0.18s ease, opacity 0.18s ease;
+    font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); text-transform: none;
+    letter-spacing: 0; line-height: 1; color: var(--ink-soft); flex: none; white-space: nowrap;
   }
-  .ach-section.is-folded .ach-section-count { max-width: 18ch; opacity: 0.75; }
+  :is(.ach-section-count, .ach-fam-divider .ach-fam-count) b { color: var(--ink); }
+  :is(.ach-section-count, .ach-fam-divider .ach-fam-count) .sb-done-tag { display: flex; gap: 5px; letter-spacing: 0.5px; text-transform: none; }   /* flex, so the tick stands level with the heading */
+  .ach-section--bare .ach-section-count { margin-right: 30px; }   /* no arrow, and the counts still line up */
+  /* fold toggle: a small chevron in the corner the rule leaves free, inked at full strength in the
+     same mix as the drawing at the other end of the heading, so the two read as its two ends. At the
+     hue alone and part-faded it was the hardest thing on the page to see and the only way to fold. */
   .ach-section-fold {
     flex: none; width: 22px; height: 22px; padding: 0; margin-left: 1px;
     display: inline-flex; align-items: center; justify-content: center;
     border: 0; border-radius: 50%; background: transparent;
-    color: var(--group, var(--ink-soft)); opacity: 0.7;
-    cursor: pointer; transition: opacity 0.15s ease, background 0.15s ease;
+    color: color-mix(in srgb, var(--group, var(--ink-soft)) 80%, var(--ink));
+    cursor: pointer; transition: background 0.15s ease;
   }
-  .ach-section--secret .ach-section-fold { opacity: 0.45; }
   .ach-section-fold svg { width: 14px; height: 14px; transition: transform 0.18s ease; }
   .ach-section.is-folded .ach-section-fold svg { transform: rotate(-90deg); }
-  @media (hover: hover) { .ach-section-fold:hover { opacity: 1; background: rgba(43,39,34,0.07); } }
+  @media (hover: hover) { .ach-section-fold:hover { background: rgba(43,39,34,0.07); } }
   @media (hover: hover) { :root[data-theme="dark"] .ach-section-fold:hover { background: rgba(236,229,214,0.07); } }
   .ach-section-fold:focus-visible { outline: 2px solid var(--ink-accent); outline-offset: 1px; }
 
   .ach-grid--folded { display: none; }
+  .sb-tools.ach-tools { margin: 18px 0 -18px; }   /* the Songbook's switch, standing level with the first tab's foot */
+  .ach-return { margin: 18px 0 0; text-align: center; font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust)); }
+  .ach-return .gloss-jump { padding-block: 5px; --hit: -12px -10px; }
+  .ach-return .back-arrow { transform: rotate(90deg); width: 1.6em; height: 0.8em; vertical-align: -0.12em; margin-right: 0.35em; }
 
   /* the pinned goal — one charm to actually go and get, set as a printer's plate.
 
@@ -16016,7 +16101,7 @@
      not peers. */
   .ach-plate {
     --plate: var(--ink);
-    position: relative; overflow: hidden;
+    position: relative; overflow: hidden; box-sizing: border-box;
     /* Pulled out of the page's text column on both sides, but not symmetrically, because the
        two edges mean different things: -14px lands the left edge exactly on the red margin
        rule, where the writing starts, and -30px cancels .card's right padding so the band runs
@@ -16032,8 +16117,11 @@
   .ach-plate-kicker {
     display: flex; align-items: center; gap: 9px;
     font-family: var(--type); font-size: calc(9px + var(--text-size-adjust));
-    letter-spacing: 2.4px; text-transform: uppercase; color: var(--plate);
+    letter-spacing: 2.4px; text-transform: uppercase;
+    /* the theme's hue, deep enough to be read as small print on a wash of itself */
+    color: oklch(from var(--plate) min(l, 0.47 - var(--deepen, 0)) c h);
   }
+  :root[data-theme="dark"] .ach-plate:not(.ach-plate--empty) .ach-plate-kicker { color: color-mix(in oklab, var(--plate) 72%, var(--ink)); }
   /* the printer's dash trailing off the kicker, cropped so it never reaches the ghost */
   .ach-plate-kicker::after { content: ""; flex: 1; max-width: 92px; height: 1px; background: currentColor; opacity: 0.45; }
   /* One text item: a bare <b> and its text node were two flex items, and on a phone each wrapped
@@ -16050,6 +16138,17 @@
     color: var(--ink-soft); line-height: 1.5; max-width: 42ch;
   }
   .ach-plate-foot { position: relative; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; margin-top: 15px; }
+  /* A goal still to be won is held at its tallest goal's height (holdGoalHeight), and "pin me something
+     else" stands in one place at the bottom of it whatever is drawn: a button pressed again and again
+     must not move out from under the finger. Clear of the ghost, except on a narrow card, where that room
+     sent it to a line of its own under the longer buttons; and as tall as the play button, so its line
+     sits the same whether or not there is one beside it. */
+  .ach-plate[data-goal-hold] { display: flex; flex-direction: column; }
+  .ach-plate[data-goal-hold] .ach-plate-foot { margin-top: auto; padding-top: 15px; }
+  .ach-plate[data-goal-hold] .ach-plate-swap { margin: 0 96px 0 auto; min-height: 40px; }
+  @media (min-width: 561px) and (max-width: 679px) { .ach-plate[data-goal-hold] .ach-plate-swap { margin-right: 12px; } }
+  @media (min-width: 561px) { body[data-text-size="large"] .ach-plate[data-goal-hold] .ach-plate-swap { margin-right: 12px; } }
+  .ach-plate-last, .ach-plate-day { white-space: nowrap; }
   /* the door: a stationery stamp, and the only object on the plate with weight */
   .ach-plate-go {
     font-family: var(--type); font-weight: 700; font-size: calc(11.5px + var(--text-size-adjust));
@@ -16070,14 +16169,13 @@
   .ach-plate-go .cta-arrow { width: 2.1em; height: 1.05em; margin-left: 0.7em; vertical-align: -0.22em; }
   /* the re-draw, and the locked/no-destination notes: pencil, never chrome */
   .ach-plate-swap {
-    border: 0; background: transparent; padding: 2px 0; cursor: pointer;
+    text-align: left; border: 0; background: transparent; padding: 2px 0; cursor: pointer;
     font-family: var(--hand); font-size: calc(19px + var(--text-size-adjust)); color: var(--ink-soft);
-    text-decoration: underline; text-decoration-color: rgba(43, 39, 34, 0.24); text-underline-offset: 4px;
+    text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--ink) 34%, transparent); text-underline-offset: 4px;
   }
   @media (hover: hover) { .ach-plate-swap:hover { color: var(--ink); } }
   .ach-plate-swap:focus-visible { outline: 2px solid var(--ink-accent); outline-offset: 2px; }
   .ach-plate-note { font-family: var(--hand); font-size: calc(19px + var(--text-size-adjust)); color: var(--ink-soft); }
-  .ach-plate-earned { font-family: var(--hand); font-size: calc(21px + var(--text-size-adjust)); color: var(--ink-accent); }
   /* the ghost — the charm at printing scale, inked in the theme colour and bled off the edge */
   .ach-plate-ghost {
     position: absolute; right: -32px; top: -14px; width: 212px; height: 212px;
@@ -16093,7 +16191,7 @@
     position: absolute; right: 26px; top: 50%; z-index: 1;
     transform: translateY(-50%) rotate(-6deg);
     display: flex; flex-direction: column; align-items: center; gap: 1px;
-    padding: 10px 20px 11px; border: 3.5px solid rgba(155, 47, 43, 0.5); border-radius: 2px;
+    padding: 10px 20px 11px; border: 3.5px solid color-mix(in srgb, var(--red-pen) 55%, transparent); border-radius: 2px;
     color: var(--red-pen); opacity: 0.9; pointer-events: none;
   }
   .ach-plate-stamp b {
@@ -16104,6 +16202,15 @@
     font-family: var(--type); font-style: normal; font-size: calc(10px + var(--text-size-adjust));
     letter-spacing: 2.2px; text-transform: uppercase;
   }
+  /* The whole collection's line is one sentence and stays on one line where the stamp leaves it room. Under
+     640px the stamp stood on the end of the name, so both give a little. */
+  @media (min-width: 681px) { body:not([data-text-size="large"]) .ach-plate--all .ach-plate-desc { max-width: 58ch; } }
+  @media (min-width: 561px) and (max-width: 639px) {
+    .ach-plate--all .ach-plate-name { font-size: calc(40px + var(--text-size-adjust)); }
+    .ach-plate--all .ach-plate-stamp { right: 14px; padding: 7px 14px 8px; }
+  }
+  .ach-plate:focus { outline: none; }   /* only ever focused by hand, to keep the keyboard's place */
+  .ach-plate:focus-visible { outline: 2px solid var(--ink-accent); outline-offset: -4px; }
   /* nothing to pin: no colour, no ghost, no stamp — the plate is blank stock */
   .ach-plate--empty { border-top-color: rgba(var(--line-rgb), 0.3); background: none; }
   .ach-plate--empty .ach-plate-kicker { color: var(--red-pen); }
@@ -16134,6 +16241,7 @@
   }
   .ach-quest-meterhead b { font-family: var(--hand); font-size: calc(20px + var(--text-size-adjust)); text-transform: none; color: var(--ink); }
   .ach-quest-bar { margin-top: 5px; }
+  .ach-quest-bar .cat-seg:first-child { min-width: 9px; }   /* the bar's rounded end hid a first song's sliver */
   .ach-quest-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 11px; flex-wrap: wrap; }
   /* --red-pen, not --margin: the margin token is the PRINTED RULE and is meant to sit under
      text, so at night this note was reading 1.80:1 as the line colour used as ink. */
@@ -16141,16 +16249,10 @@
   .ach-quest.done .ach-quest-note { color: var(--ink-accent); }
   .ach-quest-cta { font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 0.5px; color: var(--ink-accent); white-space: nowrap; }
   .ach-quest-aside { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; flex: none; }
-  .ach-quest-charm {
-    width: 54px; height: 54px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
-    background: rgba(43,39,34,0.05); border: 2px dashed rgba(43,39,34,0.28);
-  }
-  .ach-quest-charm.earned { background: var(--page-wash); border-style: solid; border-color: var(--bead); }
-  :root[data-theme="dark"] .ach-quest-charm:not(.earned) { background: rgba(236,229,214,0.05); border-color: rgba(236,229,214,0.28); }
-  .ach-quest-charm .charm { display: inline-flex; width: 32px; height: 32px; opacity: 0.45; }
-  .ach-quest-charm.earned .charm { opacity: 1; }
-  /* the quest charm only earns its swipe once completed */
-  .ach-quest-charm:not(.earned) .charm::before { display: none; }
+  /* The charm on the metal its own tile wears, blank until it is won. It stood in a dashed ring, which
+     reads as a missing picture. */
+  .ach-quest-charm { display: grid; place-items: center; width: 58px; height: 54px; }
+  .ach-quest-charm .charm { width: 32px; height: 32px; }
   .ach-quest-state { font-family: var(--type); font-size: calc(8.5px + var(--text-size-adjust)); letter-spacing: 1px; text-transform: uppercase; color: var(--ink-soft); }
 
   /* Songbook — the per-album missing-songs checklist */
@@ -16203,7 +16305,7 @@
   /* the one view switch, set as a checklist line of its own */
   .sb-tools { display: flex; justify-content: flex-end; margin: -6px 0 14px; }
   .sb-hide {
-    display: inline-flex; align-items: center; gap: 7px; padding: 4px 2px; border: 0; background: none; cursor: pointer;
+    text-align: left; display: inline-flex; align-items: center; gap: 7px; padding: 4px 2px; border: 0; background: none; cursor: pointer;
     font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); letter-spacing: .6px; color: var(--ink-soft);
     --alb: var(--ink-accent);
   }
@@ -16398,18 +16500,33 @@
     /* minmax, not 1fr: the newest charm's label is one unbroken line, and at 320px with large text
        its width stretched the column, and both cards with it, past the edge of the paper. */
     .ach-head-row { grid-template-columns: minmax(0, 1fr); }
-    .ach-latest-label { flex-wrap: wrap; white-space: normal; row-gap: 2px; }
-    .ach-fam-themes { grid-template-columns: 1fr; }
+    /* One column, and rows tall enough for a finger. The touch margins go: the rows meet, so they
+       only reached into the next one's. */
+    .ach-fam-themes { grid-template-columns: 1fr; gap: 0; }
+    .ach-fam-themes .ach-theme { min-height: 34px; --hit: 0px; }   /* two classes, or the touch rules at the foot of the file win */
+    .ach-fam-head { margin-bottom: 0; }
+    .ach-families { gap: 10px; }
     /* the name and the count keep the row; the aside is the first thing to go when it gets
        tight, in the panel and on the tabs alike */
     .ach-fam-blurb { display: none; }
-    /* A shut tab's receipt ("16 · 10 sealed") did not fit beside its tab on a phone and pushed
-       the chevron off the page, so a family shut there could not be opened again. The receipt
-       takes a second line first, then the tab does; the chevron always keeps its place. */
+    /* The key's own line stays: it is the only thing that says where to look. Under its title, with the
+       rule left beside the title. */
+    .ach-key-head { flex-wrap: wrap; row-gap: 5px; }
+    .ach-key-tip { order: 3; flex-basis: 100%; }
+    /* A shut tab's receipt pushed the chevron off the page, so a family shut there could not be opened
+       again. The receipt and its tick keep their one line and the tab gives way; the chevron always
+       keeps its place. */
     .ach-fam-divider.is-folded { gap: 8px; }
+    .ach-seals { grid-template-columns: 18px 1fr 3ch; }
+    .ach-seals-wax { grid-column: 2 / 4; grid-row: 2; gap: 5px 3px; }
+    .ach-seals-wax svg { width: 20px; height: 20px; }
+    .ach-seals:nth-child(2) { scroll-margin-top: 190px; }   /* the drawer's whole tab, where 130 left a strip of it */
+    .ach-drawer { padding: 6px 12px; }
     .ach-fam-divider.is-folded .ach-fam-rule { display: none; }
     .ach-fam-tab { flex-shrink: 1; min-width: 0; padding-right: 13px; letter-spacing: 1px; }
-    .ach-fam-divider.is-folded .ach-fam-count { flex: 1 20 auto; min-width: min-content; white-space: normal; text-align: right; line-height: 1.2; letter-spacing: 0; }
+    .ach-fam-divider.is-folded .ach-fam-count { flex: 1 0 auto; min-width: max-content; max-width: 100%; white-space: nowrap; text-align: right; line-height: 1.2; letter-spacing: 0; }
+    .ach-fam-count .sb-done-tag { justify-content: flex-end; }
+    .ach-fam-count .sb-done-mark { flex: none; }
     .ach-quest { flex-direction: column; }
     .ach-quest-aside { flex-direction: row; align-self: flex-start; }
     /* The plate keeps its shape; only the two things that need the width give way. The ghost
@@ -16424,11 +16541,49 @@
     .ach-plate-ghost { right: -20px; top: -8px; width: 150px; height: 150px; }
     .ach-plate-ghost .charm, .ach-plate.done .ach-plate-ghost .charm { opacity: 0.1; }
     .ach-plate-foot { gap: 12px; margin-top: 12px; }
+    .ach-plate[data-goal-hold] .ach-plate-foot { flex-direction: column; align-items: flex-start; }
+    .ach-plate[data-goal-hold] .ach-plate-swap { margin: 0; min-height: 0; }
+    /* An earned goal: the stamp takes the right of the row its one button is on, still clear of the words. */
+    .ach-plate.done { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 4px; }
+    .ach-plate.done > :is(.ach-plate-kicker, .ach-plate-name, .ach-plate-desc) { grid-column: 1 / -1; }
+    .ach-plate.done .ach-plate-foot { align-self: center; margin-top: 14px; }
     .ach-plate-stamp {
-      position: static; order: 9; align-self: flex-start; margin-top: 14px;
-      transform: rotate(-3.5deg); transform-origin: 0 50%;
+      position: static; order: 9; grid-column: 2; align-self: center; justify-self: end; margin: 14px 2px 0 0;
+      padding: 7px 14px 8px; transform: rotate(-3.5deg);
     }
     .sb-list { grid-template-columns: 1fr; }
+  }
+  /* The quest card's charm goes up beside its name instead of taking a row of its own at the foot.
+     Under 350px there is no room beside the name. */
+  @media (min-width: 350px) and (max-width: 560px) {
+    .ach-quest { position: relative; }
+    .ach-quest-eyebrow, .ach-quest-name, .ach-quest-desc { margin-right: 66px; }
+    .ach-quest-name { margin-right: 50px; }   /* its one line at 360px with a little over: at an exact fit it wrapped for a frame, until inkedge.js had it, and the page jumped */
+    .ach-quest-desc { text-wrap: pretty; }
+    .ach-quest-aside { position: absolute; top: 13px; right: 15px; flex-direction: column; gap: 4px; }
+    .ach-quest-charm { width: 50px; height: 46px; }
+  }
+  /* Two themes to a row with the bar beneath, 40px tall each: one to a row they were 24px apart, and a
+     miss threw the page ten screens down. It is the panel's nine rows again, which is what putting a
+     theme on one line was for. Large text and the narrowest phones keep the single column. */
+  @media (min-width: 375px) and (max-width: 560px) {
+    body:not([data-text-size="large"]) .ach-themes { padding-inline: 12px; }
+    body:not([data-text-size="large"]) .ach-fam-themes { grid-template-columns: 1fr 1fr; gap: 2px 12px; }
+    body:not([data-text-size="large"]) .ach-fam-themes .ach-theme { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; gap: 5px 6px; align-content: center; min-height: 40px; }
+    body:not([data-text-size="large"]) .ach-theme-name { min-width: 0; }
+    body:not([data-text-size="large"]) .ach-theme-count { min-width: 0; word-spacing: -5px; }
+    body:not([data-text-size="large"]) .ach-theme-bar { grid-column: 1 / -1; grid-row: 2; height: 6px; }
+  }
+  @media (max-width: 360px) { .ach-plate-go { padding-inline: 14px; } }
+  @media (max-width: 349px) {
+    .ach-fam-divider.is-folded { gap: 6px; }
+    .ach-fam-divider.is-folded .ach-fam-tab { padding: 6px 8px; }
+    .ach-quest-charm { margin-left: -9px; }   /* the disc's edge under the words' */
+  }
+  @media (max-width: 480px) {
+    .ach { contain-intrinsic-size: auto 48px; }
+    .ach .ach-nm { font-size: calc(20px + var(--text-size-adjust)); }
+    .ach .ach-dc { font-size: calc(11.5px + var(--text-size-adjust)); line-height: 1.3; }
   }
 
   /* =====================================================================
@@ -18843,6 +18998,14 @@
   body[data-contrast="high"] .lyric-fullsong { color: var(--ink); }
   body[data-contrast="high"] .about-note--ts .about-note-lbl { color: #ffffff; }
   body[data-contrast="high"] .rarity-stamp { --stamp-op: 1; }
+  /* The Charms page's boxes. The page's own ruling is darkened here and the frames were not, so the
+     tiles sank into it. The hardest charms' frames go darker still, and an earned one's in its own ink. */
+  body[data-contrast="high"] :is(.ach, .ach-themes, .ach-meter, .ach-latest, .ach-drawer),
+  :root[data-theme="dark"] body[data-contrast="high"] .ach { border-color: color-mix(in srgb, var(--ink) 46%, transparent); }
+  body[data-contrast="high"] .ach.ach--struck,
+  :root[data-theme="dark"] body[data-contrast="high"] .ach.ach--struck { border-color: color-mix(in srgb, var(--ink) 72%, transparent); }
+  body[data-contrast="high"] .ach.ach--earned,
+  :root[data-theme="dark"] body[data-contrast="high"] .ach.ach--earned { border-color: color-mix(in srgb, var(--bead) 80%, var(--ink)); }
   :root:not([data-theme="dark"]) body[data-contrast="high"] .word-wrap[data-rarity="rare"] .rarity-stamp { color: #6b4500; }
 
   /* Offline with no sounds saved: knocked back, not hidden. The disc stays opaque so the wood does
@@ -20498,15 +20661,16 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   /* The rest of the notebook's small type and small marks, grown the same way: each keeps its
      drawn size and its place, and an unseen margin round it takes the finger. The margins stop
      where the next target's begins, so none of them reaches over a neighbour. */
-  :is(.mx-track-pin, .ach-fam-foldall, .ach-section-fold, .ach-theme, .ach-plate-go, .ach-plate-swap,
+  :is(.mx-track-pin, .ach-fam-tab, .ach-fam-foldall, .ach-section-fold, .ach-theme, .ach-plate-go, .ach-plate-swap,
     .empty-cta, .stp-door, .sb-hide, .sb-song-open, .cat-seg, .custom-change-btn, .fm-file, .bg-nash-pass,
     .about-feedback, .gloss-jump, .chall-peek-toggle, .gloss-word) { position: relative; }   /* the rest are placed already */
-  :is(.mx-track-pin, .ach-fam-foldall, .ach-section-fold, .ach-theme, .ach-latest-nav, .ach-plate-go, .ach-plate-swap,
+  :is(.mx-track-pin, .ach-fam-tab, .ach-fam-foldall, .ach-section-fold, .ach-theme, .ach-latest-nav, .ach-plate-go, .ach-plate-swap,
     .empty-cta, .stp-door, .sb-hide, .sb-song-open, .cat-seg, .custom-change-btn, .fm-file, .fm-tick, .bg-nash-pass,
     .about-feedback, .gloss-jump, .pl-label, .chall-peek-toggle, .sign-pen, .rec-rng button)::after {
     content: ""; position: absolute; inset: var(--hit);
   }
   .mx-track-pin { --hit: -4px -9px; }
+  .ach-fam-tab { --hit: -5px 0; }
   .ach-fam-foldall { --hit: -9px; }
   .ach-section-fold { --hit: -10px; }
   .ach-theme { --hit: -5px 0 -4px; }
