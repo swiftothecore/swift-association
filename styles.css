@@ -14050,7 +14050,8 @@
     background: var(--highlighter); color: var(--ink); padding: 0 2px; font-weight: 700;
   }
   .lyric-card .lyric-line {
-    font-family: var(--hand); font-size: calc(24px + var(--text-size-adjust)); color: var(--ink); line-height: 1.3; text-wrap: pretty;
+    font-family: var(--hand); font-size: calc(24px + var(--text-size-adjust)); color: var(--ink); line-height: 1.3;
+    text-wrap: balance;   /* no word left alone: "pretty" does nothing round the highlighter's box-decoration-break */
   }
   /* The page's word in a revealed line, marked the way a chisel highlighter marks it rather
      than boxed like a text selection. Background layers only, no pseudo-element, so a mark
