@@ -1303,7 +1303,7 @@
      without @property treats it as an ordinary variable, which is slower and looks the same. */
   /* What is written near the sheet's edge has to read through that dimming (4.5:1 at its darkest),
      so it is a deeper pencil than the rest of the page's small print. */
-  :root:not([data-theme="dark"]) body:not([data-contrast="high"]) #screen-game :is(.quit-btn:not(.armed, :hover), .hint, .bracelet-meta, .mode-label) { color: color-mix(in srgb, var(--ink-soft) 40%, var(--ink)); }
+  :root:not([data-theme="dark"]) body:not([data-contrast="high"]) #screen-game :is(.quit-btn:not(.armed, :hover, :focus-visible), .hint, .bracelet-meta, .mode-label) { color: color-mix(in srgb, var(--ink-soft) 40%, var(--ink)); }
   :root:not([data-theme="dark"]) body:not([data-contrast="high"]) #screen-game .song-input::placeholder { color: color-mix(in srgb, var(--ink-soft) 75%, var(--ink)); }
   @property --vignette { syntax: "<number>"; inherits: false; initial-value: 0; }
   .card::after {
@@ -5045,7 +5045,7 @@
     text-align: left; text-decoration: underline; text-decoration-style: dotted;
     text-decoration-color: rgba(122,75,176,0.45); text-underline-offset: 3px;
   }
-  .chall-peek-toggle:hover, .chall-peek-toggle:focus-visible { color: #5d3590; text-decoration-color: rgba(122,75,176,0.8); }
+  .chall-peek-toggle:hover { color: #5d3590; text-decoration-color: rgba(122,75,176,0.8); }
   .chall-peek-mark { display: flex; }
   .chall-peek-mark svg { width: 11px; height: 11px; display: block; color: currentColor; }
   /* ---- the light/dark swap ----
@@ -5117,9 +5117,8 @@
   /* The dark side's other marks: the masthead's and the one over the name on the results, which is
      small type on the night page, where the light violet reads 2.5:1. */
   :root[data-theme="dark"] :is(.tagline-dark, .podium-dark) { color: #c49af0; }
-  :root[data-theme="dark"] .chall-peek-toggle { color: #c49af0; text-decoration-color: rgba(196,154,240,0.45); }
-  :root[data-theme="dark"] .chall-peek-toggle:hover,
-  :root[data-theme="dark"] .chall-peek-toggle:focus-visible { color: #dcc2ff; text-decoration-color: rgba(196,154,240,0.85); }
+  :root[data-theme="dark"] .chall-peek-toggle:not(:focus-visible) { color: #c49af0; text-decoration-color: rgba(196,154,240,0.45); }
+  :root[data-theme="dark"] .chall-peek-toggle:hover:not(:focus-visible) { color: #dcc2ff; text-decoration-color: rgba(196,154,240,0.85); }
   :root[data-theme="dark"] .chall-detail.is-peeking .chall-sec .chall-eyebrow { color: rgba(196,154,240,0.8); }
   :root[data-theme="dark"] .chall-rule > .chall-swap-d,
   :root[data-theme="dark"] .chall-goal > .chall-swap-d,
@@ -13657,7 +13656,7 @@
     content: ""; position: absolute; left: 0; right: 1px; bottom: -3px; height: 2px;
     border-radius: 1px; background: currentColor;
   }
-  .countdown-skip:is(:hover, :focus-visible) .cd-skip-word::after { background: var(--ink-accent); }
+  .countdown-skip:hover .cd-skip-word::after { background: var(--ink-accent); }
   /* Hold sits beside skip as its quieter twin: same typewriter, same round pen and the same
      depth of underline, but in the soft ink and broken into dashes, because stopping is the
      lesser of the two ways off a verdict. The dashes are an SVG (HOLD_DASHES in app.js) because
@@ -13675,9 +13674,7 @@
     fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round;
   }
   .cd-hold-dashes path { vector-effect: non-scaling-stroke; }
-  .countdown-hold:focus-visible { color: var(--ink); }
   @media (hover: hover) { .countdown-hold:hover { color: var(--ink); } }
-  .countdown-hold:focus-visible .cd-hold-dashes { color: var(--ink-accent); }
   @media (hover: hover) { .countdown-hold:hover .cd-hold-dashes { color: var(--ink-accent); } }
 
   /* On a desktop the way off a verdict comes last, under everything that explains the page
@@ -16568,7 +16565,6 @@
     font: inherit; color: var(--ink-accent); background: none; border: 0; padding: 0;
     cursor: pointer; text-decoration: underline; text-underline-offset: 2px;
   }
-  .gloss-jump:focus-visible { background: var(--highlighter); outline: none; }
   @media (hover: hover) { .gloss-jump:hover { background: var(--highlighter); outline: none; } }
   /* spaced by margin, not a space character, so the underline stops at the last letter */
   .gloss-jump .cta-arrow { margin-left: 0.45em; }
@@ -16601,7 +16597,7 @@
     font-family: var(--hand); font-weight: 700; font-size: calc(18px + var(--text-size-adjust)); line-height: 1;
     color: var(--ink); background: none; border: 0; padding: 2px 3px; cursor: pointer; white-space: nowrap;
   }
-  .pl-label:focus-visible, .pl-label.is-lit { background: var(--highlighter); outline: none; border-radius: 2px; }
+  .pl-label.is-lit { background: var(--highlighter); outline: none; border-radius: 2px; }
   @media (hover: hover) { .pl-label:hover { background: var(--highlighter); outline: none; border-radius: 2px; } }
   .pl-leaders g.is-lit .pl-lead { stroke: var(--ink); stroke-width: 1.6; }
   .pl-leaders g.is-lit .pl-dot { fill: var(--ink); }
@@ -16771,7 +16767,7 @@
   }
   .grave-plot:last-child { border-bottom: 0; }
   :root[data-theme="dark"] .grave-plot { border-bottom-color: rgba(236,229,214,0.1); }
-  .grave-plot:hover, .grave-plot:focus-visible { background: var(--highlighter); outline: none; }
+  .grave-plot:hover { background: var(--highlighter); outline: none; }
   /* align-items, not the default stretch: the name is inline-block so its drawn strike can end
      where the word ends, and a stretched flex child would run the pen out to the column edge. */
   .grave-plot-text { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; min-width: 0; }
@@ -21953,6 +21949,46 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   .mpp-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .mpp-slot.cap { grid-column: span 3; }
 }
+
+  /* ---------- The keyboard's marker ----------
+     Tab lands on a lot of controls that are only words, and the browser drew its blue box round
+     them. They get one flat pass of a chisel-tip marker in the era's highlighter instead, a coat
+     and a half so it reads on cream. It is one pass on purpose, and its own shape: the front
+     page cards' stroke is two overlapping passes and belongs to them. The mask is three pieces,
+     start, middle, and end, so the ends keep their shape however long the words are; the pieces
+     overlap by a few px or a hairline shows at the join. The outline is there but clear, because
+     forced colours throws the marker away and paints outlines. */
+  :root {
+    --kb-in: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 24' preserveAspectRatio='none'%3E%3Cpath d='M8.2 1.4H9V22.4H1.1C1.9 15.4 2.5 8.2 3.1 2.3C4.7 1.7 6.4 1.4 8.2 1.4Z'/%3E%3C/svg%3E");
+    --kb-mid: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24' preserveAspectRatio='none'%3E%3Cpath d='M0 1.4C28 .3 66 .5 100 1.4V22.4C70 23.5 32 23.3 0 22.4Z'/%3E%3C/svg%3E");
+    --kb-out: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 24' preserveAspectRatio='none'%3E%3Cpath d='M0 1.4C2.6 1.4 5 1.7 7.9 2.4C7.4 9 6.8 15.6 5.9 21.7C3.9 22.3 2 22.4 0 22.4Z'/%3E%3C/svg%3E");
+  }
+  :is(.quit-btn, .grave-plot):focus-visible, :is(.countdown-hold, .countdown-skip, .chall-peek-toggle, .rec-notes-x, .bg-nash-pass, .gloss-jump, .pl-label, .ach-names-more, .gloss-note-more, .cpa-back):focus-visible { outline: 2px solid transparent; }
+  :is(.countdown-hold, .countdown-skip, .chall-peek-toggle, .rec-notes-x, .bg-nash-pass, .gloss-jump, .pl-label, .ach-names-more, .gloss-note-more, .cpa-back):focus-visible {
+    isolation: isolate; opacity: 1; color: var(--ink); background: none; text-decoration-color: transparent;
+  }
+  :is(.countdown-hold, .countdown-skip, .chall-peek-toggle, .rec-notes-x, .bg-nash-pass, .gloss-jump, .pl-label, .ach-names-more, .gloss-note-more, .cpa-back):not(.pl-label):focus-visible { position: relative; }
+  .quit-btn:focus-visible { isolation: isolate; }
+  .quit-btn:not(.armed):focus-visible { color: var(--ink); }
+  .grave-plot:focus-visible { background: none; }
+  .grave-plot:focus-visible .grave-name { position: relative; isolation: isolate; }
+  :is(.countdown-hold, .countdown-skip, .chall-peek-toggle, .rec-notes-x, .bg-nash-pass, .gloss-jump, .pl-label, .ach-names-more, .gloss-note-more, .cpa-back):focus-visible::before, .quit-btn:focus-visible::after, .grave-plot:focus-visible .grave-name::before {
+    --kb-ink: var(--highlighter); --kb-half: color-mix(in srgb, var(--kb-ink) var(--kb-coat, 45%), transparent);
+    content: ""; position: absolute; z-index: -1; inset: var(--kb-room, -2px -7px); pointer-events: none;
+    background: linear-gradient(var(--kb-ink), var(--kb-ink)), linear-gradient(var(--kb-half), var(--kb-half));
+    -webkit-mask: var(--kb-in) 0 0 / 9px 100% no-repeat, var(--kb-mid) 6px 0 / calc(100% - 12px) 100% no-repeat, var(--kb-out) 100% 0 / 9px 100% no-repeat;
+    mask: var(--kb-in) 0 0 / 9px 100% no-repeat, var(--kb-mid) 6px 0 / calc(100% - 12px) 100% no-repeat, var(--kb-out) 100% 0 / 9px 100% no-repeat;
+  }
+  body[data-contrast="high"] { --kb-coat: 0%; }   /* its highlighter is strong already, and a second coat sank the words */
+  .quit-btn { --kb-room: 1px -1px 0; }
+  .quit-btn.armed:focus-visible::after { --kb-ink: color-mix(in srgb, var(--red-pen) 20%, transparent); }
+  :is(.countdown-hold, .countdown-skip) { --kb-room: 0 -6px -4px; }
+  .countdown-skip:focus-visible .cd-skip-word::after { background: currentColor; }
+  .rec-notes-x { --kb-room: -4px -9px -3px; }
+  .ach-names-more:focus-visible { border-bottom-color: transparent; }
+  /* The notes sheet stays pale at night, so its × stays dark and the marker on it goes deeper. */
+  :root[data-theme="dark"] .rec-notes-x:focus-visible { color: #2b2722; }
+  :root[data-theme="dark"] .rec-notes-x:focus-visible::before { --kb-ink: rgba(240, 186, 44, 0.62); }
 
 /* A finger has no hover, but a phone leaves :hover on whatever was tapped last until something
    else is. A control that is still on the page after its own tap (a tab, a tick, a fold, a pin) was
