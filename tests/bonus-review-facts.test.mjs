@@ -98,7 +98,8 @@ test('the back cover prints a score that can fall on its own, and says how it wa
     const env = { ...C, ...net, escapeHtml, censor: (s) => s, performance, ruthlessLensId: null, bonusEndless: false, bonusLog: log(hows), bonusScore: scoreOf(hows),
       bonusRunStart: 1, bonusGame: game('nashville'), bonusSweeps: () => false, bonusHasEndless: () => false, bonusMaxScore: () => 10,
       bonusRecord: () => ({}), endlessRecord: () => ({}), recordBonusRun: () => ({ best, plays: 2 }), $: (id) => (id === 'bonusPlayBody' ? body : el()) };
-    lift(APP, ['endBonusRun', 'netPages', 'netTally', 'netRemark', 'bonusRemark'], env).endBonusRun();
+    lift(APP, ['endBonusRun', 'dotted', 'netPages', 'netTally', 'netRemark', 'bonusRemark'], env).endBonusRun();
+    body.innerHTML = body.innerHTML.replaceAll('<i class="bg-dot"> </i>', ' · ');
     const at = (c) => plain((body.innerHTML.match(new RegExp(`class="${c}">([\\s\\S]*?)</div>`)) || [])[1]);
     return { score: at('bg-back-score'), aside: at('bg-back-chain'), remark: at('bg-back-remark'), foot: plain(body.innerHTML.match(/bg-back-foot"><span>(.*?)<\/span>/)[1]),
       copy: env.bonusBackRun };
@@ -247,7 +248,7 @@ test('the copied picture keeps the small s, and gives a missed note the room its
   assert.match(row({ note: '“For you”' }), />“FOR YOU”</);
   row({ title: 'We Are Never Ever Getting Back Together', note: '“When I stopped caring”' });
   assert.ok(widths[2] > 140, 'a short title leaves the message most of the row');
-  assert.equal(widths[3], 67, 'and a long one leaves it ten letters');
+  assert.equal(Math.round(widths[3] * 10) / 10, 66.3, 'and a long one leaves it ten letters, less the last one\'s spacing');
   // The card's own column does the same.
   assert.match(css, /\.bg-track-note\.is-time \{[^}]*text-transform: none/);
 });

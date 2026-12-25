@@ -108,9 +108,9 @@ test('the back cover listing masks a censored word on the page', () => {
     foldBonusRunCharms() {}, disarmBonusQuit() {}, bonusBest: () => 0, paintBonusScore() {}, forgetPageUp() {}, bonusRemark: () => '',
     endlessRemark: () => '', fmtTimeFine: String, bonusCover: () => '', bonusCharmRow: () => '', endRow: () => '',
     wireBonusCharmRow() {}, holdBonusFocus() {}, sayNext() {}, touchFirst: () => false, BG_TICK: '', BG_CROSS: '', BG_DASH: '', BG_HALF: '', BG_ARROW_L: '', BG_ARROW_R: '',
-    KEEPSAKE_COPY_MARK: '',
+    KEEPSAKE_COPY_MARK: '', document: { body: { classList: { remove() {} } } },
   };
-  const { endBonusRun } = load(['endBonusRun'], stubs);
+  const { endBonusRun } = load(['endBonusRun', 'dotted'], stubs);
   endBonusRun();
   assert.doesNotMatch(els.bonusPlayBody.innerHTML, /fucked/);
   assert.match(els.bonusPlayBody.innerHTML, new RegExp(escapeHtml(censorOn('fucked')).replace(/\*/g, '\\*')));

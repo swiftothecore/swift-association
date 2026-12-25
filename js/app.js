@@ -10605,7 +10605,7 @@ function bestOfText(g, best) { return bonusNet(g) ? `${best}` : `${best} / ${bon
    typed until the run goes past it, then ruled through. Past it nothing new is typed beside it, because the
    count it follows already is the new best. A first run has none to show, and the back cover says its own. */
 function paintBonusScore() {
-  const el = $("bonusScore"), best = bonusEndless && !bonusEnded ? endlessRecord(bonusGame).best : 0;
+  const el = $("bonusScore"), best = bonusEndless ? endlessRecord(bonusGame).best : 0;
   if (!best) { el.textContent = bonusScoreText(); return; }
   const past = bonusScore > best, arriving = past && !el.querySelector(".best-old");
   el.innerHTML = `<span class="bg-count${past ? " is-best" : ""}">${bonusScoreText()}</span>` +
@@ -14749,8 +14749,17 @@ function refreshBonusCharmRow() {
   wireBonusCharmRow(host);
 }
 
+/* A card's small print, in units that each keep to one row. The dot between two is painted on the space
+   they part at (.bg-dot), so where the row turns there is none left at the end of it or the start of the next. */
+function dotted(text) {
+  const units = String(text).split(" · ").map(escapeHtml);
+  return units.length < 2 ? units[0] : units.map((u) => u.replace(/ /g, "\u00a0")).join(`<i class="bg-dot"> </i>`);
+}
+
 function endBonusRun() {
   bonusEnded = true;
+  bonusLocked = true;   // an endless run can be stopped with its page still live
+  document.body.classList.remove("page-live");
   paintSongEra(null);
   renderBonusPageRegister();
   stopBonusClock();
@@ -14801,7 +14810,7 @@ function endBonusRun() {
   $("bonusHomeBtn").hidden = false;
   bonusLaidAt = performance.now();
   $("bonusProgress").textContent = "run over";
-  paintBonusScore();
+  $("bonusScore").textContent = "";   // the card's own number says it, down to the words
   $("bonusFeedback").innerHTML = "";
   $("bonusFeedback").className = "bg-feedback";
 
@@ -14926,7 +14935,7 @@ function endBonusRun() {
             `<div class="bg-back-remark">${escapeHtml(bonusBackRun.remark)}</div>` +
             // Then What's other number. It costs nothing and is scored by nothing, but it is
             // the one thing about a run that a total out of forty can't say.
-            (aside ? `<div class="bg-back-chain">${escapeHtml(aside)}</div>` : "") +
+            (aside ? `<div class="bg-back-chain">${dotted(aside)}</div>` : "") +
           `</div>` +
           // A time stands alone: there is no total for a run of seconds to be out of, and the
           // number is the whole of what the run was.
@@ -14952,7 +14961,7 @@ function endBonusRun() {
         // The run's only souvenir, taken off the page the way the bracelet is: click to copy
         // the back cover, shift-click to save it. It rides at the end of the card's own
         // small print rather than under it, because what it copies is the card it sits in.
-        `<div class="bg-back-foot"><span>${sweepFoot ? escapeHtml(foot).replace(" · ", `<span class="bg-foot-turn"> · </span>`) : escapeHtml(foot)}</span>` +
+        `<div class="bg-back-foot"><span>${dotted(foot)}</span>` +
           `<button type="button" id="saveBackBtn" class="bg-back-copy"` +
           ` data-tip="Copy the back cover to the clipboard (shift-click to download)">${KEEPSAKE_COPY_MARK}` +
           `<span class="sr-only">Copy the back cover</span></button>` +
@@ -14987,7 +14996,7 @@ function endBonusRun() {
   holdBonusFocus();
   forgetPageUp();   // a run stopped with its writing line still open has the page up for the keyboard
   if (touchFirst()) window.scrollTo({ top: 0, behavior: "instant" });   // the last verdict may have been read lower down
-  const scoreSaid = endless ? `Run over. ${bonusScoreText()}.` : `Run complete. ${timed ? bonusScoreText() : `${bonusScore} out of ${max}`}.`;
+  const scoreSaid = endless ? `Run over. ${bonusScoreText()}.` : `Run complete. ${timed || bonusNet(bonusGame) ? bonusScoreText() : `${bonusScore} out of ${max}`}.`;
   sayNext(() => scoreSaid + (stampText ? ` ${stampText[0].toUpperCase()}${stampText.slice(1)}.` : ""), () => bonusEnded);
   $("bonusAgainBtn").addEventListener("click", () => startBonusGame(bonusGame, null, { endless }));
   // The other side of the same game, which is the only button here that changes what a run is.
@@ -15174,7 +15183,7 @@ function endRuthlessRun() {
             // you played, and here the lens is the only thing that answers the same question.
             `<div class="bg-back-kicker">${escapeHtml(lens ? lens.label : "")}</div>` +
             `<h3 class="bg-back-name">Ruthless Game</h3>` +
-            (aside ? `<div class="bg-back-chain">${escapeHtml(aside)}</div>` : "") +
+            (aside ? `<div class="bg-back-chain">${dotted(aside)}</div>` : "") +
           `</div>` +
           // Stopped, beside the time it stopped at.
           `<span class="rl-back-mm">${metronomeStill({ lod: 0, ang: 17, ground: true })}</span>` +
@@ -15198,8 +15207,7 @@ function endRuthlessRun() {
         // copy the strand, shift-click to save it. One mark at the end of the small print, in
         // place of the results page's three-control keepsake row, which is most of what made
         // this ending read as the main game's.
-        `<div class="bg-back-foot"><span>best ${escapeHtml(fmtTimeFine(rec.best))}` +
-          ` · ${escapeHtml(note)} · played ${rec.plays}</span>` +
+        `<div class="bg-back-foot"><span>${dotted(`best ${fmtTimeFine(rec.best)} · ${note} · played ${rec.plays}`)}</span>` +
           `<button type="button" id="rlKeepBtn" class="bg-back-copy"` +
           ` data-tip="Copy the bracelet to the clipboard (shift-click to download)">${KEEPSAKE_COPY_MARK}` +
           `<span class="sr-only">Copy the bracelet</span></button></div>` +
@@ -46180,7 +46188,7 @@ function buildDevApi() {
             ...(bonusGame.id === "so-many-signs" ? signsKept(p, pts) : {}),
             note: isSlipGame(bonusGame) ? p.realWord
                 : bonusGame.id === "sing-it-back" ? p.answer
-                : bonusGame.id === "redacted" ? `${pts} pts`
+                : bonusGame.id === "redacted" ? `${pts} pt${pts === 1 ? "" : "s"}`
                 : bonusGame.id === "then-what" ? `${pts} of ${CHAIN_PAGE}`
                 : bonusGame.id === "so-many-signs" ? ""
                 : bonusGame.id === "only-here" ? (ok ? `${pts} · ${p.hand[p.optimal[0]].word.toLowerCase()}`
@@ -46244,8 +46252,10 @@ function buildDevApi() {
             : bonusGame.id === "who-held-the-pen"
                 ? (puz.by === "solo" ? "alone" : puz.by === "one" ? "2 names" : "3+ names")
             : bonusGame.id === "word-cloud" ? cloudLead(puz.words)
+            : bonusGame.id === "so-many-signs" ? ""
             : shortAlbum(puz.song.album);
-          bonusLog.push({ n, ok, title: puz.song.title, album: puz.song.album, note, plain: bonusGame.id === "word-cloud" });
+          bonusLog.push({ n, ok, title: puz.song.title, album: puz.song.album, note, plain: bonusGame.id === "word-cloud",
+            ...(bonusGame.id === "so-many-signs" ? signsKept(puz, 1) : {}) });
           if (ok) bonusScore++;
         }
         bonusRound = bonusLog.length;

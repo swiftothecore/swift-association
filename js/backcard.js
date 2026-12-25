@@ -16,7 +16,7 @@ import {
 } from "./braceletcard.js";
 import { signSheet } from "./signs.js";
 
-const W = 760, H = 514;
+const W = 760, H = 514;                   // H, SB: with all ten pages on it
 const SX = 70, SY = 74, SW = 620;         // the back cover on the page
 const SL = SX + 26, SR = SX + SW - 26;    // its writing column
 const COL_GAP = 24, COL_W = (SR - SL - COL_GAP) / 2;
@@ -113,9 +113,11 @@ function track(t, x, baseline, v) {
   const signs = t.pics ? signsRow(t, markX - 5, baseline, v) : null;
   const room = (signs ? signs.left : noteX) - titleX;
   const full = PAGE_TIME.test(t.note) ? t.note : String(t.note || "").toUpperCase();
-  const note = fitText(full, noteFont,
-    Math.max(noteWidth(full.slice(0, 10)), room - gap - measureText(t.title, titleFont)), spacing);
-  const titleMax = Math.max(40, room - (note ? noteWidth(note) + gap : 0));
+  // Word Cloud's one whole word holds eleven, as on screen. fitText leaves the last letter's spacing out of
+  // its sum, so it is taken off what the note may fill, or the title was cut for want of it.
+  const note = full && fitText(full, noteFont,
+    Math.max(noteWidth(full.slice(0, t.plain ? 11 : 10)), room - gap - measureText(t.title, titleFont)) - spacing + 0.01, spacing);
+  const titleMax = Math.max(40, room - (note ? noteWidth(note) + gap : 0)) + 0.02;
   return `<text x="${x}" y="${baseline}" font-family="Courier Prime" font-size="10" fill="${v.inkSoft}">${esc(t.n)}</text>` +
     `<text x="${titleX}" y="${baseline}" font-family="Caveat" font-size="${titleSize}" fill="${t.ok || t.passed ? v.ink : v.inkSoft}">` +
       `${esc(fitText(t.title, titleFont, titleMax))}</text>` +
@@ -145,26 +147,32 @@ function signsRow(t, right, baseline, v) {
   };
 }
 
+// How many rows the two columns come to: half the pages each, as the card on screen parts them. An endless
+// run can be over in one, and the card and the page under it come up by the rows it does not need.
+function listRows(meta) { return Math.max(1, Math.ceil(Math.min(ROWS * 2, (meta.tracks || []).length) / 2)); }
+function spareHeight(meta) { return (ROWS - listRows(meta)) * ROW_H; }
+
 export function buildBackSVG(meta, fontCss) {
+  const rows = listRows(meta), pageH = H - spareHeight(meta), cardB = SB - spareHeight(meta);
   const v = meta.vars;                                       // the page behind the card
   const c = meta.night ? { ...v, ...CARD_INK } : v;          // the card itself
   const tint = meta.tint || "#4a8c87";
 
   // faint ruled feint across the page, under everything
   let rules = "";
-  for (let y = 44; y < H - 20; y += 30) {
+  for (let y = 44; y < pageH - 20; y += 30) {
     rules += `<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="${v.rule}" stroke-width="1"/>`;
   }
 
   // ---- the head: the cover, the titles, and the run's number
   const headTop = SY + 26;
-  const titleX = SL + 69 + 18;
+  const titleX = SL + 63 + 18;
   const scoreFont = '700 52px Caveat, cursive';
   const scoreW = measureText(meta.score, scoreFont) + (meta.scoreSub ? measureText(meta.scoreSub, '700 22px Caveat, cursive') : 0);
   const titleMax = Math.max(120, SR - scoreW - 22 - titleX);
 
   const head =
-    coverMark(meta.cover, SL, headTop, 92) +
+    coverMark(meta.cover, SL, headTop, 84) +
     `<text x="${titleX}" y="${headTop + 12}" font-family="Courier Prime" font-weight="700" font-size="10.5"` +
       ` letter-spacing="2" fill="${towardInk(tint, 0.78)}">${esc(String(meta.kicker).toUpperCase())}</text>` +
     `<text x="${titleX}" y="${headTop + 44}" font-family="Caveat" font-weight="700" font-size="32" fill="${c.ink}">` +
@@ -178,27 +186,27 @@ export function buildBackSVG(meta, fontCss) {
       `${esc(meta.score)}${meta.scoreSub ? `<tspan font-size="22"${/^ /.test(meta.scoreSub) ? ' dx="2"' : ""} fill="${c.inkSoft}">${esc(meta.scoreSub)}</tspan>` : ""}</text>` +
     `<line x1="${SL}" y1="${SY + 120}" x2="${SR}" y2="${SY + 120}" stroke="rgba(43,39,34,0.16)" stroke-width="1.5"/>`;
 
-  // ---- the listing: two columns of five pages, read down then across, as on screen
+  // ---- the listing: two columns, read down then across, as on screen
   const tracks = (meta.tracks || []).slice(0, ROWS * 2).map((t, i) => {
-    const col = i < ROWS ? 0 : 1;
+    const col = i < rows ? 0 : 1;
     const x = SL + col * (COL_W + COL_GAP);
-    const baseline = ROW_TOP + ROW_H * (i % ROWS) + 19;
+    const baseline = ROW_TOP + ROW_H * (i % rows) + 19;
     return track(t, x, baseline, c);
   }).join("");
-  const lastRow = ROW_TOP + ROW_H * (ROWS - 1) + 19;
+  const lastRow = ROW_TOP + ROW_H * (rows - 1) + 19;
 
   // ---- signature and footer, on the page below the card (the bracelet's bottom row)
-  const signOff = signOffLine(meta, { left: 74, right: SX + SW - 4, y: H - 46, size: 12, ink: v.inkSoft });
+  const signOff = signOffLine(meta, { left: 74, right: SX + SW - 4, y: pageH - 46, size: 12, ink: v.inkSoft });
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">` +
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${pageH}" viewBox="0 0 ${W} ${pageH}">` +
     `<defs><style>${fontCss}</style>` + TAPE_DEFS + ((meta.tracks || []).some((t) => t.pics) ? signSheet("#fbf7ea") : "") + `</defs>` +
-    `<rect width="${W}" height="${H}" fill="${v.paper}"/>` +
+    `<rect width="${W}" height="${pageH}" fill="${v.paper}"/>` +
     rules +
-    `<line x1="54" y1="0" x2="54" y2="${H}" stroke="${v.margin}" stroke-width="2"/>` +
+    `<line x1="54" y1="0" x2="54" y2="${pageH}" stroke="${v.margin}" stroke-width="2"/>` +
     `<text x="74" y="46" font-family="Courier Prime" font-weight="700" font-size="12" letter-spacing="2.6" fill="${v.inkSoft}">` +
       `${esc(String(meta.eyebrow).toUpperCase())}</text>` +
     // the back cover itself, taped to the page in the game's own colour
-    `<rect x="${SX}" y="${SY}" width="${SW}" height="${SB - SY}" rx="3" fill="rgba(251,247,234,0.94)"` +
+    `<rect x="${SX}" y="${SY}" width="${SW}" height="${cardB - SY}" rx="3" fill="rgba(251,247,234,0.94)"` +
       ` stroke="rgba(43,39,34,0.18)" stroke-width="1"/>` +
     head +
     `<text x="${SL}" y="${ROW_TOP - 12}" font-family="Courier Prime" font-size="9.5" letter-spacing="1.8"` +
@@ -219,7 +227,7 @@ export function buildBackSVG(meta, fontCss) {
 }
 
 export async function renderBackPng(meta) {
-  return rasterisePng(buildBackSVG(meta, await fontFaceCss()), W, H);
+  return rasterisePng(buildBackSVG(meta, await fontFaceCss()), W, H - spareHeight(meta));
 }
 
 export function exportBackCard(meta) { return downloadPng(() => renderBackPng(meta), meta.filename || "back-cover.png"); }

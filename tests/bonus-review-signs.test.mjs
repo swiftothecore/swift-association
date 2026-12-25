@@ -174,7 +174,7 @@ test("the saved picture draws the same rows, with the points in one column", () 
   const back = (tracks, over = {}) => buildBackSVG({ vars: DAY, name: "So Many Signs", kicker: "pictures in, title out", eyebrow: "bonus games", remark: "a clean copy",
     score: "3", scoreSub: "/20", foot: "best 3 / 20", footer: "swiftassociation.com", tracks, ...over }, "");
   const tracks = [{ n: 1, ok: true, title: "Mine", pics, pts: "2 pts" }, { n: 2, ok: true, title: "Red", pics: pics.slice(1), pts: "1 pt" }, { n: 3, ok: false, title: "Lover", pics, pts: "" }];
-  const svg = back(tracks);
+  const svg = back([...tracks, ...Array.from({ length: 7 }, (_, i) => ({ n: i + 4, ok: true, title: "Red", note: "" }))]);   // all three in the first column
   const points = [...svg.matchAll(/<text x="([\d.]+)"[^>]*>(\d PTS?)<\/text>/g)].map((m) => [m[1], m[2]]);
   assert.deepEqual(points.map((p) => p[1]), ["2 PTS", "1 PT"], "and nothing for the miss");
   assert.equal(points[0][0], points[1][0]);

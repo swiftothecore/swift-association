@@ -7856,6 +7856,12 @@
     font-family: var(--type); font-size: calc(9px + var(--text-size-adjust)); letter-spacing: 1.4px; text-transform: uppercase;
     color: var(--ink-soft); margin-top: 3px; text-wrap: balance;
   }
+  /* The dot between two units of the card's small print, inked on the one space a row can turn at. A space
+     at the end of a row is dropped, and the dot goes with it. */
+  .bg-dot {
+    font-style: normal; word-spacing: calc(2ch + 2px);
+    background: radial-gradient(circle at 46% 47.5%, currentColor 0.075em, transparent 0.1em);
+  }
   .bg-back-score {
     flex: none; font-family: var(--hand); font-weight: 700; font-size: calc(46px + var(--text-size-adjust)); line-height: 0.9;
     color: var(--ink);
@@ -7867,7 +7873,8 @@
   @media (max-width: 339px) {
     .bg-back-score.is-row { text-align: right; }
     .bg-back-score.is-row span { display: block; }
-    .bg-back .bg-back-foot { letter-spacing: 0; }   /* larger text still gets it on one row */
+    .bg-back .bg-back-foot { letter-spacing: 0; }   /* room for a run of plays on the one row */
+    .bg-back .bg-back-label { letter-spacing: 1px; }   /* "pages 119–128 of 128" and its arrows, on one row in larger text */
   }
   /* the rubber stamp, pressed across the corner of the card */
   .bg-stamp {
@@ -8239,8 +8246,7 @@
        onto a second line. */
     .bg-back-copy { width: 26px; height: 24px; }
     .bg-back-copy .keepsake-ic { width: 15px; height: 15px; }
-    .bg-back-foot { padding: 0 26px; min-height: 24px; }
-    .bg-foot-turn { display: block; height: 0; overflow: hidden; }   /* a sweep time makes it two rows, and no dot is left on the end of the first */
+    .bg-back-foot { padding: 0 32px; min-height: 24px; }
     .bg-tracks { columns: 1; }
     /* Tighter on a phone, where four charms across the card's width would wrap to a word a
        line. The row still never gets a scroller: it is a handful of objects, not a list. */

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { lift } from "./helpers/lift.mjs";
 import { escapeHtml } from "../js/util.js";
+import { buildBackSVG } from "../js/backcard.js";
 
 const APP = "../../js/app.js";
 const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
@@ -88,7 +89,7 @@ test("the paused run's own quit asks what the page's does", () => {
 
 test("the endless count carries the best until it is passed, then rules it through", () => {
   const el = { textContent: "", innerHTML: "", querySelector: (q) => (q === ".best-old" && /best-old/.test(el.innerHTML) ? {} : null) };
-  const env = { $: () => el, bonusEndless: true, bonusEnded: false, bonusGame: { id: "redacted" }, bonusScore: 4,
+  const env = { $: () => el, bonusEndless: true, bonusGame: { id: "redacted" }, bonusScore: 4,
     endlessRecord: () => ({ best: 5 }), bonusScoreText: () => `${env.bonusScore} in a row` };
   const { paintBonusScore } = lift(APP, "paintBonusScore", env);
   const reads = () => el.innerHTML.replace(/<[^>]*>/g, "");
@@ -101,9 +102,7 @@ test("the endless count carries the best until it is passed, then rules it throu
   assert.match(el.innerHTML, /is-arriving/);
   env.bonusScore = 7; paintBonusScore();
   assert.doesNotMatch(el.innerHTML, /is-arriving/, "the rule is drawn once");
-  env.bonusEnded = true; paintBonusScore();
-  assert.equal(el.textContent, "7 in a row", "the back cover says how it stands");
-  env.bonusEnded = false; env.endlessRecord = () => ({ best: 0 }); env.bonusScore = 1; paintBonusScore();
+  env.endlessRecord = () => ({ best: 0 }); env.bonusScore = 1; paintBonusScore();
   assert.equal(el.textContent, "1 in a row");
 });
 
@@ -132,8 +131,8 @@ function cover(over = {}) {
     bonusMaxScore: () => 10, bonusBest: () => 8, bonusRecord: () => ({}), endlessRecord: () => ({ best: 5, plays: 2 }), bestOfText: (g, best) => `${best} / 10`,
     recordBonusRun: () => ({ best: 8, plays: 3 }), bonusRemark: () => "", endlessRemark: () => "", fmtTimeFine: String, roundHundredth: (n) => n, ...over,
   };
-  lift(APP, "endBonusRun", env).endBonusRun();
-  return { run: env.bonusBackRun, els, page: els.bonusPlayBody.innerHTML };
+  lift(APP, ["endBonusRun", "dotted"], env).endBonusRun();
+  return { run: env.bonusBackRun, els, env, page: els.bonusPlayBody.innerHTML };
 }
 
 test("a ten-page run says how far it was from the best", () => {
@@ -152,9 +151,32 @@ test("an endless card says what its number counts, on the page and in the pictur
   assert.equal(ten.score + ten.scoreSub, "6/10");
 });
 
+test("a run stopped with its page still live is over all the same: the page is shut, and a phone's gear comes back", () => {
+  const off = [];
+  const { env } = cover({ bonusEndless: true, bonusLocked: false, document: { body: { classList: { remove: (c) => off.push(c) } } } });
+  assert.equal(env.bonusLocked, true);
+  assert.deepEqual(off, ["page-live"]);
+});
+
+test("the ending is said the way the card prints it: a score that can fall is points, not a mark out of ten", () => {
+  const aloud = (over) => { let said = ""; cover({ sayNext: (f) => { said = f(); }, bonusScoreText: () => "-1 point", ...over }); return said; };
+  assert.equal(aloud({}), "Run complete. 6 out of 10.");
+  assert.equal(aloud({ bonusScore: -1, bonusNet: () => true, netTally: () => "" }), "Run complete. -1 point.");
+});
+
+test("the small print turns between its units, and takes no dot to either side of the turn", () => {
+  const { dotted } = lift(APP, "dotted", { escapeHtml });
+  assert.equal(dotted("best 9 / 10 · played 12"), 'best\u00a09\u00a0/\u00a010<i class="bg-dot"> </i>played\u00a012');
+  assert.equal(dotted("2 short of your best"), "2 short of your best", "one unit wraps where it likes");
+  assert.equal(dotted(""), "");
+  assert.match(css, /\.bg-dot \{[^}]*word-spacing[^}]*background: radial-gradient/);
+});
+
 test("the line above the card goes when the card says the same", () => {
   assert.equal(cover().els.bonusHud.style.display, "none");
-  assert.notEqual(cover({ bonusEndless: true }).els.bonusHud?.style.display, "none");
+  const { els } = cover({ bonusEndless: true });
+  assert.notEqual(els.bonusHud?.style.display, "none");
+  assert.deepEqual([els.bonusProgress.textContent, els.bonusScore.textContent], ["run over", ""], "an endless run keeps it, without the count the card gives");
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   assert.equal(app.match(/\$\("bonusHud"\)\.style\.display = "";/g).length, 2, "a new page and a new tracklist both bring it back");
 });
@@ -196,6 +218,22 @@ test("the saved picture shares a row out as the card does: the note gives way fi
   assert.ok(least.length >= 9, least);
   assert.equal(row("a".repeat(30), "untouched")[1], "UNTOUCHED", "ten letters or fewer are never cut");
   assert.deepEqual(row("a".repeat(30), ""), ["a".repeat(21) + "…"]);
+  // However the letters fall, a short title is never cut for the last sliver of a long note's width.
+  for (let n = 1; n < 24; n++) for (const said of ["c".repeat(31), "Gretchen Wilson", "d".repeat(12)])
+    if (n * 10 + 6 + Math.min(10, said.length) * 5.7 <= 225) assert.equal(row("a".repeat(n), said)[0], "a".repeat(n), `${n} ${said}`);
+});
+
+test("the picture of a short run parts its pages as the card does, and comes up by the rows it does not need", () => {
+  const back = (n) => {
+    const svg = buildBackSVG({ vars: { ink: "#000", inkSoft: "#555", paper: "#fff", margin: "#f00", rule: "#eee" }, name: "Redacted", kicker: "", eyebrow: "", remark: "", score: "2", scoreSub: "", foot: "best 5", footer: "",
+      tracks: Array.from({ length: n }, (_, i) => ({ n: i + 1, ok: true, title: "Mine", note: "" })) }, "");
+    const xs = [...svg.matchAll(/<text x="([\d.]+)" y="[\d.]+" font-family="Courier Prime" font-size="10" fill="#555">\d+</g)].map((m) => m[1]);
+    return [+/<svg [^>]*height="(\d+)"/.exec(svg)[1], xs.filter((x) => x === xs[0]).length, xs.filter((x) => x !== xs[0]).length];
+  };
+  assert.deepEqual(back(10), [514, 5, 5]);
+  assert.deepEqual(back(7), [484, 4, 3]);
+  assert.deepEqual(back(3), [424, 2, 1]);
+  assert.deepEqual(back(1), [394, 1, 0]);
 });
 
 test("a phone's row keeps its note, and the note keeps ten letters", () => {
