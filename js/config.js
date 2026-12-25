@@ -1759,7 +1759,7 @@ export const CHALLENGES = [
     // once one goes wrong. It read as unwinnable rather than hard, and a player reaching for a
     // dropdown that is not there is not making a decision, they are just stuck.
     // So the suggestions come back and the dark side takes TIME and the easy bucket instead:
-    // 8 seconds to find a link, every word in play, and eight links to make rather than six.
+    // 8 seconds to find a link, Normal's words, and eight links to make rather than six.
     // The dropdown still has to be READ and chosen from inside 8s, which is a real squeeze
     // without ever being a blank page. `pool: null` compounds with the letter — a rarer word
     // holds fewer songs, so fewer of them start with the letter you need — and pickChainWord
@@ -1814,7 +1814,7 @@ export const CHALLENGES = [
     // costs 3-5s on its own, so removing them here would put break-even out of reach outright.
     comboStart: 20, comboBonus: 5, comboCap: 30,
     hard: { comboStart: 14, comboBonus: 3, comboCap: 20, pool: null,
-      extra: "all words",
+      extra: "rarer words",
       desc: "The shared clock starts on 14 seconds now, and a right answer only adds 3. Hit zero and it's over." },
     extra: "common words",
     desc: "Per-page timers. Who needs them? One 20-second clock runs through the whole game, and every right answer adds 5 seconds. Hit zero and it's over.",
