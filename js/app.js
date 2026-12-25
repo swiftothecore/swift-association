@@ -23580,17 +23580,15 @@ function applyInputHints() {
    The one time it stops is when the song did fit: the page says so, as it would on a miss. */
 let huntPassed = false;        // the page being judged was passed, not run out on
 let huntSentAt = -Infinity;    // when a title was last sent, for the second half of a double press
+let huntStoppedAt = -Infinity; // when a pass stopped on a page the song fit, for the same
 function passPage() {
   if (!newSongRuleActive() || roundLocked || roundClockPending || settingsPauseActive || curtainUp()) return;
   // The Enter that turned the last page, pressed twice, must not turn this one as well.
   const left = clockRemaining();
   if (left != null && roundClockTotal - left < 0.7) return;
-  const fits = huntedSongHere();
   huntPassed = true;
   submitAnswer(null, true);
   huntPassed = false;
-  // The one pass worth reading about, so the second press of a double tap doesn't turn it (lateEnter).
-  if (fits) clockTookLineAt = performance.now();
 }
 function renderPassRow() {
   let row = $("passRow");
@@ -27359,11 +27357,10 @@ function applyWildcardRound() {
   const forced = devForcedWildcardId && choices.find((c) => c.id === devForcedWildcardId);
   // Base excludes its one previous rule. Dark excludes BOTH constituents of its previous pair,
   // so the next page cannot quietly keep vanish (or any other half) while changing only its
-  // partner. A few words can take so few rules that every pair holds a kind from the page before.
-  // Then neither rule may read the same as one of that page's, so another album will do.
-  const previousParts = new Set(lastWildcardId.split("+").filter(Boolean)), said = roundWildcard ? wildcardRules() : [];
+  // partner. A few words have too few pairs for that ("devil" can't be jumbled, and a word sung on
+  // one album has only that album to name), and then one half may stay: about one dark run in 180.
+  const previousParts = new Set(lastWildcardId.split("+").filter(Boolean));
   let pool = choices.filter((c) => c.id.split("+").every((id) => !previousParts.has(id)));
-  if (!pool.length) pool = choices.filter((c) => (c.parts || [c]).every((r) => !said.includes(r.label)));
   if (!pool.length) pool = choices.filter((c) => c.id !== lastWildcardId);
   if (!pool.length) pool = choices.length ? choices : cons;
   // Dark: most of the pairs a page can be dealt hold the vanish or the jumble, and a plain draw
@@ -35735,6 +35732,7 @@ function submitAnswer(song, isTimeout) {
 
   // Passed, and rightly: nothing to say, so the page just turns.
   if (huntPassed && !huntedSongHere()) { nextRound(); return; }
+  if (huntPassed) huntStoppedAt = performance.now();
 
   // Circle the player's pick before revealing the verdict (skipped on timeout / reduced
   // motion, and on a lyric answer — the circle re-draws a title the player never typed).
@@ -36881,6 +36879,9 @@ function showWrongFeedback(song, isTimeout) {
 // verdict is on screen (and clears any running countdown first).
 function advanceFromFeedback() {
   if (settingsPauseActive || !roundLocked) return;
+  // The one pass worth reading about. Enter pressed twice turned it unread, and so did a double tap on
+  // "pass", since "next page" is drawn where that was.
+  if (performance.now() - huntStoppedAt < LATE_ENTER_MS) return;
   // A between-pages offer is waiting on its own buttons: an Enter that reached the countdown
   // under it would turn the page and leave the offer to deal the one after.
   if (document.querySelector(".chall-path-overlay")) return;
