@@ -12300,6 +12300,13 @@
     .word-act:has(> button:not([hidden])) { height: 36px; }
     .word-label:has(+ .word-act > button:not([hidden])) { height: 36px; margin-bottom: -36px; }
   }
+  /* Lyric Lover and Long Story Long ask in more words than the other cards, and on a phone the rarity stamp
+     has the end of the row. */
+  @media (max-width: 480px) { body[data-text-size="large"] .word-label.is-close { letter-spacing: 0; } }
+  @media (max-width: 380px) {
+    .word-label.is-close { letter-spacing: 0; }
+    body[data-text-size="large"] .word-label.is-close { font-size: 12px; }
+  }
   /* Switch-Up: the line over the word says which kind of page this is. The words that change are in the
      hand, over the stroke they had on the card before the page. */
   .word-label.is-switch b {

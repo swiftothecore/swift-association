@@ -199,10 +199,10 @@ function typed(line, { mode = {}, rule = null, hintTier = 0, word = 'trouble', l
     roundLyricOnly: lyric, currentWord: word, currentSongs: [], currentLyricSongs: [], roundBonusSongs: [], allSongs: [], focusAlbum: null,
     normalizeTitle: util.normalizeTitle, $: () => input, rejectFlashTimer: null, performance,
     newSongRuleActive: () => false, impostorRuleActive: () => false, tapKnowledgeActive: () => false, commonRuleActive: () => false,
-    rankMatches: () => [], resolveTypedTitle: () => null, pageTwin: (s) => s, matchLyricLine: () => null, offLimitsLyricSong: () => null,
+    rankMatches: () => [], resolveTypedTitle: () => null, pageTwin: (s) => s, matchLyricLine: () => null, markSungLine: (m) => m, offLimitsLyricSong: () => null,
     acronymSongs: () => [], typedTitleSong: () => null, nudgeLyricNeedsWord() {}, sungPhraseLongEnough: () => false, noteWrongSubmission() {},
     softRejectFlash: (html, keep) => out.push([plain(html), keep]) };
-  lift(APP, ['submitAnswer', 'rejectNoMatch', 'lyricModeNow', 'effectiveDropdown', 'titleOnlyNow', 'switchTitlePage', 'asksForTitleWord',
+  lift(APP, ['submitAnswer', 'rejectNoMatch', 'lyricModeNow', 'effectiveDropdown', 'titleOnlyNow', 'switchRuleActive', 'asksForTitleWord',
     'shortTitleRuleActive'], env);
   env.submitAnswer(null, false);
   return out;
@@ -234,7 +234,7 @@ test('the box asks each card only for what it takes', () => {
     const input = {};
     const env = { gameType: 'challenge', currentChallenge: rule, currentMode: { dropdown: false }, hintTier: 0, settings: {}, keycap: (k) => k,
       dropdownLate: () => false, commonRuleActive: () => false, bothRuleActive: () => false, newSongRuleActive: () => false, ...extra };
-    lift(APP, ['typeHintSegments', 'verseRuleActive', 'inkRuleActive', 'lyricModeNow', 'effectiveDropdown', 'titleOnlyNow', 'switchTitlePage',
+    lift(APP, ['typeHintSegments', 'verseRuleActive', 'inkRuleActive', 'lyricModeNow', 'effectiveDropdown', 'titleOnlyNow', 'switchRuleActive',
       'asksForTitleWord', 'shortTitleRuleActive'], env);
     const segs = env.typeHintSegments(input);
     return { box: input.placeholder, ids: segs.map((s) => s.id), full: segs.map((s) => plain(s.full)).join(' ') };

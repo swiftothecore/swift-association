@@ -25443,6 +25443,7 @@ function renderPromptChrome() {
       : oddOneRuleActive() ? "which song never sings"
       : more.length ? (more.length === 1 ? "write one song with both" : "write one song with all three")
       : "write a song with";
+    wl.classList.toggle("is-close", verseRuleActive() || inkRuleActive());
     // Switch-Up changes what it wants from page to page, so the words that change are written large,
     // over the stroke they had on the card that came before the page.
     wl.classList.toggle("is-switch", switchRuleActive());
@@ -33937,17 +33938,17 @@ function cardLineWords(lineEl, said, cut) {
   for (let n; (n = walker.nextNode());) {
     if (n.nodeName === "BR") row++;
     if (n.nodeType !== Node.TEXT_NODE) continue;
-    for (const m of n.data.matchAll(/[\p{L}\p{N}'’]+|[()[\]]/gu)) {
+    for (const m of n.data.matchAll(/[\p{L}\p{N}'’*]+|[()[\]]/gu)) {
       if ("([".includes(m[0])) depth++;
       else if (")]".includes(m[0])) depth--;
       else {
-        const w = normalizeLyric(m[0]);
+        const w = lyricWords(m[0]).join("");
         if (w) words.push({ node: n, start: m.index, end: m.index + m[0].length, w, row, aside: depth > 0, had: false });
       }
     }
   }
   // Two of the line's words closed up into one, or one of them opened into two, are read as she has them.
-  const sent = said.split(" "), typed = [];
+  const sent = lyricWords(said), typed = [];
   for (let j = 0; j < sent.length; j++) {
     const parts = words.findIndex(({ w }, i) => i > 0 && words[i - 1].w + w === sent[j]);
     const joined = sent[j] + (sent[j + 1] || "");
@@ -33964,7 +33965,7 @@ function cardLineWords(lineEl, said, cut) {
   }
   for (let i = 0, j = 0; i < L && j < T;) {
     if (same(j, i) && dp[i][j] === dp[i + 1][j + 1] + 1) { words[i].had = true; i++; j++; }
-    else if (dp[i + 1][j] >= dp[i][j + 1]) i++;
+    else if (dp[i + 1][j] > dp[i][j + 1]) i++;   // on a tie the card waits, so a word lands on the first place it fits
     else j++;
   }
   return words;
@@ -33987,16 +33988,21 @@ function inkSoCloseLine(lineEl, said) {
   if (had.length >= 2) wrapLineWords(had, "sc-had");
 }
 // A line that was handed in: the words left out or got wrong are put in by the red pen, as a marked page
-// has them. Not an ad-lib the lead was sung without, which the marking forgave, and not the start or end
-// of a line either side that the phrase only ran into.
-function penInMissedWords(lineEl, said) {
+// has them. Not an ad-lib the lead was sung without, which the marking forgave, and of the lines either side
+// of the one that sings the page's word, only what falls between the player's own words.
+function penInMissedWords(lineEl, m) {
   if (!lineEl) return;
-  const words = cardLineWords(lineEl, said, false), rows = [];
-  for (const w of words) (rows[w.row] ||= []).push(w);
-  const share = (r) => r.filter((w) => w.had).length / r.length;
-  const most = Math.max(...rows.filter(Boolean).map(share));
-  const marked = rows.filter((r) => r && share(r) >= Math.min(most, 0.5));
-  wrapLineWords(marked.flatMap((r) => r.filter((w) => !w.had && (!w.aside || r.every((x) => x.aside)))), "sc-missed");
+  const words = cardLineWords(lineEl, m.said, false), rows = m.line.split("\n");
+  const lead = words.some((w) => !w.aside);   // or the line is an ad-lib and nothing else, and is judged as a line
+  const missed = words.filter((w) => !w.had && !(lead && w.aside)), left = (row) => missed.filter((w) => w.row === row).length;
+  const [own] = [...rows.keys()].filter((row) => lineSingsPromptWord(rows[row])).sort((a, b) => left(a) - left(b));
+  if (own == null) return;
+  const first = words.findIndex((w) => w.had), last = words.findLastIndex((w) => w.had);
+  const within = missed.filter((w) => words.indexOf(w) > first && words.indexOf(w) < last);
+  const all = missed.filter((w) => w.row === own || within.includes(w));
+  // A chorus comes round with small changes, and the card can be showing another time round than the one
+  // that was sung (phraseOut reads them all). It is not marked for the start or end that is only on the card.
+  wrapLineWords(m.whole == null && all.length > m.out ? within : all, "sc-missed");
 }
 function markSoClose(card, close) {
   if (!card) return;
@@ -34136,62 +34142,109 @@ function gradeSpanOn(normPhrase, normLine, lines) {
    The grade above counts how many words were written and never which, so "the" for "her" costs it
    nothing and a line with two wrong words can come out as the whole of it. That is the grade everywhere,
    and it is left alone. This is the marking on top of it, done once, when the line is handed in: how many
-   words it is out by, so no page calls a line word-perfect that isn't. A misspelt word is still the word.
+   words it is out by, so no page calls a line word-perfect that isn't.
    Lyric Lover is won on whole lines, so there the marking is the grade as well. */
 const WHOLE_LINE_OUT = 1;   // words a line may be out by on Lyric Lover and still count as whole
-const lyricWords = (text) => normalizeLyric(text).split(" ").filter(Boolean);
+// A number under a hundred reads the same in figures as in words, closed up as one word: "feeling 22".
+const FIGURES = "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen".split(" ");
+const FIGURE_TENS = "twenty thirty forty fifty sixty seventy eighty ninety".split(" ");
+function spelledOut(w) {
+  const n = /^[1-9]\d?$/.test(w) ? +w : 0;
+  return !n ? w : n < 20 ? FIGURES[n - 1] : FIGURE_TENS[Math.floor(n / 10) - 2] + (FIGURES[n % 10 - 1] || "");
+}
+const lyricWords = (text) => normalizeLyric(text).replace(/\ball right\b/g, "alright").split(" ").filter(Boolean).map(spelledOut);
+// The words of some lyric as she sings them, each with whether it is a bracketed ad-lib.
+function sungWords(text) {
+  return String(text).split("\n").flatMap((row) => row.split(/([([][^()[\]]*[)\]])/)
+    .flatMap((piece, i) => lyricWords(piece).map((w) => ({ w, aside: i % 2 === 1 }))));
+}
+// A misspelt word is still the word, but one the catalogue sings is taken as the word it is, as it is on
+// the page's own word (oneTypoApart): "would" is a letter from "could". These are the ones that are the
+// same word to the ear, or the same word clipped, and nobody singing along can be wrong about them.
+const SUNG_ALIKE = ["your youre", "their there theyre", "to too two", "whose whos", "gray grey", "ok okay", "yeah yea yeh", "whoa woah",
+  "oh ohh ooh oooh", "ah ahh aah", "mm mmm hmm", "cause because cuz coz cos", "til till until", "em them", "bout about", "round around",
+].map((set) => set.split(" "));
 function sameSungWord(typed, sung) {
   if (typed === sung || swappedNeighbours(typed, sung)) return true;
+  if (SUNG_ALIKE.some((set) => set.includes(typed) && set.includes(sung))) return true;
+  // Some guests' sheets print a swear in stars, and the player types the word.
+  const stars = sung.indexOf("*");
+  if (stars >= 0) return typed.startsWith(sung.slice(0, stars)) && typed.endsWith(sung.slice(sung.lastIndexOf("*") + 1));
+  if (lyricVocab.has(typed)) return false;
   const slips = sung.length >= 8 ? 2 : 1;
   return Math.min(typed.length, sung.length) >= 4 && Math.abs(typed.length - sung.length) <= slips &&
     typoDistance(typed, sung) <= slips;
 }
-// How many words the nearest stretch of what was typed is from the whole of `sung`: wrong, missing, or
-// put in. What was typed before and after it is free, being the lines either side. Two words closed up
-// into one, or one opened into two, are the same words.
-function wordsOut(typed, sung) {
-  let two = null, prev = new Array(typed.length + 1).fill(0);
+// Which of the typed words are this sung one, worked out once for each: a chorus asks the same ones over and over.
+function typedAs(typed) {
+  const seen = new Map();
+  return (sung) => {
+    if (!seen.has(sung)) seen.set(sung, typed.map((t) => sameSungWord(t, sung)));
+    return seen.get(sung);
+  };
+}
+// The fewest words wrong, missing, or put in between what was typed and the nearest stretch of `sung` that
+// holds all of it from `from` to `to`. What lies either side of those is free. With `loose` it is what was
+// typed that may run on either side instead. An ad-lib left out costs nothing, and two words closed up into
+// one, or one opened into two, are the same words.
+function wordsOut(typed, sung, { from = 0, to = sung.length, loose = false, same = typedAs(typed) } = {}) {
+  let two = null, prev = [0, ...typed.map((_, j) => (loose ? 0 : j + 1))], least = Infinity;
   for (let i = 1; i <= sung.length; i++) {
-    const row = [i];
+    const { w, aside } = sung[i - 1], skip = aside ? 0 : 1, is = same(w);
+    const row = [i <= from ? 0 : prev[0] + skip];
     for (let j = 1; j <= typed.length; j++) {
-      let d = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (sameSungWord(typed[j - 1], sung[i - 1]) ? 0 : 1));
-      if (two && typed[j - 1] === sung[i - 2] + sung[i - 1]) d = Math.min(d, two[j - 1]);
-      if (j > 1 && typed[j - 2] + typed[j - 1] === sung[i - 1]) d = Math.min(d, prev[j - 2]);
+      let d = Math.min(prev[j] + skip, row[j - 1] + 1, prev[j - 1] + (is[j - 1] ? 0 : 1));
+      if (two && typed[j - 1] === sung[i - 2].w + w) d = Math.min(d, two[j - 1]);
+      if (j > 1 && typed[j - 2] + typed[j - 1] === w) d = Math.min(d, prev[j - 2]);
       row.push(d);
     }
     two = prev; prev = row;
+    if (i >= to) least = Math.min(least, loose ? Math.min(...row) : row[typed.length]);
   }
-  return Math.min(...prev);
+  return least;
 }
-// The least that `said` is out by, over the given pieces of lyric, each read with its bracketed ad-libs
-// and without them. Null when none of them is long enough to be a line (RECALL_TIER_MIN_WORDS).
-function leastWordsOut(said, pieces) {
-  const typed = lyricWords(said);
-  const reads = pieces.flatMap((text) => {
-    const full = lyricWords(text), lead = lyricWords(stripLyricBrackets(text));
-    return (lead.length || full.length) < RECALL_TIER_MIN_WORDS ? [] : lead.length ? [full, lead] : [full];
-  });
-  return reads.length ? Math.min(...reads.map((sung) => wordsOut(typed, sung))) : null;
+// Lyric Lover's count: how far the nearest whole line that sings the page's word is from being all there
+// in what was typed, or everything the phrase spans is. Null when none of it is long enough to be a line.
+// A line that is nothing but an ad-lib is judged as a line.
+function wholeLineOut(typed, line) {
+  const pieces = [...line.split("\n").filter(lineSingsPromptWord), line].map(sungWords)
+    .map((sung) => (sung.every((x) => x.aside) ? sung.map(({ w }) => ({ w })) : sung))
+    .filter((sung) => sung.filter((x) => !x.aside).length >= RECALL_TIER_MIN_WORDS);
+  return pieces.length ? Math.min(...pieces.map((sung) => wordsOut(typed, sung, { loose: true }))) : null;
 }
-// The matched line as the verdict has it, with `out`, the words it is out by.
-// On Lyric Lover the line is the one that sings the page's word, or everything the phrase spans. It comes
-// back with `whole`, whether it counts, and the grade to match; `out` is null for a line too short to.
-// Everywhere else `whole` is not set and the grade stands. Only a line graded word-perfect is measured
-// there, since no other grade says anything of the words: over all it spans, less a last row that was
-// only started, which the grade sets aside too.
+// The count everywhere else: how far all of what was typed is from the nearest stretch of the song with a
+// whole line in it that sings the page's word. So a last word left off is a word out, and a second
+// line run on with a word wrong in it is too, but a second line that was only started is not. The
+// wording she has since changed is right as well (_former).
+function phraseOut(typed, song) {
+  const same = typedAs(typed);
+  let least = Infinity;
+  for (const s of [song, song._former]) {
+    if (!s) continue;
+    const sung = [], lines = [];
+    for (const row of s.lyrics.split("\n")) {
+      const from = sung.length;
+      sung.push(...sungWords(row));
+      if (lineSingsPromptWord(row)) lines.push({ from, to: sung.length });
+    }
+    // A word sung across a line break is in no one line, and then any stretch will do.
+    if (!lines.length) lines.push({ from: sung.length, to: 0 });
+    for (const line of lines) least = Math.min(least, wordsOut(typed, sung, { ...line, same }));
+  }
+  return least;
+}
+// The matched line as the verdict has it, with `out`, the words it is out by. On Lyric Lover it carries
+// `whole` too, whether it counts, and the grade to match; `out` is null there for a line too short to.
+// Everywhere else `whole` is not set and the grade stands, and only a line graded word-perfect is
+// marked, since no other grade says anything of the words.
 function markSungLine(m) {
   if (!m) return null;
-  const rows = m.line.split("\n");
-  if (verseRuleActive()) {
-    const out = leastWordsOut(m.said, [...rows.filter(lineSingsPromptWord), m.line]);
-    const whole = out != null && out <= WHOLE_LINE_OUT, high = m.tier === "perfect" || m.tier === "verse";
-    const grade = whole === high ? {} : whole ? { tier: "perfect", bonus: 2 } : { tier: "good", bonus: 1 };
-    return { ...m, ...grade, out, whole };
-  }
-  if (m.tier !== "perfect") return { ...m, out: 0 };
-  const last = lyricWords(rows[rows.length - 1]);
-  if (rows.length > 1 && wordsOut(lyricWords(m.said), last) * 2 > last.length) rows.pop();
-  return { ...m, out: leastWordsOut(m.said, [rows.join("\n")]) || 0 };
+  const typed = lyricWords(m.said);
+  if (!verseRuleActive()) return { ...m, out: m.tier === "perfect" ? phraseOut(typed, m.song) : 0 };
+  const out = wholeLineOut(typed, m.line), whole = out != null && out <= WHOLE_LINE_OUT;
+  const high = m.tier === "perfect" || m.tier === "verse";
+  const grade = whole === high ? {} : whole ? { tier: "perfect", bonus: 2 } : { tier: "good", bonus: 1 };
+  return { ...m, ...grade, out, whole };
 }
 
 // Is the typed text nothing but a piece of a song TITLE? Then the gauge stays dark. Almost
@@ -34456,8 +34509,9 @@ function renderVerseMeter(text) {
   if (!promptWordLegible()) { meter.hidden = true; return; }
   // A title-only page never takes a sung line (see submitAnswer), so a gauge climbing toward a
   // verse bonus would be promising a page the verdict is about to refuse. What stands here instead is
-  // the note a barred line gets, once four words are written and no title or card fits them: Enter would say so too, but with the line all written and the clock spent. True of any
-  // text, real line or not, so it confirms nothing.
+  // the note a barred line gets, once four words are written and no title or card fits them: Enter would
+  // say so too, but with the line all written and the clock spent. True of any text, real line or not,
+  // so it confirms nothing.
   if (titleOnlyNow()) {
     const np = normalizeSungPhrase(text);
     const lost = np.split(" ").length >= MIN_LYRIC_WORDS && !nearTitle(np) && !rankMatches(text).length;
@@ -36603,7 +36657,7 @@ function showCorrectFeedback(song, lyricMatch) {
     ${formsNote}
     ${more}`, advanceUI);
   if (count) fillCountDots(fb.querySelector(".vw-count"), countPool, { words: both ? bothWords : [currentWord], named: shownSongs });
-  if (lyricMatch && lyricMatch.out) penInMissedWords(fb.querySelector(".lyric-card .lyric-line"), lyricMatch.said);
+  if (lyricMatch && lyricMatch.out && !multi && !both) penInMissedWords(fb.querySelector(".lyric-card .lyric-line"), lyricMatch);
   if (formsNote) markCoachmark("wordForms");   // it's on screen now — spend the one-time note
   $(auto ? "skipBtn" : "continueBtn").addEventListener("click", advanceFromFeedback);
   playVerdict(true);

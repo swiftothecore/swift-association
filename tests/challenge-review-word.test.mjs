@@ -108,6 +108,7 @@ test("Word Games' lead-in says what to do with the word, and underlines a trick 
     const env = { document: { querySelector: (q) => (q === '.word-label' ? label : null) }, $: () => null, gameType: 'challenge', currentChallenge: side('word-modifiers', dark), round, roundLocked,
       wordConcealed: false, WORD_TRICKS: TRICKS, countWord: String };
     for (const n of ['common', 'whoseLine', 'both', 'verse', 'ink', 'sea', 'oneSong', 'multi', 'oddOne']) env[`${n}RuleActive`] = () => false;
+    env.lyricModeNow = env.switchRuleActive = () => false;
     lift(APP, ['renderPromptChrome', 'wordFxLevel'], env).renderPromptChrome();
     return label.said;
   };

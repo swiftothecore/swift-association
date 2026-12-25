@@ -102,7 +102,7 @@ test("a card whose lead-in says its rule draws no banner over it", () => {
   }
   const lead = (on) => {
     const label = { style: {}, classList: { toggle() {} } }, node = { style: {}, dataset: {}, removeAttribute() {} };
-    const off = ["commonRuleActive", "whoseLineRuleActive", "bothRuleActive", "verseRuleActive", "inkRuleActive", "seaRuleActive", "oneSongRuleActive", "multiRuleActive", "oddOneRuleActive"];
+    const off = ["commonRuleActive", "whoseLineRuleActive", "bothRuleActive", "verseRuleActive", "inkRuleActive", "seaRuleActive", "oneSongRuleActive", "multiRuleActive", "oddOneRuleActive", "lyricModeNow", "switchRuleActive"];
     const env = { ...Object.fromEntries(off.map((n) => [n, () => n === on.is])), document: { querySelector: (s) => (s === ".word-label" ? label : node) }, $: () => ({}),
       bothWords: on.words || ["a"], wordConcealed: false, gameType: "challenge", currentChallenge: { rule: "x", need: on.need }, roundLocked: false,
       countWord: (n) => ["", "one", "two", "three", "four"][n], escapeHtml };
