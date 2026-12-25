@@ -55,13 +55,13 @@ test("half of the ordinary side's fakes are the dark side's plain ones", () => {
 });
 
 test("Impostor's count names its goal, and says when it is met or gone without telling on the page", () => {
-  const said = (c, real, caught, missed, over = false) => {
-    const el = {};
+  const said = (c, real, caught, missed, over = false, { judged = over, had = over } = {}) => {
+    const el = { querySelector: () => (had ? {} : null) };
     // The fakes are the last pages of the run, and the ones caught so far the first of them.
     const fakes = c.impostorCount || config.IMPOSTOR_COUNT, pages = [...Array(real).fill(true), ...Array(missed).fill(false), ...Array(caught).fill(true)];
     const impostorRounds = new Set(Array.from({ length: fakes }, (_, i) => (i < caught ? real + missed + i + 1 : TOTAL_ROUNDS - i)));
     lift(APP, "renderImpostorBanner", { impostorRuleActive: () => true, ensureChallBanner: () => el, currentChallenge: c, TOTAL_ROUNDS,
-      IMPOSTOR_FLAG: "", impostorRounds, impostorFlagged: caught, score: real + caught, roundResults: pages, runOver: () => over }).renderImpostorBanner();
+      IMPOSTOR_FLAG: "", impostorRounds, impostorFlagged: caught, score: real + caught, roundResults: pages, runOver: () => over, roundLocked: judged }).renderImpostorBanner();
     return text(el.innerHTML);
   };
   const light = CHALLENGE_BY_ID.impostor, dark = { ...light, ...light.hard };
@@ -72,6 +72,9 @@ test("Impostor's count names its goal, and says when it is met or gone without t
   assert.equal(said(light, 0, 0, 4), "0/6 real words 0 caught out of reach now");
   assert.equal(said(dark, 1, 1, 1), "1/7 real words 1 caught");
   assert.equal(said(dark, 1, 1, 2), "1/7 real words 1 caught out of reach now");
+  // The line has a row of its own, so it never comes in under a verdict, only with the page after it.
+  assert.equal(said(light, 7, 1, 0, false, { judged: true, had: false }), "7 real words 1 caught");
+  assert.equal(said(light, 7, 1, 0, false, { judged: true, had: true }), "7 real words 1 caught target met. now don't get fooled");
 });
 
 test("the results name the word that ended an Impostor run, and where she sings it", () => {

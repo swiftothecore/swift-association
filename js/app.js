@@ -19538,6 +19538,7 @@ function buildCardMeta() {
       headline = [{ v: String(ch.judged.got), l: ch.judged.said }];
       if (ch.judged.need) headline.push({ v: String(ch.judged.need), l: "needed" });
       if (chClock) stats.push(chClock);
+      perfect = ch.won && ch.score === ch.total;   // the same run the results page foils
     } else {
       // No target on the card to read a verdict off, so the score's label carries it. Insurance's is the
       // pages it survived, as its results say: "11/13, defeated" is a win that reads two short.
@@ -23136,8 +23137,8 @@ function resetRunState() {
   clearCurtain();
   const skipBtn = $("pathSkipBtn");
   if (skipBtn) skipBtn.remove();
-  const banner = $("challBanner");
-  if (banner) banner.remove();
+  $("challBanner")?.remove();
+  $("challMargin")?.remove();   // a lost run's last verdict leaves it holding a height of its own
   const tab = $("challengeTab");
   if (tab) { tab.hidden = true; tab.innerHTML = ""; tab.removeAttribute("aria-label"); tab.classList.remove("is-dark"); }
   const wrap = $("wordDisplay") && $("wordDisplay").parentNode;
@@ -26533,7 +26534,9 @@ function renderImpostorBanner() {
   const need = currentChallenge.target || 6, named = score - impostorFlagged, met = named >= need;
   // Real pages still to come, off the pages already judged: it never says which kind this one is.
   const realLeft = TOTAL_ROUNDS - impostorRounds.size - roundResults.filter((r, i) => r != null && !impostorRounds.has(i + 1)).length;
-  const note = met ? (runOver() ? "target met" : "target met. now don't get fooled") : named + realLeft < need ? "out of reach now" : "";
+  // Its row comes in with a page and never under a verdict, which it would push down while it is read.
+  const note = roundLocked && !el.querySelector(".is-line") ? ""
+    : met ? (runOver() ? "target met" : "target met. now don't get fooled") : named + realLeft < need ? "out of reach now" : "";
   el.innerHTML =
     `<span class="chall-pair"><span class="chall-prog-count">${met ? named : `${named}/${need}`}</span><span class="chall-prog-name">real words</span></span>` +
     `<span class="chall-prog-name">${IMPOSTOR_FLAG}${impostorFlagged} caught</span>` +
@@ -26972,14 +26975,16 @@ function renderBeadMargin() {
   if (roundLocked) {
     const figure = el && el.querySelector(".chall-margin-most");
     if (figure) figure.textContent = most;
+    // The last verdict: nothing is left to play out, so the reason to goes, and the box keeps its place.
+    if (figure && runOver()) { el.style.minHeight = el.offsetHeight + "px"; el.querySelector(".chall-margin-why")?.remove(); }
     return;
   }
   const note = ensureChallMargin();
   note.dataset.state = "lost";
   note.hidden = false;
   note.innerHTML = `<span class="chall-margin-said"><span>` +
-    `<b><span class="chall-margin-most">${most}</span> is the most you can reach now.</b> ` +
-    `${escapeHtml(deadRunReason(currentChallenge))}</span></span>`;
+    `<b><span class="chall-margin-most">${most}</span> is the most you can reach now.</b>` +
+    `<span class="chall-margin-why"> ${escapeHtml(deadRunReason(currentChallenge))}</span></span></span>`;
 }
 // When this run's target was met, or null while it has not been: the stamp is pressed once, on the
 // page that does it, and is simply there on every page after.
@@ -27889,7 +27894,7 @@ function endChallenge() {
   const headAlbum = c.rule === "album5" ? deepCutLeader().album : null;
   setFinalTally(judged ? String(headFigure) : score, challengeLedger(c, challengeTotal),
     inkRun ? (headFigure === 1 ? "character" : "characters")
-      : headAlbum ? { from: headFigure === 1 ? "answer from" : "answers from", name: headAlbum, ink: albumColor(headAlbum) || "var(--ink-soft)" }
+      : headAlbum ? { from: headFigure === 1 ? "answer from" : "answers from", name: albumInWords(headAlbum), ink: albumColor(headAlbum) || "var(--ink-soft)" }
       : c.rule === "album5" ? "answers from one album"
       : c.rule === "verse" ? (headFigure === 1 ? "whole line" : "whole lines")
       : c.rule === "impostor" ? (headFigure === 1 ? "real word" : "real words")

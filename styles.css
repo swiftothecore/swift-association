@@ -10793,6 +10793,11 @@
     .risk-shield-stamp { padding-inline: 9px; letter-spacing: 0.4px; }
     .rss-none { font-size: calc(19px + var(--text-size-adjust)); white-space: nowrap; }
   }
+  /* In large type the Wager's row needs its rules' full width, up to the widest phones. */
+  @media (max-width: 440px) {
+    body[data-text-size="large"] .chall-banner.is-risk:not(:has(> .chall-pair, > .rss-shields)) { column-gap: 8px; padding-inline: 0; }
+    body[data-text-size="large"] .chall-banner.is-risk:not(:has(> .chall-pair, > .rss-shields)) .chall-prog-name { font-size: 13px; }
+  }
   /* One Of A Kind: the song being hunted is the point of the page, so it is written in the hand.
      Its tag is on the same line of writing, so a long title wraps with FIND still on it. */
   .chall-banner.is-hunt {
@@ -10859,8 +10864,11 @@
   @media (prefers-reduced-motion: no-preference) { .spite-gone path { animation: spite-strike 0.3s 0.12s ease-out both; } }
   @keyframes spite-strike { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
   body[data-reduce-motion="on"] .spite-gone path, body[data-anim-speed="instant"] .spite-gone path { animation: none; }
-  /* On the narrowest phones the two figures and the note don't fit one row, and the figures already say it. */
-  @media (max-width: 380px) { .chall-banner.is-spite:has(.spite-gone) .chall-prog-note { display: none; } }
+  /* On the narrowest phones the two figures and the note don't fit one row, and the figures already say it.
+     In large type the note never fits beside them, so it has a row of its own on every page. Either way
+     the word stays where it is when a miss puts the second figure in. */
+  @media (max-width: 388px) { body:not([data-text-size="large"]) .chall-banner.is-spite:has(.spite-gone) .chall-prog-note { display: none; } }
+  @media (max-width: 440px) { body[data-text-size="large"] .chall-banner.is-spite .chall-prog-note { flex-basis: 100%; text-align: center; } }
   .chain-cue { display: inline-flex; align-items: center; gap: 8px; font-size: calc(13px + var(--text-size-adjust)); }
   .chain-cue b { white-space: nowrap; }
   /* The last verdict has no letter to ask for. As tall as the bead it takes the place of, so the page
