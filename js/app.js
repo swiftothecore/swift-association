@@ -10357,6 +10357,7 @@ let bonusLocked = false;   // round answered — ignore further input until the 
 let bonusRaf = null;       // clock handle (setInterval id — see startBonusClock)
 let bonusClockTotal = 0;   // countdown length in ms for the live shelf page
 let bonusClockDeadline = 0;// countdown deadline, so Settings can preserve the exact remainder
+let bonusLowSaid = false;  // this page has been told it has three seconds or less
 let bonusEnded = false;
 /* ---------- The endless side ----------
    `bonusEndless` says this run has no last page: the same game off the same clock, dealt until
@@ -12172,14 +12173,14 @@ function startBonusClock(resumeState = null) {
   // The seconds are written out as well as drawn, exactly as the round screen does it — a bar
   // alone tells you time is going but never how much of it there is left to spend.
   label.textContent = (begin / 1000).toFixed(2);
-  let lowSaid = begin <= 3000;   // once a page, though Then What starts this clock again on every pick
+  bonusLowSaid = begin <= 3000;   // once a page, though Then What starts this clock again on every pick
   bonusRaf = setInterval(() => {
     const left = Math.max(0, bonusClockDeadline - performance.now());
     const pct = (left / total) * 100;
     paintBonusFill(fill, pct / 100);
     setClockText(label, (left / 1000).toFixed(2));
     fill.classList.toggle("low", pct <= 25);
-    if (!lowSaid && left <= 3000) { lowSaid = true; $("bonusSr").textContent = "3 seconds left."; }
+    if (!bonusLowSaid && left <= 3000) { bonusLowSaid = true; $("bonusSr").textContent = "3 seconds left."; }
     if (left <= 0) bonusTimeout();
   }, CLOCK_TICK_MS);
 }
@@ -12889,7 +12890,8 @@ function chargeClock() {
   if (!(bonusClockDeadline - performance.now() > REDACT_FREE_MS)) return "";
   bonusClockDeadline -= REDACT_PEEL_MS;
   knockSpent($("bonusTimerLabel").parentElement);
-  const left = Math.round((bonusClockDeadline - performance.now()) / 1000);
+  const ms = bonusClockDeadline - performance.now(), left = Math.round(ms / 1000);
+  if (ms <= 3000) bonusLowSaid = true;   // said here, or the clock's own "3 seconds left" would talk over the word just bought
   return ` ${left} second${left === 1 ? "" : "s"} left.`;
 }
 
@@ -12928,7 +12930,7 @@ function revealRedacted() {
 
 // What the verdict says about a won page: what it paid out and what it cost.
 function redactDetail(points) {
-  // An endless run drops the price, as onlyDetail and chainDetail do: a page there is worth one
+  // An endless run drops the points, as onlyDetail and chainDetail do: a page there is worth one
   // page whatever was peeled, so "1 point" was a scale from the other side of the shelf.
   return (bonusEndless ? "" : `<b>${points}</b> point${points === 1 ? "" : "s"} · `) +
     (redactPeeled ? `${redactPeeled} strip${redactPeeled === 1 ? "" : "s"} peeled` : "not one strip peeled");
@@ -14289,10 +14291,12 @@ function settleBonusRound(correct, detail, isTimeout = false) {
   const passed = bonusGame && bonusGame.id === "nashville" && nashvillePassed;
   fb.className = "bg-feedback show " + (correct ? "ok" : passed ? "pass" : "no");
   /* The two credit games end on a line of names, and the names are what the page was for. So they stay
-     with the verdict, where on a small phone the way on would push them off the screen. Said as well as
-     shown, so they are parted from what is read out either side of them. */
-  const names = bonusGame.id === "aaron-or-jack" || bonusGame.id === "who-held-the-pen"
-    ? `<p class="bg-detail">${detail}<span class="sr-only">.</span></p>` : "";
+     with the verdict, where on a small phone the way on would push them off the screen. So does Name That
+     Song's "right record", which is about the title the verdict has just named. Said as well as shown, so
+     the line is parted from what is read out either side of it. */
+  const names = ["aaron-or-jack", "who-held-the-pen"].includes(bonusGame.id) ||
+    (bonusGame.id === "name-that-song" && !correct && !isTimeout);
+  const beside = detail && names ? `<p class="bg-detail">${detail}<span class="sr-only">.</span></p>` : "";
   fb.innerHTML = verdictMarkup(
     (correct
       ? `<div class="banner good">${verdictMark("good", "inl")}${escapeHtml(bonusBannerText(true, isTimeout))}</div>`
@@ -14300,9 +14304,9 @@ function settleBonusRound(correct, detail, isTimeout = false) {
         ? `<div class="banner pass">${verdictMark("pass", "inl")}${escapeHtml(bonusBannerText(false, isTimeout))}</div>`
       // Found and not fixed wears the half mark its row on the back cover will.
       : `<div class="banner bad">${half ? verdictHalf("inl") : verdictMark("bad", "inl")}${escapeHtml(bonusBannerText(false, isTimeout))}</div>`) +
-      // Before the count, or the names, which read next. A page that was got has said its answer, unless that was "not hers", which leaves whose.
-      `<span class="sr-only">. ${correct && bonusPuzzle.hers !== false ? "" : escapeHtml(bonusAnswerSaid())}</span>` + names,
-    (detail && !names ? `<p class="bg-detail">${detail}</p>` : "") + bonusAnswerCard(),
+      // Before the count, or the line beside it, which read next. A page that was got has said its answer, unless that was "not hers", which leaves whose.
+      `<span class="sr-only">. ${correct && bonusPuzzle.hers !== false ? "" : escapeHtml(bonusAnswerSaid())}</span>` + beside,
+    (detail && !beside ? `<p class="bg-detail">${detail}</p>` : "") + bonusAnswerCard(),
     advanceUI);
   paintBonusScore();
   seatVerdict(fb);

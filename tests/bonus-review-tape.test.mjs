@@ -84,6 +84,11 @@ test("an endless peel costs two seconds, and never the last three", () => {
   assert.equal(t.env.bonusClockDeadline, 1000 + 1500);
   assert.equal(t.clock.knocks, 3);
   assert.equal(t.env.redactWorth, 6, "and it is not paid for in points as well");
+  // From here the clock keeps its own "3 seconds left" to itself: it landed a tick later and talked over the word just bought.
+  assert.equal(t.env.bonusLowSaid, true);
+  const early = peeling(["a"], { bonusEndless: true, bonusClockDeadline: 1000 + 9000, bonusLowSaid: false });
+  early.peel(0);
+  assert.equal(early.env.bonusLowSaid, false);
   // A peel that leaves a single second says so.
   assert.equal(peeling(["a"], { bonusEndless: true, bonusClockDeadline: 1000 + 3200 }).peel(0), "a. 1 second left.");
 });
@@ -297,4 +302,28 @@ test("the listing keeps a cloud's biggest word, out of the red pen on the card a
     .track({ n: 1, title: "Run", note: "darling", ...t }, 0, 20, { ink: "ink", inkSoft: "soft" }).match(/letter-spacing="0.7" fill="([^"]+)"/)[1];
   assert.equal(inkOf({ plain: true }), "soft");
   assert.equal(inkOf({}), RED);
+});
+
+/* ---------- Name That Song: the miss ---------- */
+test("\"right record\" stays beside the title it is about, on a phone either way up", () => {
+  const parts = (correct, detail, late) => {
+    const env = { $: () => ({ classList: classes(), querySelectorAll: () => [], querySelector: () => null, insertAdjacentHTML() {}, addEventListener() {}, dataset: {}, style: {} }),
+      bonusGame: { id: "name-that-song" }, bonusPuzzle: { song: { title: "august", album: "folklore" }, line: "x" }, bonusLog: [], bonusRound: 1, bonusEndless: false, settings: {},
+      SONG_ERA_AT_REVEAL: new Set(), nashvillePassed: false, slipFixing: false, isFixRun: () => false, isSlipGame: () => false, isRuthlessRun: () => false, bonusAnswerCard: () => "",
+      bonusBannerText: () => "said", escapeHtml: String, censor: String, verdictMark: () => "", bonusPageScore: () => 0, verdictMarkup: (...a) => { env.got = a; return ""; }, document: { body: { classList: classes() } } };
+    lift(APP, "settleBonusRound", env).settleBonusRound(correct, detail, late);
+    return env.got;
+  };
+  const [head, body] = parts(false, "right record");
+  assert.match(head, /<p class="bg-detail">right record<\/p>$/);
+  assert.doesNotMatch(body, /right record/);
+  // What a page got says about its cut, and what one the clock took does, name no title in the verdict.
+  for (const [correct, late] of [[true, false], [false, true]]) {
+    const [top, under] = parts(correct, "NOTE", late);
+    assert.doesNotMatch(top, /NOTE/);
+    assert.match(under, /NOTE/);
+  }
+  assert.doesNotMatch(parts(false, "")[0], /bg-detail/);
+  // On its side the way on stands beside the verdict, so the line goes under the two of them.
+  assert.match(css, /\.bg-feedback\.show > :not\(\.banner, \.feedback-advance, \.sr-only\) \{ flex: 0 0 100%; order: 1; \}/);
 });

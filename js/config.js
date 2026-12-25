@@ -1083,12 +1083,9 @@ export const BONUS_GAMES = [
     kicker: "lyric in, title out", tint: "#33628f",
     line: "Read the line, name the song, beat the clock.",
     blurb: "One line of a lyric and nothing else: no album, no word to start from, no second line. Write the title before the clock runs out." },
-  /* ON ITS ENDLESS SIDE THE STRIPS ARE FREE AND THE TITLE IS EVERYTHING: a page is cleared by
-     naming the song and lost by naming the wrong one, and what the page cost stops being
-     scored. That is the deliberate trade. Peeling is no longer paid for, so the natural play is
-     to buy the whole verse — and the thing that stops it being the free play is the clock, which
-     is the same thirty seconds it always was and now has to cover the peeling, the reading and
-     the typing. The page still costs; it costs seconds instead of points. */
+  /* ON ITS ENDLESS SIDE THE TITLE IS EVERYTHING: a page is cleared by naming the song and lost by
+     naming the wrong one, and what it cost stops being scored. A strip is paid for off the clock
+     instead (REDACT_PEEL_MS), because with free strips the best play was to buy the whole verse. */
   // The one game on the shelf scored in POINTS rather than pages cleared: `points` is what a
   // page opens worth, and every other surface reads its maximum off it (see bonusMaxScore).
   // Any future game that scores a page on a scale rather than right/wrong sets the same field.

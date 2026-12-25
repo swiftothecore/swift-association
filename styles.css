@@ -7401,6 +7401,7 @@
   .bg-tape {
     position: relative; display: inline-block; font: inherit; color: inherit;
     background: none; border: 0; padding: 0; margin: 0; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;   /* a phone flashed a blue box over the tape as it lifted */
   }
   .bg-tape-word { visibility: hidden; }
   .bg-tape.is-open { cursor: default; }
@@ -8189,23 +8190,7 @@
 
   @media (max-width: 560px) {
     .bg-word, .bg-word-plain { font-size: calc(23px + var(--text-size-adjust)); }
-    /* Name That Song's reveal sets the line back in its song: the line before it and the line
-     after, a step smaller and in the soft lyric ink, either side of the quote. They take the
-     quote's own measure so the three read as one passage, and the quote keeps its red rule,
-     which is what still says which of the three was the question. They fade in with the
-     heading rather than being there from the start, since on the play page they would be
-     clues. */
-  .bg-near {
-    font-family: var(--hand); font-size: calc(16px + var(--text-size-adjust)); line-height: 1.4;
-    color: var(--ink-soft); text-align: center; max-width: 46ch; margin: 0 auto; padding: 0 10px;
-    text-wrap: balance; animation: bgFade 0.24s ease both;
-  }
-  .bg-near--before { margin-bottom: 8px; }
-  .bg-near--after { margin-top: -14px; margin-bottom: 22px; }
-  body[data-reduce-motion="on"] .bg-near { animation: none; }
-  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .bg-near { animation: none; } }
-
-  .bg-lyric { font-size: calc(23px + var(--text-size-adjust)); }
+    .bg-lyric { font-size: calc(23px + var(--text-size-adjust)); }
     .bg-sheet--ask .bg-sheet-title { font-size: calc(27px + var(--text-size-adjust)); }
     .bg-sheet--ask .bg-caps-note { font-size: calc(20px + var(--text-size-adjust)); letter-spacing: 1.2px; }
     .bg-sheet--ask .bg-caps-note.is-long { font-size: calc(17px + var(--text-size-adjust)); letter-spacing: 1px; }
@@ -23247,8 +23232,10 @@ body[data-contrast="high"] .run-pause-sheet::before { outline: 2px solid var(--i
   .bg-feedback.show { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 30px; }
   .bg-feedback.show > .banner { margin-bottom: 0; }
   .bg-feedback.show > .feedback-advance { margin: 2px 0; }
-  .bg-feedback.show > :not(.banner, .feedback-advance, .sr-only) { flex: 0 0 100%; }
-  .bg-feedback.show > .sr-only + .bg-detail { order: 1; margin-top: 6px; }   /* a credit comes before the way on, and would stand between the two */
+  /* Under the two of them, wherever it was written: a line that stays with the verdict on an upright phone
+     would push the way on down a row here, and off the screen. */
+  .bg-feedback.show > :not(.banner, .feedback-advance, .sr-only) { flex: 0 0 100%; order: 1; }
+  .bg-feedback.show > .sr-only + .bg-detail { margin-top: 6px; }
   .bg-feedback.show > .lyric-card { flex-basis: min(100%, 44ch); }
   /* So Many Signs' two cards lie side by side, their pictures as small as an upright phone's. */
   .bg-signs { flex-direction: row; justify-content: center; }
