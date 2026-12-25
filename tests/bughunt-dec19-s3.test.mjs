@@ -83,10 +83,10 @@ test("a passed Nashville page is not inked as a miss on the back cover", async (
   const page = (n, over) => ({ n, title: `Page ${n}`, note: 'hers', ok: false, passed: false, half: false, ...over });
   const env = {
     escapeHtml, censor: (s) => s, performance, BONUS_ROUNDS: 10, ruthlessLensId: null, bonusEndless: false,
-    bonusScore: 1, bonusRunStart: 1, whoCeiling: 0,
+    bonusScore: 1, bonusRunStart: 1,
     bonusGame: { id: 'nashville', name: 'Nashville', kicker: 'k', tint: '#a8642c' },
     bonusLog: [page(1, { ok: true }), page(2, { passed: true, note: 'passed' }), page(3)],
-    bonusTimed: () => false, bonusSweeps: () => false, bonusDealMax: () => false, bonusHasEndless: () => false,
+    bonusTimed: () => false, bonusSweeps: () => false, bonusHasEndless: () => false,
     bonusMaxScore: () => 10, bonusRecord: () => ({}), endlessRecord: () => ({}),
     recordBonusRun: () => ({ best: 1, plays: 2 }),
     $: (id) => (id === 'bonusPlayBody' ? body : el()),

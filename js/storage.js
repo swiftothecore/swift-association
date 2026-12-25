@@ -558,7 +558,32 @@ export function purgeAdaptive() {
    they stay entirely out of the difficulty stats, records, history and the song tally — a
    Name That Song run is not a run of the association game and must not be ranked beside one. */
 export function loadBonus() {
-  return readBoard(BONUS_KEY);
+  return whoOutOfTen(readBoard(BONUS_KEY));
+}
+/* Aaron or Jack paid three for a joint song until 2026-12-26 (five against two, until 2026-10-02), so a
+   best kept before then is out of what its own deal could pay, 12 of 12 or 11 of 14, with that top beside
+   it as `bestOf`. Every page pays one now, and such a best is read as pages instead. It is turned over here,
+   where every reader passes, so a restored backup is covered too, and it is over for good once the board is
+   next saved. A best already out of ten has no `bestOf` and is let through. */
+function whoOutOfTen(all) {
+  const e = all["aaron-or-jack"];
+  if (e && (e.bestOf || e.best > 9)) {
+    e.best = whoPagesRight(e);
+    delete e.bestOf;
+  }
+  return all;
+}
+/* Ten for a sweep. For anything else, the most pages a run can have got right and still scored that: the
+   fewest misses, joint songs or not, that come to the points it dropped. With no `bestOf` to work from, the
+   one certain thing is that a page was missed. */
+function whoPagesRight({ best, bestOf, sweep, swept }) {
+  if (sweep || swept) return 10;
+  const [one, both] = bestOf >= 20 ? [2, 5] : [1, 3];
+  const joint = (bestOf - 10 * one) / (both - one);
+  for (let missed = 0; missed <= 10; missed++)
+    for (let j = 0; j <= Math.min(joint, missed); j++)
+      if (j * both + (missed - j) * one === bestOf - best) return 10 - missed;
+  return Math.min(9, best);
 }
 export function saveBonus(o) {
   writeJSON(BONUS_KEY, o);
@@ -569,7 +594,7 @@ export function saveBonus(o) {
 // a swept one can never both read 0.
 export function bonusRecord(id, board = loadBonus()) { return bonusEntry(board[id] || {}); }
 function bonusEntry(e) {
-  return { best: e.best || 0, bestOf: e.bestOf || 0, plays: e.plays || 0, last: e.last || 0,
+  return { best: e.best || 0, plays: e.plays || 0, last: e.last || 0,
            sweep: e.sweep || 0, swept: !!(e.swept || e.sweep) };
 }
 // Fold a finished bonus run into the board and return the updated record, plus whether the
@@ -591,12 +616,7 @@ function bonusEntry(e) {
 // `lower`: that flag says the whole game is scored the other way up, whereas a sweep game is
 // scored in points and keeps a low-wins time alongside them. A game can want one and not the
 // other, and Ruthless and Spot the Slip are one of each.
-// `ceiling` is what THIS run could have scored, for a game whose maximum changes run to run
-// (Aaron or Jack's deal). It is banked as `bestOf` beside the best it belongs to and moves only
-// with it, so the best can be quoted as "12 / 20" out of its own deal. A best banked before this
-// field existed has no `bestOf` and is quoted bare: its deal is gone and cannot be guessed.
-export function recordBonusRun(id, score, max = Infinity, lower = false, sweepSecs = null, swept = false,
-                               ceiling = null) {
+export function recordBonusRun(id, score, max = Infinity, lower = false, sweepSecs = null, swept = false) {
   const all = loadBonus();
   const e = all[id] || {};
   // Written before either branch, so a sweep is banked on whichever way the game's own score
@@ -633,10 +653,7 @@ export function recordBonusRun(id, score, max = Infinity, lower = false, sweepSe
   // left no best after a first run of 0 or of a negative score. `score > undefined` is always
   // false, so without this such a board could never bank a best again.
   const isBest = !e.plays || e.best == null || score > e.best;
-  if (isBest) {
-    e.best = score;
-    if (ceiling != null) e.bestOf = ceiling; else delete e.bestOf;
-  }
+  if (isBest) e.best = score;
   e.plays = (e.plays || 0) + 1;
   e.last = score;
   all[id] = e;

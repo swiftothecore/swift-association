@@ -36,7 +36,7 @@ import {
   BONUS_ONLY_SECONDS, ONLY_WIDE_PAGES,
   BONUS_CHAIN_SECONDS, CHAIN_EASY_PAGES, BONUS_SNAP_MS,
   BONUS_TRACK_SECONDS, BONUS_CAPS_SECONDS, BONUS_ENDLESS_RUNGS,
-  BONUS_WHO_SECONDS, PRODUCER_ALBUMS, WHO_PAY_ONE, WHO_PAY_BOTH,
+  BONUS_WHO_SECONDS, PRODUCER_ALBUMS,
   BONUS_NASHVILLE_SECONDS, NASHVILLE_WRONG, NASHVILLE_KNOW_BETTER,
   BONUS_PEN_SECONDS, PEN_ALBUMS, PEN_GUESTS,
   BONUS_CLOUD_SECONDS, BONUS_SIGNS_SECONDS, CLOUD_WIDE_PAGES, CLOUD_WORDS_WIDE, CLOUD_WORDS_SPARE,
@@ -10414,14 +10414,6 @@ let penPlayed = null;
    and the listing all three have to be able to tell them apart. It stays false when the clock
    runs out: an expired clock is a wrong answer here, not a free pass. */
 let nashvillePassed = false;
-/* WHAT THIS RUN COULD HAVE PAID. Aaron or Jack has no fixed maximum (see `dealMax`): a page is
-   worth one, or three on the four joint productions, and which of those you are dealt is not
-   something a player did. So the run is scored against the ceiling of its OWN deal, accumulated
-   a page at a time here and read once at the end. It is deliberately never shown while the run
-   is live — a denominator climbing by three instead of one announces a joint song before the
-   player has looked at the title, which is the same leak the page avoids by not printing the
-   album. */
-let whoCeiling = 0;
 // Only Here: every word already DEALT this run, so a run can't teach you a word's count on page
 // 3 and then ask about it on page 8 — a hand that grades its own answer key.
 let onlyDealt = new Set();
@@ -10585,24 +10577,6 @@ function endlessRecord(g) { return bonusRecord(endlessId(g)); }
    also why there is no clock on screen while a run is in progress — a visible one would apply
    exactly the pressure this design is avoiding. */
 function bonusSweeps(g) { return !!(g && g.sweep); }
-/* A points game with NO FIXED MAXIMUM, scored instead against what its own deal could have
-   paid. Only Aaron or Jack carries it, and the reason is that its top payout is a property of
-   the SONG rather than of the play: three points needs one of the four joint productions to come
-   up, which happens on about two runs in five. A static maximum would therefore misreport most
-   runs — the theoretical 18 needs all four dealt at once, which is a one-in-ten-thousand deal —
-   and quoting a perfect ten against it reads as a bad run.
-
-   So this flag means "ask the run, not the roster". `whoCeiling` is the live answer, and like
-   `bonusTimed` it has to be asked BEFORE anything reaches for bonusMaxScore. Three surfaces
-   care: the shelf line and the back cover's small print quote the best out of the ceiling of
-   the run that scored it (banked beside it as `bestOf`, since the next deal's ceiling is a
-   different number), and the card's big number is quoted against the ceiling of the run that
-   just happened. A stored best is also never
-   clamped, for `bonusBest`'s timed reason: there is nothing to clamp it against. */
-function bonusDealMax(g) { return !!(g && g.dealMax); }
-// A dealMax best out of the deal that scored it. A best banked before the deal was kept has no
-// `bestOf`, and a guessed denominator would be a made-up fact, so it stands alone.
-function bestOfText(best, of) { return of ? `${best} / ${of}` : `${best}`; }
 // A best is read back through the maximum it is quoted against, because a game's `points` can
 // be retuned after a run has been banked — and a stored 74 shown as "best 74 / 60" is a
 // notebook contradicting itself. Clamped on the way out rather than rewritten in storage: the
@@ -10610,7 +10584,7 @@ function bestOfText(best, of) { return of ? `${best} / ${of}` : `${best}`; }
 // A timed game's best is a time, and there is nothing to clamp it against: it is not out of
 // anything, and a retune can't invalidate it the way a changed `points` scale can.
 function bonusBest(g) {
-  if (bonusTimed(g) || bonusDealMax(g)) return bonusRecord(g.id).best;
+  if (bonusTimed(g)) return bonusRecord(g.id).best;
   return Math.min(bonusRecord(g.id).best, bonusMaxScore(g));
 }
 function bonusScoreText() {
@@ -10632,10 +10606,6 @@ function bonusScoreText() {
     const pts = bonusScore + (bonusLocked ? 0 : chainPage);
     return `${pts} ${pts === 1 ? "point" : "points"} · chain ${Math.max(chainRun, chainNow)}`;
   }
-  // THE BARE NUMBER, and the omission is the design. A running "12 / 14" would say a joint song
-  // has already been dealt, and a ceiling climbing by three rather than one says one is on the
-  // page you are looking at. The denominator arrives on the back cover, where it can't leak.
-  if (bonusDealMax(bonusGame)) return `${bonusScore} ${bonusScore === 1 ? "point" : "points"}`;
   // Correct the Slip's find is a point of its own, and is counted as the pen strikes the word. The page
   // banks it with the fix's at the settle, so until then it is added here.
   const n = bonusScore + (isFixRun() && slipFixing && !bonusLocked ? 1 : 0);
@@ -10674,16 +10644,13 @@ function bonusRecordRows(g) {
   const endless = end.plays ? [`endless ${end.best}`] : [];
   if (!rec.plays) return [bonusRunLength(g), endless].filter((row) => row.length);
   const swept = rec.sweep ? [`swept ${fmtTimeFine(rec.sweep)}`] : rec.swept ? ["swept"] : [];
-  return [[bonusBestText(g, rec), ...swept], [...endless, `played ${rec.plays}`]];
+  return [[bonusBestText(g), ...swept], [...endless, `played ${rec.plays}`]];
 }
-function bonusBestText(g, rec = bonusRecord(g.id)) {
+function bonusBestText(g) {
   // A time is quoted on its own: "best 3:41 / 10" would be nonsense, and there is no total for it
   // to be out of.
   if (bonusTimed(g)) return `best ${fmtTimeFine(bonusBest(g))}`;
-  // Every run of a dealMax game has a different ceiling, so the only honest denominator is the
-  // one belonging to the run that scored the best, banked beside it as `bestOf`. A best from
-  // before that was kept has no deal on record and stands alone.
-  return `best ${bonusDealMax(g) ? bestOfText(bonusBest(g), rec.bestOf) : `${bonusBest(g)} / ${bonusMaxScore(g)}`}`;
+  return `best ${bonusBest(g)} / ${bonusMaxScore(g)}`;
 }
 
 /* The same record on a closed zine: never more than two lines, the number to beat over the other
@@ -10697,7 +10664,7 @@ function zineTileLines(g) {
   const rec = bonusRecord(g.id), end = endlessRecord(g);
   if (!zinePlayed(g)) return [end.plays ? `endless ${end.best}` : "unplayed"];
   if (g.id === "track-by-track") return trackRecordRows()[0];
-  const best = bonusBestText(g, rec);
+  const best = bonusBestText(g);
   if (rec.swept && !rec.sweep && bonusBest(g) < bonusMaxScore(g)) return [best, "swept"];
   return [rec.sweep ? `swept ${fmtTimeFine(rec.sweep)}` : rec.swept ? best.replace("best", "swept") : best,
     end.plays ? `endless ${end.best}` : `played ${rec.plays}`];
@@ -11135,8 +11102,6 @@ function startBonusGame(g, lensId = null, opts = {}) {
   // Same: a run is exact until a page is forgiven, so it starts true once per run.
   blankExactRun = true;
   cloudSpareRun = 0;
-  // What this run could have paid, accumulated page by page. A run property, so it resets here.
-  whoCeiling = 0;
   bonusRunId++;
   // A finished run swapped the quit link for the way home; a new one is a run again.
   $("bonusQuitBtn").hidden = false;
@@ -11489,10 +11454,13 @@ function endOrAbandonBonusRun() {
    The slip zine keeps gold on both sides. Its chips hover gold, so the colour in hand at the
    tap is gold, and Correct the Slip's gap and writing line open there: a shuffled era would
    arrive at that moment and read as the verdict, and Red lands beside the red pen that strikes
-   the impostor. The song's own colour still comes in at the reveal. */
+   the impostor. The song's own colour still comes in at the reveal.
+   Aaron or Jack and Who Held The Pen keep it too: they hold the record back because it is a clue, so
+   a record's colour on the clock read as one, and it was nearly always the wrong record's. */
 let bonusRecentEras = [];
 function bonusPageEra() {
   if (isRuthlessRun() || isSlipGame(bonusGame)) return "gold";
+  if (bonusGame && (bonusGame.id === "aaron-or-jack" || bonusGame.id === "who-held-the-pen")) return "gold";
   const album = bonusPuzzle && (bonusPuzzle.album || (bonusPuzzle.song && bonusPuzzle.song.album));
   if (SONG_ERA_ON_PAGE.has(bonusGame && bonusGame.id) && ALBUM_ERA[album]) return ALBUM_ERA[album];
   let pool = ERAS.filter((e) => !bonusRecentEras.includes(e));
@@ -11790,7 +11758,7 @@ function renderBonusRound() {
        construct and cannot get it wrong on a timeout. */
     const cards = [
       ["aaron", "Aaron", "Aaron Dessner"],
-      ["both", "both", "Dessner and Antonoff"],
+      ["both", "both", "Both: Aaron Dessner and Jack Antonoff"],
       ["jack", "Jack", "Jack Antonoff"],
     ].map(([v, label, full]) =>
       `<button type="button" class="bg-who" data-v="${v}" aria-label="${escapeHtml(full)}">` +
@@ -11822,29 +11790,32 @@ function renderBonusRound() {
 
        WHAT THE CARDS ARE IS THE DECISION. Aaron or Jack's three are rubber stamps and Only
        Here's are torn scraps, and a third set sharing either silhouette would make three
-       neighbours on one shelf into one object drawn three times. So these are SIGNATURE LINES:
-       a ruled line with one, two or three hands written on it, which is not a third object
-       borrowed from somewhere else but the answer itself, drawn. The count is the question, so
-       the count is the picture, and the card is readable before the word under it is. */
+       neighbours on one shelf into one object drawn three times. So these are PENS: one, two, or
+       three of the notebook's own lying on the card, which is not a third object borrowed from
+       somewhere else but the answer itself, drawn. The count is the question, so
+       the count is the picture, and the card is readable before the word under it is. The number
+       under the word is for the one thing the drawing cannot say, that a room starts at three
+       and she is one of them. */
     const cards = [
-      ["solo", "alone", "She wrote it alone", 1],
-      ["one", "and one", "She wrote it with one other person", 2],
-      ["room", "a room", "She wrote it with three or more people", 3],
-    ].map(([v, label, full, n]) =>
+      ["solo", "alone", "1 name", "Alone: one name, only hers", 1],
+      ["one", "and one", "2 names", "And one: two names, hers and one other", 2],
+      ["room", "a room", "3+ names", "A room: three names or more, hers included", 3],
+    ].map(([v, label, count, full, n]) =>
       `<button type="button" class="bg-pen" data-v="${v}" aria-label="${escapeHtml(full)}">` +
         `<span class="bg-pen-slip">` +
           penHandMarkup(n) +
           `<span class="bg-pen-word">${escapeHtml(label)}</span>` +
+          `<span class="bg-pen-count">${count}</span>` +
         `</span>` +
       `</button>`).join("");
     body.innerHTML =
-      `<p class="bg-ask">who held the pen?</p>` +
+      `<p class="bg-ask">how many names are on it?</p>` +
       `<div class="bg-sheet bg-sheet--ask">` +
         `<h3 class="bg-sheet-title">${escapeHtml(censor(p.song.title))}</h3>` +
         `<div class="bg-sheet-rule" aria-hidden="true"></div>` +
         `<div class="bg-sheet-meta" id="bonusPenMeta"></div>` +
       `</div>` +
-      `<div class="bg-pen-row" role="group" aria-label="Who wrote this song">${cards}</div>`;
+      `<div class="bg-pen-row" role="group" aria-label="How many names are on it">${cards}</div>`;
     body.querySelectorAll(".bg-pen").forEach((b) =>
       b.addEventListener("click", () => judgePen(b.dataset.v)));
   } else if (bonusGame.id === "nashville") {
@@ -13247,11 +13218,11 @@ function judgeProducer(choice) {
   // Mark the cards before the page settles, so the verdict lands on a board that already shows
   // what was picked and what was true — the same order Then What's marks arrive in.
   markWhoCards(choice);
-  settleBonusRound(choice === bonusPuzzle.by, whoDetail(choice));
+  settleBonusRound(choice === bonusPuzzle.by, whoDetail());
 }
 
-// The three cards turned over: the true one in gold, a wrong pick crossed. Called from the
-// judge and again on a timeout, where there is no pick to mark and only the answer shows.
+// The three stamps turned over: the true one takes the ink, and a wrong pick stays darker than the
+// one nobody pressed. Called from the judge and again on a timeout, where there is no pick to mark.
 function markWhoCards(choice) {
   $("bonusPlayBody").querySelectorAll(".bg-who").forEach((b) => {
     const v = b.dataset.v;
@@ -13263,7 +13234,7 @@ function markWhoCards(choice) {
 
 /* What the verdict says under the banner: the real credit line, exactly as the record prints it.
    It is the whole teaching moment of the game and the reason `credit` is carried in the data at
-   all — "Jack" is a right answer, and "Taylor Swift; Jack Antonoff; Sounwave; Jahaan Sweet" is
+   all — "Jack" is a right answer, and "Taylor Swift, Jack Antonoff, Sounwave, Jahaan Sweet" is
    the thing a player actually wanted to know. The names are not censored: this is a production
    credit, not a lyric, and the blackout is for the words of songs.
 
@@ -13273,7 +13244,18 @@ function markWhoCards(choice) {
    in the typewriter's capitals and a five-name credit with a parenthetical in it is unreadable
    like that, where the verdict line is ordinary type with room to run. */
 function whoDetail() {
-  return `<b>${escapeHtml(bonusPuzzle.credit)}</b>`;
+  return creditLine(bonusPuzzle.credit.split(", "));
+}
+/* A credit as both of these games print it: the names in bold with commas between, and none of them
+   broken over two lines. What a name needs explaining follows in brackets and out of the bold: the part
+   somebody played, where the credit says so, or who a pen name belongs to (`known`), so the name on
+   the sleeve is still the credit. */
+function creditLine(names, known = {}) {
+  return names.map((credit, i) => {
+    const [, name, part] = /^(.+?)(?: \((.+)\))?$/.exec(credit);
+    const aside = known[name] || part, comma = i < names.length - 1 ? "," : "";
+    return `<span class="bg-name"><b>${escapeHtml(name)}${aside ? "" : comma}</b>${aside ? ` (${escapeHtml(aside)})${comma}` : ""}</span>`;
+  }).join(" ");
 }
 
 /* ---------- Who Held The Pen ----------
@@ -13410,10 +13392,13 @@ function nashvilleDetail() {
    would print "Liz Rose" under a song Taylor wrote with Liz Rose, which reads as the answer
    being somebody else. The line is a credit, and a credit starts with her.
 
+   The best names on it read as strangers, so the file's own `aka` map says who they are: exile was
+   written with William Bowery, and it means nothing until you are told that is Joe Alwyn.
+
    It lives here and not in the sheet's meta for whoDetail's reason: the meta takes the album
    alone, and a five-name credit set in the typewriter's capitals is unreadable. */
 function penDetail() {
-  return `<b>${escapeHtml(bonusPuzzle.credit)}</b>`;
+  return creditLine(bonusPuzzle.writers, writerKnownAs);
 }
 
 /* One tap, and the page is answered. Every card is real, so every pick banks at least a point
@@ -13660,11 +13645,6 @@ function bonusPageScore(correct) {
   if (bonusGame && bonusGame.id === "only-here") return onlyPlayed ? onlyPlayed.points : 0;
   // Then What pays per PICK, so what the page banked is already added up in chainPage.
   if (bonusGame && bonusGame.id === "then-what") return chainPage;
-  /* Aaron or Jack pays a flat one for a page placed, and three for a joint production named as
-     one. The premium is not a difficulty bonus — a "both" page is no harder to READ than any
-     other — it is the price of a call you can only make deliberately, since four songs out of
-     87 are joint and tapping that card on a hunch loses the page outright. See WHO_PAY_BOTH for
-     why three and not eleven. */
   /* THE ONLY PAGE ON THE SHELF THAT CAN CHARGE. A wrong call costs NASHVILLE_WRONG and a pass
      scores nothing, which together put a guess at nothing on average and make zero — rather
      than five — the score for knowing nothing on a two-door page. A run may therefore finish
@@ -13679,8 +13659,6 @@ function bonusPageScore(correct) {
   // A point for the find and a point for the fix. `correct` is the fix; a found page is one the
   // fix step was reached on.
   if (isFixRun()) return (slipFixing ? 1 : 0) + (correct ? 1 : 0);
-  if (bonusGame && bonusGame.id === "aaron-or-jack")
-    return !correct ? 0 : bonusPuzzle.by === "both" ? WHO_PAY_BOTH : WHO_PAY_ONE;
   if (!correct) return 0;
   if (bonusGame && bonusGame.id === "redacted") return Math.max(REDACT_MIN_POINTS, redactWorth);
   // Two off the first row of pictures, one once the page has been turned over.
@@ -13717,7 +13695,7 @@ function bonusBannerText(correct, isTimeout) {
   // own word rather than sharing "that's the one" with the other 95% of pages. The miss says
   // which way it went wrong, because "not this one" is nonsense about a page of three names.
   if (bonusGame && bonusGame.id === "aaron-or-jack")
-    return correct ? (bonusPuzzle.by === "both" ? "both of them, and you knew it" : "that's his")
+    return correct ? (bonusPuzzle.by === "both" ? "both of them" : "that's his")
          : isTimeout ? "the page ran out"
          : bonusPuzzle.by === "both" ? "it was the two of them"
          // "the other one" is the miss between the two men. Calling both on a page one of them
@@ -13728,11 +13706,11 @@ function bonusBannerText(correct, isTimeout) {
      — the whole pool exists to make "she wrote this one herself" a thing you can be right about
      rather than a thing you can assume. */
   if (bonusGame && bonusGame.id === "who-held-the-pen")
-    return correct ? (bonusPuzzle.by === "solo" ? "hers alone, and you called it" : "that's the line")
+    return correct ? (bonusPuzzle.by === "solo" ? "all hers, every word" : bonusPuzzle.by === "one" ? "her and one other" : "a whole room of them")
          : isTimeout ? "the page ran out"
          : bonusPuzzle.by === "solo" ? "she wrote that one alone"
-         : bonusPuzzle.by === "one" ? "there were two of them"
-         : "there was a room in there";
+         : bonusPuzzle.by === "one" ? "she wrote it with one other"
+         : "three names or more";
   /* Running Order's problem again: the page holds no song, only a line lifted out of a booklet,
      so "not this one" would be pointing at something that is not there. The good banner says
      where the message was FOUND rather than that a title was matched, because what the page
@@ -13832,11 +13810,6 @@ function settleBonusRound(correct, detail, isTimeout = false) {
   if (bonusGame && bonusGame.id === "running-order")
     trackSecs = Math.min(BONUS_TRACK_SECONDS, (performance.now() - bonusPageStart) / 1000);
   const gained = bonusPageScore(correct);
-  /* What this page COULD have paid, banked whether it was answered or not — the ceiling is a
-     fact about the deal, and a page dropped is exactly the page you failed to take. Not on an
-     endless run, where a page is worth one page and the score is a distance with no total. */
-  if (bonusDealMax(bonusGame) && !bonusEndless)
-    whoCeiling += bonusPuzzle.by === "both" ? WHO_PAY_BOTH : WHO_PAY_ONE;
   bonusScore += gained;
   /* The miss that ends an endless run, marked as the page settles rather than acted on: what
      happens next is what happens after any page — the banner, the revealed title, the
@@ -14114,14 +14087,18 @@ function settleBonusRound(correct, detail, isTimeout = false) {
      the neutral class, because nothing about the page was right or wrong. */
   const passed = bonusGame && bonusGame.id === "nashville" && nashvillePassed;
   fb.className = "bg-feedback show " + (correct ? "ok" : passed ? "pass" : "no");
+  /* The two credit games end on a line of names, and the names are what the page was for. So they stay
+     with the verdict, where on a small phone the way on would push them off the screen. */
+  const names = bonusGame.id === "aaron-or-jack" || bonusGame.id === "who-held-the-pen"
+    ? `<p class="bg-detail">${detail}</p>` : "";
   fb.innerHTML = verdictMarkup(
-    correct
+    (correct
       ? `<div class="banner good">${verdictMark("good", "inl")}${escapeHtml(bonusBannerText(true, isTimeout))}</div>`
       : passed
         ? `<div class="banner pass">— ${escapeHtml(bonusBannerText(false, isTimeout))}</div>`
       // Found and not fixed wears the half mark its row on the back cover will.
-      : `<div class="banner bad">${half ? verdictHalf("inl") : verdictMark("bad", "inl")}${escapeHtml(bonusBannerText(false, isTimeout))}</div>`,
-    (detail ? `<p class="bg-detail">${detail}</p>` : "") + bonusAnswerCard(),
+      : `<div class="banner bad">${half ? verdictHalf("inl") : verdictMark("bad", "inl")}${escapeHtml(bonusBannerText(false, isTimeout))}</div>`) + names,
+    (detail && !names ? `<p class="bg-detail">${detail}</p>` : "") + bonusAnswerCard(),
     advanceUI);
   $("bonusScore").textContent = bonusScoreText();
   seatVerdict(fb);
@@ -14394,9 +14371,8 @@ function foldBonusRunCharms(perfect, cleared) {
     // Pictures In My Mind: every page named off its first row, which is the full twenty.
     if (bonusGame.id === "so-many-signs" && bonusLog.every((p) => !p.turned))
       unlock("sweep-so-many-signs-on-first-clues");
-    // Extra Credit: a sweep on a deal that carried a joint production, read off the deal's own
-    // ceiling, which only climbs past one a page when a "both" page was dealt.
-    if (bonusGame.id === "aaron-or-jack" && whoCeiling > BONUS_ROUNDS * WHO_PAY_ONE)
+    // Extra Credit: a sweep on a deal that carried a joint production.
+    if (bonusGame.id === "aaron-or-jack" && bonusLog.some((p) => p.note === "both"))
       unlock("sweep-aaron-or-jack-with-a-joint-production");
   }
   // NOT gated on a sweep: knowing a song off the spare cloud is the flex here, and a run that
@@ -14595,12 +14571,7 @@ function endBonusRun() {
      branch inside recordBonusRun and there should never be one. */
   const rec = endless
     ? recordBonusRun(endlessId(bonusGame), bonusScore)
-    /* `max` is a CLAMP inside recordBonusRun (a stored best above it is pulled down to it), so
-       a dealMax game must not hand it this run's ceiling: a 12 banked on a generous deal would
-       be cut to 10 by the next stingy one. It has no maximum to be clamped against at all,
-       which is what Infinity says here. */
-    : recordBonusRun(bonusGame.id, bonusScore, bonusDealMax(bonusGame) ? Infinity : bonusMaxScore(bonusGame),
-                     timed, sweepSecs, perfect, bonusDealMax(bonusGame) ? whoCeiling : null);
+    : recordBonusRun(bonusGame.id, bonusScore, bonusMaxScore(bonusGame), timed, sweepSecs, perfect);
   // After the run is banked, so a sweep that completes the set counts itself (see the note in
   // foldBonusRunCharms), and after the lens fork above, so Ruthless earns none of them.
   foldBonusRunCharms(perfect, bonusLog.filter((t) => t.ok).length);
@@ -14616,10 +14587,7 @@ function endBonusRun() {
   $("bonusFeedback").innerHTML = "";
   $("bonusFeedback").className = "bg-feedback";
 
-  /* THE RUN'S OWN CEILING on a dealMax game, rather than the roster's. This is the one place
-     the number can be shown without leaking anything, because there are no pages left to deal:
-     a clean run reads 10/10 or 12/12 depending on what it was handed, and both are true. */
-  const max = bonusDealMax(bonusGame) ? whoCeiling : bonusMaxScore(bonusGame);
+  const max = bonusMaxScore(bonusGame);
   // The run written up on the back of its own zine: the cover, the score in pen, and the
   // ten tracks listed out with what each one turned on. A bonus run has no bracelet and no
   // stats to show for itself by design, so the track listing is the keepsake — and it doubles
@@ -14669,12 +14637,7 @@ function endBonusRun() {
   // the two numbers the endless board actually keeps.
   const foot = endless ? `best ${rec.best} · played ${rec.plays}`
              : timed ? `best ${fmtTimeFine(rec.best)} · played ${rec.plays}`
-             // A best from some other run, quoted against THIS run's ceiling, would be two
-             // different deals sharing one fraction — and clamped to it, the way the line below
-             // clamps, it would quietly under-report the board. So it is quoted out of the
-             // ceiling of the run that scored it.
-             : bonusDealMax(bonusGame) ? `best ${bestOfText(rec.best, rec.bestOf)}${sweepFoot} · played ${rec.plays}`
-                     : `best ${Math.min(rec.best, max)} / ${max}${sweepFoot} · played ${rec.plays}`;
+             : `best ${Math.min(rec.best, max)} / ${max}${sweepFoot} · played ${rec.plays}`;
   /* An endless run can be forty pages long and the keepsake is one card, so the listing is
      dealt in SLICES of ten and the card opens on the last of them, ending on the page that
      ended the run. Ten because ten is what the PNG draws (two columns of five, see
@@ -20335,7 +20298,8 @@ function installProducerCredits(doc, grouped) {
   const orphans = [];
   (doc.albums || []).forEach((a) => (a.songs || []).forEach((row) => {
     if (!known.has(a.album + "\u0000" + row.title)) { orphans.push(`${a.album} / ${row.title}`); return; }
-    map.set(row.title, { by: row.by, credit: row.credit, album: a.album });
+    // The file parts the names with semicolons, and the page with commas, as Who Held The Pen does.
+    map.set(row.title, { by: row.by, credit: row.credit.replace(/;\s*/g, ", "), album: a.album });
   }));
   if (orphans.length)
     console.warn(`producers.json: ${orphans.length} title(s) do not match songs.json and were dropped`, orphans);
@@ -20393,6 +20357,7 @@ function installNashvillePool(doc) {
 }
 
 let writerCredits = new Map();
+let writerKnownAs = {};   // the file's `aka`: a name on the sleeve -> the one people know
 let writerCreditOrphans = [];
 let writerPoolOrphans = [];
 function installWriterCredits(doc, grouped) {
@@ -20412,6 +20377,7 @@ function installWriterCredits(doc, grouped) {
   }));
   if (orphans.length)
     console.warn(`writers.json: ${orphans.length} title(s) do not match songs.json and were dropped`, orphans);
+  writerKnownAs = doc.aka || {};
   const missing = PEN_GUESTS.filter((t) => !map.has(t));
   if (missing.length)
     console.warn(`PEN_GUESTS: ${missing.length} title(s) are not in writers.json and will never be dealt`, missing);
@@ -24290,7 +24256,7 @@ function dealFacts(entry) {
         return { terms, blurb: g.blurb, goal: dealGoal({ best: time?.plays ? fmtTimeFine(time.best) : null, first: "No time on this one yet." }) };
       }
       return { terms, blurb: g.blurb, goal: dealGoal({ best: rec.plays ? bonusBest(g) : null,
-        unit: bonusDealMax(g) ? (rec.bestOf ? ` of ${rec.bestOf}` : "") : ` of ${bonusMaxScore(g)}`, first: bonusDealMax(g) ? "Score all you can." : `Score out of ${bonusMaxScore(g)}` }) };
+        unit: ` of ${bonusMaxScore(g)}`, first: `Score out of ${bonusMaxScore(g)}` }) };
     }
     case "ruthless": {
       const lens = ruthlessLens(entry.lens), rec = ruthlessRecord(lens.id);
@@ -45242,8 +45208,8 @@ function buildDevApi() {
           uncovered: songs.filter((s) => !slipSwaps.has(s.title)).map((s) => s.title), realLyric,
           commonestFakes: [...fakes].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([w, c]) => `${w} ${c}`) };
       },
-      /* Aaron or Jack. `who()` reads the live page — what was asked, what the answer really is
-         and what it pays — because the player is shown a title and nothing else, so there is no
+      /* Aaron or Jack. `who()` reads the live page — what was asked and what the answer really
+         is — because the player is shown a title and nothing else, so there is no
          way to check a page against the data by looking at it.
 
          `credits()` is the one that matters before shipping a data change. It reports the pool
@@ -45256,9 +45222,7 @@ function buildDevApi() {
       who: () => {
         if (!bonusGame || bonusGame.id !== "aaron-or-jack" || !bonusPuzzle) return "no Aaron or Jack page live";
         return { ask: bonusPuzzle.song.title, album: bonusPuzzle.album,
-                 answer: bonusPuzzle.by, credit: bonusPuzzle.credit,
-                 pays: bonusPuzzle.by === "both" ? WHO_PAY_BOTH : WHO_PAY_ONE,
-                 picked: whoPlayed, ceiling: whoCeiling,
+                 answer: bonusPuzzle.by, credit: bonusPuzzle.credit, picked: whoPlayed,
                  spent: +((performance.now() - bonusPageStart) / 1000).toFixed(2) };
       },
       /* The Capitals. `caps()` reads the live page for `who()`'s reason exactly — the player is
@@ -45314,11 +45278,7 @@ function buildDevApi() {
           .filter(([title, c]) => !known.has(c.album + "\u0000" + title)).map(([t]) => t);
         return { pool: pool.length, loaded: producerCredits.size, by, byAlbum, orphans,
                  // The whole reason the pool is these four records and not the twelve.
-                 share: Object.fromEntries(Object.entries(by).map(([k, v]) => [k, `${((v / n) * 100).toFixed(1)}%`])),
-                 // What a run could pay at best and at worst, which is what the back cover quotes.
-                 ceilingFloor: BONUS_ROUNDS * WHO_PAY_ONE,
-                 ceilingMax: by.both >= BONUS_ROUNDS ? BONUS_ROUNDS * WHO_PAY_BOTH
-                   : by.both * WHO_PAY_BOTH + (BONUS_ROUNDS - by.both) * WHO_PAY_ONE };
+                 share: Object.fromEntries(Object.entries(by).map(([k, v]) => [k, `${((v / n) * 100).toFixed(1)}%`])) };
       },
       /* Who Held The Pen. `pen()` reads the live page for `who()`'s reason exactly: the player
          is shown a title and nothing else, so a page cannot be checked against the data by
@@ -45869,10 +45829,6 @@ function buildDevApi() {
         bonusDead = false;
         bonusLog = [];
         bonusScore = 0;
-        // A dealMax game is scored against the ceiling of its own deal, and a fabricated run has
-        // to build that ceiling the same way a played one does or the card quotes the LAST real
-        // run's number — which is how this tool first printed a seven-page fill as "7/12".
-        whoCeiling = 0;
         for (let n = 1; n <= BONUS_ROUNDS; n++) {
           const p = buildBonusPuzzle();
           if (!p) continue;
@@ -45891,15 +45847,9 @@ function buildDevApi() {
             // A missed Then What page still banked whatever picks it made, which is the
             // column the listing has to show off.
             : bonusGame.id === "then-what" ? (ok ? CHAIN_PAGE : n % CHAIN_PAGE)
-            // Aaron or Jack pays by what the SONG is rather than by how the page went, so the
-            // fabricated page reads its own deal exactly as a played one would.
-            : bonusGame.id === "aaron-or-jack"
-              ? (ok ? (p.by === "both" ? WHO_PAY_BOTH : WHO_PAY_ONE) : 0)
             // So Many Signs pays two off the first row and one off the second, nothing between.
             : bonusGame.id === "so-many-signs" ? (ok ? 2 - (n % 3 === 0 ? 1 : 0) : 0)
             : ok ? Math.max(REDACT_MIN_POINTS, bonusPagePoints(bonusGame) - (n % 6)) : 0;
-          if (bonusGame.id === "aaron-or-jack")
-            whoCeiling += p.by === "both" ? WHO_PAY_BOTH : WHO_PAY_ONE;
           bonusLog.push({
             n, ok, half, title: p.song.title,
             peels: bonusGame.id === "redacted" && ok ? bonusPagePoints(bonusGame) - pts : 0,
@@ -45917,9 +45867,9 @@ function buildDevApi() {
                 : bonusGame.id === "word-cloud" ? cloudLead(p.words)
                 : p.song.album,
           });
-          if (bonusGame.points || bonusDealMax(bonusGame)) bonusScore += pts;
+          if (bonusGame.points) bonusScore += pts;
         }
-        if (!bonusGame.points && !bonusDealMax(bonusGame))
+        if (!bonusGame.points)
           bonusScore = Math.max(0, Math.min(BONUS_ROUNDS, wins | 0));
         bonusRound = BONUS_ROUNDS;
         endBonusRun();

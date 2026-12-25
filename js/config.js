@@ -966,10 +966,11 @@ export const BONUS_GAMES = [
      the title, which is the shelf's own register, and it goes on the page at the reveal where
      it costs nothing.
 
-     NO `points` AND NO FIXED MAXIMUM — see `dealMax`. A correct page pays two, a correct
-     "both" pays five, and only four songs in the whole pool can ever be a five, so there is no
-     honest number for a run to be out of. */
-  { id: "aaron-or-jack", name: "Aaron or Jack", ready: true, dealMax: true, sweep: true, endless: true,
+     ONE POINT A PAGE, "both" INCLUDED. A joint song paid extra once, and as only four songs in the
+     pool are joint, a perfect run came to 10, 12, 14, or 16 by the luck of the deal, and a best off a
+     generous one could not be matched on most of the rest. "both" has its two inks, its own verdict, and
+     two charms instead, and `sweep` is what is left to beat after a ten. */
+  { id: "aaron-or-jack", name: "Aaron or Jack", ready: true, sweep: true, endless: true,
     kicker: "name the producer", tint: "#3f9fb5",
     line: "Name the producer: Aaron, Jack, or both.",
     blurb: "One title from folklore, evermore, Midnights, or Tortured Poets. Who produced it: Aaron Dessner, Jack Antonoff, or both of them?" },
@@ -1001,11 +1002,9 @@ export const BONUS_GAMES = [
      THE PAGE NEVER PRINTS THE ALBUM, for the reason above and for Aaron or Jack's. The record is
      most of the answer, and it goes into the meta at the reveal where it costs nothing.
 
-     A FLAT PAGE, NO SCALE AND NO `dealMax`. Aaron or Jack needs both because a "both" page pays
-     more and only four songs can ever be one; here the DEAL is balanced instead of the payout
-     (see buildPenPuzzle — a page picks its bucket first and its song second), so all three
-     answers come up equally often and there is nothing for a premium to correct. Right or wrong
-     out of ten, and `sweep` for Running Order's reason: the ceiling is reachable, so once 10/10
+     A FLAT PAGE, like Aaron or Jack's, and here the DEAL is balanced as well (see buildPenPuzzle:
+     a page picks its bucket first and its song second), so all three answers come up equally
+     often. Right or wrong out of ten, and `sweep` for Running Order's reason: the ceiling is reachable, so once 10/10
      stops being the question the clock is what is left to beat. */
   { id: "who-held-the-pen", name: "Who Held The Pen", ready: true, sweep: true, endless: true,
     kicker: "how many names?", tint: "#7a2230",
@@ -1378,23 +1377,9 @@ export const BONUS_SNAP_MS = 2000;
    of the two scores 57% having read nothing. Over these four it is 44 / 39 / 4 — a coin flip —
    because Aaron owns folklore and evermore almost outright and Jack owns Midnights almost
    outright, and pooling them cancels each record's prior out. THAT CANCELLATION IS THE GAME'S
-   WHOLE DEFENCE, so adding a fifth record means re-measuring rather than appending a string. */
+   WHOLE DEFENCE, so adding a fifth record means re-measuring rather than appending a string.
+   The four joint ones are betty, Hits Different, But Daddy I Love Him, and thanK you aIMee. */
 export const PRODUCER_ALBUMS = ["folklore", "evermore", "Midnights", "The Tortured Poets Department"];
-/* What a page pays: one for a page placed, three for a joint production named as one.
-
-   Only FOUR songs in the pool of 87 are joint productions (betty, Hits Different, But Daddy I
-   Love Him, thanK you aIMee), so tapping "both" blind is right 4.6% of the time. That rarity is
-   what makes the premium safe: guessing Aaron blind is worth 0.506 of a page and bluffing
-   "both" blind is worth 0.046 times whatever it pays, so the bluff only becomes the better play
-   above about ELEVEN. At three the premium is real and the bluff is still strictly worse than
-   simply saying Aaron, which is the whole balance — "both" pays when you have narrowed the page
-   down to it, and never when you are guessing. Raising it past eleven inverts that.
-
-   The ordinary page pays ONE so that a score reads as pages: a deal with no joint song in it,
-   which is most of them, tops out at ten. It paid two and five until 2026-10-02, a doubled
-   scale that bought a premium of two and a half and nothing else. */
-export const WHO_PAY_ONE = 1;
-export const WHO_PAY_BOTH = 3;
 
 /* ---------- Who Held The Pen ----------
    THE THREE RECORDS SHE ACTUALLY WENT BOTH WAYS ON. Measured over data/writers.json: the debut
@@ -5448,8 +5433,8 @@ export const ACHIEVEMENTS = [
      flips read right, which the shelf-wide sweep charms already pay for; the page that asks for
      the third stamp is the one this game exists to ask, so the charm waits for it. About two
      deals in five carry one (four joint songs in a pool of 87), and every run is a fresh deal,
-     so nothing here can be walked past. It is visible on the back cover too: a sweep on such a
-     deal is the only way to score above ten. Named off "Did all the extra credit" (Bejeweled),
+     so nothing here can be walked past. It is visible on the back cover too, where that page is
+     noted "both". Named off "Did all the extra credit" (Bejeweled),
      which is on Midnights and so is a song this game can deal. */
   { id: "sweep-aaron-or-jack-with-a-joint-production", name: "Extra Credit", desc: "Sweep Aaron or Jack on a deal with a joint production in it", tier: 2, secret: false, icon: "twostamps", sitting: true, earn: { cat: "bonus", game: "aaron-or-jack" } },
   /* Who Held The Pen's two, and they are Aaron or Jack's pair in shape: one ordinary sweep, and
