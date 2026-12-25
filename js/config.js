@@ -5980,7 +5980,7 @@ export const GLOSSARY = [
   { term: "bracelet", slug: "bracelet", seen: "always", also: ["bead", "trinket", "charm"],
     defn: "Your run, as a strand of beads. Each page threads one bead, and every page you name hangs a trinket from it. Charms are not kept on the bracelet." },
   { term: "challenge", slug: "challenge", seen: "always", also: ["token", "tape", "dark-side"],
-    defn: "A run with one rule of the game bent. Challenges are sandboxed: they keep their own records and never touch your ordinary stats." },
+    defn: "A run with the rules of the game bent. Challenges are sandboxed: they keep their own records and never touch your ordinary stats." },
   { term: "charm", slug: "charm", seen: "always", also: ["sticker", "trinket"],
     defn: "An achievement. Charms are for performance, doing something well or doing something hard, and they're kept on the charms page, not on the bracelet." },
   { term: "dark side", slug: "dark-side", seen: "challengeDefeated", also: ["challenge"],
@@ -6031,6 +6031,8 @@ export const GLOSSARY = [
     defn: "Extra points for answering with the lyric line instead of the title. The more of the line you write, the bigger it is. It's counted on its own, never in your score, and keeps its own best on the records page." },
   { term: "wax seal", slug: "wax-seal", seen: "always", also: ["challenge"],
     defn: "The wax pressed onto each challenge card. Faded is still locked, red is still to beat, grey with a red edge is beaten, and violet means its dark side is beaten too. Black with a gold rim is won clean: its hardest side, without missing a page." },
+  { term: "won clean", slug: "won-clean", seen: "challengeDefeated", also: ["challenge", "dark-side", "wax-seal"],
+    defn: "A challenge beaten without missing a single page. If it has a dark side, that's the side you have to win clean." },
 ];
 
 /* ---------- The graveyard ----------

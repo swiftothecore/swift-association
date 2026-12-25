@@ -135,7 +135,7 @@ test('challenge rows use one fresh board snapshot and preserve pins and locks', 
     const context = vm.createContext({ CHALLENGES: roster, CHALLENGE_BY_ID: Object.fromEntries(roster.map((c) => [c.id, c])),
       loadChallengeState, challengeRecord, checkChallengeBoardCharms() {},
       loadChallengeTokens: () => ({ balance: 1 }), challengeMasteryReached: () => false,
-      CHALLENGE_PIN_LIMIT: 3, challSelectedId: null, challTape: null, challOpenTape: null,
+      challSelectedId: null, challTape: null, challOpenTape: null,
       byShelf: (items) => items, MIXTAPE_INK: { 1: '#222', pinned: '#444' },
       mixtapeSVG: (key, word, done, total) => `${done} / ${total}`,
       CHALL_TICK_DARK: 'dark', CHALL_TICK: 'tick', CHALL_RING: 'open', CHALL_LOCK: 'locked',
@@ -147,15 +147,16 @@ test('challenge rows use one fresh board snapshot and preserve pins and locks', 
       + fn(app, 'challengeToOpen') + fn(app, 'tokensCanBuy') + fn(app, 'challengeStateWords') + fn(app, 'renderChallengesPage'), context);
     context.renderChallengesPage();
     assert.equal(reads, 1);
-    assert.match(el.innerHTML, /3 \/ 3/);
-    assert.match(el.innerHTML, /data-pin="d"[^>]* aria-disabled="true"/);
+    assert.match(el.innerHTML, /Pinned challenges, 3"/);
+    assert.match(el.innerHTML, /data-pin="d"[^>]* aria-pressed="false"/, 'a fourth pin is on offer');
+    assert.doesNotMatch(el.innerHTML, /aria-disabled/);
     assert.doesNotMatch(el.innerHTML, /data-pin="locked"|data-pin="mastery"/);
     assert.equal(challengeRecord('a', board).returnRuns, 7, 'legacy record defaults survive snapshots');
     board = { d: { unlocked: true, pinned: true } };
     context.renderChallengesPage();
     assert.equal(reads, 2);
-    assert.match(el.innerHTML, /1 \/ 3/);
-    assert.doesNotMatch(el.innerHTML, /data-pin="d"[^>]* aria-disabled="true"/);
+    assert.match(el.innerHTML, /Pinned challenges, 1"/);
+    assert.match(el.innerHTML, /data-pin="d"[^>]* aria-pressed="true"/);
   } finally { globalThis.localStorage = previous; }
 });
 

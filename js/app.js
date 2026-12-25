@@ -15021,8 +15021,8 @@ function beatenFigure(done, total) {
 // which the old head-on tack did not, at the 15px it renders inside a 24px button. Drawn
 // here like every other mark: one upright tack (cap, a waist flaring into the plate, the
 // needle) tipped 45 degrees, in pen line rather than silhouette so it sits with the desk's
-// line art. Stroked in currentColor, so the button's three states (blue pencil idle, darker
-// when pinned, tan at the pin limit) still recolour the whole pin.
+// line art. Stroked in currentColor, so the button's states (blue pencil idle, darker under the
+// pointer, cream on blue just after it goes in) recolour the whole pin.
 const CHALL_PIN = `<svg viewBox="0 0 16 16" class="chall-pin-svg" aria-hidden="true" fill="none"` +
   ` stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">` +
   `<g transform="rotate(45 8 8)">` +
@@ -15327,8 +15327,6 @@ function redrawForKeyboard(e, root, draw, fallback = "") {
     ?.focus({ preventScroll: true });
 }
 
-const CHALLENGE_PIN_LIMIT = 3;
-
 function pinnedChallenges() {
   return CHALLENGES.filter((c) => challengeRecord(c.id).pinned && challengeUnlocked(c.id));
 }
@@ -15336,7 +15334,6 @@ function pinnedChallenges() {
 function toggleChallengePin(id) {
   if (!challengeUnlocked(id)) return false;
   const rec = challengeRecord(id);
-  if (!rec.pinned && pinnedChallenges().length >= CHALLENGE_PIN_LIMIT) return false;
   const st = loadChallengeState();
   st[id] = { ...rec, pinned: !rec.pinned };
   saveChallengeState(st);
@@ -15371,8 +15368,8 @@ let mixtapeSeq = 0;   // every render scopes its clip ids, as sealMarkup does fo
 const CELLO_EDGE = "M6.5 -0.9 L143.8 -1.1 Q151.2 -0.9 151.1 6.4 L150.9 91.8 Q150.8 99.1 143.6 99 L6.2 99.2 Q-1 99 -0.9 91.6 L-1.1 6.2 Q-0.9 -0.8 6.5 -0.9 Z";
 const CELLO_SHEEN = "M-8 82 L70 -6 H96 L2 101 H-8 Z M11 101 L105 -6 H111.5 L17.5 101 Z M127 101 L156 68 V88 L144.5 101 Z";
 
-// One cassette in a 150 x 98 box. `done` of `total` is printed on the label and, unless `wind`
-// says otherwise, wound onto the take-up reel; `wrapped` lays the cellophane over it. The pinned
+// One cassette in a 150 x 98 box. `done` of `total` is printed on the label (`done` alone when there
+// is no total) and, unless `wind` says otherwise, wound onto the take-up reel; `wrapped` lays the cellophane over it. The pinned
 // and unrated tapes are drawn as blanks: a plain shell, a dashed one for a tier still waiting on
 // its rating.
 // The reels run from a bare hub to a pack that fills the window's height. A narrower range was
@@ -15398,7 +15395,7 @@ function mixtapeSVG(key, word, done, total, { wrapped = false, wind, clean = fal
   const screw = (x, y, a) => `<circle class="mx-deep" cx="${x}" cy="${y}" r="2.4"/>` +
     `<path class="mx-screw-slot" d="M${x - 1.5} ${y} L${x + 1.5} ${y}" transform="rotate(${a} ${x} ${y})"/>`;
   const lettering = `<text class="mx-word" x="21" y="31">${escapeHtml(word)}</text>` +
-    `<text class="mx-num" x="129" y="30" text-anchor="end">${done}<tspan class="mx-of">/${total}</tspan></text>`;
+    `<text class="mx-num" x="129" y="30" text-anchor="end">${done}${total == null ? "" : `<tspan class="mx-of">/${total}</tspan>`}</text>`;
   return `<svg class="mx-cass" viewBox="0 0 150 98" aria-hidden="true">` +
     (wrapped ? `<defs><clipPath id="mxc${n}"><path d="${CELLO_EDGE}"/></clipPath></defs>` : "") +
     `<rect class="mx-shadow" x="4" y="5" width="146" height="94" rx="7"/>` +
@@ -15541,7 +15538,7 @@ function renderChallengesPage() {
   // What a tape still asks for, one rung at a time: beating its cards, then their dark sides, then
   // winning each one clean. The spine prints it, and the tape says it aloud.
   const leftOn = (t) => {
-    if (t.key === "pinned") return `${pinned.length} of ${CHALLENGE_PIN_LIMIT} pins`;
+    if (t.key === "pinned") return plural(pinned.length, "challenge");
     if (sealedTape(t)) return `sealed until Mastery ${t.list[0].mastery}`;
     const at = (want) => t.list.filter((c) => challengeNextStep(c, records.get(c.id)) === want).length;
     const beat = at("beat"), locked = t.list.filter((c) => !isOpenCard(c)).length;
@@ -15557,15 +15554,15 @@ function renderChallengesPage() {
     const isOpen = t === open;
     const isPin = t.key === "pinned";
     const label = isPin
-      ? `Pinned challenges, ${t.list.length} of ${CHALLENGE_PIN_LIMIT} pins used`
+      ? `Pinned challenges, ${t.list.length}`
       : `${t.word} challenges, ${done} of ${t.list.length} defeated` +
         (wrapped ? `, unlocks at Mastery level ${t.list[0].mastery}` : done === t.list.length ? `, ${leftOn(t)}` : "");
-    // The pinned mix is a shortlist, not a tier to finish, so its label counts pins against the
-    // limit and its reels stay where a fresh blank sits.
+    // The pinned mix is a shortlist, not a tier to finish, so its label only counts what is on it
+    // and its reels stay where a fresh blank sits.
     return `<button type="button" role="tab" class="mx-tape mx-tape--${isPin ? "pin" : "t" + t.key}${isOpen ? " is-open" : ""}"` +
         ` data-tape="${t.key}" id="challTape-${t.key}" aria-controls="challJcard" aria-selected="${isOpen}"${isOpen ? "" : ` tabindex="-1"`}` +
         ` aria-label="${escapeHtml(label)}">` +
-      (isPin ? mixtapeSVG(t.key, t.word, t.list.length, CHALLENGE_PIN_LIMIT, { wind: 0 })
+      (isPin ? mixtapeSVG(t.key, t.word, t.list.length, null, { wind: 0 })
         : mixtapeSVG(t.key, t.word, done, t.list.length, { wrapped, clean: cleanTape(t) })) +
       (wrapped ? `<span class="mx-sticker">Mastery ${t.list[0].mastery}</span>` : "") +
     `</button>`;
@@ -15573,11 +15570,12 @@ function renderChallengesPage() {
 
   // The J-card's tracklist: a long tier split down the middle onto two sides, the longer side
   // first, numbered the way a tape's insert numbers them. A short one stays a single list,
-  // because two sides of two tracks is ceremony with nothing in it. The pinned mix numbers its
-  // tracks with their own tier's tape instead, since it is the one list that crosses tiers.
+  // because two sides of two tracks is ceremony with nothing in it. The pinned mix is a single list
+  // however long it gets, and numbers its tracks with their own tier's tape instead, since it is
+  // the one list that crosses tiers.
   const SIDES_FROM = 7;
   const half = Math.ceil(open.list.length / 2);
-  const twoSides = open.list.length >= SIDES_FROM;
+  const twoSides = open.key !== "pinned" && open.list.length >= SIDES_FROM;
   const trackNo = (c, i) => open.key === "pinned"
     ? `<span class="chall-tapes t${Math.max(0, Math.min(4, c.tapes || 0))}">${TAPE_GLYPH}</span>`
     : !twoSides ? `${i + 1}` : i < half ? `A${i + 1}` : `B${i - half + 1}`;
@@ -15593,26 +15591,27 @@ function renderChallengesPage() {
     // Mastery lock never passes for a one-token one.
     else if (c.mastery) { mark = `<span class="mx-track-mastery" aria-hidden="true">M${c.mastery}</span>`; stateCls = "is-locked is-mastery"; }
     else                { mark = CHALL_LOCK; stateCls = "is-locked"; }
-    const pinLimitReached = !rec.pinned && pinned.length >= CHALLENGE_PIN_LIMIT;
     const picked = c.id === challSelectedId;
     // One tape and one track are in the Tab order, the ones being shown; the arrow keys do the
-    // walking (handleBrowseArrow). A fourth pin still takes the press, so it can say why it won't go in.
+    // walking (handleBrowseArrow). A pinned track already says so (beside its name, or by being on
+    // the pinned tape), so its button only ever offers the way off, and the pin it draws is for a
+    // finger, which has no hover, and for the moment just after it goes in (.just-pinned).
     const pin = isOpen
       ? `<button type="button" class="mx-track-pin${rec.pinned ? " is-pinned" : ""}" data-pin="${c.id}"${picked ? "" : ` tabindex="-1"`}` +
-          `${pinLimitReached ? ` aria-disabled="true"` : ""}` +
           ` aria-pressed="${rec.pinned}" aria-label="Pin ${escapeHtml(c.name)}"` +
-          ` title="${rec.pinned ? "take this off the pinned mix" : pinLimitReached ? "three pins is the most" : "pin this challenge"}">${CHALL_PIN}${rec.pinned ? CHALL_UNPIN : ""}</button>`
+          ` title="${rec.pinned ? "unpin this challenge" : "pin this challenge"}">${CHALL_PIN}${rec.pinned ? CHALL_UNPIN : ""}</button>`
       : "";
     return (twoSides && (i === 0 || i === half) ? `<div class="mx-side">side ${i === 0 ? "a" : "b"}</div>` : "") +
       `<div class="mx-track ${stateCls}${rec.pinned && isOpen ? " is-pinned" : ""}${picked ? " selected" : ""}">` +
         `<span class="mx-track-no" aria-hidden="true">${trackNo(c, i)}</span>` +
         `<button type="button" class="mx-track-select" data-id="${c.id}" aria-current="${picked}"${picked ? "" : ` tabindex="-1"`}` +
           `${c.mastery && !isOpen ? ` title="unlocks at Mastery level ${c.mastery}"` : ""}>` +
-          `<span class="mx-track-name">${escapeHtml(c.name)}` +
-            // The pin button only shows on hover where there is one, so a pinned track says so
-            // beside its name too; the pinned mix needs no reminder of what it is.
-            `${rec.pinned && isOpen && open.key !== "pinned" ? `<span class="mx-track-pinned" aria-hidden="true">${CHALL_PIN}</span>` : ""}` +
-          `</span><span class="sr-only">, ${challengeStateWords(c, rec, isOpen)}</span></button>` +
+          // The pin button only shows on hover where there is one, so a pinned track says so
+          // beside its name too; the pinned mix needs no reminder of what it is. The pin is tied to
+          // the last word, so on a name that fills the column it never drops to a line of its own.
+          `<span class="mx-track-name">${rec.pinned && isOpen && open.key !== "pinned"
+            ? escapeHtml(c.name).replace(/\S+$/, (w) => `<span class="mx-track-last">${w}<span class="mx-track-pinned" aria-hidden="true">${CHALL_PIN}</span></span>`)
+            : escapeHtml(c.name)}</span><span class="sr-only">, ${challengeStateWords(c, rec, isOpen)}</span></button>` +
         `<span class="mx-track-mark">${mark}</span>${pin}` +
       `</div>`;
   };
@@ -15628,10 +15627,11 @@ function renderChallengesPage() {
   const darkDone = DARK_SIDE_IDS.filter((id) => records.get(id).darkDefeated).length;
   const cleanDone = CHALLENGES.filter((c) => perfectedChallenge(c.id, records.get(c.id))).length;
   const allClean = cleanDone === CHALLENGES.length;
-  const note = allClean ? "every one won clean"
+  const wonClean = glossWord("won-clean", "won clean");
+  const note = allClean ? `every one ${wonClean}`
     : canBuy && !darkDone ? "beat one, earn a token, unlock another"
     : `${darkDone === DARK_SIDE_IDS.length ? `all ${darkDone}` : `${darkDone} of ${DARK_SIDE_IDS.length}`} dark sides` +
-      (cleanDone ? ` · ${cleanDone} won clean` : "");
+      (cleanDone ? ` · ${cleanDone} ${wonClean}` : "");
 
   const html =
     `<div class="chall-head">` +
@@ -15645,7 +15645,7 @@ function renderChallengesPage() {
     `<div class="mx-shelf${tapes.length > 4 ? " mx-shelf--many" : ""}" style="--n:${tapes.length}" role="tablist" aria-label="Challenge tapes by difficulty">${tapes.map(tapeBtn).join("")}</div>` +
     `<div class="mx-jcard mx-jcard--${open.key === "pinned" ? "pin" : "t" + open.key}" id="challJcard" role="tabpanel" aria-labelledby="challTape-${open.key}">` +
       `<div class="mx-spine"><span class="mx-spine-word">${open.key === "pinned" ? `${CHALL_PIN}pinned` : escapeHtml(open.word)}</span>` +
-        `<span class="mx-spine-count">${leftOn(open)}</span></div>` +
+        `<span class="mx-spine-count">${leftOn(open).replace(/w[io]n clean$/, (w) => glossWord("won-clean", w))}</span></div>` +
       `<div class="mx-jcard-body" style="--rows:${maxRows};--heads:${maxRows >= SIDES_FROM ? 2 : 0}">` +
         `<div class="mx-tracks">${open.list.map(track).join("")}</div>` +
         `<div class="chall-detail" id="challDetail"></div>` +
@@ -15688,25 +15688,22 @@ function renderChallengesPage() {
   }));
   el.querySelectorAll(".mx-track-pin").forEach((b) =>
     b.addEventListener("click", (e) => {
-      const id = b.dataset.pin, before = b.getBoundingClientRect().top;
-      if (!toggleChallengePin(id)) {
-        // The page's own click would close the slip this press has just opened.
-        e.stopPropagation();
-        writeGlossSlip(b, "three pins is the most", "Take one off the pinned tape first.");
-        sayChallenge("Three pins is the most. Take one off first.");
-        return;
-      }
+      // Measured on the row, never the button: the button grows in on hover, so a freshly drawn one
+      // sits lower than the one just pressed, and the page crept down by 3px on every press.
+      const id = b.dataset.pin, rowTop = (btn) => btn.closest(".mx-track").getBoundingClientRect().top;
+      const before = rowTop(b);
+      if (!toggleChallengePin(id)) return;
       redrawForKeyboard(e, el, renderChallengesPage, '.mx-track-select[aria-current="true"]');
       const now = el.querySelector(`.mx-track-pin[data-pin="${CSS.escape(id)}"]`);
       const on = pinnedChallenges().length;
-      sayChallenge(`${challengeRecord(id).pinned ? "Pinned" : "Unpinned"}. ${on} of ${CHALLENGE_PIN_LIMIT}.`);
+      sayChallenge(`${challengeRecord(id).pinned ? "Pinned" : "Unpinned"}. ${on} pinned.`);
       if (!now) return;
       // On a phone a fifth tape turns the shelf from two to a row into three, and the list jumps up
       // under the finger. (On a wide page the shelf keeps its height, see .mx-shelf.)
-      window.scrollBy({ top: now.getBoundingClientRect().top - before, behavior: "instant" });
+      window.scrollBy({ top: rowTop(now) - before, behavior: "instant" });
       // At the very top there is nothing to scroll back into, so the shelf keeps the height it had
       // until the page is next drawn.
-      const short = CHALL_NARROW.matches ? before - now.getBoundingClientRect().top : 0;
+      const short = CHALL_NARROW.matches ? before - rowTop(now) : 0;
       if (short > 1) el.querySelector(".mx-shelf").style.paddingBottom = `${short}px`;
       // The cross that takes a pin off waits for the next visit: shown at once, under the pointer
       // that had just pressed it, it read as a refusal.
@@ -16009,12 +16006,11 @@ function renderChallengeDetail(id) {
   // The aside's markup: its copy is plain text with *word* marking the highlighter band.
   const asideText = (s) => escapeHtml(s).replace(/\*([^*]+)\*/g, `<span class="chall-aside-hl">$1</span>`);
 
-  // The stamp names what the seal's colour means, in the seal's own ink. On a three-tape card the
-  // violet one leaves the star off, which is the width it needs to stay on the row.
+  // The stamp names what the seal's colour means, in the seal's own ink. It stands alone: the gold
+  // star that used to sit beside it said "beaten" a fourth time, after the tick, the wax, and the word.
   const perfected = perfectedChallenge(id, rec);
-  const [stampWord, stampCls] = perfected ? ["won clean", " is-clean"]
+  const [stampWord, stampCls] = perfected ? [glossWord("won-clean", "won clean"), " is-clean"]
     : rec.darkDefeated ? ["dark side defeated", " is-dark"] : ["defeated", ""];
-  const star = stampCls === " is-dark" && c.tapes > 2 ? "" : `<span class="chall-detail-star">${CHALL_STAR}</span>`;
   const sealClass = perfected ? "is-perfect" : rec.darkDefeated ? "is-dark"
     : rec.defeated ? "is-beaten" : open ? "is-unbeaten" : "is-locked";
 
@@ -16034,7 +16030,7 @@ function renderChallengeDetail(id) {
       // side to offer keeps the plain stamp, and one with neither prints nothing at all.
       (canPeek || rec.defeated
         ? swap("span", "chall-detail-flag",
-            rec.defeated ? `${star}<span class="chall-detail-stamp${stampCls}">${stampWord}</span>` : "",
+            rec.defeated ? `<span class="chall-detail-stamp${stampCls}">${stampWord}</span>` : "",
             canPeek ? `<span class="chall-detail-dark">${CHALL_ECLIPSE}dark side</span>` : null)
         : "") +
     `</div>` +
@@ -21777,7 +21773,7 @@ function updateTagline() {
     : "";
   // The one pair of names long enough to want a second row with a clock beside them and not without.
   el.classList.toggle("is-two-rows", !!page && here("albumdetail") && afSelectedAlbum.length > 19);
-  const line = page || (onShelf ? "every challenge bends one rule"
+  const line = page || (onShelf ? "every challenge bends the rules"
     : screens.ruthless.classList.contains("active") || gameType === "ruthless"
     ? `${BONUS_ROUNDS} pages · lowest time wins`
     // A shelf game is not a gameType, so without this branch its run wore whatever the front
@@ -39507,8 +39503,7 @@ function openGlossNote(term, viaKey = false) {
   term.setAttribute("aria-expanded", "true");
   if (viaKey) n.querySelector(".gloss-note-more")?.focus({ preventScroll: true });
 }
-// The slip itself, written beside whatever was pressed: a glossary term, or a control with a reason
-// to give (the fourth pin on the Challenges page).
+// The slip itself, written beside the term that was pressed.
 function writeGlossSlip(term, head, body, more = "") {
   closeGlossNote();
   const n = document.createElement("div");
@@ -39725,7 +39720,7 @@ const GLOSS_PLATES = [
       // The rating row's words, not the cassettes alone, so the leader arrives just after the
       // rating rather than running through it.
       { slug: "tape", side: "right", at: (f) => glossInkOf(f.querySelector(".chall-diff")) },
-      // A challenge is "one rule of the game bent", so its word lands on the rule. Aimed at the
+      // A challenge is "the rules of the game bent", so its word lands on the rule. Aimed at the
       // name it crowded the rating's word and the leaders knotted there.
       { slug: "challenge", side: "right", at: (f) => glossInkOf(f.querySelector(".chall-rule")) },
     ],
@@ -39757,7 +39752,7 @@ const GLOSS_PLATES = [
 ];
 // The words with nothing on a plate to point at. "page mark" is defined here but labelled on
 // the page's own header.
-const GLOSS_LOOSE = ["era", "page-mark", "run-stamp", "section", "take", "verse-bonus"];
+const GLOSS_LOOSE = ["era", "page-mark", "run-stamp", "section", "take", "verse-bonus", "won-clean"];
 
 function glossDefRow(g) {
   // Cross-links only point at terms the reader can currently see. A "see also: dark side" on a
@@ -45993,6 +45988,40 @@ async function init() {
       e.preventDefault();
       openGlossNote(e.target.closest(".gloss-word"), true);
     }
+  });
+  // On the Challenges page a mouse only has to rest on a dotted word to be told what it means, and
+  // the note goes when the pointer leaves both of them. A press still works, and holds it open:
+  // the press that lands on a note the hover has already written keeps it rather than closing it.
+  const shelfBody = $("challengesBody");
+  let glossHover = 0, glossHovered = null;
+  const glossLeave = () => {
+    clearTimeout(glossHover);
+    glossHover = setTimeout(() => { if (glossHovered && glossNoteFor === glossHovered) closeGlossNote(); glossHovered = null; }, 220);
+  };
+  shelfBody.addEventListener("pointerover", (e) => {
+    const word = e.pointerType === "mouse" && e.target.closest(".gloss-word[data-gloss]");
+    if (!word || word.contains(e.relatedTarget)) return;
+    clearTimeout(glossHover);
+    if (glossNoteFor === word) return;
+    glossHover = setTimeout(() => {
+      if (!word.isConnected || glossNoteFor) return;
+      openGlossNote(word);
+      glossHovered = word;
+      const note = document.querySelector(".gloss-note");
+      note.addEventListener("pointerenter", () => clearTimeout(glossHover));
+      note.addEventListener("pointerleave", () => { if (glossHovered === word) glossLeave(); });
+    }, 160);
+  });
+  shelfBody.addEventListener("pointerout", (e) => {
+    const word = e.target.closest(".gloss-word[data-gloss]");
+    if (word && !word.contains(e.relatedTarget)) glossLeave();
+  });
+  shelfBody.addEventListener("click", (e) => {
+    const word = e.target.closest(".gloss-word[data-gloss]");
+    clearTimeout(glossHover);
+    if (!word || glossHovered !== word || glossNoteFor !== word) return;
+    glossHovered = null;
+    e.stopPropagation();
   });
   addEventListener("scroll", () => { if (glossNoteFor) closeGlossNote(); }, { capture: true, passive: true });
   addEventListener("resize", () => { if (glossNoteFor) closeGlossNote(); });

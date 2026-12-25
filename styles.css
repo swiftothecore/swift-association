@@ -98,6 +98,8 @@
     --tier-2: #c88136;
     --tier-3: #ae4636;
     --tier-4: #742d2e;
+    /* the pinned tape and its J-card: blue pencil, and no part of the ramp */
+    --tape-pin: #3d5f80;
 
     /* The charm collection's five family hues, one per index tab and the heading above it.
        Tokens rather than the hexes they used to be in ACH_FAMILY_COLORS, because that object
@@ -4731,7 +4733,7 @@
   }
   .mx-tally-note { font-family: var(--hand); font-size: calc(18px + var(--text-size-adjust)); line-height: 1.05; color: var(--ink-soft); }
   .mx-tally-note > span { display: inline-block; }   /* breaks at the dot, never between a count and its words */
-  /* lifted at night, as the pinned tape's shell is, so the plate keeps an edge on the dark sheet */
+  /* lifted at night so the plate keeps an edge on the dark sheet */
   :root[data-theme="dark"] .mx-ctr { --tc: #6c6358; --edge: #14110d; --lab: #e2d7bd; }
 
   /* ---- the shelf: a cassette per difficulty (see mixtapeSVG in app.js for the rules) ----
@@ -4769,7 +4771,7 @@
   .mx-tape--t3 { --tc: var(--tier-3); }
   .mx-tape--t4 { --tc: var(--tier-4); }
   .mx-tape--t0 { --tc: var(--tier-0); }
-  .mx-tape--pin { --tc: #e6dcc4; }
+  .mx-tape--pin { --tc: var(--tape-pin); }
 
   .mx-cass { display: block; width: 100%; height: auto; overflow: visible; }
   .mx-shell { fill: var(--tc); stroke: var(--edge); stroke-width: 1.7; }
@@ -4810,7 +4812,6 @@
   :root[data-theme="dark"] .mx-tape.is-open .mx-shadow { fill: rgba(0,0,0,0.5); }
   :root[data-theme="dark"] .mx-cello { stroke: rgba(236,229,214,0.42); }
   :root[data-theme="dark"] .mx-sheen { fill: rgba(255,255,255,0.2); }
-  :root[data-theme="dark"] .mx-tape--pin { --tc: #a89c82; }
   :root[data-theme="dark"] .mx-tape--pin .mx-word { fill: #274560; }
   :root[data-theme="dark"] .mx-tape--t0 .mx-shell { fill: color-mix(in srgb, var(--paper) 70%, #8d8468); stroke: #8d8468; }
   :root[data-theme="dark"] .mx-sticker { background: #e0a83a; box-shadow: 2px 2px 0 rgba(0,0,0,0.35); }
@@ -4841,7 +4842,7 @@
   .mx-jcard--t2 { --tc: var(--tier-2); }
   .mx-jcard--t3 { --tc: var(--tier-3); }
   .mx-jcard--t4 { --tc: var(--tier-4); }
-  .mx-jcard--pin { --tc: #3d5f80; }
+  .mx-jcard--pin { --tc: var(--tape-pin); }
   /* The ramp is split so the two light tiers (and the unrated khaki) take ink lettering and the
      two dark ones cream, each clearing 4.5:1. */
   .mx-jcard--t0 .mx-spine, .mx-jcard--t1 .mx-spine, .mx-jcard--t2 .mx-spine { color: #2b2722; }
@@ -4902,7 +4903,8 @@
   }
   :root[data-theme="dark"] .mx-track-mastery { background: #e0a83a; border-color: #14110d; }
   /* pinned, said beside the name; on touch the pin button says it instead (below) */
-  .mx-track-pinned { display: inline-block; margin-left: 6px; color: var(--blue-pencil); vertical-align: 0.05em; }
+  .mx-track-pinned { display: inline-block; margin-left: 6px; color: var(--blue-pencil); vertical-align: -0.1em; }
+  .mx-track-last { white-space: nowrap; }
   .mx-track-pinned .chall-pin-svg { display: block; width: 14px; height: 14px; }
   :root[data-theme="dark"] .mx-track.is-locked .mx-track-no { color: #8b8270; }
   .mx-track-mark { grid-column: 3; grid-row: 1; display: flex; justify-content: center; pointer-events: none; }
@@ -4922,33 +4924,38 @@
   @media (hover: hover) { .mx-track:hover .mx-track-pin { opacity: 1; transform: rotate(2deg) scale(1); } }
   .mx-track-pin:focus-visible { color: #1f3a52; background: #e7eef3; border-style: solid; outline: none; }
   @media (hover: hover) { .mx-track-pin:hover { color: #1f3a52; background: #e7eef3; border-style: solid; outline: none; } }
-  /* Pinned is a pressed pin in blue pencil. The red cross only arrives under the pointer, as the
-     thing a click will do: left standing beside the status marks it read as a failed track. */
-  .mx-track-pin.is-pinned { color: #f4ecd8; background: var(--blue-pencil); border-color: var(--blue-pencil); border-style: solid; }
-  /* A pin that has only just gone in (.just-pinned) keeps its blue until the pointer leaves the row. */
-  .mx-track-pin.is-pinned:not(.just-pinned):focus-visible { color: #9b2f35; background: #f4d9d8; border-color: #b64a4f; }
-  @media (hover: hover) { .mx-track-pin.is-pinned:not(.just-pinned):hover { color: #9b2f35; background: #f4d9d8; border-color: #b64a4f; } }
+  /* A pinned row is already marked, beside its name or by the tape it is on, so what takes the
+     tick's place is only ever the way off: a cross, in the same quiet pencil as the pin it stands in
+     for, turning red under the pointer. It used to show the pin again first and change to the cross
+     when the pointer reached it, so one move across the row drew three marks in the same square. */
+  .mx-track-pin.is-pinned .chall-pin-svg { display: none; }
+  .mx-track-pin.is-pinned .chall-unpin-svg { display: block; }
+  .mx-track-pin.is-pinned:focus-visible { color: #9b2f35; background: #f4d9d8; border-color: #b64a4f; }
+  @media (hover: hover) { .mx-track-pin.is-pinned:hover { color: #9b2f35; background: #f4d9d8; border-color: #b64a4f; } }
+  /* A pin that has only just gone in (.just-pinned) sits pressed in blue until the pointer leaves the row. */
+  .mx-track-pin.is-pinned.just-pinned { color: #f4ecd8; background: var(--blue-pencil); border-color: var(--blue-pencil); border-style: solid; }
+  .mx-track-pin.just-pinned .chall-pin-svg { display: block; }
+  .mx-track-pin.just-pinned .chall-unpin-svg { display: none; }
   .mx-track-pin.just-pinned:focus-visible { box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--blue-pencil); }
-  .mx-track-pin.is-pinned:not(.just-pinned):focus-visible .chall-pin-svg { display: none; }
-  @media (hover: hover) { .mx-track-pin.is-pinned:not(.just-pinned):hover .chall-pin-svg { display: none; } }
-  .mx-track-pin.is-pinned:not(.just-pinned):focus-visible .chall-unpin-svg { display: block; }
-  @media (hover: hover) { .mx-track-pin.is-pinned:not(.just-pinned):hover .chall-unpin-svg { display: block; } }
-  /* three are in: greyed, but it still takes the press, to say so */
-  .mx-track-pin[aria-disabled="true"] { color: #aaa18f; background: rgba(245,239,225,0.76); border-color: #c9c0ad; }
   :root[data-theme="dark"] .mx-track-pin { color: var(--blue-pencil); background: var(--paper); border-color: color-mix(in srgb, var(--blue-pencil) 60%, transparent); }
   :root[data-theme="dark"] .mx-track-pin:focus-visible { color: #cfe0ef; background: #2c3c4c; }
   @media (hover: hover) { :root[data-theme="dark"] .mx-track-pin:hover { color: #cfe0ef; background: #2c3c4c; } }
-  :root[data-theme="dark"] .mx-track-pin.is-pinned { color: #1c1a17; background: var(--blue-pencil); border-color: var(--blue-pencil); }
-  :root[data-theme="dark"] .mx-track-pin.is-pinned:not(.just-pinned):focus-visible { color: #f0b3b0; background: #4a2626; border-color: #b0605c; }
-  @media (hover: hover) { :root[data-theme="dark"] .mx-track-pin.is-pinned:not(.just-pinned):hover { color: #f0b3b0; background: #4a2626; border-color: #b0605c; } }
-  :root[data-theme="dark"] .mx-track-pin[aria-disabled="true"] { color: #6f6656; background: var(--paper); border-color: #5a5246; }
+  :root[data-theme="dark"] .mx-track-pin.is-pinned:focus-visible { color: #f0b3b0; background: #4a2626; border-color: #b0605c; }
+  @media (hover: hover) { :root[data-theme="dark"] .mx-track-pin.is-pinned:hover { color: #f0b3b0; background: #4a2626; border-color: #b0605c; } }
+  :root[data-theme="dark"] .mx-track-pin.is-pinned.just-pinned { color: #1c1a17; background: var(--blue-pencil); border-color: var(--blue-pencil); }
   /* Without hover the pin can't borrow the mark's square on demand, and laid permanently over
      it the pin would hide every tick on the tape. So on touch it gets a column of its own. */
   @media (hover: none) {
     .mx-track { grid-template-columns: 24px minmax(0, 1fr) 22px 28px; }
     .mx-track-pin { grid-column: 4; opacity: 1; transform: rotate(2deg) scale(1); }
     .mx-track:hover .mx-track-mark, .mx-track:has(.mx-track-pin:focus-visible) .mx-track-mark { opacity: 1; }
+    /* The button is always there, so on a tier's tape it carries the pin itself, pressed in blue, and
+       the one beside the name steps aside. On the pinned tape it stays the cross. */
     .mx-track-pinned { display: none; }
+    .mx-jcard:not(.mx-jcard--pin) .mx-track-pin.is-pinned { color: #f4ecd8; background: var(--blue-pencil); border-color: var(--blue-pencil); border-style: solid; }
+    :root[data-theme="dark"] .mx-jcard:not(.mx-jcard--pin) .mx-track-pin.is-pinned { color: #1c1a17; }
+    .mx-jcard:not(.mx-jcard--pin) .mx-track-pin.is-pinned .chall-pin-svg { display: block; }
+    .mx-jcard:not(.mx-jcard--pin) .mx-track-pin.is-pinned .chall-unpin-svg { display: none; }
   }
   .mx-jcard .chall-detail { padding: 16px 18px 18px 20px; }
   .chall-mark-svg { width: 20px; height: 20px; display: block; }
@@ -5094,8 +5101,8 @@
   /* the head's two badges share a cell as well, which is what finally settles the 10px the
      taller "defeated" stamp used to knock the whole card down by on every flip */
   .chall-detail-flag > .chall-swap-l { display: flex; align-items: center; gap: 10px; }
-  /* ...and on a challenge with no dark side the wrapper is still there, holding the star and
-     the stamp that used to be the head's own flex children */
+  /* ...and on a challenge with no dark side the wrapper is still there, holding
+     the stamp that used to be the head's own flex child */
   .chall-detail-flag:not(.chall-swap) { display: flex; align-items: center; gap: 10px; }
   .chall-meta-stamp {
     font-weight: 700; font-size: calc(9px + var(--text-size-adjust)); letter-spacing: 1.4px; text-transform: uppercase;
@@ -16672,6 +16679,10 @@
     -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='47' height='4'%3E%3Ccircle cx='1.6' cy='2.2' r='.95'/%3E%3Ccircle cx='6.9' cy='1.7' r='.8' opacity='.75'/%3E%3Ccircle cx='11.6' cy='2.4' r='1'/%3E%3Ccircle cx='17.4' cy='1.9' r='.78' opacity='.65'/%3E%3Ccircle cx='22.1' cy='2.3' r='.9' opacity='.9'/%3E%3Ccircle cx='27.9' cy='1.6' r='.85'/%3E%3Ccircle cx='32.6' cy='2.5' r='.75' opacity='.7'/%3E%3Ccircle cx='38.3' cy='2' r='.95' opacity='.85'/%3E%3Ccircle cx='43.2' cy='2.3' r='.8' opacity='.6'/%3E%3C/svg%3E") repeat-x left center / 47px 4px;
             mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='47' height='4'%3E%3Ccircle cx='1.6' cy='2.2' r='.95'/%3E%3Ccircle cx='6.9' cy='1.7' r='.8' opacity='.75'/%3E%3Ccircle cx='11.6' cy='2.4' r='1'/%3E%3Ccircle cx='17.4' cy='1.9' r='.78' opacity='.65'/%3E%3Ccircle cx='22.1' cy='2.3' r='.9' opacity='.9'/%3E%3Ccircle cx='27.9' cy='1.6' r='.85'/%3E%3Ccircle cx='32.6' cy='2.5' r='.75' opacity='.7'/%3E%3Ccircle cx='38.3' cy='2' r='.95' opacity='.85'/%3E%3Ccircle cx='43.2' cy='2.3' r='.8' opacity='.6'/%3E%3C/svg%3E") repeat-x left center / 47px 4px;
   }
+  /* on a tape's spine the dots take the spine's own lettering, not the page's pencil */
+  .mx-spine .gloss-word::after { background: currentColor; }
+  /* and under a stamp they sit clear of its frame */
+  .chall-detail-stamp .gloss-word::after { bottom: -10px; background: currentColor; }
   .run-stamp.gloss-word::after { bottom: -9px; background: currentColor; }
   .gloss-word:focus-visible { outline: 2px dashed var(--ink-soft); outline-offset: 3px; border-radius: 2px; }
   /* The note: a slip of the page's own paper under the word, pencil-edged, a nib pointing up at
