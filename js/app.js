@@ -1157,7 +1157,10 @@ function bringPageUp(opening = false) {
   }
   const over = (shelf ? [$("bonusHud"), $("bonusTimer"), ...$("bonusPlayBody").children]
     : [$("challBanner"), $("challMargin"), ...(thread ? [document.querySelector("#screen-game .timer-wrap"), $("commonLines")] : []),
-      document.querySelector("#screen-game .word-label"), $("wordDisplay")])
+      document.querySelector("#screen-game .word-label"),
+      // Impostor's flag and Word Swap's eraser sit level with the label, so they stay in sight until a
+      // list needs the room.
+      ...(!opening && wordActBtn() ? [] : [$("wordDisplay")])])
     .filter((el) => el && el.getClientRects().length)
     .map((el) => el.getBoundingClientRect().top - top).filter((y) => y < line);
   if (!over.length) return;
@@ -30032,7 +30035,7 @@ let curtainKeyOff = null;       // detaches the live gated card's Enter listener
 // captive: the round beneath it must not answer to the keyboard.
 function curtainUp() { return !!document.querySelector(".chall-curtain"); }
 // Nor to its buttons. The page is already laid under the curtain, so Tab from the answer line
-// reaches a tile, the impostor flag or the shield stamp before it reaches the curtain's own
+// reaches a tile or the hint button before it reaches the curtain's own
 // stamp, and Space then played it unseen. The curtain takes every pointer, so a click that gets
 // as far as the play area while one is up can only be one of those.
 $("playArea").addEventListener("click", (e) => {
@@ -32827,16 +32830,18 @@ function isGiveawayPick(song) {
   if (currentSongs.length && currentSongs.every(titleHoldsWord)) return false;
   return giveawaysHidden && titleHoldsWord(song);
 }
-/* The songs a page turns away for what they are, whatever its word is: another record's in Album Focus,
-   a title too long for Short n' Sweet, and whatever a Devil's Path curse has taken. They stay on the
-   list, struck, with the reason beside them and below every song that can be used, because a list that
-   simply had no row for them read as a spelling mistake. "" for a song the page has nothing against.
+/* The songs a page turns away for what they are: another record's in Album Focus, a title holding the
+   word on a challenge that bars those (the other modes strike them in renderDropdown), a title too long
+   for Short n' Sweet, and whatever a Devil's Path curse has taken. They stay on the list, struck, with
+   the reason beside them and below every song that can be used, because a list that simply had no row
+   for them read as a spelling mistake. "" for a song the page has nothing against.
    The word is never the reason unless it can be read (see promptWordLegible). */
 function barredTag(song) {
   if (gameType === "album" && focusAlbum) return song.album === focusAlbum ? "" : "another album";
-  if (shortTitleRuleActive()) return titleWordCount(song.title) > maxTitleWordsNow() ? "too long" : "";
-  if (gameType !== "challenge" || !currentChallenge || currentChallenge.rule !== "devil") return "";
+  if (gameType !== "challenge" || !currentChallenge) return "";
   if (promptWordLegible() && isOffLimitsPick(song)) return "in the title";
+  if (shortTitleRuleActive()) return titleWordCount(song.title) > maxTitleWordsNow() ? "too long" : "";
+  if (currentChallenge.rule !== "devil") return "";
   const why = devilSongRestriction(song);
   return why === "short" ? "too long" : why === "album" ? "off-limits" : why === "initials" ? `no ${devilBannedInitials.join(" or ")}` : "";
 }

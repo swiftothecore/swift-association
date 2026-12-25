@@ -31,6 +31,7 @@ test("Home Invasion's slips line drops with the break-in, not a page later", () 
     sessionRounds: () => 13, challengeTally: () => ({ got: 0, need: 9, unit: "pages cleared" }),
     runOver: () => false, deadRunReason: () => "", tallyMarks: () => "", $: () => margin,
     ensureChallBanner: () => banner, ensureChallMargin: () => margin,
+    commonRuleActive: () => false, whoseLineRuleActive: () => false,
   });
   vm.runInContext(["spiteRuleActive", "challengeSlips", "renderChallengeMargin", "renderSpiteBanner",
     "renderChallengeProgress"].map(source).join("\n"), ctx);

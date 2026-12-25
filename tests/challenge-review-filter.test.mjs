@@ -27,7 +27,7 @@ const world = (() => {
     bothRuleActive: () => false, multiRuleActive: () => false, isWildcardRound: () => false, promptWordLegible: () => true, effectiveDropdown: () => true,
     allSongs: [], titleIndex: new Map(), spacelessIndex: new Map(), playableWords: [], challengeWordPools: null,
     albumWordMap: {}, albumOrder: [], wordBuckets: {}, rareFindMax: 5, lyricVocab: new Set(), lyricApostrophes: new Map(), promptRxCache: new Map(),
-    gameType: 'challenge', currentChallenge: null, focusAlbum: null, currentWord: '', currentSongs: [], chainLetter: '', anagramIndex: null,
+    gameType: 'challenge', currentChallenge: null, focusAlbum: null, currentWord: '', currentSongs: [], chainLetter: '', warpWords: null,
     perkNoTitleOff: false, giveawaysHidden: true, scheduleVanish() {}, renderWordFx() {}, firstCard: () => 0, renderDropdown() {} });
   vm.runInContext(section('function wordRegex(', '// Marginalia warning:') +
     section('function snapshotCorpus()', '// Put Taylor') +
@@ -35,11 +35,10 @@ const world = (() => {
     section('function installCorpus(', '// These builders run synchronously') +
     section('function indexPlayableWords(', '/* ---------- Difficulty') +
     section('const TYPO_MIN_TITLE', '/* A page that takes several goes') +
-    app.match(/^const albumInWords = .*$/m)[0] +
-    ['titleWordCount', 'maxTitleWordsNow', 'isAlbumAnswer', 'songCount', 'firstAlphaLetter', 'lastChainLetter', 'releasedSongs',
+    ['albumInWords', 'titleWordCount', 'maxTitleWordsNow', 'isAlbumAnswer', 'songCount', 'firstAlphaLetter', 'lastChainLetter', 'releasedSongs',
       'shortTitleRuleActive', 'roundAcceptsSong', 'titleHoldsWord', 'isOffLimitsPick', 'isGiveawayPick', 'barredTag', 'devilSongRestriction',
-      'devilAllowsSong', 'buildWildcardConstraints', 'usableWildcards', 'fuseWildcard', 'wildcardPairs', 'hasAnagramPartner', 'scrambleWord',
-      'warpLabel', 'pickChainWord', 'updateDropdown'].map((name) => '\n' + liftSource(APP, name)).join(''), c);
+      'devilAllowsSong', 'buildWildcardConstraints', 'usableWildcards', 'fuseWildcard', 'wildcardPairs', 'warpLevelNow', 'otherWordFits', 'backwards', 'canJumble', 'scrambleWord',
+      'dropLetters', 'takesWarp', 'warpLabel', 'pickChainWord', 'updateDropdown'].map((name) => '\n' + liftSource(APP, name)).join(''), c);
   c.installCorpus(read('../data/songs.json'), read('../data/words.json'), { aliases: true });
   c.page = (word) => { c.currentWord = word; c.currentSongs = c.validSongs(word, false, c.effectiveNoTitle()); };
   return c;
@@ -81,20 +80,20 @@ test('the rule about the word says what has been done to it', () => {
   const draw = world.renderWordFx;
   world.renderWordFx = () => {};
   const seen = {};
-  for (const word of world.playableWords) {
-    draw(wrap, word, 1, 1);
+  world.currentChallenge = { rule: 'wildcard' };
+  for (const word of world.playableWords.filter((w) => world.takesWarp(w, 1))) {
+    draw(wrap, word, 1);
     const shown = util.escapeHtml(plain(el.innerHTML)), back = [...word].reverse().join('');
     const label = world.warpLabel(word);
     seen[label] = (seen[label] || 0) + 1;
     if (label === 'the word is backwards') assert.equal(shown, util.escapeHtml(back));
-    else if (label === 'the word is missing a letter') assert.match(shown, /_/, word);
     else {
       assert.equal(label, 'the word is jumbled');
       assert.notEqual(shown, util.escapeHtml(word));
       assert.equal(shown.length, util.escapeHtml(word).length, word);
     }
   }
-  assert.ok(seen['the word is backwards'] > 100 && seen['the word is missing a letter'], JSON.stringify(seen));
+  assert.ok(seen['the word is backwards'] > 100 && seen['the word is jumbled'] > 400, JSON.stringify(seen));
 });
 
 /* ---------- Wrapped Like A Chain ---------- */

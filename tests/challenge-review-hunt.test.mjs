@@ -19,7 +19,7 @@ const song = (title, album = 'Red', extra = {}) => { const s = { title, album, l
 test('Deep Cut says answers wherever it states its goal, never a number of songs', () => {
   const c = CHALLENGE_BY_ID['deep-cut'];
   const env = { STUDIO_ALBUMS, TOTAL_ROUNDS, CHALLENGE_BY_ID, escapeHtml, roundResults: Array(5).fill(true), roundAlbums: Array(5).fill('Red'),
-    fnv1a: () => 1, briefWinHTML: (win) => win, briefCardHTML: (_c, o) => `${o.body} ${o.win}`, currentChallenge: c, newSongLivesMax: 3 };
+    fnv1a: () => 1, albumInWords: (a) => a, briefWinHTML: (win) => win, briefCardHTML: (_c, o) => `${o.body} ${o.win}`, currentChallenge: c, newSongLivesMax: 3 };
   const f = lift(APP, ['deepCutLeader', 'challengeTally', 'judgedBestUnit', 'challengeWinCheck', 'challengeIntroHTML', 'challengeTagline'], env);
   // One song on five pages is five answers off its album, and the win.
   assert.equal(f.deepCutLeader().count, 5);
@@ -68,7 +68,7 @@ test('a page the hunted song fits says so, but not twice', () => {
       isAlbumAnswer: () => true, oneVersionEach: (l) => l, countWord: String, pageLeavesSongsOut: no, lyricCard: (s) => { cards.push(s.title); return ''; }, moreSongsBlock: () => '',
       isNotFound: no, albumColor: () => '#737', escapeHtml, censor: (t) => t, normalizeTitle, verdictMark: () => '', verdictWord: () => 'sky', siblingClause: () => 'sky', waveProof: () => '',
       pageWave: () => null, turnSlip: () => '', seaSlipNote: () => '', verdictMarkup: (head) => head.replace(/<p/g, ' <p'), verdictNextLabel: () => '', bothMissHead: () => '', breakInNote: () => '', fillCountDots() {}, playVerdict() {}, ...more };
-    lift(APP, ['showWrongFeedback', 'halfWrittenTitle', 'titleBegun', 'huntedSongHere', 'huntMissedNote', 'newSongRuleActive', 'roundTakesSong'], env)
+    lift(APP, ['showWrongFeedback', 'missSentence', 'halfWrittenTitle', 'titleBegun', 'huntedSongHere', 'huntMissedNote', 'newSongRuleActive', 'roundTakesSong'], env)
       .showWrongFeedback(isTimeout ? null : song('Lover'), isTimeout);
     return [plain(fb.innerHTML), cards];
   };
@@ -206,13 +206,13 @@ test('a page with no suggestions asks for what it takes: a title, its initials, 
   const no = () => false;
   const ask = (over = {}) => { const input = {}; const env = { hintTier: 0, gameType: 'classic', currentChallenge: null, currentMode: MODES.ultra, settings: {}, keycap: (t) => `[${t}]`,
       commonRuleActive: no, verseRuleActive: no, inkRuleActive: no, lyricModeNow: no, effectiveDropdown: no, dropdownLate: no, titleOnlyNow: no, asksForTitleWord: no, bothRuleActive: no,
-      newSongRuleActive: no, modeOffersHints: no, multiRuleActive: no, ...over };
+      newSongRuleActive: no, modeOffersHints: no, multiRuleActive: no, shortTitleRuleActive: no, ...over };
     const segs = lift(APP, 'typeHintSegments', env).typeHintSegments(input);
     return [input.placeholder, plain(segs[0].short)]; };
   assert.deepEqual(ask(), ['title, initials, or the line', '[Enter] the title or its initials']);
   assert.deepEqual(ask({ titleOnlyNow: () => true }), ['the title, or its initials', '[Enter] the title or its initials']);
   // A one-word title has no initials to give.
-  assert.deepEqual(ask({ gameType: 'challenge', currentChallenge: { rule: 'shorttitle' }, maxTitleWordsNow: () => 1 }), ['a one-word title… or the line', '[Enter] the one-word title']);
+  assert.deepEqual(ask({ gameType: 'challenge', currentChallenge: { rule: 'shorttitle' }, shortTitleRuleActive: () => true }), ['a one-word title… or the line', '[Enter] the one-word title']);
   // Nothing else on the page asks for the title in full either.
   assert.doesNotMatch(app, /<b>full title<\/b>/);
   for (const mark of Object.values(RULE_MARKS)) assert.doesNotMatch(`${mark.on} ${mark.off} ${mark.only}`, /in full|full title/);

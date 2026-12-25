@@ -141,7 +141,7 @@ test("a multi page's bead reads its songs' colours again when the palette is swi
 /* ---------- The offers laid over a verdict ---------- */
 
 test("a fork and a bank offer take the verdict under them out of the keyboard's way", () => {
-  const ov = () => ({ innerHTML: "", querySelectorAll: () => [], querySelector: () => null });
+  const ov = () => ({ innerHTML: "", dataset: {}, querySelectorAll: () => [], querySelector: () => null });
   const over = (name, args, env) => {
     const feedback = { inert: false };
     lift(APP, name, {

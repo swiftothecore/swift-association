@@ -198,7 +198,8 @@ test("Crowd Pleaser has words enough for the rest of a run, and none of them is 
 
 test("Off The Record puts the songs it lets in on the list", () => {
   const env = { effectiveNoTitle: () => false, gameType: "challenge", currentChallenge: { rule: "path" }, promptWordLegible: () => true,
-    isWildcardRound: () => false, bothRuleActive: () => false, titleHoldsWord: () => true, giveawaysHidden: true, perkNoTitleOff: true };
+    isWildcardRound: () => false, bothRuleActive: () => false, titleHoldsWord: (s) => /gold/.test(s.title), giveawaysHidden: true, perkNoTitleOff: true,
+    currentSongs: [{ title: "gold rush" }, { title: "Daylight" }] };
   const { isGiveawayPick } = lift(APP, "isGiveawayPick", env);
   assert.equal(isGiveawayPick({ title: "gold rush" }), false);
   env.perkNoTitleOff = false;

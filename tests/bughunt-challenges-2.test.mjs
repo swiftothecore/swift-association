@@ -101,7 +101,7 @@ test("a challenge's results say one page, one bead, one character", () => {
     roundResults: [true], insuranceDead: false, TOTAL_ROUNDS: 13, escapeHtml,
     inkTarget: () => 1100, surviveTarget: () => 31, beadScoredRule: () => false,
     pressRuleActive: () => false, doubleRuleActive: () => false, riskTarget: () => 20,
-    deepCutLeader: () => ({ album: "Red", count: 1 }),
+    deepCutLeader: () => ({ album: "Red", count: 1 }), albumInWords: (album) => album,
   });
   vm.runInContext(source("challengeTally"), ctx);
   const [goal] = piece("endChallenge", /const goalLine = tally[^]*?;\n/);
@@ -127,7 +127,7 @@ test("a challenge's results say one page, one bead, one character", () => {
   for (const [rule, bead, want] of [["press", true, "bead"], ["ink", false, "character"], ["verse", false, "whole line"], ["album5", false, deep]]) {
     let unit = null;
     const h = vm.createContext({ c: { rule }, gameInk: 1, gameVersePerfect: 1, score: 1, challengeTotal: 13,
-      deepCutLeader: () => ({ album: "Red", count: 1 }), albumColor: () => "#a00",
+      deepCutLeader: () => ({ album: "Red", count: 1 }), albumInWords: (album) => album, albumColor: () => "#a00",
       challengeLedger: () => [], beadScoredRule: () => bead, setFinalTally: (v, s, u) => { unit = u; } });
     vm.runInContext(`${source("challengeJudgedFigure")}\n${head}`, h);
     assert.deepEqual(typeof want === "object" ? { ...unit } : unit, want, rule);

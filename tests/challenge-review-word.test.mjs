@@ -169,7 +169,7 @@ test('the tiny word turns about itself and keeps to its strip', () => {
 
 test('The Smallest Song keeps its rarity stamp for the verdict', () => {
   const stamped = (id, roundLocked) => {
-    const on = new Set(), stamp = { classList: { add: (c) => on.add(c), remove: (c) => on.delete(c) }, innerHTML: '', textContent: '', offsetWidth: 1 };
+    const on = new Set(), stamp = { classList: { add: (c) => on.add(c), remove: (c) => on.delete(c) }, textContent: '', offsetWidth: 1, set innerHTML(h) { this.textContent = h.replace(/<[^>]+>/g, ''); } };
     const wrap = { dataset: {}, style: { setProperty() {} }, toggleAttribute() {} };
     const env = { $: (n) => (n === 'rarityStamp' ? stamp : { parentNode: wrap }), gameType: 'challenge', currentChallenge: side(id), roundLocked, currentWord: 'palace', currentSongs: [{}],
       rarityTier: () => ({ name: 'rare', t: 0.5, stamp: 'rare find' }), songCount: (l) => l.length, stampSongs: () => [{}], wordConcealed: false, bothWords: [] };
@@ -187,7 +187,7 @@ test('The Smallest Song keeps its rarity stamp for the verdict', () => {
 test('a judged page has its word back, however it was taken away', () => {
   const back = ({ classes = [], data = {} }) => {
     const on = new Set(classes), calls = [];
-    const wrap = { dataset: { ...data }, classList: { contains: (c) => on.has(c), remove: (c) => on.delete(c) } };
+    const wrap = { dataset: { ...data }, removeAttribute() {}, classList: { contains: (c) => on.has(c), remove: (c) => on.delete(c) } };
     const el = { parentNode: wrap, textContent: data.fx ? 'eltsac' : 'castle', querySelectorAll: () => [] };
     const env = { $: () => el, currentWord: 'castle', motionReduced: () => true, clearVanish: () => calls.push('clock'), stopTinyWander: () => calls.push('still'),
       renderRarityStamp: () => calls.push('stamp'), renderPromptChrome: () => calls.push('lead-in') };

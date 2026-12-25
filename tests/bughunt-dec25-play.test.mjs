@@ -30,7 +30,8 @@ test("results, the front page after them, and a run open at the top", () => {
   // `from` is read before the old page is put away.
   assert.ok(show.indexOf("from = activeScreenName()") < show.indexOf('classList.remove("active")'));
   const next = fn("nextRound");
-  assert.ok(next.indexOf("if (touchFirst()) window.scrollTo({ top: 0") < next.indexOf("advanceRound();"));
+  const up = next.indexOf("if (touchFirst() && !seaRuleActive()) window.scrollTo({ top: 0");
+  assert.ok(up > 0 && up < next.indexOf("advanceRound();"));
 });
 
 test("the name line does not take a phone's focus off the result", () => {
@@ -46,7 +47,7 @@ function pageWith(over = {}) {
   const page = { y: 0, seen: 411, scale: 1, touch: true, desk: "", ...over };
   const context = vm.createContext({ Math, isTrackRun: () => false, commonRuleActive: () => false, motionReduced: () => true, activePageTurn: null,
     screens: { bonusplay: { classList: { contains: () => false } }, game: { classList: { contains: () => true }, style: { set marginBottom(v) { page.desk = v; } } } },
-    $: (id) => els[id], touchFirst: () => page.touch, setTimeout: (f) => f(),
+    $: (id) => els[id], wordActBtn: () => page.act || null, touchFirst: () => page.touch, setTimeout: (f) => f(),
     document: { get activeElement() { return page.blurred ? null : input; }, querySelector: () => shown(at.label), documentElement: { clientHeight: 844 } },
     window: { get visualViewport() { return { offsetTop: 0, pageTop: page.y, height: page.seen, scale: page.scale }; }, get scrollY() { return page.y; }, innerHeight: 844,
       scrollBy: ({ top }) => { page.y += top; }, scrollTo: ({ top }) => { page.y = top; } } });
@@ -103,10 +104,18 @@ test("a page moved by hand is left there until its list has no room, and never g
   assert.equal(short.bring(true), 330);
 });
 
+test("a button level with the word's label stays in sight until the list needs its room", () => {
+  // An iPhone SE leaves about 330 above its keyboard: enough for the word and the list, not the row over it.
+  const flagged = pageWith({ seen: 330, act: {} }), plain = pageWith({ seen: 330 });
+  assert.equal(plain.bring(), 272);
+  assert.equal(flagged.bring(), 252);
+  assert.equal(flagged.bring(true), 272);
+});
+
 test("the clock starting does not scroll a page that came up with the keyboard", () => {
   const seat = fn("seatChallengePage");
   assert.ok(seat.indexOf("if (!taps && pageUp) return;") > 0 && seat.indexOf("if (!taps && pageUp) return;") < seat.indexOf("seatOnPhone("));
-  assert.match(fn("nextRound"), /forgetPageUp\(\);[^]*?if \(touchFirst\(\)\) window\.scrollTo\(\{ top: 0[^]*?advanceRound\(\);/);
+  assert.match(fn("nextRound"), /forgetPageUp\(\);[^]*?if \(touchFirst\(\) && !seaRuleActive\(\)\) window\.scrollTo\(\{ top: 0[^]*?advanceRound\(\);/);
   // The page is asked about as a card opens, never on a scroll.
   assert.match(fn("renderDropdown"), /bringPageUp\(true\);\s*fitAnswerDropdown\(dd, input\);/);
   assert.match(fn("renderBonusDropdown"), /bringPageUp\(true\);\s*fitAnswerDropdown\(dd, input\);/);
