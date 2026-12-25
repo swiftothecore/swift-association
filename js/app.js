@@ -22104,7 +22104,7 @@ function renderAnniversaryNote() {
   const accent = noteInk(note)?.deep || note.ink || milestoneColor(note.album);
   // A 13 day writes its headline bare: the ringed "13" beside "Today adds up to 13" said the
   // number twice and read as a scribble, where the heart, cake and crown each add something.
-  const mark = note.icon === "thirteen" ? "" : `<span class="an-mark"${accent ? ` style="--an-ink:${accent}"` : ""}>${dayNoteIcon(note)}</span>`;
+  const mark = note.icon === "thirteen" ? "" : `<span class="an-mark" data-mark="${note.icon || "heart"}"${accent ? ` style="--an-ink:${accent}"` : ""}>${dayNoteIcon(note)}</span>`;
   el.innerHTML =
     `<div class="an-head">${mark}` +
       `<span class="an-name"${accent ? ` style="--an-ink:${accent};--an-ink-night:${noteInk(note)?.accent || note.inkNight || accent}"` : ""}>${escapeHtml(note.headline)}</span></div>` +
