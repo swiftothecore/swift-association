@@ -200,7 +200,7 @@ function endChallengeHarness(state) {
 test("every song a Name Three page took reaches the catalogue tally", () => {
   const folded = endChallengeHarness({
     currentChallenge: { id: "name-three", rule: "multi", name: "Name Three", need: 3 },
-    gameType: "challenge", devNoLog: false, challengeDark: false,
+    gameType: "challenge", devNoLog: false, challengeDark: false, verseRuleActive: () => false,
     score: 1, gameTimedRounds: 0, verseBonus: 0, hintsUsed: 0,
     // Page one cleared with three songs, closed by Lover; page two lost with two named.
     roundResults: [true, false], roundSongs: ["Lover", null], roundAlbums: ["Lover", null],

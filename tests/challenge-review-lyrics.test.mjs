@@ -142,6 +142,73 @@ test("Lyric Lover's gauge never lights the whole line for one the verdict won't 
   }
 });
 
+/* The slips a phone makes, and the lines that are only like the one that was sung. */
+const desk2 = game([{ album: 'test', songs: [
+  song('Kettle Weather', ["We were sitting in the garden until 2 AM", "Everything I planted there was gone by the morning", "Home by 4AM and the kettle is on", "The train at 8:05 was never on time",
+    "Leave your lantern at the garden gate for me", "You leave a lantern by the garden gate"].join('\n')),
+  song('Echoes', ["Carry the paper boat home (Paper boat home)", "Somebody was f***ing singing under the paper moon"].join('\n')),
+  song('Low Tide', "Never before and never since\nNever before and ever since the flood came in"),
+  song('High Tide', "It was never before and since then nothing grew"),
+] }], ['garden', 'gone', 'kettle', 'train', 'boat', 'moon', 'before']);
+const at2 = (word, lover, text) => { desk2.page(word, lover); return desk2.sing(text); };
+
+test('a space missed or put in, and a time of day however it is written, cost a line nothing', () => {
+  const right = { garden: ['we were sittingin the garden until 2 am', 'we were sitting in the garden until 2am', 'we were sitting in thegarden until two am'],
+    gone: ['every thing i planted there was gone by the morning'], kettle: ['home by 4 am and the kettle is on', 'home by four am and the kettle is on'], train: ['the train at 805 was never on time', 'the train at 8 05 was never on time'] };
+  for (const [word, typed] of Object.entries(right)) for (const text of typed) for (const lover of [false, true]) {
+    const m = at2(word, lover, text);
+    assert.deepEqual([m?.out, m?.red, m?.whole ?? true], [0, [], true], text);
+  }
+  assert.equal(at2('garden', false, 'we were sittingin the garden until 2am').tier, 'perfect', 'nor the grade');
+  assert.deepEqual(at2('garden', true, 'we were sittingin a garden until 2am').red, ['the'], 'and what is wrong is still found');
+});
+
+test('a line is marked against the nearest one she sings, and that is the one on the card', () => {
+  // One word left out, and what is left is nearer by its letters to a line like it, or to another song's.
+  const m = at2('before', true, 'never before and since');
+  assert.deepEqual([m.whole, m.out, m.line, m.song.title, m.red], [true, 1, 'Never before and never since', 'Low Tide', ['never']]);
+  for (const lover of [false, true]) {
+    const near = at2('garden', lover, 'you leave a lantern at the garden gate');
+    assert.deepEqual([near.out, near.line, near.red], [1, 'You leave a lantern by the garden gate', ['by']]);
+  }
+  // Only a line that counts takes its place: a piece of a line stays a piece of that line.
+  const piece = at2('garden', true, 'in the garden until 2am');
+  assert.deepEqual([piece.whole, piece.line], [false, 'We were sitting in the garden until 2 AM']);
+});
+
+test("the red pen never marks a word that was written, whether it is said over in the ad-lib or starred out", () => {
+  assert.deepEqual(at2('boat', false, 'carry a paper boat home').red, ['the']);
+  assert.deepEqual(at2('moon', false, 'somebody is fucking singing under the paper moon').red, ['was']);
+  desk2.page('moon', false);
+  // The censored card ends in the g that the typed word has had taken off it.
+  assert.equal(desk2.c.sameSungWord('fuckin', 'f***g'), true);
+  assert.equal(desk2.c.sameSungWord('walkin', 'f***g'), false);
+});
+
+test("the gauge says the whole line when Enter would, and keeps saying it as the player sings on", () => {
+  const { c } = on('tide'), full = 'nobody told me the tide could turn this slowly';
+  assert.equal(c.meterTier(full), 'perfect');
+  assert.equal(c.meterTier('nobody told me the tide could turn this'), 'good', 'a word short');
+  for (let k = 1; k <= 12; k++) assert.equal(c.meterTier(full + ' i counted twe'.slice(0, k)), 'perfect', `${k} letters on`);
+});
+
+test('nothing on the results says word for word of a line that was a word out', () => {
+  const env = { sungPages: [], NON_ALBUM_TRACKS: new Set(), UNRELEASED_ALBUM: '', STORY_LATE_SECONDS: 3, STORY_LATE_CLOCK: 10, roundClockTotal: 20, lyricModeNow: () => true };
+  const { noteSungPage } = lift(APP, ['noteSungPage'], env);
+  for (const over of [{ out: 0 }, { out: 1 }, { out: 0, fuzzy: true }]) noteSungPage({ tier: 'perfect', ...over }, song('Harbour Lights'), null);
+  assert.deepEqual(env.sungPages.map((p) => p.exact), [true, false, false]);
+  const caption = (outs) => {
+    const el = { style: {}, classList: { remove() {} }, querySelector: () => null };
+    const slip = { $: () => el, dailyResultIsSealed: () => false, vaBestIndex: () => 0, vaBeadTint: () => null, escapeHtml: util.escapeHtml, censor: String, lyricLineHTML: String, highlightWord: String,
+      verseKeepsake: outs.map((out) => ({ line: 'x', word: 'x', tier: 'perfect', out })) };
+    lift(APP, ['renderVerseAnthology'], slip).renderVerseAnthology();
+    return el.innerHTML.match(/va-caption">([^<]+)/)[1];
+  };
+  assert.equal(caption([0, 0]), '2 lines you knew by heart');
+  assert.equal(caption([0, 1]), '2 lines you sang');
+  assert.equal(caption([1]), '1 line you sang');
+});
+
 /* Her own lines, in the ways people write them. */
 test('every sort of real line sung right is word-perfect, and is not once a word is wrong', () => {
   const words = read('../data/words.json'), real = game(read('../data/songs.json'), words);

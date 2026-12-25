@@ -82,7 +82,8 @@ function switchPage(typed, lyricPage, extra = {}) {
     typedTitleSong: (k) => (k === "getaway car" ? song : null), resolveTypedTitle: (t) => (/^getaway car$/i.test(t) ? song : null),
     matchLyricLine: (t) => (/driving/.test(t) ? { song, line: song.lyrics, tier: "perfect", bonus: 2 } : null),
     markSungLine: (m) => m,
-    offLimitsLyricSong: () => null, sungPhraseLongEnough: (t) => t.split(" ").length >= 4, normalizeSungPhrase: (t) => t,
+    offLimitsLyricSong: () => null, sungPhraseLongEnough: (t) => t.split(" ").length >= 4, normalizeSungPhrase: (t) => t, MIN_LYRIC_WORDS: 4,
+    nearTitle: (t) => t.startsWith("getaway c"),
     impostorRuleActive: () => false, tapKnowledgeActive: () => false, tapGridActive: () => false, isOffLimitsPick: () => false,
     roundTakesSong: (s) => s === song, softRejectFlash: (html) => { env.said = html; }, multiMissCost: () => 0,
     roundTimes: [], roundResults: [], roundAlbums: [], roundWords: [], roundSongs: [], commonRuleActive: () => false, ...extra };
@@ -100,6 +101,7 @@ test("a Switch-Up page that wants the title does not take a sung line", () => {
   assert.equal(sent("you were driving the getaway car", true), true, "a lyric page takes the line");
   assert.equal(sent("getaway car", false), true, "a title page takes the title");
   assert.equal(sent("you were driving the getaway car", false), "kept: a sung line won't count here. name the title");
+  assert.equal(sent("getaway car taylors verison", false), "kept: nothing said", "nor calls a title badly spelt a line");
   const page = switchPage("", false, { settings: {}, dropdownLate: () => false, insuranceRuleActive: () => false, keycap: String });
   lift(APP, ["asksForTitleWord", "verseRuleActive", "inkRuleActive"], page);
   const ids = lift(APP, "typeHintSegments", page).typeHintSegments(page.input).map((s) => s.id);
