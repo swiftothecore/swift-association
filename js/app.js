@@ -27265,7 +27265,7 @@ function buildWildcardConstraints() {
     { id: "titleword", label: "the word must be in the title", excluded: "without the word in the title",
       accepts: (s) => rx.test(s._wordTitle ?? s.title) },
     { id: "vanish",    label: "the word vanishes",               accepts: null,
-      display: (w) => { scheduleVanish(w, 1500); } },
+      display: (w, longer = 0) => { scheduleVanish(w, 1500 + longer); } },
     { id: "scramble",  label: warpLabel(currentWord),             accepts: null, instant: true,
       display: (w) => renderWordFx(w, currentWord, 1) },
   ].filter((c) => c.id !== "scramble" || takesWarp(currentWord, 1));   // "now" turned round is "won"
@@ -27469,13 +27469,13 @@ function dropLetters(w, word = w, jumbled = false) {
   return fair ? blank(fair) : w;
 }
 // Whether a word can wear a rung's warp and still be only itself, which is what pickWord deals a
-// warped page by. Backwards it must not be another word, or the same one again ("eye"). A word too
-// short to jumble is shown backwards on the first rung, but not in Word Games, where backwards is
-// page seven's news.
+// warped page by. Backwards it must not be another word, or the same one again ("eye"). On the first
+// rung a word that won't jumble is turned round instead, but only on Wildcard, whose rule then says
+// so. Under "unjumble it", or Devil's Path's "scrambled", "elims" is "miles" as much as "smile".
 function takesWarp(word, level) {
   const back = backwards(word);
   const turns = back !== word && !otherWordFits(back, word, false);
-  if (level === 1) return canJumble(word) || (turns && currentChallenge.rule !== "wordfx");
+  if (level === 1) return canJumble(word) || (turns && currentChallenge.rule === "wildcard");
   if (level === 2) return dropLetters(word) !== word;
   if (level === 3) return turns;
   return canJumble(word) && dropLetters(word, word, true) !== word;
@@ -30202,16 +30202,17 @@ function beginRoundClock() {
   settingsDeferredRoundClock = false;
   let queue = roundCurtainHTML();
   const wrap = $("wordDisplay").parentNode;
+  // A turning page clears a new word a fifth of a second before the clock starts, and so does a card
+  // lifting off it. A word about to vanish is given that look here where neither moves: on a phone,
+  // which turns no page, or with motion off.
+  const lookLonger = (queue ? motionReduced() : !pageTurnAnimated()) ? 200 : 0;
   const beginTimedRoundEffects = () => {
     if (gameType === "challenge" && currentChallenge
         && (currentChallenge.rule === "vanishing" || currentChallenge.rule === "flashwarp"
           || (currentChallenge.rule === "devil" && devilVanish))) {
       // …Ready For It??? jumbles the word as well, so a long one stays up a little longer.
       const long = currentChallenge.rule === "flashwarp" ? 120 * Math.max(0, currentWord.length - 5) : 0;
-      // A turning page clears the new word a fifth of a second before the clock starts. Where nothing
-      // turns, on a phone or with motion off, the word gets that look here instead.
-      const unturned = round > 1 && !pageTurnAnimated() ? 200 : 0;
-      scheduleVanish(wrap, (currentChallenge.revealMs || 1500) + long + unturned);
+      scheduleVanish(wrap, (currentChallenge.revealMs || 1500) + long + lookLonger);
     }
   };
   // Confidence Wager stakes AFTER the word is up but BEFORE the clock runs — this is the one
@@ -30261,7 +30262,7 @@ function beginRoundClock() {
     const input = $("songInput");
     if (!input.disabled) focusRoundInput(input);
     beginTimedRoundEffects();
-    if (isWildcardRound() && roundWildcard.display && !roundWildcard.instant) roundWildcard.display(wrap);
+    if (isWildcardRound() && roundWildcard.display && !roundWildcard.instant) roundWildcard.display(wrap, lookLonger);
     startPlay();
   };
   const reduced = motionReduced();

@@ -67,15 +67,13 @@ test('a warped word can only be read as itself, on every rung', () => {
   }
 });
 
-test('Word Games never turns a word round before page seven, and only an unreadable word is passed over', () => {
-  const first = pool.filter((w) => game.takesWarp(w, 1));
-  for (const w of first) assert.equal(game.show(w, 1)[0], w[0], w);
-  for (const w of ['eye', 'now', 'dog', 'sun']) assert.equal(game.takesWarp(w, 1), false, w);
-  // Everywhere else a short word is still turned round, unless that spells something too.
+test('a page that says its word is jumbled never turns it round instead', () => {
   const wordGames = game.currentChallenge;
-  game.currentChallenge = side('devils-path');
-  assert.equal(game.takesWarp('sun', 1), true);
-  for (const w of ['eye', 'now', 'dog']) assert.equal(game.takesWarp(w, 1), false, w);
+  for (const id of ['word-modifiers', 'devils-path']) {
+    game.currentChallenge = side(id);
+    for (const w of pool.filter((w) => game.takesWarp(w, 1))) assert.equal(game.show(w, 1)[0], w[0], w);
+    for (const w of ['eye', 'now', 'sun', 'smile']) assert.equal(game.takesWarp(w, 1), false, `${w} on ${id}`);
+  }
   game.currentChallenge = wordGames;
 });
 
@@ -127,17 +125,26 @@ test("Word Games' lead-in says what to do with the word, and underlines a trick 
 /* ---------- How long a word stays up ---------- */
 
 test('a word that vanishes is in sight as long on a phone as on a computer', () => {
-  const shown = (id, { dark = false, round = 2, turns = true, word = 'river' } = {}) => {
+  // `card`: the page opens under one, as page one and every Wildcard page do, and it is put away at once.
+  const shown = (id, { dark = false, card = false, turns = true, still = false, word = 'river' } = {}) => {
     let ms = null;
-    const env = { settingsPauseActive: false, gameType: 'challenge', currentChallenge: side(id, dark), currentWord: word, round, devilVanish: false,
-      pageTurnAnimated: () => turns, scheduleVanish: (_, t) => { ms = t; }, roundCurtainHTML: () => null, wagerRuleActive: () => false };
-    lift(APP, 'beginRoundClock', env).beginRoundClock();
+    const button = { addEventListener: (_, put) => put() }, sheet = { querySelector: () => button, classList: { add() {}, remove() {} } };
+    const env = { settingsPauseActive: false, gameType: 'challenge', currentChallenge: side(id, dark), currentWord: word, devilVanish: false, roundWildcard: null,
+      isWildcardRound: () => id === 'wildcard', motionReduced: () => still, pageTurnAnimated: () => turns && !still, wagerRuleActive: () => false,
+      scheduleVanish: (_, t) => { ms = t; }, roundCurtainHTML: () => (card ? 'a card' : null), document: { querySelector: () => sheet, addEventListener() {}, removeEventListener() {} },
+      curtainKeyOff: null, scheduleCurtainTimer: (fn) => fn(), shuffle: (l) => l, wordRegex, currentSongs: [], effectiveStrict: () => false };
+    lift(APP, ['buildWildcardConstraints', 'beginRoundClock'], env);
+    if (id === 'wildcard') env.roundWildcard = env.buildWildcardConstraints().find((r) => r.id === 'vanish');
+    env.beginRoundClock();
     return ms;
   };
   // A turning page uncovers the word 200ms before the clock starts, so where none turns it is given that.
   assert.equal(shown('vanishing-word', { dark: true }), 500);
   assert.equal(shown('vanishing-word', { dark: true, turns: false }), 700);
-  assert.equal(shown('vanishing-word', { dark: true, turns: false, round: 1 }), 500, 'no page turns into page one anywhere');
+  assert.equal(shown('vanishing-word', { dark: true, turns: false, card: true }), 500, 'a card lifts off page one on a phone too');
+  assert.equal(shown('vanishing-word', { dark: true, still: true, card: true }), 700, 'and with motion off nothing does');
+  assert.equal(shown('wildcard', { card: true, turns: false }), 1500);
+  assert.equal(shown('wildcard', { card: true, still: true }), 1700);
   assert.equal(shown('vanishing-word', { word: 'everything' }), 1500);
   assert.equal(shown('ready-for-it'), 1200);
   assert.equal(shown('ready-for-it', { word: 'champagne' }), 1680, 'a long jumble is up longer');
