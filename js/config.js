@@ -1278,8 +1278,10 @@ export const REDACT_MIN_POINTS = 1;
 export const BONUS_ONLY_SECONDS = 20;
 // Pages 1 to ONLY_WIDE_PAGES deal a WIDE hand with an obvious outlier; after that the hand is
 // COMPRESSED, with several words in the same one-to-three band and a false exotic among them.
-// Hand composition is the only ramp this game has, since there is nothing else left to move.
-export const ONLY_WIDE_PAGES = 3;
+// One wide page, to show how the game works: its outlier can be read off how common a word is
+// anywhere, so somebody who knows no Taylor at all clears nearly every one. Hand composition is
+// the only ramp this game has, since there is nothing else left to move.
+export const ONLY_WIDE_PAGES = 1;
 // Then What's clock is ONE POOL FOR THE WHOLE PAGE, spent across all four picks, and it is
 // load-bearing rather than decoration: without it the optimal play is to sit and reason about
 // three lines, which drains the sing-it-forward instinct the whole game exists to test. It was

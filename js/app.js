@@ -10395,6 +10395,8 @@ let cloudSpareRun = 0;
 // {word, count, points} — or null while the page is still open. It IS the page's score, so it
 // is also what bonusPageScore reads.
 let onlyPlayed = null;
+// When the hand was last turned over, so the second half of a double tap isn't read as asking about a word.
+let onlyTurnedAt = 0;
 /* Which of the three cards was tapped on an Aaron or Jack page, or null on a page the clock
    took. Read by the reveal and by the back cover's note column, so it has to survive the settle
    and is cleared with the rest of the page state in nextBonusRound. */
@@ -11206,8 +11208,8 @@ function buildBonusPuzzle() {
   if (bonusGame.id === "redacted")
     return buildRedactedPuzzle(fresh, indexes.ctx, indexes.lineIndex, Math.random, 120, new Set(bonusRecentSongs));
   if (bonusGame.id === "only-here")
-    // The run's ramp: the early pages deal a wide hand with an obvious outlier, the later ones
-    // a compressed one where the answer is a judgement rather than a read.
+    // The run's ramp: the opening page deals a wide hand with an obvious outlier, the rest a
+    // compressed one where the answer is a judgement rather than a read.
     return buildOnlyHerePuzzle(fresh, indexes.wordIndex, Math.random, 120,
                                new Set(bonusRecentSongs),
                                { tight: bonusRound > ONLY_WIDE_PAGES, words: onlyDealt });
@@ -11666,8 +11668,8 @@ function renderBonusRound() {
     // real song rather than by whatever lines could be argued into. Solving it means singing
     // the thing in your head, and you can't sing a song you haven't been told.
     body.innerHTML =
-      `<p class="bg-ask">tap the line that comes next</p>` +
-      bonusSongHead(p.song, p.label) +
+      `<p class="bg-ask">${bonusEndless ? "tap the next line. one miss ends it" : "tap the line that comes next"}</p>` +
+      bonusSongHead(p.song, "") +   // no section: the verse notes its own, where they change
       `<div class="bg-chain" id="bonusChain"></div>` +
       `<div class="bg-chain-pips" id="bonusChainPips" role="img"></div>` +
       `<div class="bg-chain-cards" id="bonusChainCards"></div>`;
@@ -11683,12 +11685,13 @@ function renderBonusRound() {
       `<p class="bg-ask">pick the word the fewest other songs sing</p>` +
       bonusSongHead(p.song, "") +
       `<div class="bg-hand" id="bonusHand"></div>` +
-      // The hint is the game's own reassurance on the ten-page side, where no pick is wrong.
+      // The hint is the game's own reassurance on the ten-page side, where no pick is wrong, and
+      // says which way the pay runs without printing the ladder.
       // On the endless side that is no longer true and would be exactly the wrong thing to say:
       // every card is still real, and only one of them keeps the run alive.
       `<p class="bg-hint">${bonusEndless
           ? "every one of them is in the song, but only the rarest keeps the run"
-          : "every one of them is in the song, spelled the way it is sung"}</p>`;
+          : "any of them pays, and the rarest pays the most"}</p>`;
     renderOnlyHand();
   } else if (isRuthlessRun()) {
     // The song writes itself out into `.bg-stream`, a word a second, breaking where the song
@@ -12563,9 +12566,8 @@ function renderChainSheet() {
 
 /* Where the page is, as four dots between the verse and the cards: the gap the eye crosses on
    its way down to the choices, which is why it sits there and not under the cards, where a
-   typed "pick 1 of 4" went unread. One dot per pick and nothing else. What a pick pays is left
-   off on purpose: grouping the doubled picks as two dots read as uneven spacing rather than as
-   a price. Each ring is drawn by hand off its own seed, so the four are never one stamp. */
+   typed "pick 1 of 4" went unread. One dot per pick and nothing else. Each ring is drawn by hand
+   off its own seed, so the four are never one stamp. */
 function chainPipRing(cx, cy, r, seed) {
   let n = seed * 7919 + 17;
   const rnd = () => (n = (n * 16807) % 2147483647) / 2147483647;
@@ -12595,7 +12597,7 @@ function renderChainPips() {
   }
   wrap.innerHTML = `<svg width="${W}" height="24" viewBox="0 -1 ${W} 24" aria-hidden="true">${dots.join("")}</svg>`;
   wrap.setAttribute("aria-label", chainStep < CHAIN_PICKS
-    ? `pick ${chainStep + 1} of ${CHAIN_PICKS}${bonusEndless ? "" : `, worth ${CHAIN_PAY[chainStep]}`}` : `all ${CHAIN_PICKS} picks made`);
+    ? `pick ${chainStep + 1} of ${CHAIN_PICKS}` : `all ${CHAIN_PICKS} picks made`);
 }
 
 function renderChainCards() {
@@ -12655,7 +12657,7 @@ function judgeChain(i) {
   // The marks are ink and colour on cards that are about to be redealt, so a pick is said too.
   if (i >= 0) $("bonusSr").textContent =
     (right ? "Right." : `Not that one. The next line was ${censor(pick.cards.find((c) => c.right).text)}.`) +
-    (chainStep < CHAIN_PICKS ? ` Pick ${chainStep + 1} of ${CHAIN_PICKS}.` : "");
+    (chainStep < CHAIN_PICKS && (right || !bonusEndless) ? ` Pick ${chainStep + 1} of ${CHAIN_PICKS}.` : "");
   $("bonusScore").textContent = bonusScoreText();
 
   const on = () => {
@@ -12671,22 +12673,21 @@ function judgeChain(i) {
     seatBonusPage(true);
     startBonusClock();
   };
-  if (motionReduced() || animInstant()) on();
+  // Reduced motion keeps the beat: it is the time to read the marks, and nothing moves in it.
+  if (animInstant()) on();
   else armChainBeat(on, right ? CHAIN_BEAT_RIGHT_MS : CHAIN_BEAT_WRONG_MS);
 }
 
-// A page is CLEARED at the full six, which is the verse whole — that is what the back cover's tick
+// A page is CLEARED at all four, which is the verse whole — that is what the back cover's tick
 // and the clean-sweep stamp mean here, as everywhere else on the shelf. The picks still pay
 // either way: two lines heard out of four is half a page's knowledge and should read as it.
 function settleChain() {
   const got = chainTaken.filter((t) => t.right).length;
-  settleBonusRound(chainPage === CHAIN_PAGE, chainDetail(got));
+  settleBonusRound(chainPage === CHAIN_PAGE, chainDetail(got), chainTaken.some((t) => t.picked < 0));
 }
+// A line is a point (CHAIN_PAY is flat), so the count is the pay as well and is said once.
 function chainDetail(got) {
-  // The points half is dropped on an endless run, where a page is worth a page and the picks
-  // buy nothing: what the line has left to say is how far down the verse the chain got.
-  if (bonusEndless) return `<b>${got}</b> of ${CHAIN_PICKS} lines`;
-  return `<b>${got}</b> of ${CHAIN_PICKS} lines · <b>${chainPage}</b> point${chainPage === 1 ? "" : "s"}`;
+  return `<b>${got}</b> of ${CHAIN_PICKS} lines`;
 }
 
 /* Dev only: the page's whole chain written out, with each pick's true successor and which trap
@@ -13112,6 +13113,8 @@ function renderOnlyHand(reveal = false) {
   wrap.innerHTML = p.hand.map((c, i) => {
     const picked = !!onlyPlayed && onlyPlayed.i === i;
     const cut = cuts[i] || { pre: "", post: "" };
+    // A comma or an apostrophe that touches the word in the line touches it on the scrap.
+    const shut = (/\S$/.test(cut.pre) ? " is-shut-l" : "") + (/^\S/.test(cut.post) ? " is-shut-r" : "");
     // The reveal turns the WHOLE hand over. Everything this game knows and used to keep to
     // itself goes on the page, including on a page played badly — that is the whole redesign.
     const cls = ["bg-scrap",
@@ -13127,12 +13130,12 @@ function renderOnlyHand(reveal = false) {
         `<span class="bg-scrap-paper" style="clip-path:${scrapTear(p.song.title + "|" + c.key)}">` +
           `<span class="bg-scrap-line">` +
             `<span class="bg-scrap-cut is-pre"><span>${escapeHtml(censor(cut.pre))}</span></span>` +
-            `<span class="bg-scrap-word">${escapeHtml(censor(c.word.toLowerCase()))}</span>` +
+            `<span class="bg-scrap-word${shut}">${escapeHtml(censor(c.word.toLowerCase()))}</span>` +
             `<span class="bg-scrap-cut is-post"><span>${escapeHtml(censor(cut.post))}</span></span>` +
           `</span>` +
           (reveal
-            ? `<span class="bg-scrap-count">${c.count === 1 ? "only here" : `in ${c.count}`}` +
-              `${bonusEndless ? "" : ` · ${c.points}`}</span>`
+            ? `<span class="bg-scrap-count">${c.count === 1 ? "only here" : `${c.count} songs`}` +
+              `${bonusEndless ? "" : ` <b>+${c.points}</b>`}</span>`
             : "") +
         `</span>` +
         // The pick is marked in the felt tip every verdict on the round screen is drawn in, and
@@ -13339,15 +13342,15 @@ function judgeOnly(i) {
   settleBonusRound(onlyPlayed.best, onlyDetail(onlyPlayed));
 }
 
-// What the verdict says about a played word: the word, what it cost the catalogue to keep
-// secret, and what that paid. The count is the whole brag, so it is said before the points.
+// The line under the verdict. A right pick is what the scrap, the panel, and the banner are all
+// about already, so only the pay is left to say. After any other pick the panel is about the rarest
+// word, so this is where the player's own is counted, and the count is said before the points.
+// An endless page pays nothing for a card, so it says no points either way.
 function onlyDetail(p) {
-  // The card's price is dropped on an endless run, where the hand pays nothing and the only
-  // question the page asked was which word the catalogue sings least. The count is the answer
-  // to that question and stays; the points are a scale from the other side of the shelf.
-  const paid = bonusEndless ? "" : ` · ${p.points} point${p.points === 1 ? "" : "s"}`;
-  return `<b>${escapeHtml(censor(p.word.toLowerCase()))}</b> · ` +
-    (p.count === 1 ? "in no other song" : `in <b>${p.count}</b> songs`) + paid;
+  const points = `point${p.points === 1 ? "" : "s"}`;
+  if (p.best) return bonusEndless ? "" : `<b>${p.points}</b> ${points}`;
+  return `<b>${escapeHtml(censor(p.word.toLowerCase()))}</b> · in <b>${p.count}</b> songs` +
+    (bonusEndless ? "" : ` · ${p.points} ${points}`);
 }
 
 /* The reveal. The hand turns over in place — every card's true count, the rarest marked in
@@ -13357,6 +13360,7 @@ function onlyDetail(p) {
    found it is shown THEIR word, because the page has nothing better to hold up than what they
    just played. */
 function revealOnlyHere() {
+  onlyTurnedAt = performance.now();
   const body = $("bonusPlayBody");
   const ask = body.querySelector(".bg-ask");
   if (ask) ask.remove();
@@ -13364,7 +13368,9 @@ function revealOnlyHere() {
   if (hint) hint.remove();
   const p = bonusPuzzle;
   renderOnlyHand(true);
-  const html = `<div class="bg-only-reveal" id="bonusOnlyFocus" aria-live="polite"></div>`;
+  // The scraps stay live to be read, which nothing about them says: said once a run, gone once taken up.
+  const html = `<div class="bg-only-reveal" id="bonusOnlyFocus" aria-live="polite"></div>` +
+    (bonusRound === 1 ? `<p class="bg-hint bg-only-tip" id="bonusOnlyTip">tap any word to see who sings it</p>` : "");
   const wrap = $("bonusHand");
   if (wrap) wrap.insertAdjacentHTML("afterend", html);
   else body.insertAdjacentHTML("beforeend", html);
@@ -13389,14 +13395,16 @@ function revealOnlyHere() {
    index keys it. So the drawing can never disagree with the count printed on the card.
    Tapping any other card refocuses the panel, and a tap that is the player's own reading holds
    the countdown, for the reason opening "in context" does: the page must not turn out from
-   under someone in the middle of reading it. The opening focus is not a tap and holds nothing. */
+   under someone in the middle of reading it. The opening focus is not a tap and holds nothing,
+   and nor does a tap in the first moment, which is a double tap on the answer landing twice. */
 function focusOnlyCard(i, byTap = false) {
   const panel = $("bonusOnlyFocus");
   const p = bonusPuzzle;
   const c = p && p.hand[i];
   if (!panel || !c) return;
   if (byTap && +panel.dataset.at === i) return;
-  if (byTap) pauseAutoAdvanceForReading();
+  if (byTap && performance.now() - onlyTurnedAt < 400) return;
+  if (byTap) { pauseAutoAdvanceForReading(); $("bonusOnlyTip")?.remove(); }
   panel.dataset.at = i;
   $("bonusHand").querySelectorAll(".bg-scrap").forEach((b) => {
     const on = +b.dataset.i === i;
@@ -13594,10 +13602,10 @@ function bonusBannerText(correct, isTimeout) {
   if (bonusGame && bonusGame.id === "only-here")
     return correct ? (onlyPlayed && onlyPlayed.count === 1 ? "only here" : "the rarest on the page")
                    : isTimeout || !onlyPlayed ? "the page ran out" : "one of them was rarer";
-  // Nothing times out here at the page level — the clock takes single picks — so the bad
-  // banner reports a broken chain rather than a lost page.
+  // One clock runs the whole page, so a page it ended ran out whatever was picked before it, and
+  // any other page short of four lines is a chain that broke.
   if (bonusGame && bonusGame.id === "then-what")
-    return correct ? "sung it straight through" : "the chain broke";
+    return correct ? "sung it straight through" : isTimeout ? "the page ran out" : "the chain broke";
   // Nothing on this page is a "this", since the player never saw a line, only a number, so a miss
   // reports the track it was rather than pointing at something that isn't on the page.
   if (bonusGame && bonusGame.id === "running-order")
@@ -13734,7 +13742,7 @@ function settleBonusRound(correct, detail, isTimeout = false) {
   /* No verdict chime for two pages. A Nashville pass is neither right nor wrong (its banner and its
      margin mark say so), so the "wrong" note was the one thing still calling it a miss. And Then
      What has already sounded every pick as it landed, the last one included, so a page chime on
-     top of it was the same verdict twice, the two at once under reduced motion. */
+     top of it was the same verdict twice, the two at once on Instant. */
   const passedPage = bonusGame.id === "nashville" && nashvillePassed;
   if (!passedPage && bonusGame.id !== "then-what") playSound(correct ? "correct" : "wrong");
 
@@ -13796,17 +13804,18 @@ function settleBonusRound(correct, detail, isTimeout = false) {
         // On an endless run a page is worth one page, so "1 pts" would be the truth about
         // nothing. The album is what every other title game notes, and it is what is left worth
         // carrying off the page.
-        : bonusGame.id === "then-what" ? (bonusEndless ? bonusPuzzle.song.album : `${gained} pt${gained === 1 ? "" : "s"}`)
+        : bonusGame.id === "then-what" ? (bonusEndless ? bonusPuzzle.song.album : `${gained} of ${CHAIN_PAGE}`)
         // What it paid and the word that paid it: this column is the run's own vocabulary,
         // which is the thing worth carrying off ten pages of it. The number leads because the
-        // note is clipped from the right at 10ch, and a long word half-shown still reads. A page
-        // the clock took carries the word it was hiding instead, in red — every other game's
-        // missed note is the answer you didn't have, and this is what that is here.
+        // note is clipped from the right at 10ch, and a long word half-shown still reads. A missed
+        // page carries the rarest word instead, in red, whether the clock took it or another word
+        // was tapped: every other game's missed note is the answer you didn't have, and this is
+        // what that is here.
         /* The word, and on the ten-page side what it paid. An endless page pays one and is
            cleared only by the rarest card, so the number in front of the word would be a 1 on
            every row that has one — the word alone is the run's vocabulary, which is what this
            column was always for. */
-        : bonusGame.id === "only-here" ? (onlyPlayed
+        : bonusGame.id === "only-here" ? (correct
             ? (bonusEndless ? onlyPlayed.word.toLowerCase() : `${gained} · ${onlyPlayed.word.toLowerCase()}`)
             : bonusPuzzle.hand[bonusPuzzle.optimal[0]].word.toLowerCase())
         // The time alone. The word count is the more interesting number and it was tried here
@@ -14585,8 +14594,8 @@ function endBonusRun() {
       `<span class="bg-track-title">${escapeHtml(censor(t.title))}</span>` +
       // A time is a NUMBER, and a clipped number is a wrong one rather than a short one, so
       // Running Order's column is marked to hold its width (see .bg-track-note.is-time). So is a
-      // count, "4 pts" or "2 peeled", which a long title cut to "4 P…".
-      (t.note ? `<span class="bg-track-note${listGame.id === "running-order" ? " is-time" : /^\d+ [a-z]+$/.test(t.note) ? " is-count" : ""}" style="--n:${censor(t.note).length}">` +
+      // count, "3 of 4" or "2 peeled", which a long title cut to "3 O…".
+      (t.note ? `<span class="bg-track-note${listGame.id === "running-order" ? " is-time" : /^\d+ (?:of \d+|[a-z]+)$/.test(t.note) ? " is-count" : ""}" style="--n:${censor(t.note).length}">` +
                   `${escapeHtml(censor(t.note))}</span>` : "") +
       `<span class="bg-track-mark" aria-hidden="true">` +
         `${t.ok ? BG_TICK : t.passed ? BG_DASH : t.half ? BG_HALF : BG_CROSS}</span>` +
@@ -45406,9 +45415,9 @@ function buildDevApi() {
          hand has to be checkable while it is still a question. `deal(shape)` forces a hand shape
          ("wide", "tight" or "exotic", which is a tight hand re-rolled until it carries a false
          exotic), and `write(w)` plays a card by word or by index.
-         `handAudit` is the one that matters: it reports how often the compressed late-page shape
-         could not be filled, since that fallback silently makes the last five pages easier than
-         they were designed to be. */
+         `handAudit` is the one that matters: it reports how often the compressed shape could not
+         be filled, since that fallback silently deals a later page easier than it was designed to
+         be, and whether a second card ever pays what the rarest does (`paysTheSame`, zero). */
       only: () => {
         if (!bonusGame || bonusGame.id !== "only-here" || !bonusPuzzle) return "not on an only here page";
         const p = bonusPuzzle;
@@ -45448,7 +45457,7 @@ function buildDevApi() {
       },
       handAudit: (n = 200) => {
         const { wordIndex } = bonusIndexes();
-        let built = 0, tight = 0, fell = 0, exotic = 0, noFive = 0, tied = 0;
+        let built = 0, tight = 0, fell = 0, exotic = 0, noFive = 0, tied = 0, samePay = 0;
         // The reveal's three drawings of a card, each checked against the count it has to agree
         // with: a scrap with no line to be cut from (it falls back to the bare word), a song
         // drawing that lights no line for a word the song sings, and a dot row whose length is
@@ -45471,10 +45480,12 @@ function buildDevApi() {
           if (p.hand.some((c) => c.word.length >= 7 && c.count >= 10)) exotic++;
           if (!p.hand.some((c) => c.count === 1)) noFive++;
           if (p.optimal.length > 1) tied++;
+          const best = p.hand[p.optimal[0]];
+          if (p.hand.some((c) => c.count > best.count && c.points === best.points)) samePay++;
         }
         return { tried: n, built, tight, fellBackToWide: fell,
                  fallbackRate: built ? `${((fell / built) * 100).toFixed(1)}%` : "n/a",
-                 withFalseExotic: exotic, noFiveInHand: noFive, tiedForRarest: tied,
+                 withFalseExotic: exotic, noFiveInHand: noFive, tiedForRarest: tied, paysTheSame: samePay,
                  cardsWithNoLine: uncut, cardsUnlit: unlit, dotCountMismatch: dotsOff };
       },
       // Sing It Back: read the gap's answer off the page, or fill it in and submit. Testing
@@ -45555,7 +45566,7 @@ function buildDevApi() {
             : cards.findIndex((c) => !c.right);
           chainBusy = false;
           judgeChain(at);
-          // With motion reduced the beat is synchronous and the page may already have settled
+          // At Instant speed the beat is synchronous and the page may already have settled
           // itself, so the pending beat is only ours to skip when it is still pending.
           if (bonusLocked) return;
           stopChainBeat();
@@ -45655,7 +45666,7 @@ function buildDevApi() {
                 : isSlipGame(bonusGame) ? p.fakeWord
                 : bonusGame.id === "sing-it-back" ? p.answer
                 : bonusGame.id === "redacted" ? `${pts} pts`
-                : bonusGame.id === "then-what" ? `${pts} pts`
+                : bonusGame.id === "then-what" ? `${pts} of ${CHAIN_PAGE}`
                 : bonusGame.id === "so-many-signs" ? `${pts} pts`
                 : bonusGame.id === "only-here" ? (ok ? `${pts} · ${p.hand[p.optimal[0]].word.toLowerCase()}`
                                                         : p.hand[p.optimal[0]].word.toLowerCase())

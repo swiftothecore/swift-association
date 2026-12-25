@@ -73,8 +73,9 @@ test("a cloud of equally sung words is written at the middle of the scale, not a
   try {
     const { cloudMarkup } = await import("../js/cloud.js");
     const ink = (words) => [...cloudMarkup(words, { width: 600, rng: () => 0.5 }).html.matchAll(/opacity:([\d.]+)/g)].map((m) => +m[1]);
-    const spare = bonus.cloudWords(byTitle("Better Than Revenge"), bonus.buildWordIndex(released), 15);
-    assert.equal(new Set(spare.map((w) => w.count)).size, 1, "the page this happens on");
+    // Made up rather than a song's own: which songs sing fifteen words equally often moves with the word count.
+    const spare = "passenger parking sidewalk doorway pavement headlights curtain porcelain lantern harbour".split(" ")
+      .map((word) => ({ word, count: 2 }));
     assert.ok(ink(spare).every((o) => o > 0.8), "the whole cloud was inked as its faintest tail");
     const mixed = ink([{ word: "a", count: 9 }, { word: "b", count: 1 }]);
     assert.deepEqual(mixed, [1, 0.74], "a cloud with a head and a tail keeps both");
@@ -233,15 +234,15 @@ test("a peeled strip is read out as its word", () => {
   assert.equal(two.attrs["aria-label"], undefined);
 });
 
-test("an endless Then What page does not quote what a pick pays", () => {
-  const label = (bonusEndless) => {
+test("a Then What pick is read out by its place and no price, since every one pays the same", () => {
+  const label = (chainStep) => {
     let said = "";
-    lift(APP, "renderChainPips", { $: () => ({ setAttribute: (_, v) => { said = v; } }), bonusPuzzle: {}, CHAIN_PICKS: 4, CHAIN_PAY: [1, 1, 1, 1],
-      chainTaken: [], chainStep: 1, bonusEndless }).renderChainPips();
+    lift(APP, "renderChainPips", { $: () => ({ setAttribute: (_, v) => { said = v; } }), bonusPuzzle: {}, CHAIN_PICKS: 4,
+      chainTaken: [], chainStep }).renderChainPips();
     return said;
   };
-  assert.equal(label(false), "pick 2 of 4, worth 1");
-  assert.equal(label(true), "pick 2 of 4");
+  assert.equal(label(1), "pick 2 of 4");
+  assert.equal(label(4), "all 4 picks made");
 });
 
 test("the one-page slice of a long endless run is called one page", () => {

@@ -89,7 +89,7 @@ test("a Then What pick is said as well as marked", () => {
     lift(APP, "judgeChain", {
       bonusLocked: false, chainBusy: false, chainStep: 0, chainPage: 0, chainNow: 0, chainRun: 0, chainTaken: [],
       bonusPuzzle: { picks: [{ cards: [{ text: "the true line", right: true }, { text: "a decoy" }] }] },
-      CHAIN_PICKS: 4, CHAIN_PAY: [1, 1, 2, 2], censor: (s) => s, motionReduced: () => false, animInstant: () => false,
+      bonusEndless: false, CHAIN_PICKS: 4, CHAIN_PAY: [1, 1, 1, 1], censor: (s) => s, animInstant: () => false,
       performance: { now: () => 0 }, bonusClockDeadline: 0,
       $: (id) => (id === "bonusSr" ? sr : { querySelectorAll: () => [] }),
     }).judgeChain(chosen);

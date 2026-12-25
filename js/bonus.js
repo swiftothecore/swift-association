@@ -39,12 +39,14 @@ function wordKey(s) { return String(s).toLowerCase().replace(/[^\p{L}]/gu, ""); 
    judging what somebody typed and wrong for counting: "we'll" counted as "well", "we're" as "were",
    "he'll" as "hell", "it's" as "its" and "let's" as "lets", so a card for a word five songs sing said
    a hundred and eighty-six do. These few contractions spell another word without their apostrophe and
-   keep it. */
+   keep it. A dropped g is the same word sung shorter, so "parkin'" counts as "parking"; it is only
+   read as dropped where an apostrophe marks it, which leaves "again" and "begin" alone. */
 const APOSTROPHE_TWINS = new Set(["we'll", "we're", "he'll", "it's", "let's",
   "she'll", "i'll", "i'd", "we'd", "she'd", "can't", "won't", "who're"]);
 function cardKey(s) {
-  const w = String(s).toLowerCase().replace(/’/g, "'").replace(/[^\p{L}']/gu, "").replace(/^'+|'+$/g, "");
-  return APOSTROPHE_TWINS.has(w) ? w : wordKey(s);
+  const w = String(s).toLowerCase().replace(/’/g, "'").replace(/[^\p{L}']/gu, "")
+    .replace(/(\p{L}{2}in)'$/u, "$1g").replace(/^'+|'+$/g, "");
+  return APOSTROPHE_TWINS.has(w) ? w : wordKey(w);
 }
 /* A title the way its song sings it. "22" is only ever sung as "twenty-two" and "the 1" as "the
    one", so every title guard keyed off the numeral (no giveaway line, no title word on a card or in
@@ -839,14 +841,14 @@ function titleGiveaway(k, titleKeys) {
 
 /* One hand, assembled to a SHAPE. The shape is the only ramp this game has left, and it is what
    makes a late page feel different from an early one without a single rule changing:
-     • WIDE  (early pages) — one clear outlier sitting among words that are obviously common. A
+     • WIDE  (page one)    — one clear outlier sitting among words that are obviously common. A
                              clear 5 next to a clear 1, readable on instinct.
-     • TIGHT (late pages)  — four or more words bunched in the same one-to-three band, at least
+     • TIGHT (after it)    — four or more words bunched in the same one-to-three band, at least
                              two of them plausibly unique, and a false exotic in with them. The
-                             late pages should make you choose between two words you would swear
+                             later pages make you choose between two words you would swear
                              were both unique, which is where the reveal has its best surprises.
    Returns null when the song's vocabulary can't fill the shape; the caller records that, since
-   a fallback silently makes the last five pages easier than they were designed to be. */
+   a fallback silently deals a later page easier than it was designed to be. */
 function onlyHand(priced, tight, rng) {
   const take = (pool, n, not) => shuffled(pool.filter((x) => !not.has(x.key)), rng).slice(0, n);
   const exotics = priced.filter(onlyExotic);
@@ -854,20 +856,22 @@ function onlyHand(priced, tight, rng) {
   if (tight) {
     // The anchor is the answer, and it is taken from the whole 1-to-3 band rather than only
     // from the unique words: a hand whose best card is worth 3 is one of the good shapes, and
-    // a page that is a judgement between a 2 and a 3 is exactly what the late run wants.
+    // a page that is a judgement between a 2 and a 3 is exactly what the run wants.
     const rare = priced.filter((x) => x.count <= 3);
     if (rare.length < 1) return null;
     const anchor = pick(rare, rng);
     /* Everything else has to be STRICTLY commoner than the anchor. Two cards tied for rarest are
        both right, and the reveal says so — but a tie also means the choice couldn't be lost, so
        ties are left to happen where the vocabulary forces one rather than dealt on purpose. The
-       relaxed pool below is where they come from. */
+       relaxed pool below is where they come from. And it has to be worth LESS than the anchor, or
+       the hand prices two cards the same and then crosses one of them out. */
     const above = (min) => priced.filter((x) => x.key !== anchor.key && x.count > min);
-    let pool = above(anchor.count);
+    let pool = above(anchor.count).filter((x) => x.points < anchor.points);
     if (pool.length < ONLY_HAND - 1) pool = above(anchor.count - 1);
     if (pool.length < ONLY_HAND - 1) return null;
-    // The near band is what makes it tight: cards close enough to the anchor to be argued for.
-    const near = pool.filter((x) => x.count <= Math.max(6, anchor.count + 3));
+    // The near band is what makes it tight: cards close enough to the anchor to be argued for. Under
+    // a word three songs sing, the next price down starts at five, so the band runs on to nine.
+    const near = pool.filter((x) => x.count <= (anchor.count === 3 ? 9 : 6));
     if (near.length < 3) return null;
     const held = new Set([anchor.key]);
     const hand = [anchor];
@@ -879,11 +883,11 @@ function onlyHand(priced, tight, rng) {
   }
 
   // Wide: one word at the bottom of the hand and nothing near it. The outlier is picked from
-  // the rarest words the song has; everything else has to be a clear tier above it.
+  // the rarest words the song has; everything else has to be a clear tier above it, in price too.
   const sorted = priced.slice().sort((a, b) => a.count - b.count);
   const anchor = pick(sorted.slice(0, 4), rng);
   if (!anchor) return null;
-  const far = priced.filter((x) => x.count >= Math.max(5, anchor.count + 3));
+  const far = priced.filter((x) => x.count >= Math.max(5, anchor.count + 3) && x.points < anchor.points);
   if (far.length < ONLY_HAND - 1) return null;
   const held = new Set([anchor.key]);
   const hand = [anchor];
@@ -1094,8 +1098,10 @@ export function blankSungOnce(puzzle, freq) {
      5. NO SECOND WAY — a decoy is barred if it legitimately follows its anchor anywhere in the
                        song, which is bar 3 read from the other end. The anchor sung with an "and"
                        or an "oh" on it is still the anchor (`plainKey`).
-     6. NOT A QUIBBLE — a decoy differs from the answer by two words or more (`wordEdits`), and
-                       by more than its lead-ins.
+     6. NOT A QUIBBLE — any two cards of a pick, the answer or not, differ by two words or more
+                       (`wordEdits`) and by more than their lead-ins, and neither line sits whole
+                       inside the other. One verse's line against the next verse's version of it is
+                       still dealt when two words or more tell them apart: that is the best trap here.
    Across a run the caller asks for a chain kept inside one section for the early pages and lets
    the later ones cross a section boundary (`opts.cross`), which is a harder and more interesting
    question: does the verse hand off to the chorus, the pre-chorus, the bridge? The section is
@@ -1160,12 +1166,16 @@ function chainDecoyRank(flat, keys, ai, rng) {
   return ranked.sort((a, b) => a.t - b.t || a.r - b.r);
 }
 
-/* Bar 6, NOT A QUIBBLE: a decoy has to differ from the answer by at least two words. "I almost
-   do" against "And I almost do" is the same line to anyone singing it, and a page that marks a
-   fan wrong over a conjunction has failed at the one thing this game must never do (Sing It
-   Back's rule: telling someone they are wrong about a lyric they know). Counted in words, so a
-   comma or an apostrophe never makes two lines different. */
+/* Bar 6, NOT A QUIBBLE: any two cards of a pick differ by at least two words. "I almost do"
+   against "And I almost do" is the same line to anyone singing it, and so is a line against a
+   longer one that holds the whole of it. When one of the pair is right, a page that marks a fan
+   wrong over a conjunction has failed at the one thing this game must never do (Sing It Back's
+   rule: telling someone they are wrong about a lyric they know). When both are wrong, neither can
+   be the answer, and the third card is right without singing a thing. Counted in words, so a comma
+   or an apostrophe never makes two lines different. */
 const wordEdits = (a, b) => levenshtein(a.split(" "), b.split(" "));
+const linesQuibble = (a, b) => wordEdits(a, b) < 2 || plainKey(a) === plainKey(b) ||
+  ` ${a} `.includes(` ${b} `) || ` ${b} `.includes(` ${a} `);
 
 /* Bar 3, precomputed for the whole song: what follows each line EVERY time it is sung. A line
    whose set has more than one entry has more than one honest answer and can never be an anchor;
@@ -1190,13 +1200,14 @@ function chainSuccessors(keys) {
    on screen three lines of one song look the same whatever made them a decoy. */
 function chainCards(answer, ranked, used, succNext, rng) {
   const cards = [{ text: answer.line, right: true, from: "answer" }];
-  const ansKey = sungKey(answer.line);
+  const held = [sungKey(answer.line)];
   for (const c of ranked) {
     if (cards.length === CHAIN_CARDS) break;
     if (used.has(c.key) || !chainLineOk(c.line)) continue;
     if (succNext && succNext.has(plainKey(c.key))) continue;             // bar 5
-    if (wordEdits(c.key, ansKey) < 2 || plainKey(c.key) === plainKey(ansKey)) continue;   // bar 6
+    if (held.some((k) => linesQuibble(c.key, k))) continue;              // bar 6
     used.add(c.key);
+    held.push(c.key);
     cards.push({ text: c.line, right: false, from: CHAIN_TIERS[c.t] });
   }
   return cards.length === CHAIN_CARDS ? shuffled(cards, rng) : null;
@@ -1256,7 +1267,7 @@ export function buildChainPuzzle(songs, rng = Math.random, tries = 120, avoid = 
     if (picks.length !== CHAIN_PICKS) continue;
 
     return {
-      song, label: win[0].label,
+      song,
       anchor: { text: win[0].line, label: win[0].label, si: win[0].si },
       picks, crossed,
     };
