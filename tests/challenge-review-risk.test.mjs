@@ -258,7 +258,7 @@ test('the slips answer to the keyboard, and not in their first moment', () => {
   const press = (key, { stubs, focused = -1, at = 0, now = 1000, ...ev }) => {
     const took = [], buttons = stubs.map((data, i) => ({ dataset: data, click: () => took.push(['take', i]), focus: () => took.push(['on', i]) }));
     let stopped = false;
-    vm.runInNewContext(`(${src[1]})(e)`, { SLIP_DEAF_MS: 400, settingsPauseActive: false, performance: { now: () => now },
+    vm.runInNewContext(`(${src[1]})(e)`, { SLIP_DEAF_MS: 400, settingsPauseActive: false, riskRuleActive: () => true, performance: { now: () => now },
       $: () => ({ dataset: { at }, querySelectorAll: () => buttons }), document: { activeElement: buttons[focused] || null },
       e: { key, target: {}, preventDefault() {}, stopImmediatePropagation() { stopped = true; }, ...ev } });
     return [took.join(), stopped];

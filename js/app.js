@@ -30975,7 +30975,7 @@ function payLastPot() {
   beadSwingHeld = false;   // heard as a bank, once the beads start to move
   playSound("bank", { delay: 480 });
   if (motionReduced() || animInstant()) { bankPot(true); renderRiskBanner(); return; }
-  const each = Math.max(45, Math.min(130, 800 / beadPot));   // a deep pot counts quicker, so none takes much over a second
+  const each = Math.max(45, Math.min(130, 800 / beadPot));   // a deep pot counts quicker
   const pay = () => {
     if (beadPot <= 0 || !roundLocked || !pressRuleActive() || !screens.game.classList.contains("active")) return;
     if (beadPot > 1) { beadPot -= 1; score += 1; setTimeout(pay, each); }
@@ -31312,7 +31312,7 @@ function riskOverlay(o, onPick) {
 // can't answer the slip as well.
 const SLIP_DEAF_MS = 400;
 document.addEventListener("keydown", (e) => {
-  const slip = $("wagerStake") || document.querySelector(".chall-path-overlay.is-risk");
+  const slip = riskRuleActive() && ($("wagerStake") || document.querySelector(".chall-path-overlay.is-risk"));
   if (!slip || settingsPauseActive || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.("dialog, .modal")) return;
   const stubs = [...slip.querySelectorAll("button")], on = stubs.indexOf(document.activeElement);
   const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
@@ -35335,7 +35335,8 @@ function submitAnswer(song, isTimeout) {
   if (correct) score++;
   // The risk batch corrects that baseline bead into whatever the bet actually paid (and
   // arms the between-pages offer). Everything below it — streaks, skills, the bracelet,
-  // the page turn — stays shared, exactly as it is for every other rule.
+  // the page turn — stays shared, exactly as it is for every other rule. The one thing that waits is
+  // its row over the word, which says nothing of it until the verdict is up (settleRiskRow).
   applyRiskScoring(correct);
   // Guided round: the player answered, so beat A ("type a word") has served its purpose —
   // clear it whether they got it or not.
