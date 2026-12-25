@@ -145,7 +145,7 @@ test('a missed word that is sung once is named, so it is not read as the word th
 /* ---------- The score, the clock, and the back cover ---------- */
 
 test('the find is counted as it is made, and once', () => {
-  const env = { bonusTimed: () => false, isRuthlessRun: () => false, bonusDealMax: () => false, bonusEnded: false, chainPage: 0, chainRun: 0, chainNow: 0,
+  const env = { bonusTimed: () => false, isRuthlessRun: () => false, bonusEnded: false, chainPage: 0, chainRun: 0, chainNow: 0,
     bonusEndless: false, bonusGame: CORRECT_THE_SLIP, bonusScore: 4, slipFixing: false, bonusLocked: false, isFixRun: () => env.bonusGame === CORRECT_THE_SLIP };
   const { bonusScoreText } = lift(APP, 'bonusScoreText', env);
   const said = (over) => { Object.assign(env, over); return bonusScoreText(); };
@@ -172,7 +172,7 @@ function settle(game, { correct, fixing = false }) {
   const head = { on: new Set(), classList: { add: (c) => head.on.add(c) } }, els = {}, calls = [];
   const env = { $: (id) => (els[id] ??= el()), escapeHtml, censor: (t) => t, settings: { autoAdvance: false }, bonusGame: game, isSlipGame, isFixRun: () => game === CORRECT_THE_SLIP,
     slipFixing: fixing, bonusLocked: false, bonusEndless: false, bonusDead: false, bonusRound: 1, BONUS_ROUNDS, bonusScore: 0, bonusLog: [], ruthlessShown: 0, ruthlessLensId: null,
-    nashvillePassed: false, signsTurned: false, SONG_ERA_AT_REVEAL: new Set(), bonusTimed: () => false, bonusDealMax: () => false, bonusPageScore: () => 0,
+    nashvillePassed: false, signsTurned: false, SONG_ERA_AT_REVEAL: new Set(), bonusTimed: () => false, shortAlbum: (a) => a, bonusPageScore: () => 0,
     bonusPuzzle: { song: { title: 'Wildest Dreams', album: '1989' }, answer: 5, fakeWord: 'sweet', realWord: 'familiar' },
     verdictMark, verdictHalf, verdictMarkup: (a, b, c) => a + b + c, bonusAnswerCard: () => '<card>', bonusBannerText: () => 'said', turnSlip: () => '', isRuthlessRun: () => false,
     strikeSlip: (i) => calls.push(i), bonusScoreText: () => '', performance: { now: () => 0 } };

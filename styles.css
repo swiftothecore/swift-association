@@ -1364,6 +1364,25 @@
     width: 14px; height: 3px; background: var(--register-accent, var(--ink-accent)); opacity: 0.95;
     box-shadow: 0 0.5px 0 rgba(43, 39, 34, 0.12);
   }
+  /* A cover's colour was picked for paper. On the night sheet most of them sank under the finished marks
+     beside them, so the shelf's current mark is mixed up toward the page's own pale ink. */
+  :root[data-theme="dark"] :is(#bonusPageRegister, [data-flip-id="bonusPageRegister"]) .page-register-mark.is-current:not(.is-missed) {
+    background: color-mix(in srgb, var(--register-accent) 55%, var(--ink));
+  }
+  /* A page missed on the shelf: one short slash of the red pen through its mark, cut three ways so two misses
+     together are not a pattern. The mark under it is pencil from the verdict on, since three covers are red
+     themselves, and it is thinned by its colour and not by opacity, which would thin the red along with it.
+     A Nashville pass is neither, so its mark only stays fainter. */
+  .page-register-mark.is-passed.is-complete { opacity: 0.34; }
+  .page-register-mark.is-missed { opacity: 1; background: color-mix(in srgb, var(--ink-soft) 62%, transparent); }
+  .page-register-mark.is-missed::after {
+    content: ""; position: absolute; left: calc(50% - 6px); top: calc(50% - 4.5px); width: 12px; height: 9px;
+    background: var(--red-pen); transform: rotate(calc(-1 * var(--register-tilt, 0deg)));
+    -webkit-mask: var(--slash) 0 0 / 100% 100% no-repeat; mask: var(--slash) 0 0 / 100% 100% no-repeat;
+    --slash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 18'%3E%3Cpath d='M4.8 15.6 C9.4 11.4 14 7 19.4 2.6' fill='none' stroke='%23000' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E");
+  }
+  .page-register-mark.is-missed:nth-child(3n + 1)::after { --slash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 18'%3E%3Cpath d='M3.6 14.8 C9 11.6 14.6 7.2 20.2 3.4' fill='none' stroke='%23000' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E"); }
+  .page-register-mark.is-missed:nth-child(3n + 2)::after { --slash: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 18'%3E%3Cpath d='M5.6 15.8 C9.4 11 14.2 6.4 18.6 2.4' fill='none' stroke='%23000' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E"); }
   body[data-reduce-motion="on"] .page-register-mark { transition: none; }
   /* A phone's gutter is 17px (--rule-x), not the desktop's 44, and the register's 14px inset
      laid every tick across the red rule and butted the current one into the bead cord. */
@@ -6144,6 +6163,8 @@
      first and not under the cover, as every other page's title does. */
   .stats-title:has(> .bonus-cover-play) { padding-left: 34px; }
   .stats-title > .bonus-cover-play { margin-left: -42px; }
+  .stats-title:has(> .bonus-cover-play) { text-wrap: balance; }
+  @media (max-width: 339px) { .stats-nav .stats-title:has(> .bonus-cover-play) { font-size: calc(22px + var(--text-size-adjust)); } }   /* or a long name takes three lines beside "front page" */
   .bonus-cover-stack { position: relative; display: block; width: 18px; height: 24px; }
   .bonus-cover-play .bonus-cover-sm { position: relative; z-index: 2; margin: 0; vertical-align: top; }
   .bonus-cover-stack::before, .bonus-cover-stack::after {
@@ -6605,9 +6626,8 @@
   .tbt-end-meta + .tbt-end-meta { margin-top: 5px; }
   /* The shared row, sized for the head it closes rather than for the back cover: no top margin
      (the head and the charm row each leave their own gap), and off the left edge with the rest.
-     It also drops the stacked row's 104px of bottom padding, which exists on the back cover
-     to clear the corner links at the foot of the WINDOW, where this one has a whole tracklist
-     under it. */
+     It also drops the row's bottom padding, which is for the last thing on a page: this one has a
+     whole tracklist under it. */
   .tbt-end .bg-end-actions { max-width: 420px; margin: 0; }
   /* The rubber stamp the back cover uses, in this game's own words, on a slip of the sleeve's label
      stock hung off its bottom right corner, clear of the name and the time. Only ever printed on a
@@ -6647,6 +6667,13 @@
      row it never parts from it. */
   :is(#bonusQuitBtn:not(.armed), #bonusHomeBtn):not([hidden]) { display: inline-flex; align-items: center; text-align: left; }
   :is(#bonusQuitBtn, #bonusHomeBtn) > .back-arrow { flex: none; }
+  #bonusHomeBtn .ctl-lab { white-space: nowrap; }
+  /* On a phone the heading is the game's name alone and quit asks in two words, so neither pushes the other
+     onto a second line. What goes is only unseen: a screen reader still hears both whole. */
+  @media (max-width: 640px) {
+    :is(.bonus-title-side, .quit-again) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  }
+  @media (max-width: 389px) { #bonusQuitBtn.armed { letter-spacing: 0; padding-left: 0; } }   /* set in bold, it wants the room back */
   .bg-hud {
     display: flex; justify-content: space-between; align-items: baseline;
     font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 1.2px; text-transform: uppercase;
@@ -7807,20 +7834,28 @@
   }
   .bg-back-name {
     font-family: var(--hand); font-weight: 700; font-size: calc(26px + var(--text-size-adjust)); line-height: 1.05;
-    color: var(--ink); margin: 1px 0 0;
+    color: var(--ink); margin: 1px 0 0; text-wrap: balance;
   }
-  .bg-back-remark { font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); color: var(--ink-soft); margin-top: 3px; }
+  .bg-back-remark { font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); color: var(--ink-soft); margin-top: 3px; text-wrap: balance; }
   /* Then What's second number, under the remark: not scored, and set like the small print it
      is, but it is the only thing about a run a total out of sixty cannot say. */
   .bg-back-chain {
     font-family: var(--type); font-size: calc(9px + var(--text-size-adjust)); letter-spacing: 1.4px; text-transform: uppercase;
-    color: var(--ink-soft); margin-top: 3px;
+    color: var(--ink-soft); margin-top: 3px; text-wrap: balance;
   }
   .bg-back-score {
     flex: none; font-family: var(--hand); font-weight: 700; font-size: calc(46px + var(--text-size-adjust)); line-height: 0.9;
     color: var(--ink);
   }
   .bg-back-score span { font-size: calc(19px + var(--text-size-adjust)); color: var(--ink-soft); }
+  /* An endless run's number and the "in a row" beside it. On the narrowest phones the words go under it. */
+  .bg-back-score.is-row { white-space: nowrap; }
+  .bg-back-score.is-row span { margin-left: 2px; }
+  @media (max-width: 339px) {
+    .bg-back-score.is-row { text-align: right; }
+    .bg-back-score.is-row span { display: block; }
+    .bg-back .bg-back-foot { letter-spacing: 0; }   /* larger text still gets it on one row */
+  }
   /* the rubber stamp, pressed across the corner of the card */
   .bg-stamp {
     position: absolute; right: -12px; top: -9px;
@@ -7888,13 +7923,14 @@
     flex: 1 1 auto; min-width: 0;
     font-family: var(--hand); font-size: calc(16px + var(--text-size-adjust)); line-height: 1.15; color: var(--ink);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-    padding-right: 0.12em;   /* Caveat's last letter leans out past its own width */
+    padding-right: 0.3em; margin-right: -0.18em;   /* Caveat's last letter leans out past its own width, and the row wants that room back */
   }
   .bg-track-note {
     /* Whatever the title leaves, and no less: a flat 10ch cut "The Road to Here" to "THE ROA…"
        beside a short title with half the row standing empty. It gives way first, down to ten
-       characters (or its own --n of them), and only then does the title. */
-    flex: 0 99999 auto; min-width: min(10ch, calc(var(--n, 10) * (1ch + 0.7px)));
+       letters (or its own --n of them), and only then does the title. track() in js/backcard.js
+       shares out the saved picture's rows the same way. */
+    flex: 0 99999 auto; min-width: calc(min(10, var(--n, 10)) * (1ch + 0.7px));
     font-family: var(--type); font-size: calc(8.5px + var(--text-size-adjust)); letter-spacing: 0.7px;
     text-transform: uppercase; color: var(--ink-soft); text-align: right;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -7908,6 +7944,9 @@
   .bg-track-note.is-count { flex: none; }
   .bg-track-mark { flex: none; width: 14px; }
   .bg-mark-svg { width: 100%; height: auto; display: block; }
+  /* The gold tick carries onto the night stock and these two sank into it, so they take the inks of the note beside them. */
+  :root[data-theme="dark"] .bg-mark-red { stroke: var(--red-pen); }
+  .bg-mark-pencil { stroke: var(--ink-soft); }
   .bg-track.no .bg-track-title { color: var(--ink-soft); }
   /* On a missed track the note is the answer you didn't have, so it's written in red pen. */
   .bg-track.no .bg-track-note { color: var(--red-pen); }
@@ -7915,8 +7954,6 @@
      not the answer, so a miss leaves it in the ordinary ink. */
   [data-bonus-game="word-cloud"] .bg-track-note { min-width: min(11 * (1ch + 0.7px), var(--n) * (1ch + 0.7px)); }
   [data-bonus-game="word-cloud"] .bg-track.no .bg-track-note { color: var(--ink-soft); }
-  /* A passed page's dash is in the soft ink of the note beside it, which turns with the page. */
-  .bg-track.pass .bg-mark-svg path { stroke: var(--ink-soft); }
   /* Padded both sides by the width of the copy mark in the corner, so the small print stays
      centred on the card rather than centred on what's left of it. */
   .bg-back-foot {
@@ -8023,6 +8060,7 @@
   /* It wraps as the last resort: larger text on a narrow phone sends a key to a second row rather
      than cutting its word short. */
   .end-row { display: flex; flex-wrap: wrap; gap: 8px 10px; padding: 3px 0 9px; container-type: inline-size; }
+  @media (max-width: 430px) { .end-row { gap: 8px; } }   /* asked of the window: an element cannot answer its own container query */
   .end-row[data-family="notebook"]   { --cloth: #7f560b; }
   .end-row[data-family="challenges"] { --cloth: #8e2a25; }
   .end-row[data-family="bonus"]      { --cloth: #1f6a52; }
@@ -8078,7 +8116,6 @@
   }
   /* A phone: only replay keeps its mark, so no word is ever cut to fit. */
   @container (max-width: 400px) {
-    .end-row { gap: 8px; }
     .end-key, .end-row-n3 .end-key { font-size: calc(12px + var(--text-size-adjust)); letter-spacing: 1.1px; padding: 4px; }
     .end-key-face, .end-key.is-again .end-key-face { padding: 0 9px; gap: 7px; }
     .end-key-lab { padding-left: 1.1px; }
@@ -8172,25 +8209,15 @@
     .bg-back-copy { width: 26px; height: 24px; }
     .bg-back-copy .keepsake-ic { width: 15px; height: 15px; }
     .bg-back-foot { padding: 0 26px; min-height: 24px; }
+    .bg-foot-turn { display: block; height: 0; overflow: hidden; }   /* a sweep time makes it two rows, and no dot is left on the end of the first */
     .bg-tracks { columns: 1; }
-    /* A ticked track needs no note, so the title gets the whole line. A missed one keeps it:
-       that note is the answer you didn't have. */
-    /* The note goes on a narrow card to buy the titles room, but not Running Order's: the time
-       a page took IS that run's record, and a cleared page is the one you most want it on. It
-       is short enough to keep. */
-    .bg-track.ok .bg-track-note { display: none; }
-    .bg-track.ok .bg-track-note.is-time { display: block; }
-    /* The end row is the last thing on a phone's page, and the corner links float over the bottom
-       of the screen, so without somewhere to scroll to its keys sit underneath them and cannot
-       be pressed. The padding is the links' own height plus a thumb's worth of clearance. It is
-       set down with the charms below because it is the one rule here about the actions. */
     /* Tighter on a phone, where four charms across the card's width would wrap to a word a
        line. The row still never gets a scroller: it is a handful of objects, not a list. */
     .bg-charms { margin-top: 13px; }
     .bg-charms-row { gap: 4px 13px; }
     .bg-charm-ic { width: 23px; height: 23px; }
-    .bg-end-actions { padding-bottom: 104px; }
-    /* Nor on the two endings that carry on below the keys: Track by Track's tracklist, and
+    .bg-end-actions { padding-bottom: 24px; }   /* a thumb's room under the last thing on the page */
+    /* Not on the two endings that carry on below the keys: Track by Track's tracklist, and
        Ruthless, which ends on the results page with the skills slip under it. */
     .tbt-end .bg-end-actions, .rl-back + .bg-end-actions { padding-bottom: 0; }
   }
@@ -12025,18 +12052,25 @@
     background: var(--ink-soft); transform-origin: 0 50%;
   }
   .best-new { margin-left: 7px; color: var(--ink); }
+  /* The shelf's endless count (paintBonusScore): the count is the new number, so it takes the full ink. The row
+     is smaller than Infinite's, so the old number is not knocked back as well as ruled, and it is letterspaced,
+     so the rule stops at the last figure and not at the space after it. */
+  .bg-best { white-space: nowrap; }
+  .bg-count.is-best { color: var(--ink); }
+  .bg-best .best-old { color: var(--ink-soft); }
+  .bg-best .best-old::after { right: -0.8px; background: var(--ink); }
   /* High contrast asks for every figure at full strength; the rule still says it is spent. */
   body[data-contrast="high"] .best-old { color: var(--ink-soft); }
   /* The page that goes past the best: the rule is drawn across, then the new number lands. */
   @media (prefers-reduced-motion: no-preference) {
-    :is(.best-wrap, .climb-best).is-arriving .best-old::after { animation: best-rule 0.26s ease-out both; }
+    :is(.best-wrap, .climb-best, .bg-best).is-arriving .best-old::after { animation: best-rule 0.26s ease-out both; }
     .best-wrap.is-arriving .best-new { animation: best-new-in 0.2s 0.22s ease-out both; }
   }
   @keyframes best-rule { from { transform: scaleX(0); } to { transform: scaleX(1); } }
   @keyframes best-new-in { from { opacity: 0; } to { opacity: 1; } }
-  body[data-reduce-motion="on"] :is(.best-wrap, .climb-best).is-arriving .best-old::after,
+  body[data-reduce-motion="on"] :is(.best-wrap, .climb-best, .bg-best).is-arriving .best-old::after,
   body[data-reduce-motion="on"] .best-wrap.is-arriving .best-new,
-  body[data-anim-speed="instant"] :is(.best-wrap, .climb-best).is-arriving .best-old::after,
+  body[data-anim-speed="instant"] :is(.best-wrap, .climb-best, .bg-best).is-arriving .best-old::after,
   body[data-anim-speed="instant"] .best-wrap.is-arriving .best-new { animation: none; }
   /* A phone's count line shares its row with the mode and the rule marks and cannot take
      another clause, so the best takes a line of its own under the count for the whole run
@@ -22929,10 +22963,10 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
      where the next target's begins, so none of them reaches over a neighbour. */
   :is(.mx-track-pin, .ach-fam-tab, .ach-fam-foldall, .ach-section-fold, .ach-theme, .ach-plate-go, .ach-plate-swap,
     .empty-cta, .stp-door, .sb-hide, .sb-song-open, .cat-seg, .custom-change-btn, .fm-file, .bg-nash-pass,
-    .about-feedback, .gloss-jump, .chall-peek-toggle, .stp-dp-nav, .stp-pen-note, .rp-pass-stats) { position: relative; }   /* the rest are placed already; so is .gloss-word, and naming it here took the results stamp out of its corner */
+    .about-feedback, .gloss-jump, .chall-peek-toggle, .stp-dp-nav, .stp-pen-note, .rp-pass-stats, .bg-tracks-arrow) { position: relative; }   /* the rest are placed already; so is .gloss-word, and naming it here took the results stamp out of its corner */
   :is(.mx-track-pin, .ach-fam-tab, .ach-fam-foldall, .ach-section-fold, .ach-theme, .ach-latest-nav, .ach-plate-go, .ach-plate-swap,
     .empty-cta, .stp-door, .sb-hide, .sb-song-open, .cat-seg, .custom-change-btn, .fm-file, .fm-tick, .bg-nash-pass,
-    .about-feedback, .gloss-jump, .pl-label, .chall-peek-toggle, .sign-pen, .rec-rng button, .stp-dp-nav, .stp-pen-note, .stp-dp-go, .bg-back-copy, .rp-pass-stats)::after {
+    .about-feedback, .gloss-jump, .pl-label, .chall-peek-toggle, .sign-pen, .rec-rng button, .stp-dp-nav, .stp-pen-note, .stp-dp-go, .bg-back-copy, .rp-pass-stats, .bg-tracks-arrow)::after {
     content: ""; position: absolute; inset: var(--hit);
   }
   .mx-track-pin { --hit: -4px -9px; }
@@ -22962,7 +22996,9 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   .pl-index .gloss-jump { --hit: -9px -8px; }
   .gloss-also { line-height: 2.3; }
   .gloss-also .gloss-jump, .howto-door .gloss-jump { --hit: -9px -5px; }
-  .bg-back-copy { --hit: -10px; }
+  .bg-back-copy { --hit: -10px 0 -10px -18px; }   /* away from the settings gear, which lies over its right when the two are level */
+  .bg-tracks-nav { gap: 21px; }
+  .bg-tracks-arrow { z-index: 1; --hit: -13px 0 -12px -21px; }   /* over the first row's title, which would take the foot of it */
   .rp-pass-stats { --hit: -13px -10px; }
   .fr-theme button { height: 38px; }   /* taller, not wider: the kicker beside it has no room to give */
   .gloss-word::before { content: ""; position: absolute; inset: -5px -4px; }   /* its ::after is the underline */

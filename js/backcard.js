@@ -97,29 +97,28 @@ const HALF = `<path d="M2 8.6 L5 11.6 L10.6 5" fill="none" stroke="#c7951f" stro
 // A Running Order time, the one note not set in capitals: at this size "0.50S" reads as 0.505.
 const PAGE_TIME = /^\d+\.\d\ds$/;
 
-// One line of the listing, laid out right to left: the mark holds the margin, the note
-// takes what it needs, and the TITLE gives way last — a clipped song name is worse than a
-// clipped one-word note, which is the same call the on-screen card makes in CSS.
+// One line of the listing, shared out the way the card on screen does it (.bg-track-note in
+// styles.css): the mark holds the margin, the note has whatever the title leaves, and on a tight
+// row the note shortens first, down to ten letters, and only then the title, since a clipped
+// song name is worse than a clipped note. The note is always measured with its letter-spacing in,
+// so the width the title keeps clear is the width actually drawn.
 function track(t, x, baseline, v) {
-  const noteFont = '9.5px "Courier Prime", monospace', titleFont = '18px Caveat, cursive';
-  // The note is trimmed FIRST and then measured, letter-spacing included, so the width the
-  // title is asked to keep clear is the width actually drawn. Reserving the untrimmed
-  // measurement instead let a clipped note eat its own gap and touch the song title.
-  // It has whatever the title leaves, which a missed page's question or a passed one's artist can fill,
-  // and gives way first, down to ten letters, as on the card. The 0.88 is the letter-spacing's share.
-  const room = Math.max(60, (COL_W - 24 - 23 - 12 - measureText(t.title, titleFont)) * 0.88);
-  const note = t.note ? fitText(PAGE_TIME.test(t.note) ? t.note : String(t.note).toUpperCase(), noteFont, room) : "";
-  const noteW = note ? measureText(note, noteFont) + note.length * 0.7 : 0;
+  const titleFont = '17px Caveat, cursive', noteFont = '9.5px "Courier Prime", monospace', spacing = 0.7, gap = 6;
+  const noteWidth = (s) => measureText(s, noteFont) + s.length * spacing;
   const markX = x + COL_W - 15;
   const noteX = markX - 8;
   const titleX = x + 24;
-  const titleMax = Math.max(40, noteX - (noteW ? noteW + 12 : 0) - titleX);
+  const room = noteX - titleX;
+  const full = PAGE_TIME.test(t.note) ? t.note : String(t.note || "").toUpperCase();
+  const note = fitText(full, noteFont,
+    Math.max(noteWidth(full.slice(0, 10)), room - gap - measureText(t.title, titleFont)), spacing);
+  const titleMax = Math.max(40, room - (note ? noteWidth(note) + gap : 0));
   return `<text x="${x}" y="${baseline}" font-family="Courier Prime" font-size="10" fill="${v.inkSoft}">${esc(t.n)}</text>` +
-    `<text x="${titleX}" y="${baseline}" font-family="Caveat" font-size="18" fill="${t.ok || t.passed ? v.ink : v.inkSoft}">` +
+    `<text x="${titleX}" y="${baseline}" font-family="Caveat" font-size="17" fill="${t.ok || t.passed ? v.ink : v.inkSoft}">` +
       `${esc(fitText(t.title, titleFont, titleMax))}</text>` +
     (note
       ? `<text x="${noteX.toFixed(1)}" y="${baseline - 1}" text-anchor="end" font-family="Courier Prime" font-size="9.5"` +
-        ` letter-spacing="0.7" fill="${t.ok || t.passed || t.plain ? v.inkSoft : RED}">${esc(note)}</text>`
+        ` letter-spacing="${spacing}" fill="${t.ok || t.passed || t.plain ? v.inkSoft : RED}">${esc(note)}</text>`
       : "") +
     `<svg x="${markX}" y="${baseline - 13}" width="15" height="15" viewBox="0 0 16 16">${t.ok ? TICK : t.passed ? DASH : t.half ? HALF : CROSS}</svg>` +
     `<line x1="${x}" y1="${baseline + 6}" x2="${x + COL_W}" y2="${baseline + 6}"` +
@@ -156,7 +155,7 @@ export function buildBackSVG(meta, fontCss) {
       ? `<text x="${titleX}" y="${headTop + 78}" font-family="Courier Prime" font-size="9.5" letter-spacing="1.4"` +
         ` fill="${c.inkSoft}" opacity="0.75">${esc(String(meta.aside).toUpperCase())}</text>` : "") +
     `<text x="${SR}" y="${headTop + (meta.stamp ? 64 : 56)}" text-anchor="end" font-family="Caveat" font-weight="700" font-size="52" fill="${c.ink}">` +
-      `${esc(meta.score)}${meta.scoreSub ? `<tspan font-size="22" fill="${c.inkSoft}">${esc(meta.scoreSub)}</tspan>` : ""}</text>` +
+      `${esc(meta.score)}${meta.scoreSub ? `<tspan font-size="22"${/^ /.test(meta.scoreSub) ? ' dx="2"' : ""} fill="${c.inkSoft}">${esc(meta.scoreSub)}</tspan>` : ""}</text>` +
     `<line x1="${SL}" y1="${SY + 120}" x2="${SR}" y2="${SY + 120}" stroke="rgba(43,39,34,0.16)" stroke-width="1.5"/>`;
 
   // ---- the listing: two columns of five pages, read down then across, as on screen

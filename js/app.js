@@ -3416,12 +3416,14 @@ function statsTape(key) {
 }
 // Short names for the blotter, where a full album title would not fit under a drop. TTPD is
 // TTPD here even though its sleeve is lettered "Tortured Poets": the blotter is a typed index
-// and every name on it holds to one line, and the fans' own initials read at once.
+// and every name on it holds to one line, and the fans' own initials read at once. The bonus
+// back cover's notes borrow them, for the same want of room.
 const STATS_ALBUM_SHORT = {
   "The Tortured Poets Department": "TTPD", "The Life of a Showgirl": "Showgirl",
   "Holiday Collection": "Holiday", "Songs From Movies": "Movies",
   "Written for Others": "For others", "Collaborations": "Collabs",
 };
+const shortAlbum = (album) => STATS_ALBUM_SHORT[album] || album;
 
 /* ---------- Songs found: the blotter ----------
    A sheet of blotting paper with one drop of ink per album, bled out as far as the songs you've
@@ -10591,6 +10593,16 @@ function bonusBest(g) {
 // zero, so it is not a mark out of ten, and every surface that would print "/ 10" prints it on its own.
 function bonusNet(g) { return !!(g && g.id === "nashville"); }
 function bestOfText(g, best) { return bonusNet(g) ? `${best}` : `${best} / ${bonusMaxScore(g)}`; }
+/* The page's count, and on an endless run the best it is chasing, in Infinite's own mark (renderBestMark):
+   typed until the run goes past it, then ruled through. Past it nothing new is typed beside it, because the
+   count it follows already is the new best. A first run has none to show, and the back cover says its own. */
+function paintBonusScore() {
+  const el = $("bonusScore"), best = bonusEndless && !bonusEnded ? endlessRecord(bonusGame).best : 0;
+  if (!best) { el.textContent = bonusScoreText(); return; }
+  const past = bonusScore > best, arriving = past && !el.querySelector(".best-old");
+  el.innerHTML = `<span class="bg-count${past ? " is-best" : ""}">${bonusScoreText()}</span>` +
+    `<span class="bg-best${arriving ? " is-arriving" : ""}"> · best ${past ? `<s class="best-old">${best}</s>` : best}</span>`;
+}
 function bonusScoreText() {
   if (bonusTimed(bonusGame)) return `${fmtTimeFine(bonusScore)} so far`;
   /* "correct" is the wrong noun for a score that can fall, and "-3 correct" is the sentence it
@@ -11123,12 +11135,15 @@ function startBonusGame(g, lensId = null, opts = {}) {
   // The play screen says WHICH SIDE is being played, for the same reason it says which lens a
   // Ruthless run is on: the two are the same pages under different stakes, and a header that
   // cannot tell them apart is a run you can forget the rules of halfway down.
-  const title = lens ? `Ruthless Game · ${lens.label}` : bonusEndless ? `${g.name} · endless` : g.name;
+  const title = lens ? `Ruthless Game · ${lens.label}` : g.name;
+  // A span of its own, because a phone has no room for it beside the way out, and the line over the page
+  // there already says "endless pages".
+  const side = !lens && bonusEndless ? `<span class="bonus-title-side"> · endless</span>` : "";
   screens.bonusplay.dataset.bonusGame = lens ? "ruthless" : g.id;
   // Ruthless Game has no zine to bring in, so its own metronome stands there.
   $("bonusPlayTitle").innerHTML = `<button type="button" class="bonus-cover-play${lens ? " bonus-cover-play--mm" : ""}" aria-label="Make the ${lens ? "metronome" : `${escapeHtml(g.name)} cover`} dance" title="a little encore">` +
     `<span class="bonus-cover-stack" aria-hidden="true">${lens ? metronomeStill() : bonusCover(g, "bonus-cover-sm")}</span>` +
-    `<span class="bonus-cover-stars" aria-hidden="true">${BONUS_COVER_TWINKLES}</span></button><span class="bonus-title-label">${escapeHtml(title)}</span>`;
+    `<span class="bonus-cover-stars" aria-hidden="true">${BONUS_COVER_TWINKLES}</span></button><span class="bonus-title-label">${escapeHtml(title)}</span>${side}`;
   /* Track by Track is not a run of pages, so it never enters the page loop. This is the same
      hand-over the Ruthless Game makes at the other end of a run, and for the same reason: the
      screen, the clock and the chrome are the shelf's, the pages are not, and nothing in
@@ -11405,8 +11420,9 @@ function nextBonusRound(options = {}) {
     // An endless page is not out of anything, so it is numbered rather than counted down.
     $("bonusProgress").textContent = bonusEndless
       ? `page ${bonusRound}` : `page ${bonusRound} / ${BONUS_ROUNDS}`;
-    $("bonusScore").textContent = bonusScoreText();
+    paintBonusScore();
     $("bonusTimer").style.display = "";
+    $("bonusHud").style.display = "";
     renderBonusPageRegister();
     applyEra(bonusPageEra());
     renderBonusRound();
@@ -11508,6 +11524,9 @@ function renderBonusPageRegister() {
   const shelfRun = bonusGame && !isRuthlessRun() && !isTrackRun() && !bonusEndless && !bonusEnded;
   renderNotebookPageRegister(el, bonusRound, shelfRun ? BONUS_ROUNDS : 0,
                              shelfRun ? bonusGame.tint : "");
+  // A page that got away is slashed in the red pen, and only that: a cleared one keeps its pencil stroke, as
+  // three covers are red and a colour for each verdict would look the same there.
+  if (shelfRun) for (const t of bonusLog) if (!t.ok) el.children[t.n - 1]?.classList.add(t.passed ? "is-passed" : "is-missed");
 }
 
 /* The writing line, borrowed wholesale from the round screen: same `.input-area` (which is
@@ -12471,7 +12490,7 @@ function beginSlipFix(i) {
   fitRows();
   const ask = body.querySelector(".bg-ask");
   if (ask) ask.textContent = "found it. now write the real word";
-  $("bonusScore").textContent = bonusScoreText();
+  paintBonusScore();
   body.insertAdjacentHTML("beforeend", bonusWritingLine({
     placeholder: "the real word…", aria: "Type the word the impostor replaced", hint: "one word, then Enter" }));
   const input = $("bonusInput");
@@ -12695,7 +12714,7 @@ function judgeChain(i) {
   if (i >= 0) $("bonusSr").textContent =
     (right ? "Right." : `Not that one. The next line was ${censor(pick.cards.find((c) => c.right).text)}.`) +
     (chainStep < CHAIN_PICKS && (right || !bonusEndless) ? ` Pick ${chainStep + 1} of ${CHAIN_PICKS}.` : "");
-  $("bonusScore").textContent = bonusScoreText();
+  paintBonusScore();
 
   const on = () => {
     chainBeatId = null;
@@ -13986,7 +14005,11 @@ function settleBonusRound(correct, detail, isTimeout = false) {
         : isRuthlessRun() ? fmtTimeFine(gained)
         : bonusPuzzle.song.album,
   });
+  // A note that is an album goes by its short name, or the row cuts it to "THE TORTU…".
+  const logged = bonusLog[bonusLog.length - 1];
+  logged.note = shortAlbum(logged.note);
   foldBonusPageCharms(correct, isTimeout);
+  renderBonusPageRegister();   // the slash lands with the verdict, not a page late
   if (bonusGame && SONG_ERA_AT_REVEAL.has(bonusGame.id)) paintSongEra("reveal");
   // Reveal the answer on a timeout too, whichever game we're in.
   if (isSlipGame(bonusGame)) {
@@ -14156,7 +14179,7 @@ function settleBonusRound(correct, detail, isTimeout = false) {
       : `<div class="banner bad">${half ? verdictHalf("inl") : verdictMark("bad", "inl")}${escapeHtml(bonusBannerText(false, isTimeout))}</div>`) + names,
     (detail && !names ? `<p class="bg-detail">${detail}</p>` : "") + bonusAnswerCard(),
     advanceUI);
-  $("bonusScore").textContent = bonusScoreText();
+  paintBonusScore();
   seatVerdict(fb);
   $(auto ? "bonusSkipBtn" : "bonusNextBtn").addEventListener("click", advanceFromBonusFeedback);
   if (auto) runBonusCountdown();
@@ -14227,19 +14250,19 @@ const BG_TICK = `<svg viewBox="0 0 16 16" class="bg-mark-svg" aria-hidden="true"
    the pair is not one arrow flipped. */
 const BG_ARROW_L = `<svg viewBox="0 0 16 16" class="bg-arrow-svg" aria-hidden="true"><path d="M10.2 3.2 L5.1 8.1 L10.0 12.8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 const BG_ARROW_R = `<svg viewBox="0 0 16 16" class="bg-arrow-svg" aria-hidden="true"><path d="M6.0 3.1 L11.0 7.9 L5.9 12.9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const BG_CROSS = `<svg viewBox="0 0 16 16" class="bg-mark-svg" aria-hidden="true"><path d="M4 4 L12 12 M12 4 L4 12" fill="none" stroke="#b23a3f" stroke-width="2" stroke-linecap="round"/></svg>`;
+const BG_CROSS = `<svg viewBox="0 0 16 16" class="bg-mark-svg" aria-hidden="true"><path class="bg-mark-red" d="M4 4 L12 12 M12 4 L4 12" fill="none" stroke="#b23a3f" stroke-width="2" stroke-linecap="round"/></svg>`;
 /* A THIRD MARK, AND ONLY NASHVILLE CAN EARN IT: a page that was passed was not missed, and a
    red cross beside it takes back the only thing the third door was built to say. It is a
    pencilled dash rather than a tick or a cross because it is neither — nobody called the page,
    so nothing about it was right or wrong. Drawn like the other two, since everything inside
    that card is ink. */
-const BG_DASH = `<svg viewBox="0 0 16 16" class="bg-mark-svg" aria-hidden="true"><path d="M4 8.2 L12 7.8" fill="none" stroke="rgba(60,40,18,0.5)" stroke-width="2" stroke-linecap="round"/></svg>`;
+const BG_DASH = `<svg viewBox="0 0 16 16" class="bg-mark-svg" aria-hidden="true"><path class="bg-mark-pencil" d="M4 8.2 L12 7.8" fill="none" stroke="rgba(60,40,18,0.5)" stroke-width="2" stroke-linecap="round"/></svg>`;
 /* A FOURTH, AND ONLY CORRECT THE SLIP CAN EARN IT: the impostor found and the fix wrong. A
    smaller gold tick for the find with a small red cross at its foot for the fix, the page's two
    halves marked one each, so a page that got half way never wears the same cross as one that
    never started. A tick struck through was tried first and at 14px it reads as a cross. The
    PNG draws the same strokes (HALF in backcard.js). */
-const BG_HALF = `<svg viewBox="0 0 16 16" class="bg-mark-svg" aria-hidden="true"><path d="M2 8.6 L5 11.6 L10.6 5" fill="none" stroke="#c7951f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M11.6 9.6 L15 13 M15 9.6 L11.6 13" fill="none" stroke="#b23a3f" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+const BG_HALF = `<svg viewBox="0 0 16 16" class="bg-mark-svg" aria-hidden="true"><path d="M2 8.6 L5 11.6 L10.6 5" fill="none" stroke="#c7951f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path class="bg-mark-red" d="M11.6 9.6 L15 13 M15 9.6 L11.6 13" fill="none" stroke="#b23a3f" stroke-width="1.6" stroke-linecap="round"/></svg>`;
 
 /* The mark on the back cover's copy button: a second sheet slipped out from behind the first,
    ruled with the two lines every card on this desk is written on, and the gold tick the run
@@ -14273,7 +14296,7 @@ function endlessRemark(pages) {
   if (pages < 10) return "past the warm-up";
   if (pages < 20) return "deep into the stack";
   if (pages < 30) return "a long way past a full run";
-  return "no sign of stopping";
+  return "it took some stopping";
 }
 
 /* A score that can fall (bonusNet) is worth less than the pages behind it, so its card says how the
@@ -14301,11 +14324,10 @@ function bonusRemark(score, max, clean, missed) {
   // How much of the book was got. On a net score that is the pages called right: seven right and three
   // wrong comes to one point, and a card with seven ticks on it is not "mostly margins".
   const r = max ? (net ? netPages().right : score) / max : 0;
-  // "One smudge" is a count, so it is read off the listing and not the score: on a points game
-  // two half-paid pages can still come to ninety per cent, and the card would then print a
-  // single smudge over two crosses.
-  if (r >= 0.9 && missed === 1) return "one smudge, no more";
-  if (r >= 0.7) return "a clean copy";
+  // A smudge is a cross in the listing, so these three count the crosses and not the score: on a
+  // points game two half-paid pages can still come to ninety per cent. No crosses and still no
+  // sweep is Nashville's passes, and that copy is clean.
+  if (r >= 0.7) return !missed ? "a clean copy" : missed === 1 ? "one smudge, no more" : "a few smudges";
   if (r >= 0.5) return "half the book";
   if (r >= 0.3) return "a rough cut and paste";
   if (score > 0) return "mostly margins";
@@ -14642,6 +14664,8 @@ function endBonusRun() {
   // The endless board as it stood BEFORE this run, which is what the card's chase line is
   // measured against — recordBonusRun has overwritten it by the line after.
   const prevEndless = endlessRecord(bonusGame);
+  // And the ten-page side's, for the same line there, read as the card quotes it (see bonusBest).
+  const prevTen = bonusBest(bonusGame);
   /* Two boards, and a run only ever writes to one of them. An endless run banks a depth under
      its own key and touches none of the ten-page numbers: no sweep, no `swept`, no best out of
      a maximum. It is also why the finite call keeps every argument it had — there is no endless
@@ -14653,14 +14677,16 @@ function endBonusRun() {
   // foldBonusRunCharms), and after the lens fork above, so Ruthless earns none of them.
   foldBonusRunCharms(perfect, bonusLog.filter((t) => t.ok).length);
   $("bonusTimer").style.display = "none";
+  // Ten pages: the card says all of this line, and says it better. An endless run keeps it, for "run over".
+  if (!endless) $("bonusHud").style.display = "none";
   // The run is over, so there is nothing left to quit. The nav slot hands its place to the way
   // home instead, which the back cover's own two actions (the shelf, replay) don't cover.
   disarmBonusQuit();
   $("bonusQuitBtn").hidden = true;
   $("bonusHomeBtn").hidden = false;
-  // An endless run is not completed, it is survived until it isn't.
-  $("bonusProgress").textContent = endless ? "run over" : "run complete";
-  $("bonusScore").textContent = bonusScoreText();
+  bonusLaidAt = performance.now();
+  $("bonusProgress").textContent = "run over";
+  paintBonusScore();
   $("bonusFeedback").innerHTML = "";
   $("bonusFeedback").className = "bg-feedback";
 
@@ -14706,7 +14732,10 @@ function endBonusRun() {
     : bonusNet(bonusGame) ? netTally()
     : bonusGame.id === "running-order"
     ? `${BONUS_ROUNDS} pages in ${fmtTimeFine(runSecs)}`
-    : "";
+    // Every other ten-page run gets the endless card's chase, silent on a first run and a new best for the same reasons.
+    : timed || !prevTen || bonusScore > prevTen ? ""
+    : bonusScore === prevTen ? "level with your best"
+    : `${prevTen - bonusScore} short of your best`;
   const stampText = perfect ? "clean sweep" : (rec.isBest && rec.plays > 1 ? "new best" : "");
   // The fastest sweep joins the small print only once there IS one. An empty slot on a game
   // you have never swept advertises a ceiling you haven't reached, which is the opposite of
@@ -14742,10 +14771,10 @@ function endBonusRun() {
     endless,
     remark: endless ? endlessRemark(bonusScore) : bonusRemark(bonusScore, max, perfect, bonusLog.filter((t) => !t.ok && !t.passed).length),
     aside, stamp: stampText, foot, label: listLabel,
-    // A depth stands alone: there is no total for a run with no last page to be out of, which
-    // is the timed card's reason for the same omission.
+    // A time stands alone, since it is not out of anything. A depth is not either, but a lone 8 beside
+    // a game usually marked out of ten could be anything, so it says what it counts.
     score: timed ? fmtTimeFine(bonusScore) : String(bonusScore),
-    scoreSub: (timed || endless || bonusNet(bonusGame)) ? "" : "/" + max,
+    scoreSub: (timed || bonusNet(bonusGame) && !endless) ? "" : endless ? " in a row" : "/" + max,
     tracks: shown,
   };
 
@@ -14785,7 +14814,7 @@ function endBonusRun() {
           `</div>` +
           // A time stands alone: there is no total for a run of seconds to be out of, and the
           // number is the whole of what the run was.
-          `<div class="bg-back-score">${escapeHtml(bonusBackRun.score)}` +
+          `<div class="bg-back-score${endless ? " is-row" : ""}">${escapeHtml(bonusBackRun.score)}` +
             (bonusBackRun.scoreSub ? `<span>${escapeHtml(bonusBackRun.scoreSub)}</span>` : "") + `</div>` +
           (stampText ? `<i class="bg-stamp">${escapeHtml(stampText)}</i>` : "") +
         `</div>` +
@@ -14807,7 +14836,7 @@ function endBonusRun() {
         // The run's only souvenir, taken off the page the way the bracelet is: click to copy
         // the back cover, shift-click to save it. It rides at the end of the card's own
         // small print rather than under it, because what it copies is the card it sits in.
-        `<div class="bg-back-foot"><span>${escapeHtml(foot)}</span>` +
+        `<div class="bg-back-foot"><span>${sweepFoot ? escapeHtml(foot).replace(" · ", `<span class="bg-foot-turn"> · </span>`) : escapeHtml(foot)}</span>` +
           `<button type="button" id="saveBackBtn" class="bg-back-copy"` +
           ` data-tip="Copy the back cover to the clipboard (shift-click to download)">${KEEPSAKE_COPY_MARK}` +
           `<span class="sr-only">Copy the back cover</span></button>` +
@@ -14840,6 +14869,7 @@ function endBonusRun() {
   // means must not depend on nothing else having touched a live flag in between.
   wireBonusCharmRow($("bonusPlayBody"));
   holdBonusFocus();
+  forgetPageUp();   // a run stopped with its writing line still open has the page up for the keyboard
   if (touchFirst()) window.scrollTo({ top: 0, behavior: "instant" });   // the last verdict may have been read lower down
   $("bonusAgainBtn").addEventListener("click", () => startBonusGame(bonusGame, null, { endless }));
   // The other side of the same game, which is the only button here that changes what a run is.
@@ -15156,22 +15186,32 @@ function bonusRunDecided() {
   return !!bonusGame && !bonusEnded && bonusLocked && bonusGame.id !== "track-by-track" &&
     (bonusEndless ? bonusDead : bonusRound >= BONUS_ROUNDS && bonusLog.length >= BONUS_ROUNDS);
 }
+// An endless run has no last page to reach, so one with a page behind it is stopped and not given up:
+// missing the next page would have filed the same number. Infinite's DNF is Infinite's alone.
+function bonusCanStop() {
+  return bonusEndless && !!bonusGame && !bonusEnded && bonusScore > 0;
+}
 // Quit does what it does on the round screen (see quitGame): a decided run goes where its own
-// countdown was going.
+// countdown was going, and an endless one worth keeping goes there early.
 function quitBonusGame() {
   if (trackUnderWay()) { giveUpTrackRun(); return; }
-  if (!bonusRunDecided()) { leaveBonusGame(); return; }
-  disarmBonusQuit();
-  stopBonusCountdown();
-  nextBonusRound();
+  if (bonusRunDecided()) {
+    disarmBonusQuit();
+    stopBonusCountdown();
+    nextBonusRound();
+    return;
+  }
+  if (bonusCanStop()) endBonusRun(); else leaveBonusGame();
 }
 function armBonusQuit() {
   const btn = $("bonusQuitBtn");
   if (!btn) return;
-  if (settings.confirmLeave === false) { quitBonusGame(); return; }
-  if (btn.classList.contains("armed")) { quitBonusGame(); return; }
+  // Nothing is given up by leaving a decided run, so it is not asked about.
+  if (settings.confirmLeave === false || bonusRunDecided() || btn.classList.contains("armed")) { quitBonusGame(); return; }
   btn.classList.add("armed");
-  btn.querySelector(".ctl-lab").textContent = "give up? tap again";
+  // A phone prints the first two words, so the heading beside it never has to make room.
+  btn.querySelector(".ctl-lab").innerHTML =
+    `${bonusCanStop() ? "stop here?" : "give up?"}<span class="quit-again"> tap again</span>`;
   bonusQuitTimer = setTimeout(disarmBonusQuit, 3000);
 }
 
@@ -16757,6 +16797,7 @@ function beginTrackSheet() {
     $("bonusFeedback").innerHTML = "";
     $("bonusFeedback").className = "bg-feedback";
     $("bonusTimer").style.display = "";
+    $("bonusHud").style.display = "";
     renderBonusPageRegister();
     renderTrackSheet();
     // The clock is NOT started here. It starts on the first keystroke (see trackTyped), so
@@ -37949,7 +37990,8 @@ function armQuit() {
   // Not while the sheet is turning. A stake panel holds the clock back too, but that page is lying
   // still and waiting, and the quit link on it has to work.
   if (!btn || (roundClockPending && !$("wagerStake"))) return;
-  if (settings.confirmLeave === false) { quitGame(); return; }
+  // A run already decided is not given up by leaving it, so it is not asked about.
+  if (settings.confirmLeave === false || runDecided()) { quitGame(); return; }
   if (btn.classList.contains("armed")) {
     clearTimeout(quitTimer);
     btn.classList.remove("armed");
@@ -40771,16 +40813,17 @@ function showRunPauseSheet() {
   overlay.querySelector("#runPauseQuitBtn").addEventListener("click", armRunPauseQuit);
   document.activeElement?.blur();
 }
-// The same two-tap guard as the run's own quit link, with the same opt-out. Once confirmed the
+// The same two-tap guard as the run's own quit link, asked and not asked at the same times. Once confirmed the
 // card is taken down without the clock restarting under it, and the run is left exactly as the
 // real link would leave it.
 let runPauseQuitTimer = null;
 function armRunPauseQuit() {
   const btn = $("runPauseQuitBtn");
   if (!btn) return;
-  if (settings.confirmLeave !== false && !btn.classList.contains("armed")) {
+  const decided = liveRunScreen() === screens.game ? runDecided() : bonusRunDecided();
+  if (settings.confirmLeave !== false && !decided && !btn.classList.contains("armed")) {
     btn.classList.add("armed");
-    btn.textContent = "give up? tap again";
+    btn.textContent = bonusCanStop() ? "stop here? tap again" : "give up? tap again";
     clearTimeout(runPauseQuitTimer);
     runPauseQuitTimer = setTimeout(() => {
       btn.classList.remove("armed");
@@ -45950,7 +45993,7 @@ function buildDevApi() {
                 : bonusGame.id === "nashville" ? (p.hers ? "hers" : p.artist)
                 : bonusGame.id === "running-order" ? trackNote(p, ok, 2.1 + (n % 6) + (n % 9) / 10)
                 : bonusGame.id === "the-capitals" ? capsNote(p, ok)
-                : p.song.album,
+                : shortAlbum(p.song.album),
           });
           if (bonusGame.points) bonusScore += pts;
         }
@@ -46002,7 +46045,7 @@ function buildDevApi() {
             : bonusGame.id === "who-held-the-pen"
                 ? (puz.by === "solo" ? "alone" : puz.by === "one" ? "2 names" : "3+ names")
             : bonusGame.id === "word-cloud" ? cloudLead(puz.words)
-            : puz.song.album;
+            : shortAlbum(puz.song.album);
           bonusLog.push({ n, ok, title: puz.song.title, album: puz.song.album, note, plain: bonusGame.id === "word-cloud" });
           if (ok) bonusScore++;
         }
@@ -48239,7 +48282,11 @@ async function init() {
   $("viewBonusBtn").addEventListener("click", () => openBonus("results"));
   $("bonusBackBtn").addEventListener("click", () => backToPlace(bonusBackTarget, doorScrollY.bonus));
   $("bonusQuitBtn").addEventListener("click", armBonusQuit);
-  $("bonusHomeBtn").addEventListener("click", () => leaveBonusGame("start"));
+  $("bonusHomeBtn").addEventListener("click", (e) => {
+    // It lands where quit was, and quit is a link the hand knows to tap twice: the second one is not for this.
+    if (e.detail > 0 && e.timeStamp - bonusLaidAt < 500) return;
+    leaveBonusGame("start");
+  });
   $("albumFocusBtn").addEventListener("click", () => openAlbumFocus("start"));
   $("albumFocusBackBtn").addEventListener("click", () => backToScreen(albumFocusBackTarget));
   $("albumDetailBackBtn").addEventListener("click", closeAlbumDetail);

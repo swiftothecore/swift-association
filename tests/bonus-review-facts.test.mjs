@@ -247,7 +247,7 @@ test('the copied picture keeps the small s, and gives a missed note the room its
   assert.match(row({ note: '“For you”' }), />“FOR YOU”</);
   row({ title: 'We Are Never Ever Getting Back Together', note: '“When I stopped caring”' });
   assert.ok(widths[2] > 140, 'a short title leaves the message most of the row');
-  assert.equal(widths[3], 60, 'and a long one leaves it ten letters');
+  assert.equal(widths[3], 67, 'and a long one leaves it ten letters');
   // The card's own column does the same.
   assert.match(css, /\.bg-track-note\.is-time \{[^}]*text-transform: none/);
 });

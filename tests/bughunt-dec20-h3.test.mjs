@@ -208,7 +208,7 @@ test("naming the other Bad Blood puts that version's own line and section on the
 
 test("quitting a Ruthless run with its last verdict up files the run", () => {
   const went = [];
-  const run = (over) => lift(APP, ["armBonusQuit", "quitBonusGame", "bonusRunDecided"], {
+  const run = (over) => lift(APP, ["armBonusQuit", "quitBonusGame", "bonusRunDecided", "bonusCanStop"], {
     $: () => ({ classList: { contains: () => true } }), settings: {}, BONUS_ROUNDS: 10, bonusTimed: (g) => !!g.timed,
     bonusGame: { id: "ruthless-game", timed: true }, bonusEnded: false, bonusLocked: true, bonusEndless: false, bonusDead: false,
     bonusRound: 10, bonusLog: Array(10).fill({}), leaveBonusGame: () => went.push("left"), nextBonusRound: () => went.push("results"), trackUnderWay: () => false, ...over,

@@ -207,7 +207,7 @@ test("the back cover prints the rarest word on every page missed, and Then What'
   const note = (env, ok, isTimeout = false) => {
     const bonusLog = [];
     lift(APP, "settleBonusRound", { bonusLog, bonusRound: 1, BONUS_ROUNDS: 10, bonusScore: 0, ruthlessShown: 0, bonusEndless: false, slipFixing: false,
-      nashvillePassed: false, isSlipGame: () => false, isFixRun: () => false, isRuthlessRun: () => false, bonusDealMax: () => false, SONG_ERA_AT_REVEAL: new Set(),
+      nashvillePassed: false, isSlipGame: () => false, isFixRun: () => false, isRuthlessRun: () => false, shortAlbum: (a) => a, SONG_ERA_AT_REVEAL: new Set(),
       settings: { autoAdvance: false }, $: () => ({ querySelectorAll: () => [], remove() {}, addEventListener() {}, innerHTML: "", value: "" }), CHAIN_PAGE: 4, ...env }).settleBonusRound(ok, "", isTimeout);
     return bonusLog[0].note;
   };

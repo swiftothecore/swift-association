@@ -19,7 +19,7 @@ function quitBonus(over) {
     trackUnderWay: () => false, giveUpTrackRun: () => went.push("given up"),
     leaveBonusGame: () => went.push("left"), nextBonusRound: () => went.push("back cover"), ...over,
   };
-  lift(APP, ["armBonusQuit", "quitBonusGame", "bonusRunDecided"].filter(has), env).armBonusQuit();
+  lift(APP, ["armBonusQuit", "quitBonusGame", "bonusRunDecided", "bonusCanStop"].filter(has), env).armBonusQuit();
   return went;
 }
 test("quitting a shelf run with its last verdict up files the run instead of dropping it", () => {
