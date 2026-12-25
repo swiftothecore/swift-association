@@ -6853,7 +6853,6 @@
   [data-song-era="page"] .song-input:focus { border-bottom-color: var(--era-pen); }
   [data-song-era="page"] .bg-timer-fill:not(.low) { background: var(--calm-bar, var(--era-pen)); }
   @media (hover: hover) { [data-song-era="page"] .bg-chain-card:hover:not(:disabled) { background: color-mix(in srgb, var(--song-era) 16%, transparent); } }
-  [data-song-era="reveal"] .bg-feedback .lyric-card .lyric-line mark { --hl: var(--era-hl); }
 
   /* Then What — a verse growing down the page, and three lines under it of which one comes
      next. The sheet reads as writing on paper; the cards read as loose lines waiting to be
@@ -7779,10 +7778,9 @@
   .bg-caps-said:empty { display: none; margin: 0; }
 
   /* Verdict, shared by all three games. The parts inside it are the ROUND SCREEN's own — the
-     handwritten .banner, the .lyric-card carrying the real lyric, the .countdown to the next
-     page — so what belongs here is only the block that holds them: centred, and narrower than
-     the notebook page, because a bonus page is a smaller thing than a real one. The card
-     itself goes back to reading left-to-right, since a lyric is not a caption. */
+     handwritten .banner, the .countdown to the next page — so what belongs here is only the
+     block that holds them: centred, and narrower than the notebook page, because a bonus page
+     is a smaller thing than a real one. */
   .bg-feedback { display: none; margin: 22px auto 0; max-width: 44ch; text-align: center; }
   .bg-feedback.show { display: block; animation: bgFade 0.24s ease; }
   @keyframes bgFade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
@@ -7792,8 +7790,6 @@
     overflow-wrap: anywhere;   /* it quotes back whatever was typed */
   }
   .bg-name { display: inline-block; }   /* one name in a credit: it goes to the next line whole */
-  .bg-detail:has(.bg-name) { text-wrap: balance; }   /* and the last of them is not left there alone */
-  .bg-feedback .lyric-card { text-align: left; }
   .bg-context .lyric-reveal-actions { justify-content: center; }
   .bg-feedback .countdown { margin-top: 14px; }
 
@@ -13086,7 +13082,7 @@
   .hint[data-form="long"] .hint-bit { display: block; text-wrap: balance; }
   /* A cap is an inline-block, so a line can break between it and the verb that introduces it,
      stranding "press" at the end of one line and the key at the start of the next. */
-  :is(.hint, .bg-hint) .nowrap { white-space: nowrap; }
+  :is(.hint, .bg-hint, .bg-ask) .nowrap { white-space: nowrap; }
   /* A pressed key: a stamped cap on the page, sitting on its own shadow. Deliberately a touch
      darker than the caption around it — it names a real key, so it should read as an object. */
   .keycap {
@@ -23236,7 +23232,6 @@ body[data-contrast="high"] .run-pause-sheet::before { outline: 2px solid var(--i
      would push the way on down a row here, and off the screen. */
   .bg-feedback.show > :not(.banner, .feedback-advance, .sr-only) { flex: 0 0 100%; order: 1; }
   .bg-feedback.show > .sr-only + .bg-detail { margin-top: 6px; }
-  .bg-feedback.show > .lyric-card { flex-basis: min(100%, 44ch); }
   /* So Many Signs' two cards lie side by side, their pictures as small as an upright phone's. */
   .bg-signs { flex-direction: row; justify-content: center; }
   .bg-sign-card { padding: 10px 12px; }

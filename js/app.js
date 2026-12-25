@@ -11483,6 +11483,7 @@ function sayBonusPage() {
 function bonusQuestionSaid() {
   const page = $("bonusPlayBody").cloneNode(true);
   page.querySelectorAll(".bg-tape-word").forEach((w) => { w.textContent = "blank"; });
+  page.querySelector(".bg-slip-head .bg-sheet")?.remove();   // laid unseen from the deal, and held back until the reveal
   const said = [...page.querySelectorAll(".bg-sheet-title, .bg-lyric, .bg-line, .bg-rline, .bg-chain .bg-chain-text, .bg-sign-row")]
     .map((el) => (el.getAttribute("role") === "img" ? el.getAttribute("aria-label") : el.textContent).replace(/\s+/g, " ").trim());
   // A cloud's ten biggest words: all twenty-five would take the whole clock to read.
@@ -11490,12 +11491,16 @@ function bonusQuestionSaid() {
   if (bonusPuzzle.hand) said.push(bonusPuzzle.hand.map((c) => censor(c.word.toLowerCase())).join(", "));
   return said.filter(Boolean).join(". ");
 }
-// What a page was hiding, for the games that only write it in the page above the verdict.
-function bonusAnswerSaid() {
+// What a page was hiding, for the games that only write it in the page above the verdict. A page that was got is
+// told nothing it did not just answer with, except on the slip games, where neither the word she sings nor
+// the song was up until now, and on a Nashville song called "not hers", which leaves whose.
+function bonusAnswerSaid(correct) {
   const p = bonusPuzzle, song = p.song && censor(p.song.title);
+  const sung = isSlipGame(bonusGame) ? asSentence(`She sings ${censor(p.realWord)}, in ${song}`) : "";
+  if (correct && p.hers !== false) return sung;
   switch (bonusGame.id) {
     case "sing-it-back": return `The word was ${censor(p.answer)}.`;
-    case "spot-the-slip": case "correct-the-slip": return `The slip was ${censor(p.fakeWord)}. She sings ${censor(p.realWord)}, in ${song}.`;
+    case "spot-the-slip": case "correct-the-slip": return `The slip was ${censor(p.fakeWord)}. ${sung}`;
     case "only-here": {
       const best = p.hand[p.optimal[0]];
       return `The rarest was ${censor(best.word.toLowerCase())}, ${best.count === 1 ? "in no other song" : `in ${best.count} songs`}.`;
@@ -12560,7 +12565,7 @@ function beginSlipFix(i) {
   strikeSlip(i);
   fitRows();
   const ask = body.querySelector(".bg-ask");
-  if (ask) ask.textContent = "found it. now write the real word";
+  if (ask) ask.innerHTML = `found it. <span class="nowrap">now write the real word</span>`;
   paintBonusScore();
   body.insertAdjacentHTML("beforeend", bonusWritingLine({
     placeholder: "the real word…", aria: "Type the word the impostor replaced", hint: oneWordHint }));
@@ -12596,7 +12601,7 @@ function judgeFix(atBell = false) {
   if (twin) Object.assign(bonusPuzzle, { realWord: twin.word, realLine: twin.line });
   const fixed = fits(bonusPuzzle.realWord);
   if (atBell && !fixed) return;
-  settleBonusRound(fixed, fixed ? "" : `you wrote “<b>${escapeHtml(raw)}</b>”`);
+  settleBonusRound(fixed, fixed ? "" : `you wrote “<b>${escapeHtml(censor(raw))}</b>”`);
 }
 
 /* ---------- Then What: the chain ----------
@@ -13752,44 +13757,13 @@ function slipContext(p) {
     lyricRevealActions(entry) + `</div>`;
 }
 
-/* The proof of the page, using the round screen's lyric-card furniture. Name That Song already has the
-   real line on the page, written up as a lyric sheet at the reveal, so its answer card is only the
-   "full lyrics" link. Reprinting the line there would make the same lyric compete with itself. The slip
-   games put their own line right in the same way, and keep only its context (slipContext).
-   Redacted gets no card either, and for Sing It Back's reason: its reveal peels the whole verse
-   and writes the song's name and album at the top of it, so a card underneath would quote one
-   of the lines already sitting in full an inch above itself — which is exactly what it did
-   before revealRedacted took over the attribution.
-   Sing It Back is therefore the other exception and gets no card, and no context peek either:
-   settleBonusRound writes the missing word back into the gap, under a heading that already
-   names the song and album, and the page is about that one line. */
+/* What stands under a verdict, which is never a card. Every page finishes as a lyric sheet of its own: the
+   title is written over it, the missing word goes into its gap, the impostor is put right, and a card quoting
+   the line would print it a second time an inch lower. Two games leave a way into the song. Name That Song has
+   already set the lines either side of its own round it (see settleBonusRound), so it keeps only "full
+   lyrics", which opens at that line. The slip games keep "in context" too (slipContext). */
 function bonusAnswerCard() {
   const p = bonusPuzzle;
-  // Then What has no card for Sing It Back's reason: the page finishes as a verse written out
-  // under a heading that already names the song and album, so a card could only reprint a
-  // quarter of what is sitting an inch above it.
-  // Ruthless Game has none either, and most obviously of all: its reveal writes the song's name
-  // over a page that is already the song, printed out further than any card could quote it.
-  /* Running Order has none for Sing It Back's reason, turned around: its reveal writes the
-     title into the empty slot, so the page finishes as a completed tracklist row that names the
-     song an inch above where the card would reprint it. There is no lyric on the page to quote
-     either, since this is the one game that never showed the player a word of the song. */
-  /* Aaron or Jack has none, for Running Order's reason exactly: its reveal finishes the sheet
-     it was already standing on — the title stays in the heading and the album and the real
-     credit line drop into the meta under the rule — so a card beneath would reprint a title
-     sitting an inch above it. There is no lyric on the page to quote either; this game never
-     showed the player a word of the song. */
-  /* Word Cloud has none: its reveal writes the song's name over the cloud, and it has no line to
-     quote, since taking the lines apart is the game. */
-  if (bonusGame.id === "redacted" || bonusGame.id === "word-cloud" || bonusGame.id === "only-here" ||
-      bonusGame.id === "then-what" || bonusGame.id === "running-order" ||
-      bonusGame.id === "aaron-or-jack" || bonusGame.id === "who-held-the-pen" ||
-      bonusGame.id === "the-capitals" || bonusGame.id === "nashville" || bonusGame.id === "so-many-signs" ||
-      bonusGame.id === "sing-it-back" || isRuthlessRun()) return "";
-  /* Name That Song keeps only "full lyrics": the reveal has already written the title, record
-     and section over the line and set the lines either side of it round it (see
-     settleBonusRound), so a card here could only repeat the page. The link opens the song at
-     the line, which the sheet marks with the same red quote rule the page wears. */
   if (bonusGame.id === "name-that-song") {
     const color = albumColor(p.song.album) || "var(--ink-soft)";
     const at = nameSongNeighbours(p.song, p.line);
@@ -13799,13 +13773,12 @@ function bonusAnswerCard() {
         ` aria-label="Open full lyrics for ${escapeHtml(censor(p.song.title))} at this line">` +
         `<span class="cta-run">full lyrics${CTA_ARROW}</span></button></div></div>`;
   }
-  if (isSlipGame(bonusGame)) return slipContext(p);
-  return lyricCard(p.song, null, false, p.line, true);
+  return isSlipGame(bonusGame) ? slipContext(p) : "";
 }
 
 // The one place a bonus round ends: locks input, scores it, shows the verdict, moves on.
 // `detail` is trusted HTML (callers build it from escaped pieces) and may be empty when the
-// answer card below says everything worth saying.
+// page above says everything worth saying.
 // What this page pays. One for a page cleared, unless the game scores on a scale — Redacted's
 // page is worth whatever is left of its six, floored so a correct answer always beats a wrong
 // one however much of the verse it took.
@@ -13908,7 +13881,7 @@ function bonusBannerText(correct, isTimeout) {
          : nashvillePassed ? "left it alone"
          : isTimeout ? "the page ran out" : "not this one";
   // A fix page lost on the word was still found, and the banner says so rather than "not this
-  // one" over the impostor the player circled.
+  // one" over the impostor the player found.
   if (isFixRun() && slipFixing)
     return correct ? "found it and fixed it" : isTimeout ? "found it, ran out of ink" : "found it, not that word";
   if (bonusGame && bonusGame.id === "so-many-signs")
@@ -13958,17 +13931,14 @@ function countdownAdvance(lead, cdId, skipId) {
 }
 
 /* The verdict's heading and the way on, together on a phone's screen (see seatOnPhone). On its side a phone has
-   half the height, and the least scroll that showed those two left the answer off it: above where the page
-   writes the title in its heading, below where a card carries it. There it is seated with them, when all of
-   it fits. */
+   half the height, and the least scroll that showed those two left the answer off it, above them in the
+   page's heading. There it is seated with them, when all of it fits. */
 const PHONE_ON_ITS_SIDE = "(min-width: 561px) and (max-height: 560px) and (pointer: coarse)";
 function verdictSpan(fb) {
   const way = fb.querySelector(".feedback-advance");
   if (fb.id === "bonusFeedback" && matchMedia(PHONE_ON_ITS_SIDE).matches) {
     const top = $("bonusPlayBody").querySelector(".bg-sheet-title") || fb;
-    // A credit stands over the way on, everything else under it.
-    const foot = [fb.querySelector(".lyric-card .song-title") || fb.querySelector(".bg-detail"), way].filter(Boolean)
-      .reduce((a, b) => (b.getBoundingClientRect().bottom > a.getBoundingClientRect().bottom ? b : a));
+    const foot = fb.querySelector(".bg-detail") || way;   // on its side, any line with the verdict goes under the way on
     if (foot.getBoundingClientRect().bottom - top.getBoundingClientRect().top + 24 <= window.innerHeight) return [top, foot];
   }
   return [fb, way];
@@ -14025,7 +13995,7 @@ function settleBonusRound(correct, detail, isTimeout = false) {
   hideBonusDropdown();
   $("bonusPlayBody").querySelectorAll(".bg-word").forEach((b) => { b.disabled = true; });
   // The writing line has done its job, so put it away for the verdict — the round screen hides
-  // its play area at exactly this beat. It also gives back the space the answer card wants, which
+  // its play area at exactly this beat. It also gives back the space the verdict wants, which
   // is what keeps the countdown on screen instead of below the fold.
   $("bonusPlayBody").querySelectorAll(".bg-write, .bg-hint, .bg-worth, .bg-giveup, .bg-chain-cards").forEach((el) => { el.style.display = "none"; });
 
@@ -14270,7 +14240,7 @@ function settleBonusRound(correct, detail, isTimeout = false) {
   }
 
   // The verdict is written up the way the round screen writes one: the handwritten banner, then
-  // the proof on a lyric card, then the countdown to the next page. Same furniture, same
+  // what goes with it, then the countdown to the next page. Same furniture, same
   // reading order — a bonus page is answered on this notebook's terms, not the shelf's own.
   // What the countdown is counting down TO. An endless run's last page is the one it just lost
   // on, which nothing but `bonusDead` can know.
@@ -14304,8 +14274,7 @@ function settleBonusRound(correct, detail, isTimeout = false) {
         ? `<div class="banner pass">${verdictMark("pass", "inl")}${escapeHtml(bonusBannerText(false, isTimeout))}</div>`
       // Found and not fixed wears the half mark its row on the back cover will.
       : `<div class="banner bad">${half ? verdictHalf("inl") : verdictMark("bad", "inl")}${escapeHtml(bonusBannerText(false, isTimeout))}</div>`) +
-      // Before the count, or the line beside it, which read next. A page that was got has said its answer, unless that was "not hers", which leaves whose.
-      `<span class="sr-only">. ${correct && bonusPuzzle.hers !== false ? "" : escapeHtml(bonusAnswerSaid())}</span>` + beside,
+      `<span class="sr-only">. ${escapeHtml(bonusAnswerSaid(correct))}</span>` + beside,   // before the count, or the line beside it, which read next
     (detail && !beside ? `<p class="bg-detail">${detail}</p>` : "") + bonusAnswerCard(),
     advanceUI);
   paintBonusScore();
@@ -36557,8 +36526,8 @@ function nextLyricRevealId(part) {
 }
 
 function titleProofActive() {
-  // The shelf keeps the last main run's gameType/currentChallenge in memory. Require the main
-  // game screen as well so a bonus answer card opened after Title...? still shows its lyric.
+  // The shelf keeps the last main run's gameType/currentChallenge in memory, so the main game screen
+  // is required as well.
   return screens.game.classList.contains("active") && asksForTitleWord();
 }
 
@@ -46059,7 +46028,7 @@ function buildDevApi() {
         return bonusPuzzle.answer;
       },
       // Settle whatever page is on screen with a chosen outcome, so the verdict — the banner,
-      // the lyric card, the countdown — can be eyeballed in all three games without answering
+      // its detail, the countdown — can be eyeballed on any game without answering
       // honestly. Goes through the one settle path, so the in-place reveals fire too.
       verdict: (ok = true, timeout = false) => {
         if (!bonusGame || !bonusPuzzle || bonusLocked) return "no live bonus page";

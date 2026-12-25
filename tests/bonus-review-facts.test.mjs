@@ -156,13 +156,14 @@ test('the record under a Nashville title never takes a third row, where the door
 });
 
 test('a Nashville page says aloud whose the song was, however it was answered, and the run its points', () => {
-  const said = (puzzle) => lift(APP, 'bonusAnswerSaid', { bonusGame: game('nashville'), bonusPuzzle: puzzle, censor: (s) => s }).bonusAnswerSaid();
+  const said = (puzzle, correct = false) => lift(APP, 'bonusAnswerSaid', { bonusGame: game('nashville'), bonusPuzzle: puzzle, censor: (s) => s, isSlipGame: () => false }).bonusAnswerSaid(correct);
   assert.equal(said({ hers: true, song: { title: 'Mandolin' } }), 'It was hers, and never released.');
   const theirs = { hers: false, song: { title: 'Then I Did' }, artist: 'Rascal Flatts', album: 'Feels Like Today', year: 2004 };
   assert.equal(said(theirs), 'It was by Rascal Flatts, from Feels Like Today, 2004.');
   assert.equal(said({ ...theirs, album: 'Rascal Flatts' }), 'It was by Rascal Flatts, 2004.', 'a self-titled record is not named twice');
   // The right verdicts leave it out, except the one that has not said whose it was.
-  assert.match(app, /correct && bonusPuzzle\.hers !== false \? "" : `<span class="sr-only">/);
+  assert.equal(said({ hers: true, song: { title: 'Mandolin' } }, true), '');
+  assert.equal(said(theirs, true), said(theirs));
   assert.match(app, /timed \|\| bonusNet\(bonusGame\) \? bonusScoreText\(\) : `\$\{bonusScore\} out of/);
 });
 

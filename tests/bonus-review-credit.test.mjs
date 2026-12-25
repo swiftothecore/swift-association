@@ -123,7 +123,7 @@ test('the names stay with the verdict on the two credit games, ahead of the way 
   }
   // Two rules find the names by that stop: the room over them after a miss, and their row under the way on when the phone is on its side.
   assert.match(css, /\.bg-feedback\.no \.sr-only \+ \.bg-detail \{ margin-top: 5px; \}/);
-  assert.match(css, /\.bg-feedback\.show > \.sr-only \+ \.bg-detail \{ order: 1; /);
+  assert.match(css, /\.bg-feedback\.show > :not\(\.banner, \.feedback-advance, \.sr-only\) \{ flex: 0 0 100%; order: 1; \}/);
   const [head, body] = parts('running-order', 'NAMES');
   assert.doesNotMatch(head, /NAMES/); assert.match(body, /NAMES/);
 });

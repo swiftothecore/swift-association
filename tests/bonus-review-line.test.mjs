@@ -278,7 +278,7 @@ test('a bonus page is read out: its question, what a miss was hiding, and nothin
   assert.equal(hid('sing-it-back', { answer: 'mine' }), 'The word was mine.');
   assert.equal(hid('only-here', { optimal: [1], hand: [{}, { word: 'Teal', count: 1 }] }), 'The rarest was teal, in no other song.');
   assert.equal(hid('only-here', { optimal: [0], hand: [{ word: 'Cap', count: 3 }] }), 'The rarest was cap, in 3 songs.');
-  // Every other game writes its answer in the verdict, or in the card under it.
+  // Every other game writes its answer in the verdict.
   for (const g of config.BONUS_GAMES.map((x) => x.id)) assert.equal(typeof hid(g, { song, answer: 'x', track: 1, optimal: [0], hand: [{ word: 'x', count: 1 }] }), 'string', g);
 });
 
@@ -399,16 +399,14 @@ test('a bonus question too tall for its list gives up its first lines, and only 
 
 test('on a phone on its side the verdict is seated with the answer it goes with', () => {
   const at = (top, bottom) => ({ getBoundingClientRect: () => ({ top, bottom }) });
-  const heading = at(100, 130), way = at(260, 290), card = at(300, 330), detail = at(296, 312), credit = at(244, 256);
+  const heading = at(100, 130), way = at(260, 290), detail = at(296, 312);
   const span = ({ side = true, title = null, sel = {}, id = 'bonusFeedback', high = 390 } = {}) => {
     const fb = { ...at(240, 340), id, querySelector: (s) => (s === '.feedback-advance' ? way : sel[s] || null) };
     const got = lift(APP, 'verdictSpan', { matchMedia: () => ({ matches: side }), PHONE_ON_ITS_SIDE: '', window: { innerHeight: high }, $: () => ({ querySelector: () => title }) }).verdictSpan(fb);
-    return got.map((el) => (el === fb ? 'verdict' : el === way ? 'way' : el === heading ? 'heading' : el === card ? 'card' : 'detail'));
+    return got.map((el) => (el === fb ? 'verdict' : el === way ? 'way' : el === heading ? 'heading' : 'detail'));
   };
   assert.deepEqual(span({ title: heading }), ['heading', 'way'], 'the title is written over it');
-  assert.deepEqual(span({ sel: { '.lyric-card .song-title': card, '.bg-detail': detail } }), ['verdict', 'card'], 'or on the card under it');
   assert.deepEqual(span({ sel: { '.bg-detail': detail } }), ['verdict', 'detail']);
-  assert.deepEqual(span({ title: heading, sel: { '.bg-detail': credit } }), ['heading', 'way'], 'a credit stands over the way on, which is still to be shown');
   assert.deepEqual(span({ title: heading, high: 200 }), ['verdict', 'way'], 'when it does not all fit, the way on comes first');
   assert.deepEqual(span({ title: heading, side: false }), ['verdict', 'way'], 'upright there is room without it');
   assert.deepEqual(span({ title: heading, id: 'feedback' }), ['verdict', 'way']);

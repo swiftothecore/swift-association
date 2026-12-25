@@ -143,6 +143,15 @@ test('a missed word that is sung once is named, so it is not read as the word th
 
 /* ---------- The score, the clock, and the back cover ---------- */
 
+test('a wrong fix is quoted back masked for a player who asked for it, as the gap of Sing It Back is', () => {
+  const said = (on) => { let detail; const env = { settingsPauseActive: false, bonusLocked: false, slipFixing: true, $: () => ({ value: 'shit' }), escapeHtml, censor: (t) => censorText(t, on),
+      bonusIndexes: () => ({ ctx }), blankExact: B.blankExact, judgeBlank: B.judgeBlank, bonusPuzzle: { fakeWord: 'hanging', realWord: 'holding' }, settleBonusRound: (ok, line) => { detail = [ok, line]; } };
+    lift(APP, 'judgeFix', env).judgeFix(); return detail; };
+  assert.deepEqual(said(false), [false, 'you wrote “<b>shit</b>”']);
+  assert.deepEqual(said(true), [false, `you wrote “<b>${censorText('shit', true)}</b>”`]);
+  assert.notEqual(censorText('shit', true), 'shit');
+});
+
 test('the find is counted as it is made, and once', () => {
   const env = { bonusTimed: () => false, isRuthlessRun: () => false, bonusEnded: false, chainPage: 0, chainRun: 0, chainNow: 0,
     bonusEndless: false, bonusGame: CORRECT_THE_SLIP, bonusScore: 4, slipFixing: false, bonusLocked: false, isFixRun: () => env.bonusGame === CORRECT_THE_SLIP };
@@ -154,6 +163,9 @@ test('the find is counted as it is made, and once', () => {
   assert.equal(said({ bonusLocked: false, bonusScore: 0 }), '1 point');
   assert.equal(said({ bonusEndless: true, bonusScore: 3 }), '3 in a row');
   assert.equal(said({ bonusEndless: false, bonusGame: SPOT, slipFixing: false }), '3 correct');
+  // On a narrow phone the line that says so breaks at its stop.
+  assert.match(app, /found it\. <span class="nowrap">now write the real word<\/span>/);
+  assert.match(css, /:is\([^)]*\.bg-ask\) \.nowrap \{ white-space: nowrap; \}/);
 });
 
 test("the line at the top quotes both of Correct the Slip's clocks, whichever of them is running", () => {
@@ -173,10 +185,11 @@ function settle(game, { correct, fixing = false }) {
     slipFixing: fixing, bonusLocked: false, bonusEndless: false, bonusDead: false, bonusRound: 1, BONUS_ROUNDS, bonusScore: 0, bonusLog: [], ruthlessShown: 0, ruthlessLensId: null,
     nashvillePassed: false, signsTurned: false, SONG_ERA_AT_REVEAL: new Set(), bonusTimed: () => false, shortAlbum: (a) => a, bonusPageScore: () => 0,
     bonusPuzzle: { song: { title: 'Wildest Dreams', album: '1989' }, answer: 5, fakeWord: 'sweet', realWord: 'familiar' },
+    asSentence: (t) => `${t}.`,
     verdictMark, verdictHalf, verdictMarkup: (a, b, c) => a + b + c, bonusAnswerCard: () => '<card>', bonusBannerText: () => 'said', turnSlip: () => '', isRuthlessRun: () => false,
     strikeSlip: (i) => calls.push(i), bonusScoreText: () => '', performance: { now: () => 0 } };
   for (const f of ['stopBonusClock', 'playSound', 'hideBonusDropdown', 'foldBonusPageCharms', 'paintSongEra', 'resetLyricReveals', 'seatVerdict', 'holdRows', 'fitRows']) env[f] ??= () => {};
-  lift(APP, 'settleBonusRound', env).settleBonusRound(correct, '');
+  lift(APP, ['settleBonusRound', 'bonusAnswerSaid'], env).settleBonusRound(correct, '');
   return { log: env.bonusLog[0], gap: els.bonusBlank, verdict: els.bonusFeedback.innerHTML, struck: calls, named: head.on.has('is-named') };
 }
 
@@ -187,11 +200,21 @@ test('both sides end on the sheet corrected, with the word she sings on the back
     assert.equal(page.gap.textContent, 'familiar');
     assert.ok(page.gap.on.has(correct ? 'is-got' : 'is-answer') && page.named);
     assert.equal(page.log.note, 'familiar');
-    assert.doesNotMatch(page.verdict, /vmark-half|sweet/);
+    assert.doesNotMatch(page.verdict, /vmark-half/);
+    // Listened to, the page is only as finished as its verdict: the word is written in the line above it.
+    assert.match(page.verdict, correct ? /<\/div><span class="sr-only">\. She sings familiar, in Wildest Dreams\.<\/span>/
+                                       : /<\/div><span class="sr-only">\. The slip was sweet\. She sings familiar, in Wildest Dreams\.<\/span>/);
   }
   // A page found first was struck at the find.
   assert.deepEqual(settle(CORRECT_THE_SLIP, { correct: true, fixing: true }).struck, []);
   assert.doesNotMatch(app, /was the slip|found, not fixed<|note: isFixRun/);
+});
+
+test('the song laid unseen over a slip page is not read out with the question', () => {
+  const lines = { '.bg-sheet-title': 'Haunted', '.bg-line': 'Something keeps me hanging' };
+  const page = { cloneNode: () => ({ querySelectorAll: (sel) => sel.split(', ').filter((s) => lines[s]).map((s) => ({ getAttribute: () => null, textContent: lines[s] })),
+    querySelector: (sel) => (sel === '.bg-slip-head .bg-sheet' ? { remove() { delete lines['.bg-sheet-title']; } } : null) }) };
+  assert.equal(lift(APP, 'bonusQuestionSaid', { $: () => page, bonusPuzzle: {}, censor: (t) => t }).bonusQuestionSaid(), 'Something keeps me hanging');
 });
 
 test('found and not fixed wears the half mark on the page as on the back cover', () => {

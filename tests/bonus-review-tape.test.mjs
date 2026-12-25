@@ -284,7 +284,7 @@ test("a finished cloud is headed with its song, in the red pen when it was misse
   assert.ok(lost.title.classList.contains("is-answer"));
   assert.ok(!got.title.classList.contains("is-answer"));
   assert.ok(settle("redacted", false).title.classList.contains("is-answer"), "as Redacted's is");
-  assert.equal(lift(APP, "bonusAnswerCard", { bonusGame: { id: "word-cloud" }, bonusPuzzle: {}, isRuthlessRun: () => false }).bonusAnswerCard(), "",
+  assert.equal(lift(APP, "bonusAnswerCard", { bonusGame: { id: "word-cloud" }, bonusPuzzle: {}, isSlipGame: () => false }).bonusAnswerCard(), "",
     "and no card under it says the name again");
 });
 
@@ -315,7 +315,7 @@ test("\"right record\" stays beside the title it is about, on a phone either way
     return env.got;
   };
   const [head, body] = parts(false, "right record");
-  assert.match(head, /<p class="bg-detail">right record<\/p>$/);
+  assert.match(head, /<p class="bg-detail">right record<span class="sr-only">\.<\/span><\/p>$/);
   assert.doesNotMatch(body, /right record/);
   // What a page got says about its cut, and what one the clock took does, name no title in the verdict.
   for (const [correct, late] of [[true, false], [false, true]]) {
