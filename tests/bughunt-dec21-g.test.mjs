@@ -156,10 +156,10 @@ test('a miss the Second Chance perk gives back is still logged, and its page sta
 
 test('the compound a miss hides the word in is masked when explicit words are', () => {
   const env = { compoundDictFrom: null, compoundDict: null, playableWords: ['god', 'damn'], currentWord: 'damn', ...util,
-    wordRegex: (w) => match.wordRegex(w, false), siblingForm: match.siblingForm, compoundForm: match.compoundForm };
+    wordRegex: (w) => match.wordRegex(w, false), siblingForm: match.siblingForm, compoundForm: match.compoundForm, NEAR_WORDS: {} };
   const ivy = { lyrics: "it's a goddamn blaze in the dark" };
   for (const [on, shown] of [[false, 'goddamn'], [true, 'g*****n']]) {
-    const { siblingClause } = lift(APP, 'siblingClause', { ...env, censor: (t) => util.censorText(t, on) });
+    const { siblingClause } = lift(APP, ['siblingClause', 'nearForm'], { ...env, censor: (t) => util.censorText(t, on) });
     assert.ok(siblingClause(ivy, 'damn').includes(`>${shown}</span>`), `explicit words masked: ${on}`);
   }
 });

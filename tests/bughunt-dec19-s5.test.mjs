@@ -56,7 +56,9 @@ function verdict(fn, env) {
     tapTiles: [{ correct: true, song: { title: "Clean" } }, { correct: false, song: { title: "Style" } }],
     tapPicked: 1, whosePuzzle: null, pageWave: () => null, currentWord: "rain",
     commonPuzzle: { word: "rain", lines: [] }, songsThreadingWord: () => [], albumColor: () => "",
-    highlightWord: (l) => l, countLabel: () => "", fillCountDots() {}, ...env,
+    highlightWord: (l) => l, countLabel: () => "", fillCountDots() {},
+    resetLyricReveals() {}, tileReads() {}, sayWhoseLine: () => null, lyricCard: (song) => `<article>${song.title}</article>`,
+    commonAtBell: false, roundTimes: [2.1], threadTime: String, ...env,
   });
   vm.runInContext(source(fn), ctx);
   return (correct) => { out.counted = 0; vm.runInContext(`${fn}(${correct})`, ctx); return { ...out }; };

@@ -35,7 +35,8 @@ function gridContext() {
 
 test("Sea of Songs never seats another pressing of a right song as a decoy", () => {
   const ctx = gridContext();
-  const tiles = vm.runInContext(`${source("buildSeaGrid")}\nbuildSeaGrid(); seaTiles;`, ctx);
+  Object.assign(ctx, { albumsFirst: () => 0, nearForm: () => "" });
+  const tiles = vm.runInContext(`${source("leanSingers")}\n${source("clearOfWord")}\n${source("buildSeaGrid")}\nbuildSeaGrid(); seaTiles;`, ctx);
   assert.deepEqual(Array.from(tiles, (t) => `${t.song.title}:${t.valid}`),
     ["All Too Well (10 Minute Version):true", "Red:false"]);
 });

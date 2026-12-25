@@ -162,6 +162,7 @@ test('the beads note says what each challenge page showed and every song it took
     beadPreviewSVG: () => '', BRACELET_FINISH_COPY: {}, BRACELET_SPECIAL_TRINKETS: [], albumPalette: () => ({}),
     roundWords: [null, null, 'cry'], roundPrompts: [['rain', 'car'], '', 'cry'], roundSongs: ['Fearless', 'Mean', 'Mine'],
     roundMultiNamed: [[], [], [{ title: 'Cold As You', album: 'Taylor Swift' }]], roundTimes: [],
+    commonRuleActive: () => false, IMPOSTOR_ACTS: {}, roundImpostorAct: [],
   };
   const { renderBraceletDetails } = lift(APP, 'renderBraceletDetails', env);
   renderBraceletDetails([true, true, true], ['Fearless', 'Speak Now', 'Speak Now'], { total: 13 });

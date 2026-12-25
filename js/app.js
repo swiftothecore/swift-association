@@ -513,7 +513,7 @@ let seaDecoyTaps = 0;             // Sea of Songs: decoy tiles tapped this run (
 // line}), and the accept set (every playable word running through all shown lines, lower-cased;
 // always includes `word`). Built each round in buildCommonPuzzle; null off a Common Thread run.
 let commonPuzzle = null;
-let commonAtBell = false;         // the thread was on the line, unsent, when the clock ran out
+let commonAtBell = false;         // the thread was on the line, not sent, when the clock ran out
 let commonAnswerCorrect = null;   // set by submitAnswer's Common Thread intercept, read by the scoring tail
 // Odd One Out / Whose Line?: this page's tile list, each {song, correct} — exactly one tile is
 // the one to tap. Rebuilt each round; empty off both runs. Shares the tap grid with Sea of Songs.
@@ -13405,10 +13405,10 @@ function fillOnlyDots(label, c) {
   if (!motionReduced() && !animInstant()) tipOutCountDots(label.querySelector(".count-dots"), c.key);
 }
 
-/* Where a Name That Song line sits in the song on show: its section and source line (for
-   "full lyrics" to land on), and the lines either side of it across the whole song. Read off
-   the version on the page rather than the one dealt, since a named alternate (judgeName) can
-   number its verses differently. */
+/* Where a Name That Song line, or a Whose Line? one, sits in the song on show: its section and
+   source line (for "full lyrics" to land on), and the lines either side of it across the whole
+   song. Read off the version on the page rather than the one dealt, since a named alternate
+   (judgeName) can number its verses differently. */
 function nameSongNeighbours(song, line) {
   const key = normalizeLyric(line);
   const flat = revealSections(song).flatMap((section) =>
@@ -18859,8 +18859,8 @@ function braceletRenderOptions(results, opts = {}) {
 /* Common Thread's bead colour: how fast the thread was pulled, on the page's own clock. Dark
    green for an answer that landed the moment the lines appeared, dark red for one that landed
    with a tenth of a second on the gauge, amber through the middle. Read against baseSeconds()
-   rather than a constant so the dark side's 2.5s page is scored against 2.5s and not against
-   the base 3.5 — a hair under the wire is a hair under the wire on either card.
+   rather than a constant so the dark side's 3s page is scored against 3s and not against the
+   base 3.5: a hair under the wire is a hair under the wire on either card.
    Every cleared page on this challenge looks identical on the strand otherwise: there is no
    album, because the answer is a word rather than a song. Speed is the only thing that
    distinguishes one from another, so speed is what the beads are a picture of. */
@@ -18873,7 +18873,7 @@ function commonSpeedTint(seconds) {
   const seg = t < 0.5 ? 0 : 1;
   return mixHex(stops[seg], stops[seg + 1], t < 0.5 ? t * 2 : (t - 0.5) * 2);
 }
-// The same three stops in a word, for the page list beside the strand.
+// The bead's colour as a word, for the page list beside the strand: this page has no song to name.
 function commonSpeedWord(ok, seconds) {
   if (!ok) return "missed";
   if (typeof seconds !== "number") return "correct answer";
@@ -18882,7 +18882,7 @@ function commonSpeedWord(ok, seconds) {
 }
 // A time as the page list writes it: "1.9", and "2" rather than "2.0".
 const threadTime = (t) => t.toFixed(1).replace(/\.0$/, "");
-// Common Thread is a race, so its results name the best page of it.
+// Common Thread is a race, so its results name the best page of it. This run's only: no record is kept.
 function fastestThreadLine() {
   const times = roundTimes.filter((t, i) => roundResults[i] === true && typeof t === "number");
   return times.length ? `<div class="chall-result-meta">fastest thread ${threadTime(Math.min(...times))}s</div>` : "";
@@ -25194,7 +25194,7 @@ function seaMaxValidNow() {
 // blind, seven in ten sang it once, and a page made only of those asked for the lyric sheet rather
 // than the song. The order inside each step is the shuffle's, so the board stays a draw.
 function leanSingers(songs) {
-  const times = (rx, s) => (s.lyrics.match(new RegExp(rx.source, "giu")) || []).length;
+  const times = (rx, s) => (s.lyrics.match(new RegExp(rx.source, rx.flags + "g")) || []).length;
   const printed = wordRegex(currentWord, true), any = wordRegex(currentWord, effectiveStrict());
   const step = new Map(songs.map((s) => [s, times(printed, s) > 1 ? 0 : times(any, s) > 1 ? 1 : 2]));
   return songs.sort((a, b) => step.get(a) - step.get(b));
@@ -25229,17 +25229,14 @@ function buildSeaGrid() {
 }
 // The first `need` songs of a shuffled pool that don't sing a near relation of the page's word
 // ("heartbeat" on a page for "heart", "took" for "take"). The rule was right to refuse those and the
-// memory was right too, and the game picks these tiles, so it leaves them on the shelf. Read off the
-// front of the pool, so a page looks at twenty songs rather than three hundred.
+// memory was right too, and the game picks these tiles, so it leaves them on the shelf (nearForm). Read
+// off the front of the pool, so a page looks at twenty songs rather than three hundred.
 function clearOfWord(pool, need) {
-  if (compoundDictFrom !== playableWords) { compoundDict = new Set(playableWords); compoundDictFrom = playableWords; }
-  const own = wordRegex(currentWord, effectiveStrict()), near = NEAR_WORDS[currentWord.toLowerCase()];
-  const nearRx = near && new RegExp(`\\b(?:${near.replace(/ /g, "|")})\\b`, "i");
-  const sings = (s) => (nearRx && nearRx.test(s.lyrics)) || siblingForm(currentWord, s.lyrics, own) || compoundForm(currentWord, s.lyrics, own, compoundDict);
+  const own = wordRegex(currentWord, effectiveStrict());
   const clear = [], held = [];
   for (const s of pool) {
     if (clear.length >= need) break;
-    (sings(s) ? held : clear).push(s);
+    (nearForm(s, own) ? held : clear).push(s);
   }
   return clear.concat(held).slice(0, need);
 }
@@ -25269,8 +25266,8 @@ function holdTapFocus() {
   if (!tapGridActive() || (document.activeElement && document.activeElement !== document.body)) return;
   $("tapGrid").focus({ preventScroll: true });
 }
-// The question and as much of its grid as the phone holds: sixteen tiles run well past one screen, and
-// the last page left the window down among them.
+// The question and as much of its grid as the phone holds: the last page's verdict left the window down
+// among the tiles.
 // A typed page is the browser's to scroll, but a briefing read down to its button, or a stake laid
 // under the word, had left that word cut off at the top as its clock started.
 let tapPageLaidAt = 0;
@@ -25278,7 +25275,7 @@ function seatChallengePage() {
   if (gameType !== "challenge") return;
   const taps = tapGridActive();
   if (taps) tapPageLaidAt = performance.now();
-  if (seaRuleActive()) { settleSeaPage(); return; }   // it brings the whole board up, by its own rule
+  if (seaRuleActive()) { settleSeaPage(); return; }   // sixteen tiles have a rule of their own
   if (!taps && pageUp) return;   // the keyboard is up, and the page came up with it
   const asked = whoseLineRuleActive() ? $("whoseLine") : commonRuleActive() ? $("commonLines") : document.querySelector("#screen-game .word-label");
   seatOnPhone(asked, taps ? $("tapGrid") : document.querySelector("#screen-game .input-area"));
@@ -25304,37 +25301,42 @@ function renderSeaUI() {
   // affordances) is identical for all of them.
   const anyGrid = tapGridActive();
   play.dataset.tapgrid = anyGrid ? "1" : "";
+  play.toggleAttribute("data-sea", !!seaRuleActive());   // the one grid taller than a phone (styles.css)
   grid.hidden = !anyGrid;
   if (seaRuleActive()) { buildSeaGrid(); renderTapGrid(); }
   else if (!anyGrid) { grid.innerHTML = ""; seaTiles = []; tapTiles = []; }
 }
-/* Sixteen titles make this the tallest page in the notebook, and on a phone or a short window the
-   last rows opened below the screen with the clock already running. So the page brings itself up,
-   just far enough to show every title with room under them for the verdict and the way on, and
-   never past the line over the word. Every page of the run opens in that same place, so a title is
-   never moving when it is tapped. */
+/* Sixteen titles make this the tallest page in the notebook, and on a phone or a short window the last
+   rows opened under the fold with the clock already running. So as its opening card lifts the page
+   brings itself up, just far enough to show every title with room under them for the verdict and the
+   way on, and never past the line over the word. The pages after it open in that same place, at once,
+   so a title is never moving when it is tapped. This is the grid's own seatVerdict too: a verdict too
+   tall for the room kept for it takes the page the rest of the way, and there the way on comes into
+   view even if the word has to leave it. */
 const SEA_ROOM_PHONE = 132, SEA_ROOM_DESK = 52;
 function settleSeaPage() {
   if (!seaRuleActive() || !screens.game.classList.contains("active")) return;
-  const at = (el, side) => el.getBoundingClientRect()[side] + window.scrollY;
-  const phone = matchMedia("(max-width: 620px)").matches;
+  const y = window.scrollY, at = (el, side) => el.getBoundingClientRect()[side] + y;
+  const phone = matchMedia("(max-width: 620px)").matches, fb = $("feedback");
   const lead = at(document.querySelector("#screen-game .word-label"), "top") - 4;
-  const way = phone && $("feedback").querySelector(".feedback-advance");
+  // With a mouse and room, the way on can wait below the fold as it does on a typed page: Enter turns it.
+  const way = (phone || touchFirst()) && fb.querySelector(".feedback-advance");
   const foot = way ? at(way, "bottom") + 12 : at($("tapGrid"), "bottom") + (phone ? SEA_ROOM_PHONE : SEA_ROOM_DESK);
   // The settings cog floats over the foot of a phone's screen, so the way on stops above it.
   const cog = phone && $("settingsGear").getBoundingClientRect();
   const floor = cog && cog.height && cog.top > window.innerHeight / 2 ? cog.top - 8 : window.innerHeight;
-  if (lead >= window.scrollY && foot <= window.scrollY + floor) return;
+  if (foot <= y + floor && (way || y <= lead)) return;
   let top = Math.min(foot - floor, lead);
   if (lead - top < 30) top = lead;   // rather than leave half a line of the score showing over the word's
-  window.scrollTo({ top: Math.max(0, top), behavior: motionReduced() ? "instant" : "smooth" });
+  if (way) top = Math.max(top, y, Math.min(foot - window.innerHeight, at(fb, "top") - 10));
+  window.scrollTo({ top: Math.max(0, top), behavior: motionReduced() || (!way && round > 1) ? "instant" : "smooth" });
 }
 // Sea of Songs verdict: light up every title whose lyrics actually held the word (the ones
 // you could have tapped) in green, right on the grid, and mark a wrong pick red. The grid IS
 // the reveal, so the usual example-card feedback is suppressed (see showWrongFeedback).
 function revealSea(pickedSong) {
   const grid = $("tapGrid");
-  seaSlipKept = null;
+  tapSlipKept = null;
   if (!grid) return;
   grid.querySelectorAll(".tap-tile").forEach((b, i) => {
     b.disabled = true;
@@ -25346,19 +25348,24 @@ function revealSea(pickedSong) {
     }
     b.classList.add("tap-tile--valid");
     // The song you tapped already has its line on the card below. The others open theirs here.
-    const line = pickedSong && t.song.title === pickedSong.title ? "" : lyricCardLine(t.song, currentWord);
-    if (!line) return;
-    b.disabled = false;
-    b.classList.add("tap-tile--reads");
-    b.insertAdjacentHTML("beforeend", `<span class="sr-only">: ${escapeHtml(censor(line))}</span>`);
+    if (!pickedSong || t.song.title !== pickedSong.title) tileReads(b, t.song);
   });
 }
-/* The other right songs' lines, read off the revealed grid. Pointing at a green tile lays a slip
-   with its line beside it, and a tap or click keeps the slip there until the next one. It floats
-   over the grid rather than opening a card below, so the page never jumps under a moving pointer.
-   The slip is hidden from screen readers because each tile carries its own line (see revealSea). */
-let seaSlipKept = null;           // the tile whose slip was tapped open, or null
-function showSeaSlip(tile) {
+/* The lines behind a revealed grid: the other right songs on Sea of Songs, the other singers on Odd
+   One Out. Pointing at one of those tiles lays a slip with its line beside it, and a tap or click
+   keeps the slip there until the next one. It floats over the grid rather than opening a card below,
+   so the page never jumps under a moving pointer. The slip is hidden from screen readers because each
+   tile carries its own line (see tileReads). */
+let tapSlipKept = null;           // the tile whose slip was tapped open, or null
+// Makes a judged tile one that opens its song's line. Nothing to open, and it stays shut.
+function tileReads(b, song) {
+  const line = lyricCardLine(song, currentWord);
+  if (!line) return;
+  b.disabled = false;
+  b.classList.add("tap-tile--reads");
+  b.insertAdjacentHTML("beforeend", `<span class="sr-only">: ${escapeHtml(censor(line))}</span>`);
+}
+function showTapSlip(tile) {
   const grid = $("tapGrid");
   const old = grid.querySelector(".tap-slip");
   if (old && old._tile === tile) return;
@@ -25377,10 +25384,10 @@ function showSeaSlip(tile) {
   const upper = tile.offsetTop + tile.offsetHeight / 2 < grid.clientHeight / 2;
   slip.style.top = `${upper ? tile.offsetTop + tile.offsetHeight + 5 : tile.offsetTop - slip.offsetHeight - 5}px`;
 }
-function keepSeaSlip(tile) {
-  seaSlipKept = seaSlipKept === tile ? null : tile;
-  showSeaSlip(seaSlipKept);
-  if (seaSlipKept) pauseAutoAdvanceForReading();
+function keepTapSlip(tile) {
+  tapSlipKept = tapSlipKept === tile ? null : tile;
+  showTapSlip(tapSlipKept);
+  if (tapSlipKept) pauseAutoAdvanceForReading();
 }
 function seaSlipNote(hit) {
   const n = seaRuleActive() ? $("tapGrid").querySelectorAll(".tap-tile--reads").length : 0;
@@ -25851,15 +25858,15 @@ function onTapKnowledgeClick(index) {
   submitAnswer(null);
 }
 // Verdict reveal on the grid itself: mark the tile you should have tapped, and redden a wrong
-// pick. The grid IS the reveal, so the verdict card underneath stays minimal — a banner, the
-// answer named in words, and the way onward. (The normal song card can't be used here anyway:
-// there's no answered song to build it from.)
-// Odd One Out also draws every tile's song under its title (js/songwave.js): the singers with
-// their lines lit, the odd one a flat sheet, so the proof of "never sings it" is on the board.
-// Whose Line? draws only the answer, with the page's line lit, under the note naming it.
+// pick. The grid IS the reveal, so the verdict underneath stays minimal: a banner and the way onward.
+// Odd One Out also draws every tile's song under its title (js/songwave.js): the singers with their
+// lines lit, the odd one a flat sheet, so the proof of "never sings it" is on the board. A miss is
+// answered with the line itself, on a card for the song you tapped, and the other singers open theirs
+// on a slip, which the note under them says. Whose Line? sets its line back in its song, up where the
+// question was (sayWhoseLine), and draws only the answer, with that line lit.
 function revealTapKnowledge(correct) {
   const grid = $("tapGrid");
-  seaSlipKept = null;
+  tapSlipKept = null;
   resetLyricReveals();
   const odd = oddOneRuleActive();
   if (grid) {
@@ -25871,14 +25878,7 @@ function revealTapKnowledge(correct) {
       else if (i === tapPicked) b.classList.add("tap-tile--miss");
       const w = odd ? pageWave(t.song, true) : null;
       if (w) b.insertAdjacentHTML("beforeend", `<span class="tap-tile-wave">${w.svg}</span>`);
-      // The singers open their line on a slip, as Sea of Songs' green titles do. The one you tapped
-      // has its line on the card below already.
-      const line = odd && !t.correct && i !== tapPicked ? lyricCardLine(t.song, currentWord) : "";
-      if (line) {
-        b.disabled = false;
-        b.classList.add("tap-tile--reads");
-        b.insertAdjacentHTML("beforeend", `<span class="sr-only">: ${escapeHtml(censor(line))}</span>`);
-      }
+      if (odd && !t.correct && i !== tapPicked) tileReads(b, t.song);   // the one you tapped has the card below
     });
   }
   const answer = (tapTiles.find((t) => t.correct) || {}).song;
@@ -25888,10 +25888,12 @@ function revealTapKnowledge(correct) {
     const line = key(whosePuzzle.line);
     proof = waveProof(songWave(answer, { test: (l) => key(l) === line }, "lit"), "card-wave");
   }
-  const note = odd
-    ? `${escapeHtml(censor(answer ? answer.title : ""))} never sings “<b>${escapeHtml(currentWord)}</b>”. <span class="note-then">tap ${tapPicked < 0 || correct ? "the others to read their lines" : "another to read its line"}</span>`
+  const missed = odd && !correct && tapPicked >= 0 ? tapTiles[tapPicked].song : null;
+  const note = odd && answer
+    ? `<p class="red-note">${escapeHtml(censor(answer.title))} never sings “<b>${escapeHtml(currentWord)}</b>”. ` +
+      `<span class="note-then">tap ${missed ? "another to read its line" : "the others to read their lines"}</span></p>`
     : "";
-  const written = !odd && answer ? sayWhoseLine(answer) : null;
+  const opened = !odd && answer ? sayWhoseLine(answer) : null;
   // Auto-advance is "on a hit", as on the ordinary verdict: a missed page waits to be read.
   const auto = settings.autoAdvance && correct;
   const advanceUI = auto
@@ -25905,30 +25907,29 @@ function revealTapKnowledge(correct) {
   const fb = $("feedback");
   fb.innerHTML = verdictMarkup(
     `<div class="banner ${correct ? "good" : "bad"}">${verdictMark(correct ? "good" : "bad", "inl")}${banner}</div>`,
-    (odd && !correct && tapPicked >= 0 ? lyricCard(tapTiles[tapPicked].song, currentWord, false, null, true) : "") +
-    `<p class="red-note">${note}</p>${proof}`,
+    (missed ? lyricCard(missed, currentWord, false, null, true) : "") + note + proof,
     advanceUI);
   playVerdict(correct);
   $(auto ? "skipBtn" : "continueBtn").addEventListener("click", advanceFromFeedback);
   if (correct) celebrateCorrect(correctStreak, 0);
   if (auto) runCountdown();
-  // The two lines push the tiles down, so on a short phone the way on is brought back into view.
-  written?.then(() => $(auto ? "skipBtn" : "continueBtn")?.scrollIntoView({ block: "nearest", behavior: motionReduced() ? "instant" : "smooth" }));
+  // Whose Line?'s two lines push the tiles down, so on a short screen the way on is brought back into view.
+  opened?.then(() => $(auto ? "skipBtn" : "continueBtn")?.scrollIntoView({ block: "nearest", behavior: motionReduced() ? "instant" : "smooth" }));
 }
 // Whose Line?'s answer, written where the question was: the song and its record in place of "whose
 // line is it?", and the line set back between the two it is sung with, the way Name That Song's
 // reveal does it. Two lines are a glance, so there is no toggle and nothing marks the cut. They
-// unfold as an "in context" does, so the tiles just tapped glide down rather than jump. Resolves
-// once they are open.
+// unfold as an "in context" does, so the tiles just tapped glide down rather than jump. The promise
+// is kept once they are open.
 function sayWhoseLine(song) {
   const lead = document.querySelector("#whoseLine .whose-lead"), quote = document.querySelector("#whoseLine .whose-line-text");
   if (!lead || !quote) return Promise.resolve();
   lead.className = "whose-song";
   lead.innerHTML = `${escapeHtml(censor(song.title))}${albumTag(song, albumColor(song.album) || "var(--ink-soft)")}`;
   const near = nameSongNeighbours(song, whosePuzzle.line) || {};
-  const line = (text, side) => text ? `<p class="whose-near whose-near--${side}">${escapeHtml(censor(text))}</p>` : "";
-  quote.insertAdjacentHTML("beforebegin", line(near.prev, "before"));
-  quote.insertAdjacentHTML("afterend", line(near.next, "after"));
+  const line = (text) => text ? `<p class="whose-near">${escapeHtml(censor(text))}</p>` : "";
+  quote.insertAdjacentHTML("beforebegin", line(near.prev));
+  quote.insertAdjacentHTML("afterend", line(near.next));
   quote.classList.add("is-home");
   quote.innerHTML = `<mark>${quote.innerHTML}</mark>`;
   if (motionReduced() || animInstant()) return Promise.resolve();
@@ -26142,8 +26143,8 @@ function buildCommonPuzzle() {
     if (lines.length < want) continue;
     const accept = commonAcceptSet(lines.map((x) => x.line));
     accept.add(w.toLowerCase());   // the intended thread is always accepted
-    // A page with a second word in every line has two right answers and takes one. Dealt only if the
-    // hunt never finds better.
+    // A page with a second word in every line has two right answers and takes one, so it is dealt
+    // only if the hunt never finds better.
     const strays = commonStrays(lines.map((x) => x.line), accept).length;
     const cost = accept.size + strays * 100;
     if (!best || cost < best.cost) best = { word: w, lines, accept, cost };
@@ -26226,13 +26227,17 @@ function revealCommon(correct) {
   // A page the clock took had no word sent in, so there is no answer to call wrong.
   const banner = correct ? (commonAtBell ? "just in time" : "that's the thread")
     : roundTyped[round - 1] === false ? "the page ran out" : "not the thread";
+  // Speed is all this card is about, so a right answer is told its own.
+  const time = correct ? threadTime(roundTimes[round - 1]) : "";
+  const note = correct ? `“<b>${escapeHtml(word)}</b>”, in ${time} second${time === "1" ? "" : "s"}`
+    : `the thread was “<b>${escapeHtml(word)}</b>”`;
   // How far the thread runs: every song that sings it, the page's own songs ringed among them.
   // Counted by the same add-only rule the page was dealt and judged by, never the player's
   // word-variants setting, so the count agrees with the lines printed above it.
   const hits = word ? songsThreadingWord(word) : [];
   fb.innerHTML = verdictMarkup(
     `<div class="banner ${correct ? "good" : "bad"}">${verdictMark(correct ? "good" : "bad", "inl")}${banner}</div>`,
-    `<p class="red-note">${correct ? `“<b>${escapeHtml(word)}</b>”, in ${threadTime(roundTimes[round - 1])} second${threadTime(roundTimes[round - 1]) === "1" ? "" : "s"}` : `the thread was “<b>${escapeHtml(word)}</b>”`}</p>` +
+    `<p class="red-note">${note}</p>` +
     `<div class="common-reveal">${cards}</div>` + (hits.length ? countLabel(hits.length, "sing it") : ""),
     advanceUI);
   if (hits.length) fillCountDots(fb.querySelector(".vw-count"), hits, { words: [word], named: commonPuzzle.lines.map((l) => l.song) });
@@ -29733,8 +29738,9 @@ function nextRound() {
   // "instant" animation speed, and the page-turn setting being off.
   if (round === 0 || !pageTurnAnimated()) {
     forgetPageUp();
-    // A verdict read to its foot left a phone's next page scrolled off its own word and clock.
-    if (touchFirst()) window.scrollTo({ top: 0, behavior: "instant" });
+    // A verdict read to its foot left a phone's next page scrolled off its own word and clock. Sea of
+    // Songs holds the place it opened in, and settles itself from there.
+    if (touchFirst() && !seaRuleActive()) window.scrollTo({ top: 0, behavior: "instant" });
     advanceRound();
     beginRoundClock();
     return;
@@ -30126,8 +30132,8 @@ function fitCurtain(ov) {
     ov.style.paddingBottom = "";
     const full = card.offsetHeight + CURTAIN_MARGIN * 2, short = full - ov.clientHeight;
     if (card.offsetHeight && short > 0) page.style.minHeight = `${page.offsetHeight + short}px`;
-    // The middle of a page two phones tall (Sea of Songs' sixteen tiles) is under the fold, start
-    // button and all. There the card is centred on the part that shows with the page at its top.
+    // The middle of a page taller than the screen can be under the fold, start button and all. There
+    // the card is centred on the part that shows with the page at its top.
     if (!touchFirst() || !card.offsetHeight) return;
     const shows = window.innerHeight - (ov.getBoundingClientRect().top + window.scrollY);
     const spare = ov.clientHeight - Math.max(full, shows);
@@ -30311,7 +30317,7 @@ function beginRoundClock() {
       i++;
       if (last) {
         ov.classList.add("leaving");
-        settleSeaPage();   // under the lifting card, so the titles are in place as the clock starts
+        settleSeaPage();   // under the lifting card, so sixteen titles are in place as the clock starts
         scheduleCurtainTimer(() => { clearCurtain(); onDone(); }, reduced ? 0 : 360);
       } else if (reduced) {
         showCard();
@@ -34842,10 +34848,10 @@ function submitAnswer(song, isTimeout) {
 
   // Common Thread: the answer is a WORD, not a song. Judge it here, then fall through the shared
   // scoring tail (score/streak/skills/timer/page-turn) with a correct-override and no song. An
-  // empty box isn't an answer (don't burn the page); a timeout is a miss.
+  // empty box isn't an answer (don't burn the page); a timeout is a miss, unless the thread is in it.
   if (commonRuleActive()) {
-    // The thread on the line, whole, when the clock stops is the page answered. A last-second Enter
-    // must never do worse than none, and nothing is gained by leaving it to the bell.
+    // The thread on the line, whole, when the clock stops is the page answered: with three seconds a
+    // page, the reach for Enter was costing pages already won. Nothing is gained by waiting for it.
     commonAtBell = !!isTimeout && commonAnswerMatches($("songInput").value);
     if (commonAtBell) isTimeout = false;
     if (!isTimeout) {
@@ -35608,13 +35614,12 @@ function submitAnswer(song, isTimeout) {
   // Sea of Songs shows the verdict on the grid itself, so it skips the pen-circle too.
   const reveal = () => {
     if (correct) showCorrectFeedback(song, lyricMatch); else showWrongFeedback(song, isTimeout);
-    if (tapGridActive()) seatVerdict($("feedback"));   // it lands under a grid as tall as the phone
+    settleSeaPage();   // a sea's verdict lands under a grid as tall as the phone
   };
   if (song && !isTimeout && !lyricMatch && !tapGridActive() && settings.penCircle && !motionReduced() && !animInstant()) {
     showCircledChoice(song, reveal, correct && firstThoughtAnswer());
   } else {
     reveal();
-    settleSeaPage();
   }
 }
 
@@ -36388,18 +36393,22 @@ function waveProof(w, cls) {
   return w ? `<div class="${cls}">${w.svg}<span class="wave-count"><b>${w.hits}</b> / ${w.lines} lines</span></div>` : "";
 }
 const verdictWord = (word = currentWord) => `<mark class="vw-word"><span>${escapeHtml(word)}</span></mark>`;
-// A miss that sang another form of the word says so: "illicit affairs never sings works, but
-// it does sing worked", or, failing a form, a compound it hides in: "ivy never sings damn, but
-// it does sing goddamn". Judged against the page's own regex, so a form the page would have
-// taken is never offered; the rules for what counts live with siblingForm and compoundForm.
+// Another form of the page's word that a song sings ("worked" on a page for "works"), or, failing
+// that, a compound the word hides in ("goddamn" on a page for "damn"), or one of the few neither rule
+// can see ("midnight" for "night", NEAR_WORDS). `own` is the regex the page is judged by, so a form it
+// would have taken is never offered; the rules for what counts live with siblingForm and compoundForm.
 // The compound's other half must be one of this corpus's own prompt words.
 let compoundDict = null, compoundDictFrom = null;
-function siblingClause(song, word) {
+function nearForm(song, own) {
   if (compoundDictFrom !== playableWords) { compoundDict = new Set(playableWords); compoundDictFrom = playableWords; }
-  const own = wordRegex(currentWord);
-  const form = song && song.lyrics
-    ? siblingForm(currentWord, song.lyrics, own) || compoundForm(currentWord, song.lyrics, own, compoundDict)
-    : "";
+  const form = siblingForm(currentWord, song.lyrics, own) || compoundForm(currentWord, song.lyrics, own, compoundDict);
+  if (form || !Object.hasOwn(NEAR_WORDS, currentWord.toLowerCase())) return form;
+  const listed = song.lyrics.match(new RegExp(`\\b(?:${NEAR_WORDS[currentWord.toLowerCase()].replace(/ /g, "|")})\\b`, "i"));
+  return listed && !own.test(listed[0]) ? listed[0].toLowerCase() : "";
+}
+// A miss that sang one says so: "illicit affairs never sings works, but it does sing worked".
+function siblingClause(song, word) {
+  const form = song && song.lyrics ? nearForm(song, wordRegex(currentWord)) : "";
   // The comma rides with the word so a wrapped row never opens on it.
   return form
     ? `<span class="vw-tie">${word},</span> <span class="vw-but">but it does sing</span> <span class="vw-sib">${escapeHtml(censor(form))}</span>`
@@ -38631,28 +38640,28 @@ function wireInput() {
     if (!tile) return;
     const i = Number(tile.dataset.tap);
     if (tapTooSoon(e, tapPageLaidAt)) return;
-    if (tile.matches(".tap-tile--reads")) keepSeaSlip(tile);
+    if (tile.matches(".tap-tile--reads")) keepTapSlip(tile);
     else if (seaRuleActive()) onSeaTileClick(i);
     else if (tapKnowledgeActive()) onTapKnowledgeClick(i);
   });
-  // Sea of Songs' revealed tiles: a mouse reads a line by pointing, the keyboard by landing on the
+  // A revealed grid's tiles: a mouse reads a line by pointing, the keyboard by landing on the
   // tile. Moving off goes back to the slip that was tapped open, if there is one. Touch is left to
   // the tap. Listening for moves rather than enters catches a mouse already resting on the tile
   // when the clock ran out.
   const readingTile = (e) => e.target.closest?.(".tap-tile--reads");
   $("tapGrid").addEventListener("pointermove", (e) => {
-    if (e.pointerType === "mouse" && readingTile(e)) showSeaSlip(readingTile(e));
+    if (e.pointerType === "mouse" && readingTile(e)) showTapSlip(readingTile(e));
   });
   $("tapGrid").addEventListener("pointerout", (e) => {
     const tile = readingTile(e);
-    if (e.pointerType === "mouse" && tile && !tile.contains(e.relatedTarget)) showSeaSlip(seaSlipKept);
+    if (e.pointerType === "mouse" && tile && !tile.contains(e.relatedTarget)) showTapSlip(tapSlipKept);
   });
   $("tapGrid").addEventListener("focusin", (e) => {
-    if (e.target.matches(".tap-tile--reads:focus-visible")) showSeaSlip(e.target);
+    if (e.target.matches(".tap-tile--reads:focus-visible")) showTapSlip(e.target);
   });
-  $("tapGrid").addEventListener("focusout", (e) => { if (readingTile(e)) showSeaSlip(seaSlipKept); });
+  $("tapGrid").addEventListener("focusout", (e) => { if (readingTile(e)) showTapSlip(tapSlipKept); });
   document.addEventListener("click", (e) => {
-    if (seaSlipKept && !readingTile(e)) { seaSlipKept = null; showSeaSlip(null); }
+    if (tapSlipKept && !readingTile(e)) { tapSlipKept = null; showTapSlip(null); }
   });
   // After a verdict the input is disabled, so a document-level Enter advances
   // the page: skips the correct-answer countdown, or fires "next page" on a miss.

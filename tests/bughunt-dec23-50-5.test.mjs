@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { lift } from "./helpers/lift.mjs";
+import { lineSubstance } from "../js/bonus.js";
 
 const APP = "../../js/app.js";
 const classes = (...on) => {
@@ -59,7 +60,7 @@ test("Whose Line?'s dark side never deals a chorus line, as its card promises", 
   const songs = groups.flatMap((a) => a.songs).map((s) => (
     { ...s, lyrics: s.sections.flatMap((x) => x.lines || []).join("\n") }));
   const env = { currentChallenge: { minWords: 4 }, WHOSE_HARD_POOL: 5, shuffle: (list) => list.reverse(),
-    whoseMinWordsNow: () => 4, lineHoldsTitle: () => false };
+    whoseMinWordsNow: () => 4, lineHoldsTitle: () => false, lineSubstance };
   lift(APP, ["pickWhoseLine", "hookLines"], env);
   const loose = (l) => l.toLowerCase().replace(/[^a-z0-9 ]+/g, "").replace(/\s+/g, " ").trim();
   let dealt = 0;

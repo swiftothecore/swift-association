@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-import { sungTitle } from "../js/bonus.js";
+import { sungTitle, lineSubstance } from "../js/bonus.js";
 import { STUDIO_ALBUMS, NON_ALBUM_TRACKS } from "../js/config.js";
 
 const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
@@ -45,8 +45,9 @@ test("Sea of Songs counts a right song once, not once per pressing", () => {
     currentSongs: [karma, remix], currentWord: "love", shuffle: identity,
     seaMinValidNow: () => 2, seaMaxValidNow: () => 2, SEA_GRID_SIZE: 16, Math,
     effectiveStrict: () => false, wordRegex: () => /love/i, releasedSongs: () => decoys,
+    albumsFirst: () => 0, nearForm: () => "",
   });
-  vm.runInContext(`let seaTiles = [];\n${source("oneVersionEach")}\n${source("buildSeaGrid")}\n` +
+  vm.runInContext(`let seaTiles = [];\n${["oneVersionEach", "leanSingers", "clearOfWord", "buildSeaGrid"].map((f) => source(f)).join("\n")}\n` +
     `buildSeaGrid(); globalThis.tiles = seaTiles;`, ctx);
   const valid = Array.from(ctx.tiles.filter((t) => t.valid), (t) => t.song.title);
   assert.deepEqual(valid, ["Karma"]);
@@ -88,7 +89,7 @@ test("Whose Line? never deals a line that sings its own title through punctuatio
   ];
   for (const { title, bad } of cases) {
     const safe = "Something else entirely that has nothing to give away";
-    const ctx = vm.createContext({ shuffle: identity, whoseMinWordsNow: () => 5, WHOSE_HARD_POOL: 5, sungTitle });
+    const ctx = vm.createContext({ shuffle: identity, whoseMinWordsNow: () => 5, WHOSE_HARD_POOL: 5, sungTitle, lineSubstance });
     vm.runInContext(`${source("hookLines")}\n${source("lineHoldsTitle", true)}\n${source("pickWhoseLine")}`, ctx);
     ctx.song = { title, lyrics: `${bad}\n${safe}` };
     assert.equal(vm.runInContext("pickWhoseLine(song, false)", ctx), safe, title);

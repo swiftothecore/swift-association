@@ -48,6 +48,7 @@ test("Common Thread's last verdict turns to the results, not a next page", () =>
     const { ctx, said } = verdictContext({
       commonPuzzle: { word: "rain", lines: [] }, songsThreadingWord: () => [],
       albumColor: () => "", highlightWord: (l) => l, countLabel: () => "", fillCountDots() {},
+      commonAtBell: false, round: 13, roundTimes: Array(13).fill(2.1), threadTime: String,
     });
     ctx.settings.autoAdvance = autoAdvance;
     vm.runInContext(`${source("revealCommon")}\nrevealCommon(true);`, ctx);
@@ -60,7 +61,7 @@ test("Odd One Out and Whose Line?'s last verdict turns to the results, not a nex
     const { ctx, said } = verdictContext({
       oddOneRuleActive: () => false, whosePuzzle: null, pageWave: () => null,
       tapTiles: [{ correct: true, song: { title: "Clean", album: "1989" } }], tapPicked: 0,
-      correctStreak: 1,
+      correctStreak: 1, resetLyricReveals() {}, sayWhoseLine: () => null,
     });
     ctx.settings.autoAdvance = autoAdvance;
     vm.runInContext(`${source("revealTapKnowledge")}\nrevealTapKnowledge(true);`, ctx);

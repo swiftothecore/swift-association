@@ -41,9 +41,9 @@ test("Sea of Songs does not spend two decoy tiles on two pressings of one song",
   const env = {
     currentSongs: [right], currentWord: "love", shuffle: (l) => l.slice(), SEA_GRID_SIZE: 16, SEA_MIN_VALID: 2, SEA_MAX_VALID: 4,
     seaMinValidNow: () => 2, seaMaxValidNow: () => 4, effectiveStrict: () => false, wordRegex: () => /\blove\b/i,
-    releasedSongs: () => [well, ten, clean, right], Math, Set,
+    releasedSongs: () => [well, ten, clean, right], Math, Set, albumsFirst: () => 0, nearForm: () => "",
   };
-  lift(APP, ["buildSeaGrid", "oneVersionEach"], env);
+  lift(APP, ["buildSeaGrid", "oneVersionEach", "leanSingers", "clearOfWord"], env);
   env.buildSeaGrid();
   assert.deepEqual(env.seaTiles.map((t) => t.song.title), ["Lover", "All Too Well", "Clean"]);
 });

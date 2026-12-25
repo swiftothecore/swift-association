@@ -10743,6 +10743,11 @@
       repeating-linear-gradient(to bottom, var(--paper) 0, var(--paper) calc(var(--line) - 1px), var(--rule) calc(var(--line) - 1px), var(--rule) var(--line));
     cursor: pointer;
   }
+  /* Sea of Songs is far taller than a phone, and in the middle of it LET'S GO was off the screen. Its
+     briefing starts where the others' do. */
+  @media (max-width: 620px) {
+    [data-sea] ~ .chall-curtain { align-items: flex-start; padding-top: 40px; }
+  }
   .chall-curtain.leaving { animation: curtain-out 0.34s ease both; }
   @keyframes curtain-out { from { opacity: 1; } to { opacity: 0; } }
   .chall-curtain-card {
@@ -13139,21 +13144,41 @@
   .tap-grid[data-cols="2"] { grid-template-columns: repeat(2, 1fr); max-width: 460px; }
   /* Odd One Out's dark side widens the board to six — two rows of three, not a ragged 4 + 2. */
   .tap-grid[data-cols="3"] { grid-template-columns: repeat(3, 1fr); max-width: 520px; }
+  /* Each tile is a slip of paper laid on the page, a touch lighter than it, because on these cards
+     the tiles are the only thing to press. Common Thread's lines are cut from the same paper. */
+  .tap-tile, .common-line {
+    background: color-mix(in srgb, #fffdf2 60%, var(--paper));
+    border: 1px solid color-mix(in srgb, var(--ink) 18%, var(--paper));
+    border-left: 3px solid var(--album-color, var(--ink-soft));
+    border-radius: 3px; box-shadow: 0 1px 2px rgba(43,39,34,0.14);
+  }
+  /* A shadow says nothing at night, so there the paper is lighter still, and the album's strip is
+     lifted as it is on the lyric cards. In :where, so it never outranks the green and red below. */
+  :where(:root[data-theme="dark"]) :is(.tap-tile, .common-line) {
+    background: color-mix(in srgb, var(--ink) 9%, var(--paper));
+    border-color: color-mix(in srgb, var(--ink) 26%, var(--paper));
+    border-left-color: color-mix(in oklab, var(--album-color, var(--ink-soft)) 70%, var(--ink));
+  }
   .tap-tile {
     cursor: pointer; text-align: left; min-height: 58px;
     display: flex; align-items: center;
     padding: 7px 9px 7px 11px;
-    background: var(--paper); border: 1px solid var(--paper-edge);
-    border-left: 3px solid var(--album-color, var(--ink-soft));
-    border-radius: 3px; box-shadow: 0 1px 0 rgba(43,39,34,0.06);
     transition: transform 0.1s, background 0.15s, box-shadow 0.15s;
   }
+  /* Sea of Songs' sixteen are shorter, with the lettering the same size, so that four rows of them, or
+     a phone's eight, are on the screen together (settleSeaPage). */
+  .tap-grid[data-cols="4"] { gap: 7px; }
+  .tap-grid[data-cols="4"] .tap-tile { min-height: 50px; padding-block: 5px; }
+  /* The paper the verdict will need, there from the start: the page can come up that far, and it does
+     not slide back down when the verdict goes. */
+  [data-sea] + .feedback { min-height: 52px; }
   .tap-tile-title {
     font-family: var(--hand); font-size: calc(19px + var(--text-size-adjust)); line-height: 1.1; color: var(--ink);
   }
-  @media (hover: hover) { .tap-tile:hover:not(:disabled) {
-    background: var(--paper-edge); box-shadow: 0 2px 4px rgba(43,39,34,0.12);
-  } }
+  @media (hover: hover) {
+    .tap-tile:hover:not(:disabled) { background: var(--paper-edge); box-shadow: 0 2px 4px rgba(43,39,34,0.12); }
+    :where(:root[data-theme="dark"]) .tap-tile:not(.tap-tile--valid):hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 16%, var(--paper)); }
+  }
   .tap-tile:active:not(:disabled) { transform: scale(0.97); }
   .tap-tile:disabled { cursor: default; opacity: 0.55; }
   /* Reveal: the tile(s) you could have tapped light up green; a wrong pick is marked red.
@@ -13178,28 +13203,38 @@
     background: color-mix(in srgb, var(--red-pen) 12%, transparent);
   }
   .tap-tile--miss .tap-tile-title { color: var(--red-pen); }
-  /* Sea of Songs' reveal: the right songs you didn't tap open their line on a slip laid over the
-     grid (showSeaSlip). It takes no clicks, so it can never sit between the pointer and a tile. */
+  /* The reveal's other songs that sing the word, green on Sea of Songs and plain on Odd One Out, open
+     their line on a slip laid over the grid (showTapSlip). It takes no clicks, so it can never sit
+     between the pointer and a tile. */
   .tap-grid { position: relative; }
-  .tap-tile--reads:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--green-pen) 24%, transparent); }
+  .tap-tile--valid.tap-tile--reads:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--green-pen) 24%, transparent); }
+  .tap-tile--reads:not(.tap-tile--valid):is(:hover, :focus-visible) { background: color-mix(in srgb, var(--ink) 8%, var(--paper)); }
   .tap-slip {
     position: absolute; z-index: 3; width: max-content; max-width: min(290px, 100%);
     padding: 7px 12px 8px; text-align: left; pointer-events: none;
-    background: var(--paper); border: 1px solid var(--paper-edge); border-radius: 2px;
+    background: color-mix(in srgb, #fffdf2 60%, var(--paper)); border: 1px solid var(--paper-edge); border-radius: 2px;
     box-shadow: 0 1px 1px rgba(43,39,34,0.14), 0 5px 12px rgba(43,39,34,0.2);
   }
-  /* A shadow says nothing on the night sheet, so there the slip is a lighter paper. */
+  /* One step lighter than the tiles at night, so it stands off them. */
   :root[data-theme="dark"] .tap-slip {
-    background: color-mix(in srgb, var(--ink) 11%, var(--paper)); border-color: color-mix(in srgb, var(--ink) 24%, var(--paper));
+    background: color-mix(in srgb, var(--ink) 18%, var(--paper)); border-color: color-mix(in srgb, var(--ink) 36%, var(--paper));
   }
   .tap-grid .tap-slip .lyric-line { color: var(--ink); overflow-wrap: anywhere; text-wrap: balance; }
   /* Odd One Out's reveal: each tile's song drawn under its title, the singers' lines lit. */
   .tap-tile:has(.tap-tile-wave) { flex-direction: column; align-items: stretch; justify-content: center; gap: 5px; }
   .tap-tile-wave { display: flex; min-width: 0; }
   .tap-tile-wave .songwave { height: 16px; }
+  /* Its note says where the lines are after it has named the odd song. That second half keeps to one
+     line, so a phone breaks the note between the two. */
+  .note-then { display: inline-block; }
   @media (max-width: 560px) {
     .tap-grid { gap: 7px; }
     .tap-tile-title { font-size: calc(17px + var(--text-size-adjust)); }
+  }
+  @media (max-width: 620px) {
+    .tap-grid[data-cols="4"] { gap: 5px; }
+    .tap-grid[data-cols="4"] .tap-tile { min-height: 44px; padding: 3px 8px 3px 10px; }
+    [data-sea] + .feedback { min-height: 132px; }
   }
   /* "imgonnagetyouback" is one word and 110px wide at 17px; a 320px phone's tile has 101, so
      the narrowest screens buy it the room rather than splitting it before the last two letters. */
@@ -13217,12 +13252,25 @@
   }
   .whose-line-text {
     font-family: var(--hand); font-size: calc(27px + var(--text-size-adjust)); line-height: 1.32; color: var(--ink);
+    text-wrap: balance;   /* asked and answered, so it breaks in the same place in both */
   }
   .whose-line-text::before { content: "“"; }
   .whose-line-text::after  { content: "”"; }
   /* A line that is itself speech brings its own marks (lyricQuoteEdges). */
   .whose-line-text.lq-no-open::before, .whose-line-text.lq-no-close::after { content: none; }
-  @media (max-width: 560px) { .whose-line-text { font-size: calc(23px + var(--text-size-adjust)); } }
+  /* Answered, the line is set back in its song (sayWhoseLine): the song and its record over it, the
+     line sung before it and the line sung after it a step smaller and in the soft ink, and the page's
+     highlighter where the quote marks were. */
+  .whose-song { font-family: var(--type); font-size: calc(13px + var(--text-size-adjust)); letter-spacing: 0.4px; color: var(--ink); margin: 0 0 8px; }
+  .whose-near {
+    font-family: var(--hand); font-size: calc(19px + var(--text-size-adjust)); line-height: 1.3; color: var(--ink-soft);
+    margin: 0; text-wrap: balance;
+  }
+  .whose-line-text.is-home::before, .whose-line-text.is-home::after { content: none; }
+  @media (max-width: 560px) {
+    .whose-line-text { font-size: calc(23px + var(--text-size-adjust)); }
+    .whose-near { font-size: calc(17px + var(--text-size-adjust)); }
+  }
 
   /* Common Thread — three lyric lines replace the prompt word; the typed input stays, but the
      suggestion/hint scaffolding goes (a dropdown of titles would give the thread away). */
@@ -13238,11 +13286,7 @@
     font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); letter-spacing: 0.6px; text-transform: uppercase;
     color: var(--ink-soft); text-align: center; margin: 0 0 2px;
   }
-  .common-line {
-    background: var(--paper); border: 1px solid var(--paper-edge);
-    border-left: 3px solid var(--ink-soft);
-    border-radius: 3px; padding: 9px 13px; box-shadow: 0 1px 0 rgba(43,39,34,0.06);
-  }
+  .common-line { padding: 9px 13px; }   /* its paper is the tap tiles' */
   .common-line-text {
     font-family: var(--hand); font-size: calc(23px + var(--text-size-adjust)); line-height: 1.15; color: var(--ink);
   }
@@ -13807,7 +13851,7 @@
      The paint starts --hl-in short of the left edge: the hand leans right and the mark sits
      low, so an even overhang read as running off to the left of the word.
      The "more songs" rows are list items, not cards, so they are named here too. */
-  .lyric-card .lyric-line mark, .lyric-reveal--compact .lyric-line mark, .vw-say mark, .bg-only-line mark, .va-text mark, .sb-line mark, .bg-scrap.is-best .bg-scrap-word, .bg-blank, .dropdown .item:is(.active, :hover) .dd-title {
+  .lyric-card .lyric-line mark, .lyric-reveal--compact .lyric-line mark, .vw-say mark, .bg-only-line mark, .va-text mark, .sb-line mark, .whose-line-text mark, .bg-scrap.is-best .bg-scrap-word, .bg-blank, .dropdown .item:is(.active, :hover) .dd-title {
     --hl: var(--highlighter);
     color: var(--ink); font-weight: 700;
     padding: 0 4px; margin: 0;
@@ -13840,6 +13884,7 @@
      without moving the text: padded and nothing more, it pushed the next character off and the
      line read "Please , take my hand". */
   .lyric-card .lyric-line mark, .vw-say mark, .bg-only-line mark, .va-text mark, .sb-line mark { margin: 0 -4px; }
+  .whose-line-text mark { font-weight: inherit; padding: 0 5px; margin: 0 -5px; }   /* a whole line, not one word of it */
   .lyric-card:nth-child(3n+2) .lyric-line mark,
   .ms-row:nth-child(3n+2) .lyric-line mark { --hl-y: 78%; --hl-h: 62%; }
   .lyric-card:nth-child(3n) .lyric-line mark,
@@ -14122,6 +14167,7 @@
   .feedback-advance .countdown { margin-top: 0; }
   .feedback-advance .countdown-skip, .feedback-advance .countdown-hold { margin-top: 2px; }
   .feedback-advance > .turn-slip { margin-top: 0; }
+  .feedback-advance :is(.turn-slip, .countdown-skip) { scroll-margin-bottom: 14px; }   /* where a verdict scrolls to it */
 
   /* ---------- Results ---------- */
   /* The tally centres on the same axis as the finished bracelet below it (both are a
@@ -22837,74 +22883,6 @@ body[data-contrast="high"] .run-pause-sheet::before { outline: 2px solid var(--i
 /* fence taps 4 */
 /* fence taps 5 */
 /* fence taps 6 */
-/* proposal: sea-fold */
-
-  .tap-grid[data-cols="4"] { gap: 7px; }
-  .tap-grid[data-cols="4"] .tap-tile { min-height: 50px; padding-block: 5px; }
-  @media (max-width: 620px) {
-    .tap-grid[data-cols="4"] { gap: 5px; }
-    .tap-grid[data-cols="4"] .tap-tile { min-height: 44px; padding: 3px 8px 3px 10px; }
-    /* The paper the verdict will need, there from the start, so the page can come up that far. */
-    #playArea:has(.tap-grid[data-cols="4"]:not([hidden])) + .feedback { min-height: 132px; }
-  }
-
-/* proposal: start-below */
-
-  /* Sixteen titles make this the tallest page there is, and its briefing was centred on all of it, so
-     on a phone LET'S GO was under the screen. It starts where the other briefings do. */
-  @media (max-width: 620px) {
-    #screen-game:has(.tap-tile:nth-child(16)) > .chall-curtain { align-items: flex-start; padding-top: 40px; }
-  }
-
-/* proposal: odd-lines */
-
-  /* The second sentence keeps to one line, so a phone breaks the note between the two. */
-  .note-then { display: inline-block; }
-  .tap-tile--reads:not(.tap-tile--valid):is(:hover, :focus-visible) { background: color-mix(in srgb, var(--ink) 8%, var(--paper)); }
-
-/* proposal: line-home */
-
-  .feedback .red-note:empty { display: none; }
-  .whose-line-text { text-wrap: balance; }   /* asked and answered, so it breaks in the same place in both */
-  .whose-song { font-family: var(--type); font-size: calc(13px + var(--text-size-adjust)); letter-spacing: 0.4px; color: var(--ink); margin: 0 0 8px; }
-  .whose-near {
-    font-family: var(--hand); font-size: calc(19px + var(--text-size-adjust)); line-height: 1.3; color: var(--ink-soft);
-    margin: 0; text-wrap: balance;
-  }
-  .feedback-advance :is(.turn-slip, .countdown-skip) { scroll-margin-bottom: 14px; }
-  .whose-line-text.is-home::before, .whose-line-text.is-home::after { content: none; }
-  .whose-line-text.is-home mark {
-    --hl: var(--highlighter); color: var(--ink); padding: 0 5px; margin: 0 -5px;
-    -webkit-box-decoration-break: clone; box-decoration-break: clone;
-    background:
-      linear-gradient(transparent 46%, rgba(255,255,255,0.16) 47% 51%, transparent 52%) 4px 70% / calc(100% - 4px) 66% no-repeat,
-      linear-gradient(104deg, transparent 0 3px, var(--hl) 3px 8px, transparent 11px calc(100% - 11px), var(--hl) calc(100% - 8px) calc(100% - 3px), transparent calc(100% - 3px)) 4px 70% / calc(100% - 4px) 66% no-repeat,
-      linear-gradient(104deg, transparent 0 3px, var(--hl) 3px calc(100% - 3px), transparent calc(100% - 3px)) 4px 70% / calc(100% - 4px) 66% no-repeat;
-  }
-  @media (max-width: 560px) { .whose-near { font-size: calc(17px + var(--text-size-adjust)); } }
-
-/* proposal: tiles-paper */
-
-  .tap-tile, .common-line {
-    background: color-mix(in srgb, #fffdf2 60%, var(--paper));
-    border-color: color-mix(in srgb, var(--ink) 18%, var(--paper));
-    border-left-color: var(--album-color, var(--ink-soft));
-    box-shadow: 0 1px 2px rgba(43,39,34,0.14);
-  }
-  .tap-slip { background: color-mix(in srgb, #fffdf2 60%, var(--paper)); }
-  /* :where, so the night's paper never outranks the green and red a judged tile takes. */
-  :where(:root[data-theme="dark"]) :is(.tap-tile, .common-line) {
-    background: color-mix(in srgb, var(--ink) 9%, var(--paper));
-    border-color: color-mix(in srgb, var(--ink) 26%, var(--paper));
-    border-left-color: color-mix(in oklab, var(--album-color, var(--ink-soft)) 70%, var(--ink));
-  }
-  :root[data-theme="dark"] .tap-slip {
-    background: color-mix(in srgb, var(--ink) 18%, var(--paper)); border-color: color-mix(in srgb, var(--ink) 36%, var(--paper));
-  }
-  @media (hover: hover) {
-    :where(:root[data-theme="dark"]) .tap-tile:not(.tap-tile--valid):hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 16%, var(--paper)); }
-  }
-
 /* fence clock 1 */
 /* fence clock 2 */
 /* fence clock 3 */
