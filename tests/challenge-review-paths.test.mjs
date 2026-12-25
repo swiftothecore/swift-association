@@ -94,10 +94,18 @@ test("the results name the word that ended an Impostor run, and where she sings 
   assert.equal(impostorReason(), "“secret” slipped past you on page 2. No Taylor song sings it.");
 });
 
+test("the list of pages says what each Impostor page was, and names a dangle as one", () => {
+  const { IMPOSTOR_ACTS, BRACELET_TRINKET_COPY } = new Function(`${app.match(/const IMPOSTOR_ACTS = .*/)[0]}\n${section("const BRACELET_TRINKET_COPY = {", "\nfunction braceletFilledCount")}
+    return { IMPOSTOR_ACTS, BRACELET_TRINKET_COPY };`)();
+  assert.deepEqual(IMPOSTOR_ACTS, { flag: "impostor, caught", falseflag: "a real word, flagged", fell: "an impostor, answered", slipped: "an impostor, missed" });
+  for (const said of Object.values(BRACELET_TRINKET_COPY)) assert.match(said, /^[a-z]+( [a-z]+)? dangle( for |$)/, "a horseshoe dangle for a win at risk, never a horseshoe for winning at risk dangle");
+});
+
 test("the flag and the eraser stand level with the word, above the keyboard and the suggestions", () => {
   const at = ['class="word-label">write a song with', 'id="wordAct"', 'id="flagBtn"', 'id="wordDisplay"', 'id="songInput"'].map((s) => html.indexOf(s));
   assert.ok(at.every((i, n) => i > 0 && (!n || i > at[n - 1])), String(at));
   assert.match(liftSource(APP, "renderPathSkip"), /\$\("wordAct"\)\.append\(btn\)/);
+  assert.match(css, /\.word-act > button\[hidden\] \{ display: none; \}/, "or the flag stands beside the eraser");
   // They leave with the writing line and are given back with it, and nothing asks another element's
   // inline style about it: that has the browser write every running clock's style down on every tick.
   for (const name of ["submitAnswer", "advanceRound", "lockImpostorPage"]) assert.match(liftSource(APP, name), /showPlayArea\(/, name);
@@ -134,7 +142,7 @@ test("every perk says where it stands, or has a button of its own that does", ()
   const says = (id, set = {}) => { Object.assign(c, set); return text(c.PERK_SAYS[id]()); };
   c.PERKS.find((p) => p.id === "encore").apply();
   assert.equal(says("encore"), "13s a page");
-  assert.deepEqual([says("bank"), says("bank", { bankedSeconds: 6.6 })], ["nothing extra this page", "+7s this page"]);
+  assert.deepEqual([says("bank"), says("bank", { bankedSeconds: 6.6 })], ["+0s this page", "+7s this page"]);
   assert.deepEqual([says("second"), says("second", { pathMulligans: 2 })], ["used up", "2 left"]);
   assert.equal(says("openbook"), "starts with “2”");
   assert.equal(says("liner"), "from Red");

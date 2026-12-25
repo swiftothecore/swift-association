@@ -12154,6 +12154,7 @@
   .word-act:has(> button:not([hidden])) { display: flex; justify-content: flex-end; align-items: center; height: 40px; pointer-events: none; }
   .word-act.is-put-away { visibility: hidden; }   /* the page is judged. Its row stays, or the word would move */
   .word-act > button { pointer-events: auto; flex: none; }
+  .word-act > button[hidden] { display: none; }   /* the flag's own display outranks the browser's [hidden] */
   .word-label:has(+ .word-act > button:not([hidden])) {
     display: flex; align-items: center; height: 40px; line-height: 1.2; margin-top: 2px; margin-bottom: -40px;
     /* clear of the button: on a small phone set to large type it breaks in two instead of running under it */

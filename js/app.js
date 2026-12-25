@@ -332,7 +332,7 @@ let suggestionIndex = -1;// which rung of the dropdown the live submission came 
 let roundClockTotal = 0; // this page's clock in seconds, as startTimer built it (0 = no clock at all)
 let runStartHour = -1;   // wall-clock hour the run opened on (3 AM And I'm Still Awake wants BOTH ends)
 let hintsUsed = 0;       // count of rounds this game where a hint was taken
-let hintBudgetLeft = Infinity; // Custom mode: total hint reveals still allowed this run (Infinity = uncapped, every other mode)
+let hintBudgetLeft = Infinity; // hint reveals still allowed this run: Custom mode's budget, or Pocket Hints' (Infinity = uncapped, everywhere else)
 let runProgressId = null;
 let runFolded = false;   // partial/full stats already saved for the current run (quit / unload / endGame)
 // What a finished classic run had already folded when ENCORE rolled it on into Infinite (see
@@ -18913,13 +18913,13 @@ const BRACELET_FINISH_COPY = {
   empty: "an unfinished page",
 };
 // The dangles a run has to earn, as against whichever trinket the player's Mastery reward
-// hangs on every correct bead. Only these are worth naming twice.
-const BRACELET_SPECIAL_TRINKETS = ["devil", "horseshoe", "metronome", "nib"];
+// hangs on every correct bead. Only these are worth naming twice. The devil's page says what it
+// was for already ("impostor, caught").
 const BRACELET_TRINKET_COPY = {
-  devil: "little devil",
-  horseshoe: "horseshoe for winning at risk",
-  metronome: "metronome for a snap answer",
-  nib: "pen nib for lyric recall",
+  devil: "little devil dangle",
+  horseshoe: "horseshoe dangle for winning at risk",
+  metronome: "metronome dangle for a snap answer",
+  nib: "pen nib dangle for lyric recall",
 };
 
 function braceletFilledCount(results) {
@@ -19037,9 +19037,7 @@ function renderBraceletDetails(results, albums, opts) {
       const elapsed = typeof times[i] === "number" && isFinite(times[i])
         ? `${times[i].toFixed(times[i] < 10 ? 1 : 0).replace(/\.0$/, "")}s` : "";
       const trinket = ok ? braceletTrinketId(i, opts) : null;
-      const special = trinket && BRACELET_SPECIAL_TRINKETS.includes(trinket);
-      const meta = [album, elapsed,
-        special ? `${BRACELET_TRINKET_COPY[trinket] || "chosen"} dangle` : ""].filter(Boolean).join(" · ");
+      const meta = [album, elapsed, BRACELET_TRINKET_COPY[trinket]].filter(Boolean).join(" · ");
       // The row leads with the strand's own bead for this page, drawn by the same builder, so
       // the note and the bead it describes are the same bead. A rule with its own bead colours
       // (Impostor's fakes, Common Thread's speed ramp, a guest's two voices) wins over the
@@ -23378,16 +23376,15 @@ function foldRunProgress() {
    because that segment's own count is still zero.
 
    `sticky` segments never retire past the short form. Those are the ones saying THIS page is
-   not the usual page (a sung line, Common Thread, the switch after the last hint) or reading
-   out a resource that's running down (a hint budget). Both are news however long you've played.
-   Everything else, such as Enter taking the top match or the hint button revealing a clue,
-   is muscle memory and goes. */
+   not the usual page (a sung line, Common Thread, the switch after the last hint), which is
+   news however long you've played. Everything else, such as Enter taking the top match or the
+   hint button revealing a clue, is muscle memory and goes. */
 const TYPE_HINT_FULL_PAGES = 8;    // pages a segment stays a full sentence
 const TYPE_HINT_SHORT_PAGES = 30;  // ...then chips only, until this many; then gone, unless sticky
 // Every segment id typeHintSegments can produce. Only the dev panel reads this (nothing in the
 // fade itself needs the roster) — keep it in step when a segment is added.
 const TYPE_HINT_IDS = ["common-word", "after-hint", "whole-line", "write-long", "sing-line", "top-match", "no-suggestions",
-                       "verse-bonus", "hint-budget", "hint-button", "late-match", "insure-page", "pass-page"];
+                       "verse-bonus", "hint-button", "late-match", "insure-page", "pass-page"];
 
 function keycap(label) { return `<kbd class="keycap">${label}</kbd>`; }
 
@@ -23601,7 +23598,7 @@ function renderImpostorFlag() {
 // All tiers derive from currentSongs — nothing is handwritten. A hinted run scores, logs and
 // sets records like any other; what it can't do is claim a feat that was about doing it unaided
 // (the R-E-V-E-N-G-E charm, Album Focus's stamps, guest admission — see endGame). Custom mode
-// caps the total reveals with a hint budget (hintBudgetLeft); every other mode is uncapped.
+// and Choose Your Path's Pocket Hints cap a run's reveals with a budget (hintBudgetLeft); nothing else does.
 function hintBudgetActive() { return Number.isFinite(hintBudgetLeft); }
 // Whether this run offers the hint ladder at all: the mode's own lever, or Choose Your Path's
 // Pocket Hints opening it mid-run on a budget of presses.
@@ -23682,7 +23679,7 @@ function useHint() {
   }
   hintTier++;
   if (hintTier === 1 && albumHintLadder()) hintTier = 2;
-  if (hintBudgetActive()) hintBudgetLeft--;   // Custom mode: each reveal spends one from the run's budget
+  if (hintBudgetActive()) hintBudgetLeft--;   // each reveal spends one from the run's budget
   const btn = $("hintBtn");
   clearTimeout(hintUrgeTimer);
   if (btn) btn.classList.remove("urge");
@@ -30535,7 +30532,7 @@ function renderPerkBanner() {
 // its own on the page, and the button carries the count.
 const PERK_SAYS = {
   encore: forkClockSaid,
-  bank: () => (bankedSeconds >= 0.5 ? `+${Math.round(bankedSeconds)}s this page` : "nothing extra this page"),
+  bank: () => `+${Math.round(bankedSeconds)}s this page`,
   second: () => (pathMulligans > 0 ? `${pathMulligans} left` : "used up"),
   openbook: () => perkClue((s) => `starts with “${escapeHtml((s.title.match(/[a-z0-9]/i) || ["?"])[0].toUpperCase())}”`),
   liner: () => perkClue((s) => `from ${perkAlbumHTML(s.album)}`),
