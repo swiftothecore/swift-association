@@ -23719,7 +23719,7 @@ function dealFacts(entry) {
         goal: dealGoal({ best: rec.plays ? fmtTimeFine(rec.best) : null, first: "The lowest time wins." }) };
     }
     case "daily": {
-      const streak = effectiveDailyStreak(todayKey());
+      const streak = effectiveDailyStreak(todayKey()).current;
       return { terms: dealModeTerms(dailyMode(todayKey())), pageNext: dailyPageNext(todayKey()),
         goal: streak > 0 ? `Make it ${streak + 1} days in a row.` : `Score out of ${TOTAL_ROUNDS}` };
     }

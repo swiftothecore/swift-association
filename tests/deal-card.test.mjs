@@ -91,3 +91,12 @@ test('a challenge the dice explained does not explain itself again, but still na
     assert.deepEqual(run({ rule }, false), ['intro', 'page']);
   }
 });
+
+test("the Daily's card counts the streak it would carry on", () => {
+  const env = { ...config, streak: 0, todayKey: () => '2026-12-25', effectiveDailyStreak: () => ({ current: env.streak, best: 9 }),
+    dealModeTerms: () => [], dailyMode: () => ({}), dailyPageNext: () => 0, dealGoal };
+  lift('../../js/app.js', 'dealFacts', env);
+  assert.equal(env.dealFacts({ cat: 'daily' }).goal, 'Score out of 13');
+  env.streak = 3;
+  assert.equal(env.dealFacts({ cat: 'daily' }).goal, 'Make it 4 days in a row.');
+});
