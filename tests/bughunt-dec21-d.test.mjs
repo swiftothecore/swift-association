@@ -41,9 +41,12 @@ test('a long signature does not cost the saved card its web address', () => {
 });
 
 test('a dark side saved from the night page is marked in the ink the night page uses', () => {
-  const badge = (over) => /fill="([^"]+)">DARK SIDE/.exec(card({ dark: true, ...over }))[1];
-  assert.equal(badge({}), '#7a4bb0');
-  assert.equal(badge({ night: true, vars: NIGHT }), '#c49af0', 'the day violet is 2.5:1 on the night paper');
+  const chip = (over) => /fill="([^"]+)"\/><text[^>]*fill="([^"]+)">DARK SIDE/.exec(card({ dark: true, ...over })).slice(1);
+  const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  const [, ink, stock] = /\n  \.dark-label \{[^}]*color: (#\w+);[^]*?--dl-stock, (#\w+)\)/.exec(css);
+  const [, nightStock, nightInk] = /dark"\] \.dark-label \{ --dl-stock: (#\w+); color: (#\w+); \}/.exec(css);
+  assert.deepEqual(chip({}), [stock, ink]);
+  assert.deepEqual(chip({ night: true, vars: NIGHT }), [nightStock, nightInk], 'the day chip sinks into the night paper');
 });
 
 /* ---------- the saved back cover ---------- */

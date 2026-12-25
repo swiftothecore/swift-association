@@ -1102,7 +1102,10 @@
     font-family: var(--hand);
     font-weight: 700;
     font-size: clamp(22px, 6.4vw, 44px);
+    /* whole pixels, or everything under it starts on a fraction of one: type snaps to the pixel and
+       the dark side's chip does not, so the two parted by up to 0.6px in the line below */
     line-height: 1.1;
+    line-height: round(1.1em, 1px);
     white-space: nowrap;
     color: #43301a;  /* a darker take on the settings-gear brown, carved into the desk */
     /* The lift (soft drop-shadow so the ink rests on the wood) lives on the fill
@@ -1267,7 +1270,7 @@
   .tag-seg { display: inline-block; max-width: 100%; }
   /* small inked hearts holding the tagline */
   .tagline-row .tag-heart {
-    width: 13px; height: auto; overflow: visible;
+    width: 13px; height: 12px; overflow: visible;   /* a whole height, for the same reason as the h1's line */
     margin: 0 10px; vertical-align: -2px;
     fill: none; stroke: var(--mast-trim, var(--mast-ink, var(--brand-gold)));
     stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
@@ -3464,15 +3467,10 @@
     color: var(--ink); margin: 0 0 6px; transform: rotate(-0.8deg);
     overflow-wrap: anywhere;   /* a Custom run is headed with its filed name, which may hold no space */
   }
-  /* A dark challenge run signs its results the way the briefing card announced it: the small
-     typewriter kicker in violet, sitting above the handwritten challenge name. Set upright
-     against the title's rotation — the kicker is functional UI, so it stays level. */
-  .podium-dark {
-    display: flex; align-items: center; gap: 5px;
-    font-family: var(--type); font-weight: 700; font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 1.5px;
-    text-transform: uppercase; color: #6d3fa3; margin-bottom: 3px;
-  }
-  .podium-dark .chall-mark-svg { width: 11px; height: 11px; color: currentColor; }
+  /* A dark challenge run signs its results the way the briefing card announced it: the dark
+     side label, sitting above the handwritten challenge name. Set level
+     against the title's rotation, since the label is functional UI. */
+  .dark-label.podium-dark { display: block; width: max-content; margin-bottom: 7px; font-size: calc(10px + var(--text-size-adjust)); }
   /* The challenge's wax, pressed beside the name on its results screen. Smaller than the
      drawer's 53px: there it is the head of a card and gets to be the object you look at
      first, whereas here the score above it and the verdict stamp below it are the reason the
@@ -5053,8 +5051,6 @@
     text-decoration-color: rgba(122,75,176,0.45); text-underline-offset: 3px;
   }
   .chall-peek-toggle:hover { color: #5d3590; text-decoration-color: rgba(122,75,176,0.8); }
-  .chall-peek-mark { display: flex; }
-  .chall-peek-mark svg { width: 11px; height: 11px; display: block; color: currentColor; }
   /* ---- the light/dark swap ----
      Every line the flip rewrites holds BOTH readings, stacked in one grid cell, with the
      unused one hidden. The cell is therefore always as tall and as wide as the LONGER of the
@@ -5111,19 +5107,11 @@
   }
   /* and the name carries a flag while it's showing, so the state is never something you're
      sitting in without having noticed */
-  .chall-detail-dark {
-    display: inline-flex; align-items: center; gap: 5px; margin-left: 2px;
-    font-family: var(--type); font-weight: 700; font-size: calc(9px + var(--text-size-adjust)); letter-spacing: 1.6px;
-    text-transform: uppercase; color: rgba(122,75,176,0.92);
-  }
-  .chall-detail-dark svg { width: 11px; height: 11px; display: block; color: currentColor; }
+  .chall-detail-dark { display: inline-block; font-size: calc(9.5px + var(--text-size-adjust)); transform: rotate(-1.2deg); }
   /* The violet above is pencil on cream and goes unreadable on the night page — the rule and
      goal, the flipped card's actual body copy, measure 1.6:1 there. Lift the whole set rather
      than any one line, so the card still reads as written in a single second ink instead of
      as a violet heading over grey text. The hue is held; only the value moves. */
-  /* The dark side's other marks: the masthead's and the one over the name on the results, which is
-     small type on the night page, where the light violet reads 2.5:1. */
-  :root[data-theme="dark"] :is(.tagline-dark, .podium-dark) { color: #c49af0; }
   :root[data-theme="dark"] .chall-peek-toggle:not(:focus-visible) { color: #c49af0; text-decoration-color: rgba(196,154,240,0.45); }
   :root[data-theme="dark"] .chall-peek-toggle:hover:not(:focus-visible) { color: #dcc2ff; text-decoration-color: rgba(196,154,240,0.85); }
   :root[data-theme="dark"] .chall-detail.is-peeking .chall-sec .chall-eyebrow { color: rgba(196,154,240,0.8); }
@@ -5134,7 +5122,6 @@
   :root[data-theme="dark"] .chall-detail.is-peeking .chall-sec--beat { border-top-color: rgba(196,154,240,0.35); }
   :root[data-theme="dark"] .chall-meta-in > .chall-swap-d { color: #a89ab8; }
   :root[data-theme="dark"] .chall-meta-stamp { color: rgba(208,176,255,0.95); border-color: rgba(196,154,240,0.55); }
-  :root[data-theme="dark"] .chall-detail-dark { color: rgba(208,176,255,0.95); }
   .chall-diff { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 9px; margin-bottom: 14px; }
   .chall-diff .chall-detail-flag { margin-left: auto; justify-items: end; align-items: center; }
   /* Keep the tooltip wrapper from adding a text descender below the cassette. */
@@ -5257,20 +5244,30 @@
   /* that night gold outranks the hover's own ground, so the hover states it again */
   :root[data-theme="dark"] :is(.chall-go, .chall-curtain-next):is(:hover, :focus-visible) { background-color: var(--ink); }
 
-  /* in-run marker: the only thing on the game screen saying you're in the dark variant.
-     Violet ink on the tagline, set in the functional typewriter face like the rest of it. */
-  .tagline-dark {
-    display: inline-flex; align-items: center; gap: 5px; margin-left: 9px;
-    /* An inline-flex box synthesises its baseline off its bottom edge, so left at the default
-       `baseline` it rides a couple px high above the surrounding tagline text. `middle` re-centres
-       the whole badge on the line — keeping it one atomic unit (so it never breaks the line the
-       way loose inline text + a replaced SVG would) while sitting level with "…seconds each". */
-    vertical-align: middle;
-    color: #6d3fa3; font-weight: 700; letter-spacing: 0.6px;
+  /* ---- the dark side's label ----
+     Its two words in capitals on a chip of the Dark Side button's ink, the one mark it wears
+     everywhere: the masthead of a dark run, over the name on its results, and the flipped card.
+     THE CENTRING: the words sit on the text's own baseline, so its capitals stand on
+     the line beside them, and at 0.77 of lowercase type they are exactly as tall as it. The chip is a
+     box of its own (::before) standing on that same baseline: a capital tall, plus --dl-room above and
+     below. Padding on the span itself was up to 1.3px out, because a browser rounds a font's ascent
+     to whole pixels and the error changes with the size. The width is countable because the face is
+     monospaced: nine characters of 0.6em, each with its tracking. */
+  .dark-label {
+    --dl-room: 0.42em;
+    position: relative; isolation: isolate; white-space: nowrap;   /* inline: a block of its own rounds its baseline apart from the line's */
+    font-family: var(--type); font-weight: 700; line-height: 1; letter-spacing: 0.11em; text-transform: uppercase;
+    padding: 0 0.59em 0 0.7em; color: #e6daf5;
   }
-  /* Nudge just the eclipse up a couple px off the flex centre — it reads better sitting a
-     hair high against the cap-height of "dark side" than dead-centred on the line. */
-  .tagline-dark .chall-mark-svg { width: 12px; height: 12px; color: currentColor; transform: translateY(-1px); }
+  .dark-label::before {
+    content: ""; display: inline-block; position: relative; z-index: -1; vertical-align: baseline;
+    width: 7.68em; margin: 0 -6.98em calc(-1 * var(--dl-room)) -0.7em;
+    height: calc(0.58em + 2 * var(--dl-room)); border-radius: 1.5px; background: var(--dl-stock, #2f2145);
+  }
+  /* the button's ink sinks into the night page, so there the chip is a lighter cut of it */
+  :root[data-theme="dark"] .dark-label { --dl-stock: #54397f; color: #f0e6fb; }
+  /* in-run marker: the only thing on the game screen saying you're in the dark variant. */
+  .tagline-dark { font-size: 0.77em; margin-left: 9px; }
 
   /* The two actions sit together, dark side first so Play stays the rightmost primary.
      Wraps rather than overflowing: the detail column is only ~325px, so if a future label
@@ -5307,7 +5304,7 @@
   /* beaten: a thin violet rule inside the edge, the dark twin of the gold "defeated" stamp */
   .chall-dark.is-conquered { box-shadow: inset 0 0 0 1px rgba(190,150,240,0.5), 3px 3px 0 rgba(26,15,42,0.34); }
 
-  /* locked: the same object, unlinked — pencil-grey stock, padlock in place of the eclipse,
+  /* locked: the same object, unlinked — pencil-grey stock, a padlock in front,
      and none of the ink. Deliberately flat so the unlocked state reads as an event. */
   .chall-dark.is-locked {
     color: #585043; background-color: #cec7b7; background-image: none;
@@ -11230,7 +11227,6 @@
   .rec-take .nt svg { width: 15px; height: 15px; }
   .rec-take .nt .nib { color: var(--rec-pen); }
   .rec-take .nt .nib svg { width: 16px; height: 16px; }
-  .rec-take .nt .dk, .rec-ts-key .dk { color: #6d3fa3; }
   .rec-take .at { font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); line-height: 1; color: var(--rec-soft); white-space: nowrap; }
   .rec-take .fold { display: none; }
   .rec-ts-key {
@@ -11241,7 +11237,6 @@
   .rec-ts-key svg { width: 13px; height: 13px; }
   .rec-ts-key i:first-child svg { width: 22px; height: 14px; }
   .rec-ts-key i:first-child svg path { fill: none; stroke: var(--rec-red); stroke-width: 1.5; stroke-linecap: round; }
-  .rec-ts-key .dk span { color: var(--rec-form-ink); }
   /* The next sheet down the pile, peeking out from under this one: pull it for twenty more. */
   .rec-ts-next {
     z-index: 0; display: flex; align-items: baseline; justify-content: center; gap: 14px;
@@ -20187,11 +20182,11 @@
   :root body[data-contrast="high"] .chall-mark-gold { color: #6b4a00; }
   :root body[data-contrast="high"] :is(.chall-mark-ring, .mx-track.is-locked .mx-track-mark) { color: var(--ink-soft); }
   /* everything the dark side writes on its card, one deep violet by day and one pale one by night */
-  :root body[data-contrast="high"] :is(.chall-mark-dark, .chall-detail-stamp.is-dark, .chall-detail-dark, .chall-meta-dark,
+  :root body[data-contrast="high"] :is(.chall-mark-dark, .chall-detail-stamp.is-dark, .chall-meta-dark,
     .chall-meta-stamp, .chall-peek-toggle, .chall-meta-in > .chall-swap-d, .chall-mods > .chall-swap-d,
     :is(.chall-rule, .chall-goal, .chall-aside-note) > .chall-swap-d, .chall-detail.is-peeking .chall-sec .chall-eyebrow) { color: #3a2558; }
   :root[data-theme="dark"] body[data-contrast="high"] .chall-mark-gold { color: #ffd070; }
-  :root[data-theme="dark"] body[data-contrast="high"] :is(.chall-mark-dark, .chall-detail-stamp.is-dark, .chall-detail-dark, .chall-meta-dark,
+  :root[data-theme="dark"] body[data-contrast="high"] :is(.chall-mark-dark, .chall-detail-stamp.is-dark, .chall-meta-dark,
     .chall-meta-stamp, .chall-peek-toggle, .chall-meta-in > .chall-swap-d, .chall-mods > .chall-swap-d,
     :is(.chall-rule, .chall-goal, .chall-aside-note) > .chall-swap-d, .chall-detail.is-peeking .chall-sec .chall-eyebrow) { color: #e2d0ff; }
   body[data-contrast="high"] :is(.tf-tab:not(.on) .tf-tab-tx b, .keep-num, .quit-btn, .pen-label, .chall-margin-said, .fm-tab small, .bg-nash-pass) { opacity: 1; }

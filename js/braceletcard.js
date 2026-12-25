@@ -109,22 +109,9 @@ function heartHandsMark(markup, x, y, w, h, fill) {
     .replace("<svg ", `<svg x="${x}" y="${y}" `);
 }
 
-// The dark side's violet, the one the game already marks a dark run in (.tagline-dark /
-// .podium-dark in styles.css), and the lighter one those wear on the night page, where the first
-// reads 2.5:1.
-const DARK_INK = "#7a4bb0", DARK_INK_NIGHT = "#c49af0";
-
-// The eclipse the game stamps on a dark run, drawn from scratch rather than lifted off the
-// page: index.html's CHALL_ECLIPSE is a class-styled, currentColor SVG, and neither the class
-// nor the inherited colour survives the trip into a rasterised card. Same two circles, sized
-// off the same 20x20 box, centred on (cx,cy).
-function eclipseMark(cx, cy, size, fill) {
-  const k = size / 20;
-  return `<g transform="translate(${cx} ${cy}) scale(${k.toFixed(4)})">` +
-    `<circle r="8.1" fill="none" stroke="${fill}" stroke-width="1.1" opacity="0.5"/>` +
-    `<circle r="5.6" fill="${fill}"/>` +
-  `</g>`;
-}
+// The dark side's label, the same chip the game prints on a dark run (.dark-label in styles.css): its
+// ink and its lettering by day, and the lighter cut it wears on the night page. Keep the two in step.
+const DARK_CHIP = { day: ["#2f2145", "#e6daf5"], night: ["#54397f", "#f0e6fb"] };
 
 // One strip of frosted washi tape with hand-torn edges, matching the app's real tape
 // (see styles.css .nav-tape): a warm translucent kraft strip that lifts off the page —
@@ -332,18 +319,21 @@ export function buildCardSVG(meta, fontCss) {
   const signOff = signOffLine(meta, { left: contentL, right: contentR, y: H - 46, size: daily ? 14 : 12, ink: v.inkSoft });
   const title = fitText(meta.title || "", "700 46px Caveat, cursive", contentW);
 
-  // A dark run is marked the way the game marks it everywhere else: the eclipse and the word,
-  // in violet, in the functional typewriter face, sitting on the kicker line. Without it a
+  // A dark run is marked the way the game marks it everywhere else: its two words on a
+  // chip of the dark ink, standing level with the kicker. Without it a
   // dark side exports as an ordinary run of the same challenge.
   const kicker = String(meta.kicker || "").toUpperCase();
   const kickFont = '700 12px "Courier Prime", monospace';
   let darkBadge = "";
   if (meta.dark) {
     const kickW = measureText(kicker, kickFont) + Math.max(0, kicker.length - 1) * 2.6;
-    const x = contentL + kickW + 16, violet = meta.night ? DARK_INK_NIGHT : DARK_INK;
-    darkBadge = eclipseMark(x + 5.5, 50, 11, violet) +
-      `<text x="${x + 16}" y="54" font-family="Courier Prime" font-weight="700" font-size="11"` +
-      ` letter-spacing="1.5" fill="${violet}">DARK SIDE</text>`;
+    // Capitals beside capitals, so the chip is centred on the kicker's own: 0.58em tall from its line.
+    const x = contentL + kickW + 14, size = 10, track = 1.1, mid = 54 - 12 * 0.29;
+    const [stock, ink] = DARK_CHIP[meta.night ? "night" : "day"];
+    const textW = measureText("DARK SIDE", '700 10px "Courier Prime", monospace') + 8 * track;
+    darkBadge = `<rect x="${x}" y="${mid - 8}" width="${textW + 14}" height="16" rx="1.5" fill="${stock}"/>` +
+      `<text x="${x + 7}" y="${mid + size * 0.29}" font-family="Courier Prime" font-weight="700" font-size="${size}"` +
+      ` letter-spacing="${track}" fill="${ink}">DARK SIDE</text>`;
   }
   const print = daily && TAPE_PRINTS[meta.tape];
   const pattern = dailyTapePattern(print?.layers?.[0]);

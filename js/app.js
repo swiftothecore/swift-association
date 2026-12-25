@@ -7771,8 +7771,7 @@ function takeRowHTML(h, take, index, held) {
   // a record only ever stored the fact, not the number (see appendHistory).
   const hinted = typeof h.h === "number" && h.h > 1 ? `${h.h} hints` : "hint used";
   if (h.h) notes.push(`<i title="${hinted}"${tapTip(hinted)}>${HINT_STUB}${tipSaid(hinted)}</i>`);
-  // `dk` is the dark flag only on a challenge row; a Daily row keeps its own date there.
-  if (h.dk && tok.startsWith("chl-")) notes.push(`<i class="dk" title="dark side"${tapTip("dark side")}>${CHALL_ECLIPSE}${tipSaid("dark side")}</i>`);
+  // No note for a dark side: the small print beside the name already says so in words.
   const nt = notes.join("");
   const at = fmtClock(new Date(h.d));
   const isHeld = held.has(h) && !sealed;
@@ -7809,7 +7808,7 @@ function takeSheetHTML(hist) {
     : `<p class="rec-ts-empty">No takes yet. Your first run goes down here as take one.</p>`;
   const key = hist.length
     ? `<div class="rec-ts-key"><i>${briefLoopSVG(7)}circled · still the record</i><i>${trinketPreviewSVG("nib")}verse bonus</i>` +
-      `<i>${HINT_STUB}hint</i><i class="dk">${CHALL_ECLIPSE}<span>dark side</span></i></div>`
+      `<i>${HINT_STUB}hint</i></div>`
     : "";
   return `<section class="rec-sec"><div class="rec-head taped"><p class="rec-group-label" role="heading" aria-level="3">history</p><span class="rec-aside">every run you have played, newest first</span></div>` +
     `<div class="rec-taped rec-ts-pile"><div class="rec-ts rec-stock">` +
@@ -15032,24 +15031,24 @@ const CHALL_PIN = `<svg viewBox="0 0 16 16" class="chall-pin-svg" aria-hidden="t
 const CHALL_UNPIN = `<svg viewBox="0 0 16 16" class="chall-unpin-svg" aria-hidden="true">` +
   `<path d="M4 4 L12 12 M12 4 L4 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>` +
   `</svg>`;
-// The dark side's mark: an eclipse — the blotted disc with its corona still showing. Drawn
-// in currentColor so the same glyph greys out with the button in its locked state.
+// The dark side's mark is its own words on a chip of the Dark Side button's ink, and no icon: an
+// eclipse shrunk to 11px was a dot in a ring. `.dark-label` in styles.css holds the chip.
+const darkLabel = (cls) => `<span class="dark-label ${cls}">dark side</span>`;
 // A pencil stub, whittled short: the mark a history row wears when the run took a hint. Drawn
 // leaning, with the two long edges a hair out of parallel and the point off-centre, because a
 // perfectly symmetrical pencil at 11px reads as a spreadsheet icon rather than something off
-// this desk. Sibling of CHALL_ECLIPSE and sized by the same rule (see .hist-hinted).
+// this desk. Sized by .rec-take .nt svg.
 const HINT_STUB = `<svg viewBox="0 0 20 20" class="hint-mark-svg" aria-hidden="true">` +
   `<g transform="rotate(37 10 10)" fill="none" stroke="currentColor" stroke-width="1.15" stroke-linejoin="round">` +
   `<path d="M8.0 4.5 L12.3 4.1 L13.0 13.4 L8.5 13.8 Z"/>` +
   `<path d="M8.5 13.8 L13.0 13.4 L10.9 17.3 Z"/>` +
   `<path d="M10.0 15.9 L12.0 15.7 L10.9 17.3 Z" fill="currentColor" stroke="none"/>` +
   `<path d="M8.15 6.9 L12.4 6.5" opacity="0.55"/></g></svg>`;
-const CHALL_ECLIPSE = `<svg viewBox="0 0 20 20" class="chall-mark-svg" aria-hidden="true"><circle cx="10" cy="10" r="8.1" fill="none" stroke="currentColor" stroke-width="1.1" opacity="0.5"/><circle cx="10" cy="10" r="5.6" fill="currentColor"/></svg>`;
 // The card's margin-note microphone (a challenge's `aside`): capsule a touch narrower at the top,
 // the cradle not quite symmetric, the stand leaning a hair. Ink only, currentColor.
 const CHALL_MIC = `<svg viewBox="0 0 24 24" class="chall-aside-mic" aria-hidden="true"><path d="M9.3 6.2c0-2 1.2-3.3 2.8-3.3s2.6 1.2 2.6 3.2v5.1c0 1.9-1.1 3.1-2.7 3.1s-2.8-1.2-2.7-3.1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M6.2 10.6c.1 3.7 2.5 6.1 5.9 6.1 3.3 0 5.6-2.5 5.8-5.9M12 16.9l.15 3.6M8.9 20.8c2-.25 4.2-.3 6.3-.05" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>`;
 
-// The same eclipse at invitation size, with its corona drawn out in uneven hand-ruled rays:
+// The dark side drawn as an eclipse, at invitation size, with its corona drawn out in uneven hand-ruled rays:
 // the results-screen offer is a bigger object than the shelf button, so it gets the fuller
 // drawing. The rays are their own group because they only come out when the offer is
 // hovered, which is the whole gesture: the light going back around the blot.
@@ -15059,7 +15058,7 @@ const DARK_INVITE_MARK = `<svg viewBox="0 0 32 32" class="dark-invite-svg" aria-
   `<circle cx="16" cy="16" r="8.4" fill="#150e1f"/>` +
   `</svg>`;
 
-// The way back: the same disc with nothing across it. The dark side's mark is an eclipse, so
+// The way back: the same disc with nothing across it. The dark side's drawing is an eclipse, so
 // its opposite is the light let through — a plain gold disc with the corona already out at
 // rest, since on this side there is nothing holding the light back. Its rays are drawn fresh
 // rather than mirrored off the eclipse's: two hands never rule the same nine lines twice.
@@ -15862,7 +15861,7 @@ function renderChallengeDetail(id) {
       `<button type="button" class="${cls}"` +
         (darkOpen ? ` data-dark="${id}" title="play the dark side"`
           : ` data-gloss="dark-side" aria-haspopup="dialog" aria-expanded="false" aria-label="Dark Side, locked until you beat this challenge"`) + `>` +
-        `<span class="chall-dark-mark">${darkOpen ? CHALL_ECLIPSE : CHALL_LOCK}</span>` +
+        (darkOpen ? "" : `<span class="chall-dark-mark">${CHALL_LOCK}</span>`) +
         `<span class="chall-dark-lab${darkOpen ? "" : " gloss-word"}">Dark Side</span>` +
       `</button>`;
   }
@@ -15903,7 +15902,7 @@ function renderChallengeDetail(id) {
   //
   // The card therefore does sit in a state, which an earlier tabs pass got badly wrong, so
   // three things make the state impossible to miss or to be stuck in: every swapped line is
-  // violet, an eclipse + "dark side" flag rides beside the challenge name while it's showing,
+  // violet, a "dark side" label rides beside the challenge name while it's showing,
   // and the toggle below reads "show me the light side again". Crucially the ACTION ROW never
   // changes — Play still starts the base run, Dark Side still starts the dark one, both one
   // click away — so the state changes what you're reading, never what a button does.
@@ -15935,7 +15934,6 @@ function renderChallengeDetail(id) {
     darkPeek =
       `<div class="chall-peek">` +
         `<button type="button" class="chall-peek-toggle" data-peek aria-expanded="${challDetailPeek}">` +
-          `<span class="chall-peek-mark">${CHALL_ECLIPSE}</span>` +
           swap("span", "chall-peek-lab chall-swap--pin",
             "what changes on the dark side?", "show me the light side again") +
         `</button>` +
@@ -16031,7 +16029,7 @@ function renderChallengeDetail(id) {
       (canPeek || rec.defeated
         ? swap("span", "chall-detail-flag",
             rec.defeated ? `<span class="chall-detail-stamp${stampCls}">${stampWord}</span>` : "",
-            canPeek ? `<span class="chall-detail-dark">${CHALL_ECLIPSE}dark side</span>` : null)
+            canPeek ? darkLabel("chall-detail-dark") : null)
         : "") +
     `</div>` +
     `<div class="chall-sec">` +
@@ -19321,7 +19319,7 @@ function buildCardMeta() {
       ink: inkRuleActive() ? gameInk : null, inkTarget: inkRuleActive() ? inkTarget() : 0,
       secs: runTime, survive: surviveRuleActive(),
     };
-    darkRun = !!ch.dark;   // the kicker's eclipse badge says dark side; the title is the name
+    darkRun = !!ch.dark;   // the kicker's dark side label says so; the title is the name
     title = ch.name;
     const chClock = ch.secs != null ? { v: fmtTime(ch.secs), l: "on the clock" } : null;
     // A risk challenge is scored in beads against a target rather than out of its pages, the
@@ -19374,7 +19372,7 @@ function buildCardMeta() {
     braceletMarkup: $("resultBracelet").innerHTML,
     headline,
     stats: stats.slice(0, 6),
-    dark: darkRun,          // violet eclipse on the kicker + violet tape, as the game marks it
+    dark: darkRun,          // dark side label on the kicker + violet tape, as the game marks it
     signature: name,
     footer,
     filename: "swift-bracelet-" + (gameType === "daily" && dailyRunDate ? dailyRunDate : dateKey) + ".png",
@@ -21807,7 +21805,7 @@ function updateTagline() {
     ? `${focusAlbum} · ${TOTAL_ROUNDS} pages · ${clock}`
     : `${TOTAL_ROUNDS} pages · ${clock} · ${currentMode.label} difficulty`);
   // Without this a dark run is indistinguishable from the base challenge: same tagline, same
-  // page count, just quietly harder numbers. The eclipse + "dark side" is the only thing on
+  // page count, just quietly harder numbers. The "dark side" label is the only thing on
   // the game screen that says which variant you're actually in.
   // Only over the challenge itself: the flag outlives the run, for its results page, so a shelf or
   // Ruthless game opened off those results was called a dark side too.
@@ -21819,7 +21817,7 @@ function updateTagline() {
   // The dot rides at the end of the segment before it, so a second line never opens on one.
   const parts = line.split(" · ");
   const segs = parts.map((t, i) => `<span class="tag-seg">${escapeHtml(t)}${i < parts.length - 1 ? "\u00a0·" : ""}</span>`).join(" ");
-  el.innerHTML = dark ? `${segs}<span class="tagline-dark">${CHALL_ECLIPSE}dark side</span>` : segs;
+  el.innerHTML = dark ? `${segs} ${darkLabel("tagline-dark")}` : segs;
 }
 // A front-page tab row wraps on a phone, and a tab on any line but the last has nothing under
 // it: the page (or the shelf the row stands on) is only under the last line. Those tabs are
@@ -25797,7 +25795,7 @@ function renderChallengeTab() {
     return;
   }
   // On a dark run the wax pours black-violet like every other dark-side surface and the ribbon
-  // turns violet with it. No eclipse mark beside the name: the whole object already says it.
+  // turns violet with it. No label beside the name: the whole object already says it.
   const dark = !!challengeDark;
   const seals = dark ? CHALLENGE_SEALS_DARK : CHALLENGE_SEALS;
   positionChallengeTab(el);
@@ -27172,7 +27170,7 @@ function endChallenge() {
   // whole arrangement is one node the other end paths' .textContent wipes on the way past.
   // A layout class left on the title element would outlive the challenge that put it there.
   titleEl.innerHTML = `<span class="podium-sealed">${resultSeal}<span>` +
-    (c.dark ? `<span class="podium-dark">${CHALL_ECLIPSE}dark side</span>` : "") +
+    (c.dark ? darkLabel("podium-dark") : "") +
     `${escapeHtml(c.name)}</span></span>`;
   const outOfGuesses = c.rule === "newsong" && challengeTargetSong && newSongLives <= 0;
   // The verdict, and the bar it was measured against.
@@ -39698,7 +39696,7 @@ const GLOSS_PLATES = [
       // The button that plays it, which is where a player meets one.
       const dark = glossMet("dark-side")
         ? `<div class="chall-act"><div class="chall-act-btns"><button type="button" class="chall-dark" tabindex="-1">` +
-          `<span class="chall-dark-mark">${CHALL_ECLIPSE}</span><span class="chall-dark-lab">Dark Side</span></button></div></div>` : "";
+          `<span class="chall-dark-lab">Dark Side</span></button></div></div>` : "";
       // The wallet sits at the right of the shelf's header, as it does in the game, which leaves
       // the space over the seal clear for the seal's word.
       return `<div class="pl-chall">` +

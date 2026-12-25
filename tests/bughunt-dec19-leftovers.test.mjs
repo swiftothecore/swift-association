@@ -88,7 +88,7 @@ test("a shelf game opened off a dark challenge's results is not called a dark si
     const el = { classList: { toggle() {} }, innerHTML: "" };
     const env = { $: () => el, currentMode: { seconds: 10, label: "Normal" }, screens: on("bonusplay"), gameType: "challenge", challengeDark: true,
       currentChallenge: { name: "Deep Cut" }, challengeTagline: () => "x", bonusGame: null, bonusTimed: () => false, bonusEndless: false,
-      BONUS_ROUNDS: 10, bonusSeconds: () => 15, TOTAL_ROUNDS: 13, CHALL_ECLIPSE: "", plural: (n, w) => `${n} ${w}s`, escapeHtml: (s) => s, ...over };
+      BONUS_ROUNDS: 10, bonusSeconds: () => 15, TOTAL_ROUNDS: 13, darkLabel: () => "dark side", plural: (n, w) => `${n} ${w}s`, escapeHtml: (s) => s, ...over };
     lift(APP, "updateTagline", env).updateTagline();
     return el.innerHTML;
   };

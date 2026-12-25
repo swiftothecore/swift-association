@@ -64,7 +64,7 @@ test("the same thing tapped again brings its tip back", () => {
 test("an iPhone is told that what carries a tip or a glossary word can be tapped", () => {
   assert.match(css, /:is\(\.stick-cell, \.keep-cell, \.stp-idx p, \.stp-ps-st, \.rec-take i, \.rule-slot\)\[data-tip\] \{ cursor: pointer; \}/);
   assert.match(css, /\.screen \.gloss-term \{ cursor: pointer; \}/);
-  for (const note of ["verse bonus", "dark side"]) assert.ok(fn("takeRowHTML").includes(`title="${note}"\${tapTip("${note}")}`), note);
+  assert.ok(fn("takeRowHTML").includes(`title="verse bonus"\${tapTip("verse bonus")}`));
 });
 
 test("back off the bonus shelf finds the place on the page its door was on", () => {
