@@ -7098,6 +7098,10 @@
     .bg-who:not(:disabled):hover .bg-who-stamp::after { opacity: 1; }
     .bg-who[data-v="both"]:not(:disabled):hover .bg-who-strike { transform: translate(5px, 5px); }
   }
+  /* From the keyboard it is stitched round, as Redacted's tape is, and "both" a little wider, to clear its second strike. */
+  .bg-who:focus-visible { outline: none; }
+  .bg-who:focus-visible .bg-who-stamp { outline: 1.5px dashed var(--ink-soft); outline-offset: 5px; }
+  .bg-who[data-v="both"]:focus-visible .bg-who-stamp { outline-offset: 7px; }
 
   /* THE REVEAL: the true stamp is the one that actually took the ink — filled solid, name knocked
      out in paper — while the others stay as light impressions. There is NO GOLD anywhere here and
@@ -7343,6 +7347,8 @@
   .bg-pen-row:has(.is-missed) .bg-pen:not(.is-answer, .is-missed) { opacity: var(--unpicked); }
   .bg-pen:active:not(:disabled) .bg-pen-slip { transform: translateY(1px); }
   @media (hover: hover) { .bg-pen:not(:disabled):hover .bg-pen-slip { border-color: rgba(var(--line-rgb), 0.45); } }
+  .bg-pen:focus-visible { outline: none; }
+  .bg-pen:focus-visible .bg-pen-slip { outline: 1.5px dashed var(--ink-soft); outline-offset: 2px; }
 
   /* Oxblood on near-black stock goes to a dusty rose, or the signed line is a hole in the page. */
   :root[data-theme="dark"] .bg-pen-row { --pen-ink: #d4808a; --pen-pencil: #a09783; --pen-stock: color-mix(in srgb, #fffcf3 5%, var(--paper)); --unpicked: 0.4; }
@@ -7785,6 +7791,7 @@
     overflow-wrap: anywhere;   /* it quotes back whatever was typed */
   }
   .bg-name { display: inline-block; }   /* one name in a credit: it goes to the next line whole */
+  .bg-detail:has(.bg-name) { text-wrap: balance; }   /* and the last of them is not left there alone */
   .bg-feedback .lyric-card { text-align: left; }
   .bg-context .lyric-reveal-actions { justify-content: center; }
   .bg-feedback .countdown { margin-top: 14px; }
@@ -8222,7 +8229,7 @@
     .bg-pen-slip { padding: 7px 4px; }
     .bg-pen-glyph { margin: 0 -3px; }   /* the drawings have clear paper round them, and three must fit a third of a phone */
     .bg-pen-word { letter-spacing: 0.06em; margin-right: -0.06em; }
-    .bg-feedback.no .banner + .bg-detail { margin-top: 5px; }   /* a miss is written smaller, and sat close on the names */
+    .bg-feedback.no .sr-only + .bg-detail { margin-top: 5px; }   /* a miss is written smaller, and sat close on the names */
     .bg-scrap-line { font-size: calc(17px + var(--text-size-adjust)); }
     .bg-chain-text { font-size: calc(17px + var(--text-size-adjust)); }
     .bg-chain-row.is-miss .bg-chain-text { font-size: calc(13.5px + var(--text-size-adjust)); }
@@ -23241,6 +23248,7 @@ body[data-contrast="high"] .run-pause-sheet::before { outline: 2px solid var(--i
   .bg-feedback.show > .banner { margin-bottom: 0; }
   .bg-feedback.show > .feedback-advance { margin: 2px 0; }
   .bg-feedback.show > :not(.banner, .feedback-advance, .sr-only) { flex: 0 0 100%; }
+  .bg-feedback.show > .sr-only + .bg-detail { order: 1; margin-top: 6px; }   /* a credit comes before the way on, and would stand between the two */
   .bg-feedback.show > .lyric-card { flex-basis: min(100%, 44ch); }
   /* So Many Signs' two cards lie side by side, their pictures as small as an upright phone's. */
   .bg-signs { flex-direction: row; justify-content: center; }

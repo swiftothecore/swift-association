@@ -13884,10 +13884,8 @@ function bonusBannerText(correct, isTimeout) {
          // "the other one" is the miss between the two men. Calling both on a page one of them
          // produced alone has no other one, and the credit line below says which it was.
          : whoPlayed === "both" ? "just one of them" : "the other one";
-  /* Three answers again, so "not this one" is nonsense here too, and the miss says which way it
-     went. The solo page gets its own good word because it is the one this game is really about
-     — the whole pool exists to make "she wrote this one herself" a thing you can be right about
-     rather than a thing you can assume. */
+  /* Three answers again, so "not this one" is nonsense here too, and "that's the one" says no more. Each
+     answer has its own words, right and wrong, and they say how many of them there were. */
   if (bonusGame && bonusGame.id === "who-held-the-pen")
     return correct ? (bonusPuzzle.by === "solo" ? "all hers, every word" : bonusPuzzle.by === "one" ? "her and one other" : "a whole room of them")
          : isTimeout ? "the page ran out"
@@ -14291,9 +14289,10 @@ function settleBonusRound(correct, detail, isTimeout = false) {
   const passed = bonusGame && bonusGame.id === "nashville" && nashvillePassed;
   fb.className = "bg-feedback show " + (correct ? "ok" : passed ? "pass" : "no");
   /* The two credit games end on a line of names, and the names are what the page was for. So they stay
-     with the verdict, where on a small phone the way on would push them off the screen. */
+     with the verdict, where on a small phone the way on would push them off the screen. Said as well as
+     shown, so they are parted from what is read out either side of them. */
   const names = bonusGame.id === "aaron-or-jack" || bonusGame.id === "who-held-the-pen"
-    ? `<p class="bg-detail">${detail}</p>` : "";
+    ? `<p class="bg-detail">${detail}<span class="sr-only">.</span></p>` : "";
   fb.innerHTML = verdictMarkup(
     (correct
       ? `<div class="banner good">${verdictMark("good", "inl")}${escapeHtml(bonusBannerText(true, isTimeout))}</div>`
@@ -14301,8 +14300,8 @@ function settleBonusRound(correct, detail, isTimeout = false) {
         ? `<div class="banner pass">${verdictMark("pass", "inl")}${escapeHtml(bonusBannerText(false, isTimeout))}</div>`
       // Found and not fixed wears the half mark its row on the back cover will.
       : `<div class="banner bad">${half ? verdictHalf("inl") : verdictMark("bad", "inl")}${escapeHtml(bonusBannerText(false, isTimeout))}</div>`) +
-      // Before the count, which reads next. A page that was got has said its answer, unless that was "not hers", which leaves whose.
-      (correct && bonusPuzzle.hers !== false ? "" : `<span class="sr-only">. ${escapeHtml(bonusAnswerSaid())}</span>`) + names,
+      // Before the count, or the names, which read next. A page that was got has said its answer, unless that was "not hers", which leaves whose.
+      `<span class="sr-only">. ${correct && bonusPuzzle.hers !== false ? "" : escapeHtml(bonusAnswerSaid())}</span>` + names,
     (detail && !names ? `<p class="bg-detail">${detail}</p>` : "") + bonusAnswerCard(),
     advanceUI);
   paintBonusScore();

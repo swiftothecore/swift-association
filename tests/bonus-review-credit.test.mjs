@@ -109,12 +109,21 @@ test('the four pen names a page can print belong to the people the page says', (
 });
 
 test('the names stay with the verdict on the two credit games, ahead of the way on', () => {
-  const parts = (id, detail) => { const env = { $: () => ({ classList: { add() {}, remove() {} }, querySelectorAll: () => [], addEventListener() {}, dataset: {}, style: {} }),
+  const parts = (id, detail, correct = true) => { const env = { $: () => ({ classList: { add() {}, remove() {} }, querySelectorAll: () => [], addEventListener() {}, dataset: {}, style: {} }),
     bonusGame: { id }, bonusPuzzle: { by: 'jack', song: { title: 'august', album: 'folklore' }, album: 'folklore', hand: [], also: [] }, bonusLog: [], bonusScore: 0, bonusRound: 1, BONUS_ROUNDS: 10,
     bonusEndless: false, settings: {}, SONG_ERA_AT_REVEAL: new Set(), nashvillePassed: false, slipFixing: false, isFixRun: () => false, isSlipGame: () => false, isRuthlessRun: () => false,
-    ruthlessLensId: null, bonusAnswerCard: () => '', bonusBannerText: () => 'said', escapeHtml, verdictMark: () => '', bonusPageScore: () => 1, verdictMarkup: (...a) => { env.got = a; return ''; } };
-    lift(APP, 'settleBonusRound', env).settleBonusRound(true, detail); return env.got; };
-  for (const id of [AJ, PEN]) { const [head, body] = parts(id, 'NAMES'); assert.match(head, /said<\/div><p class="bg-detail">NAMES<\/p>$/, id); assert.doesNotMatch(body, /NAMES/, id); }
+    ruthlessLensId: null, bonusAnswerCard: () => '', bonusAnswerSaid: () => '', bonusBannerText: () => 'said', escapeHtml, verdictMark: () => '', bonusPageScore: () => 1, verdictMarkup: (...a) => { env.got = a; return ''; } };
+    lift(APP, 'settleBonusRound', env).settleBonusRound(correct, detail); return env.got; };
+  for (const id of [AJ, PEN]) for (const right of [true, false]) {
+    const [head, body] = parts(id, 'NAMES', right);
+    // A screen reader runs one line into the next, so a stop stands between the verdict and the names, and after them.
+    assert.equal(head.replace(/<[^>]+>/g, ''), 'said. NAMES.', id);
+    assert.match(head, /said<\/div><span class="sr-only">\. <\/span><p class="bg-detail">NAMES<span class="sr-only">\.<\/span><\/p>$/, id);
+    assert.doesNotMatch(body, /NAMES/, id);
+  }
+  // Two rules find the names by that stop: the room over them after a miss, and their row under the way on when the phone is on its side.
+  assert.match(css, /\.bg-feedback\.no \.sr-only \+ \.bg-detail \{ margin-top: 5px; \}/);
+  assert.match(css, /\.bg-feedback\.show > \.sr-only \+ \.bg-detail \{ order: 1; /);
   const [head, body] = parts('running-order', 'NAMES');
   assert.doesNotMatch(head, /NAMES/); assert.match(body, /NAMES/);
 });
