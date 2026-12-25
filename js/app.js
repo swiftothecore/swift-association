@@ -1146,7 +1146,8 @@ function bringPageUp(opening = false) {
     const stopped = pageUp && !pageMoved && Math.abs(window.scrollY - pageUp.to) > 2;
     if (line + room <= seen && !stopped) return;
   } else {
-    if (line + window.scrollY - (pageUp ? pageUp.from : pageHome) + room <= seen) { letPageDown(); return; }   // it fits where it was
+    // Asked of the page at its own top, since a briefing or an offer may have left it part way down.
+    if (line + (view ? view.pageTop : window.scrollY) + room <= seen) { letPageDown(); return; }
     if (pageMoved) return;
   }
   const over = (shelf ? [$("bonusHud"), $("bonusTimer"), ...$("bonusPlayBody").children]

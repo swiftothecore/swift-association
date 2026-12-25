@@ -48,7 +48,7 @@ function pageWith(over = {}) {
     screens: { bonusplay: { classList: { contains: () => false } }, game: { classList: { contains: () => true }, style: { set marginBottom(v) { page.desk = v; } } } },
     $: (id) => els[id], touchFirst: () => page.touch, setTimeout: (f) => f(),
     document: { get activeElement() { return page.blurred ? null : input; }, querySelector: () => shown(at.label), documentElement: { clientHeight: 844 } },
-    window: { get visualViewport() { return { offsetTop: 0, height: page.seen, scale: page.scale }; }, get scrollY() { return page.y; }, innerHeight: 844,
+    window: { get visualViewport() { return { offsetTop: 0, pageTop: page.y, height: page.seen, scale: page.scale }; }, get scrollY() { return page.y; }, innerHeight: 844,
       scrollBy: ({ top }) => { page.y += top; }, scrollTo: ({ top }) => { page.y = top; } } });
   vm.runInContext(`const CARD_ROOM = 144; let pageUp = null, pageHome = 0, pageMoved = false;
     ${["bringPageUp", "letPageDown", "forgetPageUp", "seatBy"].map(fn).join("\n")}`, context);
@@ -74,6 +74,12 @@ test("the page goes back when the keyboard does, and takes the desk it borrowed 
   page.blurred = true; page.seen = 844;
   assert.equal(page.bring(), 0);
   assert.equal(page.desk, "");
+  // A briefing left the page part way down, with room of a sort: it still comes up to its rule, and goes back there.
+  const read = pageWith({ y: 60, seen: 540 });
+  read.run("pageHome = 60");
+  assert.equal(read.bring(), 179);
+  read.blurred = true; read.seen = 844;
+  assert.equal(read.bring(), 60);
   // An Android back button shuts the keyboard and leaves the line its focus.
   const kept = pageWith();
   kept.bring(); kept.seen = 844;
