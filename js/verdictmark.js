@@ -81,6 +81,28 @@ export function verdictStrike(delay = 0.3) {
     `<path d="${STRIKE_BODY}" fill="currentColor" mask="url(#${id})"/></svg>`;
 }
 
+// Correct the Slip's half-won page: a smaller tick for the find and a small cross at its foot for the fix, the
+// back cover's half mark in this pen. Two inks, so each stroke names its own.
+const HALF = [
+  { c: [[2.8, 14.6], [6.5, 17.4], [9.3, 22.6]], w: [3.1, 3.6, 3.8], d: 0.08, ink: "good" },
+  { c: [[9.3, 22.6], [13.3, 12.2], [24.4, 3.6]], w: [3.8, 3.0, 1.2], d: 0.14, ink: "good" },
+  { c: [[23.6, 18.6], [28.7, 23.6], [35.4, 30.2]], w: [2.7, 2.3, 1.1], d: 0.1, gap: 0.09, ink: "bad" },
+  { c: [[34.2, 17.7], [29.8, 23.4], [23.9, 30.4]], w: [2.5, 2.2, 0.9], d: 0.1, gap: 0.06, ink: "bad" },
+];
+export function verdictHalf(cls = "") {
+  let t = 0, defs = "", body = "";
+  for (const s of HALF) {
+    const id = `vmk${++uid}`, wide = Math.max(...s.w);
+    t += s.gap || 0;
+    defs += `<mask id="${id}" maskUnits="userSpaceOnUse" x="-8" y="-8" width="56" height="48">` +
+      `<path class="vmark-ink" d="${spine(s.c, wide)}" pathLength="1" fill="none" stroke="#fff" stroke-width="${f(wide + 2)}"` +
+      ` style="--vmark-d:${s.d}s;--vmark-dl:${f(t)}s"/></mask>`;
+    body += `<path class="vmark-${s.ink}" d="${outline(s.c, s.w)}" fill="currentColor" mask="url(#${id})"/>`;
+    t += s.d;
+  }
+  return `<svg class="vmark vmark-half${cls ? " " + cls : ""}" viewBox="0 0 38 32" aria-hidden="true" focusable="false"><defs>${defs}</defs>${body}</svg>`;
+}
+
 // kind: "good" (tick) or "bad" (cross). Painted in currentColor, as one layer, so a
 // translucent colour never darkens where the strokes cross.
 export function verdictMark(kind, cls = "") {

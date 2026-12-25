@@ -105,7 +105,7 @@ import { faviconBlobUrl, faviconSVG } from "./favicon.js";
 import { settleInkEdges, watchInkEdges } from "./inkedge.js";
 import { wordRegex as wordRegexCore, extractLineWithWord as extractLineWithWordCore, highlightWord as highlightWordCore, variantBody, exactWordBody, strictBody, otherNumeral, numberInWords, boundedWordBody, falseFriendRegex, addedLettersRegex, siblingForm, compoundForm, buildLyricTokenIndex, indexMatches } from "./match.js";
 import { buildLyricReveal, revealSections } from "./lyric-reveal.mjs";
-import { verdictMark } from "./verdictmark.js";
+import { verdictHalf, verdictMark, verdictStrike } from "./verdictmark.js";
 import { songWave } from "./songwave.js";
 import { countDots, tipOutCountDots, catalogueDots } from "./countdots.js";
 import { scarfSVG, scarfStitch, scarfKey } from "./scarf.js";
@@ -10359,6 +10359,11 @@ let bonusRecentFakes = []; // Spot the Slip: impostor words used recently, so a 
 // Spot the Slip: authored lines already dealt this run. A hard bar, kept apart from the song ban
 // list because an endless run hands its songs back long before it has used up their lines.
 let slipDealt = new Set();
+/* Where that bar starts from: with "Censor explicit words" on, a line whose missing word would be starred out
+   is as good as dealt. The word is what the page is about, and it could not be printed at the end of it. */
+function slipsStarred() {
+  return new Set([...slipSwaps.values()].flat().filter((r) => censor(r.real) !== r.real).map((r) => r.id));
+}
 /* Correct the Slip's page has two halves. `slipFixing` is up between the tap that found the
    impostor and the word written back, which is what hands the clock its second budget and the
    timeout its "found it, didn't fix it" page. `slipFoundMs` is how long the FIND took, frozen at
@@ -10631,7 +10636,10 @@ function bonusScoreText() {
   // has already been dealt, and a ceiling climbing by three rather than one says one is on the
   // page you are looking at. The denominator arrives on the back cover, where it can't leak.
   if (bonusDealMax(bonusGame)) return `${bonusScore} ${bonusScore === 1 ? "point" : "points"}`;
-  return `${bonusScore} ${bonusGame && bonusGame.points ? (bonusScore === 1 ? "point" : "points") : "correct"}`;
+  // Correct the Slip's find is a point of its own, and is counted as the pen strikes the word. The page
+  // banks it with the fix's at the settle, so until then it is added here.
+  const n = bonusScore + (isFixRun() && slipFixing && !bonusLocked ? 1 : 0);
+  return `${n} ${bonusGame && bonusGame.points ? (n === 1 ? "point" : "points") : "correct"}`;
 }
 
 // Played on its own board: ten pages, or for Track by Track any album at all. An endless run is a
@@ -10647,8 +10655,9 @@ function zinePlayed(g) {
 // page, so without it the only length on the shelf was one no zine has.
 function bonusRunLength(g) {
   if (g.id === "track-by-track") return ["one album", "one clock"];
-  const secs = bonusSeconds(g);
-  return [`${BONUS_ROUNDS} pages`, g.id === CORRECT_THE_SLIP.id ? `${secs} seconds, then ${BONUS_FIX_SECONDS}` : `${secs} seconds each`];
+  // Both of Correct the Slip's clocks by name: bonusSeconds answers for the half of the page that is up.
+  return [`${BONUS_ROUNDS} pages`, g.id === CORRECT_THE_SLIP.id ? `${BONUS_SLIP_SECONDS} seconds, then ${BONUS_FIX_SECONDS}`
+                                                               : `${bonusSeconds(g)} seconds each`];
 }
 
 /* A game's record on the open leaf, as two rows of units: the best and the sweep that goes with
@@ -11082,7 +11091,7 @@ function startBonusGame(g, lensId = null, opts = {}) {
   bonusRecentFakes = [];
   bonusRecentSongs = [];
   bonusRecentAlbums = [];
-  slipDealt = new Set();
+  slipDealt = slipsStarred();
   slipFixing = false;
   bonusLog = [];
   bonusBackRun = null;
@@ -11204,7 +11213,8 @@ function buildBonusPuzzle() {
     return buildSlipPuzzle(songs, slipSwaps, indexes.lineIndex, Math.random, new Set(bonusRecentSongs),
                            new Set(bonusRecentFakes), slipDealt);
   if (bonusGame.id === "sing-it-back")
-    return buildBlankPuzzle(fresh, indexes.ctx, Math.random, 120, new Set(bonusRecentSongs));
+    return buildBlankPuzzle(fresh, indexes.ctx, Math.random, 120, new Set(bonusRecentSongs),
+                            (word) => censor(word) !== word);   // a word the player has starred out is never the answer
   if (bonusGame.id === "redacted")
     return buildRedactedPuzzle(fresh, indexes.ctx, indexes.lineIndex, Math.random, 120, new Set(bonusRecentSongs));
   if (bonusGame.id === "only-here")
@@ -11318,7 +11328,7 @@ function endlessReshuffle() {
   // of its other lines, and only once every line is spent can a page come round again.
   if (isSlipGame(bonusGame) &&
       !bonusSongs().some((s) => (slipSwaps.get(s.title) || []).some((r) => !slipDealt.has(r.id))))
-    slipDealt = new Set();
+    slipDealt = slipsStarred();
 }
 
 function nextBonusRound(options = {}) {
@@ -11630,10 +11640,12 @@ function renderBonusRound() {
     const words = p.tokens.map((t, i) => t.tappable
       ? `<button type="button" class="bg-word" data-i="${i}">${escapeHtml(censor(t.text))}</button>`
       : `<span class="bg-word-plain">${escapeHtml(censor(t.text))}</span>`).join(" ");
+    // The instruction stands in the room the song's name will be written in, and the name is laid there
+    // from the start, unseen, so that writing it moves nothing under it (.bg-slip-head).
     body.innerHTML =
-      `<p class="bg-ask">${isFixRun() ? "tap the word that was swapped in, then put the real one back"
-                                        : "tap the word that was swapped in"}</p>` +
-      label +
+      `<div class="bg-slip-head"><div><p class="bg-ask">${isFixRun() ? "tap the wrong word, then write the real one"
+                                        : "tap the word that was swapped in"}</p>${label}</div>` +
+      bonusSongHead(p.song, p.label) + `</div>` +
       `<div class="bg-line" role="group" aria-label="Lyric line with one wrong word">${words}</div>`;
     body.querySelectorAll(".bg-word").forEach((b) =>
       b.addEventListener("click", () => judgeSlip(+b.dataset.i)));
@@ -11656,8 +11668,10 @@ function renderBonusRound() {
     // Mirror the typing straight into the gap, so the player is filling the line in rather
     // than answering a question about it.
     input.addEventListener("input", () => {
+      holdRows();
       const gap = $("bonusBlank");
       if (gap) gap.textContent = input.value.trim();
+      fitRows();
     });
     input.addEventListener("keydown", (e) => {
       if (e.key === "Enter") { e.preventDefault(); judgeGap(); }
@@ -12348,12 +12362,14 @@ function bonusTimeout() {
   const input = $("bonusInput");
   if (bonusEnterHeldFor && !bonusTimed(bonusGame) && input
       && typedTitleKey(input.value) === bonusEnterHeldFor) { judgeName(null, true); return; }
+  // The two games with a gap write the word into the lyric as it is typed, so with the right one standing
+  // there the page is finished whether or not Enter was pressed. A wrong word is still the clock's page.
+  if (isFixRun() && slipFixing) judgeFix(true);
+  else if (bonusGame && bonusGame.id === "sing-it-back") judgeGap(true);
+  if (bonusLocked) { clockTookLineAt = performance.now(); return; }   // the Enter on its way is let go by here too
   // Then What's clock is the page's, so running it dry misses every pick still to come. The
   // verse still writes itself out in full, so the page ends reading as the song.
   if (bonusGame && bonusGame.id === "then-what") { judgeChain(-1); return; }
-  // Spot the Slip names the impostor even on a timeout: that word is the one thing the page
-  // still has to teach, and unlike the other two games the answer card can't carry it (the card
-  // shows the line as it really goes, with no sign of what stood in the gap).
   // A page the clock took still turns its cards over: nothing was picked, so nothing is
   // crossed, and the true one is marked exactly as it would have been.
   if (bonusGame && bonusGame.id === "aaron-or-jack") {
@@ -12377,13 +12393,7 @@ function bonusTimeout() {
     settleBonusRound(false, nashvilleDetail(), true);
     return;
   }
-  // A fix the clock took is a page found and not fixed: the impostor was already named by the
-  // tap, so what is left to say is the word that should have gone in, which the gap now shows.
-  const detail = slipFixing ? `<b>${escapeHtml(bonusPuzzle.fakeWord)}</b> found, not fixed`
-    : isSlipGame(bonusGame)
-    ? `<b>${escapeHtml(bonusPuzzle.fakeWord)}</b> was the slip`
-    : "";
-  settleBonusRound(false, detail, true);
+  settleBonusRound(false, "", true);
 }
 
 /* ---------- judging ---------- */
@@ -12393,22 +12403,66 @@ function judgeSlip(i) {
   // Correct the Slip: a find is only half the page. The page stays open for the fix, and a
   // wrong tap falls through to the ordinary miss below, which pays nothing on either side.
   if (correct && isFixRun()) { beginSlipFix(i); return; }
-  // Mark the tap and always reveal the real impostor, so a wrong guess still teaches the line.
-  const btns = $("bonusPlayBody").querySelectorAll(".bg-word");
-  btns.forEach((b) => {
-    const idx = +b.dataset.i;
-    b.disabled = true;
-    if (idx === bonusPuzzle.answer) b.classList.add("is-answer");
-    else if (idx === i) b.classList.add("is-wrong");
+  // A wrong tap fades and takes a small red cross. It is never struck: a line through a word means the
+  // impostor on both sides, and the settle strikes that one whichever way the page went.
+  if (!correct) {
+    holdRows();
+    const tapped = $("bonusPlayBody").querySelector(`.bg-word[data-i="${i}"]`);
+    tapped.classList.add("is-wrong");
+    tapped.insertAdjacentHTML("beforeend", verdictMark("bad"));
+  }
+  settleBonusRound(correct, "");
+}
+
+/* THE ROWS A LINE WAS DEALT ON ARE KEPT, on every page that writes into its line. The browser balances a
+   line afresh for each word struck out of it and each letter written into it, and on half the slip lines
+   that sent other words to another row, under the eyes of somebody reading them against a clock. So the rows
+   are pinned as they stand before the first change (holdRows), and dealt again only when one has run off the
+   paper (fitRows). The watcher is for a turned phone and a new text size. */
+const rowWatch = new ResizeObserver(() => fitRows());
+function holdRows(line = $("bonusPlayBody").querySelector(".bg-line")) {
+  if (!line || !line.clientWidth || line.classList.contains("is-pinned")) return;
+  let x = -Infinity;
+  const starts = [...line.children].filter((w) => {
+    const at = (w.getClientRects()[0] || { left: x }).left, back = at < x;   // back to the left: a new row
+    x = at;
+    return back;
   });
-  // Naming the impostor is worth saying either way: on a hit it confirms what was spotted, on a
-  // miss it's the whole lesson. The real word is then shown in place on the card below.
-  settleBonusRound(correct, `<b>${escapeHtml(bonusPuzzle.fakeWord)}</b> was the slip`);
+  starts.forEach((w) => w.before(document.createElement("br")));
+  line.classList.add("is-pinned");
+  rowWatch.disconnect();
+  rowWatch.observe(line);
+}
+function fitRows() {
+  const line = $("bonusPlayBody").querySelector(".bg-line.is-pinned");
+  if (!line || line.scrollWidth <= line.clientWidth + 1) return;
+  const loose = () => { line.classList.remove("is-pinned"); line.querySelectorAll("br").forEach((b) => b.remove()); };
+  loose();
+  holdRows(line);
+  if (line.scrollWidth > line.clientWidth + 1) loose();   // one word too wide for a row has to fold by itself
 }
 
 // An empty gap says nothing, so the line read as whole with a word gone from it somewhere. This is
 // spoken in the gap's place until there is a word in it (styles.css).
 const GAP_SAID = `<span class="sr-only bg-gap-said">blank</span>`;
+
+/* The impostor struck out in red pen where it stood, and beside it the gap for the word she sings. Correct the
+   Slip opens the gap at the find; any other page of either side gets the pair at the settle, filled in. */
+function strikeSlip(i) {
+  const hit = $("bonusPlayBody").querySelector(`.bg-word[data-i="${i}"]`);
+  if (!hit) return;
+  hit.classList.add("is-found");
+  // The token is the impostor with the line's own punctuation round it ("(heart,"). Only the
+  // word is struck: the bracket stays in front and the comma goes after the gap, where the
+  // real word will sit, so the line keeps its punctuation through the fix.
+  const fake = bonusPuzzle.fakeWord;
+  const text = bonusPuzzle.tokens?.[i]?.text || fake;
+  const at = text.indexOf(fake);
+  const pre = at > 0 ? text.slice(0, at) : "";
+  const post = at >= 0 ? text.slice(at + fake.length) : "";
+  hit.innerHTML = escapeHtml(pre) + `<s class="bg-struck">${escapeHtml(fake)}${verdictStrike(0)}</s>` +
+    `<span class="bg-blank bg-fix-gap" id="bonusBlank"></span>${GAP_SAID}` + escapeHtml(post);
+}
 
 /* ---------- Correct the Slip: the fix ----------
    The impostor is struck through where it stood and a gap opens beside it, Sing It Back's gap
@@ -12424,28 +12478,20 @@ function beginSlipFix(i) {
   slipFixing = true;
   const body = $("bonusPlayBody");
   body.querySelectorAll(".bg-word").forEach((b) => { b.disabled = true; });
-  const hit = body.querySelector(`.bg-word[data-i="${i}"]`);
-  if (hit) {
-    hit.classList.add("is-found");
-    // The token is the impostor with the line's own punctuation round it ("(heart,"). Only the
-    // word is struck: the bracket stays in front and the comma goes after the gap, where the
-    // real word will sit, so the line keeps its punctuation through the fix.
-    const fake = bonusPuzzle.fakeWord;
-    const text = bonusPuzzle.tokens?.[i]?.text || fake;
-    const at = text.indexOf(fake);
-    const pre = at > 0 ? text.slice(0, at) : "";
-    const post = at >= 0 ? text.slice(at + fake.length) : "";
-    hit.innerHTML = escapeHtml(pre) + `<s class="bg-struck">${escapeHtml(fake)}</s>` +
-      `<span class="bg-blank bg-fix-gap" id="bonusBlank"></span>${GAP_SAID}` + escapeHtml(post);
-  }
+  holdRows();
+  strikeSlip(i);
+  fitRows();
   const ask = body.querySelector(".bg-ask");
-  if (ask) ask.textContent = "now write the word that really goes there";
+  if (ask) ask.textContent = "found it. now write the real word";
+  $("bonusScore").textContent = bonusScoreText();
   body.insertAdjacentHTML("beforeend", bonusWritingLine({
     placeholder: "the real word…", aria: "Type the word the impostor replaced", hint: "one word, then Enter" }));
   const input = $("bonusInput");
   input.addEventListener("input", () => {
+    holdRows();
     const gap = $("bonusBlank");
     if (gap) gap.textContent = input.value.trim();
+    fitRows();
   });
   input.addEventListener("keydown", (e) => {
     if (e.key === "Enter") { e.preventDefault(); judgeFix(); }
@@ -12454,7 +12500,8 @@ function beginSlipFix(i) {
   startBonusClock();
 }
 
-function judgeFix() {
+// `atBell` is the clock handing in what is written: only a right word is taken, and any other is left to it.
+function judgeFix(atBell = false) {
   if (settingsPauseActive || bonusLocked || !slipFixing) return;
   const raw = $("bonusInput").value.trim();
   // Enter on an empty line is a slip of the hand, not an answer, as on Sing It Back.
@@ -12470,6 +12517,7 @@ function judgeFix() {
   const twin = !fits(bonusPuzzle.realWord) && (bonusPuzzle.twins || []).find((t) => fits(t.word));
   if (twin) Object.assign(bonusPuzzle, { realWord: twin.word, realLine: twin.line });
   const fixed = fits(bonusPuzzle.realWord);
+  if (atBell && !fixed) return;
   settleBonusRound(fixed, fixed ? "" : `you wrote “<b>${escapeHtml(raw)}</b>”`);
 }
 
@@ -13045,7 +13093,7 @@ function judgeName(picked = null, fromTimeout = false) {
   settleBonusRound(correct, detail);
 }
 
-function judgeGap() {
+function judgeGap(atBell = false) {   // see judgeFix
   if (settingsPauseActive || bonusLocked) return;
   const raw = $("bonusInput").value.trim();
   // Enter on an empty line is a slip of the hand, not an answer — never burn the page on it.
@@ -13054,6 +13102,7 @@ function judgeGap() {
   // The catalogue's word frequencies double as its vocabulary, which is what lets judgeBlank
   // forgive a typo without forgiving a genuinely different word (see judgeBlank).
   const correct = judgeBlank(raw, bonusPuzzle, ctx.freq);
+  if (atBell && !correct) return;
   // A page passed on a stem or a forgiven typo is still a correct page — it just isn't an exact
   // one, and Right Where You Left Me asks for a run of exact ones. Written here rather than at
   // the settle because this is the only place that still has what was typed.
@@ -13062,10 +13111,13 @@ function judgeGap() {
   // the gap the page cannot show, and Just One Time would otherwise unlock without a reason.
   const once = blankSungOnce(bonusPuzzle, ctx.freq);
   if (correct && once) unlock("write-back-a-word-sung-only-once");
-  // The gap is filled with the real word either way, and the card below highlights it in the
-  // whole line — so on a miss the only thing worth adding is what was written instead.
+  // The gap is filled with the real word either way, so on a miss the only thing worth adding is what
+  // was written instead.
   const miss = correct ? "" : `you wrote “<b>${escapeHtml(raw)}</b>”`;
-  settleBonusRound(correct, once ? (miss ? `${miss} · sung only once` : "sung only once") : miss);
+  // And there the word sung once is named, or "it" would be the word that was written.
+  const fact = !once ? "" : correct ? "the only time she sings it"
+    : `<span class="bg-once"><b>${escapeHtml(censor(bonusPuzzle.answer))}</b>: the only time she sings it</span>`;
+  settleBonusRound(correct, miss + fact);
 }
 
 /* ---------- Only Here: the hand ----------
@@ -13486,11 +13538,25 @@ function nameSongNeighbours(song, line) {
   };
 }
 
-/* The proof of the page, using the round screen's lyric-card furniture. Spot the Slip needs the
-   complete card: its page shows a DOCTORED line, so the reveal is where the line goes right
-   (highlighting the real word the impostor stood in for). Name That Song already has the real
-   line on the page, written up as a lyric sheet at the reveal, so its answer card is only the
-   "full lyrics" link. Reprinting the line there would make the same lyric compete with itself.
+/* A slip page's "in context". Its line is put right where it stands, so the lines either side open round
+   the line on the page itself, and what goes under the verdict is only the two buttons. They are plain:
+   gold on this page is the word you got, and a card's peek would light it in the other lines too. */
+function slipContext(p) {
+  const entry = lyricRevealEntry(p.song, p.realWord, p.realLine);
+  const line = $("bonusPlayBody").querySelector(".bg-line");
+  if (!entry.model || !line) return "";
+  const side = (part, id) => `<div class="bg-around bg-around--${part}" id="${id}" data-context-of="${entry.id}" hidden>` +
+    entry.model[part].map((l) => `<div class="lc-line">${escapeHtml(censor(l.text))}</div>`).join("") + `</div>`;
+  line.insertAdjacentHTML("beforebegin", side("before", entry.beforeId));
+  line.insertAdjacentHTML("afterend", side("after", entry.afterId));
+  return `<div class="bg-context" data-lyric-reveal="${entry.id}" style="--album-color:${albumColor(p.song.album) || "var(--ink-soft)"}">` +
+    lyricRevealActions(entry) + `</div>`;
+}
+
+/* The proof of the page, using the round screen's lyric-card furniture. Name That Song already has the
+   real line on the page, written up as a lyric sheet at the reveal, so its answer card is only the
+   "full lyrics" link. Reprinting the line there would make the same lyric compete with itself. The slip
+   games put their own line right in the same way, and keep only its context (slipContext).
    Redacted gets no card either, and for Sing It Back's reason: its reveal peels the whole verse
    and writes the song's name and album at the top of it, so a card underneath would quote one
    of the lines already sitting in full an inch above itself — which is exactly what it did
@@ -13532,8 +13598,8 @@ function bonusAnswerCard() {
         ` aria-label="Open full lyrics for ${escapeHtml(censor(p.song.title))} at this line">` +
         `<span class="cta-run">full lyrics${CTA_ARROW}</span></button></div></div>`;
   }
-  const slip = isSlipGame(bonusGame);
-  return lyricCard(p.song, slip ? p.realWord : null, false, slip ? p.realLine : p.line, true);
+  if (isSlipGame(bonusGame)) return slipContext(p);
+  return lyricCard(p.song, null, false, p.line, true);
 }
 
 // The one place a bonus round ends: locks input, scores it, shows the verdict, moves on.
@@ -13757,7 +13823,7 @@ function settleBonusRound(correct, detail, isTimeout = false) {
   $("bonusPlayBody").querySelectorAll(".bg-write, .bg-hint, .bg-worth, .bg-giveup, .bg-chain-cards").forEach((el) => { el.style.display = "none"; });
 
   // The run's track listing, written up on the end card. Each game notes the one thing worth
-  // remembering about its page: the impostor you were hunting, the word that was missing, or
+  // remembering about its page: the word the impostor stood in for, the word that was missing, or
   // (Name That Song, where the song IS the answer) which record it came off.
   // `album` and `words` are the Ruthless MODE's alone — the back cover prints neither. They ride
   // here rather than in a second log because the mode's results page needs exactly this list
@@ -13769,6 +13835,7 @@ function settleBonusRound(correct, detail, isTimeout = false) {
      and on the From the Top lens, both of which simply never qualify. */
   const handout = correct && bonusPuzzle.titleOutside && bonusPuzzle.titleAt > 0 &&
     ruthlessShown >= bonusPuzzle.titleAt && ruthlessShown <= bonusPuzzle.titleAt + RUTHLESS_HANDOUT_WORDS;
+  const half = isFixRun() && slipFixing && !correct;
   bonusLog.push({
     n: bonusRound, ok: correct,
     // Nashville alone: a page nobody called. It is NOT `ok`, because nothing was got right, and
@@ -13776,16 +13843,15 @@ function settleBonusRound(correct, detail, isTimeout = false) {
     passed: bonusGame.id === "nashville" && nashvillePassed,
     // Correct the Slip alone: the impostor was found and the word written back was wrong. Half
     // the page, and marked as half (BG_HALF), so it never reads like an impostor walked past.
-    half: isFixRun() && slipFixing && !correct,
+    half,
     // So Many Signs: the page was turned over to its second row. Pictures In My Mind reads it.
     turned: bonusGame.id === "so-many-signs" && signsTurned,
     title: bonusPuzzle.song.title,
     album: bonusPuzzle.song.album,
     words: ruthlessShown,
     handout,
-    // Correct the Slip notes the word that belonged there, which is the answer that side hid.
-    note: isFixRun() ? bonusPuzzle.realWord
-        : isSlipGame(bonusGame) ? bonusPuzzle.fakeWord
+    // The word she sings on both sides, never the impostor: red beside a cross is the answer that was missed.
+    note: isSlipGame(bonusGame) ? bonusPuzzle.realWord
         : bonusGame.id === "sing-it-back" ? bonusPuzzle.answer
         // Redacted's pages are worth different amounts, and that number is the only thing the
         // back cover can't already work out — so it takes the note column outright.
@@ -13855,16 +13921,16 @@ function settleBonusRound(correct, detail, isTimeout = false) {
   if (bonusGame && SONG_ERA_AT_REVEAL.has(bonusGame.id)) paintSongEra("reveal");
   // Reveal the answer on a timeout too, whichever game we're in.
   if (isSlipGame(bonusGame)) {
-    $("bonusPlayBody").querySelectorAll(".bg-word").forEach((b) => {
-      if (+b.dataset.i === bonusPuzzle.answer && !slipFixing) b.classList.add("is-answer");
-    });
-    // A fix page writes the real word into its gap either way, gold-marked if it was yours and
-    // in red pen if it wasn't, so the line on the page ends up the one she sang.
-    const gap = slipFixing && $("bonusBlank");
+    // Both sides end as an editor would leave the sheet: the impostor struck, the word she sings beside it,
+    // on gold if it was yours and in red pen if it wasn't, and the song's name over the line.
+    if (!slipFixing) { holdRows(); strikeSlip(bonusPuzzle.answer); }
+    $("bonusPlayBody").querySelector(".bg-slip-head")?.classList.add("is-named");
+    const gap = $("bonusBlank");
     // Masked like the rest of the line when the player asked for it, which censor() reads.
     if (gap) {
       gap.textContent = censor(bonusPuzzle.realWord);
       gap.classList.add(correct ? "is-got" : "is-answer");
+      fitRows();
     }
   } else if (bonusGame.id === "redacted") {
     revealRedacted();
@@ -13970,9 +14036,11 @@ function settleBonusRound(correct, detail, isTimeout = false) {
     // Whatever was in the gap — a wrong word, a half-typed one, nothing at all — the real
     // word goes in, so the line is left whole and correct on the page.
     const gap = $("bonusBlank");
+    holdRows();   // a page the clock took was never written into
     if (gap) {
       gap.textContent = censor(bonusPuzzle.answer);
       gap.classList.add(correct ? "is-got" : "is-answer");
+      fitRows();
     }
   }
 
@@ -14002,7 +14070,8 @@ function settleBonusRound(correct, detail, isTimeout = false) {
       ? `<div class="banner good">${verdictMark("good", "inl")}${escapeHtml(bonusBannerText(true, isTimeout))}</div>`
       : passed
         ? `<div class="banner pass">— ${escapeHtml(bonusBannerText(false, isTimeout))}</div>`
-      : `<div class="banner bad">${verdictMark("bad", "inl")}${escapeHtml(bonusBannerText(false, isTimeout))}</div>`,
+      // Found and not fixed wears the half mark its row on the back cover will.
+      : `<div class="banner bad">${half ? verdictHalf("inl") : verdictMark("bad", "inl")}${escapeHtml(bonusBannerText(false, isTimeout))}</div>`,
     (detail ? `<p class="bg-detail">${detail}</p>` : "") + bonusAnswerCard(),
     advanceUI);
   $("bonusScore").textContent = bonusScoreText();
@@ -22160,7 +22229,7 @@ function updateTagline() {
     // pick, so an Infinite or Custom tab would otherwise win.
     : bonusGame
     ? (bonusTimed(bonusGame) ? "one album · the clock is the score"
-       : `${bonusEndless ? "endless pages" : `${BONUS_ROUNDS} pages`} · ${bonusSeconds()} seconds each · bonus game`)
+       : `${bonusEndless ? "endless pages" : `${BONUS_ROUNDS} pages`} · ${bonusRunLength(bonusGame)[1]} · bonus game`)
     : gameType === "infinite"
     ? `endless pages · ${(VARIANT_LABELS[infiniteVariant] || VARIANT_LABELS["3lives"]).toLowerCase()} · ${clock}`
     : gameType === "custom"
@@ -36186,9 +36255,23 @@ function lyricQuoteEdges(line) {
   const odd = (t.match(/["\u201C\u201D]/g) || []).length % 2 === 1;
   return { open: !(opens && (closes || odd)), close: !(closes && (opens || odd)) };
 }
+const lyricHasContext = ({ allowContext, model }) => !!(allowContext && model && (model.before.length || model.after.length));
+// A card with nothing to offer gets no action row at all. An empty flex box still carries its
+// margin, which is where a chunk of the dead space under the smaller proofs was coming from.
+function lyricRevealActions(entry) {
+  const hasContext = lyricHasContext(entry);
+  const contextButton = hasContext
+    ? `<button type="button" class="lyric-ctx-toggle" aria-expanded="${entry.expanded ? "true" : "false"}"` +
+      ` aria-controls="${entry.beforeId} ${entry.afterId} ${entry.fullId}"` +
+      ` aria-label="${entry.expanded ? "Hide" : "Show"} lyric context for ${escapeHtml(censor(entry.song.title))}">` +
+      `${CTX_LINES}<span class="ctl-lab">${entry.expanded ? "hide context" : "in context"}</span></button>`
+    : "";
+  const actions = contextButton + (entry.allowContext ? fullLyricsButton(entry, hasContext) : "");
+  return actions ? `<div class="lyric-reveal-actions">${actions}</div>` : "";
+}
 function lyricRevealInner(entry) {
   const model = entry.model;
-  const hasContext = !!(entry.allowContext && model && (model.before.length || model.after.length));
+  const hasContext = lyricHasContext(entry);
   const hidden = entry.expanded ? "" : " hidden";
   const before = hasContext
     ? `<div class="lyric-context-before" id="${entry.beforeId}" data-lyric-context-extra${hidden}>` +
@@ -36201,18 +36284,8 @@ function lyricRevealInner(entry) {
   const line = entry.word
     ? highlightWord(entry.line, entry.word, entry.strict)
     : escapeHtml(censor(entry.line));
-  const contextButton = hasContext
-    ? `<button type="button" class="lyric-ctx-toggle" aria-expanded="${entry.expanded ? "true" : "false"}"` +
-      ` aria-controls="${entry.beforeId} ${entry.afterId} ${entry.fullId}"` +
-      ` aria-label="${entry.expanded ? "Hide" : "Show"} lyric context for ${escapeHtml(censor(entry.song.title))}">` +
-      `${CTX_LINES}<span class="ctl-lab">${entry.expanded ? "hide context" : "in context"}</span></button>`
-    : "";
-  const actions = contextButton + (entry.allowContext ? fullLyricsButton(entry, hasContext) : "");
-  // A card with nothing to offer gets no action row at all. An empty flex box still carries its
-  // margin, which is where a chunk of the dead space under the smaller proofs was coming from.
   return `${before}<div class="lyric-line">` +
-    `${lyricLineHTML(line)}</div>${after}` +
-    (actions ? `<div class="lyric-reveal-actions">${actions}</div>` : "");
+    `${lyricLineHTML(line)}</div>${after}` + lyricRevealActions(entry);
 }
 
 /* Opening or closing "in context". The verse opens AROUND the line, so the earlier lines land
@@ -36225,7 +36298,8 @@ function lyricRevealInner(entry) {
    instead of lurching. Reduced motion and instant animation keep the one-step version. */
 const LYRIC_UNFOLD_MS = 240;
 function unfoldLyricContext(reveal, extras, showing) {
-  const anchor = reveal && reveal.querySelector(".lyric-line");
+  // A slip page has no card: its line is the one on the page (slipContext).
+  const anchor = reveal && (reveal.querySelector(".lyric-line") || $("bonusPlayBody").querySelector(".bg-line"));
   const pinned = anchor ? anchor.getBoundingClientRect().top : 0;
   const hold = () => {
     if (!anchor) return;
@@ -36287,6 +36361,11 @@ function unfoldLyricContext(reveal, extras, showing) {
 
 function registerLyricReveal(song, word, line, options = {}) {
   if (!line) return "";
+  const entry = lyricRevealEntry(song, word, line, options);
+  return `<div class="lyric-reveal${options.compact ? " lyric-reveal--compact" : ""}"` +
+    ` data-lyric-reveal="${entry.id}">${lyricRevealInner(entry)}</div>`;
+}
+function lyricRevealEntry(song, word, line, options = {}) {
   const id = nextLyricRevealId("reveal");
   const strict = effectiveStrict();
   const rxs = word ? [].concat(word).map((w) => wordRegex(w, strict)) : null;
@@ -36302,8 +36381,7 @@ function registerLyricReveal(song, word, line, options = {}) {
     beforeId: `${id}-before`, afterId: `${id}-after`, fullId: `${id}-full`,
   };
   lyricRevealRegistry.set(id, entry);
-  return `<div class="lyric-reveal${options.compact ? " lyric-reveal--compact" : ""}"` +
-    ` data-lyric-reveal="${id}">${lyricRevealInner(entry)}</div>`;
+  return entry;
 }
 
 /* A first find: the song this page is credited with, never recorded in the lifetime tally and
@@ -39140,7 +39218,8 @@ function wireInput() {
     const toggle = e.target.closest(".lyric-ctx-toggle");
     if (toggle) {
       const reveal = toggle.closest("[data-lyric-reveal]");
-      const extras = reveal ? Array.from(reveal.querySelectorAll("[data-lyric-context-extra]")) : [];
+      const extras = reveal ? [...document.querySelectorAll(`[data-context-of="${reveal.dataset.lyricReveal}"]`),
+        ...reveal.querySelectorAll("[data-lyric-context-extra]")] : [];
       const showing = extras.some((part) => part.hidden);
       unfoldLyricContext(reveal, extras, showing);
       toggle.setAttribute("aria-expanded", String(showing));
@@ -45625,9 +45704,7 @@ function buildDevApi() {
       verdict: (ok = true, timeout = false) => {
         if (!bonusGame || !bonusPuzzle || bonusLocked) return "no live bonus page";
         // Carry each game's real detail line, so what's on screen is what a played page shows.
-        const detail = isSlipGame(bonusGame)
-          ? `<b>${escapeHtml(bonusPuzzle.fakeWord)}</b> was the slip`
-          : (ok || timeout) ? "" : `you wrote <b>something else</b>`;
+        const detail = isSlipGame(bonusGame) || ok || timeout ? "" : `you wrote <b>something else</b>`;
         settleBonusRound(!!ok, detail, !!timeout);
         return `${bonusGame.id}: ${ok ? "correct" : timeout ? "timed out" : "missed"}`;
       },
@@ -45771,8 +45848,7 @@ function buildDevApi() {
             whoCeiling += p.by === "both" ? WHO_PAY_BOTH : WHO_PAY_ONE;
           bonusLog.push({
             n, ok, half, title: p.song.title,
-            note: isFixRun() ? p.realWord
-                : isSlipGame(bonusGame) ? p.fakeWord
+            note: isSlipGame(bonusGame) ? p.realWord
                 : bonusGame.id === "sing-it-back" ? p.answer
                 : bonusGame.id === "redacted" ? `${pts} pts`
                 : bonusGame.id === "then-what" ? `${pts} of ${CHAIN_PAGE}`
@@ -45824,7 +45900,7 @@ function buildDevApi() {
           const note = bonusGame.id === "running-order" ? `${(2.1 + (n % 6) + (n % 9) / 10).toFixed(2)}s`
             : bonusGame.id === "only-here" ? puz.hand[puz.optimal[0]].word.toLowerCase()
             : bonusGame.id === "redacted" ? (n % 4 ? `${n % 4} peeled` : "untouched")
-            : isSlipGame(bonusGame) ? puz.fakeWord
+            : isSlipGame(bonusGame) ? puz.realWord
             : bonusGame.id === "sing-it-back" ? puz.answer
             : bonusGame.id === "aaron-or-jack" ? puz.by
             : bonusGame.id === "who-held-the-pen"

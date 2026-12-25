@@ -35,7 +35,7 @@ for (const [id, build] of cases) {
       bonusSongs: () => pool, bonusIndexes: () => indexes,
       isSlipGame: () => false, ONLY_WIDE_PAGES: 5, CHAIN_EASY_PAGES: 5,
       CLOUD_WIDE_PAGES: 5, CLOUD_WORDS_WIDE: 25, CLOUD_WORDS_SPARE: 15,
-      onlyDealt: new Set(),
+      onlyDealt: new Set(), censor: (word) => word,
     });
     vm.runInContext(source, context);
     assert.equal(context.buildBonusPuzzle()?.song.title, pool[1].title);

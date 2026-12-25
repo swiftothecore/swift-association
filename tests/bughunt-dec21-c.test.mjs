@@ -133,7 +133,7 @@ test('Escape that closes Settings over a verdict does not hold the countdown too
 });
 
 test('the missed word on a shelf reveal is written in the red pen that brightens at night', () => {
-  for (const sel of ['.bg-word.is-answer', '.bg-blank.is-answer'])
+  for (const sel of ['.bg-struck .vmark-strike', '.bg-blank.is-answer'])
     assert.match(css.match(new RegExp(`\\n {2}${sel.replaceAll('.', '\\.')} \\{[^}]*\\}`))[0], /color: var\(--red-pen\)/);
 });
 

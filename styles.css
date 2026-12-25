@@ -6640,9 +6640,9 @@
   }
 
   /* ---------- Bonus game play screen (shared chrome for every bonus game) ---------- */
-  /* Spot the Slip's short prompt should still open as a full notebook page. This is a
-     minimum only: its answer card and narrow layouts remain free to extend the paper. */
-  :is(#screen-bonusplay, [data-flip-id="screen-bonusplay"])[data-bonus-game="spot-the-slip"] { min-height: 540px; }
+  /* A slip page is one line and an instruction, and should still open as a full notebook page, on both
+     sides of the zine. This is a minimum only: an opened context remains free to extend the paper. */
+  :is(#screen-bonusplay, [data-flip-id="screen-bonusplay"])[data-bonus-game$="-the-slip"] { min-height: 540px; }
   /* Beside a long name on a phone the link shrank until its arrow stood on top of the word. As a
      row it never parts from it. */
   :is(#bonusQuitBtn:not(.armed), #bonusHomeBtn):not([hidden]) { display: inline-flex; align-items: center; text-align: left; }
@@ -6713,6 +6713,15 @@
     color: var(--zine-teal); text-align: center; margin-bottom: 14px;
   }
 
+  /* The slip page's head: the instruction, and the song's name it gives way to at the reveal, in one place.
+     The room is the taller of the two, so writing the name moves nothing under it. */
+  .bg-slip-head { display: grid; align-items: end; }
+  .bg-slip-head > * { grid-area: 1 / 1; min-width: 0; }
+  .bg-slip-head .bg-sheet { width: 100%; max-width: none; }   /* a name takes a second row only at the paper's edge */
+  .bg-slip-head:not(.is-named) .bg-sheet, .bg-slip-head.is-named > :first-child { visibility: hidden; }
+  /* Correct the Slip's instruction takes two rows here, and the section's name sat tight under them. */
+  @media (max-width: 440px) { [data-bonus-game="correct-the-slip"] .bg-ask { margin-bottom: 10px; } }
+
   /* Spot the Slip — the doctored line, each word its own tappable chip. */
   /* Inline rather than a wrapping flex row, so the line can be balanced: a flex row filled the
      first line greedily and stranded the last word of a lyric on its own ("…like city" over
@@ -6724,8 +6733,12 @@
     max-width: 44ch; margin: 0 auto 6px;
   }
   .bg-line > * { word-spacing: normal; }
+  /* The rows it was dealt on, held (holdRows). The measure comes off with the balancing, so a row may grow
+     as wide as the paper before it has to break again. */
+  .bg-line.is-pinned { white-space: nowrap; max-width: none; }
   .bg-word, .bg-word-plain {
     font-family: var(--hand); font-size: calc(27px + var(--text-size-adjust)); line-height: 1.25; color: var(--ink);
+    white-space: nowrap;   /* "thrown-out" is one word, on one row */
   }
   .bg-word {
     /* Caveat's ink starts ~0.11em inside its advance and overhangs the far side by ~0.06em, so
@@ -6737,21 +6750,30 @@
   @media (hover: hover) { .bg-word:hover:not(:disabled) { background: rgba(199,149,31,0.22); } }
   .bg-word:active:not(:disabled) { transform: translateY(1px); }
   .bg-word:disabled { cursor: default; }
-  /* Reveal: the impostor is circled in red pen; a wrong tap is struck through. */
-  .bg-word.is-answer {
-    background: rgba(178,58,63,0.14); box-shadow: inset 0 0 0 1.5px rgba(178,58,63,0.55);
-    color: var(--red-pen);   /* the day red was unreadable on the night page */
+  /* A thumb's height to each word on a phone, so a tap that lands low is still on the word it was meant for.
+     The room goes once the fix's writing line is in, or the clock and the line would not both stand clear
+     of the keyboard. */
+  @media (max-width: 640px), (max-height: 560px) and (pointer: coarse) {
+    .bg-word { padding-block: max(1px, calc((44px - 1.25em) / 2)); }
+    .bg-line:has(~ .bg-write) .bg-word { padding-block: 1px; }
   }
-  .bg-word.is-wrong { text-decoration: line-through; text-decoration-color: rgba(43,39,34,0.5); opacity: 0.6; }
-  /* Correct the Slip, after the find: the impostor stays where it stood, struck through in the
-     red pen that circles it on a Spot the Slip reveal, and Sing It Back's gap opens beside it
-     for the word that belongs there. The chip's hover tint is gone, since it is no longer
-     something to tap. */
-  .bg-word.is-found { display: inline-flex; align-items: baseline; gap: 0.28em; background: none; box-shadow: none; }
-  .bg-struck {
-    text-decoration: line-through; text-decoration-color: #b23a3f; text-decoration-thickness: 2px;
-    color: var(--ink-soft); font-size: 0.82em;
+  /* A wrong tap fades and takes a small red cross (.vmark). It is not struck out: that is the impostor's. */
+  .bg-word.is-wrong { color: color-mix(in srgb, var(--ink) 46%, transparent); }
+  body[data-contrast="high"] .bg-word.is-wrong { color: color-mix(in srgb, var(--ink) 62%, transparent); }
+  .bg-word.is-wrong .vmark { width: 0.5em; height: 0.5em; margin-left: 0.16em; vertical-align: 0.34em; }
+  /* The proof mark (strikeSlip): the impostor stays where it stood, struck out in the felt tip the verdict is
+     written in, and Sing It Back's gap stands beside it for the word she sings. The space is the struck word's
+     own, so a bracket or a comma sits against the word it belongs to. */
+  .bg-word.is-found { display: inline-flex; align-items: baseline; background: none; }
+  .bg-struck { position: relative; text-decoration: none; color: var(--ink-soft); font-size: 0.82em; margin-right: 0.342em; }
+  .bg-struck .vmark-strike {
+    position: absolute; left: -0.1em; top: 0.5em; width: calc(100% + 0.2em); height: 0.42em;
+    color: var(--red-pen); overflow: visible;
   }
+  /* "in context" on a slip page: the lines either side of the one on the page (slipContext). */
+  .bg-around { max-width: 46ch; margin: 0 auto; text-align: center; text-wrap: balance; }
+  .bg-around--before { margin-bottom: 6px; }
+  .bg-around--after { margin-top: 6px; }
 
   /* Sing It Back — one word left out of the line. The gap is gone over with the chisel
      highlighter a revealed lyric wears (the stroke is the shared rule, named on .lyric-card's
@@ -6765,8 +6787,11 @@
     display: inline-block; min-width: 4.6ch; min-height: 1.05em; text-align: center; line-height: 1.05;
     border-bottom: 1.5px solid rgba(var(--line-rgb), 0.55);
   }
+  /* An empty box sits on its foot and a written one on its letters, so the first letter pulled the whole
+     line up 3px. */
+  .bg-blank:empty::before { content: "\200b"; }
   /* Reveal: the word you got is written in as if it always belonged; the one you missed goes
-     in red, the same pen that circles Spot the Slip's impostor, over the wrong card's blush.
+     in red, the same pen that strikes out Spot the Slip's impostor, over the wrong card's blush.
      The fixed width has done its job by now, so the stroke closes in to hug the word the way
      it hugs one on a lyric card. */
   .bg-blank:is(.is-got, .is-answer) { min-width: 0; border-bottom-color: transparent; }
@@ -7638,6 +7663,7 @@
     margin: 0 0 14px;
     overflow-wrap: anywhere;   /* it quotes back whatever was typed */
   }
+  .bg-once { display: block; }   /* the word sung once, on a row of its own under what was typed */
   .bg-feedback .lyric-card { text-align: left; }
   .bg-context .lyric-reveal-actions { justify-content: center; }
   .bg-feedback .countdown { margin-top: 14px; }
@@ -13920,6 +13946,7 @@
   .vmark-bad { color: var(--red-pen); }
   .vmark-good { color: var(--ink-accent); }
   .vmark.inl { width: 1.02em; height: 1.02em; vertical-align: -0.17em; margin-right: 0.24em; }
+  .vmark-half.inl { width: 1.38em; height: 1.16em; vertical-align: -0.2em; margin-right: 0.36em; }
   .vmark-ink {
     stroke-dasharray: 1;
     animation: vmarkDraw var(--vmark-d, 0.14s) cubic-bezier(0.35, 0.1, 0.5, 1) var(--vmark-dl, 0s) both;
@@ -14005,6 +14032,7 @@
     .feedback .vw-say { --hang: calc(26px + 0.3em); padding-left: var(--hang); text-indent: calc(-1 * var(--hang)); text-wrap: balance; }
     .feedback .vw-say.good { --hang: calc(30px + 0.3em); }
     :is(.feedback, .bg-feedback) .banner:is(.good, .bad):has(> .vmark) { padding-left: 1.26em; text-indent: -1.26em; text-wrap: balance; }
+    .bg-feedback .banner.bad:has(> .vmark-half) { padding-left: 1.74em; text-indent: -1.74em; }
     .feedback .vw-say > *, :is(.feedback, .bg-feedback) .banner > * { text-indent: 0; }
     .feedback .vw-title { display: inline-block; max-width: calc(100% - 1px); }
     /* what hangs under the sentence starts there too */

@@ -58,6 +58,7 @@ function settle(over) {
     resetLyricReveals() {}, countdownAdvance: () => '', turnSlip: () => '',
     verdictMarkup: (a, b, c) => a + b + c, verdictMark: () => '', bonusBannerText: () => '',
     bonusAnswerCard: () => '', bonusScoreText: () => '', advanceFromBonusFeedback() {}, runBonusCountdown() {}, seatVerdict() {},
+    holdRows() {}, fitRows() {}, strikeSlip() {}, verdictHalf: () => '',
     ...over,
   };
   const { settleBonusRound } = load(['settleBonusRound'], stubs);

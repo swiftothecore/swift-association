@@ -5482,10 +5482,9 @@ export const ACHIEVEMENTS = [
      worn well, and a common one, roughly three decoys in ten. Off "And we took a wrong turn"
      (Wonderland).
      Just One Time is Sing It Back's knowledge flex: the lifted word is one she sang exactly once
-     in the whole catalogue (`blankSungOnce`). About one page in seventeen deals one (117 of 2,000
-     sampled), so nearly half of all runs carry a chance at it, and luck cannot win it because you
-     still have to know the word.
-     The reveal says "sung only once" so the unlock is never a mystery. Off "Just one time"
+     in the whole catalogue (`blankSungOnce`). About one page in fourteen deals one, so half of all
+     runs carry a chance at it, and luck cannot win it because you still have to know the word.
+     The reveal says "the only time she sings it" so the unlock is never a mystery. Off "Just one time"
      (Electric Touch).
      Close Enough To Touch is Name That Song's near miss, priced in the "right record" note the
      page already prints: the wrong title, off the right album. Off Sparks Fly. */

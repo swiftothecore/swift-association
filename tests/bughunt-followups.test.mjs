@@ -138,11 +138,12 @@ test("striking the impostor keeps the punctuation its token carried", () => {
   };
   const ctx = vm.createContext({
     stopBonusClock() {}, startBonusClock() {}, focusRoundInput() {}, bonusWritingLine: () => "",
+    holdRows() {}, fitRows() {}, verdictStrike: () => "", bonusScoreText: () => "",
     performance: { now: () => 0 }, bonusPageStart: 0, slipFoundMs: 0, slipFixing: false, escapeHtml, GAP_SAID: "",
     $: (id) => (id === "bonusPlayBody" ? body : { addEventListener() {} }),
     bonusPuzzle: { fakeWord: "heart", tokens: [{ text: "my" }, { text: "(heart," }] },
   });
-  vm.runInContext(source("beginSlipFix"), ctx);
+  vm.runInContext(source("strikeSlip") + source("beginSlipFix"), ctx);
   vm.runInContext("beginSlipFix(1)", ctx);
   assert.match(hit.innerHTML, /^\(<s class="bg-struck">heart<\/s>/);
   assert.match(hit.innerHTML, /<\/span>,$/);

@@ -191,7 +191,7 @@ export function readSlipSwaps(doc, songs) {
       const line = song.sections?.[a]?.lines?.[b];
       const part = line && splitWord(line.split(/\s+/).filter(Boolean)[at] || "");
       if (!part || wordKey(part.core) !== wordKey(real)) { stale.push(`${title} ${a}.${b}: "${real}" moved`); return; }
-      keep.push({ id: `${title}#${a}.${b}`, a, b, at, fake });
+      keep.push({ id: `${title}#${a}.${b}`, a, b, at, real: part.core, fake });
     });
     if (keep.length) map.set(title, keep);
   });
@@ -258,7 +258,9 @@ export function buildSlipPuzzle(songs, slips, lineIndex, rng = Math.random, avoi
         realWord: parts[row.at].core,
         fakeWord: fake,
         answer: row.at,
-        tokens: swapped.map((text, i) => ({ text, tappable: !!parts[i] })),
+        // Asked of the letters and not of splitWord, which "thrown-out", "(Oh-oh)", and "2:30" are not words to:
+        // one that ignored a tap would be saying it is not the answer.
+        tokens: swapped.map((text) => ({ text, tappable: /[\p{L}\p{N}]/u.test(text) })),
         ...(twins.size ? { twins: [...twins.values()] } : {}),
       };
     }
@@ -394,8 +396,16 @@ export function buildNamePuzzle(songs, lineIndex, rng = Math.random, tries = 120
                         two honest answers and only one of them would score.
    Returns null if nothing cleared the bars in `tries` attempts (the caller re-rolls). */
 const BLANK_MAX_FREQ = 200;
+/* Bar 1 again, for the glue the shared FUNCTION_WORDS list leaves out: it stops at "you're" and "can't", so
+   "you'll", "won't", and "there's" were asked for, with the grammar of the line giving them away. A list of
+   its own, because Redacted's tape and Name That Song's idea of a full line both read the shared one. "bout"
+   is "about", which is over the cap in full. Words a fan does have to remember ("someone", "nothing",
+   "always", "maybe") are left in play on purpose. */
+const GAP_GLUE = new Set(["every", "through", "only", "around", "before", "until", "while", "because", "after",
+  "under", "without", "much", "more", "even", "might", "must", "both", "each", "other", "another", "bout"]);
+const GAP_CONTRACTION = /n['’]t$|['’](?:ll|d|ve|re|m)$|^(?:there|here|where|who|what|how|why|that|it|let|she|he)['’]s$/i;
 const BLANK_SLOT = "blankslot";   // stands in for the lifted word while two lines are compared
-export function buildBlankPuzzle(songs, ctx, rng = Math.random, tries = 120, avoid = null) {
+export function buildBlankPuzzle(songs, ctx, rng = Math.random, tries = 120, avoid = null, hidden = null) {
   for (let t = 0; t < tries; t++) {
     const song = pick(songs, rng);
     if (!song) continue;
@@ -437,7 +447,9 @@ export function buildBlankPuzzle(songs, ctx, rng = Math.random, tries = 120, avo
         const k = toks[i];
         if (!parts[i] || k.length < 4) continue;                        // bar 1
         if (FUNCTION_WORDS.has(k) || FILLER.has(k)) continue;           // bar 1
+        if (GAP_GLUE.has(k) || GAP_CONTRACTION.test(parts[i].core)) continue;   // bar 1
         if ((ctx.freq.get(k) || 0) > BLANK_MAX_FREQ) continue;          // bar 1: too well-worn to ask
+        if (hidden && hidden(parts[i].core)) continue;                  // starred out for this player
         if (titleWords.has(k) || titleGiveaway(k, titleKeys)) continue; // bar 2: the title is on show
         if (toks.filter((x) => x === k).length > 1) continue;           // bar 2: repeated in the line
         // bar 2: or there in another form the judge would take ("I ____ things around (You never
@@ -1000,10 +1012,25 @@ const answerKey = (s) => wordKey(String(s).normalize("NFD").replace(/[\u0300-\u0
    The player is writing down what they heard, and the page cannot tell them the lyric sheet has "gray"
    or "'round". Most of these are spellings the catalogue uses itself on another song, which is what
    kept the typo rule from ever forgiving them. */
-const SAME_WORD = [["gray", "grey"], ["whiskey", "whisky"], ["okay", "ok"], ["canceled", "cancelled"],
-  ["jewelry", "jewellery"], ["mama", "momma"], ["because", "cause", "cos", "cuz"], ["until", "till", "til"],
+const ONE_SOUND = [["gray", "grey"], ["whiskey", "whisky"], ["okay", "ok"], ["canceled", "cancelled"],
+  ["jewelry", "jewellery"], ["through", "thru"], ["though", "tho"]];   // told apart by the sheet, never by ear
+const SAME_WORD = [...ONE_SOUND, ["mama", "momma"], ["because", "cause", "cos", "cuz"], ["until", "till", "til"],
   ["around", "round"], ["about", "bout"], ["shouldve", "shoulda", "shouldhave"],
-  ["couldve", "coulda", "couldhave"], ["wouldve", "woulda", "wouldhave"]];
+  ["couldve", "coulda", "couldhave"], ["wouldve", "woulda", "wouldhave"],
+  ["learned", "learnt"], ["burned", "burnt"], ["mom", "mum"],
+  ["kinda", "kindof"], ["sorta", "sortof"], ["tryna", "trying", "tryingto"],
+  // Two words, and one sound or one slip of the pen: the player heard the right one and wrote the other.
+  ["whole", "hole"], ["break", "brake"], ["peace", "piece"], ["threw", "through"], ["whos", "whose"],
+  ["lose", "loose"], ["breathe", "breath"]];
+
+/* "we will" for "we'll". Read off the word as it is written and never off its key: answerKey drops the
+   apostrophe, and without it "we'll", "he'll", and "she'll" are "well", "hell", and "shell". */
+function spelledOut(word) {
+  const w = String(word).toLowerCase().replace(/’/g, "'");
+  if (w === "won't") return ["willnot"];
+  const m = /^(\p{L}+)'(ll|d)$/u.exec(w);
+  return !m ? [] : m[2] === "ll" ? [m[1] + "will"] : [m[1] + "would", m[1] + "had"];
+}
 
 export function judgeBlank(typed, puzzle, vocab = null) {
   const got = answerKey(spellFigures(typed));
@@ -1012,6 +1039,7 @@ export function judgeBlank(typed, puzzle, vocab = null) {
   if (!want) return false;
   if (got === want) return true;
   if (SAME_WORD.some((forms) => forms.includes(got) && forms.includes(want))) return true;
+  if (spelledOut(puzzle.answer).includes(got)) return true;
 
   const short = got.length <= want.length ? got : want;
   const long = got.length <= want.length ? want : got;
@@ -1038,19 +1066,34 @@ export function judgeBlank(typed, puzzle, vocab = null) {
   return false;
 }
 
-// The word as written, with nothing forgiven — the answer judgeBlank would take on its
-// strictest setting. It lives here rather than at the call site so there is ONE definition of
-// what a word is: a copy of wordKey in app.js would drift the first time punctuation or an
-// apostrophe form was reconsidered, and then the two would quietly disagree about the same page.
+// "sayin'" is "saying": the word's key with its g put back, or nothing. Without the apostrophe it has to be
+// five letters, or "thin" would be "thing".
+function withG(word) {
+  const key = answerKey(word);
+  return key.endsWith("in") && (key.length >= 5 || /['’]$/.test(String(word).trim())) ? key + "g" : "";
+}
+
+// The word she sings, with no slip forgiven: the answer judgeBlank would take on its strictest
+// setting. A dropped g and a second spelling are exact, since they are the word heard and the page never
+// shows which way the lyric sheet has it ("sayin'", "grey"); a pair the ear can tell apart ("until" and
+// "till") is not.
+// It lives here rather than at the call site so there is ONE definition of what a word is: a copy
+// of wordKey in app.js would drift the first time punctuation or an apostrophe form was
+// reconsidered, and then the two would quietly disagree about the same page.
 export function blankExact(typed, puzzle) {
-  const got = answerKey(typed);
-  return !!got && got === answerKey(puzzle.answer);
+  const got = answerKey(spellFigures(typed)), want = answerKey(puzzle.answer);
+  if (!got || !want) return false;
+  return got === want || withG(typed) === want || withG(puzzle.answer) === got
+    || ONE_SOUND.some((forms) => forms.includes(got) && forms.includes(want));
 }
 
 // Whether the lifted word is one the catalogue sings exactly once (Just One Time). Read off the
 // same frequency map that keeps well-worn words out of the gap, so the two can never disagree.
 export function blankSungOnce(puzzle, freq) {
-  return freq.get(wordKey(puzzle.answer)) === 1;
+  const key = wordKey(puzzle.answer);
+  // With a g or without it is one word: "using" is on one lyric sheet, and "usin'" is sung a dozen times.
+  const twin = key.endsWith("ing") ? key.slice(0, -1) : withG(puzzle.answer);
+  return freq.get(key) === 1 && !freq.has(twin);
 }
 
 /* ---------- Then What ----------
