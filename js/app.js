@@ -13527,6 +13527,11 @@ function bonusBannerText(correct, isTimeout) {
   // Nothing here times out and nothing here is wrong twice: a page is either named or given
   // up, so the bad banner reports the decision rather than a mistake, in the button's own words.
   if (bonusTimed(bonusGame)) return correct ? "named it" : "gave up";
+  // The clock cut the right title off half written, said as the round screen says it. Only a page
+  // answered with a title has the list of them (#bonusDropdown); the others are owed a word or a tap.
+  const half = isTimeout && $("bonusDropdown") ? titleBegun($("bonusInput").value,
+    [bonusPuzzle.song, ...(bonusPuzzle.also || []).map((t) => titleIndex.get(normalizeTitle(t)))].filter(Boolean)) : null;
+  if (half) return `so close: you were writing ${censor(half.title)}`;
   // Nothing is ever WRONG on an Only Here page — every card is real and every pick pays — so
   // the banners grade the read rather than the answer, and the bad one only ever means the
   // clock or a card that wasn't the rarest.
@@ -20653,7 +20658,9 @@ function oneSongChallengeWords() {
     songCount(validSongs(w, false, false)) === 1 && validSongs(w, true, false).length > 0);
 }
 // The song a word on that list belongs to, whichever pressing of it comes up first.
-const oneSongHome = (w) => validSongs(w, false, false)[0]?._family;
+function oneSongHome(w) {
+  return validSongs(w, false, false)[0]?._family;
+}
 
 // Bucket words by how many songs contain them, so each mode draws from an
 // appropriate-rarity pool, and map each album to the words its songs hold.
@@ -28086,7 +28093,7 @@ function endChallenge() {
     // One Of A Kind's best is the earliest page the song has ever been landed on, so it reads
     // as a page and not as a tally out of thirteen.
     : c.rule === "insurance" ? ` · best ${metaBest} right answer${metaBest === 1 ? "" : "s"}`
-    : c.rule === "newsong" ? ` · best: found on page ${metaBest}`
+    : c.rule === "newsong" ? ` · best: found on page\u00a0${metaBest}`
     : ` · best ${metaBest}${judgedBestUnit(c, metaBest) || "/" + challengeTotal}`;
   // The standing leads the attempts line on a card already beaten, so the one sentence that
   // reports the player's history with it says outright that there IS a defeat in it. Only on a
@@ -36564,9 +36571,12 @@ function showCorrectFeedback(song, lyricMatch) {
 // Not where one title was never going to clear the page (Both Of Us, Double Trouble, Name Three).
 function halfWrittenTitle() {
   if (lyricModeNow() || commonRuleActive() || tapGridActive() || bothRuleActive() || multiRuleActive()) return null;
-  const said = normalizeTitle($("songInput").value || "");
+  return titleBegun($("songInput").value, currentSongs);
+}
+function titleBegun(text, songs) {
+  const said = normalizeTitle(text || "");
   if (said.replace(/[^\p{L}\p{N}]/gu, "").length < 5) return null;
-  return currentSongs.filter((s) => s._norm.startsWith(said)).sort((a, b) => a._norm.length - b._norm.length)[0] || null;
+  return songs.filter((s) => s._norm.startsWith(said)).sort((a, b) => a._norm.length - b._norm.length)[0] || null;
 }
 
 // Both Of Us, a song with none of the page's words: said the way an ordinary miss is, with the song
@@ -42199,8 +42209,8 @@ const GUIDE_BEATS = {
       if (lyricModeNow()) return 'Type a <b>lyric line</b> with the word in it. Get close enough and it counts.';
       if (dropdownLate()) return 'Type a song\'s <b>title</b> from its first word. A few letters in, <b>suggestions</b> appear to finish it. Every song that uses the word counts.';
       if (effectiveDropdown()) return 'Start typing a song\'s <b>title</b> and pick it from the <b>suggestions</b>. Every song that uses the word counts.';
-      if (titleOnlyNow()) return 'Type a song\'s <b>full title</b>. Every song that uses the word counts.';
-      return 'Type a song\'s <b>full title</b>, or a <b>lyric line</b> with the word in it.';
+      if (titleOnlyNow()) return 'Type a song\'s <b>title</b>, or its <b>initials</b> if it\'s a long one. Every song that uses the word counts.';
+      return 'Type a song\'s <b>title</b>, its <b>initials</b> if it\'s a long one, or a <b>lyric line</b> with the word in it.';
     },
     got: "got it",
     autoMs: () => 0,   // this one waits for the player — dismissed on "got it" or their first answer

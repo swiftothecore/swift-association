@@ -32,10 +32,10 @@ export const RULE_MARKS = {
     symbol: "rule-suggest", strike: "rule-strike", lateSymbol: "rule-suggest-late",
     more: ["late"],
     on: "suggestions are offered as you type",
-    // "in full" rather than "the full title": on a lyric page this mark is struck beside a
-    // CIRCLED quaver, and a line telling you to type the full title there contradicts the
-    // mark next to it.
-    off: "no suggestions: type it out in full",
+    // "it" rather than "the title": on a lyric page this mark is struck beside a CIRCLED quaver, and
+    // a line telling you to type a title there contradicts the mark next to it. Not "in full"
+    // either, because a long title can be answered with its initials.
+    off: "no suggestions: type it out yourself",
     late: "suggestions once you're a few letters into a title, and only from its first word",
   },
   hint: {
@@ -62,7 +62,7 @@ export const RULE_MARKS = {
     symbol: "rule-sung", strike: "rule-strike-note", onlySymbol: "rule-sung-only",
     more: ["only"],
     on: "sing the line the word is in, for a verse bonus",
-    off: "the full title, nothing else",
+    off: "name the song; a sung line won't do",
     only: "sing the line the word is in; a title won't do",
   },
   // How rare the words are. Only where a mode is being CHOSEN, so it is not in RULE_ORDER: on a page

@@ -10879,7 +10879,7 @@
   .tour-stub { position: relative; flex: 0 0 var(--stub); display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--tk-stub); color: var(--tk-stub-ink); }
   .tour-frame { position: absolute; pointer-events: none; inset: 7px 8px 7px 31px; border: 1px solid var(--tk-rule); border-radius: 1.5px; outline: 1px solid var(--tk-rule-2); outline-offset: -4px; }
   .tour-stub .tour-frame { inset: 7px 7px 7px 8px; border-color: color-mix(in srgb, var(--tk-stub-ink) 48%, transparent); outline: 0; }
-  .tour-say { font-family: var(--type); font-weight: 700; font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 1.3px; text-transform: uppercase; color: var(--tk-soft); }
+  .tour-say { font-family: var(--type); font-weight: 700; font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 1.3px; text-transform: uppercase; text-wrap: balance; color: var(--tk-soft); }
   .tour-card .chall-curtain-rule { color: var(--tk-ink); font-size: clamp(38px, 10vw, 46px); line-height: 1; padding: 9px 0 8px; text-wrap: balance; }
   .tour-card .chall-curtain-rule.is-long { font-size: clamp(27px, 7.4vw, 34px); }
   .tour-card .chall-curtain-rule::after { content: none; }
