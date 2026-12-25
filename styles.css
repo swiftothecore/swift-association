@@ -22373,3 +22373,988 @@ body[data-contrast="high"] .run-pause-sheet::before { outline: 2px solid var(--i
   display: block; position: absolute; top: 4px; left: 50%; transform: translateX(-50%);
   white-space: nowrap;
 }
+
+/* fence shared 1 */
+/* fence shared 2 */
+/* fence shared 3 */
+/* fence shared 4 */
+/* fence shared 5 */
+/* fence shared 6 */
+/* proposal: list-covers */
+
+/* A rare pen's name is written where the card's top edge lands, so it steps aside while the card is open. */
+.pen-label { transition: opacity 0.15s; }
+#playArea:has(#dropdown.show[data-side="below"]) .pen-label { opacity: 0; }
+
+/* proposal: phone-name-row */
+
+@media (max-width: 560px) { .mode-label.is-named-above { display: none; } }
+
+/* proposal: strand-label */
+
+/* The strand is drawn 508 wide and a phone prints it at about 310, so the note is set to come out at 11px there. */
+@media (max-width: 560px) { .b-prefix { font-size: 18px; font-weight: 400; letter-spacing: 0; transform: translateY(1.5px); } .b-prefix-more { display: none; } }
+
+/* proposal: tie-heading */
+
+.dropdown .dd-head span { white-space: nowrap; }
+/* The titles under it show there is more to type, and a phone has no room to say so as well. */
+@media (max-width: 560px) { .dd-more { display: none; } }
+
+/* proposal: score-twice */
+
+/* With no word on the page the clock comes straight after the margin line, and sat hard up against it. */
+#screen-game:has(#whoseLine:not([hidden]), #commonLines:not([hidden])) .chall-margin { margin-bottom: 14px; }
+/* The blanks are ruled lines themselves, and the box's two rules lay hard against them. */
+.chall-banner:has(> .chall-prog-slots:only-child) { border: 0; padding-top: 0; padding-bottom: 3px; }
+
+/* proposal: refusal-title */
+
+/* A note that runs to two lines breaks in the middle, not with one word left over. */
+.rf-text { text-wrap: balance; }
+/* The name of a rare pen sits where the note lands, and steps aside for it as the hints do. */
+#playArea:has(.reject-flash.show) .pen-label { opacity: 0; transition: opacity 0.15s; }
+
+/* proposal: target-met */
+
+/* The target, met: the results screen's stamp at a small size, beside the count (under it on a phone),
+   in the room the slips line had, so the word does not move when it lands. */
+.chall-margin .chall-verdict-stamp {
+  flex: none; font-size: calc(11px + var(--text-size-adjust)); letter-spacing: 1.8px; gap: 6px; padding: 3px 9px 2px 8px;
+}
+.chall-margin .chall-verdict-stamp .chall-star-svg { width: 13px; height: 13px; }
+.chall-margin .chall-verdict-stamp.is-pressing { animation: verdict-press 0.5s cubic-bezier(.2,1.3,.4,1) both; }
+.chall-margin[data-state="met"]:not(:has(.chall-margin-prog)) { margin-bottom: 0; }
+@media (max-width: 620px) { .chall-margin .chall-verdict-stamp { margin-bottom: 2px; } }
+@media (min-width: 621px) { .chall-margin[data-state="met"] { flex-direction: row; justify-content: center; gap: 14px; }
+  .chall-margin[data-state="met"]:has(.chall-margin-prog) { min-height: 33px; }
+  .chall-margin[data-state="met"]:not(:has(.chall-margin-prog)) { margin: -7px auto -5px; } }
+
+/* proposal: debut-name */
+
+.rf-text { text-wrap: balance; }
+/* Each half keeps to a line of its own when the note needs two. */
+.rf-keep { display: inline-block; }
+
+/* proposal: verdict-indent */
+
+/* A verdict that needs a second line on a phone starts it where the first one started, after the mark,
+   and breaks near the middle. It used to go back under the tick, often with only the page's word on it. */
+@media (max-width: 560px) {
+  .feedback .vw-say { --hang: calc(26px + 0.3em); padding-left: var(--hang); text-indent: calc(-1 * var(--hang)); text-wrap: balance; }
+  .feedback .vw-say.good { --hang: calc(30px + 0.3em); }
+  :is(.feedback, .bg-feedback) .banner:is(.good, .bad):has(> .vmark) { padding-left: 1.26em; text-indent: -1.26em; text-wrap: balance; }
+  .feedback .vw-say > *, :is(.feedback, .bg-feedback) .banner > * { text-indent: 0; }
+  /* the title stays in one piece, so the break falls after it and not inside it */
+  .feedback .vw-title { display: inline-block; max-width: calc(100% - 1px); }
+  /* what hangs under the sentence starts there too */
+  .feedback .vw > :not(.vw-say, .banner) { margin-left: 33px; }
+  .feedback .vw-good > :not(.vw-say, .banner) { margin-left: 37px; }
+  .feedback .vw:has(> .banner) > :not(.vw-say, .banner) { margin-left: 40px; }
+  /* One Of A Kind's note, which sits under the verdict and not in it */
+  .feedback .hunt-missed { margin-left: 33px; }
+  .feedback .hunt-missed.is-good { margin-left: 37px; }
+}
+
+/* proposal: tagline-break */
+
+/* A challenge's line on two rows: its name between the hearts, and what it asks for underneath. */
+.tagline-row i { font-style: normal; }
+.tagline-row.is-two { display: grid; grid-template-columns: 1fr auto 1fr; row-gap: 2px; align-items: center; }
+.is-two > #tagline { display: contents; }
+.is-two > #tagline > .tag-seg { grid-area: 1 / 2; }
+.is-two > #tagline > .tag-seg i { display: none; }
+.is-two .tag-terms { grid-area: 2 / 1 / auto / -1; }
+.is-two > .tag-heart { grid-area: 1 / 1; justify-self: end; }
+.is-two > .tag-heart:last-child { grid-column: 3; justify-self: start; }
+
+/* fence edges 1 */
+/* fence edges 2 */
+/* fence edges 3 */
+/* fence edges 4 */
+/* fence edges 5 */
+/* fence edges 6 */
+/* proposal: slips-line */
+
+/* The line under the count is one row, and stands clear of whatever comes next on every card. */
+.chall-margin { margin-bottom: 14px; }
+.chall-margin + .word-label { margin-top: 14px; }
+.chall-margin:not([data-state="lost"]) .chall-margin-said { gap: 3px; }
+@media (min-width: 621px) { .chall-margin:not([data-state="lost"]) { max-width: 520px; } }
+@media (max-width: 620px) {
+  .chall-margin-more { display: none; }
+  .chall-margin:not([data-state="lost"]) .chall-margin-said { font-size: calc(10.5px + var(--text-size-adjust)); }
+  /* The stamp for a target met is taller than this line, and takes the difference out of the air round it. */
+  .chall-margin[data-state="met"] { margin-bottom: 5px; }
+  #screen-game:has(#whoseLine:not([hidden]), #commonLines:not([hidden])) .chall-margin[data-state="met"] { margin-bottom: 10px; }
+  .chall-margin[data-state="met"] + .word-label { margin-top: 5px; }
+  .chall-margin[data-state="met"] .chall-verdict-stamp { margin-bottom: 0; }
+}
+
+/* fence extra 1 */
+/* fence extra 2 */
+/* fence extra 3 */
+/* fence extra 4 */
+/* fence extra 5 */
+/* fence extra 6 */
+/* proposal: red-note-ink */
+.feedback .red-note { color: color-mix(in srgb, var(--red-pen) 88%, transparent); }
+
+/* fence word 1 */
+/* fence word 2 */
+/* fence word 3 */
+/* fence word 4 */
+/* fence word 5 */
+/* fence word 6 */
+/* proposal: tiny-swing */
+  /* the word rests on the middle of its strip, not along the top of it */
+  .word-wrap[data-tiny] { display: flex; align-items: center; justify-content: center; }
+
+/* proposal: word-returns */
+  /* The small upside-down word keeps the full word's height too, as the tiny one does, so nothing
+     below it moves when it comes back. */
+  .word-wrap[data-small] { min-height: calc(clamp(50px, 12vw, 80px) * 1.05); display: flex; align-items: center; justify-content: center; }
+
+/* proposal: vanished-select */
+  /* gone means gone: selecting the see-through word painted it in solid ink */
+  .word-wrap.vanished .word { -webkit-user-select: none; user-select: none; }
+
+/* proposal: rung-names */
+  /* a new trick on this page: one pen line under the lead-in that names it */
+  .word-trick { position: relative; color: var(--ink); }
+  .word-trick.is-new::after {
+    content: ""; position: absolute; left: -2px; right: -2px; top: calc(100% - 1px); height: 5px; background: var(--ink-accent);
+    --pen: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 5' preserveAspectRatio='none'%3E%3Cpath d='M.6 3.1C9 1.9 20 1.6 31 2 41 2.3 51 1.5 59.2.7 59.7 1 59.6 1.7 59 1.9 50 3.1 41 3.7 31 3.5 20 3.3 10 3.6 1.2 4.4.4 4.3.1 3.4.6 3.1Z'/%3E%3C/svg%3E");
+    -webkit-mask: var(--pen) center / 100% 100% no-repeat; mask: var(--pen) center / 100% 100% no-repeat;
+    animation: word-trick-line 0.4s 0.35s cubic-bezier(.4, .1, .3, 1) backwards;
+  }
+  @keyframes word-trick-line { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+  body[data-reduce-motion="on"] .word-trick.is-new::after { animation: none; }
+  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .word-trick.is-new::after { animation: none; } }
+
+/* proposal: vanished-dots */
+  /* What is left when the word goes: its swipe at half strength, and three pen dots lying along the
+     middle of it. In pixels, not the word's own size, or the dark side's shrank to specks. That side's
+     swipe is a thin line already, and keeps its strength. */
+  .word-wrap.vanished:not([data-small]) .word::before { opacity: calc((0.7 + var(--rarity, 0) * 0.3) * 0.5); }
+  .word-wrap.vanished .word::after {
+    content: ""; width: 46px; height: 12px; letter-spacing: 0; opacity: 0.8; background: var(--ink-soft);
+    left: calc(50% + 3px); top: calc(67% - var(--rarity, 0) * 4.5%); transform: translate(-50%, -50%) rotate(-1.8deg);
+    --dots: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 12'%3E%3Cpath d='M5.6 3.5C7.3 3.2 8.5 4.4 8.3 6 8.1 7.7 6.8 8.6 5.3 8.4 3.8 8.2 2.9 7 3.2 5.5 3.4 4.3 4.4 3.7 5.6 3.5ZM22.5 4.2C24 3.7 25.6 4.6 25.7 6.2 25.8 7.9 24.5 9.1 22.9 8.9 21.4 8.8 20.4 7.6 20.6 6.2 20.7 5.2 21.4 4.5 22.5 4.2ZM39.5 3C41 2.7 42.4 3.7 42.4 5.3 42.4 6.9 41.2 8 39.7 7.9 38.2 7.9 37.1 6.8 37.2 5.3 37.3 4 38.3 3.2 39.5 3Z'/%3E%3C/svg%3E");
+    -webkit-mask: var(--dots) center / 100% 100% no-repeat; mask: var(--dots) center / 100% 100% no-repeat;
+  }
+  /* smaller there, and on the slant and the middle of whichever swipe this page has, so the thin
+     swipe shows above and below every dot */
+  .word-wrap[data-small].vanished .word::after {
+    width: 34px; height: 9px; top: calc(var(--mid, 67%) - var(--rarity, 0) * 4.5%); transform: translate(-50%, -50%) rotate(var(--lean, -2.4deg));
+    --dots: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 12'%3E%3Cpath transform='matrix(.6 0 0 .6 2.3 2.4)' d='M5.6 3.5C7.3 3.2 8.5 4.4 8.3 6 8.1 7.7 6.8 8.6 5.3 8.4 3.8 8.2 2.9 7 3.2 5.5 3.4 4.3 4.4 3.7 5.6 3.5Z'/%3E%3Cpath transform='matrix(.6 0 0 .6 9.26 2.07)' d='M22.5 4.2C24 3.7 25.6 4.6 25.7 6.2 25.8 7.9 24.5 9.1 22.9 8.9 21.4 8.8 20.4 7.6 20.6 6.2 20.7 5.2 21.4 4.5 22.5 4.2Z'/%3E%3Cpath transform='matrix(.6 0 0 .6 15.92 2.73)' d='M39.5 3C41 2.7 42.4 3.7 42.4 5.3 42.4 6.9 41.2 8 39.7 7.9 38.2 7.9 37.1 6.8 37.2 5.3 37.3 4 38.3 3.2 39.5 3Z'/%3E%3C/svg%3E");
+  }
+  .word-wrap[data-small][data-swipe="1"] { --mid: 69.5%; --lean: 0.8deg; }
+  .word-wrap[data-small][data-swipe="2"] { --mid: 64%; --lean: -0.7deg; }
+  .word-wrap[data-small][data-swipe="3"] { --mid: 70%; --lean: -2.6deg; }
+  .word-wrap[data-small][data-swipe="4"] { --mid: 66%; --lean: 0.8deg; }
+
+/* proposal: top-rung-tilt */
+  .word-wrap[data-fx="4"] .word .fx-ch { transform: translateY(var(--fx-dy, 0)) rotate(var(--fx-rot, 0deg)); }
+  @media (prefers-reduced-motion: no-preference) {
+    .word-wrap[data-fx="4"] .word .fx-ch { animation-name: fx-sway; }
+    @keyframes fx-sway {
+      0%, 100% { transform: translateY(var(--fx-dy, 0)) rotate(var(--fx-rot, 0deg)); }
+      50%      { transform: translateY(calc(var(--fx-dy, 0em) - 1px)) rotate(calc(var(--fx-rot, 0deg) * 0.6)); }
+    }
+  }
+
+/* fence filter 1 */
+/* fence filter 2 */
+/* fence filter 3 */
+/* fence filter 4 */
+/* fence filter 5 */
+/* fence filter 6 */
+/* proposal: rule-type */
+
+  /* Wildcard's rules: the page's whole job, so they are written at the size of an answer. */
+  .chall-banner.is-wild { display: grid; justify-content: center; justify-items: start; row-gap: 5px; margin-top: 4px; margin-bottom: 9px; letter-spacing: 0; }
+  .wild-rule { display: inline-grid; grid-template-columns: auto auto; align-items: baseline; column-gap: 9px; text-align: left; }
+  .wild-rule .chall-banner-tag { margin: 0; white-space: nowrap; transform: translateY(-1.5px); }
+  .wild-say { font-family: var(--hand); font-weight: 700; font-size: calc(23px + var(--text-size-adjust)); line-height: 1.08; color: var(--ink); text-wrap: balance; }
+  /* Set so the longest everyday rule, the one about a consonant, runs on one line beside the ribbon at 390. */
+  @media (max-width: 620px) {
+    .chall-banner.is-wild { margin-right: 46px; }
+    .wild-rule { column-gap: 8px; }
+    .wild-say { font-size: calc(20px + var(--text-size-adjust)); }
+  }
+  /* Two rules on the card: a size down, so each keeps to a line, and each with its own pen line. */
+  .chall-curtain-rule:has(+ .chall-curtain-rule), .chall-curtain-rule + .chall-curtain-rule { font-size: clamp(25px, 6.6vw, 38px); text-wrap: balance; }
+  .chall-curtain-rule + .chall-curtain-rule { margin-top: 13px; }
+
+/* proposal: which-rule */
+
+  /* a rule too long for the line it starts on takes the next one whole */
+  .rf-text .rf-rule { display: inline-block; text-wrap: balance; }
+
+/* proposal: silent-enter */
+
+  /* what to try goes onto a second line whole, never a word at a time */
+  .rf-text .rf-try { display: inline-block; }
+
+/* proposal: chain-shown */
+
+  /* The chain on Wrapped Like A Chain's results page: the player's own answers, so handwritten. */
+  .strung {
+    margin-top: 7px; text-wrap: balance;
+    font-family: var(--hand); font-weight: 600; font-size: calc(20px + var(--text-size-adjust)); line-height: calc(29px + var(--text-size-adjust)); color: var(--ink);
+  }
+  /* A size down on a phone, where two lines have to hold as much of the chain as they can. */
+  @media (max-width: 620px) { .strung { font-size: calc(18px + var(--text-size-adjust)); line-height: calc(27px + var(--text-size-adjust)); } }
+  .strung b { font-weight: 700; color: var(--red-pen); }
+  .strung-link { display: inline-block; }   /* a title stays on one line when it can */
+  .strung-end { white-space: nowrap; }
+  .strung-link[hidden] { display: none; }
+  .strung-hook { width: 24px; height: 10px; margin: 0 -5px; vertical-align: -7px; overflow: visible; fill: none; stroke: var(--red-pen); stroke-width: 1.5; stroke-linecap: round; }
+  .strung-gap { display: inline-block; width: 14px; }
+  .strung-more { font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); color: var(--ink-soft); background: none; border: 0; padding: 4px 2px; margin-left: 9px; cursor: pointer; white-space: nowrap; }
+  .strung-more:is(:hover, :focus-visible) { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+/* proposal: chain-last */
+
+  /* As tall as the bead it takes the place of, so the page does not jump at the last verdict. */
+  .chain-cue.is-done { min-height: 34px; }
+  @media (max-width: 620px) { .chain-cue.is-done { flex-basis: 100%; justify-content: center; } }
+
+/* fence hunt 1 */
+/* fence hunt 2 */
+/* fence hunt 3 */
+/* fence hunt 4 */
+/* fence hunt 5 */
+/* fence hunt 6 */
+/* proposal: kind-missed */
+  /* One Of A Kind: "your song fit here", under the verdict and lined up with its title. */
+  .hunt-missed {
+    margin: 8px 0 0 38px; font-family: var(--hand); font-weight: 700; line-height: 1.25;
+    font-size: calc(21px + var(--text-size-adjust)); color: var(--red-pen); text-wrap: balance;
+  }
+  .hunt-missed.is-good { margin: -2px 0 12px 42px; color: var(--ink); }
+  @media (max-width: 560px) { .hunt-missed, .hunt-missed.is-good { margin-left: 30px; } }
+  .hunt-missed b { display: inline-block; --name-hue: var(--alb, var(--ink-soft)); color: oklch(from var(--name-hue) min(l, 0.5 - var(--deepen, 0)) c h); }
+  :root[data-theme="dark"] body:not([data-contrast="high"]) .hunt-missed b { color: color-mix(in oklab, var(--name-hue) 46%, var(--ink)); }
+  body[data-contrast="high"] .hunt-missed b { color: var(--ink); }
+
+/* proposal: kind-results */
+  /* One Of A Kind's headline: the song it was all about, where the other cards put a number. */
+  .final-score .big.is-song { font-size: clamp(38px, 10vw, 48px); line-height: 1.16; max-width: 470px; text-wrap: balance; position: relative; }
+  .tally-head:has(.is-song) { transform: none; padding: 5px 18px 9px; }
+  .hunt-song, .hunt-strike { padding: 0 0.2em; -webkit-box-decoration-break: clone; box-decoration-break: clone; background-repeat: no-repeat; }
+  .hunt-song { --name-hue: var(--alb, var(--ink-soft)); color: oklch(from var(--name-hue) min(l, 0.5 - var(--deepen, 0)) c h); }
+  :root[data-theme="dark"] body:not([data-contrast="high"]) .hunt-song { color: color-mix(in oklab, var(--name-hue) 46%, var(--ink)); }
+  body[data-contrast="high"] .hunt-song { color: var(--ink); }
+  /* Found: the chisel highlighter the lyric cards mark a word with, one swipe to a line of the title. */
+  .hunt-song.is-found {
+    --hl: rgba(247, 201, 72, 0.6);
+    background-image:
+      linear-gradient(transparent 46%, rgba(255,255,255,0.16) 47% 51%, transparent 52%),
+      linear-gradient(104deg, transparent 0 5px, var(--hl) 5px 13px, transparent 18px calc(100% - 18px), var(--hl) calc(100% - 13px) calc(100% - 5px), transparent calc(100% - 5px)),
+      linear-gradient(104deg, transparent 0 5px, var(--hl) 5px calc(100% - 5px), transparent calc(100% - 5px));
+    background-size: 100% 56%; background-position: 0 74%;
+  }
+  /* At night the album's ink is lifted further, so it stands off the gold, and the pale streak goes. */
+  :root[data-theme="dark"] body:not([data-contrast="high"]) .hunt-song.is-found {
+    --hl: rgba(242, 184, 56, 0.36); color: color-mix(in oklab, var(--name-hue) 24%, var(--ink));
+    background-image:
+      linear-gradient(104deg, transparent 0 5px, var(--hl) 5px calc(100% - 5px), transparent calc(100% - 5px));
+  }
+  /* Got away: one stroke of the red pen to a line, heavier where it lands and lifting off at the end. */
+  .hunt-over { position: absolute; inset: 0; color: transparent; pointer-events: none; user-select: none; }
+  .hunt-strike {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 16' preserveAspectRatio='none'%3E%3Cpath fill='%23b23a3a' d='M3 11.4C1.6 10.6 1.7 8.9 3.4 8.4C52 6.3 104 7.9 158 6.6C221 5.1 289 6.2 344 4.3C364 3.6 381 3.4 397.6 2.6C398.9 2.6 398.8 3.6 397.7 3.8C380 5.4 363 6.1 345 7C288 9.4 222 8.3 159 10C105 11.4 53 10 3 11.4Z'/%3E%3C/svg%3E");
+    background-size: 100% 0.34em; background-position: 0 60%;
+  }
+  :root[data-theme="dark"] .hunt-strike {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 16' preserveAspectRatio='none'%3E%3Cpath fill='%23e58a84' d='M3 11.4C1.6 10.6 1.7 8.9 3.4 8.4C52 6.3 104 7.9 158 6.6C221 5.1 289 6.2 344 4.3C364 3.6 381 3.4 397.6 2.6C398.9 2.6 398.8 3.6 397.7 3.8C380 5.4 363 6.1 345 7C288 9.4 222 8.3 159 10C105 11.4 53 10 3 11.4Z'/%3E%3C/svg%3E");
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .hunt-song.is-found { animation: hunt-swipe 0.5s cubic-bezier(.3,.1,.3,1) 0.15s backwards; }
+    .hunt-strike { animation: hunt-strike 0.4s cubic-bezier(.4,.1,.3,1) 0.25s backwards; }
+  }
+  body[data-reduce-motion="on"] :is(.hunt-song, .hunt-strike) { animation: none; }
+  @keyframes hunt-swipe { from { background-size: 0 56%; } }
+  @keyframes hunt-strike { from { background-size: 0 0.34em; } }
+  .chall-verdict-goal .goal-bit { display: inline-block; }
+
+/* proposal: kind-banner */
+  /* One Of A Kind: the song being hunted, in the hand, with its tag on the same line of writing. */
+  @media (max-width: 560px) { .chall-banner.is-hunt { padding: 0 36px; } }   /* clear of the seal on the fore-edge */
+  .chall-banner.is-hunt { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; column-gap: 20px; row-gap: 2px; margin: 2px 0 8px; }
+  .hunt-name { text-align: center; text-wrap: balance; line-height: 1.12; }
+  .hunt-name .chall-banner-tag { margin-right: 5px; vertical-align: 0.24em; }
+  .is-hunt .chall-prog-name { font-family: var(--hand); font-size: calc(23px + var(--text-size-adjust)); letter-spacing: 0; }
+  :root[data-theme="dark"] body:not([data-contrast="high"]) .is-hunt .chall-prog-name.is-found { --hl: rgba(242, 184, 56, 0.34); color: color-mix(in oklab, var(--name-hue) 24%, var(--ink)); }
+  .is-hunt .chall-prog-name.is-found {
+    --hl: rgba(247, 201, 72, 0.6); padding: 0 6px; margin: 0 -2px; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+    background:
+      linear-gradient(104deg, transparent 0 3px, var(--hl) 3px 8px, transparent 11px calc(100% - 11px), var(--hl) calc(100% - 8px) calc(100% - 3px), transparent calc(100% - 3px)) 0 72% / 100% 62% no-repeat,
+      linear-gradient(104deg, transparent 0 3px, var(--hl) 3px calc(100% - 3px), transparent calc(100% - 3px)) 0 72% / 100% 62% no-repeat;
+  }
+  .is-hunt .hunt-name .vmark { width: 20px; height: 20px; margin: 0 0 0 8px; vertical-align: -3px; }
+  .is-hunt .chall-pip { width: 8px; height: 8px; }
+  @media (max-width: 480px) { .is-hunt .chall-prog-name { font-size: calc(21px + var(--text-size-adjust)); } }
+
+/* proposal: kind-pass */
+  /* One Of A Kind: the way off a page that is not the one, under the writing line. The word and its
+     arrow are the countdown's own "skip". Hidden, not removed, while something is written. */
+  .hunt-pass { display: flex; align-items: baseline; justify-content: center; gap: 9px; margin: 11px 0 2px; font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); color: var(--ink-soft); }
+  .hunt-pass .countdown-skip { margin: 0; padding: 5px 6px; }
+  @media (pointer: coarse) { .hunt-pass { margin: 5px 0 -9px; } }   /* a finger's 44px is taller than the line, so the air round it gives that back */
+  .input-area:has(.song-input:not(:placeholder-shown)) ~ .hunt-pass { visibility: hidden; }
+  #screen-game.lines-held .hunt-pass { visibility: hidden; }
+  /* The note for a title turned away lands here, so the pass steps aside for it, as the hints do. */
+  #playArea:has(.reject-flash.show) .hunt-pass { opacity: 0; pointer-events: none; }
+
+/* proposal: deep-headline */
+  /* Deep Cut's headline: how many songs, and the album they are from in its own ink. */
+  .tally-unit.is-named { display: inline-block; text-align: left; max-width: 250px; }
+  .tally-unit.is-named span { display: block; }
+  .tally-unit.is-named b {
+    --name-hue: var(--alb, var(--ink-soft)); color: oklch(from var(--name-hue) min(l, 0.5 - var(--deepen, 0)) c h);
+    display: block; font-family: var(--hand); font-weight: 700; font-size: calc(30px + var(--text-size-adjust)); letter-spacing: 0; line-height: 1.02; text-wrap: balance;
+  }
+  .tally-head:has(> .is-named) { align-items: last baseline; gap: 14px; }
+  :root[data-theme="dark"] body:not([data-contrast="high"]) .tally-unit.is-named b { color: color-mix(in oklab, var(--name-hue) 46%, var(--ink)); }
+  body[data-contrast="high"] .tally-unit.is-named b { color: var(--ink); }
+  @media (max-width: 480px) { .tally-unit.is-named b { font-size: calc(26px + var(--text-size-adjust)); } .tally-unit.is-named { max-width: 215px; } }
+  /* COMEBACK and its kind are pressed beside the number on a phone, where a long album would run under them. */
+  @media (max-width: 768px) { #screen-results:has(> .run-stamp) .tally-head:has(> .is-named) { margin-top: 24px; } }
+
+/* proposal: tour-banner */
+  /* On Tour!: the album is the rule of the page, so it is written large between the two rules. The
+     stop is the page number, which the corner already gives. */
+  .chall-banner.is-tour {
+    display: flex; align-items: baseline; justify-content: center; gap: 10px; text-wrap: balance;
+    margin: 4px auto 9px; padding: 2px 16px 4px; max-width: 420px;
+    border-top: 1.5px solid color-mix(in srgb, var(--ink) 14%, transparent);
+    border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  }
+  .is-tour .chall-prog-name { font-family: var(--hand); font-size: calc(26px + var(--text-size-adjust)); line-height: 1.15; letter-spacing: 0; }
+  @media (max-width: 620px) {
+    .chall-banner.is-tour { margin-left: 0; margin-right: 48px; padding: 2px 4px 4px; max-width: none; gap: 8px; }
+    /* A long name has the row to itself, and still fits it at 360. */
+    .is-tour .chall-prog-name.is-long { font-size: calc(min(23px, 5.8vw) + var(--text-size-adjust)); }
+    .is-tour .chall-prog-note:has(+ .is-long) { display: none; }
+  }
+
+/* proposal: tour-ticket */
+  /* On Tour!'s ticket for the night (see tourPageCardHTML). The silhouette is a mask, so the page
+     shows through the punched holes and the notches, and the shadow is a filter that follows them. */
+  .chall-curtain-card.tour-card {
+    --stub: 92px; --notch: 8px;
+    --tk: color-mix(in oklab, var(--alb) 20%, #f4ead2);
+    --tk-ink: oklch(from var(--alb) min(l, 0.42) c h);
+    --tk-soft: #4d463b; --tk-rule: rgba(43, 39, 34, 0.42); --tk-rule-2: rgba(43, 39, 34, 0.2);
+    --tk-stub: oklch(from var(--alb) min(l, 0.44) c h); --tk-stub-ink: #fbf2dd;
+    width: min(440px, calc(100% - 28px)); max-width: none; box-sizing: border-box; padding: 0;
+    background: none; border: 0; box-shadow: none;
+  }
+  .chall-curtain-card.tour-card::before { content: none; }
+  .tour-lift { transform: rotate(-0.8deg); filter: drop-shadow(0 0.6px 0 rgba(43, 39, 34, 0.22)) drop-shadow(1.6px 3.4px 2.2px rgba(43, 39, 34, 0.17)); }
+  .tour-tk {
+    position: relative; display: flex; min-height: 158px; background: var(--tk); border-radius: 3px; overflow: hidden;
+    --m:
+      radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 0, transparent 96%, #000),
+      radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 100%, transparent 96%, #000),
+      radial-gradient(circle 5.2px at 15.5px 13%, transparent 95%, #000),
+      radial-gradient(circle 4.7px at 16.6px 31.5%, transparent 95%, #000),
+      radial-gradient(circle 5.4px at 15.2px 49%, transparent 95%, #000),
+      radial-gradient(circle 4.9px at 16.2px 68.5%, transparent 95%, #000),
+      radial-gradient(circle 5.1px at 15.8px 87%, transparent 95%, #000);
+    -webkit-mask-image: var(--m); mask-image: var(--m); -webkit-mask-composite: source-in; mask-composite: intersect;
+  }
+  /* the tear line, punched rather than dashed */
+  .tour-tk::after {
+    content: ""; position: absolute; z-index: 2; width: 2px; right: calc(var(--stub) - 1px);
+    top: calc(var(--notch) + 3px); bottom: calc(var(--notch) + 3px);
+    background: radial-gradient(circle 0.95px at 50% 50%, var(--paper) 100%, transparent 0) 0 1px / 2px 6px;
+  }
+  .tour-main { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 18px 20px 17px 46px; }
+  .tour-stub { position: relative; flex: 0 0 var(--stub); display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--tk-stub); color: var(--tk-stub-ink); }
+  .tour-frame { position: absolute; pointer-events: none; inset: 7px 8px 7px 31px; border: 1px solid var(--tk-rule); border-radius: 1.5px; outline: 1px solid var(--tk-rule-2); outline-offset: -4px; }
+  .tour-stub .tour-frame { inset: 7px 7px 7px 8px; border-color: color-mix(in srgb, var(--tk-stub-ink) 48%, transparent); outline: 0; }
+  .tour-say { font-family: var(--type); font-weight: 700; font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 1.3px; text-transform: uppercase; color: var(--tk-soft); }
+  .tour-card .chall-curtain-rule { color: var(--tk-ink); font-size: clamp(38px, 10vw, 46px); line-height: 1; padding: 9px 0 8px; text-wrap: balance; }
+  .tour-card .chall-curtain-rule.is-long { font-size: clamp(27px, 7.4vw, 34px); }
+  .tour-card .chall-curtain-rule::after { content: none; }
+  .tour-card .chall-curtain-sub { margin: 0; color: var(--tk-soft); font-size: calc(12px + var(--text-size-adjust)); line-height: 1.35; text-wrap: balance; }
+  .tour-stub span:not(.tour-frame) { font-family: var(--type); font-weight: 700; font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 1.4px; text-transform: uppercase; }
+  .tour-stub b { font-family: var(--hand); font-weight: 700; font-size: calc(58px + var(--text-size-adjust)); line-height: 0.95; transform: translateX(-3px); }
+  .tour-card .chall-curtain-cue { margin-top: 20px; }
+  @media (max-width: 480px) {
+    .chall-curtain-card.tour-card { --stub: 74px; }
+    .tour-main { padding: 16px 13px 15px 38px; }
+    .tour-frame { inset: 6px 7px 6px 28px; }
+    .tour-say { letter-spacing: 0.6px; font-size: calc(10px + var(--text-size-adjust)); }
+    .tour-stub b { font-size: calc(48px + var(--text-size-adjust)); }
+  }
+  :root[data-theme="dark"] .chall-curtain-card.tour-card {
+    --tk: oklch(from var(--alb) 0.335 calc(c * 0.52) h);
+    --tk-ink: color-mix(in oklab, var(--alb) 38%, #f5ecda);
+    --tk-soft: #d3c9b4; --tk-rule: rgba(240, 230, 208, 0.34); --tk-rule-2: rgba(240, 230, 208, 0.15);
+    --tk-stub: oklch(from color-mix(in oklab, var(--alb) 82%, #2a2118) min(l, 0.42) c h); --tk-stub-ink: #f6ead2;
+  }
+  :root[data-theme="dark"] .tour-lift { filter: drop-shadow(0 0.6px 0 rgba(0, 0, 0, 0.5)) drop-shadow(1.2px 2.4px 1.8px rgba(0, 0, 0, 0.45)); }
+
+/* proposal: stamps-everywhere */
+  /* The narrowest phones: "write one song with both" runs up to where "only 2 fit" is pressed. */
+  @media (max-width: 380px) { .rarity-stamp .rs-fit { display: none; } }
+
+/* proposal: story-stamp */
+  /* The rule that gives small marks a bigger touch area makes every marked word position: relative,
+     and the stamp is a marked word too: on a phone it fell to the foot of the page. */
+  .run-stamp.gloss-word { position: absolute; }
+
+/* proposal: had-it */
+  /* "so close: you were writing The Lucky One": the title keeps in one piece, and hangs under the
+     sentence rather than under the cross when it takes a second line. */
+  .vw-half { padding-left: 40px; text-indent: -40px; }
+  .vw-half > * { text-indent: 0; }
+  .vw-half .vw-title { display: inline-block; }
+  @media (max-width: 560px) { .vw-half { padding-left: 33px; text-indent: -33px; } }
+
+/* fence multi 1 */
+/* fence multi 2 */
+/* fence multi 3 */
+/* fence multi 4 */
+/* fence multi 5 */
+/* fence multi 6 */
+/* proposal: slots-still */
+
+  /* The blanks stand on a fixed grid, one column a song (on a phone, four go two by two), and the row
+     keeps its full height from the first letter. A title fits itself to its blank (fitSlots), so
+     naming one never moves the word, the clock, or the line under them. */
+  .chall-banner:has(.chall-prog-slots[data-need="3"], .chall-prog-slots[data-need="4"]) { max-width: 600px; }
+  .chall-prog-slots {
+    display: grid; grid-template-columns: repeat(var(--across, 2), minmax(0, 1fr)); grid-auto-rows: calc(var(--lines, 1) * 1.16em + 3px);
+    align-items: end; gap: 5px 16px; line-height: 1.16;
+  }
+  .chall-prog-slots[data-need="3"] { --across: 3; }
+  .chall-prog-slots[data-need="4"] { --across: 4; --lines: 2; }
+  .multi-slot {
+    min-width: 0; min-height: 0; padding: 0 1px; box-sizing: border-box; overflow-wrap: anywhere; text-wrap: balance;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 1); overflow: hidden;
+  }
+  @media (max-width: 620px) {
+    .chall-banner:has(.chall-prog-slots) { padding-left: 0; padding-right: 0; }
+    .chall-prog-slots { font-size: calc(15px + var(--text-size-adjust)); gap: 5px 10px; }
+    .chall-prog-slots { --lines: 2; }
+    .chall-prog-slots[data-need="4"] { --across: 2; --lines: 1; }
+  }
+
+/* proposal: right-in-red */
+
+  /* A right song on a page that wants more (Double Trouble, Name Three): ink, not red pen. */
+  .reject-flash.is-good .rf-arrow { display: none; }
+  .reject-flash.is-good .vmark-good { color: var(--ink); }
+  .reject-flash.is-good .rf-text { color: var(--ink); font-size: calc(20px + var(--text-size-adjust)); font-weight: 700; }
+  .song-input.reject-pulse.is-good { animation: none; }
+  #screen-game .input-area:has(#songInput.reject-pulse.is-good) { animation-name: input-accept; }
+  @keyframes input-accept {
+    0%, 100% { border-bottom-color: var(--ink-accent); box-shadow: inset 0 0 0 0 var(--ink-accent); }
+    40%      { border-bottom-color: var(--ink-accent); box-shadow: inset 0 -2px 0 0 var(--ink-accent); }
+  }
+  .multi-slot.is-fresh {
+    border-bottom-color: transparent;
+    background: linear-gradient(var(--album-color) 0 0) 0 100% / 100% 2px no-repeat border-box,
+      linear-gradient(color-mix(in srgb, var(--ink) 32%, transparent) 0 0) 0 100% / 100% 1.5px no-repeat border-box;
+    -webkit-mask: linear-gradient(#000 0 0) 0 100% / 100% 3px no-repeat border-box, linear-gradient(#000 0 0) 0 0 / 100% 100% no-repeat border-box;
+    mask: linear-gradient(#000 0 0) 0 100% / 100% 3px no-repeat border-box, linear-gradient(#000 0 0) 0 0 / 100% 100% no-repeat border-box;
+    animation: slot-rule 0.3s ease-out both, slot-write 0.3s ease-out both;
+  }
+  @keyframes slot-rule { from { background-size: 0 2px, 100% 1.5px; } }
+  @keyframes slot-write { from { -webkit-mask-size: 100% 3px, 0 100%; mask-size: 100% 3px, 0 100%; } }
+  body[data-reduce-motion="on"] .multi-slot.is-fresh { animation: none; }
+  @media (prefers-reduced-motion: reduce) {
+    body:not([data-reduce-motion="off"]) .multi-slot.is-fresh { animation: none; }
+  }
+
+/* proposal: lost-reason */
+
+  /* What the page had when a wrong song lost it, under the sentence and lined up with its title. */
+  .vw-had {
+    margin: 7px 0 0 38px;
+    font-family: var(--hand); font-weight: 700; font-size: calc(20px + var(--text-size-adjust)); line-height: 1.2; color: var(--red-pen);
+  }
+  @media (max-width: 560px) { .vw-had { margin-left: 30px; } }
+
+/* proposal: tried-rows */
+
+  /* A song already on one of the page's blanks: struck like the refused ones, but in the page's own
+     soft ink, because it was right. Red is only for the ones that failed. */
+  .dropdown .item.off-limits.is-named .dd-title { text-decoration-color: color-mix(in srgb, var(--ink-soft) 80%, transparent); }
+  .dropdown .item.off-limits.is-named:is(.active, :hover) .dd-title { --hl: color-mix(in srgb, var(--ink) 11%, transparent); }
+  :root .dropdown .item.off-limits.is-named .dd-tag { color: var(--ink-soft); }
+
+/* proposal: both-others */
+
+  .vw-also {
+    margin: 0 0 14px; line-height: 1.35; text-wrap: pretty; color: var(--ink-soft);
+    font-family: var(--hand); font-size: calc(19px + var(--text-size-adjust));
+  }
+  /* A title's ink is its album's, held to the depth the album tags are (see .album-tag). */
+  .vw-also b { font-weight: 700; color: oklch(from var(--album-color) min(l, 0.5 - var(--deepen, 0)) c h); }
+  :root[data-theme="dark"] body:not([data-contrast="high"]) .vw-also b { color: color-mix(in oklab, var(--album-color) 46%, var(--ink)); }
+  body[data-contrast="high"] .vw-also b { color: var(--ink); }
+
+/* fence taps 1 */
+/* fence taps 2 */
+/* fence taps 3 */
+/* fence taps 4 */
+/* fence taps 5 */
+/* fence taps 6 */
+/* proposal: sea-fold */
+
+  .tap-grid[data-cols="4"] { gap: 7px; }
+  .tap-grid[data-cols="4"] .tap-tile { min-height: 50px; padding-block: 5px; }
+  @media (max-width: 620px) {
+    .tap-grid[data-cols="4"] { gap: 5px; }
+    .tap-grid[data-cols="4"] .tap-tile { min-height: 44px; padding: 3px 8px 3px 10px; }
+    /* The paper the verdict will need, there from the start, so the page can come up that far. */
+    #playArea:has(.tap-grid[data-cols="4"]:not([hidden])) + .feedback { min-height: 132px; }
+  }
+
+/* proposal: start-below */
+
+  /* Sixteen titles make this the tallest page there is, and its briefing was centred on all of it, so
+     on a phone LET'S GO was under the screen. It starts where the other briefings do. */
+  @media (max-width: 620px) {
+    #screen-game:has(.tap-tile:nth-child(16)) > .chall-curtain { align-items: flex-start; padding-top: 40px; }
+  }
+
+/* proposal: odd-lines */
+
+  /* The second sentence keeps to one line, so a phone breaks the note between the two. */
+  .note-then { display: inline-block; }
+  .tap-tile--reads:not(.tap-tile--valid):is(:hover, :focus-visible) { background: color-mix(in srgb, var(--ink) 8%, var(--paper)); }
+
+/* proposal: line-home */
+
+  .feedback .red-note:empty { display: none; }
+  .whose-line-text { text-wrap: balance; }   /* asked and answered, so it breaks in the same place in both */
+  .whose-song { font-family: var(--type); font-size: calc(13px + var(--text-size-adjust)); letter-spacing: 0.4px; color: var(--ink); margin: 0 0 8px; }
+  .whose-near {
+    font-family: var(--hand); font-size: calc(19px + var(--text-size-adjust)); line-height: 1.3; color: var(--ink-soft);
+    margin: 0; text-wrap: balance;
+  }
+  .feedback-advance :is(.turn-slip, .countdown-skip) { scroll-margin-bottom: 14px; }
+  .whose-line-text.is-home::before, .whose-line-text.is-home::after { content: none; }
+  .whose-line-text.is-home mark {
+    --hl: var(--highlighter); color: var(--ink); padding: 0 5px; margin: 0 -5px;
+    -webkit-box-decoration-break: clone; box-decoration-break: clone;
+    background:
+      linear-gradient(transparent 46%, rgba(255,255,255,0.16) 47% 51%, transparent 52%) 4px 70% / calc(100% - 4px) 66% no-repeat,
+      linear-gradient(104deg, transparent 0 3px, var(--hl) 3px 8px, transparent 11px calc(100% - 11px), var(--hl) calc(100% - 8px) calc(100% - 3px), transparent calc(100% - 3px)) 4px 70% / calc(100% - 4px) 66% no-repeat,
+      linear-gradient(104deg, transparent 0 3px, var(--hl) 3px calc(100% - 3px), transparent calc(100% - 3px)) 4px 70% / calc(100% - 4px) 66% no-repeat;
+  }
+  @media (max-width: 560px) { .whose-near { font-size: calc(17px + var(--text-size-adjust)); } }
+
+/* proposal: tiles-paper */
+
+  .tap-tile, .common-line {
+    background: color-mix(in srgb, #fffdf2 60%, var(--paper));
+    border-color: color-mix(in srgb, var(--ink) 18%, var(--paper));
+    border-left-color: var(--album-color, var(--ink-soft));
+    box-shadow: 0 1px 2px rgba(43,39,34,0.14);
+  }
+  .tap-slip { background: color-mix(in srgb, #fffdf2 60%, var(--paper)); }
+  /* :where, so the night's paper never outranks the green and red a judged tile takes. */
+  :where(:root[data-theme="dark"]) :is(.tap-tile, .common-line) {
+    background: color-mix(in srgb, var(--ink) 9%, var(--paper));
+    border-color: color-mix(in srgb, var(--ink) 26%, var(--paper));
+    border-left-color: color-mix(in oklab, var(--album-color, var(--ink-soft)) 70%, var(--ink));
+  }
+  :root[data-theme="dark"] .tap-slip {
+    background: color-mix(in srgb, var(--ink) 18%, var(--paper)); border-color: color-mix(in srgb, var(--ink) 36%, var(--paper));
+  }
+  @media (hover: hover) {
+    :where(:root[data-theme="dark"]) .tap-tile:not(.tap-tile--valid):hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 16%, var(--paper)); }
+  }
+
+/* fence clock 1 */
+/* fence clock 2 */
+/* fence clock 3 */
+/* fence clock 4 */
+/* fence clock 5 */
+/* fence clock 6 */
+/* proposal: home-banner */
+  .chall-banner.is-spite .chall-prog-count { min-width: 0; }
+
+/* proposal: break-in */
+  /* Home Invasion: the seconds a miss just took, struck through beside what is left. */
+  .spite-gone { position: relative; display: inline-block; text-decoration: none; margin: 0 6px 0 4px; color: color-mix(in srgb, var(--ink-soft) 78%, transparent); }
+  .spite-gone svg { position: absolute; left: -3px; top: 0; width: calc(100% + 6px); height: 100%; overflow: visible; }
+  .spite-gone path { fill: none; stroke: var(--red-pen); stroke-width: 2.4; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1; }
+  .breakin-note { margin: 5px 0 17px; }
+  /* On the narrowest phones the pair and the note don't fit one row, and the pair already says it. */
+  @media (max-width: 380px) { .chall-banner.is-spite:has(.spite-gone) .chall-prog-note { display: none; } }
+  @media (prefers-reduced-motion: no-preference) { .spite-gone path { animation: spite-strike 0.3s 0.12s ease-out both; } }
+  @keyframes spite-strike { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  body[data-reduce-motion="on"] .spite-gone path, body[data-anim-speed="instant"] .spite-gone path { animation: none; }
+
+/* proposal: clock-refill */
+  /* What a right answer put back on It's A Clock!'s clock, in the hand, beside the seconds it changed.
+     Out of the flow, so the seconds stay in the middle of the bar. */
+  .timer-label { position: relative; }
+  .timer-gain {
+    position: absolute; left: calc(50% + 1.42em); bottom: 0;
+    font-family: var(--hand); font-weight: 700; font-size: 1.75em; line-height: 1; letter-spacing: 0; color: var(--ink);
+    transform: rotate(-3deg);
+  }
+  @media (prefers-reduced-motion: no-preference) { .timer-gain { animation: best-new-in 0.2s 0.1s ease-out both; } }
+  body[data-reduce-motion="on"] .timer-gain, body[data-anim-speed="instant"] .timer-gain { animation: none; }
+
+/* proposal: door-marks */
+  /* Revolving Door: the word is about to turn. */
+  .word-wrap[data-leaving] .word::before { opacity: 0; transition: opacity 1s linear; }
+
+/* proposal: bar-shrinks */
+  /* The bar on the run's own scale: see renderTimerScale. */
+  .timer-track { width: calc(var(--bar, 1) * 100%); }
+  .timer-gone { position: absolute; top: 2px; height: 4px; }
+  .timer-gone svg { display: block; width: 100%; height: 4px; }
+  .timer-gone line { stroke: var(--ink-soft); stroke-opacity: 0.62; stroke-width: 1.4; stroke-dasharray: 1; }
+  .timer-cut { position: absolute; top: -3px; width: 2.2px; height: 14px; border-radius: 2px; background: var(--red-pen); transform: rotate(var(--tilt, 16deg)); }
+
+/* proposal: thirty-marks */
+  .chall-prog-name.is-last { color: var(--red-pen); }
+  .climb-best { white-space: nowrap; opacity: 1; }
+  @media (prefers-reduced-motion: no-preference) { .climb-best.is-arriving .best-old::after { animation: best-rule 0.26s ease-out both; } }
+  body[data-reduce-motion="on"] .climb-best.is-arriving .best-old::after, body[data-anim-speed="instant"] .climb-best.is-arriving .best-old::after { animation: none; }
+
+/* fence paths 1 */
+/* fence paths 2 */
+/* fence paths 3 */
+/* fence paths 4 */
+/* fence paths 5 */
+/* fence paths 6 */
+/* proposal: flag-up */
+  /* The label's line, with a button at its far end. The row lies over the label rather than beside
+     it, so the label keeps its own element, and it is only there while it has a button in it. */
+  .word-act { display: none; }
+  .word-act:has(> button:not([hidden])) {
+    --act-h: 40px;
+    display: flex; justify-content: flex-end; align-items: center; height: var(--act-h); margin: 0; pointer-events: none;
+  }
+  .word-act > button { pointer-events: auto; flex: none; }
+  .word-act > button[hidden] { display: none; }
+  .word-label:has(+ .word-act > button:not([hidden])) {
+    display: flex; align-items: center; height: 40px; line-height: 1.2; margin-top: 2px; margin-bottom: -40px;
+    /* clear of the button: on a small phone set to large type it breaks in two instead of running under it */
+    max-width: calc(100% - 152px);
+  }
+  /* Off the page with the writing line once the page is judged, holding its row so the word never moves. */
+  .word-act:has(~ [style*="display: none"] > .input-area) { visibility: hidden; }
+  /* Turned round, so its point still faces the word: it is at the right-hand edge of the page here. */
+  .word-act .flag-btn { height: 40px; margin: 0; padding: 0 18px 0 12px; border-right: 2px solid var(--flag-ink); border-left: 0; border-radius: 0 2px 2px 0; }
+  .word-act .flag-btn::before, .word-act .flag-btn::after { left: auto; right: 100%; width: 19px; height: 40px; }
+  .word-act .flag-btn::before { clip-path: polygon(100% 0, 0 50%, 100% 100%); }
+  .word-act .flag-btn::after { clip-path: polygon(100% 2.9px, 2.76px 20px, 100% 37.1px); }
+  .word-act .flag-btn:focus-visible:not(:disabled) { transform: translateX(-5px); }
+  @media (hover: hover) { .word-act .flag-btn:hover:not(:disabled) { transform: translateX(-5px); } }
+  .word-act .flag-btn:active:not(:disabled) { transform: translateX(-8px); }
+  .word-act .path-skip-btn { margin: 0 2px 0 0; }
+  .word-act:has(> .path-skip-btn) + .word-wrap .rarity-stamp { top: 0; }
+  .impostor-bar { margin-top: 14px; }
+  .flag-note { font-size: calc(12px + var(--text-size-adjust)); text-align: center; text-wrap: balance; }
+  @media (max-width: 620px) {
+    .word-act:has(> button:not([hidden])) { --act-h: 36px; }
+    .word-label:has(+ .word-act > button:not([hidden])) { height: 36px; margin-bottom: -36px; }
+    .word-act .flag-btn { height: 36px; padding: 0 13px 0 7px; font-size: calc(19px + var(--text-size-adjust)); }
+    .word-act .flag-btn::before, .word-act .flag-btn::after { width: 17px; height: 36px; }
+    .word-act .flag-btn::after { clip-path: polygon(100% 2.9px, 2.75px 18px, 100% 33.1px); }
+    .word-act .path-skip-btn .pse-more { display: none; }
+    .word-act .pse-sleeve { padding: 5px 9px 5px 8px; }
+    .word-act .pse-rubber { padding: 5px 10px; }
+    .impostor-bar .flag-keys { display: none; }
+  }
+  @media (pointer: coarse) { .impostor-bar .flag-keys { display: none; } }
+
+/* proposal: fooled */
+  .chall-result-meta.is-reason { color: var(--ink); font-size: calc(12px + var(--text-size-adjust)); line-height: 1.5; text-wrap: balance; }
+  .impostor-wipe .iw-sub { text-wrap: balance; }
+
+/* proposal: real-words */
+  .chall-prog-note.is-line { flex-basis: 100%; text-align: center; opacity: 1; color: var(--ink); }
+  .chall-prog-note.is-lost { color: #b23a3a; }
+  :root[data-theme="dark"] .chall-prog-note.is-lost { color: var(--red-pen); }
+
+/* proposal: perk-line */
+  /* What this run is carrying: each perk or curse as its own drawn mark, its name, and where it stands. */
+  .chall-banner.is-held {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 3px 20px;
+    margin: 4px auto 9px; padding: 5px 12px 6px; max-width: 520px;
+    border-top: 1.5px solid color-mix(in srgb, var(--ink) 14%, transparent);
+    border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 14%, transparent);
+    color: var(--ink); letter-spacing: 0.2px;
+  }
+  .chall-held { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .chall-held .cpc-mark { flex: none; width: calc(24px + var(--text-size-adjust)); height: calc(24px + var(--text-size-adjust)); color: #b23a3a; }
+  :root[data-theme="dark"] .chall-held .cpc-mark { color: #f0a08c; }
+  .chall-held > span { position: relative; top: 1px; }
+  @media (max-width: 620px) {
+    /* One under another, so the drawings line up down the left. */
+    .chall-banner.is-held { display: grid; grid-template-columns: minmax(0, max-content); justify-content: center; justify-items: start; margin-right: 48px; margin-left: 0; padding: 3px 0 4px; max-width: none; gap: 2px 14px; font-size: calc(11.5px + var(--text-size-adjust)); letter-spacing: 0; }
+    .chall-held { white-space: normal; text-align: left; line-height: 1.25; min-height: 23px; }
+    .chall-held .cpc-mark { width: calc(22px + var(--text-size-adjust)); height: calc(22px + var(--text-size-adjust)); }
+  }
+
+/* proposal: curse-banner */
+  /* What this run is carrying: each perk or curse as its own drawn mark, its name, and where it stands. */
+  .chall-banner.is-held {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 3px 20px;
+    margin: 4px auto 9px; padding: 5px 12px 6px; max-width: 520px;
+    border-top: 1.5px solid color-mix(in srgb, var(--ink) 14%, transparent);
+    border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 14%, transparent);
+    color: var(--ink); letter-spacing: 0.2px;
+  }
+  .chall-held { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .chall-held .cpc-mark { flex: none; width: calc(24px + var(--text-size-adjust)); height: calc(24px + var(--text-size-adjust)); color: #b23a3a; }
+  :root[data-theme="dark"] .chall-held .cpc-mark { color: #f0a08c; }
+  .chall-held > span { position: relative; top: 1px; }
+  @media (max-width: 620px) {
+    /* One under another, so the drawings line up down the left. */
+    .chall-banner.is-held { display: grid; grid-template-columns: minmax(0, max-content); justify-content: center; justify-items: start; margin-right: 48px; margin-left: 0; padding: 3px 0 4px; max-width: none; gap: 2px 14px; font-size: calc(11.5px + var(--text-size-adjust)); letter-spacing: 0; }
+    .chall-held { white-space: normal; text-align: left; line-height: 1.25; min-height: 23px; }
+    .chall-held .cpc-mark { width: calc(22px + var(--text-size-adjust)); height: calc(22px + var(--text-size-adjust)); }
+  }
+  @media (max-width: 620px) { .chall-banner.is-cursed:has(.chall-held:nth-child(2)) { grid-template-columns: repeat(2, minmax(0, max-content)); } }
+
+/* proposal: already-signed */
+  .cps-ask { display: inline-block; }   /* goes down to the next line whole, so the break is at the colon */
+  /* What the last bargains cost, on the strip of deed above the seal. */
+  .contract-signed {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 14px; margin: 14px 0 0;
+    font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust)); color: var(--deed-ink);
+  }
+  .contract-signed > span:first-child { flex-basis: 100%; color: var(--deed-soft); }
+  .contract-signed .chall-held .cpc-mark, :root[data-theme="dark"] .contract-signed .chall-held .cpc-mark { --pk-bg: var(--deed); color: var(--deed-red); width: 20px; height: 20px; }
+
+/* fence risk 1 */
+/* fence risk 2 */
+/* fence risk 3 */
+/* fence risk 4 */
+/* fence risk 5 */
+/* fence risk 6 */
+/* proposal: shield-up */
+
+  /* Insurance: the shields in hand and the stamp that spends one share the scoreboard row. */
+  .chall-banner.is-risk:has(> .rss-shields) { align-items: center; flex-wrap: nowrap; column-gap: 20px; min-height: 45px; box-sizing: border-box; }
+  .rss-shields { display: inline-flex; gap: 4px; flex: none; color: var(--red-pen); }
+  .rss-shield { width: 19px; height: 19px; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; overflow: visible; }
+  .rss-shield:nth-child(odd) { transform: rotate(-3deg); }
+  .rss-shield:nth-child(2) { transform: rotate(2deg); }
+  .rss-shield.is-held { fill: currentColor; }
+  .rss-shield:not(.is-held) { opacity: 0.6; }
+  .rss-none { font-family: var(--hand); font-weight: 700; font-size: calc(21px + var(--text-size-adjust)); line-height: 1; color: var(--red-pen); }
+  .risk-shield-stamp {
+    position: relative; display: grid; place-items: center; flex: none; margin: 0; padding: 7px 12px 6px;
+    font-family: var(--type); font-weight: 700; font-size: calc(12px + var(--text-size-adjust)); line-height: 1.1;
+    letter-spacing: 0.9px; text-transform: uppercase; white-space: nowrap;
+  }
+  /* A finger's worth of room round a stamp one line high. */
+  .risk-shield-stamp::after { content: ""; position: absolute; inset: -9px -8px; }
+  .rss-face { grid-area: 1 / 1; }
+  .rss-face[aria-hidden="true"] { visibility: hidden; }
+  /* A stamp with the shortcut on it is a long one, so its short words are spaced out to fill it. */
+  .risk-shield-stamp:has(.rss-key) .is-done { letter-spacing: 4.4px; padding-left: 4.4px; }
+  .rss-key { margin-left: 7px; font-weight: 400; font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 0; text-transform: none; }
+  @media (hover: hover) { .risk-shield-stamp:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--red-pen) 17%, var(--paper)); color: var(--red-pen); transform: rotate(-0.8deg) translateY(-1px);
+  } }
+  .risk-shield-stamp:disabled { cursor: default; opacity: 0.5; box-shadow: 0 0 0 1.5px var(--paper) inset; }
+  .risk-shield-stamp.is-down {
+    opacity: 1; background: var(--red-pen); color: var(--paper); transform: rotate(-0.8deg) translateY(1px);
+  }
+  .risk-shield-stamp.is-pressing { animation: shield-press 0.34s cubic-bezier(.2,1.3,.4,1) both; }
+  @keyframes shield-press {
+    0% { transform: rotate(-2.4deg) scale(1.12); }
+    55% { transform: rotate(-0.2deg) scale(0.95); }
+    100% { transform: rotate(-0.8deg) translateY(1px); }
+  }
+  @media (max-width: 480px) {
+    .chall-banner.is-risk:has(> .rss-shields) { column-gap: 14px; padding-inline: 8px; }
+    .rss-shields { gap: 3px; }
+    .rss-shield { width: 18px; height: 18px; }
+  }
+  @media (max-width: 380px) {
+    .chall-banner.is-risk:has(> .rss-shields) { column-gap: 11px; padding-inline: 2px; }
+    .risk-shield-stamp { padding-inline: 9px; letter-spacing: 0.4px; }
+    .rss-none { font-size: calc(19px + var(--text-size-adjust)); white-space: nowrap; }
+  }
+
+/* proposal: shield-took-it */
+
+  /* The verdict, in the same row: the shield broken, or a stamp that never had to do anything. */
+  .rss-shield.is-broken { margin-inline: 1px; }
+  .rss-shield.is-broken path { stroke-width: 1.2; }
+  .chall-banner.is-hit { animation: pot-wipe-shake 0.42s ease both; }
+  .risk-shield-stamp.is-spare { background: transparent; color: var(--ink-soft); border-color: color-mix(in srgb, var(--ink-soft) 70%, transparent); box-shadow: none; }
+  body[data-reduce-motion="on"] .chall-banner.is-hit, body[data-anim-speed="instant"] .chall-banner.is-hit { animation: none; }
+  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .chall-banner.is-hit { animation: none; } }
+
+/* proposal: slip-sums */
+
+  /* Bank or ride: the sum a stub comes to, over what it means for the run. */
+  .is-risk .cpc-sum { font-family: var(--type); font-weight: 700; font-size: calc(13px + var(--text-size-adjust)); line-height: 1.35; color: var(--ink); text-wrap: balance; }
+  .is-risk .cpc-sum + .cpc-desc { text-wrap: balance; margin-top: -1px; }
+  .is-risk .cpc-desc:is(.is-win, .is-lost) { font-weight: 700; opacity: 1; }
+  .is-risk .cpc-desc.is-win { font-family: var(--hand); font-size: calc(21px + var(--text-size-adjust)); line-height: 1.15; color: var(--green-pen); }
+  .is-risk .cpc-desc.is-lost { color: var(--red-pen); }
+
+/* proposal: pot-opens */
+
+  /* Press Your Luck: the pot, and beside it when it can be banked. On a phone the pair has the
+     first line to itself on every page, so the word doesn't move as the clause changes. */
+  .chall-banner.is-risk:has(> .chall-pair) { padding-inline: 0; column-gap: 15px; }
+  @media (min-width: 621px) { .chall-banner.is-risk:has(> .chall-pair) { max-width: 450px; } }   /* the longest clause and the count, on one line */
+  .chall-banner.is-risk .chall-prog-note { opacity: 1; letter-spacing: 0; }
+  .chall-banner.is-risk .chall-pair { white-space: nowrap; gap: 0; }
+  @media (max-width: 480px) {
+    .chall-banner.is-risk > .chall-pair { flex-basis: 100%; justify-content: center; }
+    .chall-banner.is-risk .chall-pair .chall-prog-name { font-size: calc(13px + var(--text-size-adjust)); letter-spacing: 0; }
+    .chall-banner.is-risk .chall-prog-note { font-size: calc(11px + var(--text-size-adjust)); }
+  }
+  @media (max-width: 380px) { .chall-banner.is-risk .chall-prog-note { font-size: calc(10.5px + var(--text-size-adjust)); } }   /* the longest clause, inside the ruled line */
+
+/* proposal: thats-the-win */
+
+  /* The target, reached: a tick in the green pen, and one knock as the count lands on it. */
+  .chall-banner.is-risk .chall-prog-count { display: inline-block; white-space: nowrap; }
+  .chall-banner.is-risk .chall-prog-count.is-met:has(> .risk-tick) { color: var(--green-pen); }
+  .chall-prog-count .chall-verdict-stamp {
+    margin-left: 9px; vertical-align: 2px; font-size: calc(11px + var(--text-size-adjust)); line-height: 1.25; letter-spacing: 1.8px; gap: 6px; padding: 3px 9px 2px 8px;
+  }
+  .chall-prog-count .chall-verdict-stamp .chall-star-svg { width: 13px; height: 13px; }
+  .chall-prog-count .chall-verdict-stamp.is-landing { animation: verdict-press 0.5s cubic-bezier(.2,1.3,.4,1) both; }
+  .risk-tick { width: 0.82em; height: 0.82em; margin-right: 6px; vertical-align: -0.07em; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+  .chall-prog-count.is-landing { animation: count-lands 0.45s cubic-bezier(.2,1.3,.4,1); }
+  @keyframes count-lands { 0% { transform: rotate(-4deg) scale(1.22); } 55% { transform: rotate(0.6deg) scale(0.97); } 100% { transform: none; } }
+  /* A phone's row is narrow, so the parts sit closer, and the word doesn't move from page to page. */
+  @media (max-width: 480px) {
+    .chall-banner.is-risk { column-gap: 14px; padding-inline: 8px; }
+    .chall-banner.is-risk .chall-prog-name { font-size: calc(13px + var(--text-size-adjust)); letter-spacing: 0; }
+    .chall-prog-count .chall-verdict-stamp { vertical-align: 0; }
+    .risk-won { display: none; }   /* the slip under it says the rest */
+  }
+  /* On a wide page the row stays one line: once the run is won, when the pot opens can wait for the slip. */
+  @media (min-width: 481px) { .chall-banner.is-risk:has(> .is-met) .chall-prog-note { display: none; } }
+
+/* proposal: wipe-still */
+
+  /* A wiped pot, written in the place the beads were being counted. */
+  .pot-gone { display: inline-flex; align-items: baseline; gap: 8px; font-weight: 700; font-size: calc(12px + var(--text-size-adjust)); letter-spacing: 1.3px; text-transform: uppercase; white-space: nowrap; color: var(--red-pen); }
+  .pot-gone b { font-family: var(--hand); font-size: calc(24px + var(--text-size-adjust)); line-height: 0; letter-spacing: 0; }
+  .is-wiped .pot-gone { animation: pot-goes 0.4s cubic-bezier(.2,1.3,.4,1); }
+  @keyframes pot-goes { 0% { opacity: 0; transform: rotate(-5deg) scale(1.3); } 55% { opacity: 1; transform: rotate(0.8deg) scale(0.96); } 100% { transform: none; } }
+  body[data-reduce-motion="on"] .pot-gone, body[data-anim-speed="instant"] .pot-gone { animation: none; }
+  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .pot-gone { animation: none; } }
+
+/* proposal: out-of-reach */
+
+  /* The bead cards' note sits straight under their scoreboard, so it shares that rule, and it has no tally beside it. */
+  .chall-banner.is-risk + .chall-margin[data-state="lost"] { max-width: 420px; box-sizing: border-box; border-top: 0; padding-top: 0; margin-top: -4px; }
+  .chall-banner.is-risk + .chall-margin[data-state="lost"] .chall-margin-said { text-align: center; text-wrap: balance; opacity: 1; }
+  .chall-banner.is-risk + .chall-margin[data-state="lost"] .chall-margin-said b { display: block; }
+
+/* proposal: stubs-pay */
+
+  /* Each stub says what it wins and what it costs, in the two pens, with one tick and cross for the row. */
+  .risk-stake-btn { gap: 3px; padding: 10px 4px 9px; }
+  .rs-l { font-weight: 700; font-size: calc(13px + var(--text-size-adjust)); line-height: 1.25; letter-spacing: 0; }
+  .rs-win { color: var(--green-pen); }
+  .rs-lose { color: var(--red-pen); }
+  .risk-stake-row { position: relative; }
+  .rs-key {
+    flex: none; width: 30px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; padding-bottom: 9px;
+    border: solid var(--slip-edge); border-width: 0 0 1.5px 1.5px; border-bottom-left-radius: 5px;
+    background: repeating-linear-gradient(90deg, var(--slip-edge) 0 5.6px, transparent 5.6px 9.7px) -3px 0 / 100% 2px no-repeat var(--paper); box-shadow: 2px 3px 0 rgba(43, 39, 34, 0.16);
+  }
+  .rs-key i { display: grid; place-items: center; height: calc((13px + var(--text-size-adjust)) * 1.25); }
+  .rs-key svg { width: 12px; height: 12px; transform: translateY(-1.5px); fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+  .rs-key + .risk-stake-btn { border-left: 0; border-bottom-left-radius: 0; }
+
+/* proposal: bet-settles */
+
+  .bead-delta { color: var(--green-pen); }
+  .bead-delta.is-loss { color: var(--red-pen); }
+  /* A settled bet, written where the stake was. */
+  .bet-said { display: inline-flex; align-items: baseline; gap: 8px; font-size: calc(12px + var(--text-size-adjust)); letter-spacing: 1.3px; text-transform: uppercase; white-space: nowrap; color: var(--green-pen); }
+  .bet-said.is-lost { color: var(--red-pen); }
+  .bet-said b { font-family: var(--hand); font-size: calc(24px + var(--text-size-adjust)); line-height: 0; letter-spacing: 0; }
+  .is-bet-lost .bet-said, .is-bet-won .bet-said { animation: bet-lands 0.4s cubic-bezier(.2,1.3,.4,1); }
+  @keyframes bet-lands { 0% { opacity: 0; transform: rotate(-5deg) scale(1.3); } 55% { opacity: 1; transform: rotate(0.8deg) scale(0.96); } 100% { transform: none; } }
+  .chall-banner.is-bet-lost { animation: pot-wipe-shake 0.42s ease both; }
+  body[data-reduce-motion="on"] .chall-banner.is-bet-lost, body[data-reduce-motion="on"] .bet-said, body[data-anim-speed="instant"] .bet-said { animation: none; }
+  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) :is(.chall-banner.is-bet-lost, .bet-said) { animation: none; } }
+
+/* proposal: slip-keys */
+
+  .is-risk .cpc-name .keycap { margin-left: 8px; vertical-align: 2px; font-weight: 700; }
+  .risk-stake-keys .keycap { margin: 0 2px; }
+  .risk-stake-note + .risk-stake-keys { margin-top: 6px; }
+  .is-risk .chall-path-card:focus-visible, .risk-stake-btn:focus-visible { outline: 2px solid var(--red-pen); outline-offset: -5px; }
+
+/* proposal: rarest-bet */
+
+  .risk-tease:is([data-tier="singular"], [data-tier="scarce"]) .rt-line:first-child { color: var(--red-pen); }
+
+/* proposal: broke */
+
+  .risk-stake-btn.is-turn { padding: 12px 14px 13px; gap: 5px; }
+  .is-turn .rs-n { font-size: calc(23px + var(--text-size-adjust)); }
+  .rs-say { font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); line-height: 1.35; color: var(--ink-soft); text-wrap: balance; }
+
+/* fence lyrics 1 */
+/* fence lyrics 2 */
+/* fence lyrics 3 */
+/* fence lyrics 4 */
+/* fence lyrics 5 */
+/* fence lyrics 6 */
+/* proposal: part-line */
+
+/* Lyric Lover, a page that did not count: why, under the verdict it belongs to. */
+.part-note { font-family: var(--type); font-size: calc(13px + var(--text-size-adjust)); line-height: 1.45; color: var(--ink-soft); margin: 9px 0 0 42px; text-wrap: balance; }
+@media (max-width: 560px) { .part-note { margin: 7px 0 2px 30px; font-size: calc(12px + var(--text-size-adjust)); } }
+/* The words the player did not write are put in by the red pen. */
+.lyric-card.is-marked .lyric-line { color: var(--red-pen); }
+.lyric-card.is-marked .lyric-line .sc-had { color: var(--ink); }
+
+/* proposal: lead-ins */
+
+/* Switch-Up: the line over the word says which kind of page this is. */
+.word-label.is-switch b { position: relative; display: inline-block; font-family: var(--hand); font-weight: 700; font-size: calc(25px + var(--text-size-adjust)); letter-spacing: 0; color: var(--ink); line-height: 1.05; margin: 0 0 0 -4px; padding: 0 1px 0 0; }
+.word-label.is-switch b::after { content: ""; position: absolute; left: 2px; right: -1px; bottom: -4px; height: 2px; border-radius: 2px; background: var(--ink-accent); }
+
+/* proposal: said-twice */
+
+/* Long Story Long, the target filled: the results screen's stamp at a small size, beside the count. */
+.chall-banner:has(> .chall-verdict-stamp) { display: flex; align-items: center; justify-content: center; gap: 16px; }
+.chall-banner > .chall-verdict-stamp { flex: none; margin: 0; font-size: calc(11px + var(--text-size-adjust)); letter-spacing: 1.8px; gap: 6px; padding: 3px 9px 2px 8px; }
+.chall-banner > .chall-verdict-stamp .chall-star-svg { width: 13px; height: 13px; }
+.chall-banner > .chall-verdict-stamp.is-pressing { animation: verdict-press 0.5s cubic-bezier(.2,1.3,.4,1) both; }
+
+/* proposal: say-it */
+
+.brief-aside { max-width: none; margin: 14px 0 2px; }
+
+/* proposal: star-row */
+
+/* A phone's verdict is one column, and the star had a row of it to itself. It is pressed on beside the
+   words instead, in the room they leave. */
+@media (max-width: 560px) {
+  .feedback .fb-head:has(> .sticker) { position: relative; }
+  .feedback .fb-head > .sticker { position: absolute; right: 4px; top: -9px; }
+  .feedback .fb-head > .sticker--big { right: 0; top: -17px; }
+}
+
+/* fence end 1 */
+/* fence end 2 */
+/* fence end 3 */
+/* fence end 4 */
+/* fence end 5 */
+/* fence end 6 */

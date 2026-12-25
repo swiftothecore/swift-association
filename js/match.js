@@ -463,12 +463,9 @@ export function extractLineWithWord(lyrics, word, strict) {
 // when the line actually contains it; only fall back to the looser stem variants when
 // it doesn't, so "babe" never highlights "baby".
 export function highlightWord(line, word, strict) {
-  let body;
-  if (strict) body = strictBody(word);
-  else {
-    const exactRx = wordRegex(word, true);   // same expression, so it shares the cache
-    body = exactRx.test(line) ? strictBody(word) : variantBody(word);
-  }
+  // Several words at once is Both Of Us, whose one line can sing more than one of them.
+  const body = [].concat(word).map((w) =>
+    (strict || wordRegex(w, true).test(line) ? strictBody(w) : variantBody(w))).join("|");
   const rx = new RegExp(boundedWordBody("(" + body + ")"), "giu");
   // Match the original text: escaping first hides punctuation matches and lets
   // words such as "amp" match inside the HTML entities created by escaping.

@@ -1578,7 +1578,7 @@ export const THIN_RECORD_WORDS = 100;
 export const CHALLENGES = [
   { id: "vanishing-word", name: "Vanishing Word", rule: "vanishing", mode: "medium",
     tagline: "{target} of 13 to win",
-    free: true,  cost: 1, target: 10, revealMs: 1500, tapes: 1,
+    free: true,  cost: 1, target: 9, revealMs: 1500, tapes: 1,
     // Dark: less time AND less to read. `wordScale` is the fraction of normal size the prompt
     // renders at. It stays a DIFFERENT thing to Smallest Song, though: small and centred, and
     // it keeps its highlighter swipe. This one isn't asking you to hunt for the word, only to
@@ -1597,10 +1597,10 @@ export const CHALLENGES = [
     // small, so the scale alone moved on to 0.18 — around 9-14px against the base clamp, which
     // is a word you have to lean into rather than one you take in at a glance. The timer and
     // the flip stayed where they were, since the finding was about the size and nothing else.
-    hard: { revealMs: 500, wordScale: 0.18, wordFlip: true,
+    hard: { target: 10, revealMs: 500, wordScale: 0.18, wordFlip: true, win: "Clear 10 of 13 pages.",
       desc: "The word is tiny, upside down, and gone in half a second." },
     desc: "The word is gone after a second and a half. Read it fast and answer from memory.",
-    win: "Clear 10 of 13 pages." },
+    win: "Clear 9 of 13 pages." },
   { id: "deep-cut", name: "Deep Cut", rule: "album5", mode: "easy",
     tagline: "{need} songs from one album",
     free: false, cost: 1, album: null /* any single album */, need: 5, tapes: 1,
@@ -1620,7 +1620,7 @@ export const CHALLENGES = [
     // `fxFrom` starts the ladder partway up (page 1 is already warped, no gentle opening) and
     // `fxRamp` climbs it twice as fast, so the run tops out at full nonsense by the halfway mark.
     hard: { dropdown: false, fxFrom: 2, fxRamp: 2,
-      desc: "The word is already warped on page one, and it falls apart twice as fast from there." },
+      desc: "The word is missing letters on page one, backwards on page two, and jumbled as well by page four." },
     desc: "The word gets more warped every few pages. Can you still read it once it's nonsense?",
     win: "Clear 9 of 13 pages." },
   { id: "one-of-a-kind", name: "One Of A Kind", rule: "newsong", mode: "easy",
@@ -1633,67 +1633,74 @@ export const CHALLENGES = [
     // the card kept was a page tally that had nothing to do with the win. Ending on the answer
     // makes the record "found it on page four" — a thing to beat rather than a thing to sit out.
     // One guess, not three. The copy states the number out loud, so it has to move with it.
-    hard: { tagline: "the named song in one guess", guesses: 1,
+    // `pool`: among common words alone the hunted song's rarer word gave its page away.
+    hard: { tagline: "the named song in one guess", guesses: 1, pool: "normal",
       desc: "You're handed one song you've never answered. A page it fits is coming, so save it for then. Name it on a page it doesn't fit and the run is over.",
       win: "Name that song with your 1 guess. The earlier the page, the better." },
     desc: "You're handed one song you've never answered. A page it fits is coming, so save it for then. Name it on a page it doesn't fit and you lose a guess.",
     win: "Name that song within 3 guesses. The earlier the page, the better." },
   { id: "choose-your-path", name: "Choose Your Path", rule: "path", mode: "medium",
+    tagline: "{target} of 13 to win",
     free: false, cost: 1, target: 9, forks: [4, 8], tapes: 1,
     desc: "After pages 4 and 8 you pick one of two perks to keep: more time, a second go, a clue, or kinder words.",
     win: "Clear 9 of 13 pages." },
   { id: "wildcard", name: "Wildcard", rule: "wildcard", mode: "medium",
+    tagline: "a new rule every page",
     free: false, cost: 1, target: 9, noTitle: false, tapes: 2,
     // Dark: two sub-rules at once. `stack` is read by applyWildcardRound, which only offers
     // PAIRS whose intersection still has a valid answer, and never pairs two visual gimmicks
     // (one is instant, one is timed — stacking them would start the vanish behind the curtain).
-    hard: { stack: 2,
-      desc: "Two of those rules at once on every page, and both change before the next one." },
+    hard: { stack: 2, tagline: "two new rules every page",
+      desc: "Two rules at once on every page now, and both change before the next one." },
     desc: "Every page brings its own rule: only one album, only titles that start with a vowel, or a word that vanishes. Read it before you answer.",
     win: "Clear 9 of 13 pages." },
   { id: "revolving-door", name: "Revolving Door", rule: "revolving", mode: "medium",
     free: false, cost: 1, target: 9, seconds: 20, rotateMs: 5000, noTitle: true, tapes: 1,
-    hard: { seconds: 16, rotateMs: 2000,
-      desc: "The word swaps every 2 seconds now, and whatever you've typed still goes with it. Answer the word that's showing." },
+    hard: { seconds: 15, rotateMs: 3000,
+      desc: "The word swaps every 3 seconds now, and whatever you've typed still goes with it. Answer the word that's showing." },
     desc: "The word swaps every 5 seconds, and whatever you've typed gets wiped with it. Answer the word that's showing.",
     win: "Clear 9 of 13 pages." },
   { id: "shrinking-timer", name: "Shrinking Timer", rule: "accelerate", mode: "medium",
     free: false, cost: 1, target: 9, noTitle: true, pool: "easy", tapes: 2,
     accelFrom: 16, accelTo: 5,
-    hard: { accelFrom: 12, accelTo: 3, pool: null,
+    hard: { accelFrom: 12, accelTo: 4, pool: null,
       extra: null,
-      desc: "You start on 12 seconds this time and finish on 3, and the words get rarer." },
+      // was: finish on 3, and the words get rarer.
+      desc: "You start on 12 seconds this time, you're down to 4 by page nine, and the words are rarer." },
     extra: "common words",
-    desc: "You get 16 seconds on page one, shrinking to 5 by the last.",
+    desc: "You get 16 seconds on page one, and less every page. From page nine on, it's 5.",
     win: "Clear 9 of 13 pages." },
   { id: "title-in", name: "Title...?", rule: "titleHas", mode: "medium",
-    free: false, cost: 1, target: 9, noTitle: false, dropdown: false, tapes: 2,
+    tagline: "{target} titles with the word in them",
+    // Twelve seconds, as On Tour!'s dark side: with no suggestions the whole title is typed.
+    free: false, cost: 1, target: 9, seconds: 12, noTitle: false, dropdown: false, tapes: 2,
     // Titles are judged strictly here whatever the notebook's stem setting says (see the
     // titleHas branch in refreshRound): "crazy" wants a title with "crazy" in it, not
     // "Crazier". The pool is built strictly to match, so every page still has an answer.
     desc: "Flip the script: name a song with the word in its title, exactly as printed.",
     win: "Clear 9 of 13 pages." },
   { id: "short-title", name: "Short n' Sweet", rule: "shorttitle", mode: "medium",
+    tagline: "{target} short titles",
     free: false, cost: 1, target: 9, pool: "easy", noTitle: false, tapes: 1,
     // `maxTitleWords: 1` drops the two-word allowance. The word pool tightens with it, so a
     // page always has a one-word title available to win with.
-    hard: { pool: null, dropdown: false, maxTitleWords: 1,
-      extra: "all words",
+    hard: { pool: null, dropdown: false, maxTitleWords: 1, tagline: "{target} one-word titles",
+      extra: "rarer words",
       desc: "One-word titles only now. Two words is one too many." },
     extra: "common words",
     desc: "Only songs with one- or two-word titles count. Keep it short and sweet.",
     win: "Clear 9 of 13 pages." },
   { id: "lyric-lover", name: "Lyric Lover", rule: "verse", mode: "lyricist",
-    tagline: "{target} lines word for word",
+    tagline: "{target} whole lines",
     free: false, cost: 1, target: 6, tapes: 3,
     hard: { target: 8,
       desc: "The same again, with two more lines to find. Part of a line still doesn't count.",
-      win: "Write 8 whole lines, word for word, in 13 pages." },
-    desc: "Answer with the lyric line instead of the title. Write the whole line: part of one clears the page but doesn't count here.",
-    win: "Write 6 whole lines, word for word, in 13 pages." },
+      win: "Write 8 whole lines in 13 pages." },
+    desc: "Answer with the whole lyric line, not the title. One word wrong or missing is forgiven, two aren't. Part of a line clears the page but doesn't count.",
+    win: "Write 6 whole lines in 13 pages." },
   { id: "lyric-ink", name: "Long Story Long", rule: "ink", mode: "medium",
     tagline: "{ink} characters in 13 pages",
-    free: false, cost: 1, ink: 1100, seconds: 20, noTitle: false, dropdown: true, tapes: 3,
+    free: false, cost: 1, ink: 900, seconds: 20, noTitle: false, dropdown: true, tapes: 3,
     // The only challenge scored in CHARACTERS rather than pages. Clearing a page and scoring
     // it are deliberately different things here: the lyric path already accepts any contiguous
     // run of four words that sings the prompt word, so the cheapest legal answer is about 18
@@ -1727,9 +1734,9 @@ export const CHALLENGES = [
     // it still pays for two or three pages where the word lands somewhere you don't hold a
     // long passage of. Both figures are a first re-tune off three pages of evidence, so they
     // are expected to move again once a full thirteen-page run has been measured.
-    hard: { ink: 1500,
+    hard: { ink: 1200,
       desc: "More ink on the same clock. Titles still count, but long lyric passages are what will fill this page.",
-      win: "Write 1500 characters in 13 pages. That's about 115 a page." },
+      win: "Write 1200 characters in 13 pages. That's about 93 a page." },
     // Pencilled beside the goal on the card (renderChallengeDetail; *stars* mark the highlighter
     // swipe). The paragraph above is why: past recall, this run is a typing test, and a player
     // who knows the passage but types slowly loses it to the clock rather than to the lyric.
@@ -1737,8 +1744,8 @@ export const CHALLENGES = [
     // phone keyboard's mic and the OS's own dictation already type into the answer box, and the
     // ink count runs on normalized text, so dictation's stray capitals and commas cost nothing.
     aside: "Can't type that fast? Tap the mic on your keyboard and *say the line* instead.",
-    desc: "Write as much of the lyric around the word as you can, because every character counts. A song title only banks its own length. Run out of time and the page banks nothing.",
-    win: "Write 1100 characters in 13 pages. That's about 85 a page." },
+    desc: "Write as much of the lyric around the word as you can, because every word counts. A song title only banks its own length. Run out of time and the page banks nothing.",
+    win: "Write 900 characters in 13 pages. That's about 70 a page." },
   { id: "wrapped-chain", name: "Wrapped Like A Chain", rule: "chain", mode: "medium",
     tagline: "a chain of {target} songs",
     free: false, cost: 1, target: 6, noTitle: false, pool: "easy", tapes: 3,
@@ -1756,9 +1763,9 @@ export const CHALLENGES = [
     // holds fewer songs, so fewer of them start with the letter you need — and pickChainWord
     // still guarantees an extendable word every page, a guard a WIDER bucket makes more
     // reliable, not less. `noTitle` stays off for the reason it always was.
-    hard: { target: 8, pool: null, seconds: 8,
+    hard: { target: 8, pool: null, seconds: 8, tagline: "{target} links",
       extra: null,
-      desc: "The same chain on a shorter fuse. Eight seconds a link, every word in play, and two more links to make.",
+      desc: "The same chain on a shorter fuse. Eight seconds a link, rarer words, and two more links to make.",
       win: "Link 8 songs in 13 pages." },
     extra: "common words",
     desc: "Each title has to start with the last letter of the one before. A miss doesn't break the chain, you just carry on from the same letter.",
@@ -1792,7 +1799,7 @@ export const CHALLENGES = [
     //   step for a modest gain on top of a lever that already carries the dark side.
     studioOnly: true,
     hard: { dropdown: false, target: 10, seconds: 12,
-      desc: "Same tour, no setlist in your hand. You have to know each album's songs yourself.",
+      desc: "Same tour, no setlist in your hand. You have to know each album's songs yourself. Initials will do for a long title.",
       win: "Clear 10 of 13 pages." },
     desc: "You're going on tour! Thirteen nights through the twelve studio albums, and every answer has to come from that night's album.",
     win: "Clear 9 of 13 pages." },
@@ -1845,17 +1852,17 @@ export const CHALLENGES = [
     // page clock at its 3s floor, and In The Dark landing on top of that (typing full
     // titles blind in 3s) makes the run unwinnable by draw rather than by play. The cap
     // is live for BASE Devil's Path too, which is why base can no longer draw crunch+drain.
-    hard: { forks: [3, 6, 9, 12],
-      desc: "Twice as many curses. After pages 3, 6, 9, and 12 you have to take one of two, and they all haunt you to the end." },
+    hard: { forks: [2, 5, 8, 11],
+      desc: "Twice as many curses. After pages 2, 5, 8, and 11 you have to take one of two, and they all haunt you to the end." },
     desc: "Choose Your Path's alter ego. After pages 4 and 8 you're offered two curses and have to take one. It haunts you for the rest of the run.",
     win: "Clear 9 of 13 pages." },
   { id: "ready-for-it", name: "…Ready For It???", rule: "flashwarp", mode: "medium",
     mastery: 6, target: 9, revealMs: 1200, noTitle: true, tapes: 4,
-    desc: "The word comes up scrambled and it's gone in about a second. Read it warped, then answer from memory.",
+    desc: "The word is backwards, jumbled, and missing letters. You get about a second, then it's gone.",
     win: "Clear 9 of 13 pages." },
   { id: "home-invasion", name: "Home Invasion", rule: "spite", mode: "medium",
-    mastery: 6, target: 9, seconds: 10, penalty: 3, tapes: 4,
-    desc: "You start with 10 seconds a page. Every miss is a home invasion that steals 3 of them for good, so the fourth one ends the run.",
+    mastery: 6, target: 9, seconds: 12, penalty: 3, tapes: 4,
+    desc: "You start with 12 seconds a page. Every miss is a home invasion that steals 3 of them for good, so the fourth one ends the run.",
     win: "Clear 9 of 13 pages." },
   // `mode` is a DIFFICULTY (a MODES key), never a gameType. This entry once said "infinite",
   // which is not one: the run fell back to Normal while the card read every lever as off and
@@ -1906,10 +1913,10 @@ export const CHALLENGES = [
     // four lyrics instead of three, so there's more to scan and a fourth constraint on the shared
     // word; `commonMaxAccept: 1` (commonMaxAcceptNow) makes the generator hunt for a page where
     // only the intended word threads every line, so lucky near-answers dry up. The clock drops to
-    // 2.5s. Both are fair: the intended word is always accepted, and any genuine thread still
+    // 3s. Both are fair: the intended word is always accepted, and any genuine thread still
     // counts, so a rare page that can't reach a unique thread doesn't reject a legitimate answer.
-    hard: { seconds: 2.5, commonLines: 4, commonMaxAccept: 1,
-      desc: "Four lines from four songs now, and one word runs through every one of them. You get 2.5 seconds to type it." },
+    hard: { seconds: 3, commonLines: 4, commonMaxAccept: 1,
+      desc: "Four lines from four songs now, and one word runs through every one of them. You get 3 seconds to type it." },
     desc: "Throw everything you know about this game out the window. Three lines from three songs, and you type the one word they all share. You get 3.5 seconds.",
     win: "Clear 9 of 13 pages." },
   // ---- Knowledge-flex batch. tapes:0 (unrated) until they've been played enough to
@@ -1945,11 +1952,12 @@ export const CHALLENGES = [
     win: "Clear 10 of 13 pages." },
   { id: "both-of-us", name: "Both Of Us", rule: "bothwords", mode: "medium",
     free: false, cost: 1, target: 9, seconds: 20, noTitle: false, pool: "easy", tapes: 2,
+    extra: "title songs have to be typed out",
     // `bothMinSongs` is the winnability floor: a pair is only served if at least this many
     // songs hold every word on the page, so no page can be drawn unanswerable. Base asks for
-    // two, which keeps a page from resting on one obscure song nobody could be expected to
-    // find; the dark side drops to one, where the page really is that single song.
-    bothMinSongs: 2,
+    // four: at two, half the pages had three songs or fewer, and knowing both words well still
+    // lost the page. The dark side drops to one, where the page really is that single song.
+    bothMinSongs: 4,
     // Dark: a THIRD word, the last of the slack gone, and less time. `words` (read everywhere
     // through bothWordCountNow) is what the partner draw builds to, so the guard, the prompt
     // display, the soft reject and the reveal all widen together. All three copy sites state
@@ -1960,10 +1968,11 @@ export const CHALLENGES = [
     // started being about the arithmetic. Six of thirteen leaves room to lose the pages that
     // genuinely are unfindable and still win on the ones you can read. The bar moves; the page
     // itself is untouched, because the page was never the problem.
-    hard: { seconds: 15, words: 3, bothMinSongs: 1, pool: null, target: 6,
-      desc: "A third word joins the page and the words get rarer. One song still has to hold all of them, and there may only be one that does.",
+    // `bothMaxSongs` keeps "don't" and "now" off the page: a word in more songs than this is never dealt.
+    hard: { seconds: 15, words: 3, bothMinSongs: 1, bothMaxSongs: 60, pool: null, target: 6,
+      desc: "A third word joins the page, and the words are rarer. One song has to hold all three, and it's usually the only one that does.",
       win: "Clear 6 of 13 pages." },
-    desc: "Two words on the page instead of one. Name a single song whose lyrics hold both of them. Half doesn't count.",
+    desc: "Two words on the page instead of one. Name one song that sings both. Half right, and you can try again. Neither one, and the page is gone.",
     win: "Clear 9 of 13 pages." },
   { id: "name-three", name: "Name Three", rule: "multi", mode: "medium",
     tagline: "{target} pages, {need} songs each",
@@ -1991,7 +2000,7 @@ export const CHALLENGES = [
     // it a typing race instead.
     hard: { need: 4, target: 5, noTitle: true, minSongs: 12,
       extra: null,
-      desc: "Four different songs for every word now, and none of them with the word in its title.",
+      desc: "Four different songs for every word now, and none of them with the word in its title. A wrong song still costs 5 seconds.",
       win: "Clear 5 of 13 pages." },
     extra: "title songs have to be typed out",
     desc: "Name three different songs for every word. A wrong song costs 5 seconds, not the page.",
@@ -2011,7 +2020,7 @@ export const CHALLENGES = [
   //      if a base target moves, move its dark one by the same delta rather than leaving it. ----
   { id: "press-your-luck", name: "Press Your Luck", rule: "press", mode: "medium",
     tagline: "bank {target} beads",
-    free: false, cost: 1, target: 20, seconds: 12, noTitle: false, tapes: 1,
+    free: false, cost: 1, target: 20, seconds: 12, noTitle: false, tapes: 2,
     // Dark: no shallow banking. The base's dominant line is "ride to three, bank, repeat" —
     // four cycles of three pages at a pot of 6 is 24, past the target, and never more than
     // three answers of exposure at a time. `pressMinRide` (read through pressMinRide(), which
@@ -2027,8 +2036,11 @@ export const CHALLENGES = [
     // the run has to carry either three rides of four (4+4+4+1 = 31) or one ride of five
     // (4+4+5 = 35) — a pot of 10 or 15 exposed to a single miss, which is the decision the
     // challenge is actually for. Base + 10.
-    hard: { target: 30, pressMinRide: 3,
-      desc: "The same pot, but you can't bank it until it's three pages deep, and one miss still wipes it. Whatever's in the pot after page 13 is yours.",
+    //   The lock went 3 -> 2: at three, more than half the bank-or-ride offers were gone and two
+    // wiped pots in three were lost before there was a choice to make. The target does the hardening,
+    // and rides of three still cap at 25, so 30 needs a ride of four whatever the lock.
+    hard: { target: 30, pressMinRide: 2,
+      desc: "The same pot, but you can't bank it until it's two pages deep, and one miss still wipes it. Whatever's in the pot after page 13 is yours.",
       win: "Bank 30 beads in 13 pages." },
     desc: "Right answers fill a pot: 1 bead, then 2, then 3, and so on. Bank it whenever you like and start again. One miss wipes it. Whatever's in the pot after page 13 is yours.",
     win: "Bank 20 beads in 13 pages." },
@@ -2092,7 +2104,7 @@ export const CHALLENGES = [
   */
   { id: "insurance", name: "Insurance", rule: "insurance", mode: "easy",
     tagline: "survive all {target} pages",
-    free: false, cost: 1, target: 13, seconds: 15, tokens: 3, tapes: 2,
+    free: false, cost: 1, target: 13, seconds: 15, tokens: 3, tapes: 1,
     // REWORKED 2026-09-01 after playtest (fairness 1/5, both sides). The bead economy is GONE
     // from this challenge — no tokenValue, no end-of-run cash-in for shields you never spent,
     // and `target: 13` now means the thirteen PAGES, read off roundResults rather than off a
@@ -2132,7 +2144,7 @@ export const CHALLENGES = [
     // Dark: the same words, because there is no rarer page than one song. What goes is the list,
     // which was catching a title half remembered, and with it most of the thinking time.
     hard: { seconds: 12, dropdown: false,
-      desc: "Every word is still sung in just one song. Now you have twelve seconds and no suggestions, so the title has to come from you." },
+      desc: "Every word is still sung in just one song. Now you have twelve seconds and no suggestions, so the title has to come from you. Initials will do for a long title." },
     desc: "Every word in this run is sung in just one song. There's one right answer a page, so name it.",
     win: "Clear 9 of 13 pages." },
 ];
@@ -2201,6 +2213,10 @@ export const INK_FLOURISH_PAGES = 10;
    "title matched but it's wrong" trap). Tapping the odd one scores; tapping any of the genuine
    ones loses the page. Built at runtime from currentSongs + allSongs, like the Sea grid. */
 export const ODD_TILES = 4;
+/* Words Odd One Out and Sea of Songs never deal. Typed, a plain word is a gift, because any song you
+   like will do. On a board the game picks the songs, and nobody remembers which one says "those". */
+export const TAP_SKIP_WORDS = new Set(("again another around away back because before could down enough maybe much must " +
+  "nothing now out outside should something somewhere those through too where while who would").split(" "));
 /* Whose Line? — the line-placement grid. One line is drawn from a source song and shown alone;
    WHOSE_TILES songs are offered, one of them the source. Lines are vetted: at least
    WHOSE_MIN_WORDS long (a three-word line is a coin flip), and never a line that contains its
@@ -2230,6 +2246,158 @@ export const COMMON_MAX_ACCEPT = 3;   // reject attempts with more shared words 
    SEA_MIN_VALID..SEA_MAX_VALID are genuine answers (lyrics hold the word) and the rest are
    decoys (neither lyrics nor title hold the word). Clamped to how many valids actually exist. */
 export const SEA_GRID_SIZE = 16;
+/* Words she sings that hold a page's word inside them, or are its other tense, where the matcher's own
+   near misses (siblingForm, compoundForm) cannot see them. A song that sings one is never seated as a
+   wrong title on a tap board: anyone who remembers "midnight" on a page for "night" remembers right. */
+export const NEAR_WORDS = {
+  "air": "airport airplanes",
+  "art": "artist",
+  "away": "getaway",
+  "back": "flashback comeback backseat backwards backroads backyards",
+  "ball": "football baseball basketball cannonball",
+  "band": "husband",
+  "bare": "barefoot",
+  "bed": "bedpost bedsheets",
+  "blood": "bloodstain bloodshed bloodthirsty",
+  "blue": "blueprint",
+  "body": "nobody anybody everybody somebody",
+  "bone": "collarbone",
+  "box": "mailbox lunchbox",
+  "boy": "cowboy",
+  "brain": "brainwash",
+  "breath": "breathe breathing breathin",
+  "bride": "bridesmaid",
+  "broken": "unbroken broke break",
+  "bullet": "bulletproof",
+  "burn": "burnt",
+  "card": "postcard",
+  "chain": "keychain",
+  "child": "childhood children",
+  "class": "classmates",
+  "cruel": "cruelty",
+  "danger": "dangerous",
+  "dark": "darkened",
+  "dead": "deadlines",
+  "deal": "dealt",
+  "door": "doorway",
+  "down": "breakdown showdown",
+  "drama": "dramatic",
+  "draw": "drawn drew",
+  "dream": "daydream dreamt dreamscapes",
+  "drive": "driveway drove driven",
+  "eye": "eyelids",
+  "fear": "fearsome",
+  "finger": "fingertips",
+  "fire": "fireplace fireflies",
+  "floor": "floorboards",
+  "fool": "foolish foolishness foolproof",
+  "forever": "forevermore",
+  "forget": "forgot forgotten",
+  "forgot": "forget forgotten",
+  "four": "fourteen",
+  "free": "freedom",
+  "friend": "friendship",
+  "girl": "girlhood girlish showgirl",
+  "girls": "showgirls",
+  "glow": "aglow afterglow",
+  "god": "goddess goddesses godforsaken",
+  "green": "evergreen wintergreen",
+  "ground": "underground",
+  "grow": "grown grew",
+  "hair": "hairpin",
+  "hall": "hallway",
+  "hands": "handshake",
+  "hand": "handshake handwritten handprints handwriting handcuffed",
+  "head": "headlights headphones headlines headshots",
+  "heart": "heartbreak heartbreaks heartbreakers heartbeats",
+  "heaven": "heavenstruck",
+  "high": "highway",
+  "hill": "uphill",
+  "home": "homecoming",
+  "hope": "hopelessly",
+  "house": "penthouse",
+  "hundred": "hundredth",
+  "land": "wonderland wasteland landlord",
+  "laugh": "laughter",
+  "light": "daylight lighthearted lit",
+  "line": "waistline",
+  "live": "alive",
+  "love": "lovelorn",
+  "magic": "magical magician",
+  "make": "made makeup",
+  "man": "gentleman superman nobleman congressman outdoorsman",
+  "mind": "remind mastermind",
+  "mistake": "mistaken",
+  "moon": "moonlit",
+  "night": "tonight goodnight midnight midnights overnight nightmare nightmares nightstand nightfall fortnight",
+  "phone": "megaphone",
+  "pick": "pickup",
+  "play": "replay playthings",
+  "rain": "rainbow",
+  "prince": "princess princesses",
+  "right": "alright birthright",
+  "romantic": "romanticism",
+  "room": "roommate bathroom",
+  "rose": "rosewood",
+  "sand": "quicksand sandlot",
+  "self": "myself yourself herself himself selfish",
+  "seven": "seventeen",
+  "ship": "shipwrecked",
+  "six": "sixteen",
+  "sky": "skydiving",
+  "sleep": "asleep slept",
+  "soul": "soulmates",
+  "sound": "soundtrack",
+  "star": "superstar",
+  "state": "upstate",
+  "storm": "shitstorm",
+  "sun": "sunset sunrise sunlit",
+  "sweat": "sweater",
+  "sweet": "sweetie",
+  "time": "lifetimes",
+  "try": "tryna",
+  "type": "typewriter typewriters",
+  "view": "rearview",
+  "wake": "awake awaken woke",
+  "walk": "sidewalk boardwalk",
+  "word": "crossword password",
+  "work": "workdays",
+  "world": "underworld",
+  "take": "took taken",
+  "say": "said",
+  "think": "thought",
+  "tell": "told",
+  "feel": "felt",
+  "felt": "feel",
+  "lose": "lost",
+  "left": "leave",
+  "hold": "held",
+  "write": "wrote written",
+  "run": "ran",
+  "find": "found",
+  "fight": "fought",
+  "throw": "threw thrown",
+  "drink": "drank drunk",
+  "drunk": "drink drank",
+  "came": "come",
+  "begin": "begun",
+  "met": "meet",
+  "hide": "hid hidden",
+  "spent": "spend",
+  "swear": "swore",
+  "tore": "tear torn",
+  "fly": "flew flown",
+  "flew": "fly flown",
+  "sit": "sat",
+  "sat": "sit",
+  "shot": "shoot",
+  "hung": "hang",
+  "bleed": "bled",
+  "lie": "lied",
+  "stick": "stuck",
+  "strike": "struck",
+  "wound": "wind",
+};
 export const SEA_MIN_VALID = 2;
 export const SEA_MAX_VALID = 4;
 
@@ -2245,29 +2413,29 @@ export const SEA_MAX_VALID = 4;
    A new song can break any of these. oneSongChallengeWords (app.js) drops a word that has
    stopped being true rather than deal it, and tests/one-song-words.test.mjs names it. */
 export const ONE_SONG_WORDS = [
-  "airport", "alleyway", "altruism", "antique", "applause", "aquamarine", "arcade", "architect", "Aristotle",
-  "asylum", "avalanche", "ballet", "basketball", "bathtub", "battleships", "bedsheets",
-  "bloodstain", "blouse", "boardwalk", "borealis", "bracelets", "briefcase", "bronze", "burgundy",
-  "buzzcut", "cabin", "cannonball", "carnations", "Cartier", "casino", "chalkboard", "chariot",
-  "checkmate", "chess", "chihuahua", "chocolate", "cider", "cinephile", "clandestine",
-  "classroom", "Cleopatra", "college", "combat", "comet", "confetti", "conquest",
-  "constellations", "corsage", "cosmic", "crescent", "crossword", "curfew", "cursive", "dopamine",
-  "dragonflies", "drought", "duchess", "dynamite", "eagles", "esoteric", "exorcise", "feather",
-  "fishnets", "flamingo", "flannel", "folklore", "foxes", "freshman", "friction", "Friday",
-  "furniture", "galaxies", "gallows", "Gatsby", "Georgia", "girlhood", "graveyard", "gunfight",
-  "gymnasium", "Halloween", "handwritten", "hardwood", "hatchets", "headfirst", "heist",
-  "hipsters", "hologram", "homecoming", "homeroom", "hurricane", "illusionist", "indigo",
-  "jaguars", "January", "jungle", "kaleidoscope", "lantern", "lunchbox", "magician", "mahogany",
-  "Maserati", "maze", "megaphone", "melancholia", "mercurial", "merlot", "meteor", "methodist",
-  "moonshine", "mosaic", "mural", "napkin", "necktie", "nightlight", "nurses", "oasis", "onyx",
+  "airplanes", "airport", "alleyway", "altruism", "antique", "applause", "aquamarine", "arcade",
+  "architect", "Aristotle", "asylum", "avalanche", "ballet", "basketball", "bathtub",
+  "battleships", "bedsheets", "bloodstain", "blouse", "boardwalk", "borealis", "bracelets",
+  "briefcase", "bronze", "burgundy", "buzzcut", "cabin", "cannonball", "carnations", "Cartier",
+  "casino", "chalkboard", "checkmate", "chess", "chihuahua", "chocolate", "cider", "cinephile",
+  "clandestine", "classroom", "Cleopatra", "Clyde", "college", "combat", "comet", "confetti",
+  "conquest", "constellations", "corsage", "cosmic", "crescent", "crossword", "crumpled", "curfew",
+  "cursive", "dopamine", "dragonflies", "drought", "duchess", "dynamite", "eagles", "esoteric",
+  "exorcise", "fishnets", "flamingo", "flannel", "folklore", "foxes", "freshman", "friction",
+  "furniture", "gallows", "Gatsby", "Georgia", "girlhood", "graveyard", "gunfight", "gymnasium",
+  "Halloween", "handwritten", "hardwood", "hatchets", "headfirst", "heist", "hipsters", "hologram",
+  "homecoming", "homeland", "homeroom", "hurricane", "illusionist", "indigo", "jaguars", "January",
+  "kaleidoscope", "lunchbox", "magician", "mahogany", "Maserati", "maze", "megaphone",
+  "melancholia", "mercurial", "merlot", "methodist", "moonshine", "mosaic", "mural", "napkin",
+  "narcotics", "necktie", "nightlight", "nurses", "oasis", "onyx", "opacity", "outskirts",
   "paperweight", "passport", "pastry", "pawn", "payroll", "pedigree", "Pennsylvania", "penthouse",
   "peppermint", "phoenix", "picket", "pistol", "pitchforks", "playthings", "podium", "popcorn",
-  "poppy", "Portofino", "postcard", "pumpkin", "purgatory", "purple", "rainbow", "rainstorm",
-  "ransom", "redwood", "refrigerator", "riddles", "Riviera", "rodeo", "rollercoaster", "Romeo",
-  "rowboats", "rugby", "saltbox", "sandlot", "sapphire", "scarf", "scooter", "scoreboard",
-  "sharks", "shipwrecked", "sideshow", "situationship", "skateboard", "skeletons", "sneakers",
-  "soliloquies", "solitaire", "sorceress", "sprinkler", "stairwell", "stilettos", "strollers",
-  "sweatshirt", "symphony", "synchronicity", "tangerine", "tapestry", "temptress", "tiger",
+  "poppy", "Portofino", "postcard", "precipice", "pumpkin", "purgatory", "purple", "rainbow",
+  "rainstorm", "ransom", "redneck", "redwood", "refrigerator", "riddles", "Riviera", "rodeo",
+  "rollercoaster", "Romeo", "rugby", "saltbox", "sandlot", "sapphire", "scarf", "scooter",
+  "scoreboard", "sharks", "shipwrecked", "sideshow", "situationship", "skateboard", "skeletons",
+  "sneakers", "soliloquies", "solitaire", "sorceress", "sprinkler", "stairwell", "stilettos",
+  "strollers", "sweatshirt", "synchronicity", "tangerine", "tapestry", "temptress", "tiger",
   "touchdown", "tractor", "trapeze", "treason", "trenches", "Tupelo", "typewriter", "ultraviolet",
   "underlined", "understudy", "underworld", "veil", "vending", "vipers", "vultures", "Wednesday",
   "wildfire", "windshield", "wintergreen", "wisteria", "wonderstruck", "yogurt",
@@ -2320,7 +2488,7 @@ export const CHALLENGE_SHELF = [
   "revolving-door",     // the clock (the word churns)
   "switch-up",          // churn (the answer churns: same idea, other half of the page)
   "choose-your-path",   // agency
-  "press-your-luck",    // risk
+  "insurance",          // risk: common words, and three misses you can pay off
 
   // ---- tapes 2 (tricky)
   "title-in",           // catalogue filter
@@ -2336,7 +2504,7 @@ export const CHALLENGE_SHELF = [
   "wildcard",           // churn
   "devils-path",        // agency (Choose Your Path's alter-ego, at its position one tier up)
   "confidence-wager",   // risk: the gentler of the two here, you can still miss four
-  "insurance",          // risk
+  "press-your-luck",    // risk: one miss wipes the pot, on Normal's words
 
   // ---- tapes 3 (tough)
   "wrapped-chain",      // catalogue filter
@@ -2489,40 +2657,45 @@ export const DARK_SIDE_TODO = [];
    IMPOSTOR_COUNT of a run's 13 pages are impostors (round 1 is always real — a gentle open). */
 export const IMPOSTOR_COUNT = 4;
 export const IMPOSTOR_WORDS = [
-  "velvet", "satin", "chiffon", "cashmere", "corduroy", "porcelain",
-  "marble", "granite", "ivory", "emerald", "turquoise", "cathedral",
-  "chapel", "steeple", "promenade", "veranda", "cellar", "corridor",
-  "alcove", "wharf", "lagoon", "moor", "monsoon", "tempest",
-  "solstice", "equinox", "glacier", "prairie", "canyon", "ravine",
-  "cavern", "sycamore", "cypress", "juniper", "hazel", "myrtle",
-  "heather", "wistful", "forlorn", "morose", "reverie", "rapture",
-  "elation", "euphoria", "solitude", "serenity", "penance", "requiem",
-  "epitaph", "lament", "devotion", "adoration", "infatuation", "tenderness",
-  "carriage", "brooch", "cameo", "parasol", "corset", "quill",
-  "inkwell", "pirouette", "curtsy", "swoon", "saunter", "meander",
-  "beckon", "smolder", "paramour", "suitor", "confidant", "wanderer",
-  "vagabond", "nomad", "sovereign", "monarch", "opulent", "decadent",
-  "gilded", "ornate", "baroque", "ephemeral", "fleeting", "transient",
-  "boundless", "furtive", "veiled", "luminous", "translucent",
+  // plain words, the kind her songs are made of: these are the whole of the dark side's pool too
+  "dusk", "twilight", "yellow", "blonde", "sugar", "strawberry",
+  "lemonade", "silk", "denim", "leather", "velvet", "satin",
+  "saddle", "rhythm", "energy", "heavy", "serious", "stubborn",
+  "humble", "grateful", "homesick", "goosebumps", "famous", "runway",
+  "panic", "alarm", "surrender", "bible", "fountain", "concrete",
+  "lighthouse", "sailor", "umbrella", "motorcycle", "suitcase", "library",
+  "museum", "theater", "carnival", "carousel", "balloon", "sparrow",
+  "dove", "swan", "bliss",
+  // and the pick of the prettier ones
+  "cashmere", "corduroy", "porcelain", "marble", "ivory", "emerald",
+  "turquoise", "cathedral", "chapel", "cellar", "corridor", "lagoon",
+  "monsoon", "solstice", "glacier", "prairie", "canyon", "hazel",
+  "heather", "wistful", "reverie", "rapture", "euphoria", "solitude",
+  "serenity", "requiem", "epitaph", "devotion", "infatuation", "tenderness",
+  "carriage", "corset", "quill", "pirouette", "swoon", "smolder",
+  "beckon", "confidant", "nomad", "monarch", "gilded", "ephemeral",
+  "fleeting", "luminous", "boundless",
+  // never "silk": she sings of a veil
 ];
 /* Impostor's dark side draws its fakes from THIS subset instead of the whole pool: the words
    most easily mistaken for a real Taylor lyric. Every entry is also in IMPOSTOR_WORDS (so it
-   inherits the zero-match verification — a dark decoy is still always a fair "flag me"); this
-   is a taste-curated "hardest tier", the emotional abstractions, luxury textures, romance-
-   archaic and poetic-time words that sit closest to her actual register. The concrete
-   geological / architectural nouns (granite, wharf, monsoon, steeple, …) are left OUT because
-   a player can usually be sure she never sang them — they give the game away. Tune freely; the
+   inherits the zero-match verification — a dark decoy is still always a fair "flag me"); these
+   are the plain words, the ones other people's songs are full of. A fancy word gives itself
+   away: her real words are short and ordinary, so a fake has to be too. Tune freely; the
    only hard rule is that each word must remain a member of IMPOSTOR_WORDS.
    (The dark fake COUNT lives on the challenge's `hard` block as `impostorCount: 5` — margin is
    6 - count against the dark target of 7, so 5 keeps one real page of slack; base is
    IMPOSTOR_COUNT = 4 against a target of 6. It can't live here as a constant because CHALLENGES is evaluated before this export.) */
 export const DARK_IMPOSTOR_WORDS = [
-  "velvet", "satin", "chiffon", "cashmere", "ivory", "emerald",
-  "gilded", "ornate", "opulent", "luminous", "translucent", "veiled",
-  "wistful", "forlorn", "reverie", "rapture", "euphoria", "solitude",
-  "serenity", "lament", "devotion", "adoration", "infatuation", "tenderness",
-  "paramour", "suitor", "swoon", "smolder", "beckon",
-  "ephemeral", "fleeting", "transient", "furtive",
+  "dusk", "twilight", "yellow", "blonde", "sugar", "strawberry",
+  "lemonade", "silk", "denim", "leather", "velvet", "satin",
+  "saddle", "rhythm", "energy", "heavy", "serious", "stubborn",
+  "humble", "grateful", "homesick", "goosebumps", "famous", "runway",
+  "panic", "alarm", "surrender", "bible", "fountain", "concrete",
+  "lighthouse", "sailor", "umbrella", "motorcycle", "suitcase", "library",
+  "museum", "theater", "carnival", "carousel", "balloon", "sparrow",
+  "dove", "swan", "bliss",
+  // never "silk": she sings of a veil
 ];
 
 /* ---------- Skills & Mastery progression ----------

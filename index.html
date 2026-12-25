@@ -3074,6 +3074,14 @@ if (location.pathname.endsWith('/index.html')) {
     <div id="lineupGoals" class="lu-goals" hidden></div>
 
     <p class="word-label">write a song with</p>
+    <!-- The one other thing you can do with this word, level with the label so neither a phone's
+         keyboard nor the suggestions can cover it: Impostor's flag, or Word Swap's eraser. -->
+    <div class="word-act">
+      <button id="flagBtn" class="flag-btn" type="button" hidden>
+        <svg class="flag-flag" viewBox="0 0 24 24" aria-hidden="true"><use href="#impostor-flag"/></svg>
+        call its bluff
+      </button>
+    </div>
     <!-- #wordExtra carries the SECOND (and third) prompt word on a Both Of Us page, so
          #wordDisplay stays the single home of word one and every per-round word modifier
          keeps working. Empty and hidden on every other page — renderPromptChrome owns it. -->
@@ -3126,12 +3134,7 @@ if (location.pathname.endsWith('/index.html')) {
       </div>
       <!-- Impostor challenge only: the "or" branch to answering — call a fake word's bluff. -->
       <div id="impostorBar" class="impostor-bar" hidden>
-        <span class="flag-or" aria-hidden="true">or</span>
-        <button id="flagBtn" class="flag-btn" type="button">
-          <svg class="flag-flag" viewBox="0 0 24 24" aria-hidden="true"><use href="#impostor-flag"/></svg>
-          call its bluff
-        </button>
-        <span class="flag-note">a word that's in no Taylor song? a wrong call ends the run.</span>
+        <span class="flag-note">Or flag it<span class="flag-keys">: <kbd class="keycap">Tab</kbd> then <kbd class="keycap">Enter</kbd></span>. A wrong call ends the run.</span>
       </div>
       <!-- Whose Line? challenge only: the single lyric line standing in for the prompt word. -->
       <div id="whoseLine" class="whose-line" role="group" aria-label="A lyric line: name the song it came from" hidden></div>

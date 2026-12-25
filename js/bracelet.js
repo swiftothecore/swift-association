@@ -1150,7 +1150,7 @@ function buildCoiledBraceletSVG(results, activeRound, freshIndex, albums, opts =
   let prefixLabel = "";
   if (layout.omitted > 0) {
     const pages = `${layout.omitted} earlier page${layout.omitted === 1 ? "" : "s"}`;
-    prefixLabel = `<text x="52" y="18" class="b-prefix">${pages} already strung</text>`;
+    prefixLabel = `<text x="52" y="18" class="b-prefix">${pages}<tspan class="b-prefix-more"> already strung</tspan></text>`;
   }
 
   let cord = "", curlOver = "";
@@ -1287,7 +1287,7 @@ function buildCoiledBraceletSVG(results, activeRound, freshIndex, albums, opts =
     `data-visible-start="${layout.visibleStart}" data-visible-count="${layout.visibleCount}">` +
     `<defs>${beadDefs(u, null, finishes)}${paintDefs}<filter id="${u}drop" x="-15%" y="-18%" width="130%" height="145%">` +
     `${STRAND_SHADOW}</filter></defs>` +
-    `<g filter="url(#${u}drop)">${prefixLabel}<g class="b-strand">` +
+    `${prefixLabel}<g filter="url(#${u}drop)"><g class="b-strand">` +
     `${cordStack(cord, 3.6, { covered, runOn: curlOver ? "end" : "" })}` +
     `${curlOver ? cordStack(curlOver, 3.6, { over: true, runOn: "start", lead: runOnLead(cord, 3.6) }) : ""}${discs}${svg}</g></g></svg>`;
 }

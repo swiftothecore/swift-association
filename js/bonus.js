@@ -60,6 +60,26 @@ function isFiller(k) {
   const seg = (rest) => !rest || FILLER_LIST.some((f) => rest.startsWith(f) && seg(rest.slice(f.length)));
   return k.length > 0 && seg(k);
 }
+/* What a line gives a player to place it by (Whose Line?). 0: nothing but sounds ("Woah, woah, woah,
+   oh"). 1: only words any song could sing ("All that I can say is"). 2: at least one that isn't. */
+const PLAIN_WORDS = new Set((
+  "yes okay about again always never ever even still back away because cause til till until else really only maybe " +
+  "know knew known think thought thinking say said saying says tell told telling mean meant see saw seen look looked looking " +
+  "go goes going gone went gonna come came coming get got gotten getting make made making take took give gave put let lets " +
+  "want wanted wanna need needed got gotta try keep find feel felt need thing things something everything anything nothing " +
+  "way time day one two once first last good right much many more most other another same own own such than well around through " +
+  "couldnt wouldnt shouldnt isnt wasnt arent werent aint wont havent hadnt hasnt youll youd theyd hed shed whos whats heres theres itll"
+).split(" "));
+export function lineSubstance(line) {
+  let best = 0;
+  for (const w of String(line).split(/\s+/)) {
+    const k = wordKey(w);
+    if (!k || isFiller(k)) continue;
+    if (!FUNCTION_WORDS.has(k) && !PLAIN_WORDS.has(k)) return 2;
+    best = 1;
+  }
+  return best;
+}
 /* A token WORD_PARTS cannot split (a hyphen inside it) keeps its letters and loses the brackets,
    commas and quotes round it, which would otherwise be printed on a card or in a cloud. */
 function looseCore(w) { return String(w).replace(/^[^\p{L}]+|[^\p{L}'’]+$/gu, ""); }
