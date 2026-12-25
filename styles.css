@@ -7184,6 +7184,7 @@
   .bg-nash-rec { display: inline-block; }
   #bonusNashMeta.is-two i { display: none; }
   #bonusNashMeta.is-two .bg-nash-rec { display: block; }
+  #bonusNashMeta.is-run .bg-nash-rec { display: inline; }
 
   .bg-nash-row, .bg-nash-pass { --nash-ink: #9c4a22; --nash-wash: rgba(156, 74, 34, 0.08); }
   :root[data-theme="dark"] :is(.bg-nash-row, .bg-nash-pass) { --nash-ink: #d0804f; --nash-wash: rgba(208, 128, 79, 0.1); }
@@ -7780,7 +7781,7 @@
   @keyframes bgFade { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
   .bg-detail {
     font-family: var(--type); font-size: calc(12.5px + var(--text-size-adjust)); line-height: 1.5; color: var(--ink-soft);
-    margin: 0 0 14px;
+    margin: 0 0 14px; text-wrap: balance;
     overflow-wrap: anywhere;   /* it quotes back whatever was typed */
   }
   .bg-name { display: inline-block; }   /* one name in a credit: it goes to the next line whole */

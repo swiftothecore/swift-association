@@ -43,7 +43,7 @@ test('the pen loop goes round the whole of a time, and round one figure of a sco
   const env = { escapeHtml: String, briefWas: String, briefLoopSVG: () => '', BRIEF_GOAL: new RegExp(read('js/app.js').match(/const BRIEF_GOAL = \/(.*?)\/;/)[1]) };
   lift(APP, 'briefWinHTML', env);
   const ringed = (text) => env.briefWinHTML(text).match(/brief-goal-ink">([^<]*)</)?.[1];
-  assert.equal(ringed('Your best is 3:24.10.'), '3:24.10');
+  assert.equal(ringed('Your best is 3:24.10 so far.'), '3:24.10');
   assert.equal(ringed('Clear 9 of 13 pages.'), '9');
   assert.equal(ringed('Score out of 13'), '13');
 });

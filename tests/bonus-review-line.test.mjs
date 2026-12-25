@@ -271,9 +271,10 @@ test('a bonus page is read out: its question, what a miss was hiding, and nothin
   assert.match(app, /const asSentence = \(text\) => \/\[\.!\?\]\["”\]\?\$\/\.test\(text\) \? text : text \+ "\.";/);
 
   const song = { title: 'Mean', album: 'Speak Now' };
-  const hid = (id, puzzle) => lift(APP, 'bonusAnswerSaid', { bonusGame: { id }, bonusPuzzle: puzzle, censor: (t) => t, pressingName: (a) => a }).bonusAnswerSaid();
+  const hid = (id, puzzle) => lift(APP, 'bonusAnswerSaid', { bonusGame: { id }, bonusPuzzle: puzzle, censor: (t) => t, pressingName: (a) => a, albumInWords: (a) => (a === 'Taylor Swift' ? 'her debut album' : a) }).bonusAnswerSaid();
   for (const id of ['name-that-song', 'redacted', 'the-capitals', 'so-many-signs']) assert.equal(hid(id, { song }), 'It was Mean, from Speak Now.', id);
   assert.equal(hid('running-order', { song, track: 6, album: 'Speak Now' }), 'It was Mean, track 6 from Speak Now.');
+  assert.equal(hid('running-order', { song: { title: 'Our Song' }, track: 11, album: 'Taylor Swift' }), 'It was Our Song, track 11 from her debut album.', 'never from her');
   assert.equal(hid('sing-it-back', { answer: 'mine' }), 'The word was mine.');
   assert.equal(hid('only-here', { optimal: [1], hand: [{}, { word: 'Teal', count: 1 }] }), 'The rarest was teal, in no other song.');
   assert.equal(hid('only-here', { optimal: [0], hand: [{ word: 'Cap', count: 3 }] }), 'The rarest was cap, in 3 songs.');

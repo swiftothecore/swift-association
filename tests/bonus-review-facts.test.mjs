@@ -132,6 +132,40 @@ test('the dice quote a Nashville best in points, and ring the whole of one below
   assert.equal('Clear 9 of 13 pages.'.match(new RegExp(ring))[0], '9');
 });
 
+test('a best that is a time has words after it on the dice\'s card too, so no full stop is left outside the ring', () => {
+  const env = { ...C, ...net, dealGoal, bonusDealTerms, ruthlessDealTerms: () => [], bonusSeconds: () => 0, bonusRecord: () => ({}),
+    loadTracks: () => ({ Red: { best: 204.1, plays: 1 } }), ruthlessLens: (id) => ({ id }), ruthlessRecord: () => ({ best: 187.43, plays: 1 }), ruthlessGiveUp: () => ({ penalty: 29 }) };
+  const { dealFacts } = lift(APP, ['dealFacts', 'fmtTimeFine'], env);
+  assert.equal(dealFacts({ cat: 'bonus', bonus: 'track-by-track', album: 'Red' }).goal, 'Your best is 3:24.10 so far.');
+  assert.equal(dealFacts({ cat: 'bonus', bonus: 'track-by-track', album: 'Lover' }).goal, 'No time on this one yet.');
+  assert.equal(dealFacts({ cat: 'ruthless', lens: 'chorus' }).goal, 'Your best is 3:07.43 so far.');
+});
+
+test('the record under a Nashville title never takes a third row, where the doors are', () => {
+  const laid = (rows, dropped) => {
+    const on = new Set(), span = (offsetHeight, offsetTop) => ({ offsetHeight, offsetTop });
+    const meta = { children: [span(13, 0), span(13, 0), span(13 * rows, dropped ? 13 : 0)], classList: { toggle: (c, yes) => { if (yes) on.add(c); } } };
+    lift(APP, 'markNashvilleDoors', { $: (id) => (id === 'bonusNashMeta' ? meta : { querySelectorAll: () => [], querySelector: () => null }), escapeHtml, NASH_TICK: '',
+      bonusPuzzle: { hers: false, artist: 'Lee Ann Womack', album: 'Elsewhere', year: 2005 } }).markNashvilleDoors(null);
+    return [...on];
+  };
+  assert.deepEqual(laid(1, false), []);
+  assert.deepEqual(laid(1, true), ['is-two'], 'a row of its own');
+  assert.deepEqual(laid(2, true), ['is-run'], 'too long for one, so it runs on from the name');
+  assert.match(css, /#bonusNashMeta\.is-run \.bg-nash-rec \{ display: inline; \}/);
+});
+
+test('a Nashville page says aloud whose the song was, however it was answered, and the run its points', () => {
+  const said = (puzzle) => lift(APP, 'bonusAnswerSaid', { bonusGame: game('nashville'), bonusPuzzle: puzzle, censor: (s) => s }).bonusAnswerSaid();
+  assert.equal(said({ hers: true, song: { title: 'Mandolin' } }), 'It was hers, and never released.');
+  const theirs = { hers: false, song: { title: 'Then I Did' }, artist: 'Rascal Flatts', album: 'Feels Like Today', year: 2004 };
+  assert.equal(said(theirs), 'It was by Rascal Flatts, from Feels Like Today, 2004.');
+  assert.equal(said({ ...theirs, album: 'Rascal Flatts' }), 'It was by Rascal Flatts, 2004.', 'a self-titled record is not named twice');
+  // The right verdicts leave it out, except the one that has not said whose it was.
+  assert.match(app, /correct && bonusPuzzle\.hers !== false \? "" : `<span class="sr-only">/);
+  assert.match(app, /timed \|\| bonusNet\(bonusGame\) \? bonusScoreText\(\) : `\$\{bonusScore\} out of/);
+});
+
 test('a passed page has a drawn dash and a miss keeps its cross', () => {
   const strokes = (kind) => verdictMark(kind).match(/class="vmark-ink"/g).length;
   assert.deepEqual(['good', 'bad', 'pass'].map(strokes), [2, 2, 1]);

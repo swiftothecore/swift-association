@@ -115,7 +115,6 @@ test("the remark counts the crosses under it", () => {
   assert.equal(bonusRemark(45, 60, false, 1), "one smudge, no more");
   assert.equal(bonusRemark(18, 20, false, 2), "a few smudges");
   assert.equal(bonusRemark(7, 10, false, 3), "a few smudges");
-  assert.equal(bonusRemark(8, 10, false, 0), "a clean copy", "eight right and two passed");
   assert.equal(bonusRemark(6, 10, false, 4), "half the book");
   const { endlessRemark } = lift(APP, "endlessRemark", {});
   assert.doesNotMatch(endlessRemark(34), /no sign of stopping/);

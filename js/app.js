@@ -11489,7 +11489,7 @@ function bonusQuestionSaid() {
   if (bonusPuzzle.hand) said.push(bonusPuzzle.hand.map((c) => censor(c.word.toLowerCase())).join(", "));
   return said.filter(Boolean).join(". ");
 }
-// What a missed page was hiding, for the games that only write it in the page above the verdict.
+// What a page was hiding, for the games that only write it in the page above the verdict.
 function bonusAnswerSaid() {
   const p = bonusPuzzle, song = p.song && censor(p.song.title);
   switch (bonusGame.id) {
@@ -11499,8 +11499,10 @@ function bonusAnswerSaid() {
       const best = p.hand[p.optimal[0]];
       return `The rarest was ${censor(best.word.toLowerCase())}, ${best.count === 1 ? "in no other song" : `in ${best.count} songs`}.`;
     }
-    case "running-order": return `It was ${song}, track ${p.track} from ${pressingName(p.album, p.track)}.`;
-    case "name-that-song": case "redacted": case "word-cloud": case "the-capitals": case "so-many-signs": return `It was ${song}, from ${p.song.album}.`;
+    case "running-order": return `It was ${song}, track ${p.track} from ${albumInWords(pressingName(p.album, p.track))}.`;
+    case "name-that-song": case "redacted": case "word-cloud": case "the-capitals": case "so-many-signs": return `It was ${song}, from ${albumInWords(p.song.album)}.`;
+    case "nashville": return p.hers ? "It was hers, and never released."
+      : `It was by ${[p.artist, p.album === p.artist ? "" : `from ${p.album}`, p.year].filter(Boolean).join(", ")}.`;
     default: return "";
   }
 }
@@ -13546,9 +13548,11 @@ function markNashvilleDoors(choice) {
   if (!meta) return;
   if (bonusPuzzle.hers) { meta.textContent = "never released"; return; }
   meta.innerHTML = `<span>${escapeHtml(artist)}</span><i> \u00b7 </i><span class="bg-nash-rec">${escapeHtml(rec)}</span>`;
-  // Where the two do not fit on one row the record takes the second whole, and no dot hangs off the first.
-  const [who, , what] = meta.children;
-  meta.classList.toggle("is-two", what.offsetTop > who.offsetTop);
+  // Where the two do not fit on one row the record takes the second whole, and no dot hangs off the first. A
+  // record longer than a row runs straight on from the name instead: on a third row it stood on the doors.
+  const [who, , what] = meta.children, tooLong = what.offsetHeight > who.offsetHeight * 1.5;
+  meta.classList.toggle("is-run", tooLong);
+  meta.classList.toggle("is-two", !tooLong && what.offsetTop > who.offsetTop);
 }
 
 // The small line under the verdict, and only a page that was charged for has one: whose song it was is
@@ -14296,8 +14300,9 @@ function settleBonusRound(correct, detail, isTimeout = false) {
       : passed
         ? `<div class="banner pass">${verdictMark("pass", "inl")}${escapeHtml(bonusBannerText(false, isTimeout))}</div>`
       // Found and not fixed wears the half mark its row on the back cover will.
-      : `<div class="banner bad">${half ? verdictHalf("inl") : verdictMark("bad", "inl")}${escapeHtml(bonusBannerText(false, isTimeout))}</div>` +
-        `<span class="sr-only">. ${escapeHtml(bonusAnswerSaid())}</span>`) + names,   // before the count, which reads next
+      : `<div class="banner bad">${half ? verdictHalf("inl") : verdictMark("bad", "inl")}${escapeHtml(bonusBannerText(false, isTimeout))}</div>`) +
+      // Before the count, which reads next. A page that was got has said its answer, unless that was "not hers", which leaves whose.
+      (correct && bonusPuzzle.hers !== false ? "" : `<span class="sr-only">. ${escapeHtml(bonusAnswerSaid())}</span>`) + names,
     (detail && !names ? `<p class="bg-detail">${detail}</p>` : "") + bonusAnswerCard(),
     advanceUI);
   paintBonusScore();
@@ -14377,7 +14382,7 @@ const BG_CROSS = `<svg viewBox="0 0 16 16" class="bg-mark-svg" aria-hidden="true
    pencilled dash rather than a tick or a cross because it is neither — nobody called the page,
    so nothing about it was right or wrong. Drawn like the other two, since everything inside
    that card is ink. */
-const BG_DASH = `<svg viewBox="0 0 16 16" class="bg-mark-svg" aria-hidden="true"><path class="bg-mark-pencil" d="M4 8.2 L12 7.8" fill="none" stroke="rgba(60,40,18,0.5)" stroke-width="2" stroke-linecap="round"/></svg>`;
+const BG_DASH = `<svg viewBox="0 0 16 16" class="bg-mark-svg" aria-hidden="true"><path class="bg-mark-pencil" d="M4 8.2 L12 7.8" fill="none" stroke-width="2" stroke-linecap="round"/></svg>`;
 /* A FOURTH, AND ONLY CORRECT THE SLIP CAN EARN IT: the impostor found and the fix wrong. A
    smaller gold tick for the find with a small red cross at its foot for the fix, the page's two
    halves marked one each, so a page that got half way never wears the same cross as one that
@@ -14445,10 +14450,10 @@ function bonusRemark(score, max, clean, missed) {
   // How much of the book was got. On a net score that is the pages called right: seven right and three
   // wrong comes to one point, and a card with seven ticks on it is not "mostly margins".
   const r = max ? (net ? netPages().right : score) / max : 0;
-  // A smudge is a cross in the listing, so these three count the crosses and not the score: on a
-  // points game two half-paid pages can still come to ninety per cent. No crosses and still no
-  // sweep is Nashville's passes, and that copy is clean.
-  if (r >= 0.7) return !missed ? "a clean copy" : missed === 1 ? "one smudge, no more" : "a few smudges";
+  // A smudge is a cross in the listing, so these two count the crosses and not the score: on a
+  // points game two half-paid pages can still come to ninety per cent. There is always one to count:
+  // no crosses is a sweep, or a Nashville run of passes, which netRemark has spoken for.
+  if (r >= 0.7) return missed > 1 ? "a few smudges" : "one smudge, no more";
   if (r >= 0.5) return "half the book";
   if (r >= 0.3) return "a rough cut and paste";
   if (score > 0) return "mostly margins";
@@ -24537,7 +24542,7 @@ function dealFacts(entry) {
       const terms = bonusDealTerms(g, { pages: BONUS_ROUNDS, seconds: bonusSeconds(g) });
       if (bonusTimed(g)) {
         const time = loadTracks()[entry.album];
-        return { terms, blurb: g.blurb, goal: dealGoal({ best: time?.plays ? fmtTimeFine(time.best) : null, first: "No time on this one yet." }) };
+        return { terms, blurb: g.blurb, goal: dealGoal({ best: time?.plays ? fmtTimeFine(time.best) : null, unit: " so far", first: "No time on this one yet." }) };
       }
       const best = rec.plays ? bonusBest(g) : null;
       if (bonusNet(g)) return { terms, blurb: g.blurb, goal: dealGoal({ best, unit: Math.abs(best) === 1 ? " point" : " points", first: "Score all you can." }) };
@@ -24546,7 +24551,7 @@ function dealFacts(entry) {
     case "ruthless": {
       const lens = ruthlessLens(entry.lens), rec = ruthlessRecord(lens.id);
       return { terms: ruthlessDealTerms({ pages: BONUS_ROUNDS, penalty: ruthlessGiveUp(lens).penalty }),
-        goal: dealGoal({ best: rec.plays ? fmtTimeFine(rec.best) : null, first: "The lowest time wins." }) };
+        goal: dealGoal({ best: rec.plays ? fmtTimeFine(rec.best) : null, unit: " so far", first: "The lowest time wins." }) };
     }
     case "daily": {
       const streak = effectiveDailyStreak(todayKey()).current;
@@ -46057,7 +46062,7 @@ function buildDevApi() {
         if (!bonusGame || !bonusPuzzle || bonusLocked) return "no live bonus page";
         // Carry each game's real detail line, so what's on screen is what a played page shows.
         if (!ok && !timeout && $("bonusInput")) bonusWrote = bonusGame.id === "sing-it-back" ? "“something”" : "Something Else";
-        const detail = bonusWrote && ["running-order", "the-capitals"].includes(bonusGame.id) ? `you wrote <b>${escapeHtml(bonusWrote)}</b>` : "";
+        const detail = !ok && !timeout && ["running-order", "the-capitals"].includes(bonusGame.id) ? `you wrote <b>${escapeHtml(bonusWrote)}</b>` : "";
         settleBonusRound(!!ok, detail, !!timeout);
         return `${bonusGame.id}: ${ok ? "correct" : timeout ? "timed out" : "missed"}`;
       },
