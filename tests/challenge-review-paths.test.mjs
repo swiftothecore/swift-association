@@ -88,13 +88,13 @@ test("the results name the word that ended an Impostor run, and where she sings 
   env.roundImpostorAct = ["flag"];
   assert.equal(impostorReason(), "", "a caught fake is not a reason");
   env.roundImpostorAct = ["flag", "falseflag"];
-  assert.equal(impostorReason(), "You flagged “secret” on page 2. She sings it in 3 songs, “Often” among them.");
+  assert.equal(impostorReason(), "You flagged “secret” on page\u00a02. She sings it in 3 songs, “Often” among them.");
   env.validSongs = () => [{ title: "Once", album: "Red", lyrics: "secret" }];
-  assert.equal(impostorReason(), "You flagged “secret” on page 2. She sings it in one song, “Once”.");
+  assert.equal(impostorReason(), "You flagged “secret” on page\u00a02. She sings it in one song, “Once”.");
   env.roundImpostorAct = [, "fell"];
-  assert.equal(impostorReason(), "“secret” fooled you on page 2. No Taylor song sings it.");
+  assert.equal(impostorReason(), "“secret” fooled you on page\u00a02. No Taylor song sings it.");
   env.roundImpostorAct = [, "slipped"];
-  assert.equal(impostorReason(), "“secret” slipped past you on page 2. No Taylor song sings it.");
+  assert.equal(impostorReason(), "“secret” slipped past you on page\u00a02. No Taylor song sings it.");
 });
 
 test("the list of pages says what each Impostor page was, and names a dangle as one", () => {

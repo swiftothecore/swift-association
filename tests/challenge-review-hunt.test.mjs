@@ -138,8 +138,9 @@ test('a tour page is a word two of the night’s songs sing, while there is one'
 
 test('the ticket says the last night is where the tour opened', () => {
   const env = { TOTAL_ROUNDS, tourSetlist: [...STUDIO_ALBUMS, STUDIO_ALBUMS[0]], escapeHtml, albumColor: () => '#333', songCount: (l) => l.length, releasedSongs: () => Array(16).fill(song('x', STUDIO_ALBUMS[0])) };
-  const at = (round) => plain(lift(APP, 'tourPageCardHTML', { ...env, round }).tourPageCardHTML());
-  assert.match(at(1), new RegExp(`tonight, only songs from ?${STUDIO_ALBUMS[0]} ?16 songs on the setlist ?stop ?1 ?of 13`));
+  const at = (round) => plain(lift(APP, ['tourPageCardHTML', 'albumInWords'], { ...env, round }).tourPageCardHTML());
+  // By name it would read as every song in the game (albumInWords).
+  assert.match(at(1), new RegExp(`tonight, only songs from ?her debut album ?16 songs on the setlist ?stop ?1 ?of 13`));
   assert.match(at(13), /last night, back where you opened/);
 });
 

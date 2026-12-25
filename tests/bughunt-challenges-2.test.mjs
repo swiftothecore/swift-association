@@ -113,7 +113,7 @@ test("a challenge's results say one page, one bead, one character", () => {
   for (const [rule, said] of Object.entries(cases)) {
     ctx.c = { rule, target: 9, win: "" };
     vm.runInContext(`globalThis.tally = challengeTally(c);\n{ ${goal}\nglobalThis.out = goalLine; }`, ctx);
-    assert.equal(ctx.out.replace(/<[^>]+>/g, "").split(" · ")[0], said, rule);
+    assert.equal(ctx.out.replace(/<[^>]+>/g, "").split(rule === "album5" ? ", " : " · ")[0], said, rule);
   }
   // Two still reads as two.
   ctx.score = 2;

@@ -25847,7 +25847,7 @@ function renderWhoseLine(panel = $("whoseLine"), onWhose = whoseLineRuleActive()
     panel.innerHTML = (onWhose && whosePuzzle)
       ? `<p class="whose-lead">whose line is it?</p>` +
         `<div class="whose-line-text${lyricQuoteEdges(whosePuzzle.line).open ? "" : " lq-no-open"}` +
-          `${lyricQuoteEdges(whosePuzzle.line).close ? "" : " lq-no-close"}">${escapeHtml(censor(whosePuzzle.line))}</div>`
+          `${lyricQuoteEdges(whosePuzzle.line).close ? "" : " lq-no-close"}"><mark>${escapeHtml(censor(whosePuzzle.line))}</mark></div>`
       : "";
   }
 }
@@ -25935,7 +25935,6 @@ function sayWhoseLine(song) {
   quote.insertAdjacentHTML("beforebegin", line(near.prev));
   quote.insertAdjacentHTML("afterend", line(near.next));
   quote.classList.add("is-home");
-  quote.innerHTML = `<mark>${quote.innerHTML}</mark>`;
   if (motionReduced() || animInstant()) return Promise.resolve();
   return Promise.all([...$("whoseLine").querySelectorAll(".whose-near")].map((part) => {
     part.style.overflow = "hidden";
@@ -26852,7 +26851,7 @@ function renderTourBanner() {
   const col = (album && albumColor(album)) || "var(--ink-soft)";
   el.classList.add("is-tour");
   el.innerHTML = `<span class="chall-prog-note">tonight</span>` +
-    `<span class="chall-prog-name is-album${album.length > 16 ? " is-long" : ""}" style="--alb:${col}">${escapeHtml(album)}</span>`;
+    `<span class="chall-prog-name is-album${album.length > 16 ? " is-long" : ""}" style="--alb:${col}">${escapeHtml(albumInWords(album))}</span>`;
 }
 // It's A Clock!: the shared clock's current reading + the per-correct bonus.
 // The figure ticks with the bar (paintComboFigure, from startTimer's interval). It used to be
@@ -28059,8 +28058,9 @@ function endChallenge() {
   // the losing sentence, on the one screen where you already knew you'd fallen short.
   const tally = challengeTally(c);
   const goalLine = tally
-    ? `<div class="chall-verdict-goal"><b>${tally.got}</b> ${escapeHtml(tally.got === 1 && tally.one ? tally.one : tally.unit)} · ` +
-      `needed <b>${tally.need}</b></div>`
+    ? `<div class="chall-verdict-goal"><b>${tally.got}</b> ${escapeHtml(tally.got === 1 && tally.one ? tally.one : tally.unit)}` +
+      // Deep Cut names its album, so on a phone the line breaks in two, and a dot was left on the end.
+      `${c.rule === "album5" ? "," : " ·"} needed\u00a0<b>${tally.need}</b></div>`
     // One Of A Kind has no number to hit, so it says where the song was.
     : `<div class="chall-verdict-goal">${huntGoalLine(c, won)}</div>`;
   const chainLine = c.rule === "chain" ? strungChainHTML(roundSongs.filter(Boolean)) : "";
@@ -29857,7 +29857,7 @@ function tourPageCardHTML() {
   return `<div class="chall-curtain-card tour-card" style="--alb:${albumColor(album) || "var(--ink-soft)"}">` +
     `<div class="tour-lift"><div class="tour-tk"><div class="tour-main"><span class="tour-frame"></span>` +
     `<div class="tour-say">tonight, only songs from</div>` +
-    `<div class="chall-curtain-rule${album.length > 16 ? " is-long" : ""}">${escapeHtml(album)}</div>` +
+    `<div class="chall-curtain-rule${album.length > 16 ? " is-long" : ""}">${escapeHtml(albumInWords(album))}</div>` +
     `<div class="chall-curtain-sub">${line}</div></div>` +
     `<div class="tour-stub"><span class="tour-frame"></span><span>stop</span><b>${round}</b><span>of ${TOTAL_ROUNDS}</span></div>` +
     `</div></div><div class="chall-curtain-cue">the word is coming…</div></div>`;
@@ -34694,7 +34694,7 @@ function impostorProof(word) {
 function impostorReason() {
   const i = roundImpostorAct.findIndex((act) => act && act !== "flag");
   if (i < 0) return "";
-  const w = `“${roundPrompts[i]}”`, on = `page ${i + 1}`;
+  const w = `“${roundPrompts[i]}”`, on = `page\u00a0${i + 1}`;
   if (roundImpostorAct[i] !== "falseflag")
     return `${w} ${roundImpostorAct[i] === "slipped" ? "slipped past" : "fooled"} you on ${on}. No Taylor song sings it.`;
   const held = impostorProof(roundPrompts[i]);
@@ -35272,7 +35272,7 @@ function submitAnswer(song, isTimeout) {
     const need = currentChallenge.need || 2;
     if (roundNamed.includes(song.title)) {
       noteWrongSubmission(song);
-      softRejectFlash(`you already named <b>${escapeHtml(censor(song.title))}</b> · try a different song`);
+      softRejectFlash(`<span class="rf-keep">you already named <b class="rf-keep">${escapeHtml(censor(song.title))}</b>.</span> <span class="rf-keep">try a different song</span>`);
       return;
     }
     // Another pressing of a song already named ("All Too Well" and its ten-minute version) is
@@ -35281,7 +35281,7 @@ function submitAnswer(song, isTimeout) {
     const twin = currentSongs.find((s) => roundNamed.includes(s.title) && s._family === song._family);
     if (twin) {
       noteWrongSubmission(song);
-      softRejectFlash(`<b>${escapeHtml(censor(song.title))}</b> is another version of <b>${escapeHtml(censor(twin.title))}</b> · try a different song`);
+      softRejectFlash(`<span class="rf-keep"><b>${escapeHtml(censor(song.title))}</b> is another version of <b class="rf-keep">${escapeHtml(censor(twin.title))}</b>.</span> <span class="rf-keep">try a different song</span>`);
       return;
     }
     roundNamed.push(song.title);
