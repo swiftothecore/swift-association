@@ -118,9 +118,10 @@ test('a saved card keeps the time and the verse bonus its results page printed',
 test('finishing a Track by Track sheet brings the time to the player', () => {
   const calls = [];
   const env = { performance, ruthlessStart: 0, trackSheet: { album: 'Red' }, motionReduced: () => true,
-    recordTrackRun: () => ({}), snapTrackGrid: () => calls.push('snap'), $: () => ({ style: {} }),
+    recordTrackRun: () => ({}), snapTrackGrid: () => calls.push('snap'), $: () => ({ style: {}, prepend() {}, addEventListener() {} }),
+    document: { createElement: () => ({ querySelectorAll: () => [{ textContent: '0:31.22' }] }) },
     focusScreen: (name) => calls.push('focus ' + name), window: { scrollTo: (o) => calls.push('scroll ' + o.top) } };
-  lift(APP, 'endTrackRun', env).endTrackRun();
+  lift(APP, ['endTrackRun', 'closeTrackSheet'], env).endTrackRun();
   assert.deepEqual(calls, ['snap', 'focus bonusplay', 'scroll 0'], 'the sheet was left at its last track with its result off the top');
 });
 
@@ -136,12 +137,12 @@ test('a Ruthless card restrings its bracelet when the album palette is switched'
 
 test('the track being written is scrolled clear of the writing line stuck over the foot of the window', () => {
   let margin = null;
-  const row = { style: {}, scrollIntoView() { margin = this.style.scrollMarginBottom; } };
+  const row = { style: {}, offsetHeight: 32, scrollIntoView() { margin = this.style.scrollMarginBottom; } };
   const env = { isTrackRun: () => true, bonusEnded: false, keyboardInset: '0px', motionReduced: () => true,
     $: () => ({ querySelector: (sel) => (sel === '.tbt-pen' ? { offsetHeight: 91 } : row) }) };
   lift(APP, 'showTrackRow', env).showTrackRow();
-  assert.equal(margin, '91px', 'the row was brought to the window edge, under the line');
+  assert.equal(margin, '123px', 'the row was brought to the window edge, under the line or in the fade above it');
   lift(APP, 'showTrackRow', { ...env, keyboardInset: '283px' }).showTrackRow();
-  assert.equal(margin, '374px', 'the row was left behind the keyboard');
+  assert.equal(margin, '406px', 'the row was left behind the keyboard');
   assert.match(readFileSync(new URL('../js/app.js', import.meta.url), 'utf8'), /focusTrackInput\(\);\n  showTrackRow\(\);\n\}/, 'an answer no longer walks the sheet on');
 });

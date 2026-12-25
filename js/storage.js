@@ -742,19 +742,22 @@ function trackEntry(e) {
    album and a stored zero are the same number, so a comparison alone would leave every first
    run failing to bank. There is no clamp and no maximum either — a time is not out of anything.
 
-   ONLY A FINISHED SHEET IS EVER BANKED. There is no partial credit and no give-up, so the
-   caller only reaches here having filled every blank; a quit writes nothing at all, not even a
-   play. That is what keeps the twelve times comparable with each other run to run. */
+   ONLY A FINISHED SHEET IS EVER BANKED. There is no partial credit, so the caller only reaches
+   here having filled every blank; a run given up writes nothing at all, not even a play. That
+   is what keeps the twelve times comparable with each other run to run.
+
+   `was` is the time a new best took the place of, for the finished sheet to say. */
 export function recordTrackRun(album, seconds, date = null) {
   const all = loadTracks();
   const e = all[album] || {};
   const isBest = !e.plays || seconds < e.best;
+  const was = e.plays ? e.best : 0;
   if (isBest) { e.best = seconds; e.date = date || null; }
   e.plays = (e.plays || 0) + 1;
   e.last = seconds;
   all[album] = e;
   saveTracks(all);
-  return { ...trackEntry(e), isBest };
+  return { ...trackEntry(e), isBest, was };
 }
 export function resetTracks() {
   try { localStorage.removeItem(TRACKS_KEY); } catch (e) { /* ignore */ }

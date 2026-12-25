@@ -211,7 +211,7 @@ test("quitting a Ruthless run with its last verdict up files the run", () => {
   const run = (over) => lift(APP, ["armBonusQuit", "quitBonusGame", "bonusRunDecided"], {
     $: () => ({ classList: { contains: () => true } }), settings: {}, BONUS_ROUNDS: 10, bonusTimed: (g) => !!g.timed,
     bonusGame: { id: "ruthless-game", timed: true }, bonusEnded: false, bonusLocked: true, bonusEndless: false, bonusDead: false,
-    bonusRound: 10, bonusLog: Array(10).fill({}), leaveBonusGame: () => went.push("left"), nextBonusRound: () => went.push("results"), ...over,
+    bonusRound: 10, bonusLog: Array(10).fill({}), leaveBonusGame: () => went.push("left"), nextBonusRound: () => went.push("results"), trackUnderWay: () => false, ...over,
   }).armBonusQuit();
   run({});
   run({ bonusRound: 4, bonusLog: Array(4).fill({}) });

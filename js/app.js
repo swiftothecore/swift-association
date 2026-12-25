@@ -12151,13 +12151,14 @@ function startRuthlessClock(resumeState = null) {
     fill.classList.remove("low");
     fill.classList.toggle("low", initialPct >= 75);
   }
-  label.textContent = elapsed.toFixed(2);
+  if (onTrack) paintTrackClock(elapsed);
+  else label.textContent = elapsed.toFixed(2);
   const spentEl = $("bonusSpent");
   if (spentEl) spentEl.textContent = fmtTimeFine(elapsed);
   bonusRaf = setInterval(() => {
     const spent = (performance.now() - ruthlessStart) / 1000;
+    if (onTrack) { paintTrackClock(spent); return; }
     setClockText(label, spent.toFixed(2));
-    if (onTrack) return;
     const pct = Math.min(100, (spent / RUTHLESS_PACE_SECONDS) * 100);
     paintBonusFill(fill, pct / 100);
     fill.classList.toggle("low", pct >= 75);
@@ -14928,12 +14929,14 @@ function endRuthlessRun() {
 }
 
 // Leaving a game (quit or from the end card) lands back on the shelf, with the board
-// re-rendered so a new best shows immediately. A quit lens run goes to its lens sheet instead.
+// re-rendered so a new best shows immediately. A quit lens run goes to its lens sheet instead,
+// and a quit album to the board of albums.
 /* Out of a bonus run. `to` is the screen it lands on: the shelf by default (the run's own
    section, which is what quitting mid-game means), or the front page, which is where the
    finished back cover's nav link goes. */
 function leaveBonusGame(to = "bonus", { flip = true } = {}) {
   disarmBonusQuit();
+  const wasTrack = isTrackRun();   // read before the run is let go
   dropBonusRun();
   // A quit lens run hands back its gameType too, the way startBonusGame does when a shelf game
   // follows one: left at "ruthless", the masthead kept the Ruthless line on the shelf.
@@ -14947,6 +14950,8 @@ function leaveBonusGame(to = "bonus", { flip = true } = {}) {
   // A run abandoned before its first page turned in is still on the screen it started from.
   if (!flip) return;
   if (to === "start") { backToScreen("start"); return; }
+  // An album is picked off a board of its own, and quitting it goes back there.
+  if (wasTrack && to === "bonus") { renderTrackPicker(); flipInToScreen("tracks"); return; }
   // A lens run is never entered through the shelf, so quitting one goes back to the lens sheet
   // it was picked from, the same door its finished results use.
   if (wasRuthless && to === "bonus") { openRuthless(ruthlessBackTarget); return; }
@@ -14990,6 +14995,7 @@ function bonusRunDecided() {
 // Quit does what it does on the round screen (see quitGame): a decided run goes where its own
 // countdown was going.
 function quitBonusGame() {
+  if (trackUnderWay()) { giveUpTrackRun(); return; }
   if (!bonusRunDecided()) { leaveBonusGame(); return; }
   disarmBonusQuit();
   stopBonusCountdown();
@@ -16424,10 +16430,11 @@ let rlDocEl = null;
    bonusLog, bonusScore, settleBonusRound or endBonusRun, so none of the per-page machinery
    needs to learn about a game that has no pages.
 
-   WHAT A QUIT COSTS IS EVERYTHING, and that is the design rather than an omission. There is no
-   skip, no pass and no handing a track back: the only way past track nine is to remember track
-   nine. So an unfinished sheet banks nothing at all, not even a play, which is what keeps the
-   twelve times comparable run to run — every number on that board is a whole record. */
+   WHAT GIVING UP COSTS IS EVERYTHING, and that is the design rather than an omission. There is
+   no skip, no pass and no handing a track back: the only way past track nine is to remember
+   track nine. So an unfinished sheet banks nothing at all, not even a play, which is what keeps
+   the twelve times comparable run to run: every number on that board is a whole record. What
+   it gets instead is the rest of the record, written in with the red pen (giveUpTrackRun). */
 
 let trackAlbum = null;          // the record being written out
 let trackSheet = null;          // its slots, in running order
@@ -16435,6 +16442,7 @@ let trackCands = null;          // the askable titles, normalized once per run
 let trackAt = 0;                // index into slots of the blank the pen is on
 let trackWritten = [];          // what has been filled in so far, parallel to slots
 let trackWrong = 0;             // wrong guesses, for the finished sheet to remark on
+let trackMarks = [];            // the clock at each right answer, for the longest wait before one
 let trackSpent = 0;             // the run's seconds, frozen when the last blank fills
 let trackFresh = -1;            // the row just written, so only that one's ink settles
 let trackBackTarget = "bonus";
@@ -16529,14 +16537,14 @@ function renderTrackPicker() {
   });
   const el = $("tracksBody");
   el.innerHTML =
-    // One line at the head, not four. The sub-line under it already says the clock is the score,
-    // and a clock reading 0.00 that does not move until you type says the rest by itself.
+    // What a hand has to know before it starts goes over the sleeves. Under them it was more than a
+    // screen down on a phone, past all twelve doors into a run.
     `<p class="tbt-blurb">Pick a record and write its running order out from the top.</p>` +
-    `<p class="tbt-sub"><span><span class="sub-clause">one album ·</span> <span class="sub-clause">the clock is the score ·</span> ` +
-      `<span class="sub-clause">low wins</span></span></p>` +
+    `<p class="tbt-sub"><span><span class="sub-clause">Part of a title is enough.</span> <span class="sub-clause">No suggestions,</span> ` +
+      `<span class="sub-clause">no skipping,</span> <span class="sub-clause">fastest time wins.</span></span></p>` +
     `<div class="tbt-shelf">${cards}</div>` +
-    `<p class="tbt-foot">No suggestions and no skipping. A wrong guess costs nothing but the ` +
-      `seconds it took, and part of a title is enough if only one track on the record has it.</p>`;
+    `<p class="tbt-foot">A wrong guess costs only the seconds it took. ` +
+      `Each record runs as long as its edition here, vault and bonus tracks included.</p>`;
   el.querySelectorAll(".tbt-rec").forEach((b) =>
     b.addEventListener("click", () => startTrackRun(b.dataset.album)));
   /* A sleeve's labels are measured off the real writing, which cannot be done until Caveat has
@@ -16573,6 +16581,7 @@ function beginTrackSheet() {
   trackWritten = trackSheet.slots.map((s) => (s.alt ? s.title : null));
   trackWrong = 0;
   trackSpent = 0;
+  trackMarks = [];
   trackAt = 0;
   trackFresh = -1;
   skipToNextBlank();
@@ -16642,30 +16651,37 @@ function trackPenStroke() {
   `</svg>`;
 }
 
+// "Taylor's Version", "3am Edition", "The Anthology": the pressing's name with the album's taken off
+// the front, or nothing for a record that only has the one.
+function trackEdition(album) {
+  return pressingName(album).slice(album.length).replace(/^[\s:(]+|\)$/g, "");
+}
+
+// How a row is read out. Once the sheet is over, a title nobody wrote is there in red pen.
+function trackRowSaid(i, finished) {
+  const { n, title } = trackSheet.slots[i];
+  return `Track ${n}: ${trackWritten[i] != null ? censor(title) : finished ? `${censor(title)}, not reached` : "blank"}`;
+}
+
 function renderTrackSheet(finished = false, preserveInput = false) {
   if (!trackSheet) return;
   const rows = trackSheet.slots.map((slot, i) => {
     const written = trackWritten[i];
     const now = !finished && i === trackAt;
-    let cls = slot.alt ? "is-printed" : written != null ? "is-done" : now ? "is-now" : "";
+    let cls = slot.alt ? "is-printed" : written != null ? "is-done" : now ? "is-now" : finished ? "is-red" : "";
     // The ink only settles on the row just written. The whole list is redrawn on every answer,
     // so an animation on every .is-done would replay the entire record each time a track lands.
     if (written != null && i === trackFresh) cls += " is-fresh";
-    const body = written != null
-      ? `<span class="tbt-title">${escapeHtml(censor(written))}</span>`
-      : finished
-        // An unfinished sheet can only be a quit, which banks nothing, so a blank on the
-        // finished sheet never happens. Drawn anyway rather than assumed away.
-        ? `<span class="tbt-rule--miss" aria-hidden="true"></span>`
-        // A blank track is the paper's own ruled line and nothing drawn on top of it. The rows
-        // sit on the page's ruling now, so there is already a line there to write on — and a
-        // dash of any length was either a stub on a full-width rule or a quiet hint at how long
-        // the answer is. The current row gets the highlighter instead; the rest get paper.
-        : now ? trackPenStroke() : `<span></span>`;
-    const said = written != null ? censor(written) : "blank";
-    return `<li class="tbt-row ${cls}" data-i="${i}" aria-label="Track ${slot.n}: ${escapeHtml(said)}">` +
+    const body = written != null || finished
+      ? `<span class="tbt-title">${escapeHtml(censor(slot.title))}</span>`
+      // A blank track is the paper's own ruled line and nothing drawn on top of it. The rows
+      // sit on the page's ruling now, so there is already a line there to write on, and a
+      // dash of any length was either a stub on a full-width rule or a quiet hint at how long
+      // the answer is. The current row gets the highlighter instead; the rest get paper.
+      : now ? trackPenStroke() : `<span></span>`;
+    return `<li class="tbt-row ${cls}" data-i="${i}" aria-label="${escapeHtml(trackRowSaid(i, finished))}">` +
       `<span class="tbt-n">${slot.n}</span>${body}` +
-      (slot.alt ? `<span class="tbt-printed">printed</span>` : "") +
+      (slot.alt ? `<span class="tbt-printed">repeat</span>` : "") +
     `</li>`;
   }).join("");
 
@@ -16682,8 +16698,9 @@ function renderTrackSheet(finished = false, preserveInput = false) {
     `<div class="tbt-sheet" style="--era:${albumColor(trackSheet.album) || "#999"}">` +
       // The album keeps its OWN casing (reputation, folklore) rather than the typewriter capitals
       // a printed sleeve would get: this is a list you are writing to yourself, not printed matter.
-      // The kicker above it is what names the thing, since the heading cannot.
-      `<p class="tbt-sheet-kicker">running order</p>` +
+      // The kicker above it says WHICH record that is: ten of the twelve run past the standard edition,
+      // and somebody who knows the thirteen-track Midnights has to be told what comes after thirteen.
+      `<p class="tbt-sheet-kicker">${escapeHtml([trackEdition(trackSheet.album), trackSheet.total + " tracks"].filter(Boolean).join(" · "))}</p>` +
       `<h3 class="tbt-sheet-head">${escapeHtml(trackSheet.album)}</h3>` +
       `<div class="tbt-sheet-rule" aria-hidden="true"></div>` +
       `<ol class="tbt-list">${rows}</ol>` +
@@ -16695,25 +16712,33 @@ function renderTrackSheet(finished = false, preserveInput = false) {
     (finished ? "" : `<div class="tbt-pen">` + bonusWritingLine({
       placeholder: "track " + (trackSheet.slots[trackAt] ? trackSheet.slots[trackAt].n : "") + "…",
       aria: "Name the next track",
-      hint: "part of the title is enough · Enter to write it in",
+      hint: trackHint(),
     }) + `</div>`);
   if (!finished) wireTrackInput();
   paintTrackProgress();
   snapTrackGrid();
 }
 
+// A phone's keyboard has no Enter on it (its key reads Go), and the longer line broke in two there.
+function trackHint() {
+  return touchFirst() ? "part of the title is enough" : "part of the title is enough · Enter to write it in";
+}
+
 // The palette or the censor switched in Settings over a sheet: recoloured and relettered where it
 // lies, since a redraw would take the end card or a half-typed title with it.
 function repaintTrackSheet() {
-  const sheet = $("bonusPlayBody").querySelector(".tbt-sheet");
+  const body = $("bonusPlayBody"), sheet = body.querySelector(".tbt-sheet");
   if (!sheet || !trackSheet) return;
   sheet.style.setProperty("--era", albumColor(trackSheet.album) || "#999");
   sheet.querySelectorAll(".tbt-row").forEach((row, i) => {
     const title = row.querySelector(".tbt-title");
-    if (!title || trackWritten[i] == null) return;
-    title.textContent = censor(trackWritten[i]);
-    row.setAttribute("aria-label", `Track ${trackSheet.slots[i].n}: ${censor(trackWritten[i])}`);
+    if (!title) return;
+    title.textContent = censor(trackSheet.slots[i].title);
+    row.setAttribute("aria-label", trackRowSaid(i, bonusEnded));
   });
+  const sleeve = body.querySelector(".tbt-end-sleeve .tbt-art"), stuck = body.querySelector(".tbt-end-stuck");
+  if (sleeve) sleeve.outerHTML = trackEndSleeve();
+  if (stuck) stuck.textContent = censor(trackSheet.slots[trackAt].title);
 }
 
 /* THE SHEET IS SNAPPED ONTO THE PAPER'S OWN RULING. .card paints ruled paper at a `--line`
@@ -16808,6 +16833,7 @@ function submitTrack() {
   }
 
   trackWritten[trackAt] = want;
+  trackMarks.push({ n: trackSheet.slots[trackAt].n, t: (performance.now() - ruthlessStart) / 1000 });
   trackFresh = trackAt;
   noteSessionSong({ title: want, album: trackSheet.album });
   if (input) input.value = "";
@@ -16832,7 +16858,8 @@ function showTrackRow(atOnce = false) {
   // The window ends where the writing line stuck to its foot begins: measured to the real edge, a
   // row was called in view with the line lying over it and the two tracks above it.
   // Worked out rather than read off the line: at the top of the page a keyboard lifts its foot above the sheet it sticks to.
-  if (el && pen) el.style.scrollMarginBottom = pen.offsetHeight + (parseFloat(keyboardInset) || 0) + "px";
+  // And one row clear of it, or the line being written on was the one in the paper's fade.
+  if (el && pen) el.style.scrollMarginBottom = pen.offsetHeight + el.offsetHeight + (parseFloat(keyboardInset) || 0) + "px";
   if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest", behavior: atOnce || motionReduced() ? "auto" : "smooth" });
 }
 
@@ -16862,17 +16889,43 @@ function paintTrackProgress() {
   if (score) score.textContent = trackWrong ? `${trackWrong} wrong` : "";
 }
 
+/* The clock is the score, and the sheet scrolls it off the top of the window as it fills. While it
+   is away the line under the writing line reads it instead, beside the time to beat, and goes back
+   to being the hint once the first one is in view: never two clocks ticking at once. Written the
+   way the sleeves write a time, or ahead and behind would be a sum to do in the middle of a race. */
+let trackClockAway = false, trackClockAsked = 0;
+function paintTrackClock(spent) {
+  const label = $("bonusTimerLabel"), time = fmtTimeFine(spent), now = performance.now();
+  const hint = $("bonusPlayBody").querySelector(".tbt-pen .bg-hint");
+  // A tick measures nothing (see CLOCK_TICK_MS), so where the first clock stands is asked five times a
+  // second. Under a phone's keyboard the window can be looked at from part way down.
+  if (now - trackClockAsked >= 200) {
+    trackClockAsked = now;
+    trackClockAway = label.getBoundingClientRect().bottom < ((window.visualViewport && window.visualViewport.offsetTop) || 0) + 6;
+  }
+  setClockText(label, time);
+  if (!hint) return;
+  if (trackClockAway !== hint.classList.contains("is-clock")) {
+    hint.classList.toggle("is-clock", trackClockAway);
+    const rec = loadTracks()[trackSheet.album];
+    if (trackClockAway) hint.innerHTML = `<b></b>` + (rec && rec.plays ? ` · best ${fmtTimeFine(rec.best)}` : "");
+    else hint.textContent = trackHint();
+  }
+  if (trackClockAway) setClockText(hint.firstChild, time);
+}
+
 function showTrackClockReady() {
   const label = $("bonusTimerLabel");
-  if (label) label.textContent = "0.00";
+  if (label) label.textContent = fmtTimeFine(0);
   paintTrackProgress();
 }
 
 /* ---------- The ending: the finished sheet ----------
    It ends on the sheet it was written on rather than on the zine's back cover, which every
-   other game uses. The back cover lists the run's pages, and this run's pages ARE the list —
+   other game uses. The back cover lists the run's pages, and this run's pages ARE the list, so
    it would reprint the tracklist an inch below the tracklist. What the player made is the
-   filled-in sleeve, so that is the keepsake, and the run's time is written at the head of it. */
+   filled-in sheet, so that is the keepsake, and at the head of it stands the record's own sleeve
+   off the picker with the run's time written beside it. */
 function endTrackRun() {
   stopBonusClock();
   bonusLocked = true;
@@ -16882,80 +16935,69 @@ function endTrackRun() {
   // the two land on top of each other.
   playRunFlourish();
   trackSpent = ruthlessStart ? (performance.now() - ruthlessStart) / 1000 : 0;
-  const snapped = Math.round(trackSpent * 100) / 100;
+  const snapped = roundHundredth(trackSpent);
   const rec = recordTrackRun(trackSheet.album, snapped, todayKey());
-  /* BEFORE the sleeve is drawn, and that ordering is now load-bearing: renderTrackEnd prints
-     the run's charms (bonusCharmRow), so a fold that ran after it would draw the panel against
-     an empty `newlyUnlocked` and the charms would appear on the NEXT run instead. The rule the
-     fold was written for is untouched — it still runs after recordTrackRun, so a run that
-     completes the set of twelve can count itself. endBonusRun has the same order for the same
-     two reasons. */
+  /* BEFORE the head is drawn, and that ordering is load-bearing: it prints the run's charms
+     (bonusCharmRow), so a fold that ran after it would draw it against an empty `newlyUnlocked`
+     and the charms would appear on the NEXT run instead. It still runs after recordTrackRun, so a
+     run that completes the set of twelve can count itself. endBonusRun has the same order for the
+     same two reasons. */
   foldTrackCharms(snapped, rec);
-  /* The clock goes with the run. Its readout is the run's TIME, and the sleeve prints that
-     same number an inch below in an inch-high hand — two copies of one number, the smaller of
-     which has stopped meaning anything — over a gauge sitting full against a sheet that is
-     visibly full. Only the timer: the HUD's "30 of 30" costs nothing and both entry paths
-     already put the timer back, so nothing shared has to learn this game exists. */
-  $("bonusTimer").style.display = "none";
-  renderTrackSheet(true);
-  renderTrackEnd(rec, snapped);
-  // A finished run has nothing left to give up on, so the quit link becomes the way home —
-  // the same swap endBonusRun makes, and startBonusGame is what puts the pair back.
-  $("bonusQuitBtn").hidden = true;
-  $("bonusHomeBtn").hidden = false;
-  /* AND SNAP ONE LAST TIME, LAST OF ALL. renderTrackSheet measures a sheet that is about to
-     have two things put on top of it: the end panel, which is inserted ABOVE the list and is a
-     different height on a run that dropped a guess, on a run that earned a charm and on a
-     phone where the actions stack — and the link swap directly above, where "← front page"
-     wraps to two lines at 375px where "← quit" did not. Either one pushes every row off the
-     paper's ruling, and the sheet left on screen is the keepsake, which is the one that most
-     wants to be written on the lines. */
-  snapTrackGrid();
-  // The pen finishes at the foot of the sheet, and the time and the way on are at its head: on a
-  // long record they were off the top of the window. The writing line has gone as well, and took
-  // the keyboard's place on the page with it.
-  focusScreen("bonusplay");
-  window.scrollTo({ top: 0, behavior: motionReduced() ? "auto" : "smooth" });
+  closeTrackSheet(trackEndHead(rec, snapped) + bonusCharmRow());
 }
 
-function renderTrackEnd(rec, secs) {
-  // A first run takes the record by having nothing to beat, so it is not "fastest yet" any more
-  // than its siblings' first back covers are a "new best": the stamp waits for a time to beat.
-  const best = rec.isBest && rec.plays > 1;
-  const remark = trackWrong === 0
-    ? "Straight down the sleeve, not a wrong word in it."
-    : trackWrong === 1 ? "One false start, and then the whole record."
-    : trackWrong <= 3 ? "A couple of false starts, and then the whole record."
-    : "You got there. The record does not care how many times you tried.";
-  const body = $("bonusPlayBody");
+// The clock is running, so quitting gives a record up rather than putting it back.
+function trackUnderWay() {
+  return isTrackRun() && !!trackSheet && ruthlessStart > 0 && !bonusEnded;
+}
+
+/* Given up with the clock running. Getting stuck is the likely end of a first try at a long record,
+   and the one thing you want from it is the track you were stuck on: so the head names it, and the
+   rest of the record is written in with the red pen under the ink you got down yourself. NOTHING IS
+   BANKED: no time, no play, no charms. */
+function giveUpTrackRun() {
+  stopBonusClock();
+  disarmBonusQuit();
+  bonusLocked = true;
+  bonusEnded = true;
+  playSound("page");
+  const stuck = trackSheet.slots[trackAt];
+  // Every row above the pen counts, a repeat too: it is a song already written in higher up. And a
+  // title with its own mark at the end ("How Did It End?") closes the sentence by itself.
+  closeTrackSheet(`<div class="tbt-end-head"><div class="tbt-end-words">` +
+    `<div class="tbt-end-had">You had ${trackAt} of ${trackSheet.total}.</div>` +
+    `<p class="tbt-end-remark">Track ${stuck.n} was <span class="tbt-end-stuck">${escapeHtml(censor(stuck.title))}</span>${/[.?!]$/.test(stuck.title) ? "" : "."}</p>` +
+    `<p class="tbt-end-meta">no time kept</p></div></div>`);
+}
+
+/* The sheet of a run that is over, however it ended, with `head` and the two ways on over the list.
+
+   The clock goes with the run. Its readout is the run's TIME, and the head prints that same number
+   an inch below in an inch-high hand, over a gauge sitting full against a sheet that is visibly
+   full. Only the timer: the HUD's "30 of 30" costs nothing and both entry paths already put the
+   timer back, so nothing shared has to learn this game exists. */
+function closeTrackSheet(head) {
+  $("bonusTimer").style.display = "none";
+  renderTrackSheet(true);
   const card = document.createElement("div");
-  card.className = "tbt-end" + (best ? " is-best" : "");
-  card.innerHTML =
-    (best ? `<div class="tbt-stamp" aria-hidden="true">fastest yet</div>` : "") +
-    `<div class="tbt-end-time">${fmtTimeFine(secs)}</div>` +
-    `<p class="tbt-end-remark">${escapeHtml(remark)}</p>` +
-    `<p class="tbt-end-meta">${escapeHtml(trackSheet.album)} · ${trackSheet.total} tracks · ` +
-      `${trackWrong} wrong ${trackWrong === 1 ? "guess" : "guesses"}` +
-      (rec.isBest ? "" : ` · best ${fmtTimeFine(rec.best)}`) + `</p>` +
-    // The same row the back cover gets, for the same reason: this game's ending is the filled-in
-    // sleeve rather than a card, but a charm earned writing out a record was just as invisible.
-    bonusCharmRow() +
-    /* THE BACK COVER'S DECK, not a sticker of this game's own. A run ends on the same two
-       wants here as on every other zine — go back to where the run was picked, or go round
-       again — so it ends on the same end row in the bonus shelf's green (endRow). What it
-       replaced was one gold `.chall-go`, which is the sticker that STARTS a challenge, and it
-       said "Another record", which names neither destination: another record could as easily
-       be another time on this one. The destinations are still this game's own — back is the
-       PICKER rather than the shelf (the board with the new time on it and eleven more
-       waiting), and replay writes THIS album out again rather than dealing a new page. */
+  card.className = "tbt-end";
+  /* THE BACK COVER'S DECK, not a sticker of this game's own. A run ends on the same two
+     wants here as on every other zine, going back to where the run was picked or going round
+     again, so it ends on the same end row in the bonus shelf's green (endRow). The destinations
+     are still this game's own: back is the PICKER rather than the shelf (the board with the new
+     time on it and eleven more waiting), and replay writes THIS album out again rather than
+     dealing a new page. */
+  card.innerHTML = head +
     `<div class="bg-end-actions">` +
       endRow("bonus", [
         { id: "tbtPickBtn", role: "back", label: "the albums" },
         { id: "tbtAgainBtn", role: "again", label: "write it again" },
       ]) +
     `</div>`;
-  body.insertBefore(card, body.firstChild);
+  $("bonusPlayBody").prepend(card);
   wireBonusCharmRow(card);
+  // Said aloud as well, in place of the last answer's "track six next".
+  $("bonusSr").textContent = [...card.querySelectorAll(".tbt-end-words > *")].map((el) => el.textContent).join(" ");
   // Captured now: the replay reads the album off the sheet, and the sheet is torn down by the
   // time the click lands.
   const album = trackSheet.album;
@@ -16969,6 +17011,67 @@ function renderTrackEnd(rec, secs) {
   // The one replay on the shelf that is unambiguously worth offering: the score is the clock,
   // so the record you have just written out is the one you most want another run at.
   $("tbtAgainBtn")?.addEventListener("click", () => startTrackRun(album));
+  // A run that is over has nothing left to give up on, so the quit link becomes the way home,
+  // the same swap endBonusRun makes, and startBonusGame is what puts the pair back.
+  $("bonusQuitBtn").hidden = true;
+  $("bonusHomeBtn").hidden = false;
+  /* AND SNAP ONE LAST TIME, LAST OF ALL. renderTrackSheet measures a sheet that is about to
+     have two things put on top of it: the head, which is inserted ABOVE the list and is a
+     different height on a run that dropped a guess, on a run that earned a charm, and on a
+     phone where the actions stack, and the link swap directly above, where "← front page"
+     wraps to two lines at 375px where "← quit" did not. Either one pushes every row off the
+     paper's ruling, and the sheet left on screen is the keepsake, which is the one that most
+     wants to be written on the lines. */
+  snapTrackGrid();
+  // The pen finishes at the foot of the sheet, and the time and the way on are at its head: on a
+  // long record they were off the top of the window. The writing line has gone as well, and took
+  // the keyboard's place on the page with it.
+  focusScreen("bonusplay");
+  window.scrollTo({ top: 0, behavior: motionReduced() ? "auto" : "smooth" });
+}
+
+// The longest wait before a right answer, and the track it was spent on. The first is timed from the
+// clock starting, the rest from the answer before.
+function trackLongestPause() {
+  let from = 0, slow = { n: 0, secs: 0 };
+  for (const { n, t } of trackMarks) { if (t - from > slow.secs) slow = { n, secs: t - from }; from = t; }
+  return slow;
+}
+
+// Seconds in a sentence: "12.4 seconds", and past a minute the way every time here is written.
+function trackSecsSaid(secs, places) {
+  return secs >= 60 ? fmtTimeFine(secs) : `${secs.toFixed(places)} seconds`;
+}
+
+// The record's sleeve as the picker will show it: the board's one lettering size, and the album's best
+// on its torn label rather than this run's time.
+function trackEndSleeve() {
+  const { album } = trackSheet, rec = loadTracks()[album];
+  return albumSleeve(album, albumColor(album) || "#999999", rec && rec.plays ? fmtTimeFine(rec.best) : "",
+    commonNameSize(trackAlbums(trackIndexNow()).map(sleeveName)));
+}
+
+function trackEndHead(rec, secs) {
+  // A first run takes the record by having nothing to beat, so it is not "fastest yet" any more
+  // than its siblings' first back covers are a "new best": the stamp waits for a time to beat.
+  const best = rec.isBest && rec.plays > 1;
+  const remark = best ? `You beat your best by ${trackSecsSaid(roundHundredth(rec.was - secs), 2)}.`
+    : trackWrong === 0 ? "Straight down the sleeve, not a wrong word in it."
+    : trackWrong === 1 ? "One false start, and then the whole record."
+    : trackWrong <= 3 ? "A couple of false starts, and then the whole record."
+    : "You got there in the end.";
+  const chase = best ? `was ${fmtTimeFine(rec.was)}` : rec.isBest ? "" : `best ${fmtTimeFine(rec.best)}`;
+  const slow = trackLongestPause();
+  return `<div class="tbt-end-head${best ? " is-best" : ""}">` +
+    `<div class="tbt-end-sleeve">${trackEndSleeve()}` +
+      (best ? `<div class="tbt-stamp" aria-hidden="true">fastest yet</div>` : "") + `</div>` +
+    `<div class="tbt-end-words">` +
+      `<div class="tbt-end-time">${fmtTimeFine(secs)}</div>` +
+      `<p class="tbt-end-remark">${escapeHtml(remark)}</p>` +
+      `<p class="tbt-end-meta">${trackSheet.total} tracks · ${trackWrong}&nbsp;wrong` +
+        (chase ? `&nbsp;· <span class="sub-clause">${chase}</span>` : "") + `</p>` +
+      (slow.n ? `<p class="tbt-end-meta">longest pause: <span class="sub-clause">track ${slow.n}, ${trackSecsSaid(slow.secs, 1)}</span></p>` : "") +
+    `</div></div>`;
 }
 
 function openRuthless(from) {
@@ -39372,6 +39475,7 @@ function bookplateTitleToMastery() {
     skipNextFlip = true;
     if (inBonusRun) quitBonusGame();
     else quitGame();
+    skipNextFlip = false;   // a run that ended on its own page turned nothing, and Mastery's turn was the one skipped
     // A run already decided is not given up but finished, and its results page (or back cover) is
     // up: back from Mastery is the only way the player gets to see it.
     if (screens.results.classList.contains("active")) from = "results";
@@ -40389,7 +40493,8 @@ function pausedClockLine() {
   if (pausedClockState && pausedClockState.remaining > 0) return secs(pausedClockState.remaining);
   const c = pausedBonusState && pausedBonusState.clock;
   if (c && c.kind === "countdown" && c.remaining > 0) return secs(c.remaining / 1000);
-  if (c && c.kind === "ruthless") return `the ${isTrackRun() ? "clock" : "metronome"} stopped at ${c.elapsed.toFixed(1)}s`;   // Track by Track runs on the same clock
+  // Track by Track runs on the same clock, and writes a time its own way.
+  if (c && c.kind === "ruthless") return isTrackRun() ? `the clock stopped at ${fmtTimeFine(c.elapsed)}` : `the metronome stopped at ${c.elapsed.toFixed(1)}s`;
   return "nothing ticks while you're away";
 }
 // The page's body is put away while the run is paused (.is-put-away), so the card has nothing
@@ -45250,8 +45355,10 @@ function buildDevApi() {
             const cands = trackCandidates(sheet);
             slots += sheet.total; asked += sheet.asked;
             for (const c of cands) {
-              const full = resolveTrackGuess(c.title, cands);
-              if (full.hit !== c.title) bad.push({ album, title: c.title, why: full.why, got: full.hit });
+              for (const typed of [c.title, ...c.also]) {   // and written its other ways ("15" for Fifteen)
+                const full = resolveTrackGuess(typed, cands);
+                if (full.hit !== c.title) bad.push({ album, title: c.title, typed, why: full.why, got: full.hit });
+              }
               // The cheapest prefix of the title that still lands, which is what a player can
               // actually get away with typing.
               let shortest = null;
@@ -45285,15 +45392,17 @@ function buildDevApi() {
         // Walk a whole record in, which is the only sane way to eyeball the finished sheet and
         // the charms without typing thirty-one titles by hand. It banks FOR REAL, exactly as the
         // shelf has always treated a fabricated run — `__dev.seed.removeAch(id)` is the way back,
-        // and resetTracks() clears the board.
-        fill: (album = null, wrong = 0) => {
-          if (!trackSheet && album) startTrackRun(album);
+        // and resetTracks() clears the board. `stop` gives the record up after that many tracks, for
+        // the sheet finished in red pen, which banks nothing.
+        fill: (album = null, wrong = 0, stop = 0) => {
+          if (album && (!isTrackRun() || bonusEnded)) startTrackRun(album);   // a sheet already being written is the one to fill
           setTimeout(() => {
             for (let w = 0; w < wrong; w++) { trackWrong++; }
             // Stops the moment a solve fails to move the sheet on (Settings open, the page still
             // locked), rather than spinning the tab on a blank that cannot be written.
             while (trackSheet && !trackDone()) {
               const at = trackAt;
+              if (stop && at >= stop) { giveUpTrackRun(); break; }
               __dev.bonus.tbt.solve();
               if (trackAt === at) break;
             }

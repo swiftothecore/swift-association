@@ -16,6 +16,7 @@ function quitBonus(over) {
     $: () => ({ classList: { contains: () => true } }), settings: {}, BONUS_ROUNDS: 10,
     bonusGame: { id: "name-that-song" }, bonusTimed: (g) => !!(g && g.timed), bonusEnded: false, bonusLocked: true,
     bonusEndless: false, bonusDead: false, bonusRound: 10, bonusLog: Array(10).fill({}),
+    trackUnderWay: () => false, giveUpTrackRun: () => went.push("given up"),
     leaveBonusGame: () => went.push("left"), nextBonusRound: () => went.push("back cover"), ...over,
   };
   lift(APP, ["armBonusQuit", "quitBonusGame", "bonusRunDecided"].filter(has), env).armBonusQuit();
@@ -29,7 +30,8 @@ test("quitting a shelf run that is still being played leaves it", () => {
   assert.deepEqual(quitBonus({ bonusLocked: false, bonusLog: Array(9).fill({}) }), ["left"]);
   assert.deepEqual(quitBonus({ bonusRound: 6, bonusLog: Array(6).fill({}) }), ["left"]);
   assert.deepEqual(quitBonus({ bonusEndless: true, bonusRound: 12 }), ["left"]);
-  assert.deepEqual(quitBonus({ bonusGame: { id: "track-by-track", timed: true } }), ["left"]);
+  assert.deepEqual(quitBonus({ bonusGame: { id: "track-by-track", timed: true } }), ["left"], "an album put back before its clock started");
+  assert.deepEqual(quitBonus({ bonusGame: { id: "track-by-track", timed: true }, trackUnderWay: () => true }), ["given up"]);
 });
 
 /* ---------- Mastery's doors ---------- */

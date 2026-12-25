@@ -6396,9 +6396,8 @@
     font-family: var(--hand); font-size: calc(33px + var(--text-size-adjust));
     color: var(--ink); margin: 0; font-weight: 400; line-height: 1.1;
   }
-  /* The album keeps its own casing, so the kicker is what says which of the twelve games this
-     is — set in the typewriter face, the notebook's voice for a printed label, and lowercase
-     because it is a note to yourself rather than a masthead. */
+  /* Which edition of the record the page wants, and how long it runs. Set in the typewriter face,
+     the notebook's voice for a printed label. */
   .tbt-sheet-kicker {
     font-family: var(--type); font-size: calc(9px + var(--text-size-adjust));
     letter-spacing: 1.8px; text-transform: uppercase; color: var(--ink-soft);
@@ -6435,7 +6434,7 @@
     line-height: var(--line); min-height: var(--line);
   }
   .tbt-n {
-    position: relative; top: var(--tbt-sit);
+    position: relative; top: var(--tbt-sit); align-self: start;   /* beside the first line of a title that takes two */
     font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust));
     color: var(--ink-soft); text-align: right; line-height: var(--line);
   }
@@ -6451,6 +6450,8 @@
     position: relative; top: var(--tbt-sit);
     font-family: var(--hand); font-size: inherit; color: var(--ink);
   }
+  /* What a run given up never reached, written in by the other pen. */
+  .tbt-row.is-red .tbt-title, .tbt-end-stuck { color: var(--red-pen); }
   /* Ink settling rather than a title appearing: a written track fades up over a beat and
      rises a pixel or two, which is as much as a pen does. It is the only motion on the sheet
      and it only ever plays on the row just written, because renderTrackSheet redraws the whole
@@ -6477,12 +6478,11 @@
      paper: the nib resting in the margin, the number gone over in ink, and a swipe of
      highlighter in the record's own colour over the space the answer goes. */
   .tbt-row.is-now .tbt-n { color: var(--ink); font-weight: 700; }
-  /* The nib: a small ink wedge in the margin, pointing at the line being written. It sits in
-     the gap between the number column and the red rule, which is the one piece of the margin
-     nothing else is using. */
+  /* The nib: a small ink wedge pointing at the line being written, standing just past the red
+     rule in the gap before the titles. On the rule itself it was a smudge. */
   .tbt-row.is-now .tbt-n::after {
     content: ""; position: absolute; left: 100%; top: 50%;
-    transform: translateY(-50%); margin-left: 4px;
+    transform: translateY(-50%); margin-left: 8px;
     width: 0; height: 0;
     border-left: 6px solid var(--tbt-ink, var(--ink));
     border-top: 4px solid transparent; border-bottom: 4px solid transparent;
@@ -6505,21 +6505,16 @@
   }
   [data-reduce-motion="on"] .tbt-row.is-now .tbt-cur { animation: none; clip-path: none; }
   /* An alt take: printed onto the sheet rather than asked for, because its honest answer is a
-     title sitting higher up the same record. Set in the typewriter face, which is the notebook's
-     way of saying a thing was printed rather than written. */
+     title sitting higher up the same record, which is what its label says. Set in the typewriter
+     face, which is the notebook's way of saying a thing was printed rather than written. */
   .tbt-row.is-printed .tbt-title {
     font-family: var(--type); font-size: calc(12.5px + var(--text-size-adjust));
-    color: var(--ink-soft); line-height: var(--line); top: calc(var(--tbt-sit) - 3px);
+    color: var(--ink-soft); line-height: var(--line); top: calc(var(--tbt-sit) - 1px);
   }
   .tbt-printed {
+    position: relative; top: var(--tbt-sit);
     font-family: var(--type); font-size: calc(9px + var(--text-size-adjust));
-    letter-spacing: 1px; text-transform: uppercase; color: var(--ink-soft); opacity: 0.7;
-  }
-  /* The one blank that can reach the finished sheet. A quit banks nothing, so in practice it
-     never does — drawn in the editor's red pen rather than assumed away. */
-  .tbt-rule--miss {
-    display: block; height: 1.5px; width: 100%; max-width: 168px;
-    background: var(--red-pen, #b0402f); opacity: 0.5;
+    letter-spacing: 1px; text-transform: uppercase; color: var(--ink-soft);
   }
 
   /* THE WRITING LINE STICKS TO THE FOOT OF THE PAGE for the length of a run. A thirty-track
@@ -6530,28 +6525,38 @@
   /* The gutter is covered too. A row hangs its track number out to the left on a negative
      margin, so a sticky block that only spans the content box leaves that column showing
      through — the numbers of the rows underneath read straight over the hint line. */
-  /* It spans the whole sheet of paper, both edges: -40px reaches back over the margin the
-     track numbers hang in and -30px cancels .card's right padding, so the band runs clean to
-     each edge of the page. Stopping at the content box left the paper's own ruling showing in
-     two strips down the sides of it, which on the dark page reads as a panel floating on the
-     sheet rather than as the foot of it. Both numbers are tied to .card's padding (58px left,
-     30px right); move that and these follow. */
-  /* IT IS PAINTED AS THE FOOT OF THE SHEET, NOT AS A PANEL ON IT. Flat --paper is not what
-     the paper looks like anywhere on this page: .card lays the lamp over it, which falls into
-     shade at the bottom of the sheet, exactly where this band sits. A band of raw --paper
-     down there therefore comes out LIGHTER than the paper either side of it, which is the
-     whole reason it read as a white slab pasted over the notebook. So --tbt-foot is --paper
-     with the foot of the lamp already mixed in (the light theme's 0.075 of warm brown, the
-     dark one's 0.17 of black). No era wash: .card carries none, so neither does its foot. The glow above it takes the same colour for
-     the same reason — a paper-white haze rising off the band bleached the ruled lines it was
-     only meant to fade out. */
-  :root { --tbt-foot: color-mix(in srgb, #4a351d 7.5%, var(--paper)); }
-  :root[data-theme="dark"] { --tbt-foot: color-mix(in srgb, #000000 17%, var(--paper)); }
+  /* It spans the whole sheet of paper, both edges, by cancelling .card's padding (58px left, 30px
+     right); move that and these follow. Stopping short of them left the paper's own ruling showing
+     in strips down the sides, which on the dark page reads as a panel floating on the sheet rather
+     than as the foot of it. */
+  /* IT IS PAINTED AS THE PAPER, NOT AS A PANEL ON IT: the sheet's own colour, with the red margin
+     rule carried on down through it, drawn exactly as .card draws it. Nothing shades .card, so a
+     tint of any kind here reads as a slab laid over the notebook. */
   .tbt-pen {
-    position: sticky; z-index: 3; padding: 10px 30px 4px 40px;   /* bottom is with the phone rules */
-    margin-left: -40px; margin-right: -30px;
-    background: var(--tbt-foot);
-    box-shadow: 0 -14px 18px -8px var(--tbt-foot);
+    --x: var(--rule-x, 44px);
+    position: sticky; z-index: 3; padding: 10px 30px 4px 58px;   /* bottom is with the phone rules */
+    margin-left: -58px; margin-right: -30px;
+    background: linear-gradient(to right, transparent var(--x), var(--margin-line) 0 calc(var(--x) + 2px), transparent 0) var(--paper);
+  }
+  /* The rows go under it through a little of the same paper rather than at a cut edge. The rule is
+     masked out of that, being the one line that runs the whole way down. */
+  .tbt-pen::before {
+    content: ""; position: absolute; inset: auto 0 100%; height: 18px; pointer-events: none;
+    background: linear-gradient(to top, color-mix(in srgb, var(--paper) 72%, transparent), transparent);
+    -webkit-mask: linear-gradient(to right, #000 var(--x), transparent 0 calc(var(--x) + 2px), #000 0);
+    mask: linear-gradient(to right, #000 var(--x), transparent 0 calc(var(--x) + 2px), #000 0);
+  }
+  /* What is being written is about to be the next line of the list, so it starts where the list does.
+     On a phone the line is as wide as the page and does already. */
+  @media (min-width: 561px) {
+    .tbt-pen .bg-write { margin-left: 0; }
+    .tbt-pen :is(.bg-hint, .bg-reject) { text-align: left; }
+  }
+  /* The hint while the clock at the head of the sheet is off the window: the same clock, in the same
+     hand. It takes up no height of its own, or the line being written on moved as it came and went. */
+  .tbt-pen .bg-hint.is-clock { white-space: nowrap; }
+  .tbt-pen .bg-hint.is-clock b {
+    font: 400 calc(21px + var(--text-size-adjust))/0 var(--hand); letter-spacing: 0.5px; color: var(--ink);
   }
   /* "not that one" is written where the hint is: every other writing line leaves room under itself
      for the suggestion cards, and this one has none. The hint makes way for as long as it shows. */
@@ -6565,13 +6570,17 @@
     font-family: var(--hand); font-size: calc(21px + var(--text-size-adjust));
     color: var(--ink); margin-top: 5px; letter-spacing: 0.5px;
   }
+  /* Written the way the sleeves write a time, which has no unit after it. */
+  [data-bonus-game="track-by-track"] .bg-timer-unit { display: none; }
 
-  /* ---------- The finished sheet ---------- */
-  .tbt-end {
-    border: 1px solid var(--rule); border-radius: 4px; padding: 14px 16px 12px;
-    margin: 0 0 16px; text-align: center; position: relative;
-    background: rgba(var(--line-rgb), 0.035);
-  }
+  /* ---------- The finished sheet ----------
+     Headed by the record's own sleeve, exactly as the picker will show it next (182px is a card on
+     that board), with this run's time written big beside it. Straight onto the paper, off the same
+     left edge as the list under it. */
+  .tbt-end { margin: 0 0 16px; padding: 6px 0 4px; }
+  .tbt-end-head { --hang: 0px; display: flex; align-items: center; gap: 0 26px; margin-bottom: calc(18px + var(--hang)); }
+  .tbt-end-head.is-best { --hang: 6px; }   /* room for what hangs off the sleeve's foot */
+  .tbt-end-sleeve { position: relative; flex: none; width: 182px; }
   /* 700, like every other number this notebook writes big (the personal best, the keepsake
      counter, a challenge's name). Caveat ships 400-700 in one variable file, and this was the
      only headline in the place left at 400 — which does not read as a lighter choice, it reads
@@ -6580,29 +6589,54 @@
     font-family: var(--hand); font-weight: 700; font-size: calc(52px + var(--text-size-adjust));
     line-height: 1; color: var(--ink);
   }
+  /* A run given up has a count there instead, which is a sentence and set to be read as one. */
+  .tbt-end-had {
+    font-family: var(--hand); font-weight: 700; font-size: calc(38px + var(--text-size-adjust));
+    line-height: 1.1; color: var(--ink);
+  }
   .tbt-end-remark {
     font-family: var(--hand); font-size: calc(20px + var(--text-size-adjust));
-    color: var(--ink); margin: 6px 0 4px;
+    color: var(--ink); margin: 6px 0 4px; text-wrap: balance;
   }
   .tbt-end-meta {
     font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust));
-    letter-spacing: 0.8px; color: var(--ink-soft); margin: 0 0 12px;
+    letter-spacing: 0.8px; color: var(--ink-soft); margin: 0; text-wrap: balance;
   }
-  /* The shared row, sized for the panel it sits in rather than for the back cover: no top
-     margin (the charm row above already leaves its own gap), and held in from the panel's
-     edges so the pair reads as two buttons under the time and not as the foot of the box.
+  .tbt-end-meta + .tbt-end-meta { margin-top: 5px; }
+  /* The shared row, sized for the head it closes rather than for the back cover: no top margin
+     (the head and the charm row each leave their own gap), and off the left edge with the rest.
      It also drops the stacked row's 104px of bottom padding, which exists on the back cover
-     to clear the corner links at the foot of the WINDOW — this panel is at the top of the
-     page with a whole tracklist under it. */
-  .tbt-end .bg-end-actions { max-width: 420px; margin: 0 auto; }
-  /* The rubber stamp the back cover uses, in this game's own words. Only ever printed on a run
-     that actually took the record, so it can be as loud as a stamp is. */
+     to clear the corner links at the foot of the WINDOW, where this one has a whole tracklist
+     under it. */
+  .tbt-end .bg-end-actions { max-width: 420px; margin: 0; }
+  /* The rubber stamp the back cover uses, in this game's own words, on a slip of the sleeve's label
+     stock hung off its bottom right corner, clear of the name and the time. Only ever printed on a
+     run that actually took the record, so it can be as loud as a stamp is. The paper and the ink are
+     the sleeve's, which is a thing and keeps its colours at night. */
   .tbt-stamp {
-    position: absolute; top: 8px; right: 10px; transform: rotate(-7deg);
+    position: absolute; right: -14px; bottom: -14px; transform: rotate(-7deg);
     font-family: var(--type); font-weight: 700; font-size: calc(11px + var(--text-size-adjust));
-    letter-spacing: 1.4px; text-transform: uppercase;
-    color: #b0402f; border: 2px solid #b0402f; border-radius: 3px;
-    padding: 2px 7px; opacity: 0.8;
+    letter-spacing: 1.4px; text-transform: uppercase; white-space: nowrap;
+    color: #a8322e; background: #f2ead8; border: 2px solid; border-radius: 3px; padding: 4px 6px 3px 8px;
+    box-shadow: inset 0 0 0 1px #f2ead8, inset 0 0 0 1.75px #a8322e, 1.4px 2px 0 rgba(26, 20, 14, 0.34);
+  }
+  /* On a phone the sleeve and the time share the first line and the rest runs the width of the page
+     under them. A time too long to stand beside the sleeve drops under it instead. */
+  @media (max-width: 560px) {
+    .tbt-end { padding-top: 2px; }
+    .tbt-end-head { flex-wrap: wrap; gap: 0 18px; margin-bottom: 13px; }
+    .tbt-end-head.is-best { --hang: 10px; }
+    .tbt-end-sleeve { width: 128px; }
+    .tbt-end-sleeve, .tbt-end-time { margin-bottom: calc(8px + var(--hang)); }   /* the same under both, or they part company */
+    .tbt-end-words { display: contents; }
+    .tbt-end-words > :not(.tbt-end-time) { flex: 0 0 100%; }
+    .tbt-stamp { right: -10px; bottom: -14px; font-size: calc(9.5px + var(--text-size-adjust)); letter-spacing: 1px; }
+  }
+  @media (max-width: 350px) {
+    .tbt-end-head { column-gap: 16px; }
+    .tbt-end-sleeve { width: 108px; }
+    .tbt-end-time { font-size: calc(43px + var(--text-size-adjust)); }
+    .tbt-stamp { padding: 3px 4px 2px 6px; font-size: calc(8.5px + var(--text-size-adjust)); letter-spacing: 0.6px; }
   }
 
   /* ---------- Bonus game play screen (shared chrome for every bonus game) ---------- */
@@ -7845,13 +7879,14 @@
     line-height: 1.2; color: var(--ach-theme); }
   .bg-charms .found-recap:first-child { margin: 0; padding: 0; border-top: 0; }
   .bg-charms :is(.found-recap-row, .found-recap-names) { justify-content: center; }
-  /* Track by Track's ending is a bordered panel rather than a card that gets rasterised, so the
-     row goes INSIDE it — there is no PNG here for a line to disagree with. It sits below the
-     record's own numbers and above the actions, cut off from the time by a dotted rule so
-     the panel does not read as one block of four centred lines. `--bg-card-w` is not set on
-     this screen, which is what the fallback above is for. */
-  .tbt-end .bg-charms { margin: 0 0 12px; padding-top: 11px;
+  /* Track by Track's ending is the head of its sheet rather than a card that gets rasterised, so
+     the row goes INSIDE it: there is no PNG here for a line to disagree with. It sits below the
+     record's own numbers and above the actions, off the same left edge as both, cut off from the
+     time by a dotted rule. `--bg-card-w` is not set on this screen, which is what the fallback
+     above is for. */
+  .tbt-end .bg-charms { margin: 0 0 12px; padding-top: 11px; text-align: left;
     border-top: 1px dotted color-mix(in srgb, var(--ink-soft) 32%, transparent); }
+  .tbt-end .bg-charms :is(.bg-charms-row, .found-recap-row, .found-recap-names) { justify-content: flex-start; }
 
   /* ---------- THE END ROW: every side mode's end-of-run row ----------
      One row for every ending that is not the main results page (Challenges, Album Focus,
@@ -8411,7 +8446,7 @@
     margin: -20px 0 -14px auto; padding-block: 10px;
     font-size: 1em; letter-spacing: .02em; text-transform: none; white-space: nowrap;
   }
-  .tbt-sub .sub-clause { white-space: nowrap; }
+  :is(.tbt-sub, .tbt-end-meta) .sub-clause { white-space: nowrap; }
 
   /* The document: exactly the measured height, with the six sections spread into it. */
   .rl-doc {
@@ -23008,8 +23043,10 @@ body[data-contrast="high"] .run-pause-sheet::before { outline: 2px solid var(--i
 }
 .tbt-pen { bottom: var(--keyboard-inset, 0px); }
 @media (max-width: 560px) {
-  .tbt-row { margin-left: -26px; grid-template-columns: 15px minmax(0, 1fr) auto; column-gap: 11px; }
-  .tbt-row.is-now .tbt-n::after { margin-left: 2px; border-left-width: 4px; }
+  /* The margin is 17px wide here. Two digits fit clear of the rule at every text size. */
+  .tbt-row { margin-left: -29px; grid-template-columns: 14px minmax(0, 1fr) auto; column-gap: 15px; }
+  .tbt-n { font-size: min(11px, calc(10.5px + var(--text-size-adjust))); }
+  .tbt-row.is-now .tbt-n::after { margin-left: 6px; border-left-width: 4px; }
   .tbt-pen { margin-left: -30px; margin-right: -14px; padding: 10px 14px max(4px, env(safe-area-inset-bottom, 0px)) 30px; }
   .play-row .btn-primary.play-cta { padding-inline: 8px; letter-spacing: 0.4px; }
 }

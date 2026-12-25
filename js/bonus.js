@@ -7,7 +7,8 @@
    All three games work off REAL lyric lines, so all three need the same guarantee: the
    puzzle handed to the player must have exactly one defensible answer. Enforcing that is
    most of what this file does. */
-import { normalizeLyric, normalizeTitle, stripLyricBrackets, levenshtein, swappedNeighbours } from "./util.js";
+import { normalizeLyric, normalizeTitle, titleNumberKeys, stripLyricBrackets, levenshtein, swappedNeighbours } from "./util.js";
+import { numberInWords } from "./match.js";
 import { STUDIO_ALBUMS, ALBUM_TRACKS, TRACK_ALT_TAKES, PRODUCER_ALBUMS,
          PEN_ALBUMS, PEN_GUESTS } from "./config.js";
 
@@ -1959,10 +1960,18 @@ export function buildAlbumSheet(album, index) {
   return { album, total: slots.length, slots, asked: slots.filter((s) => !s.alt).length };
 }
 
+// The one title written as a single word, with its words apart, so a piece of it counts like a piece of any other.
+const TRACK_SPELLINGS = { imgonnagetyouback: ["im gonna get you back"] };
+
 // The candidate set a guess resolves against, normalized once per run rather than per keystroke.
 export function trackCandidates(sheet) {
   return sheet.slots.filter((s) => !s.alt).map((s) => {
-    return { title: s.title, key: trackKey(s.title), tokens: trackWords(s.title) };
+    const key = trackKey(s.title);
+    // The other ways it gets written, by the main game's own list: "15" for Fifteen, "death by 1000 cuts".
+    const also = [...titleNumberKeys(key, numberInWords), ...(TRACK_SPELLINGS[key] || [])];
+    return { title: s.title, key, tokens: trackWords(s.title), also,
+             // A title that is all number is never taken in part, or "twenty" would open "22".
+             alsoTokens: /^\d+$/.test(key) ? [] : also.map((k) => k.split(" ")) };
   });
 }
 
@@ -1986,14 +1995,19 @@ function tokenRun(tokens, want) {
 
 /* One slipped key, forgiven. The clock is the score here, so a run should never be decided by a
    transposed letter — but the forgiveness is deliberately narrower than judgeBlank's, because a
-   near-miss that lands on a DIFFERENT track is a free slot rather than a kindness. Five
-   characters minimum and one edit, against the whole title or against a single word of it. */
+   near-miss that lands on a DIFFERENT track is a free slot rather than a kindness. One edit,
+   against the whole title or a piece of it: five characters minimum for a title or a single
+   word, and eight for a piece of two words or more, which is when it is about one title. */
+const oneSlip = (a, b) => Math.abs(a.length - b.length) <= 1 && (levenshtein(a, b) <= 1 || swappedNeighbours(a, b));
 function nearTitle(cand, got, typed) {
-  if (got.length >= 5 && Math.abs(got.length - cand.key.length) <= 1 &&
-      (levenshtein(got, cand.key) <= 1 || swappedNeighbours(got, cand.key))) return true;
-  if (typed.length !== 1 || got.length < 5) return false;
-  return cand.tokens.some((t) => t.length >= 5 && Math.abs(t.length - got.length) <= 1 &&
-    (levenshtein(t, got) <= 1 || swappedNeighbours(t, got)));
+  if (got.length < 5) return false;
+  if (oneSlip(got, cand.key)) return true;
+  const run = typed.join(" "), n = typed.length, least = n > 1 ? 8 : 5;
+  for (let i = 0; i + n <= cand.tokens.length; i++) {
+    const piece = cand.tokens.slice(i, i + n).join(" ");
+    if (piece.length >= least && oneSlip(run, piece)) return true;
+  }
+  return false;
 }
 
 /* What a typed string resolves to, on this album and nothing else.
@@ -2013,6 +2027,8 @@ export function resolveTrackGuess(typed, cands) {
   // was typed out in full and meant exactly.
   const exact = cands.filter((c) => c.key === got);
   if (exact.length) return { hit: exact[0].title, why: "exact" };
+  const spelt = cands.filter((c) => c.also.includes(got));
+  if (spelt.length === 1) return { hit: spelt[0].title, why: "exact" };
 
   // The same title with its spaces in other places: "im gonna get you back" is imgonnagetyouback
   // written out, not a near miss on some other track, so it is the title as written. Only when
@@ -2025,7 +2041,8 @@ export function resolveTrackGuess(typed, cands) {
   if (spaced.length === 1) return { hit: spaced[0].title, why: "spaces" };
 
   if (Math.max(got.length, keysTyped(typed)) >= TRACK_FRAGMENT_MIN) {
-    const frag = cands.filter((c) => tokenRun(c.tokens, words));
+    let frag = cands.filter((c) => tokenRun(c.tokens, words));
+    if (!frag.length) frag = cands.filter((c) => c.alsoTokens.some((k) => tokenRun(k, words)));
     if (frag.length === 1) return { hit: frag[0].title, why: "fragment" };
     if (frag.length > 1) return { hit: null, why: "several" };
   }

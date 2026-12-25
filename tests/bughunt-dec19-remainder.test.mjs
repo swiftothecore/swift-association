@@ -93,8 +93,8 @@ test("a Ruthless run's last verdict turns to the results, a shelf game's to the 
 });
 
 test("one wrong guess in Track by Track is one false start", () => {
-  const src = cut("  const remark = trackWrong === 0", '  const body = $("bonusPlayBody");');
-  const say = (trackWrong) => run({ trackWrong }, src + "\nreturn remark;");
+  const src = cut("  const remark = best ?", "  const chase = best");
+  const say = (trackWrong) => run({ trackWrong, best: false }, src + "\nreturn remark;");
   assert.match(say(1), /^One false start,/);
   assert.match(say(2), /^A couple of false starts,/);
 });
