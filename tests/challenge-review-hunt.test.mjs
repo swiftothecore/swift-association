@@ -222,14 +222,17 @@ test('a page with no suggestions asks for what it takes: a title, its initials, 
 /* ---------- The picture of a run ---------- */
 
 test("a card judged on something other than pages says so on its bracelet's picture", () => {
-  const card = (rule, figures, won = false) => {
+  const picture = (rule, figures, won = false) => {
     const c = Object.values(CHALLENGE_BY_ID).find((x) => x.rule === rule);
     const env = { window: {}, todayKey: () => '2026-12-25', fmtClock: () => '', tallyTime: () => null, roundResults: [], settings: {}, dailyResultIsSealed: () => false,
       gameType: 'challenge', deepCutLeader: () => ({ album: 'Red', count: figures.album }), gameVersePerfect: figures.lines, score: 13, impostorFlagged: 9, newSongFoundPage: figures.page };
     const f = lift(APP, ['challengeJudgedFigure', 'judgedBestUnit', 'judgedForCard', 'buildCardMeta'], env);
     env.challengeCard = { name: c.name, dark: false, bead: false, ink: null, secs: null, survived: null, total: 13, score: 13, won, judged: f.judgedForCard(c, won) };
-    return f.buildCardMeta().headline.map((h) => `${h.v} ${h.l}`);
+    return f.buildCardMeta();
   };
+  const card = (...run) => picture(...run).headline.map((h) => `${h.v} ${h.l}`);
+  assert.equal(picture('impostor', {}, true).perfect, true, 'a flawless win is foiled here as it is on the results');
+  assert.equal(picture('impostor', {}).perfect, false);
   assert.deepEqual(card('verse', { lines: 3 }), ['3 whole lines', '6 needed'], 'thirteen pages cleared and a lost run');
   assert.deepEqual(card('album5', { album: 1 }), ['1 answer from one album', '5 needed']);
   assert.deepEqual(card('impostor', {}), ['4 real words', '6 needed']);
