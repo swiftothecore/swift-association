@@ -222,6 +222,18 @@ test('Insurance is won and headed on pages survived, and its best is named for w
   assert.match(app, /: c\.rule === "insurance" \? ` · best \$\{plural\(metaBest, "right answer"\)\}`/);
 });
 
+test("Insurance's keepsake counts the pages survived, and is foiled only for a run answered right all through", () => {
+  const card = (run) => {
+    const { headline, perfect } = lift(APP, 'buildCardMeta', { window: {}, todayKey: () => '2026-12-25', fmtClock: () => '', tallyTime: () => null, roundResults: [],
+      gameType: 'challenge', challengeCard: { name: 'Insurance', dark: false, bead: false, ink: null, secs: null, total: 13, ...run }, settings: {}, dailyResultIsSealed: () => false }).buildCardMeta();
+    return [`${headline[0].v} ${headline[0].l}`, perfect];
+  };
+  assert.deepEqual(card({ won: true, score: 11, survived: 13 }), ['13/13 defeated', false]);
+  assert.deepEqual(card({ won: true, score: 13, survived: 13 }), ['13/13 defeated', true]);
+  assert.deepEqual(card({ won: false, score: 3, survived: 5 }), ['5/13 survived', false]);
+  assert.deepEqual(card({ won: false, score: 7, survived: null }), ['7/13 strung', false]);   // every other card counts its right answers
+});
+
 test("the Wager's one rare word a run comes on pages 4 to 12, and never on the dark side", () => {
   const roll = app.match(/wagerRarePage = (c\.rule === "wager"[^;]*);/)[1];
   const page = (c, r) => vm.runInNewContext(roll, { c, Math: { floor: Math.floor, random: () => r } });
@@ -265,4 +277,5 @@ test('the slips answer to the keyboard, and not in their first moment', () => {
   assert.deepEqual(press('ArrowRight', stakes), ['on,0', true]);
   assert.deepEqual(press('Enter', stakes), ['', false]);                    // the stub it is on takes it by itself
   assert.deepEqual(press('Enter', { stubs: [{ stake: '0' }] }), ['take,0', true]);
+  assert.deepEqual(press('Enter', { stubs: [{ stake: '0' }], target: { closest: (s) => /button/.test(s) } }), ['', false]);   // the quit button's own
 });

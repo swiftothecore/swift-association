@@ -30922,16 +30922,16 @@ function renderRiskBanner() {
     aside = potAside();
   } else if (wagerRuleActive()) {
     left = !stakeChosen ? (score > 0 ? "set your stake" : "nothing to lose")
-      : roundStake > 0 ? `${roundStake} staked` : "no stake this page";
+      : roundStake > 0 ? `${roundStake} staked` : NO_STAKE;
   } else {
     // Say what this page is worth AND what clearing it makes the chain worth, because that
     // pair is the whole decision the player is about to be offered.
     left = beadPot > 0 ? `${beadPot} riding · ${beadPot * 2} if it lands` : "nothing riding";
   }
-  const said = beadSwing ? beadSwingHTML(beadSwing) : "";
-  const name = `<span class="chall-prog-name">${said || escapeHtml(left)}</span>`;
-  el.innerHTML =
-    (aside ? `<span class="chall-pair">${said || `${name}<span class="chall-prog-note">, ${escapeHtml(aside)}</span>`}</span>` : name) +
+  // The pair stays a pair with a swing written in it, or a phone's row would lose its second line.
+  const name = `<span class="chall-prog-name">${beadSwing ? beadSwingHTML(beadSwing) : escapeHtml(left)}</span>`;
+  const note = beadSwing ? "" : `<span class="chall-prog-note">, ${escapeHtml(aside)}</span>`;
+  el.innerHTML = (aside ? `<span class="chall-pair">${name}${note}</span>` : name) +
     `<span class="chall-prog-count${riskTargetMet() ? " is-met" : ""}">${riskCountHTML()}</span>`;
   knockTargetMet(el);
 }
@@ -31316,7 +31316,8 @@ document.addEventListener("keydown", (e) => {
   if (!slip || settingsPauseActive || e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.("dialog, .modal")) return;
   const stubs = [...slip.querySelectorAll("button")], on = stubs.indexOf(document.activeElement);
   const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-  const stub = step ? null : stubs.length === 1 && e.key === "Enter" ? stubs[0]
+  // Enter turns over a slip with one stub, unless the focus is on something of its own to press.
+  const stub = step ? null : stubs.length === 1 && e.key === "Enter" && !e.target.closest?.("button, a") ? stubs[0]
     : stubs.find((b) => (b.dataset.key ?? b.dataset.stake) === e.key.toLowerCase());
   if (!step && !stub) return;
   e.preventDefault();

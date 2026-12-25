@@ -10783,8 +10783,13 @@
     .rss-shields { gap: 3px; }
     .rss-shield { width: 18px; height: 18px; }
   }
+  /* The narrowest phones: a two-figure count still fits beside "set your stake", and the longest
+     clause inside the ruled line, or the row would take a second line on some pages and not others. */
   @media (max-width: 380px) {
-    .chall-banner.is-risk .chall-prog-note { font-size: calc(10.5px + var(--text-size-adjust)); }   /* the longest clause, inside the ruled line */
+    .chall-banner.is-risk { column-gap: 10px; }
+    .chall-banner.is-risk .chall-prog-name { font-size: calc(12px + var(--text-size-adjust)); }
+    .chall-banner.is-risk .chall-pair .chall-prog-name { font-size: calc(13px + var(--text-size-adjust)); }
+    .chall-banner.is-risk .chall-prog-note { font-size: calc(10.5px + var(--text-size-adjust)); }
     .chall-banner.is-risk:has(> .rss-shields) { column-gap: 11px; padding-inline: 2px; }
     .risk-shield-stamp { padding-inline: 9px; letter-spacing: 0.4px; }
     .rss-none { font-size: calc(19px + var(--text-size-adjust)); white-space: nowrap; }
