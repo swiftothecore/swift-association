@@ -36778,7 +36778,7 @@ function runCountdown() {
   if (countdownId) clearInterval(countdownId);
   countdownId = setInterval(() => {
     if (settingsPauseActive) return;   // Settings and hidden-page interruptions share this pause
-    if ($("tapGrid").querySelector(".tap-slip")) return;   // a Sea of Songs line is being read
+    if ($("tapGrid").querySelector(".tap-slip")) return;   // a line on the grid is being read
     n--;
     if (n <= 0) {
       clearInterval(countdownId);
