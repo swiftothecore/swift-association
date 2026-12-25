@@ -445,6 +445,7 @@ let perkHints = false;          // Choose Your Path: Pocket Hints → the hint l
 let perkAlbum = null;           // Choose Your Path: Home Turf → the album the rest of the words come from
 let roundLyricOnly = false;     // Switch-Up: this page demands a lyric line (true) or a title (false)
 let roundNamed = [];            // Double Trouble / Name Three: distinct valid titles named this page so far
+let slotNamedAt = -Infinity;    // ...and when the last of them went onto its blank
 let bothWords = [];             // Both Of Us: every prompt word on this page (bothWords[0] === currentWord)
 // Devil's Path: curses taken at forks, each a permanent handicap for the rest of the run.
 let devilCursesTaken = [];      // curse ids already taken (never re-offered)
@@ -967,7 +968,7 @@ function focusRoundInput(input, preventScroll = false) {
    `ask` is Enter's tie hold (enterTieOf): the header asks which one instead, on the card itself
    because the card is where the eye already is, and the answer is the list under it.
    `offLimits` says why a song can't be handed in, in the words its struck row is tagged with. */
-function fillSuggestionCard(dd, songs, { total, active, idPrefix, late = false, ask = false, offLimits = () => "", who = null, choose }) {
+function fillSuggestionCard(dd, songs, { total, active, idPrefix, late = false, ask = false, offLimits = () => "", named = () => false, who = null, choose }) {
   dd.innerHTML = "";
   const head = document.createElement("div");
   head.className = "dd-head" + (ask ? " dd-ask" : "");
@@ -981,7 +982,8 @@ function fillSuggestionCard(dd, songs, { total, active, idPrefix, late = false, 
   songs.forEach((song, i) => {
     const div = document.createElement("div");
     const off = offLimits(song);
-    div.className = "item" + (i === active ? " active" : "") + (off ? " off-limits" : "");
+    div.className = "item" + (i === active ? " active" : "") + (off ? " off-limits" : "")
+      + (off && named(song) ? " is-named" : "");   // struck because it was right, so not in red pen
     // Combobox/listbox semantics so a screen reader can follow arrow-key selection.
     div.id = idPrefix + i;
     div.setAttribute("role", "option");
@@ -19023,13 +19025,14 @@ function renderBraceletDetails(results, albums, opts) {
       const prompt = shown === "" ? "" : shown ? [].concat(shown).map((w) => `“${w}”`).join(" + ") : "prompt not kept";
       // A Double Trouble or Name Three page took several songs and its bead is strung in all of
       // them, so the note names them all rather than only the one that closed the page.
-      // A lost page keeps the songs it had: they were right, whatever ended it.
+      // A lost page keeps the ones it had: they were right, whatever ended it.
       const also = !Array.isArray(opts.songs) ? roundMultiNamed[i] || [] : [];
       const title = commonRuleActive() ? commonSpeedWord(ok, times[i]) : ok && songs[i] ? [...also.map((a) => a.title), songs[i]].map((t) => censor(String(t))).join(" + ")
         : ok ? "correct answer"
         : also.length ? `${countWord(also.length)} of ${countWord((currentChallenge && currentChallenge.need) || 2)}: ${also.map((a) => censor(String(a.title))).join(" + ")}`
         : "no song strung";
-      // A lost page's own album is the wrong song's, and with no title beside it that reads as the answer's.
+      // The page's own album only beside its own song. A lost page's is the wrong song's, and printed
+      // under "no song strung" it named a record that had nothing to do with the page.
       const album = [...new Set([...also.map((a) => a.album), ok && albums[i]].filter(Boolean))].join(" + ");
       const elapsed = typeof times[i] === "number" && isFinite(times[i])
         ? `${times[i].toFixed(times[i] < 10 ? 1 : 0).replace(/\.0$/, "")}s` : "";
@@ -24918,7 +24921,7 @@ function startChallenge(id, opts) {
     insuranceTokens = c.rule === "insurance" ? riskStartTokens() : 0;
   }
   // Home Invasion: run-scoped clock, starts at c.seconds and only shrinks on wrong answers.
-  if (c.rule === "spite") spiteSeconds = c.seconds || 10;
+  if (c.rule === "spite") spiteSeconds = c.seconds || 12;
   // Thirty-One: Normal's rules on a single life, while staying a sandboxed challenge.
   if (c.rule === "survive") lives = 1;
   if (!devNoLog) recordChallengeAttempt(id, dark);
@@ -25965,7 +25968,8 @@ function bothWordsClash(a, b) {
   if (a === b) return true;
   return wordRegex(a, false).test(b) || wordRegex(b, false).test(a);
 }
-// The dark side's words have to point somewhere: one sung in a hundred songs rules nothing out.
+// The dark side's words have to point somewhere: one sung in a hundred songs rules nothing out, and
+// the page is then a two-word page with extra reading. The cap is `bothMaxSongs` on its entry.
 function bothWordTooCommon(w) {
   const cap = currentChallenge && Number(currentChallenge.bothMaxSongs);
   return cap > 0 && songCount(validSongs(w, effectiveStrict(), effectiveNoTitle())) > cap;
@@ -26455,8 +26459,9 @@ function renderChallengeProgress() {
 }
 // Fixed max-warp tier for Ready For It (the round-4-equivalent scramble+drop+reverse).
 const FLASHWARP_LEVEL = 4;
+// Home Invasion: the pen through the seconds a miss has just taken.
 const SPITE_STRIKE = `<svg viewBox="0 0 40 20" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M1 12.9 C9 11.9 19 10.6 27 9.3 C32 8.5 35.8 7.9 39 7.2"/></svg>`;
-// The line under the verdict that says what the miss cost. In the margin's red pen, once a miss.
+// And the line under the verdict that says what the miss cost, in the margin's red pen.
 function breakInNote() {
   if (!spiteRuleActive()) return "";
   const cut = currentChallenge.penalty || 3;
@@ -26473,7 +26478,7 @@ function renderSpiteBanner() {
   // A break-in shows on the page it happened on: the seconds it took are struck out in red pen
   // beside what is left, and both stay until the page turns.
   const broken = roundLocked && roundResults.length === round && !roundResults[round - 1];
-  const before = Math.max(0, (currentChallenge.seconds || 10) - (currentChallenge.penalty || 3) * (roundResults.filter((ok) => !ok).length - 1));
+  const before = Math.max(0, (currentChallenge.seconds || 12) - (currentChallenge.penalty || 3) * (roundResults.filter((ok) => !ok).length - 1));
   const figure = (broken ? `<s class="spite-gone">${before}s${SPITE_STRIKE}</s> ` : "") + `${spiteSeconds}s`;
   el.innerHTML =
     `<span class="chall-pair"><span class="chall-prog-name">every page</span>` +
@@ -26498,14 +26503,14 @@ function closestMark() {
     (past ? `<s class="best-old">${runBestPage}</s>` : runBestPage) + `</span>`;
 }
 // Thirty-One: how far the unbroken run has climbed, in pages cleared, like every other card's count.
-// It counted the page the player was standing on, so it ran one ahead of the run and never moved on
-// a right answer.
+// Never the page the player is standing on: that ran one ahead of the run, sat still through a right
+// answer, and read 31/31 with the last page still to play.
 function renderSurviveBanner() {
   if (!surviveRuleActive()) return;
-  const el = ensureChallBanner();
-  el.innerHTML =
-    `<span class="chall-pair"><span class="chall-prog-name${round >= surviveTarget() ? " is-last" : ""}">${round >= surviveTarget() ? "last page" : "sudden death"}</span>` +
-    `<span class="chall-prog-count">${roundResults.filter(Boolean).length}/${currentChallenge.target || 31}</span></span>` + closestMark();
+  const last = round >= surviveTarget();
+  ensureChallBanner().innerHTML =
+    `<span class="chall-pair"><span class="chall-prog-name${last ? " is-last" : ""}">${last ? "last page" : "sudden death"}</span>` +
+    `<span class="chall-prog-count">${roundResults.filter(Boolean).length}/${surviveTarget()}</span></span>` + closestMark();
 }
 // Impostor: run progress. Deliberately says nothing about THIS page — only the tally of real
 // words named (toward target) and impostors caught so far, so it never gives the round away.
@@ -26686,14 +26691,17 @@ function retintMultiBeads() {
 // as it is named and underlined in its record's colour (the colour the page's bead will be
 // strung in). The blanks ARE the count: an empty one says how many are left, so the banner
 // carries no "2 / 3" beside them, and a sung line shows which song it was credited to.
+// The title just named is written on. By the time it was named rather than by a class, because the
+// every-rule banner refresh straight after a page's last answer draws this row again.
 function multiSlots(need) {
+  const fresh = performance.now() - slotNamedAt < 300 ? roundNamed.length - 1 : -1;
   const cells = [];
   for (let i = 0; i < need; i++) {
     const t = roundNamed[i];
     if (!t) { cells.push(`<span class="multi-slot" aria-hidden="true"></span>`); continue; }
     const s = currentSongs.find((x) => x.title === t);
     const col = (s && albumColor(s.album)) || "var(--ink-soft)";
-    cells.push(`<span class="multi-slot is-named" style="--album-color:${col}">${escapeHtml(censor(t))}</span>`);
+    cells.push(`<span class="multi-slot is-named${i === fresh ? " is-fresh" : ""}" style="--album-color:${col}">${escapeHtml(censor(t))}</span>`);
   }
   return `<span class="chall-prog-slots" data-need="${need}"><span class="sr-only">${roundNamed.length} of ${need} named: </span>` +
     cells.join("") + `</span>`;
@@ -26749,26 +26757,24 @@ function devilHeldHTML() {
 }
 
 // Shrinking Timer: this round's clock, shrinking linearly from accelFrom (round 1)
-// down to accelTo (the final round). Per-round, applied via roundSecondsOverride and
-// read by baseSeconds(); the shared MODES object is never touched.
+// down to accelTo (round ACCEL_PAGES) and held there to the end. Per-round, applied via
+// roundSecondsOverride and read by baseSeconds(); the shared MODES object is never touched.
+// Nine pages, because nine is what wins the card. Spread over all thirteen, the short pages were
+// the four a player could afford to miss, so a won run never had to play one.
 // The endpoints live on the challenge entry so the dark side can steepen the curve; the
 // original constants remain the fallback.
 const ACCEL_FROM = 16, ACCEL_TO = 5, ACCEL_PAGES = 9;
 function accelSeconds(r) {
   const from = (currentChallenge && currentChallenge.accelFrom) || ACCEL_FROM;
   const to   = (currentChallenge && currentChallenge.accelTo)   || ACCEL_TO;
-  // Down by the page a clean run can win on, then held. Spread over all thirteen, the short pages
-  // were the four a player could afford to miss, so a won run never had to play one.
-  const span = ACCEL_PAGES - 1;
-  const t = span > 0 ? Math.min(1, Math.max(0, (r - 1) / span)) : 1;
+  const t = Math.min(1, Math.max(0, (r - 1) / (ACCEL_PAGES - 1)));
   return Math.max(to, Math.round(from - t * (from - to)));
 }
-/* Shrinking Timer and Home Invasion: one scale for the whole run. The bar refilled to full width on
-   every page, so a three second page opened looking exactly like a sixteen second one. Now page
-   one's bar is the full width, and a page with half the seconds gets half of it from the same left
-   end. What has gone is a dashed pencil line, and on Home Invasion each stolen piece is its own
-   length of it, with a red stroke where it was cut. Every page calls this, and any other rule gets
-   its whole bar back. */
+/* Shrinking Timer and Home Invasion: one scale for the whole run. Page one's bar is the full width,
+   and a page with half the seconds gets half of it from the same left end; refilled to the full
+   width each time, a five second page opened looking exactly like a sixteen second one. What has
+   gone is a dashed pencil line, and on Home Invasion each stolen piece is its own length of it, with
+   a red stroke where it was cut. Every page calls this, and any other rule gets its whole bar back. */
 const TIMER_CUT_TILT = [16, 25, 10];
 function renderTimerScale() {
   const wrap = document.querySelector("#screen-game .timer-wrap");
@@ -26777,7 +26783,7 @@ function renderTimerScale() {
   wrap.style.removeProperty("--bar");
   const rule = gameType === "challenge" && currentChallenge ? currentChallenge.rule : "";
   if (rule !== "accelerate" && rule !== "spite") return;
-  const full = rule === "spite" ? currentChallenge.seconds || 10 : accelSeconds(1);
+  const full = rule === "spite" ? currentChallenge.seconds || 12 : accelSeconds(1);
   const now = rule === "spite" ? spiteSeconds : accelSeconds(round);
   if (!(full > 0) || !(now > 0) || now >= full) return;
   const cut = rule === "spite" ? currentChallenge.penalty || 3 : full - now;
@@ -27601,8 +27607,8 @@ function challengeLedger(c, total) {
   // Home Invasion: every wrong answer was a break-in that cut the page clock for good, and the
   // fourth ends the run. My Walls Stood Tall is won on none.
   if (c.rule === "spite") {
-    // Ceil, because the fourth cut is clamped at zero rather than taken below it.
-    const breakIns = Math.ceil(((c.seconds || 10) - spiteSeconds) / (c.penalty || 3));
+    // Ceil, because a clock that doesn't divide evenly has its last cut clamped at zero.
+    const breakIns = Math.ceil(((c.seconds || 12) - spiteSeconds) / (c.penalty || 3));
     cells.push({ v: String(breakIns), l: breakIns === 1 ? "break-in" : "break-ins" });
   }
   return cells;
@@ -27719,7 +27725,7 @@ function challengeSlips(c = currentChallenge) {
   // it can afford are also capped by the break-ins the clock has left to take, minus that one.
   if (c.rule === "spite") {
     const cut = c.penalty || 3;
-    out.of = Math.min(out.of, Math.ceil((c.seconds || 10) / cut) - 1);
+    out.of = Math.min(out.of, Math.ceil((c.seconds || 12) / cut) - 1);
     if (score < need) out.left = Math.min(out.left, Math.ceil(spiteSeconds / cut) - 1);
   }
   return out;
@@ -27928,10 +27934,9 @@ function endChallenge() {
   // Two Steps Ahead — every correct Revolving Door answer landed before the word swapped.
   if (rewardRun && c.rule === "revolving" && won && revolveBeatEverySwap) unlock("beat-revolving-door-before-swap");
   // My Walls Stood Tall — a flawless Home Invasion: no miss ever cut the per-page clock.
-  if (rewardRun && c.rule === "spite" && won && spiteSeconds === (c.seconds || 10)) unlock("win-home-invasion-clock-untouched");
+  if (rewardRun && c.rule === "spite" && won && spiteSeconds === (c.seconds || 12)) unlock("win-home-invasion-clock-untouched");
   // Tick-Tock: cleared every single-digit-clock page of Shrinking Timer. Which pages those are
-  // comes off the run's own curve: pages 9-13 on the base side, but the dark side's faster curve
-  // is under ten seconds from page 5.
+  // comes off the run's own curve: page 6 on for the base side, page 4 on for the dark side.
   if (rewardRun && c.rule === "accelerate" && won && roundResults.length === TOTAL_ROUNDS
       && roundResults.every((ok, i) => ok || accelSeconds(i + 1) >= 10)) unlock("win-shrinking-timer-all-pages-under-10s");
   // Part The Sea — won Sea of Songs without ever tapping a decoy tile.
@@ -28073,7 +28078,7 @@ function endChallenge() {
     ? `<div class="chall-result-meta is-reason">${escapeHtml(impostorReason() || `all ${impostorFlagged} impostors caught`)}</div>`
     : "";
 
-  // It's A Clock!: which page the clock died on, or the results never say why the run stopped.
+  // It's A Clock!: which page the clock ran out on, or the results never say why the run stopped.
   const clockLine = c.rule === "combo" && comboClock <= 0
     ? `<div class="chall-result-meta">the clock ran out on page ${roundResults.length}</div>` : "";
   // The dark side keeps its own attempt count and best (darkAttempts/darkBest), so a dark
@@ -29459,8 +29464,9 @@ function pickWord() {
     const enough = fair.length ? fair : choices.filter((w) => multiWordRoom(w) >= need);
     if (enough.length) choices = enough;
   }
-  // Both Of Us, dark side: the first word is held to the same limit as the ones drawn against it.
-  if (bothRuleActive()) {
+  // Both Of Us, dark side: the first word is held to the same cap as the ones drawn against it
+  // (bothWordTooCommon). The base side has no cap, so nothing is counted for it.
+  if (bothRuleActive() && currentChallenge.bothMaxSongs) {
     const telling = choices.filter((w) => !bothWordTooCommon(w));
     if (telling.length) choices = telling;
   }
@@ -29580,12 +29586,13 @@ function normalTailOpen(pool, kind, used) {
 // either, so callers skip that roll whenever this returns a set.
 const OPENER_MODES = new Set(["relaxed", "easy", "medium"]);
 const OPENER_KINDS = new Set(["classic", "infinite", "daily", "guest"]);
-// Thirty-One opens on three of them. It is Normal's rules on one life, and a rare word on page one
-// ended a third of a climb before it had begun.
+// Thirty-One, alone of the challenges, opens this way too, and on three of them: it is Normal's rules
+// on one life, and a rare word on page one ended more than a quarter of climbs before they had begun.
 const SURVIVE_OPENERS = 3;
 function openerWords(modeId, kind, used) {
-  const climb = surviveRuleActive();
-  if (used.length >= (climb ? SURVIVE_OPENERS : 1) || !OPENER_MODES.has(modeId) || !(climb || OPENER_KINDS.has(kind))) return null;
+  const climb = kind === "challenge" && surviveRuleActive();
+  if (!OPENER_MODES.has(modeId) || !(climb || OPENER_KINDS.has(kind))) return null;
+  if (used.length >= (climb ? SURVIVE_OPENERS : 1)) return null;
   const opener = wordBuckets.opener || [];
   return opener.length ? new Set(opener) : null;
 }
@@ -31848,12 +31855,13 @@ function drainTimerFill(fill, frac, seconds) {
 
 /* It's A Clock!: a right answer winds the bar back up in front of the player, from where it stopped
    to its new length, with the seconds counting up under it and what it added written beside them.
-   The banner took the bonus on its own before, so for as long as the verdict stood the page showed
+   Without it the banner alone took the bonus, and for as long as the verdict stood the page showed
    two readings of one clock. What it writes is what was really added: near the top of the clock
    that is less than the full bonus. */
-let timerWindId = 0;
+let timerWindId = 0, timerWindAnim = null;
 function clearTimerWind() {
   clearInterval(timerWindId); timerWindId = 0;
+  if (timerWindAnim) { timerWindAnim.cancel(); timerWindAnim = null; }   // a page turned mid-rise would open on it
   document.querySelectorAll("#screen-game .timer-gain").forEach((n) => n.remove());
 }
 function windTimerBar(from, to) {
@@ -31869,7 +31877,7 @@ function windTimerBar(from, to) {
   fill.classList.toggle("low", to <= 3);
   if (motionReduced() || animInstant() || typeof fill.animate !== "function") { land(); return; }
   const ms = 520, start = performance.now();
-  fill.animate([{ transform: timerFillShift(from / cap) }, { transform: timerFillShift(to / cap) }],
+  timerWindAnim = fill.animate([{ transform: timerFillShift(from / cap) }, { transform: timerFillShift(to / cap) }],
     { duration: ms, easing: "cubic-bezier(0.3, 0.7, 0.3, 1)" });
   timerWindId = setInterval(() => {
     const t = (performance.now() - start) / ms;
@@ -32056,13 +32064,12 @@ const timerSpark = (() => {
 function expireComboRun() {
   if (!comboRuleActive() || roundLocked) return;
   comboClock = 0;
-  // Settle the page through the ordinary timeout funnel before ending the run. This banks the
-  // terminal word, miss and page stopwatch, so a clock that expires on page one still records
-  // the twenty seconds the player actually spent there.
-  // It stops there, on its own verdict, as every other way of losing a run does: the last page shows
-  // what would have answered it, and its button says "the results" because isGameOver reads the
-  // empty clock. A held last-second Enter can still settle the page as a real answer, and a right
-  // one winds the clock back up, so the run goes on.
+  // Settle the page through the ordinary timeout funnel. This banks the terminal word, miss and
+  // page stopwatch, so a clock that expires on page one still records the twenty seconds the
+  // player actually spent there, and it stops on the page's own verdict, as every other way of
+  // losing a run does: what would have answered it, over a button that says "the results", because
+  // isGameOver reads the empty clock. A held last-second Enter can still settle the page as a real
+  // answer, and a right one winds the clock back up, so the run goes on.
   submitAnswer(null, true);
 }
 // The seconds the path forks add to (or, on Devil's Path, take from) a page's clock: the flat
@@ -32208,6 +32215,7 @@ function scheduleVanish(wrap, delay) {
 function returnPromptWord() {
   const el = $("wordDisplay"), wrap = el.parentNode;
   clearVanish();
+  wrap.removeAttribute("data-leaving");   // Revolving Door: nothing turns it now, so its swipe comes back
   const gone = wrap.classList.contains("vanished"), warped = !!wrap.dataset.fx;
   const tiny = !!wrap.dataset.tiny, small = tiny || !!wrap.dataset.small;
   if (!gone && !warped && !small) return;
@@ -32286,7 +32294,7 @@ function startRevolve(firstDelay) {
       revolveDeadline = 0;
       if (roundLocked || !timerId || settingsPauseActive) return;
       revolveWord();
-      schedule(ms);
+      if (!roundLocked) schedule(ms);   // an Enter held on a tie can settle the page as the word turns
     }, delay);
   };
   schedule(Number.isFinite(firstDelay) ? Math.max(0, firstDelay) : ms);
@@ -32676,25 +32684,20 @@ function enterTieText(tie) {
   return `${censor(tie[0].title)} or ${censor(tie[1].title)}? Keep typing, or press Enter again for the first.`;
 }
 
+// On one of a Double Trouble or Name Three page's blanks already, in this pressing or another.
+function alreadyNamed(song) {
+  return multiRuleActive() && currentSongs.some((s) => s._family === song._family && roundNamed.includes(s.title));
+}
 /* A page that takes several goes (Both Of Us, Double Trouble, Name Three) remembers them: a song
    already sent on it is struck in the list, and its tag says why it is spent. It only ever speaks
    of a song the player has handed in, so it tells them nothing the page has not. */
 function triedTag(song) {
   if (!bothRuleActive() && !multiRuleActive()) return "";
-  if (multiRuleActive() && currentSongs.some((s) => s._family === song._family && roundNamed.includes(s.title))) return "already named";
+  if (alreadyNamed(song)) return "already named";
   if (!(roundRejects[round - 1] || []).some((r) => r.title === song.title)) return "";
   const missing = (bothRuleActive() ? bothWords : [currentWord]).filter((w) => !wordRegex(w, effectiveStrict()).test(song.lyrics));
   if (!missing.length) return "";
   return bothRuleActive() ? `no ${missing.map((w) => `“${w}”`).join(" or ")}` : "never sings it";
-}
-function strikeTried(dd) {
-  dd.querySelectorAll(".item").forEach((row, i) => {
-    const tag = !row.classList.contains("off-limits") && triedTag(dropdownItems[i]);
-    if (!tag) return;
-    row.classList.add("off-limits");
-    row.classList.toggle("is-named", tag === "already named");   // it was right, so no red pen
-    row.insertAdjacentHTML("beforeend", `<span class="dd-tag">${escapeHtml(tag)}</span>`);
-  });
 }
 // Where the highlight starts, which is what Enter hands in: the top card, unless that song is spent
 // and another title fits what was typed just as well.
@@ -32734,7 +32737,8 @@ function renderDropdown(ask = false) {
     total: dropdownTotal, active: activeIndex, idPrefix: "dd-opt-", late: dropdownLate(), ask,
     // On a page whose word is hidden, a greyed "in the title" row spells the word out, so the
     // list there is plain (the pick is still refused on Enter, as any off-limits title is).
-    offLimits: (song) => barredTag(song) || (promptWordLegible() && isOffLimitsPick(song) ? "in the title" : ""),
+    offLimits: (song) => barredTag(song) || (promptWordLegible() && isOffLimitsPick(song) ? "in the title" : "") || triedTag(song),
+    named: alreadyNamed,
     // On a lineup page the artist IS the decision (Closed Shelf, One And Done, Two Of Us), so
     // each title says whose it is, in the ink that artist's beads are strung in.
     who: gameType === "lineup" ? lineupWhoTag : null,
@@ -32747,7 +32751,6 @@ function renderDropdown(ask = false) {
       suggestionIndex = -1;
     },
   });
-  strikeTried(dd);
   dd.classList.add("show");
   // Cold Open asks that the dropdown stay SHUT for a whole run, so the fact it opened is
   // recorded where it opens. Not "a suggestion was taken", which roundFirstPick already says:
@@ -34922,23 +34925,17 @@ function submitAnswer(song, isTimeout) {
         const typedExact = named && named._unreleased && named._acronym === line ? null : named;
         // A struck song typed out in full is handed in the same way, so its own refusal answers it.
         const offList = !!typedExact && (!dropdownItems.includes(typedExact) || !!barredTag(typedExact));
-        const tie = !offList && !ddSteered && suggestionIndex === 0 && !barredTag(dropdownItems[0])
-          && enterTieOf(dropdownItems.filter((s) => !barredTag(s)), line);
+        // Passing over a spent song (firstCard) is a guess at which title was meant, so it asks as well.
+        const tie = offList || ddSteered ? null
+          : first && suggestionIndex === first ? [dropdownItems[first], dropdownItems[0]]
+          : suggestionIndex === 0 && !barredTag(dropdownItems[0])
+            ? enterTieOf(dropdownItems.filter((s) => !barredTag(s)), line) : null;
         if (tie && enterHeldFor !== line) {
           enterHeldFor = line;
+          activeIndex = suggestionIndex;
           suggestionIndex = -1;
-          activeIndex = 0;
           renderDropdown(true);
           $("srStatus").textContent = enterTieText(tie);
-          return;
-        }
-        // Passing over a spent song is a guess at which title was meant, so the first Enter holds here too.
-        if (first && suggestionIndex === first && !offList && !ddSteered && enterHeldFor !== line) {
-          enterHeldFor = line;
-          $("srStatus").textContent = enterTieText([dropdownItems[first], dropdownItems[0]]);
-          suggestionIndex = -1;
-          activeIndex = first;
-          renderDropdown(true);
           return;
         }
         enterHeldFor = "";
@@ -35159,9 +35156,8 @@ function submitAnswer(song, isTimeout) {
     // here: the page's own stickers below only ever see the song that closed it.
     noteSessionSong(song);
     if (song.vault && catalogueCharmsLive()) earnSticker("vault-door");
+    slotNamedAt = performance.now();
     renderMultiBanner();
-    // The title just named is written onto its blank, and its rule inked left to right under it.
-    [...document.querySelectorAll("#challBanner .multi-slot.is-named")].pop()?.classList.add("is-fresh");
     if (roundNamed.length < need) {
       softRejectFlash(`${verdictMark("good", "inl")}${countWord(roundNamed.length)} down, ${countWord(need - roundNamed.length)} to go`, false, true);
       return;
@@ -35981,18 +35977,18 @@ function lyricCard(song, word, isWrong, lineOverride, context, wave = false, rib
       ? waveProof(songWave(song, wordRegex(word), isWrong ? "" : "lit"), "card-wave") : ""}${proof}</article>`;
 }
 
-// Both Of Us remains ONE card per song, but each required word now has its own anchored proof
-// and context controls. The valid-song intersection and scoring are untouched.
-// Its drawing lights every line that sings any of the page's words, so the card shows where
-// each one lives in the song (one in the verse, the other in the bridge).
-// The line that sings every word on the page in one breath, or "" where no line does.
+// Both Of Us: the line that sings every word on the page in one breath, or "" where no line does.
+// A line with the words exactly as the page prints them comes before one that only has forms of them.
 function bothOneLine(song) {
   const lines = (song.lyrics || "").split("\n");
-  const holds = (strict) => { const rxs = bothWords.map((w) => wordRegex(w, strict)); return lines.find((l) => rxs.every((rx) => rx.test(l))); };
-  return (holds(true) || holds(effectiveStrict()) || "").trim();
+  const holding = (strict) => {
+    const rxs = bothWords.map((w) => wordRegex(w, strict));
+    return lines.find((l) => rxs.every((rx) => rx.test(l)));
+  };
+  return (holding(true) || holding(effectiveStrict()) || "").trim();
 }
-// The card's lines, each with the words it proves. A line that sings two of them is printed once,
-// with both marked in it.
+// The lines its proof card prints, each with the words it proves. A line that sings two of the
+// page's words is printed once, with both marked in it.
 function bothProofLines(song) {
   const one = bothOneLine(song);
   if (one) return [{ line: one, words: bothWords.slice() }];
@@ -36004,6 +36000,10 @@ function bothProofLines(song) {
   }
   return out;
 }
+// Both Of Us remains ONE card per song, with a proof line (and its own context controls) for each
+// word the page asked for. The valid-song intersection and scoring are untouched.
+// Its drawing lights every line that sings any of the page's words, so the card shows where
+// each one lives in the song (one in the verse, the other in the bridge).
 function bothProofCard(song, isWrong) {
   const color = albumColor(song.album) || "var(--ink-soft)";
   const headingId = nextLyricRevealId("title");
@@ -36017,8 +36017,8 @@ function bothProofCard(song, isWrong) {
     `${wave}${lines}</article>`;
 }
 
-// Both Of Us: the other songs that hold every word, by name and in the order of their dots. Names only,
-// each in its album's ink, so the answer to "which ones?" costs the page a line and not a stack of cards.
+// Both Of Us: the other songs that hold every word, by name and in the order of their dots. Names
+// only, each in its album's ink, so "which ones?" is answered in a line and not a stack of cards.
 const BOTH_ALSO = 6;
 function bothAlsoLine(songs, lead) {
   const shelf = releasedSongs(), at = (s) => shelf.indexOf(s);
@@ -36579,17 +36579,19 @@ function titleBegun(text, songs) {
   return songs.filter((s) => s._norm.startsWith(said)).sort((a, b) => a._norm.length - b._norm.length)[0] || null;
 }
 
-// Both Of Us, a song with none of the page's words: said the way an ordinary miss is, with the song
-// drawn and nothing lit. A song with some of them never gets here, it is turned back (rejectBoth).
+// A wrong song, said as a sentence: its title, what it never does, and the song drawn under it with
+// nothing lit. `under` is anything else that belongs to the sentence.
+function missSentence(song, verb, rest = "", under = "") {
+  return `<div class="vw vw-bad"><p class="vw-say">${verdictMark("bad")}<span class="vw-title">` +
+    `<span class="sr-only">your answer, </span>${escapeHtml(censor(song.title))}</span>` +
+    ` <span class="vw-verb">${verb}</span>${rest && ` ${rest}`}</p>${waveProof(pageWave(song, false), "vw-proof")}${under}</div>`;
+}
+// Both Of Us, a song with none of the page's words. A song with some of them never gets here, it is
+// turned back (rejectBoth). A page dealt with one word says it the way any page does.
 function bothMissHead(song, isTimeout) {
   if (!bothRuleActive() || isTimeout || !song || bothWordsMissing(song).length < bothWords.length) return "";
-  const rxs = bothWords.map((w) => wordRegex(w));
-  const said = bothWords.length === 1 ? `never sings</span> ${verdictWord()}`
-    : `${bothWords.length === 2 ? "sings neither" : "sings none of them"}</span>`;
-  const drawn = Array.isArray(song.sections) && song.sections.length
-    ? waveProof(songWave(song, { test: (line) => rxs.some((rx) => rx.test(line)) }, ""), "vw-proof") : "";
-  return `<div class="vw vw-bad"><p class="vw-say">${verdictMark("bad")}<span class="vw-title">` +
-    `<span class="sr-only">your answer, </span>${escapeHtml(censor(song.title))}</span> <span class="vw-verb">${said}</p>${drawn}</div>`;
+  return bothWords.length === 1 ? missSentence(song, "never sings", verdictWord())
+    : missSentence(song, bothWords.length === 2 ? "sings neither" : "sings none of them");
 }
 
 function showWrongFeedback(song, isTimeout) {
@@ -36606,8 +36608,8 @@ function showWrongFeedback(song, isTimeout) {
   const multiPart = multiRuleActive() && roundNamed.length > 0
     ? roundNamed.map(roundSongByTitle).filter(Boolean) : null;
   const half = isTimeout ? halfWrittenTitle() : null;
-  const sentence = !multiPart && waveVerdictActive() &&
-    (isTimeout || !!(song && !wordRegex(currentWord).test(song.lyrics || "")));
+  const neverSings = !isTimeout && !!song && !wordRegex(currentWord).test(song.lyrics || "");
+  const sentence = !multiPart && waveVerdictActive() && (isTimeout || neverSings);
   const submitted = song && !isTimeout
     ? `<p class="wrong-submission"><span>your answer</span> ${escapeHtml(censor(song.title))}</p>`
     : "";
@@ -36664,7 +36666,8 @@ function showWrongFeedback(song, isTimeout) {
       // Both Of Us: the useful reveal isn't three more songs for one word, it's songs shown
       // holding EVERY word on the page — the answers you couldn't find, proved a word at a
       // time. Two of them when the page had two, since a second answer is the evidence that
-      // the page was findable; one compact card each, because each card is one song.
+      // the page was findable; one compact card each, because each card is one song. Any others
+      // are named in a line under them (bothAlsoLine).
       const picks = ordered.slice(0, BOTH_REVEAL_SONGS);
       if (picks.length) {
         const verb = bothWords.length === 2 ? "both live" : "all live";
@@ -36725,7 +36728,7 @@ function showWrongFeedback(song, isTimeout) {
   const need = multiPart ? (currentChallenge.need || 2) : 0;
   // A wrong song on a page with right ones already on it: the song lost the page, not the count, so
   // the verdict is the ordinary miss and the count goes under it. The clock keeps the count's banner.
-  const multiMiss = !!multiPart && !isTimeout && !!song && !wordRegex(currentWord).test(song.lyrics || "");
+  const multiMiss = !!multiPart && neverSings;
   const head = multiPart && !multiMiss
     ? `<div class="banner bad">${verdictMark("bad", "inl")}${countWord(multiPart.length)} of ${countWord(need)} wasn't enough</div>${submitted}`
     : half
@@ -36737,14 +36740,11 @@ function showWrongFeedback(song, isTimeout) {
       ? `<div class="vw vw-bad"><p class="vw-say">${verdictMark("bad")}<span class="vw-verb">the clock ran out on</span> ${verdictWord()}</p></div>`
     : isTimeout
       ? `<div class="vw vw-bad"><p class="vw-say">${verdictMark("bad")}<span class="vw-verb">${huntPassed ? "you passed on" : "the page ran out on"}</span> ${verdictWord()}</p></div>`
-      : `<div class="vw vw-bad"><p class="vw-say">${verdictMark("bad")}<span class="vw-title">` +
-        `<span class="sr-only">your answer, </span>${escapeHtml(censor(song.title))}</span>` +
-        ` <span class="vw-verb">never sings</span> ${siblingClause(song, verdictWord())}</p>${waveProof(pageWave(song, false), "vw-proof")}` +
-        `${multiMiss ? `<p class="vw-had">you had ${countWord(multiPart.length)} of ${countWord(need)}</p>` : ""}</div>`;
+      : missSentence(song, "never sings", siblingClause(song, verdictWord()),
+        multiMiss ? `<p class="vw-had">you had ${countWord(multiPart.length)} of ${countWord(need)}</p>` : "");
   // A hunted title cut off half written is the verdict already, so it is not named again under it.
   const hunt = half && half === huntedSongHere() ? "" : huntMissedNote(false);
-  fb.innerHTML = verdictMarkup(head + hunt, help + seaSlipNote(false), turnSlip("continueBtn", verdictNextLabel()));
-  (fb.querySelector(".wrong-submission") || fb.querySelector(".vw, .banner"))?.insertAdjacentHTML("afterend", breakInNote());
+  fb.innerHTML = verdictMarkup(head + breakInNote() + hunt, help + seaSlipNote(false), turnSlip("continueBtn", verdictNextLabel()));
   if (close) markSoClose(fb.querySelector(".lyric-card.so-close"), close);
   if (countHits) fillCountDots(fb.querySelector(".vw-count"), countHits,
     { words: bothRuleActive() && bothWords.length > 1 ? bothWords : [currentWord], named: multiPart || [] });

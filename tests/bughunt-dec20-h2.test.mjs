@@ -226,7 +226,7 @@ test("the first song named on a two-song page reaches the session ledger and the
   const from = source.indexOf('  if (song && !isTimeout && currentChallenge && currentChallenge.rule === "multi"');
   const block = source.slice(from, source.indexOf("\n  }\n", from) + 4);
   const env = { song, isTimeout: false, currentChallenge: { rule: "multi", need: 2 }, roundTakesSong: () => true,
-    roundNamed: [], currentSongs: [song], renderMultiBanner() {}, softRejectFlash() {}, verdictMark: () => "",
+    roundNamed: [], currentSongs: [song], renderMultiBanner() {}, softRejectFlash() {}, verdictMark: () => "", countWord: String,
     catalogueCharmsLive: () => true, noteSessionSong: (s) => noted.push(s.title), earnSticker: (id) => stickers.push(id) };
   new Function(...Object.keys(env), block)(...Object.values(env));
   assert.deepEqual(noted, ["Enchanted"]);

@@ -11,12 +11,12 @@ function answerLine() {
     focused: 0,
     value: "",
     disabled: false,
-    classList: { add() {}, remove() {} },
+    classList: { add() {}, remove() {}, toggle() {} },
     offsetWidth: 0,
     focus() { this.focused++; },
   };
 }
-const element = () => ({ classList: { add() {}, remove() {} }, querySelector: () => ({}), offsetWidth: 0 });
+const element = () => ({ classList: { add() {}, remove() {}, toggle() {} }, querySelector: () => ({}), offsetWidth: 0 });
 
 // A phone with "Open keyboard on each page" switched off, or anything else.
 function env(input, { phone = true, openKeyboard = false, extra = {} } = {}) {

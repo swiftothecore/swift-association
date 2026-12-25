@@ -35,7 +35,7 @@ test('every card says what its clock is, first, and the dark side of a card says
   for (const [name, c] of sides) {
     const clock = words(c)[0], mode = MODES[c.mode];
     const want = c.rule === 'accelerate' ? `${c.accelFrom}s down to ${c.accelTo}s`
-      : c.rule === 'combo' ? `one clock, ${c.comboCap}s at most` : `${c.seconds || mode.seconds}s a page`;
+      : c.rule === 'combo' ? `one clock, never over ${c.comboCap}s` : `${c.seconds || mode.seconds}s a page`;
     assert.equal(clock, want, name);
     assert.doesNotMatch(clock, /undefined|NaN/, name);
   }

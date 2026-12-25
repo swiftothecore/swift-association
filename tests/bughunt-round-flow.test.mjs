@@ -111,7 +111,7 @@ test("initials typed on a page whose list struck their song hand that song in", 
 
 test("a soft reject that wipes the line takes the gauge down with it", () => {
   const meter = [];
-  const el = { classList: { add() {}, remove() {} }, offsetWidth: 0 };
+  const el = { classList: { add() {}, remove() {}, toggle() {} }, offsetWidth: 0 };
   const input = { value: "the line i sang", focus() {}, ...el };
   const flash = { ...el, querySelector: () => ({ innerHTML: "" }) };
   const ctx = vm.createContext({

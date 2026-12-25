@@ -10453,6 +10453,7 @@
     body:not([data-reduce-motion="off"]) .ns-frag, body:not([data-reduce-motion="off"]) .ns-drop, body:not([data-reduce-motion="off"]) .chall-banner.is-burst { animation: none; }
   }
   .chall-prog-name.is-struck { text-decoration: line-through; opacity: 0.55; }
+  .chall-prog-name.is-last { color: var(--red-pen); }   /* Thirty-One's thirty-first page */
   .chall-prog-count {
     font-family: var(--hand); font-weight: 700; letter-spacing: 0;
     font-size: calc(19px + var(--text-size-adjust));
@@ -10472,23 +10473,48 @@
     font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust));
     letter-spacing: 0.3px; color: var(--ink-soft); opacity: 0.85;
   }
+  .climb-best { white-space: nowrap; opacity: 1; }   /* Thirty-One's nearest try; its rule is .best-old's */
   /* One Devil's Path curse: a long list wraps between curses, never through the middle of one. */
   .chall-curse { white-space: nowrap; }
   /* Double Trouble / Name Three: one ruled blank per song the page wants. Each fills in with a title
      as it is named, handwritten because it is the player's answer, and its rule turns the record's
      colour, the colour the page's bead will be strung in. The empty blanks are the count, and they
-     are ruled lines themselves, so nothing is ruled off around them (see multiSlots). */
+     are ruled lines themselves, so nothing is ruled off around them (see multiSlots).
+     They stand on a fixed grid, one column a song (four go two by two on a phone, further down),
+     and the row keeps its full height from the start. A title fits itself to its blank (fitSlots),
+     so naming one never moves the word, the clock, or the line while the player is typing. */
   .chall-banner:has(> .chall-prog-slots) { margin: 4px auto 9px; padding: 0 16px 3px; max-width: 420px; }
+  .chall-banner:has(.chall-prog-slots[data-need="3"], .chall-prog-slots[data-need="4"]) { max-width: 600px; }
   .chall-prog-slots {
-    display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px;
-    font-family: var(--hand); font-size: calc(17px + var(--text-size-adjust)); line-height: 1.3;
+    flex-basis: 100%; display: grid; align-items: end; gap: 5px 16px;
+    grid-template-columns: repeat(var(--across, 2), minmax(0, 1fr)); grid-auto-rows: calc(var(--lines, 1) * 1.16em + 3px);
+    font-family: var(--hand); font-size: calc(17px + var(--text-size-adjust)); line-height: 1.16;
     color: var(--ink);
   }
+  .chall-prog-slots[data-need="3"] { --across: 3; }
+  .chall-prog-slots[data-need="4"] { --across: 4; --lines: 2; }
   .multi-slot {
-    min-width: 74px; min-height: 1.3em; padding: 0 2px; text-align: center;
+    padding: 0 1px; text-align: center; text-wrap: balance; overflow-wrap: anywhere;
+    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 1); overflow: hidden;
     border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 32%, transparent);
   }
   .multi-slot.is-named { border-bottom: 2px solid var(--album-color); }
+  /* The title just named: written on, with its rule inked left to right under it. The rule is drawn
+     here rather than left to the border so that it can be, over the blank's own. */
+  .multi-slot.is-fresh {
+    border-bottom-color: transparent;
+    background: linear-gradient(var(--album-color) 0 0) 0 100% / 100% 2px no-repeat border-box,
+      linear-gradient(color-mix(in srgb, var(--ink) 32%, transparent) 0 0) 0 100% / 100% 1.5px no-repeat border-box;
+    -webkit-mask: linear-gradient(#000 0 0) 0 100% / 100% 3px no-repeat border-box, linear-gradient(#000 0 0) 0 0 / 100% 100% no-repeat border-box;
+    mask: linear-gradient(#000 0 0) 0 100% / 100% 3px no-repeat border-box, linear-gradient(#000 0 0) 0 0 / 100% 100% no-repeat border-box;
+    animation: slot-rule 0.3s ease-out both, slot-write 0.3s ease-out both;
+  }
+  @keyframes slot-rule { from { background-size: 0 2px, 100% 1.5px; } }
+  @keyframes slot-write { from { -webkit-mask-size: 100% 3px, 0 100%; mask-size: 100% 3px, 0 100%; } }
+  body[data-reduce-motion="on"] .multi-slot.is-fresh { animation: none; }
+  @media (prefers-reduced-motion: reduce) {
+    body:not([data-reduce-motion="off"]) .multi-slot.is-fresh { animation: none; }
+  }
   /* ---- the margin line: where the run stands, and how much room it has left ---------------
      Under the rule banner, above the word, in two lines with a deliberate gap between them in
      weight. The score leads at reading size; the slips line sits beneath it smaller and dimmed,
@@ -10654,6 +10680,17 @@
   @keyframes clock-wind { 0% { transform: translateY(-5px); } 100% { transform: none; } }
   body[data-reduce-motion="on"] .chall-banner.is-clock.is-wound .chall-prog-count { animation: none; }
   @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .chall-banner.is-clock.is-wound .chall-prog-count { animation: none; } }
+  /* Home Invasion: the same row, on a clock a page. The seconds a miss has just taken are struck
+     through beside what is left. */
+  .chall-banner.is-spite .chall-prog-count { min-width: 0; }
+  .spite-gone { position: relative; display: inline-block; text-decoration: none; margin: 0 6px 0 4px; color: color-mix(in srgb, var(--ink-soft) 78%, transparent); }
+  .spite-gone svg { position: absolute; left: -3px; top: 0; width: calc(100% + 6px); height: 100%; overflow: visible; }
+  .spite-gone path { fill: none; stroke: var(--red-pen); stroke-width: 2.4; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1; }
+  @media (prefers-reduced-motion: no-preference) { .spite-gone path { animation: spite-strike 0.3s 0.12s ease-out both; } }
+  @keyframes spite-strike { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  body[data-reduce-motion="on"] .spite-gone path, body[data-anim-speed="instant"] .spite-gone path { animation: none; }
+  /* On the narrowest phones the two figures and the note don't fit one row, and the figures already say it. */
+  @media (max-width: 380px) { .chall-banner.is-spite:has(.spite-gone) .chall-prog-note { display: none; } }
   .chain-cue { display: inline-flex; align-items: center; gap: 8px; font-size: calc(13px + var(--text-size-adjust)); }
   .chain-cue b { white-space: nowrap; }
   /* The last verdict has no letter to ask for. As tall as the bead it takes the place of, so the page
@@ -11657,14 +11694,14 @@
   body[data-contrast="high"] .best-old { color: var(--ink-soft); }
   /* The page that goes past the best: the rule is drawn across, then the new number lands. */
   @media (prefers-reduced-motion: no-preference) {
-    .best-wrap.is-arriving .best-old::after { animation: best-rule 0.26s ease-out both; }
+    :is(.best-wrap, .climb-best).is-arriving .best-old::after { animation: best-rule 0.26s ease-out both; }
     .best-wrap.is-arriving .best-new { animation: best-new-in 0.2s 0.22s ease-out both; }
   }
   @keyframes best-rule { from { transform: scaleX(0); } to { transform: scaleX(1); } }
   @keyframes best-new-in { from { opacity: 0; } to { opacity: 1; } }
-  body[data-reduce-motion="on"] .best-wrap.is-arriving .best-old::after,
+  body[data-reduce-motion="on"] :is(.best-wrap, .climb-best).is-arriving .best-old::after,
   body[data-reduce-motion="on"] .best-wrap.is-arriving .best-new,
-  body[data-anim-speed="instant"] .best-wrap.is-arriving .best-old::after,
+  body[data-anim-speed="instant"] :is(.best-wrap, .climb-best).is-arriving .best-old::after,
   body[data-anim-speed="instant"] .best-wrap.is-arriving .best-new { animation: none; }
   /* A phone's count line shares its row with the mode and the rule marks and cannot take
      another clause, so the best takes a line of its own under the count for the whole run
@@ -12137,6 +12174,8 @@
     border-radius: 43% 55% 40% 60% / 61% 45% 56% 39%;
     --swipe-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M1 51 C0 37 4 25 14 21 C25 17 35 23 46 18 C58 13 69 20 81 17 C92 15 98 26 99 40 C101 53 98 65 90 73 C81 82 70 77 59 81 C47 85 37 79 26 83 C15 87 6 78 2 67 C0 62 0 56 1 51 Z'/%3E%3C/svg%3E");
   }
+  /* Revolving Door: the word is about to turn. */
+  .word-wrap[data-leaving] .word::before { opacity: 0; transition: opacity 1s linear; }
 
   /* Both Of Us — two or three prompt words sharing the line. Each word keeps its own
      handwriting, tilt and highlighter swipe (they're all .word), so the page still reads as
@@ -12250,7 +12289,9 @@
     position: absolute; left: -46px; top: -44px; width: calc(100% + 92px); height: 116px;
     pointer-events: none;
   }
+  /* --bar is the page's share of page one's clock, on the two cards that cut it (renderTimerScale). */
   .timer-track {
+    width: calc(var(--bar, 1) * 100%);
     height: 8px; background: rgba(43,39,34,0.08); border-radius: 6px; overflow: hidden;
   }
   /* The day track is dark ink at 8%, which on the night sheet is no track at all: the bar
@@ -12271,9 +12312,24 @@
   .timer-fill.low { background: var(--red-pen); }
   .timer-wrap:has(.timer-fill.low) .timer-label { color: var(--red-pen); font-weight: 700; }
   .timer-label {
-    text-align: center; margin-top: 7px;
+    position: relative; text-align: center; margin-top: 7px;
     font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); color: var(--ink-soft);
   }
+  /* What has been cut from it, past the end of the bar: a dashed pencil line, and on Home Invasion a
+     red stroke where each piece came off. */
+  .timer-gone { position: absolute; top: 2px; height: 4px; }
+  .timer-gone svg { display: block; width: 100%; height: 4px; }
+  .timer-gone line { stroke: var(--ink-soft); stroke-opacity: 0.62; stroke-width: 1.4; stroke-dasharray: 1; }
+  .timer-cut { position: absolute; top: -3px; width: 2.2px; height: 14px; border-radius: 2px; background: var(--red-pen); transform: rotate(var(--tilt, 16deg)); }
+  /* What a right answer put back on It's A Clock!'s clock, in the hand, beside the seconds it changed.
+     Out of the flow, so the seconds stay in the middle of the bar. */
+  .timer-gain {
+    position: absolute; left: calc(50% + 1.42em); bottom: 0;
+    font-family: var(--hand); font-weight: 700; font-size: 1.75em; line-height: 1; letter-spacing: 0; color: var(--ink);
+    transform: rotate(-3deg);
+  }
+  @media (prefers-reduced-motion: no-preference) { .timer-gain { animation: best-new-in 0.2s 0.1s ease-out both; } }
+  body[data-reduce-motion="on"] .timer-gain, body[data-anim-speed="instant"] .timer-gain { animation: none; }
 
   /* ---------- Input + dropdown ---------- */
   .input-area { position: relative; }
@@ -12311,6 +12367,8 @@
   #screen-game .input-area:has(#songInput:focus) { border-bottom-color: var(--ink-accent); }
   #screen-game .input-area:has(#songInput.reject-pulse) { animation: input-reject 0.5s ease; }
   body[data-reduce-motion="on"] #screen-game .input-area:has(#songInput.reject-pulse) { animation: none; }
+  /* A right song on a page that wants more of them: the line answers in its own ink. */
+  #screen-game .input-area:has(#songInput.reject-pulse.is-good) { animation-name: input-accept; }
   :is(#screen-game, [data-flip-id="screen-game"]) .input-area::before { top: 11px; bottom: auto; }
   :is(#screen-game, [data-flip-id="screen-game"]) .input-clear { top: 3px; bottom: auto; }
   /* The rarer pens as well: a phone's prompt wraps, and a quill hung by the second line of it. */
@@ -12464,6 +12522,11 @@
     color: #9b2226;
   }
   :root[data-theme="dark"] .dropdown .item.off-limits .dd-tag { color: #e5837d; }
+  /* A song already on one of the page's blanks: struck like the refused ones, but in the page's own
+     soft ink, because it was right. Red is only for the ones that failed. */
+  .dropdown .item.off-limits.is-named .dd-title { text-decoration-color: color-mix(in srgb, var(--ink-soft) 80%, transparent); }
+  .dropdown .item.off-limits.is-named:is(.active, :hover) .dd-title { --hl: color-mix(in srgb, var(--ink) 11%, transparent); }
+  :root .dropdown .item.off-limits.is-named .dd-tag { color: var(--ink-soft); }
   /* On a lineup page each title says whose it is, in that artist's bead ink. */
   .dropdown .dd-who {
     flex: none; margin-left: 10px; display: inline-flex; align-items: center; gap: 4px;
@@ -12496,6 +12559,11 @@
   :root[data-theme="dark"] .rf-text { color: #e5837d; }
   .rf-text b { font-weight: 700; }
   .rf-keep { display: inline-block; }   /* a half of the note that keeps to one line when it needs two */
+  /* The note for a right song on a page that wants more (Double Trouble, Name Three): the page's own
+     ink and no arrow, because red is only ever a refusal. */
+  .reject-flash.is-good .rf-arrow { display: none; }
+  .reject-flash.is-good .vmark-good { color: var(--ink); }
+  .reject-flash.is-good .rf-text { color: var(--ink); font-size: calc(20px + var(--text-size-adjust)); font-weight: 700; }
   .reject-flash.show { animation: reject-pop 1.7s ease forwards; }
   @keyframes reject-pop {
     0%   { opacity: 0; transform: translateY(-5px); }
@@ -12514,6 +12582,10 @@
   @keyframes input-reject {
     0%, 100% { border-bottom-color: var(--ink-accent); }
     50%      { border-bottom-color: #b23a3a; }
+  }
+  @keyframes input-accept {
+    0%, 100% { border-bottom-color: var(--ink-accent); box-shadow: inset 0 0 0 0 var(--ink-accent); }
+    40%      { border-bottom-color: var(--ink-accent); box-shadow: inset 0 -2px 0 0 var(--ink-accent); }
   }
   body[data-reduce-motion="on"] .reject-flash.show {
     animation: none; opacity: 1; transform: none;
@@ -12872,6 +12944,10 @@
     /* The two longest album names have the row to themselves, and still fit it at 360. */
     .is-tour .chall-prog-name.is-long { font-size: calc(min(23px, 5.8vw) + var(--text-size-adjust)); }
     .is-tour .chall-prog-note:has(+ .is-long) { display: none; }
+    /* The blanks take the whole of that width, and two lines each where there are two or three. */
+    .chall-banner:has(.chall-prog-slots) { padding-left: 0; padding-right: 0; }
+    .chall-prog-slots { --lines: 2; font-size: calc(15px + var(--text-size-adjust)); gap: 5px 10px; }
+    .chall-prog-slots[data-need="4"] { --across: 2; --lines: 1; }
   }
   /* ---------- Sacred-13 days (the 13th / dates that add up to 13) ----------
      A quieter cousin of the album marginalia: smaller and in muted ink, so an ordinary lucky
@@ -13417,6 +13493,7 @@
   /* A habit note can carry a long title, and at the note's tilt its near end would dip into the
      card below. */
   .habit-note { margin: 3px 0 17px; }
+  .breakin-note { margin: 5px 0 17px; }
   /* Written on, left to right, the way the hand would do it. Opacity alone rather than a
      scale or a slide, so nothing under it appears to move. */
   @keyframes revengeInk {
@@ -13572,6 +13649,11 @@
   }
   .hunt-missed.is-good { margin: -2px 0 12px 42px; color: var(--ink); }
   .hunt-missed b { display: inline-block; }
+  /* what the page had when a wrong song lost it (Double Trouble, Name Three), in the same place */
+  .vw-had {
+    margin: 7px 0 0 38px;
+    font-family: var(--hand); font-weight: 700; font-size: calc(20px + var(--text-size-adjust)); line-height: 1.2; color: var(--red-pen);
+  }
   .card-wave { display: flex; align-items: center; gap: 10px; margin: 5px 0 7px; }
   .wave-count {
     flex: none; white-space: nowrap;
@@ -13595,6 +13677,11 @@
   .count-dots .cd-rest { fill: none; stroke-width: 0.6; stroke-opacity: 0.45; }
   /* a song the player named on this page (Name Three, Both Of Us) or the page showed (Common Thread) */
   .count-dots .cd-named { stroke: var(--ink); stroke-width: 1.1; }
+  /* the rest of a Both Of Us page's songs, named in a line, each in its album's ink (see .album-tag) */
+  .vw-also {
+    margin: 0 0 14px; line-height: 1.35; text-wrap: pretty; color: var(--ink-soft);
+    font-family: var(--hand); font-size: calc(19px + var(--text-size-adjust));
+  }
   /* On a phone a verdict often runs to a second line, and it went back under the mark, usually with
      nothing on it but the page's word. It starts where the first one did, after the mark, and the
      two break near the middle, with the title kept in one piece. */
@@ -13768,15 +13855,15 @@
   /* An album's name printed as text keeps its hue and is held to a depth cream paper can carry:
      1989's blue, folklore's grey and above all the colour-blind palette's sand (The Life of a
      Showgirl, 1.4:1) printed straight could hardly be read. At night it is lifted instead, below. */
-  :is(.album-tag, .ms-album, .lyric-fullsong, .deepcut-note-album, .chall-banner .is-album, .hunt-missed b, .hunt-song, .tally-album) {
+  :is(.album-tag, .ms-album, .lyric-fullsong, .deepcut-note-album, .chall-banner .is-album, .hunt-missed b, .hunt-song, .tally-album, .vw-also b) {
     --name-hue: var(--alb, var(--album-color, var(--ink-soft)));
     color: oklch(from var(--name-hue) min(l, 0.5 - var(--deepen, 0)) c h);
   }
-  body[data-contrast="high"] :is(.album-tag, .ms-album, .deepcut-note-album, .chall-banner .is-album, .hunt-missed b, .hunt-song, .tally-album) { color: var(--ink); opacity: 1; }
+  body[data-contrast="high"] :is(.album-tag, .ms-album, .deepcut-note-album, .chall-banner .is-album, .hunt-missed b, .hunt-song, .tally-album, .vw-also b) { color: var(--ink); opacity: 1; }
   /* The album colours are tuned as flat tags on cream, and several are dark inks (reputation's
      grey, Midnights' navy, evermore's brown) that sank into the night sheet. The tag and the
      card's ribbon are mixed toward the page's own ink there, keeping each album's hue. */
-  :root[data-theme="dark"] body:not([data-contrast="high"]) :is(.album-tag, .ms-album, .lyric-fullsong, .deepcut-note-album, .chall-banner .is-album, .hunt-missed b, .hunt-song, .tally-album) {
+  :root[data-theme="dark"] body:not([data-contrast="high"]) :is(.album-tag, .ms-album, .lyric-fullsong, .deepcut-note-album, .chall-banner .is-album, .hunt-missed b, .hunt-song, .tally-album, .vw-also b) {
     color: color-mix(in oklab, var(--name-hue) 46%, var(--ink));
   }
   /* A found title is written over the gold highlighter, so at night it is lifted further still. */
@@ -22744,84 +22831,6 @@ body[data-contrast="high"] .run-pause-sheet::before { outline: 2px solid var(--i
 /* fence multi 4 */
 /* fence multi 5 */
 /* fence multi 6 */
-/* proposal: slots-still */
-
-  /* The blanks stand on a fixed grid, one column a song (on a phone, four go two by two), and the row
-     keeps its full height from the first letter. A title fits itself to its blank (fitSlots), so
-     naming one never moves the word, the clock, or the line under them. */
-  .chall-banner:has(.chall-prog-slots[data-need="3"], .chall-prog-slots[data-need="4"]) { max-width: 600px; }
-  .chall-prog-slots {
-    display: grid; grid-template-columns: repeat(var(--across, 2), minmax(0, 1fr)); grid-auto-rows: calc(var(--lines, 1) * 1.16em + 3px);
-    align-items: end; gap: 5px 16px; line-height: 1.16;
-  }
-  .chall-prog-slots[data-need="3"] { --across: 3; }
-  .chall-prog-slots[data-need="4"] { --across: 4; --lines: 2; }
-  .multi-slot {
-    min-width: 0; min-height: 0; padding: 0 1px; box-sizing: border-box; overflow-wrap: anywhere; text-wrap: balance;
-    display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--lines, 1); overflow: hidden;
-  }
-  @media (max-width: 620px) {
-    .chall-banner:has(.chall-prog-slots) { padding-left: 0; padding-right: 0; }
-    .chall-prog-slots { font-size: calc(15px + var(--text-size-adjust)); gap: 5px 10px; }
-    .chall-prog-slots { --lines: 2; }
-    .chall-prog-slots[data-need="4"] { --across: 2; --lines: 1; }
-  }
-
-/* proposal: right-in-red */
-
-  /* A right song on a page that wants more (Double Trouble, Name Three): ink, not red pen. */
-  .reject-flash.is-good .rf-arrow { display: none; }
-  .reject-flash.is-good .vmark-good { color: var(--ink); }
-  .reject-flash.is-good .rf-text { color: var(--ink); font-size: calc(20px + var(--text-size-adjust)); font-weight: 700; }
-  .song-input.reject-pulse.is-good { animation: none; }
-  #screen-game .input-area:has(#songInput.reject-pulse.is-good) { animation-name: input-accept; }
-  @keyframes input-accept {
-    0%, 100% { border-bottom-color: var(--ink-accent); box-shadow: inset 0 0 0 0 var(--ink-accent); }
-    40%      { border-bottom-color: var(--ink-accent); box-shadow: inset 0 -2px 0 0 var(--ink-accent); }
-  }
-  .multi-slot.is-fresh {
-    border-bottom-color: transparent;
-    background: linear-gradient(var(--album-color) 0 0) 0 100% / 100% 2px no-repeat border-box,
-      linear-gradient(color-mix(in srgb, var(--ink) 32%, transparent) 0 0) 0 100% / 100% 1.5px no-repeat border-box;
-    -webkit-mask: linear-gradient(#000 0 0) 0 100% / 100% 3px no-repeat border-box, linear-gradient(#000 0 0) 0 0 / 100% 100% no-repeat border-box;
-    mask: linear-gradient(#000 0 0) 0 100% / 100% 3px no-repeat border-box, linear-gradient(#000 0 0) 0 0 / 100% 100% no-repeat border-box;
-    animation: slot-rule 0.3s ease-out both, slot-write 0.3s ease-out both;
-  }
-  @keyframes slot-rule { from { background-size: 0 2px, 100% 1.5px; } }
-  @keyframes slot-write { from { -webkit-mask-size: 100% 3px, 0 100%; mask-size: 100% 3px, 0 100%; } }
-  body[data-reduce-motion="on"] .multi-slot.is-fresh { animation: none; }
-  @media (prefers-reduced-motion: reduce) {
-    body:not([data-reduce-motion="off"]) .multi-slot.is-fresh { animation: none; }
-  }
-
-/* proposal: lost-reason */
-
-  /* What the page had when a wrong song lost it, under the sentence and lined up with its title. */
-  .vw-had {
-    margin: 7px 0 0 38px;
-    font-family: var(--hand); font-weight: 700; font-size: calc(20px + var(--text-size-adjust)); line-height: 1.2; color: var(--red-pen);
-  }
-  @media (max-width: 560px) { .vw-had { margin-left: 30px; } }
-
-/* proposal: tried-rows */
-
-  /* A song already on one of the page's blanks: struck like the refused ones, but in the page's own
-     soft ink, because it was right. Red is only for the ones that failed. */
-  .dropdown .item.off-limits.is-named .dd-title { text-decoration-color: color-mix(in srgb, var(--ink-soft) 80%, transparent); }
-  .dropdown .item.off-limits.is-named:is(.active, :hover) .dd-title { --hl: color-mix(in srgb, var(--ink) 11%, transparent); }
-  :root .dropdown .item.off-limits.is-named .dd-tag { color: var(--ink-soft); }
-
-/* proposal: both-others */
-
-  .vw-also {
-    margin: 0 0 14px; line-height: 1.35; text-wrap: pretty; color: var(--ink-soft);
-    font-family: var(--hand); font-size: calc(19px + var(--text-size-adjust));
-  }
-  /* A title's ink is its album's, held to the depth the album tags are (see .album-tag). */
-  .vw-also b { font-weight: 700; color: oklch(from var(--album-color) min(l, 0.5 - var(--deepen, 0)) c h); }
-  :root[data-theme="dark"] body:not([data-contrast="high"]) .vw-also b { color: color-mix(in oklab, var(--album-color) 46%, var(--ink)); }
-  body[data-contrast="high"] .vw-also b { color: var(--ink); }
-
 /* fence taps 1 */
 /* fence taps 2 */
 /* fence taps 3 */
@@ -22902,51 +22911,6 @@ body[data-contrast="high"] .run-pause-sheet::before { outline: 2px solid var(--i
 /* fence clock 4 */
 /* fence clock 5 */
 /* fence clock 6 */
-/* proposal: home-banner */
-  .chall-banner.is-spite .chall-prog-count { min-width: 0; }
-
-/* proposal: break-in */
-  /* Home Invasion: the seconds a miss just took, struck through beside what is left. */
-  .spite-gone { position: relative; display: inline-block; text-decoration: none; margin: 0 6px 0 4px; color: color-mix(in srgb, var(--ink-soft) 78%, transparent); }
-  .spite-gone svg { position: absolute; left: -3px; top: 0; width: calc(100% + 6px); height: 100%; overflow: visible; }
-  .spite-gone path { fill: none; stroke: var(--red-pen); stroke-width: 2.4; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 1; }
-  .breakin-note { margin: 5px 0 17px; }
-  /* On the narrowest phones the pair and the note don't fit one row, and the pair already says it. */
-  @media (max-width: 380px) { .chall-banner.is-spite:has(.spite-gone) .chall-prog-note { display: none; } }
-  @media (prefers-reduced-motion: no-preference) { .spite-gone path { animation: spite-strike 0.3s 0.12s ease-out both; } }
-  @keyframes spite-strike { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
-  body[data-reduce-motion="on"] .spite-gone path, body[data-anim-speed="instant"] .spite-gone path { animation: none; }
-
-/* proposal: clock-refill */
-  /* What a right answer put back on It's A Clock!'s clock, in the hand, beside the seconds it changed.
-     Out of the flow, so the seconds stay in the middle of the bar. */
-  .timer-label { position: relative; }
-  .timer-gain {
-    position: absolute; left: calc(50% + 1.42em); bottom: 0;
-    font-family: var(--hand); font-weight: 700; font-size: 1.75em; line-height: 1; letter-spacing: 0; color: var(--ink);
-    transform: rotate(-3deg);
-  }
-  @media (prefers-reduced-motion: no-preference) { .timer-gain { animation: best-new-in 0.2s 0.1s ease-out both; } }
-  body[data-reduce-motion="on"] .timer-gain, body[data-anim-speed="instant"] .timer-gain { animation: none; }
-
-/* proposal: door-marks */
-  /* Revolving Door: the word is about to turn. */
-  .word-wrap[data-leaving] .word::before { opacity: 0; transition: opacity 1s linear; }
-
-/* proposal: bar-shrinks */
-  /* The bar on the run's own scale: see renderTimerScale. */
-  .timer-track { width: calc(var(--bar, 1) * 100%); }
-  .timer-gone { position: absolute; top: 2px; height: 4px; }
-  .timer-gone svg { display: block; width: 100%; height: 4px; }
-  .timer-gone line { stroke: var(--ink-soft); stroke-opacity: 0.62; stroke-width: 1.4; stroke-dasharray: 1; }
-  .timer-cut { position: absolute; top: -3px; width: 2.2px; height: 14px; border-radius: 2px; background: var(--red-pen); transform: rotate(var(--tilt, 16deg)); }
-
-/* proposal: thirty-marks */
-  .chall-prog-name.is-last { color: var(--red-pen); }
-  .climb-best { white-space: nowrap; opacity: 1; }
-  @media (prefers-reduced-motion: no-preference) { .climb-best.is-arriving .best-old::after { animation: best-rule 0.26s ease-out both; } }
-  body[data-reduce-motion="on"] .climb-best.is-arriving .best-old::after, body[data-anim-speed="instant"] .climb-best.is-arriving .best-old::after { animation: none; }
-
 /* fence paths 1 */
 /* fence paths 2 */
 /* fence paths 3 */

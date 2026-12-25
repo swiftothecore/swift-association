@@ -1661,16 +1661,19 @@ export const CHALLENGES = [
     win: "Clear 9 of 13 pages." },
   { id: "revolving-door", name: "Revolving Door", rule: "revolving", mode: "medium",
     free: false, cost: 1, target: 9, seconds: 20, rotateMs: 5000, noTitle: true, tapes: 1,
+    // Dark: the word goes sooner, five of them in fifteen seconds. Two seconds a word was tried, and
+    // reading it and typing half a title took longer than that, so the keyboard decided the run.
     hard: { seconds: 15, rotateMs: 3000,
       desc: "The word swaps every 3 seconds now, and whatever you've typed still goes with it. Answer the word that's showing." },
     desc: "The word swaps every 5 seconds, and whatever you've typed gets wiped with it. Answer the word that's showing.",
     win: "Clear 9 of 13 pages." },
   { id: "shrinking-timer", name: "Shrinking Timer", rule: "accelerate", mode: "medium",
     free: false, cost: 1, target: 9, noTitle: true, pool: "easy", tapes: 2,
+    // `accelTo` is reached on page nine and held (ACCEL_PAGES in app.js). The dark side stops at 4,
+    // not 3: five pages in a row at three seconds would sink nearly everyone.
     accelFrom: 16, accelTo: 5,
     hard: { accelFrom: 12, accelTo: 4, pool: null,
       extra: null,
-      // was: finish on 3, and the words get rarer.
       desc: "You start on 12 seconds this time, you're down to 4 by page nine, and the words are rarer." },
     extra: "common words",
     desc: "You get 16 seconds on page one, and less every page. From page nine on, it's 5.",
@@ -1866,6 +1869,8 @@ export const CHALLENGES = [
     desc: "The word is backwards, jumbled, and missing letters. You get about a second, then it's gone.",
     win: "Clear 9 of 13 pages." },
   { id: "home-invasion", name: "Home Invasion", rule: "spite", mode: "medium",
+    // Four thefts of three empty twelve seconds exactly, so the last page a player is left with is
+    // three seconds long. From ten it was one, which nobody can answer in.
     mastery: 6, target: 9, seconds: 12, penalty: 3, tapes: 4,
     desc: "You start with 12 seconds a page. Every miss is a home invasion that steals 3 of them for good, so the fourth one ends the run.",
     win: "Clear 9 of 13 pages." },
@@ -1960,8 +1965,8 @@ export const CHALLENGES = [
     extra: "title songs have to be typed out",
     // `bothMinSongs` is the winnability floor: a pair is only served if at least this many
     // songs hold every word on the page, so no page can be drawn unanswerable. Base asks for
-    // four: at two, half the pages had three songs or fewer, and knowing both words well still
-    // lost the page. The dark side drops to one, where the page really is that single song.
+    // four: at two, half the pages had three songs or fewer, and knowing both words well could
+    // still lose the page. The dark side drops to one, where the page really is that single song.
     bothMinSongs: 4,
     // Dark: a THIRD word, the last of the slack gone, and less time. `words` (read everywhere
     // through bothWordCountNow) is what the partner draw builds to, so the guard, the prompt
@@ -1973,7 +1978,8 @@ export const CHALLENGES = [
     // started being about the arithmetic. Six of thirteen leaves room to lose the pages that
     // genuinely are unfindable and still win on the ones you can read. The bar moves; the page
     // itself is untouched, because the page was never the problem.
-    // `bothMaxSongs` keeps "don't" and "now" off the page: a word in more songs than this is never dealt.
+    // `bothMaxSongs` keeps "don't" and "now" off this side, which promises rarer words: a word in
+    // more songs than this is never dealt.
     hard: { seconds: 15, words: 3, bothMinSongs: 1, bothMaxSongs: 60, pool: null, target: 6,
       desc: "A third word joins the page, and the words are rarer. One song has to hold all three, and it's usually the only one that does.",
       win: "Clear 6 of 13 pages." },
@@ -2056,8 +2062,8 @@ export const CHALLENGES = [
     // pays stake + 1 and a miss loses the stake, so a flat stake of s over thirteen pages needs:
     // s=1, 12 right; s=2, 10 right; s=3, 9 right. Staking nothing tops out at 16. At 20 the
     // cautious flat 1 won on ten pages; at 26 it is all but dead, so you have to actually bet,
-    // and that is what moved the tier. It still sits below Insurance, which needs ten of
-    // thirteen at best with no stake to play with.
+    // and that is what moved the tier. It still sits below Press Your Luck, where one miss can
+    // take a whole pot: here a miss only ever costs the stake.
     // Dark: the axis here is INFORMATION, so that is what it takes. wagerTease sells two
     // readings of a face-down word — the rarity band worded, and your own lifetime record with
     // it. `wagerTeaseSelf` drops the objective half and leaves you betting on self-knowledge
@@ -2141,7 +2147,7 @@ export const CHALLENGES = [
   // to narrow it, and the pleasure is in the placing. `noTitle: false` because no title holds any
   // of these words, so the ban would be a rule with nothing to do.
   // Tapes 3 was reasoned, not played: it is the only card where a page has a single right answer
-  // and a wrong title ends it. Both Of Us keeps two songs in hand, and Name Three wants a word
+  // and a wrong title ends it. Both Of Us keeps four songs in hand, and Name Three wants a word
   // with nine and charges a wrong song five seconds. The target is nine because seven was a soft
   // ask for a tough card. The dark side keeps the nine and takes the help away instead.
   { id: "the-1", name: "The 1", rule: "onesong", mode: "medium",
