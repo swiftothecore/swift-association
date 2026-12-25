@@ -1836,8 +1836,8 @@ function beginPageTurn(anchor) {
     height: app.style.height,
     minHeight: app.style.minHeight,
     maxHeight: app.style.maxHeight,
-    overflow: app.style.overflow,
-    overflowClipMargin: app.style.overflowClipMargin,
+    clipPath: app.style.clipPath,
+    contain: app.style.contain,
     transition: app.style.transition,
   };
   app.style.height = appRect.height + "px";
@@ -1846,23 +1846,19 @@ function beginPageTurn(anchor) {
   /* Vertical only. The lock exists to hide a taller destination below the old height, and a
      clip on x as well cut off everything the table layer holds out in the gutters: the message
      in a bottle lives in .app beside the card, so mid-turn all but its first 58px vanished and
-     the desk calendar showed through where it had been. `clip` (unlike `hidden`) pairs with
-     `visible` on the other axis, so this stays a plain clip and never a scroll container. */
-  app.style.overflowX = "visible";
-  app.style.overflowY = "clip";
-  /* The clip has to stand off the paper's edge, or it cuts the page's own drop shadow off for
-     the length of the turn. A screen is a direct child of .app, its shadow is painted outside
-     its border box, and `overflow: clip` clips a descendant's ink as readily as its content: the
-     destination sat there shadowless under the turning sheet and only got its edges back when
-     finish() put the overflow back, which read as the shadow arriving late rather than the page
-     having had one all along. It should simply take over from the shadow the outgoing sheet was
-     casting, in the same frame the turn starts.
-     58px is the furthest the page's own shadow reaches: the widest layer is
-     `0 18px 40px`, so 18 + 40 down, 40 to the sides. Re-measure it if that shadow is
-     restyled (the .screen.card rule). The margin does let 58px more of a taller destination
-     show below the lock, which is paper the turn was hiding anyway and is the cheaper of the
-     two wrongs by a distance. */
-  app.style.overflowClipMargin = "58px";
+     the desk calendar showed through where it had been.
+     The clip also has to stand off .app's edge, above and below. Above, the wordmark reaches
+     past it: Christmas Day's hat lost its top for the length of every turn. Below, it would cut
+     the page's own drop shadow, which then read as arriving late when finish() let go. 58px is
+     the furthest that shadow reaches: the widest layer is `0 18px 40px`, so 18 + 40 down.
+     Re-measure it if that shadow is restyled (the .screen.card rule). It does let 58px more of a
+     taller destination show below the lock, the cheaper of the two wrongs by a distance.
+     A clip-path, because `overflow-y: clip` cannot do this: browsers ignore overflow-clip-margin
+     when only one axis is clipped, so that clip sat hard on the edge whatever margin it was
+     given. A clip-path only hides, though, and a taller destination would still lengthen the
+     scrolling page mid-turn, so layout containment keeps what hangs out of the lock out of it. */
+  app.style.clipPath = "inset(-58px -100vw)";
+  app.style.contain = "layout";
 
   const held = [];
   const after = [];
@@ -1910,8 +1906,8 @@ function beginPageTurn(anchor) {
       app.style.height = oldStyle.height;
       app.style.minHeight = oldStyle.minHeight;
       app.style.maxHeight = oldStyle.maxHeight;
-      app.style.overflow = oldStyle.overflow;
-      app.style.overflowClipMargin = oldStyle.overflowClipMargin;
+      app.style.clipPath = oldStyle.clipPath;
+      app.style.contain = oldStyle.contain;
       held.reverse().forEach(({ el, name, had, value }) => {
         if (had) el.setAttribute(name, value == null ? "" : value);
         else el.removeAttribute(name);
