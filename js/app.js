@@ -32347,7 +32347,7 @@ function resetTension() {
 // holding the word, or for not holding it, spells the word out, so there the list lets the rules
 // about the word go. The pick is still refused on Enter.
 function roundAcceptsSong(song, { listed = false } = {}) {
-  // Album Focus: only ever suggest songs from the locked album.
+  // Album Focus: only the locked album's songs fit. The list keeps the others, struck (see barredTag).
   if (gameType === "album" && focusAlbum) return song.album === focusAlbum;
   if (gameType !== "challenge" || !currentChallenge) return true;
   const wordHidden = listed && !promptWordLegible();
@@ -32800,10 +32800,9 @@ function isOffLimitsPick(song) {
    leaves the forgiving modes forgiving without letting recognition stand in for recall.
    Not a soft reject: nothing is being refused here, so there is nothing to explain.
 
-   Two exemptions. Modes that bar title songs outright (Normal, Hard, Ultra) keep showing
-   them greyed with an "in the title" tag, because there the listing IS the teaching. And
-   Title...? asks for a title holding the word, so filtering them would empty its dropdown
-   every page. */
+   Modes that bar title songs outright (Normal, Hard, Ultra) are exempt: they keep showing
+   them struck with an "in the title" tag, because there the listing IS the teaching. So is
+   Title...?, which asks for a title holding the word, and every other page below. */
 function isGiveawayPick(song) {
   if (effectiveNoTitle()) return false;                 // already blocked, and shown as blocked
   // Off The Record: these songs are what the perk is, so the list has to offer them.
@@ -32819,12 +32818,13 @@ function isGiveawayPick(song) {
   // Wildcard's "the word must be in the title" is Title...?'s ask for one page, and every song
   // it accepts holds the word in its title, so filtering them left that page's list empty.
   if (isWildcardRound() && roundWildcard.id.split("+").includes("titleword")) return false;
-  // Wrapped Like A Chain's list reads as the songs you may link, so it never leaves out the only ones.
-  if (gameType === "challenge" && currentChallenge && currentChallenge.rule === "chain" && chainLetter
-      && currentSongs.every(titleHoldsWord)) return false;
   // Both Of Us puts two or three words on the page, and any of them typed back in is the same shortcut.
   if (giveawaysHidden && bothRuleActive() && bothWords.length > 1)
     return bothWords.some((w) => wordRegex(w, effectiveStrict()).test(song._wordTitle ?? song.title));
+  // A page narrowed to a letter (Wrapped Like A Chain), a record (Album Focus, On Tour!), or a rule can
+  // come down to title songs alone. The list reads there as every song you may use, so leaving out the
+  // only right answers said there were none. About one page in a hundred, and never one with every song in play.
+  if (currentSongs.length && currentSongs.every(titleHoldsWord)) return false;
   return giveawaysHidden && titleHoldsWord(song);
 }
 /* The songs a page turns away for what they are, whatever its word is: another record's in Album Focus,
@@ -32833,7 +32833,7 @@ function isGiveawayPick(song) {
    simply had no row for them read as a spelling mistake. "" for a song the page has nothing against.
    The word is never the reason unless it can be read (see promptWordLegible). */
 function barredTag(song) {
-  if (gameType === "album" && focusAlbum) return song.album === focusAlbum ? "" : "not on this album";
+  if (gameType === "album" && focusAlbum) return song.album === focusAlbum ? "" : "another album";
   if (shortTitleRuleActive()) return titleWordCount(song.title) > maxTitleWordsNow() ? "too long" : "";
   if (gameType !== "challenge" || !currentChallenge || currentChallenge.rule !== "devil") return "";
   if (promptWordLegible() && isOffLimitsPick(song)) return "in the title";
@@ -32912,11 +32912,12 @@ function rejectNoMatch(said) {
   // Initials are worth a mention only where there is no list to finish a title for you, and never on
   // Short n' Sweet, whose titles are too short to have any.
   const initials = !effectiveDropdown() && !shortTitleRuleActive();
-  softRejectFlash(lyricModeNow() ? `no match yet. <b>check the words</b>, or sing more`
-    : asksForTitleWord() && said === normalizeTitle(currentWord) ? `that's just the word. <span class="rf-keep">try the <b>title</b>, or its <b>initials</b></span>`
-    : initials ? `no match yet. <span class="rf-keep">try the <b>title</b>, ${titleOnly ? "or its <b>initials</b>" : "its <b>initials</b>, or the line"}</span>`
-    : titleOnly ? `no match yet. write the <b>whole title</b>`
-    : `no match yet. write the <b>whole title</b>, or the line`, true);
+  let what = "no match yet.", next = `write the <b>whole title</b>${titleOnly ? "" : ", or the line"}`;
+  if (lyricModeNow()) next = "<b>check the words</b>, or sing more";
+  else if (asksForTitleWord() && said === normalizeTitle(currentWord)) { what = "that's just the word."; next = "try the <b>title</b>, or its <b>initials</b>"; }
+  else if (initials) next = `try the <b>title</b>, ${titleOnly ? "or its <b>initials</b>" : "its <b>initials</b>, or the line"}`;
+  // Each half keeps to a line of its own when the note needs two.
+  softRejectFlash(`<span class="rf-keep">${what}</span> <span class="rf-keep">${next}</span>`, true);
 }
 // Wrapped Like A Chain: the named title doesn't start with the required letter.
 function rejectChain() {

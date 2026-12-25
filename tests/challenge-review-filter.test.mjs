@@ -117,7 +117,7 @@ test('the page after a miss has two songs on the letter while there is one to de
   }
 });
 
-test('the chain never keeps its only right answers off the list', () => {
+test('the list never leaves out the only right answers', () => {
   on({ currentChallenge: { rule: 'chain' }, chainLetter: 'E' });
   world.page('game');
   world.currentSongs = world.currentSongs.filter((s) => world.firstAlphaLetter(s.title) === 'E');
@@ -126,6 +126,12 @@ test('the chain never keeps its only right answers off the list', () => {
   // With another way to answer, the title that gives the page away is still left out.
   world.currentSongs = [...world.currentSongs, world.allSongs.find((s) => s.title === 'Enchanted')];
   assert.ok(![...world.allMatches('end')].some((s) => s.title === 'End Game'));
+  // The same on one record, where only one song may hold the word.
+  on({ gameType: 'album', focusAlbum: 'folklore' });
+  world.page('tears');
+  world.currentSongs = world.currentSongs.filter((s) => s.album === 'folklore');
+  assert.deepEqual(world.currentSongs.map((s) => s.title), ['my tears ricochet'], 'the fixture holds');
+  assert.equal(world.allMatches('my tears')[0].title, 'my tears ricochet');
 });
 
 test('the chain says it is finished on the last verdict, and drops the target once it is passed', () => {
@@ -174,7 +180,7 @@ test('a song the page turns away is listed last, with the reason, and never coun
   // Album Focus: another record's song read as a spelling mistake, with no row at all.
   on({ gameType: 'album', focusAlbum: 'Lover' });
   world.page('pull');
-  assert.deepEqual(list('augu'), [['august', 'not on this album']]);
+  assert.deepEqual(list('augu'), [['august', 'another album']]);
   rows = list('the');
   assert.equal(rows[0][1], '');
   assert.ok(rows.findIndex(([, why]) => why) >= rows.filter(([, why]) => !why).length);

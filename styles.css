@@ -10743,6 +10743,7 @@
     font-size: clamp(25px, 6.6vw, 38px); text-wrap: balance;
   }
   .chall-curtain-rule + .chall-curtain-rule { margin-top: 13px; }
+  @media (max-width: 374px) { .chall-curtain-rule:has(+ .chall-curtain-rule), .chall-curtain-rule + .chall-curtain-rule { font-size: 22px; } }
   /* optional supporting line under the headline (album / how-it-works) */
   .chall-curtain-sub {
     font-family: var(--type); font-size: calc(12.5px + var(--text-size-adjust)); line-height: 1.5;
