@@ -27515,10 +27515,11 @@ function strungChainHTML(titles) {
     if (i > 0 && joined[i - 1] && first >= 0) t[first] = `<b>${t[first]}</b>`;
     if (joined[i] && last >= 0) t[last] = `<b>${t[last]}</b>`;
     // The hook is kept with the title's last word, so it never opens a line.
-    const cut = t.lastIndexOf(" ") + 1, tail = i === titles.length - 1 ? "" : joined[i] ? chainHook(i) : `<i class="strung-gap"></i>`;
+    const cut = t.lastIndexOf(" ") + 1, tail = i === titles.length - 1 ? ""
+      : (joined[i] ? chainHook(i) : `<i class="strung-gap"></i>`) + `<span class="sr-only">, </span>`;
     return `<span class="strung-link">${t.slice(0, cut).join("")}<span class="strung-end">${t.slice(cut).join("")}${tail}</span></span>`;
   };
-  return `<div class="strung">` + titles.map(link).join(`<span class="sr-only">, </span>`) +
+  return `<div class="strung">` + titles.map(link).join("") +
     `<button type="button" class="strung-more" hidden></button></div>`;
 }
 // Folds the chain to CHAIN_LINES, off its own drawn height, and lets the button open the rest.
