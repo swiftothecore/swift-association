@@ -154,7 +154,7 @@ function name(raw, { pool = shelf, answer = "Red", items = null, over = {} } = {
     bonusSuggestPool: () => pool, hideBonusDropdown() {}, renderBonusDropdown() {}, noteSessionSong() {}, unlock() {}, bonusTimed: () => false,
     baseTitleOf: (t) => t, secondCutCounts: () => false, otherCut: () => false, acronymSongs: () => [], escapeHtml: (s) => s, censor: (s) => s, signsTurned: false,
     settleBonusRound: (ok, d) => { detail = { ok, d }; }, ...over };
-  const f = lift(APP, ["judgeName", "bonusRankMatches", "bonusDdMost", "bonusAllMatches", "songMatchScore", "titleMatchScore", "enterTieOf"], env);
+  const f = lift(APP, ["judgeName", "bonusRankMatches", "bonusDdMost", "bonusAllMatches", "songMatchScore", "titleMatchScore", "isSlipList", "enterTieOf"], env);
   env.bonusDdItems = items ? items.map(byTitle) : f.bonusRankMatches(raw);
   env.bonusDdIndex = env.bonusDdItems.length ? 0 : -1;
   f.judgeName();
@@ -183,7 +183,7 @@ test("the version named on a Ruthless page is barred from coming round as a late
 
 test("Escape closes the suggestions, keeps the title, and Enter still takes the top match", () => {
   let hidden = 0, stopped = 0;
-  const env = { bonusDdItems: [byTitle("cardigan")], bonusDdIndex: 0, hideBonusDropdown: () => { hidden++; } };
+  const env = { bonusDdItems: [byTitle("cardigan")], bonusDdIndex: 0, isSlipList: () => false, hideBonusDropdown: () => { hidden++; } };
   const { bonusDropdownKey } = lift(APP, "bonusDropdownKey", env);
   // The browser empties a search field on Escape unless the key is stopped.
   assert.equal(bonusDropdownKey({ key: "Escape", preventDefault: () => { stopped++; } }), true);

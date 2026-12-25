@@ -108,7 +108,7 @@ test('the back cover listing masks a censored word on the page', () => {
     foldBonusRunCharms() {}, disarmBonusQuit() {}, bonusBest: () => 0, paintBonusScore() {}, forgetPageUp() {}, bonusRemark: () => '',
     endlessRemark: () => '', fmtTimeFine: String, bonusCover: () => '', bonusCharmRow: () => '', endRow: () => '',
     wireBonusCharmRow() {}, holdBonusFocus() {}, sayNext() {}, touchFirst: () => false, BG_TICK: '', BG_CROSS: '', BG_DASH: '', BG_HALF: '', BG_ARROW_L: '', BG_ARROW_R: '',
-    KEEPSAKE_COPY_MARK: '', document: { body: { classList: { remove() {} } } },
+    KEEPSAKE_COPY_MARK: '', document: { body: fakeEl() },
   };
   const { endBonusRun } = load(['endBonusRun', 'dotted'], stubs);
   endBonusRun();

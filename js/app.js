@@ -563,6 +563,7 @@ let pendingRoundSubmission = null;
 // line goes through, and whether an arrow key has picked a card since the line last changed.
 let enterHeldFor = "";
 let ddSteered = false;
+let ddDeclined = false;   // and whether Escape has put away a "did you mean?" since then
 let statsBackTarget = "start";
 let settings = { ...{} };       // populated from loadSettings() in init
 let pausedClockState = null;    // actual main clock state captured while Settings is open
@@ -13052,6 +13053,7 @@ function bonusDropdownKey(e) {
     // The line is a search field, and the browser's own Escape empties one. Putting the list away is
     // not rubbing out the title, so with a list up the key goes no further.
     if (bonusDdItems.length) e.preventDefault();
+    if (isSlipList(bonusDdItems, typedTitleKey($("bonusInput").value))) bonusEnterHeldFor = "";   // see judgeName
     hideBonusDropdown();
     return true;
   }
@@ -13119,8 +13121,10 @@ function judgeName(picked = null, fromTimeout = false) {
   const typed = resolveTypedTitle(raw);
   // Escape puts the list away without taking back what the hint under the line promises: Enter still
   // accepts the top match, or the card the arrows had moved to, as it does on the round screen.
+  // Not a "did you mean?", though: that was a question, and putting it away answered it.
   if (!picked && key && !bonusDdItems.length) {
     bonusDdItems = bonusRankMatches(raw);
+    if (isSlipList(bonusDdItems, key)) bonusDdItems = [];
     bonusDdIndex = !bonusDdItems.length ? -1 : bonusDdSteered ? bonusDdPick : 0;
   }
   /* A whole title typed out that this list leaves off (The Capitals offers five records, and no game
@@ -13958,7 +13962,9 @@ function verdictSpan(fb) {
   const way = fb.querySelector(".feedback-advance");
   if (fb.id === "bonusFeedback" && matchMedia(PHONE_ON_ITS_SIDE).matches) {
     const top = $("bonusPlayBody").querySelector(".bg-sheet-title") || fb;
-    const foot = fb.querySelector(".lyric-card .song-title") || fb.querySelector(".bg-detail") || way;
+    // A credit stands over the way on, everything else under it.
+    const foot = [fb.querySelector(".lyric-card .song-title") || fb.querySelector(".bg-detail"), way].filter(Boolean)
+      .reduce((a, b) => (b.getBoundingClientRect().bottom > a.getBoundingClientRect().bottom ? b : a));
     if (foot.getBoundingClientRect().bottom - top.getBoundingClientRect().top + 24 <= window.innerHeight) return [top, foot];
   }
   return [fb, way];
@@ -32321,7 +32327,7 @@ function advanceRound(options = {}) {
   // and on a page with no list (Ultra, Lyricist) that resolved nothing and never ended: the clock
   // sat on 0.0, re-sending the line every tick, until the line was changed.
   enterHeldFor = "";
-  ddSteered = false;
+  ddSteered = ddDeclined = false;
   suggestionIndex = -1;                        // nothing has been taken off the dropdown on this page yet
   roundClockTotal = 0;                         // and no clock is running until startTimer builds one
   checkWrinkleEgg();                           // 13:13 on the 13th, caught at the page-turn end
@@ -33300,12 +33306,12 @@ function triedTag(song) {
 // and another title fits what was typed just as well.
 function firstCard(items, query) {
   if (!items.length || !triedTag(items[0])) return 0;
-  const q = typedTitleKey(query), top = songMatchScore(items[0], q);
-  return Math.max(0, items.findIndex((s) => !triedTag(s) && (songMatchScore(s, q) || {}).rank === (top || {}).rank));
+  const q = typedTitleKey(query), score = isSlipList(items, q) ? slipMatchScore : songMatchScore, top = score(items[0], q);
+  return Math.max(0, items.findIndex((s) => !triedTag(s) && (score(s, q) || {}).rank === (top || {}).rank));
 }
 
 function updateDropdown() {
-  ddSteered = false; enterHeldFor = "";
+  ddSteered = ddDeclined = false; enterHeldFor = "";
   const all = allMatches($("songInput").value);
   dropdownTotal = all.filter((s) => !barredTag(s)).length;   // "6 of 9" counts the songs you can use
   dropdownItems = all.slice(0, 6);
@@ -35691,8 +35697,9 @@ function submitAnswer(song, isTimeout) {
       dropdownItems = effectiveDropdown() ? rankMatches($("songInput").value) : [];
       if (activeIndex >= dropdownItems.length) activeIndex = -1;
       const line = typedTitleKey($("songInput").value), near = isSlipList(dropdownItems, line);
-      // Titles a slip away are only a guess, and never stand in front of a line the page would take.
-      if (near && !ddSteered && hintTier < 3 && !titleOnlyNow() && matchLyricLine($("songInput").value)) dropdownItems = [];
+      // Titles a slip away are only a guess: one Escape has put away is not handed in, as a match still is,
+      // and none stands in front of a line the page would take.
+      if (near && (ddDeclined || (!ddSteered && hintTier < 3 && !titleOnlyNow() && matchLyricLine($("songInput").value)))) dropdownItems = [];
       if (dropdownItems.length) {
         const first = firstCard(dropdownItems, $("songInput").value);
         suggestionIndex = activeIndex >= 0 ? activeIndex : first;
@@ -39405,6 +39412,8 @@ function wireInput() {
       e.preventDefault();
       activeIndex = (activeIndex - 1 + dropdownItems.length) % dropdownItems.length; ddSteered = true; renderDropdown();
     } else if (e.key === "Escape") {
+      // Nor is it handed in at the bell, if Enter was held on it.
+      if (isSlipList(dropdownItems, typedTitleKey(input.value))) { ddDeclined = true; enterHeldFor = ""; }
       hideDropdown();
     } else if (insuranceRuleActive() && (e.ctrlKey || e.metaKey) && !e.altKey && (e.key === "i" || e.key === "I")) {
       // Insurance: spend a shield without leaving the keyboard. It has to be a chorded key —

@@ -36,7 +36,7 @@ const world = (() => {
     albumWordMap: {}, albumOrder: [], wordBuckets: {}, rareFindMax: 5, lyricVocab: new Set(), lyricApostrophes: new Map(), promptRxCache: new Map(),
     gameType: 'classic', currentChallenge: null, focusAlbum: null, currentWord: '', currentSongs: [], chainLetter: '', warpWords: null, hintTier: 0,
     currentMode: config.MODES.easy, bonusGame: null, roundLyricOnly: false, devilDropOff: false, perkNoTitleOff: false, giveawaysHidden: true,
-    ddSteered: false, enterHeldFor: '', activeIndex: 0, suggestionIndex: -1, dropdownItems: [], enterTieText: () => '', pageTwin: (s) => s,
+    ddSteered: false, ddDeclined: false, enterHeldFor: '', activeIndex: 0, suggestionIndex: -1, dropdownItems: [], enterTieText: () => '', pageTwin: (s) => s,
     markSungLine: (m) => m, softRejectFlash() {}, scheduleVanish() {}, renderWordFx() {}, firstCard: () => 0, renderDropdown() {} });
   const from = app.indexOf('dropdownItems = effectiveDropdown() ? rankMatches('), to = app.indexOf('      } else {\n        const raw = $("songInput").value;', from);
   assert.ok(from > 0 && to > from, "submitAnswer's list branch moved");
@@ -57,7 +57,7 @@ const world = (() => {
 const set = (state) => { for (const [name, value] of Object.entries(state)) { world.handed = value; vm.runInContext(`${name} = handed`, world); } };
 const on = (word, extra = {}) => {
   set({ gameType: 'classic', currentChallenge: null, focusAlbum: null, chainLetter: '', currentMode: config.MODES.easy, hintTier: 0, bonusGame: null,
-    roundLyricOnly: false, giveawaysHidden: true, typosForgiven: true, ddSteered: false, effectiveNoTitle: () => false, ...extra });
+    roundLyricOnly: false, giveawaysHidden: true, typosForgiven: true, ddSteered: false, ddDeclined: false, effectiveNoTitle: () => false, ...extra });
   world.page(word);
 };
 const guess = (typed) => { const list = [...world.allMatches(typed)]; return world.isSlipList(list, world.typedTitleKey(typed)) ? list : null; };
@@ -162,6 +162,38 @@ test('Enter takes a sung line before a guess, a title a slip away whole, and hol
   const whole = guess('invisble');
   assert.deepEqual(titles(whole).slice(0, 2), ['Invisible', 'invisible string']);
   assert.equal(world.enterTieOf(whole, 'invisble'), null);
+});
+
+test('a guess put away with Escape is not handed in after all, though a match still is', () => {
+  on('night', { ddDeclined: true });
+  assert.equal(world.enter('champange pro'), null);
+  assert.equal(world.enter('champagne pro').title, 'champagne problems');
+  set({ ddSteered: true });
+  assert.equal(world.enter('champange pro'), null, 'nor the card the arrows had got to');
+  // Until the line changes, or the page does.
+  assert.match(fn('updateDropdown'), /ddSteered = ddDeclined = false;/);
+  // An Enter held on one is let go of too, or the clock would hand it in, or find nothing to hand in and never stop.
+  assert.match(fn('wireInput'), /if \(isSlipList\(dropdownItems, typedTitleKey\(input\.value\)\)\) \{ ddDeclined = true; enterHeldFor = ""; \}/);
+  const escape = (near) => { const env = { bonusDdItems: [{}], isSlipList: () => near, typedTitleKey: (v) => v, bonusEnterHeldFor: 'superx', $: () => ({ value: 'superx' }), hideBonusDropdown() {} };
+    lift(APP, 'bonusDropdownKey', env).bonusDropdownKey({ key: 'Escape', preventDefault() {} }); return env.bonusEnterHeldFor; };
+  assert.deepEqual([escape(true), escape(false)], ['', 'superx']);
+  const shelf = (near) => { const got = [], note = { classList: classes() }, song = { title: 'Superman' };
+    const env = { settingsPauseActive: false, bonusLocked: false, bonusDdItems: [], bonusDdSteered: false, bonusRankMatches: () => [song], isSlipList: (items) => near && items.length > 0, typedTitleKey: (v) => v,
+      resolveTypedTitle: () => null, typedTitleSong: () => null, enterTieOf: () => null, acronymSongs: () => [], bonusPuzzle: { song }, bonusTimed: () => false, otherCut: () => false, bonusGame: { id: 'name-that-song' },
+      $: (id) => (id === 'bonusInput' ? { value: 'superx' } : note), settleBonusRound: (ok) => got.push(ok) };
+    lift(APP, 'judgeName', env).judgeName(); return [got, note.innerHTML || '']; };
+  assert.deepEqual(shelf(true), [[], 'not a song I know']);
+  assert.deepEqual(shelf(false), [[true], '']);
+});
+
+test('a song already named and slipped is still the one Enter means', () => {
+  on('fast');
+  const man = guess('the mna');
+  assert.deepEqual(titles(man), ['The Man', 'The Manuscript']);
+  const first = (tried) => lift(APP, 'firstCard', { triedTag: (s) => (tried.includes(s.title) ? 'already named' : ''), typedTitleKey: world.typedTitleKey, isSlipList: world.isSlipList, slipMatchScore: world.slipMatchScore, songMatchScore: world.songMatchScore }).firstCard;
+  assert.equal(first([])(man, 'the mna'), 0);
+  assert.equal(first(['The Man'])(man, 'the mna'), 0, 'a longer title is a further guess, not as good a one');
+  assert.equal(first(['Superman'])(guess('superx'), 'superx'), 1, 'and one just as near takes its place');
 });
 
 test('the shelf\'s list does the same, and its own silences stay silent', () => {
@@ -278,7 +310,8 @@ test('the question stops asking once it is answered, and keeps its room', () => 
 
 test('a phone puts the gear away for a live bonus page, and gives it back at the verdict', () => {
   assert.match(fn('nextBonusRound'), /classList\.toggle\("page-live", !isRuthlessRun\(\)\)/);
-  for (const name of ['settleBonusRound', 'dropBonusRun']) assert.match(fn(name), /classList\.remove\("page-live"\)/, name);
+  // Quit ends an endless run on the page it is on, with no verdict between.
+  for (const name of ['settleBonusRound', 'dropBonusRun', 'endBonusRun']) assert.match(fn(name), /classList\.remove\("page-live"\)/, name);
   const rule = css.indexOf('body.page-live .settings-gear { visibility: hidden; }');
   assert.ok(rule > 0);
   assert.match(css.slice(css.lastIndexOf('@media', rule), rule), /^@media \(max-width: 560px\), \(max-height: 560px\) and \(pointer: coarse\) \{\s*$/);
@@ -365,7 +398,7 @@ test('a bonus question too tall for its list gives up its first lines, and only 
 
 test('on a phone on its side the verdict is seated with the answer it goes with', () => {
   const at = (top, bottom) => ({ getBoundingClientRect: () => ({ top, bottom }) });
-  const heading = at(100, 130), way = at(260, 290), card = at(300, 330), detail = at(296, 312);
+  const heading = at(100, 130), way = at(260, 290), card = at(300, 330), detail = at(296, 312), credit = at(244, 256);
   const span = ({ side = true, title = null, sel = {}, id = 'bonusFeedback', high = 390 } = {}) => {
     const fb = { ...at(240, 340), id, querySelector: (s) => (s === '.feedback-advance' ? way : sel[s] || null) };
     const got = lift(APP, 'verdictSpan', { matchMedia: () => ({ matches: side }), PHONE_ON_ITS_SIDE: '', window: { innerHeight: high }, $: () => ({ querySelector: () => title }) }).verdictSpan(fb);
@@ -374,6 +407,7 @@ test('on a phone on its side the verdict is seated with the answer it goes with'
   assert.deepEqual(span({ title: heading }), ['heading', 'way'], 'the title is written over it');
   assert.deepEqual(span({ sel: { '.lyric-card .song-title': card, '.bg-detail': detail } }), ['verdict', 'card'], 'or on the card under it');
   assert.deepEqual(span({ sel: { '.bg-detail': detail } }), ['verdict', 'detail']);
+  assert.deepEqual(span({ title: heading, sel: { '.bg-detail': credit } }), ['heading', 'way'], 'a credit stands over the way on, which is still to be shown');
   assert.deepEqual(span({ title: heading, high: 200 }), ['verdict', 'way'], 'when it does not all fit, the way on comes first');
   assert.deepEqual(span({ title: heading, side: false }), ['verdict', 'way'], 'upright there is room without it');
   assert.deepEqual(span({ title: heading, id: 'feedback' }), ['verdict', 'way']);
@@ -388,12 +422,14 @@ const light = (hex) => { const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.sli
 const contrast = (a, b) => { const [hi, lo] = [light(a), light(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
 
 test('right is never written in the red a miss is, on any paper', () => {
+  // Red, and the two guests whose own ink is as near the red pen.
   const rule = (selector) => { const at = css.indexOf(`${selector} `); assert.ok(at > 0, selector); return css.slice(at, css.indexOf('}', at)); };
   const token = (body, name) => body.match(new RegExp(`${name}:\\s*(#\\w{6})`))?.[1];
   const night = ':root[data-theme="dark"] ', high = '[data-contrast="high"]';
   const paper = (selector) => css.split(`\n  ${selector}`).slice(1).map((body) => token(body.split('}')[0], '--paper')).find(Boolean);
+  const guests = ['guest-harry-styles', 'guest-sabrina-carpenter'], tinted = `body[data-paper]:not(${high}):is(${['red', ...guests].map((e) => `[data-era="${e}"]`).join(', ')})`;
   const sheets = [['day', 'body[data-era="red"]', [paper(':root {')]], ['night', `${night}body[data-era="red"]`, [paper(':root[data-theme="dark"] {')]],
-    ['a coloured paper', `body[data-paper]:not(${high})[data-era="red"]`, [...css.matchAll(/body\[data-paper="\w+"\]\s*\{ --paper:(#\w{6})/g)].map((m) => m[1])],
+    ['a coloured paper', tinted, [...css.matchAll(/body\[data-paper="\w+"\]\s*\{ --paper:(#\w{6})/g)].map((m) => m[1])],
     ['high contrast', `body${high}[data-era="red"]`, [paper(`body${high} {`)]], ['high contrast at night', `${night}body${high}[data-era="red"]`, [paper(`${night}body${high} {`)]]];
   assert.equal(new Set(sheets.filter((s) => s[0] !== 'a coloured paper').map((s) => s[2][0])).size, 4);
   assert.equal(sheets[2][2].length, 5);
@@ -402,10 +438,18 @@ test('right is never written in the red a miss is, on any paper', () => {
     assert.ok(right, name);
     for (const sheet of papers) assert.ok(contrast(right, sheet) >= 4.5, `${name}: ${right} on ${sheet} is ${contrast(right, sheet).toFixed(2)}`);
     // The gold is Fearless's own on that paper, so there is one gold in the notebook.
-    assert.equal(right, token(rule(selector.replace('"red"', '"gold"')), '--ink-accent'), name);
-    if (name !== 'a coloured paper') assert.ok(token(rule(selector), '--calm-bar'), `${name}: the clock`);
+    assert.equal(right, token(rule(selector === tinted ? `body[data-paper]:not(${high})[data-era="gold"]` : selector.replace('"red"', '"gold"')), '--ink-accent'), name);
+    if (selector === tinted) continue;
+    const bar = token(rule(selector), '--calm-bar');
+    assert.ok(bar, `${name}: the clock`);
+    for (const guest of guests) {
+      const own = rule(selector.replace('"red"', `"${guest}"`));
+      assert.equal(token(own, '--right-ink'), right, `${name}: ${guest}`);
+      // Sabrina's clock is coffee, and only High contrast turns it red.
+      assert.equal(token(own, '--calm-bar'), guest === guests[1] && !selector.includes(high) ? undefined : bar, `${name}: ${guest}'s clock`);
+    }
   }
-  assert.equal(css.match(/--right-ink:/g).length, 5, 'and no other era sets it');
+  assert.equal(css.match(/--right-ink:/g).length, 13, 'and no other era sets it');
   for (const selector of ['.vmark-good', '.vw-say.good .vw-verb', '.countdown b', '.cd-held'])
     assert.match(css.slice(css.indexOf(`\n  ${selector} {`)).split('}')[0], /var\(--right-ink, var\(--ink-accent\)\)/, selector);
   for (const selector of ['.timer-fill', '.bg-timer-fill']) assert.match(css.slice(css.indexOf(`  ${selector} {`)).split('}')[0], /background: var\(--calm-bar, var\(--bead\)\)/, selector);

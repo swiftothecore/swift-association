@@ -115,7 +115,7 @@ test('a song already sent on the page is struck with its reason, and only a song
 });
 
 test('the highlight passes over a spent song only for a title that fits what was typed as well', () => {
-  const env = { triedTag: (s) => (s.spent ? 'spent' : ''), typedTitleKey: (q) => q, songMatchScore: (s) => ({ rank: s.rank }) };
+  const env = { triedTag: (s) => (s.spent ? 'spent' : ''), typedTitleKey: (q) => q, isSlipList: () => false, songMatchScore: (s) => ({ rank: s.rank }) };
   const { firstCard } = lift(APP, 'firstCard', env);
   assert.equal(firstCard([{ rank: 2 }, { rank: 2 }], 'love'), 0);
   assert.equal(firstCard([{ rank: 2, spent: true }, { rank: 2, spent: true }, { rank: 2 }], 'love'), 2);

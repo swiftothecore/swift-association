@@ -78,7 +78,7 @@ function switchPage(typed, lyricPage, extra = {}) {
     gameType: "challenge", currentChallenge: { rule: "switchup" }, currentMode: { dropdown: true }, roundLyricOnly: lyricPage,
     hintTier: 0, currentWord: "driving", currentSongs: [song], currentLyricSongs: [song], roundBonusSongs: [], allSongs: [song],
     STUDIO_ALBUMS, AOTY_ALBUMS: [], performance, input, $: () => input, clockRemaining: () => 5, focusAlbum: null,
-    rankMatches: () => [], typedTitleKey: (t) => t.toLowerCase(), pageTwin: (s) => s, acronymSongs: () => [],
+    rankMatches: () => [], isSlipList: () => false, typedTitleKey: (t) => t.toLowerCase(), pageTwin: (s) => s, acronymSongs: () => [],
     typedTitleSong: (k) => (k === "getaway car" ? song : null), resolveTypedTitle: (t) => (/^getaway car$/i.test(t) ? song : null),
     matchLyricLine: (t) => (/driving/.test(t) ? { song, line: song.lyrics, tier: "perfect", bonus: 2 } : null),
     markSungLine: (m) => m,
