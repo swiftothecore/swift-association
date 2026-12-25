@@ -84,13 +84,14 @@ test("initials typed on a page whose list struck their song hand that song in", 
   const input = { value: "atw" };
   const ctx = vm.createContext({
     allSongs, titleIndex, spacelessIndex, normalizeTitle, typedTitleKey: normalizeTitle,
+    typosForgiven: true, SLIP_LIST_MIN: 6,
     dropdownLate: () => false, roundAcceptsSong: () => true, isGiveawayPick: struck, barredTag: () => "", firstCard: () => 0,
     effectiveDropdown: () => true, $: (id) => (id === "songInput" ? input : { textContent: "" }),
     ddSteered: false, enterHeldFor: "", activeIndex: 0, suggestionIndex: -1, dropdownItems: [],
     renderDropdown() {}, enterTieText: () => "", pageTwin: (s) => s,
     baseTitleOf: (t) => String(t || "").replace(/\s*[([][^()[\]]*[)\]]\s*$/, "").trim(),
   });
-  const helpers = ["titleMatchScore", "songMatchScore", "rankMatches", "allMatches", "enterTieOf",
+  const helpers = ["titleMatchScore", "songMatchScore", "slipMatchScore", "isSlipList", "rankMatches", "allMatches", "enterTieOf",
     "acronymSongs", "acronymSong"].map(source).join("\n");
   const typed = app.includes("function typedTitleSong(") ? source("typedTitleSong") : "";
   vm.runInContext(`${helpers}\n${typed}\nfunction pick() { let song = null;\n${enterBranch()}\n` +

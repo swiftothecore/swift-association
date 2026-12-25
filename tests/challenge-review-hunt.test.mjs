@@ -198,18 +198,18 @@ test('five letters that open a right title are the title being written, and four
 test('a bonus page that asks for a title says it too', () => {
   const titleIndex = new Map([song('Karma'), song('Karma (Remix)')].map((s) => [s._norm, s]));
   const say = (typed, list = true, isTimeout = true) => { const env = { bonusGame: { id: 'name-that-song' }, bonusPuzzle: { song: song('Better Than Revenge'), also: ['Karma'] }, bonusTimed: () => false,
-      isFixRun: () => false, $: (id) => (id === 'bonusInput' ? { value: typed } : list ? {} : null), normalizeTitle, titleIndex, censor: (t) => t };
+      isFixRun: () => false, bonusWrote: isTimeout ? '' : 'Mean', $: (id) => (id === 'bonusInput' ? { value: typed } : list ? {} : null), normalizeTitle, titleIndex, censor: (t) => t };
     return lift(APP, ['bonusBannerText', 'titleBegun'], env).bonusBannerText(false, isTimeout); };
   assert.equal(say('better th'), 'so close: you were writing Better Than Revenge');
   assert.equal(say('karma'), 'so close: you were writing Karma');
   assert.equal(say('reveng'), 'the page ran out');
   assert.equal(say('better th', false), 'the page ran out', 'a page owed a word has no titles in it');
-  assert.equal(say('better th', true, false), 'not this one');
+  assert.equal(say('better th', true, false), 'not Mean');
 });
 
 test('a page with no suggestions asks for what it takes: a title, its initials, or the line', () => {
   const no = () => false;
-  const ask = (over = {}) => { const input = {}; const env = { hintTier: 0, gameType: 'classic', currentChallenge: null, currentMode: MODES.ultra, settings: {}, keycap: (t) => `[${t}]`,
+  const ask = (over = {}) => { const input = {}; const env = { hintTier: 0, gameType: 'classic', currentChallenge: null, currentMode: MODES.ultra, settings: {}, keycap: (t) => `[${t}]`, enterCap: () => '[Enter]',
       commonRuleActive: no, verseRuleActive: no, inkRuleActive: no, lyricModeNow: no, effectiveDropdown: no, dropdownLate: no, titleOnlyNow: no, asksForTitleWord: no, bothRuleActive: no,
       newSongRuleActive: no, modeOffersHints: no, multiRuleActive: no, shortTitleRuleActive: no, ...over };
     const segs = lift(APP, 'typeHintSegments', env).typeHintSegments(input);

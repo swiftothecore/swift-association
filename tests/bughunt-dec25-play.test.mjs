@@ -47,7 +47,7 @@ function pageWith(over = {}) {
     bonusInput: input, bonusDropdown: over.shelf?.list ? {} : null, bonusHud: shown(120), bonusTimer: shown(150),
     bonusPlayBody: { children: Object.entries(over.shelf?.body || {}).map(([name, y]) => ({ ...shown(y), matches: (sel) => sel.split(", ").includes("." + name) })) } };
   const page = { y: 0, seen: 411, scale: 1, touch: true, desk: "", ...over };
-  const context = vm.createContext({ Math, isTrackRun: () => false, commonRuleActive: () => false, motionReduced: () => true, activePageTurn: null,
+  const context = vm.createContext({ Math, isTrackRun: () => false, commonRuleActive: () => false, motionReduced: () => true, activePageTurn: null, requestAnimationFrame: (f) => f(),
     screens: { bonusplay: { classList: { contains: () => !!over.shelf }, style: {} }, game: { classList: { contains: () => true }, style: { set marginBottom(v) { page.desk = v; } } } },
     $: (id) => els[id], wordActBtn: () => page.act || null, touchFirst: () => page.touch, setTimeout: (f) => f(),
     document: { get activeElement() { return page.blurred ? null : input; }, querySelector: () => shown(at.label), documentElement: { clientHeight: 844 } },

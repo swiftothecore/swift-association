@@ -115,7 +115,7 @@ test("Reduced motion keeps the pause that reads the marks on a Then What pick, a
 });
 
 test("the wrong pick that ends an endless run is not told which pick comes next", () => {
-  assert.equal(pick({ bonusEndless: true }).said, "Not that one. The next line was the true line.");
+  assert.equal(pick({ bonusEndless: true }).said, "Not that one. The next line was the true line. That ends the run.");
   assert.equal(pick({ bonusEndless: true, tap: 0 }).said, "Right. Pick 2 of 4.");
   assert.equal(pick({}).said, "Not that one. The next line was the true line. Pick 2 of 4.");
 });

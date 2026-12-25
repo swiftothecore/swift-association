@@ -135,11 +135,10 @@ test('the right word left standing in the gap is handed in when the clock runs o
 test('a missed word that is sung once is named, so it is not read as the word that was written', () => {
   const once = [...ctx.freq].find(([w, n]) => n === 1 && w.length > 7 && !/ing?$/.test(w))[0];
   const miss = judge('judgeGap', { puzzle: { answer: once }, typed: 'terrible' });
-  assert.match(miss.detail, new RegExp(`^you wrote “<b>terrible</b>”<span class="bg-once"><b>${once}</b>: the only time she sings it</span>$`));
+  assert.equal(miss.detail, `<b>${once}</b>: the only time she sings it`);
   const right = judge('judgeGap', { puzzle: { answer: once }, typed: once });
   assert.equal(right.detail, 'the only time she sings it');
   assert.deepEqual(right.said, ['write-back-a-word-sung-only-once']);
-  assert.match(css, /\n {2}\.bg-once \{ display: block; \}/);
 });
 
 /* ---------- The score, the clock, and the back cover ---------- */

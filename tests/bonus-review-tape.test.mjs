@@ -266,7 +266,7 @@ const settle = (id, correct) => {
   const env = { bonusGame: { id }, bonusEndless: false, bonusLog: [], bonusScore: 0, bonusRound: 1, BONUS_ROUNDS: 10, redactPeeled: 2, nashvillePassed: false,
     bonusPuzzle: { song: { title: "Run", album: "Red" }, words: [{ word: "else", count: 6 }, { word: "darling", count: 6 }] },
     SONG_ERA_AT_REVEAL: new Set(), isSlipGame: () => false, isFixRun: () => false, isRuthlessRun: () => false, shortAlbum: (a) => a, bonusPageScore: () => 0,
-    settings: { autoAdvance: false }, escapeHtml: String, censor: String, performance: { now: () => 0 }, cloudLead: B.cloudLead,
+    settings: { autoAdvance: false }, escapeHtml: String, censor: String, performance: { now: () => 0 }, cloudLead: B.cloudLead, document: { body: { classList: classes() } },
     $: (k) => (k === "bonusCloud" ? box : { value: "", style: {}, classList: classes(), addEventListener() {}, querySelectorAll: () => [],
       querySelector: (sel) => (sel === ".bg-ask" ? ask : sel === ".bg-sheet-title" ? title : null) }) };
   lift(APP, ["settleBonusRound", "bonusSongHead"], env).settleBonusRound(correct, "");

@@ -283,7 +283,7 @@ test('two songs are dealt in more than one cut, and either title names them', ()
   assert.deepEqual(hand('the-capitals', ...CUTS[0]).said, [true, 'printed under the original']);
   // The very song that was dealt has nothing to add, and another song is still wrong.
   assert.deepEqual(hand('name-that-song', 'Bad Blood', 'Bad Blood').said, [true, '']);
-  assert.deepEqual(hand('name-that-song', 'Bad Blood', 'Style').said, [false, 'you wrote Style · right record']);
+  assert.deepEqual(hand('name-that-song', 'Bad Blood', 'Style').said, [false, 'right record']);
 });
 
 test('a line both cuts sing still belongs to the one that was named, and a track is one pressing', () => {

@@ -353,9 +353,24 @@ export function buildNamePuzzle(songs, lineIndex, rng = Math.random, tries = 120
       if (singsTitle(key, titleWords)) return false;
       return true;
     });
-    if (!candidates.length) continue;
+    /* UNIQUE, from the other side: a whole line here can be the first half of a longer one somewhere else
+       ("Once upon a time" opens three songs), and the page cannot tell the player which it meant. Read as
+       printed, ad-libs and all, because the words in brackets are often what settles the song. Asked of the
+       line that was drawn and not of all of them, since it walks the whole catalogue. */
+    const insideAnother = (line) => {
+      const key = ` ${normalizeLyric(line)} `;
+      for (const [whole, titles] of lineIndex)
+        if (` ${whole} `.includes(key) && liveOwners(titles).some((o) => versionFamily(o) !== family)) return true;
+      return false;
+    };
+    let drawn = null;
+    while (candidates.length && !drawn) {
+      const [one] = candidates.splice(Math.floor(rng() * candidates.length), 1);
+      if (!insideAnother(one.line)) drawn = one;
+    }
+    if (!drawn) continue;
 
-    const { line, label } = pick(candidates, rng);
+    const { line, label } = drawn;
     const also = liveOwners(lineOwners(lineIndex, line)).filter((o) => o !== song.title);
     return { song, label, line, also };
   }

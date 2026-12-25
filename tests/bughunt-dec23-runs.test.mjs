@@ -15,7 +15,7 @@ test('a run started over a live shelf run stops the shelf run\'s clock and count
     bonusGame: { id: 'then-what' }, bonusPuzzle: {}, bonusEndless: true, bonusEnded: false,
     stopBonusClock: () => stopped.push('clock'), stopBonusCountdown: () => stopped.push('countdown'),
     stopChainBeat: () => stopped.push('beat'), disarmBonusQuit: () => {},
-    document: { querySelectorAll: () => [] },
+    document: { querySelectorAll: () => [], body: { classList: { remove() {} } } },
   };
   lift(APP, ['resetRunState', 'dropBonusRun'], env).resetRunState();
   assert.deepEqual(stopped, ['clock', 'countdown', 'beat']);

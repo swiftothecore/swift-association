@@ -241,7 +241,7 @@ test('Enter on a line the page does not know says so, and leaves the line to be 
 test('the box asks each card only for what it takes', () => {
   const page = (rule, extra = {}) => {
     const input = {};
-    const env = { gameType: 'challenge', currentChallenge: rule, currentMode: { dropdown: false }, hintTier: 0, settings: {}, keycap: (k) => k,
+    const env = { gameType: 'challenge', currentChallenge: rule, currentMode: { dropdown: false }, hintTier: 0, settings: {}, keycap: (k) => k, enterCap: () => 'Enter',
       dropdownLate: () => false, commonRuleActive: () => false, bothRuleActive: () => false, newSongRuleActive: () => false, ...extra };
     lift(APP, ['typeHintSegments', 'verseRuleActive', 'inkRuleActive', 'lyricModeNow', 'effectiveDropdown', 'titleOnlyNow', 'switchRuleActive',
       'asksForTitleWord', 'shortTitleRuleActive'], env);

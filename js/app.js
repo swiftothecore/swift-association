@@ -972,15 +972,16 @@ function focusRoundInput(input, preventScroll = false) {
    mark is the late one on a Hard page, the same broken strokes the page's rule marks wear.
    `ask` is Enter's tie hold (enterTieOf): the header asks which one instead, on the card itself
    because the card is where the eye already is, and the answer is the list under it.
+   `near` is a list of titles a slip away (slipMatchScore), and the header owns up to guessing.
    `offLimits` says why a song can't be handed in, in the words its struck row is tagged with. */
-function fillSuggestionCard(dd, songs, { total, active, idPrefix, late = false, ask = false, offLimits = () => "", named = () => false, who = null, choose }) {
+function fillSuggestionCard(dd, songs, { total, active, idPrefix, late = false, ask = false, near = false, offLimits = () => "", named = () => false, who = null, choose }) {
   dd.innerHTML = "";
   const head = document.createElement("div");
   head.className = "dd-head" + (ask ? " dd-ask" : "");
   head.setAttribute("aria-hidden", "true");
   head.innerHTML = `<svg viewBox="0 0 24 24"><use href="#${late ? "rule-suggest-late" : "rule-suggest"}"/></svg>` +
-    (ask ? `<span>which one?<span class="dd-more"> keep typing</span></span><span class="dd-count">or Enter again</span>`
-      : `<span>suggestions</span><span class="dd-count">${total > songs.length ? `${songs.length} of ${total}` : ""}</span>`);
+    (ask ? `<span>which one?<span class="dd-more"> keep typing</span></span><span class="dd-count"><span class="dd-or">or </span>Enter again</span>`
+      : `<span>${near ? "did you mean?" : "suggestions"}</span><span class="dd-count">${total > songs.length ? `${songs.length} of ${total}` : ""}</span>`);
   const list = document.createElement("div");
   list.className = "dd-list";
   list.setAttribute("role", "none");
@@ -1016,7 +1017,8 @@ function fitAnswerDropdown(dd, input, follow = true) {
   const bottom = top + (viewport ? viewport.height : window.innerHeight);
   const box = input.getBoundingClientRect();
   const parent = dd.parentElement.getBoundingClientRect();
-  const below = Math.max(0, bottom - parent.bottom - 12);
+  // Nearly down to a phone's keyboard, or CARD_ROOM is a few pixels short of the second title it is there for.
+  const below = Math.max(0, bottom - parent.bottom - (touchFirst() ? 2 : 12));
   const above = Math.max(0, box.top - top - 12);
   const up = below < (touchFirst() ? CARD_LEAST : 150) && above > below;
   // The card sits a little clear of the line so its corner tape has somewhere to land.
@@ -1165,7 +1167,7 @@ function bringPageUp(opening = false) {
     if (line + (view ? view.pageTop : window.scrollY) + room <= seen) { letPageDown(); return; }
     if (pageMoved) return;
   }
-  // From the top of the page down to the question, which is last: the page never goes up past it.
+  // From the top of the page down to the question, which is last: the page goes up past it for one thing only.
   const over = (shelf ? [$("bonusHud"), $("bonusTimer"), ...[...$("bonusPlayBody").children].filter((el) => !el.matches(".bg-worth, .bg-write"))]
     : [$("challBanner"), $("challMargin"), ...(thread ? [document.querySelector("#screen-game .timer-wrap"), $("commonLines")] : []),
       document.querySelector("#screen-game .word-label"),
@@ -1176,18 +1178,23 @@ function bringPageUp(opening = false) {
     .map((el) => el.getBoundingClientRect().top - top).filter((y) => y < line);
   if (!over.length) return;
   const fits = (y) => line - y + 8 + room <= seen;
-  // Where nothing fits, the line itself still has to clear the keyboard.
-  const at = over.find(fits) ?? over[over.length - 1], by = Math.round(Math.max(at - 8, line + 14 - seen));
+  // Where nothing fits, the line itself still has to clear the keyboard. And a bonus question too tall to
+  // leave its list any room gives up its first lines to it: hung upward, the card would cover them all.
+  const gives = shelf && opening && fits(input.parentElement.getBoundingClientRect().top - top);
+  const at = over.find(fits) ?? over[over.length - 1], by = Math.round(Math.max(at - 8, line + (gives ? room : 14) - seen));
   // Back down only to a place with the room: a word already off the top would bring the line down
   // under the keyboard.
-  if (Math.abs(by) < 3 || (by < 0 && !fits(at))) return;
+  if (Math.abs(by) < 3 || (by < 0 && !gives && !fits(at))) return;
   pageUp ||= { page, from: pageHome };
   pageUp.to = window.scrollY + by;
   // A short page has nowhere to come up to, so it is given that much desk under it. Measured from the
   // line, not the foot of the page: the hints under the line go as soon as a letter is typed, and a
   // page that got shorter would slide back down.
   page.style.marginBottom = Math.max(0, Math.ceil(document.documentElement.clientHeight - (line - by))) + "px";
-  window.scrollBy({ top: by, behavior: opening || motionReduced() ? "instant" : "smooth" });
+  window.scrollTo({ top: pageUp.to, behavior: opening || motionReduced() ? "instant" : "smooth" });
+  // A letter typed on the way up meets the smooth scroll still running, which can swallow this one. Looked at again
+  // a frame later, once.
+  if (opening === true) requestAnimationFrame(() => bringPageUp("again"));
 }
 // The keyboard has gone: back to where the page was. A bonus verdict is seated as it lands (seatVerdict)
 // while the page is still up, so there it stops as near home as keeps the way on in view.
@@ -1195,8 +1202,8 @@ function letPageDown() {
   if (!pageUp) return;
   const { page, from } = pageUp, instant = motionReduced();
   pageUp = null;
-  const verdict = $("bonusFeedback"), way = page === screens.bonusplay && verdict.querySelector(".feedback-advance");
-  const to = from + (way ? seatBy(verdict, way, window.scrollY - from) : 0);
+  const verdict = $("bonusFeedback"), settled = page === screens.bonusplay && verdict.querySelector(".feedback-advance");
+  const to = from + (settled ? seatBy(...verdictSpan(verdict), window.scrollY - from) : 0);
   window.scrollTo({ top: to, behavior: instant ? "instant" : "smooth" });
   setTimeout(() => { if (pageUp?.page !== page) page.style.marginBottom = ""; }, instant ? 0 : 600);
 }
@@ -11434,9 +11441,13 @@ function nextBonusRound(options = {}) {
     if (!bonusGame || bonusEnded) return;
     bonusLocked = false;
     seatBonusPage();
+    // A phone's settings gear stands down until the verdict (styles.css). Ruthless keeps it: its pages have
+    // no clock to wait out.
+    document.body.classList.toggle("page-live", !isRuthlessRun());
     startBonusClock();
     focusBonusRoundInput();
     holdBonusFocus();
+    sayBonusPage();
   };
   // The same page turn the round screen uses, and the same whoosh — a bonus page is a page of
   // this notebook too. Page 1 is prepared while hidden, then its clock begins only after the
@@ -11445,6 +11456,51 @@ function nextBonusRound(options = {}) {
   if (options.entering) { lay(); flipAwayToScreen("bonusplay", begin); return; }
   if (!pageTurnAnimated()) { lay(); begin(); return; }
   turnPageSheet($("screen-bonusplay"), lay, begin, { inert: true });
+}
+
+/* ---------- What the shelf says aloud ----------
+   All of it through #bonusSr. The question is read off the page itself, so it can never fall out of step
+   with what is printed there, and the instruction goes with it on page one only: every sentence is paid
+   for in seconds of the page's clock. Ruthless writes its question into a log of its own. */
+const BONUS_SAY_AFTER_MS = 120;   // the keyboard lands on the page first, or the name of what it lands on talks over this
+function sayNext(said, still) {
+  const run = bonusRunId;
+  setTimeout(() => { if (bonusRunId === run && still()) $("bonusSr").textContent = said(); }, BONUS_SAY_AFTER_MS);
+}
+const asSentence = (text) => /[.!?]["”]?$/.test(text) ? text : text + ".";
+function sayBonusPage() {
+  if (isRuthlessRun()) return;
+  const page = bonusRound;
+  sayNext(() => {
+    const ask = $("bonusPlayBody").querySelector(".bg-ask");
+    return (page > 1 || bonusEndless ? `Page ${page}. ` : `Page 1 of ${BONUS_ROUNDS}. `) +
+      (page === 1 && ask ? asSentence(ask.textContent.trim()) + " " : "") + asSentence(bonusQuestionSaid());
+  }, () => bonusRound === page && !bonusLocked && !bonusEnded);
+}
+function bonusQuestionSaid() {
+  const page = $("bonusPlayBody").cloneNode(true);
+  page.querySelectorAll(".bg-tape-word").forEach((w) => { w.textContent = "blank"; });
+  const said = [...page.querySelectorAll(".bg-sheet-title, .bg-lyric, .bg-line, .bg-rline, .bg-chain .bg-chain-text, .bg-sign-row")]
+    .map((el) => (el.getAttribute("role") === "img" ? el.getAttribute("aria-label") : el.textContent).replace(/\s+/g, " ").trim());
+  // A cloud's ten biggest words: all twenty-five would take the whole clock to read.
+  if (bonusPuzzle.words) said.push(bonusPuzzle.words.slice(0, 10).map((w) => censor(w.word)).join(", "));
+  if (bonusPuzzle.hand) said.push(bonusPuzzle.hand.map((c) => censor(c.word.toLowerCase())).join(", "));
+  return said.filter(Boolean).join(". ");
+}
+// What a missed page was hiding, for the games that only write it in the page above the verdict.
+function bonusAnswerSaid() {
+  const p = bonusPuzzle, song = p.song && censor(p.song.title);
+  switch (bonusGame.id) {
+    case "sing-it-back": return `The word was ${censor(p.answer)}.`;
+    case "spot-the-slip": case "correct-the-slip": return `The slip was ${censor(p.fakeWord)}. She sings ${censor(p.realWord)}, in ${song}.`;
+    case "only-here": {
+      const best = p.hand[p.optimal[0]];
+      return `The rarest was ${censor(best.word.toLowerCase())}, ${best.count === 1 ? "in no other song" : `in ${best.count} songs`}.`;
+    }
+    case "running-order": return `It was ${song}, track ${p.track} from ${pressingName(p.album, p.track)}.`;
+    case "name-that-song": case "redacted": case "word-cloud": case "the-capitals": case "so-many-signs": return `It was ${song}, from ${p.song.album}.`;
+    default: return "";
+  }
 }
 
 /* A run that never dealt a single page is not a run, and must not be banked as one. It happens
@@ -11532,7 +11588,8 @@ function renderBonusPageRegister() {
 /* The writing line, borrowed wholesale from the round screen: same `.input-area` (which is
    what puts the pencil at the start of the line), same `.song-input`, same taped
    `.dropdown` suggestion card. A bonus game asks a different question, but it should ask it on the
-   same stationery. `hint` mirrors the round screen's hint line under the input. */
+   same stationery. `hint` is the line under it: a sentence that stays, or one of the round screen's
+   typing hints (topMatchHint, oneWordHint), which fades as it does there. */
 function bonusWritingLine({ placeholder, aria, hint, dropdown = false }) {
   return `<div class="input-area bg-write${dropdown ? " bg-write--sug" : ""}">` +
       `<input id="bonusInput" class="song-input" type="search" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" ` +
@@ -11543,10 +11600,11 @@ function bonusWritingLine({ placeholder, aria, hint, dropdown = false }) {
                  `aria-haspopup="listbox" aria-autocomplete="list"`
                : "") + ` />` +
       `<button type="button" class="input-clear" tabindex="-1" aria-label="Clear what you&#39;ve written"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.4 5.9c3.6 3.9 7.4 8.1 11.3 12.4"/><path d="M17.6 6.3c-4.1 3.5-7.7 7.6-11.1 11.9"/></svg></button>` +
-      `<div id="bonusReject" class="bg-reject" aria-live="assertive"></div>` +
+      `<div class="reject-flash bg-note"><svg class="rf-arrow" viewBox="0 0 30 30" aria-hidden="true"><path d="M24 27 C14 26 8 20 7 6"/><path d="M3 10 L7 4.5 L11.5 9"/></svg>` +
+        `<div id="bonusReject" class="bg-reject" aria-live="assertive"></div></div>` +
       (dropdown ? `<div id="bonusDropdown" class="dropdown" role="listbox" aria-label="Matching songs"></div>` : "") +
     `</div>` +
-    `<p class="bg-hint">${escapeHtml(hint)}</p>`;
+    (typeof hint === "string" ? `<p class="bg-hint">${escapeHtml(hint)}</p>` : `<p class="bg-hint bg-hint--fades">${bonusTypeHint(hint())}</p>`);
 }
 
 /* A Capitals message the way every surface prints it: without the full stop most of them end on, which
@@ -11639,6 +11697,7 @@ addEventListener("resize", () => {
 });
 
 function renderBonusRound() {
+  bonusWrote = "";
   closeGlossNote();   // as advanceRound: the verdict's note must not float over the next page
   const body = $("bonusPlayBody");
   const p = bonusPuzzle;
@@ -11672,7 +11731,7 @@ function renderBonusRound() {
       bonusSongHead(p.song, p.label) +
       `<div class="bg-line bg-blank-line" role="group" aria-label="Lyric line with one word missing">${words}</div>` +
       bonusWritingLine({ placeholder: "the missing word…", aria: "Type the missing word",
-                         hint: "one word, then Enter" });
+                         hint: oneWordHint });
     const input = $("bonusInput");
     // Mirror the typing straight into the gap, so the player is filling the line in rather
     // than answering a question about it.
@@ -11774,7 +11833,7 @@ function renderBonusRound() {
       (bonusEndless ? ""
         : `<p class="bg-worth"><span id="bonusWorthLead">this page is </span>worth <b id="bonusWorth">${redactWorth}</b></p>`) +
       bonusWritingLine({ placeholder: "type the title…", aria: "Type the song title",
-                         hint: "Enter accepts the top match", dropdown: true });
+                         hint: topMatchHint, dropdown: true });
     body.querySelectorAll(".bg-tape").forEach((b) => b.addEventListener("click", () => peelTape(b)));
     wireBonusTitle();
     // Deliberately NOT focused: the first thing to do on this page is read it and choose a
@@ -11932,7 +11991,7 @@ function renderBonusRound() {
         `<div class="bg-sheet-meta" id="bonusTrackMeta"></div>` +
       `</div>` +
       bonusWritingLine({ placeholder: "type the title…", aria: "Type the song title",
-                         hint: "Enter accepts the top match", dropdown: true });
+                         hint: topMatchHint, dropdown: true });
     const input = wireBonusTitle();
     if (!bonusLocked) focusRoundInput(input);
   } else if (bonusGame.id === "the-capitals") {
@@ -11961,7 +12020,7 @@ function renderBonusRound() {
       `</div>` +
       `<div class="bg-caps-said" id="bonusCapsSaid"></div>` +
       bonusWritingLine({ placeholder: "type the title\u2026", aria: "Type the song title",
-                         hint: "Enter accepts the top match", dropdown: true });
+                         hint: topMatchHint, dropdown: true });
     const input = wireBonusTitle();
     if (!bonusLocked) focusRoundInput(input);
   } else if (bonusGame.id === "so-many-signs") {
@@ -11983,7 +12042,7 @@ function renderBonusRound() {
       `<div class="bg-cloud" id="bonusCloud" role="img" ` +
            `aria-label="The song's own words, most-sung first: ${escapeHtml(cloud)}"></div>` +
       bonusWritingLine({ placeholder: "type the title…", aria: "Type the song title",
-                         hint: "Enter accepts the top match", dropdown: true });
+                         hint: topMatchHint, dropdown: true });
     paintCloud();
     const input = wireBonusTitle();
     if (!bonusLocked) focusRoundInput(input);
@@ -11997,7 +12056,7 @@ function renderBonusRound() {
       `<p class="bg-ask">name the song this line is from</p>` +
       `<blockquote class="bg-lyric">${escapeHtml(censor(p.line))}</blockquote>` +
       bonusWritingLine({ placeholder: "type the title…", aria: "Type the song title",
-                         hint: "Enter accepts the top match", dropdown: true });
+                         hint: topMatchHint, dropdown: true });
     const input = wireBonusTitle();
     if (!bonusLocked) focusRoundInput(input);
   }
@@ -12027,6 +12086,10 @@ function seatBonusPage(redealt = false) {
     : clock.offsetHeight ? clock : body.querySelector(".bg-ask");
   seatOnPhone(top, answers[answers.length - 1]);
 }
+// The red-pen note under the writing line goes when it has had its time (.bg-note in styles.css), and at once
+// when the suggestions open over it: the title being typed by then is one the notebook does know.
+$("bonusPlayBody").addEventListener("animationend", (e) => { if (e.target.matches(".bg-note")) $("bonusReject").classList.remove("show"); });
+$("bonusPlayBody").addEventListener("input", () => { if ($("bonusDropdown")?.classList.contains("show")) $("bonusReject").classList.remove("show"); });
 $("bonusPlayBody").addEventListener("click", (e) => {
   if (!bonusLocked && !bonusEnded && tapTooSoon(e, bonusLaidAt)) { e.preventDefault(); e.stopPropagation(); }
 }, true);
@@ -12105,12 +12168,14 @@ function startBonusClock(resumeState = null) {
   // The seconds are written out as well as drawn, exactly as the round screen does it — a bar
   // alone tells you time is going but never how much of it there is left to spend.
   label.textContent = (begin / 1000).toFixed(2);
+  let lowSaid = begin <= 3000;   // once a page, though Then What starts this clock again on every pick
   bonusRaf = setInterval(() => {
     const left = Math.max(0, bonusClockDeadline - performance.now());
     const pct = (left / total) * 100;
     paintBonusFill(fill, pct / 100);
     setClockText(label, (left / 1000).toFixed(2));
     fill.classList.toggle("low", pct <= 25);
+    if (!lowSaid && left <= 3000) { lowSaid = true; $("bonusSr").textContent = "3 seconds left."; }
     if (left <= 0) bonusTimeout();
   }, CLOCK_TICK_MS);
 }
@@ -12363,6 +12428,7 @@ function revealRuthless() {
 
 function bonusTimeout() {
   if (bonusLocked) return;
+  clockTookLineAt = $("bonusInput")?.value.trim() ? performance.now() : -Infinity;
   // A held tie hands in the top match when the clock runs out, as on the round screen (see
   // submitAnswer). Never on a timed game, where a wrong name is a soft reject that would leave
   // the page open after its clock had gone.
@@ -12492,7 +12558,7 @@ function beginSlipFix(i) {
   if (ask) ask.textContent = "found it. now write the real word";
   paintBonusScore();
   body.insertAdjacentHTML("beforeend", bonusWritingLine({
-    placeholder: "the real word…", aria: "Type the word the impostor replaced", hint: "one word, then Enter" }));
+    placeholder: "the real word…", aria: "Type the word the impostor replaced", hint: oneWordHint }));
   const input = $("bonusInput");
   input.addEventListener("input", () => {
     holdRows();
@@ -12713,7 +12779,7 @@ function judgeChain(i) {
   // The marks are ink and colour on cards that are about to be redealt, so a pick is said too.
   if (i >= 0) $("bonusSr").textContent =
     (right ? "Right." : `Not that one. The next line was ${censor(pick.cards.find((c) => c.right).text)}.`) +
-    (chainStep < CHAIN_PICKS && (right || !bonusEndless) ? ` Pick ${chainStep + 1} of ${CHAIN_PICKS}.` : "");
+    (bonusEndless && !right ? " That ends the run." : chainStep < CHAIN_PICKS ? ` Pick ${chainStep + 1} of ${CHAIN_PICKS}.` : "");
   paintBonusScore();
 
   const on = () => {
@@ -12903,15 +12969,12 @@ function bonusRankMatches(query) {
 function bonusAllMatches(query) {
   const q = typedTitleKey(query);
   if (!q) return [];
-  const scored = [];
-  for (const song of bonusSuggestPool()) {
-    // The final title judge already forgives missing or misplaced spaces. Mirror that
-    // leniency here so "illicita" can suggest "illicit affairs" as the player types.
-    const match = songMatchScore(song, q);
-    if (!match) continue;
-    scored.push({ song, ...match });
-  }
-  scored.sort((a, b) => a.rank - b.rank || !!a.alias - !!b.alias || a.idx - b.idx || a.song.title.localeCompare(b.song.title));
+  // The final title judge already forgives missing or misplaced spaces, so "illicita" suggests
+  // "illicit affairs" as the player types, and it forgives a slip, so the list does once no title holds
+  // the letters. A title this game leaves off its list still holds them: The Capitals says nothing to "lover".
+  const score = allSongs.some((song) => songMatchScore(song, q)) ? songMatchScore : slipMatchScore;
+  const scored = bonusSuggestPool().map((song) => ({ song, match: score(song, q) })).filter((m) => m.match);
+  scored.sort(({ match: a, song: s }, { match: b, song: t }) => a.rank - b.rank || !!a.alias - !!b.alias || a.idx - b.idx || s.title.localeCompare(t.title));
   return scored.map((s) => s.song);
 }
 
@@ -12931,6 +12994,7 @@ function renderBonusDropdown(ask = false) {
   if (!bonusDdItems.length) { hideBonusDropdown(); return; }
   fillSuggestionCard(dd, bonusDdItems, {
     total: bonusDdTotal, active: bonusDdIndex, idPrefix: "bg-dd-opt-", ask,
+    near: isSlipList(bonusDdItems, typedTitleKey(input.value)),
     choose: (song) => judgeName(song),
   });
   dd.classList.add("show");
@@ -13033,7 +13097,7 @@ function judgeName(picked = null, fromTimeout = false) {
   /* A whole title typed out that this list leaves off (The Capitals offers five records, and no game
      here offers a song the shelf does not deal) is still the title typed, never the nearest card that
      holds the letters: "Lover" was handed in as You All Over Me. The round screen's rule. */
-  const named = !picked && !bonusDdSteered && bonusDdItems.length ? typedTitleSong(key) : null;
+  const named = picked || bonusDdSteered || !bonusDdItems.length ? null : isSlipList(bonusDdItems, key) ? typed : typedTitleSong(key);
   const offList = !!named && !named._unreleased && !bonusDdItems.includes(named);
   // The same tie hold as the round screen (enterTieOf), and on Ruthless the clock runs on
   // through it exactly as it does there.
@@ -13143,6 +13207,7 @@ function judgeName(picked = null, fromTimeout = false) {
     return;
   }
   $("bonusInput").disabled = true;
+  bonusWrote = correct ? "" : censor(song.title);
   // The page already names the right song (Name That Song's sheet heading, Redacted's peeled
   // verse), so the only thing left to say is what was written — and on a hit that's the same
   // thing twice. Two exceptions: a won Redacted page has a number on it, and the number is the
@@ -13154,8 +13219,10 @@ function judgeName(picked = null, fromTimeout = false) {
   if (sameRecord) unlock("name-wrong-song-off-the-right-record");
   const detail = correct
     ? [bonusGame.id === "redacted" && redactDetail(bonusPageScore(true)), cut && cutNote(bonusPuzzle.song.title)].filter(Boolean).join("<br>")
-    : `you wrote <b>${escapeHtml(censor(song.title))}</b>` + (sameRecord ? " · right record" : "") +
-      (bonusGame.id === "running-order" ? trackSpot(song) : "");
+    // Two games' verdict is "not that one", so there the title is said here.
+    : ["running-order", "the-capitals"].includes(bonusGame.id)
+      ? `you wrote <b>${escapeHtml(bonusWrote)}</b>` + (bonusGame.id === "running-order" ? trackSpot(song) : "")
+    : sameRecord ? "right record" : "";
   settleBonusRound(correct, detail);
 }
 /* Where the title handed to a Running Order page really sits, so a miss by one track reads as one:
@@ -13189,13 +13256,9 @@ function judgeGap(atBell = false) {   // see judgeFix
   // the gap the page cannot show, and Just One Time would otherwise unlock without a reason.
   const once = blankSungOnce(bonusPuzzle, ctx.freq);
   if (correct && once) unlock("write-back-a-word-sung-only-once");
-  // The gap is filled with the real word either way, so on a miss the only thing worth adding is what
-  // was written instead.
-  const miss = correct ? "" : `you wrote “<b>${escapeHtml(raw)}</b>”`;
-  // And there the word sung once is named, or "it" would be the word that was written.
-  const fact = !once ? "" : correct ? "the only time she sings it"
-    : `<span class="bg-once"><b>${escapeHtml(censor(bonusPuzzle.answer))}</b>: the only time she sings it</span>`;
-  settleBonusRound(correct, miss + fact);
+  // The verdict names what was written, so the word sung once is named here, or "it" would be the wrong one.
+  if (!correct) bonusWrote = `“${clipWritten(censor(raw))}”`;
+  settleBonusRound(correct, !once ? "" : (correct ? "" : `<b>${escapeHtml(censor(bonusPuzzle.answer))}</b>: `) + "the only time she sings it");
 }
 
 /* ---------- Only Here: the hand ----------
@@ -13741,6 +13804,11 @@ function bonusPageScore(correct) {
   return 1;
 }
 
+// What a missed page was answered with, for the verdict to name ("not Getaway Car"). The right title stands
+// over it in red, and "not this one" read as though that were the wrong one.
+let bonusWrote = "";
+const clipWritten = (text) => (text.length > 26 ? text.slice(0, 25).trimEnd() + "…" : text);   // the gap takes any length of line
+
 // The handwritten verdict over the page. A game whose page isn't a single right answer needs
 // its own words for a near miss — "not this one" is nonsense about a page of four picks.
 function bonusBannerText(correct, isTimeout) {
@@ -13805,8 +13873,8 @@ function bonusBannerText(correct, isTimeout) {
     return correct ? "found it and fixed it" : isTimeout ? "found it, ran out of ink" : "found it, not that word";
   if (bonusGame && bonusGame.id === "so-many-signs")
     return correct ? (signsTurned ? "got there on the second row" : "saw it straight off")
-         : isTimeout ? "the page ran out" : "not this one";
-  return correct ? "that's the one" : isTimeout ? "the page ran out" : "not this one";
+         : isTimeout ? "the page ran out" : `not ${bonusWrote || "this one"}`;
+  return correct ? "that's the one" : isTimeout ? "the page ran out" : `not ${bonusWrote || "this one"}`;
 }
 
 // The "next page" button every verdict ends on, when auto-advance is off: a ruled slip with
@@ -13845,12 +13913,25 @@ function countdownAdvance(lead, cdId, skipId) {
     `<div class="countdown-acts">` +
       `<button type="button" class="countdown-hold" aria-label="Hold this page, stop the countdown">` +
         `<span class="cd-hold-word">hold${HOLD_DASHES}</span></button>` +
-      `<button type="button" id="${skipId}" class="countdown-skip"><span class="cd-skip-word">skip</span> ${CTA_ARROW}</button>` +
+      `<button type="button" id="${skipId}" class="countdown-skip"><span class="cd-skip-word" data-held="${lead}">skip</span> ${CTA_ARROW}</button>` +
     `</div>`;
 }
 
-// The verdict's heading and the way on, together on a phone's screen (see seatOnPhone).
-function seatVerdict(fb) { seatOnPhone(fb, fb.querySelector(".feedback-advance")); }
+/* The verdict's heading and the way on, together on a phone's screen (see seatOnPhone). On its side a phone has
+   half the height, and the least scroll that showed those two left the answer off it: above where the page
+   writes the title in its heading, below where a card carries it. There it is seated with them, when all of
+   it fits. */
+const PHONE_ON_ITS_SIDE = "(min-width: 561px) and (max-height: 560px) and (pointer: coarse)";
+function verdictSpan(fb) {
+  const way = fb.querySelector(".feedback-advance");
+  if (fb.id === "bonusFeedback" && matchMedia(PHONE_ON_ITS_SIDE).matches) {
+    const top = $("bonusPlayBody").querySelector(".bg-sheet-title") || fb;
+    const foot = fb.querySelector(".lyric-card .song-title") || fb.querySelector(".bg-detail") || way;
+    if (foot.getBoundingClientRect().bottom - top.getBoundingClientRect().top + 24 <= window.innerHeight) return [top, foot];
+  }
+  return [fb, way];
+}
+function seatVerdict(fb) { seatOnPhone(...verdictSpan(fb)); }
 
 function verdictMarkup(head, body, advanceUI) {
   const adv = `<div class="feedback-advance">${advanceUI}</div>`;
@@ -13863,7 +13944,7 @@ function verdictMarkup(head, body, advanceUI) {
 
 function settleBonusRound(correct, detail, isTimeout = false) {
   bonusLocked = true;
-  clockTookLineAt = isTimeout && $("bonusInput")?.value.trim() ? performance.now() : -Infinity;
+  document.body.classList.remove("page-live");
   /* A Name That Song line both versions of a song share says so (as does a So Many Signs page
      drawn from one of them), because either title was right and the page should not let a
      player think the one it shows was the only answer.
@@ -13905,6 +13986,9 @@ function settleBonusRound(correct, detail, isTimeout = false) {
   // its play area at exactly this beat. It also gives back the space the answer card wants, which
   // is what keeps the countdown on screen instead of below the fold.
   $("bonusPlayBody").querySelectorAll(".bg-write, .bg-hint, .bg-worth, .bg-giveup, .bg-chain-cards").forEach((el) => { el.style.display = "none"; });
+
+  // Nor is it still asking. The line keeps its room, so the page does not jump as the answer lands on it.
+  $("bonusPlayBody").querySelectorAll(".bg-ask").forEach((el) => { el.style.visibility = "hidden"; });
 
   // The run's track listing, written up on the end card. Each game notes the one thing worth
   // remembering about its page: the word the impostor stood in for, the word that was missing, or
@@ -14176,7 +14260,8 @@ function settleBonusRound(correct, detail, isTimeout = false) {
       : passed
         ? `<div class="banner pass">${verdictMark("pass", "inl")}${escapeHtml(bonusBannerText(false, isTimeout))}</div>`
       // Found and not fixed wears the half mark its row on the back cover will.
-      : `<div class="banner bad">${half ? verdictHalf("inl") : verdictMark("bad", "inl")}${escapeHtml(bonusBannerText(false, isTimeout))}</div>`) + names,
+      : `<div class="banner bad">${half ? verdictHalf("inl") : verdictMark("bad", "inl")}${escapeHtml(bonusBannerText(false, isTimeout))}</div>` +
+        `<span class="sr-only">. ${escapeHtml(bonusAnswerSaid())}</span>`) + names,   // before the count, which reads next
     (detail && !names ? `<p class="bg-detail">${detail}</p>` : "") + bonusAnswerCard(),
     advanceUI);
   paintBonusScore();
@@ -14871,6 +14956,8 @@ function endBonusRun() {
   holdBonusFocus();
   forgetPageUp();   // a run stopped with its writing line still open has the page up for the keyboard
   if (touchFirst()) window.scrollTo({ top: 0, behavior: "instant" });   // the last verdict may have been read lower down
+  const scoreSaid = endless ? `Run over. ${bonusScoreText()}.` : `Run complete. ${timed ? bonusScoreText() : `${bonusScore} out of ${max}`}.`;
+  sayNext(() => scoreSaid + (stampText ? ` ${stampText[0].toUpperCase()}${stampText.slice(1)}.` : ""), () => bonusEnded);
   $("bonusAgainBtn").addEventListener("click", () => startBonusGame(bonusGame, null, { endless }));
   // The other side of the same game, which is the only button here that changes what a run is.
   if ($("bonusOtherBtn"))
@@ -14892,7 +14979,11 @@ function endBonusRun() {
       $("bgTracksPrev").disabled = slice >= slices - 1;   // the highest slice is page one
       $("bgTracksNext").disabled = slice <= 0;
     };
-    const step = (by) => { slice = Math.max(0, Math.min(slices - 1, slice + by)); drawSlice(); };
+    const step = (by) => {
+      slice = Math.max(0, Math.min(slices - 1, slice + by));
+      drawSlice();
+      $("bonusSr").textContent = sliceLabel(shown);
+    };
     // Earlier pages are further from the end, which is a HIGHER slice index: the slices are
     // counted back from the last page (see sliceOf), so the arrows read the way the run does
     // and not the way the array does.
@@ -15160,6 +15251,7 @@ function dropBonusRun() {
   stopBonusCountdown();
   stopChainBeat();
   bonusEnded = true;
+  document.body.classList.remove("page-live");
   // Both sides of the run are handed back, not just the game. A quit endless run leaving its
   // flag up would have the shelf answering questions about a run that is no longer on the desk.
   bonusEndless = false;
@@ -20615,7 +20707,7 @@ function renderSignsPage(body) {
     (bonusEndless ? ""
       : `<p class="bg-worth">this page is worth <b id="bonusWorth">2</b></p>`) +
     bonusWritingLine({ placeholder: "type the title…", aria: "Type the song title",
-                       hint: "Enter accepts the top match", dropdown: true });
+                       hint: topMatchHint, dropdown: true });
   $("bonusSignTurn").addEventListener("click", () => {
     if (bonusLocked) return;
     turnSignsOver();
@@ -23757,7 +23849,7 @@ function foldRunProgress() {
 }
 /* ---------- The typing hint under the answer line ----------
    This used to be one long handwritten sentence, spliced together with a "·", printed under
-   every page forever. Nobody needs "Enter accepts the top match" on their four hundredth page,
+   every page forever. Nobody needs "press Enter for the top match" on their four hundredth page,
    and a run-on instruction is not a thing a songwriter's notebook would have on it.
 
    So it is treated as what it is — functional UI — set in typewriter with the keys as little
@@ -23773,12 +23865,25 @@ function foldRunProgress() {
    hint button revealing a clue, is muscle memory and goes. */
 const TYPE_HINT_FULL_PAGES = 8;    // pages a segment stays a full sentence
 const TYPE_HINT_SHORT_PAGES = 30;  // ...then chips only, until this many; then gone, unless sticky
-// Every segment id typeHintSegments can produce. Only the dev panel reads this (nothing in the
-// fade itself needs the roster) — keep it in step when a segment is added.
+// Every segment id typeHintSegments can produce, and the bonus shelf's one-word. Only the dev panel reads
+// this (nothing in the fade itself needs the roster) — keep it in step when a segment is added.
 const TYPE_HINT_IDS = ["common-word", "after-hint", "whole-line", "write-long", "sing-line", "top-match", "no-suggestions",
-                       "verse-bonus", "hint-button", "late-match", "pass-page"];
+                       "verse-bonus", "hint-button", "late-match", "pass-page", "one-word"];
 
 function keycap(label) { return `<kbd class="keycap">${label}</kbd>`; }
+// The key that hands an answer in. A phone's keyboard calls it "go" (enterkeyhint, on both writing lines).
+const enterCap = () => keycap(touchFirst() ? "go" : "Enter");
+// Said on the round screen and the bonus shelf off one count, so a player who has outgrown it on one has on both.
+const topMatchHint = () => ({ id: "top-match",
+  full: `Pick a suggestion, or <span class="nowrap">press ${enterCap()}</span> for the top match.`,
+  short: `${enterCap()} top match` });
+const oneWordHint = () => ({ id: "one-word", full: `One word, <span class="nowrap">then ${enterCap()}.</span>`, short: "" });
+// A bonus page's hint, at the length its count has come to, and one more page on that count.
+function bonusTypeHint(seg) {
+  const said = seg[typeHintTier(seg)] || "";
+  bankTypeHints([seg]);
+  return said;
+}
 
 function typeHintSeen(id) {
   const seen = settings.typingHintsSeen;
@@ -23797,6 +23902,9 @@ let typeHintCountArmed = false;
 function noteTypeHintsSeen(segs) {
   if (!typeHintCountArmed) return;
   typeHintCountArmed = false;
+  bankTypeHints(segs);
+}
+function bankTypeHints(segs) {
   if (devNoLog || !segs.length) return;
   if (!settings.typingHintsSeen || typeof settings.typingHintsSeen !== "object") settings.typingHintsSeen = {};
   for (const seg of segs) settings.typingHintsSeen[seg.id] = typeHintSeen(seg.id) + 1;
@@ -23811,8 +23919,8 @@ function typeHintSegments(input) {
     // The dark side deals four lines, so the count comes off the run, as the panel's does.
     const n = ["", "one", "two", "three", "four", "five", "six"][commonLinesNow()] || commonLinesNow();
     return [{ id: "common-word", sticky: true,
-      full: `Type the one word running through all ${n} lines, <span class="nowrap">then ${keycap("Enter")}.</span>`,
-      short: `${keycap("Enter")} the word all ${n} share` }];
+      full: `Type the one word running through all ${n} lines, <span class="nowrap">then ${enterCap()}.</span>`,
+      short: `${enterCap()} the word all ${n} share` }];
   }
   // The last hint puts the line itself on the page, which closes lyric-line answering (see
   // submitAnswer) — so this is a genuine mid-page rule change and says so.
@@ -23864,17 +23972,15 @@ function typeHintSegments(input) {
       short: "suggestions once you're a few letters in" });
   } else if (suggesting) {
     input.placeholder = titleOnlyNow() ? "type the title…" : "a title… or sing me the line";
-    segs.push({ id: "top-match",
-      full: `Pick a suggestion, or <span class="nowrap">press ${keycap("Enter")}</span> for the top match.`,
-      short: `${keycap("Enter")} top match` });
+    segs.push(topMatchHint());
   } else {
     // Initials need three words, so Short n' Sweet's dark side, which takes one, is not offered them.
     const oneWord = shortTitleRuleActive();
     input.placeholder = oneWord ? "a one-word title… or the line"
       : titleOnlyNow() || asksForTitleWord() ? "the title, or its initials" : "title, initials, or the line";
     segs.push({ id: "no-suggestions",
-      full: `No suggestions here. Type the ${oneWord ? "one-word title" : "title, or its initials if it's three words or more"}, <span class="nowrap">then ${keycap("Enter")}.</span>`,
-      short: `${keycap("Enter")} ${oneWord ? "the one-word title" : "the title or its initials"}` });
+      full: `No suggestions here. Type the ${oneWord ? "one-word title" : "title, or its initials if it's three words or more"}, <span class="nowrap">then ${enterCap()}.</span>`,
+      short: `${enterCap()} ${oneWord ? "the one-word title" : "the title or its initials"}` });
   }
   // Title-only custom preset: a sung line is never accepted, so don't invite one. Everywhere
   // else both halves name the WORD, because a sung line only counts when it's the line the
@@ -32320,7 +32426,7 @@ function showTimerFull() {
 /* ---------- Timer sparkler (a lit-fuse flourish at the draining edge) ---------- */
 // A small overlay canvas of additive light: tiny era-tinted sparks crackle off the
 // leading edge of the draining timer bar, growing from a faint flicker at full to a
-// busy sparkler as the clock runs out. The era hue is read live from `--bead`, the
+// busy sparkler as the clock runs out. The bar's hue is read live (readEra), the
 // emitter tracks the fill's right edge, and intensity ramps with the time elapsed.
 // Gated like the tension vignette (timerTension + motion). Purely decorative — it
 // never touches timing. The additive blending is *within* the canvas (so overlapping
@@ -32339,7 +32445,8 @@ const timerSpark = (() => {
   const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
 
   function readEra() {
-    const v = getComputedStyle(document.body).getPropertyValue("--bead").trim();
+    const css = getComputedStyle(document.body);
+    const v = (css.getPropertyValue("--calm-bar") || css.getPropertyValue("--bead")).trim();   // the bar's own colour, which on Red is not the era's
     const m = /^#?([0-9a-f]{6})$/i.exec(v);
     const b = m ? [parseInt(m[1].slice(0, 2), 16), parseInt(m[1].slice(2, 4), 16), parseInt(m[1].slice(4, 6), 16)] : [200, 149, 31];
     body = b; core = mix(b, [255, 252, 242], 0.72); ember = mix(b, [60, 40, 30], 0.45);
@@ -32862,16 +32969,20 @@ function titleWordCount(title) {
        adding one safe without anybody re-measuring first. */
 const TYPO_MIN_TITLE = 6;
 let typosForgiven = true;   // dev toggle only — see buildDevApi().typos
+// The key turned every "one" and "ten" into its digit, and a slip can spell one by accident: "jump
+// ten fall" is a letter off Jump Then Fall, but "jump 10 fall" is nowhere near it. Read both ways.
+function slipReadings(key) {
+  const open = key.replace(/\b10\b/g, "ten").replace(/\b1\b/g, "one");
+  return open === key ? [key] : [key, open];
+}
 function typoTitleSong(key) {
   if (!typosForgiven || !key) return null;
-  // The key turned every "one" and "ten" into its digit, and a slip can spell one by accident: "jump
-  // ten fall" is a letter off Jump Then Fall, but "jump 10 fall" is nowhere near it. Read both ways.
-  const open = key.replace(/\b10\b/g, "ten").replace(/\b1\b/g, "one");
+  const typed = slipReadings(key);
   let found = null;
   for (const [k, song] of titleIndex) {
     if (k.length < TYPO_MIN_TITLE) continue;
     // one edit can't span more than a letter either way
-    if (![key, open].some((t) => Math.abs(k.length - t.length) <= 1 && oneTypoApart(k, t))) continue;
+    if (!typed.some((t) => Math.abs(k.length - t.length) <= 1 && oneTypoApart(k, t))) continue;
     if (found && found !== song) return null;            // ambiguous: refuse to guess
     found = song;
   }
@@ -32996,6 +33107,35 @@ function songMatchScore(song, query) {
   return best;
 }
 
+/* THE LIST THROUGH A SLIPPED LETTER. Once no title holds the letters the card used to go, and stay gone
+   until the title was finished, though Enter was ready to take it with the slip still in it. So from
+   SLIP_LIST_MIN letters on it offers the titles that OPEN one slip from what is written instead, under "did
+   you mean?", by the rule that names a whole one (oneTypoApart, and nothing under TYPO_MIN_TITLE).
+   It teaches nothing the list would not: one slip in six letters leaves five right, which is all a
+   late list asks for (DROPDOWN_LATE_MIN), and whatever a page strikes or leaves out, it strikes or
+   leaves out here. Ranked under every title that holds the letters, and one that is a slip away
+   whole leads, because that is the one Enter has always read. */
+const SLIP_LIST_MIN = 6;
+function slipMatchScore(song, key) {
+  if (!typosForgiven || key.length < SLIP_LIST_MIN || song._norm.length < TYPO_MIN_TITLE) return null;
+  const typed = slipReadings(key);
+  if (typed.some((t) => oneTypoApart(song._norm, t))) return { rank: 6, idx: 0, text: song._norm };
+  const opens = typed.some((t) => [0, 1, -1].some((d) => t.length + d < song._norm.length && oneTypoApart(song._norm.slice(0, t.length + d), t)));
+  return opens ? { rank: 7, idx: 0, text: song._norm } : null;
+}
+// Is this list those, rather than the titles that hold the letters? They are never mixed.
+function isSlipList(items, key) {
+  return items.length > 0 && !songMatchScore(items[0], key);
+}
+/* Words some song in the notebook sings are a line being sung, on a page that takes one, and a guess at
+   a title has no place over it. Asked of every song there is and never of the page's own, like the
+   title guard on the gauge, so whether the guess comes up says nothing about which songs fit. */
+function singingSoFar(text) {
+  if (titleOnlyNow() || hintTier >= 3) return false;
+  const np = normalizeSungPhrase(text);
+  return allSongs.some((s) => [s._normLyrics, s._normLyricsBare].some((sung) => sung.startsWith(np) || sung.includes(" " + np)));
+}
+
 /* How much of a title a LATE dropdown (Hard) wants written before it will finish it. Five
    normalized characters is the bar because it is roughly where a title stops being guessable
    from its opening: "the s" already separates The Story Of Us from The Smallest Man Who Ever
@@ -33023,10 +33163,14 @@ function allMatches(query) {
   // would show no list and still hand Enter a match off the list it was not showing.
   const late = dropdownLate();
   if (late && q.length < DROPDOWN_LATE_MIN) return [];
+  const by = (score) => allSongs.map((song) => ({ song, match: score(song, q) })).filter((m) => m.match);
+  let found = by(songMatchScore);
+  if (!found.length) {
+    found = by(slipMatchScore);
+    if (found.length && singingSoFar(query)) return [];
+  }
   const scored = [];
-  for (const song of allSongs) {
-    const match = songMatchScore(song, q);
-    if (!match) continue;
+  for (const { song, match } of found) {
     // Late completions start at the beginning of a title and nowhere else: ranks 0-3 are the
     // exact and prefix hits, 4-5 are the ones found mid-title. Finishing a title you have
     // begun is help with your typing; finding one from a word out of its middle is help with
@@ -33062,18 +33206,19 @@ function allMatches(query) {
    - An exact title is never a tie. "invisible" means Invisible, and making everyone who wants
      it press twice to rescue the ones who meant invisible string is the wrong trade.
    - Two versions of one song are not a tie either: whichever is on top is the song they meant.
+   - Titles a slip away (slipMatchScore) are as level as two can be, unless one is a slip away whole.
    - It reads only what was typed, never the page's word. Breaking the tie toward the song
      that fits would let "t" and Enter win every page, so it must never learn which one does.
    - The clock keeps running while it holds. A held Enter that stopped it would let one letter
      and Enter read the whole list for free. */
 function enterTieOf(items, query) {
   if (items.length < 2) return null;
-  const q = typedTitleKey(query);
-  const top = songMatchScore(items[0], q);
+  const q = typedTitleKey(query), score = isSlipList(items, q) ? slipMatchScore : songMatchScore;
+  const top = score(items[0], q);
   if (!top || top.rank < 2) return null;
   const base = (s) => normalizeTitle(baseTitleOf(s.title));
   const rival = items.slice(1).find((s) => {
-    const m = songMatchScore(s, q);
+    const m = score(s, q);
     return m && m.rank === top.rank && m.idx === top.idx && !!m.alias === !!top.alias
       && base(s) !== base(items[0]);
   });
@@ -33135,6 +33280,7 @@ function renderDropdown(ask = false) {
   if (!dropdownItems.length) { hideDropdown(); return; }
   fillSuggestionCard(dd, dropdownItems, {
     total: dropdownTotal, active: activeIndex, idPrefix: "dd-opt-", late: dropdownLate(), ask,
+    near: isSlipList(dropdownItems, typedTitleKey(input.value)),
     // On a page whose word is hidden, a greyed "in the title" row spells the word out, so the
     // list there is plain (the pick is still refused on Enter, as any off-limits title is).
     offLimits: (song) => barredTag(song) || (promptWordLegible() && isOffLimitsPick(song) ? "in the title" : "") || triedTag(song),
@@ -35492,12 +35638,14 @@ function submitAnswer(song, isTimeout) {
          past a list that HAS changed is meaningless, so it falls back to the top match. */
       dropdownItems = effectiveDropdown() ? rankMatches($("songInput").value) : [];
       if (activeIndex >= dropdownItems.length) activeIndex = -1;
+      const line = typedTitleKey($("songInput").value), near = isSlipList(dropdownItems, line);
+      // Titles a slip away are only a guess, and never stand in front of a line the page would take.
+      if (near && !ddSteered && hintTier < 3 && !titleOnlyNow() && matchLyricLine($("songInput").value)) dropdownItems = [];
       if (dropdownItems.length) {
         const first = firstCard(dropdownItems, $("songInput").value);
         suggestionIndex = activeIndex >= 0 ? activeIndex : first;
         // A tie holds the first Enter (see enterTieOf). Not once an arrow key has chosen a card:
         // that is the player settling the tie themselves.
-        const line = typedTitleKey($("songInput").value);
         // A whole title typed out that the list itself left off (a giveaway struck on Easy, an
         // off-album or off-limits title) is still the title typed: Enter hands that in, never
         // the nearest card that merely contains the letters ("Lover" taking "You All Over Me").
@@ -35507,7 +35655,8 @@ function submitAnswer(song, isTimeout) {
         // one to ask of a line that names a song the list left off.
         // Not an unreleased song's, though: the list never offers one for its initials, so "and"
         // and Enter burned the page on All Night Diner with another card lit on screen.
-        const named = !ddSteered ? typedTitleSong(line) : null;
+        // On a list of slips, so does a whole title with one in it.
+        const named = ddSteered ? null : typedTitleSong(line) || (near ? typoTitleSong(line) : null);
         const typedExact = named && named._unreleased && named._acronym === line ? null : named;
         // A struck song typed out in full is handed in the same way, so its own refusal answers it.
         const offList = !!typedExact && (!dropdownItems.includes(typedExact) || !!barredTag(typedExact));
@@ -35530,7 +35679,7 @@ function submitAnswer(song, isTimeout) {
         if (offList) { song = pageTwin(typedExact); suggestionIndex = -1; }
         // A whole title typed out, not a card the arrows chose: the list cannot tell two titles
         // that fold to one key apart, so the twin rule below applies here too.
-        else if (!ddSteered && song && song._norm === line) song = pageTwin(song);
+        else if (!ddSteered && song && (song._norm === line || song === named)) song = pageTwin(song);
       } else {
         const raw = $("songInput").value;
         song = pageTwin(resolveTypedTitle(raw));   // exact, then misplaced spaces, then a single typo
@@ -41011,6 +41160,9 @@ function pauseAutoAdvanceForReading() {
      front of the player kept its frozen numeral and its hold button. */
   const host = screens.bonusplay.classList.contains("active") ? $("bonusFeedback") : $("feedback");
   const cd = host.querySelector(".countdown");
+  // With no count left to skip, the way on is named for where it goes, as it is with the countdown off.
+  const on = host.querySelector(".cd-skip-word[data-held]");
+  if (on) on.textContent = on.dataset.held;
   if (cd) cd.innerHTML = `take your time<span class="cd-held">${HELD_TEACUP}</span>`;
   // Held is held: the button has done its one job, so it goes rather than sitting there inert.
   // Focus moves to skip if it was on hold, so a keyboard player is left on the way forward.
@@ -45842,7 +45994,8 @@ function buildDevApi() {
       verdict: (ok = true, timeout = false) => {
         if (!bonusGame || !bonusPuzzle || bonusLocked) return "no live bonus page";
         // Carry each game's real detail line, so what's on screen is what a played page shows.
-        const detail = isSlipGame(bonusGame) || ok || timeout ? "" : `you wrote <b>something else</b>`;
+        if (!ok && !timeout && $("bonusInput")) bonusWrote = bonusGame.id === "sing-it-back" ? "“something”" : "Something Else";
+        const detail = bonusWrote && ["running-order", "the-capitals"].includes(bonusGame.id) ? `you wrote <b>${escapeHtml(bonusWrote)}</b>` : "";
         settleBonusRound(!!ok, detail, !!timeout);
         return `${bonusGame.id}: ${ok ? "correct" : timeout ? "timed out" : "missed"}`;
       },

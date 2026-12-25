@@ -84,12 +84,12 @@ test("a bonus page says a rejected title and a held tie", () => {
 });
 
 test("a Then What pick is said as well as marked", () => {
-  const pick = (chosen) => {
+  const pick = (chosen, endless = false) => {
     const sr = { textContent: "" };
     lift(APP, "judgeChain", {
-      bonusLocked: false, chainBusy: false, chainStep: 0, chainPage: 0, chainNow: 0, chainRun: 0, chainTaken: [],
+      bonusLocked: false, bonusEndless: endless, chainBusy: false, chainStep: 0, chainPage: 0, chainNow: 0, chainRun: 0, chainTaken: [],
       bonusPuzzle: { picks: [{ cards: [{ text: "the true line", right: true }, { text: "a decoy" }] }] },
-      bonusEndless: false, CHAIN_PICKS: 4, CHAIN_PAY: [1, 1, 1, 1], censor: (s) => s, animInstant: () => false,
+      CHAIN_PICKS: 4, CHAIN_PAY: [1, 1, 1, 1], censor: (s) => s, animInstant: () => false,
       performance: { now: () => 0 }, bonusClockDeadline: 0,
       $: (id) => (id === "bonusSr" ? sr : { querySelectorAll: () => [] }),
     }).judgeChain(chosen);
@@ -97,6 +97,7 @@ test("a Then What pick is said as well as marked", () => {
   };
   assert.equal(pick(0), "Right. Pick 2 of 4.");
   assert.equal(pick(1), "Not that one. The next line was the true line. Pick 2 of 4.");
+  assert.equal(pick(1, true), "Not that one. The next line was the true line. That ends the run.");
 });
 
 test("a peeled Redacted strip reads out its word", () => {

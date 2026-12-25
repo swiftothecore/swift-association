@@ -22,7 +22,7 @@ test("an Enter just after the clock takes a written line is let go by, and the n
   const late = (at) => { now = at; return vm.runInContext("lateEnter()", ctx); };
   assert.equal(late(5), false, "a page finished by hand turns at once");
   // As each screen ends a page: by the clock with something on the line, by the clock with nothing, and by the player.
-  for (const [name, took] of [["submitAnswer", /if \(isTimeout\) (clockTookLineAt = [^;]+;)/], ["settleBonusRound", /(clockTookLineAt = [^;]+;)/]]) {
+  for (const [name, took] of [["submitAnswer", /if \(isTimeout\) (clockTookLineAt = [^;]+;)/], ["bonusTimeout", /(clockTookLineAt = [^;]+;)/]]) {
     const end = (value, isTimeout, at) => { now = at; ctx.isTimeout = isTimeout; ctx.$ = () => ({ value });
       vm.runInContext(liftSource(APP, name).match(took)[1], ctx); };
     end("love st", true, 1000);
