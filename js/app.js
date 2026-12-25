@@ -463,9 +463,12 @@ let devilPoolHard = false;      // Rarer Air: remaining words drawn from the rar
 let beadPot = 0;                // Press Your Luck: beads riding, unbanked — a miss wipes them
 let beadRide = 0;               // Press Your Luck: how deep the current ride is (the pot escalates with it)
 let beadsBanked = 0;            // Press Your Luck: times the pot was banked
-let beadsWiped = 0, potsWiped = 0;   // ...and what the misses took from it (for the results recap)
+let beadsWiped = 0;             // Press Your Luck: beads the misses took out of the pot (for the results recap)
+let potsWiped = 0;              // Press Your Luck: ...and how many misses it took
 let roundStake = 0;             // Confidence Wager: beads staked on this page (0 until chosen)
 let stakeChosen = false;        // Confidence Wager: this page's stake is locked in, the clock may run
+let betsMade = 0;               // Confidence Wager: pages with a bead on them (for the results recap)
+let betsWon = 0;                // Confidence Wager: ...and how many of those were answered right
 let wordConcealed = false;      // Confidence Wager: the word is face down until the stake is down
 let wagerRestore = null;        // Confidence Wager: undoes the stake panel's board lockdown (see clearWagerStake)
 let riskTrinket = [];             // per-round: this page's bead was won at stake — hang a horseshoe
@@ -484,6 +487,8 @@ let insuranceSpent = 0;         // Insurance: shields burned this run
 let insuranceDead = false;      // Insurance: an uninsured miss landed — the run is over
 let riskDecisionPending = false;// a between-pages bank/double offer is waiting for nextRound
 let riskSettled = false;        // the end-of-run payout has already been applied (see endChallenge)
+let riskRowHeld = false;        // from the answer to its verdict: the risk row stands still (see settleRiskRow)
+let beadSwing = null;           // { n, words }: what this page's answer did to the beads, written in the row under its verdict
 let wagerRarePage = 0;          // Confidence Wager: the page whose word only one or two songs sing
 let roundWildcard = null;       // Wildcard: this round's active sub-constraint
 let lastWildcardId = "";        // Wildcard: previous rule/pair id (Dark rotates both constituents)
@@ -894,10 +899,7 @@ function playVerdict(correct) {
     const over = (gameType === "infinite" || customInfinite()) && lives <= 0;
     playSound(riskSaved[i] ? "patched" : riskSkull[i] || over ? "bone" : "wrong");
   }
-  if (insuranceRuleActive()) renderRiskBanner();   // what the shield did, said as the verdict lands
-  if (wipedPot && !wipedPot.said) sayPotWiped();
-  if (correct && pressRuleActive() && round >= TOTAL_ROUNDS) payLastPot();
-  if (betHeld && !betHeld.said) sayBet();
+  if (riskRowHeld) settleRiskRow(correct);
   if (beadSwingHeld) playSound("pot", { delay: 180 });
   beadSwingHeld = false;
 }
@@ -16006,8 +16008,8 @@ function renderChallengeDetail(id) {
 
   // Thirty-One has its own 31-round total, and the risk batch's best is a bead total that can
   // legitimately run past the page count. Only the latter has no denominator at all.
-  // Insurance is a risk rule that keeps no beads (see beadScoredRule), so its best is a page
-  // count like everyone else's and wears the ordinary denominator.
+  // Insurance is a risk rule that keeps no beads (see beadScoredRule), so how near a lost run came is
+  // a page count like everyone else's and wears the ordinary denominator.
   // Declared before `meta` because the dark-side note below reuses it against `darkBest`.
   // Long Story Long joins the risk batch in having no denominator: its best is a character
   // count, and "best 431/13" would be nonsense on a card whose whole score is the tally.
@@ -16021,7 +16023,8 @@ function renderChallengeDetail(id) {
     : c.rule === "ink" ? " characters"
     : c.rule === "newsong" ? ""
     : judgedBestUnit(c, best) || `/${c.rule === "survive" ? surviveTarget(c) : TOTAL_ROUNDS}`;
-  // Insurance is beaten by surviving, so its best is not a page count: it is the most it was answered.
+  // Insurance is beaten by surviving all thirteen pages, so every win has the same page count. Its best
+  // is the most pages one was answered on, and says so: "best 11/13" read as a run two pages short.
   const bestLabel = (best) => c.rule === "newsong" ? `found on page ${best}`
     : c.rule === "insurance" ? `best ${plural(best, "right answer")}` : `best ${best}${outOfFor(best)}`;
   // One side's record in a line. A defeated side can hold no best: one banked in the old unit is not
@@ -19524,8 +19527,10 @@ function buildCardMeta() {
       if (ch.inkTarget) headline.push({ v: String(ch.inkTarget), l: "needed" });
       if (chClock) stats.push(chClock);
     } else {
-      // No target on the card to read a verdict off, so the score's label carries it.
-      headline = [{ v: ch.score + "/" + ch.total, l: ch.won ? "defeated" : "strung" }, chClock].filter(Boolean);
+      // No target on the card to read a verdict off, so the score's label carries it. Insurance's is the
+      // pages it survived, as its results say: "11/13, defeated" is a win that reads two short.
+      const kept = ch.survived != null;
+      headline = [{ v: (kept ? ch.survived : ch.score) + "/" + ch.total, l: ch.won ? "defeated" : kept ? "survived" : "strung" }, chClock].filter(Boolean);
       perfect = ch.won && ch.score === ch.total;   // the same run the results page foils
     }
   } else if (gameType === "daily") {
@@ -23092,6 +23097,7 @@ function resetRunState() {
   beadRide = 0;
   beadsBanked = 0;
   beadsWiped = potsWiped = 0;
+  betsMade = betsWon = 0;
   roundStake = 0;
   stakeChosen = false;
   clearWagerStake();      // a stake panel abandoned by the last run must not greet the next one
@@ -23107,7 +23113,8 @@ function resetRunState() {
   insuranceDead = false;
   riskDecisionPending = false;
   riskSettled = false;
-  betsMade = betsWon = 0;
+  riskRowHeld = false;    // a run left while its answer was being circled still had this to say
+  beadSwing = null;
   roundWildcard = null;
   lastWildcardId = "";
   whaleSeenThisGame = false;
@@ -23384,7 +23391,7 @@ const TYPE_HINT_SHORT_PAGES = 30;  // ...then chips only, until this many; then 
 // Every segment id typeHintSegments can produce. Only the dev panel reads this (nothing in the
 // fade itself needs the roster) — keep it in step when a segment is added.
 const TYPE_HINT_IDS = ["common-word", "after-hint", "whole-line", "write-long", "sing-line", "top-match", "no-suggestions",
-                       "verse-bonus", "hint-button", "late-match", "insure-page", "pass-page"];
+                       "verse-bonus", "hint-button", "late-match", "pass-page"];
 
 function keycap(label) { return `<kbd class="keycap">${label}</kbd>`; }
 
@@ -23499,8 +23506,6 @@ function typeHintSegments(input) {
       full: `${keycap("Enter")} on an empty line passes the page too.`,
       short: `${keycap("Enter")} on an empty line to pass` });
   }
-  // Insurance: the shield is the only control this challenge has, so the line that explains it
-  // is the stamp itself, in the row over the word (insuranceRowHTML), and there is none down here.
   // Keep Tab available for normal keyboard navigation. The visible hint button works with
   // touch, mouse, Enter, and Space, so the same instruction is honest on every device. A run on a
   // budget of hints has nothing here: its button says how many are left, and says it once.
@@ -26952,6 +26957,30 @@ function deadRunReason(c) {
 // renderChallengeMargin). Not a blindness like MARGIN_BLIND: these still get the slips line,
 // they just don't get the score said twice.
 const MARGIN_ECHO = new Set(["album5", "chain"]);
+// The bead cards have no slips to count, since one page can pay several, but the most a run can still
+// finish on is a plain sum (riskMostBeads), so they can be told when the target has gone all the same.
+// The note comes in with a page and never under a verdict, which it would push down while it is being
+// read: a verdict only moves the figure in a note that is already there. Every other card without
+// slips has no line here at all.
+function renderBeadMargin() {
+  if (riskRowHeld) return;   // a figure that has dropped says the page was missed
+  const el = $("challMargin"), most = riskMostBeads();
+  if (most == null || most >= riskTarget()) {
+    if (el) { el.hidden = true; el.innerHTML = ""; }
+    return;
+  }
+  if (roundLocked) {
+    const figure = el && el.querySelector(".chall-margin-most");
+    if (figure) figure.textContent = most;
+    return;
+  }
+  const note = ensureChallMargin();
+  note.dataset.state = "lost";
+  note.hidden = false;
+  note.innerHTML = `<span class="chall-margin-said"><span>` +
+    `<b><span class="chall-margin-most">${most}</span> is the most you can reach now.</b> ` +
+    `${escapeHtml(deadRunReason(currentChallenge))}</span></span>`;
+}
 // When this run's target was met, or null while it has not been: the stamp is pressed once, on the
 // page that does it, and is simply there on every page after.
 let targetMetAt = null;
@@ -26963,22 +26992,8 @@ function targetMetStamp(metAt) {
     `${pressing ? ` style="animation-delay:${-Math.round(since)}ms"` : ""}>${CHALL_STAR}target met</span>`;
 }
 function renderChallengeMargin() {
-  const el = $("challMargin");
   const m = challengeSlips();
-  if (!m) {
-    // The bead cards have no slips to count, but they can still be told when the target has gone.
-    // It comes in with a page and never under a verdict, which it would push down while it is read. A
-    // verdict only moves the figure in a note that is already there.
-    const most = riskMostBeads(), gone = most != null && most < riskTarget();
-    if (gone && roundLocked) { const n = el && !el.hidden && el.querySelector("b > span"); if (n) n.textContent = most; return; }
-    if (!gone) { if (el) { el.hidden = true; el.innerHTML = ""; } return; }
-    const note = ensureChallMargin();
-    note.dataset.state = "lost";
-    note.hidden = false;
-    note.innerHTML = `<span class="chall-margin-said"><span><b><span>${most}</span> is the most you can reach now.</b> ` +
-      `${escapeHtml(deadRunReason(currentChallenge))}</span></span>`;
-    return;
-  }
+  if (!m) { renderBeadMargin(); return; }
   const wrap = ensureChallMargin();
   // On the run's last verdict there is no page left to slip on or play out, and quitting there
   // files the run, so the line only says how it came out.
@@ -27761,6 +27776,7 @@ function endChallenge() {
     ink: c.rule === "ink" ? gameInk : null, inkTarget: c.rule === "ink" ? inkTarget() : 0,
     secs: gameTimedRounds > 0 ? gameTimeSum : null,
     survive: c.rule === "survive",
+    survived: c.rule === "insurance" ? challengeTally(c).got : null,
   };
   // The two challenge stickers, both read off THIS run rather than off the board, which is what
   // keeps them repeatable: a dark side beaten a second time still earns the queen.
@@ -27863,6 +27879,12 @@ function endChallenge() {
   $("verseAnthology").style.display = "none";
   hideNewBestBanner();
 
+  // Insurance is won on the pages it outlived, the ones a shield took the miss on included, so that is
+  // its headline. Its right answers opened a run that had survived all thirteen on an 11.
+  if (c.rule === "insurance") {
+    const t = challengeTally(c);
+    setFinalTally(t.got, challengeLedger(c, challengeTotal), t.got === 1 ? t.one : t.unit);
+  }
   // Bank the run before the defeat is recorded, so the winning run itself counts toward the
   // achievement tally. A seventh-run win does not offer a return because the challenge pays
   // its ordinary first-defeat token instead.
@@ -27872,13 +27894,6 @@ function endChallenge() {
   if (!devNoLog) recordCompletedChallengeRun(c.id, challengeDark);
   const returnJustReady = !devNoLog && !won && returnRunsBefore < CHALLENGE_RETURN_RUNS
     && challengeReturnReady(c.id);
-
-  // Insurance is won on the pages it outlived, the ones a shield took the miss on included, so that
-  // is its headline. Right answers opened a run that survived all thirteen on an 11.
-  if (c.rule === "insurance") {
-    const t = challengeTally(c);
-    setFinalTally(t.got, challengeLedger(c, challengeTotal), t.got === 1 ? t.one : t.unit);
-  }
 
   // The record keeps the score the challenge was actually judged on, so Long Story Long banks
   // its character tally rather than its page count — the same swap the risk batch makes for
@@ -28083,9 +28098,9 @@ function endChallenge() {
     : !metaBest ? ""
     : beadScoredRule() ? ` · best ${metaBest} bead${metaBest === 1 ? "" : "s"}`
     : c.rule === "ink" ? ` · best ${metaBest} characters`
+    : c.rule === "insurance" ? ` · best ${plural(metaBest, "right answer")}`   // see bestLabel, its card on the shelf
     // One Of A Kind's best is the earliest page the song has ever been landed on, so it reads
     // as a page and not as a tally out of thirteen.
-    : c.rule === "insurance" ? ` · best ${metaBest} right answer${metaBest === 1 ? "" : "s"}`
     : c.rule === "newsong" ? ` · best: found on page\u00a0${metaBest}`
     : ` · best ${metaBest}${judgedBestUnit(c, metaBest) || "/" + challengeTotal}`;
   // The standing leads the attempts line on a card already beaten, so the one sentence that
@@ -30764,7 +30779,7 @@ function showDevilFork(forkRound) {
    Two invariants the rest of the app has to honour, both handled in this file:
    • A run can finish holding more beads than it played pages. So progress is NEVER rendered
      against the page count: "20 / 13" reads as a bug, because 13 is the page count and not a
-     ceiling. Everything goes through riskProgressText ("20 beads · need 9") instead, and the
+     ceiling. Everything goes through riskProgressText ("15 of 20 banked") instead, and the
      history log records pages won rather than beads (see endChallenge).
    • The bracelet still strings exactly ONE BEAD PER PAGE. A bead won at stake shows its stakes
      by wearing a horseshoe trinket (riskTrinket), never by adding beads to the strand. */
@@ -30793,33 +30808,29 @@ function beadScoredRule() { return riskRuleActive() && !insuranceRuleActive(); }
 // committed before you see them. 0 (the base) means the offer comes after every won page.
 function pressMinRide() { const n = currentChallenge && Number(currentChallenge.pressMinRide); return n > 0 ? n : 0; }
 
-// The ONLY way a risk run's progress is ever phrased. See the invariant above: never "n / 13".
-// Insurance is the exception the invariant does not apply to: it holds no beads, and its
-// target IS the page count, so it is the one risk rule that can honestly say "n / 13".
-function riskProgressText(n) {
-  if (insuranceRuleActive()) {
-    const pages = n == null ? roundResults.length : n;
-    return `page ${Math.min(TOTAL_ROUNDS, Math.max(pages, round))}/${TOTAL_ROUNDS}`;
-  }
-  // "need 20" beside 15 beads could be read as twenty more, so it is what you have out of what it
-  // takes. At the target the fraction has nothing left to say, and the win does.
-  const v = n == null ? score : n, need = riskTarget(), banks = !wagerRuleActive();
-  if (v < need) return `${v} of ${need} ${banks ? "banked" : "beads"}`;
-  return banks ? `${v} banked` : `${v} beads. that's enough`;
+// The ONLY way a run's beads are ever phrased. See the invariant above: never "n / 13". What you
+// have out of what it takes, because "need 20" beside 15 beads could be read as twenty more. At the
+// target the fraction has nothing left to say.
+function riskProgressText() {
+  const need = riskTarget(), kept = wagerRuleActive() ? "beads" : "banked";
+  return score < need ? `${score} of ${need} ${kept}` : `${score} ${kept}`;
 }
 // Reached or passed. In Press Your Luck that is for good, because banked beads can't be lost. In the
 // Wager it lasts as long as nothing is staked.
 const riskTargetMet = () => beadScoredRule() && score >= riskTarget();
+// A pen's tick and cross, for the count that is enough and for what a stake wins and loses.
 const RISK_TICK = `<svg class="risk-tick" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.8 13.2 C5.9 15.1 7.6 17.4 9 20.2 C11.9 13.4 15.6 8.2 20.8 3.6"/></svg>`;
+const RISK_CROSS = `<svg class="risk-cross" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 4.8 C9 9.6 14.2 14.6 19.6 19.4 M19.2 4.4 C14.6 9 9.4 14.2 4.8 19.6"/></svg>`;
 // The count, once it is enough. Banked beads are safe, so Press Your Luck's gets the stamp the results
-// press on a beaten card, at a small size. The Wager's can still be bet away, so it is only ticked.
+// press on a beaten card, at a small size. The Wager's can still be bet away, so it is only ticked, and
+// says so in words where the row has the room.
 function riskCountHTML() {
-  if (!riskTargetMet()) return escapeHtml(riskProgressText());
-  if (!wagerRuleActive()) return `${escapeHtml(riskProgressText())} <span class="chall-verdict-stamp${challengeDark ? " is-dark" : ""}">${CHALL_STAR}target met</span>`;
-  const [have, win] = riskProgressText().split(". ");   // a phone's row has no room for the second half
-  return `${RISK_TICK}${escapeHtml(have)}<span class="risk-won">. ${escapeHtml(win)}</span>`;
+  const count = escapeHtml(riskProgressText());
+  if (!riskTargetMet()) return count;
+  if (wagerRuleActive()) return `${RISK_TICK}${count}<span class="risk-won">. that's enough</span>`;
+  return `${count} <span class="chall-verdict-stamp${challengeDark ? " is-dark" : ""}">${CHALL_STAR}target met</span>`;
 }
-// Past the target the question is what can still be bet without going back under it.
+// Under the stubs once the Wager's target is reached: what can still be bet without going back under it.
 function wagerKeepLine(cap) {
   const need = riskTarget(), spare = score - need;
   return spare >= cap ? `you have your ${need}, whatever you stake`
@@ -30861,43 +30872,31 @@ function flashBeadDelta(n) {
   setTimeout(() => el.remove(), 1500);
 }
 
-// The pot going up in smoke, said out loud. Written on the banner the pot was being counted on,
-// because that is the number the player has been watching climb, and a loss this size has to be seen
-// happening rather than inferred from a total that quietly changed. It takes the pot's own place in
-// the row, so nothing under it moves, and it is held for the verdict: until the cross lands the row
-// stays as it was, or it would say how the page went while the answer is still being circled.
-// `motionReduced()` keeps the mark and drops the shake, which is the part that carries the
-// meaning and the part that is only theatre, in that order.
-let wipedPot = null;   // { lost, said } from the miss to the page turn
-function sayPotWiped() {
-  wipedPot.said = true;
+/* The bead cards decide a page twice over: the answer is right or wrong, and then the pot or the bet
+   goes with it. The row over the word is where the pot and the stake have been counted, so it is where
+   they are settled, and until the cross or the tick lands it stands exactly as it was (riskRowHeld):
+   a row that had already moved said how the page went while the pen was still going round the answer.
+   What the answer did is written in the pot's own place, or the stake's, and stays there until the
+   page turns. Nothing under the row moves for it, and a loss the size of a wiped pot is seen happening
+   rather than worked out from a total that quietly changed. */
+function settleRiskRow(correct) {
+  riskRowHeld = false;
   renderRiskBanner();
-  flashBeadDelta(-wipedPot.lost);
-  if (!motionReduced()) $("challBanner").classList.add("is-wiped");
+  renderChallengeMargin();
+  if (beadSwing) {
+    const { n, words } = beadSwing;
+    if (words !== NO_STAKE) {
+      flashBeadDelta(n);
+      $("srStatus").textContent = `${words}, ${n < 0 ? "minus" : "plus"} ${Math.abs(n)}. ${riskProgressText()}`;
+    }
+    $("challBanner").classList.add(n < 0 ? "is-hit" : "is-paid");
+  }
+  if (correct && pressRuleActive() && round >= TOTAL_ROUNDS) payLastPot();
 }
-function potWipedHTML(lost) {
-  return `<span class="sr-only" role="status">pot wiped, ${lost} bead${lost === 1 ? "" : "s"} gone</span>` +
-    `<span class="pot-gone" aria-hidden="true"><b>-${lost}</b> pot wiped</span>`;
-}
+const NO_STAKE = "no stake";
+const beadSwingHTML = ({ n, words }) =>
+  `<span class="bead-swing${n < 0 ? " is-lost" : ""}"><b>${n > 0 ? "+" : ""}${n}</b> ${words}</span>`;
 
-// The bet, settled where it was counted, as the verdict lands. From the answer until then the row is
-// held as it was ("3 staked", and the beads there were), because a count that has already moved says
-// how the page went while the answer is still being circled. After it, the row is the bet's until the
-// page turns.
-let betHeld = null;            // { swing, said } from the answer to the page turn
-let betsMade = 0, betsWon = 0; // for the results recap
-function sayBet() {
-  const { swing } = betHeld, staked = roundStake > 0;
-  betHeld = null;
-  renderRiskBanner();
-  betHeld = { swing, said: true };
-  const row = $("challBanner");
-  row.querySelector(".chall-prog-name").innerHTML =
-    `<span class="bet-said${swing < 0 ? " is-lost" : ""}"><b>${swing > 0 ? "+" : ""}${swing}</b> ${!staked ? "no stake" : swing > 0 ? "bet won" : "bet lost"}</span>`;
-  $("srStatus").textContent = !staked ? "" : `bet ${swing > 0 ? "won, plus" : "lost, minus"} ${Math.abs(swing)}. ${riskProgressText()}`;
-  if (staked) flashBeadDelta(swing);
-  if (!motionReduced()) row.classList.add(swing < 0 ? "is-bet-lost" : "is-bet-won");
-}
 // The shared banner: what's at stake on the left, the bead total against the target on the
 // right. Every risk rule uses this one row rather than growing its own.
 // It carries `is-risk`, which sizes it up well past the ordinary challenge banner. That is a
@@ -30908,34 +30907,19 @@ function sayBet() {
 // removed again by the class assignment below whenever a non-risk rule renders into the same
 // element (the element itself is torn down between runs by resetRunState).
 function renderRiskBanner() {
-  if (!riskRuleActive()) return;
+  if (!riskRuleActive() || riskRowHeld) return;
   const el = ensureChallBanner();
+  el.className = "chall-banner is-risk";
   if (insuranceRuleActive()) {
-    el.className = "chall-banner is-risk" + (insuranceJudged() && !roundResults[round - 1] ? " is-hit" : "");
+    if (roundLocked && !roundResults[round - 1]) el.classList.add("is-hit");
     el.innerHTML = insuranceRowHTML();
     $("insureBtn")?.addEventListener("click", useInsurance);
     return;
   }
-  if (!roundLocked) wipedPot = null;
-  if (wipedPot && !wipedPot.said) return;   // the row keeps its secret until the verdict
-  if (!roundLocked) betHeld = null;
-  if (betHeld) return;
-  // A pot wiped this same answer is still shaking: rebuilding the class list would cancel it.
-  el.className = "chall-banner is-risk" + (wipedPot && el.classList.contains("is-wiped") ? " is-wiped" : "");
   let left, aside = "";
   if (pressRuleActive()) {
     left = `${beadPot} in the pot`;
-    // On the dark side the pot can't be banked yet, and the player has to be able to SEE that
-    // — otherwise the offer just stops appearing and reads as a bug rather than as the rule.
-    // Counted down in pages, since a depth beside a count of beads was two numbers for one lock.
-    // No offer follows page 13, so a pot that can't open before it is paid out if that page lands.
-    const shut = Math.max(0, pressMinRide() - beadRide), judged = roundLocked ? round : round - 1;
-    if (pressMinRide() && (beadPot > 0 || judged < TOTAL_ROUNDS)) aside =
-      judged >= TOTAL_ROUNDS ? "yours" : Math.max(round, judged + shut) >= TOTAL_ROUNDS ? `yours if page ${TOTAL_ROUNDS} lands`
-      : shut ? `opens in ${shut} page${shut === 1 ? "" : "s"}` : "open";
-    // The last page has no offer after it: the pot is paid out on it (payLastPot).
-    if (round >= TOTAL_ROUNDS) aside = roundLocked && roundResults[round - 1] ? "paid out"
-      : beadPot > 0 ? "yours if this lands" : "last page";
+    aside = potAside();
   } else if (wagerRuleActive()) {
     left = !stakeChosen ? (score > 0 ? "set your stake" : "nothing to lose")
       : roundStake > 0 ? `${roundStake} staked` : "no stake this page";
@@ -30944,26 +30928,41 @@ function renderRiskBanner() {
     // pair is the whole decision the player is about to be offered.
     left = beadPot > 0 ? `${beadPot} riding · ${beadPot * 2} if it lands` : "nothing riding";
   }
-
-  el.innerHTML = (aside ? `<span class="chall-pair"><span class="chall-prog-name">${escapeHtml(left)}</span>` +
-      `<span class="chall-prog-note">, ${escapeHtml(aside)}</span></span>` : `<span class="chall-prog-name">${escapeHtml(left)}</span>`) +
+  const said = beadSwing ? beadSwingHTML(beadSwing) : "";
+  const name = `<span class="chall-prog-name">${said || escapeHtml(left)}</span>`;
+  el.innerHTML =
+    (aside ? `<span class="chall-pair">${said || `${name}<span class="chall-prog-note">, ${escapeHtml(aside)}</span>`}</span>` : name) +
     `<span class="chall-prog-count${riskTargetMet() ? " is-met" : ""}">${riskCountHTML()}</span>`;
-  // One knock as the count lands on the target. A bank is counted under a turning page, so that one
-  // waits for the page it lands on. The row is written more than once a page, so a knock on its way is
-  // picked up where it had got to.
-  if (!riskTargetMet()) delete el.dataset.metAt;
-  else if (!el.dataset.metAt && !(pressRuleActive() && roundLocked && (round < TOTAL_ROUNDS || beadPot > 0)))
-    el.dataset.metAt = performance.now() + (roundClockPending ? 750 : 0);
+  knockTargetMet(el);
+}
+// When the pot can be banked, beside what is in it. The dark side shuts it for its first pages, and
+// the player has to be able to SEE that, or the offer just stops appearing and reads as a bug rather
+// than as the rule. It is counted down in pages, since a depth beside a count of beads was two numbers
+// for one lock. The last page has no offer after it on either side: the pot is paid out on it
+// (payLastPot), and one that can't open before then is promised for it.
+function potAside() {
+  if (round >= TOTAL_ROUNDS) {
+    return roundLocked && roundResults[round - 1] ? "paid out" : beadPot > 0 ? "yours if this lands" : "last page";
+  }
+  const floor = pressMinRide();
+  if (!floor) return "";
+  const shut = Math.max(0, floor - beadRide);
+  if (!shut) return "open";
+  const opens = (roundLocked ? round : round - 1) + shut;   // the page it would open after, every one from here landing
+  return opens >= TOTAL_ROUNDS ? `yours if page ${TOTAL_ROUNDS} lands` : `opens in ${shut} page${shut === 1 ? "" : "s"}`;
+}
+// One knock as the count lands on the target. A bank is counted under a turning page, so that one waits
+// for the page it lands on, and the last pot waits for its last bead. The row is written more than once
+// a page, so a knock on its way is picked up where it had got to.
+function knockTargetMet(el) {
+  if (!riskTargetMet()) { delete el.dataset.metAt; return; }
+  const counting = pressRuleActive() && roundLocked && (round < TOTAL_ROUNDS || beadPot > 0);
+  if (!el.dataset.metAt && !counting) el.dataset.metAt = performance.now() + (roundClockPending ? 750 : 0);
   const wait = el.dataset.metAt - performance.now();
-  if (wait > -450 && !motionReduced()) {
-    const lands = el.querySelector(".chall-prog-count .chall-verdict-stamp") || el.querySelector(".chall-prog-count");
-    lands.classList.add("is-landing");
-    lands.style.animationDelay = `${Math.round(wait)}ms`;
-  }
-  if (wipedPot) {
-    const pot = el.querySelector(".chall-pair") || el.querySelector(".chall-prog-name");
-    pot.innerHTML = potWipedHTML(wipedPot.lost);
-  }
+  if (!(wait > -450) || motionReduced()) return;
+  const lands = el.querySelector(".chall-prog-count .chall-verdict-stamp") || el.querySelector(".chall-prog-count");
+  lands.classList.add("is-landing");
+  lands.style.animationDelay = `${Math.round(wait)}ms`;
 }
 
 /* ---------- Press Your Luck / Double Or Nothing (the shared pot) ---------- */
@@ -30972,12 +30971,11 @@ function renderRiskBanner() {
 // last goes through bankPot like any other bank, so a run left part-way is settled for the rest by
 // endChallenge and can't be paid twice.
 function payLastPot() {
-  if (beadPot <= 0) return;
   flashBeadDelta(beadPot);
-  beadSwingHeld = false;
+  beadSwingHeld = false;   // heard as a bank, once the beads start to move
   playSound("bank", { delay: 480 });
   if (motionReduced() || animInstant()) { bankPot(true); renderRiskBanner(); return; }
-  const each = Math.max(45, Math.min(130, 800 / beadPot));
+  const each = Math.max(45, Math.min(130, 800 / beadPot));   // a deep pot counts quicker, so none takes much over a second
   const pay = () => {
     if (beadPot <= 0 || !roundLocked || !pressRuleActive() || !screens.game.classList.contains("active")) return;
     if (beadPot > 1) { beadPot -= 1; score += 1; setTimeout(pay, each); }
@@ -31022,9 +31020,9 @@ function bankPot(quiet) {
 // fair, because the slip says how rare it is before a bead is staked. A one-song word half the time,
 // off The 1's hand-picked list, and a two-song word off Normal's tail the other half.
 function pickWagerRareWord() {
-  const fresh = (list) => list.filter((w) => !usedWords.includes(w));
-  const songs = (w) => songCount(validSongs(w, effectiveStrict(), effectiveNoTitle()));
-  const ones = fresh(oneSongChallengeWords()), twos = fresh(wordBuckets.normalTail || []).filter((w) => songs(w) === 2);
+  const ones = oneSongChallengeWords().filter((w) => !wordSpent(w));
+  const twos = (wordBuckets.normalTail || []).filter((w) => !wordSpent(w)
+    && songCount(validSongs(w, effectiveStrict(), effectiveNoTitle())) === 2);
   const pool = ones.length && (Math.random() < 0.5 || !twos.length) ? ones : twos;
   if (!pool.length) return null;
   const word = pool[Math.floor(Math.random() * pool.length)];
@@ -31084,50 +31082,41 @@ function showWagerStake(done) {
     input.disabled = false;
   };
   showTimerFull();                               // a paused, full bar — none of the clock is spent deciding
-  // You can only stake what you actually hold, so a run that has bled out its beads gets a
-  // single "no stake" button rather than an offer it can't honour.
+  // You can only stake what you actually hold, so a run that has bled out its beads has nothing to be
+  // asked: its slip has one stub, which turns the card over and says what such a run most needs to hear.
   const cap = Math.min(riskMaxStake(), score);
   const panel = document.createElement("div");
   panel.id = "wagerStake";
   panel.className = "risk-stake";
-  let btns = "";
-  for (let n = 0; n <= cap; n++) {
-    // What the stub does, both ways, because the bet is the difference between the two.
-    btns += `<button type="button" class="risk-stake-btn" data-stake="${n}" ` +
+  panel.dataset.at = performance.now();          // when it was laid (see SLIP_DEAF_MS)
+  // What each stub does, both ways, because the bet is the difference between the two.
+  const stubs = Array.from({ length: cap + 1 }, (_, n) =>
+    `<button type="button" class="risk-stake-btn" data-stake="${n}" ` +
         `aria-label="stake ${n}. right wins ${n + 1}, wrong loses ${n || "nothing"}">` +
       `<span class="rs-n">${n}</span>` +
-      `<span class="rs-l rs-win">+${n + 1}</span><span class="rs-l rs-lose">${n ? `-${n}` : 0}</span></button>`;
-  }
-  const key = `<span class="rs-key" aria-hidden="true"><i class="rs-win"><svg viewBox="0 0 24 24"><path d="M3.8 13.2 C5.9 15.1 7.6 17.4 9 20.2 C11.9 13.4 15.6 8.2 20.8 3.6"/></svg></i>` +
-    `<i class="rs-lose"><svg viewBox="0 0 24 24"><path d="M4.6 4.8 C9 9.6 14.2 14.6 19.6 19.4 M19.2 4.4 C14.6 9 9.4 14.2 4.8 19.6"/></svg></i></span>`;
-  const tease = wagerTease();
+      `<span class="rs-l rs-win">+${n + 1}</span><span class="rs-l rs-lose">${n ? `-${n}` : 0}</span></button>`).join("");
+  const row = !cap
+    ? `<button type="button" class="risk-stake-btn is-turn" data-stake="0">` +
+        `<span class="rs-n">turn it over</span><span class="rs-say">get it right, and you have a bead again</span></button>`
+    : `<span class="rs-key" aria-hidden="true"><i class="rs-win">${RISK_TICK}</i><i class="rs-lose">${RISK_CROSS}</i></span>${stubs}`;
+  const note = riskTargetMet() ? wagerKeepLine(cap)
+    : cap < riskMaxStake() ? "you can only stake the beads you hold" : "beads you win or lose";
   // Dark side: the card back keeps only your own record with the word and drops the rarity
   // read, so the bet is on self-knowledge alone. `data-tier` goes WITH it — the tease is
   // styled by rarity ([data-tier="scarce"|"singular"] reddens the first line), so leaving the
   // attribute on would paint the rarity we just removed straight back onto the history line.
+  const tease = wagerTease();
   const selfOnly = !!(currentChallenge && currentChallenge.wagerTeaseSelf);
   panel.innerHTML =
-    `<p class="risk-stake-ask">how sure are you?</p>` +
+    `<p class="risk-stake-ask">${cap ? "how sure are you?" : "nothing left to stake"}</p>` +
     `<div class="risk-tease"${selfOnly ? "" : ` data-tier="${tease.tier}"`}>` +
       (selfOnly ? "" : `<p class="rt-line">${escapeHtml(tease.spread)}</p>`) +
       `<p class="rt-line rt-you">${escapeHtml(tease.history)}</p>` +
     `</div>` +
-    `<div class="risk-stake-row">${key}${btns}</div>` +
-    `<p class="risk-stake-note">${riskTargetMet() ? wagerKeepLine(cap)
-      : cap < riskMaxStake()
-      ? `you can only stake the beads you hold`
-      : `beads you win or lose`}</p>`;
-  panel.dataset.at = performance.now();
-  if (!touchFirst() && cap > 0) panel.insertAdjacentHTML("beforeend",
-    `<p class="risk-stake-note risk-stake-keys" aria-hidden="true">or press ${keycap(0)} ${cap > 1 ? "to" : "or"} ${keycap(cap)}</p>`);
-  // Nothing held is nothing to bet with, so the slip doesn't ask. It turns the card over, and says what
-  // a run in the red most needs to hear.
-  if (!cap) {
-    panel.querySelector(".risk-stake-ask").textContent = "nothing left to stake";
-    panel.querySelector(".risk-stake-row").innerHTML = `<button type="button" class="risk-stake-btn is-turn" data-stake="0">` +
-      `<span class="rs-n">turn it over</span><span class="rs-say">get it right, and you have a bead again</span></button>`;
-    panel.querySelector(".risk-stake-note").remove();
-  }
+    `<div class="risk-stake-row">${row}</div>` +
+    (cap ? `<p class="risk-stake-note">${note}</p>` : "") +
+    (cap && !touchFirst() ? `<p class="risk-stake-note risk-stake-keys" aria-hidden="true">` +
+      `or press ${keycap(0)} ${cap > 1 ? "to" : "or"} ${keycap(cap)}</p>` : "");
   $("playArea").appendChild(panel);
   shieldFreshCard(panel);
   seatOnPhone(panel);
@@ -31168,9 +31157,8 @@ function clearWagerStake() {
 // strings exactly one bead per page.
 
 /* ---------- Insurance ---------- */
-// Sudden death, with a way out you pay for. A shield spent here covers a miss on THIS page;
-// a shield never spent is worth beads at the end (see endChallenge), which is what makes
-// buying your way out of trouble cost you the win rather than being free.
+// Sudden death, with a way out you pay for: a shield spent here covers a miss on THIS page, and is
+// gone whether the page turns out to need it or not.
 function useInsurance() {
   if (roundClockPending || !insuranceRuleActive() || roundInsured || insuranceTokens <= 0 || roundLocked) return;
   insuranceTokens -= 1;
@@ -31195,9 +31183,6 @@ const shieldMark = (held) =>
 const SHIELD_BROKEN = `<svg viewBox="0 0 24 24" class="rss-shield is-held is-broken" aria-hidden="true">` +
   `<path transform="translate(-2 0.2) rotate(-7 6 12)" d="M12 2.6 L9.7 9.3 L13.5 12.3 L10.3 17 L12 22.4 C6.8 20.6 3 17.2 3 12 V5.5 C5.8 5.2 9 4.6 12 2.6 Z"/>` +
   `<path transform="translate(2.2 0.8) rotate(8 18 12)" d="M12 2.6 C15 4.6 18.2 5.2 21 5.5 V12 C21 17.2 17.2 20.6 12 22.4 L10.3 17 L13.5 12.3 L9.7 9.3 Z"/></svg>`;
-// The page's verdict is up, so the row can say what the shield did. Before then the pen is still
-// going round the answer, and the row would give the page away.
-const insuranceJudged = () => roundLocked && !!document.querySelector("#feedback :is(.vw, .banner)");
 // Insurance's scoreboard: the shields in hand, and the stamp that spends one. It is in the row over
 // the word because everything under the answer line is out of reach just when it is wanted: a phone's
 // keyboard covers it there, and so do the suggestions, on every screen.
@@ -31212,16 +31197,17 @@ const insuranceJudged = () => roundLocked && !!document.querySelector("#feedback
 // printed ON it, because a shortcut nobody is told about is not a shortcut.
 function insuranceRowHTML() {
   const held = insuranceTokens, all = Math.max(held, riskStartTokens());
-  const covered = roundInsured || !!riskSaved[round - 1];   // a shield that has taken a miss still covered this page
-  const judged = insuranceJudged(), saved = judged && !!riskSaved[round - 1], spare = judged && roundInsured;
-  const shields = `<span class="rss-shields" role="img" aria-label="${held} shield${held === 1 ? "" : "s"} left">` +
+  const judged = roundLocked, saved = !!riskSaved[round - 1];   // the row is only redrawn on a locked page once its verdict is up
+  const covered = roundInsured || saved;                        // a shield that has taken a miss still covered this page
+  const shields = `<span class="rss-shields" role="img" aria-label="${plural(held, "shield")} left">` +
     Array.from({ length: all }, (_, i) => i === held && saved ? SHIELD_BROKEN : shieldMark(i < held)).join("") + `</span>`;
   if (judged && riskSkull[round - 1]) return shields + `<span class="rss-none">unshielded. run over.</span>`;
   if (!covered && !held) return shields + `<span class="rss-none">no shields left</span>`;
+  const spare = judged && covered && !saved;                    // spent, and the page was answered anyway
   const face = (on, cls, html) => `<span class="rss-face ${cls}"${on ? "" : ` aria-hidden="true"`}>${html}</span>`;
   return shields +
     `<button type="button" id="insureBtn" class="risk-shield-stamp${covered ? " is-down" : ""}${spare ? " is-spare" : ""}"` +
-      `${covered || roundLocked ? " disabled" : ` aria-keyshortcuts="Control+I Meta+I"`}>` +
+      `${covered || judged ? " disabled" : ` aria-keyshortcuts="Control+I Meta+I"`}>` +
       face(!covered, "is-ask", `shield this page${insureChordable() ? ` <span class="rss-key">${INSURE_KEY_LABEL}</span>` : ""}`) +
       face(covered, "is-done", saved ? "shield took it" : spare ? "not needed" : "page shielded") +
     `</button>`;
@@ -31319,7 +31305,7 @@ function riskOverlay(o, onPick) {
     b.querySelector(".cpc-name").insertAdjacentHTML("beforeend", `<span aria-hidden="true">${keycap(key)}</span>`);
   });
 }
-// The slips, worked from the keyboard: the pages on both cards are typed, so a hand should not have
+// Both slips, worked from the keyboard: the pages on these cards are typed, so a hand should not have
 // to leave the keys between them. The number on a stub takes it, B banks, R rides, and the arrows walk
 // the stubs for Enter. Caught before the page's own keys, or the digit that places a bet would be
 // typed into the line the bet has just opened. Deaf for its first moment, so the tail of an answer
@@ -31416,6 +31402,7 @@ function showRiskDecision() {
 function applyRiskScoring(correct) {
   if (!riskRuleActive()) return;
   const rule = currentChallenge.rule;
+  riskRowHeld = true;   // the beads move now, and the row says so with the verdict
   if (rule === "press") {
     if (correct) {
       // The bead doesn't land in the total at all: it feeds the pot, and the pot only
@@ -31426,20 +31413,20 @@ function applyRiskScoring(correct) {
       beadRideBest = Math.max(beadRideBest, beadRide);
       riskDecisionPending = true;
     } else if (beadPot > 0) {
-      beadsWiped += beadPot;
-      potsWiped += 1;
       // A wiped pot is the single biggest event in a Press Your Luck run and it used to be
       // reported by the same small "-55" that reports a one-bead swing, tucked at the end of
-      // the page line where the eye was not. sayPotWiped puts it where the decision
-      // was made instead. The delta still fires: the two are the same fact at two volumes.
-      wipedPot = { lost: beadPot, said: false };
+      // the page line where the eye was not. So it is written in the row the pot was counted on
+      // as well: the same fact, at two volumes.
+      beadSwing = { n: -beadPot, words: "pot wiped" };
+      beadsWiped += beadPot;
+      potsWiped += 1;
       beadPot = 0;
       beadRide = 0;
     } else {
       beadRide = 0;
     }
   } else if (rule === "wager") {
-    if (correct && !roundStake) betHeld = { swing: 1 };
+    if (correct && !roundStake) beadSwing = { n: 1, words: NO_STAKE };
     // The stake is never deducted up front, so a win pays it and a miss forfeits it — the
     // same arithmetic as "stake it, get it back doubled", with nothing to refund.
     if (roundStake > 0) {
@@ -31451,7 +31438,7 @@ function applyRiskScoring(correct) {
       // The page's own bead is already in the total, and the swing the player sees is both: three
       // staked took 3 beads to 7 under a "+3".
       score = Math.max(0, score + (correct ? roundStake : -roundStake));
-      betHeld = { swing: correct ? roundStake + 1 : -roundStake };
+      beadSwing = correct ? { n: roundStake + 1, words: "bet won" } : { n: -roundStake, words: "bet lost" };
       betsMade += 1;
       if (correct) betsWon += 1;
       if (correct && roundStake >= affordableCap) riskTrinket[round - 1] = true;
@@ -31496,14 +31483,13 @@ function insuranceSurvivedLine() {
   if (!insuranceSpent) return "every shield still in hand";
   if (!took) return insuranceSpent === 1 ? "1 shield spent, and not needed" : `${insuranceSpent} shields spent, and none needed`;
   return (took === 1 ? "1 miss taken by a shield" : `${took} misses taken by shields`)
-    + (spare ? ` · ${spare} shield${spare === 1 ? "" : "s"} not needed` : "");
+    + (spare ? ` · ${plural(spare, "shield")} not needed` : "");
 }
 // The results-card line each risk rule wants said out loud, since a bare bead total doesn't
 // explain how it got there.
 function riskResultLine() {
   if (!riskRuleActive()) return "";
   const pages = roundResults.filter(Boolean).length;
-  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
   let text;
   if (pressRuleActive()) {
     text = `${plural(pages, "page")} cleared · ` + (!potsWiped ? "no pots lost"
@@ -31771,6 +31757,7 @@ function advanceRound(options = {}) {
   roundStake = 0;                              // Confidence Wager: this page's stake isn't set yet
   stakeChosen = false;                         // (beginRoundClock gates the clock until it is)
   roundInsured = false;                        // Insurance: a shield covers one page only
+  beadSwing = null;                            // the row counts again: the last page's pot or bet is settled
   wrap.removeAttribute("data-leaving");        // clear any prior round's fading word
   applyChallengeRound(wrap);                   // challenge per-round modifier (e.g. Vanishing Word)
   renderTimerCuts();                           // Revolving Door: the bar in one piece per word
@@ -32894,7 +32881,7 @@ function softRejectFlash(html, keep, good = false) {
     el.classList.remove("show");
     input.classList.remove("reject-pulse");
   }, 1700);
-  focusRoundInput(input);   // the Insurance shield lands here too, and it is a tap, not typing
+  focusRoundInput(input);   // a tapped suggestion can be refused here too, and that is a tap, not typing
 }
 // Short n' Sweet: how many words a title may have this run. Base allows one or two; the dark
 // side allows one only. Read everywhere the rule is judged so the pool, the suggestion filter,
@@ -46914,7 +46901,7 @@ function buildDevApi() {
         active: () => riskRuleActive() && currentChallenge.rule,
         state: () => (!riskRuleActive() ? null : {
           rule: currentChallenge.rule, beads: score, target: riskTarget(),
-          progress: riskProgressText(),
+          progress: beadScoredRule() ? riskProgressText() : `${roundResults.length} of ${TOTAL_ROUNDS} pages`,
           pot: beadPot, ride: beadRide, banked: beadsBanked,
           stake: roundStake, stakeChosen,
           deepest: beadRideBest,
@@ -46993,6 +46980,8 @@ function buildDevApi() {
           selfOnly: !!currentChallenge.wagerTeaseSelf,
           shown: currentChallenge.wagerTeaseSelf ? ["history"] : ["spread", "history"] } : null),
         reveal: () => { revealPromptWord(); return currentWord; },   // peek without staking
+        // Which page this run deals its one rare word on (0 on the dark side); set it to look at the slip.
+        rarePage: (n) => { if (n != null) wagerRarePage = n | 0; return wagerRarePage; },
       },
       // Double Or Nothing — the same pot, doubling. Shelved with its challenge (see CHALLENGES
       // in config.js), so nothing carries rule "doubleup" and there is no run for these to read.

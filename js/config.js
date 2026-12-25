@@ -2033,24 +2033,25 @@ export const CHALLENGES = [
   { id: "press-your-luck", name: "Press Your Luck", rule: "press", mode: "medium",
     tagline: "bank {target} beads",
     free: false, cost: 1, target: 20, seconds: 12, noTitle: false, tapes: 2,
-    // Dark: no shallow banking. The base's dominant line is "ride to three, bank, repeat" —
-    // four cycles of three pages at a pot of 6 is 24, past the target, and never more than
-    // three answers of exposure at a time. `pressMinRide` (read through pressMinRide(), which
-    // gates the between-pages offer) locks the pot until it is that deep, so pages one to three
-    // of every ride are committed before you see them and the pot at risk is 6, not 1. The
+    // Dark: no shallow banking, and a target the base's dominant line can't reach. That line is
+    // "ride to three, bank, repeat": four cycles of three pages at a pot of 6 is 24, past the
+    // base's 20, and never more than three answers of exposure at a time. The target is what does
+    // the hardening (see below). `pressMinRide` (read through pressMinRide(), which gates the
+    // between-pages offer) keeps the pot shut until it is that deep, so the first two pages of
+    // every ride are committed before you see them and the least a bank can pay is 3, not 1. The
     // run-end settle still banks whatever is riding, which is the honest escape valve on the
     // closing pages and stays exactly as it is.
     //   Target went 26 -> 30 on 2026-09-01 after playtest (fun 4/5, fairness 4/5 — the shape is
-    // right, the bar was low: a clean run banked 34). Re-derived against pages, not EV. The
-    // shallowest legal line is cycles of exactly three, worth 6 each: four of them fills twelve
-    // pages for 24, and the thirteenth rides alone into the settle for 25. 26 therefore asked
-    // for one ride of four (3+3+3+4 = 28) and nothing more. At 30 that line falls short too, so
-    // the run has to carry either three rides of four (4+4+4+1 = 31) or one ride of five
-    // (4+4+5 = 35) — a pot of 10 or 15 exposed to a single miss, which is the decision the
-    // challenge is actually for. Base + 10.
-    //   The lock went 3 -> 2: at three, more than half the bank-or-ride offers were gone and two
-    // wiped pots in three were lost before there was a choice to make. The target does the hardening,
-    // and rides of three still cap at 25, so 30 needs a ride of four whatever the lock.
+    // right, the bar was low: a clean run banked 34). Re-derived against pages, not EV. Riding
+    // three at a time is worth 6 a cycle: four of them fills twelve pages for 24, and the
+    // thirteenth rides alone into the settle for 25. 26 therefore asked for one ride of four
+    // (3+3+3+4 = 28) and nothing more. At 30 that line falls short too, so the run has to carry
+    // either three rides of four (4+4+4+1 = 31) or a ride of five (3+3+2+5 = 30) — a pot of 10 or
+    // 15 exposed to a single miss, which is the decision the challenge is actually for. Base + 10.
+    //   The lock went 3 -> 2 on 2026-12-25. This card is one decision, bank or ride, and at three
+    // more than half of those offers were gone, with two wiped pots in three lost on a page the
+    // player had no say in. That is dull rather than hard. At two there are about six offers a run
+    // instead of four, and the sums above don't move, because none of them banks before two.
     hard: { target: 30, pressMinRide: 2,
       desc: "The same pot, but you can't bank it until it's two pages deep, and one miss still wipes it. Whatever's in the pot after page 13 is yours.",
       win: "Bank 30 beads in 13 pages." },
@@ -2086,6 +2087,8 @@ export const CHALLENGES = [
     //   Then 30 -> 36 on 2026-11-05 with the base's 20 -> 26. Staking the most you can every
     // page, 30 fell to ten right with the misses last; 36 wants eleven (ten stops on 35).
     // Misses first need fewer, nine, because losses stop at an empty bankroll. Base + 10.
+    // One page a run, 4 to 12, deals a word sung in only one or two songs (pickWagerRareWord), or the
+    // card's two reddest lines could never be read. Only on this side, where the slip gives the warning.
     hard: { startBeads: 1, maxStake: 4, target: 36, wagerTeaseSelf: true,
       extra: "start with 1 bead, stake up to 4",
       desc: "Only your own record to go by this time. Right, you win your stake plus a bead. Wrong, you lose it.",
@@ -2652,11 +2655,12 @@ export const DARK_SIDE_MILESTONE = 5;
                   The dark side now keeps the suggestions and takes `seconds: 8` and
                   `pool: null` instead. The lesson generalises: removing the dropdown is a real
                   dark-side lever only where the player can still get somewhere without it.
-   - press-your-luck `pressMinRide` (3 on dark, read through pressMinRide()) locks the pot until
+   - press-your-luck `pressMinRide` (2 on dark, read through pressMinRide()) shuts the pot until
                   the ride is that deep, so showRiskDecision simply doesn't stop between pages
-                  below the floor and renderRiskBanner says "locked" instead. Target base + 10:
-                  the shallowest legal line (cycles of exactly three, 6 each) caps at 25 over
-                  thirteen pages and 3+3+3+4 at 28, so 30 needs a ride five deep or three of four.
+                  below the floor and potAside counts down to it in the row. Target base + 10:
+                  rides of three (6 each) cap at 25 over thirteen pages and 3+3+3+4 at 28, so 30
+                  needs a ride five deep or three of four. The target is the hard part, not the
+                  lock: at 3 it took away more than half of the card's own decisions.
    - confidence-wager `wagerTeaseSelf` drops the rarity half of the card back, leaving only your
                   own record with the word — the objective read goes, the self-knowledge one
                   stays. It removes a fact rather than adding one, so the "never let the word be

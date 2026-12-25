@@ -2,9 +2,11 @@
 // focusRoundInput, which honours "Open keyboard on each page".
 import test from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { lift } from "./helpers/lift.mjs";
 
 const APP = "../../js/app.js";
+const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
 
 function answerLine() {
   return {
@@ -33,33 +35,44 @@ function env(input, { phone = true, openKeyboard = false, extra = {} } = {}) {
   };
 }
 
-function insure(input, opts) {
+// Press the shield with the focus on the answer line, or, `tabbed`, from the keyboard on the stamp itself.
+function insure(input, { tabbed, ...opts } = {}) {
+  const stamp = element();
   const scope = env(input, {
     ...opts,
     extra: {
+      $: (id) => (id === "songInput" ? input : id === "insureBtn" ? stamp : element()),
+      document: { activeElement: tabbed ? stamp : input },
       roundClockPending: false, roundInsured: false, roundLocked: false,
       insuranceTokens: 1, insuranceSpent: 0,
-      insuranceRuleActive: () => true,
+      insuranceRuleActive: () => true, motionReduced: () => true,
+      softRejectFlash() { assert.fail("a shield put down is not a refusal"); },
     },
   });
-  lift(APP, ["focusRoundInput", "softRejectFlash", "useInsurance"], scope).useInsurance();
+  lift(APP, ["focusRoundInput", "useInsurance"], scope).useInsurance();
   return scope;
 }
 
 test("tapping the Insurance shield leaves a phone keyboard down when the setting is off", () => {
   const input = answerLine();
-  const scope = insure(input);
+  const scope = insure(input, { tabbed: true });
   assert.equal(scope.insuranceTokens, 0);   // the shield was spent
   assert.equal(input.focused, 0);
 });
 
-test("tapping the Insurance shield still hands the answer line back everywhere else", () => {
+test("pressing the Insurance shield leaves the answer line as it was, and hands it back to a player who tabbed off it", () => {
+  const typing = answerLine();
+  typing.value = "love st";
+  assert.equal(insure(typing, { phone: false }).insuranceTokens, 0);
+  assert.equal(typing.focused, 0);          // it never lost the focus: see the mousedown guard below
+  assert.equal(typing.value, "love st");
   const desk = answerLine();
-  insure(desk, { phone: false });
+  insure(desk, { phone: false, tabbed: true });
   assert.ok(desk.focused >= 1);
   const phone = answerLine();
-  insure(phone, { openKeyboard: true });
+  insure(phone, { openKeyboard: true, tabbed: true });
   assert.ok(phone.focused >= 1);
+  assert.match(app, /closest\("[^"]*#insureBtn[^"]*"\) && liveRunScreen\(\)\) e\.preventDefault\(\)/);
 });
 
 // Place a bet on Confidence Wager and count what the bet itself does to the answer line. `done`
@@ -67,7 +80,7 @@ test("tapping the Insurance shield still hands the answer line back everywhere e
 function placeStake(input, opts) {
   let click = null;
   const button = { dataset: { stake: "1" }, addEventListener: (_, fn) => { click = fn; } };
-  const panel = { querySelectorAll: () => [button] };
+  const panel = { dataset: {}, querySelectorAll: () => [button] };
   const node = () => ({ style: {}, appendChild() {}, classList: { add() {}, remove() {} } });
   const nodes = { songInput: input };
   const scope = env(input, {

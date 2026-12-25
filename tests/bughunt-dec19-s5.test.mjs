@@ -25,6 +25,7 @@ test("Home Invasion's slips line drops with the break-in, not a page later", () 
   const banner = { innerHTML: "", classList };
   const ctx = vm.createContext({
     gameType: "challenge", currentChallenge: { rule: "spite", seconds: 10, penalty: 3, target: 9 },
+    SPITE_STRIKE: "", round: 0, roundLocked: true, comboRuleActive: () => false, targetMetAt: null,
     score: 0, roundResults: [], spiteSeconds: 10, correct: false, escapeHtml,
     MARGIN_BLIND: new Set(), MARGIN_ECHO: new Set(), RISK_RULES: new Set(),
     sessionRounds: () => 13, challengeTally: () => ({ got: 0, need: 9, unit: "pages cleared" }),
@@ -35,7 +36,7 @@ test("Home Invasion's slips line drops with the break-in, not a page later", () 
     "renderChallengeProgress"].map(source).join("\n"), ctx);
   const said = [];
   for (let i = 0; i < 4; i++) {
-    ctx.roundResults.push(false);
+    ctx.round = ctx.roundResults.push(false);
     vm.runInContext(`renderChallengeProgress();\n${cut}`, ctx);
     said.push(text(margin.innerHTML).match(/(\d|no) pages? to spare|out of reach now/)[0]);
   }
@@ -108,12 +109,11 @@ test("nothing under the curtain can be pressed before the curtain lifts", () => 
   let up = true, spent = 0, tapped = 0;
   const ctx = vm.createContext({
     $: (id) => ({ addEventListener: (type, f, capture) => { if (id === "playArea" && type === "click" && capture) held.push(f); },
-      focus() {} }),
-    document: { querySelector: (sel) => (sel === ".chall-curtain" && up ? {} : null) },
-    roundLocked: false, roundClockPending: false, tapKnowledgeActive: () => true, insuranceRuleActive: () => true,
+      focus() {}, classList: { add() {} } }),
+    document: { querySelector: (sel) => (sel === ".chall-curtain" && up ? {} : null), activeElement: null },
+    roundLocked: false, roundClockPending: true, tapKnowledgeActive: () => true, insuranceRuleActive: () => true,
     tapTiles: [{ correct: false }, { correct: true }], roundInsured: false, insuranceTokens: 3, insuranceSpent: 0,
-    submitAnswer: () => { tapped++; }, renderInsuranceBtn: () => { spent++; }, renderRiskBanner() {},
-    applyInputHints() {}, softRejectFlash() {},
+    submitAnswer: () => { tapped++; }, renderRiskBanner: () => { spent++; }, motionReduced: () => true,
   });
   vm.runInContext([app.match(/\nfunction curtainUp\(\).*/)[0], source("onTapKnowledgeClick"), source("useInsurance")].join("\n"), ctx);
   for (const m of app.matchAll(/\n\$\("playArea"\)\.addEventListener\([^]*?\n\}, true\);/g)) vm.runInContext(m[0], ctx);
@@ -123,11 +123,11 @@ test("nothing under the curtain can be pressed before the curtain lifts", () => 
     if (!stopped) vm.runInContext(handler, ctx);
   };
   press("onTapKnowledgeClick(0)");
-  press("useInsurance()");
+  vm.runInContext("useInsurance()", ctx);   // the shield is over the word, outside the play area: the clock's own gate holds it
   assert.deepEqual([tapped, spent], [0, 0], "the page was played under the curtain");
-  up = false;
+  up = ctx.roundClockPending = false;
   press("onTapKnowledgeClick(1)");
-  press("useInsurance()");
+  vm.runInContext("useInsurance()", ctx);
   assert.deepEqual([tapped, spent], [1, 1]);
 });
 

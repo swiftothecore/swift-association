@@ -12,14 +12,15 @@ test('a staked page flashes the whole swing the bead total makes', () => {
   const flashed = [];
   const env = {
     currentChallenge: { rule: 'wager' }, riskRuleActive: () => true, riskMaxStake: () => 3,
-    score: 4, roundStake: 3, round: 1, riskTrinket: [], flashBeadDelta: (n) => flashed.push(n),
+    score: 4, roundStake: 3, round: 1, riskTrinket: [], beadSwing: null, betsMade: 0, betsWon: 0, NO_STAKE: 'no stake',
+    pressRuleActive: () => false, riskProgressText: () => '', flashBeadDelta: (n) => flashed.push(n),
   };
-  env.adjustBeads = (n) => { env.score = Math.max(0, env.score + n); flashed.push(n); };
-  const { applyRiskScoring } = lift(APP, 'applyRiskScoring', env);
-  applyRiskScoring(true);               // 3 beads held, the page's own one already added
+  const { applyRiskScoring, settleRiskRow } = lift(APP, ['applyRiskScoring', 'settleRiskRow'], env);
+  const page = (correct) => { applyRiskScoring(correct); settleRiskRow(correct); };
+  page(true);                           // 3 beads held, the page's own one already added
   assert.equal(env.score, 7);
   assert.deepEqual(flashed, [4]);
-  applyRiskScoring(false);
+  page(false);
   assert.equal(env.score, 4);
   assert.deepEqual(flashed, [4, -3]);
 });
@@ -59,26 +60,20 @@ test('a missed page whose rule leaves songs out counts the songs that fit, not t
 });
 
 test('the shield names its shortcut only where there is a key to hold', () => {
-  const line = (coarse) => {
+  const row = (coarse) => {
     const env = {
-      window: { matchMedia: () => ({ matches: coarse }) }, INSURE_KEY_LABEL: 'ctrl + I', keycap: (t) => `[${t}]`,
-      commonRuleActive: () => false, lyricModeNow: () => false, effectiveDropdown: () => true, dropdownLate: () => false,
-      insuranceRuleActive: () => true, insuranceTokens: 2, roundInsured: false, hintTier: 0, gameType: 'challenge',
-      currentMode: { titleOnly: false }, settings: { enableHints: false },
+      window: { matchMedia: () => ({ matches: coarse }) }, INSURE_KEY_LABEL: 'ctrl + I',
+      insuranceTokens: 2, riskStartTokens: () => 3, roundInsured: false, roundLocked: false, round: 1, riskSaved: [], riskSkull: [],
+      plural: (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`, shieldMark: (held) => (held ? '#' : '.'),
     };
-    const btn = { setAttribute() {}, innerHTML: '' };
-    env.$ = () => btn;
-    const f = lift(APP, ['typeHintSegments', 'renderInsuranceBtn', 'insureChordable'], env);
-    f.renderInsuranceBtn();
-    return [f.typeHintSegments({}).find((s) => s.id === 'insure-page').full, btn.innerHTML];
+    return lift(APP, ['insuranceRowHTML', 'insureChordable'], env).insuranceRowHTML();
   };
-  const [hint, stamp] = line(false);
-  assert.match(hint, /\[ctrl \+ I\] insures this page/);
-  assert.match(stamp, /2 left · ctrl \+ I/);
-  const [touchHint, touchStamp] = line(true);
-  assert.match(touchHint, /^The stamp insures this page/);
-  assert.doesNotMatch(touchStamp, /ctrl/);
-  assert.match(touchStamp, /2 left</);
+  for (const coarse of [false, true]) {
+    assert.match(row(coarse), /aria-label="2 shields left">##\.</);
+    assert.match(row(coarse), />shield this page/);
+  }
+  assert.match(row(false), /shield this page <span class="rss-key">ctrl \+ I</);
+  assert.doesNotMatch(row(true), /ctrl \+ I/);
 });
 
 test("a Wildcard page that bars the word from the title says so in its rule marks", () => {

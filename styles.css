@@ -10198,6 +10198,17 @@
   .is-risk .chall-path-card:is(:hover, :focus-visible) { z-index: 1; }
   .is-risk .chall-path-card:first-child:hover { transform: translateY(3px) rotate(1.2deg); }
   .is-risk .chall-path-card:last-child:hover { transform: translateY(3px) rotate(-1.2deg); }
+  .is-risk .chall-path-card:focus-visible { outline: 2px solid var(--red-pen); outline-offset: -5px; }
+  /* What a stub comes to, over what that means for the run. */
+  .is-risk .cpc-sum {
+    font-family: var(--type); font-weight: 700; font-size: calc(13px + var(--text-size-adjust));
+    line-height: 1.35; color: var(--ink); text-wrap: balance;
+  }
+  .is-risk .cpc-sum + .cpc-desc { text-wrap: balance; margin-top: -1px; }
+  .is-risk .cpc-desc:is(.is-win, .is-lost) { font-weight: 700; }
+  .is-risk .cpc-desc.is-win { font-family: var(--hand); font-size: calc(21px + var(--text-size-adjust)); line-height: 1.15; color: var(--green-pen); }
+  .is-risk .cpc-desc.is-lost { color: var(--red-pen); }
+  .is-risk .cpc-name .keycap { margin-left: 8px; vertical-align: 2px; font-weight: 700; }
   body[data-reduce-motion="on"] .chall-path-overlay { animation: none; }
   body[data-reduce-motion="on"] .chall-path-card { transition: none; }
   body[data-reduce-motion="on"] .chall-path-card:nth-child(n):hover { transform: none; }
@@ -10233,7 +10244,7 @@
   .rt-you { color: var(--ink-soft); font-size: calc(15px + var(--text-size-adjust)); }
   /* A word in one song is the whole bet in three words, so it is inked like the margin rule. */
   .risk-tease[data-tier="singular"] .rt-line:first-child,
-  .risk-tease[data-tier="scarce"] .rt-line:first-child { color: #9c3b2e; }
+  .risk-tease[data-tier="scarce"] .rt-line:first-child { color: var(--red-pen); }
   .risk-stake-ask {
     font-family: var(--hand); font-weight: 700; font-size: calc(22px + var(--text-size-adjust));
     margin: 0; padding: 10px 16px 12px; border-radius: 5px 5px 0 0; background: var(--slip-red); color: #f8f1e2;
@@ -10242,8 +10253,8 @@
   }
   .risk-stake-row { display: flex; }
   .risk-stake-btn {
-    position: relative; flex: 1 1 0; min-width: 0; cursor: pointer; padding: 10px 6px;
-    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    position: relative; flex: 1 1 0; min-width: 0; cursor: pointer; padding: 10px 4px 9px;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
     background: var(--paper); border: 0 solid var(--slip-edge); border-top: 2px dashed var(--slip-edge); border-bottom-width: 1.5px;
     border-radius: 0; box-shadow: 2px 3px 0 rgba(43, 39, 34, 0.16);
     transition: transform 0.12s ease, box-shadow 0.12s ease;
@@ -10251,21 +10262,56 @@
   .risk-stake-btn + .risk-stake-btn { border-left: 2px dashed var(--slip-edge); }
   .risk-stake-btn:first-child { border-left: 1.5px solid var(--slip-edge); border-bottom-left-radius: 5px; }
   .risk-stake-btn:last-child { border-right: 1.5px solid var(--slip-edge); border-bottom-right-radius: 5px; }
-  .risk-stake-btn:focus-visible { z-index: 1; }
+  .risk-stake-btn:focus-visible { z-index: 1; outline: 2px solid var(--red-pen); outline-offset: -5px; }
   @media (hover: hover) { .risk-stake-btn:hover { z-index: 1; } }
   @media (hover: hover) { .risk-stake-btn:hover { transform: translateY(3px); box-shadow: 3px 5px 0 rgba(43, 39, 34, 0.22); } }
   .rs-n { font-family: var(--hand); font-weight: 700; font-size: calc(26px + var(--text-size-adjust)); color: var(--ink); line-height: 1; }
-  .rs-l { font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 0.6px; color: var(--ink-soft); }
+  /* What the stub wins, in the green pen, over what it costs, in the red. */
+  .rs-l { font-family: var(--type); font-weight: 700; font-size: calc(13px + var(--text-size-adjust)); line-height: 1.25; }
+  .rs-win { color: var(--green-pen); }
+  .rs-lose { color: var(--red-pen); }
+  /* One tick and one cross for the whole row, in the slip's left margin, level with the figures they
+     stand for. It carries the slip's edge on that side, and its torn top is drawn so that the dashes
+     run on into the first stub's. */
+  .rs-key {
+    flex: none; width: 30px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px;
+    padding-bottom: 9px; border: solid var(--slip-edge); border-width: 0 0 1.5px 1.5px; border-bottom-left-radius: 5px;
+    background: repeating-linear-gradient(90deg, var(--slip-edge) 0 5.6px, transparent 5.6px 9.7px) -3px 0 / 100% 2px no-repeat var(--paper);
+    box-shadow: 2px 3px 0 rgba(43, 39, 34, 0.16);
+  }
+  .rs-key i { display: grid; place-items: center; height: calc((13px + var(--text-size-adjust)) * 1.25); }
+  .risk-tick, .risk-cross { fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
+  .rs-key svg { width: 12px; height: 12px; margin: 0; stroke-width: 3.4; transform: translateY(-1.5px); }
+  /* Nothing left to bet with: the whole width of the slip is one stub, and it turns the card over. */
+  .risk-stake-btn.is-turn { padding: 12px 14px 13px; gap: 5px; }
+  .is-turn .rs-n { font-size: calc(23px + var(--text-size-adjust)); }
+  .rs-say { font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); line-height: 1.35; color: var(--ink-soft); text-wrap: balance; }
   .risk-stake-note { font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); color: var(--ink-soft); margin: 10px 0 0; }
-  /* Insurance — the shield you spend before answering. It used to borrow Choose Your Path's
-     dashed mulligan affordance, and a playtester read that outline as an unfinished element
-     rather than a control: on Insurance this is not a convenience at the edge of the page, it
-     is the ONLY control the challenge has and the entire run is the question of whether to
-     press it. So it is stamped instead — margin red, a double rule for the stamp's ring, its
-     own drawn shield, and the shields left counted in pips beside the shortcut. */
+  .risk-stake-note + .risk-stake-keys { margin-top: 6px; }
+  .risk-stake-keys .keycap { margin: 0 2px; }
+  /* Insurance: the shields in hand, and the stamp that spends one on this page. It used to borrow
+     Choose Your Path's dashed mulligan affordance, and a playtester read that outline as an
+     unfinished element rather than a control: on Insurance this is not a convenience at the edge of
+     the page, it is the ONLY control the challenge has and the entire run is the question of whether
+     to press it. So it is stamped instead, in margin red with a double rule for the stamp's ring. It
+     sits in the scoreboard row over the word, clear of the keyboard and of the suggestions. */
+  .rss-shields { display: inline-flex; gap: 4px; flex: none; color: var(--red-pen); }
+  .rss-shield {
+    width: 19px; height: 19px; display: block; overflow: visible;
+    fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round;
+  }
+  .rss-shield:nth-child(odd) { transform: rotate(-3deg); }
+  .rss-shield:nth-child(2) { transform: rotate(2deg); }
+  .rss-shield.is-held { fill: currentColor; }
+  .rss-shield:not(.is-held) { opacity: 0.6; }
+  .rss-shield.is-broken { margin-inline: 1px; }
+  .rss-shield.is-broken path { stroke-width: 1.2; }
+  .rss-none { font-family: var(--hand); font-weight: 700; font-size: calc(21px + var(--text-size-adjust)); line-height: 1; color: var(--red-pen); }
   .risk-shield-stamp {
-    display: flex; align-items: center; gap: 10px; cursor: pointer;
-    margin: 10px auto 0; padding: 7px 14px 7px 11px;
+    position: relative; display: grid; place-items: center; flex: none; cursor: pointer;
+    margin: 0; padding: 7px 12px 6px;
+    font-family: var(--type); font-weight: 700; font-size: calc(12px + var(--text-size-adjust)); line-height: 1.1;
+    letter-spacing: 0.9px; text-transform: uppercase; white-space: nowrap;
     background: color-mix(in srgb, var(--red-pen) 7%, var(--paper));
     color: var(--red-pen);
     border: 2px solid var(--red-pen); border-radius: 3px;
@@ -10273,38 +10319,64 @@
     transform: rotate(-0.8deg);
     transition: background 0.14s ease, color 0.14s ease, transform 0.12s ease, box-shadow 0.14s ease;
   }
+  /* A finger's worth of room round a stamp one line high. */
+  .risk-shield-stamp::after { content: ""; position: absolute; inset: -9px -8px; }
+  /* What it asks and what it says once it is down lie in one cell, so pressing it moves nothing. With
+     the shortcut printed on it the first is a long line, and the second is spaced out to fill it. */
+  .rss-face { grid-area: 1 / 1; }
+  .rss-face[aria-hidden="true"] { visibility: hidden; }
+  .risk-shield-stamp:has(.rss-key) .is-done { letter-spacing: 4.4px; padding-left: 4.4px; }
+  .rss-key { margin-left: 7px; font-weight: 400; font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 0; text-transform: none; }
   .risk-shield-stamp:focus-visible {
     background: var(--red-pen); color: var(--paper);
     transform: rotate(-0.8deg) translateY(-1px);
     box-shadow: 0 0 0 1.5px var(--paper) inset, 3px 4px 0 rgba(156, 59, 46, 0.28);
   }
-  @media (hover: hover) { .risk-shield-stamp:hover {
-    background: var(--red-pen); color: var(--paper);
+  @media (hover: hover) { .risk-shield-stamp:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--red-pen) 17%, var(--paper)); color: var(--red-pen);
     transform: rotate(-0.8deg) translateY(-1px);
     box-shadow: 0 0 0 1.5px var(--paper) inset, 3px 4px 0 rgba(156, 59, 46, 0.28);
   } }
-  .rss-shield { width: 24px; height: 24px; display: block; }
-  .rss-body { display: flex; flex-direction: column; align-items: flex-start; gap: 1px; }
-  .rss-lab {
-    font-family: var(--type); font-weight: 700; letter-spacing: 1.1px; text-transform: uppercase;
-    font-size: calc(12px + var(--text-size-adjust)); line-height: 1.1;
+  .risk-shield-stamp:disabled { cursor: default; opacity: 0.5; box-shadow: 0 0 0 1.5px var(--paper) inset; }
+  .risk-shield-stamp.is-down { opacity: 1; background: var(--red-pen); color: var(--paper); transform: rotate(-0.8deg) translateY(1px); }
+  /* Spent on a page that was answered anyway. */
+  .risk-shield-stamp.is-spare {
+    background: transparent; color: var(--ink-soft); box-shadow: none;
+    border-color: color-mix(in srgb, var(--ink-soft) 70%, transparent);
   }
-  .rss-sub {
-    display: flex; align-items: center; gap: 6px;
-    font-family: var(--type); font-size: calc(10px + var(--text-size-adjust));
-    letter-spacing: 0.5px; opacity: 0.85;
+  .risk-shield-stamp.is-pressing { animation: shield-press 0.34s cubic-bezier(.2,1.3,.4,1) both; }
+  @keyframes shield-press {
+    0% { transform: rotate(-2.4deg) scale(1.12); }
+    55% { transform: rotate(-0.2deg) scale(0.95); }
+    100% { transform: rotate(-0.8deg) translateY(1px); }
   }
-  /* The shields still in hand, countable without reading a bracket. */
-  .rss-pips { display: inline-flex; gap: 3px; }
-  .rss-pips i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
   body[data-reduce-motion="on"] .risk-shield-stamp { transition: none; }
   body[data-reduce-motion="on"] .risk-shield-stamp:focus-visible { transform: rotate(-0.8deg); }
-  @media (hover: hover) { body[data-reduce-motion="on"] .risk-shield-stamp:hover { transform: rotate(-0.8deg); } }
+  @media (hover: hover) { body[data-reduce-motion="on"] .risk-shield-stamp:hover:not(:disabled) { transform: rotate(-0.8deg); } }
   @media (prefers-reduced-motion: reduce) {
     body:not([data-reduce-motion="off"]) .risk-shield-stamp { transition: none; }
     body:not([data-reduce-motion="off"]) .risk-shield-stamp:focus-visible { transform: rotate(-0.8deg); }
-    @media (hover: hover) { body:not([data-reduce-motion="off"]) .risk-shield-stamp:hover { transform: rotate(-0.8deg); } }
+    @media (hover: hover) { body:not([data-reduce-motion="off"]) .risk-shield-stamp:hover:not(:disabled) { transform: rotate(-0.8deg); } }
   }
+  /* What an answer did to the pot or the bet, written in the row where the beads were being counted.
+     The bead delta beside the page count reports a one-bead swing and a fifty-five-bead wipe in the
+     same 12px, and in playtest the biggest event in the run went unnoticed because of it. It takes
+     the place of what it settles, so the row is as tall as it was and nothing under it moves. */
+  .bead-swing {
+    display: inline-flex; align-items: baseline; gap: 8px; white-space: nowrap;
+    font-weight: 700; font-size: calc(12px + var(--text-size-adjust)); letter-spacing: 1.3px; text-transform: uppercase;
+    color: var(--green-pen);
+  }
+  .bead-swing.is-lost { color: var(--red-pen); }
+  .bead-swing b { font-family: var(--hand); font-size: calc(24px + var(--text-size-adjust)); line-height: 0; letter-spacing: 0; }
+  :is(.is-paid, .is-hit) .bead-swing { animation: bead-swing-lands 0.4s cubic-bezier(.2,1.3,.4,1); }
+  @keyframes bead-swing-lands {
+    0% { opacity: 0; transform: rotate(-5deg) scale(1.3); }
+    55% { opacity: 1; transform: rotate(0.8deg) scale(0.96); }
+    100% { transform: none; }
+  }
+  /* The row takes the knock too when it is a loss: a pot, a bet, or a shield. */
+  .chall-banner.is-hit { animation: pot-wipe-shake 0.42s ease both; }
   /* A wiped Press Your Luck pot, said out loud. The bead delta beside the strand reports a
      one-bead swing and a fifty-five-bead wipe in the same 12px, and in playtest the biggest
      event in the run went unnoticed because of it. This is struck across the banner the pot
@@ -10337,17 +10409,17 @@
     58% { transform: translateX(-3px); }
     78% { transform: translateX(2px); }
   }
-  body[data-reduce-motion="on"] .chall-banner.is-wiped .pot-wipe, body[data-reduce-motion="on"] .chall-banner.is-wiped { animation: none; }
+  body:is([data-reduce-motion="on"], [data-anim-speed="instant"]) :is(.chall-banner.is-hit, .chall-banner .bead-swing) { animation: none; }
   @media (prefers-reduced-motion: reduce) {
-    body:not([data-reduce-motion="off"]) .chall-banner.is-wiped .pot-wipe, body:not([data-reduce-motion="off"]) .chall-banner.is-wiped { animation: none; }
+    body:not([data-reduce-motion="off"]) :is(.chall-banner.is-hit, .chall-banner .bead-swing) { animation: none; }
   }
 
   /* The bead swing a bet just paid (or cost), called out at the end of the page line. */
   .bead-delta {
     margin-left: 8px; font-family: var(--type); font-weight: 700; font-size: calc(12px + var(--text-size-adjust));
-    color: #4f7a3a; animation: bead-delta-in 1.5s ease both;
+    color: var(--green-pen); animation: bead-delta-in 1.5s ease both;
   }
-  .bead-delta.is-loss { color: #9c3b2e; }
+  .bead-delta.is-loss { color: var(--red-pen); }
   @keyframes bead-delta-in {
     0% { opacity: 0; transform: translateY(4px); }
     12% { opacity: 1; transform: translateY(0); }
@@ -10649,6 +10721,12 @@
   }
   :root[data-theme="dark"] .chall-margin[data-state="lost"],
   :root[data-theme="dark"] .chall-margin[data-state="lost"] .chall-margin-prog { color: var(--red-pen); }
+  /* On the bead cards it is all there is under the scoreboard, with no count over it and no slips
+     beside it, so it shares the scoreboard's rule and is set in the middle. */
+  .chall-banner.is-risk + .chall-margin[data-state="lost"] { box-sizing: border-box; border-top: 0; padding-top: 0; margin-top: -4px; }
+  @media (min-width: 621px) { .chall-banner.is-risk + .chall-margin[data-state="lost"] { max-width: 420px; } }
+  .chall-banner.is-risk + .chall-margin[data-state="lost"] .chall-margin-said { text-align: center; text-wrap: balance; opacity: 1; }
+  .chall-banner.is-risk + .chall-margin[data-state="lost"] .chall-margin-said b { display: block; }
 
   /* The risk batch's banner is a SCOREBOARD, not a reminder. On those four rules the whole
      decision is what you hold against what you need, and at the shared banner's 12px it was
@@ -10667,6 +10745,49 @@
   .chall-banner.is-risk .chall-prog-count {
     font-family: var(--hand); font-weight: 700; opacity: 1; letter-spacing: 0;
     font-size: calc(22px + var(--text-size-adjust)); margin-left: 0;
+    display: inline-block; white-space: nowrap;
+  }
+  /* Press Your Luck's pot, and when it can be banked beside it. The width is the longest clause and
+     the count on one line. */
+  .chall-banner.is-risk:has(> .chall-pair) { padding-inline: 0; column-gap: 15px; }
+  @media (min-width: 621px) { .chall-banner.is-risk:has(> .chall-pair) { max-width: 450px; } }
+  .chall-banner.is-risk .chall-pair { white-space: nowrap; gap: 0; }
+  .chall-banner.is-risk .chall-prog-note { opacity: 1; letter-spacing: 0; }
+  /* Insurance's row has a stamp in it, which is taller than a line of words, and it is as tall
+     without one: on every page, in every state, the word stays where it is. */
+  .chall-banner.is-risk:has(> .rss-shields) { align-items: center; flex-wrap: nowrap; column-gap: 20px; min-height: 45px; box-sizing: border-box; }
+  /* The target, reached: a tick in the green pen, or the results' own stamp at a small size, and one
+     knock as it lands. */
+  .chall-prog-count.is-met:has(> .risk-tick) { color: var(--green-pen); }
+  .risk-tick { width: 0.82em; height: 0.82em; margin-right: 6px; vertical-align: -0.07em; }
+  .chall-prog-count .chall-verdict-stamp {
+    margin-left: 9px; vertical-align: 2px; font-size: calc(11px + var(--text-size-adjust)); line-height: 1.25;
+    letter-spacing: 1.8px; gap: 6px; padding: 3px 9px 2px 8px;
+  }
+  .chall-prog-count .chall-verdict-stamp .chall-star-svg { width: 13px; height: 13px; }
+  .chall-prog-count .chall-verdict-stamp.is-landing { animation: verdict-press 0.5s cubic-bezier(.2,1.3,.4,1) both; }
+  .chall-prog-count.is-landing { animation: count-lands 0.45s cubic-bezier(.2,1.3,.4,1); }
+  @keyframes count-lands { 0% { transform: rotate(-4deg) scale(1.22); } 55% { transform: rotate(0.6deg) scale(0.97); } 100% { transform: none; } }
+  /* On a wide page the row keeps to one line. With the run won, when the pot opens can wait for the slip. */
+  @media (min-width: 481px) { .chall-banner.is-risk:has(> .is-met) .chall-prog-note { display: none; } }
+  /* A phone's row is narrow, so the parts sit closer. The pot has the first line to itself on every
+     page, whatever the clause beside it comes to, so the word doesn't move from page to page. */
+  @media (max-width: 480px) {
+    .chall-banner.is-risk { column-gap: 14px; }
+    .chall-banner.is-risk .chall-prog-name { font-size: calc(13px + var(--text-size-adjust)); letter-spacing: 0; }
+    .chall-banner.is-risk .chall-prog-note { font-size: calc(11px + var(--text-size-adjust)); }
+    .chall-banner.is-risk > .chall-pair { flex-basis: 100%; justify-content: center; }
+    .chall-prog-count .chall-verdict-stamp { vertical-align: 0; }
+    .risk-won { display: none; }   /* the slip under it says the rest */
+    .chall-banner.is-risk:has(> .rss-shields) { column-gap: 14px; }
+    .rss-shields { gap: 3px; }
+    .rss-shield { width: 18px; height: 18px; }
+  }
+  @media (max-width: 380px) {
+    .chall-banner.is-risk .chall-prog-note { font-size: calc(10.5px + var(--text-size-adjust)); }   /* the longest clause, inside the ruled line */
+    .chall-banner.is-risk:has(> .rss-shields) { column-gap: 11px; padding-inline: 2px; }
+    .risk-shield-stamp { padding-inline: 9px; letter-spacing: 0.4px; }
+    .rss-none { font-size: calc(19px + var(--text-size-adjust)); white-space: nowrap; }
   }
   /* One Of A Kind: the song being hunted is the point of the page, so it is written in the hand.
      Its tag is on the same line of writing, so a long title wraps with FIND still on it. */
@@ -22960,175 +23081,6 @@ body[data-contrast="high"] .run-pause-sheet::before { outline: 2px solid var(--i
 /* fence risk 4 */
 /* fence risk 5 */
 /* fence risk 6 */
-/* proposal: shield-up */
-
-  /* Insurance: the shields in hand and the stamp that spends one share the scoreboard row. */
-  .chall-banner.is-risk:has(> .rss-shields) { align-items: center; flex-wrap: nowrap; column-gap: 20px; min-height: 45px; box-sizing: border-box; }
-  .rss-shields { display: inline-flex; gap: 4px; flex: none; color: var(--red-pen); }
-  .rss-shield { width: 19px; height: 19px; display: block; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; overflow: visible; }
-  .rss-shield:nth-child(odd) { transform: rotate(-3deg); }
-  .rss-shield:nth-child(2) { transform: rotate(2deg); }
-  .rss-shield.is-held { fill: currentColor; }
-  .rss-shield:not(.is-held) { opacity: 0.6; }
-  .rss-none { font-family: var(--hand); font-weight: 700; font-size: calc(21px + var(--text-size-adjust)); line-height: 1; color: var(--red-pen); }
-  .risk-shield-stamp {
-    position: relative; display: grid; place-items: center; flex: none; margin: 0; padding: 7px 12px 6px;
-    font-family: var(--type); font-weight: 700; font-size: calc(12px + var(--text-size-adjust)); line-height: 1.1;
-    letter-spacing: 0.9px; text-transform: uppercase; white-space: nowrap;
-  }
-  /* A finger's worth of room round a stamp one line high. */
-  .risk-shield-stamp::after { content: ""; position: absolute; inset: -9px -8px; }
-  .rss-face { grid-area: 1 / 1; }
-  .rss-face[aria-hidden="true"] { visibility: hidden; }
-  /* A stamp with the shortcut on it is a long one, so its short words are spaced out to fill it. */
-  .risk-shield-stamp:has(.rss-key) .is-done { letter-spacing: 4.4px; padding-left: 4.4px; }
-  .rss-key { margin-left: 7px; font-weight: 400; font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 0; text-transform: none; }
-  @media (hover: hover) { .risk-shield-stamp:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--red-pen) 17%, var(--paper)); color: var(--red-pen); transform: rotate(-0.8deg) translateY(-1px);
-  } }
-  .risk-shield-stamp:disabled { cursor: default; opacity: 0.5; box-shadow: 0 0 0 1.5px var(--paper) inset; }
-  .risk-shield-stamp.is-down {
-    opacity: 1; background: var(--red-pen); color: var(--paper); transform: rotate(-0.8deg) translateY(1px);
-  }
-  .risk-shield-stamp.is-pressing { animation: shield-press 0.34s cubic-bezier(.2,1.3,.4,1) both; }
-  @keyframes shield-press {
-    0% { transform: rotate(-2.4deg) scale(1.12); }
-    55% { transform: rotate(-0.2deg) scale(0.95); }
-    100% { transform: rotate(-0.8deg) translateY(1px); }
-  }
-  @media (max-width: 480px) {
-    .chall-banner.is-risk:has(> .rss-shields) { column-gap: 14px; padding-inline: 8px; }
-    .rss-shields { gap: 3px; }
-    .rss-shield { width: 18px; height: 18px; }
-  }
-  @media (max-width: 380px) {
-    .chall-banner.is-risk:has(> .rss-shields) { column-gap: 11px; padding-inline: 2px; }
-    .risk-shield-stamp { padding-inline: 9px; letter-spacing: 0.4px; }
-    .rss-none { font-size: calc(19px + var(--text-size-adjust)); white-space: nowrap; }
-  }
-
-/* proposal: shield-took-it */
-
-  /* The verdict, in the same row: the shield broken, or a stamp that never had to do anything. */
-  .rss-shield.is-broken { margin-inline: 1px; }
-  .rss-shield.is-broken path { stroke-width: 1.2; }
-  .chall-banner.is-hit { animation: pot-wipe-shake 0.42s ease both; }
-  .risk-shield-stamp.is-spare { background: transparent; color: var(--ink-soft); border-color: color-mix(in srgb, var(--ink-soft) 70%, transparent); box-shadow: none; }
-  body[data-reduce-motion="on"] .chall-banner.is-hit, body[data-anim-speed="instant"] .chall-banner.is-hit { animation: none; }
-  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .chall-banner.is-hit { animation: none; } }
-
-/* proposal: slip-sums */
-
-  /* Bank or ride: the sum a stub comes to, over what it means for the run. */
-  .is-risk .cpc-sum { font-family: var(--type); font-weight: 700; font-size: calc(13px + var(--text-size-adjust)); line-height: 1.35; color: var(--ink); text-wrap: balance; }
-  .is-risk .cpc-sum + .cpc-desc { text-wrap: balance; margin-top: -1px; }
-  .is-risk .cpc-desc:is(.is-win, .is-lost) { font-weight: 700; opacity: 1; }
-  .is-risk .cpc-desc.is-win { font-family: var(--hand); font-size: calc(21px + var(--text-size-adjust)); line-height: 1.15; color: var(--green-pen); }
-  .is-risk .cpc-desc.is-lost { color: var(--red-pen); }
-
-/* proposal: pot-opens */
-
-  /* Press Your Luck: the pot, and beside it when it can be banked. On a phone the pair has the
-     first line to itself on every page, so the word doesn't move as the clause changes. */
-  .chall-banner.is-risk:has(> .chall-pair) { padding-inline: 0; column-gap: 15px; }
-  @media (min-width: 621px) { .chall-banner.is-risk:has(> .chall-pair) { max-width: 450px; } }   /* the longest clause and the count, on one line */
-  .chall-banner.is-risk .chall-prog-note { opacity: 1; letter-spacing: 0; }
-  .chall-banner.is-risk .chall-pair { white-space: nowrap; gap: 0; }
-  @media (max-width: 480px) {
-    .chall-banner.is-risk > .chall-pair { flex-basis: 100%; justify-content: center; }
-    .chall-banner.is-risk .chall-pair .chall-prog-name { font-size: calc(13px + var(--text-size-adjust)); letter-spacing: 0; }
-    .chall-banner.is-risk .chall-prog-note { font-size: calc(11px + var(--text-size-adjust)); }
-  }
-  @media (max-width: 380px) { .chall-banner.is-risk .chall-prog-note { font-size: calc(10.5px + var(--text-size-adjust)); } }   /* the longest clause, inside the ruled line */
-
-/* proposal: thats-the-win */
-
-  /* The target, reached: a tick in the green pen, and one knock as the count lands on it. */
-  .chall-banner.is-risk .chall-prog-count { display: inline-block; white-space: nowrap; }
-  .chall-banner.is-risk .chall-prog-count.is-met:has(> .risk-tick) { color: var(--green-pen); }
-  .chall-prog-count .chall-verdict-stamp {
-    margin-left: 9px; vertical-align: 2px; font-size: calc(11px + var(--text-size-adjust)); line-height: 1.25; letter-spacing: 1.8px; gap: 6px; padding: 3px 9px 2px 8px;
-  }
-  .chall-prog-count .chall-verdict-stamp .chall-star-svg { width: 13px; height: 13px; }
-  .chall-prog-count .chall-verdict-stamp.is-landing { animation: verdict-press 0.5s cubic-bezier(.2,1.3,.4,1) both; }
-  .risk-tick { width: 0.82em; height: 0.82em; margin-right: 6px; vertical-align: -0.07em; fill: none; stroke: currentColor; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; }
-  .chall-prog-count.is-landing { animation: count-lands 0.45s cubic-bezier(.2,1.3,.4,1); }
-  @keyframes count-lands { 0% { transform: rotate(-4deg) scale(1.22); } 55% { transform: rotate(0.6deg) scale(0.97); } 100% { transform: none; } }
-  /* A phone's row is narrow, so the parts sit closer, and the word doesn't move from page to page. */
-  @media (max-width: 480px) {
-    .chall-banner.is-risk { column-gap: 14px; padding-inline: 8px; }
-    .chall-banner.is-risk .chall-prog-name { font-size: calc(13px + var(--text-size-adjust)); letter-spacing: 0; }
-    .chall-prog-count .chall-verdict-stamp { vertical-align: 0; }
-    .risk-won { display: none; }   /* the slip under it says the rest */
-  }
-  /* On a wide page the row stays one line: once the run is won, when the pot opens can wait for the slip. */
-  @media (min-width: 481px) { .chall-banner.is-risk:has(> .is-met) .chall-prog-note { display: none; } }
-
-/* proposal: wipe-still */
-
-  /* A wiped pot, written in the place the beads were being counted. */
-  .pot-gone { display: inline-flex; align-items: baseline; gap: 8px; font-weight: 700; font-size: calc(12px + var(--text-size-adjust)); letter-spacing: 1.3px; text-transform: uppercase; white-space: nowrap; color: var(--red-pen); }
-  .pot-gone b { font-family: var(--hand); font-size: calc(24px + var(--text-size-adjust)); line-height: 0; letter-spacing: 0; }
-  .is-wiped .pot-gone { animation: pot-goes 0.4s cubic-bezier(.2,1.3,.4,1); }
-  @keyframes pot-goes { 0% { opacity: 0; transform: rotate(-5deg) scale(1.3); } 55% { opacity: 1; transform: rotate(0.8deg) scale(0.96); } 100% { transform: none; } }
-  body[data-reduce-motion="on"] .pot-gone, body[data-anim-speed="instant"] .pot-gone { animation: none; }
-  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .pot-gone { animation: none; } }
-
-/* proposal: out-of-reach */
-
-  /* The bead cards' note sits straight under their scoreboard, so it shares that rule, and it has no tally beside it. */
-  .chall-banner.is-risk + .chall-margin[data-state="lost"] { max-width: 420px; box-sizing: border-box; border-top: 0; padding-top: 0; margin-top: -4px; }
-  .chall-banner.is-risk + .chall-margin[data-state="lost"] .chall-margin-said { text-align: center; text-wrap: balance; opacity: 1; }
-  .chall-banner.is-risk + .chall-margin[data-state="lost"] .chall-margin-said b { display: block; }
-
-/* proposal: stubs-pay */
-
-  /* Each stub says what it wins and what it costs, in the two pens, with one tick and cross for the row. */
-  .risk-stake-btn { gap: 3px; padding: 10px 4px 9px; }
-  .rs-l { font-weight: 700; font-size: calc(13px + var(--text-size-adjust)); line-height: 1.25; letter-spacing: 0; }
-  .rs-win { color: var(--green-pen); }
-  .rs-lose { color: var(--red-pen); }
-  .risk-stake-row { position: relative; }
-  .rs-key {
-    flex: none; width: 30px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; padding-bottom: 9px;
-    border: solid var(--slip-edge); border-width: 0 0 1.5px 1.5px; border-bottom-left-radius: 5px;
-    background: repeating-linear-gradient(90deg, var(--slip-edge) 0 5.6px, transparent 5.6px 9.7px) -3px 0 / 100% 2px no-repeat var(--paper); box-shadow: 2px 3px 0 rgba(43, 39, 34, 0.16);
-  }
-  .rs-key i { display: grid; place-items: center; height: calc((13px + var(--text-size-adjust)) * 1.25); }
-  .rs-key svg { width: 12px; height: 12px; transform: translateY(-1.5px); fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
-  .rs-key + .risk-stake-btn { border-left: 0; border-bottom-left-radius: 0; }
-
-/* proposal: bet-settles */
-
-  .bead-delta { color: var(--green-pen); }
-  .bead-delta.is-loss { color: var(--red-pen); }
-  /* A settled bet, written where the stake was. */
-  .bet-said { display: inline-flex; align-items: baseline; gap: 8px; font-size: calc(12px + var(--text-size-adjust)); letter-spacing: 1.3px; text-transform: uppercase; white-space: nowrap; color: var(--green-pen); }
-  .bet-said.is-lost { color: var(--red-pen); }
-  .bet-said b { font-family: var(--hand); font-size: calc(24px + var(--text-size-adjust)); line-height: 0; letter-spacing: 0; }
-  .is-bet-lost .bet-said, .is-bet-won .bet-said { animation: bet-lands 0.4s cubic-bezier(.2,1.3,.4,1); }
-  @keyframes bet-lands { 0% { opacity: 0; transform: rotate(-5deg) scale(1.3); } 55% { opacity: 1; transform: rotate(0.8deg) scale(0.96); } 100% { transform: none; } }
-  .chall-banner.is-bet-lost { animation: pot-wipe-shake 0.42s ease both; }
-  body[data-reduce-motion="on"] .chall-banner.is-bet-lost, body[data-reduce-motion="on"] .bet-said, body[data-anim-speed="instant"] .bet-said { animation: none; }
-  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) :is(.chall-banner.is-bet-lost, .bet-said) { animation: none; } }
-
-/* proposal: slip-keys */
-
-  .is-risk .cpc-name .keycap { margin-left: 8px; vertical-align: 2px; font-weight: 700; }
-  .risk-stake-keys .keycap { margin: 0 2px; }
-  .risk-stake-note + .risk-stake-keys { margin-top: 6px; }
-  .is-risk .chall-path-card:focus-visible, .risk-stake-btn:focus-visible { outline: 2px solid var(--red-pen); outline-offset: -5px; }
-
-/* proposal: rarest-bet */
-
-  .risk-tease:is([data-tier="singular"], [data-tier="scarce"]) .rt-line:first-child { color: var(--red-pen); }
-
-/* proposal: broke */
-
-  .risk-stake-btn.is-turn { padding: 12px 14px 13px; gap: 5px; }
-  .is-turn .rs-n { font-size: calc(23px + var(--text-size-adjust)); }
-  .rs-say { font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); line-height: 1.35; color: var(--ink-soft); text-wrap: balance; }
-
 /* fence lyrics 1 */
 /* fence lyrics 2 */
 /* fence lyrics 3 */
