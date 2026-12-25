@@ -147,14 +147,14 @@ test("the thread left whole on the line when the clock stops is the page answere
 });
 
 test("a page with a second word in every line is passed over for one without", () => {
-  const songs = { knife: ["the knife is out", "bring the knife", "the last knife"], movie: ["a movie scene", "this movie again", "one movie"] };
-  const env = { playableWords: ["knife", "movie"], wordSpent: () => false, commonLinesNow: () => 3, commonMaxAcceptNow: () => 3,
+  const songs = { knife: ["the knife is out", "bring the knife", "the last knife"], "New York": ["in New York", "New York again", "a New York night"], movie: ["a movie scene", "this movie again", "one movie"] };
+  const env = { playableWords: ["knife", "New York", "movie"], wordSpent: () => false, commonLinesNow: () => 3, commonMaxAcceptNow: () => 3,
     COMMON_MIN_SONGS: 3, COMMON_MAX_SONGS: 60, COMMON_GEN_ATTEMPTS: 10, shuffle: (l) => l.slice(), usedWords: [], normalizeLyric,
     addedLettersRegex: match.addedLettersRegex, songsThreadingWord: (w) => songs[w].map((lyrics, i) => ({ title: w + i, lyrics })),
     extractCommonLine: (lyrics) => lyrics, commonPuzzle: null };
   lift(APP, ["buildCommonPuzzle", "commonStrays", "commonAcceptSet"], env);
   env.buildCommonPuzzle();
-  assert.equal(env.commonPuzzle.word, "movie", "“the” is in all three of the other page's lines");
+  assert.equal(env.commonPuzzle.word, "movie", "“the” is in every line of one, and “York” alone would be refused on the other");
   env.playableWords = ["knife"]; env.buildCommonPuzzle();
   assert.equal(env.commonPuzzle.word, "knife", "with nothing better, a page is still dealt");
 });

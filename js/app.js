@@ -26090,12 +26090,11 @@ function extractCommonLine(lyrics, word) {
   const line = lines.find((l) => rx.test(l));
   return line ? line.trim() : null;
 }
-// Whole words printed in every one of a page's lines that the page would still refuse, because the
-// game never deals them: "the", "you", "I". They are what the eye finds first.
+// Whole words printed in every one of a page's lines that the page would still refuse: the ones the
+// game never deals ("the", "you", "I"), which are what the eye finds first, and either half of New York.
 function commonStrays(lines, accept) {
   const said = lines.map((l) => new Set(normalizeLyric(l).split(" ").filter(Boolean)));
-  return [...said[0]].filter((t) => said.every((s) => s.has(t)) &&
-    ![...accept].some((w) => w.split(" ").includes(t) || addedLettersRegex(w).test(t)));
+  return [...said[0]].filter((t) => said.every((s) => s.has(t)) && ![...accept].some((w) => addedLettersRegex(w).test(t)));
 }
 // How many lyric lines a Common Thread page shows. Base is COMMON_LINES (3); the dark side
 // carries `commonLines` (4). Read through this helper so the generator, the puzzle panel and the
@@ -46835,7 +46834,7 @@ function buildDevApi() {
           const seen = new Map();
           String(song.lyrics || "").split("\n").map((l) => l.trim()).forEach((l) => {
             if (words(l) < whoseMinWordsNow()) return;
-            if (l.toLowerCase().includes(title) || lineHoldsTitle(l, song) || hooks.has(norm(l))) return;
+            if (l.toLowerCase().includes(title) || lineHoldsTitle(l, song) || hooks.has(norm(l)) || !lineSubstance(l)) return;
             if (!seen.has(norm(l))) seen.set(norm(l), l);
           });
           return [...seen.values()].sort((a, b) => words(a) - words(b))
