@@ -6680,6 +6680,8 @@
     font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 1.2px; text-transform: uppercase;
     color: var(--ink-soft); margin: 2px 0 10px;
   }
+  /* Large text on the smallest phones: "page 1 / 10" ran into "0 points · chain 0" and read as one number. */
+  @media (max-width: 359px) { body[data-text-size="large"] .bg-hud { letter-spacing: 0; } }
   /* Trimmed from 26px because the readout underneath now carries part of that gap. */
   .bg-timer { max-width: 320px; margin: 0 auto 14px; }
   .bg-timer-track { height: 8px; background: rgba(43,39,34,0.08); border-radius: 6px; overflow: hidden; }
@@ -6729,7 +6731,7 @@
   .bg-sheet { text-align: center; margin: 2px auto 16px; max-width: 34ch; }
   .bg-sheet-title {
     font-family: var(--hand); font-weight: 700; font-size: calc(25px + var(--text-size-adjust)); line-height: 1.1;
-    color: var(--ink); margin: 0;
+    color: var(--ink); margin: 0; text-wrap: balance;
   }
   .bg-sheet-rule {
     height: 1.5px; margin: 5px auto 6px; max-width: 15ch;
@@ -6859,7 +6861,11 @@
      next. The sheet reads as writing on paper; the cards read as loose lines waiting to be
      chosen, which is why only the cards get an edge. */
   .bg-chain { max-width: 40ch; margin: 0 auto 14px; display: flex; flex-direction: column; gap: 2px; }
+  .bg-chain, .bg-chain-cards { text-wrap: pretty; }   /* no line left holding one word */
   .bg-chain-row { position: relative; padding: 1px 8px; }
+  /* A block of its own in every row, new or not: the first letter of a line under its section's name is
+     pulled onto the same edge as the rest (js/inkedge.js), and a line breaks where it broke as it was inked in. */
+  .bg-chain-row .bg-chain-text { display: block; }
   .bg-chain-text { font-family: var(--hand); font-size: calc(20px + var(--text-size-adjust)); line-height: 1.28; color: var(--ink); }
   /* A wrong pick, in the margin above the line that corrected it: pencil rather than pen,
      smaller, struck through, with the red cross out in the rule's gutter. It is an annotation
@@ -6881,9 +6887,7 @@
     text-transform: uppercase; color: var(--zine-teal); margin: 5px 0 1px;
   }
   /* The newest line inks in. Nothing waits on it: the cards are dealt on their own beat. */
-  .bg-chain-row.is-new .bg-chain-text {
-    display: inline-block; animation: chainInk 0.34s ease-out both;
-  }
+  .bg-chain-row.is-new .bg-chain-text { animation: chainInk 0.34s ease-out both; }
   @keyframes chainInk {
     from { opacity: 0; transform: translateY(-5px); }
     to { opacity: 1; transform: none; }
@@ -6902,6 +6906,7 @@
   }
   .bg-pip.is-right path { fill: var(--era-pen, #b88a1c); stroke: var(--era-pen, #b88a1c); stroke-width: 1; opacity: 1; }
   .bg-pip.is-wrong path { stroke: #b23a3f; stroke-width: 1.4; opacity: 0.85; }
+  :root[data-theme="dark"] .bg-pip.is-wrong path { stroke: var(--red-pen); }   /* the margin cross's own night red */
   .bg-pip.is-wrong .bg-pip-slash { stroke-width: 1.7; stroke-linecap: round; }
   .bg-pip.is-late path { stroke-dasharray: 2 2; opacity: 0.45; }
   body[data-reduce-motion="on"] .bg-pip { transition: none; }
@@ -6935,7 +6940,7 @@
   }
   .bg-chain-card.is-wrong { opacity: 0.6; }
   .bg-chain-card.is-wrong .bg-chain-text {
-    text-decoration: line-through; text-decoration-color: rgba(178,58,63,0.6);
+    text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--red-pen) 60%, transparent);
   }
 
   /* Only Here — a song's name and six of its own words dealt face up, with nothing pencilled
@@ -6966,7 +6971,7 @@
   .bg-scrap:nth-child(3n)   { --scrap-tilt: 1.3deg; }
   .bg-scrap-paper {
     display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 1px;
-    height: 58px; overflow: hidden;
+    height: 58px; overflow: hidden; container-type: inline-size;
     background: var(--scrap-stock, #fbf6ea);
     transition: background-color 0.14s;
   }
@@ -7000,9 +7005,11 @@
      clipped at it an apostrophe in front of the word was cut away whole. */
   .bg-scrap-cut.is-pre { justify-content: flex-end; padding-right: 0.35em; margin-right: -0.35em; }
   .bg-scrap-cut > span { flex: none; white-space: pre; }
+  /* Written smaller only where it would run under the tear at both ends, which twelve letters do on
+     the smallest phones: --w is the word's own width in ems, and the 10px is the two torn edges. */
   .bg-scrap-word {
     position: relative; z-index: 1; padding: 0 0.18em;
-    font-family: var(--hand); font-weight: 700; color: var(--ink);
+    font-family: var(--hand); font-weight: 700; font-size: min(1em, calc((100cqi - 10px) / var(--w))); color: var(--ink);
   }
   /* A mark that touches the word sits against it, as it does on the sheet. */
   .bg-scrap-word.is-shut-l { padding-left: 0.05em; }
@@ -7370,7 +7377,7 @@
   .bg-only-said.is-below { flex-direction: column; }
   .bg-only-wave { display: flex; justify-content: center; align-items: center; gap: 10px; margin: 8px 0 0; }
   .bg-only-line {
-    font-family: var(--hand); font-size: calc(20px + var(--text-size-adjust)); line-height: 1.3;
+    font-family: var(--hand); font-size: calc(20px + var(--text-size-adjust)); line-height: 1.3; text-wrap: balance;
     color: var(--ink-soft); margin: 5px 0 0;
   }
   /* Page one's note that the scraps can be tapped, drawn up under the panel it is about. */
@@ -7740,7 +7747,7 @@
   /* Bigger than a reveal's heading, because here it IS the page: one written line with nothing
      else on the paper, which at the shared size reads as a caption for something missing rather
      than as the question. The real title inherits the size when it lands. */
-  .bg-sheet--ask .bg-sheet-title { font-size: calc(34px + var(--text-size-adjust)); text-wrap: balance; }
+  .bg-sheet--ask .bg-sheet-title { font-size: calc(34px + var(--text-size-adjust)); }
   /* Where the answers stay on the page, the line the album goes on is held open from the start. An empty
      line has no height, so they used to drop as it was written, under the finger that had just pressed one.
      It is the one line, always: a record too long for it runs on into the clear paper underneath. */
@@ -8206,6 +8213,7 @@
        two: a 3+3 hand you read in one glance is the whole reason it is six. */
     .bg-hand { gap: 9px 6px; }
     .bg-scrap-paper { height: 50px; }
+    .bg-ask:has(~ .bg-only-reveal) { display: none; }   /* its room holds still on a desk, but here the verdict needs it, and the page seats itself anyway */
     .bg-who-row { gap: 6px; }
     .bg-who { min-height: 62px; }
     .bg-who-stamp { padding: 13px 12px; }

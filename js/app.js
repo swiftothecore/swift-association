@@ -98,7 +98,7 @@ import {
   BRACELET_ROW_CAP, buildBraceletSVG, braceletFinish, braceletLayout, braceletTrinketId,
   centreStrand, trinketPreviewSVG, beadPreviewSVG, randomTrinketForBead, streakStrandSVG, SEALED_STREAK_BEAD,
 } from "./bracelet.js";
-import { exportBraceletCard, copyBraceletCard, buildCardSVG, fontFaceCss } from "./braceletcard.js";
+import { exportBraceletCard, copyBraceletCard, buildCardSVG, fontFaceCss, measureText } from "./braceletcard.js";
 import { exportBackCard, copyBackCard, buildBackSVG } from "./backcard.js";
 import { sfx } from "./sound.js";
 import { faviconBlobUrl, faviconSVG } from "./favicon.js";
@@ -10435,7 +10435,7 @@ let onlyDealt = new Set();
    NOT bonusLocked, which means the whole page is over; a pick being marked up must stop a
    second tap without ending the run's page.
    `chainNow` and `chainRun` are the longest unbroken chain: not scored, deliberately, and
-   carried across the whole run because a 0-60 total gives a run no personal chase. */
+   carried across the whole run because a total out of forty gives a run no personal chase. */
 let chainStep = 0;
 let chainTaken = [];       // per pick: { picked: card index or -1 for the clock, right, late: never reached }
 let chainPage = 0;         // points banked on THIS page
@@ -10626,7 +10626,7 @@ function bonusScoreText() {
      a scoreboard's way of saying a number that is really a distance. */
   if (bonusEndless) return `${bonusScore} in a row`;
   // Then What carries its longest unbroken chain beside the score. It is not scored and never
-  // will be — it is there so a run has a personal chase that a 0-60 total cannot give it.
+  // will be — it is there so a run has a personal chase that a total out of forty cannot give it.
   // The page's points are banked into bonusScore only when it settles, so while it is still
   // being played they have to be added on here for the chrome to keep up with the taps.
   if (bonusGame && bonusGame.id === "then-what") {
@@ -12789,7 +12789,7 @@ function judgeChain(i) {
   renderChainPips();
   // The marks are ink and colour on cards that are about to be redealt, so a pick is said too.
   if (i >= 0) $("bonusSr").textContent =
-    (right ? "Right." : `Not that one. The next line was ${censor(pick.cards.find((c) => c.right).text)}.`) +
+    (right ? "Right." : `Not that one. ${asSentence(`The next line was ${censor(pick.cards.find((c) => c.right).text)}`)}`) +
     (bonusEndless && !right ? " That ends the run." : chainStep < CHAIN_PICKS ? ` Pick ${chainStep + 1} of ${CHAIN_PICKS}.` : "");
   paintBonusScore();
 
@@ -13358,6 +13358,8 @@ function renderOnlyHand(reveal = false) {
     const cut = cuts[i] || { pre: "", post: "" };
     // A comma or an apostrophe that touches the word in the line touches it on the scrap.
     const shut = (/\S$/.test(cut.pre) ? " is-shut-l" : "") + (/^\S/.test(cut.post) ? " is-shut-r" : "");
+    // Its width in ems, so a long word is written small enough for a small phone's scrap (.bg-scrap-word).
+    const word = censor(c.word.toLowerCase()), ems = measureText(word, "700 100px Caveat, cursive") / 100;
     // The reveal turns the WHOLE hand over. Everything this game knows and used to keep to
     // itself goes on the page, including on a page played badly — that is the whole redesign.
     const cls = ["bg-scrap",
@@ -13373,7 +13375,7 @@ function renderOnlyHand(reveal = false) {
         `<span class="bg-scrap-paper" style="clip-path:${scrapTear(p.song.title + "|" + c.key)}">` +
           `<span class="bg-scrap-line">` +
             `<span class="bg-scrap-cut is-pre"><span>${escapeHtml(censor(cut.pre))}</span></span>` +
-            `<span class="bg-scrap-word${shut}">${escapeHtml(censor(c.word.toLowerCase()))}</span>` +
+            `<span class="bg-scrap-word${shut}" style="--w:${ems.toFixed(2)}">${escapeHtml(word)}</span>` +
             `<span class="bg-scrap-cut is-post"><span>${escapeHtml(censor(cut.post))}</span></span>` +
           `</span>` +
           (reveal
@@ -13622,19 +13624,12 @@ function onlyDetail(p) {
    just played. */
 function revealOnlyHere() {
   onlyTurnedAt = performance.now();
-  const body = $("bonusPlayBody");
-  const ask = body.querySelector(".bg-ask");
-  if (ask) ask.remove();
-  const hint = body.querySelector(".bg-hint");
-  if (hint) hint.remove();
   const p = bonusPuzzle;
   renderOnlyHand(true);
   // The scraps stay live to be read, which nothing about them says: said once a run, gone once taken up.
   const html = `<div class="bg-only-reveal" id="bonusOnlyFocus" aria-live="polite"></div>` +
     (bonusRound === 1 ? `<p class="bg-hint bg-only-tip" id="bonusOnlyTip">tap any word to see who sings it</p>` : "");
-  const wrap = $("bonusHand");
-  if (wrap) wrap.insertAdjacentHTML("afterend", html);
-  else body.insertAdjacentHTML("beforeend", html);
+  $("bonusHand").insertAdjacentHTML("afterend", html);
   focusOnlyCard(onlyPlayed && onlyPlayed.best ? onlyPlayed.i : p.optimal[0]);
 }
 
@@ -13792,8 +13787,8 @@ function bonusPageScore(correct) {
   if (bonusTimed(bonusGame)) return ruthlessFreeze();
   /* AN ENDLESS PAGE IS WORTH ONE PAGE, on every game that has a side, and the game's own points
      scale is ignored for the length of the run. The score here is a distance rather than a
-     total: a run is "nine in a row", and a Then What page paying six of them would make one
-     game's distance six times another's for the same nine pages. The scale still decides what a
+     total: a run is "nine in a row", and a Then What page paying four of them would make one
+     game's distance four times another's for the same nine pages. The scale still decides what a
      page is worth on the ten-page side, which is where a scale means something — there the
      question is how well you did a fixed ten, and here it is how far you got. */
   if (bonusEndless) return correct ? 1 : 0;
@@ -46070,7 +46065,7 @@ function buildDevApi() {
       chain: () => {
         if (!bonusGame || bonusGame.id !== "then-what" || !bonusPuzzle) return "not on a then what page";
         return { song: bonusPuzzle.song.title, album: bonusPuzzle.song.album,
-                 crossed: bonusPuzzle.crossed, fallbacks: bonusPuzzle.fallbacks,
+                 crossed: bonusPuzzle.crossed,
                  step: chainStep, banked: chainPage, chain: devChainLines(bonusPuzzle) };
       },
       pick: (right = CHAIN_PICKS) => {

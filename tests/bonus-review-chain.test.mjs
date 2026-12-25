@@ -99,7 +99,7 @@ const pick = (env) => {
   lift(APP, "judgeChain", {
     bonusLocked: false, chainBusy: false, chainStep: 0, chainPage: 0, chainNow: 0, chainRun: 0, chainTaken: [], bonusEndless: false,
     bonusPuzzle: { picks: [{ cards: [{ text: "the true line", right: true }, { text: "a decoy" }] }] },
-    CHAIN_PICKS: 4, CHAIN_PAY: [1, 1, 1, 1], CHAIN_BEAT_RIGHT_MS: 350, CHAIN_BEAT_WRONG_MS: 780, censor: (s) => s,
+    CHAIN_PICKS: 4, CHAIN_PAY: [1, 1, 1, 1], CHAIN_BEAT_RIGHT_MS: 350, CHAIN_BEAT_WRONG_MS: 780, censor: (s) => s, asSentence: (t) => (/[.!?]["”]?$/.test(t) ? t : `${t}.`),
     motionReduced: () => false, animInstant: () => false, performance: { now: () => 0 }, bonusClockDeadline: 0,
     armChainBeat: (_, ms) => armed.push(ms), renderChainCards: () => dealt.push(1),
     $: (id) => (id === "bonusSr" ? sr : { querySelectorAll: () => [] }), ...env,
@@ -118,6 +118,8 @@ test("the wrong pick that ends an endless run is not told which pick comes next"
   assert.equal(pick({ bonusEndless: true }).said, "Not that one. The next line was the true line. That ends the run.");
   assert.equal(pick({ bonusEndless: true, tap: 0 }).said, "Right. Pick 2 of 4.");
   assert.equal(pick({}).said, "Not that one. The next line was the true line. Pick 2 of 4.");
+  const asked = { picks: [{ cards: [{ text: "Were there clues?", right: true }, { text: "a decoy" }] }] };
+  assert.equal(pick({ bonusPuzzle: asked }).said, "Not that one. The next line was Were there clues? Pick 2 of 4.", "a line that ends itself takes no full stop");
 });
 
 test("a Then What page the clock ended says so, and any other short page is a broken chain", () => {
@@ -167,7 +169,7 @@ test("a scrap says what both of its numbers are, and holds a mark against the wo
     const wrap = { innerHTML: "", querySelectorAll: () => [] };
     lift(APP, "renderOnlyHand", { $: () => wrap, bonusPuzzle: { song: { title: "x" }, hand, optimal: [0] }, onlyPlayed: null, bonusEndless,
       onlyCuts: () => [{ pre: "on the ", post: " of" }, { pre: "see the ", post: ", the" }, { pre: "globe '", post: " and" }],
-      escapeHtml, censor: (s) => s, scrapTear: () => "" }).renderOnlyHand(reveal);
+      escapeHtml, censor: (s) => s, scrapTear: () => "", measureText: (s) => s.length * 40 }).renderOnlyHand(reveal);
     return wrap.innerHTML;
   };
   const counts = (html) => [...html.matchAll(/bg-scrap-count">(.*?)<\/span>/g)].map((m) => text(m[1]));
@@ -175,6 +177,14 @@ test("a scrap says what both of its numbers are, and holds a mark against the wo
   assert.deepEqual(counts(scraps(true, true)), ["only here", "17 songs", "13 songs"]);
   assert.deepEqual(counts(scraps(false)), []);
   assert.deepEqual([...scraps(false).matchAll(/class="bg-scrap-word([^"]*)"/g)].map((m) => m[1]), ["", " is-shut-r", " is-shut-l"]);
+  // A word is told how wide it is, which is what keeps a long one inside a small phone's scrap.
+  assert.deepEqual([...scraps(false).matchAll(/--w:([\d.]+)/g)].map((m) => +m[1]), [3.6, 2, 2]);
+  assert.match(read("../styles.css"), /\.bg-scrap-word \{[^}]*font-size: min\(1em, calc\(\(100cqi - 10px\) \/ var\(--w\)\)\)/);
+});
+
+test("the hand turns over where it lies, so the instruction over it keeps its room", () => {
+  assert.doesNotMatch(liftSource(APP, "revealOnlyHere"), /bg-ask|\.remove\(\)/);
+  assert.match(liftSource(APP, "settleBonusRound"), /\.bg-ask"\)\.forEach\(\(el\) => \{ el\.style\.visibility = "hidden"; \}\)/);
 });
 
 test("the second half of a double tap does not ask about a word, and a reader's tap does", () => {
@@ -225,6 +235,12 @@ test("the back cover prints the rarest word on every page missed, and Then What'
   const isCount = new RegExp(liftSource(APP, "endBonusRun").match(/: \/(\^\\d\+ .*?\$)\/\.test\(t\.note\) \? " is-count"/)[1]);
   for (const n of ["3 of 4", "4 pts", "2 peeled"]) assert.match(n, isCount);
   assert.doesNotMatch("5 · outskirts", isCount);
+});
+
+test("a line of the verse is a block from the moment it is inked in, so the next pick never breaks it elsewhere", () => {
+  const css = read("../styles.css");
+  assert.match(css, /\n  \.bg-chain-row \.bg-chain-text \{ display: block; \}/);
+  assert.match(css, /\n  \.bg-chain-row\.is-new \.bg-chain-text \{ animation: [^;}]*; \}/);
 });
 
 test("a struck line takes the page's own pencil, so it is there at night too", () => {

@@ -1292,9 +1292,10 @@ export const ONLY_WIDE_PAGES = 1;
 // three lines, which drains the sing-it-forward instinct the whole game exists to test. It was
 // eleven seconds PER PICK, and that clock never asked a question: a song you know is tapped in
 // two seconds and the other nine are thrown away, and one you don't is not saved by more of
-// them. A shared pool turns the easy picks (decoys from other records) into time banked for
-// the hard ones (decoys from this very song, paid double), and a hesitation on pick 1 is paid
-// for on pick 4. The clock stops during the beat between picks, so only reading costs time.
+// them. A shared pool turns the lines you know at once into time for the ones you have to sing
+// your way to, and a hesitation on pick 1 is paid for on pick 4. No pick is easier than another
+// by design: every decoy is off this same song and every pick pays one (CHAIN_PAY, js/bonus.js).
+// The clock stops during the beat between picks, so only reading costs time.
 // Twenty-two is a fan reading four sets of three lines with a little to spare; a half-known
 // song runs dry. Tune it with __dev.bonus.chainClock(s).
 export const BONUS_CHAIN_SECONDS = 22;
