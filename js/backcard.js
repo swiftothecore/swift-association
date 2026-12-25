@@ -14,6 +14,7 @@ import {
   fontFaceCss, esc, measureText, fitText, washiTape, TAPE_DEFS, signOffLine,
   rasterisePng, downloadPng, copyPng,
 } from "./braceletcard.js";
+import { signSheet } from "./signs.js";
 
 const W = 760, H = 514;
 const SX = 70, SY = 74, SW = 620;         // the back cover on the page
@@ -103,26 +104,45 @@ const PAGE_TIME = /^\d+\.\d\ds$/;
 // song name is worse than a clipped note. The note is always measured with its letter-spacing in,
 // so the width the title keeps clear is the width actually drawn.
 function track(t, x, baseline, v) {
-  const titleFont = '17px Caveat, cursive', noteFont = '9.5px "Courier Prime", monospace', spacing = 0.7, gap = 6;
+  const titleSize = t.pics ? 16 : 17, titleFont = `${titleSize}px Caveat, cursive`;
+  const noteFont = '9.5px "Courier Prime", monospace', spacing = 0.7, gap = 6;
   const noteWidth = (s) => measureText(s, noteFont) + s.length * spacing;
   const markX = x + COL_W - 15;
   const noteX = markX - 8;
   const titleX = x + 24;
-  const room = noteX - titleX;
+  const signs = t.pics ? signsRow(t, markX - 5, baseline, v) : null;
+  const room = (signs ? signs.left : noteX) - titleX;
   const full = PAGE_TIME.test(t.note) ? t.note : String(t.note || "").toUpperCase();
   const note = fitText(full, noteFont,
     Math.max(noteWidth(full.slice(0, 10)), room - gap - measureText(t.title, titleFont)), spacing);
   const titleMax = Math.max(40, room - (note ? noteWidth(note) + gap : 0));
   return `<text x="${x}" y="${baseline}" font-family="Courier Prime" font-size="10" fill="${v.inkSoft}">${esc(t.n)}</text>` +
-    `<text x="${titleX}" y="${baseline}" font-family="Caveat" font-size="17" fill="${t.ok || t.passed ? v.ink : v.inkSoft}">` +
+    `<text x="${titleX}" y="${baseline}" font-family="Caveat" font-size="${titleSize}" fill="${t.ok || t.passed ? v.ink : v.inkSoft}">` +
       `${esc(fitText(t.title, titleFont, titleMax))}</text>` +
     (note
       ? `<text x="${noteX.toFixed(1)}" y="${baseline - 1}" text-anchor="end" font-family="Courier Prime" font-size="9.5"` +
         ` letter-spacing="${spacing}" fill="${t.ok || t.passed || t.plain ? v.inkSoft : RED}">${esc(note)}</text>`
       : "") +
+    (signs ? signs.svg : "") +
     `<svg x="${markX}" y="${baseline - 13}" width="15" height="15" viewBox="0 0 16 16">${t.ok ? TICK : t.passed ? DASH : t.half ? HALF : CROSS}</svg>` +
     `<line x1="${x}" y1="${baseline + 6}" x2="${x + COL_W}" y2="${baseline + 6}"` +
       ` stroke="${v.inkSoft}" stroke-width="1" stroke-dasharray="1 3" opacity="0.5"/>`;
+}
+
+// So Many Signs: the row the page opened on, then the points in a column of their own, set as tight as
+// they are on the card (.bg-track-pics in styles.css), with the titles smaller for the same reason. A
+// missed page keeps the column empty, and an endless run has none.
+function signsRow(t, right, baseline, v) {
+  const PIC = 16, GAP = 2, spacing = 0.3;
+  const col = t.pts === null ? 0 : measureText("2 PTS", '9.5px "Courier Prime", monospace') + 5 * spacing;
+  const end = right - (col ? col + 5 : 0), w = t.pics.length * (PIC + GAP) - GAP;
+  return {
+    left: end - w - 5,   // where the title has to stop
+    svg: `<g color="${v.ink}"${t.ok ? "" : ' opacity="0.42"'}>` + t.pics.map((mark, i) =>
+      `<svg class="sign-mark" x="${(end - w + i * (PIC + GAP)).toFixed(1)}" y="${baseline - 13.5}" width="${PIC}" height="${PIC}" viewBox="0 0 24 24">${mark}</svg>`).join("") + `</g>` +
+      (t.pts ? `<text x="${(right - col).toFixed(1)}" y="${baseline - 1}" font-family="Courier Prime" font-size="9.5"` +
+        ` letter-spacing="${spacing}" fill="${v.inkSoft}">${esc(t.pts.toUpperCase())}</text>` : ""),
+  };
 }
 
 export function buildBackSVG(meta, fontCss) {
@@ -171,7 +191,7 @@ export function buildBackSVG(meta, fontCss) {
   const signOff = signOffLine(meta, { left: 74, right: SX + SW - 4, y: H - 46, size: 12, ink: v.inkSoft });
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">` +
-    `<defs><style>${fontCss}</style>` + TAPE_DEFS + `</defs>` +
+    `<defs><style>${fontCss}</style>` + TAPE_DEFS + ((meta.tracks || []).some((t) => t.pics) ? signSheet("#fbf7ea") : "") + `</defs>` +
     `<rect width="${W}" height="${H}" fill="${v.paper}"/>` +
     rules +
     `<line x1="54" y1="0" x2="54" y2="${H}" stroke="${v.margin}" stroke-width="2"/>` +

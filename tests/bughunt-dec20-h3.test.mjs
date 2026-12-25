@@ -154,7 +154,7 @@ function name(raw, { pool = shelf, answer = "Red", items = null, over = {} } = {
     bonusSuggestPool: () => pool, hideBonusDropdown() {}, renderBonusDropdown() {}, noteSessionSong() {}, unlock() {}, bonusTimed: () => false,
     baseTitleOf: (t) => t, secondCutCounts: () => false, otherCut: () => false, acronymSongs: () => [], escapeHtml: (s) => s, censor: (s) => s, signsTurned: false,
     settleBonusRound: (ok, d) => { detail = { ok, d }; }, ...over };
-  const f = lift(APP, ["judgeName", "bonusRankMatches", "bonusAllMatches", "songMatchScore", "titleMatchScore", "enterTieOf"], env);
+  const f = lift(APP, ["judgeName", "bonusRankMatches", "bonusDdMost", "bonusAllMatches", "songMatchScore", "titleMatchScore", "enterTieOf"], env);
   env.bonusDdItems = items ? items.map(byTitle) : f.bonusRankMatches(raw);
   env.bonusDdIndex = env.bonusDdItems.length ? 0 : -1;
   f.judgeName();

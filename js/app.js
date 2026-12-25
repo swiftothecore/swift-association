@@ -1116,6 +1116,7 @@ function refreshAnswerViewport(e) {
   const follow = e?.type !== "scroll";
   fitAnswerDropdown($("dropdown"), $("songInput"), follow);
   fitAnswerDropdown($("bonusDropdown"), $("bonusInput"), follow);
+  signsListHead(follow);
   refitCoachmark();
 }
 
@@ -12964,7 +12965,11 @@ function bonusSuggestPool() {
 }
 
 function bonusRankMatches(query) {
-  return bonusAllMatches(query).slice(0, 6);
+  return bonusAllMatches(query).slice(0, bonusDdMost());
+}
+// So Many Signs' page is the tallest on the shelf, so on a phone its list stops at four and leaves the clock showing over it.
+function bonusDdMost() {
+  return bonusGame?.id === "so-many-signs" && phoneViewport() ? 4 : 6;
 }
 function bonusAllMatches(query) {
   const q = typedTitleKey(query);
@@ -12982,7 +12987,7 @@ function updateBonusDropdown() {
   bonusDdSteered = false; bonusEnterHeldFor = "";
   const all = bonusLocked ? [] : bonusAllMatches($("bonusInput").value);
   bonusDdTotal = all.length;
-  bonusDdItems = all.slice(0, 6);
+  bonusDdItems = all.slice(0, bonusDdMost());
   bonusDdIndex = bonusDdItems.length ? 0 : -1;
   renderBonusDropdown();
 }
@@ -13002,6 +13007,30 @@ function renderBonusDropdown(ask = false) {
   input.setAttribute("aria-activedescendant", "bg-dd-opt-" + bonusDdIndex);
   bringPageUp(true);
   fitAnswerDropdown(dd, input);
+  signsListHead();
+}
+
+/* So Many Signs: the pictures are the question, and a title is checked against them as it is typed. So
+   a list that lies over a row, or a page that has carried one off the screen, prints that row in the
+   list's own heading. Only a row that cannot be seen, because the same pictures twice at once read as
+   two clues. The list grows with them and can then lie over the other card too, so it looks again. */
+function signsListHead(follow = true, again = true) {
+  const dd = $("bonusDropdown");
+  if (!dd || !dd.classList.contains("show") || !bonusPuzzle || bonusGame?.id !== "so-many-signs") return;
+  const view = window.visualViewport, top = view ? view.offsetTop : 0, foot = top + (view ? view.height : window.innerHeight);
+  const list = dd.getBoundingClientRect();
+  const lost = [["bonusSignFirst", bonusPuzzle.first], ["bonusSignSecond", bonusPuzzle.second]].filter(([id]) => {
+    const row = $(id)?.getBoundingClientRect(), spare = row ? row.height * 0.15 : 0;   // the card is tilted, and settles as it is laid down
+    return row && (row.top < top - spare || row.bottom > foot + spare || (row.bottom > list.top + spare && row.top < list.bottom - spare));
+  });
+  const head = dd.querySelector(".dd-head"), was = head.querySelector(".dd-signs"), rows = lost.map(([id]) => id).join(" ");
+  if ((was?.dataset.rows || "") === rows) return;
+  was?.remove();
+  dd.classList.toggle("has-signs", !!rows);
+  if (rows) head.insertAdjacentHTML("afterbegin", `<span class="dd-signs" data-rows="${rows}">` +
+    lost.map(([, row]) => signsMarks(row.ids)).join(`<i class="dd-signs-fold"></i>`) + `</span>`);
+  fitAnswerDropdown(dd, $("bonusInput"), follow);
+  if (again) signsListHead(follow, false);
 }
 
 function hideBonusDropdown() {
@@ -13199,11 +13228,14 @@ function judgeName(picked = null, fromTimeout = false) {
   // turning the row over then would flip pictures with no time left to read them, settle the
   // page as a timeout a tick later, and could charge a miss on a row the player never saw.
   if (!correct && !fromTimeout && bonusGame.id === "so-many-signs" && !signsTurned) {
-    const r = $("bonusReject");
-    r.textContent = `not ${censor(song.title)}. here's another row`;
-    r.classList.remove("show"); void r.offsetWidth; r.classList.add("show");
+    // Said in the line over the writing line, where it stays: a note under it would sit below a phone's
+    // keyboard. The full stop goes with the title, so one cut short ends in three dots and not four.
+    const wrote = censor(song.title) + (/[.!?]$/.test(song.title) ? "" : ".");
+    $("bonusSignsSay").innerHTML = `not <i class="bg-worth-miss">${escapeHtml(wrote)}</i> ` +
+      (bonusEndless ? "the next miss ends it" : `now worth <b id="bonusWorth">2</b>`);
     $("bonusInput").value = "";
     turnSignsOver();
+    $("bonusSr").textContent = `Not ${wrote} ${bonusEndless ? "The next miss ends it" : "Now worth 1"}. ` + $("bonusSr").textContent;
     return;
   }
   $("bonusInput").disabled = true;
@@ -14018,6 +14050,7 @@ function settleBonusRound(correct, detail, isTimeout = false) {
     album: bonusPuzzle.song.album,
     peels: redactPeeled,   // Redacted's back cover brags about a run with none
     words: ruthlessShown,
+    ...(bonusGame.id === "so-many-signs" ? signsKept(bonusPuzzle, gained) : {}),
     handout,
     plain: bonusGame.id === "word-cloud",   // its note is not the answer, so a miss does not put it in red pen
     // The word she sings on both sides, never the impostor: red beside a cross is the answer that was missed.
@@ -14079,10 +14112,7 @@ function settleBonusRound(correct, detail, isTimeout = false) {
            read 10.00s, which the cross has said, so a miss has what it asked instead. */
         : bonusGame.id === "running-order" ? trackNote(bonusPuzzle, correct, trackSecs)
         : bonusGame.id === "the-capitals" ? capsNote(bonusPuzzle, correct)
-        // What the page paid, which is the one thing the margin cannot already say: a tick off
-        // the first row and a tick off the second look alike. Endless pays one page either way,
-        // so there the album, like every other title game.
-        : bonusGame.id === "so-many-signs" ? (bonusEndless ? bonusPuzzle.song.album : `${gained} pt${gained === 1 ? "" : "s"}`)
+        : bonusGame.id === "so-many-signs" ? ""   // its pictures and its points take the column (signsKept)
         // The word that filled the page, which is what a cloud is remembered by. The album said
         // nothing about how it went.
         : bonusGame.id === "word-cloud" ? cloudLead(bonusPuzzle.words)
@@ -14871,6 +14901,7 @@ function endBonusRun() {
     `<li class="bg-track ${t.ok ? "ok" : t.passed ? "pass" : "no"}${t.half ? " half" : ""}">` +
       `<span class="bg-track-n">${t.n}</span>` +
       `<span class="bg-track-title">${escapeHtml(censor(t.title))}</span>` +
+      (t.pics ? signsTrackHTML(t) : "") +
       // A time is a NUMBER, and a clipped number is a wrong one rather than a short one, so
       // Running Order's times are marked to hold their width (see .bg-track-note.is-time). So is a
       // count, "3 of 4" or "2 peeled", which a long title cut to "3 O…".
@@ -20064,7 +20095,8 @@ function buildBackMeta() {
     stamp: r.stamp,
     foot: r.foot,
     label: r.label,
-    tracks: r.tracks.map((t) => ({ n: t.n, ok: t.ok, half: !!t.half, passed: !!t.passed, plain: !!t.plain, title: censor(t.title), note: censor(t.note || "") })),
+    tracks: r.tracks.map((t) => ({ n: t.n, ok: t.ok, half: !!t.half, passed: !!t.passed, plain: !!t.plain, title: censor(t.title), note: censor(t.note || ""),
+      ...(t.pics ? { pics: t.pics.map((i) => signsData.marks[i] || ""), pts: t.pts } : {}) })),
     cover,
     signature: (settings.playerName || "").trim(),
     footer: dateLabel + " · " + fmtClock(new Date()) + " · swiftassociation.com",
@@ -20680,6 +20712,7 @@ function installSigns(doc, grouped) {
 
 let signsTurned = false;   // the page's second row is face up
 
+const signsMarks = (ids) => ids.map((i) => signMark(signsData.marks[i] || "")).join("");
 // One row of pictures, as a strip of marks. Read out by name, since a row is a sentence.
 function signsSaid(row) {
   return "Pictures: " + row.ids.map((i) => signsData.names[i] || "a picture").join(", ");
@@ -20688,24 +20721,35 @@ function signsRowHTML(row, id) {
   return `<div class="bg-sign-row" id="${id}" role="img" aria-label="${escapeHtml(signsSaid(row))}">` +
     row.ids.map((i) => `<span class="bg-sign">${signMark(signsData.marks[i] || "")}</span>`).join("") + `</div>`;
 }
+// What the back cover keeps of a page: the row it opened on, and what it paid. A miss paid nothing and
+// says nothing. An endless page is worth one page either way, so there the pictures stand alone (null).
+function signsKept(page, paid) {
+  return { pics: page.first.ids, pts: bonusEndless ? null : paid ? `${paid} pt${paid === 1 ? "" : "s"}` : "" };
+}
+function signsTrackHTML(t) {
+  return `<span class="bg-track-pics" role="img" aria-label="${escapeHtml(signsSaid({ ids: t.pics }))}">${signsMarks(t.pics)}</span>` +
+    (t.pts === null ? "" : `<span class="bg-track-pts">${t.pts}</span>`);
+}
 
 /* THE PAGE IS TWO CARDS. The first lies face up with its row of pictures; the second lies face
    down beside it and IS the turn-over button, because turning a card over is the thing a person
-   at a desk would do with it. The worth line says what turning costs on the ten-page side; on
-   the endless side a page is one page either way and the cost is the clock, so it says nothing. */
+   at a desk would do with it. What turning costs is printed on it: a point, or on the endless side
+   the page's one free miss. The line under the cards (#bonusSignsSay) says what the page is worth,
+   and takes the note for a first wrong title. On the endless side that is all it is for, and it is
+   kept empty until then so nothing below it moves. */
 function renderSignsPage(body) {
   ensureSignDefs();
   const p = bonusPuzzle;
+  const cost = bonusEndless ? "then one miss ends it" : "costs 1 point";
   body.innerHTML =
     `<p class="bg-ask">name the song these pictures are hiding</p>` +
     `<div class="bg-signs">` +
       `<div class="bg-sign-card is-up">${signsRowHTML(p.first, "bonusSignFirst")}</div>` +
-      `<button type="button" class="bg-sign-card is-down" id="bonusSignTurn" aria-label="Turn over the second card for another row of pictures">` +
-        `<span class="bg-sign-back" aria-hidden="true"><span class="bg-sign-back-word">turn over</span></span>` +
+      `<button type="button" class="bg-sign-card is-down" id="bonusSignTurn" aria-label="Turn over the second card for another row of pictures: ${cost}">` +
+        `<span class="bg-sign-back" aria-hidden="true"><span class="bg-sign-back-word">turn over<small>${cost}</small></span></span>` +
       `</button>` +
     `</div>` +
-    (bonusEndless ? ""
-      : `<p class="bg-worth">this page is worth <b id="bonusWorth">2</b></p>`) +
+    `<p class="bg-worth bg-worth--signs" id="bonusSignsSay">${bonusEndless ? "" : `this page is worth <b id="bonusWorth">2</b>`}</p>` +
     bonusWritingLine({ placeholder: "type the title…", aria: "Type the song title",
                        hint: topMatchHint, dropdown: true });
   $("bonusSignTurn").addEventListener("click", () => {
@@ -20764,7 +20808,7 @@ function revealSigns(correct) {
   if (!cards) return;
   cards.insertAdjacentHTML("beforebegin", bonusSongHead(bonusPuzzle.song, ""));
   if (!correct) body.querySelector(".bg-sheet-title")?.classList.add("is-answer");
-  const say = (row) => row.kind === "T" ? "the title, spelled out" : row.note;
+  const say = (row) => row.kind === "T" ? row.note || "the title, spelled out" : row.note;
   [[bonusPuzzle.first, "#bonusSignFirst"], [bonusPuzzle.second, "#bonusSignSecond"]].forEach(([row, sel]) => {
     const el = body.querySelector(sel);
     const note = say(row);
@@ -39282,6 +39326,7 @@ function wireInput() {
     refitCoachmark();
     fitAnswerDropdown($("dropdown"), $("songInput"), false);
     fitAnswerDropdown($("bonusDropdown"), $("bonusInput"), false);
+    signsListHead(false);
   }, { passive: true });
   document.addEventListener("focusin", refreshAnswerViewport);
   document.addEventListener("focusin", lineFocused);
@@ -46132,11 +46177,12 @@ function buildDevApi() {
             n, ok, half, title: p.song.title,
             peels: bonusGame.id === "redacted" && ok ? bonusPagePoints(bonusGame) - pts : 0,
             plain: bonusGame.id === "word-cloud",
+            ...(bonusGame.id === "so-many-signs" ? signsKept(p, pts) : {}),
             note: isSlipGame(bonusGame) ? p.realWord
                 : bonusGame.id === "sing-it-back" ? p.answer
                 : bonusGame.id === "redacted" ? `${pts} pts`
                 : bonusGame.id === "then-what" ? `${pts} of ${CHAIN_PAGE}`
-                : bonusGame.id === "so-many-signs" ? `${pts} pts`
+                : bonusGame.id === "so-many-signs" ? ""
                 : bonusGame.id === "only-here" ? (ok ? `${pts} · ${p.hand[p.optimal[0]].word.toLowerCase()}`
                                                         : p.hand[p.optimal[0]].word.toLowerCase())
                 : bonusGame.id === "aaron-or-jack" ? p.by

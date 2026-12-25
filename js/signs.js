@@ -9,14 +9,21 @@
    override a plain attribute, which is why the marks carry it that way.
 
    The patterns are defined ONCE, in a hidden svg the first time a page needs them, and every
-   mark points at them by id. That is fine here and nowhere near the zine covers' rule against
-   shared defs: a cover is lifted into the keepsake rasteriser, a picture row never is. */
+   mark points at them by id. The saved back cover is a picture of its own, where nothing on the
+   page reaches, so it carries its own copy of them and of the pen (signSheet). */
 export const SIGN_PALETTE = {
   red: "#c4343a", blood: "#ac1f2b", maroon: "#7a2136", pink: "#d0669c", rose: "#e89ab8",
   orange: "#e07a2e", gold: "#d6a012", yellow: "#e2b21c", tan: "#c9a06a", brown: "#9a6a3c",
   skin: "#e8b48a", green: "#4c9a52", leaf: "#7fae3f", teal: "#2e9890", sky: "#7fb6e0",
   blue: "#4f82b8", navy: "#2b3a67", lav: "#9a80d8", purple: "#8a5cc0", grey: "#8d867b", black: "#3a3530",
 };
+
+const hatches = () => Object.entries(SIGN_PALETTE).map(([k, v]) =>
+  `<pattern id="sign-hatch-${k}" patternUnits="userSpaceOnUse" width="1.45" height="1.45" patternTransform="rotate(-38)">` +
+  `<rect width="1.45" height="1.45" fill="${v}" opacity=".2"/>` +
+  `<line x1="0" y1=".7" x2="1.45" y2=".7" stroke="${v}" stroke-width=".95" opacity=".78"/></pattern>`).join("");
+const pencils = () => Object.entries(SIGN_PALETTE).map(([k, v]) =>
+  `.sign-mark .tint[data-c="${k}"]{fill:url(#sign-hatch-${k})}.sign-mark .tint-line[data-c="${k}"]{stroke:${v}}`).join("");
 
 export function ensureSignDefs(doc = document) {
   if (doc.getElementById("signHatchDefs")) return;
@@ -25,16 +32,20 @@ export function ensureSignDefs(doc = document) {
   svg.setAttribute("width", "0"); svg.setAttribute("height", "0");
   svg.setAttribute("aria-hidden", "true");
   svg.style.position = "absolute";
-  svg.innerHTML = Object.entries(SIGN_PALETTE).map(([k, v]) =>
-    `<pattern id="sign-hatch-${k}" patternUnits="userSpaceOnUse" width="1.45" height="1.45" patternTransform="rotate(-38)">` +
-    `<rect width="1.45" height="1.45" fill="${v}" opacity=".2"/>` +
-    `<line x1="0" y1=".7" x2="1.45" y2=".7" stroke="${v}" stroke-width=".95" opacity=".78"/></pattern>`).join("");
+  svg.innerHTML = hatches();
   doc.body.prepend(svg);
   const style = doc.createElement("style");
   style.id = "signHatchStyle";
-  style.textContent = Object.entries(SIGN_PALETTE).map(([k, v]) =>
-    `.sign-mark .tint[data-c="${k}"]{fill:url(#sign-hatch-${k})}.sign-mark .tint-line[data-c="${k}"]{stroke:${v}}`).join("");
+  style.textContent = pencils();
   doc.head.appendChild(style);
+}
+
+// The same pencils and pen for a picture drawn on its own, on `paper`. The pen's rules are the .sign-mark ones in styles.css.
+export function signSheet(paper) {
+  return hatches() + `<style>.sign-mark .ink,.sign-mark .ink-fill{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}` +
+    `.sign-mark .ink{stroke-width:1.5}.sign-mark .ink-fill{stroke-width:1.7}.sign-mark .tint{stroke:none}` +
+    `.sign-mark .tint[data-c="paper"]{fill:${paper}}.sign-mark .tint[data-c="white"]{fill:none}` +
+    `.sign-mark .tint-line{fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:.85}${pencils()}</style>`;
 }
 
 // One mark, as markup. The wobble is the charms' own filter (#charmWobble in index.html).

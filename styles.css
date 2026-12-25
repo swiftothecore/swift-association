@@ -7474,6 +7474,14 @@
   @media (max-width: 405px) { body[data-text-size="large"] .bg-worth:has(.bg-spent:nth-of-type(5)) .bg-spent { display: none; } }
   /* A knock on whichever number just paid: the page's worth, or an endless run's clock. */
   :is(.bg-worth b, .bg-timer-label).is-spent { animation: bgSpend 0.32s ease; }
+  /* So Many Signs answers a first wrong title in this line, and leaves it there. One line, always: a
+     long title gives way, so the writing line under it never moves. The endless side keeps the line
+     empty until there is something to say, for the same reason. */
+  .bg-worth--signs { display: flex; justify-content: center; align-items: baseline; white-space: pre; height: calc(17px + var(--text-size-adjust)); }
+  .bg-worth-miss {
+    flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+    font-style: normal; font-weight: 700; text-transform: none; letter-spacing: 0.4px; color: var(--red-pen);
+  }
   @keyframes bgSpend {
     0% { transform: none; color: var(--red-pen); }
     40% { transform: translateY(-3px) scale(1.14); color: var(--red-pen); }
@@ -7594,18 +7602,22 @@
   /* ---- So Many Signs ----
      Two cards on the page. The first lies face up with a row of drawn pictures; the second lies
      face down under it and is itself the turn-over button, because turning a card over is what a
-     person at a desk does with one. Both cards are the page's own paper, because a mark's white
-     parts are filled with var(--paper) (`.tint[data-c="paper"]`) and a card of any other colour
-     would show them up as patches. The marks are drawn in the charm pen at the size the board
-     signed them off at, and wobble through the charms' own filter. */
-  .bg-signs { display: flex; flex-direction: column; align-items: center; gap: 14px; margin: 4px auto 16px; }
+     person at a desk does with one. By day both are the page's own paper. By night the page's
+     brown gives a card no edge, so the one face up takes the night stock every other card takes.
+     --sign-card is the paper a mark is lying on, wherever it is drawn: a few marks fill a part
+     with it (`.tint[data-c="paper"]`), and any other colour there shows up as a patch. The marks
+     are drawn in the charm pen at the size the board signed them off at, and wobble through the
+     charms' own filter. */
+  .bg-signs { display: flex; flex-direction: column; align-items: center; gap: 14px; margin: 12px auto 16px; }
+  :root[data-theme="dark"] .bg-signs { --sign-card: #3a3226; }
   .bg-sign-card {
     min-width: min(100%, 200px); max-width: 100%; min-height: 92px; padding: 12px 16px;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    background: var(--paper); border-radius: 4px; color: var(--ink);
+    background: var(--sign-card, var(--paper)); border-radius: 4px; color: var(--ink);
     box-shadow: 0 1px 2px rgba(40,30,15,0.16), 0 4px 10px rgba(40,30,15,0.08);
     transform: rotate(-0.7deg);
   }
+  :root[data-theme="dark"] .bg-sign-card.is-up { box-shadow: 0 1px 2px rgba(0,0,0,0.34), 0 4px 10px rgba(0,0,0,0.2); }
   .bg-sign-card.is-second { transform: rotate(0.9deg); }
   .bg-sign-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
   .bg-sign { width: 64px; height: 64px; flex: none; }
@@ -7614,10 +7626,15 @@
   .sign-mark .ink { stroke-width: 1.5; }
   .sign-mark .ink-fill { stroke-width: 1.7; }
   .sign-mark .tint { stroke: none; }
-  .sign-mark .tint[data-c="paper"] { fill: var(--paper); }
+  .sign-mark .tint[data-c="paper"] { fill: var(--sign-card, var(--paper)); }
+  /* Where white is the whole meaning (the heart, the horse, the blank square), the paper is the white
+     by day. By night it has to be filled, and the pen inside it turns dark. */
+  .sign-mark .tint[data-c="white"] { fill: none; }
+  :root[data-theme="dark"] .sign-mark .tint[data-c="white"] { fill: var(--ink); }
+  :root[data-theme="dark"] .sign-mark .on-white { color: var(--paper); }
   .sign-mark .tint-line { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }
   /* The face-down card: the zine's own yellow ruled across it like the back of a playing card,
-     with what it does written on in typewriter. */
+     with what it does, and what that costs, written on in typewriter. */
   .bg-sign-card.is-down {
     cursor: pointer; border: 0; font: inherit; transform: rotate(0.9deg); width: min(100%, 230px);
     background: repeating-linear-gradient(-38deg, color-mix(in srgb, #d8a21e 30%, var(--paper)) 0 3px, var(--paper) 3px 7px);
@@ -7630,18 +7647,20 @@
   .bg-sign-back-word {
     display: inline-block; padding: 5px 10px 4px; background: var(--paper); border-radius: 2px;
     font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); letter-spacing: 1.4px;
-    text-transform: lowercase; color: var(--ink);
+    text-transform: lowercase; text-align: center; color: var(--ink);
   }
+  .bg-sign-back-word small { display: block; margin-top: 2px; font-size: calc(9.5px + var(--text-size-adjust)); letter-spacing: 0.8px; color: var(--ink-soft); }
   .bg-sign-card.is-turning { animation: bgSignSquash 0.16s ease-in forwards; }
   .bg-sign-card.is-landing { animation: bgSignLand 0.2s ease-out; }
   @keyframes bgSignSquash { to { transform: rotate(0.9deg) scaleX(0); } }
   @keyframes bgSignLand { from { transform: rotate(0.9deg) scaleX(0); } }
   /* What a row was saying, written under it at the reveal in the soft lyric ink. */
   .bg-sign-said {
-    margin: 8px auto 0; max-width: 34ch; text-align: center;
+    margin: 8px auto 0; max-width: 34ch; text-align: center; text-wrap: balance;
     font-family: var(--hand); font-size: calc(18px + var(--text-size-adjust)); line-height: 1.2; color: var(--ink-soft);
   }
   @media (max-width: 560px) {
+    .bg-signs { gap: 12px; margin-bottom: 10px; }   /* a phone with its keyboard up has nothing to spare */
     .bg-sign { width: 50px; height: 50px; }
     .bg-sign-row { gap: 6px; }
     .bg-sign-card { padding: 10px 12px; min-height: 76px; }
@@ -7936,6 +7955,24 @@
      0.505. */
   .bg-track-note.is-time { flex: none; text-transform: none; }
   .bg-track-note.is-count { flex: none; }
+  /* So Many Signs: the row each page opened on, and what the page paid. All three have to fit the line,
+     and it is the title that is cut, so everything here is a little tighter than on the other cards.
+     The marks are small enough that the pen's wobble only breaks their lines, so it is left off. A
+     missed page keeps the points' column empty, so the pictures end in one line down the card, and
+     the points stand on their digit. */
+  .bg-tracks { --sign-card: #fbf7ea; }
+  :root[data-theme="dark"] .bg-tracks { --sign-card: #3a3226; }
+  .bg-tracks:has(.bg-track-pics) { column-gap: 18px; }
+  .bg-track:has(.bg-track-pics) { gap: 5px; }
+  .bg-track:has(.bg-track-pics) .bg-track-title { font-size: calc(15px + var(--text-size-adjust)); }
+  .bg-track-pics, .bg-track-pics ~ .bg-track-mark { align-self: center; }
+  .bg-track-pics { flex: none; display: flex; gap: 2px; color: var(--ink); }
+  .bg-track-pics .sign-mark { width: 16px; height: 16px; flex: none; filter: none; }
+  .bg-track.no .bg-track-pics { opacity: 0.42; }
+  .bg-track-pts {
+    flex: none; width: calc(5 * (1ch + 0.3px)); white-space: nowrap;
+    font-family: var(--type); font-size: calc(8.5px + var(--text-size-adjust)); letter-spacing: 0.3px; text-transform: uppercase; color: var(--ink-soft);
+  }
   .bg-track-mark { flex: none; width: 14px; }
   .bg-mark-svg { width: 100%; height: auto; display: block; }
   /* The gold tick carries onto the night stock and these two sank into it, so they take the inks of the note beside them. */
@@ -12885,7 +12922,7 @@
     font-family: var(--type); font-size: calc(10px + var(--text-size-adjust));
     letter-spacing: 1.6px; text-transform: uppercase; color: var(--ink-soft);
   }
-  .dropdown .dd-head svg {
+  .dropdown .dd-head > svg {
     width: 15px; height: 15px; flex: none;
     fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round;
   }
@@ -12900,6 +12937,18 @@
   .dropdown .dd-head.dd-ask { color: var(--ink); animation: dd-ask-nod 0.45s ease; }
   @keyframes dd-ask-nod { 0%, 100% { transform: none; } 35% { transform: translateX(3px); } 70% { transform: translateX(-2px); } }
   body[data-reduce-motion="on"] .dropdown .dd-head.dd-ask { animation: none; }
+  /* So Many Signs: a list lying over the pictures carries them in its heading, in place of its own words
+     (signsListHead in js/app.js). They stay on one line, up to 40px each, and a tie's question goes under them. */
+  .dropdown.has-signs { --head: 57px; --sign-card: var(--card); }
+  .dropdown.has-signs:has(.dd-ask) { --head: calc(77px + var(--text-size-adjust)); }
+  .has-signs .dd-head { flex-wrap: wrap; row-gap: 5px; color: var(--ink); }
+  .has-signs .dd-head:not(.dd-ask) > :not(.dd-signs) { display: none; }
+  .dd-signs { flex: 1 0 100%; min-width: 0; height: 40px; display: flex; align-items: center; gap: 6px; }
+  .dd-signs .sign-mark { flex: 0 1 40px; min-width: 0; height: auto; aspect-ratio: 1; }
+  /* A row the heading carries is lifted off its card, or the half still showing over the list is a second copy of it. */
+  .bg-signs:has(~ .bg-write [data-rows~="bonusSignFirst"]) #bonusSignFirst,
+  .bg-signs:has(~ .bg-write [data-rows~="bonusSignSecond"]) #bonusSignSecond { opacity: 0; }
+  .dd-signs-fold { flex: none; align-self: stretch; margin: 2px 5px; border-left: 1.5px solid var(--card-edge); }
   /* The ruling lives on the list, not the card, so it scrolls with the titles. */
   .dropdown .dd-list {
     flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
