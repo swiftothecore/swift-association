@@ -98,8 +98,8 @@
     --tier-2: #c88136;
     --tier-3: #ae4636;
     --tier-4: #742d2e;
-    /* the pinned tape and its J-card: blue pencil, and no part of the ramp */
-    --tape-pin: #3d5f80;
+    /* the pinned tape and its J-card: a plain white blank, and no part of the ramp */
+    --tape-pin: #e6dcc4;
 
     /* The charm collection's five family hues, one per index tab and the heading above it.
        Tokens rather than the hexes they used to be in ACH_FAMILY_COLORS, because that object
@@ -4810,6 +4810,7 @@
   :root[data-theme="dark"] .mx-tape.is-open .mx-shadow { fill: rgba(0,0,0,0.5); }
   :root[data-theme="dark"] .mx-cello { stroke: rgba(236,229,214,0.42); }
   :root[data-theme="dark"] .mx-sheen { fill: rgba(255,255,255,0.2); }
+  :root[data-theme="dark"] :is(.mx-tape--pin, .mx-jcard--pin) { --tc: #a89c82; }   /* white, by lamplight */
   :root[data-theme="dark"] .mx-tape--pin .mx-word { fill: #274560; }
   :root[data-theme="dark"] .mx-tape--t0 .mx-shell { fill: color-mix(in srgb, var(--paper) 70%, #8d8468); stroke: #8d8468; }
   :root[data-theme="dark"] .mx-sticker { background: #e0a83a; box-shadow: 2px 2px 0 rgba(0,0,0,0.35); }
@@ -4840,7 +4841,12 @@
   .mx-jcard--t2 { --tc: var(--tier-2); }
   .mx-jcard--t3 { --tc: var(--tier-3); }
   .mx-jcard--t4 { --tc: var(--tier-4); }
-  .mx-jcard--pin { --tc: var(--tape-pin); }
+  /* The pinned tape is a blank, so its card is white stock with the heading in blue pencil. The card
+     is a cleaner white than the page, or it would be lost on it, and a line in the card's own edge
+     closes the heading, which has no colour of its own to do it. */
+  .mx-jcard--pin { --tc: var(--tape-pin); background: color-mix(in srgb, #fffdf6 62%, var(--paper)); }
+  .mx-jcard--pin .mx-spine { color: #274560; border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 55%, transparent); }
+  :root[data-theme="dark"] .mx-jcard--pin .mx-spine { color: #1d3247; }
   /* The ramp is split so the two light tiers (and the unrated khaki) take ink lettering and the
      two dark ones cream, each clearing 4.5:1. */
   .mx-jcard--t0 .mx-spine, .mx-jcard--t1 .mx-spine, .mx-jcard--t2 .mx-spine { color: #2b2722; }
