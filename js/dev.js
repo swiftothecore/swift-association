@@ -798,7 +798,8 @@ export function initDev(api) {
   const glossSel = select(["", ...api.onboarding.glossaryTerms()], (x) => x, (x) => x || "top of page");
   body.append(section("onboarding",
     row(btn("replay first-run", () => api.onboarding.replay()),
-        btn("ADD A CLOCK stamp (on results)", () => api.onboarding.normalNudge())),
+        btn("step up to Easy (on results)", () => api.onboarding.stepUp("relaxed")),
+        btn("step up to Normal (on results)", () => api.onboarding.stepUp("easy"))),
     row(btn("era prompt", () => api.onboarding.eraPrompt()),
         btn("mark done", () => { api.onboarding.markDone(); toast("first-run marked done"); })),
     row(btn("first desk on", () => { api.onboarding.firstDesk(true); toast("front page stripped"); }),

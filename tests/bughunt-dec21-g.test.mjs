@@ -189,7 +189,7 @@ test("a best still waiting to be signed does not show the last run's line", () =
     loadHistory: () => [], loadSongTally: () => ({ songs: {}, misses: {}, words: {} }), topTallyEntry: () => null, releasedSongs: () => [], boardMode: () => 'medium',
     foldCatalogue: () => ({ songs: {}, misses: {}, words: {} }), recordGameMetrics: () => ({}), loadStats: () => ({ scoreCounts: {}, best: 0 }), albumPalette: () => ({}),
     dailyResultIsSealed: () => false, relaxedStopwatch: () => null, hasTriangle: () => false, loadRecords: () => [], tallyTail: () => [],
-    insertRecord: () => ({ isBest: true }), getPlayerName: () => '', maybeShowReadyForNormal: () => true, fmtTime: String, distinctStudioAlbumsHit: () => 0,
+    insertRecord: () => ({ isBest: true }), getPlayerName: () => '', maybeShowStepUp: () => true, fmtTime: String, distinctStudioAlbumsHit: () => 0,
     longestAlbumRun: () => 0, recoveryCount: () => 0, longestBTitleRun: () => 0, $: (id) => (id === 'resultPodium' ? podium : { style: {}, classList: { add() {}, remove() {} } }) };
   let asked = 0;
   env.promptSignOnce = () => { asked++; };

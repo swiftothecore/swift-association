@@ -27930,13 +27930,13 @@ function plainResultsTop() {
 
 // The results page's stamps, shown and hidden together so none is left standing from the last
 // run. Side by side when two are up (the CSS stacks them on a phone), full width alone. The
-// Normal stamp takes ENCORE's place on the one results screen that offers it (see
-// maybeShowReadyForNormal), so the row never holds three.
-function setResultStamps(replay, encore, normal = false) {
+// step-up stamp takes ENCORE's place on the results screens that offer it (see
+// maybeShowStepUp), so the row never holds three.
+function setResultStamps(replay, encore, stepUp = false) {
   $("replayBtn").style.display = replay ? "" : "none";
-  $("keepGoingBtn").style.display = encore && !normal ? "" : "none";
-  $("normalStampBtn").style.display = normal ? "" : "none";
-  $("resultStamps").classList.toggle("is-pair", !!(replay && (encore || normal)));
+  $("keepGoingBtn").style.display = encore && !stepUp ? "" : "none";
+  $("stepUpBtn").style.display = stepUp ? "" : "none";
+  $("resultStamps").classList.toggle("is-pair", !!(replay && (encore || stepUp)));
 }
 
 // PLAY AGAIN, the replay stamp. Drawn here rather than in index.html because its sub-line
@@ -27949,7 +27949,8 @@ function replayStampArt(w, sub, word0 = "PLAY AGAIN") {
   const text = (x, y, size, ls, txt, rot) =>
     `<text x="${x}" y="${y}"${rot ? ` rotate="${rot}"` : ""} fill="currentColor" text-anchor="middle" ` +
     `style="font-family: var(--type); font-weight: 700; font-size: ${size}px; letter-spacing: ${ls}px;">${txt}</text>`;
-  const word = narrow ? { size: 27, ls: 3, y: 40 } : { size: 36, ls: 7, y: 42.5 };
+  // Past twelve letters the narrow cut would run through its ring, so a longer word drops a size.
+  const word = narrow ? (word0.length > 12 ? { size: 22, ls: 2, y: 39 } : { size: 27, ls: 3, y: 40 }) : { size: 36, ls: 7, y: 42.5 };
   return `<rect x="4" y="4" width="${w - 8}" height="66" rx="9" fill="none" stroke="currentColor" stroke-width="2.6"/>` +
     `<rect x="10" y="10" width="${w - 20}" height="54" rx="5" fill="none" stroke="currentColor" stroke-width="1.1"/>` +
     text(w / 2, word.y, word.size, word.ls, word0, "-2 1 -1 2 0 1 -1 2 -1 1") +
@@ -28000,18 +28001,32 @@ function paintReplayStamp() {
   replayRun = { type: infinite ? "infinite" : "classic", mode: currentMode, variant: infiniteVariant };
 }
 
-// ADD A CLOCK over TOO EASY? TRY NORMAL, the step up from Relaxed, cut from PLAY AGAIN's stamp so the pair reads
-// as two ways on: the same mode again, or the same game with a clock.
-function paintNormalStamp() {
-  $("nmStampArt").innerHTML = replayStampArt(560, "TOO EASY? TRY NORMAL", "ADD A CLOCK");
-  $("nmStampArtNarrow").innerHTML = replayStampArt(276, "TOO EASY? TRY NORMAL", "ADD A CLOCK");
-  $("normalStampBtn").querySelectorAll("use").forEach((u) => {
+// The two steps up the bottom of the ladder, each offered on the results of the mode it leaves:
+// Relaxed to Easy, then Easy to Normal. Easy is the rung between on purpose. Relaxed straight to
+// Normal takes the hints, the clock and the title words away in one go, and an answer that has
+// always counted suddenly not counting is the harshest of the three. Each stamp names what
+// changes, since the player has to know what they are saying yes to.
+const STEP_UPS = {
+  relaxed: { to: "easy", word: "ADD A CLOCK", sub: "READY FOR A CLOCK?",
+    says: (m) => `Add a clock: play ${m.label}, ${m.seconds} seconds a page, no hints` },
+  easy: { to: "medium", word: "LOSE THE TITLES", sub: "TOO EASY? TRY NORMAL",
+    says: (m) => `Lose the titles: play ${m.label}, ${m.seconds} seconds a page, and the word can't be in the song's title` },
+};
+// Cut from PLAY AGAIN's stamp so the pair reads as two ways on: the same mode again, or the next
+// one up. The mode it starts is captured here, like replayRun, so nothing between the results
+// page and the click can change it.
+let stepUpTo = null;
+function paintStepUpStamp(from) {
+  const step = STEP_UPS[from], mode = MODES[step.to];
+  stepUpTo = step.to;
+  $("suStampArt").innerHTML = replayStampArt(560, step.sub, step.word);
+  $("suStampArtNarrow").innerHTML = replayStampArt(276, step.sub, step.word);
+  $("stepUpBtn").querySelectorAll("use").forEach((u) => {
     const href = u.getAttribute("href");
     u.setAttribute("href", "");
     u.setAttribute("href", href);
   });
-  $("normalStampBtn").setAttribute("aria-label",
-    `Add a clock: play ${MODES.medium.label}, ${MODES.medium.seconds} seconds a page, no hints`);
+  $("stepUpBtn").setAttribute("aria-label", step.says(mode));
 }
 
 // The results screen's way home reads differently depending on how we got here:
@@ -35761,11 +35776,11 @@ function endGame() {
     renderBestLine($("resultPodium"), mode);
   }
 
-  // A strong Relaxed run from a player who has never played a timed mode gets the ADD A CLOCK
-  // stamp in the replay row, and a few games in comes the one-time "which era is yours?" card.
+  // A strong Relaxed or Easy run from a player who has never gone past it gets the step-up stamp
+  // in the replay row (STEP_UPS), and a few games in comes the one-time "which era is yours?" card.
   // The era card waits out any results screen the stamp claims, so the player who has just
-  // been offered Normal reads that offer, not a card over it.
-  if (!maybeShowReadyForNormal()) maybeAskEra();
+  // been offered the next mode reads that offer, not a card over it.
+  if (!maybeShowStepUp()) maybeAskEra();
 }
 
 // First personal record with no signature yet → ask for a name once, store it globally,
@@ -40405,9 +40420,9 @@ function openHowToFromCorner() {
    later as a gentle post-game prompt once they've played a few (see maybeAskEra). */
 const FIRST_RUN_STEPS = ["welcome"];   // new steps prepend here
 const ERA_PROMPT_AFTER_GAMES = 3;      // hold the era question until the player is a few games in
-// The ADD A CLOCK stamp waits for a Relaxed run this strong: a player who has just aced the
-// untimed game is the one it has stopped challenging.
-const NORMAL_NUDGE_SCORE = 10;
+// The step-up stamps wait for a run this strong: a player who has just aced a mode is the one
+// it has stopped challenging.
+const STEP_UP_SCORE = 10;
 let firstRunIndex = 0;
 let firstRunEra = "";              // the currently-highlighted era, committed to settings on confirm
 let firstRunMode = null;           // the difficulty picked from the welcome step ("relaxed" or null), applied on finish
@@ -40692,7 +40707,7 @@ function maybeGuideHint() {
   showGuideBeat("guideHint");
 }
 
-/* Quiet the one-time onboarding: the welcome, the era prompt, the ADD A CLOCK stamp and
+/* Quiet the one-time onboarding: the welcome, the era prompt, the step-up stamps and
    the guided-round beats, all spent up front so nothing stands in front of the game. Shared by
    the established-player guard below and the ?intro=0 testing flag. */
 function silenceFirstImpressions() {
@@ -41028,25 +41043,30 @@ function wireFirstRun() {
   }, true);
 }
 
-// The step up from Relaxed, offered as a stamp in the replay row (ADD A CLOCK, in ENCORE's
-// place) and only to the player Relaxed has stopped challenging: a strong Relaxed run from
-// someone who has never played a timed mode. It is not a one-shot. A stamp in the row
-// interrupts nothing, so it comes back on every qualifying Relaxed result until they try a
-// timed mode, and from then on never again, which is also why a notebook that already plays
-// timed modes never sees it at all. ?intro=0 still silences it through the coachmark.
-function readyForNormalEarned() {
-  if (score < NORMAL_NUDGE_SCORE) return false;
-  // Every Daily is played against a clock, and timed Infinite runs keep their own boards.
+// The step up the ladder, offered as a stamp in the replay row (in ENCORE's place) and only to
+// the player this mode has stopped challenging: a strong run from someone who has never played
+// past it. Relaxed offers Easy until they try any timed mode; Easy offers Normal until they try
+// Normal or harder. Lyricist does not count against Easy's, being a different way of answering
+// and not a rung above it. Neither is a one-shot. A stamp in the row interrupts nothing, so it
+// comes back on every qualifying result until they take the step, and from then on never again.
+// ?intro=0 still silences both through the coachmark, whose old name is kept because it is
+// saved in players' notebooks.
+function stepUpEarned(from) {
+  if (score < STEP_UP_SCORE) return false;
+  // Every Daily is played against a clock and on Normal's title rule, so it covers both steps.
   if (Object.keys(dailyPlayedDates()).length) return false;
-  return !MODE_ORDER.some((m) => MODES[m].seconds > 0 && (loadStats(m).played > 0
-    || loadStats("inf-3lives-" + m).played > 0 || loadStats("inf-sudden-" + m).played > 0));
+  const past = from === "relaxed" ? MODE_ORDER.filter((m) => MODES[m].seconds > 0)
+    : DIFFICULTY_LADDER.slice(DIFFICULTY_LADDER.indexOf(from) + 1);
+  // Timed Infinite runs keep their own boards.
+  return !past.some((m) => loadStats(m).played > 0
+    || loadStats("inf-3lives-" + m).played > 0 || loadStats("inf-sudden-" + m).played > 0);
 }
 // True when it claimed this results screen, so the era prompt knows to stand down.
-function maybeShowReadyForNormal() {
+function maybeShowStepUp() {
   if (coachmarkSeen("readyForNormal")) return false;
-  if (gameType !== "classic" || currentMode.id !== "relaxed") return false;
-  if (!readyForNormalEarned()) return false;
-  paintNormalStamp();
+  if (gameType !== "classic" || !STEP_UPS[currentMode.id]) return false;
+  if (!stepUpEarned(currentMode.id)) return false;
+  paintStepUpStamp(currentMode.id);
   setResultStamps(true, false, true);
   return true;
 }
@@ -41879,7 +41899,7 @@ function buildDevApi() {
       glossary: (slug = "") => openGlossary("start", slug),
       glossaryGates: () => GLOSSARY.map((g) => ({ term: g.term, gate: g.seen, met: glossaryMet(g) })),
       glossaryTerms: () => GLOSSARY.map((g) => g.slug),
-      normalNudge: () => { paintNormalStamp(); setResultStamps(true, false, true); },
+      stepUp: (from) => { paintStepUpStamp(from); setResultStamps(true, false, true); },
       eraPrompt: () => { markCoachmark("askEra"); showAskEra(true); },
       // Guided first round: clear every beat gate (+ the first-match flag) so they re-arm on the
       // player's next fresh classic game. If a game is already open, force beat A on screen now
@@ -46185,10 +46205,11 @@ async function init() {
     if (replayRun.type === "infinite") startInfinite(replayRun.variant);
     else startGame();
   });
-  // The one-time step up from Relaxed: Normal, straight from page one.
-  $("normalStampBtn").addEventListener("click", () => {
+  // The step up from Relaxed or Easy: the next mode, straight from page one.
+  $("stepUpBtn").addEventListener("click", () => {
+    if (!stepUpTo) return;
     setGameType("classic");
-    setMode("medium");
+    setMode(stepUpTo);
     startGame();
   });
   // Quit / give up mid-game — first tap arms, second tap leaves (see armQuit).
