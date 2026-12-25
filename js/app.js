@@ -981,7 +981,8 @@ function fillSuggestionCard(dd, songs, { total, active, idPrefix, late = false, 
   head.className = "dd-head" + (ask ? " dd-ask" : "");
   head.setAttribute("aria-hidden", "true");
   head.innerHTML = `<svg viewBox="0 0 24 24"><use href="#${late ? "rule-suggest-late" : "rule-suggest"}"/></svg>` +
-    (ask ? `<span>which one?<span class="dd-more"> keep typing</span></span><span class="dd-count"><span class="dd-or">or </span>Enter again</span>`
+    (ask ? `<span>which one?<span class="dd-more"> keep typing</span></span><span class="dd-count">` +
+        (touchFirst() ? `press go<span class="dd-or"> again</span>` : `<span class="dd-or">or </span>Enter again`) + `</span>`
       : `<span>${near ? "did you mean?" : "suggestions"}</span><span class="dd-count">${total > songs.length ? `${songs.length} of ${total}` : ""}</span>`);
   const list = document.createElement("div");
   list.className = "dd-list";
@@ -11272,8 +11273,8 @@ function bonusDealCount() {
   // rather than twelve, and only the songs on them that either man is credited on.
   if (bonusGame && bonusGame.id === "aaron-or-jack")
     return producerDealCount(songs, producerCredits);
-  // And again: three records in full plus an authored handful off five others, which is a
-  // hundred and three pages out of the shelf's own two hundred and forty-seven.
+  // And again: three records in full plus an authored handful off five others, which is
+  // ninety-eight pages out of the shelf's own two hundred and fifty-one.
   if (bonusGame && bonusGame.id === "who-held-the-pen")
     return penDealCount(songs, writerCredits);
   // And again, and the narrowest pool on the shelf: five records out of the twelve, and only
@@ -11490,7 +11491,7 @@ function bonusQuestionSaid() {
   // A cloud's ten biggest words: all twenty-five would take the whole clock to read.
   if (bonusPuzzle.words) said.push(bonusPuzzle.words.slice(0, 10).map((w) => censor(w.word)).join(", "));
   if (bonusPuzzle.hand) said.push(bonusPuzzle.hand.map((c) => censor(c.word.toLowerCase())).join(", "));
-  return said.filter(Boolean).join(". ");
+  return said.filter(Boolean).map(asSentence).join(" ");
 }
 // What a page was hiding, for the games that only write it in the page above the verdict. A page that was got is
 // told nothing it did not just answer with, except on the slip games, where neither the word she sings nor
@@ -13488,11 +13489,9 @@ function judgePen(choice) {
   settleBonusRound(choice === bonusPuzzle.by, penDetail());
 }
 
-/* The three lines turned over: the true one is SIGNED and the other two are left blank. That is
-   Aaron or Jack's "this one printed" said in this game's own object rather than borrowed from
-   it — there the true stamp is the one that took the ink, here the true line is the one that
-   got written on. It also means the reveal never has to add a mark: the ink was always in the
-   markup and the two that were wrong simply have theirs taken away. */
+/* The three cards turned over: the pens on the true one are INKED and the other two stay in pencil,
+   fainter. That is Aaron or Jack's "this one printed" said in this game's own object rather than
+   borrowed from it. It also means the reveal never has to add a mark: the pens were always there. */
 function markPenCards(choice) {
   $("bonusPlayBody").querySelectorAll(".bg-pen").forEach((b) => {
     const v = b.dataset.v;
@@ -17333,6 +17332,7 @@ function closeTrackSheet(head) {
   // the same swap endBonusRun makes, and startBonusGame is what puts the pair back.
   $("bonusQuitBtn").hidden = true;
   $("bonusHomeBtn").hidden = false;
+  bonusLaidAt = performance.now();   // it lands where quit was, and a second tap there is not a choice (see bonusHomeBtn)
   /* AND SNAP ONE LAST TIME, LAST OF ALL. renderTrackSheet measures a sheet that is about to
      have two things put on top of it: the head, which is inserted ABOVE the list and is a
      different height on a run that dropped a guess, on a run that earned a charm, and on a
@@ -33260,7 +33260,7 @@ function enterTieOf(items, query) {
 }
 // Read aloud only: the card's header asks the same question on screen.
 function enterTieText(tie) {
-  return `${censor(tie[0].title)} or ${censor(tie[1].title)}? Keep typing, or press Enter again for the first.`;
+  return `${censor(tie[0].title)} or ${censor(tie[1].title)}? Keep typing, or press ${touchFirst() ? "go" : "Enter"} again for the first.`;
 }
 
 // On one of a Double Trouble or Name Three page's blanks already, in this pressing or another.

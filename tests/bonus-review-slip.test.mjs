@@ -214,7 +214,7 @@ test('the song laid unseen over a slip page is not read out with the question', 
   const lines = { '.bg-sheet-title': 'Haunted', '.bg-line': 'Something keeps me hanging' };
   const page = { cloneNode: () => ({ querySelectorAll: (sel) => sel.split(', ').filter((s) => lines[s]).map((s) => ({ getAttribute: () => null, textContent: lines[s] })),
     querySelector: (sel) => (sel === '.bg-slip-head .bg-sheet' ? { remove() { delete lines['.bg-sheet-title']; } } : null) }) };
-  assert.equal(lift(APP, 'bonusQuestionSaid', { $: () => page, bonusPuzzle: {}, censor: (t) => t }).bonusQuestionSaid(), 'Something keeps me hanging');
+  assert.equal(lift(APP, 'bonusQuestionSaid', { $: () => page, bonusPuzzle: {}, censor: (t) => t, asSentence: (t) => `${t}.` }).bonusQuestionSaid(), 'Something keeps me hanging.');
 });
 
 test('found and not fixed wears the half mark on the page as on the back cover', () => {

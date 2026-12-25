@@ -7235,6 +7235,8 @@
   .bg-nash-rules { width: 82%; height: 5px; border-top: 1.5px solid var(--nash-ink); border-bottom: 1px solid var(--nash-ink); opacity: 0.7; }
   @media (hover: hover) { .bg-nash:not([disabled]):hover .bg-nash-card { background: var(--nash-wash); } }
   .bg-nash:not([disabled]):active .bg-nash-card { transform: translate(1px, 1px); }
+  .bg-nash:focus-visible { outline: none; }
+  .bg-nash:focus-visible .bg-nash-card { outline: 1.5px dashed var(--ink-soft); outline-offset: 4px; }
   /* THE TRUE DOOR TOOK THE INK and the other is left as an impression — Aaron or Jack's "this
      one printed", said again deliberately rather than invented a fourth way. On a poster block
      it is also literally what printing does: the type knocks out of the solid. */
@@ -14666,6 +14668,7 @@
   .feedback-advance .countdown-skip, .feedback-advance .countdown-hold { margin-top: 2px; }
   .feedback-advance > .turn-slip { margin-top: 0; }
   .feedback-advance :is(.turn-slip, .countdown-skip) { scroll-margin-bottom: 14px; }   /* where a verdict scrolls to it */
+  @media (max-width: 339px) { .feedback-advance { padding-right: 16px; } }   /* clear of the gear, which is level with it at the foot of the screen */
 
   /* ---------- Results ---------- */
   /* The tally centres on the same axis as the finished bracelet below it (both are a

@@ -216,12 +216,14 @@ test('the shelf\'s list does the same, and its own silences stay silent', () => 
 });
 
 test('the list owns up to guessing, and the narrowest phone has room for what a held Enter asks', () => {
-  const head = (opts) => { let html = ''; const el = () => ({ classList: classes(), setAttribute() {}, append() {}, appendChild() {}, addEventListener() {}, set innerHTML(v) { if (v.includes('<svg')) html = v; }, get innerHTML() { return html; } });
-    lift(APP, 'fillSuggestionCard', { document: { createElement: el } }).fillSuggestionCard(el(), [], { total: 0, active: 0, idPrefix: 'x', ...opts }); return html; };
+  const head = (opts, touch = false) => { let html = ''; const el = () => ({ classList: classes(), setAttribute() {}, append() {}, appendChild() {}, addEventListener() {}, set innerHTML(v) { if (v.includes('<svg')) html = v; }, get innerHTML() { return html; } });
+    lift(APP, 'fillSuggestionCard', { document: { createElement: el }, touchFirst: () => touch }).fillSuggestionCard(el(), [], { total: 0, active: 0, idPrefix: 'x', ...opts }); return html; };
   assert.equal(plain(head({ near: true })), 'did you mean?');
   assert.equal(plain(head({})), 'suggestions');
   assert.equal(plain(head({ ask: true, near: true })), 'which one? keep typingor Enter again');
   assert.match(head({ ask: true }), /<span class="dd-count"><span class="dd-or">or <\/span>Enter again<\/span>/);
+  // A phone's key is called what the hint under the line calls it.
+  assert.equal(plain(head({ ask: true }, true)), 'which one? keep typingpress go again');
   assert.match(css, /@media \(max-width: 339px\) \{ \.dd-or \{ display: none; \} \}/);
   for (const name of ['renderDropdown', 'renderBonusDropdown']) assert.match(fn(name), /near: isSlipList\(/, name);
 });
