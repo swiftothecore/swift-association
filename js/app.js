@@ -27879,12 +27879,6 @@ function endChallenge() {
   $("verseAnthology").style.display = "none";
   hideNewBestBanner();
 
-  // Insurance is won on the pages it outlived, the ones a shield took the miss on included, so that is
-  // its headline. Its right answers opened a run that had survived all thirteen on an 11.
-  if (c.rule === "insurance") {
-    const t = challengeTally(c);
-    setFinalTally(t.got, challengeLedger(c, challengeTotal), t.got === 1 ? t.one : t.unit);
-  }
   // Bank the run before the defeat is recorded, so the winning run itself counts toward the
   // achievement tally. A seventh-run win does not offer a return because the challenge pays
   // its ordinary first-defeat token instead.
@@ -27894,6 +27888,13 @@ function endChallenge() {
   if (!devNoLog) recordCompletedChallengeRun(c.id, challengeDark);
   const returnJustReady = !devNoLog && !won && returnRunsBefore < CHALLENGE_RETURN_RUNS
     && challengeReturnReady(c.id);
+
+  // Insurance is won on the pages it outlived, the ones a shield took the miss on included, so that
+  // is its headline. Right answers opened a run that survived all thirteen on an 11.
+  if (c.rule === "insurance") {
+    const t = challengeTally(c);
+    setFinalTally(t.got, challengeLedger(c, challengeTotal), t.got === 1 ? t.one : t.unit);
+  }
 
   // The record keeps the score the challenge was actually judged on, so Long Story Long banks
   // its character tally rather than its page count — the same swap the risk batch makes for
