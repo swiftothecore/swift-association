@@ -82,7 +82,7 @@ import {
 } from "./config.js";
 import { SONG_PENS } from "./pens.js";
 import { tapeVars } from "./tapeprints.js";
-import { drawRandom, poolSummary } from "./random.js";
+import { drawRandom, drawDifficulty, levelLean, poolSummary } from "./random.js";
 // The polaroids' names only: their pictures (js/polaroids.js) and the desk's birthday prints
 // (js/dayprints.js) are imported when first wanted, by loadPolaroidArt and loadDayPrints.
 import { POLAROIDS, POLAROID_BY_ID } from "./polaroidlist.js";
@@ -23564,7 +23564,9 @@ function buildRandomPool() {
 
   // The six difficulties, played as an ordinary classic run. The one category where the
   // difficulty IS the thing drawn, so it tokenises per mode rather than collapsing.
-  for (const id of MODE_ORDER) push("difficulty", id, MODES[id].label, { mode: id });
+  // It leans toward the player's own level, as the rolled difficulties below do.
+  const level = randomLevel(), sung = lyricistPlayed();
+  for (const id of MODE_ORDER) push("difficulty", id, MODES[id].label, { mode: id, lean: levelLean(id, level, sung) });
 
   // Infinite: the variant is the character of the run, the difficulty is a dial on it, so the
   // variant carries the token and the difficulty is rolled fresh each time (as for albums).
@@ -23618,15 +23620,35 @@ function buildRandomPool() {
   return pool;
 }
 
-// A difficulty for the categories that take one but don't tokenise by it.
+// Every best the notebook holds on one difficulty that is scored in pages: Classic, both Infinites,
+// and the albums and guests, whose boards are handed in so a sweep reads each of them once.
+function bestsOn(diff, boards) {
+  return [diff, "inf-3lives-" + diff, "inf-sudden-" + diff].map((m) => loadRecords(m)[0]?.score || 0)
+    .concat(boards.map((r) => r.diffs[diff] || 0));
+}
+// The player's level, for the dice: the hardest rung they have a strong run on, by the step-up
+// stamp's own bar. Going by scores and not by what has been played is the point, since one brave
+// go at Ultra that ended on 2 is not somebody comfortable on Ultra. A new notebook is on Relaxed.
+function randomLevel() {
+  const guests = loadGuests();
+  const boards = STUDIO_ALBUMS.map((a) => albumFocusRecord(a)).concat(GUESTS.map((g) => guestRecord(g.id, guests)));
+  return DIFFICULTY_LADDER.findLast((d) => bestsOn(d, boards).some((n) => n >= STEP_UP_SCORE)) || DIFFICULTY_LADDER[0];
+}
+function lyricistPlayed() {
+  return ["lyricist", "inf-3lives-lyricist", "inf-sudden-lyricist"].some((m) => loadStats(m).played > 0);
+}
+// A difficulty for the categories that take one but don't tokenise by it, leaning to that level.
+function rollDifficulty(list) { return drawDifficulty(list, randomLevel(), lyricistPlayed()); }
+
+// Any one of a list, evenly.
 function randomDiff(list) { return list[Math.floor(Math.random() * list.length)]; }
 
 // Some randomiser categories choose a difficulty as a second part of the same draw. Resolve it
 // before announcing the result, so the toast and the game always agree about what was dealt.
 function resolveRandomDifficulty(entry) {
-  if (entry.cat === "infinite") entry.diff = entry.diff || randomDiff(MODE_ORDER);
-  if (entry.cat === "album") entry.diff = entry.diff || randomDiff(ALBUM_FOCUS_DIFFS);
-  if (entry.cat === "guest") entry.diff = entry.diff || randomDiff(GUEST_DIFFS);
+  if (entry.cat === "infinite") entry.diff = entry.diff || rollDifficulty(MODE_ORDER);
+  if (entry.cat === "album") entry.diff = entry.diff || rollDifficulty(ALBUM_FOCUS_DIFFS);
+  if (entry.cat === "guest") entry.diff = entry.diff || rollDifficulty(GUEST_DIFFS);
   // Track by Track is played on an album the shelf's picker hands it, and starting the game
   // without one leaves it no sheet, so it bounced the player onto the shelf. The draw picks
   // the album the way it picks Album Focus's difficulty: as the second half of the same deal.
@@ -23847,11 +23869,11 @@ async function dispatchRandom(entry) {
       return true;
     // A pinned goal can name a difficulty ("Perfect an album on Ultra"). Otherwise the
     // randomiser resolves one before announcing the draw.
-    case "album":     startAlbumFocus(entry.album, entry.diff || randomDiff(ALBUM_FOCUS_DIFFS)); return true;
+    case "album":     startAlbumFocus(entry.album, entry.diff || rollDifficulty(ALBUM_FOCUS_DIFFS)); return true;
     case "guest": {
       // "left": the player moved on while the catalogue downloaded. That is not a failed draw,
       // and drawing again would take over whatever they moved on to.
-      if (await startGuestRun(entry.guest, entry.diff || randomDiff(GUEST_DIFFS)) === "left") return "left";
+      if (await startGuestRun(entry.guest, entry.diff || rollDifficulty(GUEST_DIFFS)) === "left") return "left";
       // startGuestRun toasts and bails on a failed fetch; the only honest read on whether it
       // took is whether a guest run is actually live.
       return gameType === "guest";
@@ -40577,7 +40599,7 @@ function openHowToFromCorner() {
 const FIRST_RUN_STEPS = ["welcome"];   // new steps prepend here
 const ERA_PROMPT_AFTER_GAMES = 3;      // hold the era question until the player is a few games in
 // The step-up stamps wait for a run this strong: a player who has just aced a mode is the one
-// it has stopped challenging.
+// it has stopped challenging. The dice read a player's level off the same bar (randomLevel).
 const STEP_UP_SCORE = 10;
 let firstRunIndex = 0;
 let firstRunEra = "";              // the currently-highlighted era, committed to settings on confirm
@@ -44313,11 +44335,15 @@ function buildDevApi() {
       sample: (n = 1000) => {
         const pool = buildRandomPool(), seen = loadRandomSeen(), goal = goalLean();
         n = Math.max(1, n | 0);
-        const cats = {}; let unplayed = 0, onGoal = 0;
+        const cats = {}, diffs = {}; let unplayed = 0, onGoal = 0;
         for (let i = 0; i < n; i++) {
           const e = drawRandom(pool, seen, Math.random, RANDOM_UNPLAYED_WEIGHT, goal);
           if (!e) continue;
           cats[e.cat] = (cats[e.cat] || 0) + 1;
+          // On a copy, so the pool's own entries aren't settled on their first roll.
+          const dealtAs = { ...e }; resolveRandomDifficulty(dealtAs);
+          const diff = dealtAs.mode || dealtAs.diff;
+          if (diff) diffs[diff] = (diffs[diff] || 0) + 1;
           if (!seen[e.token]) unplayed++;
           if (goal && goal.tokens.has(e.token)) onGoal++;
         }
@@ -44327,8 +44353,12 @@ function buildDevApi() {
         // unplayed pair makes: the lean is working when the first number sits above the second,
         // and badly wrong if it has swallowed the draw.
         const poolOnGoal = goal ? pool.filter((e) => goal.tokens.has(e.token)).length : 0;
+        // How often each difficulty came up, out of the draws that had one, beside the level it leans to.
+        const withDiff = Object.values(diffs).reduce((a, b) => a + b, 0);
         return {
           n, categories: pct,
+          level: randomLevel(),
+          difficulties: Object.fromEntries(MODE_ORDER.map((m) => [m, (((diffs[m] || 0) / (withDiff || 1)) * 100).toFixed(1) + "%"])),
           unplayed: ((unplayed / n) * 100).toFixed(1) + "%",
           poolUnplayed: ((poolUnplayed / pool.length) * 100).toFixed(1) + "% of the pool",
           weight: RANDOM_UNPLAYED_WEIGHT,

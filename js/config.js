@@ -1482,7 +1482,7 @@ export const RUTHLESS_RUN_RUNGS = [90, 60, 45];
    much of the notebook each shelf is, damped so the big shelves can't drown the small ones.
 
    THE UNPLAYED LEAN. An entry you have never played counts RANDOM_UNPLAYED_WEIGHT times over
-   inside its category. Because a category's total weight is the sum of its entries', a shelf you
+   inside its category (Classic swells as a shelf but splits by THE LEVEL LEAN, below). Because a category's total weight is the sum of its entries', a shelf you
    have barely touched also swells against one you have exhausted, so the lean works between
    categories as well as within them without a second rule to say so. It is a lean and never a
    filter: a played entry keeps a real share of the draw throughout. Once everything playable has
@@ -1505,6 +1505,29 @@ export const RANDOM_UNPLAYED_WEIGHT = 4;
    thing in the pool, which is the right answer to "I have pinned something I have never
    played". A goal that is already earned, or that has no open destination, leans nothing. */
 export const RANDOM_GOAL_WEIGHT = 3;
+
+/* THE LEVEL LEAN. Where the dice also choose a difficulty (Classic, Infinite, Album Focus and the
+   guests) they lean toward the one the player is comfortable on: the hardest rung they have a
+   strong run on (randomLevel in app.js). Without it the unplayed lean did the reverse, and dealt
+   a player who had only met Relaxed and Easy something from Hard up two Classic draws in three.
+
+   The numbers are shares, read by how many rungs a difficulty sits from the player's own. One
+   rung up is the second likeliest thing, so the dice still nudge. Further up is rare and never
+   zero, because a difficulty the dice refuse to deal is a lock nobody was told about. Once Ultra
+   is comfortable the ladder is level again (`flat`).
+
+   Lyricist is not a rung. It is another way of answering, so it goes by whether it has been
+   played at all.
+
+   There is no setting for this on purpose: the deal card names the difficulty before anything
+   starts, and rolling again is free. */
+export const RANDOM_LEVEL_LEAN = {
+  home: 4,
+  up: [3, 0.5, 0.1],     // one rung above, two, three or more
+  down: [2, 1],          // one rung below, two or more
+  flat: 2,
+  lyricist: { played: 2, unplayed: 0.5 },
+};
 
 // `weight` is a share of the draw; the numbers are relative and don't need to total anything.
 // `empty` categories (no unlocked entries yet, no guest fetched, today's daily already played)
