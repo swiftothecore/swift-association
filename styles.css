@@ -10837,6 +10837,70 @@
     body:not([data-reduce-motion="off"]) .brief-go svg, body:not([data-reduce-motion="off"]) .brief-go:hover svg, body:not([data-reduce-motion="off"]) .brief-go:active svg { transition: none; transform: rotate(-1.5deg); }
   }
 
+  /* ---------- The card the dice deal ----------
+     The briefing above, for everything the randomiser can land on (openDeal in js/app.js), on a page of its own.
+     A challenge's is its briefing exactly, wax and all. The rest are inked in the colour of the thing dealt
+     (--deal-day and --deal-night, worked out to read on each paper), and where a challenge has its seal they wear
+     the thing itself: the page, the hearts, the album's print, the guest's pass, the zine, the stamp, the ticket.
+     The heading makes room for it, because a ticket is not a seal and would sit on the end of a long name. */
+  .deal-table { display: flex; flex-direction: column; align-items: center; padding: 10px 14px 6px 0; }
+  /* Room for all but the longest card, which sits at its foot, so the dice stay under the cursor from one roll to the next. */
+  .deal-slot { width: 100%; min-height: 508px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+  /* The page's own accent is the front page's gold here, which belongs to no challenge: the pen matches the wax. */
+  .deal-slot .chall-curtain-card.brief-card { width: min(440px, 100%); --ink-accent: var(--red-pen); }
+  .deal-slot .brief-body { text-wrap: pretty; }
+  .chall-curtain-card.is-lifted { animation: curtain-card-out 0.24s ease both; }
+  .deal-card { --deal-ink: var(--deal-day); }
+  :root[data-theme="dark"] .deal-card { --deal-ink: var(--deal-night); }
+  body[data-contrast="high"] .deal-card { --deal-ink: var(--ink); }
+  .deal-card .brief-kicker { padding-right: 78px; }
+  .deal-card .curtain-side { color: var(--deal-ink); font-weight: 700; }
+  .deal-card .brief-heading { max-width: calc(100% - 74px); }
+  .deal-card :is(.brief-under, .brief-goal svg) { stroke: var(--deal-ink); }
+  .deal-card .brief-goal { color: var(--deal-ink); }
+  .deal-card .brief-go, :root[data-theme="dark"] .deal-card .brief-go { --stamp-ink: var(--deal-ink); }
+  .brief-go[aria-busy="true"] { cursor: progress; }
+  .brief-go[aria-busy="true"] svg { opacity: 0.45; }
+  .deal-art {
+    position: absolute; top: -26px; right: -20px; width: 104px; height: 112px;
+    display: grid; place-items: center; transform: rotate(6deg); pointer-events: none;
+    animation: dealArtIn 0.34s 0.3s cubic-bezier(.34,1.56,.64,1) backwards;
+  }
+  @keyframes dealArtIn { from { opacity: 0; scale: 1.5; } }
+  .deal-art svg { display: block; overflow: visible; width: var(--w, 96px); height: var(--h, 96px); }
+  .deal-art[data-cat="bonus"] { --w: 81px; --h: 108px; }
+  .deal-art[data-cat="ruthless"] { --w: 86px; --h: 107px; }
+  .deal-art[data-cat="daily"] { --w: 112px; --h: 71px; height: 88px; }
+  .deal-art:is([data-cat="bonus"], [data-cat="album"]) svg { overflow: hidden; }
+  .deal-art:is([data-cat="difficulty"], [data-cat="infinite"], [data-cat="bonus"], [data-cat="daily"]) svg { filter: drop-shadow(1px 2px 1px rgba(43, 39, 34, 0.32)); }
+  .deal-art[data-cat="album"] svg {
+    --w: 94px; --h: 104px; box-sizing: border-box; padding: 6px 6px 15px; background: #fbf6ea;
+    box-shadow: 0 0 0 0.7px rgba(43, 39, 34, 0.25), 1px 3px 5px rgba(43, 39, 34, 0.28);
+  }
+  .deal-art .guest-pass { zoom: 0.74; display: block; width: 124px; margin: 0; transform: none; pointer-events: none; }
+  .deal-art .guest-name { font-size: 25px; }
+  .deal-art .guest-band { font-size: 6.5px; }
+  .deal-art .guest-ticks { margin: 0; }
+  .deal-art .guest-band-star { width: 8px; height: 8px; }
+  /* At night a lit thing comes down to the lamp, and the two drawn in ink get a pale cut edge so their outline survives. */
+  :root[data-theme="dark"] .deal-art:not([data-cat="guest"]) { filter: brightness(0.86); }
+  :root[data-theme="dark"] .deal-art:is([data-cat="difficulty"], [data-cat="infinite"]) svg {
+    filter: drop-shadow(0.8px 0 0 #cfc6b3) drop-shadow(-0.8px 0 0 #cfc6b3) drop-shadow(0 0.8px 0 #cfc6b3) drop-shadow(0 -0.8px 0 #cfc6b3);
+  }
+  /* The two ways off a card that is not wanted, on the page under it: the way home, and the front page's own dice. */
+  .deal-foot { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: min(440px, 100%); margin-top: 24px; }
+  .deal-foot .btn-link { padding-left: 0; white-space: nowrap; }
+  .deal-roll { display: flex; align-items: center; gap: 12px; }
+  .deal-roll label { font-family: var(--hand); font-size: calc(21px + var(--text-size-adjust)); line-height: 1.1; color: var(--ink); cursor: pointer; text-align: right; text-wrap: balance; }
+  body[data-reduce-motion="on"] :is(.deal-art, .chall-curtain-card.is-lifted) { animation: none; }
+  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) :is(.deal-art, .chall-curtain-card.is-lifted) { animation: none; } }
+  @media (max-width: 480px) {
+    .deal-table { padding: 26px 8px 0 0; }
+    .deal-art { right: -12px; scale: 0.9; }
+    .deal-foot { margin-top: 18px; }
+    .deal-roll-ask { display: none; }
+  }
+
   /* Every prompt-word modifier below targets `.word`, never `#wordDisplay`. The page-turn
      flip sheet is a clone of the game card with every id renamed behind a per-sheet prefix
      (renameFlipIds), so an id-based selector silently stops matching on the sheet and the
@@ -15875,42 +15939,6 @@
   .toast .t-label { font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 1px; color: var(--ink-soft); text-transform: uppercase; }
   .toast .t-name { font-family: var(--hand); font-weight: 700; font-size: calc(21px + var(--text-size-adjust)); color: var(--ink); line-height: 1.05; }
   .toast .t-sub { font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 0.4px; color: var(--ink-soft); margin-top: 1px; }
-  /* ---------- What the dice dealt ----------
-     The note with the thing itself sticking out past its left edge (notifyDraw, js/drawnote.js). --z sizes the
-     thing and nothing else, so a wide ticket and a round seal can weigh the same. */
-  .toast-draw { --z: 1; gap: 0; padding: 11px 16px 11px 0; min-height: 76px; max-width: 300px; margin-left: 24px; box-sizing: border-box; }
-  .toast-draw .t-label { font-weight: 700; font-size: calc(11px + var(--text-size-adjust)); line-height: 1.2; }
-  .toast-draw .t-name { font-size: calc(25px + var(--text-size-adjust)); line-height: 1; margin-top: 3px; text-wrap: balance; }
-  .toast-draw .t-sub { font-size: calc(12px + var(--text-size-adjust)); letter-spacing: 0; line-height: 1.25; margin-top: 4px; }
-  .draw-art {
-    flex: none; display: grid; place-items: center; width: 88px; margin: -20px 14px -20px -22px;
-    transform: rotate(-6deg); animation: drawArtIn 0.34s 0.26s cubic-bezier(.34,1.56,.64,1) backwards;
-  }
-  @keyframes drawArtIn { from { opacity: 0; scale: 1.5; } }
-  .draw-art > * { flex: none; }
-  .draw-art svg { display: block; overflow: visible; width: calc(var(--w, 84px) * var(--z)); height: calc(var(--h, 84px) * var(--z)); }
-  .toast-draw:is([data-cat="challenge"], [data-cat="dark"]) .draw-art { --w: 78px; --h: 78px; }
-  .toast-draw[data-cat="bonus"] .draw-art { --w: 66px; --h: 88px; }
-  .toast-draw[data-cat="ruthless"] .draw-art { --w: 70px; --h: 87px; }
-  .toast-draw[data-cat="daily"] .draw-art { --w: 87px; --h: 55px; }
-  .toast-draw:is([data-cat="bonus"], [data-cat="album"]) .draw-art svg { overflow: hidden; }
-  .toast-draw:is([data-cat="difficulty"], [data-cat="infinite"], [data-cat="bonus"], [data-cat="daily"]) .draw-art svg { filter: drop-shadow(1px 2px 1px rgba(43, 39, 34, 0.32)); }
-  .toast-draw[data-cat="album"] .draw-art svg {
-    --w: 80px; --h: 88px; box-sizing: border-box; padding: 5px 5px 13px; background: #fbf6ea;
-    box-shadow: 0 0 0 0.7px rgba(43, 39, 34, 0.25), 1px 3px 5px rgba(43, 39, 34, 0.28);
-  }
-  .draw-art .guest-pass { zoom: 0.62; display: block; width: 124px; margin: 0; transform: none; pointer-events: none; }
-  .draw-art .guest-name { font-size: 25px; }
-  .draw-art .guest-band { font-size: 6.5px; }
-  .draw-art .guest-ticks { margin: 0; }
-  .draw-art .guest-band-star { width: 8px; height: 8px; }
-  /* At night a lit thing comes down to the lamp, and the two drawn in ink get a pale cut edge so their outline survives. */
-  :root[data-theme="dark"] .toast-draw .draw-art { filter: brightness(0.86); }
-  :root[data-theme="dark"] .toast-draw[data-cat="guest"] .draw-art { filter: none; }
-  :root[data-theme="dark"] .toast-draw:is([data-cat="difficulty"], [data-cat="infinite"]) .draw-art svg {
-    filter: drop-shadow(0.8px 0 0 #cfc6b3) drop-shadow(-0.8px 0 0 #cfc6b3) drop-shadow(0 0.8px 0 #cfc6b3) drop-shadow(0 -0.8px 0 #cfc6b3);
-  }
-  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .draw-art { animation: none; } }
   /* Keepsake toast thumbnail — a tiny cream polaroid caught mid-develop: the art under a
      black veil held at half opacity, so the unlock note shows a photo just coming through. */
   .toast .pol-thumb {
@@ -19883,7 +19911,7 @@
   body[data-reduce-motion="on"] .shine-sweep,
   body[data-reduce-motion="on"] .perfect-glow { display: none; }
   body[data-reduce-motion="on"] .card.perfect .final-score .big { animation: none; -webkit-text-fill-color: var(--ink); color: var(--ink); }
-  body[data-reduce-motion="on"] :is(.toast, .draw-art),
+  body[data-reduce-motion="on"] .toast,
   body[data-reduce-motion="on"] .toast.leaving,
   body[data-reduce-motion="on"] .toast-skill .ts-lv { animation: none; }
   body[data-reduce-motion="on"] .desk-steam path,

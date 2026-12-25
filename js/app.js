@@ -115,6 +115,7 @@ import { postmarkSVG, postmarkDate } from "./postmark.js";
 import { zineCover, hasCover } from "./zine.js";
 import { metronomeStill, liveMetronome } from "./metronome.js";
 import { pageArt, heartsArt, ticketArt, passArt } from "./drawnote.js";
+import { dealBody, bonusDealTerms, ruthlessDealTerms, dealGoal, dealInk } from "./dealcard.js";
 import { ensureSignDefs, signMark } from "./signs.js";
 // Track by Track's twelve album sleeves (pure; see js/sleeves.js).
 import { albumSleeve, commonNameSize, hasMotif, motifOf, sleeveName } from "./sleeves.js";
@@ -1428,6 +1429,7 @@ const screens = {
   albumdetail: $("screen-album-detail"),
   inktray: $("screen-ink-tray"),
   ruthless: $("screen-ruthless"),
+  deal: $("screen-deal"),
   tracks: $("screen-tracks"),
   guests: $("screen-guests"),
   lineup: $("screen-lineup"),
@@ -1548,7 +1550,7 @@ function showScreen(name, options = {}) {
   const from = activeScreenName();
   const startArriving = name === "start" && !screens.start.classList.contains("active");
   // The pages with a masthead line of their own, for the turn onto them and the turn off.
-  const ownLine = (n) => ["ruthless", "challenges", "guests", "guestdetail", "albumdetail"].includes(n);
+  const ownLine = (n) => ["ruthless", "challenges", "guests", "guestdetail", "albumdetail", "deal"].includes(n);
   const hadOwnLine = Object.keys(screens).some((n) => ownLine(n) && screens[n].classList.contains("active"));
   if (name !== "results" && screens.results.classList.contains("active")) resultsEra = document.body.getAttribute("data-era");
   if (name !== "start") dropCoverAdmire();   // the shut book is the front page's, see openCoverAdmire
@@ -2134,6 +2136,8 @@ function backToScreen(prev, onDone) {
   // panel -> panel replaced the bar rather than pushing it, so the pop is saved for the last
   // step, out of the routed chain and onto the front page.
   if (!routing && routeOwned && prev === "start" && currentRouteSlug()) { goingHome = true; history.back(); if (onDone) onDone(); return; }
+  // Off the dice's card the same way: it has no address, but it is a step of history (openDeal).
+  if (!routing && prev === "start" && history.state?.deal && screens.deal.classList.contains("active")) { goingHome = true; history.back(); if (onDone) onDone(); return; }
   // Stepping back to the panel underneath (Mastery from the charms it opened, the charms from
   // the Songbook) puts that panel's slug back in the bar, so the URL keeps naming the screen on
   // show and the next ← back pops to a front page rather than reopening the panel we left.
@@ -2288,6 +2292,8 @@ function keepStep(name) {
 // the game the player is in the middle of. The entry is marked spent, and the next panel takes it
 // back: pushed on top of it, every run started from a panel left one more back press that did nothing.
 function clearRoute() {
+  // The card the dice dealt is one step in from the front page (openDeal). Its run spends that step too.
+  if (history.state?.deal) { try { history.replaceState({ spent: true }, ""); } catch (e) {} return; }
   if (routing || !currentRouteSlug()) return;
   // Off a page that opened over another, the one beneath is spent as well, or browser back from
   // the front page after the run opened it again. popstate comes back here for that entry.
@@ -21762,7 +21768,8 @@ function updateTagline() {
   // their own, so the front page's pick is the wrong game to name over them. The words are the ones
   // that run will wear, on the tab picked here.
   const here = (n) => !!screens[n]?.classList.contains("active");
-  const page = here("guests") ? "other artists' songs · one artist a game"
+  const page = here("deal") ? "the dice picked this one"
+    : here("guests") ? "other artists' songs · one artist a game"
     : here("guestdetail") && guestSelected
     ? `${TOTAL_ROUNDS} pages · ${clockOf(MODES[guestSelectedDiff])} · ` +
       (guestSelected === LINEUP_PASS.id ? "everybody at once" : (GUESTS.find((g) => g.id === guestSelected) || {}).name || "a guest")
@@ -22423,6 +22430,14 @@ async function centreDayNumerals() {
     el.style.setProperty("--n-nudge", (m.width / 2 - inkCentre).toFixed(2) + "px");
   });
 }
+// The page a Daily left part-way opens on, or 0. A page walked out of mid-clock (`live`, see
+// stampDailyLiveClock) counts too, which is the only way page one can show here.
+function dailyPageNext(dateStr) {
+  const progress = loadDailyProgress(dateStr);
+  return !progress || progress.startDate !== dateStr ? 0
+    : progress.round > 0 && progress.round < TOTAL_ROUNDS ? progress.round + 1
+    : progress.live && progress.live.round === 1 ? 1 : 0;
+}
 function renderDailyButtonState() {
   const btn = $("dailyBtn");
   if (!btn) return;
@@ -22462,12 +22477,7 @@ function renderDailyButtonState() {
   // says so rather than inviting a fresh start it will not actually give. `round` counts
   // the pages already played, which makes the next one round + 1. A run that reached
   // page 13 and only has its fold outstanding is left out: there is no page to go back to.
-  const progress = undone ? loadDailyProgress(dateStr) : null;
-  // A page walked out of mid-clock (`live`, see stampDailyLiveClock) counts too, which is the
-  // only way page one can show here.
-  const pageNext = !progress || progress.startDate !== dateStr ? 0
-    : progress.round > 0 && progress.round < TOTAL_ROUNDS ? progress.round + 1
-    : progress.live && progress.live.round === 1 ? 1 : 0;
+  const pageNext = undone ? dailyPageNext(dateStr) : 0;
   btn.classList.toggle("day--resume", pageNext > 0);
 
   let restHTML, ariaLabel;
@@ -23627,23 +23637,21 @@ function resolveRandomDifficulty(entry) {
   }
 }
 
-// What a deal is called, in the note's three lines: the shelf, the thing, and the difficulty (or album) it is played on.
-function drawWords(entry) {
+// What a deal is called on its card: the shelf it came off, with the difficulty it is played on, and the thing itself.
+function dealWords(entry) {
   const [kind, name] = {
     difficulty: () => ["classic", MODES[entry.mode].label],
     infinite: () => ["infinite", entry.variant === "sudden" ? "Sudden death" : "Three lives"],
     album: () => ["album focus", entry.album],
     guest: () => ["guest", GUESTS.find((g) => g.id === entry.guest).name],
-    challenge: () => ["challenge", CHALLENGES.find((c) => c.id === entry.challenge).name],
-    dark: () => ["dark side", CHALLENGES.find((c) => c.id === entry.challenge).name],
     bonus: () => ["bonus game", BONUS_GAMES.find((g) => g.id === entry.bonus).name],
     ruthless: () => ["ruthless game", ruthlessLens(entry.lens).label],
-    daily: () => ["today's", "Daily challenge"],
+    daily: () => ["one a day", "Daily challenge"],
   }[entry.cat]();
-  return { kind, name, on: entry.diff ? `${MODES[entry.diff].label} difficulty` : entry.cat === "bonus" && entry.album || "" };
+  return { kind, name, on: entry.diff ? MODES[entry.diff].label : entry.cat === "bonus" && entry.album || "" };
 }
-/* The real thing wherever there is one, so the note is a picture of what is about to open and not a set of icons to learn. */
-let drawStampSeq = 0, devNoteSeq = 0;
+/* The real thing wherever there is one, so the card wears a picture of what is about to open and not an icon to learn. A challenge has its wax. */
+let drawStampSeq = 0, devDealSeq = 0;
 function drawArt(entry) {
   switch (entry.cat) {
     case "difficulty": return pageArt(entry.mode);
@@ -23653,8 +23661,6 @@ function drawArt(entry) {
       const g = GUESTS.find((x) => x.id === entry.guest);
       return passArt(g.ink, guestNameLines(g.name), GUEST_STAR);
     }
-    case "challenge": return sealMarkup(CHALLENGE_SEALS[entry.challenge]);
-    case "dark": return sealMarkup(CHALLENGE_SEALS_DARK[entry.challenge]);
     case "bonus": return bonusCover(BONUS_GAMES.find((g) => g.id === entry.bonus));
     // The front page's own stamp. Its ids are re-scoped, or the copy would borrow the original's masks and
     // lose them the moment the front page is hidden.
@@ -23663,18 +23669,160 @@ function drawArt(entry) {
     default: return "";
   }
 }
-function notifyDraw(entry) {
-  const layer = $("toastLayer");
-  if (!layer) return;
-  const { kind, name, on } = drawWords(entry);
-  const t = document.createElement("div");
-  t.className = "toast toast-draw";
-  t.dataset.cat = entry.cat;
-  t.innerHTML = `<div class="draw-art" aria-hidden="true">${drawArt(entry)}</div>` +
-    `<div><div class="t-label">${escapeHtml(kind)}</div><div class="t-name">${escapeHtml(name)}</div>` +
-    `${on ? `<div class="t-sub">${escapeHtml(on)}</div>` : ""}</div>`;
-  layer.appendChild(t);
-  scheduleToastDismiss();
+
+/* ---------- The card the dice deal ----------
+   The dice used to drop you straight onto page one with a note in the corner, so the rules, the clock and which game it even was
+   all arrived while the clock was running. Now every deal is read first, on a card in the challenge briefing's own hand
+   (briefSheetHTML), and nothing has started until its stamp is pressed: no run counted, no attempt banked, nothing marked as seen.
+   That is what makes the other two ways off it free, the dice again and the front page.
+
+   It is a page and not a dialog because that is what the briefing is, and because a page has a way back a phone already knows:
+   openDeal takes one step of history, so browser back is the front page (popstate), and a run started from the card spends the
+   step (clearRoute). js/dealcard.js has the words. */
+let dealt = null;               // the pool entry on the card
+let dealStarting = false;       // its stamp is pressed and the run is on its way (a catalogue can take a while)
+const dealPassed = new Set();   // what this visit has already turned over, by ledger token, so the dice never offer it twice
+const dealFamily = (cat) => (cat === "dark" ? "challenge" : cat);
+
+// The terms of a difficulty as the briefing words them: a clock is "10s a page", never a bare "10s".
+const dealModeTerms = (m) => modeTermList(m).map((t) => (t.mark[0] === "clock" && t.mark[1] ? `${t.text} a page` : t.text));
+
+// Everything under the heading that has to be looked up: the rule, the terms and the number to beat.
+function dealFacts(entry) {
+  const outOf = ` of ${TOTAL_ROUNDS}`;
+  switch (entry.cat) {
+    case "difficulty": return { terms: dealModeTerms(MODES[entry.mode]),
+      goal: dealGoal({ best: loadRecords(entry.mode)[0]?.score, unit: outOf, first: `Score out of ${TOTAL_ROUNDS}` }) };
+    case "infinite": {
+      const best = loadRecords(`inf-${entry.variant}-${entry.diff}`)[0]?.score;
+      return { terms: dealModeTerms(MODES[entry.diff]),
+        goal: dealGoal({ best, unit: best === 1 ? " page" : " pages", first: "How far can you get?" }) };
+    }
+    case "album": return { terms: dealModeTerms(MODES[entry.diff]),
+      goal: dealGoal({ best: albumFocusRecord(entry.album).diffs[entry.diff], unit: outOf, first: `Score ${ALBUM_FOCUS_TARGET}${outOf} to beat it.` }) };
+    // Their page leaves out how rare the words are, and so does this (guestTermsHTML says why).
+    case "guest": return { terms: dealModeTerms({ ...MODES[entry.diff] }).filter((t) => !Object.values(POOL_WORDS).includes(t)),
+      goal: dealGoal({ best: guestRecord(entry.guest).diffs[entry.diff], unit: outOf, first: `Clear all ${GUEST_TARGET} pages to admit this guest.` }) };
+    case "bonus": {
+      const g = BONUS_GAMES.find((x) => x.id === entry.bonus), rec = bonusRecord(g.id);
+      const terms = bonusDealTerms(g, { pages: BONUS_ROUNDS, seconds: bonusSeconds(g) });
+      if (bonusTimed(g)) {
+        const time = loadTracks()[entry.album];
+        return { terms, blurb: g.blurb, goal: dealGoal({ best: time?.plays ? fmtTimeFine(time.best) : null, first: "No time on this one yet." }) };
+      }
+      return { terms, blurb: g.blurb, goal: dealGoal({ best: rec.plays ? bonusBest(g) : null,
+        unit: bonusDealMax(g) ? (rec.bestOf ? ` of ${rec.bestOf}` : "") : ` of ${bonusMaxScore(g)}`, first: bonusDealMax(g) ? "Score all you can." : `Score out of ${bonusMaxScore(g)}` }) };
+    }
+    case "ruthless": {
+      const lens = ruthlessLens(entry.lens), rec = ruthlessRecord(lens.id);
+      return { terms: ruthlessDealTerms({ pages: BONUS_ROUNDS, penalty: ruthlessGiveUp(lens).penalty }),
+        goal: dealGoal({ best: rec.plays ? fmtTimeFine(rec.best) : null, first: "The lowest time wins." }) };
+    }
+    case "daily": {
+      const streak = effectiveDailyStreak(todayKey());
+      return { terms: dealModeTerms(dailyMode(todayKey())), pageNext: dailyPageNext(todayKey()),
+        goal: streak > 0 ? `Make it ${streak + 1} days in a row.` : `Score out of ${TOTAL_ROUNDS}` };
+    }
+    default: return { terms: [], goal: "" };
+  }
+}
+function dealCardHTML(entry) {
+  if (entry.cat === "challenge" || entry.cat === "dark")
+    return challengeBriefHTML(resolveChallenge(CHALLENGE_BY_ID[entry.challenge], entry.cat === "dark"));
+  const { kind, name, on } = dealWords(entry), facts = dealFacts(entry), seed = fnv1a("deal:" + entry.token);
+  const ink = dealInk(entry, {
+    album: entry.album && albumColor(entry.album), guest: GUESTS.find((g) => g.id === entry.guest)?.ink.accent,
+    tint: BONUS_GAMES.find((g) => g.id === entry.bonus)?.tint,
+  });
+  // Worked out for both pages at once, so a change of theme needs no redraw.
+  const day = paperTextInk(ink, "#f5efe1", "#2b2722"), night = paperTextInk(ink, "#2a241b", "#ece5d6");
+  return briefSheetHTML({
+    cls: " deal-card", attrs: ` style="--deal-day:${day};--deal-night:${night}"`, seed,
+    art: `<span class="deal-art" data-cat="${entry.cat}" aria-hidden="true">${drawArt(entry)}</span>`,
+    kicker: escapeHtml(kind) + (on ? ` <span class="curtain-side">· ${escapeHtml(on)}</span>` : ""),
+    headline: name, body: escapeHtml(dealBody(entry, facts)),
+    terms: `<ul class="brief-terms">${facts.terms.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul>`,
+    win: briefWinHTML(facts.goal, null, seed), button: facts.pageNext ? "pick it up" : "let's go",
+  });
+}
+function renderDeal() {
+  const slot = $("dealCard");
+  slot.innerHTML = dealCardHTML(dealt);
+  const card = slot.firstElementChild;
+  shieldFreshCard(card);   // a double tap on the dice would otherwise press the stamp of a card nobody has read
+  card.querySelector(".brief-go").addEventListener("click", startDealt);
+  settleCurtainCard(card);
+  if (document.fonts && document.fonts.status !== "loaded") document.fonts.ready.then(() => { if (card.isConnected) settleCurtainCard(card); });
+}
+// The front page's own scratch card, whatever day it is dressed for, set down beside the dealt one.
+function layDealDice() {
+  const old = $("dealAgain"), dice = $("randomGear").cloneNode(true);
+  dice.id = "dealAgain";
+  dice.classList.remove("is-rolling", "is-landing");
+  dice.removeAttribute("aria-busy");
+  dice.setAttribute("aria-label", "Roll again");
+  dice.title = "Roll again";
+  // The front page is hidden while this is up, and a pattern on a hidden page paints nothing.
+  dice.querySelector("pattern").id = "dealFoil";
+  dice.querySelector(".chance-foil").style.fill = "url(#dealFoil)";
+  dice.style.setProperty("--rattle-laps", 0);
+  old.replaceWith(dice);
+  dice.addEventListener("click", () => { rollRandom(dice); });
+  dice.addEventListener("animationiteration", varyDiceRattle);
+  armDiceShake(dice);
+}
+// Lay a dealt entry on the table, turning to the page first if it is not already up.
+function openDeal(entry) {
+  dealt = entry;
+  const here = screens.deal.classList.contains("active");
+  // Asked for while the card is being read, so the stamp seldom has to wait.
+  if (entry.cat === "guest") loadGuest(entry.guest).catch(() => {});
+  if (entry.bonus === "so-many-signs") loadSigns();
+  if (!here) layDealDice();
+  renderDeal();
+  if (here) {
+    // The dice kept the keyboard, so the new card is said rather than focused.
+    $("dealStatus").textContent = "";
+    const said = [...$("dealCard").querySelectorAll(".brief-kicker, .brief-title, .brief-body, .brief-terms > li, .brief-win")]
+      .map((el) => el.textContent.trim().replace(/\.$/, "")).join(". ") + ".";
+    setTimeout(() => { if (dealt === entry) $("dealStatus").textContent = said; }, 50);
+    return;
+  }
+  try {
+    if (history.state?.deal) { /* a step the player came back through: still ours */ }
+    else if (history.state?.spent) history.replaceState({ deal: true }, "");
+    else history.pushState({ deal: true }, "");
+  } catch (e) { /* history blocked: the buttons still work */ }
+  flipAwayToScreen("deal");
+}
+// The stamp. The run starts here and not at the roll, so this is also where the pull of the dice is counted.
+async function startDealt() {
+  if (dealStarting || diceRolling || !dealt) return;
+  const entry = dealt, go = $("dealCard").querySelector(".brief-go");
+  dealStarting = true;
+  go?.setAttribute("aria-busy", "true");
+  try {
+    const took = await dispatchRandom(entry);
+    if (took === "left") return;
+    if (took) { if (!devNoLog) foldDicePick(); return; }
+    // A guest says its own piece, and so does a daily open in another tab. The dice are right there for another go,
+    // and will not offer what just refused.
+    if (entry.cat === "guest") for (const g of GUESTS) dealPassed.add(randomToken("guest", g.id));
+    if (entry.cat === "bonus") notifyNote("the draw", "that one won't open right now. roll again");
+  } finally {
+    dealStarting = false;
+    go?.removeAttribute("aria-busy");
+  }
+}
+function wireDeal() {
+  $("dealBackBtn").addEventListener("click", () => backToScreen("start"));
+  document.addEventListener("keydown", (e) => {
+    if (!screens.deal.classList.contains("active") || e.defaultPrevented || e.repeat || activePageTurn
+        || document.body.classList.contains("modal-open")) return;
+    if (e.key === "Escape") { e.preventDefault(); backToScreen("start"); }
+    // Enter is the stamp's from anywhere but another control, as it is on a challenge's briefing.
+    else if (e.key === "Enter" && !e.target.closest?.("button, a[href], input, select, textarea")) { e.preventDefault(); startDealt(); }
+  });
 }
 
 // Start whatever was drawn. Returns false when the entry couldn't actually be started, which
@@ -23703,8 +23851,8 @@ async function dispatchRandom(entry) {
       // took is whether a guest run is actually live.
       return gameType === "guest";
     }
-    case "challenge": startChallenge(entry.challenge); return true;
-    case "dark":      startChallenge(entry.challenge, { dark: true }); return true;
+    case "challenge": startChallenge(entry.challenge, { briefed: true }); return true;
+    case "dark":      startChallenge(entry.challenge, { dark: true, briefed: true }); return true;
     case "bonus":
       /* The dice live on the front page, so that is where the shelf's back link goes once this
          run is over. Left alone, it kept whatever the last trip onto the shelf had set, which
@@ -23736,8 +23884,8 @@ async function dispatchRandom(entry) {
   }
 }
 
-// The button. Draws, announces what came up, and starts it.
-/* The dice charms. Counted at the DRAW, not at the end of whatever was dealt, for two reasons:
+// The button. Draws, and lays what came up on its card.
+/* The dice charms. Counted when a dealt run STARTS (startDealt), so a card rolled past is not a pick, and not at the end of whatever was dealt, for two reasons:
    the feat is pulling the dice rather than finishing the run it opened, and counting at the end
    would mean a draw that dealt a bonus game had a bonus run satisfying a main-game charm — the
    one thing the shelf's sandbox forbids. Only a dispatch that actually took is counted, so a
@@ -23775,15 +23923,12 @@ function goalLean() {
   return tokens.size ? { tokens, weight: RANDOM_GOAL_WEIGHT } : null;
 }
 
-// One roll at a time. A guest draw waits on its catalogue download while the start screen, dice
-// and all, stays live, and a second tap in that window used to run a second draw: it could start
-// a Classic run, and then the first download would finish and install the guest's catalogue
-// over it. So a roll holds the button until it has dealt or given up, and says so.
-// The throw comes before the draw, so a roll that deals instantly still reads as a roll: a hard
+// One roll at a time, and none while a dealt run is on its way: a guest's waits on its catalogue, and
+// a card dealt over that wait would be put away by the run landing on top of it.
+// The throw comes before the draw, so a roll still reads as a roll: a hard
 // shake in the hand (is-rolling), then the landing (is-landing), a hop, a bounce and a rock onto
 // the bottom edge (styles.css, THE THROW). The faces change while the dice tumble and stop on
-// the last one painted, so the pair on the button shows a new roll afterwards. If the deal is
-// still waiting on a download once they are down, the shake picks up again until it is done.
+// the last one painted, so the pair on the button shows a new roll afterwards.
 // With reduced motion there is no throw to wait for, so there is no pause either; the faces
 // still change, which costs no movement.
 let diceRolling = false;
@@ -23911,29 +24056,26 @@ function knockOnArrival(tries = 0) {
   if (!started && tries < 40 && screens.start.classList.contains("active")) setTimeout(() => knockOnArrival(tries + 1), 250);
 }
 
-async function rollRandom() {
-  if (diceRolling) return;
+async function rollRandom(btn = $("randomGear")) {
+  if (diceRolling || dealStarting) return;
   diceRolling = true;
-  const btn = $("randomGear");
+  // On the card's own page the old card is taken up as the dice are thrown, and the new one goes down as they land.
+  const old = screens.deal?.classList.contains("active") ? $("dealCard").firstElementChild : null;
   btn?.setAttribute("aria-busy", "true");
   const moving = !!btn && !motionReduced();
-  let tumble = null, reshake = null;
   // The throw takes half a second, and the rest of the front page stays live under it. A run
   // started (or a panel opened) while the dice are in the air is the player's answer: the dice
   // land and deal nothing, rather than dealing a second game over the one just begun.
   const ticket = startTicket();
   try {
+    if (moving) old?.classList.add("is-lifted");
     if (moving) await throwDice(btn);
     else if (btn) tumbleDice(btn);
     // A panel can be a dialog as well as a page (the keepsakes drawer, Settings, the Custom form).
     if (!startStillWanted(ticket) || document.body.classList.contains("modal-open")) return;
-    // Most deals leave the page at once. One that is still waiting on a download a beat after
-    // the landing shakes the dice again, so the tap visibly took.
-    if (moving) reshake = setTimeout(() => { tumble = shakeDice(btn); }, 150);
-    await dealRandom();
+    dealRandom();
   } finally {
-    clearTimeout(reshake);
-    clearInterval(tumble);
+    old?.classList.remove("is-lifted");   // still there if nothing was dealt
     diceRolling = false;
     btn?.classList.remove("is-rolling", "is-landing");
     btn?.removeAttribute("aria-busy");
@@ -23941,23 +24083,20 @@ async function rollRandom() {
   }
 }
 
-async function dealRandom() {
-  let pool = buildRandomPool();
-  const seen = loadRandomSeen();
-  const goal = goalLean();
-  // One retry, for a draw that could not start: a guest whose catalogue wouldn't download, or a
-  // zine whose data didn't. Two goes at most, so it can't loop.
-  for (let attempt = 0; attempt < 2; attempt++) {
-    const entry = drawRandom(pool, seen, Math.random, RANDOM_UNPLAYED_WEIGHT, goal);
-    if (!entry) break;
-    resolveRandomDifficulty(entry);
-    notifyDraw(entry);
-    const dealt = await dispatchRandom(entry);
-    if (dealt === "left") return;
-    if (dealt) { if (!devNoLog) foldDicePick(); return; }
-    pool = pool.filter((e) => e.cat !== "guest" && e !== entry);   // never redraw what just refused
-  }
-  notifyNote("the draw", "nothing to deal right now. try the shelves");
+// Draw one and lay it out. A roll from the card is a player saying "not this", so it is something else: nothing already turned
+// over this visit, and off a different shelf from the one just passed. Both give way before the dice come up empty.
+function dealRandom() {
+  const again = !!screens.deal?.classList.contains("active") && !!dealt;
+  if (!again) dealPassed.clear();
+  const pool = buildRandomPool(), seen = loadRandomSeen(), goal = goalLean();
+  const draw = (from) => drawRandom(from, seen, Math.random, RANDOM_UNPLAYED_WEIGHT, goal);
+  const fresh = pool.filter((e) => !dealPassed.has(e.token));
+  let entry = (again && draw(fresh.filter((e) => dealFamily(e.cat) !== dealFamily(dealt.cat)))) || draw(fresh);
+  if (!entry) { dealPassed.clear(); entry = draw(pool); }
+  if (!entry) { notifyNote("the draw", "nothing to deal right now. try the shelves"); return; }
+  resolveRandomDifficulty(entry);
+  dealPassed.add(entry.token);
+  openDeal(entry);
 }
 
 function startGame(opts) {
@@ -24444,6 +24583,7 @@ function darkSideUnlocked(id) {
   return hasDarkSide(id) && challengeRecord(id).defeated;
 }
 
+let challengeBriefed = false;   // the dice's card has already said the rules of this run
 function startChallenge(id, opts) {
   const base = CHALLENGE_BY_ID[id];
   if (!base || !challengeUnlocked(id)) return;
@@ -24465,6 +24605,7 @@ function startChallenge(id, opts) {
   if (c.hint != null) lever.hint = c.hint;
   if (Object.keys(lever).length) currentMode = { ...currentMode, ...lever };
   resetRunState();
+  challengeBriefed = !!(opts && opts.briefed);
   currentChallenge = c;                          // set AFTER resetRunState (which nulls it)
   challengeDark = dark;
   challengeCard = null;                          // last run's keepsake numbers, not this one's
@@ -28920,17 +29061,20 @@ function roundCurtainHTML() {
   // Round 1 of any challenge opens with an explanatory intro (button-gated — see
   // beginRoundClock). The per-round curtains below take over from round 2 onward.
   if (round === 1) {
-    const intro = challengeIntroHTML(c);
+    // Dealt by the dice, the same card has just been read and its stamp pressed, so it is not put down
+    // twice. Two still are, because they name something the deal could not: the song to smuggle in, the album.
+    const intro = challengeBriefed && !(c.rule === "newsong" && challengeTargetSong) && !(c.rule === "album5" && c.album)
+      ? null : challengeIntroHTML(c);
     // Switch-Up: follow the rules intro with the page-type card, so the very first page
     // also says whether it wants a title or a lyric (always a title here — round 1 is a
     // gentle open). A queue the curtain player shows in sequence.
-    if (c.rule === "switchup") return [intro, switchPageCardHTML()];
+    if (c.rule === "switchup") return [intro, switchPageCardHTML()].filter(Boolean);
     // Wildcard: follow the rules intro with the rule card, so the very first page names
     // the rule it's playing by instead of leaving it to the margin banner alone.
-    if (c.rule === "wildcard" && roundWildcard) return [intro, wildcardPageCardHTML()];
+    if (c.rule === "wildcard" && roundWildcard) return [intro, wildcardPageCardHTML()].filter(Boolean);
     // On Tour!: follow the rules intro with the first stop, or the opening page's album is
     // left to the margin banner while every later page gets a card.
-    if (c.rule === "setlist") return [intro, tourPageCardHTML()];
+    if (c.rule === "setlist") return [intro, tourPageCardHTML()].filter(Boolean);
     return intro;
   }
   if (c.rule === "wildcard" && roundWildcard) return wildcardPageCardHTML();
@@ -28950,7 +29094,7 @@ function roundCurtainHTML() {
 // side left alone prints in plain ink; one it changed prints in violet; and the two levers that
 // pair up unambiguously, the clock and the target, also show the base figure pencilled out
 // beside the new one. The rest are words rather than figures, so there is nothing to strike.
-const BRIEF_GOAL = /\d+/;   // the goal's first figure: "Clear 9 of 13 pages."
+const BRIEF_GOAL = /\d[\d:.]*\d|\d/;   // the goal's first figure: "Clear 9 of 13 pages.", or a time, "3:24.10"
 // Uneven pen strokes, rolled off the challenge id so a card draws the same marks every time.
 function briefUnderlineSVG(seed) {
   const r = mulberry32(seed), a = 6 + r() * 1.5, b = 5 + r() * 2, d = 7 + r() * 1.5;
@@ -29014,18 +29158,27 @@ function playedSideSeals(c, rec = challengeRecord(c.id)) {
     : c.dark ? CHALLENGE_SEALS_DARK
     : rec.defeated ? CHALLENGE_SEALS_AGED : CHALLENGE_SEALS;
 }
-// `body` and `win` are trusted HTML (callers escape their pieces); `chall-curtain-card` stays on
+// `body`, `win`, `kicker` and `terms` are trusted HTML (callers escape their pieces); `chall-curtain-card` stays on
 // the card because the curtain player keys its in/out animations and its reuse check off it.
-function briefCardHTML(c, o) {
-  const seed = fnv1a("brief:" + c.id);
-  return `<div class="chall-curtain-card brief-card${c.dark ? " is-dark" : ""}${o.album ? " has-album" : ""}"${curtainAlbumAttr(o.album)}>` +
-    `<span class="brief-seal" aria-hidden="true">${sealMarkup(playedSideSeals(c)[c.id])}</span>` +
-    `<div class="brief-kicker">${curtainKickerHTML(o.kicker, c.dark)}</div>` +
-    `<div class="brief-heading"><div class="brief-title">${escapeHtml(o.headline)}</div>${briefUnderlineSVG(seed)}</div>` +
-    (o.body ? `<p class="brief-body">${o.body}</p>` : "") +
-    briefTermsHTML(c, c.dark ? CHALLENGE_BY_ID[c.id] : null, seed) +
+// The sheet itself, shared with the card the dice deal (dealCardHTML), so the two can't drift apart.
+function briefSheetHTML(o) {
+  return `<div class="chall-curtain-card brief-card${o.cls || ""}"${o.attrs || ""}>${o.art}` +
+    `<div class="brief-kicker">${o.kicker}</div>` +
+    `<div class="brief-heading"><div class="brief-title">${escapeHtml(o.headline)}</div>${briefUnderlineSVG(o.seed)}</div>` +
+    (o.body ? `<p class="brief-body">${o.body}</p>` : "") + o.terms +
     `<div class="brief-foot">` + (o.win ? `<p class="brief-win">${o.win}</p>` : "") +
     briefStampHTML(o.button || "let's go") + `</div></div>`;
+}
+function briefCardHTML(c, o) {
+  const seed = fnv1a("brief:" + c.id);
+  return briefSheetHTML({ ...o, seed, cls: `${c.dark ? " is-dark" : ""}${o.album ? " has-album" : ""}`, attrs: curtainAlbumAttr(o.album),
+    art: `<span class="brief-seal" aria-hidden="true">${sealMarkup(playedSideSeals(c)[c.id])}</span>`,
+    kicker: curtainKickerHTML(o.kicker, c.dark), terms: briefTermsHTML(c, c.dark ? CHALLENGE_BY_ID[c.id] : null, seed) });
+}
+// The plain briefing: the name, the rule and the win condition, as the challenge's own card has them.
+function challengeBriefHTML(c) {
+  return briefCardHTML(c, { kicker: "challenge", headline: c.name, body: escapeHtml(c.desc),
+    win: briefWinHTML(c.win, c.dark ? CHALLENGE_BY_ID[c.id].win : null, fnv1a("brief:" + c.id)) });
 }
 
 // The round-1 intro curtain for a challenge: names it, restates the rule + win condition,
@@ -29075,10 +29228,7 @@ function challengeIntroHTML(c) {
       win: briefWinHTML(c.win, c.dark ? CHALLENGE_BY_ID[c.id].win : null, fnv1a("brief:" + c.id)),
       button: "make the deal" });
   }
-  // Every other challenge — name it, restate the rule and the win condition.
-  return briefCardHTML(c, { kicker: "challenge", headline: c.name, body: escapeHtml(c.desc),
-    win: briefWinHTML(c.win, c.dark ? CHALLENGE_BY_ID[c.id].win : null, fnv1a("brief:" + c.id)),
-    button: "let's go" });
+  return challengeBriefHTML(c);
 }
 
 // How long an auto-lifting curtain card holds, derived from how much there is to read on it.
@@ -38066,6 +38216,7 @@ function redrawUnderSettings(key) {
     if (screens.bonusplay.dataset.songEra) paintSongEra(screens.bonusplay.dataset.songEra);
     if (key === "colorBlindAlbums") retintBonusReveal();
   }
+  else if (up("deal") && dealt) renderDeal();
 }
 
 // The page being played, when Settings changes the album palette or the explicit-words switch over
@@ -44143,12 +44294,12 @@ function buildDevApi() {
         }
         return out.length === 1 ? out[0] : out;
       },
-      // The dice's note for one shelf, without dealing it. With no shelf named, each call shows the next.
-      note: (cat) => {
+      // The dice's card for one shelf, or for one entry of it by its token. With nothing named, each call shows the next shelf.
+      card: (what) => {
         const pool = buildRandomPool().filter((e) => e.cat !== "custom"), cats = [...new Set(pool.map((e) => e.cat))];
-        const want = cats.includes(cat) ? cat : cats[devNoteSeq++ % cats.length];
-        const e = randomDiff(pool.filter((x) => x.cat === want));
-        resolveRandomDifficulty(e); notifyDraw(e);
+        const want = cats.includes(what) ? what : cats[devDealSeq++ % cats.length];
+        const e = pool.find((x) => x.token === what) || randomDiff(pool.filter((x) => x.cat === want));
+        resolveRandomDifficulty(e); openDeal(e);
         return e.label;
       },
       // Draw n times and tally where they landed — the real check on the weighting. Compare the
@@ -46066,6 +46217,7 @@ async function init() {
   $("randomGear").addEventListener("click", () => { rollRandom(); });
   $("randomGear").addEventListener("animationiteration", varyDiceRattle);
   armDiceShake($("randomGear"));
+  wireDeal();
   $("keepsakesCloseBtn").addEventListener("click", closeKeepsakes);
   $("keepsakesModalScrim").addEventListener("click", closeKeepsakes);
   $("keepsakesModal").addEventListener("keydown", (e) => {

@@ -1533,7 +1533,7 @@ export function initDev(api) {
         btn("audit", () => { console.log("[dev] bonus audit", api.bonus.audit(bonusSel.value, 200)); toast("audit in console"); }),
         btn("covers", () => toast(api.bonus.covers()))),
     row(btn("random sample", () => { console.log("[dev] random", api.random.sample(1000)); toast("random sample in console"); }),
-        btn("dice note", () => api.random.note()),
+        btn("dice card", () => api.random.card()),
         btn("reset random", () => toast(api.random.reset()), "warn"),
         btn("goal sample", () => { console.log("[dev] goals", api.goal.sample(1000)); toast("goal sample in console"); }),
         // The goal plate takes its colour from the pinned charm's theme, so the only way to

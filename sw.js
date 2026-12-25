@@ -42,7 +42,7 @@
  * Paths are relative so the worker works at the site root (swiftassociation.com)
  * and under any project subpath, without hardcoding the origin.
  */
-const CACHE = "stta-v1057";
+const CACHE = "stta-v1058";
 const GUEST_CACHE = "stta-guests";
 // Filled by js/sound.js, and only for a player who turns the sound on. Named here so activate keeps it.
 const SOUND_CACHE = "stta-sounds";
@@ -137,6 +137,7 @@ const ASSETS = [
   // The Ruthless metronome and the pictures on the dice's note (pure; app.js imports both at load).
   "js/metronome.js",
   "js/drawnote.js",
+  "js/dealcard.js",
   "js/signs.js",
   // Track by Track's twelve album sleeves (pure; see js/sleeves.js). They are drawn with the
   // workshop exported from js/zine.js, so the two are one deploy: a stale copy of either is a

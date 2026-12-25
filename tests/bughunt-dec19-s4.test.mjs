@@ -97,29 +97,30 @@ test('a guest the dice drew that fails to download after the player moved on dea
     activeScreenName: () => env.screen,
     loadGuest: () => new Promise((_, reject) => { drop = () => reject(new Error('offline')); }),
     notifyNote: (head, line) => told.push(line),
-    guestEntry: { cat: 'guest', guest: GUESTS[0].id, diff: 'medium' },
-    buildRandomPool: () => [env.guestEntry, { cat: 'difficulty', mode: 'medium' }],
-    loadRandomSeen: () => ({}), goalLean: () => null, resolveRandomDifficulty() {}, notifyDraw: () => told.push('drawn'),
-    drawRandom: (pool) => pool[0],
-    startGame: () => started.push('second run'),
+    dealt: { cat: 'guest', guest: GUESTS[0].id, diff: 'medium' }, dealStarting: false, diceRolling: false, dealPassed: new Set(),
+    randomToken: (cat, key) => `${cat}:${key}`, $: () => ({ querySelector: () => null }),
     startTicket: () => ({ run: env.runProgressId, screen: env.screen }),
     startStillWanted: (t) => t.run === env.runProgressId && t.screen === env.screen,
+    foldDicePick: () => started.push('pick'),
   };
-  lift(APP, ['startGuestRun', 'dispatchRandom', 'dealRandom'], env);
-  const roll = env.dealRandom();
+  env.screen = 'deal'; env.devNoLog = false;
+  lift(APP, ['startGuestRun', 'dispatchRandom', 'startDealt'], env);
+  const start = env.startDealt();
   // Tired of waiting, the player starts a Classic run of their own, and then the fetch gives up.
   env.runProgressId = 'mine'; env.screen = 'game';
   drop();
-  await roll;
-  assert.deepEqual(started, []);
-  assert.deepEqual(told, ['drawn'], 'and no shelf error lands on the run either');
-  // Still waiting at the desk, the failed guest is said and something else is dealt, as before.
-  env.runProgressId = 'desk'; env.screen = 'start';
-  const again = env.dealRandom();
+  await start;
+  assert.deepEqual(told, [], 'no shelf error lands on the run');
+  assert.equal(env.dealPassed.size, 0);
+  // Still at the card, the failed guest is said, nothing is counted, and the next roll offers no guest.
+  env.runProgressId = 'desk'; env.screen = 'deal';
+  const again = env.startDealt();
   drop();
   await again;
-  assert.deepEqual(started, ['second run']);
+  assert.deepEqual(started, []);
   assert.ok(told.some((line) => /couldn't fetch that catalogue/.test(line)));
+  assert.equal(env.dealPassed.size, GUESTS.length);
+  assert.equal(env.dealStarting, false);
 });
 
 test('picking a front page tab keeps the keyboard on that tab', () => {

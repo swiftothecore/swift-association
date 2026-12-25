@@ -1,7 +1,7 @@
-/* The dice's note: what they dealt, clipped to the edge of the slip that names it.
+/* The dice's card: a picture of what they dealt, tucked under the corner of the card that explains it.
 
    Most deals already own a picture (a challenge's wax seal, a zine's cover, an album's print, the Ruthless stamp) and wear
-   that one, handed in by app.js. These are the three that had none, plus the two that need cutting down to a note's size.
+   that one, handed in by app.js. These are the three that had none, plus the two that need cutting down to a card's corner.
    Pure strings, no state. They are objects with fixed colours, so a page of them stays paper at night. */
 const INK = "#2b2722", PEN = `stroke="${INK}" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"`;
 const svg = (body, box = "0 0 88 88") => `<svg viewBox="${box}" aria-hidden="true" focusable="false">${body}</svg>`;

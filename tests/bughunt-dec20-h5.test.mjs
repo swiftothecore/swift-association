@@ -190,7 +190,7 @@ function wireTickets(env) {
 function diceDesk() {
   const body = classes(), dealt = [];
   const env = {
-    runProgressId: 'desk', screen: 'start', settingsPauseActive: false, diceRolling: false,
+    runProgressId: 'desk', screen: 'start', settingsPauseActive: false, diceRolling: false, dealStarting: false, screens: {},
     activeScreenName: () => env.screen, document: { body: { classList: body } }, $: () => null,
     motionReduced: () => true, dealRandom: async () => dealt.push('run'), setTimeout, clearTimeout, clearInterval,
   };
@@ -220,30 +220,28 @@ test('a start that waited on a download does not open under the keepsakes drawer
   assert.equal(env.startStillWanted(ticket), true);
 });
 
-test('a drawn zine with nothing to deal is not a pick, and the dice draw again', async () => {
-  const picks = [], started = [];
+test('a dealt zine with nothing to deal is not a pick, and says so', async () => {
+  const picks = [], started = [], notes = [];
   const env = {
-    runProgressId: 'desk', screen: 'start', settingsPauseActive: false, bonusGame: null, devNoLog: false,
-    activeScreenName: () => env.screen, document: { body: { classList: classes() } },
+    runProgressId: 'desk', screen: 'deal', settingsPauseActive: false, bonusGame: null, devNoLog: false, diceRolling: false, dealStarting: false,
+    activeScreenName: () => env.screen, document: { body: { classList: classes() } }, $: () => ({ querySelector: () => null }),
     BONUS_GAMES: [{ id: 'so-many-signs' }, { id: 'aaron-or-jack' }],
-    signsLoaded: () => false, loadSigns: async () => false, MODES: { easy: { id: 'easy' } },
+    signsLoaded: () => false, loadSigns: async () => false,
     startBonusGame: (g) => { started.push(g.id); },     // hands itself back: bonusGame stays null
-    startGame: () => started.push('classic'),
-    loadRandomSeen: () => ({}), goalLean: () => null, resolveRandomDifficulty() {}, notifyDraw() {},
-    notifyNote() {}, drawRandom: (pool) => pool[0], foldDicePick: () => picks.push(started.at(-1)),
+    notifyNote: (head, line) => notes.push(line), foldDicePick: () => picks.push(started.at(-1)),
   };
   wireTickets(env);
-  lift(APP, ['dispatchRandom', 'dealRandom'], env);
-  const classic = { cat: 'difficulty', mode: 'easy' };
-  env.buildRandomPool = () => [{ cat: 'bonus', bonus: 'so-many-signs' }, classic];
-  await env.dealRandom();
-  env.buildRandomPool = () => [{ cat: 'bonus', bonus: 'aaron-or-jack' }, classic];
-  await env.dealRandom();
-  assert.deepEqual(picks, ['classic', 'classic'], 'a game that never opened was counted as a pick of the dice');
+  lift(APP, ['dispatchRandom', 'startDealt'], env);
+  env.dealt = { cat: 'bonus', bonus: 'so-many-signs' };
+  await env.startDealt();
+  env.dealt = { cat: 'bonus', bonus: 'aaron-or-jack' };
+  await env.startDealt();
+  assert.deepEqual(picks, [], 'a game that never opened was counted as a pick of the dice');
+  assert.equal(notes.length, 2);
   // One that opens counts.
   env.startBonusGame = (g) => { env.bonusGame = g; started.push(g.id); };
-  await env.dealRandom();
-  assert.equal(picks.at(-1), 'aaron-or-jack');
+  await env.startDealt();
+  assert.deepEqual(picks, ['aaron-or-jack']);
 });
 
 test('So Many Signs taken down with no connection says why nothing opened', async () => {
