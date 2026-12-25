@@ -37,21 +37,74 @@ test("the name line does not take a phone's focus off the result", () => {
   assert.match(fn("promptSignOnce"), /if \(!touchFirst\(\)\) setTimeout\(\(\) => \$\("nameInput"\)\.focus\(\)/);
 });
 
-test("the page is drawn up for the suggestions only when the keyboard leaves them no room", () => {
-  let drawn = 0;
-  const at = { word: 242, line: 380 };
-  const wrap = { getClientRects: () => [1], getBoundingClientRect: () => ({ top: at.word }), scrollIntoView: () => { drawn++; } };
-  const context = vm.createContext({ window: { visualViewport: { offsetTop: 0, height: 360 }, innerHeight: 667 }, touchFirst: () => context.touch,
-    touch: true, $: () => ({ parentElement: wrap }), input: { parentElement: { getBoundingClientRect: () => ({ bottom: at.line }) } } });
-  vm.runInContext(fn("makeRoomForDropdown"), context);
-  const go = () => { drawn = 0; vm.runInContext("makeRoomForDropdown(input)", context); return drawn; };
-  assert.equal(go(), 1);
-  context.window.visualViewport.height = 667;
-  assert.equal(go(), 0, "room enough");
-  context.window.visualViewport.height = 360; at.word = -40;
-  assert.equal(go(), 0, "never back down under the keyboard");
-  at.word = 242; context.touch = false;
-  assert.equal(go(), 0, "not with a mouse");
+// A page in play 844 tall, scrolled to `y`, with `seen` of the screen left above the keyboard.
+function pageWith(over = {}) {
+  const at = { rule: 187, count: 215, label: 260, word: 280, line: 446, ...over.at };
+  const shown = (y) => ({ getClientRects: () => (y == null ? [] : [1]), getBoundingClientRect: () => ({ top: y - page.y, bottom: y - page.y }) });
+  const input = { disabled: false, parentElement: shown(at.line) };
+  const els = { songInput: input, challBanner: shown(at.rule), challMargin: shown(at.count), wordDisplay: shown(at.word), feedback: { querySelector: () => null } };
+  const page = { y: 0, seen: 411, scale: 1, touch: true, desk: "", ...over };
+  const context = vm.createContext({ Math, isTrackRun: () => false, commonRuleActive: () => false, motionReduced: () => true, activePageTurn: null,
+    screens: { bonusplay: { classList: { contains: () => false } }, game: { classList: { contains: () => true }, style: { set marginBottom(v) { page.desk = v; } } } },
+    $: (id) => els[id], touchFirst: () => page.touch, setTimeout: (f) => f(),
+    document: { get activeElement() { return page.blurred ? null : input; }, querySelector: () => shown(at.label), documentElement: { clientHeight: 844 } },
+    window: { get visualViewport() { return { offsetTop: 0, height: page.seen, scale: page.scale }; }, get scrollY() { return page.y; }, innerHeight: 844,
+      scrollBy: ({ top }) => { page.y += top; }, scrollTo: ({ top }) => { page.y = top; } } });
+  vm.runInContext(`const CARD_ROOM = 144; let pageUp = null, pageHome = 0, pageMoved = false;
+    ${["bringPageUp", "letPageDown", "forgetPageUp", "seatBy"].map(fn).join("\n")}`, context);
+  page.bring = (opening = false) => { vm.runInContext(`bringPageUp(${opening})`, context); return page.y; };
+  page.run = (code) => vm.runInContext(code, context);
+  return page;
+}
+
+test("the page comes up with the keyboard as far as its rule, or as much of the way down to the word as the list needs", () => {
+  assert.equal(pageWith().bring(), 179, "the rule at the top, a hair under the edge");
+  assert.equal(pageWith({ seen: 390 }).bring(), 207, "no room for the rule, so the count");
+  assert.equal(pageWith({ seen: 330 }).bring(), 272, "nor for that, so the word");
+  assert.equal(pageWith({ at: { rule: null, count: null } }).bring(), 252, "an ordinary page has the line over the word");
+  assert.equal(pageWith({ seen: 844 }).bring(), 0, "no keyboard, no move");
+  assert.equal(pageWith({ touch: false }).bring(), 0, "not with a mouse");
+  assert.equal(pageWith({ scale: 1.6 }).bring(), 0, "a page pinched larger is not a page with a keyboard up");
+});
+
+test("the page goes back when the keyboard does, and takes the desk it borrowed with it", () => {
+  const page = pageWith();
+  page.bring();
+  assert.match(page.desk, /^\d+px$/);
+  page.blurred = true; page.seen = 844;
+  assert.equal(page.bring(), 0);
+  assert.equal(page.desk, "");
+  // An Android back button shuts the keyboard and leaves the line its focus.
+  const kept = pageWith();
+  kept.bring(); kept.seen = 844;
+  assert.equal(kept.bring(), 0);
+});
+
+test("a page moved by hand is left there until its list has no room, and never goes back down to a word off the top", () => {
+  const page = pageWith();
+  page.bring();
+  page.run("pageMoved = true"); page.y = 120;
+  assert.equal(page.bring(), 120, "a toolbar slid away under the finger");
+  assert.equal(page.bring(true), 179, "the list has no room, so it comes up");
+  page.y = 260;
+  assert.equal(page.bring(true), 260, "room enough");
+  // One stopped on its way up by a letter, and not by a hand, goes the rest of the way.
+  const stopped = pageWith();
+  stopped.bring(); stopped.y = 100; stopped.seen = 500;
+  assert.equal(stopped.bring(true), 179);
+  const short = pageWith({ seen: 200, y: 330 });
+  assert.equal(short.bring(), 330);
+  assert.equal(short.bring(true), 330);
+});
+
+test("the clock starting does not scroll a page that came up with the keyboard", () => {
+  const seat = fn("seatChallengePage");
+  assert.ok(seat.indexOf("if (!taps && pageUp) return;") > 0 && seat.indexOf("if (!taps && pageUp) return;") < seat.indexOf("seatOnPhone("));
+  assert.match(fn("nextRound"), /forgetPageUp\(\);[^]*?if \(touchFirst\(\)\) window\.scrollTo\(\{ top: 0[^]*?advanceRound\(\);/);
+  // The page is asked about as a card opens, never on a scroll.
+  assert.match(fn("renderDropdown"), /bringPageUp\(true\);\s*fitAnswerDropdown\(dd, input\);/);
+  assert.match(fn("renderBonusDropdown"), /bringPageUp\(true\);\s*fitAnswerDropdown\(dd, input\);/);
+  assert.doesNotMatch(app.match(/window\.addEventListener\("scroll", \(\) => \{\s*refitCoachmark[\s\S]*?\}, /)[0], /bringPageUp/);
 });
 
 test("an open list is fitted again as the page scrolls, and stays where the finger left it", () => {

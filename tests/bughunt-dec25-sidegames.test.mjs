@@ -14,7 +14,7 @@ function seat({ from, to, touch = true }) {
   let by = 0;
   const context = vm.createContext({ Math, from, to, touchFirst: () => touch,
     window: { innerHeight: 553, scrollBy: (o) => { by = o.top; } } });
-  vm.runInContext(`${fn("seatOnPhone")}\nseatOnPhone(from, to);`, context);
+  vm.runInContext(`${fn("seatBy")}\n${fn("seatOnPhone")}\nseatOnPhone(from, to);`, context);
   return by;
 }
 

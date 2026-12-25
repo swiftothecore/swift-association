@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { sungTitle } from "../js/bonus.js";
+import { STUDIO_ALBUMS, NON_ALBUM_TRACKS } from "../js/config.js";
 
 const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
 // A top-level function lifted out of the source by name. `optional` lifts nothing when the
@@ -28,9 +29,9 @@ test("Odd One Out never spends two tiles on two pressings of one song", () => {
   const ctx = vm.createContext({
     currentSongs: [karma, remix, a, b, c], currentWord: "love", shuffle: identity,
     oddTilesNow: () => 4, effectiveStrict: () => false, wordRegex: () => /love/i,
-    releasedSongs: () => [karma, remix, a, odd],
+    releasedSongs: () => [karma, remix, a, odd], STUDIO_ALBUMS, NON_ALBUM_TRACKS, clearOfWord: (pool, need) => pool.slice(0, need),
   });
-  vm.runInContext(`let tapTiles = [];\n${source("oneVersionEach")}\n${source("buildOddGrid")}\n` +
+  vm.runInContext(`let tapTiles = [];\n${["isAlbumAnswer", "albumsFirst", "leanSingers"].map((n) => source(n)).join("\n")}\n${source("oneVersionEach")}\n${source("buildOddGrid")}\n` +
     `buildOddGrid(); globalThis.tiles = tapTiles;`, ctx);
   const families = ctx.tiles.map((t) => t.song._family || t.song);
   assert.equal(ctx.tiles.length, 4);

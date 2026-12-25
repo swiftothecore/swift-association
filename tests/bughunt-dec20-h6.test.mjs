@@ -166,23 +166,23 @@ test("Crowd Pleaser says what it deals: common words, not popular songs", () => 
 
 test("the slips line stops counting pages once the last one is judged", () => {
   const said = (over, won, left) => {
-    const wrap = { dataset: {}, innerHTML: "" };
-    lift(APP, "renderChallengeMargin", {
-      $: () => null, challengeSlips: () => ({ left, of: 4, note: "pages you can still afford to miss" }), ensureChallMargin: () => wrap,
+    const wrap = { dataset: {}, innerHTML: "", classList: { toggle() {} } };
+    lift(APP, ["targetMetStamp", "renderChallengeMargin"], {
+      $: () => null, challengeSlips: () => ({ left, of: 4, note: "a song from another album uses one" }), ensureChallMargin: () => wrap,
       runOver: () => over, challengeWinCheck: () => won, currentChallenge: { rule: "x" }, tallyMarks: () => "",
       MARGIN_ECHO: new Set(), challengeTally: () => ({ got: 9, need: 9, unit: "pages cleared" }), escapeHtml: String,
-      deadRunReason: () => "Play it out. Quitting banks nothing.",
+      deadRunReason: () => "Play it out. Quitting banks nothing.", comboRuleActive: () => false,
     }).renderChallengeMargin();
     return wrap.innerHTML;
   };
   // Won with nothing to spare on page thirteen: it warned that one more miss would lose it.
-  assert.doesNotMatch(said(true, true, 0), /one more|slips left/);
-  assert.doesNotMatch(said(true, true, 2), /still afford/);
+  assert.doesNotMatch(said(true, true, 0), /lose one|to spare/);
+  assert.doesNotMatch(said(true, true, 2), /uses one/);
   // Lost there: there is nothing to play out, and quitting on it files the run.
   assert.match(said(true, false, -1), /out of reach now/);
   assert.doesNotMatch(said(true, false, -1), /Play it out|Quitting/);
   // Mid-run it reads as before.
   assert.match(said(false, false, -1), /Play it out/);
-  assert.match(said(false, false, 0), /one more and the target is out of reach/);
-  assert.match(said(false, false, 2), /2 slips left/);
+  assert.match(said(false, false, 0), /no pages to spare.*lose one and the target is out of reach/);
+  assert.match(said(false, false, 2), /2 pages to spare.*a song from another album uses one/);
 });

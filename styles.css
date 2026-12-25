@@ -1268,6 +1268,15 @@
   /* a block of its own rather than nowrap, so a challenge's own tagline segment longer than a
      phone is wide can still wrap inside itself instead of running off the desk */
   .tag-seg { display: inline-block; max-width: 100%; }
+  /* A line on two rows (breakTagline in js/app.js). One that leads with a name has the name between the
+     hearts, and what the run asks for underneath. */
+  .tag-seg:has(+ br) .tag-dot, .is-two > #tagline > .tag-seg .tag-dot { display: none; }
+  .tagline-row.is-two { display: grid; grid-template-columns: 1fr auto 1fr; row-gap: 2px; align-items: center; }
+  .is-two > #tagline { display: contents; }
+  .is-two > #tagline > .tag-seg { grid-area: 1 / 2; }
+  .is-two .tag-terms { grid-area: 2 / 1 / auto / -1; }
+  .is-two > .tag-heart { grid-area: 1 / 1; justify-self: end; }
+  .is-two > .tag-heart:last-child { grid-column: 3; justify-self: start; }
   /* small inked hearts holding the tagline */
   .tagline-row .tag-heart {
     width: 13px; height: 12px; overflow: visible;   /* a whole height, for the same reason as the h1's line */
@@ -10332,7 +10341,7 @@
      starts printing one gets the treatment without a second edit somewhere else. Keep this at
      :has() rather than :not(:has()) — the negated form outranks `.chall-banner.is-chain` on
      specificity and silently flattened the chain row. */
-  .chall-banner:has(.chall-prog-count), .chall-banner:has(.chall-prog-slots) {
+  .chall-banner:has(.chall-prog-count) {
     display: flex; align-items: baseline; justify-content: center; column-gap: 22px; row-gap: 4px; flex-wrap: wrap;
     margin: 4px auto 9px; padding: 4px 16px 5px; max-width: 420px;
     /* Mixed from the ink rather than written as the day ink at 14%, so the rules are still
@@ -10439,12 +10448,13 @@
   }
   /* One Devil's Path curse: a long list wraps between curses, never through the middle of one. */
   .chall-curse { white-space: nowrap; }
-  /* Double Trouble / Name Three: one ruled blank per song the page wants, on its own row under
-     the rule. Each fills in with a title as it is named, handwritten because it is the player's
-     answer, and its rule turns the record's colour, the colour the page's bead will be strung in.
-     The empty blanks are the count, so this banner has no figure in it (see multiSlots). */
+  /* Double Trouble / Name Three: one ruled blank per song the page wants. Each fills in with a title
+     as it is named, handwritten because it is the player's answer, and its rule turns the record's
+     colour, the colour the page's bead will be strung in. The empty blanks are the count, and they
+     are ruled lines themselves, so nothing is ruled off around them (see multiSlots). */
+  .chall-banner:has(> .chall-prog-slots) { margin: 4px auto 9px; padding: 0 16px 3px; max-width: 420px; }
   .chall-prog-slots {
-    flex-basis: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px;
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px;
     font-family: var(--hand); font-size: calc(17px + var(--text-size-adjust)); line-height: 1.3;
     color: var(--ink);
   }
@@ -10455,31 +10465,29 @@
   .multi-slot.is-named { border-bottom: 2px solid var(--album-color); }
   /* ---- the margin line: where the run stands, and how much room it has left ---------------
      Under the rule banner, above the word, in two lines with a deliberate gap between them in
-     weight. The score leads at reading size; the slips line sits beneath it a good 3px smaller
-     and dimmed, carrying the gate marks at a height matched to its own text rather than the
-     line above it. That hierarchy is the whole design: the top line is worth a glance every
-     page, the bottom one only becomes interesting at the end of its own countdown, and sizing
-     them the same made a countdown of failures the loudest thing on a healthy page.
+     weight. The score leads at reading size; the slips line sits beneath it smaller and dimmed,
+     carrying the gate marks at a height matched to its own text rather than the line above it.
+     That hierarchy is the whole design: the top line is worth a glance every page, the bottom one
+     only becomes interesting at the end of its own countdown, and sizing them the same made a
+     countdown of failures the loudest thing on a healthy page. It is one row, on every phone.
 
-     Three states, and only the last one is allowed to raise its voice. `spent` means no misses
-     left but the run is still alive, so the second line firms up rather than turning red.
-     `lost` is the one the whole thing exists for: the target cannot be reached any more, said
-     in the editor's red with the reason to play the pages out anyway beside it. The score line
-     goes on reporting the score through all three — it is still what the run is. */
+     Four states. `spent` means no misses left but the run is still alive, so the second line firms
+     up rather than turning red. `met` has beaten the card, and the slips give way to the stamp the
+     results press for it. `lost` is the one the whole thing exists for, and the only one allowed to
+     raise its voice: the target cannot be reached any more, said in the editor's red with the reason
+     to play the pages out anyway beside it. The score line goes on reporting the score through all
+     four, because it is still what the run is. */
   .chall-margin {
     display: flex; flex-direction: column; align-items: center; gap: 2px;
-    margin: -3px auto 4px; max-width: 430px; padding: 0 12px;
+    margin: -3px auto 14px; max-width: 520px; padding: 0 12px;
     font-family: var(--type); color: var(--ink-soft); text-align: center;
   }
   .chall-margin[hidden] { display: none; }
-  /* The margin line and the word it stands over belong to the same breath, so the air
-     between them is closed up to a hair. `.word-label` is a <p> and carries the browser's
-     own 1em top margin, which collapses against the block above and opens a gap wide
-     enough to read as a section break on a page that has only one section. Both sides are
-     named here because collapsing takes the larger of the two: trimming one alone changes
-     nothing. Challenge pages only — every other mode has the bracelet, not a count, above
-     the label, and that spacing is right as it is. */
-  .chall-margin + .word-label { margin-top: 4px; }
+  /* The line stands clear of whatever comes next, which is the lead-in over the word, or the clock on
+     a card with no word. `.word-label` is a <p> and its margin collapses into this one, the larger of
+     the two winning, so both sides are named. Challenge pages only: every other mode has the bracelet,
+     not a count, above the label, and that spacing is right as it is. */
+  .chall-margin + .word-label { margin-top: 14px; }
   .chall-margin-prog {
     font-size: calc(12.5px + var(--text-size-adjust)); letter-spacing: 0.3px;
     font-weight: 700; color: var(--ink); line-height: 1.3;
@@ -10488,7 +10496,7 @@
     /* Never wraps between the marks and the words: the tally belongs BESIDE its sentence, and
        letting it break onto a line of its own leaves four strokes stranded under the score. On
        a narrow page the sentence wraps within itself instead, which is what it is for. */
-    display: flex; align-items: center; justify-content: center; gap: 7px; flex-wrap: nowrap;
+    display: flex; align-items: center; justify-content: center; gap: 3px; flex-wrap: nowrap;
     font-size: calc(9.5px + var(--text-size-adjust)); letter-spacing: 0.3px; line-height: 1.4;
     opacity: 0.9; text-align: left;
   }
@@ -10504,10 +10512,34 @@
   .chall-margin .chall-prog-marks .is-cut { stroke-width: 3.4; }
   .chall-margin .chall-prog-marks .is-todo { stroke-width: 3; opacity: 0.32; }
   .chall-margin[data-state="spent"] .chall-margin-said { color: var(--ink); opacity: 0.9; }
+  /* A phone has one row for the line: what it says, a touch larger, without the clause that explains it. */
+  @media (max-width: 620px) {
+    .chall-margin-more { display: none; }
+    .chall-margin:not([data-state="lost"]) .chall-margin-said { font-size: calc(10.5px + var(--text-size-adjust)); }
+  }
+  /* The target, met: the results screen's stamp at a small size, beside the count (under it on a phone).
+     It stands taller than the line it takes over from, and the difference comes out of the air round
+     it, so the word does not move when it lands. A card whose banner does the counting (MARGIN_ECHO)
+     has no count here and the stamp has the place to itself. */
+  .chall-margin .chall-verdict-stamp {
+    flex: none; font-size: calc(11px + var(--text-size-adjust)); letter-spacing: 1.8px; gap: 6px; padding: 3px 9px 2px 8px;
+  }
+  .chall-margin .chall-verdict-stamp .chall-star-svg { width: 13px; height: 13px; }
+  .chall-margin .chall-verdict-stamp.is-pressing { animation: verdict-press 0.5s cubic-bezier(.2,1.3,.4,1) both; }
+  @media (min-width: 621px) {
+    .chall-margin[data-state="met"] { flex-direction: row; justify-content: center; gap: 14px; min-height: 33px; }
+    .chall-margin[data-state="met"]:not(:has(.chall-margin-prog)) { margin: -7px auto -5px; min-height: 0; }
+  }
+  @media (max-width: 620px) {
+    .chall-margin[data-state="met"] { margin-bottom: 5px; }
+    .chall-margin[data-state="met"]:not(:has(.chall-margin-prog)) { margin-bottom: 0; }
+    .chall-margin[data-state="met"].is-wordless { margin-bottom: 10px; }   /* the clock comes next, and its bar */
+    .chall-margin[data-state="met"] + .word-label { margin-top: 5px; }
+  }
   /* The dead run. Ruled off top and bottom like the banner above it, so it reads as a note
      entered on the page rather than an alert thrown over it. */
   .chall-margin[data-state="lost"] {
-    color: #b23a3a; padding: 5px 14px 6px; margin: 0 auto 9px;
+    color: #b23a3a; padding: 5px 14px 6px; margin: 0 auto 9px; max-width: 430px;
     border-top: 1.5px solid rgba(178, 58, 58, 0.28);
     border-bottom: 1.5px solid rgba(178, 58, 58, 0.28);
   }
@@ -10515,7 +10547,7 @@
   .chall-margin[data-state="lost"] .chall-margin-said {
     /* The reason runs to two or three lines, so the marks sit against the top of it rather than
        floating in the middle of a paragraph. */
-    align-items: flex-start; opacity: 0.86;
+    align-items: flex-start; gap: 7px; opacity: 0.86;
   }
   :root[data-theme="dark"] .chall-margin[data-state="lost"],
   :root[data-theme="dark"] .chall-margin[data-state="lost"] .chall-margin-prog { color: var(--red-pen); }
@@ -11408,7 +11440,7 @@
   .bracelet-meta-right { display: flex; align-items: center; gap: 11px; margin-right: -12px; min-width: 0; }
   #pageTotalWrap { white-space: nowrap; }
   .bracelet-meta-right .rule-terms { flex: none; }
-  @media (max-width: 389px) {   /* room for a name as long as Press Your Luck */
+  @media (max-width: 389px) {   /* room for the longest mode name beside a full row of marks */
     .bracelet-meta { gap: 5px; }
     .bracelet-meta-right { gap: 7px; }
     .bracelet-meta-right .rule-terms { gap: 6px; }
@@ -11479,9 +11511,9 @@
      count, this is the line that did it. */
   .rule-terms { display: inline-flex; align-items: center; gap: 7px; }
   /* The mode's name, in the close button's own type, heading the marks it sits before. The
-     hairline keeps it from reading as a sixth mark. Ellipsised rather than wrapped: a long
-     challenge name on a phone must never push the marks onto a second line. Only a phone caps
-     it (the narrow block): everywhere else the row has room for the longest dark run's name. */
+     hairline keeps it from reading as a sixth mark. Ellipsised rather than wrapped, so a long
+     challenge name in a narrow window never pushes the marks onto a second line. Only the narrow
+     block caps it: everywhere else the row has room for the longest dark run's name. */
   .mode-label {
     font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 0.6px; text-transform: uppercase;
     line-height: 14px; padding-right: 11px;
@@ -11489,6 +11521,9 @@
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
   .mode-label[hidden] { display: none; }
+  /* A challenge's name is already whole on the line under the masthead and sealed on its ribbon. A
+     phone's row cut the end off it, or the word "dark". */
+  @media (max-width: 560px) { .mode-label.is-named-above { display: none; } }
   /* Every mark gets the same box, so the spacing between them is even whatever they are drawn
      from — the marks differ in ink width and a slot is what keeps that from showing as ragged
      gaps. A term the page has no opinion about renders NO slot at all and the row closes up;
@@ -11551,6 +11586,12 @@
   .b-prefix {
     fill: var(--ink-soft); font-family: var(--type); font-size: 10px;
     font-weight: 700; letter-spacing: 0.04em;
+  }
+  /* The strand is drawn 508 wide and a phone prints it at about 310, so there the note is set to come
+     out at 11px, and only its first half fits. */
+  @media (max-width: 560px) {
+    .b-prefix { font-size: 18px; font-weight: 400; letter-spacing: 0; transform: translateY(1.5px); }
+    .b-prefix-more { display: none; }
   }
   .b-halo {
     fill: none; stroke: var(--bead);
@@ -12189,7 +12230,10 @@
     width: 15px; height: 15px; flex: none;
     fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round;
   }
+  .dropdown .dd-head span { white-space: nowrap; }
   .dropdown .dd-count { margin-left: auto; letter-spacing: 1px; }
+  /* A tie's "keep typing". The titles under it show there is more to type, and a phone hasn't the room to say so too. */
+  @media (max-width: 560px) { .dd-more { display: none; } }
   /* Enter's tie hold: the header asks which one. Ink rather than soft ink, and one small nod,
      because nothing went wrong but the next keystroke is theirs. */
   .dropdown .dd-head.dd-ask { color: var(--ink); animation: dd-ask-nod 0.45s ease; }
@@ -12259,11 +12303,12 @@
     fill: none; stroke: var(--red-pen); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
   }
   .rf-text {
-    margin-top: 9px; line-height: 1.1; text-align: left;
+    margin-top: 9px; line-height: 1.1; text-align: left; text-wrap: balance;
     font-family: var(--hand); font-size: calc(18px + var(--text-size-adjust)); color: #9b2226;
   }
   :root[data-theme="dark"] .rf-text { color: #e5837d; }
   .rf-text b { font-weight: 700; }
+  .rf-keep { display: inline-block; }   /* a half of the note that keeps to one line when it needs two */
   .reject-flash.show { animation: reject-pop 1.7s ease forwards; }
   @keyframes reject-pop {
     0%   { opacity: 0; transform: translateY(-5px); }
@@ -13277,7 +13322,7 @@
      the truth about which ink it wanted; it just was not reading the token. */
   .feedback .red-note {
     font-family: var(--hand); font-size: calc(17px + var(--text-size-adjust));
-    color: color-mix(in srgb, var(--red-pen) 68%, transparent);
+    color: color-mix(in srgb, var(--red-pen) 88%, transparent);
     transform: rotate(-0.6deg);
     display: block; margin: 0 0 14px;
   }
@@ -13344,11 +13389,24 @@
   .count-dots .cd-rest { fill: none; stroke-width: 0.6; stroke-opacity: 0.45; }
   /* a song the player named on this page (Name Three, Both Of Us) or the page showed (Common Thread) */
   .count-dots .cd-named { stroke: var(--ink); stroke-width: 1.1; }
+  /* On a phone a verdict often runs to a second line, and it went back under the mark, usually with
+     nothing on it but the page's word. It starts where the first one did, after the mark, and the
+     two break near the middle, with the title kept in one piece. */
   @media (max-width: 560px) {
     .vw-say { font-size: calc(23px + var(--text-size-adjust)); }
     .vw-say .vmark { width: 22px; margin-right: calc(4px + 0.3em); }
     .vw-say .vmark-good { width: 26px; }
-    .vw-proof, .vw-good .vw-proof { margin-left: 30px; }
+    .feedback .vw-say { --hang: calc(26px + 0.3em); padding-left: var(--hang); text-indent: calc(-1 * var(--hang)); text-wrap: balance; }
+    .feedback .vw-say.good { --hang: calc(30px + 0.3em); }
+    :is(.feedback, .bg-feedback) .banner:is(.good, .bad):has(> .vmark) { padding-left: 1.26em; text-indent: -1.26em; text-wrap: balance; }
+    .feedback .vw-say > *, :is(.feedback, .bg-feedback) .banner > * { text-indent: 0; }
+    .feedback .vw-title { display: inline-block; max-width: calc(100% - 1px); }
+    /* what hangs under the sentence starts there too */
+    .feedback .vw > :not(.vw-say, .banner) { margin-left: 33px; }
+    .feedback .vw-good > :not(.vw-say, .banner) { margin-left: 37px; }
+    .feedback .vw:has(> .banner) > :not(.vw-say, .banner) { margin-left: 40px; }
+    .feedback .hunt-missed { margin-left: 33px; }   /* One Of A Kind's note is under the verdict, not in it */
+    .feedback .hunt-missed.is-good { margin-left: 37px; }
   }
 
   /* A song, drawn (js/songwave.js): one pencil bar per lyric line, as long as the line is,
@@ -15766,8 +15824,10 @@
   .pen-label {
     position: absolute; left: 24px; bottom: -17px; z-index: 1;
     font-family: var(--hand); font-size: calc(12px + var(--text-size-adjust)); color: var(--ink-soft);
-    white-space: nowrap; pointer-events: none;
+    white-space: nowrap; pointer-events: none; transition: opacity 0.15s;
   }
+  /* The suggestions and the red-pen note both land where the name is written, so it steps aside. */
+  :is(#dropdown.show[data-side="below"], .reject-flash.show) ~ .pen-label { opacity: 0; }
   .cc-box[data-pen="glitter"] .cc-ring { stroke: var(--bead); }
 
   /* "blue" wash */
@@ -21739,7 +21799,7 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   .screen.card, [data-flip-id].card { --rule-x: 17px; }
   .screen.card:not(.is-booting), [data-flip-id].card:not(.is-booting) { padding: 20px 14px 26px 30px; }
   .bracelet-meta-right { margin-right: 4px; }
-  .mode-label { max-width: 21ch; }   /* the row shrinks it when it must; 16 cut "Press Your Luck" with room to spare */
+  .mode-label { max-width: 21ch; }   /* the row shrinks it when it must */
   /* The charm plate's bleed is tied to the card's padding (see .ach-plate), so it follows the
      phone padding: -13px still lands its left edge on the moved rule, -14px runs it off the
      paper's right edge instead of 16px past the screen's. */
@@ -22380,126 +22440,18 @@ body[data-contrast="high"] .run-pause-sheet::before { outline: 2px solid var(--i
 /* fence shared 4 */
 /* fence shared 5 */
 /* fence shared 6 */
-/* proposal: list-covers */
-
-/* A rare pen's name is written where the card's top edge lands, so it steps aside while the card is open. */
-.pen-label { transition: opacity 0.15s; }
-#playArea:has(#dropdown.show[data-side="below"]) .pen-label { opacity: 0; }
-
-/* proposal: phone-name-row */
-
-@media (max-width: 560px) { .mode-label.is-named-above { display: none; } }
-
-/* proposal: strand-label */
-
-/* The strand is drawn 508 wide and a phone prints it at about 310, so the note is set to come out at 11px there. */
-@media (max-width: 560px) { .b-prefix { font-size: 18px; font-weight: 400; letter-spacing: 0; transform: translateY(1.5px); } .b-prefix-more { display: none; } }
-
-/* proposal: tie-heading */
-
-.dropdown .dd-head span { white-space: nowrap; }
-/* The titles under it show there is more to type, and a phone has no room to say so as well. */
-@media (max-width: 560px) { .dd-more { display: none; } }
-
-/* proposal: score-twice */
-
-/* With no word on the page the clock comes straight after the margin line, and sat hard up against it. */
-#screen-game:has(#whoseLine:not([hidden]), #commonLines:not([hidden])) .chall-margin { margin-bottom: 14px; }
-/* The blanks are ruled lines themselves, and the box's two rules lay hard against them. */
-.chall-banner:has(> .chall-prog-slots:only-child) { border: 0; padding-top: 0; padding-bottom: 3px; }
-
-/* proposal: refusal-title */
-
-/* A note that runs to two lines breaks in the middle, not with one word left over. */
-.rf-text { text-wrap: balance; }
-/* The name of a rare pen sits where the note lands, and steps aside for it as the hints do. */
-#playArea:has(.reject-flash.show) .pen-label { opacity: 0; transition: opacity 0.15s; }
-
-/* proposal: target-met */
-
-/* The target, met: the results screen's stamp at a small size, beside the count (under it on a phone),
-   in the room the slips line had, so the word does not move when it lands. */
-.chall-margin .chall-verdict-stamp {
-  flex: none; font-size: calc(11px + var(--text-size-adjust)); letter-spacing: 1.8px; gap: 6px; padding: 3px 9px 2px 8px;
-}
-.chall-margin .chall-verdict-stamp .chall-star-svg { width: 13px; height: 13px; }
-.chall-margin .chall-verdict-stamp.is-pressing { animation: verdict-press 0.5s cubic-bezier(.2,1.3,.4,1) both; }
-.chall-margin[data-state="met"]:not(:has(.chall-margin-prog)) { margin-bottom: 0; }
-@media (max-width: 620px) { .chall-margin .chall-verdict-stamp { margin-bottom: 2px; } }
-@media (min-width: 621px) { .chall-margin[data-state="met"] { flex-direction: row; justify-content: center; gap: 14px; }
-  .chall-margin[data-state="met"]:has(.chall-margin-prog) { min-height: 33px; }
-  .chall-margin[data-state="met"]:not(:has(.chall-margin-prog)) { margin: -7px auto -5px; } }
-
-/* proposal: debut-name */
-
-.rf-text { text-wrap: balance; }
-/* Each half keeps to a line of its own when the note needs two. */
-.rf-keep { display: inline-block; }
-
-/* proposal: verdict-indent */
-
-/* A verdict that needs a second line on a phone starts it where the first one started, after the mark,
-   and breaks near the middle. It used to go back under the tick, often with only the page's word on it. */
-@media (max-width: 560px) {
-  .feedback .vw-say { --hang: calc(26px + 0.3em); padding-left: var(--hang); text-indent: calc(-1 * var(--hang)); text-wrap: balance; }
-  .feedback .vw-say.good { --hang: calc(30px + 0.3em); }
-  :is(.feedback, .bg-feedback) .banner:is(.good, .bad):has(> .vmark) { padding-left: 1.26em; text-indent: -1.26em; text-wrap: balance; }
-  .feedback .vw-say > *, :is(.feedback, .bg-feedback) .banner > * { text-indent: 0; }
-  /* the title stays in one piece, so the break falls after it and not inside it */
-  .feedback .vw-title { display: inline-block; max-width: calc(100% - 1px); }
-  /* what hangs under the sentence starts there too */
-  .feedback .vw > :not(.vw-say, .banner) { margin-left: 33px; }
-  .feedback .vw-good > :not(.vw-say, .banner) { margin-left: 37px; }
-  .feedback .vw:has(> .banner) > :not(.vw-say, .banner) { margin-left: 40px; }
-  /* One Of A Kind's note, which sits under the verdict and not in it */
-  .feedback .hunt-missed { margin-left: 33px; }
-  .feedback .hunt-missed.is-good { margin-left: 37px; }
-}
-
-/* proposal: tagline-break */
-
-/* A challenge's line on two rows: its name between the hearts, and what it asks for underneath. */
-.tagline-row i { font-style: normal; }
-.tagline-row.is-two { display: grid; grid-template-columns: 1fr auto 1fr; row-gap: 2px; align-items: center; }
-.is-two > #tagline { display: contents; }
-.is-two > #tagline > .tag-seg { grid-area: 1 / 2; }
-.is-two > #tagline > .tag-seg i { display: none; }
-.is-two .tag-terms { grid-area: 2 / 1 / auto / -1; }
-.is-two > .tag-heart { grid-area: 1 / 1; justify-self: end; }
-.is-two > .tag-heart:last-child { grid-column: 3; justify-self: start; }
-
 /* fence edges 1 */
 /* fence edges 2 */
 /* fence edges 3 */
 /* fence edges 4 */
 /* fence edges 5 */
 /* fence edges 6 */
-/* proposal: slips-line */
-
-/* The line under the count is one row, and stands clear of whatever comes next on every card. */
-.chall-margin { margin-bottom: 14px; }
-.chall-margin + .word-label { margin-top: 14px; }
-.chall-margin:not([data-state="lost"]) .chall-margin-said { gap: 3px; }
-@media (min-width: 621px) { .chall-margin:not([data-state="lost"]) { max-width: 520px; } }
-@media (max-width: 620px) {
-  .chall-margin-more { display: none; }
-  .chall-margin:not([data-state="lost"]) .chall-margin-said { font-size: calc(10.5px + var(--text-size-adjust)); }
-  /* The stamp for a target met is taller than this line, and takes the difference out of the air round it. */
-  .chall-margin[data-state="met"] { margin-bottom: 5px; }
-  #screen-game:has(#whoseLine:not([hidden]), #commonLines:not([hidden])) .chall-margin[data-state="met"] { margin-bottom: 10px; }
-  .chall-margin[data-state="met"] + .word-label { margin-top: 5px; }
-  .chall-margin[data-state="met"] .chall-verdict-stamp { margin-bottom: 0; }
-}
-
 /* fence extra 1 */
 /* fence extra 2 */
 /* fence extra 3 */
 /* fence extra 4 */
 /* fence extra 5 */
 /* fence extra 6 */
-/* proposal: red-note-ink */
-.feedback .red-note { color: color-mix(in srgb, var(--red-pen) 88%, transparent); }
-
 /* fence word 1 */
 /* fence word 2 */
 /* fence word 3 */

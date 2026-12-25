@@ -22,21 +22,22 @@ test("Deep Cut is not won on unreleased songs, which its own tally says are no a
 
 test("a run already on its target says so, instead of counting more slips than it has pages", () => {
   const line = (rule, need, results) => {
-    const wrap = { dataset: {}, innerHTML: "" };
+    const wrap = { dataset: {}, innerHTML: "", classList: { toggle() {} } };
     const env = { STUDIO_ALBUMS, MARGIN_BLIND: new Set(), MARGIN_ECHO: new Set(), TOTAL_ROUNDS: 13, gameType: "challenge",
       currentChallenge: { rule, target: need, need }, roundResults: results, roundAlbums: results.map(() => "Red"),
       score: results.filter(Boolean).length, sessionRounds: () => 13, runOver: () => results.length === 13,
       ensureChallMargin: () => wrap, $: () => null, tallyMarks: () => "", escapeHtml: String,
-      challengeTally: () => null, beadScoredRule: () => false, deadRunReason: () => "play on" };
-    lift(APP, ["deepCutLeader", "challengeWinCheck", "challengeSlips", "renderChallengeMargin"], env);
+      challengeTally: () => null, comboRuleActive: () => false, beadScoredRule: () => false, deadRunReason: () => "play on" };
+    lift(APP, ["deepCutLeader", "challengeWinCheck", "challengeSlips", "targetMetStamp", "renderChallengeMargin"], env);
     env.renderChallengeMargin();
     return wrap.innerHTML.replace(/<[^>]+>/g, "");
   };
   const hits = (n) => Array(n).fill(true);
   assert.equal(line("sea", 9, hits(12)), "target met", "page thirteen, nine needed, twelve in hand");
   assert.equal(line("album5", 5, hits(5)), "target met");
-  assert.match(line("sea", 9, hits(8)), /^4 slips left/);
-  assert.match(line("sea", 9, [...hits(8), false, false, false, false]), /^no slips left/);
+  assert.equal(line("sea", 9, hits(8)), "4 pages to spare");
+  assert.match(line("album5", 5, hits(4)), /^8 pages to spare · a song from another album uses one$/);
+  assert.match(line("sea", 9, [...hits(8), false, false, false, false]), /^no pages to spare/);
   assert.equal(line("sea", 9, hits(13)), "target met");
 });
 

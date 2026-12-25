@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { lift } from "./helpers/lift.mjs";
-import { CHALLENGES, MODES } from "../js/config.js";
+import { CHALLENGES, MODES, STUDIO_ALBUMS, NON_ALBUM_TRACKS } from "../js/config.js";
 import { wordRegex } from "../js/match.js";
 import { escapeHtml } from "../js/util.js";
 
@@ -28,13 +28,13 @@ function page(id, options = {}) {
       const rules = env.buildWildcardConstraints();
       env.roundWildcard = env.wildcard.split("+").map((id) => rules.find((r) => r.id === id)).reduce(env.fuseWildcard);
     },
-    activeCorpus: "taylor", moreSongsAllowed: () => true, titleProofActive: () => false,
+    STUDIO_ALBUMS, NON_ALBUM_TRACKS, activeCorpus: "taylor", moreSongsAllowed: () => true, titleProofActive: () => false,
     moreSongRow: () => "", MORE_EXAMPLES_BATCH: 12, MORE_CHEV: "", CTA_ARROW: "", escapeHtml,
     ...options,
   };
   lift("../../js/app.js", ["advanceRound", "effectiveNoTitle", "titleWordCount", "firstAlphaLetter",
     "maxTitleWordsNow", "devilAllowsSong", "devilSongRestriction", "buildWildcardConstraints",
-    "fuseWildcard", "oneVersionEach", "songExclusionReason", "moreSongsLabel", "moreSongsBlock"], env);
+    "fuseWildcard", "oneVersionEach", "isAlbumAnswer", "albumInWords", "songExclusionReason", "moreSongsLabel", "moreSongsBlock"], env);
   env.advanceRound();
   return env;
 }

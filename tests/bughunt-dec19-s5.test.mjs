@@ -20,8 +20,9 @@ test("Home Invasion's slips line drops with the break-in, not a page later", () 
   // The two steps submitAnswer takes on a miss, in its own order: the every-rule refresh, then
   // the cut, lifted from it as it stands.
   const cut = source("submitAnswer").match(/if \(spiteRuleActive\(\) && !correct\) \{[^]*?\n  \}/)[0];
-  const margin = { innerHTML: "", dataset: {}, hidden: true };
-  const banner = { innerHTML: "" };
+  const classList = { add() {}, remove() {}, toggle() {}, contains: () => false };
+  const margin = { innerHTML: "", dataset: {}, hidden: true, classList };
+  const banner = { innerHTML: "", classList };
   const ctx = vm.createContext({
     gameType: "challenge", currentChallenge: { rule: "spite", seconds: 10, penalty: 3, target: 9 },
     score: 0, roundResults: [], spiteSeconds: 10, correct: false, escapeHtml,
@@ -36,9 +37,9 @@ test("Home Invasion's slips line drops with the break-in, not a page later", () 
   for (let i = 0; i < 4; i++) {
     ctx.roundResults.push(false);
     vm.runInContext(`renderChallengeProgress();\n${cut}`, ctx);
-    said.push(text(margin.innerHTML).match(/(\d|no) slips? left|out of reach now/)[0]);
+    said.push(text(margin.innerHTML).match(/(\d|no) pages? to spare|out of reach now/)[0]);
   }
-  assert.deepEqual(said, ["2 slips left", "1 slip left", "no slips left", "out of reach now"]);
+  assert.deepEqual(said, ["2 pages to spare", "1 page to spare", "no pages to spare", "out of reach now"]);
 });
 
 // What a tap grid's or Common Thread's verdict prints, and whether it starts a countdown.

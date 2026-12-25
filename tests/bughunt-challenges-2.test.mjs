@@ -141,15 +141,14 @@ test("ctrl/cmd + I is left to the browser on every page but Insurance's", () => 
 });
 
 test("Both Of Us does not promise two words on a page that has one", () => {
-  const el = { innerHTML: "" };
-  const ctx = vm.createContext({ bothRuleActive: () => true, ensureChallBanner: () => el,
-    bothWords: ["storm"], score: 2, currentChallenge: { target: 9 } });
+  const banner = { innerHTML: "", up: false, remove() { banner.up = false; } };
+  const ctx = vm.createContext({ bothRuleActive: () => true, $: () => (banner.up ? banner : null),
+    ensureChallBanner: () => { banner.up = true; return banner; }, bothWords: ["storm"] });
   vm.runInContext(`${source("renderBothBanner")}\nrenderBothBanner();`, ctx);
-  assert.ok(!/both|all three/.test(el.innerHTML), el.innerHTML);
+  assert.ok(banner.up);
+  assert.match(banner.innerHTML, /a one-word page/);
+  // With both words there, the line over them asks for one song with both, and the banner is gone.
   ctx.bothWords = ["storm", "diamond"];
   vm.runInContext("renderBothBanner();", ctx);
-  assert.match(el.innerHTML, /both words/);
-  ctx.bothWords = ["storm", "diamond", "gold"];
-  vm.runInContext("renderBothBanner();", ctx);
-  assert.match(el.innerHTML, /all three words/);
+  assert.equal(banner.up, false);
 });
