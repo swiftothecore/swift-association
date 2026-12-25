@@ -8096,7 +8096,7 @@
     font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); color: var(--ink-soft);
     background: none; border: 0; padding: 4px 2px; margin-left: 9px; cursor: pointer; white-space: nowrap;
   }
-  .strung-more:is(:hover, :focus-visible) { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+  .strung-more:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
   .chall-verdict-goal .goal-bit { display: inline-block; }   /* One Of A Kind's two sentences break between them */
   .chall-verdict:not(.is-win) .chall-result-status { margin-bottom: 0; }
   :root[data-theme="dark"] .chall-verdict-stamp {
@@ -22684,16 +22684,16 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
     --kb-mid: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24' preserveAspectRatio='none'%3E%3Cpath d='M0 1.4C28 .3 66 .5 100 1.4V22.4C70 23.5 32 23.3 0 22.4Z'/%3E%3C/svg%3E");
     --kb-out: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 24' preserveAspectRatio='none'%3E%3Cpath d='M0 1.4C2.6 1.4 5 1.7 7.9 2.4C7.4 9 6.8 15.6 5.9 21.7C3.9 22.3 2 22.4 0 22.4Z'/%3E%3C/svg%3E");
   }
-  :is(.quit-btn, .grave-plot):focus-visible, :is(.countdown-hold, .countdown-skip, .chall-peek-toggle, .rec-notes-x, .bg-nash-pass, .gloss-jump, .pl-label, .ach-names-more, .gloss-note-more, .cpa-back):focus-visible { outline: 2px solid transparent; }
-  :is(.countdown-hold, .countdown-skip, .chall-peek-toggle, .rec-notes-x, .bg-nash-pass, .gloss-jump, .pl-label, .ach-names-more, .gloss-note-more, .cpa-back):focus-visible {
+  :is(.quit-btn, .grave-plot):focus-visible, :is(.countdown-hold, .countdown-skip, .chall-peek-toggle, .rec-notes-x, .bg-nash-pass, .gloss-jump, .pl-label, .ach-names-more, .strung-more, .gloss-note-more, .cpa-back):focus-visible { outline: 2px solid transparent; }
+  :is(.countdown-hold, .countdown-skip, .chall-peek-toggle, .rec-notes-x, .bg-nash-pass, .gloss-jump, .pl-label, .ach-names-more, .strung-more, .gloss-note-more, .cpa-back):focus-visible {
     isolation: isolate; opacity: 1; color: var(--ink); background: none; text-decoration-color: transparent;
   }
-  :is(.countdown-hold, .countdown-skip, .chall-peek-toggle, .rec-notes-x, .bg-nash-pass, .gloss-jump, .pl-label, .ach-names-more, .gloss-note-more, .cpa-back):not(.pl-label):focus-visible { position: relative; }
+  :is(.countdown-hold, .countdown-skip, .chall-peek-toggle, .rec-notes-x, .bg-nash-pass, .gloss-jump, .pl-label, .ach-names-more, .strung-more, .gloss-note-more, .cpa-back):not(.pl-label):focus-visible { position: relative; }
   .quit-btn:focus-visible { isolation: isolate; }
   .quit-btn:not(.armed):focus-visible { color: var(--ink); }
   .grave-plot:focus-visible { background: none; }
   .grave-plot:focus-visible .grave-name { position: relative; isolation: isolate; }
-  :is(.countdown-hold, .countdown-skip, .chall-peek-toggle, .rec-notes-x, .bg-nash-pass, .gloss-jump, .pl-label, .ach-names-more, .gloss-note-more, .cpa-back):focus-visible::before, .quit-btn:focus-visible::after, .grave-plot:focus-visible .grave-name::before {
+  :is(.countdown-hold, .countdown-skip, .chall-peek-toggle, .rec-notes-x, .bg-nash-pass, .gloss-jump, .pl-label, .ach-names-more, .strung-more, .gloss-note-more, .cpa-back):focus-visible::before, .quit-btn:focus-visible::after, .grave-plot:focus-visible .grave-name::before {
     --kb-ink: var(--highlighter); --kb-half: color-mix(in srgb, var(--kb-ink) var(--kb-coat, 45%), transparent);
     content: ""; position: absolute; z-index: -1; inset: var(--kb-room, -2px -7px); pointer-events: none;
     background: linear-gradient(var(--kb-ink), var(--kb-ink)), linear-gradient(var(--kb-half), var(--kb-half));
