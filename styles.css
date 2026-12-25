@@ -2931,10 +2931,10 @@
      the words would wrap on the tag, layTag tightens it (.nt-tight) before anything else: a shorter
      eyelet end, the button's padding lent to it, and the tracking off. */
   .play-cta[data-startbtn="anv-christmas"] .cta-label { display:inline-block; padding:4px 13px 4px 27px; margin:-4px 0;
-    transform:rotate(var(--nt-tilt, -2.4deg)); transform-origin:12px 50%; }
+    transform:rotate(var(--nt-tilt, -1.2deg)); transform-origin:12px 50%; }
   .play-cta[data-startbtn="anv-christmas"] .cta-label.nt-tight { padding:4px 7px 4px 21px; margin:-4px -6px; letter-spacing:0; transform-origin:10px 50%; }
   /* Nothing until layTag has sized it: an SVG with no size is drawn 300 x 150. */
-  .nt-tag { position:absolute; overflow:visible; width:0; height:0; transform:rotate(var(--nt-tilt, -2.4deg)); }
+  .nt-tag { position:absolute; overflow:visible; width:0; height:0; transform:rotate(var(--nt-tilt, -1.2deg)); }
   :root[data-theme="dark"] .nt-tag .nt-card { filter:brightness(.84); }
   .nt-sp { transform-origin:0 0; transform:rotate(var(--a0)) scale(var(--s0)); transition:transform .45s cubic-bezier(.4,0,.3,1); }
   .nt-net, .nt-pillow { transition:transform .35s ease, opacity .35s ease; }
@@ -2957,9 +2957,9 @@
   @keyframes ntSnipA { from { transform:rotate(-15deg); } to { transform:rotate(-1deg); } }
   @keyframes ntSnipB { from { transform:rotate(15deg); } to { transform:rotate(1deg); } }
   @keyframes ntFall { 0% { opacity:0; transform:translate(0, 0) rotate(0); } 12% { opacity:.95; } 85% { opacity:.9; } 100% { opacity:0; transform:translate(var(--fx), var(--fy)) rotate(var(--fr)); } }
-  @keyframes ntSwing { 0% { transform:rotate(var(--nt-tilt, -2.4deg)); } 18% { transform:rotate(calc(var(--nt-tilt, -2.4deg) + 5deg)); }
-    40% { transform:rotate(calc(var(--nt-tilt, -2.4deg) - 3deg)); } 62% { transform:rotate(calc(var(--nt-tilt, -2.4deg) + 1.6deg)); }
-    82% { transform:rotate(calc(var(--nt-tilt, -2.4deg) - .6deg)); } 100% { transform:rotate(var(--nt-tilt, -2.4deg)); } }
+  @keyframes ntSwing { 0% { transform:rotate(var(--nt-tilt, -1.2deg)); } 18% { transform:rotate(calc(var(--nt-tilt, -1.2deg) + 5deg)); }
+    40% { transform:rotate(calc(var(--nt-tilt, -1.2deg) - 3deg)); } 62% { transform:rotate(calc(var(--nt-tilt, -1.2deg) + 1.6deg)); }
+    82% { transform:rotate(calc(var(--nt-tilt, -1.2deg) - .6deg)); } 100% { transform:rotate(var(--nt-tilt, -1.2deg)); } }
 
   /* ============ New Year's Eve: Gold pen on black card ============
      31 December, forced by newYearFinishFor over Snow day and the player's pick, and designed on
