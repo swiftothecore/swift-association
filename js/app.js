@@ -26981,7 +26981,7 @@ function renderBeadMargin() {
 let targetMetAt = null, targetLostOn = null;   // when the target was met, and the page it went out of reach on
 // The line it stands on is written again several times a page, so a press under way is picked up where
 // it had got to.
-function targetMetStamp(metAt) {
+function targetMetStamp(metAt = -Infinity) {
   const since = performance.now() - metAt, pressing = since < 500 && !motionReduced();
   return `<span class="chall-verdict-stamp${challengeDark ? " is-dark" : ""}${pressing ? " is-pressing" : ""}"` +
     `${pressing ? ` style="animation-delay:${-Math.round(since)}ms"` : ""}>${CHALL_STAR}target met</span>`;
@@ -27458,19 +27458,21 @@ function canJumble(w) {
 function warpLabel(w) {
   return canJumble(w) ? "the word is jumbled" : "the word is backwards";
 }
-// Shuffles the inside of a word, or hands it back whole when it can't be jumbled fairly.
+// Shuffles the inside of a word, or hands it back whole when it can't be jumbled fairly. A phrase keeps
+// its spaces where they are: two that landed side by side read as one.
 function scrambleWord(w) {
   if (!canJumble(w)) return w;
-  const inside = w.slice(1, -1);
+  const inside = [...w.slice(1, -1)], letters = inside.filter((ch) => ch !== " ");
+  const seat = (list) => { let k = 0; return w[0] + inside.map((ch) => (ch === " " ? ch : list[k++])).join("") + w[w.length - 1]; };
   // A shuffle can legally land where it started, which read as "not jumbled at all", so it is tried
   // again, and after that two letters that differ change places.
   for (let attempt = 0; attempt < 6; attempt++) {
-    const out = shuffle([...inside]).join("");
-    if (out !== inside) return w[0] + out + w[w.length - 1];
+    const out = seat(shuffle([...letters]));
+    if (out !== w) return out;
   }
-  const a = [...inside], j = a.findIndex((ch) => ch !== a[0]);
-  [a[0], a[j]] = [a[j], a[0]];
-  return w[0] + a.join("") + w[w.length - 1];
+  const j = letters.findIndex((ch) => ch !== letters[0]);
+  [letters[0], letters[j]] = [letters[j], letters[0]];
+  return seat(letters);
 }
 // Knocks out about a third of the inside letters: never none, and never more than four in ten. Hands
 // the word back whole when no gap leaves it the only answer. `word` is what it has to be read as, for
@@ -30833,7 +30835,7 @@ function riskCountHTML() {
   const count = escapeHtml(riskProgressText());
   if (!riskTargetMet()) return count;
   if (wagerRuleActive()) return `${RISK_TICK}${count}<span class="risk-won">. that's enough</span>`;
-  return `${count} <span class="chall-verdict-stamp${challengeDark ? " is-dark" : ""}">${CHALL_STAR}target met</span>`;
+  return `${count} ${targetMetStamp()}`;   // knockTargetMet does the pressing
 }
 // Under the stubs once the Wager's target is reached: what can still be bet without going back under it.
 function wagerKeepLine(cap) {
@@ -34229,7 +34231,10 @@ function phraseOut(typed, song) {
     }
     // A word sung across a line break is in no one line, and then any stretch will do.
     if (!lines.length) lines.push({ from: sung.length, to: 0 });
-    for (const line of lines) least = Math.min(least, wordsOut(typed, sung, { ...line, same }));
+    for (const line of lines) {
+      least = Math.min(least, wordsOut(typed, sung, { ...line, same }));
+      if (!least) return 0;   // sung right, as most are: the choruses after this one can't better it
+    }
   }
   return least;
 }

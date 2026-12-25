@@ -10463,13 +10463,8 @@
     border-top: 1.5px solid color-mix(in srgb, var(--ink) 14%, transparent);
     border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 14%, transparent);
   }
-  /* Long Story Long with its target filled: the results' stamp at a small size, beside the count. */
+  /* Long Story Long with its target filled: the small stamp (under .chall-margin) beside the count. */
   .chall-banner:has(> .chall-verdict-stamp) { align-items: center; gap: 16px; }
-  .chall-banner > .chall-verdict-stamp {
-    flex: none; font-size: calc(11px + var(--text-size-adjust)); letter-spacing: 1.8px; gap: 6px; padding: 3px 9px 2px 8px;
-  }
-  .chall-banner > .chall-verdict-stamp .chall-star-svg { width: 13px; height: 13px; }
-  .chall-banner > .chall-verdict-stamp.is-pressing { animation: verdict-press 0.5s cubic-bezier(.2,1.3,.4,1) both; }
   /* The row's spacing follows its meaning. A label and its count (or a tag and the title it
      names, or the pips and the figure they count toward) are one PAIR, held close and never
      split across lines; the space goes between pairs. Before this the name took 8px of margin
@@ -10698,11 +10693,11 @@
      It stands taller than the line it takes over from, and the difference comes out of the air round
      it, so the word does not move when it lands. A card whose banner does the counting (MARGIN_ECHO)
      has no count here and the stamp has the place to itself. */
-  .chall-margin .chall-verdict-stamp {
+  :is(.chall-margin, .chall-banner) .chall-verdict-stamp {
     flex: none; font-size: calc(11px + var(--text-size-adjust)); letter-spacing: 1.8px; gap: 6px; padding: 3px 9px 2px 8px;
   }
-  .chall-margin .chall-verdict-stamp .chall-star-svg { width: 13px; height: 13px; }
-  .chall-margin .chall-verdict-stamp.is-pressing { animation: verdict-press 0.5s cubic-bezier(.2,1.3,.4,1) both; }
+  :is(.chall-margin, .chall-banner) .chall-verdict-stamp .chall-star-svg { width: 13px; height: 13px; }
+  :is(.chall-margin, .chall-banner) .chall-verdict-stamp:is(.is-pressing, .is-landing) { animation: verdict-press 0.5s cubic-bezier(.2,1.3,.4,1) both; }
   @media (min-width: 621px) {
     .chall-margin[data-state="met"] { flex-direction: row; justify-content: center; gap: 14px; min-height: 33px; }
     .chall-margin[data-state="met"]:not(:has(.chall-margin-prog)) { margin: -7px auto -5px; min-height: 0; }
@@ -10769,12 +10764,7 @@
      knock as it lands. */
   .chall-prog-count.is-met:has(> .risk-tick) { color: var(--green-pen); }
   .risk-tick { width: 0.82em; height: 0.82em; margin-right: 6px; vertical-align: -0.07em; }
-  .chall-prog-count .chall-verdict-stamp {
-    margin-left: 9px; vertical-align: 2px; font-size: calc(11px + var(--text-size-adjust)); line-height: 1.25;
-    letter-spacing: 1.8px; gap: 6px; padding: 3px 9px 2px 8px;
-  }
-  .chall-prog-count .chall-verdict-stamp .chall-star-svg { width: 13px; height: 13px; }
-  .chall-prog-count .chall-verdict-stamp.is-landing { animation: verdict-press 0.5s cubic-bezier(.2,1.3,.4,1) both; }
+  .chall-prog-count .chall-verdict-stamp { margin-left: 9px; vertical-align: 2px; line-height: 1.25; }
   .chall-prog-count.is-landing { animation: count-lands 0.45s cubic-bezier(.2,1.3,.4,1); }
   @keyframes count-lands { 0% { transform: rotate(-4deg) scale(1.22); } 55% { transform: rotate(0.6deg) scale(0.97); } 100% { transform: none; } }
   /* On a wide page the row keeps to one line. With the run won, when the pot opens can wait for the slip. */
@@ -23062,82 +23052,3 @@ body[data-contrast="high"] .run-pause-sheet::before { outline: 2px solid var(--i
   display: block; position: absolute; top: 4px; left: 50%; transform: translateX(-50%);
   white-space: nowrap;
 }
-
-/* fence shared 1 */
-/* fence shared 2 */
-/* fence shared 3 */
-/* fence shared 4 */
-/* fence shared 5 */
-/* fence shared 6 */
-/* fence edges 1 */
-/* fence edges 2 */
-/* fence edges 3 */
-/* fence edges 4 */
-/* fence edges 5 */
-/* fence edges 6 */
-/* fence extra 1 */
-/* fence extra 2 */
-/* fence extra 3 */
-/* fence extra 4 */
-/* fence extra 5 */
-/* fence extra 6 */
-/* fence word 1 */
-/* fence word 2 */
-/* fence word 3 */
-/* fence word 4 */
-/* fence word 5 */
-/* fence word 6 */
-/* fence filter 1 */
-/* fence filter 2 */
-/* fence filter 3 */
-/* fence filter 4 */
-/* fence filter 5 */
-/* fence filter 6 */
-/* fence hunt 1 */
-/* fence hunt 2 */
-/* fence hunt 3 */
-/* fence hunt 4 */
-/* fence hunt 5 */
-/* fence hunt 6 */
-/* fence multi 1 */
-/* fence multi 2 */
-/* fence multi 3 */
-/* fence multi 4 */
-/* fence multi 5 */
-/* fence multi 6 */
-/* fence taps 1 */
-/* fence taps 2 */
-/* fence taps 3 */
-/* fence taps 4 */
-/* fence taps 5 */
-/* fence taps 6 */
-/* fence clock 1 */
-/* fence clock 2 */
-/* fence clock 3 */
-/* fence clock 4 */
-/* fence clock 5 */
-/* fence clock 6 */
-/* fence paths 1 */
-/* fence paths 2 */
-/* fence paths 3 */
-/* fence paths 4 */
-/* fence paths 5 */
-/* fence paths 6 */
-/* fence risk 1 */
-/* fence risk 2 */
-/* fence risk 3 */
-/* fence risk 4 */
-/* fence risk 5 */
-/* fence risk 6 */
-/* fence lyrics 1 */
-/* fence lyrics 2 */
-/* fence lyrics 3 */
-/* fence lyrics 4 */
-/* fence lyrics 5 */
-/* fence lyrics 6 */
-/* fence end 1 */
-/* fence end 2 */
-/* fence end 3 */
-/* fence end 4 */
-/* fence end 5 */
-/* fence end 6 */
