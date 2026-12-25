@@ -7490,6 +7490,7 @@
     flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
     font-style: normal; font-weight: 700; text-transform: none; letter-spacing: 0.4px; color: var(--red-pen);
   }
+  @media (max-width: 339px) { .bg-worth--signs { letter-spacing: 0.4px; } }   /* or the title is one letter and three dots */
   @keyframes bgSpend {
     0% { transform: none; color: var(--red-pen); }
     40% { transform: translateY(-3px) scale(1.14); color: var(--red-pen); }
@@ -7627,9 +7628,11 @@
   }
   :root[data-theme="dark"] .bg-sign-card.is-up { box-shadow: 0 1px 2px rgba(0,0,0,0.34), 0 4px 10px rgba(0,0,0,0.2); }
   .bg-sign-card.is-second { transform: rotate(0.9deg); }
-  .bg-sign-row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
-  .bg-sign { width: 64px; height: 64px; flex: none; }
-  .sign-mark { width: 100%; height: 100%; overflow: visible; filter: url(#charmWobble); }
+  /* One line, always: a row is read left to right as one thing, so where it is too long for a small
+     phone the pictures give way a little, and none of them drops to a line of its own. */
+  .bg-sign-row { display: flex; max-width: 100%; justify-content: center; align-items: center; gap: 8px; }
+  .bg-sign { flex: 0 1 64px; min-width: 0; }
+  .sign-mark { display: block; width: 100%; height: auto; aspect-ratio: 1; overflow: visible; filter: url(#charmWobble); }
   .sign-mark .ink, .sign-mark .ink-fill { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
   .sign-mark .ink { stroke-width: 1.5; }
   .sign-mark .ink-fill { stroke-width: 1.7; }
@@ -7669,7 +7672,7 @@
   }
   @media (max-width: 560px) {
     .bg-signs { gap: 12px; margin-bottom: 10px; }   /* a phone with its keyboard up has nothing to spare */
-    .bg-sign { width: 50px; height: 50px; }
+    .bg-sign { flex-basis: 50px; }
     .bg-sign-row { gap: 6px; }
     .bg-sign-card { padding: 10px 12px; min-height: 76px; }
   }
@@ -12940,7 +12943,7 @@
   .has-signs .dd-head { flex-wrap: wrap; row-gap: 5px; color: var(--ink); }
   .has-signs .dd-head:not(.dd-ask) > :not(.dd-signs) { display: none; }
   .dd-signs { flex: 1 0 100%; min-width: 0; height: 40px; display: flex; align-items: center; gap: 6px; }
-  .dd-signs .sign-mark { flex: 0 1 40px; min-width: 0; height: auto; aspect-ratio: 1; }
+  .dd-signs .sign-mark { flex: 0 1 40px; min-width: 0; }
   /* A row the heading carries is lifted off its card, or the half still showing over the list is a second copy of it. */
   .bg-signs:has(~ .bg-write [data-rows~="bonusSignFirst"]) #bonusSignFirst,
   .bg-signs:has(~ .bg-write [data-rows~="bonusSignSecond"]) #bonusSignSecond { opacity: 0; }
@@ -23232,10 +23235,12 @@ body[data-contrast="high"] .run-pause-sheet::before { outline: 2px solid var(--i
      would push the way on down a row here, and off the screen. */
   .bg-feedback.show > :not(.banner, .feedback-advance, .sr-only) { flex: 0 0 100%; order: 1; }
   .bg-feedback.show > .sr-only + .bg-detail { margin-top: 6px; }
-  /* So Many Signs' two cards lie side by side, their pictures as small as an upright phone's. */
+  /* So Many Signs' two cards lie side by side, their pictures as small as an upright phone's. The one
+     face down is as wide as a card of two or three pictures, so turning it over moves neither of them. */
   .bg-signs { flex-direction: row; justify-content: center; }
   .bg-sign-card { padding: 10px 12px; }
-  .bg-sign { width: 50px; height: 50px; }
+  .bg-sign-card.is-down { flex: none; width: 200px; min-width: max-content; }   /* its longest words, in Large text, want a little more */
+  .bg-sign { flex-basis: 50px; }
   .bg-sign-row { gap: 6px; }
 }
 /* A PHONE ON ITS SIDE: 390px of height at most, and the wordmark, its line and a panel's heading

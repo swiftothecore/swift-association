@@ -129,16 +129,17 @@ test("the face-down card says what turning it costs", () => {
 
 /* ---------- the pictures in the list's heading ---------- */
 
-function listHead({ first, second = null, list, seen = 400 }) {
+function listHead({ first, second = null, list, seen = 400, has = false, follow = true }) {
   const box = ([top, bottom]) => ({ top, bottom, height: bottom - top });
-  let strip = null, has = false;
+  let strip = null;
   const head = { querySelector: () => strip, insertAdjacentHTML: (_, html) => { strip = { html, dataset: { rows: /data-rows="([^"]*)"/.exec(html)[1] }, remove() { strip = null; } }; } };
-  const dd = { classList: { contains: () => true, toggle: (c, on) => { has = on; } }, getBoundingClientRect: () => box(list), querySelector: () => head };
+  const dd = { classList: { contains: (c) => c === "show" || has, toggle: (c, on) => { has = on; } }, getBoundingClientRect: () => box(list), querySelector: () => head };
   const els = { bonusDropdown: dd, bonusInput: {}, bonusSignFirst: { getBoundingClientRect: () => box(first) }, bonusSignSecond: second && { getBoundingClientRect: () => box(second) } };
-  let fits = 0;
+  let fits = 0; const rooms = [];
   lift(APP, "signsListHead", { $: (id) => els[id], window: { innerHeight: seen, visualViewport: null }, bonusGame: { id: "so-many-signs" },
-    bonusPuzzle: { first: { ids: ["a", "b"] }, second: { ids: ["c"] } }, signsMarks: (ids) => ids.join(""), fitAnswerDropdown() { fits++; } }).signsListHead();
-  return { rows: strip?.dataset.rows || "", html: strip?.html || "", has, fits };
+    bonusPuzzle: { first: { ids: ["a", "b"] }, second: { ids: ["c"] } }, signsMarks: (ids) => ids.join(""), fitAnswerDropdown() { fits++; },
+    CARD_ROOM: 144, getComputedStyle: () => ({ paddingTop: "57px" }), bringPageUp: (opening, room) => rooms.push([opening, room]) }).signsListHead(follow);
+  return { rows: strip?.dataset.rows || "", html: strip?.html || "", has, fits, rooms };
 }
 test("a list prints the pictures it covers, and only those", () => {
   const open = listHead({ first: [40, 90], list: [260, 390] });
@@ -148,6 +149,23 @@ test("a list prints the pictures it covers, and only those", () => {
   assert.equal(listHead({ first: [40, 90], second: [130, 180], list: [120, 240] }).rows, "bonusSignSecond", "the first card is still showing");
   assert.match(listHead({ first: [40, 90], second: [130, 180], list: [20, 240] }).html, />ab<i class="dd-signs-fold"><\/i>c</);
   assert.equal(listHead({ first: [-60, -10], list: [260, 390] }).rows, "bonusSignFirst", "carried off the top of the screen");
+});
+test("a shorter list that covers nothing goes back to its own heading", () => {
+  // Every letter writes the heading afresh, but the class is on the card, where the last letter left it.
+  const back = listHead({ first: [40, 90], list: [260, 390], has: true });
+  assert.deepEqual([back.rows, back.has, back.fits], ["", false, 1]);
+});
+test("the taller heading still leaves a phone two titles under it", () => {
+  assert.deepEqual(listHead({ first: [-60, -10], list: [260, 390] }).rooms, [["again", 171]]);
+  assert.deepEqual(listHead({ first: [40, 90], list: [260, 390] }).rooms, [], "nothing carried, nothing moved");
+  assert.deepEqual(listHead({ first: [-60, -10], list: [260, 390], follow: false }).rooms, [], "nor on a scroll");
+  assert.match(readFileSync(new URL("../js/app.js", import.meta.url), "utf8"), /function bringPageUp\(opening = false, card = CARD_ROOM\)[^]*?\? 14 : card;/);
+});
+test("a row of pictures is one line at every width", () => {
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  assert.doesNotMatch(/\.bg-sign-row \{[^}]*\}/.exec(css)[0], /wrap/);
+  assert.match(css, /\.bg-sign \{ flex: 0 1 64px; min-width: 0; \}/);
+  assert.equal(css.match(/\.bg-sign \{ flex-basis: 50px; \}/g).length, 2, "an upright phone, and one on its side");
 });
 
 test("on a phone the list stops at four titles, on this game alone", () => {

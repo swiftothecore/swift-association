@@ -1132,7 +1132,7 @@ function refreshAnswerViewport(e) {
    when the line takes the focus, when the screen changes size, and when a card opens, and never on a
    scroll. A page the player has moved by hand is left where they put it until a card has no room,
    and a page pinched larger is left alone altogether. */
-const CARD_ROOM = 144, CARD_LEAST = 110;   // 144 is the card's heading and two whole titles
+const CARD_ROOM = 144, CARD_LEAST = 110;   // 144 is the card's heading, which is 30, and two whole titles
 let pageUp = null;       // while the page is up: its screen, where the window was before, and where it was sent
 let pageHome = 0;        // where the window was as the line took the focus, before a browser moved it for the caret
 let pageMoved = false;   // the player has moved the page by hand since then
@@ -1142,7 +1142,7 @@ function lineFocused(e) {
   // A page turn focuses the line while the page is still being written, so it is measured once it is.
   requestAnimationFrame(() => { if (!pageUp) pageHome = window.scrollY; bringPageUp(); });
 }
-function bringPageUp(opening = false) {
+function bringPageUp(opening = false, card = CARD_ROOM) {
   if (!touchFirst()) return;
   // The bonus shelf asks its questions on a screen and a line of its own.
   const shelf = screens.bonusplay.classList.contains("active"), page = shelf ? screens.bonusplay : screens.game;
@@ -1159,7 +1159,7 @@ function bringPageUp(opening = false) {
   const line = input.parentElement.getBoundingClientRect().bottom - top;
   // Common Thread and the bonus games with no list have no card to leave room for, and what they ask
   // needs all there is.
-  const thread = !shelf && commonRuleActive(), room = thread || (shelf && !$("bonusDropdown")) ? 14 : CARD_ROOM;
+  const thread = !shelf && commonRuleActive(), room = thread || (shelf && !$("bonusDropdown")) ? 14 : card;
   if (opening) {
     // A letter typed while the page is on its way up can stop it short, so then it is sent on whatever the room.
     const stopped = pageUp && !pageMoved && Math.abs(window.scrollY - pageUp.to) > 2;
@@ -13034,11 +13034,14 @@ function signsListHead(follow = true, again = true) {
     return row && (row.top < top - spare || row.bottom > foot + spare || (row.bottom > list.top + spare && row.top < list.bottom - spare));
   });
   const head = dd.querySelector(".dd-head"), was = head.querySelector(".dd-signs"), rows = lost.map(([id]) => id).join(" ");
-  if ((was?.dataset.rows || "") === rows) return;
+  // Every letter writes the heading afresh but leaves the class on the card, so the class is asked too.
+  if ((was?.dataset.rows || "") === rows && dd.classList.contains("has-signs") === !!rows) return;
   was?.remove();
   dd.classList.toggle("has-signs", !!rows);
   if (rows) head.insertAdjacentHTML("afterbegin", `<span class="dd-signs" data-rows="${rows}">` +
     lost.map(([, row]) => signsMarks(row.ids)).join(`<i class="dd-signs-fold"></i>`) + `</span>`);
+  // The heading is taller for them, and a phone's list still wants its two titles under it.
+  if (rows && follow) bringPageUp("again", CARD_ROOM - 30 + parseFloat(getComputedStyle(dd).paddingTop));
   fitAnswerDropdown(dd, $("bonusInput"), follow);
   if (again) signsListHead(follow, false);
 }
