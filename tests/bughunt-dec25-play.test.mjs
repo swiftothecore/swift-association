@@ -42,7 +42,7 @@ function pageWith(over = {}) {
   const at = { rule: 187, count: 215, label: 260, word: 280, line: 446, ...over.at };
   const shown = (y) => ({ getClientRects: () => (y == null ? [] : [1]), getBoundingClientRect: () => ({ top: y - page.y, bottom: y - page.y }) });
   const input = { disabled: false, parentElement: shown(at.line) };
-  const els = { songInput: input, challBanner: shown(at.rule), challMargin: shown(at.count), wordDisplay: shown(at.word), feedback: { querySelector: () => null } };
+  const els = { songInput: input, challBanner: shown(at.rule), challMargin: shown(at.count), wordDisplay: shown(at.word) };
   const page = { y: 0, seen: 411, scale: 1, touch: true, desk: "", ...over };
   const context = vm.createContext({ Math, isTrackRun: () => false, commonRuleActive: () => false, motionReduced: () => true, activePageTurn: null,
     screens: { bonusplay: { classList: { contains: () => false } }, game: { classList: { contains: () => true }, style: { set marginBottom(v) { page.desk = v; } } } },

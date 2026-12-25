@@ -1168,12 +1168,13 @@ function bringPageUp(opening = false) {
   page.style.marginBottom = Math.max(0, Math.ceil(document.documentElement.clientHeight - (line - by))) + "px";
   window.scrollBy({ top: by, behavior: opening || motionReduced() ? "instant" : "smooth" });
 }
-// The keyboard has gone: back to where the page was, or as near as keeps a verdict's way on in view.
+// The keyboard has gone: back to where the page was. A bonus verdict is seated as it lands (seatVerdict)
+// while the page is still up, so there it stops as near home as keeps the way on in view.
 function letPageDown() {
   if (!pageUp) return;
   const { page, from } = pageUp, instant = motionReduced();
   pageUp = null;
-  const verdict = $(page === screens.game ? "feedback" : "bonusFeedback"), way = verdict.querySelector(".feedback-advance");
+  const verdict = $("bonusFeedback"), way = page === screens.bonusplay && verdict.querySelector(".feedback-advance");
   const to = from + (way ? seatBy(verdict, way, window.scrollY - from) : 0);
   window.scrollTo({ top: to, behavior: instant ? "instant" : "smooth" });
   setTimeout(() => { if (pageUp?.page !== page) page.style.marginBottom = ""; }, instant ? 0 : 600);
