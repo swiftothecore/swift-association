@@ -101,6 +101,7 @@ test('the back cover listing masks a censored word on the page', () => {
     paintSongEra() {}, renderBonusPageRegister() {}, stopBonusClock() {}, stopBonusCountdown() {}, stopChainBeat() {},
     playRunFlourish() {}, bonusTimed: () => false, bonusSweeps: () => false,
     bonusMaxScore: () => 10, bonusHasEndless: () => false, roundHundredth: (n) => n,
+    bonusNet: () => false, bestOfText: () => '',
     bonusRecord: () => ({ sweep: 0 }), endlessRecord: () => ({ plays: 0, best: 0 }),
     recordBonusRun: () => ({ best: 0, plays: 1, sweep: 0, isBest: true, isSweepBest: false }),
     foldBonusRunCharms() {}, disarmBonusQuit() {}, bonusScoreText: () => '', bonusRemark: () => '',

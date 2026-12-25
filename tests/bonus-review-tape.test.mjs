@@ -151,8 +151,8 @@ const aside = (id, log, endless = false) => {
   const els = {};
   const el = (k) => (els[k] ??= { textContent: "", innerHTML: "", style: {}, classList: classes(), addEventListener() {} });
   const env = { $: el, escapeHtml: String, censor: String, settings: {}, bonusGame: { ...game(id) }, bonusEndless: endless, bonusScore: 6, bonusRunStart: 0,
-    bonusLog: log.map((t, i) => ({ n: i + 1, title: "x", note: "", ...t })), BONUS_ROUNDS: 10, chainRun: 0, whoCeiling: 0, ruthlessLensId: null,
-    bonusTimed: () => false, bonusSweeps: () => false, bonusDealMax: () => false, bonusMaxScore: () => 60, bonusHasEndless: () => false,
+    bonusLog: log.map((t, i) => ({ n: i + 1, title: "x", note: "", ...t })), BONUS_ROUNDS: 10, chainRun: 0, ruthlessLensId: null,
+    bonusTimed: () => false, bonusSweeps: () => false, bonusNet: () => false, bonusMaxScore: () => 60, bonusHasEndless: () => false,
     bonusRecord: () => ({ sweep: 0 }), endlessRecord: () => ({ plays: 3, best: 9 }), recordBonusRun: () => ({ best: 9, plays: 4, isBest: false }),
     bonusRemark: () => "", endlessRemark: () => "", fmtTimeFine: String, bonusCover: () => "", bonusCharmRow: () => "", endRow: () => "" };
   lift(APP, "endBonusRun", env).endBonusRun();
@@ -263,7 +263,7 @@ test("changing the text size lays the cloud on the page again", () => {
 const settle = (id, correct) => {
   const title = { classList: classes("bg-sheet-title") }, ask = { gone: false, remove() { this.gone = true; } };
   const box = { head: "", insertAdjacentHTML(_, h) { this.head = h; } };
-  const env = { bonusGame: { id }, bonusEndless: false, bonusLog: [], bonusScore: 0, bonusRound: 1, BONUS_ROUNDS: 10, redactPeeled: 2, nashvillePassed: false, whoCeiling: 0,
+  const env = { bonusGame: { id }, bonusEndless: false, bonusLog: [], bonusScore: 0, bonusRound: 1, BONUS_ROUNDS: 10, redactPeeled: 2, nashvillePassed: false,
     bonusPuzzle: { song: { title: "Run", album: "Red" }, words: [{ word: "else", count: 6 }, { word: "darling", count: 6 }] },
     SONG_ERA_AT_REVEAL: new Set(), isSlipGame: () => false, isFixRun: () => false, isRuthlessRun: () => false, bonusDealMax: () => false, bonusPageScore: () => 0,
     settings: { autoAdvance: false }, escapeHtml: String, censor: String, performance: { now: () => 0 }, cloudLead: B.cloudLead,

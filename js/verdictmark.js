@@ -1,4 +1,4 @@
-// The tick and the cross a page is marked with.
+// The tick and the cross a page is marked with, and the dash a page left alone gets.
 //
 // They used to be the characters ✓ and ✗ typed into the verdict banner, and the hand face
 // has neither: the browser borrowed both from a system symbol font, so every verdict opened
@@ -15,6 +15,7 @@ const PEN = {
           { c: [[11.9, 25.6], [16.1, 13.4], [28.4, 3.9]], w: [4.1, 3.2, 1.2], d: 0.16 } ],
   bad:  [ { c: [[5.6, 6.2], [14.9, 15.6], [26.4, 26.4]], w: [4.0, 3.5, 1.6], d: 0.13 },
           { c: [[25.3, 5.2], [17.1, 15.1], [7.2, 25.8]], w: [3.8, 3.3, 1.3], d: 0.12, gap: 0.07 } ],
+  pass: [ { c: [[5.2, 18.4], [15.2, 16.4], [27.2, 16.0]], w: [3.7, 3.4, 1.4], d: 0.14 } ],
 };
 
 const q = (a, b, c, t) => (1 - t) * (1 - t) * a + 2 * (1 - t) * t * b + t * t * c;
@@ -103,10 +104,10 @@ export function verdictHalf(cls = "") {
   return `<svg class="vmark vmark-half${cls ? " " + cls : ""}" viewBox="0 0 38 32" aria-hidden="true" focusable="false"><defs>${defs}</defs>${body}</svg>`;
 }
 
-// kind: "good" (tick) or "bad" (cross). Painted in currentColor, as one layer, so a
+// kind: "good" (tick), "bad" (cross), or "pass" (dash). Painted in currentColor, as one layer, so a
 // translucent colour never darkens where the strokes cross.
 export function verdictMark(kind, cls = "") {
-  const strokes = STROKES[kind === "good" ? "good" : "bad"];
+  const strokes = STROKES[kind] || STROKES.bad;
   let defs = "", body = "";
   for (const s of strokes) {
     const id = `vmk${++uid}`;
@@ -115,5 +116,5 @@ export function verdictMark(kind, cls = "") {
       ` style="--vmark-d:${s.d}s;--vmark-dl:${s.delay}s"/></mask>`;
     body += `<path d="${s.body}" fill="currentColor" mask="url(#${id})"/>`;
   }
-  return `<svg class="vmark vmark-${kind === "good" ? "good" : "bad"}${cls ? " " + cls : ""}" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs>${defs}</defs>${body}</svg>`;
+  return `<svg class="vmark vmark-${STROKES[kind] ? kind : "bad"}${cls ? " " + cls : ""}" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><defs>${defs}</defs>${body}</svg>`;
 }

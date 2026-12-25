@@ -10587,6 +10587,10 @@ function bonusBest(g) {
   if (bonusTimed(g)) return bonusRecord(g.id).best;
   return Math.min(bonusRecord(g.id).best, bonusMaxScore(g));
 }
+// Nashville's score is the right calls less what the wrong ones cost. It can fall and it can end below
+// zero, so it is not a mark out of ten, and every surface that would print "/ 10" prints it on its own.
+function bonusNet(g) { return !!(g && g.id === "nashville"); }
+function bestOfText(g, best) { return bonusNet(g) ? `${best}` : `${best} / ${bonusMaxScore(g)}`; }
 function bonusScoreText() {
   if (bonusTimed(bonusGame)) return `${fmtTimeFine(bonusScore)} so far`;
   /* "correct" is the wrong noun for a score that can fall, and "-3 correct" is the sentence it
@@ -10650,7 +10654,7 @@ function bonusBestText(g) {
   // A time is quoted on its own: "best 3:41 / 10" would be nonsense, and there is no total for it
   // to be out of.
   if (bonusTimed(g)) return `best ${fmtTimeFine(bonusBest(g))}`;
-  return `best ${bonusBest(g)} / ${bonusMaxScore(g)}`;
+  return `best ${bestOfText(g, bonusBest(g))}`;
 }
 
 /* The same record on a closed zine: never more than two lines, the number to beat over the other
@@ -11194,8 +11198,9 @@ function buildBonusPuzzle() {
     return buildChainPuzzle(fresh, Math.random, 120, new Set(bonusRecentSongs),
                             { cross: bonusRound > CHAIN_EASY_PAGES });
   if (bonusGame.id === "running-order")
+    // The run's ramp, which only a run with a last page has (TRACK_CLIMB).
     return buildTrackPuzzle(songs, indexes.trackIndex, Math.random, 120,
-                            new Set(bonusRecentSongs), new Set(bonusRecentAlbums));
+                            new Set(bonusRecentSongs), new Set(bonusRecentAlbums), bonusEndless ? null : bonusRound);
   if (bonusGame.id === "word-cloud")
     // The run's ramp, and its only one: the first pages deal a wide cloud and the rest a spare
     // one, so the page gives you less of the song to go on as the run goes on.
@@ -11525,6 +11530,23 @@ function bonusWritingLine({ placeholder, aria, hint, dropdown = false }) {
     `<p class="bg-hint">${escapeHtml(hint)}</p>`;
 }
 
+/* A Capitals message the way every surface prints it: without the full stop most of them end on, which
+   inside quotation marks is only a speck. An ellipsis is part of the message. */
+function bookletLine(message) {
+  return message.replace(/([^.])\.$/, "$1");
+}
+const CAPS_LONG = 22;   // letters, past which a message is set a size down
+
+/* The listing's note on the two games whose question is not in the title. A page that was got notes its
+   time or its record, and a missed one what it asked, which is the half of the pair the player did not
+   have. The number comes before the record, so a long name can be cut and leave the note readable. */
+function trackNote(p, ok, secs) {
+  return ok ? `${secs.toFixed(2)}s` : `${p.track} · ${STATS_ALBUM_SHORT[p.album] || p.album}`;
+}
+function capsNote(p, ok) {
+  return ok ? p.song.album : `“${bookletLine(p.message)}”`;
+}
+
 /* A song heading written across the top of the page, the way a lyric sheet in this notebook
    would be titled: the name in pen, the section it came from noted underneath. */
 function bonusSongHead(song, label) {
@@ -11850,7 +11872,7 @@ function renderBonusRound() {
           `<span class="bg-nash-rules" aria-hidden="true"></span></span>` +
       `</button>`).join("");
     body.innerHTML =
-      `<p class="bg-ask">did this one ever come out?</p>` +
+      `<p class="bg-ask">one of her unreleased songs?</p>` +
       `<div class="bg-sheet bg-sheet--ask">` +
         `<h3 class="bg-sheet-title">${escapeHtml(censor(p.title))}</h3>` +
         `<div class="bg-sheet-rule" aria-hidden="true"></div>` +
@@ -11862,7 +11884,9 @@ function renderBonusRound() {
          been left alone. That side is the nerve game and every page has to be called. */
       (bonusEndless ? "" :
         `<button type="button" class="bg-nash-pass" data-v="pass"` +
-          ` aria-label="Pass: score nothing rather than risk a point">${NASH_FIST}<span>pass</span></button>`);
+          ` aria-label="Pass: score nothing rather than risk ${countWord(-NASHVILLE_WRONG)} points">${NASH_FIST}<span>pass</span></button>` +
+        // The price, on the first page only, and under everything else so page two moves nothing up.
+        (bonusRound > 1 ? "" : `<p class="bg-hint">a wrong call costs ${countWord(-NASHVILLE_WRONG)} points, passing is free</p>`));
     body.querySelectorAll(".bg-nash, .bg-nash-pass").forEach((b) =>
       b.addEventListener("click", () => judgeNashville(b.dataset.v)));
   } else if (bonusGame.id === "running-order") {
@@ -11900,26 +11924,19 @@ function renderBonusRound() {
        the album on a live page would cut the field from seventy-two to eighteen (see the
        roster note). What is left is one centred block, and nothing is laid out around it.
 
-       IN QUOTATION MARKS, which is the only piece of furniture the page gets and is load-bearing
-       rather than decorative. Four of them are a single proper noun — "Toby.",
-       "SAG." — and a bare word sitting in a heading slot reads as a TITLE, which is the one
-       thing this page must never look like it is telling you. The marks say the line is quoted
-       from somewhere else. They are outside the escaped text and drawn in the stylesheet's own
-       quote characters rather than typed into the string, so a message that already ends in a
-       full stop (most of them do) is never re-punctuated.
+       IN CAPITALS, and in the typewriter: it is printed matter out of a booklet. Every other page
+       writes a song's title in that slot in the pen, so a message in the pen read as one, and
+       four of them are a single proper noun ("Toby.", "SAG."). The quotation marks say the same
+       thing, that the line comes from somewhere else, and both are the stylesheet's
+       (.bg-caps-note). bookletLine has what is left off.
 
-       NOTHING SIZES THE MESSAGE DOWN, and that is measured rather than assumed. The obvious
-       guard is a class that shrinks the long pages, and it was written and then deleted: the
-       worst message in the pool is twelve words and 828px of Caveat at the heading's full size,
-       which `text-wrap: balance` sets as two even lines on a desktop and four on a phone, and
-       the writing line still lands at 493px of an 812px viewport. So the page already holds its
-       own worst case at both widths, and a shrink would only have made the longest and best
-       message on the record read as a footnote. Re-measure before adding one back. */
+       A LONG MESSAGE IS SET A SIZE DOWN (`is-long`). The typewriter runs wide, and at the short
+       ones' size the longest message in the pool takes a row more on a phone. */
     body.innerHTML =
-      `<p class="bg-ask">name the song it was printed under</p>` +
+      `<p class="bg-ask">which song hid this message?</p>` +
       `<div class="bg-sheet bg-sheet--ask">` +
-        `<h3 class="bg-sheet-title bg-caps-note" id="bonusSlot">` +
-          `${escapeHtml(p.message)}</h3>` +
+        `<h3 class="bg-sheet-title bg-caps-note${p.message.length > CAPS_LONG ? " is-long" : ""}" id="bonusSlot">` +
+          `${escapeHtml(bookletLine(p.message))}</h3>` +
         `<div class="bg-sheet-rule" aria-hidden="true"></div>` +
         `<div class="bg-sheet-meta" id="bonusCapsMeta"></div>` +
       `</div>` +
@@ -12361,7 +12378,7 @@ function bonusTimeout() {
      charges. */
   if (bonusGame && bonusGame.id === "nashville") {
     markNashvilleDoors(null);
-    settleBonusRound(false, nashvilleDetail(), true);
+    settleBonusRound(false, nashvilleCharged(), true);
     return;
   }
   settleBonusRound(false, "", true);
@@ -12853,7 +12870,12 @@ function bonusSuggestPool() {
   const songs = bonusSongs();
   if (!bonusGame || bonusGame.id !== "the-capitals" || !secretMessages.size) return songs;
   const records = new Set([...secretMessages.values()].map((row) => row.album));
-  return songs.filter((song) => records.has(song.album));
+  // Nor a later cut of a song on them: neither the 10 Minute Version nor the remix was in a booklet.
+  const titles = new Set(songs.map((song) => song.title));
+  return songs.filter((song) => {
+    const base = baseTitleOf(song.title);
+    return records.has(song.album) && (base === song.title || !titles.has(base));
+  });
 }
 
 function bonusRankMatches(query) {
@@ -12944,8 +12966,8 @@ function bonusDropdownKey(e) {
    list, so its line deals as State Of Grace's alone. The whole title typed out still resolves, and
    was marked wrong on a page printing words that cut sings. It is right wherever the page could not
    have told the two apart: every line on it is sung on the cut too, or the page has no line and
-   counts other versions anyway. Ruthless keeps its own rule (its notes in bonus.js), and Running
-   Order and The Capitals ask about one pressing. */
+   counts other versions anyway. Ruthless keeps its own rule (its notes in bonus.js), Running Order
+   asks about one pressing, and The Capitals lets in only the cuts the shelf deals (otherCut). */
 function secondCutCounts(song) {
   if (ruthlessBar(song) !== "second cut" || baseTitleOf(song.title) !== bonusPuzzle.song.title) return false;
   if (bonusGame.id === "word-cloud" || bonusGame.id === "so-many-signs") return true;
@@ -12954,6 +12976,24 @@ function secondCutCounts(song) {
     : [];
   const sings = new Set((song.sections || []).flatMap((sec) => (sec.lines || []).map(sungKey)));
   return shown.length > 0 && shown.every((line) => sings.has(sungKey(line)));
+}
+
+/* EITHER CUT OF ONE SONG IS RIGHT, on the line, verse, and message games, where both are dealt (All Too
+   Well and its 10 Minute Version, Bad Blood and its remix): the page asks for the song, and Enter hands
+   in the short title for whoever knew it. The page keeps the cut it came off, unlike a line both of them
+   sing (`also`), because only that one sings what is on it, and cutNote says which it was. Running Order
+   is left out: there each cut is a track of its own. */
+const EITHER_CUT = new Set(["name-that-song", "redacted", "the-capitals"]);
+function otherCut(song) {
+  const { song: dealt, also = [] } = bonusPuzzle;
+  return EITHER_CUT.has(bonusGame.id) && song.title !== dealt.title && !also.includes(song.title) &&
+    !ruthlessBar(song) && baseTitleOf(song.title) === baseTitleOf(dealt.title);
+}
+function cutNote(title) {
+  const cut = (/\(([^()]*)\)$/.exec(title) || [])[1];
+  // "the 10 Minute Version" is a name and keeps its capitals; "the remix" is not.
+  const name = !cut ? "the original" : `the ${/version$/i.test(cut) ? cut : cut.toLowerCase()}`;
+  return `${bonusGame.id === "the-capitals" ? "printed under" : "only on"} <b>${escapeHtml(name)}</b>`;
 }
 
 // `picked` is a suggestion clicked outright; otherwise Enter takes the highlighted one, and
@@ -13001,8 +13041,9 @@ function judgeName(picked = null, fromTimeout = false) {
      the listing and the context peek all show the one they wrote, and the version the line was
      dealt from moves into `also` for the reveal's note. */
   const also = bonusPuzzle.also || [];
-  const correct = song.title === bonusPuzzle.song.title || also.includes(song.title) || secondCutCounts(song);
-  if (correct && song.title !== bonusPuzzle.song.title) {
+  const cut = otherCut(song);
+  const correct = song.title === bonusPuzzle.song.title || also.includes(song.title) || secondCutCounts(song) || cut;
+  if (correct && !cut && song.title !== bonusPuzzle.song.title) {
     bonusPuzzle.also = [bonusPuzzle.song.title, ...also.filter((t) => t !== song.title)];
     bonusPuzzle.song = song;
     // The two versions do not number their sections alike (a 10 Minute Version has more
@@ -13085,17 +13126,30 @@ function judgeName(picked = null, fromTimeout = false) {
   $("bonusInput").disabled = true;
   // The page already names the right song (Name That Song's sheet heading, Redacted's peeled
   // verse), so the only thing left to say is what was written — and on a hit that's the same
-  // thing twice. Redacted is the exception: a won page there has
-  // a number on it, and the number is the whole brag.
+  // thing twice. Two exceptions: a won Redacted page has a number on it, and the number is the
+  // whole brag, and a page got by naming the song's other cut says which one it came off.
   // A wrong title off the right record is a nearer miss than a wild one, and saying so is both
   // true and kind. Name That Song only: Redacted's verse is several lines of the record already.
   const sameRecord = !correct && bonusGame.id === "name-that-song" &&
     song.album === bonusPuzzle.song.album;
   if (sameRecord) unlock("name-wrong-song-off-the-right-record");
   const detail = correct
-    ? (bonusGame.id === "redacted" ? redactDetail(bonusPageScore(true)) : "")
-    : `you wrote <b>${escapeHtml(censor(song.title))}</b>` + (sameRecord ? " · right record" : "");
+    ? [bonusGame.id === "redacted" && redactDetail(bonusPageScore(true)), cut && cutNote(bonusPuzzle.song.title)].filter(Boolean).join("<br>")
+    : `you wrote <b>${escapeHtml(censor(song.title))}</b>` + (sameRecord ? " · right record" : "") +
+      (bonusGame.id === "running-order" ? trackSpot(song) : "");
   settleBonusRound(correct, detail);
+}
+/* Where the title handed to a Running Order page really sits, so a miss by one track reads as one:
+   ", track 10" on the record that was asked about, and the record's name with it on any other. The
+   question's own naming rule, so a song past the standard record names the edition it is counted on.
+   Every edition opens with the standard record, so its songs are on whichever one was asked about. A
+   song with no number says nothing. */
+function trackSpot(song) {
+  const at = bonusIndexes().trackIndex.of.get(song.title);
+  if (!at) return "";
+  const asked = pressingName(bonusPuzzle.album, bonusPuzzle.track), there = pressingName(at.album, at.track);
+  const onIt = there === asked || (at.album === bonusPuzzle.album && there === at.album);
+  return `, track\u00a0${at.track}` + (onIt ? "" : ` from\u00a0${escapeHtml(albumInWords(there))}`);
 }
 
 function judgeGap(atBell = false) {   // see judgeFix
@@ -13338,7 +13392,8 @@ function judgeNashville(choice) {
   nashvillePassed = choice === "pass";
   const called = choice === "hers" ? true : choice === "not" ? false : null;
   markNashvilleDoors(choice);
-  settleBonusRound(called !== null && called === bonusPuzzle.hers, nashvilleDetail());
+  const right = called !== null && called === bonusPuzzle.hers;
+  settleBonusRound(right, right || nashvillePassed ? "" : nashvilleCharged());
 }
 
 /* The two doors turned over: the true one takes the ink and the other is left as an
@@ -13369,18 +13424,19 @@ function markNashvilleDoors(choice) {
   const meta = $("bonusNashMeta");
   // A self-titled record would otherwise print the artist twice with a dot between — true, and
   // it reads as a rendering fault, which is the one thing a reveal cannot afford.
-  const rec = [bonusPuzzle.artist,
-               bonusPuzzle.album === bonusPuzzle.artist ? null : bonusPuzzle.album,
-               bonusPuzzle.year].filter(Boolean).join(" \u00b7 ");
-  if (meta) meta.textContent = bonusPuzzle.hers ? "never released" : rec;
+  const { artist, album, year } = bonusPuzzle, rec = [album === artist ? null : album, year].filter(Boolean).join(" \u00b7 ");
+  if (!meta) return;
+  if (bonusPuzzle.hers) { meta.textContent = "never released"; return; }
+  meta.innerHTML = `<span>${escapeHtml(artist)}</span><i> \u00b7 </i><span class="bg-nash-rec">${escapeHtml(rec)}</span>`;
+  // Where the two do not fit on one row the record takes the second whole, and no dot hangs off the first.
+  const [who, , what] = meta.children;
+  meta.classList.toggle("is-two", what.offsetTop > who.offsetTop);
 }
 
-// The verdict line takes the plain fact and the meta takes the record, which is whoDetail's
-// rule: two lines an inch apart saying one thing is the failure every reveal here avoids.
-function nashvilleDetail() {
-  return bonusPuzzle.hers
-    ? `<b>hers</b>: written and never released`
-    : `<b>${escapeHtml(bonusPuzzle.artist)}</b>`;
+// The small line under the verdict, and only a page that was charged for has one: whose song it was is
+// already in the meta under the title. Endless has no price.
+function nashvilleCharged() {
+  return bonusEndless ? "" : `<b>minus ${countWord(-NASHVILLE_WRONG)}</b>`;
 }
 
 /* What the verdict says: the credit line as the sleeve prints it, which is the whole teaching
@@ -13645,9 +13701,9 @@ function bonusPageScore(correct) {
   if (bonusGame && bonusGame.id === "only-here") return onlyPlayed ? onlyPlayed.points : 0;
   // Then What pays per PICK, so what the page banked is already added up in chainPage.
   if (bonusGame && bonusGame.id === "then-what") return chainPage;
-  /* THE ONLY PAGE ON THE SHELF THAT CAN CHARGE. A wrong call costs NASHVILLE_WRONG and a pass
-     scores nothing, which together put a guess at nothing on average and make zero — rather
-     than five — the score for knowing nothing on a two-door page. A run may therefore finish
+  /* THE ONLY PAGE ON THE SHELF THAT CAN CHARGE. A wrong call costs NASHVILLE_WRONG, twice what a
+     right one pays, and a pass scores nothing: a guess loses half a point on average, so passing
+     is the better play for anyone less than two thirds sure. A run may therefore finish
      below zero, which is legal everywhere it is banked (see the note at recordBonusRun) and is
      the reason nothing here is floored. A PASS IS NOT A WRONG ANSWER: it is the third door and
      the whole reason the penalty is not simply a tax on not-knowing. An expired clock IS one,
@@ -13721,7 +13777,7 @@ function bonusBannerText(correct, isTimeout) {
      so that not knowing is a decision, and a banner reading "not this one" over a deliberate
      pass would take that back. */
   if (bonusGame && bonusGame.id === "nashville")
-    return correct ? (bonusPuzzle.hers ? "never came out, and you knew" : "somebody else's, and you knew")
+    return correct ? (bonusPuzzle.hers ? "never out, and you knew" : "not hers, and you knew")
          : nashvillePassed ? "left it alone"
          : isTimeout ? "the page ran out" : "not this one";
   // A fix page lost on the word was still found, and the banner says so rather than "not this
@@ -13872,9 +13928,10 @@ function settleBonusRound(correct, detail, isTimeout = false) {
         // and now it is the whole of it.
         // Who it turned out to belong to, which is the one thing the listing's title column
         // cannot say. "hers" on her side rather than her name: the column clips at 10ch and the
-        // run is all about her anyway, so the short word carries more.
+        // run is all about her anyway, so the short word carries more. A passed page says it too:
+        // that is a song the player did not know, and the dash has already said it was passed.
         : bonusGame.id === "nashville"
-          ? (nashvillePassed ? "passed" : bonusPuzzle.hers ? "hers" : bonusPuzzle.artist)
+          ? (bonusPuzzle.hers ? "hers" : bonusPuzzle.artist)
         : bonusGame.id === "redacted"
           ? (bonusEndless ? (redactPeeled ? `${redactPeeled} peeled` : "untouched") : `${gained} pt${gained === 1 ? "" : "s"}`)
         // Every other game notes the answer it was hiding; this one never hid an answer, so
@@ -13900,13 +13957,6 @@ function settleBonusRound(correct, detail, isTimeout = false) {
         // first, but the note column runs out around six characters on a two-up listing and
         // "1:23 · 62w" came back as "1:23 · …" — so the column keeps the one that adds up to
         // the score, and the verdict line is where a page's word count gets said in full.
-        /* HOW LONG THE PAGE TOOK, which is the one thing about a Running Order run that the
-           ticks and crosses cannot say. It beat the track number to this column: every other
-           game notes the answer it was hiding, and this one hid a title the listing already
-           prints, so the column was free for the run's real story. Read off the clock the
-           player was watching (the budget less what was left on it) rather than off a second
-           stopwatch, so the page's time and the countdown it was raced against can never
-           disagree. A page the clock took reads as the full ten, which is exactly what it cost. */
         /* WHO IT REALLY WAS, which is the answer this page hid, exactly as every other game
            notes its own. "both" is spelled out rather than abbreviated because it is the one
            the listing exists to show off — a run with one of those in it wants it legible at a
@@ -13920,7 +13970,12 @@ function settleBonusRound(correct, detail, isTimeout = false) {
         : bonusGame.id === "who-held-the-pen"
             ? (bonusPuzzle.by === "solo" ? "alone"
                : bonusPuzzle.by === "one" ? "2 names" : "3+ names")
-        : bonusGame.id === "running-order" ? `${trackSecs.toFixed(2)}s`
+        /* HOW LONG A PAGE TOOK, on the ones that were got, which is the one thing about a Running
+           Order run that a tick cannot say. Read off the clock the player was watching rather than
+           a second stopwatch, so the two can never disagree. A page the clock took would always
+           read 10.00s, which the cross has said, so a miss has what it asked instead. */
+        : bonusGame.id === "running-order" ? trackNote(bonusPuzzle, correct, trackSecs)
+        : bonusGame.id === "the-capitals" ? capsNote(bonusPuzzle, correct)
         // What the page paid, which is the one thing the margin cannot already say: a tick off
         // the first row and a tick off the second look alike. Endless pays one page either way,
         // so there the album, like every other title game.
@@ -13989,19 +14044,20 @@ function settleBonusRound(correct, detail, isTimeout = false) {
        That is also why there is no answer card: the heading an inch above names the song and the
        record, and a card would write both out again.
 
-       The heading sheds `bg-caps-note` on the way, quotation marks and all. The marks are there
-       to say "this line is quoted from somewhere else", and the moment the slot holds the title
-       that claim is false — a title in quotes reads as a title being doubted. */
+       The heading sheds `bg-caps-note` on the way, quotation marks, capitals, and all. They are
+       there to say "this line is quoted from somewhere else", and the moment the slot holds the
+       title that claim is false: a title in quotes reads as a title being doubted, and a title
+       in capitals is not how it is written. */
     const slot = $("bonusSlot");
     if (slot) {
       slot.textContent = censor(bonusPuzzle.song.title);
-      slot.classList.remove("bg-caps-note");
+      slot.classList.remove("bg-caps-note", "is-long");
       if (!correct) slot.classList.add("is-answer");
     }
     const capsMeta = $("bonusCapsMeta");
     if (capsMeta) capsMeta.textContent = bonusPuzzle.song.album;
     const said = $("bonusCapsSaid");
-    if (said) said.textContent = bonusPuzzle.message;
+    if (said) said.textContent = bookletLine(bonusPuzzle.message);
 
   } else if (bonusGame.id === "aaron-or-jack") {
     /* The sheet finishes itself, the same way Running Order's does. The title has been in the
@@ -14095,7 +14151,7 @@ function settleBonusRound(correct, detail, isTimeout = false) {
     (correct
       ? `<div class="banner good">${verdictMark("good", "inl")}${escapeHtml(bonusBannerText(true, isTimeout))}</div>`
       : passed
-        ? `<div class="banner pass">— ${escapeHtml(bonusBannerText(false, isTimeout))}</div>`
+        ? `<div class="banner pass">${verdictMark("pass", "inl")}${escapeHtml(bonusBannerText(false, isTimeout))}</div>`
       // Found and not fixed wears the half mark its row on the back cover will.
       : `<div class="banner bad">${half ? verdictHalf("inl") : verdictMark("bad", "inl")}${escapeHtml(bonusBannerText(false, isTimeout))}</div>`) + names,
     (detail && !names ? `<p class="bg-detail">${detail}</p>` : "") + bonusAnswerCard(),
@@ -14220,10 +14276,31 @@ function endlessRemark(pages) {
   return "no sign of stopping";
 }
 
+/* A score that can fall (bonusNet) is worth less than the pages behind it, so its card says how the
+   number was made ("5 right · 2 wrong · 3 passed"), and has words of its own where the shared remarks
+   would read the number as a mark: five right and five wrong is not "a blank page". */
+function netPages() {
+  const right = bonusLog.filter((t) => t.ok).length, passed = bonusLog.filter((t) => t.passed).length;
+  return { right, wrong: bonusLog.length - right - passed, passed };
+}
+function netTally() {
+  return Object.entries(netPages()).filter(([, n]) => n).map(([word, n]) => `${n}\u00a0${word}`).join(" · ");
+}
+function netRemark(score) {
+  const { right, wrong, passed } = netPages();
+  if (!right && !wrong && passed) return "left them all alone";
+  if (score <= 0) return score < 0 ? "too many hunches" : "even money";
+  return !wrong && right >= NASHVILLE_KNOW_BETTER ? "called only what you knew" : "";
+}
+
 function bonusRemark(score, max, clean, missed) {
   if (bonusTimed(bonusGame)) return ruthlessRemark(score, clean);
   if (clean) return "not a page out of place";
-  const r = max ? score / max : 0;
+  const net = bonusNet(bonusGame);
+  if (net && netRemark(score)) return netRemark(score);
+  // How much of the book was got. On a net score that is the pages called right: seven right and three
+  // wrong comes to one point, and a card with seven ticks on it is not "mostly margins".
+  const r = max ? (net ? netPages().right : score) / max : 0;
   // "One smudge" is a count, so it is read off the listing and not the score: on a points game
   // two half-paid pages can still come to ninety per cent, and the card would then print a
   // single smudge over two crosses.
@@ -14606,7 +14683,8 @@ function endBonusRun() {
      said is that the player may not be told how long they took, and on the one game whose whole
      question is a ten-second clock, a back cover that says nothing about time is the run's own
      story left off its keepsake. A swept run keeps the sweep wording, because "fastest yet" is
-     a real claim about the board and "N pages in" is not. */
+     a real claim about the board and "N pages in" is not. Nashville's tally gives way to one too:
+     ten right is what a sweep is. */
   /* The endless card's second line is a CHASE rather than a fact about the run, because the
      run's only fact is the number already printed beside it in pen. What it is worth saying is
      how that number stands against the board: past it, level with it, or how far short. A first
@@ -14625,6 +14703,7 @@ function endBonusRun() {
     ? `longest chain · ${chainRun} line${chainRun === 1 ? "" : "s"}`
     : sweepSecs != null
     ? `in ${fmtTimeFine(sweepSecs)}` + (rec.isSweepBest && hadSweep ? " · fastest yet" : "")
+    : bonusNet(bonusGame) ? netTally()
     : bonusGame.id === "running-order"
     ? `${BONUS_ROUNDS} pages in ${fmtTimeFine(runSecs)}`
     : "";
@@ -14637,7 +14716,7 @@ function endBonusRun() {
   // the two numbers the endless board actually keeps.
   const foot = endless ? `best ${rec.best} · played ${rec.plays}`
              : timed ? `best ${fmtTimeFine(rec.best)} · played ${rec.plays}`
-             : `best ${Math.min(rec.best, max)} / ${max}${sweepFoot} · played ${rec.plays}`;
+             : `best ${bestOfText(bonusGame, Math.min(rec.best, max))}${sweepFoot} · played ${rec.plays}`;
   /* An endless run can be forty pages long and the keepsake is one card, so the listing is
      dealt in SLICES of ten and the card opens on the last of them, ending on the page that
      ended the run. Ten because ten is what the PNG draws (two columns of five, see
@@ -14666,7 +14745,7 @@ function endBonusRun() {
     // A depth stands alone: there is no total for a run with no last page to be out of, which
     // is the timed card's reason for the same omission.
     score: timed ? fmtTimeFine(bonusScore) : String(bonusScore),
-    scoreSub: (timed || endless) ? "" : "/" + max,
+    scoreSub: (timed || endless || bonusNet(bonusGame)) ? "" : "/" + max,
     tracks: shown,
   };
 
@@ -14679,9 +14758,9 @@ function endBonusRun() {
       `<span class="bg-track-n">${t.n}</span>` +
       `<span class="bg-track-title">${escapeHtml(censor(t.title))}</span>` +
       // A time is a NUMBER, and a clipped number is a wrong one rather than a short one, so
-      // Running Order's column is marked to hold its width (see .bg-track-note.is-time). So is a
+      // Running Order's times are marked to hold their width (see .bg-track-note.is-time). So is a
       // count, "3 of 4" or "2 peeled", which a long title cut to "3 O…".
-      (t.note ? `<span class="bg-track-note${listGame.id === "running-order" ? " is-time" : /^\d+ (?:of \d+|[a-z]+)$/.test(t.note) ? " is-count" : ""}" style="--n:${censor(t.note).length}">` +
+      (t.note ? `<span class="bg-track-note${listGame.id === "running-order" && t.ok ? " is-time" : /^\d+ (?:of \d+|[a-z]+)$/.test(t.note) ? " is-count" : ""}" style="--n:${censor(t.note).length}">` +
                   `${escapeHtml(censor(t.note))}</span>` : "") +
       `<span class="bg-track-mark" aria-hidden="true">` +
         `${t.ok ? BG_TICK : t.passed ? BG_DASH : t.half ? BG_HALF : BG_CROSS}</span>` +
@@ -24255,8 +24334,9 @@ function dealFacts(entry) {
         const time = loadTracks()[entry.album];
         return { terms, blurb: g.blurb, goal: dealGoal({ best: time?.plays ? fmtTimeFine(time.best) : null, first: "No time on this one yet." }) };
       }
-      return { terms, blurb: g.blurb, goal: dealGoal({ best: rec.plays ? bonusBest(g) : null,
-        unit: ` of ${bonusMaxScore(g)}`, first: `Score out of ${bonusMaxScore(g)}` }) };
+      const best = rec.plays ? bonusBest(g) : null;
+      if (bonusNet(g)) return { terms, blurb: g.blurb, goal: dealGoal({ best, unit: Math.abs(best) === 1 ? " point" : " points", first: "Score all you can." }) };
+      return { terms, blurb: g.blurb, goal: dealGoal({ best, unit: ` of ${bonusMaxScore(g)}`, first: `Score out of ${bonusMaxScore(g)}` }) };
     }
     case "ruthless": {
       const lens = ruthlessLens(entry.lens), rec = ruthlessRecord(lens.id);
@@ -30170,7 +30250,7 @@ function roundCurtainHTML() {
 // side left alone prints in plain ink; one it changed prints in violet; and the two levers that
 // pair up unambiguously, the clock and the target, also show the base figure pencilled out
 // beside the new one. The rest are words rather than figures, so there is nothing to strike.
-const BRIEF_GOAL = /\d[\d:.]*\d|\d/;   // the goal's first figure: "Clear 9 of 13 pages.", or a time, "3:24.10"
+const BRIEF_GOAL = /-?\d[\d:.]*\d|-?\d/;   // the goal's first figure: "Clear 9 of 13 pages.", a time, "3:24.10", or a best below zero
 // Uneven pen strokes, rolled off the challenge id so a card draws the same marks every time.
 function briefUnderlineSVG(seed) {
   const r = mulberry32(seed), a = 6 + r() * 1.5, b = 5 + r() * 2, d = 7 + r() * 1.5;
@@ -45096,7 +45176,8 @@ function buildDevApi() {
             out.push(p ? { song: p.song.title, crossed: p.crossed, fallbacks: p.fallbacks,
                            chain: devChainLines(p) } : null);
           } else if (id === "running-order") {
-            const p = buildTrackPuzzle(songs, bonusIndexes().trackIndex, Math.random, 120, new Set(recent));
+            // Dealt as a ten-page run deals it, so a sample shows the climb.
+            const p = buildTrackPuzzle(songs, bonusIndexes().trackIndex, Math.random, 120, new Set(recent), null, i + 1);
             if (p) recent.push(p.song.title);
             out.push(p ? { ask: `track ${p.track} from ${pressingName(p.album, p.track)}`,
                            answer: p.song.title, of: p.total } : null);
@@ -45564,7 +45645,7 @@ function buildDevApi() {
       score: (n) => {
         bonusScore = bonusTimed(bonusGame)
           ? Math.max(0, +n || 0)
-          : Math.max(0, Math.min(bonusMaxScore(bonusGame), +n || 0));
+          : Math.max(bonusNet(bonusGame) ? BONUS_ROUNDS * NASHVILLE_WRONG : 0, Math.min(bonusMaxScore(bonusGame), +n || 0));
         return bonusScore;
       },
       /* The clean-sweep clock, for the three games that keep one. It is the hardest thing on
@@ -45830,6 +45911,7 @@ function buildDevApi() {
         bonusLog = [];
         bonusScore = 0;
         for (let n = 1; n <= BONUS_ROUNDS; n++) {
+          bonusRound = n;   // the ramps read it
           const p = buildBonusPuzzle();
           if (!p) continue;
           // The SAME question the real page turn asks, never a second list — see bonusBansRepeats.
@@ -45865,15 +45947,20 @@ function buildDevApi() {
                 : bonusGame.id === "who-held-the-pen"
                     ? (p.by === "solo" ? "alone" : p.by === "one" ? "2 names" : "3+ names")
                 : bonusGame.id === "word-cloud" ? cloudLead(p.words)
+                : bonusGame.id === "nashville" ? (p.hers ? "hers" : p.artist)
+                : bonusGame.id === "running-order" ? trackNote(p, ok, 2.1 + (n % 6) + (n % 9) / 10)
+                : bonusGame.id === "the-capitals" ? capsNote(p, ok)
                 : p.song.album,
           });
           if (bonusGame.points) bonusScore += pts;
         }
-        if (!bonusGame.points)
+        if (!bonusGame.points) {
           bonusScore = Math.max(0, Math.min(BONUS_ROUNDS, wins | 0));
+          if (bonusNet(bonusGame)) bonusScore += (BONUS_ROUNDS - bonusScore) * NASHVILLE_WRONG;
+        }
         bonusRound = BONUS_ROUNDS;
         endBonusRun();
-        return `${bonusGame.name}: ${bonusScore}/${bonusMaxScore(bonusGame)}`;
+        return `${bonusGame.name}: ${bonusScore}${bonusNet(bonusGame) ? "" : "/" + bonusMaxScore(bonusGame)}`;
       },
       /* The endless side's own fill: `pages` cleared and then the one that ends it, straight to
          the back cover. The listing is the surface that needs it most — a truncated slice of a
@@ -45904,7 +45991,9 @@ function buildDevApi() {
           const ok = n <= want;
           // Each game's real note column, so the fabricated listing is the one a played run
           // would leave behind rather than a column of albums under every game.
-          const note = bonusGame.id === "running-order" ? `${(2.1 + (n % 6) + (n % 9) / 10).toFixed(2)}s`
+          const note = bonusGame.id === "running-order" ? trackNote(puz, ok, 2.1 + (n % 6) + (n % 9) / 10)
+            : bonusGame.id === "the-capitals" ? capsNote(puz, ok)
+            : bonusGame.id === "nashville" ? (puz.hers ? "hers" : puz.artist)
             : bonusGame.id === "only-here" ? puz.hand[puz.optimal[0]].word.toLowerCase()
             : bonusGame.id === "redacted" ? (n % 4 ? `${n % 4} peeled` : "untouched")
             : isSlipGame(bonusGame) ? puz.realWord

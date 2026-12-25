@@ -152,7 +152,7 @@ function name(raw, { pool = shelf, answer = "Red", items = null, over = {} } = {
     bonusPuzzle: { song: byTitle(answer), album: byTitle(answer).album }, $: () => el, normalizeTitle, typedTitleKey: normalizeTitle, normalizeLyric, sungKey: bonus.sungKey,
     resolveTypedTitle: (r) => titleIndex.get(normalizeTitle(r)) || null, typedTitleSong: (k) => titleIndex.get(k) || null,
     bonusSuggestPool: () => pool, hideBonusDropdown() {}, renderBonusDropdown() {}, noteSessionSong() {}, unlock() {}, bonusTimed: () => false,
-    baseTitleOf: (t) => t, secondCutCounts: () => false, acronymSongs: () => [], escapeHtml: (s) => s, censor: (s) => s, signsTurned: false,
+    baseTitleOf: (t) => t, secondCutCounts: () => false, otherCut: () => false, acronymSongs: () => [], escapeHtml: (s) => s, censor: (s) => s, signsTurned: false,
     settleBonusRound: (ok, d) => { detail = { ok, d }; }, ...over };
   const f = lift(APP, ["judgeName", "bonusRankMatches", "bonusAllMatches", "songMatchScore", "titleMatchScore", "enterTieOf"], env);
   env.bonusDdItems = items ? items.map(byTitle) : f.bonusRankMatches(raw);

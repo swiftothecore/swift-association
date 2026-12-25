@@ -18,6 +18,7 @@ function shelf(board = {}, tracks = {}) {
     loadTracks: () => tracks,
     // one-liners, which lift() cannot cut out of the file
     isSlipGame: (g) => ['spot-the-slip', 'correct-the-slip'].includes(g.id), bonusTimed: (g) => !!g.timed,
+    bonusNet: (g) => g.id === 'nashville', bestOfText: (g, best) => (g.id === 'nashville' ? `${best}` : `${best} / ${env.bonusMaxScore(g)}`),
     bonusMaxScore: (g) => C.BONUS_ROUNDS * (g.points || 1), endlessRecord: (g) => env.bonusRecord(`${g.id}#endless`),
   };
   return lift(APP, ['zinePlayed', 'bonusRunLength', 'bonusRecordRows', 'bonusBestText', 'zineTileLines', 'bonusRecordSpoken',
@@ -39,7 +40,7 @@ test('a record is two rows on the open leaf and never more than two lines on the
     'sing-it-back': { best: 10, plays: 7, sweep: 99.42, swept: true }, 'sing-it-back#endless': { best: 19, plays: 4 },
     redacted: { best: 53, plays: 9, swept: true }, 'redacted#endless': { best: 25, plays: 2 },
     'only-here': { best: 31, plays: 3 }, 'word-cloud#endless': { best: 5, plays: 2 },
-    'aaron-or-jack': { best: 9, plays: 1 },
+    'aaron-or-jack': { best: 9, plays: 1 }, nashville: { best: -3, plays: 2 },
     'then-what': { best: 40, plays: 6, swept: true }, 'then-what#endless': { best: 22, plays: 2 },
   }, { 'The Tortured Poets Department': { best: 98.21, plays: 9 }, 1989: { best: 122.9, plays: 3 } });
   assert.deepEqual(s.bonusRecordRows(game('sing-it-back')), [['best 10 / 10', 'swept 1:39.42'], ['endless 19', 'played 7']]);
@@ -51,6 +52,9 @@ test('a record is two rows on the open leaf and never more than two lines on the
   assert.deepEqual(s.zineTileLines(game('then-what')), ['swept 40 / 40', 'endless 22']);
   assert.deepEqual(s.zineTileLines(game('only-here')), ['best 31 / 50', 'played 3']);
   assert.deepEqual(s.zineTileLines(game('aaron-or-jack')), ['best 9 / 10', 'played 1']);
+  // A score that can end below zero is not out of ten.
+  assert.deepEqual(s.zineTileLines(game('nashville')), ['best -3', 'played 2']);
+  assert.equal(s.bonusRecordSpoken(game('nashville')), 'Best -3, played 2.');
   // Only ever played endless: the ten-page side is still explained, and the shelf still has two lines.
   assert.deepEqual(s.bonusRecordRows(game('word-cloud')), [['10 pages', `${C.BONUS_CLOUD_SECONDS} seconds each`], ['endless 5']]);
   assert.deepEqual(s.zineTileLines(game('word-cloud')), ['endless 5']);

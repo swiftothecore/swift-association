@@ -85,7 +85,7 @@ test("a passed Nashville page is not inked as a miss on the back cover", async (
     escapeHtml, censor: (s) => s, performance, BONUS_ROUNDS: 10, ruthlessLensId: null, bonusEndless: false,
     bonusScore: 1, bonusRunStart: 1,
     bonusGame: { id: 'nashville', name: 'Nashville', kicker: 'k', tint: '#a8642c' },
-    bonusLog: [page(1, { ok: true }), page(2, { passed: true, note: 'passed' }), page(3)],
+    bonusLog: [page(1, { ok: true }), page(2, { passed: true }), page(3)],
     bonusTimed: () => false, bonusSweeps: () => false, bonusHasEndless: () => false,
     bonusMaxScore: () => 10, bonusRecord: () => ({}), endlessRecord: () => ({}),
     recordBonusRun: () => ({ best: 1, plays: 2 }),
@@ -102,7 +102,7 @@ test("a passed Nashville page is not inked as a miss on the back cover", async (
     TICK: '', CROSS: '', DASH: '', HALF: '',
   });
   const v = { ink: 'INK', inkSoft: 'SOFT' };
-  assert.ok(!track(page(2, { passed: true, note: 'passed' }), 0, 20, v).includes('RED'));
+  assert.ok(!track(page(2, { passed: true }), 0, 20, v).includes('RED'));
   assert.ok(track(page(3), 0, 20, v).includes('RED'));
 });
 

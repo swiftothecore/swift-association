@@ -65,7 +65,7 @@ test('Escape on a bonus page keeps the card the arrows had moved to', () => {
     bonusDdItems: cards.slice(), bonusDdIndex: 0, bonusGame: { id: 'name-that-song' },
     bonusPuzzle: { song: { title: 'Mine', album: 'y' } }, $: () => ({ value: 'the', setAttribute() {}, removeAttribute() {}, classList: { remove() {}, add() {} } }),
     normalizeTitle: (s) => s, resolveTypedTitle: () => null, typedTitleSong: () => null, enterTieOf: () => null,
-    bonusRankMatches: () => cards.slice(), renderBonusDropdown() {}, secondCutCounts: () => false, bonusTimed: () => false,
+    bonusRankMatches: () => cards.slice(), renderBonusDropdown() {}, secondCutCounts: () => false, otherCut: () => false, bonusTimed: () => false,
     censor: (s) => s, escapeHtml: (s) => s, settleBonusRound: (ok, detail) => { named = detail; },
   };
   const { bonusDropdownKey, judgeName } = lift(APP, ['bonusDropdownKey', 'hideBonusDropdown', 'judgeName'], env);

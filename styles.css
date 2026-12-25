@@ -7146,9 +7146,14 @@
      THE INK IS THE COVER'S. The zine is a bone cassette on a hot rust ground, so the page is
      laid in that rust — Aaron or Jack's rule, where the tap cards carry the arithmetic of the
      venn so the page teaches what the picture meant. */
-  /* The neutral verdict: neither the good banner's gold nor the bad one's red, because a
-     passed page was neither. */
-  .banner.pass { color: var(--ink-soft); opacity: 0.82; }
+  /* The record it came off is what the page has to teach, and there is nothing under it to say it again,
+     so it is a size up on the other sheets' meta. Set closer to pay for the size: the long ones keep to
+     the rows they had. */
+  #bonusNashMeta { font-size: calc(11px + var(--text-size-adjust)); letter-spacing: 0.6px; text-wrap: balance; }
+  #bonusNashMeta i { font-style: normal; }
+  .bg-nash-rec { display: inline-block; }
+  #bonusNashMeta.is-two i { display: none; }
+  #bonusNashMeta.is-two .bg-nash-rec { display: block; }
 
   .bg-nash-row, .bg-nash-pass { --nash-ink: #9c4a22; --nash-wash: rgba(156, 74, 34, 0.08); }
   :root[data-theme="dark"] :is(.bg-nash-row, .bg-nash-pass) { --nash-ink: #d0804f; --nash-wash: rgba(208, 128, 79, 0.1); }
@@ -7688,34 +7693,33 @@
   .bg-sheet-title.is-answer { color: var(--red-pen); }
 
   /* ---------- THE CAPITALS: the booklet's line, quoted ----------
-     The question stands in the `bg-sheet--ask` heading slot Running Order's does, so it inherits
-     the size and the balance and needs nothing but its quotation marks — which are the page's
-     only furniture and are load-bearing rather than decorative. Four of the seventy-two
-     messages are a single proper noun ("Toby.", "SAG.") and a bare word in a heading slot reads
-     as a TITLE, which is the one thing this page must never look like it is handing over. The
-     marks say the line is quoted from somewhere else.
-     They are drawn HERE rather than typed into the string so that a message already ending in a
-     full stop — most of them do — is never re-punctuated by the markup, and so the reveal can
-     drop the claim by dropping one class when the slot stops holding a quote. */
-  .bg-caps-note::before { content: "\201C"; }
-  .bg-caps-note::after  { content: "\201D"; }
-  .bg-caps-note::before, .bg-caps-note::after { color: var(--red-pen); font-weight: 400; }
-  /* NO SIZE STEP FOR A LONG MESSAGE, and it is not an omission — see renderBonusRound. The
-     longest in the pool balances to two lines here and four on a phone with the writing line
-     still well above the fold, so the only thing a shrink would buy is a smaller page for the
-     best message on the record. */
+     The question stands in the `bg-sheet--ask` heading slot Running Order's does, where every
+     other page writes a title in the pen, and it must never look like one: four of the
+     seventy-two messages are a single proper noun ("Toby.", "SAG."). So it is set as what it is,
+     capitals out of a printed booklet, between quotation marks that say it came from somewhere
+     else. The marks are drawn here rather than typed into the string so that the reveal can drop
+     all of it by dropping one class when the slot stops holding a quote. */
+  .bg-sheet--ask:has(.bg-caps-note) { max-width: 560px; }
+  .bg-sheet--ask .bg-caps-note {
+    font-family: var(--type); font-size: calc(25px + var(--text-size-adjust)); line-height: 1.32;
+    letter-spacing: 1.5px; text-transform: uppercase;
+    rotate: none; translate: none;   /* ink.css tilts a heading as handwriting, and this one is print */
+  }
+  .bg-sheet--ask .bg-caps-note.is-long { font-size: calc(21px + var(--text-size-adjust)); letter-spacing: 1.2px; }
+  :is(.bg-caps-note, .bg-caps-said)::before { content: "\201C"; }
+  :is(.bg-caps-note, .bg-caps-said)::after  { content: "\201D"; }
+  :is(.bg-caps-note, .bg-caps-said)::before, :is(.bg-caps-note, .bg-caps-said)::after { color: var(--red-pen); font-weight: 400; }
   /* Where the message goes once the reveal has taken its slot: under the finished heading, in
-     the same quoted hand but small and soft, so the page ends as a lyric sheet with the
-     booklet's line noted beneath it. Running Order had nothing to keep here — a track number is
-     a coordinate — but a message and its song are a PAIR, and the pairing is the thing the game
-     is teaching, so it must not leave the screen at the moment it is finally worth reading. */
+     the same print and small, so the page ends as a lyric sheet with the booklet's line noted
+     beneath it. Running Order had nothing to keep here, a track number being a coordinate, but a
+     message and its song are a PAIR, and the pairing is the thing the game is teaching, so it must
+     not leave the screen at the moment it is finally worth reading. */
   .bg-caps-said {
-    font-family: var(--hand); font-size: calc(15px + var(--text-size-adjust)); line-height: 1.25;
-    color: var(--ink-soft); text-align: center; max-width: 34ch; margin: -8px auto 18px;
+    font-family: var(--type); font-weight: 700; font-size: calc(14px + var(--text-size-adjust)); line-height: 1.4;
+    letter-spacing: 0.9px; text-transform: uppercase; text-wrap: balance;
+    color: var(--ink); text-align: center; max-width: 46ch; margin: -8px auto 18px;
   }
   .bg-caps-said:empty { display: none; margin: 0; }
-  .bg-caps-said::before { content: "\201C"; }
-  .bg-caps-said::after  { content: "\201D"; }
 
   .bg-reject {
     opacity: 0; font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 0.8px;
@@ -7898,8 +7902,9 @@
   /* ...EXCEPT when the note is a time. Running Order's column is a number, and a number that
      gives way does not come back shorter, it comes back WRONG: "10.0s" clipped to "10..." reads
      as a different run. It is at most five characters, so holding its width costs the title
-     almost nothing. */
-  .bg-track-note.is-time { flex: none; }
+     almost nothing. And its s stays small, as the clock writes it: at this size "0.50S" reads as
+     0.505. */
+  .bg-track-note.is-time { flex: none; text-transform: none; }
   .bg-track-note.is-count { flex: none; }
   .bg-track-mark { flex: none; width: 14px; }
   .bg-mark-svg { width: 100%; height: auto; display: block; }
@@ -7910,6 +7915,8 @@
      not the answer, so a miss leaves it in the ordinary ink. */
   [data-bonus-game="word-cloud"] .bg-track-note { min-width: min(11 * (1ch + 0.7px), var(--n) * (1ch + 0.7px)); }
   [data-bonus-game="word-cloud"] .bg-track.no .bg-track-note { color: var(--ink-soft); }
+  /* A passed page's dash is in the soft ink of the note beside it, which turns with the page. */
+  .bg-track.pass .bg-mark-svg path { stroke: var(--ink-soft); }
   /* Padded both sides by the width of the copy mark in the corner, so the small print stays
      centred on the card rather than centred on what's left of it. */
   .bg-back-foot {
@@ -8116,6 +8123,9 @@
 
   .bg-lyric { font-size: calc(23px + var(--text-size-adjust)); }
     .bg-sheet--ask .bg-sheet-title { font-size: calc(27px + var(--text-size-adjust)); }
+    .bg-sheet--ask .bg-caps-note { font-size: calc(20px + var(--text-size-adjust)); letter-spacing: 1.2px; }
+    .bg-sheet--ask .bg-caps-note.is-long { font-size: calc(17px + var(--text-size-adjust)); letter-spacing: 1px; }
+    .bg-caps-said { font-size: calc(13px + var(--text-size-adjust)); letter-spacing: 0.7px; }
     /* A redacted verse is several lines rather than one, and a block can't hyphenate, so it
        comes down further than the single-line games to keep the words off each other. */
     .bg-tok { font-size: calc(21px + var(--text-size-adjust)); }
@@ -14007,7 +14017,7 @@
 
   /* Wrong/timeout: a red-pen correction scrawled in the margin */
   .feedback .banner.bad,
-  .bg-feedback .banner.bad {
+  .bg-feedback .banner:is(.bad, .pass) {
     font-family: var(--hand); font-weight: 700; font-size: calc(22px + var(--text-size-adjust));
     color: var(--red-pen);
     transform: rotate(-1.8deg);
@@ -14015,6 +14025,8 @@
     padding: 0;
     letter-spacing: 0.2px;
   }
+  /* A passed Nashville page, in the same hand and neither one's ink, because it was neither. */
+  .bg-feedback .banner.pass { color: var(--ink-soft); transform: rotate(-1.5deg); }
 
   /* "songs that use X" — a small red-pen aside, not a label. The name was already telling
      the truth about which ink it wanted; it just was not reading the token. */
@@ -14121,7 +14133,7 @@
     .vw-say .vmark-good { width: 26px; }
     .feedback .vw-say { --hang: calc(26px + 0.3em); padding-left: var(--hang); text-indent: calc(-1 * var(--hang)); text-wrap: balance; }
     .feedback .vw-say.good { --hang: calc(30px + 0.3em); }
-    :is(.feedback, .bg-feedback) .banner:is(.good, .bad):has(> .vmark) { padding-left: 1.26em; text-indent: -1.26em; text-wrap: balance; }
+    :is(.feedback, .bg-feedback) .banner:is(.good, .bad, .pass):has(> .vmark) { padding-left: 1.26em; text-indent: -1.26em; text-wrap: balance; }
     .bg-feedback .banner.bad:has(> .vmark-half) { padding-left: 1.74em; text-indent: -1.74em; }
     .feedback .vw-say > *, :is(.feedback, .bg-feedback) .banner > * { text-indent: 0; }
     .feedback .vw-title { display: inline-block; max-width: calc(100% - 1px); }

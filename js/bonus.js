@@ -9,7 +9,7 @@
    most of what this file does. */
 import { normalizeLyric, normalizeTitle, titleNumberKeys, stripLyricBrackets, levenshtein, swappedNeighbours } from "./util.js";
 import { numberInWords } from "./match.js";
-import { STUDIO_ALBUMS, ALBUM_TRACKS, TRACK_ALT_TAKES, PRODUCER_ALBUMS,
+import { STUDIO_ALBUMS, ALBUM_TRACKS, TRACK_ALT_TAKES, TRACK_CLIMB, PRODUCER_ALBUMS,
          PEN_ALBUMS, PEN_GUESTS } from "./config.js";
 
 /* Words never worth swapping or counting as a line's content. Swapping a function word
@@ -1747,9 +1747,19 @@ export function buildTrackIndex(songs) {
    `avoidAlbums` is a soft preference rather than a bar. Ten pages over twelve albums will
    repeat one and should, but three Midnights pages in a row reads as a broken shuffle. It is
    tried first and dropped if the pool cannot honour it, which is what keeps a run from ever
-   failing to deal a page over a cosmetic preference. */
-export function buildTrackPuzzle(songs, index, rng = Math.random, tries = 120, avoid = null, avoidAlbums = null) {
-  const pool = songs.filter((song) => index.ask.has(song.title) && !(avoid && avoid.has(song.title)));
+   failing to deal a page over a cosmetic preference.
+
+   `page` is the page of a ten-page run, which climbs (TRACK_CLIMB), and it is dropped the same way.
+   An endless run hands none and is dealt from the whole pool. `avoid` is the one hard bar: a track
+   already asked for never comes back. */
+export function buildTrackPuzzle(songs, index, rng = Math.random, tries = 120, avoid = null, avoidAlbums = null, page = null) {
+  const open = songs.filter((song) => index.ask.has(song.title) && !(avoid && avoid.has(song.title)));
+  const climb = page && TRACK_CLIMB.find((s) => page <= s.pages);
+  const stretch = climb ? open.filter((song) => {
+    const { track } = index.of.get(song.title);
+    return track >= climb.from && track <= climb.to;
+  }) : open;
+  const pool = stretch.length ? stretch : open;
   if (!pool.length || tries <= 0) return null;
   // Every eligible title is already a valid page. Draw from the open pool directly so an
   // unlucky retry budget cannot reshuffle an endless run while unplayed tracks remain.

@@ -1020,14 +1020,15 @@ export const BONUS_GAMES = [
      hit is general radio memory rather than knowledge of her.
 
      THE THIRD DOOR IS THE GAME. Two doors and a right answer is a coin, and ten coins say
-     nothing about the player who flipped them. So a wrong page costs a point (NASHVILLE_WRONG)
-     and a run is allowed to finish BELOW ZERO, which makes a guess worth nothing on average and
-     makes zero — rather than five — the score for knowing nothing. Floor it at zero and a player
-     sitting on zero guesses for free, which is the correction falling over exactly where it was
-     working hardest. The PASS door is what keeps that from being a tax on not-knowing: it pays
-     nothing and costs nothing, so the page stops asking do you know this and starts asking do
-     you know WHETHER you know this. Across a deal of obscure titles those are different
-     questions, and the second is the better game.
+     nothing about the player who flipped them. So a wrong page costs TWO points (NASHVILLE_WRONG)
+     and a run is allowed to finish BELOW ZERO. Floor it at zero and a player sitting on zero
+     guesses for free, which is the correction falling over exactly where it was working hardest.
+     The PASS door is what keeps that from being a tax on not-knowing: it pays nothing and costs
+     nothing, so the page stops asking do you know this and starts asking do you know WHETHER you
+     know this. Across a deal of obscure titles those are different questions, and the second is
+     the better game. Two points and not one, because at one the door never paid: a blind guess
+     came out level with a pass, and any hunch at all came out ahead of it. At two, a call you
+     would get right two times in three breaks even, and passing is the better play below that.
 
      PASSING MUST BE CHOSEN. An expired clock is a wrong answer, not a free pass, or letting the
      eight seconds run out becomes the cheapest pass on the page and the clock stops mattering on
@@ -1070,7 +1071,7 @@ export const BONUS_GAMES = [
     kicker: "hers, or somebody else's?", tint: "#a8642c",
     line: "One title. Hers, not hers, or pass.",
     endlessTip: "No last page and no passing: one wrong call ends it",
-    blurb: "A song she wrote and never released, or somebody else's record from the same few years. Wrong costs a point. Passing costs nothing." },
+    blurb: "A song she wrote and never released, or somebody else's record from the same few years. Wrong costs two. Passing costs nothing." },
   // The hinge of the shelf: the song is still named, but the answer is now written rather than
   // pointed at, which is the last page before every game below asks for a title.
   { id: "sing-it-back", name: "Sing It Back", ready: true, sweep: true, endless: true,
@@ -1171,7 +1172,7 @@ export const BONUS_GAMES = [
   { id: "the-capitals", name: "The Capitals", ready: true, sweep: true, endless: true,
     kicker: "which song hid this?", tint: "#8c745b",
     line: "A message from the liner notes. Name the song.",
-    blurb: "Her first five records hid messages in the lyric booklets, spelled out in capital letters. Here is one. Name the song that hid it." },
+    blurb: "Her first five records hid messages in the lyric booklets, spelled out in mismatched letters. Here is one. Name the song that hid it." },
   /* THE END OF THE SHELF AND THE END OF THE RAMP: every other game hands you something of the
      song's, and Running Order takes even the words away but still asks for one title at a time.
      This one asks for a whole record in order and is the only game here scored purely in
@@ -1244,9 +1245,10 @@ export const BONUS_PEN_SECONDS = 12;
    past recognition goes on hunting a tell in the writing rather than on remembering a song,
    which is the one skill this game must not pay. Eight is a title read twice and a decision. */
 export const BONUS_NASHVILLE_SECONDS = 8;
-// What a wrong page costs, and the reason a guess is worth nothing on average. See the roster
-// entry: a run is NOT floored at zero, and a pass scores 0 rather than this.
-export const NASHVILLE_WRONG = -1;
+// What a wrong page costs, against the one a right page pays, and the reason a pass is worth taking.
+// See the roster entry, whose blurb says the number too: a run is NOT floored at zero, and a pass
+// scores 0 rather than this.
+export const NASHVILLE_WRONG = -2;
 /* Know Better's floor: how many pages a clean Nashville run must have called RIGHT. Without one
    the charm for calling only what you know is ten taps on pass, which knows nothing. Six is most
    of the run, so the passes it allows are a few pages honestly declined, not a run sat out. */
@@ -1317,6 +1319,15 @@ export const CHAIN_EASY_PAGES = 3;
    sentence of chrome to carry it, and a charm priced in a currency the game did not need. The
    page is right or wrong now, and the clock is the only thing on it that moves. */
 export const BONUS_TRACK_SECONDS = 10;
+/* The run's ramp: which track numbers a ten-page run asks for as it goes on, the opening tracks
+   first, then the middle of the record, then the deep ones. By the number and nothing else, so any
+   album long enough can come up in any stretch, and the ten seconds never change. Every stretch
+   holds dozens of songs, so a run always has a fresh one to deal. An endless run has no ramp. */
+export const TRACK_CLIMB = [
+  { pages: 4, from: 1, to: 7 },
+  { pages: 7, from: 8, to: 13 },
+  { pages: 10, from: 14, to: Infinity },
+];
 /* The Capitals' clock, and it is Name That Song's fifteen rather than Running Order's ten even
    though this page is by far the shortest thing to READ on the shelf — four of the messages are
    one word. The number is not paying for reading time, it is paying for the one route the page
@@ -5457,9 +5468,9 @@ export const ACHIEVEMENTS = [
      rest. The floor is what stops ten passes earning it.
      The other two are failures worn well, and both could exist on no other zine, because this
      is the only page on the shelf that charges. Nothing Safe is a run finished below zero.
-     Just Walk Away is a run that PASSES its last page and lands on exactly zero — the door taken
-     at the very end with the books balanced — and it needs at least one page CALLED, or ten
-     passes (a zero with nothing risked) would be the cheap way in.
+     Just Walk Away is a run that PASSES its last page and lands on exactly zero, the door taken
+     at the very end with the books balanced (two right calls to every wrong one), and it needs
+     at least one page CALLED, or ten passes (a zero with nothing risked) would be the cheap way in.
      Named off "If I didn't know better" (marjorie), "Nothing safe is worth the drive"
      (Treacherous) and "Just walk away" (Cold As You). */
   { id: "finish-nashville-run-with-no-wrong-calls", name: "Know Better", desc: `Finish a Nashville run with no wrong calls and at least ${NASHVILLE_KNOW_BETTER} right`, tier: 2, secret: false, icon: "emptycross", sitting: true, earn: { cat: "bonus", game: "nashville" } },

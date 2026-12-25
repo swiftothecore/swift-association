@@ -94,21 +94,26 @@ const DASH = `<path d="M4 8.2 L12 7.8" fill="none" stroke="rgba(60,40,18,0.5)" s
 const HALF = `<path d="M2 8.6 L5 11.6 L10.6 5" fill="none" stroke="#c7951f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` +
   `<path d="M11.6 9.6 L15 13 M15 9.6 L11.6 13" fill="none" stroke="#b23a3f" stroke-width="1.6" stroke-linecap="round"/>`;
 
+// A Running Order time, the one note not set in capitals: at this size "0.50S" reads as 0.505.
+const PAGE_TIME = /^\d+\.\d\ds$/;
+
 // One line of the listing, laid out right to left: the mark holds the margin, the note
 // takes what it needs, and the TITLE gives way last — a clipped song name is worse than a
 // clipped one-word note, which is the same call the on-screen card makes in CSS.
 function track(t, x, baseline, v) {
-  const noteFont = '9.5px "Courier Prime", monospace';
+  const noteFont = '9.5px "Courier Prime", monospace', titleFont = '18px Caveat, cursive';
   // The note is trimmed FIRST and then measured, letter-spacing included, so the width the
   // title is asked to keep clear is the width actually drawn. Reserving the untrimmed
   // measurement instead let a clipped note eat its own gap and touch the song title.
-  const note = t.note ? fitText(String(t.note).toUpperCase(), noteFont, 80) : "";
+  // It has whatever the title leaves, which a missed page's question or a passed one's artist can fill,
+  // and gives way first, down to ten letters, as on the card. The 0.88 is the letter-spacing's share.
+  const room = Math.max(60, (COL_W - 24 - 23 - 12 - measureText(t.title, titleFont)) * 0.88);
+  const note = t.note ? fitText(PAGE_TIME.test(t.note) ? t.note : String(t.note).toUpperCase(), noteFont, room) : "";
   const noteW = note ? measureText(note, noteFont) + note.length * 0.7 : 0;
   const markX = x + COL_W - 15;
   const noteX = markX - 8;
   const titleX = x + 24;
   const titleMax = Math.max(40, noteX - (noteW ? noteW + 12 : 0) - titleX);
-  const titleFont = '18px Caveat, cursive';
   return `<text x="${x}" y="${baseline}" font-family="Courier Prime" font-size="10" fill="${v.inkSoft}">${esc(t.n)}</text>` +
     `<text x="${titleX}" y="${baseline}" font-family="Caveat" font-size="18" fill="${t.ok || t.passed ? v.ink : v.inkSoft}">` +
       `${esc(fitText(t.title, titleFont, titleMax))}</text>` +

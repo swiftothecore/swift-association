@@ -87,7 +87,7 @@ test('bonus pages build only their required indexes and restore the right corpus
   };
   const context = vm.createContext({ ...config, Math, allSongs: songs, playableWords: [],
     bonusRecentSongs: [], bonusRecentAlbums: [], bonusRecentFakes: [], onlyDealt: [],
-    bonusRound: 1, producerCredits: {}, writerCredits: {}, nashvillePool: [], secretMessages: [],
+    bonusRound: 1, bonusEndless: false, producerCredits: {}, writerCredits: {}, nashvillePool: [], secretMessages: [],
     bonusSongs: () => songs, activeLens: () => 'top', slipSwaps: new Map(), slipDealt: new Set(), devRuthlessNext: null, ruthlessLensId: null,
   });
   // The indexes are keyed on the corpus array, so the released list has to follow allSongs as
