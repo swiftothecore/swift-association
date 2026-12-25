@@ -98,7 +98,7 @@ test('a pass waits out a double press, and only turns a live page', () => {
 
 test('Enter on an empty line passes the page, but not just after a title was turned away', () => {
   let passes = 0, now = 5000; const box = { value: '' };
-  const env = { ...HUNT, performance: { now: () => now }, $: () => box, settingsPauseActive: false, roundLocked: false, roundClockPending: false, huntSentAt: -Infinity, passPage: () => { passes++; } };
+  const env = { ...HUNT, performance: { now: () => now }, $: () => box, settingsPauseActive: false, roundLocked: false, roundClockPending: false, huntSentAt: -Infinity, switchSettleLeft: () => 0, passPage: () => { passes++; } };
   // Cut the function off where the hunt's own lines end, since the rest of it judges a song.
   const src = app.slice(app.indexOf('function submitAnswer(song, isTimeout) {'), app.indexOf('  // A clock that runs out on a held tie (enterTieOf) hands in the top match, exactly what that')) + '\n}';
   const submit = new Function('env', `with (env) { return (${src}); }`)(new Proxy(env, { has: (t, k) => typeof k === 'string' && k !== 'Infinity', get: (t, k) => (k === Symbol.unscopables ? undefined : k in t ? t[k] : k === 'newSongRuleActive' ? () => true : undefined) }));

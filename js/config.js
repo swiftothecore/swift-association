@@ -1831,6 +1831,10 @@ export const CHALLENGES = [
     free: false, cost: 1, target: 9, seconds: 12, noTitle: false, tapes: 1,
     extra: "suggestions on title pages",
     desc: "Some pages want the song's title, some want a sung lyric line. It switches at random, so read the page before you answer.",
+    // Dark: `flips` of the thirteen change what they want while the clock runs, somewhere between
+    // `flipFrom` and `flipTo` seconds in. The goal and the clock are the base card's on purpose.
+    hard: { flips: 5, flipFrom: 3, flipTo: 5,
+      desc: "Every page still wants a title or a sung lyric line, but five of them change their mind while you're answering. Get in before the switch and it counts." },
     win: "Clear 9 of 13 pages." },
   { id: "double-trouble", name: "Double Trouble", rule: "multi", mode: "medium",
     tagline: "{target} of 13, {need} songs each",
@@ -2579,6 +2583,10 @@ export const DARK_SIDE_MILESTONE = 5;
    that needs rule code goes back into DARK_SIDE_TODO until it's real.
 
    Shipped since:
+   - switch-up    `flips` 5, between `flipFrom` 3 and `flipTo` 5 seconds in (switchPageFlips, flipSwitchPage).
+                  Long left out, because a flip looked as if it would reward hesitating. It doesn't, and
+                  three things keep it so: an answer in before the switch always counts, the clock is
+                  never wound back, and most pages never flip, so waiting to see only spends the page.
    - the-1        `dropdown: false` and `seconds: 12`. The words cannot get rarer than one song, so
                   the levers are the help and the clock. Pulling the list is fair here because a
                   player who knows the song knows its title; what it takes away is recognising it.
@@ -2671,8 +2679,7 @@ export const DARK_SIDE_MILESTONE = 5;
    THE STANDING RULE FOR THE RISK THREE: never tighten the answer. Those rules multiply risk
    (p^n on a Press pot, p^13 on an Insurance run), so a lower answer probability deletes the
    decision rather than hardening it. Move the economy or the information instead.
-   Deliberately excluded: choose-your-path (its dark twin shipped as Devil's Path) and
-   switch-up (a mid-round type flip rewards hesitating, which fights a speed challenge). The
+   Deliberately excluded: choose-your-path (its dark twin shipped as Devil's Path). The
    four Mastery-6 challenges are excluded too, and the reason is structural as well as tonal:
    the "beat every dark side" charm counts DARK_SIDE_IDS, so putting dark sides behind the
    Mastery ladder would drag that charm behind it and leave a player who has beaten every dark

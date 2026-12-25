@@ -444,6 +444,9 @@ let bankedSeconds = 0;          // Choose Your Path: the seconds the last page c
 let perkHints = false;          // Choose Your Path: Pocket Hints → the hint ladder opens on a budget
 let perkAlbum = null;           // Choose Your Path: Home Turf → the album the rest of the words come from
 let roundLyricOnly = false;     // Switch-Up: this page demands a lyric line (true) or a title (false)
+let switchFlipAt = 0;           // ...and on its dark side, how many seconds in this page changes its mind (0: it won't)
+let switchFlipped = false;      // it has: the old ask stands struck beside the new one
+let switchFlippedAt = -Infinity; // when, so keys already on their way are not taken for an answer
 let roundNamed = [];            // Double Trouble / Name Three: distinct valid titles named this page so far
 let slotNamedAt = -Infinity;    // ...and when the last of them went onto its blank
 let bothWords = [];             // Both Of Us: every prompt word on this page (bothWords[0] === currentWord)
@@ -2897,6 +2900,42 @@ function switchPageWantsLine(page) {
     while (switchHand.some((kind, i) => i >= SWITCH_ROW && switchHand.slice(i - SWITCH_ROW, i).every((k) => k === kind)));
   }
   return !!switchHand[page - 1];
+}
+// The dark side: which pages change their mind, dealt as one hand too. Never page one, and split as
+// evenly as an odd number goes between titles that turn into lines and lines that turn into titles.
+let switchFlips = new Set();
+function switchPageFlips(page) {
+  const n = (currentChallenge && currentChallenge.flips) || 0;
+  if (page === 1) {
+    const later = shuffle(switchHand.map((line, i) => ({ line, page: i + 1 })).slice(1));
+    const lines = Math.random() < 0.5 ? Math.floor(n / 2) : Math.ceil(n / 2);
+    switchFlips = new Set([...later.filter((p) => p.line).slice(0, lines),
+      ...later.filter((p) => !p.line).slice(0, n - lines)].map((p) => p.page));
+  }
+  return switchFlips.has(page);
+}
+// Nobody can sit and count to it: anywhere from `flipFrom` to `flipTo` seconds in.
+function switchFlipMoment({ flipFrom, flipTo }) { return flipFrom + Math.random() * (flipTo - flipFrom); }
+// Keys already on their way when the page switched: letters are dropped and an Enter is let go by, or
+// the end of a sung line would open the new list and hand in its top card.
+const SWITCH_SETTLE_MS = 700;
+function switchSettleLeft() { return switchFlippedAt + SWITCH_SETTLE_MS - performance.now(); }
+// The page changes its mind. Only from the running clock (startTimer), so nothing flips behind
+// Settings or after an answer. The clock is left alone: seconds given back would pay for waiting.
+function flipSwitchPage() {
+  if (!switchRuleActive() || roundLocked || switchFlipped) return;
+  roundLyricOnly = !roundLyricOnly;
+  switchFlipAt = 0;
+  switchFlipped = true;
+  switchFlippedAt = performance.now();
+  enterHeldFor = "";
+  ddSteered = false;
+  suggestionIndex = -1;
+  renderPromptChrome();
+  renderRuleTerms();
+  applyInputHints();
+  softRejectFlash(roundLyricOnly ? `it switched. <b>sing a line</b> now` : `it switched. <b>name the title</b> now`);
+  resizeSongInput();
 }
 // Lenient (default) also matches the inflected forms above (cheat→cheats); strict
 // requires the exact word. Defaults to the active mode + the stem-matching opt-out.
@@ -23106,6 +23145,8 @@ function resetRunState() {
   perkHints = false;
   perkAlbum = null;
   roundLyricOnly = false;
+  switchFlipAt = 0;
+  switchFlipped = false;
   roundNamed = [];
   bothWords = [];
   devilCursesTaken = [];
@@ -25463,7 +25504,11 @@ function renderPromptChrome() {
     // Switch-Up changes what it wants from page to page, so the words that change are written large,
     // over the stroke they had on the card that came before the page.
     wl.classList.toggle("is-switch", switchRuleActive());
-    if (switchRuleActive()) wl.innerHTML = roundLyricOnly ? `sing <b>a line</b> with` : `name <b>a song</b> with`;
+    if (switchRuleActive()) {
+      // Changed under the player: what it wanted stays, struck, so the page can't be misremembered.
+      const gone = switchFlipped ? `<s class="switch-gone">${roundLyricOnly ? "a song" : "a line"}${SPITE_STRIKE}</s> ` : "";
+      wl.innerHTML = gone + (roundLyricOnly ? `sing <b>a line</b>` : `name <b>a song</b>`) + `<span class="switch-with"> with</span>`;
+    }
     // Word Games: the lead-in says what this page did to the word, underlined in pen on the first page
     // that does it. At the verdict the word is put right and the usual line is back.
     if (gameType === "challenge" && currentChallenge && currentChallenge.rule === "wordfx" && !roundLocked) {
@@ -29548,10 +29593,10 @@ function pickWord() {
     });
     if (common.length) choices = common;
   }
-  // Switch-Up: on a lyric page, avoid words that sit in any song title — singing a line
+  // Switch-Up: on a lyric page, or one that will be a lyric page for part of its clock, avoid words that sit in any song title — singing a line
   // shouldn't have to compete with an obvious title answer for the same word. The page type
   // is decided before this draw (see advanceRound). Fall back if none survive.
-  if (gameType === "challenge" && currentChallenge && currentChallenge.rule === "switchup" && roundLyricOnly) {
+  if (gameType === "challenge" && currentChallenge && currentChallenge.rule === "switchup" && (roundLyricOnly || switchFlipAt)) {
     const noTitleWords = choices.filter((w) => titleSongsForWord(w, effectiveStrict()).length === 0);
     if (noTitleWords.length) choices = noTitleWords;
   }
@@ -29846,7 +29891,7 @@ function curtainCardHTML(o) {
 // The per-page Switch-Up curtain card — announces whether this page wants a title or a
 // sung lyric line. Shown on every page (and, on round 1, right after the rules intro).
 function switchPageCardHTML() {
-  return curtainCardHTML({ kicker: `page ${round} · switch-up`, tag: "this page",
+  return curtainCardHTML({ kicker: `page ${round} · switch-up`, tag: "this page", dark: challengeDark,
     headline: roundLyricOnly ? "sing me a line" : "name the title",
     sub: roundLyricOnly
       ? "four words with the word in them will do"
@@ -31670,7 +31715,13 @@ function advanceRound(options = {}) {
   // Switch-Up decides this page's answer type up front — BEFORE the word is drawn — so the
   // word pool can honour the "lyric pages avoid title words" rule (see pickWord). Round 1
   // always opens on a title, a gentle start.
-  if (switchRuleActive()) roundLyricOnly = switchPageWantsLine(round);
+  switchFlipAt = 0;
+  switchFlipped = false;
+  switchFlippedAt = -Infinity;
+  if (switchRuleActive()) {
+    roundLyricOnly = switchPageWantsLine(round);
+    switchFlipAt = switchPageFlips(round) ? switchFlipMoment(currentChallenge) : 0;
+  }
   // Impostor: is THIS page a decoy? Decided at run start (setupImpostorChallenge). A fake page
   // draws from IMPOSTOR_WORDS and has NO valid answer — the player must flag it, not answer it.
   roundIsImpostor = impostorRuleActive() && impostorRounds.has(round);
@@ -32182,6 +32233,7 @@ function startTimer(resume, resumeTotal, revolveDelay) {
     fill.classList.toggle("low", remaining <= 3);
     if (comboRuleActive()) paintComboFigure(remaining);
     if (revolveDeadline) renderWordLeaving();
+    if (switchFlipAt && elapsed >= switchFlipAt && remaining > 0) flipSwitchPage();
     // One spoken cue when the clock runs low (Relaxed has no clock and never reaches here).
     if (!lowAnnounced && remaining <= 3 && total > 3) {
       lowAnnounced = true;
@@ -35019,6 +35071,9 @@ function submitAnswer(song, isTimeout) {
     }
     return;
   }
+
+  // Sent as the page switched: it was meant for the old ask, so it is neither judged nor logged.
+  if (!isTimeout && switchSettleLeft() > 0) return;
 
   if (isTimeout) clockTookLineAt = $("songInput").value.trim() ? performance.now() : -Infinity;
 
@@ -38779,6 +38834,7 @@ function wireInput() {
   // sits in, so a finger a hair above or below the writing opened no keyboard.
   input.parentElement.addEventListener("click", (e) => { if (e.target === e.currentTarget && !input.disabled) input.focus(); });
   input.addEventListener("input", () => {
+    if (input.value && switchSettleLeft() > 0) input.value = "";   // the tail of what the switch wiped
     resizeSongInput();
     // Hard/Ultra have no autocomplete — you type the full title.
     if (effectiveDropdown()) {
@@ -46952,6 +47008,12 @@ function buildDevApi() {
           fastestMs: gameFastestMs == null ? null : Math.round(gameFastestMs),
           timeouts: gameTimeouts, pagesResolved: roundResults.length,
           untimedPages: roundResults.map((_, i) => i + 1).filter((n) => typeof roundTimes[n - 1] !== "number") }),
+      },
+      // Switch-Up's dark side — which pages change their mind, and a way not to wait for one.
+      switchup: {
+        pages: () => switchHand.map((line, i) => ({ page: i + 1, opens: line ? "line" : "title", flips: switchFlips.has(i + 1) })),
+        state: () => ({ page: round, wants: roundLyricOnly ? "line" : "title", flipsAt: switchFlipAt || null, flipped: switchFlipped }),
+        flip: () => { flipSwitchPage(); return roundLyricOnly ? "line" : "title"; },
       },
       // Wildcard — inspect / pin the per-round sub-rule (useful for verifying that the
       // rarity stamp, the reveal and getState().valid all describe the same in-rule set).

@@ -284,6 +284,44 @@ test('Switch-Up opens on a title, asks for six more of each, and never four of a
   assert.ok(hands.size > 200, 'and a new hand every run');
 });
 
+test("the dark side switches five pages, never the first, and always both ways", () => {
+  const dark = side('switch-up', true);
+  const c = vm.createContext({ TOTAL_ROUNDS, shuffle: util.shuffle, currentChallenge: dark, Set, Math });
+  vm.runInContext(section('const SWITCH_ROW =', '// Lenient (default)'), c);
+  const splits = new Set();
+  for (let run = 0; run < 400; run++) {
+    const pages = Array.from({ length: TOTAL_ROUNDS }, (_, i) => ({ line: c.switchPageWantsLine(i + 1), flips: c.switchPageFlips(i + 1) }));
+    assert.equal(pages[0].flips, false);
+    const flips = pages.filter((p) => p.flips);
+    assert.equal(flips.length, 5);
+    splits.add(flips.filter((p) => p.line).length);
+  }
+  assert.deepEqual([...splits].sort(), [2, 3]);
+  c.currentChallenge = side('switch-up');
+  assert.equal(Array.from({ length: TOTAL_ROUNDS }, (_, i) => c.switchPageFlips(i + 1)).some(Boolean), false, 'and the ordinary side none');
+  assert.ok(dark.flipFrom < dark.flipTo && dark.flipTo <= dark.seconds / 2, 'with more than half the clock left to answer in');
+  assert.deepEqual([dark.target, dark.seconds], [9, 12], 'on the same goal and clock');
+});
+
+test('a page switches once, wipes the line, and lets go of an Enter already on its way', () => {
+  let now = 10000;
+  const said = [];
+  const c = vm.createContext({ TOTAL_ROUNDS, shuffle: util.shuffle, currentChallenge: side('switch-up', true), performance: { now: () => now },
+    switchRuleActive: () => true, roundLocked: false, switchFlipped: false, switchFlippedAt: -Infinity, switchFlipAt: 4, roundLyricOnly: false,
+    enterHeldFor: 'love', ddSteered: true, suggestionIndex: 2, softRejectFlash: (html) => said.push(html),
+    renderPromptChrome() {}, renderRuleTerms() {}, applyInputHints() {}, resizeSongInput() {} });
+  vm.runInContext(section('const SWITCH_ROW =', '// Lenient (default)'), c);
+  assert.equal(c.switchSettleLeft() > 0, false);
+  c.flipSwitchPage();
+  assert.deepEqual([c.roundLyricOnly, c.switchFlipAt, c.enterHeldFor, c.suggestionIndex], [true, 0, '', -1]);
+  assert.match(said[0], /sing a line/);
+  assert.equal(c.switchSettleLeft() > 0, true);
+  now += 800;
+  assert.equal(c.switchSettleLeft() > 0, false);
+  c.flipSwitchPage();
+  assert.equal(c.roundLyricOnly, true, 'never back again');
+});
+
 test('a page that wants a title says so to somebody writing a line, and never to somebody writing a title', () => {
   const real = game(read('../data/songs.json'), read('../data/words.json')), { c } = real;
   const lost = (text) => { const np = c.normalizeSungPhrase(text); return np.split(' ').length >= 4 && !c.nearTitle(np); };

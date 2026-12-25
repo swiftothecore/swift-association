@@ -109,6 +109,7 @@ const WRITTEN = {
   'press-your-luck': (c) => (c.pressMinRide ? [`${NUMBER[c.pressMinRide]} pages deep`] : []),
   'confidence-wager': (c) => [`start with ${plural(c.startBeads, 'bead')}, stake up to ${c.maxStake}`],
   'insurance': (c, base) => [`${NUMBER[c.tokens]} shields`, ...(c === base ? [] : [`${NUMBER[base.seconds - c.seconds]} seconds less`])],
+  'switch-up': (c, base) => (c === base ? [] : [`${NUMBER[c.flips]} of them change their mind`]),
   'the-1': (c, base) => (c === base ? ['one right answer'] : [`${NUMBER[c.seconds]} seconds`]),
 };
 test('every number written into a rule is the lever it stands for', () => {
@@ -222,5 +223,5 @@ test('a hand back has one name everywhere a player meets it', () => {
   const page = app.slice(app.indexOf('function renderChallengeDetail('), app.indexOf('function startChallenge('));
   assert.doesNotMatch(page.replace(/\/\/.*$/gm, ''), /back on the shelf|return it|trade it back|eligible|challenge return/i);
   assert.match(GLOSSARY.find((g) => g.slug === 'token').defn, /hand it back/);
-  assert.equal(plural(DARK_SIDE_IDS.length, 'dark side'), '26 dark sides');
+  assert.equal(plural(DARK_SIDE_IDS.length, 'dark side'), '27 dark sides');
 });
