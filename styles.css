@@ -8117,6 +8117,8 @@
   }
   .chall-result-token { font-family: var(--type); font-size: calc(13px + var(--text-size-adjust)); color: var(--ink); margin-bottom: 4px; }
   .chall-result-meta { font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); color: var(--ink-soft); margin-bottom: 12px; }
+  /* Impostor's one bad call, which is the story of the run, so it is in full ink and a size up. */
+  .chall-result-meta.is-reason { color: var(--ink); font-size: calc(12px + var(--text-size-adjust)); line-height: 1.5; text-wrap: balance; }
   /* The podium's end row (END ROW above), sitting over the full-width way home (the
      postmark, .postmark). Challenges, Album Focus, Custom, the guest shelf and the lineup all
      end here. */
@@ -10101,10 +10103,11 @@
     .is-signpost .chall-path-card:last-child { padding-left: 9px; padding-right: 28px; }
   }
   /* Choose Your Path's mulligan is an eraser: rub the word out and write another. The label
-     is on its paper sleeve and the swaps left on the rubber end. Built by renderPathSkip. */
+     is on its paper sleeve and the swaps left on the rubber end. Built by renderPathSkip, and laid
+     level with the word (.word-act). */
   .path-skip-btn {
     --eraser: #ecc1b8;
-    display: flex; align-items: stretch; margin: 12px auto 0; padding: 0; cursor: pointer;
+    display: flex; align-items: stretch; margin: 0 2px 0 0; padding: 0; cursor: pointer;
     font-family: var(--type); font-weight: 700; font-size: calc(12px + var(--text-size-adjust)); letter-spacing: 0.6px;
     color: var(--ink); background: none;
     border: 2px solid var(--ink); border-radius: 3px 7px 7px 3px; overflow: hidden;
@@ -10118,6 +10121,11 @@
   .pse-mark {
     width: 18px; height: 18px; flex: none;
     fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round;
+  }
+  @media (max-width: 620px) {
+    .pse-more { display: none; }   /* "swap", clear of the label */
+    .pse-sleeve { padding: 5px 9px 5px 8px; }
+    .pse-rubber { padding: 5px 10px; }
   }
   /* Devil's Path — the same fork overlay over a dark red wash, so a fork visibly reads as a
      threat, not a treat. The bargain is a paper contract: the two curses are its clauses, and it
@@ -10135,6 +10143,7 @@
   .is-devil .chall-path-head { margin-bottom: 16px; }
   .is-devil .chall-path-title { color: var(--deed-red); margin: 0; line-height: 1.15; }
   .is-devil .chall-path-sub { color: var(--deed-ink); margin: 3px 0 0; }
+  .cps-ask { display: inline-block; }   /* goes down to the next line whole, so a phone breaks it at the colon */
   .is-devil .chall-path-cards { position: relative; flex-wrap: nowrap; gap: 12px; }
   .is-devil .chall-path-card {
     position: relative; min-width: 0; max-width: none; padding-top: 18px;
@@ -10148,6 +10157,13 @@
   .is-devil .cpc-mark { --pk-bg: var(--clause); }
   .is-devil .cpc-name { color: var(--deed-ink); }
   .is-devil .cpc-desc { color: var(--deed-soft); }
+  /* What the earlier bargains cost, on the strip of deed above the seal (devilHeldHTML). */
+  .contract-signed {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 14px; margin: 14px 0 0;
+    font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust)); color: var(--deed-ink);
+  }
+  .contract-signed > span:first-child { flex-basis: 100%; color: var(--deed-soft); }
+  .contract-signed .chall-held .cpc-mark, :root[data-theme="dark"] .contract-signed .chall-held .cpc-mark { --pk-bg: var(--deed); color: var(--deed-red); width: 20px; height: 20px; }
   .contract-seal { position: absolute; left: calc(50% - 37px); bottom: -24px; width: 74px; height: 74px; transform: rotate(-7deg); pointer-events: none; }
   .contract-seal svg { display: block; width: 100%; height: 100%; }
   @media (max-width: 480px) {
@@ -10474,8 +10490,37 @@
     letter-spacing: 0.3px; color: var(--ink-soft); opacity: 0.85;
   }
   .climb-best { white-space: nowrap; opacity: 1; }   /* Thirty-One's nearest try; its rule is .best-old's */
-  /* One Devil's Path curse: a long list wraps between curses, never through the middle of one. */
-  .chall-curse { white-space: nowrap; }
+  /* Impostor's: a line of its own under the two counts, once there is something to say about them. */
+  .chall-prog-note.is-line { flex-basis: 100%; text-align: center; opacity: 1; color: var(--ink); }
+  .chall-prog-note.is-lost { color: #b23a3a; }
+  :root[data-theme="dark"] .chall-prog-note.is-lost { color: var(--red-pen); }
+  /* What a run on either path is carrying: each perk or curse as its own drawn mark, its name or its
+     few words, and where it stands (renderPerkBanner, renderDevilBanner). The score is on the margin
+     line below, so there is no figure here. */
+  .chall-banner.is-held {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 3px 20px;
+    margin: 4px auto 9px; padding: 5px 12px 6px; max-width: 520px;
+    border-top: 1.5px solid color-mix(in srgb, var(--ink) 14%, transparent);
+    border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 14%, transparent);
+    color: var(--ink); letter-spacing: 0.2px;
+  }
+  .chall-held { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .chall-held .cpc-mark { flex: none; width: calc(24px + var(--text-size-adjust)); height: calc(24px + var(--text-size-adjust)); color: #b23a3a; }
+  :root[data-theme="dark"] .chall-held .cpc-mark { color: #f0a08c; }
+  .chall-held > span { position: relative; top: 1px; }
+  .chall-held .is-album { font-weight: 700; }
+  @media (max-width: 620px) {
+    /* One under another, so the drawings line up down the left. Curses are short enough for two
+       across. Clear of the seal on the page's edge, as the other rows are. */
+    .chall-banner.is-held {
+      display: grid; grid-template-columns: minmax(0, max-content); justify-content: center; justify-items: start; gap: 2px 14px;
+      margin-right: 48px; margin-left: 0; padding: 3px 0 4px; max-width: none;
+      font-size: calc(11.5px + var(--text-size-adjust)); letter-spacing: 0;
+    }
+    .chall-banner.is-cursed:has(.chall-held:nth-child(2)) { grid-template-columns: repeat(2, minmax(0, max-content)); }
+    .chall-held { white-space: normal; text-align: left; line-height: 1.25; min-height: 23px; }
+    .chall-held .cpc-mark { width: calc(22px + var(--text-size-adjust)); height: calc(22px + var(--text-size-adjust)); }
+  }
   /* Double Trouble / Name Three: one ruled blank per song the page wants. Each fills in with a title
      as it is named, handwritten because it is the player's answer, and its rule turns the record's
      colour, the colour the page's bead will be strung in. The empty blanks are the count, and they
@@ -12102,6 +12147,22 @@
   @keyframes word-trick-line { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
   body[data-reduce-motion="on"] .word-trick.is-new::after { animation: none; }
   @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .word-trick.is-new::after { animation: none; } }
+  /* The label's line, with a button at its far end: Impostor's flag, or Word Swap's eraser. The row
+     lies over the label rather than beside it, so the label keeps its own element, and it is only
+     there while it has a button in it. */
+  .word-act { display: none; }
+  .word-act:has(> button:not([hidden])) { display: flex; justify-content: flex-end; align-items: center; height: 40px; pointer-events: none; }
+  .word-act.is-put-away { visibility: hidden; }   /* the page is judged. Its row stays, or the word would move */
+  .word-act > button { pointer-events: auto; flex: none; }
+  .word-label:has(+ .word-act > button:not([hidden])) {
+    display: flex; align-items: center; height: 40px; line-height: 1.2; margin-top: 2px; margin-bottom: -40px;
+    /* clear of the button: on a small phone set to large type it breaks in two instead of running under it */
+    max-width: calc(100% - 152px);
+  }
+  @media (max-width: 620px) {
+    .word-act:has(> button:not([hidden])) { height: 36px; }
+    .word-label:has(+ .word-act > button:not([hidden])) { height: 36px; margin-bottom: -36px; }
+  }
   /* isolation stands in for the stacking context the tremor used to give the wrap all round
      long, so the swipe and the stamp layer the same whether or not it is shaking. */
   .word-wrap { position: relative; text-align: center; margin: 6px 0 14px; isolation: isolate; scroll-margin-top: 10px; }
@@ -12238,6 +12299,7 @@
   /* Both Of Us stamps "only 2 fit". On the narrowest phones "write one song with both" runs up to
      where that is pressed, so it is "only 2". */
   @media (max-width: 380px) { .rarity-stamp .rs-fit { display: none; } }
+  .word-act:has(> .path-skip-btn) + .word-wrap .rarity-stamp { top: 0; }   /* the eraser is where the stamp's lift would take it */
   .rarity-stamp.show { animation: stamp-in 0.45s cubic-bezier(.2,1.4,.4,1) forwards; }
   @keyframes stamp-in {
     0%   { opacity: 0; transform: rotate(7deg) scale(1.6); }
@@ -13065,46 +13127,43 @@
   }
 
   /* ---- Impostor challenge ---- */
-  /* the 🚩 flag action, shown only during an Impostor run. Framed as the "or" branch
-     to answering (an "or" divider ties it to the input above) so it reads as a
-     deliberate second way to resolve the page, not a stray button. */
-  .impostor-bar { display: flex; flex-direction: column; align-items: center; gap: 8px; margin-top: 16px; }
-  .impostor-bar[hidden] { display: none; }
-  .flag-or {
-    position: relative; font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); letter-spacing: 2px;
-    text-transform: uppercase; color: var(--ink-soft);
+  /* Under the answer line, the other way to resolve the page: the flag up beside the word, what a
+     wrong call costs, and the keys to it where there are keys. */
+  .flag-note {
+    margin: 14px 0 0; text-align: center; text-wrap: balance;
+    font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); letter-spacing: 0.3px; color: var(--ink-soft);
   }
-  .flag-or::before, .flag-or::after {
-    content: ""; position: absolute; top: 50%; width: 40px; height: 1px;
-    background: var(--paper-edge);
-  }
-  .flag-or::before { right: calc(100% + 10px); }
-  .flag-or::after  { left:  calc(100% + 10px); }
+  @media (max-width: 620px), (pointer: coarse) { .flag-keys { display: none; } }
   /* The one control on an Impostor page, so it is the last thing that can afford to be a
      literal: as #7a2b2b on a dashed #a86a6a it measured 1.62:1 on the night sheet. Both are
      --red-pen now, and the hover wash is mixed into --paper instead of being a fixed pink. */
-  /* Drawn as what it says: an index flag in red pen, pointing at the word it calls out.
-     The body is the button; the point is two pseudo-elements, an ink triangle and a fill
-     triangle inset from it by the border's width (so the fill's corners are worked out for
-     this 44px height, and move with it). Hover pushes the flag in. */
+  /* Drawn as what it says: an index flag in red pen, pointing at the word it calls out, from the far
+     end of the label's line. The body is the button; the point is two pseudo-elements, an ink
+     triangle and a fill triangle inset from it by the border's width (so the fill's corners are
+     worked out for each of its two heights, and move with them). Hover pushes the flag in. */
   .flag-btn {
     --flag-ink: var(--red-pen);
     --flag-fill: color-mix(in srgb, var(--flag-ink) 12%, var(--paper));
-    position: relative; height: 44px; margin-right: 22px; padding: 0 16px 0 20px; cursor: pointer;
+    position: relative; height: 40px; padding: 0 18px 0 12px; cursor: pointer;
     display: inline-flex; align-items: center; gap: 8px;
     font-family: var(--hand); font-size: calc(21px + var(--text-size-adjust)); color: var(--flag-ink);
     background: var(--flag-fill);
-    border: 2px solid var(--flag-ink); border-right: 0; border-radius: 2px 0 0 2px;
+    border: 2px solid var(--flag-ink); border-left: 0; border-radius: 0 2px 2px 0;
     transition: transform 0.15s ease;
   }
   .flag-btn::before, .flag-btn::after {
-    content: ""; position: absolute; top: -2px; left: 100%; width: 21px; height: 44px; pointer-events: none;
+    content: ""; position: absolute; top: -2px; right: 100%; width: 19px; height: 40px; pointer-events: none;
   }
-  .flag-btn::before { background: var(--flag-ink); clip-path: polygon(0 0, 100% 50%, 0 100%); }
-  .flag-btn::after { background: var(--flag-fill); clip-path: polygon(0 2.9px, 18.24px 22px, 0 41.1px); }
-  .flag-btn:focus-visible:not(:disabled) { --flag-fill: color-mix(in srgb, var(--flag-ink) 24%, var(--paper)); transform: translateX(5px); }
-  @media (hover: hover) { .flag-btn:hover:not(:disabled) { --flag-fill: color-mix(in srgb, var(--flag-ink) 24%, var(--paper)); transform: translateX(5px); } }
-  .flag-btn:active:not(:disabled) { transform: translateX(8px); }
+  .flag-btn::before { background: var(--flag-ink); clip-path: polygon(100% 0, 0 50%, 100% 100%); }
+  .flag-btn::after { background: var(--flag-fill); clip-path: polygon(100% 2.9px, 2.76px 20px, 100% 37.1px); }
+  @media (max-width: 620px) {
+    .flag-btn { height: 36px; padding: 0 13px 0 7px; font-size: calc(19px + var(--text-size-adjust)); }
+    .flag-btn::before, .flag-btn::after { width: 17px; height: 36px; }
+    .flag-btn::after { clip-path: polygon(100% 2.9px, 2.75px 18px, 100% 33.1px); }
+  }
+  .flag-btn:focus-visible:not(:disabled) { --flag-fill: color-mix(in srgb, var(--flag-ink) 24%, var(--paper)); transform: translateX(-5px); }
+  @media (hover: hover) { .flag-btn:hover:not(:disabled) { --flag-fill: color-mix(in srgb, var(--flag-ink) 24%, var(--paper)); transform: translateX(-5px); } }
+  .flag-btn:active:not(:disabled) { transform: translateX(-8px); }
   .flag-btn:disabled { --flag-ink: var(--ink-soft); cursor: default; opacity: 0.6; }
   .flag-flag {
     width: 20px; height: 20px; flex: none;
@@ -13112,7 +13171,6 @@
   }
   /* the same flag set into a line of writing: the challenge banner, the caught verdict */
   .flag-flag--inl { display: inline-block; width: 1.05em; height: 1.05em; vertical-align: -0.16em; margin-right: 0.28em; color: var(--red-pen); stroke-width: 2.1; }
-  .flag-note { font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 0.3px; color: var(--ink-soft); }
   /* the "you caught a fake" verdict card */
   .impostor-caught {
     font-family: var(--hand); font-size: calc(20px + var(--text-size-adjust)); color: var(--ink);
@@ -13348,7 +13406,7 @@
   }
   .impostor-wipe.in .iw-inner { transform: scale(1); }
   .iw-big { font-family: var(--hand); font-size: calc(52px + var(--text-size-adjust)); color: #e88; line-height: 1; }
-  .iw-sub { font-family: var(--type); font-size: calc(14px + var(--text-size-adjust)); letter-spacing: 0.3px; margin-top: 12px; color: #d8cfba; max-width: 34ch; }
+  .iw-sub { font-family: var(--type); font-size: calc(14px + var(--text-size-adjust)); letter-spacing: 0.3px; margin-top: 12px; color: #d8cfba; max-width: 34ch; text-wrap: balance; }
   body[data-reduce-motion="on"] .word-wrap.impostor-laugh .word, body[data-reduce-motion="on"] .word-wrap.impostor-wronged .word { animation: none; }
   body[data-reduce-motion="on"] .impostor-wipe, body[data-reduce-motion="on"] .impostor-wipe .iw-inner { transition: none; }
   @media (prefers-reduced-motion: reduce) {
@@ -22895,108 +22953,6 @@ body[data-contrast="high"] .run-pause-sheet::before { outline: 2px solid var(--i
 /* fence paths 4 */
 /* fence paths 5 */
 /* fence paths 6 */
-/* proposal: flag-up */
-  /* The label's line, with a button at its far end. The row lies over the label rather than beside
-     it, so the label keeps its own element, and it is only there while it has a button in it. */
-  .word-act { display: none; }
-  .word-act:has(> button:not([hidden])) {
-    --act-h: 40px;
-    display: flex; justify-content: flex-end; align-items: center; height: var(--act-h); margin: 0; pointer-events: none;
-  }
-  .word-act > button { pointer-events: auto; flex: none; }
-  .word-act > button[hidden] { display: none; }
-  .word-label:has(+ .word-act > button:not([hidden])) {
-    display: flex; align-items: center; height: 40px; line-height: 1.2; margin-top: 2px; margin-bottom: -40px;
-    /* clear of the button: on a small phone set to large type it breaks in two instead of running under it */
-    max-width: calc(100% - 152px);
-  }
-  /* Off the page with the writing line once the page is judged, holding its row so the word never moves. */
-  .word-act:has(~ [style*="display: none"] > .input-area) { visibility: hidden; }
-  /* Turned round, so its point still faces the word: it is at the right-hand edge of the page here. */
-  .word-act .flag-btn { height: 40px; margin: 0; padding: 0 18px 0 12px; border-right: 2px solid var(--flag-ink); border-left: 0; border-radius: 0 2px 2px 0; }
-  .word-act .flag-btn::before, .word-act .flag-btn::after { left: auto; right: 100%; width: 19px; height: 40px; }
-  .word-act .flag-btn::before { clip-path: polygon(100% 0, 0 50%, 100% 100%); }
-  .word-act .flag-btn::after { clip-path: polygon(100% 2.9px, 2.76px 20px, 100% 37.1px); }
-  .word-act .flag-btn:focus-visible:not(:disabled) { transform: translateX(-5px); }
-  @media (hover: hover) { .word-act .flag-btn:hover:not(:disabled) { transform: translateX(-5px); } }
-  .word-act .flag-btn:active:not(:disabled) { transform: translateX(-8px); }
-  .word-act .path-skip-btn { margin: 0 2px 0 0; }
-  .word-act:has(> .path-skip-btn) + .word-wrap .rarity-stamp { top: 0; }
-  .impostor-bar { margin-top: 14px; }
-  .flag-note { font-size: calc(12px + var(--text-size-adjust)); text-align: center; text-wrap: balance; }
-  @media (max-width: 620px) {
-    .word-act:has(> button:not([hidden])) { --act-h: 36px; }
-    .word-label:has(+ .word-act > button:not([hidden])) { height: 36px; margin-bottom: -36px; }
-    .word-act .flag-btn { height: 36px; padding: 0 13px 0 7px; font-size: calc(19px + var(--text-size-adjust)); }
-    .word-act .flag-btn::before, .word-act .flag-btn::after { width: 17px; height: 36px; }
-    .word-act .flag-btn::after { clip-path: polygon(100% 2.9px, 2.75px 18px, 100% 33.1px); }
-    .word-act .path-skip-btn .pse-more { display: none; }
-    .word-act .pse-sleeve { padding: 5px 9px 5px 8px; }
-    .word-act .pse-rubber { padding: 5px 10px; }
-    .impostor-bar .flag-keys { display: none; }
-  }
-  @media (pointer: coarse) { .impostor-bar .flag-keys { display: none; } }
-
-/* proposal: fooled */
-  .chall-result-meta.is-reason { color: var(--ink); font-size: calc(12px + var(--text-size-adjust)); line-height: 1.5; text-wrap: balance; }
-  .impostor-wipe .iw-sub { text-wrap: balance; }
-
-/* proposal: real-words */
-  .chall-prog-note.is-line { flex-basis: 100%; text-align: center; opacity: 1; color: var(--ink); }
-  .chall-prog-note.is-lost { color: #b23a3a; }
-  :root[data-theme="dark"] .chall-prog-note.is-lost { color: var(--red-pen); }
-
-/* proposal: perk-line */
-  /* What this run is carrying: each perk or curse as its own drawn mark, its name, and where it stands. */
-  .chall-banner.is-held {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 3px 20px;
-    margin: 4px auto 9px; padding: 5px 12px 6px; max-width: 520px;
-    border-top: 1.5px solid color-mix(in srgb, var(--ink) 14%, transparent);
-    border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 14%, transparent);
-    color: var(--ink); letter-spacing: 0.2px;
-  }
-  .chall-held { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-  .chall-held .cpc-mark { flex: none; width: calc(24px + var(--text-size-adjust)); height: calc(24px + var(--text-size-adjust)); color: #b23a3a; }
-  :root[data-theme="dark"] .chall-held .cpc-mark { color: #f0a08c; }
-  .chall-held > span { position: relative; top: 1px; }
-  @media (max-width: 620px) {
-    /* One under another, so the drawings line up down the left. */
-    .chall-banner.is-held { display: grid; grid-template-columns: minmax(0, max-content); justify-content: center; justify-items: start; margin-right: 48px; margin-left: 0; padding: 3px 0 4px; max-width: none; gap: 2px 14px; font-size: calc(11.5px + var(--text-size-adjust)); letter-spacing: 0; }
-    .chall-held { white-space: normal; text-align: left; line-height: 1.25; min-height: 23px; }
-    .chall-held .cpc-mark { width: calc(22px + var(--text-size-adjust)); height: calc(22px + var(--text-size-adjust)); }
-  }
-
-/* proposal: curse-banner */
-  /* What this run is carrying: each perk or curse as its own drawn mark, its name, and where it stands. */
-  .chall-banner.is-held {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 3px 20px;
-    margin: 4px auto 9px; padding: 5px 12px 6px; max-width: 520px;
-    border-top: 1.5px solid color-mix(in srgb, var(--ink) 14%, transparent);
-    border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 14%, transparent);
-    color: var(--ink); letter-spacing: 0.2px;
-  }
-  .chall-held { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
-  .chall-held .cpc-mark { flex: none; width: calc(24px + var(--text-size-adjust)); height: calc(24px + var(--text-size-adjust)); color: #b23a3a; }
-  :root[data-theme="dark"] .chall-held .cpc-mark { color: #f0a08c; }
-  .chall-held > span { position: relative; top: 1px; }
-  @media (max-width: 620px) {
-    /* One under another, so the drawings line up down the left. */
-    .chall-banner.is-held { display: grid; grid-template-columns: minmax(0, max-content); justify-content: center; justify-items: start; margin-right: 48px; margin-left: 0; padding: 3px 0 4px; max-width: none; gap: 2px 14px; font-size: calc(11.5px + var(--text-size-adjust)); letter-spacing: 0; }
-    .chall-held { white-space: normal; text-align: left; line-height: 1.25; min-height: 23px; }
-    .chall-held .cpc-mark { width: calc(22px + var(--text-size-adjust)); height: calc(22px + var(--text-size-adjust)); }
-  }
-  @media (max-width: 620px) { .chall-banner.is-cursed:has(.chall-held:nth-child(2)) { grid-template-columns: repeat(2, minmax(0, max-content)); } }
-
-/* proposal: already-signed */
-  .cps-ask { display: inline-block; }   /* goes down to the next line whole, so the break is at the colon */
-  /* What the last bargains cost, on the strip of deed above the seal. */
-  .contract-signed {
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 2px 14px; margin: 14px 0 0;
-    font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust)); color: var(--deed-ink);
-  }
-  .contract-signed > span:first-child { flex-basis: 100%; color: var(--deed-soft); }
-  .contract-signed .chall-held .cpc-mark, :root[data-theme="dark"] .contract-signed .chall-held .cpc-mark { --pk-bg: var(--deed); color: var(--deed-red); width: 20px; height: 20px; }
-
 /* fence risk 1 */
 /* fence risk 2 */
 /* fence risk 3 */

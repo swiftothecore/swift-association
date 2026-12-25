@@ -150,7 +150,7 @@ test("a fork and a bank offer take the verdict under them out of the keyboard's 
     return feedback.inert;
   };
   assert.equal(over("showPathFork", [4], { dealPathOffer: () => [] }), true);
-  assert.equal(over("showDevilFork", [4], { devilOfferPool: () => [], shuffle: (l) => l }), true);
+  assert.equal(over("showDevilFork", [4], { dealDevilOffer: () => [], devilCursesTaken: [] }), true);
   assert.equal(over("riskOverlay", [{ title: "", sub: "", cards: [] }, () => {}], {}), true);
   assert.match(readFileSync(new URL("../js/app.js", import.meta.url), "utf8"), /\$\("feedback"\)\.inert = false;/);
 });
@@ -158,7 +158,8 @@ test("a fork and a bank offer take the verdict under them out of the keyboard's 
 test("Crowd Pleaser says what it deals: common words, not popular songs", () => {
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   const perk = app.match(/\{ id: "crowd",[^\n]*/)[0];
-  assert.match(perk, /perkPoolOverride = "easy"/);   // Easy's pool is the words sung in the most songs
+  assert.match(perk, /common ones, each sung in ten songs or more", apply: \(\) => \{ perkCrowd = true; \}/);
+  assert.match(app, /if \(perkCrowd\) \{[^]{0,200}?n >= 10 && n <= 20/);   // what that lever deals from
   assert.doesNotMatch(perk, /popular songs/);
 });
 

@@ -177,8 +177,9 @@ test("Devil's Path never offers a second warp, which would lift the first", () =
   for (const warp of ['scramble', 'drop', 'reverse']) {
     for (const time of ['crunch', 'drain', 'dark']) for (const restrict of ['short', 'ban1', 'initials']) {
       c.devilCursesTaken = [time, warp, restrict];   // the fourth fork, with only Rarer Air left fresh
-      const offered = [...c.devilOfferPool()].map((x) => x.id);
-      assert.ok(offered.length >= 2);
+      // Both cards of the bargain: the first off the new family, the second off one already taken.
+      const first = [...c.devilOfferPool()], offered = first.flatMap((x) => [x, ...c.devilOfferPool(x.cat)]).map((x) => x.id);
+      assert.ok(first.length && offered.length > first.length);
       assert.deepEqual(offered.filter((id) => ['scramble', 'drop', 'reverse', 'crunch', 'drain', 'dark'].includes(id)), []);
     }
   }

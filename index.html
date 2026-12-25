@@ -3076,7 +3076,7 @@ if (location.pathname.endsWith('/index.html')) {
     <p class="word-label">write a song with</p>
     <!-- The one other thing you can do with this word, level with the label so neither a phone's
          keyboard nor the suggestions can cover it: Impostor's flag, or Word Swap's eraser. -->
-    <div class="word-act">
+    <div id="wordAct" class="word-act">
       <button id="flagBtn" class="flag-btn" type="button" hidden>
         <svg class="flag-flag" viewBox="0 0 24 24" aria-hidden="true"><use href="#impostor-flag"/></svg>
         call its bluff
@@ -3132,10 +3132,8 @@ if (location.pathname.endsWith('/index.html')) {
         <svg class="vm-arrow" viewBox="0 0 30 30"><path d="M24 27 C14 26 8 20 7 6"/><path d="M3 10 L7 4.5 L11.5 9"/></svg>
         <span class="vm-label"></span>
       </div>
-      <!-- Impostor challenge only: the "or" branch to answering — call a fake word's bluff. -->
-      <div id="impostorBar" class="impostor-bar" hidden>
-        <span class="flag-note">Or flag it<span class="flag-keys">: <kbd class="keycap">Tab</kbd> then <kbd class="keycap">Enter</kbd></span>. A wrong call ends the run.</span>
-      </div>
+      <!-- Impostor challenge only: the flag above is the other way to answer, and this is what it risks. -->
+      <p id="impostorNote" class="flag-note" hidden>Or flag it<span class="flag-keys">: <kbd class="keycap">Tab</kbd> then <kbd class="keycap">Enter</kbd></span>. A wrong call ends the run.</p>
       <!-- Whose Line? challenge only: the single lyric line standing in for the prompt word. -->
       <div id="whoseLine" class="whose-line" role="group" aria-label="A lyric line: name the song it came from" hidden></div>
       <!-- The shared tap grid for every tap-to-answer challenge (Sea of Songs, Odd One Out,

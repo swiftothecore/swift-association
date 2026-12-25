@@ -91,7 +91,7 @@ test("Both Of Us strikes a title holding either of the page's words from the sug
   const env = {
     gameType: "challenge", currentChallenge: { rule: "bothwords" }, currentWord: "hate", bothWords: ["hate", "burn"],
     effectiveNoTitle: () => false, promptWordLegible: () => true, isWildcardRound: () => false,
-    effectiveStrict: () => false, wordRegex: (w) => new RegExp(`\\b${w}`, "i"), giveawaysHidden: true,
+    effectiveStrict: () => false, wordRegex: (w) => new RegExp(`\\b${w}`, "i"), giveawaysHidden: true, perkNoTitleOff: false,
   };
   lift(APP, ["isGiveawayPick", "titleHoldsWord", "bothRuleActive"], env);
   assert.equal(env.isGiveawayPick({ title: "Picture To Burn" }), true, "typing burn and Enter was the answer");

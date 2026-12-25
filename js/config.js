@@ -1855,11 +1855,12 @@ export const CHALLENGES = [
   { id: "devils-path", name: "Devil's Path", rule: "devil", mode: "medium",
     tagline: "{target} of 13 to win",
     free: false, cost: 1, target: 9, forks: [4, 8], tapes: 2,
-    // Four forks instead of two. Curses are permanent and stack, so this relies on the
-    // one-`time`-curse-per-run cap in the offer pool: two time curses already bottom the
-    // page clock at its 3s floor, and In The Dark landing on top of that (typing full
-    // titles blind in 3s) makes the run unwinnable by draw rather than by play. The cap
-    // is live for BASE Devil's Path too, which is why base can no longer draw crunch+drain.
+    // Four forks instead of two, early enough that the last curse bites on two pages. Curses are
+    // permanent and stack, so this relies on the one-`time`-curse-per-run cap in the offer
+    // pool: two time curses already bottom the page clock at its 3s floor, and In The Dark
+    // landing on top of that (typing full titles blind in 3s) makes the run unwinnable by draw
+    // rather than by play. The cap is live for BASE Devil's Path too, which is why base can no
+    // longer draw crunch+drain.
     hard: { forks: [2, 5, 8, 11],
       desc: "Twice as many curses. After pages 2, 5, 8, and 11 you have to take one of two, and they all haunt you to the end." },
     desc: "Choose Your Path's alter ego. After pages 4 and 8 you're offered two curses and have to take one. It haunts you for the rest of the run.",
@@ -2591,8 +2592,8 @@ export const DARK_SIDE_MILESTONE = 5;
                   a singleton never rejects a legitimate answer. Clock drops to 2.5s.
    - impostor     `impostorCount` (5 on dark, up from 4) seeds one more fake per run via
                   impostorCountNow — one real page of margin against its own target of 7 —
-                  and `impostorHardWords` swaps the decoy pool for DARK_IMPOSTOR_WORDS (a
-                  zero-match-verified subset of the plausible-tier words) via impostorWordPool.
+                  and `impostorHardWords` swaps the decoy pool for DARK_IMPOSTOR_WORDS (the
+                  plain words, the hardest to tell from hers) via impostorWordPool.
                   Clock drops to 10s. Count 6 was rejected as zero-margin (must clear every real
                   page) — the difficulty lives in the harder pool, not an unfair page count.
    - sea-of-songs `seaMinValid`/`seaMaxValid` (1/2 on dark) cut the genuine answers per grid
@@ -2681,39 +2682,16 @@ export const DARK_SIDE_MILESTONE = 5;
 export const DARK_SIDE_TODO = [];
 
 /* ---------- Impostor challenge — decoy word pool ----------
-   Plausibly-Swiftian words (romantic / aesthetic / literary vocabulary) that appear in
-   ZERO songs. Verified against the whole corpus with the game's own matching core
-   (scripts/words/mine_impostors.py imports js/match.js's logic) so none can stem-match a real
-   lyric or title — a decoy is always a fair "flag me". Re-run the miner if songs.json grows.
+   Words that appear in ZERO songs, in any form. tests/challenge-review-paths.test.mjs runs every one
+   of them through the game's own matcher against every song and title, so a new song that sings one
+   fails the suite and a decoy is always a fair "flag me". It turns down a word that is only another
+   form of one she sings as well: "veiled" was one of these, one of the best known lines on Speak Now has
+   a veil in it, and a fan who named that song lost the run for it. (scripts/words/mine_impostors.py
+   finds new candidates, and stops at the matcher.)
    IMPOSTOR_COUNT of a run's 13 pages are impostors (round 1 is always real — a gentle open). */
 export const IMPOSTOR_COUNT = 4;
-export const IMPOSTOR_WORDS = [
-  // plain words, the kind her songs are made of: these are the whole of the dark side's pool too
-  "dusk", "twilight", "yellow", "blonde", "sugar", "strawberry",
-  "lemonade", "silk", "denim", "leather", "velvet", "satin",
-  "saddle", "rhythm", "energy", "heavy", "serious", "stubborn",
-  "humble", "grateful", "homesick", "goosebumps", "famous", "runway",
-  "panic", "alarm", "surrender", "bible", "fountain", "concrete",
-  "lighthouse", "sailor", "umbrella", "motorcycle", "suitcase", "library",
-  "museum", "theater", "carnival", "carousel", "balloon", "sparrow",
-  "dove", "swan", "bliss",
-  // and the pick of the prettier ones
-  "cashmere", "corduroy", "porcelain", "marble", "ivory", "emerald",
-  "turquoise", "cathedral", "chapel", "cellar", "corridor", "lagoon",
-  "monsoon", "solstice", "glacier", "prairie", "canyon", "hazel",
-  "heather", "wistful", "reverie", "rapture", "euphoria", "solitude",
-  "serenity", "requiem", "epitaph", "devotion", "infatuation", "tenderness",
-  "carriage", "corset", "quill", "pirouette", "swoon", "smolder",
-  "beckon", "confidant", "nomad", "monarch", "gilded", "ephemeral",
-  "fleeting", "luminous", "boundless",
-  // never "silk": she sings of a veil
-];
-/* Impostor's dark side draws its fakes from THIS subset instead of the whole pool: the words
-   most easily mistaken for a real Taylor lyric. Every entry is also in IMPOSTOR_WORDS (so it
-   inherits the zero-match verification — a dark decoy is still always a fair "flag me"); these
-   are the plain words, the ones other people's songs are full of. A fancy word gives itself
-   away: her real words are short and ordinary, so a fake has to be too. Tune freely; the
-   only hard rule is that each word must remain a member of IMPOSTOR_WORDS.
+/* The plain ones, and the whole of the dark side's pool: the words other people's songs are full of.
+   A fancy word gives itself away. Her real words are short and ordinary, so a fake has to be too.
    (The dark fake COUNT lives on the challenge's `hard` block as `impostorCount: 5` — margin is
    6 - count against the dark target of 7, so 5 keeps one real page of slack; base is
    IMPOSTOR_COUNT = 4 against a target of 6. It can't live here as a constant because CHALLENGES is evaluated before this export.) */
@@ -2726,7 +2704,19 @@ export const DARK_IMPOSTOR_WORDS = [
   "lighthouse", "sailor", "umbrella", "motorcycle", "suitcase", "library",
   "museum", "theater", "carnival", "carousel", "balloon", "sparrow",
   "dove", "swan", "bliss",
-  // never "silk": she sings of a veil
+];
+/* The ordinary side mixes them half and half with the pick of the prettier ones, which are easier to
+   smell. */
+export const IMPOSTOR_WORDS = [
+  ...DARK_IMPOSTOR_WORDS,
+  "cashmere", "corduroy", "porcelain", "marble", "ivory", "emerald",
+  "turquoise", "cathedral", "chapel", "cellar", "corridor", "lagoon",
+  "monsoon", "solstice", "glacier", "prairie", "canyon", "hazel",
+  "heather", "wistful", "reverie", "rapture", "euphoria", "solitude",
+  "serenity", "requiem", "epitaph", "devotion", "infatuation", "tenderness",
+  "carriage", "corset", "quill", "pirouette", "swoon", "smolder",
+  "beckon", "confidant", "nomad", "monarch", "gilded", "ephemeral",
+  "fleeting", "luminous", "boundless",
 ];
 
 /* ---------- Skills & Mastery progression ----------
