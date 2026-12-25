@@ -14367,15 +14367,26 @@
   /* A clicked inside-page title skips across the paper one letter at a time. The
      title keeps its resting handwritten tilt while each generated letter supplies
      the vertical motion, so the word never snaps square during the wave. */
-  .stats-title-letter { display: inline-block; }
+  /* The letters stay INLINE and hop on `top`, never an inline-block on a transform: a letter in a
+     box of its own loses the shape and spacing Caveat gives it beside its neighbours. In Safari
+     they are copies of the whole word, one letter inked in each (wavePageTitle in js/app.js). */
+  .stats-title-letter { position: relative; }
+  .is-copied { position: relative; }
+  .stats-nav .stats-title.is-copied, .is-copied, .is-copied .stats-title-copy { color: transparent; }
+  /* Selectable although the title is not: Safari paints no highlight on text it may not select. */
+  .stats-title-letter.stats-title-copy {
+    position: absolute; left: 0; top: 0; width: 100%; pointer-events: none;
+    -webkit-user-select: text; user-select: text;
+  }
+  ::highlight(title-letter) { color: var(--ink); }
   .stats-title-waving .stats-title-letter {
     animation: pageTitleWave 0.48s cubic-bezier(0.34, 1.45, 0.64, 1)
       calc(var(--title-letter-index) * 42ms) both;
   }
   @keyframes pageTitleWave {
-    0%, 100% { transform: translateY(0); }
-    42% { transform: translateY(-0.38em) rotate(-2deg); }
-    68% { transform: translateY(0.07em) rotate(1deg); }
+    0%, 100% { top: 0; }
+    42% { top: -0.38em; }
+    68% { top: 0.07em; }
   }
   @keyframes pageTitleWink {
     0%, 100% { color: var(--ink); }

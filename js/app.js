@@ -36367,20 +36367,72 @@ function danceBonusCover(button) {
 const PAGE_TITLE_LETTER_MS = 42;
 const PAGE_TITLE_WAVE_MS = 480;
 const pageTitleWaveTimers = new WeakMap();
-function wavePageTitle(title) {
-  const label = title.textContent;
-  title.replaceChildren(...Array.from(label, (character, index) => {
-    const letter = document.createElement("span");
-    letter.className = "stats-title-letter";
-    letter.style.setProperty("--title-letter-index", index);
-    letter.textContent = /\s/.test(character) ? "\u00a0" : character;
-    return letter;
+/* Caveat picks each letterform by its neighbours and kerns the pairs, so a title cut into letters
+   must still be shaped as one word or it changes under the click, before the hop begins. Chrome and
+   Firefox shape straight across inline spans. Safari shapes every element on its own, so there each
+   letter is a see-through copy of the WHOLE word with one character inked by a highlight, which
+   recolours text without cutting it. Chrome slices a highlighted letter at the edges of its box, so
+   neither way does for both. Asked of the browser once, by setting a word both ways. */
+let spansKeepShaping = null;
+function shapesAcrossSpans() {
+  if (spansKeepShaping !== null) return spansKeepShaping;
+  const word = "Track by Track";
+  const probe = document.createElement("div");
+  probe.style.cssText = "position:absolute;visibility:hidden;white-space:pre;font:700 100px Caveat";
+  probe.textContent = word;
+  document.body.append(probe);
+  const whole = probe.getBoundingClientRect().width;
+  probe.replaceChildren(...Array.from(word, (character) => {
+    const span = document.createElement("span");
+    span.textContent = character;
+    return span;
   }));
-  title.classList.remove("stats-title-waving");
+  spansKeepShaping = Math.abs(probe.getBoundingClientRect().width - whole) < 1;
+  probe.remove();
+  return spansKeepShaping;
+}
+function pageTitleLetter(text, index) {
+  const letter = document.createElement("span");
+  letter.className = "stats-title-letter";
+  letter.style.setProperty("--title-letter-index", index);
+  letter.textContent = text;
+  return letter;
+}
+function clearTitleCopies(title) {
+  title.querySelectorAll(".stats-title-copy").forEach((copy) => copy.remove());
+  title.classList.remove("stats-title-waving", "is-copied");
+}
+function wavePageTitle(title) {
+  clearTimeout(pageTitleWaveTimers.get(title));
+  clearTitleCopies(title);
+  const label = title.textContent;
+  if (shapesAcrossSpans() || !window.Highlight) {
+    title.replaceChildren(...Array.from(label, pageTitleLetter));
+  } else if (motionReduced()) {
+    // Only the ink changes, so the word can wink in one piece.
+    title.replaceChildren(pageTitleLetter(label, 0));
+  } else {
+    const inked = CSS.highlights.get("title-letter") || new Highlight();
+    inked.clear();
+    CSS.highlights.set("title-letter", inked);
+    title.replaceChildren(label, ...Array.from(label, (character, index) => {
+      const copy = pageTitleLetter(label, index);
+      copy.classList.add("stats-title-copy");
+      copy.setAttribute("aria-hidden", "true");
+      // The title's own ink-edge indent, marked as settled so js/inkedge.js leaves the copy be.
+      copy.style.textIndent = title.style.textIndent;
+      if (title.dataset.inkEdge) copy.dataset.inkEdge = title.dataset.inkEdge;
+      const range = document.createRange();
+      range.setStart(copy.firstChild, index);
+      range.setEnd(copy.firstChild, index + 1);
+      inked.add(range);
+      return copy;
+    }));
+    title.classList.add("is-copied");
+  }
   void title.offsetWidth;
   title.classList.add("stats-title-waving");
-  clearTimeout(pageTitleWaveTimers.get(title));
-  pageTitleWaveTimers.set(title, setTimeout(() => title.classList.remove("stats-title-waving"),
+  pageTitleWaveTimers.set(title, setTimeout(() => clearTitleCopies(title),
     PAGE_TITLE_WAVE_MS + Math.max(0, label.length - 1) * PAGE_TITLE_LETTER_MS));
 }
 /* The touch-only X on every writing line (.input-clear, shown by CSS while there is text).
