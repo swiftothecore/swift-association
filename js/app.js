@@ -26986,7 +26986,7 @@ function renderBeadMargin() {
 }
 // When this run's target was met, or null while it has not been: the stamp is pressed once, on the
 // page that does it, and is simply there on every page after.
-let targetMetAt = null;
+let targetMetAt = null, targetLostOn = null;   // when the target was met, and the page it went out of reach on
 // The line it stands on is written again several times a page, so a press under way is picked up where
 // it had got to.
 function targetMetStamp(metAt) {
@@ -27005,7 +27005,12 @@ function renderChallengeMargin() {
   const spent = lost ? m.of : m.of - m.left;
   const met = !lost && (over || m.met);
   if (!met) targetMetAt = null; else targetMetAt ??= performance.now();
-  wrap.dataset.state = lost ? "lost" : met ? "met" : m.left === 0 ? "spent" : "ok";
+  // The page that loses it says so in the line's own room, or the word and the verdict under it would
+  // drop as they were being read. The box, with the reason to play on, comes with the next page.
+  if (!lost) targetLostOn = null; else targetLostOn ??= round;
+  const justLost = lost && roundLocked && targetLostOn === round;
+  wrap.style.minHeight = over && lost && !justLost ? wrap.offsetHeight + "px" : "";   // the box loses its reason on the last verdict, not its place
+  wrap.dataset.state = justLost ? "gone" : lost ? "lost" : met ? "met" : m.left === 0 ? "spent" : "ok";
   wrap.classList.toggle("is-wordless", commonRuleActive() || whoseLineRuleActive());
   wrap.hidden = false;
   // It's A Clock!: the slips only count pages, and with five seconds or less for the whole run
@@ -27035,7 +27040,7 @@ function renderChallengeMargin() {
   // directly above it is already naming the bar, and the two say it in different units on some
   // rules ("0/10 pages cleared" over "10 / 13 is out of reach"), which reads like two
   // different targets rather than one target and its verdict.
-  const [said, more] = lost ? [`<b>out of reach now.</b>${over ? "" : " " + escapeHtml(deadRunReason(currentChallenge))}`]
+  const [said, more] = lost ? [`<b>out of reach now.</b>${over || justLost ? "" : " " + escapeHtml(deadRunReason(currentChallenge))}`]
     : m.left === 0 ? ["no pages to spare", "lose one and the target is out of reach"]
     : short ? ["no time to spare", "the clock is nearly out"]
     : [`${m.left} page${m.left === 1 ? "" : "s"} to spare`, m.note];

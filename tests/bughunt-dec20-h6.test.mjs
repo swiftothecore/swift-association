@@ -167,12 +167,12 @@ test("Crowd Pleaser says what it deals: common words, not popular songs", () => 
 
 test("the slips line stops counting pages once the last one is judged", () => {
   const said = (over, won, left) => {
-    const wrap = { dataset: {}, innerHTML: "", classList: { toggle() {} } };
+    const wrap = { dataset: {}, style: {}, innerHTML: "", classList: { toggle() {} } };
     lift(APP, ["targetMetStamp", "renderChallengeMargin"], {
       $: () => null, challengeSlips: () => ({ left, of: 4, note: "a song from another album uses one" }), ensureChallMargin: () => wrap,
       runOver: () => over, challengeWinCheck: () => won, currentChallenge: { rule: "x" }, tallyMarks: () => "",
       MARGIN_ECHO: new Set(), challengeTally: () => ({ got: 9, need: 9, unit: "pages cleared" }), escapeHtml: String,
-      deadRunReason: () => "Play it out. Quitting banks nothing.", comboRuleActive: () => false,
+      deadRunReason: () => "Play it out. Quitting banks nothing.", comboRuleActive: () => false, roundLocked: false,
     }).renderChallengeMargin();
     return wrap.innerHTML;
   };

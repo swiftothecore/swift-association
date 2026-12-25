@@ -21,11 +21,11 @@ test("Home Invasion's slips line drops with the break-in, not a page later", () 
   // the cut, lifted from it as it stands.
   const cut = source("submitAnswer").match(/if \(spiteRuleActive\(\) && !correct\) \{[^]*?\n  \}/)[0];
   const classList = { add() {}, remove() {}, toggle() {}, contains: () => false };
-  const margin = { innerHTML: "", dataset: {}, hidden: true, classList };
+  const margin = { innerHTML: "", dataset: {}, style: {}, hidden: true, classList };
   const banner = { innerHTML: "", classList };
   const ctx = vm.createContext({
     gameType: "challenge", currentChallenge: { rule: "spite", seconds: 10, penalty: 3, target: 9 },
-    SPITE_STRIKE: "", round: 0, roundLocked: true, comboRuleActive: () => false, targetMetAt: null,
+    SPITE_STRIKE: "", round: 0, roundLocked: true, comboRuleActive: () => false, targetMetAt: null, targetLostOn: null,
     score: 0, roundResults: [], spiteSeconds: 10, correct: false, escapeHtml,
     MARGIN_BLIND: new Set(), MARGIN_ECHO: new Set(), RISK_RULES: new Set(),
     sessionRounds: () => 13, challengeTally: () => ({ got: 0, need: 9, unit: "pages cleared" }),

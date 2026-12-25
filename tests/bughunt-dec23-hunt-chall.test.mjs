@@ -22,7 +22,7 @@ test("Deep Cut is not won on unreleased songs, which its own tally says are no a
 
 test("a run already on its target says so, instead of counting more slips than it has pages", () => {
   const line = (rule, need, results) => {
-    const wrap = { dataset: {}, innerHTML: "", classList: { toggle() {} } };
+    const wrap = { dataset: {}, style: {}, innerHTML: "", classList: { toggle() {} } };
     const env = { STUDIO_ALBUMS, MARGIN_BLIND: new Set(), MARGIN_ECHO: new Set(), TOTAL_ROUNDS: 13, gameType: "challenge",
       currentChallenge: { rule, target: need, need }, roundResults: results, roundAlbums: results.map(() => "Red"),
       score: results.filter(Boolean).length, sessionRounds: () => 13, runOver: () => results.length === 13,

@@ -38,12 +38,12 @@ test("an Enter just after the clock takes a written line is let go by, and the n
 
 // The margin line of a run, as the page shows it.
 function margin({ rule = "sea", need = 9, results = [], dark = false, wordless = false }) {
-  const wrap = { dataset: {}, innerHTML: "", hidden: true, classes: new Set(), classList: { toggle(c, on) { on ? wrap.classes.add(c) : wrap.classes.delete(c); } } };
+  const wrap = { dataset: {}, style: {}, offsetHeight: 71, innerHTML: "", hidden: true, classes: new Set(), classList: { toggle(c, on) { on ? wrap.classes.add(c) : wrap.classes.delete(c); } } };
   const env = { STUDIO_ALBUMS, MARGIN_BLIND: new Set(), MARGIN_ECHO: new Set(["album5", "chain"]), TOTAL_ROUNDS: 13, gameType: "challenge", challengeDark: dark,
     currentChallenge: { rule, target: need, need }, roundResults: results, roundAlbums: results.map(() => "Red"), score: results.filter(Boolean).length,
     sessionRounds: () => 13, runOver: () => results.length === 13, ensureChallMargin: () => wrap, $: () => null, tallyMarks: () => "", escapeHtml,
     beadScoredRule: () => false, comboRuleActive: () => false, commonRuleActive: () => wordless, whoseLineRuleActive: () => false, deadRunReason: () => "play on",
-    targetMetAt: null, motionReduced: () => false, CHALL_STAR: "", performance: { now: () => env.now }, now: 0 };
+    targetMetAt: null, targetLostOn: null, round: results.length, roundLocked: false, motionReduced: () => false, CHALL_STAR: "", performance: { now: () => env.now }, now: 0 };
   lift(APP, ["albumInWords", "deepCutLeader", "challengeWinCheck", "challengeTally", "challengeSlips", "targetMetStamp", "renderChallengeMargin"], env);
   return { env, wrap, say: (at = 0) => { env.now = at; env.renderChallengeMargin(); return wrap.innerHTML; } };
 }
@@ -59,6 +59,23 @@ test("the line under the count says how many pages there are to spare, and a pho
   // The clause after the dot is the part a phone drops, never the news.
   assert.match(margin({ results: misses(4) }).say(), /no pages to spare<span class="chall-margin-more"> · lose one/);
   assert.match(css, /@media \(max-width: 620px\) \{\s*\.chall-margin-more \{ display: none; \}/);
+});
+
+test("the miss that puts the target out of reach does not move the page it is on", () => {
+  const run = margin({ results: misses(5) });
+  run.env.roundLocked = true;
+  assert.match(text(run.say()), /out of reach now\.$/, "the news alone, in the room the line had");
+  assert.equal(run.wrap.dataset.state, "gone");
+  // The box and its reason come with the next page, and stay through its verdict.
+  for (const locked of [false, true]) {
+    Object.assign(run.env, { round: 6, roundLocked: locked });
+    assert.match(text(run.say()), /out of reach now\. play on$/);
+    assert.equal(run.wrap.dataset.state, "lost");
+  }
+  // On the run's last verdict there is nothing to play on for, but the box keeps its height.
+  Object.assign(run.env, { roundResults: misses(13), round: 13, roundLocked: true, runOver: () => true });
+  assert.match(text(run.say()), /out of reach now\.$/);
+  assert.equal(run.wrap.style.minHeight, "71px");
 });
 
 test("meeting the target presses the stamp once, and the count drops a target it has passed", () => {

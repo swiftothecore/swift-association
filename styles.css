@@ -10681,6 +10681,7 @@
   .chall-margin .chall-prog-marks .is-cut { stroke-width: 3.4; }
   .chall-margin .chall-prog-marks .is-todo { stroke-width: 3; opacity: 0.32; }
   .chall-margin[data-state="spent"] .chall-margin-said { color: var(--ink); opacity: 0.9; }
+  .chall-margin[data-state="gone"], .chall-margin[data-state="gone"] .chall-margin-prog { color: #b23a3a; }
   /* A phone has one row for the line: what it says, a touch larger, without the clause that explains it. */
   @media (max-width: 620px) {
     .chall-margin-more { display: none; }
@@ -10711,6 +10712,7 @@
     color: #b23a3a; padding: 5px 14px 6px; margin: 0 auto 9px; max-width: 430px;
     border-top: 1.5px solid rgba(178, 58, 58, 0.28);
     border-bottom: 1.5px solid rgba(178, 58, 58, 0.28);
+    justify-content: center;
   }
   .chall-margin[data-state="lost"].is-wordless { margin-bottom: 14px; }   /* the clock comes next, not the lead-in */
   .chall-margin[data-state="lost"] .chall-margin-prog { color: #b23a3a; }
@@ -10719,8 +10721,8 @@
        floating in the middle of a paragraph. */
     align-items: flex-start; gap: 7px; opacity: 0.86;
   }
-  :root[data-theme="dark"] .chall-margin[data-state="lost"],
-  :root[data-theme="dark"] .chall-margin[data-state="lost"] .chall-margin-prog { color: var(--red-pen); }
+  :root[data-theme="dark"] .chall-margin:is([data-state="lost"], [data-state="gone"]),
+  :root[data-theme="dark"] .chall-margin:is([data-state="lost"], [data-state="gone"]) .chall-margin-prog { color: var(--red-pen); }
   /* On the bead cards it is all there is under the scoreboard, with no count over it and no slips
      beside it, so it shares the scoreboard's rule and is set in the middle. */
   .chall-banner.is-risk + .chall-margin[data-state="lost"] { box-sizing: border-box; border-top: 0; padding-top: 0; margin-top: -4px; }
