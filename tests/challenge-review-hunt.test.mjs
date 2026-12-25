@@ -20,7 +20,7 @@ test('Deep Cut says answers wherever it states its goal, never a number of songs
   const c = CHALLENGE_BY_ID['deep-cut'];
   const env = { STUDIO_ALBUMS, TOTAL_ROUNDS, CHALLENGE_BY_ID, escapeHtml, roundResults: Array(5).fill(true), roundAlbums: Array(5).fill('Red'),
     fnv1a: () => 1, albumInWords: (a) => a, briefWinHTML: (win) => win, briefCardHTML: (_c, o) => `${o.body} ${o.win}`, currentChallenge: c, newSongLivesMax: 3 };
-  const f = lift(APP, ['deepCutLeader', 'challengeTally', 'judgedBestUnit', 'challengeWinCheck', 'challengeIntroHTML', 'challengeTagline'], env);
+  const f = lift(APP, ['deepCutLeader', 'challengeTally', 'judgedBestUnit', 'challengeWinCheck', 'challengeIntroHTML', 'challengeBriefHTML', 'challengeTagline'], env);
   // One song on five pages is five answers off its album, and the win.
   assert.equal(f.deepCutLeader().count, 5);
   assert.equal(f.challengeWinCheck(c), true);
@@ -109,13 +109,17 @@ test('Enter on an empty line passes the page, but not just after a title was tur
 });
 
 test('the results say where the hunted song was', () => {
-  const env = { escapeHtml, newSongFoundPage: 6, newSongLives: 2, newSongLivesMax: 3, challengeTargetSong: song('Dear John'), challengeForcedRound: 9, challengeForcedWordVal: 'sandlot' };
+  const env = { escapeHtml, newSongFoundPage: 6, newSongLives: 2, newSongLivesMax: 3, challengeTargetSong: song('Dear John'), challengeForcedRound: 9, challengeForcedWordVal: 'sandlot',
+    roundPrompts: ['tide', 'harbour'], effectiveStrict: () => false, effectiveNoTitle: () => false, validSongs: (w) => (w === 'tide' ? [] : [song('Dear John')]), sameSong: (a, b) => a.title === b.title };
   const say = (won, over = {}) => plain(lift(APP, 'huntGoalLine', { ...env, ...over }).huntGoalLine({ win: 'x' }, won));
   assert.equal(say(true), 'found on page 6, with 2 guesses left');
   assert.equal(say(true, { newSongLives: 1 }), 'found on page 6, with 1 guess left');
   assert.equal(say(true, { newSongLives: 3 }), 'found on page 6, with all 3 guesses left');
   assert.equal(say(true, { newSongLives: 1, newSongLivesMax: 1 }), 'found on page 6, on your only guess');
-  assert.equal(say(false), 'it was waiting on page 9. the word was sandlot');
+  // Every page that said "your song fit here" is owned up to, and never the one dealt for it twice.
+  assert.equal(say(false), 'it was waiting on page 9. the word was sandlot. it also fit page 2');
+  assert.equal(say(false, { roundPrompts: ['tide', ...Array(8).fill('harbour')] }), 'it was waiting on page 9. the word was sandlot. it also fit pages 2, 3, 4, 5, 6, 7, and 8');
+  assert.equal(say(false, { roundPrompts: ['tide'] }), 'it was waiting on page 9. the word was sandlot');
   // The stamps for how a run went judge its pages, which this card is not about.
   const story = lift(APP, ['runStory', 'newSongRuleActive'], { ...HUNT, dailyResultIsSealed: () => false, devStoryForce: null, RUN_STORIES: [{ id: 'comeback', test: () => true }] });
   assert.equal(story.runStory(), null);

@@ -170,7 +170,7 @@ test("every briefing but the two that deal something says what its card says", (
   const names = [];
   const env = { gameType: "challenge", escapeHtml, briefCardHTML: (c, o) => o, briefWinHTML: (w) => w, fnv1a: () => 0, censor: (s) => s, STUDIO_ALBUMS,
     CHALLENGE_BY_ID: Object.fromEntries(CHALLENGES.map((c) => [c.id, c])), challengeTargetSong: { title: "Mine", album: "Speak Now" }, TOTAL_ROUNDS: 13, newSongLivesMax: 3 };
-  const { challengeIntroHTML } = lift(APP, ["albumInWords", "challengeIntroHTML"], env);
+  const { challengeIntroHTML } = lift(APP, ["albumInWords", "challengeIntroHTML", "challengeBriefHTML"], env);
   for (const c of CHALLENGES) for (const side of [c, ...(c.hard ? [{ ...c, ...c.hard, dark: true }] : [])]) {
     const card = challengeIntroHTML(side);
     if (card.headline !== c.name) { names.push(c.id); continue; }

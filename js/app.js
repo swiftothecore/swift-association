@@ -1021,9 +1021,15 @@ function fitAnswerDropdown(dd, input, follow = true) {
   dd.dataset.side = up ? "above" : "below";
   dd.style.top = up ? "auto" : `calc(100% + ${gap}px)`;
   dd.style.bottom = up ? Math.max(0, parent.bottom - box.top) + gap + "px" : "auto";
-  dd.style.maxHeight = Math.max(0, Math.min(320, (up ? above : below) - gap)) + "px";
   // The list scrolls inside the card, never the card itself: a scroll box would clip the tape.
-  const scroller = dd.querySelector(".dd-list") || dd;
+  const scroller = dd.querySelector(".dd-list") || dd, row = scroller.querySelector(".item")?.offsetHeight;
+  let room = Math.max(0, Math.min(320, (up ? above : below) - gap));
+  // Cut on a ruled line, never through a title: the paper under the last row made half of one look misprinted.
+  if (row) {
+    const css = getComputedStyle(dd), edge = ["paddingTop", "paddingBottom", "borderTopWidth", "borderBottomWidth"].reduce((n, k) => n + parseFloat(css[k]), 0);
+    if (room - edge >= row) room = Math.floor((room - edge) / row) * row + edge;
+  }
+  dd.style.maxHeight = room + "px";
   const selected = follow && dd.querySelector('[aria-selected="true"]');
   if (selected) {
     const item = selected.getBoundingClientRect(), list = scroller.getBoundingClientRect();
@@ -21921,12 +21927,16 @@ function applyTypeLayout() {
   const cr = $("customRow"); if (cr) cr.style.display = isCustom ? "" : "none";
 }
 // A line of terms as whole clauses, each carrying its own trailing dot, so a strip that wraps breaks
-// BETWEEN clauses ("normal words" never splits) and never opens a line on a "·". The results card of a
-// Custom run reads its levers back this way.
+// BETWEEN clauses ("normal words" never splits) and never opens a line on a "·".
 function blurbClauses(text) {
   const clauses = String(text || "").split(" · ");
   return clauses.map((c, i) =>
     `<span class="blurb-clause">${escapeHtml(c)}${i < clauses.length - 1 ? " ·" : ""}</span>`).join(" ");
+}
+// The same terms on a results card, where a line that wraps ends on no dot either. Each clause has its dot
+// in front, and the first of every line falls outside the box, which clips it (.meta-clauses).
+function metaClauses(text) {
+  return `<div class="chall-result-meta meta-clauses"><div>${text.split(" · ").map((c) => `<span>${escapeHtml(c)}</span>`).join("")}</div></div>`;
 }
 function updateBlurb() {
   if (gameType === "custom") {
@@ -25397,7 +25407,7 @@ function keepTapSlip(tile) {
 }
 function seaSlipNote(hit) {
   const n = seaRuleActive() ? $("tapGrid").querySelectorAll(".tap-tile--reads").length : 0;
-  return n ? `<p class="red-note">tap ${n === 1 ? "the " : hit ? "an" : "a "}${hit ? "other " : ""}green title to read its line</p>` : "";
+  return n ? `<p class="red-note red-note--grid">tap ${n === 1 ? "the " : hit ? "an" : "a "}${hit ? "other " : ""}green title to read its line</p>` : "";
 }
 
 // The prompt chrome — the big word and its "write a song with" lead-in — doesn't suit every
@@ -28128,14 +28138,14 @@ function endChallenge() {
     : c.rule === "insurance" ? ` · best ${plural(metaBest, "right answer")}`   // see bestLabel, its card on the shelf
     // One Of A Kind's best is the earliest page the song has ever been landed on, so it reads
     // as a page and not as a tally out of thirteen.
-    : c.rule === "newsong" ? ` · best: found on page\u00a0${metaBest}`
+    : c.rule === "newsong" ? ` · best: found on page ${metaBest}`
     : ` · best ${metaBest}${judgedBestUnit(c, metaBest) || "/" + challengeTotal}`;
   // The standing leads the attempts line on a card already beaten, so the one sentence that
   // reports the player's history with it says outright that there IS a defeat in it. Only on a
   // loss: a win has just stamped "challenge defeated" across the top of the panel, and saying
   // it twice in two registers would read as two different claims.
-  const meta = clockLine + `<div class="chall-result-meta">${!won && beatenBefore ? "beaten before · " : ""}` +
-    `${metaAttempts} attempt${metaAttempts === 1 ? "" : "s"}${bestLine}</div>`;
+  const meta = clockLine + metaClauses((!won && beatenBefore ? "beaten before · " : "") +
+    `${metaAttempts} attempt${metaAttempts === 1 ? "" : "s"}${bestLine}`);
   // The dark side, offered where it is actually wanted: the moment the base challenge has
   // just been beaten, and every time it is played again afterwards. Reaching it otherwise
   // means going back to the shelf and finding the card, which is a long walk from the
@@ -28243,9 +28253,14 @@ function huntGoalLine(c, won) {
     return `found on page <b>${newSongFoundPage}</b>, ` +
       (all === 1 ? "on your only guess" : n === all ? `with all ${all} guesses left` : `with ${n} guess${n === 1 ? "" : "es"} left`);
   }
-  return challengeTargetSong
-    ? `<span class="goal-bit">it was waiting on page <b>${challengeForcedRound}</b>.</span> <span class="goal-bit">the word was <b>${escapeHtml(challengeForcedWordVal)}</b></span>`
-    : escapeHtml(c.win);
+  if (!challengeTargetSong) return escapeHtml(c.win);
+  // Each other page that would have taken it said so at its verdict (huntMissedNote).
+  const strict = effectiveStrict(), noTitle = effectiveNoTitle();
+  const fit = roundPrompts.flatMap((word, i) => (word && i + 1 !== challengeForcedRound &&
+    validSongs(word, strict, noTitle).some((s) => sameSong(s, challengeTargetSong)) ? [i + 1] : []));
+  const pages = fit.length < 3 ? fit.join(" and ") : `${fit.slice(0, -1).join(", ")}, and ${fit.at(-1)}`;
+  return `<span class="goal-bit">it was waiting on page <b>${challengeForcedRound}</b>.</span> <span class="goal-bit">the word was <b>${escapeHtml(challengeForcedWordVal)}</b>${fit.length ? "." : ""}</span>` +
+    (fit.length ? ` <span class="goal-bit">it also fit page${fit.length > 1 ? "s" : ""} <b>${pages}</b></span>` : "");
 }
 
 // Sandboxed results path for an Album Focus run (mirrors endChallenge). Folds into the
@@ -28512,7 +28527,7 @@ function endCustom() {
     : score >= Math.ceil(total * 0.7) ? "a strong run on your own rules"
     : "your mode, your rules";
   const status = `<div class="chall-result-status${perfect ? " win" : ""}">${escapeHtml(statusTxt)}</div>`;
-  const meta = `<div class="chall-result-meta">${blurbClauses(customLeverSummary(currentMode))}</div>`;
+  const meta = metaClauses(customLeverSummary(currentMode));
   $("resultPodium").innerHTML = status + meta +
     `<div class="chall-result-actions">` +
       endRow("notebook", [
@@ -29964,7 +29979,7 @@ function briefWinHTML(win, baseWin, seed = 0) {
   const struck = bm && bm[0] !== m[0] ? briefWas(bm[0], seed + 3) : "";
   return escapeHtml(win.slice(0, m.index)) + `<span class="brief-change">${struck}` +
     `<span class="brief-goal">${briefLoopSVG(seed + 5)}<span class="brief-goal-ink">${escapeHtml(m[0])}</span></span></span>` +
-    escapeHtml(win.slice(m.index + m[0].length));
+    escapeHtml(win.slice(m.index + m[0].length).replace(/(\d) (pages)/g, "$1\u00a0$2"));
 }
 // The seal of the side about to be played: the same pick as the results podium, so the wax on
 // the briefing and the wax on the sleeve it ends on are always the same wax.
@@ -34778,12 +34793,13 @@ function showImpostorLoseWipe(kind) {
   ov.innerHTML =
     `<div class="iw-inner"><div class="iw-big">${copy.big}</div><div class="iw-sub">${copy.sub}</div></div>`;
   document.body.appendChild(ov);
+  screens.game.classList.add("is-wiped");   // the word and its clock are right behind what this says
   requestAnimationFrame(() => ov.classList.add("in"));
   const hold = (motionReduced() || animInstant()) ? 750 : 1600;
   // Route through endGame (not endChallenge directly) so the runFolded guard + finale cleanup
   // fire; endGame dispatches straight back to endChallenge for the challenge game type.
   const run = runProgressId;
-  setTimeout(() => { ov.remove(); if (sameLiveRun(run)) endGame(); }, hold);
+  setTimeout(() => { ov.remove(); screens.game.classList.remove("is-wiped"); if (sameLiveRun(run)) endGame(); }, hold);
 }
 
 /* ---------- Catalogue-knowledge charms ----------
@@ -36786,7 +36802,7 @@ function bothMissHead(song, isTimeout) {
 function showWrongFeedback(song, isTimeout) {
   resetLyricReveals();
   const fb = $("feedback");
-  const reason = isTimeout ? "the page ran out" : titleProofActive() ? `no “${escapeHtml(currentWord)}” in that title` : "not this verse";
+  const reason = isTimeout ? "the page ran out" : titleProofActive() ? `no “${escapeHtml(currentWord)}”&hairsp; in that title` : "not this verse";
   // Said as a sentence only when it is true: a title the word is really absent from. A pick
   // refused for some other rule (it holds the word, but the page wanted something else of it)
   // keeps the plain banner with the answer under it.
@@ -36890,7 +36906,7 @@ function showWrongFeedback(song, isTimeout) {
           `${ruled || half ? (one ? "fits the page" : "fit the page")
             : isTimeout ? (one ? "sings it" : "sing it") : (one ? "does" : "do")}</span></p>`
         : titleProofActive()
-          ? `<span class="red-note">${countWord(ordered.length)} title${one ? " has" : "s have"} “<b>${escapeHtml(currentWord)}</b>” in ${one ? "it" : "them"}</span>`
+          ? `<span class="red-note">${countWord(ordered.length)} title${one ? " has" : "s have"} “<b>${escapeHtml(currentWord)}</b>”&hairsp; in ${one ? "it" : "them"}</span>`
         : `<span class="red-note">songs that hold "<b>${escapeHtml(currentWord)}</b>"</span>`;
       // The expansion continues `ordered`, so the list picks up exactly where the cards left
       // off instead of re-shuffling the same songs into a different sequence.

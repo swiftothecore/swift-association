@@ -70,27 +70,27 @@ const BLOCKISH = /^(block|flex|grid|list-item|flow-root|table-cell|table-caption
 // Elements that can open a line and are not text: if one comes first, the edge is not the ink.
 const NOT_TEXT = /^(svg|img|picture|canvas|video|input|textarea|select|button|br|hr|iframe|object)$/i;
 
-/* The first character the element will paint on its first line, or "" when that line opens on
-   something else. Walks down through inline wrappers only: a block child starts its own line,
+/* The first character the element will paint on its first line, with the element it is set by, or null
+   when that line opens on something else. Walks down through inline wrappers only: a block child starts its own line,
    so its text is its own business, and the walk reaches it separately. */
 function firstInkChar(el) {
   for (let node = el.firstChild; node; ) {
     if (node.nodeType === 3) {
       const text = node.data.trimStart();
-      if (text) return cased(text[0], node.parentElement || el);
+      if (text) return { ch: cased(text[0], node.parentElement || el), by: node.parentElement || el };
     } else if (node.nodeType === 1) {
-      if (NOT_TEXT.test(node.tagName)) return "";
+      if (NOT_TEXT.test(node.tagName)) return null;
       const cs = getComputedStyle(node);
       if (cs.display === "none" || cs.position === "absolute" || cs.position === "fixed") {
         node = nextNode(node, el);
         continue;
       }
-      if (!cs.display.startsWith("inline")) return "";
+      if (!cs.display.startsWith("inline")) return null;
       if (node.firstChild) { node = node.firstChild; continue; }
     }
     node = nextNode(node, el);
   }
-  return "";
+  return null;
 }
 /* The glyph the browser actually paints, which is the character as text-transform cases it. A
    typed label written "all" in the markup and set in capitals is inked as an "A", and in Courier
@@ -139,9 +139,12 @@ function measure(el) {
   const family = FACE.exec(cs.fontFamily)?.[1];
   if (family && BLOCKISH.test(cs.display) &&
       !/^(center|right|end)$/.test(cs.textAlign) && !centredInColumn(el, cs) && !hasLeadingMarker(el)) {
-    const ch = firstInkChar(el);
-    if (ch) em = inkSidebearing(ch, family, cs.fontWeight, cs.fontStyle !== "normal");
-    if (Math.abs(em) * parseFloat(cs.fontSize) < MIN_PX) em = 0;
+    // A typed label can open a handwritten line ("YOUR ANSWER Blank Space"), so the letter is read in the
+    // face and size it is set in, and the pull put back into this block's ems, which text-indent is in.
+    const first = firstInkChar(el), by = first && (first.by === el ? cs : getComputedStyle(first.by));
+    const face = by && FACE.exec(by.fontFamily)?.[1], size = parseFloat(cs.fontSize);
+    if (face) em = inkSidebearing(first.ch, face, by.fontWeight, by.fontStyle !== "normal") * parseFloat(by.fontSize) / size;
+    if (Math.abs(em) * size < MIN_PX) em = 0;
   }
   return em;
 }

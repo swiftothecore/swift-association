@@ -38,7 +38,7 @@ test("a changed target shows the old one beside the new one, and says the rest o
   vm.runInContext(app.match(/function briefWinHTML\([^]*?\n}/)[0], context);
   const result = context.briefWinHTML("Clear 10 of 13 pages.", "Clear 9 of 13 pages.");
   assert.match(result, /<span class="brief-change"><del>9<\/del>/);
-  assert.equal((result.match(/of 13 pages/g) || []).length, 1);
+  assert.equal((result.match(/of 13\u00a0pages/g) || []).length, 1);
   assert.match(result, /brief-goal-ink">10</);
   assert.match(context.briefWinHTML("Write 1500 characters.", "Write 1100 characters."), /<del>1100<\/del>/);
 });

@@ -1332,7 +1332,7 @@
 
   /* hurried tally scrawled in the outer margin in the final seconds */
   .margin-tally {
-    position: absolute; left: 8px; top: 39%; z-index: 6;
+    position: absolute; left: 8px; top: max(39%, 206px); z-index: 6;   /* on a short page, under the register (it ends at 199) */
     font-family: var(--hand); font-weight: 700; font-size: calc(42px + var(--text-size-adjust));
     color: color-mix(in srgb, var(--red-pen) 78%, var(--ink)); opacity: 0; transform: rotate(-9deg);
     pointer-events: none;
@@ -5152,7 +5152,7 @@
   .chall-sec { margin-bottom: 14px; }
   .chall-sec--beat { border-top: 1px dashed rgba(var(--line-rgb), 0.24); padding-top: 11px; }
   .chall-eyebrow { font-family: var(--type); font-size: calc(9.5px + var(--text-size-adjust)); letter-spacing: 1.6px; text-transform: uppercase; color: var(--ink-soft); margin-bottom: 5px; }
-  .chall-rule { font-family: var(--hand); font-size: calc(21px + var(--text-size-adjust)); line-height: 1.25; color: var(--ink); }
+  .chall-rule { font-family: var(--hand); font-size: calc(21px + var(--text-size-adjust)); line-height: 1.25; color: var(--ink); text-wrap: pretty; }
   .chall-goal { font-family: var(--hand); font-size: calc(22px + var(--text-size-adjust)); line-height: 1.2; color: var(--ink); margin-bottom: 4px; }
   .mx-jcard .chall-goal { font-weight: 700; margin-bottom: 7px; text-wrap: balance; }
   /* #5a5042 was --ink-soft spelled out by hand: a hair darker than the token, identical in
@@ -5164,9 +5164,6 @@
   .chall-terms { display: flex; flex-wrap: wrap; gap: 4px 15px; }
   .chall-term { display: inline-flex; align-items: center; gap: 6px; }
   .chall-term .rule-mark { flex: none; width: 15px; height: 15px; }
-  /* inline-block, not nowrap: a short clause still drops to the next line whole, but a clause
-     wider than the column wraps inside itself instead of running off the page. */
-  .chall-result-meta .blurb-clause { display: inline-block; }
   /* a challenge's `aside`: playing advice pencilled beside the goal in the era's ink, a degree and
      a half off square, with its key phrase swiped in the era highlighter. Hand, not typewriter,
      because it is a note in the margin, not one of the rules. */
@@ -8117,6 +8114,12 @@
   }
   .chall-result-token { font-family: var(--type); font-size: calc(13px + var(--text-size-adjust)); color: var(--ink); margin-bottom: 4px; }
   .chall-result-meta { font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); color: var(--ink-soft); margin-bottom: 12px; }
+  /* A line that wraps opens and closes on a term and never on a dot (metaClauses). inline-block, not nowrap:
+     a short clause drops to the next line whole, and one wider than the column wraps inside itself. */
+  .meta-clauses { overflow-x: clip; }
+  .meta-clauses > div { margin-left: -3ch; }
+  .meta-clauses span { display: inline-block; }
+  .meta-clauses span::before { content: "·"; display: inline-block; width: 3ch; text-align: center; }
   /* Impostor's one bad call, which is the story of the run, so it is in full ink and a size up. */
   .chall-result-meta.is-reason { color: var(--ink); font-size: calc(12px + var(--text-size-adjust)); line-height: 1.5; text-wrap: balance; }
   /* The podium's end row (END ROW above), sitting over the full-width way home (the
@@ -9464,7 +9467,7 @@
   }
   /* Large text on a small tablet: 600px is a common one, and six pixels short of holding all six tabs. */
   @media (min-width: 561px) and (max-width: 612px) { body[data-text-size="large"] .guest-detail .af-diffs > .mode-tab { padding-inline: 5px 9px; } }
-  .guest-detail :is(.chall-rule, .chall-goal) { text-wrap: pretty; }   /* no line left holding one word */
+  .guest-detail .chall-goal { text-wrap: pretty; }   /* no line left holding one word */
   @media (min-width: 561px) { .guest-detail .chall-sec:has(+ .chall-sec--pick) { margin-bottom: 22px; } }
   /* The picked difficulty's terms (guestTermsHTML). All six stand in one spot, so nothing under them moves. */
   .guest-terms { display: grid; margin-top: 12px; font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); color: var(--ink); }
@@ -10046,7 +10049,7 @@
   .cpc-mark .pk-spot { fill: color-mix(in srgb, currentColor 22%, var(--pk-bg)); stroke: none; transform: translate(0.9px, 0.8px); }
   .cpc-mark .pk-knock { fill: var(--pk-bg); stroke: none; }
   .cpc-name { font-family: var(--hand); font-weight: 700; font-size: calc(19px + var(--text-size-adjust)); color: var(--ink); }
-  .cpc-desc { font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); line-height: 1.35; color: var(--ink-soft); }
+  .cpc-desc { font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); line-height: 1.35; color: var(--ink-soft); text-wrap: balance; }
   /* The fork itself is a signpost: the heading is the top board and each perk is an arm pointing
      its own way. An arm's outline is one clipped shape inside another, so its shadow has to sit on
      the row, and a focus ring would be clipped off it: focus re-inks the outline instead. The arms
@@ -10067,7 +10070,7 @@
   }
   .is-signpost .chall-path-head::after { left: auto; right: 12px; margin-top: 2px; }
   .is-signpost .chall-path-title { margin: 0; line-height: 1.15; }
-  .is-signpost .chall-path-sub { margin: 2px 0 0; color: var(--ink); }
+  .is-signpost .chall-path-sub { margin: 2px 0 0; color: var(--ink); text-wrap: balance; }
   .is-signpost .chall-path-cards { gap: 0; flex-wrap: nowrap; filter: drop-shadow(2px 3px 0 rgba(43, 39, 34, 0.2)); }
   .is-signpost .chall-path-card {
     --arm: polygon(0 47%, 24px 0, 100% 1%, 99.4% 100%, 25px 99%);
@@ -11136,7 +11139,7 @@
   .brief-card.is-dark .brief-under { stroke: var(--brief-violet); }
   .brief-body {
     font-family: var(--hand); font-size: calc(21px + var(--text-size-adjust)); line-height: 1.18;
-    color: var(--ink); margin: 12px 0 0;
+    color: var(--ink); margin: 12px 0 0; text-wrap: pretty;   /* no line left holding one word */
   }
   .brief-terms {
     list-style: none; margin: 16px 0 0; padding: 0;
@@ -11145,6 +11148,7 @@
   .brief-terms > li { padding: 6px 0; border-bottom: 1px dashed rgba(43, 39, 34, 0.22); }
   .brief-terms > li:first-child { border-top: 1px dashed rgba(43, 39, 34, 0.22); }
   .brief-terms > li.is-changed { color: var(--brief-violet); font-weight: 700; }
+  .brief-terms > li.is-changed > span { display: inline-block; }   /* the new figure goes down whole or not at all */
   /* A base figure the dark side replaced: pencil grey, one hand stroke through it. */
   .brief-was { position: relative; display: inline-block; color: #8a8378; font-weight: 400; margin: 0 0.4em 0 0.15em; padding: 0 2px; text-indent: 0; }
   .brief-was svg {
@@ -11156,7 +11160,7 @@
   .brief-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-top: 16px; }
   .brief-win {
     flex: 1 1 180px; margin: 0;
-    font-family: var(--hand); font-size: calc(21px + var(--text-size-adjust)); line-height: 1.25; color: var(--ink);
+    font-family: var(--hand); font-size: calc(21px + var(--text-size-adjust)); line-height: 1.25; color: var(--ink); text-wrap: pretty;
   }
   .brief-win .brief-was { font-size: 0.9em; }
   /* The old and new readings travel together. The loop stays inside the reserved box,
@@ -11886,7 +11890,7 @@
      block caps it: everywhere else the row has room for the longest dark run's name. */
   .mode-label {
     font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 0.6px; text-transform: uppercase;
-    line-height: 14px; padding-right: 11px;
+    line-height: 14px; padding: 0 11px 0 2px; margin-left: -2px;   /* the first letter is pulled to the edge (inkedge.js), and this box clips */
     border-right: 1px solid color-mix(in srgb, var(--ink-soft) 45%, transparent);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
@@ -12150,9 +12154,8 @@
   @media (max-width: 560px) {
     .bracelet-keepsake > .bracelet-actions { flex: 1 0 100%; }
     .bracelet-actions { padding: 0 3px; }
-    /* The pages toggle wraps to a line of its own and kept the row's full width, so its edges
-       stood 3px outside Copy and Download above it. Same inset as their row. */
-    .bracelet-keepsake > .bracelet-memory { margin: 0 3px; }
+    /* The pages toggle wraps to a line of its own at the row's full width, and so do Copy and Download. */
+    .bracelet-keepsake > .bracelet-actions { padding: 0; }
     .bracelet-action { flex: 1 1 0; min-width: 0; padding-left: 8px; padding-right: 8px; }
     .bracelet-memory, .bracelet-memory-sheet { max-width: none; }
     .bracelet-memory-sheet { padding-left: 10px; padding-right: 10px; }
@@ -13364,7 +13367,7 @@
      not slide back down when the verdict goes. */
   [data-sea] + .feedback { min-height: 52px; }
   .tap-tile-title {
-    font-family: var(--hand); font-size: calc(19px + var(--text-size-adjust)); line-height: 1.1; color: var(--ink);
+    font-family: var(--hand); font-size: calc(19px + var(--text-size-adjust)); line-height: 1.1; color: var(--ink); text-wrap: balance;
   }
   @media (hover: hover) {
     .tap-tile:hover:not(:disabled) { background: var(--paper-edge); box-shadow: 0 2px 4px rgba(43,39,34,0.12); }
@@ -13490,11 +13493,11 @@
     border-radius: 3px; padding: 8px 12px; text-align: left;
   }
   .common-reveal-text {
-    display: block; font-family: var(--hand); font-size: calc(21px + var(--text-size-adjust)); line-height: 1.15; color: var(--ink);
+    display: block; font-family: var(--hand); font-size: calc(21px + var(--text-size-adjust)); line-height: 1.15; color: var(--ink); text-wrap: pretty;
   }
   /* The thread, lit with the game's own highlighter wash — not the browser's raw yellow mark. */
   .common-reveal-text mark {
-    background: var(--highlighter); color: var(--ink); padding: 0 3px; font-weight: 700;
+    background: var(--highlighter); color: var(--ink); padding: 0 3px; margin: 0 -3px; font-weight: 700;
   }
   .common-reveal-song {
     display: block; font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); letter-spacing: 0.3px;
@@ -13534,6 +13537,7 @@
     opacity: 0; transition: opacity 0.35s ease;
   }
   .impostor-wipe.in { opacity: 1; }
+  .is-wiped :is(.word-wrap, .timer-wrap) { opacity: 0; transition: opacity 0.35s ease; }
   .impostor-wipe .iw-inner {
     text-align: center; color: #f2ead6; padding: 0 24px;
     transform: scale(0.9); transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2);
@@ -13846,6 +13850,7 @@
     transform: rotate(-0.6deg);
     display: block; margin: 0 0 14px;
   }
+  .feedback .red-note--grid { margin-top: 12px; }
   .feedback .red-note b { font-weight: 700; }
 
   /* The tick and the cross, drawn in felt tip (js/verdictmark.js) rather than typed: the hand
@@ -14045,7 +14050,7 @@
     background: var(--highlighter); color: var(--ink); padding: 0 2px; font-weight: 700;
   }
   .lyric-card .lyric-line {
-    font-family: var(--hand); font-size: calc(24px + var(--text-size-adjust)); color: var(--ink); line-height: 1.3;
+    font-family: var(--hand); font-size: calc(24px + var(--text-size-adjust)); color: var(--ink); line-height: 1.3; text-wrap: pretty;
   }
   /* The page's word in a revealed line, marked the way a chisel highlighter marks it rather
      than boxed like a text selection. Background layers only, no pseudo-element, so a mark
@@ -14419,6 +14424,7 @@
     letter-spacing: 1.4px; color: var(--ink-soft);
   }
   .tally-unit:empty { display: none; }
+  .tally-head:has(> .tally-unit:not(:empty)) { gap: 14px; }   /* the numeral leans out of its box, and "2 beads" ran together */
   /* Deep Cut's: how many right answers, and the album they came off in its own ink. */
   .tally-unit.is-named { display: inline-block; text-align: left; max-width: 380px; }
   .tally-unit.is-named span { display: block; }
@@ -14426,7 +14432,7 @@
     display: block; font-family: var(--hand); font-weight: 700; font-size: calc(30px + var(--text-size-adjust));
     letter-spacing: 0; line-height: 1.02; text-wrap: balance;
   }
-  .tally-head:has(> .is-named) { align-items: last baseline; gap: 14px; }
+  .tally-head:has(> .is-named) { align-items: last baseline; }
   @media (max-width: 480px) { .tally-unit.is-named { max-width: 215px; } .tally-album { font-size: calc(26px + var(--text-size-adjust)); } }
   /* One Of A Kind's headline: the song it was all about, where the other cards put a number. */
   .final-score .big.is-song { font-size: clamp(38px, 10vw, 48px); line-height: 1.16; max-width: 470px; text-wrap: balance; position: relative; }
@@ -17340,7 +17346,6 @@
   .pl-answer .hint-btn { display: inline-block; margin-top: 22px; }
   /* plate iv: a challenge card under the shelf's token wallet */
   .pl-chall .chall-head { justify-content: flex-end; margin: 0 0 12px; }
-  .pl-chall .chall-rule { text-wrap: pretty; }
   /* plate v: three collections, the drawer's brace under the two that live in it */
   /* One row always: on a narrow page the three are drawn smaller (minArt) rather than wrapped,
      since a wrapped polaroid sends its leader down between the other two. */
@@ -22451,7 +22456,7 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
      a card rather than on the card's words. The unseen margin round it keeps a finger's 44px. */
   .settings-gear { right: max(3px, env(safe-area-inset-right, 0px)); width: 34px; height: 34px; padding: 6px; }
   .settings-gear::after { content: ""; position: absolute; inset: -7px; border-radius: 50%; }
-  .settings-gear-badge { top: -8px; right: -5px; }
+  .settings-gear-badge { top: -8px; right: -2px; }   /* the gear is 3px in from the glass */
   /* A phone's corner holds the gear alone. Sound is a settings divider already, and the
      keepsakes drawer becomes one here (settingsPanels in app.js, same 560px breakpoint), so
      the gear wears the drawer's unread badge instead. */
@@ -22598,6 +22603,9 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   :is(#screen-results, [data-flip-id="screen-results"]) > .word-label,
   :is(#screen-results, [data-flip-id="screen-results"]) .final-score,
   :is(#screen-results, [data-flip-id="screen-results"]) .bracelet-result { left: -8px; }
+  /* The strand is centred on the paper, but these are as wide as the column, so they take its edges back
+     and stand over the buttons under them. */
+  :is(#screen-results, [data-flip-id="screen-results"]) .bracelet-keepsake > :is(.bracelet-actions, .bracelet-memory, .bracelet-memory-sheet) { position: relative; left: 8px; }
   .word-wrap { margin-bottom: 16px; }
   .timer-wrap { margin-bottom: 18px; }
   .tap-grid, .tap-grid[data-cols="2"], .tap-grid[data-cols="3"] {

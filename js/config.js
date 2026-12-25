@@ -1833,7 +1833,7 @@ export const CHALLENGES = [
     desc: "Some pages want the song's title, some want a sung lyric line. It switches at random, so read the page before you answer.",
     win: "Clear 9 of 13 pages." },
   { id: "double-trouble", name: "Double Trouble", rule: "multi", mode: "medium",
-    tagline: "{target} pages, {need} songs each",
+    tagline: "{target} of 13, {need} songs each",
     free: false, cost: 1, target: 8, need: 2, pool: "easy", seconds: 18, tapes: 2,
     // Dark: still TWO songs a page, on rarer words and a tighter clock, with a higher bar.
     // Deliberately not `need: 3`, which lands on Name Three's headline. `multi` is the only
@@ -1846,7 +1846,7 @@ export const CHALLENGES = [
     // the rarer words could deal a page with exactly two songs, which asks the player to name
     // every song the word is in. Four leaves two spare choices and keeps 578 of Normal's 715
     // words; three is the next lever to pull if 9 still plays soft.
-    hard: { tagline: "{target} pages, {need} songs each, rarer words", seconds: 15, pool: null,
+    hard: { tagline: "{target} of 13, {need} songs each, rarer words", seconds: 15, pool: null,
       target: 9, minSongs: 4,
       extra: null,
       desc: "Still two songs a page, on rarer words and a tighter clock.",
@@ -1989,7 +1989,7 @@ export const CHALLENGES = [
     desc: "Two words on the page instead of one. Name one song that sings both. Half right, and you can try again. Neither one, and the page is gone.",
     win: "Clear 9 of 13 pages." },
   { id: "name-three", name: "Name Three", rule: "multi", mode: "medium",
-    tagline: "{target} pages, {need} songs each",
+    tagline: "{target} of 13, {need} songs each",
     free: false, cost: 1, target: 8, need: 3, seconds: 30, noTitle: false, tapes: 3,
     minSongs: 9, missCost: 5,
     // Double Trouble's rule, taken deeper: three songs a page instead of two, and drawn from
