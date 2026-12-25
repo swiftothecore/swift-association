@@ -23637,7 +23637,7 @@ function resolveRandomDifficulty(entry) {
   }
 }
 
-// What a deal is called on its card: the shelf it came off, with the difficulty it is played on, and the thing itself.
+// What a deal is called on its card: the shelf it came off (with the album, for Track by Track), and the thing itself.
 function dealWords(entry) {
   const [kind, name] = {
     difficulty: () => ["classic", MODES[entry.mode].label],
@@ -23648,7 +23648,7 @@ function dealWords(entry) {
     ruthless: () => ["ruthless game", ruthlessLens(entry.lens).label],
     daily: () => ["one a day", "Daily challenge"],
   }[entry.cat]();
-  return { kind, name, on: entry.diff ? MODES[entry.diff].label : entry.cat === "bonus" && entry.album || "" };
+  return { kind, name, on: entry.cat === "bonus" && entry.album || "" };
 }
 /* The real thing wherever there is one, so the card wears a picture of what is about to open and not an icon to learn. A challenge has its wax. */
 let drawStampSeq = 0, devDealSeq = 0;
@@ -23736,11 +23736,16 @@ function dealCardHTML(entry) {
   });
   // Worked out for both pages at once, so a change of theme needs no redraw.
   const day = paperTextInk(ink, "#f5efe1", "#2b2722"), night = paperTextInk(ink, "#2a241b", "#ece5d6");
+  // The dice roll a difficulty for some of these as well, and it changes the game as much as the name does, so it stands
+  // under the name in its own colour. Tucked in after the shelf's name at the top, it was missed.
+  const diffInk = entry.diff && dealInk({ cat: "difficulty", mode: entry.diff });
+  const diff = !diffInk ? "" : `<p class="deal-diff" style="--deal-day:${paperTextInk(diffInk, "#f5efe1", "#2b2722")};` +
+    `--deal-night:${paperTextInk(diffInk, "#2a241b", "#ece5d6")}">${escapeHtml(MODES[entry.diff].label)} difficulty</p>`;
   return briefSheetHTML({
     cls: " deal-card", attrs: ` style="--deal-day:${day};--deal-night:${night}"`, seed,
     art: `<span class="deal-art" data-cat="${entry.cat}" aria-hidden="true">${drawArt(entry)}</span>`,
     kicker: escapeHtml(kind) + (on ? ` <span class="curtain-side">· ${escapeHtml(on)}</span>` : ""),
-    headline: name, body: escapeHtml(dealBody(entry, facts)),
+    headline: name, under: diff, body: escapeHtml(dealBody(entry, facts)),
     terms: `<ul class="brief-terms">${facts.terms.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul>`,
     win: briefWinHTML(facts.goal, null, seed), button: facts.pageNext ? "pick it up" : "let's go",
   });
@@ -23783,7 +23788,7 @@ function openDeal(entry) {
   if (here) {
     // The dice kept the keyboard, so the new card is said rather than focused.
     $("dealStatus").textContent = "";
-    const said = [...$("dealCard").querySelectorAll(".brief-kicker, .brief-title, .brief-body, .brief-terms > li, .brief-win")]
+    const said = [...$("dealCard").querySelectorAll(".brief-kicker, .brief-title, .deal-diff, .brief-body, .brief-terms > li, .brief-win")]
       .map((el) => el.textContent.trim().replace(/\.$/, "")).join(". ") + ".";
     setTimeout(() => { if (dealt === entry) $("dealStatus").textContent = said; }, 50);
     return;
@@ -29164,7 +29169,7 @@ function playedSideSeals(c, rec = challengeRecord(c.id)) {
 function briefSheetHTML(o) {
   return `<div class="chall-curtain-card brief-card${o.cls || ""}"${o.attrs || ""}>${o.art}` +
     `<div class="brief-kicker">${o.kicker}</div>` +
-    `<div class="brief-heading"><div class="brief-title">${escapeHtml(o.headline)}</div>${briefUnderlineSVG(o.seed)}</div>` +
+    `<div class="brief-heading"><div class="brief-title">${escapeHtml(o.headline)}</div>${briefUnderlineSVG(o.seed)}</div>${o.under || ""}` +
     (o.body ? `<p class="brief-body">${o.body}</p>` : "") + o.terms +
     `<div class="brief-foot">` + (o.win ? `<p class="brief-win">${o.win}</p>` : "") +
     briefStampHTML(o.button || "let's go") + `</div></div>`;

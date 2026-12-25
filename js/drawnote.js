@@ -20,13 +20,26 @@ export const pageArt = (mode) => svg(
   `<text x="50" y="50" text-anchor="middle" font-family="Caveat" font-weight="700" font-size="23.5" fill="${INK}" transform="rotate(-3 51 44)">gold</text>` +
   line("M32 69.2 62 68.4", 1.9, INK));
 
-// Infinite: the lives you get, three hearts or the one.
-const HEART = "M0 13.4C-6.4 8.6-14.6 2.4-14.4-5-14.2-11.6-6.2-14.4-.2-7.4 5.2-14.6 14-11.8 14.2-5.2 14.4 2.2 6.8 8.4 0 13.4Z";
-const heart = (x, y, s, turn, c) => `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${s})">` +
-  `<path d="${HEART}" fill="${c}" stroke="${INK}" stroke-width="${(1.8 / s).toFixed(2)}" stroke-linejoin="round"/>` +
-  `<path d="M-10.6-4.6C-10.4-7.4-8.4-9-6-8.8" fill="none" stroke="#f0b3aa" stroke-width="${(2.4 / s).toFixed(2)}" stroke-linecap="round"/></g>`;
-export const heartsArt = (lives) => svg(lives === 1 ? heart(44, 45, 2.5, -5, "#a8322e")
-  : heart(25, 31, 1.42, -16, "#8f2b28") + heart(61, 29, 1.46, 13, "#c0544c") + heart(44, 59, 1.6, -3, "#a8322e"));
+/* Infinite: the lives you get, three hearts or the last one, already cracked. Each is cut out with a paper edge, so where they
+   overlap one is plainly in front, and is modelled in flat tones of its own red (a shaded side, a lit shoulder) with an outline
+   in the darkest of them. The first set were one squat blob three times over, outlined in black with a white dash for a shine. */
+const HEART = "M0-10.4C-2.8-18.4-10.8-22.6-18-19.2-26.4-15.2-27.6-4.8-20.8 3.8-15.2 10.8-5.6 16.4-.4 25.6 4.6 16.8 14.6 11.2 20.6 3.6 27.2-4.8 26.2-15.8 18.2-19.4 10.8-22.6 3-18.6 0-10.4Z";
+const heart = (x, y, s, turn, [base, shade, lit, edge], extra = "", outline = HEART) => {
+  const w = (n) => (n / s).toFixed(2);
+  return `<g transform="translate(${x} ${y}) rotate(${turn}) scale(${s})" stroke-linejoin="round" stroke-linecap="round">` +
+    `<path d="${HEART}" fill="#fbf6ea" stroke="#fbf6ea" stroke-width="${w(6.4)}"/><path d="${HEART}" fill="${base}"/>` +
+    `<path d="M18.2-19.4C26.2-15.8 27.2-4.8 20.6 3.6 14.6 11.2 4.6 16.8-.4 25.6-3 21-6.8 17.2-10.6 13.8 3.8 13.4 19.4-.6 18.2-19.4Z" fill="${shade}"/>` +
+    `<path d="M-20.4-6.2C-21.4-12.4-17-17.2-10.8-16.8-14.8-14.2-16.6-11-16.4-6.4-16.6-4-20-3.8-20.4-6.2Z" fill="${lit}"/>` +
+    `<path d="M5.6-13.6C7.6-16 10-17 12.6-16.8 10.6-15.4 9.2-13.8 8.2-11.8 7.2-10.4 4.8-11.8 5.6-13.6Z" fill="${lit}"/>${extra}` +
+    `<path d="${outline}" fill="none" stroke="${edge}" stroke-width="${w(1.7)}"/></g>`;
+};
+const REDS = [["#c5403c", "#9c2a2c", "#eda093", "#551519"], ["#a62c31", "#7f1c24", "#da7f78", "#430f15"], ["#d8635a", "#b2413d", "#f6bdb0", "#651d1e"]];
+// The last one has split from the cleft down and stopped. The crack is part of its outline, so the pen never breaks at the top.
+const GAP = "L-.4-5 5 .2-1 6.6 1.2 14.4-4.6 6.8 .4 .4-5.4-4.6";
+const SPLIT = HEART.replace("M0-10.4C-2.8-18.4-10.8-22.6-18-19.2", "M-2.6-15.2C-6-20-12-22-18-19.2").replace(" 10.8-22.6 3-18.6 0-10.4Z", " 12-22 5.8-19.6 2.6-15.2" + GAP + "Z");
+const crack = `<path d="M-2.6-15.2 0-15.6 2.6-15.2${GAP}Z" fill="#fbf6ea"/>`;
+export const heartsArt = (lives) => svg(lives === 1 ? heart(44, 42.5, 1.5, -6, REDS[0], crack, SPLIT)
+  : heart(22.8, 28.6, 0.88, -17, REDS[1]) + heart(66.4, 27.6, 0.84, 15, REDS[2]) + heart(45, 53.4, 1.14, -4, REDS[0]));
 
 // The daily: the front page's ticket, down to its date panel and its stub.
 export const ticketArt = ({ month, day, dow }) => svg(

@@ -10843,16 +10843,18 @@
      (--deal-day and --deal-night, worked out to read on each paper), and where a challenge has its seal they wear
      the thing itself: the page, the hearts, the album's print, the guest's pass, the zine, the stamp, the ticket.
      The heading makes room for it, because a ticket is not a seal and would sit on the end of a long name. */
-  .deal-table { display: flex; flex-direction: column; align-items: center; padding: 10px 14px 6px 0; }
+  .deal-table { display: flex; flex-direction: column; align-items: center; padding: 0 14px 6px 0; }
   /* Room for all but the longest card, which sits at its foot, so the dice stay under the cursor from one roll to the next. */
-  .deal-slot { width: 100%; min-height: 508px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
+  .deal-slot { width: 100%; min-height: 546px; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
   /* The page's own accent is the front page's gold here, which belongs to no challenge: the pen matches the wax. */
   .deal-slot .chall-curtain-card.brief-card { width: min(440px, 100%); --ink-accent: var(--red-pen); }
   .deal-slot .brief-body { text-wrap: pretty; }
   .chall-curtain-card.is-lifted { animation: curtain-card-out 0.24s ease both; }
-  .deal-card { --deal-ink: var(--deal-day); }
-  :root[data-theme="dark"] .deal-card { --deal-ink: var(--deal-night); }
-  body[data-contrast="high"] .deal-card { --deal-ink: var(--ink); }
+  :is(.deal-card, .deal-diff) { --deal-ink: var(--deal-day); }
+  :root[data-theme="dark"] :is(.deal-card, .deal-diff) { --deal-ink: var(--deal-night); }
+  body[data-contrast="high"] :is(.deal-card, .deal-diff) { --deal-ink: var(--ink); }
+  .deal-diff { margin: 9px 0 0; font-family: var(--hand); font-weight: 700; font-size: calc(27px + var(--text-size-adjust)); line-height: 1.05; color: var(--deal-ink); }
+  .deal-diff + .brief-body { margin-top: 8px; }
   .deal-card .brief-kicker { padding-right: 78px; }
   .deal-card .curtain-side { color: var(--deal-ink); display: inline; white-space: normal; }   /* an album's name can be longer than the line */
   .deal-card .brief-heading { max-width: calc(100% - 74px); }
