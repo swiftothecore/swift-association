@@ -7,6 +7,7 @@ import { lift } from './helpers/lift.mjs';
 import { CHALLENGE_BY_ID, STUDIO_ALBUMS, TOTAL_ROUNDS, MODES, ONE_SONG_WORDS } from '../js/config.js';
 import { escapeHtml, normalizeTitle } from '../js/util.js';
 import { wordRegex } from '../js/match.js';
+import { RULE_MARKS } from '../js/rulemarks.js';
 
 const APP = '../../js/app.js';
 const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
@@ -212,5 +213,8 @@ test('a page with no suggestions asks for what it takes: a title, its initials, 
   assert.deepEqual(ask({ titleOnlyNow: () => true }), ['the title, or its initials', '[Enter] the title or its initials']);
   // A one-word title has no initials to give.
   assert.deepEqual(ask({ gameType: 'challenge', currentChallenge: { rule: 'shorttitle' }, maxTitleWordsNow: () => 1 }), ['a one-word title… or the line', '[Enter] the one-word title']);
+  // Nothing else on the page asks for the title in full either.
+  assert.doesNotMatch(app, /<b>full title<\/b>/);
+  for (const mark of Object.values(RULE_MARKS)) assert.doesNotMatch(`${mark.on} ${mark.off} ${mark.only}`, /in full|full title/);
   for (const id of ['the-1', 'on-tour']) assert.match(CHALLENGE_BY_ID[id].hard.desc, /Initials will do for a long title\.$/, id);
 });

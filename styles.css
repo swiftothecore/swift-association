@@ -10900,6 +10900,7 @@
     --tk-soft: #d3c9b4; --tk-rule: rgba(240, 230, 208, 0.34); --tk-rule-2: rgba(240, 230, 208, 0.15);
     --tk-stub: oklch(from color-mix(in oklab, var(--alb) 82%, #2a2118) min(l, 0.42) c h); --tk-stub-ink: #f6ead2;
   }
+  :root[data-theme="dark"] body[data-contrast="high"] .chall-curtain-card.tour-card { --tk-ink: #fff; --tk-soft: #f3ead8; }
   :root[data-theme="dark"] .tour-lift { filter: drop-shadow(0 0.6px 0 rgba(0, 0, 0, 0.5)) drop-shadow(1.2px 2.4px 1.8px rgba(0, 0, 0, 0.45)); }
 
   /* ---------- The challenge briefing (briefCardHTML) ----------
@@ -14159,7 +14160,7 @@
      label and the number; a tighter tracking on one line does not. */
   @media (max-width: 768px) {
     .run-stamp {
-      top: 26px; right: 3%; width: 84px; padding: 6px 8px;
+      top: 26px; right: 3%; width: max-content; min-width: 84px; padding: 6px 8px;   /* large text widens it, or COMEBACK ran over its own frame */
       font-size: calc(11px + var(--text-size-adjust)); letter-spacing: 1.4px;
       white-space: normal; text-align: center; line-height: 1.2;
     }
@@ -14167,11 +14168,17 @@
     /* A long album beside Deep Cut's number reaches further across, so it drops clear of the press. */
     :is(#screen-results, [data-flip-id="screen-results"]):has(> .run-stamp) .tally-head:has(> .is-named) { margin-top: 24px; }
   }
-  /* The narrowest phones have less paper still, and the label's last letter ran under the press.
-     It closes up its tracking and steps left, only on a page that has been stamped. */
+  /* The narrowest phones have less paper still, and the label's last letter ran under the press, as it
+     does on any small phone in large text. It closes up its tracking and steps left, only on a page
+     that has been stamped. */
   @media (max-width: 339px) {
     :is(#screen-results, [data-flip-id="screen-results"]):has(> .run-stamp) > .word-label {
       letter-spacing: 0; transform: translateX(-10px);
+    }
+  }
+  @media (max-width: 380px) {
+    body[data-text-size="large"] :is(#screen-results, [data-flip-id="screen-results"]):has(> .run-stamp) > .word-label {
+      letter-spacing: 0; transform: translateX(calc(30vw - 118px));
     }
   }
   .tally-rule { display: block; width: 408px; max-width: calc(100% - 20px); height: 5px; margin: 6px auto 0; }
