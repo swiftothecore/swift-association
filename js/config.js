@@ -1099,7 +1099,7 @@ export const BONUS_GAMES = [
   { id: "redacted", name: "Redacted", ready: true, points: 6, endless: true,
     kicker: "how little do you need?", tint: "#3b4d31",
     line: "Peel the tape off a verse, and name it cheap.",
-    endlessTip: "No last page: peel for free, but one wrong title ends it",
+    endlessTip: "No last page: each peel costs two seconds, and one wrong title ends it",
     blurb: "A verse with its telling words taped over. Name the song for six points, less one for each strip you peel, but never less than one." },
   // The one game on the shelf with no lines on the page at all. See buildCloudPuzzle for why
   // the words are CHOSEN by rarity and SIZED by frequency, which are deliberately two
@@ -1271,6 +1271,13 @@ export const BONUS_REDACT_SECONDS = 25;
 // page you have over-peeled becomes pointless to finish, which is the one thing the scoring
 // must not do. Peels past the floor are simply free.
 export const REDACT_MIN_POINTS = 1;
+// On the endless side a page is worth one page however it was named, so a strip is paid for off the
+// clock. A page hides about seven words: all of them come to fourteen of the twenty-five seconds,
+// which leaves too little to read and type in, and one or two are worth it. With REDACT_FREE_MS or
+// less on the clock a strip is free, so a peel never runs a page out. The page and the zine's tip
+// both say "two seconds" in words.
+export const REDACT_PEEL_MS = 2000;
+export const REDACT_FREE_MS = 3000;
 // Only Here's clock is not decoration. Without one the optimal play is to sit and mentally scan
 // the song's whole lyric sheet, which is the free-recall failure the hand of six was built to
 // cure coming back in through the side door. Long enough to read six words and commit, short

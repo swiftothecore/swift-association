@@ -114,7 +114,7 @@ function track(t, x, baseline, v) {
       `${esc(fitText(t.title, titleFont, titleMax))}</text>` +
     (note
       ? `<text x="${noteX.toFixed(1)}" y="${baseline - 1}" text-anchor="end" font-family="Courier Prime" font-size="9.5"` +
-        ` letter-spacing="0.7" fill="${t.ok || t.passed ? v.inkSoft : RED}">${esc(note)}</text>`
+        ` letter-spacing="0.7" fill="${t.ok || t.passed || t.plain ? v.inkSoft : RED}">${esc(note)}</text>`
       : "") +
     `<svg x="${markX}" y="${baseline - 13}" width="15" height="15" viewBox="0 0 16 16">${t.ok ? TICK : t.passed ? DASH : t.half ? HALF : CROSS}</svg>` +
     `<line x1="${x}" y1="${baseline + 6}" x2="${x + COL_W}" y2="${baseline + 6}"` +

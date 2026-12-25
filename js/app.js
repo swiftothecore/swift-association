@@ -32,7 +32,7 @@ import {
   ACHIEVEMENTS, ACH_ICONS, ACH_BY_ID, ACH_GROUPS, ACH_GROUP_COLORS, ACH_GROUP_OF, ACH_THEME_ORDER,
   ACH_FAMILIES, ACH_FAMILY_COLORS,
   BONUS_GAMES, RUTHLESS_GAME, CORRECT_THE_SLIP, BONUS_ROUNDS, BONUS_SLIP_SECONDS, BONUS_NAME_SECONDS, BONUS_BLANK_SECONDS, BONUS_FIX_SECONDS,
-  BONUS_REDACT_SECONDS, REDACT_MIN_POINTS,
+  BONUS_REDACT_SECONDS, REDACT_MIN_POINTS, REDACT_PEEL_MS, REDACT_FREE_MS,
   BONUS_ONLY_SECONDS, ONLY_WIDE_PAGES,
   BONUS_CHAIN_SECONDS, CHAIN_EASY_PAGES, BONUS_SNAP_MS,
   BONUS_TRACK_SECONDS, BONUS_CAPS_SECONDS, BONUS_ENDLESS_RUNGS,
@@ -134,7 +134,7 @@ import { buildLineIndex, buildWordFreq, buildSlipPuzzle, readSlipSwaps, slipDeal
          buildPenPuzzle, penDealCount, penEligible,
          buildNashvillePuzzle, nashvilleDealCount,
          buildAlbumSheet, trackCandidates, resolveTrackGuess, judgeTrack,
-         buildCloudPuzzle, cloudWords,
+         buildCloudPuzzle, cloudWords, cloudLead,
          buildSignsPuzzle, signsDealable,
          judgeBlank, blankExact, blankSungOnce, sungTitle, lineSubstance } from "./bonus.js";
 import { passportHTML, stampCardsHTML, passportStamp, passportTracing, passportCaption, passportOpens, passportStampInk, issuedStampSVG } from "./passport.js";
@@ -11580,7 +11580,7 @@ function paintCloud() {
   const words = bonusPuzzle.words.map((w) => ({ ...w, word: censor(w.word) }));
   const width = box.clientWidth;
   cloudLaidWidth = width;
-  const { html, height } = cloudMarkup(words, { width });
+  const { html, height } = cloudMarkup(words, { width, lift: settings.textSize === "large" ? 1.2 : 1 });
   box.innerHTML = html;
   box.style.height = `${height}px`;
   /* Page one of a run is laid while its screen is still hidden behind the turn from the shelf,
@@ -11744,7 +11744,7 @@ function renderBonusRound() {
     const rows = p.rows.map((toks) =>
       `<div class="bg-rline">` + toks.map((t) => {
         const core = t.hide
-          ? `<button type="button" class="bg-tape" data-i="${bi++}" data-w="${escapeHtml(t.key)}" ` +
+          ? `<button type="button" class="bg-tape${t.pre ? " has-pre" : ""}${t.post ? " has-post" : ""}" data-i="${bi++}" data-w="${escapeHtml(t.key)}" ` +
               `aria-label="peel a strip">` +
               `<span class="bg-tape-word">${escapeHtml(censor(t.core))}</span>` +
               `<span class="bg-tape-strip" aria-hidden="true"></span></button>`
@@ -11752,18 +11752,18 @@ function renderBonusRound() {
         return `<span class="bg-tok">${escapeHtml(t.pre)}${core}${escapeHtml(t.post)}</span>`;
       }).join(" ") + `</div>`).join("");
     body.innerHTML =
-      /* The page's two sides ask for different things and have to say so, because the whole of
-         Redacted's play is what a strip is costing you. Ten pages: a point a strip. Endless: the
-         strips are free and the title is everything, so what is left to spend is the clock — and
-         a worth counter under a page that is worth one page either way would be the one number
-         on screen that meant nothing. */
+      /* The page's two sides charge in different things and have to say so, because the whole of
+         Redacted's play is what a strip is costing you. Ten pages: a point a strip. Endless: a
+         page is worth one page however it was named, so a strip is paid for off the clock
+         (REDACT_PEEL_MS), and a worth counter would be the one number on screen that meant
+         nothing. */
       `<p class="bg-ask">${bonusEndless
-          ? "name the song. peel what you need; the clock is the cost"
+          ? "name the song. every strip you peel costs two seconds"
           : "name the song. every strip you peel costs a point"}</p>` +
       label +
-      `<div class="bg-redact" role="group" aria-label="A verse with words taped over">${rows}</div>` +
+      `<div class="bg-redact is-live" role="group" aria-label="A verse with words taped over">${rows}</div>` +
       (bonusEndless ? ""
-        : `<p class="bg-worth">this page is worth <b id="bonusWorth">${redactWorth}</b></p>`) +
+        : `<p class="bg-worth"><span id="bonusWorthLead">this page is </span>worth <b id="bonusWorth">${redactWorth}</b></p>`) +
       bonusWritingLine({ placeholder: "type the title…", aria: "Type the song title",
                          hint: "Enter accepts the top match", dropdown: true });
     body.querySelectorAll(".bg-tape").forEach((b) => b.addEventListener("click", () => peelTape(b)));
@@ -12753,8 +12753,23 @@ function devChainLines(p) {
 /* ---------- Redacted: peeling a strip ----------
    The only move on the page, and it is a purchase rather than an answer: the word underneath
    comes back and the page is worth one point less for having it. Past the floor the peels are
-   free (see REDACT_MIN_POINTS) — the readout simply stops falling, so a page you have already
-   over-spent is still worth finishing rather than abandoning. */
+   free (see REDACT_MIN_POINTS) and the page says so, so a page you have already over-spent is
+   still worth finishing rather than abandoning. On the endless side the price is the clock. */
+
+/* One strip coming off. The tape lifting is the whole satisfaction of the game, so it gets a real
+   peel, but it is also the reveal, so with motion reduced the strip simply goes. */
+function liftTape(b, wait = 0) {
+  b.classList.add("is-open");
+  b.disabled = true;
+  b.removeAttribute("aria-label");   // "peel a strip" was still all a screen reader heard of the word
+  const strip = b.querySelector(".bg-tape-strip");
+  if (!strip) return;
+  if (motionReduced() || animInstant()) { strip.remove(); return; }
+  strip.style.animationDelay = `${wait}ms`;
+  strip.classList.add("is-peeling");
+  setTimeout(() => strip.remove(), wait + 340);
+}
+
 function peelTape(btn) {
   if (bonusLocked || btn.classList.contains("is-open")) return;
   // One WORD, one point. A verse that echoes a line back at itself covers the same word twice,
@@ -12763,31 +12778,49 @@ function peelTape(btn) {
   const twins = btn.dataset.w
     ? [...$("bonusPlayBody").querySelectorAll(`.bg-tape[data-w="${CSS.escape(btn.dataset.w)}"]`)]
     : [btn];
-  // The tape lifting off is the whole satisfaction of the game, so it gets a real peel — but
-  // it is also the reveal, so with motion reduced the strip simply goes.
-  twins.forEach((b) => {
-    b.classList.add("is-open");
-    b.disabled = true;
-    b.removeAttribute("aria-label");   // "peel a strip" was still all a screen reader heard of the word
-    const s = b.querySelector(".bg-tape-strip");
-    if (!s) return;
-    if (motionReduced() || animInstant()) s.remove();
-    else { s.classList.add("is-peeling"); setTimeout(() => s.remove(), 340); }
-  });
+  twins.forEach((b) => liftTape(b));
+  // Paid in points on the ten-page side, and in seconds on the endless one.
+  const price = bonusEndless ? chargeClock() : chargeWorth();
   redactPeeled++;
-  redactWorth = Math.max(REDACT_MIN_POINTS, bonusPagePoints(bonusGame) - redactPeeled);
   // The strip is disabled as it comes off, so the word under it is read out here.
   const said = $("bonusSr"), word = btn.querySelector(".bg-tape-word");
-  if (said && word) said.textContent = `${word.textContent}.` +
-    (bonusEndless ? "" : ` Worth ${redactWorth}.`);   // an endless page has no price (see redactDetail)
+  if (said && word) said.textContent = `${word.textContent}.${price}`;
+  playSound("hint");   // the same quiet notes the round screen's hint ladder uses, which is what this is
+}
+
+/* What a peel costs, taken where the player can see it go, and handed back as the words to say
+   after the one they bought. Nothing flinches on a peel that was free. */
+function chargeWorth() {
+  if (redactWorth <= REDACT_MIN_POINTS) return "";
+  const was = redactWorth--;
+  const free = redactWorth === REDACT_MIN_POINTS && !!$("bonusPlayBody").querySelector(".bg-tape:not(.is-open)");
   const worth = $("bonusWorth");
   if (worth) {
+    worth.insertAdjacentHTML("beforebegin", `<s class="bg-spent" aria-hidden="true">${was}</s>`);
     worth.textContent = redactWorth;
-    // A quick knock on the number, so a point going is something you see happen rather than
-    // something you notice later.
-    worth.classList.remove("is-spent"); void worth.offsetWidth; worth.classList.add("is-spent");
+    if (free) {
+      $("bonusWorthLead").remove();   // its room goes to the last words, on a phone's one line
+      worth.after(" · the rest are free");
+    }
+    knockSpent(worth);
   }
-  playSound("hint");   // the same quiet notes the round screen's hint ladder uses — this is one
+  return ` Worth ${redactWorth}.` + (free ? " The rest are free." : "");
+}
+
+// Never the last of the clock: a page is lost to a wrong title or to the time running out, not to a tap on the tape.
+function chargeClock() {
+  if (!(bonusClockDeadline - performance.now() > REDACT_FREE_MS)) return "";
+  bonusClockDeadline -= REDACT_PEEL_MS;
+  knockSpent($("bonusTimerLabel").parentElement);
+  const left = Math.round((bonusClockDeadline - performance.now()) / 1000);
+  return ` ${left} second${left === 1 ? "" : "s"} left.`;
+}
+
+// A quick knock on the number, so a price paid is something you see happen rather than notice later.
+function knockSpent(el) {
+  el.classList.remove("is-spent"); void el.offsetWidth; el.classList.add("is-spent");
+  // Off again when it is over: the clock outlives the page, and a turned page would knock it a second time.
+  el.addEventListener("animationend", () => el.classList.remove("is-spent"), { once: true });
 }
 
 // Everything still taped comes off when the page settles, so the verse is left whole and
@@ -12799,20 +12832,21 @@ function peelTape(btn) {
 // That is why bonusAnswerCard gives this game no card — see the note there.
 function revealRedacted() {
   const body = $("bonusPlayBody");
-  body.querySelectorAll(".bg-tape").forEach((b) => {
-    b.disabled = true;
-    if (b.classList.contains("is-open")) return;
-    b.removeAttribute("aria-label");
-    b.classList.add("is-open", "was-taped");
-    const strip = b.querySelector(".bg-tape-strip");
-    if (strip) strip.remove();
+  // One after another in reading order, the last of them off the mark within half a second however
+  // many there are, and without a sound, because the verdict is sounding.
+  const left = body.querySelectorAll(".bg-tape:not(.is-open)");
+  left.forEach((b, i) => {
+    b.classList.add("was-taped");
+    liftTape(b, Math.round(i * Math.min(45, 500 / left.length)));
   });
   const ask = body.querySelector(".bg-ask");
   if (ask) ask.remove();
   const sec = body.querySelector(".bg-section");
   if (sec) sec.remove();
   const verse = body.querySelector(".bg-redact");
-  if (verse) verse.insertAdjacentHTML("beforebegin", bonusSongHead(bonusPuzzle.song, bonusPuzzle.label));
+  if (!verse) return;
+  verse.classList.remove("is-live");
+  verse.insertAdjacentHTML("beforebegin", bonusSongHead(bonusPuzzle.song, bonusPuzzle.label));
 }
 
 // What the verdict says about a won page: what it paid out and what it cost.
@@ -13580,7 +13614,9 @@ function bonusAnswerCard() {
      credit line drop into the meta under the rule — so a card beneath would reprint a title
      sitting an inch above it. There is no lyric on the page to quote either; this game never
      showed the player a word of the song. */
-  if (bonusGame.id === "redacted" || bonusGame.id === "only-here" ||
+  /* Word Cloud has none: its reveal writes the song's name over the cloud, and it has no line to
+     quote, since taking the lines apart is the game. */
+  if (bonusGame.id === "redacted" || bonusGame.id === "word-cloud" || bonusGame.id === "only-here" ||
       bonusGame.id === "then-what" || bonusGame.id === "running-order" ||
       bonusGame.id === "aaron-or-jack" || bonusGame.id === "who-held-the-pen" ||
       bonusGame.id === "the-capitals" || bonusGame.id === "nashville" || bonusGame.id === "so-many-signs" ||
@@ -13848,8 +13884,10 @@ function settleBonusRound(correct, detail, isTimeout = false) {
     turned: bonusGame.id === "so-many-signs" && signsTurned,
     title: bonusPuzzle.song.title,
     album: bonusPuzzle.song.album,
+    peels: redactPeeled,   // Redacted's back cover brags about a run with none
     words: ruthlessShown,
     handout,
+    plain: bonusGame.id === "word-cloud",   // its note is not the answer, so a miss does not put it in red pen
     // The word she sings on both sides, never the impostor: red beside a cross is the answer that was missed.
     note: isSlipGame(bonusGame) ? bonusPuzzle.realWord
         : bonusGame.id === "sing-it-back" ? bonusPuzzle.answer
@@ -13914,6 +13952,9 @@ function settleBonusRound(correct, detail, isTimeout = false) {
         // the first row and a tick off the second look alike. Endless pays one page either way,
         // so there the album, like every other title game.
         : bonusGame.id === "so-many-signs" ? (bonusEndless ? bonusPuzzle.song.album : `${gained} pt${gained === 1 ? "" : "s"}`)
+        // The word that filled the page, which is what a cloud is remembered by. The album said
+        // nothing about how it went.
+        : bonusGame.id === "word-cloud" ? cloudLead(bonusPuzzle.words)
         : isRuthlessRun() ? fmtTimeFine(gained)
         : bonusPuzzle.song.album,
   });
@@ -13934,6 +13975,7 @@ function settleBonusRound(correct, detail, isTimeout = false) {
     }
   } else if (bonusGame.id === "redacted") {
     revealRedacted();
+    if (!correct) $("bonusPlayBody").querySelector(".bg-sheet-title")?.classList.add("is-answer");   // as Name That Song
   } else if (bonusGame.id === "only-here") {
     revealOnlyHere();
   } else if (bonusGame.id === "then-what") {
@@ -14032,6 +14074,13 @@ function settleBonusRound(correct, detail, isTimeout = false) {
         quote.insertAdjacentHTML("afterend", nearLine(near.next, "after"));
       }
     }
+  } else if (bonusGame.id === "word-cloud") {
+    /* The page finishes under its song's name, as Name That Song's and Redacted's do: the heading
+       takes the instruction's place over the cloud, in the red pen when it was missed. */
+    const body = $("bonusPlayBody");
+    body.querySelector(".bg-ask")?.remove();
+    $("bonusCloud")?.insertAdjacentHTML("beforebegin", bonusSongHead(bonusPuzzle.song, ""));
+    if (!correct) body.querySelector(".bg-sheet-title")?.classList.add("is-answer");
   } else if (bonusGame.id === "sing-it-back") {
     // Whatever was in the gap — a wrong word, a half-typed one, nothing at all — the real
     // word goes in, so the line is left whole and correct on the page.
@@ -14600,6 +14649,10 @@ function endBonusRun() {
     : bonusScore === prevEndless.best ? "level with your best"
     : `${prevEndless.best - bonusScore} short of your best`;
   const aside = endless ? endlessAside
+    // The kicker asks how little you need, and this is the best answer there is. Said only when it
+    // is a brag: at least half the songs named with it.
+    : bonusGame.id === "redacted" && bonusLog.every((t) => !t.peels) && bonusLog.filter((t) => t.ok).length * 2 >= bonusLog.length
+    ? "not one strip peeled"
     : bonusGame.id === "then-what"
     ? `longest chain · ${chainRun} line${chainRun === 1 ? "" : "s"}`
     : sweepSecs != null
@@ -19836,7 +19889,7 @@ function buildBackMeta() {
     stamp: r.stamp,
     foot: r.foot,
     label: r.label,
-    tracks: r.tracks.map((t) => ({ n: t.n, ok: t.ok, half: !!t.half, passed: !!t.passed, title: censor(t.title), note: censor(t.note || "") })),
+    tracks: r.tracks.map((t) => ({ n: t.n, ok: t.ok, half: !!t.half, passed: !!t.passed, plain: !!t.plain, title: censor(t.title), note: censor(t.note || "") })),
     cover,
     signature: (settings.playerName || "").trim(),
     footer: dateLabel + " · " + fmtClock(new Date()) + " · swiftassociation.com",
@@ -40063,6 +40116,7 @@ function redrawUnderSettings(key) {
     if (up("ruthless")) fitRuthlessDoc();
     else if (up("achievements")) renderAchievementsPage();
     else if (up("bonusplay") && isTrackRun()) snapTrackGrid();
+    else if (up("bonusplay") && $("bonusCloud")) paintCloud();
     return;
   }
   if (key === "enableHints" && up("start")) { updateBlurb(); return; }   // the difficulty sheet and Custom's card both say hints
@@ -45848,6 +45902,8 @@ function buildDevApi() {
             whoCeiling += p.by === "both" ? WHO_PAY_BOTH : WHO_PAY_ONE;
           bonusLog.push({
             n, ok, half, title: p.song.title,
+            peels: bonusGame.id === "redacted" && ok ? bonusPagePoints(bonusGame) - pts : 0,
+            plain: bonusGame.id === "word-cloud",
             note: isSlipGame(bonusGame) ? p.realWord
                 : bonusGame.id === "sing-it-back" ? p.answer
                 : bonusGame.id === "redacted" ? `${pts} pts`
@@ -45858,6 +45914,7 @@ function buildDevApi() {
                 : bonusGame.id === "aaron-or-jack" ? p.by
                 : bonusGame.id === "who-held-the-pen"
                     ? (p.by === "solo" ? "alone" : p.by === "one" ? "2 names" : "3+ names")
+                : bonusGame.id === "word-cloud" ? cloudLead(p.words)
                 : p.song.album,
           });
           if (bonusGame.points || bonusDealMax(bonusGame)) bonusScore += pts;
@@ -45905,8 +45962,9 @@ function buildDevApi() {
             : bonusGame.id === "aaron-or-jack" ? puz.by
             : bonusGame.id === "who-held-the-pen"
                 ? (puz.by === "solo" ? "alone" : puz.by === "one" ? "2 names" : "3+ names")
+            : bonusGame.id === "word-cloud" ? cloudLead(puz.words)
             : puz.song.album;
-          bonusLog.push({ n, ok, title: puz.song.title, album: puz.song.album, note });
+          bonusLog.push({ n, ok, title: puz.song.title, album: puz.song.album, note, plain: bonusGame.id === "word-cloud" });
           if (ok) bonusScore++;
         }
         bonusRound = bonusLog.length;

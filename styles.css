@@ -7340,28 +7340,53 @@
   .bg-tape-word { visibility: hidden; }
   .bg-tape.is-open { cursor: default; }
   .bg-tape.is-open .bg-tape-word { visibility: visible; }
-  /* Left taped to the end: the word comes back under a faint wash, so the finished verse
-     also reads as a record of how much of it was guessed at blind. */
-  .bg-tape.was-taped .bg-tape-word {
-    background: linear-gradient(rgba(199,149,31,0.16), rgba(199,149,31,0.16));
-  }
-  /* The strip itself. Correction tape, not marker ink: a flat opaque off-white a shade cooler
-     than the paper, laid over the word with a soft shadow so it reads as sitting ON the page,
-     and a slightly darker edge where the roller pressed it down.
+  /* Where the tape lies, which is also the shape of the wash it leaves. 1px past the word at each
+     side, so two words taped in a row are two strips and not one long one.
      It is set 0.085em right of the word's box, the same lean .bg-word corrects for: Caveat's
      ink starts inside its advance and overhangs the far side, so the neighbours' ink sits
      unevenly in an even gap, and a strip centred on the box sat flush against the word before
-     it ("It▭ like") with a wide space after. */
-  .bg-tape-strip {
-    position: absolute; left: calc(-3px + 0.085em); right: calc(-3px - 0.085em); top: 0.14em; bottom: 0.2em;
-    background:
-      linear-gradient(180deg, rgba(255,255,255,0.55), rgba(0,0,0,0.045) 62%, rgba(0,0,0,0.02)),
-      #f2eee2;
-    box-shadow: 0 1px 1.5px rgba(43,39,34,0.22), inset 0 0 0 0.5px rgba(43,39,34,0.14);
-    border-radius: 1px; transform-origin: 8% 60%;
+     it ("It▭ like") with a wide space after.
+     The tilt is its own property (rotate), which the peel and the press leave alone. */
+  .bg-tape-strip, .bg-tape.was-taped::before {
+    position: absolute; left: calc(0.085em - 1px); right: calc(-0.085em - 1px); top: 0.14em; bottom: 0.2em;
+    rotate: var(--tilt); transform-origin: 8% 60%;
   }
-  @media (hover: hover) { .bg-tape:hover:not(.is-open) .bg-tape-strip { background-color: #f7f4ea; } }
+  /* Laid by hand, so no two side by side sit quite level. Kept to the place in the line, never drawn
+     at random, or a page laid out again would shuffle its own tape. */
+  .bg-tok:nth-child(4n+1) { --tilt: -0.7deg; }
+  .bg-tok:nth-child(4n+2) { --tilt: 0.5deg; }
+  .bg-tok:nth-child(4n+3) { --tilt: -0.4deg; }
+  .bg-tok:nth-child(4n) { --tilt: 0.8deg; }
+  /* The strip itself. Correction tape, not marker ink: flat, opaque, and whiter than the paper, with
+     square ends and one small shadow so it reads as lying ON the page. No edge line and no shading,
+     which made keys of them. */
+  .bg-tape-strip { background: #fffdf6; box-shadow: 0 1px 1.5px rgba(43,39,34,0.24); }
+  /* A comma, a question mark, or a bracket is outside the tape, and the strip stops 2px short of it. */
+  .bg-tape.has-pre .bg-tape-strip { left: calc(0.085em + 2px); }
+  .bg-tape.has-post .bg-tape-strip { right: 2px; }
+  /* At night the same tape under a dim lamp, or the blanks outshine the words round them. */
+  :root[data-theme="dark"] .bg-tape-strip { background: #c9bfa8; box-shadow: 0 1px 2px rgba(0,0,0,0.5); }
+  /* On high contrast's white sheet a white strip needs an edge to be seen at all. */
+  :root:not([data-theme="dark"]) body[data-contrast="high"] .bg-tape-strip { border: 1px solid var(--ink-soft); }
+  @media (hover: hover) {
+    .bg-tape:hover:not(.is-open) .bg-tape-strip { box-shadow: 0 2px 3px rgba(43,39,34,0.26); }
+    :root[data-theme="dark"] .bg-tape:hover:not(.is-open) .bg-tape-strip { background: #d5ccb7; box-shadow: 0 2px 3px rgba(0,0,0,0.5); }
+  }
   .bg-tape:active:not(.is-open) .bg-tape-strip { transform: translateY(1px); }
+  /* The keyboard's mark goes round the tape, since the word it would outline is under it. */
+  .bg-tape:focus-visible { outline: none; }
+  .bg-tape:focus-visible .bg-tape-strip { outline: 1.5px dashed var(--ink-soft); outline-offset: 2px; }
+  /* Rows a thumb can tell apart, with a strip taking the tap from anywhere in its row: a slip onto the
+     row above buys a word nobody wanted. An answered verse closes up again. */
+  @media (pointer: coarse) {
+    .bg-redact.is-live { --row: calc(40px + var(--text-size-adjust)); gap: 0; }
+    .bg-redact.is-live .bg-rline { line-height: var(--row); }
+    .bg-redact.is-live .bg-tape:not(.is-open)::after { content: ""; position: absolute; inset: calc((1.35em - var(--row)) / 2) -3px; }
+  }
+  /* Left taped to the end: the word comes back over a faint wash where its strip was, so the
+     finished verse also reads as a record of how much of it was guessed at blind. */
+  .bg-tape.was-taped { isolation: isolate; }
+  .bg-tape.was-taped::before { content: ""; z-index: -1; background: rgba(199,149,31,0.16); }
   /* The peel: the strip lifts from its left edge and flicks away off the page. */
   .bg-tape-strip.is-peeling { animation: bgPeel 0.34s ease-in forwards; pointer-events: none; }
   @keyframes bgPeel {
@@ -7375,11 +7400,33 @@
     color: var(--ink-soft); text-align: center; margin: 0 0 18px;
   }
   .bg-worth b { font-size: calc(15px + var(--text-size-adjust)); color: var(--ink); display: inline-block; }
-  .bg-worth b.is-spent { animation: bgSpend 0.32s ease; }
+  /* A price already spent is ruled out where it was typed, and the live one is typed beside it: the
+     mark and the measurements are .best-old's. */
+  .bg-spent {
+    position: relative; display: inline-block; text-decoration: none; letter-spacing: 0; margin-right: 8px;
+    font-size: calc(15px + var(--text-size-adjust)); color: color-mix(in srgb, var(--ink-soft) 62%, transparent);
+  }
+  .bg-spent::after {
+    content: ""; position: absolute; left: -2px; right: -2px; top: calc(0.792em - 0.295em - 0.5px); height: 1px;
+    background: var(--ink-soft); transform-origin: 0 50%; animation: best-rule 0.26s ease-out both;
+  }
+  body[data-contrast="high"] .bg-spent { color: var(--ink-soft); }
+  /* Where the whole row would not fit once "the rest are free" is on it, the spent numbers step
+     aside and the line stays one line. */
+  @media (max-width: 374px) { .bg-worth:has(.bg-spent:nth-of-type(5)) .bg-spent { display: none; } }
+  @media (max-width: 405px) { body[data-text-size="large"] .bg-worth:has(.bg-spent:nth-of-type(5)) .bg-spent { display: none; } }
+  /* A knock on whichever number just paid: the page's worth, or an endless run's clock. */
+  :is(.bg-worth b, .bg-timer-label).is-spent { animation: bgSpend 0.32s ease; }
   @keyframes bgSpend {
-    0% { transform: none; color: var(--margin); }
-    40% { transform: translateY(-3px) scale(1.14); color: var(--margin); }
+    0% { transform: none; color: var(--red-pen); }
+    40% { transform: translateY(-3px) scale(1.14); color: var(--red-pen); }
     100% { transform: none; }
+  }
+  body:is([data-reduce-motion="on"], [data-anim-speed="instant"]) :is(.bg-worth b, .bg-timer-label).is-spent,
+  body:is([data-reduce-motion="on"], [data-anim-speed="instant"]) .bg-spent::after { animation: none; }
+  @media (prefers-reduced-motion: reduce) {
+    body:not([data-reduce-motion="off"]) :is(.bg-worth b, .bg-timer-label).is-spent,
+    body:not([data-reduce-motion="off"]) .bg-spent::after { animation: none; }
   }
 
   /* Ruthless Game — the song writing itself out, a word a second, against the red margin rule.
@@ -7831,6 +7878,10 @@
   .bg-track.no .bg-track-title { color: var(--ink-soft); }
   /* On a missed track the note is the answer you didn't have, so it's written in red pen. */
   .bg-track.no .bg-track-note { color: var(--red-pen); }
+  /* Word Cloud's note is one whole word, the biggest on its page, so it holds eleven letters. It is
+     not the answer, so a miss leaves it in the ordinary ink. */
+  [data-bonus-game="word-cloud"] .bg-track-note { min-width: min(11 * (1ch + 0.7px), var(--n) * (1ch + 0.7px)); }
+  [data-bonus-game="word-cloud"] .bg-track.no .bg-track-note { color: var(--ink-soft); }
   /* Padded both sides by the width of the copy mark in the corner, so the small print stays
      centred on the card rather than centred on what's left of it. */
   .bg-back-foot {

@@ -225,7 +225,7 @@ test("a peeled strip is read out as its word", () => {
       querySelector: () => null, removeAttribute: (a) => { delete attrs[a]; } }; };
   const one = strip(), two = strip();
   const body = { querySelectorAll: () => [one, two], querySelector: () => null };
-  const fns = lift(APP, ["peelTape", "revealRedacted"], { bonusLocked: false, redactPeeled: 0, bonusPuzzle: {},
+  const fns = lift(APP, ["peelTape", "liftTape", "revealRedacted"], { bonusLocked: false, redactPeeled: 0, bonusPuzzle: {},
     $: (id) => (id === "bonusPlayBody" ? body : null), REDACT_MIN_POINTS: 1, bonusPagePoints: () => 6 });
   fns.peelTape(one);
   assert.equal(one.attrs["aria-label"], undefined);

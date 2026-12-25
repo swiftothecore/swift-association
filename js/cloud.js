@@ -38,8 +38,13 @@ const STEP = 0.25, GROWTH = 1.1, ASPECT = 1.9;
    width and leaves the fit to do the small correction it is for.
    The ratio is measured rather than chosen: 0.13 of the width is about as big as the top word
    can be before a long one ("should've", "disappointments") is wider than the page on its own. */
-const TOP_OF_BOX = 0.13, FLOOR_RATIO = 0.3;
-const PT_CEILING = 82, PT_FLOOR = 11;
+const TOP_OF_BOX = 0.13;
+const PT_CEILING = 82;
+/* The smallest word is three tenths of the biggest, which on a phone's page is 13px of thin
+   handwriting, and half the cloud goes unread in the time. So a small box keeps its tail nearer its
+   head: up to PT_TAIL, as far as four tenths of the head allows, and never under PT_FLOOR. */
+const TAIL_OF_HEAD = 0.3, NEAR_TAIL_OF_HEAD = 0.4;
+const PT_TAIL = 21, PT_FLOOR = 15;
 const DESIGN_W = 880;
 const MAX_TILT = 3.5;                   // degrees; a hand-written page is never quite square
 const SPIRAL_STEPS = 30000;
@@ -61,9 +66,11 @@ export function cloudFontReady() {
   try { return document.fonts.check(font(40)); } catch { return true; }
 }
 
-function sizes(words, width) {
+function sizes(words, width, lift = 1) {
   const max = Math.min(PT_CEILING, width * TOP_OF_BOX);
-  const min = Math.max(PT_FLOOR, max * FLOOR_RATIO);
+  const tail = Math.max(PT_FLOOR, max * TAIL_OF_HEAD, Math.min(PT_TAIL, max * NEAR_TAIL_OF_HEAD));
+  // `lift` is Large text asking the tail to grow. The head stays, and stays the biggest.
+  const min = Math.min(max * 0.8, tail * lift);
   const hi = Math.sqrt(words[0].count), lo = Math.sqrt(words[words.length - 1].count);
   const span = (hi - lo) || 1;
   return words.map((w) => {
@@ -209,12 +216,12 @@ function esc(s) {
    Scaling is allowed to go UP as well as down. A fifteen-word cloud packs into a small
    block, and left at its natural size it sits marooned in the middle of a wide sheet, which
    reads as an accident rather than as a composition. Capped so a thin page is not a
-   billboard. */
+   billboard. `lift` grows the smallest words, for Large text. */
 export function cloudMarkup(words, opts = {}) {
   const width = Math.max(240, opts.width || DESIGN_W);
   const rng = opts.rng || Math.random;
   if (!words || !words.length) return { html: "", height: 0 };
-  const placed = pack(sizes(words, width), rng, width);
+  const placed = pack(sizes(words, width, opts.lift), rng, width);
   if (!placed.length) return { html: "", height: 0 };
 
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;

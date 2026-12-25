@@ -2145,11 +2145,18 @@ const CLOUD_DF_MAX = 40;
 // A page that cannot fill this many is not a page: re-roll rather than deal a thin cloud.
 // Interludes and the two-minute sketches are what this throws out.
 const CLOUD_MIN_WORDS = 12;
+// "we'll", "they'd", "you've", "we're". The rarity bar lets them through where the pronoun alone never
+// is, and they say as little about the song: Run's biggest word was "we'll".
+const PRONOUN_SHORT = /^(?:i|you|he|she|it|we|they)['\u2019](?:ll|d|ve|re)$/i;
 
 /* Which of a song's words go on its page, in the order they would be dealt. Exported for the
-   dev panel, which wants to see the whole ranked list rather than the slice a page took. */
-export function cloudWords(song, wordIndex, want = 25) {
+   dev panel, which wants to see the whole ranked list rather than the slice a page took.
+   Words sung equally often are drawn in an order of the page's own. In letter order the cut fell in
+   the middle of a tie on nearly every page, so the tail was whatever began with A to F, and the same
+   every time. With no rng (the dev panel's list) ties stay in letter order. */
+export function cloudWords(song, wordIndex, want = 25, rng = null) {
   const titleKeys = titleTokens(song.title).map(({ word }) => wordKey(word));
+  const whole = titleKeys.join("");
   const counts = new Map(), spelling = cloudSpellings(song);
   for (const w of String(song.lyrics || "").split(/\s+/)) {
     const p = splitWord(w);
@@ -2160,19 +2167,23 @@ export function cloudWords(song, wordIndex, want = 25) {
   const eligible = [];
   for (const [k, n] of counts) {
     const bare = wordKey(k);
+    if (PRONOUN_SHORT.test(spelling.get(k) || k)) continue;
     if (bare.length < 3 || FUNCTION_WORDS.has(bare) || isFiller(bare)) continue;
     if (titleGiveaway(bare, titleKeys) || babble(bare) || echoed(spelling.get(k) || k)) continue;   // "grown", "dance", "times" too
+    if (whole.length >= 4 && bare.includes(whole)) continue;   // "redwood" under Wood is the whole answer
     const idx = wordIndex.get(k);
     if (!idx || idx.size > CLOUD_DF_MAX) continue;
     eligible.push({ word: spelling.get(k) || k, key: k, count: n });
   }
   // Commonest in the song first, and never two words off one stem: "loved" beside "loving"
   // reads as one word written twice and spends two of the page's slots saying it.
-  eligible.sort((a, b) => b.count - a.count || a.key.localeCompare(b.key));
+  // The sort is stable, so whatever order the ties go in is the order they come out in.
+  const dealt = rng ? shuffled(eligible, rng) : eligible.sort((a, b) => a.key.localeCompare(b.key));
+  dealt.sort((a, b) => b.count - a.count);
   // Folded (foldStem), for Only Here's reason: stemOf alone leaves "dance" beside "dancin'",
   // "drive" beside "driving" and "chance" beside "chances".
   const out = [], stems = new Set();
-  for (const e of eligible) {
+  for (const e of dealt) {
     const s = foldStem(wordKey(e.key));
     if (stems.has(s)) continue;
     stems.add(s);
@@ -2180,6 +2191,11 @@ export function cloudWords(song, wordIndex, want = 25) {
     if (out.length >= want) break;
   }
   return out;
+}
+
+// The word a cloud is remembered by: the biggest on the page, and the longest of them where several tie.
+export function cloudLead(words) {
+  return words.reduce((a, w) => w.count > a.count || (w.count === a.count && w.word.length > a.word.length) ? w : a).word;
 }
 
 /* How each word is written on the page. A word keeps its capital only where the song
@@ -2233,7 +2249,7 @@ export function buildCloudPuzzle(songs, wordIndex, rng = Math.random, tries = 12
     for (let t = 0; t < tries; t++) {
       const song = songs[Math.floor(rng() * songs.length)];
       if (fussy && banned && banned.has(versionFamily(song.title))) continue;
-      const words = cloudWords(song, wordIndex, want);
+      const words = cloudWords(song, wordIndex, want, rng);
       if (words.length < CLOUD_MIN_WORDS) continue;
       const family = versionFamily(song.title);
       const also = all.filter((s) => s.title !== song.title && versionFamily(s.title) === family).map((s) => s.title);
