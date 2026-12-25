@@ -17,8 +17,12 @@
 // (Our Song, Tim McGraw, Invisible...) and Red (Starlight, I Almost Do) spill a song of their
 // own. A Taylor's Version's day prefers its vault tracks within the same count, so Red
 // (Taylor's Version) spills Better Man and Speak Now's spills Timeless. A songday whose song
-// spells seven to nine (Last Kiss on July 9th) spills that song. Her birthday and Christmas
-// have no song of their own, so they deal like any other day.
+// spells seven to nine (Last Kiss on July 9th) spills that song. Her birthday has
+// no song of its own, so it deals like any other day.
+//
+// CHRISTMAS AND NEW YEAR'S DAY ARE SPELLED OUT. They carry a greeting and not a song (SWIFTMAS and
+// NEW YEARS, DESK_HOLIDAYS in js/config.js), so nothing is scrambled: somebody has pushed the
+// handful into a line up the desk, in reading order, and inked the letters in the day's colours.
 //
 // WHAT A BEAD CAN CARRY. Capitals A to Z and the dollar sign, because a bead kit is capitals and
 // symbol beads are real (Wi$h Li$t is spelled the way she spells it). Spaces, apostrophes and
@@ -47,7 +51,7 @@
 // does nothing. The SVG stays hidden until the first spill is written, so the player never sees
 // an empty handful.
 
-import { STUDIO_ALBUMS, TS_MILESTONES, ALBUM_COLORS } from "./config.js";
+import { STUDIO_ALBUMS, TS_MILESTONES, ALBUM_COLORS, deskHolidayFor } from "./config.js";
 import { mulberry32, dailySeed } from "./util.js";
 import { deskDayKey } from "./storage.js";
 import { dye as dyeFloss } from "./floss.js";
@@ -99,6 +103,24 @@ const LAYOUTS = {
   8: [S.g, S.i, S.a1, S.d, S.a2, S.c, S.n, S.r],
   9: [S.g, S.i, S.a1, S.d, S.extra, S.a2, S.c, S.n, S.r],
 };
+
+// The line a holiday's words are pushed into, across the bare wood between the paper stars and the
+// cassette. Up the spill's own diagonal it buried the small star and sat on the knot. `off` is how far each bead sits off the line
+// and `r` its turn: laid by hand, so nearly straight. The gap goes between words.
+const LINE = { x: 138, y: 125, angle: -23, step: 23.4, gap: 13 };
+const LINE_OFF = [0.8, -1.4, 0.6, 1.5, -0.9, 1.1, -1.5, 0.5];
+const LINE_TURN = [-27, -14, -24, -12, -29, -17, -25, -13];
+function lineSlots(words) {
+  const at = [];
+  let run = 0;
+  words.forEach((word, w) => { if (w) run += LINE.gap; for (const _ of word) { at.push(run); run += LINE.step; } });
+  const mid = at[at.length - 1] / 2, a = (LINE.angle * Math.PI) / 180;
+  return at.map((d, i) => ({
+    x: +n(LINE.x + (d - mid) * Math.cos(a) - LINE_OFF[i] * Math.sin(a)),
+    y: +n(LINE.y + (d - mid) * Math.sin(a) + LINE_OFF[i] * Math.cos(a)),
+    s: 1, r: LINE_TURN[i],
+  }));
+}
 
 let daily = [];             // every eight-bead studio title, one entry per spelling
 let byAlbum = new Map();    // album -> [{ title, beads, vault }], every 7-9 bead title on it
@@ -201,7 +223,7 @@ const el = (name, attrs) => {
 };
 const n = (v) => String(Math.round(v * 100) / 100);
 
-function stampBead(slot, ch) {
+function stampBead(slot, ch, ink) {
   const g = el("g", { transform: `translate(${slot.x} ${slot.y})${slot.s === 1 ? "" : ` scale(${slot.s})`}` });
   g.append(el("use", { href: "#bdDisc" }));
   if (slot.tint) g.append(el("circle", { r: "10.5", fill: slot.tint[0], opacity: slot.tint[1] }));
@@ -211,6 +233,7 @@ function stampBead(slot, ch) {
   for (const [cls, dy] of [["bead-letter bead-letter-lip", LIP_DY], ["bead-letter", 0]]) {
     const t = el("text", { class: cls, y: n(y + dy) });
     if (x) t.setAttribute("x", n(x));
+    if (ink && !dy) t.style.fill = ink;
     t.textContent = ch;
     turn.append(t);
   }
@@ -233,7 +256,21 @@ function spill(song, rng) {
   svg.classList.add("is-spilled");
 }
 
+// A holiday's words, in order. There is no album behind them, so the heart and the floss take the
+// day's own colours.
+function spellOut(day) {
+  if (!layer) return;
+  const letters = day.beads.join("").split("");
+  layer.replaceChildren(...lineSlots(day.beads).map((slot, i) => stampBead(slot, letters[i], day.inks[i % day.inks.length])));
+  if (heart) heart.setAttribute("fill", day.heart);
+  dyeFloss("", undefined, day.dye);
+  shown = { title: day.beads.join(" "), beads: letters.join(""), album: "", why: day.day, deal: letters.join("") };
+  svg.classList.add("is-spilled");
+}
+
 export function render(dateKey) {
+  const holiday = deskHolidayFor(dateKey);
+  if (holiday) { spellOut(holiday); return; }
   const song = songFor(dateKey);
   if (song) spill(song, mulberry32(dailySeed("beads-deal:" + dateKey)));
 }

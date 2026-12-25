@@ -35,6 +35,10 @@
 // with the record's own name and "out today", and a release outranks any
 // birthday sharing its date (1989 TV came out on 1989's ninth).
 //
+// CHRISTMAS AND NEW YEAR'S DAY are named outright (DESK_HOLIDAYS in js/config.js): Christmas Tree
+// Farm on a red and green card, and New Year's Day on a gold and black one. The first is no studio
+// track, so it never reaches the pool, and its foot says what it was released as.
+//
 // The markup starts blank and CSS keeps the mutable ink hidden while the pool
 // is measured. write() reveals both finished lines together, so the player
 // never sees a fallback or measurement title before the seeded one.
@@ -62,7 +66,7 @@
 // Purely decorative, like every desk prop: if the markup isn't there, narrow
 // screens, quiet desk density, every entry point here does nothing.
 
-import { STUDIO_ALBUMS, ALBUM_TRACKS, NON_ALBUM_TRACKS, TS_MILESTONES, ALBUM_COLORS } from "./config.js";
+import { STUDIO_ALBUMS, ALBUM_TRACKS, NON_ALBUM_TRACKS, TS_MILESTONES, ALBUM_COLORS, deskHolidayFor } from "./config.js";
 import { toLch, toHex } from "./floss.js";
 import { mulberry32, dailySeed, censorText } from "./util.js";
 import { deskDayKey, loadSettings } from "./storage.js";
@@ -105,6 +109,12 @@ let byAlbum = new Map();    // every studio song by album, in running order, for
 // other seeded thing on the page, so the daily challenge and the cassette never
 // move together.
 function drawFor(dateKey) {
+  const holiday = deskHolidayFor(dateKey);
+  if (holiday) {
+    const { title, album } = holiday.song;
+    const known = (byAlbum.get(album) || []).find((s) => s.title === title);
+    return { song: known || holiday.song, tv: false, holiday };
+  }
   const birthday = anniversaryTrack(dateKey);
   if (birthday) return birthday;
   const rng = mulberry32(dailySeed("cassette:" + dateKey));
@@ -156,9 +166,8 @@ export function inksFor(album) {
   };
 }
 
-// Print the card for an album, or put back the blank card's pink and blue pen.
-function tint(album) {
-  const inks = inksFor(album);
+// Print the card in a set of inks, or put back the blank card's pink and blue pen.
+function tint(inks) {
   if (headEl) headEl.setAttribute("fill", inks ? inks.band : "#c76a7e");
   if (headEdgeEl) headEdgeEl.setAttribute("stroke", inks ? inks.edge : "#a8536a");
   if (inks) svg.style.setProperty("--cs-ink", inks.ink);
@@ -212,8 +221,8 @@ function fitLine(el, prop, base, extra, span) {
 // Write one song onto the card: the title on the red rule, the version note
 // trailing it on the days the house tape is the re-recorded copy, the album and
 // track on the blue rule at the foot.
-function write(song, tv) {
-  tint(song.album);
+function write(song, tv, holiday = null) {
+  tint(holiday ? holiday.card : inksFor(song.album));
   // Two of the titles in the draw are ones "Censor explicit words" masks everywhere else.
   titleEl.textContent = censorText(song.title, loadSettings().censorExplicit === true);
   if (tv) {
@@ -224,7 +233,7 @@ function write(song, tv) {
     sub.textContent = "(Taylor\u2019s Version)";
     titleEl.appendChild(sub);
   }
-  noteEl.textContent = song.release ? "out today" : `${song.album} \u00b7 track ${song.track}`;
+  noteEl.textContent = holiday?.note ? holiday.note : song.release ? "out today" : `${song.album} \u00b7 track ${song.track}`;
   const span = visibleSpan();
   fitLine(titleEl, "--cs-title-size", TITLE_BASE, ["--cs-sub-size", SUB_BASE], span);
   fitLine(noteEl, "--cs-note-size", NOTE_BASE, null, span);
@@ -271,8 +280,8 @@ function prune() {
 
 export function render(dateKey) {
   prune();
-  const { song, tv } = drawFor(dateKey);
-  if (song && titleEl && noteEl) write(song, tv);
+  const { song, tv, holiday } = drawFor(dateKey);
+  if (song && titleEl && noteEl) write(song, tv, holiday);
 }
 
 /* ---------- wiring ---------- */

@@ -24,6 +24,9 @@
 // their own value, and the pale ones would vanish into the paper. folklore and reputation have
 // no hue to speak of, and they come out as greys, which is what they are.
 //
+// CHRISTMAS AND NEW YEAR'S DAY bring their own colours (DESK_HOLIDAYS in js/config.js), one for
+// each part, because red and green are two colours and no spread of shades off one gives both.
+//
 // No album to name (a dev spelling of a title nobody released) leaves the lay as drawn.
 
 import { ALBUM_COLORS } from "./config.js";
@@ -122,11 +125,12 @@ function moved(hex, from, to) {
 }
 
 // Dye the lay for an album, or put it back as drawn when there is none. `root` is for a board
-// that dyes copies of the lay side by side.
-export function dye(album, root = svg) {
+// that dyes copies of the lay side by side, and `own` a hex for each part, in place of the album's.
+export function dye(album, root = svg, own = null) {
   if (!root) return;
   const eraHex = ALBUM_COLORS[album];
-  const shades = eraHex && HEX.test(eraHex) ? shadesFor(eraHex, TUNE[album]) : null;
+  const shades = own ? Object.fromEntries(Object.entries(own).map(([part, hex]) => [part, toLch(hex)]))
+    : eraHex && HEX.test(eraHex) ? shadesFor(eraHex, TUNE[album]) : null;
   for (const part of root.querySelectorAll("[data-dye]")) {
     const spec = PARTS[part.dataset.dye];
     if (!spec) continue;
