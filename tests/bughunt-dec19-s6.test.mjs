@@ -125,8 +125,9 @@ test('an unreleased song that sings the word but breaks the rule bounces instead
   ];
   for (const [rule, extra] of rules) {
     assert.equal(submitOn(rule, "I'd Lie", word, extra), 'rule', `${rule}: unreleased`);
-    // A song that never sings the word is still simply wrong, released or not.
-    assert.equal(submitOn(rule, 'Need', 'umbrella', extra), 'burned', `${rule}: never sings it`);
+    // A song that never sings the word is still simply wrong, released or not. A curse is about the
+    // song and not the word, and the list has it struck, so that one is turned back either way.
+    assert.equal(submitOn(rule, 'Need', 'umbrella', extra), rule === 'devil' ? 'rule' : 'burned', `${rule}: never sings it`);
   }
   // Released songs behave as they always did.
   assert.equal(submitOn('setlist', 'Tim McGraw', word, { tourSetlist: ['Red'] }), 'rule');

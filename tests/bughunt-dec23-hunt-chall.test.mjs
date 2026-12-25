@@ -100,6 +100,7 @@ test("a Switch-Up page that wants the title does not take a sung line", () => {
   assert.equal(sent("getaway car", false), true, "a title page takes the title");
   assert.equal(sent("you were driving the getaway car", false), "kept: a sung line won't count here. name the title");
   const page = switchPage("", false, { settings: {}, dropdownLate: () => false, insuranceRuleActive: () => false, keycap: String });
+  lift(APP, ["asksForTitleWord", "verseRuleActive", "inkRuleActive"], page);
   const ids = lift(APP, "typeHintSegments", page).typeHintSegments(page.input).map((s) => s.id);
   assert.equal(page.input.placeholder, "type the title…");
   assert.ok(!ids.includes("verse-bonus"), "and does not invite one");

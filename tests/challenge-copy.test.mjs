@@ -60,10 +60,10 @@ test('a number of seconds in a rule is one of the levers it has', () => {
 test('a changed word pool is always said, and never carried over from the other side', () => {
   // Two cards deal from Easy's words and break out of them on purpose, so neither may promise it:
   // One Of A Kind's deciding page takes the rarest word its song will bear, and Both Of Us draws the
-  // second word from the whole list.
-  const breaksOut = new Set(['newsong', 'bothwords']);
+  // second word from the whole list. Its card has one thing to add, and it is not about the words.
+  const breaksOut = { newsong: undefined, bothwords: 'title songs have to be typed out' };
   for (const [name, c] of sides) {
-    if (breaksOut.has(c.rule)) { assert.equal(c.extra, undefined, name); continue; }
+    if (c.rule in breaksOut) { assert.equal(c.extra, breaksOut[c.rule], name); continue; }
     const pool = c.pool !== undefined ? c.pool : MODES[c.mode].pool;
     const said = c.extra || '';
     if (pool === 'easy') assert.match(said, /common words/, name);
@@ -88,7 +88,7 @@ const WRITTEN = {
     `backwards on page ${NUMBER[firstPageOn(c, 3)]}`, `by page ${NUMBER[firstPageOn(c, 4)]}`]),
   'choose-your-path': (c) => [`After pages ${list(c.forks)}`],
   'devils-path': (c) => [new RegExp(`after pages ${list(c.forks)} `, 'i')],
-  'wildcard': (c) => (c.stack ? [`${NUMBER[c.stack]} of those rules`] : ['its own rule']),
+  'wildcard': (c) => (c.stack ? [`${NUMBER[c.stack]} rules at once`] : ['its own rule']),
   'revolving-door': (c) => [`every ${c.rotateMs / 1000} seconds`],
   'shrinking-timer': (c) => [`${c.accelFrom} seconds`, new RegExp(`\\b${c.accelTo}\\b`)],
   'short-title': (c) => [c.maxTitleWords === 1 ? 'One-word titles only' : 'one- or two-word titles'],
@@ -104,7 +104,7 @@ const WRITTEN = {
   'odd-one-out': (c) => [`${NUMBER[c.tiles || 4]} songs`, `${NUMBER[(c.tiles || 4) - 1]} of them`],
   'whose-line': (c) => [`${NUMBER[c.seconds]} seconds`],
   'both-of-us': (c) => [c.words === 3 ? 'A third word' : 'Two words'],
-  'name-three': (c) => [`${NUMBER[c.need]} different songs`, ...(c.hard && c.need === 3 ? [`costs ${c.missCost} seconds`] : [])],
+  'name-three': (c) => [`${NUMBER[c.need]} different songs`, `costs ${c.missCost} seconds`],
   'press-your-luck': (c) => (c.pressMinRide ? [`${NUMBER[c.pressMinRide]} pages deep`] : []),
   'confidence-wager': (c) => [`start with ${plural(c.startBeads, 'bead')}, stake up to ${c.maxStake}`],
   'insurance': (c, base) => [`${NUMBER[c.tokens]} shields`, ...(c === base ? [] : [`${NUMBER[base.seconds - c.seconds]} seconds less`])],

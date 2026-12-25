@@ -24,7 +24,7 @@ function harness(albums = taylor, terms = words, opts = { aliases: true }) {
     indexPlayableWords() {}, allSongs: [], titleIndex: new Map(), spacelessIndex: new Map(),
     playableWords: [], challengeWordPools: null, albumWordMap: {}, albumOrder: [], wordBuckets: {}, rareFindMax: 5,
     lyricVocab: new Set(), lyricApostrophes: new Map(), currentSongs: [], roundBonusSongs: [],
-    roundAcceptsSong: () => true, isGiveawayPick: () => false, effectiveDropdown: () => true,
+    roundAcceptsSong: () => true, isGiveawayPick: () => false, barredTag: () => '', effectiveDropdown: () => true,
   });
   vm.runInContext(section('const MIN_LYRIC_WORDS =', 'let currentMode =') +
     section('function wordRegex(', '// Marginalia warning:') +

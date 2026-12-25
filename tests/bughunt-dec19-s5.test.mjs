@@ -132,7 +132,7 @@ test("nothing under the curtain can be pressed before the curtain lifts", () => 
 test("a chain that has to restart does not call its fifth link the first", () => {
   const el = { innerHTML: "" };
   const ctx = vm.createContext({ gameType: "challenge", currentChallenge: { rule: "chain", target: 6 },
-    ensureChallBanner: () => el, escapeHtml, chainLetter: "", score: 0 });
+    ensureChallBanner: () => el, escapeHtml, chainLetter: "", score: 0, runOver: () => false });
   vm.runInContext(source("renderChainBanner"), ctx);
   vm.runInContext("renderChainBanner()", ctx);
   assert.match(text(el.innerHTML), /first link/);

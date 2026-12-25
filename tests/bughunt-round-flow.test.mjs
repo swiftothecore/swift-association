@@ -84,7 +84,7 @@ test("initials typed on a page whose list struck their song hand that song in", 
   const input = { value: "atw" };
   const ctx = vm.createContext({
     allSongs, titleIndex, spacelessIndex, normalizeTitle, typedTitleKey: normalizeTitle,
-    dropdownLate: () => false, roundAcceptsSong: () => true, isGiveawayPick: struck,
+    dropdownLate: () => false, roundAcceptsSong: () => true, isGiveawayPick: struck, barredTag: () => "", firstCard: () => 0,
     effectiveDropdown: () => true, $: (id) => (id === "songInput" ? input : { textContent: "" }),
     ddSteered: false, enterHeldFor: "", activeIndex: 0, suggestionIndex: -1, dropdownItems: [],
     renderDropdown() {}, enterTieText: () => "", pageTwin: (s) => s,

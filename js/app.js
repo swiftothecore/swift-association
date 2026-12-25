@@ -965,8 +965,9 @@ function focusRoundInput(input, preventScroll = false) {
    says "6 of 27" only when the card is holding back titles, so you know to keep typing; the
    mark is the late one on a Hard page, the same broken strokes the page's rule marks wear.
    `ask` is Enter's tie hold (enterTieOf): the header asks which one instead, on the card itself
-   because the card is where the eye already is, and the answer is the list under it. */
-function fillSuggestionCard(dd, songs, { total, active, idPrefix, late = false, ask = false, offLimits = () => false, who = null, choose }) {
+   because the card is where the eye already is, and the answer is the list under it.
+   `offLimits` says why a song can't be handed in, in the words its struck row is tagged with. */
+function fillSuggestionCard(dd, songs, { total, active, idPrefix, late = false, ask = false, offLimits = () => "", who = null, choose }) {
   dd.innerHTML = "";
   const head = document.createElement("div");
   head.className = "dd-head" + (ask ? " dd-ask" : "");
@@ -986,7 +987,7 @@ function fillSuggestionCard(dd, songs, { total, active, idPrefix, late = false, 
     div.setAttribute("role", "option");
     div.setAttribute("aria-selected", i === active ? "true" : "false");
     div.innerHTML = `<span class="dd-title">${escapeHtml(censor(song.title))}</span>` +
-      (off ? `<span class="dd-tag">${off === true ? "in the title" : escapeHtml(off)}</span>` : who ? who(song) : "");
+      (off ? `<span class="dd-tag">${escapeHtml(off)}</span>` : who ? who(song) : "");
     wireSuggestion(div, () => choose(song, i));
     list.appendChild(div);
   });
@@ -2860,6 +2861,10 @@ function titleOnlyNow() {
 // is almost never, so the page does not invite one.
 function asksForTitleWord() {
   return gameType === "challenge" && !!currentChallenge && currentChallenge.rule === "titleHas";
+}
+// Short n' Sweet, where a title of three words or more is never an answer.
+function shortTitleRuleActive() {
+  return gameType === "challenge" && !!currentChallenge && currentChallenge.rule === "shorttitle";
 }
 // Switch-Up's thirteen pages, dealt as a hand when the run opens: a title first, then six of each,
 // shuffled until no more than three of a kind come together. Tossed page by page, one run in seven
@@ -23464,21 +23469,13 @@ function typeHintSegments(input) {
       full: `Pick a suggestion, or <span class="nowrap">press ${keycap("Enter")}</span> for the top match.`,
       short: `${keycap("Enter")} top match` });
   } else {
-    // Initials need three words, so Short n' Sweet, which takes one or two, is not offered them.
-    const tooShort = gameType === "challenge" && currentChallenge && currentChallenge.rule === "shorttitle";
-    input.placeholder = tooShort ? "the full title… or the line with the word"
-      : titleOnlyNow() ? "the title, or its initials" : "title, initials, or the line";
+    // Initials need three words, so Short n' Sweet's dark side, which takes one, is not offered them.
+    const oneWord = shortTitleRuleActive();
+    input.placeholder = oneWord ? "a one-word title… or the line"
+      : titleOnlyNow() || asksForTitleWord() ? "the title, or its initials" : "title, initials, or the line";
     segs.push({ id: "no-suggestions",
-      full: `No suggestions here. Type the title, or its initials if it's three words or more, <span class="nowrap">then ${keycap("Enter")}.</span>`,
-      short: `${keycap("Enter")} ${tooShort ? "the full title" : "the title or its initials"}` });
-  }
-  if (asksForTitleWord()) input.placeholder = "the title, or its initials";
-  // Short n' Sweet's dark side takes one-word titles only, so initials are no use there.
-  if (gameType === "challenge" && currentChallenge && currentChallenge.rule === "shorttitle" && maxTitleWordsNow() === 1) {
-    input.placeholder = "a one-word title… or the line";
-    segs[0] = { id: "no-suggestions",
-      full: `No suggestions here. Type the one-word title, <span class="nowrap">then ${keycap("Enter")}.</span>`,
-      short: `${keycap("Enter")} the one-word title` };
+      full: `No suggestions here. Type the ${oneWord ? "one-word title" : "title, or its initials if it's three words or more"}, <span class="nowrap">then ${keycap("Enter")}.</span>`,
+      short: `${keycap("Enter")} ${oneWord ? "the one-word title" : "the title or its initials"}` });
   }
   // Title-only custom preset: a sung line is never accepted, so don't invite one. Everywhere
   // else both halves name the WORD, because a sung line only counts when it's the line the
@@ -27291,12 +27288,17 @@ function fuseWildcard(a, b) {
     display: gimmick ? gimmick.display : null,
   };
 }
-// Every legal PAIR for this page. A pair must leave at least one valid answer standing (which
-// silently rules out the contradictions: one-word + two-word, vowel + consonant, the word must
-// / can't be in the title), and may carry at most one visual gimmick.
+// The rules this page can be dealt. An answer rule has to leave a song standing, and it has to leave
+// one out: "the word can't be in the title", over a word no title holds, is a rule about nothing.
+function usableWildcards(cons) {
+  return cons.filter((c) => !c.accepts || (currentSongs.some(c.accepts) && !currentSongs.every(c.accepts)));
+}
+// Every legal PAIR of them. A pair must leave at least one valid answer standing (which silently
+// rules out the contradictions: one-word + two-word, vowel + consonant, the word must / can't be in
+// the title), must be two rules and not one said twice, and may carry at most one visual gimmick.
 function wildcardPairs(usable) {
   const out = [];
-  // A half that keeps every song the other half keeps is not a second rule.
+  // Does every song that passes `c` pass `d` as well? Then `d` adds nothing to it.
   const covers = (c, d) => currentSongs.filter(c.accepts).every(d.accepts);
   for (let i = 0; i < usable.length; i++) {
     for (let j = i + 1; j < usable.length; j++) {
@@ -27310,18 +27312,14 @@ function wildcardPairs(usable) {
   }
   return out;
 }
-// The rules this page can be dealt: each must leave a song standing, and each must rule one out.
-function usableWildcards(cons) {
-  return cons.filter((c) => !c.accepts || (currentSongs.some(c.accepts) && !currentSongs.every(c.accepts)));
-}
 // Pick this round's Wildcard rule (solvable, no immediate repeat) and show its banner.
 // Called from advanceRound BEFORE the valid set is narrowed to the rule, so the
 // solvability filter below still sees every lyrics-valid song.
 function applyWildcardRound() {
   const cons = buildWildcardConstraints();
   const usable = usableWildcards(cons);
-  // Dark: two sub-rules at once. Falls back to single rules on a page where no pair leaves a
-  // valid answer (a word in one song can't satisfy two constraints), so the run never stalls.
+  // Dark: two sub-rules at once. Falls back to single rules on a page with no pair to deal, so the
+  // run never stalls.
   const stacked = (currentChallenge.stack | 0) > 1 ? wildcardPairs(usable) : [];
   const choices = stacked.length ? stacked : usable;
   // Dev tools: pin the round to a chosen sub-rule when it's solvable this round.
@@ -27334,10 +27332,10 @@ function applyWildcardRound() {
   let pool = choices.filter((c) => c.id.split("+").every((id) => !previousParts.has(id)));
   if (!pool.length) pool = choices.filter((c) => c.id !== lastWildcardId);
   if (!pool.length) pool = choices.length ? choices : cons;
-  // Dark: with the idle pairs gone, most of the pairs left hold the vanish or the jumble, and a
-  // plain draw would hide the word on nearly every page. So a page that could go either way gets
-  // two answer rules three times in four, which leaves the word hidden as often as it was before,
-  // and a pair with two songs left standing comes before a pair with one.
+  // Dark: most of the pairs a page can be dealt hold the vanish or the jumble, and a plain draw
+  // would hide the word on nearly every one. So a page that could go either way gets two answer
+  // rules three times in four, which hides it on about half, and a pair with two songs left
+  // standing comes before a pair with one.
   const plain = pool.filter((c) => !c.display), hides = pool.filter((c) => c.display);
   if (stacked.length && plain.length && hides.length) {
     const roomy = plain.filter((c) => songCount(currentSongs.filter(c.accepts)) > 1);
@@ -27366,7 +27364,7 @@ function renderWildcardBanner() {
 // Soft reject for an answer that breaks the round's Wildcard rule — no burned round,
 // same flash vocabulary as the chain / off-limits rejects.
 function rejectWildcard(label) {
-  softRejectFlash(`breaks the rule: <b class="rf-rule">${escapeHtml(label)}</b>`);
+  softRejectFlash(`<span class="rf-keep">breaks the rule:</span> <b class="rf-keep">${escapeHtml(label)}</b>`);
 }
 
 // Word Games (escalating distortion). DISPLAY-ONLY — matching reads currentWord from
@@ -32625,13 +32623,13 @@ function allMatches(query) {
     // the tail of a word can't fish one out.
     if (song._unreleased && (match.rank === 5 || (match.idx > 0 && match.text[match.idx - 1] !== " ")
         || q.length < Math.max(4, Math.ceil(match.text.length * UNRELEASED_TYPED)))) continue;
-    const barred = barredTag(song);          // listed greyed, with its reason
+    const barred = barredTag(song);          // listed, struck, with its reason
     if (!barred && !roundAcceptsSong(song, { listed: true })) continue;   // hide rule-breaking suggestions
     if (isGiveawayPick(song)) continue;      // ...and answers the prompt word alone would hand over
     scored.push({ song, barred, ...match });
   }
   // An exact title stays on top whichever it is; past that, every released match outranks an
-  // unreleased one, so the songs a page is about are always what Enter reaches first. The greyed
+  // unreleased one, so the songs a page is about are always what Enter reaches first. The struck
   // ones come last.
   const shelf = (m) => (m.rank === 0 ? 0 : m.barred ? 3 : m.song._unreleased ? 2 : 1);
   scored.sort((a, b) => shelf(a) - shelf(b) || a.rank - b.rank || !!a.alias - !!b.alias || a.idx - b.idx || a.song.title.localeCompare(b.song.title));
@@ -32700,7 +32698,7 @@ function firstCard(items, query) {
 function updateDropdown() {
   ddSteered = false; enterHeldFor = "";
   const all = allMatches($("songInput").value);
-  dropdownTotal = all.filter((s) => !barredTag(s)).length;
+  dropdownTotal = all.filter((s) => !barredTag(s)).length;   // "6 of 9" counts the songs you can use
   dropdownItems = all.slice(0, 6);
   activeIndex = dropdownItems.length ? firstCard(dropdownItems, $("songInput").value) : -1;
   renderDropdown();
@@ -32714,7 +32712,7 @@ function rerankOpenDropdown() {
   if (dropdownItems.length && !$("dropdown").classList.contains("show")) return;
   const was = dropdownItems[activeIndex];
   const all = allMatches($("songInput").value);
-  dropdownTotal = all.filter((s) => !barredTag(s)).length;
+  dropdownTotal = all.filter((s) => !barredTag(s)).length;   // "6 of 9" counts the songs you can use
   dropdownItems = all.slice(0, 6);
   activeIndex = dropdownItems.length ? Math.max(0, dropdownItems.indexOf(was)) : -1;
   renderDropdown(!!enterHeldFor);
@@ -32727,7 +32725,7 @@ function renderDropdown(ask = false) {
     total: dropdownTotal, active: activeIndex, idPrefix: "dd-opt-", late: dropdownLate(), ask,
     // On a page whose word is hidden, a greyed "in the title" row spells the word out, so the
     // list there is plain (the pick is still refused on Enter, as any off-limits title is).
-    offLimits: (song) => barredTag(song) || (promptWordLegible() && isOffLimitsPick(song)),
+    offLimits: (song) => barredTag(song) || (promptWordLegible() && isOffLimitsPick(song) ? "in the title" : ""),
     // On a lineup page the artist IS the decision (Closed Shelf, One And Done, Two Of Us), so
     // each title says whose it is, in the ink that artist's beads are strung in.
     who: gameType === "lineup" ? lineupWhoTag : null,
@@ -32829,14 +32827,15 @@ function isGiveawayPick(song) {
     return bothWords.some((w) => wordRegex(w, effectiveStrict()).test(song._wordTitle ?? song.title));
   return giveawaysHidden && titleHoldsWord(song);
 }
-/* The two cards whose rule is about the song alone and is easy to forget mid-page: a title too long
-   for Short n' Sweet, and whatever a Devil's Path curse has taken away. Those songs stay on the list,
-   struck, with the reason in the tag, because the list saying nothing read as a spelling mistake.
+/* The songs a page turns away for what they are, whatever its word is: another record's in Album Focus,
+   a title too long for Short n' Sweet, and whatever a Devil's Path curse has taken. They stay on the
+   list, struck, with the reason beside them and below every song that can be used, because a list that
+   simply had no row for them read as a spelling mistake. "" for a song the page has nothing against.
    The word is never the reason unless it can be read (see promptWordLegible). */
 function barredTag(song) {
-  const rule = gameType === "challenge" && currentChallenge ? currentChallenge.rule : "";
-  if (rule === "shorttitle") return titleWordCount(song.title) > maxTitleWordsNow() ? "too long" : "";
-  if (rule !== "devil") return "";
+  if (gameType === "album" && focusAlbum) return song.album === focusAlbum ? "" : "not on this album";
+  if (shortTitleRuleActive()) return titleWordCount(song.title) > maxTitleWordsNow() ? "too long" : "";
+  if (gameType !== "challenge" || !currentChallenge || currentChallenge.rule !== "devil") return "";
   if (promptWordLegible() && isOffLimitsPick(song)) return "in the title";
   const why = devilSongRestriction(song);
   return why === "short" ? "too long" : why === "album" ? "off-limits" : why === "initials" ? `no ${devilBannedInitials.join(" or ")}` : "";
@@ -32909,12 +32908,13 @@ function rejectShortTitle() {
 }
 // Enter on a line that is no title and no lyric the page can take. The line stays, to be finished.
 function rejectNoMatch(said) {
-  const titleOnly = titleOnlyNow() || titleProofActive() || hintTier >= 3;   // the last hint closes lines
-  // Initials count wherever there is no list, and need three words, so Short n' Sweet isn't offered them.
-  const initials = !effectiveDropdown() && !(gameType === "challenge" && currentChallenge && currentChallenge.rule === "shorttitle");
+  const titleOnly = titleOnlyNow() || asksForTitleWord() || hintTier >= 3;   // the last hint closes lines
+  // Initials are worth a mention only where there is no list to finish a title for you, and never on
+  // Short n' Sweet, whose titles are too short to have any.
+  const initials = !effectiveDropdown() && !shortTitleRuleActive();
   softRejectFlash(lyricModeNow() ? `no match yet. <b>check the words</b>, or sing more`
-    : titleProofActive() && said === normalizeTitle(currentWord) ? `that's just the word. <span class="rf-try">try the <b>title</b>, or its <b>initials</b></span>`
-    : initials ? `no match yet. <span class="rf-try">try the <b>title</b>, ${titleOnly ? "or its <b>initials</b>" : "its <b>initials</b>, or the line"}</span>`
+    : asksForTitleWord() && said === normalizeTitle(currentWord) ? `that's just the word. <span class="rf-keep">try the <b>title</b>, or its <b>initials</b></span>`
+    : initials ? `no match yet. <span class="rf-keep">try the <b>title</b>, ${titleOnly ? "or its <b>initials</b>" : "its <b>initials</b>, or the line"}</span>`
     : titleOnly ? `no match yet. write the <b>whole title</b>`
     : `no match yet. write the <b>whole title</b>, or the line`, true);
 }
@@ -34910,7 +34910,7 @@ function submitAnswer(song, isTimeout) {
         // and Enter burned the page on All Night Diner with another card lit on screen.
         const named = !ddSteered ? typedTitleSong(line) : null;
         const typedExact = named && named._unreleased && named._acronym === line ? null : named;
-        // A greyed song typed out in full is handed in the same way, so its own refusal answers it.
+        // A struck song typed out in full is handed in the same way, so its own refusal answers it.
         const offList = !!typedExact && (!dropdownItems.includes(typedExact) || !!barredTag(typedExact));
         const tie = !offList && !ddSteered && suggestionIndex === 0 && !barredTag(dropdownItems[0])
           && enterTieOf(dropdownItems.filter((s) => !barredTag(s)), line);
@@ -35748,8 +35748,7 @@ function nextLyricRevealId(part) {
 function titleProofActive() {
   // The shelf keeps the last main run's gameType/currentChallenge in memory. Require the main
   // game screen as well so a bonus answer card opened after Title...? still shows its lyric.
-  return screens.game.classList.contains("active") && gameType === "challenge" &&
-    currentChallenge && currentChallenge.rule === "titleHas";
+  return screens.game.classList.contains("active") && asksForTitleWord();
 }
 
 function albumTag(song, color) {

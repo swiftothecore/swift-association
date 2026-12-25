@@ -3,15 +3,15 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { wordRegex, buildLyricTokenIndex, indexMatches, numberInWords } from '../js/match.js';
-import { normalizeTitle, normalizeLyric, versionFamilies, stripLyricBrackets, formerReading, titleAcronym, titleNumberKeys, titlePlainKeys } from '../js/util.js';
-import { TITLE_ALIASES, TAYLOR_BUCKETS, RECENT_WINDOW, UNRELEASED_ALBUM } from '../js/config.js';
+import { normalizeTitle, normalizeLyric, versionFamilies, stripLyricBrackets, formerReading, titleAcronym, titleNumberKeys, titlePlainKeys, escapeRegExp } from '../js/util.js';
+import { TITLE_ALIASES, TAYLOR_BUCKETS, RECENT_WINDOW, UNRELEASED_ALBUM, STUDIO_ALBUMS, NON_ALBUM_TRACKS } from '../js/config.js';
 const app = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
 const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8'));
 const grouped = read('../data/songs.json'), words = read('../data/words.json');
 const guest = read('../data/guests/olivia-rodrigo.json');
 const section = (a, b) => app.slice(app.indexOf(a), app.indexOf(b, app.indexOf(a)));
 function harness() {
-  const context = vm.createContext({ console, normalizeTitle, normalizeLyric, versionFamilies, stripLyricBrackets, formerReading, titleAcronym, titleNumberKeys, titlePlainKeys, numberInWords, TITLE_ALIASES, UNRELEASED_ALBUM, buildLyricTokenIndex, indexMatches,
+  const context = vm.createContext({ console, normalizeTitle, normalizeLyric, versionFamilies, stripLyricBrackets, formerReading, titleAcronym, titleNumberKeys, titlePlainKeys, escapeRegExp, numberInWords, TITLE_ALIASES, UNRELEASED_ALBUM, STUDIO_ALBUMS, NON_ALBUM_TRACKS, buildLyricTokenIndex, indexMatches,
     wordRegexCore: wordRegex, effectiveStrict: () => { throw Error('Pool used live difficulty'); },
     indexPlayableWords() {}, allSongs: [], titleIndex: new Map(), spacelessIndex: new Map(),
     playableWords: [], challengeWordPools: null, albumWordMap: {}, albumOrder: [], wordBuckets: {}, rareFindMax: 5,
@@ -22,7 +22,8 @@ function harness() {
     section('function baseTitleOf(', '// The song a variant is') +
     section('function installCorpus(', '// These builders run synchronously') +
     section('function titleChallengeWords()', '// Bucket words') +
-    app.match(/function titleWordCount\(title\) \{[\s\S]*?\n\}/)[0];
+    app.match(/function titleWordCount\(title\) \{[\s\S]*?\n\}/)[0] +
+    app.match(/function isAlbumAnswer\(song\) \{[\s\S]*?\n\}/)[0];
   vm.runInContext(code, context);
   return { context, run: (code) => vm.runInContext(code, context),
     install: (albums, terms, options = {}) => context.installCorpus(albums, terms, options) };
@@ -33,8 +34,12 @@ test('ordinary installation performs no challenge scans and first use matches ea
   h.install(grouped, words, { aliases: true });
   assert.equal(h.context.challengeWordPools.titleWordList, null);
   assert.equal(Object.keys(h.context.challengeWordPools.shortTitleWordLists).length, 0);
-  const expectedTitle = h.run('playableWords.filter((w) => titleSongsForWord(w, true).length >= 1)');
-  const expectedShort = [1, 2].map((max) => h.run(`playableWords.filter((w) => validSongs(w, true, false).some((s) => titleWordCount(s.title) <= ${max}))`));
+  // Title...? wants the word as printed, so a word only a figure stands for ("ten" for 10) is left out.
+  const held = h.run('playableWords.filter((w) => titleSongsForWord(w, true).length >= 1)');
+  const expectedTitle = held.filter((w) => h.context.titleSongsForWord(w, true)
+    .some((s) => (s._wordTitle ?? s.title).toLowerCase().includes(w.toLowerCase())));
+  assert.deepEqual(held.filter((w) => !expectedTitle.includes(w)), ['ten']);
+  const expectedShort = [1, 2].map((max) => h.run(`playableWords.filter((w) => validSongs(w, true, false).some((s) => isAlbumAnswer(s) && titleWordCount(s.title) <= ${max}))`));
   const titles = h.context.titleChallengeWords();
   assert.deepEqual(titles, expectedTitle);
   assert.equal(Object.keys(h.context.challengeWordPools.shortTitleWordLists).length, 0);

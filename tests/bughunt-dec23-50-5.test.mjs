@@ -36,7 +36,7 @@ test("the suggestions never spell out a word the page is hiding", () => {
     effectiveNoTitle: () => true, effectiveStrict: () => false, wordRegex: (w) => new RegExp(`\\b${w}`, "i"),
     promptWordLegible: () => false, roundWildcard: null,
   };
-  lift(APP, ["allMatches", "roundAcceptsSong"], env);
+  lift(APP, ["allMatches", "roundAcceptsSong", "barredTag", "shortTitleRuleActive"], env);
   const list = () => env.allMatches("lo").map((s) => s.title);
   assert.deepEqual(list(), ["London Boy", "Love Story", "Lover"], "The Smallest Song keeps every title on offer");
   env.promptWordLegible = () => true;

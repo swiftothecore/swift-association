@@ -8072,6 +8072,31 @@
     line-height: 1.4; color: var(--ink-soft); margin-top: 6px;
   }
   .chall-verdict-goal b { font-weight: 700; color: var(--ink); }
+  /* The chain Wrapped Like A Chain made (strungChainHTML): the player's own answers, so handwritten,
+     with a red pen hook tying each title to the next. */
+  .strung {
+    margin-top: 7px; text-wrap: balance; color: var(--ink);
+    font-family: var(--hand); font-weight: 600; font-size: calc(20px + var(--text-size-adjust));
+    line-height: calc(29px + var(--text-size-adjust));
+  }
+  /* A size down on a phone, where two lines have to hold as much of the chain as they can. */
+  @media (max-width: 620px) {
+    .strung { font-size: calc(18px + var(--text-size-adjust)); line-height: calc(27px + var(--text-size-adjust)); }
+  }
+  .strung b { font-weight: 700; color: var(--red-pen); }
+  .strung-link { display: inline-block; }   /* a title stays on one line when it can */
+  .strung-link[hidden] { display: none; }
+  .strung-end { white-space: nowrap; }
+  .strung-hook {
+    width: 24px; height: 10px; margin: 0 -5px; vertical-align: -7px; overflow: visible;
+    fill: none; stroke: var(--red-pen); stroke-width: 1.5; stroke-linecap: round;
+  }
+  .strung-gap { display: inline-block; width: 14px; }
+  .strung-more {
+    font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); color: var(--ink-soft);
+    background: none; border: 0; padding: 4px 2px; margin-left: 9px; cursor: pointer; white-space: nowrap;
+  }
+  .strung-more:is(:hover, :focus-visible) { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
   .chall-verdict:not(.is-win) .chall-result-status { margin-bottom: 0; }
   :root[data-theme="dark"] .chall-verdict-stamp {
     mix-blend-mode: normal; color: #e58a84; border-color: rgba(223,107,100,0.6);
@@ -10336,7 +10361,7 @@
     font-size: calc(12px + var(--text-size-adjust)); letter-spacing: 0.4px; color: var(--ink-soft);
   }
   /* A banner carrying a TALLY becomes a scoreboard. One that only reminds you of the rule
-     (Title…?, Switch-Up, Wildcard) stays the quiet line above, because there is nothing to
+     (Title…?, Switch-Up) stays the quiet line above, because there is nothing to
      rule off around. Selected on the count itself rather than a per-rule class, so a rule that
      starts printing one gets the treatment without a second edit somewhere else. Keep this at
      :has() rather than :not(:has()) — the negated form outranks `.chall-banner.is-chain` on
@@ -10600,6 +10625,10 @@
   @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .chall-banner.is-clock.is-wound .chall-prog-count { animation: none; } }
   .chain-cue { display: inline-flex; align-items: center; gap: 8px; font-size: calc(13px + var(--text-size-adjust)); }
   .chain-cue b { white-space: nowrap; }
+  /* The last verdict has no letter to ask for. As tall as the bead it takes the place of, so the page
+     does not jump when it lands. */
+  .chain-cue.is-done { min-height: 34px; }
+  @media (max-width: 620px) { .chain-cue.is-done { flex-basis: 100%; justify-content: center; } }
   .chain-letter {
     display: inline-flex; align-items: center; justify-content: center;
     min-width: 34px; height: 34px; padding: 0 5px;
@@ -10610,6 +10639,24 @@
     background: #fffdf6; border: 2px solid #2b2722; border-radius: 5px;
     box-shadow: 1px 2px 0 rgba(43, 39, 34, 0.22);
     transform: rotate(-2deg);
+  }
+  /* Wildcard's rules. They are the page's whole job, so they are written in the hand the card before
+     the page used, bigger than the score under them, a line to a rule. */
+  .chall-banner.is-wild {
+    display: grid; justify-content: center; justify-items: start; row-gap: 5px;
+    margin-top: 4px; margin-bottom: 9px; letter-spacing: 0;
+  }
+  .wild-rule { display: inline-grid; grid-template-columns: auto auto; align-items: baseline; column-gap: 9px; text-align: left; }
+  .wild-rule .chall-banner-tag { margin: 0; white-space: nowrap; transform: translateY(-1.5px); }
+  .wild-say {
+    font-family: var(--hand); font-weight: 700; font-size: calc(23px + var(--text-size-adjust));
+    line-height: 1.08; color: var(--ink); text-wrap: balance;
+  }
+  /* Set so the longest everyday rule, the one about a consonant, runs on one line beside the seal at 390. */
+  @media (max-width: 620px) {
+    .chall-banner.is-wild { margin-right: 46px; }
+    .wild-rule { column-gap: 8px; }
+    .wild-say { font-size: calc(20px + var(--text-size-adjust)); }
   }
 
   /* Challenge curtain — the full-screen reveal that precedes a round's word: Wildcard's
@@ -10690,6 +10737,12 @@
     animation: curtain-underline 0.5s ease 0.34s both;
   }
   @keyframes curtain-underline { to { transform: scaleX(1); } }
+  /* Two rules on the card, on Wildcard's dark side: a size down, so each keeps to a line, and each
+     with a pen line of its own. */
+  .chall-curtain-rule:has(+ .chall-curtain-rule), .chall-curtain-rule + .chall-curtain-rule {
+    font-size: clamp(25px, 6.6vw, 38px); text-wrap: balance;
+  }
+  .chall-curtain-rule + .chall-curtain-rule { margin-top: 13px; }
   /* optional supporting line under the headline (album / how-it-works) */
   .chall-curtain-sub {
     font-family: var(--type); font-size: calc(12.5px + var(--text-size-adjust)); line-height: 1.5;
@@ -22503,57 +22556,6 @@ body[data-contrast="high"] .run-pause-sheet::before { outline: 2px solid var(--i
 /* fence filter 4 */
 /* fence filter 5 */
 /* fence filter 6 */
-/* proposal: rule-type */
-
-  /* Wildcard's rules: the page's whole job, so they are written at the size of an answer. */
-  .chall-banner.is-wild { display: grid; justify-content: center; justify-items: start; row-gap: 5px; margin-top: 4px; margin-bottom: 9px; letter-spacing: 0; }
-  .wild-rule { display: inline-grid; grid-template-columns: auto auto; align-items: baseline; column-gap: 9px; text-align: left; }
-  .wild-rule .chall-banner-tag { margin: 0; white-space: nowrap; transform: translateY(-1.5px); }
-  .wild-say { font-family: var(--hand); font-weight: 700; font-size: calc(23px + var(--text-size-adjust)); line-height: 1.08; color: var(--ink); text-wrap: balance; }
-  /* Set so the longest everyday rule, the one about a consonant, runs on one line beside the ribbon at 390. */
-  @media (max-width: 620px) {
-    .chall-banner.is-wild { margin-right: 46px; }
-    .wild-rule { column-gap: 8px; }
-    .wild-say { font-size: calc(20px + var(--text-size-adjust)); }
-  }
-  /* Two rules on the card: a size down, so each keeps to a line, and each with its own pen line. */
-  .chall-curtain-rule:has(+ .chall-curtain-rule), .chall-curtain-rule + .chall-curtain-rule { font-size: clamp(25px, 6.6vw, 38px); text-wrap: balance; }
-  .chall-curtain-rule + .chall-curtain-rule { margin-top: 13px; }
-
-/* proposal: which-rule */
-
-  /* a rule too long for the line it starts on takes the next one whole */
-  .rf-text .rf-rule { display: inline-block; text-wrap: balance; }
-
-/* proposal: silent-enter */
-
-  /* what to try goes onto a second line whole, never a word at a time */
-  .rf-text .rf-try { display: inline-block; }
-
-/* proposal: chain-shown */
-
-  /* The chain on Wrapped Like A Chain's results page: the player's own answers, so handwritten. */
-  .strung {
-    margin-top: 7px; text-wrap: balance;
-    font-family: var(--hand); font-weight: 600; font-size: calc(20px + var(--text-size-adjust)); line-height: calc(29px + var(--text-size-adjust)); color: var(--ink);
-  }
-  /* A size down on a phone, where two lines have to hold as much of the chain as they can. */
-  @media (max-width: 620px) { .strung { font-size: calc(18px + var(--text-size-adjust)); line-height: calc(27px + var(--text-size-adjust)); } }
-  .strung b { font-weight: 700; color: var(--red-pen); }
-  .strung-link { display: inline-block; }   /* a title stays on one line when it can */
-  .strung-end { white-space: nowrap; }
-  .strung-link[hidden] { display: none; }
-  .strung-hook { width: 24px; height: 10px; margin: 0 -5px; vertical-align: -7px; overflow: visible; fill: none; stroke: var(--red-pen); stroke-width: 1.5; stroke-linecap: round; }
-  .strung-gap { display: inline-block; width: 14px; }
-  .strung-more { font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); color: var(--ink-soft); background: none; border: 0; padding: 4px 2px; margin-left: 9px; cursor: pointer; white-space: nowrap; }
-  .strung-more:is(:hover, :focus-visible) { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
-
-/* proposal: chain-last */
-
-  /* As tall as the bead it takes the place of, so the page does not jump at the last verdict. */
-  .chain-cue.is-done { min-height: 34px; }
-  @media (max-width: 620px) { .chain-cue.is-done { flex-basis: 100%; justify-content: center; } }
-
 /* fence hunt 1 */
 /* fence hunt 2 */
 /* fence hunt 3 */

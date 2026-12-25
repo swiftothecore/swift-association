@@ -25,7 +25,7 @@ function catalogue(guest) {
     playableWords: [], challengeWordPools: null, albumWordMap: {}, albumOrder: [], wordBuckets: {}, rareFindMax: 5,
     lyricVocab: new Set(), lyricApostrophes: new Map(), currentSongs: [], roundBonusSongs: [],
     effectiveNoTitle: () => false, impostorRuleActive: () => false, gameType: 'normal', currentChallenge: null, focusAlbum: null,
-    effectiveDropdown: () => true, promptWordLegible: () => true, isGiveawayPick: () => false, isOffLimitsPick: () => false });
+    effectiveDropdown: () => true, promptWordLegible: () => true, isGiveawayPick: () => false, barredTag: () => '', isOffLimitsPick: () => false });
   vm.runInContext(section('const MIN_LYRIC_WORDS =', 'let currentMode =') +
     section('function wordRegex(', '// Marginalia warning:') +
     section('function snapshotCorpus()', '// Put Taylor') +
