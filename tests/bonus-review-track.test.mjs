@@ -243,7 +243,27 @@ test('the finished sheet wears the sleeve the picker will show', () => {
   assert.deepEqual(lift(APP, ['trackEndSleeve', 'fmtTimeFine'], env).trackEndSleeve(), ['Red', '#c22', '0:40.00', 2]);
 });
 
+test('what the head says is said aloud after the page takes the keyboard, a full stop to each line', () => {
+  const lines = ['0:21.20', 'You beat your best by 26.19 seconds.', '3 tracks · 4 wrong · was 0:47.39'], asked = [];
+  const el = { style: {}, addEventListener() {}, prepend() {}, set textContent(_) { assert.fail('said before the page was focused'); } };
+  const env = { $: () => el, document: { createElement: () => ({ querySelectorAll: () => lines.map((textContent) => ({ textContent })) }) },
+    bonusEnded: true, sayNext: (said, still) => asked.push([said, still]),
+    asSentence: new Function(`${read('js/app.js').match(/^const asSentence = .*$/m)[0]} return asSentence;`)() };
+  lift(APP, 'closeTrackSheet', env).closeTrackSheet('');
+  assert.equal(asked.length, 1);
+  assert.equal(asked[0][0](), '0:21.20. You beat your best by 26.19 seconds. 3 tracks · 4 wrong · was 0:47.39.');
+  assert.equal(asked[0][1](), true);
+  env.bonusEnded = false;
+  assert.equal(asked[0][1](), false, 'not over a sheet begun again');
+});
+
 /* ---------- The page under it ---------- */
+
+test('the red pen note has room under the writing line, and starts where the line does on a computer', () => {
+  const feet = [...css.matchAll(/\.tbt-pen \{[^}]*?padding: 10px \d+px (?:max\()?(\d+)px/g)].map((m) => +m[1]);
+  assert.deepEqual(feet, [8, 8], 'the foot of its arrow ran off the window');
+  assert.match(css, /@media \(min-width: 561px\) \{\s*\.tbt-pen \.bg-write \{ margin-left: 0; \}\s*\.tbt-pen \.bg-hint \{ text-align: left; \}\s*\.tbt-pen \.bg-note \{ justify-content: flex-start; \}/);
+});
 
 test('the writing line is the paper it lies on', () => {
   const pen = css.match(/\.tbt-pen \{[^}]*\}/)[0];

@@ -6560,7 +6560,7 @@
      tint of any kind here reads as a slab laid over the notebook. */
   .tbt-pen {
     --x: var(--rule-x, 44px);
-    position: sticky; z-index: 3; padding: 10px 30px 4px 58px;   /* bottom is with the phone rules */
+    position: sticky; z-index: 3; padding: 10px 30px 8px 58px;   /* bottom is with the phone rules */
     margin-left: -58px; margin-right: -30px;
     background: linear-gradient(to right, transparent var(--x), var(--margin-line) 0 calc(var(--x) + 2px), transparent 0) var(--paper);
   }
@@ -6576,7 +6576,8 @@
      On a phone the line is as wide as the page and does already. */
   @media (min-width: 561px) {
     .tbt-pen .bg-write { margin-left: 0; }
-    .tbt-pen :is(.bg-hint, .bg-reject) { text-align: left; }
+    .tbt-pen .bg-hint { text-align: left; }
+    .tbt-pen .bg-note { justify-content: flex-start; }
   }
   /* The hint while the clock at the head of the sheet is off the window: the same clock, in the same
      hand. It takes up no height of its own, or the line being written on moved as it came and went. */
@@ -23289,7 +23290,7 @@ body[data-contrast="high"] .run-pause-sheet::before { outline: 2px solid var(--i
   .tbt-row { margin-left: -29px; grid-template-columns: 14px minmax(0, 1fr) auto; column-gap: 15px; }
   .tbt-n { font-size: min(11px, calc(10.5px + var(--text-size-adjust))); }
   .tbt-row.is-now .tbt-n::after { margin-left: 6px; border-left-width: 4px; }
-  .tbt-pen { margin-left: -30px; margin-right: -14px; padding: 10px 14px max(4px, env(safe-area-inset-bottom, 0px)) 30px; }
+  .tbt-pen { margin-left: -30px; margin-right: -14px; padding: 10px 14px max(8px, env(safe-area-inset-bottom, 0px)) 30px; }
   .play-row .btn-primary.play-cta { padding-inline: 8px; letter-spacing: 0.4px; }
 }
 @media (max-width: 560px) {

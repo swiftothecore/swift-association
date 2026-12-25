@@ -377,14 +377,16 @@ test('a bonus question too tall for its list gives up its first lines, and only 
   const page = { y: 0, seen: 340 }, shown = (top, bottom = top) => ({ getClientRects: () => [1], getBoundingClientRect: () => ({ top: top - page.y, bottom: bottom - page.y }) });
   const input = { disabled: false, parentElement: shown(420, 470) }, asked = [];
   const els = { bonusInput: input, bonusDropdown: {}, bonusHud: shown(80), bonusTimer: shown(110), bonusPlayBody: { children: [{ ...shown(150), matches: () => false }] } };
-  const env = { touchFirst: () => true, pageUp: null, pageHome: 0, pageMoved: false, activePageTurn: null, CARD_ROOM: 144, isTrackRun: () => false, commonRuleActive: () => false, motionReduced: () => true,
+  const env = { touchFirst: () => true, pageUp: null, pageHome: 0, pageMoved: false, activePageTurn: null, CARD_ROOM: 144, isTrackRun: () => false, isRuthlessRun: () => false, commonRuleActive: () => false, motionReduced: () => true,
     screens: { bonusplay: { classList: { contains: () => true }, style: {} }, game: {} }, $: (id) => els[id] || null, requestAnimationFrame: (f) => { asked.push(f); },
     document: { activeElement: input, documentElement: { clientHeight: 664 } },
     window: { get visualViewport() { return { offsetTop: 0, pageTop: page.y, height: page.seen, scale: 1 }; }, get scrollY() { return page.y; }, innerHeight: 664, scrollTo: ({ top }) => { page.y = top; } } };
   const { bringPageUp } = lift(APP, ['bringPageUp', 'letPageDown', 'forgetPageUp'], env);
   bringPageUp();
   assert.equal(page.y, 144, 'the line over the keyboard, and as much of the question as that leaves');
-  bringPageUp(true);
+  env.isRuthlessRun = () => true; bringPageUp(true);
+  assert.equal(page.y, 144, 'Ruthless keeps the song it is still writing');
+  env.isRuthlessRun = () => false; bringPageUp(true);
   assert.equal(page.y, 470 + 144 - 340, 'two titles under the line');
   assert.equal(asked.length, 1);
   asked[0]();

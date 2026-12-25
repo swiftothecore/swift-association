@@ -1181,8 +1181,9 @@ function bringPageUp(opening = false, card = CARD_ROOM) {
   if (!over.length) return;
   const fits = (y) => line - y + 8 + room <= seen;
   // Where nothing fits, the line itself still has to clear the keyboard. And a bonus question too tall to
-  // leave its list any room gives up its first lines to it: hung upward, the card would cover them all.
-  const gives = shelf && opening && fits(input.parentElement.getBoundingClientRect().top - top);
+  // leave its list any room gives up its first lines to it: hung upward, the card would cover them all. Not on
+  // Ruthless, whose song is still being written there, and whose page stays up after a wrong title.
+  const gives = shelf && opening && !isRuthlessRun() && fits(input.parentElement.getBoundingClientRect().top - top);
   const at = over.find(fits) ?? over[over.length - 1], by = Math.round(Math.max(at - 8, line + (gives ? room : 14) - seen));
   // Back down only to a place with the room: a word already off the top would bring the line down
   // under the keyboard.
@@ -17318,8 +17319,8 @@ function closeTrackSheet(head) {
     `</div>`;
   $("bonusPlayBody").prepend(card);
   wireBonusCharmRow(card);
-  // Said aloud as well, in place of the last answer's "track six next".
-  $("bonusSr").textContent = [...card.querySelectorAll(".tbt-end-words > *")].map((el) => el.textContent).join(" ");
+  // Said aloud as well, in place of the last answer's "track six next", once the page has taken the keyboard.
+  sayNext(() => [...card.querySelectorAll(".tbt-end-words > *")].map((el) => asSentence(el.textContent)).join(" "), () => bonusEnded);
   // Captured now: the replay reads the album off the sheet, and the sheet is torn down by the
   // time the click lands.
   const album = trackSheet.album;
