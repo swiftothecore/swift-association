@@ -10450,7 +10450,7 @@
     font-size: calc(12px + var(--text-size-adjust)); letter-spacing: 0.4px; color: var(--ink-soft);
   }
   /* A banner carrying a TALLY becomes a scoreboard. One that only reminds you of the rule
-     (Title…?, Switch-Up) stays the quiet line above, because there is nothing to
+     (Title…?, Wildcard) stays the quiet line above, because there is nothing to
      rule off around. Selected on the count itself rather than a per-rule class, so a rule that
      starts printing one gets the treatment without a second edit somewhere else. Keep this at
      :has() rather than :not(:has()) — the negated form outranks `.chall-banner.is-chain` on
@@ -10463,6 +10463,13 @@
     border-top: 1.5px solid color-mix(in srgb, var(--ink) 14%, transparent);
     border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 14%, transparent);
   }
+  /* Long Story Long with its target filled: the results' stamp at a small size, beside the count. */
+  .chall-banner:has(> .chall-verdict-stamp) { align-items: center; gap: 16px; }
+  .chall-banner > .chall-verdict-stamp {
+    flex: none; font-size: calc(11px + var(--text-size-adjust)); letter-spacing: 1.8px; gap: 6px; padding: 3px 9px 2px 8px;
+  }
+  .chall-banner > .chall-verdict-stamp .chall-star-svg { width: 13px; height: 13px; }
+  .chall-banner > .chall-verdict-stamp.is-pressing { animation: verdict-press 0.5s cubic-bezier(.2,1.3,.4,1) both; }
   /* The row's spacing follows its meaning. A label and its count (or a tag and the title it
      names, or the pips and the figure they count toward) are one PAIR, held close and never
      split across lines; the space goes between pairs. Before this the name took 8px of margin
@@ -11170,6 +11177,7 @@
     overflow: visible; fill: none; stroke: #6f685e; stroke-width: 1.6px; stroke-linecap: round;
   }
   .brief-was svg path { vector-effect: non-scaling-stroke; }
+  .brief-card .chall-aside { max-width: none; margin: 14px 0 2px; }
   .brief-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin-top: 16px; }
   .brief-win {
     flex: 1 1 180px; margin: 0;
@@ -12291,6 +12299,17 @@
   @media (max-width: 620px) {
     .word-act:has(> button:not([hidden])) { height: 36px; }
     .word-label:has(+ .word-act > button:not([hidden])) { height: 36px; margin-bottom: -36px; }
+  }
+  /* Switch-Up: the line over the word says which kind of page this is. The words that change are in the
+     hand, over the stroke they had on the card before the page. */
+  .word-label.is-switch b {
+    position: relative; display: inline-block; margin-left: -4px; padding-right: 1px;
+    font-family: var(--hand); font-weight: 700; font-size: calc(25px + var(--text-size-adjust));
+    letter-spacing: 0; line-height: 1.05; color: var(--ink);
+  }
+  .word-label.is-switch b::after {
+    content: ""; position: absolute; left: 2px; right: -1px; bottom: -4px;
+    height: 2px; border-radius: 2px; background: var(--ink-accent);
   }
   /* isolation stands in for the stacking context the tremor used to give the wrap all round
      long, so the swipe and the stamp layer the same whether or not it is shaking. */
@@ -13638,6 +13657,13 @@
     animation: stickerPress 0.45s cubic-bezier(0.34,1.56,0.64,1) both;
   }
   .feedback .sticker--big { width: 64px; height: 64px; rotate: 6deg; }
+  /* A phone's verdict is one column, and the star had a row of it to itself. It is pressed on beside
+     the words there, in the room they leave. */
+  @media (max-width: 560px) {
+    .feedback .fb-head { position: relative; }
+    .feedback .fb-head > .sticker { position: absolute; right: 4px; top: -9px; }
+    .feedback .fb-head > .sticker--big { right: 0; top: -17px; }
+  }
   /* the backing — the white paper the foil is die-cut on. Shared cut, so the foil inside
      is the same shape inset, not a second polygon that could drift out of register. */
   .sticker-foil {
@@ -13704,6 +13730,12 @@
     font-family: var(--hand); font-size: calc(16px + var(--text-size-adjust)); color: var(--ink-soft);
     text-align: center; margin: 0 auto 10px; max-width: 32ch; line-height: 1.35;
   }
+  /* Lyric Lover: whether the line counted, under the banner it belongs to. */
+  .part-note {
+    font-family: var(--type); font-size: calc(13px + var(--text-size-adjust)); line-height: 1.45;
+    color: var(--ink-soft); margin: 9px 0 0 42px; text-wrap: balance;
+  }
+  @media (max-width: 560px) { .part-note { margin-top: 7px; margin-bottom: 2px; font-size: calc(12px + var(--text-size-adjust)); } }
   /* The revenge note: your most-missed word, finally answered. Written in --red-pen because
      that is the pen this notebook has always marked the nemesis in, on the stats page and on
      every page it took off you, so the closure is in the hand as much as in the word. Small,
@@ -14135,6 +14167,8 @@
      words the player had are back in full ink against the faded wrong-card line, and the note
      is red pen in the page's margin, left of the rule, with an arrow in to the card. */
   .lyric-card.wrong-card .lyric-line .sc-had { color: var(--ink); font-weight: 700; }
+  /* A line handed in a word or more out: the ones left out or got wrong, put in by the red pen. */
+  .lyric-line .sc-missed { color: var(--red-pen); }
   .so-close-note {
     position: absolute; right: calc(100% + 15px); top: 2px; width: 42px;
     color: var(--red-pen); pointer-events: none;
@@ -23094,43 +23128,6 @@ body[data-contrast="high"] .run-pause-sheet::before { outline: 2px solid var(--i
 /* fence lyrics 4 */
 /* fence lyrics 5 */
 /* fence lyrics 6 */
-/* proposal: part-line */
-
-/* Lyric Lover, a page that did not count: why, under the verdict it belongs to. */
-.part-note { font-family: var(--type); font-size: calc(13px + var(--text-size-adjust)); line-height: 1.45; color: var(--ink-soft); margin: 9px 0 0 42px; text-wrap: balance; }
-@media (max-width: 560px) { .part-note { margin: 7px 0 2px 30px; font-size: calc(12px + var(--text-size-adjust)); } }
-/* The words the player did not write are put in by the red pen. */
-.lyric-card.is-marked .lyric-line { color: var(--red-pen); }
-.lyric-card.is-marked .lyric-line .sc-had { color: var(--ink); }
-
-/* proposal: lead-ins */
-
-/* Switch-Up: the line over the word says which kind of page this is. */
-.word-label.is-switch b { position: relative; display: inline-block; font-family: var(--hand); font-weight: 700; font-size: calc(25px + var(--text-size-adjust)); letter-spacing: 0; color: var(--ink); line-height: 1.05; margin: 0 0 0 -4px; padding: 0 1px 0 0; }
-.word-label.is-switch b::after { content: ""; position: absolute; left: 2px; right: -1px; bottom: -4px; height: 2px; border-radius: 2px; background: var(--ink-accent); }
-
-/* proposal: said-twice */
-
-/* Long Story Long, the target filled: the results screen's stamp at a small size, beside the count. */
-.chall-banner:has(> .chall-verdict-stamp) { display: flex; align-items: center; justify-content: center; gap: 16px; }
-.chall-banner > .chall-verdict-stamp { flex: none; margin: 0; font-size: calc(11px + var(--text-size-adjust)); letter-spacing: 1.8px; gap: 6px; padding: 3px 9px 2px 8px; }
-.chall-banner > .chall-verdict-stamp .chall-star-svg { width: 13px; height: 13px; }
-.chall-banner > .chall-verdict-stamp.is-pressing { animation: verdict-press 0.5s cubic-bezier(.2,1.3,.4,1) both; }
-
-/* proposal: say-it */
-
-.brief-aside { max-width: none; margin: 14px 0 2px; }
-
-/* proposal: star-row */
-
-/* A phone's verdict is one column, and the star had a row of it to itself. It is pressed on beside the
-   words instead, in the room they leave. */
-@media (max-width: 560px) {
-  .feedback .fb-head:has(> .sticker) { position: relative; }
-  .feedback .fb-head > .sticker { position: absolute; right: 4px; top: -9px; }
-  .feedback .fb-head > .sticker--big { right: 0; top: -17px; }
-}
-
 /* fence end 1 */
 /* fence end 2 */
 /* fence end 3 */

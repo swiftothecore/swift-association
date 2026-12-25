@@ -1738,10 +1738,12 @@ export const CHALLENGES = [
     // away — so the old `seconds: 23` made the dark side EASIER per page than the base in
     // relative terms. Dark is the number alone now, on the same clock as the base.
     //
-    // 1100 is ~85 a page: reachable at a recital pace, unreachable at a remembering one, and
-    // it still pays for two or three pages where the word lands somewhere you don't hold a
-    // long passage of. Both figures are a first re-tune off three pages of evidence, so they
-    // are expected to move again once a full thirteen-page run has been measured.
+    // 900 is ~70 a page (1200, ~93, on the dark side). It was 1100 until 2026-12-25, off those three
+    // pages by one very fast typist. Counted the way the game counts, over 1,500 passages, with three
+    // seconds to read and remember and one to send, 1100 took 66 words a minute with no page missed.
+    // The big typing studies put the average at 52 on a keyboard and 36 on a phone, so knowing every
+    // lyric still lost it. 900 takes 54, or 64 with two pages missed: still a tough card. 800 is the
+    // number for an average typist to just make it.
     hard: { ink: 1200,
       desc: "More ink on the same clock. Titles still count, but long lyric passages are what will fill this page.",
       win: "Write 1200 characters in 13 pages. That's about 93 a page." },
@@ -2206,22 +2208,16 @@ export const RISK_TOKENS = 3;
    matched), the page is 20 seconds (18 until a 2026-10-16 retune), and the playtest that forced the 400 -> 1200 retune put a
    reciting player at ~8 characters a second. That is a hard ceiling of ~160 characters a
    page, and only if the typing starts the instant the word lands. Measured 2026-09-02: the
-   median lyric line holding a prompt word is ~37 characters, so the base target's 85 a page
-   is a little over two lines, and each page of this flourish is three or more.
-     8 pages  -> 138 a page. 17.2s of typing out of 20, 2.8s to read the word and find it.
-     9 pages  -> 122 a page. 15.3s of typing, 4.7s spare.
-    10 pages  -> 110 a page. Real, but only 18% over the pace the base win already asks for.
-    11 pages  -> 100 a page. Comfortably real.
-   The table predates the 18 -> 20s retune: the per-page figures still hold, but every row
-   now has two more seconds of slack, so 10 is now further from the edge than it was.
-   NOTE: this table was re-derived off the 1200 -> 1100 retune below by the same arithmetic,
-   not by a fresh playtest, so INK_FLOURISH_PAGES staying at 10 (rather than moving to 9, now
-   the closer analogue of the old "edge of the clock" row) has not been re-validated. Move it
-   here and the charm's desc follows; the charm id carries no number, because this one is
-   expected to move again once a real run has been measured.
-   On the dark side 1500 in ten pages asks 150 a page, just under the ceiling: 18.75s of
-   unbroken typing out of 20. The dark flourish is effectively out of reach, and that is the
-   honest reading of a 20-second page, not a number to soften. */
+   median lyric line holding a prompt word is ~37 characters, so the base target's 70 a page
+   is about two lines, and each page of this flourish is two and a half.
+     8 pages  -> 113 a page. 14.1s of typing out of 20, 5.9s to read the word and find it.
+     9 pages  -> 100 a page. 12.5s of typing.
+    10 pages  -> 90 a page. 11.3s of typing, and 30% over the pace the win asks for.
+    11 pages  -> 82 a page. Barely more than the win.
+   It has stayed at 10 while the target came down to 900, so the charm is easier than it was, for a
+   fast typist well inside reach. Move it here and the charm's desc follows; the charm id carries no
+   number for that reason.
+   On the dark side 1200 in ten pages asks 120 a page: 15s of unbroken typing out of 20. */
 export const INK_FLOURISH_PAGES = 10;
 /* Odd One Out — the reject grid. Each page shows ODD_TILES songs, of which exactly one is the
    odd one: the word appears in NEITHER its lyrics nor its title (so the tile isn't an unfair

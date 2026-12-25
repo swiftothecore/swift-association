@@ -2852,17 +2852,19 @@ function effectiveDropdown() {
   if (gameType === "challenge" && currentChallenge && currentChallenge.rule === "devil" && devilDropOff) return false;
   return currentMode.dropdown;
 }
+function switchRuleActive() {
+  return gameType === "challenge" && !!currentChallenge && currentChallenge.rule === "switchup";
+}
 // Whether THIS page accepts only a sung lyric line (no title): Lyricist mode always, and
 // Switch-Up on a lyric page.
 function lyricModeNow() {
-  if (currentMode.lyricOnly) return true;
-  return gameType === "challenge" && currentChallenge && currentChallenge.rule === "switchup" && roundLyricOnly;
+  return !!currentMode.lyricOnly || (switchRuleActive() && roundLyricOnly);
 }
 // ...and whether it accepts only a title: a title-only Custom preset, and the other half of
 // Switch-Up. The card says each page wants one or the other, and without this a line sung on a
 // title page cleared it, so a player who only ever sang never had to read the switch.
 function titleOnlyNow() {
-  return !!currentMode.titleOnly || switchTitlePage();
+  return !!currentMode.titleOnly || (switchRuleActive() && !roundLyricOnly);
 }
 // Title...? asks for a title and nothing else. A sung line still counts where its song fits, which
 // is almost never, so the page does not invite one.
@@ -2873,20 +2875,19 @@ function asksForTitleWord() {
 function shortTitleRuleActive() {
   return gameType === "challenge" && !!currentChallenge && currentChallenge.rule === "shorttitle";
 }
-// Switch-Up's thirteen pages, dealt as a hand when the run opens: a title first, then six of each,
-// shuffled until no more than three of a kind come together. Tossed page by page, one run in seven
-// gave six or more of one kind in a row, and the card is the switching.
-let switchHand = null;
+// Switch-Up's thirteen pages, dealt as one hand when the run opens (true is a page that wants a line):
+// a title first, then six of each, shuffled until no more than SWITCH_ROW of a kind fall together.
+// Tossed page by page, one run in seven gave six or more of one kind in a row, and the switching is
+// the card.
 const SWITCH_ROW = 3;
-function switchKind(n) {
-  if (n === 1 || !switchHand) {
-    const row = (h) => h.reduce((m, k, i) => { m.at = i && k === h[i - 1] ? m.at + 1 : 1; m.most = Math.max(m.most, m.at); return m; }, { at: 0, most: 0 }).most;
-    do switchHand = [false, ...shuffle(Array.from({ length: TOTAL_ROUNDS - 1 }, (_, i) => i % 2 === 0))]; while (row(switchHand) > SWITCH_ROW);
+let switchHand = [];
+function switchPageWantsLine(page) {
+  if (page === 1 || !switchHand.length) {
+    const rest = Array.from({ length: TOTAL_ROUNDS - 1 }, (_, i) => i % 2 === 0);
+    do switchHand = [false, ...shuffle(rest)];
+    while (switchHand.some((kind, i) => i >= SWITCH_ROW && switchHand.slice(i - SWITCH_ROW, i).every((k) => k === kind)));
   }
-  return !!switchHand[n - 1];
-}
-function switchTitlePage() {
-  return gameType === "challenge" && currentChallenge && currentChallenge.rule === "switchup" && !roundLyricOnly;
+  return !!switchHand[page - 1];
 }
 // Lenient (default) also matches the inflected forms above (cheat→cheats); strict
 // requires the exact word. Defaults to the active mode + the stem-matching opt-out.
@@ -15190,6 +15191,10 @@ const HINT_STUB = `<svg viewBox="0 0 20 20" class="hint-mark-svg" aria-hidden="t
 // The card's margin-note microphone (a challenge's `aside`): capsule a touch narrower at the top,
 // the cradle not quite symmetric, the stand leaning a hair. Ink only, currentColor.
 const CHALL_MIC = `<svg viewBox="0 0 24 24" class="chall-aside-mic" aria-hidden="true"><path d="M9.3 6.2c0-2 1.2-3.3 2.8-3.3s2.6 1.2 2.6 3.2v5.1c0 1.9-1.1 3.1-2.7 3.1s-2.8-1.2-2.7-3.1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M6.2 10.6c.1 3.7 2.5 6.1 5.9 6.1 3.3 0 5.6-2.5 5.8-5.9M12 16.9l.15 3.6M8.9 20.8c2-.25 4.2-.3 6.3-.05" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>`;
+// A challenge's pencilled note, on its card and on its briefing: plain text, with *word* marking the
+// highlighter's band.
+const asideText = (s) => escapeHtml(s).replace(/\*([^*]+)\*/g, `<span class="chall-aside-hl">$1</span>`);
+const challAsideHTML = (c) => c.aside ? `<div class="chall-aside">${CHALL_MIC}<span>${asideText(c.aside)}</span></div>` : "";
 
 // The dark side drawn as an eclipse, at invitation size, with its corona drawn out in uneven hand-ruled rays:
 // the results-screen offer is a bigger object than the shelf button, so it gets the fuller
@@ -16149,9 +16154,6 @@ function renderChallengeDetail(id) {
   // much the same tried or untried, and the flip was the only place that said which.
   if (canPeek) meta += `<span class="chall-meta-dark">dark side · ${darkLine}</span>`;
 
-  // The aside's markup: its copy is plain text with *word* marking the highlighter band.
-  const asideText = (s) => escapeHtml(s).replace(/\*([^*]+)\*/g, `<span class="chall-aside-hl">$1</span>`);
-
   // The stamp names what the seal's colour means, in the seal's own ink. It stands alone: the gold
   // star that used to sit beside it said "beaten" a fourth time, after the tick, the wax, and the word.
   const perfected = perfectedChallenge(id, rec);
@@ -16192,9 +16194,7 @@ function renderChallengeDetail(id) {
       swap("div", "chall-mods", challengeTermsHTML(c, mode), dk && challengeTermsHTML(dk, dkMode)) +
       // A pencilled aside in the era's ink, beside the goal it helps with. Outside the swap
       // cells on purpose: it is advice about playing, true on both sides, so the flip leaves it be.
-      (c.aside
-        ? `<div class="chall-aside">${CHALL_MIC}<span>${asideText(c.aside)}</span></div>`
-        : "") +
+      challAsideHTML(c) +
       // Unlike the aside above this one does differ by side, so it flips with the card. It sits
       // on a locked card too, on purpose: the player should read it before spending the token.
       (c.thinAside && thinWordRecord()
@@ -19142,7 +19142,7 @@ const TALLY_PREVIEWS = {
   risk:     { score: "14", sub: [{ v: "12", l: "needed" }, { v: "2:08", l: "on the clock" }], unit: "beads" },
   // A challenge a rule ended early, with the one rule figure a card can add (Insurance's).
   challenge: { score: "6", sub: [{ v: "7/13", l: "pages" }, { v: "1:04", l: "on the clock" }, { v: "+3", l: "verse bonus", gloss: "verse-bonus" }, { v: "3", l: "shields spent" }] },
-  ink:      { score: "1184", sub: [{ v: "1100", l: "needed" }, { v: "3:51", l: "on the clock" }, { v: "+9", l: "verse bonus", gloss: "verse-bonus" }], unit: "characters" },
+  ink:      { score: "984", sub: [{ v: "900", l: "needed" }, { v: "3:51", l: "on the clock" }, { v: "+9", l: "verse bonus", gloss: "verse-bonus" }], unit: "characters" },
 };
 
 /* ---- The run-story stamp ----
@@ -23446,7 +23446,7 @@ function typeHintSegments(input) {
       full: "The line below is your clue. Name the song it comes from.",
       short: "name the song the line is from" }];
   }
-  // Two cards that are won on what is written, and neither on the verse bonus.
+  // Lyric Lover and Long Story Long are won on what is written, and the verse bonus decides neither.
   if (verseRuleActive()) {
     input.placeholder = "sing me the line…";
     return [{ id: "whole-line", sticky: true,
@@ -23455,23 +23455,24 @@ function typeHintSegments(input) {
   }
   if (inkRuleActive()) {
     input.placeholder = "the line, then the next…";
-    if (phoneViewport()) return [{ id: "write-long", sticky: true,
-      full: "The more you write, the more you bank. Or tap the mic on your keyboard and say it.",
-      short: "write it, or tap the mic and say it" }];
-    return [{ id: "write-long", sticky: true,
-      full: "The more you write, the more you bank. A title only banks its own length.",
-      short: "the more you write, the more you bank" }];
+    // Thumbs are slower than ten fingers, so a phone is told about the mic on its keyboard.
+    return [{ id: "write-long", sticky: true, ...(phoneViewport()
+      ? { full: "The more you write, the more you bank. Or tap the mic on your keyboard and say it.",
+          short: "write it, or tap the mic and say it" }
+      : { full: "The more you write, the more you bank. A title only banks its own length.",
+          short: "the more you write, the more you bank" }) }];
   }
   // lyricModeNow, not currentMode.lyricOnly: Switch-Up borrows Normal's levers and picks the
   // answer type per PAGE, so a mode-level read would invite a title on its lyric pages and
-  // submitAnswer would then refuse the very thing this line asked for.
+  // submitAnswer would then refuse the very thing this line asked for. Both say how little of the
+  // line will do (MIN_LYRIC_WORDS): asked for "the line", people write all of it, and on a short
+  // clock that is most of the page.
   if (lyricModeNow()) {
-    input.placeholder = currentMode.lyricOnly ? "sing me the line with the word…" : "sing me the line…";
+    input.placeholder = "sing me the line…";
     return [{ id: "sing-line", sticky: true,
-      // Switch-Up's clock is short, and a whole line can take all of it.
-      ...(currentMode.lyricOnly
-        ? { full: "Sing the line the word is in. The more you write, the bigger the verse bonus.", short: "sing the line the word is in" }
-        : { full: "Sing the line the word is in. Four words of it will do.", short: "four words of the line will do" }) }];
+      full: "Sing the line the word is in. Four words of it will do" +
+        (switchRuleActive() ? "." : ", and more earns a bigger verse bonus."),
+      short: "four words of the line will do" }];
   }
   const segs = [];
   const suggesting = effectiveDropdown();
@@ -25430,24 +25431,22 @@ function renderPromptChrome() {
     if (wordConcealed) ww.dataset.concealed = "on";
     else ww.removeAttribute("data-concealed");
   }
-  // Switch-Up changes what it wants from page to page, so the words that change are written large,
-  // over the stroke they had on the card that came before the page.
-  const switching = gameType === "challenge" && !!currentChallenge && currentChallenge.rule === "switchup";
-  if (wl) wl.classList.toggle("is-switch", switching);
-  if (wl && switching) {
-    wl.style.display = "";
-    wl.innerHTML = roundLyricOnly ? `sing <b>a line</b> with` : `name <b>a song</b> with`;
-  } else if (wl) {
+  if (wl) {
     wl.style.display = hideWord ? "none" : "";
     wl.textContent = wordConcealed ? "the word, face down"
       : verseRuleActive() ? "write the whole line with"
       : inkRuleActive() ? "write all you can around"
+      : lyricModeNow() ? "sing a line with"
       : seaRuleActive() ? "tap a song that sings"
       : oneSongRuleActive() ? "name the one song that sings"
       : multiRuleActive() ? `write ${countWord(currentChallenge.need || 2)} songs with`
       : oddOneRuleActive() ? "which song never sings"
       : more.length ? (more.length === 1 ? "write one song with both" : "write one song with all three")
       : "write a song with";
+    // Switch-Up changes what it wants from page to page, so the words that change are written large,
+    // over the stroke they had on the card that came before the page.
+    wl.classList.toggle("is-switch", switchRuleActive());
+    if (switchRuleActive()) wl.innerHTML = roundLyricOnly ? `sing <b>a line</b> with` : `name <b>a song</b> with`;
     // Word Games: the lead-in says what this page did to the word, underlined in pen on the first page
     // that does it. At the verdict the word is put right and the usual line is back.
     if (gameType === "challenge" && currentChallenge && currentChallenge.rule === "wordfx" && !roundLocked) {
@@ -26623,39 +26622,25 @@ function tinyWander(wrap, el, word, roomX, { x, y, r: rest }) {
   leg();
 }
 
-// Switch-Up: which answer type this page wants + the running score.
-function renderSwitchBanner() {
-  if (gameType !== "challenge" || !currentChallenge || currentChallenge.rule !== "switchup") return;
-  const el = ensureChallBanner();
-  el.innerHTML =
-    `<span class="chall-pair"><span class="chall-prog-name">${roundLyricOnly ? "sing a lyric line" : "name a title"}</span>` +
-    `<span class="chall-prog-count">${score}/${currentChallenge.target || 9}</span></span>`;
-}
-// Long Story Long: the run's whole score, since pages cleared mean nothing here. Reads the
-// tally and what is still owed rather than a page count, because the decision the rule is
-// asking for ("do I stop and submit, or reach for another line?") is answered by the gap, not
-// by how far through the run you are.
-// What the rest of the run has to average, this page included until it is judged. The count beside it
-// already says how much is written, so what is left was the same number a second time.
-let inkMetAt = null;   // when the target was filled, so its stamp is pressed once and then simply there
+// Long Story Long: the run's whole score, since pages cleared mean nothing here. Beside the tally it
+// says what every page still to play has to bring, this one included until it is judged, because the
+// decision the rule is asking for ("do I stop and submit, or reach for another line?") is answered by
+// that and not by how far through the run you are. What is left in all is the tally's own sum.
 function inkPaceText(left) {
   const toPlay = Math.max(0, sessionRounds() - roundResults.length);
   return !toPlay ? `${left} short` : `needs ${Math.ceil(left / toPlay)} ${toPlay === 1 ? "this" : "a"} page`;
 }
-function inkTarget() { return (currentChallenge && currentChallenge.ink) || 1100; }
+function inkTarget() { return (currentChallenge && currentChallenge.ink) || 900; }
+let inkMetAt = null;   // when the target was filled, for its stamp (targetMetStamp)
 function renderInkBanner() {
   if (!inkRuleActive()) return;
   const el = ensureChallBanner();
   const left = Math.max(0, inkTarget() - gameInk);
-  // Filled is filled for good, so the fraction gives way to the stamp the results press on a beaten
-  // card, at a small size. The row is written more than once a page, so a press under way is picked up
-  // where it had got to.
+  // Filled is filled for good, so the fraction gives way to the stamp.
   if (left) inkMetAt = null; else inkMetAt ??= performance.now();
-  const since = left ? 0 : performance.now() - inkMetAt, pressing = !left && since < 500 && !motionReduced();
   el.innerHTML = left
     ? `<span class="chall-prog-name">${inkPaceText(left)}</span><span class="chall-prog-count">${gameInk}/${inkTarget()}</span>`
-    : `<span class="chall-prog-count">${gameInk} written</span><span class="chall-verdict-stamp${challengeDark ? " is-dark" : ""}${pressing ? " is-pressing" : ""}"` +
-      `${pressing ? ` style="animation-delay:${-Math.round(since)}ms"` : ""}>${CHALL_STAR}target met</span>`;
+    : `<span class="chall-prog-count">${gameInk} written</span>${targetMetStamp(inkMetAt)}`;
 }
 function multiRuleActive() {
   return gameType === "challenge" && !!currentChallenge && currentChallenge.rule === "multi";
@@ -27580,11 +27565,11 @@ function challengeWinCheck(c) {
   // Impostor: survive the run (no fatal misjudgement) AND name enough REAL words. Caught
   // impostors fill beads and count into `score`, so the real-answer tally is score - flagged.
   if (c.rule === "impostor") return !impostorFailed && (score - impostorFlagged) >= (c.target || 6);
-  // Lyric Lover: recall a target number of word-perfect-or-better lines this run.
+  // Lyric Lover: write a target number of whole lines this run (markSungLine).
   if (c.rule === "verse") return gameVersePerfect >= (c.target || 4);
   // Long Story Long: the character tally IS the win. Pages cleared are not consulted at all —
   // thirteen cheap four-word answers is a spotless 13/13 and a lost run.
-  if (c.rule === "ink") return gameInk >= (c.ink || 1100);
+  if (c.rule === "ink") return gameInk >= (c.ink || 900);
   // Thirty-One: an unbroken run (still alive) that cleared the target round (31).
   if (c.rule === "survive") return round >= (c.target || 31) && lives > 0;
   // Insurance: sudden death, and surviving all 13 pages is the WHOLE win. There is no bead
@@ -27737,7 +27722,7 @@ function challengeSlips(c = currentChallenge) {
     return slips(deepCutLeader().count, need, `${need} from one album`,
       "a song from another album uses one");
   }
-  // Lyric Lover measures word-perfect recall, one line to a page.
+  // Lyric Lover counts whole lines, one to a page.
   if (c.rule === "verse") {
     const need = c.target || 4;
     return slips(gameVersePerfect, need, `${need} whole line${need === 1 ? "" : "s"}`,
@@ -27898,14 +27883,15 @@ function endChallenge() {
   if (c.rule === "newsong") setHuntHeadline(won);
   setResultStamps(false, false);
   $("namePrompt").style.display = "none";
-  $("verseAnthology").style.display = "none";
+  // The slip of lines the run was written in, on the two cards that are won on nothing else. No other
+  // card's page has the room to spare.
+  if (verseRuleActive() || inkRuleActive()) renderVerseAnthology();
+  else $("verseAnthology").style.display = "none";
   hideNewBestBanner();
 
   // Bank the run before the defeat is recorded, so the winning run itself counts toward the
   // achievement tally. A seventh-run win does not offer a return because the challenge pays
   // its ordinary first-defeat token instead.
-  // The slip of lines the run was written in, on the two cards that are won on them.
-  if (c.rule === "verse" || c.rule === "ink") renderVerseAnthology();
   const returnRunsBefore = challengeRecord(c.id).returnRuns;
   if (!devNoLog) recordCompletedChallengeRun(c.id, challengeDark);
   const returnJustReady = !devNoLog && !won && returnRunsBefore < CHALLENGE_RETURN_RUNS
@@ -27967,9 +27953,8 @@ function endChallenge() {
       && roundResults.every((ok, i) => ok || accelSeconds(i + 1) >= 10)) unlock("win-shrinking-timer-all-pages-under-10s");
   // Part The Sea — won Sea of Songs without ever tapping a decoy tile.
   if (rewardRun && c.rule === "sea" && won && seaDecoyTaps === 0) unlock("win-sea-of-songs-no-decoys");
-  // Knowing All The Words — every scored Lyric Lover line was recalled word-perfect, and none of
-  // them by a fuzzy match: a line with a slip in it still grades "perfect" on coverage alone, and
-  // the charm's own words are "no fuzzy recalls".
+  // Knowing All The Words: every scored Lyric Lover line was word-perfect, not one typo. A line with a
+  // word out still counts for the card, and one with a slip in it is a fuzzy match, so both are asked.
   if (rewardRun && c.rule === "verse" && won && score > 0 && gameVersePerfect === score && gameFuzzyMatches === 0 && verseKeepsake.every((k) => !k.out)) unlock("win-lyric-lover-all-lines-word-perfect");
   // Two Is Better Than One — a perfect Double Trouble run: all 13 pages cleared with two songs.
   // Keyed on the id, not the rule: Name Three borrows the same `multi` rule, and a perfect run
@@ -28089,9 +28074,6 @@ function endChallenge() {
   // sends you to are recognisably about the same thing.
   const returnLine = returnJustReady && tokensCanBuy()
     ? `<div class="chall-result-token">${CHALL_TICKET} you can now hand this one back for its token</div>` : "";
-  // Long Story Long: the run's actual score, plus where it came from. The split is the whole
-  // post-mortem — a run that banked eleven titles and lost is a different failure from one
-  // that sang nine long lines and ran three pages short, and the page count says neither.
   const inkLine = c.rule === "common" ? fastestThreadLine() : c.rule === "ink"
     // Over every page of the run, as the card shares the target out: left to the pages that banked
     // something, a lost run read as a better average than the one it needed. The totals are said above.
@@ -29986,9 +29968,8 @@ function briefCardHTML(c, o) {
   return briefSheetHTML({ ...o, seed, cls: `${c.dark ? " is-dark" : ""}${o.album ? " has-album" : ""}`, attrs: curtainAlbumAttr(o.album),
     art: `<span class="brief-seal" aria-hidden="true">${sealMarkup(playedSideSeals(c)[c.id])}</span>`,
     kicker: curtainKickerHTML(o.kicker, c.dark), terms: briefTermsHTML(c, c.dark ? CHALLENGE_BY_ID[c.id] : null, seed) +
-      // The same pencilled note its card on the shelf wears, for whoever came here by the dice or a replay.
-      (c.aside ? `<div class="chall-aside brief-aside">${CHALL_MIC}<span>` +
-        escapeHtml(c.aside).replace(/\*([^*]+)\*/g, `<span class="chall-aside-hl">$1</span>`) + `</span></div>` : "") });
+      // The note its card on the shelf wears, for whoever came here by the dice or a replay.
+      challAsideHTML(c) });
 }
 // The plain briefing: the name, the rule and the win condition, as the challenge's own card has them.
 function challengeBriefHTML(c) {
@@ -31651,9 +31632,8 @@ function advanceRound(options = {}) {
   if (shownCoachmarkId !== "guideMatch") dismissCoachmark();
   // Switch-Up decides this page's answer type up front — BEFORE the word is drawn — so the
   // word pool can honour the "lyric pages avoid title words" rule (see pickWord). Round 1
-  // always opens on a title, a gentle start. applyChallengeRound just renders the banner.
-  if (gameType === "challenge" && currentChallenge && currentChallenge.rule === "switchup")
-    roundLyricOnly = switchKind(round);
+  // always opens on a title, a gentle start.
+  if (switchRuleActive()) roundLyricOnly = switchPageWantsLine(round);
   // Impostor: is THIS page a decoy? Decided at run start (setupImpostorChallenge). A fake page
   // draws from IMPOSTOR_WORDS and has NO valid answer — the player must flag it, not answer it.
   roundIsImpostor = impostorRuleActive() && impostorRounds.has(round);
@@ -33569,6 +33549,10 @@ function devMarkInkFilled() {
 function inkRuleActive() {
   return gameType === "challenge" && !!currentChallenge && currentChallenge.rule === "ink";
 }
+// Lyric Lover, the other card about how much of the lyric is written: whole lines, not characters.
+function verseRuleActive() {
+  return gameType === "challenge" && !!currentChallenge && currentChallenge.rule === "verse";
+}
 
 // A pool with its songs' former readings (formerSong) behind it, so today's words always get the first say. A reading
 // that doesn't sing the page's word stays out: nearPromptWord takes a song with no spot for the
@@ -33738,7 +33722,7 @@ function matchSungPhrase(normPhrase, pool) {
     const song = shortLineSong(normPhrase, pool);
     if (!song) return null;
     const { text: line, lines } = recoverLyricLine(song, normPhrase);
-    return { song, line, fuzzy: false, ink: lyricInk(normPhrase, line), ...gradeSungLine(normPhrase, line, lines) };
+    return { song, line, fuzzy: false, ink: lyricInk(normPhrase, line), said: normPhrase, ...gradeLyricRecall(normPhrase, line, lines) };
   }
   // Multi-line recall still "just works": the word only has to be somewhere in the block
   // that was typed, not in one particular line of it. The bare-word / word+filler cheat
@@ -33750,7 +33734,7 @@ function matchSungPhrase(normPhrase, pool) {
     if (s._normLyrics.includes(normPhrase) || s._normLyricsBare.includes(normPhrase)) {
       const { text: line, lines } = recoverLyricLine(s, normPhrase);
       if (!matchSingsPromptWord(s, normPhrase, line, !s._normLyrics.includes(normPhrase))) continue;
-      return { song: s, line, fuzzy: false, ink: lyricInk(normPhrase, line), ...gradeSungLine(normPhrase, line, lines) };
+      return { song: s, line, fuzzy: false, ink: lyricInk(normPhrase, line), said: normPhrase, ...gradeLyricRecall(normPhrase, line, lines) };
     }
   }
 
@@ -33786,7 +33770,7 @@ function matchSungPhrase(normPhrase, pool) {
   }
   if (!best) return null;
   const { text: line, lines } = best.span;
-  return { song: best.song, line, fuzzy: true, ink: lyricInk(normPhrase, line), ...gradeSungLine(normPhrase, line, lines) };
+  return { song: best.song, line, fuzzy: true, ink: lyricInk(normPhrase, line), said: normPhrase, ...gradeLyricRecall(normPhrase, line, lines) };
 }
 
 // A sung line that missed every valid song but is, by the same matcher and the same thresholds,
@@ -33908,7 +33892,7 @@ function soCloseLine(typed) {
   if (!np || np.split(" ").length < SO_CLOSE_WORDS || isTitleFragment(np)) return null;
   const held = matchLyricLine(raw);
   // On Lyric Lover a piece the page would have taken is still not the line, so it is only close.
-  if (held && roundTakesSong(held.song)) return { song: held.song, line: held.line, had: !shortOfWholeLine(held), np };
+  if (held && roundTakesSong(held.song)) return { song: held.song, line: held.line, had: markSungLine(held).whole !== false, np };
   // Scored per song, not per pressing: a remix singing the same line is not a rival.
   const best = new Map();
   for (const s of withFormerReadings(currentSongs)) {
@@ -33942,43 +33926,77 @@ function soCloseShownLine(song, np, bare) {
   const before = at.map((i) => rows[i - 1]).find((l) => l && sings(l));
   return before ? [before, ...span].join("\n") : null;
 }
-// Put the player's words back in full ink on the card's line: an in-order alignment of what
-// was typed against the line's words, each allowed one slip (on a short word, only two letters
-// swapped, "em" for "me"), the last typed word allowed to be half written. Words they skipped stay in the faded wrong-card ink.
-function inkSoCloseLine(lineEl, np) {
-  const typed = np.split(" ");
+// The words printed on a card's line, each with its row and whether it is in brackets, and `had` on the
+// ones the player wrote: an in-order alignment of what was typed against them, a misspelt word still
+// being the word (sameSungWord). A line cut off mid-word (`cut`) has its last word half written, and
+// that much of it is the player's too.
+function cardLineWords(lineEl, said, cut) {
   const words = [];
-  const walker = document.createTreeWalker(lineEl, NodeFilter.SHOW_TEXT);
+  const walker = document.createTreeWalker(lineEl, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  let row = 0, depth = 0;
   for (let n; (n = walker.nextNode());) {
-    for (const m of n.data.matchAll(/[\p{L}\p{N}'’]+/gu)) {
-      const w = normalizeLyric(m[0]);
-      if (w) words.push({ node: n, start: m.index, end: m.index + m[0].length, w });
+    if (n.nodeName === "BR") row++;
+    if (n.nodeType !== Node.TEXT_NODE) continue;
+    for (const m of n.data.matchAll(/[\p{L}\p{N}'’]+|[()[\]]/gu)) {
+      if ("([".includes(m[0])) depth++;
+      else if (")]".includes(m[0])) depth--;
+      else {
+        const w = normalizeLyric(m[0]);
+        if (w) words.push({ node: n, start: m.index, end: m.index + m[0].length, w, row, aside: depth > 0, had: false });
+      }
     }
   }
-  const same = (t, w, last) => t === w || (last && t.length >= 3 && w.startsWith(t)) ||
-    swappedNeighbours(t, w) || (Math.min(t.length, w.length) >= 4 && typoDistance(t, w) <= 1);
+  // Two of the line's words closed up into one, or one of them opened into two, are read as she has them.
+  const sent = said.split(" "), typed = [];
+  for (let j = 0; j < sent.length; j++) {
+    const parts = words.findIndex(({ w }, i) => i > 0 && words[i - 1].w + w === sent[j]);
+    const joined = sent[j] + (sent[j + 1] || "");
+    if (parts > 0) typed.push(words[parts - 1].w, words[parts].w);
+    else if (j + 1 < sent.length && words.some(({ w }) => w === joined)) { typed.push(joined); j++; }
+    else typed.push(sent[j]);
+  }
   const L = words.length, T = typed.length;
+  const same = (j, i) => sameSungWord(typed[j], words[i].w) ||
+    (cut && j === T - 1 && typed[j].length >= 3 && words[i].w.startsWith(typed[j]));
   const dp = Array.from({ length: L + 1 }, () => new Array(T + 1).fill(0));
   for (let i = L - 1; i >= 0; i--) for (let j = T - 1; j >= 0; j--) {
-    dp[i][j] = same(typed[j], words[i].w, j === T - 1)
-      ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    dp[i][j] = same(j, i) ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
   }
-  if (dp[0][0] < 2) return;
-  const hits = [];
   for (let i = 0, j = 0; i < L && j < T;) {
-    if (same(typed[j], words[i].w, j === T - 1) && dp[i][j] === dp[i + 1][j + 1] + 1) { hits.push(words[i]); i++; j++; }
+    if (same(j, i) && dp[i][j] === dp[i + 1][j + 1] + 1) { words[i].had = true; i++; j++; }
     else if (dp[i + 1][j] >= dp[i][j + 1]) i++;
     else j++;
   }
-  // Wrapped from the end backwards, so splitting a text node never moves an offset still to come.
-  for (const h of hits.reverse()) {
-    h.node.splitText(h.end);
-    const mid = h.node.splitText(h.start);
+  return words;
+}
+function wrapLineWords(words, cls) {
+  // From the end backwards, so splitting a text node never moves an offset still to come.
+  for (const { node, start, end } of words.reverse()) {
+    node.splitText(end);
+    const mid = node.splitText(start);
     const span = document.createElement("span");
-    span.className = "sc-had";
+    span.className = cls;
     mid.replaceWith(span);
     span.appendChild(mid);
   }
+}
+// A page that ran out on an unsent line: the player's words come back in full ink, and the ones they
+// skipped stay in the faded ink of a wrong card.
+function inkSoCloseLine(lineEl, said) {
+  const had = cardLineWords(lineEl, said, true).filter((w) => w.had);
+  if (had.length >= 2) wrapLineWords(had, "sc-had");
+}
+// A line that was handed in: the words left out or got wrong are put in by the red pen, as a marked page
+// has them. Not an ad-lib the lead was sung without, which the marking forgave, and not the start or end
+// of a line either side that the phrase only ran into.
+function penInMissedWords(lineEl, said) {
+  if (!lineEl) return;
+  const words = cardLineWords(lineEl, said, false), rows = [];
+  for (const w of words) (rows[w.row] ||= []).push(w);
+  const share = (r) => r.filter((w) => w.had).length / r.length;
+  const most = Math.max(...rows.filter(Boolean).map(share));
+  const marked = rows.filter((r) => r && share(r) >= Math.min(most, 0.5));
+  wrapLineWords(marked.flatMap((r) => r.filter((w) => !w.had && (!w.aside || r.every((x) => x.aside)))), "sc-missed");
 }
 function markSoClose(card, close) {
   if (!card) return;
@@ -34050,55 +34068,6 @@ function recoverLyricSpan(song, normPhrase, bare) {
   return { text: best.text.join("\n"), lines: best.text.filter((l) => normLine(l)).length, over: best.over };
 }
 
-// Lyric Lover asks for whole lines, so a line there is marked word by word and not by how many words
-// there are: "the" for "her" used to cost nothing, and a small word left out cost the line. One word
-// wrong, missing, or put in is forgiven, two are not, and a misspelt word is still the word.
-const WHOLE_LINE_OUT = 1;
-function sameSungWord(typed, sung) {
-  return typed === sung || swappedNeighbours(typed, sung) ||
-    (Math.min(typed.length, sung.length) >= 4 && typoDistance(typed, sung) <= (sung.length >= 8 ? 2 : 1));
-}
-// How many words out the best stretch of the typed words is from the whole of `sung`. What comes
-// before and after it is free: that is the lines either side. Two words closed up into one, or one
-// opened into two, are the same words.
-function wordsOut(typed, sung) {
-  let two = null, prev = new Array(typed.length + 1).fill(0);
-  for (let i = 1; i <= sung.length; i++) {
-    const row = [i];
-    for (let j = 1; j <= typed.length; j++) {
-      let d = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (sameSungWord(typed[j - 1], sung[i - 1]) ? 0 : 1));
-      if (two && typed[j - 1] === sung[i - 2] + sung[i - 1]) d = Math.min(d, two[j - 1]);
-      if (j > 1 && typed[j - 2] + typed[j - 1] === sung[i - 1]) d = Math.min(d, prev[j - 2]);
-      row.push(d);
-    }
-    two = prev; prev = row;
-  }
-  return Math.min(...prev);
-}
-// The nearest a phrase comes to a whole line of the span it matched: the line that sings the page's
-// word, or the span as one piece. Read with its bracketed ad-libs and without them. Null when there
-// is nothing long enough there to be a line (RECALL_TIER_MIN_WORDS).
-function wholeLineOut(normPhrase, line) {
-  const typed = normPhrase.split(" ").filter(Boolean), rows = String(line).split("\n");
-  const reads = [...rows.filter((r) => lineSingsPromptWord(r)), line]
-    .flatMap((r) => [normalizeLyric(r), normalizeLyric(stripLyricBrackets(r))])
-    .map((r) => r.split(" ").filter(Boolean)).filter((r) => r.length >= RECALL_TIER_MIN_WORDS);
-  return reads.length ? Math.min(...reads.map((r) => wordsOut(typed, r))) : null;
-}
-// All of a line was written and some of it was wrong, as against a piece of one written right.
-function wordsAstray(m) {
-  return !!m.out && m.coverage > 0.8;
-}
-// The verdict's grade. Everywhere but Lyric Lover it is the ordinary one.
-function gradeSungLine(normPhrase, line, lines) {
-  const g = gradeLyricRecall(normPhrase, line, lines);
-  if (!verseRuleActive()) return g;
-  const out = wholeLineOut(normPhrase, line), whole = out != null && out <= WHOLE_LINE_OUT;
-  const high = g.tier === "perfect" || g.tier === "verse";
-  const kept = whole === high ? g : whole ? { ...g, tier: "perfect", bonus: 2 } : { ...g, tier: "good", bonus: 1 };
-  return { ...kept, whole, out, said: normPhrase };
-}
-
 // Grade how much of the matched real line the player actually typed. Typing the
 // minimum scrapes a pass with no bonus; recalling most / all of the line earns a
 // "verse bonus" and a louder celebration. A word-perfect block spanning WHOLE_VERSE_LINES
@@ -34163,6 +34132,68 @@ function gradeSpanOn(normPhrase, normLine, lines) {
   return { tier: "base", bonus: 0, coverage, lines };
 }
 
+/* ---------- A sung line, word by word ----------
+   The grade above counts how many words were written and never which, so "the" for "her" costs it
+   nothing and a line with two wrong words can come out as the whole of it. That is the grade everywhere,
+   and it is left alone. This is the marking on top of it, done once, when the line is handed in: how many
+   words it is out by, so no page calls a line word-perfect that isn't. A misspelt word is still the word.
+   Lyric Lover is won on whole lines, so there the marking is the grade as well. */
+const WHOLE_LINE_OUT = 1;   // words a line may be out by on Lyric Lover and still count as whole
+const lyricWords = (text) => normalizeLyric(text).split(" ").filter(Boolean);
+function sameSungWord(typed, sung) {
+  if (typed === sung || swappedNeighbours(typed, sung)) return true;
+  const slips = sung.length >= 8 ? 2 : 1;
+  return Math.min(typed.length, sung.length) >= 4 && Math.abs(typed.length - sung.length) <= slips &&
+    typoDistance(typed, sung) <= slips;
+}
+// How many words the nearest stretch of what was typed is from the whole of `sung`: wrong, missing, or
+// put in. What was typed before and after it is free, being the lines either side. Two words closed up
+// into one, or one opened into two, are the same words.
+function wordsOut(typed, sung) {
+  let two = null, prev = new Array(typed.length + 1).fill(0);
+  for (let i = 1; i <= sung.length; i++) {
+    const row = [i];
+    for (let j = 1; j <= typed.length; j++) {
+      let d = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (sameSungWord(typed[j - 1], sung[i - 1]) ? 0 : 1));
+      if (two && typed[j - 1] === sung[i - 2] + sung[i - 1]) d = Math.min(d, two[j - 1]);
+      if (j > 1 && typed[j - 2] + typed[j - 1] === sung[i - 1]) d = Math.min(d, prev[j - 2]);
+      row.push(d);
+    }
+    two = prev; prev = row;
+  }
+  return Math.min(...prev);
+}
+// The least that `said` is out by, over the given pieces of lyric, each read with its bracketed ad-libs
+// and without them. Null when none of them is long enough to be a line (RECALL_TIER_MIN_WORDS).
+function leastWordsOut(said, pieces) {
+  const typed = lyricWords(said);
+  const reads = pieces.flatMap((text) => {
+    const full = lyricWords(text), lead = lyricWords(stripLyricBrackets(text));
+    return (lead.length || full.length) < RECALL_TIER_MIN_WORDS ? [] : lead.length ? [full, lead] : [full];
+  });
+  return reads.length ? Math.min(...reads.map((sung) => wordsOut(typed, sung))) : null;
+}
+// The matched line as the verdict has it, with `out`, the words it is out by.
+// On Lyric Lover the line is the one that sings the page's word, or everything the phrase spans. It comes
+// back with `whole`, whether it counts, and the grade to match; `out` is null for a line too short to.
+// Everywhere else `whole` is not set and the grade stands. Only a line graded word-perfect is measured
+// there, since no other grade says anything of the words: over all it spans, less a last row that was
+// only started, which the grade sets aside too.
+function markSungLine(m) {
+  if (!m) return null;
+  const rows = m.line.split("\n");
+  if (verseRuleActive()) {
+    const out = leastWordsOut(m.said, [...rows.filter(lineSingsPromptWord), m.line]);
+    const whole = out != null && out <= WHOLE_LINE_OUT, high = m.tier === "perfect" || m.tier === "verse";
+    const grade = whole === high ? {} : whole ? { tier: "perfect", bonus: 2 } : { tier: "good", bonus: 1 };
+    return { ...m, ...grade, out, whole };
+  }
+  if (m.tier !== "perfect") return { ...m, out: 0 };
+  const last = lyricWords(rows[rows.length - 1]);
+  if (rows.length > 1 && wordsOut(lyricWords(m.said), last) * 2 > last.length) rows.pop();
+  return { ...m, out: leastWordsOut(m.said, [rows.join("\n")]) || 0 };
+}
+
 // Is the typed text nothing but a piece of a song TITLE? Then the gauge stays dark. Almost
 // every song sings its own title, so without this a player could type a title they merely
 // SUSPECT, watch the gauge light, and have the song confirmed as an answer without recalling
@@ -34175,9 +34206,9 @@ function isTitleFragment(np) {
   return allSongs.some((s) => s._normTitleLyric.includes(np));
 }
 
-// Somebody writing a title, however badly: a piece of one, one with a note after it ("taylor's version",
-// "from the vault"), or one half remembered ("we are never getting back together").
-// Half the words have to be in a title before it is worth comparing letter by letter, since this runs on every key.
+// Is somebody writing a title, however badly? A piece of one, one with a note after it ("taylor's
+// version", "from the vault"), or one half remembered ("we are never getting back together"). Asked on
+// every key of a title page, so half the words have to be in a title before it is read letter by letter.
 function nearTitle(np) {
   const words = np.split(" ").map((w) => " " + w);
   return allSongs.some(({ _normTitleLyric: t }) => t.includes(np) || (t.includes(" ") && np.startsWith(t + " ")) ||
@@ -34370,7 +34401,6 @@ function verseProgress(text) {
     // Nor for one still under the length a sung answer needs and not a whole short line yet, which
     // Enter would not take at all ("We lie b", on the way to "We lie back").
     if ((tier === "perfect" || tier === "verse") && (!phraseSingsPromptWord(np, text) ||
-        (verseRuleActive() && !gradeSungLine(np, line, lines).whole) ||
         !matchSingsPromptWord(s, np, line, !s._normLyrics.includes(np)) ||
         (!sungPhraseLongEnough(np) && !shortLineSong(np)))) return "good";
     return tier === "base" ? "fragment" : tier;
@@ -34391,8 +34421,16 @@ function garbledLineProgress(np, raw) {
   if (!sungPhraseLongEnough(np) || phraseSingsPromptWord(np, raw)) return null;
   const m = matchGarbledLine(np, singableSongs());
   if (!m) return null;
-  if (m.whole && m.coverage < RECALL_PERFECT) return "good";   // a forgiven word is news for the verdict
   return m.tier === "base" ? "fragment" : m.tier;
+}
+
+// The rung the meter shows. The top two say the line is all there, and Lyric Lover will not have that of
+// a line two words out, so on its pages the verdict is asked before either is lit.
+function meterTier(text) {
+  const tier = verseProgress(text);
+  if (!verseRuleActive() || (tier !== "perfect" && tier !== "verse")) return tier;
+  const m = markSungLine(matchLyricLine(text));
+  return m && m.whole ? tier : "good";
 }
 
 const VERSE_METER = {
@@ -34417,20 +34455,19 @@ function renderVerseMeter(text) {
   // those challenges is that the word is gone, and nothing else on screen may hand it back.
   if (!promptWordLegible()) { meter.hidden = true; return; }
   // A title-only page never takes a sung line (see submitAnswer), so a gauge climbing toward a
-  // verse bonus would be promising a page the verdict is about to refuse.
-  // Switch-Up is the page where a player forgets which it wants, so the note a barred line gets stands here
-  // once what is written is too long to be a title and no title or card fits it. True of any text, real
-  // line or not, so it confirms nothing.
+  // verse bonus would be promising a page the verdict is about to refuse. What stands here instead is
+  // the note a barred line gets, once four words are written and no title or card fits them: Enter would say so too, but with the line all written and the clock spent. True of any
+  // text, real line or not, so it confirms nothing.
   if (titleOnlyNow()) {
     const np = normalizeSungPhrase(text);
-    const lost = switchTitlePage() && np.split(" ").filter(Boolean).length >= MIN_LYRIC_WORDS && !nearTitle(np) && !rankMatches(text).length;
+    const lost = np.split(" ").length >= MIN_LYRIC_WORDS && !nearTitle(np) && !rankMatches(text).length;
     meter.hidden = !lost;
     meter.classList.toggle("barred", lost);
-    const label = meter.querySelector(".vm-label");
-    if (lost && !label.textContent.startsWith("title page")) label.innerHTML = `<span class="vm-typed">title page</span>this page wants <b>the title</b>, not the line`;
+    if (lost) meter.querySelector(".vm-label").innerHTML =
+      `<span class="vm-typed">title page</span>this page wants <b>the title</b>, not the line`;
     return;
   }
-  const tier =(gameType !== "daily" && hintTier >= 3) ? null : verseProgress(text);
+  const tier = (gameType !== "daily" && hintTier >= 3) ? null : meterTier(text);
   // Dark gauge, but the line is one of a song the page bars by its title: say so in the gauge's
   // place instead of letting the clock run out on it. Only ever when the gauge itself is dark.
   const barred = tier ? null : barredLyricProgress(text);
@@ -34911,7 +34948,7 @@ function submitAnswer(song, isTimeout) {
     suggestionIndex = -1;   // typed, not taken off the list — until the dropdown branch says otherwise
     if (lyricModeNow()) {                   // Lyricist mode / Switch-Up lyric page: lyric line only
       triedLyric = true;
-      lyricMatch = matchLyricLine($("songInput").value);
+      lyricMatch = markSungLine(matchLyricLine($("songInput").value));
       if (lyricMatch) song = lyricMatch.song;
     } else {
       /* Enter accepts a suggestion, so the list it accepts from has to be the one the line as
@@ -34976,7 +35013,7 @@ function submitAnswer(song, isTimeout) {
         // reach here at all, since hintsAllowed retires the ladder outright.
         if (!song && hintTier < 3 && !titleOnlyNow()) {
           triedLyric = true;
-          lyricMatch = matchLyricLine(raw);
+          lyricMatch = markSungLine(matchLyricLine(raw));
           if (lyricMatch) song = lyricMatch.song;
         }
       }
@@ -35023,7 +35060,7 @@ function submitAnswer(song, isTimeout) {
       const flashed = rejectFlashTimer;
       if (triedLyric) nudgeLyricNeedsWord($("songInput").value);
       // Judged on length alone, never on whether the line is real, so it confirms no song.
-      else if (switchTitlePage() && sungPhraseLongEnough(normalizeSungPhrase($("songInput").value)))
+      else if (titleOnlyNow() && sungPhraseLongEnough(normalizeSungPhrase($("songInput").value)))
         softRejectFlash(`a sung line won't count here. <b>name the title</b>`);
       // Nothing above had a reason to give, and silence reads as a key that didn't work. Said of
       // any line with no match, never of one kind of line, so it confirms no song.
@@ -35483,7 +35520,7 @@ function submitAnswer(song, isTimeout) {
     gameLyricistXp += Math.round((LYRIC_TIER_XP[lyricMatch.tier] || 0) * (0.5 + 0.5 * (lyricMatch.coverage || 0)) * lyricLenFactor);
     if (versePlus) {
       gameVersePerfect++;                // lifetime versePerfect / milestone achievements
-      verseKeepsake.push({ out: lyricMatch.out || 0, line: lyricMatch.line, word: currentWord, tier: lyricMatch.tier, page: round, song: song.title, album: song.album });
+      verseKeepsake.push({ line: lyricMatch.line, out: lyricMatch.out, word: currentWord, tier: lyricMatch.tier, page: round, song: song.title, album: song.album });
     }
     if (lyricMatch.tier === "verse") { gameWholeVerses++; unlock("recall-whole-verse-word-perfect"); earnPolaroid("typewriter"); }
     // The neighbor's dog — the "dyed it key lime green" line recalled word-perfect (or better).
@@ -35492,12 +35529,13 @@ function submitAnswer(song, isTimeout) {
     lyricAnswerSongs.push(song.title);
     if (lyricAnswerSongs.filter((t) => t === song.title).length >= 3) unlock("answer-3-rounds-same-song");
     // A whole verse is word-perfect too, only longer: the "verse" tier is the same grade at four lines.
-    if (versePlus && !lyricMatch.out) unlock("recall-lyric-line-word-perfect");
+    // Not the word Lyric Lover forgives, though: that line only counts as whole.
+    if (versePlus && !(lyricMatch.whole && lyricMatch.out)) unlock("recall-lyric-line-word-perfect");
     if (lyricMatch.fuzzy) {              // landed it without the line being verbatim
       gameFuzzyMatches++;
       unlock("win-fuzzy-lyric-match");
     }
-    // Lyric Lover counts word-perfect lines, and this one has only just been counted: the refresh
+    // Lyric Lover counts whole lines, and this one has only just been counted: the refresh
     // above read the page as a slip, and said "out of reach now" over a perfect last chance.
     renderChallengeMargin();
   }
@@ -36166,38 +36204,27 @@ function moreSongsBlock(pool, shown, word) {
       `<ul class="more-songs-list">${rows}</ul>${next}${searcher}</div>`;
 }
 
-// Lyric Lover: any real piece of a line clears the page, but the card is won on whole ones, so a page
-// that spent a slip never wears the praise or the star of one that counted.
-function verseRuleActive() {
-  return gameType === "challenge" && !!currentChallenge && currentChallenge.rule === "verse";
-}
-function shortOfWholeLine(m) {
-  return !!m && verseRuleActive() && m.tier !== "perfect" && m.tier !== "verse";
-}
-// A line of a word or two is all there and still can't count (RECALL_TIER_MIN_WORDS).
-function lineTooShort(m) {
-  return normalizeLyric(stripLyricBrackets(m.line || "")).split(" ").filter(Boolean).length < RECALL_TIER_MIN_WORDS;
-}
-function lyricBanner(m) {
-  if (m.whole && m.out) return "one word out";
-  if (shortOfWholeLine(m) && !lineTooShort(m)) return wordsAstray(m) ? `${countWord(m.out)} words out` : "part of the line";
-  return LYRIC_BANNERS[m.tier] || LYRIC_BANNERS.base;
-}
-function partLineNote(m) {
-  if (m && m.whole && m.out) return `<p class="part-note">close enough, the line counts</p>`;
-  if (!m || !shortOfWholeLine(m)) return "";
-  return `<p class="part-note">${lineTooShort(m) ? "the page is cleared, but that line is too short to count" : wordsAstray(m) ? "the page is cleared, but the line doesn't count" : "the page is cleared, but only a whole line counts"}</p>`;
-}
-// The card prints the line as she sings it, with the words the player left out or got wrong put in by
-// the red pen, the way a marked page has them.
-function redPenMissed(card, typed) {
-  const lineEl = card && card.querySelector(".lyric-line");
-  if (!lineEl) return;
-  inkSoCloseLine(lineEl, normalizeSungPhrase(typed));
-  if (lineEl.querySelector(".sc-had")) card.classList.add("is-marked");
-}
-
 const LYRIC_BANNERS = { base: "you knew the line", good: "nicely recalled", perfect: "word-perfect", verse: "the whole verse" };
+// Nothing out by a word is called word-perfect: it is told how many. On Lyric Lover any real piece of a
+// line clears the page, but the card is won on whole ones, so a page that spent a slip never wears the
+// praise of one that counted.
+function lyricBanner(m) {
+  if (!m.out) return LYRIC_BANNERS[m.tier] || LYRIC_BANNERS.base;
+  return partOfLine(m) ? "part of the line" : `${countWord(m.out)} word${m.out === 1 ? "" : "s"} out`;
+}
+// A piece of a line written right, as against all of one with some of it wrong.
+function partOfLine(m) {
+  return m.whole === false && m.coverage <= 0.8;
+}
+// Lyric Lover's page is cleared either way, so under the banner it says whether the line counted.
+function wholeLineNote(m) {
+  if (!m || m.whole == null || (m.whole && !m.out)) return "";
+  const say = m.whole ? "close enough, the line counts"
+    : m.out == null ? "the page is cleared, but that line is too short to count"
+    : partOfLine(m) ? "the page is cleared, but only a whole line counts"
+    : "the page is cleared, but the line doesn't count";
+  return `<p class="part-note">${say}</p>`;
+}
 const FIRST_THOUGHT_SECONDS = 1;
 
 // A quick answer is already timed by the page stopwatch. Multi-answer pages are excluded:
@@ -36224,9 +36251,9 @@ const VERSE_STICKERS = {
   perfect: { label: "word-perfect",    tone: "gold" },
   verse:   { label: "the whole verse", tone: "rose", big: true },
 };
-function verseSticker(tier, bonus) {
+function verseSticker({ tier, bonus, out }) {
   if (!bonus) return "";
-  const cfg = VERSE_STICKERS[tier] || VERSE_STICKERS.good;
+  const cfg = VERSE_STICKERS[out ? "good" : tier] || VERSE_STICKERS.good;
   return stickerHTML({ amt: bonus, label: cfg.label, tone: cfg.tone, big: cfg.big });
 }
 
@@ -36503,8 +36530,9 @@ function showCorrectFeedback(song, lyricMatch) {
     : `<p class="vw-say good">${verdictMark("good")}<span class="vw-title">${escapeHtml(censor(song.title))}</span>` +
       ` <span class="vw-verb">sings</span> ${word}</p>`;
   const bonus = lyricMatch ? lyricMatch.bonus : 0;
-  const sticker = lyricMatch && !shortOfWholeLine(lyricMatch) ? verseSticker(lyricMatch.tier, bonus) : "";
-  // First time a verse bonus is ever earned, teach what it is — once, then silent.
+  const sticker = lyricMatch && lyricMatch.whole !== false ? verseSticker(lyricMatch) : "";
+  // First time a verse bonus is ever earned, teach what it is — once, then silent. Kept for a page where
+  // the bonus is the point: Lyric Lover and Long Story Long are won on something else.
   let firstNote = "";
   if (bonus > 0 && !settings.seenVerseBonus && !verseRuleActive() && !inkRuleActive()) {
     if (!devNoLog) { settings.seenVerseBonus = true; saveSettings(settings); }
@@ -36562,7 +36590,7 @@ function showCorrectFeedback(song, lyricMatch) {
   // the verdict, still shows it above the countdown.
   const aside = revengeNote() || habitNote(multi || both ? null : song);
   fb.innerHTML = verdictMarkup(`
-    <div class="fb-head"><div class="vw vw-good">${head}${waveProof(wave, "vw-proof")}</div>${sticker}</div>
+    <div class="fb-head"><div class="vw vw-good">${head}${waveProof(wave, "vw-proof")}${wholeLineNote(lyricMatch)}</div>${sticker}</div>
     ${huntMissedNote(true)}
     ${aside}`, `
     ${inkNote}
@@ -36575,9 +36603,7 @@ function showCorrectFeedback(song, lyricMatch) {
     ${formsNote}
     ${more}`, advanceUI);
   if (count) fillCountDots(fb.querySelector(".vw-count"), countPool, { words: both ? bothWords : [currentWord], named: shownSongs });
-  const lineNote = partLineNote(lyricMatch);
-  if (lineNote) fb.querySelector(".fb-head .vw").insertAdjacentHTML("beforeend", lineNote);
-  if (lyricMatch && verseRuleActive() && lyricMatch.out && !lineTooShort(lyricMatch)) redPenMissed(fb.querySelector(".lyric-card"), $("songInput").value);
+  if (lyricMatch && lyricMatch.out) penInMissedWords(fb.querySelector(".lyric-card .lyric-line"), lyricMatch.said);
   if (formsNote) markCoachmark("wordForms");   // it's on screen now — spend the one-time note
   $(auto ? "skipBtn" : "continueBtn").addEventListener("click", advanceFromFeedback);
   playVerdict(true);
@@ -43276,7 +43302,7 @@ function buildDevApi() {
     tryLine: (phrase) => {
       const typed = normalizeLyric(phrase || "");
       const np = normalizeSungPhrase(phrase);
-      const m = matchLyricLine(phrase || "");
+      const m = markSungLine(matchLyricLine(phrase || ""));
       return {
         phrase: np,
         // What the player actually typed, when a closed-up prompt word was prised apart
@@ -43291,10 +43317,11 @@ function buildDevApi() {
         // near miss sit in the same line is visible rather than a surprise later.
         nearMiss: nearMissPromptWord(np, phrase) || null,
         proximity: LYRIC_PROXIMITY,
-        meter: verseProgress(phrase || "") || "dark",
+        meter: meterTier(phrase || "") || "dark",
         accepted: !!m,
         song: m ? m.song.title : null,
         tier: m ? m.tier : null,
+        out: m ? m.out : null,     // words out, as the banner counts them
         // A refused line the verdict recognised as one of the page's title-barred songs, i.e.
         // the line that gets "is in its title. sing another" instead of silence or the nudge.
         offLimits: m ? null : (offLimitsLyricSong(phrase || "") || {}).title || null,
@@ -46808,7 +46835,7 @@ function buildDevApi() {
         win: () => { score = (CHALLENGE_BY_ID["sea-of-songs"].target) || 9; endGame(); },
       },
       // Long Story Long — the tally, what each page paid into it, and the shortcuts past the
-      // one thing that genuinely cannot be playtested at speed: typing 1100 characters by hand
+      // one thing that genuinely cannot be playtested at speed: typing 900 characters by hand
       // to reach the win path. `price` grades a phrase without spending the page, so the
       // capping rule (typed vs matched span) can be checked against real lyric and real junk.
       ink: {

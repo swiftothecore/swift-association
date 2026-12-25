@@ -81,12 +81,13 @@ function switchPage(typed, lyricPage, extra = {}) {
     rankMatches: () => [], typedTitleKey: (t) => t.toLowerCase(), pageTwin: (s) => s, acronymSongs: () => [],
     typedTitleSong: (k) => (k === "getaway car" ? song : null), resolveTypedTitle: (t) => (/^getaway car$/i.test(t) ? song : null),
     matchLyricLine: (t) => (/driving/.test(t) ? { song, line: song.lyrics, tier: "perfect", bonus: 2 } : null),
+    markSungLine: (m) => m,
     offLimitsLyricSong: () => null, sungPhraseLongEnough: (t) => t.split(" ").length >= 4, normalizeSungPhrase: (t) => t,
     impostorRuleActive: () => false, tapKnowledgeActive: () => false, tapGridActive: () => false, isOffLimitsPick: () => false,
     roundTakesSong: (s) => s === song, softRejectFlash: (html) => { env.said = html; }, multiMissCost: () => 0,
     roundTimes: [], roundResults: [], roundAlbums: [], roundWords: [], roundSongs: [], commonRuleActive: () => false, ...extra };
   lift(APP, ["lyricModeNow", "effectiveDropdown", "submitAnswer"], env);
-  try { lift(APP, ["titleOnlyNow", "switchTitlePage"], env); } catch { /* not in the old code */ }
+  lift(APP, ["titleOnlyNow", "switchRuleActive"], env);
   return env;
 }
 const sent = (typed, lyricPage) => {

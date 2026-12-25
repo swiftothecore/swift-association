@@ -124,11 +124,14 @@ test("Knowing All The Words refuses a Lyric Lover win that leaned on a fuzzy lin
   const earned = [];
   const c = vm.createContext({
     rewardRun: true, c: { rule: "verse" }, won: true, score: 8, gameVersePerfect: 8, gameFuzzyMatches: 1,
-    unlock: (id) => earned.push(id),
+    verseKeepsake: [{ out: 0 }, { out: 1 }], unlock: (id) => earned.push(id),
   });
   vm.runInContext(statement('unlock("win-lyric-lover-all-lines-word-perfect")'), c);
   assert.deepEqual(earned, []);
   c.gameFuzzyMatches = 0;
+  vm.runInContext(statement('unlock("win-lyric-lover-all-lines-word-perfect")'), c);
+  assert.deepEqual(earned, [], "a line one word out counts for the card, and is still not word-perfect");
+  c.verseKeepsake = [{ out: 0 }];
   vm.runInContext(statement('unlock("win-lyric-lover-all-lines-word-perfect")'), c);
   assert.deepEqual(earned, ["win-lyric-lover-all-lines-word-perfect"]);
 });
