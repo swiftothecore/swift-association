@@ -24,7 +24,7 @@ const plain = (html) => String(html).replace(/<[^>]+>/g, '').replace(/\s+/g, ' '
 const world = (() => {
   const c = vm.createContext({ ...util, ...match, ...config, console,
     wordRegexCore: match.wordRegex, effectiveStrict: () => false, effectiveNoTitle: () => false,
-    bothRuleActive: () => false, multiRuleActive: () => false, isWildcardRound: () => false, promptWordLegible: () => true, effectiveDropdown: () => true,
+    bothRuleActive: () => false, multiRuleActive: () => false, impostorRuleActive: () => false, isWildcardRound: () => false, promptWordLegible: () => true, effectiveDropdown: () => true,
     allSongs: [], titleIndex: new Map(), spacelessIndex: new Map(), playableWords: [], challengeWordPools: null,
     albumWordMap: {}, albumOrder: [], wordBuckets: {}, rareFindMax: 5, lyricVocab: new Set(), lyricApostrophes: new Map(), promptRxCache: new Map(),
     gameType: 'challenge', currentChallenge: null, focusAlbum: null, currentWord: '', currentSongs: [], chainLetter: '', warpWords: null,
@@ -37,7 +37,7 @@ const world = (() => {
     section('const TYPO_MIN_TITLE', '/* A page that takes several goes') +
     ['albumInWords', 'titleWordCount', 'maxTitleWordsNow', 'isAlbumAnswer', 'songCount', 'firstAlphaLetter', 'lastChainLetter', 'releasedSongs',
       'shortTitleRuleActive', 'roundAcceptsSong', 'titleHoldsWord', 'isOffLimitsPick', 'isGiveawayPick', 'barredTag', 'devilSongRestriction',
-      'devilAllowsSong', 'buildWildcardConstraints', 'usableWildcards', 'fuseWildcard', 'wildcardPairs', 'warpLevelNow', 'otherWordFits', 'backwards', 'canJumble', 'scrambleWord',
+      'devilAllowsSong', 'buildWildcardConstraints', 'usableWildcards', 'leavesASong', 'fuseWildcard', 'wildcardPairs', 'warpLevelNow', 'otherWordFits', 'backwards', 'canJumble', 'scrambleWord',
       'dropLetters', 'takesWarp', 'warpLabel', 'pickChainWord', 'updateDropdown'].map((name) => '\n' + liftSource(APP, name)).join(''), c);
   c.installCorpus(read('../data/songs.json'), read('../data/words.json'), { aliases: true });
   c.page = (word) => { c.currentWord = word; c.currentSongs = c.validSongs(word, false, c.effectiveNoTitle()); };
@@ -61,6 +61,10 @@ test('a Wildcard rule always leaves a song standing and always rules one out', (
       const kept = world.currentSongs.filter(rule.accepts).length;
       assert.ok(kept > 0 && kept < world.currentSongs.length, `${word}: "${rule.label}" keeps ${kept} of ${world.currentSongs.length}`);
     }
+    // Nor is the only way in ever a collaboration or a film song, while the word has a song on an album.
+    const known = world.currentSongs.filter(world.isAlbumAnswer);
+    if (known.length) for (const rule of [...usable, ...world.wildcardPairs(usable)])
+      assert.ok(!rule.accepts || known.some(rule.accepts), `${word}: only an off-album song fits ${rule.id}`);
     for (const pair of world.wildcardPairs(usable)) {
       const [a, b] = pair.parts;
       assert.ok(!(a.display && b.display), `${word}: ${pair.id} hides the word twice`);
@@ -100,14 +104,19 @@ test('the rule about the word says what has been done to it', () => {
 
 test('the page after a miss has two songs on the letter while there is one to deal', () => {
   Object.assign(world, { effectivePool: () => 'easy', wordSpent: () => false, usedWords: [] });
-  const held = (word, letter) => world.songCount(world.validSongs(word, false, false).filter((s) => world.firstAlphaLetter(s.title) === letter));
+  // Counted off the twelve albums: a page is never left to a collaboration or a film song while another word would do.
+  const held = (word, letter) => world.songCount(world.validSongs(word, false, false).filter((s) => world.isAlbumAnswer(s) && world.firstAlphaLetter(s.title) === letter));
   for (const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') {
     const most = Math.max(...world.wordBuckets.easy.map((w) => held(w, letter)));
     for (const results of [[], [true], [true, false]]) {
       on({ chainLetter: letter, roundResults: results, currentChallenge: { rule: 'chain' } });
       for (let i = 0; i < 6; i++) {
         const word = world.pickChainWord();
-        if (!most) { assert.equal(word, null, letter); break; }
+        if (!most) {
+          const any = world.wordBuckets.easy.some((w) => world.validSongs(w, false, false).some((s) => world.firstAlphaLetter(s.title) === letter));
+          assert.equal(!!word, any, letter);
+          break;
+        }
         const n = held(word, letter);
         assert.ok(n >= 1, `${letter}: ${word} can't carry the chain on`);
         if (results.at(-1) === false) assert.ok(n >= Math.min(2, most), `${letter} after a miss: only ${n} for ${word}`);

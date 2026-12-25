@@ -134,7 +134,7 @@ test('a page that bars title songs does not claim its count is every song that s
       multiRuleActive: () => false, bothRuleActive: () => false, tapGridActive: () => false, commonRuleActive: () => false,
       waveVerdictActive: () => true, wordRegex: (w) => match.wordRegex(w, false), effectiveStrict: () => false,
       songsContainingWord: (w, s) => context.songsContainingWord(w, s),
-      soCloseLine: () => null, deepCutRevealSong: () => null, revealedHintSong: () => null, rankByProximity: (l) => l,
+      soCloseLine: () => null, halfWrittenTitle: () => null, deepCutRevealSong: () => null, revealedHintSong: () => null, rankByProximity: (l) => l,
       isAlbumAnswer: () => true, oneVersionEach: (l) => [...new Set(l.map((s) => s._family || s))],
       songCount: (l) => new Set(l.map((s) => s._family || s)).size, countWord: String, lyricCard: () => '',
       moreSongsBlock: () => '', isNotFound: () => false, escapeHtml: (t) => t, censor: (t) => t, resetLyricReveals() {},

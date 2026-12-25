@@ -1144,8 +1144,9 @@ function bringPageUp(opening = false) {
   // Every height here is measured from the top of what can be seen.
   const top = view ? view.offsetTop : 0, seen = view ? view.height : window.innerHeight;
   const line = input.parentElement.getBoundingClientRect().bottom - top;
-  // Common Thread has no card to leave room for, and its lines need all there is.
-  const thread = !shelf && commonRuleActive(), room = thread ? 14 : CARD_ROOM;
+  // Common Thread and the bonus games with no list have no card to leave room for, and what they ask
+  // needs all there is.
+  const thread = !shelf && commonRuleActive(), room = thread || (shelf && !$("bonusDropdown")) ? 14 : CARD_ROOM;
   if (opening) {
     // A letter typed while the page is on its way up can stop it short, so then it is sent on whatever the room.
     const stopped = pageUp && !pageMoved && Math.abs(window.scrollY - pageUp.to) > 2;
@@ -1155,7 +1156,8 @@ function bringPageUp(opening = false) {
     if (line + (view ? view.pageTop : window.scrollY) + room <= seen) { letPageDown(); return; }
     if (pageMoved) return;
   }
-  const over = (shelf ? [$("bonusHud"), $("bonusTimer"), ...$("bonusPlayBody").children]
+  // From the top of the page down to the question, which is last: the page never goes up past it.
+  const over = (shelf ? [$("bonusHud"), $("bonusTimer"), ...[...$("bonusPlayBody").children].filter((el) => !el.matches(".bg-worth, .bg-write"))]
     : [$("challBanner"), $("challMargin"), ...(thread ? [document.querySelector("#screen-game .timer-wrap"), $("commonLines")] : []),
       document.querySelector("#screen-game .word-label"),
       // Impostor's flag and Word Swap's eraser sit level with the label, so they stay in sight until a
@@ -1165,7 +1167,8 @@ function bringPageUp(opening = false) {
     .map((el) => el.getBoundingClientRect().top - top).filter((y) => y < line);
   if (!over.length) return;
   const fits = (y) => line - y + 8 + room <= seen;
-  const at = over.find(fits) ?? over[over.length - 1], by = Math.round(at - 8);
+  // Where nothing fits, the line itself still has to clear the keyboard.
+  const at = over.find(fits) ?? over[over.length - 1], by = Math.round(Math.max(at - 8, line + 14 - seen));
   // Back down only to a place with the room: a word already off the top would bring the line down
   // under the keyboard.
   if (Math.abs(by) < 3 || (by < 0 && !fits(at))) return;
@@ -23582,9 +23585,12 @@ function passPage() {
   // The Enter that turned the last page, pressed twice, must not turn this one as well.
   const left = clockRemaining();
   if (left != null && roundClockTotal - left < 0.7) return;
+  const fits = huntedSongHere();
   huntPassed = true;
   submitAnswer(null, true);
   huntPassed = false;
+  // The one pass worth reading about, so the second press of a double tap doesn't turn it (lateEnter).
+  if (fits) clockTookLineAt = performance.now();
 }
 function renderPassRow() {
   let row = $("passRow");
@@ -26299,12 +26305,13 @@ function pickChainWord() {
   if (!chainLetter) return null;
   const bucket = wordBuckets[effectivePool()] || playableWords;
   const fresh = shuffle(bucket.filter((w) => !wordSpent(w)));
-  const links = (w) => songCount(validSongs(w, effectiveStrict(), effectiveNoTitle())
-    .filter((s) => firstAlphaLetter(s.title) === chainLetter));
+  const onLetter = (w) => validSongs(w, effectiveStrict(), effectiveNoTitle()).filter((s) => firstAlphaLetter(s.title) === chainLetter);
+  const links = (w) => songCount(onLetter(w).filter(isAlbumAnswer));
   // Straight after a miss the letter is the one that just beat you, so that page gets a word with
-  // two songs or more on it, while there is one.
+  // two songs or more on it, while there is one. A link off the twelve albums is the last resort: no
+  // page should need a Christmas song or a film one while another word would do.
   const missed = roundResults.length > 0 && !roundResults[roundResults.length - 1];
-  const w = (missed && fresh.find((x) => links(x) > 1)) || fresh.find((x) => links(x) > 0);
+  const w = (missed && fresh.find((x) => links(x) > 1)) || fresh.find((x) => links(x) > 0) || fresh.find((x) => onLetter(x).length);
   if (w) { usedWords.push(w); return w; }
   chainLetter = "";   // no word can extend this letter — let the chain restart free
   return null;
@@ -27119,7 +27126,7 @@ function renderDeepCutCounter() {
   el.innerHTML =
     `<span class="chall-prog-name is-album" style="--alb:${col}">${escapeHtml(label)}</span>` +
     `<span class="chall-pair"><span class="chall-pips">${pips}</span>` +
-    `<span class="chall-prog-count">${count}/${target}</span></span>`;
+    `<span class="chall-prog-count">${count > target ? count : `${count}/${target}`}</span></span>`;
 }
 
 // One Of A Kind: name the target song the player is hunting for, written as a
@@ -27311,7 +27318,13 @@ function fuseWildcard(a, b) {
 // The rules this page can be dealt. An answer rule has to leave a song standing, and it has to leave
 // one out: "the word can't be in the title", over a word no title holds, is a rule about nothing.
 function usableWildcards(cons) {
-  return cons.filter((c) => !c.accepts || (currentSongs.some(c.accepts) && !currentSongs.every(c.accepts)));
+  return cons.filter((c) => !c.accepts || (leavesASong(c) && !currentSongs.every(c.accepts)));
+}
+// Is there still a song to name under this rule? One off the twelve albums, wherever the word has one
+// at all: a page only a collaboration or a film song could answer had no way in for most players.
+function leavesASong(c) {
+  const known = currentSongs.filter(isAlbumAnswer);
+  return (known.length ? known : currentSongs).some(c.accepts);
 }
 // Every legal PAIR of them. A pair must leave at least one valid answer standing (which silently
 // rules out the contradictions: one-word + two-word, vowel + consonant, the word must / can't be in
@@ -27326,7 +27339,7 @@ function wildcardPairs(usable) {
       if (a.display && b.display) continue;             // one gimmick per page at most
       if (a.accepts && b.accepts && (covers(a, b) || covers(b, a))) continue;
       const fused = fuseWildcard(a, b);
-      if (fused.accepts && !currentSongs.some(fused.accepts)) continue;   // no answer survives
+      if (fused.accepts && !leavesASong(fused)) continue;   // no answer survives
       out.push(fused);
     }
   }
@@ -27346,10 +27359,11 @@ function applyWildcardRound() {
   const forced = devForcedWildcardId && choices.find((c) => c.id === devForcedWildcardId);
   // Base excludes its one previous rule. Dark excludes BOTH constituents of its previous pair,
   // so the next page cannot quietly keep vanish (or any other half) while changing only its
-  // partner. The page's other rules leave a disjoint solvable pair; the exact-id fallback remains a
-  // defensive guard for malformed data.
-  const previousParts = new Set(lastWildcardId.split("+").filter(Boolean));
+  // partner. A few words can take so few rules that every pair holds a kind from the page before.
+  // Then neither rule may read the same as one of that page's, so another album will do.
+  const previousParts = new Set(lastWildcardId.split("+").filter(Boolean)), said = roundWildcard ? wildcardRules() : [];
   let pool = choices.filter((c) => c.id.split("+").every((id) => !previousParts.has(id)));
+  if (!pool.length) pool = choices.filter((c) => (c.parts || [c]).every((r) => !said.includes(r.label)));
   if (!pool.length) pool = choices.filter((c) => c.id !== lastWildcardId);
   if (!pool.length) pool = choices.length ? choices : cons;
   // Dark: most of the pairs a page can be dealt hold the vanish or the jumble, and a plain draw
@@ -32841,7 +32855,8 @@ function isGiveawayPick(song) {
 function barredTag(song) {
   if (gameType === "album" && focusAlbum) return song.album === focusAlbum ? "" : "another album";
   if (gameType !== "challenge" || !currentChallenge) return "";
-  if (promptWordLegible() && isOffLimitsPick(song)) return "in the title";
+  // Not on Impostor, where a title holding the word is proof the word is real.
+  if (!impostorRuleActive() && promptWordLegible() && isOffLimitsPick(song)) return "in the title";
   if (shortTitleRuleActive()) return titleWordCount(song.title) > maxTitleWordsNow() ? "too long" : "";
   if (currentChallenge.rule !== "devil") return "";
   const why = devilSongRestriction(song);
@@ -36807,7 +36822,7 @@ function showWrongFeedback(song, isTimeout) {
       const ruled = pageLeavesSongsOut();
       const label = sentence
         ? `<p class="vw-label vw-count"><span class="vw-count-say"><b>${countWord(ordered.length)}</b> song${one ? "" : "s"} ` +
-          `${ruled ? (one ? "fits the page" : "fit the page")
+          `${ruled || half ? (one ? "fits the page" : "fit the page")
             : isTimeout ? (one ? "sings it" : "sing it") : (one ? "does" : "do")}</span></p>`
         : titleProofActive()
           ? `<span class="red-note">${countWord(ordered.length)} title${one ? " has" : "s have"} “<b>${escapeHtml(currentWord)}</b>” in ${one ? "it" : "them"}</span>`

@@ -43,10 +43,12 @@ function pageWith(over = {}) {
   const at = { rule: 187, count: 215, label: 260, word: 280, line: 446, ...over.at };
   const shown = (y) => ({ getClientRects: () => (y == null ? [] : [1]), getBoundingClientRect: () => ({ top: y - page.y, bottom: y - page.y }) });
   const input = { disabled: false, parentElement: shown(at.line) };
-  const els = { songInput: input, challBanner: shown(at.rule), challMargin: shown(at.count), wordDisplay: shown(at.word) };
+  const els = { songInput: input, challBanner: shown(at.rule), challMargin: shown(at.count), wordDisplay: shown(at.word),
+    bonusInput: input, bonusDropdown: over.shelf?.list ? {} : null, bonusHud: shown(120), bonusTimer: shown(150),
+    bonusPlayBody: { children: Object.entries(over.shelf?.body || {}).map(([name, y]) => ({ ...shown(y), matches: (sel) => sel.split(", ").includes("." + name) })) } };
   const page = { y: 0, seen: 411, scale: 1, touch: true, desk: "", ...over };
   const context = vm.createContext({ Math, isTrackRun: () => false, commonRuleActive: () => false, motionReduced: () => true, activePageTurn: null,
-    screens: { bonusplay: { classList: { contains: () => false } }, game: { classList: { contains: () => true }, style: { set marginBottom(v) { page.desk = v; } } } },
+    screens: { bonusplay: { classList: { contains: () => !!over.shelf }, style: {} }, game: { classList: { contains: () => true }, style: { set marginBottom(v) { page.desk = v; } } } },
     $: (id) => els[id], wordActBtn: () => page.act || null, touchFirst: () => page.touch, setTimeout: (f) => f(),
     document: { get activeElement() { return page.blurred ? null : input; }, querySelector: () => shown(at.label), documentElement: { clientHeight: 844 } },
     window: { get visualViewport() { return { offsetTop: 0, pageTop: page.y, height: page.seen, scale: page.scale }; }, get scrollY() { return page.y; }, innerHeight: 844,
@@ -66,6 +68,15 @@ test("the page comes up with the keyboard as far as its rule, or as much of the 
   assert.equal(pageWith({ seen: 844 }).bring(), 0, "no keyboard, no move");
   assert.equal(pageWith({ touch: false }).bring(), 0, "not with a mouse");
   assert.equal(pageWith({ scale: 1.6 }).bring(), 0, "a page pinched larger is not a page with a keyboard up");
+});
+
+test("a bonus game's page never goes up past the question", () => {
+  // The words, what they are worth, and the line's own box, in the order the page has them.
+  const body = { "bg-doc": 200, "bg-worth": 370, "bg-write": 400 };
+  assert.equal(pageWith({ shelf: { body, list: true }, seen: 500 }).bring(), 112, "room for the count and the clock too");
+  assert.equal(pageWith({ shelf: { body, list: true }, seen: 380 }).bring(), 192, "with no room for them and a list, still the words and not the line");
+  assert.equal(pageWith({ shelf: { body, list: false }, seen: 300 }).bring(), 192, "a game with no list keeps no room for one");
+  assert.equal(pageWith({ shelf: { body, list: true }, seen: 200 }).bring(), 260, "but the line clears the keyboard on a phone on its side");
 });
 
 test("the page goes back when the keyboard does, and takes the desk it borrowed with it", () => {

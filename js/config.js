@@ -1639,7 +1639,7 @@ export const CHALLENGES = [
     // One guess, not three. The copy states the number out loud, so it has to move with it.
     // `pool` deals the other pages from Normal's words. Among common words alone the hunted song's
     // page, which is dealt the rarest word it sings, gave itself away.
-    hard: { tagline: "the named song in one guess", guesses: 1, pool: "normal",
+    hard: { tagline: "the named song in one guess", guesses: 1, pool: "normal", extra: "rarer words",
       desc: "You're handed one song you've never answered. A page it fits is coming, so save it for then. Name it on a page it doesn't fit and the run is over.",
       win: "Name that song with your 1 guess. The earlier the page, the better." },
     desc: "You're handed one song you've never answered. A page it fits is coming, so save it for then. Name it on a page it doesn't fit and you lose a guess.",

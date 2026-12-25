@@ -35,7 +35,7 @@ test("the suggestions never spell out a word the page is hiding", () => {
     normalizeTitle: (t) => t.toLowerCase(), dropdownLate: () => false, isGiveawayPick: () => false,
     songMatchScore: (s, q) => { const idx = s.title.toLowerCase().indexOf(q); return idx < 0 ? null : { rank: 2, idx }; },
     effectiveNoTitle: () => true, effectiveStrict: () => false, wordRegex: (w) => new RegExp(`\\b${w}`, "i"),
-    promptWordLegible: () => false, roundWildcard: null,
+    promptWordLegible: () => false, roundWildcard: null, impostorRuleActive: () => false,
   };
   lift(APP, ["allMatches", "roundAcceptsSong", "barredTag", "shortTitleRuleActive", "isOffLimitsPick", "titleHoldsWord"], env);
   const list = () => env.allMatches("lo").map((s) => s.title);
@@ -43,6 +43,9 @@ test("the suggestions never spell out a word the page is hiding", () => {
   env.promptWordLegible = () => true;
   assert.deepEqual(env.allMatches("lo").map((s) => [s.title, env.barredTag(s)]), [["London Boy", ""], ["Love Story", "in the title"], ["Lover", "in the title"]],
     "a word on show strikes its titles, and says why, below the ones that can be used");
+  env.impostorRuleActive = () => true;
+  assert.deepEqual(env.allMatches("lo").map((s) => s.title), ["London Boy"], "on Impostor a struck title would prove the word is real, so it is left out");
+  env.impostorRuleActive = () => false;
 
   // Wildcard's dark side can pair "the word must be in the title" with a jumbled word.
   env.effectiveNoTitle = () => false;
