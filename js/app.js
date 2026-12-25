@@ -19529,6 +19529,12 @@ function buildCardMeta() {
       headline = [{ v: String(ch.ink), l: ch.ink === 1 ? "character" : "characters" }];
       if (ch.inkTarget) headline.push({ v: String(ch.inkTarget), l: "needed" });
       if (chClock) stats.push(chClock);
+    } else if (ch.judged) {
+      // The other cards that are not judged on pages say what they are judged on, as their results do:
+      // a lost Lyric Lover run could hand over a picture reading "13/13".
+      headline = [{ v: String(ch.judged.got), l: ch.judged.said }];
+      if (ch.judged.need) headline.push({ v: String(ch.judged.need), l: "needed" });
+      if (chClock) stats.push(chClock);
     } else {
       // No target on the card to read a verdict off, so the score's label carries it. Insurance's is the
       // pages it survived, as its results say: "11/13, defeated" is a win that reads two short.
@@ -27655,6 +27661,13 @@ function judgedBestUnit(c, n) {
   if (c.rule === "album5") return ` answer${n === 1 ? "" : "s"} from one album`;
   return null;
 }
+// The same pair for the bracelet's picture, with what was needed, or null on a card judged on its pages.
+// One Of A Kind has a figure only when the song was found.
+function judgedForCard(c, won) {
+  const got = challengeJudgedFigure(c), said = judgedBestUnit(c, got);
+  if (said) return { got, said: said.trim(), need: c.need || c.target };
+  return c.rule === "newsong" && won ? { got, said: "found on page", need: null } : null;
+}
 // `unit` is the plural, which is what a fraction reads in ("1 / 9 pages cleared"); `one` is the
 // same unit for a bare count of one, which the results screen's goal line prints on its own
 // ("1 page cleared · needed 9", never "1 pages cleared").
@@ -27785,6 +27798,7 @@ function endChallenge() {
     secs: gameTimedRounds > 0 ? gameTimeSum : null,
     survive: c.rule === "survive",
     survived: c.rule === "insurance" ? challengeTally(c).got : null,
+    judged: judgedForCard(c, won),
   };
   // The two challenge stickers, both read off THIS run rather than off the board, which is what
   // keeps them repeatable: a dark side beaten a second time still earns the queen.
