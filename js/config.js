@@ -1578,6 +1578,8 @@ export const THIN_RECORD_WORDS = 100;
 export const CHALLENGES = [
   { id: "vanishing-word", name: "Vanishing Word", rule: "vanishing", mode: "medium",
     tagline: "{target} of 13 to win",
+    // Nine, as the other one-tape cards ask: this is the free doorway, and beating it is where the
+    // first token comes from. The dark side keeps ten.
     free: true,  cost: 1, target: 9, revealMs: 1500, tapes: 1,
     // Dark: less time AND less to read. `wordScale` is the fraction of normal size the prompt
     // renders at. It stays a DIFFERENT thing to Smallest Song, though: small and centred, and
@@ -2581,7 +2583,7 @@ export const DARK_SIDE_MILESTONE = 5;
                   `minWords` lowers the floor so short lines are in the draw. buildWhosePuzzle
                   tries the hard draw first and falls back to the base one, because a failed
                   build renders a dead page. `seconds` and `target` squeeze on top.
-   - vanishing-word `wordScale` (0.22 on dark) renders the prompt at that fraction of its
+   - vanishing-word `wordScale` (0.18 on dark) renders the prompt at that fraction of its
                   normal size and `wordFlip` turns it upside down. Both are read once in
                   applyChallengeRound ahead of the rule dispatch and cleared with the other
                   per-round word styling; CSS is [data-small] + --word-scale (scaling the base

@@ -137,15 +137,16 @@ for (const [name, extra] of [
 }
 
 test("Devil's Path never shows a palindrome plain", () => {
-  for (const fx of ["scramble", "reverse"]) {
+  // Word Salad is the first rung of the warps, and Backwards the third.
+  for (const level of [1, 3]) {
     for (const word of ["dad", "eye"]) {
       const display = { innerHTML: "" };
-      const ctx = vm.createContext({ $: () => display, escapeHtml, Math, hasAnagramPartner: () => false });
-      vm.runInContext(`${source("scrambleWord")}\n${source("dropLetters")}\n${source("renderDevilFx")}`, ctx);
+      const ctx = vm.createContext({ $: () => display, escapeHtml, Math, shuffle: identity, otherWordFits: () => false });
+      vm.runInContext(["backwards", "canJumble", "scrambleWord", "dropLetters", "renderWordFx"].map((n) => source(n)).join("\n"), ctx);
       ctx.wrap = { dataset: {} };
-      vm.runInContext(`renderDevilFx(wrap, ${JSON.stringify(word)}, ${JSON.stringify(fx)});`, ctx);
+      vm.runInContext(`renderWordFx(wrap, ${JSON.stringify(word)}, ${level});`, ctx);
       const shown = display.innerHTML.replace(/<[^>]+>/g, "");
-      assert.notEqual(shown, word, `${fx} showed ${word} plain`);
+      assert.notEqual(shown, word, `rung ${level} showed ${word} plain`);
     }
   }
 });

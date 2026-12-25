@@ -54,7 +54,7 @@ test('an endless run that outlasts its word pool keeps a word off the pages just
     gameType: 'infinite', currentChallenge: null, focusAlbum: null, currentMode: { id: 'easy' },
     wordBuckets: { easy: words }, effectivePool: () => 'easy', effectiveStrict: () => false,
     bothRuleActive: () => false, oddOneRuleActive: () => false, openerWords: () => null, normalTailOpen: () => false,
-    dailyRng: null, dailyAlbumPool: null, noveltySeen: null, usedWords: [], wordTaken,
+    dailyRng: null, dailyAlbumPool: null, noveltySeen: null, usedWords: [], wordTaken, warpLevelNow: () => 0,
   };
   env.wordSpent = (w) => wordTaken(env.usedWords, w);
   const { pickWord } = lift(APP, 'pickWord', env);

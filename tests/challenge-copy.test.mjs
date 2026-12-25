@@ -76,9 +76,16 @@ test('a changed word pool is always said, and never carried over from the other 
 const NUMBER = ['none', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen'];
 const list = (a) => (a.length < 3 ? a.join(' and ') : `${a.slice(0, -1).join(', ')}, and ${a.at(-1)}`);
 const span = (ms) => ({ 500: 'half a second', 1200: 'about a second', 1500: 'a second and a half' })[ms] || `${ms}ms`;
+// The first page Word Games warps on a given rung (1 jumbled, 2 gaps, 3 backwards, 4 all three).
+const firstPageOn = (c, rung) => {
+  const { wordFxLevel } = lift(APP, 'wordFxLevel', { currentChallenge: c });
+  return Array.from({ length: TOTAL_ROUNDS }, (_, i) => i + 1).find((page) => wordFxLevel(page) === rung);
+};
 const WRITTEN = {
   'vanishing-word': (c) => [span(c.revealMs)],
   'deep-cut': (c) => (c.randomAlbum ? [NUMBER[c.need]] : [`${NUMBER[c.need]} right answers`, `all ${NUMBER[c.need]}`]),
+  'word-modifiers': (c, base) => (c === base ? [] : [`letters on page ${NUMBER[firstPageOn(c, 2)]}`,
+    `backwards on page ${NUMBER[firstPageOn(c, 3)]}`, `by page ${NUMBER[firstPageOn(c, 4)]}`]),
   'choose-your-path': (c) => [`After pages ${list(c.forks)}`],
   'devils-path': (c) => [new RegExp(`after pages ${list(c.forks)} `, 'i')],
   'wildcard': (c) => (c.stack ? [`${NUMBER[c.stack]} of those rules`] : ['its own rule']),

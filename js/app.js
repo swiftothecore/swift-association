@@ -16014,13 +16014,15 @@ function renderChallengeDetail(id) {
     : c.rule === "insurance" ? `best ${plural(best, "right answer")}` : `best ${best}${outOfFor(best)}`;
   // One side's record in a line. A defeated side can hold no best: one banked in the old unit is not
   // read (challengeRecord). An unbeaten one says how near a losing run has come, which is the figure
-  // that decides whether to go again.
-  const recordLine = (beaten, best, closest, attempts) => {
+  // that decides whether to go again, unless the bar has come down to it since: under a goal of nine
+  // "closest 9" reads as a win the card has lost.
+  const recordLine = (side, beaten, best, closest, attempts) => {
     const tries = `<span class="chall-meta-n">${plural(attempts, "attempt")}</span>`;
     if (beaten) return `${best ? bestLabel(best) + " · " : ""}${tries}`;
-    return closest ? `closest ${closest}${outOfFor(closest)} · ${tries}` : `${tries} · not yet beaten`;
+    const bar = side.rule === "album5" ? side.need : side.ink || side.target;
+    return closest && !(closest >= bar) ? `closest ${closest}${outOfFor(closest)} · ${tries}` : `${tries} · not yet beaten`;
   };
-  let meta = rec.defeated || rec.attempts ? recordLine(rec.defeated, rec.best, rec.closest, rec.attempts) : "";
+  let meta = rec.defeated || rec.attempts ? recordLine(c, rec.defeated, rec.best, rec.closest, rec.attempts) : "";
 
   // "What changes on the dark side?" — the rules you're being offered, readable without
   // committing to a run. Rather than printing a diff underneath, it swaps the card's own
@@ -16121,7 +16123,7 @@ function renderChallengeDetail(id) {
   // best beside the dark goal would credit a run played on the easy version.
   const darkLine = !canPeek ? ""
     : rec.darkDefeated || rec.darkAttempts
-      ? recordLine(rec.darkDefeated, rec.darkBest, rec.darkClosest, rec.darkAttempts) : "not tried yet";
+      ? recordLine(dk, rec.darkDefeated, rec.darkBest, rec.darkClosest, rec.darkAttempts) : "not tried yet";
   const darkMeta = !canPeek ? null
     : rec.darkDefeated ? `<span class="chall-meta-stamp">defeated</span>${darkLine}`
     : rec.darkAttempts ? darkLine : "dark side not tried yet";
@@ -25434,15 +25436,13 @@ function renderPromptChrome() {
       : more.length ? (more.length === 1 ? "write one song with both" : "write one song with all three")
       : "write a song with";
     // Word Games: the lead-in says what this page did to the word, underlined in pen on the first page
-    // that does it. Never longer than the line it stands in for, because on a phone the rarity stamp
-    // has the rest of the row. Once the word is put right it is the usual line again.
+    // that does it. At the verdict the word is put right and the usual line is back.
     if (gameType === "challenge" && currentChallenge && currentChallenge.rule === "wordfx" && !roundLocked) {
       const rung = wordFxLevel(round), fresh = round === 1 || wordFxLevel(round - 1) !== rung;
       wl.innerHTML = `<span class="word-trick${fresh ? " is-new" : ""}">${WORD_TRICKS[rung]}</span>`;
     }
   }
 }
-const WORD_TRICKS = { 1: "unjumble it", 2: "fill in the gaps", 3: "read it backwards", 4: "all three at once" };
 
 /* ---------- Rule marks: the terms of the page ---------- */
 // Which of the five marks this page shows, and struck, circled or plain. Reads the LIVE levers rather
@@ -26394,15 +26394,11 @@ function applyChallengeRound(wrap) {
   // sets per page. Kept apart from the banner below because these are not safe to run twice —
   // re-drawing the warp or re-rolling the tiny word's position mid-verdict would move the page
   // under the player, and re-deriving a clock after the answer would rewrite what they played.
-  if (currentChallenge.rule === "wordfx") {
-    renderWordFx(wrap, currentWord, round);
-  } else if (currentChallenge.rule === "flashwarp") {
-    // …Ready For It??? — max warp AND vanishing, constant from round 1.
-    // The vanish timeout itself is armed in beginRoundClock (which knows the clock start).
-    renderWordFx(wrap, currentWord, round, FLASHWARP_LEVEL);
-  } else if (currentChallenge.rule === "devil") {
-    if (devilFx) renderDevilFx(wrap, currentWord, devilFx);
-  } else if (currentChallenge.rule === "tiny") {
+  // …Ready For It??? vanishes as well, and that is armed in beginRoundClock, which knows when the
+  // clock starts.
+  const warp = warpLevelNow();
+  if (warp) renderWordFx(wrap, currentWord, warp);
+  if (currentChallenge.rule === "tiny") {
     // The Smallest Song — shrink, tilt, and offset the prompt, constant.
     renderTinyWord(wrap, currentWord);
   } else if (currentChallenge.rule === "path") {
@@ -26556,7 +26552,7 @@ function renderTinyWord(wrap, word) {
   const wordHalf = Math.min(half * 0.5, word.length * 3.5 + 14);   // ~11px hand, plus padding
   const roomX = Math.max(0, half - wordHalf);
   const dx = Math.round(rnd(-roomX, roomX));
-  const rot = Math.round(rnd(-35, 35)), dy = Math.round(rnd(-10, 10));
+  const dy = Math.round(rnd(-10, 10)), rot = Math.round(rnd(-35, 35));
   wrap.style.setProperty("--tiny-rot", rot + "deg");
   wrap.style.setProperty("--tiny-dx", dx + "px");
   wrap.style.setProperty("--tiny-dy", dy + "px");
@@ -26574,9 +26570,11 @@ function tinyWander(wrap, el, word, roomX, { x, y, r: rest }) {
   const EASES = ["ease-in-out", "ease-out", "ease-in", "linear", "cubic-bezier(.7,0,.2,1)"];
   // Up and down it has the strip and 6px past either edge, which stops short of the lead-in above
   // and the clock below. How much of that is left depends on how far the word is tilted.
-  const long = Math.max(0, el.offsetWidth - 20) / 2, tall = el.offsetHeight / 2;
-  const roomY = (deg) => { const a = Math.abs(deg) * Math.PI / 180;
-    return Math.max(0, wrap.clientHeight / 2 + 6 - long * Math.sin(a) - tall * Math.cos(a)); };
+  const long = Math.max(0, el.offsetWidth - 20) / 2, tall = el.offsetHeight / 2;   // 20px of it is padding
+  const roomY = (deg) => {
+    const a = Math.abs(deg) * Math.PI / 180;
+    return Math.max(0, wrap.clientHeight / 2 + 6 - long * Math.sin(a) - tall * Math.cos(a));
+  };
   const at = (px, py, deg) => ({ transform: `translate(${px}px, ${py}px) rotate(${deg}deg)` });
   let r = rest;
   const leg = () => {
@@ -26597,10 +26595,12 @@ function tinyWander(wrap, el, word, roomX, { x, y, r: rest }) {
       ms = rnd(800, 1500);
     }
     nx = Math.max(-roomX, Math.min(roomX, nx));
-    const lift = rnd(-1, 1), nr = rest + rnd(-18, 18), ny = lift * roomY(nr);
+    const nr = rest + rnd(-18, 18), ny = rnd(-1, 1) * roomY(nr);
     const hold = Math.random() < 0.2 ? rnd(150, 500) : 0;   // the odd stall, so it never settles into a rhythm
     const last = tinyLeg;
-    tinyLeg = el.animate([at(x, y, r), at(nx, ny, nr)], { duration: ms, endDelay: hold, easing: EASES[Math.floor(Math.random() * EASES.length)], fill: "forwards" });
+    tinyLeg = el.animate([at(x, y, r), at(nx, ny, nr)], {
+      duration: ms, endDelay: hold, easing: EASES[Math.floor(Math.random() * EASES.length)], fill: "forwards",
+    });
     // The finished leg is let go as the next one takes over from the same spot. Left filling
     // underneath, it showed through the moment the live leg was cancelled, and the next page's
     // word came up slanted.
@@ -26717,19 +26717,6 @@ function fitSlots() {
     }
     el.style.overflowWrap = "";
   });
-}
-// Devil's Path: distort the prompt word display-only (matching reads currentWord from
-// state, never the DOM), at a FIXED effect for the run — unlike Word Games' escalating tiers.
-function renderDevilFx(wrap, word, fx) {
-  let text = fx === "scramble" ? scrambleWord(word)
-    : fx === "drop" ? dropLetters(word)
-    : word.split("").reverse().join("");
-  if (text === word && word.length > 1) text = word.split("").reverse().join("");  // never show un-warped
-  // A palindrome ("dad", "eye") reads the same backwards, so it drops a letter instead, the
-  // same net renderWordFx has: Word Salad and Backwards both dealt "dad" in plain letters.
-  if (text === word && word.length > 2) text = word[0] + "_" + word.slice(2);
-  wrap.dataset.fx = fx === "drop" ? "2" : fx === "reverse" ? "3" : "1";
-  $("wordDisplay").innerHTML = text.split("").map((ch) => `<span class="fx-ch">${escapeHtml(ch)}</span>`).join("");
 }
 // Devil's Path: the running score + every curse currently in effect, in the shared banner.
 function renderDevilBanner() {
@@ -27281,7 +27268,7 @@ function buildWildcardConstraints() {
       display: (w) => { scheduleVanish(w, 1500); } },
     { id: "scramble",  label: warpLabel(currentWord),             accepts: null, instant: true,
       display: (w) => renderWordFx(w, currentWord, 1) },
-  ];
+  ].filter((c) => c.id !== "scramble" || takesWarp(currentWord, 1));   // "now" turned round is "won"
   if (album) cons.push({ id: "album", label: `only from ${albumInWords(album)}`, excluded: `not on ${albumInWords(album)}`, accepts: (s) => s.album === album });
   return cons;
 }
@@ -27341,8 +27328,8 @@ function applyWildcardRound() {
   const forced = devForcedWildcardId && choices.find((c) => c.id === devForcedWildcardId);
   // Base excludes its one previous rule. Dark excludes BOTH constituents of its previous pair,
   // so the next page cannot quietly keep vanish (or any other half) while changing only its
-  // partner. Every page has two visual rules plus several answer constraints, which guarantees
-  // a disjoint solvable pair; the exact-id fallback remains a defensive guard for malformed data.
+  // partner. The page's other rules leave a disjoint solvable pair; the exact-id fallback remains a
+  // defensive guard for malformed data.
   const previousParts = new Set(lastWildcardId.split("+").filter(Boolean));
   let pool = choices.filter((c) => c.id.split("+").every((id) => !previousParts.has(id)));
   if (!pool.length) pool = choices.filter((c) => c.id !== lastWildcardId);
@@ -27385,6 +27372,9 @@ function rejectWildcard(label) {
 // Word Games (escalating distortion). DISPLAY-ONLY — matching reads currentWord from
 // state, never the DOM, so the warping never affects correctness. The level climbs by
 // round; rendered once per round (stable, so a reflow won't re-shuffle).
+// Each rung says what to do with the word, in the lead-in over it. None is longer than "write a song
+// with", because on a phone the rarity stamp has the rest of that row.
+const WORD_TRICKS = { 1: "unjumble it", 2: "fill in the gaps", 3: "read it backwards", 4: "all three at once" };
 function wordFxLevel(r) {
   // Dark: `fxRamp` climbs the ladder faster and `fxFrom` starts partway up it, so page 1 is
   // already warped instead of easing in. Both default to the base ramp (1 rung per 3 pages,
@@ -27396,69 +27386,21 @@ function wordFxLevel(r) {
   if (eff <= 3) return 1;   // scramble interior letters
   if (eff <= 6) return 2;   // drop ~a third of the letters
   if (eff <= 9) return 3;   // reverse
-  return 4;                 // scramble + drop + reverse + wobble
+  return 4;                 // scramble + drop + reverse, and the letters come apart
 }
-// A scramble is only fair when its letters spell ONE word. "danger" jumbled could as well be
-// "garden", "night" could be "thing", and then the page stops testing the songs and becomes a
-// guess at which word the game meant. So a word that shares its letters with another word is
-// never scrambled, and every caller falls back to a warp that keeps the letters in order.
-// "Another word" means any word the playable list holds or the corpus sings (whole words only,
-// so "hadn't" never offers "hand" a partner). Full anagrams, not first-and-last-fixed ones,
-// because nothing on the page tells the player the ends stay put. Built once per corpus.
-let anagramIndex = null;
-function hasAnagramPartner(w) {
-  if (!anagramIndex || anagramIndex.songs !== allSongs) {
-    const keys = new Map();
-    const add = (t) => {
-      if (t.length < 3) return;
-      const k = t.split("").sort().join("");
-      if (!keys.has(k)) keys.set(k, new Set());
-      keys.get(k).add(t);
-    };
-    for (const s of releasedSongs()) {
-      for (const t of (s.lyrics || "").toLowerCase().split(/[^a-z']+/)) if (/^[a-z]+$/.test(t)) add(t);
-    }
-    for (const t of playableWords) add(t.toLowerCase());
-    anagramIndex = { songs: allSongs, keys };
-  }
-  const low = w.toLowerCase();
-  const set = anagramIndex.keys.get(low.split("").sort().join(""));
-  return !!set && [...set].some((t) => t !== low);
+// The rung this page's word is warped on, or 0 where nothing warps it: Word Games climbs, …Ready For
+// It??? stands on the last one, and Devil's Path wears whichever curse was taken for the whole run.
+const DEVIL_WARPS = { scramble: 1, drop: 2, reverse: 3 };
+function warpLevelNow() {
+  const rule = gameType === "challenge" && currentChallenge ? currentChallenge.rule : "";
+  return rule === "wordfx" ? wordFxLevel(round) : rule === "flashwarp" ? FLASHWARP_LEVEL
+    : rule === "devil" ? DEVIL_WARPS[devilFx] || 0 : 0;
 }
-// What renderWordFx's first rung does to this word, in the words the page's rule says it in. A
-// word that can't be scrambled fairly is turned round, and one that reads the same both ways
-// loses a letter.
-function warpLabel(w) {
-  if (w.length > 3 && !hasAnagramPartner(w) && new Set(w.slice(1, -1)).size > 1) return "the word is jumbled";
-  return w === [...w].reverse().join("") ? "the word is missing a letter" : "the word is backwards";
-}
-function scrambleWord(w) {
-  if (w.length < 4) return w;                 // too short to disguise — leave it
-  if (hasAnagramPartner(w)) return w;         // ambiguous: the caller warps it another way
-  const interior = w.slice(1, -1);
-  // Shuffle the interior, retrying so the result is never identical to the original
-  // (a Fisher-Yates can legally produce the identity permutation, which read as "not
-  // jumbled at all" — the bug). After a few tries, force a swap of two interior chars.
-  for (let attempt = 0; attempt < 6; attempt++) {
-    const a = interior.split("");
-    for (let i = a.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [a[i], a[j]] = [a[j], a[i]];
-    }
-    const out = a.join("");
-    if (out !== interior) return w[0] + out + w[w.length - 1];
-  }
-  if (interior.length >= 2) {                 // last resort: swap first two interior chars
-    const a = interior.split("");
-    [a[0], a[1]] = [a[1], a[0]];
-    return w[0] + a.join("") + w[w.length - 1];
-  }
-  return w;
-}
-// The same promise for a word with letters missing: "b_d" is "bed" and "bad", and a song for the
-// one the game did not mean lost the page. So the gaps are only ever ones a single word fits, out
-// of the same words a jumble is held to: every one a page can deal, and every one the songs sing.
-// Kept by length, and once per corpus, like the index above.
+// A warp is only fair when ONE word fits what it shows. "danger" jumbled could as well be "garden",
+// "b_d" is "bed" and "bad", and "now" backwards is "won", and then the page stops testing the songs
+// and becomes a guess at which word the game meant. "Another word" means any word the playable list
+// holds or the corpus sings (whole words only, so "hadn't" never offers "hand" a partner). Kept by
+// length, and built once per corpus.
 let warpWords = null;
 function otherWordFits(shown, word, jumbled) {
   if (!warpWords || warpWords.songs !== allSongs) {
@@ -27466,24 +27408,59 @@ function otherWordFits(shown, word, jumbled) {
     for (const s of releasedSongs()) {
       for (const t of (s.lyrics || "").toLowerCase().split(/[^a-z']+/)) if (/^[a-z]+$/.test(t)) all.add(t);
     }
-    for (const t of all) byLength.has(t.length) ? byLength.get(t.length).push(t) : byLength.set(t.length, [t]);
+    for (const t of all) {
+      if (!byLength.has(t.length)) byLength.set(t.length, []);
+      byLength.get(t.length).push(t);
+    }
     warpWords = { songs: allSongs, byLength };
   }
-  const low = word.toLowerCase(), seen = shown.toLowerCase();
-  // Jumbled, the letters say nothing about where they go, so any word that holds them all fits.
+  const low = word.toLowerCase(), seen = [...shown.toLowerCase()];
+  const inPlace = (t) => seen.every((ch, i) => ch === "_" || ch === t[i]);
+  // Jumbled, the letters say nothing about where they go, so any word that holds them all fits: full
+  // anagrams, not first-and-last-fixed ones, because nothing on the page says the ends stay put.
   const holdsAll = (t) => {
-    for (const ch of seen) { if (ch !== "_") { if (!t.includes(ch)) return false; t = t.replace(ch, ""); } }
-    return true;
+    const left = [...t];
+    return seen.every((ch) => {
+      const at = left.indexOf(ch);
+      if (at >= 0) left.splice(at, 1);
+      return at >= 0 || ch === "_";
+    });
   };
-  const inPlace = (t) => { for (let i = 0; i < seen.length; i++) if (seen[i] !== "_" && seen[i] !== t[i]) return false; return true; };
   return (warpWords.byLength.get(low.length) || []).some((t) => t !== low && (jumbled ? holdsAll(t) : inPlace(t)));
 }
-// Knocks out about a third of the inside letters: never none, and never more than four in ten. Hands the
-// word back whole when no gap leaves it the only answer, and the caller warps it another way.
+function backwards(w) {
+  return [...w].reverse().join("");
+}
+// Whether a word can be jumbled at all: long enough to have an inside, two different letters in it,
+// and no other word made of the same ones.
+function canJumble(w) {
+  return w.length > 3 && new Set(w.slice(1, -1)).size > 1 && !otherWordFits(w, w, true);
+}
+// What renderWordFx's first rung does to this word, in the words Wildcard says its rule in.
+function warpLabel(w) {
+  return canJumble(w) ? "the word is jumbled" : "the word is backwards";
+}
+// Shuffles the inside of a word, or hands it back whole when it can't be jumbled fairly.
+function scrambleWord(w) {
+  if (!canJumble(w)) return w;
+  const inside = w.slice(1, -1);
+  // A shuffle can legally land where it started, which read as "not jumbled at all", so it is tried
+  // again, and after that two letters that differ change places.
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const out = shuffle([...inside]).join("");
+    if (out !== inside) return w[0] + out + w[w.length - 1];
+  }
+  const a = [...inside], j = a.findIndex((ch) => ch !== a[0]);
+  [a[0], a[j]] = [a[j], a[0]];
+  return w[0] + a.join("") + w[w.length - 1];
+}
+// Knocks out about a third of the inside letters: never none, and never more than four in ten. Hands
+// the word back whole when no gap leaves it the only answer. `word` is what it has to be read as, for
+// a word that has been jumbled first.
 function dropLetters(w, word = w, jumbled = false) {
   const inside = [];
-  for (let i = 1; i < w.length - 1; i++) if (w[i] !== " ") inside.push(i);
-  const blank = (out) => w.split("").map((ch, i) => (out.includes(i) ? "_" : ch)).join("");
+  for (let i = 1; i < w.length - 1; i++) if (/[a-z]/i.test(w[i])) inside.push(i);
+  const blank = (out) => [...w].map((ch, i) => (out.includes(i) ? "_" : ch)).join("");
   const most = Math.max(1, Math.floor(w.length * 0.4));
   const tries = Array.from({ length: 12 }, () => shuffle(inside.filter(() => Math.random() < 0.35)).slice(0, most));
   // Then one letter at a time. Gaps that are fair together are fair apart, so this misses nothing.
@@ -27491,49 +27468,39 @@ function dropLetters(w, word = w, jumbled = false) {
   const fair = tries.find((out) => out.length && !otherWordFits(blank(out), word, jumbled));
   return fair ? blank(fair) : w;
 }
-// Whether a word can wear a rung's warp and still be only itself. Backwards it must not be another
-// word ("dog") or the same one again ("eye"), and a word that will not jumble is shown backwards.
+// Whether a word can wear a rung's warp and still be only itself, which is what pickWord deals a
+// warped page by. Backwards it must not be another word, or the same one again ("eye"). A word too
+// short to jumble is shown backwards on the first rung, but not in Word Games, where backwards is
+// page seven's news.
 function takesWarp(word, level) {
-  const back = word.toLowerCase().split("").reverse().join("");
-  const turns = back !== word.toLowerCase() && !otherWordFits(back, word, false);
-  // Word Games' first rung is the gentle one, so there nothing is turned round. Backwards is page seven's.
-  if (level === 1) return scrambleWord(word) !== word || (turns && currentChallenge.rule !== "wordfx");
+  const back = backwards(word);
+  const turns = back !== word && !otherWordFits(back, word, false);
+  if (level === 1) return canJumble(word) || (turns && currentChallenge.rule !== "wordfx");
   if (level === 2) return dropLetters(word) !== word;
   if (level === 3) return turns;
-  if (level === 4) return scrambleWord(word) !== word && dropLetters(word, word, true) !== word;
-  return true;
+  return canJumble(word) && dropLetters(word, word, true) !== word;
 }
-// The rung this page's word is about to be warped on, or 0 where nothing warps it.
-function warpLevelNow() {
-  const rule = gameType === "challenge" && currentChallenge ? currentChallenge.rule : "";
-  return rule === "wordfx" ? wordFxLevel(round) : rule === "flashwarp" ? FLASHWARP_LEVEL
-    : rule === "devil" ? { scramble: 1, drop: 2, reverse: 3 }[devilFx] || 0 : 0;
-}
-// `levelOverride` (optional) forces a fixed distortion tier (e.g. Ready For It's constant
-// max warp); otherwise the tier escalates by round via wordFxLevel.
-function renderWordFx(wrap, word, r, levelOverride) {
-  const level = levelOverride != null ? levelOverride : wordFxLevel(r);
-  let text = word;
-  if (level === 1) text = scrambleWord(word);
-  else if (level === 2) text = dropLetters(word);
-  else if (level === 3) text = word.split("").reverse().join("");
-  else text = dropLetters(scrambleWord(word), word, true).split("").reverse().join("");
-  // Safety net: if a word slipped through unchanged (a 3-letter word can't be shuffled, and a
-  // word with an anagram partner is never scrambled), reverse it so it never shows un-warped.
-  // A palindrome ("dad", "eye") reads the same backwards, so it drops a letter instead.
-  if (text === word && word.length > 1) text = word.split("").reverse().join("");
+// Warps the word on the page, on one of the four rungs.
+function renderWordFx(wrap, word, level) {
+  let text = level === 1 ? scrambleWord(word)
+    : level === 2 ? dropLetters(word)
+    : level === 3 ? backwards(word)
+    : backwards(dropLetters(scrambleWord(word), word, true));
+  // Safety net, for a word the page could not choose: one that slipped through whole is turned round,
+  // and one that reads the same both ways ("dad", "eye") loses a letter. It never shows un-warped.
+  if (text === word) text = backwards(word);
   if (text === word && word.length > 2) text = word[0] + "_" + word.slice(2);
   wrap.dataset.fx = String(level);
   // The last rung has come apart: each letter leans left, then right, by 6 to 14 degrees, and sits a
   // little off the line. Off its place in the word, so a redraw never shuffles it. A tall letter only
   // ever drops, and the last one drops furthest, because the rarity stamp hangs just over that end.
-  const loose = level === 4;
-  $("wordDisplay").innerHTML = text.split("").map((ch, i) => {
-    const rot = (i % 2 ? 1 : -1) * (6 + (i * 37) % 9), off = ((i * 53) % 11 - 5) / 80;
-    const dy = i === text.length - 1 ? (/[A-Z]/.test(ch) ? 0.15 : 0.1) : /[bdfhklt]/i.test(ch) ? Math.abs(off) : off;
-    const style = loose ? ` style="--fx-rot:${rot}deg;--fx-dy:${dy}em"` : "";
-    return `<span class="fx-ch"${style}>${escapeHtml(ch)}</span>`;
-  }).join("");
+  const loose = (ch, i) => {
+    const lean = (i % 2 ? 1 : -1) * (6 + (i * 37) % 9), off = ((i * 53) % 11 - 5) / 80;
+    const drop = i === text.length - 1 ? (/[A-Z]/.test(ch) ? 0.15 : 0.1) : /[bdfhklt]/i.test(ch) ? Math.abs(off) : off;
+    return ` style="--fx-rot:${lean}deg;--fx-dy:${drop}em"`;
+  };
+  $("wordDisplay").innerHTML = [...text].map((ch, i) =>
+    `<span class="fx-ch"${level === 4 ? loose(ch, i) : ""}>${escapeHtml(ch)}</span>`).join("");
 }
 
 /* Wrapped Like A Chain's results: the titles of the run in the order they were linked, the letter
@@ -29578,11 +29545,10 @@ function pickWord() {
     const tail = winnableNow(wordBuckets.normalTail.filter((w) => !wordSpent(w)));
     if (tail.length) from = tail;
   }
-  const draw = () => (noveltySeen ? pickNovel(from, rng, noveltySeen) : from[Math.floor(rng() * from.length)]);
-  let word = draw();
+  let word = noveltySeen ? pickNovel(from, rng, noveltySeen) : from[Math.floor(rng() * from.length)];
   // A page that warps its word deals one that can take the warp and still be only one word.
   const warp = warpLevelNow();
-  for (let go = 0; go < 60 && !takesWarp(word, warp); go++) word = draw();
+  if (warp && !takesWarp(word, warp)) word = shuffle([...from]).find((w) => takesWarp(w, warp)) || word;
   usedWords.push(word);
   return word;
 }
@@ -30242,10 +30208,10 @@ function beginRoundClock() {
           || (currentChallenge.rule === "devil" && devilVanish))) {
       // …Ready For It??? jumbles the word as well, so a long one stays up a little longer.
       const long = currentChallenge.rule === "flashwarp" ? 120 * Math.max(0, currentWord.length - 5) : 0;
-      const ms = (currentChallenge.revealMs || 1500) + long;
       // A turning page clears the new word a fifth of a second before the clock starts. Where nothing
       // turns, on a phone or with motion off, the word gets that look here instead.
-      scheduleVanish(wrap, ms + (round > 1 && !pageTurnAnimated() ? 200 : 0));
+      const unturned = round > 1 && !pageTurnAnimated() ? 200 : 0;
+      scheduleVanish(wrap, (currentChallenge.revealMs || 1500) + long + unturned);
     }
   };
   // Confidence Wager stakes AFTER the word is up but BEFORE the clock runs — this is the one
@@ -31596,7 +31562,10 @@ function renderRarityStamp() {
   stamp.classList.remove("show");
   // The Smallest Song hunts its word through the very corner the stamp is pressed on, so there the
   // stamp waits for the verdict and lands beside the word as it comes back (returnPromptWord).
-  if (gameType === "challenge" && currentChallenge && currentChallenge.rule === "tiny" && !roundLocked) { stamp.textContent = ""; return; }
+  if (gameType === "challenge" && currentChallenge && currentChallenge.rule === "tiny" && !roundLocked) {
+    stamp.textContent = "";
+    return;
+  }
   // The 1 deals nothing but one-song words, so "one of one" would be on every page of the run
   // under a banner that has just said it. The heavy swipe stays.
   // Both Of Us: the count is of songs holding every word, so it prints the count itself, which is
@@ -32232,46 +32201,57 @@ function returnPromptWord() {
   const el = $("wordDisplay"), wrap = el.parentNode;
   clearVanish();
   const gone = wrap.classList.contains("vanished"), warped = !!wrap.dataset.fx;
-  const small = !!(wrap.dataset.small || wrap.dataset.tiny);
+  const tiny = !!wrap.dataset.tiny, small = tiny || !!wrap.dataset.small;
   if (!gone && !warped && !small) return;
-  const read = () => { const b = el.getBoundingClientRect(), s = getComputedStyle(el), m = new DOMMatrix(s.transform);
-    return { x: b.x + b.width / 2, y: b.y + b.height / 2, turn: Math.atan2(m.b, m.a) * 180 / Math.PI, size: parseFloat(s.fontSize), ink: gone ? 0 : +s.opacity }; };
-  const was = read();
-  const letters = [...el.querySelectorAll(".fx-ch")].map((n) => ({ ch: n.textContent, x: n.offsetLeft + n.offsetWidth / 2,
-    tilt: n.style.getPropertyValue("--fx-rot") || "0deg" }));
+  const was = promptStand(el), letters = [...el.querySelectorAll(".fx-ch")].map((n) => (
+    { ch: n.textContent, x: letterMiddle(n), tilt: n.style.getPropertyValue("--fx-rot") || "0deg" }));
   stopTinyWander();
   wrap.classList.remove("vanished");
-  if (wrap.dataset.tiny) renderRarityStamp();
   for (const k of ["small", "tiny", "flip", "fx"]) delete wrap.dataset[k];
-  el.textContent = currentWord;
-  renderPromptChrome();   // and Word Games' lead-in stops saying how to read it
+  if (warped) el.textContent = currentWord;
+  if (tiny) renderRarityStamp();
+  renderPromptChrome();   // Word Games' lead-in stops saying how to read it
   if (motionReduced() || animInstant() || !el.animate) return;
-  const now = read(), ease = "cubic-bezier(.3, .7, .25, 1)";
-  if (small) {
-    // Upright first, while it is still small enough to turn over without sweeping across the page.
-    const at = (far, turn, size, easing) => ({ transform: `translate(${(was.x - now.x) * far}px, ${(was.y - now.y) * far}px) rotate(${turn}deg) scale(${size})`, easing });
-    const from = was.size / now.size;
-    el.animate([at(1, was.turn, from, "ease-in"), at(0.6, now.turn, from + (1 - from) * 0.3, "ease-out"), at(0, now.turn, 1)], { duration: 420 });
-  }
-  if (gone || small) el.animate([{ color: `color-mix(in srgb, currentcolor ${was.ink * 100}%, transparent)` }, {}], { duration: gone && !small ? 450 : 260, easing: "ease" });
-  if (!warped) return;
-  // Every letter that was showing goes to the nearest place in the word that wants one like it. The
-  // places left over are the ones that were knocked out.
+  if (small) growPromptWord(el, was);
+  // The letters fade up by their colour, or the swipe under them would come and go with them.
+  const ink = gone ? 0 : was.ink * 100;
+  if (gone || small) el.animate([{ color: `color-mix(in srgb, currentcolor ${ink}%, transparent)` }, {}], { duration: small ? 260 : 450, easing: "ease" });
+  if (warped) sendLettersHome(el, letters);
+}
+// Where the prompt word is on the page, which way up, how big, and how strong its ink is.
+function promptStand(el) {
+  const box = el.getBoundingClientRect(), s = getComputedStyle(el), m = new DOMMatrix(s.transform);
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2, turn: Math.atan2(m.b, m.a) * 180 / Math.PI,
+    size: parseFloat(s.fontSize), ink: +s.opacity };
+}
+const letterMiddle = (n) => n.offsetLeft + n.offsetWidth / 2;
+function growPromptWord(el, was) {
+  const now = promptStand(el), from = was.size / now.size;
+  const at = (far, turn, size, easing) => ({ easing,
+    transform: `translate(${(was.x - now.x) * far}px, ${(was.y - now.y) * far}px) rotate(${turn}deg) scale(${size})` });
+  // Upright first, while it is still small enough to turn over without sweeping across the page.
+  el.animate([at(1, was.turn, from, "ease-in"), at(0.6, now.turn, from + (1 - from) * 0.3, "ease-out"), at(0, now.turn, 1)], { duration: 420 });
+}
+// Every letter that was showing goes to the nearest place in the word that wants one like it. The
+// places left over are the ones that were knocked out, and they ink in.
+function sendLettersHome(el, letters) {
+  const wrap = el.parentNode;
   wrap.dataset.fx = "home";
-  el.innerHTML = currentWord.split("").map((ch) => `<span class="fx-ch">${escapeHtml(ch)}</span>`).join("");
+  el.innerHTML = [...currentWord].map((ch) => `<span class="fx-ch">${escapeHtml(ch)}</span>`).join("");
   const home = [...el.children].map((n) => {
-    const x = n.offsetLeft + n.offsetWidth / 2;
+    const x = letterMiddle(n);
     const from = letters.filter((l) => l.ch === n.textContent).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
-    if (from) letters.splice(letters.indexOf(from), 1);
-    return n.animate(from ? [{ transform: `translateX(${from.x - x}px) rotate(${from.tilt})` }, { transform: "none" }] : [{ opacity: 0 }, { opacity: 0, offset: 0.35 }, {}],
-      { duration: 380, easing: from ? ease : "ease-out", fill: "backwards" });
+    if (!from) return n.animate([{ opacity: 0 }, { opacity: 0, offset: 0.35 }, {}], { duration: 380, easing: "ease-out", fill: "backwards" });
+    letters.splice(letters.indexOf(from), 1);
+    return n.animate([{ transform: `translateX(${from.x - x}px) rotate(${from.tilt})` }, { transform: "none" }],
+      { duration: 380, easing: "cubic-bezier(.3, .7, .25, 1)", fill: "backwards" });
   });
-  const page = round;
+  // Then it is one piece of writing again, unless the page has turned in the meantime.
   Promise.all(home.map((a) => a.finished)).then(() => {
-    if (round !== page || wrap.dataset.fx !== "home") return;
+    if (wrap.dataset.fx !== "home") return;
     delete wrap.dataset.fx;
     el.textContent = currentWord;
-  }).catch(() => {});
+  }).catch(() => {});   // cut short, by a page turn or a run being left
 }
 function clearTimer() {
   if (timerId) { clearInterval(timerId); timerId = null; }

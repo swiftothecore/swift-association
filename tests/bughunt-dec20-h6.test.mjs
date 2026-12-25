@@ -54,7 +54,7 @@ test("switching Reduce motion on stops the tiny word where it stands", () => {
   let reduced = false, legs = 0, cancelled = 0;
   const el = { textContent: "gold", animate: () => ({ n: ++legs, cancel() { cancelled++; } }), getAnimations: () => [{ cancel: () => { cancelled++; } }] };
   const env = { tinyLeg: null, motionReduced: () => reduced, Math };
-  lift(APP, "tinyWander", env).tinyWander({ dataset: { tiny: "1" } }, el, "gold", 0, 120);
+  lift(APP, "tinyWander", env).tinyWander({ dataset: { tiny: "1" }, clientHeight: 84 }, el, "gold", 120, { x: 0, y: 0, r: 0 });
   env.tinyLeg.onfinish();
   assert.equal(legs, 2);
   reduced = true;
