@@ -19260,7 +19260,7 @@ function runStory() {
   if (dailyResultIsSealed()) return null;
   if (gameType === "daily" && dailyStoryUnknown) return null;   // an old save: nothing to read it from
   if (devStoryForce) return RUN_STORIES.find((s) => s.id === devStoryForce) || null;
-  if (newSongRuleActive()) return null;   // the stamps judge the pages, and this card is not about them
+  if (newSongRuleActive()) return null;   // the stamps judge the pages, and One Of A Kind is not about them
   return RUN_STORIES.find((s) => s.test()) || null;
 }
 
@@ -19299,6 +19299,9 @@ function renderRunStamp() {
   return story.id;
 }
 
+// The small line over the headline. Only One Of A Kind's reads anything else (setHuntHeadline).
+const tallyLabel = () => document.querySelector("#screen-results > .word-label");
+
 // ---- The final tally ----
 // One number in the hand, a ruled line, then the run's numbers as a small ledger of
 // value-over-label cells sized to the strand below, so the tally and the bracelet stack
@@ -19306,16 +19309,15 @@ function renderRunStamp() {
 // end paths whose result is prose rather than a set of numbers ("all 10 named"); pass
 // nothing at all for a held-back daily, where the rule is dropped rather than drawn over
 // an empty row. `unit` names what the big number counts on the paths where that isn't
-// self-evident: Infinite counts rounds, a risk challenge counts beads.
-const tallyLabel = () => document.querySelector("#screen-results > .word-label");
+// self-evident: Infinite counts rounds, a risk challenge counts beads. It is words, or
+// { from, name, ink } for the one that ends on an album written in its own ink (Deep Cut).
 function setFinalTally(score, sub, unit) {
   tallyLabel().textContent = "the final tally";
   $("finalScore").classList.remove("is-song");
   $("finalScore").textContent = score;
-  // A unit is words, or { from, name, ink } for one that ends on an album in its own ink.
   const named = unit && typeof unit === "object";
   $("finalUnit").classList.toggle("is-named", !!named);
-  if (named) $("finalUnit").innerHTML = `<span>${escapeHtml(unit.from)}</span><b style="--alb:${unit.ink}">${escapeHtml(unit.name)}</b>`;
+  if (named) $("finalUnit").innerHTML = `<span>${escapeHtml(unit.from)}</span><b class="tally-album" style="--alb:${unit.ink}">${escapeHtml(unit.name)}</b>`;
   else $("finalUnit").textContent = unit || "";
   const cells = Array.isArray(sub) ? sub.filter((c) => c && c.v != null && c.v !== "") : [];
   const prose = typeof sub === "string" ? sub : "";
@@ -20645,16 +20647,13 @@ function shortTitleChallengeWords(max) {
 // The 1: the hand-picked list, held to its own promise. A word a new song has picked up is
 // dropped here instead of dealt, since the card says there is one right answer. The exact form
 // has to be sung too, so the page can be won with word variants off.
-const oneSongHome = new Map();   // word -> the one song that sings it
-function oneSongFamily(w) {
-  if (!oneSongHome.has(w)) { const s = validSongs(w, false, false)[0]; oneSongHome.set(w, s ? s._family || s : w); }
-  return oneSongHome.get(w);
-}
 function oneSongChallengeWords() {
   if (!challengeWordPools) return [];
   return challengeWordPools.oneSongWordList ??= ONE_SONG_WORDS.filter((w) =>
     songCount(validSongs(w, false, false)) === 1 && validSongs(w, true, false).length > 0);
 }
+// The song a word on that list belongs to, whichever pressing of it comes up first.
+const oneSongHome = (w) => validSongs(w, false, false)[0]?._family;
 
 // Bucket words by how many songs contain them, so each mode draws from an
 // appropriate-rarity pool, and map each album to the words its songs hold.
@@ -23552,11 +23551,12 @@ function applyInputHints() {
   resizeSongInput();
 }
 
-/* One Of A Kind: "not this page". Most pages of a hunt do not hold the song, and the only ways off
-   one were to name some other song or sit out the clock. A passed page strings a clear bead, as a
-   miss does, so passing still gives up a clean run, and the page turns with no verdict. The one
-   time it stops is when the song did fit: the page says so, as it would on a miss. */
-let huntPassed = false, huntSentAt = -Infinity;
+/* One Of A Kind: "not this page?". Most pages of a hunt do not hold the song, and without a pass the
+   only ways off one are to name some other song or sit out the clock. A passed page strings a clear
+   bead, as a miss does, so passing still gives up a clean run, and the page turns with no verdict.
+   The one time it stops is when the song did fit: the page says so, as it would on a miss. */
+let huntPassed = false;        // the page being judged was passed, not run out on
+let huntSentAt = -Infinity;    // when a title was last sent, for the second half of a double press
 function passPage() {
   if (!newSongRuleActive() || roundLocked || roundClockPending || settingsPauseActive || curtainUp()) return;
   // The Enter that turned the last page, pressed twice, must not turn this one as well.
@@ -27027,7 +27027,7 @@ function renderChallengeMargin() {
       `${more ? `<span class="chall-margin-more"> · ${escapeHtml(more)}</span>` : ""}</span></span>`);
 }
 
-// Deep Cut: the album you've pulled the most correct songs from so far (the one the
+// Deep Cut: the album you've had the most right answers from so far (the one the
 // win check rewards), with a 5-pip tally in that album's colour. Live — re-rendered
 // each round and the moment a correct answer lands.
 // Deep Cut (dark): deal one studio album for the whole run. Only albums with enough songs
@@ -27050,7 +27050,8 @@ function deepCutLeader() {
     if (!ok) return;
     const a = roundAlbums[i];
     // One of the twelve. The other shelves (collaborations, film songs, Christmas, songs she wrote for
-    // other people, the unreleased) are loose songs filed together, not an album five could come from.
+    // other people, the unreleased) are loose songs filed together, not an album. It counts ANSWERS, so
+    // a song named again on another page counts again.
     if (!STUDIO_ALBUMS.includes(a) || (currentChallenge.album && a !== currentChallenge.album)) return;
     counts[a] = (counts[a] || 0) + 1;
     if (counts[a] > best) { best = counts[a]; album = a; }
@@ -27067,25 +27068,12 @@ function deepCutRevealSong(pool) {
   return pool.find((s) => s.album === album) || null;
 }
 // Deep Cut, on a page you WON from the wrong album. A correct answer still scores the page,
-// but on this challenge the page is not the point: only songs from the album the tally is
+// but on this challenge the page is not the point: only answers from the album the tally is
 // building on move the pips, and a run of thirteen right answers off thirteen different
 // albums loses. So the verdict says both things — the tick, and the song that would have
 // counted. Silent when there is no album in play yet (page one of a base run has nothing to
 // be off-target FROM), when the answer was already on target, and when the album genuinely
 // had nothing on this page, which is the one case where the player did nothing wrong.
-// One Of A Kind: the page took the hunted song, and something else was sent, or nothing was.
-// Null on the page it is found on, and on every page it does not fit.
-function huntedSongHere() {
-  return newSongRuleActive() && challengeTargetSong && !newSongFoundPage && roundTakesSong(challengeTargetSong)
-    ? challengeTargetSong : null;
-}
-// Said with the verdict rather than under the cards, because it is the page's real news.
-function huntMissedNote(correct) {
-  const s = huntedSongHere();
-  if (!s) return "";
-  return `<p class="hunt-missed${correct ? " is-good" : ""}">${correct ? "but your" : "your"} song fit here: ` +
-    `<b style="--alb:${albumColor(s.album) || "var(--ink-soft)"}">${escapeHtml(censor(s.title))}</b></p>`;
-}
 function deepCutMissedAlbumNote(song) {
   if (gameType !== "challenge" || !currentChallenge || currentChallenge.rule !== "album5") return "";
   if (!song) return "";
@@ -27135,6 +27123,19 @@ function renderNewSongBanner() {
     : `<span class="hunt-name"><span class="chall-banner-tag">find</span> ` +
       `<span class="chall-prog-name is-album" style="--alb:${col}">${escapeHtml(censor(challengeTargetSong.title))}</span></span>` +
       livesPips;
+}
+// One Of A Kind: the page took the hunted song, and something else was sent, or nothing was.
+// Null on the page it is found on, and on every page it does not fit.
+function huntedSongHere() {
+  return newSongRuleActive() && challengeTargetSong && !newSongFoundPage && roundTakesSong(challengeTargetSong)
+    ? challengeTargetSong : null;
+}
+// Said with the verdict rather than under the cards, because it is the page's real news.
+function huntMissedNote(correct) {
+  const s = huntedSongHere();
+  if (!s) return "";
+  return `<p class="hunt-missed${correct ? " is-good" : ""}">${correct ? "but your" : "your"} song fit here: ` +
+    `<b style="--alb:${albumColor(s.album) || "var(--ink-soft)"}">${escapeHtml(censor(s.title))}</b></p>`;
 }
 
 // Revolving Door: how many words a single round will cycle through (one per rotateMs
@@ -27572,8 +27573,8 @@ function challengeWinCheck(c) {
 // A Kind was found on), and repeating those here would only say it twice.
 function challengeLedger(c, total) {
   const cells = [];
-  // Deep Cut and Lyric Lover: the headline is the count they are judged on, so the pages, which
-  // are not, move down here. What was needed is in the goal line under the strand.
+  // Deep Cut and Lyric Lover: the headline is the count they are judged on, so the pages, which are
+  // not, are down here. What was needed is in the goal line under the strand.
   if (c.rule === "album5" || c.rule === "verse") cells.push({ v: `${score}/${total}`, l: "pages right" });
   else if (c.rule === "ink") cells.push({ v: String(inkTarget()), l: "needed" });
   else if (beadScoredRule()) cells.push({ v: String(riskTarget()), l: "needed" });
@@ -27624,7 +27625,7 @@ function challengeJudgedFigure(c) {
 function judgedBestUnit(c, n) {
   if (c.rule === "impostor") return ` real word${n === 1 ? "" : "s"}`;
   if (c.rule === "verse") return ` whole line${n === 1 ? "" : "s"}`;
-  if (c.rule === "album5") return " from one album";
+  if (c.rule === "album5") return ` answer${n === 1 ? "" : "s"} from one album`;
   return null;
 }
 // `unit` is the plural, which is what a fraction reads in ("1 / 9 pages cleared"); `one` is the
@@ -27635,7 +27636,7 @@ function challengeTally(c) {
   if (c.rule === "newsong") return null;
   if (c.rule === "album5") {
     const { album, count } = deepCutLeader(), from = album ? `from ${albumInWords(album)}` : "from one album";
-    return { got: count, need: c.need || 5, unit: `songs ${from}`, one: `song ${from}` };
+    return { got: count, need: c.need || 5, unit: `answers ${from}`, one: `answer ${from}` };
   }
   if (c.rule === "impostor") return { got: score - impostorFlagged, need: c.target || 6, unit: "real words named", one: "real word named" };
   if (c.rule === "verse") return { got: gameVersePerfect, need: c.target || 4, unit: "whole lines", one: "whole line" };
@@ -27840,14 +27841,14 @@ function endChallenge() {
   // and putting a page score up there in 88px hand would state the opposite of the rule:
   // thirteen cheap answers reads as a flawless 13 and is a lost run.
   const inkRun = c.rule === "ink";
-  // Deep Cut and Lyric Lover the same: songs off one album, and whole lines, not pages.
+  // Deep Cut and Lyric Lover the same: right answers off one album, and whole lines.
   const judged = inkRun || c.rule === "album5" || c.rule === "verse";
   const headFigure = judged ? challengeJudgedFigure(c) : score;
   const headAlbum = c.rule === "album5" ? deepCutLeader().album : null;
   setFinalTally(judged ? String(headFigure) : score, challengeLedger(c, challengeTotal),
     inkRun ? (headFigure === 1 ? "character" : "characters")
-      : headAlbum ? { from: headFigure === 1 ? "song from" : "songs from", name: headAlbum, ink: albumColor(headAlbum) || "var(--ink-soft)" }
-      : c.rule === "album5" ? "songs from one album"
+      : headAlbum ? { from: headFigure === 1 ? "answer from" : "answers from", name: headAlbum, ink: albumColor(headAlbum) || "var(--ink-soft)" }
+      : c.rule === "album5" ? "answers from one album"
       : c.rule === "verse" ? (headFigure === 1 ? "whole line" : "whole lines")
       : beadScoredRule() ? (headFigure === 1 ? "bead" : "beads") : "");
   if (c.rule === "newsong") setHuntHeadline(won);
@@ -27939,7 +27940,7 @@ function endChallenge() {
   // Blank Space — won Vanishing Word writing into the blank: every correct answer came after
   // the word had already gone.
   if (rewardRun && c.rule === "vanishing" && won && vanishAnsweredBlind) unlock("win-vanishing-word-all-answers-blind");
-  // Been Here All Along — total loyalty in Deep Cut: not just five from one album, but every
+  // Been Here All Along — total loyalty in Deep Cut: not just five answers from one album, but every
   // correct answer of the run off that same album, no strays.
   if (rewardRun && c.rule === "album5" && won && score === deepCutLeader().count) unlock("win-deep-cut-all-correct-same-album");
   // Every Word I Said: Long Story Long won without banking a single title. The cheap page is
@@ -28016,7 +28017,7 @@ function endChallenge() {
   // the losing sentence, on the one screen where you already knew you'd fallen short.
   const tally = challengeTally(c);
   const goalLine = tally
-    ? `<div class="chall-verdict-goal"><b>${tally.got}</b> ${escapeHtml(c.rule === "verse" ? `whole line${tally.got === 1 ? "" : "s"}` : tally.got === 1 && tally.one ? tally.one : tally.unit)} · ` +
+    ? `<div class="chall-verdict-goal"><b>${tally.got}</b> ${escapeHtml(tally.got === 1 && tally.one ? tally.one : tally.unit)} · ` +
       `needed <b>${tally.need}</b></div>`
     // One Of A Kind has no number to hit, so it says where the song was.
     : `<div class="chall-verdict-goal">${huntGoalLine(c, won)}</div>`;
@@ -28050,8 +28051,6 @@ function endChallenge() {
   // sends you to are recognisably about the same thing.
   const returnLine = returnJustReady && tokensCanBuy()
     ? `<div class="chall-result-token">${CHALL_TICKET} you can now hand this one back for its token</div>` : "";
-  // Lyric Lover is judged on word-perfect recall, not the 0–13 score — surface that count.
-  const verseLine = "";
   // Long Story Long: the run's actual score, plus where it came from. The split is the whole
   // post-mortem — a run that banked eleven titles and lost is a different failure from one
   // that sang nine long lines and ran three pages short, and the page count says neither.
@@ -28160,7 +28159,7 @@ function endChallenge() {
   // half the width of the full-width buttons around them. The dark side's strip follows the
   // row rather than leading it, so the two ordinary ways out of the screen stay where they
   // are on every challenge and the offer sits directly above the front-page button.
-  $("resultPodium").innerHTML = status + tokenLine + returnLine + verseLine + inkLine + impostorLine + riskResultLine() + meta +
+  $("resultPodium").innerHTML = status + tokenLine + returnLine + inkLine + impostorLine + riskResultLine() + meta +
     `<div class="chall-result-actions">` +
       endRow("challenges", [
         { id: "backToChallenges", role: "back", label: "challenges" },
@@ -29422,9 +29421,10 @@ function pickWord() {
     const narrowed = poolBucket.filter((w) => set.has(w));
     bucket = narrowed.length >= TOTAL_ROUNDS ? narrowed : shortWords;
   } else if (oneSongWords?.length) {
-    // Never two words from one song in a run: the second is an answer the player has just given.
-    const met = new Set(usedWords.map(oneSongFamily));
-    bucket = oneSongWords.filter((w) => !met.has(oneSongFamily(w)) || usedWords.includes(w));
+    // Never two words from one song in a run: the second would only ask for an answer the player has
+    // just given. The list is spread over far more songs than a run has pages, so it cannot run dry.
+    const met = new Set(usedWords.map(oneSongHome));
+    bucket = oneSongWords.filter((w) => !met.has(oneSongHome(w)));
   } else {
     bucket = wordBuckets[effectivePool()] || playableWords;
   }
@@ -29984,7 +29984,7 @@ function challengeIntroHTML(c) {
   if (c.rule === "album5" && c.album) {
     return briefCardHTML(c, { kicker: "deep cut", headline: c.album, album: c.album,
       body: `This is your album for the run. Songs from any other album clear the page but don't count.`,
-      win: briefWinHTML(`Name ${c.need || 5} songs from it in ${TOTAL_ROUNDS}\u00a0pages.`, CHALLENGE_BY_ID[c.id].win, fnv1a("brief:" + c.id)),
+      win: briefWinHTML(`Get ${c.need || 5} answers from it in ${TOTAL_ROUNDS}\u00a0pages.`, CHALLENGE_BY_ID[c.id].win, fnv1a("brief:" + c.id)),
       button: "let's go" });
   }
   return challengeBriefHTML(c);
@@ -31546,10 +31546,10 @@ function renderPromptSwipe() {
 // three holders. Whose Line? has no prompt word on the page at all.
 // Confidence Wager: while the word is face down the band is the very thing being sold on the
 // stake card, so it stays off the page here and is asked for again at the reveal.
+// One Of A Kind: the hunted song's page is dealt the rarest word that song has, among commoner
+// ones, so the first stamp of the run would be the answer.
 function renderRarityStamp() {
   const rar = rarityTier(songCount(stampSongs()));
-  // One Of A Kind: the hunted song's page is dealt the rarest word that song has, and the pages
-  // round it are common ones, so the first stamp of the run was the answer.
   const hide = impostorRuleActive() || commonRuleActive() || tapGridActive() || wordConcealed || newSongRuleActive();
   const wrap = $("wordDisplay").parentNode;   // .word-wrap
   wrap.dataset.rarity = hide ? "common" : rar.name;
@@ -31568,23 +31568,24 @@ function renderRarityStamp() {
   }
   // The 1 deals nothing but one-song words, so "one of one" would be on every page of the run
   // under a banner that has just said it. The heavy swipe stays.
+  const say = !hide && !oneSongRuleActive() && bothWords.length < 3;
   // Both Of Us: the count is of songs holding every word, so it prints the count itself, which is
   // how narrow the page is. The dark side prints none: nearly every page there has one answer, and
   // the card has already said so.
-  const both = bothRuleActive() ? bothWords.length : 0;
   const n = songCount(currentSongs);
-  const text = both === 2 && rar.stamp ? `only ${n}<span class="rs-fit"> fit${n === 1 ? "s" : ""}</span>` : rar.stamp;
-  const say = !hide && !oneSongRuleActive() && both < 3;
-  stamp.innerHTML = say ? text : "";
-  if (say && text) { void stamp.offsetWidth; stamp.classList.add("show"); } // reflow re-fires the stamp-in
+  stamp.innerHTML = !say ? ""
+    : bothWords.length === 2 && rar.stamp ? `only ${n}<span class="rs-fit"> fit${n === 1 ? "s" : ""}</span>` : rar.stamp;
+  if (stamp.textContent) { void stamp.offsetWidth; stamp.classList.add("show"); } // reflow re-fires the stamp-in
 }
-// The songs the stamp counts. On Tour!, Title...?, Short n' Sweet, and Wrapped Like A Chain take only
-// some of the songs that sing a word, but the stamp is a fact about the word, so there it counts the
-// whole catalogue: "should" is not scarce because one album sings it once.
+// The songs the stamp counts. Album Focus, On Tour!, Title...?, Short n' Sweet, and Wrapped Like A Chain
+// take only some of the songs that sing a word, but the stamp is a fact about the word, so there it
+// counts the whole catalogue: "should" is not scarce because one album sings it once. Wildcard and
+// Devil's Path are left to count what fits, because their rules change as you play and the stamp
+// says how much this one has cost you.
 const STAMP_WHOLE = new Set(["setlist", "titleHas", "shorttitle", "chain"]);
 function stampSongs() {
-  return gameType === "challenge" && currentChallenge && STAMP_WHOLE.has(currentChallenge.rule)
-    ? validSongs(currentWord, effectiveStrict(), effectiveNoTitle()) : currentSongs;
+  const some = gameType === "album" || (gameType === "challenge" && currentChallenge && STAMP_WHOLE.has(currentChallenge.rule));
+  return some ? validSongs(currentWord, effectiveStrict(), effectiveNoTitle()) : currentSongs;
 }
 
 // The valid song this round's hints zoom in on. Prefer one whose lyrics hold the
@@ -31672,12 +31673,12 @@ function advanceRound(options = {}) {
   if (gameType === "challenge" && currentChallenge && currentChallenge.rule === "titleHas")
     currentSongs = titleSongsForWord(currentWord, true);
   // Short n' Sweet: use the resolved title limit everywhere. Base accepts one or two words;
-  // Dark Side accepts one only, so its rarity and reveal pools must not retain two-word titles
-  // that the submission judge will reject.
+  // Dark Side accepts one only, so its reveal must not retain two-word titles that the submission
+  // judge will reject. The rarity stamp still counts every song that sings the word (stampSongs).
   if (gameType === "challenge" && currentChallenge && currentChallenge.rule === "shorttitle")
     currentSongs = currentSongs.filter((s) => titleWordCount(s.title) <= maxTitleWordsNow());
   // Wrapped Like A Chain: once a chain letter is set, only songs whose title starts with it
-  // are acceptable — narrow the valid set so the rarity count and examples agree.
+  // are acceptable — narrow the valid set so the judge and the examples agree.
   if (gameType === "challenge" && currentChallenge && currentChallenge.rule === "chain" && chainLetter)
     currentSongs = currentSongs.filter((s) => firstAlphaLetter(s.title) === chainLetter);
   // On Tour!: only songs from tonight's album are acceptable answers.
@@ -32987,8 +32988,8 @@ function burstNewSongTitle() {
     frag.style.setProperty("--dx", `${(spread * reach * 0.78 + jit(reach * 0.22)).toFixed(1)}px`);
     frag.style.setProperty("--dy", `${(-30 - Math.random() * 38).toFixed(1)}px`);
     frag.style.setProperty("--rot", `${(spread * 64 + jit(34)).toFixed(1)}deg`);
-    // Thrown towards the reader as well as outwards, so a 12px banner still reads as a break
-    // rather than a word quietly sliding off the line.
+    // Thrown towards the reader as well as outwards, so it reads as a break rather than a word
+    // quietly sliding off the line.
     frag.style.setProperty("--s", (1.2 + Math.random() * 0.5).toFixed(2));
     // The centre goes first and the ends a frame or two later — the break travelling outwards.
     frag.style.setProperty("--d", `${Math.round(Math.abs(spread) * 46)}ms`);
@@ -35481,7 +35482,7 @@ function submitAnswer(song, isTimeout) {
   // Disqualified on Ultra's pool (the rarest words, so a streak there is trivial), and on The 1,
   // where every page is a one-song word. Read off the
   // pool, not the mode id, or a Custom preset dealing from Ultra's pool walks straight past it.
-  const rar = rarityTier(songCount(stampSongs()));   // a rare word here is one the stamp calls rare
+  const rar = rarityTier(songCount(stampSongs()));   // rare is what the stamp calls rare
   if (effectivePool() !== "ultra" && !oneSongRuleActive() && correct && !commonRuleActive() && (rar.name === "rare" || rar.name === "scarce" || rar.name === "singular")) {
     rareStreak++;
     if (rareStreak >= 3) unlock("streak-3-rare-words-no-ultra");
@@ -36560,8 +36561,9 @@ function showCorrectFeedback(song, lyricMatch) {
 
 // The title the clock cut off: five letters or more in the box, and they open a right answer.
 // Still a miss, but the page says what it saw, since that is the hardest way there is to lose one.
+// Not where one title was never going to clear the page (Both Of Us, Double Trouble, Name Three).
 function halfWrittenTitle() {
-  if (lyricModeNow() || commonRuleActive() || tapGridActive() || bothRuleActive()) return null;
+  if (lyricModeNow() || commonRuleActive() || tapGridActive() || bothRuleActive() || multiRuleActive()) return null;
   const said = normalizeTitle($("songInput").value || "");
   if (said.replace(/[^\p{L}\p{N}]/gu, "").length < 5) return null;
   return currentSongs.filter((s) => s._norm.startsWith(said)).sort((a, b) => a._norm.length - b._norm.length)[0] || null;
@@ -36593,7 +36595,7 @@ function showWrongFeedback(song, isTimeout) {
   // done. Off this path entirely when nothing was named, where the ordinary miss says it best.
   const multiPart = multiRuleActive() && roundNamed.length > 0
     ? roundNamed.map(roundSongByTitle).filter(Boolean) : null;
-  const half = isTimeout && !multiPart ? halfWrittenTitle() : null;
+  const half = isTimeout ? halfWrittenTitle() : null;
   const sentence = !multiPart && waveVerdictActive() &&
     (isTimeout || !!(song && !wordRegex(currentWord).test(song.lyrics || "")));
   const submitted = song && !isTimeout
@@ -36627,7 +36629,7 @@ function showWrongFeedback(song, isTimeout) {
     // described — so the reveal answers the hint the player was reading instead of making
     // them hunt for it among the cards.
     const leads = [];
-    for (const s of [close && close.song, half, deepCutRevealSong(pool), revealedHintSong()]) {
+    for (const s of [close && close.song, deepCutRevealSong(pool), revealedHintSong()]) {
       if (s && pool.includes(s) && !leads.includes(s)) leads.push(s);
     }
     // Album songs come first, with closer word matches first within each group.
@@ -36638,21 +36640,15 @@ function showWrongFeedback(song, isTimeout) {
     // the next song have the other card, and the count above the cards counts songs too.
     const ordered = oneVersionEach([...leads, ...rest].sort((a, b) =>
       Number(!isAlbumAnswer(a)) - Number(!isAlbumAnswer(b))));
-    // So close: the song the unsent line came from goes first whatever its shelf, and as the
-    // pressing that was being sung, since that is the line the card is about to show.
-    if (close) {
-      const fam = close.song._family || close.song;
-      const at = ordered.findIndex((s) => (s._family || s) === fam);
+    // The song the verdict has just named goes first whatever its shelf, and as the pressing that was
+    // being written or sung, since that is the one the sentence is about: the title or the line the
+    // clock cut off, and before either of them One Of A Kind's own song.
+    for (const s of [half, close && close.song, huntedSongHere()]) {
+      if (!s) continue;
+      const fam = s._family || s;
+      const at = ordered.findIndex((x) => (x._family || x) === fam);
       if (at >= 0) ordered.splice(at, 1);
-      ordered.unshift(close.song);
-    }
-    // One Of A Kind: the hunted song leads the cards whatever its shelf, with its own line lit.
-    const hunted = huntedSongHere();
-    if (hunted) {
-      const fam = hunted._family || hunted;
-      const at = ordered.findIndex((s) => (s._family || s) === fam);
-      if (at >= 0) ordered.splice(at, 1);
-      ordered.unshift(hunted);
+      ordered.unshift(s);
     }
     if (bothRuleActive() && bothWords.length > 1) {
       // Both Of Us: the useful reveal isn't three more songs for one word, it's songs shown
@@ -36722,11 +36718,11 @@ function showWrongFeedback(song, isTimeout) {
   const multiMiss = !!multiPart && !isTimeout && !!song && !wordRegex(currentWord).test(song.lyrics || "");
   const head = multiPart && !multiMiss
     ? `<div class="banner bad">${verdictMark("bad", "inl")}${countWord(multiPart.length)} of ${countWord(need)} wasn't enough</div>${submitted}`
-    : !sentence && !multiMiss
-    ? bothMissHead(song, isTimeout) || `<div class="banner bad">${verdictMark("bad", "inl")}${reason}</div>${submitted}`
     : half
       ? `<div class="vw vw-bad"><p class="vw-say vw-half">${verdictMark("bad")}<span class="vw-verb">so close: you were writing</span> ` +
         `<span class="vw-title">${escapeHtml(censor(half.title))}</span></p></div>`
+    : !sentence && !multiMiss
+    ? bothMissHead(song, isTimeout) || `<div class="banner bad">${verdictMark("bad", "inl")}${reason}</div>${submitted}`
     : isTimeout && comboRuleActive()
       ? `<div class="vw vw-bad"><p class="vw-say">${verdictMark("bad")}<span class="vw-verb">the clock ran out on</span> ${verdictWord()}</p></div>`
     : isTimeout
@@ -36735,7 +36731,9 @@ function showWrongFeedback(song, isTimeout) {
         `<span class="sr-only">your answer, </span>${escapeHtml(censor(song.title))}</span>` +
         ` <span class="vw-verb">never sings</span> ${siblingClause(song, verdictWord())}</p>${waveProof(pageWave(song, false), "vw-proof")}` +
         `${multiMiss ? `<p class="vw-had">you had ${countWord(multiPart.length)} of ${countWord(need)}</p>` : ""}</div>`;
-  fb.innerHTML = verdictMarkup(head + huntMissedNote(false), help + seaSlipNote(false), turnSlip("continueBtn", verdictNextLabel()));
+  // A hunted title cut off half written is the verdict already, so it is not named again under it.
+  const hunt = half && half === huntedSongHere() ? "" : huntMissedNote(false);
+  fb.innerHTML = verdictMarkup(head + hunt, help + seaSlipNote(false), turnSlip("continueBtn", verdictNextLabel()));
   (fb.querySelector(".wrong-submission") || fb.querySelector(".vw, .banner"))?.insertAdjacentHTML("afterend", breakInNote());
   if (close) markSoClose(fb.querySelector(".lyric-card.so-close"), close);
   if (countHits) fillCountDots(fb.querySelector(".vw-count"), countHits,

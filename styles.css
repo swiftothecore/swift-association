@@ -8097,6 +8097,7 @@
     background: none; border: 0; padding: 4px 2px; margin-left: 9px; cursor: pointer; white-space: nowrap;
   }
   .strung-more:is(:hover, :focus-visible) { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+  .chall-verdict-goal .goal-bit { display: inline-block; }   /* One Of A Kind's two sentences break between them */
   .chall-verdict:not(.is-win) .chall-result-status { margin-bottom: 0; }
   :root[data-theme="dark"] .chall-verdict-stamp {
     mix-blend-mode: normal; color: #e58a84; border-color: rgba(223,107,100,0.6);
@@ -10379,8 +10380,8 @@
      split across lines; the space goes between pairs. Before this the name took 8px of margin
      on top of the row's 12px gap, so on a three-part row the name sat further from its own
      count than the count sat from the next clause, and at 375px the pips could wrap away from
-     the figure they belong to. A row with a pair but no count (One Of A Kind) still lays out
-     as a row, so its tag stays with its title and the guesses left stand apart. */
+     the figure they belong to. A row with a pair but no count (One Of A Kind's guesses left)
+     still lays out as a row. */
   .chall-banner:has(> .chall-pair) {
     display: flex; align-items: baseline; justify-content: center; column-gap: 22px; row-gap: 4px; flex-wrap: wrap;
   }
@@ -10395,7 +10396,7 @@
   :root[data-theme="dark"] .chall-banner-tag { color: var(--red-pen); border-color: color-mix(in srgb, var(--red-pen) 50%, transparent); }
   /* An album's name on the banner prints in the album's colour, by the rule beside .album-tag. */
   .chall-banner-tag.is-album { border-color: currentColor; }
-  /* Deep Cut live album tally + One Of A Kind target name share the banner row */
+  /* Deep Cut's live album tally, and the names the other rules print on the row */
   .chall-prog-name { font-weight: 700; }
   .chall-pips { display: inline-flex; gap: 4px; margin: 0 8px; vertical-align: middle; }
   /* In a row the pips sit on the text's baseline like a letter would, and a nudge down puts
@@ -10596,6 +10597,36 @@
     font-family: var(--hand); font-weight: 700; opacity: 1; letter-spacing: 0;
     font-size: calc(22px + var(--text-size-adjust)); margin-left: 0;
   }
+  /* One Of A Kind: the song being hunted is the point of the page, so it is written in the hand.
+     Its tag is on the same line of writing, so a long title wraps with FIND still on it. */
+  .chall-banner.is-hunt {
+    display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; column-gap: 20px; row-gap: 2px;
+    margin: 2px 0 8px;
+  }
+  .hunt-name { text-align: center; text-wrap: balance; line-height: 1.12; }
+  .hunt-name .chall-banner-tag { margin-right: 5px; vertical-align: 0.24em; }
+  .is-hunt .chall-prog-name { font-family: var(--hand); font-size: calc(23px + var(--text-size-adjust)); letter-spacing: 0; }
+  .is-hunt .chall-pip { width: 8px; height: 8px; }
+  /* Found: the title keeps its ink and takes a swipe of the gold highlighter. */
+  .is-hunt .chall-prog-name.is-found {
+    --hl: rgba(247, 201, 72, 0.6); padding: 0 6px; margin: 0 -2px; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+    background:
+      linear-gradient(104deg, transparent 0 3px, var(--hl) 3px 8px, transparent 11px calc(100% - 11px), var(--hl) calc(100% - 8px) calc(100% - 3px), transparent calc(100% - 3px)) 0 72% / 100% 62% no-repeat,
+      linear-gradient(104deg, transparent 0 3px, var(--hl) 3px calc(100% - 3px), transparent calc(100% - 3px)) 0 72% / 100% 62% no-repeat;
+  }
+  :root[data-theme="dark"] .is-hunt .chall-prog-name.is-found { --hl: rgba(242, 184, 56, 0.34); }
+  .is-hunt .hunt-name .vmark { width: 20px; height: 20px; margin: 0 0 0 8px; vertical-align: -3px; }
+  @media (max-width: 620px) { .chall-banner.is-hunt { padding: 0 36px; } }   /* clear of the seal on the fore-edge */
+  @media (max-width: 480px) { .is-hunt .chall-prog-name { font-size: calc(21px + var(--text-size-adjust)); } }
+  /* On Tour!: tonight's album is the rule of the page, so it is written large between two rules.
+     The stop is not beside it, because the stop is the page number and the corner has that. */
+  .chall-banner.is-tour {
+    display: flex; align-items: baseline; justify-content: center; gap: 10px; text-wrap: balance;
+    margin: 4px auto 9px; padding: 2px 16px 4px; max-width: 420px;
+    border-top: 1.5px solid color-mix(in srgb, var(--ink) 14%, transparent);
+    border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 14%, transparent);
+  }
+  .is-tour .chall-prog-name { font-family: var(--hand); font-size: calc(26px + var(--text-size-adjust)); line-height: 1.15; letter-spacing: 0; }
   /* Wrapped Like A Chain — the letter the next title has to start with. It was one bold
      character inside the banner's 12px body copy, and a playtester squinted up past the prompt
      word to find it on every single page: the rule was harder to read than the answer. It is an
@@ -10811,6 +10842,65 @@
     body:not([data-reduce-motion="off"]) .chall-curtain-next { transform: none; }
     body:not([data-reduce-motion="off"]) .chall-curtain-next:active { transform: translateY(1px); }
   }
+
+  /* ---------- On Tour!'s ticket (tourPageCardHTML) ----------
+     The card before every page of the tour. The silhouette is a mask, so the page shows through the
+     punched holes and the notches, and the shadow is a filter that follows them. */
+  .chall-curtain-card.tour-card {
+    --stub: 92px; --notch: 8px;
+    --tk: color-mix(in oklab, var(--alb) 20%, #f4ead2);
+    --tk-ink: oklch(from var(--alb) min(l, 0.42) c h);
+    --tk-soft: #4d463b; --tk-rule: rgba(43, 39, 34, 0.42); --tk-rule-2: rgba(43, 39, 34, 0.2);
+    --tk-stub: oklch(from var(--alb) min(l, 0.44) c h); --tk-stub-ink: #fbf2dd;
+    width: min(440px, calc(100% - 28px)); max-width: none; box-sizing: border-box; padding: 0;
+    background: none; border: 0; box-shadow: none;
+  }
+  .chall-curtain-card.tour-card::before { content: none; }
+  .tour-lift { transform: rotate(-0.8deg); filter: drop-shadow(0 0.6px 0 rgba(43, 39, 34, 0.22)) drop-shadow(1.6px 3.4px 2.2px rgba(43, 39, 34, 0.17)); }
+  .tour-tk {
+    position: relative; display: flex; min-height: 158px; background: var(--tk); border-radius: 3px; overflow: hidden;
+    --m:
+      radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 0, transparent 96%, #000),
+      radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 100%, transparent 96%, #000),
+      radial-gradient(circle 5.2px at 15.5px 13%, transparent 95%, #000),
+      radial-gradient(circle 4.7px at 16.6px 31.5%, transparent 95%, #000),
+      radial-gradient(circle 5.4px at 15.2px 49%, transparent 95%, #000),
+      radial-gradient(circle 4.9px at 16.2px 68.5%, transparent 95%, #000),
+      radial-gradient(circle 5.1px at 15.8px 87%, transparent 95%, #000);
+    -webkit-mask-image: var(--m); mask-image: var(--m); -webkit-mask-composite: source-in; mask-composite: intersect;
+  }
+  /* the tear line, punched rather than dashed */
+  .tour-tk::after {
+    content: ""; position: absolute; z-index: 2; width: 2px; right: calc(var(--stub) - 1px);
+    top: calc(var(--notch) + 3px); bottom: calc(var(--notch) + 3px);
+    background: radial-gradient(circle 0.95px at 50% 50%, var(--paper) 100%, transparent 0) 0 1px / 2px 6px;
+  }
+  .tour-main { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 18px 20px 17px 46px; }
+  .tour-stub { position: relative; flex: 0 0 var(--stub); display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--tk-stub); color: var(--tk-stub-ink); }
+  .tour-frame { position: absolute; pointer-events: none; inset: 7px 8px 7px 31px; border: 1px solid var(--tk-rule); border-radius: 1.5px; outline: 1px solid var(--tk-rule-2); outline-offset: -4px; }
+  .tour-stub .tour-frame { inset: 7px 7px 7px 8px; border-color: color-mix(in srgb, var(--tk-stub-ink) 48%, transparent); outline: 0; }
+  .tour-say { font-family: var(--type); font-weight: 700; font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 1.3px; text-transform: uppercase; color: var(--tk-soft); }
+  .tour-card .chall-curtain-rule { color: var(--tk-ink); font-size: clamp(38px, 10vw, 46px); line-height: 1; padding: 9px 0 8px; text-wrap: balance; }
+  .tour-card .chall-curtain-rule.is-long { font-size: clamp(27px, 7.4vw, 34px); }
+  .tour-card .chall-curtain-rule::after { content: none; }
+  .tour-card .chall-curtain-sub { margin: 0; color: var(--tk-soft); font-size: calc(12px + var(--text-size-adjust)); line-height: 1.35; text-wrap: balance; }
+  .tour-stub span:not(.tour-frame) { font-family: var(--type); font-weight: 700; font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 1.4px; text-transform: uppercase; }
+  .tour-stub b { font-family: var(--hand); font-weight: 700; font-size: calc(58px + var(--text-size-adjust)); line-height: 0.95; transform: translateX(-3px); }
+  .tour-card .chall-curtain-cue { margin-top: 20px; }
+  @media (max-width: 480px) {
+    .chall-curtain-card.tour-card { --stub: 74px; }
+    .tour-main { padding: 16px 13px 15px 38px; }
+    .tour-frame { inset: 6px 7px 6px 28px; }
+    .tour-say { letter-spacing: 0.6px; font-size: calc(10px + var(--text-size-adjust)); }
+    .tour-stub b { font-size: calc(48px + var(--text-size-adjust)); }
+  }
+  :root[data-theme="dark"] .chall-curtain-card.tour-card {
+    --tk: oklch(from var(--alb) 0.335 calc(c * 0.52) h);
+    --tk-ink: color-mix(in oklab, var(--alb) 38%, #f5ecda);
+    --tk-soft: #d3c9b4; --tk-rule: rgba(240, 230, 208, 0.34); --tk-rule-2: rgba(240, 230, 208, 0.15);
+    --tk-stub: oklch(from color-mix(in oklab, var(--alb) 82%, #2a2118) min(l, 0.42) c h); --tk-stub-ink: #f6ead2;
+  }
+  :root[data-theme="dark"] .tour-lift { filter: drop-shadow(0 0.6px 0 rgba(0, 0, 0, 0.5)) drop-shadow(1.2px 2.4px 1.8px rgba(0, 0, 0, 0.45)); }
 
   /* ---------- The challenge briefing (briefCardHTML) ----------
      Round 1's card, set from the margin like a note rather than centred like a poster: the
@@ -12100,6 +12190,9 @@
   @media (max-width: 339px) {   /* in large text the label is longer again, and lost its "with" */
     body[data-text-size="large"] .rarity-stamp { font-size: 12px; letter-spacing: 0; padding: 2px 5px; }
   }
+  /* Both Of Us stamps "only 2 fit". On the narrowest phones "write one song with both" runs up to
+     where that is pressed, so it is "only 2". */
+  @media (max-width: 380px) { .rarity-stamp .rs-fit { display: none; } }
   .rarity-stamp.show { animation: stamp-in 0.45s cubic-bezier(.2,1.4,.4,1) forwards; }
   @keyframes stamp-in {
     0%   { opacity: 0; transform: rotate(7deg) scale(1.6); }
@@ -12409,9 +12502,11 @@
     80%  { opacity: 1; transform: translateY(0); }
     100% { opacity: 0; transform: translateY(2px); }
   }
-  #playArea:has(.reject-flash.show) :is(.hint, .hint-btn, .hint-box, .verse-meter, .excluded-note) {
+  #playArea:has(.reject-flash.show) :is(.hint, .hint-btn, .hint-box, .verse-meter, .excluded-note, .hunt-pass) {
     opacity: 0; transition: opacity 0.15s;
   }
+  /* A title turned away a moment ago and a tap in the same place must not pass the page. */
+  #playArea:has(.reject-flash.show) .hunt-pass { pointer-events: none; }
   .song-input.reject-pulse { animation: input-reject 0.5s ease; }
   /* Same rule, not a second one: the reject flash travels through the border colour so the
      line stays single while it flinches. */
@@ -12772,6 +12867,10 @@
     .chall-banner:has(.chall-prog-count), .chall-banner:has(.chall-prog-slots), .chall-banner.is-risk {
       margin-right: 48px; margin-left: 0; padding-left: 8px; padding-right: 8px; max-width: none;
     }
+    .chall-banner.is-tour { margin-right: 48px; margin-left: 0; padding-left: 4px; padding-right: 4px; max-width: none; gap: 8px; }
+    /* The two longest album names have the row to themselves, and still fit it at 360. */
+    .is-tour .chall-prog-name.is-long { font-size: calc(min(23px, 5.8vw) + var(--text-size-adjust)); }
+    .is-tour .chall-prog-note:has(+ .is-long) { display: none; }
   }
   /* ---------- Sacred-13 days (the 13th / dates that add up to 13) ----------
      A quieter cousin of the album marginalia: smaller and in muted ink, so an ordinary lucky
@@ -13459,6 +13558,19 @@
   /* the song under the sentence, lined up with the title rather than the mark */
   .vw-proof { display: flex; align-items: center; gap: 12px; margin: 6px 0 0 38px; }
   .vw-good .vw-proof { margin-left: 42px; }
+  /* "so close: you were writing The Lucky One": it only ever breaks between the two halves, and a
+     title that takes a second line starts it under the sentence rather than under the cross. */
+  .vw-half { padding-left: 40px; text-indent: -40px; }
+  .vw-half > * { text-indent: 0; }
+  .vw-half .vw-verb { white-space: nowrap; }
+  .vw-half .vw-title { display: inline-block; }
+  /* One Of A Kind: "your song fit here", lined up the same way. */
+  .hunt-missed {
+    margin: 8px 0 0 38px; font-family: var(--hand); font-weight: 700; line-height: 1.25;
+    font-size: calc(21px + var(--text-size-adjust)); color: var(--red-pen); text-wrap: balance;
+  }
+  .hunt-missed.is-good { margin: -2px 0 12px 42px; color: var(--ink); }
+  .hunt-missed b { display: inline-block; }
   .card-wave { display: flex; align-items: center; gap: 10px; margin: 5px 0 7px; }
   .wave-count {
     flex: none; white-space: nowrap;
@@ -13655,16 +13767,20 @@
   /* An album's name printed as text keeps its hue and is held to a depth cream paper can carry:
      1989's blue, folklore's grey and above all the colour-blind palette's sand (The Life of a
      Showgirl, 1.4:1) printed straight could hardly be read. At night it is lifted instead, below. */
-  :is(.album-tag, .ms-album, .lyric-fullsong, .deepcut-note-album, .chall-banner .is-album) {
+  :is(.album-tag, .ms-album, .lyric-fullsong, .deepcut-note-album, .chall-banner .is-album, .hunt-missed b, .hunt-song, .tally-album) {
     --name-hue: var(--alb, var(--album-color, var(--ink-soft)));
     color: oklch(from var(--name-hue) min(l, 0.5 - var(--deepen, 0)) c h);
   }
-  body[data-contrast="high"] :is(.album-tag, .ms-album, .deepcut-note-album, .chall-banner .is-album) { color: var(--ink); opacity: 1; }
+  body[data-contrast="high"] :is(.album-tag, .ms-album, .deepcut-note-album, .chall-banner .is-album, .hunt-missed b, .hunt-song, .tally-album) { color: var(--ink); opacity: 1; }
   /* The album colours are tuned as flat tags on cream, and several are dark inks (reputation's
      grey, Midnights' navy, evermore's brown) that sank into the night sheet. The tag and the
      card's ribbon are mixed toward the page's own ink there, keeping each album's hue. */
-  :root[data-theme="dark"] body:not([data-contrast="high"]) :is(.album-tag, .ms-album, .lyric-fullsong, .deepcut-note-album, .chall-banner .is-album) {
+  :root[data-theme="dark"] body:not([data-contrast="high"]) :is(.album-tag, .ms-album, .lyric-fullsong, .deepcut-note-album, .chall-banner .is-album, .hunt-missed b, .hunt-song, .tally-album) {
     color: color-mix(in oklab, var(--name-hue) 46%, var(--ink));
+  }
+  /* A found title is written over the gold highlighter, so at night it is lifted further still. */
+  :root[data-theme="dark"] body:not([data-contrast="high"]) :is(.hunt-song, .chall-banner .is-album).is-found {
+    color: color-mix(in oklab, var(--name-hue) 24%, var(--ink));
   }
   :root[data-theme="dark"] .lyric-card::before,
   :root[data-theme="dark"] .lyric-card.first-find::after {
@@ -13882,6 +13998,15 @@
     border-radius: 1px; background: currentColor;
   }
   .countdown-skip:hover .cd-skip-word::after { background: var(--ink-accent); }
+  /* One Of A Kind: "not this page? pass", under the writing line, the word and its arrow drawn as
+     skip is. Hidden rather than removed while something is written, so nothing below it moves. */
+  .hunt-pass {
+    display: flex; align-items: baseline; justify-content: center; gap: 9px; margin: 11px 0 2px;
+    font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); color: var(--ink-soft);
+  }
+  .hunt-pass .countdown-skip { margin: 0; padding: 5px 6px; }
+  @media (pointer: coarse) { .hunt-pass { margin: 5px 0 -9px; } }   /* a finger's 44px is taller than the line, so the air round it gives that back */
+  .input-area:has(.song-input:not(:placeholder-shown)) ~ .hunt-pass { visibility: hidden; }
   /* Hold sits beside skip as its quieter twin: same typewriter, same round pen and the same
      depth of underline, but in the soft ink and broken into dashes, because stopping is the
      lesser of the two ways off a verdict. The dashes are an SVG (HOLD_DASHES in app.js) because
@@ -13951,6 +14076,47 @@
     letter-spacing: 1.4px; color: var(--ink-soft);
   }
   .tally-unit:empty { display: none; }
+  /* Deep Cut's: how many right answers, and the album they came off in its own ink. */
+  .tally-unit.is-named { display: inline-block; text-align: left; max-width: 250px; }
+  .tally-unit.is-named span { display: block; }
+  .tally-album {
+    display: block; font-family: var(--hand); font-weight: 700; font-size: calc(30px + var(--text-size-adjust));
+    letter-spacing: 0; line-height: 1.02; text-wrap: balance;
+  }
+  .tally-head:has(> .is-named) { align-items: last baseline; gap: 14px; }
+  @media (max-width: 480px) { .tally-unit.is-named { max-width: 215px; } .tally-album { font-size: calc(26px + var(--text-size-adjust)); } }
+  /* One Of A Kind's headline: the song it was all about, where the other cards put a number. */
+  .final-score .big.is-song { font-size: clamp(38px, 10vw, 48px); line-height: 1.16; max-width: 470px; text-wrap: balance; position: relative; }
+  .tally-head:has(> .is-song) { transform: none; padding: 5px 18px 9px; }
+  .hunt-song, .hunt-strike { padding: 0 0.2em; -webkit-box-decoration-break: clone; box-decoration-break: clone; background-repeat: no-repeat; }
+  /* Found: the chisel highlighter the lyric cards mark a word with, one swipe to a line of the title. */
+  .hunt-song.is-found {
+    --hl: rgba(247, 201, 72, 0.6);
+    background-image:
+      linear-gradient(transparent 46%, rgba(255,255,255,0.16) 47% 51%, transparent 52%),
+      linear-gradient(104deg, transparent 0 5px, var(--hl) 5px 13px, transparent 18px calc(100% - 18px), var(--hl) calc(100% - 13px) calc(100% - 5px), transparent calc(100% - 5px)),
+      linear-gradient(104deg, transparent 0 5px, var(--hl) 5px calc(100% - 5px), transparent calc(100% - 5px));
+    background-size: 100% 56%; background-position: 0 74%;
+  }
+  :root[data-theme="dark"] .hunt-song.is-found {
+    --hl: rgba(242, 184, 56, 0.36);
+    background-image: linear-gradient(104deg, transparent 0 5px, var(--hl) 5px calc(100% - 5px), transparent calc(100% - 5px));
+  }
+  /* Got away: one stroke of the red pen to a line, heavier where it lands and lifting off at the end. */
+  .hunt-over { position: absolute; inset: 0; color: transparent; pointer-events: none; user-select: none; }
+  .hunt-strike {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 16' preserveAspectRatio='none'%3E%3Cpath fill='%23b23a3a' d='M3 11.4C1.6 10.6 1.7 8.9 3.4 8.4C52 6.3 104 7.9 158 6.6C221 5.1 289 6.2 344 4.3C364 3.6 381 3.4 397.6 2.6C398.9 2.6 398.8 3.6 397.7 3.8C380 5.4 363 6.1 345 7C288 9.4 222 8.3 159 10C105 11.4 53 10 3 11.4Z'/%3E%3C/svg%3E");
+    background-size: 100% 0.34em; background-position: 0 60%;
+  }
+  :root[data-theme="dark"] .hunt-strike {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 16' preserveAspectRatio='none'%3E%3Cpath fill='%23e58a84' d='M3 11.4C1.6 10.6 1.7 8.9 3.4 8.4C52 6.3 104 7.9 158 6.6C221 5.1 289 6.2 344 4.3C364 3.6 381 3.4 397.6 2.6C398.9 2.6 398.8 3.6 397.7 3.8C380 5.4 363 6.1 345 7C288 9.4 222 8.3 159 10C105 11.4 53 10 3 11.4Z'/%3E%3C/svg%3E");
+  }
+  .hunt-song.is-found { animation: hunt-swipe 0.5s cubic-bezier(.3,.1,.3,1) 0.15s backwards; }
+  .hunt-strike { animation: hunt-strike 0.4s cubic-bezier(.4,.1,.3,1) 0.25s backwards; }
+  @keyframes hunt-swipe { from { background-size: 0 56%; } }
+  @keyframes hunt-strike { from { background-size: 0 0.34em; } }
+  body[data-reduce-motion="on"] :is(.hunt-song, .hunt-strike), body[data-anim-speed="instant"] :is(.hunt-song, .hunt-strike) { animation: none; }
+  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) :is(.hunt-song, .hunt-strike) { animation: none; } }
   /* The 20px the max-width holds back is what keeps the rule off the red margin line on a
      narrow page: the column is shifted 14px left (see below), and a full-width ledger would
      land its left end exactly on the rule. */
@@ -13998,6 +14164,8 @@
       white-space: normal; text-align: center; line-height: 1.2;
     }
     .run-stamp .rs-w { display: block; }
+    /* A long album beside Deep Cut's number reaches further across, so it drops clear of the press. */
+    :is(#screen-results, [data-flip-id="screen-results"]):has(> .run-stamp) .tally-head:has(> .is-named) { margin-top: 24px; }
   }
   /* The narrowest phones have less paper still, and the label's last letter ran under the press.
      It closes up its tracking and steps left, only on a page that has been stamped. */
@@ -16130,7 +16298,7 @@
   .coachmark[hidden] { display: none; }
   /* Page 1 of the first game: the typewriter lines and the hint button wait, keeping their room,
      while the how-to-play note is up, then write themselves in once it is put away. */
-  #screen-game.lines-held #gameHint, #screen-game.lines-held #hintBtn { visibility: hidden; }
+  #screen-game.lines-held :is(#gameHint, #hintBtn, #passRow) { visibility: hidden; }
   #gameHint.writes-in, #hintBtn.writes-in { animation: hint-writes-in 0.5s ease-out both; }
   @keyframes hint-writes-in { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
   .coachmark.leaving { animation: coachOut 0.26s ease forwards; }
@@ -22563,196 +22731,6 @@ body[data-contrast="high"] .run-pause-sheet::before { outline: 2px solid var(--i
 /* fence hunt 4 */
 /* fence hunt 5 */
 /* fence hunt 6 */
-/* proposal: kind-missed */
-  /* One Of A Kind: "your song fit here", under the verdict and lined up with its title. */
-  .hunt-missed {
-    margin: 8px 0 0 38px; font-family: var(--hand); font-weight: 700; line-height: 1.25;
-    font-size: calc(21px + var(--text-size-adjust)); color: var(--red-pen); text-wrap: balance;
-  }
-  .hunt-missed.is-good { margin: -2px 0 12px 42px; color: var(--ink); }
-  @media (max-width: 560px) { .hunt-missed, .hunt-missed.is-good { margin-left: 30px; } }
-  .hunt-missed b { display: inline-block; --name-hue: var(--alb, var(--ink-soft)); color: oklch(from var(--name-hue) min(l, 0.5 - var(--deepen, 0)) c h); }
-  :root[data-theme="dark"] body:not([data-contrast="high"]) .hunt-missed b { color: color-mix(in oklab, var(--name-hue) 46%, var(--ink)); }
-  body[data-contrast="high"] .hunt-missed b { color: var(--ink); }
-
-/* proposal: kind-results */
-  /* One Of A Kind's headline: the song it was all about, where the other cards put a number. */
-  .final-score .big.is-song { font-size: clamp(38px, 10vw, 48px); line-height: 1.16; max-width: 470px; text-wrap: balance; position: relative; }
-  .tally-head:has(.is-song) { transform: none; padding: 5px 18px 9px; }
-  .hunt-song, .hunt-strike { padding: 0 0.2em; -webkit-box-decoration-break: clone; box-decoration-break: clone; background-repeat: no-repeat; }
-  .hunt-song { --name-hue: var(--alb, var(--ink-soft)); color: oklch(from var(--name-hue) min(l, 0.5 - var(--deepen, 0)) c h); }
-  :root[data-theme="dark"] body:not([data-contrast="high"]) .hunt-song { color: color-mix(in oklab, var(--name-hue) 46%, var(--ink)); }
-  body[data-contrast="high"] .hunt-song { color: var(--ink); }
-  /* Found: the chisel highlighter the lyric cards mark a word with, one swipe to a line of the title. */
-  .hunt-song.is-found {
-    --hl: rgba(247, 201, 72, 0.6);
-    background-image:
-      linear-gradient(transparent 46%, rgba(255,255,255,0.16) 47% 51%, transparent 52%),
-      linear-gradient(104deg, transparent 0 5px, var(--hl) 5px 13px, transparent 18px calc(100% - 18px), var(--hl) calc(100% - 13px) calc(100% - 5px), transparent calc(100% - 5px)),
-      linear-gradient(104deg, transparent 0 5px, var(--hl) 5px calc(100% - 5px), transparent calc(100% - 5px));
-    background-size: 100% 56%; background-position: 0 74%;
-  }
-  /* At night the album's ink is lifted further, so it stands off the gold, and the pale streak goes. */
-  :root[data-theme="dark"] body:not([data-contrast="high"]) .hunt-song.is-found {
-    --hl: rgba(242, 184, 56, 0.36); color: color-mix(in oklab, var(--name-hue) 24%, var(--ink));
-    background-image:
-      linear-gradient(104deg, transparent 0 5px, var(--hl) 5px calc(100% - 5px), transparent calc(100% - 5px));
-  }
-  /* Got away: one stroke of the red pen to a line, heavier where it lands and lifting off at the end. */
-  .hunt-over { position: absolute; inset: 0; color: transparent; pointer-events: none; user-select: none; }
-  .hunt-strike {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 16' preserveAspectRatio='none'%3E%3Cpath fill='%23b23a3a' d='M3 11.4C1.6 10.6 1.7 8.9 3.4 8.4C52 6.3 104 7.9 158 6.6C221 5.1 289 6.2 344 4.3C364 3.6 381 3.4 397.6 2.6C398.9 2.6 398.8 3.6 397.7 3.8C380 5.4 363 6.1 345 7C288 9.4 222 8.3 159 10C105 11.4 53 10 3 11.4Z'/%3E%3C/svg%3E");
-    background-size: 100% 0.34em; background-position: 0 60%;
-  }
-  :root[data-theme="dark"] .hunt-strike {
-    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 16' preserveAspectRatio='none'%3E%3Cpath fill='%23e58a84' d='M3 11.4C1.6 10.6 1.7 8.9 3.4 8.4C52 6.3 104 7.9 158 6.6C221 5.1 289 6.2 344 4.3C364 3.6 381 3.4 397.6 2.6C398.9 2.6 398.8 3.6 397.7 3.8C380 5.4 363 6.1 345 7C288 9.4 222 8.3 159 10C105 11.4 53 10 3 11.4Z'/%3E%3C/svg%3E");
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    .hunt-song.is-found { animation: hunt-swipe 0.5s cubic-bezier(.3,.1,.3,1) 0.15s backwards; }
-    .hunt-strike { animation: hunt-strike 0.4s cubic-bezier(.4,.1,.3,1) 0.25s backwards; }
-  }
-  body[data-reduce-motion="on"] :is(.hunt-song, .hunt-strike) { animation: none; }
-  @keyframes hunt-swipe { from { background-size: 0 56%; } }
-  @keyframes hunt-strike { from { background-size: 0 0.34em; } }
-  .chall-verdict-goal .goal-bit { display: inline-block; }
-
-/* proposal: kind-banner */
-  /* One Of A Kind: the song being hunted, in the hand, with its tag on the same line of writing. */
-  @media (max-width: 560px) { .chall-banner.is-hunt { padding: 0 36px; } }   /* clear of the seal on the fore-edge */
-  .chall-banner.is-hunt { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; column-gap: 20px; row-gap: 2px; margin: 2px 0 8px; }
-  .hunt-name { text-align: center; text-wrap: balance; line-height: 1.12; }
-  .hunt-name .chall-banner-tag { margin-right: 5px; vertical-align: 0.24em; }
-  .is-hunt .chall-prog-name { font-family: var(--hand); font-size: calc(23px + var(--text-size-adjust)); letter-spacing: 0; }
-  :root[data-theme="dark"] body:not([data-contrast="high"]) .is-hunt .chall-prog-name.is-found { --hl: rgba(242, 184, 56, 0.34); color: color-mix(in oklab, var(--name-hue) 24%, var(--ink)); }
-  .is-hunt .chall-prog-name.is-found {
-    --hl: rgba(247, 201, 72, 0.6); padding: 0 6px; margin: 0 -2px; -webkit-box-decoration-break: clone; box-decoration-break: clone;
-    background:
-      linear-gradient(104deg, transparent 0 3px, var(--hl) 3px 8px, transparent 11px calc(100% - 11px), var(--hl) calc(100% - 8px) calc(100% - 3px), transparent calc(100% - 3px)) 0 72% / 100% 62% no-repeat,
-      linear-gradient(104deg, transparent 0 3px, var(--hl) 3px calc(100% - 3px), transparent calc(100% - 3px)) 0 72% / 100% 62% no-repeat;
-  }
-  .is-hunt .hunt-name .vmark { width: 20px; height: 20px; margin: 0 0 0 8px; vertical-align: -3px; }
-  .is-hunt .chall-pip { width: 8px; height: 8px; }
-  @media (max-width: 480px) { .is-hunt .chall-prog-name { font-size: calc(21px + var(--text-size-adjust)); } }
-
-/* proposal: kind-pass */
-  /* One Of A Kind: the way off a page that is not the one, under the writing line. The word and its
-     arrow are the countdown's own "skip". Hidden, not removed, while something is written. */
-  .hunt-pass { display: flex; align-items: baseline; justify-content: center; gap: 9px; margin: 11px 0 2px; font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); color: var(--ink-soft); }
-  .hunt-pass .countdown-skip { margin: 0; padding: 5px 6px; }
-  @media (pointer: coarse) { .hunt-pass { margin: 5px 0 -9px; } }   /* a finger's 44px is taller than the line, so the air round it gives that back */
-  .input-area:has(.song-input:not(:placeholder-shown)) ~ .hunt-pass { visibility: hidden; }
-  #screen-game.lines-held .hunt-pass { visibility: hidden; }
-  /* The note for a title turned away lands here, so the pass steps aside for it, as the hints do. */
-  #playArea:has(.reject-flash.show) .hunt-pass { opacity: 0; pointer-events: none; }
-
-/* proposal: deep-headline */
-  /* Deep Cut's headline: how many songs, and the album they are from in its own ink. */
-  .tally-unit.is-named { display: inline-block; text-align: left; max-width: 250px; }
-  .tally-unit.is-named span { display: block; }
-  .tally-unit.is-named b {
-    --name-hue: var(--alb, var(--ink-soft)); color: oklch(from var(--name-hue) min(l, 0.5 - var(--deepen, 0)) c h);
-    display: block; font-family: var(--hand); font-weight: 700; font-size: calc(30px + var(--text-size-adjust)); letter-spacing: 0; line-height: 1.02; text-wrap: balance;
-  }
-  .tally-head:has(> .is-named) { align-items: last baseline; gap: 14px; }
-  :root[data-theme="dark"] body:not([data-contrast="high"]) .tally-unit.is-named b { color: color-mix(in oklab, var(--name-hue) 46%, var(--ink)); }
-  body[data-contrast="high"] .tally-unit.is-named b { color: var(--ink); }
-  @media (max-width: 480px) { .tally-unit.is-named b { font-size: calc(26px + var(--text-size-adjust)); } .tally-unit.is-named { max-width: 215px; } }
-  /* COMEBACK and its kind are pressed beside the number on a phone, where a long album would run under them. */
-  @media (max-width: 768px) { #screen-results:has(> .run-stamp) .tally-head:has(> .is-named) { margin-top: 24px; } }
-
-/* proposal: tour-banner */
-  /* On Tour!: the album is the rule of the page, so it is written large between the two rules. The
-     stop is the page number, which the corner already gives. */
-  .chall-banner.is-tour {
-    display: flex; align-items: baseline; justify-content: center; gap: 10px; text-wrap: balance;
-    margin: 4px auto 9px; padding: 2px 16px 4px; max-width: 420px;
-    border-top: 1.5px solid color-mix(in srgb, var(--ink) 14%, transparent);
-    border-bottom: 1.5px solid color-mix(in srgb, var(--ink) 14%, transparent);
-  }
-  .is-tour .chall-prog-name { font-family: var(--hand); font-size: calc(26px + var(--text-size-adjust)); line-height: 1.15; letter-spacing: 0; }
-  @media (max-width: 620px) {
-    .chall-banner.is-tour { margin-left: 0; margin-right: 48px; padding: 2px 4px 4px; max-width: none; gap: 8px; }
-    /* A long name has the row to itself, and still fits it at 360. */
-    .is-tour .chall-prog-name.is-long { font-size: calc(min(23px, 5.8vw) + var(--text-size-adjust)); }
-    .is-tour .chall-prog-note:has(+ .is-long) { display: none; }
-  }
-
-/* proposal: tour-ticket */
-  /* On Tour!'s ticket for the night (see tourPageCardHTML). The silhouette is a mask, so the page
-     shows through the punched holes and the notches, and the shadow is a filter that follows them. */
-  .chall-curtain-card.tour-card {
-    --stub: 92px; --notch: 8px;
-    --tk: color-mix(in oklab, var(--alb) 20%, #f4ead2);
-    --tk-ink: oklch(from var(--alb) min(l, 0.42) c h);
-    --tk-soft: #4d463b; --tk-rule: rgba(43, 39, 34, 0.42); --tk-rule-2: rgba(43, 39, 34, 0.2);
-    --tk-stub: oklch(from var(--alb) min(l, 0.44) c h); --tk-stub-ink: #fbf2dd;
-    width: min(440px, calc(100% - 28px)); max-width: none; box-sizing: border-box; padding: 0;
-    background: none; border: 0; box-shadow: none;
-  }
-  .chall-curtain-card.tour-card::before { content: none; }
-  .tour-lift { transform: rotate(-0.8deg); filter: drop-shadow(0 0.6px 0 rgba(43, 39, 34, 0.22)) drop-shadow(1.6px 3.4px 2.2px rgba(43, 39, 34, 0.17)); }
-  .tour-tk {
-    position: relative; display: flex; min-height: 158px; background: var(--tk); border-radius: 3px; overflow: hidden;
-    --m:
-      radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 0, transparent 96%, #000),
-      radial-gradient(circle var(--notch) at calc(100% - var(--stub)) 100%, transparent 96%, #000),
-      radial-gradient(circle 5.2px at 15.5px 13%, transparent 95%, #000),
-      radial-gradient(circle 4.7px at 16.6px 31.5%, transparent 95%, #000),
-      radial-gradient(circle 5.4px at 15.2px 49%, transparent 95%, #000),
-      radial-gradient(circle 4.9px at 16.2px 68.5%, transparent 95%, #000),
-      radial-gradient(circle 5.1px at 15.8px 87%, transparent 95%, #000);
-    -webkit-mask-image: var(--m); mask-image: var(--m); -webkit-mask-composite: source-in; mask-composite: intersect;
-  }
-  /* the tear line, punched rather than dashed */
-  .tour-tk::after {
-    content: ""; position: absolute; z-index: 2; width: 2px; right: calc(var(--stub) - 1px);
-    top: calc(var(--notch) + 3px); bottom: calc(var(--notch) + 3px);
-    background: radial-gradient(circle 0.95px at 50% 50%, var(--paper) 100%, transparent 0) 0 1px / 2px 6px;
-  }
-  .tour-main { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 18px 20px 17px 46px; }
-  .tour-stub { position: relative; flex: 0 0 var(--stub); display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--tk-stub); color: var(--tk-stub-ink); }
-  .tour-frame { position: absolute; pointer-events: none; inset: 7px 8px 7px 31px; border: 1px solid var(--tk-rule); border-radius: 1.5px; outline: 1px solid var(--tk-rule-2); outline-offset: -4px; }
-  .tour-stub .tour-frame { inset: 7px 7px 7px 8px; border-color: color-mix(in srgb, var(--tk-stub-ink) 48%, transparent); outline: 0; }
-  .tour-say { font-family: var(--type); font-weight: 700; font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 1.3px; text-transform: uppercase; color: var(--tk-soft); }
-  .tour-card .chall-curtain-rule { color: var(--tk-ink); font-size: clamp(38px, 10vw, 46px); line-height: 1; padding: 9px 0 8px; text-wrap: balance; }
-  .tour-card .chall-curtain-rule.is-long { font-size: clamp(27px, 7.4vw, 34px); }
-  .tour-card .chall-curtain-rule::after { content: none; }
-  .tour-card .chall-curtain-sub { margin: 0; color: var(--tk-soft); font-size: calc(12px + var(--text-size-adjust)); line-height: 1.35; text-wrap: balance; }
-  .tour-stub span:not(.tour-frame) { font-family: var(--type); font-weight: 700; font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 1.4px; text-transform: uppercase; }
-  .tour-stub b { font-family: var(--hand); font-weight: 700; font-size: calc(58px + var(--text-size-adjust)); line-height: 0.95; transform: translateX(-3px); }
-  .tour-card .chall-curtain-cue { margin-top: 20px; }
-  @media (max-width: 480px) {
-    .chall-curtain-card.tour-card { --stub: 74px; }
-    .tour-main { padding: 16px 13px 15px 38px; }
-    .tour-frame { inset: 6px 7px 6px 28px; }
-    .tour-say { letter-spacing: 0.6px; font-size: calc(10px + var(--text-size-adjust)); }
-    .tour-stub b { font-size: calc(48px + var(--text-size-adjust)); }
-  }
-  :root[data-theme="dark"] .chall-curtain-card.tour-card {
-    --tk: oklch(from var(--alb) 0.335 calc(c * 0.52) h);
-    --tk-ink: color-mix(in oklab, var(--alb) 38%, #f5ecda);
-    --tk-soft: #d3c9b4; --tk-rule: rgba(240, 230, 208, 0.34); --tk-rule-2: rgba(240, 230, 208, 0.15);
-    --tk-stub: oklch(from color-mix(in oklab, var(--alb) 82%, #2a2118) min(l, 0.42) c h); --tk-stub-ink: #f6ead2;
-  }
-  :root[data-theme="dark"] .tour-lift { filter: drop-shadow(0 0.6px 0 rgba(0, 0, 0, 0.5)) drop-shadow(1.2px 2.4px 1.8px rgba(0, 0, 0, 0.45)); }
-
-/* proposal: stamps-everywhere */
-  /* The narrowest phones: "write one song with both" runs up to where "only 2 fit" is pressed. */
-  @media (max-width: 380px) { .rarity-stamp .rs-fit { display: none; } }
-
-/* proposal: story-stamp */
-  /* The rule that gives small marks a bigger touch area makes every marked word position: relative,
-     and the stamp is a marked word too: on a phone it fell to the foot of the page. */
-  .run-stamp.gloss-word { position: absolute; }
-
-/* proposal: had-it */
-  /* "so close: you were writing The Lucky One": the title keeps in one piece, and hangs under the
-     sentence rather than under the cross when it takes a second line. */
-  .vw-half { padding-left: 40px; text-indent: -40px; }
-  .vw-half > * { text-indent: 0; }
-  .vw-half .vw-title { display: inline-block; }
-  @media (max-width: 560px) { .vw-half { padding-left: 33px; text-indent: -33px; } }
-
 /* fence multi 1 */
 /* fence multi 2 */
 /* fence multi 3 */

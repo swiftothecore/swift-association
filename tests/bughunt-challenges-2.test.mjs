@@ -100,13 +100,13 @@ test("a challenge's results say one page, one bead, one character", () => {
     roundResults: [true], insuranceDead: false, TOTAL_ROUNDS: 13, escapeHtml,
     inkTarget: () => 1100, surviveTarget: () => 31, beadScoredRule: () => false,
     pressRuleActive: () => false, doubleRuleActive: () => false, riskTarget: () => 20,
-    deepCutLeader: () => ({ count: 1 }),
+    deepCutLeader: () => ({ album: "Red", count: 1 }),
   });
   vm.runInContext(source("challengeTally"), ctx);
   const [goal] = piece("endChallenge", /const goalLine = tally[^]*?;\n/);
   const cases = {
     vanishing: "1 page cleared", chain: "1 song chained", impostor: "1 real word named",
-    verse: "1 line word-for-word", ink: "1 character written", survive: "1 page cleared",
+    verse: "1 whole line", album5: "1 answer from Red", ink: "1 character written", survive: "1 page cleared",
     insurance: "1 page survived",
   };
   for (const [rule, said] of Object.entries(cases)) {
@@ -122,12 +122,14 @@ test("a challenge's results say one page, one bead, one character", () => {
 
   // The headline's unit under the big figure.
   const [head] = piece("endChallenge", /const inkRun = [^]*?setFinalTally\([^]*?\);/);
-  for (const [rule, bead, want] of [["press", true, "bead"], ["ink", false, "character"]]) {
+  const deep = { from: "answer from", name: "Red", ink: "#a00" };
+  for (const [rule, bead, want] of [["press", true, "bead"], ["ink", false, "character"], ["verse", false, "whole line"], ["album5", false, deep]]) {
     let unit = null;
-    const h = vm.createContext({ c: { rule }, gameInk: 1, score: 1, challengeTotal: 13,
+    const h = vm.createContext({ c: { rule }, gameInk: 1, gameVersePerfect: 1, score: 1, challengeTotal: 13,
+      deepCutLeader: () => ({ album: "Red", count: 1 }), albumColor: () => "#a00",
       challengeLedger: () => [], beadScoredRule: () => bead, setFinalTally: (v, s, u) => { unit = u; } });
-    vm.runInContext(head, h);
-    assert.equal(unit, want, rule);
+    vm.runInContext(`${source("challengeJudgedFigure")}\n${head}`, h);
+    assert.deepEqual(typeof want === "object" ? { ...unit } : unit, want, rule);
   }
 });
 

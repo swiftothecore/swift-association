@@ -247,7 +247,7 @@ export function saveChallengeState(o) {
   writeJSON(CHALLENGES_KEY, o);
 }
 // The rules whose win is judged on something other than the page score: Impostor on real words
-// named, Lyric Lover on word-perfect lines, Deep Cut on songs from one album. Their bests used to
+// named, Lyric Lover on word-perfect lines, Deep Cut on answers from one album. Their bests used to
 // be banked as the raw score (Impostor's padded with caught fakes), which cannot be converted
 // back, so a best is only read once it carries the `judged` mark that markChallengeDefeated
 // stamps on a best banked in the judged figure. An unmarked one reads as no best until the next

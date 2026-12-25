@@ -1563,7 +1563,7 @@ export const THIN_RECORD_WORDS = 100;
 /* `tagline`: what the masthead says after the challenge's name while it is being played. Most
    challenges leave it out and the line reads the run's terms (pages and clock, see
    challengeTagline in app.js). A challenge sets it when its GOAL is the thing worth knowing
-   and the terms say nothing about it: Deep Cut is "5 songs from one album", not "13 pages".
+   and the terms say nothing about it: Deep Cut is "5 answers from one album", not "13 pages".
    It is also set where the terms would be untrue, as on the sudden-death runs, which only
    last thirteen pages if you survive them. `{field}` is filled from the dark-resolved entry,
    so a dark side that moves the number moves the line; one that changes the goal's shape
@@ -1604,7 +1604,7 @@ export const CHALLENGES = [
     desc: "The word is gone after a second and a half. Read it fast and answer from memory.",
     win: "Clear 9 of 13 pages." },
   { id: "deep-cut", name: "Deep Cut", rule: "album5", mode: "easy",
-    tagline: "{need} songs from one album",
+    tagline: "{need} answers from one album",
     free: false, cost: 1, album: null /* any single album */, need: 5, tapes: 1,
     hint: false, extra: "common words",
     // Dark: the album is DEALT, not chosen. `randomAlbum` makes startChallenge pick a studio
@@ -1612,11 +1612,13 @@ export const CHALLENGES = [
     // album happens to be going well — and it wants six, not five.
     // The copy is overridden too, unlike most dark sides: this card's wording states the
     // number out loud ("five"), so reusing it on a dark run would misstate the win condition.
-    hard: { tagline: "{need} songs from the album you're dealt", need: 6, randomAlbum: true,
+    // It counts ANSWERS, not different songs: one song named on five pages is five of them. So the
+    // card and every line about it say answers, and none of them says five songs.
+    hard: { tagline: "{need} answers from the album you're dealt", need: 6, randomAlbum: true,
       desc: "Six this time, and the album is dealt to you. Songs from any other album clear the page but don't count.",
-      win: "Name 6 songs from the dealt album in 13 pages." },
+      win: "Get 6 answers from the dealt album in 13 pages." },
     desc: "Get five right answers off one album. Any of the twelve will do, as long as all five come from the same one.",
-    win: "Name 5 songs from one album in 13 pages." },
+    win: "Get 5 answers from one album in 13 pages." },
   { id: "word-modifiers", name: "Word Games", rule: "wordfx", mode: "medium",
     free: false, cost: 1, target: 9, noTitle: false, tapes: 2,
     // `fxFrom` starts the ladder partway up (page 1 is already warped, no gentle opening) and
@@ -1635,7 +1637,8 @@ export const CHALLENGES = [
     // the card kept was a page tally that had nothing to do with the win. Ending on the answer
     // makes the record "found it on page four" — a thing to beat rather than a thing to sit out.
     // One guess, not three. The copy states the number out loud, so it has to move with it.
-    // `pool`: among common words alone the hunted song's rarer word gave its page away.
+    // `pool` deals the other pages from Normal's words. Among common words alone the hunted song's
+    // page, which is dealt the rarest word it sings, gave itself away.
     hard: { tagline: "the named song in one guess", guesses: 1, pool: "normal",
       desc: "You're handed one song you've never answered. A page it fits is coming, so save it for then. Name it on a page it doesn't fit and the run is over.",
       win: "Name that song with your 1 guess. The earlier the page, the better." },
@@ -2411,7 +2414,10 @@ export const SEA_MAX_VALID = 4;
      - no title holds it, so the obvious title is never the wrong answer ("karma" is only sung
        in Look What You Made Me Do once Karma itself is ruled out, and everybody types Karma);
      - no other song sings a near form of it. The matcher takes "sidewalks" for "sidewalk" but
-       not the other way round, so "sidewalks" had one legal answer and four fair ones.
+       not the other way round, so "sidewalks" had one legal answer and four fair ones;
+     - it brings its song with it. "Clyde" and "narcotics" do. A word that passes by once in a line
+       nobody quotes ("jungle", "meteor") turns the page into waiting for the clock.
+   A run never deals two words from the same song (pickWord, in app.js).
    A new song can break any of these. oneSongChallengeWords (app.js) drops a word that has
    stopped being true rather than deal it, and tests/one-song-words.test.mjs names it. */
 export const ONE_SONG_WORDS = [
@@ -2484,7 +2490,7 @@ export const CHALLENGE_SHELF = [
                         // nothing, so a player with no tokens must find it first. By family
                         // it belongs with Word Games, and that is worth losing for the door.)
   "short-title",        // catalogue filter
-  "deep-cut",           // catalogue depth: five songs from one album
+  "deep-cut",           // catalogue depth: five answers from one album
   "one-of-a-kind",      // catalogue depth: one exact song, the same ask magnified
   "whose-line",         // knowledge tap
   "revolving-door",     // the clock (the word churns)
@@ -2607,6 +2613,8 @@ export const DARK_SIDE_MILESTONE = 5;
                   faster; both default to the base ramp and the level is still clamped to 4.
    - one-of-a-kind `guesses` sets the wrong-guess budget (1 on dark). `newSongLivesMax` holds
                   the run's budget so the pips and the intro cue match what you actually get.
+                  `pool` deals the dark side's other pages from Normal's words, so a rare word
+                  no longer means the hunted song's page.
                   Both sides end the run on the named song and bank the PAGE it landed on as
                   the record (newSongFoundPage), the shelf's only low-wins score.
    - on-tour      `dropdown: false` plus a target. rankMatches filters suggestions through

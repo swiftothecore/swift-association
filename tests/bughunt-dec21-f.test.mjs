@@ -49,7 +49,7 @@ test('a missed page whose rule leaves songs out counts the songs that fit, not t
       verdictMarkup: (head, help) => head + help, verdictMark: () => '', verdictWord: () => '', siblingClause: () => '',
       waveProof: () => '', pageWave: () => null, turnSlip: () => '', verdictNextLabel: () => '', fillCountDots() {}, playSound() {},
     };
-    lift(APP, ['showWrongFeedback', 'pageLeavesSongsOut'], env).showWrongFeedback(isTimeout ? null : { title: 'Tim McGraw', lyrics: '' }, isTimeout);
+    lift(APP, ['showWrongFeedback', 'pageLeavesSongsOut', 'halfWrittenTitle', 'huntedSongHere', 'newSongRuleActive'], env).showWrongFeedback(isTimeout ? null : { title: 'Tim McGraw', lyrics: '' }, isTimeout);
     return fb.innerHTML.replace(/<[^>]+>/g, '').trim();
   };
   assert.match(say(songs.slice(0, 1), false), /one song fits the page/);
