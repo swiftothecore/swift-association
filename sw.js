@@ -42,7 +42,7 @@
  * Paths are relative so the worker works at the site root (swiftassociation.com)
  * and under any project subpath, without hardcoding the origin.
  */
-const CACHE = "stta-v1064";
+const CACHE = "stta-v1065";
 const GUEST_CACHE = "stta-guests";
 // Filled by js/sound.js, and only for a player who turns the sound on. Named here so activate keeps it.
 const SOUND_CACHE = "stta-sounds";
@@ -145,12 +145,8 @@ const ASSETS = [
   "js/sleeves.js",
   // The lawn under Home Turf's album picker (pure; see js/turf.js).
   "js/turf.js",
-  // Album Focus's twelve halftone snapshots (pure; see js/albumdots.js). It shares the seeded
-  // random source in js/zine.js, so it deploys with that one for the same reason the sleeves do.
-  "js/albumdots.js",
-  // ...and the tone maps it prints from, generated from the covers by
-  // scripts/albumfocus/covertone.py. Useless without each other, so they cache together.
-  "js/albumtone.js",
+  // Album Focus's quilt, a patch for each album (pure; see js/quilt.js). app.js imports it at load.
+  "js/quilt.js",
   "js/pens.js",
   // Word Cloud's ink-mask packing (pure; see js/cloud.js). app.js imports it at load.
   "js/cloud.js",

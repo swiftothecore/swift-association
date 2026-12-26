@@ -98,13 +98,6 @@ test("a Custom mode's levers are the same marked terms a difficulty's are, in th
   assert.ok(!terms().some((t) => /hint/.test(t)));
 });
 
-// A render can't be measured here, so this pins the rule that keeps the third column on the paper.
-test('the Album Focus board keeps three even columns on a narrow phone', () => {
-  const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
-  const phone = css.match(/@media \(max-width: 620px\) \{\s*\.af-board \{([^}]*)\}/);
-  assert.match(phone[1], /repeat\(3, minmax\(0, 1fr\)\)/);
-});
-
 test("a reopened Daily's results wear the Daily's line in the masthead, not the front page's pick", () => {
   const tagline = { innerHTML: 'endless pages · 5 seconds each', classList: { toggle() {} } };
   const idle = { classList: { contains: () => false } };

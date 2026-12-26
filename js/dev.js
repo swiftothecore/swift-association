@@ -585,10 +585,10 @@ export function initDev(api) {
         btn("clear defeats", () => { api.challenge.undefeat(); readout.textContent = "defeats cleared: flourishes masked again"; }, "warn"))));
 
   // ---- Album Focus -----------------------------------------------------------
-  // Two halves, and the difference between them matters. The BOARD row forges the pinned
-  // snapshot outright, which is what the drawings need: the beaten figure grows a side per
-  // album, so there are thirteen of them between an empty board and a full one and no
-  // reasonable way to see them by playing. The RUN rows win albums properly, through the real
+  // Two halves, and the difference between them matters. The BOARD row forges the quilt
+  // outright, which is what the drawing needs: the border fills in a strip per album, so there
+  // are thirteen of them between an empty board and a full one and no reasonable way to see
+  // them by playing. The RUN rows win albums properly, through the real
   // endAlbumFocus — the only path that fires the charms, drops the ink in the tray and gilds
   // the star. "win all twelve" flicks twelve results screens past on its way to the shuffle.
   const afAlbumSel = select(api.STUDIO_ALBUMS, (x) => x, (x) => x);
@@ -622,11 +622,9 @@ export function initDev(api) {
           readout.textContent = `album board: ${albumBeatenNum.value} beaten · open Album Focus`;
         }),
         btn("clear board", () => { api.albumBoard.clear(); readout.textContent = "album board cleared"; }, "warn")),
-    // The snapshots themselves, every record at every print level over the live board. The
-    // rows above can only ever show the board in ONE state, and the whole drawing is how a
-    // picture gains ink, so this is the only view that catches a scene which reads beaten
-    // and dissolves into dirt at four pages.
-    row(btn("snapshots", () => { readout.textContent = (api.album.pictures() || []).join(" · "); })),
+    // Every patch at every stage over the live board. The rows above can only ever show the board in
+    // ONE state, and the whole drawing is how a patch gets sewn.
+    row(btn("patches", () => { readout.textContent = [].concat(api.album.pictures() || []).join(" · "); })),
     row(btn("reset board", () => { api.album.reset(); readout.textContent = "album focus board reset"; }, "warn"))));
 
   // ---- Word / Era / Mode -----------------------------------------------------

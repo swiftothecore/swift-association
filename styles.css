@@ -4460,10 +4460,9 @@
     body:not([data-reduce-motion="off"]) .polaroid-keep .pol-develop, body:not([data-reduce-motion="off"]) .polaroid-keep .pol-murk { animation: none; }
   }
 
-  /* The same lamp as the Album Focus board (see .af-tile below): instant film is a physical
-     object, so the frame keeps its cream and is only taken down a stop, rather than being
-     repainted dark. Twenty-one of these hang together on one wall, and at full brightness the
-     earned ones read as lit panels rather than photographs.
+  /* Instant film is a physical object, so at night the frame keeps its cream and is only taken
+     down a stop, rather than being repainted dark. Twenty-one of these hang together on one wall,
+     and at full brightness the earned ones read as lit panels rather than photographs.
 
      Here that dim is one brightness() over the whole tile rather than a repainted background,
      which is the difference between a photograph in an unlit room and a bright photograph in a
@@ -4725,18 +4724,8 @@
   /* an empty wallet still draws one stub, ghosted, so the corner is never simply blank */
   .chall-wallet.is-empty .chall-stub { opacity: 0.34; }
 
-  /* ---- the album board's beaten count ----
-     One figure whose number of sides IS the count: a dotted ring at nothing, a stroke at
-     one, a semicircle at two, then the polygons up to a twelve-sided figure when the board
-     is clear. The numeral does the reporting, so the shape is free to be flavour — which is
-     why there is one of it at 38px rather than twelve of it at 9px, the version that just
-     turns back into a progress meter. */
+  /* ---- a board's count: a numeral in the hand, and what it is of ---- */
   .chall-beaten { display: inline-flex; align-items: center; gap: 11px; }
-  .chall-beaten-fig { display: block; width: 38px; height: 38px; flex: none; }
-  /* its day inks are written in the drawing (beatenFigure) and all but vanish on the night page */
-  :root[data-theme="dark"] .chall-beaten-fig path { stroke: var(--ink); }
-  :root[data-theme="dark"] .chall-beaten-fig.is-none path { stroke: var(--ink-soft); }
-  :root[data-theme="dark"] .chall-beaten-fig.is-full path { stroke: var(--red-pen); }
   .chall-beaten-txt {
     font-family: var(--type); font-size: calc(10px + var(--text-size-adjust));
     letter-spacing: 1.4px; text-transform: uppercase; color: var(--ink-soft); line-height: 1.3;
@@ -8918,14 +8907,10 @@
     .rl-page-list { columns: 1; }
   }
 
-  /* ---------- Album Focus pages — a pinned board of album snapshots ----------
-     The 12 studio albums as squares tacked to the desk in a loose 3x4 grid. The
-     picture is a pencilled box being coloured in with the era colour (drawn in JS by
-     albumCrayon), and how far it is coloured IS the record: empty when never played,
-     part-coloured at your best score, filled to the brim when beaten, gold-leafed when
-     perfected. Tapping a tile turns to a separate album menu with the difficulty
-     picker and record. Nothing here is a flat swatch on purpose — twelve saturated
-     rectangles side by side read as a paint chart, and strokes let the paper through. */
+  /* ---------- Album Focus pages: a quilt, a patch for each album ----------
+     The twelve studio albums pieced into one blanket (js/quilt.js draws it). How far a patch is sewn IS the
+     record: a paper pattern, half sewn, sewn in, or sewn in gold. Pressing one turns to that album's own menu,
+     with the difficulty picker and the record. The quilt's styles come after the ink card's, below. */
   /* ---------- The ink card, and the tray behind it (Album Focus reward) ----------
      The card is the door to the ink tray AND a readout of what the title is currently written
      in: the chip inside it takes --mast-ink, so it writes in the real ink. It is built the way
@@ -9068,128 +9053,93 @@
   :root[data-theme="dark"] .ink-sw { background-color: rgba(255,246,226,0.06); border-color: rgba(255,246,226,0.16); }
   :root[data-theme="dark"] .ink-sw.locked { background-color: rgba(255,246,226,0.03); border-color: rgba(255,246,226,0.18); }
 
-  .af-board {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 30px 18px;
-    padding: 16px 6px 24px; justify-items: center;
+  /* ---------- The quilt ---------- */
+  /* the line that says what to do, the tally, and the ink card, which stands beside them on a desk */
+  .af-head {
+    display: grid; grid-template: "say pot" auto "tally pot" 1fr / 1fr auto; gap: 7px 24px;
+    align-items: start; margin: 6px 0 14px;
   }
-  /* Three across on a phone. This has to live below the four-column rule, not up in the
-     main narrow-screen block: same specificity, and the later rule wins. minmax(0, …), or
-     "reputation", one unbreakable word with the tile's padding either side of it, holds its column
-     open and the third one hangs over the edge of the paper. */
-  @media (max-width: 620px) {
-    .af-board { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 12px; }
+  .af-head p, .af-key { margin: 0; }
+  .af-say {
+    grid-area: say; max-width: 21em; text-wrap: balance; color: var(--ink);
+    font-family: var(--hand); font-size: calc(23px + var(--text-size-adjust)); line-height: 1.1;
   }
-  /* Two on the narrowest phones at the Large text size, where the word itself is as wide as a
-     third of the page. */
-  @media (max-width: 339px) {
-    body[data-text-size="large"] .af-board { grid-template-columns: repeat(2, 1fr); }
-  }
-  .af-tile {
-    position: relative; width: 100%; max-width: 136px; cursor: pointer;
-    background: #fbf6ea; padding: 7px 7px 0; border: none; border-radius: 3px;
-    box-shadow: 0 4px 10px rgba(60,50,35,0.26);
-    font: inherit; text-align: center; color: var(--ink);
-    transition: transform 0.16s ease, box-shadow 0.16s ease;
-  }
-  /* Deterministic scatter so the board looks hand-arranged, not gridded. One rule per
-     tile rather than an nth-child(4n) cycle: on a four-wide board a cycle of four puts
-     the SAME tilt down every column, which the eye reads as a pattern, not a scatter. */
-  .af-board .af-tile:nth-child(1)  { transform: rotate(-2.4deg) translateY(1px); }
-  .af-board .af-tile:nth-child(2)  { transform: rotate(1.5deg); }
-  .af-board .af-tile:nth-child(3)  { transform: rotate(-0.7deg) translateY(2px); }
-  .af-board .af-tile:nth-child(4)  { transform: rotate(2.2deg); }
-  .af-board .af-tile:nth-child(5)  { transform: rotate(1.9deg) translateY(2px); }
-  .af-board .af-tile:nth-child(6)  { transform: rotate(-1.6deg); }
-  .af-board .af-tile:nth-child(7)  { transform: rotate(2.8deg) translateY(-1px); }
-  .af-board .af-tile:nth-child(8)  { transform: rotate(-2.1deg); }
-  .af-board .af-tile:nth-child(9)  { transform: rotate(-1.2deg); }
-  .af-board .af-tile:nth-child(10) { transform: rotate(2.5deg) translateY(1px); }
-  .af-board .af-tile:nth-child(11) { transform: rotate(-2.7deg); }
-  .af-board .af-tile:nth-child(12) { transform: rotate(0.9deg) translateY(2px); }
-  .af-tile:hover { transform: rotate(0deg) translateY(-3px); box-shadow: 0 9px 17px rgba(60,50,35,0.3); z-index: 2; }
-
-  /* the paper inside the snapshot's window — always paper, never a colour swatch */
-  .af-tile-win {
-    position: relative; display: block; aspect-ratio: 1 / 1; border-radius: 2px;
-    background: #f7f1e2; box-shadow: inset 0 0 0 1px rgba(43,39,34,0.1);
-  }
-  /* The halftone print itself. Its inks are literals written by js/albumdots.js off the
-     live era palette, so there is nothing to colour from here — only the pencilled box it
-     is printed inside, which is graphite and stays graphite in both themes. */
-  .af-pic { display: block; width: 100%; height: 100%; }
-  /* The box is the square somebody ruled before printing in it, so it recedes as the print
-     arrives: on a beaten album a graphite line at full strength reads as a second frame
-     inside the snapshot's own edge, and the picture ends up matted twice. */
-  .af-pic-box { stroke: rgba(43,39,34,0.13); stroke-width: 1.1; }
-  :is(.af-tile, .af-detail-pic).is-played .af-pic-box { stroke: rgba(43,39,34,0.26); }
-  /* An unplayed square is an empty box, so its pencil line is the only thing in the
-     window and carries the whole tile. It gets to be a shade darker for that. */
-  :is(.af-tile, .af-detail-pic).is-fresh .af-pic-box { stroke: rgba(43,39,34,0.42); }
-  .af-tile-cap {
-    font-family: var(--hand); font-weight: 700; font-size: calc(19px + var(--text-size-adjust)); line-height: 1.02;
-    color: var(--ink); padding: 7px 3px 9px; min-height: 1.8em;
-    display: flex; align-items: center; justify-content: center;
-  }
-  .af-tile.is-fresh .af-tile-cap, .af-tile.is-played .af-tile-cap { color: var(--ink-soft); }
-  /* The best score, on a scrap of paper stuck to the square. It has to sit ON the colouring
-     rather than beside it — an album two pages off beaten has almost no bare paper left to
-     write on — and bare pencil over a dark era (Red, reputation) is unreadable however it is
-     haloed. So it gets its own paper to be written on, torn and tacked on a slight angle. */
-  .af-tile-score {
-    position: absolute; right: 4px; bottom: 4px; padding: 0 5px 1px;
-    font-family: var(--hand); font-weight: 700; font-size: calc(16px + var(--text-size-adjust));
-    color: var(--ink); background: #f7f1e2; transform: rotate(-2.5deg);
-    border-radius: 3px 1px 4px 2px; box-shadow: 0 1px 2px rgba(60,50,35,0.22);
+  .af-head .af-pot { grid-area: pot; white-space: nowrap; }
+  .af-tally, .af-key { font-family: var(--type); font-size: calc(13px + var(--text-size-adjust)); color: var(--ink-soft); }
+  .af-tally { grid-area: tally; letter-spacing: 0.04em; line-height: 1.35; }
+  .af-tally b { font-family: var(--hand); font-size: calc(27px + var(--text-size-adjust)); line-height: 0.8; color: var(--ink); margin-right: 1px; }
+  .af-tally span { white-space: nowrap; }
+  .af-key { line-height: 1.55; margin: 14px 0 12px; text-wrap: pretty; }
+  /* on a phone the tally takes two lines beside the card, and the card goes under it where there isn't the room */
+  @media (max-width: 560px) {
+    .af-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 9px 12px; }
+    .af-say { flex: 1 0 100%; }
+    .af-tally span { display: block; }
   }
 
-  /* The pushpin holding each snapshot to the desk. Flat ink and one colour: the page is
-     drawn, so a glossy plastic bead with a specular highlight on it is the one object
-     here pretending to be a photograph of a thing. It gets an inked ring and a slightly
-     uneven head instead, and no two heads on the board are quite the same shape. */
-  .af-pin {
-    position: absolute; top: -7px; left: 50%; width: 14px; height: 14px; z-index: 3;
-    transform: translateX(-50%); background: #c0453c;
-    border-radius: 52% 48% 51% 49% / 49% 52% 48% 51%;
-    box-shadow: inset 0 0 0 1.2px rgba(43,39,34,0.5), 1px 2px 0 rgba(60,50,35,0.14);
+  .af-quilt, .af-scrap {
+    --q-p0: #f1e8d3; --q-lead: #9a8c70; --q-tag: #fcf6e7; --q-taggold: #fbe29a; --q-bare: #f1e8d3; --q-rim: #2b2722;
   }
-  .af-board .af-tile:nth-child(3n) .af-pin {
-    border-radius: 48% 52% 47% 53% / 53% 47% 52% 48%; width: 13px; height: 13px;
+  :root[data-theme="dark"] :is(.af-quilt, .af-scrap) {
+    --q-p0: #433c31; --q-lead: #a2957b; --q-tag: #e3dac6; --q-taggold: #ecc968; --q-bare: #6d634f; --q-rim: #17130e;
   }
-  .af-board .af-tile:nth-child(3n+2) .af-pin {
-    border-radius: 51% 49% 53% 47% / 47% 51% 49% 53%; width: 15px; height: 14px;
+  .q-svg, .q-scrap { display: block; overflow: visible; }
+  .q-svg { margin: 0 auto; }
+  .af-scrap { flex: 0 0 auto; }
+  /* A paper pattern prints its cloth in faint tints of the album's own colour. Midnights' lit windows are the
+     palest thing on it by day and the brightest by night, so its panes swap over with the page. */
+  .q-paper {
+    --q-k: var(--q-day);
+    --q-p1: color-mix(in srgb, var(--q-p0), var(--q-k) 15%); --q-p2: color-mix(in srgb, var(--q-p0), var(--q-k) 28%);
+    --q-p3: color-mix(in srgb, var(--q-p0), var(--q-k) 44%);
+    --q-p-lit: var(--q-p0); --q-p-pane: var(--q-p2); --q-p-sill: var(--q-p1);
   }
-
-  /* perfected — pressed in gold leaf: gold pin, gilded top corners, gold caption */
-  .af-tile.is-perfect { box-shadow: 0 4px 12px rgba(120,90,20,0.34); }
-  .af-tile.is-perfect .af-pin {
-    background: #e6c052;
-    box-shadow: inset 2px 2px 2px rgba(255,255,255,0.6), inset -1px -2px 2px rgba(120,90,20,0.35), 0 3px 4px rgba(120,90,20,0.4);
+  :root[data-theme="dark"] .q-paper {
+    --q-k: var(--q-night);
+    --q-p1: color-mix(in srgb, var(--q-p0), var(--q-k) 12%); --q-p2: color-mix(in srgb, var(--q-p0), var(--q-k) 24%);
+    --q-p3: color-mix(in srgb, var(--q-p0), var(--q-k) 38%);
+    --q-p-lit: var(--q-p3); --q-p-pane: var(--q-p0); --q-p-sill: var(--q-p2);
   }
-  .af-tile.is-perfect .af-tile-cap { color: #b0821f; }
-  .af-corner { position: absolute; top: 7px; width: 0; height: 0; z-index: 2; }
-  .af-corner--tl { left: 7px; border-top: 14px solid #ddb43c; border-right: 14px solid transparent; transform: rotate(-2deg); }
-  .af-corner--tr { right: 7px; border-top: 13px solid #ddb43c; border-left: 15px solid transparent; transform: rotate(1.5deg); }
-
-  body[data-reduce-motion="on"] .af-board .af-tile,
-  body[data-reduce-motion="on"] .af-board .af-tile:nth-child(n) { transform: none; }
-  body[data-reduce-motion="on"] .af-tile:hover { transform: translateY(-2px); }
-  @media (prefers-reduced-motion: reduce) {
-    body:not([data-reduce-motion="off"]) .af-board .af-tile,
-    body:not([data-reduce-motion="off"]) .af-board .af-tile:nth-child(n) { transform: none; }
-    body:not([data-reduce-motion="off"]) .af-tile:hover { transform: translateY(-2px); }
+  /* Night takes the cloth down and never the labels, with a sheet of shade over the one and under the other. A
+     brightness filter did the same to both, and had the whole drawing put through it on every page turn. */
+  .q-dim { display: none; fill: #000; fill-opacity: 0.18; }
+  :root[data-theme="dark"] .q-dim { display: block; }
+  .q-over { pointer-events: none; }
+  .q-plate { fill: var(--q-tag); stroke: #2b2722; stroke-width: 1.3; }
+  .q-nm { font-family: var(--hand); font-weight: 700; fill: #2b2722; }
+  .q-sc { font-family: var(--type); font-weight: 700; fill: #5a5040; }
+  .is-gold > .q-plate { fill: var(--q-taggold); }
+  .is-gold > .q-sc { fill: #5f3f04; }
+  .is-paper > .q-plate { fill: var(--q-p0); stroke: var(--q-lead); }
+  .is-paper > .q-nm { fill: #5f543e; }
+  .is-paper > .q-sc { fill: #655a42; }
+  .q-blank { stroke: #655a42; stroke-width: 1; }
+  :root[data-theme="dark"] .is-paper > .q-nm { fill: #ece3cf; }
+  :root[data-theme="dark"] .is-paper > .q-sc { fill: #bdb096; }
+  :root[data-theme="dark"] .q-blank { stroke: #bdb096; }
+  .q-hit { cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
+  .q-area { fill: transparent; }
+  /* Under the pointer the label turns over, ink for paper: every paler colour already means something here. */
+  .q-hit:active .q-plate { fill: #2b2722; }
+  .q-hit:active .q-tag > :is(.q-nm, .q-sc) { fill: #fdf4df; }
+  @media (hover: hover) {
+    .q-hit:hover .q-plate { fill: #2b2722; }
+    .q-hit:hover .q-tag > :is(.q-nm, .q-sc) { fill: #fdf4df; }
+    .q-hit:hover .q-blank { stroke: #fdf4df; }
   }
+  /* The keyboard's ring is two lines, pale on dark, since no one ink shows on all twelve cloths. */
+  .q-ring { display: none; fill: none; stroke: #2b2722; stroke-width: 7; }
+  .q-ring2 { stroke: #fff3cf; stroke-width: 3; }
+  .q-hit:focus-visible .q-ring { display: block; }
+  body[data-contrast="high"] .af-quilt { --q-lead: #2b2722; --q-p0: #fff; --q-tag: #fff; }
+  body[data-contrast="high"] .is-paper > :is(.q-nm, .q-sc) { fill: #000; }
+  :root[data-theme="dark"] body[data-contrast="high"] .af-quilt { --q-lead: #fff; --q-p0: #1c1813; --q-tag: #fff; }
+  :root[data-theme="dark"] body[data-contrast="high"] .is-paper > :is(.q-nm, .q-sc) { fill: #fff; }
 
   /* the album's separate menu, matching the guest shelf's shelf-to-catalogue page turn */
   :is(#albumDetailBody, [data-flip-id="albumDetailBody"]) { padding-top: 4px; }
   .af-detail { padding-left: 0; margin-top: 0; }
 
-  /* the album's snapshot at the head of its menu — the board's own square, off its pin and
-     picked up, so it sits a touch askew and casts a shadow rather than lying flat */
-  .af-detail-pic {
-    flex: 0 0 auto; width: 66px; height: 66px; overflow: hidden; border-radius: 2px;
-    background: #f7f1e2; transform: rotate(-1.8deg);
-    box-shadow: inset 0 0 0 1px rgba(43,39,34,0.1), 2px 3px 7px rgba(60,50,35,0.24);
-  }
   .af-stamp { color: rgba(60,90,70,0.85); border-color: rgba(60,90,70,0.55); }
   :root[data-theme="dark"] .af-stamp { color: #9cc2a8; border-color: rgba(156,194,168,0.6); }
   /* The picker itself is .mode-tabs, borrowed whole from the front page (see difficultyTabs
@@ -9199,39 +9149,6 @@
   /* the picker is the last thing before the action row, so it carries the gap to it */
   .chall-sec--pick { margin-bottom: 18px; }
 
-  /* The board at night. A snapshot is a physical object, so the stock keeps its cream rather
-     than being repainted into a dark card. That was tried first, and twelve dark squares on a
-     dark page lose their edges entirely, leaving twelve pins floating over nothing. What the
-     board gets instead is the dim of an unlit room: the same cream, taken down far enough that
-     it stops out-glowing the notebook it is pinned to.
-
-     The captions have to be pinned by hand. They read from --ink / --ink-soft, which invert for
-     the dark page, so on a stock that stays cream a beaten album's title arrived as near-white
-     on near-white (2.8:1 for the soft ink, worse for the full one). These are the one place
-     here where the ink is deliberately NOT the token: the surface under them is light in both
-     themes, so the writing on it is too. The perfected gold is re-inked for the same reason,
-     since dimming the stock alone would have dropped it to 1.7:1. */
-  :root[data-theme="dark"] .af-tile { background: #c2b79c; box-shadow: 0 5px 14px rgba(0, 0, 0, 0.5); }
-  :root[data-theme="dark"] .af-tile:hover,
-  :root[data-theme="dark"] .af-tile.is-perfect { box-shadow: 0 9px 19px rgba(0, 0, 0, 0.55); }
-  :root[data-theme="dark"] .af-tile-cap { color: #2f2a20; }
-  :root[data-theme="dark"] .af-tile.is-fresh .af-tile-cap,
-  :root[data-theme="dark"] .af-tile.is-played .af-tile-cap,
-  :root[data-theme="dark"] .af-tile-score { color: #3a352b; }
-  :root[data-theme="dark"] .af-tile-win { background: #bcb094; box-shadow: inset 0 0 0 1px rgba(43,39,34,0.16); }
-  :root[data-theme="dark"] .af-detail-pic { background: #bcb094; box-shadow: inset 0 0 0 1px rgba(43,39,34,0.16), 2px 3px 8px rgba(0,0,0,0.45); }
-  :root[data-theme="dark"] .af-tile-score { background: #efe7d3; box-shadow: 0 1px 2px rgba(0,0,0,0.3); }
-  :root[data-theme="dark"] .af-tile.is-perfect .af-tile-cap { color: #7d5a12; }
-  /* Pin and gold leaf are objects too: same colours, one stop down for the same lamp. */
-  :root[data-theme="dark"] .af-pin {
-    background: #ad382f; box-shadow: inset 0 0 0 1.2px rgba(43,39,34,0.5), 1px 2px 0 rgba(0,0,0,0.28);
-  }
-  :root[data-theme="dark"] .af-tile.is-perfect .af-pin {
-    background: #cfab47;
-    box-shadow: inset 2px 2px 2px rgba(255,255,255,0.45), inset -1px -2px 2px rgba(90,66,14,0.4), 0 3px 4px rgba(0,0,0,0.34);
-  }
-  :root[data-theme="dark"] .af-corner--tl,
-  :root[data-theme="dark"] .af-corner--tr { border-top-color: #c9a435; }
   /* The difficulty row needs no dark rule of its own: it is the front page's .mode-tabs--shelf,
      whose strokes are mixed onto --paper and so already read in both themes. */
 
@@ -11490,12 +11407,9 @@
   .deal-art[data-cat="bonus"] { --w: 81px; --h: 108px; }
   .deal-art[data-cat="ruthless"] { --w: 86px; --h: 107px; }
   .deal-art[data-cat="daily"] { --w: 112px; --h: 71px; height: 88px; }
-  .deal-art:is([data-cat="bonus"], [data-cat="album"]) svg { overflow: hidden; }
+  .deal-art[data-cat="bonus"] svg { overflow: hidden; }
   .deal-art:is([data-cat="difficulty"], [data-cat="infinite"], [data-cat="bonus"], [data-cat="daily"]) svg { filter: drop-shadow(1px 2px 1px rgba(43, 39, 34, 0.32)); }
-  .deal-art[data-cat="album"] svg {
-    --w: 94px; --h: 104px; box-sizing: border-box; padding: 6px 6px 15px; background: #fbf6ea;
-    box-shadow: 0 0 0 0.7px rgba(43, 39, 34, 0.25), 1px 3px 5px rgba(43, 39, 34, 0.28);
-  }
+  .deal-art[data-cat="album"] { --w: 104px; --h: 106px; }   /* a swatch of its cloth off the quilt, pinked all round */
   .deal-art .guest-pass { zoom: 0.74; display: block; width: 124px; margin: 0; transform: none; pointer-events: none; }
   .deal-art .guest-name { font-size: 25px; }
   .deal-art .guest-band { font-size: 6.5px; }

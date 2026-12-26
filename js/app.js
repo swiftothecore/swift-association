@@ -90,7 +90,7 @@ import { dealPrint, sheetStage, creaseSvg, deskHangerSVG, smooth } from "./deskp
 import { laySnowCaps, clearSnowCaps, snowCapsStale } from "./snowcap.js";
 import { rememberDesk } from "./deskmemory.js";
 import { startSnowfall, stopSnowfall } from "./snowfall.js";
-import { albumDots, hasTone } from "./albumdots.js";
+import { quiltSVG, quiltScrap, quiltSwatch, quiltStarred, quiltMissing, QUILT_FACES } from "./quilt.js";
 import { STICKERS, STICKER_BY_ID, stickerArt } from "./stickers.js";
 import { showCover, hideCover, placeCoverStickers, sweepStickerHolo } from "./stickercover.js";
 import { coverStickerSlots, toggleCoverSticker } from "./stickerselection.js";
@@ -15464,83 +15464,6 @@ function tallyMarks(done, total) {
     `</svg>`;
 }
 
-/* ---- the growing figure ----
-   The album board's count, drawn as one shape whose number of sides IS the count:
-   nothing at zero, a single stroke at one, a semicircle at two, then the polygons up
-   to a twelve-sided figure when the board is clear. The numeral beside it does the
-   reporting — a decagon is not something anyone counts the sides of — so the shape is
-   free to be flavour. One at 38px rather than twelve at 9px, which is what keeps it
-   from turning back into a progress meter. */
-
-/* How much hand a shape can carry. A triangle survives a badly drawn edge and is still
-   a triangle; a hendecagon does not — past about seven sides the wobble stops reading
-   as pencil and starts reading as a failed circle. So the hand eases off exactly where
-   the geometry gets fragile, without ever reaching a dead straight edge. */
-function figureHand(n) { return n <= 6 ? 1 : Math.max(0.32, 1 - (n - 6) / 6 * 0.78); }
-/* feDisplacementMap takes no runtime parameter, so the turbulence comes in three fixed
-   strengths (defined in index.html) and each shape picks the one it can carry. */
-function figureWobble(n) { return n <= 6 ? "charmWobble" : n <= 8 ? "charmWobbleMid" : "charmWobbleLow"; }
-
-function figurePoly(n, R, seed) {
-  const r = penRng(seed + n * 7), h = figureHand(n), pts = [];
-  // point-up for odd counts, flat-top for even — the way you would actually doodle them
-  const start = -Math.PI / 2 + (n % 2 === 0 ? Math.PI / n : 0);
-  for (let i = 0; i < n; i++) {
-    const a = start + (i / n) * Math.PI * 2 + (r() - 0.5) * 0.09 * h;
-    const rad = R * (1 - 0.07 * h + r() * 0.14 * h);
-    pts.push([Math.cos(a) * rad, Math.sin(a) * rad]);
-  }
-  let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
-  for (let i = 1; i <= n; i++) {
-    const q = pts[i - 1], pt = pts[i % n];
-    const mx = (pt[0] + q[0]) / 2, my = (pt[1] + q[1]) / 2;
-    const bow = (r() - 0.5) * R * 0.16 * h;
-    const len = Math.hypot(pt[0] - q[0], pt[1] - q[1]) || 1;
-    const nx = -(pt[1] - q[1]) / len, ny = (pt[0] - q[0]) / len;
-    d += ` Q${(mx + nx * bow).toFixed(1)} ${(my + ny * bow).toFixed(1)}, ${pt[0].toFixed(1)} ${pt[1].toFixed(1)}`;
-  }
-  return d;
-}
-/* Zero is a DOTTED ring, never a solid circle: a drawn circle and a twelve-sided figure
-   share a silhouette, and "nothing beaten" reading the same as "everything beaten" is
-   the one collision this ladder cannot afford. */
-function figureZero(R) { return `M0 ${-R} A${R} ${R} 0 1 1 -0.1 ${-R}`; }
-function figureOne(R, seed) {
-  const r = penRng(seed + 3);
-  return `M${(-1 + r()).toFixed(1)} ${(-R).toFixed(1)} C${(2.4 - r() * 2).toFixed(1)} ${(-R / 3).toFixed(1)}, ` +
-    `${(-2 + r() * 2).toFixed(1)} ${(R / 3).toFixed(1)}, ${(1 - r()).toFixed(1)} ${R.toFixed(1)}`;
-}
-/* Two: a chord and an arc. Genuinely two sides, so unlike a heart it does not break the
-   side-counting rule the rest of the ladder runs on. */
-function figureSemi(R, seed) {
-  const r = penRng(seed + 5);
-  const y = R * 0.5, w = R * 0.8;
-  const lx = -w + (r() - 0.5) * 1.4, rx = w + (r() - 0.5) * 1.4;
-  const dome = y - R * 1.72 + (r() - 0.5) * 1.4;
-  const chordBow = (r() - 0.5) * R * 0.13;
-  return `M${lx.toFixed(1)} ${y.toFixed(1)}` +
-    ` C${(lx - R * 0.06).toFixed(1)} ${dome.toFixed(1)}, ${(rx + R * 0.06).toFixed(1)} ${dome.toFixed(1)}, ${rx.toFixed(1)} ${(y + (r() - 0.5)).toFixed(1)}` +
-    ` Q0 ${(y + chordBow).toFixed(1)}, ${lx.toFixed(1)} ${y.toFixed(1)}`;
-}
-
-function beatenFigure(done, total) {
-  const SIZE = 38, R = SIZE * 0.38, seed = 11;
-  const n = Math.max(0, Math.min(12, done));      // past twelve there are no more sides to give
-  const full = total > 0 && done >= total;
-  const stroke = n === 0 ? "rgba(43,39,34,0.32)" : full ? "#8a2f22" : "#3a352d";
-  let inner;
-  if (n === 0) {
-    inner = `<path d="${figureZero(R)}" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-dasharray="2.6 3.4" stroke-linecap="round"/>`;
-  } else if (n === 1) {
-    inner = `<path d="${figureOne(R, seed)}" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linecap="round"/>`;
-  } else if (n === 2) {
-    inner = `<path d="${figureSemi(R, seed)}" fill="none" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
-  } else {
-    inner = `<path d="${figurePoly(n, R, seed)}" fill="${full ? "rgba(239,183,62,0.32)" : "none"}" stroke="${stroke}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>`;
-  }
-  return `<svg class="chall-beaten-fig${n === 0 ? " is-none" : full ? " is-full" : ""}" viewBox="${-SIZE / 2} ${-SIZE / 2} ${SIZE} ${SIZE}" aria-hidden="true" style="filter:url(#${figureWobble(n)})">${inner}</svg>`;
-}
-
 // The pin: a drawing pin pushed in at an angle, grip up and needle running down to the
 // corner, so the glyph reads as a pin at a glance instead of needing to be worked out —
 // which the old head-on tack did not, at the 15px it renders inside a 24px button. Drawn
@@ -16700,11 +16623,18 @@ function difficultyTabs(list, selected) {
   }).join("");
 }
 
-/* ---------- The album picture ----------
-   The snapshot on an Album Focus tile is a halftone print of an abstract scene, and how much
-   of the screen has actually printed IS the record: bare paper inside a pencilled box has
-   never been played, a sparse ghost is a best score, a full press run is a beaten album.
-   The drawing itself, and the reasoning behind all of it, lives in js/albumdots.js. */
+/* ---------- The quilt ----------
+   The Album Focus board is a quilt, a patch for each album, and how far a patch is sewn IS the record: a paper
+   pattern has never been played, a half-sewn patch is a best score, sewn in is beaten, and gold is a perfect run.
+   The drawing, and the reasoning behind all of it, lives in js/quilt.js. */
+// One album as the quilt draws it. A run that scored 0 was still played.
+function quiltEntry(a) {
+  const rec = albumFocusRecord(a);
+  return {
+    id: a, name: a === "The Life of a Showgirl" ? "Showgirl" : albumTileName(a), i: STUDIO_ALBUMS.indexOf(a),
+    best: rec.best, played: rec.best > 0 || Object.keys(rec.diffs).length > 0, beaten: rec.beaten, perfect: rec.perfected,
+  };
+}
 
 /* ---------- Ruthless: the lens picker ----------
    The page is a LYRIC SHEET, not a board. One song is typed down the paper in the order a song
@@ -17664,68 +17594,73 @@ function openAlbumFocus(from) {
   flipAwayToScreen("albumfocus");
 }
 
-function renderAlbumFocusPage() {
-  const board = loadAlbumFocus();
-  const beaten = STUDIO_ALBUMS.filter((a) => board[a] && board[a].beaten).length;
-  const perfected = STUDIO_ALBUMS.filter((a) => board[a] && board[a].perfected).length;
-
-  // The board — 12 pinned snapshots, each an abstract scene printed as a halftone in the
-  // era colour (see js/albumdots.js): bare paper in a pencilled box when fresh, a sparse
-  // ghost of the picture once played (with the best score pencilled in beside it), the full
-  // press run when beaten, and gold-leafed when perfected.
-  let tiles = "";
-  STUDIO_ALBUMS.forEach((a) => {
-    const rec = albumFocusRecord(a);
-    const played = rec.best > 0 || Object.keys(rec.diffs).length > 0;   // a run that scored 0 was still played
-    const state = rec.perfected ? "is-perfect" : rec.beaten ? "is-beaten" : played ? "is-played" : "is-fresh";
-    const stateWord = rec.perfected ? "perfected" : rec.beaten ? "beaten" : played ? "in progress" : "not played yet";
-    const score = (played && !rec.beaten) ? `<span class="af-tile-score">${rec.best}/${TOTAL_ROUNDS}</span>` : "";
-    const gold = rec.perfected
-      ? `<span class="af-corner af-corner--tl" aria-hidden="true"></span><span class="af-corner af-corner--tr" aria-hidden="true"></span>` : "";
-    // how far the square is coloured in: the best score over the thirteen pages, with a
-    // beaten album filled to the brim whatever it was beaten on
-    const level = rec.beaten ? 1 : Math.max(0, rec.best || 0) / TOTAL_ROUNDS;
-    tiles += `<button type="button" class="af-tile ${state}" data-album="${escapeHtml(a)}" aria-label="${escapeHtml(a)}: ${stateWord}">` +
-      `<span class="af-pin" aria-hidden="true"></span>${gold}` +
-      `<span class="af-tile-win">${albumDots(a, albumColor(a) || "#999999", level)}${score}</span>` +
-      `<span class="af-tile-cap">${escapeHtml(albumTileName(a))}</span>` +
-      `</button>`;
-  });
-
-  // A second line rather than a clause: the <b> in this block is the hand-set headline
-  // numeral, and a second one inline would give the perfected count the same weight as
-  // the beaten count it is a footnote to.
-  const perfectLine = perfected
-    ? `<span class="chall-beaten-perf">perfected ${perfected} of ${STUDIO_ALBUMS.length}</span>` : "";
-  const html =
-    `<div class="chall-head">` +
-      `<div class="chall-head-l">` +
-        `<div class="chall-head-sub">tap an album · beat all&nbsp;12</div>` +
-        // The ink card: what beating an album buys. It stands in the header beside the
-        // instruction line rather than on a row of its own, so the board starts a line
-        // higher and the reward is read on the way past instead of stepped over. It stays
-        // live from the very first visit — a tray of twelve locked inks teaches the whole
-        // reward at a glance, where a greyed-out button would teach nothing.
-        //
-        // The chip is the WORD, not a swatch and not a bottle: one of the tray's own chips
-        // shrunk down, writing the word the ink actually writes. That makes the door and the
-        // room the same object, and it demonstrates the reward instead of symbolising it —
-        // a rectangle of colour would say an ink was chosen without saying what an ink does.
-        inkPotHTML(earnedTitleInk()) +
-      `</div>` +
-      `<span class="chall-beaten">` +
-        beatenFigure(beaten, STUDIO_ALBUMS.length) +
-        `<span class="chall-beaten-txt"><b>${beaten}</b>of ${STUDIO_ALBUMS.length} beaten${perfectLine}</span>` +
-      `</span>` +
-    `</div>` +
-    `<div class="af-board">${tiles}</div>`;
-
-  const el = $("albumFocusBody");
-  el.innerHTML = html;
-  el.querySelectorAll(".af-tile").forEach((b) =>
-    b.addEventListener("click", () => selectAlbum(b.dataset.album)));
-  $("afInkPot").addEventListener("click", openInkTray);
+// How wide the paper is inside the notebook card, for a page laid out to it.
+function paperWidth(el) {
+  if (el && el.clientWidth) return el.clientWidth;
+  // Drawn before the flip, so the page is still display:none and measures 0. Every screen is the same card, so
+  // borrow the width of whichever one is currently visible.
+  const active = Object.values(screens).find((s) => s.classList.contains("active"));
+  if (active && active.clientWidth) {
+    const cs = getComputedStyle(active);
+    return active.clientWidth - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0);
+  }
+  return window.innerWidth;
 }
+
+let quiltWidth = 0, quiltFrame = 0, quiltFacesAsked = false;
+function renderAlbumFocusPage() {
+  const el = $("albumFocusBody"), list = STUDIO_ALBUMS.map(quiltEntry), total = list.length;
+  const sewn = list.filter((e) => e.beaten).length, gold = list.filter((e) => e.perfect).length;
+  const inGold = !gold ? "" : `, <span>${gold < sewn ? `${gold} of them` : sewn > 2 ? "all of them" : sewn === 2 ? "both" : ""} in gold</span>`;
+  // A best made with hints sews nothing, so its score is starred where the patch doesn't match it, and the star is
+  // explained in place of the plain line about hints.
+  const hints = list.some(quiltStarred)
+    ? "* Made with hints, which can't sew a patch in or turn it gold." : "Runs with hints can't sew a patch in.";
+  quiltWidth = paperWidth(el);
+  el.innerHTML =
+    `<div class="af-head">` +
+      `<p class="af-say">Pick an album. Get ${ALBUM_FOCUS_TARGET} of ${TOTAL_ROUNDS} pages right to sew in its patch and earn its\u00a0ink.</p>` +
+      `<p class="af-tally"><b>${sewn}</b> of ${total} sewn\u00a0in${inGold}</p>` +
+      // The ink card: what beating an album buys. It stands in the header so the reward is read on the way
+      // past instead of stepped over, and it stays live from the very first visit: a tray of twelve locked
+      // inks teaches the whole reward at a glance, where a greyed-out button would teach nothing.
+      //
+      // The chip is the WORD, not a swatch and not a bottle: one of the tray's own chips shrunk down,
+      // writing the word the ink actually writes. That makes the door and the room the same object, and it
+      // demonstrates the reward instead of symbolising it.
+      inkPotHTML(earnedTitleInk()) +
+    `</div>` +
+    `<div class="af-quilt">${quiltSVG(list, quiltWidth, statsTypeStep())}</div>` +
+    `<p class="af-key">Get all ${TOTAL_ROUNDS} to sew a patch in gold.<br>${hints}<br>Inks colour the game's title.</p>`;
+  // a patch is a shape in a drawing, which the keyboard does not press by itself
+  el.querySelectorAll(".q-hit").forEach((b) => {
+    b.addEventListener("click", () => selectAlbum(b.dataset.album));
+    b.addEventListener("keydown", (e) => {
+      if ((e.key !== "Enter" && e.key !== " ") || e.repeat) return;
+      e.preventDefault();
+      selectAlbum(b.dataset.album);
+    });
+  });
+  $("afInkPot").addEventListener("click", openInkTray);
+  // The labels are laid out from measured lettering, so one drawn before its faces arrived is drawn again, once.
+  if (!quiltFacesAsked && document.fonts && !QUILT_FACES.every((face) => document.fonts.check(face))) {
+    quiltFacesAsked = true;
+    Promise.all(QUILT_FACES.map((face) => document.fonts.load(face))).then(() => refreshQuilt(true), () => {});
+  }
+}
+// The quilt is laid out to the paper's width, so a new width draws it again, with the keyboard left where it was.
+function refreshQuilt(force = false) {
+  const el = $("albumFocusBody");
+  if (!screens.albumfocus.classList.contains("active") || !el.clientWidth || (!force && el.clientWidth === quiltWidth)) return;
+  const on = document.activeElement, album = el.contains(on) && on.dataset.album, pot = on === $("afInkPot");
+  renderAlbumFocusPage();
+  const back = pot ? $("afInkPot") : album && [...el.querySelectorAll(".q-hit")].find((b) => b.dataset.album === album);
+  if (back) back.focus({ preventScroll: true });
+}
+window.addEventListener("resize", () => {
+  cancelAnimationFrame(quiltFrame);
+  quiltFrame = requestAnimationFrame(() => refreshQuilt());
+});
 
 // The board's ink card, naming the player's own ink. The chip states that ink with its own
 // data-ink, as a tray chip does: left to inherit the body's, it was written in an album's ink on
@@ -18074,17 +18009,14 @@ function renderAlbumDetail(album) {
   const el = $("albumDetailBody");
   if (!el) return;
   const rec = albumFocusRecord(album);
-  const col = albumColor(album) || "#999";
-  const level = rec.beaten ? 1 : Math.max(0, rec.best || 0) / TOTAL_ROUNDS;
-
   const tabs = difficultyTabs(ALBUM_FOCUS_DIFFS, afSelectedDiff);
 
   // The stamp carries the album-wide honour, and now the difficulty it was won at with it:
   // that fact used to ride on the meta line, which belongs to the picked difficulty instead.
   const stamp = rec.perfected
     ? `<span class="chall-detail-star">${CHALL_STAR}</span>` +
-      `<span class="chall-detail-stamp af-stamp">perfected${diffSuffix(rec.perfectedDiff)}</span>`
-    : rec.beaten ? `<span class="chall-detail-stamp af-stamp">beaten${diffSuffix(rec.beatenDiff)}</span>` : "";
+      `<span class="chall-detail-stamp af-stamp">sewn in gold${diffSuffix(rec.perfectedDiff)}</span>`
+    : rec.beaten ? `<span class="chall-detail-stamp af-stamp">sewn in${diffSuffix(rec.beatenDiff)}</span>` : "";
 
   // The line above the button answers the difficulty the tabs have highlighted, not the album
   // as a whole. Reading back a best set on Easy while Hard is selected made the panel look
@@ -18096,12 +18028,10 @@ function renderAlbumDetail(album) {
   el.innerHTML =
     `<div class="chall-detail af-detail">` +
     `<div class="chall-detail-head">` +
-      // The album's own square, lifted straight off the board. A challenge's detail opens on
-      // its wax seal; this page opened on a 7px bar of era colour, which is a swatch, not an
-      // object, and said nothing the album's name had not already said. The snapshot says how
-      // far this one is coloured in — the record — and it is the same drawing the player just
-      // tapped, so the turn from board to menu keeps hold of the thing they picked.
-      `<span class="af-detail-pic ${rec.beaten ? "is-beaten" : rec.best > 0 || Object.keys(rec.diffs).length ? "is-played" : "is-fresh"}" aria-hidden="true">${albumDots(album, col || "#999999", level)}</span>` +
+      // A scrap of the album's own cloth, sewn as far as its patch is. A challenge's detail opens on its wax
+      // seal, and this is the same idea: the thing the player just tapped, so the turn from board to menu
+      // keeps hold of it.
+      `<span class="af-scrap" aria-hidden="true">${quiltScrap(quiltEntry(album))}</span>` +
       `<span class="chall-detail-name" role="heading" aria-level="3">${escapeHtml(album)}</span>${stamp}` +
     `</div>` +
     `<div class="chall-sec">` +
@@ -18110,7 +18040,7 @@ function renderAlbumDetail(album) {
     `</div>` +
     `<div class="chall-sec chall-sec--beat">` +
       `<div class="chall-eyebrow">To beat it</div>` +
-      `<div class="chall-goal">Score ${ALBUM_FOCUS_TARGET}/${TOTAL_ROUNDS}. A perfect 13/13 completes it in style.</div>` +
+      `<div class="chall-goal">Get ${ALBUM_FOCUS_TARGET} of ${TOTAL_ROUNDS} pages right to sew in its patch. Get all ${TOTAL_ROUNDS} to sew it in gold.</div>` +
     `</div>` +
     `<div class="chall-sec chall-sec--pick">` +
       `<div class="chall-eyebrow">Difficulty</div>` +
@@ -18269,18 +18199,7 @@ const GUEST_PASS_MIN = 100, GUEST_RAIL_GAP = 14;
 // whole card at a desk's size on the one screen that is held at arm's length. The same width is the
 // container query that sets the phone's print in styles.css, so change both together.
 const GUEST_PHONE_RAIL = 344;
-function guestRailWidth() {
-  const el = $("guestBody");
-  if (el && el.clientWidth) return el.clientWidth;
-  // Rendered before the flip, so the shelf is still display:none and measures 0. Every screen
-  // is the same card, so borrow the width of whichever one is currently visible.
-  const active = Object.values(screens).find((s) => s.classList.contains("active"));
-  if (active && active.clientWidth) {
-    const cs = getComputedStyle(active);
-    return active.clientWidth - parseFloat(cs.paddingLeft || 0) - parseFloat(cs.paddingRight || 0);
-  }
-  return window.innerWidth;
-}
+function guestRailWidth() { return paperWidth($("guestBody")); }
 function guestPerRail() {
   // Fit is measured against the pass's floor width, not its comfortable one: five across
   // squeezed to 100 reads better than a rail count that leaves the last rail half empty.
@@ -24464,7 +24383,7 @@ function drawArt(entry) {
   switch (entry.cat) {
     case "difficulty": return pageArt(entry.mode);
     case "infinite": return heartsArt(entry.variant === "sudden" ? 1 : 3);
-    case "album": return albumDots(entry.album, albumColor(entry.album) || "#999999", 1);
+    case "album": return quiltSwatch(entry.album);
     case "guest": {
       const g = GUESTS.find((x) => x.id === entry.guest);
       return passArt(g.ink, guestNameLines(g.name), GUEST_STAR);
@@ -40460,6 +40379,7 @@ function redrawUnderSettings(key) {
   if (key === "textSize") {
     if (up("ruthless")) fitRuthlessDoc();
     else if (up("achievements")) renderAchievementsPage();
+    else if (up("albumfocus")) refreshQuilt(true);
     else if (up("bonusplay") && isTrackRun()) snapTrackGrid();
     else if (up("bonusplay") && $("bonusCloud")) paintCloud();
     return;
@@ -47063,31 +46983,25 @@ function buildDevApi() {
       },
       play: (a, diff) => startAlbumFocus(a, diff || "medium"),
       open: () => openAlbumFocus("start"),
-      /* The twelve halftone snapshots, every record against every print level, laid over the
-         board itself. `fill` can only ever show one state at a time and the whole design is
-         how a picture GAINS ink, so the states have to be seen side by side or a scene that
-         reads at 13/13 and dissolves into dirt at 4/13 ships unnoticed. The bottom row is the
-         64px thumbnail from an album's own menu, which is where a composition with anything
-         small in it falls apart. It also names any record with no tone map behind it — the tell
-         that STUDIO_ALBUMS has grown and scripts/albumfocus/covertone.py has not been re-run. */
+      /* Every patch at every stage, laid over the board itself. `fill` can only ever show one state at a time,
+         and the whole design is how a patch GETS sewn, so the stages have to be seen side by side. It also names
+         any album the quilt has no cloth or no place for: the tell that STUDIO_ALBUMS has grown and js/quilt.js
+         has not. (scripts/albumfocus/redesign/sheet.html is the same thing much closer up.) */
       pictures: () => {
         if (!$("albumFocusBody")) return "open the board first";
         renderAlbumFocusPage();
-        const strip = document.createElement("div");
+        const strip = document.createElement("div"), missing = quiltMissing(STUDIO_ALBUMS);
         strip.style.cssText = "display:flex;flex-direction:column;gap:10px;margin-bottom:20px";
-        const row = (level, px) => `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end">` +
-          STUDIO_ALBUMS.map((a) =>
-            `<span style="display:block;width:${px}px;height:${px}px;background:#f7f1e2;box-shadow:inset 0 0 0 1px rgba(43,39,34,0.1)">` +
-            albumDots(a, albumColor(a) || "#999999", level) + `</span>`).join("") +
-          `<span style="font:11px var(--type);color:var(--ink-soft)">${level === 0 ? "fresh" : level >= 1 ? "beaten" : Math.round(level * TOTAL_ROUNDS) + "/" + TOTAL_ROUNDS}</span></div>`;
-        strip.innerHTML = [[0, 112], [4 / TOTAL_ROUNDS, 112], [9 / TOTAL_ROUNDS, 112], [1, 112], [1, 64]]
-          .map(([lv, px]) => row(lv, px)).join("");
+        strip.innerHTML = [0, 1, 5, 8, 9, 13].map((best) => `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:flex-end">` +
+          STUDIO_ALBUMS.filter((a) => !missing.includes(a)).map((a) => `<span class="af-scrap">${quiltScrap({
+            ...quiltEntry(a), best, played: best > 0, beaten: best >= ALBUM_FOCUS_TARGET, perfect: best === TOTAL_ROUNDS,
+          })}</span>`).join("") + `<span style="font:11px var(--type);color:var(--ink-soft)">${best}/${TOTAL_ROUNDS}</span></div>`).join("");
         $("albumFocusBody").prepend(strip);
-        return STUDIO_ALBUMS.map((a) => `${a}: ${hasTone(a) ? "printed" : "NO TONE MAP: blank square, re-run covertone.py"}`);
+        return missing.length ? missing.map((a) => `${a}: NOT ON THE QUILT, add it to js/quilt.js`) : ["all twelve are on the quilt"];
       },
       reset: () => { resetAlbumFocus(); if ($("albumFocusBody")) renderAlbumFocusPage(); },
       /* Winning one, rather than writing one down. `set` and `fill` above forge the BOARD,
-         which is all the pinned snapshot needs — but the board is the last thing an album run
+         which is all the quilt needs — but the board is the last thing an album run
          touches. Everything before it (the results card's status line, the charms, the ink
          unlock, the gild landing on the star while the player is still looking at it) only
          happens on the way through endAlbumFocus, and there is no way to forge a path.
