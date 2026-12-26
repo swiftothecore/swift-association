@@ -2300,21 +2300,27 @@ export function buildCloudPuzzle(songs, wordIndex, rng = Math.random, tries = 12
    lines carries several rows, and each page draws its opener from them at random (and its
    rescue too, when there is no rebus to hold back). The same song comes round again with a
    different picture, which is the replayability the one-line rule buys back.
+   `easy` asks for a row marked as one to start a run on (a fourth item in the clue: readers who
+   were shown it cold all named the song), and is let go of on a song that has none.
    Only an L or S row opens: each one was checked not to fit any other song's line, so the first
    card always points at this song alone. An R row did fit another song as well, which is why it
    is never dealt first; it is the rescue on a song with no rebus, after the opener has already
    narrowed the field (scripts/bonus/signs/overlap.py holds the rule). */
-export function signsPair(clues, rng = Math.random) {
-  const rows = (clues || []).map(([kind, ids, note]) => ({ kind, ids, note: note || "" }));
-  if (rows.length < 2) return null;
-  const any = (list) => list[Math.floor(rng() * list.length)];
+const signsRows = (clues) => (clues || []).map(([kind, ids, note, easy]) => ({ kind, ids, note: note || "", easy: !!easy }));
+function signsOpeners(rows, easy = false) {
   const lines = rows.filter((c) => c.kind === "L" || c.kind === "S");
-  if (!lines.length) return null;
   // A line row that already shows every picture of the title rebus is the title, and turning over
   // then shows nothing new (cardigan opened on its cardigan). It opens only a song with no other row.
   const titles = rows.filter((c) => c.kind === "T");
   const held = lines.filter((c) => !titles.some((t) => t.ids.every((id) => c.ids.includes(id))));
-  const first = any(held.length ? held : lines);
+  const open = held.length ? held : lines, known = easy ? open.filter((c) => c.easy) : [];
+  return known.length ? known : open;
+}
+export function signsPair(clues, rng = Math.random, { easy = false } = {}) {
+  const rows = signsRows(clues), open = signsOpeners(rows, easy);
+  if (rows.length < 2 || !open.length) return null;
+  const any = (list) => list[Math.floor(rng() * list.length)];
+  const first = any(open);
   const rest = rows.filter((c) => c !== first);
   const rebus = rest.filter((c) => c.kind === "T");
   const rescue = rest.filter((c) => c.kind === "R");
@@ -2322,8 +2328,9 @@ export function signsPair(clues, rng = Math.random) {
 }
 
 /* The shelf's pool filtered to the songs that have pictures, which is the only thing that can
-   make this game short of pages: the list covers 225 of the shelf's songs and leaves the rest
-   out on purpose (a song with nothing that draws is simply not a page). The ban list is a
+   make this game short of pages: the list covers 211 of the shelf's songs and leaves the rest
+   out on purpose (nothing in the song draws, or no reader could name it from what did, and those
+   rest in the clue list until somebody finds them a better row). The ban list is a
    preference the caller empties; a page is never dealt off a song the list does not carry. */
 export function signsDealable(songs, signs) {
   return songs.filter((s) => signs.has(s.title) && signsPair(signs.get(s.title)));
@@ -2332,14 +2339,18 @@ export function signsDealable(songs, signs) {
    scarf, the same car and the same kitchen, so the pictures cannot say which cut they mean:
    naming the other dealable version is right, exactly as on Name That Song (`also`, judged in
    judgeName). The avoid list bars the whole family for the same reason, so a run never deals
-   one version's pictures after the other's. */
-export function buildSignsPuzzle(songs, signs, rng = Math.random, avoid = null) {
+   one version's pictures after the other's.
+   `opts.easy` is a run's first pages (SIGNS_EASY_PAGES): only songs with a row marked easy, opening
+   on one of those. The caller holds the ramp, as it does for the cloud. */
+export function buildSignsPuzzle(songs, signs, rng = Math.random, avoid = null, opts = {}) {
   const banned = avoid ? new Set([...avoid].map(versionFamily)) : null;
   const dealable = signsDealable(songs, signs);
-  const pool = dealable.filter((s) => !banned || !banned.has(versionFamily(s.title)));
+  const fresh = dealable.filter((s) => !banned || !banned.has(versionFamily(s.title)));
+  const known = opts.easy ? fresh.filter((s) => signsOpeners(signsRows(signs.get(s.title))).some((c) => c.easy)) : [];
+  const pool = known.length ? known : fresh;
   if (!pool.length) return null;
   const song = pool[Math.floor(rng() * pool.length)];
   const family = versionFamily(song.title);
   const also = dealable.filter((s) => s.title !== song.title && versionFamily(s.title) === family).map((s) => s.title);
-  return { song, ...signsPair(signs.get(song.title), rng), ...(also.length ? { also } : {}) };
+  return { song, ...signsPair(signs.get(song.title), rng, opts), ...(also.length ? { also } : {}) };
 }

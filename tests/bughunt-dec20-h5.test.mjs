@@ -318,7 +318,7 @@ test('turning the second card over leaves the player on the writing line', () =>
   const el = (id) => ({ id, addEventListener: (type, fn) => { (heard[id] ||= {})[type] = fn; } });
   const nodes = { bonusSignTurn: el('bonusSignTurn'), bonusInput: el('bonusInput') };
   let turned = 0;
-  const env = { $: (id) => nodes[id], bonusPuzzle: { first: {} }, bonusLocked: false, bonusEndless: false,
+  const env = { $: (id) => nodes[id], bonusPuzzle: { first: {}, second: {} }, bonusLocked: false, bonusEndless: false,
     turnSignsOver: () => { turned++; }, focusRoundInput: (input) => focused.push(input.id) };
   lift(APP, 'renderSignsPage', env);
   env.renderSignsPage({});

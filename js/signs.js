@@ -6,7 +6,8 @@
    palette below. The palette and the hatch are the ones the marks were drawn and approved in
    (scripts/bonus/marks/sheet.py and marks-board.html), so a mark on the page is the mark that
    was signed off. A per-path width only works as `style="stroke-width:…"`: the class rules
-   override a plain attribute, which is why the marks carry it that way.
+   override a plain attribute. The build writes every width that way, in a pen 0.78 as fine as the
+   marks were drawn with (scripts/bonus/signs/pen.py), which the two default widths match.
 
    The patterns are defined ONCE, in a hidden svg the first time a page needs them, and every
    mark points at them by id. The saved back cover is a picture of its own, where nothing on the
@@ -43,7 +44,7 @@ export function ensureSignDefs(doc = document) {
 // The same pencils and pen for a picture drawn on its own, on `paper`. The pen's rules are the .sign-mark ones in styles.css.
 export function signSheet(paper) {
   return hatches() + `<style>.sign-mark .ink,.sign-mark .ink-fill{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}` +
-    `.sign-mark .ink{stroke-width:1.5}.sign-mark .ink-fill{stroke-width:1.7}.sign-mark .tint{stroke:none}` +
+    `.sign-mark .ink{stroke-width:1.17}.sign-mark .ink-fill{stroke-width:1.33}.sign-mark .tint{stroke:none}` +
     `.sign-mark .tint[data-c="paper"]{fill:${paper}}.sign-mark .tint[data-c="white"]{fill:none}` +
     `.sign-mark .tint-line{fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:.85}${pencils()}</style>`;
 }

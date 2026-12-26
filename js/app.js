@@ -39,7 +39,7 @@ import {
   BONUS_WHO_SECONDS, PRODUCER_ALBUMS,
   BONUS_NASHVILLE_SECONDS, NASHVILLE_WRONG, NASHVILLE_KNOW_BETTER,
   BONUS_PEN_SECONDS, PEN_ALBUMS, PEN_GUESTS,
-  BONUS_CLOUD_SECONDS, BONUS_SIGNS_SECONDS, CLOUD_WIDE_PAGES, CLOUD_WORDS_WIDE, CLOUD_WORDS_SPARE,
+  BONUS_CLOUD_SECONDS, BONUS_SIGNS_SECONDS, SIGNS_EASY_PAGES, CLOUD_WIDE_PAGES, CLOUD_WORDS_WIDE, CLOUD_WORDS_SPARE,
   RUTHLESS_WORD_MS, RUTHLESS_OPEN_WORDS,
   RUTHLESS_PACE_SECONDS, RUTHLESS_RUN_RUNGS,
   CHALLENGES, CHALLENGE_BY_ID, ONE_SONG_WORDS, CHALLENGE_ORDER, CHALLENGE_SEALS, byShelf, DARK_SIDE_IDS, DARK_SIDE_TODO,
@@ -11399,7 +11399,9 @@ function buildBonusPuzzle() {
                             new Set(bonusRecentSongs),
                             { words: bonusRound > CLOUD_WIDE_PAGES ? CLOUD_WORDS_SPARE : CLOUD_WORDS_WIDE, all: songs });
   if (bonusGame.id === "so-many-signs")
-    return buildSignsPuzzle(songs, signsData.songs, Math.random, new Set(bonusRecentSongs));
+    // The run's ramp: its first pages open on rows a reader could name cold.
+    return buildSignsPuzzle(songs, signsData.songs, Math.random, new Set(bonusRecentSongs),
+                            { easy: !bonusEndless && bonusRound <= SIGNS_EASY_PAGES });
   if (bonusGame.id === "aaron-or-jack")
     return buildProducerPuzzle(songs, producerCredits, Math.random, 120, new Set(bonusRecentSongs));
   if (bonusGame.id === "who-held-the-pen")
@@ -11629,8 +11631,8 @@ function nextBonusRound(options = {}) {
 
 /* ---------- What the shelf says aloud ----------
    All of it through #bonusSr. The question is read off the page itself, so it can never fall out of step
-   with what is printed there, and the instruction goes with it on page one only: every sentence is paid
-   for in seconds of the page's clock. Ruthless writes its question into a log of its own. */
+   with what is printed there, and the instruction goes with it on page one only (and on So Many Signs'
+   few story rows, which change it): every sentence is paid for in seconds of the page's clock. Ruthless writes its question into a log of its own. */
 const BONUS_SAY_AFTER_MS = 120;   // the keyboard lands on the page first, or the name of what it lands on talks over this
 function sayNext(said, still) {
   const run = bonusRunId;
@@ -11643,7 +11645,7 @@ function sayBonusPage() {
   sayNext(() => {
     const ask = $("bonusPlayBody").querySelector(".bg-ask");
     return (page > 1 || bonusEndless ? `Page ${page}. ` : `Page 1 of ${BONUS_ROUNDS}. `) +
-      (page === 1 && ask ? asSentence(ask.textContent.trim()) + " " : "") + asSentence(bonusQuestionSaid());
+      ((page === 1 || bonusPuzzle?.first?.kind === "S") && ask ? asSentence(ask.textContent.trim()) + " " : "") + asSentence(bonusQuestionSaid());
   }, () => bonusRound === page && !bonusLocked && !bonusEnded);
 }
 function bonusQuestionSaid() {
@@ -13205,10 +13207,17 @@ function signsListHead(follow = true, again = true) {
   was?.remove();
   dd.classList.toggle("has-signs", !!rows);
   if (rows) head.insertAdjacentHTML("afterbegin", `<span class="dd-signs" data-rows="${rows}">` +
-    lost.map(([, row]) => signsMarks(row.ids)).join(`<i class="dd-signs-fold"></i>`) + `</span>`);
+    lost.map(([, row]) => `<span class="dd-signs-card" style="--n:${row.ids.length}">${signsMarks(row.ids)}</span>`).join(`<i class="dd-signs-fold"></i>`) + `</span>`);
   // The heading is taller for them, and a phone's list still wants its two titles under it.
   if (rows && follow) bringPageUp("again", CARD_ROOM - 30 + parseFloat(getComputedStyle(dd).paddingTop));
   fitAnswerDropdown(dd, $("bonusInput"), follow);
+  // A phone on its side with its keyboard up has no room for both, and a list of no titles is no list.
+  if (rows && dd.querySelector(".dd-list")?.clientHeight < 36) {
+    head.querySelector(".dd-signs")?.remove();
+    dd.classList.remove("has-signs");
+    fitAnswerDropdown(dd, $("bonusInput"), follow);
+    return;
+  }
   if (again) signsListHead(follow, false);
 }
 
@@ -20740,12 +20749,12 @@ function installSecretMessages(byAlbum, grouped) {
 }
 
 /* ---------- So Many Signs' pictures ----------
-   data/signs.json is { marks: [svg], names: [name], songs: { title: [[kind, markIds, note]] } },
-   built by scripts/bonus/signs/build.py from the clue list and the approved marks. Titles are
+   data/signs.json is { marks: [svg], names: [what it is read aloud as],
+   songs: { title: [[kind, markIds, note, easy]] } }, built by scripts/bonus/signs/build.py from the clue list and the approved marks. Titles are
    checked against songs.json the way the credits are, and a miss is named once, loudly: a
    title spelled differently in one file is a page that silently stops existing. */
 let signsData = { marks: [], names: [], songs: new Map(), orphans: [] };
-/* FETCHED WHEN THE ZINE IS WANTED, NOT AT BOOT. The file is 600KB of drawings, the biggest
+/* FETCHED WHEN THE ZINE IS WANTED, NOT AT BOOT. The file is 780KB of drawings, the biggest
    thing the notebook loads after songs.json, and one zine uses it, so every visit used to pay
    to download and parse it for a game most visits never open. Opening the bonus shelf starts
    the fetch (it is precached, so it is quick and works offline), and startBonusGame holds a So
@@ -20809,17 +20818,20 @@ function signsTrackHTML(t) {
    at a desk would do with it. What turning costs is printed on it: a point, or on the endless side
    the page's one free miss. The line under the cards (#bonusSignsSay) says what the page is worth,
    and takes the note for a first wrong title. On the endless side that is all it is for, and it is
-   kept empty until then so nothing below it moves. */
+   kept empty until then so nothing below it moves.
+   BOTH CARDS SAY WHAT THEY HOLD. A new player reads a row of pictures as a title spelled out, and this
+   one is a line; the title, when a song has one that draws, is what turning the card over buys. */
 function renderSignsPage(body) {
   ensureSignDefs();
   const p = bonusPuzzle;
   const cost = bonusEndless ? "then one miss ends it" : "costs 1 point";
+  const buys = p.second.kind === "T" ? "for the title, in pictures" : "for another line";
   body.innerHTML =
-    `<p class="bg-ask">name the song these pictures are hiding</p>` +
+    `<p class="bg-ask">${p.first.kind === "S" ? "a song's story" : "one line of a song"}, in&nbsp;pictures. which&nbsp;song?</p>` +
     `<div class="bg-signs">` +
       `<div class="bg-sign-card is-up">${signsRowHTML(p.first, "bonusSignFirst")}</div>` +
-      `<button type="button" class="bg-sign-card is-down" id="bonusSignTurn" aria-label="Turn over the second card for another row of pictures: ${cost}">` +
-        `<span class="bg-sign-back" aria-hidden="true"><span class="bg-sign-back-word">turn over<small>${cost}</small></span></span>` +
+      `<button type="button" class="bg-sign-card is-down" id="bonusSignTurn" aria-label="Turn over the second card ${buys}: ${cost}">` +
+        `<span class="bg-sign-back" aria-hidden="true"><span class="bg-sign-back-word">turn over<small>${buys}<br>${cost}</small></span></span>` +
       `</button>` +
     `</div>` +
     `<p class="bg-worth bg-worth--signs" id="bonusSignsSay">${bonusEndless ? "" : `this page is worth <b id="bonusWorth">2</b>`}</p>` +
@@ -20872,7 +20884,8 @@ function turnSignsOver({ quiet = false, reveal = false } = {}) {
 
 /* The reveal: the title is written over the cards in pen (red on a miss), the album under the
    rule, the second card turned up if it was never needed, and under each row what its pictures
-   were saying. The song is the heading, so there is no answer card below. */
+   were saying, the pictured words ruled under (they come starred, `*moon*`, from the clue list). The
+   song is the heading, so there is no answer card below. */
 function revealSigns(correct) {
   const body = $("bonusPlayBody");
   body.querySelector(".bg-ask")?.remove();
@@ -20885,8 +20898,17 @@ function revealSigns(correct) {
   [[bonusPuzzle.first, "#bonusSignFirst"], [bonusPuzzle.second, "#bonusSignSecond"]].forEach(([row, sel]) => {
     const el = body.querySelector(sel);
     const note = say(row);
-    if (el && note) el.insertAdjacentHTML("afterend", `<p class="bg-sign-said">${escapeHtml(censor(note))}</p>`);
+    if (el && note) el.insertAdjacentHTML("afterend", `<p class="bg-sign-said">${note.split("*").map((said, i) => i % 2 ? `<b>${escapeHtml(censor(said))}</b>` : escapeHtml(censor(said))).join("")}</p>`);
+    hugWords(el?.nextElementSibling);
   });
+}
+// A line set over two rows keeps the full width it wrapped at, so its card lay wide open round the words. Closed up to them.
+function hugWords(line) {
+  if (!line) return;
+  const words = document.createRange();
+  words.selectNodeContents(line);
+  const at = [...words.getClientRects()];
+  if (at.length) line.style.width = `${Math.ceil(Math.max(...at.map((r) => r.right)) - Math.min(...at.map((r) => r.left))) + 2}px`;
 }
 
 async function loadData() {
@@ -45606,7 +45628,7 @@ function buildDevApi() {
           } else if (id === "aaron-or-jack" || id === "so-many-signs" || id === "nashville") {
             // No tailored read for these yet: the whole puzzle, dealt as a run deals it.
             const p = id === "aaron-or-jack" ? buildProducerPuzzle(songs, producerCredits, Math.random, 120, new Set(recent))
-              : id === "so-many-signs" ? buildSignsPuzzle(songs, signsData.songs, Math.random, new Set(recent))
+              : id === "so-many-signs" ? buildSignsPuzzle(songs, signsData.songs, Math.random, new Set(recent), { easy: i < SIGNS_EASY_PAGES })
               : buildNashvillePuzzle(nashvillePool, Math.random, new Set(recent));
             if (p && p.song) recent.push(p.song.title);
             // Its plain fields only: the songs in a puzzle carry circular family links.
@@ -45833,7 +45855,7 @@ function buildDevApi() {
          the page at all (how few other songs do). Reading them side by side is the only way
          to see the selection and the sizing doing two different jobs, which is the whole
          design and the thing an innocent-looking edit collapses. */
-      /* So Many Signs. `signs()` reads the live page (song, both rows by mark name, whether it has
+      /* So Many Signs. `signs()` reads the live page (song, both rows as they are read aloud, whether it has
          been turned); `signs.answer()` names it, `signs.wrong()` writes a wrong title (which turns
          the page over the first time and loses it the second), `signs.turn()` turns by hand, and
          `signs.audit()` says how many shelf songs have pictures and whether any title or mark id
@@ -45863,6 +45885,7 @@ function buildDevApi() {
           signsData.songs.forEach((clues, t) => clues.forEach(([, ids]) => ids.forEach((i) => {
             if (!signsData.marks[i]) badIds.push(`${t}: ${i}`); })));
           return { inFile: signsData.songs.size, dealable: dealable.length, shelfPool: pool.length,
+                   easy: [...signsData.songs.values()].filter((clues) => clues.some((c) => c[3])).length,
                    offShelf: [...signsData.songs.keys()].filter((t) => !pool.some((x) => x.title === t)),
                    orphans: signsData.orphans, badIds, marks: signsData.marks.length };
         },

@@ -1110,7 +1110,8 @@ export const BONUS_GAMES = [
     blurb: "A song's own words scattered across the page, written biggest where it sings them most. Name the song they were all taken from." },
   /* SO MANY SIGNS — a row of drawn pictures with a song hiding in it. Every page carries TWO
      clues (data/signs.json, built from scripts/bonus/clue-list.md and the drawn marks by
-     scripts/bonus/signs/build.py): it opens on a picture of a line or the song's story, and the
+     scripts/bonus/signs/build.py): it opens on a picture of a line or the song's story, says which
+     it is (everybody knows picture puzzles as titles spelled out, and read the first row as one), and the
      title spelled out in pictures (or a second line, where the title will not draw) is held
      back as the rescue. Named off the first clue it pays 2; turned over, by the button or by a
      wrong guess, it pays 1. That is the game's one spendable resource, Redacted's peel in a
@@ -1120,8 +1121,8 @@ export const BONUS_GAMES = [
      marks in the charm pen, every one coloured, never real emoji. */
   { id: "so-many-signs", name: "So Many Signs", ready: true, points: 2, endless: true,
     kicker: "pictures in, title out", tint: "#d8a21e",
-    line: "A row of pictures. Name the song.",
-    blurb: "A row of little drawings with a song hiding in them. Name it off the first row for two points, or turn up a second row for one." },
+    line: "One line of a song, in pictures. Name the song.",
+    blurb: "One line of a song, drawn as a row of little pictures. Name the song for two points, or turn up a second row of them for one." },
   // The one game on the shelf that asks nothing about the words: a page is a track number and
   // an album, and ten seconds. Right or wrong like the tap and gap games, so a run is out of
   // ten and it takes `sweep` for their reason too, the reachable ceiling: at 10/10 an eleventh
@@ -1371,6 +1372,9 @@ export const BONUS_CLOUD_SECONDS = 20;
    twenty because a picture row is decoded rather than read, and a second row may still have to
    be read after it. */
 export const BONUS_SIGNS_SECONDS = 25;
+/* Its ramp: a ten-page run opens on this many rows that every reader shown them cold could name (marked in
+   the data), then deals from everything. The endless side has none, since its number is a distance. */
+export const SIGNS_EASY_PAGES = 3;
 export const CLOUD_WIDE_PAGES = 5;
 export const CLOUD_WORDS_WIDE = 25;
 export const CLOUD_WORDS_SPARE = 15;
@@ -5442,7 +5446,7 @@ export const ACHIEVEMENTS = [
      flex and the reason the rescue exists: a sweep named off every first row, never turned
      over, which is the full twenty. Didn't See The Signs is the shelf's pratfall slot (secret):
      a page lost after its TITLE had been spelled out in pictures, which only a song whose
-     second row is a title rebus can deal, and about half of them are. All three stay winnable
+     second row is a title rebus can deal, and three in four of them are. All three stay winnable
      for ever: every run is a fresh deal. Named off "Picture perfect shiny family" (Midnight
      Rain), "I'm taking pictures in my mind" (Stay Beautiful) and "You didn't even see the
      signs" (exile), the song the game's own name comes from. */

@@ -7758,15 +7758,22 @@
   /* ---- So Many Signs ----
      Two cards on the page. The first lies face up with a row of drawn pictures; the second lies
      face down under it and is itself the turn-over button, because turning a card over is what a
-     person at a desk does with one. By day both are the page's own paper. By night the page's
-     brown gives a card no edge, so both take the night stock every other card takes, and the gold
-     ruled across the back goes on stronger, since on the darker stock it turns to mud.
+     person at a desk does with one. By day both are the page's own paper. By night they stay pale and
+     are dimmed, like every other paper thing: the pictures are drawn for white paper, and on a dark
+     card a lamb was a black sheep and the French flag was blue, black, and red. The lamp is a plain
+     shade laid over the card (.is-up and .is-down ::after), not a filter: the marks inside have a
+     filter of their own, and an iPhone's Safari paints a filter inside a tilted, filtered card in the
+     wrong place. Shade at 0.22 is --drawer-lamp's brightness(0.78).
      --sign-card is the paper a mark is lying on, wherever it is drawn: a few marks fill a part
      with it (`.tint[data-c="paper"]`), and any other colour there shows up as a patch. The marks
-     are drawn in the charm pen at the size the board signed them off at, and wobble through the
-     charms' own filter. */
+     are drawn in the charm pen, and wobble through the charms' own filter. */
   .bg-signs { display: flex; flex-direction: column; align-items: center; gap: 14px; margin: 12px auto 16px; }
-  :root[data-theme="dark"] .bg-signs { --sign-card: #3a3226; --sign-gold: 40%; }
+  :root[data-theme="dark"] :is(.bg-sign-card, .dd-signs-card) { --sign-card: #f5eedd; --ink: #2b2722; --ink-soft: #594f41; }
+  :root[data-theme="dark"] body[data-contrast="high"] :is(.bg-sign-card, .dd-signs-card) { --ink-soft: #35302a; }
+  :root[data-theme="dark"] :is(.bg-sign-card, .dd-signs-card) { position: relative; }
+  :root[data-theme="dark"] :is(.bg-sign-card, .dd-signs-card)::after {
+    content: ""; position: absolute; inset: 0; border-radius: inherit; background: rgba(0, 0, 0, 0.22); pointer-events: none;
+  }
   .bg-sign-card {
     min-width: min(100%, 200px); max-width: 100%; min-height: 92px; padding: 12px 16px;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -7782,21 +7789,23 @@
   .bg-sign { flex: 0 1 64px; min-width: 0; }
   .sign-mark { display: block; width: 100%; height: auto; aspect-ratio: 1; overflow: visible; filter: url(#charmWobble); }
   .sign-mark .ink, .sign-mark .ink-fill { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
-  .sign-mark .ink { stroke-width: 1.5; }
-  .sign-mark .ink-fill { stroke-width: 1.7; }
+  /* The widths a line has when it gives none of its own: 1.5 and 1.7 as drawn, printed with a pen 0.78 as fine
+     (scripts/bonus/signs/pen.py, which takes the given ones down with them; signSheet in js/signs.js says the same). */
+  .sign-mark .ink { stroke-width: 1.17; }
+  .sign-mark .ink-fill { stroke-width: 1.33; }
   .sign-mark .tint { stroke: none; }
   .sign-mark .tint[data-c="paper"] { fill: var(--sign-card, var(--paper)); }
-  /* Where white is the whole meaning (the heart, the horse, the blank square), the paper is the white
-     by day. By night it has to be filled, and the pen inside it turns dark. */
+  /* White is the paper, left showing. The one place a mark lies on dark paper is the back cover's list at
+     night, where it has to be filled, and the pen inside it turns dark. */
   .sign-mark .tint[data-c="white"] { fill: none; }
-  :root[data-theme="dark"] .sign-mark .tint[data-c="white"] { fill: var(--ink); }
-  :root[data-theme="dark"] .sign-mark .on-white { color: var(--paper); }
+  :root[data-theme="dark"] .bg-track-pics .tint[data-c="white"] { fill: var(--ink); }
+  :root[data-theme="dark"] .bg-track-pics .on-white { color: var(--paper); }
   .sign-mark .tint-line { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }
   /* The face-down card: the zine's own yellow ruled across it like the back of a playing card,
      with what it does, and what that costs, written on in typewriter. */
   .bg-sign-card.is-down {
-    cursor: pointer; border: 0; font: inherit; transform: rotate(0.9deg); width: min(100%, 230px);
-    background: repeating-linear-gradient(-38deg, color-mix(in srgb, #d8a21e var(--sign-gold, 30%), var(--sign-card, var(--paper))) 0 3px, var(--sign-card, var(--paper)) 3px 7px);
+    cursor: pointer; border: 0; font: inherit; transform: rotate(0.9deg); width: min(100%, 252px);   /* the longest of its words, in Large text */
+    background: repeating-linear-gradient(-38deg, color-mix(in srgb, #d8a21e 30%, var(--sign-card, var(--paper))) 0 3px, var(--sign-card, var(--paper)) 3px 7px);
     transition: transform 0.14s ease, box-shadow 0.14s ease;
   }
   .bg-sign-card.is-down:not(:disabled):is(:hover, :focus-visible) {
@@ -7818,6 +7827,33 @@
   .bg-sign-said {
     margin: 8px auto 0; max-width: 34ch; text-align: center; text-wrap: balance;
     font-family: var(--hand); font-size: calc(18px + var(--text-size-adjust)); line-height: 1.2; color: var(--ink-soft);
+  }
+  /* The words the pictures stood for, ruled under in the zine's gold, so a missed row can be read back. */
+  .bg-sign-said b {
+    font-weight: inherit; color: var(--ink); text-decoration: underline; text-decoration-color: #d8a21e; text-decoration-thickness: 2px;
+    text-underline-offset: 3px; text-decoration-skip-ink: none;   /* in longhands: Safari before 26.2 drops the short form whole */
+  }
+  /* The pictures are the whole question, so a screen with the room gives it to them. Six across still fit. */
+  @media (min-width: 700px) and (min-height: 760px) {
+    .bg-sign { flex-basis: 88px; }
+    .bg-sign-row { gap: 12px; }
+    .bg-sign-card { min-height: 116px; min-width: 260px; padding: 14px 22px; }
+    .bg-sign-card.is-down { width: min(100%, 300px); }
+  }
+  @media (min-width: 700px) { .bg-sign-said { max-width: 46ch; } }   /* the longest line in two rows, not three */
+  /* On a laptop's height the answer needs that room back, or the way on goes under the fold (at full size the
+     lowest of them ends at 866px). The pictures give up what the line under them takes, so a card stays about
+     the size it was. */
+  @media (min-width: 700px) and (min-height: 760px) and (max-height: 867px) {
+    .bg-signs:has(.bg-sign-said) { gap: 10px; margin: 8px auto; }
+    .bg-signs:has(.bg-sign-said) .bg-sign { flex-basis: 64px; }
+    .bg-signs:has(.bg-sign-said) .bg-sign-row { gap: 8px; }
+    .bg-signs:has(.bg-sign-said) .bg-sign-card { min-height: 92px; padding: 12px 16px; }
+  }
+  @media (min-width: 700px) and (min-height: 760px) and (max-height: 809px) {
+    .bg-signs:has(.bg-sign-said) .bg-sign { flex-basis: 54px; }
+    .bg-signs:has(.bg-sign-said) .bg-sign-card { min-height: 80px; padding: 9px 16px; }
+    .bg-signs:has(.bg-sign-said) .bg-sign-said { margin-top: 5px; }
   }
   @media (max-width: 560px) {
     .bg-signs { gap: 12px; margin-bottom: 10px; }   /* a phone with its keyboard up has nothing to spare */
@@ -13079,7 +13115,13 @@
   .has-signs .dd-head { flex-wrap: wrap; row-gap: 5px; color: var(--ink); }
   .has-signs .dd-head:not(.dd-ask) > :not(.dd-signs) { display: none; }
   .dd-signs { flex: 1 0 100%; min-width: 0; height: 40px; display: flex; align-items: center; gap: 6px; }
+  /* Each row on a slip of its own, which only shows at night, when the marks want pale paper under them. */
+  .dd-signs-card { --gap: 6px; --in: 0px; flex: 0 1 calc(var(--n) * (40px + var(--gap)) - var(--gap) + 2 * var(--in)); min-width: 0; display: flex; align-items: center; gap: var(--gap); padding: 0 var(--in); }
+  .dd-signs:has(.dd-signs-fold) { gap: 4px; }   /* two rows on a small phone: the room comes out of the spaces, not the pictures */
+  .dd-signs:has(.dd-signs-fold) .dd-signs-card { --gap: 2px; }
   .dd-signs .sign-mark { flex: 0 1 40px; min-width: 0; }
+  :root[data-theme="dark"] .dd-signs-card { --in: 7px; background: var(--sign-card); color: var(--ink); border-radius: 3px; }
+  :root[data-theme="dark"] .dd-signs:has(.dd-signs-fold) .dd-signs-card { --in: 3px; }
   /* A row the heading carries is lifted off its card, or the half still showing over the list is a second copy of it. */
   .bg-signs:has(~ .bg-write [data-rows~="bonusSignFirst"]) #bonusSignFirst,
   .bg-signs:has(~ .bg-write [data-rows~="bonusSignSecond"]) #bonusSignSecond { opacity: 0; }
@@ -23544,7 +23586,10 @@ body[data-contrast="high"] .run-pause-sheet::before { outline: 2px solid var(--i
      face down is as wide as a card of two or three pictures, so turning it over moves neither of them. */
   .bg-signs { flex-direction: row; justify-content: center; }
   .bg-sign-card { padding: 10px 12px; }
-  .bg-sign-card.is-down { flex: none; width: 200px; min-width: max-content; }   /* its longest words, in Large text, want a little more */
+  .bg-sign-card.is-down { flex: none; width: 200px; min-width: max-content; padding-inline: 7px; }   /* its longest words, in Large text, want a little more */
+  .bg-sign-back-word { padding-inline: 7px; }
+  .bg-sign-back-word small { letter-spacing: 0.4px; }
+  .bg-sign-said { max-width: 34ch; }
   .bg-sign { flex-basis: 50px; }
   .bg-sign-row { gap: 6px; }
 }
