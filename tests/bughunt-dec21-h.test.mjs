@@ -141,16 +141,24 @@ test('the explicit-words switch masks the lyrics already on a page being played,
 
 /* ---------- The Settings dividers ---------- */
 
-test('the strip of dividers brings the open one back into sight', () => {
-  const settle = (scrollLeft, left, right) => {
-    const rail = { scrollLeft, getBoundingClientRect: () => ({ left: 10, right: 365 }) };
-    const tab = { getBoundingClientRect: () => ({ left, right }) };
-    lift(APP, 'showOpenDivider', { settingsPanel: 'notebook', $: (id) => (id === 'settingsTabs' ? rail : tab) }).showOpenDivider();
+test('the strip of dividers brings the open one to the middle, wherever it was left', () => {
+  // Three across a phone, as laid: the rest are stacked at the ends, 7px each. A browser stops at the two ends itself.
+  const N = 8, TAB = 106, STEP = 7, WIDTH = 3 * TAB + (N - 3) * STEP, END = N * TAB - WIDTH;
+  const settle = (open, from) => {
+    const tabs = Array.from({ length: N }, () => ({ offsetWidth: TAB }));
+    const rail = { children: tabs, at: from, get scrollLeft() { return this.at; }, set scrollLeft(v) { this.at = Math.min(END, Math.max(0, v)); } };
+    lift(APP, 'showOpenDivider', { settingsPanel: 'open', $: (id) => (id === 'settingsTabs' ? rail : tabs[open]),
+      getComputedStyle: () => ({ columnGap: '0px' }) }).showOpenDivider();
     return rail.scrollLeft;
   };
-  assert.ok(settle(432, -412, -310) <= 10, 'reopened on the first divider, still scrolled to the last');
-  assert.ok(settle(0, 400, 480) >= 115, 'an arrow key walked past the end of the strip');
-  assert.equal(settle(60, 100, 200), 60, 'in sight already: the strip holds still');
+  // where a sticky tab is seen: its own place, held inside the two stacks
+  const seen = (i, at) => Math.min(WIDTH - TAB - (N - 1 - i) * STEP, Math.max(i * STEP, i * TAB - at));
+  for (let open = 0; open < N; open++) for (const from of [0, 200, END]) {
+    const at = settle(open, from), first = Math.min(N - 3, Math.max(0, open - 1));
+    for (const i of [first, first + 1]) assert.equal(seen(i + 1, at) - seen(i, at), TAB, `divider ${open}, from ${from}: ${i} is partly covered`);
+  }
+  assert.equal(settle(0, END), 0, 'reopened on the first divider, still scrolled to the last');
+  assert.equal(settle(N - 1, 0), END, 'an arrow key walked past the end of the strip');
 });
 
 /* ---------- The message in a bottle ---------- */

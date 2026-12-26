@@ -2,7 +2,7 @@
 import { $, escapeRegExp, escapeHtml, prefersReducedMotion, shuffle, chance, paperTextInk, normalizeTitle, titlePlainKeys, titleNumberKeys, titleAcronym, normalizeLyric, fuzzySubstringRatio, levenshtein, nearestLines, swappedNeighbours, typoDistance, mulberry32, fnv1a, charmBlob, dailySeed, censorText, anniversaryNote, thirteenNote, guestDayNote, versionFamilies, stripLyricBrackets, formerReading, wordTaken, answerHabit, habitRemarkDue, changeOfHeart } from "./util.js";
 import { guestStampHTML } from "./gueststamp.js";
 import "./credential-guard.js";
-import { offlineSettingsHTML, mountOfflineSettings, readOfflineStatus } from "./offline.js";
+import { offlineSettingsHTML, mountOfflineSettings, readOfflineStatus, inSafari, onIPhone } from "./offline.js";
 import { SITE_URL, copyToClipboard } from "./share.js";
 import { ctaContentHTML, initCtaInteractions } from "./cta.js";
 import { anniversaryFinishFor, anniversaryFinishList, birthdayFinishFor, christmasFinishFor, newYearFinishFor, guestDayFinishFor, guestDayFor, thirteenthFinishFor, layoutAnniversaryArt } from "./anniversarycta.js";
@@ -77,7 +77,7 @@ import {
   STREAK_FLOOR, STREAK_CAP, STREAK_SALT, STREAK_TIERS,
   STREAK_THROW, STREAK_DROP, STREAK_SPIN, STREAK_MS, STREAK_SIZE, STREAK_CONE,
   ACH_KEY, FOUND_KEY, SETTINGS_KEY, RECORDS_KEY, HISTORY_KEY, TAKES_KEY, METRICS_KEY, CHALLENGES_KEY, BONUS_KEY, RUTHLESS_KEY, TRACKS_KEY, CUSTOM_KEY, KEEPSAKES_KEY, STICKERS_KEY, KEEPSAKES_SEEN_KEY, DAILY_KEY, DAILY_OWNER_KEY, DAILY_OWNER_BEAT_MS,
-  DESK_PROPS, DESK_PRESET_HIDDEN, WORD_SONGS_KEY, WORD_RECENT_KEY, WORD_CAUGHT_KEY, LAST_STATS_TAB_KEY,
+  DESK_PROPS, DESK_PRESET_HIDDEN, WORD_SONGS_KEY, WORD_RECENT_KEY, WORD_CAUGHT_KEY,
   FINISH_WORD_SONGS, FINISH_WORDS_STITCHES, CHANGE_OF_HEART_RUN,
 } from "./config.js";
 import { SONG_PENS } from "./pens.js";
@@ -171,18 +171,18 @@ import {
   runLogVoided, statsVoidedAt, loadMetrics, saveMetrics, recordGameMetrics, bumpCorrectRunStreak, bumpMugSips, noteRead, tapPageMark, pageMarksTapped,
   noteSelfTitledWord,
   loadSettings, saveSettings,
-  exportData, importData, canKeep,
+  loadLastBackup, saveLastBackup, exportData, importData, notebookFigures, canKeep,
   loadChallengeState, saveChallengeState, challengeRecord,
   loadChallengeTokens, saveChallengeTokens,
   loadAlbumFocus, saveAlbumFocus, albumFocusRecord, recordAlbumFocusRun, resetAlbumFocus,
   loadGuests, saveGuests, guestRecord, recordGuestRun, resetGuests,
   loadLineupBoard, lineupCardRecord, recordLineupStart, recordLineupRun, resetLineupBoard,
   loadLineupDeal, saveLineupDeal,
-  purgeAdaptive,
-  bonusRecord, recordBonusRun, resetBonus, seedBonusSweep,
+  purgeAdaptive, purgeStatsTab,
+  loadBonus, bonusRecord, recordBonusRun, resetBonus, seedBonusSweep,
   ruthlessRecord, recordRuthlessRun, resetRuthless, loadRuthless, saveRuthless,
   loadTracks, saveTracks, recordTrackRun, resetTracks,
-  resetRecords, resetStatsAll, resetAchievements, resetTally, resetDaily, clearAllData,
+  resetRecords, resetStatsAll, resetAchievements, resetTally, resetDaily, clearAllData, undoable,
   loadMastery, saveMastery, recordSkillXp, resetMastery, totalSkillLevels, isMasteryUnlocked,
 } from "./storage.js";
 
@@ -380,7 +380,7 @@ let infiniteVariant = "3lives"; // "3lives" | "sudden"
 // and infiniteVariant (the dice's "Infinite · sudden death", a Daily, a challenge), and
 // renderStartPickers puts these back on the way home, the way it restores currentMode.
 let pickedGameType = "classic", pickedVariant = "3lives";
-// The same for the difficulty: the Default difficulty setting at launch, then each pick (setMode).
+// The same for the difficulty: what the notebook opens on (setOpensHTML), then each pick (setMode).
 // null until boot has chosen one, when the last pick saved under DIFF_KEY stands in.
 let pickedMode = null;
 let lives = 0;                  // remaining lives in infinite mode
@@ -862,10 +862,11 @@ function paintCoverName() {
    A view of settings.theme, like the speaker below: CSS picks the sun or the crescent off
    data-theme, and this keeps the words in step. */
 function paintNightGear(dark) {
-  const b = $("nightGear");
-  if (!b) return;
-  b.setAttribute("aria-pressed", dark ? "true" : "false");
-  b.title = dark ? "Dark notebook on. Tap for the light page." : "Dark notebook off. Tap to turn it on.";
+  for (const b of [$("nightGear"), $("nightHead")]) {
+    if (!b) continue;
+    b.setAttribute("aria-pressed", dark ? "true" : "false");
+    b.title = dark ? "Dark notebook on. Tap for the light page." : "Dark notebook off. Tap to turn it on.";
+  }
 }
 
 /* ---------- Sound icon (corner) ----------
@@ -874,19 +875,21 @@ function paintNightGear(dark) {
    the game has a voice. It renders the setting and nothing else: every write goes through
    setSound → applySettings → paintSoundGear, so the icon and the settings toggle cannot disagree. */
 function paintSoundGear() {
-  const b = $("soundGear");
-  if (!b) return;
   const on = !!settings.sound;
-  b.dataset.on = on ? "true" : "false";
-  b.setAttribute("aria-pressed", on ? "true" : "false");
   // Offline with no sounds saved there is nothing to switch: the icon greys out, and a tap opens
   // the settings page that says why (aria-disabled, because a disabled button swallows the tap).
   const out = sfx.status().unavailable;
-  if (out) b.setAttribute("aria-disabled", "true"); else b.removeAttribute("aria-disabled");
   // The title carries the invitation the icon can only imply.
-  b.title = out ? "Sound effects need a connection the first time." : on ? "Sound effects on. Tap to mute." : "Sound effects off. Tap to turn them on.";
+  const title = out ? "Sound effects need a connection the first time." : on ? "Sound effects on. Tap to mute." : "Sound effects off. Tap to turn them on.";
+  for (const b of [$("soundGear"), $("soundHead")]) {
+    if (!b) continue;
+    b.dataset.on = on ? "true" : "false";
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+    if (out) b.setAttribute("aria-disabled", "true"); else b.removeAttribute("aria-disabled");
+    b.title = title;
+  }
 }
-// The line under the switches in Settings: what the sounds weigh, and whether they are on this device.
+// The note under Sound effects in Settings: what the sounds weigh, and whether they are on this device.
 function soundStatusText() {
   const { saved, total, mb, filling, offline, unavailable } = sfx.status();
   if (unavailable) return settings.sound
@@ -896,7 +899,7 @@ function soundStatusText() {
   if (offline) return `You’re offline. ${saved} of ${total} sounds are saved on this device; the rest need a connection.`;
   if (filling) return `Downloading the sounds: ${saved} of ${total} saved.`;
   if (settings.sound) return `${saved} of ${total} sounds are saved on this device.`;
-  return `Turning sound on downloads about ${mb} MB, once. After that the sounds play offline too.`;
+  return `about ${mb} MB to download, once`;
 }
 // Repainted in place as files land, so a download never redraws the page under the player's finger.
 function paintSoundStatus() {
@@ -915,8 +918,12 @@ function setSound(on) {
   settings.sound = !!on;
   saveSettings(settings);
   applySettings();
-  if (settings.sound) playSound("correct");
+  // From the first kind that is ticked: the right-answer sound alone left it silent with Answers & hints off.
+  const kind = settings.sound && Object.keys(SOUND_SAMPLES).find((k) => settings[k] !== false);
+  if (kind) playSound(SOUND_SAMPLES[kind]);
 }
+// One sound of each kind, played as its box is ticked in Settings.
+const SOUND_SAMPLES = { soundFeedback: "correct", soundPaper: "page", soundUnlocks: "charm", soundTimer: "tick" };
 
 // Category gates sit above the palette's master switch. Dev auditions still call sfx.play
 // directly so a muted category can be inspected without rewriting the player's preferences.
@@ -1583,8 +1590,8 @@ function paintWeatherGear() {
   // The strike is cut out of the flake rather than drawn over it, so it reads on any disc.
   const flake = b.querySelector(".wg-flake");
   if (on) flake.removeAttribute("mask"); else flake.setAttribute("mask", "url(#weatherStrikeCut)");
-  const what = season === "snow" ? "Snow" : "Falling leaves";
-  b.title = on ? `${what} on. Tap to stop it.` : `${what} off. Tap to bring it back.`;
+  const [what, it] = season === "snow" ? ["Snow", "it"] : ["Falling leaves", "them"];
+  b.title = on ? `${what} on. Tap to stop ${it}.` : `${what} off. Tap to bring ${it} back.`;
 }
 // Remember the last type clicked so defaultGameType:"last" can restore it next launch.
 function rememberGameType(t) {
@@ -2400,6 +2407,10 @@ let routeOwned = false;
 let goingHome = false;
 // A run was started from a page with Stats beneath it, and the step off that page is on its way.
 let leavingForRun = false;
+// An open sheet can hold a step of history of its own (stepOntoSheet), so it hears of a press before the page
+// does: this one is listening before the page's own (below), and keeps from it what was only the sheet's.
+let sheetStep = null;   // { modal, close, under }: the sheet holding one, and the entry beneath it
+addEventListener("popstate", (e) => { if (sheetStepped()) e.stopImmediatePropagation(); });
 // Screen key -> slug, the inverse of PANEL_ROUTES. Panel openers and back-targets speak in
 // screen keys ("achievements"), the bar speaks in slugs ("charms"); this is the translation.
 const ROUTE_SLUGS = Object.fromEntries(Object.entries(PANEL_ROUTES).map(([slug, screen]) => [screen, slug]));
@@ -2410,12 +2421,17 @@ function currentRouteSlug() {
     return Object.prototype.hasOwnProperty.call(PANEL_ROUTES, path) ? path : null;
   } catch (e) { return null; }
 }
+// The step of history an open sheet holds (stepOntoSheet), while the sheet's own way out is taking it away:
+// what is waiting for it to be gone.
+let steppingOff = null;
 // Put a panel's URL in the bar. Replaces rather than pushes when a panel URL is already
 // showing (panel → panel is one step sideways, not two steps deeper). `over` is one of the
 // doors on Stats that do go deeper: what it pushes says which page is beneath, and every panel
 // that then takes the same entry over keeps saying it.
 function pushRoute(slug, over = null) {
   if (routing || !Object.prototype.hasOwnProperty.call(PANEL_ROUTES, slug)) return;
+  // A page opened from inside a sheet: its address goes on the entry under the sheet's step, once that has gone.
+  if (Array.isArray(steppingOff)) { steppingOff.push(() => pushRoute(slug, over)); return; }
   goingHome = leavingForRun = false;
   try {
     const url = "/" + slug + location.search + location.hash;
@@ -3206,21 +3222,6 @@ function aggregateStats() {
   }
   return agg;
 }
-// Resolve the Stats tab to open first from the saved preference: "all", "last" (the tab last
-// looked at), or a specific mode id. Off a results page "last" is still the difficulty just
-// played, which is the tab that marks that game on its graph.
-function defaultStatsView(lastScore) {
-  const d = settings.defaultStatsTab;
-  if (d === "all" || d === "infinite") return d;
-  if (d && d !== "last" && MODES[d]) return d;
-  return (lastScore == null && lastStatsTab()) || currentMode.id;
-}
-function lastStatsTab() {
-  try {
-    const tab = localStorage.getItem(LAST_STATS_TAB_KEY);
-    return tab === "all" || tab === "infinite" || MODES[tab] ? tab : null;
-  } catch (e) { return null; }
-}
 // The run log as the Stats page may read it. A Stats void empties every board but leaves the log
 // (it is Records'), so the charts drawn beside those boards skip the rows written before it.
 // Run-log times are ISO strings, which sort as they read.
@@ -3311,7 +3312,7 @@ function redrawKeepingFocus(root, button, selectors, redraw) {
 }
 
 let statsView = null, statsLayoutWidth = 0, statsResizeFrame = null;
-function renderStats(lastScore, viewMode = defaultStatsView(lastScore)) {
+function renderStats(lastScore, viewMode = "all") {
   const el = $("statsBody");
   // "classic" is a tier-1 selector, not a real view — resolve it to a difficulty.
   if (viewMode === "classic") viewMode = lastStatsDifficulty || currentMode.id;
@@ -3320,7 +3321,6 @@ function renderStats(lastScore, viewMode = defaultStatsView(lastScore)) {
   const isInf = viewMode === "infinite";
   const isClassic = !isAll && !isInf;   // a difficulty mode id
   statsView = { lastScore, viewMode };
-  try { localStorage.setItem(LAST_STATS_TAB_KEY, viewMode); } catch (e) { /* "Last" opens the active difficulty */ }
   statsLayoutWidth = el.clientWidth || 0;
   if (isClassic) lastStatsDifficulty = viewMode;
   // Two-tier tabs (mirrors the start screen). Tier 1 = view / game type:
@@ -7496,7 +7496,7 @@ function wireSongbookTabs() {
   }));
 }
 /* One word's card. A song is counted once whichever version answered it, and always by the
-   lenient match, so a card never shrinks when "match word variants" is switched off. An unreleased
+   lenient match, so a card never shrinks when "Word forms" is switched off. An unreleased
    song keeps its line but stays out of the count, as it does on the page. */
 function sbWordEntry(word, counts, byTitle = new Map(allSongs.map((s) => [s.title, s]))) {
   const used = new Map();
@@ -8585,7 +8585,7 @@ function polaroidHTML(photo, caption, opts = {}) {
   if (photo) {
     return `<span class="${cls}" style="--tilt:${tilt}deg">` +
       `<span class="pol-tape" aria-hidden="true"></span>` +
-      `<span class="pol-photo" style="background-image:url('${photo}')"></span>` +
+      `<span class="pol-photo" style="background-image:url('${escapeHtml(photo)}')"></span>` +
       `<span class="pol-lip">${escapeHtml(cap)}</span></span>`;
   }
   return `<span class="${cls}" style="--tilt:${tilt}deg">${POL_CLIP_SVG}` +
@@ -9950,7 +9950,9 @@ function processAvatarFile(file, cb, done) {
     img.onload = () => {
       const side = Math.min(img.width, img.height);
       if (!side) return fail("image has no dimensions");
-      const sx = (img.width - side) / 2, sy = (img.height - side) / 2;
+      // A wide photo is cut in the middle. An upright one is cut higher, a quarter of the way down what
+      // is spare, because the face is nearly always in the upper half and the tape hides a little more.
+      const sx = (img.width - side) / 2, sy = (img.height - side) / 4;
       const c = document.createElement("canvas");
       c.width = c.height = AVATAR_SIZE;
       const ctx = c.getContext("2d");
@@ -9990,6 +9992,22 @@ function chooseAvatar(cb) {
   // If the dialog is cancelled, no `change` fires — tidy up once focus returns.
   window.addEventListener("focus", () => setTimeout(() => { if (!picked) cleanup(); }, 500), { once: true });
   inp.click();
+}
+
+// The photo can't be got back, so Remove asks the way the ledger does: the first press says "tap again"
+// for three seconds, and the second takes the photo off. A double click is one press, not two.
+const PHOTO_ASK_MS = 600;   // longer than a double click (500)
+let photoTimer = null, photoAskedAt = 0;
+function takePhotoOff(btn) {
+  const now = performance.now(), soon = now - photoAskedAt < PHOTO_ASK_MS;
+  photoAskedAt = now;
+  if (btn.classList.contains("armed") && !soon) { clearTimeout(photoTimer); applyAvatar(""); return; }
+  const says = btn.dataset.says ||= btn.getAttribute("aria-label");
+  btn.classList.add("armed");
+  btn.textContent = "tap again";
+  btn.setAttribute("aria-label", "Tap again to remove your photo");
+  clearTimeout(photoTimer);
+  photoTimer = setTimeout(() => { btn.classList.remove("armed"); btn.textContent = "Remove"; btn.setAttribute("aria-label", says); }, 3000);
 }
 
 // Persist a new (or cleared) photo and refresh wherever it shows.
@@ -10045,6 +10063,7 @@ function renderRecordsPage(keepShown = 0) {
   const signInput = $("recSignInput");
   if (signInput) signInput.addEventListener("keydown", (e) => { if (e.key === "Enter") saveBtn.click(); });
 
+  document.fonts?.ready.then(() => fitPhotoName($("recordsBody")));
   const polBtn = $("recPolBtn");
   if (polBtn) polBtn.addEventListener("click", () => chooseAvatar((url) => applyAvatar(url)));
 
@@ -10249,6 +10268,7 @@ function openMastery(from, focus) {
   renderMasteryPage();
   flipAwayToScreen("mastery");
   if (focus === "titles") scrollMasteryTitlesIntoView();
+  else if (focus === "rewards") scrollMasteryRewardsIntoView();
 }
 
 // The settings bookplate links to the place where its engraved title is chosen. The reward
@@ -10257,6 +10277,11 @@ function openMastery(from, focus) {
 function scrollMasteryTitlesIntoView() {
   revealAfterFlip(() => document.querySelector("#masteryBody .rw-title"), { pad: 18 });
   focusMasteryAfterTurn(".rw-title .rw-nm");
+}
+// And the line at the foot of the notebook divider, to the head of the rewards.
+function scrollMasteryRewardsIntoView() {
+  revealAfterFlip(() => document.querySelector("#masteryBody .rw"), { pad: 18 });
+  focusMasteryAfterTurn(".rw .rw-nm");
 }
 // Keep the live indicator on the mastery nav-cards (both start + results) current: the
 // Mastery level once unlocked, otherwise progress toward the unlock gate. It sits under a
@@ -12633,7 +12658,7 @@ function startBonusClock(resumeState = null) {
   // A bonus page can finish turning while Settings is already over it. Keep the page inert
   // and start its clock from the top when the modal closes, just like beginRoundClock does for
   // the main loop. A genuinely paused clock arrives as resumeState after Settings has closed.
-  if (settingsPauseActive) { settingsDeferredBonusClock = true; return; }
+  if (settingsPauseActive) { settingsDeferredBonusClock = true; noteHeldClock(); return; }
   settingsDeferredBonusClock = false;
   stopBonusClock();
   if (bonusLocked) return;
@@ -18357,14 +18382,29 @@ function paintFavicon() {
 
 let inkTrayScrollY = 0;   // the board's scroll position, restored on the way back
 
+let inkTrayOver = null;   // the page the tray was opened over from Settings, or null when it came off its own board
+function nameInkTrayBack() { $("inkTrayBackBtn").querySelector(".ctl-lab").textContent = inkTrayOver ? "back" : "albums"; }
 function openInkTray() {
+  inkTrayOver = null;
+  nameInkTrayBack();
   inkTrayScrollY = window.scrollY;
   stepIn("inktray");
   renderInkTrayPage();
   flipAwayToScreen("inktray");
   placeWindowAfterTurn(0);
 }
+// From Settings: over whatever page the sheet was up on, and back to that page. The tray has no address, so it
+// takes its board's.
+function openInkTrayOver(from) {
+  inkTrayOver = from;
+  nameInkTrayBack();
+  routeTo("album-focus", from);
+  renderInkTrayPage();
+  flipAwayToScreen("inktray");
+  placeWindowAfterTurn(0);
+}
 function closeInkTray() {
+  if (inkTrayOver) { backToScreen(inkTrayOver); return; }
   if (steppedBackOver("album-focus")) return;   // popstate comes back here to turn the page
   renderAlbumFocusPage();   // the pot on the board is a readout, so it has to be redrawn
   flipInToScreen("albumfocus");
@@ -19864,7 +19904,7 @@ function renderBraceletDetails(results, albums, opts) {
   setBraceletKeepsakeAvailable(!sealed);
 
   if (sealed) {
-    if (summary) summary.textContent = "Today's 13-page bracelet is sealed. Tear the Daily result slip to reveal the tally and strand.";
+    if (summary) summary.textContent = "Today's 13-page bracelet is sealed. Press Open on its tag to see the tally and the strand.";
     if (memory) memory.hidden = true;
     if (guide) { guide.hidden = true; setBraceletMemoryOpen(false); }
     if (recap) recap.innerHTML = "";
@@ -23098,7 +23138,7 @@ function renderStartPickers() {
   // over the working copy that the Custom row (and Start) are actually showing.
   customPreset = null;
   // A daily game forces currentMode to Normal without persisting; restore the front page's own
-  // pick. The Default difficulty setting is applied once, at launch (it says "on launch"), and
+  // pick. "My usual" difficulty is applied once, as the notebook opens (which is what it says), and
   // not on every return to the desk: that put Hard back over the Easy the player had just tapped.
   currentMode = pickedMode || loadMode();
   if (firstDeskOn()) { gameType = "classic"; currentMode = MODES.relaxed; }
@@ -26846,7 +26886,7 @@ function revealTapKnowledge(correct) {
       `<span class="note-then">tap ${missed ? "another to read its line" : "the others to read their lines"}</span></p>`
     : "";
   const opened = !odd && answer ? sayWhoseLine(answer) : null;
-  // Auto-advance is "on a hit", as on the ordinary verdict: a missed page waits to be read.
+  // Auto-advance is for right answers here, as on the ordinary verdict: a missed page waits to be read.
   const auto = settings.autoAdvance && correct;
   const advanceUI = auto
     ? countdownAdvance(verdictNextLabel(), "cd", "skipBtn")
@@ -27169,7 +27209,7 @@ function revealCommon(correct) {
     `<span class="common-reveal-text">${highlightWord(line, word, false)}</span>` +
     `<span class="common-reveal-song">${escapeHtml(censor(song.title))}</span></div>`
   ).join("") : "";
-  // Auto-advance is "on a hit", as on the ordinary verdict: a missed page waits to be read.
+  // Auto-advance is for right answers here, as on the ordinary verdict: a missed page waits to be read.
   const auto = settings.autoAdvance && correct;
   const advanceUI = auto
     ? countdownAdvance(verdictNextLabel(), "cd", "skipBtn")
@@ -31208,7 +31248,7 @@ function beginRoundClock() {
   // A page turn can finish after Settings has already opened. Keep the prepared page inert
   // and run this gate from the top once the modal closes, so no curtain, visual effect or
   // countdown begins underneath it.
-  if (settingsPauseActive) { settingsDeferredRoundClock = true; return; }
+  if (settingsPauseActive) { settingsDeferredRoundClock = true; noteHeldClock(); return; }
   settingsDeferredRoundClock = false;
   let queue = roundCurtainHTML();
   const wrap = $("wordDisplay").parentNode;
@@ -32909,7 +32949,8 @@ function showTimerFull() {
 // leading edge of the draining timer bar, growing from a faint flicker at full to a
 // busy sparkler as the clock runs out. The bar's hue is read live (readEra), the
 // emitter tracks the fill's right edge, and intensity ramps with the time elapsed.
-// Gated like the tension vignette (timerTension + motion). Purely decorative — it
+// Gated like the tension vignette (timerTension + motion), and by Reduce flashing, because
+// nothing else on a timed page flickers. Purely decorative: it
 // never touches timing. The additive blending is *within* the canvas (so overlapping
 // sparks brighten each other); the canvas then composites over the paper normally,
 // which is what keeps the era colour readable on the cream background.
@@ -32955,7 +32996,7 @@ const timerSpark = (() => {
   function frame(now) {
     if (!running) return;
     // toggling tension off (or the calm perk / reduced motion) stops it promptly
-    if (!settings.timerTension || motionReduced()) { stop(); return; }
+    if (!settings.timerTension || motionReduced() || settings.reducedFlashing) { stop(); return; }
     if (last && now - last < FRAME_MS) { raf = requestAnimationFrame(frame); return; }
     const dt = Math.min(2.5, Math.max(0.5, (now - (last || now)) / 16.67)); last = now;
     const look = !bar || now - barAt > 250;
@@ -33029,7 +33070,7 @@ const timerSpark = (() => {
     raf = requestAnimationFrame(frame);
   }
   function start() {
-    if (motionReduced() || !settings.timerTension) { stop(); return; }
+    if (motionReduced() || !settings.timerTension || settings.reducedFlashing) { stop(); return; }
     canvas = $("timerSpark"); if (!canvas) return;
     ctx = canvas.getContext("2d"); if (!ctx) return;
     readEra(); resize(); bar = null;           // refresh era colour + size each round
@@ -34383,7 +34424,7 @@ function oneTypoApart(a, b) {
 // A token the player probably thought WAS the page's word. Four shapes, in the order a
 // player is likely to have meant them:
 //
-//   strict    "golden" on a page for "gold" with Match word variants switched off. The most
+//   strict    "golden" on a page for "gold" with Word forms switched off. The most
 //             arguable miss in the game, because the same line clears the page for everyone
 //             who left the setting alone — and no MODE turns this on, so the fix is a setting
 //             and the message has to say so rather than blame the run.
@@ -34545,7 +34586,7 @@ function nudgeNearMiss(raw, near) {
   const t = `“<b>${escapeHtml(censor(typedForm(raw, near.token)))}</b>”`;
   const w = `“<b>${escapeHtml(censor(near.word))}</b>”`;
   softRejectFlash(near.why === "strict"
-    ? `${t} doesn't count as ${w}: word variants are off in settings`
+    ? `${t} doesn't count as ${w}: word forms are off in settings`
     : `${t} doesn't count as ${w}. sing a line with the word itself`, true);
 }
 
@@ -35767,7 +35808,7 @@ function flagImpostor() {
   renderBracelet();
   renderImpostorBanner();
   celebrateCorrect(1, 0);
-  // A caught fake is a hit, and auto-advance is "on a hit", so it counts down like every other
+  // A caught fake is a right answer, and auto-advance turns those, so it counts down like every other
   // won page instead of waiting on a click. Either way it names where it goes: a fake can sit
   // on page thirteen, and that page turns to the results.
   const auto = settings.autoAdvance;
@@ -37511,7 +37552,7 @@ function wordFormsNote(song, lineOverride) {
   if (!variant) return "";
   return `<p class="forms-firstnote">“${escapeHtml(currentWord)}” found “${escapeHtml(variant.toLowerCase())}”. ` +
     `Word forms count, so you're never hunting the exact spelling. ` +
-    `<i>Match word variants</i> in settings turns that off.</p>`;
+    `<i>Word forms</i> in settings turns that off.</p>`;
 }
 
 /* The prompt word THIS page is credited against in the lifetime tally — the value that goes into
@@ -39816,7 +39857,7 @@ function wireInput() {
     // One press is one answer, too: the repeats of a held Enter took the first card of a tie the same
     // press had just been held on, and sent one wrong line over and over. Nor does the press that
     // turned the last page sign the empty name line it lands on.
-    if (e.key === "Enter" && e.repeat && e.target.closest?.(".armed, .chall-act, .chall-return-slot, #songInput, #bonusInput, #nameInput")) { e.preventDefault(); e.stopImmediatePropagation(); }
+    if (e.key === "Enter" && e.repeat && e.target.closest?.(".armed, .led-row, .led-press, .chall-act, .chall-return-slot, #songInput, #bonusInput, #nameInput")) { e.preventDefault(); e.stopImmediatePropagation(); }
   }, true);
   // And it presses one button. A press that opens something moves the focus into it, and the repeats
   // of the same press worked whatever they landed on: the gear's shut Settings and opened it again,
@@ -39830,7 +39871,7 @@ function wireInput() {
   // Composition Enter confirms an IME word, it does not submit the page.
   document.addEventListener("keydown", (e) => {
     if (settingsPauseActive && e.target.matches("#songInput, #bonusInput")) { e.preventDefault(); e.stopImmediatePropagation(); return; }
-    if ((e.isComposing || e.keyCode === 229) && e.target.matches("#songInput, #bonusInput, #nameInput, #recSignInput, #fmNameInput")) e.stopImmediatePropagation();
+    if ((e.isComposing || e.keyCode === 229) && e.target.matches("#songInput, #bonusInput, #nameInput, #recSignInput, #fmNameInput, #set-playerName")) e.stopImmediatePropagation();
   }, true);
   const resized = () => { refreshAnswerViewport(); bringPageUp(); };
   window.visualViewport?.addEventListener("resize", resized);
@@ -40153,67 +40194,57 @@ function wireInput() {
 }
 
 /* ---------- Settings modal ---------- */
-/* Setting glyphs — one small line-art mark per setting, sitting to the left of its
-   name. A page of twenty near-identical text rows is read by scanning, and a shape
-   is found faster than a word is: the marks are what let you spot "hints" or "sound"
-   without reading the column. Drawn to the same rules as the rest of the desk:
-   one-weight pen strokes, no fills, no glyph fonts. Keyed by the settings field, so
-   every control builder can look its own icon up without being told. */
+/* Setting glyphs: one small line-art mark for each setting with a row of answers or a list,
+   sitting to the left of its name. A page of near-identical text rows is read by scanning, and
+   a shape is found faster than a word is. A setting with a tick has its box there instead, and
+   never both. Drawn to the same rules as the rest of the desk: one-weight pen strokes, no
+   fills, no glyph fonts. Keyed by the settings field, so every control builder can look its
+   own icon up without being told. */
 const SET_ICONS = {
   reduceMotion: `<path d="M4 8h12M4 12h8M4 16h12"/><path d="M20 6 8 19"/>`,
   animSpeed: `<path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l5-6"/>`,
-  pageTurn: `<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4"/>`,
-  penCircle: `<ellipse cx="11.5" cy="12" rx="7.5" ry="5.5" transform="rotate(-10 11.5 12)"/><path d="M17 15.5l3.5 3.5"/>`,
-  sparkles: `<path d="M10 3.5l1.6 4.5 4.4 1.6-4.4 1.6L10 15.7 8.4 11.2 4 9.6l4.4-1.6z"/><path d="M17.5 14l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/>`,
-  timerTension: `<circle cx="12" cy="13.5" r="6.5"/><path d="M12 13.5V10M9.5 3.5h5M18.6 7.4l1.4-1.4"/>`,
   reducedFlashing: `<path d="M13 3.5 7.5 13h4l-1 7.5L16.5 11h-4z"/><path d="M20 4 5 20"/>`,
-  autoAdvance: `<path d="M5 6l6 6-6 6M13 6l6 6-6 6"/>`,
-  enterOnMiss: `<path d="M20 5v7H6"/><path d="M10 8l-4 4 4 4"/>`,
-  showExamples: `<path d="M9 7h11M9 12h11M9 17h7"/><circle cx="5" cy="7" r="1.1"/><circle cx="5" cy="12" r="1.1"/><circle cx="5" cy="17" r="1.1"/>`,
-  stemMatching: `<path d="M12 21v-8"/><path d="M12 13c0-3-2-5-5-5 0 3 2 5 5 5z"/><path d="M12 13c0-3 2-5 5-5 0 3-2 5-5 5z"/>`,
-  openKeyboard: `<rect x="3" y="6" width="18" height="13" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/>`,
-  confirmLeave: `<path d="M5 4h10v16H5zM15 8h4v8h-4"/><path d="M8 12h7M12 9l3 3-3 3"/>`,
-  enableHints: `<path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5.9 1.2 1 1.9h5c.1-.7.4-1.4 1-1.9A6 6 0 0 0 12 3z"/>`,
-  censorExplicit: `<path d="M12 5v14M6 8.5l12 7M18 8.5l-12 7"/>`,
   countdownSecs: `<path d="M6 3h12M6 21h12M8 3v3l4 6 4-6V3M8 21v-3l4-6 4 6v3"/>`,
-  defaultGameType: `<rect x="4" y="7" width="12" height="13" rx="1.5"/><path d="M8 4h10a2 2 0 0 1 2 2v10"/>`,
-  defaultDifficulty: `<path d="M5 20v-6M12 20V9M19 20V4"/>`,
-  defaultStatsTab: `<path d="M4 4v16h16"/><path d="M7.5 15l3.5-4.5 3 3 5-6.5"/>`,
+  // the notebook, open
+  opens: `<path d="M12 6.5 C9.5 4.9 6.5 4.6 3.4 5.1 C3.2 9.4 3.2 13.8 3.5 18.1 C6.6 17.6 9.6 17.9 12.1 19.6 C14.5 17.9 17.5 17.5 20.6 18 C20.8 13.7 20.8 9.4 20.5 5 C17.4 4.6 14.5 4.9 12 6.5 Z"/><path d="M12 6.7 C12.2 10.9 12.2 15.2 12.1 19.4"/><path d="M14.8 9.2 C15.9 8.8 16.9 8.7 17.9 8.7"/><path d="M14.8 12.9 C15.6 12.6 16.4 12.5 17.2 12.4"/>`,
   timezone: `<circle cx="12" cy="12" r="8"/><path d="M4 12h16"/><ellipse cx="12" cy="12" rx="4" ry="8"/>`,
   weekStart: `<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>`,
   clock: `<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3.5 2"/>`,
   theme: `<path d="M20 14.2A7.5 7.5 0 1 1 10.4 4.6 6 6 0 0 0 20 14.2z"/>`,
   textSize: `<path d="M4 7V4h8v3M8 4v16M15 9V7h6v2M18 7v13"/>`,
   highContrast: `<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor" stroke="none"/>`,
-  colorBlindAlbums: `<circle cx="8.8" cy="9.2" r="4"/><circle cx="15.2" cy="9.2" r="4"/><circle cx="12" cy="15" r="4"/>`,
-  deskDensity: `<path d="M3 17h18M5 17V9h14v8M8 9V5h8v4"/>`,
-  seasonalEffects: `<path d="M12 3v18M4.2 7.5l15.6 9M19.8 7.5l-15.6 9"/><path d="M9 4.8 12 7l3-2.2M9 19.2l3-2.2 3 2.2"/>`,
-  // a drift heaped on a ledge
-  settledSnow: `<path d="M3 18.5h18"/><path d="M4.5 18.5c-.2-2.6 1.6-4 3.9-3.3.7-2.9 4.6-3.6 6.2-1.1 1.9-.9 4.2.6 4.1 4.4"/>`,
-  hideDailyScore: `<path d="M3.5 12S7 6.5 12 6.5 20.5 12 20.5 12 17 17.5 12 17.5 3.5 12 3.5 12z"/><circle cx="12" cy="12" r="2.4"/><path d="M4.5 19.5 19.5 4.5"/>`,
-  sound: `<path d="M4 9.5h3.5L12 5.5v13L7.5 14.5H4z"/><path d="M15.3 9.7a3.8 3.8 0 0 1 0 4.6"/><path d="M18 7.2a7.4 7.4 0 0 1 0 9.6"/>`,
-  soundFeedback: `<path d="M5 14l4 4L19 7"/><path d="M4 5h8"/>`,
-  soundPaper: `<path d="M6 3h8l4 4v14H6zM14 3v4h4"/><path d="M9 16l6-6"/>`,
-  soundTimer: `<circle cx="12" cy="13" r="7"/><path d="M12 13V8M9 3h6"/>`,
-  soundUnlocks: `<path d="M7 11V8a5 5 0 0 1 10 0v3M5 11h14v10H5z"/><path d="M12 14v4"/>`,
+  // the mug off the desk
+  deskDensity: `<path d="M3.9 8.8 C7.7 8.5 11.8 8.5 15.6 8.8 C15.8 12.5 15.5 15.9 14.6 19.1 C14.3 20 13.7 20.5 12.8 20.6 C10.7 20.8 8.7 20.8 6.7 20.6 C5.8 20.5 5.2 20 5 19.1 C4 15.9 3.7 12.5 3.9 8.8 Z"/><path d="M15.7 11 C18.4 10.2 20.7 11.5 20.6 13.9 C20.5 16.3 17.9 17.7 15.1 17.1"/><path d="M7.8 5.9 C6.8 4.9 8.7 4.1 7.8 3"/><path d="M11.8 5.9 C10.8 4.9 12.7 4.1 11.8 3"/>`,
   favouriteAlbum: `<path d="M12 20.3S5 16 5 11.1A3.9 3.9 0 0 1 12 8.6a3.9 3.9 0 0 1 7 2.5c0 4.9-7 9.2-7 9.2z"/>`,
 };
 function setIco(key) {
   const d = SET_ICONS[key];
   return d ? `<svg class="set-ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>` : "";
 }
+// What an answer looks like, over its word: a page of the notebook for each theme, and one page cut in two for System.
+const SET_SAMPLES = (() => {
+  const page = (paper, rule, margin, ink) => `<path d="M0 0H58V42H0Z" fill="${paper}"/><path d="M0 12.5H58M0 21.5H58M0 30.5H58" stroke="${rule}"/><path d="M10.5 0V42" stroke="${margin}" stroke-width="1.2"/>` +
+    `<g fill="none" stroke="${ink}" stroke-linecap="round" stroke-linejoin="round"><path d="M15.5 18.8C18.6 17.6 21 13.4 19.9 11.5C18.7 9.6 16.7 15.2 18.3 18C19.4 19.8 21.6 18.6 22.6 16.4C23.2 15.1 24.6 15.2 24.4 16.8C24.2 18.6 26.2 18.7 27.2 16.6C28.2 14.6 29 15.4 29 17C29.1 18.7 31 18.3 31.9 16.3C32.8 14.3 34.2 14.9 33.6 16.7C33.1 18.5 35 18.8 36.4 17C38.2 14.5 40.2 11.2 39 10.6C37.8 10.1 36.7 14.6 37.8 17.2C38.6 19 41.4 18.4 43.6 16.6" stroke-width="1.7"/><path d="M15.6 27.8C18 26.4 18.8 26.6 19.4 27.6C20.2 28.8 21.6 26.6 22.8 26.8C24.2 27 24.6 28.4 26.2 27.6C27.6 26.9 28.6 26.6 29.6 27.4C30.8 28.4 32.2 26.8 33.6 26.9C35 27 35.8 27.8 37.4 27.2" stroke-width="1.1" opacity=".6"/></g>`;
+  const day = page("var(--pg, #fbf5e6)", "var(--pg-rule, #ddd3bd)", "var(--pg-margin, #d99a95)", "var(--pg-ink, #2b2722)"), night = page("#2b241b", "#473d2f", "#93504b", "#ece5d6");
+  const svg = (art, pale) => `<svg class="set-page${pale ? " set-page--pale" : ""}" viewBox="0 0 58 42" aria-hidden="true">${art}</svg>`;
+  return { theme: { light: svg(day, true), dark: svg(night), system: svg(`${day}<clipPath id="setPageCut"><path d="M37 0H58V42H21Z"/></clipPath><g clip-path="url(#setPageCut)">${night}</g>`, true) } };
+})();
 // Control builders — all keyed by a settings field; a change re-renders the body.
 // Two or three options sit beside their label like a segmented control. Past four they
 // stop fitting the control column and used to wrap back into the label, or give up and
 // drop onto a line of their own — so they're laid out that way on purpose instead: the
 // label on its row, the full set of tabs beneath it.
-function setChoiceHTML(key, name, desc, options) {
-  const tabs = options.map((o) =>
-    `<button type="button" class="mode-tab${o.val === settings[key] ? " active" : ""}" ` +
-      `data-choice="${key}" data-val="${o.val}" aria-pressed="${o.val === settings[key]}">${o.label}</button>`
+// The answers themselves, and which of them is picked.
+function setOptsHTML(key, picked, options) {
+  return options.map((o) =>
+    `<button type="button" class="mode-tab${o.val === picked ? " active" : ""}" ` +
+      `data-choice="${key}" data-val="${o.val}" aria-pressed="${o.val === picked}"${o.say ? ` aria-label="${o.say}"` : ""}>${SET_SAMPLES[key]?.[o.val] || ""}${o.label}</button>`
   ).join("");
+}
+function setChoiceHTML(key, name, desc, options) {
+  const tabs = setOptsHTML(key, settings[key], options);
   const stack = options.length > 4 ? " set-row--stack" : "";
-  return `<div class="set-row${stack}"><div class="set-label"><span class="set-name">${setIco(key)}${name}</span>` +
+  return `<div class="set-row${stack}"><div class="set-label"><span class="set-name">${setIco(key)}<span>${name}</span></span>` +
     (desc ? `<span class="set-desc">${desc}</span>` : "") + `</div>` +
     `<div class="set-control set-choice" role="group" aria-label="${escapeHtml(name)}">${tabs}</div></div>`;
 }
@@ -40238,9 +40269,24 @@ function setEraGridHTML() {
     ? setIco("favouriteAlbum").replace('class="set-ico"', `class="set-ico set-ico--era" style="--era-c:${fav}"`)
     : setIco("favouriteAlbum");
   return `<div class="set-row set-row--stack"><div class="set-label">` +
-    `<span class="set-name">${heart}Your era</span>` +
-    `<span class="set-desc">the album closest to your heart</span></div>` +
+    `<span class="set-name">${heart}<span>Your era</span></span>` +
+    `<span class="set-desc">the album closest to your heart. It colours the ribbon on the cover</span></div>` +
     `<div class="set-control set-era-grid" role="group" aria-label="Your era">${chips}</div></div>`;
+}
+// What the front page opens on, in one question. Both of these on "last" is the page as it was left. Anything
+// else is the player's usual, and its two lines hang under the row. Where only one was ever set, the other line
+// marks what is on the front page now, which is what it would open on.
+function opensOnUsual() { return settings.defaultGameType !== "last" || settings.defaultDifficulty !== "last"; }
+function setOpensHTML() {
+  const usual = opensOnUsual(), kept = (key, now) => (settings[key] === "last" ? now : settings[key]);
+  const line = (label, words) => `<div class="set-row set-row--stack"><div class="set-control set-choice" role="group" aria-label="${label}">${words}</div></div>`;
+  return `<div class="set-row"><div class="set-label"><span class="set-name">${setIco("opens")}<span>When the notebook opens</span></span>` +
+    `<span class="set-desc">the mode and difficulty on the front page</span></div>` +
+    `<div class="set-control set-choice" role="group" aria-label="When the notebook opens">` +
+    setOptsHTML("opens", usual ? "usual" : "left", [{ val: "left", label: "As I left it" }, { val: "usual", label: "My usual" }]) + `</div></div>` +
+    (!usual ? "" : `<div class="set-usual">` +
+      line("Your usual mode", setOptsHTML("defaultGameType", kept("defaultGameType", pickedGameType), [{ val: "classic", label: "Classic" }, { val: "infinite", label: "Infinite" }, { val: "custom", label: "Custom" }])) +
+      line("Your usual difficulty", setOptsHTML("defaultDifficulty", kept("defaultDifficulty", pickedMode.id), MODE_ORDER.map((m) => ({ val: m, label: MODES[m].label })))) + `</div>`);
 }
 function setSelectHTML(key, name, desc, options) {
   const opts = options.map((o) =>
@@ -40248,7 +40294,7 @@ function setSelectHTML(key, name, desc, options) {
   ).join("");
   // Always stacked: option labels here are long enough (four hundred zone names) that
   // the control column would ellipsis them down to nothing useful.
-  return `<div class="set-row set-row--stack"><div class="set-label"><span class="set-name">${setIco(key)}${name}</span>` +
+  return `<div class="set-row set-row--stack"><div class="set-label"><span class="set-name">${setIco(key)}<span>${name}</span></span>` +
     (desc ? `<span class="set-desc">${desc}</span>` : "") + `</div>` +
     `<div class="set-control"><span class="sel-wrap sel-wrap--full"><select class="set-select" id="set-${key}" data-select="${key}" aria-label="${name}">${opts}</select></span></div></div>`;
 }
@@ -40256,13 +40302,13 @@ function setSelectHTML(key, name, desc, options) {
 // browser's own range slider, the one stock widget left in Settings; six stops is a choice to
 // mark, not a range to drag along.
 function setCountdownHTML() {
-  const n = settings.countdownSecs;
+  const n = settings.countdownSecs, waits = settingWaits("countdownSecs");
   const opts = [3, 4, 5, 6, 7, 8].map((s) =>
     `<button type="button" class="set-length-opt${s === n ? " on" : ""}" data-countdown="${s}" ` +
       `aria-pressed="${s === n}" aria-label="${s} seconds">${s}</button>`).join("");
-  return `<div class="set-row"><div class="set-label"><span class="set-name">${setIco("countdownSecs")}Countdown length</span>` +
-    `<span class="set-desc">seconds before the next page auto-turns</span></div>` +
-    `<div class="set-control set-length" role="group" aria-label="Countdown length">${opts}<span class="set-length-unit" aria-hidden="true">seconds</span></div></div>`;
+  return `<div class="set-row${waits ? " is-resting" : ""}"><div class="set-label"><span class="set-name">${setIco("countdownSecs")}<span>Time before the page turns</span></span>` +
+    `<span class="set-desc">${waits || "how many seconds an answer stays up"}</span></div>` +
+    `<div class="set-control set-length" role="group" aria-label="Time before the page turns">${opts}</div></div>`;
 }
 // Heart-hands gesture (the fan motif) — a line-art icon that caps the signature
 // line. fill:currentColor so it era-tints with --ink-accent (set in CSS).
@@ -40272,16 +40318,16 @@ const HEART_HANDS_SVG = `<svg class="np-hands" viewBox="0 14 100 80" width="52" 
 // element — the photo is clipped onto the left of the "belongs to" plate. The
 // big handwritten line is the input; its id stays #set-playerName so
 // wireSettingsBody's existing change handler is reused. The photo's Change /
-// Remove controls live in a scrim over the polaroid, revealed on hover/focus
-// (and always shown on touch, where there is no hover).
+// Remove controls are two paper labels on the polaroid, shown on hover or by Tab. A
+// touch screen has no hover, so there they are written on the page beside it, always.
 function setBookplateHTML() {
   const photo = getAvatar();
-  // With a photo: a hover/focus scrim carrying Change + Remove. Empty: the whole
+  // With a photo: Change + Remove. Empty: the whole
   // polaroid is a single "add" hit-target (its own dashed placeholder is the cue).
   const overlay = photo
-    ? `<div class="bp-photo-scrim">` +
-        `<button type="button" class="bp-act" data-avatar="change">Change</button>` +
-        `<button type="button" class="bp-act" data-avatar="remove">Remove</button>` +
+    ? `<div class="bp-acts">` +
+        `<button type="button" class="bp-act" data-avatar="change" aria-label="Change your photo">Change</button>` +
+        `<button type="button" class="bp-act" data-avatar="remove" aria-label="Remove your photo">Remove</button>` +
       `</div>`
     : `<button type="button" class="bp-add" data-avatar="change" aria-label="add a photo"></button>`;
   // The worn prestige title, engraved on the plate under the signature. It is part of who
@@ -40296,8 +40342,8 @@ function setBookplateHTML() {
   const title = wornTitleName();
   const titleHTML = title
     ? `<p class="bp-title"><span class="bp-title-nm">${escapeHtml(title)}</span>` +
-      `<button type="button" class="bp-title-src" data-bp-title data-label="chosen in Mastery" ` +
-      `aria-label="Choose your title in Mastery">chosen in Mastery</button></p>`
+      `<button type="button" class="bp-title-src" data-bp-title data-label="change it in Mastery">` +
+      `change it in Mastery</button><span class="sr-only" role="status"></span></p>`
     : "";
   return `<div class="bookplate">` +
     `<div class="bp-photo${photo ? "" : " is-empty"}">` +
@@ -40309,12 +40355,12 @@ function setBookplateHTML() {
       `<div class="np-sigrow">` +
         `<input type="text" class="np-name-input" id="set-playerName" maxlength="20" ` +
         `value="${escapeHtml(settings.playerName || "")}" placeholder="your name" ` +
-        `aria-label="Your name" autocomplete="off" spellcheck="false" ` +
+        `aria-label="Your name" autocomplete="off" spellcheck="false" enterkeyhint="done" ` +
         `data-1p-ignore data-lpignore="true" data-bwignore="true" data-protonpass-ignore="true" data-dashlane-ignore="true" data-form-type="other">` +
         HEART_HANDS_SVG +
       `</div>` +
       titleHTML +
-      `<p class="np-hint">signed on every personal record · photo stays on this device</p>` +
+      `<p class="np-hint">signs the cover, Records, and pictures you save. The photo stays on this device, and in your backups</p>` +
     `</div>` +
   `</div>`;
 }
@@ -40326,15 +40372,24 @@ let _nameFitCtx = null;
 function fitNameField(el) {
   el.style.fontSize = "";
   const cs = getComputedStyle(el);
-  const room = el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-  const text = el.value || el.placeholder;
+  fitHand(el, cs, el.value || el.placeholder, el.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), 18);
+}
+// The photo wears the same name on 96px of white, here and on Records, where one past about twelve
+// letters was cut to three dots beside the whole of it. Twenty of most letters fit at 12px or so.
+function fitPhotoName(root) {
+  const lip = root.querySelector(".polaroid:not(.is-empty) > .pol-lip");
+  if (!lip) return;
+  lip.style.fontSize = "";
+  fitHand(lip, getComputedStyle(lip), lip.textContent, 92, 11);
+}
+function fitHand(el, cs, text, room, least) {
   if (room <= 0 || !text) return;
   _nameFitCtx ||= document.createElement("canvas").getContext("2d");
   _nameFitCtx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
   const w = _nameFitCtx.measureText(text).width;
-  if (w > room) el.style.fontSize = Math.max(18, Math.floor(parseFloat(cs.fontSize) * room / w)) + "px";
+  if (w > room) el.style.fontSize = Math.max(least, Math.floor(parseFloat(cs.fontSize) * room / w)) + "px";
 }
-/* The bookplate's "chosen in Mastery" door. Two things it has to get right beyond shutting
+/* The bookplate's "change it in Mastery" door. Two things it has to get right beyond shutting
    the modal. The BACK ARROW: the gear is global, so Mastery must return to whichever screen
    was sitting under the modal, never a hardcoded start. And a LIVE RUN: the modal only pauses
    the clock, so walking off to Mastery mid-game would leave a run open with its timer about to
@@ -40358,7 +40413,7 @@ function backWithoutLoop(dest, from) {
     stats: statsBackTarget, records: recordsBackTarget, songbook: songbookBackTarget,
     achievements: achievementsBackTarget, mastery: masteryBackTarget, challenges: challengesBackTarget,
     bonus: bonusBackTarget, albumfocus: albumFocusBackTarget, ruthless: ruthlessBackTarget,
-    guests: guestBackTarget, howto: howToBackTarget, glossary: glossaryBackTarget,
+    guests: guestBackTarget, howto: howToBackTarget, glossary: glossaryBackTarget, inktray: inkTrayOver || "albumfocus",
     graveyard: graveyardBackTarget, credits: creditsBackTarget,
   };
   const seen = new Set();
@@ -40373,7 +40428,7 @@ function disarmBookplateTitle() {
   clearTimeout(bpTitleTimer);
   bpTitleTimer = null;
   const btn = bpTitleBtn();
-  if (btn) { btn.classList.remove("armed"); btn.textContent = btn.dataset.label; }
+  if (btn) { btn.classList.remove("armed"); btn.textContent = btn.dataset.label; btn.nextElementSibling.textContent = ""; }
 }
 function bookplateTitleToMastery() {
   const btn = bpTitleBtn();
@@ -40384,7 +40439,7 @@ function bookplateTitleToMastery() {
   const inRun = inNotebookRun || inBonusRun;
   if (inRun && liveRunScreen() && settings.confirmLeave !== false && !btn.classList.contains("armed")) {
     btn.classList.add("armed");
-    btn.textContent = "leave this run? tap again";
+    btn.textContent = btn.nextElementSibling.textContent = "leave run? tap again";   // on the plate, and aloud
     bpTitleTimer = setTimeout(disarmBookplateTitle, 3000);
     return;
   }
@@ -40419,36 +40474,189 @@ function bookplateTitleToMastery() {
   closeSettings();
   openMastery(from, "titles");   // its showScreen focuses Mastery after closeSettings' restore
 }
+// The looks a player has earned are chosen where they are earned, and somebody after the plain page back looks here
+// first. Each line comes in once there is something to choose, and names only what there is. Not over a live run,
+// which the doors would have to give up.
+function setDressHTML() {
+  if (settingsOverRun()) return "";
+  const m = loadMastery(), door = (to, word) => `<button type="button" class="set-door" data-dress="${to}">${word}</button>`;
+  const got = [["paper", "paper"], ["tape", "tape"], ["button", "buttons"]].filter(([kind]) => rewardSetUnlocked(m, kind)).map(([, word]) => word);
+  const named = got.length > 2 ? `${got.slice(0, -1).join(", ")}, and ${got.at(-1)}` : got.join(" and ");
+  const lines = [
+    got.length && `${named[0].toUpperCase()}${named.slice(1)} ${got.length > 1 ? "are" : "is"} chosen in ${door("mastery", "Mastery")}.`,
+    STUDIO_ALBUMS.some(inkUnlocked) && `The title ink is in ${door("inktray", "Album Focus")}.`,
+  ].filter(Boolean);
+  return lines.length ? `<p class="set-dress">${lines.map((l) => `<span>${l}</span>`).join(" ")}</p>` : "";
+}
+function openDressDoor(to) {
+  const from = Object.keys(screens).find((k) => screens[k].classList.contains("active")) || "start", shut = notebookStillShut();
+  closeSettings();
+  if (shut) pushRoute(to === "mastery" ? to : "album-focus");   // the page opens once the songs are in, as a forward press does
+  else if (to === "mastery" && from === to) scrollMasteryRewardsIntoView();
+  else if (to === "mastery") openMastery(backWithoutLoop(to, from), "rewards");
+  else if (from === "albumfocus") openInkTray();
+  else if (from !== to) openInkTrayOver(backWithoutLoop(to, from));
+}
 // A run of plain on/off settings reads better as one checklist than as N tall rows:
 // same decision shape, same weight, so they get boxes to tick rather than a column of
 // switches with a full name+desc row each. The button still carries data-toggle, so
 // wireSettingsBody's existing handler drives it.
+// Why a setting is doing nothing just now, in the words its own row says, or null while it works.
+// The row keeps its answer and can still be pressed: it is only drawn in pencil (.is-resting) until
+// the other setting lets it go. Motion speaks first where two would.
+function settingWaits(key) {
+  const moves = key === "pageTurn" || key === "penCircle";
+  if ((moves || key === "sparkles" || key === "seasonalEffects") && motionReduced()) return "off while motion is reduced";
+  if (key === "sparkles" && settings.reducedFlashing) return "off while flashing is reduced";
+  if (moves && animInstant()) return "off at Instant speed";
+  if (key === "countdownSecs" && !settings.autoAdvance) return "not used while “Turn the page for me” is off";
+  if (key !== "sound" && key.startsWith("sound") && !settings.sound) return "";   // no words: the line they hang under says it
+  if (key === "soundTimer" && !settings.timerTension) return "off while Timer tension is off";
+  return null;
+}
 const SET_TICK_SVG = `<svg class="set-check-tick" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.4 10.6 C4.6 12.1 6.3 13.8 7.6 16.4 C10.4 10.2 13.6 5.6 18.2 2.2"/></svg>`;
-function setCheckHTML(key, name, desc) {
+// The twelve albums in the palette the game is using, so the switch shows what it switches.
+function setPaletteHTML() {
+  const pal = albumPalette();
+  return `<span class="set-palette" aria-hidden="true">` +
+    STUDIO_ALBUMS.map((a) => `<span class="fr-era-dot" style="background:${pal[a]}"></span>`).join("") + `</span>`;
+}
+function setCheckHTML(key, name, desc, under = "") {
+  const waits = settingWaits(key);
+  if (waits) desc = waits;
   // The current answer pool was built under this rule. Keep it fixed until the run ends.
   const midRun = key === "stemMatching" && settingsOverRun();
   const locked = midRun || (key === "sound" && sfx.status().unavailable);
-  if (midRun) desc += "; change between runs";
-  return `<button type="button" class="set-check" data-toggle="${key}" aria-pressed="${!!settings[key]}"${locked ? " disabled" : ""}>` +
+  if (midRun) desc = "locked until this run ends";
+  return `<button type="button" class="set-check${waits === null ? "" : " is-resting"}" data-toggle="${key}" aria-pressed="${!!settings[key]}"${locked ? " disabled" : ""}>` +
     `<span class="set-check-box">${SET_TICK_SVG}</span>` +
-    `<span class="set-check-lbl"><span class="set-check-name">${setIco(key)}${name}</span>` +
-    (desc ? `<span class="set-check-desc">${desc}</span>` : "") + `</span></button>`;
+    `<span class="set-check-lbl"><span class="set-check-name">${name}</span>` +
+    (desc ? `<span class="set-check-desc"${key === "sound" ? ' id="soundStatus"' : ""}>${desc}</span>` : "") + under + `</span></button>`;
 }
-// The Custom desk: one box per object, ticked while it is out on the desk.
-function setDeskPropsHTML() {
-  const hidden = deskHiddenIds();
-  return `<div class="set-checklist set-checklist--desk" role="group" aria-label="Objects on the desk">` +
-    DESK_PROPS.map((p) => {
-      const on = !hidden.includes(p.id);
-      return `<button type="button" class="set-check" data-desk-prop="${p.id}" aria-pressed="${on}">` +
-        `<span class="set-check-box">${SET_TICK_SVG}</span>` +
-        `<span class="set-check-lbl"><span class="set-check-name">${p.label}</span></span></button>`;
-    }).join("") + `</div>`;
+// The desk beside its setting, in a window that has one: a snapshot of the player's own desk, taped in. It is a copy of the
+// real things on the real wood, with a page in the middle, and each thing is a button that puts it away. The copy stands under the same
+// rules as the desk (data-desk-density, data-desk-hide, the night), so whatever leaves the one leaves the other. What is
+// away is named under the answers, and pressing a name brings it back.
+const SMALL_DESK_W = 216;
+// The lyric slip is only laid in a window this wide (.di-lyric in styles.css). In a narrower one it is not
+// named among what is away, and what was chosen for it is kept.
+const DESK_HAS_LYRIC = window.matchMedia("(min-width: 1460px)");
+let smallDesk = { from: "", el: null }, smallDesks = 0;
+function mountSmallDesk() {
+  if (settingsPanel !== "display" || !DESK_WIDE.matches) return;
+  const row = $("settingsBody").querySelector('[data-choice="deskDensity"]')?.closest(".set-row"), desk = document.querySelector("body > .desk-items");
+  if (!row || !desk || row.querySelector(".set-desk")) return;
+  // The window's own shape. A very wide one is drawn as if it were 1480px across, which only takes bare wood out of it.
+  const wide = Math.min(innerWidth, 1480), tall = Math.round(wide * innerHeight / innerWidth), k = SMALL_DESK_W / wide, from = `${wide} ${tall} ${desk.innerHTML}`;
+  if (smallDesk.from !== from) {
+    // Every id in the copy gets a name of its own, or two drawings would share one and one of them would lose its fill.
+    const own = new Set([...desk.querySelectorAll("[id]")].map((e) => e.id)), re = `sd${++smallDesks}-`;
+    const html = desk.innerHTML.replace(/(\bid="|href="#|url\((?:&quot;|')?#)([^"'&)]+)/g, (all, lead, id) => (own.has(id) ? lead + re + id : all));
+    const el = document.createElement("div");
+    el.className = "set-desk";
+    el.style.cssText = `--k:${k}`;
+    const page = tall - 200, rules = Array.from({ length: Math.floor((page - 30) / 38) }, (_, i) => `M0 ${52 + i * 38}H660`).join("");
+    el.innerHTML = `<div class="set-desk-view" style="height:${Math.round(tall * k)}px"><i class="set-desk-wood" aria-hidden="true"></i>` +
+      `<svg class="set-desk-page" viewBox="0 0 660 ${page}" aria-hidden="true"><path class="r" d="${rules}"/><path class="m" d="M46 0V${page}"/></svg>` +
+      `<div class="desk-items" aria-hidden="true" inert style="width:${wide}px;height:${tall}px">${html}</div></div>` +
+      `<span class="stp-tape" aria-hidden="true"></span>`;
+    smallDesk = { from, el };
+  }
+  const { el } = smallDesk, view = el.firstElementChild, copy = view.querySelector(".desk-items"), ball = desk.querySelectorAll("canvas");
+  copy.querySelectorAll("canvas").forEach((c, i) => { c.getContext("2d").clearRect(0, 0, c.width, c.height); c.getContext("2d").drawImage(ball[i], 0, 0); });   // a canvas is copied empty
+  el.querySelectorAll("button").forEach((b) => b.remove());
+  row.classList.add("set-row--stack", "set-row--desk");
+  row.append(el);
+  const frame = view.getBoundingClientRect(), away = deskAwayIds();
+  for (const { id, label } of DESK_PROPS) {
+    // the print is one object at three ages, and the ball is drawn on a canvas far wider than itself
+    const thing = [...copy.querySelectorAll(id === "print" ? ".di-print, .di-crumple" : `.di-${id}`)].find((e) => e.getClientRects().length && getComputedStyle(e).visibility !== "hidden");
+    if (!thing) continue;
+    const r = thing.getBoundingClientRect(), b = document.createElement("button");
+    // Taken in by a seventh all round, or two things lying at an angle would share a corner, stopped at the edge of the
+    // picture, and never too small to press.
+    const span = (a, b, lo, hi) => {
+      let from = Math.max(lo, a + (b - a) / 7), to = Math.min(hi, b - (b - a) / 7);
+      const short = Math.max(0, 24 - (to - from)) / 2;
+      from = Math.max(lo, from - short); to = Math.min(hi, to + short);
+      return [from - lo, to - from];
+    };
+    const [x, w] = span(r.left, r.right, frame.left, frame.right), [y, h] = span(r.top, r.bottom, frame.top, frame.bottom);
+    b.type = "button"; b.className = "set-desk-thing"; b.dataset.deskThing = id; b.title = label;
+    b.setAttribute("aria-label", `Put the ${label.toLowerCase()} away`);
+    b.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
+    const lift = (on) => { thing.classList.toggle("is-near", on); if (id === "print") copy.querySelector(".di-sheet")?.classList.toggle("is-near", on); };
+    lift(false);
+    for (const [on, off] of [["pointerenter", "pointerleave"], ["focus", "blur"]]) { b.addEventListener(on, () => lift(true)); b.addEventListener(off, () => lift(false)); }
+    view.append(b);
+  }
+  const gone = DESK_PROPS.filter((p) => away.includes(p.id) && (p.id !== "lyric" || DESK_HAS_LYRIC.matches));
+  row.querySelector(".set-desc").textContent = view.querySelector("button") ? "tap a thing to put it away" : "tap a name to bring it back";
+  if (gone.length) el.insertAdjacentHTML("beforebegin", `<p class="set-control set-away"><span>put away: ` +
+    gone.map((p) => `<button type="button" data-desk-thing="${p.id}" aria-label="Bring back the ${p.label.toLowerCase()}">${p.label.toLowerCase()}</button>`).join(", ") + `</span></p>`);
+  row.addEventListener("click", (e) => { const b = e.target.closest("[data-desk-thing]"); if (b) moveDeskThing(b.dataset.deskThing); });
 }
-function setChecklistHTML(items) { return `<div class="set-checklist">${items.join("")}</div>`; }
+// Quiet puts the ball of paper away as well, until it is ready to open (styles.css).
+function deskAwayIds() {
+  const ids = deskHiddenIds();
+  return settings.deskDensity === "quiet" && !["ready", "out"].includes(document.body.dataset.deskPrint) ? [...ids, "print"] : ids;
+}
+function moveDeskThing(id) {
+  const away = deskAwayIds(), next = away.includes(id) ? away.filter((x) => x !== id) : [...away, id];
+  settings.deskHidden = next;
+  settings.deskDensity = next.length ? "custom" : "full";
+  saveSettings(settings); applySettings(); renderSettingsBody();
+}
+function setChecklistHTML(items, kind) { return `<div class="set-checklist${kind ? ` set-checklist--${kind}` : ""}">${items.join("")}</div>`; }
+/* One press of Tab for each question. A row of answers is one stop, on the answer in use, and Left, Right,
+   Home, and End walk along it, as they do along the dividers. Walking picks nothing: Space or Enter does.
+   Up and Down still turn the divider (handleSettingsPageArrow). */
+const ANSWER_ROW = ".set-choice, .set-length, .set-era-grid";
+const answersIn = (row) => [...row.querySelectorAll("button:not(:disabled)")];
+function seatAnswerRow(row, at) {
+  const all = answersIn(row);
+  const stop = at || all.find((b) => b.getAttribute("aria-pressed") === "true") || all[0];
+  all.forEach((b) => { b.tabIndex = b === stop ? 0 : -1; });
+}
+function seatAnswerRows() { $("settingsBody").querySelectorAll(ANSWER_ROW).forEach((row) => seatAnswerRow(row)); }
+function walkAnswerRow(e) {
+  const row = e.target.closest(ANSWER_ROW);
+  if (!row || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  const all = answersIn(row), i = all.indexOf(e.target), last = all.length - 1;
+  const to = { ArrowRight: i < last ? i + 1 : 0, ArrowLeft: i > 0 ? i - 1 : last, Home: 0, End: last }[e.key];
+  if (i < 0 || to === undefined) return;
+  e.preventDefault();
+  seatAnswerRow(row, all[to]);   // the stop goes along, so Tab leaves from here
+  all[to].focus();
+}
+// A pick, or a walk that ended without one, puts the stop back on the answer in use.
+function reseatAnswerRow(e) {
+  const row = e.target.closest(ANSWER_ROW);
+  if (row && !row.contains(e.relatedTarget)) seatAnswerRow(row);
+}
+// What a screen reader hears. A tick is named by its name alone, with its note read after it, where the two
+// ran together as one long name. A row's note, and one written under the row, is tied to the row's answers,
+// which were read with neither.
+function tieSettingsNotes(body) {
+  let n = 0;
+  const id = (el) => el && (el.id ||= `set-said-${++n}`);
+  body.querySelectorAll(".set-check, .set-row").forEach((el) => {
+    const tick = el.matches(".set-check"), below = el.nextElementSibling;
+    const notes = [el.querySelector(".set-desc, .set-check-desc"), !tick && below?.matches(".set-note") ? below : null];
+    const control = tick ? el : el.querySelector('select, [role="group"]');
+    if (tick) control.setAttribute("aria-labelledby", id(el.querySelector(".set-check-name")));
+    const said = notes.map(id).filter(Boolean).join(" ");
+    if (said) control?.setAttribute("aria-describedby", said);
+  });
+}
+// Down the side of the sheet on a computer, along its top on a phone. The styles decide, so they are asked.
+function sayTabsRun() {
+  const rail = $("settingsTabs");
+  rail.setAttribute("aria-orientation", getComputedStyle(rail).flexDirection === "column" ? "vertical" : "horizontal");
+}
 function setSection(title, inner) {
   // An empty title means the divider tab already names this block — don't say it twice.
-  return `<div class="set-section">${title ? `<p class="set-section-title">${title}</p>` : ""}${inner}</div>`;
+  return `<div class="set-section">${title ? `<p class="set-section-title" role="heading" aria-level="3">${title}</p>` : ""}${inner}</div>`;
 }
 
 /* ---------- The danger zone: the ledger ----------
@@ -40504,43 +40712,63 @@ function dangerItems() {
   const dailyEntries = dailies + dailyProgress;
   const streak = effectiveDailyStreak(todayKey()).current;
 
+  // What the slip under a line says would go, and what would not. A figure is a figure; this is the
+  // sentence, so it names what the line takes that its name does not.
+  const asks = {
+    hof: (recs ? `Your ${plural(recs, "top score")}${takes ? ` and the log of ${takes === 1 ? "your one run" : `all ${takes} runs`}` : ""} go${recs === 1 && !takes ? "es" : ""}` : `The log of ${takes === 1 ? "your one run" : `all ${takes} runs`} goes`) +
+      `${takes ? ", with the graph it draws on Stats" : ""}. Your bests in albums, guests, bonus games, and Ruthless stay.`,
+    stats: (games ? `${games === 1 ? "Your one game goes" : `All ${games} games go`}, with your averages and your best streak.`
+      : quits ? `Your ${plural(quits, "unfinished run")} go${quits === 1 ? "es" : ""}.` : "Your lifetime totals go.") + " Your records, charms, and Daily streak stay.",
+    ach: `${charms === 1 ? "Your one charm goes" : `All ${charms} charms go`}. Your scores, keepsakes, stickers, and Mastery stay.`,
+    tally: (songs ? `${songs === 1 ? "The one song you have found goes" : `All ${songs} songs you have found go`}, with the words you have met` : "The words you have met go") +
+      `${nemesisWord() ? `${songs ? "" : ","} and your nemesis on Stats` : ""}. Your scores stay.`,
+    daily: (dailies ? `${dailies === 1 ? "The one day you have played goes" : `All ${dailies} days you have played go`}${streak ? `, with your ${streak}-day streak` : ""}.` : "The Daily you have started goes.") +
+      `${dailyProgress && dailies ? " So does the one you have started." : ""} Your charms and records stay.`,
+    settings: "Every switch in this menu goes back to how it came. Your name, photo, era, Mastery picks, and cover stickers stay.",
+  };
   return [
     { key: "hof", name: "Records", n: recs + takes,
       cost: recs || !takes
-        ? `${recs} ${recs === 1 ? "entry" : "entries"}` + (takes ? `, ${plural(takes, "take")}` : "")
-        : plural(takes, "take") },
-    { key: "stats", name: "Stats & streaks", n: games || quits || (hasMetrics ? 1 : 0),
+        ? plural(recs, "score") + (takes ? `, ${plural(takes, "run")}` : "")
+        : plural(takes, "run") },
+    { key: "stats", name: "Stats", n: games || quits || (hasMetrics ? 1 : 0),
       cost: games ? plural(games, "game") : quits ? plural(quits, "unfinished run") : hasMetrics ? "lifetime totals" : plural(0, "game") },
-    { key: "ach", name: "Charms", n: charms, cost: `${charms} / ${ACHIEVEMENTS.length} charms` },
-    { key: "tally", name: "Catalogue", n: songs || met, cost: `${songs} / ${hers.length} songs` },
+    { key: "ach", name: "Charms", n: charms, cost: `${charms} of ${ACHIEVEMENTS.length} charms` },
+    { key: "tally", name: "Songbook", n: songs || met, cost: `${songs} of ${hers.length} songs` },
     { key: "daily", name: "Daily challenge", n: dailyEntries,
       cost: dailyProgress
-        ? `${dailies} played, ${dailyProgress} in progress`
-        : (streak ? `${dailies} played, ${streak} run` : plural(dailies, "puzzle")) },
-    { key: "settings", name: "Settings", n: 1, cost: settingsOverRun() ? "between runs" : "back to defaults" },
-  ];
+        ? (dailies ? `${plural(dailies, "day")}, ` : "") + `${dailyProgress} in progress`
+        : plural(dailies, "day") + (streak ? `, ${streak}-day streak` : "") },
+    { key: "settings", name: "Settings", n: 1, cost: settingsOverRun() ? "after this run" : "back to defaults" },
+  ].map((it) => ({ ...it, asks: asks[it.key] }));
 }
 
-// One ruled line per item: entry, figure, and the VOID column. The whole line is the
-// control. The stamp itself is a sibling that only inks in once the line is armed.
+const dangerSpoken = (key, name, cost) => `${key === "settings" ? "Reset" : "Erase"} ${name}: ${cost}`;
+// One ruled line per item: entry, figure, and the VOID column. The whole line is the control. It opens
+// the slip that asks (openSlip), and the line voided last is its own undo until the menu closes.
 function dangerRowHTML(key, name, cost, opts = {}) {
-  const dead = !!opts.dead;
-  return `<button class="led-row${opts.wipe ? " led-row--total" : ""}" ` +
-    `data-danger="${key}"${dead || opts.locked ? " disabled" : ""}>` +
+  const gone = lastVoid?.which === key;
+  const dead = !!opts.dead && !gone;
+  const word = key === "settings" ? "reset" : "void";   // nothing on the Settings line is lost for good
+  const spoken = gone ? `Undo. ${name}, ${lastVoid.cost}: ${word === "reset" ? "reset" : "voided"}`
+    : dead ? `${name}: nothing to lose` : dangerSpoken(key, name, cost);
+  return `<button class="led-row${opts.wipe ? " led-row--total" : ""}${gone ? ` voided${lastVoid.fresh ? " fresh" : ""}` : ""}" ` +
+    `data-danger="${key}" data-word="${word}" data-asks="${escapeHtml(opts.asks || "")}" aria-label="${escapeHtml(spoken)}"` +
+    `${gone || dead ? "" : ' aria-expanded="false"'}${dead || opts.locked ? " disabled" : ""}>` +
     `<span class="led-item">${escapeHtml(name)}</span>` +
-    `<span class="led-count">${escapeHtml(dead ? "nothing to lose" : cost)}</span>` +
-    `<span class="led-act">${dead ? "" : "void"}</span>` +
-    (dead ? "" : `<span class="led-stamp" aria-hidden="true">void</span>`) +
+    `<span class="led-count">${escapeHtml(gone ? lastVoid.cost : dead ? "nothing to lose" : cost)}</span>` +
+    `<span class="led-act">${gone ? "undo" : dead ? "" : word}</span>` +
+    (!gone ? "" : `<span class="led-stamp" aria-hidden="true">${word}</span>`) +
   `</button>`;
 }
 
 function dangerRowsHTML() {
   return `<div class="danger-led">` +
-    dangerItems().map((it) => dangerRowHTML(it.key, it.name, it.cost, { dead: !it.n, locked: it.key === "settings" && settingsOverRun() })).join("") +
+    dangerItems().map((it) => dangerRowHTML(it.key, it.name, it.cost, { dead: !it.n, locked: it.key === "settings" && settingsOverRun(), asks: it.asks })).join("") +
     // Locked over a run as well: the reload that follows the wipe fires pagehide, which folds
     // the live run's progress straight back into the notebook that was just emptied.
-    dangerRowHTML("all", "Everything", settingsOverRun() ? "between runs" : "incl. your name",
-      { wipe: true, locked: settingsOverRun() }) +
+    dangerRowHTML("all", "Everything", settingsOverRun() ? "after this run" : "the whole notebook",
+      { wipe: true, locked: settingsOverRun(), asks: "Your scores, charms, keepsakes, stickers, Mastery, challenges, custom modes, settings, name, and photo all go. This one has no undo, so export a backup first if you are not sure." }) +
   `</div>`;
 }
 
@@ -40553,6 +40781,26 @@ const COMMON_TZ_FALLBACK = [
   "Europe/Moscow", "Asia/Dubai", "Asia/Karachi", "Asia/Kolkata", "Asia/Bangkok",
   "Asia/Shanghai", "Asia/Tokyo", "Australia/Sydney", "Pacific/Auckland",
 ];
+// Twelve places a browser may still file under a name they have dropped. Only the words change: the zone is
+// stored as the browser spells it.
+const TZ_PLACES = {
+  Calcutta: "Kolkata", Katmandu: "Kathmandu", Rangoon: "Yangon", Saigon: "Ho Chi Minh", Kiev: "Kyiv", Godthab: "Nuuk",
+  Faeroe: "Faroe", Asmera: "Asmara", Ponape: "Pohnpei", Truk: "Chuuk", Enderbury: "Kanton", "Coral Harbour": "Atikokan",
+};
+function zoneWords(zone) {
+  const parts = zone.replace(/_/g, " ").split("/");
+  parts.push(TZ_PLACES[parts.at(-1)] || parts.at(-1));
+  parts.splice(-2, 1);
+  return parts.join("/");
+}
+// Today in the zone picked, the way the game writes a date in a sentence, and the wait for the next Daily to the
+// minute. The front page's ticket counts the seconds; this line is only written when the menu is drawn.
+function zoneSays() {
+  const today = new Date(todayKey() + "T00:00:00Z").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
+  const left = Math.floor(msUntilDailyReset() / 60000), h = Math.floor(left / 60);
+  const wait = left < 1 ? "under a minute" : h ? `${h}h\u00a0${left % 60}m` : `${left}m`;
+  return `Today is <b>${today}</b>. The next Daily comes at midnight, in ${wait}. Changing the zone can break your streak.`;
+}
 /* The binder's divider tabs. Settings used to be one 2,600px scroll of eight
    look-alike sections, with no way to see that "Data" or "About" existed. Now each
    tab is a panel a screen or so tall. Order here is the rail's order; `label` names
@@ -40568,10 +40816,10 @@ const COMMON_TZ_FALLBACK = [
 const SETTINGS_PANELS = [
   { id: "notebook", tint: 1, label: "Notebook", icon: `<path d="M6.4 3.6 C10.4 3.3 14.8 3.4 18.6 3.6 C18.9 9.2 18.8 14.9 18.5 20.5 C14.6 20.8 10.4 20.8 6.4 20.5 C6.1 14.9 6.1 9.2 6.4 3.6 Z"/><path d="M4.2 6.6 C5.2 5.9 6.6 6 7.8 6.8"/><path d="M4.2 10.6 C5.2 9.9 6.6 10 7.8 10.8"/><path d="M4.3 14.6 C5.3 13.9 6.7 14 7.9 14.8"/><path d="M4.2 18.4 C5.2 17.7 6.6 17.8 7.8 18.6"/><path d="M10.6 8.8 C12.6 8.7 14.6 8.7 16.2 8.9"/>` },
   { id: "keepsakes", tint: 8, phoneOnly: true, label: "Keepsakes", icon: `<path d="M7 3.35 C10.3 3.15 13.7 3.12 17 3.22 L17.15 6.12 C13.8 6.22 10.3 6.26 6.9 6.2 Z"/><path d="M7.7 6.21 C7.5 7.3 5.15 7.6 4.95 9.6 L4.9 18.9 C4.9 20.3 5.8 21 7.1 21 L16.9 20.9 C18.2 20.9 19.1 20.2 19.1 18.8 L19 9.5 C18.8 7.6 16.6 7.2 16.4 6.16"/><path d="M7.45 10.2 C7.35 11.3 7.35 12.4 7.45 13.4" stroke-width="1.3"/><g fill="currentColor" stroke-width="0.5"><path d="M9.59 14.86 L10.04 16.50 L11.81 17.11 L10.24 18.09 L10.09 19.74 L8.79 18.62 L7.16 19.10 L7.81 17.53 L6.62 16.00 L8.55 16.28 Z"/><path d="M14.10 13.80 L15.36 15.34 L17.23 15.03 L16.28 16.65 L17.31 18.48 L15.29 17.97 L13.99 19.11 L13.78 17.35 L12.17 16.50 L13.73 15.69 Z"/><path d="M13.03 10.17 L12.94 11.79 L14.28 12.72 L12.69 13.12 L12.24 14.74 L11.36 13.32 L9.91 13.27 L10.76 12.10 L10.31 10.65 L11.74 11.17 Z"/></g>` },
-  { id: "motion", tint: 2, label: "Motion", icon: `<path d="M4 8.1 C7.3 8 10.6 8 13.9 8.1 C15.6 8.1 16.4 6.6 15.6 5.4 C14.9 4.4 13.2 4.6 12.8 5.9"/><path d="M4 12.1 C8.3 12 12.7 12 16.8 12.2 C18.7 12.3 19.8 13.6 19.2 15.1 C18.6 16.6 16.6 16.6 16.2 15.2"/><path d="M4.1 16.1 C5.8 16 7.4 16 9 16.1"/>` },
-  { id: "gameplay", tint: 3, label: "Gameplay", icon: `<path d="M14.6 6.2 C14.6 7.7 13.5 8.8 12 8.8 C10.5 8.8 9.4 7.6 9.4 6.2 C9.4 4.7 10.6 3.6 12 3.6 C13.5 3.6 14.6 4.8 14.6 6.2 Z"/><path d="M9.6 9.5 C11.2 9.2 12.8 9.2 14.4 9.5"/><path d="M10.3 9.7 C10.1 12.4 9.3 15 7.9 17.2"/><path d="M13.7 9.7 C13.9 12.4 14.7 15 16.1 17.2"/><path d="M6.2 17.4 C10 17 14 17 17.8 17.4 C18.2 18.4 18.2 19.4 17.8 20.4 C14 20.8 10 20.8 6.2 20.4 C5.8 19.4 5.8 18.4 6.2 17.4 Z"/>` },
   { id: "display", tint: 4, label: "Display", icon: `<path d="M4 5.2 C9.4 4.9 14.6 4.9 20 5.2 C20.2 8.9 20.2 12.9 19.9 16.9 C14.6 17.2 9.4 17.2 4.1 16.9 C3.8 12.9 3.8 8.9 4 5.2 Z"/><path d="M12 17.1 C12 18 12 19 12.1 19.9"/><path d="M8.8 20.1 C11 19.9 13.2 19.9 15.3 20.2"/>` },
   { id: "sound", tint: 5, label: "Sound", icon: `<path d="M10.9 5.2 C9.4 6.4 7.9 7.8 6.5 9.1 L3.4 9.2 C3.2 11.1 3.2 13 3.4 14.9 L6.5 15 C7.9 16.3 9.4 17.6 10.9 18.9 C11.2 14.4 11.2 9.7 10.9 5.2 Z"/><path d="M14.4 9.4 C15.6 10.9 15.6 13.2 14.5 14.7"/><path d="M17.2 6.9 C19.9 9.9 19.9 14.4 17.3 17.4"/>` },
+  { id: "gameplay", tint: 3, label: "Gameplay", icon: `<path d="M14.6 6.2 C14.6 7.7 13.5 8.8 12 8.8 C10.5 8.8 9.4 7.6 9.4 6.2 C9.4 4.7 10.6 3.6 12 3.6 C13.5 3.6 14.6 4.8 14.6 6.2 Z"/><path d="M9.6 9.5 C11.2 9.2 12.8 9.2 14.4 9.5"/><path d="M10.3 9.7 C10.1 12.4 9.3 15 7.9 17.2"/><path d="M13.7 9.7 C13.9 12.4 14.7 15 16.1 17.2"/><path d="M6.2 17.4 C10 17 14 17 17.8 17.4 C18.2 18.4 18.2 19.4 17.8 20.4 C14 20.8 10 20.8 6.2 20.4 C5.8 19.4 5.8 18.4 6.2 17.4 Z"/>` },
+  { id: "motion", tint: 2, label: "Motion", icon: `<path d="M4 8.1 C7.3 8 10.6 8 13.9 8.1 C15.6 8.1 16.4 6.6 15.6 5.4 C14.9 4.4 13.2 4.6 12.8 5.9"/><path d="M4 12.1 C8.3 12 12.7 12 16.8 12.2 C18.7 12.3 19.8 13.6 19.2 15.1 C18.6 16.6 16.6 16.6 16.2 15.2"/><path d="M4.1 16.1 C5.8 16 7.4 16 9 16.1"/>` },
   { id: "data", tint: 6, label: "Data", icon: `<path d="M3.6 11.4 C9.2 11 14.8 11 20.4 11.4 C20.6 14.4 20.5 17.4 20.2 20.4 C14.8 20.7 9.2 20.7 3.8 20.4 C3.4 17.4 3.4 14.4 3.6 11.4 Z"/><path d="M6 11.2 C6 9.2 6.1 7.2 6.3 5.4 C9 5.2 11.6 5.2 14.2 5.4 C14.4 7.2 14.4 9.2 14.3 11.2"/><path d="M9.4 5.4 C9.4 4.6 9.5 4 9.6 3.4 C12.4 3.2 15.2 3.2 17.8 3.5 C18 6 18 8.6 17.9 11.2"/><path d="M10 15.6 C11.4 15.5 12.6 15.5 14 15.6"/>` },
   { id: "about", tint: 7, label: "About", icon: `<path d="M9 4.4 C12.6 4.2 16.2 4.2 19.8 4.5 C20 8.8 20 13.1 19.8 17.3 C16.2 17.6 12.6 17.6 9 17.4 L4.2 10.9 Z"/><path d="M10.4 10.9 C10.4 11.6 9.9 12.1 9.2 12.1 C8.5 12.1 8 11.6 8 10.9 C8 10.2 8.5 9.7 9.2 9.7 C9.9 9.7 10.4 10.2 10.4 10.9 Z"/><path d="M12.8 8.6 C14.6 8.5 16.2 8.5 17.8 8.7"/><path d="M12.8 12.8 C14.2 12.7 15.6 12.7 16.8 12.9"/>` },
 ];
@@ -40601,7 +40849,7 @@ function stepSettingsPanel(step) {
 function handleSettingsPageArrow(e) {
   if (!$("settingsModal").classList.contains("open")) return;
   const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
-  if (!step) return;
+  if (!step || e.isComposing || e.keyCode === 229) return;   // the arrows are choosing a word in the name line
   e.preventDefault();
   e.stopPropagation();
   stepSettingsPanel(step);
@@ -40611,25 +40859,31 @@ function renderSettingsTabs() {
   const rail = $("settingsTabs");
   if (!rail) return;
   const fresh = newKeepsakeCount();
-  rail.innerHTML = settingsPanels().map((p) => {
+  const panels = settingsPanels(), at = panels.findIndex((p) => p.id === settingsPanel);
+  rail.innerHTML = panels.map((p, i) => {
     const on = p.id === settingsPanel;
     // The drawer's divider carries the unread count the hidden desk button used to.
     const count = p.id === "keepsakes"
       ? `<span class="set-tab-count js-keepsakes-count${fresh ? "" : " is-empty"}" aria-hidden="true">${fresh || ""}</span>` : "";
-    return `<button type="button" class="set-tab${on ? " active" : ""}" id="set-tab-${p.id}" role="tab" ` +
+    return `<button type="button" class="set-tab${on ? " active" : ""}${Math.abs(i - at) > 1 ? " is-far" : ""}" id="set-tab-${p.id}" role="tab" ` +
       `aria-selected="${on}" aria-controls="set-panel-${p.id}" tabindex="${on ? 0 : -1}" ` +
-      `data-panel="${p.id}" style="--tab-tint: var(--set-tab-${p.tint}); --tab-ink: var(--set-tab-${p.tint}-deep)">` +
+      `data-panel="${p.id}" style="--tab-tint: var(--set-tab-${p.tint}); --tab-ink: var(--set-tab-${p.tint}-deep); ` +
+      // where it lies in a phone's stack (styles.css, .set-tab): its place, how many there are, and how near the top
+      `--i: ${i}; --n: ${panels.length}; --z: ${panels.length - Math.abs(i - at)}">` +
       `<svg class="set-tab-icon" viewBox="0 0 24 24" aria-hidden="true">${p.icon}</svg><span>${p.label}</span>${count}</button>`;
   }).join("");
+  if (fresh) $("set-tab-keepsakes")?.setAttribute("aria-label", `Keepsakes, ${fresh} new`);
+  sayTabsRun();
   rail.querySelectorAll("[data-panel]").forEach((b) => {
     b.addEventListener("click", () => showSettingsPanel(b.dataset.panel));
   });
-  showOpenDivider();
+  if (rail.dataset.open !== settingsPanel) { rail.dataset.open = settingsPanel; showOpenDivider(); }   // a box ticked leaves a swiped strip where it is
   // Roving tabindex: only the open divider is in the tab order, so the arrow keys
   // are how a keyboard reaches the others (Tab walks past the rail into the page).
   // The rail element outlives every re-render, so bind this once.
   if (rail.dataset.wired) return;
   rail.dataset.wired = "1";
+  window.addEventListener("resize", sayTabsRun);
   rail.addEventListener("keydown", (e) => {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     let next = null;
@@ -40644,26 +40898,44 @@ function renderSettingsTabs() {
     showSettingsPanel(next);
   });
 }
-// On a phone the dividers are a strip that scrolls sideways and holds its place from one visit to
-// the next, so the open one can be lying past either end of it.
+// On a phone the dividers are a strip that scrolls sideways, three across, and the open one is brought to the
+// middle with a whole neighbour on each side to tap. That is when the one before it has just reached its own
+// place in the stack (7px for each one behind, styles.css). The two ends stop by themselves. The widths are
+// added up because a stacked tab's own offsetLeft is the place it is stuck at, not the one it came from.
 function showOpenDivider() {
-  const rail = $("settingsTabs"), tab = $(`set-tab-${settingsPanel}`);
-  if (!rail || !tab) return;
-  const r = rail.getBoundingClientRect(), t = tab.getBoundingClientRect();
-  if (t.left < r.left) rail.scrollLeft += t.left - r.left - 20;
-  else if (t.right > r.right) rail.scrollLeft += t.right - r.right + 20;
+  const rail = $("settingsTabs"), tabs = [...rail.children], before = tabs.indexOf($(`set-tab-${settingsPanel}`)) - 1;
+  const gap = parseFloat(getComputedStyle(rail).columnGap) || 0;
+  rail.scrollLeft = tabs.slice(0, Math.max(0, before)).reduce((sum, t) => sum + t.offsetWidth + gap - 7, 0);
+}
+// On a computer the sheet is centred for each divider as it opens, then keeps its top edge for as long
+// as that divider is up, so a choice that makes the page longer (Custom's boxes, Large text) grows it
+// downwards only. Centred the whole time, the button just pressed slid out from under the pointer and
+// a second click landed on the setting below it. The dividers are held with it. In a short window the
+// sheet fills the screen anyway, and along the top of a narrow one it already hangs from its top.
+function seatSettings() {
+  const shell = document.querySelector("#settingsModal .settings-shell"), first = $("settingsTabs").firstElementChild;
+  shell.classList.remove("is-seated");
+  if (!first || !$("settingsModal").classList.contains("open")
+      || !window.matchMedia("(min-width: 765px) and (min-height: 561px)").matches) return;
+  const top = Math.round(shell.getBoundingClientRect().top);
+  shell.style.setProperty("--seat-top", `${top}px`);
+  shell.style.setProperty("--seat-tabs", `${first.getBoundingClientRect().top - top}px`);
+  shell.classList.add("is-seated");
 }
 function showSettingsPanel(id) {
   if (!settingsPanels().some((p) => p.id === id)) id = settingsPanels()[0].id;
   settingsPanel = id;
+  shutSlip();   // a question left on one tab is not still open on the way back
   // The body was built for the width the modal opened at; a phone-only divider that has since
   // come into reach (a rotation) has no panel yet, so the body is drawn again with it.
-  if (!$(`set-panel-${id}`)) { renderSettingsBody(); return; }
+  if (!$(`set-panel-${id}`)) { renderSettingsBody(); seatSettings(); return; }
   $("settingsBody").querySelectorAll(".set-panel").forEach((p) => { p.hidden = p.id !== `set-panel-${id}`; });
   if (id === "keepsakes") fillSettingsKeepsakes();
+  mountSmallDesk();
   renderSettingsTabs();
   const card = document.querySelector("#settingsModal .settings-card");
   if (card) card.scrollTop = 0;   // a new divider opens at the top of its page
+  seatSettings();
   const tab = $(`set-tab-${id}`);
   if (tab) { try { tab.focus({ preventScroll: true }); } catch (_) { tab.focus(); } }
 }
@@ -40710,24 +40982,21 @@ function coverStickerSettingsHTML() {
    (preserveAspectRatio none, non-scaling strokes), with the wax and the label kept in HTML so
    neither is squashed with it. */
 const ENVELOPE_SEALED = `<svg viewBox="0 0 200 62" preserveAspectRatio="none" aria-hidden="true">` +
-  `<rect class="kr ln" x=".5" y=".5" width="199" height="61" rx="2"/>` +
-  `<path class="fib" d="M16 44l9 .7M150 52l12-.5M38 55l7 .4M172 40l8-.6"/>` +
+  `<rect class="kr" x=".5" y=".5" width="199" height="61"/>` +
   `<path class="fold" d="M.5 61.5 88 22M199.5 61.5 112 22"/>` +
-  `<path class="kr-dk ln" d="M.5 .5H199.5L104.5 24.2Q100 26.2 95.5 24.2Z"/>` +
-  `<path class="fib" d="M40 6l10 .5M140 8l9-.6M78 14l6 .3"/></svg>` +
+  `<rect class="ln" fill="none" x=".5" y=".5" width="199" height="61"/>` +   // over the folds, whose ends would lie on it
+  `<path class="kr-dk ln" d="M.5 .5H199.5L104.5 24.2Q100 26.2 95.5 24.2Z"/></svg>` +
   `<span class="env-wax" aria-hidden="true"><svg viewBox="0 0 10 10"><path d="M5 1.2v7.6M1.7 3.1l6.6 3.8M8.3 3.1 1.7 6.9"/></svg></span>`;
 const ENVELOPE_OPENED = `<svg viewBox="0 0 200 62" preserveAspectRatio="none" aria-hidden="true">` +
   `<path class="kr-in ln" d="M.5 22.5 97 1.2Q100 .4 103 1.2L199.5 22.5Z"/>` +
   `<g class="env-sheet"><rect class="sheet ln" x="24" y="7" width="152" height="40"/>` +
   `<path class="rule" d="M36 14.5H170M36 21H170M36 27.5H170"/><path class="marg" d="M33 7V47"/></g>` +
-  `<rect class="kr ln" x=".5" y="22.5" width="199" height="39"/>` +
+  `<rect class="kr" x=".5" y="22.5" width="199" height="39"/>` +
   `<path class="fold" d="M.5 22.5 88 43M199.5 22.5 112 43M.5 61.5 100 38.5 199.5 61.5"/>` +
-  `<path class="fib" d="M20 34l8 .5M166 33l9-.4M60 56l7 .3"/></svg>`;
+  `<rect class="ln" fill="none" x=".5" y="22.5" width="199" height="39"/></svg>`;
 
 function renderSettingsBody() {
   disarmBookplateTitle();   // the re-render replaces the bookplate, so no arm may outlive it
-  const diffOpts = [{ val: "last", label: "Last" }].concat(MODE_ORDER.map((m) => ({ val: m, label: MODES[m].label })));
-  const statsOpts = [{ val: "all", label: "All" }, { val: "last", label: "Last" }, { val: "infinite", label: "Infinite" }].concat(MODE_ORDER.map((m) => ({ val: m, label: MODES[m].label })));
   const zones = (typeof Intl.supportedValuesOf === "function") ? Intl.supportedValuesOf("timeZone") : COMMON_TZ_FALLBACK;
   const detectedTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
   // supportedValuesOf omits UTC and aliases that Intl still accepts. Preserve a saved
@@ -40739,97 +41008,126 @@ function renderSettingsBody() {
       zoneSet.add(settings.timezone);
     } catch (_) { /* an invalid stored zone uses Auto */ }
   }
-  const tzOpts = [{ val: "auto", label: `Auto (detected: ${detectedTz})` }]
-    .concat([...zoneSet].sort().map((z) => ({ val: z, label: z.replace(/_/g, " ") })));
+  // Listed by the words shown. Where the list holds a place under both its names, the one picked keeps the line.
+  const byWords = new Map([...zoneSet].map((z) => [zoneWords(z), z]));
+  if (zoneSet.has(settings.timezone)) byWords.set(zoneWords(settings.timezone), settings.timezone);
+  const tzOpts = [{ val: "auto", label: `Auto: ${zoneWords(detectedTz).split("/").at(-1)}` }]
+    .concat([...byWords.keys()].sort().map((words) => ({ val: byWords.get(words), label: words })));
   const panels = {};
   panels.notebook =
     setSection("",
       setBookplateHTML() +
-      setEraGridHTML()
+      setEraGridHTML() +
+      setDressHTML()
     ) + coverStickerSettingsHTML();
   panels.keepsakes = `<div id="setKeepsakesBody" class="set-keepsakes"></div>`;
   panels.motion =
     setSection("",
-      setChoiceHTML("reduceMotion", "Reduce motion", "Auto follows your system", [{ val: "auto", label: "Auto" }, { val: "on", label: "On" }, { val: "off", label: "Off" }]) +
-      setChoiceHTML("animSpeed", "Animation speed", "", [{ val: "normal", label: "Normal" }, { val: "fast", label: "Fast" }, { val: "instant", label: "Instant" }]) +
+      setChoiceHTML("reduceMotion", "Reduce motion", settings.reduceMotion === "auto" && motionReduced() ? "on now, because your device asks for it" : "Auto follows your system", [{ val: "auto", label: "Auto" }, { val: "on", label: "On" }, { val: "off", label: "Off" }]) +
+      setChoiceHTML("reducedFlashing", "Reduce flashing", "no sparks on the clock, no sparkles, no star shower", [{ val: true, label: "On" }, { val: false, label: "Off" }]) +
+      setChoiceHTML("animSpeed", "Animation speed", touchFirst() ? "how fast the pen moves" : "how fast the pen and the pages move", [{ val: "normal", label: "Normal" }, { val: "fast", label: "Fast" }, { val: "instant", label: "Instant" }]) +
       setChecklistHTML([
         // No row on a touch device, where the turn never plays and the switch would do nothing.
-        ...(touchFirst() ? [] : [setCheckHTML("pageTurn", "Page turn", "the paper flip between words")]),
-        setCheckHTML("penCircle", "Pen-circle confirm", "marks your pick before the verdict"),
-        setCheckHTML("sparkles", "Sparkles", "a burst on a correct answer, and a few when you finish typing a real lyric line"),
-        setCheckHTML("timerTension", "Timer tension", "vignette, tremor, and the countdown tick as the clock runs low"),
-        setCheckHTML("reducedFlashing", "Reduced flashing", "also mutes the perfect-game star shower"),
+        ...(touchFirst() ? [] : [setCheckHTML("pageTurn", "Paper flip", "the sheet turning between pages")]),
+        setCheckHTML("penCircle", "Circle my answer", "in pen, just before you find out"),
+        setCheckHTML("sparkles", "Sparkles", "bursts on a streak, and a few when you finish a lyric line"),
+        setCheckHTML("timerTension", "Timer tension", "sparks, dark edges, a shaking word, and a red 3,\u00a02,\u00a01"),
       ])
     );
   panels.gameplay =
-    setSection("",
+    setSection("Turning the page",
       setChecklistHTML([
-        setCheckHTML("autoAdvance", "Auto-advance", "on a hit; or wait and tap “next page”"),
-        setCheckHTML("enterOnMiss", "Enter advances on a miss", "leaves the answer screen"),
-        setCheckHTML("showExamples", "Show example songs", "cards after a miss, and the rest of the field on either verdict"),
-        setCheckHTML("stemMatching", "Match word variants", "off = exact word only (love won’t match loving)"),
-        setCheckHTML("enableHints", "Hints", "where the mode allows them; records note how many you took"),
-        setCheckHTML("censorExplicit", "Censor explicit words", "mask swearing in lyrics &amp; titles (f**k, s**t)"),
-        ...(phoneViewport() ? [setCheckHTML("openKeyboard", "Open keyboard on each page", "focus the answer line as each new word comes up")] : []),
-        setCheckHTML("confirmLeave", "Confirm before leaving a run", "requires a second tap before giving up"),
+        setCheckHTML("autoAdvance", "Turn the page for me", "after a right answer, and after every page of a bonus game"),
+        // Not on a phone, whose keyboard is away by then: the answer line is shut on a miss, so there is no
+        // Enter to press. A tablet keeps it, because a tablet may have a real keyboard.
+        ...(touchFirst() && phoneViewport() ? [] : [setCheckHTML("enterOnMiss", "Enter turns a missed page", "off, you tap “next\u00a0page” yourself")]),
+        ...(phoneViewport() ? [setCheckHTML("openKeyboard", "Open keyboard on each page", "so you can type straight away")] : []),
       ]) +
-      setCountdownHTML() +
-      setChoiceHTML("defaultGameType", "Default game type", "on launch", [{ val: "last", label: "Last" }, { val: "classic", label: "Classic" }, { val: "infinite", label: "Infinite" }, { val: "custom", label: "Custom" }]) +
-      setChoiceHTML("defaultDifficulty", "Default difficulty", "on launch", diffOpts) +
-      setChoiceHTML("defaultStatsTab", "Default stats tab", "which tab opens first", statsOpts)
+      setCountdownHTML()
+    ) +
+    setSection("On the page",
+      setChecklistHTML([
+        setCheckHTML("enableHints", "Hints", "clues you can ask for, in Relaxed and Custom"),
+        setCheckHTML("stemMatching", "Word forms", "“love” also counts loving and loved. Off,\u00a0only\u00a0love"),
+        setCheckHTML("showExamples", "Show example songs", "songs that would have worked, once you have answered"),
+        setCheckHTML("censorExplicit", "Censor explicit words", "stars out swearing in lyrics and titles (f**k, s**t)"),
+      ])
     ) +
     setSection("Daily challenge",
-      setSelectHTML("timezone", "Time zone", "when the daily resets, your local day", tzOpts) +
-      `<p class="set-note">Today here is <b>${todayKey()}</b>. The next puzzle drops in ${formatResetCountdown(msUntilDailyReset())}. Changing this shifts your daily’s reset time and can affect your streak.</p>`
+      setChecklistHTML([
+        setCheckHTML("hideDailyScore", "Seal my Daily result", "until you press OPEN on the bracelet’s tag"),
+      ])
+    ) +
+    setSection("Coming and going",
+      setOpensHTML() +
+      setChecklistHTML([
+        setCheckHTML("confirmLeave", "Confirm before leaving a run", "asks for a second tap"),
+      ])
     );
+  // The day it is here dates the desk, the calendars, and the Daily, so it goes with the other dates, on Display.
+  const dayZone =
+      setSelectHTML("timezone", "Time zone", "sets today’s date, and when the next Daily comes", tzOpts) +
+      `<p class="set-note" id="zoneNote">${zoneSays()}</p>`;
+  // With no row for the desk (a phone), what is left under this heading is the weather, and it says so.
+  // No row where no desk is drawn: under 1120px (DESK_WIDE, and .desk-items in styles.css) it would change nothing.
+  const onDesk = !DESK_WIDE.matches ? "" : setChoiceHTML("deskDensity", "Desk decorations", "objects on the desk beside the page", [{ val: "full", label: "Full" }, { val: "quiet", label: "Quiet" }, { val: "bare", label: "Bare" }, { val: "custom", label: "Custom" }]);
   panels.display =
     setSection("",
-      setChoiceHTML("theme", "Theme", "a dark notebook for low light", [{ val: "light", label: "Light" }, { val: "system", label: "System" }, { val: "dark", label: "Dark" }]) +
-      setChoiceHTML("textSize", "Text size", "across the notebook and menus", [{ val: "small", label: "Small" }, { val: "standard", label: "Standard" }, { val: "large", label: "Large" }]) +
-      setChoiceHTML("deskDensity", "Desk decorations", "objects on the desk beside the page", [{ val: "full", label: "Full" }, { val: "quiet", label: "Quiet" }, { val: "bare", label: "Bare" }, { val: "custom", label: "Custom" }]) +
-      (settings.deskDensity === "custom" ? setDeskPropsHTML() : "") +
-      setChoiceHTML("weekStart", "Week starts on", "for every calendar in the notebook", [{ val: "mon", label: "Monday" }, { val: "sun", label: "Sunday" }]) +
-      setChoiceHTML("clock", "Time format", "", [{ val: "12", label: "12-hour" }, { val: "24", label: "24-hour" }]) +
+      setChoiceHTML("theme", "Theme", "System follows your device", [{ val: "light", label: "Light" }, { val: "system", label: "System" }, { val: "dark", label: "Dark" }]) +
+      setChoiceHTML("textSize", "Text size", "", [{ val: "small", label: "Small" }, { val: "standard", label: "Standard" }, { val: "large", label: "Large" }]) +
       // Deliberately theme-neutral: the old "darker ink, whiter paper" described the
       // light palette only, and became a lie the moment high contrast started working
       // on the dark page, where the ink goes lighter and the paper darker.
       setChoiceHTML("highContrast", "High contrast", "stronger ink. Auto follows your system", [{ val: "auto", label: "Auto" }, { val: "on", label: "On" }, { val: "off", label: "Off" }]) +
       setChecklistHTML([
-        setCheckHTML("colorBlindAlbums", "Colour-blind album colours", "a more distinguishable palette"),
-        setCheckHTML("seasonalEffects", "Seasonal effects", "falling snow in December, leaves in autumn"),
+        setCheckHTML("colorBlindAlbums", "Colour-blind album colours", "colours easier to tell apart", setPaletteHTML()),
+      ])
+    ) +
+    setSection(onDesk ? "On the desk" : "The season",
+      onDesk +
+      setChecklistHTML([
+        setCheckHTML("seasonalEffects", "Seasonal effects", "falling snow in December, leaves around Halloween"),
         setCheckHTML("settledSnow", "Settled snow", "builds up on the desk through December"),
-        setCheckHTML("hideDailyScore", "Seal Daily results until reveal", "keeps the tally, bracelet, and recap covered until you open them with the tag on the bracelet"),
-      ]));
+        // The "Every December" row on the Mastery button card, again: the same setting, and only while it has something to change.
+        ...(isDecember(todayKey()) ? [setCheckHTML("decemberSnow", "Snowy start button", "off shows your own button")] : []),
+      ])
+    ) +
+    setSection("Dates and times",
+      setChoiceHTML("weekStart", "Week starts on", "for every calendar in the notebook", [{ val: "mon", label: "Monday" }, { val: "sun", label: "Sunday" }]) +
+      setChoiceHTML("clock", "Time format", "", [{ val: "12", label: "1:13 PM", say: "12-hour" }, { val: "24", label: "13:13", say: "24-hour" }]) +
+      dayZone
+    );
   panels.sound =
     setSection("",
+      // The switch for all of it on a line of its own, and the four kinds hung under it.
+      setChecklistHTML([setCheckHTML("sound", "Sound effects", soundStatusText())], "lead") +
       setChecklistHTML([
-        setCheckHTML("sound", "Sound effects", "master switch; off by default"),
-        setCheckHTML("soundFeedback", "Answers &amp; hints", "hit, miss, and hint sounds"),
+        setCheckHTML("soundFeedback", "Answers &amp; hints", "right, wrong, and each hint"),
         setCheckHTML("soundPaper", "Paper &amp; pencil", "page turns, pen strokes, cards, dice, and closing the notebook"),
-        setCheckHTML("soundTimer", "Countdown tick", "the final three seconds when timer tension is on"),
+        setCheckHTML("soundTimer", "Countdown tick", "one for each of the last three seconds. Needs Timer tension"),
         setCheckHTML("soundUnlocks", "Unlock chimes", "charms, stickers, polaroids, and Mastery levels"),
-      ]) +
-      `<p class="set-note" id="soundStatus">${soundStatusText()}</p>`
+      ], "under")
     );
   panels.data =
-    setSection("On your phone", offlineSettingsHTML()) +
-    setSection("", pendingRestore ? restoreAskHTML() :
-      `<p class="set-note">Your stats, charms, and records live in this browser’s storage. That’s safe day-to-day, but not fool-proof: clearing your browser data, switching devices, or some private-browsing modes can wipe it. If you’d hate to lose your progress, export a backup now and then.</p>` +
+    setSection("Backup", pendingRestore ? restoreAskHTML() :
+      backupNoteHTML() +
       `<div class="set-actions"><button class="env-btn sealed" data-action="export">${ENVELOPE_SEALED}<span class="env-lab">Export backup</span></button>` +
       // Not over a live run, for the reason "Everything" is locked: the reload's pagehide folds
       // the run's pages into the notebook that was just restored.
-      `<button class="env-btn opened" data-action="import"${settingsOverRun() ? " disabled" : ""}>${ENVELOPE_OPENED}<span class="env-lab">${settingsOverRun() ? "Import between runs" : "Import backup"}</span></button></div>`
+      `<button class="env-btn opened" data-action="import"${settingsOverRun() ? " disabled" : ""}>${ENVELOPE_OPENED}<span class="env-lab">${settingsOverRun() ? "<b>Import backup</b>after this run" : "Import backup"}</span></button></div>` +
+      `<p class="set-note last-backup" role="status">${lastBackupHTML()}</p>`
     ) +
+    setSection("Offline", offlineSettingsHTML()) +
     `<div class="set-danger">` +
-      `<p class="danger-head">the ledger</p>` +
-      `<p class="danger-sub">stamped void, and void is forever</p>` +
+      `<p class="danger-head" role="heading" aria-level="3">the ledger</p>` +
+      `<p class="danger-sub" role="status">${lastVoid ? "undo it now, or it is final when you close this" : "press a line to erase it, and it asks you first"}</p>` +
       dangerRowsHTML() +
     `</div>`;
   panels.about =
     setSection("",
       `<div class="set-about">` +
-      `<p>Swift to the Song Association: a songwriter’s-notebook word game. Fan-made and unofficial; lyrics belong to their writers.</p>` +
-      `<p> Inspired by ELLE.</p>` +
+      `<p>Swift to the Song Association is a <span style="white-space:nowrap">fan-made</span> word game about Taylor Swift’s songs. It is not official, and the lyrics belong to their writers.</p>` +
+      `<p>Inspired by Song Association, the video series by ELLE.</p>` +
       `<div class="about-notes">` +
         `<a class="about-note about-note--gh" href="https://github.com/swiftothecore/swift-association" target="_blank" rel="noopener">` +
           `<span class="about-note-paper">` +
@@ -40852,6 +41150,7 @@ function renderSettingsBody() {
       `</div>` +
       // The credits door. Hidden during a run: the modal only pauses the clock, and walking off
       // to a page from the middle of a game would leave the run open underneath it.
+      `<div class="about-links">` +
       (settingsOverRun() ? "" :
         `<button type="button" class="about-feedback about-credits" data-action="credits">` +
           `<svg class="about-feedback-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
@@ -40861,7 +41160,7 @@ function renderSettingsBody() {
         `<svg class="about-feedback-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
           `<path d="M4 4.6 C7.4 4.3 10.8 4.3 14 4.5 L19.9 10.3 C20 12.4 20 14.4 19.8 16.3 C16.6 16.5 13.3 16.5 10.1 16.4 L6.6 19.5 L7.9 16.4 C6.6 16.4 5.3 16.4 4.1 16.3 C3.8 12.4 3.8 8.4 4 4.6 Z"/>` +
           `<path d="M8 8.9 C9.2 8.8 10.4 8.8 11.5 8.9"/><path d="M8 12.8 C10.4 12.7 12.8 12.8 15 12.9"/>` +
-        `</svg>Send feedback</a>` +
+        `</svg>Send feedback</a></div>` +
       `</div>`
     );
 
@@ -40877,9 +41176,12 @@ function renderSettingsBody() {
     `${p.id === settingsPanel ? "" : " hidden"}>${panels[p.id]}</div>`
   ).join("");
   if (settingsPanel === "keepsakes") fillSettingsKeepsakes();
+  mountSmallDesk();
   renderSettingsTabs();
+  seatAnswerRows();
+  tieSettingsNotes($("settingsBody"));
   wireSettingsBody();
-  mountOfflineSettings($("settingsBody"), GUESTS);
+  mountOfflineSettings($("settingsBody"), GUESTS, fmtClock);
   if (wasSel) {
     // Nothing left to go back to (every ledger line under the voided one dead or locked): the tab.
     const back = $("settingsBody").querySelector(wasSel) || $(`set-tab-${settingsPanel}`);
@@ -40896,10 +41198,11 @@ function settingsFocusSelector(d) {
     : d.eraPick !== undefined ? `[data-era-pick="${CSS.escape(d.eraPick)}"]`
     : d.select ? `[data-select="${CSS.escape(d.select)}"]`
     : d.countdown ? `[data-countdown="${CSS.escape(d.countdown)}"]`
-    : d.deskProp ? `[data-desk-prop="${CSS.escape(d.deskProp)}"]`
+    : d.deskThing ? `[data-desk-thing="${CSS.escape(d.deskThing)}"]`
     // Taking a photo off takes its Remove button too, so both photo controls come back to Change.
     : d.avatar ? `[data-avatar="change"]`
-    // A voided line has nothing left to lose and goes dead, so the next live one down the ledger.
+    // A voided line is its own undo until the menu closes, so the keyboard stays on it. A line whose undo
+    // has just been let go by the next void is dead, and hands on to the next live one.
     : d.danger ? `[data-danger="${CSS.escape(d.danger)}"]:not([disabled]), [data-danger="${CSS.escape(d.danger)}"] ~ .led-row:not([disabled])`
     : null;
 }
@@ -40923,6 +41226,7 @@ function redrawUnderSettings(key) {
     else if (up("bonusplay") && $("bonusCloud")) paintCloud();
     return;
   }
+  if (key === "decemberSnow" && up("mastery")) { renderMasteryPage(); return; }   // its own row for the same switch
   if (key === "enableHints" && up("start")) { updateBlurb(); return; }   // the difficulty sheet and Custom's card both say hints
   if (key === "enableHints" && up("guestdetail") && guestSelected && guestSelected !== LINEUP_PASS.id) { renderGuestDetail(guestSelected); return; }
   if (!SETTINGS_DRAWN_IN.has(key)) return;
@@ -40990,7 +41294,34 @@ function recensorPage(root) {
   }
 }
 
-let dangerTimer = null;
+// The line that says the cover is full is at the head of the grid, which can be more than a screen up, so
+// the card that was pressed says it as well, for as long as it takes to read.
+let coverFullTimer = null;
+function sayCoverFull(card) {
+  quietCoverCard();
+  card.classList.add("is-full");
+  card.querySelector(".set-cover-state").textContent = "Cover is full";
+  coverFullTimer = setTimeout(quietCoverCard, 3000);
+}
+function quietCoverCard() {
+  clearTimeout(coverFullTimer);
+  const card = $("settingsBody").querySelector(".set-cover-sticker.is-full");
+  if (!card) return;   // the grid has been drawn again since
+  card.classList.remove("is-full");
+  card.querySelector(".set-cover-state").textContent = "In drawer";
+}
+
+// Every press redraws the sheet, so a new tick arrived with its stroke already down and the pen in the
+// stylesheet (.set-check-tick) was never seen. The box just ticked is put back to unwritten for one
+// layout, and then written. Found by its setting and not by the focus, which Safari never gives a button.
+function writeTick(d) {
+  const tick = $("settingsBody").querySelector(settingsFocusSelector(d) + '[aria-pressed="true"] .set-check-tick');
+  if (!tick) return;
+  tick.classList.add("is-unwritten");
+  tick.getBoundingClientRect();
+  tick.classList.remove("is-unwritten");
+}
+
 function wireSettingsBody() {
   const body = $("settingsBody");
   body.querySelectorAll("[data-cover-sticker]").forEach((button) => button.addEventListener("click", () => {
@@ -40998,6 +41329,7 @@ function wireSettingsBody() {
     if (stickerCount(earned) <= COVER_STICKER_LIMIT) return;
     if (button.getAttribute("aria-disabled") === "true") {
       $("coverStickerStatus").textContent = "Your cover is full. Take one off to make room for another.";
+      sayCoverFull(button);
       return;
     }
     settings.coverStickerSlots = toggleCoverSticker(earned, settings.coverStickerSlots, button.dataset.coverSticker);
@@ -41012,7 +41344,7 @@ function wireSettingsBody() {
     const revealHeldDaily = disablingDailySeal && dailyResultIsSealed();
     // Sound has a second control in the corner, so it writes through setSound (which saves,
     // applies, repaints that icon, and auditions the chime) rather than duplicating the flip.
-    if (k === "sound") { setSound(!settings.sound); renderSettingsBody(); return; }
+    if (k === "sound") { setSound(!settings.sound); renderSettingsBody(); writeTick(b.dataset); return; }
     settings[k] = !settings[k];
     // The seal going on covers the Dailies to come. The ones already on the calendar have been read
     // with it off, and one saved before a day kept `revealed` would count as sealed: Stats, the
@@ -41036,21 +41368,30 @@ function wireSettingsBody() {
     }
     if (disablingDailySeal && !settings.hideDailyScore) releaseDailySeal(revealHeldDaily);
     redrawUnderSettings(k);
+    if (settings[k] && SOUND_SAMPLES[k]) playSound(SOUND_SAMPLES[k]);
+    writeTick(b.dataset);   // last, after anything that draws the sheet a second time
   }));
   body.querySelectorAll("[data-choice]").forEach((b) => b.addEventListener("click", () => {
-    // Custom opens on the desk as it already stands, so the first tick changes one thing.
-    if (b.dataset.choice === "deskDensity" && b.dataset.val === "custom" && settings.deskDensity !== "custom") {
+    if (b.dataset.choice === "opens") {
+      const usual = b.dataset.val === "usual";
+      if (usual === opensOnUsual()) return;
+      // The usual starts as the front page stands now, so its two lines open with an answer on each.
+      settings.defaultGameType = usual ? pickedGameType : "last";
+      settings.defaultDifficulty = usual ? pickedMode.id : "last";
+      saveSettings(settings); renderSettingsBody();
+      return;
+    }
+    // The first time, Custom opens on the desk as it already stands, so the first tick changes one thing.
+    // After that it comes back to the player's own ticks, however many of the others were tried in between.
+    if (b.dataset.choice === "deskDensity" && b.dataset.val === "custom" && settings.deskDensity !== "custom" && !settings.deskHidden?.length) {
       settings.deskHidden = deskHiddenIds().slice();
     }
     settings[b.dataset.choice] = b.dataset.val;
+    // A switch with two answers is kept as true or false, not as the word on its button.
+    if (typeof DEFAULT_SETTINGS[b.dataset.choice] === "boolean") settings[b.dataset.choice] = b.dataset.val === "true";
     saveSettings(settings);
     const draw = () => { applySettings(); renderSettingsBody(); redrawUnderSettings(b.dataset.choice); };
     if (b.dataset.choice === "theme") turnLights(draw); else draw();
-  }));
-  body.querySelectorAll("[data-desk-prop]").forEach((b) => b.addEventListener("click", () => {
-    const id = b.dataset.deskProp, hidden = deskHiddenIds();
-    settings.deskHidden = hidden.includes(id) ? hidden.filter((x) => x !== id) : [...hidden, id];
-    saveSettings(settings); applySettings(); renderSettingsBody();
   }));
   body.querySelectorAll("[data-era-pick]").forEach((b) => b.addEventListener("click", () => {
     setFavouriteAlbum(b.dataset.eraPick);   // "" clears it; the album list is validated there
@@ -41061,7 +41402,20 @@ function wireSettingsBody() {
     settings[sel.dataset.select] = sel.value;
     saveSettings(settings);
     refreshDateSurfaces();   // the reset zone dates the desk and seasonal art too
-    renderSettingsBody();       // refresh the "today here is…" note
+    // The list is left as it is. Drawn again on every change, it forgot what was being typed: the "e" of
+    // Europe saved Amsterdam, and the "u" after it, starting a new word, saved UTC.
+    if (sel.dataset.select === "timezone") {
+      const note = $("zoneNote");
+      if (note) note.innerHTML = zoneSays();
+      // The Daily's line on the ledger counts a streak up to today, unless it has just been voided and is its own undo.
+      const row = body.querySelector('.led-row[data-danger="daily"]:not(.voided, :disabled)');
+      if (row) {
+        const { name, cost, asks } = dangerItems().find((it) => it.key === "daily");
+        row.querySelector(".led-count").textContent = cost;
+        row.dataset.asks = asks;
+        row.setAttribute("aria-label", dangerSpoken("daily", name, cost));
+      }
+    } else renderSettingsBody();
     redrawUnderSettings(sel.dataset.select);
   }));
   $("settingsBody").querySelectorAll("[data-countdown]").forEach((b) => b.addEventListener("click", () => {
@@ -41076,6 +41430,9 @@ function wireSettingsBody() {
   const nameField = $("set-playerName");
   if (nameField) {
     nameField.addEventListener("input", () => fitNameField(nameField));
+    // Return is the end of writing a name: on a touch screen the caret goes, and the keyboard with it.
+    // Not on a computer, where the next Tab would start again from the top of the sheet.
+    nameField.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing && touchFirst()) nameField.blur(); });
     // The modal can render while it is still closed, so the fit waits for the line to have a
     // width, and it is redone only when that width changes: the fit itself changes the
     // field's height, which would otherwise set this off again.
@@ -41093,19 +41450,22 @@ function wireSettingsBody() {
     saveSettings(settings);
     paintCoverName();
     checkPianoEgg(settings.playerName);
+    signBookplatePhoto();
     signedElsewhere();
     refreshStartBoard();   // re-sign the start-screen records live
     if (screens.records.classList.contains("active")) renderRecordsPage(takesShown);
     if ($("masteryBody")) renderMasteryPage();   // re-sign the mastery signature previews live
   });
+  document.fonts?.ready.then(() => fitPhotoName(body));
   const titleDoor = body.querySelector("[data-bp-title]");
   if (titleDoor) titleDoor.addEventListener("click", bookplateTitleToMastery);
+  body.querySelectorAll("[data-dress]").forEach((b) => b.addEventListener("click", () => openDressDoor(b.dataset.dress)));
   body.querySelectorAll("[data-avatar]").forEach((b) => b.addEventListener("click", () => {
-    if (b.dataset.avatar === "remove") applyAvatar("");
+    if (b.dataset.avatar === "remove") takePhotoOff(b);
     else chooseAvatar((url) => applyAvatar(url));
   }));
   body.querySelectorAll("[data-action]").forEach((b) => b.addEventListener("click", () => {
-    if (b.dataset.action === "export") exportBackup();
+    if (b.dataset.action === "export") { if (exportBackup() && pendingRestore) b.textContent = "exported just now"; }
     else if (b.dataset.action === "import" && !settingsOverRun()) $("importFile").click();
     else if (b.dataset.action === "keep" || b.dataset.action === "restore") {
       if (b.dataset.action === "restore" && settingsOverRun()) return;
@@ -41122,7 +41482,13 @@ function wireSettingsBody() {
       if (from !== "credits") openCredits(backWithoutLoop("credits", from));
     }
   }));
-  body.querySelectorAll(".led-row[data-danger]").forEach((r) => r.addEventListener("click", () => armDanger(r)));
+  body.querySelectorAll(".led-row[data-danger]").forEach((r) => r.addEventListener("click", () => pressLedgerLine(r)));
+}
+
+// The photo on the bookplate wears the name too, and a name saved doesn't redraw the sheet.
+function signBookplatePhoto() {
+  const lip = document.querySelector("#settingsBody .polaroid:not(.is-empty) > .pol-lip");
+  if (lip) lip.textContent = getPlayerName();
 }
 
 // Every Daily played so far has been on show, so none of them is behind the seal.
@@ -41150,32 +41516,72 @@ function releaseDailySeal(revealHeld) {
   renderDailyButtonState();
 }
 
-// Each line needs a second confirming tap within 3s before it fires. The first tap
-// presses the stamp and turns the VOID column into the confirm prompt, so the words
-// change in the column the eye is already on. Disarming (a timeout, or arming another
-// line) lifts the stamp again.
-function disarmDanger(row) {
-  row.classList.remove("armed");
-  const act = row.querySelector(".led-act");
-  if (act && act.dataset.label) act.textContent = act.dataset.label;
+/* Nothing goes on the first press. It opens a slip under the line that says what would go and what would
+   stay, with the rubber stamp to press. The line's own last column turns to KEEP IT, so a second press on
+   the line only shuts the slip. No timer: a question stays until it is answered.
+   Pressing the stamp lands it on the line, and the line is its own undo until the menu closes. Only the last
+   one voided: Stats and Charms share a stored entry, and so do Charms and the Songbook, so two undos in
+   the wrong order would put back the wrong copy. Everything has none, because it opens a new notebook. */
+let lastVoid = null;          // { which, cost, fresh, putBack }
+const SLIP_SETTLE_MS = 600;   // longer than a double tap
+function shutSlip() {
+  const slip = $("ledgerSlip");
+  if (!slip) return;
+  const row = slip.previousElementSibling;
+  row.classList.remove("open");
+  row.setAttribute("aria-expanded", "false");
+  row.removeAttribute("aria-controls");
+  row.querySelector(".led-act").textContent = row.dataset.word;
+  slip.remove();
 }
-function armDanger(row) {
-  if (row.classList.contains("armed")) { clearTimeout(dangerTimer); performDanger(row.dataset.danger); return; }
-  $("settingsBody").querySelectorAll(".led-row.armed").forEach(disarmDanger);
-  const act = row.querySelector(".led-act");
-  act.dataset.label = act.textContent;
-  row.classList.add("armed");
-  act.textContent = "tap again";
-  clearTimeout(dangerTimer);   // an earlier row's timer would otherwise lift this one early
-  dangerTimer = setTimeout(() => disarmDanger(row), 3000);
+function openSlip(row) {
+  const { word, danger, asks } = row.dataset, name = row.querySelector(".led-item").textContent;
+  const card = row.closest(".settings-card"), was = row.getBoundingClientRect().top;
+  shutSlip();
+  row.classList.add("open");
+  row.setAttribute("aria-expanded", "true");
+  row.setAttribute("aria-controls", "ledgerSlip");
+  row.querySelector(".led-act").textContent = "keep it";
+  row.insertAdjacentHTML("afterend", `<div class="led-slip" id="ledgerSlip"><p id="ledgerSlipAsks">${escapeHtml(asks)}</p>` +
+    `<button type="button" class="led-press" aria-label="${danger === "all" ? "Void it all" : `${word} ${escapeHtml(name)}`}" aria-describedby="ledgerSlipAsks">${danger === "all" ? "void it all" : word}</button></div>`);
+  // A slip that shuts higher up pulls this line out from under the finger that pressed it.
+  if (card) card.scrollTop += row.getBoundingClientRect().top - was;
+  const slip = $("ledgerSlip"), openedAt = performance.now();
+  slip.scrollIntoView({ block: "nearest" });
+  // On a short screen that scroll can bring the stamp up under the same finger, so the second half of
+  // a double tap on the line must not press it.
+  slip.querySelector(".led-press").addEventListener("click", () => {
+    if (performance.now() - openedAt >= SLIP_SETTLE_MS) voidLine(row);
+  });
 }
-function performDanger(which) {
+function voidLine(row) {
+  const which = row.dataset.danger;
+  if (which === "all") { performDanger(which); return; }
+  row.focus({ preventScroll: true });   // the redraw hands the keyboard back to this line, which now says UNDO
+  lastVoid = { which, cost: row.querySelector(".led-count").textContent, fresh: true };
+  lastVoid.putBack = undoable(() => performDanger(which));
+  lastVoid.fresh = false;
+}
+function pressLedgerLine(row) {
+  const which = row.dataset.danger;
+  if (lastVoid?.which === which) {
+    const held = lastVoid;
+    lastVoid = null;
+    // A full disk can refuse what goes back. The undo is kept then, so it can be pressed again once there is room.
+    try { performDanger(which, held.putBack); }
+    catch (e) { lastVoid = held; notifyNote("undo", "The browser wouldn’t store it", "It can still be undone. Free up some space, then press undo again."); }
+  } else if (row.classList.contains("open")) shutSlip();
+  else openSlip(row);
+}
+// `putBack` is the undo of the same void: it stands in for the reset, and every page drawn off what went is
+// drawn again off what came back.
+function performDanger(which, putBack = null) {
   if (which === "settings" && settingsOverRun()) return;
   if (which === "all") { clearAllData(); location.reload(); return; }
-  if (which === "hof") resetRecords();
-  else if (which === "stats") resetStatsAll();
+  if (which === "hof") (putBack || resetRecords)();
+  else if (which === "stats") (putBack || resetStatsAll)();
   else if (which === "ach") {
-    resetAchievements();
+    (putBack || resetAchievements)();
     earnedAchievements = loadAchievements();
     if (screens.achievements.classList.contains("active")) renderAchievementsPage();
     if (screens.mastery.classList.contains("active")) renderMasteryPage();   // its Secret hints reward counts the secrets left to find
@@ -41184,8 +41590,8 @@ function performDanger(which) {
     if ($("guestCharmsBtn")) renderGuestShelfPage();
     if ($("ruthlessCharmsBtn")) { renderRuthlessPage(); fitRuthlessDoc(); }
   }
-  else if (which === "tally") resetTally();
-  else if (which === "daily") resetDaily();
+  else if (which === "tally") (putBack || resetTally)();
+  else if (which === "daily") (putBack || resetDaily)();
   else if (which === "settings") {
     // The seal goes back to its default (off), which has to do what switching it off does.
     const sealWasOn = !!settings.hideDailyScore;
@@ -41195,8 +41601,14 @@ function performDanger(which) {
     const identity = Object.fromEntries([
       "playerName", "avatar", "favouriteAlbum", "lastGameType", "firstRunDone",
       "firstMatchDone", "seenCoachmarks", "typingHintsSeen", "seenVerseBonus", "firstDesk",
+      // Picked on the Mastery page, the ink tray, and the cover, one by one. They are not switches in
+      // this menu, and nobody resets a menu to undo them.
+      "masteryTape", "masteryPaper", "masteryTrinket", "masteryTitle", "masteryButton", "masteryLabel",
+      "titleInk", "coverStickerSlots",
     ].map((key) => [key, settings[key]]));
-    settings = { ...DEFAULT_SETTINGS, ...identity };
+    putBack?.();
+    settings = { ...(putBack ? loadSettings() : DEFAULT_SETTINGS), ...identity };
+    if (putBack) earnedAchievements = loadAchievements();   // a seal the reset lifted is back on, and holds its charms again
     saveSettings(settings);
     applySettings();
     if (sealWasOn && !settings.hideDailyScore) releaseDailySeal(revealHeld);
@@ -41210,7 +41622,7 @@ function performDanger(which) {
   if (["hof", "stats", "daily", "settings"].includes(which) && screens.records.classList.contains("active")) renderRecordsPage(takesShown);
   // So is a finished run's results page: the best it prints, and the charms it lists as just earned.
   if (screens.results.classList.contains("active")) {
-    if (which === "hof" && $("resultPodium").querySelector(".best-line")) {
+    if (which === "hof" && $("resultPodium").querySelector(putBack ? ".best-empty" : ".best-line")) {
       renderBestLine($("resultPodium"), boardMode());
       hideNewBestBanner();
     }
@@ -41225,8 +41637,8 @@ function performDanger(which) {
     if (screens.achievements.classList.contains("active")) renderAchievementsPage();
   }
   if (which === "settings") {
-    // The reset takes the Mastery picks and the title ink back to their defaults, and the body
-    // already wears them; the pages that print those picks as chosen are drawn again with it.
+    // The Mastery picks and the title ink stay on, but these pages are drawn in the theme, the text
+    // size, and the album palette, which have just gone back.
     if (screens.mastery.classList.contains("active")) renderMasteryPage();
     if (screens.inktray.classList.contains("active")) renderInkTrayPage();
     if (screens.albumfocus.classList.contains("active")) renderAlbumFocusPage();
@@ -41249,15 +41661,24 @@ function performDanger(which) {
 let pendingRestore = null;   // { backup, day } read off a file and waiting on the answer
 function restoreNeedsAsking(backup) {
   return !!backup && typeof backup === "object" && Object.keys(backup).some((k) => k.startsWith(APP_PREFIX))
-    && (loadHistory().length > 0 || Object.keys(earnedAchievements).length > 0);
+    && (loadHistory().length > 0
+      // Import is inside the settings menu, and opening that gives a charm: every notebook has that one.
+      || Object.keys(earnedAchievements).some((id) => id !== "open-settings-menu")
+      // the four that leave no run in the log
+      || [loadBonus(), loadTracks(), loadKeepsakes(), loadStickers()].some((o) => Object.keys(o).length > 0));
 }
-const dayInWords = (day) => new Date(day + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+// "3 December", and the year as well when it was not this one.
+const dayInWords = (day) => new Date(day + "T12:00:00").toLocaleDateString("en-GB",
+  { day: "numeric", month: "long", ...(day.slice(0, 4) === todayKey().slice(0, 4) ? {} : { year: "numeric" }) });
 function restoreAskHTML() {
-  const from = pendingRestore.day
-    ? "from " + dayInWords(pendingRestore.day) : "in that file";
-  return `<p class="set-note" id="restoreAsk">Restore the backup ${from}? Your scores, charms, and settings go back to how they were in it, and anything earned since is lost. To keep a copy of today’s notebook, leave this one and export first.</p>` +
-    `<div class="set-actions"><button class="env-btn sealed" data-action="keep" aria-describedby="restoreAsk">${ENVELOPE_SEALED}<span class="env-lab">Leave it</span></button>` +
-    `<button class="env-btn opened" data-action="restore" aria-describedby="restoreAsk"${settingsOverRun() ? " disabled" : ""}>${ENVELOPE_OPENED}<span class="env-lab">Restore it</span></button></div>`;
+  const { day } = pendingRestore;
+  const row = (name, held) => `<tr><th scope="row">${name}</th><td>${plural(held.games, "game")}</td><td>${plural(held.charms, "charm")}</td></tr>`;
+  return `<div id="restoreAsk"><p class="restore-q">Restore ${day ? `the backup from ${dayInWords(day)}` : "this backup"}?</p>` +
+    `<table class="restore-figs">${row("in the backup", notebookFigures(pendingRestore.backup))}${row("here now", notebookFigures(exportData()))}</table>` +
+    `<p class="set-note">What is in the backup replaces what is here, for good. Modes and Daily days it does not have stay.</p></div>` +
+    `<div class="set-actions"><button class="env-btn sealed" data-action="keep" aria-describedby="restoreAsk">${ENVELOPE_SEALED}<span class="env-lab">Keep this one</span></button>` +
+    `<button class="env-btn opened" data-action="restore" aria-describedby="restoreAsk"${settingsOverRun() ? " disabled" : ""}>${ENVELOPE_OPENED}<span class="env-lab">Use the backup</span></button></div>` +
+    `<p class="restore-first" aria-live="polite"><button type="button" class="btn-link" data-action="export">export this notebook first</button></p>`;
 }
 const RESTORED_KEY = "swiftSongAssociation.restored";   // this tab's own, read once by the page that opens next
 function sayNotABackup() {
@@ -41283,16 +41704,38 @@ function sayRestored() {
   notifyNote("backup", "Your notebook is back", day ? `As it was on ${dayInWords(day)}.` : "Everything in the file has been put back.");
 }
 
+// Where the notebook is kept, and what can empty it. Safari's own clearing is named only where it happens.
+function backupNoteHTML() {
+  if (!canKeep()) return `<p class="backup-refused">This browser isn’t letting the notebook keep anything.</p>` +
+    `<p class="set-note">What you play now is gone when you close the page. Allow storage for this site, or try another browser.</p>`;
+  return `<p class="set-note">Your notebook is kept in this browser and nowhere else, so clearing the browser’s data clears it too. ` +
+    (inSafari() ? "<b>Safari can also clear it on its own, if you browse for seven days without playing.</b> " : "") +
+    "A backup is one small file that brings all of it back, here or on another device.</p>";
+}
+// A Records void starts the take count again at zero, so a count below the stored one says nothing.
+function lastBackupHTML(when = "") {
+  const b = loadLastBackup();
+  if (!when && !b) when = "none on record";
+  else if (!when && b.day === todayKey()) when = "today";
+  if (when) return `Last backup: <b>${when}</b>`;
+  const since = loadTakes().n - b.takes;
+  return `Last backup: <b>${dayInWords(b.day)}</b>` + (since > 0 ? `, ${plural(since, "game")} ago` : since === 0 ? ", no games since" : "");
+}
 function exportBackup() {
+  const held = Object.keys(exportData()).length;
+  if (held) saveLastBackup(todayKey());   // before the file is made, so the file carries it
   const data = exportData();
-  if (!Object.keys(data).length) { notifyNote("backup", "There’s nothing to back up", "This browser isn’t letting the notebook keep anything."); return; }
+  if (!held) { notifyNote("backup", "There’s nothing to back up", "No file was made."); return; }
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
   a.download = "swift-association-backup-" + todayKey() + ".json";
   document.body.appendChild(a); a.click(); a.remove();
+  const line = document.querySelector("#settingsBody .last-backup");
+  if (line) line.innerHTML = lastBackupHTML("just now");
   setTimeout(() => URL.revokeObjectURL(url), 60000);   // an iPhone asks first (downloadPng, js/braceletcard.js)
+  return true;
 }
 
 // Capture every time-bearing part of the Bonus/Ruthless loop. The shelf has its own clock,
@@ -41504,6 +41947,7 @@ function interruptRun(force = false) {
   stampDailyLiveClock();
   if (!liveRunScreen() || runPauseOwners.has("background")) return;
   if (!force && !pausesWhenAway()) return;
+  if ($("settingsModal").classList.contains("open")) return;   // the clock is already stopped, and shutting the sheet starts it
   pauseForSettings("background");
   if (runPauseHasStakes()) showRunPauseSheet();
 }
@@ -41686,6 +42130,55 @@ function dropSheetBack(modal) {
   sheetBackWatch.get(modal)?.destroy();
   sheetBackWatch.delete(modal);
 }
+/* Everywhere else back is a button, a mouse's side button, or a swipe off the edge of an iPhone. From the
+   front page it left the site with the sheet still up, and it took a run paused behind Settings with it.
+   So a sheet can hold one step of history while it is open. Back takes that step and shuts the sheet, and
+   the sheet's own way out takes the step away again, so the history is left as it was found. The step is a
+   copy of the entry it stands on, address and all, with `sheet` naming the screen it was opened over. */
+const entryNow = () => JSON.stringify([location.href, { ...history.state, sheet: 0 }]);
+function stepOntoSheet(modal, close) {
+  // Android's back is watchSheetBack's. Safari has had CloseWatcher too since iOS 27, and its swipe never asks it.
+  if (noHover() && typeof window.CloseWatcher === "function" && !onIPhone()) return;
+  if (notebookStillShut()) return;   // the boot writes its own entries, and asks for the step once they are down (init)
+  if (steppingOff) { steppingOff.push(() => { if (modal.classList.contains("open")) stepOntoSheet(modal, close); }); return; }
+  if (sheetStep) return;
+  try {
+    const under = entryNow();
+    if (!history.state?.sheet) history.pushState({ ...history.state, sheet: activeScreenName() }, "");
+    sheetStep = { modal, close, under };
+  } catch (e) { /* history blocked: back does what it did */ }
+}
+function stepOffSheet(modal) {
+  if (sheetStep?.modal !== modal) return;
+  sheetStep = null;
+  leaveSheetStep();
+}
+function leaveSheetStep(...then) {
+  const waiting = steppingOff = then;
+  setTimeout(() => { if (steppingOff === waiting) steppedOff(); }, 1000);   // popstate comes long before, unless the browser never sends one
+  history.back();
+}
+function steppedOff() {
+  const waiting = steppingOff;
+  steppingOff = null;
+  waiting.forEach((fn) => fn());
+}
+// True when the press was the sheet's, and the page under it has nothing to answer.
+function sheetStepped() {
+  if (steppingOff) { steppedOff(); return true; }
+  if (sheetStep) {
+    const { close, under } = sheetStep;
+    sheetStep = null;
+    close();
+    return entryNow() === under;   // a jump of several steps still turns the page
+  }
+  if (!history.state?.sheet) return false;
+  // Forward again. Over the screen it was opened on, the sheet opens; anywhere else its step is walked back off,
+  // and a page that was jumped over on the way here is opened as it would have been.
+  if (history.state.sheet === activeScreenName() && !document.body.classList.contains("modal-open")) { openSettings(); return true; }
+  leaveSheetStep(() => { if (currentRouteSlug() && activeScreenName() === "start") dispatchEvent(new PopStateEvent("popstate")); });
+  return true;
+}
 function releaseDialogBackground(modal) {
   dropSheetBack(modal);
   const contained = dialogBackgroundInerted.get(modal) || [];
@@ -41817,21 +42310,29 @@ function closeFullSong() {
   }
 }
 
+// The line under the menu's title. Said only over a page with something running down, and the same
+// for all of them: a number would need its own words for a countdown, a stopwatch, and a verdict.
+function noteHeldClock() {
+  $("settingsClock").hidden = !(liveRunScreen() && runPauseHasStakes());
+}
 function openSettings() {
   const m = $("settingsModal");
   if (m.classList.contains("open")) return;
   unlock("open-settings-menu");
   lastFocusedBeforeSettings = document.activeElement;
   pauseForSettings();
+  noteHeldClock();
   settingsPanel = SETTINGS_PANELS[0].id;   // always open on the first divider
   renderSettingsBody();
   m.classList.add("open");
   showOpenDivider();   // it was drawn before the modal had a width
+  seatSettings();
   m.setAttribute("aria-hidden", "false");
   document.body.classList.add("modal-open");   // freeze the page behind the modal
   containDialogBackground(m);
   openSheetAtTop(m);
   watchSheetBack(m, closeSettings);
+  stepOntoSheet(m, closeSettings);
   // Move focus into the dialog so keyboard/SR users land inside it (and the focus
   // trap has somewhere to start). The close button is a safe, always-present target.
   const close = $("settingsCloseBtn");
@@ -41845,7 +42346,9 @@ function closeSettings() {
   document.body.classList.remove("modal-open");
   releaseDialogBackground(m);
   disarmBookplateTitle();   // an armed bookplate door must never survive the modal closing
+  stepOffSheet(m);
   pendingRestore = null;    // nor a backup left unanswered
+  lastVoid = null;          // nor the last ledger line's undo: closing the menu is what makes it final
   resumeFromSettings();
   refreshStatsLayout(true);
   // Restore focus to wherever it was before opening (falls back to the gear).
@@ -44019,6 +44522,9 @@ function routeSettingsWheel(e) {
   const card = document.querySelector("#settingsModal .settings-card");
   if (!card) return;
   if (card.contains(e.target)) return;   // already over the panel — let it scroll natively
+  if (e.ctrlKey) return;   // a pinch on a trackpad arrives as this, and it zooms the page
+  // In a narrow window the dividers are a row that can run past its own end. A sideways swipe is for them.
+  if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && e.target.closest(".settings-tabs")) return;
   const factor = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? card.clientHeight : 1;
   card.scrollTop += e.deltaY * factor;
   e.preventDefault();
@@ -48791,6 +49297,7 @@ async function init() {
   // Before the first read of either store: the purge rewrites achievements and settings, and a
   // copy loaded ahead of it would keep the dead values in memory and save them straight back.
   purgeAdaptive();
+  purgeStatsTab();
   earnedAchievements = loadAchievements();
   updateCardLines();   // the front page went up before the charms were read
   settings = loadSettings();
@@ -48806,7 +49313,9 @@ async function init() {
       if ((settings.theme || "light") === "system") turnLights(applySettings);
     });
     window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", () => {
-      if ((settings.reduceMotion || "auto") === "auto") applySettings();
+      if ((settings.reduceMotion || "auto") !== "auto") return;
+      applySettings();
+      if ($("settingsModal").classList.contains("open")) renderSettingsBody();   // its rows say what is reduced
     });
     window.matchMedia("(prefers-contrast: more)").addEventListener("change", () => {
       if ((settings.highContrast || "auto") === "auto") applySettings();
@@ -48816,10 +49325,10 @@ async function init() {
   migrateRecordsFromStats();   // seed records from pre-existing stats once, before any game runs
   seedRandomFromBoards();      // backfill the randomiser's ledger from play history, once
   console.log("%c♡ written in the margins · 13 pages of you ♡", "font-size:14px;color:#a9791f;font-family:cursive;");
-  // Default difficulty on launch (or restore the last one picked), kept as the front page's pick.
+  // The usual difficulty (or the last one picked), kept as the front page's pick.
   currentMode = pickedMode = (settings.defaultDifficulty !== "last" && MODES[settings.defaultDifficulty])
     ? MODES[settings.defaultDifficulty] : loadMode();
-  // Default game type on launch (or restore the last one clicked).
+  // The usual mode (or the last one clicked).
   gameType = GAME_TYPES.includes(settings.defaultGameType) ? settings.defaultGameType
            : (GAME_TYPES.includes(settings.lastGameType) ? settings.lastGameType : "classic");
   pickedGameType = gameType;
@@ -49153,7 +49662,10 @@ async function init() {
 
   // Sound icon: a straight toggle beside the gear, no modal and no confirm.
   sfx.watch(paintSoundStatus);
-  $("soundGear").addEventListener("click", () => {
+  // The two in the head of Settings are the same switches again, for a phone.
+  $("soundHead").append($("soundGear").querySelector("svg").cloneNode(true));
+  $("nightHead").append($("nightGear").querySelector("svg").cloneNode(true));
+  for (const id of ["soundGear", "soundHead"]) $(id).addEventListener("click", () => {
     if (sfx.status().unavailable) {
       openSettings();
       showSettingsPanel("sound");
@@ -49164,7 +49676,7 @@ async function init() {
     if ($("settingsModal").classList.contains("open")) renderSettingsBody();
   });
   // Night icon: light to dark and back. It is not on the desk while the theme is System.
-  $("nightGear").addEventListener("click", () => {
+  for (const id of ["nightGear", "nightHead"]) $(id).addEventListener("click", () => {
     settings.theme = effectiveTheme() === "dark" ? "light" : "dark";
     saveSettings(settings);
     turnLights(() => {
@@ -49180,15 +49692,25 @@ async function init() {
     if ($("settingsModal").classList.contains("open")) renderSettingsBody();
   });
 
+  // A window made wider or narrower with the sheet open: its desk rows come and go with the desk.
+  [DESK_WIDE, DESK_HAS_LYRIC].forEach((q) => q.addEventListener("change", () => {
+    if ($("settingsModal").classList.contains("open")) renderSettingsBody();
+  }));
+
   // Settings modal — openable from any screen (gear), closed by ✕, scrim, or ESC.
   $("settingsGear").addEventListener("click", openSettings);
   $("settingsCloseBtn").addEventListener("click", closeSettings);
   $("settingsScrim").addEventListener("click", closeSettings);
+  window.addEventListener("resize", showOpenDivider);   // a phone turned on its side and back lost the open tab
   // Custom-mode "Change" modal — closed by ✕, scrim, ok, or ESC.
   $("customModalCloseBtn").addEventListener("click", closeCustomModal);
   $("customModalScrim").addEventListener("click", closeCustomModal);
   $("settingsModal").addEventListener("wheel", routeSettingsWheel, { passive: false });
+  window.addEventListener("resize", seatSettings);
   document.addEventListener("keydown", handleSettingsPageArrow, true);
+  $("settingsBody").addEventListener("keydown", walkAnswerRow);
+  $("settingsBody").addEventListener("click", reseatAnswerRow);
+  $("settingsBody").addEventListener("focusout", reseatAnswerRow);
   // Focus traps keep Tab and Shift+Tab cycling through every control owned by each dialog.
   // Settings uses the shell because its divider tabs sit beside the scrolling card.
   $("settingsModal").addEventListener("keydown", (e) => {
@@ -49308,7 +49830,8 @@ async function init() {
         pendingRestore = { backup, day };
         if ($("settingsModal").classList.contains("open")) {
           renderSettingsBody();
-          $("settingsBody").querySelector('[data-action="keep"]')?.focus();
+          $("settingsBody").querySelector('[data-action="keep"]')?.focus({ preventScroll: true });
+          $("restoreAsk")?.closest(".set-section").scrollIntoView({ block: "center" });
         }
         return;
       }
@@ -49351,9 +49874,12 @@ async function init() {
     if (startedFromWord) welcomeSkipped = true;
     revealNotebook(startedFromWord ? null : () => {
       claimFound();
+      if (history.state?.sheet) leaveSheetStep();   // reloaded with a sheet up: it comes back shut, so its step goes
       setTimeout(sayIfNotKept);   // after whatever this opens: the welcome says it as it is put away
       if (openBootRoute()) { welcomeSkipped = true; applyFirstDesk(); renderModePicker(); }
       else if (!finishLeftDaily()) maybeRunFirstRun();
+      // Settings opened over the shut cover has no step of history yet.
+      if ($("settingsModal").classList.contains("open")) stepOntoSheet($("settingsModal"), closeSettings);
       sayRestored();
     });
   } catch (err) {

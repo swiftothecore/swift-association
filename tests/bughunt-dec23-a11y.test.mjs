@@ -59,12 +59,42 @@ test("signing the notebook leaves the keyboard on the results page", () => {
   assert.equal(press(false), 0);
 });
 
-test("the install button hands the keyboard on before it goes", () => {
-  const src = read("../js/offline.js");
-  const at = src.indexOf("installPrompt = null;\n    //");
-  const block = src.slice(at, src.indexOf("await prompt.prompt()", at));
-  assert.ok(block.indexOf("#offlineCheck") > 0);
-  assert.ok(block.indexOf("#offlineCheck") < block.indexOf("install.hidden = true"));
+test("the install button and the check hand the keyboard on before they go", async () => {
+  const on = {}, listeners = {}, order = [];
+  const part = (name) => ({ name, isConnected: true, textContent: "", h: false,
+    get hidden() { return this.h; }, set hidden(v) { if (v && !this.h) order.push(`${name} goes${document.activeElement === this ? " with the keyboard on it" : ""}`); this.h = v; },
+    addEventListener: (type, fn) => { listeners[name] = fn; }, focus() { document.activeElement = this; order.push(`keyboard on ${name}`); } });
+  const parts = Object.fromEntries(["offlineStatus", "offlineCheck", "offlineStamps", "installNotebook", "offlineChecked", "set-tab-data"].map((n) => [n, part(n)]));
+  const worker = { ready: false, controller: { postMessage: (m, [port]) => port.postMessage({ ready: worker.ready, guests: [] }) },
+    addEventListener() {}, getRegistration: async () => ({ active: true }), register: async () => {} };
+  worker.whenReady = new Promise(() => {});
+  const document = { activeElement: null, baseURI: "https://example.test/", getElementById: (id) => parts[id] };
+  const held = Object.fromEntries(["window", "document", "navigator"].map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]));
+  const put = (k, value) => Object.defineProperty(globalThis, k, { configurable: true, value });
+  put("window", { addEventListener: (type, fn) => { on[type] = fn; }, matchMedia: () => ({ matches: false }) });
+  put("document", document);
+  put("navigator", { userAgent: "", serviceWorker: { ...worker, get ready() { return worker.whenReady; } }, storage: {} });
+  try {
+    const { mountOfflineSettings } = await import("../js/offline.js");
+    const settled = () => new Promise((r) => setTimeout(r, 30));
+    on.beforeinstallprompt({ preventDefault() {}, prompt: async () => {}, userChoice: Promise.resolve({ outcome: "accepted" }) });
+    mountOfflineSettings({ querySelector: (s) => parts[s.slice(1)] }, [], () => "3:30");
+    await settled();
+    assert.equal(parts.installNotebook.hidden, false);
+    assert.equal(parts.offlineCheck.hidden, false, "not all of it is saved yet");
+    document.activeElement = parts.installNotebook; order.length = 0;
+    await listeners.installNotebook();
+    assert.deepEqual(order.slice(0, 2), ["keyboard on set-tab-data", "installNotebook goes"]);
+    // And the check, once there is nothing left to check for.
+    await settled();
+    document.activeElement = parts.offlineCheck; order.length = 0; worker.ready = true;
+    mountOfflineSettings({ querySelector: (s) => parts[s.slice(1)] }, [], () => "3:30");
+    await settled();
+    assert.deepEqual(order.slice(0, 2), ["keyboard on set-tab-data", "offlineCheck goes"]);
+    assert.equal(parts.offlineStamps.hidden, true, "nothing is left on that line");
+  } finally {
+    for (const [k, was] of Object.entries(held)) if (was) Object.defineProperty(globalThis, k, was); else delete globalThis[k];
+  }
 });
 
 test("a bonus page says a rejected title and a held tie", () => {

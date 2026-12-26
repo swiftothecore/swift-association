@@ -49,6 +49,11 @@
         window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
       root.setAttribute("data-reduce-motion", motion ? "on" : "off");
       root.setAttribute("data-anim-speed", cfg.animSpeed || "normal");
+      // The desk, as Desk decorations leaves it in the game: Bare takes the glass and the tag, and a Custom desk without its
+      // lyric slip has no tag here either. The album index stays, because it is how a search is narrowed.
+      var bare = cfg.deskDensity === "bare";
+      root.toggleAttribute("data-no-loupe", bare);
+      root.toggleAttribute("data-no-lyric", bare || (cfg.deskDensity === "custom" && Array.isArray(cfg.deskHidden) && cfg.deskHidden.includes("lyric")));
       var m = document.querySelector('meta[name="theme-color"]');
       if (m) m.setAttribute("content", dark ? "#1d150e" : "#f5efe1");
     } catch (e) { /* light is the default; nothing to do */ }

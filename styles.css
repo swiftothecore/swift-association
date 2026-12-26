@@ -40,6 +40,7 @@
     font-weight: 400;
     font-display: swap;
     src: url("fonts/courierprime-italic-latin.woff2") format("woff2");
+    font-feature-settings: "liga" 0;   /* the slanted face alone joins fi and ffl, into shapes a letter or two short of the grid */
     unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
   }
 
@@ -411,7 +412,7 @@
      The flat colour is the lamplit wood at the top of the page and not the unlit desk, because
      an iPhone fills the strips behind its clock and its toolbar with it. */
   :root[data-theme="dark"] body { background-color: #1d150e; }
-  :root[data-theme="dark"] body::before {
+  :root[data-theme="dark"] body::before, :root[data-theme="dark"] .set-desk-wood::before {   /* not :is(), whose weight would beat the iPhone's own rule further down */
     background:
       radial-gradient(ellipse 66% 52% at 50% 26%, rgba(255, 212, 148, 0.12), rgba(255, 212, 148, 0) 62%),
       linear-gradient(rgba(17, 8, 2, 0.89), rgba(13, 6, 2, 0.94));
@@ -597,7 +598,7 @@
      bottom shade and an edge vignette (all formerly baked into the desk SVG).
      Painted before .desk-items in tree order, so the props sit above it,
      matching the old layering. */
-  body::before {
+  body::before, .set-desk-wood::before {
     content: "";
     position: fixed;
     inset: 0;
@@ -4415,6 +4416,10 @@
     /* realistic washi surface comes from the shared .nav-tape rule; just tint it */
     --tape-color: var(--bead);
   }
+  /* The player's own photo is a white print, so its name keeps the day's ink, and at night it takes
+     the light the keepsake prints take. Its frame starts warmer there, or the dim turns it gray. */
+  .polaroid:not(.is-empty, .polaroid-keep) .pol-lip { color: #2b2722; }
+  :root[data-theme="dark"] .polaroid:not(.is-empty, .polaroid-keep) { background: #faf0da; filter: var(--drawer-lamp); }
   .polaroid.is-empty {
     background: var(--paper); border: 1.5px dashed rgba(43,39,34,0.34); box-shadow: none;
   }
@@ -4433,33 +4438,45 @@
   .polaroid-sm.is-empty .pol-lip { font-size: calc(13px + var(--text-size-adjust)); }
   .polaroid-sm .pol-add svg { width: 24px; height: 24px; }
   .polaroid-sm .pol-clip { width: 15px; height: 15px; top: -5px; right: 6px; }
-  /* Bookplate photo — the polaroid clipped onto the left of the nameplate, with a
-     hover/focus scrim carrying its Change / Remove controls (see .bookplate). */
+  /* Bookplate photo: the polaroid clipped onto the left of the nameplate, with Change and Remove for
+     it (see .bookplate). Nothing is ever laid over the picture itself: pointing at it, or reaching it
+     with Tab, puts the two on its lower half as paper labels, the ones the backup envelopes wear. */
   .bp-photo { position: relative; flex: none; transform: rotate(-3deg); }
-  .bp-photo-scrim {
-    position: absolute; inset: 0; border-radius: 2px;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
-    background: rgba(28, 24, 20, 0.6); backdrop-filter: blur(1px);
+  .bp-photo .polaroid { display: block; }   /* or the line under it makes this box 4px taller than the frame */
+  .bp-acts {
+    position: absolute; inset: 0 0 36px;    /* the name under the picture, and a little of the picture */
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 7px;
     opacity: 0; transition: opacity 0.15s ease;
   }
-  .bp-photo:hover .bp-photo-scrim, .bp-photo:focus-within .bp-photo-scrim { opacity: 1; }
+  .bp-photo:hover .bp-acts, .bp-acts:has(:focus-visible) { opacity: 1; }
   .bp-act {
-    font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); letter-spacing: 0.3px;
-    color: #fbf7ea; background: rgba(255, 255, 255, 0.08);
-    border: 1px solid rgba(251, 247, 234, 0.55); border-radius: 3px;
-    padding: 4px 14px; min-width: 78px; cursor: pointer; transition: background 0.12s ease;
+    font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); font-weight: 700; letter-spacing: 0.3px;
+    color: #2b2622; background: #fffdf7; border: 0; box-shadow: 0 0 0 1px rgba(109, 84, 48, 0.55);
+    padding: 3px 0; width: calc(9ch + 16px); cursor: pointer;   /* room for "tap again" */
   }
-  .bp-act:hover { background: rgba(251, 247, 234, 0.2); }
-  .bp-act:focus-visible { outline: 2px solid #fbf7ea; outline-offset: 2px; }
+  @media (hover: hover) { .bp-act:hover { background: #fbe08f; } }
+  .bp-act.armed { color: #a02a26; }
+  .bp-act:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  :root[data-theme="dark"] .bp-act { background: #f8eed8; filter: var(--drawer-lamp); }
+  @media (hover: hover) { :root[data-theme="dark"] .bp-act:hover { background: #fbe08f; } }
+  /* A touch screen has nothing to point with, so there the two are always up, written on the bare page
+     to the right of the photo and level with the page. */
+  @media (hover: none) {
+    .bp-acts {
+      inset: 16px auto auto calc(100% + 10px); align-items: flex-start; gap: 0;
+      opacity: 1; transform: rotate(3deg); transform-origin: 0 0;
+    }
+    .bp-act, :root[data-theme="dark"] .bp-act {
+      width: auto; min-height: 44px; padding: 0 6px; font-weight: 400; color: var(--ink);
+      background: none; box-shadow: none; filter: none; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap;
+    }
+    .bp-act.armed, :root[data-theme="dark"] .bp-act.armed { color: var(--red-pen); }
+  }
   /* Empty state: the whole polaroid is one invisible add-a-photo hit target. */
   .bp-add { position: absolute; inset: 0; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; border-radius: 2px; }
   .bp-add:focus-visible { outline: 2px solid var(--ink-accent); outline-offset: 3px; }
-  @media (hover: none) {
-    /* No hover on touch — keep the controls visible so they stay reachable. */
-    .bp-photo-scrim { opacity: 1; background: rgba(28, 24, 20, 0.42); }
-  }
-  body[data-reduce-motion="on"] .bp-photo-scrim { transition: none; }
-  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .bp-photo-scrim { transition: none; } }
+  body[data-reduce-motion="on"] .bp-acts { transition: none; }
+  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .bp-acts { transition: none; } }
   body[data-reduce-motion="on"] .polaroid { transition: none; }
   @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .polaroid { transition: none; } }
 
@@ -14476,7 +14493,7 @@
   @media (prefers-reduced-motion: no-preference) {
     .lyric-card.first-find::after { animation: ribbonSwing 0.95s ease-in-out 0.3s both; }
   }
-  body[data-reduce-motion="on"] .lyric-card.first-find::after { animation: none; }
+  body:is([data-reduce-motion="on"], [data-anim-speed="instant"]) .lyric-card.first-find::after { animation: none; }
   /* A missed page's card for a song you have never found (see isNotFound): the ribbon is hollow.
      Both notched ends stay inked for 4.2px so the bookmark cut still reads at a glance, and only
      the length between them is open, two 0.85px rails with a hair of paper down the middle. Same
@@ -21078,7 +21095,7 @@
   body[data-reduce-motion="on"] .screen.active { animation: none; }
   body[data-reduce-motion="on"] .b-halo,
   body[data-reduce-motion="on"] .trinket-dangle,
-  body[data-reduce-motion="on"] .trinket-dangle.fresh { animation: none; }
+  body:is([data-reduce-motion="on"], [data-anim-speed="instant"]) .trinket-dangle.fresh { animation: none; }   /* Instant is instant, so it stops these too */
   body[data-reduce-motion="on"] .word-wrap { animation: none; }
   body[data-reduce-motion="on"] .kg-press,
   body[data-reduce-motion="on"] .kg-ghost { transition: none; }
@@ -21086,10 +21103,10 @@
   /* The streak mark is a readout, so it stays; only its flight goes. The kick and the drop are
      pure motion and are simply dropped — the number in the margin still changes, which is the
      part that carries the meaning. No glitter is built at all on this setting (see app.js). */
-  body[data-reduce-motion="on"] .streak-mark.is-kick { animation: none; }
+  body:is([data-reduce-motion="on"], [data-anim-speed="instant"]) .streak-mark.is-kick { animation: none; }
   body[data-reduce-motion="on"] .streak-fall { animation: none; opacity: 0; }
   body[data-reduce-motion="on"] .life-mark.spent::after { animation: none; }
-  body[data-reduce-motion="on"] .rarity-stamp.show { animation: none; opacity: var(--stamp-op); transform: rotate(7deg) scale(1); }
+  body:is([data-reduce-motion="on"], [data-anim-speed="instant"]) .rarity-stamp.show { animation: none; opacity: var(--stamp-op); transform: rotate(7deg) scale(1); }
   body[data-reduce-motion="on"] .cc-ring { animation: none; stroke-dashoffset: 0; }
   body[data-reduce-motion="on"] .vmark-ink { animation: none; stroke-dashoffset: 0; }
   body[data-reduce-motion="on"] .songwave { animation: none; }
@@ -21346,6 +21363,8 @@
      reaching for an answer opened Settings. */
   @media (max-width: 560px), (max-height: 560px) and (pointer: coarse) {
     body.page-live .settings-gear { visibility: hidden; }
+    /* Under an open sheet: a phone's sheet covers all but a sliver of it, and half of its number. */
+    body.modal-open .settings-gear { visibility: hidden; }
   }
 
   /* Sound icon: the first seat to the left of the gear, and unlike the keepsakes icon it stays
@@ -21465,7 +21484,6 @@
   :root[data-theme="dark"] .sound-gear[aria-disabled="true"]:is(:hover, :focus-visible) {
     color: #665c4b; background-color: #211d17; border-color: #383126;
   }
-  #set-panel-sound .set-check:disabled { opacity: 0.5; cursor: default; }
 
   /* Keepsakes icon: the far end of the row, past every switch (see THE SEATS). Hidden during active play so it
      doesn't clutter the board (and can't sidestep the timer, which only the gear pauses) —
@@ -21532,6 +21550,7 @@
   .settings-gear-badge { display: none; }
 
   .settings-modal { position: fixed; inset: 0; z-index: 200; display: none; }
+  #settingsModal { --small-print: max(10.5px, calc(11px + var(--text-size-adjust))); }   /* its small type: 11px, and never under 10.5 when Text size is Small */
   .settings-modal.open { display: block; }
   .settings-scrim { position: absolute; inset: 0; background: rgba(34, 24, 12, 0.5); animation: fade 0.25s ease; }
   /* The brown is mixed to dim a cream page. The night page is nearly that brown already and hardly
@@ -21546,7 +21565,7 @@
   }
   /* ---------- Settings: the ring-binder divider tabs ----------
      Settings is the one screen with more content than any single view can hold, so
-     it's a binder rather than a scroll: six card dividers down the right edge, one
+     it's a binder rather than a scroll: card dividers down the right edge, one
      page showing at a time. The tabs sit OUTSIDE .settings-card because that box
      scrolls — anything hanging past its padding box would be clipped by the overflow.
      So a shell does the centring, the card fills it, and the rail is absolutely
@@ -21559,21 +21578,27 @@
   }
   #settingsModal .settings-card {
     position: static; transform: none; width: 100%; max-height: calc(100vh - 40px);
+    padding-top: 0; scroll-padding-top: 74px;   /* the head sticks to the top of it (.settings-nav), and is 74px tall */
   }
-  /* The rail is centred on the card, not hung from its top edge. Panels differ by
-     360px of height, and since the card is vertically centred its TOP moves with
-     every tab while its MIDDLE never does — so anchoring the dividers to the middle
-     is what keeps them still as you page through the binder. */
+  /* One size of sheet, so turning a divider leaves the title and close where they were. This is as tall as
+     Notebook, the first page, in each text size, and a shorter page has ruled paper left over. --sheet-more is
+     room for a line under the title. A window under 561px tall is filled by every page anyway. */
+  @media (min-width: 765px) and (min-height: 561px) {
+    #settingsModal .settings-card { min-height: min(628px + var(--sheet-more, 0px) + 16.5 * var(--text-size-adjust), 100vh - 40px); }
+  }
+  /* Held where it was centred while one divider is open (seatSettings in js/app.js). */
+  #settingsModal .settings-shell.is-seated { top: var(--seat-top); transform: translateX(calc(-50% - 42px)); max-height: none; }
+  #settingsModal .settings-shell.is-seated .settings-card { max-height: calc(100vh - var(--seat-top) - 20px); }
+  #settingsModal .settings-shell.is-seated .settings-tabs { top: var(--seat-tabs); bottom: auto; }
   .settings-tabs {
-    position: absolute; left: 100%; top: 50%; transform: translateY(-50%);
-    z-index: -1; /* Tuck the dividers behind the paper so the entire scrollbar stays draggable. */
-    display: flex; flex-direction: column; align-items: flex-start; gap: 5px;
+    position: absolute; left: 100%;
+    display: flex; flex-direction: column; gap: 5px;
   }
   .set-tab {
     /* tucked under the paper on the left, so the tab reads as bound into the page */
     position: relative; display: inline-flex; align-items: center;
     margin-left: -10px; padding: 7px 12px 7px 18px; min-width: 84px; text-align: left;
-    font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); letter-spacing: 1px; text-transform: uppercase;
+    font-family: var(--type); font-size: var(--small-print); letter-spacing: 1px; text-transform: uppercase;
     color: var(--ink-soft); cursor: pointer;
     background: var(--tab-tint, var(--paper-edge));
     border: 1px solid rgba(var(--line-rgb), 0.2); border-left: none;
@@ -21585,11 +21610,11 @@
     width: 15px; height: 15px; flex: 0 0 auto; margin-right: 6px;
     fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
   }
-  @media (hover: hover) { .set-tab:hover { transform: translateX(3px); color: var(--ink); } }
+  @media (hover: hover) { .set-tab:not(.active):hover { transform: translateX(3px); color: var(--ink); } }
   .set-tab.active {
-    /* the open divider is pulled clear of the stack and pinned to the paper's colour,
-       so its tab and its page look like one sheet */
-    transform: translateX(9px); color: var(--ink); font-weight: 700;
+    /* the open divider is pinned to the paper's colour, so its tab and its page look like one
+       sheet, and it does not give under a press as the shut ones do */
+    transform: none; color: var(--ink); font-weight: 700;
     background: var(--paper); box-shadow: 3px 2px 0 rgba(43, 39, 34, 0.12);
     border-color: rgba(var(--line-rgb), 0.45);
   }
@@ -21601,6 +21626,16 @@
   .set-tab.active::after {
     content: ""; position: absolute; top: -1px; bottom: -1px; right: -1px; width: 5px;
     background: var(--tab-ink, var(--ink-soft)); border-radius: 0 4px 4px 0;
+  }
+  /* Down the side. Only the open divider is in front of the paper: behind it like the rest, the paper's
+     shadow fell across the join. It starts exactly at the paper's edge, so the whole scrollbar can still be
+     dragged. The strip is as tall as the sheet, so it lets a press through, and one between two dividers
+     still lands on the desk and closes the menu. Every divider takes the width of the longest word on them,
+     in any text size, and the open one comes 9px past the rest. */
+  @media (min-width: 765px) {
+    .settings-tabs { top: 0; bottom: 0; justify-content: center; pointer-events: none; }
+    .set-tab { z-index: -1; pointer-events: auto; }
+    .set-tab.active { z-index: 1; margin: 0 -9px 0 0; padding-left: 17px; }
   }
   /* The open divider already has a reinforced coloured edge, so keyboard paging
      does not need a second yellow browser-style border around it. */
@@ -21634,10 +21669,10 @@
      reads on either stock. */
   :root[data-theme="dark"] {
     --set-tab-1: #373020;   /* manila */
-    --set-tab-2: #432841;   /* lilac  */
+    --set-tab-2: #3d2b3c;   /* lilac  */
     --set-tab-3: #3a2e22;   /* clay   */
     --set-tab-4: #24313d;   /* blue   */
-    --set-tab-5: #47292f;   /* rose   */
+    --set-tab-5: #432a2f;   /* rose   */
     --set-tab-6: #2e331e;   /* sage   */
     --set-tab-7: #372f20;   /* buff   */
     --set-tab-8: #213631;   /* teal   */
@@ -21645,16 +21680,18 @@
   .set-panel[hidden] { display: none; }
   /* The keepsakes divider's unread count: the desk button's badge, shrunk to sit in a tab. */
   .set-tab-count {
-    margin-left: 6px; min-width: 15px; height: 15px; padding: 0 4px; box-sizing: border-box;
+    position: absolute; top: -4px; right: -7px;   /* hung on the corner, as on the desk's own button */
+    min-width: 15px; height: 15px; padding: 0 4px; box-sizing: border-box;
     border-radius: 8px; background: var(--ink); color: var(--paper);
     font-size: calc(9px + var(--text-size-adjust)); font-weight: 700; letter-spacing: 0;
-    line-height: calc(15px + var(--text-size-adjust)); text-align: center;
+    line-height: calc(17.5px + 0.25 * var(--text-size-adjust)); text-align: center;   /* the typewriter's figures sit high in their line */
   }
   .set-tab-count.is-empty { display: none; }
 
   /* Under the rail's width the tabs can't sit beside the paper, so they lie across
-     the top of it instead — same dividers, seen from the other edge. */
-  @media (max-width: 764px) {
+     the top of it instead — same dividers, seen from the other edge. (A small phone on its side
+     has the width and not the height, and keeps them down the side: see "Settings, short and narrow sheets".) */
+  @media (max-width: 560px), (max-width: 764px) and (min-height: 481px) {
     /* Here the rail LIES ALONG the top edge, so it can't be centred away from the
        drift the way the side rail is. The shell is pinned to the top instead: the
        paper's top edge and its tabs then hold still and only the bottom edge moves
@@ -21664,25 +21701,40 @@
     #settingsModal .settings-shell {
       top: 20px; transform: translateX(-50%); padding-top: 30px;
     }
-    #settingsModal .settings-card { max-height: calc(100vh - 70px); }
+    /* The paper's white top edge is left out of its shadow, since it ran between the open tab and the page. */
+    #settingsModal .settings-card { max-height: calc(100vh - 70px); box-shadow: 0 18px 40px rgba(60, 50, 35, 0.28), 0 2px 6px rgba(60, 50, 35, 0.18); }
+    :root[data-theme="dark"] #settingsModal .settings-card { box-shadow: 0 0 0 1px rgba(236, 229, 214, 0.09), 0 26px 60px rgba(0, 0, 0, 0.62), 0 4px 14px rgba(0, 0, 0, 0.45); }
     .settings-tabs {
-      left: 0; right: 0; top: 0; bottom: auto; z-index: auto; transform: none; flex-direction: row; gap: 4px;
-      /* overflow-x: auto alone computes overflow-y to auto too, and the open tab's
-         2px drop makes the strip 2px taller than its box, so a thumb could nudge the
-         rail up and down. Pin the cross axis and let the strip only pan sideways. */
+      left: 0; right: 0; top: 0; flex-direction: row; gap: 4px;
+      min-height: 30px;   /* never less than the room kept for it, or 1px of desk shows under the tabs */
+      /* overflow-x: auto alone computes overflow-y to auto too, so a thumb could nudge the rail
+         up and down. Pin the cross axis and let the strip only pan sideways. */
       overflow-x: auto; overflow-y: hidden; touch-action: pan-x;
-      overscroll-behavior-x: contain; padding: 0 4px 0 10px;
+      overscroll-behavior-x: contain; padding: 6px 6px 0 10px;
+      margin-top: -6px; box-sizing: content-box;   /* room over the tabs for the count that hangs on a corner: the strip cuts off anything outside it */
       scrollbar-width: none;
     }
     .settings-tabs::-webkit-scrollbar { display: none; }
     .set-tab {
+      /* The dividers that don't fit are stacked at the two ends of the strip, each showing the edge of
+         the one behind, so the row never looks finished and every one can be seen. They come away from
+         the stack as the strip is swiped. The one on top of a stack is the one nearest the open tab. */
+      position: sticky; z-index: var(--z);
+      left: calc(var(--i) * 7px); right: calc((var(--n) - 1 - var(--i)) * 7px);
       margin-left: 0; min-width: 0; flex: none; padding: 6px 11px 9px;
       border: 1px solid rgba(var(--line-rgb), 0.2); border-bottom: none;
       border-radius: 5px 5px 0 0;
     }
+    /* The open divider stands 4px taller than the shut ones, and all of their feet are on the paper. The shut
+       ones are cut shorter and not moved down: a tab hanging past the strip's foot gives the strip something
+       to scroll, and it lost the open one's top edge. */
+    .set-tab:not(.active) { margin-top: 4px; min-height: 0; padding-block: 4px 7px; }
+    .set-tab:not(.active)::before { content: ""; position: absolute; inset: -5px 0 0; }   /* a finger still has the full height */
+    @media (hover: hover) { .set-tab:not(.active):hover { transform: none; margin-top: 2px; } }
     .set-tab-icon { width: 13px; height: 13px; margin-right: 4px; }
-    .set-tab.active { transform: translateY(2px); }
-    @media (hover: hover) { .set-tab:hover { transform: translateY(2px); } }
+    body[data-contrast="high"] .set-tab { border-color: color-mix(in srgb, var(--ink) 55%, transparent); }   /* the stack is all edges */
+    .set-tab.is-far .set-tab-count { display: none; }   /* deep in a stack its top stuck out over the divider in front */
+    .set-tab-count { top: -6px; right: 2px; }   /* over the top edge, clear of the word, and not past the side, where the next tab would cover it */
     /* rail along the top edge, so the reinforced edge is the top one */
     .set-tab.active::after {
       top: -1px; bottom: auto; left: -1px; right: -1px; width: auto; height: 4px;
@@ -21775,7 +21827,13 @@
     font-family: var(--hand); font-size: calc(18px + var(--text-size-adjust)); transition: border-color .15s, background .15s;
   }
   @media (hover: hover) { .fr-era:hover { background: var(--chip-wash-hi, rgba(255, 255, 255, 0.6)); border-color: var(--era-frame, var(--era-c)); } }
-  .fr-era.is-selected { border-color: var(--era-frame, var(--era-c)); background: var(--chip-wash-on, rgba(255, 255, 255, 0.72)); box-shadow: 0 0 0 1px var(--era-frame, var(--era-c)) inset; }
+  .fr-era.is-selected { border-color: var(--era-frame, var(--era-c)); background: var(--chip-wash-on, rgba(255, 255, 255, 0.72)); box-shadow: 0 0 0 1px var(--era-frame, var(--era-c)) inset; font-weight: 700; }
+  /* By day a thin line in a pale album's own colour is hardly there on cream, so the chosen chip is washed with
+     that colour and the line round it deepened. "No favourite yet" has no colour of its own and stays white. */
+  :root:not([data-theme="dark"]) .fr-era.is-selected:not(.set-era--none) { --chip-wash-on: color-mix(in srgb, var(--era-c) 27%, #fffdf7); }
+  @supports (color: oklch(from red min(l, 0.55) c h)) {
+    :root:not([data-theme="dark"]) .fr-era.is-selected:not(.set-era--none) { --era-frame: oklch(from var(--era-c) min(l, 0.55) c h); }
+  }
   .fr-era-dot { width: 14px; height: 14px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1.5px var(--dot-ring, rgba(255, 255, 255, 0.7)); }
   /* Era chips at night. A white wash lifts a chip off cream paper; on the night page the same
      wash IS the light and the row reads as a lit bar. It inverts to a wash of the ink instead,
@@ -21793,7 +21851,7 @@
   @supports (color: oklch(from red max(l, 0.62) c h)) {
     :root[data-theme="dark"] .fr-era { --era-frame: oklch(from var(--era-c) max(l, var(--lift-line)) c h); }
   }
-  :root[data-theme="dark"] .fr-era-dot { --dot-ring: rgba(236, 229, 214, 0.28); }
+  :root[data-theme="dark"] .fr-era-dot { --dot-ring: rgba(236, 229, 214, 0.6); }
   .fr-era-name { line-height: 1.15; }
   .fr-actions { display: flex; flex-direction: column; align-items: center; gap: 10px; }
   .fr-confirm { width: 100%; }
@@ -21875,6 +21933,14 @@
   }
   :root[data-theme="dark"] .settings-nav { border-bottom-color: rgba(236,229,214,0.2); }
   .settings-title { font-family: var(--hand); font-weight: 700; font-size: calc(28px + var(--text-size-adjust)); color: var(--ink); transform: rotate(-0.8deg); }
+  /* In Settings the head stays at the top of the sheet while the page slides under it. It takes the sheet's
+     own paper, whose lines hold still too, so the ruling and the margin run through it without a join. */
+  #settingsModal .settings-nav {
+    position: sticky; top: 0; z-index: 20;   /* over the photo (12) and the nameplate (10) */
+    margin: 0 -24px 14px -48px; padding: 20px 24px 8px 48px; background: inherit;
+  }
+  @media (max-height: 560px) { #settingsModal .settings-nav { padding-block: 6px 4px; } }
+  @media (max-width: 560px) { #settingsModal .settings-nav { margin: 0 -14px 10px -30px; padding: 6px 14px 4px 30px; } }
   /* These two wave on a click like an inside page's title (wirePageTitles), so they get the same
      unselectable, plain-arrow treatment as .stats-nav .stats-title. */
   :is(#keepsakesModal, #settingsModal) .settings-title { cursor: default; -webkit-user-select: none; user-select: none; }
@@ -21883,12 +21949,38 @@
     background: transparent; border: none; cursor: pointer; padding: 4px 6px;
   }
   .btn-link:hover { color: var(--ink); }
+  :is(#settingsModal, #keepsakesModal) .btn-close { margin-right: -7px; }   /* the word itself ends on the sheet's right edge, not the room round it */
+
+  /* ---------- The desk's switches in the head of the menu ----------
+     On a phone the corner of the desk has no room for the day and night switch and the speaker, so they
+     are here: no disc, and the same inks. The .night-gear and .sound-gear rules draw their states. */
+  .head-switches { display: none; }
+  @media (max-width: 560px), (min-width: 561px) and (max-width: 1000px) and (max-height: 480px) and (pointer: coarse) {
+    .head-switches { display: flex; margin: 0 4px 0 auto; }
+    .head-switches .head-switch { display: block; }
+  }
+  .head-switch { width: 44px; height: 44px; padding: 11px; background: none; border: 0; color: var(--ink-soft); cursor: pointer; }
+  .head-switch svg { display: block; width: 22px; height: 22px; }
+  .head-switch:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; border-radius: 3px; }
+  #settingsModal .sound-gear[aria-disabled="true"] { background: none; border: 0; color: color-mix(in srgb, var(--ink-soft) 50%, transparent); }
+  /* The narrowest phones have no room for the word: the cross alone, in as wide a place as the marks. */
+  @media (max-width: 359px) {
+    .head-switches { margin-right: 0; }
+    #settingsModal .btn-close { width: 44px; padding-inline: 0; font-size: 0; }
+    #settingsModal .btn-close::before { width: 11px; height: 11px; margin: 0; }
+  }
+
+  /* Over a live page, a line under the title says the clock is stopped, and the sheet's least height grows by it. */
+  .settings-clock { margin: 0 0 14px; font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); line-height: 1.5; color: var(--ink-soft); }
+  .settings-clock[hidden] { display: none; }
+  #settingsModal .settings-card:has(> .settings-clock:not([hidden])) { --sheet-more: 32px; }
 
   .set-section { margin: 0 0 18px; }
+  .set-section:not(:first-child):has(> .set-section-title) { margin-top: 20px; }
   #coverStickerSettings { border-top: 1px solid var(--rule); padding-top: 20px; }
   .set-cover-note, .set-cover-count {
-    font-family: var(--type); font-size: calc(11px + var(--text-size-adjust));
-    line-height: 1.65; color: var(--ink-soft); margin: 0 0 12px;
+    font-family: var(--type); font-size: var(--small-print);
+    line-height: 1.65; color: var(--ink-soft); margin: 0 0 12px; text-wrap: pretty;
   }
   .set-cover-count { color: var(--ink); }
   .set-cover-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(94px, 1fr)); gap: 10px; }
@@ -21907,9 +21999,15 @@
     background: #c4a676; border-color: #6a5029; color: #2b2622;
     box-shadow: inset 6px 0 0 #6a5029, 2px 2px 0 rgba(106, 80, 41, 0.3);
   }
-  :root[data-theme="dark"] .set-cover-sticker[aria-pressed="true"] { background: #9d855a; }
   .set-cover-sticker[aria-pressed="true"] .set-cover-state { color: #4a3a22; font-weight: 700; }
-  .set-cover-sticker[aria-disabled="true"] { cursor: default; opacity: 0.5; }
+  :root[data-theme="dark"] .set-cover-sticker[aria-pressed="true"] { background: #9d855a; }
+  :root[data-theme="dark"] .set-cover-sticker[aria-pressed="true"] :is(.set-cover-name, .set-cover-state) { color: #1f170c; }
+  /* No room for it: the picture fades and the words do not. Pressed anyway, it says why (sayCoverFull). */
+  .set-cover-sticker[aria-disabled="true"] { cursor: default; }
+  .set-cover-sticker[aria-disabled="true"] .sticker { opacity: 0.5; transition: opacity 0.15s ease; }
+  .set-cover-sticker.is-full { border-color: var(--red-pen); }
+  .set-cover-sticker.is-full .sticker { opacity: 1; }
+  .set-cover-sticker.is-full .set-cover-state { color: var(--red-pen); font-weight: 700; }
   .set-cover-sticker:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
   @media (hover: hover) { .set-cover-sticker[aria-pressed="false"]:not([aria-disabled="true"]):hover {
     border-color: #6a5029; background: color-mix(in srgb, #c4a676 26%, var(--paper));
@@ -21918,28 +22016,30 @@
   .set-cover-sticker .sticker { width: 70px; height: 70px; margin-bottom: 5px; }
   .set-cover-sticker .sticker svg { width: 100%; height: 100%; }
   .set-cover-name { font-family: var(--hand); font-size: calc(16px + var(--text-size-adjust)); line-height: 1.15; }
-  .set-cover-state { font-family: var(--type); font-size: calc(9px + var(--text-size-adjust)); color: var(--ink-soft); }
+  .set-cover-state { margin-top: auto; white-space: nowrap; font-family: var(--type); font-size: var(--small-print); color: var(--ink-soft); }   /* at the foot, level along a row */
 
   .set-section-title {
-    font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 1.6px; text-transform: uppercase;
+    font-family: var(--type); font-size: var(--small-print); font-weight: 400; letter-spacing: 1.6px; text-transform: uppercase;
     color: var(--ink-soft); margin: 0 0 8px; padding-bottom: 4px;
   }
+  .set-section-title:has(+ :is(.set-row, .set-checklist)) { margin-bottom: 1px; padding-bottom: 0; }   /* close over its own settings, and clear of the ones before it */
+  /* No line under a row: the paper is ruled already. */
   .set-row {
     display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    padding: 7px 0; min-height: 30px; border-bottom: 1px solid var(--rule);
+    padding: 7px 0; min-height: 30px;
   }
-  .set-row:last-child { border-bottom: none; }
   .set-label { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
   .set-name { font-family: var(--hand); font-size: calc(20px + var(--text-size-adjust)); line-height: 1.1; color: var(--ink); }
   /* ---------- Setting glyphs ----------
-     A mark to the left of every setting's name. Twenty rows of handwriting are read
-     by scanning, and a shape is found faster than a word, so these carry the search
+     A mark to the left of the name of every setting that has no tick box. Rows of handwriting are
+     read by scanning, and a shape is found faster than a word, so these carry the search
      and the name confirms it. Drawn in the same one-weight pen as everything else on
      the desk, and kept at the soft ink so they guide the eye without pulling it. */
   .set-name, .set-check-name {
     /* flex-start, not centre: a name long enough to wrap would otherwise float its
        glyph down to the middle of the block, away from the line it names. */
     display: flex; align-items: flex-start; gap: 8px;
+    text-wrap: pretty;   /* no word alone on the last line of a name */
   }
   .set-ico {
     flex: 0 0 auto; width: 16px; height: 16px; margin-top: 3px;
@@ -21947,9 +22047,20 @@
     stroke-linecap: round; stroke-linejoin: round;
     color: var(--ink-soft); opacity: 0.85;
   }
-  .set-check[aria-pressed="true"] .set-ico { color: var(--ink-accent); opacity: 1; }
   .set-ico--era { color: var(--era-c); fill: var(--era-c); opacity: 1; }
-  .set-desc { font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); color: var(--ink-soft); }
+  /* lifted at night, as the frame round the chosen album is */
+  @supports (color: oklch(from red max(l, 0.62) c h)) {
+    :root[data-theme="dark"] .set-ico--era { --heart: oklch(from var(--era-c) max(l, var(--lift-line)) c h); color: var(--heart); fill: var(--heart); }
+  }
+  /* Two edges down every divider: marks at the left (a tick box, or a drawing on a row that has no box),
+     and every word 24px in from them. A phone has no width for it under a name, so there the controls start at the left. */
+  .set-desc {
+    font-family: var(--type); font-size: var(--small-print); line-height: 1.35; color: var(--ink-soft);
+    padding-left: 24px; text-wrap: pretty;
+  }
+  @media (min-width: 561px) {
+    :is(.set-row--stack > .set-control:not(.set-era-grid), .set-row + .set-note, .set-checklist + .set-note) { padding-left: 24px; }
+  }
   /* One control column, one axis. Sized rather than shrink-to-fit: a segmented
      control, a slider and a dropdown are all different widths, and letting each
      find its own left edge left the column ragged all the way down the page. */
@@ -21973,6 +22084,20 @@
     #settingsBody .set-control { flex: 1 1 auto; width: 100%; justify-content: flex-start; }
     #settingsBody .set-choice { justify-content: flex-start; }
   }
+  /* From 375px up, a choice short enough to fit sits at the right of its name, as it does on a computer, and one that
+     does not fit drops under it. Only the name decides: its note takes whatever width that leaves and folds inside it.
+     The long lists (.set-row--stack) and the countdown keep a line of their own, and so do the theme's little pages. */
+  @media (min-width: 375px) and (max-width: 560px) {
+    #settingsBody .set-row:not(.set-row--stack, :has(.set-page)):has(> .set-choice) { flex-flow: row wrap; align-items: center; justify-content: space-between; gap: 2px 12px; }
+    #settingsBody .set-row:not(.set-row--stack, :has(.set-page)) > .set-choice { flex: 0 1 auto; width: auto; justify-content: flex-end; }
+    #settingsBody .set-row:not(.set-row--stack, :has(.set-page)):has(> .set-choice) .set-desc { width: 0; min-width: 100%; text-wrap: balance; }
+  }
+  /* My usual, opened: the modes and the difficulties, a line each, hung from the answer that opened them. */
+  .set-row:has(+ .set-usual) { padding-bottom: 3px; }
+  .set-usual { padding: 0 0 8px; }
+  .set-usual > .set-row { min-height: 0; padding: 0; }
+  .set-usual > .set-row + .set-row { margin-top: 5px; }
+  @media (min-width: 561px) { .set-usual .set-control { justify-content: flex-end; } }
 
   /* ---------- The checklist: a run of plain on/off settings ----------
      A column of switches gives eight equal decisions eight full-height rows and no
@@ -21984,31 +22109,25 @@
     gap: 2px 16px; margin: 4px 0 2px;
   }
   @media (max-width: 520px) { .set-checklist { grid-template-columns: 1fr; } }
-  /* The Custom desk's objects hang under the Desk decorations row they belong to. Eight one-word
-     switches at the main checklist's size took four tall rows, so they are scaled down to the
-     label: a smaller box, a smaller hand, four across in two short rows. */
-  .set-checklist--desk {
-    grid-template-columns: repeat(4, auto); justify-content: space-between;
-    gap: 0 10px; margin: -4px 0 6px;
-  }
-  .set-checklist--desk .set-check { align-items: center; gap: 6px; padding: 2px 4px 2px 0; width: auto; }
-  .set-checklist--desk .set-check-box { width: 13px; height: 13px; margin-top: 0; border-width: 1.3px; }
-  .set-checklist--desk .set-check-tick { left: -2px; top: -4px; width: 18px; height: 18px; stroke-width: 2.4; }
-  .set-checklist--desk .set-check-name { font-size: calc(17px + var(--text-size-adjust)); white-space: nowrap; }
-  @media (max-width: 340px) { .set-checklist--desk { grid-template-columns: repeat(2, auto); justify-content: start; gap: 0 28px; } }
+  /* Sound: the switch for all of them on a line of its own, and the four kinds stepped in under its name. */
+  .set-checklist--lead { grid-template-columns: 1fr; }
+  .set-checklist--under { margin-top: 0; padding-left: 28px; }
+  @media (max-width: 520px) { .set-checklist--under { padding-left: 26px; } }
   .set-check {
-    display: flex; align-items: flex-start; gap: 9px; text-align: left; width: 100%;
+    display: flex; align-items: flex-start; gap: 6.5px; text-align: left; width: 100%;
     background: transparent; border: none; border-radius: 3px;
-    padding: 6px 6px 6px 4px; cursor: pointer;
+    padding: 6px 6px 6px 0; cursor: pointer;
   }
+  .set-check:only-child { grid-column: 1 / -1; }   /* with a line to itself it has the whole of it for its note */
   /* Hover marks the BOX, not the row. A wash behind the whole line made a checklist
      item look like a menu item you were about to open, and lit up an area far bigger
      than the thing you were actually about to tick. The box is the control, so the
      box is what answers the pointer. (Focus is a different job — a keyboard needs to
      see the whole item it has landed on, so that ring stays on the button.) */
-  .set-check:focus-visible { outline: 2px solid var(--ink-accent); outline-offset: -1px; }
+  .set-check:focus-visible { outline: 2px solid var(--ink-accent); outline-offset: 3px; }
   .set-check-box {
-    flex: 0 0 auto; position: relative; width: 19px; height: 19px; margin-top: 2px;
+    flex: 0 0 auto; position: relative; width: 19px; height: 19px;
+    margin: 2px 0 0 -1.5px;   /* wider than the drawings, so this puts them all on one middle */
     border: 1.5px solid var(--ink-soft); border-radius: 2px;
     background: var(--box-wash, rgba(255, 255, 255, 0.35));
     /* hand-ruled, not printed */
@@ -22030,20 +22149,42 @@
   }
   .set-check-tick {
     position: absolute; left: -3px; top: -5px; width: 25px; height: 25px;
-    fill: none; stroke: var(--ink-accent); stroke-width: 2.6;
+    fill: none; stroke: var(--right-ink, var(--ink-accent)); stroke-width: 2.6;
     stroke-linecap: round; stroke-linejoin: round;
-    /* the pen stroke is drawn on, not faded in: dashed out of sight until ticked */
-    stroke-dasharray: 34; stroke-dashoffset: 34;
+    /* the pen stroke is drawn on, not faded in: dashed out of sight until ticked. The dash is as long as
+       the stroke (25.8), so the pen takes the whole of its time to write it. */
+    stroke-dasharray: 26; stroke-dashoffset: 26;
     transition: stroke-dashoffset 0.22s ease;
   }
   .set-check[aria-pressed="true"] .set-check-tick { stroke-dashoffset: 0; }
+  .set-check[aria-pressed="true"] .set-check-tick.is-unwritten { transition: none; stroke-dashoffset: 26; }   /* the one moment before it is written */
   .set-check[aria-pressed="true"] .set-check-box { border-color: var(--ink); }
   body[data-reduce-motion="on"] .set-check-tick { transition: none; }
   .set-check-lbl { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
   .set-check-name { font-family: var(--hand); font-size: calc(19px + var(--text-size-adjust)); line-height: 1.15; color: var(--ink); }
-  .set-check-desc { font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); line-height: 1.35; color: var(--ink-soft); }
-  /* a ticked line is done: the ink settles, the note behind it recedes */
-  .set-check[aria-pressed="false"] .set-check-name { color: var(--ink-soft); }
+  .set-check-desc { font-family: var(--type); font-size: var(--small-print); line-height: 1.35; color: var(--ink-soft); text-wrap: pretty; }
+  /* A setting that is only off keeps its name in full ink: the empty box already says off. Grey is
+     kept for the two that are doing nothing just now, waiting on another setting or locked. */
+  /* Colour-blind album colours shows the twelve it would use. */
+  .set-palette { display: flex; gap: 5px; margin-top: 5px; }
+  .set-palette .fr-era-dot { width: 12px; height: 12px; }
+
+  /* ---------- Waiting, and locked ----------
+     Waiting on another setting: gone over in pencil. The answer is still there, and it can still be pressed.
+     The pencil is a flat mix and not a see-through ink, or the tick shows a second tone where it crosses its box. */
+  .is-resting { --pencil: color-mix(in srgb, var(--ink-soft) 72%, var(--paper)); }
+  body[data-contrast="high"] .is-resting { --pencil: var(--ink-soft); }
+  .is-resting :is(.set-check-name, .set-name) { color: var(--ink-soft); }
+  .set-check.is-resting .set-check-box { border-color: var(--pencil); }
+  @media (hover: hover) { .set-check.is-resting:hover .set-check-box { border-color: var(--ink); } }
+  .set-check.is-resting .set-check-tick { stroke: var(--pencil); stroke-width: 1.9; }
+  /* Locked until the run ends, or until there is a connection. Fainter than a tick that is only waiting, with no
+     white in its box, and nothing about it answers the pointer. The reason beside it stays in full. */
+  .set-check:disabled { --faint: color-mix(in srgb, var(--ink-soft) 45%, var(--paper)); cursor: default; }
+  body[data-contrast="high"] .set-check:disabled { --faint: color-mix(in srgb, var(--ink-soft) 65%, var(--paper)); }
+  .set-check:disabled .set-check-name { color: var(--ink-soft); }
+  .set-check:disabled .set-check-box { border-color: var(--faint); background: none; box-shadow: none; }
+  .set-check:disabled .set-check-tick { stroke: var(--faint); }
 
   /* ---------- Your era, as swatches ----------
      Reuses the first-run chips (.fr-era) so the album you pick here looks like the
@@ -22065,6 +22206,60 @@
   .set-choice .mode-tab:nth-child(even) { transform: none; }
   .set-choice .mode-tab.active { transform: none; }
   .set-choice .mode-tab:focus-visible { clip-path: none; outline-offset: 0; }   /* a closed box, not a tab on a shelf, and its neighbours are 4px off */
+  /* Large text: a wider column and tighter boxes, so no row leaves its last answer on a line of its own. */
+  @media (min-width: 561px) {
+    body[data-text-size="large"] #settingsBody { --set-ctrl-w: 270px; }
+    body[data-text-size="large"] .set-choice { gap: 3px; }
+    body[data-text-size="large"] .set-choice .mode-tab { padding: 4px 7px 5px; }
+  }
+  /* Theme: a page of the notebook stood on each answer's box. The box is the same one every other answer has. */
+  .set-choice:has(.set-page) { padding-top: 46px; }
+  .set-choice .mode-tab:has(.set-page) { position: relative; min-width: 66px; }
+  .set-page { position: absolute; left: 50%; bottom: calc(100% + 5px); width: 54px; height: 39px; margin-left: -27px; box-shadow: 0 0 0 1px rgba(43, 39, 34, 0.3); }
+  :root[data-theme="dark"] .set-page { box-shadow: 0 0 0 1px rgba(236, 229, 214, 0.3); }
+  :root body[data-contrast="high"] .set-page { box-shadow: 0 0 0 1px var(--ink-soft); }
+  :root[data-theme="dark"] .set-page--pale { --pg: #e3d9c4; --pg-rule: #c8bca2; --pg-margin: #c38981; --pg-ink: #252119; }   /* the cream page under the lamp. A filter would dim the dark half of System as well */
+  /* Text size: each word lettered a step bigger than the last, at the same three sizes whatever is picked, in boxes of one height. */
+  .set-choice [data-choice="textSize"] { font-size: 16px; line-height: 19px; }
+  .set-choice [data-choice="textSize"][data-val="small"] { font-size: 14px; }
+  .set-choice [data-choice="textSize"][data-val="large"] { font-size: 21px; }
+
+  /* ---------- The snapshot of the desk (mountSmallDesk) ----------
+     Desk decorations, in a window wide enough for a desk: a small copy of the player's own, taped in beside
+     the answers. The answers hold the middle, whether or not a line comes in under them. */
+  .set-row--desk { display: grid; grid-template: 1fr auto 1fr / minmax(0, 1fr) auto; gap: 0 18px; padding-block: 14px 12px; }
+  .set-row--desk > * { grid-column: 1; }
+  .set-row--desk > .set-label { align-self: end; }
+  .set-row--desk > .set-choice { margin-top: 7px; }
+  .set-row--desk > .set-away { grid-row: 3; align-self: start; }
+  .set-row--desk > .set-desk { grid-area: 1 / 2 / 4 / 3; }
+  .set-desk { position: relative; padding: 6px; background: #fcf8ec; rotate: 0.8deg; box-shadow: 0 0 0 0.75px rgba(43, 39, 34, 0.3), 1px 3px 5px rgba(43, 30, 12, 0.25); }
+  :root[data-theme="dark"] .set-desk { background: #b9b19c; box-shadow: 1px 3px 6px rgba(0, 0, 0, 0.5); }
+  .set-desk > .stp-tape { left: 50%; top: -9px; width: 52px; margin-left: -26px; rotate: -3deg; --tape-color: var(--set-tab-4-deep); }
+  .set-desk-view { position: relative; width: 216px; overflow: hidden; isolation: isolate; }
+  .set-desk-wood { position: absolute; inset: 0; background: #d9c6a1 url("textures/oak-figure.svg") top center / 100% auto repeat-y; }
+  :root[data-theme="dark"] .set-desk-wood { background-color: #1d150e; }
+  .set-desk-wood::before { position: absolute; }   /* the light on the wood, which is the page's own (body::before) */
+  /* a page of the notebook, at the notebook's own size and place, and over anything that reaches under it, as the real one is */
+  .set-desk-page { position: absolute; z-index: 1; left: 50%; top: calc(120px * var(--k)); width: calc(660px * var(--k)); translate: -50% 0; fill: none; background: var(--paper); box-shadow: 0 1px 2.5px rgba(43, 30, 12, 0.45); }
+  .set-desk-page .r { stroke: rgba(var(--line-rgb), 0.15); stroke-width: 4; }
+  .set-desk-page .m { stroke: var(--margin-line, rgba(200, 90, 84, 0.6)); stroke-width: 5; }
+  .set-desk .desk-items { right: auto; bottom: auto; scale: var(--k); transform-origin: 0 0; }
+  .set-desk .desk-item { translate: 0 0; transition: translate 0.14s ease; }
+  .set-desk .desk-item.is-near { translate: 0 -9px; }
+  .set-desk-thing { position: absolute; z-index: 2; margin: 0; padding: 0; background: none; border: 0; border-radius: 3px; cursor: pointer; }
+  .set-desk-thing:focus-visible { outline: 2px solid #2b2722; outline-offset: -2px; box-shadow: inset 0 0 0 4px #fcf8ec; }
+  .set-away { margin: 5px 0 0; }
+  .set-away button { padding: 0; background: none; border: 0; font: inherit; color: var(--ink); cursor: pointer; }
+
+  /* Two lines of small type with words in them to press: what has been put away off the desk, and the two
+     doors at the foot of Notebook. */
+  .set-away, .set-dress { font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust)); line-height: 1.6; color: var(--ink-soft); }
+  .set-dress { margin: 12px 0 0; }
+  .set-dress > span { display: block; text-wrap: pretty; }
+  .set-door { position: relative; padding: 0; background: none; border: 0; cursor: pointer; font: inherit; font-weight: 700; color: var(--ink); }
+  .set-away button, .set-door { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, currentColor 45%, transparent); }
+  @media (hover: hover) { :is(.set-away button, .set-dress .set-door):hover { text-decoration-color: currentColor; } }
 
   /* notebook-name text field */
   .set-text {
@@ -22107,7 +22302,7 @@
     box-shadow: 0 1px 0 rgba(0, 0, 0, 0.28);
   }
   .np-kicker {
-    font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); letter-spacing: 0.5px;
+    font-family: var(--type); font-size: var(--small-print); letter-spacing: 0.5px;
     color: var(--ink-soft); margin: 0;
   }
   .np-sigrow {
@@ -22139,14 +22334,15 @@
   /* The worn prestige title, engraved under the signature. Same register as the records
      signature's .rec-sig-title — letterspaced type caps in the plum — but the plate's type
      scale is smaller, and the signature rule directly above already does the job of a top
-     border, so this takes only the hairline below rather than copying both rules across. */
+     border, so this takes only the hairline below rather than copying both rules across. It
+     starts and ends where that rule does, and so does the note under it. */
   .bp-title {
     display: flex; align-items: baseline; justify-content: space-between; gap: 10px;
-    margin: 6px 2px 0; padding-bottom: 4px;
+    margin: 6px 0 0; padding-bottom: 4px;
     border-bottom: 1px solid rgba(168, 87, 122, 0.35);
   }
   .bp-title-nm {
-    font-family: var(--type); font-weight: 700; font-size: calc(10.5px + var(--text-size-adjust));
+    font-family: var(--type); font-weight: 700; font-size: var(--small-print);
     letter-spacing: 0.14em; text-transform: uppercase; color: #7a3d59;
   }
   /* The source line is the door into Mastery, so it is a real button, but it has to keep
@@ -22155,12 +22351,13 @@
      mid-run "tap again" state) it borrows the quit button's red-margin treatment, since it
      is about to do the same thing. */
   .bp-title-src {
-    flex: 0 0 auto; font-family: var(--type); font-size: calc(9.5px + var(--text-size-adjust));
+    position: relative; flex: 0 0 auto; font-family: var(--type); font-size: var(--small-print);
     color: var(--ink-soft);
     background: none; border: 0; padding: 0 1px; margin: 0; cursor: pointer;
     border-bottom: 1px solid transparent; border-radius: 2px;
     transition: color 0.14s ease, opacity 0.14s ease, border-color 0.14s ease;
   }
+  .bp-title-src::after { content: ""; position: absolute; inset: -6px -4px; }   /* small type, so it has room to be hit that isn't drawn */
   .bp-title-src:hover { color: #7a3d59; opacity: 1; border-bottom-color: rgba(168, 87, 122, 0.5); }
   /* At night the plum sinks into the plate's dark stock, so both take the rose the Records
      signature's title takes there. */
@@ -22168,8 +22365,8 @@
   .bp-title-src:focus-visible { outline: 2px solid var(--ink-accent); outline-offset: 3px; }
   .bp-title-src.armed { color: var(--red-pen); opacity: 1; font-weight: 700; border-bottom-color: transparent; }
   .np-hint {
-    font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); color: var(--ink-soft);
-    margin: 7px 2px 0; text-wrap: pretty;   /* no "device" left alone on the last line */
+    font-family: var(--type); font-size: var(--small-print); color: var(--ink-soft);
+    margin: 7px 0 0; text-wrap: balance;   /* its two sentences take a line each */
   }
 
   /* timezone select — typewriter-styled to match the notebook's functional layer.
@@ -22191,6 +22388,7 @@
      on a form; a ring round the pick never looked right, and the strokes say "this one" the
      way you'd mark it in a notebook. */
   .set-length { display: flex; align-items: center; justify-content: flex-end; gap: 2px; }
+  @media (min-width: 561px) { .set-length { margin-right: -5px; } }   /* the last length ends on the edge every other control ends on */
   .set-length-opt {
     position: relative; font: 700 calc(22px + var(--text-size-adjust)) var(--hand); line-height: 1;
     color: var(--ink-soft); background: none; border: 0; padding: 3px 7px; cursor: pointer;
@@ -22198,11 +22396,26 @@
   @media (hover: hover) { .set-length-opt:hover { color: var(--ink); } }
   .set-length-opt.on { color: var(--ink); }
   .set-length-opt.on::after {
-    content: ""; position: absolute; inset: auto 1px -5px 0; height: 9px; background: var(--ink-accent); pointer-events: none;
+    content: ""; position: absolute; inset: auto 1px -5px 0; height: 9px; background: var(--right-ink, var(--ink-accent)); pointer-events: none;
     -webkit-mask: var(--mark-under) center / 100% 100% no-repeat; mask: var(--mark-under) center / 100% 100% no-repeat;
   }
   .set-length-opt:focus-visible { outline: 1.5px dashed var(--ink-accent); outline-offset: 1px; border-radius: 3px; }
-  .set-length-unit { font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); color: var(--ink-soft); margin-left: 5px; }
+  .is-resting .set-length-opt.on { color: var(--ink-soft); }
+  .is-resting .set-length-opt.on::after { background: var(--pencil); }
+
+  /* ---------- Notes, and the Data tab ---------- */
+  .set-note {
+    font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); line-height: 1.5;
+    color: var(--ink-soft); text-wrap: pretty;   /* no word alone on the last line */
+  }
+  .set-note b { color: var(--ink); font-weight: 700; }
+  #set-panel-data .set-section { margin-bottom: 24px; }
+  #set-panel-data .set-note { margin: 0 0 10px; }
+  #set-panel-data .set-note.last-backup { margin-top: 9px; }
+  #set-panel-data .set-section > :is(.set-note, .set-actions):last-child { margin-bottom: 0; }
+  /* A browser that will not keep anything, said in hand and in red. */
+  .backup-refused { font-family: var(--hand); font-size: calc(21px + var(--text-size-adjust)); line-height: 1.15; color: var(--red-pen); margin: 0 0 6px; text-wrap: balance; }
+  .backup-refused + .set-note { color: var(--red-pen); }
 
   .set-actions { display: flex; gap: 10px; flex-wrap: wrap; }
   .env-btn {
@@ -22217,7 +22430,6 @@
   .env-btn .kr-in { fill: #e7d3a8; }
   .env-btn .ln { stroke: #6d5430; stroke-width: 1.3; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
   .env-btn .fold { fill: none; stroke: #8e7244; stroke-width: 1; vector-effect: non-scaling-stroke; }
-  .env-btn .fib { fill: none; stroke: #b8965d; stroke-width: 0.8; stroke-linecap: round; vector-effect: non-scaling-stroke; opacity: 0.7; }
   .env-btn .sheet { fill: #fffdf7; }
   /* The night light of the other papers. Its label and its letter start warmer, or the dim turns
      white paper gray against the tan. */
@@ -22228,8 +22440,10 @@
   .env-lab {
     position: absolute; left: 50%; bottom: 7px; translate: -50% 0; white-space: nowrap; padding: 1px 7px;
     background: #fffdf7; box-shadow: 0 0 0 1px rgba(109, 84, 48, 0.55);
+    font-size: min(calc(12px + var(--text-size-adjust)), 3.4vw);   /* on the narrowest phones in large text the words ran wider than their envelope */
   }
   :root[data-theme="dark"] .env-lab { background: #f8eed8; }
+  .env-lab b { display: block; font-size: calc(12px + var(--text-size-adjust)); font-weight: 700; }
   .env-wax {
     position: absolute; left: 50%; top: 41.5%; width: 20px; height: 20px; margin: -10px 0 0 -10px;
     background: var(--red-pen); border-radius: 46% 54% 52% 48% / 55% 45% 55% 45%;
@@ -22240,67 +22454,117 @@
   .env-sheet { transition: transform 0.18s ease; }
   .env-btn.opened:is(:hover, :focus-visible) .env-sheet { transform: translateY(-5px); }
   .env-btn.sealed:is(:hover, :focus-visible) { transform: translateY(-2px) rotate(-0.8deg); }
+  /* An envelope locked until the run ends. Half its colour, mixed into the paper and not made see-through, or
+     the page's ruled lines run through it. */
+  .env-btn:disabled { cursor: default; filter: none; }
+  :root[data-theme="dark"] .env-btn:disabled { filter: var(--drawer-lamp); }
+  .env-btn:disabled .kr { fill: color-mix(in srgb, #d8bb87 50%, var(--paper)); }
+  .env-btn:disabled .kr-dk { fill: color-mix(in srgb, #cba96f 50%, var(--paper)); }
+  .env-btn:disabled .kr-in { fill: color-mix(in srgb, #e7d3a8 50%, var(--paper)); }
+  .env-btn:disabled .sheet { fill: color-mix(in srgb, #fffdf7 50%, var(--paper)); }
+  :root[data-theme="dark"] .env-btn:disabled .sheet { fill: color-mix(in srgb, #f8eed8 50%, var(--paper)); }
+  .env-btn:disabled .ln { stroke: color-mix(in srgb, #6d5430 50%, var(--paper)); }
+  .env-btn:disabled .fold { stroke: color-mix(in srgb, #8e7244 50%, var(--paper)); }
+  .env-btn:disabled .rule { stroke: color-mix(in srgb, #b9c6d8 50%, var(--paper)); }
+  .env-btn:disabled .marg { stroke: color-mix(in srgb, #d99a95 50%, var(--paper)); }
+  .env-btn.opened:disabled .env-sheet { transform: none; }
+  .env-btn:disabled .env-lab {
+    width: max-content; max-width: calc(100% - 8px); white-space: normal; text-align: center; line-height: 1.2;
+    font-size: var(--small-print); font-weight: 400;
+  }
+  @media (max-width: 340px) { .env-lab { letter-spacing: 0; padding-inline: 4px; } .env-btn:disabled .env-lab { max-width: calc(100% - 2px); } }
+
+  /* The question before a restore: asked in hand, with both notebooks' figures ruled up like the ledger's under it. */
+  .restore-q { font-family: var(--hand); font-size: calc(25px + var(--text-size-adjust)); line-height: 1.1; color: var(--ink); margin: 0 0 10px; text-wrap: balance; }
+  .restore-figs {
+    --led-frame: rgba(var(--line-rgb), 0.42); --led-rule: rgba(var(--line-rgb), 0.2);   /* high contrast sets these with the ledger's */
+    width: 100%; margin: 0 0 11px; border-collapse: separate; border-spacing: 0; border: 1.5px solid var(--led-frame); border-radius: 3px;
+    font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); color: var(--ink);
+  }
+  .restore-figs :is(th, td) { padding: 8px 10px 7px; font-weight: 400; text-align: right; white-space: nowrap; }
+  .restore-figs th { width: 99%; text-align: left; color: var(--ink-soft); white-space: normal; }
+  .restore-figs td { font-weight: 700; border-left: 1px solid var(--led-rule); }
+  .restore-figs tr + tr > * { border-top: 1px solid var(--led-rule); }
+  @media (max-width: 360px) { .restore-figs :is(th, td) { padding-inline: 6px; } }
+  #restoreAsk .set-note { margin-bottom: 12px; text-wrap: balance; }
+  .restore-first { margin: 7px 0 0; }
+  .restore-first .btn-link { padding: 6px 0; letter-spacing: 0.4px; }
+
   /* The offline copy's buttons are rubber stamps in the era's ink: checking again stamps the
-     date it was last checked, and the install stamp says what it is for before how. */
+     time it was last checked, and the install stamp says what it is for before how. */
   .date-stamp {
     display: inline-flex; flex-direction: column; align-items: center; padding: 5px 13px 4px;
-    font-size: calc(11px + var(--text-size-adjust)); font-weight: 700; letter-spacing: 1.3px; text-transform: uppercase;
-    color: var(--ink-accent); background: color-mix(in srgb, var(--ink-accent) 7%, var(--paper));
+    font-size: var(--small-print); font-weight: 700; letter-spacing: 1.3px; text-transform: uppercase;
+    --stamp: var(--right-ink, var(--ink-accent));   /* a stamp is no miss, so on a Red page it is gold, and VOID is the only red */
+    color: var(--stamp); background: color-mix(in srgb, var(--stamp) 7%, var(--paper));
     border: 2px solid currentColor; border-radius: 3px;
     box-shadow: inset 0 0 0 2px var(--paper), inset 0 0 0 3.3px currentColor;
     transform: rotate(-1.2deg);
   }
-  .date-stamp[hidden] { display: none; }
+  :is(.date-stamp, #offlineStamps)[hidden] { display: none; }
   .date-stamp + .date-stamp { transform: rotate(1deg); }
   .date-stamp small {
-    font-size: calc(9.5px + var(--text-size-adjust)); letter-spacing: 0.8px;
+    font-size: var(--small-print); letter-spacing: 0.8px;
     margin-top: 3px; padding-top: 2px; border-top: 1.5px solid currentColor;
   }
+  #offlineChecked { min-width: calc(15ch + 12px); text-align: center; }   /* the stamp keeps its size while the word in it changes */
   .date-stamp:focus-visible {
-    background: var(--ink-accent); color: var(--paper);
-    box-shadow: inset 0 0 0 2px var(--ink-accent), inset 0 0 0 3.3px var(--paper);
+    background: var(--stamp); color: var(--paper);
+    box-shadow: inset 0 0 0 2px var(--stamp), inset 0 0 0 3.3px var(--paper);
   }
   @media (hover: hover) { .date-stamp:hover {
-    background: var(--ink-accent); color: var(--paper);
-    box-shadow: inset 0 0 0 2px var(--ink-accent), inset 0 0 0 3.3px var(--paper);
+    background: var(--stamp); color: var(--paper);
+    box-shadow: inset 0 0 0 2px var(--stamp), inset 0 0 0 3.3px var(--paper);
   } }
 
   /* ---------- Danger zone: the ledger ----------
      An accounts book ruled into three columns (entry / figure / void), not a row of
-     alarm buttons. The whole line is the control; confirming presses a rubber VOID
-     stamp over it, built from the same recipe as .rarity-stamp (2px border + a 1px
-     inset ring for the double ring, multiply so the paper grain prints through, and
-     an overshoot press-down) so the zone speaks vocabulary the game already owns.
+     alarm buttons. The whole line is the control: it opens a slip that asks, with the
+     rubber VOID stamp to press, and the stamp lands on the line. It is built from the same
+     recipe as .rarity-stamp (2px border + a 1px inset ring for the double ring, multiply so
+     the paper grain prints through, and an overshoot press-down) so the zone speaks
+     vocabulary the game already owns.
      Everything you have to READ is --red-pen, solid: --margin is a ruled line at 45%
      alpha and turns to unreadable pink the moment it's used as text. */
-  /* the ruling is a local token so high contrast can darken the whole grid in one place
-     rather than leaving the ledger pale while the page around it sharpens */
-  .set-danger { margin: 22px 0 18px; --led-frame: rgba(var(--line-rgb), 0.22); --led-rule: rgba(var(--line-rgb), 0.11); }
-  body[data-contrast="high"] .set-danger { --led-frame: rgba(0, 0, 0, 0.55); --led-rule: rgba(0, 0, 0, 0.32); }
-  :root[data-theme="dark"] body[data-contrast="high"] .set-danger { --led-frame: rgba(255, 255, 255, 0.6); --led-rule: rgba(255, 255, 255, 0.34); }
+  /* Ledger stock: the pale green of an account book, opaque, so the notebook's ruling stops at its edge.
+     Its colours are local tokens so night and high contrast can change the whole grid in one place. */
+  .set-danger { margin: 22px 0 18px; --led-stock: #e6eddb; --led-frame: #7f9a78; --led-rule: #b9caae; --led-figure: #4d4a3c; --led-slip: #f3f7ec; }
+  :root[data-theme="dark"] .set-danger { --led-stock: #2b3224; --led-frame: #62735a; --led-rule: #414c38; --led-figure: #c3c4ad; --led-slip: #38422f; }
+  body[data-contrast="high"] :is(.set-danger, .restore-figs) { --led-frame: rgba(0, 0, 0, 0.55); --led-rule: rgba(0, 0, 0, 0.32); --led-figure: var(--ink); }
+  :root[data-theme="dark"] body[data-contrast="high"] :is(.set-danger, .restore-figs) { --led-frame: rgba(255, 255, 255, 0.6); --led-rule: rgba(255, 255, 255, 0.34); --led-figure: var(--ink); }
   body[data-contrast="high"] .led-act { opacity: 1; }
   /* the heading is scrawled in the margin, not set in 10px caps like a form label */
   .danger-head {
     font-family: var(--hand); font-size: calc(23px + var(--text-size-adjust)); line-height: 1; color: var(--red-pen);
     margin: 0; transform: rotate(-0.7deg); transform-origin: left center;
   }
-  .danger-sub { font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); color: var(--ink-soft); margin: 3px 0 9px; }
+  .danger-sub { font-family: var(--type); font-size: var(--small-print); color: var(--ink-soft); margin: 3px 0 9px; }
 
-  .danger-led { border: 1.5px solid var(--led-frame); border-radius: 3px; overflow: hidden; }
+  .danger-led {
+    --led-fig: 188px; --led-act: 84px;   /* the two columns at the right */
+    border: 1.5px solid var(--led-frame); border-radius: 1px; overflow: hidden;
+    background: var(--led-stock); box-shadow: 0.5px 1px 0 rgba(43, 39, 34, 0.16), 1px 2px 3px rgba(43, 39, 34, 0.13);
+  }
+  body[data-text-size="large"] .danger-led { --led-fig: 204px; }
+  :root[data-theme="dark"] .danger-led { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); }
   .led-row {
     position: relative; width: 100%; margin: 0; padding: 0;
-    display: grid; grid-template-columns: minmax(0, 1fr) 168px 66px; align-items: center;
+    display: grid; grid-template-columns: minmax(0, 1fr) var(--led-fig) var(--led-act); align-items: stretch;
     background: transparent; border: none; border-bottom: 1px solid var(--led-rule);
     border-radius: 0; cursor: pointer; text-align: left;
   }
   .led-row:last-child { border-bottom: none; }
+  .danger-led > :has(+ .led-row--total) { border-bottom: none; }   /* the double rule is that line's own */
   .led-item {
     font-family: var(--hand); font-size: calc(19px + var(--text-size-adjust)); line-height: 1.2; color: var(--ink);
     padding: 7px 10px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    align-self: center;
   }
-  /* the ledger's vertical rules, which are what make it read as columns not a list */
+  /* the ledger's vertical rules, which are what make it read as columns not a list: each cell is as
+     tall as its row, so they meet from one row to the next */
   .led-count {
-    font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); color: var(--ink-soft); text-align: right;
+    font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); color: var(--led-figure); text-align: right;
+    display: flex; align-items: center; justify-content: flex-end;
     /* a long figure takes a second row: cut short, it hides what the line is about to void */
     padding: 7px 10px; overflow-wrap: anywhere;
     border-left: 1px solid var(--led-rule); border-right: 1px solid var(--led-rule);
@@ -22308,64 +22572,107 @@
   /* the void column reads like a pre-printed ledger heading and is always visible:
      hover-only would leave touch devices with no affordance at all */
   .led-act {
-    font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 1.2px; text-transform: uppercase;
+    font-family: var(--type); font-size: var(--small-print); font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase;
     color: var(--red-pen); text-align: center; padding: 7px 4px; white-space: nowrap;
+    display: flex; align-items: center; justify-content: center;
   }
-  @media (hover: hover) { .led-row:hover:not(:disabled) { background: rgba(168, 50, 46, 0.05); } }
-  @media (hover: hover) { :root[data-theme="dark"] .led-row:hover:not(:disabled) { background: rgba(232, 132, 125, 0.1); } }
+  @media (hover: hover) { .led-row:hover:not(:disabled) { background: var(--led-slip); } }
   @media (hover: hover) { .led-row:hover:not(:disabled) .led-act { text-decoration: underline; text-underline-offset: 3px; } }
   .led-row:focus-visible { outline: 2px solid var(--red-pen); outline-offset: -2px; }
   .led-row:disabled { cursor: default; }
-  .led-row:disabled .led-item { color: var(--ink-soft); opacity: 0.5; }
-  .led-row:disabled .led-count { opacity: 0.5; }
+  /* Grey and readable. The empty VOID column is what says the line is shut. */
+  .led-row:disabled .led-item { color: var(--ink-soft); }
+  .led-row:disabled :is(.led-act, .led-stamp) { visibility: hidden; }
 
-  /* The stamp, pressed across the entry the way a clerk voids a line. It's meant to
-     overlap the words, so the entry has to recede hard: at anything near legible the
-     two fight and neither reads. Offset right of the entry's start so it straddles the
-     word rather than starting flush with it. */
+  /* The stamp on a voided line. It lands on the empty paper between the entry and its figure, so
+     both can still be read by anybody deciding whether to take it back. */
   .led-stamp {
-    position: absolute; left: 34px; top: 50%; z-index: 2; pointer-events: none;
+    position: absolute; right: calc(var(--led-fig) + var(--led-act) + 20px); top: 50%; z-index: 2; pointer-events: none;
     font-family: var(--type); font-weight: 700; font-size: calc(16px + var(--text-size-adjust)); letter-spacing: 3.5px;
     text-transform: uppercase; color: var(--red-pen);
-    padding: 2px 12px; border: 2px solid currentColor; border-radius: 3px;
-    box-shadow: inset 0 0 0 1px currentColor;   /* the double ring, as on .rarity-stamp */
-    mix-blend-mode: multiply; opacity: 0;
-    transform: translateY(-50%) rotate(-8deg) scale(1.5);
+    border: 2px solid currentColor; border-radius: 3px;
+    outline: 1.3px solid currentColor; outline-offset: -5.3px;   /* the double ring, with the paper showing between */
+    padding: 3.2px 12px 0.8px; text-indent: 2.3px;   /* Courier's capitals ride high in their line, and the tracking hangs off the end: this centres the ink */
+    mix-blend-mode: multiply; opacity: 0.86;
+    transform: translateY(-50%) rotate(-8deg);
   }
   :root[data-theme="dark"] .led-stamp { mix-blend-mode: normal; }   /* multiplied into dark paper, the pale red all but disappears */
-  .led-row.armed { background: rgba(168, 50, 46, 0.05); }
-  :root[data-theme="dark"] .led-row.armed { background: rgba(232, 132, 125, 0.1); }
-  .led-row.armed .led-item { opacity: 0.22; }
-  .led-row.armed .led-count { opacity: 0.4; }
-  .led-row.armed .led-act { opacity: 1; font-weight: 700; letter-spacing: 0.6px; }
-  .led-row.armed .led-stamp { animation: void-stamp 0.4s cubic-bezier(.2, 1.4, .4, 1) forwards; }
+  .led-row.fresh .led-stamp { animation: void-stamp 0.4s cubic-bezier(.2, 1.4, .4, 1); }
+  /* red goes, ink stays: KEEP IT and UNDO are the two words here that save something */
+  .led-row:is(.open, .voided) .led-act {
+    color: var(--ink); letter-spacing: 0.6px;
+    text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px;
+  }
+  .led-row.voided :is(.led-item, .led-count) { color: var(--ink-soft); }
+  /* the slip that asks: a piece of paler stock laid in under the line */
+  .led-row.open, .led-slip { background: var(--led-slip); }
+  :root[data-theme="dark"] :is(.led-row.open, .led-slip) { --led-rule: #56634d; }   /* the lighter slip swallows the night's own rule */
+  :root[data-theme="dark"] body:not([data-contrast="high"]) .led-slip { --red-pen: #ec938c; }   /* and the night's red, which reads 4 to 1 on it */
+  .led-slip {
+    display: flex; align-items: center; gap: 12px 20px; padding: 12px 16px 12px 10px;
+    border-bottom: 1px solid var(--led-rule); scroll-margin-block: 12px;
+  }
+  .led-row:active { transform: none; }   /* a pressed button gives a little, which pulled the line off its slip */
+  .led-slip:last-child { border-bottom: none; }
+  .led-slip p {
+    flex: 1 1 0; min-width: 0; margin: 0; font-family: var(--type); font-size: calc(12px + var(--text-size-adjust));
+    line-height: 1.5; color: var(--ink); text-wrap: pretty;
+  }
+  /* the stamp to press, cut like the date stamps higher up the tab and answering a cursor the same way */
+  .led-press {
+    position: relative; flex: none; padding: 9.4px 15px 5.6px; cursor: pointer; white-space: nowrap;
+    font-family: var(--type); font-weight: 700; font-size: calc(16px + var(--text-size-adjust)); line-height: 1.2;
+    letter-spacing: 3px; text-indent: 3px; text-transform: uppercase;
+    color: var(--red-pen); background: transparent; border: 2px solid currentColor; border-radius: 3px;
+    box-shadow: inset 0 0 0 2px var(--led-slip), inset 0 0 0 3.3px currentColor;
+    transform: rotate(-3deg);
+  }
+  .led-press:active { transform: rotate(-3deg) translateY(1px); }
+  .led-press::after { content: ""; position: absolute; inset: -6px; }   /* a thumb's worth to press */
+  .led-press:focus-visible, .led-press:active {
+    outline: none; background: var(--red-pen); color: var(--led-slip);
+    box-shadow: inset 0 0 0 2px var(--red-pen), inset 0 0 0 3.3px var(--led-slip);
+  }
+  @media (hover: hover) { .led-press:hover {
+    background: var(--red-pen); color: var(--led-slip);
+    box-shadow: inset 0 0 0 2px var(--red-pen), inset 0 0 0 3.3px var(--led-slip);
+  } }
   @keyframes void-stamp {
     0%   { opacity: 0;    transform: translateY(-50%) rotate(-8deg) scale(1.5); }
     60%  { opacity: 0.9;  transform: translateY(-50%) rotate(-8deg) scale(0.94); }
-    100% { opacity: 0.82; transform: translateY(-50%) rotate(-8deg) scale(1); }
+    100% { opacity: 0.86; transform: translateY(-50%) rotate(-8deg) scale(1); }
   }
-  body[data-reduce-motion="on"] .led-row.armed .led-stamp { animation: none; opacity: 0.82; transform: translateY(-50%) rotate(-8deg); }
+  body[data-reduce-motion="on"] .led-row.fresh .led-stamp { animation: none; }
 
-  /* the balance line: a ledger totals with a double rule, and this is the total */
-  .led-row--total { border-top: 3px double var(--led-frame); }
+  /* the balance line: a ledger totals with a double rule, in the red pen, and this is the total */
+  .led-row--total { border-top: 4px double var(--red-pen); }
   .led-row--total .led-item { color: var(--red-pen); }
 
   /* Narrow: three columns stop fitting, and an ellipsis would eat the very figure the
      line exists to report. Drop the figure under the entry and keep the void column. */
   @media (max-width: 620px) {
-    .led-row { grid-template-columns: minmax(0, 1fr) 62px; }
+    .led-row { grid-template-columns: minmax(0, 1fr) 68px; }
+    .led-row:is(.open, .voided) .led-act { letter-spacing: 0; }
     .led-item { padding-bottom: 0; }
     .led-count {
-      grid-column: 1; text-align: left; padding: 1px 10px 7px;
+      grid-column: 1; text-align: left; justify-content: flex-start; padding: 1px 10px 7px;
       border-left: none; border-right: none;
     }
-    .led-act { grid-column: 2; grid-row: 1 / 3; border-left: 1px solid var(--led-rule); align-self: stretch; display: flex; align-items: center; justify-content: center; }
-    .led-stamp { left: 10px; top: 34%; }
+    .led-act { grid-column: 2; grid-row: 1 / 3; border-left: 1px solid var(--led-rule); }
+    /* a locked line has no word in that column to carry its rule, so the line draws it */
+    .led-row:disabled::after { content: ""; position: absolute; inset: 0 0 0 auto; box-sizing: border-box; width: 68px; border-left: 1px solid var(--led-rule); }
+    .led-stamp { right: 77px; padding: 3px 10px 1px; font-size: 14px; letter-spacing: 2.5px; }   /* a mark, not words to read: one size, so large figures have the room */
+    .led-slip { flex-wrap: wrap; padding: 9px 12px 16px 10px; }
+    .led-slip p { flex: 1 0 100%; }
+  }
+  /* The narrowest phones have no room beside the figure, so the stamp goes smaller and up beside the name. */
+  @media (max-width: 359px) {
+    .led-stamp { top: 15px; font-size: 11px; letter-spacing: 1.5px; padding: 2.5px 7px 0.5px; text-indent: 1px; }
   }
 
   .set-about { font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust)); color: var(--ink-soft); line-height: 1.5; }
   .set-about a { color: var(--ink-accent); }
-  .set-about p { margin: 4px 0; }
+  .set-about p { margin: 4px 0; text-wrap: pretty; }
 
   /* Three pinned sticky notes — quick links out (code / Taylor / ELLE).
      The outer <a> carries the pin, the hover arrow and the drop-shadow; the inner
@@ -22456,7 +22763,7 @@
      form, so this is only the invitation and opens that form in a fresh tab. */
   .about-feedback {
     display: flex; align-items: center; gap: 5px; width: fit-content; margin: 15px auto 3px;
-    font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); text-decoration: underline;
+    font-family: var(--type); font-size: var(--small-print); text-decoration: underline;
     text-underline-offset: 3px;
   }
   .about-feedback-ico { width: 15px; height: 15px; flex: none; }
@@ -22466,7 +22773,30 @@
   @media (prefers-reduced-motion: reduce) {
     body:not([data-reduce-motion="off"]) .about-note, body:not([data-reduce-motion="off"]) .about-note::after { transition: none; }
   }
-  .set-note { font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); color: var(--ink-soft); font-style: italic; }
+
+  /* ---------- High contrast in the menu ----------
+     The edges of what can be pressed get the ink, and the paper's ruling goes back to what it is without it, or the
+     lines run through the words more strongly than the boxes round them. */
+  body[data-contrast="high"] #settingsModal .settings-card { --rule: rgba(0, 0, 0, 0.07); }
+  :root[data-theme="dark"] body[data-contrast="high"] #settingsModal .settings-card { --rule: rgba(255, 255, 255, 0.08); }
+  body[data-contrast="high"] #settingsBody :is(.set-choice .mode-tab, .fr-era, .polaroid.is-empty) { border-color: var(--ink-soft); }
+  body[data-contrast="high"] #settingsBody .set-choice .mode-tab.active { border-color: var(--ink); font-weight: 700; }
+  body[data-contrast="high"] #settingsBody .fr-era.is-selected { border-color: var(--ink); box-shadow: inset 0 0 0 1.5px var(--ink); font-weight: 700; }
+
+  /* ---------- A contrast theme (forced colours) in the menu ----------
+     It paints every fill and edge in its own few colours, so the marks that show a pick were lost. Each pick is
+     given the theme's own colour for a chosen thing, and the albums keep theirs. */
+  @media (forced-colors: active) {
+    #settingsModal :is(.set-choice .mode-tab.active, .set-length-opt.on, .set-era.is-selected, .set-cover-sticker[aria-pressed="true"], .set-tab.active) {
+      forced-color-adjust: none; color: HighlightText; border-color: transparent; box-shadow: none;
+      background: linear-gradient(Highlight, Highlight) border-box, Canvas;   /* some browsers' Highlight is see-through */
+    }
+    #settingsModal .set-length-opt.on { border-radius: 3px; }
+    #settingsModal :is(.set-choice .mode-tab.active, .set-length-opt.on, .set-era.is-selected):focus-visible { outline: 2px solid CanvasText; outline-offset: 1px; }
+    #settingsModal :is(.set-length-opt.on, .set-tab.active)::after { display: none; }   /* the pen stroke and the coloured edge, which the fill stands in for */
+    #settingsModal .set-cover-sticker[aria-pressed="true"] .set-cover-state { color: inherit; }
+    #settingsModal .fr-era-dot { forced-color-adjust: none; }
+  }
 
 /* ============================================================
    LINEUP CARD STOCK — the goal deck's card and its line art.
@@ -23199,8 +23529,20 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
     max-height: calc(100dvh - 20px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); padding-top: 44px;
   }
   #settingsModal .settings-card { max-height: calc(100dvh - 64px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
-  .set-tab { min-height: 44px; }
-  .set-length { flex-wrap: wrap; }   /* at 320px in large text "seconds" ran off the sheet */
+  /* Exactly three dividers fit across, with the other five stacked at the ends, 7px each. The tab's width, the
+     stack (.set-tab, higher up), and showOpenDivider in js/app.js are one sum, so change them together. */
+  .settings-tabs { gap: 0; }
+  .set-tab { min-height: 44px; width: calc((100% - 35px) / 3); box-sizing: border-box; justify-content: center; padding: 9px 4px; }
+  /* The picture goes, and the name stays, where there is no room for both. */
+  @media (max-width: 384px) { .set-tab-icon { display: none; } }
+  @media (max-width: 440px) { body[data-text-size="large"] .set-tab-icon { display: none; } }
+  @media (max-width: 384px) { body[data-text-size="large"] .set-tab { letter-spacing: 0.4px; } }
+  @media (max-width: 340px) { .set-tab { letter-spacing: 0.6px; } body[data-text-size="large"] .set-tab { font-size: 12px; letter-spacing: 0; } }
+  .set-length { flex-wrap: wrap; }   /* six a finger wide are as wide as the narrowest phone's sheet */
+  .set-length-opt:first-of-type { margin-left: -15px; }   /* a finger's width of room round each must not push the first in from the words above it */
+  /* The two links under the pinned notes, side by side and each a whole target. */
+  .about-links { display: flex; justify-content: center; gap: 28px; margin: 2px 0 -6px; }
+  #settingsModal .about-links .about-feedback { margin: 0; min-height: 44px; line-height: 16px; --hit: 0 -14px; }
   .fr-title { font-size: calc(29px + var(--text-size-adjust)); }
   .fr-sub { font-size: calc(13px + var(--text-size-adjust)); margin-bottom: 14px; }
   /* The tabs stay a pair, side by side at equal widths, rather than stacking at two widths. */
@@ -23235,16 +23577,20 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
     --kb-mid: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 24' preserveAspectRatio='none'%3E%3Cpath d='M0 1.4C28 .3 66 .5 100 1.4V22.4C70 23.5 32 23.3 0 22.4Z'/%3E%3C/svg%3E");
     --kb-out: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 9 24' preserveAspectRatio='none'%3E%3Cpath d='M0 1.4C2.6 1.4 5 1.7 7.9 2.4C7.4 9 6.8 15.6 5.9 21.7C3.9 22.3 2 22.4 0 22.4Z'/%3E%3C/svg%3E");
   }
-  :is(.quit-btn, .grave-plot):focus-visible, :is(.countdown-hold, .countdown-skip, .chall-peek-toggle, .rec-notes-x, .bg-nash-pass, .gloss-jump, .pl-label, .ach-names-more, .strung-more, .gloss-note-more, .cpa-back):focus-visible { outline: 2px solid transparent; }
-  :is(.countdown-hold, .countdown-skip, .chall-peek-toggle, .rec-notes-x, .bg-nash-pass, .gloss-jump, .pl-label, .ach-names-more, .strung-more, .gloss-note-more, .cpa-back):focus-visible {
+  :is(.quit-btn, .grave-plot):focus-visible, :is(.countdown-hold, .countdown-skip, .chall-peek-toggle, .rec-notes-x, .bg-nash-pass, .gloss-jump, .pl-label, .ach-names-more, .strung-more, .gloss-note-more, .cpa-back, .set-door):focus-visible { outline: 2px solid transparent; }
+  :is(.countdown-hold, .countdown-skip, .chall-peek-toggle, .rec-notes-x, .bg-nash-pass, .gloss-jump, .pl-label, .ach-names-more, .strung-more, .gloss-note-more, .cpa-back, .set-door):focus-visible {
     isolation: isolate; opacity: 1; color: var(--ink); background: none; text-decoration-color: transparent;
   }
-  :is(.countdown-hold, .countdown-skip, .chall-peek-toggle, .rec-notes-x, .bg-nash-pass, .gloss-jump, .pl-label, .ach-names-more, .strung-more, .gloss-note-more, .cpa-back):not(.pl-label):focus-visible { position: relative; }
+  :is(.countdown-hold, .countdown-skip, .chall-peek-toggle, .rec-notes-x, .bg-nash-pass, .gloss-jump, .pl-label, .ach-names-more, .strung-more, .gloss-note-more, .cpa-back, .set-door):not(.pl-label):focus-visible { position: relative; }
   .quit-btn:focus-visible { isolation: isolate; }
   .quit-btn:not(.armed):focus-visible { color: var(--ink); }
   .grave-plot:focus-visible { background: none; }
   .grave-plot:focus-visible .grave-name { position: relative; isolation: isolate; }
-  :is(.countdown-hold, .countdown-skip, .chall-peek-toggle, .rec-notes-x, .bg-nash-pass, .gloss-jump, .pl-label, .ach-names-more, .strung-more, .gloss-note-more, .cpa-back):focus-visible::before, .quit-btn:focus-visible::after, .grave-plot:focus-visible .grave-name::before {
+  /* A divider in Settings is marked on its word alone, never round the tab: its coloured edge already says it is the open one. */
+  .set-tab { --kb-room: -2px -5px -2px -6px; }
+  @media (max-width: 764px) { .set-tab { --kb-room: -2px -4px; } }   /* the icon stands closer to the word there */
+  .set-tab:focus-visible > span:not(.set-tab-count) { position: relative; isolation: isolate; outline: 2px solid transparent; }
+  :is(.countdown-hold, .countdown-skip, .chall-peek-toggle, .rec-notes-x, .bg-nash-pass, .gloss-jump, .pl-label, .ach-names-more, .strung-more, .gloss-note-more, .cpa-back, .set-door):focus-visible::before, .quit-btn:focus-visible::after, .grave-plot:focus-visible .grave-name::before, .set-tab:focus-visible > span:not(.set-tab-count)::before {
     --kb-ink: var(--highlighter); --kb-half: color-mix(in srgb, var(--kb-ink) var(--kb-coat, 45%), transparent);
     content: ""; position: absolute; z-index: -1; inset: var(--kb-room, -2px -7px); pointer-events: none;
     background: linear-gradient(var(--kb-ink), var(--kb-ink)), linear-gradient(var(--kb-half), var(--kb-half));
@@ -23290,7 +23636,7 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
     .about-feedback, .gloss-jump, .chall-peek-toggle, .stp-dp-nav, .stp-pen-note, .rp-pass-stats, .bg-tracks-arrow) { position: relative; }   /* the rest are placed already; so is .gloss-word, and naming it here took the results stamp out of its corner */
   :is(.mx-track-pin, .ach-fam-tab, .ach-fam-foldall, .ach-section-fold, .ach-theme, .ach-latest-nav, .ach-plate-go, .ach-plate-swap,
     .empty-cta, .stp-door, .sb-hide, .sb-song-open, .cat-seg, .custom-change-btn, .fm-file, .fm-tick, .bg-nash-pass,
-    .about-feedback, .gloss-jump, .pl-label, .chall-peek-toggle, .sign-pen, .rec-rng button, .stp-dp-nav, .stp-pen-note, .stp-dp-go, .bg-back-copy, .rp-pass-stats, .bg-tracks-arrow)::after {
+    .about-feedback, .gloss-jump, .pl-label, .chall-peek-toggle, .sign-pen, .rec-rng button, .stp-dp-nav, .stp-pen-note, .stp-dp-go, .bg-back-copy, .rp-pass-stats, .bg-tracks-arrow, .set-door)::after {
     content: ""; position: absolute; inset: var(--hit);
   }
   .mx-track-pin { --hit: -4px -9px; }
@@ -23313,6 +23659,8 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   .fm-file { --hit: -10px 0; }
   .fm-tick { position: relative; --hit: -10px -4px; }
   .bg-nash-pass { --hit: -12px; }
+  .set-dress { line-height: 1.9; }
+  .set-door { --hit: -12px -8px; }
   .about-feedback { --hit: -4px -12px -12px; }
   .about-credits { --hit: -14px -16px -4px; }
   .gloss-jump { --hit: -5px -3px; }
@@ -23330,7 +23678,9 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   .chall-peek-toggle { --hit: -14px 0; }
   .sign-pen { --hit: -7px 0; }
   .rec-rng button { --hit: -11px 0; }
-  .set-length-opt { min-width: 34px; min-height: 36px; }
+  .set-length { gap: 0; }
+  .set-length-opt { min-width: 42px; min-height: 44px; }
+  .set-length-opt.on::after { inset: auto 4px -1px 4px; }   /* the pen strokes stay the width and the distance they are under a smaller number */
   .set-choice .mode-tab { min-width: 44px; min-height: 40px; }
   .set-select { min-height: 40px; }
   .bracelet-action { min-height: 38px; }
@@ -23346,6 +23696,27 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   .settings-card, .song-card, .firstrun-card { max-height: calc(100dvh - 24px); }
   #settingsModal .settings-shell { max-height: calc(100dvh - 24px); }
   #settingsModal .settings-card { max-height: calc(100dvh - 70px); }
+}
+/* ---------- Settings, short and narrow sheets ----------
+   A small tablet: the strip of tabs a little tighter and a little taller, and all seven are there. */
+@media (min-width: 561px) and (max-width: 764px) and (min-height: 481px) {
+  #settingsModal .settings-shell { padding-top: 36px; }
+  #settingsModal .settings-card { max-height: calc(100vh - 76px); }
+  .settings-tabs { gap: 3px; padding-inline: 4px 2px; }
+  .set-tab { min-height: 36px; padding: 6px 8px 9px; }
+}
+/* A phone on its side has width to spare and no height, so it keeps the binder's side tabs, tucked in to fit. */
+@media (min-width: 561px) and (max-height: 480px) {
+  .settings-tabs { gap: 3px; }
+  .set-tab { min-height: 35px; }
+}
+/* A smaller one has the sheet up against the left, and its dividers all lie behind the paper, so the whole
+   scrollbar can be dragged. */
+@media (min-width: 561px) and (max-width: 764px) and (max-height: 480px) {
+  #settingsModal .settings-shell { left: 12px; transform: translateY(-50%); width: min(594px, calc(100vw - 150px)); max-height: calc(100dvh - 24px); }
+  #settingsModal .settings-card { max-height: calc(100dvh - 24px); }
+  .settings-tabs { top: 50%; transform: translateY(-50%); z-index: -1; align-items: flex-start; }
+  .set-tab.active { transform: translateX(9px); }
 }
 
 
@@ -23573,10 +23944,13 @@ body[data-contrast="high"] .run-pause-sheet::before { outline: 2px solid var(--i
   .tbt-pen { margin-left: -30px; margin-right: -14px; padding: 10px 14px max(8px, env(safe-area-inset-bottom, 0px)) 30px; }
   .play-row .btn-primary.play-cta { padding-inline: 8px; letter-spacing: 0.4px; }
 }
-@media (max-width: 560px) {
+/* The photo stands above the nameplate, on a phone and on any touch screen (.bp-acts). */
+@media (max-width: 560px), (hover: none) {
   .bookplate { flex-direction: column; align-items: flex-start; }
   .bookplate .bp-photo { margin: 0 0 -12px 6px; }
   .bp-plate { width: 100%; padding: 24px 14px 14px; }
+}
+@media (max-width: 560px) {
   .bp-title { flex-wrap: wrap; gap: 2px 8px; }
   .bp-title-src { min-height: 44px; }
 }

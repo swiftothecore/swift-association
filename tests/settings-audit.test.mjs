@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import vm from "node:vm";
-import { DEFAULT_SETTINGS, MODES } from "../js/config.js";
+import { DEFAULT_SETTINGS } from "../js/config.js";
 import { censorText, escapeHtml } from "../js/util.js";
 
 const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
@@ -37,23 +37,37 @@ test("reset cannot change a live run's matching rule", () => {
   assert.equal(context.settings, settings);
 });
 
-test("the stats default accepts Infinite and every classic difficulty", () => {
-  let kept = null;
-  const context = vm.createContext({ settings: {}, currentMode: MODES.hard, MODES, LAST_STATS_TAB_KEY: "tab", localStorage: { getItem: () => kept } });
-  vm.runInContext(source(app, "defaultStatsView") + "\n" + source(app, "lastStatsTab"), context);
-  for (const value of ["all", "infinite", ...Object.keys(MODES)]) {
-    context.settings.defaultStatsTab = value;
-    assert.equal(context.defaultStatsView(), value);
+test("Stats opens on All from every door, whatever an older notebook had chosen", async () => {
+  // The setting that chose the tab is gone, and so is all that could still answer for it.
+  assert.ok(!("defaultStatsTab" in DEFAULT_SETTINGS));
+  assert.match(app, /function renderStats\(lastScore, viewMode = "all"\)/);
+  const opened = [...app.matchAll(/routeTo\("stats", "\w+"\); renderStats\(([^)]*)\)/g)].map((m) => m[1]);
+  assert.deepEqual(opened.sort(), ["null", "null", "score"], "the front page, the address, and a results page name no tab of their own");
+
+  const kept = new Map(), was = Object.getOwnPropertyDescriptor(globalThis, "localStorage");
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, value: {
+    get length() { return kept.size; }, key: (i) => [...kept.keys()][i] ?? null, getItem: (k) => kept.get(k) ?? null,
+    setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k) } });
+  try {
+    const { loadSettings, saveSettings, purgeStatsTab, importData, exportData } = await import("../js/storage.js");
+    const TAB = "swiftSongAssociation.lastStatsTab", SETTINGS = "swiftSongAssociation.settings";
+    const old = { [TAB]: "ultra", [SETTINGS]: JSON.stringify({ defaultStatsTab: "last", theme: "dark" }) };
+    // An old notebook, and then an old backup laid over a new one: the same sweep, on the load that follows.
+    for (const arrive of [() => Object.entries(old).forEach(([k, v]) => kept.set(k, v)), () => importData(old)]) {
+      arrive();
+      purgeStatsTab();
+      const settings = loadSettings();
+      assert.ok(!("defaultStatsTab" in settings));
+      assert.equal(settings.theme, "dark", "and nothing else goes with it");
+      saveSettings(settings);
+      assert.ok(!(TAB in exportData()));
+      assert.ok(!exportData()[SETTINGS].includes("defaultStatsTab"));
+    }
+  } finally {
+    if (was) Object.defineProperty(globalThis, "localStorage", was); else delete globalThis.localStorage;
   }
-  context.settings.defaultStatsTab = "last";
-  assert.equal(context.defaultStatsView(), "hard", "nothing looked at yet");
-  for (const tab of ["infinite", "all", "ultra"]) {
-    kept = tab;
-    assert.equal(context.defaultStatsView(), tab);
-    assert.equal(context.defaultStatsView(9), "hard", "off a results page it is the difficulty just played");
-  }
-  kept = "no-such-mode";
-  assert.equal(context.defaultStatsView(), "hard");
+  const boot = app.slice(app.indexOf("async function init()"));
+  assert.ok(boot.indexOf("purgeStatsTab();") > 0 && boot.indexOf("purgeStatsTab();") < boot.indexOf("settings = loadSettings();"));
 });
 
 test("search masks entire words before a partial highlight splits them", () => {

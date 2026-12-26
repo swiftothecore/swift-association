@@ -2406,17 +2406,24 @@ if (location.pathname.endsWith('/index.html')) {
        paper's right edge. They can't live inside .settings-card: that scrolls, so
        anything outside its padding box would be clipped or drag the scrollbar. -->
   <div class="settings-shell" role="dialog" aria-modal="true" aria-label="Settings" tabindex="-1">
+    <div class="settings-tabs" id="settingsTabs" role="tablist" aria-label="Settings sections"></div>
     <div class="settings-card card">
       <div class="settings-nav">
-        <span class="title-group">
+        <span class="title-group" role="heading" aria-level="2">
           <span class="page-mark mark-settings" aria-hidden="true"><svg viewBox="0 0 36 24"><use href="#mark-settings"/></svg></span>
           <span class="settings-title">Settings</span>
         </span>
+        <!-- The desk's own day and night switch and speaker, for a phone, whose corner holds the gear alone.
+             app.js copies the two drawings in from the desk's buttons, so there is one of each to keep. -->
+        <span class="head-switches">
+          <button id="nightHead" class="head-switch night-gear" aria-pressed="false" aria-label="Dark notebook"></button>
+          <button id="soundHead" class="head-switch sound-gear" data-on="false" aria-pressed="false" aria-label="Sound effects"></button>
+        </span>
         <button id="settingsCloseBtn" class="btn-link btn-close" aria-label="Close settings">close</button>
       </div>
+      <p id="settingsClock" class="settings-clock" hidden>The clock is stopped while this is open.</p>
       <div id="settingsBody"></div>
     </div>
-    <div class="settings-tabs" id="settingsTabs" role="tablist" aria-label="Settings sections"></div>
   </div>
 </div>
 
@@ -2718,8 +2725,8 @@ if (location.pathname.endsWith('/index.html')) {
     b.setAttribute("aria-pressed", on ? "true" : "false");
     var flake = b.querySelector(".wg-flake");
     if (flake && !on) flake.setAttribute("mask", "url(#weatherStrikeCut)");
-    var what = boot.weather === "snow" ? "Snow" : "Falling leaves";
-    b.title = on ? what + " on. Tap to stop it." : what + " off. Tap to bring it back.";
+    var snow = boot.weather === "snow", what = snow ? "Snow" : "Falling leaves", it = snow ? "it" : "them";
+    b.title = on ? what + " on. Tap to stop " + it + "." : what + " off. Tap to bring " + it + " back.";
   })();
 })();
 </script>

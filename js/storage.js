@@ -2,7 +2,7 @@
 // All functions are pure of app state — the active mode and the earned-
 // achievements map are passed in explicitly rather than closed over.
 import {
-  HS_KEY, RECORDS_KEY, HISTORY_KEY, TAKES_KEY, STATS_KEY, ACH_KEY, DIFF_KEY,
+  HS_KEY, RECORDS_KEY, HISTORY_KEY, TAKES_KEY, LAST_BACKUP_KEY, STATS_KEY, ACH_KEY, DIFF_KEY,
   DAILY_KEY, DAILY_PROGRESS_KEY, DAILY_BOARD_KEY, DAILY_STREAK_KEY, TYPES_KEY, TALLY_KEY, WORD_SONGS_KEY, WORD_RECENT_KEY, WORD_CAUGHT_KEY,
   DAILY_OWNER_KEY, DAILY_OWNER_TTL_MS,
   BREADTH_KEY, WEEKDAYS_KEY, DATES_KEY, EXPLORER_TOKENS, RANDOM_KEY, GOAL_KEY, ACH_FOLD_KEY,
@@ -10,7 +10,7 @@ import {
   SETTINGS_KEY, METRICS_KEY, FOUND_KEY, APP_PREFIX, DEFAULT_SETTINGS,
   CHALLENGES_KEY, CHALLENGE_TOKENS_KEY,
   ALBUM_FOCUS_KEY, ALBUM_FOCUS_TARGET, DIFF_RANK,
-  ADAPTIVE_LEGACY_KEY,
+  ADAPTIVE_LEGACY_KEY, STATS_TAB_LEGACY_KEY,
   GUEST_KEY, GUEST_TARGET, LINEUP_KEY, LINEUP_DEAL_KEY,
   BONUS_KEY, RUTHLESS_KEY, TRACKS_KEY,
   CUSTOM_KEY, CUSTOM_DEFAULT_MODE, CUSTOM_STOCKS,
@@ -19,7 +19,7 @@ import {
   KEEPSAKES_SEEN_KEY, DESK_PRINT_KEY,
   MASTERY_KEY, SKILL_IDS, MASTERY_REWARDS, MASTERY_GATE,
   skillLevelFromXp, masteryLevelFromXp,
-  MODES, MODE_ORDER, TOTAL_ROUNDS, ACH_ID_MIGRATIONS, RETIRED_ACH_IDS, TITLE_RENAMES,
+  MODES, MODE_ORDER, TOTAL_ROUNDS, ACHIEVEMENTS, ACH_ID_MIGRATIONS, RETIRED_ACH_IDS, TITLE_RENAMES,
   CHALLENGES,
 } from "./config.js";
 
@@ -550,7 +550,11 @@ export function purgeAdaptive() {
     const s = loadSettings();
     if (s.defaultGameType === "adaptive") { s.defaultGameType = "last"; saveSettings(s); }
   } catch (e) { /* ignore */ }
-
+}
+// The Stats tab last looked at, kept for "Default stats tab", which went on 2026-12-27. Swept on every load
+// for the reason above: a backup made before then brings it back.
+export function purgeStatsTab() {
+  try { localStorage.removeItem(STATS_TAB_LEGACY_KEY); } catch (e) { /* ignore */ }
 }
 
 /* ---------- Bonus games board (sandboxed, like challenges/album focus/custom) ----------
@@ -1606,8 +1610,8 @@ export function setPlayerName(name) {
 }
 
 /* ---------- Profile polaroid (a center-cropped photo data-URL) ---------- */
-// Lives in settings, so it's wiped by a settings-reset and untouched by a
-// records-reset — and rides along in an export backup. "" means no photo.
+// Lives in settings, so it rides along in an export backup. A reset of the settings
+// keeps it, with the name. "" means no photo.
 export function getAvatar() { return loadSettings().avatar || ""; }
 export function setAvatar(dataUrl) {
   const s = loadSettings();
@@ -1928,6 +1932,7 @@ export function deskDayKey() {
 // The settings as they stand when the browser won't keep them (storage blocked or full), as
 // customUnkept is for the form: the name and the photo are read back from here, not off `settings`.
 let settingsUnkept = null;
+const PICTURE = /^data:image\/[\w.+-]+;base64,[\w+/=]+$/;
 export function loadSettings() {
   try {
     const raw = settingsUnkept || localStorage.getItem(SETTINGS_KEY);
@@ -1958,6 +1963,11 @@ export function loadSettings() {
         if (typeof o.highContrast === "boolean") o.highContrast = o.highContrast ? "on" : "auto";
         // The writing pens left Mastery (the pen on the line follows the page's songs now).
         delete o.masteryPen;
+        // Stats always opens on All, and the difficulty is picked there (purgeStatsTab has the other half).
+        delete o.defaultStatsTab;
+        // The photo goes into a style as it stands, so it is a picture in plain base64, as applyAvatar
+        // writes it, or it is nothing.
+        if (o.avatar && !(typeof o.avatar === "string" && PICTURE.test(o.avatar))) o.avatar = "";
         return { ...DEFAULT_SETTINGS, ...o };
       }
     }
@@ -1996,6 +2006,17 @@ export function canKeep() {
   catch (e) { return false; }
 }
 
+// The last export: its day, and the take count then, which unlike the log's length never stops at the
+// cap. Null until there has been one. It goes into the file with everything else, so a notebook
+// restored from a backup says when that backup was made.
+export function loadLastBackup() {
+  const o = readBoard(LAST_BACKUP_KEY);
+  return /^\d{4}-\d{2}-\d{2}$/.test(o.day) ? { day: o.day, takes: Number(o.takes) || 0 } : null;
+}
+export function saveLastBackup(day) {
+  writeJSON(LAST_BACKUP_KEY, { day, takes: loadTakes().n });
+}
+
 // A plain { key: rawString } snapshot of every app key, for a JSON backup.
 export function exportData() {
   const out = {};
@@ -2005,13 +2026,49 @@ export function exportData() {
   for (const k of appKeys()) if (k !== DAILY_OWNER_KEY) out[k] = localStorage.getItem(k);
   return out;
 }
+// What a snapshot holds, in games finished and charms earned: a backup file, or exportData() for the
+// notebook here, so both sides of a restore are counted the same way. A charm an old file keeps under a
+// name it has since lost is counted under its new one, and a cut one is not counted.
+export function notebookFigures(data) {
+  const read = (k) => { try { const o = JSON.parse(data[k]); return o && typeof o === "object" ? o : {}; } catch (e) { return {}; } };
+  const games = Object.keys(data).filter((k) => k === STATS_KEY || k.startsWith(STATS_KEY + "."))
+    .reduce((n, k) => n + (Number(read(k).played) || 0), 0)
+    // a Daily keeps no stats board, only its day
+    + Object.keys(data).filter((k) => k.startsWith(DAILY_KEY + ".") && typeof read(k).score === "number").length;
+  const earned = new Set(Object.keys(read(ACH_KEY)).map((id) => ACH_ID_MIGRATIONS[id] || id));
+  return { games, charms: ACHIEVEMENTS.filter((a) => earned.has(a.id)).length };
+}
+/* A backup can come from anybody, and the pages print a good deal of what they read back: a score, a date,
+   a count of plays. Words are escaped where they are printed, but a number is trusted to be one, and in a
+   file made by hand it can be a line of markup. So markup is taken apart here, at the one door everything
+   comes in by: a < that could open a tag, and an = that could give a tag an attribute, turn into the wide
+   signs that look like them and do nothing. "I <3 you" and the song "u + me = ˂3" are left as they are,
+   and so is every entry with nothing in it to change, to the byte. */
+function plainText(s) {
+  if (PICTURE.test(s)) return s;
+  const safe = s.replace(/<(?![\s\d])/g, "＜");
+  return /["'`]|(?:^|[^a-z])on[a-z]+\s*=/i.test(safe) ? safe.replace(/=/g, "＝") : safe;
+}
+function plainEntry(raw) {
+  if (!/[<=]|\\u003[cd]/i.test(raw)) return raw;
+  let held, changed = false;
+  try { held = JSON.parse(raw); } catch (e) { return plainText(raw); }   // a bare word, as a few entries are
+  const text = (s) => { const safe = plainText(s); if (safe !== s) changed = true; return safe; };
+  const walk = (v) => typeof v === "string" ? text(v)
+    : Array.isArray(v) ? v.map(walk)
+    : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [text(k), walk(x)]))
+    : v;
+  const plain = walk(held);
+  return changed ? JSON.stringify(plain) : raw;
+}
 // Restore from such a snapshot. Only keys in the app namespace are written.
 // Returns the number of keys restored. A storage failure rolls back the keys already
 // written and is reported to the caller, so a partial backup never looks like a success.
 export function importData(obj) {
   if (!obj || typeof obj !== "object" || Array.isArray(obj)) return 0;
   const entries = Object.entries(obj).filter(([k, v]) =>
-    k.startsWith(APP_PREFIX) && k !== DAILY_OWNER_KEY && typeof v === "string");
+    k.startsWith(APP_PREFIX) && k !== DAILY_OWNER_KEY && typeof v === "string")
+    .map(([k, v]) => [plainText(k), plainEntry(v)]);
   const before = new Map(entries.map(([k]) => [k, localStorage.getItem(k)]));
   // The two void stamps say "the run log before this moment is not this board's". A backup made
   // before a void carries no stamp, and restoring it is the undo: left standing, the stamp hid
@@ -2158,6 +2215,20 @@ export function resetDaily() {
   removeByPrefix(DAILY_PROGRESS_KEY);
   removeByPrefix(DAILY_BOARD_KEY);
   try { localStorage.removeItem(DAILY_OWNER_KEY); } catch (e) { /* ignore */ }
+}
+// Runs a void and hands back the way to undo it: every entry it changed goes back as it was, and the
+// marks it left (when Stats was voided, that the run log was) come off again.
+export function undoable(wipe) {
+  const read = () => new Map(appKeys().map((k) => [k, localStorage.getItem(k)]));
+  const before = read(), unkept = settingsUnkept;
+  wipe();
+  const after = read(), resetUnkept = settingsUnkept !== unkept;   // settings the browser would not keep are held in memory
+  const changed = [...new Set([...before.keys(), ...after.keys()])].filter((k) => before.get(k) !== after.get(k));
+  return () => {
+    if (resetUnkept) settingsUnkept = unkept;
+    for (const k of changed) if (!before.has(k)) localStorage.removeItem(k);
+    for (const k of changed) if (before.has(k)) localStorage.setItem(k, before.get(k));
+  };
 }
 // Wipe everything (settings included). Caller should reload afterward.
 export function clearAllData() { for (const k of appKeys()) localStorage.removeItem(k); }

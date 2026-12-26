@@ -149,6 +149,7 @@ export const HISTORY_KEY = "swiftSongAssociation.history";      // chronological
 // itself, because the log is capped and numbering from its oldest row would renumber every take
 // the day rows start falling off the end. Seeded from the log the first time it is read.
 export const TAKES_KEY = "swiftSongAssociation.takes";
+export const LAST_BACKUP_KEY = "swiftSongAssociation.lastBackup"; // the last export, its day and the take count then: { day, takes }
 export const STATS_KEY = "swiftSongAssociation.stats";
 export const ACH_KEY = "swiftSongAssociation.achievements";
 export const DIFF_KEY = "swiftSongAssociation.difficulty";
@@ -172,7 +173,6 @@ export const TALLY_KEY = "swiftSongAssociation.songTally";     // lifetime per-s
 export const WORD_SONGS_KEY = "swiftSongAssociation.wordSongs"; // which songs have answered which word: { [word]: { [title]: count } }
 export const WORD_RECENT_KEY = "swiftSongAssociation.wordRecent"; // the last few songs each word was answered with, oldest first: { [word]: [title, …] }, for Change Of Heart
 export const WORD_CAUGHT_KEY = "swiftSongAssociation.wordCaught"; // how many misses a word had against it when it was last answered: { [word]: misses }, which is how the nemesis moves on
-export const LAST_STATS_TAB_KEY = "swiftSongAssociation.lastStatsTab"; // the Stats tab last looked at, for "Default stats tab: Last"
 export const SETTINGS_KEY = "swiftSongAssociation.settings";   // user preferences (see DEFAULT_SETTINGS)
 export const METRICS_KEY = "swiftSongAssociation.metrics";    // lifetime cross-game counters — fastest/avg answer, accuracy, lyric lines, daily totals
 export const CHALLENGES_KEY = "swiftSongAssociation.challenges";        // per-challenge progress — { [id]: {unlocked, defeated, attempts, best} }
@@ -181,6 +181,9 @@ export const ALBUM_FOCUS_KEY = "swiftSongAssociation.albumFocus";       // per-a
 // Retired: the Adaptive mode board. Named here only so purgeAdaptive (storage.js) has one
 // place to read the dead key from; nothing writes it any more.
 export const ADAPTIVE_LEGACY_KEY = "swiftSongAssociation.adaptive";
+// Retired: the Stats tab last looked at, for a setting that chose which tab opened first. Named here for
+// purgeStatsTab alone.
+export const STATS_TAB_LEGACY_KEY = "swiftSongAssociation.lastStatsTab";
 export const GUEST_KEY = "swiftSongAssociation.guests";                 // guest shelf board — { [guestId]: {best, bestDiff, admitted, admittedDiff} }
 export const BONUS_KEY = "swiftSongAssociation.bonus";                  // bonus games shelf — { [gameId]: {best, plays, last} }
 export const LINEUP_KEY = "swiftSongAssociation.lineup";                // the lineup's goal board — { [cardId]: {held, won, at} }
@@ -272,7 +275,7 @@ export const DEFAULT_SETTINGS = {
   penCircle: true,          // pen-circle confirm before the verdict
   sparkles: true,           // sparkle burst on a correct answer, and the few for a finished lyric line
   timerTension: true,       // vignette / word tremor / red margin tally / countdown tick in the final seconds
-  reducedFlashing: false,   // also suppress the perfect-game star shower
+  reducedFlashing: false,   // no sparks on the clock, no sparkles, no star shower
   // gameplay pacing
   autoAdvance: true,        // auto-advance countdown after a correct answer
   countdownSecs: 5,         // 3..8 — length of that countdown
@@ -287,7 +290,6 @@ export const DEFAULT_SETTINGS = {
 
   defaultGameType: "last",  // "last" | "classic" | "infinite" | "custom"
   defaultDifficulty: "last",// "last" | a MODES id
-  defaultStatsTab: "all",   // which Stats tab opens first: "all" | "last" | "infinite" | a MODES id
   // display & accessibility
   theme: "light",           // page theme: "light" | "system" (follow OS) | "dark" (a dark notebook for low light)
   textSize: "standard",     // "small" | "standard" | "large"

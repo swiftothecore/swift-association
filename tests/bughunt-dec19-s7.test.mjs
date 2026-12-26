@@ -4,6 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { lift } from './helpers/lift.mjs';
+import { ledger } from './helpers/ledger.mjs';
 
 const APP = '../../js/app.js';
 const source = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
@@ -28,29 +29,32 @@ function pressEnter(listeners, button, repeat) {
   if (!refused) button.click();
 }
 
-test('Enter held down on a ledger line arms it and never voids it; a second press still does', () => {
-  const listeners = [];
-  const voided = [];
-  const act = { dataset: {}, textContent: 'void' };
-  const row = {
-    dataset: { danger: 'all' }, classList: classes('led-row'), querySelector: () => act, matches: () => false,
-    closest: (sel) => (/(^|, *)\.armed(,|$)/.test(sel) && row.classList.contains('armed') ? row : null),
-    click: () => env.armDanger(row),
-  };
-  const env = {
+test('Enter held down on a ledger line opens its slip and never voids it, and held on the stamp it never undoes it', () => {
+  const listeners = [], voided = [];
+  const led = ledger(['hof', 'all'], {
     document: { addEventListener: (type, fn, capture) => { if (type === 'keydown' && capture === true) listeners.push(fn); },
       fonts: { ready: { then() {} } } },
     window: { addEventListener() {} }, ResizeObserver: class { observe() {} }, settingsPauseActive: true,
-    performDanger: (which) => voided.push(which), setTimeout: () => 1, clearTimeout() {},
-  };
-  lift(APP, ['wireInput', 'armDanger', 'disarmDanger'], env);
-  env.wireInput();
-  pressEnter(listeners, row, false);
-  assert.ok(row.classList.contains('armed'));
-  for (let i = 0; i < 5; i++) pressEnter(listeners, row, true);
-  assert.deepEqual(voided, [], 'one long press emptied the notebook');
-  pressEnter(listeners, row, false);
-  assert.deepEqual(voided, ['all']);
+    undoable: (wipe) => { wipe(); return () => voided.push('undone'); },
+    performDanger: (which, putBack) => { (putBack || (() => voided.push(which)))(); led.env.renderSettingsBody(); },
+  });
+  lift(APP, 'wireInput', led.env);
+  led.env.wireInput();
+  for (const which of ['hof', 'all']) {
+    voided.length = 0;
+    const row = led.row(which);
+    pressEnter(listeners, row, false);
+    assert.ok(led.slip, 'the first press asks');
+    for (let i = 0; i < 40; i++) { led.wait(50); pressEnter(listeners, row, true); }
+    assert.ok(led.slip, 'and the repeats leave the question up');
+    assert.deepEqual(voided, [], 'one long press erased something');
+    const { stamp } = led.slip;
+    pressEnter(listeners, stamp, false);
+    assert.deepEqual(voided, [which], 'a second press, on the stamp, still voids');
+    // The keyboard is handed to the line, which is its own undo now: the rest of that press must not take it.
+    for (let i = 0; i < 40; i++) { led.wait(50); pressEnter(listeners, led.row(which), true); }
+    assert.deepEqual(voided, [which]);
+  }
 });
 
 /* ---------- Keyboard focus after a void or a photo ---------- */
@@ -88,7 +92,9 @@ function refocus(dataset, controls) {
 }
 const led = (name, disabled = false) => ({ name, row: true, disabled, data: { danger: name } });
 
-test('voiding a ledger line from the keyboard leaves focus on the next line that can be voided', () => {
+test('voiding a ledger line from the keyboard leaves focus on it for the undo, or on the next line that can be voided', () => {
+  assert.deepEqual(refocus({ danger: 'hof' }, [led('hof'), led('stats'), led('all')]), ['hof']);
+  // Its undo let go by the void after it, the line is dead.
   assert.deepEqual(refocus({ danger: 'hof' }, [led('hof', true), led('stats', true), led('ach'), led('all')]), ['ach']);
   // Over a live run the rest can all be dead or locked: the divider tab, not the page body.
   assert.deepEqual(refocus({ danger: 'daily' }, [led('hof'), led('daily', true), led('settings', true), led('all', true)]), ['tab']);

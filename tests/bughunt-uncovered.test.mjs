@@ -83,11 +83,11 @@ test("Default difficulty applies at launch, and a pick made on the desk survives
 
 /* ---------- Settings panel ---------- */
 
-test("ticking a Custom desk object keeps keyboard focus on that object's box", () => {
+test("putting a desk object away, or bringing it back, keeps keyboard focus on that object", () => {
   const ctx = vm.createContext({ CSS: CSSstub });
   vm.runInContext(source("settingsFocusSelector"), ctx);
-  ctx.d = { deskProp: "mug" };
-  assert.equal(vm.runInContext("settingsFocusSelector(d)", ctx), '[data-desk-prop="mug"]');
+  ctx.d = { deskThing: "mug" };   // the same on the picture of the desk and on the list of what is away
+  assert.equal(vm.runInContext("settingsFocusSelector(d)", ctx), '[data-desk-thing="mug"]');
   ctx.d = { toggle: "sparkles" };
   assert.equal(vm.runInContext("settingsFocusSelector(d)", ctx), '[data-toggle="sparkles"]');
 });

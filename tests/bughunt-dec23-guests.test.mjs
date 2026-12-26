@@ -39,17 +39,20 @@ test('a finger still taps and drags a tally, and a mouse marks at the press', ()
   assert.deepEqual(press(false, 'touch', [[100, 280]], { type: 'pointerup', at: [100, 280] }), [100, 100]);
 });
 
-test('the ledger counts the Catalogue line off her songs while a guest catalogue is installed', () => {
+test('the ledger counts the Songbook line off her songs while a guest catalogue is installed', () => {
   const hers = [{ title: 'Cruel Summer' }, { title: 'Paris' }, { title: 'Cardigan' }, { title: 'Demo', _unreleased: true }];
   const env = {
     taylorCorpus: { allSongs: hers },
     releasedSongs: () => [{ title: 'brutal' }, { title: 'deja vu' }],
     loadSongTally: () => ({ songs: { 'Cruel Summer': 3, Paris: 1 }, words: {}, misses: {} }),
+    plural: (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`, nemesisWord: () => null,
   };
   const { dangerItems } = lift('../../js/app.js', 'dangerItems', env);
   const line = dangerItems().find((it) => it.key === 'tally');
-  assert.equal(line.cost, '2 / 3 songs');
+  assert.equal(line.name, 'Songbook', 'named for the page it empties');
+  assert.equal(line.cost, '2 of 3 songs');
   assert.ok(line.n, 'and the line can still be voided');
+  assert.match(line.asks, /^All 2 songs you have found go, /, 'the slip that asks counts the same songs');
 });
 
 test('the "modes" key on a custom run lands on the Custom tab, however the run was dealt', () => {
