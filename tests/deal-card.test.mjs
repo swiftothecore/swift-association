@@ -71,7 +71,7 @@ test('rolling again is something else: another shelf, and never a card already t
   env.up = false; env.dealRandom();
   assert.deepEqual([...env.dealPassed], ['challenge:a']);
   const empty = table([]); empty.dealRandom();
-  assert.equal(empty.notes.length, 1);
+  assert.equal(empty.dealt, null);   // the six difficulties are always in the pool, so there is nothing to say
 });
 
 test('a challenge the dice explained does not explain itself again, but still names what it alone knows', () => {

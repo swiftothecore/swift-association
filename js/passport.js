@@ -369,25 +369,29 @@ function postmark(d) {
     `<g filter="url(#stampInk2)" class="msc-post-waves">${waves}</g></svg></div>`;
 }
 
-/* d: { skills: [{ id, name, blurb, pays, lvl, frac, maxed, toNext, ink, inkDay }], total, gate, max, maxLevel }
+/* One skill's card. s: { id, name, blurb, pays, lvl, frac, maxed, toNext, ink, inkDay }, and `i` its place in the set,
+   which deals the tilts. `bare` leaves off the foot and the heading: the toast that says the skill went up.
    `blurb` is printed on the card and says what the skill is; `pays`, its tooltip, says how to earn
    more. A tooltip never reaches the keyboard or a screen reader, so the card also says it unseen.
    `ink` is the skill's colour as a CSS value; it reaches every part of the card as --t. `inkDay`
    is the skill's own tint, pinned (--td): the card's stock is mixed from that whatever the page is
    wearing, so neither theme's column of lettering inks can move it. */
+export function stampCardHTML(s, i, maxLevel, bare = false) {
+  let slots = "";
+  for (let k = 1; k <= maxLevel; k++) {
+    if (k <= s.lvl) slots += `<span class="msc-s on" style="--r:${(settle(k * 7 + i) * 24 - 12).toFixed(0)}deg">${stampedNumeral(k)}</span>`;
+    else slots += `<span class="msc-s off">${pencilSlot(k, k === s.lvl + 1 ? s.frac : 0, k * 5 + i)}</span>`;
+  }
+  return `<div class="msc${s.maxed ? " maxed" : ""}" data-skill="${s.id}" style="--t:${s.ink};--td:${s.inkDay}"${bare ? "" : ` data-tip="${s.pays}" data-tip-delay="400"`}>` +
+    `<div class="msc-top"><span class="msc-mark">${skillMarkHTML(s.id)}</span><span class="msc-name${bare ? " t-name" : ""}"${bare ? "" : ` role="heading" aria-level="4"`}>${s.name}</span>` +
+    (s.maxed ? `<span class="msc-lv" role="img" aria-label="Mastered, ${s.lvl} of ${maxLevel}">${masteredStamp(i)}</span>`
+      : `<span class="msc-lv">${s.lvl}<small>/${maxLevel}</small></span>`) + `</div><div class="msc-slots">${slots}</div>` +
+    (bare ? "" : `<div class="msc-foot"><span class="msc-blurb">${s.blurb}<span class="sr-only"> ${s.pays}</span></span><span class="msc-next">${s.maxed ? "" : `${fmt(s.toNext)} ink to go`}</span></div>`) + `</div>`;
+}
+
+/* d: { skills: [s, ...], total, gate, max, maxLevel } */
 export function stampCardsHTML(d) {
-  const cards = d.skills.map((s, i) => {
-    let slots = "";
-    for (let k = 1; k <= d.maxLevel; k++) {
-      if (k <= s.lvl) slots += `<span class="msc-s on" style="--r:${(settle(k * 7 + i) * 24 - 12).toFixed(0)}deg">${stampedNumeral(k)}</span>`;
-      else slots += `<span class="msc-s off">${pencilSlot(k, k === s.lvl + 1 ? s.frac : 0, k * 5 + i)}</span>`;
-    }
-    return `<div class="msc${s.maxed ? " maxed" : ""}" data-skill="${s.id}" style="--t:${s.ink};--td:${s.inkDay}" data-tip="${s.pays}" data-tip-delay="400">` +
-      `<div class="msc-top"><span class="msc-mark">${skillMarkHTML(s.id)}</span><span class="msc-name" role="heading" aria-level="4">${s.name}</span>` +
-      (s.maxed ? `<span class="msc-lv" role="img" aria-label="Mastered, ${s.lvl} of ${d.maxLevel}">${masteredStamp(i)}</span>`
-        : `<span class="msc-lv">${s.lvl}<small>/${d.maxLevel}</small></span>`) + `</div><div class="msc-slots">${slots}</div>` +
-      `<div class="msc-foot"><span class="msc-blurb">${s.blurb}<span class="sr-only"> ${s.pays}</span></span><span class="msc-next">${s.maxed ? "" : `${fmt(s.toNext)} ink to go`}</span></div></div>`;
-  }).join("");
+  const cards = d.skills.map((s, i) => stampCardHTML(s, i, d.maxLevel)).join("");
   return `<div class="msc-head"><span class="mpp-kick" role="heading" aria-level="3">Skills</span><span class="msc-note">ten levels each</span></div>` +
     `<p class="msc-games"><span>Every finished run fills these except the lineup and bonus games.</span> <span>Challenges and Custom only feed Instinct, and Ruthless only Instinct and Quick Pen.</span></p>` +
     `<div class="msc-grid">${cards}${postmark(d)}</div>`;

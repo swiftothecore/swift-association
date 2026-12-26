@@ -118,7 +118,7 @@ test('a guest the dice drew that fails to download after the player moved on dea
   drop();
   await again;
   assert.deepEqual(started, []);
-  assert.ok(told.some((line) => /couldn't fetch that catalogue/.test(line)));
+  assert.ok(told.some((line) => /songs didn’t come through/.test(line)));
   assert.equal(env.dealPassed.size, GUESTS.length);
   assert.equal(env.dealStarting, false);
 });

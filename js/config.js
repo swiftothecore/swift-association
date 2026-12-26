@@ -5183,13 +5183,13 @@ export const ACHIEVEMENTS = [
   { id: "answer-paris-for-somewhere",            name: "We Were Somewhere Else", desc: "Answer “Paris” when the word is “somewhere”", secret: true, icon: "tower" },
   { id: "answer-every-catalogue-song",   name: "I Knew Everything", desc: "Answer every song in the catalogue at least once", tier: 3, secret: false, icon: "checklist" },
   { id: "answer-nemesis-word",             name: "The Cycle Ends",   desc: "Answer your nemesis word after it has beaten you five times", tier: 2, secret: true, icon: "banjo" },
-  { id: "answer-rain-on-monday",   name: "It's Raining And It's Monday", desc: "Answer “rain” correctly on a Monday", secret: true, icon: "umbrella" },
+  { id: "answer-rain-on-monday",   name: "It's Raining And It's Monday", desc: "Get the word “rain” right on a Monday", secret: true, icon: "umbrella" },
   { id: "perfect-13-no-hints-used",                name: "Finally Clean",    desc: "Perfect a run in a mode that offers hints, without opening one",  secret: false, icon: "drop", sitting: true, earn: { cat: "difficulty", diff: "relaxed" } },
   { id: "win-every-difficulty", name: "Everything & Nothing All At Once", desc: "Score 7 or more on Easy, Normal, Hard, and Ultra (Classic)", tier: 2, secret: false, icon: "yinyang" },
   { id: "finish-no-timeouts-2-games-in-row",      name: "Fearless (Taylor's Version)", desc: "Finish two timed games in a row with no timeouts", tier: 2, secret: false, icon: "vinyl", sitting: true, earn: { cat: "difficulty", clock: true } },
   { id: "play-every-required-mode",         name: "Explorer",         desc: "Finish Relaxed to Ultra in Classic and in both kinds of Infinite, plus one Custom run", tier: 2, secret: false, icon: "compass" },
   { id: "play-all-seven-weekdays",            name: "Seven",            desc: "Play on all seven days of the week", tier: 2, secret: true,  icon: "swing" },
-  { id: "save-first-bracelet-keepsake", name: "Make The Friendship Bracelets", desc: "Save your first bracelet keepsake", secret: false, icon: "keepsake", sitting: true },
+  { id: "save-first-bracelet-keepsake", name: "Make The Friendship Bracelets", desc: "Copy or download your first bracelet", secret: false, icon: "keepsake", sitting: true },
   { id: "type-reputation-tv", name: "The Piano Was Hissing", desc: "Type “reputation tv” somewhere",    secret: true,  icon: "piano" },
   { id: "quit-round-1-before-typing",       name: "She Must Bolt",    desc: "Quit before typing anything on page 1", secret: true,  icon: "door" },
   { id: "give-up-after-12-before-13",       name: "No Closure",       desc: "Give up after 12, never answer the 13th", secret: true, icon: "unclasped" },
@@ -5245,7 +5245,7 @@ export const ACHIEVEMENTS = [
   { id: "play-7-days-in-row", name: "Running Like Water", desc: "Play seven days in a row", tier: 2, secret: false, icon: "sevendays" },
   { id: "play-on-13-different-days", name: "I'm Thirteen Now", desc: "Play on 13 different days", tier: 2, secret: false, icon: "thirteendays" },
   { id: "play-in-every-month", name: "Brave The Seasons", desc: "Play in all twelve months of the year", tier: 3, secret: false, icon: "twelvemonths" },
-  { id: "answer-500-rounds-correct-lifetime", name: "The Rest Is History", desc: "Answer 500 pages correctly, lifetime", tier: 2, secret: false, icon: "pagestack" },
+  { id: "answer-500-rounds-correct-lifetime", name: "The Rest Is History", desc: "Answer 500 pages correctly in total", tier: 2, secret: false, icon: "pagestack" },
   { id: "play-1989-rounds-lifetime", name: "A Thousand Memories", desc: "Play 1,989 pages in total", tier: 3, secret: false, icon: "ledger" },
   { id: "play-89-games", name: "I Was Born In 19—", desc: "Finish 89 Classic games", tier: 2, secret: false, icon: "pegged" },
   /* The streak that outlives the run it started in — fifty correct answers with the game
@@ -5344,7 +5344,7 @@ export const ACHIEVEMENTS = [
   { id: "win-long-story-long-filling-target-early",   name: "The Ink Bleeds",    desc: `Win Long Story Long with the target filled inside ${INK_FLOURISH_PAGES} pages`, tier: 2, secret: true, reveal: "lyric-ink", icon: "inkwell" },
   { id: "clear-double-trouble-all-13-two-songs-each",     name: "Two Is Better Than One", desc: "Clear all thirteen pages of Double Trouble: two songs each, none dropped", tier: 2, secret: true, reveal: "double-trouble", icon: "cherries" },
   { id: "win-vanishing-word-all-answers-blind",       name: "Blank Space",       desc: "Win Vanishing Word writing blind: every answer landed after the word had gone", tier: 2, secret: true, reveal: "vanishing-word", icon: "vanish" },
-  { id: "win-deep-cut-all-correct-same-album", name: "Been Here All Along", desc: "Win Deep Cut loyal to one album: every correct answer of the run off the same record", tier: 2, secret: true, reveal: "deep-cut", icon: "heartlabel" },
+  { id: "win-deep-cut-all-correct-same-album", name: "Been Here All Along", desc: "Win Deep Cut with every right answer off one album", tier: 2, secret: true, reveal: "deep-cut", icon: "heartlabel" },
   // The risk three. Flourishes like the rest, so they carry `reveal` and stay masked until
   // their challenge is beaten — nobody rides a pot five deep by accident. Each one asks for
   // the thing its rule is really about: depth on Press, restraint on Insurance, nerve on
@@ -5402,7 +5402,7 @@ export const ACHIEVEMENTS = [
   { id: "play-every-bonus-game",      name: "Vinyl Shelf",      desc: "Play every bonus game",         tier: 2, secret: false, icon: "crate" },
   { id: "clean-sweep-bonus-game",     name: "A Clean Kill",     desc: "Clean-sweep a bonus game: ten pages cleared", tier: 2, secret: false, icon: "broom", sitting: true, earn: { cat: "bonus", pages: true } },
   { id: "clean-sweep-every-bonus-game", name: "Every Single One", desc: "Clean-sweep every ten-page bonus game",  tier: 3, secret: false, icon: "goldrecord" },
-  { id: "keep-bonus-back-cover", name: "One Last Souvenir", desc: "Take a back cover off the page and keep it", secret: false, icon: "backcover", sitting: true, earn: { cat: "bonus", pages: true } },
+  { id: "keep-bonus-back-cover", name: "One Last Souvenir", desc: "Copy or download a bonus game's back cover", secret: false, icon: "backcover", sitting: true, earn: { cat: "bonus", pages: true } },
   // One per game, and five of the seven are that game's clean sweep said in its own voice. The
   // two that aren't ask for something a sweep doesn't: exactness on Sing It Back, nerve on
   // Redacted. They are NOT masked like the challenge flourishes — a bonus game has no defeat
@@ -5603,8 +5603,8 @@ export const ACHIEVEMENTS = [
   { id: "answer-alternate-version-when-base-would-do", name: "Acoustic Version Is Better", desc: "Name an alternate version when the original would have counted", secret: false, icon: "parens", sitting: true, earn: { cat: "difficulty" } },
   { id: "answer-3-fifth-tracks-one-game", name: "Track 5 Lover", desc: "Answer three track 5s in one game", secret: false, icon: "trackfive", sitting: true, earn: { cat: "difficulty" } },
   { id: "answer-thirteenth-track-on-page-13", name: "Right On Thirteen", desc: "Answer page 13 with an album's thirteenth track", secret: false, icon: "bookmark", sitting: true, earn: { cat: "difficulty" } },
-  { id: "answer-aoty-word-from-another-aoty-album", name: "Albums Of The Year", desc: "When the word is also an Album of the Year track, answer with a song from another Album of the Year", tier: 2, secret: false, icon: "laurel" },
-  { id: "answer-vault-track-for-tv-track-title", name: "Exploring The Vault", desc: "When the word is also a Taylor's Version track, answer with a different song From The Vault", tier: 2, secret: false, icon: "vault" },
+  { id: "answer-aoty-word-from-another-aoty-album", name: "Albums Of The Year", desc: "When the word is an Album of the Year track, answer off a different Album of the Year", tier: 2, secret: false, icon: "laurel" },
+  { id: "answer-vault-track-for-tv-track-title", name: "Exploring The Vault", desc: "When the word is a Taylor's Version track, answer with a different song From The Vault", tier: 2, secret: false, icon: "vault" },
   { id: "answer-song-saying-word-20-times", name: "A Hundred Times", desc: "Answer with a song that sings the word 20 times or more", secret: false, icon: "sameagain", sitting: true, earn: { cat: "difficulty" } },
   { id: "answer-song-with-word-in-first-line", name: "Opening Line", desc: "Answer with a song that holds the word in its very first line", secret: false, icon: "firstline", sitting: true, earn: { cat: "difficulty" } },
   { id: "answer-song-with-word-in-last-line", name: "Closing Line", desc: "Answer with a song that holds the word in its very last line", secret: false, icon: "lastline", sitting: true, earn: { cat: "difficulty" } },

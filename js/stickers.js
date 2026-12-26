@@ -3,10 +3,10 @@
 //   id:   kebab-case handle; the unlock trigger and the STICKERS_KEY store key both use it.
 //   name: the object's own name, as the drawer captions it.
 //   sub:  the source line under it: the song, or where the object comes from.
-//   how:  what you did to earn it, in the achievement descs' voice. It is a HOVER TIP in both
-//         places it appears, the unlock toast and an earned cell on the drawer's shelf, and it
-//         is never printed: as a caption line it swamped the shelf. A LOCKED cell carries
-//         neither this nor the name, because the silhouette is the question.
+//   how:  what you did to earn it, in the achievement descs' voice. It is printed on the
+//         unlock toast. An earned cell on the drawer's shelf has it as a HOVER TIP only: as a
+//         caption line it swamped the shelf. A LOCKED cell carries neither this nor the name,
+//         because the silhouette is the question.
 //   hint: the nudge a LOCKED cell shows in its hover tip once the Mastery 9 sticker vault is
 //         open, and the only thing that reward gives. It must never become the `how`: it points
 //         at the KIND of thing the sticker wants and leaves the trigger to be worked out, so
@@ -85,7 +85,7 @@ export const STICKERS = [
     id: "rocking-horse",
     name: "Rocking horse",
     sub: "Never Grow Up",
-    how: "Name a song off the first album and off the newest one in one sitting",
+    how: "Name a song from her debut album and one from her newest in one sitting",
     hint: "The oldest thing in the room, and the newest.",
     era: "Fearless and Speak Now",
     art: `<svg class="stick" viewBox="0 0 100 100">
@@ -164,7 +164,7 @@ export const STICKERS = [
     id: "band-aid",
     name: "Band-aid",
     sub: "Bad Blood",
-    how: "Win a kind of run that beat you the last time you played it",
+    how: "Win a kind of run you lost last time",
     hint: "A rematch, and this time you take it.",
     era: "1989",
     art: `<svg class="stick" viewBox="0 0 100 100">
@@ -189,7 +189,7 @@ export const STICKERS = [
     id: "jewel-bathtub",
     name: "Jewel bathtub",
     sub: "Look What You Made Me Do",
-    how: "Walk out of a run you had not missed a page on",
+    how: "Quit a run with every page right so far",
     hint: "Not every clean run has to be finished.",
     era: "reputation",
     art: `<svg class="stick" viewBox="0 0 100 100">
@@ -222,7 +222,7 @@ export const STICKERS = [
     id: "champagne-coupe",
     name: "Champagne coupe",
     sub: "champagne problems",
-    how: "Finish exactly one page short of that board's best",
+    how: "Finish one page short of your best",
     hint: "The saddest number is the one just under your own best.",
     era: "folklore and evermore",
     art: `<svg class="stick" viewBox="0 0 100 100">
@@ -361,7 +361,7 @@ export const STICKERS = [
     id: "poet-bust",
     name: "Marble poet bust",
     sub: "The Tortured Poets Department",
-    how: "Sing four or more lines in a row of one real section",
+    how: "Sing four lines in a row from one verse or chorus",
     hint: "Do not name the song. Keep singing it.",
     era: "The Tortured Poets Department",
     art: `<svg class="stick" viewBox="0 0 100 100">
@@ -428,7 +428,7 @@ export const STICKERS = [
     id: "cat-in-a-tiara",
     name: "Cat in a tiara",
     sub: "childless cat lady",
-    how: "Answer the page for karma with Karma",
+    how: "Answer “Karma” when the word is “karma”",
     hint: "Sometimes the word and the song are the same thing.",
     era: "Whimsy",
     art: `<svg class="stick" viewBox="0 0 100 100">
@@ -471,7 +471,7 @@ export const STICKERS = [
     id: "guest-olivia-rodrigo",
     name: "Driver's licence",
     sub: "Olivia Rodrigo",
-    how: "Clear a whole guest shelf: Olivia Rodrigo",
+    how: "Get all 13 pages right on Olivia Rodrigo's songs",
     hint: "Somebody else's records, and not one page missed.",
     era: "The guest shelf",
     art: `<svg xmlns="http://www.w3.org/2000/svg" class="stick" viewBox="0 0 100 100">
@@ -505,7 +505,7 @@ export const STICKERS = [
     id: "guest-wicked-soundtrack",
     name: "Witch's hat",
     sub: "Wicked",
-    how: "Clear a whole guest shelf: Wicked",
+    how: "Get all 13 pages right on the songs from Wicked",
     hint: "There is a shelf of other people's songs behind the notebook.",
     era: "The guest shelf",
     art: `<svg xmlns="http://www.w3.org/2000/svg" class="stick" viewBox="0 0 100 100">
@@ -540,7 +540,7 @@ export const STICKERS = [
     id: "guest-hannah-montana",
     name: "Blonde wig",
     sub: "Hannah Montana",
-    how: "Clear a whole guest shelf: Hannah Montana",
+    how: "Get all 13 pages right on Hannah Montana's songs",
     hint: "A borrowed catalogue, played until there is nothing left of it.",
     era: "The guest shelf",
     art: `<svg xmlns="http://www.w3.org/2000/svg" class="stick" viewBox="0 0 100 100">
@@ -583,7 +583,7 @@ export const STICKERS = [
     id: "guest-billie-eilish",
     name: "Green roots",
     sub: "Billie Eilish",
-    how: "Clear a whole guest shelf: Billie Eilish",
+    how: "Get all 13 pages right on Billie Eilish's songs",
     hint: "Thirteen pages of a catalogue that is not hers.",
     era: "The guest shelf",
     art: `<svg xmlns="http://www.w3.org/2000/svg" class="stick" viewBox="0 0 100 100">
@@ -621,7 +621,7 @@ export const STICKERS = [
     id: "boots",
     name: "Cowboy boots",
     sub: "a little country",
-    how: "Answer the page for dance with cowboy like me",
+    how: "Answer “cowboy like me” when the word is “dance”",
     hint: "A dance can be a dangerous thing.",
     era: "Taylor Swift",
     art: `<svg class="stick" viewBox="0 0 100 100">
@@ -721,7 +721,7 @@ export const STICKERS = [
     id: "guest-ariana-grande",
     name: "Ponytail",
     sub: "Ariana Grande",
-    how: "Clear a whole guest shelf: Ariana Grande",
+    how: "Get all 13 pages right on Ariana Grande's songs",
     hint: "Thirteen pages of a catalogue that is not hers.",
     era: "The guest shelf",
     art: `<svg xmlns="http://www.w3.org/2000/svg" class="stick" viewBox="0 0 100 100">
@@ -762,7 +762,7 @@ export const STICKERS = [
     id: "guest-harry-styles",
     name: "Watermelon slice",
     sub: "Harry Styles",
-    how: "Clear a whole guest shelf: Harry Styles",
+    how: "Get all 13 pages right on Harry Styles's songs",
     hint: "Thirteen pages of a catalogue that is not hers.",
     era: "The guest shelf",
     art: `<svg xmlns="http://www.w3.org/2000/svg" class="stick" viewBox="0 0 100 100">
@@ -800,7 +800,7 @@ export const STICKERS = [
     id: "guest-sabrina-carpenter",
     name: "Espresso cup",
     sub: "Sabrina Carpenter",
-    how: "Clear a whole guest shelf: Sabrina Carpenter",
+    how: "Get all 13 pages right on Sabrina Carpenter's songs",
     hint: "Thirteen pages of a catalogue that is not hers.",
     era: "The guest shelf",
     art: `<svg xmlns="http://www.w3.org/2000/svg" class="stick" viewBox="0 0 100 100">
@@ -946,7 +946,7 @@ export const STICKERS = [
     id: "guest-beyonce",
     name: "Queen bee",
     sub: "Beyoncé",
-    how: "Clear a whole guest shelf: Beyoncé",
+    how: "Get all 13 pages right on Beyoncé's songs",
     hint: "Thirteen pages of a catalogue that is not hers.",
     era: "The guest shelf",
     art: `<svg xmlns="http://www.w3.org/2000/svg" class="stick" viewBox="0 0 100 100">
@@ -993,7 +993,7 @@ export const STICKERS = [
     id: "guest-miley-cyrus",
     name: "Wrecking ball",
     sub: "Miley Cyrus",
-    how: "Clear a whole guest shelf: Miley Cyrus",
+    how: "Get all 13 pages right on Miley Cyrus's songs",
     hint: "Thirteen pages of a catalogue that is not hers.",
     era: "The guest shelf",
     art: `<svg xmlns="http://www.w3.org/2000/svg" class="stick" viewBox="0 0 100 100">

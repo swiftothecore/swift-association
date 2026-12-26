@@ -88,7 +88,7 @@ test("back from the charms or Challenges finds Mastery where it was left", () =>
 });
 
 test("a shelf run's ending lists the stickers it turned up", () => {
-  const row = (found) => lift(APP, "bonusCharmRow", { newlyUnlocked: [], ACH_BY_ID: {}, earnedAchievements: {},
+  const row = (found) => lift(APP, ["charmsThisRun", "bonusCharmRow"], { newlyUnlocked: [], ACH_BY_ID: {}, earnedAchievements: {},
     foundRecapItems: () => found, foundRecapHTML: (f) => `<found ${f.length}>` }).bonusCharmRow();
   assert.match(row([{}]), /<found 1>/);
   assert.equal(row([]), "");

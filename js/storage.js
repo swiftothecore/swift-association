@@ -1988,6 +1988,14 @@ function removeByPrefix(base) {
   for (const k of appKeys()) if (k === base || k.startsWith(base + ".")) localStorage.removeItem(k);
 }
 
+// Whether this browser keeps what it is given, asked with a write of its own. Blocked site data and a
+// full disk both answer no. (A private window answers yes, and forgets it all when it is shut.)
+export function canKeep() {
+  const key = APP_PREFIX + "probe";
+  try { localStorage.setItem(key, "1"); localStorage.removeItem(key); return true; }
+  catch (e) { return false; }
+}
+
 // A plain { key: rawString } snapshot of every app key, for a JSON backup.
 export function exportData() {
   const out = {};

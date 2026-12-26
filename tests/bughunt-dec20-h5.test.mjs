@@ -253,7 +253,7 @@ test('So Many Signs taken down with no connection says why nothing opened', asyn
   lift(APP, 'startBonusGame', env);
   env.startBonusGame({ id: 'so-many-signs' });
   await new Promise((r) => setTimeout(r, 0));
-  assert.ok(notes.some((n) => /couldn't fetch/.test(n)));
+  assert.ok(notes.some((n) => /pictures didn’t come through/.test(n)));
 });
 
 /* ---------- The typing hint, the rule marks and the ladder ---------- */

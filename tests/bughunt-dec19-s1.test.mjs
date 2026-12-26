@@ -19,7 +19,7 @@ function releaseCtx(on, over = {}) {
   const saved = { "2026-12-18": { score: 13, revealed: true, held: ["held-charm"] } };
   const env = {
     saved, earnedAchievements: {}, newlyUnlocked: ["own-charm"], newlyFound: [], dailySealHeld: [], printed: null,
-    ACH_BY_ID: { "held-charm": {}, "own-charm": {} }, CHALLENGE_ACH_IDS: new Set(), HELD_POLAROID: "polaroid:", HELD_STICKER: "sticker:",
+    ACH_BY_ID: { "held-charm": {}, "own-charm": {} }, CHALLENGE_ACH_IDS: new Set(), HELD_POLAROID: "polaroid:", HELD_STICKER: "sticker:", HELD_SKILL: "skill:",
     devNoLog: false, challengeRunActive: false, dailySealHolding: false, dailyRunDate: null, gameType: "classic",
     bonusGame: null, bonusEnded: false, Object, Date, Array,
     dailyResultIsSealed: () => false, activeScreenName: () => on,

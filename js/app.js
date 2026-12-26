@@ -91,7 +91,7 @@ import { laySnowCaps, clearSnowCaps, snowCapsStale } from "./snowcap.js";
 import { rememberDesk } from "./deskmemory.js";
 import { startSnowfall, stopSnowfall } from "./snowfall.js";
 import { quiltSVG, quiltScrap, quiltSwatch, quiltStarred, quiltMissing, QUILT_FACES } from "./quilt.js";
-import { STICKERS, STICKER_BY_ID, stickerArt } from "./stickers.js";
+import { STICKERS, STICKER_BY_ID, stickerArt, stickerSetComplete } from "./stickers.js";
 import { showCover, hideCover, placeCoverStickers, sweepStickerHolo } from "./stickercover.js";
 import { coverStickerSlots, toggleCoverSticker } from "./stickerselection.js";
 import {
@@ -138,7 +138,7 @@ import { buildLineIndex, buildWordFreq, buildSlipPuzzle, readSlipSwaps, slipDeal
          buildCloudPuzzle, cloudWords, cloudLead,
          buildSignsPuzzle, signsDealable,
          judgeBlank, blankExact, blankSungOnce, sungTitle, lineSubstance } from "./bonus.js";
-import { passportHTML, stampCardsHTML, passportStamp, passportTracing, passportCaption, passportOpens, passportStampInk, issuedStampSVG } from "./passport.js";
+import { passportHTML, stampCardsHTML, stampCardHTML, passportStamp, passportTracing, passportCaption, passportOpens, passportStampInk, issuedStampSVG } from "./passport.js";
 import { rewardBoardHTML, titleFileHTML, pinWire } from "./rewardboard.js";
 import { skillMarkHTML } from "./skillmarks.js";
 import { ruleSlotsMarkup, ruleTermsMarkup, ruleTermsLabel, ruleLegendMarkup, ruleMarkMarkup,
@@ -171,7 +171,7 @@ import {
   runLogVoided, statsVoidedAt, loadMetrics, saveMetrics, recordGameMetrics, bumpCorrectRunStreak, bumpMugSips, noteRead, tapPageMark, pageMarksTapped,
   noteSelfTitledWord,
   loadSettings, saveSettings,
-  exportData, importData,
+  exportData, importData, canKeep,
   loadChallengeState, saveChallengeState, challengeRecord,
   loadChallengeTokens, saveChallengeTokens,
   loadAlbumFocus, saveAlbumFocus, albumFocusRecord, recordAlbumFocusRun, resetAlbumFocus,
@@ -1783,6 +1783,7 @@ function showScreen(name, options = {}) {
   if (!deferFocus && from !== name && (name === "game" || name === "results" && ["start", "game", "bonusplay"].includes(from)
       || name === "start" && (from === "results" || from === "game"))) window.scrollTo({ top: 0, behavior: "instant" });
   if (!deferPresentation) commitScreenPresentation(name);
+  if (name === "start" || name === "results") sayIfNotKept();
   // The front page's top edge is laid only while it is up. A page turning in lays its own first,
   // so that the snow is on the sheet as it turns (flipInToScreen). Last, because the line above
   // brings back the corner buttons that hold snow of their own.
@@ -4652,6 +4653,9 @@ function playRunFlourish() {
   if (flourishThisRun) return;
   flourishThisRun = true;
   flourishPlayedAt = Date.now();
+  // The first toast of an ending starts down just ahead of its chime, which waits for the book to shut
+  // (playUnlockChime). With the sound off it is the same wait: the score is on the page before anything lands.
+  toastLandAt = performance.now() + FLOURISH_MS + UNLOCK_LEAD_MS - TOAST_CHIME_MS;
   playSound("close");
 }
 
@@ -4674,10 +4678,10 @@ function unlock(id) {
   saveAchievements(earnedAchievements);
   updateCardLines();   // a charm found on the front page counts on its card there and then
   newlyUnlocked.push(id);
-  if (!dailyResultIsSealed()) {
-    showToast(ACH_BY_ID[id]);
-    playUnlockChime();
-  }
+  // Sealed or not: whatever would give the score away was held above, and the rest (a first Daily,
+  // a week of them) is on the pass already.
+  showToast(ACH_BY_ID[id]);
+  playUnlockChime();
   checkMetaAchievements();
   // All At Once — three charms off a single run. Checked here rather than at an end path so it
   // lands the moment the third one does, which is the whole flavour of it; the recursion is safe
@@ -4715,6 +4719,7 @@ let dailySealHeld = [];   // this run's held ids, until its result is saved and 
 // it goes back through. No charm id can start with it: ids are kebab-case.
 const HELD_POLAROID = "polaroid:";
 const HELD_STICKER = "sticker:";
+const HELD_SKILL = "skill:";   // skill:<id>:<level>. The level is already saved; only its toast is waiting
 // Up only while a sealed Daily's endGame is folding the run: the charms read off its pages. One
 // earned afterwards on the sealed page (opening Settings over it, say) says nothing about the score.
 let dailySealHolding = false;
@@ -4748,7 +4753,8 @@ function releaseSealedDailyCharms(day = null) {
       const was = newlyUnlocked, wasFound = newlyFound;
       if (elsewhere) { newlyUnlocked = []; newlyFound = []; }
       held.forEach((id) => id.startsWith(HELD_POLAROID) ? earnPolaroid(id.slice(HELD_POLAROID.length))
-        : id.startsWith(HELD_STICKER) ? earnSticker(id.slice(HELD_STICKER.length)) : unlock(id));
+        : id.startsWith(HELD_STICKER) ? earnSticker(id.slice(HELD_STICKER.length))
+        : id.startsWith(HELD_SKILL) ? emitHeldSkill(id) : unlock(id));
       if (elsewhere) { newlyUnlocked = was; newlyFound = wasFound; }
     }
   } finally { challengeRunActive = sandboxed; }
@@ -5312,8 +5318,9 @@ function watchTip() {
   }, 200);
 }
 // Something that is a Tab stop only for its tip (the time per page stamp) shows it when the keyboard
-// lands there. A button with a tip says what it does in its own label, so those stay on hover.
-const TIP_STOP = "[data-tip][tabindex]";
+// lands there. A button with a tip says what it does in its own label, so those stay on hover, bar
+// the prizes a run's ending lists: once their toasts have gone, what each was for is printed nowhere else.
+const TIP_STOP = ":is([data-tip][tabindex], .ach-chip, .bg-charm-go, .found-chip)";
 function tipHeldByFocus() {
   return !!_tipTarget && _tipTarget.matches(`${TIP_STOP}:focus-visible`);
 }
@@ -5358,83 +5365,351 @@ function setupTooltips() {
   document.addEventListener("focusout", (e) => { if (e.target === _tipTarget) hideTip(); });
 }
 
-// A plain (non-achievement) toast — a short heading + message. Reuses the
+// A plain (non-achievement) toast: `label` is the thing it is about, `msg` what happened, and
+// `line` what to do about it, typed small underneath. Reuses the
 // achievement toast stack + auto-dismiss, so failures surface instead of being silent.
-function notifyNote(label, msg) {
+function notifyNote(label, msg, line = "") {
   const layer = $("toastLayer");
   if (!layer) return;
+  // Asked for again while it is still here, it is the same slip: a button that is turned down gets pressed
+  // twice. It has its full time again, and is put down once more so the press is seen to do something.
+  const same = [...layer.querySelectorAll(".toast-note:not(.leaving)")].find((n) =>
+    n.querySelector(".t-label").textContent === label && n.querySelector(".t-name").textContent === msg);
+  if (same) {
+    same.querySelector(".t-name").textContent = msg;   // written afresh, or a screen reader has nothing new to read
+    if (same.matches(".is-up")) {
+      toastAge.set(same, -TOAST_LAND_MS);
+      same.classList.remove("is-again");
+      void same.offsetWidth;
+      same.classList.add("is-again");
+    } else layer.insertBefore(same, [...layer.children].find((n) => !n.matches(".is-up")));
+    return;
+  }
   const t = document.createElement("div");
   t.className = "toast toast-note";
-  t.innerHTML = `<div><div class="t-label">${escapeHtml(label)}</div><div class="t-name">${escapeHtml(msg)}</div></div>`;
-  layer.appendChild(t);
-  scheduleToastDismiss();
+  t.innerHTML = `<div><div class="t-label">${escapeHtml(label)}</div><div class="t-name">${escapeHtml(msg)}</div>${line && `<div class="t-sub">${escapeHtml(line)}</div>`}</div>`;
+  layToast(t);
 }
 
+// Every save in the notebook swallows a refusal, so a browser that turns them all away plays on as if
+// nothing were wrong. Said once a visit, on the front page or a run's ending, with nothing over it.
+let unkeptSaid = false;
+function sayIfNotKept() {
+  if (unkeptSaid || !["start", "results"].includes(activeScreenName()) || document.body.classList.contains("modal-open")
+    || screens.start.classList.contains("is-booting") || canKeep()) return;
+  unkeptSaid = true;
+  notifyNote("this browser", "Nothing is being saved", "It won’t let the notebook keep anything, so scores and charms go when you close the tab.");
+}
+
+// ---- What a toast is ----
+// Every toast is the thing you won, set down on the desk, and its label is typed on the strip of the
+// notebook's own washi that holds it there (.toast .t-label, on the shared tape rule in styles.css). A plain
+// note is only a torn slip of typing and takes no tape, so a prize and a piece of news never look alike.
+// The tilts and the tear are dealt in turn, so a stack never looks ruled.
+const TOAST_LEANS = [-1.1, 0.8, -0.7, 1.2];
+const TOAST_TAPE_TILTS = [-2.2, 2.4, -1.7, 2, -2.8];
+// TORN_EDGES was cut for the front page's strips, about 54px long. In percent it would stretch on a longer
+// strip, and a ragged end turns into two long points, so each end is held to the size it was torn at.
+const tornEnds = (edge) => edge.replace(/([\d.]+)% ([\d.]+%)/g, (m, x, y) =>
+  (x < 50 ? `${(x * 0.54).toFixed(2)}px` : `calc(100% - ${((100 - x) * 0.54).toFixed(2)}px)`) + " " + y);
+let toastsTaped = 0;
+function tapeToast(t, color) {
+  const n = toastsTaped++;
+  t.style.setProperty("--lean", TOAST_LEANS[n % TOAST_LEANS.length]);
+  t.style.setProperty("--tape-tilt", TOAST_TAPE_TILTS[n % TOAST_TAPE_TILTS.length] + "deg");
+  t.style.setProperty("--tape-clip", tornEnds(TORN_EDGES[n % TORN_EDGES.length]));
+  t.style.setProperty("--toast-tape", color);
+}
+// The first of its kind a notebook is ever given says so. `had` is what it holds, this one counted.
+const firstOf = (had) => Object.keys(had).length === 1 ? "your first" : "";
+// What a charm was for, as the toast prints it. Which modes can earn it is the Charms page's business.
+const charmReason = (a) => a.desc.replace(/ \((?:Classic|Classic or Daily)\)$/, "");
+
 function showToast(a) {
-  const layer = $("toastLayer");
-  if (!layer) return;
   const t = document.createElement("div");
   // The finish rides on the toast so a struck charm arrives struck. This is the ONE moment the
   // tier is allowed to be a beat rather than a label, and it costs nothing: the toast is already
   // the grand cue (see playUnlockChime), and it is one charm on screen, not a grid of them.
-  t.className = "toast" + achFinish(a);
-  t.setAttribute("data-tip", a.desc);
-  t.setAttribute("data-tip-delay", "500");
+  t.className = "toast toast-charm" + achFinish(a);
+  t.dataset.charm = a.id;
+  if (firstOf(earnedAchievements)) t.dataset.first = "1";   // its tape says so, and it goes ahead of the others (bestFirst)
+  t.style.setProperty("--bead", achColor(a) || "");
   t.innerHTML = charmMarkup(a.icon, achColor(a), a.id) +
-    `<div><div class="t-label">charm unlocked</div><div class="t-name">${escapeHtml(a.name)}</div></div>`;
-  layer.appendChild(t);
-  scheduleToastDismiss();
+    `<div><div class="t-label">${firstOf(earnedAchievements) || (a.tier === 3 ? "metal" : "new")} charm</div><div class="t-name">${escapeHtml(a.name)}</div>` +
+    `<div class="t-sub">${escapeHtml(charmReason(a))}</div></div>`;
+  tapeToast(t, achColor(a));
+  layToast(t);
 }
 
-// Toasts leave the stack one at a time from the bottom (not all at once when
-// several unlock together): the bottom one slides out, the toasts above glide
-// down into the freed slot (FLIP) and dwell ~1s, then the new bottom leaves.
-let toastDismissTimer = null;
-// Every toast is stamped as it arrives (each one calls in here), because the stack leaves from
-// its newest end: a toast landing just before a tick would otherwise be the one sent off, after
-// a few milliseconds on screen. One too young to leave holds the cycle until it has had its read.
-const TOAST_MIN_DWELL = 2400;
-function scheduleToastDismiss() {
+/* THE LINE OF TOASTS. Every toast goes through here, whatever made it.
+   First in, first out. The oldest sits in the corner and new ones land on top of it (styles.css turns
+   the column round), so nothing already up moves when one lands. The bottom one leaves first, and the
+   rest glide down into the room it left. Whatever has no seat yet waits out of sight.
+   One that has been seen stays until it has had its time, and is never shown twice, bar one that a hold sent
+   off early (sendToasts) and one whose seat went when the window was made smaller.
+   How many have a seat is the stylesheet's to say, screen by screen, in --seats. Nothing here knows
+   the number until it asks, so a new breakpoint is a change to the CSS alone. */
+let toastClock = null;            // going for as long as there is a toast on the page, and on until the page turns once a verdict has shown its own
+let toastBeatAt = 0;              // when it last beat
+let toastLandAt = 0;              // nothing lands before this,
+let toastLeaveAt = 0;             // and nothing leaves of its own accord before this
+let toastTouchedAt = 0;           // the pointer last moved on a toast, or a finger pressed one
+let toastThisVerdict = false;     // a touch screen has shown the one it shows to a verdict
+let toastPrinted = null;          // what the ending on the page has printed: its run's list, and the toasts on it (sweepEnding)
+const toastList = new WeakMap();  // the run's list each one was written on (newlyUnlocked). A note is on nobody's
+const toastAge = new WeakMap();   // ms each one has been up and at rest. Below zero it is still landing
+const TOAST_BEAT_MS = 50;
+const TOAST_LAND_MS = 400;    // toastIn, and a metal charm's medal after it (medalLand)
+const TOAST_CHIME_MS = 200;   // how far ahead of its chime an ending's first one starts down
+const TOAST_DEAL_MS = 150;    // between one landing and the next, when several come together
+const TOAST_GLIDE_MS = 340;   // the rest closing up
+const TOAST_PAUSE_MS = 1220;  // and standing still again before the next one goes
+const TOAST_LEAVE_MS = 260;   // the leaving move, and a breath
+// Which goes first of the ones still waiting: a plain note, because it answers something just pressed, then a
+// Mastery level, then a metal charm, then everything else in the order it came.
+const toastRank = (t) => t.matches(".toast-note") ? 0 : t.matches(".toast-mastery") ? 1 : t.matches(".ach--struck") ? 2 : 3;
+function layToast(t) {
   const layer = $("toastLayer");
   if (!layer) return;
+  layer.insertBefore(t, [...layer.children].find((el) => !el.matches(".is-up") && toastRank(el) > toastRank(t)) || null);
+  if (!t.matches(".toast-note")) toastList.set(t, newlyUnlocked);
+  if (toastClock) return;
+  toastPrinted = null;
+  toastBeatAt = performance.now();
+  toastClock = setTimeout(toastBeat, TOAST_BEAT_MS);   // a beat later, so a burst is all here
+}
+function toastBeat() {
+  const layer = $("toastLayer");
+  sweepEnding(layer);
+  // Put in order at the last moment, so a Mastery level or a charm a frame behind the rest is counted in.
+  if (toastEnding()) { if (performance.now() + TOAST_BEAT_MS >= toastLandAt) layEnding(layer); }
+  // The card for the rest says "on this page", so it goes when that page does.
+  else layer.querySelectorAll(".toast-rest:not(.leaving)").forEach((t) => t.matches(".is-up") ? sendToasts([t]) : t.remove());
+  const toasts = [...layer.querySelectorAll(".toast")];
+  // The last one has gone. On a touch screen the clock goes on until the page turns, or the next verdict's would
+  // be taken for a second one on this.
+  if (!toasts.length && !(toastThisVerdict && toastPage() === "judged")) { toastThisVerdict = false; toastClock = null; return; }
+  layer.toggleAttribute("data-back-cover", bonusEnded && screens.bonusplay.classList.contains("active"));
+  // A window made smaller takes seats away, and what has lost its seat goes back to waiting for one.
+  toasts.forEach((t) => { if (t.matches(".is-up:not(.leaving)") && !t.getClientRects().length) t.classList.remove("is-up"); });
+  toastClock = setTimeout(toastBeat, TOAST_BEAT_MS);
   const now = performance.now();
-  layer.querySelectorAll(".toast:not([data-born])").forEach((el) => { el.dataset.born = String(now); });
-  if (toastDismissTimer) return;            // a dismissal cycle is already running
-  const tick = () => {
-    const toasts = [...layer.querySelectorAll(".toast:not(.leaving)")];
-    if (!toasts.length) { toastDismissTimer = null; return; }
-    const bottom = toasts[toasts.length - 1];   // last child = bottom of the stack
-    const age = performance.now() - (Number(bottom.dataset.born) || 0);
-    if (age < TOAST_MIN_DWELL) { toastDismissTimer = setTimeout(tick, TOAST_MIN_DWELL - age); return; }
-    const above = toasts.slice(0, -1);
-    const beforeTops = above.map((el) => el.getClientRects().length ? el.getBoundingClientRect().top : null);
-    bottom.classList.add("leaving");
-    setTimeout(() => {
-      bottom.remove();
-      // Removal fires no mouseout, so a tooltip on this toast would otherwise linger. Only
-      // take down a bubble that belongs to THIS toast: a charm on the results page being
-      // hovered while the toast slides out keeps its tooltip.
-      if (_tipTarget && bottom.contains(_tipTarget)) hideTip();
+  // A page that was put to sleep wakes to one very long beat, and nobody was reading through it.
+  const beat = Math.min(now - toastBeatAt, 4 * TOAST_BEAT_MS);
+  toastBeatAt = now;
+  const up = toasts.filter((t) => t.matches(".is-up:not(.leaving)"));
+  const page = toastPage(), hold = toastHold(layer);
+  if (page !== "judged") toastThisVerdict = false;
+  // These three want the toasts out of the way. The other two only stop them where they are, and each
+  // has a second left at least when the line moves again.
+  if (hold === "card" || hold === "page" || hold === "lesson") {
+    if (up.length) sendToasts(up, true);
+    if (hold === "card") toastLandAt = now + TOAST_LAND_MS;   // the page is back before the first one lands
+    return;
+  }
+  if (hold) {
+    up.forEach((t) => toastAge.set(t, Math.min(toastAge.get(t), toastNeed(t) - 1000)));
+    return;
+  }
+  up.forEach((t) => toastAge.set(t, toastAge.get(t) + beat));
+  const first = up[0], landed = up.every((t) => toastAge.get(t) >= 0);
+  if (first && landed && now >= toastLeaveAt && toastAge.get(first) >= toastNeed(first, toasts.length === 1)) sendToasts([first]);
+  if (now < toastLandAt || toastThisVerdict) return;
+  // One on its way out keeps its seat until it has gone.
+  const seats = toastSeats(layer) - toasts.filter((t) => t.matches(".is-up")).length;
+  const next = toasts.filter((t) => !t.matches(".is-up")).slice(0, seats > 0 ? 1 : 0);   // dealt one at a time
+  next.forEach((t) => { t.classList.add("is-up"); toastAge.set(t, -TOAST_LAND_MS); });
+  if (next.length) toastLandAt = now + TOAST_DEAL_MS;
+  if (page && next.length) toastThisVerdict = true;
+  // The set turning to foil is the one moment the light should catch it unasked, so it waits to be watched.
+  if (next.some((t) => t.matches(".toast-last-sticker"))) setTimeout(sweepHolo, TOAST_LAND_MS + 400);
+}
+/* An ending prints the names of everything its run won, so when the player leaves it, for a new run or for
+   any other page, its toasts go too: the ones that are up slide off, and the ones still waiting are dropped.
+   It goes by the run's own list, which every start makes afresh. So it holds for a replay, and for the
+   shelf's "again", which never leaves the screen.
+   What no ending has printed is kept: a plain note, what was won on the front page or in a run closed
+   part-way, and what the very press that left the ending won. */
+function sweepEnding(layer) {
+  const ended = screens.results.classList.contains("active")
+    || (bonusEnded && !!bonusGame && screens.bonusplay.classList.contains("active"));
+  // A sealed Daily's page lists nothing until it is torn, so until then nothing has been printed.
+  const list = ended && !dailyResultIsSealed() ? newlyUnlocked : null;
+  if (toastPrinted && toastPrinted.list !== list) {
+    const left = toastPrinted.toasts.filter((t) => t.isConnected && !t.matches(".leaving"));
+    const up = left.filter((t) => t.matches(".is-up"));
+    left.forEach((t) => { if (!up.includes(t)) t.remove(); });
+    if (up.length) sendToasts(up);
+  }
+  toastPrinted = list && { list, toasts: [...layer.children].filter((t) => toastList.get(t) === list) };
+}
+// Sends these off, then closes up the room they leave. `early` is a hold clearing them away before their
+// time: one that was up for less than a second has hardly been seen, so it goes back to the front of the
+// line. Once only, or somebody turning pages as fast as they can press met the same one on every verdict.
+function sendToasts(going, early = false) {
+  const layer = $("toastLayer"), still = motionReduced() || animInstant();
+  // One pressed a moment before or after is on its way out too, and is let down with the rest as it goes.
+  const staying = () => [...layer.querySelectorAll(".toast.is-up")].filter((t) => !going.includes(t) && t.getClientRects().length);
+  // Removal fires no mouseout, so a tip raised from one of these would hang on. Only take down a bubble that
+  // belongs to one: a charm on the results page being hovered while a toast slides out keeps its own.
+  const dropTip = () => { if (_tipTarget && going.some((t) => t.contains(_tipTarget))) hideTip(); };
+  dropTip();
+  going.forEach((t) => { t.classList.remove("is-again"); t.classList.add("leaving"); });
+  // Nothing lands while the rest are closing up, or it would land in the room they are still in.
+  toastLandAt = Math.max(toastLandAt, performance.now() + TOAST_LEAVE_MS + (staying().length ? TOAST_GLIDE_MS : 0));
+  toastLeaveAt = performance.now() + TOAST_LEAVE_MS + TOAST_GLIDE_MS + TOAST_PAUSE_MS;
+  setTimeout(() => {
+    dropTip();
+    const rest = staying(), tops = rest.map((t) => t.getBoundingClientRect().top);
+    going.forEach((t) => {
+      if (early && !t.dataset.again && toastAge.get(t) < 1000 - TOAST_LAND_MS) {
+        t.dataset.again = "1";
+        t.classList.remove("is-up", "leaving");
+      } else t.remove();
+    });
+    if (still) return;
+    // FLIP: the room closes at once, so each of the rest is put back where it was seen and let down from
+    // there. A glide still going from the one before is dropped first, or it would be counted twice.
+    rest.forEach((t, i) => {
+      t.getAnimations().forEach((a) => { if (a.id === "glide") a.cancel(); });
+      const dy = tops[i] - t.getBoundingClientRect().top;
+      if (dy) t.animate({ translate: [`0 ${dy}px`, "0 0"] }, { id: "glide", duration: TOAST_GLIDE_MS, easing: "cubic-bezier(.34,1.1,.64,1)" });
+    });
+  }, still ? 0 : TOAST_LEAVE_MS);   // with motion off there is no leaving move to wait for
+}
+/* THE END OF A RUN. A good one wins a dozen things in the same moment, so they are put in order before the
+   first one lands: best first. It is the only place that is done. Anywhere else a prize is news, and news
+   comes in the order it happened. */
+const TOAST_WON = ":is(.toast-charm, .toast-keepsake, .toast-sticker, .toast-skill)";
+// The list of all of it on the page a run ends on, the results or a shelf game's back cover, or null anywhere else.
+function toastEnding() {
+  const list = screens.results.classList.contains("active") ? [$("resultAchievements"), $("resultSkills")].find((el) => el.getClientRects().length)
+    : bonusEnded && screens.bonusplay.classList.contains("active") ? screens.bonusplay.querySelector(".bg-charms") : null;
+  return list?.getClientRects().length ? list : null;
+}
+function layEnding(layer) {
+  // Only what this page lists. What an earlier run left waiting, another day's prizes when a seal comes off in
+  // Settings, and the skills of a Daily opened again are news of their own: they come after, one at a time.
+  const skills = $("resultSkills").getClientRects().length > 0;
+  const waiting = [...layer.querySelectorAll(`${TOAST_WON}:not(.is-up, [data-laid])`)];
+  const won = waiting.filter((t) => toastList.get(t) === newlyUnlocked && (skills || !t.matches(".toast-skill")));
+  if (!won.length) return;
+  won.forEach((t) => { t.dataset.laid = "1"; });
+  // By the fourth card nobody is reading. The best few get one each, and if that leaves two or more they share the last.
+  // A Mastery level is one of the few.
+  const best = bestFirst(won), cards = (toastSeats(layer) > 2 ? 3 : 2) - (layer.querySelector(".toast-mastery") ? 1 : 0);
+  const rest = best.length > cards + 1 ? best.splice(cards) : [];
+  layer.append(...best);
+  if (rest.length) layer.append(restToast(rest));
+  layer.append(...waiting.filter((t) => !won.includes(t)));
+}
+// The card for the rest: a row of their own marks, and how many there are. The page under it lists them all,
+// and a press goes down to them. It takes the marks off the toasts that will not be shown.
+const REST_MARKS = 6;
+function restToast(rest) {
+  const t = document.createElement("div");
+  t.className = "toast toast-rest";
+  t.innerHTML = `<div><div class="t-label">also this run</div><div class="toast-rest-row" aria-hidden="true"></div>` +
+    `<div class="t-name">${rest.length} more, on this page</div></div>`;
+  const row = t.querySelector(".toast-rest-row"), place = (won) => won.matches(".toast-charm") ? 0 : won.matches(".toast-skill") ? 2 : 1;
+  rest.sort((a, b) => place(a) - place(b));   // the charms, then what was found, then the skills
+  const shown = rest.length > REST_MARKS ? rest.slice(0, REST_MARKS - 1) : rest;
+  shown.forEach((won) => {
+    const seat = document.createElement("span"), mark = won.querySelector(".charm, .pol-thumb, .sticker, .skm");
+    // What the mark took from its own toast comes with it: a charm's disc, a skill's ink.
+    seat.className = [...won.classList].filter((c) => c.startsWith("ach--")).join(" ");
+    const ink = getComputedStyle(mark).getPropertyValue("--skm-ink");
+    if (ink) seat.style.setProperty("--skm-ink", ink);
+    seat.append(mark);
+    row.append(seat);
+  });
+  if (rest.length > shown.length) row.insertAdjacentHTML("beforeend", foundTag(rest.length - shown.length));
+  rest.forEach((won) => won.remove());
+  t.addEventListener("click", () => toastEnding()?.scrollIntoView({ behavior: motionReduced() ? "auto" : "smooth", block: "center" }));
+  return t;
+}
+// The last sticker of the set, which comes once in a notebook. Then the first charm of all, or the one for a first
+// finished game, or else the hardest. Then a keepsake, a sticker, and the other charms, hardest first. Then any more
+// keepsakes and stickers, and skill levels last.
+function bestFirst(won) {
+  const kind = (k) => won.filter((t) => t.matches(k));
+  const grade = (t) => t.dataset.first ? 5 : t.dataset.charm === "first-game-finished" ? 4 : t.matches(".ach--struck") ? 3 : t.matches(".ach--punched") ? 2 : 1;
+  const charms = kind(".toast-charm").sort((a, b) => grade(b) - grade(a));
+  return [...new Set([...kind(".toast-last-sticker"), charms[0], kind(".toast-keepsake")[0], kind(".toast-sticker")[0],
+    ...charms, ...kind(".toast-keepsake, .toast-sticker"), ...won])].filter(Boolean);
+}
+/* Why the line is held, or "" when it is not. Time held never comes out of a toast's own.
+     away      nobody is looking at the page
+     card      "which era is yours?" is up, or about to be (the welcome is the same sheet)
+     page      a touch screen's page is waiting for its answer. A toast up there lies on the word, or
+               off the top of the glass once an iPhone has moved the page for its keyboard
+     lesson    where toasts drop in at the top, the first game's pencil note is up in the same place
+     reading   the pointer is on a toast. Eight seconds at most: one left lying in that corner is not reading */
+function toastHold(layer) {
+  if (document.hidden) return "away";
+  if (eraCardDue || $("firstRun").classList.contains("open")) return "card";
+  if (toastPage() === "live") return "page";
+  if (toastSeats(layer) === 1 && !$("coachmark").hidden) return "lesson";
+  // A tapped thing stays hovered on a touch screen, and a tap there sends a toast away.
+  return !noHover() && layer.querySelector(".toast:hover") && performance.now() - toastTouchedAt < 8000 ? "reading" : "";
+}
+// The page in play on a touch screen: "live" while it waits for an answer, "judged" while its verdict is
+// up. Settings laid over a page has stopped it, and has charms and notes of its own to show.
+function toastPage() {
+  if (!touchFirst() || $("settingsModal").classList.contains("open")) return "";
+  const shelf = screens.bonusplay.classList.contains("active");
+  if (shelf ? bonusEnded : !screens.game.classList.contains("active")) return "";
+  return (shelf ? bonusLocked : roundLocked) ? "judged" : "live";
+}
+// Long enough to read it: so much for looking up, and so much for every word beside the picture but the
+// label, which is the same few words each time. The last one, or the only one, has no other behind it.
+function toastNeed(t, alone = false) {
+  const lines = [...t.querySelector(".t-name").parentElement.children].filter((el) => !el.matches(".t-label, .sr-only, .toast-rest-row"));
+  const words = lines.map((el) => el.textContent).join(" ").match(/\w\S*/g) || [];
+  return Math.max(t.matches(".ach--struck") ? 6000 : alone ? 4000 : 2800, Math.min(7000, 1400 + 300 * words.length));
+}
+const toastSeats = (layer) => parseInt(getComputedStyle(layer).getPropertyValue("--seats"), 10) || 1;
 
-      // FLIP: the removal collapses the layout instantly, so smoothly animate the
-      // toasts above from their old positions down into their new ones.
-      if (!motionReduced()) {
-        above.forEach((el, i) => {
-          if (beforeTops[i] === null || !el.getClientRects().length) return;
-          const dy = beforeTops[i] - el.getBoundingClientRect().top;   // <0: moved down
-          if (!dy) return;
-          el.style.transition = "none";
-          el.style.transform = `translateY(${dy}px) rotate(-1deg)`;
-          requestAnimationFrame(() => {
-            el.style.transition = "transform 0.34s cubic-bezier(.34,1.1,.64,1)";
-            el.style.transform = "rotate(-1deg)";
-          });
-        });
-      }
-    }, 420);
-    toastDismissTimer = setTimeout(tick, 420 + 340 + 1220);   // leave + drop + dwell
-  };
-  toastDismissTimer = setTimeout(tick, 4050);   // initial dwell before the first leaves
+/* A press on a toast, or a flick on a touch screen, puts that one away. It goes the way it was going to go,
+   whichever way the finger went, and the rest close up. The press stops here: it is not a press on what lies
+   under the toast, it raises no tip, and it leaves the caret in the writing line, so a page in play costs
+   nothing. A flick needs .toast { touch-action: none }, or the page scrolls instead. */
+const TOAST_FLICK = 16;   // px
+function wireToasts() {
+  const layer = $("toastLayer");
+  if (!layer) return;
+  let from = null;      // the toast under the finger, and where it was touched
+  let pressed = null;   // the last press on one: when, and where
+  let second = false;   // the press going on now is the second half of that one
+  const near = (e, px) => !!pressed && Math.hypot(e.clientX - pressed.x, e.clientY - pressed.y) < px;
+  const away = (t) => { if (t && !t.matches(".leaving")) sendToasts([t]); };
+  layer.addEventListener("pointerdown", (e) => {
+    toastTouchedAt = performance.now();
+    from = e.pointerType === "mouse" ? null : { t: e.target.closest(".toast"), x: e.clientX, y: e.clientY };
+  });
+  layer.addEventListener("pointermove", (e) => {
+    toastTouchedAt = performance.now();
+    if (from && Math.hypot(e.clientX - from.x, e.clientY - from.y) >= TOAST_FLICK) { away(from.t); from = null; }
+  });
+  for (const over of ["pointerup", "pointercancel"]) layer.addEventListener(over, () => { from = null; });
+  // The rest close up under a pointer that has not moved since the press, and nobody asked for the next one's tip.
+  layer.addEventListener("mouseover", (e) => { if (near(e, 2)) e.stopPropagation(); });
+  layer.addEventListener("mousedown", (e) => e.preventDefault());
+  layer.addEventListener("click", (e) => {
+    e.stopPropagation();
+    pressed = { at: performance.now(), x: e.clientX, y: e.clientY };
+    away(e.target.closest(".toast"));
+  });
+  // The second half of a double press comes down on whatever the toast was lying on: it shut Settings, chose an
+  // album in it, and opened the ball on the desk. So for as long as a second tap can follow the first, one in the
+  // same spot is part of it and does nothing. On another toast it still counts.
+  const drop = (e) => { e.preventDefault(); e.stopPropagation(); };
+  window.addEventListener("pointerdown", (e) => {
+    second = near(e, 24) && performance.now() - pressed.at < SECOND_TAP_MS && !layer.contains(e.target);
+    if (second) e.stopPropagation();
+  }, true);
+  window.addEventListener("mousedown", (e) => { if (second) drop(e); }, true);   // the caret stays in the line
+  window.addEventListener("click", (e) => { if (second && e.detail) drop(e); second = false; }, true);   // no detail: a key pressed it
 }
 
 // The results keepsake: lines the player recalled word-for-word this run, copied out onto a
@@ -5565,7 +5840,7 @@ function foundRecapHTML(items) {
       : `<span class="pol-thumb" aria-hidden="true"><span class="pol-thumb-art" data-pol="${f.id}">${polaroidArt(f.art)}` +
         (f.state === "developed" ? "" : `<span class="pol-thumb-veil"></span>`) + `</span></span>`;
     const tip = f.how ? ` data-tip="${escapeHtml(f.how)}" data-tip-delay="120"` : "";
-    const label = `${f.name} · ${f.kind}`;
+    const label = `${f.name}, ${f.kind === "sticker" ? "sticker" : "keepsake"}${f.how ? ". " + f.how : ""}`;
     return `<button type="button" class="found-chip found-chip--${f.kind}${i >= FOUND_RECAP_SHOWN ? " found-folded" : ""}" ` +
       `aria-label="${escapeHtml(label)}"${tip}>${art}</button>`;
   }).join("");
@@ -5577,7 +5852,7 @@ function foundRecapHTML(items) {
   return `<div class="found-recap">` +
     `<p class="sr-lab found-recap-lab">also found · ${items.length}</p>` +
     `<div class="found-recap-row">${chips}${extra}</div>` +
-    (names ? `<ul class="found-recap-names" aria-label="Keepsakes found this game">${names}</ul>` : "") +
+    (names ? `<ul class="found-recap-names" aria-hidden="true">${names}</ul>` : "") +
     `</div>`;
 }
 
@@ -5595,13 +5870,19 @@ function wireFoundRecap(el) {
   });
 }
 
+// The charms this run won, hardest first (metal, punched, plain) and otherwise in the order they came. Both
+// lists fold after the first few, so the first few had better be the ones worth looking at.
+function charmsThisRun() {
+  return [...new Set(newlyUnlocked)].filter((id) => ACH_BY_ID[id] && earnedAchievements[id])
+    .sort((a, b) => (ACH_BY_ID[b].tier || 1) - (ACH_BY_ID[a].tier || 1));
+}
 const ACH_RECAP_SHOWN = 5;   // unlock charms shown before "+N" points at the collection
 // (5, not 6: six charms plus the overflow count wrap to a second line in the band's half-width column)
 function renderResultRecap() {
   const el = $("resultAchievements");
   if (!el) return;
   if (dailyResultIsSealed()) { el.style.display = "none"; el.innerHTML = ""; syncRecapBand(); return; }
-  const ids = [...new Set(newlyUnlocked)].filter((id) => ACH_BY_ID[id] && earnedAchievements[id]);
+  const ids = charmsThisRun();
   const found = foundRecapItems();
   if (!ids.length && !found.length) { el.style.display = "none"; el.innerHTML = ""; syncRecapBand(); return; }
   // The charms carry no name inside their buttons here: at this size six names would fill
@@ -5611,7 +5892,7 @@ function renderResultRecap() {
   // count can unfold them in place rather than throwing the player at the collection.
   const chips = ids.map((id, i) => {
     const a = ACH_BY_ID[id];
-    return `<button type="button" class="ach-chip${i >= ACH_RECAP_SHOWN ? " ach-folded" : ""}" aria-label="${escapeHtml(a.name)}" ` +
+    return `<button type="button" class="ach-chip${i >= ACH_RECAP_SHOWN ? " ach-folded" : ""}" aria-label="${escapeHtml(a.name + ". " + a.desc)}" ` +
       `data-achievement-id="${escapeHtml(id)}" ` +
       `data-tip="${escapeHtml(a.name)} · ${escapeHtml(a.desc)}" data-tip-delay="120">${charmMarkup(a.icon, achColor(a), a.id)}</button>`;
   }).join("");
@@ -5827,7 +6108,7 @@ function celebrateMastery(res, host) {
     ? `<i class="n">${LVU_POINTER}</i>` : `<i class="${i + 1 < lvl ? "d" : "t"}"></i>`).join("");
 
   const banner = document.createElement("div");
-  banner.className = "lvu" + (motionReduced() ? " still" : "");
+  banner.className = "lvu is-waiting" + (motionReduced() ? " still" : "");
   banner.style.setProperty("--tile", issued ? passportStampInk(0) : passportStampInk(lvl));
   banner.innerHTML =
     `<div class="lvu-book${cap ? " cap" : ""}">${left}${right}${across}</div>` +
@@ -5843,6 +6124,42 @@ function celebrateMastery(res, host) {
   host.insertBefore(banner, host.firstChild);
   banner.querySelector(".lvu-go").addEventListener("click", () => openMastery("results"));
   playUnlockChime("mastery");   // coalesced if charms unlocked this tick too
+  watchPassport(banner, () => emitMasteryToast(banner, {
+    label: issued || isUnlock ? "mastery unlocked" : "mastery level up",
+    name: issued ? "Passport issued" : `Level ${lvl}`,
+    sub: what.replace(/<\/?b>/g, "").replace("· ", "·\u00a0").replace(/^[a-z]/, (c) => c.toUpperCase()),   // the passport's line starts small
+    stamp: issued ? issuedStampSVG(today) : passportStamp(lvl, dates[lvl] || today, "lvt"),
+    wide: issued || cap,
+    tile: issued ? passportStampInk(0) : passportStampInk(lvl),
+  }));
+}
+// The passport lands below the fold on most screens, so its page stays shut and its stamp in the air
+// until it is on screen, as the Daily's punch does (passWatch). If it is out of sight as the results
+// land, `sendWord` puts up the one Mastery toast there is, and a press on that comes down to it.
+let lvuWatch = null;
+function watchPassport(banner, sendWord) {
+  lvuWatch?.disconnect();
+  const open = () => { banner.classList.remove("is-waiting"); lvuWatch?.disconnect(); lvuWatch = null; };
+  if (typeof IntersectionObserver !== "function") { open(); return; }
+  let told = false;
+  lvuWatch = new IntersectionObserver((seen) => {
+    if (seen.some((e) => e.isIntersecting)) open();
+    else if (!told) sendWord();
+    told = true;
+  }, { threshold: 0.6 });
+  lvuWatch.observe(banner);
+}
+function emitMasteryToast(banner, { label, name, sub, stamp, wide, tile }) {
+  const t = document.createElement("div");
+  t.className = "toast toast-mastery";
+  tapeToast(t, "var(--tile)");
+  t.style.setProperty("--tile", tile);
+  t.innerHTML = `<div class="tm-stamp${wide ? " is-wide" : ""}">${stamp}</div>` +
+    `<div><div class="t-label">${label}</div><div class="t-name">${name}</div>` +
+    (sub ? `<div class="t-sub">${sub}</div>` : "") + `</div>` +
+    `<span class="tm-down">${CTA_ARROW}</span>`;
+  t.addEventListener("click", () => banner.scrollIntoView({ behavior: motionReduced() ? "auto" : "smooth", block: "center" }));
+  layToast(t);
 }
 
 // Is this charm still behind the ??? mask? Secret by default, but a flourish charm names a
@@ -8362,10 +8679,8 @@ function earnPolaroid(id) {
   newlyFound.push({ kind: "polaroid", id });
   if (activeScreenName() === "results") renderResultRecap();   // found after the recap was drawn, as unlock() does
   if (!polaroidArtLoaded) loadPolaroidArt();
-  if (!dailyResultIsSealed()) {
-    showKeepsakeToast(p);
-    playUnlockChime("polaroid");
-  }
+  showKeepsakeToast(p);
+  playUnlockChime("polaroid");
   updateKeepsakesNav();
   refreshKeepsakes();                                // if the wall is open, show it developing
   checkKeepsakeMeta(earned);
@@ -8373,27 +8688,24 @@ function earnPolaroid(id) {
 }
 
 // The keepsake unlock toast — a mini polaroid caught mid-develop (its art drained and
-// half under the grey-green murk) beside the "new keepsake / {name} · developing" note.
+// half under the grey-green murk, "developing…" on its white foot), leaning out of the card that
+// names it.
 //
-// It carries the charm toast's hover tip, on the same 500ms delay: a keepsake arrives with no
-// explanation of itself, and several of them (the whale, the impostor flag, a discovery three
-// games old) fire far enough from what earned them that the caption alone reads as a mystery.
-// The tip says what you did. In the DRAWER the same line hangs off an earned tile's hover
+// It prints what you did, as every prize's toast does: several of them (the whale, the impostor
+// flag, a discovery three games old) fire far enough from what earned them that the name alone
+// reads as a mystery. In the DRAWER the same line hangs off an earned tile's hover
 // title; a locked cell there gets nothing, because it is meant to be the question.
 function showKeepsakeToast(p) {
-  const layer = $("toastLayer");
-  if (!layer) return;
   const t = document.createElement("div");
   t.className = "toast toast-keepsake";
-  if (p.how) { t.setAttribute("data-tip", p.how); t.setAttribute("data-tip-delay", "500"); }
   const thumb = `<span class="pol-thumb" aria-hidden="true"><span class="pol-thumb-art" data-pol="${p.id}">${polaroidArt(p.art)}` +
-    `<span class="pol-thumb-veil"></span></span></span>`;
+    `<span class="pol-thumb-veil"></span></span><span class="pol-thumb-foot">developing…</span></span>`;
   t.innerHTML = thumb +
-    `<div><div class="t-label">new keepsake</div>` +
+    `<div><div class="t-label">${firstOf(loadKeepsakes()) || "new"} keepsake<span class="sr-only">, developing</span></div>` +
     `<div class="t-name">${escapeHtml(p.name)}</div>` +
-    `<div class="t-sub">developing…</div></div>`;
-  layer.appendChild(t);
-  scheduleToastDismiss();
+    (p.how ? `<div class="t-sub">${escapeHtml(p.how)}</div>` : "") + `</div>`;
+  tapeToast(t, "#e0c478");
+  layToast(t);
 }
 
 // You Took A Polaroid Of Us — every polaroid earned. Keys off what actually EXISTS (POLAROIDS),
@@ -8850,9 +9162,13 @@ function deskEaseBall(now) {
   if (now.phase !== "ready" || ds.eased || deskEasing) return;
   if (motionReduced()) { saveDeskPrint({ ...ds, eased: true }); deskStage?.pose(DESK_HALF_OPEN); return; }
   if (!screens.start.classList.contains("active") || document.hidden) return;
+  // The toasts share its corner, and the run that earned the fifth polaroid ends in a stack of them.
+  // It waits for a clear desk: wireDeskPrint looks again when the last toast has gone.
+  const covered = () => !!$("toastLayer")?.firstElementChild;
+  if (covered()) return;
   deskEasing = true;
   setTimeout(async () => {
-    const done = deskOpening || !deskStage ? false : await deskStage.glide(DESK_HALF_OPEN, DESK_EASE_MS, (p) => 1 - Math.pow(1 - p, 3));
+    const done = deskOpening || !deskStage || covered() ? false : await deskStage.glide(DESK_HALF_OPEN, DESK_EASE_MS, (p) => 1 - Math.pow(1 - p, 3));
     deskEasing = false;
     if (done) saveDeskPrint({ ...loadDeskPrint(), eased: true });
   }, DESK_EASE_DELAY);
@@ -8948,10 +9264,12 @@ function wireDeskPrint() {
     e.stopPropagation();
     if ($("deskMenu")) closeDeskMenu(); else openDeskMenu();
   });
-  document.addEventListener("click", closeDeskMenu);
+  document.addEventListener("click", closeDeskMenu);   // a press on a toast never gets this far (wireToasts)
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDeskMenu(); });
   window.matchMedia("(min-width: 1120px)").addEventListener("change", () => renderDeskPrint(true));
   document.addEventListener("visibilitychange", () => renderDeskPrint());
+  const toasts = $("toastLayer");
+  if (toasts) new MutationObserver(() => { if (!toasts.firstElementChild) renderDeskPrint(); }).observe(toasts, { childList: true });
   let queued = false;
   window.addEventListener("resize", () => {
     if (queued || !deskShows()) return;   // no print on this desk to keep up with the window
@@ -9270,7 +9588,7 @@ function refreshStickers() {
   if ($("settingsModal").classList.contains("open")) renderSettingsBody();
 }
 
-// Earn a sticker: stamp the unlock date, fire the charm-style toast and chime, refresh the
+// Earn a sticker: stamp the unlock date, lay its toast, play its chime, refresh the
 // drawer. Idempotent, so a trigger can fire freely on every run.
 function earnSticker(id) {
   if (devNoLog) return false;
@@ -9288,36 +9606,33 @@ function earnSticker(id) {
   // again for it, the way unlock() does for a charm.
   if (activeScreenName() === "results") renderResultRecap();
   else if (bonusEnded && activeScreenName() === "bonusplay") refreshBonusCharmRow();
-  if (!dailyResultIsSealed()) {
-    showStickerToast(st);
-    playUnlockChime("sticker");
-  }
-  const foiled = !!loadStickerHolo();
+  showStickerToast(st);
+  playUnlockChime("sticker");
   updateKeepsakesNav();
   refreshStickers();   // stamps the holographic finish if this was the last one
-  // The set turning to foil is the one moment the light should catch it unasked.
-  if (!foiled && loadStickerHolo()) sweepHolo();
   return true;
 }
 
-// The sticker unlock toast. Deliberately the CHARM surface, not the keepsake one: the keepsake
-// toast is built around the developing print and says "developing…", which is a promise a sticker
-// does not make. Same component, same chime, the sticker art where charmMarkup would go.
+// The sticker unlock toast: the sticker, stuck over the edge of a piece of the envelopes' kraft. Not the
+// keepsake's card: that one says "developing…", which is a promise a sticker does not make.
 function showStickerToast(st) {
-  const layer = $("toastLayer");
-  if (!layer) return;
   const t = document.createElement("div");
   t.className = "toast toast-sticker";
   t.dataset.sticker = st.id;   // so the holo sweep can find this sticker's silhouette
-  // Same hover tip as the charm toast: a sticker is earned by noticing, so the one place it is
-  // fair to say what was noticed is the moment it lands. The shelf still says nothing.
-  if (st.how) { t.setAttribute("data-tip", st.how); t.setAttribute("data-tip-delay", "500"); }
+  // A sticker is earned by noticing, so the one place it is fair to say what was noticed is the
+  // moment it lands. The shelf still says nothing.
   t.innerHTML = stickerMarkup(st, false) +
-    `<div><div class="t-label">sticker unlocked</div>` +
+    `<div><div class="t-label">${firstOf(loadStickers()) || "new"} sticker</div>` +
     `<div class="t-name">${escapeHtml(st.name)}</div>` +
-    `<div class="t-sub">${escapeHtml(st.sub)}</div></div>`;
-  layer.appendChild(t);
-  scheduleToastDismiss();
+    `<div class="t-sub">${escapeHtml(st.how || st.sub)}</div></div>`;
+  tapeToast(t, "#f3ead2");
+  // The set turns to foil with this one (refreshStickers stamps it a moment from now), so its toast says so.
+  if (!loadStickerHolo() && stickerSetComplete(loadStickers())) {
+    t.classList.add("toast-last-sticker");
+    t.querySelector(".t-label").textContent = "the last sticker";
+    t.querySelector(".t-sub").textContent = `All ${STICKER_TOTAL} turn to foil`;
+  }
+  layToast(t);
 }
 
 // Dev-only: grant `id` without the toast, so a whole shelf can be flooded in one press.
@@ -9622,7 +9937,7 @@ const AVATAR_SIZE = 240;
 // can tear down the file input only after the read finishes.
 function processAvatarFile(file, cb, done) {
   const finish = () => { if (done) done(); };
-  const fail = (msg) => { console.warn("avatar:", msg); notifyNote("couldn’t add that photo", "try a JPG or PNG image"); finish(); };
+  const fail = (msg) => { console.warn("avatar:", msg); notifyNote("your photo", "That picture wouldn’t open", "Try a JPG or a PNG."); finish(); };
   if (!file) return fail("no file");
   // Don't hard-gate on file.type — Safari/iCloud sometimes report "" for a real
   // image. The picker's accept="image/*" already filters; let decode be the judge.
@@ -11203,7 +11518,7 @@ function startBonusGame(g, lensId = null, opts = {}) {
       // A drawer or form opened over the shelf is elsewhere too (see startStillWanted).
       if (document.body.classList.contains("modal-open") && !settingsPauseActive) return;
       // Nothing happens on the shelf below when there is nothing to deal, so say why.
-      if (!landed) notifyNote("bonus games", "couldn't fetch the pictures. check your connection");
+      if (!landed) notifyNote(g.name, "The pictures didn’t come through", "Check your connection and press Play again.");
       startBonusGame(g, lensId, { ...opts, signsWaited: true });
     });
     return;
@@ -11691,9 +12006,9 @@ function endOrAbandonBonusRun() {
   if (bonusLog.length) { endBonusRun(); return; }
   console.warn(`${bonusGame ? bonusGame.name : "bonus game"}: nothing could be dealt, so the run was not started`);
   // Asked for off the shelf, the Play sticker just did nothing. So Many Signs has already said its own
-  // (startBonusGame), and the dice on the front page draw again without a word.
+  // (startBonusGame), and the dice say theirs over their own card (startDealt).
   if (bonusGame && bonusGame.id !== "so-many-signs" && ["bonus", "bonusplay"].includes(activeScreenName()))
-    notifyNote("bonus games", "this one's pages didn't load. refresh to try again");
+    notifyNote(bonusGame.name, "Its pages didn’t come through", "Check your connection and reload the game.");
   leaveBonusGame("bonus", { flip: screens.bonusplay.classList.contains("active") });
 }
 
@@ -14851,14 +15166,14 @@ function foldTrackCharms(secs, rec) {
    session ledger (noteSessionSong) counts songs named on the shelf, so Pegacorn, Junior Jewels and
    Rocking Horse can all land here, and a toast mid-page was the only word of them. */
 function bonusCharmRow() {
-  const ids = [...new Set(newlyUnlocked)].filter((id) => ACH_BY_ID[id] && earnedAchievements[id]);
+  const ids = charmsThisRun();
   const found = foundRecapItems();
   if (!ids.length && !found.length) return "";
   const items = ids.map((id) => {
     const a = ACH_BY_ID[id];
     // The description is the tooltip rather than the name, because the name is already printed
     // beside the mark — a tooltip repeating what is on screen is a tooltip saying nothing.
-    return `<li class="bg-charm"><button type="button" class="bg-charm-go"` +
+    return `<li class="bg-charm"><button type="button" class="bg-charm-go" aria-label="${escapeHtml(a.name + ". " + a.desc)}"` +
       ` data-achievement-id="${escapeHtml(id)}" style="--ach-theme:${achColor(a)}"` +
       ` data-tip="${escapeHtml(a.desc)}" data-tip-delay="120">` +
       `<span class="bg-charm-ic">${charmMarkup(a.icon, achColor(a), a.id)}</span>` +
@@ -20218,11 +20533,16 @@ async function saveKeepsakePNG(e, { btn, meta, copy, download, noun, onKept, int
   const wantDownload = intent === "download" || !!(e && (e.shiftKey || e.metaKey || e.ctrlKey));
   keepsakeSaveBusy = true;
   const label = btn ? keepsakeLabel(btn) : "";
-  let kept = false;
+  let kept = false, instead = false;   // instead: asked to copy, and a file was all this browser would give
   let snapshot;
   // Disabling the pressed button drops a keyboard's focus to the page, so it is handed back with it.
   const hadFocus = !!btn && document.activeElement === btn;
   if (btn) { btn.disabled = true; setKeepsakeLabel(btn, wantDownload ? "Saving…" : "Copying…", "busy"); }
+  // The button says it failed, and the note says what else there is to do.
+  const failed = () => {
+    if (btn) setKeepsakeLabel(btn, "Couldn’t save", "failed");
+    notifyNote(noun, "The picture wouldn’t save", "Press it once more, or take a screenshot.");
+  };
   try {
     snapshot = meta();
     // NOT awaited before the clipboard call: the write has to stay inside the user gesture.
@@ -20236,20 +20556,19 @@ async function saveKeepsakePNG(e, { btn, meta, copy, download, noun, onKept, int
       // Clipboard-image writes aren't supported everywhere — fall back to a download.
       try {
         await download(snapshot);
-        kept = true;
+        kept = instead = true;
         if (btn) setKeepsakeLabel(btn, "Saved", "kept");
       } catch (e3) {
         console.warn(noun + " PNG download fallback failed:", e3);
-        if (btn) setKeepsakeLabel(btn, "Couldn’t save", "failed");
-        notifyNote("couldn’t save the " + noun, "try again in a moment");
+        failed();
       }
-    } else {
-      if (btn) setKeepsakeLabel(btn, "Couldn’t save", "failed");
-      notifyNote("couldn’t save the " + noun, "try again in a moment");
-    }
+    } else failed();
   } finally {
     keepsakeSaveBusy = false;
     if (kept && onKept) onKept();
+    // The tick alone sent the player off to paste a picture that was never copied. After the charm for a
+    // first bracelet, which the same press can earn, so that it is not left waiting behind it.
+    if (instead) notifyNote(noun, "Saved as a picture instead", "This browser wouldn’t copy it. Look in your downloads.");
     if (btn) setTimeout(() => {
       btn.disabled = false;
       setKeepsakeLabel(btn, label, "");
@@ -20264,10 +20583,7 @@ async function saveKeepsakePNG(e, { btn, meta, copy, download, noun, onKept, int
    results page's own keepsake row, and the Ruthless card passes its own mark instead: that
    row is folded away on a lens run, and a tick played on a hidden button is no tick. */
 function saveBraceletPNG(e, intent = "copy", btn = null) {
-  if (dailyResultIsSealed()) {
-    notifyNote("bracelet still sealed", "tear the Daily result slip to reveal it first");
-    return;
-  }
+  if (dailyResultIsSealed()) return;   // both buttons are off until the seal is torn
   if (!$("resultBracelet").innerHTML.trim()) return;   // nothing strung yet
   return saveKeepsakePNG(e, {
     btn: btn || (intent === "download" ? $("downloadBraceletBtn") : $("saveBraceletBtn")),
@@ -21975,14 +22291,15 @@ function toggleLineupCard(id) {
 // Open the felt. The corpus is built FIRST, before a card is shown: the blend pulls every
 // guest file at once and a hand chosen against a catalogue that then fails to download would
 // be a hand thrown away.
+const sayLineupMissing = () => notifyNote("the lineup", "The songs didn’t come through", "Check your connection and deal again.");
 async function startLineupRun(diffId) {
   // Normally already built: the laminate's panel warms it while you read (warmBlendCorpus).
   // The note is for the paths that skip the panel — a replay off the results screen, or
   // __dev.lineup.play — and for a first open slow enough that the reading did not cover it.
-  if (!blendCorpus) notifyNote("the lineup", "putting every catalogue on one shelf…");
+  if (!blendCorpus) notifyNote("the lineup", "Shuffling every catalogue together", "This takes a few seconds.");
   const ticket = startTicket();
   try { await readyBlendCorpus(); }
-  catch (e) { notifyNote("the lineup", "couldn't fetch the catalogues. check your connection"); return; }
+  catch (e) { sayLineupMissing(); return; }
   // Gone somewhere else while it built: keep the build, leave the felt and the corpus alone.
   if (!startStillWanted(ticket)) return;
   /* The felt is not a run, so the blend is NOT installed behind it: everything reachable from
@@ -22016,7 +22333,7 @@ function beginLineupRun() {
   const corpus = blendCorpus;
   // The felt cannot be reached without the blend built (startLineupRun builds it first), so
   // this only fires if the corpus was dropped underneath it, which __dev.lineup.drop() can do.
-  if (!corpus) { notifyNote("the lineup", "the blended catalogue is gone; open the felt again"); return; }
+  if (!corpus) { sayLineupMissing(); return; }
   const mode = MODES[lineupDiff] || MODES.medium;
   gameType = "lineup";
   lineupWash = "gold";        // nothing answered yet, so no lineup to wear
@@ -23940,12 +24257,17 @@ function unparkRun() {
   parkedRun = null;
   if (!was || !screens.game.classList.contains("active")) return;
   if (was.day) {
-    if (loadDailyResult(was.day) || JSON.stringify(loadDailyProgress(was.day)) !== was.record) surrenderDailyRun();
+    const done = loadDailyResult(was.day);
+    if (!done && JSON.stringify(loadDailyProgress(was.day)) === was.record) return;
+    // Another tab may have it. If none has, it went on in a page opened after this one and gone again since.
+    if (!claimDailyRun(was.day, TAB_ID)) surrenderDailyRun();
+    else if (done) surrenderDailyRun("You’ve already finished it", "Press the ticket to see your result.");
+    else surrenderDailyRun("You’ve played past that page", "Press Resume to carry on.");
     return;
   }
   if (!runCheckpointReceipts().includes(was.id)) { clearRunCheckpoint(); checkpointRunProgress(devNoLog); return; }   // live again, so no other page may bank it
   runFolded = true;
-  notifyNote("that run is put away", "Its pages were saved when the notebook was opened again.");
+  notifyNote("your run", "It closed while you were away", "The songs you found still count, but the score doesn’t.");
   dailySurrendered = true;   // nobody chose to leave, so no quit charms
   try { dropRunPause(); quitGame(); } finally { dailySurrendered = false; }
 }
@@ -24726,7 +25048,7 @@ async function startDealt() {
     // A guest says its own piece, and so does a daily open in another tab. The dice are right there for another go,
     // and will not offer what just refused.
     if (entry.cat === "guest") for (const g of GUESTS) dealPassed.add(randomToken("guest", g.id));
-    if (entry.cat === "bonus") notifyNote("the draw", "that one won't open right now. roll again");
+    if (entry.cat === "bonus") notifyNote("the dice", "That one wouldn’t open", "Roll again for another.");
   } finally {
     dealStarting = false;
     go?.removeAttribute("aria-busy");
@@ -25011,7 +25333,7 @@ function dealRandom() {
   const fresh = pool.filter((e) => !dealPassed.has(e.token));
   let entry = (again && draw(fresh.filter((e) => dealFamily(e.cat) !== dealFamily(dealt.cat)))) || draw(fresh);
   if (!entry) { dealPassed.clear(); entry = draw(pool); }
-  if (!entry) { notifyNote("the draw", "nothing to deal right now. try the shelves"); return; }
+  if (!entry) return;   // never: the six difficulties are always in the pool
   resolveRandomDifficulty(entry);
   dealPassed.add(entry.token);
   openDeal(entry);
@@ -25361,16 +25683,17 @@ function startDailyOwnerBeat(dateStr) {
     if (!claimDailyRun(dateStr, TAB_ID)) surrenderDailyRun();
   }, DAILY_OWNER_BEAT_MS);
 }
-// Another tab holds today's daily now. Walk out WITHOUT the quit charms: nobody chose to
+// Another tab holds today's daily now, or it went on without this page (unparkRun, which brings its
+// own words). Walk out WITHOUT the quit charms: nobody chose to
 // leave, so She Must Bolt, No Closure and the jewel bathtub would all be paying out for a
 // decision that was never made. Nothing is lost — the holder has the progress record, and
 // the daily's tally only folds at completion anyway (see foldRunProgress).
-function surrenderDailyRun() {
+function surrenderDailyRun(news = "It’s open in another tab now", advice = "Your pages went with it. Finish it there.") {
   // gameType stays "daily" after a run ends, so the live-run test is the SCREEN. A finished
   // or already-abandoned daily has nothing to surrender, and saying so would be a lie.
   if (gameType !== "daily" || !screens.game.classList.contains("active")) return;
   stopDailyOwnerBeat();
-  notifyNote("daily moved tabs", "Another tab picked today's daily up. Your run is safe there.");
+  notifyNote("today’s Daily", news, advice);
   dailySurrendered = true;
   try {
     // A backgrounded Daily may still own a pause sheet that makes the whole desk inert.
@@ -25403,7 +25726,7 @@ function startDaily(dateStr = todayKey()) {
   // progress the first tab is going to overwrite; nothing here has touched the run state yet,
   // so the refusal leaves the player exactly where they were.
   if (!claimDailyRun(dateStr, TAB_ID)) {
-    notifyNote("already open", "Today's daily is running in another tab. Finish it there, or close it and try again.");
+    notifyNote("today’s Daily", "It’s open in another tab", "Finish it there, or close that tab and press this again.");
     return false;   // the dice read this: a refused daily is not a pick
   }
   gameType = "daily";
@@ -25612,7 +25935,7 @@ async function startGuestRun(id, diffId) {
       // Moved on while it failed: say nothing over what they are doing now, and tell the dice so
       // too, or they count a failed draw and deal a second run over the one just begun.
       if (!startStillWanted(ticket)) return "left";
-      notifyNote("guest shelf", "couldn't fetch that catalogue. check your connection");
+      notifyNote(g.name, "The songs didn’t come through", dealStarting ? "Check your connection, or roll again." : "Check your connection and try again.");
       return;
     }
     // Checked BEFORE installCorpus, which swaps the globals as it builds. The download is kept
@@ -29193,13 +29516,28 @@ function renderDailyTally() {
   setFinalTally(score, [{ v: String(TOTAL_ROUNDS), l: "pages" }, ...tallyTail(dailyShareTime)]);
 }
 
+// What a sealed Daily's run did for the skills, kept with its result, so a day opened later prints its skills and
+// its passport as one torn straight away does. A level that has gone up again since is left out: that was said.
+function openSealedSkills(dateStr) {
+  const { fold, ...rest } = loadDailyResult(dateStr) || {};
+  if (!fold) return;
+  saveDailyResult(dateStr, rest);
+  if (lastSkillFold) return;
+  const m = loadMastery(), { levelUps, masteryUp, masteryJustUnlocked } = fold.res;
+  const now = masteryLevelFromXp(m.masteryXp) === (masteryUp ? masteryUp.to : 0);
+  lastSkillFold = { delta: fold.delta, res: { ...fold.res, mastery: m, masteryUp: now ? masteryUp : null, masteryJustUnlocked: now && masteryJustUnlocked,
+    levelUps: levelUps.filter((up) => skillLevelFromXp(m.skills[up.id] || 0) === up.to) } };
+}
+
 // Spend the optional sealed-result ritual in one place. The tally, real SVG, page recap,
 // keepsake actions, achievement recap, and perfect celebration all turn over together.
 function revealDailyResult(dateStr, { refreshShare = false } = {}) {
   if (gameType !== "daily" || dailyResultRevealed) return;
   dailyResultRevealed = true;
+  toastLandAt = Math.max(toastLandAt, performance.now() + UNLOCK_LEAD_MS);   // with the chime, and time for a Mastery level to join the line
   const saved = loadDailyResult(dateStr);
   if (saved) saveDailyResult(dateStr, { ...saved, revealed: true });
+  openSealedSkills(dateStr);
 
   renderFinishedBracelet(roundResults, roundAlbums, { ...dailyBraceletOptions(), postmarkAt });
   renderDailyTally();
@@ -29240,7 +29578,7 @@ function showDailyResult(data, dateStr) {
   // A perfect Daily whose seal was lifted in Settings while its page was closed never went
   // through the tear, so this is the first moment it is visible. unlock() ignores a repeat.
   if (score === TOTAL_ROUNDS && dailyResultRevealed && !devNoLog) unlock("perfect-daily");
-  if (dailyResultRevealed && !devNoLog) releaseSealedDailyCharms(dateStr);
+  if (dailyResultRevealed && !devNoLog) { releaseSealedDailyCharms(dateStr); openSealedSkills(dateStr); }
   showScreen("results");
   const finishedAt = Number(data && data.at);
   renderFinishedBracelet(roundResults, roundAlbums,
@@ -36250,6 +36588,7 @@ function submitAnswer(song, isTimeout) {
      that starts on the last one's last word) read a log that already includes this answer. The
      eggs need the page to have been really sent: a timeout leaves whatever was in the box. */
   if (correct) checkCatalogueCharms(song);
+  claimFound();   // "play this word" comes from the searcher straight to a page, past the front page's own look
   // The session ledger, which the three "in one session" stickers read. Sits beside the Catalogue
   // charms because it asks the same kind of question, and takes every mode's correct answers.
   if (correct) noteSessionSong(song);
@@ -37856,29 +38195,36 @@ function checkWardrobeCharms() {
 // Toast the small, frequent skill level-ups (they float over any screen the same way
 // achievements do). The bigger mastery moments — the unlock, a mastery level-up, and any
 // reward newly earned — are NOT toasted here: they get a first-class celebration on the
-// results screen instead (see celebrateMastery, fired from renderSkillsRecap).
+// results screen (celebrateMastery, fired from renderSkillsRecap), and a toast only when that has
+// landed out of sight (watchPassport).
 function announceSkillProgress(res) {
-  if (!res || dailyResultIsSealed()) return;
-  for (const up of res.levelUps) emitSkillToast(SKILL_BY_ID[up.id], up.to, up.id);
+  if (!res) return;
+  for (const up of res.levelUps) {
+    // Quick Pen going up says how the pages went, so a sealed Daily's levels wait with its charms.
+    if (dailyResultIsSealed()) holdSealedCharm(HELD_SKILL + up.id + ":" + up.to);
+    else emitSkillToast(SKILL_BY_ID[up.id], up.to);
+  }
+}
+function emitHeldSkill(held) {
+  const [, id, level] = held.split(":");
+  // A Daily can stay sealed for weeks, and by then the skill has gone on past this level and said so.
+  if (skillLevelFromXp(loadMastery().skills[id] || 0) === +level) emitSkillToast(SKILL_BY_ID[id], +level);
 }
 
 // A skill level-up floats over any screen like an achievement, but reads as its own
-// "rank up" beat: the skill's ink medallion with the new level struck onto it like a
-// wax seal, the skill name in the notebook hand, and the level named beneath. The
-// craft blurb rides along as the tooltip. Kept distinct from notifyNote (a plain note).
-function emitSkillToast(sk, level, fallbackId) {
-  const layer = $("toastLayer");
-  if (!layer) return;
+// "rank up" beat: the skill's own stamp card off the Mastery page (stampCardHTML), without its foot.
+// The craft blurb rides along as the tooltip. Kept distinct from notifyNote (a plain note).
+function emitSkillToast(sk, level) {
+  if (!sk) return;
   const t = document.createElement("div");
   t.className = "toast toast-skill";
-  if (sk && sk.blurb) { t.setAttribute("data-tip", sk.blurb); t.setAttribute("data-tip-delay", "500"); }
-  t.innerHTML =
-    `<div class="ts-medal"${sk ? ` style="--skm-ink:rgb(var(--skill-${sk.id}, ${sk.tint}))"` : ""}>${sk ? skillMarkHTML(sk.id) : ""}<span class="ts-lv">${level}</span></div>` +
-    `<div class="ts-body"><div class="t-label">skill leveled up</div>` +
-    `<div class="t-name">${escapeHtml(sk ? sk.name : fallbackId)}</div>` +
-    `<div class="ts-craft">reached level ${level}</div></div>`;
-  layer.appendChild(t);
-  scheduleToastDismiss();
+  if (sk.blurb) { t.setAttribute("data-tip", sk.blurb); t.setAttribute("data-tip-delay", "500"); }
+  const ink = `rgb(var(--skill-${sk.id}, ${sk.tint}))`;
+  t.innerHTML = `<div class="t-label">skill up</div>` +
+    stampCardHTML({ id: sk.id, name: escapeHtml(sk.name), lvl: level, maxed: level >= SKILL_MAX_LEVEL, frac: 0, ink, inkDay: `rgb(${sk.tint})` },
+      SKILLS.indexOf(sk), SKILL_MAX_LEVEL, true);
+  tapeToast(t, ink);
+  layToast(t);
 }
 
 /* ---------- End game ---------- */
@@ -38219,6 +38565,7 @@ function endGame() {
       revealed: dailyResultRevealed,
       bracelet: dailyBraceletSnapshot,
       ...(dailySealHeld.length ? { held: dailySealHeld.slice() } : {}),
+      ...(lastSkillFold && dailyResultIsSealed() ? { fold: { ...lastSkillFold, res: { ...lastSkillFold.res, mastery: null } } } : {}),   // openSealedSkills
     });
     clearDailyProgress(dateStr);   // run finished — drop the resumable in-progress record
     endDailyOwnership();           // ...and the day itself: there is nothing left to hold
@@ -40762,11 +41109,11 @@ function wireSettingsBody() {
     else if (b.dataset.action === "import" && !settingsOverRun()) $("importFile").click();
     else if (b.dataset.action === "keep" || b.dataset.action === "restore") {
       if (b.dataset.action === "restore" && settingsOverRun()) return;
-      const { backup } = pendingRestore;
+      const { backup, day } = pendingRestore;
       pendingRestore = null;
       renderSettingsBody();
       $("settingsBody").querySelector('[data-action="import"]')?.focus();
-      if (b.dataset.action === "restore") restoreBackup(backup);
+      if (b.dataset.action === "restore") restoreBackup(backup, day);
     }
     else if (b.dataset.action === "credits") {
       const from = Object.keys(screens).find((k) => screens[k].classList.contains("active")) || "start";
@@ -40904,33 +41251,41 @@ function restoreNeedsAsking(backup) {
   return !!backup && typeof backup === "object" && Object.keys(backup).some((k) => k.startsWith(APP_PREFIX))
     && (loadHistory().length > 0 || Object.keys(earnedAchievements).length > 0);
 }
+const dayInWords = (day) => new Date(day + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 function restoreAskHTML() {
   const from = pendingRestore.day
-    ? "from " + new Date(pendingRestore.day + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }) : "in that file";
+    ? "from " + dayInWords(pendingRestore.day) : "in that file";
   return `<p class="set-note" id="restoreAsk">Restore the backup ${from}? Your scores, charms, and settings go back to how they were in it, and anything earned since is lost. To keep a copy of today’s notebook, leave this one and export first.</p>` +
     `<div class="set-actions"><button class="env-btn sealed" data-action="keep" aria-describedby="restoreAsk">${ENVELOPE_SEALED}<span class="env-lab">Leave it</span></button>` +
     `<button class="env-btn opened" data-action="restore" aria-describedby="restoreAsk"${settingsOverRun() ? " disabled" : ""}>${ENVELOPE_OPENED}<span class="env-lab">Restore it</span></button></div>`;
 }
-function restoreBackup(backup) {
+const RESTORED_KEY = "swiftSongAssociation.restored";   // this tab's own, read once by the page that opens next
+function sayNotABackup() {
+  notifyNote("backup", "That isn’t a notebook backup", "The right one is named swift-\u2060association-\u2060backup, then a date.");   // joined, so the name never breaks at a hyphen
+}
+function restoreBackup(backup, day = "") {
   let n = 0;
   try { n = importData(backup); }
   // Told on the notebook's own toast, never a browser alert(): the grey system box was the
   // one thing in the whole game that wasn't paper.
-  catch (err) { notifyNote("couldn’t restore that backup", "check the file, and that the browser has room to store it"); return; }
-  if (!n) { notifyNote("nothing to restore", "that file had nothing from this notebook in it"); return; }
-  notifyNote("backup restored", `${n} thing${n === 1 ? "" : "s"} back in the notebook · reopening it`);
-  // Laid down again on the way out. The page is still live while the note is read, holding
-  // the old notebook in memory, and any switch pressed in that time saves it back over the
-  // one just restored.
-  setTimeout(() => {
-    try { importData(backup); } catch (_) { /* the first pass is in, less whatever was pressed */ }
-    location.reload();
-  }, 1600);
+  catch (err) { notifyNote("backup", "The browser wouldn’t store it", "Nothing has changed. Free up some space, or try another browser."); return; }
+  if (!n) { sayNotABackup(); return; }
+  // At once, with nothing said here. This page still holds the old notebook in memory and any switch
+  // pressed would save it back over the one just restored, and a note shown now is torn away by the
+  // reload before it can be read. The page that opens says it instead.
+  try { sessionStorage.setItem(RESTORED_KEY, day); } catch (e) { /* no session storage: it opens unannounced */ }
+  location.reload();
+}
+function sayRestored() {
+  let day = null;
+  try { day = sessionStorage.getItem(RESTORED_KEY); sessionStorage.removeItem(RESTORED_KEY); } catch (e) { /* nothing was left */ }
+  if (day === null) return;
+  notifyNote("backup", "Your notebook is back", day ? `As it was on ${dayInWords(day)}.` : "Everything in the file has been put back.");
 }
 
 function exportBackup() {
   const data = exportData();
-  if (!Object.keys(data).length) { notifyNote("nothing to back up", "this browser isn’t letting the notebook keep anything"); return; }
+  if (!Object.keys(data).length) { notifyNote("backup", "There’s nothing to back up", "This browser isn’t letting the notebook keep anything."); return; }
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
@@ -43406,6 +43761,7 @@ function finishFirstRun() {
   // show, and a player who declined it goes back to whatever they had.
   renderStartPickers();
   closeFirstRun();
+  sayIfNotKept();
 }
 /* ---------- The first desk ----------
    A player who takes "Start me in Relaxed" gets a front page with one road on it: Start writing
@@ -43630,10 +43986,13 @@ function maybeAskEra() {
   if (settings.favouriteAlbum) { markCoachmark("askEra"); return; }   // already chosen (e.g. via settings)
   if (totalPlayed() < ERA_PROMPT_AFTER_GAMES) return;
   const delay = animInstant() ? 0 : 900 * (animScale() || 1);
+  eraCardDue = true;
   setTimeout(showAskEra, delay);
 }
+let eraCardDue = false;     // on its way up, and the toasts wait for it (toastHold)
 let eraAfterSign = false;   // the era card stood down for the sign prompt, and comes up once it is answered
 function showAskEra(force) {
+  eraCardDue = false;
   if (!force && !screens.results.classList.contains("active")) return;   // they navigated away — skip
   // Marked on show, a one-time invitation answered or not, and not a moment before: marked when
   // it was queued, a player who left the results page inside the delay lost it for good.
@@ -48219,6 +48578,12 @@ function buildDevApi() {
               pool.forEach((a) => unlock(a.id));
               return pool.length;
             },
+            toasts: () => {
+              notifyNote("the desk", "One of every toast", "Nothing here is earned or saved.");
+              const charm = (tier) => ACHIEVEMENTS.find((a) => (a.tier || 1) === tier);
+              showToast(charm(1)); showKeepsakeToast(POLAROIDS[0]); showStickerToast(STICKERS[0]);
+              emitSkillToast(SKILLS[1], 4); showToast(charm(2)); showToast(charm(3)); emitSkillToast(SKILLS[4], SKILL_MAX_LEVEL);
+            },
             removeAch: (id) => { if (earnedAchievements[id]) { delete earnedAchievements[id]; saveAchievements(earnedAchievements); } },
             setName: (n) => { settings.playerName = setPlayerName(n); paintCoverName(); } },
     // Resets
@@ -48868,7 +49233,10 @@ async function init() {
     if ($("guestCharmsBtn")) renderGuestShelfPage();
     if ($("ruthlessCharmsBtn")) { renderRuthlessPage(); fitRuthlessDoc(); }
   });
-  window.addEventListener("storage", (e) => { if (e.key === FOUND_KEY) claimFound(); });
+  // Won in another tab, so it waits until this one is looked at: handed over behind the player's back,
+  // the toast played to nobody.
+  window.addEventListener("storage", (e) => { if (e.key === FOUND_KEY && !document.hidden) claimFound(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) claimFound(); });
   window.addEventListener("pageshow", (e) => { if (e.persisted) claimFound(); });
   window.addEventListener("storage", (e) => recordsChangedElsewhere(e.key));
   window.addEventListener("storage", (e) => keepsakesChangedElsewhere(e.key));
@@ -48930,20 +49298,21 @@ async function init() {
     if (!file) return;
     const reader = new FileReader();
     // A file the browser is refused (no permission, a cloud copy that never came down) has no onload.
-    reader.onerror = () => notifyNote("couldn’t read that file", "check it opens on this device, then try it again");
+    reader.onerror = () => notifyNote("backup", "That file wouldn’t open", "If it’s in the cloud, download it to this device first.");
     reader.onload = () => {
       let backup = null;
       try { backup = JSON.parse(reader.result); }
-      catch (err) { notifyNote("couldn’t restore that backup", "check the file, and that the browser has room to store it"); return; }
+      catch (err) { sayNotABackup(); return; }
+      const named = (/(\d{4}-\d{2}-\d{2})/.exec(file.name) || [])[1], day = Date.parse(named) ? named : "";
       if (restoreNeedsAsking(backup)) {
-        pendingRestore = { backup, day: (/(\d{4}-\d{2}-\d{2})/.exec(file.name) || [])[1] || "" };
+        pendingRestore = { backup, day };
         if ($("settingsModal").classList.contains("open")) {
           renderSettingsBody();
           $("settingsBody").querySelector('[data-action="keep"]')?.focus();
         }
         return;
       }
-      restoreBackup(backup);
+      restoreBackup(backup, day);
     };
     reader.readAsText(file);
   });
@@ -48953,6 +49322,7 @@ async function init() {
   wireInputClear();
   wireDeskMug();
   setupTooltips();
+  wireToasts();
   wireFirstRun();
   // A notebook gets left open. From here on the page notices the day turning under it
   // instead of waiting for a reload to find out.
@@ -48981,8 +49351,10 @@ async function init() {
     if (startedFromWord) welcomeSkipped = true;
     revealNotebook(startedFromWord ? null : () => {
       claimFound();
+      setTimeout(sayIfNotKept);   // after whatever this opens: the welcome says it as it is put away
       if (openBootRoute()) { welcomeSkipped = true; applyFirstDesk(); renderModePicker(); }
       else if (!finishLeftDaily()) maybeRunFirstRun();
+      sayRestored();
     });
   } catch (err) {
     showLoadError(err);

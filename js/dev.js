@@ -1564,7 +1564,8 @@ export function initDev(api) {
   // collection page, with duplicate-key flagging. QA tool for the icon set.
   body.append(section("icons",
     row(btn("charm gallery", openGallery), btn("seal gallery", openSeals)),
-    row(btn("polaroid gallery", openPolaroids), btn("sticker gallery", openStickers))));
+    row(btn("polaroid gallery", openPolaroids), btn("sticker gallery", openStickers)),
+    row(btn("one of every toast", () => api.seed.toasts()))));   // shown, never earned
 
   function openGallery() {
     const old = document.getElementById("dv-gallery");
@@ -1761,7 +1762,7 @@ export function initDev(api) {
     POLAROIDS.forEach((p, i) => {
       const dup = shared(p);
       // A photo with no `sub` loses its second caption line the moment it develops, and one
-      // with no `how` has nothing to hang off the unlock toast. Neither throws, so flag both.
+      // with no `how` has nothing to print on its unlock toast. Neither throws, so flag both.
       const gaps = [dup.length ? "shared id: " + dup.join(", ") : "", p.sub ? "" : "no sub line",
                     p.how ? "" : "no how"].filter(Boolean);
       grid.append(mk("div", { class: "dvg-cell dvp-cell" + (dup.length ? " dup" : "") + (gaps.length ? " gap" : ""),

@@ -4765,9 +4765,6 @@
     font-family: var(--hand); font-weight: 500; font-size: calc(12px + var(--text-size-adjust));
     line-height: 1.1; color: var(--ink-soft);
   }
-  /* The unlock toast borrows the charm surface, so the sticker sits where the charm bead
-     would. Held at 64px: the floor, and the largest a toast can carry. */
-  .toast-sticker .sticker { width: 64px; flex: 0 0 auto; }
   @media (max-width: 560px) {
     /* Three across. 68px of artwork is still above the 64px floor; going to two fat columns
        instead left the shelf reading as a list of objects rather than as a sheet of stickers.
@@ -17072,30 +17069,7 @@
   }
 
   /* ---------- Achievements ---------- */
-  /* live toast (bottom-right) when one unlocks mid-game */
-  .toast-layer {
-    position: fixed; right: 16px; bottom: 16px; z-index: 230;   /* over the settings binder (200), where Restore reports */
-    display: flex; flex-direction: column; gap: 10px; align-items: flex-end;
-    pointer-events: none;
-  }
-  .toast {
-    display: flex; align-items: center; gap: 11px;
-    background: var(--paper); color: var(--ink);
-    border: 1.5px solid var(--ink); border-radius: 3px;
-    padding: 10px 14px 10px 11px; max-width: 280px;
-    box-shadow: 3px 3px 0 rgba(43,39,34,0.18);
-    transform: rotate(-1deg);
-    /* No fill-mode: once the entrance ends the toast rests on the CSS transform
-       above, so the JS FLIP drop (inline transform) isn't overridden by a
-       lingering animation fill. The end keyframe equals this rest state. */
-    animation: toastIn 0.4s cubic-bezier(.34,1.56,.64,1);
-    pointer-events: auto;
-  }
-  /* Only the toasts that actually carry a tooltip (achievement desc, skill blurb,
-     and the how-earned line on a keepsake or sticker) promise an explanation on
-     hover. Note toasts have no tip, so they keep the plain arrow rather than
-     inviting a hover that pays nothing. */
-  .toast[data-tip] { cursor: help; }
+  /* the toasts are at the foot of this file */
   .tip-pop {
     position: fixed; z-index: 300; left: 0; top: 0;
     max-width: 240px; padding: 5px 9px; text-align: center;
@@ -17110,7 +17084,6 @@
      contrast keeps the full trade. */
   :root[data-theme="dark"] body:not([data-contrast="high"]) .tip-pop { background: #584c3a; color: #f6eedd; box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.5); }
   .tip-pop.show { opacity: 1; visibility: visible; }
-  .toast.leaving { animation: toastOut 0.4s ease forwards; }
   /* ---------- Penned achievement charms ----------
      Charms (charmMarkup → <span class="charm">) are hand-inked doodles: pure pen
      outline (the old gold bead fill is gone), a faint drawn-by-hand wobble, and a
@@ -17139,31 +17112,8 @@
     transform: rotate(var(--blob-rot, -3.5deg));
   }
 
-  .toast .charm { width: 34px; height: 34px; flex: none; }
-  .toast .t-label { font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 1px; color: var(--ink-soft); text-transform: uppercase; }
-  .toast .t-name { font-family: var(--hand); font-weight: 700; font-size: calc(21px + var(--text-size-adjust)); color: var(--ink); line-height: 1.05; }
-  .toast .t-sub { font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 0.4px; color: var(--ink-soft); margin-top: 1px; }
-  /* Keepsake toast thumbnail — a tiny cream polaroid caught mid-develop: the art under a
-     black veil held at half opacity, so the unlock note shows a photo just coming through. */
-  .toast .pol-thumb {
-    flex: none; width: 40px; box-sizing: border-box;
-    background: #f7f2e5; border: 1px solid #d8cfba; border-radius: 2px;
-    padding: 3px 3px 7px; box-shadow: 0 2px 5px rgba(43, 39, 34, 0.22);
-    transform: rotate(-5deg);
-  }
-  .toast .pol-thumb-art {
-    display: block; position: relative; width: 100%; aspect-ratio: 1 / 1;
-    border-radius: 1px; overflow: hidden; background: #0c0a07;
-  }
-  .toast .pol-thumb-art svg { display: block; width: 100%; height: 100%; }
-  /* caught halfway up out of the murk, the way the drawer's own develop draws it */
-  .toast .pol-thumb-veil { position: absolute; inset: 0; background: #56625b; opacity: 0.45; }
-  .toast .pol-thumb-art:has(.pol-thumb-veil) svg { filter: saturate(0.25) contrast(0.72) brightness(0.93); }
-  /* the drawer's own night light, here and on the results page's copy of the print */
+  /* the drawer's own night light, on a toast's print and on the results page's copy of it */
   :root[data-theme="dark"] .pol-thumb { filter: var(--drawer-lamp); }
-  @keyframes toastIn { from { opacity: 0; transform: translateX(30px) rotate(-1deg); } to { opacity: 1; transform: translateX(0) rotate(-1deg); } }
-  @keyframes toastOut { to { opacity: 0; transform: translateX(30px) rotate(-1deg); } }
-
   /* ---------- Guided-round coachmarks ----------
      A small pencil note pinned near the thing it teaches. Non-modal, light-touch, never
      covers the board. Positioned by app.js (fixed left/top from the anchor's rect); a little
@@ -17173,11 +17123,16 @@
     position: fixed; z-index: 190; left: 0; top: 0; width: max-content; max-width: 236px;   /* under every dialog (200 up) */
     box-sizing: border-box; padding: 10px 13px 11px 15px;
     font-family: var(--type); color: var(--ink);
-    background: var(--paper); border: 1.5px solid var(--ink); border-left: 3px solid var(--margin);
+    --card-line: var(--ink);
+    background: var(--paper); border: 1.5px solid var(--card-line); border-left: 3px solid var(--margin);
     border-radius: 3px; box-shadow: 3px 3px 0 rgba(43,39,34,0.18);
     transform: rotate(-0.8deg); pointer-events: auto;
     animation: coachIn 0.34s cubic-bezier(.34,1.56,.64,1);
   }
+  /* At night it is cut from the lighter night card, as the front page's cards are, with a quiet edge. In the
+     page's own brown it had only a bright outline to stand on. High contrast keeps that. */
+  :root[data-theme="dark"] .coachmark { box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.45); }
+  :root[data-theme="dark"] body:not([data-contrast="high"]) .coachmark { --paper: #3a3226; --card-line: rgba(var(--line-rgb), 0.2); }
   .coachmark[hidden] { display: none; }
   /* Page 1 of the first game: the typewriter lines and the hint button wait, keeping their room,
      while the how-to-play note is up, then write themselves in once it is put away. */
@@ -17191,6 +17146,8 @@
   }
   .coach-body { font-size: calc(12.5px + var(--text-size-adjust)); line-height: 1.4; margin: 0; }
   .coach-body b { color: var(--ink-accent); }
+  /* the album inks were set for the darker page, and Red's and Midnights' are weak in small type on the night card */
+  :root[data-theme="dark"] body:not([data-contrast="high"]) .coach-body b { color: color-mix(in srgb, var(--ink-accent) 78%, var(--ink)); }
   .coach-got {
     margin-top: 9px; font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); color: var(--ink-soft);
     background: transparent; border: none; border-bottom: 1px solid var(--ink-soft);
@@ -17200,7 +17157,7 @@
   /* the pointing nub — a small paper triangle bordered to match the note */
   .coachmark::before, .coachmark::after {
     content: ""; position: absolute; width: 12px; height: 12px;
-    background: var(--paper); border: 1.5px solid var(--ink);
+    background: var(--paper); border: 1.5px solid var(--card-line);
   }
   .coachmark::after { border: none; width: 13px; height: 13px; }
   /* nub below, pointing down at an anchor above the note */
@@ -17218,30 +17175,6 @@
   @keyframes coachIn  { from { opacity: 0; transform: translateY(6px) rotate(-0.8deg); } to { opacity: 1; transform: translateY(0) rotate(-0.8deg); } }
   @keyframes coachOut { to { opacity: 0; transform: translateY(4px) rotate(-0.8deg); } }
   @media (max-width: 520px) { .coachmark { max-width: 210px; } }
-
-  /* skill level-up toast: a distinct "rank up" note, set apart from the achievement box.
-     The skill icon sits in a stamped ink medallion with the new level struck on as a wax
-     seal; both the medallion ink and the seal pick up the era accent so it reads warm. */
-  .toast-skill { gap: 13px; padding: 11px 15px 11px 12px; }
-  .toast-skill .ts-medal {
-    position: relative; width: 42px; height: 42px; flex: none;
-    display: grid; place-items: center; border-radius: 50%;
-    background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--ink);
-  }
-  .toast-skill .ts-medal { --skm-cut: var(--paper); }
-  .toast-skill .ts-medal .skm { width: 28px; height: 28px; }
-  .toast-skill .ts-lv {
-    position: absolute; right: -5px; bottom: -5px; box-sizing: border-box;
-    min-width: 19px; height: 19px; padding: 0 4px; border-radius: 10px;
-    background: var(--ink-accent); color: var(--paper); border: 1.5px solid var(--paper);
-    font-family: var(--type); font-weight: 700; font-size: calc(11px + var(--text-size-adjust)); line-height: calc(16px + var(--text-size-adjust)); text-align: center;
-    animation: skillLvPop 0.45s cubic-bezier(.34,1.7,.5,1) 0.12s both;
-  }
-  .toast-skill .ts-body { display: flex; flex-direction: column; gap: 1px; }
-  .toast-skill .t-label { color: var(--ink-accent); }
-  .toast-skill .t-name { font-size: calc(22px + var(--text-size-adjust)); }
-  .toast-skill .ts-craft { font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 0.04em; color: var(--ink-soft); text-transform: uppercase; }
-  @keyframes skillLvPop { from { transform: scale(0); opacity: 0; } 60% { transform: scale(1.25); } to { transform: scale(1); opacity: 1; } }
 
   /* newly-unlocked recap on the results page */
   /* Newly-unlocked recap — the right half of the recap band: a label, a row of unnamed
@@ -19577,6 +19510,7 @@
   .day-tape-strip,
   .run-pause-tape,
   .stp-tape,
+  .toast .t-label::before,
   .nb-cover-plate::before,
   .nb-cover-plate::after,
   .bg-back::before,
@@ -19623,7 +19557,7 @@
      the whole label is dimmed at night, tape and all, so the tape on it stays day tape. */
   :root[data-theme="dark"] .nav-tape, :root[data-theme="dark"] .pol-tape,
   :root[data-theme="dark"] .day-tape-strip, :root[data-theme="dark"] .run-pause-tape,
-  :root[data-theme="dark"] .stp-tape,
+  :root[data-theme="dark"] .stp-tape, :root[data-theme="dark"] .toast .t-label::before,
   :root[data-theme="dark"] .bg-back::before, :root[data-theme="dark"] .dropdown::before,
   :root[data-theme="dark"] .dropdown::after {
     background:
@@ -19641,9 +19575,9 @@
       inset 0 0.5px 0 rgba(255, 255, 255, 0.06),
       inset 0 -0.5px 0.5px rgba(0, 0, 0, 0.2);
   }
-  /* The dated note is written ON its strip, so a print there would sit under the handwriting.
-     That one strip stays plain whatever the tape wears. */
-  .day-tape-strip {
+  /* The dated note is written ON its strip, and so is a toast's label, so a print there would sit
+     under the words. Those strips stay plain whatever the tape wears. */
+  .day-tape-strip, .toast .t-label::before {
     --tape-print: linear-gradient(transparent, transparent); --tape-print-n: linear-gradient(transparent, transparent);
     --tape-blend: normal; --tape-k: 37%; --tape-k2: 29%; --tape-kn: 30%; --tape-kn2: 23%;
   }
@@ -21174,9 +21108,6 @@
   body[data-reduce-motion="on"] .shine-sweep,
   body[data-reduce-motion="on"] .perfect-glow { display: none; }
   body[data-reduce-motion="on"] .card.perfect .final-score .big { animation: none; -webkit-text-fill-color: var(--ink); color: var(--ink); }
-  body[data-reduce-motion="on"] .toast,
-  body[data-reduce-motion="on"] .toast.leaving,
-  body[data-reduce-motion="on"] .toast-skill .ts-lv { animation: none; }
   body[data-reduce-motion="on"] .desk-steam path,
   body[data-reduce-motion="on"] .desk-sway { animation: none; }
   body[data-reduce-motion="on"] .desk-steam { opacity: 0.3; }
@@ -23650,30 +23581,6 @@ body[data-contrast="high"] .run-pause-sheet::before { outline: 2px solid var(--i
   .bp-title-src { min-height: 44px; }
 }
 
-/* A desk has more room, but not unlimited: a perfect run's dozen notices stacked from the bottom
-   corner to past the top of the window, over the jar, mute and settings buttons. Four at a time,
-   the rest waiting their turn the same way the phone's do. */
-.toast-layer .toast:nth-last-child(n + 5) { display: none; }
-/* Let every notice take its turn without a burst covering the whole phone page.
-   The existing dismissal loop reveals the next waiting notice when one leaves. */
-@media (max-width: 560px), (max-height: 560px) and (pointer: coarse) {
-  .toast-layer .toast:nth-last-child(n + 3) { display: none; }
-}
-/* On a phone the bottom corner is the settings gear and, mid-answer, the keyboard, and a toast
-   there sat on the lyric cards and the results' buttons. The top of the screen is the masthead
-   while a page is in play, so the notices drop in there, one at a time, full width. */
-@media (max-width: 560px) {
-  .toast-layer {
-    top: max(8px, env(safe-area-inset-top, 0px)); bottom: auto;
-    left: 12px; right: 12px; align-items: center;
-  }
-  .toast { max-width: 100%; animation-name: toastDrop; }
-  .toast.leaving { animation-name: toastLift; }
-  .toast-layer .toast:nth-last-child(n + 2) { display: none; }
-  @keyframes toastDrop { from { opacity: 0; transform: translateY(-24px) rotate(-1deg); } to { opacity: 1; transform: translateY(0) rotate(-1deg); } }
-  @keyframes toastLift { to { opacity: 0; transform: translateY(-24px) rotate(-1deg); } }
-}
-
 /* ===== VERSION TAG =====
    The ~ key's deploy readout (js/version.js), a dev aid for checking a reload landed. */
 .version-tag {
@@ -23707,4 +23614,305 @@ body[data-contrast="high"] .run-pause-sheet::before { outline: 2px solid var(--i
 :is(#startContent, [data-flip-id="startContent"]).first-desk .first-desk-off {
   display: block; position: absolute; top: 4px; left: 50%; transform: translateX(-50%);
   white-space: nowrap;
+}
+
+/* ===== TOASTS: THINGS PUT DOWN ON THE DESK =====
+   A toast is not a box with a picture in it. It is the thing you won, lying on the desk: a charm on a card,
+   a polaroid leaning out of its card, a sticker on a piece of kraft, a skill's own stamp card. Each is held by
+   one strip of the notebook's washi with its kind typed on it, and that strip is the toast's label. None has an
+   outline or a hard shadow, which belong to buttons: a thing lying on a desk has only the line where it touches
+   and a soft shadow down and to the right, as the pieces taped into Stats do.
+   The tape is the shared washi rule's, tear and all (tapeToast in js/app.js deals the tear and the tilts). Only
+   here it is solid, because half of it hangs over the desk and the words have to be read on both halves.
+
+   Who is up, for how long, and in what order is THE LINE OF TOASTS in js/app.js. How many may be up at once is
+   said here: the script reads --seats, so it goes with the :nth-child under it, and the two change together. */
+.toast-layer {
+  --seats: 4;   /* a perfect run's dozen went from the bottom corner to past the top of the window */
+  position: fixed; right: 16px; bottom: 16px; z-index: 230;   /* over the settings binder (200), where Restore reports */
+  display: flex; flex-direction: column-reverse; gap: 10px; align-items: flex-end;   /* the first in is at the bottom, and new ones land on top */
+  pointer-events: none;
+}
+.toast-layer .toast:not(.is-up), .toast-layer .toast:nth-child(n + 5) { display: none; }
+/* The slip from the desk print (.desk-menu, 60) was opened on purpose and the toasts were not, so
+   they go under it. Lowered here rather than the slip raised, because a chosen print flies out of
+   the slip on a layer of its own (.desk-flyer, 210) and has to pass over it. */
+.toast-layer:has(~ .desk-menu) { z-index: 59; }
+
+.toast {
+  --stock: #fcf7ea; --tilt: calc(var(--lean, -1) * 1deg);
+  position: relative; box-sizing: border-box; margin-top: 7px;   /* room for the tape, which stands proud of the card */
+  /* beside the page and clear of its edge: a 1280px window leaves 292px there */
+  max-width: min(284px, max(236px, calc(50vw - 354px)));
+  display: flex; align-items: center; gap: 14px; padding: 16px 18px 12px 15px;
+  background: var(--stock); color: var(--ink);
+  box-shadow: 0 .6px 0 rgba(43, 39, 34, .22), 1.6px 3.4px 5px rgba(43, 39, 34, .2);
+  transform: rotate(var(--tilt));
+  animation: toastIn .2s cubic-bezier(.3,.7,.3,1);   /* no fill: at rest it is this rule that holds it */
+  pointer-events: auto; cursor: pointer; touch-action: none;   /* a press or a flick sends it away (wireToasts) */
+}
+/* Set down, and carried off whole: paper does not fade. */
+.toast.leaving { animation: var(--toast-out, toastOutRight) .24s cubic-bezier(.5,0,.8,.4) forwards; }
+/* The same note asked for again: picked up a little and put down, never faded, so the words stay readable. */
+.toast.is-again { animation: toastAgain .34s cubic-bezier(.34,1.56,.64,1); }
+@keyframes toastIn { from { opacity: 0; transform: translateY(var(--toast-drop, -12px)) rotate(calc(var(--tilt) + 3.5deg)) scale(1.07); } 30% { opacity: 1; } to { transform: rotate(var(--tilt)); } }
+/* the same move under a name of its own: a card that changes ends is set down again and does not jump */
+@keyframes toastInFoot { from { opacity: 0; transform: translateY(var(--toast-drop, -12px)) rotate(calc(var(--tilt) + 3.5deg)) scale(1.07); } 30% { opacity: 1; } to { transform: rotate(var(--tilt)); } }
+@keyframes toastOutRight { to { transform: translateX(calc(100% + 40px)) rotate(var(--tilt)); } }
+@keyframes toastOutTop { to { transform: translateY(calc(-100% - 72px - env(safe-area-inset-top, 0px))) rotate(var(--tilt)); } }
+@keyframes toastOutAcross { to { transform: translateX(calc(50vw + 50% + 24px)) rotate(var(--tilt)); } }
+@keyframes toastAgain { from { transform: rotate(calc(var(--tilt) - 2deg)) scale(1.06); } }
+
+:root[data-theme="dark"] .toast {
+  --stock: #3a3226;   /* the night stock of every other card */
+  box-shadow: 0 .6px 0 rgba(0, 0, 0, .5), 1.2px 2.4px 4px rgba(0, 0, 0, .45);
+}
+:root[data-theme="dark"] body:not([data-contrast="high"]) .toast { --ink: #f7f1e4; --ink-soft: #b3aa94; }
+
+.toast .t-label {
+  position: absolute; z-index: 3; left: 12px; top: -9px; box-sizing: border-box;
+  height: calc(19px + var(--text-size-adjust)); padding: 1px 15px 0; display: flex; align-items: center;
+  transform: rotate(var(--tape-tilt, -2deg));
+  font: 700 calc(10px + var(--text-size-adjust)) / 1 var(--type); letter-spacing: 1.3px; text-transform: uppercase; white-space: nowrap;
+  color: var(--ink);
+}
+.toast .t-label::before {
+  content: ""; position: absolute; z-index: -1; inset: 0; --tape-color: var(--toast-tape, #c9b27a);
+  background-color: #f4ecd9;
+}
+:root[data-theme="dark"] .toast .t-label::before { background-color: #3a3226; }
+.toast .t-name { font: 700 calc(22px + var(--text-size-adjust)) / 1 var(--hand); color: var(--ink); text-wrap: balance; }
+/* What it was for. A sentence and not a tag, so it is set to be read, in an ink between the label's and the name's. */
+.toast .t-sub {
+  margin-top: 3px; font: 400 calc(10.5px + var(--text-size-adjust)) / 1.35 var(--type); text-wrap: pretty;
+  color: color-mix(in srgb, var(--ink) 55%, var(--ink-soft));
+}
+
+/* A charm. A punched one stands on a disc a third wider than its drawing, so it takes more room each side. */
+.toast .charm { width: 40px; height: 40px; flex: none; }
+.toast.ach--punched { padding: 20px 18px 15px 21px; gap: 19px; }
+/* A metal charm, "hardest there is", comes on the certificate of the family: more card, a medal big enough to
+   see the drawing on, and a double rule printed round it in the charm's own color. It is the one toast with a
+   second beat: the card is put down empty, and the medal lands on it. */
+.toast.ach--struck { padding: 21px 24px 22px 26px; gap: 21px; }
+.toast.ach--struck .charm { width: 54px; height: 54px; animation: medalLand .18s cubic-bezier(.3,.7,.3,1) .16s both; }
+.toast.ach--struck .t-name { font-size: calc(25px + var(--text-size-adjust)); }
+.toast.ach--struck::before {
+  content: ""; position: absolute; inset: 6px; pointer-events: none;
+  border: 1.5px solid color-mix(in srgb, var(--bead) 70%, var(--ink));
+  outline: 1px solid color-mix(in srgb, var(--bead) 40%, var(--stock)); outline-offset: -5.5px;
+}
+@keyframes medalLand { from { opacity: 0; transform: scale(1.15); } 40% { opacity: 1; } to { transform: none; } }
+
+/* A keepsake: the print itself, still coming up, leaning out of the card that names it. */
+.toast-keepsake { padding: 15px 18px 13px 0; gap: 15px; }
+.toast .pol-thumb {
+  flex: none; box-sizing: border-box; width: 84px; padding: 5px 5px 0;
+  margin: -19px 0 -14px -12px; transform: rotate(-4deg);   /* far enough past both edges to cover the card's corners at this tilt */
+  background: #f7f2e5; border: 1px solid #d8cfba; border-radius: 2px; box-shadow: 0 2px 5px rgba(43, 39, 34, .22);
+}
+.toast .pol-thumb-art { display: block; position: relative; width: 100%; aspect-ratio: 1 / 1; border-radius: 1px; overflow: hidden; background: #0c0a07; }
+.toast .pol-thumb-art svg { display: block; width: 100%; height: 100%; }
+/* caught halfway up out of the murk, the way the drawer's own develop draws it */
+.toast .pol-thumb-veil { position: absolute; inset: 0; background: #56625b; opacity: .45; }
+.toast .pol-thumb-art:has(.pol-thumb-veil) svg { filter: saturate(.25) contrast(.72) brightness(.93); }
+.toast .pol-thumb-foot {
+  display: flex; align-items: center; justify-content: center; height: 19px;
+  font: 600 calc(13px + var(--text-size-adjust)) / 1 var(--hand); color: #5e5649;
+}
+.toast-keepsake .t-label { left: auto; right: 14px; }
+
+/* A sticker: stuck over the edge of a piece of the envelopes' kraft. At night the kraft and its tape are
+   mixed darker by the sum --drawer-lamp does, not dimmed with a filter: the sticker has a filter of its own,
+   and iPhone Safari paints one inside another in the wrong place on anything tilted. */
+.toast-sticker { --stock: #d8bb87; --ink: #2b2722; --ink-soft: #3f3019; padding: 13px 18px 12px 12px; gap: 13px; }
+.toast-sticker .sticker { flex: none; width: 72px; margin: -12px 0 -9px -20px; }
+.toast-sticker .t-label { left: auto; right: -8px; }
+:root[data-theme="dark"] .toast-sticker { --stock: #a89269; }
+:root[data-theme="dark"] body:not([data-contrast="high"]) .toast-sticker { --ink: #1d1914; --ink-soft: #2a2010; }
+:root[data-theme="dark"] .toast-sticker .t-label::before { background-color: #beb7a6; }
+/* the print and the sticker lean out by up to 14px */
+:is(.toast-keepsake, .toast-sticker) { max-width: min(272px, max(236px, calc(50vw - 366px))); }
+
+/* A skill: its stamp card off the Mastery page (.msc). The card is masked for its two bites, which would cut a
+   shadow off with them, so the shadow stays on the toast behind it. */
+.toast-skill { padding: 0; background: none; border-radius: 10px; --paper: var(--stock); --mpp-gold: #8f6500; --mpp-blend: multiply; }
+:root[data-theme="dark"] .toast-skill { --mpp-gold: #e8b64c; --mpp-blend: normal; }
+/* the bites are level with the row of stamps, so they are measured up from the foot: the lines over it grow with the text size */
+.toast-skill .msc { --ny: calc(100% - 19px); width: calc(236px + var(--text-size-adjust) * 14); box-sizing: border-box; padding: 14px 13px 9px 12px; }
+.toast-skill .msc.maxed { --ny: calc(100% - 21px); width: calc(272px + var(--text-size-adjust) * 14); }   /* The Long Game and MASTERED on one line */
+.toast-skill .msc-slots { margin: 9px 0 0; }
+.toast-skill .msc-lv small { color: color-mix(in srgb, var(--ink-soft) 68%, var(--ink)); }   /* the "/10", small on a tint */
+.toast-skill .t-name { color: color-mix(in srgb, var(--t) 74%, var(--ink)); font-size: calc(23px + var(--text-size-adjust)); }
+
+/* A Mastery level: the level's own stamp off the passport, and an arrow down to it. The passport lands below the
+   fold on most screens, so until it is on screen its right page is shut and the new page is missing from the
+   rail (watchPassport). */
+.lvu.is-waiting :is(.lvu-book, .lvu-rail) * { animation-play-state: paused; }
+.toast-mastery { --mpp-blend: multiply; gap: 12px; padding: 17px 13px 11px 14px; }
+:root[data-theme="dark"] .toast-mastery { --mpp-blend: normal; }
+.tm-stamp { flex: none; width: 46px; height: 46px; }
+.tm-stamp.is-wide { width: 80px; height: 40px; }
+.tm-stamp .mpp-stamp { width: 100%; height: 100%; }
+.tm-down { flex: none; width: 11px; height: 22px; margin-left: 3px; color: var(--ink); }
+.tm-down .cta-arrow { display: block; width: 22px; height: 11px; transform-origin: 5.5px 5.5px; transform: rotate(90deg); }
+body:not([data-screen="results"]) .tm-down { display: none; }   /* carried off the results page, there is nothing below to go to */
+
+/* A plain note: a line or two typed on a slip torn off along its right end. No tape, no picture, and no
+   handwriting, because it is news and not a prize. The paper is on ::before, which the tear is cut from,
+   so the shadow has to come from the slip as a whole. */
+.toast-note {
+  --lean: .6; --stock: #fffdf6; padding: 10px 24px 9px 15px; background: none; box-shadow: none;
+  filter: drop-shadow(0 .6px 0 rgba(43, 39, 34, .22)) drop-shadow(1.4px 2.8px 2px rgba(43, 39, 34, .2));
+}
+:root[data-theme="dark"] .toast-note { box-shadow: none; filter: drop-shadow(0 .6px 0 rgba(0, 0, 0, .5)) drop-shadow(1px 2px 1.6px rgba(0, 0, 0, .45)); }
+.toast-note::before {
+  content: ""; position: absolute; z-index: -1; inset: 0; background: var(--stock);
+  clip-path: polygon(0 0, calc(100% - 2.2px) 0, calc(100% - 1px) 6%, calc(100% - 3px) 12%, calc(100% - 2.3px) 17%, calc(100% - 5.4px) 27%, calc(100% - 4px) 32%, calc(100% - 6.7px) 40%, calc(100% - 5.8px) 46%,
+    calc(100% - 3px) 53%, calc(100% - 3.8px) 58%, calc(100% - 1.2px) 71%, calc(100% - 2.8px) 77%, calc(100% - 2px) 82%, calc(100% - 5px) 90%, calc(100% - 4.1px) 95%, calc(100% - 5.8px) 100%, 0 100%);
+}
+.toast-note .t-label { position: static; height: auto; padding: 0; display: block; transform: none; white-space: normal; }
+.toast-note .t-label::before { content: none; }
+.toast-note :is(.t-label, .t-name, .t-sub) {
+  margin: 0; font: 400 calc(12px + var(--text-size-adjust)) / 1.4 var(--type); letter-spacing: 0; text-transform: none; text-wrap: pretty; color: var(--ink);
+}
+/* three parts: the thing it is about, small, then what happened, then what to do about it */
+.toast-note .t-label { font-size: calc(10.5px + var(--text-size-adjust)); color: var(--ink-soft); }
+.toast-note .t-name { font-weight: 700; rotate: none; translate: none; }   /* typed, so without the tilt ink.css gives a name in the hand */
+.toast-note :is(.t-label, .t-name)::first-letter { text-transform: uppercase; }
+
+/* The rest of a big ending on one card, each by its own mark, and a line in the hand under them. The tag is the
+   results page's own, and so is the dotted line that says the words can be pressed (.ach-names-more). */
+.toast-rest { padding: 18px 20px 12px 17px;
+  --tape-clip: polygon(3.4px 0, calc(100% - 2.2px) 0, calc(100% - 0.5px) 15.2%, calc(100% - 3.5px) 27.2%, calc(100% - 3.8px) 43.1%, calc(100% - 2.9px) 55.1%, calc(100% - 4.5px) 70.2%, calc(100% - 3.0px) 84.3%, calc(100% - 3.3px) 100%, 4.7px 100%, 3.2px 82%, 3.7px 67.4%, 4.0px 48.3%, 2.4px 31.5%, 2.8px 15.2%); }
+.toast-rest-row { display: flex; align-items: center; gap: 8px; min-height: 36px; margin: 1px 0 7px; }
+.toast-rest-row > * { flex: none; }
+.toast-rest-row > span { display: grid; place-items: center; }
+.toast-rest .toast-rest-row :is(.charm, .skm) { width: 28px; height: 28px; }
+.toast-rest .toast-rest-row :is(.ach--punched, .ach--struck) .charm { width: 24px; height: 24px; margin: 4px; }   /* so its disc is 32px and the row is level */
+.toast-rest .toast-rest-row .sticker { width: 34px; margin: 0; }
+.toast-rest .toast-rest-row .pol-thumb { width: 28px; padding: 2px 2px 6px; margin: 0; }
+.toast-rest .pol-thumb-foot { display: none; }
+.toast-rest-row .found-tag { width: 44px; height: 27px; }
+.toast-rest .t-name { width: fit-content; padding-bottom: 1px; border-bottom: 1px dotted var(--ink-soft); font-size: calc(18px + var(--text-size-adjust)); font-weight: 600; }
+@media (hover: hover) { .toast-rest:hover .t-name { border-bottom-color: var(--ink); } }
+/* a desk with less room beside the page: a metal charm's name still has to stand on two lines, and a finished
+   skill's stamp has to be read */
+@media (min-width: 1120px) and (max-width: 1275px) {
+  .toast.ach--struck { padding: 21px 18px 22px 22px; gap: 17px; }
+  .toast.ach--struck .charm { width: 46px; height: 46px; }
+  .toast.ach--struck .t-name { font-size: calc(21px + var(--text-size-adjust)); }
+  .toast-skill .t-name { font-size: calc(20px + var(--text-size-adjust)); }
+  .toast-skill .msc.maxed .msc-mark { width: 26px; height: 26px; margin: 0; }
+}
+
+/* High contrast: a line of ink round every piece, and the tape becomes a plain label. */
+body[data-contrast="high"] .toast:not(.toast-skill, .toast-note) { border: 1.5px solid var(--ink); }
+body[data-contrast="high"] .toast-note::before { border: 1.5px solid var(--ink); clip-path: none; }
+:root body[data-contrast="high"] .toast.toast-skill .msc { border-color: var(--ink); }
+body[data-contrast="high"] .toast .pol-thumb { border-color: #2b2722; }
+:root body[data-contrast="high"] .toast .t-label::before { clip-path: none; border: 1.5px solid var(--ink); background: var(--stock); }
+:root body[data-contrast="high"] .toast-sticker { --stock: #d8bb87; --ink: #000; --ink-soft: #000; }
+
+body:is([data-reduce-motion="on"], [data-anim-speed="instant"]) :is(.toast, .toast.leaving, .toast.is-again, .toast.ach--struck .charm) { animation: none; }
+
+/* ---- Where they land ----
+   A window too narrow for a desk beside the page (the props on it are drawn from 1120px) has the settings,
+   sound, and night buttons in that corner, and the ends of the page's own: a tablet, a page zoomed to 200%, and
+   every phone, where it is the keyboard too. The top of the screen is the masthead, so they land there, one at
+   a time. */
+@media (max-width: 1119px) {
+  .toast-layer {
+    --seats: 1; --toast-out: toastOutTop;
+    top: max(8px, env(safe-area-inset-top, 0px)); bottom: auto; left: 12px; right: 12px; align-items: center;
+  }
+  .toast-layer .toast:nth-child(n + 2) { display: none; }
+  .toast, :is(.toast-keepsake, .toast-sticker) { max-width: 420px; }   /* room for the longest charm name on one line */
+}
+/* A short window: four of them would reach the buttons in the top corner, and the narrow ones are taller. */
+@media (min-width: 1120px) and (max-width: 1275px) and (max-height: 640px), (min-width: 1120px) and (max-height: 560px) {
+  .toast-layer { --seats: 3; }
+  .toast-layer .toast:nth-child(n + 4) { display: none; }
+}
+@media (min-width: 1120px) and (max-height: 540px) {
+  .toast-layer { --seats: 2; }
+  .toast-layer .toast:nth-child(n + 3) { display: none; }
+}
+/* Up to 764px the settings binder has its tabs along the top (.settings-tabs). While the caret is in its name
+   field the toast stands below them, and short of close. (The rest of the time it is at the foot, below.) */
+@media (min-width: 561px) and (max-width: 764px) {
+  .toast-layer:has(~ #settingsModal.open) { top: 60px; right: 100px; }
+}
+/* On a phone each has to end above the page, which starts 99px down: the same things, a size smaller, and laid
+   straighter, because a tilt this wide drops a corner. On its side it has as little height to spare. */
+@media (max-width: 560px), (max-width: 1119px) and (max-height: 560px) and (pointer: coarse) {
+  .toast { --tilt: calc(var(--lean, -1) * .6deg); padding: 14px 16px 9px 13px; gap: 13px; }
+  .toast .charm { width: 36px; height: 36px; }
+  .toast.ach--punched { padding: 15px 16px 10px 18px; gap: 16px; }
+  .toast.ach--punched .charm { width: 34px; height: 34px; }
+  .toast.ach--struck { min-height: 76px; padding: 14px 19px 11px 23px; gap: 17px; }
+  .toast.ach--struck .charm { width: 40px; height: 40px; }
+  .toast.ach--struck .t-name { font-size: calc(21px + var(--text-size-adjust)); }
+  .toast.ach--struck::before { inset: 5px; outline: 0; }
+  .toast-keepsake { padding: 13px 16px 9px 0; gap: 13px; }
+  .toast .pol-thumb { width: 66px; padding: 4px 4px 0; margin: -18px 0 -9px -8px; }
+  .toast .pol-thumb-foot { height: 16px; font-size: calc(11.5px + var(--text-size-adjust)); }
+  .toast-sticker { padding: calc(11px + var(--text-size-adjust)) 16px 9px 12px; }
+  .toast-sticker .sticker { width: 68px; margin: -11px 0 -8px -18px; }
+  .toast-sticker .t-label { right: -4px; }
+  .toast-skill { padding: 0; }
+  .toast-skill .msc { --ny: calc(100% - 17px); padding: 12px 13px 7px 12px; }
+  .toast-skill .msc.maxed { --ny: calc(100% - 19px); }
+  .toast-skill .msc-slots { margin-top: 7px; }
+  .toast-mastery { padding: 14px 13px 8px 13px; }
+  .toast-note { padding: 9px 24px 8px 15px; }
+  .toast-rest { padding: 14px 18px 8px 15px; }
+  .toast-rest-row { gap: 13px; min-height: 32px; margin-bottom: 5px; }
+}
+/* A phone on its side has its page scrolled up to the word, which stands where a centered toast
+   would. The top right corner is clear of the word, skip, and settings alike. */
+@media (min-width: 561px) and (max-width: 1119px) and (max-height: 560px) and (pointer: coarse) {
+  .toast-layer { left: auto; right: max(12px, env(safe-area-inset-right, 0px)); align-items: flex-end; }
+  .toast, :is(.toast-keepsake, .toast-sticker) { max-width: min(276px, calc(50vw - 84px)); }   /* the narrowest have a word right beside it */
+  :is(.toast-rest, .toast-skill) { max-width: none; }   /* these come at an ending, which has no word */
+}
+/* Both of those have the last card's row smaller, or its tag hangs off the end. */
+@media (min-width: 1120px) and (max-width: 1275px), (min-width: 561px) and (max-width: 1119px) and (max-height: 560px) and (pointer: coarse) {
+  .toast-rest-row { gap: 5px; }
+  .toast-rest .toast-rest-row :is(.charm, .skm) { width: 24px; height: 24px; }
+  .toast-rest .toast-rest-row :is(.ach--punched, .ach--struck) .charm { width: 20px; height: 20px; margin: 3px; }
+  .toast-rest .toast-rest-row .sticker { width: 28px; }
+  .toast-rest .toast-rest-row .pol-thumb { width: 25px; }
+  .toast-rest-row .found-tag { width: 39px; height: 24px; }
+}
+/* The widest phones have the settings button in that corner (.settings-gear), so it lands beside it. */
+@media (min-width: 900px) and (max-width: 1119px) and (max-height: 560px) and (pointer: coarse) {
+  .toast-layer { right: 68px; }
+}
+/* Everywhere but the front page and a run, that corner is where the way back is, and so it is once a bonus game
+   has ended (toastBeat). There it lands short of it, which leaves the page's title clear on all but the narrowest.
+   The page is 660px at most (.app), and the longest way back, "front page", takes 145 of it. */
+@media (min-width: 561px) and (max-width: 1119px) and (max-height: 560px) and (pointer: coarse) {
+  body:not([data-screen="start"], [data-screen="game"], [data-screen="results"], [data-screen="bonusplay"]) .toast-layer,
+  .toast-layer[data-back-cover] { right: max(176px, calc(50% - 172px)); }
+}
+/* Held upright. iPhone Safari paints its status bar with the color of anything nearly as wide as the screen that
+   comes within 4.5px of the top, and leaves it that color afterwards (measured on iOS 27.3). So here nothing
+   does, at rest or on the way: a card comes down from under where it will lie, its tape is laid flatter, and it
+   goes off to the side. */
+@media (max-width: 560px) {
+  .toast-layer { --toast-out: toastOutAcross; --toast-drop: 5px; }
+  .toast:not(.toast-note) .t-label { top: -8px; transform: rotate(calc(var(--tape-tilt, -2deg) * .4)); }
+  .toast, :is(.toast-keepsake, .toast-sticker) { max-width: 100%; }
+}
+/* An open box (Settings, Keepsakes, your custom mode, a song sheet) has its tabs, its title, or its close right
+   where they land, and the settings button and the page's own controls are behind it then. So for as long as it
+   is open they come at the foot of the screen, over a list that scrolls. Not while a field in it has the caret:
+   the keyboard is at the foot. */
+@media (max-width: 1119px) {
+  body:not(.is-typing) .toast-layer:has(~ :is(#settingsModal, #keepsakesModal, #customModal, #songModal).open) {
+    --toast-out: toastOutAcross;
+    top: auto; bottom: max(22px, env(safe-area-inset-bottom, 0px)); left: 12px; right: 12px; align-items: center;
+  }
+  body:not(.is-typing) .toast-layer:has(~ :is(#settingsModal, #keepsakesModal, #customModal, #songModal).open) .toast:not(.leaving, .is-again) { animation-name: toastInFoot; }
 }
