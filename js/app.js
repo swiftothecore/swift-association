@@ -807,6 +807,42 @@ function applySettings() {
   rememberDeskSoon();
 }
 
+/* ---------- Day and night ----------
+   Every change of theme goes through here, with `draw` doing the applying. Left to itself the switch
+   came apart: most of the page snapped, some forty controls faded at five speeds of their own (their
+   hover transitions), and the settled snow, which is painted for one light or the other, was laid
+   again a beat behind the desk under it. So the hover transitions are held off, the snow is laid in
+   the same breath, and the whole page crosses over as two pictures in one even fade (styles.css,
+   ::view-transition). With motion reduced, or in a browser without view transitions, it is one
+   clean cut. */
+function turnLights(draw) {
+  const root = document.documentElement;
+  const cross = () => {
+    root.classList.add("lights-turning");
+    try {
+      draw();
+      layDeskSnow();
+      void getComputedStyle(document.body).color;   // the new colours land while nothing may fade
+    } finally { root.classList.remove("lights-turning"); }
+  };
+  if (!document.startViewTransition || document.hidden || motionReduced()) { cross(); return; }
+  // `ready` rejects when a second tap overtakes the first, which is fine: the page is still drawn.
+  const fade = document.startViewTransition(cross);
+  fade.ready.catch(() => {});
+  // While the pictures are up the browser finds nothing under a tap but the root, so quick taps on the
+  // switch were lost. A press ends the fade there and then, and its click is handed to what is under it.
+  const press = () => {
+    fade.skipTransition();
+    window.addEventListener("click", async (e) => {
+      if (e.target !== root) return;   // the page was back in time and took it itself
+      await fade.finished;
+      document.elementFromPoint(e.clientX, e.clientY)?.closest("button, a, input, select, summary, label, [role=button]")?.click();
+    }, { capture: true, once: true });
+  };
+  window.addEventListener("pointerdown", press, { capture: true, once: true });
+  fade.finished.finally(() => window.removeEventListener("pointerdown", press, { capture: true }));
+}
+
 // The bookmark ribbon on the closed cover. Red is the notebook's own silk, so no favourite
 // (and no colour for one, which the colour-blind palette never hits) leaves the property
 // unset and lets the CSS default stand rather than writing the red out twice.
@@ -40638,8 +40674,9 @@ function wireSettingsBody() {
       settings.deskHidden = deskHiddenIds().slice();
     }
     settings[b.dataset.choice] = b.dataset.val;
-    saveSettings(settings); applySettings(); renderSettingsBody();
-    redrawUnderSettings(b.dataset.choice);
+    saveSettings(settings);
+    const draw = () => { applySettings(); renderSettingsBody(); redrawUnderSettings(b.dataset.choice); };
+    if (b.dataset.choice === "theme") turnLights(draw); else draw();
   }));
   body.querySelectorAll("[data-desk-prop]").forEach((b) => b.addEventListener("click", () => {
     const id = b.dataset.deskProp, hidden = deskHiddenIds();
@@ -43479,8 +43516,10 @@ function wireFirstRun() {
     if (themeBtn) {
       settings.theme = themeBtn.getAttribute("data-fr-theme");
       saveSettings(settings);
-      applySettings();
-      body.querySelectorAll("[data-fr-theme]").forEach((b) => b.setAttribute("aria-pressed", String(b === themeBtn)));
+      turnLights(() => {
+        applySettings();
+        body.querySelectorAll("[data-fr-theme]").forEach((b) => b.setAttribute("aria-pressed", String(b === themeBtn)));
+      });
       return;
     }
     const act = e.target.closest("[data-fr]");
@@ -48376,7 +48415,7 @@ async function init() {
   // without a reload. Ignored while the setting is a forced "light"/"dark".
   if (window.matchMedia) {
     window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-      if ((settings.theme || "light") === "system") applySettings();
+      if ((settings.theme || "light") === "system") turnLights(applySettings);
     });
     window.matchMedia("(prefers-reduced-motion: reduce)").addEventListener("change", () => {
       if ((settings.reduceMotion || "auto") === "auto") applySettings();
@@ -48740,8 +48779,10 @@ async function init() {
   $("nightGear").addEventListener("click", () => {
     settings.theme = effectiveTheme() === "dark" ? "light" : "dark";
     saveSettings(settings);
-    applySettings();
-    if ($("settingsModal").classList.contains("open")) renderSettingsBody();
+    turnLights(() => {
+      applySettings();
+      if ($("settingsModal").classList.contains("open")) renderSettingsBody();
+    });
   });
   // Weather icon: the same straight toggle, for settings.seasonalEffects.
   $("weatherGear").addEventListener("click", () => {

@@ -519,6 +519,10 @@
     /* An iPhone turned on its side sets text larger on its own account unless told not to, and the
        type here is fitted to objects drawn at a fixed size. The Text size setting is the lever. */
     -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  /* The change between day and night (turnLights in js/app.js): one fade for the whole page, with every
+     control's own transition held off while the colours change. */
+  .lights-turning, .lights-turning *, .lights-turning *::before, .lights-turning *::after { transition: none !important; }
+  ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .3s; animation-timing-function: ease; }
   /* Two quick taps on a control are two taps, not a request to zoom the page: the arrows, the tap
      grids and the beads are all worked that way. Pinching still zooms. */
   :is(button, a, summary, label, select, input, textarea, [role="button"], .gloss-word) { touch-action: manipulation; }
@@ -1361,8 +1365,9 @@
       0 1px 0 #fff inset,
       0 18px 40px rgba(60, 50, 35, 0.28),
       0 2px 6px rgba(60, 50, 35, 0.18);
-    /* deckled / torn-ish edge softness */
-    transition: background 0.5s ease;
+    /* No transition on the background. The ruled lines are see-through and the paper between them is
+       not, so on a change of theme the paper snapped over while the colour under the lines was still
+       fading from the old one, and every line flashed. */
   }
   /* tension vignette — the room dims as the timer runs out.
      --vignette is registered so that it does NOT inherit: setTension (js/app.js) writes it on
