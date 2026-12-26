@@ -22031,29 +22031,30 @@
   .set-label { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
   .set-name { font-family: var(--hand); font-size: calc(20px + var(--text-size-adjust)); line-height: 1.1; color: var(--ink); }
   /* ---------- Setting glyphs ----------
-     A mark to the left of the name of every setting that has no tick box. Rows of handwriting are
-     read by scanning, and a shape is found faster than a word, so these carry the search
-     and the name confirms it. Drawn in the same one-weight pen as everything else on
-     the desk, and kept at the soft ink so they guide the eye without pulling it. */
+     A mark to the left of every setting's name, after the box where there is one. Rows of handwriting
+     are read by scanning, and a shape is found faster than a word, so these carry the search and the
+     name confirms it. Kept at the soft ink, ticked or not: the tick alone says that a setting is on. */
   .set-name, .set-check-name {
     /* flex-start, not centre: a name long enough to wrap would otherwise float its
        glyph down to the middle of the block, away from the line it names. */
-    display: flex; align-items: flex-start; gap: 8px;
+    display: flex; align-items: flex-start; gap: 6px;
     text-wrap: pretty;   /* no word alone on the last line of a name */
   }
   .set-ico {
-    flex: 0 0 auto; width: 16px; height: 16px; margin-top: 3px;
-    fill: none; stroke: currentColor; stroke-width: 1.6;
+    flex: 0 0 auto; width: 18px; height: 18px; margin-top: 2px;
+    fill: none; stroke: currentColor; stroke-width: 1.7;
     stroke-linecap: round; stroke-linejoin: round;
     color: var(--ink-soft); opacity: 0.85;
   }
+  .set-check .set-ico { margin-top: 2.5px; }   /* level with its box */
+  body[data-contrast="high"] .set-ico { opacity: 1; }
   .set-ico--era { color: var(--era-c); fill: var(--era-c); opacity: 1; }
   /* lifted at night, as the frame round the chosen album is */
   @supports (color: oklch(from red max(l, 0.62) c h)) {
     :root[data-theme="dark"] .set-ico--era { --heart: oklch(from var(--era-c) max(l, var(--lift-line)) c h); color: var(--heart); fill: var(--heart); }
   }
-  /* Two edges down every divider: marks at the left (a tick box, or a drawing on a row that has no box),
-     and every word 24px in from them. A phone has no width for it under a name, so there the controls start at the left. */
+  /* The edges down every divider: marks at the left, words 24px in, and the words of a setting with a
+     tick box 24px further, past its drawing. A phone has no width for it under a name, so there the controls start at the left. */
   .set-desc {
     font-family: var(--type); font-size: var(--small-print); line-height: 1.35; color: var(--ink-soft);
     padding-left: 24px; text-wrap: pretty;
@@ -22175,6 +22176,7 @@
   .is-resting { --pencil: color-mix(in srgb, var(--ink-soft) 72%, var(--paper)); }
   body[data-contrast="high"] .is-resting { --pencil: var(--ink-soft); }
   .is-resting :is(.set-check-name, .set-name) { color: var(--ink-soft); }
+  .is-resting .set-ico { color: var(--pencil); opacity: 1; }
   .set-check.is-resting .set-check-box { border-color: var(--pencil); }
   @media (hover: hover) { .set-check.is-resting:hover .set-check-box { border-color: var(--ink); } }
   .set-check.is-resting .set-check-tick { stroke: var(--pencil); stroke-width: 1.9; }
@@ -22183,6 +22185,7 @@
   .set-check:disabled { --faint: color-mix(in srgb, var(--ink-soft) 45%, var(--paper)); cursor: default; }
   body[data-contrast="high"] .set-check:disabled { --faint: color-mix(in srgb, var(--ink-soft) 65%, var(--paper)); }
   .set-check:disabled .set-check-name { color: var(--ink-soft); }
+  .set-check:disabled .set-ico { color: var(--faint); opacity: 1; }
   .set-check:disabled .set-check-box { border-color: var(--faint); background: none; box-shadow: none; }
   .set-check:disabled .set-check-tick { stroke: var(--faint); }
 

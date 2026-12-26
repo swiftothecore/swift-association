@@ -149,6 +149,7 @@ const ASSETS = [
   "js/turf.js",
   // Album Focus's quilt, a patch for each album (pure; see js/quilt.js). app.js imports it at load.
   "js/quilt.js",
+  "js/seticons.js",   // The drawings beside the settings.
   "js/pens.js",
   // Word Cloud's ink-mask packing (pure; see js/cloud.js). app.js imports it at load.
   "js/cloud.js",

@@ -90,6 +90,7 @@ import { dealPrint, sheetStage, creaseSvg, deskHangerSVG, smooth } from "./deskp
 import { laySnowCaps, clearSnowCaps, snowCapsStale } from "./snowcap.js";
 import { rememberDesk } from "./deskmemory.js";
 import { startSnowfall, stopSnowfall } from "./snowfall.js";
+import { SET_ICONS } from "./seticons.js";
 import { quiltSVG, quiltScrap, quiltSwatch, quiltStarred, quiltMissing, QUILT_FACES } from "./quilt.js";
 import { STICKERS, STICKER_BY_ID, stickerArt, stickerSetComplete } from "./stickers.js";
 import { showCover, hideCover, placeCoverStickers, sweepStickerHolo } from "./stickercover.js";
@@ -40194,29 +40195,7 @@ function wireInput() {
 }
 
 /* ---------- Settings modal ---------- */
-/* Setting glyphs: one small line-art mark for each setting with a row of answers or a list,
-   sitting to the left of its name. A page of near-identical text rows is read by scanning, and
-   a shape is found faster than a word is. A setting with a tick has its box there instead, and
-   never both. Drawn to the same rules as the rest of the desk: one-weight pen strokes, no
-   fills, no glyph fonts. Keyed by the settings field, so every control builder can look its
-   own icon up without being told. */
-const SET_ICONS = {
-  reduceMotion: `<path d="M4 8h12M4 12h8M4 16h12"/><path d="M20 6 8 19"/>`,
-  animSpeed: `<path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l5-6"/>`,
-  reducedFlashing: `<path d="M13 3.5 7.5 13h4l-1 7.5L16.5 11h-4z"/><path d="M20 4 5 20"/>`,
-  countdownSecs: `<path d="M6 3h12M6 21h12M8 3v3l4 6 4-6V3M8 21v-3l4-6 4 6v3"/>`,
-  // the notebook, open
-  opens: `<path d="M12 6.5 C9.5 4.9 6.5 4.6 3.4 5.1 C3.2 9.4 3.2 13.8 3.5 18.1 C6.6 17.6 9.6 17.9 12.1 19.6 C14.5 17.9 17.5 17.5 20.6 18 C20.8 13.7 20.8 9.4 20.5 5 C17.4 4.6 14.5 4.9 12 6.5 Z"/><path d="M12 6.7 C12.2 10.9 12.2 15.2 12.1 19.4"/><path d="M14.8 9.2 C15.9 8.8 16.9 8.7 17.9 8.7"/><path d="M14.8 12.9 C15.6 12.6 16.4 12.5 17.2 12.4"/>`,
-  timezone: `<circle cx="12" cy="12" r="8"/><path d="M4 12h16"/><ellipse cx="12" cy="12" rx="4" ry="8"/>`,
-  weekStart: `<rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/>`,
-  clock: `<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3.5 2"/>`,
-  theme: `<path d="M20 14.2A7.5 7.5 0 1 1 10.4 4.6 6 6 0 0 0 20 14.2z"/>`,
-  textSize: `<path d="M4 7V4h8v3M8 4v16M15 9V7h6v2M18 7v13"/>`,
-  highContrast: `<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 0 0 16z" fill="currentColor" stroke="none"/>`,
-  // the mug off the desk
-  deskDensity: `<path d="M3.9 8.8 C7.7 8.5 11.8 8.5 15.6 8.8 C15.8 12.5 15.5 15.9 14.6 19.1 C14.3 20 13.7 20.5 12.8 20.6 C10.7 20.8 8.7 20.8 6.7 20.6 C5.8 20.5 5.2 20 5 19.1 C4 15.9 3.7 12.5 3.9 8.8 Z"/><path d="M15.7 11 C18.4 10.2 20.7 11.5 20.6 13.9 C20.5 16.3 17.9 17.7 15.1 17.1"/><path d="M7.8 5.9 C6.8 4.9 8.7 4.1 7.8 3"/><path d="M11.8 5.9 C10.8 4.9 12.7 4.1 11.8 3"/>`,
-  favouriteAlbum: `<path d="M12 20.3S5 16 5 11.1A3.9 3.9 0 0 1 12 8.6a3.9 3.9 0 0 1 7 2.5c0 4.9-7 9.2-7 9.2z"/>`,
-};
+// The drawing beside a setting's name. The drawings are in js/seticons.js, keyed by the settings field.
 function setIco(key) {
   const d = SET_ICONS[key];
   return d ? `<svg class="set-ico" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>` : "";
@@ -40529,7 +40508,7 @@ function setCheckHTML(key, name, desc, under = "") {
   const locked = midRun || (key === "sound" && sfx.status().unavailable);
   if (midRun) desc = "locked until this run ends";
   return `<button type="button" class="set-check${waits === null ? "" : " is-resting"}" data-toggle="${key}" aria-pressed="${!!settings[key]}"${locked ? " disabled" : ""}>` +
-    `<span class="set-check-box">${SET_TICK_SVG}</span>` +
+    `<span class="set-check-box">${SET_TICK_SVG}</span>${setIco(key)}` +
     `<span class="set-check-lbl"><span class="set-check-name">${name}</span>` +
     (desc ? `<span class="set-check-desc"${key === "sound" ? ' id="soundStatus"' : ""}>${desc}</span>` : "") + under + `</span></button>`;
 }
