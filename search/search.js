@@ -13,7 +13,7 @@ import {
   plainWords,
   variantBody,
 } from "../js/match.js";
-import { ALBUM_COLORS, CB_ALBUM_COLORS, SEARCH_KEY, SETTINGS_KEY, UNRELEASED_ALBUM } from "../js/config.js";
+import { ALBUM_COLORS, CB_ALBUM_COLORS, FOUND_KEY, SEARCH_KEY, SETTINGS_KEY, UNRELEASED_ALBUM } from "../js/config.js";
 import { canShare, shareOrCopy, SITE_URL } from "../js/share.js";
 import { dealDay, dayKeyIn, tagSVG } from "../js/lyricday.js";
 import { initSnow } from "./snow.js";
@@ -529,6 +529,7 @@ function renderExplain() {
 let lastSearch = null;
 let searchTimer = null;   // the pause after a keystroke, before the search it asked for
 function runSearch() {
+  clearTimeout(neverSangTimer);
   clearTimeout(searchTimer);   // this is that search: left to run, it drew every result a second time
   keepSearch();
   renderChips();
@@ -805,6 +806,29 @@ function songTitleInk(color, paper, ink) {
   return paperTextInk(mix(album, ink, 0.8), mix(album, paper, 0.08), ink, 4.6);   // on .sx-album-body's tint
 }
 
+/* Nobody's There, a charm in the game: a word looked up here that she has never sung. The search
+   runs on every key, so the word has to rest a moment, and a word still being typed ("kar") is the
+   start of one she does sing and never counts. The game hands the charm over when it is next open. */
+const NEVER_SANG_MS = 1200;
+let neverSangTimer = 0;
+function checkNeverSang(terms) {
+  const word = terms.length === 1 ? canonicalMatchText(terms[0]).toLowerCase().trim() : "";
+  if (state.section !== "any" || state.pos !== "any" || !/^\p{L}{3,}$/u.test(word)) return;
+  neverSangTimer = setTimeout(() => {
+    const sung = SONGS.some((s) => s.sections.some((sec) => (sec.lines || []).some((l) => {
+      const line = canonicalMatchText(l).toLowerCase();
+      for (let at = line.indexOf(word); at >= 0; at = line.indexOf(word, at + 1))
+        if (!at || !/\p{L}/u.test(line[at - 1])) return true;
+      return false;
+    })));
+    if (sung) return;
+    try {
+      const found = JSON.parse(localStorage.getItem(FOUND_KEY)) || {};
+      localStorage.setItem(FOUND_KEY, JSON.stringify({ ...found, neverSang: true }));
+    } catch (e) { /* storage blocked */ }
+  }, NEVER_SANG_MS);
+}
+
 function render(terms, groups) {
   // A new result state clears both the hidden albums and the bar's hover/lock
   // classes. Replacing only its spans would leave every new colour dimmed.
@@ -830,6 +854,7 @@ function render(terms, groups) {
     renderRail([]);
     LAST_COUNTS = null;
     setEraTint(null);
+    checkNeverSang(terms);
     return;
   }
   // "Play this word" — only for a SINGLE term that is a real prompt word the game can

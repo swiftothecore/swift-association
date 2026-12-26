@@ -42,7 +42,7 @@
  * Paths are relative so the worker works at the site root (swiftassociation.com)
  * and under any project subpath, without hardcoding the origin.
  */
-const CACHE = "stta-v1065";
+const CACHE = "stta-v1066";
 const GUEST_CACHE = "stta-guests";
 // Filled by js/sound.js, and only for a player who turns the sound on. Named here so activate keeps it.
 const SOUND_CACHE = "stta-sounds";
@@ -96,6 +96,8 @@ const ASSETS = [
   "js/gueststamp.js",
   "js/config.js",
   "js/match.js",
+  "js/curious.js",
+  "js/guesttitles.js",   // loaded by js/app.js only when a line has matched nothing
   // Structured, state-free result-card context selection.
   "js/lyric-reveal.mjs",
   // The drawn verdict marks and the song waveform under a verdict (pure; app.js imports both

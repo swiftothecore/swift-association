@@ -53,7 +53,7 @@ function openPage({ tab, local, session, navigation = 'navigate', run = {} }) {
     foldRunProgress() {}, endGame() { log.ended++; }, runDecided: () => false, dropRunPause() {},
     bonusRunDecided: () => false, quitBonusGame() { log.shelfEnded++; },
     quitGame() { log.quits++; ctx.stampDailyLiveClock(); screen.remove('active'); },
-    notifyNote: (head) => log.notes.push(head), stopDailyOwnerBeat() {},
+    notifyNote: (head) => log.notes.push(head), claimFound() {}, stopDailyOwnerBeat() {},
     liveRunScreen: () => (screen.contains('active') ? ctx.screens.game : null), pausesWhenAway: () => false,
     claimDailyRun: owner.claim, releaseDailyRun: (id) => { if (owner.read()?.owner === id) local.removeItem('owner'); },
     loadDailyResult: () => null, loadDailyProgress: () => JSON.parse(local.getItem('progress') || 'null'),

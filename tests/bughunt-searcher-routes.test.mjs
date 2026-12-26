@@ -145,7 +145,7 @@ test('the no-results tip names the typo mode the way its button does', () => {
   const counter = { innerHTML: '' };
   const blank = { innerHTML: '', textContent: '', dataset: {}, classList: { add() {}, remove() {}, toggle() {} }, querySelectorAll: () => [] };
   const context = vm.createContext({ ...util, ...match,
-    $: (id) => (id === 'counter' ? counter : blank), clearIsolate() {}, renderRail() {}, setEraTint() {},
+    $: (id) => (id === 'counter' ? counter : blank), clearIsolate() {}, renderRail() {}, setEraTint() {}, checkNeverSang() {},
     state: { grouped: true, section: 'any', pos: 'any', mode: 'stem' },
   });
   vm.runInContext('let pinnedAlbum = null, LAST_COUNTS = null;\n' + between(search, 'function render(terms, groups)', 'if (!songs) {') +

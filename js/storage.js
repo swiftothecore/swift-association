@@ -7,7 +7,7 @@ import {
   DAILY_OWNER_KEY, DAILY_OWNER_TTL_MS,
   BREADTH_KEY, WEEKDAYS_KEY, DATES_KEY, EXPLORER_TOKENS, RANDOM_KEY, GOAL_KEY, ACH_FOLD_KEY,
   DAY_TYPES_KEY, DICE_KEY, SHELF_TYPES,
-  SETTINGS_KEY, METRICS_KEY, APP_PREFIX, DEFAULT_SETTINGS,
+  SETTINGS_KEY, METRICS_KEY, FOUND_KEY, APP_PREFIX, DEFAULT_SETTINGS,
   CHALLENGES_KEY, CHALLENGE_TOKENS_KEY,
   ALBUM_FOCUS_KEY, ALBUM_FOCUS_TARGET, DIFF_RANK,
   ADAPTIVE_LEGACY_KEY,
@@ -1335,6 +1335,16 @@ export function tapPageMark(kind) {
   saveMetrics(m);
   return m.marksTapped;
 }
+// The plots read in the graveyard and the words read in the glossary: two more sets, kept the same
+// way for the same reason. `field` is "gravesRead" or "glossRead". Returns the set so far.
+export function noteRead(field, key) {
+  const m = loadMetrics();
+  const read = { ...(m[field] || {}) };
+  if (read[key]) return read;
+  read[key] = true;
+  saveMetrics({ ...m, [field]: read });
+  return read;
+}
 export function pageMarksTapped() {
   return loadMetrics().marksTapped || {};
 }
@@ -2092,8 +2102,9 @@ export function resetStatsAll() {
   const m = loadMetrics();
   removeByPrefix(STATS_KEY);
   try { localStorage.removeItem(METRICS_KEY); } catch (e) { /* ignore */ }
-  if (m.mugSips || Object.keys(m.marksTapped || {}).length || Object.keys(m.selfTitled || {}).length) {
-    saveMetrics({ ...loadMetrics(), mugSips: m.mugSips || 0, marksTapped: m.marksTapped || {}, selfTitled: m.selfTitled || {} });
+  if (m.mugSips || m.gravesRead || m.glossRead || Object.keys(m.marksTapped || {}).length || Object.keys(m.selfTitled || {}).length) {
+    saveMetrics({ ...loadMetrics(), mugSips: m.mugSips || 0, marksTapped: m.marksTapped || {}, selfTitled: m.selfTitled || {},
+      ...(m.gravesRead && { gravesRead: m.gravesRead }), ...(m.glossRead && { glossRead: m.glossRead }) });
   }
   try { localStorage.setItem(STATS_VOIDED_KEY, new Date().toISOString()); } catch (e) { /* ignore */ }
 }
@@ -2110,13 +2121,16 @@ export function resetAchievements() {
     localStorage.removeItem(DICE_KEY);
   } catch (e) { /* ignore */ }
   try { localStorage.removeItem(WORD_RECENT_KEY); } catch (e) { /* ignore */ }   // Change Of Heart's
+  try { localStorage.removeItem(FOUND_KEY); } catch (e) { /* ignore */ }
   // More ledgers that exist only for a charm, kept in the metrics object: the desk mug's taps,
   // the page marks poked, the self-titled words and the two cross-run streaks. Left standing,
   // each charm re-awards itself on the next load or the next answer.
   const m = loadMetrics();
   if (m.mugSips || Object.keys(m.marksTapped || {}).length || Object.keys(m.selfTitled || {}).length ||
-      m.correctRunStreak || m.noTimeoutStreak) {
+      m.gravesRead || m.glossRead || m.correctRunStreak || m.noTimeoutStreak) {
     m.mugSips = 0;
+    delete m.gravesRead;
+    delete m.glossRead;
     m.marksTapped = {};
     m.selfTitled = {};
     m.correctRunStreak = 0;

@@ -87,7 +87,7 @@ test("initials typed on a page whose list struck their song hand that song in", 
     typosForgiven: true, SLIP_LIST_MIN: 6,
     dropdownLate: () => false, roundAcceptsSong: () => true, isGiveawayPick: struck, barredTag: () => "", firstCard: () => 0,
     effectiveDropdown: () => true, $: (id) => (id === "songInput" ? input : { textContent: "" }),
-    ddSteered: false, enterHeldFor: "", activeIndex: 0, suggestionIndex: -1, dropdownItems: [],
+    ddSteered: false, namesNoSong: () => false, enterHeldFor: "", activeIndex: 0, suggestionIndex: -1, dropdownItems: [],
     renderDropdown() {}, enterTieText: () => "", pageTwin: (s) => s,
     baseTitleOf: (t) => String(t || "").replace(/\s*[([][^()[\]]*[)\]]\s*$/, "").trim(),
   });

@@ -76,7 +76,7 @@ import {
   RANDOM_CATEGORIES, RANDOM_UNPLAYED_WEIGHT, RANDOM_GOAL_WEIGHT,
   STREAK_FLOOR, STREAK_CAP, STREAK_SALT, STREAK_TIERS,
   STREAK_THROW, STREAK_DROP, STREAK_SPIN, STREAK_MS, STREAK_SIZE, STREAK_CONE,
-  ACH_KEY, SETTINGS_KEY, RECORDS_KEY, HISTORY_KEY, TAKES_KEY, METRICS_KEY, CHALLENGES_KEY, BONUS_KEY, RUTHLESS_KEY, TRACKS_KEY, CUSTOM_KEY, KEEPSAKES_KEY, STICKERS_KEY, KEEPSAKES_SEEN_KEY, DAILY_KEY, DAILY_OWNER_KEY, DAILY_OWNER_BEAT_MS,
+  ACH_KEY, FOUND_KEY, SETTINGS_KEY, RECORDS_KEY, HISTORY_KEY, TAKES_KEY, METRICS_KEY, CHALLENGES_KEY, BONUS_KEY, RUTHLESS_KEY, TRACKS_KEY, CUSTOM_KEY, KEEPSAKES_KEY, STICKERS_KEY, KEEPSAKES_SEEN_KEY, DAILY_KEY, DAILY_OWNER_KEY, DAILY_OWNER_BEAT_MS,
   DESK_PROPS, DESK_PRESET_HIDDEN, WORD_SONGS_KEY, WORD_RECENT_KEY, WORD_CAUGHT_KEY, LAST_STATS_TAB_KEY,
   FINISH_WORD_SONGS, FINISH_WORDS_STITCHES, CHANGE_OF_HEART_RUN,
 } from "./config.js";
@@ -113,6 +113,7 @@ import { handFrom } from "./penfill.js";
 import * as F13 from "./form13.js";
 import { postmarkSVG, postmarkDate } from "./postmark.js";
 import { zineCover, hasCover } from "./zine.js";
+import { curiousLine, guestTitle, runningCount, CURIOUS_TIMES, TYPED_CURIOUS } from "./curious.js";
 import { metronomeStill, liveMetronome } from "./metronome.js";
 import { pageArt, heartsArt, ticketArt, passArt } from "./drawnote.js";
 import { dealBody, bonusDealTerms, ruthlessDealTerms, dealGoal, dealInk } from "./dealcard.js";
@@ -167,7 +168,7 @@ import {
   loadCharmFolds, setCharmFold, saveCharmFolds,
   loadSongTally, saveSongTally, recordGameTally, loadCaughtWords, nemesisWord, loadWordSongs, recordWordSongs, loadWordRecent,
   loadCustom, saveCustom, resetCustom, newCustomId, pickCustomStock, CUSTOM_DRAFT_ID,
-  runLogVoided, statsVoidedAt, loadMetrics, saveMetrics, recordGameMetrics, bumpCorrectRunStreak, bumpMugSips, tapPageMark, pageMarksTapped,
+  runLogVoided, statsVoidedAt, loadMetrics, saveMetrics, recordGameMetrics, bumpCorrectRunStreak, bumpMugSips, noteRead, tapPageMark, pageMarksTapped,
   noteSelfTitledWord,
   loadSettings, saveSettings,
   exportData, importData,
@@ -745,6 +746,7 @@ function applySettings() {
   // The attribute lives on <html> so the pre-paint script (which runs before <body> exists)
   // and this function write to the same element, and CSS keys off :root[data-theme].
   document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+  countThemeFlip(dark);
   paintThemeColor(dark);
   const rm = settings.reduceMotion === "on" ? "on"
            : settings.reduceMotion === "off" ? "off"
@@ -4637,7 +4639,7 @@ function unlock(id) {
   // earned later on the desk, are not three off a single run.
   const screenNow = activeScreenName();
   if (!bonusGame && gameType !== "ruthless" && (screenNow === "game" || screenNow === "results") &&
-      newlyUnlocked.length >= 3) unlock("earn-3-achievements-one-run");
+      newlyUnlocked.filter((x) => !TYPED_CURIOUS.has(x)).length >= 3) unlock("earn-3-achievements-one-run");
   // A shelf ending prints the run's charms, and this one may have landed after it was drawn
   // (keeping the back cover is the case that matters). No-ops everywhere else. `bonusEnded`
   // stays up after the shelf is left, so it is read with the screen the row is drawn on.
@@ -5098,6 +5100,107 @@ function checkCapsEgg(raw) {
   const s = String(raw || "");
   if ((s.match(/[A-Za-z]/g) || []).length < 2) return;
   if (s === s.toUpperCase() && s !== s.toLowerCase()) unlock("submit-answer-in-all-caps");
+}
+
+/* ---------- The curious charms ----------
+   Secret charms for doing something odd to see whether there is one for it. js/curious.js judges a
+   typed line; the rest are counted here, next to the thing they count. */
+// A line sent with Enter, judged on what it says and never on whether it was right. Not a card the
+// arrows chose, whose words are not the player's, and never a clock that ran out (the caller's `song`
+// and `isTimeout`).
+function checkCuriousLine(raw) {
+  const guest = gameType === "guest" || gameType === "lineup";
+  for (const id of curiousLine(raw, { name: getPlayerName(), songs: allSongs, albums: STUDIO_ALBUMS, guest })) unlock(id);
+  if (guest || earnedAchievements["submit-guest-artist-song"] || challengeRunActive) return;
+  const songs = allSongs;
+  import("./guesttitles.js").then(({ GUEST_TITLES }) => {
+    if (guestTitle(raw, GUEST_TITLES, songs)) unlock("submit-guest-artist-song");
+  }).catch(() => { /* offline before it was saved: the next try asks again */ });
+}
+
+// The lines above that cannot be the start of a title being typed. A signature and a title spelled
+// backwards can be ("Red" signs as well as it answers), so those leave the list alone.
+const NAMES_NO_SONG = new Set(["submit-delicate-chant", "submit-taylor-swift", "submit-i-dont-know", "submit-album-that-is-no-song"]);
+function namesNoSong(raw) {
+  return curiousLine(raw, { songs: allSongs, albums: STUDIO_ALBUMS, guest: gameType === "guest" || gameType === "lineup" })
+    .some((id) => NAMES_NO_SONG.has(id)) && !typedTitleSong(typedTitleKey(raw));
+}
+
+// What the 404 page and the searcher left behind (FOUND_KEY). Each flag is dropped only once its
+// charm is held, so one that lands while nothing can unlock waits for the next look.
+const FOUND_CHARMS = { lost: "find-404-page", neverSang: "search-word-she-never-sang" };
+function claimFound() {
+  try {
+    const found = JSON.parse(localStorage.getItem(FOUND_KEY));
+    if (!found || typeof found !== "object") return;
+    for (const [flag, id] of Object.entries(FOUND_CHARMS)) {
+      if (!found[flag]) continue;
+      unlock(id);
+      if (earnedAchievements[id]) delete found[flag];
+    }
+    if (Object.keys(FOUND_CHARMS).some((flag) => found[flag])) localStorage.setItem(FOUND_KEY, JSON.stringify(found));
+    else localStorage.removeItem(FOUND_KEY);
+  } catch (e) { /* storage blocked, or not ours to read */ }
+}
+
+// Stupid Games: throws since a deal was last played. Counted as the card is laid, so a throw that
+// dealt nothing is not one.
+const diceRefused = runningCount();
+// Can I Ask You A Question?: taps running on one seal in the drawer, or one written-out secret.
+const secretTaps = runningCount();
+function tapSecretCharm(el, key) {
+  if (!motionReduced()) {
+    const turn = el.style.rotate || "0deg";
+    el.animate?.([{ rotate: turn }, { rotate: `calc(${turn} - 9deg)` }, { rotate: `calc(${turn} + 7deg)` }, { rotate: turn }],
+      { duration: 240, easing: "ease-out" });
+  }
+  if (secretTaps.hit(key) >= CURIOUS_TIMES) unlock("tap-same-secret-charm-13-times");
+}
+
+// When The Sun Came Up: the page turned by the player's own setting. A phone going dark at sunset
+// changes the page too, and that is not a flip.
+const themeFlips = runningCount();
+let themeFlipSeen = null;
+function countThemeFlip(dark) {
+  const was = themeFlipSeen;
+  themeFlipSeen = { setting: settings.theme, dark };
+  if (was && was.dark !== dark && was.setting !== settings.theme && themeFlips.hit() >= CURIOUS_TIMES)
+    unlock("flip-day-and-night-13-times");
+}
+
+// I Keep Maps: a plot counts once its card is up, whichever way it was reached.
+function readGrave(id) {
+  const read = noteRead("gravesRead", id);
+  if (GRAVEYARD.every((g) => read[g.id])) unlock("visit-every-graveyard-plot");
+}
+
+/* Beggin' For Footnotes: a word is read once its definition has sat on screen for a moment, so
+   flicking to the bottom reads nothing on the way. Only the words the page is showing are asked
+   for, since the rest are not written in until the player meets them. */
+const GLOSS_READ_MS = 700;
+let glossReader = null;
+const glossReading = new Map();
+function watchGlossary() {
+  glossReader?.disconnect();
+  for (const t of glossReading.values()) clearTimeout(t);
+  glossReading.clear();
+  if (earnedAchievements["read-whole-glossary"] || typeof IntersectionObserver !== "function") return;
+  glossReader = new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      const slug = target.dataset.glossRow;
+      clearTimeout(glossReading.get(slug));
+      glossReading.delete(slug);
+      if (isIntersecting) glossReading.set(slug, setTimeout(() => readGlossWord(slug), GLOSS_READ_MS));
+    }
+  }, { threshold: 0.6 });
+  for (const row of screens.glossary.querySelectorAll("[data-gloss-row]")) glossReader.observe(row);
+}
+function readGlossWord(slug) {
+  glossReading.delete(slug);
+  if (!screens.glossary.classList.contains("active")) return;
+  const read = noteRead("glossRead", slug);
+  const rows = [...screens.glossary.querySelectorAll("[data-gloss-row]")];
+  if (rows.length && rows.every((r) => read[r.dataset.glossRow])) unlock("read-whole-glossary");
 }
 
 // A Wrinkle In Time — 13:13 on the 13th, caught while a game is actually running. Cheap enough
@@ -6445,6 +6548,13 @@ function renderAchievementsPage() {
       scrollToCharms(section);
       carryFocusTo(e, section);
     }));
+  // The seals can be poked, though nothing on the page says so. By place in the row, since a seal
+  // stands for a charm it does not name.
+  $("achievementsBody").querySelectorAll(".ach-seals-wax").forEach((row) =>
+    [...row.children].forEach((seal, i) =>
+      seal.addEventListener("click", () => tapSecretCharm(seal, row.parentElement.id + ":" + i))));
+  $("achievementsBody").querySelectorAll(".ach.secret.hinted").forEach((tile, i) =>
+    tile.addEventListener("click", () => tapSecretCharm(tile.querySelector(".charm-q"), "tile:" + i)));
   // The way back up from the foot of a family to the panel the jumps start from.
   $("achievementsBody").querySelectorAll("[data-ach-return]").forEach((btn) =>
     btn.addEventListener("click", (e) => {
@@ -24537,7 +24647,7 @@ async function startDealt() {
   try {
     const took = await dispatchRandom(entry);
     if (took === "left") return;
-    if (took) { if (!devNoLog) foldDicePick(); return; }
+    if (took) { diceRefused.clear(); if (!devNoLog) foldDicePick(); return; }
     // A guest says its own piece, and so does a daily open in another tab. The dice are right there for another go,
     // and will not offer what just refused.
     if (entry.cat === "guest") for (const g of GUESTS) dealPassed.add(randomToken("guest", g.id));
@@ -24830,6 +24940,7 @@ function dealRandom() {
   resolveRandomDifficulty(entry);
   dealPassed.add(entry.token);
   openDeal(entry);
+  if (diceRefused.hit() >= CURIOUS_TIMES) unlock("throw-dice-13-times-without-playing");
 }
 
 function startGame(opts) {
@@ -35617,6 +35728,7 @@ function submitAnswer(song, isTimeout) {
     // attempt whether or not it matches, but it has to be sent: the charm says "answer".
     if (currentWord === "somewhere" && normalizeTitle($("songInput").value || "") === "paris") unlock("answer-paris-for-somewhere");
     checkCapsEgg($("songInput").value);
+    if (!song && !ddSteered) checkCuriousLine($("songInput").value);
     // A Crook Who Was Caught — handing the prompt word back as though it were the answer. Not on
     // Common Thread, where the answer genuinely IS a word and typing the thread is just playing
     // the page properly.
@@ -35654,6 +35766,9 @@ function submitAnswer(song, isTimeout) {
       // Titles a slip away are only a guess: one Escape has put away is not handed in, as a match still is,
       // and none stands in front of a line the page would take.
       if (near && (ddDeclined || (!ddSteered && hintTier < 3 && !titleOnlyNow() && matchLyricLine($("songInput").value)))) dropdownItems = [];
+      // "Taylor Swift", "idk" and their like name no song, whatever card their letters happen to run
+      // through ("us." carries her name in its credit), so Enter does not hand one in.
+      if (!ddSteered && dropdownItems.length && namesNoSong($("songInput").value)) dropdownItems = [];
       if (dropdownItems.length) {
         const first = firstCard(dropdownItems, $("songInput").value);
         suggestionIndex = activeIndex >= 0 ? activeIndex : first;
@@ -42185,6 +42300,7 @@ function renderGlossary() {
     `</nav>`;
   el.innerHTML = html;
   relayGlossary();
+  watchGlossary();
 }
 function relayGlossary() {
   const lay = () => { glossLayoutKey = ""; layoutGlossary(); };
@@ -42423,6 +42539,7 @@ function renderGraveyard() {
   const total = GRAVEYARD.length;
   if (graveyardIndex !== GRAVEYARD_MAP) graveyardIndex = Math.max(0, Math.min(total - 1, graveyardIndex));
   el.innerHTML = graveyardIndex === GRAVEYARD_MAP ? graveyardMapMarkup() : graveyardCardMarkup();
+  if (graveyardIndex !== GRAVEYARD_MAP) readGrave(GRAVEYARD[graveyardIndex].id);
 }
 
 function graveyardMapMarkup() {
@@ -48661,6 +48778,8 @@ async function init() {
     if ($("guestCharmsBtn")) renderGuestShelfPage();
     if ($("ruthlessCharmsBtn")) { renderRuthlessPage(); fitRuthlessDoc(); }
   });
+  window.addEventListener("storage", (e) => { if (e.key === FOUND_KEY) claimFound(); });
+  window.addEventListener("pageshow", (e) => { if (e.persisted) claimFound(); });
   window.addEventListener("storage", (e) => recordsChangedElsewhere(e.key));
   window.addEventListener("storage", (e) => keepsakesChangedElsewhere(e.key));
   window.addEventListener("storage", (e) => customChangedElsewhere(e.key));
@@ -48771,6 +48890,7 @@ async function init() {
     // the same way a ?word= link does.
     if (startedFromWord) welcomeSkipped = true;
     revealNotebook(startedFromWord ? null : () => {
+      claimFound();
       if (openBootRoute()) { welcomeSkipped = true; applyFirstDesk(); renderModePicker(); }
       else if (!finishLeftDaily()) maybeRunFirstRun();
     });

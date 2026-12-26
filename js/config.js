@@ -164,6 +164,9 @@ export const DAILY_OWNER_TTL_MS = 120000;  // a claim goes stale this long after
 export const DAILY_OWNER_BEAT_MS = 20000;  // how often a live daily run renews its claim
 export const TYPES_KEY = "swiftSongAssociation.typesPlayed";   // { [type]: true } — every game type ever finished, for Hits Different and the breadth rungs above it (see SHELF_TYPES)
 export const DAY_TYPES_KEY = "swiftSongAssociation.dayTypes";  // { d: "YYYY-MM-DD", types: {…} } — TODAY's game types only, for Every Single Day. One day deep on purpose: the charm asks about a sitting, so yesterday's is dead weight.
+// Curious charms found off the game's own page, waiting for it to be opened: { lost, neverSang }.
+// Written by 404.html (as a literal, it cannot import) and search/search.js, cleared once earned.
+export const FOUND_KEY = "swiftSongAssociation.found";
 export const DICE_KEY = "swiftSongAssociation.dicePicks";      // { n } — how many runs the randomiser has dealt you, for the two dice charms
 export const TALLY_KEY = "swiftSongAssociation.songTally";     // lifetime per-song/per-word tally — Favourite Song, Songs Discovered, Nemesis Word, I Hate It Here
 export const WORD_SONGS_KEY = "swiftSongAssociation.wordSongs"; // which songs have answered which word: { [word]: { [title]: count } }
@@ -5625,6 +5628,26 @@ export const ACHIEVEMENTS = [
   { id: "wear-every-mastery-cosmetic-at-once", name: "Style", desc: "Wear a chosen tape, paper, trinket, button finish, and button words all at once", tier: 3, secret: false, icon: "dressednotebook" },
   { id: "wear-blank-start-button", name: "The Quiet One", desc: "Wear the blank start button", secret: true, icon: "restbar" },
   { id: "set-every-cosmetic-to-random", name: "Hands Of Fate", desc: "Hand your trinket, button finish, and button words all to chance at once", secret: true, icon: "fortuneteller" },
+  /* ---- The curious charms (2026-12-26) ----
+     For trying something odd to see whether there is a charm for it. All secret, since each one IS
+     its own answer, and all repeatable on any notebook. The typed ones are read off the line as it
+     was sent and never say whether it was right (js/curious.js). None is in HIDDEN_ACH_IDS, so Is
+     It Over Now? costs what it did. */
+  { id: "submit-own-signature", name: "Whatever You Decide", desc: "Answer with the name you signed the notebook with", secret: true, icon: "placeholder" },
+  { id: "submit-delicate-chant", name: "One, Two, Three", desc: "Answer with the crowd's chant from Delicate", secret: true, icon: "placeholder" },
+  { id: "submit-taylor-swift", name: "Hey, It's Me", desc: "Answer “Taylor Swift”", secret: true, icon: "placeholder" },
+  { id: "submit-title-backwards", name: "Go Back To December", desc: "Answer with a song title spelled backwards", secret: true, icon: "placeholder" },
+  { id: "submit-guest-artist-song", name: "The Wrong Guy", desc: "Answer with a guest artist's song in one of Taylor's games", secret: true, icon: "placeholder" },
+  { id: "submit-only-punctuation", name: "You're Speechless", desc: "Answer with nothing but punctuation or emoji", secret: true, icon: "placeholder" },
+  { id: "submit-i-dont-know", name: "I Don't Know What To Think", desc: "Answer “idk”, “no idea”, or “help”", secret: true, icon: "placeholder" },
+  { id: "submit-album-that-is-no-song", name: "Another Name", desc: "Answer with an album that has no song of the same name", secret: true, icon: "placeholder" },
+  { id: "find-404-page", name: "A Wrong Turn", desc: "Go to a page of this site that doesn't exist", secret: true, icon: "placeholder" },
+  { id: "throw-dice-13-times-without-playing", name: "Stupid Games", desc: "Throw the dice 13 times in a row without playing what they deal", secret: true, icon: "placeholder" },
+  { id: "tap-same-secret-charm-13-times", name: "Can I Ask You A Question?", desc: "Tap the same secret charm 13 times in a row", secret: true, icon: "placeholder" },
+  { id: "visit-every-graveyard-plot", name: "I Keep Maps", desc: "Visit every plot in the graveyard", secret: true, icon: "placeholder" },
+  { id: "flip-day-and-night-13-times", name: "When The Sun Came Up", desc: "Switch between day and night 13 times in one sitting", secret: true, icon: "placeholder" },
+  { id: "search-word-she-never-sang", name: "Nobody's There", desc: "Search the lyric searcher for a word she has never sung", secret: true, icon: "placeholder" },
+  { id: "read-whole-glossary", name: "Beggin' For Footnotes", desc: "Read the glossary from top to bottom", secret: true, icon: "placeholder" },
   { id: "find-every-polaroid-keepsake", name: "You Took A Polaroid Of Us", desc: "Find every polaroid keepsake", tier: 3, secret: true, icon: "polaroid" },
   { id: "earn-every-hidden-achievement",   name: "Is It Over Now?",  desc: "Earn almost every secret charm",         tier: 3, secret: true,  icon: "hourglass" },
   { id: "earn-every-other-achievement",    name: "The Lucky One",    desc: "Earn every other charm",          tier: 3, secret: true,  icon: "clover" },
@@ -6019,6 +6042,9 @@ export const ACH_GROUP_OF = {
   "miss-only-first-and-last-round": "misfires",
   "submit-answer-in-all-caps": "misfires", "submit-prompt-word-as-answer": "misfires",
   "submit-title-answer-off-limits": "misfires",
+  "submit-own-signature": "misfires", "submit-delicate-chant": "misfires", "submit-taylor-swift": "misfires",
+  "submit-title-backwards": "misfires", "submit-guest-artist-song": "misfires", "submit-only-punctuation": "misfires",
+  "submit-i-dont-know": "misfires", "submit-album-that-is-no-song": "misfires",
   "quit-round-1-before-typing": "misfires", "give-up-after-12-before-13": "misfires",
   "take-first-suggestion-all-13-rounds": "misfires", "answer-same-song-twice-in-row": "misfires",
   "answer-same-song-3-times-one-game": "misfires", "same-final-score-3-games-in-row": "misfires",
@@ -6028,6 +6054,9 @@ export const ACH_GROUP_OF = {
      about when or where you were sitting, never how well you played. */
   "watch-autumn-leaves-fall": "margins",
   "tap-every-page-mark": "margins",
+  "find-404-page": "margins", "throw-dice-13-times-without-playing": "margins",
+  "tap-same-secret-charm-13-times": "margins", "visit-every-graveyard-plot": "margins",
+  "flip-day-and-night-13-times": "margins", "search-word-she-never-sang": "margins", "read-whole-glossary": "margins",
   "tap-desk-mug-1000-times": "margins",
   "type-reputation-tv": "margins", "open-settings-menu": "margins",
   "save-first-bracelet-keepsake": "margins", "find-every-polaroid-keepsake": "margins",

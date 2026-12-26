@@ -16,7 +16,7 @@ function harness(corpus = songs) {
   const context = vm.createContext({ displayText: (text) => util.censorText(text, false), albumColor: () => "#a00", ...util, ...match, state, SONGS: corpus,
     FUZZY_MIN: 0.78, FUZZY_FOUR_MIN: 0.75, FUZZY_SWAP_MIN_LENGTH: 4,
     ALBUM_INDEX: new Map(grouped.map((g, i) => [g.album, i])),
-    renderChips() {}, renderExplain() {}, renderInitial() {}, clearTimeout() {}, keepSearch() {},
+    renderChips() {}, renderExplain() {}, renderInitial() {}, clearTimeout() {}, neverSangTimer: 0, keepSearch() {},
     render: (terms, groups) => rendered.push(groups),
   });
   vm.runInContext(slice('function sectionName(', '// Narrate the live match/layout') +

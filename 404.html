@@ -17,7 +17,16 @@
   var ROUTES = ['records', 'charms', 'stats', 'mastery', 'challenges', 'bonus', 'guests', 'songbook',
                 'album-focus', 'ruthless', 'how-to-play', 'glossary', 'graveyard', 'credits'];
   var slug = location.pathname.replace(/^\/+|\/+$/g, '');
-  if (ROUTES.indexOf(slug) === -1) return;
+  if (ROUTES.indexOf(slug) === -1) {
+    // A Wrong Turn, a charm in the game, which hands it over when it is next open. The key is
+    // FOUND_KEY in js/config.js. The file opened by its own name is not a wrong turn.
+    if (slug && slug !== '404.html') try {
+      var found = JSON.parse(localStorage.getItem('swiftSongAssociation.found')) || {};
+      found.lost = true;
+      localStorage.setItem('swiftSongAssociation.found', JSON.stringify(found));
+    } catch (e) { /* storage blocked */ }
+    return;
+  }
   var extra = location.search ? '&' + location.search.slice(1) : '';
   location.replace('/?/' + slug + extra + location.hash);
 })();

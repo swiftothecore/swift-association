@@ -36,7 +36,7 @@ const world = (() => {
     albumWordMap: {}, albumOrder: [], wordBuckets: {}, rareFindMax: 5, lyricVocab: new Set(), lyricApostrophes: new Map(), promptRxCache: new Map(),
     gameType: 'classic', currentChallenge: null, focusAlbum: null, currentWord: '', currentSongs: [], chainLetter: '', warpWords: null, hintTier: 0,
     currentMode: config.MODES.easy, bonusGame: null, roundLyricOnly: false, devilDropOff: false, perkNoTitleOff: false, giveawaysHidden: true,
-    ddSteered: false, ddDeclined: false, enterHeldFor: '', activeIndex: 0, suggestionIndex: -1, dropdownItems: [], enterTieText: () => '', pageTwin: (s) => s,
+    ddSteered: false, namesNoSong: () => false, ddDeclined: false, enterHeldFor: '', activeIndex: 0, suggestionIndex: -1, dropdownItems: [], enterTieText: () => '', pageTwin: (s) => s,
     markSungLine: (m) => m, softRejectFlash() {}, scheduleVanish() {}, renderWordFx() {}, firstCard: () => 0, renderDropdown() {} });
   const from = app.indexOf('dropdownItems = effectiveDropdown() ? rankMatches('), to = app.indexOf('      } else {\n        const raw = $("songInput").value;', from);
   assert.ok(from > 0 && to > from, "submitAnswer's list branch moved");
