@@ -50,7 +50,7 @@
       root.setAttribute("data-reduce-motion", motion ? "on" : "off");
       root.setAttribute("data-anim-speed", cfg.animSpeed || "normal");
       var m = document.querySelector('meta[name="theme-color"]');
-      if (m) m.setAttribute("content", dark ? "#14110d" : "#f5efe1");
+      if (m) m.setAttribute("content", dark ? "#1d150e" : "#f5efe1");
     } catch (e) { /* light is the default; nothing to do */ }
   }
   apply();
@@ -218,8 +218,8 @@
       <g clip-path="url(#lpClip)">
         <!-- the desk seen through it, a shade brighter than the wood outside
              because the lens gathers light before it spreads it -->
-        <circle cx="356" cy="116" r="84" fill="#d3ba8e"/>
-        <g transform="rotate(-50 356 116)">
+        <circle class="lp-desk" cx="356" cy="116" r="84" fill="#d3ba8e"/>
+        <g class="lp-grain" transform="rotate(-50 356 116)">
           <!-- the magnified grain. It thickens toward the rim because that is
                where the mapping crowds it, not because it was drawn darker. -->
           <g fill="none" stroke="#6f4e20" stroke-linecap="round">

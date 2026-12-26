@@ -94,6 +94,10 @@ body {
    stays at a believable scale on phones; from 1200px up it tracks the viewport
    width exactly. Matches the game's breakpoint exactly. */
 @media (min-width: 1200px) { body { background-size: 100% auto; } }
+/* Phones and tablets get the game's own pictures of the wood (see body in styles.css), because Safari on
+   an iPhone does not draw the oak SVG here and leaves the desk flat. */
+@media (max-width: 700px) { body { background-image: url("../textures/oak-phone.webp"); background-size: 700px auto; } }
+@media (pointer: coarse) and (min-width: 701px) { body { background-image: url("../textures/oak-tablet.webp"); } }
 
 /* Desk lighting, fixed to the viewport (the lamp and camera, not the wood, so it
    must NOT scroll with the tile): faint top light, a gentle bottom shade and an
@@ -621,11 +625,13 @@ body::before {
    Base tokens copied verbatim from :root[data-theme="dark"] in styles.css, so the two
    pages are the same warm dark paper and the same warm off-white ink rather than two
    near-misses. --ink-faint and --pen are the searcher's own names with no game
-   counterpart, and are tuned below against those copied values. */
+   counterpart, and are tuned below against those copied values. --page-wash is not copied:
+   the game tints a panel with it and never the sheet, and laid over the whole sheet, as it
+   is here, it turns dark paper khaki. */
 :root[data-theme="dark"] {
   --paper: #2a241b;
   --paper-edge: #362e24;
-  --desk: #12100c;
+  --desk: #160f09;
   --ink: #ece5d6;
   --ink-soft: #b5ab96;
   /* Supporting text keeps enough contrast to read on tinted result paper too. */
@@ -633,7 +639,7 @@ body::before {
   --rule: rgba(236, 229, 214, 0.08);
   --margin: rgba(206, 86, 86, 0.5);
   --margin-line: rgba(206, 86, 86, 0.42);
-  --page-wash: rgba(224, 168, 58, 0.06);
+  --page-wash: transparent;
   --ink-accent: #e0a83a;
   --highlighter: rgba(240, 196, 90, 0.32);
   --pen: #e8847d;
@@ -645,11 +651,26 @@ body::before {
 /* The desk goes to night: the same oak tile under a heavy dark wash (the grain survives,
    just dimmed) with a warm pool of lamplight where the paper sits. Copied from the game's
    body / body::before so the two desks are the same room. */
-:root[data-theme="dark"] body { background-color: #12100c; }
+:root[data-theme="dark"] body { background-color: #1d150e; }
 :root[data-theme="dark"] body::before {
   background:
     radial-gradient(ellipse 66% 52% at 50% 26%, rgba(255, 212, 148, 0.12), rgba(255, 212, 148, 0) 62%),
-    linear-gradient(rgba(6, 5, 3, 0.88), rgba(6, 5, 3, 0.93));
+    linear-gradient(rgba(17, 8, 2, 0.89), rgba(13, 6, 2, 0.94));
+}
+/* An iPhone cuts the desk's fixed layer off above its toolbar, so there the night is laid into the
+   body's own picture of the wood and the layer above keeps only the lamp, as the game does it. */
+@supports (-webkit-touch-callout: none) {
+  @media (max-width: 700px), (max-height: 500px) {
+    body::before { -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+    :root[data-theme="dark"] body { --night: linear-gradient(rgba(17, 8, 2, 0.91), rgba(17, 8, 2, 0.91)); background-repeat: repeat, repeat-y; }
+    :root[data-theme="dark"] body::before { background: radial-gradient(ellipse 66% 52% at 50% 26%, rgba(255, 212, 148, 0.12), rgba(255, 212, 148, 0) 62%); }
+  }
+  @media (max-width: 700px) {
+    :root[data-theme="dark"] body { background-image: var(--night), url("../textures/oak-phone.webp"); background-size: auto, 700px auto; }
+  }
+  @media (min-width: 701px) and (max-height: 500px) {
+    :root[data-theme="dark"] body { background-image: var(--night), url("../textures/oak-tablet.webp"); background-size: auto, 1200px auto; }
+  }
 }
 
 /* Desk props are physical objects and keep their own colours, so they are dimmed rather
@@ -661,6 +682,9 @@ body::before {
 :root[data-theme="dark"] .dx-loupe {
   filter: drop-shadow(5px 12px 11px rgba(0, 0, 0, 0.5)) saturate(0.82) brightness(0.6);
 }
+/* the wood seen through the glass is the desk, not the prop, so it goes to night with the desk */
+:root[data-theme="dark"] .lp-desk { fill: #3d3427; }
+:root[data-theme="dark"] .lp-grain :is(g, ellipse) { stroke: #0d0905; }
 :root[data-theme="dark"] .dx-lyric {
   filter: drop-shadow(0.8px 2.2px 1.6px rgba(0, 0, 0, 0.5)) saturate(0.82) brightness(0.6);
 }
@@ -756,15 +780,17 @@ body::before {
   border-top-color: rgba(236, 229, 214, 0.16);
   border-bottom-color: rgba(236, 229, 214, 0.16);
 }
-:root[data-theme="dark"] .sx-rail button:hover { background: #423a2e; }
+:root[data-theme="dark"] .sx-rail button:hover { background: color-mix(in srgb, var(--al) 32%, #4a4134); color: var(--ink); }
 
-/* Album colours are NOT re-tuned for the night, deliberately, and neither is the song title
-   that mixes into them. They are the game's identity palette and it does not re-tune them
-   either, so a second interpretation here would put the two pages' albums out of step for no
-   gain. It also is not needed: .sx-song-title is color-mix(album 80%, --ink), and --ink flips
-   with the theme, so the mix mostly self-corrects: the weak end just moves from the pale albums to
-   the dark ones. Do not "fix" one by lifting the album share. A colour that lands under 4.5:1 takes
-   more ink instead, worked out per theme by songTitleInk in search.js.
+/* Album colours are NOT re-tuned for the night here, deliberately, and neither is the song title
+   that mixes into them. The game does lift its dark albums at night, on marks with nothing round
+   them: a tick, a dot, a rule, and the pieces of its songs named bar (--lift-line and --lift-fill
+   in styles.css). Here the bar, the legend, and the dots each have a pale ring to hold them off it
+   (above), so they keep the inks they wear by day. The title needs no lift either: .sx-song-title
+   is color-mix(album 80%, --ink), and --ink flips with the theme, so the mix mostly self-corrects:
+   the weak end just moves from the pale albums to the dark ones. Do not "fix" one by lifting the
+   album share. A colour that lands under 4.5:1 takes more ink instead, worked out per theme by
+   songTitleInk in search.js.
    The one member of that family that cannot self-correct is the song rule, which mixes into a
    hardcoded cream instead of a token. */
 :root[data-theme="dark"] .sx-song-title {

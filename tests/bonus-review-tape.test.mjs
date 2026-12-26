@@ -143,7 +143,7 @@ test("the strips nobody bought lift off in reading order, inside half a second",
 test("the tape is flat, dims at night, and gives a thumb forty pixels", () => {
   const rule = (sel) => css.match(new RegExp(`\\n  ${sel.replace(/[.[\]()"*:>+]/g, "\\$&")} \\{([^}]*)\\}`))?.[1];
   assert.match(rule(".bg-tape-strip"), /background: #fffdf6; box-shadow/);
-  assert.match(rule(':root[data-theme="dark"] .bg-tape-strip'), /background: #c9bfa8/);
+  assert.match(rule(':root[data-theme="dark"] .bg-tape-strip'), /background: #8a7e67/, "dim enough that the words left showing are read first");
   assert.doesNotMatch(css.slice(css.indexOf("  .bg-tape {"), css.indexOf("@keyframes bgPeel")), /gradient/);
   assert.match(css, /\.bg-tape-strip, \.bg-tape\.was-taped::before \{/, "the wash is the strip's own shape");
   const coarse = css.match(/@media \(pointer: coarse\) \{\n    \.bg-redact\.is-live[\s\S]*?\n  \}/)[0];

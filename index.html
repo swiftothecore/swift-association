@@ -38,8 +38,9 @@ if (location.pathname.endsWith('/index.html')) {
     var dark = t === "dark" ||
       (t === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
     document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+    if (t === "system") document.documentElement.setAttribute("data-theme-auto", "");   // no switch on the desk
     var m = document.querySelector('meta[name="theme-color"]');
-    if (m) m.setAttribute("content", dark ? "#14110d" : "#f5efe1");
+    if (m) m.setAttribute("content", dark ? "#1d150e" : "#f5efe1");
   } catch (e) { /* light is the default; nothing to do */ }
 })();
 </script>
@@ -2311,6 +2312,9 @@ if (location.pathname.endsWith('/index.html')) {
      keepsakes icon hides. Both states ship in the markup; app.js flips data-on and CSS picks.
      Drawn by hand to sit with the cog beside it: the cone's edges bow slightly, the two
      waves are different lengths and the cross's strokes don't quite mirror. -->
+<!-- The speaker and the night switch share one box because ink.css tilts handwriting by its place among
+     its siblings: one more child of <body> turned the wordmark by a fifth of a degree. -->
+<div class="desk-switches">
 <button id="soundGear" class="settings-gear sound-gear" data-on="false" aria-pressed="false" aria-label="Sound effects">
   <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
     <path d="M10.9 5.2 C9.4 6.4 7.9 7.8 6.5 9.1 L3.4 9.2 C3.2 11.1 3.2 13 3.4 14.9 L6.5 15 C7.9 16.3 9.4 17.6 10.9 18.9 C11.2 14.4 11.2 9.7 10.9 5.2 Z"/>
@@ -2318,6 +2322,19 @@ if (location.pathname.endsWith('/index.html')) {
     <g class="sg-off"><path d="M15 9.8 C16.6 11.2 18.4 12.8 20.2 14.5"/><path d="M20.1 9.6 C18.5 11.1 16.8 12.7 15.1 14.3"/></g>
   </svg>
 </button>
+
+<!-- NIGHT ICON: turns the notebook over between its light page and its dark one, wearing the sun
+     and the crescent off the welcome. It shows the page you are on. It is only there while the
+     theme is Light or Dark: on System the device decides, and a tap would quietly take that away
+     (:root[data-theme-auto], set above and in applySettings). It has the seat beside the speaker
+     and holds it through play, and a phone finds it in Settings. -->
+<button id="nightGear" class="settings-gear night-gear" aria-pressed="false" aria-label="Dark notebook">
+  <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <g class="ng-day"><path d="M12.1 7.6 C14.6 7.6 16.5 9.6 16.4 12.1 C16.3 14.6 14.3 16.5 11.9 16.4 C9.4 16.3 7.5 14.3 7.6 11.9 C7.7 9.6 9.5 7.8 11.6 7.6"/><path d="M12.1 2.4 C12 3.4 12 4.4 12.1 5.3"/><path d="M11.9 18.7 C12 19.6 12 20.6 12 21.6"/><path d="M18.7 12.1 C19.6 12 20.6 12 21.6 11.9"/><path d="M2.4 11.9 C3.4 12 4.4 12 5.3 12.1"/><path d="M16.8 7.2 C17.4 6.6 18 6 18.7 5.4"/><path d="M5.3 5.4 C6 6 6.6 6.6 7.2 7.2"/><path d="M16.8 16.8 C17.4 17.4 18 18 18.6 18.7"/><path d="M7.2 16.8 C6.6 17.4 6 18 5.4 18.6"/></g>
+    <g class="ng-night"><path stroke-width="1.9" d="M19.4 14.8 C18.2 18 15.2 20.3 11.7 20.2 C7.2 20.1 3.8 16.4 3.9 11.9 C4 8.4 6.3 5.4 9.5 4.4 C8.8 5.7 8.4 7.2 8.5 8.8 C8.7 12.9 12.1 16.1 16.2 15.9 C17.4 15.8 18.5 15.4 19.4 14.8 Z"/></g>
+  </svg>
+</button>
+</div>
 
 <!-- WEATHER ICON: the off switch for whatever is falling, on the desk only while it falls (the
      Halloween leaves, the December snow) and never on a phone, where the settings divider has
@@ -2548,7 +2565,8 @@ if (location.pathname.endsWith('/index.html')) {
     [".di-floss svg", "outer", "day", ".di-beads-r svg.is-spilled"],
     [".di-lyric", "outer", "day", ".di-lyric svg"],
     ["#deskPrint", "outer", "day", "body[data-desk-print]"],
-    ["#deskSheet", "sheet", "day", "body[data-desk-print=film] #deskSheet[width], body[data-desk-print=ready] #deskSheet[width]"]
+    ["#deskSheet", "sheet", "day", "body[data-desk-print=film] #deskSheet[width], body[data-desk-print=ready] #deskSheet[width]"],
+    ["#nightGear", "attrs", "keep", "aria-pressed title"]
   ];
   boot.hash = function (s) {
     var h = 2166136261;

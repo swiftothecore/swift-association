@@ -154,7 +154,7 @@ export const TAPE_DEFS =
 
 // The perfect headline's gold foil: the results page's foilShift stops (styles.css,
 // .card.perfect .final-score .big) caught mid-sweep, a shade deeper at every stop because the
-// page version sits on a glow and this one sits on bare paper, where the pale centre washed
+// page version sits on a glow by day and this one sits on bare paper, where the pale centre washed
 // the 13's slash out. Bounding-box units, so each number catches its own light.
 const FOIL_DEF =
   `<linearGradient id="cardFoil" x1="0" y1="0" x2="1" y2="0.18">` +
@@ -349,6 +349,8 @@ export function buildCardSVG(meta, fontCss) {
       `.b-cord-hi{fill:none;stroke:#fffcf0;stroke-linecap:round;opacity:.6}` +
       `.b-prefix{font-family:"Courier Prime",monospace;font-size:10px;font-weight:700;letter-spacing:.04em;fill:var(--ink-soft)}` +
       `.b-cube-text{font-family:"Courier Prime",monospace;font-weight:700}` +
+      // the number cubes in the page's night bone, which styles.css also states: change both
+      (meta.night ? `.b-cube-body{fill:#d3c8ad}.b-cube-face{opacity:.5}` : "") +
     `</style>` +
     // washi-tape surface bits, mirroring styles.css .nav-tape (sheen + fibre + torn-edge shadow)
     TAPE_DEFS + pattern + (meta.perfect ? FOIL_DEF : "") + `</defs>` +

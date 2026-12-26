@@ -670,15 +670,16 @@ function ponyBead(x, y, fill, sc, rot, finish, u, idx) {
     // A hidden Daily result is not merely covered with CSS. The real finishes never enter the
     // DOM until reveal, so the strand cannot leak through an export, accessibility text, dev
     // inspection, or a failed overlay. What is drawn instead is a letter not opened yet: the
-    // page folded round the bead like an envelope and closed with a dab of sealing wax.
-    body = use(sil, `fill="var(--paper-edge)"`) + form +
+    // page folded round the bead like an envelope and closed with a dab of sealing wax. The two
+    // class names are what styles.css keeps it cream by at night.
+    body = `<g class="b-letter">` + use(sil, `fill="var(--paper-edge)"`) + form +
       // the two side folds, and the flap that comes down over them
       `<path d="M-10.6,9.6 C-7,6.4 -4.4,4.2 -2.2,2.6 M10.7,9.4 C7.2,6.2 4.6,4.2 2.3,2.7" fill="none" stroke="var(--ink-soft)" stroke-width="0.6" opacity="0.4" stroke-linecap="round"/>` +
-      `<path d="M-11.1,-8.6 C-6.6,-4.6 -3,-0.9 0.1,2.3 C3.3,-1 6.9,-4.8 11.2,-8.9" fill="#fff" fill-opacity="0.2" stroke="var(--ink-soft)" stroke-width="0.8" opacity="0.72"/>` +
+      `<path d="M-11.1,-8.6 C-6.6,-4.6 -3,-0.9 0.1,2.3 C3.3,-1 6.9,-4.8 11.2,-8.9" class="b-flap" fill="#fff" fill-opacity="0.2" stroke="var(--ink-soft)" stroke-width="0.8" opacity="0.72"/>` +
       // the wax, pressed a little out of round, and the lamp on it
       `<path d="M-2.5,2.2 C-2.9,0.2 -1.2,-1.1 0.5,-0.9 C2.3,-0.8 3.4,0.7 3,2.5 C2.7,4.3 1,5.3 -0.6,4.9 C-1.8,4.6 -2.4,3.5 -2.5,2.2 Z" fill="#a3302c" stroke="#5e1512" stroke-width="0.5"/>` +
       `<path d="M-1.4,0.9 C-0.8,0.2 0.2,-0.1 1.1,0.2" fill="none" stroke="#fff" stroke-width="0.6" opacity="0.6" stroke-linecap="round"/>` +
-      line("var(--ink-soft)");
+      line("var(--ink-soft)") + `</g>`;
   } else if (finish === "clear" || finish === "shielded") {
     // The tint is the album of the song the player actually NAMED on this page, which the run
     // records even for a wrong answer. It is deliberately faint and must stay that way: the
@@ -776,15 +777,17 @@ function heishi(u, x, y, sc, rot) {
 
 // An alphabet cube: square and white, its edges rounded over, the letter cut in typewriter
 // caps and inked. The pale copy of the letter a hair down and right is the far lip of the cut.
+// Night turns the body to bone and halves the face, by class: in styles.css for the page, and
+// again in js/braceletcard.js for the saved picture.
 function alphaCube(u, x, y, ch, sc, rot) {
   const s = 25, h = s / 2;
   const box = `x="${-h}" y="${-h}" width="${s}" height="${s}" rx="4.6"`;
   const letter = (dx, dy, ink) => `<text x="${dx}" y="${n(s * 0.21 + dy)}" text-anchor="middle" ` +
     `font-size="${n(s * 0.62)}" fill="${ink}" class="b-cube-text">${ch}</text>`;
   return `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(rot)}) scale(${n(sc)})">` +
-    `<rect ${box} fill="${CUBE}"/><rect ${box} fill="url(#${u}cube)"/>` +
+    `<rect class="b-cube-body" ${box} fill="${CUBE}"/><rect ${box} fill="url(#${u}cube)"/>` +
     // the face, inside the rounded-over edges
-    `<rect x="${-h + 2.5}" y="${-h + 2.3}" width="${s - 5}" height="${s - 5}" rx="3" fill="url(#${u}cubeface)"/>` +
+    `<rect class="b-cube-face" x="${-h + 2.5}" y="${-h + 2.3}" width="${s - 5}" height="${s - 5}" rx="3" fill="url(#${u}cubeface)"/>` +
     letter(0.45, 0.5, "#fff") + letter(0, 0, PEN) +
     `<path d="${CUBE_LINE}" fill="${PEN}" fill-rule="evenodd"/></g>`;
 }

@@ -51,14 +51,51 @@ for (const bar of [0, 11, 12, 15, 17]) {
   });
 }
 
-test("four buttons stand clear of each other and fit a phone on its side", () => {
+const rule = (sel) => { const m = css.match(new RegExp(`(?:^|\\n)\\s*${sel.replace(/[.[\]()*]/g, "\\$&")} \\{([^}]*)\\}`)); assert.ok(m, sel); return m[1]; };
+// The seats, worked out as the stylesheet does: gear, sound, night, weather, jar.
+function seats({ night, weather }) {
+  assert.match(rule(":root[data-theme-auto]"), /--day-switch: 0;/);
+  const at = (sel) => { const v = rule(sel).match(/--seat: ([^;]+);/)[1]; return new Function(`return ${v.replace("calc", "").replace("var(--day-switch, 1)", night ? 1 : 0)}`)(); };
+  return { sound: at(".sound-gear"), ...(night && { night: at(".night-gear") }), ...(weather && { weather: at(".weather-gear, .keepsakes-gear") }),
+    jar: at(weather ? "body[data-weather] .keepsakes-gear" : ".weather-gear, .keepsakes-gear") };
+}
+
+test("the buttons sit next to each other with no gap, whichever of them are on the desk", () => {
+  for (const night of [true, false]) for (const weather of [true, false]) {
+    const order = Object.values(seats({ night, weather }));
+    assert.deepEqual(order, order.map((_, i) => i + 1), JSON.stringify({ night, weather }));
+  }
+});
+
+test("five buttons stand clear of each other up the side of the page", () => {
   const [foot, step] = num(/bottom: calc\(max\((\d+)px, env\(safe-area-inset-bottom, 0px\)\) \+ var\(--seat, 0\) \* (\d+)px\)/);
   assert.ok(step >= 44 + 8);
-  assert.ok(390 - (foot + 3 * step + 44) > 120, "the top one stays under the masthead");
-  // Gear, sound, weather, jar: the jar last, so a round that hides it moves nothing else.
-  assert.match(band, /\.sound-gear \{ --seat: 1; \}/);
-  assert.match(band, /\.weather-gear, \.keepsakes-gear \{ --seat: 2; \}/);
-  assert.match(band, /body\[data-weather\] \.keepsakes-gear \{ --seat: 3; \}/);
-  // It has to come after the row's own seats, which weigh the same.
-  assert.ok(at > css.indexOf("body[data-weather] .keepsakes-gear { right: 172px; }"));
+  // Not a phone on its side, which keeps the gear alone: the shortest thing with this column is a small window.
+  assert.ok(480 - (foot + 4 * step + 44) > 120, "the top one stays under the masthead");
+});
+
+test("five in a row wait until they clear the wordmark", () => {
+  const m = css.match(/@media \(min-width: 900px\) and \(max-width: (\d+)px\)[^{]*\{\s*:root:not\(\[data-theme-auto\]\) body\[data-weather\] \.settings-gear \{ top: auto;/);
+  assert.ok(m);
+  const w = Number(m[1]) + 1, word = 452;   // the wordmark's width on a computer
+  assert.ok(w - (14 + 4 * 50 + 42) > (w + word) / 2 + 12, "the jar clears the last letter");
+});
+
+test("the row reads the same seats, 50px apart", () => {
+  assert.match(css, /\.settings-gear \{\s*position: fixed; top: 14px; right: calc\(var\(--rail, 14px\) \+ var\(--seat, 0\) \* 50px\);/);
+  assert.ok(at > css.indexOf("right: calc(var(--rail, 14px)"), "the column comes after the row, which weighs the same");
+});
+
+test("on System the day and night switch is not on the desk, from the first frame", () => {
+  const html = readFileSync(new URL("../index.html", import.meta.url), "utf8"), app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+  assert.match(css, /:root\[data-theme-auto\] \.night-gear \{ display: none; \}/);
+  assert.match(app, /toggleAttribute\("data-theme-auto", settings\.theme === "system"\)/);
+  const boot = html.slice(html.indexOf("// Set the theme before first paint")).match(/\(function \(\) \{[^]*?\}\)\(\);/)[0];
+  for (const [theme, auto] of [["light", false], ["dark", false], ["system", true], [undefined, false]]) {
+    const set = {};
+    new Function("localStorage", "document", "window", boot)({ getItem: () => theme && JSON.stringify({ theme }) },
+      { documentElement: { setAttribute: (k, v) => { set[k] = v; } }, querySelector: () => null }, { matchMedia: () => ({ matches: true }) });
+    assert.equal("data-theme-auto" in set, auto, String(theme));
+    assert.equal(set["data-theme"], theme === "dark" || theme === "system" ? "dark" : "light");
+  }
 });

@@ -661,7 +661,7 @@ export function initDev(api) {
   let heldSheet = null;
   let holdArmed = null;
   let holdBaseline = null;
-  const flipTokens = ["--ink-accent", "--highlighter", "--bead", "--page-wash"];
+  const flipTokens = ["--ink-accent", "--highlighter", "--word-swipe", "--bead", "--page-wash"];
   const idRefAttrs = new Set(["aria-labelledby", "aria-describedby", "aria-controls", "aria-owns",
     "aria-activedescendant", "aria-details", "aria-errormessage", "aria-flowto", "for", "headers",
     "list", "form", "itemref", "popovertarget", "commandfor"]);

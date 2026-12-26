@@ -40,3 +40,17 @@ test("every ink still reads on every earned paper", () => {
     for (const [, era, ink] of eras) reads(deeper.get(era) || ink, sheet, `${era} on ${paper}`);
   }
 });
+
+test("the word reads over the swipe behind it on every night page, and a turning page keeps its swipe", () => {
+  const hex = (rgb) => "#" + rgb.map((n) => Math.round(n).toString(16).padStart(2, "0")).join("");
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const paper = rgb(token(night, "--paper")), ink = token(night, "--ink");
+  for (const [start, era] of nightEras) {
+    const [r, g, b, a] = /--word-swipe:rgba\(([^)]+)\)/.exec(css.slice(css.indexOf(start)).split("\n")[0])?.[1].split(",").map(Number) || assert.fail(`${era} has no night swipe`);
+    // the rarest word, whose swipe is at full strength: 3:1 is the bar for letters this large
+    const swipe = hex([r, g, b].map((n, i) => n * a + paper[i] * (1 - a)));
+    assert.ok(ratio(ink, swipe) >= 3, `${era}: ${ratio(ink, swipe).toFixed(2)}:1`);
+  }
+  assert.match(block('  :root[data-theme="dark"] body[data-contrast="high"] {\n    --paper:'), /--word-swipe: initial;/);
+  assert.match(readFileSync(new URL("../js/app.js", import.meta.url), "utf8"), /const FLIP_PALETTE_TOKENS = \[[^\]]*"--word-swipe"/);
+});

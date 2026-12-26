@@ -634,7 +634,7 @@ function effectiveTheme() {
 // so the notch never stays cream over a dark page (or vice versa).
 function paintThemeColor(dark) {
   const m = document.querySelector('meta[name="theme-color"]');
-  if (m) m.setAttribute("content", dark ? "#14110d" : "#f5efe1");
+  if (m) m.setAttribute("content", dark ? "#1d150e" : "#f5efe1");
 }
 // Write the chosen words (and their mark) into the start button — the level-12 reward.
 //
@@ -746,8 +746,11 @@ function applySettings() {
   // The attribute lives on <html> so the pre-paint script (which runs before <body> exists)
   // and this function write to the same element, and CSS keys off :root[data-theme].
   document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+  // On System the device decides, so the desk's own switch stands down (see NIGHT ICON in index.html).
+  document.documentElement.toggleAttribute("data-theme-auto", settings.theme === "system");
   countThemeFlip(dark);
   paintThemeColor(dark);
+  paintNightGear(dark);
   const rm = settings.reduceMotion === "on" ? "on"
            : settings.reduceMotion === "off" ? "off"
            : (prefersReducedMotion() ? "on" : "off");
@@ -817,6 +820,16 @@ function paintCoverRibbon() {
 // desk memory in index.html, because the first frame needs it before this module has loaded.
 function paintCoverName() {
   window.__deskBoot?.paintName(settings.playerName);
+}
+
+/* ---------- Night icon (corner) ----------
+   A view of settings.theme, like the speaker below: CSS picks the sun or the crescent off
+   data-theme, and this keeps the words in step. */
+function paintNightGear(dark) {
+  const b = $("nightGear");
+  if (!b) return;
+  b.setAttribute("aria-pressed", dark ? "true" : "false");
+  b.title = dark ? "Dark notebook on. Tap for the light page." : "Dark notebook off. Tap to turn it on.";
 }
 
 /* ---------- Sound icon (corner) ----------
@@ -1792,7 +1805,7 @@ function renameFlipIds(root) {
   });
 }
 
-const FLIP_PALETTE_TOKENS = ["--ink-accent", "--highlighter", "--bead", "--page-wash"];
+const FLIP_PALETTE_TOKENS = ["--ink-accent", "--highlighter", "--word-swipe", "--bead", "--page-wash"];
 let activePageTurn = null;
 let eraOnScreen = null;   // the palette on screen before this task's era change (see applyEra)
 
@@ -6090,7 +6103,8 @@ function setSectionFold(id, folded) {
    Over all four bands at once sit two seamless tiles of small crisp flecks, each one flat shade
    lighter or darker than whatever colour is under it, covering about a third of the surface;
    61 and 47px wide, the tiles only line up again every 2867px. The fill's leading edge is loose
-   flecks rather than a cut, and a few stars cut out to bare paper wink on and off.
+   flecks rather than a cut, and a few stars cut out to bare paper wink on and off (at night they
+   are the bright fleck's white, because the page there would show as holes).
    Two heavier versions were built and thrown out, and both are worth not repeating. On the old
    12px pill, sparse fading dots with a spill of flecks past the tip and an outlined star on it
    read as dust, crumbs and a sticker. A 26 to 34px strip packed edge to edge with translucent
@@ -6156,8 +6170,9 @@ function charmMeterBarHTML(earned, total) {
     edge += `<polygon points="${meterHex(span(-1, 2.6), span(0, METER_BAR_H), span(0.8, 1.6), span(0, Math.PI))}"/>`;
   }
 
-  // The stars are bare paper showing through, one to each equal stretch of the fill so they
-  // never bunch up in one band. Each starts part-way through its own cycle.
+  // The stars are bare paper showing through by day and white by night (.ach-star), one to each
+  // equal stretch of the fill so they never bunch up in one band. Each starts part-way through
+  // its own cycle.
   let stars = "";
   // A sliver of fill is too short to hold one: the star would sit out on the empty track.
   const count = fill < 8 ? 0 : Math.min(6, Math.max(1, Math.round(fill / 15)));
@@ -6614,7 +6629,7 @@ function albumRainbowSegs(byAlbum, total, jump) {
   const order = [];
   for (const s of releasedSongs()) if (s.album && !order.includes(s.album)) order.push(s.album);
   return order.filter((a) => byAlbum[a]).map((a) => {
-    const style = `width:${(byAlbum[a] / total) * 100}%;background:${albumColor(a) || "var(--ink-soft)"}`;
+    const style = `width:${(byAlbum[a] / total) * 100}%;--alb:${albumColor(a) || "var(--ink-soft)"}`;
     return jump
       ? `<button type="button" class="cat-seg" style="${style}" data-sb-jump="${escapeHtml(a)}" data-tip="${escapeHtml(a)}: ${byAlbum[a]} found" aria-label="${escapeHtml(a)}, ${byAlbum[a]} found"></button>`
       : `<div class="cat-seg" style="${style}" title="${escapeHtml(a)}: ${byAlbum[a]}"></div>`;
@@ -7497,8 +7512,8 @@ function renderBestLine(el, mode, opts = {}) {
    and filled in by pencil.
 
    The lead sheet, a best's notes, the B-sides and the take sheet are paper in fixed stock,
-   written in fixed inks and taken down a stop at night, exactly as the Stats page's objects
-   are; the captions written ON the page stay in the page's own ink. */
+   written in fixed inks, and at night it starts creamier and is taken down to the level the
+   white papers on the Stats page are; the captions written ON the page stay in its own ink. */
 const TAKES_PER_SHEET = 20;       // takes written on each sheet; the next sheet peeks out below
 let takesShown = 0;               // takes currently on the page
 let recordsBackTarget = "start";  // where ← back returns to
@@ -18539,9 +18554,9 @@ function lineupWhoTag(song) {
   if (!names.length) return "";
   return `<span class="dd-who">` + names.map((n) => {
     // The night desk's swap, as the strip's beads take it: Billie's and Sabrina's near-black
-    // leads vanished into the dark suggestion card.
-    const ink = lineupInk(n, effectiveTheme() === "dark");
-    return `<i class="dd-who-dot"${ink ? ` style="background:${ink}"` : ""}></i>${escapeHtml(n.split(" ")[0])}`;
+    // leads vanished into the dark suggestion card. Both inks go on, and CSS picks.
+    const ink = lineupInk(n);
+    return `<i class="dd-who-dot"${ink ? ` style="--d:${ink};--n:${lineupInk(n, true)}"` : ""}></i>${escapeHtml(n.split(" ")[0])}`;
   }).join(" ") + `</span>`;
 }
 
@@ -24572,13 +24587,15 @@ function dealCardHTML(entry) {
     album: entry.album && albumColor(entry.album), guest: GUESTS.find((g) => g.id === entry.guest)?.ink.accent,
     tint: BONUS_GAMES.find((g) => g.id === entry.bonus)?.tint,
   });
-  // Worked out for both pages at once, so a change of theme needs no redraw.
-  const day = paperTextInk(ink, "#f5efe1", "#2b2722"), night = paperTextInk(ink, "#2a241b", "#ece5d6");
+  // Worked out for both papers at once, so a change of theme needs no redraw. The night one here and for the
+  // difficulty below is the briefing card's night stock, the --paper .chall-curtain-card takes in styles.css, and
+  // moves with it.
+  const day = paperTextInk(ink, "#f5efe1", "#2b2722"), night = paperTextInk(ink, "#3a3226", "#ece5d6");
   // The dice roll a difficulty for some of these as well, and it changes the game as much as the name does, so it stands
   // under the name in its own colour. Tucked in after the shelf's name at the top, it was missed.
   const diffInk = entry.diff && dealInk({ cat: "difficulty", mode: entry.diff });
   const diff = !diffInk ? "" : `<p class="deal-diff" style="--deal-day:${paperTextInk(diffInk, "#f5efe1", "#2b2722")};` +
-    `--deal-night:${paperTextInk(diffInk, "#2a241b", "#ece5d6")}">${escapeHtml(MODES[entry.diff].label)} difficulty</p>`;
+    `--deal-night:${paperTextInk(diffInk, "#3a3226", "#ece5d6")}">${escapeHtml(MODES[entry.diff].label)} difficulty</p>`;
   return briefSheetHTML({
     cls: " deal-card", attrs: ` style="--deal-day:${day};--deal-night:${night}"`, seed,
     art: `<span class="deal-art" data-cat="${entry.cat}" aria-hidden="true">${drawArt(entry)}</span>`,
@@ -37217,8 +37234,9 @@ function fillCountDots(label, hits, { words = [currentWord], named } = {}) {
     // The lineup inks by ARTIST: its blended album names ("Taylor Swift · Red") match no era
     // palette, and forty-odd blocks in forty-odd colours would say nothing anyway. One ink per
     // artist turns the strip into where the word lives across the shelf.
+    night: gameType === "lineup" ? (s) => lineupInk(s.artist, true) || "" : undefined,
     colour: gameType === "lineup"
-      ? ((night) => (s) => lineupInk(s.artist, night) || "var(--ink-soft)")(effectiveTheme() === "dark")
+      ? (s) => lineupInk(s.artist) || "var(--ink-soft)"
       : (s) => { const g = guestBeadTint(s); return (Array.isArray(g) ? g[0] : g) || albumColor(s.album) || "var(--ink-soft)"; },
     title: (s, n) => escapeHtml(`${censor(s.title)} · ${s.album} · ${n} words · sings ${words.length > 1 ? "them" : "it"} ${(s.lyrics.match(rx) || []).length}×`),
     seed: words.join("+"),
@@ -39333,8 +39351,9 @@ function celebratePerfect() {
 
   // Make the whole page sparkle while you sit with a perfect score: a slow gold
   // glow on the card, a soft sheen that sweeps across the paper, and a field of
-  // twinkling sparkles scattered over it. Cleared by clearPerfectFX on the next
-  // showScreen (so a later non-perfect result doesn't inherit it).
+  // twinkling sparkles scattered over it. At night the glow and the sheen are not shown.
+  // That is left to styles.css, since the theme can change while this is up. Cleared by
+  // clearPerfectFX on the next showScreen (so a later non-perfect result doesn't inherit it).
   // Every one of them loops for as long as the page is open, so each only ever moves or
   // fades a layer of its own. Anything that animates a shadow, a position, a blend or a
   // background repaints the whole tall card every frame, which is what made it crawl.
@@ -48715,6 +48734,13 @@ async function init() {
     }
     setSound(!settings.sound);
     // If they got here with settings open behind, keep that toggle honest too.
+    if ($("settingsModal").classList.contains("open")) renderSettingsBody();
+  });
+  // Night icon: light to dark and back. It is not on the desk while the theme is System.
+  $("nightGear").addEventListener("click", () => {
+    settings.theme = effectiveTheme() === "dark" ? "light" : "dark";
+    saveSettings(settings);
+    applySettings();
     if ($("settingsModal").classList.contains("open")) renderSettingsBody();
   });
   // Weather icon: the same straight toggle, for settings.seasonalEffects.

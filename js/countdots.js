@@ -48,9 +48,11 @@ function hand(seed) {
 // on an SVG <title>, which the browser would show as its grey native tooltip. A `named` dot is
 // one the player wrote on this page, ringed in ink on the dot itself (not a second circle), so
 // the ring travels with it when the dots are tipped out.
-function circle(cx, cy, r, fill, j, tip, named = false) {
+// `night`, when there is one, is a second ink for the dark page: CSS picks, so a dot already drawn turns with it.
+const inks = (day, night) => `--a:${day}${night ? `;--n:${night}` : ""}`;
+function circle(cx, cy, r, fill, j, tip, named = false, night = "") {
   return `<circle${named ? ` class="cd-named"` : ""} cx="${(cx + j(0.6)).toFixed(2)}" cy="${(cy + j(0.8)).toFixed(2)}"` +
-    ` r="${(r * (1 + j(0.12))).toFixed(2)}" fill="${fill}" data-tip="${tip}"/>`;
+    ` r="${(r * (1 + j(0.12))).toFixed(2)}" fill="${fill}" style="${inks(fill, night)}" data-tip="${tip}"/>`;
 }
 
 // Group a corpus into its albums, keeping both the album order and each running order.
@@ -70,7 +72,7 @@ const tracklistWidth = (groups, rows) =>
    room on a line of their own, for when even the tallest tracklist won't fit beside the label.
    Returns { svg, below }: `below` says the drawing wants its own line under the label.
    `named` (optional) says which of the hits the player wrote on this page, which are ringed. */
-export function countDots(hits, corpus, { width, fallbackWidth, colour, title, seed, named = () => false }) {
+export function countDots(hits, corpus, { width, fallbackWidth, colour, night = () => "", title, seed, named = () => false }) {
   if (!hits.length || !corpus.length) return { svg: "", below: false };
   const order = new Map(corpus.map((s, i) => [s, i]));
   const sorted = hits.filter((s) => order.has(s)).sort((a, b) => order.get(a) - order.get(b));
@@ -89,7 +91,7 @@ export function countDots(hits, corpus, { width, fallbackWidth, colour, title, s
     sorted.forEach((s, i) => {
       const r = radii[i];
       x += pad[i];
-      out += circle(x + r, STRIP_H / 2, r, colour(s), j, title(s, words(s)), named(s));
+      out += circle(x + r, STRIP_H / 2, r, colour(s), j, title(s, words(s)), named(s), night(s));
       x += 2 * r + GAP + pad[i];
     });
     return { svg: wrap(Math.ceil(stripW + 1), STRIP_H, out), below: false };
@@ -110,8 +112,8 @@ export function countDots(hits, corpus, { width, fallbackWidth, colour, title, s
       const cx = x + Math.floor(i / rows) * TL_P + TL_R + 0.5;
       const cy = (i % rows) * TL_P + TL_R + 0.5;
       out += held.has(s)
-        ? circle(cx, cy, TL_R, colour(s), j, title(s, words(s)), named(s))
-        : `<circle class="cd-rest" cx="${cx}" cy="${cy}" r="${TL_R - 0.4}" stroke="${colour(s)}"/>`;
+        ? circle(cx, cy, TL_R, colour(s), j, title(s, words(s)), named(s), night(s))
+        : `<circle class="cd-rest" cx="${cx}" cy="${cy}" r="${TL_R - 0.4}" stroke="${colour(s)}" style="${inks(colour(s), night(s))}"/>`;
     });
     x += Math.ceil(g.songs.length / rows) * TL_P + TL_ALBUM_GAP;
   }
@@ -157,7 +159,9 @@ export function tipOutCountDots(svg, seed) {
    already shows what was found, so only the gaps are drawn and a finished album drops out.
    Every dot carries its own bubble (`tip(song, group)`), widened for the pointer by a clear
    stroke, and its album's block carries the click: a transparent rect behind the block holds
-   `data-album`. A few songs make one row; more take rows until the blocks fit `width`. */
+   `data-album`. The block holds the ink a second time as --alb, for the night page to lift
+   (.cg-album in styles.css). A few songs make one row; more take rows until the blocks fit
+   `width`. */
 const GL_R = 3, GL_P = 8.4, GL_GAP = 9, GL_ROWS_MAX = 14;
 const glanceWidth = (groups, rows) =>
   groups.reduce((w, g) => w + Math.ceil(g.songs.length / rows) * GL_P + GL_GAP, -GL_GAP);
@@ -182,7 +186,7 @@ export function catalogueDots(missing, corpus, { width, colour, tip, seed, label
       const cy = (i % rows) * GL_P + GL_P / 2;
       dots += `<circle cx="${(cx + j(0.5)).toFixed(2)}" cy="${(cy + j(0.6)).toFixed(2)}" r="${(GL_R * (1 + j(0.1))).toFixed(2)}" fill="${ink}" data-tip="${tip(s, g)}"/>`;
     });
-    out += `<g class="cg-album" data-album="${g.album.replace(/"/g, "&quot;")}">` +
+    out += `<g class="cg-album" style="--alb:${ink}" data-album="${g.album.replace(/"/g, "&quot;")}">` +
       `<rect class="cg-hit" x="${x - GL_GAP / 2}" y="-3" width="${cols * GL_P + GL_GAP}" height="${h + 6}"/>${dots}</g>`;
     x += cols * GL_P + GL_GAP;
   }

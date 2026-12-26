@@ -48,7 +48,7 @@
     // On, off, or the system's own answer, as /search reads it (an old notebook holds true or false).
     var hc = cfg.highContrast;
     if (hc === "on" || hc === true || (hc !== "off" && window.matchMedia && window.matchMedia("(prefers-contrast: more)").matches)) root.setAttribute("data-contrast", "high");
-    if (dark) document.querySelector('meta[name="theme-color"]').setAttribute("content", "#14110d");
+    if (dark) document.querySelector('meta[name="theme-color"]').setAttribute("content", "#1d150e");
   } catch (e) { /* day is the default */ }
 })();
 </script>
@@ -96,6 +96,9 @@
     min-height: 100svh;   /* 100vh counts a phone's toolbars as page: the sheet sat low and scrolled */
   }
   @media (min-width: 1200px) { body { background-size: 100% auto; } }
+  /* Phones and tablets get the wood as a picture, as in the game: Safari on an iPhone leaves the SVG blank. */
+  @media (max-width: 700px) { body { background-image: url("/textures/oak-phone.webp"); background-size: 700px auto; } }
+  @media (pointer: coarse) and (min-width: 701px) { body { background-image: url("/textures/oak-tablet.webp"); } }
 
   /* Desk lighting, fixed to the viewport: faint top light, a gentle bottom
      shade and an edge vignette. The lamp and the camera, not the wood, so it
@@ -268,17 +271,31 @@
 
   /* The night page and High contrast, in the game's own values (styles.css). */
   :root[data-theme="dark"] {
-    --paper: #2a241b; --paper-edge: #362e24; --desk: #12100c;
+    --paper: #2a241b; --paper-edge: #362e24; --desk: #160f09;
     --ink: #ece5d6; --ink-soft: #b5ab96;
     --rule: rgba(236, 229, 214, 0.08); --margin: rgba(206, 86, 86, 0.5);
     --ink-accent: #e6ad3d; --highlighter: rgba(240, 196, 90, 0.32); --bead: #e6ad3d;
     color-scheme: dark;
   }
-  :root[data-theme="dark"] body { background-color: #12100c; }
+  :root[data-theme="dark"] body { background-color: #1d150e; }
   :root[data-theme="dark"] body::before {
     background:
       radial-gradient(ellipse 66% 52% at 50% 26%, rgba(255, 212, 148, 0.12), rgba(255, 212, 148, 0) 62%),
-      linear-gradient(rgba(6, 5, 3, 0.88), rgba(6, 5, 3, 0.93));
+      linear-gradient(rgba(17, 8, 2, 0.89), rgba(13, 6, 2, 0.94));
+  }
+  /* An iPhone cuts the fixed layer off above its toolbar: the night goes in with the wood there (styles.css). */
+  @supports (-webkit-touch-callout: none) {
+    @media (max-width: 700px), (max-height: 500px) {
+      body::before { -webkit-mask-image: linear-gradient(#000 60%, transparent); mask-image: linear-gradient(#000 60%, transparent); }
+      :root[data-theme="dark"] body { --night: linear-gradient(rgba(17, 8, 2, 0.91), rgba(17, 8, 2, 0.91)); background-repeat: repeat, repeat-y; }
+      :root[data-theme="dark"] body::before { background: radial-gradient(ellipse 66% 52% at 50% 26%, rgba(255, 212, 148, 0.12), rgba(255, 212, 148, 0) 62%); }
+    }
+    @media (max-width: 700px) {
+      :root[data-theme="dark"] body { background-image: var(--night), url("/textures/oak-phone.webp"); background-size: auto, 700px auto; }
+    }
+    @media (min-width: 701px) and (max-height: 500px) {
+      :root[data-theme="dark"] body { background-image: var(--night), url("/textures/oak-tablet.webp"); background-size: auto, 1200px auto; }
+    }
   }
   :root[data-theme="dark"] .page { box-shadow: 0 0 0 1px rgba(236, 229, 214, 0.06), 0 18px 40px rgba(0, 0, 0, 0.5); }
   :root[data-contrast="high"] {

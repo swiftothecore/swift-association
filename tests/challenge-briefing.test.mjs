@@ -13,10 +13,16 @@ const contrast = (a, b) => {
   return (hi + 0.05) / (lo + 0.05);
 };
 
+// The card lies on its own paper at night, so its inks are worked out against that and not against the page's.
+const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+const cardPaper = (scope) => css.match(new RegExp(`${scope} \\.chall-curtain-card:not\\(\\.tour-card\\) \\{\\s*--paper: (#[0-9a-f]{6});`))[1];
+const nightCard = cardPaper(':root\\[data-theme="dark"\\]');
+const nightHighCard = cardPaper(':root\\[data-theme="dark"\\] body\\[data-contrast="high"\\]');
+
 test("album briefing text stays readable on every paper and both palettes", () => {
   const stocks = ["#f5efe1", "#e8d9b8", "#f1e4c9", "#f6e4e4", "#dfe3e8", "#e2e8d8"];
   const themes = stocks.map((paper) => [paper, "#2b2722", 4.5]);
-  themes.push(["#2a241b", "#ece5d6", 4.5], ["#ffffff", "#000000", 7], ["#17130d", "#ffffff", 7]);
+  themes.push([nightCard, "#ece5d6", 4.5], ["#ffffff", "#000000", 7], [nightHighCard, "#ffffff", 7]);
   for (const palette of [ALBUM_COLORS, CB_ALBUM_COLORS]) {
     for (const [album, color] of Object.entries(palette)) {
       for (const [paper, pen, minimum] of themes) {
@@ -29,6 +35,11 @@ test("album briefing text stays readable on every paper and both palettes", () =
 });
 
 const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
+test("a dealt card's night inks are worked out against the paper the card takes at night", () => {
+  const night = [...app.match(/function dealCardHTML\([^]*?\n}/)[0].matchAll(/paperTextInk\(\w+, "(#[0-9a-f]{6})", "#ece5d6"\)/g)];
+  assert.deepEqual(night.map((m) => m[1]), [nightCard, nightCard]);
+});
+
 test("a changed target shows the old one beside the new one, and says the rest once", () => {
   const context = vm.createContext({
     BRIEF_GOAL: /\d+/,

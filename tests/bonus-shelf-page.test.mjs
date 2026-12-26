@@ -174,6 +174,6 @@ test('a phone on its side keeps the drawer and the sound switch in Settings', ()
   const q = '(min-width: 561px) and (max-width: 1000px) and (max-height: 480px) and (pointer: coarse)';
   const at = css.indexOf(`@media ${q} {`);
   assert.ok(at > 0);
-  assert.match(css.slice(at, css.indexOf('\n}\n', at)), /\.sound-gear, \.keepsakes-gear[^{]*\{ display: none; \}/);
+  assert.match(css.slice(at, css.indexOf('\n}\n', at)), /\.sound-gear, \.night-gear, \.keepsakes-gear[^{]*\{ display: none; \}/);
   assert.ok(app.includes(`matchMedia("(max-width: 560px), ${q}")`), 'phoneDesk asks the stylesheet\'s question');
 });

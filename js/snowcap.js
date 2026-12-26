@@ -236,8 +236,8 @@ function holders(doc) {
   const start = doc.getElementById("screen-start");
   if (start?.classList.contains("active")) add("card", start, "rounded");
   // The snow sits inside these controls so it follows their movement, including when the
-  // keepsakes jar changes seats as the weather button comes and goes.
-  for (const el of doc.querySelectorAll("#settingsGear, #soundGear, #keepsakesGear, #weatherGear")) {
+  // keepsakes jar changes seats as the weather button and the night switch come and go.
+  for (const el of doc.querySelectorAll("#settingsGear, #soundGear, #nightGear, #keepsakesGear, #weatherGear")) {
     if (drawn(getComputedStyle(el))) add("btn-" + el.id, el, "rounded", { inside: true, first: true });
   }
   return out;

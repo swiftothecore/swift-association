@@ -72,7 +72,7 @@ test('Reduced flashing switched on over a perfect result stops its shimmer', () 
     let n = 0;
     lift(APP, 'applySettings', { settings: { reducedFlashing }, tapeVars: () => ({}), clearPerfectFX: () => { n++; },
       window: { dispatchEvent() {} }, CustomEvent: class {}, document: { body: { setAttribute() {}, removeAttribute() {} },
-        documentElement: { setAttribute() {} }, querySelectorAll: () => [] } }).applySettings();
+        documentElement: { setAttribute() {}, toggleAttribute() {} }, querySelectorAll: () => [] } }).applySettings();
     return n;
   };
   assert.equal(cleared(true), 1);
