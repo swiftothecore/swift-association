@@ -55,7 +55,8 @@ test("Lyric Lover's slips line counts a perfect line on the page that earned it"
   const block = src.slice(start, src.indexOf("\n  }\n", start) + 4);
   const env = { lyricMatch: { bonus: 1, tier: "perfect", coverage: 1, line: "a b" }, versePlus: true, gameVersePerfect: 5,
     lyricLineAnswers: 0, verseBonus: 0, gameLyricistXp: 0, LYRIC_LEN_REF: 8, LYRIC_TIER_XP: {}, verseKeepsake: [], lyricAnswerSongs: [],
-    song: { title: "t", album: "a" }, currentWord: "a", round: 1, unlock() {}, earnPolaroid() {}, noteSungPage() {}, answerClockLeft: 5 };
+    song: { title: "t", album: "a" }, currentWord: "a", round: 1, unlock() {}, earnPolaroid() {}, noteSungPage() {}, answerClockLeft: 5,
+    sungWholeSong: () => false, answerPasted: false, shownSpan: (line) => ({ line, left: 0 }) };
   let shown = null;
   env.renderChallengeMargin = () => { shown = env.gameVersePerfect; };
   new Function("env", `with (env) {${block}}`)(env);

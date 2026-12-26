@@ -14002,6 +14002,11 @@
     color: var(--ink-soft); margin: 9px 0 0 42px; text-wrap: balance;
   }
   @media (max-width: 560px) { .part-note { margin-top: 7px; margin-bottom: 2px; font-size: calc(12px + var(--text-size-adjust)); } }
+  /* Under a card that prints four lines of a much longer answer: how much more of it there was. */
+  .span-rest {
+    font-family: var(--hand); font-size: calc(17px + var(--text-size-adjust)); line-height: 1.35;
+    color: var(--ink-soft); margin: 6px 0 0;
+  }
   /* The revenge note: your most-missed word, finally answered. Written in --red-pen because
      that is the pen this notebook has always marked the nemesis in, on the stats page and on
      every page it took off you, so the closure is in the hand as much as in the word. Small,

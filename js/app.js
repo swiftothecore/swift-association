@@ -1,5 +1,5 @@
 "use strict";
-import { $, escapeRegExp, escapeHtml, prefersReducedMotion, shuffle, chance, paperTextInk, normalizeTitle, titlePlainKeys, titleNumberKeys, titleAcronym, normalizeLyric, fuzzySubstringRatio, levenshtein, swappedNeighbours, typoDistance, mulberry32, fnv1a, charmBlob, dailySeed, censorText, anniversaryNote, thirteenNote, guestDayNote, versionFamilies, stripLyricBrackets, formerReading, wordTaken, answerHabit, habitRemarkDue, changeOfHeart } from "./util.js";
+import { $, escapeRegExp, escapeHtml, prefersReducedMotion, shuffle, chance, paperTextInk, normalizeTitle, titlePlainKeys, titleNumberKeys, titleAcronym, normalizeLyric, fuzzySubstringRatio, levenshtein, nearestLines, swappedNeighbours, typoDistance, mulberry32, fnv1a, charmBlob, dailySeed, censorText, anniversaryNote, thirteenNote, guestDayNote, versionFamilies, stripLyricBrackets, formerReading, wordTaken, answerHabit, habitRemarkDue, changeOfHeart } from "./util.js";
 import { guestStampHTML } from "./gueststamp.js";
 import "./credential-guard.js";
 import { offlineSettingsHTML, mountOfflineSettings, readOfflineStatus } from "./offline.js";
@@ -325,6 +325,7 @@ let roundTimes = [];     // per-round seconds spent on the page, EVERY mode incl
 let roundRejects = [];   // per round: the submissions that did NOT resolve the page — [{ key, title, word }]
 let roundTyped = [];     // per round: the page was ended by something the player sent, not by the clock
 let roundFirstPick = []; // per round: the page was resolved by taking the TOP suggestion off the dropdown
+let answerPasted = false;    // something was pasted or dropped on this page's line, so Wrote Down Our Song is not for it
 let roundFirstKeyLeft = []; // per round: seconds left on the clock at the first keystroke (-1 = no clock)
 let gameHitHalfClock = false; // any round answered with less than half the clock left (The Whole Way Home)
 let quickAnswerRun = 0;  // correct answers under a second, back to back (Just Like That)
@@ -4779,6 +4780,8 @@ const HIDDEN_ACH_IDS = [
      an afternoon of clicking between the player and a capstone that is supposed to be about
      having found things. The scarf's thirteen taps are a wink; a thousand is a bit, and a bit
      should not be a toll gate. Leave it out. */
+  /* DELIBERATELY ABSENT: Wrote Down Our Song, for the same reason. It is found by one idea and then
+     paid for with a few hundred words of typing. */
 ];
 
 // Re-evaluated after every unlock (each unlock no-ops if already earned, so this is safe to
@@ -32332,6 +32335,7 @@ function advanceRound(options = {}) {
   renderChallengeMargin();   // hides itself on anything that isn't a challenge with a countable target
   const input = $("songInput");
   input.value = "";
+  answerPasted = false;
   input.disabled = false;
   input.classList.remove("reject-pulse");
   clearTimeout(rejectFlashTimer);
@@ -32725,9 +32729,9 @@ function startTimer(resume, resumeTotal, revolveDelay) {
 // null in Relaxed and anywhere else without a clock, which callers must treat as "no answer",
 // never as zero. Read off the total startTimer actually built, so a Shrinking Timer page or a
 // Choose Your Path clock perk is measured against its own clock rather than the mode's nominal one.
-function clockRemaining() {
+function clockRemaining(at = performance.now()) {
   if (!(roundClockTotal > 0)) return null;
-  return Math.max(0, roundClockTotal - (performance.now() - timerStart) / 1000);
+  return Math.max(0, roundClockTotal - (at - timerStart) / 1000);
 }
 function clearVanish() {
   if (vanishTimer) clearTimeout(vanishTimer);
@@ -34300,6 +34304,22 @@ function wholeLineFirst(pool, normPhrase) {
   return at > 0 ? [pool[at], ...pool.slice(0, at), ...pool.slice(at + 1)] : pool;
 }
 
+// A phrase this many letters long is worth a look round first, to compare it with the right song before
+// the others. Under it, the comparing is quicker than the looking.
+const LONG_PHRASE = 200;
+// The songs in the order they most look like a long phrase, by how many of its three-word runs they sing (up
+// to forty of them, spread along it). It decides nothing: every song is still scored, and a tie goes
+// the same way in any order. But the right song scored first sets a bar the rest fall short of in a few
+// words, where in the page's order a whole song with one slip in it held the page still for seconds.
+// A song's old wording stays behind all of them, because it never wins a tie.
+function likeliestFirst(pool, normPhrase) {
+  if (normPhrase.length < LONG_PHRASE) return pool;
+  const words = normPhrase.split(" "), step = Math.max(1, Math.floor((words.length - 2) / 40)), runs = [];
+  for (let i = 0; i + 2 < words.length; i += step) runs.push(words.slice(i, i + 3).join(" "));
+  const like = new Map(pool.map((s) => [s, s._nowSong ? -1 : runs.filter((run) => s._normLyrics.includes(run)).length]));
+  return [...pool].sort((a, b) => like.get(b) - like.get(a));
+}
+
 // The verdict proper, on a phrase the gate has already passed.
 function matchSungPhrase(normPhrase, pool) {
   const wordCount = normPhrase.split(" ").length;
@@ -34340,7 +34360,7 @@ function matchSungPhrase(normPhrase, pool) {
   // the tie-break below decides it, and fuzzySubstringRatio only bails BELOW its minimum.
   // Each song is read both ways (with and without its bracketed ad-libs) and scores its better.
   let best = null;
-  for (const s of pool) {
+  for (const s of likeliestFirst(pool, normPhrase)) {
     let ratio = fuzzySubstringRatio(normPhrase, s._normLyrics, best ? best.ratio : FUZZY_THRESHOLD);
     let bare = false;
     if (s._normLyricsBare !== s._normLyrics) {
@@ -34427,35 +34447,34 @@ function rejectOffLimitsLine(song) {
 // `bare` reads each line without its bracketed ad-libs, for a phrase that matched that way.
 function recoverFuzzyLine(song, normPhrase, bare = false) {
   const rawLines = song.lyrics.split("\n").map((l) => l.trim()).filter(Boolean);
-  let best = null;
-  for (let i = 0; i < rawLines.length; i++) {
-    const windowRaw = [];
-    let windowNorm = "";
-    for (let j = i; j < rawLines.length; j++) {
-      const norm = normalizeLyric(bare ? stripLyricBrackets(rawLines[j]) : rawLines[j]);
-      if (!norm) continue;
-      windowRaw.push(rawLines[j]);
-      windowNorm = windowNorm ? windowNorm + " " + norm : norm;
-      // Two strings are at least their difference in length apart, so a window whose length
-      // alone keeps it from beating the best so far is not worth a full edit distance. That
-      // is the whole cost here: it was a Levenshtein per window, and on a typed verse that
-      // ran to a tenth of a second on every keystroke of the live gauge. Past the phrase's
-      // length a window only grows further from it, so the rest of this start is done too.
-      const longest = Math.max(normPhrase.length, windowNorm.length);
-      if (best && 1 - Math.abs(normPhrase.length - windowNorm.length) / longest <= best.sim) {
-        if (windowNorm.length >= normPhrase.length) break;
-        continue;
-      }
-      // Use a SYMMETRIC similarity (penalises the window being longer OR shorter than
-      // the phrase) so we recover the span the player actually typed — not just any
-      // window that happens to contain it (fuzzySubstringRatio leaves trailing lyric
-      // free, which would let an over-long window tie and win).
-      const sim = 1 - levenshtein(normPhrase, windowNorm) / Math.max(normPhrase.length, windowNorm.length);
-      if (!best || sim > best.sim) best = { sim, text: windowRaw.join("\n"), lines: windowRaw.length };
-      if (windowNorm.length > normPhrase.length * 2) break;   // don't over-grow the window
+  const lines = rawLines.map((l) => normalizeLyric(bare ? stripLyricBrackets(l) : l));
+  // Judged on the whole of both, the window being longer than the phrase counting against it as much
+  // as being shorter, so this is the span the player typed and not just any that contains it.
+  const best = nearestLines(normPhrase, lines, normPhrase.length >= LONG_PHRASE ? lineItStartsOn(normPhrase, lines) : -1);
+  if (!best) return { text: rawLines[0] || "", lines: 1 };
+  const span = rawLines.slice(best.from, best.to + 1).filter((_, k) => lines[best.from + k]);
+  return { text: span.join("\n"), lines: span.length };
+}
+// The line a long phrase most likely starts on: the three-word runs it shares with the song are lined up,
+// and the start most of them agree on wins. Only a guess, for nearestLines to look at first.
+function lineItStartsOn(normPhrase, lines) {
+  const words = [], lineOf = [];
+  lines.forEach((l, i) => { if (l) for (const w of l.split(" ")) { words.push(w); lineOf.push(i); } });
+  const at = new Map();
+  for (let i = 0; i + 2 < words.length; i++) {
+    const run = words[i] + " " + words[i + 1] + " " + words[i + 2];
+    if (at.has(run)) at.get(run).push(i); else at.set(run, [i]);
+  }
+  const typed = normPhrase.split(" "), votes = new Map();
+  let start = 0, most = 0;
+  for (let j = 0; j + 2 < typed.length; j++) {
+    for (const i of at.get(typed[j] + " " + typed[j + 1] + " " + typed[j + 2]) || []) {
+      const from = Math.max(0, i - j), n = (votes.get(from) || 0) + 1;
+      votes.set(from, n);
+      if (n > most) { most = n; start = from; }
     }
   }
-  return best ? { text: best.text, lines: best.lines } : { text: rawLines[0] || "", lines: 1 };
+  return most ? lineOf[start] : -1;
 }
 
 /* So close: the clock ran out with a sung line written in the box and never sent. If that line
@@ -34890,6 +34909,41 @@ function markSungLine(m) {
   const high = m.tier === "perfect" || m.tier === "verse";
   const grade = whole === high ? {} : whole ? { tier: "perfect", bonus: 2 } : { tier: "good", bonus: 1 };
   return { ...m, ...grade, ...near, whole };
+}
+
+/* A whole song, written out as one answer. Everything typed is held against every word of the song, start
+   to finish, and it may be out by one word in twenty: nobody gets five hundred words down without a slip,
+   and the sheet is not always what she sings. An ad-lib left out costs nothing, as it does on a line.
+   Asked once, of an answer already judged right, and never by the gauge: a rung for it would say how much
+   of the song was left. The floor keeps it a feat, since the two shortest carols are under a hundred words. */
+const WHOLE_SONG_WORDS = 150;
+const WHOLE_SONG_SLIPS = 0.05;
+function sungWholeSong(said, song) {
+  const typed = lyricWords(said || "");
+  if (!song || typed.length < WHOLE_SONG_WORDS * (1 - WHOLE_SONG_SLIPS)) return false;
+  return [song, song._former].some((s) => {
+    if (!s) return false;
+    const sung = sungWords(s.lyrics), lead = sung.filter((x) => !x.aside).length, may = lead * WHOLE_SONG_SLIPS;
+    // The cheap test first: too few or too many words can't be it, whatever they are.
+    if (sung.length < WHOLE_SONG_WORDS || typed.length < lead - may || typed.length > sung.length + may) return false;
+    return wordsOut(typed, sung) <= may;
+  });
+}
+// What a card prints of a long answer. Eight lines or fewer go in whole. Past that it is four of them, from
+// the top where those sing the page's word and round the first line that does where they don't, with how
+// many were left out: a whole song in full made the verdict four screens long.
+const CARD_ROWS_MAX = 8;
+const CARD_ROWS_CUT = 4;
+function shownSpan(line) {
+  const rows = String(line || "").split("\n");
+  if (rows.length <= CARD_ROWS_MAX) return { line, left: 0 };
+  const at = rows.findIndex((row) => wordRegex(currentWord).test(row));
+  const from = at < CARD_ROWS_CUT ? 0 : Math.min(at - 1, rows.length - CARD_ROWS_CUT);
+  return { line: rows.slice(from, from + CARD_ROWS_CUT).join("\n"), left: rows.length - CARD_ROWS_CUT };
+}
+function spanRestNote(left, fullSong = false) {
+  if (!left) return "";
+  return `<p class="span-rest">${fullSong ? `and the rest of it, all ${left + CARD_ROWS_CUT} lines` : `and ${left} more lines`}</p>`;
 }
 
 // Is the typed text nothing but a piece of a song TITLE? Then the gauge stays dark. Almost
@@ -35573,6 +35627,11 @@ function submitAnswer(song, isTimeout) {
     return;
   }
 
+  // When the answer was handed in, taken before it is looked up. Matching a long line is work, and read
+  // after it the clock charged the player for the game's own thinking: a whole song pasted in with
+  // seconds to spare froze the page, and came out of it with Nick Of Time.
+  const answerAt = performance.now();
+
   // Sent as the page switched: it was meant for the old ask, so it is neither judged nor logged.
   if (!isTimeout && switchSettleLeft() > 0) return;
 
@@ -35948,9 +36007,9 @@ function submitAnswer(song, isTimeout) {
   // which is deliberately earlier than this page on a shared-clock challenge and can be built
   // to a different total by Shrinking Timer, Home Invasion, paths, and dark sides. The page
   // stopwatch is the honest response duration; clockRemaining is the honest buzzer position.
-  const answerAt = performance.now();
+  // Both are read as of `answerAt`, the moment the answer came in (see the top).
   const answerSecondsRaw = Math.max(0, (answerAt - roundStart) / 1000);
-  const answerClockLeft = clockRemaining();
+  const answerClockLeft = clockRemaining(answerAt);
   const answerSeconds = isTimeout && answerClockLeft != null
     ? Math.min(answerSecondsRaw, roundClockTotal) : answerSecondsRaw;
   // Banked HERE, beside the reading it comes from, rather than further down the tail. Common
@@ -36226,6 +36285,10 @@ function submitAnswer(song, isTimeout) {
   if (lyricMatch) {
     lyricLineAnswers++;                  // recalled a lyric line (for You Knew The Line)
     noteSungPage(lyricMatch, song, answerClockLeft);
+    // Wrote Down Our Song. A pasted song is still an answer, and the page still says what it was, but
+    // the charm is for writing it out.
+    lyricMatch.fullSong = sungWholeSong(lyricMatch.said, song);
+    if (lyricMatch.fullSong && !answerPasted) unlock("write-out-a-whole-song");
     verseBonus += lyricMatch.bonus;      // reward fuller recall, separate from the 0–13 score
     // By Heart skill: reward faithful recall by tier (verse > perfect > good > base), scaled
     // by coverage and a capped length factor — fidelity first, with longer lines a small plus.
@@ -36234,7 +36297,7 @@ function submitAnswer(song, isTimeout) {
     gameLyricistXp += Math.round((LYRIC_TIER_XP[lyricMatch.tier] || 0) * (0.5 + 0.5 * (lyricMatch.coverage || 0)) * lyricLenFactor);
     if (versePlus) {
       gameVersePerfect++;                // lifetime versePerfect / milestone achievements
-      verseKeepsake.push({ line: lyricMatch.line, out: lyricMatch.out, word: currentWord, tier: lyricMatch.tier, page: round, song: song.title, album: song.album });
+      verseKeepsake.push({ line: shownSpan(lyricMatch.line).line, out: lyricMatch.out, word: currentWord, tier: lyricMatch.tier, page: round, song: song.title, album: song.album });
     }
     if (lyricMatch.tier === "verse") { gameWholeVerses++; unlock("recall-whole-verse-word-perfect"); earnPolaroid("typewriter"); }
     // The neighbor's dog — the "dyed it key lime green" line recalled word-perfect (or better).
@@ -36609,7 +36672,7 @@ function lyricRevealInner(entry) {
     ? highlightWord(entry.line, entry.word, entry.strict)
     : escapeHtml(censor(entry.line));
   return `${before}<div class="lyric-line">` +
-    `${lyricLineHTML(line)}</div>${after}` + lyricRevealActions(entry);
+    `${lyricLineHTML(line)}</div>${after}${entry.foot}` + lyricRevealActions(entry);
 }
 
 /* Opening or closing "in context". The verse opens AROUND the line, so the earlier lines land
@@ -36701,6 +36764,7 @@ function lyricRevealEntry(song, word, line, options = {}) {
   const entry = {
     id, song, word, line, strict, matchesLine, model,
     allowContext: options.context !== false,
+    foot: options.foot || "",
     expanded: false,
     beforeId: `${id}-before`, afterId: `${id}-after`, fullId: `${id}-full`,
   };
@@ -36742,7 +36806,7 @@ function isNotFound(song) {
 // `wave` draws the song under its title with the word's lines lit (see waveVerdictActive).
 // `ribbon` is an extra class for the ribbon: "first-find" (see isFirstFind) or "not-found"
 // (see isNotFound).
-function lyricCard(song, word, isWrong, lineOverride, context, wave = false, ribbon = "") {
+function lyricCard(song, word, isWrong, lineOverride, context, wave = false, ribbon = "", foot = "") {
   const color = albumColor(song.album) || "var(--ink-soft)";
   const proofTitle = titleProofActive();
   const title = proofTitle
@@ -36750,7 +36814,7 @@ function lyricCard(song, word, isWrong, lineOverride, context, wave = false, rib
     : escapeHtml(censor(song.title));
   const proof = proofTitle
     ? `<div class="lyric-title-proof"><span aria-hidden="true">↳</span> the word is in the title</div>`
-    : registerLyricReveal(song, word, lyricCardLine(song, word, lineOverride), { context });
+    : registerLyricReveal(song, word, lyricCardLine(song, word, lineOverride), { context, foot });
   const cls = (isWrong ? " wrong-card" : "") + (ribbon ? " " + ribbon : "");
   const headingId = nextLyricRevealId("title");
   return `<article class="lyric-card${cls}${proofTitle ? " title-proof" : ""}" style="--album-color:${color}" aria-labelledby="${headingId}">` +
@@ -36933,6 +36997,7 @@ const LYRIC_BANNERS = { base: "you knew the line", good: "nicely recalled", perf
 // line clears the page, but the card is won on whole ones, so a page that spent a slip never wears the
 // praise of one that counted.
 function lyricBanner(m) {
+  if (m.fullSong) return "the whole song";
   if (!m.out) return LYRIC_BANNERS[m.tier] || LYRIC_BANNERS.base;
   return partOfLine(m) ? "part of the line" : `${countWord(m.out)} word${m.out === 1 ? "" : "s"} out`;
 }
@@ -36975,10 +37040,10 @@ const VERSE_STICKERS = {
   perfect: { label: "word-perfect",    tone: "gold" },
   verse:   { label: "the whole verse", tone: "rose", big: true },
 };
-function verseSticker({ tier, bonus, out }) {
+function verseSticker({ tier, bonus, out, fullSong }) {
   if (!bonus) return "";
   const cfg = VERSE_STICKERS[out ? "good" : tier] || VERSE_STICKERS.good;
-  return stickerHTML({ amt: bonus, label: cfg.label, tone: cfg.tone, big: cfg.big });
+  return stickerHTML({ amt: bonus, label: fullSong ? "the whole song" : cfg.label, tone: cfg.tone, big: cfg.big });
 }
 
 /* The one-time "word forms count" note. Stem-lenient matching is the single rule of this game a
@@ -37269,6 +37334,7 @@ function showCorrectFeedback(song, lyricMatch) {
   const inkNote = inkRuleActive()
     ? `<p class="ink-note"><b>+${roundInk[round - 1] || 0}</b> character${(roundInk[round - 1] || 0) === 1 ? "" : "s"}</p>`
     : "";
+  const span = shownSpan(lyricMatch ? lyricMatch.line : null);
   const card = multi
     ? roundNamed.map((t) => {
       const named = roundSongByTitle(t) || song;
@@ -37276,11 +37342,12 @@ function showCorrectFeedback(song, lyricMatch) {
     }).join("")
     : both
       ? bothProofCard(song, false)
-    : lyricCard(song, currentWord, false, lyricMatch ? lyricMatch.line : null, true, false, isFirstFind(song) ? "first-find" : "");
+    : lyricCard(song, currentWord, false, span.line, true, false, isFirstFind(song) ? "first-find" : "",
+      spanRestNote(span.left, lyricMatch && lyricMatch.fullSong));
   // The first time a word FORM is what earned the page ("pray" credited on "praying"), name the
   // rule — the card above is already showing the highlighted variant, so it lands with the
   // evidence in view. Once, then silent. Skipped when the verse note is already talking.
-  const formsNote = firstNote ? "" : wordFormsNote((multi || both) ? null : song, multi ? null : (lyricMatch ? lyricMatch.line : null));
+  const formsNote = firstNote ? "" : wordFormsNote((multi || both) ? null : song, multi ? null : span.line);
   // Deep Cut: right page, wrong album — name the answer that would have moved the tally.
   const deepCutNote = deepCutMissedAlbumNote(multi ? null : song);
   // An unreleased song named: a strip of the Songbook's last page under the card (see
@@ -37327,7 +37394,7 @@ function showCorrectFeedback(song, lyricMatch) {
     ${formsNote}
     ${more}`, advanceUI);
   if (count) fillCountDots(fb.querySelector(".vw-count"), countPool, { words: both ? bothWords : [currentWord], named: shownSongs });
-  if (lyricMatch && lyricMatch.out && !multi && !both) penInMissedWords(fb.querySelector(".lyric-card .lyric-line"), lyricMatch);
+  if (lyricMatch && lyricMatch.out && !multi && !both) penInMissedWords(fb.querySelector(".lyric-card .lyric-line"), { ...lyricMatch, line: span.line });
   if (formsNote) markCoachmark("wordForms");   // it's on screen now — spend the one-time note
   $(auto ? "skipBtn" : "continueBtn").addEventListener("click", advanceFromFeedback);
   playVerdict(true);
@@ -37457,8 +37524,9 @@ function showWrongFeedback(song, isTimeout) {
       const examples = ordered.slice(0, n);
       const cards = examples.map((s) => {
         const near = close && s === close.song;
-        return lyricCard(s, currentWord, true, near ? close.line : null, true, sentence || !!multiPart,
-          [isNotFound(s) ? "not-found" : "", near ? "so-close" : ""].filter(Boolean).join(" "));
+        const span = shownSpan(near ? close.line : null);
+        return lyricCard(s, currentWord, true, span.line, true, sentence || !!multiPart,
+          [isNotFound(s) ? "not-found" : "", near ? "so-close" : ""].filter(Boolean).join(" "), spanRestNote(span.left));
       }).join("");
       // The way into the cards is a label, so it is typed rather than handwritten, and it says
       // how many songs there were before you scroll: "seven songs do".
@@ -39349,7 +39417,9 @@ function wireInput() {
   // The page's one writing line is a line of type tall, with the padding round it on the box it
   // sits in, so a finger a hair above or below the writing opened no keyboard.
   input.parentElement.addEventListener("click", (e) => { if (e.target === e.currentTarget && !input.disabled) input.focus(); });
-  input.addEventListener("input", () => {
+  input.addEventListener("input", (e) => {
+    // Kept for the page, and not forgotten when the line is emptied, or undo would bring the pasted words back.
+    if (/^insertFrom(Paste|Drop|Yank)/.test(e.inputType || "")) answerPasted = true;
     if (input.value && switchSettleLeft() > 0) input.value = "";   // the tail of what the switch wiped
     resizeSongInput();
     // Hard/Ultra have no autocomplete — you type the full title.

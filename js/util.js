@@ -255,23 +255,91 @@ export function versionFamilies(songs) {
   return heads;
 }
 
-// Standard Levenshtein edit distance (two-row DP).
+// Standard Levenshtein edit distance (two-row DP), of two strings or two lists of words.
 export function levenshtein(a, b) {
   if (a === b) return 0;
   if (!a.length) return b.length;
   if (!b.length) return a.length;
-  let prev = new Array(b.length + 1);
-  let curr = new Array(b.length + 1);
+  const [from, to] = typeof a === "string" ? [codesOf(a), codesOf(b)] : numbered(a, b);
+  let [prev, curr] = editRows(b.length + 1);
   for (let j = 0; j <= b.length; j++) prev[j] = j;
   for (let i = 1; i <= a.length; i++) {
-    curr[0] = i;
-    for (let j = 1; j <= b.length; j++) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
-    }
+    editRow(from[i - 1], to, prev, curr, i);
     [prev, curr] = [curr, prev];
   }
   return prev[b.length];
+}
+
+// The rows of these edit tables, kept as whole numbers in typed arrays and used again. On a line they make
+// no odds. On a whole song typed out as one answer, 2,600 letters against 2,600, they are most of the wait.
+let editRowA = new Int32Array(0), editRowB = new Int32Array(0);
+function editRows(size) {
+  if (editRowA.length < size) { editRowA = new Int32Array(size * 2); editRowB = new Int32Array(size * 2); }
+  return [editRowA, editRowB];
+}
+function codesOf(text) {
+  const codes = new Uint16Array(text.length);
+  for (let i = 0; i < text.length; i++) codes[i] = text.charCodeAt(i);
+  return codes;
+}
+// Two lists of words are compared word by word instead, each word a number of its own.
+function numbered(...lists) {
+  const ids = new Map();
+  return lists.map((list) => list.map((w) => ids.get(w) ?? (ids.set(w, ids.size), ids.size - 1)));
+}
+// Fill one row for the letter `code`, starting from `first`, and hand back the least number in it.
+function editRow(code, text, prev, curr, first) {
+  let left = first, least = first, corner = prev[0];
+  curr[0] = first;
+  for (let j = 1; j <= text.length; j++) {
+    const up = prev[j];
+    let d = corner + (code === text[j - 1] ? 0 : 1);
+    if (up + 1 < d) d = up + 1;
+    if (left + 1 < d) d = left + 1;
+    curr[j] = left = d;
+    if (d < least) least = d;
+    corner = up;
+  }
+  return least;
+}
+
+/* The run of whole `lines` (joined by single spaces) most like `phrase`: { from, to, sim }, both ends
+   included, or null when no line has anything in it. `sim` is 1 - edits / the longer of the two, so a run
+   that is too long loses to one that fits, and the first of equals wins. Empty lines are passed over, and a
+   run stops at the first line that takes it past twice the phrase.
+   One edit table serves every run that starts on the same line, since each longer run only adds rows to it.
+   A table per run took seconds on a whole song with a slip in it. `guess`, a line it probably starts on,
+   changes nothing but the time: a good score found first lets the other starts be given up early. */
+export function nearestLines(phrase, lines, guess = -1) {
+  const size = phrase.length, text = codesOf(phrase);
+  let best = null;
+  const beats = (sim, from) => !best || sim > best.sim || (sim === best.sim && from < best.from);
+  const outOfReach = (most) => best && most + 1e-9 < best.sim;
+  const left = new Array(lines.length + 1).fill(0);   // the letters from each line to the end
+  for (let i = lines.length - 1; i >= 0; i--) left[i] = left[i + 1] + (lines[i] ? lines[i].length + (left[i + 1] ? 1 : 0) : 0);
+  const tryFrom = (from) => {
+    if (left[from] < size && outOfReach(left[from] / size)) return;
+    let [prev, curr] = editRows(size + 1);
+    for (let j = 0; j <= size; j++) prev[j] = j;
+    let row = 0;
+    for (let to = from; to < lines.length; to++) {
+      if (!lines[to]) continue;
+      const more = row ? " " + lines[to] : lines[to];
+      let least = 0;
+      for (let k = 0; k < more.length; k++) {
+        least = editRow(more.charCodeAt(k), text, prev, curr, ++row);
+        [prev, curr] = [curr, prev];
+      }
+      const sim = 1 - prev[size] / Math.max(size, row);
+      if (beats(sim, from)) best = { from, to, sim };
+      // No later row can be under the least of this one, nor nearer than its extra length, and the two
+      // meet at a run `least` letters longer than the phrase.
+      if (row > size * 2 || outOfReach(size / (size + least)) || (row >= size && outOfReach(size / row))) break;
+    }
+  };
+  if (lines[guess]) tryFrom(guess);
+  for (let i = 0; i < lines.length; i++) if (i !== guess && lines[i]) tryFrom(i);
+  return best;
 }
 
 // True when `a` and `b` are the same string but for one pair of adjacent letters
@@ -336,16 +404,11 @@ export function fuzzySubstringRatio(pattern, text, minimum = 0) {
     const found = oneEditSubstring(pattern, text);
     if (found !== null) return found ? oneEdit : 0;
   }
-  let prev = new Array(text.length + 1).fill(0);
-  let curr = new Array(text.length + 1);
+  const codes = codesOf(text);
+  let [prev, curr] = editRows(text.length + 1);
+  prev.fill(0, 0, text.length + 1);
   for (let i = 1; i <= pattern.length; i++) {
-    curr[0] = i;
-    let rowMin = i;
-    for (let j = 1; j <= text.length; j++) {
-      const cost = pattern[i - 1] === text[j - 1] ? 0 : 1;
-      curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
-      if (curr[j] < rowMin) rowMin = curr[j];
-    }
+    const rowMin = editRow(pattern.charCodeAt(i - 1), codes, prev, curr, i);
     // Row minima never decrease. Compare ratios directly: rounding an integer
     // edit budget from (1 - minimum) can wrongly reject an exact boundary score.
     if (1 - rowMin / pattern.length < minimum) return 0;

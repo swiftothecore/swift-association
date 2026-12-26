@@ -5134,6 +5134,8 @@ export const ACHIEVEMENTS = [
   // that deals the thirteen counts, so it is not filed under Lyricist's earn shelf.
   { id: "recall-whole-verse-every-page",    name: "Memorized For So Long", desc: "Recall a whole verse on all 13 pages of one game (Classic or Daily)", tier: 3, secret: false, icon: "versehead", sitting: true, earn: { cat: "difficulty" } },
   { id: "answer-3-rounds-same-song",         name: "Someone Has A Favourite Song", desc: "Sing lines from the same song on three pages of one game", secret: true, icon: "repeat" },
+  // Asked for by a player who typed out Blank Space from top to bottom to see if the game would notice.
+  { id: "write-out-a-whole-song", name: "Wrote Down Our Song", desc: "Type out a whole song as one answer, no pasting (150 words or more)", tier: 2, secret: true, icon: "placeholder" },
   { id: "make-10-fuzzy-matches-one-lyricist-game",      name: "Eyes Closed",      desc: "Get 10 pages right in one Lyricist game with near-miss lines", secret: false, icon: "eyeclosed", sitting: true, earn: { cat: "difficulty", diff: "lyricist" } },
   { id: "answer-paris-for-somewhere",            name: "We Were Somewhere Else", desc: "Answer “Paris” when the word is “somewhere”", secret: true, icon: "tower" },
   { id: "answer-every-catalogue-song",   name: "I Knew Everything", desc: "Answer every song in the catalogue at least once", tier: 3, secret: false, icon: "checklist" },
@@ -5903,6 +5905,7 @@ export const ACH_GROUP_OF = {
   "win-fuzzy-lyric-match": "lyricist", "make-10-fuzzy-matches-one-lyricist-game": "lyricist",
   "recall-10-lyric-lines-word-perfect": "lyricist", "recall-50-lyric-lines-word-perfect": "lyricist", "recall-100-lyric-lines-word-perfect": "lyricist",
   "recall-1000-lyric-lines-word-perfect": "lyricist", "recall-whole-verse-word-perfect": "lyricist", "recall-whole-verse-every-page": "lyricist", "answer-3-rounds-same-song": "lyricist",
+  "write-out-a-whole-song": "lyricist",
   "streak-3-same-album": "catalogue", "answer-page-era-colour-3-in-a-row": "catalogue", "score-nearly-every-studio-album-one-game": "catalogue", "answer-cardigan-betty-august-one-game": "catalogue",
   "streak-3-b-titles": "catalogue", "miss-1000-rounds-lifetime": "catalogue", "answer-if-this-was-a-movie": "catalogue",
   "streak-3-rare-words-no-ultra": "catalogue", "answer-paris-for-somewhere": "catalogue", "answer-every-catalogue-song": "catalogue",
