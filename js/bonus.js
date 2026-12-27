@@ -238,19 +238,6 @@ export function buildSlipPuzzle(songs, slips, lineIndex, rng = Math.random, avoi
       // Belt and braces: the authoring script checks this, but the line index is the catalogue
       // as it stands today, and a doctored line that has since become a real lyric is unfair.
       if (lineIndex.has(normalizeLyric(swapped.join(" ")))) continue;
-      /* Sing It Back's SETTLED bar, met the other way round. A few of these lines come round again in
-         the same song with only this word changed ("This night is sparklin'" / "This night is
-         flawless"), and on the B side either word puts the line right: both are carried, and
-         judgeFix takes the one that was written. */
-      const keys = parts.map((p) => (p ? wordKey(p.core) : ""));
-      const twins = new Map();
-      songLines(song).forEach(({ line: other }) => {
-        const otherParts = other.split(/\s+/).filter(Boolean).map(splitWord);
-        if (otherParts.length !== keys.length || !otherParts[row.at]) return;
-        const theirs = otherParts.map((p) => (p ? wordKey(p.core) : ""));
-        if (theirs[row.at] === keys[row.at] || theirs.some((k, i) => i !== row.at && k !== keys[i])) return;
-        twins.set(theirs[row.at], { word: otherParts[row.at].core, line: other });
-      });
       return {
         song, id: row.id,
         label: song.sections[row.a].label || "",
@@ -261,7 +248,6 @@ export function buildSlipPuzzle(songs, slips, lineIndex, rng = Math.random, avoi
         // Asked of the letters and not of splitWord, which "thrown-out", "(Oh-oh)", and "2:30" are not words to:
         // one that ignored a tap would be saying it is not the answer.
         tokens: swapped.map((text) => ({ text, tappable: /[\p{L}\p{N}]/u.test(text) })),
-        ...(twins.size ? { twins: [...twins.values()] } : {}),
       };
     }
   }

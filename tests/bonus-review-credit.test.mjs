@@ -67,7 +67,7 @@ test('it is turned over once, and a board that never needed it is left as it is'
 test('every Aaron or Jack page is worth one, and the run is out of ten', () => {
   const game = C.BONUS_GAMES.find((g) => g.id === AJ);
   assert.equal(game.points, undefined);
-  const env = { bonusGame: game, bonusEndless: false, bonusTimed: () => false, isFixRun: () => false, nashvillePassed: false, slipFixing: false };
+  const env = { bonusGame: game, bonusEndless: false, bonusTimed: () => false, nashvillePassed: false, };
   const { bonusPageScore } = lift(APP, 'bonusPageScore', env);
   for (const by of ['aaron', 'jack', 'both']) { env.bonusPuzzle = { by }; assert.deepEqual([bonusPageScore(true), bonusPageScore(false)], [1, 0], by); }
   const { bonusScoreText } = lift(APP, 'bonusScoreText', { ...env, bonusScore: 3 });
@@ -111,7 +111,7 @@ test('the four pen names a page can print belong to the people the page says', (
 test('the names stay with the verdict on the two credit games, ahead of the way on', () => {
   const parts = (id, detail, correct = true) => { const env = { $: () => ({ classList: { add() {}, remove() {} }, querySelectorAll: () => [], addEventListener() {}, dataset: {}, style: {} }),
     bonusGame: { id }, bonusPuzzle: { by: 'jack', song: { title: 'august', album: 'folklore' }, album: 'folklore', hand: [], also: [] }, bonusLog: [], bonusScore: 0, bonusRound: 1, BONUS_ROUNDS: 10,
-    bonusEndless: false, settings: {}, SONG_ERA_AT_REVEAL: new Set(), nashvillePassed: false, slipFixing: false, isFixRun: () => false, isSlipGame: () => false, isRuthlessRun: () => false,
+    bonusEndless: false, settings: {}, SONG_ERA_AT_REVEAL: new Set(), nashvillePassed: false, isRuthlessRun: () => false,
     ruthlessLensId: null, bonusAnswerCard: () => '', bonusAnswerSaid: () => '', bonusBannerText: () => 'said', escapeHtml, verdictMark: () => '', bonusPageScore: () => 1, verdictMarkup: (...a) => { env.got = a; return ''; } };
     lift(APP, 'settleBonusRound', env).settleBonusRound(correct, detail); return env.got; };
   for (const id of [AJ, PEN]) for (const right of [true, false]) {
@@ -129,7 +129,7 @@ test('the names stay with the verdict on the two credit games, ahead of the way 
 });
 
 test('the clock keeps to gold where the record is held back, and is shuffled elsewhere', () => {
-  const env = { bonusRecentEras: [], ERAS: ['red', 'lover', 'midnights', 'evermore'], SONG_ERA_ON_PAGE: new Set(), ALBUM_ERA: {}, bonusPuzzle: {}, isRuthlessRun: () => false, isSlipGame: () => false };
+  const env = { bonusRecentEras: [], ERAS: ['red', 'lover', 'midnights', 'evermore'], SONG_ERA_ON_PAGE: new Set(), ALBUM_ERA: {}, bonusPuzzle: {}, isRuthlessRun: () => false, };
   const { bonusPageEra } = lift(APP, 'bonusPageEra', env);
   for (const id of [AJ, PEN]) { env.bonusGame = { id }; for (let i = 0; i < 20; i++) assert.equal(bonusPageEra(), 'gold', id); }
   env.bonusGame = { id: 'name-that-song' };
@@ -137,7 +137,7 @@ test('the clock keeps to gold where the record is held back, and is shuffled els
 });
 
 test('the verdicts say the answer, in few enough letters for one row of a phone', () => {
-  const env = { bonusTimed: () => false, isFixRun: () => false, $: () => null, slipFixing: false, nashvillePassed: false };
+  const env = { bonusTimed: () => false, $: () => null, nashvillePassed: false };
   const { bonusBannerText } = lift(APP, 'bonusBannerText', env), said = (id, by, ok, late, played) => { Object.assign(env, { bonusGame: { id }, bonusPuzzle: { by, song: {} }, whoPlayed: played }); return bonusBannerText(ok, late); };
   assert.deepEqual(['solo', 'one', 'room'].map((by) => said(PEN, by, true)), ['all hers, every word', 'her and one other', 'a whole room of them']);
   assert.deepEqual(['solo', 'one', 'room'].map((by) => said(PEN, by, false)), ['she wrote that one alone', 'she wrote it with one other', 'three names or more']);
@@ -149,7 +149,7 @@ test('the verdicts say the answer, in few enough letters for one row of a phone'
 test('each card is read out as its printed word and then its count, under the title as it is printed', () => {
   const page = (id, song) => { const body = { innerHTML: '', querySelectorAll: () => [], querySelector: () => null, dataset: {}, style: {}, classList: { add() {}, remove() {} } };
     const env = { ...C, $: () => body, escapeHtml, censor: (t) => t, bonusGame: { id }, bonusPuzzle: { song }, penHandMarkup: (n) => `[${n}]`,
-      isFixRun: () => false, isSlipGame: () => false, isRuthlessRun: () => false, isTrackRun: () => false, bonusTimed: () => false };
+      isRuthlessRun: () => false, isTrackRun: () => false, bonusTimed: () => false };
     try { lift(APP, 'renderBonusRound', env).renderBonusRound(); } catch (e) { if (!body.innerHTML) throw e; }
     return body.innerHTML; };
   const cards = (html) => [...html.matchAll(/<button[^>]*aria-label="([^"]*)".*?<\/button>/g)].map((m) => [m[1], m[0].replace(/<[^>]+>/g, '|').split('|').filter((x) => x.trim() && !x.startsWith('['))]);

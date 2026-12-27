@@ -32,7 +32,7 @@ const net = { bonusNet: (g) => !!g && g.id === 'nashville', bonusTimed: (g) => !
 /* ---------- Nashville: what a wrong call costs ---------- */
 
 // "rwp": a page called right, one called wrong, one passed.
-const log = (hows) => [...hows].map((h, i) => ({ n: i + 1, title: `Page ${i + 1}`, note: 'hers', ok: h === 'r', passed: h === 'p', half: false }));
+const log = (hows) => [...hows].map((h, i) => ({ n: i + 1, title: `Page ${i + 1}`, note: 'hers', ok: h === 'r', passed: h === 'p' }));
 const scoreOf = (hows) => log(hows).reduce((sum, t) => sum + (t.ok ? 1 : t.passed ? 0 : C.NASHVILLE_WRONG), 0);
 
 test('a pass beats a guess, and only a call you would get right two times in three breaks even', () => {
@@ -48,7 +48,7 @@ test('every place that names the price names the one that is charged', () => {
   const page = (bonusRound, bonusEndless = false) => {
     const body = { innerHTML: '', querySelectorAll: () => [] };
     lift(APP, 'renderBonusRound', { ...C, ...net, bonusRound, bonusEndless, bonusGame: game('nashville'), bonusPuzzle: { title: 'Mandolin' },
-      $: () => body, escapeHtml, censor: (s) => s, isRuthlessRun: () => false, isSlipGame: () => false, NASH_FIST: '' }).renderBonusRound();
+      $: () => body, escapeHtml, censor: (s) => s, isRuthlessRun: () => false, NASH_FIST: '' }).renderBonusRound();
     return body.innerHTML;
   };
   assert.match(page(1), new RegExp(`class="bg-hint">a wrong call costs ${price} points, passing is free<`));
@@ -156,7 +156,7 @@ test('the record under a Nashville title never takes a third row, where the door
 });
 
 test('a Nashville page says aloud whose the song was, however it was answered, and the run its points', () => {
-  const said = (puzzle, correct = false) => lift(APP, 'bonusAnswerSaid', { bonusGame: game('nashville'), bonusPuzzle: puzzle, censor: (s) => s, isSlipGame: () => false }).bonusAnswerSaid(correct);
+  const said = (puzzle, correct = false) => lift(APP, 'bonusAnswerSaid', { bonusGame: game('nashville'), bonusPuzzle: puzzle, censor: (s) => s, }).bonusAnswerSaid(correct);
   assert.equal(said({ hers: true, song: { title: 'Mandolin' } }), 'It was hers, and never released.');
   const theirs = { hers: false, song: { title: 'Then I Did' }, artist: 'Rascal Flatts', album: 'Feels Like Today', year: 2004 };
   assert.equal(said(theirs), 'It was by Rascal Flatts, from Feels Like Today, 2004.');
@@ -220,7 +220,7 @@ test('an endless run is dealt from the whole pool, and still never repeats befor
   const asked = [];
   for (const bonusEndless of [false, true])
     lift(APP, 'buildBonusPuzzle', { bonusEndless, bonusRound: 6, bonusRecentSongs: [], bonusRecentAlbums: [], bonusGame: { id: 'running-order' },
-      isSlipGame: () => false, buildTrackPuzzle: (...a) => { asked.push(a[6]); } }).buildBonusPuzzle();
+      buildTrackPuzzle: (...a) => { asked.push(a[6]); } }).buildBonusPuzzle();
   assert.deepEqual(asked, [6, null]);
 });
 
@@ -276,7 +276,7 @@ test('a missed row prints the question, and a row that was got prints what it al
 test('the copied picture keeps the small s, and gives a missed note the room its title leaves', () => {
   const v = { ink: 'INK', inkSoft: 'SOFT' }, widths = [];
   const { track } = lift('../../js/backcard.js', 'track', { PAGE_TIME: new RegExp(read('js/backcard.js').match(/const PAGE_TIME = \/(.*?)\/;/)[1]),
-    fitText: (s, font, max) => { if (/Courier/.test(font)) widths.push(max); return s; }, measureText: (s) => String(s).length * 6, esc: String, COL_W: 272, RED: 'RED', TICK: '', CROSS: '', DASH: '', HALF: '' });
+    fitText: (s, font, max) => { if (/Courier/.test(font)) widths.push(max); return s; }, measureText: (s) => String(s).length * 6, esc: String, COL_W: 272, RED: 'RED', TICK: '', CROSS: '', DASH: '' });
   const row = (over) => track({ n: 1, title: 'Style', ok: false, passed: false, ...over }, 0, 20, v);
   assert.match(row({ ok: true, note: '0.50s' }), />0\.50s</);
   assert.match(row({ ok: true, note: '1989' }), />1989</);

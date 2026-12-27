@@ -83,7 +83,7 @@ test('bonus pages build only their required indexes and restore the right corpus
     'spot-the-slip': ['line'], 'sing-it-back': ['context'], redacted: ['context', 'line'],
     'only-here': ['word'], 'then-what': [], 'running-order': ['track'], 'word-cloud': ['word'],
     'aaron-or-jack': [], 'who-held-the-pen': [], nashville: [], 'the-capitals': [], ruthless: [],
-    'name-that-song': ['line'], 'correct-the-slip': ['line'],
+    'name-that-song': ['line'],
   };
   const context = vm.createContext({ ...config, Math, allSongs: songs, playableWords: [],
     bonusRecentSongs: [], bonusRecentAlbums: [], bonusRecentFakes: [], onlyDealt: [],
@@ -100,7 +100,7 @@ test('bonus pages build only their required indexes and restore the right corpus
     context[`build${name}Puzzle`] = (...args) => ({ name, args });
   }
   const start = app.indexOf('const bonusCorpusIndexes');
-  vm.runInContext(app.slice(start, app.indexOf('// What the whole shelf deals from:', start)) + fn(app, 'isSlipGame') + fn(app, 'buildBonusPuzzle'), context);
+  vm.runInContext(app.slice(start, app.indexOf('// What the whole shelf deals from:', start)) + fn(app, 'buildBonusPuzzle'), context);
   for (const [id, expected] of Object.entries(games)) {
     context.allSongs = [...songs];
     context.bonusGame = { id };

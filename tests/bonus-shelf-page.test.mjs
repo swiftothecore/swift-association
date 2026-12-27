@@ -8,16 +8,16 @@ import { lift } from './helpers/lift.mjs';
 const APP = '../../js/app.js';
 const read = (f) => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
 const app = read('js/app.js'), css = read('styles.css').replace(/\/\*[\s\S]*?\*\//g, ''), html = read('index.html');
-const game = (id) => [...C.BONUS_GAMES, C.CORRECT_THE_SLIP].find((g) => g.id === id);
+const game = (id) => C.BONUS_GAMES.find((g) => g.id === id);
 
 // The shelf's record wording, over whatever boards a test puts on the notebook.
 function shelf(board = {}, tracks = {}) {
   const env = {
-    ...C, sleeveName, bonusGame: null, slipFixing: false, chainClockSecs: 0,
+    ...C, sleeveName, bonusGame: null, chainClockSecs: 0,
     bonusRecord: (id) => ({ best: 0, plays: 0, last: 0, sweep: 0, swept: false, ...board[id] }),
     loadTracks: () => tracks,
     // one-liners, which lift() cannot cut out of the file
-    isSlipGame: (g) => ['spot-the-slip', 'correct-the-slip'].includes(g.id), bonusTimed: (g) => !!g.timed,
+    bonusTimed: (g) => !!g.timed,
     bonusNet: (g) => g.id === 'nashville', bestOfText: (g, best) => (g.id === 'nashville' ? `${best}` : `${best} / ${env.bonusMaxScore(g)}`),
     bonusMaxScore: (g) => C.BONUS_ROUNDS * (g.points || 1), endlessRecord: (g) => env.bonusRecord(`${g.id}#endless`),
   };
@@ -29,7 +29,7 @@ test('an unplayed zine says what a run is, off the clock that run really has', (
   const s = shelf();
   assert.deepEqual(s.bonusRecordRows(game('then-what')), [['10 pages', `${C.BONUS_CHAIN_SECONDS} seconds each`]]);
   assert.deepEqual(s.bonusRecordRows(game('nashville')), [['10 pages', `${C.BONUS_NASHVILLE_SECONDS} seconds each`]]);
-  assert.deepEqual(s.bonusRecordRows(game('correct-the-slip')), [['10 pages', `${C.BONUS_SLIP_SECONDS} seconds, then ${C.BONUS_FIX_SECONDS}`]]);
+  assert.deepEqual(s.bonusRecordRows(game('spot-the-slip')), [['10 pages', `${C.BONUS_SLIP_SECONDS} seconds each`]]);
   assert.deepEqual(s.bonusRecordRows(game('track-by-track')), [['one album', 'one clock']]);
   for (const g of C.BONUS_GAMES) assert.deepEqual(s.zineTileLines(g), ['unplayed'], g.id);
   assert.equal(s.bonusRecordSpoken(game('redacted')), 'Unplayed.');
@@ -77,25 +77,8 @@ test('the shelf label counts what is here, then what is played, then what is swe
 });
 
 test('every zine is described at one length, and the four that end Endless their own way say so', () => {
-  for (const g of [...C.BONUS_GAMES, C.CORRECT_THE_SLIP]) assert.ok(g.blurb.length >= 121 && g.blurb.length <= 133, `${g.id}: ${g.blurb.length}`);
+  for (const g of C.BONUS_GAMES) assert.ok(g.blurb.length >= 121 && g.blurb.length <= 133, `${g.id}: ${g.blurb.length}`);
   assert.deepEqual(C.BONUS_GAMES.filter((g) => g.endlessTip).map((g) => g.id).sort(), ['nashville', 'only-here', 'redacted', 'then-what']);
-});
-
-test('taking another zine down mid-turn leaves Spot the Slip on the side it was', () => {
-  const run = (stillThere) => {
-    const later = [], open = { isConnected: true, classList: { add() {}, remove() {} } };
-    const env = {
-      slipTurning: false, slipCorrectSide: false, ZINE_TURN_MS: 230, motionReduced: () => false, animInstant: () => false,
-      $: () => ({ querySelector: () => open, focus() {} }), renderBonusPage() {}, setTimeout: (f) => later.push(f),
-    };
-    lift(APP, 'turnSlipZine', env).turnSlipZine();
-    assert.equal(env.slipTurning, true);
-    open.isConnected = stillThere;
-    later.shift()();
-    return [env.slipCorrectSide, env.slipTurning];
-  };
-  assert.deepEqual(run(true), [true, false]);
-  assert.deepEqual(run(false), [false, false]);
 });
 
 test('a pick out of sight is brought back into view, and one in sight is left alone', () => {
@@ -118,7 +101,7 @@ test('a pick out of sight is brought back into view, and one in sight is left al
 });
 
 test('the shelf is one Tab stop the arrows walk, and Enter on the open zine plays it', () => {
-  assert.match(app, /x\.id === base\.id \? ' aria-current="true"' : ' tabindex="-1"'/);
+  assert.match(app, /x === g \? ' aria-current="true"' : ' tabindex="-1"'/);
   assert.match(app, /held\?\.matches\?\.\(onBonus \? "\.zine-tile" : "\.mx-tape"\)/);
   assert.match(app, /held\.matches\('[^']*\.zine-tile\[aria-current="true"\]'\)/);
   assert.match(html, /<p id="bonusSay" class="sr-only" aria-live="polite">/);
@@ -142,12 +125,12 @@ test('a press that moves nothing leaves a keyboard on the shelf', () => {
   assert.deepEqual(walk('ArrowRight', false, 1), [0, 0]);
 });
 
-test('the arrows name the side lying open, which is the one Enter plays', () => {
+test('the arrows name the zine lying open, which is the one Enter plays', () => {
   const said = { textContent: '' };
-  const env = { BONUS_GAMES: C.BONUS_GAMES, bonusPickedSide: () => C.CORRECT_THE_SLIP, bonusPicked: () => C.BONUS_GAMES[0],
+  const env = { BONUS_GAMES: C.BONUS_GAMES, bonusPicked: () => C.BONUS_GAMES[0],
     bonusRecordSpoken: (g) => `Record of ${g.id}.`, $: () => said };
   lift(APP, 'sayBonusPick', env).sayBonusPick();
-  assert.equal(said.textContent, 'Correct the Slip, 1 of 14. Record of correct-the-slip.');
+  assert.equal(said.textContent, 'Spot the Slip, 1 of 14. Record of spot-the-slip.');
 });
 
 test('the charms link counts the open ones, and owns up to the secrets only when those are won', () => {
@@ -176,4 +159,17 @@ test('a phone on its side keeps the drawer and the sound switch in Settings', ()
   assert.ok(at > 0);
   assert.match(css.slice(at, css.indexOf('\n}\n', at)), /\.sound-gear, \.night-gear, \.keepsakes-gear[^{]*\{ display: none; \}/);
   assert.ok(app.includes(`matchMedia("(max-width: 560px), ${q}")`), 'phoneDesk asks the stylesheet\'s question');
+});
+
+test('a notebook that played Correct the Slip loses its two boards and its charm, and nothing else', async () => {
+  const kept = {};
+  globalThis.localStorage = { getItem: (k) => kept[k] ?? null, setItem: (k, v) => { kept[k] = String(v); }, removeItem: (k) => { delete kept[k]; } };
+  try {
+    const { loadBonus, loadAchievements } = await import('../js/storage.js');
+    kept[C.BONUS_KEY] = JSON.stringify({ 'spot-the-slip': { best: 9, plays: 2 }, 'spot-the-slip#endless': { best: 4, plays: 1 },
+      'correct-the-slip': { best: 17, plays: 3 }, 'correct-the-slip#endless': { best: 6, plays: 1 } });
+    assert.deepEqual(loadBonus(), { 'spot-the-slip': { best: 9, plays: 2 }, 'spot-the-slip#endless': { best: 4, plays: 1 } });
+    kept[C.ACH_KEY] = JSON.stringify({ 'sweep-spot-the-slip': 1, 'sweep-correct-the-slip': 1 });
+    assert.deepEqual(Object.keys(loadAchievements()), ['sweep-spot-the-slip']);
+  } finally { delete globalThis.localStorage; }
 });

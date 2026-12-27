@@ -234,7 +234,7 @@ test('the list owns up to guessing, and the narrowest phone has room for what a 
 test('a page the clock took with a line half written lets the late Enter go by, held tie or not', () => {
   const bell = (value, heldFor = '') => { let judged = 0;
     const env = { bonusLocked: false, clockTookLineAt: -1, performance: { now: () => 4000 }, $: () => ({ value }), typedTitleKey: (v) => v, bonusEnterHeldFor: heldFor,
-      bonusTimed: () => false, bonusGame: { id: 'name-that-song' }, slipFixing: false, isSlipGame: () => false, judgeName: () => { judged++; }, settleBonusRound() {} };
+      bonusTimed: () => false, bonusGame: { id: 'name-that-song' }, judgeName: () => { judged++; }, settleBonusRound() {} };
     lift(APP, 'bonusTimeout', env).bonusTimeout();
     return [env.clockTookLineAt, judged]; };
   assert.deepEqual(bell('lo'), [4000, 0]);
@@ -296,7 +296,7 @@ test('a page nobody is timing says "next page", not "skip"', () => {
 });
 
 test('a missed page names what was written, and only so much of it', () => {
-  const say = (id, wrote, isTimeout = false) => lift(APP, 'bonusBannerText', { bonusGame: { id }, bonusWrote: wrote, bonusTimed: () => false, isFixRun: () => false, $: () => null, titleBegun: () => null })
+  const say = (id, wrote, isTimeout = false) => lift(APP, 'bonusBannerText', { bonusGame: { id }, bonusWrote: wrote, bonusTimed: () => false, $: () => null, titleBegun: () => null })
     .bonusBannerText(false, isTimeout);
   for (const id of ['name-that-song', 'redacted', 'word-cloud', 'so-many-signs']) assert.equal(say(id, 'Getaway Car'), 'not Getaway Car', id);
   assert.equal(say('sing-it-back', '“banana”'), 'not “banana”');

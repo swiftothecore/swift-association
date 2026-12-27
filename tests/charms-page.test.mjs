@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { lift } from "./helpers/lift.mjs";
-import { ACHIEVEMENTS, ACH_BY_ID, ACH_GROUP_OF, ACH_GROUPS, ACH_THEME_ORDER, ACH_FAMILIES, BONUS_GAMES, CORRECT_THE_SLIP, MODES, MODE_ORDER, RANDOM_CATEGORIES } from "../js/config.js";
+import { ACHIEVEMENTS, ACH_BY_ID, ACH_GROUP_OF, ACH_GROUPS, ACH_THEME_ORDER, ACH_FAMILIES, BONUS_GAMES, MODES, MODE_ORDER, RANDOM_CATEGORIES } from "../js/config.js";
 
 const APP = "../../js/app.js";
 const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
@@ -53,21 +53,20 @@ test("the goal's button names the run it opens, and it is the player's own diffi
 
 test("a charm whose game is behind something on the bonus shelf opens the shelf there", () => {
   const shelved = ACHIEVEMENTS.filter((a) => a.shelf);
-  assert.equal(shelved.length, 3);
+  assert.equal(shelved.length, 2);
   for (const a of shelved) {
     assert.ok(a.sitting && !a.earn, `${a.id} would lean the dice at runs that cannot win it`);
     assert.deepEqual(door(a.id), { label: "open the bonus shelf", shelf: a.shelf });
   }
-  const opened = (place, picked) => {
-    const env = { CORRECT_THE_SLIP, BONUS_GAMES, bonusPick: picked, slipCorrectSide: false, bonusHasEndless: (g) => !!g.endless,
-      bonusPickedSide: () => BONUS_GAMES.find((g) => g.id === picked), openBonus: (from) => { env.from = from; } };
-    lift(APP, "openShelfAt", env).openShelfAt(place);
+  const opened = (picked) => {
+    const env = { BONUS_GAMES, bonusPick: picked, bonusHasEndless: (g) => !!g.endless,
+      bonusPicked: () => BONUS_GAMES.find((g) => g.id === picked), openBonus: (from) => { env.from = from; } };
+    lift(APP, "openShelfAtEndless", env).openShelfAtEndless();
     return env;
   };
-  const slip = opened("correct-the-slip", "nashville");
-  assert.deepEqual([slip.bonusPick, slip.slipCorrectSide, slip.from], ["spot-the-slip", true, "achievements"]);
-  assert.equal(opened("endless", "nashville").bonusPick, "nashville", "a game with an Endless sticker stays open");
-  assert.ok(BONUS_GAMES.find((g) => g.id === opened("endless", "track-by-track").bonusPick).endless);
+  assert.equal(opened("nashville").from, "achievements");
+  assert.equal(opened("nashville").bonusPick, "nashville", "a game with an Endless sticker stays open");
+  assert.ok(BONUS_GAMES.find((g) => g.id === opened("track-by-track").bonusPick).endless);
 });
 
 /* ---------- What a charm says it wants ---------- */

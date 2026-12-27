@@ -94,7 +94,7 @@ test("a run opens on rows the readers named, and then on anything", () => {
   const banned = new Set(Object.entries(data.songs).filter(([, clues]) => clues.some((c) => c[3])).map(([t]) => t));
   assert.ok(buildSignsPuzzle(songs, signs, Math.random, banned, { easy: true }), "with every easy song spent the page is still dealt");
   const dealt = (bonusRound, bonusEndless) => { let asked; lift(APP, "buildBonusPuzzle", { bonusGame: { id: "so-many-signs" }, bonusRound, bonusEndless, bonusSongs: () => [], bonusRecentSongs: [], bonusIndexes: () => ({}),
-    isSlipGame: () => false, signsData: { songs: signs }, SIGNS_EASY_PAGES, buildSignsPuzzle: (...a) => { asked = a[4]; } }).buildBonusPuzzle(); return asked.easy; };
+    signsData: { songs: signs }, SIGNS_EASY_PAGES, buildSignsPuzzle: (...a) => { asked = a[4]; } }).buildBonusPuzzle(); return asked.easy; };
   assert.deepEqual([dealt(1, false), dealt(SIGNS_EASY_PAGES, false), dealt(SIGNS_EASY_PAGES + 1, false), dealt(1, true)], [true, true, false, false]);
 });
 

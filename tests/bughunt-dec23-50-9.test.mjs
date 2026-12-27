@@ -86,7 +86,7 @@ test("a page's points hold their width beside a long title on the back cover", (
   const body = app.slice(start, app.indexOf("</li>`;", start) + 6);
   const noteClass = (id, note) => {
     const same = (s) => s;
-    const row = new Function("listGame", "escapeHtml", "censor", "BG_TICK", "BG_DASH", "BG_HALF", "BG_CROSS", `return ${body}`)({ id }, same, same);
+    const row = new Function("listGame", "escapeHtml", "censor", "BG_TICK", "BG_DASH", "BG_CROSS", `return ${body}`)({ id }, same, same);
     return row({ n: 1, ok: true, title: "The Tortured Poets Department", note }).match(/class="(bg-track-note[^"]*)"/)[1];
   };
   assert.equal(noteClass("redacted", "4 pts"), "bg-track-note is-count");

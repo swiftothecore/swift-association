@@ -5753,78 +5753,6 @@
   }
   .zine-open.is-soon { filter: drop-shadow(0 8px 14px rgba(43, 39, 34, 0.18)) saturate(0.92); }
 
-  /* ---- Spot the Slip's B side (Correct the Slip) ----
-     The zine turned over. The page leaf is reprinted on the cover's own slate (#2f4858, the
-     ground of the Spot the Slip collage), so the dark side is this zine's colour rather than a
-     generic night stock, and it is the same navy by day and by night because it is printed
-     paper, not a theme. On a desk only the page leaf turns (at 640px and under the writing is on both sheets, so both do): the cover leaf already carries the B side's
-     collage, and the bone around it is the same paper on both sides. */
-  .zine-open.is-bside .zine-leaf-page {
-    background: #2f4858; border-color: rgba(18, 28, 36, 0.5);
-    box-shadow: inset 14px 0 16px -12px rgba(0, 0, 0, 0.55);
-  }
-  .zine-open.is-bside .bonus-now-kicker { color: #f0a08c; }
-  .zine-open.is-bside .bonus-now-name { color: #f3ead7; }
-  .zine-open.is-bside .bonus-now-blurb { color: #d9d3c4; }
-  .zine-open.is-bside .bonus-now-meta { color: #a9b8bf; }
-  /* The slate is printed, so no token reaches it, and high contrast changed nothing on this side.
-     The same slate a step deeper, with whiter writing. */
-  body[data-contrast="high"] .zine-open.is-bside .zine-leaf-page { background: #1f3340; }
-  body[data-contrast="high"] .zine-open.is-bside .bonus-now-name { color: #fff; }
-  body[data-contrast="high"] .zine-open.is-bside :is(.bonus-now-blurb, .bonus-now-meta) { color: #f3ead7; }
-  body[data-contrast="high"] .zine-open.is-bside .bonus-now-kicker { color: #ffc2b3; }
-  /* THE TURNED CORNER. The leaf is cut along the fold and the flap lies folded down over the
-     page, showing the back of the paper: the B side's slate on the A side, bone on the B side,
-     with the other side's name typed along it like a record label. It is the switch, so it is the only corner
-     of any leaf that is turned. The flap's shadow falls through a filter on the button, which
-     is unclipped, so it follows the triangle rather than the box.
-     The button hangs off the ZINE and the leaf under that corner is the one that is cut: the page's
-     here, the cover's on a phone. Hung in the page leaf, the corner landed halfway down a phone's
-     zine. It lifts by its shadow alone. Moved by even a pixel, the flap leaves the cut and shows a
-     sliver of page along the fold. */
-  .zine-open { --dogear: 56px; }
-  .zine-open.has-dogear .zine-leaf-page {
-    clip-path: polygon(0 0, calc(100% - var(--dogear)) 0, 100% var(--dogear), 100% 100%, 0 100%);
-  }
-  .zine-dogear {
-    position: absolute; top: 0; right: 0; width: var(--dogear); height: var(--dogear); z-index: 2;
-    padding: 0; border: 0; background: none; cursor: pointer;
-    filter: drop-shadow(-1.5px 2px 1.5px rgba(26, 18, 12, 0.32));
-    transition: filter 0.16s ease-out;
-  }
-  /* a little more than the flap for a finger, all of it off the writing */
-  .zine-dogear::after { content: ""; position: absolute; inset: -6px -6px -8px -8px; }
-  .zine-dogear:focus-visible { filter: drop-shadow(-3px 4px 2.5px rgba(26, 18, 12, 0.36)); outline: 2px solid transparent; }
-  @media (hover: hover) { .zine-dogear:hover { filter: drop-shadow(-3px 4px 2.5px rgba(26, 18, 12, 0.36)); } }
-  .zine-dogear-flap {
-    position: absolute; inset: 0; display: block;
-    clip-path: polygon(0 0, 100% 100%, 0 100%);
-    background: linear-gradient(45deg, #26394a 0%, #2f4858 58%, #3a5568 100%);
-  }
-  .zine-dogear:focus-visible .zine-dogear-flap { box-shadow: inset 2px -2px 0 #c7951f; }
-  .zine-dogear-flap { color: #f0a08c; }
-  .zine-dogear-flap svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-  .zine-dogear-flap text {
-    font-family: var(--type); font-weight: 700; font-size: 6.2px; letter-spacing: 1.1px; fill: currentColor;
-  }
-  .zine-dogear-flap path { stroke: currentColor; stroke-width: 0.7; stroke-linecap: round; opacity: 0.8; }
-  .zine-open.is-bside .zine-dogear-flap { background: linear-gradient(45deg, #e2d8c2 0%, #f1e9d6 58%, #f8f2e4 100%); }
-  .zine-open.is-bside .zine-dogear-flap { color: #8a2626; }
-  /* the back of the sheet it turns to, which high contrast deepens */
-  body[data-contrast="high"] .zine-open:not(.is-bside) .zine-dogear-flap { background: #1f3340; color: #ffc2b3; }
-  /* The turn: the spread swings edge-on, the side changes out of sight, and it swings back.
-     It fades through edge-on rather than trusting backface-visibility, which composited
-     children ignore. turnSlipZine times the swap to the first half (ZINE_TURN_MS). */
-  .zine-open.is-turning-out { animation: zineTurnOut 0.23s ease-in forwards; }
-  .zine-open.is-turning-in { animation: zineTurnIn 0.32s cubic-bezier(0.2, 0.8, 0.3, 1); }
-  @keyframes zineTurnOut {
-    to { transform: perspective(1100px) rotateY(-86deg); opacity: 0.1; }
-  }
-  @keyframes zineTurnIn {
-    from { transform: perspective(1100px) rotateY(86deg); opacity: 0.1; }
-    to { transform: none; opacity: 1; }
-  }
-
   /* ---- what is written on the right-hand leaf ---- */
   .bonus-now-kicker {
     font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 1.2px; text-transform: uppercase;
@@ -6413,7 +6341,6 @@
      the cover, and keep the leaf's margin when the writing is the taller of the two. */
   @media (max-width: 640px) {
     .zine-open {
-      --dogear: 52px;
       display: grid; grid-template: minmax(6px, 1fr) auto auto auto minmax(6px, 1fr) auto auto / 140px minmax(0, 1fr);
       justify-content: stretch; align-items: start; max-width: none; margin: 14px 0 6px;
     }
@@ -6449,27 +6376,16 @@
     .zine-spine i { left: 18%; width: 14px; height: 4px; margin-top: -2px; background: linear-gradient(#b9b2a4, #8d8477); }
     .zine-spine i:nth-child(2) { left: 50%; }
     .zine-spine i:nth-child(3) { left: 81%; }
-    /* Side B is slate on both sheets here, since the writing is on both, and the corner is the top
-       sheet's. The fold's shadow falls across, where the fold is. */
-    .zine-open.has-dogear .zine-leaf-page { clip-path: none; }
-    /* and the writing starts under it, or the end of the name runs into the flap */
-    .zine-open.has-dogear { grid-template-rows: calc(var(--dogear) + 3px) auto auto auto minmax(6px, 1fr) auto auto; }
-    .zine-open.has-dogear .zine-leaf-art { clip-path: polygon(0 0, calc(100% - var(--dogear)) 0, 100% var(--dogear), 100% 100%, 0 100%); }
-    /* :root, to outrank the night sheet: the slate is printed, and the same at night */
-    .zine-open.is-bside .zine-leaf-art, :root .zine-open.is-bside::before { background: #2f4858; border-color: rgba(18, 28, 36, 0.5); }
-    .zine-open.is-bside .zine-leaf-art { box-shadow: inset 0 -14px 14px -12px rgba(0, 0, 0, 0.5); }
-    :root .zine-open.is-bside::before { box-shadow: inset 0 14px 16px -12px rgba(0, 0, 0, 0.55); }
-    body[data-contrast="high"] .zine-open.is-bside .zine-leaf-art, body[data-contrast="high"] .zine-open.is-bside::before { background: #1f3340; }
   }
   /* wide enough here for three lines of blurb, not four */
   @media (min-width: 460px) and (max-width: 640px) { .bonus-now-blurb { min-height: 4.8em; } }
   /* the widths where large text needs one line more than is reserved */
   @media (min-width: 351px) and (max-width: 389px), (min-width: 641px) and (max-width: 679px) { body[data-text-size="large"] .bonus-now-blurb { min-height: 8em; } }
   @media (min-width: 460px) and (max-width: 479px) { body[data-text-size="large"] .bonus-now-blurb { min-height: 6.4em; } }
-  /* the longest names, "Who Held The Pen" and "Correct the Slip", kept off the edge and on one line */
+  /* the longest name, "Who Held The Pen", kept off the edge and on one line */
   @media (max-width: 400px) { .bonus-now-name { font-size: calc(27px + var(--text-size-adjust)); } }
   @media (max-width: 360px) {
-    .zine-open { --dogear: 40px; grid-template-columns: 118px minmax(0, 1fr); }
+    .zine-open { grid-template-columns: 118px minmax(0, 1fr); }
     .zine-leaf-art { padding: 14px 12px; }
     .zine-leaf-art .zine-cover { width: 98px; }
     .bonus-now-name { font-size: calc(26px + var(--text-size-adjust)); }
@@ -6915,8 +6831,6 @@
   .bg-slip-head > * { grid-area: 1 / 1; min-width: 0; }
   .bg-slip-head .bg-sheet { width: 100%; max-width: none; }   /* a name takes a second row only at the paper's edge */
   .bg-slip-head:not(.is-named) .bg-sheet, .bg-slip-head.is-named > :first-child { visibility: hidden; }
-  /* Correct the Slip's instruction takes two rows here, and the section's name sat tight under them. */
-  @media (max-width: 440px) { [data-bonus-game="correct-the-slip"] .bg-ask { margin-bottom: 10px; } }
 
   /* Spot the Slip — the doctored line, each word its own tappable chip. */
   /* Inline rather than a wrapping flex row, so the line can be balanced: a flex row filled the
@@ -14450,7 +14364,6 @@
   .vmark-bad { color: var(--red-pen); }
   .vmark-good { color: var(--right-ink, var(--ink-accent)); }
   .vmark.inl { width: 1.02em; height: 1.02em; vertical-align: -0.17em; margin-right: 0.24em; }
-  .vmark-half.inl { width: 1.38em; height: 1.16em; vertical-align: -0.2em; margin-right: 0.36em; }
   .vmark-ink {
     stroke-dasharray: 1;
     animation: vmarkDraw var(--vmark-d, 0.14s) cubic-bezier(0.35, 0.1, 0.5, 1) var(--vmark-dl, 0s) both;
@@ -14546,7 +14459,6 @@
     .feedback .vw-say { --hang: calc(26px + 0.3em); padding-left: var(--hang); text-indent: calc(-1 * var(--hang)); text-wrap: balance; }
     .feedback .vw-say.good { --hang: calc(30px + 0.3em); }
     :is(.feedback, .bg-feedback) .banner:is(.good, .bad, .pass):has(> .vmark) { padding-left: 1.26em; text-indent: -1.26em; text-wrap: balance; }
-    .bg-feedback .banner.bad:has(> .vmark-half) { padding-left: 1.74em; text-indent: -1.74em; }
     .feedback .vw-say > *, :is(.feedback, .bg-feedback) .banner > * { text-indent: 0; }
     .feedback .vw-title { display: inline-block; max-width: calc(100% - 1px); }
     /* what hangs under the sentence starts there too */

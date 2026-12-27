@@ -563,7 +563,12 @@ export function purgeStatsTab() {
    they stay entirely out of the difficulty stats, records, history and the song tally — a
    Name That Song run is not a run of the association game and must not be ranked beside one. */
 export function loadBonus() {
-  return whoOutOfTen(readBoard(BONUS_KEY));
+  const all = readBoard(BONUS_KEY);
+  // Correct the Slip left the shelf on 2026-12-27, and its two boards go with it, here where a restored
+  // backup passes too. They are off the disk for good once the board is next saved.
+  delete all["correct-the-slip"];
+  delete all["correct-the-slip#endless"];
+  return whoOutOfTen(all);
 }
 /* Aaron or Jack paid three for a joint song until 2026-12-26 (five against two, until 2026-10-02), so a
    best kept before then is out of what its own deal could pay, 12 of 12 or 11 of 14, with that top beside

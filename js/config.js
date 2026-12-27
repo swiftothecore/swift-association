@@ -925,7 +925,7 @@ export const BONUS_GAMES = [
   { id: "spot-the-slip", name: "Spot the Slip", ready: true, sweep: true, endless: true,
     kicker: "find the wrong word", tint: "#bf5340",
     line: "One word in the lyric is an impostor. Catch it.",
-    blurb: "One word in the lyric has been swapped for an impostor. Catch it before the clock runs out. Turn the corner for the harder side." },
+    blurb: "One word in the lyric has been swapped for an impostor. Catch it before the clock runs out, and trust the ear that says it's wrong." },
   // Four picks down one song, a point each: every decoy is off the same song (see
   // buildChainPuzzle), so no pick is easier than another and none is paid more.
   // The four is CHAIN_PAGE written out; the two must stay in step.
@@ -1217,20 +1217,6 @@ export const RUTHLESS_GAME = {
   line: "A word a second until you name it.",
   blurb: "The song writes itself out from its very first word, one word every second, and the clock never stops. Guess as often as you like, because a wrong answer costs nothing but the seconds it took.",
 };
-/* Spot the Slip's B side: the same pages, and once the impostor is found the real word has to be
-   written back in. It stands BESIDE the roster like RUTHLESS_GAME rather than in it, because the
-   shelf is a row of zines and this is not another zine: it is Spot the Slip turned over (the
-   turned corner on its open leaf, see turnSlipZine). Its own id gives it its own board, its own
-   endless board and its own sweep, so a ten-page Spot the Slip best is never compared with a run
-   that was asked for more. Its cover is the A side's collage in negative (zine.js). Two points
-   a page: one for the find, one for the fix. */
-export const CORRECT_THE_SLIP = {
-  id: "correct-the-slip", base: "spot-the-slip", name: "Correct the Slip",
-  ready: true, sweep: true, endless: true, points: 2,
-  kicker: "find it, then fix it", tint: "#bf5340",
-  line: "Catch the impostor, then write the real word back in.",
-  blurb: "One word in the lyric is an impostor. Catch it, then write back the word it replaced. One point for the find and one for the fix.",
-};
 // A bonus run is short by design — these sit beside the main game, they don't replace it.
 export const BONUS_ROUNDS = 10;
 export const BONUS_SLIP_SECONDS = 20;   // reading a whole line takes longer than naming a title
@@ -1265,10 +1251,6 @@ export const NASHVILLE_KNOW_BETTER = 6;
    clock with nothing to do. Not lower: the slack is for typing one word on a phone, and for
    singing up to the gap from the top of the section, which is honest recall rather than stalling. */
 export const BONUS_BLANK_SECONDS = 15;
-// Correct the Slip's second clock, fresh from the tap that found the impostor: the find is
-// judged on Spot the Slip's own twenty, and the fix is a Sing It Back page, so it gets that
-// game's fifteen rather than whatever the find left over.
-export const BONUS_FIX_SECONDS = BONUS_BLANK_SECONDS;
 // Redacted's clock is a backstop rather than a pressure: the cost of thinking here is already
 // the strips you peel while you think, so a tight clock would charge you twice for the same
 // hesitation. Long enough to read two or three lines, weigh the blocks and write a title (cut from 30 after
@@ -4549,9 +4531,6 @@ export const ACH_ICONS = {
   /* ---- The third placeholder batch drawn (2026-10-21) ----
      The six charms the one-charm bonus games gained on 2026-10-21, each picked from three
      candidates; three went round a second time, and Close Enough To Touch a third. */
-  // a bottle of correction fluid, brush out, and the right word written over the dried patch
-  // on the line beside it. Every impostor found and every word put back
-  whiteout:`<svg viewBox="0 0 24 24"><g transform="rotate(-7 6.4 15)"><rect class="ink-fill" x="2.4" y="11.6" width="7.8" height="9.8" rx="1.8"/><rect class="ink-fill" x="4.4" y="9" width="3.8" height="2.6" rx="0.5"/><path class="ink" stroke-width="0.9" opacity="0.5" d="M4.4 15.4 H8.4 M4.4 17.4 H7.4"/></g><g transform="rotate(32 14.4 4.4)"><rect class="ink-fill" x="12.6" y="1.2" width="3.8" height="4.4" rx="0.7"/><path class="ink" stroke-width="1.2" d="M14.5 5.6 V9.8"/><path d="M13.7 9.6 H15.3 C15.3 11 15 12 14.5 12.6 C14 12 13.7 11 13.7 9.6 Z" fill="currentColor" stroke="none"/></g><path class="ink" stroke-width="1" opacity="0.5" d="M11.4 17.6 H12.6 M21.8 17.5 H23"/><path class="ink-fill" d="M13.4 14.6 C15.6 14 18.6 14.1 21 14.6 C21.4 16.1 21.3 17.8 20.9 19.4 C18.6 19.9 16 19.9 13.6 19.4 C13.1 17.8 13 16.2 13.4 14.6 Z"/><path stroke-width="1.15" class="ink" fill="none" d="M14.8 17.4 c0.5 -0.9 0.9 0.8 1.4 0 s0.9 0.8 1.4 -0.1 s0.9 0.8 1.4 0"/></svg>`,
   // just the fast-forward mark, inked by hand with speed ticks behind it. A deck key around
   // it was the first draft and read as a box with a glyph in it
   ffmark:`<svg viewBox="0 0 24 24"><path class="ink-fill" d="M4.6 6.6 L11.6 11.9 L4.8 17.4 C4.4 13.8 4.4 10.2 4.6 6.6 Z"/><path class="ink-fill" d="M11.8 5.8 L20.2 12 L12 18.4 C11.6 14.2 11.6 10 11.8 5.8 Z"/><g class="ink" stroke-width="1.15" opacity="0.6"><path d="M0.8 9.4 H2.6"/><path d="M0.6 12 H2.8"/><path d="M0.8 14.6 H2.4"/></g></svg>`,
@@ -5422,8 +5401,8 @@ export const ACHIEVEMENTS = [
      a ranking, so it doesn't breach the rule that a bonus run is never ranked beside the main
      game. Nothing here may fold stats, history, records or skill XP.
      A charm tied to one game names it as `game` in its earn, so the goal button deals that game
-     rather than any on the shelf. The endless charms and Correct the Slip carry no earn: the
-     dice only deal a ten-page base side, which could never award them. */
+     rather than any on the shelf. The endless charms carry no earn: the dice only
+     deal a ten-page run, which could never award them. */
   { id: "finish-first-bonus-run",    name: "Play It Again",    desc: "Finish your first bonus run",          secret: false, icon: "openzine", sitting: true, earn: { cat: "bonus" } },
   { id: "play-every-bonus-game",      name: "Vinyl Shelf",      desc: "Play every bonus game",         tier: 2, secret: false, icon: "crate" },
   { id: "clean-sweep-bonus-game",     name: "A Clean Kill",     desc: "Clean-sweep a bonus game: ten pages cleared", tier: 2, secret: false, icon: "broom", sitting: true, earn: { cat: "bonus", pages: true } },
@@ -5434,7 +5413,6 @@ export const ACHIEVEMENTS = [
   // Redacted. They are NOT masked like the challenge flourishes — a bonus game has no defeat
   // to reveal them on, so they stand as ordinary named targets from the start.
   { id: "sweep-spot-the-slip", name: "Something's Changed", desc: "Sweep Spot the Slip",             tier: 2, secret: false, icon: "ringedword", sitting: true, earn: { cat: "bonus", game: "spot-the-slip" } },
-  { id: "sweep-correct-the-slip", name: "No Really, I Can", desc: "Sweep Correct the Slip: every impostor found and every word put back", tier: 3, secret: false, icon: "whiteout", sitting: true, shelf: "correct-the-slip" },
   { id: "sweep-name-that-song-one-line-each",   name: "The First Note",   desc: "Sweep Name That Song: all ten off one line each", tier: 2, secret: false, icon: "tuningfork", sitting: true, earn: { cat: "bonus", game: "name-that-song" } },
   { id: "sweep-sing-it-back-all-words-exact", name: "Right Where You Left Me", desc: "Sweep Sing It Back with every word exact, not one typo forgiven", tier: 2, secret: false, icon: "jigsaw", sitting: true, earn: { cat: "bonus", game: "sing-it-back" } },
   { id: "name-redacted-song-no-strips-removed",      name: "Blind Faith",      desc: "Name a Redacted song with every strip still down", tier: 2, secret: false, icon: "taped", sitting: true, earn: { cat: "bonus", game: "redacted" } },
@@ -5868,7 +5846,7 @@ export const ACH_ID_MIGRATIONS = {
 };
 // Charms that were cut. Their migration rows stay (the table is append-only), and an id here is
 // stripped from a stored notebook once the migrations have run, so an old unlock never counts.
-export const RETIRED_ACH_IDS = ["watch-snow-fall", "tap-scarf-doodle-13-times"];
+export const RETIRED_ACH_IDS = ["watch-snow-fall", "tap-scarf-doodle-13-times", "sweep-correct-the-slip"];
 
 // Achievements are shown grouped by theme on the Charm Collection page. Order here is
 // the section order. The final "Secret charms" section is render-only (not a group).
@@ -6031,7 +6009,7 @@ export const ACH_GROUP_OF = {
   "finish-first-custom-run": "custom", "keep-5-custom-presets": "custom", "reach-round-50-endless-custom": "custom", "perfect-custom-at-least-ultra": "custom",
   "admit-guest": "guests", "admit-guest-hard": "guests", "admit-guest-lyricist": "guests",
   "finish-first-bonus-run": "bonus", "play-every-bonus-game": "bonus", "clean-sweep-bonus-game": "bonus",
-  "clean-sweep-every-bonus-game": "bonus", "keep-bonus-back-cover": "bonus", "sweep-spot-the-slip": "bonus", "sweep-correct-the-slip": "bonus",
+  "clean-sweep-every-bonus-game": "bonus", "keep-bonus-back-cover": "bonus", "sweep-spot-the-slip": "bonus",
   "sweep-name-that-song-one-line-each": "bonus", "sweep-sing-it-back-all-words-exact": "bonus", "name-redacted-song-no-strips-removed": "bonus",
   "take-rarest-only-here-card-all-10-pages": "bonus", "finish-then-what-unbroken-chain": "bonus", "take-commonest-only-here-card": "bonus", "name-a-joint-production": "bonus",
   "name-redacted-song-after-buying-all-strips": "bonus", "time-out-all-10-only-here-pages": "bonus", "finish-bonus-run-one-page-short-of-sweep": "bonus",
@@ -6520,6 +6498,18 @@ export const GRAVEYARD = [
     why: `It was just a fun visual easter egg, but once it went into battle with a feature I liked ` +
       `more, seals turning black once you have perfected them 13/13, it had to go. There was ` +
       `nothing particularly wrong with it, but a better idea came along.`,
+  },
+  {
+    id: "correct",
+    name: "Correct the Slip",
+    born: "18 October 2026", died: "27 December 2026",
+    icon: "correct",
+    was: `It was the other side of *Spot the Slip*. You turned the corner of the page over, and now ` +
+      `finding the wrong word was only half the job. You had to write the real one back in, too.`,
+    why: `It just didn't fit. It was the ONLY bonus game with a second side, and if half of them had ` +
+      `one, then maybe it would have been okay, but on its own it felt like bloat. It was really ` +
+      `just *Spot the Slip* and *Sing It Back* stuck together, and you could already play both of ` +
+      `those. Also, the curled corner you had to press to get to it looked particularly bad.`,
   },
 ];
 

@@ -53,7 +53,7 @@ test("Only Here opens on one easy page and deals the closer hand from the second
   assert.equal(ONLY_WIDE_PAGES, 1);
   const asked = [];
   for (const bonusRound of [1, 2, 3]) lift(APP, "buildBonusPuzzle", { bonusGame: { id: "only-here" }, bonusRound, ONLY_WIDE_PAGES,
-    bonusSongs: () => [], bonusRecentSongs: [], bonusRecentAlbums: [], bonusRecentFakes: [], isSlipGame: () => false, onlyDealt: new Set(),
+    bonusSongs: () => [], bonusRecentSongs: [], bonusRecentAlbums: [], bonusRecentFakes: [], onlyDealt: new Set(),
     buildOnlyHerePuzzle: (...a) => { asked.push(a[5].tight); } }).buildBonusPuzzle();
   assert.deepEqual(asked, [false, true, true]);
 });
@@ -140,7 +140,7 @@ test("a Then What page the clock ended says so, and any other short page is a br
 test("Then What names its sections in the verse alone, and says on the endless page what a miss costs", () => {
   const page = (bonusEndless) => {
     const body = { innerHTML: "" };
-    lift(APP, ["renderBonusRound", "bonusSongHead"], { bonusGame: { id: "then-what" }, bonusEndless, escapeHtml, censor: (s) => s, isSlipGame: () => false,
+    lift(APP, ["renderBonusRound", "bonusSongHead"], { bonusGame: { id: "then-what" }, bonusEndless, escapeHtml, censor: (s) => s,
       isRuthlessRun: () => false, bonusPuzzle: { song: { title: "cardigan", album: "folklore" }, anchor: { label: "Verse 3" } },
       $: (id) => (id === "bonusPlayBody" ? body : null) }).renderBonusRound();
     return body.innerHTML;
@@ -216,8 +216,8 @@ test("the note that the scraps can be tapped is on page one alone", () => {
 test("the back cover prints the rarest word on every page missed, and Then What's count out of four", () => {
   const note = (env, ok, isTimeout = false) => {
     const bonusLog = [];
-    lift(APP, "settleBonusRound", { bonusLog, bonusRound: 1, BONUS_ROUNDS: 10, bonusScore: 0, ruthlessShown: 0, bonusEndless: false, slipFixing: false,
-      nashvillePassed: false, isSlipGame: () => false, isFixRun: () => false, isRuthlessRun: () => false, shortAlbum: (a) => a, SONG_ERA_AT_REVEAL: new Set(),
+    lift(APP, "settleBonusRound", { bonusLog, bonusRound: 1, BONUS_ROUNDS: 10, bonusScore: 0, ruthlessShown: 0, bonusEndless: false,
+      nashvillePassed: false, isRuthlessRun: () => false, shortAlbum: (a) => a, SONG_ERA_AT_REVEAL: new Set(),
       settings: { autoAdvance: false }, $: () => ({ querySelectorAll: () => [], remove() {}, addEventListener() {}, innerHTML: "", value: "" }), CHAIN_PAGE: 4, ...env }).settleBonusRound(ok, "", isTimeout);
     return bonusLog[0].note;
   };

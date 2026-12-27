@@ -199,7 +199,7 @@ test('five letters that open a right title are the title being written, and four
 test('a bonus page that asks for a title says it too', () => {
   const titleIndex = new Map([song('Karma'), song('Karma (Remix)')].map((s) => [s._norm, s]));
   const say = (typed, list = true, isTimeout = true) => { const env = { bonusGame: { id: 'name-that-song' }, bonusPuzzle: { song: song('Better Than Revenge'), also: ['Karma'] }, bonusTimed: () => false,
-      isFixRun: () => false, bonusWrote: isTimeout ? '' : 'Mean', $: (id) => (id === 'bonusInput' ? { value: typed } : list ? {} : null), normalizeTitle, titleIndex, censor: (t) => t };
+      bonusWrote: isTimeout ? '' : 'Mean', $: (id) => (id === 'bonusInput' ? { value: typed } : list ? {} : null), normalizeTitle, titleIndex, censor: (t) => t };
     return lift(APP, ['bonusBannerText', 'titleBegun'], env).bonusBannerText(false, isTimeout); };
   assert.equal(say('better th'), 'so close: you were writing Better Than Revenge');
   assert.equal(say('karma'), 'so close: you were writing Karma');

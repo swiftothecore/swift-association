@@ -117,31 +117,6 @@ test("Track by Track takes part of a title with its own ellipsis in it", () => {
 
 /* ---------- The judges ---------- */
 
-function slipPage(title, real) {
-  const song = byTitle(title);
-  const { map } = bonus.readSlipSwaps({ [title]: json("slips.json")[title].filter((r) => normalizeLyric(r[3]) === real) }, [song]);
-  return bonus.buildSlipPuzzle([song], map, lineIndex, () => 0);
-}
-function fix(page, typed) {
-  let settled = null;
-  const env = { settingsPauseActive: false, bonusLocked: false, slipFixing: true, bonusPuzzle: page,
-    $: () => ({ value: typed }), bonusIndexes: () => ({ ctx: freq }), blankExact: bonus.blankExact, judgeBlank: bonus.judgeBlank,
-    escapeHtml: (s) => s, settleBonusRound: (ok) => { settled = ok; } };
-  lift(APP, "judgeFix", env).judgeFix();
-  return settled;
-}
-test("Correct the Slip takes either word when the song sings the line both ways", () => {
-  // "This night is sparklin', don't you let it go", and later "This night is flawless, ...".
-  const page = () => slipPage("Enchanted", "flawless");
-  assert.equal(page().realWord, "flawless");
-  assert.equal(fix(page(), "flawless"), true);
-  const other = page();
-  assert.equal(fix(other, "sparkling"), true);
-  assert.match(other.realLine, /sparklin/, "and the reveal quotes the line that was written");
-  assert.equal(fix(page(), page().fakeWord), false);
-  assert.equal(fix(page(), "golden"), false);
-});
-
 // judgeName over the real ranking, with the round screen's and the shelf's title lists.
 function name(raw, { pool = shelf, answer = "Red", items = null, over = {} } = {}) {
   const titleIndex = new Map();

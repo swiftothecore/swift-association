@@ -91,9 +91,6 @@ const TICK = `<path d="M3 8.6 L6.4 12 L13 4.6" fill="none" stroke="#c7951f" stro
 const CROSS = `<path d="M4 4 L12 12 M12 4 L4 12" fill="none" stroke="#b23a3f" stroke-width="2" stroke-linecap="round"/>`;
 // Nashville's passed page: the pencilled dash, never a cross (BG_DASH in app.js), in the ink of the note beside it.
 const DASH = `<path d="M4 8.2 L12 7.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`;
-// Correct the Slip's found-but-not-fixed page: a small tick and a small cross (BG_HALF in app.js).
-const HALF = `<path d="M2 8.6 L5 11.6 L10.6 5" fill="none" stroke="#c7951f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` +
-  `<path d="M11.6 9.6 L15 13 M15 9.6 L11.6 13" fill="none" stroke="#b23a3f" stroke-width="1.6" stroke-linecap="round"/>`;
 
 // A Running Order time, the one note not set in capitals: at this size "0.50S" reads as 0.505.
 const PAGE_TIME = /^\d+\.\d\ds$/;
@@ -126,7 +123,7 @@ function track(t, x, baseline, v) {
         ` letter-spacing="${spacing}" fill="${t.ok || t.passed || t.plain ? v.inkSoft : RED}">${esc(note)}</text>`
       : "") +
     (signs ? signs.svg : "") +
-    `<svg x="${markX}" y="${baseline - 13}" width="15" height="15" viewBox="0 0 16 16" color="${v.inkSoft}">${t.ok ? TICK : t.passed ? DASH : t.half ? HALF : CROSS}</svg>` +
+    `<svg x="${markX}" y="${baseline - 13}" width="15" height="15" viewBox="0 0 16 16" color="${v.inkSoft}">${t.ok ? TICK : t.passed ? DASH : CROSS}</svg>` +
     `<line x1="${x}" y1="${baseline + 6}" x2="${x + COL_W}" y2="${baseline + 6}"` +
       ` stroke="${v.inkSoft}" stroke-width="1" stroke-dasharray="1 3" opacity="0.5"/>`;
 }

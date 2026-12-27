@@ -192,7 +192,7 @@ test("an album in the note column goes by its short name", () => {
   assert.equal(shortAlbum("4 pts"), "4 pts");
   const bonusLog = [];
   lift(APP, "settleBonusRound", { bonusLog, shortAlbum, bonusGame: { id: "name-that-song" }, bonusEndless: false, settings: {}, bonusRound: 1,
-    isRuthlessRun: () => false, isFixRun: () => false, isSlipGame: () => false, bonusPageScore: () => 0, bonusScore: 0,
+    isRuthlessRun: () => false, bonusPageScore: () => 0, bonusScore: 0,
     bonusPuzzle: { song: { title: "Clara Bow", album: "The Tortured Poets Department" } } }).settleBonusRound(false, "");
   assert.equal(bonusLog[0].note, "TTPD");
   assert.equal(bonusLog[0].album, "The Tortured Poets Department", "the record itself keeps its name");
@@ -208,7 +208,7 @@ test("the saved picture shares a row out as the card does: the note gives way fi
     while (s.length > 1 && w(s + "…") > max) s = s.slice(0, -1);
     return s + "…";
   };
-  const { track } = lift("../../js/backcard.js", "track", { PAGE_TIME: /^\d+\.\d\ds$/, fitText, measureText, esc: String, COL_W: 272, RED: "red", TICK: "", CROSS: "", DASH: "", HALF: "" });
+  const { track } = lift("../../js/backcard.js", "track", { PAGE_TIME: /^\d+\.\d\ds$/, fitText, measureText, esc: String, COL_W: 272, RED: "red", TICK: "", CROSS: "", DASH: "" });
   const row = (title, note) => [...track({ n: 1, ok: true, title, note }, 0, 20, { ink: "i", inkSoft: "s" }).matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]).slice(1);
   assert.deepEqual(row("Mine", "Carrie Underwood"), ["Mine", "CARRIE UNDERWOOD"], "a short title leaves a long note whole");
   const [title, note] = row("a".repeat(16), "Carrie Underwood");
@@ -253,7 +253,7 @@ test("the margin slashes the pages that got away, and a passed page is not one",
   const marks = Array.from({ length: 10 }, () => { const on = []; return { on, classList: { add: (c) => on.push(c) } }; });
   const env = { $: () => ({ children: marks }), bonusGame: { id: "nashville", tint: "#a00" }, bonusEndless: false, bonusEnded: false, bonusRound: 4,
     BONUS_ROUNDS: 10, isRuthlessRun: () => false, isTrackRun: () => false, renderNotebookPageRegister() {},
-    bonusLog: [{ n: 1, ok: true }, { n: 2, ok: false }, { n: 3, ok: false, passed: true }, { n: 4, ok: false, half: true }] };
+    bonusLog: [{ n: 1, ok: true }, { n: 2, ok: false }, { n: 3, ok: false, passed: true }, { n: 4, ok: false }] };
   const { renderBonusPageRegister } = lift(APP, "renderBonusPageRegister", env);
   renderBonusPageRegister();
   assert.deepEqual(marks.slice(0, 5).map((m) => m.on.join()), ["", "is-missed", "is-passed", "is-missed", ""]);

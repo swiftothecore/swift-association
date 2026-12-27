@@ -128,23 +128,16 @@ test("the searcher link counts a second pressing of a listed song as no extra so
   assert.match(html, /1 more song with “mastermind” \(word in the title\)/);
 });
 
-/* ---------- Correct the Slip keeps the line's punctuation round the struck word ---------- */
+/* ---------- Spot the Slip keeps the line's punctuation round the struck word ---------- */
 
 test("striking the impostor keeps the punctuation its token carried", () => {
   const hit = { classList: { add() {} }, innerHTML: "" };
-  const body = {
-    querySelectorAll: () => [], insertAdjacentHTML() {},
-    querySelector: (sel) => (sel.startsWith(".bg-word") ? hit : null),
-  };
   const ctx = vm.createContext({
-    stopBonusClock() {}, startBonusClock() {}, focusRoundInput() {}, bonusWritingLine: () => "",
-    holdRows() {}, fitRows() {}, verdictStrike: () => "", paintBonusScore() {}, oneWordHint() {},
-    performance: { now: () => 0 }, bonusPageStart: 0, slipFoundMs: 0, slipFixing: false, escapeHtml, GAP_SAID: "",
-    $: (id) => (id === "bonusPlayBody" ? body : { addEventListener() {} }),
+    verdictStrike: () => "", escapeHtml, GAP_SAID: "", $: () => ({ querySelector: () => hit }),
     bonusPuzzle: { fakeWord: "heart", tokens: [{ text: "my" }, { text: "(heart," }] },
   });
-  vm.runInContext(source("strikeSlip") + source("beginSlipFix"), ctx);
-  vm.runInContext("beginSlipFix(1)", ctx);
+  vm.runInContext(source("strikeSlip"), ctx);
+  vm.runInContext("strikeSlip(1)", ctx);
   assert.match(hit.innerHTML, /^\(<s class="bg-struck">heart<\/s>/);
   assert.match(hit.innerHTML, /<\/span>,$/);
 });

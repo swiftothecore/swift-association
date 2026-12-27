@@ -33,7 +33,7 @@ for (const [id, build] of cases) {
       Math: Object.assign(Object.create(Math), { random: () => 0 }),
       bonusGame: { id }, bonusRound: 1, bonusRecentSongs: [pool[0].title],
       bonusSongs: () => pool, bonusIndexes: () => indexes,
-      isSlipGame: () => false, ONLY_WIDE_PAGES: 5, CHAIN_EASY_PAGES: 5,
+      ONLY_WIDE_PAGES: 5, CHAIN_EASY_PAGES: 5,
       CLOUD_WIDE_PAGES: 5, CLOUD_WORDS_WIDE: 25, CLOUD_WORDS_SPARE: 15,
       onlyDealt: new Set(), censor: (word) => word,
     });
@@ -53,7 +53,7 @@ test('Ruthless still credits an already-dealt version for shared opening lyrics'
     Math: Object.assign(Object.create(Math), { random: () => 0.75 }),
     bonusGame: { id: 'ruthless-game' }, bonusRecentSongs: [pool[0].title],
     bonusSongs: () => pool, bonusIndexes: () => indexes,
-    isSlipGame: () => false, isRuthlessRun: () => true,
+    isRuthlessRun: () => true,
     devRuthlessNext: null, activeLens: () => null,
   });
   vm.runInContext(source, context);

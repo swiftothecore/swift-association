@@ -142,7 +142,7 @@ test('a zine with nothing to deal says so on the shelf and is not marked as play
     const marked = [], notes = [];
     const env = {
       bonusDead: false, bonusEndless: false, bonusRound: 0, BONUS_ROUNDS: 10, bonusLog: [], bonusRecentSongs: [],
-      onlyDealt: new Set(), slipDealt: new Set(), bonusGame: { id: 'correct-the-slip', base: 'spot-the-slip', name: 'Correct the Slip' },
+      onlyDealt: new Set(), slipDealt: new Set(), bonusGame: { id: 'spot-the-slip', name: 'Spot the Slip' },
       buildBonusPuzzle: () => puzzle, isRuthlessRun: () => false, bonusBansRepeats: () => true, activeScreenName: () => screen,
       notePlayed: (cat, key) => marked.push(`${cat}:${key}`), countRun: (cat, key) => marked.push(`count ${cat}:${key}`),
       notifyNote: (label, msg) => notes.push(msg), console: { warn() {} },
@@ -153,7 +153,7 @@ test('a zine with nothing to deal says so on the shelf and is not marked as play
   assert.deepEqual(deal(null, 'bonus'), { marked: [], notes: 1 });
   assert.deepEqual(deal(null, 'start'), { marked: [], notes: 0 }, 'the dice just draw again');
   assert.deepEqual(deal({ song: { title: 'Red' } }, 'bonus'),
-    { marked: ['bonus:spot-the-slip', 'count bonus:correct-the-slip'], notes: 0 });
+    { marked: ['bonus:spot-the-slip', 'count bonus:spot-the-slip'], notes: 0 });
 });
 
 test('a word sung with its own echo is never a card or a cloud word', async () => {
@@ -175,7 +175,7 @@ test('a word sung with its own echo is never a card or a cloud word', async () =
 });
 
 test('an endless run handed its songs back never opens on the one just answered', () => {
-  const env = { bonusRecentSongs: ['Mine', 'Ours', 'Red'], onlyDealt: new Set(['rain']), isSlipGame: () => false };
+  const env = { bonusRecentSongs: ['Mine', 'Ours', 'Red'], onlyDealt: new Set(['rain']), };
   lift('../../js/app.js', 'endlessReshuffle', env).endlessReshuffle();
   assert.deepEqual(env.bonusRecentSongs, ['Red']);
   assert.equal(env.onlyDealt.size, 0);

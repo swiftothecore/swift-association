@@ -80,7 +80,7 @@ test('Track by Track takes either half of Come Back...Be Here', () => {
 test("a passed Nashville page is not inked as a miss on the back cover", async () => {
   const body = { innerHTML: '', querySelectorAll: () => [] };
   const el = () => ({ style: {}, classList: { add() {}, remove() {} }, addEventListener() {} });
-  const page = (n, over) => ({ n, title: `Page ${n}`, note: 'hers', ok: false, passed: false, half: false, ...over });
+  const page = (n, over) => ({ n, title: `Page ${n}`, note: 'hers', ok: false, passed: false, ...over });
   const env = {
     escapeHtml, censor: (s) => s, performance, BONUS_ROUNDS: 10, ruthlessLensId: null, bonusEndless: false,
     bonusScore: 1, bonusRunStart: 1,
@@ -99,7 +99,7 @@ test("a passed Nashville page is not inked as a miss on the back cover", async (
 
   const { track } = lift('../../js/backcard.js', 'track', {
     fitText: (s) => s, measureText: () => 40, esc: String, COL_W: 250, RED: 'RED',
-    TICK: '', CROSS: '', DASH: '', HALF: '',
+    TICK: '', CROSS: '', DASH: '',
   });
   const v = { ink: 'INK', inkSoft: 'SOFT' };
   assert.ok(!track(page(2, { passed: true }), 0, 20, v).includes('RED'));

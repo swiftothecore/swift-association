@@ -100,7 +100,7 @@ test("the page and the zine both give the endless price, and the free seconds ou
   const ask = (bonusEndless) => {
     const body = { innerHTML: "", querySelectorAll: () => [], querySelector: () => null };
     lift(APP, "renderBonusRound", { bonusEndless, redactWorth: 6, bonusGame: { id: "redacted" }, escapeHtml: String, censor: String,
-      SONG_ERA_ON_PAGE: new Set(), isSlipGame: () => false, isRuthlessRun: () => false, bonusWritingLine: () => "", $: () => body,
+      SONG_ERA_ON_PAGE: new Set(), isRuthlessRun: () => false, bonusWritingLine: () => "", $: () => body,
       bonusPuzzle: { label: "", rows: [[{ pre: "", core: "stay", post: "" }, { hide: true, key: "place", pre: "", core: "place", post: "," },
         { hide: true, key: "gone", pre: "(", core: "gone", post: "" }]] } }).renderBonusRound();
     return body.innerHTML;
@@ -270,7 +270,7 @@ const settle = (id, correct) => {
   const box = { head: "", insertAdjacentHTML(_, h) { this.head = h; } };
   const env = { bonusGame: { id }, bonusEndless: false, bonusLog: [], bonusScore: 0, bonusRound: 1, BONUS_ROUNDS: 10, redactPeeled: 2, nashvillePassed: false,
     bonusPuzzle: { song: { title: "Run", album: "Red" }, words: [{ word: "else", count: 6 }, { word: "darling", count: 6 }] },
-    SONG_ERA_AT_REVEAL: new Set(), isSlipGame: () => false, isFixRun: () => false, isRuthlessRun: () => false, shortAlbum: (a) => a, bonusPageScore: () => 0,
+    SONG_ERA_AT_REVEAL: new Set(), isRuthlessRun: () => false, shortAlbum: (a) => a, bonusPageScore: () => 0,
     settings: { autoAdvance: false }, escapeHtml: String, censor: String, performance: { now: () => 0 }, cloudLead: B.cloudLead, document: { body: { classList: classes() } },
     $: (k) => (k === "bonusCloud" ? box : { value: "", style: {}, classList: classes(), addEventListener() {}, querySelectorAll: () => [],
       querySelector: (sel) => (sel === ".bg-ask" ? ask : sel === ".bg-sheet-title" ? title : null) }) };
@@ -284,7 +284,7 @@ test("a finished cloud is headed with its song, in the red pen when it was misse
   assert.ok(lost.title.classList.contains("is-answer"));
   assert.ok(!got.title.classList.contains("is-answer"));
   assert.ok(settle("redacted", false).title.classList.contains("is-answer"), "as Redacted's is");
-  assert.equal(lift(APP, "bonusAnswerCard", { bonusGame: { id: "word-cloud" }, bonusPuzzle: {}, isSlipGame: () => false }).bonusAnswerCard(), "",
+  assert.equal(lift(APP, "bonusAnswerCard", { bonusGame: { id: "word-cloud" }, bonusPuzzle: {}, }).bonusAnswerCard(), "",
     "and no card under it says the name again");
 });
 
@@ -309,7 +309,7 @@ test("\"right record\" stays beside the title it is about, on a phone either way
   const parts = (correct, detail, late) => {
     const env = { $: () => ({ classList: classes(), querySelectorAll: () => [], querySelector: () => null, insertAdjacentHTML() {}, addEventListener() {}, dataset: {}, style: {} }),
       bonusGame: { id: "name-that-song" }, bonusPuzzle: { song: { title: "august", album: "folklore" }, line: "x" }, bonusLog: [], bonusRound: 1, bonusEndless: false, settings: {},
-      SONG_ERA_AT_REVEAL: new Set(), nashvillePassed: false, slipFixing: false, isFixRun: () => false, isSlipGame: () => false, isRuthlessRun: () => false, bonusAnswerCard: () => "",
+      SONG_ERA_AT_REVEAL: new Set(), nashvillePassed: false, isRuthlessRun: () => false, bonusAnswerCard: () => "",
       bonusBannerText: () => "said", escapeHtml: String, censor: String, verdictMark: () => "", bonusPageScore: () => 0, verdictMarkup: (...a) => { env.got = a; return ""; }, document: { body: { classList: classes() } } };
     lift(APP, "settleBonusRound", env).settleBonusRound(correct, detail, late);
     return env.got;

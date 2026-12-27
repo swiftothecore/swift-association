@@ -49,31 +49,30 @@ function settle(over) {
     $: (id) => (els[id] ??= fakeEl()), escapeHtml, censor: censorOn,
     settings: { autoAdvance: false }, bonusLocked: false, bonusEndless: false, bonusDead: false,
     bonusRound: 1, BONUS_ROUNDS: 10, bonusScore: 0, bonusLog: [],
-    ruthlessShown: 0, RUTHLESS_HANDOUT_WORDS: 5, nashvillePassed: false, slipFixing: false,
+    ruthlessShown: 0, RUTHLESS_HANDOUT_WORDS: 5, nashvillePassed: false,
     signsTurned: false, redactPeeled: 0, onlyPlayed: null, trackSecs: 0, bonusPageStart: 0,
     SONG_ERA_AT_REVEAL: new Set(),
     stopBonusClock() {}, stopChainBeat() {}, bonusPageScore: () => 0,
     playSound: (s) => sounds.push(s), hideBonusDropdown() {}, foldBonusPageCharms() {}, paintSongEra() {},
-    isSlipGame: () => false, isFixRun: () => false, isRuthlessRun: () => false,
+    isRuthlessRun: () => false,
     resetLyricReveals() {}, countdownAdvance: () => '', turnSlip: () => '',
     verdictMarkup: (a, b, c) => a + b + c, verdictMark: () => '', bonusBannerText: () => '',
     bonusAnswerCard: () => '', bonusAnswerSaid: () => '', document: { body: fakeEl() }, bonusScoreText: () => '', paintBonusScore() {}, renderBonusPageRegister() {},
     shortAlbum: (a) => a, advanceFromBonusFeedback() {}, runBonusCountdown() {}, seatVerdict() {},
-    holdRows() {}, fitRows() {}, strikeSlip() {}, verdictHalf: () => '',
+    holdRows() {}, fitRows() {}, strikeSlip() {},
     ...over,
   };
   const { settleBonusRound } = load(['settleBonusRound'], stubs);
   return { settleBonusRound, stubs, els, sounds };
 }
 
-test('Sing It Back and Correct the Slip mask the word they write back when explicit words are censored', () => {
+test('Sing It Back and Spot the Slip mask the word they write in when explicit words are censored', () => {
   const blank = settle({ bonusGame: { id: 'sing-it-back' },
     bonusPuzzle: { song: { title: 'champagne problems', album: 'evermore' }, answer: 'fucked' } });
   blank.settleBonusRound(false, '');
   assert.equal(blank.els.bonusBlank.textContent, censorOn('fucked'));
 
-  const fix = settle({ bonusGame: { id: 'correct-the-slip' }, slipFixing: true,
-    isSlipGame: () => true, isFixRun: () => true,
+  const fix = settle({ bonusGame: { id: 'spot-the-slip' },
     bonusPuzzle: { song: { title: 'Lavender Haze', album: 'Midnights' }, realWord: 'shit', fakeWord: 'world', answer: 2 } });
   fix.settleBonusRound(false, '');
   assert.equal(fix.els.bonusBlank.textContent, censorOn('shit'));
@@ -107,7 +106,7 @@ test('the back cover listing masks a censored word on the page', () => {
     recordBonusRun: () => ({ best: 0, plays: 1, sweep: 0, isBest: true, isSweepBest: false }),
     foldBonusRunCharms() {}, disarmBonusQuit() {}, bonusBest: () => 0, paintBonusScore() {}, forgetPageUp() {}, bonusRemark: () => '',
     endlessRemark: () => '', fmtTimeFine: String, bonusCover: () => '', bonusCharmRow: () => '', endRow: () => '',
-    wireBonusCharmRow() {}, holdBonusFocus() {}, sayNext() {}, touchFirst: () => false, BG_TICK: '', BG_CROSS: '', BG_DASH: '', BG_HALF: '', BG_ARROW_L: '', BG_ARROW_R: '',
+    wireBonusCharmRow() {}, holdBonusFocus() {}, sayNext() {}, touchFirst: () => false, BG_TICK: '', BG_CROSS: '', BG_DASH: '', BG_ARROW_L: '', BG_ARROW_R: '',
     KEEPSAKE_COPY_MARK: '', document: { body: fakeEl() },
   };
   const { endBonusRun } = load(['endBonusRun', 'dotted'], stubs);
@@ -120,7 +119,7 @@ test('Word Cloud does not read a censored word out in its accessible name', () =
   const els = {};
   const stubs = {
     $: (id) => (els[id] ??= fakeEl()), escapeHtml, censor: censorOn, closeGlossNote() {}, paintSongEra() {},
-    SONG_ERA_ON_PAGE: new Set(), isSlipGame: () => false, isRuthlessRun: () => false, bonusLocked: true,
+    SONG_ERA_ON_PAGE: new Set(), isRuthlessRun: () => false, bonusLocked: true,
     bonusGame: { id: 'word-cloud' }, bonusPuzzle: { words: [{ word: 'shit', count: 3 }, { word: 'rain', count: 2 }] },
     bonusWritingLine: () => '', paintCloud() {}, updateBonusDropdown() {}, focusRoundInput() {},
   };
@@ -213,9 +212,9 @@ test('Name That Song never deals a line that sings its title in another form', (
 
 test("Aaron or Jack's miss on a called 'both' does not say 'the other one'", () => {
   const stubs = {
-    bonusTimed: () => false, isFixRun: () => false, bonusGame: { id: 'aaron-or-jack' },
+    bonusTimed: () => false, bonusGame: { id: 'aaron-or-jack' },
     bonusPuzzle: { by: 'aaron' }, whoPlayed: 'both', onlyPlayed: null, nashvillePassed: false,
-    slipFixing: false, signsTurned: false,
+    signsTurned: false,
   };
   const { bonusBannerText } = load(['bonusBannerText'], stubs);
   assert.equal(bonusBannerText(false, false), 'just one of them');
