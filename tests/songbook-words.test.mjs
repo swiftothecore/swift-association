@@ -46,3 +46,29 @@ test("a word with every song used says so and asks for nothing more", () => {
   assert.match(html, /<b>all 3<\/b> found/);
   assert.doesNotMatch(html, /sb-card-left/);
 });
+
+test("Left and Right walk the letters that have words, and stop at the ends", () => {
+  const press = (key, { at = 1, focus = null, ...over } = {}) => {
+    const clicked = [], focused = [];
+    const letters = ["A", "C", "G"].map((c, i) => ({
+      getAttribute: () => String(i === at), click: () => clicked.push(c), focus: () => focused.push(c),
+    }));
+    const body = {};
+    const env = {
+      songbookTab: "words", browseKeyIsFree: () => true, document: { body, activeElement: focus === null ? body : letters[focus] },
+      screens: { songbook: { inert: false, classList: { contains: () => true } } },
+      $: () => ({ querySelectorAll: () => letters, querySelector: () => ({ getBoundingClientRect: () => ({ top: 10 }) }) }), ...over,
+    };
+    lift("../../js/app.js", ["handleLetterArrow"], env);
+    env.handleLetterArrow({ key, preventDefault() {} });
+    return [clicked.join(""), focused.join("")];
+  };
+  assert.deepEqual(press("ArrowRight"), ["G", ""]);
+  assert.deepEqual(press("ArrowLeft"), ["A", ""]);
+  assert.deepEqual(press("ArrowRight", { at: 2 }), ["", ""]);
+  assert.deepEqual(press("ArrowLeft", { at: 0 }), ["", ""]);
+  assert.deepEqual(press("ArrowDown"), ["", ""]);
+  assert.deepEqual(press("ArrowRight", { focus: 1 }), ["G", "G"], "a focused letter hands focus on");
+  assert.deepEqual(press("ArrowRight", { songbookTab: "songs" }), ["", ""]);
+  assert.deepEqual(press("ArrowRight", { browseKeyIsFree: () => false }), ["", ""], "a song open over the page has the keys");
+});

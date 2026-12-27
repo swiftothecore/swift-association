@@ -44989,6 +44989,25 @@ function handleBrowseArrow(e) {
   // One column already holds the row steady in the click; side by side, follow it down a short window.
   if (!onBonus && !across && !CHALL_NARROW.matches) next.closest(".mx-track").scrollIntoView({ block: "nearest" });
 }
+// The Words tab's letters, the same way: Left and Right go to the next letter with a word filed under
+// it, stop at the ends, and leave Up and Down to scroll. Only a letter that already held focus passes it on.
+function handleLetterArrow(e) {
+  const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+  if (!step || songbookTab !== "words" || !screens.songbook.classList.contains("active") || screens.songbook.inert || !browseKeyIsFree(e)) return;
+  const letters = [...$("songbookBody").querySelectorAll("[data-sb-letter]:not(:disabled)")];
+  if (!letters.length) return;   // a short list has no letters to walk
+  e.preventDefault();
+  const held = document.activeElement;
+  if (held && held !== document.body && !letters.includes(held) && !held.classList.contains("screen")) held.blur();
+  if (e.repeat) return;   // each letter redraws the page
+  const next = letters[letters.findIndex((b) => b.getAttribute("aria-pressed") === "true") + step];
+  if (!next) return;
+  if (letters.includes(held)) next.focus({ preventScroll: true });   // focused first, so the redraw hands focus on
+  next.click();
+  // From far down a long letter, the next one is read from its top.
+  const row = $("songbookBody").querySelector(".sb-letters");
+  if (row.getBoundingClientRect().top < 0) row.scrollIntoView({ block: "start", behavior: "instant" });
+}
 // Arrow keys turn a page of cards. On the document, not the screen, so they still turn them after
 // a click on the desk or anywhere else that leaves focus outside the page, and left alone when
 // the player is in a field or a dialog that wants its own arrow behaviour.
@@ -50732,6 +50751,7 @@ async function init() {
   });
   turnByArrows(screens.howto, turnHowTo);
   document.addEventListener("keydown", handleBrowseArrow);
+  document.addEventListener("keydown", handleLetterArrow);
   document.addEventListener("keydown", handlePlayEnter);
   document.addEventListener("keydown", handleReplayEnter);
   $("masteryBtn").addEventListener("click", () => openMastery("start"));
