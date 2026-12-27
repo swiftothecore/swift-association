@@ -6345,9 +6345,9 @@ export const GLOSSARY = [
    who went looking, not a notice board.
 
    What earns a plot is a DECISION, not a deletion. A thing belongs here when it was removed on
-   purpose and there is no plan to bring it back — which is why the leaderboards are not here
-   (still on the roadmap) and why nothing secret is, since an easter egg written down on a public
-   page has been spent rather than retired.
+   purpose and there is no plan to bring it back — which is why an online leaderboard is not here
+   (turned down before it was ever built, so there was nothing to bury) and why nothing secret is,
+   since an easter egg written down on a public page has been spent rather than retired.
 
    Each row is two beats, and the order matters: `was` is what the player had, in the present
    tense they had it in, and `why` is the argument that ended it. There is deliberately no line
@@ -6359,6 +6359,20 @@ export const GLOSSARY = [
    Words wrapped in *asterisks* print in italics (album and game names, the odd stressed word);
    everything else is escaped as plain text. */
 export const GRAVEYARD = [
+  {
+    id: "hof",
+    name: "The Hall of Fame",
+    born: "13 June 2026", died: "17 June 2026",
+    icon: "hof",
+    was: `It was a leaderboard on the front page. Sabrina Carpenter was at the top with a perfect ` +
+      `13, one ahead of Taylor Swift, and if you beat somebody on it, you got to sign your own ` +
+      `name to the list.`,
+    why: `I made all of it up. Sabrina has never played this game (as far as I know). The names were ` +
+      `typed in by hand and they were the same for everybody, so it looked like an online ` +
+      `leaderboard when there was NOTHING online about it. Also, 13 is the highest score there ` +
+      `is, so the best you could ever do was tie with her. Now the only person you have to beat ` +
+      `is yourself, and those scores are real.`,
+  },
   {
     id: "sacrifice",
     name: "Sacrificing charms",
@@ -6460,6 +6474,20 @@ export const GRAVEYARD = [
       `single minute, it was still wildly annoying. At that point, I knew it had to go. It was grey ` +
       `dashes over the page, and honestly it looked more like a mistake than something intentional. ` +
       `Realistically, it was just ugly.`,
+  },
+  {
+    id: "desk",
+    name: "The scrolling desk",
+    born: "6 July 2026", died: "26 September 2026",
+    icon: "desk",
+    was: `It was more desk. On a computer, the further down you scrolled, the more turned up on the ` +
+      `wood on either side of the notebook: spilled beads, half-finished bracelets, coffee ` +
+      `stains, and whatever else had been dropped there.`,
+    why: `It was supposed to look like somebody had been sitting there making bracelets. It just ` +
+      `looked like a MESS. It also made the whole game noticeably slower, which is a lot to ask ` +
+      `for some beads you were scrolling past anyway. The things at the top of the desk were each ` +
+      `designed for their spot, and nothing scattered further down ever looked as good next to ` +
+      `them. So those stayed, and the rest got swept up.`,
   },
   {
     id: "doodles",
