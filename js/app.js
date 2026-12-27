@@ -227,6 +227,9 @@ const LYRIC_TYPO_MIN_WORD = 4;
 // capped below "perfect" however completely it was typed. See gradeLyricRecall.
 const RECALL_TIER_MIN_WORDS = 3;
 const FUZZY_THRESHOLD = 0.8;
+// A line whose every word is plainly one of hers, only badly spelt, may fall this far instead: two slips
+// in five short words ("driving ot my huose") is already under the bar above. See typedLineHolds.
+const FUZZY_THRESHOLD_SPELT = 0.7;
 // Recall grading: a typed line covering this fraction of the matched real line earns
 // a verse bonus; at the "perfect" mark (or verbatim) it earns the full bonus.
 const RECALL_GOOD = 0.5;
@@ -35561,6 +35564,28 @@ function likeliestFirst(pool, normPhrase) {
   return [...pool].sort((a, b) => like.get(b) - like.get(a));
 }
 
+// The fuzzy score counts letters, and short words are nearly all alike in letters: "my house is a" was four
+// fifths of "my house in the", so a page's word with any little words round it was often taken for a line.
+// So the words are read as well, and a wrong one is not one of the four a line has to have. What tells a slip
+// from a guess is whether it is a word: "drivinh" and "ot" are nothing but "driving" and "to" typed badly,
+// where "is" is a word she sings, only not here.
+// A small word left out is forgiven (it costs half, and halves are let go), since what is there is still hers.
+// Measured over some 1,500 of each: made-up lines (the word and small words) went from 7 in 100 taken to none,
+// real lines with one slip in them from 99 to 98, with two from 98 to 94, and with three from 91 to 93.
+const LINE_WORDS_READ = 12;   // past this many words the letters cannot come out right with fewer than four of them right
+function typedWordIs(typed, sung) {
+  return sameSungWord(typed, sung) ||
+    (typed.length > 1 && !lyricVocab.has(typed) && typoDistance(typed, sung) <= Math.round(sung.length * GARBLE_SHARE));
+}
+function typedLineHolds(normPhrase, song, ratio) {
+  const typed = lyricWords(normPhrase);
+  if (typed.length > LINE_WORDS_READ) return ratio >= FUZZY_THRESHOLD;
+  // Any stretch of the song will do, so nothing in it has to be there.
+  const sung = sungWords(song.lyrics);
+  const out = wordsOut(typed, sung, { from: sung.length, to: 0, left: 0.5, same: typedAs(typed, typedWordIs) });
+  return ratio >= FUZZY_THRESHOLD ? typed.length - Math.floor(out) >= Math.min(typed.length, MIN_LYRIC_WORDS) : out === 0;
+}
+
 // The verdict proper, on a phrase the gate has already passed.
 function matchSungPhrase(normPhrase, pool) {
   const wordCount = normPhrase.split(" ").length;
@@ -35601,18 +35626,20 @@ function matchSungPhrase(normPhrase, pool) {
   // the tie-break below decides it, and fuzzySubstringRatio only bails BELOW its minimum.
   // Each song is read both ways (with and without its bracketed ad-libs) and scores its better.
   let best = null;
+  const floor = wordCount > LINE_WORDS_READ ? FUZZY_THRESHOLD : FUZZY_THRESHOLD_SPELT;
   for (const s of likeliestFirst(pool, normPhrase)) {
-    let ratio = fuzzySubstringRatio(normPhrase, s._normLyrics, best ? best.ratio : FUZZY_THRESHOLD);
+    let ratio = fuzzySubstringRatio(normPhrase, s._normLyrics, best ? best.ratio : floor);
     let bare = false;
     if (s._normLyricsBare !== s._normLyrics) {
-      const r = fuzzySubstringRatio(normPhrase, s._normLyricsBare, Math.max(ratio, best ? best.ratio : FUZZY_THRESHOLD));
+      const r = fuzzySubstringRatio(normPhrase, s._normLyricsBare, Math.max(ratio, best ? best.ratio : floor));
       if (r > ratio) { ratio = r; bare = true; }
     }
-    if (ratio < FUZZY_THRESHOLD) continue;
+    if (ratio < floor) continue;
     if (!best || ratio > best.ratio ||
         (ratio === best.ratio && !s._nowSong && (!!s._unreleased !== !!best.song._unreleased ? !s._unreleased
           : s.lyrics.length < best.song.lyrics.length ||
             (s.lyrics.length === best.song.lyrics.length && s.title < best.song.title)))) {
+      if (!typedLineHolds(normPhrase, s, ratio)) continue;
       // The gate only read what was TYPED, and this path forgives a word that is not in the
       // lyric, so the page's word dropped into any line of a suspected song ("put on your
       // headphones love and burn my city") was taken as word-perfect. The lyric has to sing it.
@@ -36041,22 +36068,22 @@ function sameSungWord(typed, sung) {
 // (normalizeLyric), so "sittingin" keeps the one "sittin" and "in" have between them lost.
 const closedUp = (w) => w.replace(/ing/g, "in");
 // Which of the typed words are this sung one, worked out once for each: a chorus asks the same ones over and over.
-function typedAs(typed) {
+function typedAs(typed, is = sameSungWord) {
   const seen = new Map();
   return (sung) => {
-    if (!seen.has(sung)) seen.set(sung, typed.map((t) => sameSungWord(t, sung)));
+    if (!seen.has(sung)) seen.set(sung, typed.map((t) => is(t, sung)));
     return seen.get(sung);
   };
 }
 // The fewest words wrong, missing, or put in between what was typed and the nearest stretch of `sung` that
 // holds all of it from `from` to `to`. What lies either side of those is free. With `loose` it is what was
 // typed that may run on either side instead. An ad-lib left out costs nothing, and two words closed up into
-// one, or one opened into two, are the same words.
-function wordsOut(typed, sung, { from = 0, to = sung.length, loose = false, same = typedAs(typed) } = {}) {
+// one, or one opened into two, are the same words. `left` is what a sung word left out costs.
+function wordsOut(typed, sung, { from = 0, to = sung.length, loose = false, left = 1, same = typedAs(typed) } = {}) {
   const shut = typed.map(closedUp), pairs = shut.map((w, j) => (j ? shut[j - 1] + w : ""));
   let two = null, prev = [0, ...typed.map((_, j) => (loose ? 0 : j + 1))], least = Infinity, before = "";
   for (let i = 1; i <= sung.length; i++) {
-    const { w, aside } = sung[i - 1], skip = aside ? 0 : 1, is = same(w), own = closedUp(w), both = before + own;
+    const { w, aside } = sung[i - 1], skip = aside ? 0 : left, is = same(w), own = closedUp(w), both = before + own;
     const row = [i <= from ? 0 : prev[0] + skip];
     for (let j = 1; j <= typed.length; j++) {
       let d = Math.min(prev[j] + skip, row[j - 1] + 1, prev[j - 1] + (is[j - 1] ? 0 : 1));
