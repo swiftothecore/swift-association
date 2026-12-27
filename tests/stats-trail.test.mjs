@@ -25,7 +25,7 @@ function tab() {
   const env = {
     history, screens, PANEL_ROUTES, ROUTE_SLUGS: Object.fromEntries(Object.entries(PANEL_ROUTES).map(([a, b]) => [b, a])), routeUnder: {},
     location: { get pathname() { return entries[at].url; }, search: "", hash: "" }, window: { scrollY: 0, addEventListener: (_, f) => { pop = f; } },
-    BOARD_PAGES: {}, activeScreenName: () => shown, steppingBack: false,
+    BOARD_PAGES: {}, activeScreenName: () => shown, liveRunScreen: () => null, giveRunStep() {}, frontPageAtTop() {}, scrollBackToAuto() {}, takeRunStep() {}, steppingBack: false,
     routing: false, routeOwned: false, goingHome: false, leavingForRun: false, bonusEnded: false, settings: { firstRunDone: true }, SONGLESS_ROUTES: [],
     notebookStillShut: () => false, flipInToScreen: show, flipAwayToScreen: show, renderStartPickers() {}, placeWindowAfterTurn() {},
     songbookBackTarget: "start", songbookBackScrollY: 0, songbookBackAlbum: null, recordsBackTarget: "start", doorScrollY: {}, backWithoutLoop: (_, from) => from, noteDoor() {}, renderRecordsPage() {}, statsView: {}, renderSongbook() {}, revealAfterFlip() {},

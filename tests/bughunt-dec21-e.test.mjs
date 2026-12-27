@@ -171,7 +171,8 @@ test('a Daily finished with storage full is punched on its own pass', () => {
   };
   lift(APP, 'renderDailyResultPanel', env).renderDailyResultPanel({ fresh: true });
   assert.match(host.innerHTML, /<em>1<\/em>/);
-  assert.match(host.innerHTML, /since<\/dt><dd>2026-12-19/);
+  assert.match(host.innerHTML, /day<br>running/);
+  assert.doesNotMatch(host.innerHTML, /<dt>since/, 'a first day has nothing to say it has run since');
   assert.match(host.innerHTML, /<punch>/);
 });
 /* ---------- The shelf's page turn ---------- */

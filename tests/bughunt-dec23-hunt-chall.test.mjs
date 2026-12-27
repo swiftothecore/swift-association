@@ -83,7 +83,7 @@ function switchPage(typed, lyricPage, extra = {}) {
     matchLyricLine: (t) => (/driving/.test(t) ? { song, line: song.lyrics, tier: "perfect", bonus: 2 } : null),
     markSungLine: (m) => m,
     offLimitsLyricSong: () => null, sungPhraseLongEnough: (t) => t.split(" ").length >= 4, normalizeSungPhrase: (t) => t, MIN_LYRIC_WORDS: 4,
-    nearTitle: (t) => t.startsWith("getaway c"),
+    nearTitle: (t) => t.startsWith("getaway c"), nearlyATitle: () => false,
     impostorRuleActive: () => false, tapKnowledgeActive: () => false, tapGridActive: () => false, isOffLimitsPick: () => false,
     roundTakesSong: (s) => s === song, softRejectFlash: (html) => { env.said = html; }, multiMissCost: () => 0,
     roundTimes: [], roundResults: [], roundAlbums: [], roundWords: [], roundSongs: [], commonRuleActive: () => false, ...extra };

@@ -44,9 +44,9 @@ test('Deep Cut says answers wherever it states its goal, never a number of songs
 const HUNT = { gameType: 'challenge', currentChallenge: { rule: 'newsong' } };
 
 test('the hunt gives no stamp and no heavier swipe, so its page cannot be told by its word', () => {
-  const stamp = { classList: { remove() {}, add() {} } }, wrap = { dataset: {}, style: { setProperty(k, v) { wrap[k] = v; } }, toggleAttribute() {} };
+  const stamp = { dataset: {}, classList: { remove() {}, add() {} }, get textContent() { return this.innerHTML; } }, wrap = { dataset: {}, style: { setProperty(k, v) { wrap[k] = v; } }, toggleAttribute() {} };
   const no = () => false, one = [song('Dear John')];
-  const env = { ...HUNT, $: (id) => (id === 'rarityStamp' ? stamp : { parentNode: wrap }), currentWord: 'sandlot', currentSongs: one, bothWords: [], rareFindMax: 5,
+  const env = { ...HUNT, $: (id) => (id === 'rarityStamp' ? stamp : { parentNode: wrap }), currentMode: MODES.medium, currentWord: 'sandlot', currentSongs: one, bothWords: [], rareFindMax: 5,
     wordConcealed: false, impostorRuleActive: no, commonRuleActive: no, tapGridActive: no, oneSongRuleActive: no, songCount: (l) => l.length, validSongs: () => one };
   const f = lift(APP, ['renderRarityStamp', 'stampSongs', 'rarityTier', 'newSongRuleActive'], env);
   f.renderRarityStamp();
@@ -84,14 +84,15 @@ test('a page the hunted song fits says so, but not twice', () => {
 });
 
 test('a pass waits out a double press, and only turns a live page', () => {
+  // Three seconds into the page. A page with no clock has only the time it was laid to go by, so all of them are asked that.
   const run = (over) => { const sent = []; const env = { ...HUNT, roundLocked: false, roundClockPending: false, settingsPauseActive: false, huntPassed: false,
-      curtainUp: () => false, clockRemaining: () => 12, roundClockTotal: 15, ...over };
+      curtainUp: () => false, clocklessPass: () => false, performance: { now: () => 5000 }, roundStart: 2000, LATE_ENTER_MS: 700, ...over };
     env.submitAnswer = (...a) => sent.push([...a, env.huntPassed]);
     lift(APP, ['passPage', 'newSongRuleActive'], env).passPage();
     assert.equal(env.huntPassed, false, 'the flag never outlives the page');
     return sent; };
   assert.deepEqual(run({}), [[null, true, true]]);
-  assert.deepEqual(run({ clockRemaining: () => 14.6 }), []);
+  assert.deepEqual(run({ roundStart: 4600 }), []);
   for (const shut of [{ roundLocked: true }, { roundClockPending: true }, { settingsPauseActive: true }, { curtainUp: () => true }, { currentChallenge: { rule: 'album5' } }])
     assert.deepEqual(run(shut), [], JSON.stringify(shut));
 });
@@ -214,10 +215,10 @@ test('a page with no suggestions asks for what it takes: a title, its initials, 
       newSongRuleActive: no, modeOffersHints: no, multiRuleActive: no, shortTitleRuleActive: no, ...over };
     const segs = lift(APP, 'typeHintSegments', env).typeHintSegments(input);
     return [input.placeholder, plain(segs[0].short)]; };
-  assert.deepEqual(ask(), ['title, initials, or the line', '[Enter] the title or its initials']);
-  assert.deepEqual(ask({ titleOnlyNow: () => true }), ['the title, or its initials', '[Enter] the title or its initials']);
+  assert.deepEqual(ask(), ['title, initials, or the line', 'type the title or its initials']);
+  assert.deepEqual(ask({ titleOnlyNow: () => true }), ['the title, or its initials', 'type the title or its initials']);
   // A one-word title has no initials to give.
-  assert.deepEqual(ask({ gameType: 'challenge', currentChallenge: { rule: 'shorttitle' }, shortTitleRuleActive: () => true }), ['a one-word title… or the line', '[Enter] the one-word title']);
+  assert.deepEqual(ask({ gameType: 'challenge', currentChallenge: { rule: 'shorttitle' }, shortTitleRuleActive: () => true }), ['a one-word title… or the line', 'type the one-word title']);
   // Nothing else on the page asks for the title in full either.
   assert.doesNotMatch(app, /<b>full title<\/b>/);
   for (const mark of Object.values(RULE_MARKS)) assert.doesNotMatch(`${mark.on} ${mark.off} ${mark.only}`, /in full|full title/);

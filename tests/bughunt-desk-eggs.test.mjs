@@ -71,7 +71,7 @@ test("the first paint wears the same release-day ink the game does", async () =>
 
 test("the results page clears a perfect run's star shower along with the rest of its shimmer", () => {
   const card = makeNode(["card", "perfect"]).append(
-    makeNode(["star-shower"]), makeNode(["perfect-glow"]), makeNode(["twinkle-layer"]), makeNode(["shine-sweep"]), makeNode(["podium"]),
+    makeNode(["star-shower"]), makeNode(["twinkle-layer"]), makeNode(["podium"]),
   );
   const context = vm.createContext({ $: (id) => (id === "screen-results" ? card : null) });
   vm.runInContext(lift(app, "function clearPerfectFX("), context);
@@ -88,15 +88,19 @@ test("the spoken bracelet summary counts lyric recalls in the plural", () => {
     $: (id) => els[id] || null,
     document: { querySelector: () => null },
     setBraceletKeepsakeAvailable() {}, setBraceletMemoryOpen() {},
-    TOTAL_ROUNDS: 13,
+    TOTAL_ROUNDS: 13, gameType: "classic",
     braceletFinish: (r) => (r === true ? "gloss" : r === false ? "clear" : "empty"),
   });
   vm.runInContext(lift(app, "function braceletFilledCount(") + lift(app, "function renderBraceletDetails("), context);
   const results = [true, true, false, true];
   context.renderBraceletDetails(results, [], { verseTiers: ["good", "perfect", null, "verse"] });
   assert.match(summary.textContent, /3 lyric recalls\./);
+  assert.match(summary.textContent, /^4 pages · 3 correct · 1 missed/);
   context.renderBraceletDetails(results, [], { verseTiers: ["good"] });
   assert.match(summary.textContent, /1 lyric recall\./);
+  context.gameType = "infinite";   // one word for the songs you got, from the count in play to the saved picture
+  context.renderBraceletDetails(results, [], {});
+  assert.match(summary.textContent, /^4 pages · 3 named · 1 missed/);
 });
 
 test("the ink edge reads the letter text-transform paints, not the one in the markup", () => {

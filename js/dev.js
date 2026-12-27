@@ -405,12 +405,12 @@ export function initDev(api) {
   };
   tryInput.addEventListener("keydown", (e) => { if (e.key === "Enter") runTry(); });
   // The other half of the same question, from the list's side: which songs the dropdown is
-  // withholding on this page because the prompt word is in their title.
+  // withholding on this page, until their title is begun, because the prompt word is in it.
   const giveOut = mk("span", { class: "dv-note" }, "—");
   const readGive = () => {
     const held = api.giveaways.on();
     giveOut.textContent = !api.giveaways.state() ? "showing everything"
-      : held.length ? `withholding ${held.length}: ${held.slice(0, 3).join(", ")}${held.length > 3 ? "…" : ""}`
+      : held.length ? `until begun, withholding ${held.length}: ${held.slice(0, 3).join(", ")}${held.length > 3 ? "…" : ""}`
       : "nothing to withhold";
   };
   const giveBtn = btn(`hide title giveaways: ${api.giveaways.state() ? "on" : "off"}`, () => {

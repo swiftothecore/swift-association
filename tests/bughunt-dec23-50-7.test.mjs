@@ -11,7 +11,7 @@ test('signing in Settings answers the sign line still up on the results page', (
   const prompt = { style: { display: 'none' }, querySelector: () => null, contains: () => false };
   const nameField = { value: '', addEventListener: (type, fn) => { nameField.change = fn; } };
   const settings = { playerName: '' };
-  const env = { settings, nameField, eraAfterSign: false, afterSigning: null, setTimeout: () => 0,
+  const env = { settings, nameField, eraAfterSign: false, setTimeout: () => 0,
     saveSettings: () => {}, getPlayerName: () => settings.playerName, screens: { records: { classList: { contains: () => false } } },
     $: (id) => (id === 'namePrompt' ? prompt : id === 'masteryBody' ? null : { value: '' }) };
   const names = ['promptSignOnce'].concat(/^function signedElsewhere\(/m.test(source) ? ['signedElsewhere'] : []);
@@ -23,17 +23,13 @@ test('signing in Settings answers the sign line still up on the results page', (
     get: (t, k) => (k === Symbol.unscopables ? undefined : k in t ? t[k] : () => {}) });
   new Function('scope', `with (scope) { ${wiring} }`)(scope);
 
-  let drawn = 0;
-  promptSignOnce(() => { drawn++; });
+  promptSignOnce();
   assert.equal(prompt.style.display, '');
   nameField.change();   // left blank: still unsigned, so the line stays
-  assert.deepEqual([prompt.style.display, drawn], ['', 0]);
+  assert.equal(prompt.style.display, '');
   nameField.value = 'Someone';
   nameField.change();
-  assert.deepEqual([prompt.style.display, drawn], ['none', 1]);
-  nameField.value = 'Someone Else';
-  nameField.change();   // a later change of name has no line to answer
-  assert.equal(drawn, 1);
+  assert.equal(prompt.style.display, 'none');
 });
 
 test('an encore opened with the sound on can finish with the sound on', () => {

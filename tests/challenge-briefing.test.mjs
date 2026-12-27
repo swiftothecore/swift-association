@@ -71,7 +71,7 @@ function queuedCards({ phone = false, wager = false } = {}) {
     addEventListener: (_name, fn) => clicks.push(fn),
   };
   const context = vm.createContext({
-    settingsPauseActive: false, settingsDeferredRoundClock: false,
+    settingsPauseActive: false, settingsDeferredRoundClock: false, clearTimeout() {}, pageOneBeat: null, pageOneWaits: () => false, waitForKeyboard: () => false,
     phoneViewport: () => phone, wagerRuleActive: () => wager,
     focusRoundInput: () => focused.push(overlay.innerHTML),
     roundCurtainHTML: () => ["brief", "notice"],

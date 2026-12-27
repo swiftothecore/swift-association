@@ -106,18 +106,22 @@ export function countDots(hits, corpus, { width, fallbackWidth, colour, night = 
     rows = TL_ROWS_MIN;
     while (rows < TL_ROWS_MAX && tracklistWidth(groups, rows) > fallbackWidth) rows++;
   }
-  let x = 0, out = "";
+  // A shelf still too wide for a line of its own (the lineup's, on a common word) carries on along the next.
+  let x = 0, y = 0, wide = 0, out = "";
   for (const g of groups) {
+    const across = Math.ceil(g.songs.length / rows) * TL_P;
+    if (below && x && x + across > fallbackWidth) { x = 0; y += rows * TL_P + TL_ALBUM_GAP; }
+    wide = Math.max(wide, x + across);
     g.songs.forEach((s, i) => {
       const cx = x + Math.floor(i / rows) * TL_P + TL_R + 0.5;
-      const cy = (i % rows) * TL_P + TL_R + 0.5;
+      const cy = y + (i % rows) * TL_P + TL_R + 0.5;
       out += held.has(s)
         ? circle(cx, cy, TL_R, colour(s), j, title(s, words(s)), named(s), night(s))
         : `<circle class="cd-rest" cx="${cx}" cy="${cy}" r="${TL_R - 0.4}" stroke="${colour(s)}" style="${inks(colour(s), night(s))}"/>`;
     });
-    x += Math.ceil(g.songs.length / rows) * TL_P + TL_ALBUM_GAP;
+    x += across + TL_ALBUM_GAP;
   }
-  return { svg: wrap(Math.ceil(x - TL_ALBUM_GAP + 1), rows * TL_P + 1, out), below };
+  return { svg: wrap(Math.ceil(wide + 1), y + rows * TL_P + 1, out), below };
 }
 
 function wrap(w, h, inner) {

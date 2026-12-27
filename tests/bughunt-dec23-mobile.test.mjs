@@ -80,11 +80,11 @@ test("every charm's height is read in one pass, after all of them are laid", () 
 });
 
 test("a focus on a page with no writing line measures nothing", () => {
-  const screen = (on) => ({ classList: { contains: () => on }, style: { setProperty: () => { writes++; } } });
+  const screen = (on) => ({ classList: { contains: () => on }, toggleAttribute() {}, hasAttribute: () => false, style: { setProperty: () => { writes++; } } });
   let writes = 0, fits = 0;
   const context = vm.createContext({ Math, window: { innerHeight: 844 }, screens: { game: screen(false), bonusplay: screen(false) },
     document: { documentElement: { style: { setProperty: () => { writes++; } } } }, $: () => null,
-    resizeSongInput: () => { fits++; }, fitAnswerDropdown() {}, signsListHead() {}, refitCoachmark() {}, showTrackRow() {} });
+    resizeSongInput: () => { fits++; }, fitAnswerDropdown() {}, wordListHead() {}, signsListHead() {}, refitCoachmark() {}, showTrackRow() {}, touchFirst: () => false });
   vm.runInContext(`let keyboardInset = "";\n${fn("refreshAnswerViewport")}`, context);
   vm.runInContext("refreshAnswerViewport()", context);
   assert.deepEqual([writes, fits], [0, 0]);

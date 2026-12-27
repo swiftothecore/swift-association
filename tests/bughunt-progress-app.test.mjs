@@ -157,7 +157,7 @@ test("quitting a Daily on its last verdict does not earn the jewel bathtub", () 
     isGameOver: () => c.round >= 13, earnSticker: (id) => got.push(id),
   });
   if (/\nfunction runOver\(/.test(source)) lift(c, "runOver");
-  vm.runInContext("const ownResults = roundResults.slice(runCarry ? runCarry.from : 0);\n" + statement('earnSticker("jewel-bathtub")'), c);
+  vm.runInContext("const ownResults = roundResults.slice(runCarry ? runCarry.from : 0);\n" + statement('ownResults.every(Boolean)) earnSticker("jewel-bathtub")'), c);
   assert.deepEqual(got, [], "the run is over and is finalised as a full Daily");
   // Walking out part-way through a perfect Daily still earns it.
   const c2 = vm.createContext({
@@ -166,6 +166,6 @@ test("quitting a Daily on its last verdict does not earn the jewel bathtub", () 
     isGameOver: () => false, earnSticker: (id) => got.push(id),
   });
   if (/\nfunction runOver\(/.test(source)) lift(c2, "runOver");
-  vm.runInContext("const ownResults = roundResults.slice(runCarry ? runCarry.from : 0);\n" + statement('earnSticker("jewel-bathtub")'), c2);
+  vm.runInContext("const ownResults = roundResults.slice(runCarry ? runCarry.from : 0);\n" + statement('ownResults.every(Boolean)) earnSticker("jewel-bathtub")'), c2);
   assert.deepEqual(got, ["jewel-bathtub"]);
 });

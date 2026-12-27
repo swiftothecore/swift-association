@@ -16,9 +16,12 @@ test("nothing on a phone takes the results stamp out of its corner", () => {
   assert.match(css, /:where\(\.gloss-word\) \{ position: relative; \}/);
 });
 
-test("a streak of three figures is written smaller, clear of the page count", () => {
+test("a streak of two figures is written smaller on a phone, and three smaller still, clear of the page count", () => {
+  assert.match(app, /classList\.toggle\("is-two", correctStreak > 9 && correctStreak < 100\)/);
   assert.match(app, /classList\.toggle\("is-long", correctStreak > 99\)/);
-  assert.match(css, /\.streak-mark\.is-long \{[^}]*font-size: calc\(15px/);
+  const phone = css.slice(css.indexOf(".streak-mark.is-yielding")), size = (sel) => +phone.match(new RegExp(`\\.streak-mark${sel} \\{[^}]*font-size: calc\\(([\\d.]+)px`))[1];
+  assert.ok(size("") > size("\\.is-two") && size("\\.is-two") > size("\\.is-long"));
+  assert.match(phone, /\.streak-mark \{ left: -1\.5px;[^}]*width: 18px;/);   // the margin is 17px, and the figures lean
 });
 
 test("the take sheet's pages and time keep to their columns on a phone", () => {

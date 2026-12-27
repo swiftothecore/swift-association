@@ -122,7 +122,7 @@ test("the searcher link counts a second pressing of a listed song as no extra so
     gameType: "classic", currentSongs: [karma], currentLyricSongs: [karma],
     songsContainingWord: () => [karma, remix, other, otherAcoustic],
   });
-  for (const name of ["moreSongsBlock", "moreSongsLabel", "songExclusionReason", "oneVersionEach"])
+  for (const name of ["moreSongsBlock", "moreSongsLabel", "songExclusionReason", "oneVersionEach", "printedWord"])
     vm.runInContext(source(name), ctx);
   const html = ctx.moreSongsBlock([karma], [], "mastermind");
   assert.match(html, /1 more song with “mastermind” \(word in the title\)/);

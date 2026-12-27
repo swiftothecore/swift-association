@@ -9,18 +9,18 @@ const end = source.indexOf('// Boot: open the panel', start);
 
 test('restored panel history cannot leave a panel URL on a live run', () => {
   for (const screen of ['game', 'bonusplay']) {
-    let popstate, slug = 'stats', opened = 0;
+    let popstate, slug = 'stats', opened = 0, steps = 0;
     const h = vm.createContext({
       screens: Object.fromEntries(['game', 'bonusplay', 'start', 'stats'].map((name) =>
         [name, { classList: { contains: () => name === screen } }])),
       window: { addEventListener: (_, fn) => { popstate = fn; } },
-      clearRoute: () => { slug = null; }, currentRouteSlug: () => slug,
+      scrollBackToAuto() {}, liveRunScreen: () => ({}), history: { state: { panel: 'stats' }, back: () => { steps++; slug = null; } }, currentRouteSlug: () => slug,
       routeOpeners: { stats: () => { opened++; } }, PANEL_ROUTES: { stats: 'stats' },
       backToScreen: () => { opened++; }, setTimeout() {}, routing: false, leavingForRun: false, bonusEnded: false,
     });
     vm.runInContext(source.slice(start, end), h);
     popstate();
-    assert.equal(slug, null, screen);
+    assert.deepEqual([steps, slug], [1, null], screen);   // stepped back onto the run's own entry, which has no address
     assert.equal(opened, 0, screen);
   }
 });

@@ -33,7 +33,7 @@ test("a goal with no open door is only pinned when nothing else is left", () => 
 });
 
 const door = (id, mode = "medium", entries) => lift(APP, ["goalDoor", "goalDestLabel", "goalEntries", "goalDoors"], {
-  MODES, MODE_ORDER, BONUS_GAMES, RANDOM_CATEGORIES, CUSTOM_GOAL_LEVERS: {}, Math, loadMode: () => MODES[mode], bonusTimed: (g) => !!(g && g.timed),
+  MODES, poolOf: (m) => m.pool, MODE_ORDER, BONUS_GAMES, RANDOM_CATEGORIES, CUSTOM_GOAL_LEVERS: {}, Math, loadMode: () => MODES[mode], bonusTimed: (g) => !!(g && g.timed),
   loadRecords: () => [], TOTAL_ROUNDS: 13,
   buildRandomPool: () => entries || [...MODE_ORDER.map((m) => ({ cat: "difficulty", mode: m })), ...["album", "challenge", "infinite"].map((cat) => ({ cat })),
     ...BONUS_GAMES.filter((g) => g.ready).map((g) => ({ cat: "bonus", bonus: g.id }))],

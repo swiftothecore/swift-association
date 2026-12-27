@@ -15,14 +15,18 @@ test('an album or guest run the browser will not save still answers with its own
   } finally { globalThis.localStorage = was; }
 });
 
-test('the best line on the results page is the run just folded, not a second read of the board', () => {
+test('the front page writes a best without a loose dot, and an empty board as no games yet', () => {
   const el = { innerHTML: '' };
+  let board = [{ score: 8, date: '2026-12-19' }], played = 0;
   const { renderBestLine } = lift('../../js/app.js', 'renderBestLine', {
-    loadRecords: () => [], isInfiniteToken: () => false, TOTAL_ROUNDS: 13, modeLabel: () => 'Easy', escapeHtml: (t) => t,
-    recordDateLabel: () => 'today',
+    loadRecords: () => board, loadStats: () => ({ played }), isInfiniteToken: () => false, TOTAL_ROUNDS: 13, recordDateLabel: () => 'today', paceTimeHTML: () => '0:40',
   });
-  renderBestLine(el, 'easy', { rec: { score: 8, date: '2026-12-19' } });
-  assert.match(el.innerHTML, />8</);
-  renderBestLine(el, 'easy');
-  assert.match(el.innerHTML, /no games yet/);
+  const read = () => { renderBestLine(el, 'easy'); return el.innerHTML.replace(/<[^>]+>/g, ''); };
+  assert.equal(read(), '8 / 13today');
+  board = [{ score: 8, time: 40, date: '2026-12-19' }];
+  assert.equal(read(), '8 / 13in 0:40 · today');
+  board = [];
+  assert.match(read(), /no games yet/);
+  played = 1;
+  assert.match(read(), /no best yet/, 'a game that named nothing is a game all the same');
 });

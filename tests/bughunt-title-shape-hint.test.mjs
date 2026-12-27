@@ -16,7 +16,7 @@ test('title-shape hints count hyphens and slashes without losing ellipsis bounda
       roundClockPending: false, hintsAllowed: () => true, hintTier: 1,
       roundHintSong: { title }, hintBudgetActive: () => false, albumHintLadder: () => false,
       $: id => id === 'hintBox' ? box : null,
-      hintUrgeTimer: null, clearTimeout() {}, dismissCoachmark() {},
+      hintUrgeTimer: null, clearTimeout() {}, dismissCoachmark() {}, rejectAnswered() {},
       songCount: () => 1, currentSongs: [], albumColor: () => '', escapeHtml: String,
       playSound() {}, applyInputHints() {},
     });

@@ -34,7 +34,7 @@ function shelfRun(over) {
 test("an endless run with a page behind it is stopped and filed, and is asked about in those words", () => {
   const run = shelfRun({});
   run.tap();
-  assert.equal(run.btn.reads(), "stop here? tap again");
+  assert.equal(run.btn.reads(), "stop here? press again");
   assert.deepEqual(run.went, []);
   run.tap();
   assert.deepEqual(run.went, ["filed"]);
@@ -47,7 +47,7 @@ test("an endless run with nothing cleared, and any ten-page run, is still given 
   for (const over of [{ bonusScore: 0, bonusLog: [] }, { bonusEndless: false }, { bonusEndless: false, bonusLocked: true, bonusRound: 9, bonusLog: Array(9).fill({}) }]) {
     const run = shelfRun(over);
     run.tap();
-    assert.equal(run.btn.reads(), "give up? tap again");
+    assert.equal(run.btn.reads(), "give up? press again");
     run.tap();
     assert.deepEqual(run.went, ["the shelf"]);
   }
@@ -63,10 +63,12 @@ test("a decided run is not asked whether it is being given up", () => {
   for (const decided of [true, false]) {
     let left = 0;
     const btn = button();
-    lift(APP, "armQuit", { $: (id) => (id === "quitBtn" ? btn : null), settings: {}, roundClockPending: false,
-      setTimeout: () => 1, runDecided: () => decided, quitGame: () => { left++; } }).armQuit();
+    const status = { textContent: "" };
+    lift(APP, "armQuit", { $: (id) => ({ quitBtn: btn, srStatus: status })[id] || null, settings: {}, roundClockPending: false,
+      setTimeout: () => 1, runDecided: () => decided, quitAsk: () => ({ ask: "give up?", tail: "" }), quitGame: () => { left++; } }).armQuit();
     assert.equal(left, decided ? 1 : 0);
-    assert.equal(btn.textContent, decided ? "quit" : "give up? tap again");
+    assert.equal(status.textContent, decided ? "" : "Give up? Press again to close the notebook.");   // and asked aloud
+    assert.equal(btn.textContent, decided ? "quit" : "give up? press again");
   }
 });
 
@@ -74,13 +76,13 @@ test("the paused run's own quit asks what the page's does", () => {
   const ask = (over) => {
     const went = [], btn = button(), game = {}, shelf = {};
     const env = { $: () => btn, settings: {}, screens: { game }, setTimeout: () => 1, clearTimeout() {}, liveRunScreen: () => shelf,
-      dropRunPause() {}, runDecided: () => false, bonusRunDecided: () => false, bonusCanStop: () => false,
+      dropRunPause() {}, runDecided: () => false, bonusRunDecided: () => false, bonusCanStop: () => false, infiniteCanStop: () => false,
       quitGame: () => went.push("game"), quitBonusGame: () => went.push("shelf"), ...over(game) };
     lift(APP, "armRunPauseQuit", env).armRunPauseQuit();
     return went[0] || btn.textContent;
   };
-  assert.equal(ask(() => ({})), "give up? tap again");
-  assert.equal(ask(() => ({ bonusCanStop: () => true })), "stop here? tap again");
+  assert.equal(ask(() => ({})), "give up? press again");
+  assert.equal(ask(() => ({ bonusCanStop: () => true })), "stop here? press again");
   assert.equal(ask(() => ({ bonusRunDecided: () => true })), "shelf");
   assert.equal(ask((game) => ({ liveRunScreen: () => game, runDecided: () => true })), "game");
 });

@@ -30,10 +30,10 @@ test("an Enter just after the clock takes a written line is let go by, and the n
     end("   ", true, 3000);
     assert.equal(late(3050), false, name);
   }
-  // Both screens ask before they turn the page.
-  assert.equal(app.match(/if \(lateEnter\(\)\) return;/g).length, 2);
+  // Both screens ask before they turn the page. The round screen lets a miss be seen first as well.
+  assert.equal(app.match(/if \(lateEnter\(\)( \|\| missUnread\(\))?\) return;/g).length, 2);
   for (const turn of ["advanceFromFeedback();", "advanceFromBonusFeedback();"])
-    assert.match(app, new RegExp(`if \\(lateEnter\\(\\)\\) return;[^]{0,260}e\\.preventDefault\\(\\);\\s*${turn.replace(/[()]/g, "\\$&")}`));
+    assert.match(app, new RegExp(`if \\(lateEnter\\(\\)( \\|\\| missUnread\\(\\))?\\) return;[^]{0,260}e\\.preventDefault\\(\\);\\s*${turn.replace(/[()]/g, "\\$&")}`));
 });
 
 // The margin line of a run, as the page shows it.
@@ -104,7 +104,7 @@ test("a card whose lead-in says its rule draws no banner over it", () => {
     const label = { style: {}, classList: { toggle() {} } }, node = { style: {}, dataset: {}, removeAttribute() {} };
     const off = ["commonRuleActive", "whoseLineRuleActive", "bothRuleActive", "verseRuleActive", "inkRuleActive", "seaRuleActive", "oneSongRuleActive", "multiRuleActive", "oddOneRuleActive", "lyricModeNow", "switchRuleActive"];
     const env = { ...Object.fromEntries(off.map((n) => [n, () => n === on.is])), document: { querySelector: (s) => (s === ".word-label" ? label : node) }, $: () => ({}),
-      bothWords: on.words || ["a"], wordConcealed: false, gameType: "challenge", currentChallenge: { rule: "x", need: on.need }, roundLocked: false,
+      bothWords: on.words || ["a"], wordConcealed: false, gameType: "challenge", currentChallenge: { rule: "x", need: on.need }, roundLocked: false, lastPageKnown: () => false,
       countWord: (n) => ["", "one", "two", "three", "four"][n], escapeHtml };
     lift(APP, "renderPromptChrome", env).renderPromptChrome();
     return label.textContent;

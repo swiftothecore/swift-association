@@ -166,9 +166,12 @@
   /* Red's own ink already means something on a page: a miss, and a clock running out. So what goes right on
      one is written in Fearless's gold (--right-ink), and the clock is wine until it is low (--calm-bar): still a
      red, but far enough below the red pen that a full bar never looks like one running out. The highlighter, the
-     writing line and the rule under the title stay the album's. Harry's and Sabrina's inks below are as near the
-     red pen and do the same, but his clock is pencil and hers is coffee. No other era sets the two. */
+     writing line and the rule under the title stay the album's, except inside a right answer. Harry's and Sabrina's inks below
+     are as near the red pen and do the same, but his clock is pencil and hers is coffee. No other era sets the two. */
   body[data-era="red"]      { --ink-accent:#9b2226; --highlighter:rgba(225,90,95,0.42);  --bead:#b23a3f; --page-wash:rgba(178,58,63,0.05); --right-ink:#875e0c; --calm-bar:#6b1a2a; }
+  /* A right answer's own marks, in Fearless's gold: the red ones under a gold tick read as half a miss, and by day they
+     were stronger than a miss's. The other three palettes below do the same beside their own red. */
+  body[data-era="red"] #feedback:has(.vw-good, .banner.good) { --highlighter:rgba(247,201,72,0.55); --bead:#c8951f; }
   body[data-era="denim"]    { --ink-accent:#366295; --highlighter:rgba(120,170,220,0.45); --bead:#5b87b8; --page-wash:rgba(91,135,184,0.05); }
   body[data-era="graphite"] { --ink-accent:#4a4a4a; --highlighter:rgba(130,130,130,0.40); --bead:#6b6b6b; --page-wash:rgba(90,90,90,0.05); }
   body[data-era="midnight"] { --ink-accent:#2b3a67; --highlighter:rgba(90,110,180,0.42); --bead:#3d4f86; --page-wash:rgba(150,165,210,0.06); }
@@ -377,6 +380,7 @@
   :root[data-theme="dark"] body[data-era="gold"]     { --ink-accent:#e6ad3d; --highlighter:rgba(240,196,90,0.32); --word-swipe:rgba(255,188,32,0.53); --bead:#e6ad3d; --page-wash:rgba(224,168,58,0.06); }
   :root[data-theme="dark"] body[data-era="lavender"] { --ink-accent:#bca6f0; --highlighter:rgba(176,150,230,0.30); --word-swipe:rgba(172,126,252,0.53); --bead:#bca6f0; --page-wash:rgba(160,135,220,0.06); }
   :root[data-theme="dark"] body[data-era="red"]      { --ink-accent:#eb6a66; --highlighter:rgba(224,96,96,0.30); --word-swipe:rgba(240,78,74,0.52); --bead:#eb6a66; --page-wash:rgba(210,80,80,0.06); --right-ink:#e6ad3d; --calm-bar:#8e3a4a; }
+  :root[data-theme="dark"] body[data-era="red"] #feedback:has(.vw-good, .banner.good) { --highlighter:rgba(240,196,90,0.32); --bead:#e6ad3d; }
   :root[data-theme="dark"] body[data-era="denim"]    { --ink-accent:#74abe1; --highlighter:rgba(120,170,220,0.30); --word-swipe:rgba(78,162,248,0.5); --bead:#74abe1; --page-wash:rgba(110,160,215,0.06); }
   :root[data-theme="dark"] body[data-era="graphite"] { --ink-accent:#bcbcbc; --highlighter:rgba(180,180,180,0.26); --word-swipe:rgba(194,192,188,0.42); --bead:#bcbcbc; --page-wash:rgba(170,170,170,0.05); }
   :root[data-theme="dark"] body[data-era="midnight"] { --ink-accent:#8398da; --highlighter:rgba(120,142,215,0.30); --word-swipe:rgba(94,122,248,0.56); --bead:#8398da; --page-wash:rgba(110,132,205,0.06); }
@@ -640,6 +644,12 @@
      of desk and scroll away with the wood grain; only the lighting overlay
      stays with the viewport. */
   .desk-items { position: absolute; top: 0; left: 0; right: 0; height: 100vh; z-index: 0; pointer-events: none; display: none; overflow: hidden; }
+  /* On a short window the mug hangs below the first screenful, and an answer that scrolls showed where it was
+     cut. So the layer runs on as far as the page does, to 760px, which is past the lowest thing on it. The
+     objects are laid on a sheet inside, still one window tall, so none of them moves. */
+  .desk-lay { position: absolute; inset: 0 0 auto; height: 100vh; }
+  .set-desk .desk-lay { height: 100%; }   /* the small copy in Settings is as tall as it says it is */
+  @media (min-width: 1120px) and (max-height: 759px) { body { position: relative; } .desk-items { height: min(760px, 100%); } }
   /* Player-facing decoration density. Quiet keeps the desk's working story but removes the
      largest edge objects. */
   .desk-items { --text-size-adjust: 0px; }
@@ -680,6 +690,9 @@
      below the settings modal (z 200). Shown/hidden + animated by app.js, gated on
      December (active timezone) and motion-allowed. */
   #snowfall { position: fixed; inset: 0; z-index: 50; pointer-events: none; display: none; }
+  /* A page in play is being read against a clock, so there it falls behind the notebook: over the desk and its
+     objects (z 0), under the page (.app, z 1 and later in the document). */
+  body[data-screen="game"] #snowfall { z-index: 1; }
   /* Settled snow (js/snowcap.js): each item's own canvas, laid straight after it. The front
      page's top edge is laid only while that page is up, and put away the moment another is.
      Written as .snowcap, not canvas.snowcap: before the first paint the desk memory lays
@@ -1484,11 +1497,13 @@
   .streak-mark.is-yielding { opacity: 0; }
   /* On a phone the gutter is about 18px, not 44, and 214px down is where the pencil and the
      verdict tick sit, so the count landed on them ("1✎", "10✓"). Up at the top of the gutter,
-     beside the page count and above the register, the margin is empty in every mode. */
+     beside the page count and above the register, the margin is empty in every mode. It is 17px from
+     the edge of the paper to the red line there, and each length of number is sized to stay inside it. */
   @media (max-width: 560px) {
-    .streak-mark { left: 0; top: 30px; width: 26px; font-size: calc(21px + var(--text-size-adjust)); }
-    .streak-mark::after { left: 5px; right: 6px; bottom: -4px; }
-    .streak-mark.is-long { width: 24px; top: 33px; font-size: calc(15px + var(--text-size-adjust)); }
+    .streak-mark { left: -1.5px; top: 30px; width: 18px; font-size: calc(21px + var(--text-size-adjust)); }
+    .streak-mark.is-two { top: 33px; font-size: calc(15.5px + var(--text-size-adjust) * 0.35); }
+    .streak-mark.is-long { top: 35px; font-size: calc(11px + var(--text-size-adjust) * 0.4); }
+    .streak-mark::after { left: 4px; right: 2px; bottom: -4px; }
   }
 
   /* the numeral kicks as it throws, then settles */
@@ -1553,7 +1568,8 @@
     transform: rotate(-8deg); opacity: 0.85;
     transition: opacity 0.3s ease;
   }
-  .life-mark.spent { opacity: 0.32; }
+  /* Only the pencil goes pale. The stroke through it is a child, so fading the whole mark faded that too. */
+  .life-mark.spent { opacity: 1; background: color-mix(in srgb, var(--ink-soft) 45%, transparent); }
   /* a long run's lives, written as a count under the one stroke that stands for them */
   .life-count {
     margin-left: -6px; font: 700 20px/1 var(--hand); color: var(--ink-soft);
@@ -1561,15 +1577,27 @@
   }
   /* the diagonal slash that crosses out a spent life */
   .life-mark.spent::after {
-    content: ""; position: absolute; left: -7px; top: 11px;
-    width: 20px; height: 2.5px; border-radius: 2px;
-    background: var(--margin); transform: rotate(28deg);
+    content: ""; position: absolute; left: -8px; top: 11.5px;
+    width: 20px; height: 3px; border-radius: 2px;
+    background: var(--red-pen); transform: rotate(28deg);
     transform-origin: center;
-    animation: strike 0.34s ease-out;
   }
-  @keyframes strike {
-    from { width: 0; opacity: 0; }
-    to   { width: 20px; opacity: 1; }
+  .life-mark.is-struck::after { animation: strike 0.34s ease-out; }
+  @keyframes strike { from { width: 0; opacity: 0; } }
+  /* A phone's page comes up with the keyboard until the label is at the top of the screen, and marks up
+     beside the strand went off it, the last life first. With no top of its own the column stands where it
+     is in the markup, which is level with "write a song with" however many rows the count above it takes.
+     Three are all there is room for between there and the red 3, 2, 1, so a longer column stays above.
+     The three are crossed out from the top there: a small phone with its list open has room for the word
+     and not the label, and the life still left is the one that has to stay in sight.
+     The stroke is shorter in that margin, or it runs over the red line. */
+  @media (max-width: 560px) {
+    .lives-tally { left: 7px; }
+    .lives-tally.is-few { top: auto; flex-direction: column-reverse; gap: 5px; margin-top: 7px; }
+    .lives-tally.is-few .life-mark { height: 18px; }
+    .lives-tally.is-few:has(> :only-child) { margin-top: 35px; }   /* one life has nothing to stand over it, so it is level with the word, which is the last thing to go */
+    .life-mark.spent::after { width: 14px; left: -5px; }
+    .lives-tally.is-few .life-mark.spent::after { top: 7.5px; }
   }
 
   /* Visually hidden but available to screen readers — used for live status/timer
@@ -3504,6 +3532,9 @@
   .turn-ear .flap { fill: var(--turn-paper); }
   .turn-ear .fold { fill: none; stroke: var(--ink); stroke-width: 2; vector-effect: non-scaling-stroke; }
   .turn-ear .crease { stroke-width: 4; }
+  .turn-key { margin-left: 8px; }
+  .turn-key .keycap { transform: translateY(1px); }
+  body[data-contrast="high"] .turn-key .keycap { border-color: var(--ink); }
   body[data-reduce-motion="on"] .turn-slip { transition: none; }
   @media (prefers-reduced-motion: reduce) {
     body:not([data-reduce-motion="off"]) .turn-slip { transition: none; }
@@ -3519,8 +3550,8 @@
 
      Alone, a stamp spans the full page column, the same width as the "front page" button
      above it. When both are on the page they sit side by side, each printing its 276-wide
-     cut (see the index.html note) so the sub-lines keep their size. A phone stacks them
-     instead: half of a phone column is too narrow for either stamp to read. */
+     cut (see the index.html note) so the sub-lines keep their size. A phone stacks them, half of
+     its column being too narrow for either stamp to read, and prints the same narrow cut. */
   .result-stamps { position: relative; }
   /* One pixel, not zero: Chrome does not lay out <text> inside an svg with no area, so a
      0x0 defs sheet clones every stamp's frame and none of its lettering. It holds only
@@ -3536,6 +3567,10 @@
   .keep-going.step-up-stamp { --stamp-ink: #2f5b3a; }
   .keep-going:focus-visible { outline: 1.5px dashed var(--ink-soft); outline-offset: 5px; border-radius: 4px; }
   .keep-going .kg-narrow { display: none; }
+  @media (max-width: 560px) {
+    .result-stamps .kg-wide { display: none; }
+    .result-stamps .kg-narrow { display: block; }
+  }
   @media (min-width: 561px) {
     .result-stamps.is-pair { display: flex; gap: 12px; margin-top: 16px; }
     .result-stamps.is-pair .keep-going { flex: 1 1 0; min-width: 0; margin: 0; }
@@ -4320,15 +4355,17 @@
   .stats-tabs { margin-bottom: 16px; }
   .stats-tabs:has(+ .stats-subtabs) { margin-bottom: 8px; }
   .stats-subtabs { margin-bottom: 16px; }
-  /* #resultPodium holds the compact best line (classic/infinite) or the daily streak panel */
+  /* #resultPodium holds the Daily's pass, or how a challenge, an album, a guest, or a Custom run came out */
   .podium { list-style: none; margin: 0 0 4px; padding: 0; }
 
-  /* "new personal best" banner above the records list */
+  /* The news of a new best, or of a run that came close to one, over the stamps */
   .new-best-banner {
     font-family: var(--hand); font-weight: 700; font-size: calc(22px + var(--text-size-adjust));
-    color: var(--ink-accent); text-align: center; margin: 6px 0 2px;
+    color: var(--ink-accent); text-align: center; margin: 11px 0 0;
+    position: relative; left: -14px;   /* on the tally's axis, the middle of the paper: see .bracelet-result */
     transform: rotate(-0.6deg);
   }
+  .new-best-banner.is-near { color: var(--ink); }   /* close to a best, or level with it (showNewBestBanner) */
   .new-best-banner.pop { animation: newBestPop 0.6s cubic-bezier(.34,1.56,.64,1); }
   @keyframes newBestPop {
     0%   { transform: rotate(-0.6deg) scale(0.6); opacity: 0; }
@@ -4336,7 +4373,7 @@
     100% { transform: rotate(-0.6deg) scale(1); opacity: 1; }
   }
 
-  /* ---------- "Your best" compact line (start + results) ---------- */
+  /* ---------- The front page's "Your best" line ---------- */
   .best-line { display: flex; flex-direction: column; gap: 1px; padding: 2px 0 6px; }
   .best-num { font-family: var(--hand); font-weight: 700; font-size: calc(40px + var(--text-size-adjust)); line-height: 1; color: var(--ink-accent); }
   .best-unit { font-size: calc(21px + var(--text-size-adjust)); color: var(--ink-soft); }
@@ -4453,7 +4490,7 @@
   .bp-act {
     font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); font-weight: 700; letter-spacing: 0.3px;
     color: #2b2622; background: #fffdf7; border: 0; box-shadow: 0 0 0 1px rgba(109, 84, 48, 0.55);
-    padding: 3px 0; width: calc(9ch + 16px); cursor: pointer;   /* room for "tap again" */
+    padding: 3px 0; width: calc(11ch + 8px); cursor: pointer;   /* room for "press again" */
   }
   @media (hover: hover) { .bp-act:hover { background: #fbe08f; } }
   .bp-act.armed { color: #a02a26; }
@@ -11674,6 +11711,9 @@
     .deal-foot { margin-top: 18px; }
     .deal-roll-ask { display: none; }
   }
+  /* The first Daily's own card, which no dice dealt (pressDailyTicket). The empty head is there so the dice stay put from card to card. */
+  .is-first-daily .deal-roll { display: none; }
+  .is-first-daily .deal-slot { min-height: 0; }
 
   /* Every prompt-word modifier below targets `.word`, never `#wordDisplay`. The page-turn
      flip sheet is a clone of the game card with every id renamed behind a per-sheet prefix
@@ -11789,7 +11829,7 @@
      whole run. The swipe is .word::before and turns with it either way. 178.8deg rather than
      180 keeps the -1.2deg the word is already written at, so the flipped word sits at the
      same hand-drawn angle instead of straightening up. */
-  .word-wrap[data-flip] .word { transform: rotate(178.8deg); }
+  .word-wrap[data-flip] .word { left: 0.083em; transform: rotate(178.8deg); }
 
   /* ---------- Records page: the lead sheet and the take sheet ----------
      See renderRecordsPage. Every number is on the paper it would really be on: the six
@@ -12196,9 +12236,9 @@
   .bracelet-wrap { margin-bottom: 0; }
   .bracelet-meta {
     /* A grid for the order things give way in. The mode's column is sized first, up to its
-       full width, but never at the cost of the count's longest unbreakable piece: "· 4 named"
-       drops a line first, and only then does the mode's name ellipsise. "page 1 of 13" is one
-       piece, so a narrow row can't stack it a word to a line. */
+       full width, but never at the cost of the count, which is one unbreakable piece, "page 1 of 13"
+       or "page 101 · 100 named", so a narrow row can't stack it a word to a line. What gives way
+       is the mode's name: it ellipsises, and beside a named count it goes (fitModeName). */
     display: grid; grid-template-columns: minmax(min-content, 1fr) minmax(0, max-content);
     align-items: center; gap: 8px;
     font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); color: var(--ink-soft);
@@ -12216,6 +12256,14 @@
     .bracelet-meta-right { gap: 7px; }
     .bracelet-meta-right .rule-terms { gap: 6px; }
     .bracelet-meta-right .mode-label { letter-spacing: 0.4px; padding-right: 7px; }
+  }
+  /* A run with no fixed length counts what it has named as well, so its row needs that room on the wider
+     phones too: NORMAL missed "page 101 · 100 named" by half a pixel at 390px. */
+  @media (min-width: 390px) and (max-width: 430px) {
+    .bracelet-meta:has(#namedWrap:not([hidden])) { gap: 5px; }
+    .bracelet-meta:has(#namedWrap:not([hidden])) .bracelet-meta-right { gap: 7px; }
+    .bracelet-meta:has(#namedWrap:not([hidden])) .rule-terms { gap: 6px; }
+    .bracelet-meta:has(#namedWrap:not([hidden])) .mode-label { letter-spacing: 0.4px; padding-right: 7px; }
   }
   @media (max-width: 359px) {
     .bracelet-meta-right { gap: 8px; }
@@ -12298,7 +12346,7 @@
     border-right: 1px solid color-mix(in srgb, var(--ink-soft) 45%, transparent);
     overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   }
-  .mode-label[hidden] { display: none; }
+  .mode-label[hidden], .mode-label.is-crowded { display: none; }   /* no room for the whole of it (fitModeName) */
   /* A challenge's name is already whole on the line under the masthead and sealed on its ribbon. A
      phone's row cut the end off it, or the word "dark". */
   @media (max-width: 560px) { .mode-label.is-named-above { display: none; } }
@@ -12489,7 +12537,7 @@
   }
   .bracelet-keepsake-note:empty { display: none; margin: 0; }
 
-  /* The third keepsake button. It is a peer of Copy and Download, not a pencilled link
+  /* The third keepsake button. It is a peer of Copy picture and Save picture, not a pencilled link
      beside them: what it opens is the run played back page by page, which is the only such
      playback in the app, and a thin underlined caption next to two bordered chips advertised
      it as trivia. It inherits .bracelet-action wholesale and adds only the chevron and the
@@ -12525,30 +12573,38 @@
       color-mix(in srgb, var(--paper) 84%, var(--paper-edge));
   }
 
-  .bracelet-recap { margin-top: 10px; }
+  .bracelet-recap { margin: -5px 0; }   /* the first and last rows bring their own padding */
   .bracelet-recap:empty { display: none; }
   .bracelet-recap-list { list-style: none; margin: 0; padding: 0; }
   .bracelet-recap-item {
-    display: grid; grid-template-columns: 20px 8.6rem minmax(0, 1fr);
-    align-items: baseline; gap: 2px 8px; padding: 7px 3px;
+    display: grid; grid-template-columns: 20px 8rem minmax(0, 1fr);
+    align-items: baseline; gap: 1px 10px; padding: 7px 3px;
     border-top: 1px dotted color-mix(in srgb, var(--ink-soft) 32%, transparent);
   }
+  .bracelet-recap-item:first-child { border-top: 0; }
   /* The same bead as the one on the strand, drawn by the same builder (beadPreviewSVG), at
      the head of the row that describes it. */
   .bracelet-recap-bead {
-    grid-column: 1; grid-row: 1 / span 3; width: 20px; height: 21px;
-    align-self: center; display: block;
+    grid-column: 1; grid-row: 1 / span 2; width: 20px; height: 21px;
+    align-self: start; margin-top: 1px; display: block;
   }
   .bracelet-recap-bead svg { display: block; width: 100%; height: 100%; overflow: visible; }
   .bracelet-recap-page {
-    grid-column: 2; grid-row: 1 / span 3; color: var(--ink-accent);
-    font-family: var(--type); font-size: calc(9px + var(--text-size-adjust));
-    font-weight: 700; letter-spacing: 0.07em; text-transform: uppercase;
+    grid-column: 2; grid-row: 1 / span 2; min-width: 0; color: var(--ink-soft);
+    font-family: var(--type); font-size: calc(9.5px + var(--text-size-adjust)); line-height: 1.35;
+  }
+  /* The word as the page had it. It is what the eye looks for, so it leads and the number follows. */
+  .bracelet-recap-word {
+    display: block; margin-bottom: 2px; overflow-wrap: anywhere; color: var(--ink);
+    font-family: var(--hand); font-weight: 700; font-size: calc(21px + var(--text-size-adjust)); line-height: 1.1;
   }
   .bracelet-recap-title {
     grid-column: 3; min-width: 0; overflow-wrap: anywhere; color: var(--ink);
-    font-family: var(--hand); font-size: calc(17px + var(--text-size-adjust)); line-height: 1.15;
+    font-family: var(--hand); font-size: calc(19px + var(--text-size-adjust)); line-height: 1.15;
   }
+  .is-miss > .bracelet-recap-title { color: var(--red-pen); }
+  .is-miss > .bracelet-recap-title > .vmark { margin-left: -0.11em; }   /* its ink on the edge the titles start from */
+  .is-miss > .bracelet-recap-meta b { color: var(--ink); }   /* so a lower case title stands out of its sentence */
   .bracelet-recap-meta, .bracelet-recap-note {
     grid-column: 3; min-width: 0; overflow-wrap: anywhere; color: var(--ink-soft);
     font-family: var(--type); font-size: calc(9.5px + var(--text-size-adjust)); line-height: 1.35;
@@ -12567,14 +12623,20 @@
   }
 
   @media (max-width: 560px) {
-    .bracelet-keepsake > .bracelet-actions { flex: 1 0 100%; }
-    .bracelet-actions { padding: 0 3px; }
-    /* The pages toggle wraps to a line of its own at the row's full width, and so do Copy and Download. */
-    .bracelet-keepsake > .bracelet-actions { padding: 0; }
-    .bracelet-action { flex: 1 1 0; min-width: 0; padding-left: 8px; padding-right: 8px; }
+    /* One row of three equal keys, as on a computer: a saved picture is not worth two rows of a phone. */
+    .bracelet-keepsake { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px; }
+    .bracelet-keepsake > .bracelet-actions { display: contents; }
+    .bracelet-keepsake > :is(.bracelet-keepsake-note, .bracelet-memory-sheet) { grid-column: 1 / -1; }
+    .bracelet-action { min-width: 0; padding-left: 4px; padding-right: 4px; }
     .bracelet-memory, .bracelet-memory-sheet { max-width: none; }
     .bracelet-memory-sheet { padding-left: 10px; padding-right: 10px; }
-    .bracelet-recap-item { grid-template-columns: 13px 5.4rem minmax(0, 1fr); gap: 2px 6px; }
+    .bracelet-recap-item { grid-template-columns: 20px 5.8rem minmax(0, 1fr); }
+  }
+  @media (max-width: 414px) { body[data-text-size="large"] [data-keepsake-label] { width: min-content; } }
+  @media (max-width: 359px) {
+    .bracelet-memory .keepsake-ic { display: none; }   /* no room for the open book: the words and the arrow say it */
+    [data-keepsake-label] { width: min-content; }      /* two lines here, and as wide as the longer, or the mark is left out at the edge */
+    .bracelet-recap-item { grid-template-columns: 20px 4.6rem minmax(0, 1fr); column-gap: 8px; }
   }
 
   /* ---------- Results anthology: the lines you knew by heart, on a slip taped in ----------
@@ -12744,6 +12806,7 @@
   }
   .word {
     display: inline-block; position: relative;
+    left: -0.083em;   /* the hand leans right in its box: this puts the letters over the clock, their swipe with them */
     font-family: var(--hand); font-weight: 700;
     font-size: clamp(50px, 12vw, 80px); line-height: 1.05;
     color: var(--ink); padding: 0 10px;
@@ -12823,6 +12886,7 @@
     display: inline-block; font-family: var(--hand); font-weight: 400;
     font-size: clamp(20px, 4vw, 30px); color: var(--ink-soft);
     padding: 0 2px; transform: rotate(-1.2deg) translateY(-0.15em);
+    position: relative; left: -0.14em;   /* along with the words either side (.word) */
   }
 
   /* rubber-stamp rarity badge — a rotated ink stamp pressed onto the page for
@@ -12851,6 +12915,7 @@
   .word-wrap[data-rarity="rare"]     .rarity-stamp { color: #7f5000; --stamp-op: 0.94; }
   .word-wrap[data-rarity="scarce"]   .rarity-stamp { color: #b81c22; --stamp-op: 0.90; }
   .word-wrap[data-rarity="singular"] .rarity-stamp { color: #4a1f66; --stamp-op: 0.92; }
+  .word-wrap .rarity-stamp.is-mile { color: #7f5000; --stamp-op: 0.94; }   /* Infinite's page stamps (stampMilestone): the gold, whatever the word is */
   /* A phone's label runs most of the way across, and the stamp's -14px lift put it over "with".
      Smaller and pushed to the edge it clears the label and still reads as stamped on the word. */
   @media (max-width: 480px) {
@@ -12867,6 +12932,8 @@
   @media (min-width: 481px) { .word-act:has(> .path-skip-btn) + .word-wrap .rarity-stamp { top: 0; } }
   @media (max-width: 480px) { .word-act:has(> .path-skip-btn) + .word-wrap { margin-top: 20px; } }
   .rarity-stamp.show { animation: stamp-in 0.45s cubic-bezier(.2,1.4,.4,1) forwards; }
+  /* It says how many songs fit. Infinite's own stamp (.is-mile), pressed in the same place on a verdict, is not about that. */
+  .rarity-stamp.show[data-tip]:not(.is-mile) { pointer-events: auto; cursor: help; }
   @keyframes stamp-in {
     0%   { opacity: 0; transform: rotate(7deg) scale(1.6); }
     /* overshoot past the settled weight — the press before the pad lifts */
@@ -12880,26 +12947,26 @@
   :root[data-theme="dark"] .word-wrap[data-rarity="rare"]     .rarity-stamp { color: #e0aa3c; --stamp-op: 0.80; }
   :root[data-theme="dark"] .word-wrap[data-rarity="scarce"]   .rarity-stamp { color: #f0807a; --stamp-op: 0.92; }
   :root[data-theme="dark"] .word-wrap[data-rarity="singular"] .rarity-stamp { color: #b493ea; --stamp-op: 0.92; }
+  :root[data-theme="dark"] .word-wrap .rarity-stamp.is-mile { color: #e0aa3c; --stamp-op: 0.9; }
 
   /* ---------- Off-limits note (Hard/Ultra "not in the title" rule) ---------- */
-  /* soft red-tinted pills — one per song whose title holds the prompt word */
+  /* One row straight under the writing line, starting where the writing starts: the reason in red type, and
+     each song whose title holds the word in ink with a red pen line through it, as the list strikes them. */
   .excluded-note {
-    display: flex; flex-wrap: wrap; justify-content: center; align-items: center;
-    gap: 8px; margin: 16px auto 2px; max-width: 360px;
+    display: flex; flex-wrap: wrap; align-items: baseline;
+    gap: 3px 14px; margin: 11px 0 0; padding-left: 26px;
   }
+  /* A second row of titles starts under the first title. With no room beside the reason (a 320px phone), they all go under it. */
+  .excluded-note .ex-titles { flex: 1 1 170px; display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 18px; }
   .excluded-note .ex-lead {
-    flex-basis: 100%; text-align: center; margin-bottom: 2px;
-    font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 0.5px;
-    color: var(--red-pen); text-transform: uppercase;
+    font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); letter-spacing: 0.3px;
+    color: var(--red-pen);
   }
   .excluded-note .ex-title {
-    font-family: var(--hand); font-weight: 700; font-size: calc(18px + var(--text-size-adjust)); line-height: 1;
-    color: var(--red-pen); background: color-mix(in srgb, var(--red-pen) 12%, transparent);
-    padding: 3px 12px; border-radius: 13px;
-    /* Never nowrap: the longest titles run about 280px at this size, wider than a 320px
-       phone's page, and an unbreakable pill in a centred row spilled over the margin rule
-       on one side and off the paper on the other. A long one wraps to two lines instead. */
-    max-width: 100%; text-align: center;
+    font-family: var(--hand); font-weight: 700; font-size: calc(21px + var(--text-size-adjust)); line-height: 1.15;
+    color: var(--ink); max-width: 100%;   /* never nowrap: the longest titles are wider than a 320px phone's page */
+    text-decoration: line-through; text-decoration-thickness: 2px; text-decoration-color: var(--red-pen);
+    text-decoration-skip-ink: none;
   }
   .excluded-note .ex-more {
     font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); color: var(--ink-soft);
@@ -12949,9 +13016,16 @@
   :root[data-theme="dark"] body:not([data-contrast="high"]) :is(.timer-fill, .bg-timer-fill).low { background: #dd4f46; }
   .timer-wrap:has(.timer-fill.low) .timer-label { color: var(--red-pen); font-weight: 700; }
   .timer-label {
-    position: relative; text-align: center; margin-top: 7px;
+    position: relative; width: max-content; margin: 7px auto 0;   /* no wider than its figures: it grows, and must not widen the page */
     font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); color: var(--ink-soft);
+    transform-origin: 50% 0; transition: transform 0.16s ease-out;
   }
+  /* The last seconds are large enough to read from the word over them: scaled and not set larger, so nothing
+     under them moves. [data-tense] is the timer tension setting's mark, and it comes off with the verdict. */
+  .word-wrap[data-tense] ~ .timer-wrap:has(.timer-fill.low) .timer-label { transform: scale(var(--last-secs, 1.8)); }
+  @media (max-width: 700px) { .timer-label { --last-secs: 1.5; } }   /* the line is close under the clock there */
+  body:is([data-reduce-motion="on"], [data-anim-speed="instant"]) .timer-label { transition: none; }
+  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .timer-label { transition: none; } }
   /* What has been cut from it, past the end of the bar: a dashed pencil line, and on Home Invasion a
      red stroke where each piece came off. */
   .timer-gone { position: absolute; top: 2px; height: 4px; }
@@ -12967,6 +13041,29 @@
   }
   @media (prefers-reduced-motion: no-preference) { .timer-gain { animation: best-new-in 0.2s 0.1s ease-out both; } }
   body[data-reduce-motion="on"] .timer-gain, body[data-anim-speed="instant"] .timer-gain { animation: none; }
+
+  /* A short window on a computer: the page closes up, so the suggestions hang under the writing line and not over the
+     word. The strand's box has 24px of nothing over the cord, and the strand moves up into it, so its trinkets still
+     clear the words. What is still missing is scrolled for (seatShortWindow). */
+  @media (min-width: 701px) and (max-height: 740px) and (pointer: fine) {
+    body[data-screen="game"] header.title .tagline-row { display: none; }
+    :is(#screen-game, [data-flip-id="screen-game"]) .bracelet { height: 78px; }
+    :is(#screen-game, [data-flip-id="screen-game"]) .bracelet > svg { margin-top: -24px; }
+    /* Past page 13 it carries a curl over the top and stars its whole length, which take the air the rest gives up. */
+    :is(#screen-game, [data-flip-id="screen-game"]) .bracelet:has(.b-prefix) { height: 112px; }
+    :is(#screen-game, [data-flip-id="screen-game"]) .bracelet:has(.b-prefix) > svg { margin-top: -6px; }
+    :is(#screen-game, [data-flip-id="screen-game"]) .timer-wrap { margin-bottom: 12px; }
+  }
+  /* The keyboard leaves a phone about 300px, so its clock stands close over the line it is timing. */
+  @media (max-width: 700px) { .timer-wrap { margin-bottom: 6px; } }
+  /* A phone on its side with its keyboard up (refreshAnswerViewport): the word and the clock on one row, and the line
+     under them. A list has room for one title there. */
+  #screen-game[data-slim] :is(.word-label, .rarity-stamp) { display: none; }
+  #screen-game[data-slim] .word-wrap { float: left; width: 47%; margin: 0; text-align: left; }
+  #screen-game[data-slim] .word { font-size: 40px; line-height: 1.1; }
+  #screen-game[data-slim] .timer-wrap { float: right; width: 47%; max-width: none; margin: 11px 0 0; }
+  #screen-game[data-slim] :is(#playArea, #feedback) { clear: both; }
+  #screen-game[data-slim] .dropdown { --row: 34px; }
 
   /* ---------- Input + dropdown ---------- */
   .input-area { position: relative; }
@@ -13114,10 +13211,16 @@
   }
   .dropdown .dd-head span { white-space: nowrap; }
   .dropdown .dd-count { margin-left: auto; letter-spacing: 1px; }
+  .dropdown .dd-none { color: var(--red-pen); }   /* every row under it is struck */
   /* A tie's "keep typing". The titles under it show there is more to type, and a phone hasn't the room to say so too.
      The narrowest hasn't the room for "or" either. */
   @media (max-width: 560px) { .dd-more { display: none; } }
   @media (max-width: 339px) { .dd-or { display: none; } }
+  /* The word and the seconds left, in the heading of a list that lies over them (wordListHead). */
+  .dd-head > span:has(> .dd-word) { display: inline-flex; align-items: baseline; gap: 10px; letter-spacing: 0; text-transform: none; color: var(--ink); }
+  .dd-word { font-family: var(--hand); font-weight: 700; font-size: calc(23px + var(--text-size-adjust)); line-height: 16px; }
+  .dd-head i { font-style: normal; font-size: calc(12px + var(--text-size-adjust)); font-variant-numeric: tabular-nums; color: var(--ink-soft); }
+  .dd-head i::after { content: "s"; }
   /* Enter's tie hold: the header asks which one. Ink rather than soft ink, and one small nod,
      because nothing went wrong but the next keystroke is theirs. */
   .dropdown .dd-head.dd-ask { color: var(--ink); animation: dd-ask-nod 0.45s ease; }
@@ -13197,7 +13300,7 @@
      which put it straight over the timer's seconds while the clock was still running. Under
      the line the dropdown has just closed, so the slot is free; it is absolutely placed so
      nothing below jumps, and whatever does sit there (the typing hint, the hint ladder, the
-     verse gauge) steps aside for the note's 1.7s rather than showing through it. Same form as
+     verse gauge) steps aside for the note rather than showing through it. Same form as
      the gauge's barred-line note, so a warning while typing and a refusal on picking read as
      one editor's hand. A bonus page's line hangs the same note (.bg-note), shown by its text. */
   .reject-flash {
@@ -13222,18 +13325,23 @@
   .reject-flash.is-good .rf-arrow { display: none; }
   .reject-flash.is-good .vmark-good { color: var(--ink); }
   .reject-flash.is-good .rf-text { color: var(--ink); font-size: calc(20px + var(--text-size-adjust)); font-weight: 700; }
-  .reject-flash.show, .bg-note:has(> .show) { animation: reject-pop 1.7s ease forwards; }
+  .reject-flash.show { animation: reject-in 0.14s ease both; }
+  .reject-flash.show.is-going { animation: reject-out 0.34s ease both; }   /* REJECT_GOES_MS in app.js, which takes it down */
+  @keyframes reject-in { from { opacity: 0; transform: translateY(-5px); } to { opacity: 1; transform: none; } }
+  @keyframes reject-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(2px); } }
+  .bg-note:has(> .show) { animation: reject-pop 1.7s ease forwards; }
   @keyframes reject-pop {
     0%   { opacity: 0; transform: translateY(-5px); }
     8%   { opacity: 1; transform: translateY(0); }
     80%  { opacity: 1; transform: translateY(0); }
     100% { opacity: 0; transform: translateY(2px); }
   }
-  #playArea:has(.reject-flash.show) :is(.hint, .hint-btn, .hint-box, .verse-meter, .excluded-note, .hunt-pass) {
+  #playArea:has(.reject-flash.show) :is(.hint, .verse-meter, .excluded-note, .under-note) {
     opacity: 0; transition: opacity 0.15s;
   }
   /* A title turned away a moment ago and a tap in the same place must not pass the page. */
   #playArea:has(.reject-flash.show) .hunt-pass { pointer-events: none; }
+  #playArea:has(#dropdown.show) .under-list { visibility: hidden; }
   .song-input.reject-pulse { animation: input-reject 0.5s ease; }
   /* Same rule, not a second one: the reject flash travels through the border colour so the
      line stays single while it flinches. */
@@ -13254,29 +13362,17 @@
   body[data-reduce-motion="on"] .song-input.reject-pulse { animation: none; }
 
   /* The typing hint under the answer line. Functional UI, so typewriter, not handwriting —
-     and the keys are drawn as keys instead of being spelled out mid-sentence. Segments are
-     laid out as a wrapping row so the fade from sentences to bare chips needs no separate
-     layout: the same row just carries shorter children. See applyInputHints for the fade. */
+     and the keys are drawn as keys instead of being spelled out mid-sentence. Whole sentences
+     stack, and the short form is one line. See applyInputHints for the fade. */
   .hint {
-    display: flex; flex-wrap: wrap; justify-content: center; align-items: baseline;
-    column-gap: 18px; row-gap: 4px;
+    display: flex; flex-direction: column; align-items: center; row-gap: 2px;
     font-family: var(--type); font-size: calc(12px + var(--text-size-adjust));
     line-height: 1.7; letter-spacing: 0.2px; color: var(--ink-soft); margin-top: 16px;
   }
-  /* Whole sentences stack, one per line, on a measure short enough to stay readable; the
-     retired-to-chips form is a single centred row. */
-  .hint[data-form="long"] {
-    flex-direction: column; align-items: center; row-gap: 2px;
-    max-width: 68ch; margin-left: auto; margin-right: auto; text-align: center;
-  }
+  .hint[data-form="long"] { max-width: 68ch; margin-left: auto; margin-right: auto; }   /* a measure short enough to read */
   .hint[hidden] { display: none; }
-  /* text-align too: a bit that is one run of text is ONE anonymous flex item, so on a phone,
-     where "suggestions once you're a few letters in" needs two lines, the item filled the row
-     and its text sat ragged-left under the centred bits around it. */
-  .hint-bit { display: inline-flex; flex-wrap: wrap; justify-content: center; align-items: baseline; gap: 5px; text-align: center; }
-  /* A whole sentence is text, not a row of parts: let it wrap and centre as text, or a long
-     line breaks into flex lines that ragged-left themselves under a centred first line. */
-  .hint[data-form="long"] .hint-bit { display: block; text-wrap: balance; }
+  .hint-bit { text-align: center; text-wrap: balance; }
+  .hint-part { display: inline-block; }
   /* A cap is an inline-block, so a line can break between it and the verb that introduces it,
      stranding "press" at the end of one line and the key at the start of the next. */
   :is(.hint, .bg-hint, .bg-ask) .nowrap { white-space: nowrap; }
@@ -13641,6 +13737,8 @@
     margin-left: 8px; font-family: var(--hand); font-size: calc(15px + var(--text-size-adjust)); color: var(--ink-soft);
     white-space: nowrap;
   }
+  .vm-label b { font-weight: 700; color: var(--ink); }   /* "that's enough", the one thing here to act on */
+  @media (max-width: 339px) { .vm-more { display: none; } }   /* no room for it beside the marks */
   /* A line of a title-barred song: no rungs to climb, just a margin note. The editor's red-pen
      arrow curls back up at the line, over a small typed label, so the warning reads as marked
      on the page rather than as loose text. The sentence stays in the gauge's quiet pencil, with
@@ -13672,6 +13770,8 @@
   }
   @media (hover: hover) { .quit-btn:hover { color: var(--ink); } }
   .quit-btn.armed { color: var(--red-pen); opacity: 1; font-weight: 700; }
+  .quit-btn.armed:has(~ :is(.chall-curtain, .chall-path-overlay)) { z-index: 71; }   /* asked by browser back over a briefing or an offer, it is read in the paper above the card */
+  .quit-btn.armed:has(~ .chall-path-overlay.is-devil) { color: #f0a29b; }
 
   /* ---------- Hints (progressive ladder) ---------- */
   .hint-btn[hidden] { display: none; }
@@ -13694,17 +13794,17 @@
   @media (hover: hover) { .hint-btn:hover:not(:disabled) {
     background: var(--ink-accent); color: var(--paper); transform: rotate(-0.8deg) translateY(-1px);
   } }
-  /* Spent, it still has something to say (how many are left), so it is written in pencil, not faded. */
+  /* Spent, it still has something to say, so it is written in pencil, not faded, with its empty pips in the middle. */
   .hint-btn:disabled {
     cursor: default; color: var(--ink-soft); background: none; border-color: color-mix(in srgb, var(--ink-soft) 50%, transparent);
-    box-shadow: 0 0 0 1.5px var(--paper) inset;
+    box-shadow: 0 0 0 1.5px var(--paper) inset; align-items: center;
   }
   .hint-lab {
     font-family: var(--type); font-weight: 700; letter-spacing: 1.1px; text-transform: uppercase;
     font-size: calc(12px + var(--text-size-adjust)); line-height: 1.1;
   }
   .hint-sub {
-    display: flex; align-items: center; gap: 6px;
+    display: flex; align-items: center; gap: 6px; min-height: 1lh;   /* so the stamp stays as tall when the count goes */
     font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 0.5px;
   }
   .hint-pips { display: inline-flex; gap: 3px; }
@@ -13719,6 +13819,15 @@
   .hint-tier {
     font-family: var(--hand); font-size: calc(20px + var(--text-size-adjust)); color: var(--ink); margin: 6px 0;
   }
+  /* A phone's page with hints on it (applyInputHints): the line, the clues as they are taken, the button, and last
+     the instructions. The markup keeps the computer's order. */
+  .hint-first { display: flex; flex-direction: column; }
+  .hint-first > .hint-box { order: 1; margin-top: 0; }
+  .hint-first > .hint-box:not(:empty) { margin-top: 8px; }
+  .hint-first .hint-tier { margin: 3px 0; }
+  .hint-first > .hint-btn { order: 2; }
+  .hint-first > .hunt-pass { order: 3; }
+  .hint-first > .hint { order: 4; }
 
   /* ---- Impostor challenge ---- */
   /* Under the answer line, the other way to resolve the page: the flag up beside the word, what a
@@ -14019,7 +14128,6 @@
     border-left: 3px solid var(--ink-accent); padding: 2px 0 2px 14px; margin: 8px 0 0;
     text-align: left;
   }
-  .hint-line mark { background: var(--highlighter); color: var(--ink); padding: 0 3px; font-weight: 700; }
   body[data-reduce-motion="on"] .hint-btn.urge { animation: none; }
   body[data-reduce-motion="on"] .hint-btn, body[data-reduce-motion="on"] .flag-btn, body[data-reduce-motion="on"] .path-skip-btn, body[data-reduce-motion="on"] .cover-strip, body[data-reduce-motion="on"] .date-stamp,
   body[data-reduce-motion="on"] .sign-pen, body[data-reduce-motion="on"] .giveup-ticket, body[data-reduce-motion="on"] .env-btn, body[data-reduce-motion="on"] .env-sheet, body[data-reduce-motion="on"] .set-cover-sticker { transition: none; }
@@ -14082,6 +14190,14 @@
     margin-bottom: 10px;
   }
   .feedback .fb-head .banner.good { margin-bottom: 0; }
+  /* "word-perfect: Picture To Burn". The song is written as the ordinary verdict writes a title, and one that needs
+     a second row starts under the praise, not under the tick. Two rows on a tilt pull away from the drawing below. */
+  .feedback .fb-head:has(.banner-song) { flex-wrap: nowrap; }
+  .feedback .banner.good:has(> .banner-song) { padding-left: 1.26em; text-indent: -1.26em; line-height: 1.15; transform: none; }
+  .feedback .banner-song {
+    display: inline-block; max-width: 100%; text-indent: 0;
+    font-weight: 400; font-size: calc(28px + var(--text-size-adjust)); color: var(--ink);
+  }
 
   /* Verse bonus: a peel-and-stick foil star pressed into the margin for fuller recall —
      the teacher's gold star, and specifically a craft-shop sticker rather than a rendered
@@ -14112,7 +14228,11 @@
     .feedback .fb-head > .sticker { position: absolute; right: 4px; top: -9px; }
     .feedback .fb-head > .sticker--big { right: 0; top: -17px; }
     .feedback .fb-head:has(> .sticker) .banner { padding-right: 68px; }
+    /* The song always takes the row under the praise here, where it has the star's room back for a long title. */
+    .feedback .banner-song { display: block; margin-top: 3px; font-size: calc(25px + var(--text-size-adjust)); }
+    .feedback .fb-head:has(> .sticker) .banner-song { max-width: none; margin-right: -64px; }
   }
+  @media (max-width: 340px) { .feedback .banner.good:has(> .banner-song) { font-size: calc(29px + var(--text-size-adjust)); } }
   /* the backing — the white paper the foil is die-cut on. Shared cut, so the foil inside
      is the same shape inset, not a second polygon that could drift out of register. */
   .sticker-foil {
@@ -14190,16 +14310,15 @@
     font-family: var(--hand); font-size: calc(17px + var(--text-size-adjust)); line-height: 1.35;
     color: var(--ink-soft); margin: 6px 0 0;
   }
-  /* The revenge note: your most-missed word, finally answered. Written in --red-pen because
-     that is the pen this notebook has always marked the nemesis in, on the stats page and on
-     every page it took off you, so the closure is in the hand as much as in the word. Small,
-     lowercase, tilted off the baseline and pushed to the right of the measure: a thing
-     scribbled in the margin while the page was being marked, not an announcement. It sits in
+  /* The revenge note: your most-missed word, finally answered. Written in the page's own ink, the
+     one a right answer is given in: red is the nemesis's pen on Stats, but here it sat under a tick on
+     a page where red means missed. Lowercase, tilted off the baseline and pushed to the right of the
+     measure: a thing scribbled in the margin while the page was being marked, not an announcement. It sits in
      the flow rather than absolutely, so it can never land on the card or the next-page button
      at any width. */
   .revenge-note {
     font-family: var(--hand); font-weight: 700; font-size: calc(17px + var(--text-size-adjust));
-    color: var(--red-pen); line-height: 1;
+    color: var(--right-ink, var(--ink-accent)); line-height: 1;
     margin: -2px 0 9px; padding-right: clamp(0px, 6vw, 46px);
     text-align: right; transform: rotate(-3.5deg); transform-origin: 100% 50%;
   }
@@ -14210,12 +14329,15 @@
   /* A habit note can carry a long title, and at the note's tilt its near end would dip into the
      card below. */
   .habit-note { margin: 3px 0 17px; }
-  .breakin-note { margin: 5px 0 17px; }
+  .breakin-note { margin: 5px 0 17px; color: var(--red-pen); }   /* a miss, so it keeps the red */
+  .finally-note { font-size: calc(24px + var(--text-size-adjust)); font-weight: 500; margin: 8px 0 26px; }
+  .finally-note b { font-weight: 700; }
+  @media (max-width: 560px) { .finally-note { font-size: calc(21px + var(--text-size-adjust)); margin: 8px 0 14px; padding-right: 0; } }
   /* Written on, left to right, the way the hand would do it. Opacity alone rather than a
      scale or a slide, so nothing under it appears to move. */
   @keyframes revengeInk {
-    0% { opacity: 0; clip-path: inset(0 100% 0 0); }
-    100% { opacity: 1; clip-path: inset(0 -8% 0 0); }
+    0% { opacity: 0; clip-path: inset(-30% 100% -50% 0); }
+    100% { opacity: 1; clip-path: inset(-30% -8% -50% 0); }   /* past the line's own box, or the tail of a y is cut flat */
   }
 
   /* Long Story Long: what the page just paid, under the verdict banner. Typewriter rather
@@ -14292,7 +14414,6 @@
     font-family: var(--hand); font-size: calc(15px + var(--text-size-adjust)); color: var(--ink-soft);
     text-align: center; margin: 10px auto 0; max-width: 40ch; line-height: 1.4;
   }
-  .forms-firstnote i { font-style: normal; font-family: var(--type); font-size: calc(12.5px + var(--text-size-adjust)); }
 
   /* Wrong/timeout: a red-pen correction scrawled in the margin */
   .feedback .banner.bad,
@@ -14372,11 +14493,13 @@
   }
   .hunt-missed.is-good { margin: -2px 0 12px 42px; color: var(--ink); }
   .hunt-missed b { display: inline-block; }
-  /* what the page had when a wrong song lost it (Double Trouble, Name Three), in the same place */
+  /* what the page had when a wrong song lost it (Double Trouble, Name Three), or what the miss leaves of
+     the run's lives (livesLeftNote), in the same place. The one that ends the run is written larger. */
   .vw-had {
-    margin: 7px 0 0 38px;
+    margin: 7px 0 0 40px;
     font-family: var(--hand); font-weight: 700; font-size: calc(20px + var(--text-size-adjust)); line-height: 1.2; color: var(--red-pen);
   }
+  .vw-had.is-last { font-size: calc(25px + var(--text-size-adjust)); }
   .card-wave { display: flex; align-items: center; gap: 10px; margin: 5px 0 7px; }
   .wave-count {
     flex: none; white-space: nowrap;
@@ -14432,6 +14555,7 @@
     .feedback .vw:has(> .banner) > :not(.vw-say, .banner) { margin-left: 40px; }
     .feedback .hunt-missed { margin-left: 33px; }   /* One Of A Kind's note is under the verdict, not in it */
     .feedback .hunt-missed.is-good { margin-left: 37px; }
+    .vw-had { margin-left: 35px; }
   }
 
   /* A song, drawn (js/songwave.js): one pencil bar per lyric line, as long as the line is,
@@ -14542,7 +14666,7 @@
      The paint starts --hl-in short of the left edge: the hand leans right and the mark sits
      low, so an even overhang read as running off to the left of the word.
      The "more songs" rows are list items, not cards, so they are named here too. */
-  .lyric-card .lyric-line mark, .lyric-reveal--compact .lyric-line mark, .vw-say mark, .bg-only-line mark, .va-text mark, .sb-line mark, .whose-line-text mark, .bg-scrap.is-best .bg-scrap-word, .bg-blank, .dropdown .item:is(.active, :hover) .dd-title {
+  .lyric-card .lyric-line mark, .lyric-reveal--compact .lyric-line mark, .hint-line mark, .vw-say mark, .bg-only-line mark, .va-text mark, .sb-line mark, .whose-line-text mark, .bg-scrap.is-best .bg-scrap-word, .bg-blank, .dropdown .item:is(.active, :hover) .dd-title {
     --hl: var(--highlighter);
     color: var(--ink); font-weight: 700;
     padding: 0 4px; margin: 0;
@@ -14557,20 +14681,6 @@
         var(--hl-in, 4px) var(--hl-y, 70%) / calc(100% - var(--hl-in, 4px)) var(--hl-h, 66%) no-repeat;
   }
   :root[data-theme="dark"] { --hl-streak: transparent; }
-  @media (hover: hover) {  {
-    --hl: var(--highlighter);
-    color: var(--ink); font-weight: 700;
-    padding: 0 4px; margin: 0;
-    -webkit-box-decoration-break: clone; box-decoration-break: clone;
-    background:
-      linear-gradient(transparent 46%, rgba(255,255,255,0.16) 47% 51%, transparent 52%)
-        var(--hl-in, 4px) var(--hl-y, 70%) / calc(100% - var(--hl-in, 4px)) var(--hl-h, 66%) no-repeat,
-      linear-gradient(104deg, transparent 0 3px, var(--hl) 3px 8px, transparent 11px calc(100% - 11px),
-        var(--hl) calc(100% - 8px) calc(100% - 3px), transparent calc(100% - 3px))
-        var(--hl-in, 4px) var(--hl-y, 70%) / calc(100% - var(--hl-in, 4px)) var(--hl-h, 66%) no-repeat,
-      linear-gradient(104deg, transparent 0 3px, var(--hl) 3px calc(100% - 3px), transparent calc(100% - 3px))
-        var(--hl-in, 4px) var(--hl-y, 70%) / calc(100% - var(--hl-in, 4px)) var(--hl-h, 66%) no-repeat;
-  } }
   .bg-scrap.is-best .bg-scrap-word { --hl: rgba(240, 190, 50, 0.6); }
   /* The gold card's padding is the pen's, so where a mark touches the word it is handed back as
      margin: the mark sits as close as it did before the hand was turned, and the pen still runs past. */
@@ -14579,7 +14689,7 @@
   /* A mark inside a sung line hands its padding back as margin, so the pen overhangs the word
      without moving the text: padded and nothing more, it pushed the next character off and the
      line read "Please , take my hand". */
-  .lyric-card .lyric-line mark, .vw-say mark, .bg-only-line mark, .va-text mark, .sb-line mark { margin: 0 -4px; }
+  .lyric-card .lyric-line mark, .hint-line mark, .vw-say mark, .bg-only-line mark, .va-text mark, .sb-line mark { margin: 0 -4px; }
   .whose-line-text mark { font-weight: inherit; padding: 0 5px; margin: 0 -5px; }   /* a whole line, not one word of it */
   .whose-line-text:not(.is-home) mark { background: none; }
   .lyric-card:nth-child(3n+2) .lyric-line mark,
@@ -14848,6 +14958,9 @@
   .hunt-pass .countdown-skip { margin: 0; padding: 5px 6px; }
   @media (pointer: coarse) { .hunt-pass { margin: 5px 0 -9px; } }   /* a finger's 44px is taller than the line, so the air round it gives that back */
   .input-area:has(.song-input:not(:placeholder-shown)) ~ .hunt-pass { visibility: hidden; }
+  /* On a page with no clock it comes last, under the hint button and whatever that has written. */
+  .hunt-pass[data-for="stuck"] { margin: 14px 0 0; }
+  @media (pointer: coarse) { .hunt-pass[data-for="stuck"] { margin: 6px 0 -6px; } }
   /* Hold sits beside skip as its quieter twin: same typewriter, same round pen and the same
      depth of underline, but in the soft ink and broken into dashes, because stopping is the
      lesser of the two ways off a verdict. The dashes are an SVG (HOLD_DASHES in app.js) because
@@ -14868,15 +14981,31 @@
   @media (hover: hover) { .countdown-hold:hover { color: var(--ink); } }
   @media (hover: hover) { .countdown-hold:hover .cd-hold-dashes { color: var(--ink-accent); } }
 
-  /* On a desktop the way off a verdict comes last, under everything that explains the page
-     (phones get it straight under the verdict instead: verdictMarkup in app.js). The countdown and its skip stack on one centre line so the skip
-     reads as part of the countdown instead of a stray link on the next card's shoulder. */
+  /* On a desktop the way off a verdict comes last, under everything that explains the page, but for the
+     plain runs (.is-high) and phones, which get it straight under the verdict: verdictMarkup in app.js.
+     The countdown and its skip stack on one centre line so the skip reads as part of the countdown
+     instead of a stray link on the next card's shoulder. */
   .feedback-advance { display: flex; flex-direction: column; align-items: center; margin-top: 20px; }
   .feedback-advance .countdown { margin-top: 0; }
   .feedback-advance .countdown-skip, .feedback-advance .countdown-hold { margin-top: 2px; }
   .feedback-advance > .turn-slip { margin-top: 0; }
   .feedback-advance :is(.turn-slip, .countdown-skip) { scroll-margin-bottom: 14px; }   /* where a verdict scrolls to it */
+  /* The way on again, at the foot of a phone's answer (layFootSlip). */
+  .feedback-foot { margin-top: 18px; }
+  .feedback-foot.is-away { visibility: hidden; }
+  .feedback-foot > .turn-slip { margin: 0; }
   @media (max-width: 339px) { .feedback-advance { padding-right: 16px; } }   /* clear of the gear, which is level with it at the foot of the screen */
+  /* A plain run on a computer: one row, starting under the title and not under the tick. A phone's row is further down. */
+  @media (min-width: 561px) and (min-height: 561px), (min-width: 561px) and (pointer: fine) {
+    .feedback-advance.is-high { flex-direction: row; gap: 22px; margin: 16px 0 22px 42px; }
+    .vw-bad ~ .feedback-advance.is-high { margin-left: 38px; }
+    .is-high > .turn-slip { width: 272px; }
+    .is-high .countdown { display: flex; align-items: center; gap: 10px; }
+    .is-high .countdown b { display: inline; font-size: calc(34px + var(--text-size-adjust)); line-height: 1; transform: none; }
+    .is-high .cd-held { display: inline-flex; height: calc(34px + var(--text-size-adjust)); }
+    .is-high .cd-teacup { width: 42px; height: 28px; }
+    .is-high :is(.countdown-skip, .countdown-hold) { margin: 0; }
+  }
 
   /* ---------- Results ---------- */
   /* The tally centres on the same axis as the finished bracelet below it (both are a
@@ -14918,6 +15047,7 @@
     font-family: var(--type); font-size: calc(12px + var(--text-size-adjust));
     letter-spacing: 1.4px; color: var(--ink-soft);
   }
+  .tally-unit.is-of { font-family: var(--hand); font-weight: 700; font-size: calc(34px + var(--text-size-adjust)); letter-spacing: 0; }
   .tally-unit:empty { display: none; }
   .tally-head:has(> .tally-unit:not(:empty)) { gap: 14px; }   /* the numeral leans out of its box, and "2 beads" ran together */
   /* Deep Cut's: how many right answers, and the album they came off in its own ink. */
@@ -15028,6 +15158,7 @@
   .tally-ledger { display: grid; width: 408px; max-width: calc(100% - 20px); margin: 0 auto; }
   .tally-ledger .cell { padding: 9px 4px 2px; }
   .tally-ledger .cell + .cell { border-left: 1px solid color-mix(in srgb, var(--ink-soft) 32%, transparent); }
+  .tally-ledger .cell[hidden]:first-child + .cell { border-left: 0; }   /* a voided best (showTallyBest) */
   .tally-v { font-family: var(--type); font-weight: 700; font-size: calc(15px + var(--text-size-adjust)); letter-spacing: 0.5px; color: var(--ink); }
   .tally-l { font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); letter-spacing: 1.3px; color: var(--ink-soft); margin-top: 3px; }
   /* Prose sub, for the end paths whose result is a sentence rather than a set of
@@ -15041,15 +15172,17 @@
     .tally-l { letter-spacing: 0; font-size: calc(9.5px + var(--text-size-adjust)); }
   }
 
-  .name-prompt { margin-top: 18px; text-align: center; }
-  /* Balanced: on a phone the line broke one word short, leaving "remembered" alone under it. */
-  .name-prompt p { font-family: var(--hand); font-size: calc(22px + var(--text-size-adjust)); color: var(--ink); margin: 0 0 10px; text-wrap: balance; }
+  /* One row: the line to write on and a small key at the end of it, under what they are for. It is
+     asked once, above the stamps, and must not push them off a phone. */
+  .name-prompt { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 14px; align-items: end; margin-top: 16px; }
+  .name-prompt p { grid-column: 1 / -1; font-family: var(--hand); font-weight: 700; font-size: calc(23px + var(--text-size-adjust)); line-height: 1.1; color: var(--ink); margin: 0; }
   .name-prompt input {
-    width: 100%; padding: 8px 4px; text-align: center;
+    width: 100%; min-width: 0; padding: 5px 2px 3px;
     font-family: var(--hand); font-size: calc(24px + var(--text-size-adjust));
     border: none; border-bottom: 2px solid var(--ink); border-radius: 0;
-    background: transparent; color: var(--ink); outline: none; margin-bottom: 12px;
+    background: transparent; color: var(--ink); outline: none;
   }
+  .name-prompt .btn-primary { width: auto; margin: 0; padding: 9px 20px; font-size: calc(13px + var(--text-size-adjust)); }
   .name-prompt input::placeholder { color: var(--ink-soft); opacity: 1; }
 
   /* The signature button keeps its era highlighter wash and picks up a scatter of pen
@@ -15824,7 +15957,7 @@
   /* the rest of it is with the settings nav, further down */
   .btn-link { text-decoration: underline; text-underline-offset: 3px; }
   /* Armed: the second tap really leaves. Same red margin ink the round screen's own quit
-     wears, so "give up? tap again" reads as a warning on both screens rather than as more
+     wears, so "give up? press again" reads as a warning on both screens rather than as more
      grey nav. */
   .btn-link.armed { color: var(--red-pen); opacity: 1; font-weight: 700; text-decoration-color: var(--margin); }
   /* A way back wears no underline: the drawn arrow already says it goes somewhere, and a line
@@ -16488,7 +16621,7 @@
   .stp-dp-hole .pg { fill: var(--paper); }
   .stp-dp-hole .cut { fill: none; stroke: rgba(31, 61, 61, 0.5); stroke-width: 0.7; stroke-linejoin: round; }
   .stp-dp-aim { position: absolute; left: 50%; top: 53%; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; border: 1.4px dashed var(--dp-hot); }
-  .stp .is-today .stp-dp-n { line-height: 0.75; padding: 2.5px 3px 0; }   /* the date's tag stops short of the ring under it, its figures in the middle of it */
+  :is(.stp, .rp-pass) .is-today .stp-dp-n { line-height: 0.75; padding: 2.5px 3px 0; }   /* the date's tag stops short of the ring under it, its figures in the middle of it */
   /* A mouse needs less of a box than a finger, and at 44px the pass was the tallest thing on the page. */
   @media (pointer: fine) {
     @container stp-dp (min-width: 521px) {
@@ -16543,7 +16676,7 @@
     /* the half of the small print a phone can't do without: nothing else says what a star is */
     .stp .stp-dp-terms { display: block; margin: 7px 0 0; text-align: center; font-size: calc(8.5px + var(--text-size-adjust)); letter-spacing: 0.6px; text-wrap: balance; }
     body[data-text-size="large"] .stp .stp-dp-terms { letter-spacing: 0; }   /* one line at 390px */
-    .stp :is(.stp-dp-hole, .stp-dp-aim) { top: 63%; }   /* clear of the date's tag */
+    :is(.stp, .rp-pass) :is(.stp-dp-hole, .stp-dp-aim) { top: 63%; }   /* clear of the date's tag */
     .stp-dp-go { align-self: center; margin: 0; }
     .stp .stp-dp-stub:has(.is-none) { gap: 4px 18px; }
     .stp-dp-box { height: 40px; }
@@ -16582,17 +16715,17 @@
      pass is the panel's heading, so the handwritten title over the podium stands down while it
      is there. The second selector is the page-turn clone, whose ids are renamed (renameFlipIds), which renames the screen's id as well as the podium's. */
   :is(#screen-results, [data-flip-id="screen-results"]) .podium-title:has(+ :is(#resultPodium, [data-flip-id="resultPodium"]) > .rp-pass) { display: none; }
-  /* An unsigned first record holds the podium empty behind the name prompt (promptSignOnce),
-     and "Your best" stood over nothing until the name went in. */
+  /* Classic and Infinite have no panel, so there is nothing to head. */
   :is(#screen-results, [data-flip-id="screen-results"]) .podium-title:has(+ :is(#resultPodium, [data-flip-id="resultPodium"]):empty) { display: none; }
   .rp-pass { margin: 22px 0 6px; }
   .rp-pass .stp-dp-lift { transform: rotate(-0.35deg); }
   .rp-pass .stp-dp { --dp-stubw: 140px; }
   .rp-pass .stp-dp-head { flex-wrap: nowrap; }
-  .rp-pass .stp-dp-kind { white-space: nowrap; }
+  .rp-pass :is(.stp-dp-title, .stp-dp-kind) { white-space: nowrap; }
   .rp-pass .stp-dp-stub { gap: 14px; }
+  .rp-pass .stp-dp-fields:empty { display: none; }
   .rp-pass-range { font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 1.4px; color: var(--dp-soft); white-space: nowrap; }
-  .rp-pass-range b { margin-left: 5px; }
+  .rp-pass-range > b { margin-left: 5px; }   /* a week over two months is one run of words, with a space of its own before each */
   .rp-pass-num { position: relative; display: inline-block; }
   .rp-pass-num > :is(i, em) { font-style: normal; }
   .rp-pass-num > em { display: inline-block; }
@@ -16611,6 +16744,13 @@
     background: var(--dp-hot); color: var(--dp-stub-ink);
     font-family: var(--type); font-weight: 700; font-size: calc(9px + var(--text-size-adjust)); letter-spacing: 1.6px; text-transform: uppercase; line-height: 1.2;
   }
+  /* when the next ticket is, on a dotted rule like the stub's (startPassCountdown) */
+  .rp-pass-next {
+    display: flex; align-items: baseline; justify-content: space-between; margin: 11px 2px 8px; padding-bottom: 3px; border-bottom: 1px dotted var(--dp-rule);
+    font-family: var(--type); font-size: calc(9px + var(--text-size-adjust)); letter-spacing: 1.3px; text-transform: uppercase; color: var(--dp-soft);
+  }
+  .rp-pass-next[hidden] { display: none; }
+  .rp-pass-next b { font-size: calc(15px + var(--text-size-adjust)); letter-spacing: 1px; line-height: 1.1; color: var(--dp-pen); }
   /* phone: the stub is a band under the grid, and the overprint takes a second line of it only
      when the run's numeral leaves it no room on the first */
   @container stp-dp (max-width: 520px) {
@@ -16619,6 +16759,9 @@
     .rp-pass .stp-dp-fields dd, .rp-pass-flag { white-space: nowrap; }
     .rp-pass-flag { align-self: center; }
     .rp-pass-stats { align-self: center; margin: 0; }
+    .rp-pass-next { justify-content: center; gap: .8em; margin: 7px 0 0; padding: 0; border: 0; }
+    .rp-pass-next b { font-size: calc(12px + var(--text-size-adjust)); }
+    .rp-pass .rp-pass-chad { top: 63%; width: 23px; height: 23px; margin: -11.5px 0 0 -11.5px; }   /* it falls out of the hole, wherever that is (see .stp-dp-hole) */
   }
   /* the smallest phones: the fields always drop under the numeral, so its divider has nothing to divide */
   @container stp-dp (max-width: 300px) {
@@ -16702,7 +16845,7 @@
      21px as the 12px links' arrow, so it reads as one arrow everywhere. Same rule as above for
      the offset: 0.2255 - 0.485 x 0.8 = -0.1625em. */
   .btn-primary .back-arrow { width: 1.6em; height: 0.8em; vertical-align: -0.1625em; margin-right: 0.4em; }
-  /* "give up? tap again" is a warning, not a way back */
+  /* "give up? press again" is a warning, not a way back */
   .btn-link.armed .back-arrow { display: none; }
   /* spaced by margin inside the run, matching the gap the flex row used to give it */
   .cta-run .cta-arrow { margin-left: 0.5em; }
@@ -16955,6 +17098,11 @@
 
   /* The three pens — a rare swap of the resting pencil */
   .input-area[data-pen]::before { content: none; }
+  /* The rare pen's name hangs under the line, where a phone has the warning and the hint button. */
+  @media (max-width: 560px) {
+    .input-area[data-pen] ~ .excluded-note { margin-top: 20px; }
+    .hint-first > .input-area[data-pen] { margin-bottom: 9px; }
+  }
   .pen-glyph { position: absolute; left: -2px; bottom: 5px; z-index: 1; width: 22px; height: 22px; pointer-events: none; color: var(--ink-soft); }
   .pen-glyph svg { width: 100%; height: 100%; overflow: visible; }
   .pen-glyph .barrel { fill: var(--paper); stroke: var(--ink-soft); stroke-width: 1.2; stroke-linejoin: round; }
@@ -17013,68 +17161,23 @@
 
   /* perfect 13/13 — gold star shower on the results page */
   .star-shower { position: absolute; inset: 0; z-index: 30; pointer-events: none; overflow: hidden; }
-  .star-shower .ss { position: absolute; top: -28px; color: var(--bead); will-change: transform; animation: starFall linear forwards; }
+  .star-shower .ss { position: absolute; top: -28px; color: #e0a32f; will-change: transform; animation: starFall linear forwards; }   /* gold, whatever ink the page drew */
   .star-shower .ss svg { width: 100%; height: 100%; }
   @keyframes starFall { to { transform: translateY(var(--fall, 480px)) rotate(220deg); opacity: 0.9; } }
 
   /* ---- Perfect-game shimmer (13/13): the whole notepad turns sparkly ---- */
-  /* These loop for as long as the results stay open, so every one only moves or fades a
-     layer of its own. Animating a shadow, a position, a blend or a background instead
-     repaints the whole tall card on every frame, and that made the page crawl. */
-  /* slow gold aura breathing around the card: the shadow is painted once on an empty
-     layer the size of the card, and only its opacity breathes */
-  .perfect-glow {
-    position: absolute; inset: 0; border-radius: 3px; pointer-events: none;
-    box-shadow: 0 0 36px rgba(224,163,47,.45);
-    opacity: 0; will-change: opacity; animation: perfectGlow 3.4s ease-in-out infinite;
-  }
-  @keyframes perfectGlow { 50% { opacity: 1; } }
-  /* gold-foil shimmer running through the big score */
-  .card.perfect .final-score .big {
-    background: linear-gradient(100deg, #b8841f 0%, #e9c25a 26%, #fff4cf 46%, #e9c25a 62%, #b8841f 86%);
-    background-size: 240% 100%;
-    -webkit-background-clip: text; background-clip: text;
-    -webkit-text-fill-color: transparent; color: transparent;
-    text-shadow: 0 0 16px rgba(224,163,47,.35);
-    animation: foilShift 2.8s linear infinite;
-    /* its own layer, so the foil's repaint stays inside the score instead of the card */
-    will-change: transform;
-    /* Caveat's glyph ink overhangs its advance width; background-clip:text clips the
-       gold to the content box, so pad the box out to stop the right edge slicing the 3. */
-    padding: 0.06em 0.2em;
-  }
-  /* The foil is repainted, not slid, so on a phone it runs four times and rests where it began. */
-  @media (pointer: coarse) { .card.perfect .final-score .big { animation-iteration-count: 4; } }
-  /* At night the halo behind the number only blurs it, and the foil reads crisper on bare paper. */
-  :root[data-theme="dark"] .card.perfect .final-score .big { text-shadow: none; }
-  @keyframes foilShift { to { background-position: -240% 0; } }
-  /* a soft warm sheen that sweeps across the paper, like light catching the page */
-  .shine-sweep { position: absolute; inset: 0; border-radius: 3px; pointer-events: none; z-index: 6; overflow: hidden; container-type: size; }
-  /* The band slides on transform alone. Its old soft-light blend and blur are baked into
-     the gradient: a blend forces everything under it to repaint as it passes. The steps
-     in translateX are the old -60% and 140% of the card, over a band 42% wide, plus 23cqh:
-     the skew leans the band's ends tan(18deg) x 70% of the card's height either side of
-     its middle, so a tall phone card left the band resting on the page at both ends of
-     its run, a pale wedge for half of every loop, unless the travel grows with height. */
-  .shine-sweep::before {
-    content: ""; position: absolute; top: -20%; bottom: -20%; left: 0; width: 42%;
-    background: linear-gradient(105deg, transparent 18%, rgba(255,250,232,.16) 38%, rgba(255,253,244,.3) 50%, rgba(255,250,232,.16) 62%, transparent 82%);
-    transform: translateX(calc(-143% - 23cqh)) skewX(-18deg); will-change: transform;
-    animation: shineSweep 4.4s ease-in-out infinite;
-  }
-  @keyframes shineSweep {
-    0% { transform: translateX(calc(-143% - 23cqh)) skewX(-18deg); }
-    55%, 100% { transform: translateX(calc(333% + 23cqh)) skewX(-18deg); }
-  }
-  /* By day the sheen and the aura melt into cream paper and pale wood. On a dark page the sheen is
-     a grey searchlight that greys the score each time it passes, and the aura a lit yellow outline
-     round a sheet of paper, so neither is there at night. Gone rather than faded out, so neither
-     loop runs. The foil, the stars, and the sparkles carry the moment. */
-  :root[data-theme="dark"] :is(.perfect-glow, .shine-sweep) { display: none; }
+  /* The score in one flat gold, deep enough to read on cream and light enough on the night page. It was
+     a foil with a pale band sliding through it, and the band took a digit into the paper each time it
+     passed. A glow round the sheet and a sheen across it went for the same reason. */
+  .card.perfect .final-score .big { color: #a97a14; }
+  :root[data-theme="dark"] .card.perfect .final-score .big { color: #e9c25a; }
+  body[data-contrast="high"] .card.perfect .final-score .big { color: #7a5600; }
+  :root[data-theme="dark"] body[data-contrast="high"] .card.perfect .final-score .big { color: #ffd766; }
+  /* These loop for as long as the results stay open, so every one only moves or fades a layer of its own. */
   /* a field of twinkling sparkles scattered over the page */
   .twinkle-layer { position: absolute; inset: 0; pointer-events: none; z-index: 4; overflow: hidden; }
   .twinkle-layer .tw {
-    position: absolute; color: var(--bead, #e0a32f); opacity: 0; transform: scale(.3);
+    position: absolute; color: #e0a32f; opacity: 0; transform: scale(.3);
     /* the halo is a gradient behind the star, not a drop-shadow filter: forty-six filters
        re-run every frame, a gradient is painted once and only scaled */
     background: radial-gradient(closest-side, rgba(224,163,47,.4), rgba(224,163,47,.12) 60%, transparent);
@@ -17878,6 +17981,7 @@
   /* and under a stamp they sit clear of its frame */
   .chall-detail-stamp .gloss-word::after { bottom: -10px; background: currentColor; }
   .run-stamp.gloss-word::after { bottom: -9px; background: currentColor; }
+  .verse-firstnote .gloss-word::after { bottom: 1px; }   /* this one is in a note of several lines, and lower they hung over the next */
   .gloss-word:focus-visible { outline: 2px dashed var(--ink-soft); outline-offset: 3px; border-radius: 2px; }
   /* The note: a slip of the page's own paper under the word, pencil-edged, a nib pointing up at
      what was tapped (down, when it opens above). */
@@ -21047,7 +21151,7 @@
     :root[data-theme="dark"] .trade-tag { --tag-hand: oklch(from var(--ink-accent) 0.3 calc(c * 0.8) h); }
   }
   /* A manila or parchment page is nearly the tag's own colour, so the tag goes a shade deeper. */
-  body:is([data-paper="manila"], [data-paper="parchment"]) .trade-tag { --tag-stock: #dbc184; --tag-back: #e2ca92; --tag-ring: #c8a963; }
+  body:is([data-paper="manila"], [data-paper="parchment"]) :is(.trade-tag, .friend-tag) { --tag-stock: #dbc184; --tag-back: #e2ca92; --tag-ring: #c8a963; }
   /* The tag is a fixed object with set type, so a larger text setting grows the whole tag. */
   body[data-text-size="large"] .trade-tag { scale: 1.12; }
   body[data-text-size="small"] .trade-tag { scale: 0.94; }
@@ -21088,6 +21192,26 @@
   .tag-tick { fill: none; stroke: var(--tag-hand); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
   body:is([data-reduce-motion="on"], [data-anim-speed="instant"]) .trade-tag.is-swinging { animation: none; }
   body:is([data-reduce-motion="on"], [data-anim-speed="instant"]) .trade-tag-card { transition: none; }
+  /* A friend's bracelet: the same card on its side, tied to the foot of the Daily ticket (renderFriendTag), and their
+     strand under this player's own (hangFriendStrand). */
+  .friend-tag {
+    --tag-stock: #e7cf9b; --tag-ring: #d3b878; --tag-hand: color-mix(in srgb, var(--red-pen) 60%, var(--ink));
+    position: relative; z-index: 3; margin: 10px 0 -4px 22px; height: 42px; line-height: 0; pointer-events: none;
+  }
+  :root[data-theme="dark"] .friend-tag { --ink: #2b2722; --ink-soft: #463a24; --tag-stock: #b19c69; --tag-ring: #927d4c; --tag-hand: #5e1f18; }
+  .friend-tag.is-way-in .tag-stock { pointer-events: auto; cursor: pointer; }
+  .friend-tag .tag-stock ~ * { pointer-events: none; }
+  .friend-tag svg { display: block; overflow: visible; max-width: calc(100% - 4px); height: auto; transform: rotate(-1.1deg); transform-origin: 14px 0; }
+  .friend-tag .tag-type { letter-spacing: 1px; }
+  .friend-tag .tag-hand { font-weight: 700; font-size: 18px; }
+  .friend-thread path { fill: none; stroke: var(--red-pen); stroke-width: 1.15; stroke-linecap: round; }
+  :root[data-theme="dark"] .friend-thread path { stroke: #a8453b; }   /* a red thread in low light, not the night pen's pink */
+  .friend-eye { fill: var(--ink); }
+  .friend-strand { margin: 2px 0 4px; }
+  .friend-cap { margin: 0 0 2px; text-align: center; font-family: var(--hand); font-size: calc(19px + var(--text-size-adjust)); color: var(--ink-soft); }
+  .friend-cap span { margin-left: 7px; font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); letter-spacing: .5px; }
+  @media (max-width: 560px) { .friend-cap { padding-left: 8px; text-align: left; white-space: nowrap; } }   /* clear of the copy tag, which hangs lower than this on a phone */
+  @media (max-width: 350px) { .friend-cap { font-size: 17px; } .friend-cap span { margin-left: 5px; font-size: 10px; letter-spacing: 0; } }
 
   /* Reduced motion is attribute-driven so the in-app "reduce motion" setting can
      OVERRIDE the OS preference (force ON beats a media query; force OFF restores
@@ -21106,7 +21230,7 @@
      part that carries the meaning. No glitter is built at all on this setting (see app.js). */
   body:is([data-reduce-motion="on"], [data-anim-speed="instant"]) .streak-mark.is-kick { animation: none; }
   body[data-reduce-motion="on"] .streak-fall { animation: none; opacity: 0; }
-  body[data-reduce-motion="on"] .life-mark.spent::after { animation: none; }
+  body[data-reduce-motion="on"] .life-mark.is-struck::after { animation: none; }
   body:is([data-reduce-motion="on"], [data-anim-speed="instant"]) .rarity-stamp.show { animation: none; opacity: var(--stamp-op); transform: rotate(7deg) scale(1); }
   body[data-reduce-motion="on"] .cc-ring { animation: none; stroke-dashoffset: 0; }
   body[data-reduce-motion="on"] .vmark-ink { animation: none; stroke-dashoffset: 0; }
@@ -21122,10 +21246,7 @@
   body[data-reduce-motion="on"] .blue-wash { animation: none; opacity: 0.16; }
   body[data-reduce-motion="on"] .sparkle,
   body[data-reduce-motion="on"] .star-shower,
-  body[data-reduce-motion="on"] .twinkle-layer,
-  body[data-reduce-motion="on"] .shine-sweep,
-  body[data-reduce-motion="on"] .perfect-glow { display: none; }
-  body[data-reduce-motion="on"] .card.perfect .final-score .big { animation: none; -webkit-text-fill-color: var(--ink); color: var(--ink); }
+  body[data-reduce-motion="on"] .twinkle-layer { display: none; }
   body[data-reduce-motion="on"] .desk-steam path,
   body[data-reduce-motion="on"] .desk-sway { animation: none; }
   body[data-reduce-motion="on"] .desk-steam { opacity: 0.3; }
@@ -21194,6 +21315,7 @@
   body[data-contrast="high"][data-era="gold"]     { --ink-accent:#7a5300; --highlighter:rgba(202,152,0,0.88); --bead:#7a5300; }
   body[data-contrast="high"][data-era="lavender"] { --ink-accent:#3f2c80; --highlighter:rgba(150,120,225,0.7); --bead:#3f2c80; }
   body[data-contrast="high"][data-era="red"]      { --ink-accent:#8a0008; --highlighter:rgba(210,40,45,0.6);  --bead:#8a0008; --right-ink:#7a5300; --calm-bar:#4a0818; }
+  body[data-contrast="high"][data-era="red"] #feedback:has(.vw-good, .banner.good) { --highlighter:rgba(202,152,0,0.88); --bead:#7a5300; }
   body[data-contrast="high"][data-era="denim"]    { --ink-accent:#0d3f73; --highlighter:rgba(60,130,200,0.65); --bead:#0d3f73; }
   body[data-contrast="high"][data-era="graphite"] { --ink-accent:#222222; --highlighter:rgba(90,90,90,0.6);   --bead:#222222; }
   body[data-contrast="high"][data-era="midnight"] { --ink-accent:#101d4d; --highlighter:rgba(60,80,170,0.6);  --bead:#101d4d; }
@@ -21299,6 +21421,7 @@
   :root[data-theme="dark"] body[data-contrast="high"][data-era="gold"]     { --ink-accent:#ffc94a; --highlighter:rgba(255,205,80,0.38);  --bead:#ffc94a; }
   :root[data-theme="dark"] body[data-contrast="high"][data-era="lavender"] { --ink-accent:#d3bcff; --highlighter:rgba(190,162,255,0.46); --bead:#d3bcff; }
   :root[data-theme="dark"] body[data-contrast="high"][data-era="red"]      { --ink-accent:#ff8480; --highlighter:rgba(255,110,110,0.46); --bead:#ff8480; --right-ink:#ffc94a; --calm-bar:#b8455f; }
+  :root[data-theme="dark"] body[data-contrast="high"][data-era="red"] #feedback:has(.vw-good, .banner.good) { --highlighter:rgba(255,205,80,0.38); --bead:#ffc94a; }
   :root[data-theme="dark"] body[data-contrast="high"][data-era="denim"]    { --ink-accent:#8fc4ff; --highlighter:rgba(130,185,240,0.46); --bead:#8fc4ff; }
   :root[data-theme="dark"] body[data-contrast="high"][data-era="graphite"] { --ink-accent:#dcdcdc; --highlighter:rgba(200,200,200,0.46); --bead:#dcdcdc; }
   :root[data-theme="dark"] body[data-contrast="high"][data-era="midnight"] { --ink-accent:#9fb4ff; --highlighter:rgba(135,158,240,0.48); --bead:#9fb4ff; }
@@ -21474,6 +21597,7 @@
   body[data-contrast="high"] .ach.ach--earned,
   :root[data-theme="dark"] body[data-contrast="high"] .ach.ach--earned { border-color: color-mix(in srgb, var(--bead) 80%, var(--ink)); }
   :root:not([data-theme="dark"]) body[data-contrast="high"] .word-wrap[data-rarity="rare"] .rarity-stamp { color: #6b4500; }
+  :root:not([data-theme="dark"]) body[data-contrast="high"] .word-wrap .rarity-stamp.is-mile { color: #6b4500; --stamp-op: 1; }
 
   /* Offline with no sounds saved: knocked back, not hidden. The disc stays opaque so the wood does
      not show through; only the drawing and the edge fade. */
@@ -22352,7 +22476,7 @@
   /* The source line is the door into Mastery, so it is a real button, but it has to keep
      reading as part of the engraving: no box, no fill, just the plate's small type with a
      hairline that surfaces on hover and the plum the title above it is set in. Armed (the
-     mid-run "tap again" state) it borrows the quit button's red-margin treatment, since it
+     mid-run "press again" state) it borrows the quit button's red-margin treatment, since it
      is about to do the same thing. */
   .bp-title-src {
     position: relative; flex: 0 0 auto; font-family: var(--type); font-size: var(--small-print);
@@ -23496,11 +23620,11 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   :is(#screen-results, [data-flip-id="screen-results"]) > .word-label,
   :is(#screen-results, [data-flip-id="screen-results"]) .final-score,
   :is(#screen-results, [data-flip-id="screen-results"]) .bracelet-result { left: -8px; }
-  /* The strand is centred on the paper, but these are as wide as the column, so they take its edges back
-     and stand over the buttons under them. */
-  :is(#screen-results, [data-flip-id="screen-results"]) .bracelet-keepsake > :is(.bracelet-actions, .bracelet-memory, .bracelet-memory-sheet) { position: relative; left: 8px; }
+  /* The strand is centred on the paper, but the keys under it are as wide as the column, so they take its
+     edges back and stand over the stamps. */
+  :is(#screen-results, [data-flip-id="screen-results"]) .bracelet-keepsake { position: relative; left: 8px; }
+  .new-best-banner { left: 0; }
   .word-wrap { margin-bottom: 16px; }
-  .timer-wrap { margin-bottom: 18px; }
   .tap-grid, .tap-grid[data-cols="2"], .tap-grid[data-cols="3"] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -24294,3 +24418,4 @@ body:is([data-reduce-motion="on"], [data-anim-speed="instant"]) :is(.toast, .toa
   }
   body:not(.is-typing) .toast-layer:has(~ :is(#settingsModal, #keepsakesModal, #customModal, #songModal).open) .toast:not(.leaving, .is-again) { animation-name: toastInFoot; }
 }
+

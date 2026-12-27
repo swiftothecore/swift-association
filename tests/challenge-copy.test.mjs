@@ -60,9 +60,9 @@ test('a number of seconds in a rule is one of the levers it has', () => {
 test('a changed word pool is always said, and never carried over from the other side', () => {
   // Two cards deal from Easy's words and break out of them on purpose, so neither may promise it:
   // One Of A Kind's deciding page takes the rarest word its song will bear, and Both Of Us draws the
-  // second word from the whole list. Its card has one thing to add, and it is not about the words.
+  // second word from the whole list.
   // One Of A Kind's dark side deals its other pages from Normal's words, and does say that.
-  const breaksOut = { newsong: (c) => (c.pool ? 'rarer words' : undefined), bothwords: () => 'title songs have to be typed out' };
+  const breaksOut = { newsong: (c) => (c.pool ? 'rarer words' : undefined), bothwords: () => null };
   for (const [name, c] of sides) {
     if (c.rule in breaksOut) { assert.equal(c.extra, breaksOut[c.rule](c), name); continue; }
     const pool = c.pool !== undefined ? c.pool : MODES[c.mode].pool;

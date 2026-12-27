@@ -77,7 +77,7 @@ function popOn(bonusEnded) {
     history: { state: null }, BOARD_PAGES: {}, activeScreenName: () => "bonusplay", setTimeout() {},
     window: { addEventListener: (_, fn) => { pop = fn; } }, currentRouteSlug: () => null,
     clearRoute: () => calls.push("clearRoute"), leaveBonusGame: (to, o) => calls.push(`leave:${to}:${o.flip}`),
-    backToScreen: (to) => calls.push("back:" + to),
+    backToScreen: (to) => calls.push("back:" + to), scrollBackToAuto() {}, liveRunScreen: () => (bonusEnded ? null : {}), backInRun: () => calls.push("asks"), frontPageAtTop() {},
     closeFullSong() {}, closeCustomModal() {}, closeKeepsakes() {}, closeSettings() {}, settings: {},
   });
   vm.runInContext(app.slice(start, app.indexOf("// Boot: open the panel", start)), ctx);
@@ -87,7 +87,7 @@ function popOn(bonusEnded) {
 
 test("browser back leaves a finished shelf game for the front page, and never a live one", () => {
   assert.deepEqual(popOn(true), ["leave:start:false", "back:start"]);
-  assert.deepEqual(popOn(false), ["clearRoute"]);
+  assert.deepEqual(popOn(false), ["asks"]);
 });
 
 /* ---------- The pinned goal's door ---------- */
@@ -98,7 +98,7 @@ const pool = [
   { cat: "ruthless", lens: "chorus" }, { cat: "ruthless", lens: "bridge" },
 ];
 const doors = (id) => lift(APP, ["goalEntries", "goalDoors"], {
-  MODES, BONUS_GAMES, buildRandomPool: () => pool, bonusTimed: (g) => !!(g && g.timed),
+  MODES, poolOf: (m) => m.pool, BONUS_GAMES, buildRandomPool: () => pool, bonusTimed: (g) => !!(g && g.timed),
   ruthlessRecord: (lens) => ({ plays: lens === "chorus" ? 2 : 0 }),
 }).goalEntries(ACH_BY_ID[id].earn);
 

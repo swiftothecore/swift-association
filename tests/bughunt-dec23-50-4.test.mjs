@@ -11,19 +11,19 @@ import { ruleTermsFrom, ruleShapeFor, ruleMarkMarkup } from '../js/rulemarks.js'
 const APP = '../../js/app.js';
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
-// The line a screen reader is given as a page opens and again at its verdict.
-function spokenProgress(run) {
+// The line a screen reader is given as a page opens, and what it is told with the verdict (srTally).
+function spokenProgress(run, tally = false) {
   const sr = { textContent: '' };
   const env = {
     $: (id) => (id === 'srStatus' ? sr : { classList: { toggle() {} } }),
     gameType: 'infinite', runBestPage: 0, runCarry: null, round: 1, roundResults: [], roundAlbums: [], lives: 3,
     customInfinite: () => false, surviveRuleActive: () => false, currentChallenge: null,
     BRACELET_ROW_CAP: 13, TOTAL_ROUNDS: 13, sessionRounds: () => 13, plural,
-    braceletFilledCount: () => 0,
+    braceletFilledCount: () => 0, srTally: '', currentMode: { label: 'Normal', seconds: 10 },
     ...run,
   };
   lift(APP, 'renderBracelet', env).renderBracelet();
-  return sr.textContent;
+  return tally ? env.srTally : sr.textContent;
 }
 
 test('an Infinite best of one page is read out as one page', () => {
@@ -33,10 +33,16 @@ test('an Infinite best of one page is read out as one page', () => {
 });
 
 test('a run played on lives says how many are left, and no other run does', () => {
-  assert.match(spokenProgress({}), /Page 1\. 0 correct so far\. 3 lives left\./);
-  assert.match(spokenProgress({ round: 4, lives: 1 }), / 1 life left\./);
+  assert.match(spokenProgress({}), /Page 1\. Normal, 10 seconds a page\. 3 lives left\./);
+  assert.match(spokenProgress({ round: 4, roundResults: [true, false, false], lives: 1 }), / 1 life left\./);
+  assert.doesNotMatch(spokenProgress({ round: 4, roundResults: [false, false, true], lives: 1 }), /life/, 'only when the page before took one');
   assert.match(spokenProgress({ gameType: 'custom', customInfinite: () => true, lives: 12 }), / 12 lives left\./);
   assert.doesNotMatch(spokenProgress({ gameType: 'classic' }), /lives|life/);
+  // At the verdict the note under it says what the miss cost (livesLeftNote), so the tally does not say it again.
+  const missed = { round: 2, roundResults: [true, false], lives: 2 };
+  assert.match(spokenProgress(missed, true), /^1 named so far\./);
+  assert.doesNotMatch(spokenProgress(missed, true), /lives|life/);
+  assert.match(spokenProgress({ ...missed, gameType: 'classic' }, true), /^1 correct so far\./);
 });
 
 test('the desk cassette masks a title when explicit words are censored', async () => {
@@ -107,7 +113,7 @@ test("a reopened Daily's results wear the Daily's line in the masthead, not the 
     DAILY_SECONDS, DAILY_SECONDS_FROM,
     screens: { ruthless: idle }, bonusGame: null, challengeDark: false, dailyRunDate: null,
     TOTAL_ROUNDS: 13, todayKey: () => '2026-12-23', settings: {}, devNoLog: true,
-    dailyResultIsSealed: () => false,
+    dailyResultIsSealed: () => false, dailyAlbumShort: () => '',
   };
   const { showDailyResult } = lift(APP, ['showDailyResult', 'dailyMode', 'updateTagline', 'longDailyDay'], env);
   const line = () => tagline.innerHTML.replace(/<[^>]*>/g, '').replace(/\u00a0/g, ' ');

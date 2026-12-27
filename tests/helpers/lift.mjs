@@ -21,10 +21,13 @@ const blackhole = new Proxy(function () {}, {
   construct: () => blackhole,
 });
 
+// The word as a label prints it, which nearly every line of the page asks for and almost no test is about.
+const COMMON = { printedWord: (word) => word };
+
 export function lift(file, names, env = {}) {
   const scope = new Proxy(env, {
     has: (target, key) => typeof key === 'string' && !(key in globalThis && !(key in target)),
-    get: (target, key) => (key === Symbol.unscopables ? undefined : key in target ? target[key] : blackhole),
+    get: (target, key) => (key === Symbol.unscopables ? undefined : key in target ? target[key] : key in COMMON ? COMMON[key] : blackhole),
     set: (target, key, value) => { target[key] = value; return true; },
   });
   const list = [].concat(names);

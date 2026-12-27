@@ -36,15 +36,15 @@ const world = (() => {
     albumWordMap: {}, albumOrder: [], wordBuckets: {}, rareFindMax: 5, lyricVocab: new Set(), lyricApostrophes: new Map(), promptRxCache: new Map(),
     gameType: 'classic', currentChallenge: null, focusAlbum: null, currentWord: '', currentSongs: [], chainLetter: '', warpWords: null, hintTier: 0,
     currentMode: config.MODES.easy, bonusGame: null, roundLyricOnly: false, devilDropOff: false, perkNoTitleOff: false, giveawaysHidden: true,
-    ddSteered: false, namesNoSong: () => false, ddDeclined: false, enterHeldFor: '', activeIndex: 0, suggestionIndex: -1, dropdownItems: [], enterTieText: () => '', pageTwin: (s) => s,
-    markSungLine: (m) => m, softRejectFlash() {}, scheduleVanish() {}, renderWordFx() {}, firstCard: () => 0, renderDropdown() {} });
+    ddSteered: false, namesNoSong: () => false, ddDeclined: false, enterHeldFor: '', activeIndex: 0, suggestionIndex: -1, dropdownItems: [], enterTieText: () => '', sameSong: (a, b) => a.title === b.title,
+    newSongRuleActive: no, markSungLine: (m) => m, softRejectFlash() {}, scheduleVanish() {}, renderWordFx() {}, firstCard: () => 0, renderDropdown() {} });
   const from = app.indexOf('dropdownItems = effectiveDropdown() ? rankMatches('), to = app.indexOf('      } else {\n        const raw = $("songInput").value;', from);
   assert.ok(from > 0 && to > from, "submitAnswer's list branch moved");
   vm.runInContext(section('const MIN_LYRIC_WORDS =', 'let currentMode =') + section('function wordRegex(', '// Marginalia warning:') +
     section('function snapshotCorpus()', '// Put Taylor') + section('function baseTitleOf(', '// The song a variant is') +
     section('function installCorpus(', '// These builders run synchronously') + section('function indexPlayableWords(', '/* ---------- Difficulty') +
     section('const TYPO_MIN_TITLE', '/* A page that takes several goes') + section('function normLineSet(', 'const VERSE_METER =') +
-    ['titleWordCount', 'maxTitleWordsNow', 'releasedSongs', 'shortTitleRuleActive', 'roundAcceptsSong', 'titleHoldsWord', 'isOffLimitsPick', 'isGiveawayPick',
+    ['titleWordCount', 'maxTitleWordsNow', 'releasedSongs', 'shortTitleRuleActive', 'roundAcceptsSong', 'titleHoldsWord', 'isOffLimitsPick', 'isGiveawayPick', 'begunPastWord', 'roundTakesSong',
       'barredTag', 'firstAlphaLetter', 'lyricModeNow', 'titleOnlyNow', 'switchRuleActive', 'effectiveDropdown', 'bonusAllMatches', 'bonusSuggestPool', 'bonusSongs']
       .map((n) => `\n${fn(n)}`).join('') +
     // Enter over a list, as submitAnswer reads it.
@@ -100,7 +100,8 @@ test('what a page strikes or leaves out of its list, it strikes or leaves out of
   on('street', { currentMode: config.MODES.medium, effectiveNoTitle: () => true });
   assert.deepEqual(tags('cornelia stret'), [['Cornelia Street', 'in the title']]);
   on('street');
-  assert.equal(world.allMatches('cornelia stret').length, 0);
+  assert.equal(world.allMatches('street cornelai').length, 0);
+  assert.deepEqual(tags('cornelia stret'), [['Cornelia Street', '']], 'until it is begun past the word');
 });
 
 test('Hard gives nothing away through a slip that its own list would hold back', () => {
@@ -332,7 +333,7 @@ test('the shelf\'s hint is the round screen\'s, on one count, and leaves once it
   assert.equal(plain(bonusTypeHint(top())), 'Pick a suggestion, or press [Enter] for the top match.');
   assert.equal(settings.typingHintsSeen['top-match'], 1);
   settings.typingHintsSeen['top-match'] = 8;
-  assert.equal(plain(bonusTypeHint(top())), '[Enter] top match');
+  assert.equal(plain(bonusTypeHint(top())), '[Enter] for the top match');
   settings.typingHintsSeen['top-match'] = 30;
   assert.equal(bonusTypeHint(top()), '');
   env.touchFirst = () => true;
@@ -357,7 +358,7 @@ test('the hint sits under the line, makes way for the list and the note, and lea
 test('the red-pen note is the round screen\'s, and is taken down with motion or without', () => {
   const line = lift(APP, 'bonusWritingLine', { escapeHtml: util.escapeHtml }).bonusWritingLine({ placeholder: '', aria: '', hint: '' });
   assert.match(line, /<div class="reject-flash bg-note"><svg class="rf-arrow"[^>]*>.*?<\/svg><div id="bonusReject" class="bg-reject" aria-live="assertive"><\/div><\/div>/);
-  assert.match(css, /\.reject-flash\.show, \.bg-note:has\(> \.show\) \{ animation: reject-pop 1\.7s ease forwards; \}/);
+  assert.match(css, /\.bg-note:has\(> \.show\) \{ animation: reject-pop 1\.7s ease forwards; \}/);
   assert.match(css, /body\[data-reduce-motion="on"\] \.bg-note:has\(> \.show\) \{ animation: note-stays 1\.7s step-end;/);
   assert.match(css, /@keyframes note-stays/);
   // Its animation ending is what takes it down, and the list opening does it at once.
@@ -416,7 +417,7 @@ test('on a phone on its side the verdict is seated with the answer it goes with'
   assert.deepEqual(span({ title: heading, id: 'feedback' }), ['verdict', 'way']);
   // Seated as it lands, and again as the keyboard goes.
   assert.match(fn('seatVerdict'), /seatOnPhone\(\.\.\.verdictSpan\(fb\)\)/);
-  assert.match(fn('letPageDown'), /seatBy\(\.\.\.verdictSpan\(verdict\), window\.scrollY - from\)/);
+  assert.match(fn('letPageDown'), /seatBy\(\.\.\.verdictSpan\(verdict\), window\.scrollY - home\)/);
 });
 
 /* ---------- A red page ---------- */

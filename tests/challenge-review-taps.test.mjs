@@ -136,9 +136,9 @@ test("the thread left whole on the line when the clock stops is the page answere
     const env = { settingsPauseActive: false, roundLocked: false, roundClockPending: false, round: 1, enterHeldFor: "",
       gameType: "challenge", currentChallenge: { rule: "common" }, currentMode: {}, addedLettersRegex: match.addedLettersRegex, wordTaken: (l, w) => l.includes(w),
       lyricVocab: new Set(), normalizeLyric, playableWords: ["island"], commonPuzzle: { word: "island", lines: [], accept: new Set(["island"]) },
-      newSongRuleActive: () => false, impostorRuleActive: () => false, tapKnowledgeActive: () => false, tapGridActive: () => false, lyricMatch: null,
+      newSongRuleActive: () => false, impostorRuleActive: () => false, tapKnowledgeActive: () => false, tapGridActive: () => false, comboRuleActive: () => false, inkRuleActive: () => false, lyricMatch: null,
       $: () => ({ value: typed, style: {} }), roundTimes: [], roundResults: [], roundAlbums: [], roundWords: [], roundSongs: [], performance, clockRemaining: () => 0 };
-    lift(APP, ["commonRuleActive", "commonAnswerMatches", "submitAnswer"], env);
+    lift(APP, ["commonRuleActive", "commonAnswerMatches", "answerAtTheBell", "submitAnswer"], env);
     try { env.submitAnswer(null, true); } catch { /* the verdict's own drawing is not what is asked about */ }
     return [env.roundResults[0], env.commonAtBell];
   };

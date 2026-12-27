@@ -45,8 +45,8 @@ export const RULE_MARKS = {
   },
   title: {
     symbol: "rule-title", strike: "rule-strike",
-    on: "the word may sit in the song's title",
-    off: "not a song with the word in its title",
+    on: "a song with the word in its title counts too",
+    off: "a song with the word in its title won't count",
   },
   clock: {
     symbol: "rule-clock", strike: "rule-strike",

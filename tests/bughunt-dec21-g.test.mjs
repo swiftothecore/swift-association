@@ -25,7 +25,7 @@ function answerBox(albums = read('../data/songs.json'), terms = read('../data/wo
     indexPlayableWords() {}, allSongs: [], titleIndex: new Map(), spacelessIndex: new Map(),
     playableWords: [], challengeWordPools: null, albumWordMap: {}, albumOrder: [], wordBuckets: {}, rareFindMax: 5,
     lyricVocab: new Set(), lyricApostrophes: new Map(), currentSongs: [], roundBonusSongs: [],
-    roundAcceptsSong: () => true, isGiveawayPick: () => false, effectiveDropdown: () => true,
+    roundAcceptsSong: () => true, isGiveawayPick: () => false, effectiveDropdown: () => true, titleOnlyNow: () => false, hintTier: 0,
   });
   vm.runInContext(section('const MIN_LYRIC_WORDS =', 'let currentMode =') +
     section('function wordRegex(', '// Marginalia warning:') +
@@ -141,7 +141,7 @@ test('a miss the Second Chance perk gives back is still logged, and its page sta
     currentChallenge: { rule: 'path' }, pathMulligans: 3, round: 2, roundResults: [true], roundRejects: [], roundFirstKeyLeft: [5, 1.4],
     roundTimes: [2], roundStart: 0, roundClockTotal: 10, currentWord: 'rain', devNoLog: false, timerStart: 0,
     $: () => ({ value: 'fifteen', style: {}, classList: { add() {}, remove() {} } }), normalizeTitle: util.normalizeTitle,
-    clockRemaining: () => 4, unlock() {}, wordConcealed: false };
+    clockRemaining: () => 4, unlock() {}, wordConcealed: false, pageTwin: (s) => s };
   for (const no of ['impostorRuleActive', 'tapKnowledgeActive', 'tapGridActive', 'commonRuleActive', 'bothRuleActive',
     'multiMissCost', 'isOffLimitsPick', 'effectiveDropdown', 'roundTakesSong', 'lyricModeNow', 'fitsPageWord']) env[no] = () => false;
   const { submitAnswer } = lift(APP, ['submitAnswer', 'noteWrongSubmission'], env);
@@ -181,8 +181,8 @@ test('the verdict sentence never opens a row on its comma', () => {
 
 /* ---------- The results page ---------- */
 
-test("a best still waiting to be signed does not show the last run's line", () => {
-  const podium = { innerHTML: 'no games yet. set your first record' };
+test("the first run that scores asks for a name once, and never shows the last run's panel", () => {
+  const podium = { innerHTML: 'album beaten!' };
   const env = { gameType: 'classic', currentMode: { id: 'medium', seconds: 10 }, round: 13, score: 8, roundResults: Array(13).fill(true), roundSongs: [], roundAlbums: [],
     roundWords: [], roundRejects: [], roundTimes: [], roundTyped: [], roundFirstPick: [], roundVerseTier: [], runCarry: null, devNoLog: false, hintsUsed: 0, verseBonus: 0,
     settings: {}, TOTAL_ROUNDS: 13, FINALE_ERAS: ['gold'], STUDIO_ALBUMS: [], ALBUM_ERA: {}, MEAN_GRUDGE: 3, gameTimeSum: 20, gameTimeouts: 0, playableWords: [],
@@ -191,9 +191,13 @@ test("a best still waiting to be signed does not show the last run's line", () =
     dailyResultIsSealed: () => false, relaxedStopwatch: () => null, hasTriangle: () => false, loadRecords: () => [], tallyTail: () => [],
     insertRecord: () => ({ isBest: true }), getPlayerName: () => '', maybeShowStepUp: () => true, fmtTime: String, distinctStudioAlbumsHit: () => 0,
     longestAlbumRun: () => 0, recoveryCount: () => 0, longestBTitleRun: () => 0, $: (id) => (id === 'resultPodium' ? podium : { style: {}, classList: { add() {}, remove() {} } }) };
-  let asked = 0;
-  env.promptSignOnce = () => { asked++; };
-  lift(APP, 'endGame', env).endGame();
+  let asked = 0, seen = false;
+  env.coachmarkSeen = (id) => id === 'signName' && seen;
+  env.promptSignOnce = () => { asked++; seen = true; };
+  const { endGame } = lift(APP, 'endGame', env);
+  endGame();
   assert.equal(asked, 1);
   assert.equal(podium.innerHTML, '');
+  endGame();   // left unsigned: the next run does not ask again
+  assert.equal(asked, 1);
 });

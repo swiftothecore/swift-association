@@ -88,7 +88,7 @@ test("a turned How to play or Graveyard card takes the focus its button lost", (
 test("a page pinched larger is not taken for one with the keyboard up", () => {
   const inset = (viewport) => {
     let wrote = "";
-    const screen = (on) => ({ classList: { contains: () => on }, style: { setProperty: (_, v) => { wrote = v; } } });
+    const screen = (on) => ({ classList: { contains: () => on }, toggleAttribute() {}, hasAttribute: () => false, style: { setProperty: (_, v) => { wrote = v; } } });
     lift(APP, "refreshAnswerViewport", { window: { innerHeight: 800, visualViewport: viewport }, keyboardInset: "", $: () => null,
       screens: { game: screen(false), bonusplay: screen(true) } }).refreshAnswerViewport();
     return wrote;

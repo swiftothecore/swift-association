@@ -3,7 +3,7 @@
 // achievements map are passed in explicitly rather than closed over.
 import {
   HS_KEY, RECORDS_KEY, HISTORY_KEY, TAKES_KEY, LAST_BACKUP_KEY, STATS_KEY, ACH_KEY, DIFF_KEY,
-  DAILY_KEY, DAILY_PROGRESS_KEY, DAILY_BOARD_KEY, DAILY_STREAK_KEY, TYPES_KEY, TALLY_KEY, WORD_SONGS_KEY, WORD_RECENT_KEY, WORD_CAUGHT_KEY,
+  DAILY_KEY, DAILY_PROGRESS_KEY, DAILY_BOARD_KEY, DAILY_STREAK_KEY, DAILY_FRIEND_KEY, TYPES_KEY, TALLY_KEY, WORD_SONGS_KEY, WORD_RECENT_KEY, WORD_CAUGHT_KEY,
   DAILY_OWNER_KEY, DAILY_OWNER_TTL_MS,
   BREADTH_KEY, WEEKDAYS_KEY, DATES_KEY, EXPLORER_TOKENS, RANDOM_KEY, GOAL_KEY, ACH_FOLD_KEY,
   DAY_TYPES_KEY, DICE_KEY, SHELF_TYPES,
@@ -74,13 +74,14 @@ export function totalPlayed() { return MODE_ORDER.reduce((n, m) => n + loadStats
 // goes through noteUnfinished instead, so played, the average, the score spread and the
 // games-played charms all count games that reached an end. A hinted run is NOT excluded: it
 // sets bests like any other, and carries its hint count on the record.
-export function updateStats(gameScore, mode, bestRun) {
+// `best` is what the run may claim, which is nothing for an Infinite run that named no song.
+export function updateStats(gameScore, mode, bestRun, best = gameScore) {
   const s = loadStats(mode);
   s.played += 1;
   s.totalScore += gameScore;
   s.scoreCounts[gameScore] = (s.scoreCounts[gameScore] || 0) + 1;
   s.lastPlayed = new Date().toISOString().slice(0, 10);
-  s.best = Math.max(s.best, gameScore);
+  s.best = Math.max(s.best, best);
   s.bestInRow = Math.max(s.bestInRow || 0, bestRun || 0);
   if (gameScore >= STREAK_THRESHOLD) {
     s.currentStreak += 1;
@@ -1961,6 +1962,10 @@ export function loadSettings() {
         // High contrast was a switch that never asked the system. On stays on, and off was only ever
         // its starting place, so it goes to auto.
         if (typeof o.highContrast === "boolean") o.highContrast = o.highContrast ? "on" : "auto";
+        // The count after a right answer went from 5 seconds to 3. Every notebook had the 5 written down
+        // whether it was chosen or not, so it is moved once; a 5 picked since then is kept.
+        if (!o.countdownMoved && o.countdownSecs === 5) o.countdownSecs = 3;
+        o.countdownMoved = true;
         // The writing pens left Mastery (the pen on the line follows the page's songs now).
         delete o.masteryPen;
         // Stats always opens on All, and the difficulty is picked there (purgeStatsTab has the other half).
@@ -2211,6 +2216,7 @@ export function resetTally() {
 }
 export function resetDaily() {
   try { localStorage.removeItem(DAILY_STREAK_KEY); } catch (e) { /* ignore */ }
+  try { localStorage.removeItem(DAILY_FRIEND_KEY); } catch (e) { /* ignore */ }
   removeByPrefix(DAILY_KEY);
   removeByPrefix(DAILY_PROGRESS_KEY);
   removeByPrefix(DAILY_BOARD_KEY);

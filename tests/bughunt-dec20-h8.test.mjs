@@ -119,22 +119,22 @@ test('a first tap wakes a suspended sound context, though a finger going down ca
 
 /* ---------- Settings over a results page ---------- */
 
-const voidOver = (page, which, over = {}) => {
+const voidOver = (page, which, { putBack = null, ...over } = {}) => {
   const calls = [];
   const note = (name) => (arg) => { calls.push(arg === undefined ? name : `${name} ${arg}`); };
   lift(APP, 'performDanger', {
     screens: screensAt(page), settings: {}, DEFAULT_SETTINGS: {}, boardMode: () => 'medium', afSelectedAlbum: 'Red',
     $: () => ({ querySelector: (sel) => (sel === '.best-line' ? {} : null) }), settingsOverRun: () => false, dailyResultIsSealed: () => false,
-    renderBestLine: (_, mode) => calls.push(`best ${mode}`), hideNewBestBanner: note('no banner'), renderResultRecap: note('recap'),
+    showTallyBest: (on) => calls.push(`best ${on ? 'back' : 'gone'}`), renderResultRecap: note('recap'),
     refreshDateSurfaces: note('dates'), renderAlbumDetail: note('album'), repaintFinishedBracelet: note('strand'), ...over,
-  }).performDanger(which);
+  }).performDanger(which, putBack);
   return calls;
 };
 
 test('voiding Records or Achievements over a results page takes the voided best and charms off it', () => {
-  assert.deepEqual(voidOver('results', 'hof'), ['best medium', 'no banner']);
+  assert.deepEqual(voidOver('results', 'hof'), ['best gone']);
+  assert.deepEqual(voidOver('results', 'hof', { putBack: () => {} }), ['best back'], 'the undo brings it back');
   assert.deepEqual(voidOver('results', 'ach'), ['recap']);
-  assert.deepEqual(voidOver('results', 'hof', { $: () => ({ querySelector: () => null }) }), [], 'a run with no best line keeps its own panel');
 });
 
 test('voiding Settings moves the desk to the day the default time zone makes it', () => {

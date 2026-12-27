@@ -50,7 +50,7 @@ export const ticketArt = ({ month, day, dow }) => svg(
   `<text x="39" y="19" font-size="10" letter-spacing="2" fill="#a8322e">${month}</text>` +
   `<text x="37" y="44" font-family="Caveat" font-size="32" fill="#3a3630">${day}</text>` +
   `<text x="39" y="56" font-size="9" letter-spacing="2" fill="#605b53">${dow}</text>` +
-  `<text transform="translate(88 33) rotate(90)" font-size="11.5" letter-spacing="2" fill="#f7ead0">START</text></g>`, "0 0 104 66");
+  `<text transform="translate(82 33) rotate(90)" font-size="11.5" letter-spacing="2" fill="#f7ead0">START</text></g>`, "0 0 104 66");
 
 // A guest: their shelf pass, without the strap, the song count or the stub, none of which reads this small.
 export const passArt = (ink, nameHTML, starSVG) =>

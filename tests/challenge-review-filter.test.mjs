@@ -28,7 +28,7 @@ const world = (() => {
     allSongs: [], titleIndex: new Map(), spacelessIndex: new Map(), playableWords: [], challengeWordPools: null,
     albumWordMap: {}, albumOrder: [], wordBuckets: {}, rareFindMax: 5, lyricVocab: new Set(), lyricApostrophes: new Map(), promptRxCache: new Map(),
     gameType: 'challenge', currentChallenge: null, focusAlbum: null, currentWord: '', currentSongs: [], chainLetter: '', warpWords: null,
-    perkNoTitleOff: false, giveawaysHidden: true, scheduleVanish() {}, renderWordFx() {}, firstCard: () => 0, renderDropdown() {} });
+    perkNoTitleOff: false, giveawaysHidden: true, scheduleVanish() {}, renderWordFx() {}, firstCard: () => 0, justTheWord: () => false, renderDropdown() {} });
   vm.runInContext(section('function wordRegex(', '// Marginalia warning:') +
     section('function snapshotCorpus()', '// Put Taylor') +
     section('function baseTitleOf(', '// The song a variant is') +
@@ -36,7 +36,7 @@ const world = (() => {
     section('function indexPlayableWords(', '/* ---------- Difficulty') +
     section('const TYPO_MIN_TITLE', '/* A page that takes several goes') +
     ['albumInWords', 'titleWordCount', 'maxTitleWordsNow', 'isAlbumAnswer', 'songCount', 'firstAlphaLetter', 'lastChainLetter', 'releasedSongs',
-      'shortTitleRuleActive', 'roundAcceptsSong', 'titleHoldsWord', 'isOffLimitsPick', 'isGiveawayPick', 'barredTag', 'devilSongRestriction',
+      'shortTitleRuleActive', 'roundAcceptsSong', 'titleHoldsWord', 'isOffLimitsPick', 'isGiveawayPick', 'begunPastWord', 'barredTag', 'devilSongRestriction',
       'devilAllowsSong', 'buildWildcardConstraints', 'usableWildcards', 'leavesASong', 'fuseWildcard', 'wildcardPairs', 'warpLevelNow', 'otherWordFits', 'backwards', 'canJumble', 'scrambleWord',
       'dropLetters', 'takesWarp', 'warpLabel', 'pickChainWord', 'updateDropdown'].map((name) => '\n' + liftSource(APP, name)).join(''), c);
   c.installCorpus(read('../data/songs.json'), read('../data/words.json'), { aliases: true });
@@ -196,6 +196,13 @@ test('a song the page turns away is listed last, with the reason, and never coun
   on({ gameType: 'classic' });
   world.page('pull');
   assert.ok(list('the').every(([, why]) => why === ''), 'an ordinary page has nothing against any song');
+  // Normal and its like bar the titles that hold the word, and list them the same way.
+  on({ gameType: 'classic', effectiveNoTitle: () => true });
+  world.page('back');
+  rows = list('we');
+  assert.deepEqual(rows[0], ['We Were Happy', '']);
+  assert.deepEqual(rows.filter(([, why]) => why), [['We Are Never Ever Getting Back Together', 'in the title']]);
+  assert.equal(rows.at(-1)[1], 'in the title');
 });
 
 /* ---------- Enter always answers ---------- */
@@ -209,9 +216,10 @@ function typed(line, { mode = {}, rule = null, hintTier = 0, word = 'trouble', l
     normalizeTitle: util.normalizeTitle, $: () => input, rejectFlashTimer: null, performance,
     newSongRuleActive: () => false, impostorRuleActive: () => false, tapKnowledgeActive: () => false, commonRuleActive: () => false,
     rankMatches: () => [], resolveTypedTitle: () => null, pageTwin: (s) => s, matchLyricLine: () => null, markSungLine: (m) => m, offLimitsLyricSong: () => null,
-    acronymSongs: () => [], typedTitleSong: () => null, nudgeLyricNeedsWord() {}, sungPhraseLongEnough: () => false, noteWrongSubmission() {},
+    acronymSongs: () => [], typedTitleSong: () => null, titleIndex: new Map(), nearlyATitle: () => false, shortOfALine: () => false, bothWords: [],
+    bothRuleActive: () => false, promptWordLegible: () => true, nudgeLyricNeedsWord() {}, sungPhraseLongEnough: () => false, noteWrongSubmission() {},
     softRejectFlash: (html, keep) => out.push([plain(html), keep]) };
-  lift(APP, ['submitAnswer', 'rejectNoMatch', 'lyricModeNow', 'effectiveDropdown', 'titleOnlyNow', 'switchRuleActive', 'asksForTitleWord',
+  lift(APP, ['submitAnswer', 'rejectNoMatch', 'justTheWord', 'lyricRequiredWords', 'lyricModeNow', 'effectiveDropdown', 'titleOnlyNow', 'switchRuleActive', 'asksForTitleWord',
     'shortTitleRuleActive'], env);
   env.submitAnswer(null, false);
   return out;
@@ -232,8 +240,9 @@ test('Enter on a line the page does not know says so, and leaves the line to be 
   assert.equal(said('champagne pr', { rule: { rule: 'titleHas' }, mode: { dropdown: false } }), 'no match yet. try the title, or its initials');
   assert.equal(said('trouble', { rule: { rule: 'titleHas' }, mode: { dropdown: false } }), "that's just the word. try the title, or its initials");
   assert.equal(said('champagne pr', { rule: { rule: 'shorttitle' }, mode: { dropdown: false } }), list, 'one-word titles have no initials');
-  // Whatever was typed, the same note: it can never be a clue.
-  for (const line of ['zebra', 'i knew you were tro', 'trouble', 'a'])
+  assert.equal(said('trouble'), "that's just the word. name a song that sings it", 'whichever word it is, so it is no clue');
+  // Whatever else was typed, the same note: it can never be a clue.
+  for (const line of ['zebra', 'i knew you were tro', 'troubled', 'a'])
     assert.equal(said(line), list, line);
   assert.deepEqual(typed('   '), [], 'an empty line is a slip of the hand');
 });

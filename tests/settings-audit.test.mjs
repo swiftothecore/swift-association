@@ -27,7 +27,7 @@ test("resetting preferences preserves identity and learned onboarding while rest
   vm.runInContext(source(app, "performDanger") + '\nperformDanger("settings");', context);
   for (const [key, value] of Object.entries(identity)) assert.deepEqual(context.settings[key], value, key);
   assert.equal(context.settings.theme, "light");
-  assert.equal(context.settings.countdownSecs, 5);
+  assert.equal(context.settings.countdownSecs, 3);
 });
 
 test("reset cannot change a live run's matching rule", () => {

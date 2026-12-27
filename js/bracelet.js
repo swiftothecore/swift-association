@@ -1,7 +1,7 @@
 // The hand-strung friendship-bracelet keepsake, rendered as SVG.
 // Pure: given the per-round results (and the picked albums), returns markup.
 // Classic runs draw 13 beads with white "13" tie cubes. Longer runs keep the
-// same readable bead size: live play turns over to a fresh 13-page section, and
+// same readable bead size: live play slides along with the last 13 pages in view, and
 // finished strands coil through up to three rows with an earlier-pages marker.
 import { TOTAL_ROUNDS, ALBUM_COLORS } from "./config.js";
 import { TRINKET_IDS, hangTrinket, trinketGlyph } from "./trinkets.js";
@@ -129,7 +129,8 @@ const STRIP_H = 92;
 export const BRACELET_RESULT_ROWS = 3;
 
 // Pure geometry model for both the SVG and the developer audit. A live long run
-// shows the current 13-page section. A completed long run shows at most the most
+// shows the last 12 pages and the one it is on, sliding along by one a page: cut into sections of
+// 13 it went back to a single bead on page 14. A completed long run shows at most the most
 // recent 39 pages, wrapped like one bracelet laid in a loose serpentine coil.
 export function braceletLayout(totalValue, activeRound = 0, filledValue = 0, compact = false) {
   const parsedTotal = Number(totalValue);
@@ -145,7 +146,7 @@ export function braceletLayout(totalValue, activeRound = 0, filledValue = 0, com
   let visibleCount;
   if (live) {
     visibleStart = total > BRACELET_ROW_CAP
-      ? Math.floor((active - 1) / BRACELET_ROW_CAP) * BRACELET_ROW_CAP
+      ? Math.max(0, active - BRACELET_ROW_CAP)
       : 0;
     visibleCount = Math.min(BRACELET_ROW_CAP, total - visibleStart);
   } else {

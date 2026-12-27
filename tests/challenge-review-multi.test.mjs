@@ -49,7 +49,7 @@ test('the shelf reads a tape at a time, with Insurance easy and Press Your Luck 
 test('Thirty-One opens on three common words, and nothing else opens differently for it', () => {
   const env = {
     OPENER_MODES: new Set(['relaxed', 'easy', 'medium']), OPENER_KINDS: new Set(['classic', 'infinite', 'daily', 'guest']),
-    SURVIVE_OPENERS: 3, wordBuckets: { opener: ['love', 'night'] }, surviveRuleActive: () => true,
+    SURVIVE_OPENERS: 3, TAP_SKIP_WORDS: new Set(['away']), wordBuckets: { opener: ['love', 'night'] }, surviveRuleActive: () => true,
   };
   const { openerWords } = lift(APP, 'openerWords', env);
   const pages = (kind) => [0, 1, 2, 3].map((n) => !!openerWords('medium', kind, Array(n).fill('x')));
@@ -190,6 +190,7 @@ test("the pages list keeps the songs named on a lost page, and never the wrong s
     braceletFilledCount: (r) => r.length, braceletFinish: () => 'missed', braceletTrinketId: () => null,
     braceletLayout: (_t, _a, n) => ({ slots: Array.from({ length: n }, (_, index) => ({ index })), omitted: 0, visibleStart: 0 }),
     beadPreviewSVG: () => '', BRACELET_FINISH_COPY: {}, BRACELET_SPECIAL_TRINKETS: [], albumPalette: () => ({}), commonRuleActive: () => false,
+    currentMode: { seconds: 27 }, comboRuleActive: () => false, newSongRuleActive: () => false, wroteOnMisses: () => ['Style', ''], missFits: () => '', printedWord: String,
     roundWords: ['park', 'town'], roundPrompts: [], roundSongs: [null, null], roundTimes: [26, 27], currentChallenge: { need: 3 }, IMPOSTOR_ACTS: {}, roundImpostorAct: [],
     roundMultiNamed: [[{ title: 'Fearless', album: 'Fearless' }, { title: 'dorothea', album: 'evermore' }], []],
   };
@@ -198,8 +199,8 @@ test("the pages list keeps the songs named on a lost page, and never the wrong s
   const rows = recap.innerHTML.split('<li').slice(1).map((r) => text('<li' + r));
   assert.match(rows[0], /two of three: Fearless \+ dorothea/);
   assert.match(rows[0], /Fearless \+ evermore · 26s/);
-  assert.match(rows[1], /no song strung/);
-  assert.match(rows[1], /27s/);
+  assert.doesNotMatch(rows[0], /Style/, 'the songs it had are what the row is for');
+  assert.match(rows[1], /the page ran out/);
   assert.doesNotMatch(recap.innerHTML, /1989|Red/);
 });
 

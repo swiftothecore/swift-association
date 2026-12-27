@@ -50,15 +50,19 @@ test("a setting pressed while a restored backup reopens the notebook does not su
 test("browser back closes a dialog along with the page it was open over", () => {
   const src = cut('window.addEventListener("popstate"', "// Boot: open the panel a deep link asked for.");
   const closed = [], env = { settings: { firstRunDone: true }, screens: on("songbook"), currentRouteSlug: () => "", clearRoute() {}, bonusEnded: false, routing: false, goingHome: false, leavingForRun: false,
-    history: { state: null }, BOARD_PAGES: {}, activeScreenName: () => "songbook", steppingBack: false,
-    backToScreen: (s) => closed.push(s), leaveBonusGame() {}, window: { addEventListener: (_, f) => { env.pop = f; } } };
+    history: { state: null }, BOARD_PAGES: {}, activeScreenName: () => "songbook", scrollBackToAuto() {}, steppingBack: false,
+    backToScreen: (s) => closed.push(s), leaveBonusGame() {}, frontPageAtTop() {}, liveRunScreen: () => (env.screens.game.classList.contains("active") ? env.screens.game : null),
+    backInRun: () => closed.push("asked"), window: { addEventListener: (_, f) => { env.pop = f; } } };
   for (const f of ["closeFullSong", "closeCustomModal", "closeKeepsakes", "closeSettings", "closeFirstRun"]) env[f] = () => closed.push(f);
   run(env, src);
   env.pop();
   assert.deepEqual(closed, ["closeFullSong", "closeCustomModal", "closeKeepsakes", "closeSettings", "closeFirstRun", "start"]);
   closed.length = 0; env.screens = on("game");
   env.pop();
-  assert.deepEqual(closed, [], "a live run still holds everything");
+  assert.deepEqual(closed, ["asked"], "a live run still holds everything, and asks");
+  closed.length = 0; env.history.state = { spent: true };
+  env.pop();
+  assert.deepEqual(closed, [], "and says nothing as it lands on its own step again");
 });
 
 test("So Many Signs does not open over another zine picked while its pictures load", async () => {
@@ -122,10 +126,10 @@ test("Enter never trades the lit card for an unreleased song's initials", () => 
 });
 
 test("the word forms note stays off Title...?, where a form is refused", () => {
-  const note = (rule) => lift(APP, "wordFormsNote", { coachmarkSeen: () => false, gameType: "challenge", currentChallenge: { rule }, currentWord: "nothing",
-    matchedVariant: () => "nothin", lyricCardLine: () => "", escapeHtml: String }).wordFormsNote({ title: "Sweet Nothing" });
+  const note = (rule) => lift(APP, ["wordFormsNote", "sungForm"], { coachmarkSeen: () => false, gameType: "challenge", currentChallenge: { rule }, currentWord: "nothing",
+    matchedVariant: () => "nothin", lyricCardLine: () => "", escapeHtml: String, censor: String }).wordFormsNote({ title: "Sweet Nothing" });
   assert.equal(note("titleHas"), "");
-  assert.match(note("vanishing"), /Word forms count/);
+  assert.match(note("vanishing"), /“nothing” found “nothin”\. Longer forms of the word count, shorter ones don't\./);
 });
 
 test("the goal to beat your own best deals a board that has a best to beat", () => {

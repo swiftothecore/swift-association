@@ -19,7 +19,7 @@ test("a word that vanishes over an open list leaves Enter the card that is highl
     $: (id) => els[id], setTimeout, clearTimeout, performance, vanishTimer: null, vanishDeadline: 0,
     allMatches: () => (wrap.classList.contains("vanished") ? blind : shown),
     dropdownItems: shown.slice(), dropdownTotal: 2, activeIndex: 0, enterHeldFor: "",
-    roundLocked: false, effectiveDropdown: () => true,
+    roundLocked: false, effectiveDropdown: () => true, barredTag: () => "",
   };
   lift(APP, ["scheduleVanish", "rerankOpenDropdown", "rankMatches"], env);
   env.scheduleVanish(wrap, 0);

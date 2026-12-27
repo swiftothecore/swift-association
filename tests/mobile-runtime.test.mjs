@@ -95,7 +95,7 @@ function pauseHarness() {
     clearTimer: () => { context.timerId = null; },
     startTimer: (...args) => { started.push(args); context.timerId = 1; },
     pauseBonusForSettings: () => null, resumeBonusFromSettings: () => {},
-    pauseCurtainTimers: () => {}, resumeCurtainTimers: () => {}, beginRoundClock: () => {},
+    pauseCurtainTimers: () => {}, resumeCurtainTimers: () => {}, stopKeyboardWait: () => false, beginRoundClock: () => {},
   });
   vm.runInContext(section('const runPauseOwners', '// Cover a hidden run'), context);
   return { context, started, time: (value) => { now = value; }, run: (code) => vm.runInContext(code, context) };

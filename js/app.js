@@ -13,6 +13,7 @@ import { southernSeasons } from "./season.js";
    js/lineupcards.js draws the face. All three are imported rather than reimplemented so
    the rule cannot drift between the board a card is designed on and the felt it is dealt to. */
 import { DECK, byId as goalById, SUITS } from "./lineupdeck.js";
+import { DAILY_DAYS } from "./dailydays.js";
 import { BUDGET, handCost, conflicts, validateHand, poolForHand, dealable, pips } from "./lineuphand.js";
 import { cardFace, SUIT_LOOK, mark as suitMark, BACKS, backCard, missLine } from "./lineupcards.js";
 import { judge, WON, DEAD, ALIVE, FLOOR as LINEUP_FLOOR, goalNote, deathNote, deathPage, landed as lineupLanded } from "./lineupgoals.js";
@@ -47,7 +48,7 @@ import {
   IMPOSTOR_WORDS, IMPOSTOR_COUNT, DARK_IMPOSTOR_WORDS,
   SEA_GRID_SIZE, SEA_MIN_VALID, SEA_MAX_VALID, NEAR_WORDS,
   COMMON_LINES, COMMON_MIN_SONGS, COMMON_MAX_SONGS, COMMON_GEN_ATTEMPTS, COMMON_MAX_ACCEPT,
-  ODD_TILES, TAP_SKIP_WORDS, WHOSE_TILES, WHOSE_MIN_WORDS, WHOSE_GEN_ATTEMPTS, WHOSE_HARD_POOL,
+  ODD_TILES, TAP_SKIP_WORDS, WELL_KNOWN, WHOSE_TILES, WHOSE_MIN_WORDS, WHOSE_GEN_ATTEMPTS, WHOSE_HARD_POOL,
   BOTH_WORDS, BOTH_MIN_SONGS, BOTH_PARTNER_TRIES, BOTH_REVEAL_SONGS, MORE_EXAMPLES_BATCH,
   PRESS_RIDE_STEP, PRESS_TRINKET_RIDE, PRESS_FLOURISH_RIDE, RISK_MAX_STAKE, RISK_TOKENS,
   INK_FLOURISH_PAGES,
@@ -76,7 +77,7 @@ import {
   RANDOM_CATEGORIES, RANDOM_UNPLAYED_WEIGHT, RANDOM_GOAL_WEIGHT,
   STREAK_FLOOR, STREAK_CAP, STREAK_SALT, STREAK_TIERS,
   STREAK_THROW, STREAK_DROP, STREAK_SPIN, STREAK_MS, STREAK_SIZE, STREAK_CONE,
-  ACH_KEY, FOUND_KEY, SETTINGS_KEY, RECORDS_KEY, HISTORY_KEY, TAKES_KEY, METRICS_KEY, CHALLENGES_KEY, BONUS_KEY, RUTHLESS_KEY, TRACKS_KEY, CUSTOM_KEY, KEEPSAKES_KEY, STICKERS_KEY, KEEPSAKES_SEEN_KEY, DAILY_KEY, DAILY_OWNER_KEY, DAILY_OWNER_BEAT_MS,
+  ACH_KEY, FOUND_KEY, SETTINGS_KEY, RECORDS_KEY, HISTORY_KEY, TAKES_KEY, METRICS_KEY, CHALLENGES_KEY, BONUS_KEY, RUTHLESS_KEY, TRACKS_KEY, CUSTOM_KEY, KEEPSAKES_KEY, STICKERS_KEY, KEEPSAKES_SEEN_KEY, DAILY_KEY, DAILY_OWNER_KEY, DAILY_FRIEND_KEY, DAILY_OWNER_BEAT_MS,
   DESK_PROPS, DESK_PRESET_HIDDEN, WORD_SONGS_KEY, WORD_RECENT_KEY, WORD_CAUGHT_KEY,
   FINISH_WORD_SONGS, FINISH_WORDS_STITCHES, CHANGE_OF_HEART_RUN,
 } from "./config.js";
@@ -325,7 +326,7 @@ let roundTimes = [];     // per-round seconds spent on the page, EVERY mode incl
 // to carry them or a resumed run judges thirteen pages off half of them — see
 // dailyProgressSnapshot), and nothing here is read outside the run that wrote it.
 let roundRejects = [];   // per round: the submissions that did NOT resolve the page — [{ key, title, word }]
-let roundTyped = [];     // per round: the page was ended by something the player sent, not by the clock
+let roundTyped = [];     // per round: the page was ended by something the player sent, not by the clock (null: it was passed)
 let roundFirstPick = []; // per round: the page was resolved by taking the TOP suggestion off the dropdown
 let answerPasted = false;    // something was pasted or dropped on this page's line, so Wrote Down Our Song is not for it
 let roundFirstKeyLeft = []; // per round: seconds left on the clock at the first keystroke (-1 = no clock)
@@ -525,6 +526,7 @@ let seaDecoyTaps = 0;             // Sea of Songs: decoy tiles tapped this run (
 // always includes `word`). Built each round in buildCommonPuzzle; null off a Common Thread run.
 let commonPuzzle = null;
 let commonAtBell = false;         // the thread was on the line, not sent, when the clock ran out
+let atTheBell = false;            // and so was the right title or sung line (answerAtTheBell)
 let commonAnswerCorrect = null;   // set by submitAnswer's Common Thread intercept, read by the scoring tail
 // Odd One Out / Whose Line?: this page's tile list, each {song, correct} — exactly one tile is
 // the one to tap. Rebuilt each round; empty off both runs. Shares the tap grid with Sea of Songs.
@@ -766,7 +768,7 @@ function applySettings() {
   window.deskCalendar?.refresh();   // its columns follow the week start, its hearts the album palette
   window.deskCassette?.refresh();   // its title is masked with every other when explicit words are censored
   body.setAttribute("data-reduced-flashing", settings.reducedFlashing ? "on" : "off");
-  if (settings.reducedFlashing) clearPerfectFX();   // switched on over a perfect result, whose shimmer loops until it is left
+  if (settings.reducedFlashing) clearPerfectFX(true);   // switched on over a perfect result, whose shimmer loops until it is left
   // On the root too, for the scrollbars (ink.css), which belong to the window and not the body.
   for (const el of [body, document.documentElement]) {
     if (highContrastOn()) el.setAttribute("data-contrast", "high");
@@ -952,6 +954,8 @@ function playSound(name, opts) {
    something on its bead is heard tapping it on the first swing back (the trinket's own 1.4s drop). */
 const TRINKET_TAP_MS = 560;
 function playVerdict(correct) {
+  sayVerdict();
+  if (!correct) missShownAt = performance.now();
   const i = roundResults.length - 1;
   if (correct) {
     playSound(roundVerseTier[i] === "perfect" ? "pearl" : roundHinted[i] ? "hinted" : "correct");
@@ -967,6 +971,41 @@ function playVerdict(correct) {
   if (beadSwingHeld) playSound("pot", { delay: 180 });
   beadSwingHeld = false;
 }
+/* A verdict said aloud, in one line: its sentence, the songs that would have done, by name, then the score and
+   the bead. It is read off the box once the box is written, so every mode that draws its verdict there is spoken
+   for, and a new note wants its class here. The box is no live region itself: read out whole, one miss took half
+   a minute, over the next page's clock. The cards are there to be walked through. */
+const SAID_ALOUD = [".vw-say, .banner, .sticker, .part-note, .wrong-submission, .ink-note, .red-note, .impostor-caught, .vw-count-say, .vw-also, .ur-say, .deepcut-note, .song-title",
+  // The asides go last. "81 songs do" has to follow the sentence it finishes, and the page prints these between the two.
+  ".hunt-missed, .revenge-note, .lu-gone, .vw-had, .verse-firstnote, .forms-firstnote"];
+let srTally = "";   // the score and the bead, left here by renderBracelet as the page is marked
+function sayVerdict() {
+  const fb = $("feedback"), said = [];
+  const words = (el) => {
+    const copy = el.cloneNode(true);
+    copy.querySelectorAll('svg, .album-tag, .vw-title .sr-only, [aria-hidden="true"]').forEach((x) => x.remove());
+    return (el.getAttribute("aria-label") || copy.textContent).replace(/\s+/g, " ").trim();
+  };
+  // A right answer's own card is the song the sentence has just named.
+  const named = fb.querySelector(".vw-good :is(.vw-title, .banner-song)")?.textContent;
+  for (const el of SAID_ALOUD.flatMap((sel) => [...fb.querySelectorAll(sel)])) {
+    const text = words(el), song = el.matches(".song-title");
+    if (!text || (song && text === named)) continue;
+    if (song && said.at(-1)?.songs) said.at(-1).songs.push(text);
+    else if (song) said.push({ songs: [text] });
+    // A sentence that opens on a title keeps the title's own capitals.
+    else said.push({ text: el.querySelector("svg + .vw-title") ? text : text[0].toUpperCase() + text.slice(1), count: el.matches(".vw-count-say") });
+  }
+  // Whose Line? writes its answer up where the question was.
+  const whose = whoseLineRuleActive() && document.querySelector("#whoseLine .whose-song");
+  if (whose) said.push({ text: `The line is from ${words(whose)}` });
+  let line = "";
+  said.forEach(({ text, songs, count }, i) => {
+    line += text || (songs.length < 3 ? songs.join(" and ") : `${songs.slice(0, -1).join(", ")}, and ${songs.at(-1)}`);
+    line += said[i + 1]?.songs ? (count && fb.querySelector(".more-songs") ? ", such as " : ": ") : /[.!?…]$/.test(line) ? " " : ". ";
+  });
+  $("srVerdict").textContent = line + srTally;
+}
 // Beads change hands before the pen ring has closed on the answer, so their sound is held for the
 // verdict: played on the spot it would say how the page went two thirds of a second early.
 let beadSwingHeld = false;
@@ -977,6 +1016,10 @@ let beadSwingHeld = false;
 const LATE_ENTER_MS = 700;
 let clockTookLineAt = -Infinity;
 function lateEnter() { return performance.now() - clockTookLineAt < LATE_ENTER_MS; }
+// When the last miss was put on the page. The second half of an Enter pressed twice on a wrong song landed
+// on it and threw the answer away unread, so a miss lets that go by for as long.
+let missShownAt = -Infinity;
+function missUnread() { return performance.now() - missShownAt < LATE_ENTER_MS; }
 
 // Most phones are wider than 760px on their side, so there it is asked by height.
 function phoneViewport() {
@@ -1034,6 +1077,7 @@ function focusRoundInput(input, preventScroll = false) {
    `ask` is Enter's tie hold (enterTieOf): the header asks which one instead, on the card itself
    because the card is where the eye already is, and the answer is the list under it.
    `near` is a list of titles a slip away (slipMatchScore), and the header owns up to guessing.
+   `total` leaves out the songs the page turns away, so a list of nothing else is headed as that.
    `offLimits` says why a song can't be handed in, in the words its struck row is tagged with. */
 function fillSuggestionCard(dd, songs, { total, active, idPrefix, late = false, ask = false, near = false, offLimits = () => "", named = () => false, who = null, choose }) {
   dd.innerHTML = "";
@@ -1043,6 +1087,7 @@ function fillSuggestionCard(dd, songs, { total, active, idPrefix, late = false, 
   head.innerHTML = `<svg viewBox="0 0 24 24"><use href="#${late ? "rule-suggest-late" : "rule-suggest"}"/></svg>` +
     (ask ? `<span>which one?<span class="dd-more"> keep typing</span></span><span class="dd-count">` +
         (touchFirst() ? `press go<span class="dd-or"> again</span>` : `<span class="dd-or">or </span>Enter again`) + `</span>`
+      : songs.length && !total ? `<span class="dd-none">none of these count</span>`
       : `<span>${near ? "did you mean?" : "suggestions"}</span><span class="dd-count">${total > songs.length ? `${songs.length} of ${total}` : ""}</span>`);
   const list = document.createElement("div");
   list.className = "dd-list";
@@ -1071,6 +1116,21 @@ function wireSuggestion(option, choose) {
   option.addEventListener("click", (e) => { e.preventDefault(); choose(); });
 }
 
+/* A list lying over the word carries it in its heading, with the seconds left, in place of its own name, the
+   way So Many Signs' list carries its pictures (signsListHead). Not on a challenge, where the word may be the
+   one thing the page is hiding. */
+function wordListHead() {
+  const dd = $("dropdown"), name = dd?.classList.contains("show") && dd.querySelector(".dd-head:not(.dd-ask) > span");
+  if (!name || gameType === "challenge") return;
+  const list = dd.getBoundingClientRect(), asked = $("wordDisplay").getBoundingClientRect(), top = window.visualViewport?.offsetTop || 0;
+  // Two thirds of it in sight is a word that can be read.
+  const lost = asked.top + asked.height * 0.35 < top || (asked.top < list.bottom && asked.bottom - asked.height * 0.35 > list.top);
+  if (lost === !!name.querySelector(".dd-word")) return;
+  name.dataset.said ||= name.textContent;
+  if (lost) name.innerHTML = `<b class="dd-word">${escapeHtml($("wordDisplay").textContent)}</b>` + (timerId ? `<i id="ddClock">${$("timerLabel").textContent}</i>` : "");
+  else name.textContent = name.dataset.said;
+}
+
 // `follow` keeps the highlighted title in sight. A scroll leaves the list where the finger put it.
 function fitAnswerDropdown(dd, input, follow = true) {
   if (!dd || !input || !dd.classList.contains("show")) return;
@@ -1082,9 +1142,9 @@ function fitAnswerDropdown(dd, input, follow = true) {
   // Nearly down to a phone's keyboard, or CARD_ROOM is a few pixels short of the second title it is there for.
   const below = Math.max(0, bottom - parent.bottom - (touchFirst() ? 2 : 12));
   const above = Math.max(0, box.top - top - 12);
-  const up = below < (touchFirst() ? CARD_LEAST : 150) && above > below;
+  const up = below < (touchFirst() ? CARD_LEAST : 88) && above > below;   // on a computer one title below is enough: hung upward, it covers the word
   // The card sits a little clear of the line so its corner tape has somewhere to land.
-  const gap = 14;
+  const gap = touchFirst() ? 9 : 14;
   dd.dataset.side = up ? "above" : "below";
   dd.style.top = up ? "auto" : `calc(100% + ${gap}px)`;
   dd.style.bottom = up ? Math.max(0, parent.bottom - box.top) + gap + "px" : "auto";
@@ -1097,6 +1157,15 @@ function fitAnswerDropdown(dd, input, follow = true) {
     if (room - edge >= row) room = Math.floor((room - edge) / row) * row + edge;
   }
   dd.style.maxHeight = room + "px";
+  // On a phone a short list ended halfway down the help under it, which showed as the bottom half of a line of type. What
+  // the list cuts through is put away while it is open, and keeps its room. Not the clues, which are being read.
+  if (dd.id === "dropdown" && phoneViewport()) {
+    const card = dd.getBoundingClientRect();
+    for (const id of ["gameHint", "impostorNote", "hintBtn", "passRow"]) {
+      const at = $(id)?.getBoundingClientRect();
+      if (at) $(id).classList.toggle("under-list", !up && at.top < card.bottom && at.bottom > card.top);
+    }
+  }
   const selected = follow && dd.querySelector('[aria-selected="true"]');
   if (selected) {
     const item = selected.getBoundingClientRect(), list = scroller.getBoundingClientRect();
@@ -1158,6 +1227,11 @@ function noteTyping(e) {
   document.body.classList.toggle("is-typing", !!to?.matches?.("input, textarea"));
 }
 
+// How much of the screen the keyboard leaves. A pinched page counts as whole, for the reason below.
+function seenHeight() {
+  const view = window.visualViewport;
+  return view ? view.height * (view.scale || 1) : window.innerHeight;
+}
 let keyboardInset = "";
 function refreshAnswerViewport(e) {
   // Called on every focus, and every frame a phone's viewport slides. With no writing line on the
@@ -1174,9 +1248,14 @@ function refreshAnswerViewport(e) {
     screens.bonusplay.style.setProperty("--keyboard-inset", keyboardInset = inset + "px");
     showTrackRow(true);   // its writing line rode up over the sheet with the keyboard
   }
+  // A phone on its side keeps under 200px over its keyboard, so there the word and the clock share a row. A
+  // challenge has more than a word to show, and stays as it is. A button pressed there takes the caret off the
+  // line, and the row stays: laid out afresh under the finger, the button was missed.
+  screens.game.toggleAttribute("data-slim", touchFirst() && gameType !== "challenge" && window.innerWidth > 560 && seenHeight() < 200
+    && (document.activeElement === $("songInput") || screens.game.hasAttribute("data-slim")));
   resizeSongInput();
   const follow = e?.type !== "scroll";
-  fitAnswerDropdown($("dropdown"), $("songInput"), follow);
+  fitAnswerDropdown($("dropdown"), $("songInput"), follow); wordListHead();
   fitAnswerDropdown($("bonusDropdown"), $("bonusInput"), follow);
   signsListHead(follow);
   refitCoachmark();
@@ -1193,18 +1272,40 @@ function refreshAnswerViewport(e) {
    when the line takes the focus, when the screen changes size, and when a card opens, and never on a
    scroll. A page the player has moved by hand is left where they put it until a card has no room,
    and a page pinched larger is left alone altogether. */
-const CARD_ROOM = 144, CARD_LEAST = 110;   // 144 is the card's heading, which is 30, and two whole titles
+const CARD_ROOM = 144, CARD_LEAST = 88;   // 144 is the card's heading, which is 30, and two whole titles
 let pageUp = null;       // while the page is up: its screen, where the window was before, and where it was sent
 let pageHome = 0;        // where the window was as the line took the focus, before a browser moved it for the caret
 let pageMoved = false;   // the player has moved the page by hand since then
 function lineFocused(e) {
-  if (!touchFirst() || !e.target.matches("#songInput, #bonusInput")) return;
+  if (!e.target.matches("#songInput, #bonusInput")) return;
   pageMoved = false;
   // A page turn focuses the line while the page is still being written, so it is measured once it is.
   requestAnimationFrame(() => { if (!pageUp) pageHome = window.scrollY; bringPageUp(); });
 }
+/* A computer has no keyboard to make room for, but a short window, or a page zoomed to twice its size, has as
+   little. The stylesheet closes the page up first (max-height: 740px). What is still missing under the line is
+   scrolled for as the page opens, by just that much, and never past the line over the word. */
+const DESK_ROOM = 142;   // under the line: the card's heading and two titles
+function seatShortWindow(opening = false) {
+  if (!screens.game.classList.contains("active")) return;
+  if (activePageTurn) { activePageTurn.whenDone(() => bringPageUp()); return; }
+  const input = $("songInput"), label = document.querySelector("#screen-game .word-label");
+  if (!input || input.disabled || document.activeElement !== input || !label.getClientRects().length) return;
+  const y = window.scrollY, high = window.innerHeight;
+  const line = input.parentElement.getBoundingClientRect().bottom + y;
+  const most = Math.max(0, label.getBoundingClientRect().top + y - 8);
+  const least = Math.min(most, Math.max(0, line + (effectiveDropdown() ? DESK_ROOM : 24) - high));
+  const to = Math.round(Math.max(least, Math.min(y, most)));
+  if (!least) forgetPageUp();   // a window made larger gives the desk under the page back
+  else {
+    pageUp = { page: screens.game, from: 0, to };
+    // Measured from the line, as bringPageUp's is: what lies under it comes and goes with the letters.
+    screens.game.style.marginBottom = Math.ceil(high - (line - to)) + "px";
+  }
+  if (Math.abs(to - y) > 2) window.scrollTo({ top: to, behavior: opening || motionReduced() ? "instant" : "smooth" });
+}
 function bringPageUp(opening = false, card = CARD_ROOM) {
-  if (!touchFirst()) return;
+  if (!touchFirst()) { seatShortWindow(opening); return; }
   // The bonus shelf asks its questions on a screen and a line of its own.
   const shelf = screens.bonusplay.classList.contains("active"), page = shelf ? screens.bonusplay : screens.game;
   if (pageUp && pageUp.page !== page) forgetPageUp();
@@ -1219,8 +1320,10 @@ function bringPageUp(opening = false, card = CARD_ROOM) {
   const top = view ? view.offsetTop : 0, seen = view ? view.height : window.innerHeight;
   const line = input.parentElement.getBoundingClientRect().bottom - top;
   // Common Thread and the bonus games with no list have no card to leave room for, and what they ask
-  // needs all there is.
-  const thread = !shelf && commonRuleActive(), room = thread || (shelf && !$("bonusDropdown")) ? 14 : card;
+  // needs all there is. A phone on its side has room for the word and the line, or for the line and a list of
+  // one title whose heading reads the word (wordListHead).
+  const slim = !shelf && screens.game.hasAttribute("data-slim"), thread = !shelf && commonRuleActive();
+  const room = slim ? (opening ? 84 : 14) : thread || (shelf && !$("bonusDropdown")) ? 14 : card;
   if (opening) {
     // A letter typed while the page is on its way up can stop it short, so then it is sent on whatever the room.
     const stopped = pageUp && !pageMoved && Math.abs(window.scrollY - pageUp.to) > 2;
@@ -1244,8 +1347,10 @@ function bringPageUp(opening = false, card = CARD_ROOM) {
   // Where nothing fits, the line itself still has to clear the keyboard. And a bonus question too tall to
   // leave its list any room gives up its first lines to it: hung upward, the card would cover them all. Not on
   // Ruthless, whose song is still being written there, and whose page stays up after a wrong title.
-  const gives = shelf && opening && !isRuthlessRun() && fits(input.parentElement.getBoundingClientRect().top - top);
-  const at = over.find(fits) ?? over[over.length - 1], by = Math.round(Math.max(at - 8, line + (gives ? room : 14) - seen));
+  const lineTop = input.parentElement.getBoundingClientRect().top - top;
+  const gives = shelf && opening && !isRuthlessRun() && fits(lineTop);
+  const at = over.find(fits) ?? (slim && opening ? lineTop + 11 : over[over.length - 1]);   // the air over the writing goes too
+  const by = Math.round(Math.max(at - 8, line + (gives ? room : 14) - seen));
   // Back down only to a place with the room: a word already off the top would bring the line down
   // under the keyboard.
   if (Math.abs(by) < 3 || (by < 0 && !gives && !fits(at))) return;
@@ -1260,16 +1365,36 @@ function bringPageUp(opening = false, card = CARD_ROOM) {
   // a frame later, once.
   if (opening === true) requestAnimationFrame(() => bringPageUp("again"));
 }
-// The keyboard has gone: back to where the page was. A bonus verdict is seated as it lands (seatVerdict)
-// while the page is still up, so there it stops as near home as keeps the way on in view.
-function letPageDown() {
+/* Where a phone's page lies between keyboards while a run is on: the paper's top edge just under the screen's.
+   Home was the top of the desk, and the game's name took the first 100px of every answer. Page one still opens
+   under the name, and so does the page the first game's "nice" note is on, which lies over it. */
+const REST_DESK = 8;   // a strip of desk left over the paper, so its edge is seen and nothing on it meets the status bar
+function pageRest() {
+  if (!touchFirst() || !phoneViewport() || shownCoachmarkId === "guideMatch") return 0;
+  return Math.max(0, Math.round(screens.game.getBoundingClientRect().top + window.scrollY - REST_DESK));
+}
+// A page shorter than the screen has nowhere to rest, so it is given that much desk under it.
+function deskUnder(page, top) {
+  if (!top || !page.classList.contains("active")) { page.style.marginBottom = ""; return; }
+  const foot = page.getBoundingClientRect().bottom + window.scrollY + parseFloat(getComputedStyle(document.body).paddingBottom);
+  page.style.marginBottom = Math.max(0, Math.ceil(top + window.innerHeight - foot)) + "px";
+}
+// The keyboard has gone: back to where the page was, or in a run to its resting place. With an answer on it, it
+// stops as near there as keeps the way on in view: a small phone, or one on its side, had it under the fold.
+// `asking` is the button browser back is asking its question on, which then has to be in view, and nothing further down does.
+function letPageDown(asking = null) {
   if (!pageUp) return;
   const { page, from } = pageUp, instant = motionReduced();
+  const run = page === screens.game, verdict = $(run ? "feedback" : "bonusFeedback");
+  // The ring drawn round a title holds the answer back until after the keyboard has gone. The page waits up here for it and
+  // comes down once, to where the answer is (seatAnswer): sent down first, a phone on its side left it under the fold.
+  if (run && roundLocked && circleRevealTimer && !asking && !verdict.querySelector(".feedback-advance")) { pageUp.owed = true; return; }
   pageUp = null;
-  const verdict = $("bonusFeedback"), settled = page === screens.bonusplay && verdict.querySelector(".feedback-advance");
-  const to = from + (settled ? seatBy(...verdictSpan(verdict), window.scrollY - from) : 0);
+  const home = run ? Math.max(from, pageRest()) : from;
+  const to = asking ? Math.min(home, Math.max(0, asking.getBoundingClientRect().top + window.scrollY - REST_DESK))
+    : home + (verdict.querySelector(".feedback-advance") ? seatBy(...verdictSpan(verdict), window.scrollY - home) : 0);
   window.scrollTo({ top: to, behavior: instant ? "instant" : "smooth" });
-  setTimeout(() => { if (pageUp?.page !== page) page.style.marginBottom = ""; }, instant ? 0 : 600);
+  setTimeout(() => { if (pageUp?.page !== page) deskUnder(page, run ? to : 0); }, instant ? 0 : 600);
 }
 // A new page, or another screen, starts from its own top and owes this one nothing.
 function forgetPageUp() {
@@ -1711,10 +1836,8 @@ function activeScreenName() {
    NEW run starts (resetRunState, startBonusGame), never on a mere change of screen: a finished
    lens run's page is still that run's page after a trip to a charm in its recap or to the
    Mastery banner and back, and dropping it on the way out brought the last main run's podium
-   and buttons back under it. The card goes with the class, because the podium is the one place
-   the main game's ending does not necessarily rewrite before the page is looked at (a signed
-   first run holds it back behind the name prompt), and a Ruthless card sitting under "Your
-   best" is last run's keepsake on this run's page. */
+   and buttons back under it. The card goes with the class: left in the podium, it is last run's
+   keepsake on this run's page. */
 function clearRuthlessEnding() {
   if (!screens.results.classList.contains("rl-end")) return;
   screens.results.classList.remove("rl-end");
@@ -1768,9 +1891,11 @@ function showScreen(name, options = {}) {
   // A shelf run rolls its own era a page at a time (bonusPageEra), so the play screen is
   // spared the reset the same way a round is.
   if (name !== "game" && name !== "results" && name !== "bonusplay") applyEra("gold");
-  // A run is not a place: drop any panel URL the moment a board goes live, so the browser's
-  // back button can't close a game the player is in the middle of (see clearRoute).
+  // A run is not a place: drop any panel URL the moment a board goes live, and stand it on a step of
+  // its own, so the browser's back button asks before it leaves (see clearRoute and backInRun).
   if (name === "game" || name === "bonusplay") clearRoute();
+  if (name === "game" || name === "bonusplay" || name === "results") takeRunStep();   // a Daily's results open off the ticket too
+  if (name === "start") giveRunStep();
   if (name !== "game") dismissCoachmark();   // no guided-round note should outlive the board
   // Re-arm the quit button fresh for each visit to the game (drop any stale armed state).
   if (name === "game") {
@@ -2364,7 +2489,8 @@ function backToScreen(prev, onDone) {
    Two rules hold the whole thing together:
      • a route only ever opens a panel FROM the front page, so back always means "back to the
        notebook" and a route can never restore a half-finished board; and
-     • a live run has no URL, so browser back can't yank a game off the board mid-page.
+     • a live run has no URL, and one step of history (takeRunStep), so browser back asks before it
+       leaves one, and its results are one press from the front page.
 
    A chain of panels is one step of history, so browser back from anywhere in it is the front page.
    THE DOORS ON STATS ARE THE EXCEPTION, and earn a step of their own (overStats): any door into the
@@ -2422,8 +2548,7 @@ function currentRouteSlug() {
     return Object.prototype.hasOwnProperty.call(PANEL_ROUTES, path) ? path : null;
   } catch (e) { return null; }
 }
-// The step of history an open sheet holds (stepOntoSheet), while the sheet's own way out is taking it away:
-// what is waiting for it to be gone.
+// A step the page is taking by itself (stepHistory), off an open sheet's entry or a run's: what is waiting for it to be over.
 let steppingOff = null;
 // Put a panel's URL in the bar. Replaces rather than pushes when a panel URL is already
 // showing (panel → panel is one step sideways, not two steps deeper). `over` is one of the
@@ -2495,7 +2620,74 @@ function clearRoute() {
   // Off a page that opened over another, the one beneath is spent as well, or browser back from
   // the front page after the run opened it again. popstate comes back here for that entry.
   if (history.state?.over) { leavingForRun = true; history.back(); return; }
-  try { history.replaceState({ spent: true }, "", "/" + location.search + location.hash); } catch (e) {}
+  // An address this tab did not put there has no front page beneath it, so the run takes a step of its own (takeRunStep).
+  try { history.replaceState(history.state?.panel ? { spent: true } : null, "", "/" + location.search + location.hash); } catch (e) {}
+}
+let stepOnPress = null;   // waiting for the first press on the page, to take the run's step with it
+// A run takes one step of history, so browser back has something to spend that is not the whole site. One begun from a panel
+// or off the dice's card already stands on a spent entry. Beneath a spent entry is always a front page of this tab's own.
+function takeRunStep() {
+  if (steppingOff) { steppingOff.push(takeRunStep); return; }
+  if (routing || leavingForRun || currentRouteSlug() || activeScreenName() === "start") return;
+  // Each step puts back the scroll its page was left at, a moment after popstate: under the front page's name on the way out,
+  // and off the question on the way back in (backInRun). A run seats its own page, so that is off until it is over.
+  try { history.scrollRestoration = "manual"; } catch (e) {}
+  if (history.state?.spent) return;
+  // A run opened by its address (?word=) starts with no press on the page, and browsers walk straight past a step taken
+  // before one: back left the site with nothing asked. So it is taken with the first press.
+  if (navigator.userActivation?.hasBeenActive === false) {
+    if (stepOnPress) return;
+    stepOnPress = () => {
+      for (const press of ["click", "keydown"]) document.removeEventListener(press, stepOnPress, true);
+      stepOnPress = null;
+      takeRunStep();
+    };
+    for (const press of ["click", "keydown"]) document.addEventListener(press, stepOnPress, true);
+    return;
+  }
+  try { history.pushState({ spent: true }, ""); history.scrollRestoration = "manual"; } catch (e) { /* history blocked: back does what it did */ }
+}
+// And the front page hands it back, or the dice's card's, however it was come home to: its next back press did nothing.
+function giveRunStep() {
+  if (sheetStep) return;   // left from a sheet, whose own step goes first (stepOffSheet)
+  if (steppingOff) steppingOff.push(giveRunStep);
+  else if (activeScreenName() === "start" && (history.state?.spent || history.state?.deal)) leaveSheetStep(frontPageAtTop);
+}
+// The browser keeps a page's place for it again. A moment later, since its own restoring comes after popstate. See stepIn and takeRunStep.
+function scrollBackToAuto() {
+  setTimeout(() => { if (!history.state?.page && !liveRunScreen()) history.scrollRestoration = "auto"; }, 400);
+}
+// The front page after a run opens at its top (showScreen). The browser's own restoring comes after popstate, and puts it
+// back where the run, or the panel it was begun from, had been opened.
+function frontPageAtTop() {
+  scrollBackToAuto();
+  // Nor is a page turn's own hold on the scroll over until the paper has stopped.
+  if (activePageTurn) { activePageTurn.whenDone(frontPageAtTop); return; }
+  requestAnimationFrame(() => { if (activeScreenName() === "start") window.scrollTo({ top: 0, behavior: "instant" }); });
+}
+// Browser back in the middle of a run is the way out pressed: the first asks, the second leaves. While the player is still
+// here the step is taken again, forward onto the same entry. Pushing a new one would do it too, but Chrome steps over an
+// entry made with no press on the page, and the second back would leave the site.
+function backInRun() {
+  routing = true;   // wherever the second press lands is reached by the browser's own step, and asks for none
+  let asks = null;
+  try {
+    if ($("runPauseOverlay")) armRunPauseQuit();
+    else if (document.body.classList.contains("modal-open")) { closeFullSong(); closeCustomModal(); closeKeepsakes(); closeSettings(); }
+    else {
+      const onGame = liveRunScreen() === screens.game;
+      if (onGame) armQuit(); else armBonusQuit();
+      // The question is at the head of the page, and a phone's page comes down to it. Not left to the keyboard going:
+      // a page that turned by itself can be up with no keyboard under it.
+      asks = $(onGame ? "quitBtn" : "bonusQuitBtn");
+      if (pageUp) { document.activeElement?.blur(); letPageDown(asks); }
+      else asks.scrollIntoView({ block: "nearest" });
+    }
+  } finally { routing = false; }
+  // A run begun from a panel has a front page under it that still keeps its place, and that is put back over the question.
+  const inView = () => requestAnimationFrame(() => { if (asks?.classList.contains("armed")) asks.scrollIntoView({ block: "nearest" }); });
+  if (activeScreenName() !== "start") stepHistory("forward", takeRunStep, inView);
+  else frontPageAtTop();
 }
 // Called by every panel opener. `from` is the opener's own back-target. The front page always
 // earns a URL. A panel opened FROM another panel, like Mastery's vault door into the charms or
@@ -2517,12 +2709,16 @@ function routeTo(slug, from) {
 // turns as the buttons so a swipe-back looks like a tap on ← back.
 window.addEventListener("popstate", () => {
   steppingBack = false;
-  setTimeout(() => { if (!history.state?.page) history.scrollRestoration = "auto"; }, 400);   // see stepIn
-  if (leavingForRun) { leavingForRun = false; clearRoute(); return; }
-  // A live run owns the screen. Its URL was already cleared, so this is someone reaching back
-  // past the run; let the browser do whatever it was going to do and leave the board alone.
+  scrollBackToAuto();
+  if (leavingForRun) { leavingForRun = false; clearRoute(); takeRunStep(); return; }
+  // A live run owns the screen, and its step has no address. One with an address is a page left in front of it, by the
+  // forward button, and is stepped back off. Anything else is the front page beneath it, which is the way out.
+  if (liveRunScreen()) {
+    if (currentRouteSlug()) history.back();
+    else if (!history.state?.spent) backInRun();
+    return;
+  }
   const onShelfRun = screens.bonusplay.classList.contains("active");
-  if (screens.game.classList.contains("active") || (onShelfRun && !bonusEnded)) { clearRoute(); return; }
   const slug = currentRouteSlug();
   if (goingHome && slug) { history.back(); return; }   // on through a page left underneath
   // The board beneath was spent on a game since, or another panel has taken its entry, and forward had
@@ -2560,8 +2756,10 @@ window.addEventListener("popstate", () => {
       else if (daily && loadDailyResult(daily)) openDailyOffStats(daily);   // and forward onto a reopened Daily
       else if (history.state?.page || !screens[PANEL_ROUTES[slug]].classList.contains("active")) routeOpeners[slug]();
     } else if (!screens.start.classList.contains("active")) {
+      const ran = onShelfRun || screens.results.classList.contains("active");
       backToScreen("start");
-    }
+      if (ran) frontPageAtTop();   // after the turn has begun, which it waits out
+    } else giveRunStep();   // forward onto a run that is over
   } finally { routing = false; }
 });
 // Boot: open the panel a deep link asked for. Returns true when it took the screen, so the
@@ -2923,12 +3121,18 @@ function effectiveNoTitle() {
   }
   return currentMode.noTitle;
 }
+// A new notebook's first games on Relaxed are dealt from Easy's words. Relaxed is where a newcomer is sent, and Normal's words
+// go from thirty right songs on page one to seven on page two. Counted in finished Classic games, so it is over for good after three.
+const GENTLE_GAMES = 3;
+function poolOf(m, kind) {
+  return m.id === "relaxed" && kind === "classic" && totalPlayed() < GENTLE_GAMES ? "easy" : m.pool;
+}
 function effectivePool() {
   if (gameType === "challenge" && currentChallenge) {
     if (currentChallenge.rule === "devil" && devilPoolHard) return "hard";   // Devil's Path: Rarer Air
     if (currentChallenge.pool) return currentChallenge.pool;
   }
-  return currentMode.pool;
+  return poolOf(currentMode, gameType);
 }
 // Whether suggestions (the title dropdown) are live right now. Off in lyric-only modes,
 // off on a Switch-Up lyric page (a dropdown would hand over the title), and off once
@@ -3127,8 +3331,8 @@ function renderExcludedNote() {
   const shown = titles.slice(0, SHOWN)
     .map((t) => `<span class="ex-title">${escapeHtml(censor(t))}</span>`);
   if (titles.length > SHOWN) shown.push(`<span class="ex-more">+${titles.length - SHOWN} more</span>`);
-  const lead = titles.length === 1 ? "can’t be played: it’s in the title" : "can’t be played: they’re in the title";
-  el.innerHTML = `<span class="ex-lead">${lead}</span>${shown.join("")}`;
+  // The line through a title says it can't be played, so the words are left the reason.
+  el.innerHTML = `<span class="ex-lead">in the title:</span><span class="sr-only"> not allowed:</span><span class="ex-titles">${shown.join("")}</span>`;
   el.style.display = "";
 }
 function extractLineWithWord(lyrics, word, strict) {
@@ -3153,6 +3357,14 @@ function matchedVariant(line, word) {
   // The matcher's own regex: a plain \b drops the apostrophe the card highlights in "goin'".
   const m = line.match(wordRegex(word, false));
   return m ? m[0] : "";
+}
+// That form as a sentence writes it: small letters, unless the word has a capital of its own ("Septembers"),
+// and a dropped g keeps the apostrophe the card's mark stops short of ("dancin'").
+function sungForm(line, word) {
+  const form = matchedVariant(line, word);
+  if (!form) return "";
+  const cut = /in$/i.test(form) && /['’]/.test(line[line.indexOf(form) + form.length] || "") ? "'" : "";
+  return censor((/^[A-Z]/.test(word) ? form : form.toLowerCase()) + cut);
 }
 // How squarely a song answers the word, for ordering a reveal: 0 holds the word itself,
 // 1 holds only the plural / third-person ("ears"), 2 holds only a further-off form
@@ -3879,7 +4091,7 @@ function statsClipTear(seed) {
   return `polygon(${top.concat(bot).join(", ")})`;
 }
 function statsClippingHTML(word, count, again = false) {
-  const w = escapeHtml(word), ord = statsOrdinal(count);
+  const w = escapeHtml(printedWord(word)), ord = statsOrdinal(count);
   const seed = [...word].reduce((a, c, i) => a + c.charCodeAt(0) * (i + 3), 17);
   return `<div class="stp-item stp-w2 stp-o2 stp-cut" style="--r:1.6deg">${statsTape("clip")}` +
     `<div class="stp-clip" style="clip-path:${statsClipTear(seed)}" role="group" aria-label="Your nemesis, the word you have missed most and not answered since: ${w}, missed ${count} times">` +
@@ -4365,7 +4577,7 @@ const STATS_BIB_DNF = `<span class="stp-bib-dnf" aria-hidden="true"><svg viewBox
 
 function statsBibHTML(e, hero, tilt) {
   const race = STATS_BIB_RACE[e.variant];
-  const finished = e.best > 0;   // a finished run lasts at least a page, so a best of 0 is all DNF
+  const finished = e.best > 0;   // a finished run lasts at least a page, so 0 here is all DNF
   const number = finished ? e.best : e.furthest;
   const usual = hero && e.finished.length >= 3 ? e.finished.slice().sort((a, b) => a - b)[Math.floor((e.finished.length - 1) / 2)] : null;
   const strip = [`${e.played} ${e.played === 1 ? "RUN" : "RUNS"}`];
@@ -4411,7 +4623,8 @@ function infiniteTabHTML() {
       // played, so those are still recovered as the games the log doesn't hold, until the cap.
       // Nor off a log a restored backup brought, for a board it had no copy of (importData).
       const legacy = capped || st.offLog ? 0 : Math.max(0, st.played - finished.length);
-      entries.push({ variant, mode: m, best: st.best, played: st.played + unf, games: st.played, total: st.totalScore || 0,
+      // The board keeps no best for a run that named no song, but its pages were reached all the same, so its bib shows them.
+      entries.push({ variant, mode: m, best: st.best || Math.max(0, ...finished), played: st.played + unf, games: st.played, total: st.totalScore || 0,
         bestInRow: st.bestInRow || 0, finished, furthest, dnf: unf + legacy,
         set: st.best > 0 ? statsBestSetDate([token], st.best, statsHist) : null });
     }
@@ -5333,6 +5546,8 @@ function hideTip() {
   if (_tipEl) _tipEl.classList.remove("show");
 }
 function setupTooltips() {
+  // A tap on the stamp is only a question about the word: the line keeps its cursor, and a phone its keyboard.
+  document.addEventListener("mousedown", (e) => { if (e.target.closest(".rarity-stamp")) e.preventDefault(); });
   document.addEventListener("mouseover", (e) => {
     const t = e.target.closest("[data-tip]");
     if (!t) return;
@@ -7083,8 +7298,8 @@ function goalDoors(earn, pool = buildRandomPool()) {   // a caller asking about 
     if (earn.diff && e.cat === "difficulty") return e.mode === earn.diff;
     // A charm read off the clock is no door to a mode without one (Relaxed).
     if (earn.clock && e.cat === "difficulty") return (MODES[e.mode]?.seconds || 0) > 0;
-    // Three rare words in a row: Ultra is barred by the charm and Easy deals no rare word at all.
-    if (earn.rare && e.cat === "difficulty") return !["ultra", "easy"].includes(MODES[e.mode]?.pool);
+    // Three rare words in a row: Ultra is barred by the charm, and Easy's words, Relaxed's too in a new notebook, hold no rare one.
+    if (earn.rare && e.cat === "difficulty") return !["ultra", "easy"].includes(poolOf(MODES[e.mode], "classic"));
     // A ten-page sweep and a back cover to keep: Track by Track is one sheet and has neither.
     if (earn.pages && e.cat === "bonus") return !bonusTimed(BONUS_GAMES.find((g) => g.id === e.bonus));
     // Beating the last run down a lens takes a lens with a last run.
@@ -7544,7 +7759,7 @@ function sbCardHTML(entry) {
       `${sbTally(n, word + song.title)}</li>`;
   }).join("");
   return `<article class="sb-card">
-      <h3><button type="button" class="sb-card-head" data-sb-word="${escapeHtml(word)}" aria-expanded="true"><span class="sb-word">${escapeHtml(word)}</span><span class="sb-word-end">${sbWordCount(entry)}</span></button></h3>
+      <h3><button type="button" class="sb-card-head" data-sb-word="${escapeHtml(word)}" aria-expanded="true"><span class="sb-word">${escapeHtml(printedWord(word))}</span><span class="sb-word-end">${sbWordCount(entry)}</span></button></h3>
       <ul>${lines}</ul>
       ${rest > 0 ? `<button type="button" class="sb-card-more" id="sbCardMore">show ${rest} more</button>` : ""}
       ${left > 0 ? `<p class="sb-card-left">${left} more song${left === 1 ? " sings" : "s sing"} it</p>` : ""}
@@ -7598,7 +7813,7 @@ function renderSongbookWords() {
     html += `<div class="sb-words">${here.map((w) => {
       const entry = entries.get(w);
       return w === sbWord ? sbCardHTML(entry)
-        : `<button type="button" class="sb-word-row" data-sb-word="${escapeHtml(w)}" aria-expanded="false"><span class="sb-word">${escapeHtml(w)}</span><span class="sb-word-end">${sbWordCount(entry)}</span></button>`;
+        : `<button type="button" class="sb-word-row" data-sb-word="${escapeHtml(w)}" aria-expanded="false"><span class="sb-word">${escapeHtml(printedWord(w))}</span><span class="sb-word-end">${sbWordCount(entry)}</span></button>`;
     }).join("")}</div>`;
   }
   if (unfiled) html += `<p class="sb-words-note">Words you got right before 20 December 2026 are filed the next time you answer them.</p>`;
@@ -7823,34 +8038,31 @@ function paceTimeHTML(mode, rec) {
     : "";
   return `<span class="pace-time" data-pace="${tier}" title="${PACE_NAMES[tier]} pace · ${bar}">${leaf}${time}</span>`;
 }
-// Compact "your best" line for a single mode (start screen + results). Shows the
-// mode's top personal record, or a target line if you've never finished a run in it.
-function renderBestLine(el, mode, opts = {}) {
+// The front page's "your best" line for a single mode. Shows the mode's top personal record, or an
+// invitation if you've never finished a run in it. The results page says it in the tally (bestCell).
+function renderBestLine(el, mode) {
   // Records alone. Falling back on the stats board's best (which migrateRecordsFromStats has
   // already turned into a record on any notebook that had one) only ever fired after Records
   // was voided, and drew the erased best straight back onto the page.
-  // `opts.rec` is a run just folded, which the board may not hold if the browser refused the save.
-  const rec = opts.rec || loadRecords(mode)[0];
+  const rec = loadRecords(mode)[0];
   if (!rec) {
     // The invitation is its own span so the start page can cut it when a dated day's note
     // needs the room beside it (fitAnniversaryNote, .an-short), leaving "no games yet".
-    el.innerHTML = `<div class="best-empty">no games yet<span class="best-empty-more">. set your first record</span></div>`;
+    // A game that named nothing sets no best, and is a game all the same.
+    el.innerHTML = `<div class="best-empty">${loadStats(mode).played ? "no best yet" : "no games yet"}<span class="best-empty-more">. set your first record</span></div>`;
     return;
   }
   const unit = isInfiniteToken(mode) ? (rec.score === 1 ? " page" : " pages") : " / " + TOTAL_ROUNDS;
-  // The start screen sets this line beside its own "Your best" heading and straight under the
-  // tabs that pick the mode, so the "best" badge and the mode's name would each only say again
-  // what is lit an inch away; the stacked results line keeps both. With no name in front of it
-  // the first detail brings no dot, and a time says "in", or "5:00 · Dec 10" reads as an hour.
-  const dot = (before) => (opts.compact && !before ? "" : " · ");
-  const timePart = rec.time != null ? dot("") + (opts.compact ? "in " : "") + paceTimeHTML(mode, rec) : "";
+  // It sits beside its own "Your best" heading and straight under the tabs that pick the mode, so it says
+  // neither. The first detail brings no dot, and a time says "in", or "5:00 · Dec 10" reads as an hour.
+  const dot = (before) => (before ? " · " : "");
+  const timePart = rec.time != null ? "in " + paceTimeHTML(mode, rec) : "";
   const hintPart = rec.hints ? dot(timePart) + hintCountLabel(rec.hints) : "";
-  const badge = opts.compact ? "" : "best · " + escapeHtml(modeLabel(mode));
   // A best carried over from before runs were dated has nothing left to say here.
-  const bare = opts.compact && !timePart && !hintPart && !rec.date;
+  const bare = !timePart && !hintPart && !rec.date;
   el.innerHTML =
     `<div class="best-line"><span class="best-num">${rec.score}<span class="best-unit">${unit}</span></span>` +
-    `<span class="best-meta"${bare ? " hidden" : ""}>${badge}${timePart}${hintPart}<span${timePart || hintPart ? ' class="best-date"' : ""}>` +
+    `<span class="best-meta"${bare ? " hidden" : ""}>${timePart}${hintPart}<span${timePart || hintPart ? ' class="best-date"' : ""}>` +
     `${rec.date ? dot(timePart + hintPart) + recordDateLabel(rec.date) : ""}</span></span></div>`;
 }
 
@@ -9995,7 +10207,7 @@ function chooseAvatar(cb) {
   inp.click();
 }
 
-// The photo can't be got back, so Remove asks the way the ledger does: the first press says "tap again"
+// The photo can't be got back, so Remove asks the way the ledger does: the first press says "press again"
 // for three seconds, and the second takes the photo off. A double click is one press, not two.
 const PHOTO_ASK_MS = 600;   // longer than a double click (500)
 let photoTimer = null, photoAskedAt = 0;
@@ -10005,8 +10217,8 @@ function takePhotoOff(btn) {
   if (btn.classList.contains("armed") && !soon) { clearTimeout(photoTimer); applyAvatar(""); return; }
   const says = btn.dataset.says ||= btn.getAttribute("aria-label");
   btn.classList.add("armed");
-  btn.textContent = "tap again";
-  btn.setAttribute("aria-label", "Tap again to remove your photo");
+  btn.textContent = "press again";
+  btn.setAttribute("aria-label", "Press again to remove your photo");
   clearTimeout(photoTimer);
   photoTimer = setTimeout(() => { btn.classList.remove("armed"); btn.textContent = "Remove"; btn.setAttribute("aria-label", says); }, 3000);
 }
@@ -13496,8 +13708,10 @@ function bonusAllMatches(query) {
   // The final title judge already forgives missing or misplaced spaces, so "illicita" suggests
   // "illicit affairs" as the player types, and it forgives a slip, so the list does once no title holds
   // the letters. A title this game leaves off its list still holds them: The Capitals says nothing to "lover".
-  const score = allSongs.some((song) => songMatchScore(song, q)) ? songMatchScore : slipMatchScore;
-  const scored = bonusSuggestPool().map((song) => ({ song, match: score(song, q) })).filter((m) => m.match);
+  const by = (score) => allSongs.map((song) => ({ song, match: score(song, q) })).filter((m) => m.match);
+  let found = by(songMatchScore);
+  if (!found.length) found = nearestSlips(by(slipMatchScore));
+  const pool = new Set(bonusSuggestPool()), scored = found.filter((m) => pool.has(m.song));
   scored.sort(({ match: a, song: s }, { match: b, song: t }) => a.rank - b.rank || !!a.alias - !!b.alias || a.idx - b.idx || s.title.localeCompare(t.title));
   return scored.map((s) => s.song);
 }
@@ -13657,7 +13871,7 @@ function judgeName(picked = null, fromTimeout = false) {
   }
   /* A whole title typed out that this list leaves off (The Capitals offers five records, and no game
      here offers a song the shelf does not deal) is still the title typed, never the nearest card that
-     holds the letters: "Lover" was handed in as You All Over Me. The round screen's rule. */
+     holds the letters. The round screen's rule. */
   const named = picked || bonusDdSteered || !bonusDdItems.length ? null : isSlipList(bonusDdItems, key) ? typed : typedTitleSong(key);
   const offList = !!named && !named._unreleased && !bonusDdItems.includes(named);
   // The same tie hold as the round screen (enterTieOf), and on Ruthless the clock runs on
@@ -14190,7 +14404,7 @@ function focusOnlyCard(i, byTap = false) {
   const line = (onlyLine(p.song, c.key) || { line: "" }).line.trim();
   panel.innerHTML =
     `<p class="bg-only-said"><span class="bg-only-say">${say}</span></p>` +
-    (wave ? `<div class="bg-only-wave">${wave.svg}<span class="wave-count"><b>${wave.hits}</b> / ${wave.lines} lines</span></div>` : "") +
+    waveProof(wave, "bg-only-wave") +
     (line ? `<p class="bg-only-line">${onlyRuns(line, c.key).map((r) => escapeHtml(censor(r.pre)) +
       (r.core ? `<mark><span>${escapeHtml(censor(r.core))}</span></mark>` : "") + escapeHtml(censor(r.post))).join("")}</p>` : "");
   fillOnlyDots(panel.querySelector(".bg-only-said"), c);
@@ -14406,16 +14620,14 @@ function bonusBannerText(correct, isTimeout) {
 // its corner turned down (styles.css, "next page" slip). One builder so the game, the bonus
 // shelf and the impostor page can never draw it three different ways.
 function turnSlip(id, label = "next page") {
-  return `<button type="button" id="${id}" class="turn-slip"><span class="turn-sheet"><span class="cta-run">${label}${CTA_ARROW}</span>` +
+  // In a plain run the slip says that Enter turns the page, where there is an Enter and it does.
+  const cap = id === "continueBtn" && plainRun() && !touchFirst() && settings.enterOnMiss ? `<span class="turn-key" aria-hidden="true">${keycap("Enter")}</span>` : "";
+  return `<button type="button" id="${id}" class="turn-slip"><span class="turn-sheet"><span class="cta-run">${label}${CTA_ARROW}</span>${cap}` +
     `<span class="turn-ear" aria-hidden="true"><svg viewBox="0 0 20 20" preserveAspectRatio="none">` +
     `<path class="flap" d="M0 0L20 20H0Z"/><path class="fold" d="M1 0V19H20"/><path class="fold crease" d="M0 0L20 20"/>` +
     `</svg></span></span></button>`;
 }
 
-// Where a verdict's way off goes. On a desktop it comes last, under everything that explains
-// the page. On a phone that would be a scroll away past the song cards, so there it rides
-// straight under the verdict, in reach of the thumb. Read at render time: a phone that rotates
-// mid-verdict keeps the page it was dealt, which is harmless for the few seconds it is up.
 /* The countdown on a verdict, with its two ways out: hold it, or skip it. Before "hold" the only
    way to stop the page turning was to open something on the verdict, which paused it as a side
    effect nobody was told about. Hold takes the same path (pauseAutoAdvanceForReading), and so
@@ -14431,10 +14643,14 @@ const HELD_TEACUP = `<svg class="cd-teacup" viewBox="0 0 60 40" aria-hidden="tru
   `<path d="M10.6 17.2 Q11.2 33.6 26.4 35.2 Q41.4 34.2 43 17.4 Q27 16 10.6 17.2Z"/>` +
   `<path d="M42.8 20.4 Q51.6 19.4 50.6 25.6 Q49.6 30.4 40.6 29.4"/><path d="M6.4 37.6 Q27.4 39.6 47.8 37.2"/>` +
   `<path d="M22.4 13 Q19.4 9.4 22.6 6.4 Q25.6 3.6 23.2 0.8"/><path d="M30.8 13.4 Q28.6 10.2 31.4 7.6"/></svg>`;
-function countdownAdvance(lead, cdId, skipId) {
-  // The verdict is a live region, so the numeral is switched off in it: a screen reader was read
-  // "4, 3, 2, 1" over the answer it had just started on.
-  return `<div class="countdown">${lead} in <b id="${cdId}" aria-live="off">${settings.countdownSecs}</b></div>` +
+// Three seconds is plenty for a title you have just typed. A verdict with more on it than that (a sung
+// line, a note in the margin, the last page of the run, a challenge's own working) is given longer.
+const VERDICT_LONGER = 2;
+function verdictSecs(short = false) { return settings.countdownSecs + (short ? 0 : VERDICT_LONGER); }
+function countdownAdvance(lead, cdId, skipId, secs = verdictSecs()) {
+  // The bonus shelf's verdict is a live region, so the numeral is switched off in it: a screen reader was read
+  // "4, 3, 2, 1" over the answer it had just started on. The round screen speaks for itself (sayVerdict).
+  return `<div class="countdown">${lead} in <b id="${cdId}" aria-live="off">${secs}</b></div>` +
     `<div class="countdown-acts">` +
       `<button type="button" class="countdown-hold" aria-label="Hold this page, stop the countdown">` +
         `<span class="cd-hold-word">hold${HOLD_DASHES}</span></button>` +
@@ -14456,14 +14672,38 @@ function verdictSpan(fb) {
   return [fb, way];
 }
 function seatVerdict(fb) { seatOnPhone(...verdictSpan(fb)); }
+// A typed page's answer. On a phone whose page is still up for the keyboard, letPageDown does it as the keyboard goes.
+function seatAnswer(fb) {
+  if (!touchFirst()) forgetPageUp();   // an answer has no list to keep the desk under it for
+  else if (pageUp?.owed) letPageDown();
+  else if (!pageUp) {
+    // Writing the answer makes the page shorter for a moment, and the browser pulls it down with it, back to the game's name.
+    if (fb === $("feedback") && !pageMoved && window.scrollY < pageHome) {
+      deskUnder(screens.game, pageHome);
+      window.scrollTo({ top: pageHome, behavior: "instant" });
+    }
+    seatVerdict(fb);
+  }
+}
 
+// Classic, Infinite, or the Daily: a run with no rules of its own. Asked of the page that is up as well,
+// because the bonus shelf leaves gameType on whatever was played last.
+function plainRun() {
+  return screens.game.classList.contains("active") && ["classic", "infinite", "daily"].includes(gameType);
+}
+
+// Where a verdict's way off goes. In a plain run it rides straight under the verdict on every screen:
+// under the song cards it was a scroll away on a phone, and off the foot of most computers too. Everything
+// else keeps it last on a computer, where the grids are. Read at render time: a phone that rotates
+// mid-verdict keeps the page it was dealt, which is harmless for the few seconds it is up.
 function verdictMarkup(head, body, advanceUI) {
-  const adv = `<div class="feedback-advance">${advanceUI}</div>`;
+  const high = plainRun();
+  const adv = `<div class="feedback-advance${high ? " is-high" : ""}">${advanceUI}</div>`;
   // A lineup card that died on this page says so here, right under the verdict, where the eye
   // already is: the strip strikes it too, but a strike in 10px type above the word was easy to
   // miss, and two cards could go on page one without the page saying a word.
   const gone = gameType === "lineup" ? lineupGoneHTML() : "";
-  return matchMedia("(max-width: 560px), (max-height: 560px) and (pointer: coarse)").matches ? head + gone + adv + body : head + gone + body + adv;
+  return high || matchMedia("(max-width: 560px), (max-height: 560px) and (pointer: coarse)").matches ? head + gone + adv + body : head + gone + body + adv;
 }
 
 function settleBonusRound(correct, detail, isTimeout = false) {
@@ -14837,7 +15077,7 @@ function runBonusCountdown() {
   stopBonusCountdown();
   // Tokenised against the run, like the old between-rounds timeout was: quitting and instantly
   // replaying must not let the abandoned run's countdown turn the new run's page.
-  bonusCdValue = settings.countdownSecs;
+  bonusCdValue = verdictSecs();
   bonusCdRunId = bonusRunId;
   armBonusCountdown(1000);
 }
@@ -15837,7 +16077,7 @@ function armBonusQuit() {
   btn.classList.add("armed");
   // A phone prints the first two words, so the heading beside it never has to make room.
   btn.querySelector(".ctl-lab").innerHTML =
-    `${bonusCanStop() ? "stop here?" : "give up?"}<span class="quit-again"> tap again</span>`;
+    `${bonusCanStop() ? "stop here?" : "give up?"}<span class="quit-again"> press again</span>`;
   bonusQuitTimer = setTimeout(disarmBonusQuit, 3000);
 }
 
@@ -19646,6 +19886,7 @@ function snapshotDailyBracelet() {
     albums: roundAlbums.slice(),
     words: roundWords.slice(),
     songs: roundSongs.slice(),
+    wrote: wroteOnMisses(),
     hinted: roundHinted.slice(),
     verseTiers: roundVerseTier.slice(),
     times: roundTimes.slice(),
@@ -19659,6 +19900,27 @@ function snapshotDailyBracelet() {
     lyricLines: lyricLineAnswers,
     timeouts: gameTimeouts,
   };
+}
+
+// What ended each missed page: the title that was handed in, "" where the clock ran out, false where the
+// page was passed, and null on one that was right or that took no title (a sung line, a tapped tile). The
+// miss that burned the page is the last thing in its list of rejects (noteWrongSubmission).
+function wroteOnMisses() {
+  return roundResults.map((ok, i) => ok !== false ? null
+    : roundTyped[i] === null ? false : roundTyped[i] === false ? "" : ((roundRejects[i] || []).at(-1) || {}).title || null);
+}
+// The songs a missed page would have taken, for its row in the list of pages: two of them and a count.
+// Ranked as the verdict ranks them, then titles short enough for the row, then a deal fixed by the word,
+// so the list reads the same each time and is not the same few titles all the way down. Only where a page
+// took any song that sings the word: a challenge, an album, or a guest has rules of its own.
+function missFits(word) {
+  if (!word || typeof word !== "string" || !["classic", "infinite", "daily", "custom"].includes(gameType)) return "";
+  const songs = oneVersionEach(validSongs(word, effectiveStrict(), effectiveNoTitle())
+    .map((s) => ({ s, k: [isAlbumAnswer(s) ? 0 : 1, wordProximity(s, word), s.title.length > 18 ? 1 : 0, dailySeed(word + s.title)] }))
+    .sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.k[2] - b.k[2] || a.k[3] - b.k[3]).map((x) => x.s));
+  const [a, b] = songs.map((s) => `<b>${escapeHtml(censor(s.title))}</b>`);
+  return !a ? "" : !b ? `only ${a} fits` : songs.length === 2 ? `${a} and ${b} fit`
+    : `${a}, ${b}, and&nbsp;${songs.length - 2}&nbsp;more&nbsp;fit`;
 }
 
 // Accept both the versioned bracelet payload and the small legacy Daily record. A legacy
@@ -19689,6 +19951,7 @@ function normalizeDailyBracelet(data, dateStr) {
     albums: array(saved.albums || saved.roundAlbums || raw.roundAlbums),
     words: array(saved.words || saved.roundWords),
     songs: array(saved.songs || saved.roundSongs),
+    wrote: array(saved.wrote).map((w) => typeof w === "string" ? w : null),   // absent on a save from before it was kept: those pages say "missed"
     hinted: array(saved.hinted || saved.roundHinted),
     verseTiers: array(saved.verseTiers || saved.roundVerseTier),
     times: array(saved.times || saved.roundTimes),
@@ -19735,6 +19998,7 @@ function dailyBraceletOptions(extra = {}) {
     verseTiers: snap.verseTiers,
     words: snap.words,
     songs: snap.songs,
+    wrote: snap.wrote,
     times: snap.times,
     trinket: snap.trinket,
     trinketSeed: snap.trinketSeed,
@@ -19860,7 +20124,7 @@ function braceletFilledCount(results) {
 }
 
 // The beads note is a button and a panel, not a <details>: the toggle has to stay on the
-// keepsake row beside Copy and Download while the sheet it opens takes the line below.
+// keepsake row beside Copy picture and Save picture while the sheet it opens takes the line below.
 function braceletMemoryOpen() {
   return $("braceletGuide")?.getAttribute("aria-expanded") === "true";
 }
@@ -19881,7 +20145,7 @@ function setBraceletKeepsakeAvailable(available) {
   // need a caption telling the player the picture is worth keeping. The line is for the one
   // state the buttons cannot explain themselves, a daily result still sealed.
   const note = $("braceletKeepsakeNote");
-  if (note) note.textContent = available ? "" : "Reveal today's result before keeping the strand.";
+  if (note) note.textContent = available ? "" : "Press the tag to open it first.";
 }
 
 // The SVG stays decorative, and the sheet under it is the run played back page by page: the
@@ -19905,7 +20169,8 @@ function renderBraceletDetails(results, albums, opts) {
   setBraceletKeepsakeAvailable(!sealed);
 
   if (sealed) {
-    if (summary) summary.textContent = "Today's 13-page bracelet is sealed. Press Open on its tag to see the tally and the strand.";
+    const late = dailyRunDate && dailyRunDate !== todayKey();   // the tag's own words (renderShareButton)
+    if (summary) summary.textContent = `${late ? "This" : "Today's"} bracelet is sealed. Press Open on its tag to see the tally and the strand.`;
     if (memory) memory.hidden = true;
     if (guide) { guide.hidden = true; setBraceletMemoryOpen(false); }
     if (recap) recap.innerHTML = "";
@@ -19926,7 +20191,7 @@ function renderBraceletDetails(results, albums, opts) {
     const finish = braceletFinish(results[i], i, opts);
     if (!allFinishes.includes(finish)) allFinishes.push(finish);
   }
-  const parts = [`${filled} page${filled === 1 ? "" : "s"} strung`, `${correct} correct`, `${missed} missed`];
+  const parts = [`${filled} page${filled === 1 ? "" : "s"}`, `${correct} ${gameType === "infinite" ? "named" : "correct"}`, `${missed} missed`];
   if (allFinishes.includes("matte")) parts.push(`${hinted.filter(Boolean).length} hinted`);
   // Read straight off verseTiers rather than gating on a finish, because the two no longer
   // agree: every recorded tier hangs a nib, but only a word-perfect one is strung as a pearl,
@@ -19944,6 +20209,10 @@ function renderBraceletDetails(results, albums, opts) {
     const words = Array.isArray(opts.words) ? opts.words : roundWords;
     const songs = Array.isArray(opts.songs) ? opts.songs : roundSongs;
     const times = Array.isArray(opts.times) ? opts.times : roundTimes;
+    const wrote = Array.isArray(opts.wrote) ? opts.wrote : Array.isArray(opts.songs) ? [] : wroteOnMisses();
+    // A page that was handed nothing, in the verdict's own words.
+    const unsent = (i) => comboRuleActive() ? "the clock ran out"
+      : !(currentMode.seconds > 0) || (newSongRuleActive() && !words[i]) ? "you passed" : "the page ran out";
     const palette = opts.colors && typeof opts.colors === "object" ? opts.colors : albumPalette();
     // The row is deliberately short of words. The finish rides along as a swatch and the
     // dangle is named only when it is one of the special ones: printing "glossy bead, correct
@@ -19955,7 +20224,7 @@ function renderBraceletDetails(results, albums, opts) {
       const ok = results[i] === true;
       const finish = braceletFinish(results[i], i, opts);
       const shown = words[i] || (Array.isArray(opts.words) ? null : roundPrompts[i]);
-      const prompt = shown === "" ? "" : shown ? [].concat(shown).map((w) => `“${w}”`).join(" + ") : "prompt not kept";
+      const prompt = shown ? [].concat(shown).map(printedWord).join(" + ") : "";
       // A Double Trouble or Name Three page took several songs and its bead is strung in all of
       // them, so the note names them all rather than only the one that closed the page.
       // A lost page keeps the ones it had: they were right, whatever ended it.
@@ -19963,14 +20232,18 @@ function renderBraceletDetails(results, albums, opts) {
       const title = commonRuleActive() ? commonSpeedWord(ok, times[i]) : ok && songs[i] ? [...also.map((a) => a.title), songs[i]].map((t) => censor(String(t))).join(" + ")
         : ok ? "correct answer"
         : also.length ? `${countWord(also.length)} of ${countWord((currentChallenge && currentChallenge.need) || 2)}: ${also.map((a) => censor(String(a.title))).join(" + ")}`
-        : "no song strung";
-      // The page's own album only beside its own song. A lost page's is the wrong song's, and printed
-      // under "no song strung" it named a record that had nothing to do with the page.
+        : wrote[i] ? censor(String(wrote[i])) : wrote[i] === "" ? unsent(i) : wrote[i] === false ? "you passed" : "missed";
+      // The page's own album only beside its own song: a lost page's is the wrong song's.
       const album = [...new Set([...also.map((a) => a.album), ok && albums[i]].filter(Boolean))].join(" + ");
       const elapsed = typeof times[i] === "number" && isFinite(times[i])
         ? `${times[i].toFixed(times[i] < 10 ? 1 : 0).replace(/\.0$/, "")}s` : "";
       const trinket = ok ? braceletTrinketId(i, opts) : null;
-      const meta = [album, elapsed, BRACELET_TRINKET_COPY[trinket]].filter(Boolean).join(" · ");
+      const act = !Array.isArray(opts.songs) && IMPOSTOR_ACTS[roundImpostorAct[i]];
+      // A page that was simply missed is written in red, with the cross where a title was handed in, and
+      // says what would have fit in place of its time.
+      const miss = !ok && !also.length && !act && !commonRuleActive();
+      const meta = miss ? missFits(shown)
+        : escapeHtml([album, elapsed, BRACELET_TRINKET_COPY[trinket]].filter(Boolean).join(" · "));
       // The row leads with the strand's own bead for this page, drawn by the same builder, so
       // the note and the bead it describes are the same bead. A rule with its own bead colours
       // (Impostor's fakes, Common Thread's speed ramp, a guest's two voices) wins over the
@@ -19982,12 +20255,12 @@ function renderBraceletDetails(results, albums, opts) {
       const hue = typeof raw === "string" ? (hex(raw) ? raw : "")
         : Array.isArray(raw) ? raw.filter(hex)
         : raw && Array.isArray(raw.colors) ? { ...raw, colors: raw.colors.filter(hex) } : "";
-      return `<li class="bracelet-recap-item" value="${i + 1}">` +
+      return `<li class="bracelet-recap-item${miss ? " is-miss" : ""}" value="${i + 1}">` +
         `<span class="bracelet-recap-bead">${beadPreviewSVG(finish, hue || undefined, i)}</span>` +
-        `<span class="bracelet-recap-page">page ${i + 1}${prompt ? ` · ${escapeHtml(prompt)}` : ""}</span>` +
-        `<span class="bracelet-recap-title">${escapeHtml((!Array.isArray(opts.songs) && IMPOSTOR_ACTS[roundImpostorAct[i]]) || title)}` +
+        `<span class="bracelet-recap-page">${prompt ? `<b class="bracelet-recap-word">${escapeHtml(prompt)}</b> ` : ""}page ${i + 1}</span>` +
+        `<span class="bracelet-recap-title">${miss && wrote[i] ? verdictMark("bad", "inl") + `<span class="sr-only">you wrote </span>` : ""}${escapeHtml(act || title)}` +
           `<span class="sr-only"> · ${escapeHtml(BRACELET_FINISH_COPY[finish] || "")}</span></span>` +
-        (meta ? `<span class="bracelet-recap-meta">${escapeHtml(meta)}</span>` : "") + `</li>`;
+        (meta ? `<span class="bracelet-recap-meta">${meta}</span>` : "") + `</li>`;
     }).join("");
     const omitted = layout.omitted > 0
       ? `<p class="bracelet-recap-note">The strand shows the latest ${layout.visibleCount} pages. ${layout.omitted} earlier page${layout.omitted === 1 ? " is" : "s are"} already strung into the loop.</p>` : "";
@@ -20062,14 +20335,14 @@ function cardVars() {
 // The tally shapes every end path can produce, for __dev.results.tally. Kept beside
 // setFinalTally so a new end path's shape gets added here in the same edit.
 const TALLY_PREVIEWS = {
-  classic:  { score: "10", sub: [{ v: "13", l: "pages" }, { v: "1:42", l: "on the clock" }, { v: "+6", l: "verse bonus", gloss: "verse-bonus" }] },
-  relaxed:  { score: "9",  sub: [{ v: "13", l: "pages" }] },
+  classic:  { unit: { of: TOTAL_ROUNDS }, score: "10", sub: [{ v: "12", l: "your best", best: true }, { v: "1:42", l: "time taken" }, { v: "+6", l: "verse bonus", gloss: "verse-bonus" }] },
+  relaxed:  { unit: { of: TOTAL_ROUNDS }, score: "9", sub: [{ v: "8", l: "old best", best: true }] },
   daily:    { score: "?",  sub: null },
-  infinite: { score: "24", sub: [{ v: "21", l: "correct" }, { v: "6:31", l: "on the clock" }, { v: "+11", l: "verse bonus", gloss: "verse-bonus" }], unit: "pages" },
-  risk:     { score: "14", sub: [{ v: "12", l: "needed" }, { v: "2:08", l: "on the clock" }], unit: "beads" },
+  infinite: { score: "24", sub: [{ v: "21", l: "named" }, { v: "19", l: "old best", best: true }, { v: "6:31", l: "time taken" }, { v: "+11", l: "verse bonus", gloss: "verse-bonus" }], unit: "pages reached" },
+  risk:     { score: "14", sub: [{ v: "12", l: "needed" }, { v: "2:08", l: "time taken" }], unit: "beads" },
   // A challenge a rule ended early, with the one rule figure a card can add (Insurance's).
-  challenge: { score: "6", sub: [{ v: "7/13", l: "pages" }, { v: "1:04", l: "on the clock" }, { v: "+3", l: "verse bonus", gloss: "verse-bonus" }, { v: "3", l: "shields spent" }] },
-  ink:      { score: "984", sub: [{ v: "900", l: "needed" }, { v: "3:51", l: "on the clock" }, { v: "+9", l: "verse bonus", gloss: "verse-bonus" }], unit: "characters" },
+  challenge: { score: "6", sub: [{ v: "7/13", l: "pages" }, { v: "1:04", l: "time taken" }, { v: "+3", l: "verse bonus", gloss: "verse-bonus" }, { v: "3", l: "shields spent" }] },
+  ink:      { score: "984", sub: [{ v: "900", l: "needed" }, { v: "3:51", l: "time taken" }, { v: "+9", l: "verse bonus", gloss: "verse-bonus" }], unit: "characters" },
 };
 
 /* ---- The run-story stamp ----
@@ -20091,7 +20364,8 @@ const TALLY_PREVIEWS = {
    without being named anywhere: Ruthless writes a time rather than thirteen judged pages, and
    the bonus shelf ends on its own back cover and never reaches this screen at all. The data is
    the gate. Adding a mode list here would be a second gate to keep in step with the first. */
-const STORY_COMEBACK_TAIL = 5;   // correct answers to close on, after a run that had a miss in it
+const STORY_COMEBACK_TAIL = 5;   // correct answers to close on...
+const STORY_COMEBACK_MISSES = 3; // ...after at least this many misses: with one, it landed on a third of a good player's runs
 const STORY_MEMORY_LINES = 3;    // accepted lyric-line answers that make a run one sung from memory
 // The sung stamps, for a run where a lyric line is the only answer taken. Each count is for a
 // thirteen-page run (see sungNeed).
@@ -20150,12 +20424,12 @@ const RUN_STORIES = [
       && roundResults.length === (surviveRuleActive() ? surviveTarget() : sessionRounds())   // Thirty-One runs to its own target
       && roundResults.every(Boolean) && hintsUsed === 0 && gameTimeouts === 0
       && roundRejects.every((list) => !(list || []).length) },
-  // Fell apart somewhere, then closed the run out. Both halves are required: without the miss
+  // Fell apart somewhere, then closed the run out. Both halves are required: without the misses
   // this is just a good run, and without the tail it is just a run with a miss in it.
   { id: "comeback", words: ["comeback"],
-    tip: `Missed a page, then closed the run on ${STORY_COMEBACK_TAIL} right in a row`,
+    tip: `Missed ${STORY_COMEBACK_MISSES} or more pages, then got the last ${STORY_COMEBACK_TAIL} right`,
     test: () =>
-      roundResults.includes(false) && trailingCorrect() >= STORY_COMEBACK_TAIL },
+      roundResults.filter((ok) => ok === false).length >= STORY_COMEBACK_MISSES && trailingCorrect() >= STORY_COMEBACK_TAIL },
   // Sung rather than named, three times over. It has to have been a choice, so a page that took
   // nothing but a line (all of Lyricist, half of Switch-Up) does not count: pressed on those, it
   // landed on nearly every run.
@@ -20249,21 +20523,23 @@ const tallyLabel = () => document.querySelector("#screen-results > .word-label")
 // nothing at all for a held-back daily, where the rule is dropped rather than drawn over
 // an empty row. `unit` names what the big number counts on the paths where that isn't
 // self-evident: Infinite counts rounds, a risk challenge counts beads. It is words, or
-// { from, name, ink } for the one that ends on an album written in its own ink (Deep Cut).
+// { from, name, ink } for the one that ends on an album written in its own ink (Deep Cut), or { of }
+// for a score out of a fixed number of pages, written after it in the same hand ("9 / 13").
 function setFinalTally(score, sub, unit) {
   tallyLabel().textContent = "the final tally";
   $("finalScore").classList.remove("is-song");
   $("finalScore").textContent = score;
-  const named = unit && typeof unit === "object";
+  const of = unit && unit.of, named = unit && unit.name;
+  $("finalUnit").classList.toggle("is-of", !!of);
   $("finalUnit").classList.toggle("is-named", !!named);
   if (named) $("finalUnit").innerHTML = `<span>${escapeHtml(unit.from)}</span><b class="tally-album" style="--alb:${unit.ink}">${escapeHtml(unit.name)}</b>`;
-  else $("finalUnit").textContent = unit || "";
+  else $("finalUnit").textContent = of ? `/ ${of}` : unit || "";
   const cells = Array.isArray(sub) ? sub.filter((c) => c && c.v != null && c.v !== "") : [];
   const prose = typeof sub === "string" ? sub : "";
   const led = $("finalLedger");
   led.style.gridTemplateColumns = "repeat(" + Math.max(cells.length, 1) + ", 1fr)";
   led.innerHTML = cells.map((c) =>
-    `<div class="cell"><div class="tally-v">${escapeHtml(String(c.v))}</div>` +
+    `<div class="cell${c.best ? " is-best" : ""}"><div class="tally-v">${escapeHtml(String(c.v))}</div>` +
     `<div class="tally-l">${c.gloss ? glossWord(c.gloss, escapeHtml(String(c.l))) : escapeHtml(String(c.l))}</div></div>`).join("");
   $("finalSub").textContent = prose;
   $("finalRule").style.display = (cells.length || prose) ? "" : "none";
@@ -20295,9 +20571,23 @@ function setHuntHeadline(won) {
 // never prints a "+0". `secs` is null for a run with no clock at all.
 function tallyTail(secs) {
   const cells = [];
-  if (secs != null) cells.push({ v: fmtTime(secs), l: "on the clock" });
+  if (secs != null) cells.push({ v: fmtTime(secs), l: "time taken" });
   if (verseBonus > 0) cells.push({ v: "+" + verseBonus, l: "verse bonus", gloss: "verse-bonus" });
   return cells;
+}
+// Whether that was good, beside how it went: the best this board held as the run walked in, or
+// nothing on a first score. A run that has just passed it calls it the old one.
+function bestCell(was, now) {
+  return was ? { best: true, v: String(was.score), l: score > 0 && now > was.score ? "old best" : "your best" } : null;
+}
+// The records were voided in Settings over this page, or that was undone: the best, and the news of having
+// passed it, go and come back with them.
+function showTallyBest(on) {
+  $("newBestBanner").hidden = !on;
+  const led = $("finalLedger"), best = led.querySelector(".is-best");
+  if (!best) return;
+  best.hidden = !on;
+  led.style.gridTemplateColumns = `repeat(${led.querySelectorAll(".cell:not([hidden])").length}, 1fr)`;
 }
 // The time a sandboxed run shows: its answer clock where it had one, Relaxed's count-up where
 // it did not. The same reading the main path makes, minus its records bookkeeping.
@@ -20384,13 +20674,13 @@ function buildCardMeta() {
     if (n === of) perfect = true;
     return { v: n + "/" + of, l: n === of ? "perfect" : "strung" };
   };
-  const clock = runTime != null ? { v: fmtTime(runTime), l: "on the clock" } : null;
+  const clock = runTime != null ? { v: fmtTime(runTime), l: "time taken" } : null;
 
   if (gameType === "infinite") {
     title = "Infinite Run";
-    headline = [{ v: String(roundResults.length), l: roundResults.length === 1 ? "page" : "pages" }, clock].filter(Boolean);
+    headline = [{ v: String(roundResults.length), l: roundResults.length === 1 ? "page reached" : "pages reached" }, clock].filter(Boolean);
     stats.push({ v: currentMode.label, l: "difficulty" });
-    stats.push({ v: String(correct), l: "strung" });
+    stats.push({ v: String(correct), l: "named" });
   } else if (gameType === "album" && focusAlbum) {
     // The album is what was played, so it takes the whole headline line to itself, where
     // even The Tortured Poets Department fits whole. The score drops to the first chip.
@@ -20442,7 +20732,7 @@ function buildCardMeta() {
     };
     darkRun = !!ch.dark;   // the kicker's dark side label says so; the title is the name
     title = ch.name;
-    const chClock = ch.secs != null ? { v: fmtTime(ch.secs), l: "on the clock" } : null;
+    const chClock = ch.secs != null ? { v: fmtTime(ch.secs), l: "time taken" } : null;
     // A risk challenge is scored in beads against a target rather than out of its pages, the
     // same reading the tally on screen gives it, and the pair reads as the verdict.
     if (ch.bead) {
@@ -20547,7 +20837,7 @@ function buildBackMeta() {
 
 /* ---------- Taking a keepsake off the page ----------
    One handler behind every "save this" button on the site (the results bracelet, the bonus
-   shelf's back cover). The bracelet has explicit Copy and Download controls; the older
+   shelf's back cover). The bracelet has explicit Copy picture and Save picture controls; the older
    compact mark also keeps its shift/command shortcut. If the browser cannot write images to the
    clipboard, the copy path falls back to a download. Guards against a double-click while
    rasterising.
@@ -20660,7 +20950,7 @@ function saveBackPNG(e) {
 
 function renderBracelet() {
   // Compact is the short in-run strand: the same beads, with charms tucked close. Fixed
-  // thirteen-page runs keep their bare working end; rolling runs number each readable section.
+  // thirteen-page runs keep their bare working end; rolling runs slide along and count what has gone by.
   // The full charm drop is saved for results, where the bracelet is the point.
   const base = { compact: true, colors: albumPalette(), hinted: roundHinted, verseTiers: roundVerseTier };
   const uncappedStrand = gameType === "infinite" || customInfinite();
@@ -20688,15 +20978,15 @@ function renderBracelet() {
   $("pageNum").textContent = pg;
   renderPageRegister(pg, uncapped);
   renderBestMark(pg);
+  fitModeName();
   // The gutter's third occupant, painted from the same place as the other two so a resumed
   // run puts its streak back in the margin without a start path having to remember to.
   renderStreakMark();
-  // Voice the progress the bracelet shows visually (the SVG is aria-hidden). Only
-  // re-announces when the text changes, so it fires on round advance and after a verdict.
+  // Voice the progress the bracelet shows visually (the SVG is aria-hidden), as a page opens.
   const sr = $("srStatus");
   if (sr) {
     const last = surviveRuleActive() ? surviveTarget() : uncapped ? 0 : sessionRounds();
-    const progress = last ? `Page ${pg} of ${last}. ` : `Page ${pg}. `;
+    const progress = last ? `Page ${pg} of ${last}.` : `Page ${pg}.`;
     const latest = braceletFilledCount(roundResults) - 1;
     const finish = latest >= 0 ? braceletFinish(roundResults[latest], latest,
       braceletRenderOptions(roundResults, opts)) : null;
@@ -20714,7 +21004,14 @@ function renderBracelet() {
     const left = Math.max(0, lives);
     const livesLeft = gameType === "infinite" || customInfinite()
       ? ` ${left} ${left === 1 ? "life" : "lives"} left.` : "";
-    sr.textContent = progress + `${correct} correct so far.` + livesLeft + bead + best;
+    // The score and the bead belong to the verdict, where there is time for them (sayVerdict). Said again as the
+    // page turned, they ran on over the clock. A page in play is told only what is new: where it is, the terms as
+    // the run opens, and the lives when the page before took one (its own verdict says so too, livesLeftNote).
+    if (roundResults.length >= pg) { srTally = `${correct} ${rollingStrand ? "named" : "correct"} so far.` + bead; return; }
+    const terms = opening && gameType !== "challenge"   // a challenge has read its own card out
+      ? ` ${{ daily: "The Daily", lineup: "The lineup" }[gameType] || currentMode.label}, ${currentMode.seconds > 0 ? `${plural(currentMode.seconds, "second")} a page` : "no clock"}.` : "";
+    $("srVerdict").textContent = "";
+    sr.textContent = progress + terms + (opening || roundResults.at(-1) === false ? livesLeft : "") + best;
   }
 }
 
@@ -20731,8 +21028,8 @@ function renderBracelet() {
    (scripts/ui/best-mark). One straight rule in the line's own face is the one that stayed clean.
 
    Past the best on ARRIVAL at the next page, not on its verdict: a run that reaches page 25
-   has gone further than one that ended on 24 whatever page 25 does. It says nothing about a
-   record being set, because a run left part-way from here sets none.
+   has gone further than one that ended on 24 whatever page 25 does. Once that page is answered,
+   closing the notebook files the run as well (infiniteCanStop). A closed tab still files nothing.
 
    Infinite only. It reads loadRecords and writes nothing, so a "don't log runs" run shows it
    too. Custom's endless runs keep no board, and a first run has no best to show. */
@@ -20834,6 +21131,7 @@ function renderStreakMark() {
   }
   el.textContent = String(correctStreak);
   el.style.color = streakTier(correctStreak).ink;
+  el.classList.toggle("is-two", correctStreak > 9 && correctStreak < 100);
   el.classList.toggle("is-long", correctStreak > 99);   // three figures ran into "page" on a phone
   el.classList.add("show");
 }
@@ -20943,19 +21241,23 @@ function renderLives() {
   if (!el) return;
   if (gameType !== "infinite" && !customInfinite()) { el.classList.remove("show"); el.innerHTML = ""; return; }
   const total = runStartingLives();
+  // The stroke is drawn as the life goes, and only that one: painted again on every page, the old ones redrew themselves too.
+  const struck = lives < +el.dataset.lives ? " is-struck" : "";
+  el.dataset.lives = lives;
   // A Custom endless run can be given up to CUSTOM_LIVES_TYPED_MAX lives, and the margin holds
   // about seven strokes above the foot of a page before the column runs off the paper. Past
   // that, one stroke stands for them all with the count written beside it in pencil.
   if (total > LIVES_MARKS_MAX) {
-    el.innerHTML = `<span class="life-mark${lives > 0 ? "" : " spent"}" aria-hidden="true"></span>` +
+    el.classList.remove("is-few");
+    el.innerHTML = `<span class="life-mark${lives > 0 ? "" : " spent" + struck}" aria-hidden="true"></span>` +
       `<span class="life-count" aria-hidden="true">${Math.max(0, lives)}</span>`;
     el.classList.add("show");
     return;
   }
+  el.classList.toggle("is-few", total <= 3);   // a phone has room for three beside the word
   let marks = "";
   for (let i = 0; i < total; i++) {
-    const spent = i >= lives;
-    marks += `<span class="life-mark${spent ? " spent" : ""}" aria-hidden="true"></span>`;
+    marks += `<span class="life-mark${i >= lives ? " spent" : ""}${i === lives ? struck : ""}" aria-hidden="true"></span>`;
   }
   el.innerHTML = marks;
   el.classList.add("show");
@@ -21516,6 +21818,14 @@ function installCorpus(grouped, words, opts = {}) {
     shortForms.set(key, shortForms.has(key) ? null : s);
   }
   for (const [key, s] of shortForms) if (s) titleIndex.set(key, s);
+  // Nor is anybody held to the "The" of The Great War or the "A" of A Place In This World. Kept as an
+  // alias, so the late list on Hard finishes one begun at its second word. Under the same clash rule.
+  const bareForms = new Map();
+  for (const [full, s] of titleIndex) {
+    const key = full.replace(/^(?:the|a|an) /, "");
+    if (key !== full && !titleIndex.has(key)) bareForms.set(key, bareForms.has(key) && bareForms.get(key) !== s ? null : s);
+  }
+  for (const [key, s] of bareForms) if (s) { titleIndex.set(key, s); s._aliasNorms.push(key); }
   // Spaceless fallback: forgive misplaced spaces ("all to owell" -> "all too well") by
   // indexing each title/alias with its spaces stripped. Only kept when unambiguous — if
   // two distinct songs collapse to the same spaceless key, we drop it rather than guess.
@@ -22794,7 +23104,7 @@ function indexPlayableWords(cfg = TAYLOR_BUCKETS) {
     if (hardN >= cfg.hard[0]) normal.push(w);
     else if (hardN >= 1) normalTail.push(w);
     // The opener: a word common enough for Easy's pool AND dealable on a Normal page, so
-    // page one of a Relaxed, Easy or Normal run can be one whatever the title rule (see
+    // page one of a Relaxed, Easy, Normal, or Lyricist run can be one whatever the title rule (see
     // openerWords). It reuses the catalogue's own easy line rather than a new number, which
     // is what makes it a no-op on Easy and keeps a 22-song catalogue from having none.
     if (easyN >= cfg.easy && hardN >= cfg.hard[0]) opener.push(w);
@@ -22853,7 +23163,7 @@ function refreshStartBoard() {
     if (el) el.innerHTML = `<div class="best-empty">your own rules, so no records</div>`;
   } else {
     if (t) t.textContent = "Your best";
-    renderBestLine($("startBest"), boardMode(), { compact: true });
+    renderBestLine($("startBest"), boardMode());
   }
   // The column fills the row, so it is the same width behind a short best line as behind a long
   // one and the note's size watch never fires on a change of mode. Without this the note kept
@@ -22897,7 +23207,7 @@ function updateBlurb() {
       // with no words in it. So each mark stands beside its own words. They were a row of five marks
       // and then a sentence, and the sentence only ever explained two of the five.
       // Infinite's lives are not restated: the lives row sits directly above.
-      b.innerHTML = termPairsHTML(modeTermList(currentMode));
+      b.innerHTML = termPairsHTML(modeTermList(currentMode, gameType));
     }
   }
   updateTagline();
@@ -22929,6 +23239,8 @@ function updateTagline() {
     ? (customPreset ? normalizeCustomMode(customPreset.mode) : activeCustomMode())
     : currentMode;
   const clockOf = (m) => (m.seconds > 0 ? `${plural(m.seconds, "second")} each` : "no timer");
+  // An album's day names the album and leaves the page count to the page itself, which keeps the line to one row on a phone.
+  const birthday = gameType === "daily" && dailyAlbumShort(dailyRunDate || todayKey(), "debut");
   const clock = clockOf(cm);
   // The Challenges page isn't a run of the mode the front page is set to, and that line could say
   // "no timer" over a card with a ten-second clock. A newcomer who followed a link here reads this first.
@@ -22937,7 +23249,7 @@ function updateTagline() {
   // their own, so the front page's pick is the wrong game to name over them. The words are the ones
   // that run will wear, on the tab picked here.
   const here = (n) => !!screens[n]?.classList.contains("active");
-  const page = here("deal") ? "the dice picked this one"
+  const page = here("deal") ? (dealt?.first ? `one a day · ${TOTAL_ROUNDS} pages · ${clockOf(dailyMode(todayKey()))}` : "the dice picked this one")
     : here("guests") ? "other artists' songs · one artist a game"
     : here("guestdetail") && guestSelected
     ? `${TOTAL_ROUNDS} pages · ${clockOf(MODES[guestSelectedDiff])} · ` +
@@ -22959,7 +23271,7 @@ function updateTagline() {
     ? (bonusTimed(bonusGame) ? "one album · the clock is the score"
        : `${bonusEndless ? "endless pages" : `${BONUS_ROUNDS} pages`} · ${bonusRunLength(bonusGame)[1]} · bonus game`)
     : gameType === "infinite"
-    ? `endless pages · ${(VARIANT_LABELS[infiniteVariant] || VARIANT_LABELS["3lives"]).toLowerCase()} · ${clock}`
+    ? `infinite · ${(VARIANT_LABELS[infiniteVariant] || VARIANT_LABELS["3lives"]).toLowerCase()} · ${clock}`
     : gameType === "custom"
     ? `${cm.rounds === 0 ? "endless pages" : plural(cm.rounds, "page")} · ${clock} · your own rules`
     // A guest run is the one place where "name the song" doesn't mean a Taylor song, and the
@@ -22976,7 +23288,8 @@ function updateTagline() {
     : gameType === "challenge" && currentChallenge
     ? `${currentChallenge.name} · ${challengeTagline(currentChallenge, clock)}`
     : gameType === "daily"
-    ? `${dailyRunDate && dailyRunDate !== todayKey() ? longDailyDay(dailyRunDate) + "'s" : "today's"} daily · ${TOTAL_ROUNDS} pages · ${clock}`
+    ? `${dailyRunDate && dailyRunDate !== todayKey() ? longDailyDay(dailyRunDate) + "'s" : "today's"} ` +
+      `${birthday ? birthday + " daily" : `daily · ${TOTAL_ROUNDS} pages`} · ${clock}`
     : gameType === "album" && focusAlbum
     ? `${focusAlbum} · ${TOTAL_ROUNDS} pages · ${clock}`
     : `${TOTAL_ROUNDS} pages · ${clock} · ${currentMode.label} difficulty`);
@@ -22997,7 +23310,7 @@ function updateTagline() {
     `<span class="tag-seg">${escapeHtml(t)}${i < parts.length - 1 ? `<span class="tag-dot">\u00a0·</span>` : ""}</span>`);
   const badge = dark ? ` ${darkLabel("tagline-dark")}` : "";
   // A line that leads with a name (a challenge's, an album's, a day's) rather than a count of pages.
-  const [name, ...terms] = segs, leads = terms.length > 0 && !/^(\d+|endless) pages?$/.test(parts[0]);
+  const [name, ...terms] = segs, leads = terms.length > 0 && !/^((\d+|endless) pages?|infinite)$/.test(parts[0]);
   el.innerHTML = leads ? `${name} <span class="tag-terms">${terms.join(" ")}${badge}</span>` : segs.join(" ") + badge;
   requestAnimationFrame(breakTagline);
 }
@@ -23220,6 +23533,7 @@ function renderDeskLyric(key = todayKey(), forced = null) {
 }
 function refreshDateSurfaces() {
   shownDayKey = todayKey();   // whatever moved the date, the page is now showing THIS day
+  if (gameType === "daily") updateTagline();   // a Daily still open is not today's any more
   renderAnniversaryNote();
   renderDayTape();
   window.deskCalendar?.refresh();
@@ -23629,6 +23943,106 @@ function dailyPageNext(dateStr) {
     : progress.round > 0 && progress.round < TOTAL_ROUNDS ? progress.round + 1
     : progress.live && progress.live.round === 1 ? 1 : 0;
 }
+// The album a day's words are dealt from, or null: its birthday, once there is a pool behind it (anniversaryPool).
+function dailyAlbumOn(dateStr) {
+  const album = playableWords.length && anniversaryAlbumFor(dateStr);
+  return album && anniversaryPool(dateStr).pool ? album : null;
+}
+// Its name where there is one short line to say it in, or "" on an ordinary day.
+function dailyAlbumShort(dateStr, first = "her debut") {
+  const album = dailyAlbumOn(dateStr);
+  return !album ? "" : album === "Taylor Swift" ? first : shortAlbum(album);
+}
+/* ---------- A friend's bracelet ----------
+   The address the copy tag leaves at the foot of a result carries that result: the day, thirteen marks, and the seconds. Opening
+   it ties the game's own manila tag to the Daily ticket, and once this player's day is done the friend's strand hangs under theirs.
+   There is no server, no name, and nothing that says who did better. The score is counted off the marks, never read, so the two
+   cannot disagree. Anybody can still write a link by hand, which is harmless only while nothing here ranks: nothing may.
+   The address is open to anybody, so nothing but this exact shape is read, a day that has a ticket, and none of it is printed.
+   A mark is a studio album's letter in STUDIO_ALBUMS order, s for a song off any other shelf, or 0 for a miss. */
+const FRIEND_SHAPE = /^(\d{4}-\d{2}-\d{2})\.([a-ls0]{13})(?:\.(\d{1,4}))?$/;
+const strandMarks = (results, albums) => Array.from({ length: TOTAL_ROUNDS }, (_, i) => {
+  const at = STUDIO_ALBUMS.indexOf(albums[i]);
+  return !results[i] ? "0" : at < 0 ? "s" : String.fromCharCode(97 + at);
+}).join("");
+function friendLink(dateStr) {
+  const secs = Math.round(dailyShareTime || 0);
+  return `${SITE_URL}/?friend=${dateStr}.${strandMarks(roundResults, roundAlbums)}` + (secs > 0 && secs < 9999 ? "." + secs : "");
+}
+function readFriend(raw) {
+  const [, day, marks, secs] = FRIEND_SHAPE.exec(raw || "") || [];
+  // A friend further east can be a day ahead. Date.parse lets February 30 by, so the day has to come back as it went in.
+  if (!day || Number.isNaN(Date.parse(day)) || keyPlus(day, 0) !== day || day < LAUNCH_DATE || day > keyPlus(todayKey(), 1)) return null;
+  const results = [...marks].map((c) => c !== "0");
+  return { day, marks, results, albums: [...marks].map((c) => STUDIO_ALBUMS[c.charCodeAt(0) - 97] || null),
+    score: results.filter(Boolean).length, time: secs ? +secs : null };
+}
+// Off the address as the notebook opens, and out of the bar, so a reload or a copied address does not carry it on. Kept until
+// its day is over. One from a day gone by is spoken of on this visit and never kept.
+let friendHere = null;
+function takeFriendFromAddress() {
+  try {
+    const params = new URLSearchParams(location.search);
+    if (!params.has("friend")) return;
+    const raw = params.get("friend");
+    params.delete("friend");
+    const qs = params.toString();
+    history.replaceState(history.state, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
+    friendHere = readFriend(raw);
+    if (friendHere?.day >= todayKey()) { localStorage.setItem(DAILY_FRIEND_KEY, raw); friendHere = null; }
+  } catch (e) { /* storage unavailable: this visit has it all the same */ }
+}
+function keptFriend() {
+  try { return readFriend(localStorage.getItem(DAILY_FRIEND_KEY)); } catch (e) { return null; }
+}
+// A player who presses the link they have just sent is not their own friend.
+function isOwnStrand(friend) {
+  const own = loadDailyResult(friend.day);
+  return !!own && strandMarks(own.roundResults || [], own.roundAlbums || []) === friend.marks && Math.round(own.tm || 0) === (friend.time || 0);
+}
+// The copy tag's own card laid on its side, tied through a hole in the foot of the ticket.
+function renderFriendTag(done) {
+  $("friendTag")?.remove();
+  const today = todayKey();
+  let friend = keptFriend();
+  if (friend && friend.day < today) { try { localStorage.removeItem(DAILY_FRIEND_KEY); } catch (e) {} friend = null; }
+  friend ||= friendHere;
+  if (!friend || isOwnStrand(friend)) return;
+  const days = Math.round((Date.parse(today) - Date.parse(friend.day)) / 864e5);
+  const named = (o) => new Date(friend.day + "T00:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", ...o });
+  const [type, hand] = days === 0 ? [`A FRIEND GOT ${friend.score} OF ${TOTAL_ROUNDS}`, done ? "see both" : "your turn"]
+    : [`THAT ONE ${days > 0 ? "WAS" : "IS"} ${(Math.abs(days) < 7 ? named({ weekday: "long" }) : named({ month: "short", day: "numeric" })).toUpperCase()}’S`, days > 0 ? "here’s today’s" : "not yet"];
+  const hx = 32 + type.length * 8.2 + 11, w = Math.round(hx + { "your turn": 58, "see both": 55, "here’s today’s": 86, "not yet": 46 }[hand] + 13);
+  const tag = document.createElement("div");
+  tag.id = "friendTag";
+  tag.className = "friend-tag";
+  tag.innerHTML = `<svg viewBox="0 0 ${w} 42" width="${w}" role="img" aria-label="${type.toLowerCase()}, ${hand}">` +
+    `<path class="tag-stock" d="M1.2 12.9 L10.5 1.4 L${w - 2.6} 1.1 Q${w - 1.1} 1.1 ${w - 1.1} 2.6 L${w - 1.4} 39.3 Q${w - 1.4} 40.8 ${w - 2.9} 40.8 L10.2 40.6 L1.3 29.3 Z"/>` +
+    `<circle class="tag-ring" cx="14" cy="21" r="6"/><circle class="tag-hole" cx="14" cy="21" r="2.5"/>` +
+    `<text class="tag-type" x="32" y="25">${type}</text><text class="tag-hand" x="${hx.toFixed(1)}" y="26.4">${hand}</text>` +
+    `<circle class="friend-eye" cx="15.4" cy="-13" r="2.3"/>` +
+    `<g class="friend-thread"><path d="M14.2 -13.4 C12.4 -6.2 11.9 7.4 13.1 20.6"/><path d="M16.5 -12.6 C18.3 -4.6 17.5 9 15.1 20.8"/></g></svg>`;
+  // It hangs off the ticket and reads as a way in, so a press on it is the ticket's. The ticket is the button, for a keyboard and a screen reader.
+  if (days >= 0) {
+    tag.classList.add("is-way-in");
+    tag.addEventListener("click", () => $("dailyBtn").click());
+  }
+  $("dailyBtn").after(tag);
+}
+// Their strand under this player's, bead for bead, once this day is finished and unsealed.
+function hangFriendStrand(dateStr) {
+  $("friendStrand")?.remove();
+  const friend = [keptFriend(), friendHere].find((f) => f?.day === dateStr);
+  if (!friend || isOwnStrand(friend)) return;
+  const el = document.createElement("div");
+  el.id = "friendStrand";
+  el.className = "friend-strand";
+  const time = fmtTime(friend.time);
+  el.innerHTML = `<p class="friend-cap">a friend’s bracelet <span>${friend.score}/${TOTAL_ROUNDS}${time ? " · " + time : ""}</span></p>` +
+    `<div class="bracelet bracelet-finished" aria-hidden="true">${buildBraceletSVG(friend.results, 0, -1, friend.albums, { total: TOTAL_ROUNDS, tieText: String(TOTAL_ROUNDS), colors: albumPalette() })}</div>`;
+  ($("tradeTag") || $("resultBracelet")).after(el);
+  centreStrand(el.querySelector(".bracelet"));
+}
 function renderDailyButtonState() {
   const btn = $("dailyBtn");
   if (!btn) return;
@@ -23678,10 +24092,13 @@ function renderDailyButtonState() {
         `<span class="day-name">DAILY CHALLENGE</span>` +
         (pageNext
           ? kickHTML(`picks up at page ${pageNext} of ${TOTAL_ROUNDS}`, `page ${pageNext} of ${TOTAL_ROUNDS}`)
+          : dailyAlbumShort(dateStr)
+            // An album's birthday outranks a streak: it is the only thing here that changes how the page is played.
+            ? kickHTML(`thirteen words, all from ${dailyAlbumShort(dateStr)}`, `words from ${dailyAlbumShort(dateStr)}`)
           : live.current > 1
             // A running streak takes the small print: whoever has one already knows the words are shared.
             ? kickHTML(`thirteen words · day ${live.current + 1} of your streak`, `day ${live.current + 1} of your streak`)
-            : kickHTML("thirteen words · the same for everybody", "same 13 words for all")) +
+            : kickHTML("same 13 words for all · one go a day", "same 13 words · one go")) +
       `</span>` + dateHTML +
       `<span class="day-perf"></span>` +
       `<span class="day-stub"><span class="day-stub-frame"></span><span class="go">${pageNext ? "RESUME" : "START"}</span>` +
@@ -23689,7 +24106,8 @@ function renderDailyButtonState() {
     ariaLabel = pageNext
       ? `Daily Challenge for ${month} ${day}, in progress. Resume at page ${pageNext} of ${TOTAL_ROUNDS}.`
       : `Daily Challenge for ${month} ${day}, thirteen words, the same for everybody. ` +
-        (live.current > 1 ? `Day ${live.current + 1} of your streak. ` : "") + "Not played yet.";
+        (dailyAlbumOn(dateStr) ? `Today they all come from ${albumInWords(dailyAlbumOn(dateStr))}. ` : "") +
+        (live.current > 1 ? `Day ${live.current + 1} of your streak. ` : "") + "One go a day. Not played yet.";
   } else {
     const scoreVisible = !settings.hideDailyScore || result.revealed === true;
     const scoreText = scoreVisible ? String(result.score) : "?";
@@ -23734,6 +24152,7 @@ function renderDailyButtonState() {
       `<span class="day-tooth"></span><span class="day-frame"></span>${ornHTML}${restHTML}` +
     `</span></span></span>`;
   centreDayNumerals();
+  renderFriendTag(!undone);
 
   if (!undone) startResetCountdown(); else stopResetCountdown();
 }
@@ -23974,6 +24393,7 @@ function resetRunState() {
   roundFirstPick = [];
   roundFirstKeyLeft = [];
   roundClockPending = false;
+  clockHeldByNote = null;
   pendingRoundSubmission = null;
   gameHitHalfClock = false;
   quickAnswerRun = 0;
@@ -24237,7 +24657,7 @@ function checkpointRunProgress(noLog = false, parked = false) {
   if (roundResults.length <= from) return;
   const checkpoint = {
     version: 1, id: runProgressId, type: gameType, mode: boardMode(), parked,
-    score: gameType === "infinite" ? roundResults.length : score,
+    score: gameType === "infinite" ? roundResults.length : score, page: roundResults.length,
     rounds: roundResults.map((correct, i) => ({ correct, title: roundSongs[i] || null,
       album: roundAlbums[i] || null, word: roundWords[i] || null })).slice(from),
   };
@@ -24247,6 +24667,26 @@ function checkpointRunProgress(noLog = false, parked = false) {
   }
   try { sessionStorage.setItem(RUN_CHECKPOINT_KEY, JSON.stringify(checkpoint)); }
   catch (_) { /* private browsing may provide no writable session storage */ }
+}
+// A run the page went away under is said once, on the next front page this tab opens. The checkpoint is used up as the page
+// leaves, so the page number has a mark of its own. A tab the phone dropped left no mark, and only its answered pages are
+// known (bankedRun). Not before a page is answered: there is nothing to miss.
+const LEFT_RUN_KEY = "swiftSongAssociation.leftRun";
+let bankedRun = null, leftRunSaid = "";
+function markLeftRun() {
+  if (devNoLog || runFolded || !["classic", "infinite"].includes(gameType) || roundResults.length <= (runCarry ? runCarry.from : 0)) return;
+  try { sessionStorage.setItem(LEFT_RUN_KEY, String(round)); } catch (_) { /* storage unavailable */ }
+}
+function readLeftRun() {
+  let page = 0;
+  try { page = +sessionStorage.getItem(LEFT_RUN_KEY); sessionStorage.removeItem(LEFT_RUN_KEY); } catch (_) { /* storage unavailable */ }
+  // A Classic run lost on its last verdict was over, so it did not close on anybody.
+  const dropped = bankedRun?.page > 0 && (bankedRun.type === "infinite" || bankedRun.type === "classic" && bankedRun.page < TOTAL_ROUNDS);
+  leftRunSaid = page > 0 ? `It closed on page ${page}` : dropped ? `It closed after page ${bankedRun.page}` : "";
+}
+function sayLeftRun() {
+  if (leftRunSaid && screens.start.classList.contains("active")) notifyNote("your run", leftRunSaid, "The songs you found still count, but the score doesn’t.");
+  leftRunSaid = "";
 }
 function recoverRunProgress() {
   let checkpoint;
@@ -24269,6 +24709,7 @@ function recoverRunProgress() {
   if (["classic", "infinite"].includes(checkpoint.type)) noteUnfinished(checkpoint.score, checkpoint.mode);   // the others have no board to note it on
   if (!checkpoint.dealt) recordWordSongs(checkpoint.rounds);
   recordGameTally(checkpoint.rounds);
+  bankedRun = checkpoint;
   return true;
 }
 
@@ -24317,6 +24758,7 @@ function unparkRun() {
 // tally. Shared by quitGame and the page-unload handler so leaving mid-game never throws away a
 // discovery. It is NOT a game, so it adds nothing to played, the average or the spread, sets no
 // best and never reaches the history; noteUnfinished only counts it for Infinite's DNF bibs.
+// An Infinite run closed past its best never comes here: quitGame ends it instead (infiniteCanStop).
 // Idempotent per run via runFolded.
 function foldRunProgress() {
   if (devNoLog || runFolded || roundResults.length === 0) return;
@@ -24356,21 +24798,21 @@ function foldRunProgress() {
 
    So it is treated as what it is — functional UI — set in typewriter with the keys as little
    pressed caps, and it FADES. It is built from SEGMENTS, each carrying its own id and its own
-   seen-count (settings.typingHintsSeen), and each segment teaches, then abbreviates to its
-   chips, then gets out of the way. Counting per segment rather than per player is the whole
+   seen-count (settings.typingHintsSeen), and each segment teaches, then shortens to a few words,
+   then gets out of the way. Counting per segment rather than per player is the whole
    point: a rule met for the first time on the five hundredth page still gets the full sentence,
    because that segment's own count is still zero.
 
    `sticky` segments never retire past the short form. Those are the ones saying THIS page is
    not the usual page (a sung line, Common Thread, the switch after the last hint), which is
-   news however long you've played. Everything else, such as Enter taking the top match or the
-   hint button revealing a clue, is muscle memory and goes. */
+   news however long you've played. Everything else, such as Enter taking the top match, is
+   muscle memory and goes. */
 const TYPE_HINT_FULL_PAGES = 8;    // pages a segment stays a full sentence
-const TYPE_HINT_SHORT_PAGES = 30;  // ...then chips only, until this many; then gone, unless sticky
+const TYPE_HINT_SHORT_PAGES = 30;  // ...then its short form, until this many; then gone, unless sticky
 // Every segment id typeHintSegments can produce, and the bonus shelf's one-word. Only the dev panel reads
 // this (nothing in the fade itself needs the roster) — keep it in step when a segment is added.
 const TYPE_HINT_IDS = ["common-word", "after-hint", "whole-line", "write-long", "sing-line", "top-match", "no-suggestions",
-                       "verse-bonus", "hint-button", "late-match", "pass-page", "one-word"];
+                       "verse-bonus", "late-match", "pass-page", "one-word"];
 
 function keycap(label) { return `<kbd class="keycap">${label}</kbd>`; }
 // The key that hands an answer in. A phone's keyboard calls it "go" (enterkeyhint, on both writing lines).
@@ -24378,7 +24820,7 @@ const enterCap = () => keycap(touchFirst() ? "go" : "Enter");
 // Said on the round screen and the bonus shelf off one count, so a player who has outgrown it on one has on both.
 const topMatchHint = () => ({ id: "top-match",
   full: `Pick a suggestion, or <span class="nowrap">press ${enterCap()}</span> for the top match.`,
-  short: `${enterCap()} top match` });
+  short: `${enterCap()} for the top match` });
 const oneWordHint = () => ({ id: "one-word", full: `One word, <span class="nowrap">then ${enterCap()}.</span>`, short: "" });
 // A bonus page's hint, at the length its count has come to, and one more page on that count.
 function bonusTypeHint(seg) {
@@ -24467,13 +24909,18 @@ function typeHintSegments(input) {
   // and reads the silence as the mode having no suggestions at all. Both halves of what makes
   // it late get said — you write first, and you write it from the FIRST word — because the
   // second half is the one that costs a page when nobody mentions it.
+  // One row on a phone: a second one is kept for the whole page, and the list needs the room. So the words are
+  // fewer there, and fewer still where even those would break (large letters take the width of 52px more).
+  const wide = window.innerWidth - (settings.textSize === "large" ? 52 : 0);
   if (suggesting && dropdownLate()) {
-    input.placeholder = titleOnlyNow() ? "start the title…" : "start the title… or sing me the line";
+    input.placeholder = titleOnlyNow() ? "start the title…" : !touchFirst() ? "start the title… or sing me the line"
+      : wide < 360 ? "start a title…" : "start a title… or the line";
     segs.push({ id: "late-match",
       full: `Suggestions come once you're a few letters in, and only from a title's <b>first</b> word.`,
       short: "suggestions once you're a few letters in" });
   } else if (suggesting) {
-    input.placeholder = titleOnlyNow() ? "type the title…" : "a title… or sing me the line";
+    input.placeholder = titleOnlyNow() ? "type the title…" : !touchFirst() ? "a title… or sing me the line"
+      : wide < 280 ? "a title…" : "a title… or the line";
     segs.push(topMatchHint());
   } else {
     // Initials need three words, so Short n' Sweet's dark side, which takes one, is not offered them.
@@ -24482,7 +24929,7 @@ function typeHintSegments(input) {
       : titleOnlyNow() || asksForTitleWord() ? "the title, or its initials" : "title, initials, or the line";
     segs.push({ id: "no-suggestions",
       full: `No suggestions here. Type the ${oneWord ? "one-word title" : "title, or its initials if it's three words or more"}, <span class="nowrap">then ${enterCap()}.</span>`,
-      short: `${enterCap()} ${oneWord ? "the one-word title" : "the title or its initials"}` });
+      short: `type ${oneWord ? "the one-word title" : "the title or its initials"}` });
   }
   // Title-only custom preset: a sung line is never accepted, so don't invite one. Everywhere
   // else both halves name the WORD, because a sung line only counts when it's the line the
@@ -24491,23 +24938,16 @@ function typeHintSegments(input) {
   if (!titleOnlyNow() && !asksForTitleWord()) {
     segs.push({ id: "verse-bonus",
       full: bothRuleActive() && bothWords.length > 1 ? "Or write a line with any of the words, for a verse bonus."
-        : "Or write the line the word is in, for a verse bonus.",
-      short: "or the line, for a verse bonus" });
+        : "Or sing the line the word is in, for a verse bonus.",
+      short: "or sing the line for a verse bonus" });
   }
   // One Of A Kind: the pass has its own button under the line (renderPassRow); this is its key.
   if (newSongRuleActive() && insureChordable()) {
     segs.push({ id: "pass-page",
       full: `${keycap("Enter")} on an empty line passes the page too.`,
-      short: `${keycap("Enter")} on an empty line to pass` });
+      short: `and ${keycap("Enter")} on an empty line to pass` });
   }
-  // Keep Tab available for normal keyboard navigation. The visible hint button works with
-  // touch, mouse, Enter, and Space, so the same instruction is honest on every device. A run on a
-  // budget of hints has nothing here: its button says how many are left, and says it once.
-  if (settings.enableHints !== false && modeOffersHints() && gameType !== "daily" && !hintBudgetActive()) {
-    segs.push({ id: "hint-button",
-      full: "Use the hint button for a clue.",
-      short: "hint button for a clue" });
-  }
+  // Nothing about the hint button: its own stamp asks "need a hint?" and says how many are left.
   return segs;
 }
 
@@ -24540,16 +24980,24 @@ function releasePageLines() {
 function applyInputHints() {
   const input = $("songInput");
   const hint = $("gameHint");
+  // On a phone the hint button stands straight under the line, where the keyboard leaves it in sight. A clue is
+  // written between the two, in place of all of this.
+  const hintFirst = phoneViewport() && (hintsAllowed() || hintTier > 0) && !!roundHintSong;   // and stays there once the last hint is spent
+  $("playArea").classList.toggle("hint-first", hintFirst);
   const segs = typeHintSegments(input);
   const shown = segs.filter((s) => typeHintTier(s) !== "off");
-  hint.innerHTML = shown.map((s) => `<span class="hint-bit">${s[typeHintTier(s)]}</span>`).join("");
-  // Sentences stack, chips sit in a row. Set off the whole caption rather than per segment:
-  // a sentence beside a chip on the same line reads as one broken sentence, which is exactly
-  // the run-on this replaced.
-  hint.dataset.form = shown.some((s) => typeHintTier(s) === "full") ? "long" : "short";
+  // Sentences stack, and while any part is still said in full they all are: a short part under a sentence opened
+  // in lower case. Once none is, the short parts are one sentence, with commas, which breaks between them where it
+  // has to. Side by side they read as scraps.
+  const full = shown.some((s) => typeHintTier(s) === "full");
+  const bits = shown.map((s) => full ? s.full : s.short).filter(Boolean);
+  if (bits.length) bits[0] = bits[0].replace(/^(?:or|and) (.)/i, (m, c) => full ? c.toUpperCase() : c);
+  const line = bits.map((b, i) => `<span class="hint-part">${b}${i < bits.length - 1 ? "," : ""}</span>`).join(" ");
+  hint.innerHTML = (full || !bits.length ? bits : [line]).map((b) => `<span class="hint-bit">${b}</span>`).join("");
+  hint.dataset.form = full ? "long" : "short";
   // Empty means empty: an all-retired hint must take its margin with it, or the input keeps
   // sitting above a gap that nothing is in any more.
-  hint.hidden = shown.length === 0;
+  hint.hidden = shown.length === 0 || (hintFirst && hintTier > 0);
   noteTypeHintsSeen(segs);
   // the placeholder may have changed length, and the empty field is sized to it
   resizeSongInput();
@@ -24562,24 +25010,30 @@ function applyInputHints() {
 let huntPassed = false;        // the page being judged was passed, not run out on
 let huntSentAt = -Infinity;    // when a title was last sent, for the second half of a double press
 let huntStoppedAt = -Infinity; // when a pass stopped on a page the song fit, for the same
+// A page with no clock can be passed as well: with nothing to run out, the only other way off a word you
+// don't know is to hand in a song you know is wrong. There a pass is a miss like any other, and says so.
+function clocklessPass() { return plainRun() && !(pageClockTotal() > 0); }
 function passPage() {
-  if (!newSongRuleActive() || roundLocked || roundClockPending || settingsPauseActive || curtainUp()) return;
-  // The Enter that turned the last page, pressed twice, must not turn this one as well.
-  const left = clockRemaining();
-  if (left != null && roundClockTotal - left < 0.7) return;
+  if (!(newSongRuleActive() || clocklessPass()) || roundLocked || roundClockPending || settingsPauseActive || curtainUp()) return;
+  // The Enter that turned the last page, pressed twice, must not turn this one as well, nor a double tap on
+  // "next page", which is drawn where this is.
+  if (performance.now() - roundStart < LATE_ENTER_MS) return;
   huntPassed = true;
   submitAnswer(null, true);
   huntPassed = false;
 }
 function renderPassRow() {
   let row = $("passRow");
-  if (!newSongRuleActive()) { if (row) row.remove(); return; }
+  const stuck = clocklessPass();
+  if (row && (row.dataset.for === "stuck") !== stuck) { row.remove(); row = null; }
+  if (!newSongRuleActive() && !stuck) { if (row) row.remove(); return; }
   if (row) return;
   row = document.createElement("div");
   row.id = "passRow"; row.className = "hunt-pass";
-  row.innerHTML = `<span>not this page?</span>` +
+  if (stuck) row.dataset.for = "stuck";
+  row.innerHTML = `<span>${stuck ? "stuck on this one?" : "not this page?"}</span>` +
     `<button type="button" id="passBtn" class="countdown-skip" aria-label="Pass this page"><span class="cd-skip-word">pass</span> ${CTA_ARROW}</button>`;
-  $("gameHint").before(row);
+  if (stuck) $("hintBox").after(row); else $("gameHint").before(row);
   const btn = $("passBtn");
   btn.addEventListener("mousedown", (e) => e.preventDefault());   // the line keeps its focus, and a phone its keyboard
   btn.addEventListener("click", passPage);
@@ -24684,6 +25138,7 @@ function useHint() {
   clearTimeout(hintUrgeTimer);
   if (btn) btn.classList.remove("urge");
   dismissCoachmark();   // they've engaged the hint ladder; clear the guided nudge if it's up
+  rejectAnswered();     // and a refusal, which stands where the clue is about to be written
 
   const box = $("hintBox");
   const tiers = [];
@@ -24703,7 +25158,7 @@ function useHint() {
     const letter = (title.match(/[a-z0-9]/i) || ["?"])[0].toUpperCase();
     // An ellipsis written between two words parts them: "Come Back...Be Here" is four words.
     const words = titleWordCount(title.replace(/(?<=\p{L})(?:\.{2,}|…)(?=\p{L})/gu, " "));
-    tiers.push(`<p class="hint-tier">starts with “<b>${escapeHtml(letter)}</b>” · ${words} word${words === 1 ? "" : "s"}</p>`);
+    tiers.push(`<p class="hint-tier">its title starts with “<b>${escapeHtml(letter)}</b>” · ${words} word${words === 1 ? "" : "s"}</p>`);
   }
   // Tier 3 — the actual lyric line, prompt word highlighted.
   if (hintTier >= 3) {
@@ -24737,7 +25192,7 @@ function paintHintBtn(btn) {
     : budget && hintBudgetLeft ? "no more on this page" : "no more hints";
   const pips = Array.from({ length: rungs }, (_, i) => i).map((i) => `<i${i < lit ? "" : ` class="spent"`}></i>`).join("");
   btn.innerHTML = `<span class="hint-lab">${label}</span>` +
-    `<span class="hint-sub"><span class="hint-pips" aria-hidden="true">${pips}</span>${budget ? `${hintBudgetLeft} left this run` : `${left} of ${rungs} left`}</span>`;
+    `<span class="hint-sub"><span class="hint-pips" aria-hidden="true">${pips}</span>${budget ? `${hintBudgetLeft} left this run` : left ? `${left} of ${rungs} left` : ""}</span>`;
 }
 
 /* ---------- The randomiser ----------
@@ -24958,13 +25413,13 @@ const dealPassed = new Set();   // what this visit has already turned over, by l
 const dealFamily = (cat) => (cat === "dark" ? "challenge" : cat);
 
 // The terms of a difficulty as the briefing words them: a clock is "10s a page", never a bare "10s".
-const dealModeTerms = (m) => modeTermList(m).map((t) => (t.mark[0] === "clock" && t.mark[1] ? `${t.text} a page` : t.text));
+const dealModeTerms = (m, kind) => modeTermList(m, kind).map((t) => (t.mark[0] === "clock" && t.mark[1] ? `${t.text} a page` : t.text));
 
 // Everything under the heading that has to be looked up: the rule, the terms and the number to beat.
 function dealFacts(entry) {
   const outOf = ` of ${TOTAL_ROUNDS}`;
   switch (entry.cat) {
-    case "difficulty": return { terms: dealModeTerms(MODES[entry.mode]),
+    case "difficulty": return { terms: dealModeTerms(MODES[entry.mode], "classic"),
       goal: dealGoal({ best: loadRecords(entry.mode)[0]?.score, unit: outOf, first: `Score out of ${TOTAL_ROUNDS}` }) };
     case "infinite": {
       const best = loadRecords(`inf-${entry.variant}-${entry.diff}`)[0]?.score;
@@ -24994,7 +25449,7 @@ function dealFacts(entry) {
     }
     case "daily": {
       const streak = effectiveDailyStreak(todayKey()).current;
-      return { terms: dealModeTerms(dailyMode(todayKey())), pageNext: dailyPageNext(todayKey()),
+      return { terms: dealModeTerms(dailyMode(todayKey())), pageNext: dailyPageNext(todayKey()), album: albumInWords(dailyAlbumOn(todayKey())),
         goal: streak > 0 ? `Make it ${streak + 1} days in a row.` : `Score out of ${TOTAL_ROUNDS}` };
     }
     default: return { terms: [], goal: "" };
@@ -25055,6 +25510,8 @@ function layDealDice() {
 // Lay a dealt entry on the table, turning to the page first if it is not already up.
 function openDeal(entry) {
   dealt = entry;
+  screens.deal.classList.toggle("is-first-daily", !!entry.first);
+  screens.deal.setAttribute("aria-label", entry.first ? "The Daily Challenge" : "Dealt by the dice");
   const here = screens.deal.classList.contains("active");
   // Asked for while the card is being read, so the stamp seldom has to wait.
   if (entry.cat === "guest") loadGuest(entry.guest).catch(() => {});
@@ -25069,12 +25526,16 @@ function openDeal(entry) {
     setTimeout(() => { if (dealt === entry) $("dealStatus").textContent = said; }, 50);
     return;
   }
+  stepToDeal();
+  flipAwayToScreen("deal", () => window.scrollTo({ top: 0, behavior: "instant" }));   // it is there to be read, from its heading
+}
+function stepToDeal() {
+  if (steppingOff) { steppingOff.push(stepToDeal); return; }
   try {
     if (history.state?.deal) { /* a step the player came back through: still ours */ }
     else if (history.state?.spent) history.replaceState({ deal: true }, "");
     else history.pushState({ deal: true }, "");
   } catch (e) { /* history blocked: the buttons still work */ }
-  flipAwayToScreen("deal");
 }
 // The stamp. The run starts here and not at the roll, so this is also where the pull of the dice is counted.
 async function startDealt() {
@@ -25085,7 +25546,7 @@ async function startDealt() {
   try {
     const took = await dispatchRandom(entry);
     if (took === "left") return;
-    if (took) { diceRefused.clear(); if (!devNoLog) foldDicePick(); return; }
+    if (took) { diceRefused.clear(); if (!devNoLog && !entry.first) foldDicePick(); return; }
     // A guest says its own piece, and so does a daily open in another tab. The dice are right there for another go,
     // and will not offer what just refused.
     if (entry.cat === "guest") for (const g of GUESTS) dealPassed.add(randomToken("guest", g.id));
@@ -25094,6 +25555,14 @@ async function startDealt() {
     dealStarting = false;
     go?.removeAttribute("aria-busy");
   }
+}
+// A notebook's first Daily is read before it is played: there is one go a day, and the ticket used to open page one with its
+// clock running. It is the dice's own card without the dice. Once one Daily is finished, or while one is waiting to be picked
+// up, the ticket goes straight in.
+function pressDailyTicket() {
+  const today = todayKey();
+  if (Object.keys(dailyPlayedDates()).length || dailyPageNext(today) || dailyRunHeldByOther(today, TAB_ID)) { startDaily(); return; }
+  openDeal({ cat: "daily", token: randomToken("daily"), first: true });
 }
 function wireDeal() {
   $("dealBackBtn").addEventListener("click", () => backToScreen("start"));
@@ -25434,7 +25903,7 @@ function startInfinite(variant, opts) {
   gameType = "infinite";
   const carry = !!(opts && opts.carry);
   notePlayed("infinite", infiniteVariant, !carry);   // "keep going" continues a run, it doesn't start one
-  lives = startingLives();
+  lives = carry ? encoreLives : startingLives();
   if (!carry) resetRunState();
   else {
     // The finished run's endGame already folded every page so far and set runFolded. Mark
@@ -26384,6 +26853,9 @@ function seaSlipNote(hit) {
   return n ? `<p class="red-note red-note--grid">tap ${n === 1 ? "the " : hit ? "an" : "a "}${hit ? "other " : ""}green title to read its line</p>` : "";
 }
 
+// Page 13 of Classic or the Daily. Infinite has no last page until it has gone.
+function lastPageKnown() { return plainRun() && gameType !== "infinite" && round === TOTAL_ROUNDS; }
+
 // The prompt chrome — the big word and its "write a song with" lead-in — doesn't suit every
 // challenge: Common Thread and Whose Line? replace the single prompt word outright, Odd One
 // Out keeps the word but inverts the ask (you're rejecting a song, not naming one), Both Of Us
@@ -26407,7 +26879,7 @@ function renderPromptChrome() {
     // ampersand rather than leaving it stranded at the end of a line.
     extra.innerHTML = more.map((w) =>
       `<span class="word-join"><span class="word-amp" aria-hidden="true">&amp;</span>` +
-      `<span class="word">${escapeHtml(w)}</span></span>`).join("");
+      `<span class="word">${escapeHtml(printedWord(w))}</span></span>`).join("");
   }
   if (ww) {
     if (more.length) ww.dataset.words = String(more.length + 1);
@@ -26426,12 +26898,13 @@ function renderPromptChrome() {
     wl.textContent = wordConcealed ? "the word, face down"
       : verseRuleActive() ? "write the whole line with"
       : inkRuleActive() ? "write all you can around"
-      : lyricModeNow() ? "sing a line with"
+      : lyricModeNow() ? (lastPageKnown() ? "one last line with" : "sing a line with")
       : seaRuleActive() ? "tap a song that sings"
       : oneSongRuleActive() ? "name the one song that sings"
       : multiRuleActive() ? `write ${countWord(currentChallenge.need || 2)} songs with`
       : oddOneRuleActive() ? "which song never sings"
       : more.length ? (more.length === 1 ? "write one song with both" : "write one song with all three")
+      : lastPageKnown() ? "one last song with"
       : "write a song with";
     wl.classList.toggle("is-close", verseRuleActive() || inkRuleActive());
     // Switch-Up changes what it wants from page to page, so the words that change are written large,
@@ -26544,12 +27017,12 @@ const POOL_WORDS = { easy: "common words", normal: "normal words", all: "all wor
 // The terms of a mode the player is choosing, always in this order, so two difficulties can be read
 // against each other slot by slot. What a mode does not have is left out rather than struck, except
 // the suggestions, which every other rung offers. The answer comes last: on Lyricist it is the rule.
-function modeTermList(m) {
+function modeTermList(m, kind) {
   const terms = modeRuleTerms(m), list = [];
   list.push({ mark: ["clock", terms.clock], text: terms.clock ? `${m.seconds}s` : "no timer" });
   list.push({ mark: ["suggest", terms.suggest], text: terms.suggest === "late" ? "late suggestions" : terms.suggest ? "suggestions" : "no suggestions" });
   if (terms.hint) list.push({ mark: ["hint", true], text: "hints" });
-  list.push({ mark: ["words", true], text: POOL_WORDS[m.pool] || POOL_WORDS[CUSTOM_DEFAULT_MODE.pool] });
+  list.push({ mark: ["words", true], text: POOL_WORDS[poolOf(m, kind)] || POOL_WORDS[CUSTOM_DEFAULT_MODE.pool] });
   if (terms.title === false) list.push({ mark: ["title", false], text: "not in the title" });
   list.push({ mark: ["sung", terms.sung], text: terms.sung === "only" ? "a lyric line, not the title" : terms.sung ? "title or lyric" : "titles only" });
   return list;
@@ -26578,18 +27051,36 @@ function renderRuleTerms() {
   const name = $("modeLabel");
   if (name) {
     name.textContent = runModeName(); name.hidden = !name.textContent;
+    fitModeName();
     // A challenge's name is written in full on the line under the masthead and sealed on its ribbon.
     // A phone's row has no room for a third copy, and what it cut off was the end of it, or "dark".
     name.classList.toggle("is-named-above", gameType === "challenge");
   }
 }
 
+// The count on a run with no fixed length is one unbreakable piece, "page 101 · 100 named", and a phone's row
+// can't always hold it beside the longest names. There the name goes, whole, rather than ending in dots, and
+// the marks it heads stay.
+function fitModeName() {
+  const name = $("modeLabel");
+  if (!name || name.hidden) return;
+  name.classList.remove("is-crowded");
+  if ($("namedWrap").hidden || !name.getClientRects().length) return;
+  // The words are measured and not the box's scrollWidth, which is rounded: a name half a pixel too long is
+  // dotted all the same. Less the bearing the ink edge pulls off the front of them, or a name that fits was dropped.
+  const words = document.createRange(), box = getComputedStyle(name);
+  words.selectNodeContents(name);
+  const room = name.getBoundingClientRect().width - parseFloat(box.paddingLeft) - parseFloat(box.paddingRight) - parseFloat(box.borderRightWidth);
+  if (words.getBoundingClientRect().width + (parseFloat(box.textIndent) || 0) > room + 0.05) name.classList.add("is-crowded");
+}
+window.addEventListener("resize", fitModeName);   // a phone turned on its side has the room again
+
 // What the round's top row calls this run. A difficulty where the run has one (Album Focus and
-// the guests deal at a chosen difficulty, and the page already says which album or artist),
+// the guests deal at a chosen difficulty, and the page already says which album or artist; Infinite keeps
+// a best for each one, and the line under the masthead already says it is Infinite),
 // otherwise the run's own name, since a challenge or Custom has no rung on the ladder to show.
 function runModeName() {
   if (gameType === "challenge") return currentChallenge ? currentChallenge.name + (challengeDark ? " · dark" : "") : "";
-  if (gameType === "infinite") return "infinite";
   if (gameType === "daily") return "daily";
   if (gameType === "custom") return "custom";
   if (gameType === "lineup") return "lineup";
@@ -26604,7 +27095,7 @@ function revealPromptWord() {
   if (!wordConcealed) return;
   wordConcealed = false;
   renderPromptChrome();
-  $("wordDisplay").textContent = currentWord;
+  $("wordDisplay").textContent = printedWord(currentWord);
   renderRarityStamp();
   // Reuse Revolving Door's swap animation: this is the same gesture, a word arriving in a slot
   // that already had something in it.
@@ -26883,7 +27374,7 @@ function revealTapKnowledge(correct) {
   }
   const missed = odd && !correct && tapPicked >= 0 ? tapTiles[tapPicked].song : null;
   const note = odd && answer
-    ? `<p class="red-note">${escapeHtml(censor(answer.title))} never sings “<b>${escapeHtml(currentWord)}</b>”. ` +
+    ? `<p class="red-note">${escapeHtml(censor(answer.title))} never sings “<b>${escapeHtml(printedWord(currentWord))}</b>”. ` +
       `<span class="note-then">tap ${missed ? "another to read its line" : "the others to read their lines"}</span></p>`
     : "";
   const opened = !odd && answer ? sayWhoseLine(answer) : null;
@@ -27016,7 +27507,7 @@ function bothWordsMissing(song) {
 }
 // The page's words written out for a note ("storm" and "diamond").
 function bothWordsPhrase(quote) {
-  const parts = bothWords.map((w) => (quote ? `“<b>${escapeHtml(w)}</b>”` : `<b>${escapeHtml(w)}</b>`));
+  const parts = bothWords.map((w) => escapeHtml(printedWord(w))).map((w) => (quote ? `“<b>${w}</b>”` : `<b>${w}</b>`));
   if (parts.length < 2) return parts.join("");
   return parts.slice(0, -1).join(", ") + (parts.length > 2 ? "," : "") + " and " + parts[parts.length - 1];
 }
@@ -27220,8 +27711,8 @@ function revealCommon(correct) {
     : roundTyped[round - 1] === false ? "the page ran out" : "not the thread";
   // Speed is all this card is about, so a right answer is told its own.
   const time = correct ? threadTime(roundTimes[round - 1]) : "";
-  const note = correct ? `“<b>${escapeHtml(word)}</b>”, in ${time} second${time === "1" ? "" : "s"}`
-    : `the thread was “<b>${escapeHtml(word)}</b>”`;
+  const note = correct ? `“<b>${escapeHtml(printedWord(word))}</b>”, in ${time} second${time === "1" ? "" : "s"}`
+    : `the thread was “<b>${escapeHtml(printedWord(word))}</b>”`;
   // How far the thread runs: every song that sings it, the page's own songs ringed among them.
   // Counted by the same add-only rule the page was dealt and judged by, never the player's
   // word-variants setting, so the count agrees with the lines printed above it.
@@ -28230,7 +28721,7 @@ function revolveWord() {
   const wrap = $("wordDisplay").parentNode;   // .word-wrap
   renderRarityStamp();                        // the stamp's words, not just its swipe weight
   renderPromptSwipe();
-  $("wordDisplay").textContent = currentWord;
+  $("wordDisplay").textContent = printedWord(currentWord);
   // re-fire the swap animation (motion-safe)
   wrap.classList.remove("revolve-in");
   if (!motionReduced()) { void wrap.offsetWidth; wrap.classList.add("revolve-in"); }
@@ -29237,7 +29728,7 @@ function huntGoalLine(c, won) {
   const fit = roundPrompts.flatMap((word, i) => (word && i + 1 !== challengeForcedRound &&
     validSongs(word, strict, noTitle).some((s) => sameSong(s, challengeTargetSong)) ? [i + 1] : []));
   const pages = fit.length < 3 ? fit.join(" and ") : `${fit.slice(0, -1).join(", ")}, and ${fit.at(-1)}`;
-  return `<span class="goal-bit">it was waiting on page <b>${challengeForcedRound}</b>.</span> <span class="goal-bit">the word was <b>${escapeHtml(challengeForcedWordVal)}</b>${fit.length ? "." : ""}</span>` +
+  return `<span class="goal-bit">it was waiting on page <b>${challengeForcedRound}</b>.</span> <span class="goal-bit">the word was <b>${escapeHtml(printedWord(challengeForcedWordVal))}</b>${fit.length ? "." : ""}</span>` +
     (fit.length ? ` <span class="goal-bit">it also fit page${fit.length > 1 ? "s" : ""} <b>${pages}</b></span>` : "");
 }
 
@@ -29490,9 +29981,8 @@ function endCustom() {
     infinite
       ? { total: Math.max(roundsPlayed, 1), tieText: String(Math.max(roundsPlayed, 1)), colors: albumPalette(), hinted: roundHinted, verseTiers: roundVerseTier }
       : { total, tieText: String(total), colors: albumPalette(), hinted: roundHinted, verseTiers: roundVerseTier });
-  setFinalTally(score, [infinite
-    ? { v: String(roundsPlayed), l: roundsPlayed === 1 ? "page" : "pages" }
-    : { v: String(total), l: total === 1 ? "page" : "pages" }, ...tallyTail(tallyTime())]);
+  setFinalTally(score, [infinite && { v: String(roundsPlayed), l: roundsPlayed === 1 ? "page" : "pages" }, ...tallyTail(tallyTime())],
+    infinite ? "" : { of: total });
   setResultStamps(false, false);
   $("namePrompt").style.display = "none";
   hideNewBestBanner();
@@ -29554,7 +30044,7 @@ function customTermList(m) {
 
 function renderDailyTally() {
   if (dailyResultIsSealed()) { setFinalTally("?", null); return; }
-  setFinalTally(score, [{ v: String(TOTAL_ROUNDS), l: "pages" }, ...tallyTail(dailyShareTime)]);
+  setFinalTally(score, tallyTail(dailyShareTime), { of: TOTAL_ROUNDS });
 }
 
 // What a sealed Daily's run did for the skills, kept with its result, so a day opened later prints its skills and
@@ -29625,7 +30115,8 @@ function showDailyResult(data, dateStr) {
   renderFinishedBracelet(roundResults, roundAlbums,
     { ...dailyBraceletOptions(), postmarkAt: Number.isFinite(finishedAt) && finishedAt > 0 ? new Date(finishedAt) : "daily" });
   renderDailyTally();
-  setResultStamps(false, false);
+  paintKeepWriting();
+  setResultStamps(true, false);
   $("namePrompt").style.display = "none";
   hideNewBestBanner();
   renderDailyResultPanel();
@@ -29657,6 +30148,23 @@ const dayShift = keyPlus;
 const passDate = (key) => `${+key.slice(8)} ${MONTH_NAMES[+key.slice(5, 7) - 1].slice(0, 3).toUpperCase()}`;
 let passWatch = null;   // the IntersectionObserver holding a fresh punch until the pass is seen
 
+// When the next ticket is, at the foot of the pass. Hours and minutes: the front page's own countdown has the seconds, and here
+// they would tick beside the score. A day that turns under it says so. A day reopened later on says nothing.
+let passNextTimer = null;
+function startPassCountdown(day) {
+  clearInterval(passNextTimer);
+  const paint = () => {
+    const el = document.querySelector("#resultPodium .rp-pass-next");
+    if (!el) { clearInterval(passNextTimer); return; }
+    const mins = Math.max(1, Math.ceil(msUntilDailyReset() / 60000)), h = Math.floor(mins / 60);
+    const text = day === todayKey() ? `next ticket in <b>${h ? `${h}h ${String(mins % 60).padStart(2, "0")}m` : `${mins}m`}</b>`
+      : !archivedDailyDate && day < todayKey() && !loadDailyResult(todayKey()) ? "<b>today’s ticket is ready</b>" : "";
+    if (el.innerHTML !== text) el.innerHTML = text;
+    el.hidden = !text;
+  };
+  paint();
+  passNextTimer = setInterval(paint, 5000);
+}
 function renderDailyResultPanel({ fresh = false } = {}) {
   const host = $("resultPodium");
   if (!host) return;
@@ -29694,29 +30202,38 @@ function renderDailyResultPanel({ fresh = false } = {}) {
   }).join("");
   const dows = keys.map((k) => `<span>${"SMTWTFS"[new Date(k + "T00:00:00Z").getUTCDay()]}</span>`).join("");
   const [from, to] = [passDate(keys[0]).split(" "), passDate(keys[6]).split(" ")];
-  const range = from[1] === to[1] ? `${from[0]}–${to[0]} <b>${to[1]}</b>` : `${from[0]} <b>${from[1]}</b> – ${to[0]} <b>${to[1]}</b>`;
+  const oneMonth = from[1] === to[1];
+  // In a span of its own when it crosses a month: loose in the flex row, the space before the dash was dropped.
+  const range = oneMonth ? `${from[0]}–${to[0]} <b>${to[1]}</b>` : `<span>${from[0]} <b>${from[1]}</b> – ${to[0]} <b>${to[1]}</b></span>`;
 
-  // One overprint at most: the very first punch the notebook has, or the longest run yet.
+  // One overprint at most.
   const earliest = Object.keys(played).sort()[0];
-  const flag = current === 1 && anchor === earliest ? "first punch" : current > 1 && current >= best ? "longest yet" : "";
+  // Four days are worth a mark on any streak. LONGEST YET is for the one day a run passes a run that ended: against a first
+  // run, which is its own best, it was stamped every day from the second. One finished day is not a run to beat.
+  let ended = 0, run = 0;
+  const began = dayShift(anchor, 1 - current);
+  for (const k of Object.keys(played).sort()) { if (k >= began) break; run = played[yesterdayOf(k)] != null ? run + 1 : 1; ended = Math.max(ended, run); }
+  const flag = { 7: "one week", 13: "lucky 13", 30: "one month", 100: "100 days" }[current]
+    || (current === 1 && anchor === earliest ? "first punch" : ended > 1 && current === ended + 1 && current >= best ? "longest yet" : "");
   const was = live && current > 1 ? `<i aria-hidden="true">${current - 1}</i>` : "";
   const stub =
     `<div class="stp-dp-big"><b class="rp-pass-num">${was}<em>${current}</em></b><span>${current === 1 ? "day" : "days"}<br>running</span></div>` +
-    `<dl class="stp-dp-fields">` + (current ? `<div><dt>since</dt><dd>${passDate(dayShift(anchor, 1 - current))}</dd></div>` : "") +
-    (flag ? "" : `<div><dt>longest</dt><dd>${best}</dd></div>`) + `</dl>` +
+    `<dl class="stp-dp-fields">` + (current > 1 ? `<div><dt>since</dt><dd>${passDate(dayShift(anchor, 1 - current))}</dd></div>` : "") +
+    (flag || best === current ? "" : `<div><dt>longest</dt><dd>${best}</dd></div>`) + `</dl>` +
     (flag ? `<p class="rp-pass-flag">${flag}</p>` : "") +
     `<button type="button" class="rp-pass-stats">stats<b aria-hidden="true">›</b></button>`;
 
   host.innerHTML =
     `<div class="rp-pass${live ? " is-fresh is-waiting" : ""}" role="group" aria-label="Daily challenge streak">` +
     `<div class="stp-dp-lift"><div class="stp-dp"><div class="stp-dp-main">` +
-    `<div class="stp-dp-head"><span class="stp-dp-title">DAILY CHALLENGE</span><span class="stp-dp-kind">7-day pass</span>` +
+    `<div class="stp-dp-head"><span class="stp-dp-title">DAILY CHALLENGE</span>${oneMonth ? `<span class="stp-dp-kind">7-day pass</span>` : ""}` +
     `<span class="stp-dp-month rp-pass-range">${range}</span></div>` +
     `<div class="stp-dp-grid stp-dp-dows" aria-hidden="true">${dows}</div>` +
     `<div class="stp-dp-grid stp-dp-boxes" aria-hidden="true">${boxes}</div>` +
-    `<p class="stp-dp-terms">one punch per daily finished · star punch for 13/13</p></div>` +
+    `<p class="stp-dp-terms">one punch per daily finished · star punch for 13/13</p><p class="rp-pass-next" hidden></p></div>` +
     `<div class="stp-dp-stub">${stub}</div></div></div></div>`;
 
+  startPassCountdown(anchor);
   if (!live) return;
   const pass = host.firstElementChild;
   const go = () => { pass.classList.remove("is-waiting"); passWatch?.disconnect(); passWatch = null; };
@@ -29736,7 +30253,9 @@ function openArchivedDaily(dateStr) {
   if (!data) return;
   overStats("stats", dateStr);   // it has no address of its own, but it is a step back to Stats
   showDailyResult(data, dateStr);
+  setResultStamps(false, false);   // a look back, whose one way on is back to the calendar
   archivedDailyDate = dateStr;
+  startPassCountdown(dateStr);
   // The results page this visit may have come from has just been drawn over, so Stats can no
   // longer turn back to it: its back link would land on this archived Daily instead.
   statsBackTarget = "start";
@@ -29815,7 +30334,7 @@ function paintPostmark(label) {
 // The top of a thirteen-page results sheet with no signature, anthology or best to announce:
 // the lineup's, Album Focus's and the guest shelf's.
 function plainResultsTop() {
-  setFinalTally(score, [{ v: String(TOTAL_ROUNDS), l: "pages" }, ...tallyTail(tallyTime())]);
+  setFinalTally(score, tallyTail(tallyTime()), { of: TOTAL_ROUNDS });
   setResultStamps(false, false);
   $("namePrompt").style.display = "none";
   $("verseAnthology").style.display = "none";
@@ -29838,13 +30357,14 @@ function setResultStamps(replay, encore, stepUp = false) {
 // beside ENCORE, where the words drop a size so all three still fit inside the ring. Ten letters
 // leave room to set them larger than ENCORE's, and the baseline sits higher to match, so the
 // caps centre in the band between the inner ring and the sub-line's rules instead of on it.
-function replayStampArt(w, sub, word0 = "PLAY AGAIN") {
+function replayStampArt(w, sub, word0) {
   const narrow = w < 400;
   const text = (x, y, size, ls, txt, rot) =>
     `<text x="${x}" y="${y}"${rot ? ` rotate="${rot}"` : ""} fill="currentColor" text-anchor="middle" ` +
     `style="font-family: var(--type); font-weight: 700; font-size: ${size}px; letter-spacing: ${ls}px;">${txt}</text>`;
   // Past twelve letters the narrow cut would run through its ring, so a longer word drops a size.
-  const word = narrow ? (word0.length > 12 ? { size: 22, ls: 2, y: 39 } : { size: 27, ls: 3, y: 40 }) : { size: 36, ls: 7, y: 42.5 };
+  const word = word0.length < 7 ? { size: 30, ls: 6, y: 44 }   // ENCORE, the short one
+    : narrow ? (word0.length > 12 ? { size: 22, ls: 2, y: 39 } : { size: 27, ls: 3, y: 40 }) : { size: 36, ls: 7, y: 42.5 };
   return `<rect x="4" y="4" width="${w - 8}" height="66" rx="9" fill="none" stroke="currentColor" stroke-width="2.6"/>` +
     `<rect x="10" y="10" width="${w - 20}" height="54" rx="5" fill="none" stroke="currentColor" stroke-width="1.1"/>` +
     text(w / 2, word.y, word.size, word.ls, word0, "-2 1 -1 2 0 1 -1 2 -1 1") +
@@ -29856,8 +30376,7 @@ function replayStampArt(w, sub, word0 = "PLAY AGAIN") {
 // letter count alone. The words sit half a letter-space right of centre because the spacing
 // trails the last letter, which would otherwise leave the right-hand rule the closer one. A
 // long sub-line on the narrow cut shortens its rules to keep clear of the inner ring, and drops
-// them once there is no room left to read as a rule. ENCORE's copy in index.html is this one
-// worked out by hand for "INFINITE MODE", so a change here wants making there too.
+// them once there is no room left to read as a rule.
 function stampSubLine(w, sub) {
   const cx = w / 2, ls = 3.2, gap = 7;
   const half = (sub.length * (5.4 + ls) - ls) / 2;
@@ -29871,6 +30390,20 @@ function stampSubLine(w, sub) {
   return rule(l1 - len, 55.9, l1, 55.35, 55.7) + rule(r1, 55.6, r1 + len, 56.1, 55.5) + words;
 }
 
+// Inks a stamp's two cuts and names its button. Chrome keeps printing a <use> clone of the art it first
+// drew, so the second run's results would still name the first run's mode. Pointing each clone away and
+// back re-cuts it.
+function inkStamp(btn, art, sub, word, says) {
+  $(art).innerHTML = replayStampArt(560, sub, word);
+  $(art + "Narrow").innerHTML = replayStampArt(276, sub, word);
+  $(btn).querySelectorAll("use").forEach((u) => {
+    const href = u.getAttribute("href");
+    u.setAttribute("href", "");
+    u.setAttribute("href", href);
+  });
+  $(btn).setAttribute("aria-label", says);
+}
+
 // What the replay will start, captured when the stamp is inked so nothing between the results
 // page and the click (a trip to the stats and back) can change which run it hands back.
 let replayRun = null;
@@ -29880,31 +30413,46 @@ function paintReplayStamp() {
   const sub = infinite
     ? (infiniteVariant === "sudden" ? "SUDDEN DEATH" : "INFINITE") + " · " + label.toUpperCase()
     : label.toUpperCase() + " MODE";
-  $("rpStampArt").innerHTML = replayStampArt(560, sub);
-  $("rpStampArtNarrow").innerHTML = replayStampArt(276, sub);
-  // Chrome keeps printing a <use> clone of the art it first drew, so the second run's results
-  // would still name the first run's mode. Pointing each clone away and back re-cuts it.
-  $("replayBtn").querySelectorAll("use").forEach((u) => {
-    const href = u.getAttribute("href");
-    u.setAttribute("href", "");
-    u.setAttribute("href", href);
-  });
-  $("replayBtn").setAttribute("aria-label", infinite
+  inkStamp("replayBtn", "rpStampArt", sub, "PLAY AGAIN", infinite
     ? `Play ${infiniteVariant === "sudden" ? "sudden death" : "Infinite"} on ${label} again`
     : `Play ${label} again`);
-  replayRun = { type: infinite ? "infinite" : "classic", mode: currentMode, variant: infiniteVariant };
+  replayRun = { type: infinite ? "infinite" : "classic", mode: currentMode, variant: infiniteVariant, at: performance.now() };
+}
+
+// The Daily's one other way on. There is no playing it again, so the stamp that would have said so says KEEP WRITING and
+// opens a Classic run on the front page's own difficulty: the Daily ran on Normal's rules without touching that pick.
+function paintKeepWriting() {
+  const mode = pickedMode || loadMode(), sub = mode.label.toUpperCase() + " MODE";
+  inkStamp("replayBtn", "rpStampArt", sub, "KEEP WRITING", `Keep writing: play ${mode.label}, ${TOTAL_ROUNDS} pages`);
+  replayRun = { type: "classic", mode, variant: infiniteVariant };
+}
+
+// ENCORE, drawn like PLAY AGAIN because its sub-line changes with the run. The carried pages count
+// toward the Infinite score, so the carried misses cost their lives as well: without that, thirteen
+// misses in Classic were thirteen free pages on the Infinite board. A run that missed as many pages
+// as Infinite has lives would be over by now, so from there ENCORE opens a new one on page 1.
+// Captured when the stamp is inked, so the press does what the stamp says.
+const ENCORE_LIVES = 3;
+let encoreLives = ENCORE_LIVES;   // what the encore goes on with, or 0 for a new run
+function paintEncoreStamp() {
+  encoreLives = Math.max(0, ENCORE_LIVES - roundResults.filter((ok) => !ok).length);
+  const left = encoreLives === 1 ? "1 life left" : `${encoreLives} lives left`;
+  const sub = "INFINITE · " + (encoreLives ? left : "from page 1").toUpperCase();
+  inkStamp("keepGoingBtn", "kgStampArt", sub, "ENCORE", encoreLives
+    ? `Encore: keep going in Infinite from page ${roundResults.length + 1}, with ${left}. This run's score carries over.`
+    : "Encore: start a new Infinite run from page 1");
 }
 
 // The two steps up the bottom of the ladder, each offered on the results of the mode it leaves:
 // Relaxed to Easy, then Easy to Normal. Easy is the rung between on purpose. Relaxed straight to
 // Normal takes the hints, the clock and the title words away in one go, and an answer that has
-// always counted suddenly not counting is the harshest of the three. Each stamp names what
-// changes, since the player has to know what they are saying yes to.
+// always counted suddenly not counting is the harshest of the three. Each stamp names the mode, and
+// under it what changes, since the player has to know what they are saying yes to.
 const STEP_UPS = {
-  relaxed: { to: "easy", word: "ADD A CLOCK", sub: "READY FOR A CLOCK?",
-    says: (m) => `Add a clock: play ${m.label}, ${m.seconds} seconds a page, no hints` },
-  easy: { to: "medium", word: "LOSE THE TITLES", sub: "TOO EASY? TRY NORMAL",
-    says: (m) => `Lose the titles: play ${m.label}, ${m.seconds} seconds a page, and the word can't be in the song's title` },
+  relaxed: { to: "easy", sub: (m) => `${m.seconds} SECONDS, NO HINTS`,
+    says: (m) => `Try ${m.label}: ${m.seconds} seconds a page, no hints` },
+  easy: { to: "medium", sub: (m) => `${m.seconds} SEC · NOT IN THE TITLE`,
+    says: (m) => `Try ${m.label}: ${m.seconds} seconds a page, and the word can't be in the song's title` },
 };
 // Cut from PLAY AGAIN's stamp so the pair reads as two ways on: the same mode again, or the next
 // one up. The mode it starts is captured here, like replayRun, so nothing between the results
@@ -29913,14 +30461,7 @@ let stepUpTo = null;
 function paintStepUpStamp(from) {
   const step = STEP_UPS[from], mode = MODES[step.to];
   stepUpTo = step.to;
-  $("suStampArt").innerHTML = replayStampArt(560, step.sub, step.word);
-  $("suStampArtNarrow").innerHTML = replayStampArt(276, step.sub, step.word);
-  $("stepUpBtn").querySelectorAll("use").forEach((u) => {
-    const href = u.getAttribute("href");
-    u.setAttribute("href", "");
-    u.setAttribute("href", href);
-  });
-  $("stepUpBtn").setAttribute("aria-label", step.says(mode));
+  inkStamp("stepUpBtn", "suStampArt", step.sub(mode), "TRY " + mode.label.toUpperCase(), step.says(mode));
 }
 
 // The results screen's way home reads differently depending on how we got here:
@@ -29939,7 +30480,7 @@ function applyAgainBtnLabel() {
    the bracelet directly above it already say all of this, and the tag only has to say what it
    does. They exist for the clipboard. */
 const shareDateLabel = (dateStr) =>
-  new Date(dateStr + "T00:00:00Z").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
+  new Date(dateStr + "T00:00:00Z").toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 /* The grid is the bracelet in text: each page you got prints the heart of the album you
    answered it with, so two perfect days still read differently. Twelve coloured hearts, twelve
    studio albums, one each, re-records already filed under their original. The four shelves
@@ -29965,7 +30506,10 @@ const shareScoreLine = () => {
 // NOT in here: the searcher's share sheet carries it as the `url` field (which platforms
 // render as a link preview), and the daily's clipboard path appends it as a last line.
 function buildShareString(dateStr) {
-  return `Swift to the Song Association 🎵\nDaily Challenge · ${shareDateLabel(dateStr)}\n${shareGrid()}\n${shareScoreLine()}`;
+  // The number is the ticket's (dailySerial), which is how two players find out they did the same one.
+  const no = dailySerial(dateStr), streak = loadDailyStreak();
+  const run = !archivedDailyDate && streak.lastPlayed === dateStr && streak.current >= 3 ? ` · ${streak.current} days running` : "";
+  return `Swift to the Song Association 🎵\nDaily ${no ? `No. ${+no}` : "Challenge"} · ${shareDateLabel(dateStr)}\n${shareGrid()}\n${shareScoreLine()}${run}`;
 }
 
 /* The trade tag: the daily's copy button, a manila swing tag tied to the finished strand's loose
@@ -30047,6 +30591,7 @@ let tradeTagWatch = null;   // the ResizeObserver keeping the tag on the knot
 // path that is not a Daily goes through here, so a tag never hangs off another mode's strand.
 function removeTradeTag() {
   $("tradeTag")?.remove();
+  $("friendStrand")?.remove();
   tradeTagWatch?.disconnect();
   tradeTagWatch = null;
   const row = document.querySelector("#screen-results .bracelet-keepsake");
@@ -30078,7 +30623,7 @@ function renderShareButton(dateStr, hidden) {
     btn.setAttribute("aria-label", held
       ? `Open ${whose} and copy it to paste anywhere`
       : `Copy ${whose}, ${shareScoreLine()}, to paste anywhere`);
-    btn.setAttribute("data-tip", held ? `Open ${whose} and copy it` : `Copy ${whose} to paste anywhere`);
+    // No tip: the tag's own print says what it does, and a tip opened over the last beads and the 13.
   };
   paint();
 
@@ -30095,7 +30640,7 @@ function renderShareButton(dateStr, hidden) {
 
   // Hung from the knot. A phone gets a shorter thread, and the keepsake chips under the strand
   // step down only as far as it takes to clear the tag, measured rather than guessed, because
-  // the chips fill the column there and the tag would otherwise sit on Download.
+  // the chips fill the column there and the tag would otherwise sit on them.
   const place = () => {
     if (!tag.isConnected) return;   // a late call from a tag already taken down
     const at = tradeTagAnchor(strand);
@@ -30133,13 +30678,14 @@ function renderShareButton(dateStr, hidden) {
   tag.addEventListener("animationend", () => tag.classList.remove("is-swinging"));
 
   btn.addEventListener("click", async () => {
-    const ok = await copyToClipboard(`${buildShareString(dateStr)}\n${SITE_URL}`);
+    const ok = await copyToClipboard(`${buildShareString(dateStr)}\n${friendLink(dateStr)}`);
     // Opened whether or not the copy took: a browser that refuses the clipboard (an app's own, most
     // often) turned the tag to "failed" and kept the day shut, with no other way in on the page.
     if (held) {
       playSound("seal");
       revealDailyResult(dateStr);
       held = false;
+      hangFriendStrand(dateStr);
       place();   // the opened strand is centred on its own ink, so its knot may have moved
     }
     clearTimeout(back);
@@ -30148,6 +30694,7 @@ function renderShareButton(dateStr, hidden) {
   });
 
   strand.after(tag);
+  if (!held) hangFriendStrand(dateStr);
   place();
   document.fonts?.ready.then(place);
   if (typeof ResizeObserver === "function") {
@@ -30432,7 +30979,21 @@ function pickNovel(choices, rng, seen) {
   return choices[choices.length - 1];   // float-rounding safety net
 }
 
+// The thirteen words printed for a day (js/dailydays.js), or null for a day that has none, or that names a word the game no longer has.
+let printedDays = null;
+function printedDay(dateStr) {
+  printedDays ||= new Map(DAILY_DAYS.trim().split("\n").map((l) => [l.slice(0, 10), l.slice(11).split(", ")]));
+  const words = printedDays.get(dateStr);
+  return words && words.length === TOTAL_ROUNDS && words.every((w) => playableWords.includes(w)) ? words : null;
+}
+
 function pickWord() {
+  // The Daily reads its words off the printed list. An album's birthday is dealt below, and so is a day with no line of its own. A day
+  // begun on a copy of the game that had no line for it goes on as it began, or a word already played could come round again.
+  if (gameType === "daily" && !dailyAlbumPool) {
+    const printed = printedDay(dailyRunDate);
+    if (printed && usedWords.every((w, i) => w === printed[i])) { usedWords.push(printed[round - 1]); return printed[round - 1]; }
+  }
   // Some challenges force the word so the round is winnable within their rule (and push
   // it onto usedWords themselves). A null return means "fall back to the normal pool".
   if (gameType === "challenge" && currentChallenge) {
@@ -30613,7 +31174,7 @@ function normalTailOpen(pool, kind, used) {
   return !used.some((w) => held.has(w));
 }
 
-// Page one of a Relaxed, Easy or Normal run is a common word: one out of wordBuckets.opener,
+// Page one of a run on Relaxed, Easy, Normal, or Lyricist is a common word: one out of wordBuckets.opener,
 // which indexPlayableWords fills with words common enough for Easy's pool and dealable on a
 // Normal page. The first page is where a player finds out what the game is, so it should
 // have plenty of right answers rather than whatever the draw turns up. Returns the set to
@@ -30622,7 +31183,11 @@ function normalTailOpen(pool, kind, used) {
 // The Daily is one of these runs, and stays the same for everyone because the set is read
 // off the catalogue and never off the player. Page one never rolls Normal's rare tail page
 // either, so callers skip that roll whenever this returns a set.
-const OPENER_MODES = new Set(["relaxed", "easy", "medium"]);
+const OPENER_MODES = new Set(["relaxed", "easy", "medium", "lyricist"]);   // not Hard or Ultra, which promise hard words from the start
+// Words that bring no song to mind, so Classic and Infinite never open on them. These ten are in none of her titles. Normal turns a title
+// with the word in it away, so there the longer list the tap boards skip is as blank. The Daily keeps its old openings (a day already
+// played, or an album's, must not change its words), and so does a guest, whose titles these were not checked against.
+const PLAIN_OPENERS = new Set("another around away because enough maybe much those through while".split(" "));
 const OPENER_KINDS = new Set(["classic", "infinite", "daily", "guest"]);
 // Thirty-One, alone of the challenges, opens this way too, and on three of them: it is Normal's rules
 // on one life, and a rare word on page one ended more than a quarter of climbs before they had begun.
@@ -30631,7 +31196,8 @@ function openerWords(modeId, kind, used) {
   const climb = kind === "challenge" && surviveRuleActive();
   if (!OPENER_MODES.has(modeId) || !(climb || OPENER_KINDS.has(kind))) return null;
   if (used.length >= (climb ? SURVIVE_OPENERS : 1)) return null;
-  const opener = wordBuckets.opener || [];
+  const plain = kind !== "classic" && kind !== "infinite" ? null : modeId === "medium" ? TAP_SKIP_WORDS : PLAIN_OPENERS;
+  const opener = (wordBuckets.opener || []).filter((w) => !plain?.has(w.toLowerCase()));
   return opener.length ? new Set(opener) : null;
 }
 
@@ -30773,8 +31339,13 @@ function nextRound() {
     forgetPageUp();
     // A verdict read to its foot left a phone's next page scrolled off its own word and clock. Sea of
     // Songs holds the place it opened in, and settles itself from there.
-    if (touchFirst() && !seaRuleActive()) window.scrollTo({ top: 0, behavior: "instant" });
+    const rest = round && !seaRuleActive() ? pageRest() : 0;
     advanceRound();
+    if (touchFirst()) {
+      deskUnder(screens.game, rest);
+      if (!seaRuleActive()) window.scrollTo({ top: rest, behavior: "instant" });
+      pageHome = rest; pageMoved = false;   // where it is put back to, for a line that is never given the focus (seatAnswer)
+    }
     beginRoundClock();
     return;
   }
@@ -31224,7 +31795,7 @@ function readCardAloud(card, skip = "") {
    iPhone's keyboard would not come back. #feedback is the forks' own to put away and give back. */
 function holdPageUnder(card) {
   for (const el of $("screen-game").children) {
-    if (el === card || ["feedback", "srStatus", "srTimer"].includes(el.id) || el.contains(document.activeElement)) continue;
+    if (el === card || ["feedback", "srVerdict", "srStatus", "srTimer"].includes(el.id) || el.contains(document.activeElement)) continue;
     el.inert = true;
   }
 }
@@ -31234,9 +31805,20 @@ function givePageBack() {
 // The word went down while its page was out of reach, so nothing has said it: it is said as the card
 // lifts, over the card's own text, which would otherwise be read at the foot of the page all round.
 function sayPrompt() {
-  const said = [...$("screen-game").querySelectorAll(".word-label, #wordDisplay, #wordExtra, #whoseLine > *")]
+  const said = [...$("screen-game").querySelectorAll(".word-label, #wordDisplay, #wordExtra, #rarityStamp, #whoseLine > *")]
     .filter((el) => el.getClientRects().length).map((el) => el.textContent.replace(/\s+/g, " ").trim());
   $("srStatus").textContent = said.filter(Boolean).join(" ");
+}
+
+// Page one has no sheet to turn away: it fades in, and for that long its clock stands at full, the
+// breath every later page is given by the turn. A challenge has its card for that.
+const PAGE_ONE_BEAT_MS = 450;
+let pageOneBeat = null;
+// The page is laid and still, and its clock is held at full for a moment: page one's breath, or a phone's
+// wait for its keyboard. Unlike a turning sheet it can be left, and there is a clock to cover if it is.
+let clockStands = false;
+function pageOneWaits() {
+  return round === 1 && gameType !== "challenge" && pageClockTotal() > 0 && !motionReduced() && !animInstant() && !dailyPinnedClock();
 }
 
 // Gate between a round being set up and its clock starting. When the round has a curtain
@@ -31244,13 +31826,25 @@ function sayPrompt() {
 // the target song / how the run works — then lift it to reveal the word. onDone (the
 // Wildcard visual gimmick + the timer) fires only once the curtain is gone, so none of the
 // clock is spent reading it. Tap to skip ahead. Reduced motion shows it briefly without
-// animation. Every other path starts the clock immediately.
-function beginRoundClock() {
+// animation. Before any of that the clock may have to stand for page one's breath, or for a phone's
+// keyboard, and after it for a stake or the how to play note. Each wait comes back through here or
+// through go, so Settings opened over one, or the run left during one, needs nothing of its own.
+function beginRoundClock(stood = false) {
+  clearTimeout(pageOneBeat);
+  clockStands = false;
   // A page turn can finish after Settings has already opened. Keep the prepared page inert
   // and run this gate from the top once the modal closes, so no curtain, visual effect or
   // countdown begins underneath it.
   if (settingsPauseActive) { settingsDeferredRoundClock = true; noteHeldClock(); return; }
   settingsDeferredRoundClock = false;
+  if (stood !== true && pageOneWaits()) {
+    clockStands = roundClockPending = true;
+    clearTimer();
+    showTimerFull();
+    pageOneBeat = setTimeout(() => { if (screens.game.classList.contains("active")) beginRoundClock(true); }, PAGE_ONE_BEAT_MS);
+    return;
+  }
+  if (waitForKeyboard()) return;
   let queue = roundCurtainHTML();
   const wrap = $("wordDisplay").parentNode;
   // A turning page clears a new word a fifth of a second before the clock starts, and so does a card
@@ -31303,7 +31897,7 @@ function beginRoundClock() {
       submitAnswer(queued.song, queued.isTimeout);
     }
   };
-  const startPlay = () => { if (wagerRuleActive()) showWagerStake(go); else go(); };
+  const startPlay = () => { if (wagerRuleActive()) showWagerStake(go); else if (!holdClockForNote(go)) go(); };
   if (!queue) { beginTimedRoundEffects(); startPlay(); return; }
   if (!Array.isArray(queue)) queue = [queue];
   showTimerFull();   // pin the clock at a paused full bar beneath the curtain — no leftover time shows through the lift
@@ -32583,7 +33177,7 @@ function renderPromptSwipe() {
 // One Of A Kind: the hunted song's page is dealt the rarest word that song has, among commoner
 // ones, so the first stamp of the run would be the answer.
 function renderRarityStamp() {
-  const rar = rarityTier(songCount(stampSongs()));
+  const songs = stampSongs(), fits = songCount(songs), rar = rarityTier(fits);
   const hide = impostorRuleActive() || commonRuleActive() || tapGridActive() || wordConcealed || newSongRuleActive();
   const wrap = $("wordDisplay").parentNode;   // .word-wrap
   wrap.dataset.rarity = hide ? "common" : rar.name;
@@ -32593,7 +33187,7 @@ function renderRarityStamp() {
   // the gap between them.
   wrap.toggleAttribute("data-phrase", /\s/.test(currentWord || ""));
   const stamp = $("rarityStamp");
-  stamp.classList.remove("show");
+  stamp.classList.remove("show", "is-mile");
   // The Smallest Song hunts its word through the very corner the stamp is pressed on, so there the
   // stamp waits for the verdict and lands beside the word as it comes back (returnPromptWord).
   if (gameType === "challenge" && currentChallenge && currentChallenge.rule === "tiny" && !roundLocked) {
@@ -32602,14 +33196,37 @@ function renderRarityStamp() {
   }
   // The 1 deals nothing but one-song words, so "one of one" would be on every page of the run
   // under a banner that has just said it. The heavy swipe stays.
-  const say = !hide && !oneSongRuleActive() && bothWords.length < 3;
+  // Hard and Ultra deal rare words all run, so there the stamp waits for one that is rare even for them (`stampMost`, the most songs
+  // a page can have and still be stamped). The swipe and the rare-word charm go on reading the tier itself.
+  const most = gameType === "challenge" ? Infinity : currentMode.stampMost ?? Infinity;
+  const say = !hide && !oneSongRuleActive() && bothWords.length < 3 && fits <= most;
   // Both Of Us: the count is of songs holding every word, so it prints the count itself, which is
   // how narrow the page is. The dark side prints none: nearly every page there has one answer, and
   // the card has already said so.
-  const n = songCount(currentSongs);
+  const fit = fits === 1 ? "fits" : "fit";
   stamp.innerHTML = !say ? ""
-    : bothWords.length === 2 && rar.stamp ? `only ${n}<span class="rs-fit"> fit${n === 1 ? "s" : ""}</span>` : rar.stamp;
-  if (stamp.textContent) { void stamp.offsetWidth; stamp.classList.add("show"); } // reflow re-fires the stamp-in
+    : bothWords.length === 2 && rar.stamp ? `only ${fits}<span class="rs-fit"> ${fit}</span>` : rar.stamp;
+  if (!stamp.textContent) return;
+  // The number behind its words is on the slip the rule marks use, on a hover or a tap. Where the stamp counts the whole catalogue
+  // (stampSongs) the page takes fewer than that, so there it speaks of the word and not of the page.
+  stamp.dataset.tip = `only ${plural(fits, "song")} ${fit} this ${songs === currentSongs ? "page" : "word"}`;
+  void stamp.offsetWidth;
+  stamp.classList.add("show");   // reflow re-fires the stamp-in
+}
+// Infinite's own stamp, pressed on the verdict where the rarity stamp goes, once that has done its job: the
+// page that beats the best, and the numbers worth reaching. The next page's renderRarityStamp takes it away.
+// NEW BEST is said as the page is answered and not on the turn after it, because from here closing the
+// notebook keeps the number (infiniteCanStop).
+const MILE_PAGES = new Set([13, 22, 50, 89]);
+function stampMilestone() {
+  if (gameType !== "infinite" || !score) return;
+  const page = roundResults.length, best = !!runBestPage && page === runBestPage + 1;
+  if (!best && !MILE_PAGES.has(page) && (page < 100 || page % 50)) return;
+  const stamp = $("rarityStamp");
+  stamp.textContent = best ? "new best" : "page " + page;
+  stamp.classList.remove("show");
+  void stamp.offsetWidth;
+  stamp.classList.add("is-mile", "show");
 }
 // The songs the stamp counts. Album Focus, On Tour!, Title...?, Short n' Sweet, and Wrapped Like A Chain
 // take only some of the songs that sing a word, but the stamp is a fact about the word, so there it
@@ -32622,6 +33239,17 @@ function stampSongs() {
   return some ? validSongs(currentWord, effectiveStrict(), effectiveNoTitle()) : currentSongs;
 }
 
+// The songs worth describing to somebody who is stuck: the ones they have named before, then the well-known ones, then any on the twelve
+// albums. A lean and never a rule: the page takes whatever it took.
+function likeliestKnown(songs) {
+  const named = loadSongTally().songs;
+  const anyVersion = (test) => (s) => currentSongs.some((v) => (v._family || v) === (s._family || s) && test(v));
+  for (const group of [anyVersion((s) => named[s.title]), anyVersion((s) => WELL_KNOWN.has(s.title)), isAlbumAnswer]) {
+    const some = songs.filter(group);
+    if (some.length) return some;
+  }
+  return songs;
+}
 // The valid song this round's hints zoom in on. Prefer one whose lyrics hold the
 // EXACT prompt word so the revealed line/affordance never leans on a looser stem
 // variant ("babe" should point at a "babe" line, not a "baby" one).
@@ -32631,7 +33259,10 @@ function pickHintSong() {
   const pool = currentSongs.filter((s) => exactRx.test(s.lyrics));
   // One pressing per song, so a remix is not twice as likely to be the song the hints describe.
   const from = oneVersionEach(pool.length ? pool : currentSongs);
-  return from[Math.floor(Math.random() * from.length)];
+  // Not on an album's or a guest's pages, which these lists say nothing about, and not in Choose Your Path, which sells this song's
+  // album and letter as perks.
+  const likely = currentMode.id === "relaxed" && (gameType === "classic" || gameType === "infinite") ? likeliestKnown(from) : from;
+  return likely[Math.floor(Math.random() * likely.length)];
 }
 
 // The song this round's help pointed at, but only once something actually described it:
@@ -32753,9 +33384,8 @@ function advanceRound(options = {}) {
   wordConcealed = wagerRuleActive();
   const wrap = $("wordDisplay").parentNode;   // .word-wrap
   renderPromptSwipe();
+  $("wordDisplay").textContent = printedWord(currentWord);   // before its stamp, so a screen reader says the two in that order
   renderRarityStamp();
-
-  $("wordDisplay").textContent = currentWord;
   wrap.classList.remove("vanished");          // clear any prior round's vanish
   wrap.classList.remove("impostor-laugh", "impostor-ha", "impostor-wronged");   // clear any prior gag
   wrap.removeAttribute("data-fx");            // clear any prior round's Word Games distortion
@@ -32803,7 +33433,7 @@ function advanceRound(options = {}) {
   renderTimerCuts();                           // Revolving Door: the bar in one piece per word
   renderTimerScale();                          // Shrinking Timer / Home Invasion: the bar on the run's own scale
   renderImpostorFlag();                        // Impostor: the 🚩 flag action (hidden elsewhere)
-  renderPassRow();                             // One Of A Kind: "not this page? pass"
+  renderPassRow();                             // One Of A Kind: "not this page? pass", and any page with no clock
   renderSeaUI();                               // Sea of Songs: the tap-a-title grid (hidden elsewhere)
   renderTapKnowledgeUI();                      // Odd One Out / Whose Line?: their own tap grids
   renderCommonUI();                            // Common Thread: the three-line puzzle (hidden elsewhere)
@@ -32823,7 +33453,7 @@ function advanceRound(options = {}) {
   input.disabled = false;
   input.classList.remove("reject-pulse");
   clearTimeout(rejectFlashTimer);
-  $("rejectFlash").classList.remove("show");
+  $("rejectFlash").classList.remove("show", "is-going");
   hideDropdown();
   renderVerseMeter("");                 // reset the live verse gauge for the new round
   // Every challenge opens on its briefing, which is not mounted yet for focusRoundInput to see.
@@ -33181,6 +33811,7 @@ function startTimer(resume, resumeTotal, revolveDelay) {
     const remaining = Math.max(0, total - elapsed);
     if (!timerFillAnim) fill.style.transform = timerFillShift(remaining / total);
     setClockText(label, remaining.toFixed(1));
+    if ($("ddClock")) $("ddClock").textContent = remaining.toFixed(1);
     fill.classList.toggle("low", remaining <= 3);
     if (comboRuleActive()) paintComboFigure(remaining);
     if (revolveDeadline) renderWordLeaving();
@@ -33254,7 +33885,7 @@ function returnPromptWord() {
   stopTinyWander();
   wrap.classList.remove("vanished");
   for (const k of ["small", "tiny", "flip", "fx"]) delete wrap.dataset[k];
-  if (warped) el.textContent = currentWord;
+  if (warped) el.textContent = printedWord(currentWord);
   if (tiny) renderRarityStamp();
   renderPromptChrome();   // Word Games' lead-in stops saying how to read it
   if (motionReduced() || animInstant() || !el.animate) return;
@@ -33283,7 +33914,7 @@ function growPromptWord(el, was) {
 function sendLettersHome(el, letters) {
   const wrap = el.parentNode;
   wrap.dataset.fx = "home";
-  el.innerHTML = [...currentWord].map((ch) => `<span class="fx-ch">${escapeHtml(ch)}</span>`).join("");
+  el.innerHTML = [...printedWord(currentWord)].map((ch) => `<span class="fx-ch">${escapeHtml(ch)}</span>`).join("");
   const home = [...el.children].map((n) => {
     const x = letterMiddle(n);
     const from = letters.filter((l) => l.ch === n.textContent).sort((a, b) => Math.abs(a.x - x) - Math.abs(b.x - x))[0];
@@ -33296,7 +33927,7 @@ function sendLettersHome(el, letters) {
   Promise.all(home.map((a) => a.finished)).then(() => {
     if (wrap.dataset.fx !== "home") return;
     delete wrap.dataset.fx;
-    el.textContent = currentWord;
+    el.textContent = printedWord(currentWord);
   }).catch(() => {});   // cut short, by a page turn or a run being left
 }
 function clearTimer() {
@@ -33477,7 +34108,9 @@ function titleWordCount(title) {
 
    It forgives fingers, never memory. Levenshtein puts "all too" five edits from "All Too
    Well", so abbreviations, prefixes and half-remembered titles all still fail, and none of
-   this quietly turns recall back into recognition.
+   this quietly turns recall back into recognition. A second slip is let go in a long title
+   (twoSlipSong). What a list does for a title with a word missing is only ever a guess on the
+   list (wordShortScore), and never happens here.
 
    Three guards stop it ever handing over a song that wasn't named:
      • an exact hit wins first (resolveTypedTitle's order), so a string that IS a title is
@@ -33509,27 +34142,43 @@ function typoTitleSong(key) {
     if (found && found !== song) return null;            // ambiguous: refuse to guess
     found = song;
   }
+  return found || twoSlipSong(key, typed);
+}
+/* A long title is forgiven a second slip ("champaign problems", "labrynth", "hey steven"). From TWO_SLIP_TITLE
+   characters up no two of her titles are nearer than three, and the match has to be the only one anyway. Never
+   of words she sings. */
+const TWO_SLIP_TITLE = 9;
+function twoSlipSong(key, typed) {
+  if (singingSoFar(key)) return null;
+  let found = null;
+  for (const [k, song] of titleIndex) {
+    if (k.length < TWO_SLIP_TITLE || song === found || !typed.some((t) => twoSlipsIn(k, t) === "whole")) continue;
+    if (found) return null;
+    found = song;
+  }
   return found;
 }
 
-// Two titles in one corpus can fold to the same key (the lineup's blend holds Ariana's "stay"
-// beside Miley's "Stay", and Beyoncé's "Déjà Vu" beside Olivia's "deja vu"; Miley's "D.R.E.A.M."
-// and "Dream" were the first, before Dream was cut as a cover), and titleIndex can hold only
-// one of them. When the page takes
-// the other, the player who typed it meant that one: hand back the twin the page accepts.
-// Taylor's catalogue has no such pair, so on her songs this always returns what it was given.
+/* The song the page wants, when what was named is one title for two of them.
+   Two titles in one corpus can fold to the same key (the lineup's blend holds Ariana's "stay" beside Miley's
+   "Stay", and Beyoncé's "Déjà Vu" beside Olivia's "deja vu"), and titleIndex can hold only one. When the page
+   takes the other, whoever typed it meant that one. Taylor's catalogue has no such pair.
+   Two versions of one song are the same case: everybody calls both of them All Too Well, so on a page only the
+   ten minute one sings, naming either is naming it, and the other way about. Not on One Of A Kind, which hunts
+   one exact title. A page that takes the song as it was named keeps it. */
 function pageTwin(song) {
-  if (!song) return song;
-  const twins = allSongs.filter((s) => s._norm === song._norm);
-  if (twins.length < 2) return song;
-  return twins.find((s) => currentSongs.some((c) => sameSong(c, s))) || song;
+  if (!song || roundTakesSong(song)) return song;
+  return currentSongs.find((s) => s._norm === song._norm)
+    || (!newSongRuleActive() && currentSongs.find((s) => s._family === song._family)) || song;
 }
 /* What was typed as a title, as a key. "Love Story (Taylor's Version)" names Love Story, so the tag
    comes off a song she re-recorded, half written too or the list would empty on the way to its end.
    Only there: "Lover (Taylor's Version)" is no song, and is left as typed to match nothing. */
 const VERSION_TAGS = ["taylors version", "taylor version", "tv"].map((t) => t + " from the vault");
 function typedTitleKey(raw) {
-  const key = normalizeTitle(raw || "");
+  let key = normalizeTitle(raw || "");
+  // "look what u made me do", unless some title is written that way
+  if (/\bu\b/.test(key) && !allSongs.some((s) => s._norm.includes(key))) key = key.replace(/\bu\b/g, "you");
   for (let at = key.lastIndexOf(" t"); at > 0; at = key.lastIndexOf(" t", at - 1)) {
     const tail = key.slice(at + 1), base = key.slice(0, at);
     if (tail !== "tv" && (tail.length < 3 || !VERSION_TAGS.some((t) => t.startsWith(tail)))) continue;
@@ -33540,7 +34189,7 @@ function typedTitleKey(raw) {
   return key;
 }
 // The one place that turns typed text into a song, in order of how much it forgives:
-// the title as written, then misplaced spaces, then a single typo. Shared by the game's
+// the title as written, then misplaced spaces, then a typo or two. Shared by the game's
 // answer box and the bonus shelf's, so the two can never disagree about what counts as
 // naming a song.
 function resolveTypedTitle(raw) {
@@ -33603,7 +34252,12 @@ function titleMatchScore(title, query) {
   const compactIdx = compactTitle.indexOf(compactQuery);
   if (compactIdx === 0) return { rank: 3, idx: 0 };
   if (normalIdx > 0) return { rank: 4, idx: normalIdx };
-  if (compactIdx > 0) return { rank: 5, idx: compactIdx };
+  // Letters that only meet across a space have to begin a word, or "heal" is found in "tHE ALbatross".
+  let at = 0;
+  for (const w of title.split(" ")) {
+    if (at && compactTitle.startsWith(compactQuery, at)) return { rank: 5, idx: at };
+    at += w.length;
+  }
   return null;
 }
 /* A song's best match across its own title and its aliases, so "lana" finds Snow On The Beach
@@ -33637,14 +34291,68 @@ function songMatchScore(song, query) {
    It teaches nothing the list would not: one slip in six letters leaves five right, which is all a
    late list asks for (DROPDOWN_LATE_MIN), and whatever a page strikes or leaves out, it strikes or
    leaves out here. Ranked under every title that holds the letters, and one that is a slip away
-   whole leads, because that is the one Enter has always read. */
+   whole leads, because that is the one Enter has always read. Titles further off than that are asked about
+   only when none is this near (nearestSlips). */
 const SLIP_LIST_MIN = 6;
 function slipMatchScore(song, key) {
   if (!typosForgiven || key.length < SLIP_LIST_MIN || song._norm.length < TYPO_MIN_TITLE) return null;
   const typed = slipReadings(key);
   if (typed.some((t) => oneTypoApart(song._norm, t))) return { rank: 6, idx: 0, text: song._norm };
   const opens = typed.some((t) => [0, 1, -1].some((d) => t.length + d < song._norm.length && oneTypoApart(song._norm.slice(0, t.length + d), t)));
-  return opens ? { rank: 7, idx: 0, text: song._norm } : null;
+  return opens ? { rank: 7, idx: 0, text: song._norm } : wordShortScore(song, key) || twoSlipScore(song, typed);
+}
+/* Further off than one letter: one word left out of a title of four or more ("we are never getting back
+   together"), or a second slip in a long one. Only ever a guess on a list: a page with no list still wants
+   every word. */
+const FAR_RANK = 8;
+function farMatch(song, how) { return how ? { rank: how === "whole" ? FAR_RANK : FAR_RANK + 1, idx: 0, text: song._norm } : null; }
+function wordShortScore(song, key) {
+  return typosForgiven ? farMatch(song, slipReadings(key).map((t) => wordShortOf(song._norm, t)).find(Boolean)) : null;
+}
+function twoSlipScore(song, typed) {
+  if (song._norm.length < TWO_SLIP_TITLE) return null;
+  const slips = typed.map((t) => twoSlipsIn(song._norm, t));
+  return farMatch(song, slips.includes("whole") ? "whole" : slips.find(Boolean));
+}
+// The titles nearest what was typed, out of everything slipMatchScore let through.
+function nearestSlips(found) {
+  const near = found.filter((m) => m.match.rank < FAR_RANK);
+  return near.length ? near : found;
+}
+/* Is this within two slips of the whole title ("whole"), or of the opening of it ("opens")? typoDistance's own
+   table, but only the cells within two of the diagonal, and given up once nothing in it can come back: this is
+   asked of every title there is on every key. */
+const SLIP_ROWS = [0, 1, 2].map(() => new Uint8Array(256));
+function twoSlipsIn(norm, typed) {
+  const n = typed.length, FAR = 9;
+  if (n > norm.length + 2 || n > 250) return "";
+  let [back, prev, row] = SLIP_ROWS, opens = false;
+  for (let j = 0; j <= 3; j++) prev[j] = j < 3 ? j : FAR;
+  for (let i = 1, last = 0; i <= Math.min(norm.length, n + 2); i++) {
+    const from = Math.max(1, i - 2), to = Math.min(n, i + 2);
+    let least = row[from - 1] = from === 1 ? i : FAR;
+    for (let j = from; j <= to; j++) {
+      let d = Math.min(prev[j] + 1, row[j - 1] + 1, prev[j - 1] + (norm[i - 1] === typed[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && norm[i - 1] === typed[j - 2] && norm[i - 2] === typed[j - 1]) d = Math.min(d, back[j - 2] + 1);
+      row[j] = d;
+      if (d < least) least = d;
+    }
+    row[to + 1] = FAR;
+    if (to === n && row[n] <= 2) { if (i === norm.length) return "whole"; opens = true; }
+    if (least > 2 && last > 2) break;
+    last = least;
+    [back, prev, row] = [prev, row, back];
+  }
+  return opens && n >= TWO_SLIP_TITLE - 1 ? "opens" : "";
+}
+// Is this a title of four words or more with one of them left out, all of it ("whole") or as far as it goes
+// ("opens")? Never the first word, which is how a title is found at all.
+function wordShortOf(norm, typed) {
+  if (!typed.startsWith(norm.slice(0, norm.indexOf(" ") + 1)) || typed.split(" ").length < 3) return "";
+  const words = norm.split(" ");
+  if (words.length < 4) return "";
+  const less = words.slice(1).map((_, i) => words.filter((_, j) => j !== i + 1).join(" ")).find((t) => t.startsWith(typed));
+  return !less ? "" : less === typed ? "whole" : "opens";
 }
 // Is this list those, rather than the titles that hold the letters? They are never mixed.
 function isSlipList(items, key) {
@@ -33688,10 +34396,10 @@ function allMatches(query) {
   if (late && q.length < DROPDOWN_LATE_MIN) return [];
   const by = (score) => allSongs.map((song) => ({ song, match: score(song, q) })).filter((m) => m.match);
   let found = by(songMatchScore);
-  if (!found.length) {
-    found = by(slipMatchScore);
-    if (found.length && singingSoFar(query)) return [];
-  }
+  // Over a line being sung the only guess is a title a word short, whether or not she sings those words too ("we
+  // are never getting back together"): whoever wrote them has the title, and Enter still takes the line first
+  // where the page would (submitAnswer).
+  if (!found.length) found = nearestSlips(by(singingSoFar(query) ? wordShortScore : slipMatchScore));
   const scored = [];
   for (const { song, match } of found) {
     // Late completions start at the beginning of a title and nowhere else: ranks 0-3 are the
@@ -33709,7 +34417,7 @@ function allMatches(query) {
         || q.length < Math.max(4, Math.ceil(match.text.length * UNRELEASED_TYPED)))) continue;
     const barred = barredTag(song);          // listed, struck, with its reason
     if (!barred && !roundAcceptsSong(song, { listed: true })) continue;   // hide rule-breaking suggestions
-    if (isGiveawayPick(song)) continue;      // ...and answers the prompt word alone would hand over
+    if (isGiveawayPick(song) && !begunPastWord(q, match)) continue;   // ...and answers the prompt word alone would hand over
     scored.push({ song, barred, ...match });
   }
   // An exact title stays on top whichever it is; past that, every released match outranks an
@@ -33765,7 +34473,7 @@ function triedTag(song) {
   if (!(roundRejects[round - 1] || []).some((r) => r.title === song.title)) return "";
   const missing = (bothRuleActive() ? bothWords : [currentWord]).filter((w) => !wordRegex(w, effectiveStrict()).test(song.lyrics));
   if (!missing.length) return "";
-  return bothRuleActive() ? `no ${missing.map((w) => `“${w}”`).join(" or ")}` : "never sings it";
+  return bothRuleActive() ? `no ${missing.map((w) => `“${printedWord(w)}”`).join(" or ")}` : "never sings it";
 }
 // Where the highlight starts, which is what Enter hands in: the top card, unless that song is spent
 // and another title fits what was typed just as well.
@@ -33780,8 +34488,17 @@ function updateDropdown() {
   const all = allMatches($("songInput").value);
   dropdownTotal = all.filter((s) => !barredTag(s)).length;   // "6 of 9" counts the songs you can use
   dropdownItems = all.slice(0, 6);
-  activeIndex = dropdownItems.length ? firstCard(dropdownItems, $("songInput").value) : -1;
+  activeIndex = dropdownTotal && !justTheWord() ? firstCard(dropdownItems, $("songInput").value) : -1;   // lit only if Enter would hand it in
   renderDropdown();
+}
+// Is the line the page's own word and nothing else? The first thing many people try, and the card its letters
+// happen to run through ("cat": Delicate) is not what they meant. Not when the word is a whole title, which has
+// its own answer, nor where it cannot be read. "man" is not all of The Man, or the page would be its own answer.
+function justTheWord() {
+  const said = normalizeTitle($("songInput").value || "");
+  if (!said || lyricModeNow() || !promptWordLegible() || !lyricRequiredWords().some((w) => normalizeTitle(w) === said)) return false;
+  const song = titleIndex.get(said);
+  return !song || /^(?:the|a|an) /.test(song._norm);
 }
 // The word went with a title half typed. Enter ranks the line afresh, by the rules of a page whose
 // word is gone (isGiveawayPick), so the open list is ranked that way too, with the highlight left on
@@ -33794,7 +34511,7 @@ function rerankOpenDropdown() {
   const all = allMatches($("songInput").value);
   dropdownTotal = all.filter((s) => !barredTag(s)).length;   // "6 of 9" counts the songs you can use
   dropdownItems = all.slice(0, 6);
-  activeIndex = dropdownItems.length ? Math.max(0, dropdownItems.indexOf(was)) : -1;
+  activeIndex = Math.max(dropdownTotal ? 0 : -1, dropdownItems.indexOf(was));
   renderDropdown(!!enterHeldFor);
 }
 function renderDropdown(ask = false) {
@@ -33804,9 +34521,7 @@ function renderDropdown(ask = false) {
   fillSuggestionCard(dd, dropdownItems, {
     total: dropdownTotal, active: activeIndex, idPrefix: "dd-opt-", late: dropdownLate(), ask,
     near: isSlipList(dropdownItems, typedTitleKey(input.value)),
-    // On a page whose word is hidden, a greyed "in the title" row spells the word out, so the
-    // list there is plain (the pick is still refused on Enter, as any off-limits title is).
-    offLimits: (song) => barredTag(song) || (promptWordLegible() && isOffLimitsPick(song) ? "in the title" : "") || triedTag(song),
+    offLimits: (song) => barredTag(song) || triedTag(song),
     named: alreadyNamed,
     // On a lineup page the artist IS the decision (Closed Shelf, One And Done, Two Of Us), so
     // each title says whose it is, in the ink that artist's beads are strung in.
@@ -33830,6 +34545,7 @@ function renderDropdown(ask = false) {
   else input.removeAttribute("aria-activedescendant");
   bringPageUp(true);
   fitAnswerDropdown(dd, input);
+  wordListHead();
   refitCoachmark();   // the card opens right where the how-to-play note sits on a phone
 }
 function hideDropdown() {
@@ -33838,6 +34554,7 @@ function hideDropdown() {
   input.setAttribute("aria-expanded", "false");
   input.removeAttribute("aria-activedescendant");
   resizeSongInput();
+  if (screens.game.hasAttribute("data-slim")) bringPageUp();   // the list had the word in its heading, so back to the word itself
 }
 
 // Every submission that did NOT clear the page, logged per page. Three charms read this one
@@ -33877,7 +34594,9 @@ function isOffLimitsPick(song) {
    to be the cheapest line in the game rather than a rare quirk.
 
    The leniency is worth keeping; the shortcut is not. So these are struck from the
-   SUGGESTIONS only — Gold Rush still counts on Easy, it just has to be typed out — which
+   SUGGESTIONS only, and only until the title is really being written (begunPastWord): "gold"
+   and "gold r" list nothing, "gold ru" lists gold rush. Held back to the end, an empty list read
+   as a wrong spelling, and "london" on a page for "boy" offered So Long, London alone. That
    leaves the forgiving modes forgiving without letting recognition stand in for recall.
    Not a soft reject: nothing is being refused here, so there is nothing to explain.
 
@@ -33908,26 +34627,53 @@ function isGiveawayPick(song) {
   if (currentSongs.length && currentSongs.every(titleHoldsWord)) return false;
   return giveawaysHidden && titleHoldsWord(song);
 }
-/* The songs a page turns away for what they are: another record's in Album Focus, a title holding the
-   word on a challenge that bars those (the other modes strike them in renderDropdown), a title too long
-   for Short n' Sweet, and whatever a Devil's Path curse has taken. They stay on the list, struck, with
-   the reason beside them and below every song that can be used, because a list that simply had no row
-   for them read as a spelling mistake. "" for a song the page has nothing against.
+/* The songs a page turns away for what they are: another record's in Album Focus, a title holding the word in a
+   mode that bars those, a title too long for Short n' Sweet, and whatever a Devil's Path curse has taken. They
+   stay on the list, struck, with the reason beside them and below every song that can be used, because a list
+   that simply had no row for them read as a spelling mistake. "" for a song the page has nothing against.
    The word is never the reason unless it can be read (see promptWordLegible). */
 function barredTag(song) {
-  if (gameType === "album" && focusAlbum) return song.album === focusAlbum ? "" : "another album";
-  if (gameType !== "challenge" || !currentChallenge) return "";
+  const titled = promptWordLegible() && isOffLimitsPick(song) ? "in the title" : "";
+  if (gameType === "album" && focusAlbum) return song.album === focusAlbum ? titled : "another album";
+  if (gameType !== "challenge" || !currentChallenge) return titled;
   // Not on Impostor, where a title holding the word is proof the word is real.
-  if (!impostorRuleActive() && promptWordLegible() && isOffLimitsPick(song)) return "in the title";
+  if (titled && !impostorRuleActive()) return titled;
   if (shortTitleRuleActive()) return titleWordCount(song.title) > maxTitleWordsNow() ? "too long" : "";
   if (currentChallenge.rule !== "devil") return "";
   const why = devilSongRestriction(song);
   return why === "short" ? "too long" : why === "album" ? "off-limits" : why === "initials" ? `no ${devilBannedInitials.join(" or ")}` : "";
 }
 let giveawaysHidden = true;   // dev toggle only — see buildDevApi().giveaways
+// Has a giveaway's title been begun, past the page's own word? Written from its start, as many letters as the
+// late list asks for (DROPDOWN_LATE_MIN), at least two of them outside the word as the title has it. So neither
+// the word nor the start of it ("midni" on "midnight") brings one up: reading the page gets nobody there.
+function begunPastWord(q, match) {
+  const begun = q.replace(/ /g, "").length;
+  if (match.idx !== 0 || begun < DROPDOWN_LATE_MIN) return false;
+  const word = (bothRuleActive() ? bothWords : [currentWord]).map((w) => `${wordRegex(w, effectiveStrict()).source}|${normalizeTitle(w)}`).join("|");
+  return match.text.replace(new RegExp(word, "giu"), (m) => "#".repeat(m.length)).replace(/ /g, "").slice(0, begun).replace(/#/g, "").length >= 2;
+}
 // Soft rejection: don't consume the round. The shared soft-reject flash wipes the line and
 // keeps the clock running so the player can answer the same word with a valid song.
 let rejectFlashTimer = null;
+// How long a refusal stays: long enough to read a dozen words, or until the player is writing again, and
+// never less than the 1.7 seconds it takes to be seen at all. The last of it is the fade (.is-going).
+const REJECT_STAYS_MS = 4000, REJECT_LEAST_MS = 1700, REJECT_GOES_MS = 340;
+let rejectShownAt = -Infinity;
+function endRejectFlash() {
+  $("rejectFlash").classList.add("is-going");
+  rejectFlashTimer = setTimeout(() => {
+    $("rejectFlash").classList.remove("show", "is-going");
+    $("songInput").classList.remove("reject-pulse");
+  }, REJECT_GOES_MS);
+}
+// The player is writing again: the note has been read, or it is in the way.
+function rejectAnswered() {
+  const el = $("rejectFlash");
+  if (!el.classList.contains("show") || el.classList.contains("is-going")) return;
+  clearTimeout(rejectFlashTimer);
+  rejectFlashTimer = setTimeout(endRejectFlash, Math.max(0, rejectShownAt + REJECT_LEAST_MS - REJECT_GOES_MS - performance.now()));
+}
 function rejectOffLimits(song) {
   unlock("submit-title-answer-off-limits");
   softRejectFlash(`<b>“${escapeHtml(censor(song.title))}”</b> has the word in its title. try another`);
@@ -33956,17 +34702,18 @@ function softRejectFlash(html, keep, good = false) {
   hideDropdown();
   const el = $("rejectFlash");
   el.querySelector(".rf-text").innerHTML = html;
-  el.classList.remove("show");
+  el.classList.remove("show", "is-going");
   void el.offsetWidth;
   el.classList.add("show");
+  // What the note lies on steps aside for it. The rest of the help stays: this is when somebody stuck wants it.
+  const foot = el.querySelector(".rf-text").getBoundingClientRect().bottom;
+  for (const id of ["hintBtn", "hintBox", "passRow"]) $(id)?.classList.toggle("under-note", $(id).getBoundingClientRect().top < foot);
+  rejectShownAt = performance.now();
   input.classList.remove("reject-pulse");
   void input.offsetWidth;
   input.classList.add("reject-pulse");
   clearTimeout(rejectFlashTimer);
-  rejectFlashTimer = setTimeout(() => {
-    el.classList.remove("show");
-    input.classList.remove("reject-pulse");
-  }, 1700);
+  rejectFlashTimer = setTimeout(endRejectFlash, REJECT_STAYS_MS - REJECT_GOES_MS);
   focusRoundInput(input);   // a tapped suggestion can be refused here too, and that is a tap, not typing
 }
 // Short n' Sweet: how many words a title may have this run. Base allows one or two; the dark
@@ -33982,7 +34729,7 @@ function rejectTitleHas() {
 // Title...?: the title holds a different form of the word ("Crazier" for "crazy"), and the
 // rule wants the word as printed.
 function rejectTitleForm() {
-  softRejectFlash(`close! the title needs <b>${escapeHtml(currentWord)}</b> itself`);
+  softRejectFlash(`close! the title needs <b>${escapeHtml(printedWord(currentWord))}</b> itself`);
 }
 // Short n' Sweet: the named title is too long.
 function rejectShortTitle() {
@@ -33990,15 +34737,24 @@ function rejectShortTitle() {
     ? `too long: name a <b>one-word</b> title`
     : `too long: name a <b>one- or two-word</b> title`);
 }
+// The page's word with too little round it to be taken. Judged on length and the word alone, never on whether the
+// line is real, so it confirms no song. Beside a title it is only said of three words that open none, and
+// never where the word cannot be read, or where only a whole line counts.
+function shortOfALine(raw) {
+  const np = normalizeSungPhrase(raw), lyric = lyricModeNow();
+  if (!np || verseRuleActive() || !promptWordLegible() || sungPhraseLongEnough(np) || !phraseSingsPromptWord(np, raw)) return false;
+  return lyric || (np.split(" ").length === 3 && hintTier < 3 && !titleOnlyNow() && !asksForTitleWord() && !nearTitle(np));
+}
 // Enter on a line that is no title and no lyric the page can take. The line stays, to be finished.
-function rejectNoMatch(said) {
+function rejectNoMatch() {
   const titleOnly = titleOnlyNow() || asksForTitleWord() || hintTier >= 3;   // the last hint closes lines
   // Initials are worth a mention only where there is no list to finish a title for you, and never on
   // Short n' Sweet, whose titles are too short to have any.
   const initials = !effectiveDropdown() && !shortTitleRuleActive();
   let what = "no match yet.", next = `write the <b>whole title</b>${titleOnly ? "" : ", or the line"}`;
-  if (lyricModeNow()) next = "<b>check the words</b>, or sing more";
-  else if (asksForTitleWord() && said === normalizeTitle(currentWord)) { what = "that's just the word."; next = "try the <b>title</b>, or its <b>initials</b>"; }
+  if (justTheWord()) { what = "that's just the word."; next = asksForTitleWord() ? "try the <b>title</b>, or its <b>initials</b>" : "<b>name a song</b> that sings it"; }
+  else if (shortOfALine($("songInput").value)) { what = "a little more."; next = `it takes <b>${countWord(MIN_LYRIC_WORDS)} words</b> of the line`; }
+  else if (lyricModeNow()) next = "<b>check the words</b>, or sing more";
   else if (initials) next = `try the <b>title</b>, ${titleOnly ? "or its <b>initials</b>" : "its <b>initials</b>, or the line"}`;
   // Each half keeps to a line of its own when the note needs two.
   softRejectFlash(`<span class="rf-keep">${what}</span> <span class="rf-keep">${next}</span>`, true);
@@ -34018,7 +34774,7 @@ function rejectAlbumFocus() {
 // Both Of Us: the named song sings some of the page's words but not all. Name the ones it's
 // missing rather than just refusing it, so the near miss teaches something. Doesn't burn the page.
 function rejectBoth(missing, song) {
-  const words = missing.map((w) => `“<b>${escapeHtml(w)}</b>”`).join(" or ");
+  const words = missing.map((w) => `“<b>${escapeHtml(printedWord(w))}</b>”`).join(" or ");
   softRejectFlash(`<b>${escapeHtml(censor(song.title))}</b> never sings ${words}`);
 }
 // The last A–Z letter of a title (Wrapped Like A Chain's link to the next answer).
@@ -34545,7 +35301,7 @@ function nudgeLyricNeedsWord(raw) {
   if (near) return nudgeNearMiss(raw, near);
   const which = bothRuleActive() && bothWords.length > 1
     ? bothWordsPhrase(true)
-    : `“<b>${escapeHtml(currentWord)}</b>”`;
+    : `“<b>${escapeHtml(printedWord(currentWord))}</b>”`;
   softRejectFlash(`a sung line has to be one with ${which} in it`, true);
 }
 
@@ -34580,12 +35336,12 @@ function typedForm(raw, token) {
 }
 // The nudge when the line held something the player probably thought WAS the word. It
 // replaces the plain "needs the word in it" rather than tacking onto it: naming the token
-// already names the word, and the flash is up for 1.7 seconds — a sentence that wraps to two
+// already names the word, and the flash is only up for a few seconds, and a sentence that wraps to two
 // lines rides up over the prompt word itself, which is the one thing on screen it must not
 // cover. Censored like every other echo of typed text, since it came out of the player's box.
 function nudgeNearMiss(raw, near) {
   const t = `“<b>${escapeHtml(censor(typedForm(raw, near.token)))}</b>”`;
-  const w = `“<b>${escapeHtml(censor(near.word))}</b>”`;
+  const w = `“<b>${escapeHtml(censor(printedWord(near.word)))}</b>”`;
   softRejectFlash(near.why === "strict"
     ? `${t} doesn't count as ${w}: word forms are off in settings`
     : `${t} doesn't count as ${w}. sing a line with the word itself`, true);
@@ -34920,7 +35676,7 @@ function barredLyricProgress(text) {
 // typing the title, which this player did not do. On a page whose word can't be read (Vanishing
 // Word and friends) the word itself is left out: this flash must not be what hands it back.
 function rejectOffLimitsLine(song) {
-  const word = promptWordLegible() ? `“${escapeHtml(censor(currentWord))}”` : "the word";
+  const word = promptWordLegible() ? `“${escapeHtml(censor(printedWord(currentWord)))}”` : "the word";
   softRejectFlash(`that line's from <b>“${escapeHtml(censor(song.title))}”</b>, and `
     + `${word} is in its title. sing another`);
 }
@@ -35453,6 +36209,15 @@ function nearTitle(np) {
       fuzzySubstringRatio(np, t, 0.7) >= 0.7));
 }
 
+// Did Enter come on a title that is nearly right? Then the note says so, and not that a line needs the word. Asked
+// of every title in the notebook, whether or not it fits the page, so it confirms nothing. Not of a piece of a
+// title, which wants finishing, nor of a line, which opens on a whole one and runs on, or is one she sings.
+function nearlyATitle(raw) {
+  const np = normalizeSungPhrase(raw), key = typedTitleKey(raw);
+  return np.includes(" ") && !isTitleFragment(np) && !allSongs.some((s) => np.startsWith(s._normTitleLyric + " ")) && nearTitle(np)
+    && (!singingSoFar(raw) || allSongs.some((s) => wordShortOf(s._norm, key) === "whole"));
+}
+
 // One letter slip in ONE word, with the rest of the phrase held verbatim. Searching
 // anchored phrases avoids running a whole-catalogue fuzzy comparison on every key.
 // The last token can still be a prefix, just as on the meter's existing exact path.
@@ -35719,7 +36484,7 @@ function renderVerseMeter(text) {
   if (barred) {
     meter.hidden = false;
     meter.querySelector(".vm-label").innerHTML = `<span class="vm-typed">title barred</span>`
-      + `<b>“${escapeHtml(censor(barred.title))}”</b> has “${escapeHtml(censor(currentWord))}” in its title`;
+      + `<b>“${escapeHtml(censor(barred.title))}”</b> has “${escapeHtml(censor(printedWord(currentWord)))}” in its title`;
     return;
   }
   if (!tier) { meter.hidden = true; return; }
@@ -35728,7 +36493,19 @@ function renderVerseMeter(text) {
   meter.querySelectorAll(".vm-notch").forEach((n) => {
     n.classList.toggle("lit", Number(n.dataset.tier) <= level);
   });
-  meter.querySelector(".vm-label").textContent = label;
+  // Under the top two marks nothing said when Enter would take it, and on a line page that is the whole question.
+  meter.querySelector(".vm-label").innerHTML = level < 3 && lineWouldSend(text) ? `<b>that's enough.</b><span class="vm-more"> or keep going</span>` : label;
+}
+// Would Enter take this as a sung line, as it stands? Asked of the verdict's own matcher, so the gauge can never
+// promise a page the verdict turns down. Not on Lyric Lover, where only a whole line counts, and not while the
+// letters are a title's, which Enter would hand in first.
+function lineWouldSend(text) {
+  if (verseRuleActive()) return false;
+  if (!lyricModeNow()) {
+    const list = effectiveDropdown() ? rankMatches(text) : [];
+    if (resolveTypedTitle(text) || (list.length && !isSlipList(list, typedTitleKey(text)))) return false;
+  }
+  return !!matchLyricLine(text);
 }
 
 /* ---------- Submit & feedback ---------- */
@@ -35816,7 +36593,7 @@ function flagImpostor() {
   const fb = $("feedback");
   fb.innerHTML = verdictMarkup(
     `<div class="fb-head"><div class="banner good">${IMPOSTOR_FLAG}impostor caught</div></div>`,
-    `<div class="impostor-caught">“<b>${escapeHtml(currentWord)}</b>” appears in no Taylor song. Good instinct.</div>`,
+    `<div class="impostor-caught">“<b>${escapeHtml(printedWord(currentWord))}</b>” appears in no Taylor song. Good instinct.</div>`,
     auto ? countdownAdvance(verdictNextLabel(), "cd", "skipBtn") : turnSlip("continueBtn", verdictNextLabel()));
   playVerdict(true);
   $(auto ? "skipBtn" : "continueBtn").addEventListener("click", advanceFromFeedback);
@@ -35862,7 +36639,7 @@ function impostorProof(word) {
 function impostorReason() {
   const i = roundImpostorAct.findIndex((act) => act && act !== "flag");
   if (i < 0) return "";
-  const w = `“${roundPrompts[i]}”`, on = `page\u00a0${i + 1}`;
+  const w = `“${printedWord(roundPrompts[i])}”`, on = `page\u00a0${i + 1}`;
   if (roundImpostorAct[i] !== "falseflag")
     return `${w} ${roundImpostorAct[i] === "slipped" ? "slipped past" : "fooled"} you on ${on}. No Taylor song sings it.`;
   const held = impostorProof(roundPrompts[i]);
@@ -35872,7 +36649,7 @@ function impostorReason() {
 // The same pages in the results' list of them, which have no song to print.
 const IMPOSTOR_ACTS = { flag: "impostor, caught", falseflag: "a real word, flagged", fell: "an impostor, answered", slipped: "an impostor, missed" };
 function showImpostorLoseWipe(kind) {
-  const w = escapeHtml(currentWord);
+  const w = escapeHtml(printedWord(currentWord));
   const held = kind === "falseflag" ? impostorProof(currentWord).length : 0;
   const copy = kind === "falseflag"
     ? { big: "innocent!", sub: `“${w}” is real.<br>She sings it in ${held === 1 ? "one song" : held + " songs"}.` }
@@ -36085,6 +36862,34 @@ function checkCatalogueEggs(raw, song, correct) {
   }
 }
 
+// Ultra's five seconds end more pages than its words do, so a title the clock cut off counts there once three
+// quarters of its letters are down and they open the name of one song only. Read off every name a title answers
+// to, so neither a short form nor another song's alias is missed.
+const MOST_OF_A_TITLE = 0.75;
+function mostOfATitle(text) {
+  if (currentMode.id !== "ultra") return null;
+  const packed = (key) => key.replace(/ /g, ""), said = packed(typedTitleKey(text));
+  if (said.length < DROPDOWN_LATE_MIN) return null;
+  const opens = [...titleIndex].map(([key, song]) => ({ all: packed(key).length, song, opens: packed(key).startsWith(said) }))
+    .filter((t) => t.opens).sort((a, b) => a.all - b.all);
+  const one = new Set(opens.map((t) => t.song._family)).size === 1;
+  return one && said.length >= opens[0].all * MOST_OF_A_TITLE ? opens[0].song : null;
+}
+
+// The right answer on the line, unsent, when the clock stops: { song, lyric }, or null. It reads only what was
+// written, never the card the list has lit, and only a right one counts, so letting the clock run out can never
+// lose more than it did. Not on a page that takes several songs, or a word, nor of the page's own word, nor on the
+// two challenges whose cards say what running out costs (It's A Clock! and Long Story Long).
+function answerAtTheBell() {
+  const text = $("songInput").value;
+  if (!text.trim() || huntPassed || commonRuleActive() || tapGridActive() || multiRuleActive() || comboRuleActive() || inkRuleActive() || justTheWord()) return null;
+  const song = lyricModeNow() ? null : pageTwin(resolveTypedTitle(text) || mostOfATitle(text));
+  if (song) return roundTakesSong(song) ? { song, lyric: null } : null;
+  if (!lyricModeNow() && (hintTier >= 3 || titleOnlyNow())) return null;   // where Enter takes no line either
+  const lyric = markSungLine(matchLyricLine(text));
+  return lyric ? { song: lyric.song, lyric } : null;
+}
+
 function submitAnswer(song, isTimeout) {
   if (settingsPauseActive || roundLocked) return;
   // During an animated page turn the next page is already writable, but its clock waits for the
@@ -36138,6 +36943,14 @@ function submitAnswer(song, isTimeout) {
   if (isTimeout && !song && enterHeldFor && effectiveDropdown()
       && typedTitleKey($("songInput").value) === enterHeldFor) isTimeout = false;
 
+  // Written out when the clock stopped: the player had finished, so the page is theirs.
+  const bell = isTimeout && !song ? answerAtTheBell() : null;
+  atTheBell = !!bell;
+  if (bell) {
+    isTimeout = false; song = bell.song; suggestionIndex = -1;
+    unlock("time-out-with-right-answer-typed");   // The Words I Held Back: the clock did run out on it
+  }
+
   // Impostor: a fake page can only be cleared by flagging it. Letting the clock run out means
   // you failed to flag it in time — fatal. (A real page's timeout is a normal miss below.)
   if (impostorRuleActive() && roundIsImpostor && isTimeout) { impostorGameOver("timeout"); return; }
@@ -36176,9 +36989,9 @@ function submitAnswer(song, isTimeout) {
 
   checkPianoEgg($("songInput").value);   // "rep tv" / "reputation tv" typed as an answer
   // Two charms about WHAT was written rather than what it resolved to, so they read the line
-  // here, before anything downstream normalises it — and only on a real submission, since a
-  // timeout leaves whatever half-thought is in the box and never sent it.
-  if (!isTimeout) {
+  // here, before anything downstream normalises it, and only on a real submission, since the
+  // clock running out leaves whatever half-thought is in the box and never sent it.
+  if (!isTimeout && !bell) {
     // Paris easter egg — answering "Paris" when the prompt word is "somewhere". Fires on the
     // attempt whether or not it matches, but it has to be sent: the charm says "answer".
     if (currentWord === "somewhere" && normalizeTitle($("songInput").value || "") === "paris") unlock("answer-paris-for-somewhere");
@@ -36192,7 +37005,7 @@ function submitAnswer(song, isTimeout) {
   }
   checkWrinkleEgg();   // 13:13 on the 13th, caught at the verdict end of the page
 
-  let lyricMatch = null;
+  let lyricMatch = bell && bell.lyric;
   let triedLyric = false;   // was the sung-line path actually open? (it isn't in title-only modes)
   let excludedLine = false; // a real line of a song this challenge's rule leaves out (see below)
   // Resolving what was typed into a song — skipped by the answer paths that have no typed
@@ -36215,6 +37028,7 @@ function submitAnswer(song, isTimeout) {
          When the line has not changed this ranks identically, so an arrow-key pick — and the
          rung of the list that Took The Money reads — survives untouched. An index left pointing
          past a list that HAS changed is meaningless, so it falls back to the top match. */
+      if (!ddSteered && justTheWord()) { noteWrongSubmission(null); rejectNoMatch(); return; }
       dropdownItems = effectiveDropdown() ? rankMatches($("songInput").value) : [];
       if (activeIndex >= dropdownItems.length) activeIndex = -1;
       const line = typedTitleKey($("songInput").value), near = isSlipList(dropdownItems, line);
@@ -36231,10 +37045,9 @@ function submitAnswer(song, isTimeout) {
         // that is the player settling the tie themselves.
         // A whole title typed out that the list itself left off (a giveaway struck on Easy, an
         // off-album or off-limits title) is still the title typed: Enter hands that in, never
-        // the nearest card that merely contains the letters ("Lover" taking "You All Over Me").
-        // Initials name a title as surely as the title does, so they count too: "atw" on an Easy
-        // page for "well" struck All Too Well and handed in Now That We Don't Talk, whose letters
-        // run "...at w...". Read before the tie, which is a question about the cards and so not
+        // the nearest card that merely contains the letters ("ME!" taking "Come Back...Be Here").
+        // Initials name a title as surely as the title does, so they count too: "sio" on an Easy page
+        // for "shake" leaves Shake It Off out, and hands in a Piano Version, which holds the letters. Read before the tie, which is a question about the cards and so not
         // one to ask of a line that names a song the list left off.
         // Not an unreleased song's, though: the list never offers one for its initials, so "and"
         // and Enter burned the page on All Night Diner with another card lit on screen.
@@ -36265,7 +37078,7 @@ function submitAnswer(song, isTimeout) {
         else if (!ddSteered && song && (song._norm === line || song === named)) song = pageTwin(song);
       } else {
         const raw = $("songInput").value;
-        song = pageTwin(resolveTypedTitle(raw));   // exact, then misplaced spaces, then a single typo
+        song = pageTwin(resolveTypedTitle(raw));   // exact, then misplaced spaces, then a typo or two
         // Not a title — try it as a lyric line. EXCEPT: a title-only page never accepts a sung
         // line (you must name the title), and when this round's tier-3 line
         // hint has been revealed the line is on screen, so accepting a typed line would just
@@ -36319,14 +37132,16 @@ function submitAnswer(song, isTimeout) {
         return;
       }
       const flashed = rejectFlashTimer, sung = normalizeSungPhrase($("songInput").value);
-      if (triedLyric) nudgeLyricNeedsWord($("songInput").value);
+      if (!lyricModeNow() && nearlyATitle($("songInput").value))
+        softRejectFlash(`<span class="rf-keep">nearly.</span> <span class="rf-keep"><b>check the title</b></span>`, true);
+      else if (triedLyric) nudgeLyricNeedsWord($("songInput").value);
       // Judged as the live note is, on length and on not being a title badly spelt, and never on whether
       // the line is real, so it confirms no song.
       else if (titleOnlyNow() && sung.split(" ").length >= MIN_LYRIC_WORDS && !nearTitle(sung))
         softRejectFlash(`a sung line won't count here. <b>name the title</b>`);
       // Nothing above had a reason to give, and silence reads as a key that didn't work. Said of
       // any line with no match, never of one kind of line, so it confirms no song.
-      if (said && rejectFlashTimer === flashed) rejectNoMatch(said);
+      if (said && rejectFlashTimer === flashed) rejectNoMatch();
       return;
     }
   }
@@ -36334,6 +37149,9 @@ function submitAnswer(song, isTimeout) {
   // Impostor: you named a song for a fake word — you fell for it. Fatal. (Reaching any of the
   // scoring code below on an impostor run therefore always means a genuine, real-word page.)
   if (impostorRuleActive() && roundIsImpostor && song) { impostorGameOver("answered"); return; }
+
+  // A card tapped or taken with Enter has not been asked yet which version the page wants.
+  if (song && !isTimeout && !lyricMatch && !excludedLine) song = pageTwin(song);
 
   // Off-limits pick (covers every path: dropdown click, Enter, exact-title). In a
   // noTitle mode where the word is in this song's title, don't burn the round —
@@ -36499,7 +37317,7 @@ function submitAnswer(song, isTimeout) {
   // Both are read as of `answerAt`, the moment the answer came in (see the top).
   const answerSecondsRaw = Math.max(0, (answerAt - roundStart) / 1000);
   const answerClockLeft = clockRemaining(answerAt);
-  const answerSeconds = isTimeout && answerClockLeft != null
+  const answerSeconds = (isTimeout || atTheBell) && answerClockLeft != null
     ? Math.min(answerSecondsRaw, roundClockTotal) : answerSecondsRaw;
   // Banked HERE, beside the reading it comes from, rather than further down the tail. Common
   // Thread's strand colours each bead by how long the page took, and renderBracelet runs before
@@ -36533,7 +37351,7 @@ function submitAnswer(song, isTimeout) {
     showPlayArea(true);
     if (song && !isTimeout) noteWrongSubmission(song);   // the page goes on, but the song was still given wrongly
     renderPerkBanner();   // one fewer beside its mark
-    softRejectFlash(song && !isTimeout ? `<b>“${escapeHtml(censor(song.title))}”</b> never sings “${escapeHtml(censor(currentWord))}”. one more go` : "out of time. one more go");
+    softRejectFlash(song && !isTimeout ? `<b>“${escapeHtml(censor(song.title))}”</b> never sings “${escapeHtml(censor(printedWord(currentWord)))}”. one more go` : "out of time. one more go");
     roundStart = performance.now();   // a fresh clock is a fresh page as far as the stopwatch is concerned
     roundFirstKeyLeft[round - 1] = null;   // and nothing has been typed against it yet
     startTimer();
@@ -36586,8 +37404,8 @@ function submitAnswer(song, isTimeout) {
   // normalises breadth against this, so a word that only lives in one album never penalises.
   roundAnswerAlbums[round - 1] = [...new Set(currentSongs.map((s) => s.album).filter(Boolean))];
   // Prompt word — for Nemesis Word. See loggedPromptWord for why two rules log none.
-  // A passed word is not a missed one: Stats would have the commonest words down as the hardest.
-  roundWords[round - 1] = huntPassed ? null : loggedPromptWord();
+  // A word passed on a hunt is not a missed one: Stats would have the commonest words down as the hardest.
+  roundWords[round - 1] = huntPassed && newSongRuleActive() ? null : loggedPromptWord();
   notePagePrompt();
   roundSongs[round - 1] = correct && song ? song.title : null;  // credited song — for the lifetime tally
   // Double Trouble / Name Three take several right songs on one page and the slot above credits
@@ -36606,7 +37424,7 @@ function submitAnswer(song, isTimeout) {
   // How the page was ended, for the two charms that ask about the manner rather than the result:
   // whether the player sent something at all (I Was Wrong), and whether they simply took the top
   // line of the dropdown (Took The Money). A timeout is neither, whatever is left in the box.
-  roundTyped[round - 1] = !isTimeout;
+  roundTyped[round - 1] = huntPassed ? null : !isTimeout;
   roundFirstPick[round - 1] = !isTimeout && suggestionIndex === 0;
   // Lost In Translation — a song you handed in wrongly for an EARLIER word this game turns out to
   // be the answer to this one. Both kinds of wrong count, a soft-rejected pick and a page-burning
@@ -36644,17 +37462,12 @@ function submitAnswer(song, isTimeout) {
   if (!correct && hintTier >= 3) unlock("miss-round-after-every-hint");
   // The page's own losing answer joins the log, so a LATER page can see it travel (above).
   if (!correct && song && !isTimeout) noteWrongSubmission(song, { burned: true });
-  // The Words I Held Back — the clock died with the answer already written out, unsent. Read off
-  // the box exactly as a real submission would have been, title path or sung line, so it can
-  // never credit something the player would then have watched get rejected.
-  if (isTimeout && !tapGridActive() && !commonRuleActive()) {
+  // The Words I Held Back, on a page of several songs, where the line is not taken at the bell (it is given
+  // there for every other page). Read as Enter would have read it, so it never credits a line that would have
+  // been turned away. A page passed did not run out.
+  if (isTimeout && !huntPassed && multiRuleActive()) {
     const typed = $("songInput").value;
-    // The title path falls through to a sung line exactly where submitAnswer's does: no title
-    // resolved, the tier-3 line hint not up, and not a title-only preset.
-    const held = lyricModeNow() ? (matchLyricLine(typed) || {}).song
-      : (resolveTypedTitle(typed) ||
-         (hintTier < 3 && !titleOnlyNow() ? (matchLyricLine(typed) || {}).song : null));
-    if (roundTakesSong(held)) unlock("time-out-with-right-answer-typed");
+    if (roundTakesSong(resolveTypedTitle(typed) || (matchLyricLine(typed) || {}).song)) unlock("time-out-with-right-answer-typed");
   }
   justEarnedIndex = correct ? round - 1 : -1;
   if (correct) score++;
@@ -36876,11 +37689,11 @@ function submitAnswer(song, isTimeout) {
       if (gameFastestMs == null || ms < gameFastestMs) gameFastestMs = ms;   // lifetime fastest answer
       if (elapsed < 2) unlock("answer-under-2s");
       if (round === 1 && elapsed < 2) unlock("round-1-under-2s");
-      if (remaining < 1) { unlock("answer-under-1s-left"); earnPolaroid("getaway-car"); }   // same beat, both fire
-      if (remaining < 0.5) unlock("answer-under-half-second-left");
+      if (remaining < 1 && !atTheBell) { unlock("answer-under-1s-left"); earnPolaroid("getaway-car"); }   // same beat, both fire
+      if (remaining < 0.5 && !atTheBell) unlock("answer-under-half-second-left");
       // Nick Of Time. `remaining` is clamped at zero, so this also covers the page whose clock
       // has actually run out and is still sitting there waiting for the interval to notice.
-      if (remaining < 0.01) unlock("answer-with-a-hundredth-of-a-second-left");
+      if (remaining < 0.01 && !atTheBell) unlock("answer-with-a-hundredth-of-a-second-left");
       // Holding My Breath — the page sat untouched until the last two seconds, and then landed.
       // The stamp is the clock reading at the FIRST keystroke, so deleting and retyping can't
       // launder a page you started early; -1 means there was no clock, which cannot qualify.
@@ -36927,15 +37740,19 @@ function submitAnswer(song, isTimeout) {
   if (tapKnowledgeActive()) { revealTapKnowledge(correct); seatVerdict($("feedback")); return; }
 
   // Passed, and rightly: nothing to say, so the page just turns.
-  if (huntPassed && !huntedSongHere()) { nextRound(); return; }
+  if (huntPassed && newSongRuleActive() && !huntedSongHere()) { nextRound(); return; }
   if (huntPassed) huntStoppedAt = performance.now();
 
   // Circle the player's pick before revealing the verdict (skipped on timeout / reduced
   // motion, and on a lyric answer — the circle re-draws a title the player never typed).
   // Sea of Songs shows the verdict on the grid itself, so it skips the pen-circle too.
   const reveal = () => {
+    stampMilestone();
     if (correct) showCorrectFeedback(song, lyricMatch); else showWrongFeedback(song, isTimeout);
     settleSeaPage();   // a sea's verdict lands under a grid as tall as the phone
+    // A verdict of several rows can still push the way on off a small window, or one zoomed to twice its size.
+    const by = plainRun() && !touchFirst() ? seatBy(...verdictSpan($("feedback"))) : 0;
+    if (by) window.scrollBy({ top: by, behavior: "instant" });
   };
   if (song && !isTimeout && !lyricMatch && !tapGridActive() && settings.penCircle && !motionReduced() && !animInstant()) {
     showCircledChoice(song, reveal, correct && firstThoughtAnswer());
@@ -37437,13 +38254,18 @@ function moreSongsLabel(word) {
   const why = [...counts].map(([reason, n]) => counts.size === 1
     ? reason.replace(/^with (?:the |a )?/, "")
     : `${n} ${reason}`).join(" · ");
-  return `${missing.length} more song${missing.length === 1 ? "" : "s"} with “${word}” (${why})`;
+  return `${missing.length} more song${missing.length === 1 ? "" : "s"} with “${printedWord(word)}” (${why})`;
+}
+
+// The foot of the list: "show 12 more · 137 left", then "show the last 5".
+function moreLeftLabel(batch, left) {
+  return left > batch ? `show ${batch} more · ${left} left` : left === 1 ? "show the last one" : `show the last ${left}`;
 }
 
 /* The rest of the already-narrowed answer pool. The first batch opens with the fold; every
    further press reveals another batch until the exact pool is exhausted. Each row carries its
    own lyric proof, so the list teaches where the word lives rather than becoming a title index. */
-function moreSongsBlock(pool, shown, word) {
+function moreSongsBlock(pool, shown, word, right = false) {
   if (!moreSongsAllowed()) return "";
   const seen = new Set((shown || []).map((song) => song.title));
   const rest = (pool || []).filter((song) => !seen.has(song.title));
@@ -37451,13 +38273,16 @@ function moreSongsBlock(pool, shown, word) {
   const id = nextLyricRevealId("more");
   const initial = Math.min(MORE_EXAMPLES_BATCH, rest.length);
   const rows = rest.map((song, index) => moreSongRow(song, word, index, initial)).join("");
-  const openingLabel = rest.length > initial
-    ? `show ${initial} more · ${rest.length} available`
-    : `show ${rest.length} more song${rest.length === 1 ? "" : "s"}`;
+  // After a right answer this is the one place that says how many others would have done, so it says so.
+  // After a miss that number is printed over the cards already, and this is only the rest of them.
+  const n = rest.length, one = n === 1;
+  const openingLabel = right
+    ? `${one ? "one" : n} other song${one ? "" : "s"} ${titleProofActive() || pageLeavesSongsOut() ? (one ? "fits" : "fit") + " the page" : (one ? "sings" : "sing") + " it"}`
+    : `${one ? "one" : n} more song${one ? "" : "s"}`;
   const remaining = rest.length - initial;
   const next = remaining
     ? `<button type="button" class="more-songs-next" data-batch="${MORE_EXAMPLES_BATCH}">` +
-      `<span class="ctl-lab">show ${Math.min(MORE_EXAMPLES_BATCH, remaining)} more · ${remaining} remaining</span>${MORE_CHEV}</button>`
+      `<span class="ctl-lab">${moreLeftLabel(MORE_EXAMPLES_BATCH, remaining)}</span>${MORE_CHEV}</button>`
     : "";
   // Swift to the Lyric is Taylor-only, so it stays out of guest and title pages. It sits at the
   // foot of a list the player has just read to the end, so it only earns a place when the
@@ -37549,11 +38374,10 @@ function wordFormsNote(song, lineOverride) {
   if (!song || coachmarkSeen("wordForms")) return "";
   // Title...? judges the title on the word as printed, so a form in the lyric under it proves nothing.
   if (gameType === "challenge" && currentChallenge && currentChallenge.rule === "titleHas") return "";
-  const variant = matchedVariant(lyricCardLine(song, currentWord, lineOverride), currentWord);
-  if (!variant) return "";
-  return `<p class="forms-firstnote">“${escapeHtml(currentWord)}” found “${escapeHtml(variant.toLowerCase())}”. ` +
-    `Word forms count, so you're never hunting the exact spelling. ` +
-    `<i>Word forms</i> in settings turns that off.</p>`;
+  const form = sungForm(lyricCardLine(song, currentWord, lineOverride), currentWord);
+  if (!form) return "";
+  return `<p class="forms-firstnote">“${escapeHtml(printedWord(currentWord))}” found “${escapeHtml(form)}”. ` +
+    `Longer forms of the word count, shorter ones don't.</p>`;
 }
 
 /* The prompt word THIS page is credited against in the lifetime tally — the value that goes into
@@ -37580,8 +38404,8 @@ function notePagePrompt() {
 }
 
 /* A revenge note. The nemesis (nemesisWord: the word missed most and not answered since), finally
-   answered, gets a small `finally.` scribbled beside the verdict: the notebook noticing, and
-   nothing else, no charm, no score, no tally of its own.
+   answered, gets `finally.` scribbled beside the verdict, and how many times it had won: the notebook
+   noticing, and nothing else, no charm, no score, no tally of its own.
 
    Three gates, each closing a way the note could lie. The nemesis is the one snapshotted at
    run start (runNemesis), never a live read, or a word missed earlier in THIS run could be
@@ -37597,7 +38421,8 @@ function revengeNote() {
   if (runNemesisNoted || !runNemesis || !foldsCatalogue()) return "";
   if (roundWords[round - 1] !== runNemesis.key) return "";
   runNemesisNoted = true;
-  return `<p class="revenge-note" aria-label="finally answered your nemesis">finally.</p>`;
+  const n = runNemesis.count;   // never less than two: one miss is not a grudge (statsNemesis)
+  return `<p class="revenge-note finally-note"><b>finally.</b> it had beaten you ${n === 2 ? "twice" : countWord(n) + " times"}.</p>`;
 }
 
 /* The notebook noticing how you always answer a word, in the revenge note's pen and place. Two
@@ -37712,9 +38537,14 @@ function pageWave(song, lit) {
   return songWave(song, wordRegex(currentWord), lit ? "lit" : "");
 }
 function waveProof(w, cls) {
-  return w ? `<div class="${cls}">${w.svg}<span class="wave-count"><b>${w.hits}</b> / ${w.lines} lines</span></div>` : "";
+  return w ? `<div class="${cls}">${w.svg}<span class="wave-count">${w.hits ? "in " : ""}<b>${w.hits}</b> of ${w.lines} lines</span></div>` : "";
 }
-const verdictWord = (word = currentWord) => `<mark class="vw-word"><span>${escapeHtml(word)}</span></mark>`;
+const verdictWord = (word = currentWord) => `<mark class="vw-word"><span>${escapeHtml(printedWord(word))}</span></mark>`;
+// The word as the page prints it. "L.A" is stored without its last dot, because the matcher drops a full stop at
+// the end of a word, and every notebook's tallies are filed under that spelling. It is only ever shown with it.
+function printedWord(word) {
+  return word === "L.A" ? "L.A." : word;
+}
 // Another form of the page's word that a song sings ("worked" on a page for "works"), or, failing
 // that, a compound the word hides in ("goddamn" on a page for "damn"), or one of the few neither rule
 // can see ("midnight" for "night", NEAR_WORDS). `own` is the regex the page is judged by, so a form it
@@ -37794,6 +38624,7 @@ function showCorrectFeedback(song, lyricMatch) {
     : both ? (song && bothOneLine(song) ? (bothWords.length === 2 ? "both in one line" : "all three in one line")
       : bothWords.length === 2 ? "it holds both" : "it holds all three")
     : lyricMatch ? lyricBanner(lyricMatch) : "";
+  const inTime = atTheBell ? "just in time" : "";
   // A named title on a one-word page is said as the sentence, "Florida!!! sings bury, twice",
   // over the song's drawing. A sung line keeps its recall banner, because how much of the line
   // came back is the news there, and still gets the drawing under it.
@@ -37803,11 +38634,16 @@ function showCorrectFeedback(song, lyricMatch) {
   // expression the dots' tooltips use, so the two never give one song two figures.
   const sung = wave ? ((song.lyrics || "").match(new RegExp(wordRegex(currentWord).source, "giu")) || []).length : 0;
   const times = sung === 2 ? "twice" : sung > 2 ? `${countWord(sung)} times` : "";
+  // The word goes in as the song sings it. "A Perfectly Good Heart sings write" stood over a card that marked
+  // "writing", so where the word itself is nowhere in the song, the sentence takes the form the card marks.
+  const said = (wave && sungForm(lyricCardLine(song, currentWord, null), currentWord)) || currentWord;
   // The comma rides with the word here too (see siblingClause).
-  const word = times ? `<span class="vw-tie">${verdictWord()},</span> <span>${times}</span>` : verdictWord();
+  const word = times ? `<span class="vw-tie">${verdictWord(said)},</span> <span>${times}</span>` : verdictWord(said);
   const head = banner || !song || !waveVerdictActive()
-    ? `<div class="banner good">${verdictMark("good", "inl")}${banner || "that's the one"}</div>`
-    : `<p class="vw-say good">${verdictMark("good")}<span class="vw-title">${escapeHtml(censor(song.title))}</span>` +
+    ? `<div class="banner good">${verdictMark("good", "inl")}${[inTime, banner].filter(Boolean).join(", ") || "that's the one"}${
+      // A sung line is told which song it came from, or the praise is for nothing in particular.
+      banner && lyricMatch && song && !multi && !both ? `: <span class="banner-song">${escapeHtml(censor(song.title))}</span>` : ""}</div>`
+    : `<p class="vw-say good">${verdictMark("good")}${inTime && `<span class="vw-verb">${inTime}:</span> `}<span class="vw-title">${escapeHtml(censor(song.title))}</span>` +
       ` <span class="vw-verb">sings</span> ${word}</p>`;
   const bonus = lyricMatch ? lyricMatch.bonus : 0;
   const sticker = lyricMatch && lyricMatch.whole !== false ? verseSticker(lyricMatch) : "";
@@ -37816,7 +38652,7 @@ function showCorrectFeedback(song, lyricMatch) {
   let firstNote = "";
   if (bonus > 0 && !settings.seenVerseBonus && !verseRuleActive() && !inkRuleActive()) {
     if (!devNoLog) { settings.seenVerseBonus = true; saveSettings(settings); }
-    firstNote = `<p class="verse-firstnote">the more of the line you write, the bigger your ${glossWord("verse-bonus", "verse bonus")}. It's counted on its own, never in your score</p>`;
+    firstNote = `<p class="verse-firstnote">The more of the line you write, the bigger your ${glossWord("verse-bonus", "verse bonus")}. It's counted on its own, never in your score.</p>`;
   }
   // Long Story Long: what this page was worth, said at the moment it was earned. Without it
   // the tally in the banner just moves by an amount the player has to work out, and the whole
@@ -37854,23 +38690,25 @@ function showCorrectFeedback(song, lyricMatch) {
   // One entry per song, as on a miss: another pressing of the song just named is not one more
   // song with the word, and a listed song's remix is not a second one.
   const shownFams = new Set(shownSongs.map((s) => s._family || s));
-  const more = moreSongsBlock(oneVersionEach(shuffle(currentSongs.filter((s) => !shownFams.has(s._family || s)))), shownSongs, currentWord);
+  const more = moreSongsBlock(oneVersionEach(shuffle(currentSongs.filter((s) => !shownFams.has(s._family || s)))), shownSongs, currentWord, true);
   // Name Three / Double Trouble / Both Of Us: how many songs the page could have been answered
   // with, the ones just named ringed among them. The whole of Name Three is "how many songs sing
   // this", and Both Of Us is "how few hold all of them", so the count is the page's real news.
   const countPool = (multi || both) && settings.showExamples && currentMode.examples > 0 ? oneVersionEach(currentSongs) : null;
   const count = countPool && countPool.length
     ? countLabel(countPool.length, both ? (bothWords.length === 2 ? "hold both" : "hold all three") : pageLeavesSongsOut() ? "fit the page" : "sing it") : "";
-  // Auto-advance setting on → a countdown + skip; off → a plain "next page" button.
-  const auto = settings.autoAdvance;
-  const advanceUI = auto
-    ? countdownAdvance(verdictNextLabel(), "cd", "skipBtn")
-    : turnSlip("continueBtn", verdictNextLabel());
   // Scribbled between the banner and the lyric card, where the eye already is, and above
   // everything that explains the page — it is a margin aside, not part of the verdict.
   // One aside a page. It rides in the head so a phone, which puts the countdown straight under
   // the verdict, still shows it above the countdown.
   const aside = revengeNote() || habitNote(multi || both ? null : song);
+  // Nothing here but the title just typed: the short count (see verdictSecs).
+  const secs = verdictSecs(plainRun() && !lyricMatch && !aside && !isGameOver());
+  // Auto-advance setting on → a countdown + skip; off → a plain "next page" button.
+  const auto = settings.autoAdvance;
+  const advanceUI = auto
+    ? countdownAdvance(verdictNextLabel(), "cd", "skipBtn", secs)
+    : turnSlip("continueBtn", verdictNextLabel());
   fb.innerHTML = verdictMarkup(`
     <div class="fb-head"><div class="vw vw-good">${head}${waveProof(wave, "vw-proof")}${wholeLineNote(lyricMatch)}</div>${sticker}</div>
     ${huntMissedNote(true)}
@@ -37895,11 +38733,14 @@ function showCorrectFeedback(song, lyricMatch) {
   // the bonus shelf, Ruthless, Custom, Guest — the sparkles are untouched.
   if (streakMarkActive()) burstStreak();
   else celebrateCorrect(correctStreak, bonus);
-  if (auto) runCountdown();
+  if (auto) runCountdown(secs);
+  layFootSlip();
+  seatAnswer(fb);
 }
 
 // The title the clock cut off: five letters or more in the box, and they open a right answer.
-// Still a miss, but the page says what it saw, since that is the hardest way there is to lose one.
+// Still a miss (Ultra takes one that was nearly all there, see mostOfATitle), but the page says what it saw,
+// since that is the hardest way there is to lose one.
 // Not where one title was never going to clear the page (Both Of Us, Double Trouble, Name Three).
 function halfWrittenTitle() {
   if (lyricModeNow() || commonRuleActive() || tapGridActive() || bothRuleActive() || multiRuleActive()) return null;
@@ -37908,7 +38749,8 @@ function halfWrittenTitle() {
 function titleBegun(text, songs) {
   const said = normalizeTitle(text || "");
   if (said.replace(/[^\p{L}\p{N}]/gu, "").length < 5) return null;
-  return songs.filter((s) => s._norm.startsWith(said)).sort((a, b) => a._norm.length - b._norm.length)[0] || null;
+  return songs.filter((s) => [s._norm, ...s._aliasNorms || []].some((name) => name.startsWith(said)))
+    .sort((a, b) => a._norm.length - b._norm.length)[0] || null;
 }
 
 // A wrong song, said as a sentence: its title, what it never does, and the song drawn under it with
@@ -37926,10 +38768,19 @@ function bothMissHead(song, isTimeout) {
     : missSentence(song, bothWords.length === 2 ? "sings neither" : "sings none of them");
 }
 
+// What a miss costs where a run is played on lives. The marks in the margin show it, but nothing said it,
+// so the miss that ended the run read like any other. "last life" on its own is not used: it could mean
+// the one just lost or the one still there.
+function livesLeftNote() {
+  if (gameType !== "infinite" && !customInfinite()) return "";
+  if (lives > 0) return `<p class="vw-had">${countWord(lives)} ${lives === 1 ? "life" : "lives"} left</p>`;
+  return `<p class="vw-had is-last">that was your ${runStartingLives() === 1 ? "one" : "last"} life</p>`;
+}
+
 function showWrongFeedback(song, isTimeout) {
   resetLyricReveals();
   const fb = $("feedback");
-  const reason = isTimeout ? "the page ran out" : titleProofActive() ? `no “${escapeHtml(currentWord)}”&hairsp; in that title` : "not this verse";
+  const reason = isTimeout ? "the page ran out" : titleProofActive() ? `no “${escapeHtml(printedWord(currentWord))}”&hairsp; in that title` : "not this verse";
   // Said as a sentence only when it is true: a title the word is really absent from. A pick
   // refused for some other rule (it holds the word, but the page wanted something else of it)
   // keeps the plain banner with the answer under it.
@@ -38034,8 +38885,8 @@ function showWrongFeedback(song, isTimeout) {
           `${ruled || half ? (one ? "fits the page" : "fit the page")
             : isTimeout ? (one ? "sings it" : "sing it") : (one ? "does" : "do")}</span></p>`
         : titleProofActive()
-          ? `<span class="red-note">${countWord(ordered.length)} title${one ? " has" : "s have"} “<b>${escapeHtml(currentWord)}</b>”&hairsp; in ${one ? "it" : "them"}</span>`
-        : `<span class="red-note">songs that hold "<b>${escapeHtml(currentWord)}</b>"</span>`;
+          ? `<span class="red-note">${countWord(ordered.length)} title${one ? " has" : "s have"} “<b>${escapeHtml(printedWord(currentWord))}</b>”&hairsp; in ${one ? "it" : "them"}</span>`
+        : `<span class="red-note">songs that hold "<b>${escapeHtml(printedWord(currentWord))}</b>"</span>`;
       // The expansion continues `ordered`, so the list picks up exactly where the cards left
       // off instead of re-shuffling the same songs into a different sequence.
       help = label + cards + moreSongsBlock(ordered, examples, currentWord);
@@ -38077,12 +38928,37 @@ function showWrongFeedback(song, isTimeout) {
         multiMiss ? `<p class="vw-had">you had ${countWord(multiPart.length)} of ${countWord(need)}</p>` : "");
   // A hunted title cut off half written is the verdict already, so it is not named again under it.
   const hunt = half && half === huntedSongHere() ? "" : huntMissedNote(false);
-  fb.innerHTML = verdictMarkup(head + breakInNote() + hunt, help + seaSlipNote(false), turnSlip("continueBtn", verdictNextLabel()));
+  fb.innerHTML = verdictMarkup(head + livesLeftNote() + breakInNote() + hunt, help + seaSlipNote(false), turnSlip("continueBtn", verdictNextLabel()));
   if (close) markSoClose(fb.querySelector(".lyric-card.so-close"), close);
   if (countHits) fillCountDots(fb.querySelector(".vw-count"), countHits,
     { words: bothRuleActive() && bothWords.length > 1 ? bothWords : [currentWord], named: multiPart || [] });
   playVerdict(false);
   $("continueBtn").addEventListener("click", advanceFromFeedback);
+  layFootSlip();
+  seatAnswer(fb);
+}
+
+/* A phone's answer runs well past its screen, and its way on is up under the verdict. So the same slip lies
+   at the foot of it too, for whoever has read that far: there only while the first is off the top, and never
+   under a running count, which says where the page is going by itself. It keeps its room once it has been
+   seen, so the page does not change length under the finger. */
+let footSlipEye = null;
+function layFootSlip() {
+  footSlipEye?.disconnect();
+  const fb = $("feedback"), way = fb.querySelector(".feedback-advance");
+  if (!phoneViewport() || !way || !window.IntersectionObserver) return;
+  fb.insertAdjacentHTML("beforeend", `<div class="feedback-foot" hidden>${turnSlip("footNextBtn", verdictNextLabel())}</div>`);
+  $("footNextBtn").addEventListener("click", advanceFromFeedback);
+  footSlipEye = new IntersectionObserver(showFootSlip);
+  footSlipEye.observe(way);
+}
+function showFootSlip() {
+  const foot = document.querySelector("#feedback .feedback-foot"), way = document.querySelector("#feedback .feedback-advance");
+  if (!foot || !way) return;
+  const on = !countdownId && way.getBoundingClientRect().bottom <= 0;
+  if (on) foot.hidden = false;
+  foot.inert = !on;
+  foot.classList.toggle("is-away", !on);
 }
 
 // Leave the verdict and turn the page — used by the skip button, the
@@ -38100,22 +38976,85 @@ function advanceFromFeedback() {
   nextRound();
 }
 
-function runCountdown() {
-  let n = settings.countdownSecs;
+function runCountdown(secs = verdictSecs()) {
+  let n = secs;
   const el = $("cd");
-  if (countdownId) clearInterval(countdownId);
+  if (countdownId) { clearInterval(countdownId); countdownId = null; }
+  // A note that is only ever shown once is not read against a clock: its page opens held.
+  if ($("feedback").querySelector(".verse-firstnote, .forms-firstnote")) { pauseAutoAdvanceForReading(); return; }
   countdownId = setInterval(() => {
     if (settingsPauseActive) return;   // Settings and hidden-page interruptions share this pause
+    // With a mouse a hidden tab stops nothing else (see pausesWhenAway), because a live page still has a
+    // word to look up. A right answer has none, and the turn started the next clock with nobody there.
+    if (document.hidden) return;
     if ($("tapGrid").querySelector(".tap-slip")) return;   // a line on the grid is being read
     n--;
     if (n <= 0) {
       clearInterval(countdownId);
       countdownId = null;
+      turnedItself = true;
       nextRound();
+      turnedItself = false;
     } else if (el) {
       el.textContent = n;
     }
   }, 1000);
+}
+
+/* iOS opens the keyboard only from inside a tap, and a page the countdown turned had none: its line had the
+   caret, its keyboard was shut, and its clock was running. So there the clock stands at full until the
+   keyboard is up (a phone that opens it unasked loses nothing), the page is tapped, or a letter is written,
+   and for KEYBOARD_WAIT_MS at the most. Any tap will do, on that page, until the keyboard has come: the caret is
+   taken off the line and put back inside the tap, which is what opens it.
+   Not on a challenge, where a word may already be going. */
+const KEYBOARD_WAIT_MS = 2000;
+let turnedItself = false;   // the countdown is turning the page, so no finger did
+let shutKeyboard = null;    // the page that is still without its keyboard, and the timer its clock stands on
+function waitForKeyboard() {
+  if (shutKeyboard?.page !== round) forgetKeyboard();
+  if (!turnedItself || !touchFirst() || (phoneViewport() && settings.openKeyboard === false)) return false;
+  if (gameType === "challenge" || keyboardUp()) return false;
+  const timed = pageClockTotal() > 0;   // with no clock there is nothing to hold, and the tap still opens the keyboard
+  shutKeyboard = { page: round, tall: seenHeight(), timer: timed ? setTimeout(startWaitingClock, KEYBOARD_WAIT_MS) : 0 };
+  screens.game.addEventListener("click", tapForKeyboard, true);
+  screens.game.style.webkitTapHighlightColor = "transparent";   // an iPhone flashes gray over anything that hears a tap
+  if (!timed) return false;
+  clockStands = roundClockPending = true;
+  showTimerFull();
+  return true;
+}
+// Some phones lay the keyboard over the page and some make the window shorter. A bar of shortcuts, which is all a
+// keyboard on a stand brings up, is under 120px.
+function keyboardUp(tall = 0) {
+  return Math.max(tall, window.innerHeight) - seenHeight() > 120;
+}
+function keyboardCame() {
+  if (!shutKeyboard) return;
+  startWaitingClock();
+  forgetKeyboard();
+}
+function tapForKeyboard(e) {
+  const input = $("songInput");
+  // The line opens its own, and a button has its own work to do.
+  if (shutKeyboard.page === round && !roundLocked && !e.target.closest("button, a, textarea")) { input.blur(); focusRoundInput(input, true); }
+  startWaitingClock();
+}
+function startWaitingClock() {
+  if (!stopKeyboardWait()) return;
+  if (shutKeyboard.page === round && !roundLocked && screens.game.classList.contains("active")) beginRoundClock();
+}
+// True when a clock was standing. The page may still be tapped for its keyboard.
+function stopKeyboardWait() {
+  if (!shutKeyboard?.timer) return false;
+  clearTimeout(shutKeyboard.timer);
+  shutKeyboard.timer = 0;
+  return true;
+}
+function forgetKeyboard() {
+  stopKeyboardWait();
+  shutKeyboard = null;
+  screens.game.removeEventListener("click", tapForKeyboard, true);
+  screens.game.style.webkitTapHighlightColor = "";
 }
 
 // The reading controls on a verdict: the context disclosure, the "more songs" fold and its
@@ -38340,8 +39279,8 @@ function endGame() {
   // Log every finished run to the chronological history (classic / infinite / daily).
   // devNoLog (a dev cheat) skips every challenge-return fold so test runs don't dirty the data.
   // Won-ness, for the band-aid sticker, stamped on the row rather than re-read out of the score
-  // later. Infinite carries none: a run there ends when the lives run out, so there is no such
-  // thing as winning one and it never qualifies either way.
+  // later. Infinite carries none: a run there ends when the lives run out, or is stopped past its
+  // best, so there is no such thing as winning one and it never qualifies either way.
   const runWon = isInfinite ? null : score >= Math.ceil(TOTAL_ROUNDS / 2);
   if (!devNoLog) noteRunOutcome(gameType, isDaily ? "daily" : mode, runWon);   // before the append, or it reads this run
   if (!devNoLog) appendHistory({
@@ -38361,7 +39300,7 @@ function endGame() {
 
   // Daily plays don't touch any mode's stats board. A hinted run counts in full here — it
   // sets bests like any other run and wears its hint count on the record instead.
-  if (!isDaily && !devNoLog) updateStats(boardScore, mode, gameMaxStreak);
+  if (!isDaily && !devNoLog) updateStats(boardScore, mode, gameMaxStreak, isInfinite && !score ? 0 : boardScore);
 
   // Lifetime per-song / per-word tally (every game type counts — it's a catalog
   // record, not a per-mode board). Powers Favourite Song, Songs Discovered,
@@ -38488,7 +39427,7 @@ function endGame() {
     // Holes in a sparse array are skipped by .every, which would read a missing page as a fast
     // one, so the count is checked as well as the predicate.
     const timesLogged = roundTimes.filter((t) => typeof t === "number" && isFinite(t)).length;
-    const everyPage = (fn) => fullRun && timesLogged === TOTAL_ROUNDS && roundTimes.every(fn);
+    const everyPage = (fn) => fullRun && timesLogged === TOTAL_ROUNDS && !roundTyped.includes(null) && roundTimes.every(fn);   // null is a page passed, and a pass is not an answer
     // Faster Than The Wind — thirteen answers, not one of them slower than three seconds.
     if (gameTimeouts === 0 && everyPage((t) => t < 3)) unlock("answer-all-13-rounds-under-3s");
     // You Are The Best Thing — the same idea two seconds tighter, and every page right.
@@ -38579,15 +39518,16 @@ function endGame() {
   // clock and the bonus would leak how well the round went.
   const tallyHidden = dailyResultIsSealed();
   const tallyCells = [];
-  if (isInfinite) tallyCells.push({ v: String(score), l: "correct" });
-  else if (!tallyHidden) tallyCells.push({ v: String(TOTAL_ROUNDS), l: "pages" });
+  if (isInfinite) tallyCells.push({ v: String(score), l: "named" });
+  if (!isDaily) tallyCells.push(bestCell(loadRecords(mode)[0], boardScore));   // read before this run joins the board
   if (!tallyHidden) tallyCells.push(...tallyTail(shownTime));
   // A sudden-death run lost on its first page is headed "1 page", never "1 pages".
-  setFinalTally(tallyHidden ? "?" : boardScore, tallyCells, isInfinite ? (roundsSurvived === 1 ? "page" : "pages") : "");
+  setFinalTally(tallyHidden ? "?" : boardScore, tallyCells, isInfinite ? (roundsSurvived === 1 ? "page reached" : "pages reached") : tallyHidden ? "" : { of: TOTAL_ROUNDS });
   // PLAY AGAIN replays this mode (a Daily is one play a day, so it has none); ENCORE rolls a finished
   // classic run on into Infinite, which an Infinite run already is.
-  if (!isDaily) paintReplayStamp();
-  setResultStamps(!isDaily, !isInfinite && !isDaily);
+  if (isDaily) paintKeepWriting(); else paintReplayStamp();
+  setResultStamps(true, !isInfinite && !isDaily);
+  if (!isDaily && !isInfinite) paintEncoreStamp();
   renderVerseAnthology();
   if (!isInfinite && score === TOTAL_ROUNDS && !dailyResultIsSealed()) {
     celebratePerfect();
@@ -38625,6 +39565,7 @@ function endGame() {
     dailyAlbum = null; // and back to a shuffled era wash with it
     $("namePrompt").style.display = "none";
     hideNewBestBanner();
+    updateTagline();   // finished past midnight, it is not today's any more
     renderDailyResultPanel({ fresh: true });
     renderShareButton(dateStr, dailyResultIsSealed());
     return;
@@ -38633,8 +39574,9 @@ function endGame() {
   renderResultRecap();
   renderSkillsRecap();
 
-  // Reset any daily-only chrome left over from a previous daily results view.
-  document.querySelector("#screen-results .podium-title").textContent = "Your best";
+  // The best is in the tally, so there is no panel here: whatever the last run's page left in it goes.
+  document.querySelector("#screen-results .podium-title").textContent = "";
+  $("resultPodium").innerHTML = "";
   removeTradeTag();
   $("namePrompt").style.display = "none";
   hideNewBestBanner();
@@ -38650,28 +39592,35 @@ function endGame() {
   // Champagne coupe — one page short of the best on this board. Read before the insert below,
   // so it compares against the board this run walked in on rather than the one it just joined.
   if (!devNoLog) noteNearMiss((loadRecords(mode)[0] || {}).score || 0, boardScore);
-  if (boardScore > 0 && !devNoLog) {
+  if (boardScore > 0 && (score > 0 || !isInfinite) && !devNoLog) {   // Infinite ranks by pages and counts the missed ones, so it asks for a song as well
     const recTime = isInfinite ? null : runTime;   // infinite ranks by rounds, not speed
     const prevBest = loadRecords(mode)[0];
-    const { isBest, list } = insertRecord(mode, boardScore, todayKey(), recTime, verseBonus, hintsUsed);
-    const draw = () => renderBestLine($("resultPodium"), mode, { rec: list[0] });
-    if (!getPlayerName()) {   // first record ever → sign once, reuse silently after
-      $("resultPodium").innerHTML = "";   // the line waits for the name, and the last run's must not stand in for it
-      promptSignOnce(draw);
-    } else draw();
-    if (isBest) {
+    const { isBest } = insertRecord(mode, boardScore, todayKey(), recTime, verseBonus, hintsUsed);
+    if (!getPlayerName() && !coachmarkSeen("signName")) promptSignOnce();   // the first run that scores, and never again
+    // Infinite is a chase after one number, so a run that came close says how close (the shelf's back cover does too),
+    // and one level with it says that much even where fewer hints or a verse bonus put it first on the board.
+    const off = isInfinite && prevBest ? prevBest.score - boardScore : -1;
+    if (off >= 0) {
+      if (off <= 5) showNewBestBanner(off ? `${plural(off, "page")} short of your best` : "level with your best", true);
+    } else if (isBest) {
       const improvedScore = !prevBest || boardScore > prevBest.score;
       // A tie can also be won on verse bonus or fewer hints, and a clockless board never on time.
       const improvedTime = !improvedScore && recTime != null && prevBest.time != null && recTime < prevBest.time;
-      showNewBestBanner((improvedTime ? "a new best time" : "a new personal best") +
-        (recTime != null ? " · " + fmtTime(recTime) : "") +
+      // Level on the score and no faster is not a new best, whatever put it first on the board.
+      if (prevBest && !improvedScore && !improvedTime) showNewBestBanner("level with your best", true);
+      else showNewBestBanner((improvedTime ? "a new best time, " + fasterBy(prevBest.time - recTime)
+          : !prevBest && !isInfinite ? "your first score on " + currentMode.label : "a new personal best") +
         (hintsUsed > 0 ? " · " + hintCountLabel(hintsUsed) : ""));
       // R-E-V-E-N-G-E — actually beat a previous high score (not just shaved time), and did it
       // unaided. The record itself accepts hints; this charm is the one that doesn't.
       if (prevBest && improvedScore && hintsUsed === 0) unlock("beat-personal-best-score");
     }
   } else {
-    renderBestLine($("resultPodium"), mode);
+    // Nothing named: no praise, and where there is no best either the page says how to set one.
+    if (!devNoLog && !loadRecords(mode).length) {
+      document.querySelector("#screen-results .podium-title").textContent = "Your best";
+      $("resultPodium").innerHTML = `<div class="best-empty">no best yet. name a song to set one</div>`;
+    }
   }
 
   // A strong Relaxed or Easy run from a player who has never gone past it gets the step-up stamp
@@ -38681,14 +39630,12 @@ function endGame() {
   if (!maybeShowStepUp()) maybeAskEra();
 }
 
-// First personal record with no signature yet → ask for a name once, store it globally,
-// and reuse it on every future record (no prompt thereafter). Reuses the #namePrompt markup.
-let afterSigning = null;   // what the line still showing on the results page does once it is signed
-function promptSignOnce(after) {
-  afterSigning = after;
-  const nameDiv = $("namePrompt");
-  const p = nameDiv.querySelector("p");
-  if (p) p.textContent = "sign your notebook, and you will be remembered";
+// First personal record with no signature yet → ask for a name once, store it globally, and reuse it
+// on every future record. Asked is asked: marked as it goes up, so a line left empty or walked away
+// from is an answer too, and only Settings and the Records page take a name after that.
+function promptSignOnce() {
+  markCoachmark("signName");
+  const nameDiv = $("namePrompt"), upAt = performance.now();
   nameDiv.style.display = "";
   const save = () => {
     const v = ($("nameInput").value || "").trim().slice(0, 20);
@@ -38696,36 +39643,47 @@ function promptSignOnce(after) {
     const held = nameDiv.contains(document.activeElement);
     nameDiv.style.display = "none";
     // The line goes with the focus on it, so the page takes it back rather than losing it.
+    // And it is deaf again for a moment: Enter pressed twice to sign would play again with the score unread.
     if (held) screens.results.focus({ preventScroll: true });
-    after();
+    if (replayRun) replayRun.at = performance.now();
     if (eraAfterSign) { eraAfterSign = false; showAskEra(); }   // the era card that waited for the name
   };
   $("saveNameBtn").onclick = save;
-  $("nameInput").onkeydown = (e) => { if (e.key === "Enter") save(); };
+  // It is asked once, so the Enter that turned the last page, pressed twice, must not be the answer.
+  $("nameInput").onkeydown = (e) => {
+    if (e.key === "Enter" && ($("nameInput").value.trim() || performance.now() - upAt >= RESULTS_DEAF_MS)) save();
+  };
   // Not under a finger: the line is below the score, so a phone scrolled past the result just
   // earned and opened its keyboard over it.
   if (!touchFirst()) setTimeout(() => $("nameInput").focus(), 50);
 }
 // The notebook was signed somewhere else (Settings, the Records page) with the line still up on
-// the results page: it has its answer, so it goes and the best it was holding back is drawn.
+// the results page: it has its answer, so it goes.
 // The era card that waited for the name is left for a later results page (maybeAskEra), since
 // the player is in the middle of something else.
 function signedElsewhere() {
   const nameDiv = $("namePrompt");
-  if (!afterSigning || nameDiv.style.display === "none" || !getPlayerName()) return;
+  if (nameDiv.style.display === "none" || !getPlayerName()) return;
   nameDiv.style.display = "none";
   eraAfterSign = false;
-  afterSigning();
 }
 
+// How much a new best time took off the old one. Under a second it is not a number anybody would say.
+function fasterBy(secs) {
+  const n = Math.round(secs);
+  return secs < 1 ? "a hair faster" : `${n} second${n === 1 ? "" : "s"} faster`;
+}
 // "New personal best" banner above the records — a brief pop, static under reduced motion.
-function showNewBestBanner(text) {
+// `near` is a run that came close: said in plain ink, and it stays where it is put.
+function showNewBestBanner(text, near = false) {
   const el = $("newBestBanner");
   if (!el) return;
   el.textContent = text || "a new personal best";
+  el.hidden = false;
+  el.classList.toggle("is-near", near);
   el.style.display = "";
   el.classList.remove("pop");
-  if (!motionReduced()) { void el.offsetWidth; el.classList.add("pop"); }   // restart the animation
+  if (!near && !motionReduced()) { void el.offsetWidth; el.classList.add("pop"); }   // restart the animation
 }
 function hideNewBestBanner() {
   const el = $("newBestBanner");
@@ -38733,14 +39691,32 @@ function hideNewBestBanner() {
 }
 
 /* ---------- Quit / give up (close the notebook) ---------- */
+// An Infinite run that has gone past its best is stopped, not given up: missing the next page would have
+// filed one more than leaving it does, so a stop can never buy anything a miss would not. Anything short of
+// the best, or level with it, is left part-way as before, and is a DNF. The shelf's bonusCanStop.
+// Not once another page has banked the run (unparkRun): its songs are counted, and a finish would count them again.
+function infiniteCanStop() {
+  const pages = roundResults.length;
+  return gameType === "infinite" && !runFolded && score > 0
+    && pages > (runCarry ? runCarry.from : 0) && pages > (runBestPage || 0);
+}
 let quitTimer = null;
+// What leaving now would cost, in the two or three words the armed button has room for, and in full for a screen reader.
+// A Daily costs nothing until its own day is over: it waits at this page with these seconds (stampDailyLiveClock).
+function quitAsk() {
+  if (gameType === "daily" && (dailyRunDate || todayKey()) === todayKey())
+    return { ask: "finish it later?", tail: " Your place is kept until midnight." };
+  if (infiniteCanStop()) return { ask: "stop here?", tail: " This score is kept." };
+  const answered = roundResults.length > (runCarry ? runCarry.from : 0);
+  return { ask: (gameType === "classic" || gameType === "infinite") && answered ? "lose this score?" : "give up?", tail: "" };
+}
 // First tap arms the button; a second tap within 3s actually leaves. Guards an
 // in-progress run against a stray click. Wired to #quitBtn.
 function armQuit() {
   const btn = $("quitBtn");
-  // Not while the sheet is turning. A stake panel holds the clock back too, but that page is lying
-  // still and waiting, and the quit link on it has to work.
-  if (!btn || (roundClockPending && !$("wagerStake"))) return;
+  // Not while the sheet is turning. A stake panel, the how to play note, and page one's breath hold the
+  // clock back too, but those pages are lying still, and the quit link on them has to work.
+  if (!btn || (roundClockPending && !clockStands && !clockHeldByNote && !$("wagerStake"))) return;
   // A run already decided is not given up by leaving it, so it is not asked about.
   if (settings.confirmLeave === false || runDecided()) { quitGame(); return; }
   if (btn.classList.contains("armed")) {
@@ -38751,11 +39727,16 @@ function armQuit() {
     return;
   }
   btn.classList.add("armed");
-  btn.textContent = "give up? tap again";
-  quitTimer = setTimeout(() => {
+  const { ask, tail } = quitAsk();
+  btn.textContent = ask + " press again";
+  $("srStatus").textContent = ask[0].toUpperCase() + ask.slice(1) + " Press again to close the notebook." + tail;
+  // Armed from the keyboard it stays armed until the focus moves off it: three seconds is not long to hear a sentence in.
+  const rest = () => {
+    if (btn.matches(":focus-visible")) { btn.addEventListener("blur", rest, { once: true }); return; }
     btn.classList.remove("armed");
     btn.textContent = btn.dataset.label;
-  }, 3000);
+  };
+  quitTimer = setTimeout(rest, 3000);
 }
 
 // For an end the game holds back while a loss plays out on the page (the impostor's laugh, One
@@ -38782,7 +39763,8 @@ function startStillWanted(t) {
 
 // Abandon the in-progress run and return to the start screen. A quit isn't a finished
 // game, so nothing is logged to stats / records / history — but two fail-fun
-// achievements watch for the way you leave.
+// achievements watch for the way you leave. An Infinite run past its best is the exception
+// (infiniteCanStop).
 // The last page has been answered and the run is over, with only the verdict left on screen:
 // page 13's, or the miss that took Infinite's last life. Leaving here is not abandoning a run
 // part-way, so it must not be folded as one (foldRunProgress files it unfinished: no best, no
@@ -38803,6 +39785,20 @@ function quitGame() {
   if (runDecided()) {
     if (countdownId) { clearInterval(countdownId); countdownId = null; }
     nextRound();
+    return;
+  }
+
+  // Past its best an Infinite run is stopped, and ends the way a last miss ends it (infiniteCanStop).
+  if (infiniteCanStop()) {
+    // Walking out of a perfect run is still walking out of one (see the bathtub below).
+    if (!devNoLog && roundResults.slice(runCarry ? runCarry.from : 0).every(Boolean)) earnSticker("jewel-bathtub");
+    // The page it stopped on is no part of the run, so a hint taken there is not either.
+    if (roundResults.length < round && roundHinted[round - 1]) { roundHinted.length = round - 1; hintsUsed--; }
+    clearTimeout(circleRevealTimer); circleRevealTimer = null;
+    clearCurtain();
+    hideDropdown();
+    forgetPageUp();   // the writing line may still be open, with the page up for a phone's keyboard
+    endGame();
     return;
   }
 
@@ -39772,9 +40768,10 @@ function revealSecret13() {
 }
 
 function celebratePerfect() {
-  if (motionReduced() || settings.reducedFlashing) return;
   const card = $("screen-results");
   if (!card) return;
+  card.classList.add("perfect");   // the number in gold, which holds still, so it is for everybody
+  if (motionReduced() || settings.reducedFlashing) return;
   const layer = document.createElement("div");
   layer.className = "star-shower"; layer.setAttribute("aria-hidden", "true");
   // About a hundred and twenty stars, each a moving layer of its own: it was 378, and
@@ -39796,18 +40793,11 @@ function celebratePerfect() {
   card.appendChild(layer);
   setTimeout(() => layer.remove(), 10200);
 
-  // Make the whole page sparkle while you sit with a perfect score: a slow gold
-  // glow on the card, a soft sheen that sweeps across the paper, and a field of
-  // twinkling sparkles scattered over it. At night the glow and the sheen are not shown.
-  // That is left to styles.css, since the theme can change while this is up. Cleared by
-  // clearPerfectFX on the next showScreen (so a later non-perfect result doesn't inherit it).
-  // Every one of them loops for as long as the page is open, so each only ever moves or
+  // While you sit with a perfect score a field of sparkles twinkles over the page. Cleared by clearPerfectFX on the next showScreen (so a later
+  // non-perfect result doesn't inherit it).
+  // The sparkles loop for as long as the page is open, so each only ever moves or
   // fades a layer of its own. Anything that animates a shadow, a position, a blend or a
   // background repaints the whole tall card every frame, which is what made it crawl.
-  card.classList.add("perfect");
-  const glow = document.createElement("div");
-  glow.className = "perfect-glow"; glow.setAttribute("aria-hidden", "true");
-  card.appendChild(glow);
   const twinkle = document.createElement("div");
   twinkle.className = "twinkle-layer"; twinkle.setAttribute("aria-hidden", "true");
   for (let i = 0; i < 46; i++) {
@@ -39822,21 +40812,19 @@ function celebratePerfect() {
     twinkle.appendChild(t);
   }
   card.appendChild(twinkle);
-  const sweep = document.createElement("div");
-  sweep.className = "shine-sweep"; sweep.setAttribute("aria-hidden", "true");
-  card.appendChild(sweep);
 }
 
-// Strip the perfect-game shimmer (glow class + sparkle/sheen overlays) from the
+// Strip the perfect-game shimmer (gold class + sparkle overlay) from the
 // results card. Called whenever we change screens so the effect never lingers
 // onto a subsequent ordinary result.
-function clearPerfectFX() {
+// `lights` alone takes what moves and leaves the gold.
+function clearPerfectFX(lights = false) {
   const card = $("screen-results");
   if (!card) return;
-  card.classList.remove("perfect");
+  if (!lights) card.classList.remove("perfect");
   // The star shower takes itself away after ten seconds, which is long enough to land on the
   // next result: a fast loss straight after a perfect run was showered in stars.
-  card.querySelectorAll(".perfect-glow, .twinkle-layer, .shine-sweep, .star-shower").forEach((el) => el.remove());
+  card.querySelectorAll(".twinkle-layer, .star-shower").forEach((el) => el.remove());
 }
 
 /* ---------- Input wiring ---------- */
@@ -39874,7 +40862,23 @@ function wireInput() {
     if (settingsPauseActive && e.target.matches("#songInput, #bonusInput")) { e.preventDefault(); e.stopImmediatePropagation(); return; }
     if ((e.isComposing || e.keyCode === 229) && e.target.matches("#songInput, #bonusInput, #nameInput, #recSignInput, #fmNameInput, #set-playerName")) e.stopImmediatePropagation();
   }, true);
-  const resized = () => { refreshAnswerViewport(); bringPageUp(); };
+  // A turned phone lays the page out afresh, and the verdict being read is somewhere else on it. A change of
+  // width only: a height alone is a keyboard or a toolbar, and those have their own way back.
+  let wide = window.innerWidth, turning = 0;
+  const resized = () => {
+    refreshAnswerViewport();
+    bringPageUp();
+    if (shutKeyboard && keyboardUp(shutKeyboard.tall)) keyboardCame();
+    if (window.innerWidth === wide) return;
+    wide = window.innerWidth;
+    clearTimeout(turning);
+    turning = setTimeout(() => {
+      // A list open as the phone was turned is given its room afresh, as the next letter would: it came round as a heading with no titles.
+      if (touchFirst() && $("dropdown").classList.contains("show")) { bringPageUp(true); refreshAnswerViewport(); }
+      const fb = $("feedback");
+      if (roundLocked && screens.game.classList.contains("active") && fb.querySelector(".feedback-advance")) seatVerdict(fb);
+    }, 250);
+  };
   window.visualViewport?.addEventListener("resize", resized);
   window.visualViewport?.addEventListener("scroll", refreshAnswerViewport);
   window.addEventListener("resize", resized);
@@ -39883,7 +40887,7 @@ function wireInput() {
   // size and side it had room for before: cut off by the top of the screen, or a row high with room to spare.
   window.addEventListener("scroll", () => {
     refitCoachmark();
-    fitAnswerDropdown($("dropdown"), $("songInput"), false);
+    fitAnswerDropdown($("dropdown"), $("songInput"), false); wordListHead();
     fitAnswerDropdown($("bonusDropdown"), $("bonusInput"), false);
     signsListHead(false);
   }, { passive: true });
@@ -39921,6 +40925,7 @@ function wireInput() {
     // Kept for the page, and not forgotten when the line is emptied, or undo would bring the pasted words back.
     if (/^insertFrom(Paste|Drop|Yank)/.test(e.inputType || "")) answerPasted = true;
     if (input.value && switchSettleLeft() > 0) input.value = "";   // the tail of what the switch wiped
+    rejectAnswered();
     resizeSongInput();
     // Hard/Ultra have no autocomplete — you type the full title.
     if (effectiveDropdown()) {
@@ -39928,6 +40933,7 @@ function wireInput() {
     }
     clearTimeout(hintUrgeTimer);            // typing cancels the Relaxed idle nudge
     $("hintBtn").classList.remove("urge");
+    if (input.value) { releaseNoteClock(); keyboardCame(); }   // the first letter starts a clock the how to play note, or a shut keyboard, was holding
     // Holding My Breath: when the player first put pen to paper on this page, recorded as the
     // seconds still on the clock. Once per page, and only while the page is live — the verdict
     // screen leaves the box disabled, so nothing typed after it can rewrite the stamp.
@@ -39956,7 +40962,7 @@ function wireInput() {
       activeIndex = (activeIndex + 1) % dropdownItems.length; ddSteered = true; renderDropdown();
     } else if (e.key === "ArrowUp" && dropdownItems.length && $("dropdown").classList.contains("show")) {
       e.preventDefault();
-      activeIndex = (activeIndex - 1 + dropdownItems.length) % dropdownItems.length; ddSteered = true; renderDropdown();
+      activeIndex = (Math.max(0, activeIndex) - 1 + dropdownItems.length) % dropdownItems.length; ddSteered = true; renderDropdown();
     } else if (e.key === "Escape") {
       // Nor is it handed in at the bell, if Enter was held on it.
       if (isSlipList(dropdownItems, typedTitleKey(input.value))) { ddDeclined = true; enterHeldFor = ""; }
@@ -40025,15 +41031,19 @@ function wireInput() {
     // well as the count itself, since pausing to read the context replaces the count (see
     // pauseAutoAdvanceForReading) but leaves skip there to be taken.
     if (!$("cd") && !$("skipBtn") && !$("continueBtn")) return;
-    // A fresh press advances immediately; only the auto-repeat of an Enter still held down
-    // from submitting is ignored, so the key can never run away with the verdict by itself.
+    // A fresh press skips a right answer at once. The auto-repeat of an Enter still held down from
+    // submitting is ignored, and so is any press before a miss has had time to be seen.
     if (e.repeat) return;
-    if (lateEnter()) return;
+    if (lateEnter() || missUnread()) return;
     // "Enter advances on a miss" off → require a click on the miss/answer screen.
     if (!settings.enterOnMiss && document.querySelector("#feedback :is(.banner.bad, .vw-bad)")) return;
     e.preventDefault();
     advanceFromFeedback();
   });
+
+  // Tab onto anything in a verdict holds it too: with the keyboard, "hold" was three stops into a page
+  // that was about to turn. Asked of the key and not of the focus, so a click never does it.
+  $("feedback").addEventListener("keyup", (e) => { if (e.key === "Tab" && countdownId) pauseAutoAdvanceForReading(); });
 
   // Escape holds a running countdown, the keyboard twin of the "hold" button. Only while one
   // is actually counting, and never past a captive modal (the song modal's own Escape closes it
@@ -40139,7 +41149,7 @@ function wireInput() {
         const showing = box.hidden;
         box.hidden = !showing;
         more.setAttribute("aria-expanded", String(showing));
-        more.querySelector(".ctl-lab").textContent = showing ? "hide additional songs" : more.dataset.label;
+        more.querySelector(".ctl-lab").textContent = showing ? "hide them" : more.dataset.label;
         if (showing) pauseAutoAdvanceForReading();
       }
       return;
@@ -40156,18 +41166,15 @@ function wireInput() {
       const shown = total - remaining;
       box.dataset.moreShown = String(shown);
       const fold = host.querySelector(`.more-songs-toggle[aria-controls="${box.id}"]`);
-      if (fold) fold.dataset.label = shown === total
-        ? `show all ${total} additional songs`
-        : `show ${shown} of ${total} additional songs`;
       const status = box.querySelector("[data-more-status]");
       if (status) status.textContent = remaining
         ? `${shown} of ${total} additional songs shown. ${remaining} remaining.`
         : `All ${total} additional songs shown.`;
       if (remaining) {
-        next.querySelector(".ctl-lab").textContent = `show ${Math.min(batch, remaining)} more · ${remaining} remaining`;
+        next.querySelector(".ctl-lab").textContent = moreLeftLabel(batch, remaining);
       } else {
         const returnFocus = document.activeElement === next;
-        next.querySelector(".ctl-lab").textContent = `all ${total} additional songs shown`;
+        next.querySelector(".ctl-lab").textContent = "that's all of them";
         next.disabled = true;
         if (returnFocus && fold) requestAnimationFrame(() => fold.focus({ preventScroll: true }));
       }
@@ -40286,7 +41293,7 @@ function setCountdownHTML() {
     `<button type="button" class="set-length-opt${s === n ? " on" : ""}" data-countdown="${s}" ` +
       `aria-pressed="${s === n}" aria-label="${s} seconds">${s}</button>`).join("");
   return `<div class="set-row${waits ? " is-resting" : ""}"><div class="set-label"><span class="set-name">${setIco("countdownSecs")}<span>Time before the page turns</span></span>` +
-    `<span class="set-desc">${waits || "how many seconds an answer stays up"}</span></div>` +
+    `<span class="set-desc">${waits || "how many seconds an answer stays up, and two more when there is more to read"}</span></div>` +
     `<div class="set-control set-length" role="group" aria-label="Time before the page turns">${opts}</div></div>`;
 }
 // Heart-hands gesture (the fan motif) — a line-art icon that caps the signature
@@ -40418,7 +41425,7 @@ function bookplateTitleToMastery() {
   const inRun = inNotebookRun || inBonusRun;
   if (inRun && liveRunScreen() && settings.confirmLeave !== false && !btn.classList.contains("armed")) {
     btn.classList.add("armed");
-    btn.textContent = btn.nextElementSibling.textContent = "leave run? tap again";   // on the plate, and aloud
+    btn.textContent = btn.nextElementSibling.textContent = "leave run? press again";   // on the plate, and aloud
     bpTitleTimer = setTimeout(disarmBookplateTitle, 3000);
     return;
   }
@@ -41040,7 +42047,7 @@ function renderSettingsBody() {
     setSection("Coming and going",
       setOpensHTML() +
       setChecklistHTML([
-        setCheckHTML("confirmLeave", "Confirm before leaving a run", "asks for a second tap"),
+        setCheckHTML("confirmLeave", "Confirm before leaving a run", "asks for a second press"),
       ])
     );
   // The day it is here dates the desk, the calendars, and the Daily, so it goes with the other dates, on Display.
@@ -41199,6 +42206,7 @@ function redrawUnderSettings(key) {
   // the height the newest-charm card is held at so its arrows stay put under the cursor.
   if (key === "textSize") {
     if (up("ruthless")) fitRuthlessDoc();
+    else if (up("game")) fitModeName();
     else if (up("achievements")) renderAchievementsPage();
     else if (up("albumfocus")) refreshQuilt(true);
     else if (up("bonusplay") && isTrackRun()) snapTrackGrid();
@@ -41398,7 +42406,7 @@ function wireSettingsBody() {
     redrawUnderSettings(sel.dataset.select);
   }));
   $("settingsBody").querySelectorAll("[data-countdown]").forEach((b) => b.addEventListener("click", () => {
-    settings.countdownSecs = parseInt(b.dataset.countdown, 10) || 5;
+    settings.countdownSecs = parseInt(b.dataset.countdown, 10) || DEFAULT_SETTINGS.countdownSecs;
     saveSettings(settings);
     b.parentElement.querySelectorAll("[data-countdown]").forEach((x) => {
       const on = x === b;
@@ -41601,10 +42609,7 @@ function performDanger(which, putBack = null) {
   if (["hof", "stats", "daily", "settings"].includes(which) && screens.records.classList.contains("active")) renderRecordsPage(takesShown);
   // So is a finished run's results page: the best it prints, and the charms it lists as just earned.
   if (screens.results.classList.contains("active")) {
-    if (which === "hof" && $("resultPodium").querySelector(putBack ? ".best-empty" : ".best-line")) {
-      renderBestLine($("resultPodium"), boardMode());
-      hideNewBestBanner();
-    }
+    if (which === "hof") showTallyBest(!!putBack);
     if (which === "ach") renderResultRecap();
     // The Daily's own page is headed by its pass, punched and counted off the days just voided.
     if (which === "daily" && gameType === "daily") renderDailyResultPanel();
@@ -41801,6 +42806,7 @@ function pauseForSettings(owner = "settings") {
   pausedVanishRemaining = null;
   pausedBonusState = pauseBonusForSettings();
   pauseCurtainTimers();
+  if (stopKeyboardWait()) settingsDeferredRoundClock = true;   // it starts as the pause lifts, which is a tap
   // The stopwatch pauses on any live page, clock or not: time spent in the settings modal was
   // never spent answering, and in Relaxed there is no countdown to freeze in its place.
   if (screens.game.classList.contains("active") && !roundLocked) pausedStopwatchAt = performance.now();
@@ -41902,7 +42908,7 @@ const swallowScroll = (e) => e.preventDefault();
 // keystroke still pause (the hidden stopwatches must not count time away), but silently.
 function runPauseHasStakes() {
   if (liveRunScreen() === screens.game) {
-    return !!(pausedClockState || pausedVanishRemaining != null || countdownId
+    return !!(pausedClockState || pausedVanishRemaining != null || countdownId || clockStands
       || settingsDeferredRoundClock || curtainTimers.length > 0);
   }
   const b = pausedBonusState;
@@ -41971,7 +42977,7 @@ function armRunPauseQuit() {
   const decided = liveRunScreen() === screens.game ? runDecided() : bonusRunDecided();
   if (settings.confirmLeave !== false && !decided && !btn.classList.contains("armed")) {
     btn.classList.add("armed");
-    btn.textContent = bonusCanStop() ? "stop here? tap again" : "give up? tap again";
+    btn.textContent = (bonusCanStop() ? "stop here?" : liveRunScreen() === screens.game ? quitAsk().ask : "give up?") + " press again";
     clearTimeout(runPauseQuitTimer);
     runPauseQuitTimer = setTimeout(() => {
       btn.classList.remove("armed");
@@ -42130,12 +43136,16 @@ function stepOntoSheet(modal, close) {
 function stepOffSheet(modal) {
   if (sheetStep?.modal !== modal) return;
   sheetStep = null;
-  leaveSheetStep();
+  leaveSheetStep(giveRunStep);
 }
 function leaveSheetStep(...then) {
+  stepHistory("back", ...then);
+}
+// A step the page takes by itself, kept from the page's own popstate. What is asked of the history meanwhile waits in `then`.
+function stepHistory(way, ...then) {
   const waiting = steppingOff = then;
   setTimeout(() => { if (steppingOff === waiting) steppedOff(); }, 1000);   // popstate comes long before, unless the browser never sends one
-  history.back();
+  history[way]();
 }
 function steppedOff() {
   const waiting = steppingOff;
@@ -42207,6 +43217,7 @@ function pauseAutoAdvanceForReading() {
      that dead countdown on the hidden round screen: the teacup went there, and the bonus page in
      front of the player kept its frozen numeral and its hold button. */
   const host = screens.bonusplay.classList.contains("active") ? $("bonusFeedback") : $("feedback");
+  showFootSlip();   // the count is off, so the foot of the answer may offer the way on
   const cd = host.querySelector(".countdown");
   // With no count left to skip, the way on is named for where it goes, as it is with the countdown off.
   const on = host.querySelector(".cd-skip-word[data-held]");
@@ -43149,7 +44160,7 @@ const GLOSS_PLATES = [
 ];
 // The words with nothing on a plate to point at. "page mark" is defined here but labelled on
 // the page's own header.
-const GLOSS_LOOSE = ["era", "page-mark", "run-stamp", "section", "take", "verse-bonus", "won-clean"];
+const GLOSS_LOOSE = ["era", "page-mark", "rarity-stamp", "run-stamp", "section", "take", "verse-bonus", "won-clean"];
 
 function glossDefRow(g) {
   // Cross-links only point at terms the reader can currently see. A "see also: dark side" on a
@@ -43698,6 +44709,21 @@ function handlePlayEnter(e) {
   play.click();
 }
 
+// Enter plays again from the results, the way it plays a dealt card: every page before this one was
+// turned with it. The page is deaf at first, so a run's last Enter pressed twice cannot skip the
+// score, and it answers only where PLAY AGAIN is on the page (never the Daily) and nothing else holds
+// the keyboard: the name line, a button tabbed to, and an open window all keep their own Enter.
+const RESULTS_DEAF_MS = 1200;
+function handleReplayEnter(e) {
+  if (e.key !== "Enter" || e.repeat || !screens.results.classList.contains("active")
+      || screens.results.inert || activePageTurn || !browseKeyIsFree(e)) return;
+  const held = document.activeElement, stamp = $("replayBtn");
+  if (held && held !== document.body && !held.classList.contains("screen")) return;
+  if (gameType === "daily" || !replayRun || performance.now() - replayRun.at < RESULTS_DEAF_MS || !stamp.getClientRects().length) return;
+  e.preventDefault();
+  stamp.click();
+}
+
 // Arrow keys on the browsing pages. Stats has one row of views to walk, Left and Right going from
 // All through each difficulty to Infinite, and the bonus shelf has one row of zines; both leave
 // Up and Down to scroll the page. Challenges has two axes: Left and Right change tape, Up and
@@ -43939,8 +44965,30 @@ function refitCoachmark() {
   const offScreen = a.bottom <= v.top || a.top >= v.bottom || !a.height;
   if (offScreen || positionCoachmark(el, anchor, place, avoid, aim) > cost + 1) dismissCoachmark();
 }
+// While the how to play note is up on page one the clock waits for it: reading the instructions is not answering time. What is kept is
+// the function that starts the page, run by the first letter typed or by the note going away, whichever comes first.
+let clockHeldByNote = null;
+function noteHoldsClock() {
+  return round === 1 && !roundLocked && !timerId && pageClockTotal() > 0 && !dailyPinnedClock();
+}
+function holdClockForNote(start) {
+  // A note on its way out has lost its place (coachmarkFit) but not yet its id, and nothing would come to let the clock go.
+  if (shownCoachmarkId !== "guideType" || !coachmarkFit || $("songInput").value || !noteHoldsClock()) return false;
+  roundClockPending = true;
+  showTimerFull();
+  clockHeldByNote = start;
+  return true;
+}
+function releaseNoteClock() {
+  const start = clockHeldByNote;
+  clockHeldByNote = null;
+  if (!start) return;
+  if (settingsPauseActive) settingsDeferredRoundClock = true;   // it starts as the modal closes
+  else start();
+}
 function dismissCoachmark() {
   releasePageLines();
+  releaseNoteClock();
   const el = $("coachmark");
   if (!el || el.hidden) return;
   if (coachmarkDismissTimer) { clearTimeout(coachmarkDismissTimer); coachmarkDismissTimer = null; }
@@ -44021,10 +45069,12 @@ const GUIDE_BEATS = {
     // contradict each other; where a dropdown is up it IS the action, title-only or not.
     body: () => {
       if (lyricModeNow()) return 'Type a <b>lyric line</b> with the word in it. Get close enough and it counts.';
-      if (dropdownLate()) return 'Type a song\'s <b>title</b> from its first word. A few letters in, <b>suggestions</b> appear to finish it. Every song that uses the word counts.';
-      if (effectiveDropdown()) return 'Start typing a song\'s <b>title</b> and pick it from the <b>suggestions</b>. Every song that uses the word counts.';
-      if (titleOnlyNow()) return 'Type a song\'s <b>title</b>, or its <b>initials</b> if it\'s a long one. Every song that uses the word counts.';
-      return 'Type a song\'s <b>title</b>, its <b>initials</b> if it\'s a long one, or a <b>lyric line</b> with the word in it.';
+      // Said here because a title with the word in it is the first one anybody thinks of, and these pages turn it away.
+      const counts = effectiveNoTitle() ? 'Every song that sings the word counts, unless the word is in its&nbsp;title.' : 'Every song that uses the word counts.';
+      if (dropdownLate()) return 'Type a song\'s <b>title</b> from its first word. A few letters in, <b>suggestions</b> appear to finish it. ' + counts;
+      if (effectiveDropdown()) return 'Start typing a song\'s <b>title</b> and pick it from the <b>suggestions</b>. ' + counts;
+      if (titleOnlyNow()) return 'Type a song\'s <b>title</b>, or its <b>initials</b> if it\'s a long one. ' + counts;
+      return 'Type a song\'s <b>title</b>, its <b>initials</b> if it\'s a long one, or a <b>lyric line</b> with the word in it.' + (effectiveNoTitle() ? " " + counts : "");
     },
     got: "got it",
     autoMs: () => 0,   // this one waits for the player — dismissed on "got it" or their first answer
@@ -44034,9 +45084,10 @@ const GUIDE_BEATS = {
   guideMatch: {
     anchor: () => document.querySelector(".bracelet-wrap .bracelet") || document.querySelector(".bracelet-wrap") || $("bracelet"),
     // the trinket that match just hung, so the nub points at the thing the note names
-    aim: () => document.querySelector(".bracelet-wrap .trinket-dangle.fresh"),
+    // (the last on the strand, not the fresh one: nothing is fresh once the page turns, and the note is still up)
+    aim: () => [...document.querySelectorAll(".bracelet-wrap .trinket-dangle")].pop(),
     kicker: "nice",
-    body: () => 'One song is all a page needs, and every page you get adds a trinket to your <b>bracelet</b>.',
+    body: () => 'One song is all a page needs, and every page you get right adds a trinket to your <b>bracelet</b>.',
     got: null,
     autoMs: () => (animInstant() ? 0 : 6500),   // brief and self-clearing; also cleared on the next page
     // The bracelet sits at the top of the page with the word directly beneath it, so "below"
@@ -44047,11 +45098,11 @@ const GUIDE_BEATS = {
   guideHint: {
     anchor: () => $("hintBtn"),
     kicker: "stuck?",
-    body: () => 'Use the <b>hint button</b> to reveal a clue one step at a time, without just handing over the answer.',
+    body: () => 'Press the <b>hint button</b> for a clue. There are three, and none of them is the answer.',
     got: null,
     autoMs: () => (animInstant() ? 0 : 9000),
     place: ["below", "left", "above"],
-    avoid: [".word-wrap", ".input-area", "#dropdown.show"],
+    avoid: ["#hintBtn", ".word-wrap", ".input-area", "#dropdown.show"],   // the button it points at, before anything
   },
 };
 // Fire one beat now, bypassing every eligibility gate. Returns false if it can't anchor (the
@@ -44060,7 +45111,8 @@ function showGuideBeat(id) {
   const beat = GUIDE_BEATS[id];
   const anchor = beat && beat.anchor();
   if (!anchor || anchor.hidden) return false;
-  return showCoachmark(id, { ...beat, anchor, body: beat.body(), autoMs: beat.autoMs() });
+  const waits = id === "guideType" && noteHoldsClock() ? " The clock starts when you&nbsp;do." : "";
+  return showCoachmark(id, { ...beat, anchor, body: beat.body() + waits, autoMs: beat.autoMs() });
 }
 
 // Beat A — round start of the first real game: teach the core action near the input.
@@ -44686,7 +45738,7 @@ function devApplyWord(word) {
   roundHintSong = pickHintSong();
   resetWordCaches();                    // a forced word is a new page as far as these are concerned
   renderPromptSwipe();
-  if (!wordConcealed) $("wordDisplay").textContent = currentWord;   // a face-down page stays face down
+  if (!wordConcealed) $("wordDisplay").textContent = printedWord(currentWord);   // a face-down page stays face down
   renderExcludedNote();
   renderHintAffordance();
   renderRarityStamp();                  // or the stamp keeps judging the page that was dealt
@@ -45109,7 +46161,7 @@ function buildDevApi() {
        modes that still accept them). Turning it off restores the old list, which is the only
        way to feel the difference: play a stretch of Relaxed each way and count how many pages
        fall to the prompt word typed straight back in. `on` lists what the current page is
-       withholding, so a page that looks suggestion-poor can be explained without guessing. */
+       withholding until its title is begun (begunPastWord), so a page that looks suggestion-poor can be explained without guessing. */
     giveaways: {
       state: () => giveawaysHidden,
       set: (on) => { giveawaysHidden = on === undefined ? !giveawaysHidden : !!on; updateDropdown(); return giveawaysHidden; },
@@ -45141,7 +46193,7 @@ function buildDevApi() {
       // Reports what the game would ACTUALLY do, so with forgiveness off a typo reads as
       // unresolved — checking a candidate slip costs no page either way.
       try: (text) => {
-        const key = normalizeTitle(text || "");
+        const key = typedTitleKey(text);
         const exact = key ? titleIndex.get(key) || null : null;
         const initials = !exact ? acronymSong(key) : null;
         const spaced = !exact && !initials && key ? spacelessIndex.get(key.replace(/ /g, "")) || null : null;
@@ -45454,7 +46506,7 @@ function buildDevApi() {
           ["finished, 54 pages (15 earlier, last 39 shown)", longStrand(54)],
           ["finished, 89 pages (50 earlier, last 39 shown)", longStrand(89)],
           ["finished, 500 pages (461 earlier, last 39 shown)", longStrand(500)],
-          ["live, page 89 of 500 (pages 79 to 91 on the needle)", longStrand(500, 89)],
+          ["live, page 89 of 500 (pages 77 to 89 on the needle)", longStrand(500, 89)],
         ];
         const box = document.createElement("div");
         box.id = "devBraceletPreview";
@@ -45480,7 +46532,7 @@ function buildDevApi() {
           { label: "finished 54", total: 54, active: 0, filled: 54, start: 15, count: 39 },
           { label: "finished 89", total: 89, active: 0, filled: 89, start: 50, count: 39 },
           { label: "finished 500", total: 500, active: 0, filled: 500, start: 461, count: 39 },
-          { label: "live page 89", total: 500, active: 89, filled: 88, start: 78, count: 13, compact: true },
+          { label: "live page 89", total: 500, active: 89, filled: 88, start: 76, count: 13, compact: true },
         ];
         const cases = specs.map((spec) => {
           const layout = braceletLayout(spec.total, spec.active, spec.filled, !!spec.compact);
@@ -49301,9 +50353,11 @@ async function init() {
     });
   }
   recoverRunProgress();
+  readLeftRun();
   migrateRecordsFromStats();   // seed records from pre-existing stats once, before any game runs
   seedRandomFromBoards();      // backfill the randomiser's ledger from play history, once
   console.log("%c♡ written in the margins · 13 pages of you ♡", "font-size:14px;color:#a9791f;font-family:cursive;");
+  takeFriendFromAddress();
   // The usual difficulty (or the last one picked), kept as the front page's pick.
   currentMode = pickedMode = (settings.defaultDifficulty !== "last" && MODES[settings.defaultDifficulty])
     ? MODES[settings.defaultDifficulty] : loadMode();
@@ -49321,7 +50375,7 @@ async function init() {
     else if (gameType === "custom") startCustom();
     else startGame();
   });
-  $("dailyBtn").addEventListener("click", () => startDaily());
+  $("dailyBtn").addEventListener("click", pressDailyTicket);
   // The link goes when it is pressed and would take the keyboard with it, back to the top of the
   // desk. The page it has just filled in takes the focus instead, so it is read out, and the next
   // Tab lands on the first thing on it.
@@ -49477,6 +50531,7 @@ async function init() {
   turnByArrows(screens.howto, turnHowTo);
   document.addEventListener("keydown", handleBrowseArrow);
   document.addEventListener("keydown", handlePlayEnter);
+  document.addEventListener("keydown", handleReplayEnter);
   $("masteryBtn").addEventListener("click", () => openMastery("start"));
   $("viewMasteryBtn").addEventListener("click", () => openMastery("results"));
   $("masteryBackBtn").addEventListener("click", () => backToPlace(masteryBackTarget, doorScrollY.mastery));
@@ -49620,8 +50675,8 @@ async function init() {
   $("downloadBraceletBtn")?.addEventListener("click", (e) => saveBraceletPNG(e, "download"));
   // The beads note opens a panel on the line below without the toggle leaving its own line.
   $("braceletGuide")?.addEventListener("click", () => setBraceletMemoryOpen(!braceletMemoryOpen()));
-  // Roll a finished classic run straight into endless play, carrying the score.
-  $("keepGoingBtn").addEventListener("click", () => startInfinite("3lives", { carry: true }));
+  // Roll a finished classic run straight into endless play, carrying the score and the lives its misses cost.
+  $("keepGoingBtn").addEventListener("click", () => startInfinite("3lives", { carry: encoreLives > 0 }));
   // Replay the run just finished, same mode (and the same Infinite rules), from page one.
   $("replayBtn").addEventListener("click", () => {
     if (!replayRun) return;
@@ -49716,7 +50771,7 @@ async function init() {
     if (screens.bonusplay.classList.contains("active") && bonusRunDecided()) { dropRunPause(); quitBonusGame(); }
     if (e.persisted) { parkRun(); return; }   // the page may come back whole, or never (see parkRun)
     // A decided run is banked as the finished run it is; only a run left part-way is folded.
-    if (screens.game.classList.contains("active")) { if (runDecided()) endGame(); else foldRunProgress(); }
+    if (screens.game.classList.contains("active")) { if (runDecided()) endGame(); else { markLeftRun(); foldRunProgress(); } }
     // Hand today's daily back on the way out. Without this a plain refresh mid-daily would
     // lock the player out of their own run until the stale claim timed out — the reloaded
     // page is a new holder id, so it cannot recognise the claim it left behind.
@@ -49853,13 +50908,15 @@ async function init() {
     if (startedFromWord) welcomeSkipped = true;
     revealNotebook(startedFromWord ? null : () => {
       claimFound();
-      if (history.state?.sheet) leaveSheetStep();   // reloaded with a sheet up: it comes back shut, so its step goes
+      // Reloaded with a sheet up, or in the middle of a run: neither comes back, so its step goes.
+      if (history.state?.sheet) leaveSheetStep(giveRunStep); else giveRunStep();
       setTimeout(sayIfNotKept);   // after whatever this opens: the welcome says it as it is put away
       if (openBootRoute()) { welcomeSkipped = true; applyFirstDesk(); renderModePicker(); }
       else if (!finishLeftDaily()) maybeRunFirstRun();
       // Settings opened over the shut cover has no step of history yet.
       if ($("settingsModal").classList.contains("open")) stepOntoSheet($("settingsModal"), closeSettings);
       sayRestored();
+      sayLeftRun();
     });
   } catch (err) {
     showLoadError(err);

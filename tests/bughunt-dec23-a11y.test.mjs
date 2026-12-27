@@ -38,7 +38,7 @@ test("the front page's picks say which one is in force", () => {
 });
 
 test("the countdown numeral is not read over the verdict it sits in", () => {
-  const { countdownAdvance } = lift(APP, "countdownAdvance", { settings: { countdownSecs: 4 }, HOLD_DASHES: "", CTA_ARROW: "" });
+  const { countdownAdvance } = lift(APP, "countdownAdvance", { verdictSecs: () => 4, HOLD_DASHES: "", CTA_ARROW: "" });
   assert.match(countdownAdvance("next page", "cd", "skipBtn"), /<b id="cd" aria-live="off">4<\/b>/);
 });
 
@@ -51,7 +51,7 @@ test("signing the notebook leaves the keyboard on the results page", () => {
       $: (id) => ({ namePrompt: line, nameInput: input, saveNameBtn: button })[id],
       document: { activeElement: input }, setTimeout: () => 0, eraAfterSign: false, settings: {},
       screens: { results: { focus: () => took++ } }, setPlayerName: (v) => v,
-    }).promptSignOnce(() => {});
+    }).promptSignOnce();
     button.onclick();
     return took;
   };

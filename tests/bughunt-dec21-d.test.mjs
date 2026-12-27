@@ -105,7 +105,7 @@ test('a saved card keeps the time and the verse bonus its results page printed',
   };
   for (const [name, run] of Object.entries(runs)) {
     const chips = cardChips(run);
-    assert.ok(chips.includes('0:52 on the clock'), `${name} lost its time: ${chips.join(', ')}`);
+    assert.ok(chips.includes('0:52 time taken'), `${name} lost its time: ${chips.join(', ')}`);
     assert.ok(chips.includes('+6 verse bonus'), `${name} lost its verse bonus: ${chips.join(', ')}`);
   }
   const ruthless = cardChips({ gameType: 'ruthless', ruthlessCard: { lens: 'Chorus', secs: 90, named: 8, pages: 10 } });

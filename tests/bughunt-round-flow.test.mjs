@@ -78,14 +78,14 @@ function enterBranch() {
 
 test("initials typed on a page whose list struck their song hand that song in", () => {
   const { allSongs, titleIndex, spacelessIndex } = catalogue();
-  // Easy on a page for "well": every title holding the word is struck from the suggestions.
-  let word = "well";
+  // Easy on a page for "shake": every title holding the word is struck from the suggestions.
+  let word = "shake";
   const struck = (song) => new RegExp(`\\b${word}`, "i").test(song.title);
-  const input = { value: "atw" };
+  const input = { value: "sio" };
   const ctx = vm.createContext({
     allSongs, titleIndex, spacelessIndex, normalizeTitle, typedTitleKey: normalizeTitle,
-    typosForgiven: true, SLIP_LIST_MIN: 6,
-    dropdownLate: () => false, roundAcceptsSong: () => true, isGiveawayPick: struck, barredTag: () => "", firstCard: () => 0,
+    typosForgiven: true, SLIP_LIST_MIN: 6, UNRELEASED_TYPED: 0.6,
+    dropdownLate: () => false, roundAcceptsSong: () => true, isGiveawayPick: struck, begunPastWord: () => false, barredTag: () => "", firstCard: () => 0,
     effectiveDropdown: () => true, $: (id) => (id === "songInput" ? input : { textContent: "" }),
     ddSteered: false, namesNoSong: () => false, enterHeldFor: "", activeIndex: 0, suggestionIndex: -1, dropdownItems: [],
     renderDropdown() {}, enterTieText: () => "", pageTwin: (s) => s,
@@ -97,33 +97,39 @@ test("initials typed on a page whose list struck their song hand that song in", 
   vm.runInContext(`${helpers}\n${typed}\nfunction pick() { let song = null;\n${enterBranch()}\n` +
     "return { song, suggestionIndex }; }", ctx);
   // The list on its own would hand in a song that merely holds the letters.
-  const listTop = vm.runInContext("rankMatches('atw')[0]", ctx);
-  assert.ok(listTop && listTop.title !== "All Too Well", "the list's top card is not the song typed");
+  const listTop = vm.runInContext("rankMatches('sio')[0]", ctx);
+  assert.ok(listTop && listTop.title !== "Shake It Off", "the list's top card is not the song typed");
   const picked = vm.runInContext("pick()", ctx);
-  assert.equal(picked.song.title, "All Too Well");
+  assert.equal(picked.song.title, "Shake It Off");
   // Typed, not taken off the list, so it is not the top card being taken.
   assert.equal(picked.suggestionIndex, -1);
-  // A whole title the list left off still wins as before ("Lover" over You All Over Me).
-  word = "love"; input.value = "Lover"; ctx.activeIndex = 0;
-  assert.equal(vm.runInContext("pick()", ctx).song.title, "Lover");
+  // A whole title the list left off still wins as before ("ME!" over the titles with "me" inside a word).
+  word = "me"; input.value = "ME!"; ctx.activeIndex = 0;
+  assert.equal(vm.runInContext("rankMatches('me')[0]", ctx).title === "ME!", false);
+  assert.equal(vm.runInContext("pick()", ctx).song.title, "ME!");
 });
 
 /* ---------- The soft-reject flash and the gauge ---------- */
 
 test("a soft reject that wipes the line takes the gauge down with it", () => {
   const meter = [];
+  const at = (top, bottom) => ({ getBoundingClientRect: () => ({ top, bottom }) }), aside = {};
   const el = { classList: { add() {}, remove() {}, toggle() {} }, offsetWidth: 0 };
+  const help = (id, top) => ({ ...at(top, top + 40), classList: { toggle: (_, on) => { aside[id] = on; } } });
+  const helps = { hintBtn: help("hintBtn", 20), hintBox: help("hintBox", 90) };   // no pass on this page
   const input = { value: "the line i sang", focus() {}, ...el };
-  const flash = { ...el, querySelector: () => ({ innerHTML: "" }) };
+  const flash = { ...el, querySelector: () => ({ innerHTML: "", ...at(8, 48) }) };
   const ctx = vm.createContext({
-    $: (id) => (id === "songInput" ? input : flash), hideDropdown() {},
+    $: (id) => (id === "songInput" ? input : id === "rejectFlash" ? flash : helps[id] || null), hideDropdown() {},
     renderVerseMeter: (t) => meter.push(t), setTimeout: () => 0, clearTimeout() {},
     dropdownItems: [1], activeIndex: 0, rejectFlashTimer: null, focusRoundInput() {},
+    performance, rejectShownAt: 0, REJECT_STAYS_MS: 4000, REJECT_GOES_MS: 340, endRejectFlash() {},
   });
   vm.runInContext(source("softRejectFlash"), ctx);
   vm.runInContext("softRejectFlash('nope')", ctx);
   assert.equal(input.value, "");
   assert.deepEqual(meter, [""]);
+  assert.deepEqual(aside, { hintBtn: true, hintBox: false }, "only what the note lies on steps aside for it");
   // A flash that keeps the line keeps the gauge reading it.
   input.value = "still here";
   vm.runInContext("softRejectFlash('keep going', true)", ctx);
@@ -178,14 +184,14 @@ test("an Album Focus run logs how many pages took a hint, not a flat one", () =>
 
 /* ---------- Infinite's headline unit ---------- */
 
-test("an Infinite run that ended on its first page is headed 1 page, not 1 pages", () => {
+test("an Infinite run that ended on its first page is headed 1 page reached, not 1 pages", () => {
   const call = app.match(/setFinalTally\(tallyHidden \? "\?" : boardScore, tallyCells, ([^\n]*)\);/);
   assert.ok(call, "endGame's tally call moved");
   const unit = (isInfinite, roundsSurvived) =>
-    vm.runInContext(call[1], vm.createContext({ isInfinite, roundsSurvived, boardScore: roundsSurvived }));
-  assert.equal(unit(true, 1), "page");
-  assert.equal(unit(true, 2), "pages");
-  assert.equal(unit(false, 13), "");
+    vm.runInContext(call[1], vm.createContext({ isInfinite, roundsSurvived, boardScore: roundsSurvived, tallyHidden: false, TOTAL_ROUNDS: 13 }));
+  assert.equal(unit(true, 1), "page reached");
+  assert.equal(unit(true, 2), "pages reached");
+  assert.deepEqual({ ...unit(false, 13) }, { of: 13 });
 });
 
 /* ---------- The deciding verdict's way off ---------- */
@@ -199,15 +205,18 @@ test("the verdict on the page that ends the run leads to the results, not a next
     tapGridActive: () => false, currentMode: { examples: 3 }, verdictMark: () => "",
     verdictMarkup: (head, body, adv) => head + body + adv, playSound() {}, playVerdict() {}, advanceFromFeedback() {},
     seaSlipNote: () => "", huntMissedNote: () => "", breakInNote: () => "", bothMissHead: () => "", halfWrittenTitle: () => null,
-    escapeHtml, censor: (t) => t, CTA_ARROW: "", over: false,
+    escapeHtml, censor: (t) => t, CTA_ARROW: "", over: false, layFootSlip() {}, seatAnswer() {}, plainRun: () => false,
+    gameType: "infinite", customInfinite: () => false, startingLives: () => 3, countWord: (n) => ["no", "one", "two"][n], lives: 1,
   });
   vm.runInContext(`${source("turnSlip")}\nfunction isGameOver() { return over; }\n` +
     (app.includes("function verdictNextLabel(") ? source("verdictNextLabel") : "") +
-    `\n${source("showWrongFeedback")}`, ctx);
+    `\n${source("runStartingLives").split("\n")[0]}\n${source("livesLeftNote")}\n${source("showWrongFeedback")}`, ctx);
   vm.runInContext("showWrongFeedback(null, true)", ctx);
   assert.match(fb.innerHTML, /next page/);
-  ctx.over = true;
+  assert.match(fb.innerHTML, /one life left/);
+  ctx.over = true; ctx.lives = 0;
   vm.runInContext("showWrongFeedback(null, true)", ctx);
+  assert.match(fb.innerHTML, /that was your last life/);
   assert.match(fb.innerHTML, /the results/);
   assert.doesNotMatch(fb.innerHTML, /next page/);
 });

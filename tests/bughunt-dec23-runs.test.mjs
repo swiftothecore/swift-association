@@ -70,7 +70,7 @@ test('runs started from a panel do not stack up back presses that do nothing', (
 test('a run can be given up from a stake panel that is holding the clock back', () => {
   let quits = 0, panel = null;
   const env = {
-    roundClockPending: true, settings: { confirmLeave: false }, quitGame: () => { quits++; },
+    roundClockPending: true, clockStands: false, clockHeldByNote: null, settings: { confirmLeave: false }, quitGame: () => { quits++; },
     $: (id) => (id === 'quitBtn' ? {} : panel),
   };
   const { armQuit } = lift(APP, 'armQuit', env);
@@ -79,6 +79,13 @@ test('a run can be given up from a stake panel that is holding the clock back', 
   panel = {};
   armQuit();
   assert.equal(quits, 1);
+  // The other two pages that lie still with their clock held: page one's breath, and the how to play note.
+  panel = null; env.clockStands = true;
+  armQuit();
+  assert.equal(quits, 2);
+  env.clockStands = false; env.clockHeldByNote = () => {};
+  armQuit();
+  assert.equal(quits, 3);
 });
 
 test('back from Mastery returns to a finished back cover opened from the bookplate', () => {

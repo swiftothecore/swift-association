@@ -15,7 +15,7 @@ const side = (query) => query.split(",").some((q) => {
 
 test("a phone on its side is still a phone, for the keyboard and for the way off a verdict", () => {
   const context = vm.createContext({ window: { matchMedia: (q) => ({ matches: side(q) }) }, matchMedia: (q) => ({ matches: side(q) }), gameType: "classic" });
-  vm.runInContext(`${fn("phoneViewport")}\n${fn("verdictMarkup")}`, context);
+  vm.runInContext(`let plain = false; const plainRun = () => plain;\n${fn("phoneViewport")}\n${fn("verdictMarkup")}`, context);
   assert.equal(vm.runInContext("phoneViewport()", context), true);
   assert.match(vm.runInContext(`verdictMarkup("HEAD", "CARDS", "NEXT")`, context), /^HEAD.*NEXT.*CARDS$/);
 });
@@ -29,9 +29,8 @@ test("results, the front page after them, and a run open at the top", () => {
   for (const [from, name] of [["achievements", "results"], ["stats", "start"]]) assert.ok(!goes(from, name), `${from} to ${name}`);
   // `from` is read before the old page is put away.
   assert.ok(show.indexOf("from = activeScreenName()") < show.indexOf('classList.remove("active")'));
-  const next = fn("nextRound");
-  const up = next.indexOf("if (touchFirst() && !seaRuleActive()) window.scrollTo({ top: 0");
-  assert.ok(up > 0 && up < next.indexOf("advanceRound();"));
+  // A run opens at the top as well, and every later page where the last answer lay (pageRest).
+  assert.match(fn("nextRound"), /const rest = round && !seaRuleActive\(\) \? pageRest\(\) : 0;\s*advanceRound\(\);\s*if \(touchFirst\(\)\) \{\s*deskUnder\(screens\.game, rest\);\s*if \(!seaRuleActive\(\)\) window\.scrollTo\(\{ top: rest, behavior: "instant" \}\);/);
 });
 
 test("the name line does not take a phone's focus off the result", () => {
@@ -43,18 +42,22 @@ function pageWith(over = {}) {
   const at = { rule: 187, count: 215, label: 260, word: 280, line: 446, ...over.at };
   const shown = (y) => ({ getClientRects: () => (y == null ? [] : [1]), getBoundingClientRect: () => ({ top: y - page.y, bottom: y - page.y }) });
   const input = { disabled: false, parentElement: shown(at.line) };
-  const els = { songInput: input, challBanner: shown(at.rule), challMargin: shown(at.count), wordDisplay: shown(at.word),
+  const way = shown(at.way ?? null);
+  const els = { feedback: { ...shown(at.verdict ?? null), querySelector: () => (at.way ? way : null) }, songInput: input, challBanner: shown(at.rule), challMargin: shown(at.count), wordDisplay: shown(at.word),
     bonusInput: input, bonusDropdown: over.shelf?.list ? {} : null, bonusHud: shown(120), bonusTimer: shown(150),
     bonusPlayBody: { children: Object.entries(over.shelf?.body || {}).map(([name, y]) => ({ ...shown(y), matches: (sel) => sel.split(", ").includes("." + name) })) } };
   const page = { y: 0, seen: 411, scale: 1, touch: true, desk: "", ...over };
-  const context = vm.createContext({ Math, isTrackRun: () => false, commonRuleActive: () => false, motionReduced: () => true, activePageTurn: null, requestAnimationFrame: (f) => f(),
-    screens: { bonusplay: { classList: { contains: () => !!over.shelf }, style: {} }, game: { classList: { contains: () => true }, style: { set marginBottom(v) { page.desk = v; } } } },
+  const context = vm.createContext({ Math, roundLocked: false, circleRevealTimer: null, isTrackRun: () => false, commonRuleActive: () => false, motionReduced: () => true, activePageTurn: null, requestAnimationFrame: (f) => f(),
+    screens: { bonusplay: { classList: { contains: () => !!over.shelf }, style: {} },
+      game: { ...shown(99), classList: { contains: () => true }, hasAttribute: () => !!page.slim, style: { set marginBottom(v) { page.desk = v; } } } },
+    phoneViewport: () => !!page.phone, shownCoachmarkId: null, effectiveDropdown: () => true, getComputedStyle: () => ({ paddingBottom: "64px" }),
     $: (id) => els[id], wordActBtn: () => page.act || null, touchFirst: () => page.touch, setTimeout: (f) => f(),
     document: { get activeElement() { return page.blurred ? null : input; }, querySelector: () => shown(at.label), documentElement: { clientHeight: 844 } },
     window: { get visualViewport() { return { offsetTop: 0, pageTop: page.y, height: page.seen, scale: page.scale }; }, get scrollY() { return page.y; }, innerHeight: 844,
       scrollBy: ({ top }) => { page.y += top; }, scrollTo: ({ top }) => { page.y = top; } } });
   vm.runInContext(`const CARD_ROOM = 144; let pageUp = null, pageHome = 0, pageMoved = false;
-    ${["bringPageUp", "letPageDown", "forgetPageUp", "seatBy"].map(fn).join("\n")}`, context);
+    ${app.match(/const DESK_ROOM = \d+;/)[0]} ${app.match(/const REST_DESK = \d+;/)[0]}
+    ${["bringPageUp", "letPageDown", "forgetPageUp", "seatBy", "seatShortWindow", "pageRest", "deskUnder", "verdictSpan"].map(fn).join("\n")}`, context);
   page.bring = (opening = false) => { vm.runInContext(`bringPageUp(${opening})`, context); return page.y; };
   page.run = (code) => vm.runInContext(code, context);
   return page;
@@ -92,6 +95,13 @@ test("the page goes back when the keyboard does, and takes the desk it borrowed 
   assert.equal(read.bring(), 179);
   read.blurred = true; read.seen = 844;
   assert.equal(read.bring(), 60);
+  // With an answer on it, it stops where the way on is in view (a phone on its side: 340 tall).
+  const said = pageWith({ phone: true, at: { verdict: 300, way: 420 } });
+  said.bring(); said.blurred = true; said.seen = 844; said.run("window.innerHeight = 340");
+  assert.equal(said.bring(), 94, "420 and the 14 under it, less the 340");
+  const tall = pageWith({ phone: true, at: { verdict: 300, way: 420 } });
+  tall.bring(); tall.blurred = true; tall.seen = 844;
+  assert.equal(tall.bring(), 91, "and where it already is, the paper lies at the top");
   // An Android back button shuts the keyboard and leaves the line its focus.
   const kept = pageWith();
   kept.bring(); kept.seen = 844;
@@ -126,7 +136,7 @@ test("a button level with the word's label stays in sight until the list needs i
 test("the clock starting does not scroll a page that came up with the keyboard", () => {
   const seat = fn("seatChallengePage");
   assert.ok(seat.indexOf("if (!taps && pageUp) return;") > 0 && seat.indexOf("if (!taps && pageUp) return;") < seat.indexOf("seatOnPhone("));
-  assert.match(fn("nextRound"), /forgetPageUp\(\);[^]*?if \(touchFirst\(\) && !seaRuleActive\(\)\) window\.scrollTo\(\{ top: 0[^]*?advanceRound\(\);/);
+  assert.match(fn("nextRound"), /forgetPageUp\(\);[^]*?advanceRound\(\);[^]*?window\.scrollTo\(\{ top: rest/);
   // The page is asked about as a card opens, never on a scroll.
   assert.match(fn("renderDropdown"), /bringPageUp\(true\);\s*fitAnswerDropdown\(dd, input\);/);
   assert.match(fn("renderBonusDropdown"), /bringPageUp\(true\);\s*fitAnswerDropdown\(dd, input\);/);

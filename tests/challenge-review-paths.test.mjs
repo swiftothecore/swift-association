@@ -165,7 +165,7 @@ test("a perk's card says the number its lever gives", () => {
 test("a second chance is spent once a page, and says what was wrong", () => {
   const body = section("  if (!correct && currentChallenge && currentChallenge.rule === \"path\"", "  roundResults[round - 1] = correct;");
   const c = vm.createContext({ correct: false, currentChallenge: { rule: "path" }, pathMulligans: 3, pathGoPage: 0, round: 5, song: null, isTimeout: true, said: [], turned: 0,
-    roundLocked: true, roundStart: 0, roundFirstKeyLeft: [], performance, escapeHtml, censor: (t) => t, currentWord: "drag",
+    roundLocked: true, roundStart: 0, roundFirstKeyLeft: [], performance, escapeHtml, censor: (t) => t, printedWord: (w) => w, currentWord: "drag",
     $: () => ({}), showPlayArea() {}, renderPerkBanner() {}, noteWrongSubmission() {}, startTimer() {}, softRejectFlash: (h) => c.said.push(text(h)) });
   const miss = (song) => vm.runInContext(`song = ${JSON.stringify(song || null)}; isTimeout = !song; (() => { ${body}\nturned++; })()`, c);
   miss(); miss();
@@ -220,7 +220,7 @@ test("the hint button gives one number, and fills only the hints that can still 
   };
   assert.deepEqual(said(0, Infinity), ["need a hint? 3 of 3 left", 3]);
   assert.deepEqual(said(1, Infinity), ["another hint? 2 of 3 left", 2]);
-  assert.deepEqual(said(3, Infinity), ["no more hints 0 of 3 left", 0]);
+  assert.deepEqual(said(3, Infinity), ["no more hints", 0], "and none when there are none");
   assert.deepEqual(said(0, Infinity, true), ["need a hint? 2 of 2 left", 2], "Album Focus names the album already");
   assert.deepEqual(said(2, Infinity, true), ["another hint? 1 of 2 left", 1]);
   assert.deepEqual(said(0, 1), ["need a hint? 1 left this run", 1]);

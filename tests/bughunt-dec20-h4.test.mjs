@@ -156,6 +156,7 @@ test("a perfect challenge's keepsake is pressed in foil like its results page", 
 test('the beads note says what each challenge page showed and every song it took', () => {
   const recap = el(), nodes = { braceletRecap: recap };
   const env = {
+    printedWord: String,
     $: (id) => nodes[id] || null, document: { querySelector: () => null }, escapeHtml, censor: String, TOTAL_ROUNDS: 13,
     braceletFilledCount: (r) => r.length, braceletFinish: () => 'gloss', braceletTrinketId: () => null,
     braceletLayout: (_t, _a, n) => ({ slots: Array.from({ length: n }, (_, index) => ({ index })), omitted: 0, visibleStart: 0 }),
@@ -167,15 +168,14 @@ test('the beads note says what each challenge page showed and every song it took
   const { renderBraceletDetails } = lift(APP, 'renderBraceletDetails', env);
   renderBraceletDetails([true, true, true], ['Fearless', 'Speak Now', 'Speak Now'], { total: 13 });
   const rows = recap.innerHTML.split('<li').slice(1);
-  assert.match(rows[0], /page 1 · “rain” \+ “car”</);
-  assert.match(rows[1], /page 2</);
-  assert.match(rows[2], /page 3 · “cry”/);
+  assert.match(rows[0], />rain \+ car<\/b> page 1</);
+  assert.match(rows[1], /-page">page 2</);
+  assert.match(rows[2], />cry<\/b> page 3</);
   assert.match(rows[2], /Cold As You \+ Mine/);
   assert.match(rows[2], /Taylor Swift \+ Speak Now/);
-  assert.doesNotMatch(recap.innerHTML, /prompt not kept/);
-  // A saved Daily with no words in it still says so, whatever the last live run showed.
+  // A saved Daily with no words in it gives its page number alone, never the last live run's word.
   renderBraceletDetails([true], ['Fearless'], { total: 13, words: [], songs: ['Fearless'] });
-  assert.match(recap.innerHTML, /prompt not kept/);
+  assert.match(recap.innerHTML, /-page">page 1</);
 });
 
 test("an open ink tray turns over to a release day's line with the title", () => {

@@ -292,7 +292,7 @@ function tab(at = "/", { screen = "start", android = false, iphone = false, stat
     entryNow: () => JSON.stringify([location.href, { ...history.state, sheet: 0 }]),
     notebookStillShut: () => false, openSettings: () => { modal.classList.add("open", "modal-open"); env.stepOntoSheet(modal, env.closeSettings); },
     closeSettings: () => { if (!modal.classList.contains("open")) return; modal.classList.remove("open", "modal-open"); env.stepOffSheet(modal); } };
-  lift(APP, ["stepOntoSheet", "stepOffSheet", "leaveSheetStep", "steppedOff", "sheetStepped", "pushRoute", "currentRouteSlug"], env);
+  lift(APP, ["stepOntoSheet", "stepOffSheet", "leaveSheetStep", "stepHistory", "steppedOff", "sheetStepped", "pushRoute", "currentRouteSlug"], env);
   const land = (by) => { i += by; if (!env.sheetStepped()) page.push(location.pathname); };
   const settle = () => { while (later.length) land(later.shift()); };
   return { env, page, entries, isOpen: () => modal.classList.contains("open"), settle, where: () => [i, location.pathname],

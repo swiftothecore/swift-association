@@ -3,6 +3,7 @@
 export const TOTAL_ROUNDS = 13;
 // The daily ticket's serial: how many days the game has been public. Derived, never
 // stored, so the same date carries the same serial for everybody. Launch day is No. 0001.
+// The number is in every copied result ("Daily No. 16"), so this date can never move.
 export const LAUNCH_DATE = "2026-12-13";    // the day the game went public
 export const SERIAL_DIGITS = 4;     // "No. 0001"
 
@@ -52,7 +53,7 @@ export const RECENT_WINDOW = 5;
 export const NOVELTY_BOOST = 6;
 // Normal deals what Hard deals and everything commoner (words a page can answer with at least
 // Hard's floor of songs, three on Taylor's catalogue). Relaxed and Lyricist share the pool, as
-// they always have, and Custom offers it as a rarity stop. The rarer tail, one- and two-song words, is not cut but held back: each page has this
+// they always have (though Relaxed deals Easy's words for a notebook's first games: poolOf), and Custom offers it as a rarity stop. The rarer tail, one- and two-song words, is not cut but held back: each page has this
 // chance of being dealt from it, and a run gets at most one such page, so a perfect run is
 // never decided by drawing two or three words almost nobody knows. 0.05 is about one tail page
 // every other run, close to the rate Normal dealt them at before October 2026's rare-word batch
@@ -157,6 +158,7 @@ export const DAILY_KEY = "swiftSongAssociation.daily";
 export const DAILY_PROGRESS_KEY = "swiftSongAssociation.dailyProgress";  // in-progress daily run, so a refresh/exit resumes instead of restarting
 export const DAILY_BOARD_KEY = "swiftSongAssociation.dailyBoard";
 export const DAILY_STREAK_KEY = "swiftSongAssociation.dailyStreak";
+export const DAILY_FRIEND_KEY = "swiftSongAssociation.friendBracelet";  // a friend's result, off the link they sent, until its day is over (takeFriendFromAddress)
 export const DAILY_OWNER_KEY = "swiftSongAssociation.dailyOwner";  // which tab holds today's daily run — see claimDailyRun (storage.js)
 // The claim is a heartbeat rather than a flag, so a tab that goes away without releasing frees
 // the day by going stale. The TTL sits above a minute on purpose: a backgrounded tab's timers
@@ -278,7 +280,8 @@ export const DEFAULT_SETTINGS = {
   reducedFlashing: false,   // no sparks on the clock, no sparkles, no star shower
   // gameplay pacing
   autoAdvance: true,        // auto-advance countdown after a correct answer
-  countdownSecs: 5,         // 3..8 — length of that countdown
+  countdownSecs: 3,         // 3..8, the length of that countdown; a verdict with more to read gets VERDICT_LONGER more
+  countdownMoved: true,     // the old 5, saved by everybody who never chose it, has been taken to 3 (loadSettings)
   enterOnMiss: true,        // Enter advances past the miss screen
   showExamples: true,       // show example songs after a wrong answer
   stemMatching: true,       // match word variants (love→loving, gold→golden); off = exact word only
@@ -354,12 +357,13 @@ export const MODES = {
   // word, so it can finish your sentence but never start it. That keeps three real rungs —
   // Normal completes from the first letter and matches mid-title, Hard waits and only ever
   // completes a beginning, Ultra never helps at all.
-  hard:   { id: "hard",   label: "Hard",   seconds: 7,  dropdown: "late", pool: "hard",  strict: false, noTitle: true,  examples: 3, hint: false },
+  // `stampMost` is the most songs a page can have and still be given the rarity stamp (renderRarityStamp).
+  hard:   { id: "hard",   label: "Hard",   seconds: 7,  dropdown: "late", pool: "hard",  strict: false, noTitle: true,  examples: 3, hint: false, stampMost: 3 },
   // Missed pages show up to three answers, as in the other modes. Ultra's difficulty lives
   // in the timed page; the reveal afterwards lets the player learn from the miss.
   // strict: false is deliberate even though the "rarest words" pool is counted on the exact
   // word: see the note on the ultra line in indexPlayableWords before changing either side.
-  ultra:  { id: "ultra",  label: "Ultra",  seconds: 5,  dropdown: false, pool: "ultra", strict: false, noTitle: true,  examples: 3, hint: false, moreExamples: true },
+  ultra:  { id: "ultra",  label: "Ultra",  seconds: 5,  dropdown: false, pool: "ultra", strict: false, noTitle: true,  examples: 3, hint: false, moreExamples: true, stampMost: 1 },
   // Lyric-only: no title input (lyricOnly), longer clock. You answer by typing a lyric
   // line (a few words around the prompt word are enough — the matcher is fuzzy).
   lyricist: { id: "lyricist", label: "Lyricist", seconds: 20, dropdown: false, pool: "normal", strict: false, noTitle: false, examples: 3, hint: false, lyricOnly: true },
@@ -1981,7 +1985,7 @@ export const CHALLENGES = [
     win: "Clear 10 of 13 pages." },
   { id: "both-of-us", name: "Both Of Us", rule: "bothwords", mode: "medium",
     free: false, cost: 1, target: 9, seconds: 20, noTitle: false, pool: "easy", tapes: 2,
-    extra: "title songs have to be typed out",
+    extra: null,
     // `bothMinSongs` is the winnability floor: a pair is only served if at least this many
     // songs hold every word on the page, so no page can be drawn unanswerable. Base asks for
     // four: at two, half the pages had three songs or fewer, and knowing both words well could
@@ -2032,7 +2036,7 @@ export const CHALLENGES = [
       extra: null,
       desc: "Four different songs for every word now, and none of them with the word in its title. A wrong song still costs 5 seconds.",
       win: "Clear 5 of 13 pages." },
-    extra: "title songs have to be typed out",
+    extra: null,
     desc: "Name three different songs for every word. A wrong song costs 5 seconds, not the page.",
     win: "Clear 8 of 13 pages." },
   // ---- Risk batch. Four challenges over one shared bead economy: answering is ordinary,
@@ -2244,6 +2248,23 @@ export const ODD_TILES = 4;
    like will do. On a board the game picks the songs, and nobody remembers which one says "those". */
 export const TAP_SKIP_WORDS = new Set(("again another around away back because before could down enough maybe much must " +
   "nothing now out outside should something somewhere those through too where while who would").split(" "));
+
+/* The songs somebody who only knows the singles is likely to know: singles, and the album tracks everybody ended up singing. The
+   hint ladder describes one of these where it can (likeliestKnown in app.js), because help that points at a deep cut is no help. It
+   only leans the hint: it never decides what counts. Picked by hand, and worth a look whenever an album comes out. */
+export const WELL_KNOWN = new Set(["Tim McGraw", "Teardrops On My Guitar", "Our Song", "Picture To Burn", "Should've Said No",
+  "Love Story", "You Belong With Me", "Fearless", "Fifteen", "White Horse",
+  "Mine", "Back To December", "Mean", "Enchanted", "Speak Now", "Dear John", "Long Live", "Sparks Fly", "The Story Of Us",
+  "I Knew You Were Trouble", "22", "We Are Never Ever Getting Back Together", "Red", "All Too Well", "Begin Again", "Everything Has Changed", "State Of Grace",
+  "Shake It Off", "Blank Space", "Style", "Bad Blood", "Wildest Dreams", "Out Of The Woods", "Welcome To New York", "Clean", "New Romantics", "Is It Over Now?",
+  "...Ready For It?", "End Game", "Look What You Made Me Do", "Delicate", "Gorgeous", "Getaway Car", "Don't Blame Me", "Call It What You Want", "New Year's Day",
+  "Cruel Summer", "Lover", "The Man", "The Archer", "Paper Rings", "Cornelia Street", "Miss Americana & The Heartbreak Prince", "You Need To Calm Down", "ME!", "Daylight",
+  "cardigan", "august", "exile", "betty", "the 1", "my tears ricochet",
+  "willow", "champagne problems", "no body, no crime", "'tis the damn season", "marjorie", "evermore",
+  "Anti-Hero", "Lavender Haze", "Bejeweled", "Karma", "Midnight Rain", "Maroon", "Mastermind", "You're On Your Own, Kid",
+  "Fortnight", "I Can Do It With a Broken Heart", "But Daddy I Love Him", "Down Bad", "Who's Afraid of Little Old Me?",
+  "The Fate of Ophelia", "Opalite", "Elizabeth Taylor"]);
+
 /* Whose Line? — the line-placement grid. One line is drawn from a source song and shown alone;
    WHOSE_TILES songs are offered, one of them the source. Lines are vetted: at least
    WHOSE_MIN_WORDS long (a three-word line is a coin flip), and never a line that contains its
@@ -2305,6 +2326,7 @@ export const NEAR_WORDS = {
   "chain": "keychain",
   "child": "childhood children",
   "class": "classmates",
+  "could": "couldn't",
   "cruel": "cruelty",
   "danger": "dangerous",
   "dark": "darkened",
@@ -2381,6 +2403,7 @@ export const NEAR_WORDS = {
   "self": "myself yourself herself himself selfish",
   "seven": "seventeen seventeenth",
   "ship": "shipwrecked",
+  "should": "shouldn't shoulda",
   "six": "sixteen",
   "sky": "skydiving",
   "sleep": "asleep slept",
@@ -2405,6 +2428,7 @@ export const NEAR_WORDS = {
   "walk": "sidewalk boardwalk",
   "word": "crossword password",
   "work": "workdays",
+  "would": "wouldn't",
   "world": "underworld",
   "take": "took taken",
   "say": "said",
@@ -6303,6 +6327,8 @@ export const GLOSSARY = [
     defn: "The small inked doodle beside the handwritten title of every inside page. It says which page you are on, and it kicks if you poke it." },
   { term: "polaroid", slug: "polaroid", seen: "polaroidFound", also: ["keepsake"],
     defn: "A photograph pegged up inside the keepsakes drawer. It develops when you find it, not when you score well." },
+  { term: "rarity stamp", slug: "rarity-stamp", seen: "always", also: ["page", "rule-mark"],
+    defn: "Pressed beside a word that very few songs sing. RARE FIND is five songs or fewer, SCARCE is two, and ONE OF ONE is one." },
   { term: "rule mark", slug: "rule-mark", seen: "always", also: ["page-mark", "challenge"],
     defn: "The five small icons that set out a page's terms before you play: the clock, suggestions, hints, which words can come up, and how you're allowed to answer. A crossed-out mark means that one is off here." },
   { term: "run", slug: "run", seen: "always", also: ["page", "take"],
@@ -6310,7 +6336,7 @@ export const GLOSSARY = [
   { term: "run stamp", slug: "run-stamp", seen: "always", also: ["run"],
     // The conditions restate RUN_STORIES in app.js (and its STORY_ numbers); retune one there and
     // this row has to follow. ON REPEAT goes unlisted: it shares its feat with a secret charm.
-    defn: "A word pressed in red on the results when a run had a shape worth noticing. CLEAN COPY: every page named, with no misses and no help. COMEBACK: a miss, then the last five pages right. FROM MEMORY: three or more pages answered by singing a lyric line when the title would have done. Where only lyric lines are taken, the stamps are about the singing instead: WHOLE VERSE, WORD PERFECT, FULL SETLIST for lines from eight albums, LATE CUE for lines landed at the last second, and one more to find. Most runs get none." },
+    defn: "A word pressed in red on the results when a run had a shape worth noticing. CLEAN COPY: every page named, with no misses and no help. COMEBACK: three pages missed or more, then the last five right. FROM MEMORY: three or more pages answered by singing a lyric line when the title would have done. Where only lyric lines are taken, the stamps are about the singing instead: WHOLE VERSE, WORD PERFECT, FULL SETLIST for lines from eight albums, LATE CUE for lines landed at the last second, and one more to find. Most runs get none." },
   { term: "section", slug: "section", seen: "ruthlessPlayed", also: ["run"],
     defn: "In the Ruthless Game, where each song starts: from the top, or at one named part of it. Each section keeps its own best time." },
   { term: "skill", slug: "skill", seen: "always", also: ["mastery"],

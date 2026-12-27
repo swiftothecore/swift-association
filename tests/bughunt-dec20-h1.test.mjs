@@ -26,8 +26,8 @@ test('the forward button onto a panel this tab opened owns its address again, so
       const { screens, currentRouteSlug, PANEL_ROUTES, routeOpeners, history } = env;
       const closeFullSong = () => {}, closeCustomModal = closeFullSong, closeKeepsakes = closeFullSong, closeSettings = closeFullSong;
       const settings = {};
-      const clearRoute = closeFullSong, backToScreen = closeFullSong, leaveBonusGame = closeFullSong;
-      const notebookStillShut = () => false, BOARD_PAGES = {}, activeScreenName = () => '';
+      const clearRoute = closeFullSong, scrollBackToAuto = closeFullSong, backToScreen = closeFullSong, leaveBonusGame = closeFullSong;
+      const notebookStillShut = () => false, BOARD_PAGES = {}, activeScreenName = () => '', liveRunScreen = () => null;
       let steppingBack = true;
       (${body})();
       return routeOwned;`);

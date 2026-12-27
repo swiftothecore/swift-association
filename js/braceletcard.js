@@ -152,10 +152,8 @@ export const TAPE_DEFS =
     `<rect width="1" height="10" fill="rgba(74,62,42,0.06)"/>` +
   `</pattern>`;
 
-// The perfect headline's gold foil: the results page's foilShift stops (styles.css,
-// .card.perfect .final-score .big) caught mid-sweep, a shade deeper at every stop because the
-// page version sits on a glow by day and this one sits on bare paper, where the pale centre washed
-// the 13's slash out. Bounding-box units, so each number catches its own light.
+// The perfect headline's gold foil, deep enough at every stop to read on bare paper: a paler centre
+// washed the 13's slash out. Bounding-box units, so each number catches its own light.
 const FOIL_DEF =
   `<linearGradient id="cardFoil" x1="0" y1="0" x2="1" y2="0.18">` +
     `<stop offset="0" stop-color="#93670f"/><stop offset=".3" stop-color="#c99a2e"/>` +

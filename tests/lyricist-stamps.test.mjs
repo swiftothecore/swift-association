@@ -65,7 +65,8 @@ test("a long Infinite run pays more for the same stamp", () => {
 });
 test("CLEAN COPY and COMEBACK still come first", () => {
   assert.equal(stamp(run(13, { tier: "verse" }), { gameTimeouts: 0 }), "clean-copy");
-  assert.equal(stamp([null, ...run(6, { tier: "verse" })]), "comeback");
+  assert.equal(stamp([null, null, null, ...run(6, { tier: "verse" })]), "comeback");
+  assert.equal(stamp([null, null, ...run(6, { tier: "verse" })]), "whole-verse", "two misses are not a comeback");
 });
 test("FROM MEMORY counts only the pages where a title would have done", () => {
   const mixed = { currentMode: {}, forced: false };

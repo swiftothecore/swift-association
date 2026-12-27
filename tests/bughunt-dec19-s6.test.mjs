@@ -100,7 +100,7 @@ function submitOn(rule, title, word, extra = {}) {
     wordRegex: (w) => wordRegex(w, false),
     impostorRuleActive: () => false, tapKnowledgeActive: () => false, commonRuleActive: () => false,
     bothRuleActive: () => false, isOffLimitsPick: () => false, multiMissCost: () => 0,
-    roundTakesSong: () => false, noteWrongSubmission() {},
+    roundTakesSong: () => false, pageTwin: (s) => s, noteWrongSubmission() {},
     firstAlphaLetter: (t) => (t.toUpperCase().match(/[A-Z]/) || [''])[0],
     rejectTour: () => seen.push('rule'), rejectChain: () => seen.push('rule'),
     rejectDevil: () => seen.push('rule'), rejectWildcard: () => seen.push('rule'),
@@ -141,7 +141,7 @@ function quitOnPageOne(firstKeyLeft, box = '') {
     screens: { game: { classList: { contains: () => true } } }, runDecided: () => false,
     gameType: 'classic', dailySurrendered: false, round: 1, roundResults: [], runCarry: null,
     roundFirstKeyLeft: firstKeyLeft, devNoLog: true,
-    $: () => ({ value: box, style: {} }), unlock: (id) => unlocked.push(id),
+    $: () => ({ value: box, style: {} }), unlock: (id) => unlocked.push(id), infiniteCanStop: () => false,
   };
   lift(APP, 'quitGame', env).quitGame();
   return unlocked.includes('quit-round-1-before-typing');

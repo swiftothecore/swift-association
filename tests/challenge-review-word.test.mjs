@@ -106,7 +106,7 @@ test("Word Games' lead-in says what to do with the word, and underlines a trick 
   const page = (round, dark, roundLocked = false) => {
     const label = { style: {}, classList: { toggle() {} }, set textContent(t) { this.said = t; }, set innerHTML(t) { this.said = t; } };
     const env = { document: { querySelector: (q) => (q === '.word-label' ? label : null) }, $: () => null, gameType: 'challenge', currentChallenge: side('word-modifiers', dark), round, roundLocked,
-      wordConcealed: false, WORD_TRICKS: TRICKS, countWord: String };
+      wordConcealed: false, WORD_TRICKS: TRICKS, countWord: String, lastPageKnown: () => false };
     for (const n of ['common', 'whoseLine', 'both', 'verse', 'ink', 'sea', 'oneSong', 'multi', 'oddOne']) env[`${n}RuleActive`] = () => false;
     env.lyricModeNow = env.switchRuleActive = () => false;
     lift(APP, ['renderPromptChrome', 'wordFxLevel'], env).renderPromptChrome();
@@ -130,7 +130,7 @@ test('a word that vanishes is in sight as long on a phone as on a computer', () 
   const shown = (id, { dark = false, card = false, turns = true, still = false, word = 'river' } = {}) => {
     let ms = null;
     const button = { addEventListener: (_, put) => put() }, sheet = { querySelector: () => button, classList: { add() {}, remove() {} } };
-    const env = { settingsPauseActive: false, gameType: 'challenge', currentChallenge: side(id, dark), currentWord: word, devilVanish: false, roundWildcard: null,
+    const env = { settingsPauseActive: false, pageOneWaits: () => false, waitForKeyboard: () => false, gameType: 'challenge', currentChallenge: side(id, dark), currentWord: word, devilVanish: false, roundWildcard: null,
       isWildcardRound: () => id === 'wildcard', motionReduced: () => still, pageTurnAnimated: () => turns && !still, wagerRuleActive: () => false,
       scheduleVanish: (_, t) => { ms = t; }, roundCurtainHTML: () => (card ? 'a card' : null), document: { querySelector: () => sheet, addEventListener() {}, removeEventListener() {} },
       curtainKeyOff: null, scheduleCurtainTimer: (fn) => fn(), shuffle: (l) => l, wordRegex, currentSongs: [], effectiveStrict: () => false };
@@ -170,7 +170,7 @@ test('the tiny word turns about itself and keeps to its strip', () => {
 
 test('The Smallest Song keeps its rarity stamp for the verdict', () => {
   const stamped = (id, roundLocked) => {
-    const on = new Set(), stamp = { classList: { add: (c) => on.add(c), remove: (c) => on.delete(c) }, textContent: '', offsetWidth: 1, set innerHTML(h) { this.textContent = h.replace(/<[^>]+>/g, ''); } };
+    const on = new Set(), stamp = { classList: { add: (c) => on.add(c), remove: (c) => on.delete(c) }, textContent: '', offsetWidth: 1, dataset: {}, set innerHTML(h) { this.textContent = h.replace(/<[^>]+>/g, ''); } };
     const wrap = { dataset: {}, style: { setProperty() {} }, toggleAttribute() {} };
     const env = { $: (n) => (n === 'rarityStamp' ? stamp : { parentNode: wrap }), gameType: 'challenge', currentChallenge: side(id), roundLocked, currentWord: 'palace', currentSongs: [{}],
       rarityTier: () => ({ name: 'rare', t: 0.5, stamp: 'rare find' }), songCount: (l) => l.length, stampSongs: () => [{}], wordConcealed: false, bothWords: [] };

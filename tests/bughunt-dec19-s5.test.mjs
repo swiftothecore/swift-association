@@ -50,7 +50,7 @@ function verdict(fn, env) {
   const node = { querySelector: () => null, querySelectorAll: () => [], addEventListener() {},
     set innerHTML(v) { out.html = v; } };
   const ctx = vm.createContext({
-    settings: { autoAdvance: true }, $: () => node, escapeHtml, censor: (s) => s,
+    settings: { autoAdvance: true }, $: () => node, escapeHtml, printedWord: String, censor: (s) => s,
     verdictMarkup: (...parts) => parts.join(""), verdictMark: () => "", verdictNextLabel: () => "next page",
     countdownAdvance: () => `<i id="cd"></i>`, turnSlip: () => `<i id="continueBtn"></i>`,
     playSound() {}, playVerdict() {}, celebrateCorrect() {}, advanceFromFeedback() {}, correctStreak: 0,
