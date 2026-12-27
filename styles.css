@@ -18632,6 +18632,8 @@
      --own is the solid pen, for the edge, the shelf and the tab standing behind. */
   .sb-tabs [data-sb-tab="songs"] { --own: #4c8264; --own-grad: linear-gradient(118deg, rgba(150,190,105,0.50) 5%, rgba(62,146,134,0.44) 100%); }
   .sb-tabs [data-sb-tab="words"] { --own: #6460ae; --own-grad: linear-gradient(118deg, rgba(118,178,226,0.50) 5%, rgba(142,104,196,0.44) 100%); }
+  .sb-tabs [data-sb-tab="guests"] { --own: #a2563c; --own-grad: linear-gradient(118deg, rgba(232,170,96,0.50) 5%, rgba(196,92,84,0.42) 100%); }
+  .sb-tabs:has([data-sb-tab="guests"].active) { --tab-edge: color-mix(in srgb, #a2563c 58%, var(--paper)); }
   .sb-tabs:has([data-sb-tab="songs"].active) { --tab-edge: color-mix(in srgb, #4c8264 58%, var(--paper)); }
   .sb-tabs:has([data-sb-tab="words"].active) { --tab-edge: color-mix(in srgb, #6460ae 58%, var(--paper)); }
   .sb-tabs > .mode-tab.active { background: var(--tab-grain), var(--own-grad); background-origin: border-box; }
@@ -18639,6 +18641,86 @@
     border-color: color-mix(in srgb, var(--own) 34%, var(--paper)) color-mix(in srgb, var(--own) 34%, var(--paper)) transparent;
     background: color-mix(in srgb, var(--own) 9%, transparent) padding-box;
   }
+  /* The Guests tab: a row for each guest, and behind it their songs. A guest's name is in the pen their pass
+     is signed with, lifted at night as it is on the pass's own page. */
+  .sb-guest-name { margin: 0; font-family: var(--hand); font-weight: 700; line-height: 1; color: var(--g-pen); }
+  :root[data-theme="dark"] .sb-guest-name { color: color-mix(in srgb, var(--g-pen-night) 76%, var(--ink)); }
+  :root body[data-contrast="high"] .sb-guest-name { color: var(--ink); }
+  .sb-guests-head {
+    display: flex; justify-content: space-between; gap: 12px; padding-bottom: 7px; border-bottom: 1.5px solid rgba(var(--line-rgb), .2);
+    font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust)); letter-spacing: .6px; color: var(--ink-soft);
+  }
+  .sb-guest-row {
+    display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 7px 14px; width: 100%; padding: 9px 0 10px;
+    border: 0; border-bottom: 1px solid rgba(var(--line-rgb), .13); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
+  }
+  .sb-guest-row .sb-guest-name { font-size: calc(25px + var(--text-size-adjust)); }
+  .sb-guest-row .cat-bar { grid-column: 2 / -1; align-self: start; height: 8px; }
+  .sb-guest-row .sb-guest-name, .sb-guest-row .sb-album-count { align-self: end; }
+  .sb-guest-row .sb-guest-name { justify-self: start; }   /* no wider than the name, for the keyboard's marker */
+  /* Their pass, small. No two hang quite the same way. Point at a row and its pass swings from the slot and
+     comes up off the page, as the big ones on the shelf do; the row is the button, so nothing else marks it. */
+  .guest-chip {
+    --tilt: -1.8deg; --swing: 5deg;
+    position: relative; display: block; grid-row: 1 / span 2; width: 36px; height: 50px; border-radius: 4px;
+    background: #fbf8f0; color: var(--g-pen);
+    transform-origin: 50% 5px; transform: rotate(var(--tilt)); transition: transform .34s cubic-bezier(.34, 1.5, .64, 1), box-shadow .2s ease;
+    box-shadow: 0 0 0 1px rgba(120, 100, 70, .32), 1px 2px 4px var(--lie, rgba(45, 32, 16, .22));
+  }
+  .sb-guest-row:nth-child(3n + 2) .guest-chip { --tilt: 1.5deg; --swing: -5deg; }
+  .sb-guest-row:nth-child(4n + 3) .guest-chip { --tilt: -.7deg; --swing: 5deg; }
+  .sb-guest-row:nth-child(5n + 4) .guest-chip { --tilt: 2.3deg; --swing: -5deg; }
+  .guest-chip::before {
+    content: ""; position: absolute; left: 0; right: 0; top: 9px; height: 6px;
+    background: linear-gradient(90deg, var(--g-deep) 40%, var(--g-accent) 75%);
+  }
+  .guest-chip::after { content: ""; position: absolute; left: 12px; top: 3.5px; width: 12px; height: 3px; border-radius: 2px; background: #2b2118; }
+  .guest-chip svg {
+    position: absolute; left: 5px; top: 19.5px; width: 26px; height: 26px; overflow: visible;
+    fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .sb-guest-row:focus-visible .guest-chip { transform: translateY(-1px) rotate(calc(var(--tilt) + var(--swing))) scale(1.07); box-shadow: 0 0 0 1px rgba(120, 100, 70, .32), 2px 6px 10px var(--lie, rgba(45, 32, 16, .26)); }
+  @media (hover: hover) { .sb-guest-row:hover .guest-chip { transform: translateY(-1px) rotate(calc(var(--tilt) + var(--swing))) scale(1.07); box-shadow: 0 0 0 1px rgba(120, 100, 70, .32), 2px 6px 10px var(--lie, rgba(45, 32, 16, .26)); } }
+  .sb-guest-row:active .guest-chip.guest-chip { transform: rotate(var(--tilt)); }
+  body[data-reduce-motion="on"] .guest-chip { --swing: 0deg !important; transition: none; }
+  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .guest-chip { --swing: 0deg !important; transition: none; } }
+  :root[data-theme="dark"] .guest-chip { filter: var(--drawer-lamp); --lie: rgba(0, 0, 0, .45); }
+  @media (max-width: 560px) { .sb-guest-row { column-gap: 11px; } }
+  /* The head of a guest's page. The pass lies in the box with the count, and both are held to the middle of
+     it, so neither one leaves a hole under itself whichever is the taller. On a phone the bar and what is
+     under it take the whole width below the two of them. */
+  .sb-guest { display: grid; grid-template-columns: 112px minmax(0, 1fr); column-gap: 22px; align-content: center; padding: 16px 18px; }
+  .sb-guest > .guest-held { display: flex; grid-row: 1 / span 2; align-self: center; width: 112px; pointer-events: none; }
+  .sb-guest > .guest-held > .guest-pass.guest-pass {
+    --lie: rgba(45, 32, 16, 0.2); margin-top: 0;
+    box-shadow: 1px 2px 3px var(--lie), 3px 6px 12px var(--lie), 0 0 0 1px rgba(120, 100, 70, 0.32), 0 1px 0 rgba(255, 255, 255, 0.85) inset;
+  }
+  :root[data-theme="dark"] .sb-guest > .guest-held > .guest-pass.guest-pass { --lie: rgba(0, 0, 0, 0.42); }
+  .sb-guest-top { align-self: end; }
+  .sb-guest-foot { align-self: start; }
+  .sb-guest-top .sb-guest-name { font-size: calc(30px + var(--text-size-adjust)); }
+  .sb-guest-top .cat-meter-num { margin: 6px 0 4px; }
+  .sb-guest-foot .cat-bar { margin-top: 12px; }
+  .sb-guest .sb-shelf-count { display: block; }
+  @media (max-width: 560px) {
+    .sb-guest { grid-template-columns: 100px minmax(0, 1fr); column-gap: 16px; padding: 14px; }
+    .sb-guest > .guest-held { grid-row: 1; width: 100px; }
+    .sb-guest-top { align-self: center; }
+    .sb-guest-top .cat-meter-num { margin: 12px 0 8px; }
+    .sb-guest-foot { grid-column: 1 / -1; }
+    .sb-guest-foot .cat-bar { margin-top: 16px; }
+  }
+  .sb-meter.sb-guest + .sb-words-note { margin: -4px 0 16px; }
+  .sb-also { margin: 26px 0 10px; }
+  /* a song pressed while its catalogue is still coming down the line */
+  .sb-song-open.is-fetching .sb-title::after { content: "fetching…"; margin-left: 9px; font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); color: var(--ink-soft); }
+  /* the door to it from the pass's own page, at the head of the records */
+  .guest-songs { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 7px 12px; margin: 4px 0 16px; }
+  .guest-songs-n { font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); letter-spacing: .4px; color: var(--ink-soft); }
+  .guest-songs-n b { color: var(--ink); }
+  .guest-songs .stp-door { color: var(--red-pen); white-space: nowrap; }
+  .guest-songs .cat-bar { grid-column: 1 / -1; height: 8px; }
+
   /* The scarf (js/scarf.js). Its stitches carry their own dye in --c; at night the wool is lightened
      so violet still shows on the dark page. */
   .sb-scarf { --dye: 100%; margin-bottom: 14px; }
@@ -23621,11 +23703,15 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   .quit-btn:not(.armed):focus-visible { color: var(--ink); }
   .grave-plot:focus-visible { background: none; }
   .grave-plot:focus-visible .grave-name { position: relative; isolation: isolate; }
+  /* A guest in the Songbook is marked on the name, and their pass swings beside it: a box round the row fought the pass. */
+  .sb-guest-row { --kb-room: -1px -8px -3px; }
+  .sb-guest-row:focus-visible { outline: 2px solid transparent; }
+  .sb-guest-row.sb-guest-row:focus-visible .sb-guest-name { position: relative; isolation: isolate; color: var(--ink); }   /* a brown or a green pen sank into the marker */
   /* A divider in Settings is marked on its word alone, never round the tab: its coloured edge already says it is the open one. */
   .set-tab { --kb-room: -2px -5px -2px -6px; }
   @media (max-width: 764px) { .set-tab { --kb-room: -2px -4px; } }   /* the icon stands closer to the word there */
   .set-tab:focus-visible > span:not(.set-tab-count) { position: relative; isolation: isolate; outline: 2px solid transparent; }
-  :is(.countdown-hold, .countdown-skip, .chall-peek-toggle, .rec-notes-x, .bg-nash-pass, .gloss-jump, .pl-label, .ach-names-more, .strung-more, .gloss-note-more, .cpa-back, .set-door):focus-visible::before, .quit-btn:focus-visible::after, .grave-plot:focus-visible .grave-name::before, .set-tab:focus-visible > span:not(.set-tab-count)::before {
+  :is(.countdown-hold, .countdown-skip, .chall-peek-toggle, .rec-notes-x, .bg-nash-pass, .gloss-jump, .pl-label, .ach-names-more, .strung-more, .gloss-note-more, .cpa-back, .set-door):focus-visible::before, .quit-btn:focus-visible::after, .grave-plot:focus-visible .grave-name::before, .sb-guest-row:focus-visible .sb-guest-name::before, .set-tab:focus-visible > span:not(.set-tab-count)::before {
     --kb-ink: var(--highlighter); --kb-half: color-mix(in srgb, var(--kb-ink) var(--kb-coat, 45%), transparent);
     content: ""; position: absolute; z-index: -1; inset: var(--kb-room, -2px -7px); pointer-events: none;
     background: linear-gradient(var(--kb-ink), var(--kb-ink)), linear-gradient(var(--kb-half), var(--kb-half));

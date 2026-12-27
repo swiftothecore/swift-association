@@ -11,7 +11,7 @@ import {
   CHALLENGES_KEY, CHALLENGE_TOKENS_KEY,
   ALBUM_FOCUS_KEY, ALBUM_FOCUS_TARGET, DIFF_RANK,
   ADAPTIVE_LEGACY_KEY, STATS_TAB_LEGACY_KEY,
-  GUEST_KEY, GUEST_TARGET, LINEUP_KEY, LINEUP_DEAL_KEY,
+  GUEST_KEY, GUEST_SONGS_KEY, GUEST_TARGET, LINEUP_KEY, LINEUP_DEAL_KEY,
   BONUS_KEY, RUTHLESS_KEY, TRACKS_KEY,
   CUSTOM_KEY, CUSTOM_DEFAULT_MODE, CUSTOM_STOCKS,
   KEEPSAKES_KEY, WOODS_KEY,
@@ -1197,6 +1197,47 @@ export function nemesisWord(tally = loadSongTally()) {
   return worst;
 }
 
+/* ---------- The songs named on the guest shelf ----------
+   A record of its own, by guest, and nothing of hers ever reads it: a title can be on two artists'
+   records ("Haunted", "Daylight"), so one means nothing here without the guest it was named on. Each guest
+   keeps the shape hers has below, word by word, though the Songbook only asks which songs: the shelf's
+   first runs were never written down, and a Words tab for guests should not have to start as empty.
+   `old` marks a guest played back then, whose page has to say why it is missing songs. */
+export function loadGuestSongs() {
+  return readBoard(GUEST_SONGS_KEY);
+}
+// One guest's songs, { [title]: times named }, and whether some were named before they were kept.
+export function guestSongsFound(id) {
+  const kept = loadGuestSongs()[id] || {}, songs = {};
+  for (const titles of Object.values(kept.words || {})) {
+    for (const [title, n] of Object.entries(titles || {})) if (n > 0) songs[title] = (songs[title] || 0) + n;
+  }
+  return { songs, old: !!kept.old };
+}
+// Fold a guest run's pages in, finished or left. Written even when nothing was right: noteOldGuestRuns takes
+// a shelf with no record at all for one played before there was one.
+export function recordGuestSongs(id, rounds) {
+  noteOldGuestRuns();
+  const all = loadGuestSongs(), kept = all[id] || (all[id] = {}), words = kept.words || (kept.words = {});
+  for (const r of rounds) {
+    if (!r || !r.correct || !r.word || !r.title) continue;
+    const titles = words[r.word] || (words[r.word] = {});
+    titles[r.title] = (titles[r.title] || 0) + 1;
+  }
+  writeJSON(GUEST_SONGS_KEY, all);
+}
+// Every guest with a score and no record of songs was played before they were kept. Asked before the first
+// thing is written, and never of a notebook that has the record: one emptied from Settings lost nothing it
+// was not told about. `boards` is what a backup from before the record has just brought in.
+export function noteOldGuestRuns(boards = null) {
+  try { if (!boards && localStorage.getItem(GUEST_SONGS_KEY) !== null) return; } catch (e) { return; }
+  const all = loadGuestSongs(), played = Object.entries(boards || loadGuests())
+    .filter(([id, e]) => e && !all[id] && (e.best != null || e.diffs)).map(([id]) => id);
+  if (!played.length) return;
+  for (const id of played) all[id] = { old: true };
+  writeJSON(GUEST_SONGS_KEY, all);
+}
+
 /* ---------- Which song answered which word ---------- */
 // The tally above counts songs and words apart, so it cannot say that "gold" always gets the
 // same answer. This does: { [word]: { [title]: correctCount } }, only ever growing from the day
@@ -2122,6 +2163,7 @@ export function importData(obj) {
   }
   if (Object.prototype.hasOwnProperty.call(obj, DAILY_STREAK_KEY)) rejoinDailyStreak();
   if (typeof obj[HISTORY_KEY] === "string") markBoardsOffLog(obj);
+  if (has(GUEST_KEY) && !has(GUEST_SONGS_KEY)) noteOldGuestRuns(loadGuests());
   return entries.length;
 }
 // An Infinite board the backup has no copy of stays, while the log that held its runs is replaced.
@@ -2218,6 +2260,9 @@ export function resetTally() {
   try { localStorage.removeItem(WORD_SONGS_KEY); } catch (e) { /* ignore */ }
   try { localStorage.removeItem(WORD_RECENT_KEY); } catch (e) { /* ignore */ }
   try { localStorage.removeItem(WORD_CAUGHT_KEY); } catch (e) { /* ignore */ }
+  // Emptied, not removed: with no record at all the next run would take every guest played for one from before
+  // the songs were kept, and say so on the page.
+  try { if (localStorage.getItem(GUEST_SONGS_KEY) !== null) writeJSON(GUEST_SONGS_KEY, {}); } catch (e) { /* ignore */ }
 }
 export function resetDaily() {
   try { localStorage.removeItem(DAILY_STREAK_KEY); } catch (e) { /* ignore */ }

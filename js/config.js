@@ -186,6 +186,7 @@ export const ADAPTIVE_LEGACY_KEY = "swiftSongAssociation.adaptive";
 // Retired: the Stats tab last looked at, for a setting that chose which tab opened first. Named here for
 // purgeStatsTab alone.
 export const STATS_TAB_LEGACY_KEY = "swiftSongAssociation.lastStatsTab";
+export const GUEST_SONGS_KEY = "swiftSongAssociation.guestSongs";      // the songs named on the guest shelf, kept apart from hers: { [guestId]: { words: { [word]: { [title]: count } }, old? } }
 export const GUEST_KEY = "swiftSongAssociation.guests";                 // guest shelf board: { [guestId]: {best, bestDiff, admitted, admittedDiff} }
 export const BONUS_KEY = "swiftSongAssociation.bonus";                  // bonus games shelf: { [gameId]: {best, plays, last} }
 export const LINEUP_KEY = "swiftSongAssociation.lineup";                // the lineup's goal board: { [cardId]: {held, won, at} }

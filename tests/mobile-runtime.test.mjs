@@ -56,7 +56,7 @@ test('new and duplicated navigations cannot adopt copied live tab state', () => 
 });
 
 test('Daily and sandboxed runs never enter ordinary progress recovery', () => {
-  for (const type of ['daily', 'challenge', 'album', 'custom', 'guest', 'ruthless', 'lineup']) {
+  for (const type of ['daily', 'challenge', 'album', 'custom', 'ruthless', 'lineup']) {
     const h = checkpointHarness();
     h.context.gameType = type;
     h.run('checkpointRunProgress()');

@@ -1468,6 +1468,7 @@ export function initDev(api) {
         btn("open guests", () => api.guest.open()),
         btn("inspect", () => api.guest.inspect(guestSel.value).then((r) => { console.log("[dev] guest", r); toast("guest report in console"); }))),
     row(guestStateSel, btn("fill guests", () => { api.guest.fill(guestStateSel.value, shelfDiffSel.value); toast("guest board filled"); }),
+        btn("find half", () => api.guest.songs(guestSel.value, 0.5)), btn("find all", () => api.guest.songs(guestSel.value, 1)),
         btn("clear guests", () => { api.guest.reset(); toast("guest board cleared"); }, "warn")),
     // The guest birthdays in the margin. Same shape as the souvenir audit above and for the
     // same reason: a guest shipped without its day is invisible on screen; the shelf gains a

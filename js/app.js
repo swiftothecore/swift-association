@@ -78,7 +78,7 @@ import {
   STREAK_FLOOR, STREAK_CAP, STREAK_SALT, STREAK_TIERS,
   STREAK_THROW, STREAK_DROP, STREAK_SPIN, STREAK_MS, STREAK_SIZE, STREAK_CONE,
   ACH_KEY, FOUND_KEY, SETTINGS_KEY, RECORDS_KEY, HISTORY_KEY, TAKES_KEY, METRICS_KEY, CHALLENGES_KEY, BONUS_KEY, RUTHLESS_KEY, TRACKS_KEY, CUSTOM_KEY, KEEPSAKES_KEY, STICKERS_KEY, KEEPSAKES_SEEN_KEY, DAILY_KEY, DAILY_OWNER_KEY, DAILY_FRIEND_KEY, DAILY_OWNER_BEAT_MS,
-  DESK_PROPS, DESK_PRESET_HIDDEN, WORD_SONGS_KEY, WORD_RECENT_KEY, WORD_CAUGHT_KEY,
+  DESK_PROPS, DESK_PRESET_HIDDEN, WORD_SONGS_KEY, WORD_RECENT_KEY, WORD_CAUGHT_KEY, GUEST_SONGS_KEY,
   FINISH_WORD_SONGS, FINISH_WORDS_STITCHES, CHANGE_OF_HEART_RUN,
 } from "./config.js";
 import { SONG_PENS } from "./pens.js";
@@ -177,7 +177,7 @@ import {
   loadChallengeState, saveChallengeState, challengeRecord,
   loadChallengeTokens, saveChallengeTokens,
   loadAlbumFocus, saveAlbumFocus, albumFocusRecord, recordAlbumFocusRun, resetAlbumFocus,
-  loadGuests, saveGuests, guestRecord, recordGuestRun, resetGuests,
+  loadGuests, saveGuests, guestRecord, recordGuestRun, resetGuests, loadGuestSongs, guestSongsFound, recordGuestSongs, noteOldGuestRuns,
   loadLineupBoard, lineupCardRecord, recordLineupStart, recordLineupRun, resetLineupBoard,
   loadLineupDeal, saveLineupDeal,
   purgeAdaptive, purgeStatsTab,
@@ -2514,7 +2514,7 @@ const routeOpeners = {
   challenges: () => openChallenges("start"),
   bonus: () => openBonus("start"),
   guests: () => openGuestRoute() || openGuestShelf("start"),
-  songbook: () => openSongbook(history.state?.over === "stats" ? "stats" : "start"),
+  songbook: () => openSongbookRoute() || openSongbook(history.state?.over === "stats" ? "stats" : "start"),
   "album-focus": () => openAlbumRoute() || openAlbumFocus("start"),
   ruthless: () => openRuthless("start"),
   "how-to-play": () => openHowTo("start"),
@@ -2608,6 +2608,7 @@ function stepIn(name) {
 }
 // And its entry is kept up with it: the difficulty just picked, or the page back from one opened over it.
 function keepStep(name) {
+  if (name === "songbook") { keepSbGuest(); return; }
   const step = BOARD_PAGES[name];
   if (!step || currentRouteSlug() !== step.slug || history.state?.over !== step.slug) return;
   try { history.replaceState({ ...history.state, ...step.entry() }, ""); } catch (e) {}
@@ -2757,6 +2758,9 @@ window.addEventListener("popstate", () => {
       else if (slug === "stats" && screens.records.classList.contains("active") && recordsBackTarget === "stats") closeRecords();
       else if (slug === "stats" && !daily && screens.results.classList.contains("active") && archivedDailyDate) closeArchivedDaily();
       else if (daily && loadDailyResult(daily)) openDailyOffStats(daily);   // and forward onto a reopened Daily
+      // Back off a guest's songs, to the pass they were opened from or to the list of guests in the book.
+      else if (slug === "guests" && guestSelected && screens.songbook.classList.contains("active") && songbookBackTarget === "guestdetail") closeSongbook();
+      else if (slug === "songbook" && screens.songbook.classList.contains("active")) openSongbookRoute();
       else if (history.state?.page || !screens[PANEL_ROUTES[slug]].classList.contains("active")) routeOpeners[slug]();
     } else if (!screens.start.classList.contains("active")) {
       const ran = onShelfRun || screens.results.classList.contains("active");
@@ -7525,14 +7529,19 @@ let songbookBackScrollY = 0;       // and how far down that page its door was
 let songbookBackAlbum = null;      // and which album's blot it was, if it was one
 // `hiding` is the Stats door that counts the songs still hiding: the book opens on just those, for
 // this visit only. The player's own "only show what's still hiding" is a saved choice, left as it is.
-function openSongbook(from, album, hiding = false) {
+// `guest` opens it at that guest's page of the Guests tab: the door on their pass, and an entry of the history.
+function openSongbook(from, album, hiding = false, guest = null) {
   songbookBackTarget = from;
   songbookBackScrollY = window.scrollY;
   songbookBackAlbum = album || null;
   sbHidingVisit = hiding;
-  songbookTab = "songs";   // every door in is about the songs, so the book opens there
+  songbookTab = guest ? "guests" : "songs";   // every other door in is about her songs, so the book opens there
+  sbGuest = guest;
+  sbGuestListed = false;
   sbWord = "";
-  routeTo("songbook", from);
+  if (guest && from === "guestdetail" && currentRouteSlug() === "guests") pushRoute("songbook", { over: from, page: guest });
+  else routeTo("songbook", from);
+  if (!guestSongList) loadGuestSongList().catch(() => { /* the tab asks again, and says so if it can't */ });
   renderSongbook();
   // A blot on the Stats blotter opens the book at its own album. Placed once the turn has
   // finished, because a turn holds the window's scroll and the page's height for its length,
@@ -7556,10 +7565,15 @@ function backToPlace(target, top = 0, onDone) {
   if (target !== "start") placeWindowAfterTurn(top);
 }
 function closeSongbook() {
+  if (sbGuest && sbGuestListed && !routing) { showGuestList(); return; }   // a guest's page goes back to the list it was picked from
   if (steppedBackOver(songbookBackTarget)) return;   // popstate comes back here to turn the page
   if (songbookBackTarget === "stats" && !statsView) renderStats(null);   // a reload in the book left it undrawn
   const album = songbookBackAlbum;
   // The keyboard goes back on the Stats door it left by. A whole page of the blotter is Tab presses.
+  if (songbookBackTarget === "guestdetail") {
+    backToPlace("guestdetail", songbookBackScrollY, () => $("guestDetailBody").querySelector("[data-guest-songs]")?.focus({ preventScroll: true }));
+    return;
+  }
   backToPlace(songbookBackTarget, songbookBackScrollY, songbookBackTarget !== "stats" ? undefined : () => {
     const body = $("statsBody");
     (album ? [...body.querySelectorAll(".stp-bl-d")].find((d) => d.dataset.songbookAlbum === album)
@@ -7577,13 +7591,25 @@ function sbHideFound() {
   if (sbHidingVisit) return true;
   try { return localStorage.getItem(SB_HIDE_KEY) === "1"; } catch { return false; }
 }
+function turnSbHide() {
+  // The first press ends the visit's own view. Only a press that would then change nothing, or
+  // any later one, is the player choosing, and that is what gets saved.
+  const was = sbHideFound();
+  sbHidingVisit = false;
+  if (sbHideFound() === was) {
+    try { localStorage.setItem(SB_HIDE_KEY, was ? "0" : "1"); } catch { /* the toggle just won't stick */ }
+  }
+}
 function renderSongbook() {
+  if (songbookTab === "guests") { renderSongbookGuests(); return; }   // no Daily has a guest's songs on it, so a seal covers none of this
+  labelSongbookBack();
   // A sealed Daily's finds are in the tally already, and which songs just got ticked says what
   // it scored. Stats covers its discoveries for that reason (statsLifetimeHTML); so does this.
   const sealedDates = statsSealedDailyDates();
   if (sealedDates.length) {
-    $("songbookBody").innerHTML = `<p class="stp-empty">The songbook is covered while a Daily is sealed.</p>` +
+    $("songbookBody").innerHTML = songbookTabs() + `<p class="stp-empty">The songbook is covered while a Daily is sealed.</p>` +
       `<button type="button" class="stp-door" data-daily-date="${sealedDates[0]}">open a sealed Daily ${CTA_ARROW}</button>`;
+    wireSongbookTabs();
     $("songbookBody").querySelector("[data-daily-date]").addEventListener("click", (e) => {
       openDailyOffStats(e.currentTarget.dataset.dailyDate);
     });
@@ -7680,13 +7706,7 @@ function renderSongbook() {
   $("songbookBody").querySelectorAll("[data-sb-song]").forEach((b) =>
     b.addEventListener("click", () => openFullSong(b.dataset.sbSong)));
   $("songbookHide")?.addEventListener("click", (e) => {
-    // The first press ends the visit's own view. Only a press that would then change nothing, or
-    // any later one, is the player choosing, and that is what gets saved.
-    const was = sbHideFound();
-    sbHidingVisit = false;
-    if (sbHideFound() === was) {
-      try { localStorage.setItem(SB_HIDE_KEY, was ? "0" : "1"); } catch { /* the toggle just won't stick */ }
-    }
+    turnSbHide();
     redrawKeepingFocus($("songbookBody"), e.currentTarget, ["#songbookHide"], renderSongbook);
   });
   fillSongbookGlance(found);
@@ -7696,7 +7716,7 @@ function renderSongbook() {
    Every word that has been answered, and the songs it was answered with (loadWordSongs). A word
    opens into its index card, which holds one line from each song used: the line that sings it.
    Songs not used yet are only ever counted, never named, because each one is still an answer. */
-let songbookTab = "songs";   // "songs" | "words"
+let songbookTab = "songs";   // "songs" | "words" | "guests"
 let sbLetter = "";           // the letter turned to
 let sbWord = "";             // the word whose card is out, or ""
 let sbWordAll = false;       // that card is showing every line it has
@@ -7705,10 +7725,11 @@ const SB_LINES = 6;          // lines on a card before the rest are asked for
 
 function songbookTabs() {
   const tab = (id, label) => `<button type="button" class="mode-tab${songbookTab === id ? " active" : ""}" aria-pressed="${songbookTab === id}" data-sb-tab="${id}">${label}</button>`;
-  return `<div class="mode-tabs mode-tabs--shelf sb-tabs">${tab("songs", "Songs")}${tab("words", "Words")}</div>`;
+  return `<div class="mode-tabs mode-tabs--shelf sb-tabs">${tab("songs", "Songs")}${tab("words", "Words")}${tab("guests", "Guests")}</div>`;
 }
 function wireSongbookTabs() {
   $("songbookBody").querySelectorAll("[data-sb-tab]").forEach((b) => b.addEventListener("click", () => {
+    if (sbGuest) leaveSbGuest();   // the Guests tab pressed again is the list, as it is from any other tab
     songbookTab = b.dataset.sbTab;
     redrawKeepingFocus($("songbookBody"), b, [`[data-sb-tab="${songbookTab}"]`], renderSongbook);
   }));
@@ -7848,6 +7869,213 @@ function renderSongbookWords() {
   });
 }
 
+/* ---------- The Songbook's Guests tab ----------
+   Nine guests, and a page of songs behind each. It reads their own record (guestSongsFound) and a list of
+   titles saved with the game (js/guestsongs.js), so opening it fetches no lyrics. Nothing here is hers, and
+   nothing here is added to her counts. */
+let sbGuest = null;           // the guest whose page is open, or null for the list
+let sbGuestListed = false;    // that page was picked from the list, so back is the list and not out of the book
+let sbGuestListY = 0;         // how far down the list that was
+let guestSongList = null;     // js/guestsongs.js, once it has been asked for
+function loadGuestSongList() {
+  return import("./guestsongs.js").then(({ GUEST_SONGS }) => (guestSongList = GUEST_SONGS));
+}
+// One guest's page of the book: every song with its record, what has been found, and the count of it. A title
+// no longer in the catalogue is in nobody's count.
+function guestBook(g) {
+  const { songs: named, old } = guestSongsFound(g.id);
+  const albums = (guestSongList?.[g.id] || []).map(([album, ink, titles]) => ({ album, ink, titles, got: titles.filter((t) => named[t]).length }));
+  const songs = albums.flatMap((a) => a.titles.map((title) => ({ title, album: a.album })));
+  return { g, old, albums, songs, found: named, inks: Object.fromEntries(albums.map((a) => [a.album, a.ink])),
+    got: albums.reduce((n, a) => n + a.got, 0), total: songs.length || g.songCount };
+}
+// What is found, as a bar in the colors of the records it is on. `jump` makes each piece a door to its record.
+function guestSegs({ albums, total }, jump) {
+  return albums.filter((a) => a.got).map((a) => {
+    const style = `width:${(a.got / total) * 100}%;--alb:${a.ink}`, name = escapeHtml(a.album);
+    return jump ? `<button type="button" class="cat-seg" style="${style}" data-sb-jump="${name}" data-tip="${name}: ${a.got} found" aria-label="${name}, ${a.got} found"></button>`
+      : `<span class="cat-seg" style="${style}"></span>`;
+  }).join("");
+}
+function sbCountHTML(got, total) {
+  return got === total ? `<span class="sb-done-tag"><span class="sb-done-mark" aria-hidden="true">${sbBox(true)}</span>all ${total} found</span>`
+    : `<b>${got}</b> of ${total}`;
+}
+const guestPens = (g) => `--g-pen:${g.ink.pen};--g-pen-night:${g.stampNight || g.ink.accent}`;
+// Songs were first kept on the day this shipped. Said only to somebody who had played before it.
+const guestOldNote = () => `<p class="sb-words-note">Songs you named before 28 December 2026 weren't kept. Name them again to tick them.</p>`;
+
+// The door on a guest's own page of the shelf. It stands before the catalogue does, so its bar fills when that lands.
+function guestSongsDoorHTML(g, cat) {
+  const named = guestSongsFound(g.id).songs;
+  const book = guestSongList ? guestBook(g) : { albums: [], total: g.songCount, got: Object.keys(named).length };
+  if (!guestSongList) loadGuestSongList().then(() => {
+    const bar = guestSelected === g.id && $("guestDetailBody").querySelector(".guest-songs .cat-bar");
+    if (bar) bar.innerHTML = guestSegs(guestBook(g));
+  }).catch(() => { /* the count beside it is still right */ });
+  return `<div class="guest-songs"><span class="guest-songs-n"><b>${book.got}</b> of ${book.total} songs found</span>` +
+    `<button type="button" class="stp-door" data-guest-songs>open the list ${CTA_ARROW}</button>` +
+    `<span class="cat-bar" aria-hidden="true">${guestSegs(book)}</span></div>`;
+}
+
+function labelSongbookBack() {
+  const lab = $("songbookBackBtn")?.querySelector?.(".ctl-lab");
+  if (lab) lab.textContent = songbookTab === "guests" && sbGuest && sbGuestListed ? "guests" : "back";
+}
+function renderSongbookGuests() {
+  const body = $("songbookBody");
+  labelSongbookBack();
+  if (!guestSongList) {
+    const drawn = () => { if (songbookTab === "guests" && screens.songbook.classList.contains("active")) renderSongbook(); };
+    body.innerHTML = songbookTabs();
+    wireSongbookTabs();
+    loadGuestSongList().then(() => { if (songbookTab === "guests") renderSongbook(); }, () => {
+      if (songbookTab !== "guests") return;
+      body.insertAdjacentHTML("beforeend", `<p class="guest-lost">Couldn't fetch the guests' songs. Check your connection.</p>` +
+        `<button type="button" class="btn-link guest-retry" data-retry>try again</button>`);
+      body.querySelector("[data-retry]").addEventListener("click", drawn);
+    });
+    return;
+  }
+  const g = GUESTS.find((x) => x.id === sbGuest);
+  if (g) renderSongbookGuest(guestBook(g)); else renderGuestList();
+}
+/* The pass again, small enough to stand beside a name: its slot, its band, and the drawing off the guest's
+   ADMIT ONE stamp, which goes in by the middle of its own ink as it does on the stamp. */
+function guestChipHTML(g) {
+  const [x, y] = g.markMid || [10, 10], half = 10.4;
+  return `<span class="guest-chip" aria-hidden="true" style="--g-deep:${g.ink.deep};--g-accent:${g.ink.accent}">` +
+    `<svg viewBox="${(x - half).toFixed(2)} ${(y - half).toFixed(2)} ${half * 2} ${half * 2}">${g.mark || ""}</svg></span>`;
+}
+function renderGuestList() {
+  const body = $("songbookBody"), books = GUESTS.map(guestBook), done = books.filter((b) => b.got === b.total).length;
+  body.innerHTML = songbookTabs() +
+    `<div class="sb-guests-head"><span>${GUESTS.length} guests</span>${done ? `<span>${done} complete</span>` : ""}</div>` +
+    `<div class="sb-guests">${books.map((b) => `<button type="button" class="sb-guest-row" style="${guestPens(b.g)};--alb:${b.albums[0].ink}" data-sb-guest="${b.g.id}">` +
+      `${guestChipHTML(b.g)}<span class="sb-guest-name">${escapeHtml(b.g.name)}</span><span class="sb-album-count">${sbCountHTML(b.got, b.total)}</span>` +
+      `<span class="cat-bar" aria-hidden="true">${guestSegs(b)}</span></button>`).join("")}</div>` +
+    (books.some((b) => b.old && b.got < b.total) ? guestOldNote() : "");
+  wireSongbookTabs();
+  body.querySelectorAll("[data-sb-guest]").forEach((b) => b.addEventListener("click", () => showSbGuest(b.dataset.sbGuest)));
+}
+/* A guest's page. Their pass lies at the head of it, beside the count, in the one box: laid beside the box
+   instead, it was shorter than its neighbor and left a hole under itself. */
+function renderSongbookGuest(book) {
+  const { g, albums, songs, found, got, total, old } = book, body = $("songbookBody");
+  const complete = got === total, hide = !complete && sbHideFound();
+  const records = albums.filter((a) => !GUEST_LOOSE.has(a.album)), whole = records.filter((a) => a.got === a.titles.length).length;
+  const looseAt = albums.findIndex((a) => GUEST_LOOSE.has(a.album));
+  body.innerHTML = songbookTabs() + `<div class="sb-meter sb-guest${complete ? " done" : ""}" style="${guestPens(g)}">
+      ${guestHeldMarkup(g)}
+      <div class="sb-guest-top">
+        <h3 class="sb-guest-name">${escapeHtml(g.name)}</h3>
+        <div class="cat-meter-num"><b>${got}</b> / ${total} songs</div>
+        <span class="sb-shelf-count">${whole} of ${records.length} records complete</span>
+      </div>
+      <div class="sb-guest-foot">
+        <div class="cat-bar sb-bar">${guestSegs(book, true)}</div>
+        <div class="sb-sub"><span class="sb-sub-mark" aria-hidden="true">${complete ? STAR_SVG : SB_LOUPE}</span>${complete ? "every song found" : `${total - got} still hiding`}</div>
+        ${complete ? "" : `<div class="sb-glance" id="songbookGlance"></div>`}
+      </div>
+    </div>${old && !complete ? guestOldNote() : ""}` +
+    (complete ? "" : `<div class="sb-tools">
+      <button type="button" class="sb-hide${hide ? " on" : ""}" id="songbookHide" aria-pressed="${hide}">` +
+        `<span class="sb-box" aria-hidden="true">${sbBox(hide)}</span>only show what's still hiding</button>
+    </div>`) +
+    albums.map((a, i) => {
+      const done = a.got === a.titles.length, shown = hide ? a.titles.filter((t) => !found[t]) : a.titles;
+      // As on her pages, a title not found yet is printed plainly beside an empty box: the tick is the reward.
+      return (i === looseAt ? `<p class="chall-eyebrow sb-also">also in here</p>` : "") +
+        `<section class="sb-album${done ? " done" : ""}${hide && done ? " folded" : ""}" data-album="${escapeHtml(a.album)}" style="--alb:${a.ink};--fill:${Math.round((a.got / a.titles.length) * 1000) / 10}%">
+        <h4 class="sb-band"><span class="sb-album-name">${escapeHtml(a.album)}</span><span class="sb-album-count">${sbCountHTML(a.got, a.titles.length)}</span></h4>
+        ${shown.length ? `<ul class="sb-list" style="--songs:${shown.length}">${shown.map((t) => `<li class="sb-song${found[t] ? " got" : ""}">` +
+          `<button type="button" class="sb-song-open" data-sb-song="${escapeHtml(t)}"><span class="sb-box" aria-hidden="true">${sbBox(!!found[t])}</span>` +
+          `<span class="sb-title">${escapeHtml(censor(t))}</span><span class="sr-only">${found[t] ? ", found" : ", not found yet"}, open lyrics</span></button></li>`).join("")}</ul>` : ""}
+      </section>`;
+    }).join("");
+  wireSongbookTabs();
+  body.querySelectorAll("[data-sb-jump]").forEach((b) =>
+    b.addEventListener("click", (e) => carryFocusTo(e, songbookJump(b.dataset.sbJump)?.querySelector(".sb-band"))));
+  body.querySelectorAll("[data-sb-song]").forEach((b) => b.addEventListener("click", () => openGuestSong(g, b)));
+  $("songbookHide")?.addEventListener("click", (e) => {
+    turnSbHide();
+    redrawKeepingFocus(body, e.currentTarget, ["#songbookHide"], renderSongbook);
+  });
+  fillSongbookGlance(found, book);
+}
+// A guest's lyrics are only fetched when one of their songs is opened, and then the whole catalogue comes.
+let guestSongAsked = null;
+async function openGuestSong(g, button) {
+  const title = button.dataset.sbSong, asked = guestSongAsked = {};
+  const slow = setTimeout(() => button.classList.add("is-fetching"), 250);
+  let cat = null;
+  try { cat = await loadGuest(g.id); } catch (e) { /* said below */ }
+  clearTimeout(slow);
+  button.classList.remove("is-fetching");
+  if (asked !== guestSongAsked || !button.isConnected || !screens.songbook.classList.contains("active")) return;   // moved on, or picked another
+  if (!cat) { notifyNote(g.name, "The songs didn’t come through", "Check your connection and try again."); return; }
+  const from = cat.albums.find((a) => a.songs.some((s) => s.title === title));
+  if (from) openFullSong({ ...from.songs.find((s) => s.title === title), album: from.album }, undefined, undefined, undefined, guestBook(g).inks[from.album]);
+}
+
+/* A guest's page is a step in from the list and has a step of history over it, as an artist's page has over
+   the shelf: browser back is the list where it was left, and forward or a reload opens the page again. */
+function showSbGuest(id) {
+  sbGuestListY = window.scrollY;
+  sbGuest = id;
+  sbGuestListed = true;
+  if (currentRouteSlug() === "songbook" && history.state?.over !== "songbook") {
+    try { history.scrollRestoration = "manual"; } catch (e) {}
+    pushRoute("songbook", { over: "songbook", page: id });
+  }
+  renderSongbook();
+  window.scrollTo({ top: 0, behavior: "instant" });
+  screens.songbook.focus({ preventScroll: true });
+}
+// Off a guest's page without the browser's help, so the step it had is handed back. Opened from the pass, it has the
+// book's own entry, which stops naming the guest.
+function leaveSbGuest() {
+  sbGuest = null;
+  if (routing || currentRouteSlug() !== "songbook") return;
+  if (sbGuestListed && history.state?.over === "songbook") {
+    steppingBack = true;   // a second quick press would take another step (steppedBackOver)
+    setTimeout(() => { steppingBack = false; }, 1000);
+    history.back();
+  } else if (history.state?.page) {
+    try { history.replaceState({ ...history.state, page: undefined }, ""); } catch (e) {}
+  }
+}
+function showGuestList() {
+  const was = sbGuest;
+  leaveSbGuest();
+  songbookTab = "guests";
+  renderSongbook();
+  window.scrollTo({ top: sbGuestListY, behavior: "instant" });
+  $("songbookBody").querySelector(`[data-sb-guest="${was}"]`)?.focus({ preventScroll: true });
+}
+// The book's address come to through the history or a reload: its entry says which guest is open, and what is
+// beneath. False when it is only the book to open.
+function openSongbookRoute() {
+  const { over, page } = history.state || {}, guest = GUESTS.some((g) => g.id === page) ? page : null;
+  const from = over === "stats" || over === "guestdetail" ? over : null;
+  if (screens.songbook.classList.contains("active")) {
+    if (from) songbookBackTarget = from;   // a reload on a guest's page did not know what was under the list
+    if (guest && guest !== sbGuest) { songbookTab = "guests"; showSbGuest(guest); }
+    else if (!guest && sbGuest) showGuestList();
+    return true;
+  }
+  if (!guest) return false;
+  openSongbook(from || "start", null, false, guest);
+  sbGuestListed = over === "songbook";
+  labelSongbookBack();
+  return true;
+}
+// Back in the book from a page opened over it, whose way back wrote its entry afresh.
+function keepSbGuest() {
+  if (!sbGuest || songbookTab !== "guests" || currentRouteSlug() !== "songbook") return;
+  try { history.replaceState({ ...history.state, page: sbGuest }, ""); } catch (e) {}
+}
+
 // The checklist box, drawn by hand: a slightly crooked square, and once the song is found a
 // tick in the album's ink that overshoots the box's corner the way a quick pen does.
 function sbBox(ticked) {
@@ -7880,24 +8108,27 @@ const SB_LOUPE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
    in the bubble. Measured once it is on the page, so the blocks take as many rows as the book's
    width needs. A click turns to that album's page of the list below. */
 let songbookGlanceWatch = null;
-function fillSongbookGlance(found) {
+function fillSongbookGlance(found, guest = null) {
   const box = $("songbookGlance");
   if (!box) return;
   // The book is rendered before its page turns in, while it still has no width, so the blocks
   // are laid out when the box first gets one and again whenever it changes.
   songbookGlanceWatch?.disconnect();
   let laidAt = -1;
-  songbookGlanceWatch = new ResizeObserver(() => {
+  const lay = () => {
     const w = box.clientWidth;
-    if (w > 0 && w !== laidAt) { laidAt = w; layOutSongbookGlance(box, found); }
-  });
+    if (w > 0 && w !== laidAt) { laidAt = w; layOutSongbookGlance(box, found, guest); }
+  };
+  lay();   // a page already on show has its width, and nothing under the dots moves
+  songbookGlanceWatch = new ResizeObserver(lay);
   songbookGlanceWatch.observe(box);
 }
-function layOutSongbookGlance(box, found) {
-  const missing = releasedSongs().filter((s) => !found[s.title]);
-  box.innerHTML = catalogueDots(missing, releasedSongs(), {
+function layOutSongbookGlance(box, found, guest) {
+  const all = guest ? guest.songs : releasedSongs();
+  const missing = all.filter((s) => !found[s.title]);
+  box.innerHTML = catalogueDots(missing, all, {
     width: box.clientWidth,
-    colour: (album) => albumColor(album) || "var(--ink-soft)",
+    colour: (album) => (guest ? guest.inks[album] : albumColor(album)) || "var(--ink-soft)",
     tip: (s, g) => escapeHtml(`${censor(s.title)} · ${g.album} · ${g.songs.length} still hiding here`),
     seed: "songbook",
     label: "The songs still hiding, one dot each, grouped by album",
@@ -19540,6 +19771,7 @@ function renderGuestDetail(id) {
       // Last, so the stamp stands in the same place for every guest however long the sleeve runs. Two
       // columns read down, not across, so the grid has to know how many rows make half of it.
       `<div class="guest-sleeve">` +
+        guestSongsDoorHTML(g, cat) +
         `<ul class="guest-recs" style="--rows:${Math.ceil(records.split("<li").slice(1).length / 2)}">${records}</ul>` +
       `</div></div>`;
     const el2 = $("guestDetailBody"), go = !cat && el2.querySelector(".guest-go");
@@ -19552,6 +19784,7 @@ function renderGuestDetail(id) {
       wait.insertAdjacentHTML("beforeend", "<span>reading the sleeve…</span>");
       go.replaceWith(wait);
     }
+    el2.querySelector("[data-guest-songs]")?.addEventListener("click", () => openSongbook("guestdetail", null, false, id));
     standTabs(el2.querySelector(".af-diffs"));
     el2.querySelectorAll(".af-diffs [data-diff]").forEach((b) =>
       b.addEventListener("click", (e) => {
@@ -24475,7 +24708,7 @@ function consumeRunCheckpoint(id) {
 // no live tab is playing it, so any page opened after it may bank it. An Album Focus run and a
 // challenge join in there, since a quit of one keeps what it found (foldRunProgress).
 function checkpointRunProgress(noLog = false, parked = false) {
-  const kept = parked ? ["classic", "infinite", "album", "challenge"] : ["classic", "infinite"];
+  const kept = parked ? ["classic", "infinite", "guest", "album", "challenge"] : ["classic", "infinite", "guest"];
   if (noLog || runFolded || !kept.includes(gameType) || !roundResults.length) return;
   if (!runProgressId) runProgressId = TAB_ID + ":" + Math.random().toString(36).slice(2);
   const from = runCarry ? runCarry.from : 0;   // an encore's carried pages are folded already
@@ -24486,6 +24719,7 @@ function checkpointRunProgress(noLog = false, parked = false) {
     rounds: roundResults.map((correct, i) => ({ correct, title: roundSongs[i] || null,
       album: roundAlbums[i] || null, word: roundWords[i] || null })).slice(from),
   };
+  if (gameType === "guest") checkpoint.guest = guestRunId;
   if (gameType === "challenge") {
     checkpoint.rounds.push(...multiNamedRows());
     checkpoint.dealt = !recallsOwnSongs();   // songs off tiles are no answer habit (foldCatalogue)
@@ -24525,12 +24759,16 @@ function recoverRunProgress() {
     clearRunCheckpoint(); return false;
   }
   if (checkpoint.version !== 1 || typeof checkpoint.id !== "string" ||
-      !["classic", "infinite", "album", "challenge"].includes(checkpoint.type) || typeof checkpoint.mode !== "string" ||
+      !["classic", "infinite", "guest", "album", "challenge"].includes(checkpoint.type) || typeof checkpoint.mode !== "string" ||
       !Number.isFinite(checkpoint.score) || checkpoint.score < 0 || !Array.isArray(checkpoint.rounds) ||
       !checkpoint.rounds.length || checkpoint.rounds.some((r) => !r || typeof r.correct !== "boolean")) {
     clearRunCheckpoint(); return false;
   }
   if (!consumeRunCheckpoint(checkpoint.id)) { clearRunCheckpoint(); return false; }
+  if (checkpoint.type === "guest") {   // somebody else's songs: into the guest's own record, and nothing of hers
+    if (GUESTS.some((g) => g.id === checkpoint.guest)) recordGuestSongs(checkpoint.guest, checkpoint.rounds);
+    return true;
+  }
   if (["classic", "infinite"].includes(checkpoint.type)) noteUnfinished(checkpoint.score, checkpoint.mode);   // the others have no board to note it on
   if (!checkpoint.dealt) recordWordSongs(checkpoint.rounds);
   recordGameTally(checkpoint.rounds);
@@ -24593,7 +24831,7 @@ function foldRunProgress() {
   // Album Focus and Challenges are let through for their catalogue alone (see below): they fold
   // the tally at their own end like the main game, and their pages wear the first-find ribbon on
   // that promise.
-  if (gameType === "daily" || gameType === "custom" || gameType === "guest" || gameType === "ruthless" || gameType === "lineup") { runFolded = true; return; }
+  if (gameType === "daily" || gameType === "custom" || gameType === "ruthless" || gameType === "lineup") { runFolded = true; return; }
   runFolded = true;
   // An encore left before its first answer has no page of its own: the carried classic pages
   // were folded at their own end, so this is no Infinite run at all, let alone a DNF of 13.
@@ -24601,6 +24839,8 @@ function foldRunProgress() {
   if (runCarry && roundResults.length <= runCarry.from) { clearRunCheckpoint(); return; }
   if (runProgressId && !consumeRunCheckpoint(runProgressId)) return;
   clearRunCheckpoint();
+  // A guest run left part-way keeps its songs too, in the guest's own record, and writes nothing else.
+  if (gameType === "guest") { foldGuestSongs(); return; }
   const partialScore = gameType === "infinite" ? roundResults.length : score;
   // Album Focus and a challenge have no board an unfinished run could be noted on (boardMode would
   // name the borrowed difficulty's), so a quit there keeps only what it found.
@@ -29677,6 +29917,10 @@ function endAlbumFocus() {
 // own board and nothing else, the model Custom already follows, plus skill XP and
 // achievements, which stay exempt the way Custom's and Challenges' do: a run you finished
 // still happened.
+// The songs this run named, into the guest's own record. Never foldCatalogue: that is Taylor's.
+function foldGuestSongs() {
+  recordGuestSongs(guestRunId, roundResults.map((correct, i) => ({ correct, title: roundSongs[i] || null, word: roundWords[i] || null })));
+}
 function endGuest() {
   const id = guestRunId, diff = focusDifficulty;
   const g = GUESTS.find((x) => x.id === id) || { name: "Guest" };
@@ -29685,6 +29929,7 @@ function endGuest() {
   let rec = guestRecord(id);
   const admittedBefore = rec.admitted;   // as Album Focus: a run that fell short takes no stamp back
   if (!devNoLog) {
+    foldGuestSongs();   // before the board, or a first run would be taken for one from before songs were kept (noteOldGuestRuns)
     // Admission only counts a hint-free run (mirrors "a hinted run can't set a personal
     // best"); the best score still updates either way.
     rec = recordGuestRun(id, score, diff, hintFree);
@@ -41540,6 +41785,8 @@ function dangerItems() {
   // line read "0 / 54 songs" against a notebook holding two hundred of Taylor's.
   const hers = taylorCorpus ? taylorCorpus.allSongs.filter((s) => !s._unreleased) : releasedSongs();
   const songs = hers.filter((s) => found[s.title]).length;
+  // The guests' songs are in the same book, and go with it.
+  const theirs = GUESTS.reduce((n, g) => n + Object.keys(guestSongsFound(g.id).songs).length, 0);
   // A notebook that has only ever missed still holds words and misses (the nemesis) to clear.
   const met = Object.keys(tally.words || {}).length + Object.keys(tally.misses || {}).length;
   const dailies = Object.keys(dailyPlayedDates()).length;
@@ -41555,8 +41802,9 @@ function dangerItems() {
     stats: (games ? `${games === 1 ? "Your one game goes" : `All ${games} games go`}, with your averages and your best streak.`
       : quits ? `Your ${plural(quits, "unfinished run")} go${quits === 1 ? "es" : ""}.` : "Your lifetime totals go.") + " Your records, charms, and Daily streak stay.",
     ach: `${charms === 1 ? "Your one charm goes" : `All ${charms} charms go`}. Your scores, keepsakes, stickers, and Mastery stay.`,
-    tally: (songs ? `${songs === 1 ? "The one song you have found goes" : `All ${songs} songs you have found go`}, with the words you have met` : "The words you have met go") +
-      `${nemesisWord() ? `${songs ? "" : ","} and your nemesis on Stats` : ""}. Your scores stay.`,
+    tally: (songs ? `${songs === 1 ? "The one song you have found goes" : `All ${songs} songs you have found go`}, with the words you have met` : met || !theirs ? "The words you have met go" : "") +
+      `${nemesisWord() ? `${songs ? "" : ","} and your nemesis on Stats` : ""}${!theirs ? "" : songs || met ? `. So ${theirs === 1 ? "does the one guest song" : `do the ${theirs} guest songs`} you have found`
+        : `${theirs === 1 ? "The one guest song you have found goes" : `All ${theirs} guest songs you have found go`}`}. Your scores stay.`,
     daily: (dailies ? `${dailies === 1 ? "The one day you have played goes" : `All ${dailies} days you have played go`}${streak ? `, with your ${streak}-day streak` : ""}.` : "The Daily you have started goes.") +
       `${dailyProgress && dailies ? " So does the one you have started." : ""} Your charms and records stay.`,
     settings: "Every switch in this menu goes back to how it came. Your name, photo, era, Mastery picks, and cover stickers stay.",
@@ -41569,7 +41817,7 @@ function dangerItems() {
     { key: "stats", name: "Stats", n: games || quits || (hasMetrics ? 1 : 0),
       cost: games ? plural(games, "game") : quits ? plural(quits, "unfinished run") : hasMetrics ? "lifetime totals" : plural(0, "game") },
     { key: "ach", name: "Charms", n: charms, cost: `${charms} of ${ACHIEVEMENTS.length} charms` },
-    { key: "tally", name: "Songbook", n: songs || met, cost: `${songs} of ${hers.length} songs` },
+    { key: "tally", name: "Songbook", n: songs || met || theirs, cost: `${songs} of ${hers.length} songs${theirs ? `, ${plural(theirs, "guest song")}` : ""}` },
     { key: "daily", name: "Daily challenge", n: dailyEntries,
       cost: dailyProgress
         ? (dailies ? `${plural(dailies, "day")}, ` : "") + `${dailyProgress} in progress`
@@ -43105,7 +43353,7 @@ function fullSongHTML(song, word, anchorSection, anchorLine) {
   }).join("");
 }
 
-function openFullSong(songOrTitle, word, section, line) {
+function openFullSong(songOrTitle, word, section, line, ink = null) {
   const song = typeof songOrTitle === "string"
     ? allSongs.find((candidate) => candidate.title === songOrTitle)
     : songOrTitle;
@@ -43114,7 +43362,7 @@ function openFullSong(songOrTitle, word, section, line) {
   pauseAutoAdvanceForReading();
   const anchorSection = Number(section), anchorLine = Number(line);
   const hasAnchor = Number.isInteger(anchorSection) && Number.isInteger(anchorLine);
-  const color = albumColor(song.album) || "var(--ink-soft)";
+  const color = ink || albumColor(song.album) || "var(--ink-soft)";
   $("songModalTitle").innerHTML = `${escapeHtml(censor(song.title))}${albumTag(song, color)}`;
   $("songModalBody").innerHTML = fullSongHTML(song, word,
     hasAnchor ? anchorSection : -1, hasAnchor ? anchorLine : -1);
@@ -49157,6 +49405,15 @@ function buildDevApi() {
         return loadGuests();
       },
       reset: () => { resetGuests(); if ($("guestBody")) renderGuestShelfPage(); },
+      // Name a share of one guest's songs, 0 to 1, for the Songbook. `old` is somebody who had played before they were kept.
+      songs: async (id, share = 0.5, old = false) => {
+        const titles = (await loadGuestSongList())[id].flatMap((a) => a[2]), all = loadGuestSongs();
+        const some = titles.filter((_, i) => Math.floor((i + 1) * share) > Math.floor(i * share));
+        all[id] = { words: { dev: Object.fromEntries(some.map((t) => [t, 1])) }, ...(old ? { old: true } : {}) };
+        localStorage.setItem(GUEST_SONGS_KEY, JSON.stringify(all));
+        openSongbook("start", null, false, id);
+        return `${some.length} of ${titles.length}`;
+      },
       // Which catalogue the matching globals are holding right now, and how big it is. During
       // a guest run this reads the guest; anywhere else it must read "taylor" with the full
       // 291. Anything else means a swap leaked (see restoreCorpus).
@@ -50186,6 +50443,7 @@ async function init() {
       if ((settings.highContrast || "auto") === "auto") applySettings();
     });
   }
+  noteOldGuestRuns();
   recoverRunProgress();
   readLeftRun();
   migrateRecordsFromStats();   // seed records from pre-existing stats once, before any game runs

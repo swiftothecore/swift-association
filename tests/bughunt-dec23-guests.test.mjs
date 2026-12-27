@@ -46,6 +46,7 @@ test('the ledger counts the Songbook line off her songs while a guest catalogue 
     releasedSongs: () => [{ title: 'brutal' }, { title: 'deja vu' }],
     loadSongTally: () => ({ songs: { 'Cruel Summer': 3, Paris: 1 }, words: {}, misses: {} }),
     plural: (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`, nemesisWord: () => null,
+    GUESTS: [{ id: 'beyonce' }], guestSongsFound: () => ({ songs: {} }),
   };
   const { dangerItems } = lift('../../js/app.js', 'dangerItems', env);
   const line = dangerItems().find((it) => it.key === 'tally');
