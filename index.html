@@ -392,13 +392,12 @@ if (location.pathname.endsWith('/index.html')) {
     <circle cx="8.1" cy="14.6" r="2"/>
     <circle cx="16" cy="14.7" r="2"/>
   </symbol>
-  <!-- the front page's open zine without its heart, which has no height to jump in here. A cross
-       and a nought, never two of a kind: two rings this small read as a pair of eyes -->
+  <!-- the front page's two cards, one face down and one turned up. The back's border is left off: at
+       this size it closes up against the card's edge. The back card stops short of the front one -->
   <symbol id="mark-bonus" viewBox="0 0 36 24">
-    <path d="M18 6.6 C14.4 4 8.6 3.4 3.2 4.5 C3 9.4 3.1 14.4 3.5 19.3 C8.8 18.2 14.4 18.7 18 21.2 C21.7 18.6 27.3 18 32.6 19.1 C33 14.2 33.1 9.2 32.8 4.3 C27.5 3.3 21.7 3.9 18 6.6 Z"/>
-    <path d="M18 6.8 C18.2 11.4 18.1 16.2 18 20.8"/>
-    <path d="M8 9.2 L13.2 14.4 M13.1 9 L8.1 14.6"/>
-    <path d="M25.6 8.6 C27.4 8.6 28.6 9.9 28.5 11.7 C28.4 13.5 27.1 14.7 25.4 14.6 C23.6 14.5 22.5 13.2 22.6 11.5 C22.7 9.8 23.9 8.6 25.8 8.6"/>
+    <path d="M16.9 4.4 L16.6 3.2 C16.4 2.2 15.7 1.8 14.7 2 L6 4 C5 4.3 4.5 4.9 4.8 5.9 L8.1 19.9 C8.4 20.9 9 21.3 10 21.1 L13.7 20.2"/>
+    <path d="M20.6 3.7 L30 5.2 C31.2 5.4 31.7 6.1 31.5 7.2 L29.2 20.8 C29 21.9 28.3 22.4 27.2 22.2 L17.7 20.7 C16.6 20.5 16.1 19.8 16.3 18.7 L18.5 5.2 C18.7 4 19.4 3.5 20.6 3.7 Z"/>
+    <path d="M24.5 8.4 L25.4 11.3 L28.4 11.8 L25.8 13.5 L26.2 16.6 L23.8 14.7 L20.9 15.8 L21.9 12.9 L19.9 10.6 L23 10.8 Z" fill="currentColor" stroke-width="0.9"/>
   </symbol>
   <!-- the sleeve with a whole record standing out of it. both shapes stay complete: a
        part-shape resolves into a point, and the point reads as a pencil -->
@@ -3050,26 +3049,24 @@ if (location.pathname.endsWith('/index.html')) {
         </button>
         <button id="bonusBtn" class="nav-card" data-era-tint="teal">
           <span class="nav-card-seat">
-            <svg class="nav-ic" width="50" height="50" viewBox="0 1.9 48 48" aria-hidden="true">
-              <!-- One of the shelf's own zines, open flat, a cross on one leaf and a nought on the other and a
-                   heart jumping out of the fold. It replaced three fanned cards, which had come to read as the
-                   lineup's hand once that mode had one; a fan of zines was drawn too, and at 38px it was still a
-                   hand of cards. The size is the neighbours': about 36 by 34, where the first drawing filled the
-                   seat at 44 and looked a size too big. Only the coordinates came down, the pen did not. The teal
-                   cover stands well clear of the leaves on purpose: any closer and its two lines close up over
-                   the colour down both sides. Cover, then leaves on paper over it, then the pen. -->
-              <!-- PARKED: the stamped version, kept for safekeeping beside the others. The zine and its heart as
-                   one worn teal impression, the leaves' edges, the cross and the nought cut out of it. It shares
-                   #navStampWorn, whose filter markup is parked above #recordsBtn. To bring it back, replace
-                   everything below this comment with:
-                <defs><mask id="navStampCutBonus" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><rect width="48" height="48" fill="#fff"/><g fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round"><path d="M23.93,21.96 C20.97,19.59 15.34,19 9.87,20.33 L10.31,36.02 C15.64,34.83 20.97,35.28 23.93,37.65 Z" stroke-width="1.3"/><path d="M23.93,21.96 C27.03,19.44 32.51,18.85 38.13,20.03 L37.84,35.87 C32.36,34.83 27.03,35.28 23.93,37.65 Z" stroke-width="1.3"/><path d="M13.57,24.62 L19.78,30.54 M19.56,24.47 L13.64,30.69" stroke-width="2.2"/><circle cx="31.18" cy="27.51" r="3.26" stroke-width="2.1"/></g></mask></defs>
-                <g filter="url(#navStampWorn)"><g mask="url(#navStampCutBonus)" style="fill: color-mix(in srgb, rgb(var(--tint)) 88%, var(--ink)); stroke: color-mix(in srgb, rgb(var(--tint)) 88%, var(--ink));" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"><path d="M9.9,22.3 L7,22.7 L7.5,39.3 C13.2,38.1 20,38.4 24,40.9 C28,38.4 34.8,38 40.5,39.1 L41,22.5 L38.1,22.1 Z"/><path d="M23.93,21.96 C20.97,19.59 15.34,19 9.87,20.33 L10.31,36.02 C15.64,34.83 20.97,35.28 23.93,37.65 Z"/><path d="M23.93,21.96 C27.03,19.44 32.51,18.85 38.13,20.03 L37.84,35.87 C32.36,34.83 27.03,35.28 23.93,37.65 Z"/><path d="M24.07,18.3 C17.42,13.86 18.41,8.44 21.73,8.81 C23.08,8.94 23.95,10.05 24.19,11.15 C24.81,9.8 26.04,8.57 27.64,8.94 C30.47,9.68 29.73,14.36 24.07,18.3 Z"/><path d="M16.97,15.59 L14.75,13.82 M31.33,15.45 L33.55,13.52" stroke-width="1.8"/></g></g> -->
-              <g fill="var(--card-bg)" stroke="none"><path d="M9.9,22.3 L7,22.7 L7.5,39.3 C13.2,38.1 20,38.4 24,40.9 C28,38.4 34.8,38 40.5,39.1 L41,22.5 L38.1,22.1 Z"/></g>
-              <g class="spot" transform="translate(0.4 0.4)"><path d="M9.9,22.3 L7,22.7 L7.5,39.3 C13.2,38.1 20,38.4 24,40.9 C28,38.4 34.8,38 40.5,39.1 L41,22.5 L38.1,22.1 Z"/></g>
-              <g filter="url(#navInk)"><path d="M9.9,22.3 L7,22.7 L7.5,39.3 C13.2,38.1 20,38.4 24,40.9 C28,38.4 34.8,38 40.5,39.1 L41,22.5 L38.1,22.1 Z" stroke-width="1.7"/></g>
-              <g fill="var(--card-bg)" stroke="none"><path d="M23.93,21.96 C20.97,19.59 15.34,19 9.87,20.33 L10.31,36.02 C15.64,34.83 20.97,35.28 23.93,37.65 Z"/><path d="M23.93,21.96 C27.03,19.44 32.51,18.85 38.13,20.03 L37.84,35.87 C32.36,34.83 27.03,35.28 23.93,37.65 Z"/></g>
-              <g class="spot" transform="translate(1.1 1)"><path d="M24.07,18.3 C17.42,13.86 18.41,8.44 21.73,8.81 C23.08,8.94 23.95,10.05 24.19,11.15 C24.81,9.8 26.04,8.57 27.64,8.94 C30.47,9.68 29.73,14.36 24.07,18.3 Z"/></g>
-              <g filter="url(#navInk)"><path d="M23.93,21.96 C20.97,19.59 15.34,19 9.87,20.33 L10.31,36.02 C15.64,34.83 20.97,35.28 23.93,37.65 Z" stroke-width="1.8"/><path d="M23.93,21.96 C27.03,19.44 32.51,18.85 38.13,20.03 L37.84,35.87 C32.36,34.83 27.03,35.28 23.93,37.65 Z" stroke-width="1.8"/><path d="M13.57,24.62 L19.78,30.54 M19.56,24.47 L13.64,30.69" stroke-width="2.1"/><circle cx="31.18" cy="27.51" r="3.26" stroke-width="2"/><path d="M24.07,18.3 C17.42,13.86 18.41,8.44 21.73,8.81 C23.08,8.94 23.95,10.05 24.19,11.15 C24.81,9.8 26.04,8.57 27.64,8.94 C30.47,9.68 29.73,14.36 24.07,18.3 Z" stroke-width="1.8"/><path d="M16.97,15.59 L14.75,13.82 M31.33,15.45 L33.55,13.52" stroke-width="1.7"/></g>
+            <svg class="nav-ic" width="50" height="50" viewBox="0 0 48 48" aria-hidden="true">
+              <!-- Two cards, one still face down and one turned up with a star on it. The card began as three
+                   fanned cards, which came to read as the lineup's hand once that mode had one, and then was an
+                   open zine for three days. This goes back to the cards without the hand: two, side by side,
+                   leaning apart (13 one way, 9 the other), and only one of them showing its face. The teal is
+                   on the back alone, so the turned card comes forward. Back card on paper, its teal, the pen,
+                   then the front card on paper over it, so no line runs through another card. -->
+              <!-- PARKED: the stamped version, kept for safekeeping beside the others. The two cards as one
+                   worn teal impression, the front card's edge, the star and the back's border cut out of it.
+                   It shares #navStampWorn, whose filter markup is parked above #recordsBtn. To bring it back,
+                   replace everything below this comment with:
+                <defs><mask id="navStampCutBonus" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><rect width="48" height="48" fill="#fff"/><g fill="none" stroke="#000" stroke-linecap="round" stroke-linejoin="round"><path d="M10.38,16.63 Q10.02,15.07 11.58,14.74 L19.21,13.12 Q20.78,12.79 21.14,14.35 L24.42,28.57 Q24.78,30.13 23.22,30.49 L15.62,32.25 Q14.07,32.61 13.71,31.05 Z" stroke-width="1.5"/><path d="M22.58,15.1 Q23.05,12.34 25.82,12.74 L38.1,14.47 Q40.88,14.86 40.44,17.63 L37.34,37.19 Q36.9,39.95 34.14,39.51 L21.59,37.53 Q18.83,37.09 19.3,34.33 Z" fill="#fff" stroke-width="1.8"/><path d="M0.2,-6.2 L1.9,-2 L6.3,-1.7 L2.9,1.3 L4,5.7 L0.1,3.3 L-3.7,5.8 L-2.7,1.4 L-6.2,-1.5 L-1.7,-2 Z" transform="translate(30.1 26.2) rotate(9)" fill="#000" stroke-width="0.8"/></g></mask></defs>
+                <g filter="url(#navStampWorn)"><g mask="url(#navStampCutBonus)" style="fill: color-mix(in srgb, rgb(var(--tint)) 88%, var(--ink)); stroke: color-mix(in srgb, rgb(var(--tint)) 88%, var(--ink));" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round"><path d="M6.44,14.97 Q5.77,12.25 8.52,11.68 L20.66,9.16 Q23.4,8.59 24.03,11.32 L28.4,30.22 Q29.03,32.95 26.3,33.58 L14.51,36.3 Q11.78,36.93 11.12,34.21 Z"/><path d="M22.58,15.1 Q23.05,12.34 25.82,12.74 L38.1,14.47 Q40.88,14.86 40.44,17.63 L37.34,37.19 Q36.9,39.95 34.14,39.51 L21.59,37.53 Q18.83,37.09 19.3,34.33 Z"/></g></g> -->
+              <g fill="var(--card-bg)" stroke="none"><path d="M6.44,14.97 Q5.77,12.25 8.52,11.68 L20.66,9.16 Q23.4,8.59 24.03,11.32 L28.4,30.22 Q29.03,32.95 26.3,33.58 L14.51,36.3 Q11.78,36.93 11.12,34.21 Z"/></g>
+              <g class="spot" transform="translate(1.1 1)"><path d="M6.44,14.97 Q5.77,12.25 8.52,11.68 L20.66,9.16 Q23.4,8.59 24.03,11.32 L28.4,30.22 Q29.03,32.95 26.3,33.58 L14.51,36.3 Q11.78,36.93 11.12,34.21 Z"/></g>
+              <g filter="url(#navInk)"><path d="M6.44,14.97 Q5.77,12.25 8.52,11.68 L20.66,9.16 Q23.4,8.59 24.03,11.32 L28.4,30.22 Q29.03,32.95 26.3,33.58 L14.51,36.3 Q11.78,36.93 11.12,34.21 Z" stroke-width="1.8"/><path d="M10.38,16.63 Q10.02,15.07 11.58,14.74 L19.21,13.12 Q20.78,12.79 21.14,14.35 L24.42,28.57 Q24.78,30.13 23.22,30.49 L15.62,32.25 Q14.07,32.61 13.71,31.05 Z" stroke-width="1.4"/></g>
+              <g fill="var(--card-bg)" stroke="none"><path d="M22.58,15.1 Q23.05,12.34 25.82,12.74 L38.1,14.47 Q40.88,14.86 40.44,17.63 L37.34,37.19 Q36.9,39.95 34.14,39.51 L21.59,37.53 Q18.83,37.09 19.3,34.33 Z"/></g>
+              <g filter="url(#navInk)"><path d="M22.58,15.1 Q23.05,12.34 25.82,12.74 L38.1,14.47 Q40.88,14.86 40.44,17.63 L37.34,37.19 Q36.9,39.95 34.14,39.51 L21.59,37.53 Q18.83,37.09 19.3,34.33 Z" stroke-width="2"/><g transform="translate(30.1 26.2) rotate(9)"><path d="M0.2,-6.2 L1.9,-2 L6.3,-1.7 L2.9,1.3 L4,5.7 L0.1,3.3 L-3.7,5.8 L-2.7,1.4 L-6.2,-1.5 L-1.7,-2 Z" stroke-width="1.2" fill="currentColor"/></g></g>
             </svg>
           </span>
           <span class="nav-card-title"><span class="nav-hl">bonus games</span></span>
@@ -3519,14 +3516,13 @@ if (location.pathname.endsWith('/index.html')) {
       </button>
       <button id="viewBonusBtn" class="nav-card" data-tip="bonus games · quick play" data-era-tint="teal">
         <span class="nav-card-seat">
-          <svg class="nav-ic" width="50" height="50" viewBox="0 1.9 48 48" aria-hidden="true">
+          <svg class="nav-ic" width="50" height="50" viewBox="0 0 48 48" aria-hidden="true">
             <!-- Same drawing as the front page's bonus games card (the stamped version is parked there). -->
-            <g fill="var(--card-bg)" stroke="none"><path d="M9.9,22.3 L7,22.7 L7.5,39.3 C13.2,38.1 20,38.4 24,40.9 C28,38.4 34.8,38 40.5,39.1 L41,22.5 L38.1,22.1 Z"/></g>
-            <g class="spot" transform="translate(0.4 0.4)"><path d="M9.9,22.3 L7,22.7 L7.5,39.3 C13.2,38.1 20,38.4 24,40.9 C28,38.4 34.8,38 40.5,39.1 L41,22.5 L38.1,22.1 Z"/></g>
-            <g filter="url(#navInk)"><path d="M9.9,22.3 L7,22.7 L7.5,39.3 C13.2,38.1 20,38.4 24,40.9 C28,38.4 34.8,38 40.5,39.1 L41,22.5 L38.1,22.1 Z" stroke-width="1.7"/></g>
-            <g fill="var(--card-bg)" stroke="none"><path d="M23.93,21.96 C20.97,19.59 15.34,19 9.87,20.33 L10.31,36.02 C15.64,34.83 20.97,35.28 23.93,37.65 Z"/><path d="M23.93,21.96 C27.03,19.44 32.51,18.85 38.13,20.03 L37.84,35.87 C32.36,34.83 27.03,35.28 23.93,37.65 Z"/></g>
-            <g class="spot" transform="translate(1.1 1)"><path d="M24.07,18.3 C17.42,13.86 18.41,8.44 21.73,8.81 C23.08,8.94 23.95,10.05 24.19,11.15 C24.81,9.8 26.04,8.57 27.64,8.94 C30.47,9.68 29.73,14.36 24.07,18.3 Z"/></g>
-            <g filter="url(#navInk)"><path d="M23.93,21.96 C20.97,19.59 15.34,19 9.87,20.33 L10.31,36.02 C15.64,34.83 20.97,35.28 23.93,37.65 Z" stroke-width="1.8"/><path d="M23.93,21.96 C27.03,19.44 32.51,18.85 38.13,20.03 L37.84,35.87 C32.36,34.83 27.03,35.28 23.93,37.65 Z" stroke-width="1.8"/><path d="M13.57,24.62 L19.78,30.54 M19.56,24.47 L13.64,30.69" stroke-width="2.1"/><circle cx="31.18" cy="27.51" r="3.26" stroke-width="2"/><path d="M24.07,18.3 C17.42,13.86 18.41,8.44 21.73,8.81 C23.08,8.94 23.95,10.05 24.19,11.15 C24.81,9.8 26.04,8.57 27.64,8.94 C30.47,9.68 29.73,14.36 24.07,18.3 Z" stroke-width="1.8"/><path d="M16.97,15.59 L14.75,13.82 M31.33,15.45 L33.55,13.52" stroke-width="1.7"/></g>
+            <g fill="var(--card-bg)" stroke="none"><path d="M6.44,14.97 Q5.77,12.25 8.52,11.68 L20.66,9.16 Q23.4,8.59 24.03,11.32 L28.4,30.22 Q29.03,32.95 26.3,33.58 L14.51,36.3 Q11.78,36.93 11.12,34.21 Z"/></g>
+            <g class="spot" transform="translate(1.1 1)"><path d="M6.44,14.97 Q5.77,12.25 8.52,11.68 L20.66,9.16 Q23.4,8.59 24.03,11.32 L28.4,30.22 Q29.03,32.95 26.3,33.58 L14.51,36.3 Q11.78,36.93 11.12,34.21 Z"/></g>
+            <g filter="url(#navInk)"><path d="M6.44,14.97 Q5.77,12.25 8.52,11.68 L20.66,9.16 Q23.4,8.59 24.03,11.32 L28.4,30.22 Q29.03,32.95 26.3,33.58 L14.51,36.3 Q11.78,36.93 11.12,34.21 Z" stroke-width="1.8"/><path d="M10.38,16.63 Q10.02,15.07 11.58,14.74 L19.21,13.12 Q20.78,12.79 21.14,14.35 L24.42,28.57 Q24.78,30.13 23.22,30.49 L15.62,32.25 Q14.07,32.61 13.71,31.05 Z" stroke-width="1.4"/></g>
+            <g fill="var(--card-bg)" stroke="none"><path d="M22.58,15.1 Q23.05,12.34 25.82,12.74 L38.1,14.47 Q40.88,14.86 40.44,17.63 L37.34,37.19 Q36.9,39.95 34.14,39.51 L21.59,37.53 Q18.83,37.09 19.3,34.33 Z"/></g>
+            <g filter="url(#navInk)"><path d="M22.58,15.1 Q23.05,12.34 25.82,12.74 L38.1,14.47 Q40.88,14.86 40.44,17.63 L37.34,37.19 Q36.9,39.95 34.14,39.51 L21.59,37.53 Q18.83,37.09 19.3,34.33 Z" stroke-width="2"/><g transform="translate(30.1 26.2) rotate(9)"><path d="M0.2,-6.2 L1.9,-2 L6.3,-1.7 L2.9,1.3 L4,5.7 L0.1,3.3 L-3.7,5.8 L-2.7,1.4 L-6.2,-1.5 L-1.7,-2 Z" stroke-width="1.2" fill="currentColor"/></g></g>
           </svg>
         </span>
         <span class="nav-card-title">bonus games</span>
