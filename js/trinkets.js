@@ -7,7 +7,7 @@
    and bake.mjs works out where the lamp lands on it and prints js/trinketart.js:
      sil     the outline, eyelet hole and all          pen     the line round it
      lit     where the lamp lands, a mask              shade   where it does not, a mask
-     win     the one highlight                         mark    what is cut into the face
+     win     the one highlight                         mark    what is inked on the face
      pale    the pour let down with white              deep    the same pour doubled up
      fizz    bubbles                                   tiles   a mirrorball's mirrors
      eye     the middle of the eyelet, where it hangs from
@@ -59,17 +59,19 @@ function mould(id, r, u, small) {
     part(S.pale, `fill="#fff" fill-opacity="0.7"`) +
     (S.deep ? body(`fill="var(--bead)" clip-path="url(#${u}p)" style="mix-blend-mode:multiply"`) : "") + part(S.deep, `fill="${PEN}" fill-opacity="0.24"`) +
     (tiles ? part(S.ball + S.tiles.map((t) => t[0]).join(""), `fill="${PEN}" fill-opacity="0.42"`) + tiles.filter((_, i) => i !== hot).join("") : "") +
-    // shaded with its own paint, as the beads are, then a breath of the neutral for grey albums
-    (small ? "" : body(`fill="var(--bead)" mask="url(#${u}l)" style="mix-blend-mode:screen" opacity="0.8"`) +
-    body(`fill="#fff" mask="url(#${u}l)" opacity="0.12"`) +
-    body(`fill="var(--bead)" mask="url(#${u}d)" style="mix-blend-mode:multiply"`) +
-    body(`fill="${PEN}" mask="url(#${u}d)" opacity="0.2"`)) +
+    // Shaded with its own paint, as the beads are, then a breath of the neutral for grey albums, but
+    // at about half a bead's strength. At full strength these shapes read as sculpture: a bead is a
+    // plain barrel and can take it, a snake or a devil's face cannot. They are drawings first.
+    (small ? "" : body(`fill="var(--bead)" mask="url(#${u}l)" style="mix-blend-mode:screen" opacity="0.42"`) +
+    body(`fill="#fff" mask="url(#${u}l)" opacity="0.05"`) +
+    body(`fill="var(--bead)" mask="url(#${u}d)" style="mix-blend-mode:multiply" opacity="0.52"`) +
+    body(`fill="${PEN}" mask="url(#${u}d)" opacity="0.07"`)) +
     part(S.fizz, `fill="#fff" fill-opacity="0.8"`) +
     part(S.mark, `fill="${PEN}" fill-opacity="0.85"`) +
     (hot >= 0 ? tiles[hot] : part(S.win, `fill="#fff" fill-opacity="0.93"`)) +
     part(S.pen, `fill="var(--ink)"${thin ? ` stroke="var(--ink)" stroke-width="${thin.toFixed(1)}"` : ""}`);
 }
-// One still owed: only its pencil outline, with the marks cut into its face.
+// One still owed: only its pencil outline, with the marks on its face.
 function pencil(id, r) {
   const S = artOf(id), w = (px) => (px / r * TRINKET_K).toFixed(1);
   return `<path d="${S.sil}" fill="var(--paper)" fill-rule="evenodd" stroke="var(--ink-soft)" stroke-width="${w(Math.max(0.62, 0.085 * r))}" stroke-linejoin="round"/>` +
