@@ -6484,8 +6484,8 @@ export const GRAVEYARD = [
       `wood on either side of the notebook: spilled beads, half-finished bracelets, coffee ` +
       `stains, and whatever else had been dropped there.`,
     why: `It was supposed to look like somebody had been sitting there making bracelets. It just ` +
-      `looked like a MESS. It also made the whole game noticeably slower, which is a lot to ask ` +
-      `for some beads you were scrolling past anyway. The things at the top of the desk were each ` +
+      `looked like a MESS. It also didn't help that the game was already running slowly, and that's ` +
+      `a lot to put up with for some beads you were scrolling past anyway. The things at the top of the desk were each ` +
       `designed for their spot, and nothing scattered further down ever looked as good next to ` +
       `them. So those stayed, and the rest got swept up.`,
   },
