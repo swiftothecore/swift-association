@@ -66,7 +66,7 @@ test("a right answer on a Red page is marked in Fearless's gold, in all four pal
 test('the help is whole sentences while any part of it is still being taught, and then one sentence', () => {
   const hint = { dataset: {} };
   const line = (seen, segs) => {
-    lift(APP, ['applyInputHints', 'typeHintTier'], { $: (id) => (id === 'gameHint' ? hint : { classList: { toggle() {} } }), phoneViewport: () => false, hintTier: 0,
+    lift(APP, ['applyInputHints', 'typeHintTier'], { $: (id) => (id === 'gameHint' ? hint : { classList: { toggle() {} } }), phoneViewport: () => false, hintTier: 0, hintsAllowed: () => false,
       typeHintSegments: () => segs, typeHintSeen: (id) => seen[id] || 0, TYPE_HINT_FULL_PAGES: 8, TYPE_HINT_SHORT_PAGES: 30 }).applyInputHints();
     return hint.hidden ? null : hint.innerHTML.split('</span><span class="hint-bit">').map(plain);
   };

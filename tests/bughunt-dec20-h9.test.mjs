@@ -109,7 +109,7 @@ test("the searcher's song titles read on every album's tint, in both palettes an
   assert.equal(songTitleInk('#a32a2a', '#f5efe1', '#2b2722'), mix('#a32a2a', '#2b2722', 0.8));
 });
 
-test("a hint's album chip never prints cream on a stock too pale to hold it", () => {
+test("an album's chip never prints cream on a stock too pale to hold it", () => {
   for (const palette of [ALBUM_COLORS, CB_ALBUM_COLORS]) {
     const { albumChipStyle } = lift('../../js/app.js', 'albumChipStyle', {
       paperTextInk, albumColor: (a) => palette[a] || null, document: {}, getComputedStyle: () => ({ getPropertyValue: () => '#7a55b0' }),
@@ -121,10 +121,9 @@ test("a hint's album chip never prints cream on a stock too pale to hold it", ()
     // A guest's record is on nobody's palette and wears the run's bead (its night lettering is tested in dec21-e).
     assert.match(albumChipStyle('a guest record'), /^--chip:#7a55b0;/);
   }
-  assert.match(read('../styles.css'), /\.hint-chip \{[^}]*color: var\(--chip-ink, #fffdf6\)/);
-  // Both chips go through it: the hint ladder's and Home Turf's album buttons.
+  // Home Turf's album buttons go through it. The hints write an album in the page's own ink.
   const app = read('../js/app.js');
-  assert.equal(app.match(/class="(?:hint-chip[^"]*|cpa-album)"[^>]*style="\$\{albumChipStyle\(/g).length, 2);
+  assert.equal(app.match(/class="cpa-album"[^>]*style="\$\{albumChipStyle\(/g).length, 1);
   assert.match(read('../styles.css'), /\.cpa-album \{[^}]*color: var\(--chip-ink, #fffdf6\)/);
 });
 

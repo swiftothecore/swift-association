@@ -211,22 +211,12 @@ test("Off The Record puts the songs it lets in on the list", () => {
 
 /* ---------- The hint button ---------- */
 
-test("the hint button gives one number, and fills only the hints that can still be pressed", () => {
-  const said = (hintTier, hintBudgetLeft, album = false) => {
-    const btn = {};
-    lift(APP, "paintHintBtn", { hintTier, hintBudgetLeft, hintRungs: () => (album ? 2 : 3),
-      hintBudgetActive: () => Number.isFinite(hintBudgetLeft) }).paintHintBtn(btn);
-    return [text(btn.innerHTML), (btn.innerHTML.match(/<i>/g) || []).length];
-  };
-  assert.deepEqual(said(0, Infinity), ["need a hint? 3 of 3 left", 3]);
-  assert.deepEqual(said(1, Infinity), ["another hint? 2 of 3 left", 2]);
-  assert.deepEqual(said(3, Infinity), ["no more hints", 0], "and none when there are none");
-  assert.deepEqual(said(0, Infinity, true), ["need a hint? 2 of 2 left", 2], "Album Focus names the album already");
-  assert.deepEqual(said(2, Infinity, true), ["another hint? 1 of 2 left", 1]);
-  assert.deepEqual(said(0, 1), ["need a hint? 1 left this run", 1]);
-  assert.deepEqual(said(0, 40), ["need a hint? 40 left this run", 3]);
-  assert.deepEqual(said(1, 0), ["no more hints 0 left this run", 0]);
-  assert.deepEqual(said(3, 2), ["no more on this page 2 left this run", 0]);
+test("the hint button asks, and counts only a run's budget", () => {
+  const said = (hintTier, hintBudgetLeft) => text(lift(APP, "hintBtnHTML", { hintTier, hintBudgetLeft,
+    hintBudgetActive: () => Number.isFinite(hintBudgetLeft) }).hintBtnHTML().replace("<small>", " <small>"));
+  assert.deepEqual([0, 1, 2].map((tier) => said(tier, Infinity)), ["need a hint?", "another hint?", "last hint?"]);
+  assert.equal(said(0, 1), "need a hint? 1 left this run");
+  assert.equal(said(2, 40), "last hint? 40 left this run");
 });
 
 /* ---------- Devil's Path ---------- */

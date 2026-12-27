@@ -43,7 +43,7 @@ function pageWith(over = {}) {
   const shown = (y) => ({ getClientRects: () => (y == null ? [] : [1]), getBoundingClientRect: () => ({ top: y - page.y, bottom: y - page.y }) });
   const input = { disabled: false, parentElement: shown(at.line) };
   const way = shown(at.way ?? null);
-  const els = { feedback: { ...shown(at.verdict ?? null), querySelector: () => (at.way ? way : null) }, songInput: input, challBanner: shown(at.rule), challMargin: shown(at.count), wordDisplay: shown(at.word),
+  const els = { feedback: { ...shown(at.verdict ?? null), querySelector: () => (at.way ? way : null) }, songInput: input, challBanner: shown(at.rule), challMargin: shown(at.count), wordDisplay: { ...shown(at.word), parentNode: shown(at.lyric ?? null) },
     bonusInput: input, bonusDropdown: over.shelf?.list ? {} : null, bonusHud: shown(120), bonusTimer: shown(150),
     bonusPlayBody: { children: Object.entries(over.shelf?.body || {}).map(([name, y]) => ({ ...shown(y), matches: (sel) => sel.split(", ").includes("." + name) })) } };
   const page = { y: 0, seen: 411, scale: 1, touch: true, desk: "", ...over };
@@ -51,7 +51,7 @@ function pageWith(over = {}) {
     screens: { bonusplay: { classList: { contains: () => !!over.shelf }, style: {} },
       game: { ...shown(99), classList: { contains: () => true }, hasAttribute: () => !!page.slim, style: { set marginBottom(v) { page.desk = v; } } } },
     phoneViewport: () => !!page.phone, shownCoachmarkId: null, effectiveDropdown: () => true, getComputedStyle: () => ({ paddingBottom: "64px" }),
-    $: (id) => els[id], wordActBtn: () => page.act || null, touchFirst: () => page.touch, setTimeout: (f) => f(),
+    $: (id) => els[id], wordActBtn: () => page.act || null, hintLineUp: () => at.lyric != null, touchFirst: () => page.touch, setTimeout: (f) => f(),
     document: { get activeElement() { return page.blurred ? null : input; }, querySelector: () => shown(at.label), documentElement: { clientHeight: 844 } },
     window: { get visualViewport() { return { offsetTop: 0, pageTop: page.y, height: page.seen, scale: page.scale }; }, get scrollY() { return page.y; }, innerHeight: 844,
       scrollBy: ({ top }) => { page.y += top; }, scrollTo: ({ top }) => { page.y = top; } } });

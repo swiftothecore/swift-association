@@ -3216,8 +3216,8 @@ if (location.pathname.endsWith('/index.html')) {
            that could contradict the round about to open. -->
       <p id="excludedNote" class="excluded-note" aria-live="polite" style="display:none;"></p>
       <p id="gameHint" class="hint" hidden></p>
-      <button id="hintBtn" class="hint-btn" type="button" hidden>need a hint?</button>
-      <div id="hintBox" class="hint-box" aria-live="polite"></div>
+      <!-- For a page you are stuck on: the hint stamp, and the pass beside it where a page has no clock (renderPassRow). -->
+      <div id="askRow" class="ask-row"><button id="hintBtn" class="hint-btn" type="button" hidden>need a hint?</button></div>
     </div>
 
     <!-- Not a live region: read out whole, a miss was every song, album, count and button on it. sayVerdict says it in a line. -->

@@ -66,8 +66,9 @@ test("Lyric Lover's slips line counts a perfect line on the page that earned it"
 test("the last hint shuts a verse gauge that was already lit", () => {
   let read = null;
   const env = { roundClockPending: false, hintsAllowed: () => true, hintTier: 2, roundHintSong: { title: "t", lyrics: "l" },
-    roundHinted: [true], round: 1, hintsUsed: 1, currentSongs: [], $: (id) => ({ value: id === "songInput" ? "half a line" : "", classList: { remove() {} } }),
-    albumHintLadder: () => false, hintBudgetActive: () => false, songCount: () => 1, titleWordCount: () => 1,
+    roundHinted: [true], round: 1, hintsUsed: 1, hintUrgeTimer: null, rejectAnswered() {}, dismissCoachmark() {}, renderPromptChrome() {}, playSound() {}, applyInputHints() {},
+    hintLine: () => "a line", hintSaid: () => "", renderHintBtn() {}, requestAnimationFrame() {}, $: (id) => ({ value: id === "songInput" ? "half a line" : "", classList: { remove() {} } }),
+    albumHintLadder: () => false, hintBudgetActive: () => false,
     renderVerseMeter: (t) => { read = { t, tier: env.hintTier }; } };
   lift(APP, "useHint", env).useHint();
   assert.deepEqual(read, { t: "half a line", tier: 3 });

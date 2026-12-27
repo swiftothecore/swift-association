@@ -13689,59 +13689,94 @@
 
   /* ---------- Hints (progressive ladder) ---------- */
   .hint-btn[hidden] { display: none; }
-  /* A stamp in the era accent, the Insurance shield's sibling in the same slot under the
-     answer line. The ladder's three rungs are pips beneath the label (paintHintBtn in
-     app.js), filled for each reveal still to come on this page, so the ladder can be read
-     before it is touched. The nudge rocks the stamp rather than pulsing a wash behind it. */
+  /* A stamp in the era accent, the Insurance shield's sibling in the same slot under the answer line. It asks,
+     and that is all: what a hint has to say is written into the page itself (renderHintPrompt, hintSaid). The
+     nudge rocks the stamp rather than pulsing a wash behind it. */
   .hint-btn {
-    display: flex; flex-direction: column; align-items: flex-start; gap: 3px;
-    margin: 12px auto 0; padding: 7px 14px 7px 12px; cursor: pointer;
+    margin: 0; padding: 10px 13px 8px; cursor: pointer; white-space: nowrap;
+    font-family: var(--type); font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+    font-size: calc(12.5px + var(--text-size-adjust)); line-height: 1;
     color: var(--ink-accent); background: color-mix(in srgb, var(--ink-accent) 7%, var(--paper));
     border: 2px solid var(--ink-accent); border-radius: 3px;
     box-shadow: 0 0 0 1.5px var(--paper) inset, 2px 3px 0 color-mix(in srgb, var(--ink-accent) 22%, transparent);
     transform: rotate(-0.8deg);
     transition: background 0.14s ease, color 0.14s ease, transform 0.12s ease, opacity 0.15s;
   }
-  .hint-btn:focus-visible:not(:disabled) {
+  .hint-btn small { margin-left: 9px; font-weight: 400; font-size: calc(12px + var(--text-size-adjust)); letter-spacing: 0.2px; text-transform: none; }
+  .hint-btn:focus-visible {
     background: var(--ink-accent); color: var(--paper); transform: rotate(-0.8deg) translateY(-1px);
   }
-  @media (hover: hover) { .hint-btn:hover:not(:disabled) {
+  @media (hover: hover) { .hint-btn:hover {
     background: var(--ink-accent); color: var(--paper); transform: rotate(-0.8deg) translateY(-1px);
   } }
-  /* Spent, it still has something to say, so it is written in pencil, not faded, with its empty pips in the middle. */
-  .hint-btn:disabled {
-    cursor: default; color: var(--ink-soft); background: none; border-color: color-mix(in srgb, var(--ink-soft) 50%, transparent);
-    box-shadow: 0 0 0 1.5px var(--paper) inset; align-items: center;
-  }
-  .hint-lab {
-    font-family: var(--type); font-weight: 700; letter-spacing: 1.1px; text-transform: uppercase;
-    font-size: calc(12px + var(--text-size-adjust)); line-height: 1.1;
-  }
-  .hint-sub {
-    display: flex; align-items: center; gap: 6px; min-height: 1lh;   /* so the stamp stays as tall when the count goes */
-    font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 0.5px;
-  }
-  .hint-pips { display: inline-flex; gap: 3px; }
-  .hint-pips i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
-  .hint-pips i.spent { background: none; box-shadow: inset 0 0 0 1.2px currentColor; }
   .hint-btn.urge { animation: hintNudge 1.4s ease-in-out infinite; }
   @keyframes hintNudge {
     0%, 100% { transform: rotate(-0.8deg); }
     50% { transform: rotate(-2.2deg) scale(1.04); }
   }
-  .hint-box { text-align: center; margin-top: 10px; }
-  .hint-tier {
-    font-family: var(--hand); font-size: calc(20px + var(--text-size-adjust)); color: var(--ink); margin: 6px 0;
-  }
-  /* A phone's page with hints on it (applyInputHints): the line, the clues as they are taken, the button, and last
-     the instructions. The markup keeps the computer's order. */
+  /* The stamp and the pass, on one row that is there while either of them is. It keeps its height when the last
+     hint takes the stamp off it. */
+  .ask-row { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 40px; margin-top: 14px; }
+  .ask-row:not(:has(> :not([hidden]))) { display: none; }
+  /* A phone's page with hints on it (applyInputHints): the line, the row, and last the instructions, which would
+     otherwise put the stamp under the keyboard. The markup keeps the computer's order. */
   .hint-first { display: flex; flex-direction: column; }
-  .hint-first > .hint-box { order: 1; margin-top: 0; }
-  .hint-first > .hint-box:not(:empty) { margin-top: 8px; }
-  .hint-first .hint-tier { margin: 3px 0; }
-  .hint-first > .hint-btn { order: 2; }
-  .hint-first > .hunt-pass { order: 3; }
-  .hint-first > .hint { order: 4; }
+  .hint-first > .ask-row { order: 1; margin-top: 9px; }
+  .hint-first > .hint { order: 2; margin-top: 13px; }
+  .hint-last > .hint { min-height: calc(3.4em + 2px); justify-content: center; }   /* a computer's page: two lines of room, so the stamp never moves */
+
+  /* 1. THE ALBUM is written into the sentence over the word at its own size, and the sentence keeps the height it
+     had, so it has to keep to one row (hintNameFits). Its swipe is that record's colour, and so is the one behind the word. */
+  .hint-album {
+    font: 700 calc(23px + var(--text-size-adjust))/0 var(--hand); letter-spacing: 0; color: var(--ink); white-space: nowrap;   /* no height of its own: the word under it stays put */
+    padding: 0 7px 1px 6px; margin: 0 -2px;
+    background: linear-gradient(103deg, transparent 0 3px, color-mix(in srgb, var(--alb) var(--alb-strong, 46%), transparent) 3px calc(100% - 3px), transparent calc(100% - 3px)) 0 72% / 100% 60% no-repeat;
+    -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  }
+  .hint-album.is-fresh { animation: hint-album-in 0.4s ease-out backwards; }
+  @keyframes hint-album-in { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% -4% -20% 0); } }
+  .word-wrap[data-album] { --word-swipe: color-mix(in srgb, var(--alb) var(--alb-strong, 46%), transparent); }
+  :root[data-theme="dark"] { --alb-strong: 62%; }
+
+  /* 2. THE TITLE rules the answer line in one piece a word. Its first letter is asked for by the line's own
+     prompt, and never drawn standing on it (applyInputHints). */
+  @property --rule-gap { syntax: "<length>"; inherits: false; initial-value: 0px; }
+  :is(#screen-game, [data-flip-id="screen-game"]) .input-area[data-ruled] { border-bottom-color: transparent; }
+  .input-area[data-ruled]::after {
+    --rule-gap: 15px;
+    content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 3px; pointer-events: none;
+    --piece: calc((100% - (var(--pieces) - 1) * var(--rule-gap)) / var(--pieces));
+    background-color: var(--ink);
+    --cuts: repeating-linear-gradient(90deg, #000 0 var(--piece), transparent var(--piece) calc(var(--piece) + var(--rule-gap)));
+    -webkit-mask: var(--cuts); mask: var(--cuts);
+  }
+  .input-area[data-ruled]:has(#songInput:focus)::after { background-color: var(--ink-accent); }
+  .input-area[data-ruled="fresh"]::after { animation: hint-rule-parts 0.34s ease-out backwards; }
+  @keyframes hint-rule-parts { from { --rule-gap: 0px; } }
+  #screen-game .input-area[data-ruled]:has(#songInput.reject-pulse) { animation: none; }
+  .input-area[data-ruled]:has(#songInput.reject-pulse:not(.is-good))::after { animation: hint-rule-reject 0.5s ease; }
+  @keyframes hint-rule-reject { 50% { background-color: #b23a3a; } }
+
+  /* 3. THE LINE is written in round the word, which stays the word: the same size, on the same swipe. */
+  /* Rows may break inside the lyric but not where it meets the word, or a comma could start the next one. */
+  .word-wrap[data-line] { max-width: 560px; margin-left: auto; margin-right: auto; white-space: nowrap; text-wrap-style: balance; }
+  .word-wrap[data-line] .sung { white-space: normal; font: 600 calc(33px + var(--text-size-adjust))/1.2 var(--hand); color: var(--ink); }
+  .word-wrap[data-line] .word { padding: 0 5px; left: 0; line-height: 0.95; }
+  .sung b { font-weight: inherit; }
+  .word-wrap[data-line="fresh"] .sung-word { animation: hint-word-in 0.26s calc(140ms + var(--k) * 45ms) ease-out backwards; }
+  @keyframes hint-word-in { from { opacity: 0; } }
+
+  @media (max-width: 620px) {
+    .hint-album { font-size: calc(21px + var(--text-size-adjust)); }
+    .input-area[data-ruled]::after { --rule-gap: 9px; }
+    .word-wrap[data-line] .sung { font-size: calc(25px + var(--text-size-adjust)); }
+  }
+  body[data-reduce-motion="on"] :is(.hint-album, .sung-word) { animation: none; }
+  body[data-reduce-motion="on"] .input-area[data-ruled]::after { animation: none; }
+  @media (prefers-reduced-motion: reduce) {
+    body:not([data-reduce-motion="off"]) :is(.hint-album, .sung-word) { animation: none; }
+    body:not([data-reduce-motion="off"]) .input-area[data-ruled]::after { animation: none; }
+  }
 
   /* ---- Impostor challenge ---- */
   /* Under the answer line, the other way to resolve the page: the flag up beside the word, what a
@@ -13803,8 +13838,7 @@
      the class.) */
   [data-tapgrid="1"] .input-area,
   [data-tapgrid="1"] .hint,
-  [data-tapgrid="1"] .hint-btn,
-  [data-tapgrid="1"] .hint-box,
+  [data-tapgrid="1"] .ask-row,
   [data-tapgrid="1"] .verse-meter,
   [data-tapgrid="1"] .excluded-note { display: none !important; }
   .tap-grid {
@@ -13950,8 +13984,7 @@
 
   /* Common Thread: three lyric lines replace the prompt word; the typed input stays, but the
      suggestion/hint scaffolding goes (a dropdown of titles would give the thread away). */
-  [data-common="1"] .hint-btn,
-  [data-common="1"] .hint-box,
+  [data-common="1"] .ask-row,
   [data-common="1"] .verse-meter,
   [data-common="1"] .excluded-note { display: none !important; }
   .common-lines[hidden] { display: none; }
@@ -14031,16 +14064,6 @@
   @media (prefers-reduced-motion: reduce) {
     body:not([data-reduce-motion="off"]) .word-wrap.impostor-laugh .word, body:not([data-reduce-motion="off"]) .word-wrap.impostor-wronged .word { animation: none; }
     body:not([data-reduce-motion="off"]) .impostor-wipe, body:not([data-reduce-motion="off"]) .impostor-wipe .iw-inner { transition: none; }
-  }
-  .hint-chip {
-    display: inline-block; padding: 0 8px; border-radius: 10px;
-    font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); letter-spacing: 0.5px; text-transform: uppercase;
-    color: var(--chip-ink, #fffdf6); background: var(--chip, var(--bead)); vertical-align: middle;
-  }
-  .hint-line {
-    font-family: var(--hand); font-size: calc(24px + var(--text-size-adjust)); color: var(--ink); line-height: 1.3;
-    border-left: 3px solid var(--ink-accent); padding: 2px 0 2px 14px; margin: 8px 0 0;
-    text-align: left;
   }
   body[data-reduce-motion="on"] .hint-btn.urge { animation: none; }
   body[data-reduce-motion="on"] .hint-btn, body[data-reduce-motion="on"] .flag-btn, body[data-reduce-motion="on"] .path-skip-btn, body[data-reduce-motion="on"] .cover-strip, body[data-reduce-motion="on"] .date-stamp,
@@ -14578,7 +14601,7 @@
      The paint starts --hl-in short of the left edge: the hand leans right and the mark sits
      low, so an even overhang read as running off to the left of the word.
      The "more songs" rows are list items, not cards, so they are named here too. */
-  .lyric-card .lyric-line mark, .lyric-reveal--compact .lyric-line mark, .hint-line mark, .vw-say mark, .bg-only-line mark, .va-text mark, .sb-line mark, .whose-line-text mark, .bg-scrap.is-best .bg-scrap-word, .bg-blank, .dropdown .item:is(.active, :hover) .dd-title {
+  .lyric-card .lyric-line mark, .lyric-reveal--compact .lyric-line mark, .vw-say mark, .bg-only-line mark, .va-text mark, .sb-line mark, .whose-line-text mark, .bg-scrap.is-best .bg-scrap-word, .bg-blank, .dropdown .item:is(.active, :hover) .dd-title {
     --hl: var(--highlighter);
     color: var(--ink); font-weight: 700;
     padding: 0 4px; margin: 0;
@@ -14601,7 +14624,7 @@
   /* A mark inside a sung line hands its padding back as margin, so the pen overhangs the word
      without moving the text: padded and nothing more, it pushed the next character off and the
      line read "Please , take my hand". */
-  .lyric-card .lyric-line mark, .hint-line mark, .vw-say mark, .bg-only-line mark, .va-text mark, .sb-line mark { margin: 0 -4px; }
+  .lyric-card .lyric-line mark, .vw-say mark, .bg-only-line mark, .va-text mark, .sb-line mark { margin: 0 -4px; }
   .whose-line-text mark { font-weight: inherit; padding: 0 5px; margin: 0 -5px; }   /* a whole line, not one word of it */
   .whose-line-text:not(.is-home) mark { background: none; }
   .lyric-card:nth-child(3n+2) .lyric-line mark,
@@ -14870,9 +14893,7 @@
   .hunt-pass .countdown-skip { margin: 0; padding: 5px 6px; }
   @media (pointer: coarse) { .hunt-pass { margin: 5px 0 -9px; } }   /* a finger's 44px is taller than the line, so the air round it gives that back */
   .input-area:has(.song-input:not(:placeholder-shown)) ~ .hunt-pass { visibility: hidden; }
-  /* On a page with no clock it comes last, under the hint button and whatever that has written. */
-  .hunt-pass[data-for="stuck"] { margin: 14px 0 0; }
-  @media (pointer: coarse) { .hunt-pass[data-for="stuck"] { margin: 6px 0 -6px; } }
+  .hunt-pass[data-for="stuck"] { margin: 0; }   /* on a page with no clock it shares the hint stamp's row (.ask-row) */
   /* Hold sits beside skip as its quieter twin: same typewriter, same round pen and the same
      depth of underline, but in the soft ink and broken into dashes, because stopping is the
      lesser of the two ways off a verdict. The dashes are an SVG (HOLD_DASHES in app.js) because

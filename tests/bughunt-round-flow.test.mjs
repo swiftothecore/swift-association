@@ -116,7 +116,7 @@ test("a soft reject that wipes the line takes the gauge down with it", () => {
   const at = (top, bottom) => ({ getBoundingClientRect: () => ({ top, bottom }) }), aside = {};
   const el = { classList: { add() {}, remove() {}, toggle() {} }, offsetWidth: 0 };
   const help = (id, top) => ({ ...at(top, top + 40), classList: { toggle: (_, on) => { aside[id] = on; } } });
-  const helps = { hintBtn: help("hintBtn", 20), hintBox: help("hintBox", 90) };   // no pass on this page
+  const helps = { hintBtn: help("hintBtn", 20), passRow: help("passRow", 90) };
   const input = { value: "the line i sang", focus() {}, ...el };
   const flash = { ...el, querySelector: () => ({ innerHTML: "", ...at(8, 48) }) };
   const ctx = vm.createContext({
@@ -129,7 +129,7 @@ test("a soft reject that wipes the line takes the gauge down with it", () => {
   vm.runInContext("softRejectFlash('nope')", ctx);
   assert.equal(input.value, "");
   assert.deepEqual(meter, [""]);
-  assert.deepEqual(aside, { hintBtn: true, hintBox: false }, "only what the note lies on steps aside for it");
+  assert.deepEqual(aside, { hintBtn: true, passRow: false }, "only what the note lies on steps aside for it");
   // A flash that keeps the line keeps the gauge reading it.
   input.value = "still here";
   vm.runInContext("softRejectFlash('keep going', true)", ctx);

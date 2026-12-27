@@ -1161,7 +1161,7 @@ function fitAnswerDropdown(dd, input, follow = true) {
   }
   dd.style.maxHeight = room + "px";
   // On a phone a short list ended halfway down the help under it, which showed as the bottom half of a line of type. What
-  // the list cuts through is put away while it is open, and keeps its room. Not the clues, which are being read.
+  // the list cuts through is put away while it is open, and keeps its room.
   if (dd.id === "dropdown" && phoneViewport()) {
     const card = dd.getBoundingClientRect();
     for (const id of ["gameHint", "impostorNote", "hintBtn", "passRow"]) {
@@ -1342,7 +1342,8 @@ function bringPageUp(opening = false, card = CARD_ROOM) {
       document.querySelector("#screen-game .word-label"),
       // Impostor's flag and Word Swap's eraser sit level with the label, so they stay in sight until a
       // list needs the room.
-      ...(!opening && wordActBtn() ? [] : [$("wordDisplay")])])
+      // With the last hint's lyric written round it, the word is part of a line, and the line is what stays in sight.
+      ...(!opening && wordActBtn() ? [] : [hintLineUp() ? $("wordDisplay").parentNode : $("wordDisplay")])])
     .filter((el) => el && el.getClientRects().length)
     .map((el) => el.getBoundingClientRect().top - top).filter((y) => y < line);
   if (!over.length) return;
@@ -24882,7 +24883,7 @@ const TYPE_HINT_FULL_PAGES = 8;    // pages a segment stays a full sentence
 const TYPE_HINT_SHORT_PAGES = 30;  // ...then its short form, until this many; then gone, unless sticky
 // Every segment id typeHintSegments can produce, and the bonus shelf's one-word. Only the dev panel reads
 // this (nothing in the fade itself needs the roster). Keep it in step when a segment is added.
-const TYPE_HINT_IDS = ["common-word", "after-hint", "whole-line", "write-long", "sing-line", "top-match", "no-suggestions",
+const TYPE_HINT_IDS = ["common-word", "whole-line", "write-long", "sing-line", "top-match", "no-suggestions",
                        "verse-bonus", "late-match", "pass-page", "one-word"];
 
 function keycap(label) { return `<kbd class="keycap">${label}</kbd>`; }
@@ -24936,14 +24937,6 @@ function typeHintSegments(input) {
     return [{ id: "common-word", sticky: true,
       full: `Type the one word running through all ${n} lines, <span class="nowrap">then ${enterCap()}.</span>`,
       short: `${enterCap()} the word all ${n} share` }];
-  }
-  // The last hint puts the line itself on the page, which closes lyric-line answering (see
-  // submitAnswer), so this is a genuine mid-page rule change and says so.
-  if (hintTier >= 3) {
-    input.placeholder = "now name the song…";
-    return [{ id: "after-hint", sticky: true,
-      full: "The line below is your clue. Name the song it comes from.",
-      short: "name the song the line is from" }];
   }
   // Lyric Lover and Long Story Long are won on what is written, and the verse bonus decides neither.
   if (verseRuleActive()) {
@@ -25018,7 +25011,7 @@ function typeHintSegments(input) {
       full: `${keycap("Enter")} on an empty line passes the page too.`,
       short: `and ${keycap("Enter")} on an empty line to pass` });
   }
-  // Nothing about the hint button: its own stamp asks "need a hint?" and says how many are left.
+  // Nothing about the hint button: its own stamp asks "need a hint?".
   return segs;
 }
 
@@ -25051,11 +25044,26 @@ function releasePageLines() {
 function applyInputHints() {
   const input = $("songInput");
   const hint = $("gameHint");
-  // On a phone the hint button stands straight under the line, where the keyboard leaves it in sight. A clue is
-  // written between the two, in place of all of this.
-  const hintFirst = phoneViewport() && (hintsAllowed() || hintTier > 0) && !!roundHintSong;   // and stays there once the last hint is spent
+  // On a phone the hint button stands straight under the line, where the keyboard leaves it in sight, and all of
+  // this comes under it.
+  const asks = (hintsAllowed() || hintTier > 0) && !!roundHintSong;   // and still, once the last hint is spent
+  const hintFirst = asks && phoneViewport();
   $("playArea").classList.toggle("hint-first", hintFirst);
+  // On a computer they stand over the button, in room for two lines whatever they say, so it stays under the pointer.
+  $("playArea").classList.toggle("hint-last", asks && !hintFirst);
   const segs = typeHintSegments(input);
+  // A hint has changed the page, and this says what changed until the next one does. The line's own prompt asks
+  // for the letter. It is never drawn on the line as a letter: standing where the answer goes it read as typed
+  // already, and a player would start at the second one.
+  if (hintTier > 0) {
+    const letter = hintTitleShape().letter;
+    if (hintTier >= 2) input.placeholder = window.innerWidth - (settings.textSize === "large" ? 52 : 0) < 340 ? `starts with ${letter}…` : `a title starting with ${letter}…`;
+    hint.innerHTML = `<span class="hint-bit">${escapeHtml(hintSaid())}</span>`;
+    hint.dataset.form = "long";
+    hint.hidden = false;
+    resizeSongInput();
+    return;
+  }
   const shown = segs.filter((s) => typeHintTier(s) !== "off");
   // Sentences stack, and while any part is still said in full they all are: a short part under a sentence opened
   // in lower case. Once none is, the short parts are one sentence, with commas, which breaks between them where it
@@ -25067,8 +25075,8 @@ function applyInputHints() {
   hint.innerHTML = (full || !bits.length ? bits : [line]).map((b) => `<span class="hint-bit">${b}</span>`).join("");
   hint.dataset.form = full ? "long" : "short";
   // Empty means empty: an all-retired hint must take its margin with it, or the input keeps
-  // sitting above a gap that nothing is in any more.
-  hint.hidden = shown.length === 0 || (hintFirst && hintTier > 0);
+  // sitting above a gap that nothing is in any more. The one gap kept is the one a hint is about to be said in.
+  hint.hidden = shown.length === 0 && (!asks || hintFirst);
   noteTypeHintsSeen(segs);
   // the placeholder may have changed length, and the empty field is sized to it
   resizeSongInput();
@@ -25104,7 +25112,8 @@ function renderPassRow() {
   if (stuck) row.dataset.for = "stuck";
   row.innerHTML = `<span>${stuck ? "stuck on this one?" : "not this page?"}</span>` +
     `<button type="button" id="passBtn" class="countdown-skip" aria-label="Pass this page"><span class="cd-skip-word">pass</span> ${CTA_ARROW}</button>`;
-  if (stuck) $("hintBox").after(row); else $("gameHint").before(row);
+  // On the hint button's own row where there is one: both are for a page you are stuck on.
+  if (stuck) $("askRow").append(row); else $("gameHint").before(row);
   const btn = $("passBtn");
   btn.addEventListener("mousedown", (e) => e.preventDefault());   // the line keeps its focus, and a phone its keyboard
   btn.addEventListener("click", passPage);
@@ -25151,7 +25160,6 @@ function hintsAllowed() {
 // ladder there is two rungs, the first press landing straight on tier 2 (count and shape), so
 // every `hintTier >= 3` check below still means "the line is on the page".
 function albumHintLadder() { return gameType === "album" && !!focusAlbum; }
-function hintRungs() { return albumHintLadder() ? 2 : 3; }
 
 const HINT_URGE_MS = 6000;    // idle on a clockless page before the hint button pulses
 const HINT_STUCK_MS = 20000;  // idle with nothing typed before the first game's "stuck?" note
@@ -25159,9 +25167,7 @@ const HINT_STUCK_MS = 20000;  // idle with nothing typed before the first game's
 function renderHintAffordance() {
   clearTimeout(hintUrgeTimer);
   const btn = $("hintBtn");
-  const box = $("hintBox");
-  box.innerHTML = "";
-  hintTier = 0;
+  if (hintTier) { hintTier = 0; renderPromptChrome(); }   // a page turn has cleared it already; the dev panel's word swap has not
   holdPageLines(false);
   // One fresh page = one showing banked against the typing hint's fade. A tap grid hides the whole
   // writing line, so nothing was shown there and nothing is spent.
@@ -25169,10 +25175,8 @@ function renderHintAffordance() {
   applyInputHints();   // restore the default placeholder/hint (a prior round's tier-3 may have changed it)
   if (!btn) return;
   btn.classList.remove("urge");
-  if (hintsAllowed() && roundHintSong) {
-    btn.hidden = false;
-    btn.disabled = false;
-    paintHintBtn(btn);
+  renderHintBtn();
+  if (!btn.hidden) {
     // Relaxed has no clock: nudge after a few idle seconds instead of at half-time. The pulse
     // alone is the nudge: the button already says "need a hint?". The "stuck?" note waits much
     // longer, for a newcomer who has really stopped, since six seconds is only reading time.
@@ -25189,13 +25193,20 @@ function renderHintAffordance() {
         }, HINT_STUCK_MS - HINT_URGE_MS);
       }, HINT_URGE_MS);
     }
-  } else {
-    btn.hidden = true;
   }
 }
 
-// Reveal the next hint tier (1 = count + album, 2 = title shape, 3 = lyric line). Album Focus
-// skips tier 1 (see albumHintLadder), so its first press reveals the count with the shape.
+/* THERE IS NO HINT PANEL. Each hint changes something the page already has, and the instructions under the
+   line say in plain words what changed (hintSaid):
+     1  the album: the sentence over the word names it, and the highlighter behind the word turns its colour
+     2  the title: the answer line is ruled in one piece a word, and its prompt asks for the first letter
+     3  the line:  the rest of the lyric is written in round the word
+   The first and last are renderPromptChrome's to draw, because it owns the word and its label. Five designs that
+   set the clues out on something of their own (a card, notes, a pencil, blanks, stamps) were turned down for
+   being exactly that: scripts/ui/hints. */
+
+// Reveal the next hint tier. Album Focus skips tier 1 (see albumHintLadder), so its first press reveals the
+// count with the title's shape.
 function useHint() {
   if (roundClockPending || !hintsAllowed() || hintTier >= 3 || !roundHintSong) return;
   if (hintTier === 0 && !roundHinted[round - 1]) {
@@ -25205,65 +25216,129 @@ function useHint() {
   hintTier++;
   if (hintTier === 1 && albumHintLadder()) hintTier = 2;
   if (hintBudgetActive()) hintBudgetLeft--;   // each reveal spends one from the run's budget
-  const btn = $("hintBtn");
   clearTimeout(hintUrgeTimer);
-  if (btn) btn.classList.remove("urge");
+  $("hintBtn").classList.remove("urge");
   dismissCoachmark();   // they've engaged the hint ladder; clear the guided nudge if it's up
-  rejectAnswered();     // and a refusal, which stands where the clue is about to be written
+  rejectAnswered();     // and a refusal, which lies over what is about to be written
 
-  const box = $("hintBox");
-  const tiers = [];
-  // Tier 1: how many songs, and the album of one of them (era/album-coloured chip).
-  if (hintTier >= 1) {
-    const n = songCount(currentSongs);
-    const album = roundHintSong.album || "";
-    const chip = album && !albumHintLadder()
-      ? ` · one's from <span class="hint-chip" style="${albumChipStyle(album)}">${escapeHtml(albumInWords(album))}</span>`
-      : "";
-    tiers.push(`<p class="hint-tier">in <b>${n}</b> song${n === 1 ? "" : "s"}${chip}</p>`);
-  }
-  // Tier 2, the title's shape: first letter + word count.
-  if (hintTier >= 2) {
-    const title = roundHintSong.title || "";
-    // A letter or a digit: "22" starts with a 2, and a letters-only search printed "?" for it.
-    const letter = (title.match(/[a-z0-9]/i) || ["?"])[0].toUpperCase();
-    // An ellipsis written between two words parts them: "Come Back...Be Here" is four words.
-    const words = titleWordCount(title.replace(/(?<=\p{L})(?:\.{2,}|…)(?=\p{L})/gu, " "));
-    tiers.push(`<p class="hint-tier">its title starts with “<b>${escapeHtml(letter)}</b>” · ${words} word${words === 1 ? "" : "s"}</p>`);
-  }
-  // Tier 3: the actual lyric line, prompt word highlighted.
-  if (hintTier >= 3) {
-    const line = extractLineWithWord(roundHintSong.lyrics, currentWord, effectiveStrict());
-    tiers.push(`<blockquote class="hint-tier hint-line">${highlightWord(line, currentWord)}</blockquote>`);
-  }
-  box.innerHTML = tiers.join("");
+  renderPromptChrome(true);
   playSound("hint");   // two notes left hanging as the clue reveals, under the verdicts
-
-  // Re-read the typing hint against the new state: past tier 3 the line itself is on screen,
-  // which closes lyric-line answering (see submitAnswer), and on the way there a spent hint
-  // has just moved the budget the hint chip is reading out.
+  // Re-read the instructions against the new state: past tier 3 the line itself is on screen, which closes
+  // lyric-line answering (see submitAnswer).
   applyInputHints();
   // The gauge shuts with it: one already lit went on promising a verse bonus for the line.
   if (hintTier >= 3) renderVerseMeter($("songInput").value);
-  // Retired at the top of the ladder, or part-way up it once a run's budget is dry.
-  if (btn) {
-    paintHintBtn(btn);
-    btn.disabled = hintTier >= 3 || hintBudgetLeft <= 0;
+  $("srStatus").textContent = (hintTier >= 3 ? `${hintLine()}. ` : "") + hintSaid();
+  renderHintBtn();
+  // A long lyric takes rows, and moves the writing line down towards a phone's keyboard.
+  if (hintTier >= 3) requestAnimationFrame(() => bringPageUp());
+}
+
+const hintLine = () => censor(extractLineWithWord(roundHintSong.lyrics, currentWord, effectiveStrict()));
+const hintLineUp = () => hintTier >= 3 && !!roundHintSong;
+// The title's first letter and how many words it has.
+function hintTitleShape() {
+  const title = roundHintSong.title || "";
+  // A letter or a digit: "22" starts with a 2, and a letters-only search printed "?" for it.
+  return { letter: (title.match(/[a-z0-9]/i) || ["?"])[0].toUpperCase(),
+    // An ellipsis written between two words parts them: "Come Back...Be Here" is four words.
+    words: titleWordCount(title.replace(/(?<=\p{L})(?:\.{2,}|…)(?=\p{L})/gu, " ")) };
+}
+// A record's name as a sentence takes it after "from". Some shelves are not albums, and an album named for
+// whoever made it reads as naming them.
+const HINT_SHELVES = { "Collaborations": "the collaborations", "Soundtracks": "the soundtracks", "Singles": "the singles", "Christmas Songs": "the Christmas songs",
+  "Songs From Movies": "the movie songs", "Written for Others": "the songs written for others", "Holiday Collection": "the Holiday Collection" };
+function hintAlbumInWords(album, short = false) {
+  return HINT_SHELVES[album] || (GUESTS.some((g) => g.name === album) ? `the ${album} album` : short ? sleeveName(albumInWords(album)) : albumInWords(album));
+}
+// What the last hint changed, in one sentence or two.
+function hintSaid() {
+  const { letter, words } = hintTitleShape(), n = songCount(currentSongs), only = n === 1;
+  const shaped = `starts with ${letter} and is ${countWord(words)} word${words === 1 ? "" : "s"} long.`;
+  const said = hintTier >= 3 ? `That’s a line from it. The title starts with ${letter}.`
+    : hintTier === 1 ? (only ? "Only one song has it, and it’s" : `${n} songs have it. One of them is`) + ` from ${hintAlbumInWords(roundHintSong.album || "")}.`.replace(/([.?!])\.$/, "$1")   // one record is called "…WHERE DO WE GO?"
+    : albumHintLadder() ? (only ? "Only one song here has it. It " : `${n} songs here have it. One of them `) + shaped
+    : (only ? "It " : "That one ") + shaped;
+  return said + (hintTier < 3 && hintBudgetLeft <= 0 ? " No more hints this run." : "");
+}
+
+// The hints as the prompt wears them. Called by renderPromptChrome alone, last, with the label already written.
+function renderHintPrompt(wrap, label, fresh) {
+  const word = $("wordDisplay"), song = hintTier > 0 ? roundHintSong : null, line = hintLineUp();
+  const named = !!song && !albumHintLadder() && !!song.album;
+  // A guest's record has no colour in her palette, and wears the run's own bead.
+  if (named) wrap.style.setProperty("--alb", albumColor(song.album) || "var(--bead)"); else wrap.style.removeProperty("--alb");
+  wrap.toggleAttribute("data-album", named);
+  const area = document.querySelector("#screen-game .input-area");
+  if (song && hintTier >= 2) area.dataset.ruled = fresh && !area.hasAttribute("data-ruled") ? "fresh" : ""; else area.removeAttribute("data-ruled");
+  area.style.setProperty("--pieces", song && hintTier >= 2 ? hintTitleShape().words : 1);
+  if (song) {
+    // Word Swap's eraser lies over the end of a phone's label, so there the name is only in the sentence below.
+    const phone = phoneViewport(), from = named && !(phone && wordActBtn())
+      ? ` from <span class="hint-album${fresh && hintTier === 1 ? " is-fresh" : ""}" style="--alb:${albumColor(song.album) || "var(--bead)"}">${escapeHtml(hintAlbumInWords(song.album, phone))}</span>` : "";
+    // The fullest wording that keeps to its row. A record too long for all of them is named in the sentence below.
+    const asks = line ? [...(phone && from ? [] : [`name the song${from} that goes`]), `the one${from} that goes`, `a line${from}`, "name the song that goes"]
+      : from ? [`${lastPageKnown() ? "one last" : "write a"} song${from} with`, `a song${from} with`, label.innerHTML] : [];
+    for (const ask of asks) { label.innerHTML = ask; if (hintNameFits(label)) break; }
+  }
+
+  const was = line && fresh ? word.getBoundingClientRect() : null;
+  wrap.querySelectorAll(".sung").forEach((el) => el.remove());
+  if (!line) {
+    if (wrap.hasAttribute("data-line")) word.textContent = printedWord(currentWord);
+    wrap.removeAttribute("data-line");
+    return;
+  }
+  // The word stays the word, in the form it is sung in, and the lyric goes in either side of it.
+  const cut = document.createElement("template");
+  cut.innerHTML = highlightWord(hintLine(), currentWord);
+  const mark = cut.content.querySelector("mark");
+  if (!mark) return;
+  let k = 0;
+  const written = (nodes) => {
+    const el = document.createElement("span");
+    el.className = "sung";
+    for (const node of nodes) for (const bit of node.textContent.split(/(\s+)/)) {
+      if (!bit.trim()) { el.append(bit); continue; }
+      const w = document.createElement(node.nodeName === "MARK" ? "b" : "span");
+      w.className = "sung-word"; w.style.setProperty("--k", k++); w.textContent = bit;
+      el.append(w);
+    }
+    return el;
+  };
+  const all = [...cut.content.childNodes], at = all.indexOf(mark), before = all.slice(0, at), after = all.slice(at + 1);
+  if (word.textContent !== mark.textContent) word.textContent = mark.textContent;
+  word.before(written(before));
+  word.after(written(after));
+  wrap.dataset.line = fresh ? "fresh" : "";
+  // It moves to its place in the line, and the line is written round it.
+  if (was && !motionReduced() && !animInstant() && word.animate) {
+    const now = word.getBoundingClientRect();
+    word.animate([{ translate: `${was.left + was.width / 2 - now.left - now.width / 2}px ${was.top - now.top}px` }, {}], { duration: 320, easing: "cubic-bezier(.3,.8,.35,1)" });
   }
 }
 
-// The hint stamp (styles.css, "Hints"): the label, then the ladder's rungs as pips, one
-// filled per reveal still to come on this page, so the ladder is visible before it is touched.
-// Custom mode and Pocket Hints have a budget for the whole run. There the budget is the one number,
-// and only the rungs it can still pay for are filled.
-function paintHintBtn(btn) {
-  const rungs = hintRungs(), budget = hintBudgetActive();
-  const left = hintTier ? 3 - hintTier : rungs, lit = Math.min(left, hintBudgetLeft);
-  const label = lit ? (hintTier ? "another hint?" : "need a hint?")
-    : budget && hintBudgetLeft ? "no more on this page" : "no more hints";
-  const pips = Array.from({ length: rungs }, (_, i) => i).map((i) => `<i${i < lit ? "" : ` class="spent"`}></i>`).join("");
-  btn.innerHTML = `<span class="hint-lab">${label}</span>` +
-    `<span class="hint-sub"><span class="hint-pips" aria-hidden="true">${pips}</span>${budget ? `${hintBudgetLeft} left this run` : left ? `${left} of ${rungs} left` : ""}</span>`;
+// Whether the sentence over the word is on one row, and clear of the rarity stamp pressed at the end of it.
+function hintNameFits(label) {
+  const words = document.createRange(), stamp = $("rarityStamp");
+  words.selectNodeContents(label);
+  const right = words.getBoundingClientRect().right, name = label.querySelector(".hint-album");
+  return !name || (label.scrollHeight < 2 * parseFloat(getComputedStyle(label).fontSize)
+    && right <= (stamp.classList.contains("show") ? stamp.getBoundingClientRect().left - 4 : label.getBoundingClientRect().right));
+}
+
+// The hint stamp (styles.css, "Hints"): up while there is a hint to give, and gone after the last. Custom mode
+// and Pocket Hints have a budget for the whole run, and it says what is left of it. The pass shares its row.
+function renderHintBtn() {
+  const btn = $("hintBtn"), up = hintsAllowed() && !!roundHintSong && hintTier < 3;
+  btn.hidden = !up;
+  if (up) btn.innerHTML = hintBtnHTML();
+  const row = $("passRow");
+  if (row?.dataset.for === "stuck") row.firstElementChild.textContent = up ? "or" : "stuck on this one?";
+}
+function hintBtnHTML() {
+  const ask = hintTier === 0 ? "need a hint?" : hintTier === 2 ? "last hint?" : "another hint?";
+  return ask + (hintBudgetActive() ? `<small>${hintBudgetLeft} left this run</small>` : "");
 }
 
 /* ---------- The randomiser ----------
@@ -26934,7 +27009,7 @@ function lastPageKnown() { return plainRun() && gameType !== "infinite" && round
 // over each other's answer on the same handful of elements. So this function is the single owner
 // of .word-wrap, .word-label and #wordExtra: nothing outside it writes to them. Extend the rule
 // table here rather than reaching for those elements from a rule's own code.
-function renderPromptChrome() {
+function renderPromptChrome(freshHint = false) {
   const ww = document.querySelector(".word-wrap");
   const wl = document.querySelector(".word-label");
   const extra = $("wordExtra");
@@ -26993,6 +27068,7 @@ function renderPromptChrome() {
       wl.innerHTML = `<span class="word-trick${fresh ? " is-new" : ""}">${WORD_TRICKS[rung]}</span>`;
     }
   }
+  if (ww && wl) renderHintPrompt(ww, wl, freshHint);
 }
 
 /* ---------- Rule marks: the terms of the page ---------- */
@@ -33460,6 +33536,7 @@ function advanceRound(options = {}) {
   wordConcealed = wagerRuleActive();
   const wrap = $("wordDisplay").parentNode;   // .word-wrap
   renderPromptSwipe();
+  hintTier = 0;                               // the last page's hints are written in the prompt, and go with it
   $("wordDisplay").textContent = printedWord(currentWord);   // before its stamp, so a screen reader says the two in that order
   renderRarityStamp();
   wrap.classList.remove("vanished");          // clear any prior round's vanish
@@ -34783,7 +34860,7 @@ function softRejectFlash(html, keep, good = false) {
   el.classList.add("show");
   // What the note lies on steps aside for it. The rest of the help stays: this is when somebody stuck wants it.
   const foot = el.querySelector(".rf-text").getBoundingClientRect().bottom;
-  for (const id of ["hintBtn", "hintBox", "passRow"]) $(id)?.classList.toggle("under-note", $(id).getBoundingClientRect().top < foot);
+  for (const id of ["hintBtn", "passRow"]) $(id)?.classList.toggle("under-note", $(id).getBoundingClientRect().top < foot);
   rejectShownAt = performance.now();
   input.classList.remove("reject-pulse");
   void input.offsetWidth;
@@ -42354,8 +42431,8 @@ function redrawUnderSettings(key) {
 
 // The page being played, when Settings changes the album palette or the explicit-words switch over
 // it: the rule banner, the tiles and the lines a challenge lays out print titles, lyrics and album
-// colours, and a swear switched off stayed on the page that had just shown it. A verdict and an
-// opened hint are not written twice, so there the words already printed are masked where they stand.
+// colours, and a swear switched off stayed on the page that had just shown it. A verdict is not
+// written twice, so there the words already printed are masked where they stand.
 function repaintLivePage() {
   if (!roundLocked) {
     renderChallengeProgress();
@@ -42364,6 +42441,7 @@ function repaintLivePage() {
     renderWhoseLine();
     renderCommonUI();
     renderExcludedNote();
+    if (hintTier > 0) renderPromptChrome();   // the hints are written in the prompt, in an album's colour
     if ($("dropdown").classList.contains("show")) renderDropdown();
   }
   recensorPage(screens.game);
@@ -42378,7 +42456,7 @@ function recensorPage(root) {
   while (texts.nextNode()) {
     const node = texts.currentNode, [before, after] = uncensoredText.get(node) || [];
     const was = after === node.nodeValue ? before : node.nodeValue, now = censor(was);
-    if (now === node.nodeValue || node.parentElement.closest(".word-wrap")) continue;
+    if (now === node.nodeValue || node.parentElement.closest(".word-wrap .word")) continue;
     uncensoredText.set(node, [was, now]);
     node.nodeValue = now;
   }
@@ -42449,10 +42527,7 @@ function wireSettingsBody() {
     if (k === "enableHints" && screens.game.classList.contains("active")) renderRuleTerms();   // the hint mark goes with the hints
     if (k === "enableHints" && screens.game.classList.contains("active") && !roundLocked) {
       // Do not reset the ladder: already revealed hints and their accounting survive a toggle.
-      const btn = $("hintBtn");
-      btn.hidden = !hintsAllowed() || !roundHintSong;
-      btn.disabled = hintTier >= 3;
-      if (!btn.hidden) paintHintBtn(btn);
+      renderHintBtn();
       if (!hintsAllowed()) $("hintBtn").classList.remove("urge");
       applyInputHints();
     }

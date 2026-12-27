@@ -181,7 +181,7 @@ test("the way on is laid again at the foot of an answer only while the first is 
 });
 
 test("the title that may not be used is named straight under the line, before the instructions", () => {
-  const order = ['class="input-area"', 'id="excludedNote"', 'id="gameHint"', 'id="hintBox"'].map((id) => html.indexOf(id));
+  const order = ['class="input-area"', 'id="excludedNote"', 'id="gameHint"', 'id="askRow"'].map((id) => html.indexOf(id));
   assert.deepEqual(order, [...order].sort((a, b) => a - b));
   assert.equal(html.split('id="excludedNote"').length, 2);
 });
