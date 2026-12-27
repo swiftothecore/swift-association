@@ -875,6 +875,11 @@ body::before {
 .sx-page :is(button, a, select):focus-visible, .sx-back:focus-visible {
   outline: 2px solid var(--pen); outline-offset: 3px;
 }
+/* An album tab is pulled out of the book instead, and underlined in the same pen: an outline ran off the screen's edge. */
+.sx-rail button:focus-visible {
+  outline: 2px solid transparent; transform: rotate(0) translateX(-9px); background: var(--paper); color: var(--ink); font-weight: 700;
+  text-decoration: underline 2px var(--pen); text-underline-offset: 4px; box-shadow: 0 2px 5px rgba(43, 39, 34, 0.3);
+}
 /* Album colour still marks the divider and spine; high contrast uses the page ink to read. */
 :root[data-contrast="high"] .sx-song-title { color: var(--ink); }
 

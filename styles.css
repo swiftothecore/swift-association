@@ -3515,7 +3515,7 @@
     --turn-shade: rgba(0, 0, 0, 0.35);
   }
   body[data-contrast="high"] .turn-slip { --turn-paper: var(--paper); }
-  .turn-slip:is(:hover, :focus-visible) { --turn-ear: 27px; }
+  .turn-slip:hover { --turn-ear: 27px; }
   .turn-slip:active { translate: 2px 2px; filter: drop-shadow(1px 1px 0 var(--turn-shade)); }
   .turn-sheet {
     position: relative; display: flex; align-items: center; justify-content: center; gap: 0.5em;
@@ -4427,7 +4427,7 @@
     clip-path: polygon(0 50%, 60% 0, 100% 12%, 100% 88%, 60% 100%);
   }
   .sign-pen-clip { position: absolute; top: -4px; right: 16px; width: 38%; height: 6px; border-radius: 3px 1px 1px 3px; background: #c9a24a; box-shadow: 0 0 0 1px #8d6f2a; }
-  .sign-pen:hover, .sign-pen:focus-visible { transform: translateX(-5px) rotate(-2deg); }
+  .sign-pen:hover { transform: translateX(-5px) rotate(-2deg); }
   .rec-pol-btn { flex: none; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; line-height: 0; }
   .rec-pol-btn:focus-visible { outline: 2px solid var(--ink-accent); outline-offset: 4px; border-radius: 3px; }
 
@@ -7195,10 +7195,6 @@
     .bg-who:not(:disabled):hover .bg-who-stamp::after { opacity: 1; }
     .bg-who[data-v="both"]:not(:disabled):hover .bg-who-strike { transform: translate(5px, 5px); }
   }
-  /* From the keyboard it is stitched round, as Redacted's tape is, and "both" a little wider, to clear its second strike. */
-  .bg-who:focus-visible { outline: none; }
-  .bg-who:focus-visible .bg-who-stamp { outline: 1.5px dashed var(--ink-soft); outline-offset: 5px; }
-  .bg-who[data-v="both"]:focus-visible .bg-who-stamp { outline-offset: 7px; }
 
   /* THE REVEAL: the true stamp is the one that actually took the ink, filled solid, name knocked
      out in paper, while the others stay as light impressions. There is NO GOLD anywhere here and
@@ -7325,8 +7321,6 @@
   .bg-nash-rules { width: 82%; height: 5px; border-top: 1.5px solid var(--nash-ink); border-bottom: 1px solid var(--nash-ink); opacity: 0.7; }
   @media (hover: hover) { .bg-nash:not([disabled]):hover .bg-nash-card { background: var(--nash-wash); } }
   .bg-nash:not([disabled]):active .bg-nash-card { transform: translate(1px, 1px); }
-  .bg-nash:focus-visible { outline: none; }
-  .bg-nash:focus-visible .bg-nash-card { outline: 1.5px dashed var(--ink-soft); outline-offset: 4px; }
   /* THE TRUE DOOR TOOK THE INK and the other is left as an impression, Aaron or Jack's "this
      one printed", said again deliberately rather than invented a fourth way. On a poster block
      it is also literally what printing does: the type knocks out of the solid. */
@@ -7449,8 +7443,6 @@
   .bg-pen-row:has(.is-missed) .bg-pen:not(.is-answer, .is-missed) { opacity: var(--unpicked); }
   .bg-pen:active:not(:disabled) .bg-pen-slip { transform: translateY(1px); }
   @media (hover: hover) { .bg-pen:not(:disabled):hover .bg-pen-slip { border-color: rgba(var(--line-rgb), 0.45); } }
-  .bg-pen:focus-visible { outline: none; }
-  .bg-pen:focus-visible .bg-pen-slip { outline: 1.5px dashed var(--ink-soft); outline-offset: 2px; }
 
   /* The slips' night inks. Oxblood writing is a hole in a near-black page, and lifted until it reads it is the red
      pen's own pink, so the right answer looked marked wrong. The true slip is dipped in the ink instead, the
@@ -7545,9 +7537,6 @@
     :root[data-theme="dark"] .bg-tape:hover:not(.is-open) .bg-tape-strip { background: #9a8e76; box-shadow: 0 2px 3px rgba(0,0,0,0.5); }
   }
   .bg-tape:active:not(.is-open) .bg-tape-strip { transform: translateY(1px); }
-  /* The keyboard's mark goes round the tape, since the word it would outline is under it. */
-  .bg-tape:focus-visible { outline: none; }
-  .bg-tape:focus-visible .bg-tape-strip { outline: 1.5px dashed var(--ink-soft); outline-offset: 2px; }
   /* Rows a thumb can tell apart, with a strip taking the tap from anywhere in its row: a slip onto the
      row above buys a word nobody wanted. An answered verse closes up again. */
   @media (pointer: coarse) {
@@ -10599,7 +10588,6 @@
   .risk-stake-btn + .risk-stake-btn { border-left: 2px dashed var(--slip-edge); }
   .risk-stake-btn:first-child { border-left: 1.5px solid var(--slip-edge); border-bottom-left-radius: 5px; }
   .risk-stake-btn:last-child { border-right: 1.5px solid var(--slip-edge); border-bottom-right-radius: 5px; }
-  .risk-stake-btn:focus-visible { z-index: 1; outline: 2px solid var(--red-pen); outline-offset: -5px; }
   @media (hover: hover) { .risk-stake-btn:hover { z-index: 1; } }
   @media (hover: hover) { .risk-stake-btn:hover { transform: translateY(3px); box-shadow: 3px 5px 0 rgba(43, 39, 34, 0.22); } }
   .rs-n { font-family: var(--hand); font-weight: 700; font-size: calc(26px + var(--text-size-adjust)); color: var(--ink); line-height: 1; }
@@ -13828,7 +13816,6 @@
     .flag-btn::before, .flag-btn::after { width: 17px; height: 36px; }
     .flag-btn::after { clip-path: polygon(100% 2.9px, 2.75px 18px, 100% 33.1px); }
   }
-  .flag-btn:focus-visible:not(:disabled) { --flag-fill: color-mix(in srgb, var(--flag-ink) 24%, var(--paper)); transform: translateX(-5px); }
   @media (hover: hover) { .flag-btn:hover:not(:disabled) { --flag-fill: color-mix(in srgb, var(--flag-ink) 24%, var(--paper)); transform: translateX(-5px); } }
   .flag-btn:active:not(:disabled) { transform: translateX(-8px); }
   .flag-btn:disabled { --flag-ink: var(--ink-soft); cursor: default; opacity: 0.6; }
@@ -16681,7 +16668,7 @@
     font-family: var(--type); font-weight: 700; font-size: calc(8.5px + var(--text-size-adjust)); letter-spacing: 1.4px; text-transform: uppercase;
   }
   .rp-pass-stats b { margin-left: 3px; }
-  .rp-pass-stats:is(:hover, :focus-visible) { border-bottom-style: solid; outline: none; }
+  .rp-pass-stats:hover { border-bottom-style: solid; }
   .rp-pass-flag {
     margin: 0; align-self: flex-start; padding: 3px 6px 2px; border-radius: 1.5px;
     background: var(--dp-hot); color: var(--dp-stub-ink);
@@ -23467,6 +23454,7 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   .rec-sig-text { flex: 1; }
   .rec-sign-row { flex-wrap: wrap; justify-content: flex-end; row-gap: 12px; }
   .rec-sign-row .set-text { width: 100%; min-width: 0; }
+  .sign-pen.sign-pen:focus-visible { transform: translateX(-5px) rotate(-2deg); }   /* on a row of its own, with writing where the nib would come down */
   /* The spark canvas overhangs the bar by 46px a side, but on a phone the bar's right end
      is only 24px from the screen's edge: the canvas ran 22px past it and made the document
      wider than the viewport, which iOS answers by letting the page pan sideways mid-round.
@@ -23764,6 +23752,71 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   /* The notes sheet stays pale at night, so its × stays dark and the marker on it goes deeper. */
   :root[data-theme="dark"] .rec-notes-x:focus-visible { color: #2b2722; }
   :root[data-theme="dark"] .rec-notes-x:focus-visible::before { --kb-ink: rgba(240, 186, 44, 0.62); }
+
+  /* ---------- The keyboard's other marks ----------
+     Everything that is an object and not just words is pointed at by what kind of object it is, so
+     the same sort of thing is always marked the same way. A clear outline stands in wherever the
+     mark is drawn some other way, for forced colours, as above. */
+
+  /* Keys and tickets are stitched round, as the keys at the end of a run are. */
+  :is(.btn-primary:not(.play-cta, .chance-cta), .chall-go, .chall-dark, .dark-invite, .light-invite, .custom-change-btn, .af-pot, .cover-strip, .bg-sign-card.is-down, .env-btn, .turn-slip):focus-visible { outline: 1.5px dashed var(--ink-soft); outline-offset: 5px; }
+  :root[data-theme="dark"] :is(.bg-sign-card.is-down, .env-btn):focus-visible { outline-color: #ece4d3; }   /* the light that dims them dims their stitches, and the card's own ink is dark */
+  .btn-primary:not(.play-cta, .chance-cta):focus-visible { transform: rotate(-0.6deg) translate(-1px, -2px); box-shadow: 4px 5px 0 rgba(43, 39, 34, 0.2); }
+  /* The slip and the envelopes cast their shadow with a filter, which gave the stitches one too, so theirs is laid by hand. */
+  .turn-slip:focus-visible { --turn-ear: 34px; position: relative; isolation: isolate; filter: none; }
+  .turn-slip:focus-visible::before {
+    content: ""; position: absolute; z-index: -1; inset: 0; translate: 3px 3px; background: var(--turn-shade);
+    clip-path: polygon(0 0, calc(100% - var(--turn-ear)) 0, 100% var(--turn-ear), 100% 100%, 0 100%);
+  }
+  :root:not([data-theme="dark"]) .env-btn:focus-visible { filter: none; }
+  :root:not([data-theme="dark"]) .env-btn:focus-visible > svg { filter: drop-shadow(2px 2px 0 rgba(43, 39, 34, 0.16)); }
+  .env-btn:focus-visible .env-lab { background: #2b2014; color: #fffdf7; box-shadow: 0 0 0 1px #2b2014; }   /* the two envelopes stand close together, and this says which */
+  .giveup-ticket:not(:disabled):focus-visible { outline: 1.5px dashed currentColor; outline-offset: -7px; }   /* inside, or its notches cut the line off */
+  /* A dealt card is stitched on the card, not on the room above and below it, and set straight. */
+  .lu-deal:focus-visible { outline: 2px solid transparent; }
+  .lu-deal:focus-visible .lu-card { outline: 1.5px dashed var(--ink-soft); outline-offset: 5px; }
+  .lu-felt.lu-felt:not(.is-hand) .lu-deal.lu-deal:not(.is-kept, .is-out):focus-visible .lu-card { transform: translateY(-5px) rotate(0deg); }
+
+  /* Stamps, slips, and posters get a printer's four corner marks. */
+  :is(.bg-who, .bg-pen, .bg-nash, .hint-btn, .risk-shield-stamp, .date-stamp):focus-visible { outline: 2px solid transparent; }
+  :is(.hint-btn, .date-stamp):focus-visible, :is(.bg-who-stamp, .bg-pen-slip, .bg-nash-card) { position: relative; }
+  :is(.bg-who:focus-visible .bg-who-stamp, .bg-pen:focus-visible .bg-pen-slip, .bg-nash:focus-visible .bg-nash-card, .hint-btn:focus-visible, .risk-shield-stamp:focus-visible, .date-stamp:focus-visible)::before {
+    --c: linear-gradient(var(--ink), var(--ink)); --l: 13px; --w: 2px;
+    content: ""; position: absolute; inset: -9px; pointer-events: none;
+    background: var(--c) 0 0 / var(--l) var(--w), var(--c) 0 0 / var(--w) var(--l), var(--c) 100% 0 / var(--l) var(--w), var(--c) 100% 0 / var(--w) var(--l),
+      var(--c) 0 100% / var(--l) var(--w), var(--c) 0 100% / var(--w) var(--l), var(--c) 100% 100% / var(--l) var(--w), var(--c) 100% 100% / var(--w) var(--l);
+    background-repeat: no-repeat;
+  }
+  .bg-who[data-v="both"]:focus-visible .bg-who-stamp::before { inset: -9px -15px -15px -9px; }   /* clear of its second strike */
+  .bg-pen:not(.is-answer):focus-visible .bg-pen-slip { border-color: var(--ink); }
+  .bg-pen:not(.is-answer):focus-visible .bg-pen-word { color: var(--ink); }
+  .bg-nash:not([disabled]):focus-visible .bg-nash-card { background: var(--nash-wash); }
+
+  /* One answer or one name out of several is underlined in ink, and its slip's edge inked in. */
+  :is(.bg-word, .bg-chain-card, .tap-tile, .fr-era, .risk-stake-btn, .ink-sw-col):focus-visible { outline: 2px solid transparent; }
+  :is(.bg-chain-card, .fr-era):focus-visible, #settingsBody .fr-era.fr-era:focus-visible {
+    border-color: var(--ink); box-shadow: 0 0 0 0.5px var(--ink), 2px 3px 0 rgba(43, 39, 34, 0.2);
+    text-decoration: underline 2px var(--ink); text-underline-offset: 5px; text-decoration-skip-ink: none;
+  }
+  .tap-tile:not(.tap-tile--valid, .tap-tile--miss):focus-visible {   /* the album's colour stays, and gets wider */
+    border-color: var(--ink); border-left-color: var(--album-color, var(--ink-soft));
+    box-shadow: inset 4px 0 0 var(--album-color, var(--ink-soft)), 0 0 0 1px var(--ink), 2px 3px 0 rgba(43, 39, 34, 0.2);
+  }
+  .tap-tile:focus-visible .tap-tile-title { text-decoration: underline 2px; text-underline-offset: 4px; text-decoration-skip-ink: none; }
+  /* The proofreader's red. It is measured from the writing and not the button, which is a thumb tall on a phone. */
+  .bg-word:focus-visible { color: var(--red-pen); background: linear-gradient(var(--red-pen), var(--red-pen)) 0.085em calc(100% - 1px) / 100% 2.5px no-repeat content-box border-box; }
+  .risk-stake-btn:focus-visible { z-index: 1; transform: translateY(5px) rotate(-1.2deg); box-shadow: 3px 6px 0 rgba(43, 39, 34, 0.24); }   /* the stub starts to tear away */
+  .risk-stake-btn:focus-visible .rs-n { text-decoration: underline 2px; text-underline-offset: 3px; }
+  .ink-sw-col:focus-visible .ink-sw { transform: translateY(-3px); box-shadow: 0 0 0 1.5px var(--ink), 3px 5px 0 rgba(43, 39, 34, 0.2); }
+  .ink-sw-col:focus-visible .ink-sw-nm { color: var(--ink); text-decoration: underline 2px; text-underline-offset: 3px; }
+
+  /* And some have a move of their own: the pen comes down to the line, the tape starts to lift, the flag fills. */
+  :is(.sign-pen, .bg-tape, .flag-btn, .rp-pass-stats):focus-visible { outline: 2px solid transparent; }
+  .sign-pen:focus-visible { transform: translate(-16px, 5px) rotate(-11deg); }
+  :has(> .sign-pen:focus-visible) .set-text { border-bottom: 2.5px solid var(--ink); }
+  .bg-tape:not(.is-open):focus-visible .bg-tape-strip { transform: rotate(-4deg) translate(0, -5px); box-shadow: inset 0 0 0 2px var(--ink), 3px 6px 4px rgba(43, 39, 34, 0.3); }
+  .flag-btn:focus-visible:not(:disabled) { --flag-fill: var(--red-pen); color: var(--paper); transform: translateX(-5px); }
+  .rp-pass-stats:focus-visible { background: var(--dp-stub-ink); color: var(--dp-stub); border-bottom-color: transparent; box-shadow: 0 0 0 4px var(--dp-stub-ink); }
 
 /* A finger has no hover, but a phone leaves :hover on whatever was tapped last until something
    else is. A control that is still on the page after its own tap (a tab, a tick, a fold, a pin) was
