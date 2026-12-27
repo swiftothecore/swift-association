@@ -55,7 +55,7 @@ import {
   ALBUM_FOCUS_DIFFS, ALBUM_FOCUS_TARGET,
   GUEST_SHELF_SLOTS, GUESTS, GUESTS_COMING_SOON, GUEST_DIFFS, GUEST_TARGET, TAYLOR_BUCKETS,
   HOME_ARTIST, BLEND_BUCKETS, SHELF, LINEUP_INKS, LINEUP_OPEN,
-  CUSTOM_SECONDS_MIN, CUSTOM_SECONDS_MAX, CUSTOM_SECONDS_TYPED_MAX, CUSTOM_HINT_MAX,
+  CUSTOM_OPEN, CUSTOM_SECONDS_MIN, CUSTOM_SECONDS_MAX, CUSTOM_SECONDS_TYPED_MAX, CUSTOM_HINT_MAX,
   CUSTOM_HINT_TYPED_MAX, CUSTOM_HINT_UNLIMITED, CUSTOM_POOLS,
   CUSTOM_EXAMPLES_MAX, CUSTOM_MAX_PRESETS, CUSTOM_NAME_MAX, CUSTOM_DEFAULT_MODE,
   CUSTOM_PRESET_SHELF, CUSTOM_ENDLESS_MILESTONE, MEAN_GRUDGE,
@@ -7223,7 +7223,8 @@ function albumRainbowSegs(byAlbum, total, jump) {
    read as "go play a difficulty" more than half the time. Weighting by category is what makes
    Guest, Custom and Album goals show up as often as classic ones. */
 function goalPool() {
-  return ACHIEVEMENTS.filter((a) => a.sitting && !a.secret && !earnedAchievements[a.id]);
+  return ACHIEVEMENTS.filter((a) => a.sitting && !a.secret && !earnedAchievements[a.id]
+    && (achGroupOf(a.id) !== "custom" || typeOpen("custom")));
 }
 
 // Has it a door that opens today? A charm with no door at all still counts: those are found, not played.
@@ -23209,6 +23210,11 @@ const TYPE_GLYPHS = {
     `<circle cx="12" cy="6" r="2.1"/><circle cx="14" cy="12" r="2.1"/><circle cx="9" cy="18" r="2.1"/></svg>`,
 };
 const GAME_TYPES = ["classic", "infinite", "custom"];
+// Can this type be picked today? Custom is shut by CUSTOM_OPEN, and the dev tools can open it for one visit.
+let customLent = false;
+function typeOpen(g) {
+  return GAME_TYPES.includes(g) && (g !== "custom" || CUSTOM_OPEN || customLent);
+}
 const VARIANT_LABELS = { "3lives": "3 lives", sudden: "Sudden death" };
 
 // The start-screen "your best" line follows the selected mode (+ infinite variant).
@@ -23472,7 +23478,7 @@ function renderTypePicker() {
   const tabs = $("typeTabs");
   if (!tabs) return;
   rebuildTabs(tabs, "type", GAME_TYPES.map((g) =>
-    `<button type="button" class="mode-tab${g === gameType ? " active" : ""}" data-type="${g}" aria-pressed="${g === gameType}">${TYPE_GLYPHS[g] || ""}${GAMETYPE_LABELS[g]}</button>`
+    `<button type="button" class="mode-tab${g === gameType ? " active" : ""}${typeOpen(g) ? "" : " is-later"}" data-type="${g}" aria-pressed="${g === gameType}"${typeOpen(g) ? "" : ' disabled title="closed for now, while it is being reworked"'}>${TYPE_GLYPHS[g] || ""}${GAMETYPE_LABELS[g]}</button>`
   ).join(""));
   tabs.querySelectorAll("[data-type]").forEach((b) =>
     b.addEventListener("click", () => setGameType(b.dataset.type)));
@@ -23494,7 +23500,7 @@ function renderStartPickers() {
   if (bonusEnded) { bonusGame = null; bonusPuzzle = null; }
   // Back to the player's own pick: a run that set the type or variant (the dice dealing
   // Infinite, a Daily, a challenge) was one run, not a change of what the front page shows.
-  gameType = GAME_TYPES.includes(pickedGameType) ? pickedGameType : "classic";
+  gameType = typeOpen(pickedGameType) ? pickedGameType : "classic";
   infiniteVariant = pickedVariant;
   // Back on the desk, there's no live run, so no dark run either. `challengeDark` only clears
   // at the NEXT game's resetRunState, which leaves the masthead tagline still reading "dark
@@ -24237,7 +24243,7 @@ function stopResetCountdown() {
   if (dailyCountdownTimer) { clearInterval(dailyCountdownTimer); dailyCountdownTimer = null; }
 }
 function setGameType(g) {
-  gameType = GAME_TYPES.includes(g) ? g : "classic";
+  gameType = typeOpen(g) ? g : "classic";
   rememberGameType(gameType);   // "last" tracks the last type clicked, not the last played
   applyTypeLayout();
   renderTypePicker();
@@ -25373,10 +25379,10 @@ function buildRandomPool() {
      two Infinite variants are, and the token goes per mode. The working
      copy is always playable, so even a notebook with nothing filed has one entry; a mode can't
      be locked, and playing one spends nothing. */
-  const customStore = loadCustom();
-  for (const preset of customStore.saved) push("custom", preset.id, "Your own rules · " + preset.name, { preset: preset.id });
+  const customStore = loadCustom(), customUp = typeOpen("custom");
+  if (customUp) for (const preset of customStore.saved) push("custom", preset.id, "Your own rules · " + preset.name, { preset: preset.id });
   const draft = customDraftPreset(customStore);
-  if (!draft.filed) push("custom", CUSTOM_DRAFT_ID, "Your own rules · " + draft.name, { preset: CUSTOM_DRAFT_ID });
+  if (customUp && !draft.filed) push("custom", CUSTOM_DRAFT_ID, "Your own rules · " + draft.name, { preset: CUSTOM_DRAFT_ID });
 
   // Ruthless, one entry per lens. The lens is the thing drawn: six sections are six different
   // games in the way six albums are, and none of them can ever be locked, so there is nothing
@@ -41365,7 +41371,7 @@ function setOpensHTML() {
     `<div class="set-control set-choice" role="group" aria-label="When the notebook opens">` +
     setOptsHTML("opens", usual ? "usual" : "left", [{ val: "left", label: "As I left it" }, { val: "usual", label: "My usual" }]) + `</div></div>` +
     (!usual ? "" : `<div class="set-usual">` +
-      line("Your usual mode", setOptsHTML("defaultGameType", kept("defaultGameType", pickedGameType), [{ val: "classic", label: "Classic" }, { val: "infinite", label: "Infinite" }, { val: "custom", label: "Custom" }])) +
+      line("Your usual mode", setOptsHTML("defaultGameType", typeOpen(settings.defaultGameType) ? settings.defaultGameType : pickedGameType, GAME_TYPES.filter(typeOpen).map((g) => ({ val: g, label: GAMETYPE_LABELS[g] })))) +
       line("Your usual difficulty", setOptsHTML("defaultDifficulty", kept("defaultDifficulty", pickedMode.id), MODE_ORDER.map((m) => ({ val: m, label: MODES[m].label })))) + `</div>`);
 }
 function setSelectHTML(key, name, desc, options) {
@@ -42130,7 +42136,7 @@ function renderSettingsBody() {
     ) +
     setSection("On the page",
       setChecklistHTML([
-        setCheckHTML("enableHints", "Hints", "clues you can ask for, in Relaxed and Custom"),
+        setCheckHTML("enableHints", "Hints", typeOpen("custom") ? "clues you can ask for, in Relaxed and Custom" : "clues you can ask for, in Relaxed"),
         setCheckHTML("stemMatching", "Word forms", "“love” also counts loving and loved. Off,\u00a0only\u00a0love"),
         setCheckHTML("showExamples", "Show example songs", "songs that would have worked, once you have answered"),
         setCheckHTML("censorExplicit", "Censor explicit words", "stars out swearing in lyrics and titles (f**k, s**t)"),
@@ -47293,7 +47299,7 @@ function buildDevApi() {
       // Start a run: on the working copy, or on a filed mode by id, which is what the randomiser
       // and the pinned goal do (custom.presets() prints the ids).
       play: (presetId) => startCustom(presetId),
-      open: () => { gameType = "custom"; rememberGameType("custom"); renderStartPickers(); showScreen("start"); $("startContent").style.display = ""; },
+      open: () => { customLent = true; gameType = "custom"; rememberGameType("custom"); renderStartPickers(); showScreen("start"); $("startContent").style.display = ""; },
       reset: () => { resetCustom(); syncCustomUI(); },
     },
     // The two breadth stores behind "Explorer" and "Seven". Both are slow to fill by hand,
@@ -50454,8 +50460,8 @@ async function init() {
   currentMode = pickedMode = (settings.defaultDifficulty !== "last" && MODES[settings.defaultDifficulty])
     ? MODES[settings.defaultDifficulty] : loadMode();
   // The usual mode (or the last one clicked).
-  gameType = GAME_TYPES.includes(settings.defaultGameType) ? settings.defaultGameType
-           : (GAME_TYPES.includes(settings.lastGameType) ? settings.lastGameType : "classic");
+  gameType = typeOpen(settings.defaultGameType) ? settings.defaultGameType
+           : (typeOpen(settings.lastGameType) ? settings.lastGameType : "classic");
   pickedGameType = gameType;
   renderStartPickers();
   const titleEl = document.querySelector("header.title h1");

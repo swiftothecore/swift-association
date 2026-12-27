@@ -132,7 +132,7 @@ test('picking a front page tab keeps the keyboard on that tab', () => {
     const { doc, row, press } = liveRow(attr, '.mode-tab');
     const env = {
       ...config, document: doc, $: () => row, firstDeskOn: () => false, standTabs() {}, updateBlurb() {},
-      GAME_TYPES: ['classic', 'infinite', 'custom'], TYPE_GLYPHS: {}, GAMETYPE_LABELS: {}, VARIANT_LABELS: {}, ...first,
+      GAME_TYPES: ['classic', 'infinite', 'custom'], typeOpen: () => true, TYPE_GLYPHS: {}, GAMETYPE_LABELS: {}, VARIANT_LABELS: {}, ...first,
     };
     // rebuildTabs is the shared half of the three, and older source has no such function.
     lift(APP, [render], env);

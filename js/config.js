@@ -792,6 +792,10 @@ export const TAYLOR_BUCKETS = { easy: 18, hard: [3, 9], ultra: [1, 3], rare: 5 }
    The one lever the base MODES lack is `hintBudget`: the total number of hint reveals allowed
    across the whole run (each tier-tap spends one; app.js enforces it). `hint` is derived
    (hintBudget > 0), so a budget of 0 turns hints off entirely. */
+// Off while the mode is being reworked: its tab stands greyed on the front page, Settings doesn't offer
+// it, and no charm of its own is pinned as a goal (typeOpen in app.js). Everything saved is left alone,
+// so true puts it all back. __dev.custom.open() opens it for one visit.
+export const CUSTOM_OPEN = false;
 // Each lever has a SLIDER range (the comfortable drag range shown in the modal) and a wider
 // TYPED max: clicking the value number lets you type an exact amount past the slider's end,
 // clamped only to the typed max. hintBudget also carries an "unlimited" state, stored as the

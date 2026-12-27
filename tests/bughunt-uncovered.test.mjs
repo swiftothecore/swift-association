@@ -64,7 +64,7 @@ test("Default difficulty applies at launch, and a pick made on the desk survives
   const MODES = { easy: { id: "easy" }, medium: { id: "medium" }, hard: { id: "hard" }, relaxed: { id: "relaxed" } };
   const stored = { id: "medium" };
   const ctx = vm.createContext({
-    MODES, GAME_TYPES: ["classic"], pickedGameType: "classic", pickedVariant: "3lives", pickedMode: null,
+    MODES, GAME_TYPES: ["classic"], typeOpen: (g) => g === "classic", pickedGameType: "classic", pickedVariant: "3lives", pickedMode: null,
     settings: { defaultDifficulty: "hard" }, bonusEnded: false, localStorage: { setItem: (_, id) => { stored.id = id; } },
     loadMode: () => MODES[stored.id], DIFF_KEY: "d", firstDeskOn: () => false,
     restoreCorpus() {}, applyFirstDesk() {}, renderTypePicker() {}, renderVariantPicker() {}, applyTypeLayout() {},
