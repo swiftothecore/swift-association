@@ -120,6 +120,17 @@ test('nothing about the label can make it taller for a long name', () => {
   assert.match(rule, /line-height: calc\(11px \+ var\(--text-size-adjust\)\)/, 'fixed, not a multiple of a size that shrinks to fit');
 });
 
+/* ---------- The book and its page ---------- */
+
+test('the cover opens onto a page no shorter than itself', () => {
+  const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
+  assert.match(css, /\n {2}\.loading \{[^}]*min-height: var\(--book-h\)/);
+  assert.match(css, /"screen-start"\]\)\.card:not\(\.is-booting\) \{[^}]*min-height: var\(--book-h\)/);
+  // The stickers are dealt inside the board's box, so it is the paint that reaches the edge, never the box.
+  assert.match(css, /\.nb-cover-board \{[^}]*inset: 2px 4px 5px 0;/);
+  assert.match(css, /\.nb-cover-board::before \{[^}]*inset: -2px -4px -5px 0;/);
+});
+
 /* ---------- Shutting it and opening it ---------- */
 
 const classes = (...on) => {

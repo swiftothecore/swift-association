@@ -15204,6 +15204,9 @@
   /* keep the label above the hatch overlay */
   .sn-word { position: relative; }
 
+  /* How tall the notebook is. The shut cover and the open page both take it, or the cover opens
+     onto a page shorter than itself. The page may still run longer than this, never shorter. */
+  :is(#screen-start, [data-flip-id="screen-start"]) { --book-h: min(84vh, 820px, max(100vh - 150px, 320px)); }
   .loading {
     position: relative;
     isolation: isolate;   /* or the strap and the ribbon come out on top of the snow along the edge */
@@ -15214,7 +15217,7 @@
        on a window under about 900px tall, 84vh alone left less than that, so the page
        overflowed and a scrollbar showed until the cover opened. The 320px floor keeps room
        for the title plate on a very short window, which scrolls anyway. */
-    min-height: min(84vh, 820px, max(100vh - 150px, 320px));
+    min-height: var(--book-h);
     text-align: center;
     font-family: var(--hand); font-size: calc(24px + var(--text-size-adjust)); color: var(--ink-soft);
     /* the strip of board outboard of the strap, which is where the Open tag hangs: 13% of the
@@ -15225,7 +15228,7 @@
   /* A short phone gets a book taller than its screen rather than one too small to hold its
      stickers at a size you can make out (see SIZE_SPECK in js/stickercover.js). */
   @media (max-width: 560px) and (orientation: portrait) {
-    .loading { min-height: max(570px, min(84vh, 820px, 100vh - 150px)); }
+    :is(#screen-start, [data-flip-id="screen-start"]) { --book-h: max(570px, min(84vh, 820px, 100vh - 150px)); }
   }
   /* While the data loads the start card wears only its front cover: drop the ruled paper,
      the red margin and the padding so the cover fills the whole card edge to edge (no paper
@@ -15328,8 +15331,8 @@
      silhouette (ornament, borders, motifs) goes on the field, because that is where the
      die-cut stickers live. */
 
-  /* The outer element is the text block: the sliver of page edges the cover sits proud of,
-     showing along the fore-edge and the tail the way a closed notebook does from above. */
+  /* The board runs to the edge on every side, with no page edges showing past it: seen square
+     from above, a shut book is all cover. */
   .nb-cover {
     position: absolute; inset: 0; overflow: hidden;
     display: flex; align-items: center; justify-content: center;
@@ -15337,16 +15340,13 @@
        the strap, so the two never collide however narrow the notebook gets */
     padding: 0 calc(13% + 26px) 0 40px;
     border-radius: 3px 6px 6px 3px;
-    /* cut sheets, a line to a leaf: seen edge on down the fore-edge and again along the tail */
-    background:
-      repeating-linear-gradient(90deg, #f1e8d1 0 1px, #d3c5a3 1px 2px) right / 4px 100% no-repeat,
-      repeating-linear-gradient(180deg, #f1e8d1 0 1px, #d3c5a3 1px 2px) left bottom / calc(100% - 4px) 6px no-repeat,
-      #e6dabb;
   }
-  /* The board itself. Sits inboard of the page edges on the fore-edge and tail sides. */
-  .nb-cover-board {
-    position: absolute; inset: 2px 4px 5px 0; border-radius: 3px 5px 5px 3px;
-    pointer-events: none;
+  /* The board itself. ITS BOX IS SMALLER THAN WHAT IT PAINTS, and must stay so: js/stickercover.js
+     measures the box to deal the stickers, so moving its edges moves every sticker on every cover.
+     The board is painted by the ::before, out to the cover's own edge. */
+  .nb-cover-board { position: absolute; inset: 2px 4px 5px 0; pointer-events: none; }
+  .nb-cover-board::before {
+    content: ""; position: absolute; inset: -2px -4px -5px 0; border-radius: 3px 6px 6px 3px;
     background:
       /* rubbed pale wear where the hand takes hold: the two free corners, then the fore-edge */
       radial-gradient(62px 50px at 100% 0%, rgba(255,246,224,0.30), rgba(255,246,224,0) 72%),
@@ -15367,11 +15367,10 @@
       inset 0 -1px 0 rgba(255,246,220,0.2),
       inset 0 2px 10px rgba(255,246,225,0.20),
       inset 0 -30px 52px rgba(74,50,20,0.16),
-      inset 0 0 0 1px rgba(74,52,24,0.22),
-      3px 4px 8px rgba(52,34,12,0.34);            /* board weight, thrown onto the pages below */
+      inset 0 0 0 1px rgba(74,52,24,0.22);
   }
   .nb-cover-spine {
-    position: absolute; top: 0; bottom: 5px; left: 0; width: 32px;
+    position: absolute; top: 0; bottom: 0; left: 0; width: 32px;
     border-radius: 3px 0 0 3px;
     background:
       /* bookcloth weave: a warp and a weft, both barely there */
@@ -15427,7 +15426,8 @@
     clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
   }
   /* Leather corner protectors on the two free corners: darker stock than the board, rubbed
-     bare along the very tip, with a run of stitching just inside the folded edge. */
+     bare along the very tip, with a run of stitching just inside the folded edge. They are slid
+     out to the cover's edge by a transform, which the sticker deal does not measure. */
   .nb-cover-corner {
     position: absolute; width: 40px; height: 40px; pointer-events: none; z-index: 2;
     background:
@@ -15443,11 +15443,11 @@
     filter: drop-shadow(0 1px 0 rgba(30,18,6,0.4));
   }
   .nb-cover-corner--tr {
-    top: 2px; right: 4px; clip-path: polygon(100% 0, 0 0, 100% 100%); border-top-right-radius: 5px;
+    top: 2px; right: 4px; clip-path: polygon(100% 0, 0 0, 100% 100%); border-top-right-radius: 6px; transform: translate(4px, -2px);
   }
   .nb-cover-corner--tr::after { transform: translate(6px, -6px) rotate(45deg); }
   .nb-cover-corner--br {
-    bottom: 5px; right: 4px; clip-path: polygon(100% 0, 100% 100%, 0 100%); border-bottom-right-radius: 5px;
+    bottom: 5px; right: 4px; clip-path: polygon(100% 0, 100% 100%, 0 100%); border-bottom-right-radius: 6px; transform: translate(4px, 5px);
     background:
       linear-gradient(45deg, rgba(196,158,102,0.5), rgba(196,158,102,0) 34%),
       linear-gradient(45deg, #8b6535 0%, #6d4c26 52%, #4d3416 100%);
@@ -15571,12 +15571,6 @@
   /* Dark notebook: the same object, seen under a lower lamp. The label keeps its cream stock and
      is dimmed whole, so what is printed on it wears its DAY ink: the night column of an ink is
      mixed to be read on dark paper, and came out pale or muddy on the cream. */
-  :root[data-theme="dark"] .nb-cover {
-    background:
-      repeating-linear-gradient(90deg, #a89f8b 0 1px, #857b66 1px 2px) right / 4px 100% no-repeat,
-      repeating-linear-gradient(180deg, #a89f8b 0 1px, #857b66 1px 2px) left bottom / calc(100% - 4px) 6px no-repeat,
-      #938972;
-  }
   :root[data-theme="dark"] .nb-cover-board,
   :root[data-theme="dark"] .nb-cover-spine,
   :root[data-theme="dark"] .nb-cover-corner,
@@ -15740,12 +15734,13 @@
      exact same motion + shading used everywhere else (e.g. exiting a game: page-flip-sheet
      --side), uncovering the start board already laid out beneath. This class only adds the
      cover's own rounding/clip on top of the shared .page-flip-sheet styling. */
-  .cover-flip { border-radius: 3px 5px 5px 3px; overflow: hidden; }
+  .cover-flip { border-radius: 3px 6px 6px 3px; overflow: hidden; }
 
-  /* The start sheet ends right under the nav-card grid, so keep its foot snug.
+  /* The start sheet ends right under the nav-card grid, so keep its foot snug, except where the
+     book is taller than what is written in it: then the ruled paper runs on to the book's foot.
      Skip it while booting so the padding can't outrank .card.is-booting's padding:0
      (ID specificity) and leave a bare strip below the closed cover. */
-  :is(#screen-start, [data-flip-id="screen-start"]).card:not(.is-booting) { padding-bottom: 40px; }
+  :is(#screen-start, [data-flip-id="screen-start"]).card:not(.is-booting) { padding-bottom: 40px; min-height: var(--book-h); }
 
   /* js/inkedge.js pulls a handwritten block's first letter back onto its left edge with an
      inline text-indent. Text-indent inherits, so stop it at the element it was measured for:
