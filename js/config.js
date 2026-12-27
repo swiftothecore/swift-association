@@ -6370,15 +6370,15 @@ export const GRAVEYARD = [
       `made challenge tokens abundant all of a sudden, especially with so many charms in the game. ` +
       `At that point, why have tokens at all? Why not just have every challenge unlocked from the ` +
       `start? Also, a collection you can *spend* is REALLY weird, because then it stops being a ` +
-      `collection. The challenge tokens stayed, but now you only get them by winning a challenge or ` +
-      `by playing one seven times without beating it and handing it back.`,
+      `collection. The challenge tokens stayed, but now you only get them by beating a challenge for ` +
+      `the first time or by playing one seven times without beating it and handing it back.`,
   },
   {
     id: "study",
     name: "Study mode",
     born: "4 July 2026", died: "24 July 2026",
     icon: "study",
-    was: `It was a review deck. It would put the songs you kept missing into boxes and feed them back ` +
+    was: `It was a review deck. It would put the words you kept missing into boxes and feed them back ` +
       `to you on a schedule until they stuck.`,
     why: `It worked, but it was like stepping away from your game to do homework. No one wants that. ` +
       `It is NOT coming back.`,
@@ -6407,8 +6407,8 @@ export const GRAVEYARD = [
       `started slipping.`,
     why: `It really wasn't a game type. Classic, Infinite, and Custom are run shapes. Adaptive was ` +
       `just Classic with a difficulty knob turning by itself. The worst part was that the score ` +
-      `only had four possible values, so once you could reliably reach the highest tier, every run ` +
-      `scored the same. And if you were good, the climb was over in three or four pages, and the ` +
+      `only had three possible values, so once you could reliably reach the highest tier, every run ` +
+      `scored the same. And if you were good, the climb was over in as few as four pages, and the ` +
       `rest was simply Classic on Hard.`,
   },
   {
@@ -6433,15 +6433,16 @@ export const GRAVEYARD = [
       `right sort of page.`,
     why: `It looked REALLY BAD, even after a number of revisions, and I just couldn't make it work. It ` +
       `was added very early on in development and turned out to be one of those ideas that you move ` +
-      `on from. But *reputation* pages still get a little nod. The ink goes near-black on them.`,
+      `on from. But *reputation* pages still get a little nod. The ink goes near-black on them, or silver ` +
+      `in dark mode.`,
   },
   {
     id: "atoz",
     name: "From A to Z",
     born: "22 June 2026", died: "4 September 2026",
     icon: "atoz",
-    was: `It was a challenge: name a song with the word, but each title had to start later in the ` +
-      `alphabet than the last.`,
+    was: `It was a challenge: name a song with the word, but each title had to start on the same ` +
+      `letter as the last or a later one.`,
     why: `Every other challenge tests what you know or what you're willing to risk. But this one ` +
       `tested whether you could cross-reference the alphabet in ten seconds… I can't even believe I ` +
       `ever thought that would be fun. The real decision, how far along the alphabet to jump, was ` +
@@ -6467,7 +6468,7 @@ export const GRAVEYARD = [
     icon: "doodles",
     was: `They were small ink sketches by the margin rule on some pages, things like a scarf, a ` +
       `mirrorball, and a paper plane. Page five of a Classic run always got a fence with five holes ` +
-      `in it, and on Halloween there was a pegacorn.`,
+      `in it, and there was a pegacorn waiting for Halloween that never got to come out.`,
     why: `They never looked right, even after every single one was redrawn, some more than once. At ` +
       `margin size they came out either too bare to read or too busy, and often they just looked ` +
       `messy. On a phone, the margin is a sliver, and they all but disappeared. They were around ` +
@@ -6496,8 +6497,8 @@ export const GRAVEYARD = [
       `dark side, and the seal would burn up and turn a charred black colour, staying that way ` +
       `until you reloaded the page.`,
     why: `It was just a fun visual easter egg, but once it went into battle with a feature I liked ` +
-      `more, seals turning black once you have perfected them 13/13, it had to go. There was ` +
-      `nothing particularly wrong with it, but a better idea came along.`,
+      `more, seals turning black once you've beaten their hardest side without missing a page, it ` +
+      `had to go. There was nothing particularly wrong with it, but a better idea came along.`,
   },
   {
     id: "correct",
