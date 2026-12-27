@@ -1,4 +1,4 @@
-// Pure constants & data tables. No state, no DOM — safe to import anywhere.
+// Pure constants & data tables. No state, no DOM: safe to import anywhere.
 
 export const TOTAL_ROUNDS = 13;
 // The daily ticket's serial: how many days the game has been public. Derived, never
@@ -30,7 +30,7 @@ export const STREAK_SALT = 0.30;  // share of scraps borrowed from the rung abov
 export const STREAK_TIERS = [
   { at: 0,  ink: "var(--ink-soft)" },     // pencil
   { at: 6,  ink: "var(--ink)" },          // graphite
-  { at: 12, ink: "var(--ink-accent)" },   // the era's own pen — no two notebooks climb alike
+  { at: 12, ink: "var(--ink-accent)" },   // the era's own pen: no two notebooks climb alike
   { at: 25, ink: "var(--brand-gold)" },   // gold
 ];
 // Flight. The scrap is two nested elements: the outer carries the outward throw on an ease-out,
@@ -63,7 +63,7 @@ export const NORMAL_TAIL_CHANCE = 0.05;
 // On an album's anniversary, the daily challenge draws its prompt words from the words that
 // recur across that album's songs. Per round this is the chance of drawing from that album's
 // pool, and at 1.0 that is every round: the run already wears the album's colours on all thirteen
-// pages, so a partial lean was the odd one out. Only the prompt side is constrained — every song
+// pages, so a partial lean was the odd one out. Only the prompt side is constrained; every song
 // in the catalogue stays a legal answer, which is what keeps this from being an Album Focus clone.
 // The draw is weighted by distinctiveness. Consumed through the seeded dailyRng so it stays
 // identical for everyone on the day. See pickWord / startDaily.
@@ -106,7 +106,7 @@ export const DAILY_ALBUM_WEIGHT_EXP = 3;
 // The notebook is a single page, but its standing panels each get a URL of their own, so
 // /records is a link you can send someone and a place the browser's back button understands.
 // Slug -> the `screens` key in app.js that the slug opens. The test for belonging here is that
-// the slug never starts a run and never restores run state — landing on one shows a board, and
+// the slug never starts a run and never restores run state: landing on one shows a board, and
 // the player still has to press play. That takes in the mode boards (Album Focus, Ruthless)
 // alongside the shelves, since a board with a play button on it is still a board: /bonus and
 // /challenges have one too. What stays out is anything that IS a run: the game screen, a bonus
@@ -143,7 +143,7 @@ export const LINEUP_OPEN = false;
 
 /* ---------- localStorage keys ---------- */
 export const HS_KEY = "swiftSongAssociation.highscores";        // legacy fake-celebrity board (dormant; kept for old backups)
-export const RECORDS_KEY = "swiftSongAssociation.records";      // personal best runs per mode — { score, date }[]
+export const RECORDS_KEY = "swiftSongAssociation.records";      // personal best runs per mode: { score, date }[]
 export const HISTORY_KEY = "swiftSongAssociation.history";      // chronological log of every finished run (capped)
 // The take count: { n, since }, how many runs have ever gone into the history log and the ISO
 // time of the first. The records page numbers every run as a take, and it cannot count the log
@@ -159,70 +159,70 @@ export const DAILY_PROGRESS_KEY = "swiftSongAssociation.dailyProgress";  // in-p
 export const DAILY_BOARD_KEY = "swiftSongAssociation.dailyBoard";
 export const DAILY_STREAK_KEY = "swiftSongAssociation.dailyStreak";
 export const DAILY_FRIEND_KEY = "swiftSongAssociation.friendBracelet";  // a friend's result, off the link they sent, until its day is over (takeFriendFromAddress)
-export const DAILY_OWNER_KEY = "swiftSongAssociation.dailyOwner";  // which tab holds today's daily run — see claimDailyRun (storage.js)
+export const DAILY_OWNER_KEY = "swiftSongAssociation.dailyOwner";  // which tab holds today's daily run: see claimDailyRun (storage.js)
 // The claim is a heartbeat rather than a flag, so a tab that goes away without releasing frees
 // the day by going stale. The TTL sits above a minute on purpose: a backgrounded tab's timers
 // are throttled to roughly one tick a minute, and alt-tabbing away is not abandoning a run.
 export const DAILY_OWNER_TTL_MS = 120000;  // a claim goes stale this long after its last beat
 export const DAILY_OWNER_BEAT_MS = 20000;  // how often a live daily run renews its claim
-export const TYPES_KEY = "swiftSongAssociation.typesPlayed";   // { [type]: true } — every game type ever finished, for Hits Different and the breadth rungs above it (see SHELF_TYPES)
-export const DAY_TYPES_KEY = "swiftSongAssociation.dayTypes";  // { d: "YYYY-MM-DD", types: {…} } — TODAY's game types only, for Every Single Day. One day deep on purpose: the charm asks about a sitting, so yesterday's is dead weight.
+export const TYPES_KEY = "swiftSongAssociation.typesPlayed";   // { [type]: true }: every game type ever finished, for Hits Different and the breadth rungs above it (see SHELF_TYPES)
+export const DAY_TYPES_KEY = "swiftSongAssociation.dayTypes";  // { d: "YYYY-MM-DD", types: {…} }: TODAY's game types only, for Every Single Day. One day deep on purpose: the charm asks about a sitting, so yesterday's is dead weight.
 // Curious charms found off the game's own page, waiting for it to be opened: { lost, neverSang }.
 // Written by 404.html (as a literal, it cannot import) and search/search.js, cleared once earned.
 export const FOUND_KEY = "swiftSongAssociation.found";
-export const DICE_KEY = "swiftSongAssociation.dicePicks";      // { n } — how many runs the randomiser has dealt you, for the two dice charms
-export const TALLY_KEY = "swiftSongAssociation.songTally";     // lifetime per-song/per-word tally — Favourite Song, Songs Discovered, Nemesis Word, I Hate It Here
+export const DICE_KEY = "swiftSongAssociation.dicePicks";      // { n }: how many runs the randomiser has dealt you, for the two dice charms
+export const TALLY_KEY = "swiftSongAssociation.songTally";     // lifetime per-song/per-word tally: Favourite Song, Songs Discovered, Nemesis Word, I Hate It Here
 export const WORD_SONGS_KEY = "swiftSongAssociation.wordSongs"; // which songs have answered which word: { [word]: { [title]: count } }
 export const WORD_RECENT_KEY = "swiftSongAssociation.wordRecent"; // the last few songs each word was answered with, oldest first: { [word]: [title, …] }, for Change Of Heart
 export const WORD_CAUGHT_KEY = "swiftSongAssociation.wordCaught"; // how many misses a word had against it when it was last answered: { [word]: misses }, which is how the nemesis moves on
 export const SETTINGS_KEY = "swiftSongAssociation.settings";   // user preferences (see DEFAULT_SETTINGS)
-export const METRICS_KEY = "swiftSongAssociation.metrics";    // lifetime cross-game counters — fastest/avg answer, accuracy, lyric lines, daily totals
-export const CHALLENGES_KEY = "swiftSongAssociation.challenges";        // per-challenge progress — { [id]: {unlocked, defeated, attempts, best} }
-export const CHALLENGE_TOKENS_KEY = "swiftSongAssociation.challengeTokens"; // { balance } — tokens spent to unlock challenges
-export const ALBUM_FOCUS_KEY = "swiftSongAssociation.albumFocus";       // per-album best/beaten board — { [album]: {best, bestDiff, beaten, beatenDiff, perfected, perfectedDiff} }
+export const METRICS_KEY = "swiftSongAssociation.metrics";    // lifetime cross-game counters: fastest/avg answer, accuracy, lyric lines, daily totals
+export const CHALLENGES_KEY = "swiftSongAssociation.challenges";        // per-challenge progress: { [id]: {unlocked, defeated, attempts, best} }
+export const CHALLENGE_TOKENS_KEY = "swiftSongAssociation.challengeTokens"; // { balance }: tokens spent to unlock challenges
+export const ALBUM_FOCUS_KEY = "swiftSongAssociation.albumFocus";       // per-album best/beaten board: { [album]: {best, bestDiff, beaten, beatenDiff, perfected, perfectedDiff} }
 // Retired: the Adaptive mode board. Named here only so purgeAdaptive (storage.js) has one
 // place to read the dead key from; nothing writes it any more.
 export const ADAPTIVE_LEGACY_KEY = "swiftSongAssociation.adaptive";
 // Retired: the Stats tab last looked at, for a setting that chose which tab opened first. Named here for
 // purgeStatsTab alone.
 export const STATS_TAB_LEGACY_KEY = "swiftSongAssociation.lastStatsTab";
-export const GUEST_KEY = "swiftSongAssociation.guests";                 // guest shelf board — { [guestId]: {best, bestDiff, admitted, admittedDiff} }
-export const BONUS_KEY = "swiftSongAssociation.bonus";                  // bonus games shelf — { [gameId]: {best, plays, last} }
-export const LINEUP_KEY = "swiftSongAssociation.lineup";                // the lineup's goal board — { [cardId]: {held, won, at} }
-export const LINEUP_DEAL_KEY = "swiftSongAssociation.lineupDeal";       // the five on the felt, per difficulty, until played — { [diff]: [cardId x5] }
-export const RUTHLESS_KEY = "swiftSongAssociation.ruthless";            // Ruthless mode board, one best per lens — { [lensId]: {best, bestGaveUp, plays, last, date} }
-export const TRACKS_KEY = "swiftSongAssociation.tracks";                // Track by Track board, one best per album — { [album]: {best, plays, last, date} }
-export const SEARCH_KEY = "swiftSongAssociation.search";                // Swift to the Lyric searcher — { mode, view, recent:[] }
-export const MASTERY_KEY = "swiftSongAssociation.mastery";              // skills + mastery progression — { skills:{...xp}, masteryXp, unlocked:{[rewardId]:isoDate} }
+export const GUEST_KEY = "swiftSongAssociation.guests";                 // guest shelf board: { [guestId]: {best, bestDiff, admitted, admittedDiff} }
+export const BONUS_KEY = "swiftSongAssociation.bonus";                  // bonus games shelf: { [gameId]: {best, plays, last} }
+export const LINEUP_KEY = "swiftSongAssociation.lineup";                // the lineup's goal board: { [cardId]: {held, won, at} }
+export const LINEUP_DEAL_KEY = "swiftSongAssociation.lineupDeal";       // the five on the felt, per difficulty, until played: { [diff]: [cardId x5] }
+export const RUTHLESS_KEY = "swiftSongAssociation.ruthless";            // Ruthless mode board, one best per lens: { [lensId]: {best, bestGaveUp, plays, last, date} }
+export const TRACKS_KEY = "swiftSongAssociation.tracks";                // Track by Track board, one best per album: { [album]: {best, plays, last, date} }
+export const SEARCH_KEY = "swiftSongAssociation.search";                // Swift to the Lyric searcher: { mode, view, recent:[] }
+export const MASTERY_KEY = "swiftSongAssociation.mastery";              // skills + mastery progression: { skills:{...xp}, masteryXp, unlocked:{[rewardId]:isoDate} }
 export const CUSTOM_KEY = "swiftSongAssociation.custom";               // player-authored modes: { v:2, draft, from, saved:[{id,name,mode}] } (see storage.js)
-export const KEEPSAKES_KEY = "swiftSongAssociation.keepsakes";         // earned collectibles — { [polaroidId]: isoDate } (unlock time, mirrors achievements)
+export const KEEPSAKES_KEY = "swiftSongAssociation.keepsakes";         // earned collectibles: { [polaroidId]: isoDate } (unlock time, mirrors achievements)
 export const WOODS_KEY = "swiftSongAssociation.woodsRun";            // out of the woods polaroid: how many games in a row have answered with Out of the Woods (a bare count)
 export const STICKERS_KEY = "swiftSongAssociation.stickers";           // earned stickers: { [stickerId]: isoDate }, same shape as the keepsakes store
 // When the whole sticker set was first stuck down (an isoDate, or absent). Kept rather than
 // recomputed so the holographic finish it pays for is never taken back when a new sticker is
 // appended to the set: see syncStickerFinish in js/stickercover.js.
 export const STICKER_HOLO_KEY = "swiftSongAssociation.stickerHolo";
-// What the player has actually looked at in the keepsakes drawer — { polaroids:{[id]:true},
+// What the player has actually looked at in the keepsakes drawer: { polaroids:{[id]:true},
 // stickers:{[id]:true} }. Deliberately a set of ids rather than a count: the count can go down
 // (dev tools remove a keepsake) and a stored number would then leave the badge stuck or silent.
 export const KEEPSAKES_SEEN_KEY = "swiftSongAssociation.keepsakesSeen";
-// The print on the desk (skill: desk-print) — { eased, opened: "YYYY-MM-DD"|null, ball: id|null,
+// The print on the desk (skill: desk-print): { eased, opened: "YYYY-MM-DD"|null, ball: id|null,
 // kept: id|null }. Which print is out is never stored: it is worked out from the date and the set.
 export const DESK_PRINT_KEY = "swiftSongAssociation.deskPrint";
-export const BREADTH_KEY = "swiftSongAssociation.modesSeen";           // { [token]: true } — every mode/difficulty combination ever finished, for "Explorer"
-export const WEEKDAYS_KEY = "swiftSongAssociation.weekdaysPlayed";     // { [0-6]: true } — which weekdays you have finished a game on, for "Seven"
-// The calendar ledger — { days: { [YYYY-MM-DD]: true }, months: { [1-12]: true } }. Deliberately
+export const BREADTH_KEY = "swiftSongAssociation.modesSeen";           // { [token]: true }: every mode/difficulty combination ever finished, for "Explorer"
+export const WEEKDAYS_KEY = "swiftSongAssociation.weekdaysPlayed";     // { [0-6]: true }, which weekdays you have finished a game on, for "Seven"
+// The calendar ledger: { days: { [YYYY-MM-DD]: true }, months: { [1-12]: true } }. Deliberately
 // its own key rather than derived from HISTORY_KEY, which is capped at HISTORY_CAP runs: a heavy
 // year can push January off the end before December arrives, so a derived answer would be wrong
-// exactly for the player who earned it. Uncapped on purpose — a year of daily play is ~5KB.
+// exactly for the player who earned it. Uncapped on purpose: a year of daily play is ~5KB.
 export const DATES_KEY = "swiftSongAssociation.datesPlayed";
-export const RANDOM_KEY = "swiftSongAssociation.randomSeen";           // { [token]: true } — everything the randomiser has already shown you (see RANDOM_CATEGORIES)
-export const GOAL_KEY = "swiftSongAssociation.pinnedGoal";             // { id, pinned } — the one charm pinned as a goal on the Charm Collection page
+export const RANDOM_KEY = "swiftSongAssociation.randomSeen";           // { [token]: true }: everything the randomiser has already shown you (see RANDOM_CATEGORIES)
+export const GOAL_KEY = "swiftSongAssociation.pinnedGoal";             // { id, pinned }: the one charm pinned as a goal on the Charm Collection page
 // Which themed sections of the Charm Collection are folded shut. Only the FOLDED ids are
 // stored, so a section added later opens by default and an empty record means "all open".
-export const ACH_FOLD_KEY = "swiftSongAssociation.charmFolds";         // [sectionId] — theme ids plus "fam:<family>", e.g. ["core", "secret", "fam:craft"]
+export const ACH_FOLD_KEY = "swiftSongAssociation.charmFolds";         // [sectionId]: theme ids plus "fam:<family>", e.g. ["core", "secret", "fam:craft"]
 
-// Keepsakes — the collectible polaroid set (subjects + SVGs live in js/polaroids.js).
+// Keepsakes: the collectible polaroid set (subjects + SVGs live in js/polaroids.js).
 // A polaroid develops like real instant film: solid black on unlock, the photo fading
 // in POLAROID_DEVELOP_MS later. "developed" is derived from unlock+this at render time,
 // never a running timer, so it survives reloads and self-heals. POLAROID_TOTAL is the
@@ -306,23 +306,23 @@ export const DEFAULT_SETTINGS = {
   timezone: "auto",         // daily-reset zone: "auto" (detect) | an IANA id e.g. "America/New_York"
   weekStart: "mon",         // first row/column of week-based views (the records and desk calendars, the Daily's monthly pass): "mon" | "sun"
   clock: "12",              // time-of-day format wherever a clock time is shown: "12" (4:31 PM) | "24" (16:31)
-  // onboarding / first-run — the shared state every "first impressions" feature hangs off
+  // onboarding / first-run. The shared state every "first impressions" feature hangs off
   firstRunDone: false,      // has the player finished the first-run welcome flow (gates the intro)
   firstDesk: false,         // took "Start me in Relaxed" and has not finished a run yet: the front page shows only Start writing and the daily
   coverStickerSlots: null,  // null = first 15 earned; otherwise [{ anchor, id }], with null id for an empty spot
   favouriteAlbum: "",       // era chosen in the first-run question ("" = never asked or skipped); surfaced on the profile
   firstMatchDone: false,    // has the player ever landed a correct answer (guards the one-time first-match celebration)
-  seenCoachmarks: {},       // { [coachmarkId]: true } — just-in-time tips already shown, so each fires once
-  typingHintsSeen: {},      // { [segmentId]: pages shown } — the typing hint under the answer line fades per segment (see applyInputHints)
+  seenCoachmarks: {},       // { [coachmarkId]: true }: just-in-time tips already shown, so each fires once
+  typingHintsSeen: {},      // { [segmentId]: pages shown }: the typing hint under the answer line fades per segment (see applyInputHints)
   // meta
   sound: false,             // opt-in; the recorded palette lives in js/sound.js
   soundFeedback: true,      // correct, wrong and hint sounds
   soundPaper: true,         // page turns, pen strokes, cards, dice, the closing book
   soundTimer: true,         // final-seconds clock ticks
   soundUnlocks: true,       // charms, stickers, polaroids, mastery levels
-  lastGameType: "classic",  // runtime memory backing defaultGameType: "last" — the last type clicked (not shown in UI)
-  playerName: "",           // notebook signature — set once, reused on every personal record
-  avatar: "",               // profile polaroid — a center-cropped data-URL, stays on this device
+  lastGameType: "classic",  // runtime memory backing defaultGameType: "last", the last type clicked (not shown in UI)
+  playerName: "",           // notebook signature: set once, reused on every personal record
+  avatar: "",               // profile polaroid: a center-cropped data-URL, stays on this device
   masteryTape: "",          // chosen washi tape print, unlocked via Mastery ("" = the plain tape)
   masteryPaper: "",         // chosen paper stock, unlocked via Mastery ("" = the default cream page)
   titleInk: "",             // chosen masthead ink, unlocked by beating that album in Album Focus
@@ -334,27 +334,27 @@ export const DEFAULT_SETTINGS = {
   masteryLabel: "",         // chosen start-button words (a CTA_LABELS key), unlocked via Mastery ("" = the default "Start writing")
 };
 
-/* Difficulty modes — each just re-tunes existing levers (timer, dropdown,
+/* Difficulty modes: each just re-tunes existing levers (timer, dropdown,
    word-rarity pool, matching strictness, wrong-answer help). Gameplay code is
    shared; the mode object sets the parameters. */
 export const MODES = {
   // Easy is the rung BETWEEN Relaxed and Normal, so it has to differ from both. What it keeps
   // from the soft end is the thing Normal takes away first and misses most: the prompt word may
   // sit in the title (noTitle: false), which turns half the pages into a gimme you still have to
-  // spot. What it gives up is the hint ladder — that is Relaxed's alone now, the one place the
+  // spot. What it gives up is the hint ladder; that is Relaxed's alone now, the one place the
   // page will answer for you, which is also what stops Relaxed reading as Easy with the clock off.
   easy:   { id: "easy",   label: "Easy",   seconds: 15, dropdown: true,  pool: "easy",  strict: false, noTitle: false, examples: 3, hint: false },
   medium: { id: "medium", label: "Normal", seconds: 10, dropdown: true,  pool: "normal",   strict: false, noTitle: true,  examples: 3, hint: false },
   // Hard's suggestions are LATE (`dropdown: "late"`, see DROPDOWN_LATE_MIN), and that is a
-  // deliberate softening of the Normal→Hard step. Three levers move at once on that step —
-  // the clock drops 10s→7s, the pool goes rare, and the list used to vanish outright — and the
+  // deliberate softening of the Normal→Hard step. Three levers move at once on that step:
+  // the clock drops 10s→7s, the pool goes rare, and the list used to vanish outright, and the
   // list was the cruellest of the three for the wrong reason: it tests typing speed, not the
   // association the game is about, and it punishes hardest exactly when you are most right,
   // because the long titles are the distinctive ones. Seven seconds is not enough to spell
   // "The Smallest Man Who Ever Lived" from a standing start however well you know it.
   // A late list is autocomplete rather than a lookup: it stays shut until you have written
   // enough to prove you already have the answer, and it only completes a title from its FIRST
-  // word, so it can finish your sentence but never start it. That keeps three real rungs —
+  // word, so it can finish your sentence but never start it. That keeps three real rungs:
   // Normal completes from the first letter and matches mid-title, Hard waits and only ever
   // completes a beginning, Ultra never helps at all.
   // `stampMost` is the most songs a page can have and still be given the rarity stamp (renderRarityStamp).
@@ -365,7 +365,7 @@ export const MODES = {
   // word: see the note on the ultra line in indexPlayableWords before changing either side.
   ultra:  { id: "ultra",  label: "Ultra",  seconds: 5,  dropdown: false, pool: "ultra", strict: false, noTitle: true,  examples: 3, hint: false, moreExamples: true, stampMost: 1 },
   // Lyric-only: no title input (lyricOnly), longer clock. You answer by typing a lyric
-  // line (a few words around the prompt word are enough — the matcher is fuzzy).
+  // line (a few words around the prompt word are enough; the matcher is fuzzy).
   lyricist: { id: "lyricist", label: "Lyricist", seconds: 20, dropdown: false, pool: "normal", strict: false, noTitle: false, examples: 3, hint: false, lyricOnly: true },
   // No-timer practice mode (seconds: 0 → startTimer takes the no-timer path). Normal's word
   // pool and suggestions, with two things neither Normal nor Easy has: no clock at all, and
@@ -376,18 +376,18 @@ export const MODES = {
    pressing until the already-scoped answer pool is exhausted. */
 export const MORE_EXAMPLES_BATCH = 12;
 export const MODE_ORDER = ["relaxed", "easy", "medium", "hard", "ultra", "lyricist"];
-// The start-screen picker presents two groups. The ladder (relaxed→ultra) is one axis —
+// The start-screen picker presents two groups. The ladder (relaxed→ultra) is one axis:
 // naming the song, tuned harder or softer. Lyricist is a different MODALITY (answer by a
 // lyric line, not a title), so the main picker sets it apart rather than implying it's a
 // sixth, "harder than Ultra" rung. MODE_ORDER keeps all six for stats, records, and Album
 // Focus, where lyricist legitimately ranks as the top "by heart" tier.
 export const DIFFICULTY_LADDER = ["relaxed", "easy", "medium", "hard", "ultra"];
 export const MODALITY_MODES = ["lyricist"];
-// "Explorer" — every way the main game can be played, written as the breadth tokens
+// "Explorer": every way the main game can be played, written as the breadth tokens
 // markModeSeen stores. The whole ladder in classic and in BOTH infinite variants (sudden
 // death is a different game from three lives, not a setting), plus the two game types that
 // have no ladder of their own. Lyricist is deliberately absent: MODALITY_MODES keeps it
-// apart from the ladder, and it already carries its own charms. Daily is absent too — it
+// apart from the ladder, and it already carries its own charms. Daily is absent too: it
 // forces Normal and is one play a day, so it would gate Explorer behind the calendar.
 export const EXPLORER_TOKENS = [
   ...DIFFICULTY_LADDER.map((m) => "classic:" + m),
@@ -395,7 +395,7 @@ export const EXPLORER_TOKENS = [
   ...DIFFICULTY_LADDER.map((m) => "inf-sudden:" + m),
   "custom",
 ];
-/* The seven game types the notebook itself can be played as — the breadth ladder in the Core
+/* The seven game types the notebook itself can be played as: the breadth ladder in the Core
    theme (five of them, then all seven) counts these and nothing else. Different axis from
    EXPLORER_TOKENS, which walks the DIFFICULTY ladder inside two of them; this walks the shelf.
    Two deliberate absences:
@@ -403,7 +403,7 @@ export const EXPLORER_TOKENS = [
      main-game charm. It has play-every-bonus-game of its own and that is where its breadth lives.
    - ruthless, for the same reason as the shelf and not because it is hard to reach: it is
      sandboxed the same way, folding no run progress at all (see foldRunProgress). It IS a
-     first-class gameType and a door on the front page — that is not what this ladder is
+     first-class gameType and a door on the front page; that is not what this ladder is
      counting. */
 export const SHELF_TYPES = ["classic", "infinite", "daily", "album", "challenge", "custom", "guest"];
 /* The inked marks drawn beside each inside page's title (the `.page-mark.mark-*` spans in
@@ -412,7 +412,7 @@ export const SHELF_TYPES = ["classic", "infinite", "daily", "album", "challenge"
    keepsakes are modals rather than screens but count all the same. On a phone keepsakes is a
    settings divider with no title, but a phone turned sideways gets the desk button back, so it
    is still a page everyone can reach. Tapping every kind is a secret charm (tap-every-page-mark),
-   so a new inside page with a new mark makes that charm cost one more tap — add the kind here
+   so a new inside page with a new mark makes that charm cost one more tap. Add the kind here
    only when the page is a permanent fixture everyone can reach. */
 export const PAGE_MARK_KINDS = [
   "stats", "records", "charms", "mastery", "challenges",
@@ -451,13 +451,13 @@ export const PACE_TIERS = {
 /* ---------- Album Focus mode ----------
    "Quiz me on one album": every prompt word and valid answer come from a single studio
    album, played at a chosen difficulty. Sandboxed in its own board (ALBUM_FOCUS_KEY).
-   The album list is STUDIO_ALBUMS (the 12 — pseudo-groups are never offered). */
+   The album list is STUDIO_ALBUMS (the 12; pseudo-groups are never offered). */
 // Every playable mode is offered (in MODE_ORDER). Ultra's rarity bucket can be thin within a
 // single album, but pickAlbumWord falls back to the album's full word list, so a 13-round run
 // always fills; lyricist answers by lyric line and is album-gated by the soft-reject path.
 export const ALBUM_FOCUS_DIFFS = ["relaxed", "easy", "medium", "hard", "ultra", "lyricist"]; // MODES ids the sub-picker offers
 export const ALBUM_FOCUS_TARGET = 9;                           // score ≥ this beats an album; === TOTAL_ROUNDS perfects it
-// Hardness ranking — the completed-album look scales with the toughest difficulty it was
+// Hardness ranking: the completed-album look scales with the toughest difficulty it was
 // beaten/perfected at, so re-beating on a harder mode upgrades the keepsake (see
 // recordAlbumFocusRun). Lyricist (recall by lyric line) ranks top as the "by heart" flex.
 export const DIFF_RANK = { relaxed: 0, easy: 1, medium: 2, hard: 3, ultra: 4, lyricist: 5 };
@@ -488,7 +488,7 @@ export const GUEST_SHELF_SLOTS = 10;
 // stamped with its own artist by installCorpus, and any rule that talks about "not Taylor"
 // (the lineup's No Home Team bans her outright, Quiet Half shuts her after six pages).
 // NOT the same string as her debut record, which is also "Taylor Swift" and which the
-// notebook renders as "Self-Titled" — one is an album, this is a performer.
+// notebook renders as "Self-Titled"; one is an album, this is a performer.
 export const HOME_ARTIST = "Taylor Swift";
 
 /* The lineup's bead palette: the colours one GUEST strings in, which is most of the reason the
@@ -501,7 +501,7 @@ export const HOME_ARTIST = "Taylor Swift";
    artist puts everybody on one wheel and makes every near-miss fatal: two of the passes are
    the same rose and two more the same sand, so somebody has to be moved off the colour they
    are actually remembered in to make room. A PAIR is a signature instead of a point, and near
-   neighbours stop colliding because they never appear alone — Wicked's rose is always beside
+   neighbours stop colliding because they never appear alone: Wicked's rose is always beside
    emerald, Ariana's blush always beside cocoa, Hannah's royal purple always beside the star,
    so three pinks and three purples can share one shelf. It also lets the artists who genuinely
    are two colours be both: Wicked stops having to choose between Elphaba and Glinda, and
@@ -510,7 +510,7 @@ export const HOME_ARTIST = "Taylor Swift";
    HOME IS NOT IN HERE, and that is the point rather than an omission. She is not a voice on
    the shelf, she is the catalogue the shelf hangs off, and no sleeve can stand for her when
    twelve of them already carry a colour each. So home is strung in ALL TWELVE at once, cut as
-   a cake rather than banded (lineupBeadTint in app.js, wedgePattern in js/bracelet.js) — a
+   a cake rather than banded (lineupBeadTint in app.js, wedgePattern in js/bracelet.js): a
    different kind of object from every guest bead, which is the truthful thing for it to be.
    It is resolved at answer time rather than written down here for two reasons: it has to
    follow the colour-blind album palette when that setting is on, and ALBUM_COLORS is declared
@@ -520,7 +520,7 @@ export const HOME_ARTIST = "Taylor Swift";
    colour field on each GUESTS entry. The only thing that matters about these seven is that
    they are distinguishable FROM EACH OTHER on one strand, which is a property of the set:
    scattered across seven entries the clash you cannot see is the one that ships. They are
-   deliberately NOT the pass inks either — those were drawn to sit alone on a hanger, where
+   deliberately NOT the pass inks either: those were drawn to sit alone on a hanger, where
    nothing is ever beside them. See scripts/lineup/artist-palette.html, where every candidate
    is dealt through real runs by the game's own renderer.
 
@@ -540,7 +540,7 @@ export const LINEUP_INKS = {
   // Yours Truly's blush against the latex black of Dangerous Woman. The cocoa this started as
   // was the one mud colour in the set and was never hers: it came off the pass hardware, which
   // was drawn to sit alone on a hanger. Billie also leads on a near-black, and that is fine for
-  // the same reason three pinks are fine — neither black ever appears on its own, so one bead
+  // the same reason three pinks are fine: neither black ever appears on its own, so one bead
   // is always pink-and-black and the other always black-and-acid, and no glance confuses them.
   "Ariana Grande": ["#d5a2b4", "#1b191d"],
   "Harry Styles": ["#5aa8d6", "#dcc39b"],        // the Fine Line sky and the fourth record's sand
@@ -555,9 +555,9 @@ export const LINEUP_INKS = {
 };
 
 // Rarity thresholds for the BLENDED lineup corpus (Taylor plus every guest, ~1000 songs).
-// MEASURED, not scaled — see scripts/lineup/blend-lab.html, which counts with the game's own
+// MEASURED, not scaled: see scripts/lineup/blend-lab.html, which counts with the game's own
 // wordRegex. Easy rises with the shelf because abundance scales with it; hard and ultra keep
-// Taylor's ranges untouched because scarcity does NOT — three songs is three songs whether the
+// Taylor's ranges untouched because scarcity does NOT: three songs is three songs whether the
 // shelf holds 291 or 749. Do not "fix" this by matching Taylor's bucket shares: that slides
 // ultra out to a window of 18-54 songs, which is not rare, it is just a different word.
 // `rare` keeps Taylor's 5 for the same reason: the stamp line only comes down for a catalogue
@@ -655,7 +655,7 @@ export const GUESTS = [
     records: ["Yours Truly", "My Everything", "Dangerous Woman", "Sweetener", "thank u, next", "Positions", "eternal sunshine", "petal", "Christmas Songs", "Soundtracks", "Collaborations", "Singles"],
     // Cocoa, rose and champagne translate the catalogue's warm neutrals and pinks
     // into pass hardware while the full nine-record palette stays in the data file.
-    // The ticks are four rungs off that palette — blush, mauve, caramel, near-black.
+    // The ticks are four rungs off that palette: blush, mauve, caramel, near-black.
     ink: { deep: "#533747", accent: "#d5a2b4", strap: "#8a6574", pen: "#654454",
            ticks: ["#e5b9bb", "#a48c96", "#8a5f3c", "#1b191d"] },
     era: "guest-ariana-grande",
@@ -787,7 +787,7 @@ export const TAYLOR_BUCKETS = { easy: 18, hard: [3, 9], ultra: [1, 3], rare: 5 }
 /* ---------- Custom mode (player-authored "workshop" modes) ----------
    A sandboxed gameType. The player fills in a MODES-shaped lever object on the Change modal's
    working copy, can file it as a named, locked mode (CUSTOM_KEY), and plays the working copy. It folds skill XP
-   + achievements ONLY — never ranked stats/records/history/tally/play-counts (like Challenges).
+   + achievements ONLY, never ranked stats/records/history/tally/play-counts (like Challenges).
    The one lever the base MODES lack is `hintBudget`: the total number of hint reveals allowed
    across the whole run (each tier-tap spends one; app.js enforces it). `hint` is derived
    (hintBudget > 0), so a budget of 0 turns hints off entirely. */
@@ -824,7 +824,7 @@ export const CUSTOM_ANSWER_MODES = ["title", "lyric", "either"];   // how a page
 // normalizeCustomMode drops back to when a stored preset holds nonsense. Both jobs want the
 // same thing: a starting point to edit, not a curated mode. So every lever sits somewhere a
 // player can move in either direction, and the two levers that show off why Custom exists at
-// all are the ones set away from the ladder's defaults — `answer: "either"` (no difficulty
+// all are the ones set away from the ladder's defaults, `answer: "either"` (no difficulty
 // mode lets you answer with a title OR a sung line) and a scarce hint budget of 3, which is
 // exactly one full ladder for a whole run, so "budget" explains itself the first time you
 // spend it. 12s sits between Easy (15) and Normal (10). Cloned on use. `answer` is the
@@ -835,14 +835,14 @@ export const CUSTOM_DEFAULT_MODE = {
   answer: "either", rounds: 13, lives: 3,
 };
 
-/* Challenges mode — discrete rule-bending puzzles, unlocked with tokens and "defeated".
+/* Challenges mode: discrete rule-bending puzzles, unlocked with tokens and "defeated".
    Pure data: each entry declares a `rule` token; app.js dispatches on it (round modifier,
-   per-answer judge, win check). Sandboxed like daily — a challenge run never folds into the
+   per-answer judge, win check). Sandboxed like daily: a challenge run never folds into the
    difficulty boards/stats/history/tally/achievements. `mode` fixes the MODES levers it runs
    under (without persisting DIFF_KEY). `free` challenges start unlocked; the rest cost a token. */
 /* ---------- Dark sides ----------
    A challenge's `hard` block is a set of parameter overrides for its "dark side": the same
-   challenge, same seal, same rule — tightened. It is NOT a separate CHALLENGES entry, so the
+   challenge, same seal, same rule, tightened. It is NOT a separate CHALLENGES entry, so the
    roster stays 27 cards and a dark side is something a challenge grows into rather than
    another row on the wall.
 
@@ -850,19 +850,19 @@ export const CUSTOM_DEFAULT_MODE = {
    `{...c, ...c.hard, dark:true}` and hands THAT to `currentChallenge`. Every existing read
    site (`currentChallenge.target`, `c.revealMs`, `c.forks`, …) therefore picks up the dark
    value with no per-site changes. `id` is preserved, so id-keyed achievements and labels are
-   unaffected — the same trick startChallenge already uses when cloning a mode.
+   unaffected, the same trick startChallenge already uses when cloning a mode.
 
    Only levers that already flow through existing code live here. Dark behaviours that need
    NEW rule logic are deliberately absent rather than added as inert data that silently does
    nothing; they are listed in DARK_SIDE_TODO below. */
-// BONUS GAMES — a shelf of quick, self-contained mini-games that sit apart from the
+// BONUS GAMES: a shelf of quick, self-contained mini-games that sit apart from the
 // main association loop. This is the roster the shelf draws from. Each game is authored
 // one at a time; until then it's a "shell": `ready:false` renders a coming-soon card that
 // launches nothing. Flip `ready` true and wire the launcher in `selectBonusGame` when the
 // game is built. Keep `name` short and `blurb` to a single sentence so the cards stay even.
 //
 // A game's face is its ZINE COVER, a torn-paper collage drawn in js/zine.js and keyed on
-// the id — so ADDING A GAME HERE MEANS DRAWING ONE THERE, and a roster entry with no
+// the id, so ADDING A GAME HERE MEANS DRAWING ONE THERE, and a roster entry with no
 // cover falls back to the blank kraft an unwritten game wears (`__dev.bonus.covers()`
 // says which are drawn). Nothing about the cover lives on this roster, deliberately: the
 // covers share no furniture, no palette and no silhouette, which is the whole reason the
@@ -885,7 +885,7 @@ export const CUSTOM_DEFAULT_MODE = {
    is what keeps it off a player still learning the game.
 
    It is deliberately NOT on the three points games, and the reason is not that they don't need
-   it (they don't — 60/50/60 are unreachable by design and Then What already grew a second axis
+   it (they don't; 60/50/60 are unreachable by design and Then What already grew a second axis
    in its longest chain) but that a clock would DELETE them. Only Here's 20s exists to force
    judgement over recall, and Redacted is a game about deliberating over which strip to buy.
    Nor is it on Ruthless, which is scored in seconds already. */
@@ -950,21 +950,21 @@ export const BONUS_GAMES = [
     line: "Six words from the song. Pick the rarest.",
     endlessTip: "No last page: pick the rarest word every time, or it ends",
     blurb: "Here is the song, and here are six of its own words. Tap the one you think fewest other songs sing: the rarer, the more it pays." },
-  /* AARON OR JACK — the end of the tap family, and the only game on the shelf that asks about
+  /* AARON OR JACK: the end of the tap family, and the only game on the shelf that asks about
      something OUTSIDE the songs. A title is written on the page and you say which of the two
      producers made it: Aaron Dessner, Jack Antonoff, or both of them.
 
-     It sits here for the shelf's own sort key — the page asks you to PRODUCE a tap, so it is in
+     It sits here for the shelf's own sort key: the page asks you to PRODUCE a tap, so it is in
      the tap family, and inside a family the order is how much you must already be carrying.
      Only Here prices a card by every song you are NOT being shown, which is the deepest ask
      the catalogue itself can make; this one is deeper still, because what it asks for is not in
      the catalogue at all. It WAS the last thing you could answer with one finger, until
-     Nashville went a step further out still — past the credits on a record, out to songs that
+     Nashville went a step further out still: past the credits on a record, out to songs that
      were never on one.
 
      THE POOL IS FOUR RECORDS (PRODUCER_ALBUMS) and that is a fairness decision rather than a
      scoping one. Across the whole twelve, "always say Jack" scores 57% while knowing nothing;
-     across folklore, evermore, Midnights and TTPD — the four where both men actually worked —
+     across folklore, evermore, Midnights and TTPD, the four where both men actually worked,
      the split measures 50.6 / 44.8 / 4.6 and the meta stops paying. Widen the pool and the game
      starts grading whether you know which producer is busier rather than whether you know the
      record.
@@ -983,27 +983,27 @@ export const BONUS_GAMES = [
     kicker: "name the producer", tint: "#3f9fb5",
     line: "Name the producer: Aaron, Jack, or both.",
     blurb: "One title from folklore, evermore, Midnights, or Tortured Poets. Who produced it: Aaron Dessner, Jack Antonoff, or both of them?" },
-  /* WHO HELD THE PEN — Aaron or Jack's sibling, one axis over: that game asks which of two men
+  /* WHO HELD THE PEN: Aaron or Jack's sibling, one axis over: that game asks which of two men
      made the record, this one asks how many people were in the room when the song was written.
      A title and nothing else again, and three cards: she wrote it ALONE, she wrote it with ONE
      other person, or a room of three or more put their names on it.
 
      It sits immediately after Aaron or Jack because the sort key puts it there and not because
      it arrived next. Both are taps, both ask for something that is not in the songs, and inside
-     a family the order is how much you must already be carrying — that one is two names over
+     a family the order is how much you must already be carrying: that one is two names over
      four records, this one is the shape of a whole credit line over eight. Nashville still ends
      the family, because it steps off the records altogether.
 
      SHE IS A CREDITED WRITER ON ALL 259 SONGS, so the question is only ever how many names are
      beside hers, and the three cards are the only three answers there are. That is also why the
-     data is stored as names rather than as a solo flag — see data/writers.json.
+     data is stored as names rather than as a solo flag: see data/writers.json.
 
      THE POOL IS THE THREE COUNTRY RECORDS PLUS AN AUTHORED HANDFUL (PEN_ALBUMS + PEN_GUESTS),
      and it is Aaron or Jack's fairness decision in a different disguise. Solo writing is
      clustered by era far harder than production is: Speak Now is 22 songs for 22, reputation
      is none out of 15 and The Life of a Showgirl one out of 16. Deal the whole catalogue and a
-     player who knows nothing but each record's habit scores 61% against a blind 33% — the game
-     answered without being played. On this pool that falls to 38% — five points of edge for having
+     player who knows nothing but each record's habit scores 61% against a blind 33%: the game
+     answered without being played. On this pool that falls to 38%: five points of edge for having
      learned every record's habit perfectly, against sixty-one on the open catalogue, which is
      the shortcut gone. `__dev.bonus.penPool()` re-measures it, and anything much above 38 means
      a record has been added that had already made its mind up.
@@ -1019,13 +1019,13 @@ export const BONUS_GAMES = [
     kicker: "how many names?", tint: "#7a2230",
     line: "Alone, with one, or with a room?",
     blurb: "A title and nothing else on the page. Did she write it alone, with one other person, or in a room of three or more, herself included?" },
-  /* NASHVILLE — built to the spec below (opened 2026-09-21).
+  /* NASHVILLE: built to the spec below (opened 2026-09-21).
 
-     A title is written on the page and you say whether it is HERS — one of roughly seventy
-     unreleased songs, verified, never on a record — or SOMEBODY ELSE'S. The decoys are real
+     A title is written on the page and you say whether it is HERS, one of roughly seventy
+     unreleased songs, verified, never on a record, or SOMEBODY ELSE'S. The decoys are real
      country songs from the same few years, so that nothing on the page is invented: an invented
      title can only be written in a register, and a register is a tell the player learns instead
-     of learning the songs. Never a charting single, for that reason in reverse — recognising a
+     of learning the songs. Never a charting single, for that reason in reverse: recognising a
      hit is general radio memory rather than knowledge of her.
 
      THE THIRD DOOR IS THE GAME. Two doors and a right answer is a coin, and ten coins say
@@ -1043,7 +1043,7 @@ export const BONUS_GAMES = [
      eight seconds run out becomes the cheapest pass on the page and the clock stops mattering on
      precisely the pages it was put there for.
 
-     NO ALBUM, NO YEAR, NO ARTIST ON THE PAGE — Aaron or Jack's rule for Aaron or Jack's reason.
+     NO ALBUM, NO YEAR, NO ARTIST ON THE PAGE: Aaron or Jack's rule for Aaron or Jack's reason.
      All three are the answer wearing a hint's clothes.
 
      THE DEAL MUST BE ERA-BOUNDED ON BOTH SIDES, and this is a fairness rule rather than a
@@ -1054,27 +1054,27 @@ export const BONUS_GAMES = [
      and verified, 2002 to 2006. Her side is not datable: most of these were never released, so
      the years either do not exist or are the internet's guesses, and a guessed year used as a
      bar would silently throw out good titles on bad evidence. What is enforced instead is the
-     thing the rule was always actually about — no title may READ as later than the window. A
+     thing the rule was always actually about: no title may READ as later than the window. A
      player has no dates either; what leaks is a title that sounds modern beside a 2004 album
      cut, and that is caught by looking, not by a table. The scan was run over the pool on
      2026-09-21 and nothing failed it; the cultural markers in there (Britney, Brad Pitt, a six
      pack, a cowboy) all sit mid-decade.
      So the honest statement of this rule is: nothing in the pool obviously breaks the bound,
      which is weaker than proving it holds. Anything ADDED to her side later gets read against
-     the decoys before it is let in, and a title that cannot pass that read does not get dealt —
+     the decoys before it is let in, and a title that cannot pass that read does not get dealt:
      the ruthlessBar pattern, where a song can exist in the data and still be undealable.
 
      NO RAMP, AND THE CONSTANT THAT PROMISED ONE IS GONE (2026-09-21). It was specified as the
      easy end of both pools first and both sides tightening after, and there is no such end in
      the data: which of her titles are fan-famous, and which decoys sit slightly off her
      register, are judgements nobody has written down, and adding a `hard` flag by feel would be
-     the era-tell coming back as a field. What the page balances instead is its DEAL — the side
+     the era-tell coming back as a field. What the page balances instead is its DEAL: the side
      is chosen before the title (buildNashvillePuzzle), which pins a blind guess at exactly half
      whatever the two pools happen to be doing, on page three hundred as much as on page one.
 
      ITS ENDLESS SIDE DROPS BOTH THE PASS DOOR AND THE PENALTY: a wrong page ends the run, so
      there is nothing left for a minus to do and nothing to protect by passing. Ten pages is the
-     calibration game and the endless side is the nerve game — the Only Here relationship, two
+     calibration game and the endless side is the nerve game: the Only Here relationship, two
      questions off one hand, rather than the same game with the lid off. */
   { id: "nashville", name: "Nashville", ready: true, sweep: true, endless: true,
     kicker: "hers, or somebody else's?", tint: "#a8642c",
@@ -1114,7 +1114,7 @@ export const BONUS_GAMES = [
     kicker: "the song, out of order", tint: "#6b7a50",
     line: "A scatter of a song's own words. Name it.",
     blurb: "A song's own words scattered across the page, written biggest where it sings them most. Name the song they were all taken from." },
-  /* SO MANY SIGNS — a row of drawn pictures with a song hiding in it. Every page carries TWO
+  /* SO MANY SIGNS: a row of drawn pictures with a song hiding in it. Every page carries TWO
      clues (data/signs.json, built from scripts/bonus/clue-list.md and the drawn marks by
      scripts/bonus/signs/build.py): it opens on a picture of a line or the song's story, says which
      it is (everybody knows picture puzzles as titles spelled out, and read the first row as one), and the
@@ -1138,7 +1138,7 @@ export const BONUS_GAMES = [
     kicker: "name it from its number", tint: "#9c6b21",
     line: "An album and a track number. Name the song, fast.",
     blurb: "Track eight on Fearless. Track five on folklore. The album and the number are all you get, and ten seconds to put a name to it." },
-  /* THE CAPITALS — the message hidden in the lyric booklet, and which song it was printed under.
+  /* THE CAPITALS: the message hidden in the lyric booklet, and which song it was printed under.
      The only game on the shelf whose question was never on the record at all: a secret message
      is printed matter, not audio, so a player who has heard every song a thousand times and
      never opened a booklet cannot reach a single page of this by listening harder.
@@ -1146,23 +1146,23 @@ export const BONUS_GAMES = [
      It sits AFTER Running Order and before Track by Track, which is the title ramp's own sort
      key rather than the arrival date. The ramp is each game taking away what the last was
      leaning on: a clean line, a verse bought a word at a time, the words with the order and the
-     singing stripped out, then no words at all — only a fact about the record. This is the step
+     singing stripped out, then no words at all, only a fact about the record. This is the step
      past that, a fact about the PAPER the record came in, and the album is not handed over with
      it the way Running Order hands one over. Track by Track still ends the shelf, because
      asking for a whole running order is further than asking for one title however deep.
 
      SEVENTY-TWO PAGES IN THE POOL, AND THAT IS THE WHOLE DESIGN CONSTRAINT. Five records carry
-     messages (the debut through 1989) and nothing after, because she stopped hiding them — so
+     messages (the debut through 1989) and nothing after, because she stopped hiding them, so
      unlike every other zine here the pages are AUTHORED DATA and they run out. The file holds
      seventy-three and the shelf deals seventy-two: "Forever & Always (Piano Version)" carries a
      message of its own and is barred shelf-wide as a second cut (RUTHLESS_SKIP_TITLES), which is
-     the right answer here as well as everywhere else — the album's other Forever & Always is in
+     the right answer here as well as everywhere else; the album's other Forever & Always is in
      the pool too, and a page whose honest answer is a variant of another page's is the trap
      TRACK_ALT_TAKES exists to keep out of Running Order. At ten a run it takes seven runs to see
      the pool, which on any other game would be the exhaustion bug that makes a generated puzzle
      worthless. Here it is the point: this is the one game whose
      answers are a finite set of facts, and learning all seventy-three is called knowing them.
-     The run is therefore built to be PERFECTED rather than survived — `sweep` for the reachable
+     The run is therefore built to be PERFECTED rather than survived, `sweep` for the reachable
      ceiling's reason exactly as Running Order takes it, so that once 10/10 stops being the
      question the clock is what is left to beat. Do not price it as though the pool were deep.
 
@@ -1183,7 +1183,7 @@ export const BONUS_GAMES = [
   /* THE END OF THE SHELF AND THE END OF THE RAMP: every other game hands you something of the
      song's, and Running Order takes even the words away but still asks for one title at a time.
      This one asks for a whole record in order and is the only game here scored purely in
-     SECONDS, so it carries `timed` for the Ruthless Game's reason — everything that reads a
+     SECONDS, so it carries `timed` for the Ruthless Game's reason; everything that reads a
      score reads that flag rather than assuming a run counts upward.
      No `points` (a track is early or late, never worth more or less), no `sweep` (the time IS
      the score rather than a second axis beside it) and no `endless` (the album already bounds
@@ -1205,7 +1205,7 @@ export const BONUS_GAMES = [
 
    `timed` is the flag that matters and it stays: this run is scored in SECONDS and a LOW number
    is the good one. Everything that reads a score reads that flag rather than assuming a run
-   counts upward — see bonusScoreText / bonusPageScore / bonusTimed.
+   counts upward. See bonusScoreText / bonusPageScore / bonusTimed.
 
    Why it left the shelf at all: the mode's From the Top lens opens on the song's own first word,
    which was this card's stream exactly. Two identical puzzles under two scoring rules is the
@@ -1217,7 +1217,7 @@ export const RUTHLESS_GAME = {
   line: "A word a second until you name it.",
   blurb: "The song writes itself out from its very first word, one word every second, and the clock never stops. Guess as often as you like, because a wrong answer costs nothing but the seconds it took.",
 };
-// A bonus run is short by design — these sit beside the main game, they don't replace it.
+// A bonus run is short by design; these sit beside the main game, they don't replace it.
 export const BONUS_ROUNDS = 10;
 export const BONUS_SLIP_SECONDS = 20;   // reading a whole line takes longer than naming a title
 export const BONUS_NAME_SECONDS = 15;
@@ -1227,14 +1227,14 @@ export const BONUS_NAME_SECONDS = 15;
 export const BONUS_WHO_SECONDS = 12;
 /* Who Held The Pen gets the same twelve, and for the same reason rather than by copying the
    number: three cards, no reading, and a title you either place or you do not. It is if
-   anything the slower of the two to think through — "how many names" has no single famous
-   person to reach for the way "Jack or Aaron" does — but the extra time would be spent
+   anything the slower of the two to think through. "how many names" has no single famous
+   person to reach for the way "Jack or Aaron" does, but the extra time would be spent
    second-guessing a recognition that already happened, which is the deliberation the clock is
    here to cut off. */
 export const BONUS_PEN_SECONDS = 12;
 /* Nashville's clock is the tightest on the shelf, and deliberately tighter than Aaron or Jack's
    twelve. Twelve is bought there by a real slow path: picture the record, and the record implies
-   the producer. There is no such path here — you place the title or you do not — so every second
+   the producer. There is no such path here; you place the title or you do not, so every second
    past recognition goes on hunting a tell in the writing rather than on remembering a song,
    which is the one skill this game must not pay. Eight is a title read twice and a decision. */
 export const BONUS_NASHVILLE_SECONDS = 8;
@@ -1257,7 +1257,7 @@ export const BONUS_BLANK_SECONDS = 15;
 // playtesting found 30 more generous than it needed to be);
 // short enough that sitting on a page you can't place is a decision rather than a free wait.
 export const BONUS_REDACT_SECONDS = 25;
-// A correct answer never scores nothing, however much of the verse was uncovered — otherwise a
+// A correct answer never scores nothing, however much of the verse was uncovered; otherwise a
 // page you have over-peeled becomes pointless to finish, which is the one thing the scoring
 // must not do. Peels past the floor are simply free.
 export const REDACT_MIN_POINTS = 1;
@@ -1292,8 +1292,8 @@ export const ONLY_WIDE_PAGES = 1;
 // song runs dry. Tune it with __dev.bonus.chainClock(s).
 export const BONUS_CHAIN_SECONDS = 22;
 // Pages 1 to CHAIN_EASY_PAGES keep the chain inside one section; after that it is allowed to
-// cross a section boundary, which asks a harder question — does the verse hand off to the
-// chorus, the pre-chorus, the bridge? — and tests the song's architecture rather than its lines.
+// cross a section boundary, which asks a harder question: does the verse hand off to the
+// chorus, the pre-chorus, the bridge?, and tests the song's architecture rather than its lines.
 export const CHAIN_EASY_PAGES = 3;
 
 /* ---------- Running Order ----------
@@ -1319,18 +1319,18 @@ export const TRACK_CLIMB = [
   { pages: 10, from: 14, to: Infinity },
 ];
 /* The Capitals' clock, and it is Name That Song's fifteen rather than Running Order's ten even
-   though this page is by far the shortest thing to READ on the shelf — four of the messages are
+   though this page is by far the shortest thing to READ on the shelf; four of the messages are
    one word. The number is not paying for reading time, it is paying for the one route the page
    leaves open. With no album printed there is nothing to place the message against except its
    own voice, and the honest play is to hear which record talks like that and then walk its
    running order; a ten-second page cuts that off and leaves only the pages you already had cold,
-   which is Only Here's warning exactly — a clock set below the thinking DELETES the thinking
+   which is Only Here's warning exactly: a clock set below the thinking DELETES the thinking
    rather than adding pressure to it. Fifteen is long enough to take that walk once and far too
    short to take it twice, so a message you cannot place is still a decision to let go of. */
 export const BONUS_CAPS_SECONDS = 15;
 /* ---------- The endless side of a game ----------
    A second way to play a game carrying `endless`: the same pages off the same clock, dealt
-   until one is missed. There is no last page, so a run is not out of anything — the score is
+   until one is missed. There is no last page, so a run is not out of anything; the score is
    how many were cleared in a row, and the ten-page run's whole vocabulary of sweeps, clean
    sweeps and maximums is meaningless here and deliberately never shown.
 
@@ -1351,7 +1351,7 @@ export const BONUS_ENDLESS_RUNGS = [13, 25];
    rather than a free wait, which is the same bar Only Here's clock is set by. */
 export const BONUS_CLOUD_SECONDS = 20;
 /* The run's ramp, and the only one it has: pages 1 to CLOUD_WIDE_PAGES deal a WIDE cloud and
-   everything after it a SPARE one. Nothing about the rules changes — the late pages simply
+   everything after it a SPARE one. Nothing about the rules changes: the late pages simply
    give you less of the song to recognise, which is felt rather than announced. The two counts
    are what a page is dealt, not what it must fill; a song with a thin vocabulary hands over
    what it has and is re-rolled below CLOUD_MIN_WORDS (see buildCloudPuzzle). */
@@ -1378,7 +1378,7 @@ export const BONUS_SNAP_MS = 2000;
 
    Measured off data/producers.json when the pool was chosen: over all twelve studio albums the
    credits run 53 Aaron / 75 Jack / 4 both, so a player who knows only that Jack is the busier
-   of the two scores 57% having read nothing. Over these four it is 44 / 39 / 4 — a coin flip —
+   of the two scores 57% having read nothing. Over these four it is 44 / 39 / 4, a coin flip,
    because Aaron owns folklore and evermore almost outright and Jack owns Midnights almost
    outright, and pooling them cancels each record's prior out. THAT CANCELLATION IS THE GAME'S
    WHOLE DEFENCE, so adding a fifth record means re-measuring rather than appending a string.
@@ -1387,7 +1387,7 @@ export const PRODUCER_ALBUMS = ["folklore", "evermore", "Midnights", "The Tortur
 
 /* ---------- Who Held The Pen ----------
    THE THREE RECORDS SHE ACTUALLY WENT BOTH WAYS ON. Measured over data/writers.json: the debut
-   is 35% solo, Fearless 44%, Red 47%. Everything else in the catalogue has made its mind up —
+   is 35% solo, Fearless 44%, Red 47%. Everything else in the catalogue has made its mind up:
    Speak Now is 22 of 22, and reputation, 1989, folklore, evermore, Midnights and The Life of a
    Showgirl are between 0% and 6%. A pool of decided records is a pool where the album IS the
    answer, which is the meta this game has to survive (see the roster note for the 61%). */
@@ -1399,7 +1399,7 @@ export const PEN_ALBUMS = ["Taylor Swift", "Fearless", "Red"];
    the pool. So a handful come from further up the catalogue.
 
    THEY ARE CHOSEN IN BOTH DIRECTIONS AND THAT IS THE WHOLE RULE. Taking only the surprising late
-   solos — the five on The Tortured Poets Department, Vigilante Shit, my tears ricochet — would
+   solos, the five on The Tortured Poets Department, Vigilante Shit, my tears ricochet, would
    hand over a worse shortcut than the one it fixed: any title you did not recognise as country
    would be solo. So every record here brings co-writes and rooms along with its solos, and four
    of them bring exactly one of each. Measured, the outsiders run 41% solo against the three
@@ -1411,7 +1411,7 @@ export const PEN_ALBUMS = ["Taylor Swift", "Fearless", "Red"];
    the other side, having no solos at all, and The Life of a Showgirl for the same reason in all
    but name: one solo in sixteen, and not a single co-write to pair it with.
 
-   Spelled exactly as songs.json spells them, and validated at load (see installWriterCredits) —
+   Spelled exactly as songs.json spells them, and validated at load (see installWriterCredits);
    a title that does not match does not throw, it silently stops being a page. */
 export const PEN_GUESTS = [
   // one of each, from a record that made its mind up: the solo, a co-write, a room.
@@ -1450,12 +1450,12 @@ export const RUTHLESS_OPEN_WORDS = 1;    // on the page before the first tick, s
 // The give-up's two numbers are NOT constants any more and must not come back as a pair: six
 // lenses whose medians run from 22 to 79 words cannot share one price. They are derived per lens
 // from its own median by `ruthlessGiveUp` in js/bonus.js, holding the two ratios instead.
-// What the gauge fills over. Nothing happens when it fills — there is no deadline here — it is
+// What the gauge fills over. Nothing happens when it fills: there is no deadline here, it is
 // purely a read on how expensive this page is getting, which a bar can say faster than a number.
 export const RUTHLESS_PACE_SECONDS = 45;
 /* The board ladder: a run total, in seconds, that every one of the six lenses has to come in
    under. Deliberately FLAT rather than scaled off each lens's median, which is the one place
-   this mode breaks its own house rule and does so knowingly — the give-up and the snap are
+   this mode breaks its own house rule and does so knowingly: the give-up and the snap are
    priced per lens because they are offers the mode makes to the player, and an offer has to be
    fair on the lens it is made on. A standard is not an offer. Verse 2 at a 79-word median is
    genuinely harder to bring under 45 seconds than Chorus at 22, and that gap IS the ladder:
@@ -1472,8 +1472,8 @@ export const RUTHLESS_RUN_RUNGS = [90, 60, 45];
 
    Two rules shape the draw, and they pull in opposite directions.
 
-   CATEGORY BALANCE. The leaves are wildly uneven — 33 challenges and 27 dark sides against two
-   Infinite variants — so a flat roll over every playable configuration would be a challenge machine
+   CATEGORY BALANCE. The leaves are wildly uneven: 33 challenges and 27 dark sides against two
+   Infinite variants, so a flat roll over every playable configuration would be a challenge machine
    that mentions Infinite twice a year. Each category therefore carries its own share of the draw and
    splits it between its own entries, which is why `weight` below is a share of the whole and not
    a per-entry multiplier. The shares are an editorial hand, not a formula: they say roughly how
@@ -1497,7 +1497,7 @@ export const RANDOM_UNPLAYED_WEIGHT = 4;
 /* THE GOAL LEAN. A pinned charm is the one thing the player has said out loud that they are
    chasing, so the dice tilt toward the shelves that could actually close it: every pool entry
    the goal card would send them to counts RANDOM_GOAL_WEIGHT times over. Deliberately weaker
-   than the unplayed lean, and deliberately a lean rather than a filter — the dice are for
+   than the unplayed lean, and deliberately a lean rather than a filter: the dice are for
    surprise, and a draw that quietly became "go and do your goal" would be the goal card's
    button wearing a disguise. The two leans multiply, so an unplayed goal entry is the fattest
    thing in the pool, which is the right answer to "I have pinned something I have never
@@ -1584,7 +1584,7 @@ export const CHALLENGES = [
     // it keeps its highlighter swipe. This one isn't asking you to hunt for the word, only to
     // read it before it's gone.
     // Playtested 2026-09-03 and retuned: at 600ms and 0.3 the word was still perfectly
-    // legible at a glance, and once it has been READ the vanish costs nothing — you already
+    // legible at a glance, and once it has been READ the vanish costs nothing; you already
     // have the word. So the lever that matters here is not the timer, it is how expensive the
     // first read is. `wordFlip` turns the prompt 180 degrees (a familiar word inverted has to
     // be worked out rather than recognised), the scale drops again, and the blink shortens on
@@ -1594,7 +1594,7 @@ export const CHALLENGES = [
     // because 10/13 is still the bar and three hard nerfs at once would move the target as
     // well as the difficulty. Retune the three numbers together, never one alone.
     // Playtested again 2026-09-04: the flip was doing its job, but 0.26 still read as merely
-    // small, so the scale alone moved on to 0.18 — around 9-14px against the base clamp, which
+    // small, so the scale alone moved on to 0.18, around 9-14px against the base clamp, which
     // is a word you have to lean into rather than one you take in at a glance. The timer and
     // the flip stayed where they were, since the finding was about the size and nothing else.
     hard: { target: 10, revealMs: 500, wordScale: 0.18, wordFlip: true, win: "Clear 10 of 13 pages.",
@@ -1607,7 +1607,7 @@ export const CHALLENGES = [
     hint: false, extra: "common words",
     // Dark: the album is DEALT, not chosen. `randomAlbum` makes startChallenge pick a studio
     // album at run start and pin it to `album`, so the run can't be steered onto whichever
-    // album happens to be going well — and it wants six, not five.
+    // album happens to be going well, and it wants six, not five.
     // The copy is overridden too, unlike most dark sides: this card's wording states the
     // number out loud ("five"), so reusing it on a dark run would misstate the win condition.
     // It counts ANSWERS, not different songs: one song named on five pages is five of them. So the
@@ -1628,12 +1628,12 @@ export const CHALLENGES = [
   { id: "one-of-a-kind", name: "One Of A Kind", rule: "newsong", mode: "easy",
     tagline: "the named song in {guesses} guesses",
     free: false, cost: 1, guesses: 3, tapes: 1,
-    // The run ENDS on the named song, and the page it landed on is the score — low wins, and
+    // The run ENDS on the named song, and the page it landed on is the score: low wins, and
     // it is the one card on the shelf scored that way (see markChallengeDefeated's `lower`).
     // Playtested 2026-09-04: the old run played all thirteen pages whether or not the song had
     // already been found, so the last nine pages could not change the outcome and the number
     // the card kept was a page tally that had nothing to do with the win. Ending on the answer
-    // makes the record "found it on page four" — a thing to beat rather than a thing to sit out.
+    // makes the record "found it on page four", a thing to beat rather than a thing to sit out.
     // One guess, not three. The copy states the number out loud, so it has to move with it.
     // `pool` deals the other pages from Normal's words. Among common words alone the hunted song's
     // page, which is dealt the rarest word it sings, gave itself away.
@@ -1652,7 +1652,7 @@ export const CHALLENGES = [
     free: false, cost: 1, target: 9, noTitle: false, tapes: 2,
     // Dark: two sub-rules at once. `stack` is read by applyWildcardRound, which only offers
     // PAIRS whose intersection still has a valid answer, and never pairs two visual gimmicks
-    // (one is instant, one is timed — stacking them would start the vanish behind the curtain).
+    // (one is instant, one is timed: stacking them would start the vanish behind the curtain).
     hard: { stack: 2, tagline: "two new rules every page",
       desc: "Two rules at once on every page now, and both change before the next one." },
     desc: "Every page brings its own rule: only one album, only titles that start with a vowel, or a word that vanishes. Read it before you answer.",
@@ -1715,7 +1715,7 @@ export const CHALLENGES = [
     // off you. Thirteen cheap answers is a spotless 13/13 and a lost run.
     //
     // NOT `mode: "lyricist"`, though it is a lyric challenge. Lyricist is lyricOnly, and that
-    // shuts the title path — which is the whole reason the suggestions are on. Naming the song
+    // shuts the title path, which is the whole reason the suggestions are on. Naming the song
     // banks its title's length (~14), a fast page you barely have to think about. Medium keeps
     // both paths open, and a typed line long enough to matter can't collide with the dropdown
     // anyway (titleMatchScore wants the query INSIDE a title, so a phrase past title length
@@ -1723,8 +1723,8 @@ export const CHALLENGES = [
     // validSongs is what puts more lyric on the page to write from.
     //
     // THE NUMBER WAS 400/600 AND IT WAS WRONG BY A FACTOR OF THREE. It was calibrated on ~2.5
-    // characters a second, assuming recall and typing interleave — remember a bit, type it,
-    // remember the next bit — which reads 400 as "about a median line (34 chars) every page".
+    // characters a second, assuming recall and typing interleave: remember a bit, type it,
+    // remember the next bit, which reads 400 as "about a median line (34 chars) every page".
     // Playtested 2026-09-02: 450 banked in THREE pages, ~150 a page, ~8 characters a second.
     // Somebody who holds the passage whole is not remembering while they type, they are
     // reciting, and they go at their ordinary touch-typing speed. So recall stops being the
@@ -1733,7 +1733,7 @@ export const CHALLENGES = [
     //
     // WHICH IS WHY DARK NO LONGER BUYS MORE CLOCK. At 8 chars/sec five seconds is worth ~40
     // characters of headroom a page, more than the jump from one target to a higher one takes
-    // away — so the old `seconds: 23` made the dark side EASIER per page than the base in
+    // away, so the old `seconds: 23` made the dark side EASIER per page than the base in
     // relative terms. Dark is the number alone now, on the same clock as the base.
     //
     // 900 is ~70 a page (1200, ~93, on the dark side). It was 1100 until 2026-12-25, off those three
@@ -1760,15 +1760,15 @@ export const CHALLENGES = [
     // Dark, REWORKED 2026-09-01 after playtest (fun 1/5, fairness 2/5). The first version took
     // the suggestions away, and that turned out to be the wrong thing to take. rankMatches
     // filters the dropdown through roundAcceptsSong, so on the base run the suggestions ARE
-    // the list of legal links — pulling them leaves you spelling a full title blind against a
+    // the list of legal links: pulling them leaves you spelling a full title blind against a
     // letter you are holding in your head, on a 10s clock, with no way of clawing back a page
     // once one goes wrong. It read as unwinnable rather than hard, and a player reaching for a
     // dropdown that is not there is not making a decision, they are just stuck.
     // So the suggestions come back and the dark side takes TIME and the easy bucket instead:
     // 8 seconds to find a link, Normal's words, and eight links to make rather than six.
     // The dropdown still has to be READ and chosen from inside 8s, which is a real squeeze
-    // without ever being a blank page. `pool: null` compounds with the letter — a rarer word
-    // holds fewer songs, so fewer of them start with the letter you need — and pickChainWord
+    // without ever being a blank page. `pool: null` compounds with the letter; a rarer word
+    // holds fewer songs, so fewer of them start with the letter you need, and pickChainWord
     // still guarantees an extendable word every page, a guard a WIDER bucket makes more
     // reliable, not less. `noTitle` stays off for the reason it always was.
     hard: { target: 8, pool: null, seconds: 8, tagline: "{target} links",
@@ -1781,18 +1781,18 @@ export const CHALLENGES = [
   { id: "on-tour", name: "On Tour!", rule: "setlist", mode: "medium",
     free: false, cost: 1, target: 9, noTitle: false, tapes: 2,
     // Dark: roundAcceptsSong filters the dropdown to tonight's album, so the base run's
-    // suggestions ARE a live tracklist of the album you were dealt — take them away and you
+    // suggestions ARE a live tracklist of the album you were dealt. Take them away and you
     // have to recall the album unaided, which is the thing this challenge claims to test.
     //   The clock went 10s -> 12s on 2026-09-01 after playtest. The old note here said 10s was
     // deliberate because seconds would make a typed full title a typing race (the call Name
-    // Three made) — but that reasoning was written for a page WITH suggestions, where the
+    // Three made), but that reasoning was written for a page WITH suggestions, where the
     // dropdown does most of the typing. With them gone the player is recalling the tracklist
     // AND spelling the title out inside the same ten seconds, and the long titles this
     // catalogue is full of ran out of clock on recall the player already had. The extra two
     // seconds are paid to the typing, not to the remembering.
     //   `studioOnly` restricts the setlist to the twelve studio albums (STUDIO_ALBUMS). The
     // full album list runs to sixteen groups, and the extra ones are the deluxe and Taylor's
-    // Version tails — the nights that deal the one-of-one words and the songs nobody has the
+    // Version tails: the nights that deal the one-of-one words and the songs nobody has the
     // running order of. It was a dark-side lever first, on the reasoning that the base run's
     // dropdown covers for a night you don't know; playtesting says it doesn't. Being handed a
     // deluxe tail is a night you scroll a tracklist you have never heard rather than a night
@@ -1803,7 +1803,7 @@ export const CHALLENGES = [
     //   validSongs(w, false, false), so a word can be in an album's pool ONLY because of a
     //   title-match song; with noTitle on, that page would have no legal answer. Fixing it means
     //   one map per noTitle setting (the shortTitleWordLists shape), and albumWordMap is both
-    //   Deep Cut's pool and part of the guest-shelf corpus snapshot — two halves to keep in
+    //   Deep Cut's pool and part of the guest-shelf corpus snapshot, two halves to keep in
     //   step for a modest gain on top of a lever that already carries the dark side.
     studioOnly: true,
     hard: { dropdown: false, target: 10, seconds: 12,
@@ -1896,7 +1896,7 @@ export const CHALLENGES = [
     tagline: "{target} real words, every fake flagged",
     free: false, cost: 1, target: 6, seconds: 15, tapes: 2,
     // Dark: more fakes, and cannier ones. `impostorCount` lifts the fakes from 4 to 5 (read
-    // through impostorCountNow — one more chance to mis-flag), `impostorHardWords` swaps the
+    // through impostorCountNow, one more chance to mis-flag), `impostorHardWords` swaps the
     // decoy pool for DARK_IMPOSTOR_WORDS (the hardest-to-dismiss tier), and the clock drops
     // 15s->10s. The target is pinned at 7 real answers rather than inherited from the base 6:
     // flags never count toward it, so the base leaves three of its nine real pages spare and
@@ -1911,9 +1911,9 @@ export const CHALLENGES = [
     // Dark: fewer needles AND less time. `seaMinValid`/`seaMaxValid` (read through
     // seaMinValidNow/seaMaxValidNow) cut the genuine answers per grid from 2-4 down to 1-2, so
     // the same 16-tile sea hides as little as a SINGLE right song, and the clock drops 10s->7s.
-    //   NOTE ON TRAPS: the original plan seeded "trap" tiles — titles that hold the word but
+    //   NOTE ON TRAPS: the original plan seeded "trap" tiles, titles that hold the word but
     //   whose lyrics don't. A full-corpus scan found only 2 such (word, song) pairs across the
-    //   word list (all "Mary's Song"), so a per-word trap can essentially never be drawn — it would
+    //   word list (all "Mary's Song"), so a per-word trap can essentially never be drawn; it would
     //   be inert. The looser alternative (a title that merely LOOKS like the word, e.g. "star"
     //   vs "Starlight") is a word-perception gotcha, a design lane we deliberately avoid. So the
     //   dark side leans on the honest, plentiful squeeze instead of a trap that can't fire.
@@ -1940,7 +1940,7 @@ export const CHALLENGES = [
     free: false, cost: 1, target: 9, seconds: 12, noTitle: false, dropdown: false, tapes: 2,
     // Dark: a wider grid AND a shorter clock. `tiles` (read everywhere through oddTilesNow)
     // widens the board to 6, so the odd one hides among five genuine holders rather than
-    // three — nearly twice the songs to rule out, in two thirds of the time. The word picker
+    // three: nearly twice the songs to rule out, in two thirds of the time. The word picker
     // filters to words with enough holders to fill the wider grid, so it can't quietly
     // collapse back to a four-tile page. All three copy sites state the count, so all three
     // move with it.
@@ -1952,7 +1952,7 @@ export const CHALLENGES = [
   { id: "whose-line", name: "Whose Line?", rule: "whoseline", mode: "medium",
     free: false, cost: 1, target: 10, seconds: 5, noTitle: false, dropdown: false, tapes: 1,
     // Dark: a thinner line AND a shorter clock. `hardLines` drops the song's hook (any line it
-    // repeats — the chorus names the track on sight) and draws from the WHOSE_HARD_POOL
+    // repeats: the chorus names the track on sight) and draws from the WHOSE_HARD_POOL
     // shortest distinct lines rather than any of them, and `minWords` lowers the floor so
     // those shorter lines are in the draw at all. buildWhosePuzzle falls back to the base draw
     // if the corpus can't produce a hook-free line, so this never costs a playable page. The
@@ -1979,7 +1979,7 @@ export const CHALLENGES = [
     // the count, so all three move with it.
     // Playtested 2026-09-04 and the target came down with it. Three rare words sharing a single
     // song is a far narrower page than two, and nine of them was a ceiling you could play well
-    // for a whole run and still not reach — the run stopped being about reading the pages and
+    // for a whole run and still not reach; the run stopped being about reading the pages and
     // started being about the arithmetic. Six of thirteen leaves room to lose the pages that
     // genuinely are unfindable and still win on the ones you can read. The bar moves; the page
     // itself is untouched, because the page was never the problem.
@@ -2009,7 +2009,7 @@ export const CHALLENGES = [
     // sung line can only ever land on a song that holds the word, so lines were free to try
     // and titles were a gamble that could throw away three good answers at once.
     // Dark: a fourth song on the same thirty-second clock, the titles taken back off the
-    // table, and a target lowered to keep the run survivable — four different songs for one
+    // table, and a target lowered to keep the run survivable; four different songs for one
     // word is the wall, not the page count. Seven pages of it was measured in play as a wall
     // on top of the wall, so it asks for five. The clock deliberately does NOT tighten: naming
     // a fourth song is already the whole difficulty, and taking seconds away on top would make
@@ -2024,7 +2024,7 @@ export const CHALLENGES = [
   // ---- Risk batch. Four challenges over one shared bead economy: answering is ordinary,
   //      the difficulty is the DECISION you make around each answer. The currency is beads
   //      (`score`, the correct-answer count), so `challengeWinCheck`'s score >= target keeps
-  //      working untouched — a wager just moves the number up or down. Two consequences the
+  //      working untouched: a wager just moves the number up or down. Two consequences the
   //      rest of the code has to respect: a run can END on more beads than it has pages (so
   //      nothing may render "20 / 13", see riskProgressText), and the bracelet still strings
   //      exactly one bead per page (a bead won at stake wears a horseshoe trinket instead).
@@ -2045,12 +2045,12 @@ export const CHALLENGES = [
     // every ride are committed before you see them and the least a bank can pay is 3, not 1. The
     // run-end settle still banks whatever is riding, which is the honest escape valve on the
     // closing pages and stays exactly as it is.
-    //   Target went 26 -> 30 on 2026-09-01 after playtest (fun 4/5, fairness 4/5 — the shape is
+    //   Target went 26 -> 30 on 2026-09-01 after playtest (fun 4/5, fairness 4/5. The shape is
     // right, the bar was low: a clean run banked 34). Re-derived against pages, not EV. Riding
     // three at a time is worth 6 a cycle: four of them fills twelve pages for 24, and the
     // thirteenth rides alone into the settle for 25. 26 therefore asked for one ride of four
     // (3+3+3+4 = 28) and nothing more. At 30 that line falls short too, so the run has to carry
-    // either three rides of four (4+4+4+1 = 31) or a ride of five (3+3+2+5 = 30) — a pot of 10 or
+    // either three rides of four (4+4+4+1 = 31) or a ride of five (3+3+2+5 = 30), a pot of 10 or
     // 15 exposed to a single miss, which is the decision the challenge is actually for. Base + 10.
     //   The lock went 3 -> 2 on 2026-12-25. This card is one decision, bank or ride, and at three
     // more than half of those offers were gone, with two wiped pots in three lost on a page the
@@ -2071,7 +2071,7 @@ export const CHALLENGES = [
     // and that is what moved the tier. It still sits below Press Your Luck, where one miss can
     // take a whole pot: here a miss only ever costs the stake.
     // Dark: the axis here is INFORMATION, so that is what it takes. wagerTease sells two
-    // readings of a face-down word — the rarity band worded, and your own lifetime record with
+    // readings of a face-down word: the rarity band worded, and your own lifetime record with
     // it. `wagerTeaseSelf` drops the objective half and leaves you betting on self-knowledge
     // alone, which is the thing the challenge is named after; a word you have never had says
     // exactly that, and with nothing beside it that reads as the warning it always was. Note it
@@ -2080,9 +2080,9 @@ export const CHALLENGES = [
     // `startBeads: 1` is a throttle, not flavour: the stake cap is min(maxStake, score), so
     // page one you can stake a single bead and the ceiling `maxStake: 4` opens only once you
     // have built a bankroll. adjustBeads floors at zero with no debt, so a big early miss
-    // leaves you grinding +1 a page, which cannot reach the target — the run is decided in its
+    // leaves you grinding +1 a page, which cannot reach the target: the run is decided in its
     // first four pages, which is the point.
-    //   Target went 24 -> 30 on 2026-09-01 after playtest (fun 4/5 — the bet is right, the bar
+    //   Target went 24 -> 30 on 2026-09-01 after playtest (fun 4/5. The bet is right, the bar
     // was low: a run that cleared only ten of thirteen pages still finished on 39). Opening on
     // one bead the bankroll doubles at best each page it is fully staked, so 1 -> 2 -> 4 -> 8
     // reaches the old 24 inside six pages of confident play with the back half spare. 30 wants
@@ -2102,7 +2102,7 @@ export const CHALLENGES = [
     extra: "start with 3 beads, stake up to 3",
     desc: "Bet on a word before you see it, going by how rare it is and your record with it. Right, you win your stake plus a bead. Wrong, you lose it.",
     win: "Finish on 26 beads after 13 pages." },
-  /* SHELVED (2026-07-28, second time) — Double Or Nothing is off the roster because it and Press
+  /* SHELVED (2026-07-28, second time): Double Or Nothing is off the roster because it and Press
      Your Luck have converged into one challenge. They share the pot, the bank-or-ride offer, the
      wipe on a miss, 13 pages and a target of 20, and differ only in whether the pot escalates by
      adding or by doubling. That is a tuning difference wearing two seals, and it is not what the
@@ -2125,7 +2125,7 @@ export const CHALLENGES = [
     tagline: "survive all {target} pages",
     free: false, cost: 1, target: 13, seconds: 15, tokens: 3, tapes: 1,
     // REWORKED 2026-09-01 after playtest (fairness 1/5, both sides). The bead economy is GONE
-    // from this challenge — no tokenValue, no end-of-run cash-in for shields you never spent,
+    // from this challenge, no tokenValue, no end-of-run cash-in for shields you never spent,
     // and `target: 13` now means the thirteen PAGES, read off roundResults rather than off a
     // bead total. Insurance is the one risk rule with no bet in it: every page is answer-or-die
     // and the only decision is whether to spend a shield, so a second currency laid over the
@@ -2137,10 +2137,10 @@ export const CHALLENGES = [
     // What is left is the rule as stated: survive all thirteen pages. A shield takes a miss for
     // you and nothing else does, so shields are pure survival and spending one is a straight
     // trade of a future rescue for this page. Untouchable (win with every shield unspent) is
-    // what still rewards not needing them — a charm, where it belongs, rather than a tax on
+    // what still rewards not needing them, a charm, where it belongs, rather than a tax on
     // the win condition.
     // Dark: sharpen the trade, never the answer. This is sudden death over 13 pages, so p
-    // compounds savagely — taking the suggestions away would turn it into a lottery rather than
+    // compounds savagely: taking the suggestions away would turn it into a lottery rather than
     // a harder challenge. So the dark side carries two shields where the base carries three,
     // and pays three seconds for them. 15s -> 12s is the only pressure on the answer itself, small
     // enough to leave the survival curve intact.
@@ -2167,7 +2167,7 @@ export const CHALLENGES = [
     desc: "Every word in this run is sung in just one song. There's one right answer a page, so name it.",
     win: "Clear 9 of 13 pages." },
 ];
-/* Both Of Us — the multi-word page. BOTH_WORDS prompt words are drawn per page (the dark side
+/* Both Of Us: the multi-word page. BOTH_WORDS prompt words are drawn per page (the dark side
    carries a wider `words`), and a set is only served once at least BOTH_MIN_SONGS songs hold
    every one of them (the entry's `bothMinSongs` raises that floor), so a page can never be
    drawn without an answer. BOTH_PARTNER_TRIES caps the partner scan so a hopeless anchor word
@@ -2176,18 +2176,18 @@ export const BOTH_WORDS = 2;
 export const BOTH_MIN_SONGS = 1;
 export const BOTH_PARTNER_TRIES = 400;
 /* How many songs a missed page reveals. Each one is shown holding every word on the page, so
-   two songs is already four or six lines of proof — the ceiling is the reveal staying readable,
+   two songs is already four or six lines of proof: the ceiling is the reveal staying readable,
    not the supply (a page is only served once bothMinSongs songs hold every word). Falls back to
    one song on a page that only had one. */
 export const BOTH_REVEAL_SONGS = 2;
 /* The risk batch's shared economy. Beads are `score`; these are the only numbers the four
    rules add on top of the per-challenge entries above.
-   PRESS_RIDE_STEP: Press Your Luck's pot escalates — the first answer you ride is worth 1
+   PRESS_RIDE_STEP: Press Your Luck's pot escalates; the first answer you ride is worth 1
    bead, the second 2, the third 3, and so on. Riding four deep is therefore a pot of 10 and
    banking every single page caps you at 13, which is what forces the gamble at a target of 20.
    RISK_MAX_STAKE / RISK_TOKENS are the fallbacks for the per-entry `maxStake` / `tokens`
    levers. (`startBeads` has no shared default: a run opens on nothing unless its own entry
-   says otherwise.) There is no shield VALUE any more — Insurance's shields buy survival and
+   says otherwise.) There is no shield VALUE any more: Insurance's shields buy survival and
    nothing else since the 2026-09-01 rework; see its entry above. */
 export const PRESS_RIDE_STEP = 1;
 /* How deep a ride has to be before the bead that banks it earns the horseshoe trinket. Riding
@@ -2221,7 +2221,7 @@ export const RISK_TOKENS = 3;
    number for that reason.
    On the dark side 1200 in ten pages asks 120 a page: 15s of unbroken typing out of 20. */
 export const INK_FLOURISH_PAGES = 10;
-/* Odd One Out — the reject grid. Each page shows ODD_TILES songs, of which exactly one is the
+/* Odd One Out: the reject grid. Each page shows ODD_TILES songs, of which exactly one is the
    odd one: the word appears in NEITHER its lyrics nor its title (so the tile isn't an unfair
    "title matched but it's wrong" trap). Tapping the odd one scores; tapping any of the genuine
    ones loses the page. Built at runtime from currentSongs + allSongs, like the Sea grid. */
@@ -2247,7 +2247,7 @@ export const WELL_KNOWN = new Set(["Tim McGraw", "Teardrops On My Guitar", "Our 
   "Fortnight", "I Can Do It With a Broken Heart", "But Daddy I Love Him", "Down Bad", "Who's Afraid of Little Old Me?",
   "The Fate of Ophelia", "Opalite", "Elizabeth Taylor"]);
 
-/* Whose Line? — the line-placement grid. One line is drawn from a source song and shown alone;
+/* Whose Line? The line-placement grid. One line is drawn from a source song and shown alone;
    WHOSE_TILES songs are offered, one of them the source. Lines are vetted: at least
    WHOSE_MIN_WORDS long (a three-word line is a coin flip), and never a line that contains its
    own song's title (which would hand the answer over). WHOSE_GEN_ATTEMPTS tries before we
@@ -2257,22 +2257,22 @@ export const WHOSE_MIN_WORDS = 5;
 export const WHOSE_GEN_ATTEMPTS = 24;
 /* Dark side only: how many of a song's shortest distinct legal lines the draw picks from. Five
    because a corpus scan showed 99% of songs can fill a pool that size, and widening it from
-   three costs only about a third of a word of average line length — nearly free variety. */
+   three costs only about a third of a word of average line length: nearly free variety. */
 export const WHOSE_HARD_POOL = 5;
-/* Common Thread — the "type the shared word" inversion. Each page shows COMMON_LINES lyric
+/* Common Thread: the "type the shared word" inversion. Each page shows COMMON_LINES lyric
    lines from different songs; the answer is the word running through all of them. Puzzles are
    generated at runtime from allSongs + playableWords: an intended word is chosen from a mid-
    frequency band (its song count in COMMON_MIN_SONGS..COMMON_MAX_SONGS keeps the thread from
    being a trivial ubiquitous word), lines are sampled from distinct songs, and buildCommonPuzzle
    keeps the attempt whose accept set (playable words shared by every shown line) is smallest, so
    the thread is as unambiguous as the corpus allows. Any playable word in that accept set counts,
-   never just the intended one. Re-tunes itself if songs.json grows — no precomputed data. */
+   never just the intended one. Re-tunes itself if songs.json grows, no precomputed data. */
 export const COMMON_LINES = 3;
 export const COMMON_MIN_SONGS = 3;
 export const COMMON_MAX_SONGS = 28;
 export const COMMON_GEN_ATTEMPTS = 14;
 export const COMMON_MAX_ACCEPT = 3;   // reject attempts with more shared words than this (until the last)
-/* Sea of Songs — the tap-a-title grid. SEA_GRID_SIZE tiles per page, of which a random
+/* Sea of Songs: the tap-a-title grid. SEA_GRID_SIZE tiles per page, of which a random
    SEA_MIN_VALID..SEA_MAX_VALID are genuine answers (lyrics hold the word) and the rest are
    decoys (neither lyrics nor title hold the word). Clamped to how many valids actually exist. */
 export const SEA_GRID_SIZE = 16;
@@ -2495,7 +2495,7 @@ export const ONE_SONG_WORDS = [
 export const CHALLENGE_BY_ID = Object.fromEntries(CHALLENGES.map((c) => [c.id, c]));
 export const CHALLENGE_ORDER = CHALLENGES.map((c) => c.id);
 /* ---------------------------------------------------------------------------
-   CHALLENGE_SHELF — the ORDER the challenges are listed in on the shelf, inside
+   CHALLENGE_SHELF: the ORDER the challenges are listed in on the shelf, inside
    whichever difficulty tier they belong to. The CHALLENGES array above is the
    authoring log (batches, in the order they were built) and stays that way; this
    is the reading order, and it is the only thing the shelf sorts by.
@@ -2595,7 +2595,7 @@ export const DARK_SIDE_IDS = CHALLENGES.filter((c) => c.hard).map((c) => c.id);
 export const DARK_SIDE_MILESTONE = 5;
 /* Dark sides whose FULL design needs new rule code, so they are not yet expressed (or only
    partly expressed) in the `hard` blocks above. Listed here rather than added as inert
-   parameters that would silently do nothing. This array is now EMPTY — every agreed dark side
+   parameters that would silently do nothing. This array is now EMPTY: every agreed dark side
    has shipped. The log below records what each one's levers do (and, for a couple, why an
    originally-specced idea was dropped). Keep the log if you extend the roster; a new dark side
    that needs rule code goes back into DARK_SIDE_TODO until it's real.
@@ -2612,15 +2612,15 @@ export const DARK_SIDE_MILESTONE = 5;
                   through the generator's candidate band, line draw and the panel lead; the
                   candidate band lifts its song-count floor to the line count so a 4-line page
                   always has enough songs. `commonMaxAccept: 1` (commonMaxAcceptNow) makes the
-                  generator hunt for a unique thread. Both stay fair — the intended word is
+                  generator hunt for a unique thread. Both stay fair: the intended word is
                   always accepted and any genuine thread still counts, so a page that can't reach
                   a singleton never rejects a legitimate answer. Clock drops to 2.5s.
    - impostor     `impostorCount` (5 on dark, up from 4) seeds one more fake per run via
-                  impostorCountNow — one real page of margin against its own target of 7 —
+                  impostorCountNow, one real page of margin against its own target of 7,
                   and `impostorHardWords` swaps the decoy pool for DARK_IMPOSTOR_WORDS (the
                   plain words, the hardest to tell from hers) via impostorWordPool.
                   Clock drops to 10s. Count 6 was rejected as zero-margin (must clear every real
-                  page) — the difficulty lives in the harder pool, not an unfair page count.
+                  page): the difficulty lives in the harder pool, not an unfair page count.
    - sea-of-songs `seaMinValid`/`seaMaxValid` (1/2 on dark) cut the genuine answers per grid
                   from 2-4 to 1-2 via seaMinValidNow/seaMaxValidNow, so the 16-tile sea can hide
                   a single needle; the clock drops to 7s. The originally-specced TRAP decoys
@@ -2629,7 +2629,7 @@ export const DARK_SIDE_MILESTONE = 5;
                   version is a word-perception gotcha we avoid. The squeeze is the honest lever.
    - odd-one-out  `tiles` (6 on dark) widens the board, read through `oddTilesNow` by the grid
                   builder, the layout (a data-cols="3" two-row board) and the word picker,
-                  which now draws only words with enough holders to FILL the wider grid —
+                  which now draws only words with enough holders to FILL the wider grid:
                   otherwise buildOddGrid's graceful shrink would hand the easy board back.
    - whose-line   `hardLines` drops the song's hook lines (any line it repeats) and draws from
                   the WHOSE_HARD_POOL shortest distinct lines instead of any legal one;
@@ -2641,11 +2641,11 @@ export const DARK_SIDE_MILESTONE = 5;
                   applyChallengeRound ahead of the rule dispatch and cleared with the other
                   per-round word styling; CSS is [data-small] + --word-scale (scaling the base
                   clamp so it stays responsive) and [data-flip] on the WRAP, so the highlighter
-                  swipe turns with the word. Deliberately NOT data-tiny: no drift, swipe kept —
+                  swipe turns with the word. Deliberately NOT data-tiny: no drift, swipe kept,
                   reading, not hunting. The pair exists because a merely BRIEF word is free
                   once it has been read; the cost has to sit on the read itself.
    - devils-path  the category cap is live (one `time` curse per run, enforced in the offer
-                  pool). It caps `time` ONLY — `restrict` and `wordfx` stack safely, since the
+                  pool). It caps `time` ONLY: `restrict` and `wordfx` stack safely, since the
                   word picker guards restrict and the wordfx curses share one variable.
    - deep-cut     `randomAlbum` deals the album at run start, `need` lifts the tally to 6, and
                   the dealt run draws its words against that album (pickAlbumWord) so a page
@@ -2671,7 +2671,7 @@ export const DARK_SIDE_MILESTONE = 5;
                   because the four non-studio groups are the deluxe and Taylor's Version tails
                   and nobody holds their running order; `seconds: 12` pays for spelling a full
                   title out unaided (both 2026-09-01).
-   - wrapped-chain SAME lever, and it FAILED here — see the entry's own note. Chain's dropdown
+   - wrapped-chain SAME lever, and it FAILED here. See the entry's own note. Chain's dropdown
                   is filtered to titles starting with the chain letter, so pulling it leaves a
                   blank page rather than a hard choice, and the playtest rated it 1/5 for fun.
                   The dark side now keeps the suggestions and takes `seconds: 8` and
@@ -2684,14 +2684,14 @@ export const DARK_SIDE_MILESTONE = 5;
                   needs a ride five deep or three of four. The target is the hard part, not the
                   lock: at 3 it took away more than half of the card's own decisions.
    - confidence-wager `wagerTeaseSelf` drops the rarity half of the card back, leaving only your
-                  own record with the word — the objective read goes, the self-knowledge one
+                  own record with the word; the objective read goes, the self-knowledge one
                   stays. It removes a fact rather than adding one, so the "never let the word be
                   deduced" rule holds by construction. `startBeads: 1` throttles the opening
                   because the stake cap is min(maxStake, score); `maxStake: 4` opens a ceiling
                   you have to earn. Target base + 10: staked to the ceiling, ten pages right
                   with the misses last stops on 35, so 36 asks for eleven.
    - insurance    `tokens` 2 (against the base's 3) and `seconds` 12. There is no bead economy
-                  here any more — the challenge was reworked on 2026-09-01 to be survival and
+                  here any more: the challenge was reworked on 2026-09-01 to be survival and
                   nothing else, on both sides, so the dark side is one fewer shield and three
                   fewer seconds. See the entry for why the beads went.
    THE STANDING RULE FOR THE RISK THREE: never tighten the answer. Those rules multiply risk
@@ -2706,18 +2706,18 @@ export const DARK_SIDE_MILESTONE = 5;
    regardless of `pool`, and 108 of that list's 157 words have exactly one correct title. */
 export const DARK_SIDE_TODO = [];
 
-/* ---------- Impostor challenge — decoy word pool ----------
+/* ---------- Impostor challenge: decoy word pool ----------
    Words that appear in ZERO songs, in any form. tests/challenge-review-paths.test.mjs runs every one
    of them through the game's own matcher against every song and title, so a new song that sings one
    fails the suite and a decoy is always a fair "flag me". It turns down a word that is only another
    form of one she sings as well: "veiled" was one of these, one of the best known lines on Speak Now has
    a veil in it, and a fan who named that song lost the run for it. (scripts/words/mine_impostors.py
    finds new candidates, and stops at the matcher.)
-   IMPOSTOR_COUNT of a run's 13 pages are impostors (round 1 is always real — a gentle open). */
+   IMPOSTOR_COUNT of a run's 13 pages are impostors (round 1 is always real, a gentle open). */
 export const IMPOSTOR_COUNT = 4;
 /* The plain ones, and the whole of the dark side's pool: the words other people's songs are full of.
    A fancy word gives itself away. Her real words are short and ordinary, so a fake has to be too.
-   (The dark fake COUNT lives on the challenge's `hard` block as `impostorCount: 5` — margin is
+   (The dark fake COUNT lives on the challenge's `hard` block as `impostorCount: 5`; margin is
    6 - count against the dark target of 7, so 5 keeps one real page of slack; base is
    IMPOSTOR_COUNT = 4 against a target of 6. It can't live here as a constant because CHALLENGES is evaluated before this export.) */
 export const DARK_IMPOSTOR_WORDS = [
@@ -2748,7 +2748,7 @@ export const IMPOSTOR_WORDS = [
    Five skills, each gaining XP from a distinct way of playing. Once total skill levels
    clear MASTERY_GATE, the Mastery track unlocks and climbs (its XP = the sum of all skill
    XP earned), and every Mastery level grants a reward. Behaves like the catalogue tally
-   (an inclusive record of engagement), not the competitive boards — see foldSkillXp in
+   (an inclusive record of engagement), not the competitive boards. See foldSkillXp in
    app.js for the per-mode contribution mask. Internal ids stay neutral; the visible names
    are notebook-flavoured and tunable here. No RPG "XP bar / Lvl" chrome in the UI. */
 // `tint` is the skill's own ink (an "r, g, b" triplet, drawn from the era palette): its stamp card
@@ -2800,9 +2800,9 @@ export function skillLevelFromXp(xp) {
   return lv;
 }
 
-// Mastery unlocks when the five skills' levels SUM to this (of a possible 50) — broad
+// Mastery unlocks when the five skills' levels SUM to this (of a possible 50): broad
 // progress without forcing any single skill to be maxed. Mastery itself starts at level 0
-// and caps at MASTERY_MAX_LEVEL (the top of the reward ladder — Ultimate Showgirl).
+// and caps at MASTERY_MAX_LEVEL (the top of the reward ladder, Ultimate Showgirl).
 // Each level costs STEP more ink than the one before it, so the cost of the level itself
 // is BASE + STEP*(level-1) and the cumulative XP to REACH a level is the arithmetic
 // series: BASE*level + STEP*level*(level-1)/2. Deliberately not a power curve like the
@@ -2811,7 +2811,7 @@ export function skillLevelFromXp(xp) {
 // the game, which a flattening exponent could never do.
 export const MASTERY_GATE = 40;
 // The per-skill level MASTERY_GATE asks for if you spread it evenly across the five. The gate
-// itself only counts the SUM, so it can be cleared badly lopsided — four skills coasting on one
+// itself only counts the SUM, so it can be cleared badly lopsided: four skills coasting on one
 // that is maxed. This is the number "Nothing Out Of Place" holds you to instead, and it derives
 // from the gate rather than restating it so the charm can never drift from the shape of the
 // thing it commemorates.
@@ -2848,13 +2848,13 @@ export const CTA_LABELS = {
   begin:   { text: "Begin",                mark: "inkwell" },
 };
 
-// The marks those labels wear, in a namespace of their own — NOT ACH_ICONS or MASTERY_ICONS.
+// The marks those labels wear, in a namespace of their own: NOT ACH_ICONS or MASTERY_ICONS.
 // Those two sets have to survive rendering as outlines AND filled; a CTA mark only ever
 // renders one way, at 19px, on the gold button, so it is drawn for that single job.
 //
 // Every one of them is measured against the pencil the default wears: 10.00px of ink height
 // and ~33.98 ink area at 19px, the measure of the ✎ font glyph it replaced. That matching is the
-// whole reason they read as a family beside it — a mark drawn at ordinary icon weight came out
+// whole reason they read as a family beside it; a mark drawn at ordinary icon weight came out
 // 138% of its height and 236% of its ink, and bullied the pencil badly. If you redraw one,
 // measure it; do not eyeball it. The pencil itself was a font glyph until it was drawn here, so
 // it rendered in whatever face the device had; it is the one mark that wiggles (see styles.css).
@@ -2869,7 +2869,7 @@ export const CTA_LABELS = {
 //
 // Stroke weights are INLINE STYLES, not stroke-width attributes, and have to stay that way.
 // Each mark carries its own measured weight, but a presentation attribute loses to any CSS
-// declaration — and the reward bento sets `.reward-bento .ink { stroke-width: 1.6 }` for the
+// declaration, and the reward bento sets `.reward-bento .ink { stroke-width: 1.6 }` for the
 // achievement glyphs it shows. On the attribute, all seven marks would silently thicken to
 // 1.6 inside the Mastery picker and nowhere else; an inline style outranks the selector.
 export const CTA_MARKS = {
@@ -2939,13 +2939,13 @@ export function prideStripes(finish) {
   return `linear-gradient(to bottom, ${seams}), linear-gradient(to bottom, ${stripes})`;
 }
 
-// Mastery rewards — one granted per Mastery level. `kind` drives how the Mastery screen
+// Mastery rewards: one granted per Mastery level. `kind` drives how the Mastery screen
 // renders/applies it; `payload` is kind-specific. The ladder runs 1–13 (pens, papers,
 // trinkets, the super-hard unlock, then prestige titles) and 13 is the Mastery cap.
 // `icon` (a MASTERY_ICONS key) is only carried by the kinds that actually draw a mark:
 // tape, the two `unlock` milestones, and titles. The set kinds draw the thing itself
-// instead — paper draws its stock as a swatch, trinkets the trinket, buttons a real start
-// button in miniature, label words a real button wearing them — so they carry no icon at all.
+// instead: paper draws its stock as a swatch, trinkets the trinket, buttons a real start
+// button in miniature, label words a real button wearing them, so they carry no icon at all.
 // `soon` marks a rung whose reward is still being workshopped: it is still unlocked and dated
 // in the ledger, so the passport keeps its stamp, but it grants nothing, the level-up never
 // announces it, and it is left out of the earned count; its object on the reward board has to
@@ -2959,14 +2959,14 @@ export const MASTERY_REWARDS = [
   { level: 1, id: "tape-dots",    kind: "tape", name: "Polka dot tape",   icon: "tapedots",    desc: "White polka dots on every strip of tape.", payload: { tape: "dots" } },
   { level: 2, id: "tape-gingham", kind: "tape", name: "Gingham tape",     icon: "tapegingham", desc: "A picnic-blanket check on every strip of tape.", payload: { tape: "gingham" } },
   { level: 3, id: "tape-music",   kind: "tape", name: "Sheet music tape", icon: "tapemusic",   desc: "A staff and a phrase of notes on every strip of tape.", payload: { tape: "music" } },
-  // Paper stocks — a set unlocked together at level 4. Each retints the page surface
+  // Paper stocks: a set unlocked together at level 4. Each retints the page surface
   // (CSS body[data-paper="…"]); the swatch chip + apply path live in app.js.
   { level: 4,  id: "paper-manila",    kind: "paper", name: "Manila pad",     desc: "Warm kraft tan, like a legal pad.",   payload: { paper: "manila" } },
   { level: 4,  id: "paper-parchment", kind: "paper", name: "Aged parchment", desc: "Antique ivory, softly foxed.",        payload: { paper: "parchment" } },
   { level: 4,  id: "paper-blush",     kind: "paper", name: "Blush leaf",     desc: "A soft rose stationery.",            payload: { paper: "blush" } },
   { level: 4,  id: "paper-slate",     kind: "paper", name: "Slate pad",      desc: "Cool blue-grey engineer's stock.",   payload: { paper: "slate" } },
   { level: 4,  id: "paper-sage",      kind: "paper", name: "Sage ledger",     desc: "A cool green bookkeeper's stock.", payload: { paper: "sage" } },
-  // Bracelet trinkets — a set unlocked together at level 5. Each swaps the trinket that
+  // Bracelet trinkets: a set unlocked together at level 5. Each swaps the trinket that
   // dangles from every correct-answer bead (drawn in trinkets.js); the
   // recall pen-nib stays reserved. Selection persists in settings.masteryTrinket. The order is
   // where each hangs on the reward board's two pins (star first, then four and four): the long
@@ -2980,7 +2980,7 @@ export const MASTERY_REWARDS = [
   { level: 5,  id: "trinket-coupe",     kind: "trinket", name: "Champagne trinket", desc: "A champagne coupe, for a toast.", payload: { trinket: "coupe" } },
   { level: 5,  id: "trinket-snake",     kind: "trinket", name: "Snake trinket",     desc: "A reputation serpent.",          payload: { trinket: "snake" } },
   { level: 6,  id: "hardmode-unlock", kind: "unlock", name: "Brutal challenges", icon: "swords",  desc: "Unlocks the brutal tape, the four hardest challenges in Challenges mode." },
-  // Start-writing button finishes — a set unlocked together at level 8. Each restyles the
+  // Start-writing button finishes: a set unlocked together at level 8. Each restyles the
   // home-screen hero CTA (CSS .play-cta[data-startbtn="…"], set on the button itself so the
   // reward board can preview them all side by side). Persists in settings.masteryButton,
   // applied by applySettings.
@@ -3000,17 +3000,17 @@ export const MASTERY_REWARDS = [
   // accept in place of the payload's default, so a flag pick runs through the same unlock
   // guard as every other cosmetic instead of a picker of its own.
   { level: 8,  id: "btn-pride",  kind: "button", name: "Pride flags", desc: "Choose a flag for your start button.", payload: { button: "pride-rainbow" }, variants: PRIDE_BUTTONS },
-  // Sticker hints — a level-9 milestone (grants no toggle), and the quieter half of a pair
+  // Sticker hints: a level-9 milestone (grants no toggle), and the quieter half of a pair
   // with the level-10 vault below. This one only NUDGES: a locked sticker still shows as its
   // silhouette and still keeps its name and its `how` to itself, and gains a line pointing at
   // the kind of thing it wants. Level 10 then stops nudging and tells you outright, about the
   // other family. Deliberately weaker than its neighbour, because the silhouette IS the
   // question the sticker shelf asks and handing over the trigger would answer it.
   { level: 9, id: "sticker-hints", kind: "unlock", name: "Sticker hints", icon: "sticker", desc: "Nudges you toward every sticker you have not stuck down." },
-  // Secret hints — a level-10 milestone (grants no toggle). Once earned, the achievements
+  // Secret hints: a level-10 milestone (grants no toggle). Once earned, the achievements
   // page reveals how to earn each still-locked secret charm (its desc, name kept masked).
   { level: 10, id: "reveal-hints", kind: "unlock", name: "Secret hints", icon: "key", desc: "Reveals how to earn every secret charm." },
-  // Start-button words — a set unlocked together at level 12. Each rewrites the label on the
+  // Start-button words: a set unlocked together at level 12. Each rewrites the label on the
   // home-screen hero CTA, and brings its own mark with it (CTA_LABELS below). Selection
   // persists in settings.masteryLabel; applied by applySettings, which owns the button's
   // contents. The pair with level 8 is deliberate: that tier owns how the button LOOKS, this
@@ -3023,7 +3023,7 @@ export const MASTERY_REWARDS = [
   { level: 12, id: "cta-page",    kind: "label", name: "Turn the page",        desc: "The notebook, said plainly.",          payload: { label: "page" } },
   { level: 12, id: "cta-blank",   kind: "label", name: "Blank page",           desc: "The quiet one. No mark at all.",       payload: { label: "blank" } },
   { level: 12, id: "cta-begin",   kind: "label", name: "Begin",                desc: "One word, all momentum.",              payload: { label: "begin" } },
-  // Prestige titles — worn on your records-page notebook signature. Unlocked in tiers as
+  // Prestige titles: worn on your records-page notebook signature. Unlocked in tiers as
   // Mastery climbs; each tier has one `isDefault` title that a player on the "follows your
   // mastery" auto setting wears automatically, plus alternates they can switch to via the
   // stepper picker on the Mastery page. Selection persists in settings.masteryTitle
@@ -3049,7 +3049,7 @@ export const MASTERY_REWARD_BY_ID = Object.fromEntries(MASTERY_REWARDS.map((r) =
 // The mark each prestige TIER wears, in tier order (I–IV), and the single source of truth
 // for it: the medallion rail reads it, and so do the two levels on the ascent track that
 // open a tier. A tier's mark used to be derived from its default title's mark, which was
-// fine until tier IV and Ultimate Showgirl were decided to be two distinct icons — a tier is
+// fine until tier IV and Ultimate Showgirl were decided to be two distinct icons; a tier is
 // a rank, a title is one of the several names you may wear inside it, and the capstone title
 // had earned a mark of its own. Rather than special-case tier IV, all four tiers now take
 // their mark from here. The anti-drift property is unchanged, just re-pointed: the track node
@@ -3066,7 +3066,7 @@ export const MASTERY_TIER_ICONS = ["laurel", "bridge", "chair", "plumes"];
 
    Keyed by the board's grid-area name, which is also the reward `kind` everywhere a kind
    exists: the two hint rewards are the exception, since "unlock" covers both and they are two
-   very different promises. Notebook hues only, in the register ACH_GROUP_COLORS uses — nothing
+   very different promises. Notebook hues only, in the register ACH_GROUP_COLORS uses: nothing
    here is allowed to be brighter than the ink it sits next to. */
 export const MASTERY_TILE_MARKS = {
   tape:   "#3f5d8a",   // ink blue, the hue the pens wore before the tape took their levels
@@ -3092,7 +3092,7 @@ export function masteryDefaultTitle(masteryLevel) {
 
 /* Era engine */
 export const ERAS = ["gold", "lavender", "red", "denim", "graphite", "midnight", "debut", "reputation", "lover", "evermore"];
-// Album Focus locks the whole run to one era wash — the era that best fits each studio
+// Album Focus locks the whole run to one era wash: the era that best fits each studio
 // album's mood (a couple reuse the closest era; only one album plays per run, so that's fine).
 export const ALBUM_ERA = {
   "Taylor Swift": "debut", "Fearless": "gold", "Speak Now": "lavender", "Red": "red",
@@ -3118,7 +3118,7 @@ export const FINALE_ERAS = ["gold", "midnight", "reputation"];           // roun
    `icon`/`mark` (the day tape's mark, and the outline the desk calendar draws round the date,
    other than the era heart), `ink` (a colour of the day's own in place of the album's) and
    `inkNight` (what the note's name is mixed from on the dark page).
-   ⚠ Verify every date before editing — fans catch a wrong one instantly. */
+   ⚠ Verify every date before editing: fans catch a wrong one instantly. */
 // The Christmas tree for 25 December, in the same 32x32 box as the heart, the shaker and the
 // crown, centred on (16, 16). Three tiers cut to different depths with the tips at different
 // heights, so it reads as drawn rather than stamped. TREE_TRUNK_D is separate so each surface
@@ -3197,15 +3197,15 @@ export const TS_MILESTONES = [
 // perforation dots the day tape can afford. Two shapes failed there and both failures are
 // instructive. A flat lid sitting flush with the body
 // is a JAR, which is what the first attempt read as. A semicircular dome over a squat body
-// is a PADLOCK, which is what the second one read as — the crown and the seam together make
+// is a PADLOCK, which is what the second one read as: the crown and the seam together make
 // a handle, and the heavier the ink the more certain the handle becomes.
 //
 // What is left is the diner-shaker profile, four steps that no jar and no padlock have:
 // a barely-crowned cap NARROWER than the body, a lip that overhangs the cap on both sides,
 // a neck pinched narrower than either, and shoulders flaring out to a body taller than it
-// is wide — 14.4 by 16.8, because a body as wide as it is tall stops being a shaker and
+// is wide, 14.4 by 16.8, because a body as wide as it is tall stops being a shaker and
 // starts being an ink bottle. Those two pinches are the whole read, so if you redraw this keep
-// neck < cap < lip < body, and keep the ink off them — 0.6px of outline already eats half
+// neck < cap < lip < body, and keep the ink off them: 0.6px of outline already eats half
 // the neck's 1.4px of concavity at calendar size.
 // SALT_CAP_D is the lip line under the cap, drawn separately so each surface can weight it:
 // it is an interior feature, so it wants LESS ink than the silhouette, not more.
@@ -3232,7 +3232,7 @@ export const SALT_CAP_D = "M11.6 9.2H20.4";
 // three points merged into one lumpy roof and the crown read as a bucket. Cutting the valleys
 // to 17.8 and 16.6 while lifting the centre peak to 5.6 is what separated them. So if you
 // redraw this, keep the CENTRE peak the tallest, keep every notch at least eight units deep,
-// and keep the valley floors clear of the band seam at 20.9 — a valley cut past it eats the
+// and keep the valley floors clear of the band seam at 20.9: a valley cut past it eats the
 // band, and without the band the points have nothing to stand on and become a fence.
 // CROWN_BAND_D is the seam where the band meets the points, drawn separately so each surface
 // can weight it; like the shaker's lip it is an interior feature and wants LESS ink than the
@@ -3244,11 +3244,11 @@ export const CROWN_BAND_D = "M6.1 20.9 Q16 23.2 25.2 20.9";
 /* ---------- Lyric days (desk-calendar marginalia only) ----------
    Days the songs themselves put a date on. Deliberately kept OUT of
    TS_MILESTONES: that table is real release history, and it drives the
-   start-screen slip, the game's day tape and the daily's album skew — none of
+   start-screen slip, the game's day tape and the daily's album skew; none of
    which should fire just because a lyric names a date. These only ever mark up
    the desk calendar (js/calendar.js). `album` keys into ALBUM_COLORS the same
    way, so each mark wears its song's era.
-   ⚠ Verify every date before editing — fans catch a wrong one instantly. */
+   ⚠ Verify every date before editing: fans catch a wrong one instantly. */
 export const TS_LORE_DAYS = [
   { md: "07-09", kind: "lore", title: "Last Kiss",       album: "Speak Now" },
   { md: "04-29", kind: "lore", title: "High Infidelity", album: "Midnights" },
@@ -3272,7 +3272,7 @@ export const TS_LORE_DAYS = [
 
    `guest` keys into GUESTS, which is where the colour comes from: nothing here carries a
    hex, so a pass that gets re-inked re-inks its birthday too. A guest with no entry simply
-   has no day, which is the right failure — a wrong birthday is worse than a quiet one.
+   has no day, which is the right failure: a wrong birthday is worse than a quiet one.
 
    Two of the nine are not people and are not pretended to be. Wicked has an opening night
    and Hannah Montana has a premiere, so each names its own `headline` and the `arrived`
@@ -3280,7 +3280,7 @@ export const TS_LORE_DAYS = [
    `calKey` for the desk calendar's small print, which otherwise calls a day "<name>'s birthday",
    and a `caption` for the in-game day tape, which otherwise says "happy birthday, <first name>".
    The remaining seven take the default "Happy <nth> birthday, <first name>".
-   ⚠ Verify every date before editing — fans catch a wrong one instantly. */
+   ⚠ Verify every date before editing: fans catch a wrong one instantly. */
 export const GUEST_DAYS = [
   { md: "02-01", year: 1994, kind: "guest", guest: "harry-styles",      name: "Harry Styles" },
   { md: "02-20", year: 2003, kind: "guest", guest: "olivia-rodrigo",    name: "Olivia Rodrigo" },
@@ -3307,7 +3307,7 @@ export function guestInk(id) {
 }
 // Where a guest id stands on the shelf: "playable", "announced" (a name on a hanger with no
 // catalogue behind it yet) or "" for an id that is on neither roster. The empty answer is the
-// one that matters — it is a typo, or a guest that has been removed while its birthday stayed
+// one that matters: it is a typo, or a guest that has been removed while its birthday stayed
 // behind, and without this a bad id would be indistinguishable from a coming-soon one and
 // would quietly draw the announced hollow crown forever. __dev.guestday.missing() reports it.
 export function guestShelfState(id) {
@@ -3340,8 +3340,8 @@ export const STAMP_INKS = [
 ];
 
 /* ---------- Album colours (left-rule tint + tag on lyric cards) ---------- */
-// The 12 studio albums (explicit so future pseudo-album groups — singles, holiday,
-// features — don't dilute album-scoped achievements like The Eras Tour / Branch Out).
+// The 12 studio albums (explicit so future pseudo-album groups, singles, holiday,
+// features, don't dilute album-scoped achievements like The Eras Tour / Branch Out).
 export const STUDIO_ALBUMS = [
   "Taylor Swift", "Fearless", "Speak Now", "Red", "1989", "reputation",
   "Lover", "folklore", "evermore", "Midnights",
@@ -3386,7 +3386,7 @@ export const UNRELEASED_ALBUM = "Unreleased";
    Lavender edition and at a different number again on Til Dawn and Late Night, and the debut
    stops at 14 because Beautiful Eyes is an EP rather than a track on this record.
 
-   WHAT SITS INSIDE A CAP IS STILL NOT ALWAYS ASKABLE — see TRACK_ALT_TAKES below, which is the
+   WHAT SITS INSIDE A CAP IS STILL NOT ALWAYS ASKABLE. See TRACK_ALT_TAKES below, which is the
    other half of the same fairness story. If a re-recording ever reorders the half of itself
    that already exists, this is the one place that would have to learn about it. */
 export const ALBUM_TRACKS = {
@@ -3614,7 +3614,7 @@ export const MAST_INKS = {
    in styles.css), handed over once the player has proved they know all twelve records.
 
    A reserved slug rather than a thirteenth MAST_INKS entry, because everything that walks the
-   inks — the tray, the board, the unlock check — walks STUDIO_ALBUMS, and an album-less entry in
+   inks, the tray, the board, the unlock check, walks STUDIO_ALBUMS, and an album-less entry in
    that map would be a hole in every one of those walks. It carries no hex either: the CSS points
    it straight at --ink-accent, so the era palettes, the dark palette and the high-contrast
    palettes all reach it already built. */
@@ -3636,7 +3636,7 @@ export function hasTaylorsVersion(song) {
 // derive (irregular abbreviations). Keyed by the canonical title; each alias is run
 // through normalizeTitle at index-build time, so list them readably. The "ten"
 // variants fold to their "10" forms automatically, and the full "...10/ten minute
-// version" already matches via normalizeTitle — these cover the abbreviations.
+// version" already matches via normalizeTitle: these cover the abbreviations.
 export const TITLE_ALIASES = {
   "All Too Well (10 Minute Version)": [
     "all ten well", "all 10 well",
@@ -3734,14 +3734,14 @@ export const ACH_ICONS = {
   rise:    `<svg viewBox="0 0 24 24"><path class="ink" stroke-width="2.1" stroke-linecap="round" d="M3 19 L9.5 12.5 L13 16 L20.5 6.5"/><path class="ink-fill" d="M14.6 5 L21.5 4 L21 10.8 Z"/></svg>`,
   crown:   `<svg viewBox="0 0 24 24"><path class="ink-fill" d="M2.5 18 L4.5 7.5 L9 12.5 L12 5 L15 12.5 L19.5 7.5 L21.5 18 Z"/><path class="ink" d="M3 18 H21"/><circle class="ink-fill" cx="4.5" cy="7.5" r="1.5"/><circle class="ink-fill" cx="12" cy="5" r="1.5"/><circle class="ink-fill" cx="19.5" cy="7.5" r="1.5"/></svg>`,
   scarf:   `<svg viewBox="0 0 24 24"><path class="ink-fill" d="M4.6 4.6 C10 8.2 14 8.2 19.4 4.6 L21 8.4 C14.8 12.4 9.2 12.4 3 8.4 Z"/><path class="ink-fill" d="M10.2 10.8 L8.6 19.6 L11.8 17.2 L13.2 10.9 Z"/><g class="ink" stroke-width="1.2"><path d="M8.6 19.6 L8 21.6"/><path d="M10.2 18.4 L10 20.4"/><path d="M11.8 17.2 L12.2 19.2"/></g><g class="ink" stroke-width="0.9" opacity="0.6"><path d="M7 6.6 L8 9.2"/><path d="M10.4 7.8 L11 10.4"/><path d="M13.8 7.8 L13.4 10.4"/><path d="M17 6.4 L16.2 9"/><path d="M10.7 13.2 L12.5 12.8"/><path d="M10.1 15.6 L11.9 15.2"/></g></svg>`,
-  // a slender flute filled one sip shy of the rim — 12/13, the toast that never happened
+  // a slender flute filled one sip shy of the rim: 12/13, the toast that never happened
   flute:   `<svg viewBox="0 0 24 24"><path class="ink-fill" d="M8.8 2.5 H15.2 L14.4 9.8 C14.2 11.9 13.2 13.2 12 13.2 C10.8 13.2 9.8 11.9 9.6 9.8 Z"/><path d="M9.3 3.1 H14.7 L14.5 5.6 H9.5 Z" fill="var(--paper)" stroke="none"/><path class="ink" d="M12 13.2 V19 M8.7 19.6 H15.3"/><circle class="ink-fill" cx="17.2" cy="4" r="1"/><circle class="ink-fill" cx="18.8" cy="7" r="0.7"/><circle class="ink-fill" cx="17.6" cy="9.6" r="0.5"/></svg>`,
   note:    `<svg viewBox="0 0 24 24"><ellipse class="ink-fill" cx="7.7" cy="17.7" rx="2.5" ry="1.9" transform="rotate(-18 7.7 17.7)"/><ellipse class="ink-fill" cx="16.5" cy="15.9" rx="2.5" ry="1.9" transform="rotate(-18 16.5 15.9)"/><g class="ink" stroke-width="1.5" fill="none"><path d="M10 17.4 V6.2"/><path d="M18.8 15.6 V4.4"/></g><path class="ink-fill" d="M10 6.4 L18.8 4.4 L18.8 7.2 L10 9.2 Z"/></svg>`,
   castle:  `<svg viewBox="0 0 24 24"><rect class="ink-fill" x="5" y="9.5" width="14" height="10.5"/><g class="ink-fill"><rect x="5" y="6.4" width="3" height="3.1"/><rect x="10.5" y="6.4" width="3" height="3.1"/></g><path class="ink-fill" d="M16 9.5 V7.6 L17.4 6.4 L19 7.4 V9.5 Z"/><path d="M10 20 V15.6 a2 2 0 0 1 4 0 V20 Z" fill="none" stroke="currentColor" stroke-width="1.3"/><path d="M14.8 9.5 L13.6 12.4 L15.4 14.2 L14.2 17.2" stroke="currentColor" stroke-width="1.15" fill="none"/><rect class="ink-fill" x="19.9" y="7.6" width="2.1" height="2.1" transform="rotate(18 20.9 8.6)"/><rect class="ink-fill" x="20.9" y="12.6" width="1.7" height="1.7" transform="rotate(-14 21.8 13.4)"/></svg>`,
   sun:     `<svg viewBox="0 0 24 24"><circle class="ink-fill" cx="12" cy="12" r="5"/><g class="ink" stroke-width="1.8" stroke-linecap="round"><path d="M12 1.5 V4"/><path d="M12 20 V22.5"/><path d="M1.5 12 H4"/><path d="M20 12 H22.5"/><path d="M4.2 4.2 L6 6"/><path d="M18 18 L19.8 19.8"/><path d="M19.8 4.2 L18 6"/><path d="M6 18 L4.2 19.8"/></g></svg>`,
   book:    `<svg viewBox="0 0 24 24"><path class="ink-fill" d="M12 5 C9 3.2 5.5 3.2 3 4.2 V19 C5.5 18 9 18 12 19.8 C15 18 18.5 18 21 19 V4.2 C18.5 3.2 15 3.2 12 5 Z"/><path d="M12 5 V19.8" stroke="currentColor" stroke-width="1.2"/><g stroke="currentColor" stroke-width="0.9" fill="none"><path d="M5 7.5 H10"/><path d="M5 10 H10"/><path d="M14 7.5 H19"/><path d="M14 10 H19"/></g></svg>`,
   feather: `<svg viewBox="0 0 24 24"><path class="ink-fill" d="M19 2.6 C10 3.6 5 9.6 4.5 16.6 L8 13.1 C10 15.6 14 14.6 16 10.6 C13 11.6 11.5 10.6 11 9.1 C13 10.6 16 9.6 17 6.1 C14.5 7.1 13 6.4 12.5 5.1 C15 6.6 18 5.1 19 2.6 Z"/><path class="ink" stroke-width="1.4" d="M3.9 19.6 L8 13.1"/><path class="ink" stroke-width="1" opacity="0.55" d="M5 22.2 C7.2 21.8 9 20.8 10.4 19.2"/></svg>`,
-  // a rocket mid-launch, banked toward the corner — round 1, no hesitation
+  // a rocket mid-launch, banked toward the corner: round 1, no hesitation
   rocket:  `<svg viewBox="0 0 24 24"><g transform="rotate(38 12 12)"><path class="ink-fill" d="M12 1.6 C14.7 3.9 15.9 7.4 15.9 10.9 L14.4 14.4 H9.6 L8.1 10.9 C8.1 7.4 9.3 3.9 12 1.6 Z"/><circle cx="12" cy="8.2" r="1.7" fill="var(--paper)" stroke="currentColor" stroke-width="0.9"/><path class="ink-fill" d="M9.6 12.9 L6.4 16.1 L8.8 15.7 L9.4 17.9 Z"/><path class="ink-fill" d="M14.4 12.9 L17.6 16.1 L15.2 15.7 L14.6 17.9 Z"/><path class="ink" stroke-width="1.4" d="M10.6 18.4 L10.2 20.4 M12 18.8 V21.6 M13.4 18.4 L13.8 20.4"/></g></svg>`,
   // a twig with three leaves in a row off one stem, and a bare shoot heading off the other way:
   // three from one album, time to branch out
@@ -3761,36 +3761,36 @@ export const ACH_ICONS = {
   nib:     `<svg viewBox="0 0 24 24"><path class="ink-fill" d="M12 2 L17 13 L12 22 L7 13 Z"/><circle cx="12" cy="10.5" r="1.7" fill="var(--paper)"/><path class="ink" stroke-width="1.2" d="M12 12.5 V21"/></svg>`,
   eyeclosed: `<svg viewBox="0 0 24 24"><path class="ink" fill="none" stroke-width="2" d="M3.2 9.4 C7.2 15.2 16.8 15.2 20.8 9.4"/><g class="ink" stroke-width="1.5"><path d="M5.2 12.8 L4 15.6"/><path d="M8.8 14.4 L8.2 17.2"/><path d="M12 15 V17.9"/><path d="M15.2 14.4 L15.8 17.2"/><path d="M18.8 12.8 L20 15.6"/></g><path class="ink-fill" d="M12 4.2 L12.5 5.4 L13.7 5.9 L12.5 6.4 L12 7.6 L11.5 6.4 L10.3 5.9 L11.5 5.4 Z"/></svg>`,
   tower:   `<svg viewBox="0 0 24 24"><path class="ink-fill" d="M12 1.6 L12.7 4.2 H11.3 Z"/><g class="ink" stroke-width="1.4" fill="none"><path d="M11.2 4.5 C11 9 9.6 14.2 5.6 20.6"/><path d="M12.8 4.5 C13 9 14.4 14.2 18.4 20.6"/></g><g class="ink" stroke-width="1.1" fill="none"><path d="M10.2 8.6 H13.8"/><path d="M8.9 12.8 H15.1"/><path d="M7.6 16.9 C10.2 14.7 13.8 14.7 16.4 16.9"/><path d="M10.7 9.6 L13.4 11.9 M13.3 9.6 L10.6 11.9"/></g><path class="ink" stroke-width="1.4" d="M4.4 20.9 H19.6"/></svg>`,
-  // a single water droplet — "Finally Clean" (the rain washed it all away)
+  // a single water droplet: "Finally Clean" (the rain washed it all away)
   drop:    `<svg viewBox="0 0 24 24"><path class="ink-fill" d="M12 2.2 C12 2.2 5.2 10.2 5.2 15 a6.8 6.8 0 0 0 13.6 0 C18.8 10.2 12 2.2 12 2.2 Z"/><path d="M8.9 14.4 a3.2 3.2 0 0 0 2.3 3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/><circle cx="10" cy="11.8" r="0.75" fill="var(--paper)" stroke="none"/></svg>`,
-  // yin-yang — everything & nothing, all at once (the gold half is the bead fill,
+  // yin-yang: everything & nothing, all at once (the gold half is the bead fill,
   // the other half solid ink; two eyes complete the taijitu)
   /* The Aaron or Jack cover's mark at 24px: two discs and the lens where they overprint. The
      lens is a real vesica (two arcs closing on the crossing points) rather than an ellipse
-     dropped between them, for the cover's reason — an approximation reads as a gap. */
+     dropped between them, for the cover's reason: an approximation reads as a gap. */
   // a song both Aaron and Jack produced: headphones with an A on one cup and a J on the other.
   // Two overlapping circles were a Venn diagram
   overprint: `<svg viewBox="0 0 24 24"><path class="ink" stroke-width="1.8" d="M4.6 13.4 V11.6 C4.6 6.8 8 3.8 12 3.8 C16 3.8 19.4 6.8 19.4 11.6 V13.4"/><rect class="ink-fill" x="2.4" y="12.4" width="4.8" height="7.8" rx="2"/><rect class="ink-fill" x="16.8" y="12.2" width="4.8" height="8" rx="2"/><path class="ink" stroke-width="1.3" d="M3.6 18.6 L4.8 14.2 L6 18.6 M4.1 17 H5.5"/><path class="ink" stroke-width="1.3" d="M19.8 14 V17.6 C19.8 18.8 18.2 18.9 18 17.8"/></svg>`,
   yinyang: `<svg viewBox="0 0 24 24"><circle class="ink-fill" cx="12" cy="12" r="10" stroke-width="1.2"/><path d="M12 2 a10 10 0 0 1 0 20 a5 5 0 0 1 0 -10 a5 5 0 0 0 0 -10 z" fill="currentColor"/><circle cx="12" cy="7" r="1.7" fill="currentColor"/><circle cx="12" cy="17" r="1.7" fill="var(--paper)"/></svg>`,
-  // a vinyl record — Taylor's Version (re-recording)
+  // a vinyl record: Taylor's Version (re-recording)
   vinyl:   `<svg viewBox="0 0 24 24"><circle class="ink-fill" cx="11.4" cy="12.6" r="9"/><circle cx="11.4" cy="12.6" r="4" fill="var(--paper)" stroke="none"/><circle class="ink-fill" cx="11.4" cy="12.6" r="1.2"/><g stroke="currentColor" stroke-width="0.8" fill="none" opacity="0.6"><circle cx="11.4" cy="12.6" r="6.2"/><circle cx="11.4" cy="12.6" r="7.6"/></g><path class="ink-fill" d="M20.6 2.6 L21.3 4 L22.7 4.7 L21.3 5.4 L20.6 6.8 L19.9 5.4 L18.5 4.7 L19.9 4 Z"/></svg>`,
   // the piano was hissing: a grand with its lid up and a snake rearing out from inside it
   piano:`<svg viewBox="0 0 24 24"><path class="ink" d="M2.4 12 L16.8 1.9"/><path class="ink-fill" d="M2.2 13.8 H18.2 V15.6 H21.8 V18 H2.2 Z"/><path class="ink" d="M5 18.2 V22 M18.2 18.2 V22"/><path fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" d="M10 13.4 C8.4 10.6 10.2 8.6 12.4 9.8 C14.6 11 16 10.6 16.4 8.6 C16.6 7.4 17.2 7 18 7"/><path fill="currentColor" d="M17 5.4 C19 4.6 21 5.8 21.2 7.4 C20.2 9 18.2 9 17 8.2 Z"/><circle cx="19" cy="6.5" r="0.5" fill="var(--paper)"/><path fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" d="M21.2 7.5 L22.2 8.2 M22 9.8 L22.2 8.2 L23.4 8.6"/></svg>`,
-  // an hourglass — is it over now?
+  // an hourglass: is it over now?
   hourglass:`<svg viewBox="0 0 24 24"><g class="ink" stroke-width="2"><path d="M6 2.8 H18"/><path d="M6 21.2 H18"/></g><g class="ink" stroke-width="1.3" fill="none"><path d="M7 3.6 C7 8 10 9.6 11 12 C10 14.4 7 16 7 20.4"/><path d="M17 3.6 C17 8 14 9.6 13 12 C14 14.4 17 16 17 20.4"/></g><path class="ink-fill" d="M10.9 10.2 H13.1 L12 11.7 Z"/><g fill="currentColor"><circle cx="12" cy="13.6" r="0.4"/><circle cx="12" cy="15.2" r="0.4"/><circle cx="12" cy="16.8" r="0.4"/></g><path class="ink-fill" d="M8.2 20.4 C9.4 17.8 14.6 17.8 15.8 20.4 Z"/></svg>`,
-  // a single leaf drifting as it falls — midrib, side veins, a bare stem (autumn leaves falling)
+  // a single leaf drifting as it falls: midrib, side veins, a bare stem (autumn leaves falling)
   leaf:    `<svg viewBox="0 0 24 24"><g transform="rotate(24 12 12)"><path class="ink-fill" d="M12 2 C16.5 5 18 9 16 13.5 C15 15.8 13.6 17 12 18 C10.4 17 9 15.8 8 13.5 C6 9 7.5 5 12 2 Z"/><path class="ink" d="M12 5 V21 M12 8.4 L15 10 M12 8.4 L9 10 M12 11.4 L14.6 12.8 M12 11.4 L9.4 12.8"/></g></svg>`,
-  // a four-leaf clover — the lucky one
+  // a four-leaf clover: the lucky one
   clover:  `<svg viewBox="0 0 24 24"><g class="ink-fill"><circle cx="8.9" cy="7.9" r="3.2"/><circle cx="15.1" cy="7.9" r="3.2"/><circle cx="8.9" cy="14.1" r="3.2"/><circle cx="15.1" cy="14.1" r="3.2"/></g><g class="ink" stroke-width="1"><path d="M12 11 L8.1 7.1"/><path d="M12 11 L15.9 7.1"/><path d="M12 11 L8.1 14.9"/><path d="M12 11 L15.9 14.9"/></g><path class="ink" stroke-width="1.6" d="M12.4 12.8 C13.4 16 13 18.4 14.6 21.2"/></svg>`,
-  // an ajar door — the bolter (someone who runs)
+  // an ajar door: the bolter (someone who runs)
   door:    `<svg viewBox="0 0 24 24"><g class="ink" stroke-width="1.3"><path d="M6.4 3.4 V20.6"/><path d="M17.6 3.4 V20.6"/><path d="M6.4 3.4 H17.6"/></g><path class="ink-fill" d="M8 4 L15.2 2.6 V20.4 L8 21.8 Z"/><circle cx="13.7" cy="12" r="0.85" fill="currentColor" stroke="none"/><path class="ink" stroke-width="1.5" d="M4 21.6 H20"/><g class="ink" stroke-width="1.2"><path d="M3.6 8 H1.6"/><path d="M4 11.4 H1"/><path d="M3.6 14.8 H1.6"/></g></svg>`,
-  // a padlock, shut — no closure
+  // a padlock, shut: no closure
   lock:    `<svg viewBox="0 0 24 24"><path class="ink" fill="none" stroke-width="1.8" d="M8 10 V7.5 a4 4 0 0 1 8 0 V10"/><rect class="ink-fill" x="5" y="10" width="14" height="10" rx="1.6"/><circle cx="12" cy="14" r="1.3" fill="currentColor"/><rect x="11.3" y="14.5" width="1.4" height="3.2" rx="0.6" fill="currentColor"/></svg>`,
-  // a pair of quotation marks — word for word, quoted exactly
+  // a pair of quotation marks: word for word, quoted exactly
   quote:   `<svg viewBox="0 0 24 24"><path class="ink-fill" d="M3.2 4.6 H10.4 V11.2 C10.4 15.4 8.2 17.8 4.2 19 L3 16.1 C5.4 15.4 6.7 14.2 7.1 12.4 H3.2 Z"/><path d="M13.6 4.6 H20.8 V11.2 C20.8 15.4 18.6 17.8 14.6 19 L13.4 16.1 C15.8 15.4 17.1 14.2 17.5 12.4 H13.6 Z" fill="currentColor" stroke="none"/></svg>`,
-  // an umbrella — it's raining and it's Monday
+  // an umbrella: it's raining and it's Monday
   umbrella:`<svg viewBox="0 0 24 24"><path class="ink" stroke-width="1.3" d="M12 1 V2.6"/><path class="ink-fill" d="M12 2.4 C6.2 2.4 2.4 6.8 2.4 11.6 L21.6 11.6 C21.6 6.8 17.8 2.4 12 2.4 Z"/><g stroke="currentColor" stroke-width="1" fill="none"><path d="M7.2 11.6 C7.2 7.4 8.8 3.8 12 2.8"/><path d="M16.8 11.6 C16.8 7.4 15.2 3.8 12 2.8"/><path d="M12 2.8 V11.6"/></g><path class="ink" stroke-width="1.6" fill="none" d="M12 11.6 V18.6 a2.4 2.4 0 0 1 -4.8 0"/><path class="ink-fill" d="M19.6 13.6 C20.3 14.6 20.6 15.3 20.6 15.9 A1.05 1.05 0 0 1 18.6 15.9 C18.6 15.3 18.9 14.5 19.6 13.6 Z"/><path class="ink-fill" d="M16.2 17.4 C16.7 18.1 16.9 18.6 16.9 19 A0.78 0.78 0 0 1 15.5 19 C15.5 18.6 15.7 18.1 16.2 17.4 Z"/></svg>`,
-  // a ticked checklist page — every song in the catalogue, named (I Knew Everything)
+  // a ticked checklist page: every song in the catalogue, named (I Knew Everything)
   checklist:`<svg viewBox="0 0 24 24"><rect class="ink-fill" x="4.2" y="2.8" width="15.6" height="18.4" rx="1.8"/><rect class="ink-fill" x="9.6" y="1.4" width="4.8" height="2.8" rx="1.2"/><g stroke="currentColor" stroke-width="1.35" fill="none"><path d="M6.7 7.8 l1.2 1.2 L10.3 6.6"/><path d="M6.7 12.6 l1.2 1.2 L10.3 11.4"/><path d="M6.7 17.4 l1.2 1.2 L10.3 16.2"/><path d="M12.6 8.2 H17.2"/><path d="M12.6 13 H17.2"/><path d="M12.6 17.8 H16"/></g></svg>`,
   /* ---- Challenge flourish charms (won the hard way) ---- */
   // writing blind: the pen still going, its handwriting fading out behind it, solid at the nib,
@@ -3823,19 +3823,19 @@ export const ACH_ICONS = {
   struckglass:`<svg viewBox="0 0 24 24"><g transform="translate(13.2 9.6) rotate(-114)"><path class="ink-fill" d="M-3.7 -9 C-5.2 -4.6 -4.4 0 0 0 C4.4 0 5.2 -4.6 3.7 -9 Z"/><path class="ink" d="M0 0 V7.4 M-3.5 7.7 C-1.2 7.2 1.3 7.2 3.4 7.6"/></g><path d="M6.48 16.64 L7.58 16.5 L8.63 16.27 L9.62 15.97 L10.54 15.59 L11.36 15.14 L11.42 15.1 L5.92 15.1 Z" fill="currentColor"/><path d="M5.58 15.14 C4.58 17.24 4.98 19.04 3.48 19.84 C1 20.54 1.2 21.94 3.4 22.14 C7 22.44 11.6 22.34 15.4 22.04 C17.2 21.84 17.2 20.84 15.4 20.64 C12.4 20.44 9.6 20.64 8.08 19.54 C7.38 18.64 7.48 17.44 7.28 16.34 Z" fill="currentColor"/></svg>`,
 
   /* ---- Dark side milestone charms (the black seal's keepsakes) ---- */
-  // the pub-sign dog, sat and waiting — your first walk into the dark
+  // the pub-sign dog, sat and waiting: your first walk into the dark
   blackdog: `<svg viewBox="0 0 24 24"><path class="ink-fill" d="M3.3 7.2 C3.2 7.6 3.15 8.05 3.2 8.4 C4.2 9.0 5.2 9.15 6.0 9.1 C6.5 11.0 6.55 15.5 6.5 20.4 L8.8 20.4 C8.9 17.8 8.85 15.6 8.7 13.6 C9.9 14.9 11.5 15.4 12.7 15.9 C13.0 17.4 13.1 18.9 13.1 20.4 L17.5 20.4 C17.7 18.0 17.4 15.5 16.4 13.5 C15.2 11.1 13.0 9.3 10.9 8.2 C10.7 6.6 10.2 5.3 8.9 4.6 C7.3 3.9 5.4 4.4 4.4 5.7 C3.9 6.3 3.5 6.8 3.3 7.2 Z"/><path class="ink-fill" d="M8.8 4.7 C10.1 4.5 10.9 5.6 10.9 7.1 C10.9 8.4 10.3 9.3 9.4 9.2 C8.7 8.2 8.5 6.2 8.8 4.7 Z"/><path class="ink" stroke-width="1.7" fill="none" d="M17.5 19.4 C19.2 19.7 20.5 19.0 20.8 17.3"/><circle class="ink-fill" cx="5.9" cy="6.9" r="0.5"/></svg>`,
   // five dark sides beaten and not sorry: a little face with devil horns and its halo slipped
   // down onto one of them. The heart with a slipping halo read as a heart with a leaf on it
   halo: `<svg viewBox="0 0 24 24"><circle class="ink-fill" cx="12" cy="14.6" r="6.6"/><path class="ink-fill" stroke-width="1.4" d="M7.6 9.8 C6.2 8.2 6 6.2 6.6 4.6 C7.6 6.2 8.8 7.4 9.8 8.6 Z"/><path class="ink-fill" stroke-width="1.4" d="M16.6 10 C17.9 8.3 18.4 6.5 17.9 4.9 C16.9 6.5 15.6 7.7 14.4 8.6 Z"/><ellipse class="ink" stroke-width="1.4" cx="16.2" cy="4.2" rx="4.2" ry="1.4" transform="rotate(20 16.2 4.2)"/><path class="ink" stroke-width="1.3" d="M9 14.2 H10.6 M13.4 14.2 H15"/><path class="ink" stroke-width="1.2" d="M9.6 17.2 C11 18.4 13.2 18.4 14.6 17"/></svg>`,
-  // the serpent wound around the apple — every dark side beaten, Eden yours
+  // the serpent wound around the apple: every dark side beaten, Eden yours
   eden: `<svg viewBox="0 0 24 24"><path class="ink" stroke-width="1.4" fill="none" d="M12 7.4 C11.9 6.0 12.5 4.9 13.7 4.1"/><path class="ink-fill" d="M12 7.9 C10 5.9 6.3 6.6 5.3 10.1 C4.3 13.8 6.9 18.5 9.5 19.6 C10.5 20 11.4 19.7 12 19.2 C12.6 19.7 13.5 20 14.5 19.6 C17.1 18.5 19.7 13.8 18.7 10.1 C17.7 6.6 14 5.9 12 7.9 Z"/><path class="ink" fill="none" stroke-width="1.8" d="M4.5 14.0 C8.4 16.8 11.6 12.4 14.6 13.6 C16.6 14.4 17.8 13.2 17.9 11.5 C18.0 10.2 17.6 9.2 16.8 8.5"/><circle class="ink-fill" cx="16.5" cy="7.3" r="1.3"/><path class="ink" stroke-width="1" d="M17.4 6.3 L18.4 5.2 M18.4 5.2 L19.1 5.8 M18.4 5.2 L17.8 4.5"/></svg>`,
 
   // the desk after the temper: the inkwell over on its side, its mouth still running. Drawn
   // as an outline puddle rather than a solid blot so it stays a charm and not a hole.
   flame: `<svg viewBox="0 0 24 24"><path class="ink" fill="none" stroke-width="2" stroke-linejoin="round" d="M12 1.4 C12 5.4 11.2 7.8 10 9.6 C9.4 8.8 8.9 7.8 8.7 6.6 C6.5 9 4.9 11.6 4.9 14.4 C4.9 18.7 8.1 22.2 12 22.2 C15.9 22.2 19.1 18.7 19.1 14.4 C19.1 9.7 15.5 5.4 12 1.4 Z"/><path d="M12 11.4 C13.5 13 14.3 14.3 14.3 15.9 C14.3 17.7 13.2 19 12 19 C10.8 19 9.7 17.7 9.7 15.9 C9.7 14.3 10.5 13 12 11.4 Z" fill="currentColor" stroke="none"/></svg>`,
 
-  // TEMPORARY placeholder charm — a dashed frame around a question mark. Any icon set to
+  // TEMPORARY placeholder charm: a dashed frame around a question mark. Any icon set to
   // "placeholder" is art-pending (new challenges / achievements before their real icon is
   // drawn). Search "placeholder" to find everything still awaiting a bespoke charm; as of
   // 2026-12-23 the four word charms (Nothing New to Change Of Heart) wear it. A new charm borrowing
@@ -3843,17 +3843,17 @@ export const ACH_ICONS = {
   placeholder: `<svg viewBox="0 0 24 24"><rect class="ink" fill="none" stroke-width="1.5" stroke-dasharray="2.6 2.2" x="4" y="4" width="16" height="16" rx="3"/><path class="ink" fill="none" stroke-width="1.8" stroke-linecap="round" d="M9.3 9.5 a2.7 2.7 0 1 1 3.5 2.6 c-0.95 0.32 -1.05 0.95 -1.05 1.9"/><circle class="ink-fill" cx="11.75" cy="16.6" r="1.05"/></svg>`,
 
   /* ---- Achievement charm overhaul (every charm bespoke) ---- */
-  // a wand mid-flick, star at the tip, dust still settling — your first spell
+  // a wand mid-flick, star at the tip, dust still settling: your first spell
   wand:    `<svg viewBox="0 0 24 24"><path class="ink" stroke-width="2" d="M3.6 20.4 L13.2 10.8"/><path class="ink-fill" d="M17.2 2.6 L18.6 5.6 L21.6 7 L18.6 8.4 L17.2 11.4 L15.8 8.4 L12.8 7 L15.8 5.6 Z"/><circle class="ink-fill" cx="7.6" cy="13.4" r="0.9"/><circle class="ink-fill" cx="11.6" cy="17.2" r="0.6"/></svg>`,
-  // a chess queen — it was all by design
+  // a chess queen: it was all by design
   queen:   `<svg viewBox="0 0 24 24"><path class="ink-fill" d="M9.2 18.6 C9.9 15.2 9.8 12.4 8.6 9.2 L10.9 10.6 L12 7.8 L13.1 10.6 L15.4 9.2 C14.2 12.4 14.1 15.2 14.8 18.6 Z"/><circle class="ink-fill" cx="8.3" cy="7.7" r="0.95"/><circle class="ink-fill" cx="12" cy="6.1" r="1.1"/><circle class="ink-fill" cx="15.7" cy="7.7" r="0.95"/><rect class="ink-fill" x="6.9" y="19.4" width="10.2" height="2" rx="0.9"/></svg>`,
   // a dress twirling in the rain, in your best dress, fearless
   dress:   `<svg viewBox="0 0 24 24"><g class="ink" stroke-width="1.3"><path d="M9.6 2.6 L10.4 5"/><path d="M14.4 2.6 L13.6 5"/></g><path class="ink-fill" d="M10 10.2 C10.6 10.9 13.4 10.9 14 10.2 L17.8 19.6 C15.7 20.8 13.7 19.9 12 20.9 C10.3 19.9 8.3 20.8 6.2 19.6 Z"/><path class="ink-fill" d="M9.4 4.8 C10.4 6 13.6 6 14.6 4.8 L14 10.2 C13.4 10.8 10.6 10.8 10 10.2 Z"/><g class="ink" stroke-width="1.1"><path d="M4.4 3 L3.6 5.2"/><path d="M20.4 3.4 L19.6 5.6"/><path d="M22.2 7.4 L21.6 9.2"/><path d="M2.4 8 L1.9 9.5"/></g></svg>`,
-  // a speech bubble with a bolt inside — said it, fast
+  // a speech bubble with a bolt inside: said it, fast
   speech:  `<svg viewBox="0 0 24 24"><path class="ink-fill" d="M6.2 3.6 H17.8 A3.6 3.6 0 0 1 21.4 7.2 V12.6 A3.6 3.6 0 0 1 17.8 16.2 H11.4 L6.2 20.8 L7.2 16.2 H6.2 A3.6 3.6 0 0 1 2.6 12.6 V7.2 A3.6 3.6 0 0 1 6.2 3.6 Z"/><path d="M13.1 5.2 L9.4 10.7 H11.9 L10.9 14.6 L14.8 9.1 H12.2 Z" fill="currentColor" stroke="none"/></svg>`,
-  // four ink strokes and a gold fifth — kept coming back
+  // four ink strokes and a gold fifth: kept coming back
   tally:   `<svg viewBox="0 0 24 24"><g class="ink" stroke-width="1.9"><path d="M5.6 5.8 L5.3 18.4"/><path d="M9.5 5.6 L9.2 18.2"/><path d="M13.4 5.9 L13.1 18.5"/><path d="M17.3 5.6 L17 18.2"/></g><path class="ink-fill" d="M2.6 16.2 L19.6 7 L20.6 8.8 L3.6 18 Z"/></svg>`,
-  // a coupe already moving — nothing good starts in it
+  // a coupe already moving: nothing good starts in it
   car:     `<svg viewBox="0 0 24 24"><path class="ink-fill" d="M3 15.6 C3 13.9 4.3 13.2 5.9 12.9 L8.3 12.5 C9.8 10.7 11.8 9.7 14.1 9.7 C16.5 9.7 18.4 10.8 19.5 12.7 L20.9 13.1 C21.7 13.4 22.2 14.1 22.2 15 V16.2 A0.9 0.9 0 0 1 21.3 17.1 H3.9 A0.9 0.9 0 0 1 3 16.2 Z"/><path d="M9.9 12.4 C10.9 11.1 12.3 10.4 13.8 10.4 L14.2 12.4 Z" fill="var(--paper)" stroke="none"/><path d="M15.4 10.5 C16.7 10.7 17.7 11.4 18.4 12.5 L15.4 12.5 Z" fill="var(--paper)" stroke="none"/><circle class="ink-fill" cx="7.6" cy="17" r="2"/><circle cx="7.6" cy="17" r="0.7" fill="var(--paper)" stroke="none"/><circle class="ink-fill" cx="17.6" cy="17" r="2"/><circle cx="17.6" cy="17" r="0.7" fill="var(--paper)" stroke="none"/><path class="ink" stroke-width="1.4" d="M0.8 11.4 H3.4 M0.6 14 H2.2"/></svg>`,
   // five separate beads on a hanging thread, one for each answer in the streak
   strand:`<svg viewBox="0 0 24 24"><path d="M4.4 2.2 C4.08 3.94 3.88 5.61 3.81 7.18 M4.04 11.97 C4.22 13.03 4.48 14 4.83 14.88 M7.75 18.62 C8.27 18.96 8.85 19.24 9.48 19.43 M14.19 19.53 C14.92 19.33 15.59 19.02 16.19 18.61 M19.09 14.87 C19.52 13.83 19.84 12.66 20.03 11.38 M20.21 6.62 C20.12 5.15 19.92 3.6 19.6 2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><circle class="ink-fill" cx="3.8" cy="9.55" r="2.3"/><circle class="ink-fill" cx="5.98" cy="16.95" r="2.3"/><circle class="ink-fill" cx="11.8" cy="19.8" r="2.3"/><circle class="ink-fill" cx="17.9" cy="16.97" r="2.3"/><circle class="ink-fill" cx="20.24" cy="9.03" r="2.3"/></svg>`,
@@ -3865,15 +3865,15 @@ export const ACH_ICONS = {
   shapes:  `<svg viewBox="0 0 24 24"><g transform="translate(5.1 12.6) rotate(-10) scale(0.9)"><path class="ink-fill" d="M-3.6 -3.4 C-1.4 -4.6 1.4 -4.6 3.6 -3.4 C4.2 -3 4.2 -2 3.8 -1.2 L0.9 4.2 C0.5 4.9 -0.5 4.9 -0.9 4.2 L-3.8 -1.2 C-4.2 -2 -4.2 -3 -3.6 -3.4 Z"/><circle cx="0" cy="-1.3" r="0.85" fill="currentColor"/></g><g transform="translate(12 10.6) rotate(3)"><path class="ink-fill" d="M-3.4 -3.6 C-1.2 -4.8 1.6 -4.6 3.8 -3.2 C4.3 -2.8 4.2 -1.8 3.8 -1.1 L0.8 4.4 C0.4 5.1 -0.6 5.1 -1 4.4 L-3.8 -1.4 C-4.2 -2.2 -4 -3.2 -3.4 -3.6 Z"/><path class="ink" stroke-width="1" d="M0 -3 L0.7 -1.5 L2.2 -1.3 L1.1 -0.3 L1.4 1.2 L0 0.5 L-1.4 1.2 L-1.1 -0.3 L-2.2 -1.3 L-0.7 -1.5 Z"/></g><g transform="translate(18.9 12.9) rotate(12) scale(0.86)"><path class="ink-fill" d="M-3.6 -3.4 C-1.4 -4.6 1.4 -4.6 3.6 -3.4 C4.2 -3 4.2 -2 3.8 -1.2 L0.9 4.2 C0.5 4.9 -0.5 4.9 -0.9 4.2 L-3.8 -1.2 C-4.2 -2 -4.2 -3 -3.6 -3.4 Z"/><path class="ink" stroke-width="1.1" d="M-2.2 -2.4 H2.2 M-1.6 -0.6 H1.6"/></g><path class="ink" stroke-width="0.9" opacity="0.4" d="M2 20.4 H22"/></svg>`,
   // a school locker door, vents, lift handle and a heart doodled on it in marker: freshman year
   locker:  `<svg viewBox="0 0 24 24"><rect class="ink-fill" x="5.4" y="2" width="13.2" height="20" rx="1"/><g class="ink" stroke-width="1.1"><path d="M8 4.6 H16"/><path d="M8.1 6.2 H15.9"/><path d="M8 7.8 H16"/></g><path class="ink" stroke-width="2.2" d="M15.8 11.6 V15.2"/><path class="ink" stroke-width="1.2" d="M10.2 12.9 C9.4 12 8.1 12.4 8.3 13.6 C8.5 14.7 10.2 15.8 10.2 15.8 C10.2 15.8 12 14.6 12.1 13.5 C12.2 12.3 10.9 12 10.2 12.9 Z"/><path class="ink" stroke-width="0.9" opacity="0.4" d="M5.4 19.4 H18.6"/></svg>`,
-  // a sparkler burning at the middle of its arc — ten in a row
+  // a sparkler burning at the middle of its arc: ten in a row
   sparkler:`<svg viewBox="0 0 24 24"><path class="ink" stroke-width="1.8" d="M12 21.6 V13.4"/><g class="ink" stroke-width="1.3"><path d="M12 3.4 V6.6"/><path d="M16.6 4.9 L14.8 7.5"/><path d="M19.6 9.1 L16.6 9.6"/><path d="M16.6 14.1 L14.8 11.5"/><path d="M7.4 4.9 L9.2 7.5"/><path d="M4.4 9.1 L7.4 9.6"/><path d="M7.4 14.1 L9.2 11.5"/></g><circle class="ink-fill" cx="12" cy="9.5" r="1.9"/><circle class="ink-fill" cx="18.9" cy="4.4" r="0.7"/><circle class="ink-fill" cx="4.9" cy="4.6" r="0.6"/><circle class="ink-fill" cx="20.6" cy="13.4" r="0.6"/></svg>`,
   // a daisy pushing up through a crack in the pavement: an Ultra game, survived
   poppy:   `<svg viewBox="0 0 24 24"><path class="ink" stroke-width="1.7" d="M1.8 17.8 H22.2"/><path class="ink" stroke-width="0.9" opacity="0.45" d="M1.8 21.4 H22.2 M6.6 17.8 V21.4 M18 17.8 V21.4"/><path class="ink" stroke-width="1.2" d="M11.2 17.8 L12.7 19.3 L11.7 21.4"/><path class="ink" stroke-width="1.4" d="M12 17.8 C12.1 14.6 11.6 12.2 12 9.4"/><path class="ink-fill" stroke-width="1.3" d="M12 14.6 C13.8 13.1 15.6 13.3 16.4 14.6 C14.8 15.7 13.2 15.6 12 14.6 Z"/><g class="ink" stroke-width="1.15"><ellipse cx="12" cy="3.3" rx="1.25" ry="2" transform="rotate(4 12 6.4)"/><ellipse cx="12" cy="3.4" rx="1.3" ry="2" transform="rotate(63 12 6.4)"/><ellipse cx="12" cy="3.5" rx="1.2" ry="1.9" transform="rotate(118 12 6.4)"/><ellipse cx="12" cy="3.3" rx="1.3" ry="2.05" transform="rotate(183 12 6.4)"/><ellipse cx="12" cy="3.4" rx="1.25" ry="1.95" transform="rotate(239 12 6.4)"/><ellipse cx="12" cy="3.5" rx="1.2" ry="1.9" transform="rotate(298 12 6.4)"/></g><circle cx="12" cy="6.4" r="1.55" fill="currentColor"/></svg>`,
   // a mountain strapped to a hand trolley, speed lines behind it: mountains, moved
   coronet: `<svg viewBox="0 0 24 24"><path class="ink-fill" d="M3.8 16.8 L9.3 6.1 L12 10.3 L14.1 7.7 L18.9 16.8 Z"/><path class="ink" stroke-width="0.95" opacity="0.55" d="M7.7 9.2 L8.9 8.5 L10.2 9.4 L11.1 8.7"/><path class="ink" stroke-width="1.9" d="M3.2 17.4 H19.6"/><path class="ink" stroke-width="1.6" d="M19.6 17.4 L21.6 11.2 L22.6 11.5"/><g class="ink-fill" stroke-width="1.4"><circle cx="6.2" cy="19.9" r="1.55"/><circle cx="16.3" cy="19.9" r="1.55"/></g><g class="ink" stroke-width="1" opacity="0.55"><path d="M0.8 10.8 H2.6"/><path d="M0.5 13.4 H2.3"/><path d="M1.1 8.4 H2.9"/></g></svg>`,
-  // a struck match — light me up
+  // a struck match: light me up
   match:   `<svg viewBox="0 0 24 24"><path d="M11.1 10.6 H12.9 L12.75 21.6 H11.25 Z" fill="currentColor" stroke="none"/><ellipse class="ink-fill" cx="12" cy="10.6" rx="1.7" ry="1.3"/><path class="ink-fill" d="M12 2 C13.9 4.3 15.1 6.1 15.1 7.9 A3.1 3.1 0 0 1 8.9 7.9 C8.9 6.1 10.1 4.3 12 2 Z"/><path d="M12 5.6 C12.8 6.6 13.25 7.3 13.25 8 A1.25 1.25 0 0 1 10.75 8 C10.75 7.3 11.2 6.6 12 5.6 Z" fill="none" stroke="currentColor" stroke-width="1"/></svg>`,
-  // a cat, sitting, unbothered — karma's whole deal
+  // a cat, sitting, unbothered: karma's whole deal
   cat:     `<svg viewBox="0 0 24 24"><path class="ink" stroke-width="1.7" d="M18.3 20.9 C21 20.9 22.2 19 21.3 17.1"/><path class="ink-fill" d="M7.5 8.6 C7.5 7.1 7.9 5.9 8.8 5 L8.5 2.4 L10.7 4 C11.6 3.7 12.4 3.7 13.3 4 L15.5 2.4 L15.2 5 C16.1 5.9 16.5 7.1 16.5 8.6 C16.5 10.2 15.7 11.6 14.4 12.4 C16.9 13.9 18.3 16.6 18.3 21 H5.7 C5.7 16.6 7.1 13.9 9.6 12.4 C8.3 11.6 7.5 10.2 7.5 8.6 Z"/><g fill="currentColor"><circle cx="10.4" cy="8.2" r="0.75"/><circle cx="13.6" cy="8.2" r="0.75"/></g></svg>`,
   // midnight: a twin-bell alarm clock on its feet with both hands on twelve. A bare dial with the
   // hands straight up read as one stroke in a ring
@@ -3885,39 +3885,39 @@ export const ACH_ICONS = {
   // a head with the blindfold tied round it, knot and tails off the side: never answered once.
   // The band on its own read as a ribbon or a bandage
   blindfold:`<svg viewBox="0 0 24 24"><circle class="ink-fill" cx="11.6" cy="12" r="8.6"/><path d="M2.8 9.5 C7.6 7.9 15.6 7.9 20.4 9.4 L20.2 14.2 C15.6 12.8 7.8 12.8 3.1 14.3 Z" fill="var(--paper)" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path class="ink" stroke-width="0.9" opacity="0.45" d="M5 11.2 C9 10.2 14.4 10.2 18.4 11"/><circle class="ink-fill" stroke-width="1.4" cx="20.9" cy="11.8" r="1.4"/><path class="ink" stroke-width="1.4" d="M21.7 13 C22.5 15.5 22 17.8 20.7 19.6"/><path class="ink" stroke-width="1.3" d="M20.3 13.2 C20.1 15.6 19.2 17.1 17.9 18.1"/><path class="ink" stroke-width="1.1" d="M9.6 17.2 C10.8 17.9 12.4 17.9 13.6 17.2"/></svg>`,
-  // a lantern lit for the night — just close your eyes
+  // a lantern lit for the night: just close your eyes
   lantern: `<svg viewBox="0 0 24 24"><path class="ink" stroke-width="1.4" d="M9.4 4.4 C9.4 2.5 14.6 2.5 14.6 4.4"/><path class="ink-fill" d="M8.2 7.6 L9.2 4.8 H14.8 L15.8 7.6 Z"/><rect class="ink-fill" x="8" y="7.6" width="8" height="9.8" rx="1"/><rect x="9.9" y="9.3" width="4.2" height="6.2" rx="0.8" fill="var(--paper)" stroke="none"/><path class="ink-fill" d="M12 10.4 C12.9 11.5 13.3 12.4 13.3 13.2 A1.3 1.3 0 0 1 10.7 13.2 C10.7 12.4 11.1 11.5 12 10.4 Z"/><rect class="ink-fill" x="7.4" y="17.4" width="9.2" height="1.8" rx="0.8"/><g class="ink" stroke-width="1.1"><path d="M5.6 10.4 L4.2 9.8"/><path d="M5.6 14 L4.2 14.6"/><path d="M18.4 10.4 L19.8 9.8"/><path d="M18.4 14 L19.8 14.6"/></g></svg>`,
-  // a cheer megaphone — R-E-V-E-N-G-E, chanted at your own record
+  // a cheer megaphone: R-E-V-E-N-G-E, chanted at your own record
   megaphone:`<svg viewBox="0 0 24 24"><path class="ink-fill" d="M3 10.5 L19 5.5 V18.5 L3 13.5 Z"/><path class="ink" stroke-width="1.2" d="M3 10.5 C2 11 2 13 3 13.5"/><path class="ink" stroke-width="1.5" d="M9.4 14.2 L10.4 17.8 H13.6"/><g class="ink" stroke-width="1.3"><path d="M21 8 L22.8 7.2"/><path d="M21.2 12 H23"/><path d="M21 16 L22.8 16.8"/></g></svg>`,
   // a crescent over thin falling streaks, the page kept company past midnight
   // (depth faked like the canvas effect: nearer drops longer and brighter)
-  // twelve beads strung, the clasp open, one bead never tied on — no closure
+  // twelve beads strung, the clasp open, one bead never tied on; no closure
   unclasped:`<svg viewBox="0 0 24 24"><path class="ink" stroke-width="1.3" d="M17.2 5.2 A8.6 8.6 0 1 0 19.8 14.6"/><g class="ink-fill"><circle cx="19.45" cy="16.3" r="1.15"/><circle cx="17.1" cy="18.9" r="1.15"/><circle cx="13.9" cy="20.4" r="1.15"/><circle cx="10.4" cy="20.45" r="1.15"/><circle cx="7.15" cy="19.1" r="1.15"/><circle cx="4.7" cy="16.55" r="1.15"/><circle cx="3.5" cy="13.25" r="1.15"/><circle cx="3.7" cy="9.75" r="1.15"/><circle cx="5.3" cy="6.6" r="1.15"/><circle cx="8" cy="4.4" r="1.15"/><circle cx="11.4" cy="3.4" r="1.15"/><circle cx="14.9" cy="4.1" r="1.15"/></g><path class="ink" stroke-width="1.1" d="M17.2 5.2 C18 4.4 19 4.3 19.7 4.9"/><circle cx="20.2" cy="9.5" r="1.15" fill="none" stroke="currentColor" stroke-width="0.9" stroke-dasharray="1.4 1.3" opacity="0.55"/></svg>`,
   // your first daily, a fairytale: the glass slipper with a sparkle over it. The pumpkin coach
   // read as a teapot or a pram, and its wheels vanished small
   coach:   `<svg viewBox="0 0 24 24"><path class="ink-fill" d="M2.8 15.6 C2.8 13.6 5 12.8 7.4 13.2 C10 13.6 12.4 13 14.4 10.6 L16.8 7.4 C17.4 6.6 18.6 6.4 19.4 7 L20.8 8.2 C21.4 8.8 21.4 9.8 20.8 10.4 L19.6 11.6 L20.6 20 H19.2 L17.4 13.6 C15.6 15.4 13.2 17 9.8 17.6 L4.6 17.8 C3.6 17.8 2.8 16.8 2.8 15.6 Z"/><path class="ink" stroke-width="1" opacity="0.6" d="M5.2 15.6 C7 16 9 15.8 10.6 15.2"/><path class="ink" stroke-width="0.9" opacity="0.5" d="M16.6 9.2 L18.4 10.6"/><path class="ink" stroke-width="1.2" d="M7.6 3.2 V8.2 M5.1 5.7 H10.1"/><path class="ink" stroke-width="1" d="M13 1.8 V4 M11.9 2.9 H14.1"/></svg>`,
-  // the sun coming up over the line — step into the daylight
+  // the sun coming up over the line: step into the daylight
   sunrise: `<svg viewBox="0 0 24 24"><path class="ink-fill" d="M6.6 17.4 A5.4 5.4 0 0 1 17.4 17.4 Z"/><path class="ink" stroke-width="1.7" d="M2.6 17.4 H21.4"/><g class="ink" stroke-width="1.5"><path d="M12 6 V8.6"/><path d="M5.4 9 L7.2 10.8"/><path d="M18.6 9 L16.8 10.8"/><path d="M2.8 13.2 L5.2 14"/><path d="M21.2 13.2 L18.8 14"/></g><path class="ink" stroke-width="1.3" d="M4 20.6 H8.4 M15.6 20.6 H20"/></svg>`,
-  // an open book with a heart on the page — a story kept up daily
+  // an open book with a heart on the page: a story kept up daily
   openbook:`<svg viewBox="0 0 24 24"><path class="ink-fill" d="M12 6.2 C9.4 4.6 6 4.4 3.2 5.4 V17.4 C6 16.4 9.4 16.6 12 18.2 C14.6 16.6 18 16.4 20.8 17.4 V5.4 C18 4.4 14.6 4.6 12 6.2 Z"/><path d="M12 6.2 V18.2" stroke="currentColor" stroke-width="1.2" fill="none"/><g stroke="currentColor" stroke-width="0.95" fill="none"><path d="M5.2 8.4 H10"/><path d="M5.2 10.6 H10"/><path d="M5.2 12.8 H8.6"/></g><path d="M16.6 12.8 C13.8 10.6 15.4 8.4 16.6 9.8 C17.8 8.4 19.4 10.6 16.6 12.8 Z" fill="currentColor" stroke="none"/></svg>`,
-  // an evergreen sprig with winter berries — lasts through every season
+  // an evergreen sprig with winter berries: lasts through every season
   oak: `<svg viewBox="0 0 24 24"><path class="ink" fill="none" stroke-width="1.8" d="M19 9.6 A3.2 3.2 0 0 1 16.95 14.55 A3.2 3.2 0 0 1 12 16.6 A3.2 3.2 0 0 1 7.05 14.55 A3.2 3.2 0 0 1 5 9.6 A3.2 3.2 0 0 1 7.05 4.65 A3.2 3.2 0 0 1 12 2.6 A3.2 3.2 0 0 1 16.95 4.65 A3.2 3.2 0 0 1 19 9.6 Z"/><path class="ink" stroke-width="2.4" stroke-linecap="round" d="M12 18 V21.4"/><path class="ink" stroke-width="2" stroke-linecap="round" d="M8.6 21.8 H15.4"/></svg>`,
-  // two pines and the path out between them — are we out of the woods yet
+  // two pines and the path out between them: are we out of the woods yet
   pines:   `<svg viewBox="0 0 24 24"><path class="ink-fill" d="M6 3.6 L9.4 8.8 H7.7 L10.2 12.8 H1.8 L4.3 8.8 H2.6 Z"/><rect class="ink-fill" x="5.2" y="12.8" width="1.6" height="3"/><path class="ink-fill" d="M18 3.6 L21.4 8.8 H19.7 L22.2 12.8 H13.8 L16.3 8.8 H14.6 Z"/><rect class="ink-fill" x="17.2" y="12.8" width="1.6" height="3"/><g class="ink" stroke-width="1.3"><path d="M10.2 21.4 C10.7 18.8 11.2 17 11.7 15.2"/><path d="M14.2 21.4 C13.7 18.8 13.3 17 12.8 15.2"/><path d="M12.3 19.9 V19"/><path d="M12.3 17.2 V16.5"/></g></svg>`,
-  // two balloons, strings crossed — feeling twenty-two
+  // two balloons, strings crossed: feeling twenty-two
   balloons:`<svg viewBox="0 0 24 24"><ellipse class="ink-fill" cx="8.4" cy="7.2" rx="3.5" ry="4.3"/><path class="ink-fill" d="M7.4 11.4 H9.4 L8.4 13 Z"/><ellipse class="ink-fill" cx="16" cy="6.2" rx="3.1" ry="3.9"/><path class="ink-fill" d="M15.1 10 H16.9 L16 11.5 Z"/><g class="ink" stroke-width="1.2"><path d="M8.6 13 C9.6 15.8 11.2 17.6 12.4 20.8"/><path d="M15.8 11.5 C14.4 14.6 13 16.6 11.8 20.4"/></g><circle cx="7" cy="5.6" r="0.8" fill="var(--paper)" stroke="none"/><circle cx="14.9" cy="4.9" r="0.7" fill="var(--paper)" stroke="none"/></svg>`,
   // knocked over and still growing: a plant pot on its side with the soil spilling, and the shoot
   // turned the corner and climbed back up with five leaves on it, one per answer in the streak
   scribbleline:`<svg viewBox="0 0 24 24"><path class="ink-fill" d="M8.4 12 L1.9 15.4 L2.3 21.4 L9 21.8"/><path class="ink-fill" d="M8.4 10.6 L12 10.3 L12.7 22 L9.1 22.2 Z"/><path class="ink" d="M12.6 16 C17.4 16.8 18.6 13.8 18 9.8 L17.8 5.6"/><path fill="currentColor" d="M13.6 22.6 C14.4 20 16.6 19.4 18 21 C18.8 21.4 19.8 21.8 20.2 22.6 Z"/><path fill="currentColor" d="M-2.5 0 C-1 -1.9500000000000002 1 -1.7999999999999998 2.5 0 C1 1.7999999999999998 -1 1.9500000000000002 -2.5 0 Z" transform="translate(17.9 3.6) rotate(-82)"/><path fill="currentColor" d="M-2.5 0 C-1 -1.9500000000000002 1 -1.7999999999999998 2.5 0 C1 1.7999999999999998 -1 1.9500000000000002 -2.5 0 Z" transform="translate(15.2 7.2) rotate(38)"/><path fill="currentColor" d="M-2.5 0 C-1 -1.9500000000000002 1 -1.7999999999999998 2.5 0 C1 1.7999999999999998 -1 1.9500000000000002 -2.5 0 Z" transform="translate(20.6 7.8) rotate(-38)"/><path fill="currentColor" d="M-2.3 0 C-0.9199999999999999 -1.8199999999999998 0.9199999999999999 -1.68 2.3 0 C0.9199999999999999 1.68 -0.9199999999999999 1.8199999999999998 -2.3 0 Z" transform="translate(15.6 12) rotate(38)"/><path fill="currentColor" d="M-2.5 0 C-1 -1.9500000000000002 1 -1.7999999999999998 2.5 0 C1 1.7999999999999998 -1 1.9500000000000002 -2.5 0 Z" transform="translate(21 13.2) rotate(-35)"/></svg>`,
   // an ice lolly with a bite out of it and three drips going, one for each life lost to july
   lolly:   `<svg viewBox="0 0 24 24"><path class="ink-fill" d="M7.6 5.6 C7.6 3.3 9.4 2 12 2 C13.4 2 14.5 2.4 15.3 3.1 C14.3 3.6 14 4.7 14.6 5.4 C15.2 6 16 6.1 16.4 5.6 V14.6 C16.4 15.4 15.8 16 15 16 H9 C8.2 16 7.6 15.4 7.6 14.6 Z"/><path class="ink" stroke-width="0.9" opacity="0.45" d="M9.2 9.4 L14.8 7.2 M9.2 12.4 L14.8 10.2"/><rect class="ink-fill" stroke-width="1.4" x="10.8" y="16" width="2.4" height="5.9" rx="1.1"/><path d="M9.6 16 V17.3 C9.6 18.1 10.6 18.1 10.6 17.3 V16 Z" fill="currentColor"/><path d="M5.3 17.4 C6.1 18.4 6.2 19.3 5.3 19.3 C4.4 19.3 4.5 18.4 5.3 17.4 Z" fill="currentColor"/><path d="M17.8 19.2 C18.6 20.2 18.7 21.1 17.8 21.1 C16.9 21.1 17 20.2 17.8 19.2 Z" fill="currentColor"/></svg>`,
-  // light breaking off the ground you dance on — holy ground
+  // light breaking off the ground you dance on: holy ground
   summit: `<svg viewBox="0 0 24 24"><path class="ink" fill="none" stroke-width="1.9" stroke-linejoin="round" d="M1.8 20.6 L9.6 5.4 L17.4 20.6 Z"/><path d="M9.6 5.4 L12.9 11.9 L11.4 10.9 L9.9 12.3 L8.5 11.1 L6.9 12 Z" fill="currentColor" stroke="none"/><path class="ink" stroke-width="1.8" stroke-linecap="round" d="M9.6 5.6 V1.2"/><path d="M9.9 1.4 L15.4 3 L9.9 4.9 Z" fill="currentColor" stroke="none"/><path class="ink" stroke-width="1.8" stroke-linecap="round" d="M1.2 20.7 H22.8"/><path class="ink" fill="none" stroke-width="1.5" opacity="0.6" d="M15.6 20.6 L19.4 13.2 L22.4 20.6"/></svg>`,
-  // an anvil and one spark — where the words get forged
+  // an anvil and one spark: where the words get forged
   anvil:   `<svg viewBox="0 0 24 24"><path class="ink-fill" d="M2.8 7.4 H21.2 C21.2 10 18.4 11.4 15.6 11.6 L15.2 14.4 H17.6 L18.4 18 H5.6 L6.4 14.4 H8.8 L8.4 11.6 C5.2 11.4 2.8 9.8 2.8 7.4 Z"/><rect class="ink-fill" x="4.6" y="18" width="14.8" height="1.9" rx="0.8"/><path class="ink-fill" d="M12 1.4 L12.6 2.9 L14.1 3.5 L12.6 4.1 L12 5.6 L11.4 4.1 L9.9 3.5 L11.4 2.9 Z"/></svg>`,
-  // a pencil finishing the line — got you down, word for word
+  // a pencil finishing the line: got you down, word for word
   pencil:  `<svg viewBox="0 0 24 24"><g transform="rotate(45 12 12)"><rect class="ink-fill" x="10.2" y="1.6" width="3.6" height="2.6" rx="0.7"/><rect class="ink-fill" x="10.2" y="4.6" width="3.6" height="10.4"/><path d="M10.2 15 H13.8 L12 19 Z" fill="var(--paper)" stroke="currentColor" stroke-width="0.9" stroke-linejoin="round"/><path d="M11.4 17.3 L12 19 L12.6 17.3 Z" fill="currentColor" stroke="none"/></g><path class="ink" stroke-width="1.4" d="M2.4 21 C3.6 19.6 4.8 20.6 6 19.4 C6.5 18.9 6.9 18.2 7.2 17.4"/></svg>`,
-  // a heart locket on its chain — kept close, known by heart
+  // a heart locket on its chain: kept close, known by heart
   locket:  `<svg viewBox="0 0 24 24"><g class="ink" stroke-width="1.2"><path d="M4.6 2.2 C7.4 4.4 9.6 5.6 12 6.2"/><path d="M19.4 2.2 C16.6 4.4 14.4 5.6 12 6.2"/></g><circle class="ink-fill" cx="12" cy="7" r="1.05"/><path class="ink-fill" d="M12 21 C4.8 15.6 4.4 11 6.9 8.7 C9 6.8 11.3 7.8 12 9.7 C12.7 7.8 15 6.8 17.1 8.7 C19.6 11 19.2 15.6 12 21 Z"/><circle cx="12" cy="12.4" r="1.1" fill="var(--paper)" stroke="none"/><rect x="11.4" y="12.9" width="1.2" height="2.7" rx="0.55" fill="var(--paper)" stroke="none"/></svg>`,
   // a ball of yarn with its loose end trailing off: a hundred lines wound up, and you don't
   // even know where it starts
@@ -3925,20 +3925,20 @@ export const ACH_ICONS = {
   // down to the short last line. The zigzag edge is what keeps it from being one more page
   foldout: `<svg viewBox="0 0 24 24"><path class="ink-fill" style="stroke-width:1.6" d="M4.4 1.9 L7.6 6.7 L3.6 11.8 L7.9 16.9 L4.2 22.1 L16.6 21.9 L20.7 17 L16.1 12.4 L20.5 6.9 L17 2.4 Z"/><path class="ink" style="stroke-width:1.15" d="M7.6 6.7 L20.5 6.9"/><path class="ink" style="stroke-width:1.15" d="M3.6 11.8 L16.1 12.4"/><path class="ink" style="stroke-width:1.15" d="M7.9 16.9 L20.7 17"/><path class="ink" style="stroke-width:1.15" d="M8.56 3.52 C8.65 3.75 8.85 4.86 9.11 4.88 C9.38 4.89 9.84 3.56 10.13 3.61 C10.41 3.66 10.55 5.14 10.81 5.17 C11.08 5.19 11.45 3.75 11.72 3.75 C11.98 3.75 12.14 5.16 12.4 5.18 C12.66 5.2 12.97 3.85 13.29 3.86 C13.6 3.88 14 5.3 14.28 5.28 C14.56 5.25 14.73 3.71 14.96 3.7 C15.2 3.69 15.45 5.14 15.7 5.21 C15.94 5.28 16.32 4.29 16.44 4.11"/><path class="ink" style="stroke-width:1.15" d="M7.72 8.67 C7.88 8.87 8.4 9.83 8.67 9.87 C8.94 9.9 9.13 8.84 9.36 8.9 C9.59 8.96 9.76 10.25 10.03 10.22 C10.31 10.19 10.71 8.78 10.99 8.73 C11.28 8.68 11.46 9.93 11.72 9.93 C11.98 9.93 12.29 8.67 12.55 8.72 C12.8 8.78 13.01 10.21 13.26 10.25 C13.51 10.29 13.74 8.96 14.04 8.96 C14.35 8.95 14.79 10.23 15.09 10.21 C15.39 10.2 15.72 9.09 15.84 8.87"/><path class="ink" style="stroke-width:1.15" d="M7.39 13.78 C7.52 14 7.9 15.05 8.18 15.05 C8.45 15.05 8.76 13.81 9.04 13.81 C9.31 13.81 9.58 15 9.83 15.03 C10.07 15.07 10.28 14 10.52 14.01 C10.76 14.02 11.01 15.15 11.27 15.11 C11.54 15.07 11.81 13.73 12.12 13.77 C12.43 13.8 12.82 15.29 13.11 15.33 C13.4 15.37 13.64 13.99 13.89 14 C14.14 14.01 14.37 15.36 14.62 15.38 C14.86 15.4 15.23 14.34 15.35 14.14"/><path class="ink" style="stroke-width:1.15" d="M8.58 18.66 C8.68 18.93 8.92 20.29 9.18 20.31 C9.44 20.33 9.85 18.81 10.14 18.78 C10.43 18.76 10.63 20.13 10.92 20.16 C11.2 20.18 11.57 18.95 11.87 18.93 C12.17 18.91 12.47 20.02 12.74 20.03 C13 20.04 13.36 19.16 13.49 18.99"/></svg>`,
   spiral:  `<svg viewBox="0 0 24 24"><circle class="ink-fill" cx="11" cy="11" r="7.3"/><g class="ink" stroke-width="1.05"><path d="M5.4 7.7 C8.6 8.8 12.6 12.9 14 18"/><path d="M7.8 4.6 C11.6 6.2 16 10.4 17.8 15.2"/><path d="M4.1 12.4 C6.8 13 9.4 15.4 10.4 18.2"/><path d="M13.8 4.1 C11 7.4 8.8 12.4 8.6 17.9"/></g><path class="ink" stroke-width="1.4" d="M17.9 14.3 C20.4 15.5 21 18 19.6 19.4 C18.6 20.4 19.4 21.7 21.9 21.2"/></svg>`,
-  // a trophy with the quote marks engraved — a thousand lines, clearly ready
+  // a trophy with the quote marks engraved: a thousand lines, clearly ready
   trophy:  `<svg viewBox="0 0 24 24"><g class="ink" stroke-width="1.4"><path d="M7 5.4 C4.4 5.4 4.4 9 7.2 9.4"/><path d="M17 5.4 C19.6 5.4 19.6 9 16.8 9.4"/></g><path class="ink-fill" d="M7 3.8 H17 V8.4 A5 5 0 0 1 7 8.4 Z"/><g fill="currentColor" stroke="none"><path d="M9.9 6 H11.1 V7.1 C11.1 7.9 10.7 8.4 9.9 8.7 L9.6 8 C10 7.8 10.2 7.6 10.3 7.2 H9.9 Z"/><path d="M12.9 6 H14.1 V7.1 C14.1 7.9 13.7 8.4 12.9 8.7 L12.6 8 C13 7.8 13.2 7.6 13.3 7.2 H12.9 Z"/></g><path class="ink-fill" d="M11.2 13.4 H12.8 L13.4 16.6 H10.6 Z"/><rect class="ink-fill" x="8.2" y="16.6" width="7.6" height="1.9" rx="0.8"/></svg>`,
-  // homework back with an A+ and a gold star — overachiever
+  // homework back with an A+ and a gold star: overachiever
   aplus:   `<svg viewBox="0 0 24 24"><rect class="ink-fill" x="5" y="2.6" width="14" height="18.8" rx="1.6"/><text x="10.4" y="11" text-anchor="middle" font-size="6.2" font-weight="700" font-family="ui-monospace, Menlo, monospace" fill="currentColor">A+</text><g stroke="currentColor" stroke-width="1" fill="none"><path d="M7.4 14.2 H16.6"/><path d="M7.4 16.6 H16.6"/><path d="M7.4 19 H13"/></g><path class="ink-fill" d="M16.2 3.9 L16.9 5.3 L18.4 5.5 L17.3 6.6 L17.6 8.1 L16.2 7.4 L14.8 8.1 L15.1 6.6 L14 5.5 L15.5 5.3 Z"/></svg>`,
   // one note inside a looping arrow: someone has a favourite song
   repeat:  `<svg viewBox="0 0 24 24"><path class="ink" stroke-width="1.7" d="M15.8 4.2 C19.2 5.6 21 9 20.4 12.8 C19.6 17.6 15.4 20.8 11 20.4 C6.4 20 3.2 16 3.4 11.4 C3.6 7.4 6.4 4.2 10.2 3.4"/><path class="ink" stroke-width="1.6" d="M8 1.6 L10.4 3.4 L8.2 5.4"/><ellipse cx="10.4" cy="15.2" rx="1.9" ry="1.4" transform="rotate(-20 10.4 15.2)" fill="currentColor"/><path class="ink" stroke-width="1.4" d="M12.1 14.6 V7.6 C14 8.4 15.3 9.4 14.8 11.5"/></svg>`,
   // three hearts holding a shape together: cardigan, betty, august. The hearts are the big thing
   // and only a short link runs between each pair
   trihearts:`<svg viewBox="0 0 24 24"><g transform="translate(12 6.1) rotate(-4)"><path class="ink-fill" d="M0.1 4.1 C-2.3 2.5 -4.3 0.8 -4.2 -1.4 C-4.1 -3.8 -1.2 -4.3 0 -1.9 C1.3 -4.4 4.1 -3.7 4.1 -1.3 C4.1 0.9 2.2 2.6 0.1 4.1 Z"/></g><g transform="translate(6.4 17.4) rotate(-7)"><path class="ink-fill" d="M0.1 4.1 C-2.3 2.5 -4.3 0.8 -4.2 -1.4 C-4.1 -3.8 -1.2 -4.3 0 -1.9 C1.3 -4.4 4.1 -3.7 4.1 -1.3 C4.1 0.9 2.2 2.6 0.1 4.1 Z"/></g><g transform="translate(17.7 17.2) rotate(6)"><path class="ink-fill" d="M0.1 4.1 C-2.3 2.5 -4.3 0.8 -4.2 -1.4 C-4.1 -3.8 -1.2 -4.3 0 -1.9 C1.3 -4.4 4.1 -3.7 4.1 -1.3 C4.1 0.9 2.2 2.6 0.1 4.1 Z"/></g><path class="ink" d="M9 9.7 L7.9 12.3"/><path class="ink" d="M14.9 9.5 L16.2 12.1"/><path class="ink" d="M10.9 17 L13.2 16.9"/></svg>`,
-  // a bee looping the page — three in a row, all Bs
+  // a bee looping the page: three in a row, all Bs
   bee: `<svg viewBox="0 0 24 24"><g class="ink" fill="none" stroke-width="1.5"><ellipse cx="6.2" cy="9.2" rx="4" ry="2.4" transform="rotate(-38 6.2 9.2)"/><ellipse cx="17.8" cy="9.2" rx="4" ry="2.4" transform="rotate(38 17.8 9.2)"/></g><g class="ink" stroke-width="1.4"><path d="M10.4 3.6 L8.8 1.6"/><path d="M13.6 3.6 L15.2 1.6"/></g><g fill="currentColor" stroke="none"><circle cx="8.6" cy="1.4" r="0.95"/><circle cx="15.4" cy="1.4" r="0.95"/></g><circle class="ink-fill" cx="12" cy="5.6" r="2.8"/><ellipse class="ink-fill" cx="12" cy="14.8" rx="4.7" ry="6.2"/><g class="ink" stroke-width="2.3" stroke-linecap="round"><path d="M8 13.2 H16"/><path d="M8.4 17.2 H15.6"/></g></svg>`,
-  // a bow at full draw — the first challenge, defeated
+  // a bow at full draw: the first challenge, defeated
   bow:     `<svg viewBox="0 0 24 24"><path class="ink" stroke-width="1.7" d="M6.4 3.4 C13.4 7.4 13.4 16.6 6.4 20.6"/><path class="ink" stroke-width="1" d="M6.4 3.4 L10.2 12 L6.4 20.6"/><path class="ink" stroke-width="1.4" d="M10.2 12 H19.4"/><path class="ink-fill" d="M19 10.7 L22.4 12 L19 13.3 Z"/><g class="ink" stroke-width="1.1"><path d="M10.3 11.9 L8.8 10.5"/><path d="M10.3 12.1 L8.8 13.5"/></g></svg>`,
-  // an alchemist's flask, mid-transmutation — turned every trial to gold
+  // an alchemist's flask, mid-transmutation: turned every trial to gold
   bigcrown: `<svg viewBox="0 0 24 24"><path class="ink" fill="none" stroke-width="1.9" stroke-linejoin="round" d="M2.2 17 L2.8 8.4 L5.1 12.4 L7.4 5.6 L9.7 11.2 L12 2.8 L14.3 11.2 L16.6 5.6 L18.9 12.4 L21.2 8.4 L21.8 17 Z"/><rect class="ink-fill" x="2.4" y="17" width="19.2" height="4.4" rx="1"/><path d="M12 17.6 L14 19.2 L12 20.8 L10 19.2 Z" fill="currentColor" stroke="none"/></svg>`,
   // every challenge unlocked, drawn as what that leaves in your hand: a ring of keys, each one
   // cut differently, and still shiny. A diamond ring was Still Bejeweled's object already
@@ -3946,18 +3946,18 @@ export const ACH_ICONS = {
   // every draft it took: a wire wastepaper bin with one crumpled page in its rim, one missed on
   // the floor and one in the air. A crumpled ball on its own read as a basketball
   crumple: `<svg viewBox="0 0 24 24"><path class="ink-fill" d="M3.4 9.8 L4.8 20.4 C5 21.4 14.6 21.4 14.8 20.4 L16.2 9.8"/><ellipse class="ink" stroke-width="1.5" cx="9.8" cy="9.8" rx="6.4" ry="1.8"/><g class="ink" stroke-width="0.8" opacity="0.45"><path d="M5.6 12.6 L12.6 20.8 M9 12 L14.6 18.4 M4.4 15 L9 20.9 M14 12.6 L7 20.8 M10.6 12 L5 18.4 M15.2 15 L10.6 20.9"/></g><path class="ink-fill" stroke-width="1.3" d="M7.2 9.4 L7.8 7 L10.2 6.2 L12.2 7.6 L12.2 9.6"/><path class="ink" stroke-width="0.8" opacity="0.6" d="M8.6 8.4 L10.2 8.8 L10.8 7.2"/><path class="ink-fill" stroke-width="1.4" d="M16.8 19.4 L17.6 17.2 L19.8 16.6 L21.6 18 L21.2 20.6 L18.8 21.4 L17.2 20.8 Z"/><path class="ink" stroke-width="0.8" opacity="0.6" d="M18 18.4 L19.6 19.2 L20.2 17.4 M19.6 19.2 L19.2 21"/><path class="ink-fill" stroke-width="1.3" d="M18.4 3.6 L19.2 2.2 L20.8 2.2 L21.6 3.6 L21 5.2 L19.2 5.2 Z"/><path class="ink" stroke-width="0.9" stroke-dasharray="0.1 1.6" d="M18.2 6.4 C17 7.4 16.2 8.2 15.6 9"/></svg>`,
-  // a map with the pin finally placed — a place in this world
+  // a map with the pin finally placed: a place in this world
   map:     `<svg viewBox="0 0 24 24"><path class="ink-fill" d="M3 6.4 L9 4.6 L15 6.4 L21 4.6 V17.6 L15 19.4 L9 17.6 L3 19.4 Z"/><g class="ink" stroke-width="1"><path d="M9 4.6 V17.6"/><path d="M15 6.4 V19.4"/></g><path d="M5.2 15.4 C7.2 12.4 10.4 14.6 12.4 10.6" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="1.8 1.6" stroke-linecap="round"/><path class="ink-fill" d="M17.4 4.3 C19.3 4.3 20.7 5.7 20.7 7.4 C20.7 9.5 17.4 12.4 17.4 12.4 C17.4 12.4 14.1 9.5 14.1 7.4 C14.1 5.7 15.5 4.3 17.4 4.3 Z"/><circle cx="17.4" cy="7.3" r="1.05" fill="var(--paper)" stroke="none"/></svg>`,
-  // a butterfly — these walls fell, and everything changed
+  // a butterfly: these walls fell, and everything changed
   butterfly:`<svg viewBox="0 0 24 24"><g class="ink" stroke-width="1.1"><path d="M11.4 9.4 C10.6 7.8 9.6 6.8 8.4 6.4"/><path d="M12.6 9.4 C13.4 7.8 14.4 6.8 15.6 6.4"/></g><path class="ink-fill" d="M10.9 11 C8.6 7.6 4.6 6.6 2.9 8.9 C1.6 10.7 3.2 13.2 6.4 13.6 C4 14.3 3.4 16.6 5 18.2 C6.8 20 9.8 18.8 10.9 15.4 Z"/><path class="ink-fill" d="M13.1 11 C15.4 7.6 19.4 6.6 21.1 8.9 C22.4 10.7 20.8 13.2 17.6 13.6 C20 14.3 20.6 16.6 19 18.2 C17.2 20 14.2 18.8 13.1 15.4 Z"/><ellipse cx="12" cy="13" rx="1.15" ry="3.5" fill="currentColor" stroke="none"/><g fill="var(--paper)" stroke="none"><circle cx="6.2" cy="10.6" r="0.9"/><circle cx="17.8" cy="10.6" r="0.9"/></g></svg>`,
-  // a stack of gold worth panning for — gold rush
+  // a stack of gold worth panning for: gold rush
   coins: `<svg viewBox="0 0 24 24"><g class="ink" fill="none" stroke-width="1.7"><path d="M8.816 17.828 A5 5 0 1 1 7.66 9.444"/><path d="M14.559 17.458 A5.3 5.3 0 1 1 13.333 8.264"/><circle cx="17.4" cy="12.4" r="5.8" stroke-width="1.9"/></g><path d="M17.4 8.6 L18.4 11.03 L21.01 11.23 L19.02 12.93 L19.63 15.47 L17.4 14.1 L15.17 15.47 L15.78 12.93 L13.79 11.23 L16.4 11.03 Z" fill="currentColor" stroke="none"/><path d="M20.8 1.8 L21.5 3.6 L23.3 4.3 L21.5 5 L20.8 6.8 L20.1 5 L18.3 4.3 L20.1 3.6 Z" fill="currentColor" stroke="none"/></svg>`,
   // all twelve perfected: a constellation in the shape of a heart, the stars all different
   // sizes and the lines between them dotted the way star charts draw them
   constellation: `<svg viewBox="0 0 24 24"><path class="ink" stroke-width="1.1" stroke-dasharray="1.3 1.5" opacity="0.75" d="M12 8.8 L7.2 4.8 L3.4 9.2 L6.6 15.4 L12 20.6 L17.6 15 L20.6 8.6 L16.4 4.6 Z"/><g fill="currentColor" stroke="none"><path d="M7.2 1.8 L8.1 3.9 L10.2 4.8 L8.1 5.7 L7.2 7.8 L6.3 5.7 L4.2 4.8 L6.3 3.9 Z"/><path d="M12 6.9 L12.6 8.2 L13.9 8.8 L12.6 9.4 L12 10.7 L11.4 9.4 L10.1 8.8 L11.4 8.2 Z"/><path d="M3.4 7.7 L3.9 8.7 L4.9 9.2 L3.9 9.7 L3.4 10.7 L2.9 9.7 L1.9 9.2 L2.9 8.7 Z"/><path d="M6.6 14.1 L7.1 14.9 L7.9 15.4 L7.1 15.9 L6.6 16.7 L6.1 15.9 L5.3 15.4 L6.1 14.9 Z"/><path d="M12 17.8 L12.85 19.75 L14.8 20.6 L12.85 21.45 L12 23.4 L11.15 21.45 L9.2 20.6 L11.15 19.75 Z"/><path d="M17.6 13.8 L18.1 14.5 L18.8 15 L18.1 15.5 L17.6 16.2 L17.1 15.5 L16.4 15 L17.1 14.5 Z"/><path d="M20.6 6.4 L21.3 7.9 L22.8 8.6 L21.3 9.3 L20.6 10.8 L19.9 9.3 L18.4 8.6 L19.9 7.9 Z"/><path d="M16.4 3.4 L16.9 4.1 L17.6 4.6 L16.9 5.1 L16.4 5.8 L15.9 5.1 L15.2 4.6 L15.9 4.1 Z"/></g></svg>`,
-  // a peak mirrored in still water — the lakes
+  // a peak mirrored in still water: the lakes
   lake:    `<svg viewBox="0 0 24 24"><path class="ink-fill" d="M4.6 11.8 L9.6 4.2 L12.8 9 L15 5.8 L19.4 11.8 Z"/><path d="M8.5 5.9 L9.6 4.2 L10.7 5.9 Z" fill="var(--paper)" stroke="none"/><path class="ink" stroke-width="1.5" d="M2.6 12.9 H21.4"/><path class="ink-fill" opacity="0.45" d="M5.4 14 L9.6 19.8 L12.6 15.6 L14.6 18.2 L18.6 14 Z"/><g class="ink" stroke-width="1" opacity="0.5"><path d="M4.6 15.6 H7.8"/><path d="M16 17 H19.4"/></g></svg>`,
-  // an anchor set — stayed, stayed, stayed
+  // an anchor set: stayed, stayed, stayed
   anchor:  `<svg viewBox="0 0 24 24"><circle cx="12" cy="4.1" r="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><rect class="ink-fill" x="8" y="6.9" width="8" height="1.8" rx="0.9"/><path class="ink" stroke-width="1.7" d="M12 5.6 V18"/><path class="ink" stroke-width="1.7" fill="none" d="M4.6 13.2 C4.6 17.6 7.8 20.4 12 20.4 C16.2 20.4 19.4 17.6 19.4 13.2"/><path class="ink-fill" d="M4.9 12.2 L2.8 14.6 L6.2 15 Z"/><path class="ink-fill" d="M19.1 12.2 L21.2 14.6 L17.8 15 Z"/></svg>`,
 
   /* ---- Challenge flourish charms (win the hard way) ---- */
@@ -3991,7 +3991,7 @@ export const ACH_ICONS = {
   // the banjo that carries "Mean". The neck is laid in first so the drum's paper head covers
   // where it runs under the pot.
   banjo:   `<svg viewBox="0 0 24 24"><g transform="rotate(32 9.2 16.2)"><path class="ink-fill" d="M6.6 2.6 V0.9 a1 1 0 0 1 1 -1 H10.8 a1 1 0 0 1 1 1 V2.6 Z"/><g class="ink" stroke-width="1"><path d="M6.6 0.5 H5.9"/><path d="M11.8 0.5 H12.5"/></g><g fill="currentColor" stroke="none"><circle cx="5.5" cy="0.5" r="0.75"/><circle cx="12.9" cy="0.5" r="0.75"/></g><rect class="ink-fill" x="7.5" y="2.6" width="3.4" height="10.4"/><g class="ink" stroke-width="0.95" opacity="0.6"><path d="M7.5 5.2 H10.9"/><path d="M7.5 7.6 H10.9"/><path d="M7.5 10 H10.9"/></g></g><circle class="ink-fill" cx="9.2" cy="16.2" r="6"/><circle cx="9.2" cy="16.2" r="4.1" fill="var(--paper)" stroke="currentColor" stroke-width="1.1"/><rect class="ink-fill" x="8.1" y="18.5" width="2.2" height="1.6" rx="0.5"/></svg>`,
-  // a pocket compass, needle steady — every board on the map, walked
+  // a pocket compass, needle steady: every board on the map, walked
   compass: `<svg viewBox="0 0 24 24"><circle class="ink-fill" cx="12" cy="12.4" r="8.6"/><circle cx="12" cy="12.4" r="6.6" fill="none" stroke="currentColor" stroke-width="0.9" opacity="0.6"/><path d="M12 6.2 L13.7 12.4 L10.3 12.4 Z" fill="currentColor" stroke="none"/><path class="ink" stroke-width="1.1" d="M12 18.6 L13.7 12.4 L10.3 12.4 Z"/><circle cx="12" cy="12.4" r="0.95" fill="var(--paper)" stroke="currentColor" stroke-width="0.9"/><path class="ink" stroke-width="1.3" fill="none" d="M10.5 3.9 A1.55 1.55 0 1 1 13.5 3.9"/></svg>`,
   // feet in the swing over the creek. The water underneath is doing real work: without it
   // two ropes and a plank read as a table.
@@ -4003,7 +4003,7 @@ export const ACH_ICONS = {
   // your first Custom run: Form 13 itself, a line per lever with a pair of bubbles beside it and
   // one of each pair inked in. Three sliders with knobs was every settings screen ever made
   levers:  `<svg viewBox="0 0 24 24"><g transform="rotate(-2.5 12 12)"><rect class="ink-fill" x="3.2" y="2.4" width="17.6" height="19.2" rx="1"/><path class="ink" stroke-width="1.8" d="M5.8 5.8 C7 4.8 8 6.6 9.2 5.6 C10.2 4.8 11.2 6.4 12.6 5.6"/><g class="ink" stroke-width="1.1" opacity="0.6"><path d="M5.8 9.8 H10.4"/><path d="M5.8 13.6 H9.8"/><path d="M5.8 17.4 H10.8"/></g><g class="ink" stroke-width="0.95"><circle cx="18" cy="9.8" r="1.2"/><circle cx="13.6" cy="13.6" r="1.2"/><circle cx="18" cy="17.4" r="1.2"/></g><g fill="currentColor" stroke="none"><ellipse cx="13.7" cy="9.7" rx="1.55" ry="1.4"/><ellipse cx="17.9" cy="13.7" rx="1.4" ry="1.5"/><ellipse cx="13.7" cy="17.3" rx="1.6" ry="1.35"/></g></g></svg>`,
-  // room made on the shelf and the guest's sleeve going into it — the act in the desc,
+  // room made on the shelf and the guest's sleeve going into it: the act in the desc,
   // drawn as the shelf rather than as a pass, because nothing about a guest run is
   // backstage: their catalogue stands in the row like everyone else's
   guestpass:`<svg viewBox="0 0 24 24"><path class="ink" stroke-width="1.6" d="M2 20.8 H22"/><g class="ink-fill"><rect x="3.2" y="8.4" width="2.6" height="11.9" rx="0.4"/><rect x="6.4" y="7.8" width="2.6" height="12.5" rx="0.4"/><rect x="9.6" y="8.6" width="2.6" height="11.7" rx="0.4"/></g><g transform="rotate(15 15.6 20.2)"><rect class="ink-fill" x="14.3" y="7.4" width="2.8" height="12.8" rx="0.4"/><circle cx="15.7" cy="10.4" r="0.55" fill="currentColor" stroke="none"/></g><g class="ink" stroke-width="1.1" opacity="0.45"><path d="M20.4 10 L22.2 9"/><path d="M20.8 13 L22.6 12.2"/></g></svg>`,
@@ -4019,32 +4019,32 @@ export const ACH_ICONS = {
   waxpress:`<svg viewBox="0 0 24 24"><path class="ink-fill" d="M19.3 12 Q21.02 14.65 18.14 15.95 Q18.16 19.1 15.03 18.64 Q13.34 21.3 10.96 19.23 Q8.09 20.55 7.22 17.52 Q4.09 17.08 4.99 14.06 Q2.6 12 4.99 9.94 Q4.09 6.92 7.22 6.48 Q8.09 3.45 10.96 4.77 Q13.34 2.7 15.03 5.36 Q18.16 4.9 18.14 8.05 Q21.02 9.35 19.3 12 Z"/><path class="ink-fill" d="M12 7 L15 12.6 L12 17.4 L9 12.6 Z"/><circle cx="12" cy="11.5" r="1" fill="var(--paper)" stroke="none"/><path class="ink" stroke-width="1.1" d="M12 12.7 V16.6"/><g fill="currentColor" stroke="none" opacity="0.45"><circle cx="6.9" cy="9.6" r="0.5"/><circle cx="17.2" cy="15.2" r="0.45"/></g></svg>`,
   // a pleated prize rosette, one skill taken all the way
   rosette: `<svg viewBox="0 0 24 24"><g class="ink-fill"><path d="M10.4 16 L8.4 21.6 L10.4 21 L11.6 16.4 Z"/><path d="M13.6 16 L15.6 21.6 L13.6 21 L12.4 16.4 Z"/></g><circle class="ink-fill" cx="12" cy="10" r="6.6"/><g class="ink" stroke-width="0.85" opacity="0.55"><path d="M12 3.6 V6.4"/><path d="M16.4 5.6 L14.5 7.5"/><path d="M18.4 10 H15.6"/><path d="M16.4 14.4 L14.5 12.5"/><path d="M12 16.4 V13.6"/><path d="M7.6 14.4 L9.5 12.5"/><path d="M5.6 10 H8.4"/><path d="M7.6 5.6 L9.5 7.5"/></g><circle cx="12" cy="10" r="3.5" fill="var(--paper)" stroke="currentColor" stroke-width="0.9" opacity="0.6"/><path d="M12 7.5 L12.68 9.07 L14.38 9.23 L13.09 10.36 L13.47 12.02 L12 11.15 L10.53 12.02 L10.91 10.36 L9.62 9.23 L11.32 9.07 Z" fill="currentColor" stroke="none"/></svg>`,
-  // a tag on a string, written up in your own hand — call it what you want
+  // a tag on a string, written up in your own hand: call it what you want
   nametag: `<svg viewBox="0 0 24 24"><g transform="rotate(-9 12 13)"><path class="ink-fill" d="M8.4 7.4 H19.4 a1.4 1.4 0 0 1 1.4 1.4 V17.4 a1.4 1.4 0 0 1 -1.4 1.4 H8.4 L3.6 13.1 Z"/><circle cx="7" cy="13.1" r="1.15" fill="var(--paper)" stroke="currentColor" stroke-width="1.1"/><g class="ink" stroke-width="1.1" opacity="0.6"><path d="M10.6 11.4 H18"/><path d="M10.6 14.6 H15.6"/></g></g><path class="ink" stroke-width="1.2" fill="none" d="M7.1 13.4 C4.4 10.4 5.4 5.4 9.6 3.6"/><circle cx="10.9" cy="3.2" r="1.4" fill="none" stroke="currentColor" stroke-width="1.2"/></svg>`,
 
   /* ---- The top rungs of the difficulty, album, Custom and guest ladders ---- */
-  // the cage with its middle bars sprung — tame and gentle until the circus life made her
+  // the cage with its middle bars sprung: tame and gentle until the circus life made her
   // mean. The gap is the whole mark, so nothing is drawn inside it.
   cage:    `<svg viewBox="0 0 24 24"><circle cx="12" cy="2.3" r="1.3" fill="none" stroke="currentColor" stroke-width="1.1"/><path class="ink" stroke-width="1.1" d="M12 3.6 V5.2"/><path class="ink-fill" fill="none" d="M7 19.5 V12.4 C7 8.5 9.2 5.2 12 5.2 C14.8 5.2 17 8.5 17 12.4 V19.5"/><g class="ink" stroke-width="1.1" fill="none"><path d="M9.4 6.6 V12.6"/><path d="M11.8 5.3 V12.6"/><path d="M14.2 6 V19.5"/><path d="M16.2 8.6 V19.5"/><path d="M7 12.6 H12.2"/><path d="M12.2 12.6 V19.5"/></g><path class="ink" stroke-width="2" d="M5.4 20 H18.6"/><circle cx="7" cy="12.8" r="0.65" fill="currentColor" stroke="none"/><g transform="rotate(-26 6.6 13.4)"><rect x="1.9" y="12.2" width="4.7" height="6.6" rx="0.5" fill="var(--paper)" stroke="currentColor" stroke-width="1.4"/><path class="ink" stroke-width="0.95" d="M3.5 12.9 V18.1 M5 12.9 V18.1"/></g><path class="ink-fill" d="M21.2 3.4 L21.7 4.6 L22.9 5.1 L21.7 5.6 L21.2 6.8 L20.7 5.6 L19.5 5.1 L20.7 4.6 Z"/></svg>`,
-  // the grandmother's cameo brooch, her profile cut into it — the singer in the family, kept
+  // the grandmother's cameo brooch, her profile cut into it: the singer in the family, kept
   // on a pin. The beaded rim is a round-capped dashed ellipse, not thirteen little circles.
   cameo:   `<svg viewBox="0 0 24 24"><ellipse class="ink-fill" cx="12" cy="12.2" rx="6.9" ry="8.5"/><ellipse cx="12" cy="12.2" rx="6" ry="7.6" fill="none" stroke="currentColor" stroke-width="0.9" stroke-dasharray="0.1 1.7" stroke-linecap="round" stroke-opacity="0.6"/><ellipse cx="12" cy="12.2" rx="5.1" ry="6.7" fill="none" stroke="currentColor" stroke-width="0.85" stroke-opacity="0.45"/><path d="M10.2 8.2 C11.2 6.5 13.6 6.2 15.1 7.5 C16.6 8.8 16.8 10.8 16.2 12.6 C15.9 13.7 15.4 14.4 14.8 15.1 L15.1 16.4 C15.99 16.76 16.7 17.22 17.22 17.76 A6.9 8.5 0 0 1 7.08 18.16 C7.66 17.44 8.6 16.84 9.7 16.4 L10 15.2 C9.5 14.7 9.2 14.1 9.15 13.5 C8.75 13.7 8.35 13.5 8.5 13.05 C8.6 12.75 8.9 12.6 9 12.3 C8.6 12.2 8.2 11.9 8.45 11.5 L9.35 10.2 C9.4 9.5 9.7 8.8 10.2 8.2 Z" fill="currentColor" stroke="none"/></svg>`,
-  // the King of Hearts, dealt face up — the album named, on the hardest clock
+  // the King of Hearts, dealt face up: the album named, on the hardest clock
   kingcard:`<svg viewBox="0 0 24 24"><g transform="rotate(-7 12 12)"><rect class="ink-fill" x="4.4" y="2.6" width="15.2" height="18.8" rx="1.6"/><path class="ink" stroke-width="1.15" fill="none" d="M8.9 8.9 L9.6 5.1 L11.1 7.2 L12 4.4 L12.9 7.2 L14.4 5.1 L15.1 8.9 Z"/><path class="ink-fill" d="M12 18 C12 18 8 14.9 8 12.3 C8 11 9 10.2 10.05 10.2 C10.85 10.2 11.6 10.7 12 11.4 C12.4 10.7 13.15 10.2 13.95 10.2 C15 10.2 16 11 16 12.3 C16 14.9 12 18 12 18 Z"/><g fill="currentColor" stroke="none"><path d="M6.7 6.6 C6.7 6.6 5.3 5.5 5.3 4.7 C5.3 4.3 5.65 4.05 6 4.05 C6.3 4.05 6.55 4.25 6.7 4.5 C6.85 4.25 7.1 4.05 7.4 4.05 C7.75 4.05 8.1 4.3 8.1 4.7 C8.1 5.5 6.7 6.6 6.7 6.6 Z"/><path d="M17.3 17.4 C17.3 17.4 18.7 18.5 18.7 19.3 C18.7 19.7 18.35 19.95 18 19.95 C17.7 19.95 17.45 19.75 17.3 19.5 C17.15 19.75 16.9 19.95 16.6 19.95 C16.25 19.95 15.9 19.7 15.9 19.3 C15.9 18.5 17.3 17.4 17.3 17.4 Z"/></g></g></svg>`,
   // an album perfected in Lyricist: the typewriter, a page wound into it. The page stops at the
   // roller rather than hiding behind a paper-filled one
   manuscript:`<svg viewBox="0 0 24 24"><path class="ink-fill" d="M7 8.2 V2 H17 V8.2"/><g class="ink" stroke-width="1" opacity="0.6"><path d="M8.8 4.4 H14.8"/><path d="M8.8 6.4 H13.4"/></g><rect class="ink-fill" x="3.4" y="8.2" width="17.2" height="2.9" rx="1.45"/><g fill="currentColor" stroke="none"><circle cx="2.4" cy="9.65" r="1.05"/><circle cx="21.6" cy="9.65" r="1.05"/></g><path class="ink-fill" d="M4.6 11.1 H19.4 L21.6 20.8 C21.7 21.3 21.3 21.6 20.8 21.6 H3.2 C2.7 21.6 2.3 21.3 2.4 20.8 Z"/><g fill="currentColor" stroke="none"><circle cx="6.6" cy="14.2" r="0.8"/><circle cx="9.4" cy="14.2" r="0.8"/><circle cx="12.2" cy="14.2" r="0.8"/><circle cx="15" cy="14.2" r="0.8"/><circle cx="17.6" cy="14.2" r="0.8"/><circle cx="7.8" cy="16.8" r="0.8"/><circle cx="10.6" cy="16.8" r="0.8"/><circle cx="13.4" cy="16.8" r="0.8"/><circle cx="16.2" cy="16.8" r="0.8"/></g><path class="ink" stroke-width="1.4" d="M8.4 19.4 H15.6"/></svg>`,
-  // a letter out of its envelope, the salutation still in your own hand — you wrote the rules
+  // a letter out of its envelope, the salutation still in your own hand: you wrote the rules
   // this run was played by, so the note on the card is handwriting, not type
   pitchfork: `<svg viewBox="0 0 24 24"><g class="ink" fill="none" stroke-width="2" stroke-linecap="round"><path d="M5.4 3.4 V8.2 C5.4 10.4 8.3 11.6 12 11.6 C15.7 11.6 18.6 10.4 18.6 8.2 V3.4"/><path d="M12 3.2 V21.6"/></g><g fill="currentColor" stroke="none"><path d="M4.4 3.8 L5.4 1 L6.4 3.8 Z"/><path d="M11 3.6 L12 0.8 L13 3.6 Z"/><path d="M17.6 3.8 L18.6 1 L19.6 3.8 Z"/></g><path class="ink" stroke-width="2.2" stroke-linecap="round" d="M8.8 21.6 H15.2"/></svg>`,
   // the stamp that admits them, and the mark it left on the page
   handstamp:`<svg viewBox="0 0 24 24"><g transform="rotate(-8 12 10)"><path class="ink-fill" d="M8.4 4.6 C8.4 2.7 10 1.6 12 1.6 C14 1.6 15.6 2.7 15.6 4.6 C15.6 5.9 14.7 6.5 13.7 6.8 H10.3 C9.3 6.5 8.4 5.9 8.4 4.6 Z"/><rect class="ink-fill" x="10.4" y="6.6" width="3.2" height="2.9" rx="0.6"/><rect class="ink-fill" x="5.6" y="9.4" width="12.8" height="4.3" rx="1"/><path class="ink" stroke-width="1.2" d="M6.6 13.9 H17.4"/></g><path class="ink" stroke-width="1.6" d="M2.8 20.6 H21.2"/><path class="ink-fill" stroke-width="1.1" opacity="0.55" d="M17.6 14.4 L18.5 16.2 L20.5 16.5 L19.05 17.9 L19.4 19.8 L17.6 18.9 L15.8 19.8 L16.15 17.9 L14.7 16.5 L16.7 16.2 Z"/></svg>`,
-  // their record, sung back off their own words — a ribbon mic with a voice either side of it
+  // their record, sung back off their own words: a ribbon mic with a voice either side of it
   duetmic: `<svg viewBox="0 0 24 24"><g opacity="0.85"><g class="ink-fill" stroke-width="1.3"><ellipse cx="2.5" cy="7.5" rx="1.25" ry="0.95" transform="rotate(-20 2.5 7.5)"/><ellipse cx="19.7" cy="7" rx="1.25" ry="0.95" transform="rotate(-20 19.7 7)"/></g><g class="ink" stroke-width="0.95" fill="none"><path d="M3.7 7.1 V3.2 C4.5 3.7 5.1 4.1 5.2 5"/><path d="M20.9 6.6 V2.7 C21.7 3.2 22.3 3.6 22.4 4.5"/></g></g><rect class="ink-fill" x="8.4" y="3" width="7.2" height="9.4" rx="3.2"/><g class="ink" stroke-width="0.85" opacity="0.5"><path d="M8.7 6 H15.3"/><path d="M8.5 8 H15.5"/><path d="M8.7 10 H15.3"/></g><path class="ink" stroke-width="1.2" fill="none" d="M6.7 6.6 V10.2 a5.3 5.3 0 0 0 10.6 0 V6.6"/><path class="ink" stroke-width="1.5" d="M12 15.5 V19.2"/><path class="ink-fill" d="M8.3 21.2 C8.7 19.8 9.9 19.3 12 19.3 C14.1 19.3 15.3 19.8 15.7 21.2 Z"/></svg>`,
 
   /* ---- Bonus games shelf ----
-     Drawn off the SHELF's own furniture — the disc, the crate, the sleeve, the tape, the
-     hand of cards — rather than off Taylor's. A bonus run is never ranked beside a main one,
+     Drawn off the SHELF's own furniture: the disc, the crate, the sleeve, the tape, the
+     hand of cards, rather than off Taylor's. A bonus run is never ranked beside a main one,
      and its keepsakes should not look like they were.
      Two deliberate pairs sit in here, and they are pairs on purpose:
        · `ringedword` / `mask` split Spot the Slip between the catch and the speed of it.
@@ -4067,7 +4067,7 @@ export const ACH_ICONS = {
   // standing in it, one record taken out and leant against the side. Only the edges that show are
   // drawn, so nothing behind needs a paper fill to hide it
   crate:   `<svg viewBox="0 0 24 24"><g class="ink" stroke-width="1.3"><path d="M4 10.6 L3.3 6.4 L6.4 5.9 L7 10.6"/><path d="M7.6 10.6 V5.4 H10.6 L10.8 10.6"/><path d="M11.4 10.6 L11.8 6 L14.8 6.3 L14.6 10.6"/></g><path class="ink-fill" d="M17.8 11 V10.6 H2.8 Q2 10.6 2 11.4 V20.4 Q2 21.2 2.8 21.2 H17.8 V20.6"/><rect class="ink" stroke-width="1.2" x="5.8" y="12.2" width="6.2" height="2" rx="1"/><g class="ink" stroke-width="1.1" opacity="0.7"><path d="M3.8 16.6 H13.2"/><path d="M3.8 19 H13.8"/></g><circle class="ink-fill" cx="18.4" cy="15.8" r="5"/><circle class="ink" stroke-width="0.8" opacity="0.45" cx="18.4" cy="15.8" r="3.5"/><circle cx="18.4" cy="15.8" r="1.5" fill="currentColor" stroke="none"/><circle cx="18.4" cy="15.8" r="0.4" fill="var(--paper)" stroke="none"/></svg>`,
-  // the whisk brush mid-stroke with the last crumbs going ahead of it — a game swept clean
+  // the whisk brush mid-stroke with the last crumbs going ahead of it: a game swept clean
   broom:   `<svg viewBox="0 0 24 24"><g transform="rotate(-22 12 11)"><rect class="ink-fill" x="10.9" y="3.2" width="2.2" height="7.4" rx="1.1"/><path class="ink-fill" d="M9.3 10.6 H14.7 L16.2 18.8 H7.8 Z"/><path class="ink" stroke-width="1.1" d="M8.95 13.6 H15.05"/><g fill="none" stroke="currentColor" stroke-width="0.85" opacity="0.55"><path d="M10.5 14.2 L9.9 18.5"/><path d="M12 14.2 V18.7"/><path d="M13.5 14.2 L14.1 18.5"/></g></g><g fill="currentColor" stroke="none"><circle cx="20.4" cy="20.3" r="0.65"/><circle cx="22.3" cy="18.5" r="0.5"/><circle cx="21.5" cy="21.9" r="0.45"/></g></svg>`,
   // the whole shelf swept, so the disc goes on the wall: framed, hung on its nail by a wire, a
   // glint off it. The wire and the tilt are load-bearing; without them it was a washing machine
@@ -4075,11 +4075,11 @@ export const ACH_ICONS = {
   // one of these is not like the other: two socks pegged on one line as if they were a pair. The
   // word ringed in a loop read as an oval with a cross in it
   ringedword:`<svg viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.2" d="M1.4 3 C8 4.6 16 4.6 22.6 2.8"/><path class="ink-fill" d="M5 5.6 H10.4 L10.2 13.4 C10.1 17.2 8 19.8 4.8 19.9 C1 20 0.7 15.6 3.6 14.6 C4.8 14.1 5.2 13.2 5.2 11.8 Z"/><path fill="currentColor" d="M15.7 4.9 H22.6 L22.5 8.4 H15.8 Z M15.9 9.7 H22.5 L22.4 11.9 H16 Z M16 13.2 H22.4 V15 C22.3 19.4 19.8 21.9 15.8 22 C11.4 22 11.2 17 14.4 15.8 C15.6 15.3 16 14.6 16 13.2 Z"/><path class="ink" d="M7.6 2.4 V5 M19.2 2.2 V5"/></svg>`,
-  // the fork struck and still ringing — you had the song off one line, which is as close to
+  // the fork struck and still ringing: you had the song off one line, which is as close to
   // knowing it from the pitch alone as this game gets. Narrow tines and a stub of a foot:
   // widen the bowl or sit it on a saucer and the whole thing turns into a trophy.
   tuningfork:`<svg viewBox="0 0 24 24"><path class="ink" fill="none" stroke-width="1.7" d="M9.2 2.4 V11.4 a2.8 2.8 0 0 0 5.6 0 V2.4"/><path class="ink" stroke-width="1.7" d="M12 14.2 V19.6"/><rect class="ink-fill" x="10.4" y="19.4" width="3.2" height="2.2" rx="0.9"/><g fill="none" stroke="currentColor" stroke-width="1.05" opacity="0.6" stroke-linecap="round"><path d="M6.6 4 C5.3 5.3 5.3 7.5 6.6 8.8"/><path d="M17.4 4 C18.7 5.3 18.7 7.5 17.4 8.8"/></g><g fill="none" stroke="currentColor" stroke-width="0.95" opacity="0.32" stroke-linecap="round"><path d="M4 2.6 C2 4.8 2 8 4 10.2"/><path d="M20 2.6 C22 4.8 22 8 20 10.2"/></g></svg>`,
-  // the lifted word dropped back into its own gap and sitting square in it — the ruled line
+  // the lifted word dropped back into its own gap and sitting square in it: the ruled line
   // runs into one side of the slot and out of the other, and the block carries a scrap of
   // handwriting so it reads as a WORD put back rather than a part clicked into a fitting.
   // Square is the rest of the charm: this is earned by spelling every word exactly.
@@ -4088,7 +4088,7 @@ export const ACH_ICONS = {
   // over them
   taped:`<svg viewBox="0 0 24 24"><path d="M2.4 2.8 q1 -1.2 2 0 q1 1.2 2 0M8.6 2.6 q1 -1.2 2 0 q1 1.2 2 0 q1 -1.2 2 0M2 12.2 q1 -1.2 2 0 q1 1.2 2 0 q1 -1.2 2 0M10.2 12.2 q1 -1.2 2 0 q1 1.2 2 0M16.4 12.2 q1 -1.2 2 0 q1 1.2 2 0 q1 -1.2 2 0M2.6 21.6 q1 -1.2 2 0 q1 1.2 2 0 q1 -1.2 2 0M10.8 21.8 q1 -1.2 2 0 q1 1.2 2 0 q1 -1.2 2 0" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><g transform="rotate(-7 11 7.6)"><path d="M2 5.5 H20 l-1.1 1.05 l1.1 1.05 l-1.1 1.05 l1.1 1.05 H2 l1.1 -1.05 l-1.1 -1.05 l1.1 -1.05 Z" fill="currentColor"/></g><g transform="rotate(5 13 16.8)"><path d="M4.5 14.7 H21.5 l-1.1 1.05 l1.1 1.05 l-1.1 1.05 l1.1 1.05 H4.5 l1.1 -1.05 l-1.1 -1.05 l1.1 -1.05 Z" fill="currentColor"/></g></svg>`,
   // the rarest card taken out of the fan and held up clear of it. The gap under it is doing
-  // the work — the pip alone would only say "a card", not "the thin air above the hand".
+  // the work: the pip alone would only say "a card", not "the thin air above the hand".
   highcard: `<svg viewBox="0 0 24 24"><rect class="ink-fill" x="3.6" y="18.6" width="16.8" height="3.6" rx="1.3" transform="rotate(-3 12 20.4)"/><g transform="rotate(-9 12.2 9.2)"><rect class="ink-fill" x="7.3" y="2.4" width="9.8" height="13.6" rx="1.2"/><path d="M12.2 5.4 L15.2 9.2 L12.2 13 L9.2 9.2 Z" fill="currentColor" stroke="none"/></g><path d="M21.2 1.7 L22 3.8 L24.1 4.6 L22 5.4 L21.2 7.5 L20.4 5.4 L18.3 4.6 L20.4 3.8 Z" fill="currentColor" stroke="none"/></svg>`,
   // four links running up the page and not one of them open, with the sparks off the last
   // one still in the air. The links alternate face-on and edge-on, which is the only thing
@@ -4106,32 +4106,32 @@ export const ACH_ICONS = {
   // middle, so nothing else on the board is allowed to be interesting.
   dart:    `<svg viewBox="0 0 24 24"><circle class="ink-fill" cx="10.6" cy="13.4" r="7.6"/><circle cx="10.6" cy="13.4" r="4.9" fill="none" stroke="currentColor" stroke-width="1"/><circle cx="10.6" cy="13.4" r="2.1" fill="none" stroke="currentColor" stroke-width="1"/><circle cx="10.6" cy="13.4" r="0.75" fill="currentColor" stroke="none"/><path class="ink" stroke-width="2.4" d="M14.1 10.2 L16.7 8"/><path class="ink" stroke-width="1.2" d="M12.5 11.6 L14.1 10.2"/><path class="ink" stroke-width="1.2" d="M16.7 8 L19.1 5.9"/><path class="ink-fill" d="M18.6 6.9 L21.1 2.6 L22.9 4.1 L20.4 8.4 Z"/></svg>`,
   // the mask off before it was ever properly on. The ties streaming and the air behind them
-  // are the two seconds — a mask sitting still would only say "impostor", not "caught".
+  // are the two seconds: a mask sitting still would only say "impostor", not "caught".
   mask:    `<svg viewBox="0 0 24 24"><g transform="rotate(-10 13 12)"><path class="ink-fill" d="M4.6 11.2 C4.6 8.7 6.5 7.4 9.2 7.4 C10.9 7.4 12.2 7.9 13 8.6 C13.8 7.9 15.1 7.4 16.8 7.4 C19.5 7.4 21.4 8.7 21.4 11.2 C21.4 14.5 19.2 17 16.4 17 C14.3 17 13.4 15.2 13 13.7 C12.6 15.2 11.7 17 9.6 17 C6.8 17 4.6 14.5 4.6 11.2 Z"/><ellipse cx="8.9" cy="11.6" rx="2" ry="1.45" fill="var(--paper)" stroke="currentColor" stroke-width="0.9" transform="rotate(-7 8.9 11.6)"/><ellipse cx="17.1" cy="11.6" rx="2" ry="1.45" fill="var(--paper)" stroke="currentColor" stroke-width="0.9" transform="rotate(7 17.1 11.6)"/></g><g fill="none" stroke="currentColor" stroke-width="1.1" opacity="0.7" stroke-linecap="round"><path d="M4.8 13 C3.4 14.6 2.2 15.8 1 16.2"/><path d="M5.6 15.2 C4.6 17.2 3.6 18.8 2.4 20"/></g><g fill="none" stroke="currentColor" stroke-width="1" opacity="0.4" stroke-linecap="round"><path d="M0.8 6.2 H4.6"/><path d="M0.4 9 H3.2"/></g></svg>`,
 
   /* ---- The Core batch: the clock charms ----
      Five marks that all say "time" and must not say it the same way, so each one owns a
      different piece of the dial: the wedge, the half, the crease. Anything that wants a
      clock and can do without one takes the lamp or the wind instead. */
-  // thirteen pages gone before the third second — the sheet lifted on a gust with its corner
+  // thirteen pages gone before the third second: the sheet lifted on a gust with its corner
   // still curling, and the air it came through ruled in behind it
   gustpage:`<svg viewBox="0 0 24 24"><g transform="rotate(11 14 12)"><path class="ink-fill" d="M8.6 3.2 H19.4 V20.8 H8.6 Z"/><path d="M19.4 14.8 L14.8 20.8 H19.4 Z" fill="var(--paper)" stroke="none"/><path class="ink" stroke-width="1.2" fill="none" d="M19.4 14.8 C17 15.2 15.4 17.4 14.8 20.8"/><g fill="none" stroke="currentColor" stroke-width="1" opacity="0.5"><path d="M10.8 7.4 H17"/><path d="M10.8 10.4 H16"/></g></g><g class="ink" stroke-width="1.3" opacity="0.7" fill="none" stroke-linecap="round"><path d="M1.4 6.6 H6.4"/><path d="M0.9 11 H5.2"/><path d="M2 15.4 H6"/></g></svg>`,
   // the answer written into the last grain, thirteen times over: the dial's final wedge
   // inked and the hand stood at the top. The wedge is the whole charm, so the rest of the
   // face is kept as plain as a face can be
   lasttick:`<svg viewBox="0 0 24 24"><circle class="ink-fill" cx="12" cy="12.4" r="8.8"/><path d="M12 12.4 V3.6 A8.8 8.8 0 0 0 6.3 5.7 Z" fill="currentColor" stroke="none"/><g class="ink" stroke-width="1" opacity="0.5"><path d="M20.8 12.4 H19.3"/><path d="M12 21.2 V19.7"/><path d="M3.2 12.4 H4.7"/></g><path class="ink" stroke-width="1.7" d="M12 12.4 V4.8"/><circle cx="12" cy="12.4" r="0.95" fill="currentColor" stroke="none"/></svg>`,
-  // three pages inside a second each — three strokes leaning the same way off the line, one
+  // three pages inside a second each: three strokes leaning the same way off the line, one
   // spark struck over each
   snapthree:`<svg viewBox="0 0 24 24"><g class="ink" fill="none" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.4 L7 14.6 L9.8 8.4"/><path d="M11.4 12.4 L13.4 14.6 L16.2 8.4"/><path d="M17.8 12.4 L19.8 14.6 L22.6 8.4"/></g><g class="ink" stroke-width="1.3" opacity="0.5" stroke-linecap="round"><path d="M0.8 9.4 H3.4"/><path d="M0.4 12.4 H2.8"/><path d="M1.2 15.4 H3.2"/></g><path class="ink" stroke-width="1.2" opacity="0.35" d="M3.4 19.6 H21.6"/></svg>`,
   // perfect and gone before the ink dried: the star with the air it went through drawn in
-  // behind it. The streaks stop short of the point — touching it turns the whole thing into
+  // behind it. The streaks stop short of the point: touching it turns the whole thing into
   // a shooting star, which is a different mark
   blurstar:`<svg viewBox="0 0 24 24"><path class="ink-fill" stroke-width="1.1" d="M14 3 L16.5 8.1 L22.1 8.9 L18.05 12.85 L19 18.4 L14 15.8 L9 18.4 L9.95 12.85 L5.9 8.9 L11.5 8.1 Z"/><g class="ink" stroke-width="1.3" opacity="0.6" stroke-linecap="round"><path d="M0.8 7.6 H4.2"/><path d="M0.4 11.6 H3.4"/><path d="M1.4 15.6 H4.2"/></g></svg>`,
   // a fuel gauge with the needle on the full side: the whole way home without dropping below half.
   // The E and the F are what make it fuel rather than speed
   halfdial:`<svg viewBox="0 0 24 24"><path class="ink-fill" d="M1.8 19.6 V15.4 C1.8 9.2 6.2 4.6 12 4.6 C17.8 4.6 22.2 9.2 22.2 15.4 V19.6 Z"/><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.15"><path d="M7.2 12.4 H4.9 V17 H7.2 M4.9 14.7 H6.8"/><path d="M19.4 12.4 H17.1 V17 M17.1 14.7 H19"/><path d="M12 7 V8.6"/></g><path class="ink-fill" d="M11.6 16.4 L15.4 9.2"/><circle cx="11.6" cy="16.4" r="1.6" fill="currentColor"/></svg>`,
   // a clean sheet: thirteen ticks down the page and not one crossing-out beside them. The
-  // margin rule is load-bearing — this is the notebook's own page, where `checklist` is a
+  // margin rule is load-bearing: this is the notebook's own page, where `checklist` is a
   // clipboard of songs
   cleanpage:`<svg viewBox="0 0 24 24"><rect class="ink-fill" x="4" y="2.6" width="16" height="18.8" rx="1.4"/><path class="ink" stroke-width="1.05" opacity="0.45" d="M7.4 3.2 V20.8"/><g fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"><path d="M9 6.2 l1.1 1.1 L12.2 5"/><path d="M13.4 6.2 l1.1 1.1 L16.6 5"/><path d="M9 10.2 l1.1 1.1 L12.2 9"/><path d="M13.4 10.2 l1.1 1.1 L16.6 9"/><path d="M9 14.2 l1.1 1.1 L12.2 13"/><path d="M13.4 14.2 l1.1 1.1 L16.6 13"/><path d="M9 18.2 l1.1 1.1 L12.2 17"/><path d="M13.4 18.2 l1.1 1.1 L16.6 17"/></g></svg>`,
   // a snail, eyes on stalks, trail behind: every answer over ten seconds
@@ -4142,7 +4142,7 @@ export const ACH_ICONS = {
   // poison ivy's leaves of three on one stalk: leaves of three, let it be, which you didn't,
   // five times
   ivyword:`<svg viewBox="0 0 24 24"><path class="ink" stroke-width="1.6" d="M12 21.6 C12.1 18.6 11.7 16 12 13.3"/><path class="ink-fill" d="M12 13.3 C9 11.6 8.4 7 12 2.6 C13.2 4.2 13.4 4.8 14.2 5.1 C13.8 5.8 14.6 6.8 14.9 7.6 C15.2 10.6 14.4 12.2 12 13.3 Z"/><path class="ink-fill" d="M11.6 13.6 C8.4 15.4 4 14.7 2.5 11.4 C3.6 10.8 4.2 10.3 4.6 10.8 C5.4 10.1 6.4 10 7.2 10.2 C9.4 10.8 10.8 11.8 11.6 13.6 Z"/><path class="ink-fill" d="M12.4 13.4 C14.4 10.5 18.8 9.6 21.6 11.8 C21 12.6 20.6 13.3 20 13.2 C19.8 14.2 19 14.6 18.2 14.9 C16 15.6 14 15 12.4 13.4 Z"/><g class="ink" stroke-width="0.85" opacity="0.5"><path d="M12 12.6 V4.6"/><path d="M11 13.4 L4 11.6"/><path d="M13 13.2 L20.2 11.9"/></g></svg>`,
-  // a song you handed over wrongly once and got right later — the sleeve struck out above,
+  // a song you handed over wrongly once and got right later: the sleeve struck out above,
   // the same sleeve ticked below
   rightsong:`<svg viewBox="0 0 24 24"><rect class="ink-fill" x="2.2" y="2.2" width="9.2" height="9.2" rx="0.9"/><circle cx="6.8" cy="6.8" r="2.5" fill="var(--paper)" stroke="currentColor" stroke-width="0.95"/><circle cx="6.8" cy="6.8" r="0.5" fill="currentColor" stroke="none"/><path class="ink" stroke-width="1.7" stroke-linecap="round" d="M2.6 11 L11 2.6"/><rect class="ink-fill" x="12.6" y="12.6" width="9.2" height="9.2" rx="0.9"/><circle cx="17.2" cy="17.2" r="2.5" fill="var(--paper)" stroke="currentColor" stroke-width="0.95"/><circle cx="17.2" cy="17.2" r="0.5" fill="currentColor" stroke="none"/><path class="ink" stroke-width="1.9" fill="none" stroke-linecap="round" d="M2.8 17.6 L5.6 20.4 L10.4 13.8"/></svg>`,
   // thirteen wrong with an answer in every time: a white flag, waved. The most honourable way
@@ -4162,16 +4162,16 @@ export const ACH_ICONS = {
   // nothing, and then everything: the candle snuffed and still smoking beside the one lit
   // straight back off it
   relit:`<svg viewBox="0 0 24 24"><rect class="ink-fill" x="3.2" y="10.6" width="5.6" height="10.4" rx="0.9"/><path class="ink" stroke-width="1.2" d="M6 10.6 V8.8"/><g class="ink" fill="none" stroke-width="1.05" opacity="0.45" stroke-linecap="round"><path d="M6 8.4 C7.6 6.8 4.6 5.6 6 3.6 C6.7 2.6 6.4 1.9 5.8 1.4"/></g><rect class="ink-fill" x="14.4" y="10.6" width="6.2" height="10.4" rx="0.9"/><path class="ink" stroke-width="1.2" d="M17.5 10.6 V8.6"/><path class="ink-fill" d="M17.5 2.6 C19.5 5 20.4 6.4 20.4 7.7 A2.9 2.9 0 0 1 14.6 7.7 C14.6 6.4 15.5 5 17.5 2.6 Z"/><path d="M17.5 5.8 C18.4 7.1 18.7 7.7 18.7 8.2 A1.2 1.2 0 0 1 16.3 8.2 C16.3 7.7 16.6 7.1 17.5 5.8 Z" fill="none" stroke="currentColor" stroke-width="0.95"/></svg>`,
-  // two perfect games back to back — the second star out of the first one's shadow, not a
+  // two perfect games back to back: the second star out of the first one's shadow, not a
   // pair sat side by side, because side by side reads as a rating
   twostars:`<svg viewBox="0 0 24 24"><path class="ink-fill" stroke-width="1.1" d="M8.2 2.4 L10.1 6.3 L14.4 6.9 L11.3 9.9 L12 14.2 L8.2 12.2 L4.4 14.2 L5.1 9.9 L2 6.9 L6.3 6.3 Z"/><path class="ink-fill" stroke-width="1.1" d="M15.8 9.6 L17.7 13.5 L22 14.1 L18.9 17.1 L19.6 21.4 L15.8 19.4 L12 21.4 L12.7 17.1 L9.6 14.1 L13.9 13.5 Z"/></svg>`,
   // three games finished on the very same score: a slot machine come up the same all the way
   // across
   samescore:`<svg viewBox="0 0 24 24"><path class="ink-fill" d="M2 21.6 V7.8 C2 4 4.6 2.2 9.9 2.2 C15.2 2.2 17.9 4 17.9 7.8 V21.6 Z"/><path d="M2.4 7.8 H17.6 M2.4 16.4 H17.6" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.2 9.8 H6.8 L5.19 14.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M8.7 9.8 H11.3 L9.69 14.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.2 9.8 H15.8 L14.19 14.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.6 19.1 H13.3" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><path class="ink" d="M18.2 14.4 H20.9 V7"/><circle cx="20.9" cy="5.6" r="1.75" fill="currentColor"/></svg>`,
-  // the same song handed in twice running — two sleeves off the same press, and the loop
+  // the same song handed in twice running: two sleeves off the same press, and the loop
   // that took you back round to it
   twinsleeve:`<svg viewBox="0 0 24 24"><g transform="rotate(-7 7.4 8.4)"><rect class="ink-fill" x="2.6" y="3.6" width="9.6" height="9.6" rx="0.9"/><circle cx="7.4" cy="8.4" r="2.7" fill="var(--paper)" stroke="currentColor" stroke-width="1"/><circle cx="7.4" cy="8.4" r="0.55" fill="currentColor" stroke="none"/></g><g transform="rotate(7 16.4 15.4)"><rect class="ink-fill" x="11.6" y="10.6" width="9.6" height="9.6" rx="0.9"/><circle cx="16.4" cy="15.4" r="2.7" fill="var(--paper)" stroke="currentColor" stroke-width="1"/><circle cx="16.4" cy="15.4" r="0.55" fill="currentColor" stroke="none"/></g><path class="ink" fill="none" stroke-width="1.3" d="M3.2 16.6 C3.4 19.8 6.4 21.6 9.6 20.8"/><path class="ink-fill" d="M1.9 18.2 L4.6 17.6 L3.2 15.2 Z"/></svg>`,
-  // and then a third time in the one game — the twin of `twinsleeve`, and meant to be read
+  // and then a third time in the one game, the twin of `twinsleeve`, and meant to be read
   // against it: one more sleeve and the loop closed right over the top of the lot
   triplesleeve:`<svg viewBox="0 0 24 24"><g transform="rotate(-8 5.6 6.4)"><rect class="ink-fill" x="1.6" y="2.4" width="8" height="8" rx="0.8"/><circle cx="5.6" cy="6.4" r="2.1" fill="var(--paper)" stroke="currentColor" stroke-width="0.95"/><circle cx="5.6" cy="6.4" r="0.45" fill="currentColor" stroke="none"/></g><rect class="ink-fill" x="8" y="8" width="8" height="8" rx="0.8"/><circle cx="12" cy="12" r="2.1" fill="var(--paper)" stroke="currentColor" stroke-width="0.95"/><circle cx="12" cy="12" r="0.45" fill="currentColor" stroke="none"/><g transform="rotate(8 18.4 17.6)"><rect class="ink-fill" x="14.4" y="13.6" width="8" height="8" rx="0.8"/><circle cx="18.4" cy="17.6" r="2.1" fill="var(--paper)" stroke="currentColor" stroke-width="0.95"/><circle cx="18.4" cy="17.6" r="0.45" fill="currentColor" stroke="none"/></g></svg>`,
   /* ---- The Core batch: the long-haul charms ----
@@ -4196,7 +4196,7 @@ export const ACH_ICONS = {
   // seven days in a row, running like water: a dripping tap with the drops still falling. The
   // ticked-off week hung up read as a keyboard
   sevendays:`<svg viewBox="0 0 24 24"><rect class="ink-fill" stroke-width="1.3" x="1.4" y="6.2" width="1.8" height="6.2" rx="0.4"/><path class="ink-fill" d="M3.2 7.6 H13.6 C16.4 7.6 18 9.2 18 12 V13.4 H14.8 V12.2 C14.8 11.4 14.2 10.8 13.4 10.8 H3.2 Z"/><path class="ink" stroke-width="1.5" d="M8.4 7.6 V4.6 M5.6 4.2 H11.2"/><g fill="currentColor"><path d="M16.4 15 C17.2 16 17.3 16.8 16.4 16.8 C15.5 16.8 15.6 16 16.4 15 Z"/><path d="M16.4 18 C17.1 18.8 17.2 19.5 16.4 19.5 C15.6 19.5 15.7 18.8 16.4 18 Z"/><path d="M16.4 20.8 C16.9 21.4 17 22 16.4 22 C15.8 22 15.9 21.4 16.4 20.8 Z"/></g></svg>`,
-  // thirteen days on the calendar, scattered where they fell — thirteen squares filled and
+  // thirteen days on the calendar, scattered where they fell: thirteen squares filled and
   // no attempt made to line them up, because the run is not the charm here
   thirteendays:`<svg viewBox="0 0 24 24"><rect class="ink-fill" x="2.4" y="4" width="19.2" height="17.6" rx="1.3"/><path class="ink" stroke-width="1.05" d="M2.6 8.4 H21.4"/><g class="ink" stroke-width="1.2"><path d="M7.4 1.8 V5"/><path d="M16.6 1.8 V5"/></g><g fill="currentColor" stroke="none"><rect x="4.4" y="10" width="2.4" height="2.4" rx="0.5"/><rect x="11" y="10" width="2.4" height="2.4" rx="0.5"/><rect x="14.3" y="10" width="2.4" height="2.4" rx="0.5"/><rect x="17.6" y="10" width="2.4" height="2.4" rx="0.5"/><rect x="4.4" y="13.6" width="2.4" height="2.4" rx="0.5"/><rect x="7.7" y="13.6" width="2.4" height="2.4" rx="0.5"/><rect x="14.3" y="13.6" width="2.4" height="2.4" rx="0.5"/><rect x="17.6" y="13.6" width="2.4" height="2.4" rx="0.5"/><rect x="4.4" y="17.2" width="2.4" height="2.4" rx="0.5"/><rect x="7.7" y="17.2" width="2.4" height="2.4" rx="0.5"/><rect x="11" y="17.2" width="2.4" height="2.4" rx="0.5"/><rect x="14.3" y="17.2" width="2.4" height="2.4" rx="0.5"/><rect x="17.6" y="17.2" width="2.4" height="2.4" rx="0.5"/></g></svg>`,
   // all twelve months: one big tree split down the trunk, in full leaf on the left and bare on the
@@ -4262,28 +4262,28 @@ export const ACH_ICONS = {
      Detail inside a solid shape is drawn in currentColor rather than knocked out in --paper,
      because .charm renders `ink-fill` as outline only and a paper knockout would vanish. */
 
-  // a five-armed fingerpost, one arm per game type — five ways off the same corner
+  // a five-armed fingerpost, one arm per game type: five ways off the same corner
   signpost:`<svg viewBox="0 0 24 24"><path class="ink" stroke-width="1.4" d="M5 21.4 H19"/><rect class="ink-fill" x="11.2" y="1.8" width="1.6" height="19.6" rx="0.6"/><g class="ink" fill="none" stroke-width="1.2"><path d="M11.4 2.6 H6.1 L4.1 4.1 L6.1 5.6 H11.4"/><path d="M12.6 6.5 H18.6 L20.6 8 L18.6 9.5 H12.6"/><path d="M11.4 10.4 H5 L3 11.9 L5 13.4 H11.4"/><path d="M12.6 14.3 H19.2 L21.2 15.8 L19.2 17.3 H12.6"/><path d="M11.4 18.2 H6.7 L4.7 19.7 L6.7 21.2 H11.4"/></g></svg>`,
-  // the case, packed and stickered — every corner of the shelf, visited
+  // the case, packed and stickered: every corner of the shelf, visited
   suitcase:`<svg viewBox="0 0 24 24"><path class="ink" fill="none" stroke-width="1.4" d="M9.4 7.4 V6 A2.6 2.6 0 0 1 14.6 6 V7.4"/><rect class="ink-fill" x="2.6" y="7.4" width="18.8" height="13.2" rx="1.8"/><g class="ink" stroke-width="1.15"><path d="M6.6 7.6 V20.4"/><path d="M8.3 7.6 V20.4"/></g><g fill="currentColor" stroke="none"><rect x="6.2" y="12.6" width="2.5" height="1.6" rx="0.6"/><path d="M13.4 10.6 L14.2 12.25 L16 12.5 L14.7 13.8 L15 15.6 L13.4 14.75 L11.8 15.6 L12.1 13.8 L10.8 12.5 L12.6 12.25 Z"/><circle cx="18.6" cy="11.4" r="1.35"/><rect x="16.8" y="16.2" width="3.6" height="2.4" rx="0.5"/></g></svg>`,
   // one day torn off the block, three different marks stamped on it before it came off
   daysheet:`<svg viewBox="0 0 24 24"><g class="ink-fill"><rect x="7.5" y="1.4" width="1.8" height="4" rx="0.9"/><rect x="14.7" y="1.4" width="1.8" height="4" rx="0.9"/></g><path class="ink-fill" d="M3.8 5.2 H20.2 V18.8 L17.4 21.6 L14.6 19.2 L12 21.6 L9.4 19.2 L6.6 21.6 L3.8 18.8 Z"/><path class="ink" stroke-width="1.1" d="M4 8.6 H20"/><g fill="currentColor" stroke="none"><path d="M7.5 11.4 L8.2 12.9 L9.85 13.15 L8.65 14.3 L8.95 15.9 L7.5 15.15 L6.05 15.9 L6.35 14.3 L5.15 13.15 L6.8 12.9 Z"/><path d="M12 16.1 C12 16.1 10.1 14.7 10.1 13.4 C10.1 12.7 10.65 12.25 11.2 12.25 C11.55 12.25 11.83 12.43 12 12.75 C12.17 12.43 12.45 12.25 12.8 12.25 C13.35 12.25 13.9 12.7 13.9 13.4 C13.9 14.7 12 16.1 12 16.1 Z"/><path d="M16.5 11.7 L18.4 14.2 L16.5 16.7 L14.6 14.2 Z"/></g></svg>`,
-  // one die still in the air, the throw drawn in behind it — the first pick you did not make
+  // one die still in the air, the throw drawn in behind it: the first pick you did not make
   diecast:`<svg viewBox="0 0 24 24"><path class="ink" fill="none" stroke-width="1.1" opacity="0.4" stroke-linecap="round" stroke-dasharray="0.1 2" d="M2.4 13.2 C1.8 6.8 6.2 2.4 12.6 2.8"/><g transform="rotate(-13 13.4 13.6)"><g class="ink-fill"><path d="M9.9 8.2 C9 6.4 8.6 5 8.5 3.5 C9.6 4.8 10.7 6.3 11.5 7.9 Z"/><path d="M17 8.2 C17.9 6.4 18.3 5 18.4 3.5 C17.3 4.8 16.2 6.3 15.4 7.9 Z"/></g><rect class="ink-fill" x="7.4" y="7.6" width="12" height="12" rx="2.4"/><g fill="currentColor" stroke="none"><circle cx="10.4" cy="10.6" r="1.15"/><circle cx="16.4" cy="10.6" r="1.15"/><circle cx="13.4" cy="13.6" r="1.15"/><circle cx="10.4" cy="16.6" r="1.15"/><circle cx="16.4" cy="16.6" r="1.15"/></g></g><g class="ink" stroke-width="1.15" opacity="0.5"><path d="M1.4 16.8 H3.4"/><path d="M2.4 19.6 H4.6"/></g></svg>`,
-  // two dice landed on double six and a halo tilting over them — twelve, one short of thirteen,
+  // two dice landed on double six and a halo tilting over them: twelve, one short of thirteen,
   // which is exactly the number the angels are rolling their eyes at
   dicehalo:`<svg viewBox="0 0 24 24"><ellipse class="ink" fill="none" cx="12" cy="3.5" rx="3.4" ry="1.15" transform="rotate(-12 12 3.5)"/><g class="ink-fill"><path d="M7.5 10.2 C6.2 7.2 4.4 5.2 1.6 4 C2.2 5.6 2.8 6.4 3.6 6.9 C3 7.6 3.4 8.2 4.4 8.6 C4 9.3 4.6 9.8 5.8 10 Z"/><path d="M16.5 10.2 C17.8 7.2 19.6 5.2 22.4 4 C21.8 5.6 21.2 6.4 20.4 6.9 C21 7.6 20.6 8.2 19.6 8.6 C20 9.3 19.4 9.8 18.2 10 Z"/></g><g transform="rotate(-8 7.1 15.7)"><rect class="ink-fill" x="2.7" y="11.2" width="8.8" height="9" rx="1.9"/><g fill="currentColor" stroke="none"><circle cx="5.05" cy="13.45" r="0.78"/><circle cx="5.05" cy="15.7" r="0.78"/><circle cx="5.05" cy="17.95" r="0.78"/><circle cx="9.15" cy="13.45" r="0.78"/><circle cx="9.15" cy="15.7" r="0.78"/><circle cx="9.15" cy="17.95" r="0.78"/></g></g><g transform="rotate(8 16.9 14.9)"><rect class="ink-fill" x="12.5" y="10.4" width="8.8" height="9" rx="1.9"/><g fill="currentColor" stroke="none"><circle cx="14.85" cy="12.65" r="0.78"/><circle cx="14.85" cy="14.9" r="0.78"/><circle cx="14.85" cy="17.15" r="0.78"/><circle cx="18.95" cy="12.65" r="0.78"/><circle cx="18.95" cy="14.9" r="0.78"/><circle cx="18.95" cy="17.15" r="0.78"/></g></g></svg>`,
-  // a ring with the stones set right round the band — forty of them and still shining
+  // a ring with the stones set right round the band: forty of them and still shining
   jewelring:`<svg viewBox="0 0 24 24"><circle class="ink" fill="none" stroke-width="1.5" cx="12" cy="15.8" r="5.4"/><g class="ink" stroke-width="1.1"><path d="M9.4 11.2 L10.6 9.6"/><path d="M14.6 11.2 L13.4 9.6"/></g><path class="ink-fill" d="M10.1 4.4 H13.9 L15.6 7.6 L12 10.6 L8.4 7.6 Z"/><g class="ink" stroke-width="0.8" opacity="0.65"><path d="M8.4 7.6 H15.6"/><path d="M10.1 4.4 L9.35 7.6 L12 10.6"/><path d="M13.9 4.4 L14.65 7.6 L12 10.6"/></g><path class="ink-fill" d="M19.6 3.2 L20.25 4.65 L21.7 5.3 L20.25 5.95 L19.6 7.4 L18.95 5.95 L17.5 5.3 L18.95 4.65 Z"/></svg>`,
   // the wire strung across the desk with three big pointed bulbs hung off it, each in a solid cap
   // and swinging at its own angle. Round bulbs, and more of them, read as
   // rings hung on a wire
   fairylights:`<svg viewBox="0 0 24 24"><path class="ink" d="M1.6 4.2 C5 7.2 8.6 8.4 12.2 7.8 C16 7.2 19.4 5.4 22.3 2.4"/><g transform="translate(5.6 6.6) rotate(13)"><path fill="currentColor" d="M-1.8 0 H1.8 V2.8 H-1.8 Z"/><path class="ink" d="M-1.6 3.2 C-4.2 4.6 -2.9 8.2 -0.5 11 Q0.1 11.6 0.6 10.9 C2.8 8 4.1 4.6 1.6 3.2"/></g><g transform="translate(12.4 8) rotate(-3)"><path fill="currentColor" d="M-1.8 0 H1.8 V2.8 H-1.8 Z"/><path class="ink" d="M-1.6 3.2 C-4.2 4.6 -2.9 8.2 -0.5 11 Q0.1 11.6 0.6 10.9 C2.8 8 4.1 4.6 1.6 3.2"/></g><g transform="translate(18.6 5.4) rotate(-16)"><path fill="currentColor" d="M-1.8 0 H1.8 V2.8 H-1.8 Z"/><path class="ink" d="M-1.6 3.2 C-4.2 4.6 -2.9 8.2 -0.5 11 Q0.1 11.6 0.6 10.9 C2.8 8 4.1 4.6 1.6 3.2"/></g></svg>`,
-  // the spool the thread came off, with the tail knotted where it ran out — one length of
+  // the spool the thread came off, with the tail knotted where it ran out: one length of
   // gold that did a whole theme, which an arc of beads cannot say without reading as the
   // bracelet marks it sits beside
   goldspool:`<svg viewBox="0 0 24 24"><g class="ink-fill"><rect x="5.8" y="4.4" width="12.4" height="2.3" rx="0.8"/><rect x="5.8" y="17.3" width="12.4" height="2.3" rx="0.8"/><rect x="7.6" y="6.7" width="8.8" height="10.6" rx="0.5"/></g><g class="ink" fill="none" stroke-width="0.85" opacity="0.55"><path d="M7.8 9.0 C10 8.4 14 9.6 16.2 9.0"/><path d="M7.8 11.2 C10 10.6 14 11.8 16.2 11.2"/><path d="M7.8 13.4 C10 12.8 14 14.0 16.2 13.4"/><path d="M7.8 15.6 C10 15.0 14 16.2 16.2 15.6"/></g><path class="ink" fill="none" stroke-width="1.25" d="M16.4 12 C19.6 12.2 21.4 14.4 20.6 16.8 C20.1 18.3 19.4 18.8 19.4 19.6"/><circle class="ink-fill" cx="19.4" cy="20.6" r="1.15"/></svg>`,
-  // three stones stacked and left standing — one per theme, gathered
+  // three stones stacked and left standing: one per theme, gathered
   cairn:`<svg viewBox="0 0 24 24"><path class="ink-fill" d="M4 20.6 L5 18.2 L10.2 17.4 L18.6 18.1 L20 20 L18.2 21.5 L5.6 21.4 Z"/><path class="ink-fill" d="M6.2 15.6 L6.8 12.9 L11 12.1 L16.4 12.8 L17.4 14.8 L15.8 16.1 Z"/><path class="ink-fill" d="M8.8 10.6 L9.4 8 L12.2 7.1 L15 7.9 L15.6 9.7 L14.3 10.9 Z"/><circle class="ink-fill" cx="21" cy="20.4" r="1.05"/></svg>`,
   // three charms in one run: a length of bracelet chain drawn as real links, each charm on its own
   // drop and swinging a different way
@@ -4373,7 +4373,7 @@ export const ACH_ICONS = {
   burningsleeve:`<svg viewBox="0 0 24 24"><path class="ink-fill" d="M4.6 13.4 A7.4 7.4 0 0 1 19.4 13.4 C19.4 15.4 18.8 16.8 18 17.8 L17.9 20.2 C17.9 21.4 16.3 21.4 16.3 20.2 L16.3 19.2 C15.2 19.9 14 20.3 12.8 20.4 L12.8 22.2 C12.8 23.6 10.8 23.6 10.8 22.2 L10.8 20.4 C8.4 19.9 6.6 18.6 5.6 17 C4.9 15.8 4.6 14.8 4.6 13.4 Z"/><path class="ink" stroke-width="0.8" opacity="0.45" d="M6.6 13.4 A5.4 5.4 0 0 1 17.4 13.4 C17.4 15 16.8 16.4 15.6 17.4"/><ellipse cx="12" cy="13.6" rx="2" ry="1.7" fill="currentColor" stroke="none"/><circle cx="12" cy="13.5" r="0.45" fill="var(--paper)" stroke="none"/><path class="ink-fill" stroke-width="1.5" d="M9.2 6.6 C8 4.8 8.8 3 10.2 2 C10.4 3.2 10.9 3.8 11.5 4 C11.4 2.4 12.2 1 13.8 0.2 C13.8 2 15.4 3.6 15 6 C14.9 6.3 14.8 6.5 14.6 6.7"/></svg>`,
   /* The Ruthless batch: eight marks for the mode where the clock is the score. Judged at 30px
      first (scripts/ruthless/ruthless-batch-icons.html) rather than large, which is what caught five of
-     them — footprints that read as a string of beads, a knot that read as a squiggle, an
+     them: footprints that read as a string of beads, a knot that read as a squiggle, an
      eraser that read as a book. Every one is drawn against its nearest existing neighbour. */
   // named off a single word: that word on a card, and a stopwatch whose hand has moved one tick.
   // Ruthless scores in seconds, so the second is the feat. The monocle read as a zoom-out button
@@ -4412,8 +4412,8 @@ export const ACH_ICONS = {
      own is a classless stroke rather than an `ink` path with an attribute. */
 
   // five skills standing at the same level, drawn as the tool that says so: a spirit level
-  // with the bubble dead centre and one graduation per skill. The pun is the whole charm —
-  // the feat is five things at one LEVEL — which is why the bar is drawn true rather than
+  // with the bubble dead centre and one graduation per skill. The pun is the whole charm:
+  // the feat is five things at one LEVEL, which is why the bar is drawn true rather than
   // tilted like the rest of the desk
   spiritlevel:`<svg viewBox="0 0 24 24"><rect class="ink-fill" x="7.2" y="6.6" width="9.6" height="5.2" rx="2.4"/><g stroke="currentColor" stroke-width="0.95" opacity="0.5" fill="none"><path d="M9.9 7.4 V11"/><path d="M14.1 7.4 V11"/></g><circle cx="12" cy="9.2" r="1.25" fill="currentColor" stroke="none"/><rect class="ink-fill" x="1.4" y="11.8" width="21.2" height="6.2" rx="1.5"/><g stroke="currentColor" stroke-width="1.1" opacity="0.5" fill="none" stroke-linecap="round"><path d="M3.6 17.8 V15.9"/><path d="M7.8 17.8 V15.9"/><path d="M12 17.8 V15.9"/><path d="M16.2 17.8 V15.9"/><path d="M20.4 17.8 V15.9"/></g></svg>`,
   // every skill at the cap: a five-branch candelabra with all five lit. The flames and the
@@ -4453,7 +4453,7 @@ export const ACH_ICONS = {
   // a coffee shop loyalty card punched full, the last box stamped with a star. Ring stains read
   // as abstract squiggles and a mug from above came out a frying pan
   cuprings:`<svg viewBox="0 0 24 24"><g transform="rotate(-4 12 12)"><rect class="ink-fill" x="1.8" y="5.4" width="20.4" height="13.2" rx="1.4"/><path class="ink" stroke-width="0.9" opacity="0.45" stroke-dasharray="1 1.1" d="M11.2 6.4 V17.6"/><path class="ink-fill" stroke-width="1.4" d="M4.4 10 H8.8 V13.8 C8.8 14.9 8 15.6 7 15.6 H6.2 C5.2 15.6 4.4 14.9 4.4 13.8 Z"/><path class="ink" stroke-width="1.2" d="M8.8 10.9 C10.1 10.9 10.1 13 8.8 13"/><path class="ink" stroke-width="0.95" opacity="0.55" d="M5.8 8.8 C5.4 8.2 6.2 7.8 5.8 7.2 M7.4 8.8 C7 8.2 7.8 7.8 7.4 7.2"/><g fill="currentColor"><circle cx="13.6" cy="9.4" r="1.2"/><circle cx="16.6" cy="9.3" r="1.15"/><circle cx="19.6" cy="9.5" r="1.2"/><circle cx="13.7" cy="14.2" r="1.15"/><circle cx="16.6" cy="14.3" r="1.2"/></g><path class="ink" stroke-width="1.1" d="M19.6 12.8 L20 13.8 L21.1 13.9 L20.3 14.6 L20.5 15.7 L19.6 15.1 L18.7 15.7 L18.9 14.6 L18.1 13.9 L19.2 13.8 Z"/></g></svg>`,
-  // eleven spines standing and the two holding them up struck out — the miss pattern read off
+  // eleven spines standing and the two holding them up struck out: the miss pattern read off
   // the shelf rather than off the bracelet, because two crossed ends and a clean middle is the
   // one shape in this game you can see at a glance
   bookends:`<svg viewBox="0 0 24 24"><g class="ink-fill"><rect x="2.6" y="7.6" width="3" height="12" rx="0.5" transform="rotate(-3 4.1 13.6)"/><rect x="6.7" y="5.9" width="2.8" height="13.7" rx="0.5" transform="rotate(1 8.1 12.7)"/><rect x="10.5" y="6.9" width="3.2" height="12.7" rx="0.5"/><rect x="14.7" y="5.5" width="2.8" height="14.1" rx="0.5" transform="rotate(-1.5 16.1 12.5)"/><rect x="18.5" y="7.9" width="3" height="11.7" rx="0.5" transform="rotate(2.5 20 13.7)"/></g><g class="ink" stroke-width="2" stroke-linecap="round"><path d="M1.8 19.4 L6.5 7.3"/><path d="M17.9 20 L22 7.5"/></g><path class="ink" stroke-width="1.2" opacity="0.45" d="M2.2 21.2 H21.8"/></svg>`,
@@ -4468,11 +4468,11 @@ export const ACH_ICONS = {
   // the running order the way a band keeps it: a setlist gaffer-taped down at two corners, the
   // tape unfilled so the page shows through
   tabbedpage:`<svg viewBox="0 0 24 24"><g transform="rotate(2 12 12)"><rect class="ink-fill" x="4.4" y="3.6" width="15.2" height="17.6" rx="0.5"/><path class="ink" stroke-width="2" d="M7.6 7.4 H12.8"/><g fill="currentColor" stroke="none"><circle cx="7.4" cy="10.8" r="0.65"/><circle cx="7.4" cy="13.6" r="0.65"/><circle cx="7.4" cy="16.4" r="0.65"/></g><g class="ink" stroke-width="1.2"><path d="M9 10.8 H16.8"/><path d="M9 13.6 H15.2"/><path d="M9 16.4 H17"/></g></g><g class="ink-fill" stroke-width="1.2"><rect x="2.2" y="2.4" width="6" height="2.6" rx="0.2" transform="rotate(-41 5.2 3.7)"/><rect x="16" y="19.2" width="6" height="2.6" rx="0.2" transform="rotate(-47 19 20.5)"/></g></svg>`,
-  // the heart keeping the time itself, hand still short of the half — the track named off
+  // the heart keeping the time itself, hand still short of the half: the track named off
   // memory while the countdown had plenty left. Not halfdial, which is a real clock face gone
   // half dark; this one is not a clock at all, it is the thing you knew it by
   heartdial:`<svg viewBox="0 0 24 24"><path class="ink-fill" d="M12 21.1 C12 21.1 3.4 15.3 3.4 9.5 C3.4 6.5 5.6 4.6 8.1 4.6 C9.8 4.6 11.3 5.6 12 7 C12.8 5.6 14.3 4.6 16 4.6 C18.5 4.6 20.6 6.5 20.6 9.5 C20.6 15.3 12 21.1 12 21.1 Z"/><g class="ink" stroke-width="1.6" stroke-linecap="round"><path d="M12 12.6 V8.4"/><path d="M12 12.6 L15.9 12.9"/></g><circle cx="12" cy="12.6" r="0.9" fill="currentColor" stroke="none"/><g class="ink" stroke-width="1" opacity="0.5"><path d="M12 7.2 V8.1"/><path d="M17.1 12.5 L16.2 12.5"/><path d="M6.9 12.4 L7.9 12.5"/><path d="M12 17.6 V16.7"/></g></svg>`,
-  // the song written out as nothing but its own words, the ones it leans on inked heaviest —
+  // the song written out as nothing but its own words, the ones it leans on inked heaviest:
   // the page the game deals, drawn as the page you cleared ten of. The faint outline is the
   // only cloud in the set, and the words are drawn as strokes so they read solid everywhere
   wordcloud:`<svg viewBox="0 0 24 24"><path class="ink" fill="none" stroke-width="1.45" d="M6.9 19.6 A4.6 4.6 0 0 1 4.9 10.8 A5.4 5.4 0 0 1 15.4 8.6 A4.2 4.2 0 0 1 19.6 11.4 A4 4 0 0 1 18 19.5 Z"/><g class="ink" fill="none" stroke-linecap="round"><path stroke-width="1.5" d="M8.2 11.4 H11.2"/><path stroke-width="2.6" d="M12.4 11.2 H17.4"/><path stroke-width="1.2" d="M6.2 13.6 H8"/><path stroke-width="2.1" d="M9.2 13.9 H15.2"/><path stroke-width="1.35" d="M16.4 13.7 H18.3"/><path stroke-width="1.8" d="M7 16.2 H10.4"/><path stroke-width="1.15" d="M11.6 16.4 H13.4"/><path stroke-width="1.55" d="M14.6 16.1 H17.6"/></g></svg>`,
@@ -4484,7 +4484,7 @@ export const ACH_ICONS = {
   // endless run has no last page to draw. Thirteen deep is the notebook's own number, so the
   // mark is paper rather than a counter
   concertina:`<svg viewBox="0 0 24 24"><g class="ink-fill"><path d="M0.6 9.2 L5 12.4 L5 19.2 L0.6 16 Z"/><path d="M5 12.4 L9.4 9 L9.4 15.8 L5 19.2 Z"/><path d="M9.4 9 L13.8 12.2 L13.8 19 L9.4 15.8 Z"/><path d="M13.8 12.2 L18.2 8.8 L18.2 15.6 L13.8 19 Z"/><path d="M18.2 8.8 L23.4 12.6 L23.4 19.4 L18.2 15.6 Z"/></g><g class="ink" stroke-width="0.85" opacity="0.35" fill="none" stroke-linecap="round"><path d="M6.4 14.6 H8.2"/><path d="M6.4 16.6 H7.8"/><path d="M15.2 14.4 H17"/><path d="M15.2 16.4 H16.6"/></g></svg>`,
-  // pages as a stair climbing out of the top corner, each tread the edge of the one before —
+  // pages as a stair climbing out of the top corner, each tread the edge of the one before:
   // twenty-five deep and the flight still leaving the frame. A twisted band was drawn first
   // and read as a knot at 34px, and the lazy eight (infinity) is a symbol rather than a thing
   paperstairs:`<svg viewBox="0 0 24 24"><path class="ink-fill" d="M1.2 21.4 V17.6 H5.6 V14 H10 V10.4 H14.4 V6.8 H18.8 V2.6 H23.4 V21.4 Z"/><g class="ink" stroke-width="0.9" opacity="0.4" fill="none"><path d="M1.9 19.4 H5"/><path d="M6.3 15.8 H9.4"/><path d="M10.7 12.2 H13.8"/><path d="M15.1 8.6 H18.2"/><path d="M19.5 4.8 H22.6"/></g></svg>`,
@@ -4600,8 +4600,8 @@ export const ACH_ICONS = {
 /* ---------- Mastery marks ----------
    Mastery iconography lives in its own namespace, apart from the achievement charm set.
    The two sets answer different questions (a charm says what you did; a mastery mark says
-   how far you have climbed) and the charm set is crowded — `feather` alone is worn by seven
-   achievements — so a prestige mark can never be redrawn without collateral damage while
+   how far you have climbed) and the charm set is crowded: `feather` alone is worn by seven
+   achievements, so a prestige mark can never be redrawn without collateral damage while
    the two share a table. The entries below either ALIAS an ACH_ICONS glyph (where the
    achievement drawing genuinely means the same thing) or are drawn here for Mastery alone.
    Read through masteryMarkup() in app.js; keys are named by MASTERY_TIER_ICONS and the
@@ -4650,7 +4650,7 @@ const MASTERY_OWN_ICONS = {
   /* The sticker vault's seal (level 9): a die-cut sticker, said with ONE closed path and the
      corner sliced clean off. Everything else was tried and taken back out, so save the trip:
      this mark's main surface is `.rb-ms-seal`, which paints ink-fill AND ink in the same flat
-     foil (see styles.css), so the peel cannot be a second shape laid against the body — a
+     foil (see styles.css), so the peel cannot be a second shape laid against the body: a
      filled wedge in the removed corner adds back up to the rounded square it started as, and a
      stroked flap outside it merges into the silhouette it is supposed to lift away from. Both
      read at 18px as a plain blob. Negative space is the only thing that separates two shapes
@@ -4922,15 +4922,15 @@ function waxPour(seed) {
    Both pours rejected in the first 33-seal review (Title...? on seed 10, Both Of Us on 28)
    looked like stamped metal tokens rather than poured wax: straight runs of edge meeting at
    corners. The obvious explanations did not survive measurement. Neither had a thin lip of
-   wax past the die — at 3.9 and 3.5 units both were roomier than the thinnest KEPT seal at
-   3.1 — and per-segment chord deflection ranked one of them mid-pack among the seals that
+   wax past the die: at 3.9 and 3.5 units both were roomier than the thinnest KEPT seal at
+   3.1, and per-segment chord deflection ranked one of them mid-pack among the seals that
    passed. Whatever the eye was objecting to, it was not either of those.
 
    What does separate them is where the curvature SITS. On a convincing pour it is spread
    fairly evenly around the outline; on a token it is concentrated into a few corners with
    near-straight edge between. Sampling the outline and taking peak turn-per-unit-length over
    mean turn-per-unit-length scores the two rejects at 5.18 and 4.67, against a ceiling of
-   4.19 across the 31 that were kept — a clean split with room either side.
+   4.19 across the 31 that were kept: a clean split with room either side.
 
    WAX_KINK_MAX sits in that gap. Over 2000 random pours it flags 4.3%, close to the 2-in-33
    rejected by eye, so it should stay a rare nudge rather than constant noise. Re-measure
@@ -4959,7 +4959,7 @@ function waxPourFaults(seed) {
     const a = pts[(i - 1 + n) % n], b = pts[i], c = pts[(i + 1) % n];
     const v1x = b[0] - a[0], v1y = b[1] - a[1], v2x = c[0] - b[0], v2y = c[1] - b[1];
     const l1 = Math.hypot(v1x, v1y) || 1e-9, l2 = Math.hypot(v2x, v2y) || 1e-9;
-    // turn angle per unit length — discrete curvature
+    // turn angle per unit length: discrete curvature
     const k = Math.abs(Math.atan2(v1x * v2y - v1y * v2x, v1x * v2x + v1y * v2y)) / ((l1 + l2) / 2);
     sum += k;
     if (k > peak) peak = k;
@@ -5088,12 +5088,12 @@ export const CHANGE_OF_HEART_RUN = 5;
    telemetry means a "rarest 2%" figure would be a number we made up. Three bands, and the
    tile draws each as a material rather than as motion or as a fourth colour (--bead is the
    theme group's and stays the theme group's):
-     absent — pencil. The floor: one-sitting feats, counters, and the odd secret you trip
+     absent: pencil. The floor: one-sitting feats, counters, and the odd secret you trip
               over. It gets no decoration at all, because a tier system that dresses up its
               floor has no floor.
-     2      — punched. Needs more than one sitting, OR is a peak single-run performance that
+     2:      punched. Needs more than one sitting, OR is a peak single-run performance that
               is not the top of its own ladder.
-     3      — struck. The top of a ladder (no strictly harder version of the same feat exists
+     3:      struck. The top of a ladder (no strictly harder version of the same feat exists
               in the roster) or a commitment measured in weeks. Keep this band small; every
               entry added to it makes the ones already there worth less.
    `tier` is NOT `sitting`. `sitting` asks "could this be closed right now, in one go" for the
@@ -5131,7 +5131,7 @@ export const ACHIEVEMENTS = [
   { id: "round-1-under-2s",     name: "Let The Games Begin", desc: "Nail page 1 in under 2s",            secret: false, icon: "rocket", sitting: true, earn: { cat: "difficulty", clock: true } },
   { id: "answer-under-half-second-left", name: "It Just Felt So Good", desc: "Answer right with under 0.5s left", secret: true, icon: "match" },
   // The top of the buzzer ladder, and struck for it: under 1s, under 0.5s, and then a reading
-  // that rounds to nothing. The window is real but tiny — the clock's own interval only checks
+  // that rounds to nothing. The window is real but tiny: the clock's own interval only checks
   // for expiry every 100ms, so a page whose time has genuinely run out stays answerable until
   // that check lands. Landing inside it is mostly nerve and a little luck, which is the charm.
   { id: "answer-with-a-hundredth-of-a-second-left", name: "Nick Of Time", desc: "Answer right with 0.01s left", tier: 3, secret: true, icon: "lastfuse" },
@@ -5199,9 +5199,9 @@ export const ACHIEVEMENTS = [
   { id: "quit-round-1-before-typing",       name: "She Must Bolt",    desc: "Quit before typing anything on page 1", secret: true,  icon: "door" },
   { id: "give-up-after-12-before-13",       name: "No Closure",       desc: "Give up after 12, never answer the 13th", secret: true, icon: "unclasped" },
   /* ---- Run-scoped charms: how the thirteen pages were played ----
-     None of these read a stored counter. They are judged off the run's own arrays — the
+     None of these read a stored counter. They are judged off the run's own arrays: the
      per-page stopwatch (roundTimes) and the log of submissions that never resolved a page
-     (roundRejects) — so every one of them is winnable again on the very next game and none
+     (roundRejects), so every one of them is winnable again on the very next game and none
      can be missed by having already passed some milestone. The end-of-run half all demand a
      FULL thirteen pages, and the mid-run half unlock the moment they happen. */
   { id: "answer-all-13-rounds-under-3s", name: "Faster Than The Wind", desc: "Answer all 13 pages in under 3s each (Classic or Daily)", tier: 2, secret: false, icon: "gustpage", sitting: true, earn: { cat: "difficulty" } },
@@ -5225,7 +5225,7 @@ export const ACHIEVEMENTS = [
   { id: "type-nothing-until-2s-left-then-answer-right", name: "Holding My Breath", desc: "Type nothing until under 2s left, then answer right", secret: true, icon: "heldbreath" },
   { id: "take-first-suggestion-all-13-rounds", name: "Took The Money", desc: "Take the first suggestion on all 13 pages (Classic or Daily)", secret: true, icon: "topofthelist" },
   /* ---- The free charms of the Core batch: readings, not new state ----
-     Every one of these is a read against something the notebook already keeps — the lifetime
+     Every one of these is a read against something the notebook already keeps: the lifetime
      per-word tally, the run history, the metrics record, the calendar ledger, or the run's own
      arrays. Nothing here adds a stored field, and nothing here can be locked out: each is a
      standing condition that comes round again rather than a window that closes. The secret
@@ -5233,7 +5233,7 @@ export const ACHIEVEMENTS = [
      own. */
   { id: "perfect-13-all-one-album", name: "This Is Our Place", desc: "Score 13/13 all from one album (Classic or Daily)", tier: 2, secret: false, icon: "onesleeve", sitting: true, earn: { cat: "difficulty" } },
   /* The nemesis thread. The tally is folded once per finished game, so a word missed three
-     times in one run counts once — which is exactly what "three separate games" wants. */
+     times in one run counts once, which is exactly what "three separate games" wants. */
   { id: "answer-word-missed-in-earlier-game", name: "The Moment I Knew", desc: "Answer a word you missed in an earlier game", secret: false, icon: "wordreturned", sitting: true, earn: { cat: "difficulty" } },
   { id: "miss-same-word-in-3-games", name: "Haunted", desc: "Miss the same word in 3 separate games", tier: 2, secret: true, icon: "ghost" },
   { id: "be-dealt-every-prompt-word", name: "You Learn My Secrets", desc: "Be dealt every prompt word in the game", tier: 3, secret: false, icon: "wordscroll" },
@@ -5244,7 +5244,7 @@ export const ACHIEVEMENTS = [
   { id: "perfect-13-two-games-in-row", name: "Two For The Show", desc: "Score two perfect 13/13 games in a row (Classic or Daily)", tier: 2, secret: false, icon: "twostars", sitting: true, earn: { cat: "difficulty" } },
   { id: "same-final-score-3-games-in-row", name: "It's All The Same", desc: "Finish on the same score three games running", tier: 2, secret: true, icon: "samescore" },
   /* The long haul. The three dated ones read the calendar ledger rather than the run history,
-     which is capped — see DATES_KEY. None of these carry `sitting`, and neither does You Learn
+     which is capped. See DATES_KEY. None of these carry `sitting`, and neither does You Learn
      My Secrets: the goal card only ever pins what an evening could actually close, and a charm measured in months or in a word you cannot ask to be dealt would sit
      there as a reproach rather than a destination. */
   { id: "play-7-days-in-row", name: "Running Like Water", desc: "Play seven days in a row", tier: 2, secret: false, icon: "sevendays" },
@@ -5253,7 +5253,7 @@ export const ACHIEVEMENTS = [
   { id: "answer-500-rounds-correct-lifetime", name: "The Rest Is History", desc: "Answer 500 pages correctly in total", tier: 2, secret: false, icon: "pagestack" },
   { id: "play-1989-rounds-lifetime", name: "A Thousand Memories", desc: "Play 1,989 pages in total", tier: 3, secret: false, icon: "ledger" },
   { id: "play-89-games", name: "I Was Born In 19—", desc: "Finish 89 Classic games", tier: 2, secret: false, icon: "pegged" },
-  /* The streak that outlives the run it started in — fifty correct answers with the game
+  /* The streak that outlives the run it started in: fifty correct answers with the game
      boundaries counting for nothing. Only the game types the cross-game counter can see
      extend it (see crossGameStreakCounts), and the sandboxed ones can neither feed it nor
      snap it. Counted in METRICS_KEY, per answer rather than per run. */
@@ -5263,19 +5263,19 @@ export const ACHIEVEMENTS = [
   { id: "answer-same-song-twice-in-row", name: "Over And Over", desc: "Answer with the same song twice in a row", secret: true, icon: "twinsleeve" },
   { id: "answer-same-song-3-times-one-game", name: "Here We Go Again", desc: "Answer with the same song 3 times in one game", secret: true, icon: "triplesleeve" },
   { id: "miss-round-after-every-hint", name: "Bullet Holes", desc: "Burn every hint on a page and still miss it", secret: true, icon: "hintsburnt" },
-  // Read off the RAW line, before the matcher lowercases it — which it does very early.
+  // Read off the RAW line, before the matcher lowercases it, which it does very early.
   { id: "submit-answer-in-all-caps", name: "JE SUIS CALME", desc: "Submit an answer in full caps", secret: true, icon: "shoutcaps" },
   { id: "submit-prompt-word-as-answer", name: "A Crook Who Was Caught", desc: "Submit the prompt word itself as your answer", secret: true, icon: "caughtout" },
   // Fires on the soft-reject itself (rejectOffLimits), so it catches every path a title pick
-  // can arrive by — dropdown, Enter, exact-title — not just a clean typed submission.
+  // can arrive by, dropdown, Enter, exact-title, not just a clean typed submission.
   { id: "submit-title-answer-off-limits", name: "It's Me, Hi", desc: "Try an answer with the word right there in the title, in a mode that won't allow it", secret: true, icon: "hellotag" },
-  /* The dated ones. "august" is the folklore song, not a prompt word — there is no "august"
+  /* The dated ones. "august" is the folklore song, not a prompt word: there is no "august"
      in words.json, so the song title is the only reading of this that can ever fire. */
   { id: "answer-august-in-august", name: "August Slipped Away", desc: "Answer with “august” in the month of August", secret: true, icon: "tornmonth" },
   { id: "score-7-on-the-7th", name: "I Hit My Peak At Seven", desc: "Score exactly 7/13 on the 7th of a month (Classic or Daily)", secret: true, icon: "sevenseven" },
   { id: "play-whole-game-in-3am-hour", name: "3 AM And I'm Still Awake", desc: "Play a whole game between 3am and 4am", secret: true, icon: "nightlamp" },
   { id: "play-at-1313-on-the-13th", name: "A Wrinkle In Time", desc: "Play at 13:13 on the 13th", secret: true, icon: "wrinkletime" },
-  // The date comes off TS_MILESTONES, which already knows her birthday — see the dated
+  // The date comes off TS_MILESTONES, which already knows her birthday. See the dated
   // marginalia. Hardcoding 13 December a second time is how the two drift apart.
   { id: "play-on-taylors-birthday", name: "Happy Birthday To You", desc: "Play on Taylor's birthday", secret: true, icon: "cakeslice" },
   // Self-referential, so it is evaluated after every unlock alongside the other meta charms,
@@ -5286,7 +5286,7 @@ export const ACHIEVEMENTS = [
      Core stopped meaning anything when the four-way split carved Perfect, Clock, Misfires and
      The long haul out of it and left eleven charms behind as residue. This batch is what Core
      is FOR, written down: breadth across the shelf, and the collection talking about itself.
-     Nothing here is about how one mode plays — that is what every other theme is for — and
+     Nothing here is about how one mode plays; that is what every other theme is for, and
      nothing here is mode-flavoured enough to be repatriated later.
 
      None can be locked out. The two ledgers they read (SHELF_TYPES and the dice counter) only
@@ -5304,10 +5304,10 @@ export const ACHIEVEMENTS = [
   { id: "play-13-dice-picks", name: "Angels Roll Their Eyes", desc: "Play 13 runs the dice picked for you", tier: 2, secret: false, icon: "dicehalo" },
   /* The collection talking about itself. Self-referential like the four meta charms already
      here, so they are evaluated after every unlock and their price moves on its own as the
-     roster grows — which is the honest behaviour for a charm whose subject IS the roster. */
+     roster grows, which is the honest behaviour for a charm whose subject IS the roster. */
   { id: "earn-40-achievements", name: "Still Bejeweled", desc: "Earn 40 charms", tier: 2, secret: false, icon: "jewelring" },
   { id: "earn-80-achievements", name: "A String Of Lights", desc: "Earn 80 charms", tier: 3, secret: false, icon: "fairylights" },
-  // A whole theme, not a charm from each — the rung above The Things That I Love rather than a
+  // A whole theme, not a charm from each: the rung above The Things That I Love rather than a
   // second reading of it. The smallest themes run to three charms, so this is real but not a wall.
   { id: "complete-one-charm-theme", name: "One Single Thread Of Gold", desc: "Earn every charm in one theme", tier: 2, secret: false, icon: "goldspool" },
   { id: "complete-three-charm-themes", name: "We Gather Stones", desc: "Earn every charm in three themes", tier: 3, secret: false, icon: "cairn" },
@@ -5318,7 +5318,7 @@ export const ACHIEVEMENTS = [
   { id: "defeat-first-challenge",       name: "Ready For Combat", desc: "Defeat your first challenge",           secret: false, icon: "bow", sitting: true, earn: { cat: "challenge" } },
   { id: "defeat-every-challenge",      name: "Get The Crown",    desc: "Defeat every challenge",                tier: 3, secret: false, icon: "bigcrown" },
   { id: "unlock-every-challenge",      name: "I Like Shiny Things", desc: "Unlock every challenge",                tier: 3, secret: false, icon: "rings" },
-  // Dark sides. Milestones only — a challenge's own dark reward is its black wax seal and
+  // Dark sides. Milestones only: a challenge's own dark reward is its black wax seal and
   // violet tick, so there is deliberately no per-challenge charm here.
   { id: "beat-first-dark-side",    name: "Old Habits Die Screaming", desc: "Beat your first dark side",             secret: false, icon: "blackdog", sitting: true, earn: { cat: "dark" } },
   { id: "beat-5-dark-sides",    name: "Cross The Line",   desc: `Beat ${DARK_SIDE_MILESTONE} dark sides`, tier: 2, secret: false, icon: "halo" },
@@ -5328,8 +5328,8 @@ export const ACHIEVEMENTS = [
   { id: "fall-for-first-impostor",      name: "In Plain Sight",                  desc: "Fall for the very first impostor you meet", secret: true, icon: "hooked" },
   /* ---- Flourish charms: win one named challenge the hard way ----
      Masked until that challenge has been DEFEATED (`reveal` names it), then they show as
-     ordinary locked targets in this theme. Every condition here demands deliberate play —
-     never tap a decoy, never a fuzzy recall, never twice on the same letter — so a
+     ordinary locked targets in this theme. Every condition here demands deliberate play:
+     never tap a decoy, never a fuzzy recall, never twice on the same letter, so a
      permanently secret flourish is one nobody would ever trip over by accident, and its
      charm would go undrawn-on. Revealing on defeat makes each win hand you the next goal:
      now do it properly. They stay deliberately selective, NOT one per challenge: only the
@@ -5351,7 +5351,7 @@ export const ACHIEVEMENTS = [
   { id: "win-vanishing-word-all-answers-blind",       name: "Blank Space",       desc: "Win Vanishing Word writing blind: every answer landed after the word had gone", tier: 2, secret: true, reveal: "vanishing-word", icon: "vanish" },
   { id: "win-deep-cut-all-correct-same-album", name: "Been Here All Along", desc: "Win Deep Cut with every right answer off one album", tier: 2, secret: true, reveal: "deep-cut", icon: "heartlabel" },
   // The risk three. Flourishes like the rest, so they carry `reveal` and stay masked until
-  // their challenge is beaten — nobody rides a pot five deep by accident. Each one asks for
+  // their challenge is beaten; nobody rides a pot five deep by accident. Each one asks for
   // the thing its rule is really about: depth on Press, restraint on Insurance, nerve on
   // Wager. Deliberately NOT a rule that every challenge gets one; three of thirty-three.
   { id: "bank-press-your-luck-pot-5-pages-deep", name: "Bonnie And Clyde",       desc: `Bank a pot on Press Your Luck ridden ${PRESS_FLOURISH_RIDE} pages deep`, tier: 2, secret: true, reveal: "press-your-luck", icon: "getaway" },
@@ -5371,7 +5371,7 @@ export const ACHIEVEMENTS = [
   { id: "perfect-album-focus",        name: "Gleaming, Twinkling", desc: "Perfect an album in Album Focus: 13/13, no hints", secret: false, icon: "coins", sitting: true, earn: { cat: "album" } },
   { id: "perfect-all-12-album-focus",        name: "Made Of Starlight", desc: "Perfect all 12 albums in Album Focus",  tier: 3, secret: false, icon: "constellation" },
   // Gleaming, Twinkling perfects at any difficulty; these are the two top rungs, and they ask for
-  // different things — naming a record cold on a 5s clock, or having its words by heart.
+  // different things: naming a record cold on a 5s clock, or having its words by heart.
   { id: "perfect-album-focus-ultra", name: "Salute To Me",     desc: "Perfect an album on Ultra",            tier: 2, secret: false, icon: "kingcard", sitting: true, earn: { cat: "album", diff: "ultra" } },
   { id: "perfect-album-focus-lyricist",   name: "Write What You Know", desc: "Perfect an album in Lyricist",         tier: 2, secret: false, icon: "manuscript", sitting: true, earn: { cat: "album", diff: "lyricist" } },
   /* ---- Custom mode (your own levers, your own rules) ---- */
@@ -5396,7 +5396,7 @@ export const ACHIEVEMENTS = [
   { id: "admit-guest-hard",       name: "The Bravest Thing", desc: "Admit a guest on Hard or Ultra",       tier: 2, secret: false, icon: "handstamp", sitting: true, earn: { cat: "guest", diff: "hard" } },
   { id: "admit-guest-lyricist", name: "Know You Better",        desc: "Admit a guest in Lyricist", tier: 2, secret: false, icon: "duetmic", sitting: true, earn: { cat: "guest", diff: "lyricist" } },
   /* ---- Bonus games shelf ----
-     A bonus run is otherwise sandboxed to its own best score — these charms are the ONE thing
+     A bonus run is otherwise sandboxed to its own best score; these charms are the ONE thing
      it writes outside BONUS_KEY, and that is deliberate: a charm is a collection entry, never
      a ranking, so it doesn't breach the rule that a bonus run is never ranked beside the main
      game. Nothing here may fold stats, history, records or skill XP.
@@ -5410,7 +5410,7 @@ export const ACHIEVEMENTS = [
   { id: "keep-bonus-back-cover", name: "One Last Souvenir", desc: "Copy or download a bonus game's back cover", secret: false, icon: "backcover", sitting: true, earn: { cat: "bonus", pages: true } },
   // One per game, and five of the seven are that game's clean sweep said in its own voice. The
   // two that aren't ask for something a sweep doesn't: exactness on Sing It Back, nerve on
-  // Redacted. They are NOT masked like the challenge flourishes — a bonus game has no defeat
+  // Redacted. They are NOT masked like the challenge flourishes; a bonus game has no defeat
   // to reveal them on, so they stand as ordinary named targets from the start.
   { id: "sweep-spot-the-slip", name: "Something's Changed", desc: "Sweep Spot the Slip",             tier: 2, secret: false, icon: "ringedword", sitting: true, earn: { cat: "bonus", game: "spot-the-slip" } },
   { id: "sweep-name-that-song-one-line-each",   name: "The First Note",   desc: "Sweep Name That Song: all ten off one line each", tier: 2, secret: false, icon: "tuningfork", sitting: true, earn: { cat: "bonus", game: "name-that-song" } },
@@ -5428,7 +5428,7 @@ export const ACHIEVEMENTS = [
   /* Track by Track's four. None of them is a sweep, because the game has no pages to sweep:
      a run is a whole record or it is nothing, so what is left to ask for is how CLEANLY, how
      FAST, how LONG a record, and how MANY of them. All four stay winnable on a notebook that has
-     done anything at all — every album can be written out again, so none of these can be walked
+     done anything at all: every album can be written out again, so none of these can be walked
      past.
 
      The fast one is priced PER TRACK rather than as a flat time, so it is the same test on the
@@ -5443,7 +5443,7 @@ export const ACHIEVEMENTS = [
   // Word Cloud's second, and NOT a re-skin of By Heart above: this one is not about speed at
   // all. The run's late pages deal a spare cloud (see CLOUD_WIDE_PAGES), so the player can see
   // the page thinning out under them, and clearing all five of the thin ones is the game's own
-  // flex — knowing a song off less of it. Priced in something on screen, like everything else
+  // flex: knowing a song off less of it. Priced in something on screen, like everything else
   // on this shelf: the cloud you are looking at and the page number above it.
   { id: "clear-every-spare-word-cloud-page", name: "You Saw Enough", desc: "Clear all five of a Word Cloud run's spare pages", tier: 2, secret: false, icon: "spectacles", sitting: true, earn: { cat: "bonus", game: "word-cloud" } },
   /* So Many Signs' three. The sweep is the ordinary one. Pictures In My Mind is the game's own
@@ -5460,7 +5460,7 @@ export const ACHIEVEMENTS = [
   /* The Capitals' two. The sweep is the ordinary one and takes the reachable ceiling's shape,
      but the PAGE charm is the interesting half and it is Both Ways' argument almost exactly:
      four of the seventy-two messages are a single proper noun ("Toby.", "SAG.", "Adam.",
-     "Tay."), which is the one page in the pool that cannot be reasoned towards at all — there
+     "Tay."), which is the one page in the pool that cannot be reasoned towards at all: there
      is no register to hear and no era to place, only whether you have read that booklet. It is
      a page and not a run because a ten-page deal can contain none of them, and a charm you
      cannot work towards on the page in front of you is a lottery wearing a collection's clothes.
@@ -5497,11 +5497,11 @@ export const ACHIEVEMENTS = [
   { id: "sweep-aaron-or-jack-with-a-joint-production", name: "Extra Credit", desc: "Sweep Aaron or Jack on a deal with a joint production in it", tier: 2, secret: false, icon: "twostamps", sitting: true, earn: { cat: "bonus", game: "aaron-or-jack" } },
   /* Who Held The Pen's two, and they are Aaron or Jack's pair in shape: one ordinary sweep, and
      one PAGE that asks for the thing the game was built around. The page charm is the solo
-     credit on a record that almost never carried one — the twelve titles PEN_GUESTS brings up
+     credit on a record that almost never carried one: the twelve titles PEN_GUESTS brings up
      from 1989 onward, where "she wrote this by herself" is the call nobody makes by default.
      It has to be a page rather than a run: a ten-page deal can contain none of them, and a
      charm you cannot work towards on the page in front of you is a lottery in a collection's
-     clothes. Secret for Both Ways' reason too — saying it out loud would hand over half of what
+     clothes. Secret for Both Ways' reason too: saying it out loud would hand over half of what
      the pool is hiding, which is that the late records have solos on them at all.
      Named off "Watched as you signed your name" (marjorie) and "I'm alone, on my own" (A Place
      In This World), which this game can itself deal. */
@@ -5511,7 +5511,7 @@ export const ACHIEVEMENTS = [
      and no passes, so a charm for it would pay for never using the door the whole game is built
      around; Every Single One already asks for Nashville's sweep, and that is enough.
      Know Better is the game's own skill said as a charm: a run with no wrong call in it and at
-     least NASHVILLE_KNOW_BETTER right, passes allowed — you called what you knew and left the
+     least NASHVILLE_KNOW_BETTER right, passes allowed; you called what you knew and left the
      rest. The floor is what stops ten passes earning it.
      The other two are failures worn well, and both could exist on no other zine, because this
      is the only page on the shelf that charges. Nothing Safe is a run finished below zero.
@@ -5553,14 +5553,14 @@ export const ACHIEVEMENTS = [
      while you play (the word count, the title arriving) or on the board you just came off.
 
      Three registers, which is what stops eight charms in one mode reading as one charm eight
-     times. The FLEX is what you knew — one word, and the clean ten. The LADDER is what you can
+     times. The FLEX is what you knew: one word, and the clean ten. The LADDER is what you can
      do to the board, three rungs of it, the only place this mode keeps a standard. And the two
      SHEEPISH ones are what the mode costs you: the page the song had to name for you, and the
      page you walked away from.
 
      NOTHING HERE CAN BE LOCKED OUT. The board is the reason: a lens is always open, always
      dealt fresh, and a best is a thing you go and beat rather than a window that shuts. The one
-     that had to be re-cut for this is the give-up charm — it was going to ask you to hand a page
+     that had to be re-cut for this is the give-up charm: it was going to ask you to hand a page
      back and still post a new lens best, which a notebook with six near-perfect bests on it can
      never do again, so it asks you to beat your LAST run down that lens instead. That is the
      same decision (cut the loss, come out ahead) against a mark that moves every time you
@@ -5578,7 +5578,7 @@ export const ACHIEVEMENTS = [
   { id: "give-up-a-page-and-still-beat-last-ruthless-run", name: "Smart To Walk Away", desc: "Give up a page and still finish faster than your last run on that section", secret: false, icon: "walkedaway", sitting: true, earn: { cat: "ruthless", again: true } },
   /* The secret, and the only charm in the notebook for being told the answer. The stream runs
      on past your lens into the rest of the song, so a page you cannot place will eventually
-     sing its own name at you — and taking it within a few words is a visible, specific, faintly
+     sing its own name at you, and taking it within a few words is a visible, specific, faintly
      embarrassing moment rather than a slow page. Secret because a card that described it would
      be teaching a tactic, and because the shelf writes its failures this way. Named off "forgets
      he ever even heard my name" (Mr. Perfectly Fine); it was Say My Name until The Capitals took
@@ -5613,7 +5613,7 @@ export const ACHIEVEMENTS = [
   { id: "answer-song-with-word-in-first-line", name: "Opening Line", desc: "Answer with a song that holds the word in its very first line", secret: false, icon: "firstline", sitting: true, earn: { cat: "difficulty" } },
   { id: "answer-song-with-word-in-last-line", name: "Closing Line", desc: "Answer with a song that holds the word in its very last line", secret: false, icon: "lastline", sitting: true, earn: { cat: "difficulty" } },
   { id: "answer-shortest-and-longest-titles-one-game", name: "Long Story Short", desc: "Answer with the shortest and the longest title in the catalogue, in one game", tier: 2, secret: false, icon: "shortlong" },
-  // Read off the RAW line, before the matcher drops the punctuation — the same trick JE SUIS
+  // Read off the RAW line, before the matcher drops the punctuation: the same trick JE SUIS
   // CALME plays with capitals. A dropdown CLICK never fills the box, so demanding that the
   // line itself spell the title out is what keeps this something the player typed.
   { id: "type-title-punctuation-exactly", name: "Once Again With Feeling", desc: "Write out a title that has a “!”, “?”, or “.” in it, exactly as it's printed", tier: 2, secret: false, icon: "punctuation" },
@@ -5638,13 +5638,13 @@ export const ACHIEVEMENTS = [
   { id: "answer-way-back-home", name: "Taylor Wrote That?! Talent.", desc: "Answer with “You'll Always Find Your Way Back Home”", secret: true, icon: "homepath" },
   // The two dated pairs, both written into the line itself: Begin Again watches it begin again
   // on a Wednesday, and I'm Only Me is a Friday night beneath the stars. Weekly, so neither
-  // can be missed — see also It's Raining And It's Monday, which set this shape.
+  // can be missed. See also It's Raining And It's Monday, which set this shape.
   { id: "answer-begin-again-for-wednesday-on-a-wednesday", name: "Wednesday In A Cafe", desc: "Answer “Begin Again” for “Wednesday”, on a Wednesday", secret: true, icon: "coffeecup" },
   { id: "answer-only-me-for-friday-on-a-friday-night", name: "Friday Night Beneath The Stars", desc: "Answer “I'm Only Me When I'm With You” for “Friday”, on a Friday night", secret: true, icon: "hammock" },
   /* The eggs. Four charms for knowing something the lyrics don't say, which means all four are
      WRONG answers that spend the page: a graffitied wall in a music video, a song about a
      wedding that never says the word, and the album a same-named track sits on. Deliberately
-     capped at four — the joke is only funny while it is rare, and every one of them costs a
+     capped at four; the joke is only funny while it is rare, and every one of them costs a
      page. They fire on the attempt rather than the verdict, exactly as the Paris egg does. */
   { id: "submit-the-man-for-karma", name: "13th Street Station", desc: "Answer “The Man” when the word is “karma”", secret: true, icon: "stationsign" },
   { id: "submit-speak-now-for-wedding", name: "Crash The Wedding", desc: "Answer “Speak Now” when the word is “wedding”", secret: true, icon: "weddingbells" },
@@ -5891,12 +5891,12 @@ export const ACH_THEME_ORDER = {
     "play-in-every-month", "answer-500-rounds-correct-lifetime", "play-1989-rounds-lifetime",
     "answer-50-correct-in-a-row-across-games"],
 };
-// One muted notebook hue per theme — the section marks and the by-theme breakdown bars.
+// One muted notebook hue per theme: the section marks and the by-theme breakdown bars.
 /* TOKENS, not hexes, for the same reason ACH_FAMILY_COLORS below is: every one of these is
    written into a style attribute (--bead on a charm, --ach-theme on a recap name, --plate on
    a plate), and an inline custom property cannot be reached by any stylesheet rule. As the
    day hexes they were chosen against cream paper, and twelve of the eighteen came in under
-   3:1 on the night sheet — "challenges" was --ink's day value at 1.04:1, which is a charm
+   3:1 on the night sheet; "challenges" was --ink's day value at 1.04:1, which is a charm
    mark drawn in invisible ink. The night and high-contrast columns in styles.css are the
    same hues with their OKLab lightness moved until they clear the sheet, so nothing here has
    been re-picked; a theme added here needs a row in all four columns or it keeps the day hue
@@ -5925,11 +5925,11 @@ export const ACH_GROUP_COLORS = {
 /* Families: one layer ABOVE the themes, so seventeen equal rows read as four groups of
    related ones. Nothing merges. A family is only a bag of theme ids, which means
    ACH_GROUPS stays the unit a charm belongs to and the unit the theme-completion charms
-   (The Things That I Love, One Single Thread Of Gold, We Gather Stones) count — adding a
+   (The Things That I Love, One Single Thread Of Gold, We Gather Stones) count: adding a
    family can never change what any of them cost.
    The split is by what the charm is priced in, not by which screen you were on: craft is
    how well you played, shelf is what you played, catalogue is what you know, and off the
-   page is where you were sitting. A theme left out of every family here is not lost — see
+   page is where you were sitting. A theme left out of every family here is not lost. See
    achFamilies() in app.js, which sweeps orphans into the last family rather than dropping
    them off the page. */
 export const ACH_FAMILIES = [
@@ -5949,7 +5949,7 @@ export const ACH_FAMILIES = [
 // were tokenised: these are written into a style attribute as --fam, and a custom property
 // set inline cannot be overridden by any stylesheet rule, so a hex here is unthemeable by
 // construction. As five hexes chosen for a cream page they came out at 2.14:1 to 2.64:1
-// against the night sheet — four of the five tabs and every family heading under them. The
+// against the night sheet, four of the five tabs and every family heading under them. The
 // four columns (day, night, and a high-contrast twin for each) live beside --red-pen in
 // styles.css; a new family needs a row in all four or its tab silently keeps the day hue.
 export const ACH_FAMILY_COLORS = {
@@ -6049,12 +6049,12 @@ export const ACH_GROUP_OF = {
   "play-in-every-month": "longhaul", "answer-500-rounds-correct-lifetime": "longhaul",
   "play-1989-rounds-lifetime": "longhaul", "play-89-games": "longhaul",
   /* The games-played ladder, whole. 5 and 15 sat in Core while 89 sat here, which read as two
-     unrelated charms rather than three rungs of one — the same split the Nemesis note above
+     unrelated charms rather than three rungs of one: the same split the Nemesis note above
      argues against. A game count is priced in runs on the clock, so all three belong here. */
   "play-5-games": "longhaul", "play-15-games": "longhaul",
   "answer-50-correct-in-a-row-across-games": "longhaul",
   /* Perfect pages: the 13/13 board and the streaks that lead to it. A charm belongs here when
-     the feat is "nothing dropped", whatever mode it was dropped in — so the mode-flavoured
+     the feat is "nothing dropped", whatever mode it was dropped in, so the mode-flavoured
      perfects (Ultra, Lyricist, one album) sit with their siblings rather than in their modes,
      where each would be the odd perfectionist out. */
   "perfect-13": "perfect", "perfect-13-hard": "perfect", "perfect-13-ultra": "perfect",
@@ -6062,8 +6062,8 @@ export const ACH_GROUP_OF = {
   "perfect-13-no-wrong-submissions": "perfect", "perfect-13-two-games-in-row": "perfect",
   "win-ultra-10-correct": "perfect", "beat-personal-best-score": "perfect",
   "perfect-13-no-hints-used": "perfect", "streak-5": "perfect", "streak-10": "perfect",
-  /* Against the clock: everything priced in seconds. Both directions count — the sub-second
-     answers and the deliberate crawls — because what they share is that the timer, not the
+  /* Against the clock: everything priced in seconds. Both directions count, the sub-second
+     answers and the deliberate crawls, because what they share is that the timer, not the
      song, is the thing being played. */
   "answer-under-2s": "clock", "round-1-under-2s": "clock", "answer-under-1s-left": "clock",
   "answer-under-half-second-left": "clock", "answer-with-a-hundredth-of-a-second-left": "clock",
@@ -6076,7 +6076,7 @@ export const ACH_GROUP_OF = {
   "finish-no-timeouts-2-games-in-row": "clock",
   /* The crossed-out lines: the charms you earn by getting it wrong, giving up, or repeating
      yourself. Nearly all of them are secret, so the section stays empty until the first one
-     lands — recover-after-miss keeps it from being a theme with no visible way in. */
+     lands: recover-after-miss keeps it from being a theme with no visible way in. */
   "recover-after-miss-3-times-one-game": "misfires", "finish-on-5-streak-after-miss": "misfires", "score-zero": "misfires", "score-12": "misfires",
   "finish-with-no-answers": "misfires", "submit-same-wrong-answer-5-times-one-round": "misfires",
   "answer-13-wrong-having-typed-every-round": "misfires", "miss-round-after-every-hint": "misfires",
@@ -6091,7 +6091,7 @@ export const ACH_GROUP_OF = {
   "answer-same-song-3-times-one-game": "misfires", "same-final-score-3-games-in-row": "misfires",
   "answer-right-with-song-given-wrongly-earlier": "misfires", "score-zero-then-perfect-13-next-game": "misfires",
   /* In the margins: everything earned off the answer line. The eggs and props you have to go
-     looking for, the keepsakes, and the coincidences of clock and calendar — a charm here is
+     looking for, the keepsakes, and the coincidences of clock and calendar: a charm here is
      about when or where you were sitting, never how well you played. */
   "watch-autumn-leaves-fall": "margins",
   "tap-every-page-mark": "margins",
@@ -6124,12 +6124,12 @@ export const STAR_SVG = `<svg viewBox="0 0 24 24"><path d="${STAR_PATH}" fill="c
 export const SPARKLE_PATH = "M12.4 1.2 Q13.4 9.4 22.6 11.4 Q13.8 13.2 11.6 22.8 Q10.6 14 1.6 12.6 Q10.8 10.2 12.4 1.2 Z";
 export const SPARKLE_SVG = `<svg viewBox="0 0 24 24"><path d="${SPARKLE_PATH}" fill="currentColor"/></svg>`;
 
-// Yes, whale! — a whale's tail surfacing from behind the top edge of the notebook
+// Yes, whale! A whale's tail surfacing from behind the top edge of the notebook
 // (see surfaceWhale in app.js): a thick stalk leaning out of the water and two long
 // pointed flukes in a lopsided Y, one sweeping up and one reaching out sideways.
 // Same slate-and-spray palette as the "yes, whale!" polaroid so the keepsake reads
 // as a photo of this exact visitor. How long it treads water is
-// WHALE_SURFACE_MS — 13 seconds, of course.
+// WHALE_SURFACE_MS, 13 seconds, of course.
 export const WHALE_SURFACE_MS = 13000;
 export const WHALE_TAIL_SVG = `<svg viewBox="0 0 100 100" role="img"><title>A whale's tail flukes rising from behind the page</title>
   <path d="M10 100 C14 88 22 76 31 66 C33.5 63 35 60.5 35.5 58 C31 49 30.5 38 34.5 28 C37.5 19.5 42 11 47.5 3 C52.5 10.5 56 20 56.3 30 C56.5 36 56 41 55 45 C61 41.5 69 41.5 77 44.5 C84 47 90 49.5 96.5 50 C91.5 57 84 64.5 73 66.5 C64 68 55.5 65.5 49 62 C43 73 39 86 37 100 Z" fill="#27384a"/>
@@ -6142,7 +6142,7 @@ export const WHALE_SPLASH_SVG = `<svg viewBox="0 0 120 60" aria-hidden="true">
   <g fill="#9fb8c4"><circle cx="48" cy="21" r="1.6"/><circle cx="72" cy="21" r="1.6"/><circle cx="60" cy="35" r="1.8"/><circle cx="12" cy="16" r="1.3"/><circle cx="108" cy="16" r="1.3"/></g>
 </svg>`;
 
-// Message in a bottle — a corked sea-glass bottle with a rolled note inside,
+// Message in a bottle: a corked sea-glass bottle with a rolled note inside,
 // drifting out from behind the SIDE edge of the notebook (see surfaceBottle in
 // app.js) and bobbing on a little wake for BOTTLE_SURFACE_MS before floating back.
 // Catch it with a click and the cork pops, the note unrolls, and a real Taylor
@@ -6154,7 +6154,7 @@ export const WHALE_SPLASH_SVG = `<svg viewBox="0 0 120 60" aria-hidden="true">
 // pen can run heavy round the base and lighten off through the shoulder and neck; the
 // weights step down in small increments and overlap, because a big jump between two
 // neighbouring strokes reads as a joint rather than as a hand easing off. The bottle
-// is genuinely OPEN at the lip — a rim of glass with the bore going through it — and
+// is genuinely OPEN at the lip: a rim of glass with the bore going through it, and
 // the cork is a stepped object seated in that bore, its shank covered by the wash of
 // neck glass painted back over it. It is its own `.bottle-cork` group, so the caught
 // state can draw it out of the mouth and leave the hole behind.
@@ -6240,7 +6240,7 @@ export const BOTTLE_SVG = `<svg viewBox="0 0 132 64" role="img"><title>A corked 
   <path d="M97.4 24.9 L112.5 24.9 L112.5 39 L97.4 39 Z" fill="#9cc0b0" fill-opacity=".42"/>
   <path d="M99.6 27 C104 26.4 108 26.5 110.4 27" fill="none" stroke="#ffffff" stroke-width="1.3" stroke-linecap="round" opacity=".26"/>
 </svg>`;
-// A gentle wake the bottle rides on — two nested waves beneath it plus a pair of far
+// A gentle wake the bottle rides on: two nested waves beneath it plus a pair of far
 // crests above, sea tint. Every bump is its own width and height: an evenly repeated
 // t-command swell reads as clip art next to the hand-drawn doodles.
 export const BOTTLE_WAVE_SVG = `<svg viewBox="0 0 140 24" aria-hidden="true">
@@ -6345,7 +6345,7 @@ export const GLOSSARY = [
    who went looking, not a notice board.
 
    What earns a plot is a DECISION, not a deletion. A thing belongs here when it was removed on
-   purpose and there is no plan to bring it back — which is why an online leaderboard is not here
+   purpose and there is no plan to bring it back, which is why an online leaderboard is not here
    (turned down before it was ever built, so there was nothing to bury) and why nothing secret is,
    since an easter egg written down on a public page has been spent rather than retired.
 

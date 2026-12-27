@@ -22,15 +22,15 @@ export const PAGES = 13;
    difficulty (measured 2026-11-23, 8,000 deals each). Retune here if a card's price moves. */
 export const BUDGET = 25;
 
-/* Rank IS the price, and the unit is the card's own pips — the six diamonds printed on a
+/* Rank IS the price, and the unit is the card's own pips; the six diamonds printed on a
    six of diamonds are its six pips, so a number card costs its face value and the court
    cards are priced above by hand. A hand gets BUDGET of them. The surfaces say "spent"
    rather than "pips laid down", because the second needs explaining and the first does not. */
 export const PIPS = { A: 11, K: 10, Q: 9, J: 8 };
 export const pips = r => PIPS[r] || Number(r);
 export const handCost = (hand, byId) => hand.reduce((n, id) => n + pips(byId[id].rank), 0);
-/* Court or number. A printed deck dresses these differently; this one does not — the suit
-   carries the art — but the split is still the half the pip prices hinge on. */
+/* Court or number. A printed deck dresses these differently; this one does not: the suit
+   carries the art, but the split is still the half the pip prices hinge on. */
 export const isCourt = (rank) => "AKQJ".includes(rank);
 
 /* The pools a card may be dealt into, in difficulty order. Absent on a card means

@@ -81,7 +81,7 @@ export function randomTrinketForBead(seed, i) {
 }
 
 // Which recall tiers hang the pen nib: every tier gradeLyricRecall hands back. The nib means
-// "this page was sung, not named", so it belongs on any graded recall — the pearl finish is the
+// "this page was sung, not named", so it belongs on any graded recall. The pearl finish is the
 // separate, narrower mark for a word-perfect one. gradeLyricRecall's "base" tier never reaches
 // here: app.js only records a tier the run was actually paid a verse bonus for.
 const NIB_TIERS = new Set(["good", "perfect", "verse"]);
@@ -97,8 +97,8 @@ export function braceletFinish(result, i, opts = {}) {
   }
   if (result === false) {
     if ((opts.skullMiss || [])[i]) return "skull";
-    // Insurance: a page a shield took the miss for. Still a miss — it is strung on the frosted
-    // body, not a coloured one — but a miss that was paid for, so it wears the patch.
+    // Insurance: a page a shield took the miss for. Still a miss; it is strung on the frosted
+    // body, not a coloured one, but a miss that was paid for, so it wears the patch.
     if ((opts.shieldSaved || [])[i]) return "shielded";
     return "clear";
   }
@@ -266,8 +266,8 @@ export function beadPreviewSVG(finish, tint, i = 0) {
 
 // ---- The strand's materials ----
 // PEN is deliberately not var(--ink). A white bead is a white OBJECT, not ink on paper: in
-// dark mode var(--ink) becomes a warm paper-white, and every near-white piece here — the
-// alphabet cubes and their lettering, the pearls, the frosted misses, the spacer discs —
+// dark mode var(--ink) becomes a warm paper-white, and every near-white piece here, the
+// alphabet cubes and their lettering, the pearls, the frosted misses, the spacer discs,
 // would lose both its outline and its letters against its own body. Coloured beads keep
 // var(--ink), where the theme-aware pen line still reads.
 const PEN = "#2b2722";
@@ -301,7 +301,7 @@ function jitter(i, salt, amp) {
   return ((h & 0xffff) / 0xffff - 0.5) * amp;
 }
 
-// Ids have to be unique across the DOCUMENT, not just within one <svg> — the results screen
+// Ids have to be unique across the DOCUMENT, not just within one <svg>: the results screen
 // can hold a strand while another is still mounted, and the keepsake card nests a third.
 let BR_UID = 0;
 
@@ -571,7 +571,7 @@ function beadDefs(u, one, used) {
    WEDGES are the exception, and there is exactly one caller: the lineup's home artist, who is
    not a voice on the shelf but the whole catalogue the shelf hangs off, and is strung in all
    twelve of her studio records at once. Twelve BANDS would be a smear, because blending is the
-   wrong verb for twelve things in a row — a cake is cut, not poured. So the twelve are cut as
+   wrong verb for twelve things in a row. A cake is cut, not poured. So the twelve are cut as
    wedges off one centre, and the bead becomes a pinwheel that nothing else on any strand
    resembles, which is the point: home is a different kind of object, not another artist with
    another colour. The convergence in the middle is busier than a band seam and that is the
@@ -976,7 +976,7 @@ function buildSingleRowBraceletSVG(results, activeRound, freshIndex, albums, opt
   // (see beadTints in app.js). A literal colour, never a token: the keepsake PNG rasterises
   // this markup outside the page's own CSS, so a var() here would export as black.
   const tints = (opts && opts.beadTints) || [];
-  // per-round flag (Insurance): the uninsured miss that ended the run — this page's bead is
+  // per-round flag (Insurance): the uninsured miss that ended the run. This page's bead is
   // a skull rather than a frosted spacer. At most one page a run ever carries it.
   const skullMiss = (opts && opts.skullMiss) || [];
   // Insurance: the pages a shield took the miss for (see braceletFinish "shielded").
@@ -1080,7 +1080,7 @@ function buildSingleRowBraceletSVG(results, activeRound, freshIndex, albums, opt
     } else if (answered === false && skullMiss[i]) {
       covered.push([x, y, 9 * sc]);
       // the page the run died on: a bone bead in place of the frosted one. Sized and nudged
-      // to fill a bead's slot — skullBead hangs its jaw below the centre it is given, so a
+      // to fill a bead's slot; skullBead hangs its jaw below the centre it is given, so a
       // skull placed on the bead's own centre floats high and reads as a charm, not a bead.
       svg += `<g class="b-skull-bead">${skullBead(u, x, y + SKULL_DY * sc, SKULL_R * sc, 1)}</g>`;
     } else if (answered === false) {

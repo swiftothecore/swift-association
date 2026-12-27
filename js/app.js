@@ -190,12 +190,12 @@ import {
 
 /* ---------- Constants & state ---------- */
 // Lyric-line answering: a typed line must be at least this many words (so a bare
-// prompt-word echo — or a token three-word stub — can't pass), and must match a real
+// prompt-word echo, or a token three-word stub, can't pass), and must match a real
 // word-bearing lyric line at or above this fuzzy similarity (1 = verbatim; lower
 // tolerates typos / a partial line). The 4-word floor nudges players to recall more
 // than a fragment; verse-bonus grading rewards fuller lines on top of that.
 const MIN_LYRIC_WORDS = 4;
-// ...but a 3-word phrase still passes if it's long enough by character count — a
+// ...but a 3-word phrase still passes if it's long enough by character count; a
 // genuinely long trio (e.g. "unconditional everlasting devotion") is clearly a real
 // recalled line, not a bare-word cheat. Short trios ("i love you") still fall short.
 // Counted after normalizing, which strips apostrophes and folds -ing to -in, so the
@@ -206,7 +206,7 @@ const MIN_LYRIC_SHORT_CHARS = 19;
 // Below even that floor sits one narrow exception, because plenty of real lines are
 // simply short ("say don't go", "come morning light", "down bad") and a player who
 // writes one out whole has done the thing the floor was asking for. A phrase under the
-// floor passes if it is a COMPLETE line of a valid song, verbatim — see shortLineSong,
+// floor passes if it is a COMPLETE line of a valid song, verbatim, see shortLineSong,
 // which carries the guards that keep the old cheat shut.
 const SHORT_LINE_MIN_WORDS = 2;
 // Vocalise tokens. Almost every short line shared across several songs is one of these
@@ -219,7 +219,7 @@ const LYRIC_FILLER = new Set([
   "la", "na", "da", "doo", "dee", "di", "ba", "ha", "haa", "uh", "huh",
   "eh", "ay", "hey", "ooo", "oo",
 ]);
-// A lyric answer has to sing the prompt word, and one typo in it is forgiven — but only
+// A lyric answer has to sing the prompt word, and one typo in it is forgiven, but only
 // on a word this long, since at three letters a single edit is usually a DIFFERENT word
 // ("bad" / "bed", "sun" / "son") and forgiving it would quietly widen what counts.
 const LYRIC_TYPO_MIN_WORD = 4;
@@ -235,7 +235,7 @@ const FUZZY_THRESHOLD_SPELT = 0.7;
 const RECALL_GOOD = 0.5;
 const RECALL_PERFECT = 0.9;
 // The top rung of the ladder: recalling a word-perfect block this many real lines long
-// is a "whole verse" (+3) — the loudest reward, and the Overachiever trigger.
+// is a "whole verse" (+3), the loudest reward, and the Overachiever trigger.
 const WHOLE_VERSE_LINES = 4;
 // The lavender sprig sticker: how long one page has to be sat on before the answer counts as
 // pressed rather than played. Ninety seconds is well past any clock the game ships, so in
@@ -244,18 +244,18 @@ const WHOLE_VERSE_LINES = 4;
 const STICKER_LINGER_SECONDS = 90;
 // How far from an occurrence of the page's word a typed fragment may sit and still light
 // the live verse gauge. The gauge is a climb, so it has to light BEFORE the word is typed
-// or it goes dark for every line that ends on the word — but every extra word of reach is
+// or it goes dark for every line that ends on the word, but every extra word of reach is
 // more of the song confirmed as an answer just for being typed at. Measured over the real
 // corpus (287 songs at the time, 733 words, 13.4k word/song pairs, median line 7 words): at 10 the
 // gauge is live from the first keystroke on 97% of word occurrences when you start at the
 // top of the word's line, and lights as you cross into it when the line is split in two.
-// Deliberately NOT the lever that guards against title probing — the cost curve has no
+// Deliberately NOT the lever that guards against title probing; the cost curve has no
 // knee (a title lights on 10% of pages at 4 words and 20% at 10), so no useful value is
 // safe. isTitleFragment does that job instead, which is why this one can be generous.
 const LYRIC_PROXIMITY = 10;
 // Floors on prising a closed-up token back into two words (repairJoinedPromptWord). A
 // token shorter than this can't be a compound of two words worth the name, and neither
-// half may be a single letter — "iron" is not "i" beside "ron".
+// half may be a single letter: "iron" is not "i" beside "ron".
 const JOIN_MIN_TOKEN = 5;
 const JOIN_MIN_PART = 2;
 
@@ -273,11 +273,11 @@ let shuffledEra = null;
 
 let allSongs = [];
 // Every word the catalogue actually sings. Used only to tell a typo from a different word
-// when forgiving a misspelled prompt word — see phraseSingsPromptWord.
+// when forgiving a misspelled prompt word, see phraseSingsPromptWord.
 let lyricVocab = new Set();
 // The apostrophe normalizeLyric took out, put back. Everything in the sung-line path compares
 // against text that has had its apostrophes stripped, where the catalogue's "could've" is
-// "couldve" and "baby's" is "babys" — spellings the matcher's contraction tails ("'ve", "'s")
+// "couldve" and "baby's" is "babys": spellings the matcher's contraction tails ("'ve", "'s")
 // can never reach, which is what left a page for "would" unable to see a line singing "would've".
 // This maps such a flattened token back to the one spelling the catalogue actually sings, so
 // promptWordRegex can ask the ORDINARY matcher about the real word, where the apostrophe is a
@@ -326,9 +326,9 @@ let roundMultiNamed = []; // per-round: the OTHER songs a multi page took ({titl
 let roundHinted = [];    // per-round true if a hint was taken (the count rides on the record)
 let roundTimes = [];     // per-round seconds spent on the page, EVERY mode including Relaxed (see roundStart)
 // The run-scoped charm batch. Nothing here is persisted (the daily snapshot excepted, which has
-// to carry them or a resumed run judges thirteen pages off half of them — see
+// to carry them or a resumed run judges thirteen pages off half of them, see
 // dailyProgressSnapshot), and nothing here is read outside the run that wrote it.
-let roundRejects = [];   // per round: the submissions that did NOT resolve the page — [{ key, title, word }]
+let roundRejects = [];   // per round: the submissions that did NOT resolve the page: [{ key, title, word }]
 let roundTyped = [];     // per round: the page was ended by something the player sent, not by the clock (null: it was passed)
 let roundFirstPick = []; // per round: the page was resolved by taking the TOP suggestion off the dropdown
 let answerPasted = false;    // something was pasted or dropped on this page's line, so Wrote Down Our Song is not for it
@@ -395,7 +395,7 @@ let dailyRng = null;            // seeded PRNG, non-null only during a daily gam
 let dailyRunDate = null;        // date that seeded the live/saved Daily; fixed for the whole run even if "today" changes
 let dailyAlbumPool = null;      // on an album-anniversary daily: [{ w, songs, catalogue, score }] the album's words by distinctiveness-desc; null otherwise
 let dailyAlbum = null;          // the album that daily leans toward, non-null only alongside dailyAlbumPool (locks the run's era wash)
-let dailyShareTime = null;      // completion time (sec) of the daily on screen — for the copyable result
+let dailyShareTime = null;      // completion time (sec) of the daily on screen, for the copyable result
 let dailyStoryUnknown = false;     // a reopened Daily saved before its stamp's inputs were kept
 let dailyBraceletSnapshot = null; // versioned finished-strand state, restored when today's result is reopened
 let dailyResultRevealed = true; // false only while the optional Daily result ritual is still sealed
@@ -407,12 +407,12 @@ const TAB_ID = Math.random().toString(36).slice(2) + "-" + Date.now().toString(3
 let dailyOwnerBeat = null;      // interval renewing this tab's claim while a daily run is live
 let dailySurrendered = false;   // true only during the teardown of a daily another tab took over
 // Non-null only while the results screen is showing a Daily reopened from the Stats
-// calendar — the date being viewed, which drives the "back to your calendar" chrome
+// calendar: the date being viewed, which drives the "back to your calendar" chrome
 // in place of the ordinary "today" framing. Cleared at the top of every real run (it
 // belongs to how we got here, not to the run), so it can never bleed into the next
 // finished game's results screen.
 let archivedDailyDate = null;
-let currentChallenge = null;    // the active CHALLENGES entry while gameType === "challenge" (dark-resolved — see resolveChallenge)
+let currentChallenge = null;    // the active CHALLENGES entry while gameType === "challenge" (dark-resolved, see resolveChallenge)
 let challengeDark = false;      // true while the active challenge is running its dark side
 let challengeRunActive = false; // true only during a live challenge run (gates the achievement sandbox)
 let vanishTimer = null;         // Vanishing Word: timeout that hides the prompt word
@@ -435,7 +435,7 @@ let forcedFirstWord = "";       // "Play this word" deep-link (search/?word=): f
 let newSongLives = 0;           // One Of A Kind: wrong target guesses left before the run fails
 const NEW_SONG_LIVES = 3;       // One Of A Kind: default starting guesses (discourages spamming the target)
 let newSongLivesMax = NEW_SONG_LIVES;   // this run's budget (the dark side deals fewer), for the pips + intro cue
-let newSongFoundPage = 0;       // One Of A Kind: the page the target song was finally named on — the run's whole score
+let newSongFoundPage = 0;       // One Of A Kind: the page the target song was finally named on, the run's whole score
 let extraSecondsPerRound = 0;   // Choose Your Path: bonus seconds added to every round's clock
 let skipTokens = 0;             // Choose Your Path: one-time word "swaps" earned at a fork
 let pathForksTaken = [];        // Choose Your Path: fork rounds whose perk has been chosen
@@ -470,7 +470,7 @@ let devilPoolHard = false;      // Rarer Air: remaining words drawn from the rar
 // The risk batch's shared bead economy (Press Your Luck / Confidence Wager / Double Or
 // Nothing / Insurance). Beads ARE `score`, so a wager just moves that number; these track
 // what is currently at stake, and what the run still owes the player.
-let beadPot = 0;                // Press Your Luck: beads riding, unbanked — a miss wipes them
+let beadPot = 0;                // Press Your Luck: beads riding, unbanked, a miss wipes them
 let beadRide = 0;               // Press Your Luck: how deep the current ride is (the pot escalates with it)
 let beadsBanked = 0;            // Press Your Luck: times the pot was banked
 let beadsWiped = 0;             // Press Your Luck: beads the misses took out of the pot (for the results recap)
@@ -481,20 +481,20 @@ let betsMade = 0;               // Confidence Wager: pages with a bead on them (
 let betsWon = 0;                // Confidence Wager: ...and how many of those were answered right
 let wordConcealed = false;      // Confidence Wager: the word is face down until the stake is down
 let wagerRestore = null;        // Confidence Wager: undoes the stake panel's board lockdown (see clearWagerStake)
-let riskTrinket = [];             // per-round: this page's bead was won at stake — hang a horseshoe
-let riskSkull = [];             // per-round: the miss that ended the run — string a skull, not a spacer
-let riskSaved = [];             // per-round: a shield took this page's miss — string a patched bead, not a frosted one
+let riskTrinket = [];             // per-round: this page's bead was won at stake: hang a horseshoe
+let riskSkull = [];             // per-round: the miss that ended the run: string a skull, not a spacer
+let riskSaved = [];             // per-round: a shield took this page's miss: string a patched bead, not a frosted one
 let beadRideBest = 0;           // Press Your Luck / Double Or Nothing: deepest chain this run
-let beadRideBanked = 0;         // Press Your Luck: deepest chain actually BANKED — a ride wiped by a
+let beadRideBanked = 0;         // Press Your Luck: deepest chain actually BANKED; a ride wiped by a
                                 // miss set beadRideBest but was never carried home, and the charm is
                                 // for carrying it home (see bankPot / Bonnie And Clyde)
 let wagerAlwaysMax = true;      // Confidence Wager: every page so far was staked at the most the run
-                                // could afford. Cap-relative, not RISK_MAX_STAKE — the dark side opens
+                                // could afford. Cap-relative, not RISK_MAX_STAKE: the dark side opens
                                 // on 1 bead, so an absolute bar would be unreachable there by design
 let insuranceTokens = 0;        // Insurance: shields still unspent
 let roundInsured = false;       // Insurance: a shield is covering THIS page
 let insuranceSpent = 0;         // Insurance: shields burned this run
-let insuranceDead = false;      // Insurance: an uninsured miss landed — the run is over
+let insuranceDead = false;      // Insurance: an uninsured miss landed; the run is over
 let riskDecisionPending = false;// a between-pages bank/double offer is waiting for nextRound
 let riskSettled = false;        // the end-of-run payout has already been applied (see endChallenge)
 let riskRowHeld = false;        // from the answer to its verdict: the risk row stands still (see settleRiskRow)
@@ -507,36 +507,36 @@ let devForcedWildcardId = null; // Dev tools: pin every Wildcard round to one su
 // is a fake, and the run outcome trackers. impostorFailed short-circuits the win to a loss.
 let impostorRounds = new Set(); // rounds (1-based) whose prompt word is an impostor decoy
 let roundIsImpostor = false;    // this page's word is an impostor (set in advanceRound)
-let impostorFailed = false;     // a fatal misjudgement happened — the run is a loss
+let impostorFailed = false;     // a fatal misjudgement happened; the run is a loss
 let impostorSeen = 0;           // impostor pages encountered so far (for "first impostor" charm)
 let impostorFlagged = 0;        // impostors correctly flagged this run
 let impostorMissed = 0;         // real pages answered wrong or timed out (perfect-run tracker)
 // What the player actually DID on each impostor-rule page, written natively at the moment
 // it happens rather than reconstructed afterwards from the score and impostorRounds:
-//   "flag"      — pressed 🚩 on a decoy and caught it
-//   "falseflag" — pressed 🚩 on a genuine word (fatal)
-//   "fell"      — named a song for a decoy (fatal)
-//   "slipped"   — let a decoy run the clock out (fatal)
+//   "flag":      pressed 🚩 on a decoy and caught it
+//   "falseflag": pressed 🚩 on a genuine word (fatal)
+//   "fell":      named a song for a decoy (fatal)
+//   "slipped":   let a decoy run the clock out (fatal)
 // Ordinary answered pages leave their slot empty, so a non-empty entry always means the page
 // was resolved by the impostor paths and never by the matcher.
 let roundImpostorAct = [];
-// Sea of Songs: this page's grid of song objects, each tagged {song, valid} — valids hold the
+// Sea of Songs: this page's grid of song objects, each tagged {song, valid}; valids hold the
 // word in their lyrics, decoys don't. Rebuilt each round in buildSeaGrid; read only by dev tools.
 let seaTiles = [];
 let seaDecoyTaps = 0;             // Sea of Songs: decoy tiles tapped this run (0 = flawless, for Part The Sea)
-// Common Thread: this page's puzzle — the intended thread word, the lines shown (each {song,
+// Common Thread: this page's puzzle, the intended thread word, the lines shown (each {song,
 // line}), and the accept set (every playable word running through all shown lines, lower-cased;
 // always includes `word`). Built each round in buildCommonPuzzle; null off a Common Thread run.
 let commonPuzzle = null;
 let commonAtBell = false;         // the thread was on the line, not sent, when the clock ran out
 let atTheBell = false;            // and so was the right title or sung line (answerAtTheBell)
 let commonAnswerCorrect = null;   // set by submitAnswer's Common Thread intercept, read by the scoring tail
-// Odd One Out / Whose Line?: this page's tile list, each {song, correct} — exactly one tile is
+// Odd One Out / Whose Line?: this page's tile list, each {song, correct}; exactly one tile is
 // the one to tap. Rebuilt each round; empty off both runs. Shares the tap grid with Sea of Songs.
 let tapTiles = [];
 let tapAnswerCorrect = null;      // set when a tile is tapped (or the clock dies), read by the scoring tail
 let tapPicked = -1;               // index of the tile tapped this page (-1 = timed out, nothing picked)
-// Whose Line?: this page's puzzle — {song, line}, the source song and the single line shown.
+// Whose Line?: this page's puzzle, {song, line}, the source song and the single line shown.
 let whosePuzzle = null;
 let currentWord = "";
 let currentSongs = [];
@@ -559,7 +559,7 @@ let timerStart = 0;
 // startTimer returns early when a mode has no clock, so timerStart is stale rubbish all through
 // a Relaxed run; and the `timed` gate at the verdict is load-bearing for four shipped charms
 // (Perfect Storm, Peace, Don't Wait, Let The Games Begin) that are unreachable in Relaxed BY
-// CONSTRUCTION — widening it would retroactively change what they cost. This runs in every mode
+// CONSTRUCTION; widening it would retroactively change what they cost. This runs in every mode
 // and feeds roundTimes and the Relaxed results stopwatch, nothing else. Set wherever a page goes
 // live: advanceRound as the baseline, startPlay once any curtain has lifted, and the two
 // fresh-clock retries (Mulligan, Second Chance).
@@ -642,7 +642,7 @@ function paintThemeColor(dark) {
   const m = document.querySelector('meta[name="theme-color"]');
   if (m) m.setAttribute("content", dark ? "#1d150e" : "#f5efe1");
 }
-// Write the chosen words (and their mark) into the start button — the level-12 reward.
+// Write the chosen words (and their mark) into the start button: the level-12 reward.
 //
 // Unlike the level-8 finish, which is one attribute, this owns the button's CONTENTS, so it
 // is the only thing allowed to write them: index.html ships the bare words and this replaces
@@ -790,8 +790,8 @@ function applySettings() {
   // wear it (the wordmark's gold word, the star over the i, the tagline hearts, the closed
   // cover's title and star) each read --mast-ink with their own fallback, so no attribute means no
   // change. The tab icon is the fifth and cannot be reached by CSS, so it is redrawn from the
-  // attribute we just wrote — which is why paintFavicon has to come after it, not before.
-  // Unlock state is deliberately NOT consulted here — this paints whatever is chosen, and the
+  // attribute we just wrote, which is why paintFavicon has to come after it, not before.
+  // Unlock state is deliberately NOT consulted here; this paints whatever is chosen, and the
   // choosing path is what refuses a locked ink and falls back if a board reset relocks one.
   // On an album's release day the record's own ink is worn instead (see wornTitleInk).
   paintTitleInk();
@@ -1564,13 +1564,13 @@ window.addEventListener("pageshow", () => { deskPutAway = false; });
 
 /* ---------- Autumn leaves ---------- */
 // The snowfall's seasonal sibling on the same rAF machinery: a full-viewport canvas of leaves
-// that tumble rather than fall. Where snow drifts, a leaf flutters — a pendulum sway, a
+// that tumble rather than fall. Where snow drifts, a leaf flutters, a pendulum sway, a
 // slow spin, and a faked edge-on flip so each one turns over on its way down. Active for the Halloween week (28 Oct through 3 Nov, active timezone) and only
 // when motion is allowed. Sparse and warm: a window left open in late October, not a
 // leaf storm.
 let leafRaf = null, leaves = [], leafCanvas = null, leafCtx = null,
     leafLast = 0, leafResizeT = null, leafResizeBound = false, devForceLeaves = false;
-// Muted autumn hues — ochre, sienna, russet, faded gold, dusty red-brown. Warm but
+// Muted autumn hues: ochre, sienna, russet, faded gold, dusty red-brown. Warm but
 // low-saturation, so they read as pressed leaves on a desk, not a neon confetti burst.
 const LEAF_HUES = ["#b5651d", "#a0522d", "#c68a3e", "#8a5a2b", "#9e4a34", "#c9a24b"];
 // The Halloween window: the 31st plus the three days either side (28 Oct through
@@ -1626,7 +1626,7 @@ function drawLeaf(ctx, lf) {
   ctx.closePath();
   ctx.fillStyle = lf.hue;
   ctx.fill();
-  if (s > 8) {   // skip veins on the tiniest far leaves — they'd just read as noise
+  if (s > 8) {   // skip veins on the tiniest far leaves; they'd just read as noise
     ctx.strokeStyle = "rgba(58,36,16,0.4)";
     ctx.lineWidth = Math.max(0.5, s * 0.05);
     ctx.beginPath();
@@ -1812,7 +1812,7 @@ function commitScreenPresentation(name, refresh = true) {
   // Chrome outside the paper stays with the outgoing page until a page turn completes.
   // A RUN IS A RUN, whichever board it plays on: the round screen and the shelf's own play
   // screen both wear this. What it takes off the window is fixed furniture that would sit over
-  // the board — the corner links at the foot and the keepsakes drawer's icon — and the shelf
+  // the board, the corner links at the foot and the keepsakes drawer's icon, and the shelf
   // wanted both gone for the same reasons the main game does. The corner links are pinned to
   // the bottom of the VIEWPORT, so any game that sticks its writing line to the bottom edge
   // reads straight through them (Track by Track did, and was patched game by game until this).
@@ -1821,8 +1821,8 @@ function commitScreenPresentation(name, refresh = true) {
   // run and a Track by Track sheet, but NOT the pickers they are chosen from (`ruthless`,
   // `tracks`, `bonus`), which are boards to browse and keep their links. Screen-keyed rather
   // than run-keyed on purpose: the end card renders onto this same screen, so the chrome stays
-  // down until the player leaves — which is right, the shelf's own `← front page` is at the
-  // top of the card — and there is no flag that can get stuck up after a run that ended oddly.
+  // down until the player leaves, which is right, the shelf's own `← front page` is at the
+  // top of the card, and there is no flag that can get stuck up after a run that ended oddly.
   document.body.classList.toggle("in-game", name === "game" || name === "bonusplay");
   document.body.classList.toggle("first-visit", !playedBefore());   // holds "how to play" open, see .corner-link
   renderDeskPrint();   // a run never changes the desk, so what it earned lands on the way home
@@ -1886,7 +1886,7 @@ function showScreen(name, options = {}) {
   else knockOnArrival();   // the dice give one shake as the front page arrives
   closeDeskMenu();
   // The era wash belongs to a run and to the results it earned. Every other page is the plain
-  // gold desk — otherwise a finale era rides out of a finished game and tints the whole
+  // gold desk; otherwise a finale era rides out of a finished game and tints the whole
   // notebook until the next run or a reload (midnight is navy, so the desk just goes blue).
   // The routes that already flip home reset this themselves before re-rendering; this is the
   // backstop for the ones that don't, like a challenge or Album Focus result heading back to
@@ -1937,12 +1937,12 @@ function showScreen(name, options = {}) {
    strand's own <defs> (beadDefs in js/bracelet.js), a pearl takes its entire lustre from two
    more, and the strand hangs its shadow off a `url(#…)` filter. With the ids gone those
    references resolved to nothing, so for the half second of a page turn the gloss beads went
-   flat and the pearls went plain — and then came back, because the page underneath had been
+   flat and the pearls went plain, and then came back, because the page underneath had been
    rendered with a fresh set of ids all its own.
    Renaming rather than deleting keeps the document free of duplicates AND keeps every internal
    reference pointing at the copy that travelled with the sheet. Each renamed node keeps its old
    name in data-flip-id, which the small set of id-based presentation rules in styles.css aliases.
-   References that point OUT of the sheet — the rule-mark <symbol>s, the desk's bead sprite —
+   References that point OUT of the sheet, the rule-mark <symbol>s, the desk's bead sprite,
    aren't in the map, so they are left alone and still resolve to the originals. */
 let flipIdSeq = 0;
 const FLIP_IDREF_ATTRS = ["aria-labelledby", "aria-describedby", "aria-controls", "aria-owns",
@@ -2256,9 +2256,9 @@ if (window.visualViewport) window.visualViewport.addEventListener("resize", fini
 /* Side-to-side page turns for screen navigation. Where nextRound's flip lifts the answered
    page up from its top edge (forward through the notebook), these turn pages sideways around
    the left spine. Two complementary motions sell "going in" vs "coming back":
-     • flipAwayToScreen — FORWARD into a sub-page (records/stats/charms/challenges): the page
+     • flipAwayToScreen: FORWARD into a sub-page (records/stats/charms/challenges): the page
        you're leaving turns away to the left, revealing the destination already in place beneath.
-     • flipInToScreen — BACK (and give-up): the page you're returning to turns IN from the left,
+     • flipInToScreen: BACK (and give-up): the page you're returning to turns IN from the left,
        landing on top of the screen you're leaving, which then becomes the real active screen.
    Both clone a screen as a frozen sheet (the nextRound technique) and honour the same
    reduced-motion / instant-speed / page-turn-off opt-outs (else they just switch instantly).
@@ -2368,27 +2368,27 @@ function flipInToScreen(name, onDone) {
   // 1. Freeze the page we're leaving as a static backdrop, so swapping the real screens
   //    underneath it is invisible.
   const backdrop = makeFlipSheet(current, current, "flip-static", "flip-shade--off", turn);
-  // 2. Activate the destination beneath the backdrop NOW — so it's fully prepared (tape
+  // 2. Activate the destination beneath the backdrop NOW, so it's fully prepared (tape
   //    re-scattered, etc.) before we clone it.
   const snowLaid = name === "start" && document.fonts.status === "loaded";
   showScreen(name, { deferFocus: true, deferPresentation: true, snowLaid });
   // Suppress the destination's own enter-fade: the incoming flip sheet IS the motion, and
   // when the page we're leaving is shorter than the destination (e.g. give-up: the game
   // card is shorter than the start screen) the real screen's fade would otherwise play in
-  // the uncovered strip below the backdrop — a second animation fighting the page turn.
+  // the uncovered strip below the backdrop: a second animation fighting the page turn.
   // Left in place when the flip finishes: clearing it here would revert the still-active
   // destination to its CSS fade and replay it (an extra flash). The next genuine showScreen
   // clears every screen's inline animation, so the fade plays normally on the next show.
   dest.style.animation = "none";
   if (snowLaid) layDeskSnow();   // before the clone, which takes a copy of it
-  // 3. Clone the now-final destination for the incoming sheet — so its tape and id-styled
-  //    buttons match the real screen exactly — and flip it in over the backdrop. (dest is the
+  // 3. Clone the now-final destination for the incoming sheet, so its tape and id-styled
+  //    buttons match the real screen exactly, and flip it in over the backdrop. (dest is the
   //    visible active screen now, so its offsets are real.)
   const incoming = makeFlipSheet(dest, dest, "page-flip-sheet--in", "flip-shade--in", turn, true);
   // 4. Now hide the real destination for the length of the turn. The backdrop only covers the
   //    page we're leaving, so when the destination is TALLER (e.g. quitting a game: the start
   //    board is longer than the game card) its uncovered lower strip would otherwise be sitting
-  //    there in full the instant the button is tapped — the bottom of the incoming page arriving
+  //    there in full the instant the button is tapped: the bottom of the incoming page arriving
   //    before the turn that brings it. Hidden, that strip is bare desk until the incoming sheet
   //    lands on it, so the page is only ever seen flipping in. Restored in the same tick the
   //    sheets are removed (below), so there's no frame without a page. Order matters: the clone
@@ -2396,7 +2396,7 @@ function flipInToScreen(name, onDone) {
   dest.style.opacity = "0";
   dest.classList.add("is-turning-in");   // and the snow along its top edge with it
   // 5. The destination is often SHORTER than the page we're leaving, so fade the backdrop's
-  //    lower (uncovered) half out near the end — it dissolves into the desk instead of snapping
+  //    lower (uncovered) half out near the end; it dissolves into the desk instead of snapping
   //    away when the sheets are removed.
   const s = animScale() || 1;
   backdrop.offsetHeight;                        // flush the opacity:1 baseline so the transition runs
@@ -2416,7 +2416,7 @@ function flipInToScreen(name, onDone) {
 
 /* ---------- The masthead as a way home ----------
    Every browsable panel now has a URL, and a titled page whose title is also its site name
-   invites a click — so from any sub-page the masthead is a second, larger ← back. It is only
+   invites a click, so from any sub-page the masthead is a second, larger ← back. It is only
    live where "home" is unambiguous: not on the start screen (already there), and never over a
    live board or a results page, where leaving is a decision the run's own buttons own. The
    ← back button remains the keyboard/screen-reader route out, so this stays a pointer
@@ -2441,12 +2441,12 @@ if (mastheadEl) {
    renderStartPickers: the sandboxed modes (challenge/daily/album/custom) override
    currentMode and gameType without persisting them, and renderStartPickers is the one place
    that restores the player's real picked difficulty. Skipping it leaves the launchpad wearing a
-   finished run's levers — e.g. challenge results → ← challenges → back → Infinite handed you
+   finished run's levers, e.g. challenge results → ← challenges → back → Infinite handed you
    Revolving Door's 20s clock on a Normal board. Always route back-to-start through here. */
 function backToScreen(prev, onDone) {
   // A panel that put its own URL in the bar closes through the history stack, so the ← back
   // button and the browser's back button leave the same trail behind them. popstate does the
-  // actual page turn a tick later. (Only when we own the entry — see openBootRoute.)
+  // actual page turn a tick later. (Only when we own the entry, see openBootRoute.)
   //
   // Strictly `prev === "start"`, because that is the only return the history stack describes:
   // panel -> panel replaced the bar rather than pushing it, so the pop is saved for the last
@@ -2476,7 +2476,7 @@ function backToScreen(prev, onDone) {
 
 /* ---------- Address-bar routes ----------
    The notebook never navigates: every panel is a section of the one index.html, shown by
-   showScreen. But a panel you can browse is a place, and a place should have a URL — so
+   showScreen. But a panel you can browse is a place, and a place should have a URL, so
    opening Records from the front page writes /records into the address bar with pushState,
    and the browser's back button closes it again. Nothing is fetched and nothing reloads.
 
@@ -2485,7 +2485,7 @@ function backToScreen(prev, onDone) {
    file to serve. Pages does serve 404.html for it, and that file is ours: it recognises a
    panel slug and bounces to /?/records, whose marker index.html's head script turns back
    into /records before first paint. Once the service worker is installed the bounce stops
-   happening at all — sw.js answers a route navigation with the cached index.html directly.
+   happening at all; sw.js answers a route navigation with the cached index.html directly.
    Either way the player lands on the notebook with the panel already open.
 
    PANEL_ROUTES (js/config.js) is the slug list; this is the half that knows how to open one.
@@ -2530,7 +2530,7 @@ let routing = false;
 const SONGLESS_ROUTES = ["how-to-play", "glossary", "graveyard", "credits"];
 // Whether the /slug entry in the bar is one this session created. A cold deep-link starts out
 // unowned, and openBootRoute immediately fixes that by synthesising a front-page entry beneath
-// it — so from then on there is always somewhere for back to land inside the notebook.
+// it, so from then on there is always somewhere for back to land inside the notebook.
 let routeOwned = false;
 // The front page was asked for from a panel that may have a Stats entry under its own (a reload
 // forgets which page opened it), so popstate keeps stepping until the bar is clear.
@@ -2569,7 +2569,7 @@ function pushRoute(slug, over = null) {
     if (!over && (currentRouteSlug() || history.state?.spent)) history.replaceState(state, "", url);
     else history.pushState(state, "", url);
     routeOwned = true;
-  } catch (e) { /* history blocked (file://, sandbox) — the panel still opens */ }
+  } catch (e) { /* history blocked (file://, sandbox): the panel still opens */ }
 }
 // A step of its own over Stats, when Stats is on show with its address in the bar.
 function overStats(slug, daily) {
@@ -2772,7 +2772,7 @@ function openBootRoute() {
   if (!slug) return false;
   try {
     // Synthesise the front page beneath this entry, so back lands on the notebook instead of
-    // leaving the site — the one thing a deep-linked visitor has no other way to reach.
+    // leaving the site, the one thing a deep-linked visitor has no other way to reach.
     // A reload keeps the entry's state, so a panel entry this tab already made has its front
     // page beneath it already. Synthesising another on every reload left one dead back press
     // per reload between the panel and the page the player came from.
@@ -2800,7 +2800,7 @@ function openBootRoute() {
    While loading, #screen-start wears `is-booting` (no ruled paper/padding) so the cover fills
    the whole card. To open, we lay the board out beneath, drop `is-booting` so the card is its
    real self, then clone the cover into a genuine .page-flip-sheet--side and turn it away on the
-   left spine — the exact motion + shading used everywhere else (e.g. exiting a game). Cloning
+   left spine: the exact motion + shading used everywhere else (e.g. exiting a game). Cloning
    into the same flip machinery (rather than a bespoke transform) is what keeps the open feeling
    as polished as the other page turns. `onDone` runs once the notebook is fully open (after the
    turn, or immediately on the reduced-motion / instant / page-turn-off paths), so splash screens
@@ -2903,7 +2903,7 @@ function shutNotebook(onDone) {
    The stickers a player earns go on the front of the notebook, and the front of the notebook
    is otherwise on screen only while the data loads. So the keepsakes drawer can close the book
    again and leave it closed for as long as you like. Nothing is rendered specially for this:
-   it is the real boot cover, placed by the same pure layout, which is the whole point — what
+   it is the real boot cover, placed by the same pure layout, which is the whole point; what
    you are admiring has to be the thing you saw on load and will see next time.
 
    Going back in is the page turn revealNotebook already owns, so the notebook opens exactly
@@ -3040,8 +3040,8 @@ function pickEra() {
   // Album Focus locks the whole run to its album's era wash (bracelet/cards already use
   // the album colour; this themes the page to match).
   if (gameType === "album" && focusAlbum) return ALBUM_ERA[focusAlbum] || "gold";
-  // A guest run wears its guest's own era for all thirteen pages. ALBUM_ERA can't be asked —
-  // it keys on Taylor's albums — and shuffling through her eras would dress someone else's
+  // A guest run wears its guest's own era for all thirteen pages. ALBUM_ERA can't be asked;
+  // it keys on Taylor's albums, and shuffling through her eras would dress someone else's
   // catalogue in her colours, which is exactly the blending the guest shelf exists to avoid.
   if (gameType === "guest") return guestEra();
   // A lineup run is washed by WHO YOU LAST ANSWERED, rolled at answer time by rollLineupWash.
@@ -3102,10 +3102,10 @@ function applyEra(era) {
 /* ---------- Matching helpers ---------- */
 // The pure matching core (variantBody/wordRegex/extractLineWithWord/highlightWord)
 // lives in js/match.js so the searcher reuses the exact same logic. The wrappers below
-// add the game's defaults — strictness from effectiveStrict() and display censoring —
+// add the game's defaults, strictness from effectiveStrict() and display censoring,
 // then delegate to that core.
 // The strictness used for gameplay matching: the active mode's strict flag (no mode
-// sets it currently — every difficulty is stem-lenient, incl. Ultra), OR the player's
+// sets it currently: every difficulty is stem-lenient, incl. Ultra), OR the player's
 // global "stem matching off" opt-out (Settings → Gameplay) which forces exact-word
 // matching even in lenient modes. NOT used for the rarity buckets/daily determinism
 // (those pass explicit strict args), only for judging/highlighting a round.
@@ -3142,7 +3142,7 @@ function effectivePool() {
 // Devil's Path's "In The Dark" curse has been taken.
 //
 // THREE-VALUED, not two: `false` (no list at all), `true` (the list opens on the first
-// keystroke) and the string `"late"` (Hard — see DROPDOWN_LATE_MIN). "late" is truthy on
+// keystroke) and the string `"late"` (Hard, see DROPDOWN_LATE_MIN). "late" is truthy on
 // purpose, so every caller asking the yes/no question "does this page offer suggestions"
 // keeps reading correctly without knowing the third state exists. The callers that DO care
 // go through dropdownLate(): the list itself, the placeholder, the coachmark, the marginalia
@@ -3280,8 +3280,8 @@ function songsContainingWord(word, strict) {
   const matches = wordSongMatches(word, strict);
   return (matches.lyrics ??= songsMatching(matches, "lyrics")).filter((s) => !s._unreleased);
 }
-// Valid answers for a round: lyrics contain the word and — when noTitle (Hard/
-// Ultra) — the title does NOT, so you can't just name the obvious title song.
+// Valid answers for a round: lyrics contain the word and, when noTitle (Hard/
+// Ultra), the title does NOT, so you can't just name the obvious title song.
 // Released songs only unless `withUnreleased`: a page is built, counted and judged winnable on
 // the released catalogue, and its unreleased answers are found apart by roundBonusFor.
 function validSongs(word, strict, noTitle, withUnreleased = false) {
@@ -3297,7 +3297,7 @@ function validSongs(word, strict, noTitle, withUnreleased = false) {
   }
   return withUnreleased ? pool.slice() : pool.filter((s) => !s._unreleased);
 }
-// Songs whose TITLE contains the prompt word — the ones the Hard/Ultra "not in
+// Songs whose TITLE contains the prompt word: the ones the Hard/Ultra "not in
 // the title" rule blocks, so we can warn the player before they waste the clock.
 function titleSongsForWord(word, strict, withUnreleased = false) {
   // A title-only challenge must not pay for a full lyric scan on its first visit.
@@ -3307,7 +3307,7 @@ function titleSongsForWord(word, strict, withUnreleased = false) {
 }
 // Marginalia warning: in noTitle modes with no list to lean on (Hard/Ultra), name the songs
 // whose title holds the word so the player knows e.g. "All Too Well" won't be accepted. Modes
-// with an AS-YOU-TYPE dropdown (Normal) skip this — there the off-limits titles are greyed out
+// with an AS-YOU-TYPE dropdown (Normal) skip this; there the off-limits titles are greyed out
 // in the list and a reject-flash explains a blocked pick.
 //
 // Hard keeps the note even though it now has a late list, and the two are not redundant. The
@@ -3374,7 +3374,7 @@ function sungForm(line, word) {
 // ("early"). Shuffling the whole valid pool was showing a stem variant as the headline
 // example of a word the song never says, which reads as a mistake even when it isn't.
 // Sorting can't invent a closer song, so a word whose only holders are variants still
-// reveals variants — it just never leads with one while a real match is sitting behind it.
+// reveals variants; it just never leads with one while a real match is sitting behind it.
 function wordProximity(song, word) {
   const lyrics = song.lyrics || "";
   if (new RegExp("\\b" + escapeRegExp(word) + "\\b", "i").test(lyrics)) return 0;
@@ -3475,7 +3475,7 @@ const STATS_TREND = {
   up: `<svg class="stp-trend" viewBox="0 0 10 16" aria-hidden="true"><path d="M5.3 15 Q4.7 9.2 5 2.2 M1.6 5.6 Q3.4 4 5.1 1.6 Q6.6 3.7 8.6 5.1"/></svg>`,
   down: `<svg class="stp-trend" viewBox="0 0 10 16" aria-hidden="true"><path d="M4.9 1.2 Q5.4 7.4 5.1 13.9 M1.5 10.6 Q3.5 12.4 5 14.5 Q6.5 12.2 8.5 10.9"/></svg>`,
 };
-// Last difficulty viewed under the Classic tier this session — so re-clicking
+// Last difficulty viewed under the Classic tier this session, so re-clicking
 // "Classic" (after a detour through All/Infinite) returns there, not to the
 // active play mode. Falls back to currentMode.id until a difficulty is opened.
 let lastStatsDifficulty = null;
@@ -3530,7 +3530,7 @@ function redrawKeepingFocus(root, button, selectors, redraw) {
 let statsView = null, statsLayoutWidth = 0, statsResizeFrame = null;
 function renderStats(lastScore, viewMode = "all") {
   const el = $("statsBody");
-  // "classic" is a tier-1 selector, not a real view — resolve it to a difficulty.
+  // "classic" is a tier-1 selector, not a real view. Resolve it to a difficulty.
   if (viewMode === "classic") viewMode = lastStatsDifficulty || currentMode.id;
   if (viewMode !== "all" && viewMode !== "infinite" && !MODES[viewMode]) viewMode = loadMode().id;
   const isAll = viewMode === "all";
@@ -4420,7 +4420,7 @@ const MONTH_NAMES = ["January", "February", "March", "April", "May", "June",
 // month" and tracks it live rather than freezing at whatever month Stats first opened
 // in. Set by the ‹ › nav; reset to null wherever Stats is opened fresh from the front
 // page or from a results screen, so browsing never leaves a stale month behind for the
-// next visit. Session-only — nothing here is worth persisting to storage.
+// next visit. Session-only: nothing here is worth persisting to storage.
 let statsCalendarMonth = null;
 function shiftMonthKey(key, delta) {
   const [y, m] = key.split("-").map(Number);
@@ -4692,7 +4692,7 @@ let deskEasing = false;         // the ball's one slow ease open is running
 let deskOpenOnClose = false;    // a print was picked in the drawer while the ball was still shut
 let newlyFound = [];           // { kind, id } polaroids + stickers found this game, in the order
                                // they landed (for the results recap's "also found" line)
-let lastSkillFold = null;      // { delta, res } from this game's foldSkillXp — the results skills recap
+let lastSkillFold = null;      // { delta, res } from this game's foldSkillXp, the results skills recap
 
 // `seed` is the achievement's id, and it shapes the highlighter smudge behind the glyph:
 // see charmBlob in util.js. Pass it for anything that IS an achievement, earned or not, so
@@ -4773,7 +4773,7 @@ function distinctStudioAlbumsHit(results, albums) {
   return set.size;
 }
 
-// Misses followed immediately by a correct answer — a "bounce back" (I Keep Cruisin').
+// Misses followed immediately by a correct answer: a "bounce back" (I Keep Cruisin').
 function recoveryCount(results) {
   let n = 0;
   for (let i = 1; i < results.length; i++) if (results[i] && !results[i - 1]) n++;
@@ -4820,12 +4820,12 @@ function totalLifetimeMisses() {
 }
 
 // The challenge-progress charms (the only achievements allowed to fire while a
-// challenge run is active — everything else is sandboxed out). Derived from the group
+// challenge run is active; everything else is sandboxed out). Derived from the group
 // map so future challenge charms are covered automatically.
 const CHALLENGE_ACH_IDS = new Set(ACHIEVEMENTS.filter((a) => ACH_GROUP_OF[a.id] === "challenges").map((a) => a.id));
 // The unlock chime marks the rare grand beats: a charm earned, a mastery level reached, a
-// polaroid or a sticker found. A finished game can land several at once — a fistful of charms and
-// a mastery level-up all in the same results tick — so this coalesces a burst into one chime.
+// polaroid or a sticker found. A finished game can land several at once, a fistful of charms and
+// a mastery level-up all in the same results tick, so this coalesces a burst into one chime.
 // The small lead also keeps it off the top of the answer chime when a charm unlocks mid-round,
 // so it reads as "ding... flourish" rather than a pile-up.
 //
@@ -4879,7 +4879,7 @@ function playRunFlourish() {
 function unlock(id) {
   // A no-log run is completely disposable: do not let mid-round checks persist charms.
   if (devNoLog) return;
-  // Sandbox: during a live challenge run, only the challenge-progress charms unlock —
+  // Sandbox: during a live challenge run, only the challenge-progress charms unlock;
   // no game-quality achievements (streaks, speed, etc.) leak in from mid-round checks.
   // The flag is cleared before endChallenge folds, so post-run meta charms still fire.
   if (challengeRunActive && !CHALLENGE_ACH_IDS.has(id)) return;
@@ -4900,7 +4900,7 @@ function unlock(id) {
   showToast(ACH_BY_ID[id]);
   playUnlockChime();
   checkMetaAchievements();
-  // All At Once — three charms off a single run. Checked here rather than at an end path so it
+  // All At Once: three charms off a single run. Checked here rather than at an end path so it
   // lands the moment the third one does, which is the whole flavour of it; the recursion is safe
   // because the re-entry no-ops on `earnedAchievements`. The shelf is excluded by hand: a bonus
   // run may not satisfy a main-game charm, and this is one.
@@ -5020,8 +5020,8 @@ const HIDDEN_ACH_IDS = [
   /* The Core batch's remaining secrets. Listing them roughly two-thirds
      again on the capstone's price, which is the deliberate reading of it: leaving them out
      would make Is It Over Now?'s own description untrue the moment they shipped. Grouped the
-     way the batch was classified — how a page was answered, how a run went, what was typed,
-     and what the calendar said — rather than in file order, so a future reconsideration can
+     way the batch was classified, how a page was answered, how a run went, what was typed,
+     and what the calendar said, rather than in file order, so a future reconsideration can
      see the shape of what it is arguing with. */
   "tap-every-page-mark",
   "win-with-every-answer-over-10s", "answer-in-final-second-all-13-rounds", "time-out-with-right-answer-typed",
@@ -5060,11 +5060,11 @@ const HIDDEN_ACH_IDS = [
 
 // Re-evaluated after every unlock (each unlock no-ops if already earned, so this is safe to
 // recurse). Covers the achievements whose condition is "you've earned other achievements":
-//   karma          — your 13th charm.
-//   is-it-over-now — every charm in HIDDEN_ACH_IDS.
-//   the-lucky-one  — 100%: every achievement but itself (is-it-over-now is earnable first,
+//   karma:          your 13th charm.
+//   is-it-over-now: every charm in HIDDEN_ACH_IDS.
+//   the-lucky-one:  100%: every achievement but itself (is-it-over-now is earnable first,
 //                    so there's no circular deadlock between the two meta charms).
-//   things-i-love  — one charm from every theme in ACH_GROUPS. Self-referential like the others,
+//   things-i-love:  one charm from every theme in ACH_GROUPS. Self-referential like the others,
 //                    and its price moves on its own whenever a theme is added to that list.
 const META_ACH = ["earn-every-hidden-achievement", "earn-every-other-achievement"];
 function checkMetaAchievements() {
@@ -5085,7 +5085,7 @@ function checkMetaAchievements() {
   /* The rung above that one: whole themes, not one charm from each. Counted off the roster this
      time, because "every charm in a theme" is a question about the theme's full membership and
      only the roster knows it. A theme with no charms at all would be vacuously complete, so it
-     is excluded — otherwise adding an empty theme to ACH_GROUPS would hand both of these out. */
+     is excluded; otherwise adding an empty theme to ACH_GROUPS would hand both of these out. */
   const themesDone = ACH_GROUPS.filter((g) => {
     const members = ACHIEVEMENTS.filter((a) => achGroupOf(a.id) === g.id);
     return members.length > 0 && members.every((a) => earnedAchievements[a.id]);
@@ -5097,12 +5097,12 @@ function checkMetaAchievements() {
   if (all.length && all.every((a) => earnedAchievements[a.id])) unlock("earn-every-other-achievement");
 }
 
-// Breadth charms — called once from the end of every finished run. `token` is this run's
+// Breadth charms: called once from the end of every finished run. `token` is this run's
 // Explorer token (see EXPLORER_TOKENS), or null for the modes Explorer doesn't ask for;
 // those still tick their weekday off, since Seven only cares that you played at all.
 // The weekday comes off todayKey so the dev date override moves it like every other dated
 // surface. Test runs (devNoLog) record nothing, exactly as stats and history don't.
-// `type` is this run's SHELF_TYPES entry — a different axis from the token, which walks the
+// `type` is this run's SHELF_TYPES entry: a different axis from the token, which walks the
 // difficulty ladder inside classic and infinite. Every end path passes one except the bonus
 // shelf, which does not call this at all and must not: its sandbox forbids a bonus run
 // satisfying a main-game charm, and the breadth ladder here is a main-game charm.
@@ -5111,7 +5111,7 @@ function markRunBreadth(token, type) {
   // The Very First Page. It lives here rather than in endGame's difficulty block because it
   // asks for a finished game and nothing narrower, and every end path that counts as a game
   // comes through this function. Hanging it off totalPlayed() meant a player whose first run
-  // was the daily — the friendliest way in — finished thirteen pages and got nothing, since
+  // was the daily, the friendliest way in, finished thirteen pages and got nothing, since
   // daily deliberately skips the per-mode boards. The bonus shelf still can't earn it, for
   // the same sandbox reason it doesn't call this at all.
   unlock("first-game-finished");
@@ -5152,7 +5152,7 @@ function markRunBreadth(token, type) {
 function foldShelfBreadth(type) {
   const seen = markTypePlayed(type);
   // Hits Different, then the two rungs above it. The first still asks for its own three named
-  // types rather than a count — it is "you have tried the three ways in", not "three of
+  // types rather than a count; it is "you have tried the three ways in", not "three of
   // anything", and a count would let Album Focus plus two challenges stand in for it.
   if (seen.classic && seen.infinite && seen.daily) unlock("play-all-three-game-types");
   const breadth = shelfTypesPlayed(seen);
@@ -5193,7 +5193,7 @@ function unlockChallenge(id) {
   return true;
 }
 
-// I Like Shiny Things — every challenge in the registry is now open (free ones count).
+// I Like Shiny Things: every challenge in the registry is now open (free ones count).
 // Deliberately NOT confined to unlockChallenge, which only runs on a purchase: the four
 // mastery-gated challenges open off a Mastery level with no purchase behind them, so on the
 // ordinary path (buy all the purchasable ones, reach Mastery months later) the last locks fall
@@ -5334,7 +5334,7 @@ function markChallengeDefeated(id, score, dark, lower, clean) {
   }
   st[id] = rec;
   saveChallengeState(st);
-  // Dark-side milestones. No per-challenge charm — the black-violet seal and violet tick are
+  // Dark-side milestones. No per-challenge charm: the black-violet seal and violet tick are
   // that reward, and the jet seal and tick past them reward winning the top side clean. The
   // "every dark side" charm counts DARK_SIDE_IDS rather than a fixed total, so it re-targets
   // itself as more dark sides get authored.
@@ -5356,17 +5356,17 @@ function markChallengeDefeated(id, score, dark, lower, clean) {
   return firstTime;
 }
 
-// "The Piano Was Hissing" — typing "rep tv" / "reputation tv" as an answer OR as your name.
+// "The Piano Was Hissing": typing "rep tv" / "reputation tv" as an answer OR as your name.
 // Letters-only so spacing/case/punctuation don't matter.
 function checkPianoEgg(s) {
   const k = (s || "").toLowerCase().replace(/[^a-z]/g, "");
   if (k === "reptv" || k === "reputationtv") unlock("type-reputation-tv");
 }
 
-// JE SUIS CALME — an answer sent in at full volume. Read off the RAW line, which is the whole
+// JE SUIS CALME: an answer sent in at full volume. Read off the RAW line, which is the whole
 // point: every path that resolves a submission lowercases it almost immediately, so by the time
 // there is a song to talk about the shouting is gone. Two letters minimum, so a lone "A" typed
-// at the box isn't a shout, and the string has to actually HAVE a case to be in — a line of
+// at the box isn't a shout, and the string has to actually HAVE a case to be in; a line of
 // digits and punctuation is unchanged by toUpperCase and would otherwise qualify.
 function checkCapsEgg(raw) {
   const s = String(raw || "");
@@ -5475,7 +5475,7 @@ function readGlossWord(slug) {
   if (rows.length && rows.every((r) => read[r.dataset.glossRow])) unlock("read-whole-glossary");
 }
 
-// A Wrinkle In Time — 13:13 on the 13th, caught while a game is actually running. Cheap enough
+// A Wrinkle In Time: 13:13 on the 13th, caught while a game is actually running. Cheap enough
 // to call from both ends of a page (the turn and the verdict), which between them give a run
 // several looks inside any given minute. The DATE comes off todayKey so the dev date override
 // moves it like every other dated surface; the time of day is the real wall clock, read in the
@@ -6011,11 +6011,11 @@ function syncRecapBand() {
 // FOUND: a polaroid is a discovery and a sticker is a noticing, and neither is a measure of
 // how the run went, so they sit under their own quieter label rather than being folded into
 // the charm count. They need the results page at all because their toast is the worst-timed
-// one in the game — foldRunStickers fires as the results screen arrives, and a polaroid
+// one in the game; foldRunStickers fires as the results screen arrives, and a polaroid
 // earned mid-run is still in the murk for the next thirteen minutes, so the toast is the only
 // pointer the player gets toward a drawer they now have a reason to open.
 const FOUND_RECAP_SHOWN = 3;   // objects shown before "+N" unfolds the rest in place
-// (3, not more: these are drawn at 64px — the sticker floor, see the stickers skill — and a
+// (3, not more: these are drawn at 64px, the sticker floor, see the stickers skill, and a
 // fourth will not sit beside them in the band's half-width column.)
 
 // What this run found, in the order it landed, filtered to things that exist and are still
@@ -6076,7 +6076,7 @@ function foundRecapHTML(items) {
 }
 
 function wireFoundRecap(el) {
-  // Every object in the found line is the same request — "show me the drawer" — so they all
+  // Every object in the found line is the same request, "show me the drawer", so they all
   // go to the one place, and the "+N" unfolds the rest in place first rather than sending
   // the player off to find them.
   el.querySelectorAll(".found-chip").forEach((c) => c.addEventListener("click", () => openKeepsakes()));
@@ -6217,7 +6217,7 @@ function renderSkillsRecap() {
 
   // Mastery. The big stacked bar is reserved for a mastery MOMENT (the unlock or a
   // level-up, where celebrateMastery lands on top of it); ordinary games get a single
-  // hairline row — label, thin bar, count — sitting under the skills so the whole half
+  // hairline row, label, thin bar, count, sitting under the skills so the whole half
   // stays one block rather than growing a section of its own.
   const m = res.mastery;
   let mastery;
@@ -6382,12 +6382,12 @@ function emitMasteryToast(banner, { label, name, sub, stamp, wide, tile }) {
 }
 
 // Is this charm still behind the ??? mask? Secret by default, but a flourish charm names a
-// challenge in `reveal` and unmasks the moment that challenge is defeated — from then on it
+// challenge in `reveal` and unmasks the moment that challenge is defeated; from then on it
 // reads as an ordinary locked target and sits back in its own theme, not the Secret section.
 // Every masking decision on the achievements page goes through here, never `a.secret`.
 const achMasked = (a) => !!a.secret && !(a.reveal && challengeRecord(a.reveal).defeated);
 
-// Everything the trailing Secret section holds — the still-masked charms you haven't earned.
+// Everything the trailing Secret section holds: the still-masked charms you haven't earned.
 // An earned secret leaves it (it moves into its real theme), so the section empties out and
 // eventually stops rendering at all. The Mastery hints vault asks the same question, because a
 // door pointing at a section that no longer exists is worse than no door.
@@ -6401,7 +6401,7 @@ const stickerHintsOn = () => !!loadMastery().unlocked["sticker-hints"];
 
 // The material a charm's tile is finished in, from its authored `tier` (see ACHIEVEMENTS in
 // config.js): a punched paper disc at 2, a struck metal one at 3. Both bands work on the same
-// axis — what the glyph SITS ON — which is what makes them rankable against each other at a
+// axis, what the glyph SITS ON, which is what makes them rankable against each other at a
 // glance; see the note in styles.css before moving either onto some other axis.
 // Tier 1 is the floor and is deliberately undecorated, so it returns nothing.
 // A still-masked secret gets no finish either: the tier would leak how heavy the feat is
@@ -6430,7 +6430,7 @@ function achTile(a) {
 const achGroupOf = (id) => ACH_GROUP_OF[id] || "core";
 
 // How many of a theme's charms are sitting in the locked drawer rather than in the theme's
-// own grid — still masked, still unearned. A theme with any of these draws fewer tiles than
+// own grid, still masked, still unearned. A theme with any of these draws fewer tiles than
 // the at-a-glance panel's denominator says it has, and a player counting tiles would be
 // counting a lie; the stub below is what closes that gap. The number is deliberately not a
 // secret: the drawer's own count already gives it away to anyone who subtracts.
@@ -6439,8 +6439,8 @@ const achSealedInTheme = (themeId) => ACHIEVEMENTS.filter((a) =>
 
 /* The tail tile of a theme whose grid is short a charm or two: an empty slot in the same
    geometry as its neighbours, ruled with a pencil dash instead of a border, saying how many
-   of this theme's charms are sealed and taking you to them. It is a signpost, not a charm —
-   no ??? name, no charm well — because a second masked tile in the grid would read as a
+   of this theme's charms are sealed and taking you to them. It is a signpost, not a charm:
+   no ??? name, no charm well, because a second masked tile in the grid would read as a
    sixth charm you could be told about, when the point is that it is filed somewhere else.
    Its mark is a red wax seal with the locked drawer's own mark pressed into it: the one
    thing on the tile at full strength, so the signpost is found without the slot turning
@@ -6526,14 +6526,14 @@ function achThemesByProximity(themeIds) {
 const ACH_RETURN = `<p class="ach-return"><button type="button" class="gloss-jump" data-ach-return>` +
   `<svg class="back-arrow" viewBox="0 0 20 10" aria-hidden="true"><use href="#back-arrow"/></svg>all the themes</button></p>`;
 
-// The one chevron used by every fold on this page — section rules and family tabs.
+// The one chevron used by every fold on this page: section rules and family tabs.
 const achFoldChevron = () =>
   `<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3.2 5.4 L7 9.1 L10.8 5.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 /* One themed section of the Charm Collection: the ruled heading and the grid beneath it,
    with a fold button parked at the far right of the rule. The rule is a real element rather
    than the heading's ::after so the button can sit outside it and still hold the right edge
-   of the grid below — the ruled line stops short and hands the corner to the toggle.
+   of the grid below; the ruled line stops short and hands the corner to the toggle.
    `folded` only hides the grid; the heading, its count and its anchor id all stay put, so a
    theme jump or the hints vault's door still lands somewhere meaningful. */
 /* The theme mark, built exactly like a charm: a wash underneath, the drawing over it. The
@@ -6541,7 +6541,7 @@ const achFoldChevron = () =>
    the triangle reads as something the mark was set down on rather than a box it is held in.
    Both halves are <use> references and carry no colour of their own, so the same markup can
    take the family's hue in the at-a-glance panel and the theme's own hue on the section
-   headings down the page — see the theme marks block in index.html. */
+   headings down the page, see the theme marks block in index.html. */
 function achThemeMarkHTML(id, cls) {
   return `<span class="${cls}" aria-hidden="true">` +
     `<svg class="ach-mark-wash" viewBox="0 0 24 21"><use href="#theme-tri"/></svg>` +
@@ -6552,7 +6552,7 @@ function achThemeMarkHTML(id, cls) {
 /* The family's mark, one rank above the theme marks and built exactly like them: a wash
    underneath, a drawing over it, both <use> references carrying no colour of their own so
    the pair takes the family's hue off --fam. The wash is a five-sided one, which is the
-   whole point — a tab and the headings under it were sharing an anatomy AND a silhouette,
+   whole point; a tab and the headings under it were sharing an anatomy AND a silhouette,
    and scale alone was carrying the rank. Sides, not size, is the cheaper signal.
    See the family marks block in index.html for why none of the glyphs is a pentagon. */
 function achFamilyMarkHTML(id) {
@@ -6864,15 +6864,15 @@ function renderAchievementsPage() {
 
   /* At a glance: every theme, always, gathered into four labelled blocks. The
      grouping is the whole point of the panel, so it is carried by the headings rather than
-     by a gesture — nothing here is worth making the reader click for. What made seventeen
+     by a gesture; nothing here is worth making the reader click for. What made seventeen
      rows feel like a wall was never the count, it was that each row spent two lines (name
      and fraction stacked over a full-width bar); on one line, with the bar flexing in the
      middle, the lot fits in nine.
      A row wears its FAMILY'S hue, not its theme's, and has no dot. Seventeen hues, each
      spent twice a row on a dot and a bar, was colour carrying no information: nobody can
      learn why Clock is blue, so it read as decoration at the density where decoration turns
-     into noise. Four hues say the one thing the panel means by colour — which block you are
-     in — and the theme keeps its own hue further down the page, where the section heading it
+     into noise. Four hues say the one thing the panel means by colour, which block you are
+     in, and the theme keeps its own hue further down the page, where the section heading it
      points at wears the same drawn mark this row does, inked in it. The bar takes var(--fam)
      off .ach-fam rather than an inline colour. */
   const themeRowHTML = (id) => {
@@ -7004,7 +7004,7 @@ function renderAchievementsPage() {
   if (secretLocked.length) {
     /* Its own tab, not the tail of the last family's. The secrets are drawn from every theme
        at once, so sitting them under "Off the page" would file them all in the one family
-       that happens to come last — and the blurb answers the same question the other four do. */
+       that happens to come last, and the blurb answers the same question the other four do. */
     const sealedFolded = folded.includes(famFoldKey("sealed"));
     html += achFamilyDividerHTML(
       { id: "sealed", label: "The locked drawer", blurb: "who knows" },
@@ -7126,7 +7126,7 @@ function renderAchievementsPage() {
     divider?.querySelectorAll(".ach-fam-tab, .ach-fam-blurb").forEach((el) => el.addEventListener("click", turn));
   });
   // A sealed stub is a door to the drawer, and a door onto a folded section opens onto
-  // nothing — so it unfolds the drawer on the way, exactly as the theme jumps do. It lands on
+  // nothing, so it unfolds the drawer on the way, exactly as the theme jumps do. It lands on
   // its own theme's row of seals, or on the heading once the secrets are written out as tiles.
   $("achievementsBody").querySelectorAll("[data-ach-sealed]").forEach((btn) =>
     btn.addEventListener("click", (e) => {
@@ -7169,7 +7169,7 @@ function renderAchievementsPage() {
       // player clicks again before the last spin finished.
       popAchMark((theme.isConnected === false ? $("achievementsBody").querySelector(`[data-ach-theme="${id}"]`) : theme).querySelector(".ach-theme-mark"));
       // Jumping to a theme you folded shut should open it, and open the family tab it sits
-      // under — otherwise the jump lands on a heading with nothing beneath it, or on nothing
+      // under; otherwise the jump lands on a heading with nothing beneath it, or on nothing
       // at all, and either reads as a broken link.
       revealTheme(theme.dataset.achTheme);
       scrollToCharms(section);
@@ -7208,14 +7208,14 @@ function albumRainbowSegs(byAlbum, total, jump) {
   }).join("");
 }
 
-/* ---------- The pinned goal — one charm to actually go and get ----------
+/* ---------- The pinned goal: one charm to actually go and get ----------
    Draws from the charms tagged `sitting: true` in config.js: unearned, never secret, and
-   plausibly closeable in one sitting. There is deliberately NO "closest one" ranking — there
+   plausibly closeable in one sitting. There is deliberately NO "closest one" ranking; there
    is no per-charm progress model to rank by (unlocking is imperative `unlock()` calls), and
    once the cumulative charms are excluded as status bars the rest are binary. So: a draw.
 
    The draw picks a CATEGORY first and only then a charm inside it. Flat over charms would be
-   badly lopsided — 26 of the ~45 placeable charms are a plain classic run — and the goal would
+   badly lopsided, 26 of the ~45 placeable charms are a plain classic run, and the goal would
    read as "go play a difficulty" more than half the time. Weighting by category is what makes
    Guest, Custom and Album goals show up as often as classic ones. */
 function goalPool() {
@@ -7249,7 +7249,7 @@ function pickGoal(exceptId) {
 }
 
 // The pinned charm, or null when the pool is empty. Re-pins when the stored id no longer
-// belongs on the card (retagged, or earned in a mode that doesn't route through this page) —
+// belongs on the card (retagged, or earned in a mode that doesn't route through this page),
 // but NOT merely because it has been earned: an earned goal is a result the card should show.
 function currentGoal() {
   const rec = loadGoal();
@@ -7268,7 +7268,7 @@ function currentGoal() {
    charm needs one particular set of them. Keyed by name rather than held as a function in
    config.js, which stays data. */
 const CUSTOM_GOAL_LEVERS = {
-  // rounds:0 IS the endless variant (see customInfinite) — a finite preset stops long before 50.
+  // rounds:0 IS the endless variant (see customInfinite); a finite preset stops long before 50.
   endless: { label: "an endless preset", ok: (m) => m.rounds === 0 },
   // The same two bars endCustom mints the charm off: the levers, and a full-length run to keep.
   ultra:   { label: "a preset as hard as Ultra", ok: (m) => customAtLeastUltra(m) && m.rounds >= TOTAL_ROUNDS },
@@ -7364,9 +7364,9 @@ function goalDestLabel(earn) {
 }
 
 /* Set as a printer's plate: one band carrying the charm's OWN theme colour, with the glyph
-   blown up as a ghost bleeding off the right edge. The colour is the informative part — it
+   blown up as a ghost bleeding off the right edge. The colour is the informative part, it
    says which shelf the goal lives on before a word of it is read, and it changes on every
-   re-draw — so it comes from ACH_GROUP_COLORS via the same achColor() the rest of the page
+   re-draw, so it comes from ACH_GROUP_COLORS via the same achColor() the rest of the page
    uses, never from the era accent. --plate is the only hook the CSS needs. */
 const goalPlateName = (name) =>
   // The plate is a fixed-height band until a long name wraps it. Names run from "Three Times"
@@ -7387,7 +7387,7 @@ function goalPlateHTML(a, last, pool) {
       // Two different truths, and they must not be collapsed. A charm WITH an `earn` whose
       // pool came back empty has a destination that is not open: no dark side unlocked yet,
       // say, or no preset of your own that a lever-gated Custom charm could be earned on.
-      // A charm with no `earn` has no destination at all — the desk and drawer actions aren't
+      // A charm with no `earn` has no destination at all; the desk and drawer actions aren't
       // runs. Neither may pretend to be the other. The Daily is a third: it is out of the pool
       // only once today's is written, so its door was open and opens again tomorrow.
       : `<span class="ach-plate-note">${escapeHtml(!a.earn ? "you'll have to go and find this one"
@@ -7519,7 +7519,7 @@ function questCardHTML() {
   </button>`;
 }
 
-/* ---------- Songbook — the missing-songs checklist (backs "I Knew Everything") ---------- */
+/* ---------- Songbook: the missing-songs checklist (backs "I Knew Everything") ---------- */
 let songbookBackTarget = "stats";  // where the Songbook's ← back returns to
 let songbookBackScrollY = 0;       // and how far down that page its door was
 let songbookBackAlbum = null;      // and which album's blot it was, if it was one
@@ -7932,16 +7932,16 @@ function fmtTime(sec) {
    one: the two are different promises about what the number means, not two spellings of it.
    TWO DECIMALS RATHER THAN ONE because this is a stopwatch and that is how a stopwatch reads.
    A single trailing decimal is the shape of a number that got cut off rather than of a time;
-   every clock anyone races against — a lap, a split, a heat — runs to hundredths. The digit is
+   every clock anyone races against, a lap, a split, a heat, runs to hundredths. The digit is
    earned rather than decorative, since a page is frozen off performance.now() at the moment the
    answer lands and that is sub-millisecond. THE PAD MATTERS AS MUCH AS THE PRECISION: five
    hundredths has to print as 0:30.05 and never as 0:30.5, which is a different time by an order
    of magnitude, so the remainder is padded and not concatenated raw.
-   A PRICE STAYS ON fmtTime even here — the give-up penalty is authored in whole seconds, so two
+   A PRICE STAYS ON fmtTime even here; the give-up penalty is authored in whole seconds, so two
    decimals on it would be two pure zeroes.
    Rounded ONCE, in hundredths, before it is split, or 59.997 comes out as 0:60.00. */
 // Snap a measured time to the hundredth the shelf banks and prints. The precision is genuinely
-// there — a page is frozen straight off performance.now() — but the number is not clean: ten
+// there, a page is frozen straight off performance.now(), but the number is not clean: ten
 // page costs added together arrive with float noise on the end (a run of flat tenths summed to
 // 123.50000000000001 the first time this was measured). Rounding at the two points a time is
 // BANKED means a stored best is always exactly the number the player was shown, which is what
@@ -7957,8 +7957,8 @@ function fmtTimeFine(sec) {
 // sits in a meta line beside a time and a date where a lone digit would read as either.
 function hintCountLabel(n) { return n + (n === 1 ? " hint" : " hints"); }
 // Does this run's game type count toward the cross-game correct streak? Modelled on the rule
-// noTimeoutStreak already follows: the sandboxed types are INVISIBLE to it — they neither extend
-// it nor break it — because a streak that a Challenge run could snap would make the sandbox a lie
+// noTimeoutStreak already follows: the sandboxed types are INVISIBLE to it, they neither extend
+// it nor break it, because a streak that a Challenge run could snap would make the sandbox a lie
 // in the one direction that costs the player something. A dev test run records nothing, exactly
 // as stats and history don't. Bonus games never reach this path at all.
 function crossGameStreakCounts() {
@@ -7967,7 +7967,7 @@ function crossGameStreakCounts() {
       || gameType === "daily" || gameType === "album";
 }
 
-// How long a clock-less run took, summed off roundTimes — Relaxed's stopwatch. null in any mode
+// How long a clock-less run took, summed off roundTimes: Relaxed's stopwatch. null in any mode
 // that has a clock (those report gameTimeSum instead) and on a run with no pages behind it.
 function relaxedStopwatch() {
   if (currentMode.seconds > 0) return null;
@@ -8753,19 +8753,19 @@ function polaroidArt(art) {
   return art.replace(/(\bid="|url\(#|href="#)([^")]+)/g, (m, pre, id) => ids.has(id) ? `${pre}${id}--${n}` : m);
 }
 
-// One polaroid — a photo (data-URL) clipped to the page, or the empty
+// One polaroid: a photo (data-URL) clipped to the page, or the empty
 // "add a photo" slot when `photo` is "". `caption` rides the white lip;
 // `tilt`/`small` tune the look. The washi tape colour is era-tinted in CSS.
 function polaroidHTML(photo, caption, opts = {}) {
   const tilt = opts.tilt != null ? opts.tilt : -4;
   const cap = (caption || "").trim();
 
-  // Keepsake variant — a collectible polaroid carrying SVG art (not a photo data-URL), a
+  // Keepsake variant: a collectible polaroid carrying SVG art (not a photo data-URL), a
   // two-line caption, and one of two develop states. It shares the frame and tilt with the
   // profile polaroid below; only the photo well and caption block differ. An unearned
   // keepsake is not a frame at all: the drawer shows it as an empty peg (renderKeepsakesPage).
-  //   developing — earned <13min ago: the photo still coming up out of the murk.
-  //   developed  — earned 13min+ ago: the fully cleared photo + both caption lines.
+  //   developing: earned <13min ago: the photo still coming up out of the murk.
+  //   developed:  earned 13min+ ago: the fully cleared photo + both caption lines.
   // `tape: false` leaves the washi strip off, for the drawer, where a peg holds the print.
   if (opts.keepsake) {
     const state = opts.state || "developed";
@@ -8832,7 +8832,7 @@ function loadPolaroidArt() {
 }
 // A polaroid develops like real instant film: a grey-green murk on unlock, the photo coming
 // up through it over POLAROID_DEVELOP_MS (13 min). "developed" is DERIVED from the stored unlock time at
-// render, never a running timer — so it survives reloads/closes and self-heals.
+// render, never a running timer, so it survives reloads/closes and self-heals.
 function polaroidDeveloped(iso) {
   if (!iso) return false;
   const t = Date.parse(iso);
@@ -8878,8 +8878,8 @@ function devSetKeepsake(id, agoMs) {
 }
 
 // Earn a polaroid: persist the unlock time (which starts its 13-min develop clock), fire the
-// "developing" toast, refresh the wall + nav counter, and check the collection meta. Idempotent
-// — re-earning an owned polaroid is a no-op, so triggers can fire freely on every game.
+// "developing" toast, refresh the wall + nav counter, and check the collection meta. Idempotent:
+// re-earning an owned polaroid is a no-op, so triggers can fire freely on every game.
 function earnPolaroid(id) {
   if (devNoLog) return false;
   const p = POLAROID_BY_ID[id];
@@ -8902,7 +8902,7 @@ function earnPolaroid(id) {
   return true;
 }
 
-// The keepsake unlock toast — a mini polaroid caught mid-develop (its art drained and
+// The keepsake unlock toast: a mini polaroid caught mid-develop (its art drained and
 // half under the grey-green murk, "developing…" on its white foot), leaning out of the card that
 // names it.
 //
@@ -8923,13 +8923,13 @@ function showKeepsakeToast(p) {
   layToast(t);
 }
 
-// You Took A Polaroid Of Us — every polaroid earned. Keys off what actually EXISTS (POLAROIDS),
+// You Took A Polaroid Of Us: every polaroid earned. Keys off what actually EXISTS (POLAROIDS),
 // so it re-targets automatically as the set grows toward POLAROID_TOTAL and needs no migration.
 function checkKeepsakeMeta(earned = loadKeepsakes()) {
   if (POLAROIDS.length && POLAROIDS.every((p) => earned[p.id])) unlock("find-every-polaroid-keepsake");
 }
 
-// Song-discovery keepsakes — checked from every end-of-game tally (main + sandboxed paths),
+// Song-discovery keepsakes: checked from every end-of-game tally (main + sandboxed paths),
 // mirroring the i-hate-it-here discovery check. `tally.songs` keys are exact stored titles
 // (TLGAD is lowercase), so match case-insensitively. Idempotent via earnPolaroid.
 function checkSongKeepsakes(tally) {
@@ -8938,16 +8938,16 @@ function checkSongKeepsakes(tally) {
   if (has("the last great american dynasty")) earnPolaroid("holiday-house");   // TLGAD → the Watch Hill house
   if (has("cornelia street")) earnPolaroid("cornelia-street");
   if (has("the fate of ophelia")) earnPolaroid("doughphelia");
-  // Getting Married — every song with "love" in its title discovered.
+  // Getting Married: every song with "love" in its title discovered.
   const love = releasedSongs().filter((s) => /\blove\b/i.test(s.title));
   if (love.length && love.every((s) => found[s.title])) earnPolaroid("getting-married");
-  // The folklore cabin — every song on folklore discovered, the lakes included.
+  // The folklore cabin: every song on folklore discovered, the lakes included.
   const folklore = allSongs.filter((s) => s.album === "folklore");
   if (folklore.length && folklore.every((s) => found[s.title])) earnPolaroid("folklore-cabin");
   noteWoodsGame();
 }
 
-// Out of the woods — answered with Out Of The Woods in four games in a row, one game for each
+// Out of the woods: answered with Out Of The Woods in four games in a row, one game for each
 // time the chorus asks. Counted across games rather than pages because the page word is dealt,
 // not chosen: four Out Of The Woods pages in a row in one game came out near 1 in 30,000
 // (1 in 1,400 even in 1989 Album Focus), while a game with at least one page it answers is
@@ -8984,7 +8984,7 @@ function keepsakeCount(earned) {
   const map = earned || loadKeepsakes();
   return POLAROIDS.reduce((n, p) => n + (map[p.id] ? 1 : 0), 0);
 }
-// How many earned keepsakes the player has not looked at yet — both shelves, since the
+// How many earned keepsakes the player has not looked at yet, both shelves, since the
 // drawer opens on both at once. Anything earned and missing from the seen store is new, so a notebook
 // that has never opened the drawer counts everything, which is exactly right.
 function newKeepsakeCount() {
@@ -8998,7 +8998,7 @@ function newKeepsakeCount() {
 }
 // Mark everything currently earned as looked at. Called when the drawer opens, which is the
 // only honest moment for it: the shelves are one scrolling body, so opening it puts the whole
-// collection in front of the player. A developing polaroid still counts as seen — the player
+// collection in front of the player. A developing polaroid still counts as seen; the player
 // has been shown the frame and told it is coming, and re-badging it thirteen minutes later
 // would nag about something they have already been told about.
 function markKeepsakesSeen() {
@@ -9017,8 +9017,8 @@ function devForgetSeenShelf(shelf) {
   seen[shelf] = {};
   saveKeepsakesSeen(seen);
 }
-// The badge on the keepsakes icon. It wears notification clothing — filled disc, corner of the
-// icon — so it has to mean what that says: how many things are waiting in there that you have
+// The badge on the keepsakes icon. It wears notification clothing, filled disc, corner of the
+// icon, so it has to mean what that says: how many things are waiting in there that you have
 // not seen. It clears the moment you open the drawer, and a caught-up notebook shows nothing.
 // The total you own is not this badge's job; the drawer's own counter says that.
 function updateKeepsakesNav() {
@@ -9176,7 +9176,7 @@ function watchKeepsakeWall(body, wall) {
   hangKeepsakeWall(wall);
 }
 
-// The Keepsakes modal — opened from the camera icon beside the settings gear. Reuses the
+// The Keepsakes modal: opened from the camera icon beside the settings gear. Reuses the
 // settings-modal chrome (scrim + card + close), so it behaves like the other captive dialogs.
 let lastFocusedBeforeKeepsakes = null;
 function openKeepsakes() {
@@ -9698,7 +9698,7 @@ function renderKeepsakesPage(body = $("keepsakesBody")) {
       if (cell && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); deskWallTap(cell, body); }
     });
   }
-  // "Look at the cover" (never "close the notebook" — the in-run quit button owns that phrase):
+  // "Look at the cover" (never "close the notebook"; the in-run quit button owns that phrase):
   // the drawer is a modal over the front page, so it has to get out of the way first, and focus
   // comes back to the keepsakes icon once the book reopens.
   const shut = body.querySelector("[data-close-notebook]");
@@ -9896,12 +9896,12 @@ function noteSessionSong(song) {
 function checkSessionStickers() {
   const named = new Set([...sessionSongs.keys()].map((title) => normalizeTitle(baseTitleOf(title))));
   if (named.has("enchanted") && named.has("starlight")) earnSticker("pegacorn");
-  // Junior Jewels tee — a song off every studio record in one sitting. The signed shirt is
+  // Junior Jewels tee: a song off every studio record in one sitting. The signed shirt is
   // covered in names, so this is the one that wants the whole guest list.
   if (STUDIO_ALBUMS.length && STUDIO_ALBUMS.every((a) => sessionAlbums.has(a))) {
     earnSticker("junior-jewels-tee");
   }
-  // Rocking horse — the first record and the newest one, both named in the same sitting. Never
+  // Rocking horse: the first record and the newest one, both named in the same sitting. Never
   // grow up: the two ends of the shelf, as far apart as the catalogue goes.
   const first = STUDIO_ALBUMS[0], newest = STUDIO_ALBUMS[STUDIO_ALBUMS.length - 1];
   if (first && newest && sessionAlbums.has(first) && sessionAlbums.has(newest)) {
@@ -9970,11 +9970,11 @@ function upstreamRun(results, albums, upto) {
 function checkAnswerStickers(song, lyricMatch) {
   if (devNoLog || !catalogueCharmsLive()) return;
 
-  // Vault door — a From The Vault track named. The flag rides on the song object out of
+  // Vault door: a From The Vault track named. The flag rides on the song object out of
   // songs.json through installCorpus, so nothing here has to know which twenty-six they are.
   if (song && song.vault) earnSticker("vault-door");
 
-  // Cat in a tiara — the page for karma, answered with Karma. baseTitleOf lets the remix count:
+  // Cat in a tiara: the page for karma, answered with Karma. baseTitleOf lets the remix count:
   // it is still Karma, and a near miss on the one sticker that names its own answer would read
   // as the game being awkward rather than as the joke landing.
   if (song && currentWord && normalizeTitle(currentWord) === "karma"
@@ -9984,7 +9984,7 @@ function checkAnswerStickers(song, lyricMatch) {
   if (song && cataloguePageHasWord() && normalizeTitle(currentWord) === "dance"
       && normalizeTitle(baseTitleOf(song.title)) === "cowboy like me") earnSticker("boots");
 
-  // Solitaire — one stone, one setting: a word only one song in the whole catalogue sings.
+  // Solitaire: one stone, one setting: a word only one song in the whole catalogue sings.
   // Measured live off the same call the word buckets are built from rather than kept as a list,
   // because a list would quietly become a lie the first time a lyric was corrected. Six words
   // qualify as this is written, which is about one run in ten dealing you the shot at it.
@@ -9993,14 +9993,14 @@ function checkAnswerStickers(song, lyricMatch) {
     earnSticker("solitaire");
   }
 
-  // Marble poet bust — four or more consecutive lines of one real section, sung rather than
+  // Marble poet bust: four or more consecutive lines of one real section, sung rather than
   // named. Untypable under any clock, so in practice a Relaxed or Custom feat, which is right:
   // the bust is about knowing it, not about speed.
   if (lyricMatch && lyricMatch.tier === "verse" && sangWholeSection(song, lyricMatch)) {
     earnSticker("poet-bust");
   }
 
-  // Koi fish guitar — three pages running, each answered off an earlier record than the last,
+  // Koi fish guitar: three pages running, each answered off an earlier record than the last,
   // the way a koi swims upstream. Read off the run's own page log, which this page has already
   // been written into. Any run can still do it, however far the notebook has got.
   if (upstreamRun(roundResults, roundAlbums, round) >= 3) earnSticker("koi-fish-guitar");
@@ -10008,7 +10008,7 @@ function checkAnswerStickers(song, lyricMatch) {
 
 /* ---------- Sticker triggers that read a finished run ---------- */
 
-// Boombox — a full run played with the sound on. The sound ships OFF, so the whole feat is
+// Boombox: a full run played with the sound on. The sound ships OFF, so the whole feat is
 // having found the switch. Armed at resetRunState from the live setting and cleared the moment
 // the sound goes back off, so flipping it on at the results screen does not count.
 let runSoundOn = false;
@@ -10022,7 +10022,7 @@ function foldRunStickers() {
   if (runSoundOn && settings.sound) earnSticker("boombox");
 }
 
-// Lavender sprig — a page answered after sitting on it for STICKER_LINGER_SECONDS or more. A
+// Lavender sprig: a page answered after sitting on it for STICKER_LINGER_SECONDS or more. A
 // pressed flower is something left between the pages, so the sticker asks for exactly that: the
 // page nobody rushed. Read off the same stopwatch every mode keeps, so a clockless Relaxed or
 // Custom run is where it will land, and no catalogue gate, because lingering means the same
@@ -10036,14 +10036,14 @@ function checkLingerSticker(spent) {
   if (spent >= STICKER_LINGER_SECONDS) earnSticker("lavender-sprig");
 }
 
-// Champagne coupe — a run that landed exactly one page short of the best already on that board.
+// Champagne coupe: a run that landed exactly one page short of the best already on that board.
 // Exactly one, not "near": the near miss is the whole joke. Read from the board BEFORE this run
 // folds into it, or a new best would compare against itself.
 function noteNearMiss(bestBefore, thisScore) {
   if (bestBefore > 0 && thisScore === bestBefore - 1) earnSticker("champagne-coupe");
 }
 
-// Band-aid — winning a kind of run that beat you the last time you played it. "A kind" is the
+// Band-aid: winning a kind of run that beat you the last time you played it. "A kind" is the
 // history token, so every difficulty, every challenge and every record keeps its own thread and
 // the wound is always fresh: lose one, win the next.
 //
@@ -10086,7 +10086,7 @@ function tipSaid(text) {
 // as a third printed line and fifteen sentences at 118px turned a sheet of stickers into a wall
 // of text, so `how` is there to be asked for rather than read.
 // Mastery 9 adds ONE thing and no more: a locked cell's hover tip gains that sticker's `hint`.
-// It is deliberately not the `how` and never becomes it — the shelf still asks the question,
+// It is deliberately not the `how` and never becomes it; the shelf still asks the question,
 // the vault only stops the unguessable ones being unguessable. It also stays a hover tip rather
 // than becoming a printed line, for the same reason `how` never became one. A sticker whose
 // picture and source already say it carries no hint at all (`hint: null`), and those cells are
@@ -10129,7 +10129,7 @@ function stickerShelfHTML() {
     ? `Your earned stickers are kept here, with up to ${COVER_STICKER_LIMIT} on the front cover.`
     : `Nothing is on the front of the notebook yet.`;
   // The drawer opens over whatever screen you are on, and the cover can only be closed over
-  // the front page — there is no notebook to shut in the middle of a run. Off the front page
+  // the front page; there is no notebook to shut in the middle of a run. Off the front page
   // the line still gets said; only the door is missing, and it says where the door is.
   const onFront = screens.start.classList.contains("active");
   // Opened over a book that is already shut, the button only puts the drawer away.
@@ -10154,7 +10154,7 @@ function processAvatarFile(file, cb, done) {
   const finish = () => { if (done) done(); };
   const fail = (msg) => { console.warn("avatar:", msg); notifyNote("your photo", "That picture wouldn’t open", "Try a JPG or a PNG."); finish(); };
   if (!file) return fail("no file");
-  // Don't hard-gate on file.type — Safari/iCloud sometimes report "" for a real
+  // Don't hard-gate on file.type; Safari/iCloud sometimes report "" for a real
   // image. The picker's accept="image/*" already filters; let decode be the judge.
   if (file.type && !/^image\//.test(file.type)) return fail("not an image (" + file.type + ")");
   const reader = new FileReader();
@@ -10204,7 +10204,7 @@ function chooseAvatar(cb) {
     if (!f) { cleanup(); return; }
     processAvatarFile(f, cb, cleanup);
   });
-  // If the dialog is cancelled, no `change` fires — tidy up once focus returns.
+  // If the dialog is cancelled, no `change` fires. Tidy up once focus returns.
   window.addEventListener("focus", () => setTimeout(() => { if (!picked) cleanup(); }, 500), { once: true });
   inp.click();
 }
@@ -10574,7 +10574,7 @@ function renderMasteryPage() {
   const total = totalSkillLevels(m);
   const mLevel = masteryLevelFromXp(m.masteryXp);
 
-  // Headline — the passport (js/passport.js): one rubber stamp per level reached, each dated
+  // Headline: the passport (js/passport.js): one rubber stamp per level reached, each dated
   // the day it was earned, the next one pencilled in with the ink still owed. At the cap its
   // bar turns to gold leaf, and the leaf's travelling sheen is motion, so it waits on
   // motionReduced() like every other moving thing.
@@ -10588,7 +10588,7 @@ function renderMasteryPage() {
     hover: !noHover(), climb: masteryClimbDays(m),
   });
 
-  // Skills — one stamp card each, printed in the skill's own ink. The ink is handed over as a
+  // Skills: one stamp card each, printed in the skill's own ink. The ink is handed over as a
   // custom property with the config.js triplet as its FALLBACK, not as the triplet itself,
   // because an inline custom property cannot be overridden by any stylesheet rule, and the
   // night column lives in the --skill-* block in styles.css. A maxed
@@ -10690,7 +10690,7 @@ function renderMasteryPage() {
   if (hints) hints.addEventListener("click", () => leaveMasteryBy(hints, () => openAchievements("mastery", "secret")));
   // The sticker vault's door. The odd one of the three: the shelf lives in the keepsakes
   // DRAWER, which is a modal over whatever screen you were on, so there is no page turn to
-  // survive and the window must NOT move — closing the drawer has to give the Mastery page
+  // survive and the window must NOT move; closing the drawer has to give the Mastery page
   // back exactly where it was left. Hence `keepWindow`, and the modal's own card as the
   // scroller (.settings-card is the box carrying overflow-y).
   const stick = body.querySelector("[data-open-sticker-shelf]");
@@ -10798,7 +10798,7 @@ function buildRewardBoard(m, mLevel, unlocked) {
   });
 }
 
-// "random" is a VALUE a cosmetic setting can hold, not a reward in the ladder — there is no
+// "random" is a VALUE a cosmetic setting can hold, not a reward in the ladder; there is no
 // MASTERY_REWARDS entry behind it and there must not be, since it grants nothing on its own.
 // So it gates on that kind's SET being unlocked, which is what earns all its members at once.
 const COSMETIC_RANDOM = "random";
@@ -10814,7 +10814,7 @@ function rewardSetUnlocked(m, kind) {
 
 // A random start button is a different animal from a random trinket strand. The strand hangs
 // nine beads at once, so chance there is visible standing still. There is only ever ONE start
-// button, so its randomness has to be a cadence instead — and that cadence is the page load:
+// button, so its randomness has to be a cadence instead, and that cadence is the page load:
 // rolled once here, then held for the life of the tab. Rolling inside applySettings would
 // reshuffle the button every time the theme, the text size or a sound toggle changed, which
 // reads as a glitch rather than a surprise.
@@ -10874,8 +10874,8 @@ function activeCtaLabel() {
   return settings.masteryLabel === COSMETIC_RANDOM ? rolledLabel : (settings.masteryLabel || "");
 }
 
-// What a .play-cta has to be told to wear a finish: the finish itself, plus — for the Pride
-// set, whose eight ramps live in PRIDE_BUTTONS rather than in CSS — that flag's gradient.
+// What a .play-cta has to be told to wear a finish: the finish itself, plus, for the Pride
+// set, whose eight ramps live in PRIDE_BUTTONS rather than in CSS, that flag's gradient.
 // Everything that previews a start button goes through this, so a preview cannot wear a
 // finish differently from the real button.
 function finishAttrs(finish) {
@@ -10923,7 +10923,7 @@ function swingPins(body) {
   body.querySelectorAll(".rw-trinket .sp-ch.strung").forEach((el) => el.classList.add("fresh"));
 }
 // Hand a whole cosmetic kind over to chance. "random" has no reward entry to look up (it
-// grants nothing), so the ledger guard in chooseMasteryCosmetic would refuse it forever — it
+// grants nothing), so the ledger guard in chooseMasteryCosmetic would refuse it forever; it
 // rides its own set's unlock instead, the same unlock that earned every member it deals from.
 // Pressing it again while it is already on turns it back off, since the die is the only thing
 // marked "in use" while random is worn and there would otherwise be nothing to press.
@@ -10954,7 +10954,7 @@ function applyMasteryCosmetic(kind, value) {
   settings[cos.setting] = value;
   saveSettings(settings);
   applySettings();   // tape, paper and button are realised on <body> attributes
-  // The signature flourish only lives on the records page — refresh it if it's showing.
+  // The signature flourish only lives on the records page. Refresh it if it's showing.
   if (kind === "signature" && screens.records.classList.contains("active")) renderRecordsPage();
   renderMasteryPage();
   if (kind === "trinket") swingPins($("masteryBody"));
@@ -10965,7 +10965,7 @@ function applyMasteryCosmetic(kind, value) {
 
 /* ---------- Prestige titles ---------- */
 // The title the player currently wears: their explicit pick (if still unlocked), else the
-// "follows your mastery" default — the highest tier's default they've reached. "" = none yet.
+// "follows your mastery" default, the highest tier's default they've reached. "" = none yet.
 function wornTitleValue(m = loadMastery()) {
   const pick = settings.masteryTitle;
   const picked = pick && MASTERY_TITLE_BY_VALUE[pick];
@@ -11034,7 +11034,7 @@ function renderTitleStepper() {
    SANDBOXED, like Challenges/Album Focus/Custom. A bonus run is not a run of the association
    game and is never ranked beside one: nothing here touches stats, records, history, the song
    tally, metrics, achievements or skill XP. The only thing a run writes is its own best score
-   (`recordBonusRun`). Keep it that way — these are deliberately unbalanced against the main
+   (`recordBonusRun`). Keep it that way; these are deliberately unbalanced against the main
    game's scoring. */
 let bonusBackTarget = "start";       // where the shelf's back link returns to
 
@@ -11060,7 +11060,7 @@ function bonusIndexes() {
 
 // What the whole shelf deals from: the twelve studio albums, less the handful of titles the
 // endable-page rule throws out (see ruthlessBar, which is the one place both questions are
-// asked). Holiday Collection and Songs From Movies are OUT — every game here asks you to
+// asked). Holiday Collection and Songs From Movies are OUT; every game here asks you to
 // recognise a song, and a covers record is a test of what you have heard.
 // The full catalogue still builds the fairness indexes above, deliberately: a barred song's
 // duplicate line must not make an eligible Name That Song or Redacted page look unique, and
@@ -11074,8 +11074,8 @@ let bonusGame = null;      // the BONUS_GAMES entry being played
 let bonusRound = 0;        // 1-based page number
 let bonusScore = 0;
 let bonusPuzzle = null;    // this round's puzzle from js/bonus.js
-let bonusLocked = false;   // round answered — ignore further input until the next round
-let bonusRaf = null;       // clock handle (setInterval id — see startBonusClock)
+let bonusLocked = false;   // round answered: ignore further input until the next round
+let bonusRaf = null;       // clock handle (setInterval id, see startBonusClock)
 let bonusClockTotal = 0;   // countdown length in ms for the live shelf page
 let bonusClockDeadline = 0;// countdown deadline, so Settings can preserve the exact remainder
 let bonusLowSaid = false;  // this page has been told it has three seconds or less
@@ -11123,8 +11123,8 @@ let blankExactRun = true;
    up across the run and is read once at the end. A count rather than a flag, because the charm
    is about clearing every one of them rather than about never missing. */
 let cloudSpareRun = 0;
-// Only Here: the word this page was answered with, once one has been accepted —
-// {word, count, points} — or null while the page is still open. It IS the page's score, so it
+// Only Here: the word this page was answered with, once one has been accepted,
+// {word, count, points}, or null while the page is still open. It IS the page's score, so it
 // is also what bonusPageScore reads.
 let onlyPlayed = null;
 // When the hand was last turned over, so the second half of a double tap isn't read as asking about a word.
@@ -11142,10 +11142,10 @@ let penPlayed = null;
    runs out: an expired clock is a wrong answer here, not a free pass. */
 let nashvillePassed = false;
 // Only Here: every word already DEALT this run, so a run can't teach you a word's count on page
-// 3 and then ask about it on page 8 — a hand that grades its own answer key.
+// 3 and then ask about it on page 8, a hand that grades its own answer key.
 let onlyDealt = new Set();
 /* Then What: which pick the page is on, what has been picked so far, and what the page has
-   banked. `chainBusy` is the beat between a tap and the next three cards being dealt — it is
+   banked. `chainBusy` is the beat between a tap and the next three cards being dealt; it is
    NOT bonusLocked, which means the whole page is over; a pick being marked up must stop a
    second tap without ending the run's page.
    `chainNow` and `chainRun` are the longest unbroken chain: not scored, deliberately, and
@@ -11163,7 +11163,7 @@ let chainClockSecs = 0;    // dev only: a trial length for that clock (__dev.bon
 let chainBeatFn = null;
 // Ruthless Game: how much of the stream is out, when this page started, what it has been fined
 // for a give-up, and the frozen cost of the page once it settles. `ruthlessSpent` exists so the
-// seconds are read off the clock exactly ONCE — the verdict line and bonusPageScore both want
+// seconds are read off the clock exactly ONCE; the verdict line and bonusPageScore both want
 // them, and two reads a millisecond apart can round to different numbers.
 /* The LENS this run opens its streams on, or null for the shelf's whole-song game. It is set
    once at the start of a run and read everywhere the lens changes what a page does: which
@@ -11187,7 +11187,7 @@ let ruthlessXp = { resolve: 0, tempo: 0 };
 let ruthlessStreak = 0;
 /* Wrong titles typed across the RUN. Wrong guesses here cost seconds rather than lives, so a
    run spent flailing and a run answered cleanly can post very similar times and the board
-   cannot tell them apart — this is the only place the difference is written down. Run-level and
+   cannot tell them apart; this is the only place the difference is written down. Run-level and
    not page-level on purpose: the charm asks for a whole run with nothing wrong in it, and a
    per-page counter would have to be summed back up anyway. */
 let ruthlessWrong = 0;
@@ -11227,7 +11227,7 @@ function openBonus(from) {
 }
 
 /* The game's cover. A bonus game is a little hand-bound zine on the desk, and its front is
-   a collage of torn coloured paper drawn by js/zine.js — see that file for why the shelf
+   a collage of torn coloured paper drawn by js/zine.js, see that file for why the shelf
    stopped being a rack of record pressings, which is the short version of: six objects with
    the same silhouette cannot be told apart by a glyph the size of a fingernail, and seven
    pictures can be told apart from across the room.
@@ -11254,7 +11254,7 @@ function lastOpenZine() { try { return localStorage.getItem(BONUS_OPEN_KEY); } c
 let bonusPick = lastOpenZine();
 
 /* Is the run on screen the Ruthless MODE rather than a game off the shelf? The two share every
-   piece of machinery below — the loop, the drip, the clock, the verdict, the countdown — so the
+   piece of machinery below, the loop, the drip, the clock, the verdict, the countdown, so the
    lens is the only thing that tells them apart, and it is set before the first puzzle is built.
    Ruthless used to answer this with a `shelf: false` flag on a roster entry; the roster and the
    shelf are the same list again now that its descriptor lives outside BONUS_GAMES. */
@@ -11273,8 +11273,8 @@ function bonusPicked() {
    what stops a 63-point run being written up as "63 correct" out of ten. */
 function bonusPagePoints(g) { return (g && g.points) || 1; }
 function bonusMaxScore(g) { return BONUS_ROUNDS * bonusPagePoints(g); }
-/* A game scored in SECONDS, where low is the good number. It has no maximum at all — a run is
-   as long as it takes — so every surface that quotes a score against a total has to ask this
+/* A game scored in SECONDS, where low is the good number. It has no maximum at all, a run is
+   as long as it takes, so every surface that quotes a score against a total has to ask this
    first rather than reach for bonusMaxScore, which for a timed game would quote a meaningless
    ten. This one flag is the whole difference; there is no second timed code path. */
 function bonusTimed(g) { return !!(g && g.timed); }
@@ -11287,7 +11287,7 @@ function bonusHasEndless(g) { return !!(g && g.endless); }
    number on that record means something a run with no last page cannot have: a `best` out of a
    maximum, a `sweep`, a `swept`. Keeping them apart means recordBonusRun needs no endless
    branch, a ten-page best can never be overwritten by a depth, and the shelf-wide charms that
-   walk BONUS_GAMES asking for plays and sweeps never see these keys — which is right, since an
+   walk BONUS_GAMES asking for plays and sweeps never see these keys, which is right, since an
    endless run is not one of the runs they are counting. */
 function endlessId(g) { return g.id + "#endless"; }
 function endlessRecord(g) { return bonusRecord(endlessId(g)); }
@@ -11295,11 +11295,11 @@ function endlessRecord(g) { return bonusRecord(endlessId(g)); }
    and a tenth 10/10 is not a chase (see BONUS_GAMES). The clock runs on every run of one of
    these and is thrown away on any run that drops a page: it is the sweep that is being timed,
    not the run, so nothing below the ceiling is ever shown a number or asked to hurry. That is
-   also why there is no clock on screen while a run is in progress — a visible one would apply
+   also why there is no clock on screen while a run is in progress; a visible one would apply
    exactly the pressure this design is avoiding. */
 function bonusSweeps(g) { return !!(g && g.sweep); }
 // A best is read back through the maximum it is quoted against, because a game's `points` can
-// be retuned after a run has been banked — and a stored 74 shown as "best 74 / 60" is a
+// be retuned after a run has been banked, and a stored 74 shown as "best 74 / 60" is a
 // notebook contradicting itself. Clamped on the way out rather than rewritten in storage: the
 // run really did happen, and a later re-tune upwards should give the number back.
 // A timed game's best is a time, and there is nothing to clamp it against: it is not out of
@@ -11334,7 +11334,7 @@ function bonusScoreText() {
      a scoreboard's way of saying a number that is really a distance. */
   if (bonusEndless) return `${bonusScore} in a row`;
   // Then What carries its longest unbroken chain beside the score. It is not scored and never
-  // will be — it is there so a run has a personal chase that a total out of forty cannot give it.
+  // will be; it is there so a run has a personal chase that a total out of forty cannot give it.
   // The page's points are banked into bonusScore only when it settles, so while it is still
   // being played they have to be added on here for the chrome to keep up with the taps.
   if (bonusGame && bonusGame.id === "then-what") {
@@ -11446,7 +11446,7 @@ const ZINE_STAPLES =
 
 /* The pencil on the Play sticker. The shared gold sticker prints U+270E, which is whatever
    pencil the reader's font vendor happened to draw and on most machines is a neat little
-   typographic one — fine on a challenge card, wrong beside a torn-paper collage, and against
+   typographic one: fine on a challenge card, wrong beside a torn-paper collage, and against
    the house rule that a mark on this page is a drawn path rather than a glyph. So it is drawn:
    ink on paper, stroked rather than filled, and deliberately not straight. */
 const PLAY_NIB =
@@ -11459,7 +11459,7 @@ const PLAY_NIB =
 /* The mark on the endless sticker, and deliberately not the Play pencil again: the two scraps
    sit side by side and start different things, so they cannot both be a pencil. A loop drawn in
    one stroke, wonky on purpose and with the left lobe fatter than the right, because the house
-   rule is that a mark on this page is a drawn path with a hand behind it rather than a glyph —
+   rule is that a mark on this page is a drawn path with a hand behind it rather than a glyph,
    and the typographic ∞ is exactly the neat machine-set symbol that rule exists to keep off. */
 const ENDLESS_LOOP =
   `<svg class="play-nib play-loop" viewBox="0 0 20 12" aria-hidden="true" fill="none"` +
@@ -11531,7 +11531,7 @@ function renderBonusPage() {
         (g.ready
           /* The Challenges detail's gold pencil sticker, in the same gold with the same
              lettering, so starting a run still looks the same act wherever it is started
-             from — but torn rather than cut, because on this leaf it sits beside a collage
+             from, but torn rather than cut, because on this leaf it sits beside a collage
              of ripped paper and a crisp bordered rectangle next to that reads as printed
              vinyl on a pile of rag stock. The material changes; the act does not.
              It does NOT wear .chall-go as well. It used to, and every state that class has
@@ -11547,7 +11547,7 @@ function renderBonusPage() {
              to play it rather than a second front door. */
           ? `<div class="bonus-play-row">` +
             /* Track by Track's sticker opens the album board instead of starting a run, so it
-               says `pick an album` — pressing it never promised a clock, which is what makes
+               says `pick an album`; pressing it never promised a clock, which is what makes
                going in for a look at the twelve records obviously allowed.
                Every other zine says Play, played before or not. "Play again" was too wide to
                share a phone's row with Endless, and the record above already says how often. */
@@ -11680,7 +11680,7 @@ function startBonusGame(g, lensId = null, opts = {}) {
   paintSongEra(null);
   ruthlessLensId = lensId;
   /* A lens run is the Ruthless MODE, and it ends on the results screen the way every other
-     gameType does, so the flag has to say so — the era, the keepsake card and the sandbox
+     gameType does, so the flag has to say so: the era, the keepsake card and the sandbox
      guards all read it. A shelf game is not a gameType at all, so it hands the flag back
      rather than leaving a retired lens run's on it. */
   if (lensId) gameType = "ruthless";
@@ -11701,7 +11701,7 @@ function startBonusGame(g, lensId = null, opts = {}) {
   bonusScore = 0;
   bonusEnded = false;
   /* Checked against the roster rather than taken from the caller. A lens run is never endless,
-     and a game that does not carry the flag cannot be asked for a side it hasn't got — so a
+     and a game that does not carry the flag cannot be asked for a side it hasn't got, so a
      stale dev call, or a launcher written later, can never put a game with no fail state on a
      loop that needs one to stop. */
   bonusEndless = !lensId && bonusHasEndless(g) && !!opts.endless;
@@ -11729,7 +11729,7 @@ function startBonusGame(g, lensId = null, opts = {}) {
   ruthlessXp = { resolve: 0, tempo: 0 };
   ruthlessStreak = 0;
   ruthlessWrong = 0;
-  /* Both of these are the results screen's, and both are normally cleared by resetRunState —
+  /* Both of these are the results screen's, and both are normally cleared by resetRunState,
      which the shelf never calls. A Ruthless run ends on that screen, so without this it would
      open showing the charms and the skill fold of whatever main run came before it. A shelf
      game, though, hands back to the results page it may have been opened from, so that page's
@@ -11767,7 +11767,7 @@ function startBonusGame(g, lensId = null, opts = {}) {
   // The pressing follows the game in from the shelf, so the play screen is visibly the
   // same record you picked up rather than a generic titled page. A LENS run is not off the shelf
   // at all, so it is titled for the mode and the lens instead of for the roster entry it happens
-  // to be played through — the shelf's Ruthless Game card is retired, and with six lenses the one
+  // to be played through; the shelf's Ruthless Game card is retired, and with six lenses the one
   // thing the header has to say is which of them you are on.
   const lens = lensId ? ruthlessLens(lensId) : null;
   // The play screen says WHICH SIDE is being played, for the same reason it says which lens a
@@ -11810,12 +11810,12 @@ function bonusSeconds(g = bonusGame) {
      there is no slow path here. You place the title or you do not, and every second past
      recognition goes on hunting a tell in the writing rather than on remembering a song. */
   if (g.id === "nashville") return BONUS_NASHVILLE_SECONDS;
-  // Not a reading budget — four of the messages are a single word. See BONUS_CAPS_SECONDS:
+  // Not a reading budget: four of the messages are a single word. See BONUS_CAPS_SECONDS:
   // the fifteen pays for the one route the page leaves open, which is hearing which record
   // talks like that and then walking its running order.
   if (g.id === "the-capitals") return BONUS_CAPS_SECONDS;
-  // A cloud is READ rather than scanned — the eye has to cross the whole page and weigh what
-  // it finds — so it gets the reading budget the lyric games get rather than a title game's.
+  // A cloud is READ rather than scanned, the eye has to cross the whole page and weigh what
+  // it finds, so it gets the reading budget the lyric games get rather than a title game's.
   if (g.id === "word-cloud") return BONUS_CLOUD_SECONDS;
   // One budget across both rows of pictures: turning over gives no time back (see the constant).
   if (g.id === "so-many-signs") return BONUS_SIGNS_SECONDS;
@@ -11888,8 +11888,8 @@ function buildBonusPuzzle() {
 
 /* How many songs this game can actually deal, which is what the endless run's no-repeat list
    is measured against. Running Order deals off the track index rather than off the pool
-   directly — a song past the end of its record's pressing has no track number at all, and a
-   second take of another track has one it must never be asked for — so the count has to ask
+   directly, a song past the end of its record's pressing has no track number at all, and a
+   second take of another track has one it must never be asked for, so the count has to ask
    the same question the builder does, which is `ask` rather than `of`. */
 function bonusDealCount() {
   const songs = bonusSongs();
@@ -11907,12 +11907,12 @@ function bonusDealCount() {
     return penDealCount(songs, writerCredits);
   // And again, and the narrowest pool on the shelf: five records out of the twelve, and only
   // the songs on them that carried a message. Seventy-two pages, which an endless run can
-  // genuinely reach the end of — see the roster note on why that is the design, not a bug.
+  // genuinely reach the end of. See the roster note on why that is the design, not a bug.
   if (bonusGame && bonusGame.id === "the-capitals")
     return capitalsDealCount(songs, secretMessages);
   // Only the songs the picture list draws: the rest of the pool is left out on purpose.
   if (bonusGame && bonusGame.id === "so-many-signs") return signsDealable(songs, signsData.songs).length;
-  // Both sides, since either can be dealt on any page — and none of them is in `songs`.
+  // Both sides, since either can be dealt on any page, and none of them is in `songs`.
   if (bonusGame && bonusGame.id === "nashville") return nashvilleDealCount(nashvillePool);
   // Every song in the pool has authored lines today, but a song whose lines were all dropped as
   // stale is not a page, and counting it would leave the reshuffle waiting for it forever.
@@ -11931,7 +11931,7 @@ function bonusDealCount() {
    IT IS A FUNCTION BECAUSE THERE WERE TWO COPIES OF IT and they drifted. `nextBonusRound` had
    this list and `__dev.bonus.fill` had its own, which was written when the shelf was smaller and
    never grew: four games were missing from the dev one, so a fabricated run dealt the same song
-   twice and the back cover printed it twice — a bug that looks exactly like the real repeat bug
+   twice and the back cover printed it twice, a bug that looks exactly like the real repeat bug
    this rule exists to prevent, on a tool whose whole job is letting that card be eyeballed. A
    second list of game ids is the trap this shelf keeps setting (see the shelf-wide charm walks);
    the answer is always one place to ask. */
@@ -11940,8 +11940,8 @@ function bonusBansRepeats() {
 }
 
 /* Everything an endless run has been barring, handed back at once. Only Here keeps a SECOND
-   ban list — the card words it has already dealt, which is a hard bar inside the builder rather
-   than the soft song preference — and a long run starves its own pages if that one is never
+   ban list, the card words it has already dealt, which is a hard bar inside the builder rather
+   than the soft song preference, and a long run starves its own pages if that one is never
    emptied: a song whose vocabulary has been spent can no longer make a hand. The two are
    cleared together and never apart, because a reshuffle that hands back the songs while still
    barring their words is a reshuffle that changes nothing. */
@@ -11963,7 +11963,7 @@ function nextBonusRound(options = {}) {
   if (bonusDead) { endBonusRun(); return; }
   if (!bonusEndless && bonusRound >= BONUS_ROUNDS) { endOrAbandonBonusRun(); return; }
   bonusRound++;
-  /* No song comes round twice until every one has been dealt — `bonusRecentSongs` is the ban
+  /* No song comes round twice until every one has been dealt; `bonusRecentSongs` is the ban
      list and nothing trims it, so a ten-page run never repeats and an endless run repeats only
      once it has been through the whole pool. Emptied exactly when it has barred everything,
      which is the reshuffle: a deep run goes on dealing rather than running out of pages, and
@@ -11975,7 +11975,7 @@ function nextBonusRound(options = {}) {
   if (bonusEndless && bonusRecentSongs.length >= bonusDealCount()) endlessReshuffle();
   bonusPuzzle = buildBonusPuzzle();
   // A builder returning null means it couldn't find a puzzle clearing its fairness bars. That
-  // should be vanishingly rare, but skipping the page is the honest response — never show a
+  // should be vanishingly rare, but skipping the page is the honest response. Never show a
   // puzzle we can't vouch for. Settled BEFORE the page turns, so a skip can never leave a
   // half-turned sheet on the desk or start two flips over each other.
   /* Belt and braces under the reshuffle above: if a builder somehow keeps coming back empty,
@@ -11986,8 +11986,8 @@ function nextBonusRound(options = {}) {
     if (skips > 12) { endOrAbandonBonusRun(); return; }
     /* An endless run has one thing left to try before it gives up on a page: empty the ban list
        and deal again. The count above catches the clean exhaustion, but a builder can also fail
-       while a handful of songs are still free — 120 random tries do not reliably find the last
-       four in a pool of hundreds — and a run that ended there would have ended on a deal that
+       while a handful of songs are still free, 120 random tries do not reliably find the last
+       four in a pool of hundreds, and a run that ended there would have ended on a deal that
        failed rather than on a page the player missed, which is the one way this mode must never
        stop. The page number is given back first, so the retry is the same page rather than the
        next one. */
@@ -12080,7 +12080,7 @@ function nextBonusRound(options = {}) {
     holdBonusFocus();
     sayBonusPage();
   };
-  // The same page turn the round screen uses, and the same whoosh — a bonus page is a page of
+  // The same page turn the round screen uses, and the same whoosh: a bonus page is a page of
   // this notebook too. Page 1 is prepared while hidden, then its clock begins only after the
   // shelf-to-play turn has landed. Later pages stay inert until their top-edge turn is gone.
   playSound("page");
@@ -12273,7 +12273,7 @@ function bonusSongHead(song, label) {
 }
 
 /* Lay the cloud out at the width it actually has. The packing measures real glyphs, so it
-   cannot be done until the container is in the document and the handwriting face has arrived —
+   cannot be done until the container is in the document and the handwriting face has arrived;
    measuring against a fallback packs the page to the wrong widths, and the gaps that opens are
    the ones the ink masks exist to close. So: paint now, and paint once more when the font
    lands if it had not. */
@@ -12354,7 +12354,7 @@ function renderBonusRound() {
     body.querySelectorAll(".bg-word").forEach((b) =>
       b.addEventListener("click", () => judgeSlip(+b.dataset.i)));
   } else if (bonusGame.id === "sing-it-back") {
-    // The song is named on purpose (see buildBlankPuzzle) — the test is recalling this line,
+    // The song is named on purpose (see buildBlankPuzzle); the test is recalling this line,
     // not deducing a word that would fit any line. The gap is a fixed width whatever the
     // answer is, so it never quietly hands over a letter count.
     const words = p.tokens.map((t) => escapeHtml(t.pre) +
@@ -12413,8 +12413,8 @@ function renderBonusRound() {
     renderOnlyHand();
   } else if (isRuthlessRun()) {
     // The song writes itself out into `.bg-stream`, a word a second, breaking where the song
-    // breaks. Nothing about the song is named anywhere on the page — no title, no album, no
-    // section — because the stream is the only evidence there is meant to be.
+    // breaks. Nothing about the song is named anywhere on the page, no title, no album, no
+    // section, because the stream is the only evidence there is meant to be.
     body.innerHTML =
       `<p class="bg-ask">name the song: a word arrives every second</p>` +
       `<div class="rl-stage">` +
@@ -12441,7 +12441,7 @@ function renderBonusRound() {
   } else if (bonusGame.id === "redacted") {
     // Punctuation stays OUTSIDE the strip, on both counts: a comma is grammar rather than a
     // secret, and real redaction blacks the word, not the line's furniture. The word itself is
-    // in the DOM under the tape, hidden rather than absent — which is what makes every block
+    // in the DOM under the tape, hidden rather than absent, which is what makes every block
     // exactly its own word's width without the code guessing at letter widths in a
     // handwriting face, and what lets a strip peel off to reveal something already there.
     let bi = 0;
@@ -12478,7 +12478,7 @@ function renderBonusRound() {
   } else if (bonusGame.id === "aaron-or-jack") {
     /* THE TITLE IS THE WHOLE PAGE, and it borrows Running Order's sheet rather than inventing
        furniture: the heading in pen, the red rule, the meta line empty beneath it. The two
-       games are opposites through the same object — there the title slot holds the question and
+       games are opposites through the same object: there the title slot holds the question and
        the reveal writes the answer into it, here the slot holds the QUESTION'S SUBJECT and the
        reveal writes the credits into the meta underneath.
 
@@ -12490,7 +12490,7 @@ function renderBonusRound() {
        reader never needs: the SECOND STRIKE (the vermillion frame that overprints the teal one)
        and the two HALVES that show only once the page has settled, when the stamp prints in both
        inks at once. They are in the markup from the start rather than injected at the reveal, so
-       the settle is a class change on a card that is already built — markWhoCards has no DOM to
+       the settle is a class change on a card that is already built; markWhoCards has no DOM to
        construct and cannot get it wrong on a timeout. */
     const cards = [
       ["aaron", "Aaron", "Aaron Dessner"],
@@ -12522,7 +12522,7 @@ function renderBonusRound() {
        title off two different credit lines, and giving the second one furniture of its own
        would be inventing a difference that is not there. The title stands in the heading, the
        meta under the rule is empty while the page is live, and the album drops into it at the
-       reveal — where, on this game more than any other on the shelf, it is most of the answer.
+       reveal, where, on this game more than any other on the shelf, it is most of the answer.
 
        WHAT THE CARDS ARE IS THE DECISION. Aaron or Jack's three are rubber stamps and Only
        Here's are torn scraps, and a third set sharing either silhouette would make three
@@ -12558,13 +12558,13 @@ function renderBonusRound() {
     /* THE SAME SHEET AGAIN, for the reason the pen game gives: three games on this shelf ask one
        question about one title and inventing a third set of furniture would be inventing a
        difference that is not there. The title stands in the heading and the meta under the rule
-       is empty while the page is live — it takes the record at the reveal, where it costs
+       is empty while the page is live; it takes the record at the reveal, where it costs
        nothing, which is Aaron or Jack's rule and matters more here than anywhere: the artist IS
        the answer.
 
        THE THIRD DOOR IS THE GAME and it is drawn as the odd one out rather than as a third of
        three. Hers and not-hers are a matched pair of cards; PASS is a smaller, quieter thing set
-       apart from them, because it is not a third guess — it is the decision to make none. Drawn
+       apart from them, because it is not a third guess: it is the decision to make none. Drawn
        as one of three equal cards it would read as a shrug with the same weight as a call, and
        the whole point of the door is that using it well is a skill. So the two doors are poster
        blocks and the pass is the pointing fist from the same type case (see styles.css). */
@@ -12634,7 +12634,7 @@ function renderBonusRound() {
     /* THE PAGE IS THE MESSAGE AND NOTHING ELSE, standing in Running Order's slot for Running
        Order's reason: the `bg-sheet`'s TITLE is the one thing this page does not know, so the
        question goes there and the reveal writes the real title over it. The meta line under the
-       rule is left empty while the page is live — it is where the album lands afterwards, and
+       rule is left empty while the page is live; it is where the album lands afterwards, and
        the album on a live page would cut the field from seventy-two to eighteen (see the
        roster note). What is left is one centred block, and nothing is laid out around it.
 
@@ -12663,7 +12663,7 @@ function renderBonusRound() {
     renderSignsPage(body);
   } else if (bonusGame.id === "word-cloud") {
     /* THE PAGE IS THE CLOUD AND NOTHING ELSE. No title, no album, no section label, no line of
-       the song in order anywhere on it — the scatter is the only evidence there is meant to be,
+       the song in order anywhere on it: the scatter is the only evidence there is meant to be,
        for Ruthless's reason, and a section label would quietly hand over where in the song these
        words came from.
 
@@ -12755,8 +12755,8 @@ function holdBonusFocus() {
 /* How often both shelf clocks repaint. It was 50ms while the readout showed one decimal, and it
    had to come down when the readout went to two: at 50ms the hundredths digit could only ever
    land on 0 or 5, so the clock looked like it was missing eight of its ten digits, which reads
-   as broken rather than as fast. Roughly a frame now. It is cheap to do this often — the tick
-   writes a textContent and a width and measures nothing — and the READING does not depend on the
+   as broken rather than as fast. Roughly a frame now. It is cheap to do this often: the tick
+   writes a textContent and a width and measures nothing, and the READING does not depend on the
    rate anyway, since every tick subtracts from a performance.now() baseline rather than counting
    its own firings. A throttled background tab therefore repaints less and still tells the truth.
    It lives here rather than in config.js because it is how these two intervals paint, not a
@@ -12801,7 +12801,7 @@ function startBonusClock(resumeState = null) {
   bonusClockDeadline = performance.now() + begin;
   paintBonusFill(fill, begin / total);
   fill.classList.remove("low");
-  // The seconds are written out as well as drawn, exactly as the round screen does it — a bar
+  // The seconds are written out as well as drawn, exactly as the round screen does it: a bar
   // alone tells you time is going but never how much of it there is left to spend.
   label.textContent = (begin / 1000).toFixed(2);
   bonusLowSaid = begin <= 3000;   // once a page, though Then What starts this clock again on every pick
@@ -12846,7 +12846,7 @@ function showBonusClockReady() {
    Two intervals rather than one, because they are measuring different things and must not
    drift into each other: the clock is a readout off a performance.now() baseline (so it stays
    accurate however the interval is throttled), and the drip is a metronome that has to keep a
-   one-second beat. setInterval for both, matching every other clock here — rAF is suspended in
+   one-second beat. setInterval for both, matching every other clock here: rAF is suspended in
    a background tab, and a game whose whole score is elapsed time cannot have its clock stop
    when the tab does.
 
@@ -12861,7 +12861,7 @@ function startRuthlessClock(resumeState = null) {
      neither the word drip (there is no stream to write out) nor the pace gauge (a whole album
      has no expected duration, so a bar scaled to RUTHLESS_PACE_SECONDS would peg in the first
      twenty seconds and mean nothing for the rest of the run). Its gauge shows how far down the
-     sleeve the pen is instead — see paintTrackProgress. */
+     sleeve the pen is instead, see paintTrackProgress. */
   const onTrack = isTrackRun();
   const elapsed = resumeState && resumeState.kind === "ruthless"
     ? Math.max(0, resumeState.elapsed) : 0;
@@ -12939,7 +12939,7 @@ function swingRuthlessArm(ms) {
   else ruthlessArm?.go(ms);
 }
 
-// One more word onto the page. The stream simply stops when the song runs out — by then the
+// One more word onto the page. The stream simply stops when the song runs out: by then the
 // player is looking at the entire lyric, and there is nothing left to give them.
 function revealRuthlessWord() {
   const p = bonusPuzzle;
@@ -12956,7 +12956,7 @@ function revealRuthlessWord() {
 }
 
 // The word count, and what the give-up button is offering. The button says how far off it is
-// while it is still locked, so it never reads as broken — a disabled control with no
+// while it is still locked, so it never reads as broken: a disabled control with no
 // explanation is the same thing as a bug.
 // The run's lens object, or null on the shelf's whole-song game.
 function activeLens() { return ruthlessLensId ? ruthlessLens(ruthlessLensId) : null; }
@@ -12971,7 +12971,7 @@ function updateRuthlessMeta() {
   /* A page CAN run dry: 7 of the 291 songs never sing their own title, and a lens that opens
      past the last time a song does leaves more, so for those the stream
      ends without ever handing the answer over. Said out loud rather than left to look like a
-     stalled metronome — a page that has stopped giving and doesn't say so reads as broken, and
+     stalled metronome: a page that has stopped giving and doesn't say so reads as broken, and
      it is also the moment the give-up stops being a mercy and becomes the only move. */
   const out = $("bonusOut");
   if (out && bonusPuzzle)
@@ -12989,7 +12989,7 @@ function updateRuthlessMeta() {
 
 /* What this page has cost, read off the clock ONCE and then held, IN HUNDREDTHS. It used to round
    to a whole second here, and that rounding was the only thing in the mode standing between a
-   measured time and the board — every lens best, every history row and every ladder charm is
+   measured time and the board: every lens best, every history row and every ladder charm is
    downstream of this one number, so a run was never ranked finer than a second however finely
    it was clocked.
    THE ONE-SECOND FLOOR IS NOT THE ROUNDING and stays: a page is never free, and a title typed
@@ -13004,7 +13004,7 @@ function ruthlessFreeze() {
 }
 
 /* Walking away from a page. The penalty is banked BEFORE the page is frozen, so it lands in the
-   one number the run carries. Deliberately not a fail state in the run's terms — the page is
+   one number the run carries. Deliberately not a fail state in the run's terms: the page is
    over and paid for, and the back cover marks it with a cross so a given-up page never passes for
    a named one (which is also what stops it counting toward a clean sweep). */
 function giveUpRuthless() {
@@ -13035,7 +13035,7 @@ function settleRuthless(correct) {
    The main game reads Quick Pen off what was LEFT on the buzzer; a Ruthless page has no buzzer,
    so the lens's own measured median stands in for one. A page named at the median earns the
    base and nothing more, a page named instantly earns the lot, and a page that ran long earns
-   the base — which is the right shape, since the median is what an honest page of that lens
+   the base, which is the right shape, since the median is what an honest page of that lens
    costs and beating it is the only thing there is to be quick about. A given-up page earns
    nothing and breaks the streak: it was not named, and nothing else here pretends otherwise. */
 function accrueRuthlessXp(correct, secs) {
@@ -13049,7 +13049,7 @@ function accrueRuthlessXp(correct, secs) {
 }
 
 /* The reveal. The heading that every other page on this shelf opens with goes on at the END
-   here, because naming the song is the whole question — and once it is answered the page is
+   here, because naming the song is the whole question, and once it is answered the page is
    simply a lyric sheet with the song's name written over it. No answer card, for the usual
    reason: the heading names it and the words are already all there. */
 function revealRuthless() {
@@ -13173,7 +13173,7 @@ function strikeSlip(i) {
    Two halves of one page: the SHEET, a verse growing down the paper a line at a time, and the
    CARDS, three lines under it of which one really comes next.
 
-   ONE TAP COMMITS. No confirm, no undo, and the verdict lands in the same instant — which is a
+   ONE TAP COMMITS. No confirm, no undo, and the verdict lands in the same instant, which is a
    deliberate departure from the shelf's tap-then-tap rule. That rule exists for ARRANGING
    (Invisible String), where nothing should be judged until the board is complete; here instant
    judgement IS the design, and a confirm step would be actively hostile to it. The cards are
@@ -13181,7 +13181,7 @@ function strikeSlip(i) {
 
    Whatever was picked, the RIGHT line locks into the sheet: a wrong pick goes into the margin
    above it, struck through in pencil with a red cross, and the page carries on. So the page is
-   always building toward the truth and never has a wrong verse on it — which is why, unlike the
+   always building toward the truth and never has a wrong verse on it, which is why, unlike the
    board it replaced, this game has nothing to straighten out at the end.
 
    A miss does NOT end the page. Sudden death is more dramatic and was rejected: it makes a
@@ -13218,7 +13218,7 @@ function armChainBeat(fn, delay) {
 
 /* The verse as it stands: the line the page opened on, then every pick's real successor, with
    any wrong pick noted in the margin above the line that corrected it. Nothing here is the
-   player's arrangement — it is the song, annotated. */
+   player's arrangement: it is the song, annotated. */
 function chainSheetRows() {
   const p = bonusPuzzle;
   const rows = [{ text: p.anchor.text, label: p.anchor.label, si: p.anchor.si }];
@@ -13235,7 +13235,7 @@ function renderChainSheet() {
   let seen = null;   // the section the last locked line belonged to
   wrap.innerHTML = chainSheetRows().map((r) => {
     if (r.miss)
-      // The clock taking a pick is not a wrong answer, so it isn't struck through like one —
+      // The clock taking a pick is not a wrong answer, so it isn't struck through like one:
       // there was nothing written to strike out.
       return `<div class="bg-chain-row is-miss">` +
           `<span class="bg-chain-mark" aria-hidden="true">${BG_CROSS}</span>` +
@@ -13361,8 +13361,8 @@ function judgeChain(i) {
     chainBeatId = null;
     chainBusy = false;
     /* A wrong pick ENDS AN ENDLESS PAGE where it happened, rather than playing the rest of the
-       verse out first. The run is already over at that moment — the page cannot be cleared and
-       nothing below it can be scored — so carrying on through two more picks is three seconds
+       verse out first. The run is already over at that moment: the page cannot be cleared and
+       nothing below it can be scored, so carrying on through two more picks is three seconds
        of a game that has finished. The marks have already landed on the cards above, so the
        right line is still shown before the page settles. */
     if (chainStep >= CHAIN_PICKS || (bonusEndless && !right)) { settleChain(); return; }
@@ -13375,7 +13375,7 @@ function judgeChain(i) {
   else armChainBeat(on, right ? CHAIN_BEAT_RIGHT_MS : CHAIN_BEAT_WRONG_MS);
 }
 
-// A page is CLEARED at all four, which is the verse whole — that is what the back cover's tick
+// A page is CLEARED at all four, which is the verse whole: that is what the back cover's tick
 // and the clean-sweep stamp mean here, as everywhere else on the shelf. The picks still pay
 // either way: two lines heard out of four is half a page's knowledge and should read as it.
 function settleChain() {
@@ -13421,7 +13421,7 @@ function liftTape(b, wait = 0) {
 function peelTape(btn) {
   if (bonusLocked || btn.classList.contains("is-open")) return;
   // One WORD, one point. A verse that echoes a line back at itself covers the same word twice,
-  // and charging for the twin would be charging for something already on the page — so every
+  // and charging for the twin would be charging for something already on the page, so every
   // strip hiding this word comes off together.
   const twins = btn.dataset.w
     ? [...$("bonusPlayBody").querySelectorAll(`.bg-tape[data-w="${CSS.escape(btn.dataset.w)}"]`)]
@@ -13478,7 +13478,7 @@ function knockSpent(el) {
 // The verse is also where the song is finally named: the instruction line and the bare section
 // label give way to the real lyric-sheet heading (title, red rule, album · section), so the
 // finished page is the answer rather than a peeled page with the answer quoted underneath it.
-// That is why bonusAnswerCard gives this game no card — see the note there.
+// That is why bonusAnswerCard gives this game no card, see the note there.
 function revealRedacted() {
   const body = $("bonusPlayBody");
   // One after another in reading order, the last of them off the mark within half a second however
@@ -13508,7 +13508,7 @@ function redactDetail(points) {
 
 /* ---------- Name That Song's suggestions ----------
    The round screen's dropdown, on the shelf: same taped suggestion card, same arrow-keys-then-
-   Enter feel. It ranks its own matches rather than calling `rankMatches`, deliberately —
+   Enter feel. It ranks its own matches rather than calling `rankMatches`, deliberately:
    that one filters through `roundAcceptsSong`, which reads the live round's state (Album
    Focus's locked album, a challenge's constraint). A bonus run never sets that state and
    must not be judged by it, so borrowing the ranking would let whatever was played last
@@ -13703,7 +13703,7 @@ function judgeName(picked = null, fromTimeout = false) {
   const raw = $("bonusInput").value;
   const key = typedTitleKey(raw);
   // Same forgiving title resolution the main game uses, so aliases, misplaced spaces and a
-  // single typo all work — Ruthless is racing the same clock the typing has to beat.
+  // single typo all work: Ruthless is racing the same clock the typing has to beat.
   const typed = resolveTypedTitle(raw);
   // Escape puts the list away without taking back what the hint under the line promises: Enter still
   // accepts the top match, or the card the arrows had moved to, as it does on the round screen.
@@ -13768,7 +13768,7 @@ function judgeName(picked = null, fromTimeout = false) {
   // Sing It Back asks for a missing word and Only Here for cards, so neither names anything.
   if (correct) noteSessionSong(song);
   /* Ruthless Game judges the same title the same way, but a miss does not end the page: wrong
-     guesses are free there by design, so a wrong one is a SOFT reject — say which song was
+     guesses are free there by design, so a wrong one is a SOFT reject. Say which song was
      rejected, clear the line, and leave the clock running. Guessing early
      and often is the intended play, and it self-regulates because every guess is paid for in
      the seconds it took to type. */
@@ -13831,7 +13831,7 @@ function judgeName(picked = null, fromTimeout = false) {
   $("bonusInput").disabled = true;
   bonusWrote = correct ? "" : censor(song.title);
   // The page already names the right song (Name That Song's sheet heading, Redacted's peeled
-  // verse), so the only thing left to say is what was written — and on a hit that's the same
+  // verse), so the only thing left to say is what was written, and on a hit that's the same
   // thing twice. Two exceptions: a won Redacted page has a number on it, and the number is the
   // whole brag, and a page got by naming the song's other cut says which one it came off.
   // A wrong title off the right record is a nearer miss than a wild one, and saying so is both
@@ -13864,14 +13864,14 @@ function trackSpot(song) {
 function judgeGap(atBell = false) {
   if (settingsPauseActive || bonusLocked) return;
   const raw = $("bonusInput").value.trim();
-  // Enter on an empty line is a slip of the hand, not an answer — never burn the page on it.
+  // Enter on an empty line is a slip of the hand, not an answer. Never burn the page on it.
   if (!raw) return;
   const { ctx } = bonusIndexes();
   // The catalogue's word frequencies double as its vocabulary, which is what lets judgeBlank
   // forgive a typo without forgiving a genuinely different word (see judgeBlank).
   const correct = judgeBlank(raw, bonusPuzzle, ctx.freq);
   if (atBell && !correct) return;
-  // A page passed on a stem or a forgiven typo is still a correct page — it just isn't an exact
+  // A page passed on a stem or a forgiven typo is still a correct page: it just isn't an exact
   // one, and Right Where You Left Me asks for a run of exact ones. Written here rather than at
   // the settle because this is the only place that still has what was typed.
   if (!blankExact(raw, bonusPuzzle)) blankExactRun = false;
@@ -13935,7 +13935,7 @@ function renderOnlyHand(reveal = false) {
     // Its width in ems, so a long word is written small enough for a small phone's scrap (.bg-scrap-word).
     const word = censor(c.word.toLowerCase()), ems = measureText(word, "700 100px Caveat, cursive") / 100;
     // The reveal turns the WHOLE hand over. Everything this game knows and used to keep to
-    // itself goes on the page, including on a page played badly — that is the whole redesign.
+    // itself goes on the page, including on a page played badly: that is the whole redesign.
     const cls = ["bg-scrap",
       reveal ? (best.has(i) ? "is-best" : "") : "",
       reveal && picked ? (best.has(i) ? "is-got" : "is-missed") : ""].filter(Boolean).join(" ");
@@ -13969,7 +13969,7 @@ function renderOnlyHand(reveal = false) {
     reveal ? focusOnlyCard(+b.dataset.i, true) : judgeOnly(+b.dataset.i)));
 }
 
-/* One tap, one answer, no confirm — Then What's rule, and for its reason: three cards spaced to
+/* One tap, one answer, no confirm, Then What's rule, and for its reason: three cards spaced to
    absorb a misclick, and a page whose whole content is one title does not want a second step
    between deciding and being told. A tap after the page has settled does nothing (`bonusLocked`),
    which is what stops the countdown's last second being spent changing your mind. */
@@ -13977,7 +13977,7 @@ function judgeProducer(choice) {
   if (bonusLocked || !bonusPuzzle) return;
   whoPlayed = choice;
   // Mark the cards before the page settles, so the verdict lands on a board that already shows
-  // what was picked and what was true — the same order Then What's marks arrive in.
+  // what was picked and what was true, the same order Then What's marks arrive in.
   markWhoCards(choice);
   settleBonusRound(choice === bonusPuzzle.by, whoDetail());
 }
@@ -13995,7 +13995,7 @@ function markWhoCards(choice) {
 
 /* What the verdict says under the banner: the real credit line, exactly as the record prints it.
    It is the whole teaching moment of the game and the reason `credit` is carried in the data at
-   all — "Jack" is a right answer, and "Taylor Swift, Jack Antonoff, Sounwave, Jahaan Sweet" is
+   all: "Jack" is a right answer, and "Taylor Swift, Jack Antonoff, Sounwave, Jahaan Sweet" is
    the thing a player actually wanted to know. The names are not censored: this is a production
    credit, not a lyric, and the blackout is for the words of songs.
 
@@ -14022,12 +14022,12 @@ function creditLine(names, known = {}) {
 /* ---------- Who Held The Pen ----------
 /* THE THREE PENS ARE THE NOTEBOOK'S OWN, not a set drawn for this page. `PEN_SVG` (config.js)
    holds a quill, a fountain pen and a glitter gel pen, and they already exist because the main
-   game sometimes swaps the pencil resting at the start of the writing line for one of them —
+   game sometimes swaps the pencil resting at the start of the writing line for one of them,
    see setPen and the round eggs. Three pens, which is exactly how many this page needs.
 
    USING THEM RATHER THAN DRAWING NEW ONES IS THE POINT, and not only the cheap option. A second
    set of pens would be a parallel vocabulary: two different fountain pens in one notebook, each
-   the house style of a different screen. Reusing these makes the card say something true — the
+   the house style of a different screen. Reusing these makes the card say something true: the
    pens you occasionally get to write with in a real round are the pens you are counting here.
    They are also already drawn in this project's grammar (barrel filled in paper with an ink
    outline, nib solid, slit and breather hole cut back out in paper), which is the grammar a
@@ -14041,7 +14041,7 @@ function creditLine(names, known = {}) {
    MONOCHROME HERE, THOUGH THE EGG IS NOT. On the writing line the band and grip take
    `--ink-accent` and the gel pen throws `--bead` sparks; on these cards everything is
    `currentColor`, pencil until the page settles and the answer's ink after. That is a fairness
-   decision rather than a tidy one — a gold spark on the third card only would pull the eye to
+   decision rather than a tidy one: a gold spark on the third card only would pull the eye to
    "a room" before the player had read anything, which is the same leak as printing the album. */
 const PEN_ORDER = ["fountain", "quill", "glitter"];
 // Laid down by hand, so each sits on its own tilt and no two are a mirrored pair. The drawings
@@ -14054,7 +14054,7 @@ function penHandMarkup(n) {
   return `<span class="bg-pen-hand" aria-hidden="true">${pens}</span>`;
 }
 
-// One tap, one answer, no confirm — judgeProducer's rule and its reason exactly.
+// One tap, one answer, no confirm, judgeProducer's rule and its reason exactly.
 function judgePen(choice) {
   if (bonusLocked || !bonusPuzzle) return;
   penPlayed = choice;
@@ -14089,7 +14089,7 @@ const NASH_TICK =
   `<path d="M1.8 8.4C3.4 9.2 4.8 10.8 6 13.2 8.4 8 11.4 4.4 15.4 1.9"/></svg>`;
 
 /* One tap and the page is answered, on any of the three doors. A pass settles as NOT CORRECT,
-   which is right — nothing was called — and `nashvillePassed` is what stops the rest of the
+   which is right: nothing was called, and `nashvillePassed` is what stops the rest of the
    page treating it as a miss: the score pays nothing instead of charging, and the banner says
    so in its own words. */
 function judgeNashville(choice) {
@@ -14103,7 +14103,7 @@ function judgeNashville(choice) {
 
 /* The two doors turned over: the true one takes the ink and the other is left as an
    impression. That is Aaron or Jack's "this one printed" again, and it is deliberately the same
-   gesture rather than a new one — three neighbouring games reveal by inking the true answer,
+   gesture rather than a new one: three neighbouring games reveal by inking the true answer,
    and a fourth way of saying it would be decoration. A passed page still turns them over: you
    chose not to call it, and you are still told. */
 function markNashvilleDoors(choice) {
@@ -14122,12 +14122,12 @@ function markNashvilleDoors(choice) {
   /* THE RECORD DROPS INTO THE META, and the two sides say different amounts on purpose. A decoy
      names the artist, the record and the year, which is the fact the player was missing and the
      only thing that makes the next page easier. Hers says NEVER RELEASED and stops, because
-     that is the whole truth about it — there is no record to name and no year that is not a
+     that is the whole truth about it: there is no record to name and no year that is not a
      guess (see data/nashville.json). It is not left blank: an empty slot where the other side
      prints three fields reads as a rendering fault rather than as an absence, which is the same
      reason Who Held The Pen ghosts its wrong cards instead of removing them. */
   const meta = $("bonusNashMeta");
-  // A self-titled record would otherwise print the artist twice with a dot between — true, and
+  // A self-titled record would otherwise print the artist twice with a dot between. True, and
   // it reads as a rendering fault, which is the one thing a reveal cannot afford.
   const { artist, album, year } = bonusPuzzle, rec = [album === artist ? null : album, year].filter(Boolean).join(" \u00b7 ");
   if (!meta) return;
@@ -14165,7 +14165,7 @@ function penDetail() {
 }
 
 /* One tap, and the page is answered. Every card is real, so every pick banks at least a point
-   and nothing here can be WRONG — a page is CLEARED by picking the rarest word in the hand,
+   and nothing here can be WRONG: a page is CLEARED by picking the rarest word in the hand,
    whatever it paid, not by scoring five. A hand's best word might only be worth 3, and a tick
    should mean you played it perfectly rather than that the deal was generous. */
 function judgeOnly(i) {
@@ -14188,8 +14188,8 @@ function onlyDetail(p) {
     (bonusEndless ? "" : ` · ${p.points} ${points}`);
 }
 
-/* The reveal. The hand turns over in place — every card's true count, the rarest marked in
-   gold, the player's own card ticked or crossed — and under it goes a panel about ONE card,
+/* The reveal. The hand turns over in place: every card's true count, the rarest marked in
+   gold, the player's own card ticked or crossed, and under it goes a panel about ONE card,
    which opens on the rarest. There is no lyric card (see bonusAnswerCard): the heading already
    names the song, and what the page still owes is where that word actually lives. A player who
    found it is shown THEIR word, because the page has nothing better to hold up than what they
@@ -14215,7 +14215,7 @@ function revealOnlyHere() {
        is the difference the page was asking about, drawn. The dots carry the same bubble as the
        round screen's, so the other songs that sing a word can be read off them by hovering.
      • the SONG is drawn as its lyric sheet (js/songwave.js) with the lines that sing the card
-       lit, which says how often THIS song leans on the word and where — a hook word lights up
+       lit, which says how often THIS song leans on the word and where: a hook word lights up
        down the whole chorus, a one-off lights a single bar.
      • the LINE the word lives in, under the same chisel highlighter.
    Every number here is taken off the same index the card was priced by: the dots are the
@@ -14350,7 +14350,7 @@ function bonusAnswerCard() {
 // The one place a bonus round ends: locks input, scores it, shows the verdict, moves on.
 // `detail` is trusted HTML (callers build it from escaped pieces) and may be empty when the
 // page above says everything worth saying.
-// What this page pays. One for a page cleared, unless the game scores on a scale — Redacted's
+// What this page pays. One for a page cleared, unless the game scores on a scale: Redacted's
 // page is worth whatever is left of its six, floored so a correct answer always beats a wrong
 // one however much of the verse it took.
 function bonusPageScore(correct) {
@@ -14361,10 +14361,10 @@ function bonusPageScore(correct) {
      scale is ignored for the length of the run. The score here is a distance rather than a
      total: a run is "nine in a row", and a Then What page paying four of them would make one
      game's distance four times another's for the same nine pages. The scale still decides what a
-     page is worth on the ten-page side, which is where a scale means something — there the
+     page is worth on the ten-page side, which is where a scale means something: there the
      question is how well you did a fixed ten, and here it is how far you got. */
   if (bonusEndless) return correct ? 1 : 0;
-  // Only Here pays for the card that was picked, whatever it was worth — the page is never
+  // Only Here pays for the card that was picked, whatever it was worth: the page is never
   // failed, only answered cheaply or not at all.
   if (bonusGame && bonusGame.id === "only-here") return onlyPlayed ? onlyPlayed.points : 0;
   // Then What pays per PICK, so what the page banked is already added up in chainPage.
@@ -14377,7 +14377,7 @@ function bonusPageScore(correct) {
      the whole reason the penalty is not simply a tax on not-knowing. An expired clock IS one,
      or letting the eight seconds run out would be the cheapest pass on the page.
      The endless branch above has already returned by here, so neither the penalty nor the pass
-     exists on that side — a wrong page ends the run, which leaves a minus nothing to do. */
+     exists on that side: a wrong page ends the run, which leaves a minus nothing to do. */
   if (bonusGame && bonusGame.id === "nashville")
     return correct ? 1 : nashvillePassed ? 0 : NASHVILLE_WRONG;
   if (!correct) return 0;
@@ -14393,7 +14393,7 @@ let bonusWrote = "";
 const clipWritten = (text) => (text.length > 26 ? text.slice(0, 25).trimEnd() + "…" : text);   // the gap takes any length of line
 
 // The handwritten verdict over the page. A game whose page isn't a single right answer needs
-// its own words for a near miss — "not this one" is nonsense about a page of four picks.
+// its own words for a near miss: "not this one" is nonsense about a page of four picks.
 function bonusBannerText(correct, isTimeout) {
   // Nothing here times out and nothing here is wrong twice: a page is either named or given
   // up, so the bad banner reports the decision rather than a mistake, in the button's own words.
@@ -14403,7 +14403,7 @@ function bonusBannerText(correct, isTimeout) {
   const half = isTimeout && $("bonusDropdown") ? titleBegun($("bonusInput").value,
     [bonusPuzzle.song, ...(bonusPuzzle.also || []).map((t) => titleIndex.get(normalizeTitle(t)))].filter(Boolean)) : null;
   if (half) return `so close: you were writing ${censor(half.title)}`;
-  // Nothing is ever WRONG on an Only Here page — every card is real and every pick pays — so
+  // Nothing is ever WRONG on an Only Here page: every card is real and every pick pays, so
   // the banners grade the read rather than the answer, and the bad one only ever means the
   // clock or a card that wasn't the rarest.
   if (bonusGame && bonusGame.id === "only-here")
@@ -14441,7 +14441,7 @@ function bonusBannerText(correct, isTimeout) {
      actually tested is whether you could place a sentence nobody sang. */
   if (bonusGame && bonusGame.id === "the-capitals")
     return correct ? "that's where it was hidden" : isTimeout ? "the page ran out" : "not that one";
-  /* A passed page is neither won nor lost and must not be told it was wrong — the door exists
+  /* A passed page is neither won nor lost and must not be told it was wrong: the door exists
      so that not knowing is a decision, and a banner reading "not this one" over a deliberate
      pass would take that back. */
   if (bonusGame && bonusGame.id === "nashville")
@@ -14570,8 +14570,8 @@ function settleBonusRound(correct, detail, isTimeout = false) {
   const gained = bonusPageScore(correct);
   bonusScore += gained;
   /* The miss that ends an endless run, marked as the page settles rather than acted on: what
-     happens next is what happens after any page — the banner, the revealed title, the
-     countdown — and the only difference is what the countdown turns to. */
+     happens next is what happens after any page, the banner, the revealed title, the
+     countdown, and the only difference is what the countdown turns to. */
   if (bonusEndless && !correct) bonusDead = true;
   /* No verdict chime for two pages. A Nashville pass is neither right nor wrong (its banner and its
      margin mark say so), so the "wrong" note was the one thing still calling it a miss. And Then
@@ -14584,7 +14584,7 @@ function settleBonusRound(correct, detail, isTimeout = false) {
   if (input) input.disabled = true;
   hideBonusDropdown();
   $("bonusPlayBody").querySelectorAll(".bg-word").forEach((b) => { b.disabled = true; });
-  // The writing line has done its job, so put it away for the verdict — the round screen hides
+  // The writing line has done its job, so put it away for the verdict: the round screen hides
   // its play area at exactly this beat. It also gives back the space the verdict wants, which
   // is what keeps the countdown on screen instead of below the fold.
   $("bonusPlayBody").querySelectorAll(".bg-write, .bg-hint, .bg-worth, .bg-giveup, .bg-chain-cards").forEach((el) => { el.style.display = "none"; });
@@ -14595,7 +14595,7 @@ function settleBonusRound(correct, detail, isTimeout = false) {
   // The run's track listing, written up on the end card. Each game notes the one thing worth
   // remembering about its page: the word the impostor stood in for, the word that was missing, or
   // (Name That Song, where the song IS the answer) which record it came off.
-  // `album` and `words` are the Ruthless MODE's alone — the back cover prints neither. They ride
+  // `album` and `words` are the Ruthless MODE's alone: the back cover prints neither. They ride
   // here rather than in a second log because the mode's results page needs exactly this list
   // with two more columns on it: the album to tint the page's bead, and how many words were on
   // the page when it was named.
@@ -14608,7 +14608,7 @@ function settleBonusRound(correct, detail, isTimeout = false) {
   bonusLog.push({
     n: bonusRound, ok: correct,
     // Nashville alone: a page nobody called. It is NOT `ok`, because nothing was got right, and
-    // it must not be drawn as a miss either — see BG_DASH.
+    // it must not be drawn as a miss either, see BG_DASH.
     passed: bonusGame.id === "nashville" && nashvillePassed,
     // So Many Signs: the page was turned over to its second row. Pictures In My Mind reads it.
     turned: bonusGame.id === "so-many-signs" && signsTurned,
@@ -14623,10 +14623,10 @@ function settleBonusRound(correct, detail, isTimeout = false) {
     note: bonusGame.id === "spot-the-slip" ? bonusPuzzle.realWord
         : bonusGame.id === "sing-it-back" ? bonusPuzzle.answer
         // Redacted's pages are worth different amounts, and that number is the only thing the
-        // back cover can't already work out — so it takes the note column outright.
+        // back cover can't already work out, so it takes the note column outright.
         // What the page cost, in the currency each side actually charges. An endless page is
         // worth one page however much tape came off it, so "1 pts" would be the truth about
-        // nothing — but how much of the verse you had to buy is still the story of the page,
+        // nothing, but how much of the verse you had to buy is still the story of the page,
         // and now it is the whole of it.
         // Who it turned out to belong to, which is the one thing the listing's title column
         // cannot say. "hers" on her side rather than her name: the column clips at 10ch and the
@@ -14650,18 +14650,18 @@ function settleBonusRound(correct, detail, isTimeout = false) {
         // what that is here.
         /* The word, and on the ten-page side what it paid. An endless page pays one and is
            cleared only by the rarest card, so the number in front of the word would be a 1 on
-           every row that has one — the word alone is the run's vocabulary, which is what this
+           every row that has one: the word alone is the run's vocabulary, which is what this
            column was always for. */
         : bonusGame.id === "only-here" ? (correct
             ? (bonusEndless ? onlyPlayed.word.toLowerCase() : `${gained} · ${onlyPlayed.word.toLowerCase()}`)
             : bonusPuzzle.hand[bonusPuzzle.optimal[0]].word.toLowerCase())
         // The time alone. The word count is the more interesting number and it was tried here
         // first, but the note column runs out around six characters on a two-up listing and
-        // "1:23 · 62w" came back as "1:23 · …" — so the column keeps the one that adds up to
+        // "1:23 · 62w" came back as "1:23 · …", so the column keeps the one that adds up to
         // the score, and the verdict line is where a page's word count gets said in full.
         /* WHO IT REALLY WAS, which is the answer this page hid, exactly as every other game
            notes its own. "both" is spelled out rather than abbreviated because it is the one
-           the listing exists to show off — a run with one of those in it wants it legible at a
+           the listing exists to show off. A run with one of those in it wants it legible at a
            glance down the margin. */
         : bonusGame.id === "aaron-or-jack"
             ? (bonusPuzzle.by === "both" ? "both" : bonusPuzzle.by)
@@ -14736,7 +14736,7 @@ function settleBonusRound(correct, detail, isTimeout = false) {
     if (meta) meta.textContent = `${pressingName(bonusPuzzle.album, bonusPuzzle.track)} · track ${bonusPuzzle.track}`;
 
   } else if (bonusGame.id === "the-capitals") {
-    /* The sheet finishes itself, the same way Running Order's does — but with one more move,
+    /* The sheet finishes itself, the same way Running Order's does, but with one more move,
        because this page's question is worth keeping on screen and Running Order's was not. A
        track number is a coordinate and the listing prints it; a secret message is the other half
        of a PAIR, and the pairing is the whole thing the game is teaching. So the title is written
@@ -14768,7 +14768,7 @@ function settleBonusRound(correct, detail, isTimeout = false) {
        heading all along, so all the reveal owes is what the page was holding back: the album it
        came off, and the credit line the answer was read from. Both go in the meta under the
        rule, and the page ends as an ordinary lyric-sheet heading with the record it came off
-       named under it. The credit itself goes in the verdict line instead of here — see
+       named under it. The credit itself goes in the verdict line instead of here, see
        whoDetail for why the two must not both carry it. The cards above have already been
        turned over by the judge. */
     const meta = $("bonusWhoMeta");
@@ -14776,7 +14776,7 @@ function settleBonusRound(correct, detail, isTimeout = false) {
   } else if (bonusGame.id === "who-held-the-pen") {
     // The sheet finishes itself exactly as Aaron or Jack's does, and the album it hands over is
     // worth more here than it is there: the record is most of the answer on this question, which
-    // is the whole reason the page withheld it. The credit line goes in the verdict instead —
+    // is the whole reason the page withheld it. The credit line goes in the verdict instead,
     // see penDetail. The lines above have already been signed by the judge.
     const meta = $("bonusPenMeta");
     if (meta) meta.textContent = bonusPuzzle.album;
@@ -14815,7 +14815,7 @@ function settleBonusRound(correct, detail, isTimeout = false) {
     $("bonusCloud")?.insertAdjacentHTML("beforebegin", bonusSongHead(bonusPuzzle.song, ""));
     if (!correct) body.querySelector(".bg-sheet-title")?.classList.add("is-answer");
   } else if (bonusGame.id === "sing-it-back") {
-    // Whatever was in the gap — a wrong word, a half-typed one, nothing at all — the real
+    // Whatever was in the gap, a wrong word, a half-typed one, nothing at all, the real
     // word goes in, so the line is left whole and correct on the page.
     const gap = $("bonusBlank");
     holdRows();   // a page the clock took was never written into
@@ -14828,7 +14828,7 @@ function settleBonusRound(correct, detail, isTimeout = false) {
 
   // The verdict is written up the way the round screen writes one: the handwritten banner, then
   // what goes with it, then the countdown to the next page. Same furniture, same
-  // reading order — a bonus page is answered on this notebook's terms, not the shelf's own.
+  // reading order: a bonus page is answered on this notebook's terms, not the shelf's own.
   // What the countdown is counting down TO. An endless run's last page is the one it just lost
   // on, which nothing but `bonusDead` can know.
   const last = bonusEndless ? bonusDead : bonusRound >= BONUS_ROUNDS;
@@ -14842,7 +14842,7 @@ function settleBonusRound(correct, detail, isTimeout = false) {
   const fb = $("bonusFeedback");
   /* A PASSED PAGE IS THE THIRD STATE HERE TOO, and it is the last place on the shelf that had
      to learn it. The verdict is drawn from `correct`, so a pass came up as a red cross over
-     the words "left it alone" — the banner contradicting its own sentence, and taking back the
+     the words "left it alone": the banner contradicting its own sentence, and taking back the
      one thing the third door exists to say. It gets the pencilled dash the listing uses, and
      the neutral class, because nothing about the page was right or wrong. */
   const passed = bonusGame && bonusGame.id === "nashville" && nashvillePassed;
@@ -14873,7 +14873,7 @@ function settleBonusRound(correct, detail, isTimeout = false) {
    The round screen's countdown, on the shelf: the player's own auto-advance setting and their
    own countdown length, so a bonus page waits exactly as long as a real one. With auto-advance
    off it's a "next page" button instead and the run waits to be told. Unlike the round screen,
-   the countdown runs on a MISS too — these are ten quick pages and the shelf has always turned
+   the countdown runs on a MISS too. These are ten quick pages and the shelf has always turned
    its own; the reveal is still readable for the full count, and opening "in context" pauses it. */
 let bonusCdId = null;
 let bonusCdValue = 0;
@@ -14916,7 +14916,7 @@ function runBonusCountdown() {
   armBonusCountdown(1000);
 }
 
-// Leave the verdict and turn the page — the skip button, the "next page" button and Enter all
+// Leave the verdict and turn the page: the skip button, the "next page" button and Enter all
 // come through here. Guarded so it only fires while a verdict is actually on screen.
 function advanceFromBonusFeedback() {
   if (settingsPauseActive || !bonusLocked || bonusEnded || !bonusGame) return;
@@ -14937,7 +14937,7 @@ const BG_ARROW_R = `<svg viewBox="0 0 16 16" class="bg-arrow-svg" aria-hidden="t
 const BG_CROSS = `<svg viewBox="0 0 16 16" class="bg-mark-svg" aria-hidden="true"><path class="bg-mark-red" d="M4 4 L12 12 M12 4 L4 12" fill="none" stroke="#b23a3f" stroke-width="2" stroke-linecap="round"/></svg>`;
 /* A THIRD MARK, AND ONLY NASHVILLE CAN EARN IT: a page that was passed was not missed, and a
    red cross beside it takes back the only thing the third door was built to say. It is a
-   pencilled dash rather than a tick or a cross because it is neither — nobody called the page,
+   pencilled dash rather than a tick or a cross because it is neither: nobody called the page,
    so nothing about it was right or wrong. Drawn like the other two, since everything inside
    that card is ink. */
 const BG_DASH = `<svg viewBox="0 0 16 16" class="bg-mark-svg" aria-hidden="true"><path class="bg-mark-pencil" d="M4 8.2 L12 7.8" fill="none" stroke-width="2" stroke-linecap="round"/></svg>`;
@@ -14959,11 +14959,11 @@ const KEEPSAKE_COPY_MARK =
 
 // One line in pen under the game's name. Kept in the shelf's own record-shop voice, and read
 // off the same proportions for every game so no game reads as the important one.
-// `clean` — every page cleared — carries the top remark rather than a full score, because a
+// `clean`, every page cleared, carries the top remark rather than a full score, because a
 // game scored in points has a maximum nobody will ever reach (Redacted's 100 would mean naming
 // ten songs off untouched verses) and the perfect run it CAN have is a run with no misses.
 /* The line in pen under the game's name on an endless card. Priced in PAGES rather than in a
-   proportion, because there is no maximum here for a proportion to be of — which is the same
+   proportion, because there is no maximum here for a proportion to be of, which is the same
    reason bonusRemark cannot simply be handed a total and left to it. Flat, unexcitable wording:
    the number beside it is already the boast, and a card that whoops at nine pages has nothing
    left to say at forty. */
@@ -15011,7 +15011,7 @@ function bonusRemark(score, max, clean, missed) {
   return "a blank page";
 }
 
-/* The same remark in the shelf's voice, read off a time instead of a proportion — a run scored
+/* The same remark in the shelf's voice, read off a time instead of a proportion: a run scored
    in seconds has no maximum to be a fraction of, so it is graded on what a page averaged. The
    top remark is reserved for a run with nothing given up, for every other game's reason: a
    clean sweep is ten pages named, and a fast run built on two abandoned pages is not one. */
@@ -15028,12 +15028,12 @@ function ruthlessRemark(secs, clean) {
 /* ---------- The shelf's charms ----------
    The ONE thing a bonus run writes outside its own board. Everything else about the sandbox
    holds: no stats, no records, no history, no tally, no metrics, no skill XP. A charm is a
-   collection entry rather than a ranking, so it doesn't put a bonus run beside the main game —
+   collection entry rather than a ranking, so it doesn't put a bonus run beside the main game,
    which is the part of the sandbox that actually matters.
 
    TWO RULES GOVERN EVERY CALL BELOW, and both are easy to break by accident:
    1. A LENS run is Ruthless mode, not a shelf game. It leaves endBonusRun before any of this,
-      but the PAGE fold runs inside the shared loop, so it has to check ruthlessLensId itself —
+      but the PAGE fold runs inside the shared loop, so it has to check ruthlessLensId itself:
       without that, naming a song fast on a lens run would hand out a Spot the Slip charm.
    2. Nothing here may reach for the main game's unlock conditions. These games are unbalanced
       against it on purpose, so a bonus page must never satisfy a difficulty charm. */
@@ -15049,7 +15049,7 @@ function foldBonusPageCharms(correct, isTimeout) {
       unlock("flag-spot-the-slip-impostor-under-2s");
   } else if (bonusGame.id === "redacted") {
     // Both of these are about what the page COST, so they are mutually exclusive by
-    // construction — a page cannot be both untouched and bought out.
+    // construction: a page cannot be both untouched and bought out.
     if (correct && redactPeeled === 0) unlock("name-redacted-song-no-strips-removed");
     if (correct && bonusPuzzle.blocks && redactPeeled >= bonusPuzzle.blocks) unlock("name-redacted-song-after-buying-all-strips");
   } else if (bonusGame.id === "running-order") {
@@ -15060,7 +15060,7 @@ function foldBonusPageCharms(correct, isTimeout) {
       unlock("name-running-order-page-with-half-the-clock-left");
   } else if (bonusGame.id === "the-capitals") {
     /* Say My Name. Four of the seventy-two messages are a single proper noun and nothing else,
-       which is the only page in this pool with no route into it but having read the booklet —
+       which is the only page in this pool with no route into it but having read the booklet:
        there is no register to hear and no era to place in one word. A page rather than a run,
        for Both Ways' reason: a ten-page deal can contain none of them.
        Counted off the MESSAGE rather than off a list of the four titles, so the charm stays true
@@ -15079,12 +15079,12 @@ function foldBonusPageCharms(correct, isTimeout) {
     if (correct && !isTimeout && bonusRound > CLOUD_WIDE_PAGES) cloudSpareRun++;
   } else if (bonusGame.id === "aaron-or-jack") {
     // Both Ways. A single page rather than a run, because only four songs in the pool are joint
-    // productions and a run can be dealt none at all — a charm nobody can work towards on the
+    // productions and a run can be dealt none at all: a charm nobody can work towards on the
     // page in front of them would be a lottery wearing a collection's clothes.
     if (correct && !isTimeout && bonusPuzzle.by === "both") unlock("name-a-joint-production");
   } else if (bonusGame.id === "who-held-the-pen") {
     /* On My Own. A solo credit called right on one of the twelve titles PEN_GUESTS carries up
-       from 1989 onward — the records where she almost never wrote alone, and so the pages where
+       from 1989 onward: the records where she almost never wrote alone, and so the pages where
        the answer is one nobody reaches for. The three country records are excluded deliberately:
        a solo credit is the commonest single answer on all three, so calling one there is the
        default play rather than a read. Asked of the PAGE, since a deal can hold none of these. */
@@ -15100,11 +15100,11 @@ function foldBonusPageCharms(correct, isTimeout) {
 }
 
 // The charms a whole RUN earns. Called from endBonusRun below the lens fork, with the run
-// already banked — `swept` has to be on the board before Every Single One reads it, or a
+// already banked: `swept` has to be on the board before Every Single One reads it, or a
 // player's sixth sweep would not count itself.
 function foldBonusRunCharms(perfect, cleared) {
   /* Not just the lens run: the RETIRED card is barred here too. Ruthless Game is not one of the
-     six these charms are about — and it has no fail state, which would make every dev-only
+     six these charms are about, and it has no fail state, which would make every dev-only
      lens-less run a "clean sweep" of ten cleared pages. Anything the shelf's own list excludes,
      this excludes. */
   if (isRuthlessRun()) return;
@@ -15113,7 +15113,7 @@ function foldBonusRunCharms(perfect, cleared) {
      about a run of ten: a sweep, a page short of one, all ten clocks run out, the shelf-wide
      ledgers counting plays and sweeps off the roster's own keys. None of them can be true of a
      run with no last page, and an endless run does not write the board they are read from.
-     The page charms are the other way round and deliberately so — foldBonusPageCharms is left
+     The page charms are the other way round and deliberately so: foldBonusPageCharms is left
      alone, because By Heart is a fact about one page (named with half the clock still on it)
      and that page is the same page whichever side it was dealt on. */
   if (bonusEndless) {
@@ -15169,7 +15169,7 @@ function foldBonusRunCharms(perfect, cleared) {
   }
   // The two shelf-wide ledger charms, read off the board rather than off this run, so they
   // close on whichever game happens to be the last one. The roster is the shelf again now that
-  // Ruthless's descriptor lives outside it, so these count BONUS_GAMES straight — and the
+  // Ruthless's descriptor lives outside it, so these count BONUS_GAMES straight, and the
   // orphaned "ruthless-game" record an early notebook may still carry in BONUS_KEY is simply
   // never asked about, which is the right amount of attention to pay it.
   foldShelfLedgerCharms();
@@ -15177,8 +15177,8 @@ function foldBonusRunCharms(perfect, cleared) {
 
 /* The two shelf-wide ledger charms, read off the board rather than off any one run so they
    close on whichever game happens to be the last one. Lifted out of foldBonusRunCharms because
-   Track by Track never reaches it — that fold is the END of a run of ten pages, and this game
-   has none — so the ledger has to be readable from its ending too.
+   Track by Track never reaches it: that fold is the END of a run of ten pages, and this game
+   has none, so the ledger has to be readable from its ending too.
 
    ADDING THE NINTH GAME WOULD HAVE LOCKED BOTH OF THESE FOREVER, which is the trap worth
    naming here: a straight `BONUS_GAMES.every(...)` over BONUS_KEY asks a game that never writes
@@ -15193,7 +15193,7 @@ function foldShelfLedgerCharms() {
      was right while every entry on it was playable and became a trap the moment one was not:
      Nashville sits in BONUS_GAMES behind `ready: false` so the shelf can show its cover and say
      in words that it is not written yet, and a zine with no Play button can never be played or
-     swept — so both charms were unwinnable on every notebook, silently, with nothing failing.
+     swept, so both charms were unwinnable on every notebook, silently, with nothing failing.
      The filter is what the charms have always MEANT. "Every bonus game" is every game there is
      to play, which is the same set the shelf's own label counts, and a zine joining the
      shelf still makes both harder the day it becomes playable rather than the day it appears.
@@ -15207,7 +15207,7 @@ function foldShelfLedgerCharms() {
 }
 
 /* Track by Track's own charms, folded after the board has been written so a run that completes
-   the set counts itself — foldBonusRunCharms's rule, for the same reason. */
+   the set counts itself, foldBonusRunCharms's rule, for the same reason. */
 // Fast Forward's pace, in seconds a written track. Read the note on its row in config.js
 // before moving it.
 const TRACK_PACE_SECONDS = 2;
@@ -15242,7 +15242,7 @@ function foldTrackCharms(secs, rec) {
    could not see from the screen that ended it.
 
    TWO REASONS IT IS NOT INSIDE THE CARD, and they are worth keeping. The card is a keepsake of
-   the RUN — cover, score, remark, the pages listed — and backcard.js has to draw every line of
+   the RUN, cover, score, remark, the pages listed, and backcard.js has to draw every line of
    it, so a line added inside has to be written into `bonusBackRun` and rasterised too or the
    copy quietly disagrees with the page. And a charm is not part of what the run WAS; it is a
    thing you now own. So it lies next to the card on the desk the way a charm would, and the
@@ -15251,7 +15251,7 @@ function foldTrackCharms(secs, rec) {
    DELIBERATELY NOT renderResultRecap. That is a band with a label block, a five-charm cap, an
    overflow fold, hover pairing and a separate "also found" section, and the simplicity of this
    screen is the thing worth protecting. One line, every charm shown with its own name, and
-   absent entirely on a run that earned none — which is most runs, so the common case is the
+   absent entirely on a run that earned none, which is most runs, so the common case is the
    screen exactly as it was.
 
    Under them, the stickers the run turned up, drawn by the results page's own foundRecapHTML: the
@@ -15264,7 +15264,7 @@ function bonusCharmRow() {
   const items = ids.map((id) => {
     const a = ACH_BY_ID[id];
     // The description is the tooltip rather than the name, because the name is already printed
-    // beside the mark — a tooltip repeating what is on screen is a tooltip saying nothing.
+    // beside the mark: a tooltip repeating what is on screen is a tooltip saying nothing.
     return `<li class="bg-charm"><button type="button" class="bg-charm-go" aria-label="${escapeHtml(a.name + ". " + a.desc)}"` +
       ` data-achievement-id="${escapeHtml(id)}" style="--ach-theme:${achColor(a)}"` +
       ` data-tip="${escapeHtml(a.desc)}" data-tip-delay="120">` +
@@ -15281,7 +15281,7 @@ function bonusCharmRow() {
 /* Every charm in the row is the same request, "show me this one", so they all go to the one
    place. The back target is the PLAY SCREEN rather than "results": the card is still sitting in
    #bonusPlayBody and nothing has cleared it, so ← back turns straight onto the run you just
-   finished. It also keeps the no-URL invariant honest for free — routeTo pushes nothing for a
+   finished. It also keeps the no-URL invariant honest for free: routeTo pushes nothing for a
    `from` with no slug, so the charms panel opens without putting a run in the address bar. */
 function wireBonusCharmRow(root) {
   root.querySelectorAll(".bg-charm-go").forEach((b) =>
@@ -15328,7 +15328,7 @@ function endBonusRun() {
   stopChainBeat();
   playRunFlourish();   // the shelf turns pages like the notebook does, so it closes like it too
   /* A LENS run is the Ruthless mode and leaves here before a single line of the shelf's ending
-     runs — most of all before recordBonusRun, which would bank a mode run on the retired card's
+     runs, most of all before recordBonusRun, which would bank a mode run on the retired card's
      shelf board. The lens-less run below it is the dev-only whole-song game, and that one still
      ends on its back cover. */
   if (ruthlessLensId) { endRuthlessRun(); return; }
@@ -15340,20 +15340,20 @@ function endBonusRun() {
   const perfect = !endless && bonusLog.length === BONUS_ROUNDS && bonusLog.every((t) => t.ok);
   // The sweep clock, banked only when the run actually swept. A time off a run that dropped a
   // page is not a slower sweep, it is not a sweep, so it is thrown away rather than stored and
-  // compared — which is the whole reason the clock costs a player nothing to ignore.
+  // compared, which is the whole reason the clock costs a player nothing to ignore.
   const runSecs = (performance.now() - bonusRunStart) / 1000;
   const sweepSecs = (perfect && bonusSweeps(bonusGame)) ? roundHundredth(runSecs) : null;
   // Read BEFORE the run is banked: a first sweep and a faster one are both `isSweepBest`, and
   // only the second of them has beaten anything, so only the second may say so.
   const hadSweep = bonusRecord(bonusGame.id).sweep;
   // The endless board as it stood BEFORE this run, which is what the card's chase line is
-  // measured against — recordBonusRun has overwritten it by the line after.
+  // measured against: recordBonusRun has overwritten it by the line after.
   const prevEndless = endlessRecord(bonusGame);
   // And the ten-page side's, for the same line there, read as the card quotes it (see bonusBest).
   const prevTen = bonusBest(bonusGame);
   /* Two boards, and a run only ever writes to one of them. An endless run banks a depth under
      its own key and touches none of the ten-page numbers: no sweep, no `swept`, no best out of
-     a maximum. It is also why the finite call keeps every argument it had — there is no endless
+     a maximum. It is also why the finite call keeps every argument it had: there is no endless
      branch inside recordBonusRun and there should never be one. */
   const rec = endless
     ? recordBonusRun(endlessId(bonusGame), bonusScore)
@@ -15378,10 +15378,10 @@ function endBonusRun() {
   const max = bonusMaxScore(bonusGame);
   // The run written up on the back of its own zine: the cover, the score in pen, and the
   // ten tracks listed out with what each one turned on. A bonus run has no bracelet and no
-  // stats to show for itself by design, so the track listing is the keepsake — and it doubles
+  // stats to show for itself by design, so the track listing is the keepsake, and it doubles
   // as the only place the missed answers are all readable at once.
   // The chain line is Then What's alone, and the score sub is the "/60" a timed run doesn't
-  // have — both are pulled out here because the page and its PNG have to agree exactly.
+  // have: both are pulled out here because the page and its PNG have to agree exactly.
   /* The second line under the remark, and the games that have one can never collide: Then What
      is a points game and so never sweeps, and a sweep line only exists on a run that swept.
      The stamp above it already says CLEAN SWEEP, so this line says what the sweep cost rather
@@ -15533,8 +15533,8 @@ function endBonusRun() {
       bonusCharmRow() +
       /* THREE ACTIONS: back, the same again, and the OTHER SIDE of the same game. The third is
          the one worth explaining. A run ends at the moment the player knows exactly how that
-         side of the game feels, which is the moment they are most likely to want the other one
-         — and without this the trip is back to the shelf, find the zine, open it, find the right
+         side of the game feels, which is the moment they are most likely to want the other one,
+         and without this the trip is back to the shelf, find the zine, open it, find the right
          sticker. It carries the mark the shelf uses for what it is starting, the pencil for a
          ten-page run and the loop for an endless one, so the button and the sticker it stands in
          for are recognisably the same act (see endRow). */
@@ -15566,7 +15566,7 @@ function endBonusRun() {
   $("bonusShelfBtn").addEventListener("click", () => leaveBonusGame());
   $("saveBackBtn").addEventListener("click", saveBackPNG);
   /* Flicking through the run. What is on screen is what the keepsake copies, so the snapshot
-     moves with the listing — the alternative is a card that saves a different ten pages to the
+     moves with the listing: the alternative is a card that saves a different ten pages to the
      ten you were looking at when you pressed the button, which is the one thing the snapshot
      exists to prevent. */
   if (slices > 1) {
@@ -15597,7 +15597,7 @@ function endBonusRun() {
 /* ---------- Ruthless mode: the ending ----------
    The mode's own results path, taken instead of the back cover, and the whole reason the lens run
    is a gameType rather than a card. It writes the lens's best time, a history row and skill XP,
-   and it strings a bracelet — which is the point of the promotion: the most fun thing here used
+   and it strings a bracelet, which is the point of the promotion: the most fun thing here used
    to leave one number behind on a shelf board nothing else could see.
 
    Sandboxed like Custom and Guest, and for the same reasons. No lifetime tally: the ten songs
@@ -15632,7 +15632,7 @@ function foldRuthlessCharms({ pages, named, gaveUp, secs, prevLast }) {
   if (!ruthlessWrong && named > 0) unlock("finish-ruthless-run-with-no-wrong-guess");
   if (pages.some((t) => t.handout)) unlock("name-ruthless-page-just-after-its-title-appears");
   /* The loss cut correctly: a page handed back, penalty and all, and the run still came in under
-     the LAST one down this lens. Deliberately not under the best — a notebook with six sharp
+     the LAST one down this lens. Deliberately not under the best: a notebook with six sharp
      bests on it could never again beat one while carrying a give-up penalty, and a charm that
      good play can permanently close is exactly what this batch is not allowed to contain. The
      last run is a mark that moves every time you play, so the condition stands forever. */
@@ -15661,7 +15661,7 @@ function endRuthlessRun() {
   const prevLast = rec.plays > 0 ? rec.last : null;
   if (!devNoLog) {
     rec = recordRuthlessRun(lensId, secs, gaveUp, todayKey());
-    // The score column is pages NAMED and the time column is the run — which is the honest way
+    // The score column is pages NAMED and the time column is the run, which is the honest way
     // round, since the seconds are what the board ranks and the pages are what they bought.
     appendHistory({
       s: named, c: named, n: pages.length,
@@ -15672,7 +15672,7 @@ function endRuthlessRun() {
   }
 
   // The strand, one bead a page: tinted to the album the song came off, and a matte spacer
-  // wherever a page was handed back. Ten beads and no letter bead — the 13 belongs to a
+  // wherever a page was handed back. Ten beads and no letter bead: the 13 belongs to a
   // thirteen-round run and would be a borrowed flourish here.
   const results = pages.map((t) => t.ok);
   const albums = pages.map((t) => t.album || null);
@@ -15693,8 +15693,8 @@ function endRuthlessRun() {
      rule puts them, below the actions. */
   screens.results.classList.add("rl-end");
   // No tally means no setFinalTally, which is where the run stamp is normally pressed or
-  // cleared. Nothing here can earn one — every story is measured in roundResults, hints and
-  // timeouts, none of which a lens run touches — so the only stamp that could be standing is
+  // cleared. Nothing here can earn one: every story is measured in roundResults, hints and
+  // timeouts, none of which a lens run touches, so the only stamp that could be standing is
   // the last main-game run's, and it is taken off the page.
   screens.results.querySelector(".run-stamp")?.remove();
   setResultStamps(false, false);
@@ -15784,7 +15784,7 @@ function endRuthlessRun() {
      moment the results screen is shown for anything else (see showScreen). Moving it rather
      than printing a second strand keeps one #resultBracelet in the document, which is what
      lets renderFinishedBracelet, centreStrand and the keepsake PNG all go on working here
-     exactly as they do on every other ending — and it is the only strand on the page, so
+     exactly as they do on every other ending, and it is the only strand on the page, so
      nothing can steal its internal references. */
   const slot = $("resultPodium").querySelector(".rl-strand-slot");
   slot.insertBefore($("resultBracelet"), slot.firstChild);
@@ -15801,7 +15801,7 @@ function endRuthlessRun() {
   $("replayRuthless").addEventListener("click", () => startRuthlessMode(lensId));
 
   // The finished run, written down for the bracelet keepsake, which is pressed long after
-  // `bonusGame` and `bonusScore` have been cleared — the back cover's snapshot, for that reason.
+  // `bonusGame` and `bonusScore` have been cleared: the back cover's snapshot, for that reason.
   ruthlessCard = { lens: lens ? lens.label : "", secs, named, pages: pages.length,
     // The titles on the card again, for "Censor explicit words" switched with it up.
     relist: () => $("resultPodium").querySelectorAll(".rl-page-title").forEach((el, i) => { el.textContent = censor(pages[i].title); }) };
@@ -15992,7 +15992,7 @@ function unlockTicket(price, short) {
 }
 
 /* The wallet's fan. One stub per token up to three, because past three nobody counts
-   the objects — they read the numeral standing next to them. An empty wallet still
+   the objects: they read the numeral standing next to them. An empty wallet still
    draws one, ghosted in CSS, so the corner of the page is never simply blank. */
 function walletStubs(n) {
   const drawn = Math.max(1, Math.min(3, n));
@@ -16041,7 +16041,7 @@ function tallyMarks(done, total) {
 }
 
 // The pin: a drawing pin pushed in at an angle, grip up and needle running down to the
-// corner, so the glyph reads as a pin at a glance instead of needing to be worked out —
+// corner, so the glyph reads as a pin at a glance instead of needing to be worked out,
 // which the old head-on tack did not, at the 15px it renders inside a 24px button. Drawn
 // here like every other mark: one upright tack (cap, a waist flaring into the plate, the
 // needle) tipped 45 degrees, in pen line rather than silhouette so it sits with the desk's
@@ -16088,7 +16088,7 @@ const DARK_INVITE_MARK = `<svg viewBox="0 0 32 32" class="dark-invite-svg" aria-
   `</svg>`;
 
 // The way back: the same disc with nothing across it. The dark side's drawing is an eclipse, so
-// its opposite is the light let through — a plain gold disc with the corona already out at
+// its opposite is the light let through: a plain gold disc with the corona already out at
 // rest, since on this side there is nothing holding the light back. Its rays are drawn fresh
 // rather than mirrored off the eclipse's: two hands never rule the same nine lines twice.
 const LIGHT_INVITE_MARK = `<svg viewBox="0 0 32 32" class="dark-invite-svg" aria-hidden="true">` +
@@ -16135,7 +16135,7 @@ const agedSealSvg = (svg) => pourSeal(svg, "waxaged", AGED_SEAL_BODY, AGED_SEAL_
 const CHALLENGE_SEALS_AGED = lazySeals(agedSealSvg);
 
 // The dark side's seal: the same wax poured black. Derived exactly like the aged copy, but
-// the swap is wider — as well as the body reds and the pink relief, the deep red SHADOW
+// the swap is wider, as well as the body reds and the pink relief, the deep red SHADOW
 // tints have to move too, or a violet seal keeps casting red shadows. The bead rim, which
 // the aged seal leaves red, goes bright lilac here: that pop against the near-black body is
 // what makes it read as "black and purple" rather than just a dark blob.
@@ -16145,7 +16145,7 @@ const DARK_SEAL_BODY = {
   "#cd5c55": "#6b5480", "#b8413f": "#55406b", "#ae363b": "#4c3862", "#ad353a": "#4a3660",
   "#a72e33": "#443159", "#9c282e": "#3c2b4f", "#96262d": "#382848", "#93232a": "#352544",
   "#8a2028": "#2e203b", "#781a20": "#241a2e",
-  "#b04046": "#a274d8",   // the beaded rim — the violet that carries the whole seal
+  "#b04046": "#a274d8",   // the beaded rim: the violet that carries the whole seal
 };
 const DARK_SEAL_HILITE = {
   "rgba(250,188,168,0.4)": "rgba(206,180,240,0.4)", "rgba(255,216,198,0.17)": "rgba(216,198,246,0.17)",
@@ -16203,11 +16203,11 @@ function recordSeals(id, rec) {
 }
 
 // Every wax seal carries internal SVG ids (the blob path, the gradients, the wax filter),
-// scoped by challenge id — which is only unique while ONE copy of that seal is in the
+// scoped by challenge id, which is only unique while ONE copy of that seal is in the
 // document. Two routinely are: the play page's corner stamp stays in the (now hidden) game
 // screen after a run ends, and the challenge card then stamps the same seal again. A
 // duplicate id means the card's href/url(#…) references resolve to the FIRST match, the one
-// buried in a display:none screen, and the seal renders washed-out taupe — which is exactly
+// buried in a display:none screen, and the seal renders washed-out taupe, which is exactly
 // what a DEFEATED seal looks like, on a challenge you had just failed or walked out of. Only
 // a reload cleared it. So every render gets its own id scope: put seal markup through here,
 // never straight from the maps above.
@@ -16218,7 +16218,7 @@ function sealMarkup(svg) {
   return svg.replace(/(wax(?:aged|dark|jet)?)-/g, `$1${n}-`);
 }
 
-// Difficulty rating — cassette tapes (1 easy → 3 hard). Echoes the dark-shell +
+// Difficulty rating: cassette tapes (1 easy → 3 hard). Echoes the dark-shell +
 // cream-label cassette desk prop; the shell is recoloured per tier by the
 // wrapper's t1/t2/t3 class (green → orange → red, set in CSS).
 const TAPE_GLYPH = `<svg viewBox="0 0 24 16" class="tape-glyph" aria-hidden="true"><rect class="tape-shell" x="1" y="1.6" width="22" height="12.8" rx="2.2"/><rect class="tape-label" x="5" y="3.3" width="14" height="3.2" rx="0.7"/><circle class="tape-reel" cx="8.5" cy="10.2" r="2.4"/><circle class="tape-reel" cx="15.5" cy="10.2" r="2.4"/></svg>`;
@@ -16238,7 +16238,7 @@ function openChallenges(from, focusId) {
   challengesBackTarget = backWithoutLoop("challenges", from);
   if (challengesBackTarget === from) challengesBackScrollY = window.scrollY;
   routeTo("challenges", from);
-  // Arriving at the page always starts with the dark rules folded away — they're an aside
+  // Arriving at the page always starts with the dark rules folded away: they're an aside
   // you go looking for, not the first thing the card says.
   challDetailPeek = false;
   challReturnConfirmId = null;
@@ -16268,14 +16268,14 @@ function firstSuperHardChallenge() {
 //   • The window is left exactly where the page you came FROM was scrolled to (showScreen
 //     doesn't reset it, and focuses with preventScroll so nothing resets it by accident). A
 //     tile sitting a screenful down the Mastery page would otherwise hand you a destination
-//     scrolled past its own top — worst on narrow layouts, where a page is at its tallest.
+//     scrolled past its own top: worst on narrow layouts, where a page is at its tallest.
 //     So the window goes to the top first, before anything is measured.
 //   • The destination has no layout at the moment it's asked for: it was display:none a tick
 //     ago, and an inner scroller has no height until its content has arrived.
-//     Hence the retry loop — wait for a real measurement rather than guessing at the flip's
+//     Hence the retry loop: wait for a real measurement rather than guessing at the flip's
 //     duration. `find` returns null until its target exists, so it can be re-run each frame.
 //   • The jump is instant on purpose. The page is already arriving on a page turn, and a
-//     scroll animating underneath that turn is two motions at once — the destination should
+//     scroll animating underneath that turn is two motions at once: the destination should
 //     simply be where it belongs by the time the flip lands.
 function revealAfterFlip(find, opts) {
   const o = opts || {};
@@ -16297,7 +16297,7 @@ function revealAfterFlip(find, opts) {
   const step = () => {
     const el = find();
     const scroller = o.within ? o.within() : null;
-    // Not laid out yet (or, for an inner scroller, not yet given a height) — try again next frame.
+    // Not laid out yet (or, for an inner scroller, not yet given a height). Try again next frame.
     if (!el || (o.within && (!scroller || !scroller.clientHeight)) || !el.getClientRects().length) {
       if (--tries > 0) requestAnimationFrame(step);
       return;
@@ -16317,8 +16317,8 @@ function revealAfterFlip(find, opts) {
     // changing the height of the BOX while its content stands still, or the opposite way: the
     // keepsakes drawer settles by its content, since a modal card's height is pinned by
     // max-height from the first frame while its CONTENT is still arriving. Watching the box
-    // alone ends the loop on the SECOND frame for that second case — a pinned height never
-    // changes, so nothing keeps it going — and the sticker shelf sits below a wall of polaroids
+    // alone ends the loop on the SECOND frame for that second case: a pinned height never
+    // changes, so nothing keeps it going, and the sticker shelf sits below a wall of polaroids
     // whose images are still resolving, which moves the target after the last placement. So the
     // door would land somewhere up the polaroid wall. Watching the content height too costs
     // nothing (the retry budget is the same 40 frames) and covers both directions.
@@ -16877,7 +16877,7 @@ function renderChallengeDetail(id) {
   }
 
   // The dark side, sitting beside Play. Only rendered for challenges that actually have one
-  // authored — a permanently locked button on a challenge with no dark side would be a lie.
+  // authored: a permanently locked button on a challenge with no dark side would be a lie.
   // Greyed with a padlock until the challenge itself is beaten, then inked black.
   let darkAction = "";
   const darkOpen = darkSideUnlocked(id);
@@ -16928,18 +16928,18 @@ function renderChallengeDetail(id) {
   };
   let meta = rec.defeated || rec.attempts ? recordLine(c, rec.defeated, rec.best, rec.closest, rec.attempts) : "";
 
-  // "What changes on the dark side?" — the rules you're being offered, readable without
+  // "What changes on the dark side?": the rules you're being offered, readable without
   // committing to a run. Rather than printing a diff underneath, it swaps the card's own
   // rule/goal/mods text for the dark figures, written in violet: the same three lines in the
   // same three places, so the change is legible as a change instead of as a second paragraph
-  // to cross-reference. Same gate as the button — beating the base earns the reveal.
+  // to cross-reference. Same gate as the button: beating the base earns the reveal.
   //
   // The card therefore does sit in a state, which an earlier tabs pass got badly wrong, so
   // three things make the state impossible to miss or to be stuck in: every swapped line is
   // violet, a "dark side" label rides beside the challenge name while it's showing,
   // and the toggle below reads "show me the light side again". Crucially the ACTION ROW never
-  // changes — Play still starts the base run, Dark Side still starts the dark one, both one
-  // click away — so the state changes what you're reading, never what a button does.
+  // changes: Play still starts the base run, Dark Side still starts the dark one, both one
+  // click away, so the state changes what you're reading, never what a button does.
   //
   // WHY BOTH SIDES ARE PRINTED AT ONCE. The two readings are never the same length, and the
   // flip used to jolt the card because of it: measured across the roster it moved the Play
@@ -16948,7 +16948,7 @@ function renderChallengeDetail(id) {
   // one of them. So every swappable line now prints BOTH readings into a single grid cell
   // with one of them hidden. The cell is always as tall and as wide as the longer side, and
   // the shorter side simply leaves the gap where the other's words would have gone. Nothing
-  // on the card can move, and the flip reduces to one class on the root — cheap enough to
+  // on the card can move, and the flip reduces to one class on the root, cheap enough to
   // hang off a hover.
   const canPeek = open && darkOpen;
   const dk = canPeek ? resolveChallenge(c, true) : null;
@@ -16981,8 +16981,8 @@ function renderChallengeDetail(id) {
   // quietest thing in the column the loudest object in it: a full-width panel with its own
   // stock, edge, stamp and drop shadow, sitting under a Play button it outweighed.
   //
-  // Now the wait is pencil — seven hand-cut tally marks, the unearned ones ghosted so the shape
-  // of what you are filling reads from the first stroke — and the offer is one line of red pen.
+  // Now the wait is pencil: seven hand-cut tally marks, the unearned ones ghosted so the shape
+  // of what you are filling reads from the first stroke, and the offer is one line of red pen.
   // Eligibility stays on the challenge forever once earned; the offer only appears while the
   // undefeated token-bought challenge is open.
   // One name for it throughout: you hand a challenge back. And none of it shows once every card a
@@ -17149,7 +17149,7 @@ function renderChallengeDetail(id) {
     db.addEventListener("click", () => startFromCard(db.dataset.dark, { dark: true }));
     // Hover the button and the card reads in the rules that button would deal you; take the
     // pointer away and it snaps back. Only honest because the flip cannot move anything (see
-    // the swap note above) — before that, a hover preview would have thrown the page around
+    // the swap note above): before that, a hover preview would have thrown the page around
     // under the cursor. Focus does the same, so a keyboard tab gets the same look, and the
     // pinned toggle underneath still holds the dark side open for reading at leisure.
     const hover = (on) => { challDetailHover = on; paintPeek(); };
@@ -17167,8 +17167,8 @@ let afSelectedDiff = "medium";        // the difficulty tab that album menu has 
 let albumFocusScrollY = 0;             // restored after returning from an album menu
 
 // Status mark for an album row, scaling with how hard it was beaten/perfected. The exact
-// visual tiers are styling — the data (beatenDiff/perfectedDiff) drives which one shows.
-// Short caption for a board tile — long titles are trimmed so each name sits on one line.
+// visual tiers are styling: the data (beatenDiff/perfectedDiff) drives which one shows.
+// Short caption for a board tile: long titles are trimmed so each name sits on one line.
 function albumTileName(a) {
   if (a === "The Tortured Poets Department") return "TTPD";
   if (a === "The Life of a Showgirl") return "Life of a Showgirl";
@@ -17177,7 +17177,7 @@ function albumTileName(a) {
 
 /* ---------- The difficulty picker on a "pick a mode, then play" panel ----------
    Album Focus and the guest catalogues both end on the same question the front page asks:
-   which difficulty is this being written at? So they ask it with the FRONT PAGE'S CONTROL —
+   which difficulty is this being written at? So they ask it with the FRONT PAGE'S CONTROL:
    the notebook index tabs, each rung carrying its own highlighter wash when it is picked,
    and lyricist set past a dashed divider because it is a different modality, not a sixth
    rung. What sat here before was a row of bordered chips invented for these two screens
@@ -17277,14 +17277,14 @@ function trackGame() { return BONUS_GAMES.find((g) => g.id === "track-by-track")
 
 /* Built fresh every time rather than cached, and the reason is the guest shelf. A guest run
    SWAPS the corpus `allSongs` points at, so an index built during one and kept would leave
-   Taylor's albums being numbered off somebody else's catalogue for the rest of the session —
+   Taylor's albums being numbered off somebody else's catalogue for the rest of the session:
    the exact shape of bug the guest-shelf notes warn about for any derived index. It is a walk
    over 291 songs twice a run, which is nothing, and it cannot go stale. */
 function trackIndexNow() { return buildTrackIndex(allSongs); }
 
 /* Every album that can be written out: the twelve studio records, in the order the shelf's own
    album lists use. STUDIO_ALBUMS rather than the keys of anything, for the reason the masthead
-   inks have — an object's keys hoist "1989" to the front and quietly reorder the shelf. */
+   inks have: an object's keys hoist "1989" to the front and quietly reorder the shelf. */
 function trackAlbums(index) { return STUDIO_ALBUMS.filter((a) => index.albums.includes(a)); }
 
 // The record the shelf tile and the open leaf get, as bonusRecordRows' rows. The fastest album WITH
@@ -17311,8 +17311,8 @@ function trackRecordRows() {
 
    TWELVE SLEEVES, AND THEY ARE LANDSCAPE. The shelf one click back is a rack of upright zine
    covers and Album Focus owns a board of twelve album squares, so a board of upright cards here
-   would read as one of those two dealt again. These lie on their side — wider than they are
-   tall, which is a silhouette neither of those screens uses — and they are pasted up out of the
+   would read as one of those two dealt again. These lie on their side, wider than they are
+   tall, which is a silhouette neither of those screens uses, and they are pasted up out of the
    shelf's own torn stock (js/sleeves.js, drawn with js/zine.js's workshop) rather than ruled
    like a table. A record you have written out wears its time on a second torn label, so the
    played and the untouched are told apart by the card itself and not by a column of type. */
@@ -17352,7 +17352,7 @@ function renderTrackPicker() {
     const time = rec ? fmtTimeFine(rec.best) : "";
     const said = rec ? `best ${time}, played ${rec.plays}` : "never written out";
     // The caption carries the track count and NOTHING ELSE. It has to hold one line on a card
-    // 127px wide on a phone, and "never written out" hung underneath does not — nor does it need
+    // 127px wide on a phone, and "never written out" hung underneath does not, nor does it need
     // to, because a record with no time label on its sleeve is already saying exactly that.
     cards += `<button type="button" class="tbt-rec${rec ? " is-done" : ""}" data-album="${escapeHtml(album)}"` +
         ` aria-label="${escapeHtml(album)}, ${sheet.total} tracks: ${escapeHtml(said)}">` +
@@ -17373,7 +17373,7 @@ function renderTrackPicker() {
   el.querySelectorAll(".tbt-rec").forEach((b) =>
     b.addEventListener("click", () => startTrackRun(b.dataset.album)));
   /* A sleeve's labels are measured off the real writing, which cannot be done until Caveat has
-     actually arrived — before that the module falls back to a counted width and the strips run a
+     actually arrived: before that the module falls back to a counted width and the strips run a
      little loose. Draw once more when the fonts settle, and only once, so a board opened on a
      cold cache still ends up with paper cut to its own lettering. */
   if (!trackFontsSettled && typeof document !== "undefined" && document.fonts) {
@@ -17445,7 +17445,7 @@ function beginTrackSheet() {
   flipAwayToScreen("bonusplay", begin);
 }
 
-// Walk past anything already written in. That is the alt takes on a fresh sheet — the second
+// Walk past anything already written in. That is the alt takes on a fresh sheet: the second
 // cuts whose honest answer is a title sitting higher up the same record, printed rather than
 // asked so the sheet never demands a duplicate of a track you already wrote.
 function skipToNextBlank() {
@@ -17456,7 +17456,7 @@ function trackDone() { return !!trackSheet && trackAt >= trackSheet.slots.length
 
 /* THE LINE THE PEN IS ON, inked in the record's own colour. What marked the place before was
    a grey wash over the whole row under a hard-ended bar in the era colour, which read as a
-   table's hover state under a loading bar — and a pale wash over an empty line reads as a
+   table's hover state under a loading bar, and a pale wash over an empty line reads as a
    skeleton placeholder, which is the one thing a hand-made page must never look like.
    A stroke cannot be mistaken for either, because it is a line rather than a block: this is
    the ruled line gone over in pen. It is DRAWN rather than given a border, so it can swell and
@@ -17533,7 +17533,7 @@ function renderTrackSheet(finished = false, preserveInput = false) {
     `</div>` +
     /* The writing line goes inside a wrapper of its own so ONE element can be made sticky.
        bonusWritingLine returns the input area and the hint as SIBLINGS, and sticking both to
-       bottom:0 lands them on top of each other — the hint reads through the input, which is
+       bottom:0 lands them on top of each other. The hint reads through the input, which is
        exactly what the first build shipped. */
     (finished ? "" : `<div class="tbt-pen">` + bonusWritingLine({
       placeholder: "track " + (trackSheet.slots[trackAt] ? trackSheet.slots[trackAt].n : "") + "…",
@@ -17570,9 +17570,9 @@ function repaintTrackSheet() {
 /* THE SHEET IS SNAPPED ONTO THE PAPER'S OWN RULING. .card paints ruled paper at a `--line`
    pitch from the top of its padding box, and the rows are exactly one line tall, so the only
    thing standing between the handwriting and the printed lines is wherever the sheet happens
-   to start. That is not a constant — the HUD, the clock readout and the album's own name all
+   to start. That is not a constant, the HUD, the clock readout and the album's own name all
    move with the viewport and the text-size setting, and a wrapped heading moves it by a whole
-   line — so it is measured rather than written down, the same way the picker measures its
+   line, so it is measured rather than written down, the same way the picker measures its
    lettering rather than assuming it.
    The push is applied to the WHOLE sheet and not just the list: the slack is then spent above
    the heading, where up to a line of it is invisible, instead of opening and closing the gap
@@ -17693,7 +17693,7 @@ function showTrackRow(atOnce = false) {
    Reuses the Ruthless count-up clock's baseline (`ruthlessStart`) deliberately and not by
    accident: the Settings pause already captures and restores exactly that, so a run is never
    charged for the seconds the notebook was shut, and a second baseline would need the same
-   machinery written twice. What it does NOT take is the word drip or the pace bar — see
+   machinery written twice. What it does NOT take is the word drip or the pace bar, see
    startRuthlessClock, which asks isTrackRun() for both. */
 
 // The gauge is PROGRESS THROUGH THE RECORD rather than a read on the clock. There is no expected
@@ -18013,7 +18013,7 @@ function fitRuthlessSheet(doc, card) {
   // 2px of slack: sub-pixel rounding in the measure is enough to put a scrollbar on a page that
   // is otherwise exactly the height of the window, and a scrollbar for one pixel is still a scroll.
   const room = Math.max(0, Math.round(window.innerHeight - restingBottom - deskBelow - linksBelow - 2));
-  // What must be true is that the DOCUMENT ends up inside the room — not that it matches the
+  // What must be true is that the DOCUMENT ends up inside the room, not that it matches the
   // number we asked for. Asking for the whole room can overflow, because the type scales off the
   // ask and drags the content's own minimum up with it, so binary search the ask instead. Height
   // rises monotonically with the ask, which is what makes the search sound; comparing against the
@@ -18042,7 +18042,7 @@ function fitRuthlessSheet(doc, card) {
   settle(`${ask}px`);
 }
 /* Two passes, and the second one A FRAME LATER. Straight after a window resize the first measure
-   reads chrome that is still laid out for the old height and comes back short — the vh-sized blurb,
+   reads chrome that is still laid out for the old height and comes back short: the vh-sized blurb,
    strapline and footnote have not been re-resolved yet, and forcing layout inside the same task
    does not make them so. A second pass on the next frame measures a page that has settled, and the
    fit is idempotent once it has, so a third would change nothing. The timeout is the backstop for
@@ -18155,7 +18155,7 @@ function renderRuthlessPage() {
 }
 
 /* A Ruthless mode run: ten pages whose streams all open on the chosen section. It runs on the
-   shelf's own machinery deliberately — the loop, the drip, the clock and the give-up are all
+   shelf's own machinery deliberately: the loop, the drip, the clock and the give-up are all
    the same, and the lens plus the ending are the only differences. */
 function startRuthlessMode(lensId) {
   const lens = ruthlessLens(lensId);
@@ -18297,12 +18297,12 @@ function closeAlbumDetail() {
    The tray is a sub-page of the board, routeless, exactly like the album detail beside it. It
    needs no preview of its own and must never grow one: the masthead is in normal flow directly
    above this page, so tapping a swatch repaints the real title in front of you. That is also the
-   page's one hard layout rule — keep it short enough that the masthead stays on screen. */
+   page's one hard layout rule: keep it short enough that the masthead stays on screen. */
 
 // Beating earns the ink. Perfecting is deliberately NOT asked for here; that tier gilds the
 // star instead, so the two rewards stay one decision each.
 function inkUnlocked(album) { return !!albumFocusRecord(album).beaten; }
-// The thirteenth ink has no album of its own: all twelve buy it. Beaten, not perfected — it is
+// The thirteenth ink has no album of its own: all twelve buy it. Beaten, not perfected: it is
 // the same rung as every other ink, just asked for twelve times over.
 function shuffleUnlocked() { return STUDIO_ALBUMS.every((a) => inkUnlocked(a)); }
 // "" (the house gold), the shuffle, or one of the twelve. Everything that reads settings.titleInk
@@ -18332,7 +18332,7 @@ function guardTitleInk() {
 // The perfect tier. Beating an album buys its ink; perfecting it sets a twinkle of gold leaf
 // beside the star above the i, leaving the star itself the ink at full strength. The leaf follows
 // the ink being WORN rather than the board as a whole, so a notebook that has perfected six
-// albums still shows a bare star while it wears the seventh's ink — the gild is a thing about
+// albums still shows a bare star while it wears the seventh's ink: the gild is a thing about
 // this ink, not a badge for the shelf.
 //
 // Its own function rather than a few lines inside applySettings because it answers to TWO
@@ -18403,7 +18403,7 @@ function paintTitleGild() {
 // The tab icon is the fifth surface wearing the ink, and the only one CSS cannot reach: a
 // favicon is a document of its own, not an element on the page. So it is drawn in JS and handed
 // over as a blob url, which also steps around the service worker's cached copy of
-// icons/favicon.svg — that file stays as the no-JS and social fallback.
+// icons/favicon.svg. That file stays as the no-JS and social fallback.
 //
 // The DAY ink, always. The tile is cream paper at midnight too, so the night column (tuned for a
 // dark masthead) would be wrong on it; that is the whole reason the palette states both halves.
@@ -18492,7 +18492,7 @@ const INK_STAR = `<svg class="ink-sw-leaf" viewBox="0 0 34 24" aria-hidden="true
    every pick, and a pair that re-rolled under your thumb would read as a rendering fault rather
    than as the ink changing. Only a reload moves it.
 
-   Two of the TWELVE, never the same one twice — a pair that came up equal would print a flat
+   Two of the TWELVE, never the same one twice: a pair that came up equal would print a flat
    chip and put the original bug back on screen. Drawn from the inks rather than the era washes
    because [data-ink] is a palette any element can wear and it already answers on all four desks
    (day, night, and both high-contrast columns); see the note in styles.css. */
@@ -18503,7 +18503,7 @@ const ERA_CUT_PAIR = (() => {
   return [slugs[a], slugs[b]];
 })();
 // The field layer behind Era ink's word: two <i>s in the rolled inks, clipped to either side of
-// the diagonal by .era-cut in styles.css. aria-hidden — the chip's own label already says which
+// the diagonal by .era-cut in styles.css. aria-hidden: the chip's own label already says which
 // ink this is, and the fields are a sign, not information.
 function eraCutFields() {
   return `<span class="era-cut" aria-hidden="true">` +
@@ -18514,7 +18514,7 @@ function eraCutFields() {
 // One swatch: a chip of the ink with the word it will actually write, and its name beneath.
 // A locked one is a dashed slot naming the album that opens it, so the tray doubles as a second
 // reading of the board it hangs off. The chip carries its own data-ink, which is why the palette
-// in styles.css is keyed on [data-ink] rather than body[data-ink] — and it carries one ALWAYS,
+// in styles.css is keyed on [data-ink] rather than body[data-ink], and it carries one ALWAYS,
 // including the house gold's "brand". An empty attribute is not the same as no attribute here:
 // --mast-ink inherits, so a keyless chip paints itself in whatever ink the body is wearing, and
 // brand gold's chip went navy behind a navy title.
@@ -18569,7 +18569,7 @@ function renderInkTrayPage() {
   });
   // Last, and last on purpose: it is the only one the other twelve have to be finished to reach,
   // so it reads as the end of the row rather than another colour in it. Its chip is the reward
-  // demonstrating itself — it wears the era of whatever is loaded, so it is never the same twice.
+  // demonstrating itself: it wears the era of whatever is loaded, so it is never the same twice.
   sw += inkSwatch(MAST_SHUFFLE, MAST_SHUFFLE_NAME, null, worn === MAST_SHUFFLE, shuffleUnlocked());
 
   el.innerHTML =
@@ -18581,7 +18581,7 @@ function renderInkTrayPage() {
         `<b>${owned}</b>of ${albums.length} inks earned` +
         // Second line, not a clause: the <b> above is the hand-set headline numeral and the leaf
         // is a footnote to it. Worded to match the board's "perfected N of 12" exactly, and kept
-        // to that length — the counter sits beside the header line, and a longer footnote pushes
+        // to that length: the counter sits beside the header line, and a longer footnote pushes
         // it wide enough to wrap the header.
         (gilded ? `<span class="chall-beaten-perf">gilded ${gilded} of ${albums.length}</span>` : "") +
       `</span></span>` +
@@ -18704,7 +18704,7 @@ const guestHangLayout = new Map();
    The lineup is every catalogue on this rail at once, so the rail is where it belongs, and the
    object it wants to be is the one thing a rail of single-artist guest passes is missing: the
    crew laminate that gets you into all of them. It is not a guest and is deliberately not in
-   GUESTS — nothing that walks the playable-guest paths (the randomiser, the board, the
+   GUESTS: nothing that walks the playable-guest paths (the randomiser, the board, the
    catalogue charms, loadGuest) can see it, exactly as the coming-soon entries cannot.
    It hangs at slot zero on the shortest strap, and dead straight while every pass around it
    lies at an angle, because straight among crooked is what makes a thing look deliberate. */
@@ -18799,7 +18799,7 @@ function guestPerRail() {
   return Math.max(2, Math.min(5, fit));
 }
 // How the slots divide across the rails. Filling each rail to the maximum leaves the last one
-// stranded (4+4+2), so the count that fits only decides how FEW rails we need — the slots are
+// stranded (4+4+2), so the count that fits only decides how FEW rails we need: the slots are
 // then spread evenly over them, and the rails being centred hides the odd one out.
 function guestRailPlan() {
   const rails = Math.max(1, Math.ceil(GUEST_SHELF_SLOTS / guestPerRail()));
@@ -19189,8 +19189,8 @@ function closeGuestDetail() {
 
 // The pass turned over: what is actually in this catalogue. The record list comes straight
 // from the file, so it can never drift from what a guest round would draw on.
-/* The laminate's panel. It borrows the guest detail's shape on purpose — same head, same
-   sections, same difficulty tabs, same act row — because the shelf has one grammar and the
+/* The laminate's panel. It borrows the guest detail's shape on purpose, same head, same
+   sections, same difficulty tabs, same act row, because the shelf has one grammar and the
    lineup arriving with its own would read as a different feature bolted on. What differs is
    what it can honestly print: a guest quotes its own song and record counts off its file,
    while the blend's are only true once every catalogue has been fetched and deduped, so this
@@ -19206,7 +19206,7 @@ function closeGuestDetail() {
 
    THE DECK HAS ITS OWN PANEL and the laminate carries only a stub of it. It used to be a
    twenty-four cell grid sitting between the catch and the difficulty tabs, which pushed the
-   thing you came to the laminate to do — read the rule, pick a difficulty, deal — below the
+   thing you came to the laminate to do, read the rule, pick a difficulty, deal, below the
    fold. Twenty-four rules and a one-screen decision are two different jobs. Split, both get
    what they need: the laminate says how many you hold and offers the deck, and the deck gets
    room to print what each card actually ASKS, which the grid never had space for and left
@@ -19265,7 +19265,7 @@ function lineupBoardStubHTML() {
 
 /* The deck panel: four suits, and under each the cards it deals, with the rule printed and the
    record beside it. Grouped by suit rather than listed flat because the suit is what a card
-   PROMISES — a hand is read as a mix of families — and because four headed blocks are how the
+   PROMISES: a hand is read as a mix of families, and because four headed blocks are how the
    deck is designed (scripts/lineup/goal-cards.html) and how the felt deals it. */
 function renderLineupBoardPage() {
   const el = $("lineupBoardBody");
@@ -19690,7 +19690,7 @@ let justEarnedIndex = -1; // bead that just became a trinket, for the swing-in
 // The shuffle behind a "random" trinket strand. Per RUN, not per render and not per bead
 // index: the bracelet is rebuilt on every page turn, so a seed that moved with the render
 // would reshuffle the strand under the player between pages, and a seed that was only the
-// bead index would make bead 3 a moon on every bracelet forever. Never persisted — no
+// bead index would make bead 3 a moon on every bracelet forever. Never persisted: no
 // bracelet outlives its run. The one apparent exception is the saved daily snapshot, which
 // redraws a finished run's strand hours later; the daily overrides this with its own
 // date-derived seed at both ends so the two renders agree (see startDaily / showDailyResult).
@@ -19838,7 +19838,7 @@ const hasBraceletOption = (opts, key) => !!opts && Object.prototype.hasOwnProper
 // is essential for saved Dailies and for special challenge dangles.
 function braceletRenderOptions(results, opts = {}) {
   // Impostor challenge: a bead that flagged a fake dangles a little devil, not the star.
-  // Read off what the page actually did, not off "a decoy page that scored" — those agree
+  // Read off what the page actually did, not off "a decoy page that scored": those agree
   // today only because flagging is the sole way to win a decoy page, and a strand should not
   // be resting on a coincidence between two other systems.
   const impostorCaught = hasBraceletOption(opts, "impostorCaught") ? opts.impostorCaught
@@ -20008,8 +20008,8 @@ function renderBraceletDetails(results, albums, opts) {
   const missed = results.filter((value) => value === false).length;
   const hinted = Array.isArray(opts.hinted) ? opts.hinted : [];
   const verseTiers = Array.isArray(opts.verseTiers) ? opts.verseTiers : [];
-  // Which finishes the strand used at all. Only "matte" is asked about — its presence is what
-  // makes the hinted count worth speaking — but the walk stays a walk rather than a hasMatte
+  // Which finishes the strand used at all. Only "matte" is asked about: its presence is what
+  // makes the hinted count worth speaking, but the walk stays a walk rather than a hasMatte
   // flag, because the spoken summary is where a new finish would want to be counted next.
   const allFinishes = [];
   for (let i = 0; i < filled; i++) {
@@ -20025,7 +20025,7 @@ function renderBraceletDetails(results, albums, opts) {
   if (recalled) parts.push(`${recalled} lyric recall${recalled === 1 ? "" : "s"}`);
   // Spoken, not printed. The tally above already says the score and the page count, so a
   // sighted player was reading the same run twice over. A screen reader has neither the tally's
-  // layout nor the strand (which is aria-hidden), which is why the sentence still exists — and
+  // layout nor the strand (which is aria-hidden), which is why the sentence still exists, and
   // why deleting the visible legend costs nobody anything: this line always said the same counts.
   if (summary) summary.textContent = parts.join(" · ") + ".";
 
@@ -20141,7 +20141,7 @@ function repaintFinishedBracelet() {
 // sliver. buildCardMeta gathers everything the export needs to frame it as a torn
 // notebook page: the run's headline + stat chips, the live colour tokens (so the
 // card matches whatever paper and palette is active), and the exact
-// strand markup already on the results screen — reused verbatim so the keepsake is
+// strand markup already on the results screen, reused verbatim so the keepsake is
 // pixel-identical to what the player just saw.
 function cardVars() {
   const cs = getComputedStyle(document.body);
@@ -20173,19 +20173,19 @@ const TALLY_PREVIEWS = {
 /* ---- The run-story stamp ----
    One rubber stamp, pressed crooked into the corner of the tally, when the run has a story
    worth a mark. It reads existing run arrays and writes nothing: no charm, no score, no
-   record. An ordinary run gets NO stamp, and that restraint is the whole design — a mark that
+   record. An ordinary run gets NO stamp, and that restraint is the whole design: a mark that
    turns up every time is a decoration, and a mark that turns up one run in five is a thing you
    notice. Do not add a consolation stamp for a run that merely finished.
 
    The stamp is a double-rule slab in --red-pen, deliberately the same family as the round
    screen's rarity stamp, because the notebook having ONE stamp language is coherence rather
    than confusion: the two never share a screen, and no story here is a rarity name. Two
-   disciplines keep them distinct anyway, and both are load-bearing — the story stamp is always
+   disciplines keep them distinct anyway, and both are load-bearing: the story stamp is always
    --red-pen and never a rarity tier hue, and it is always the larger press.
 
    There is deliberately no list of modes this applies to. Every story is a reading of the
-   arrays the ordinary answering loop fills — roundResults, hintsUsed, gameTimeouts,
-   roundRejects, lyricLineAnswers — so a mode that does not play that loop produces no story
+   arrays the ordinary answering loop fills, roundResults, hintsUsed, gameTimeouts,
+   roundRejects, lyricLineAnswers, so a mode that does not play that loop produces no story
    without being named anywhere: Ruthless writes a time rather than thirteen judged pages, and
    the bonus shelf ends on its own back cover and never reaches this screen at all. The data is
    the gate. Adding a mode list here would be a second gate to keep in step with the first. */
@@ -20289,7 +20289,7 @@ const RUN_STORIES = [
       && sungPages.filter((p) => p.late).length >= sungNeed(STORY_LATE_LINES) },
 ];
 
-let devStoryForce = null;   // dev panel only — a story id to press regardless of the run
+let devStoryForce = null;   // dev panel only: a story id to press regardless of the run
 
 /* The story this run earned, or null. A sealed Daily earns nothing until it is torn open:
    CLEAN COPY on a held-back result would announce a perfect run before the player chose to
@@ -20303,7 +20303,7 @@ function runStory() {
 }
 
 // Press it, or make sure last run's is gone. Called from setFinalTally, which every end path
-// with a tally goes through — Challenges, Album Focus, Custom, the guest shelf and Daily all
+// with a tally goes through: Challenges, Album Focus, Custom, the guest shelf and Daily all
 // land here, so the stamp needs no per-path wiring and cannot fall out of step with a new
 // ending that forgets to ask for it. The Ruthless card has no tally and presses no story
 // (every one of them is measured in main-game state a lens run never writes), so it clears
@@ -20311,7 +20311,7 @@ function runStory() {
 function renderRunStamp() {
   // Anchored to the PAGE, not to the tally column. The column carries a -14px paper-centring
   // shift and sits inside the card's asymmetric padding, so a stamp hung off it is dragged
-  // left — far enough on a phone to land on "the final tally". The card is the thing being
+  // left, far enough on a phone to land on "the final tally". The card is the thing being
   // stamped anyway, and it is already position:relative.
   const host = $("screen-results");
   if (!host) return null;
@@ -20544,7 +20544,7 @@ function buildCardMeta() {
     if (named) stats.push({ v: customPreset.name, l: "preset" });
   } else if (gameType === "challenge" && (challengeCard || currentChallenge)) {
     // Every challenge names itself here, base or dark. Only Thirty-One used to, so every other
-    // card — Vanishing Word, and its dark side — fell through to the fixed-13 branch below and
+    // card, Vanishing Word, and its dark side, fell through to the fixed-13 branch below and
     // came out of the exporter labelled "Classic", with nothing on the page saying otherwise.
     // Read off the run's own snapshot where there is one; the live state is the fallback for a
     // card pressed before endChallenge wrote it down.
@@ -20628,7 +20628,7 @@ function buildCardMeta() {
 }
 
 /* The bonus back cover's keepsake. Almost all of it was written down when the run ended
-   (see bonusBackRun); what's added here belongs to the moment the button is pressed — the
+   (see bonusBackRun); what's added here belongs to the moment the button is pressed: the
    zine's cover, the clock, the era's colours, and the player's signature. */
 function buildBackMeta() {
   const r = bonusBackRun;
@@ -20709,7 +20709,7 @@ async function saveKeepsakePNG(e, { btn, meta, copy, download, noun, onKept, int
   } catch (e2) {
     console.warn(noun + " PNG export failed:", e2);
     if (!wantDownload) {
-      // Clipboard-image writes aren't supported everywhere — fall back to a download.
+      // Clipboard-image writes aren't supported everywhere. Fall back to a download.
       try {
         await download(snapshot);
         kept = instead = true;
@@ -20759,7 +20759,7 @@ function saveBraceletPNG(e, intent = "copy", btn = null) {
 // deliberately not the bracelet's: keeping one must never hand out the charm that is the
 // keepsake charm of a main run and would put a bonus run's takings beside it. The two are
 // separate keepsakes and stay separately earned. (This handler was empty for exactly that
-// reason before One Last Souvenir existed — the emptiness was the sandbox, not an oversight,
+// reason before One Last Souvenir existed: the emptiness was the sandbox, not an oversight,
 // and naming a second charm here is what replaces it rather than a loosening of it.)
 function saveBackPNG(e) {
   if (!bonusBackRun) return;
@@ -20927,7 +20927,7 @@ function renderNotebookPageRegister(el, page, total, accent = "") {
    `correctStreak`, which the charms have kept for a long time, and writes nothing: no score,
    no stat, no record. Taking this whole section out would leave the game's numbers identical.
 
-   Ordinary rounds only. The sandboxed gameTypes are left alone deliberately — Challenges and
+   Ordinary rounds only. The sandboxed gameTypes are left alone deliberately: Challenges and
    the bonus shelf already draw their own progress language in this same gutter, and Ruthless
    scores in seconds where low wins, so a streak flourish there would be cheering the wrong
    direction. */
@@ -21097,7 +21097,7 @@ function renderLives() {
 
    THE TITLE CHECK IS THE POINT OF THIS FUNCTION. The credits file is keyed by title and matched
    to songs.json on a straight lookup, so a title spelled even slightly differently in one file
-   does not throw — it silently drops that song out of the pool, and a page that quietly stops
+   does not throw: it silently drops that song out of the pool, and a page that quietly stops
    existing is the kind of bug nobody ever sees. Anything that fails to match is counted and
    warned about once, loudly, with the titles named. */
 let producerCredits = new Map();
@@ -21137,7 +21137,7 @@ function installSlipSwaps(doc, grouped) {
    THE BUCKET IS DERIVED HERE AND NOT STORED. Taylor is a credited writer on every one of the
    259, so the answer the game wants is only ever how many names sit beside hers: one name is
    "solo", two is "one", three or more is "room". Keeping it out of the file is the point of
-   the file — a stored flag could not tell you who the co-writer WAS, which is what the reveal
+   the file: a stored flag could not tell you who the co-writer WAS, which is what the reveal
    prints and what any later game off this data would need.
 
    VALIDATED ON ALBUM AND TITLE TOGETHER, which is installProducerCredits' guard for its reason:
@@ -21150,7 +21150,7 @@ function installSlipSwaps(doc, grouped) {
    PEN_GUESTS is twenty-nine hand-typed titles and a typo in one of them is a page that silently stops
    existing. `writerPoolOrphans` is what the dev tool reads back. */
 /* Nashville's pools, normalised to one shape at load so the builder never has to ask which
-   side it is holding: `hers` rows are a title and nothing else (that is the whole point — see
+   side it is holding: `hers` rows are a title and nothing else (that is the whole point, see
    the note in data/nashville.json about why they carry no year and must not be given one), and
    `decoys` carry the record a reveal can print. */
 let nashvillePool = null;
@@ -21204,12 +21204,12 @@ function installWriterCredits(doc, grouped) {
    VALIDATED AGAINST songs.json ON ALBUM AND TITLE TOGETHER, not on title alone, and the misses
    are counted and warned about loudly with the titles named. This is `installProducerCredits`'s
    guard for its reason: neither file joins to the other on anything but a string, so a title
-   spelled even slightly differently does not throw — it silently drops that song out of the
+   spelled even slightly differently does not throw. It silently drops that song out of the
    pool, and a page that quietly stops existing is a bug nobody ever sees. The two files agree
    on all seventy-three today; the check is here so that they still have to. */
 let secretMessages = new Map();
 /* What the join threw away, kept rather than only warned about. The dev tool cannot recompute
-   this from `secretMessages` — a dropped row is precisely the row that is not in there — and a
+   this from `secretMessages`: a dropped row is precisely the row that is not in there, and a
    check that can only ever answer "none" is worse than no check, because it reads as a clean
    bill of health. Both files agreed on all seventy-three the day this shipped, and they agreed
    only after two titles in secret-messages.json were corrected to songs.json's spelling ("Tied
@@ -21414,7 +21414,7 @@ async function loadData() {
      swapped for a guest's, and a guest run can't reach the bonus shelf anyway. So it is
      installed once, beside the corpus rather than inside it, and snapshotCorpus does not and
      must not carry it.
-     A failure here is survivable on purpose — the file is one game's data, and the rest of the
+     A failure here is survivable on purpose: the file is one game's data, and the rest of the
      notebook should not refuse to open because a zine cannot be dealt. */
   if (credsRes?.ok) {
     try { installProducerCredits(await credsRes.json(), grouped); }
@@ -21425,7 +21425,7 @@ async function loadData() {
      is never swapped for a guest's, and a guest run cannot reach the bonus shelf anyway. So
      snapshotCorpus does not and must not carry it. It is 4KB against songs.json's megabyte, and
      it is fetched eagerly rather than on demand because a run must not open on a pool that has
-     not arrived — the bottle egg could be lazy about it precisely because a flourish that does
+     not arrived: the bottle egg could be lazy about it precisely because a flourish that does
      not surface costs nothing. A failure here is survivable on purpose: the file is one zine's
      data, and the notebook should not refuse to open because a zine cannot be dealt. */
   if (secretsRes?.ok) {
@@ -21444,14 +21444,14 @@ async function loadData() {
      inside it for the production credits' reason exactly: a fact about Taylor's sleeves keyed
      by her titles, never swapped for a guest's, and a guest run cannot reach the shelf. So
      snapshotCorpus does not and must not carry it. Survivable on failure, again for that
-     reason — one zine's data should not stop the notebook opening. */
+     reason: one zine's data should not stop the notebook opening. */
   if (writersRes?.ok) {
     try { installWriterCredits(await writersRes.json(), grouped); }
     catch (e) { console.warn("writer credits failed to load", e); }
   } else console.warn("writer credits missing: Who Held The Pen will have nothing to deal");
   /* Nashville's two pools. Installed beside the other zine data for their reason, and it is
-     even clearer here: NONE of this is Taylor's catalogue — half of it is other people's
-     records — so it could not live inside the corpus even if somebody wanted it to, and a guest
+     even clearer here: NONE of this is Taylor's catalogue. Half of it is other people's
+     records, so it could not live inside the corpus even if somebody wanted it to, and a guest
      swap must never see it. Survivable on failure like the rest. */
   if (nashRes?.ok) {
     try { installNashvillePool(await nashRes.json()); }
@@ -21482,8 +21482,8 @@ async function layDeskProps() {
 }
 
 /* ---------- The corpus (which catalogue the game is currently playing) ----------
-   Everything below the matcher — allSongs, the title indexes, the playable word list, the
-   rarity buckets — is derived ONCE from songs.json and then read as module state by the whole
+   Everything below the matcher, allSongs, the title indexes, the playable word list, the
+   rarity buckets, is derived ONCE from songs.json and then read as module state by the whole
    game. A guest run needs the same machinery pointed at a different catalogue, so rather than
    thread a corpus argument through every matching call site, a guest SWAPS these globals for
    the length of its run and swaps them back on the way out (see startGuestRun / restoreCorpus).
@@ -21512,7 +21512,7 @@ function applyCorpus(c) {
   promptRxCache = new Map();          // built from the index above, so it changes with it
 }
 // Put Taylor's catalogue back. Safe to call at any time, including when it is already
-// active — every exit from a guest run goes through it rather than trusting one path.
+// active: every exit from a guest run goes through it rather than trusting one path.
 function restoreCorpus() {
   if (activeCorpus === "taylor" || !taylorCorpus) return;
   applyCorpus(taylorCorpus);
@@ -21544,12 +21544,12 @@ function installCorpus(grouped, words, opts = {}) {
       // carries it for free and there is NOTHING to add to snapshotCorpus/applyCorpus. A
       // corpus-level artist index would owe that contract, and a field added to one half of
       // the swap and not the other leaves a stale Taylor index beside a guest's songs.
-      // Read off the album group first so ONE corpus can hold several artists — which is
-      // exactly what a blended lineup corpus is — and falling back to the catalogue-wide name.
+      // Read off the album group first so ONE corpus can hold several artists, which is
+      // exactly what a blended lineup corpus is, and falling back to the catalogue-wide name.
       artist: artist || opts.artist || null,
       // Where the song sits on its record, 1-based. Only the Catalogue charms about track
       // position read it (a fifth track, a thirteenth), and they check the album is a studio
-      // one first — the pseudo-albums are ordered lists, not tracklistings.
+      // one first: the pseudo-albums are ordered lists, not tracklistings.
       track: i + 1,
       lyrics: Array.isArray(s.sections)
         ? s.sections.flatMap((sec) => sec.lines || []).join("\n")
@@ -21652,7 +21652,7 @@ function installCorpus(grouped, words, opts = {}) {
   }
   for (const [key, s] of bareForms) if (s) { titleIndex.set(key, s); s._aliasNorms.push(key); }
   // Spaceless fallback: forgive misplaced spaces ("all to owell" -> "all too well") by
-  // indexing each title/alias with its spaces stripped. Only kept when unambiguous — if
+  // indexing each title/alias with its spaces stripped. Only kept when unambiguous: if
   // two distinct songs collapse to the same spaceless key, we drop it rather than guess.
   // Titles with no spaces go in too: the lookup squeezes the TYPED key, so "im gonna get
   // you back" can only ever find imgonnagetyouback here, never in the normal index.
@@ -21775,7 +21775,7 @@ function oneSongHome(w) {
 // Thresholds are tunable; each bucket falls back to the full list if it ends up
 // too thin to sustain a 13-round, no-repeat game.
 // `cfg` is a threshold set: TAYLOR_BUCKETS for the main catalogue, or a guest's own out of
-// its file. The numbers are per-catalogue and deliberately NOT scaled off catalogue size —
+// its file. The numbers are per-catalogue and deliberately NOT scaled off catalogue size:
 // no clean formula fits both 291 songs and 42, and one bent through two points would be a
 // false generalisation waiting to misfit the third guest.
 //
@@ -21807,13 +21807,13 @@ function oneSongHome(w) {
       than only the colliding ones also makes it impossible to lean on Taylor's album maps
       (ALBUM_ERA, ALBUM_COLORS, STUDIO_ALBUMS) from inside a blend, which is right: a blended
       run is coloured by ARTIST, never by her eras.
-   2. THE DEDUPE IS CONSERVATIVE. A song can sit on two shelves — The Life of a Showgirl is on
-      Taylor's and Sabrina's, Santa Baby on Taylor's and Ariana's — and in a blend it would be
+   2. THE DEDUPE IS CONSERVATIVE. A song can sit on two shelves, The Life of a Showgirl is on
+      Taylor's and Sabrina's, Santa Baby on Taylor's and Ariana's, and in a blend it would be
       dealt twice and counted twice, inflating every rarity figure it touches. Songs merge when
       their lyrics are identical, OR when they share a title AND their words overlap by 70%+.
       The title gate is what makes the fuzzy half safe: songs with different titles never merge,
       so a threshold can never eat an unrelated song. Ariana's Last Christmas is a rework at 24%
-      and stays separate, correctly — it keeps the chorus but writes its own verses.
+      and stays separate, correctly: it keeps the chorus but writes its own verses.
    3. A MERGED SONG CREDITS BOTH ARTISTS, via _alsoBy. Every goal card counts artists, so a
       shared song has to count for each of them; songArtists() is the one way to ask. */
 const blendFiles = () => [
@@ -21826,7 +21826,7 @@ const blendFiles = () => [
   }))),
 ];
 
-// Who a song counts for. One song, possibly two artists — see the dedupe above.
+// Who a song counts for. One song, possibly two artists, see the dedupe above.
 function songArtists(s) {
   return s._alsoBy ? [s.artist, ...s._alsoBy] : [s.artist];
 }
@@ -21867,7 +21867,7 @@ let lineupWash = "gold";      // the wash the desk is CURRENTLY holding, run sta
 /* One artist's wash. Guests carry their own (GUESTS[].era, a "guest-" wash of their own in
    styles.css, which is why __dev.guest.eras() exists to check each one has its rules), and
    home has no single era, so she wears the one belonging to the RECORD the answered song is
-   on — the same `_record` the bracelet bands her bead from, so the desk and the bead are
+   on: the same `_record` the bracelet bands her bead from, so the desk and the bead are
    reading the same fact. */
 function lineupEraFor(artists, song) {
   const names = artists || [];
@@ -21909,7 +21909,7 @@ function homeCake() {
    handed to whichever name got listed first.
 
    Home is not a colour at all. Answering alone, she is the whole catalogue: twelve wedges off
-   one centre, an object no guest bead resembles. SHARING a page, she cannot also be twelve —
+   one centre, an object no guest bead resembles. SHARING a page, she cannot also be twelve:
    a cake does not merge with a pair, and twelve plus two would ask for fourteen bands of a
    bead that can say four. So a shared page takes the ONE record of hers the song is on and
    bands it beside the guest's two. That is the truthful reading rather than a workaround:
@@ -22034,7 +22034,7 @@ function buildBlend(cats) {
    This exists because the two-and-a-half-second build blocks the main thread solidly, so the
    beat announcing it has to be on screen BEFORE the freeze or it is never seen at all: a
    status line that only renders after the work it describes has finished is worse than none.
-   setTimeout(0) is not enough and was measured not to be — it yields a task, but the render
+   setTimeout(0) is not enough and was measured not to be: it yields a task, but the render
    step need not happen in that gap, and the line went up at t+0 with the next frame landing
    at t+2451. Two rAFs put us after a real paint. The timeout is not a nicety either: a hidden
    tab never fires rAF at all, and a build that never starts would be a far worse bug than an
@@ -22138,7 +22138,7 @@ function lineupHasPair(five) {
   return five.some((a) => five.some((b) => a !== b && validateHand([a, b], goalById, { ctx }).ok));
 }
 
-// Five off the top of a shuffled deck. The guard is not the measurement repeated — it is the
+// Five off the top of a shuffled deck. The guard is not the measurement repeated. It is the
 // measurement's guarantee held onto: hand-lab says no five is dead today, and this makes sure
 // nobody discovers otherwise on a live run the day a card is added or retuned.
 function dealLineupFive(diff = lineupDiff) {
@@ -22470,8 +22470,8 @@ function toggleLineupCard(id) {
 const sayLineupMissing = () => notifyNote("the lineup", "The songs didn’t come through", "Check your connection and deal again.");
 async function startLineupRun(diffId) {
   // Normally already built: the laminate's panel warms it while you read (warmBlendCorpus).
-  // The note is for the paths that skip the panel — a replay off the results screen, or
-  // __dev.lineup.play — and for a first open slow enough that the reading did not cover it.
+  // The note is for the paths that skip the panel, a replay off the results screen, or
+  // __dev.lineup.play, and for a first open slow enough that the reading did not cover it.
   if (!blendCorpus) notifyNote("the lineup", "Shuffling every catalogue together", "This takes a few seconds.");
   const ticket = startTicket();
   try { await readyBlendCorpus(); }
@@ -22514,7 +22514,7 @@ function beginLineupRun() {
   gameType = "lineup";
   lineupWash = "gold";        // nothing answered yet, so no lineup to wear
 
-  currentMode = { ...mode };               // clone — never mutate the shared MODES object
+  currentMode = { ...mode };               // clone: never mutate the shared MODES object
   // THE HAND CAN ONLY MAKE THE POOL EASIER, never harder. A card carrying a pool restriction
   // carries a measured one (deal-lab.html): Full Lineup is unsatisfiable outside the easy
   // pool, so a run holding it has to be dealt there or the pips spent on it bought nothing.
@@ -22568,7 +22568,7 @@ const POOL_LABEL = { easy: "Easy", normal: "Normal", hard: "Hard", ultra: "Ultra
 
 // The hardest pool the kept hand can be played on, or null when nothing in it is restricted.
 // Asking only the cards that CARRY a restriction is the load-bearing part: poolForHand returns
-// the hardest pool every card allows, which for an unrestricted hand is "ultra" — obeying that
+// the hardest pool every card allows, which for an unrestricted hand is "ultra". Obeying that
 // blindly would deal Normal's wide pool as the rarest words in the blend, on a hand that
 // never asked for it.
 function handPoolCeiling() {
@@ -22580,7 +22580,7 @@ function handPoolCeiling() {
 /* ---------- Naming before page one ----------
    Two cards ask you to commit to artists before the first word: Three Chairs (three, and only
    their catalogues count) and Sworn In (one, who must answer seven pages). The deck says how
-   many with `names`, and judge() reads them as ctx.named — a card that wants names and has
+   many with `names`, and judge() reads them as ctx.named: a card that wants names and has
    none is DEAD, never quietly winnable, which is exactly why the felt will not let you deal
    in without them.
 
@@ -22687,7 +22687,7 @@ function toggleLineupName(who) {
 
 /* ---------- The hand, judged ----------
    js/lineupgoals.js is pure: a run goes in, a verdict comes out. Everything here is the
-   translation layer, and it is deliberately thin — no rule of any card is restated on this
+   translation layer, and it is deliberately thin: no rule of any card is restated on this
    side of the line, or the two copies would drift and the tested one would be the wrong one. */
 function lineupPages() {
   return roundResults.map((_, i) => {
@@ -22716,7 +22716,7 @@ function lineupCtx() {
 }
 
 // Every card in the hand against the run so far. ALIVE mid-run, and WON or DEAD by page
-// thirteen — no card can still be undecided once the pages are gone.
+// thirteen: no card can still be undecided once the pages are gone.
 function judgeLineupHand() {
   const pages = lineupPages(), ctx = lineupCtx();
   return lineupHand.map((id) => ({ card: goalById[id], state: judge(goalById[id], pages, ctx) }));
@@ -22835,7 +22835,7 @@ function endLineup() {
   /* THE ONE THING A LINEUP RUN WRITES. The mode is sandboxed the way Custom and the guest shelf
      are, so this is its whole footprint: the goal board, ticked. Written HERE, before the cards
      are drawn, because recordLineupRun answers with the ids won for the first time ever and
-     that answer only exists until it is written down — ask the board afterwards and every card
+     that answer only exists until it is written down: ask the board afterwards and every card
      you just won looks like one you had already. Only the cards COMMITTED TO are folded in; a
      card dealt and declined is not a card failed. */
   const firsts = new Set(lineupRunLive && !devNoLog ? recordLineupRun(
@@ -22960,7 +22960,7 @@ function setMode(id) {
 const GAMETYPE_LABELS = { classic: "Classic", infinite: "Infinite", custom: "Custom" };
 // Glyphs that sit before a game type's label in the start-screen picker. A mark
 // only earns a spot when it IS the concept: Infinite's endless ∞, and Custom's
-// levers (the mode is a board of levers you drag). Classic stays plain — the default.
+// levers (the mode is a board of levers you drag). Classic stays plain: the default.
 // All are pen-stroke SVGs that inherit the tab's ink via currentColor, so they
 // flip to paper on an inked-active tab exactly as the old Unicode ∞ did. INF_GLYPH
 // is shared with the stats mode tabs (renderStatsTabs) so the two ∞s never drift.
@@ -22982,7 +22982,7 @@ const VARIANT_LABELS = { "3lives": "3 lives", sudden: "Sudden death" };
 function refreshStartBoard() {
   const t = $("startPodiumTitle");
   if (gameType === "custom") {
-    // Custom is sandboxed — no ranked board. Say so plainly where "your best" would sit.
+    // Custom is sandboxed: no ranked board. Say so plainly where "your best" would sit.
     if (t) t.textContent = "Custom";
     const el = $("startBest");
     if (el) el.innerHTML = `<div class="best-empty">your own rules, so no records</div>`;
@@ -23263,7 +23263,7 @@ function renderStartPickers() {
   // Infinite, a Daily, a challenge) was one run, not a change of what the front page shows.
   gameType = GAME_TYPES.includes(pickedGameType) ? pickedGameType : "classic";
   infiniteVariant = pickedVariant;
-  // Back on the desk, there's no live run — so no dark run either. `challengeDark` only clears
+  // Back on the desk, there's no live run, so no dark run either. `challengeDark` only clears
   // at the NEXT game's resetRunState, which leaves the masthead tagline still reading "dark
   // side" on the start screen after a dark challenge is quit or finished. Clear it here, the
   // one choke point every return-to-start passes through, so the tagline reflects the mode
@@ -23320,8 +23320,8 @@ let shownDayKey = null;
 // Every surface that reads today's date, re-rendered together. Called whenever the dev
 // date override moves (see buildDevApi's `date`) and whenever the real day turns under a
 // page left open (see watchDayRollover), so the page can never show one day in the margin
-// and another on the desk. The desk props are optional decoration — desktop-only, and
-// their modules may not have run — so they are refreshed only if they are there.
+// and another on the desk. The desk props are optional decoration, desktop-only, and
+// their modules may not have run, so they are refreshed only if they are there.
 // The lyric of the day (js/lyricday.js): a slip typed with one hand-picked line, lying right of
 // the mug with its end under the coaster. The searcher's desk deals the same line from the same
 // file onto its square tag, so the two pages agree on the day. It is dealt for todayKey(), the
@@ -23401,7 +23401,7 @@ function refreshDateSurfaces() {
 // timer still pending (macOS suspends the monotonic clock the delay is measured on, so it
 // fires hours late), a background tab has its timers throttled, and a clock correction or
 // a timezone-setting change moves the day without any midnight passing at all. Reading the
-// key and comparing it is immune to all three — whatever happened while we were not looking,
+// key and comparing it is immune to all three: whatever happened while we were not looking,
 // the answer is simply "is it a different day than the one on the page".
 //
 // The check is cheap (one toLocaleDateString) so it can run every half minute, and it also
@@ -23573,7 +23573,7 @@ function heartSvg(fill) {
 // `hollow` is the announced-but-not-playable state: an outline in plain ink,
 // no fill, no jewels and no highlight, because the whole point is that there is no pass to be
 // coloured by yet. It is the day tape's form of the desk calendar's rule for the same state,
-// where an announced name is pencilled in (graphite outline, no colour) — "named, but not
+// where an announced name is pencilled in (graphite outline, no colour): "named, but not
 // arrived". The stroke is heavier than the filled crown's separating edge for the same reason
 // it is on the hollow heart: with no fill the stroke IS the drawing.
 function crownSvg(fill, edge, hollow) {
@@ -23701,7 +23701,7 @@ function cakeSvg() {
 // compartment, a perforation, and the stub. Playing tears the stub off THIS ticket:
 // the strip gets shorter and the result prints where the stub was, while the date
 // never changes, so it never looks stale, only used. The stock is mixed off --paper
-// and is always a shade DARKER than the page (lighter, on the dark notebook) — see
+// and is always a shade DARKER than the page (lighter, on the dark notebook), see
 // the block comment over .day in styles.css, which is where that rule is explained
 // and where breaking it shows first. Design sessions: scripts/ui/daily-ticket-*.html
 // and scripts/ui/daily-button-handoff.md (both gitignored).
@@ -23719,7 +23719,7 @@ function dailySerial(dateStr) {
   const n = Math.floor((to - from) / 86400000) + 1;   // launch day itself is 1
   return n >= 1 ? String(n).padStart(SERIAL_DIGITS, "0") : null;
 }
-// The chip's month/day/weekday, read off the literal YYYY-MM-DD as UTC-noon fields —
+// The chip's month/day/weekday, read off the literal YYYY-MM-DD as UTC-noon fields,
 // never re-interpreted through the viewer's own timezone, so what prints always
 // matches todayKey() exactly regardless of the active zone setting.
 function dayChipFields(dateStr) {
@@ -23732,17 +23732,17 @@ function dayChipFields(dateStr) {
 // The streak strand: one bead per day kept, coloured by each day's dominant album
 // (albumColor(), so the colour-blind palette is honoured for free), drawn by the
 // bracelet's own builder so the ticket and the results page show one object. Under the
-// cap the beads already say the number, so a numeral beside them would say it twice —
+// cap the beads already say the number, so a numeral beside them would say it twice:
 // the caption underneath carries the count instead, and only past the cap does the cord
 // run off the left edge to say "more, back there". On a phone the beads are wider than
-// the space the torn stub leaves, so CSS drops the svg and the caption stands alone —
+// the space the torn stub leaves, so CSS drops the svg and the caption stands alone,
 // which is why the count is written text and not a <title> on the drawing.
 function dayStrandHTML(albums, days, sealed = []) {
   if (!albums.length) return `<b>${days}-DAY STREAK</b>`;
   const inks = albums.map((a, i) => (sealed[i] ? SEALED_STREAK_BEAD : a ? albumColor(a) : null));
   return streakStrandSVG(inks, { over: days > albums.length }) + `<b>${days}-DAY STREAK</b>`;
 }
-// Optically centre a chip numeral on its own ink rather than its advance width — Caveat
+// Optically centre a chip numeral on its own ink rather than its advance width: Caveat
 // is a slanted script whose ink sits well right of its metric box, by an amount that
 // varies with which digits are on the card. Waits on document.fonts so it never
 // measures the fallback face; the CSS median default covers the frame before this
@@ -23896,7 +23896,7 @@ function renderDailyButtonState() {
     `</span>`;
 
   // The kicker copy is carried twice, long and short: the line cannot be rewritten from
-  // CSS, and a phone leaves it about 100px between the title and the date panel — the
+  // CSS, and a phone leaves it about 100px between the title and the date panel. The
   // long sentence needs 250. Whichever copy is showing, the button's aria-label below
   // always speaks the full one, so nothing is actually lost at the small size.
   const kickHTML = (long, short) =>
@@ -24034,7 +24034,7 @@ function zoneFormats() {
     let zone = null;
     try {
       if (setting !== "auto") { new Intl.DateTimeFormat("en-CA", { timeZone: setting }); zone = setting; }
-    } catch (e) { /* invalid stored zone — fall through to auto */ }
+    } catch (e) { /* invalid stored zone. Fall through to auto */ }
     zone ||= Intl.DateTimeFormat().resolvedOptions().timeZone;
     let day;
     try { day = new Intl.DateTimeFormat("en-CA", { timeZone: zone }); }
@@ -24093,7 +24093,7 @@ function formatResetCountdown(ms) {
 
 // The run is over when the fixed 13 pages are filled (classic + daily), or
 // (infinite) lives run out.
-// Rounds in the current session — TOTAL_ROUNDS for fixed runs, but a Custom finite run is
+// Rounds in the current session: TOTAL_ROUNDS for fixed runs, but a Custom finite run is
 // only as long as its authored page count.
 function sessionRounds() {
   if (gameType === "custom" && !customInfinite()) return customSessionLen;
@@ -24103,15 +24103,15 @@ function sessionRounds() {
 function isGameOver() {
   if (gameType === "infinite") return lives <= 0;
   if (gameType === "custom") return customInfinite() ? lives <= 0 : round >= customSessionLen;
-  // Thirty-One: Infinite's sudden-death rules inside a sandboxed challenge — endless
+  // Thirty-One: Infinite's sudden-death rules inside a sandboxed challenge, endless
   // until a miss (never the round-13 cap), or a win the moment the target round is cleared.
   if (surviveRuleActive()) return lives <= 0 || round >= (currentChallenge.target || 31);
-  // Home Invasion: the per-page clock has been cut to nothing — the run is over.
+  // Home Invasion: the per-page clock has been cut to nothing. The run is over.
   if (spiteRuleActive() && spiteSeconds <= 0) return true;
   // It's A Clock!: an answer sent in the instant the shared clock hit zero banks nothing, and
   // the page after it would be lost the moment it was dealt.
   if (comboRuleActive() && comboClock <= 0) return true;
-  // Insurance: sudden death — a miss nobody had shielded ends the run where it stands.
+  // Insurance: sudden death. A miss nobody had shielded ends the run where it stands.
   if (insuranceRuleActive() && insuranceDead) return true;
   // Impostor's fatal misjudgement, and One Of A Kind's last guess spent: both end the run on
   // the spot and hand it to the results after a gag. Over is over during that gag too, so a
@@ -24120,7 +24120,7 @@ function isGameOver() {
   if (newSongRuleActive() && challengeTargetSong && newSongLives <= 0) return true;
   // One Of A Kind: the win is binary and it has just been met. Every page after it was dead
   // time that could not change the outcome, which is exactly why the old thirteen-page run
-  // read as arbitrary — you had already done the only thing the card asks. The run ends on
+  // read as arbitrary: you had already done the only thing the card asks. The run ends on
   // the answer now, and the page it landed on becomes a score there is something to beat.
   if (newSongRuleActive() && newSongFoundPage) return true;
   return round >= TOTAL_ROUNDS;
@@ -24152,7 +24152,7 @@ function resetRunState() {
   // order here is load-bearing: restore first, then let the guest opt back out.
   restoreCorpus();
   // Belongs to how the last results screen was reached, not to the run that just ended
-  // there — clear it before every new run so a fresh finish never inherits the "back to
+  // there: clear it before every new run so a fresh finish never inherits the "back to
   // your calendar" chrome of a Daily reopened earlier in the session.
   archivedDailyDate = null;
   applyAgainBtnLabel();
@@ -24351,7 +24351,7 @@ function resetRunState() {
   if (wrap) wrap.classList.remove("vanished");
 }
 
-/* Which game types fold a run into the LIFETIME catalogue tally — the per-song and per-word
+/* Which game types fold a run into the LIFETIME catalogue tally: the per-song and per-word
    record behind Songs Discovered, Favourite Song, Favourite Album and the Nemesis Word. Three
    end paths write it (endGame, endChallenge, endAlbumFocus) plus the partial fold below, and
    they all go through foldCatalogue, so this list IS the rule rather than a description of it.
@@ -24378,13 +24378,13 @@ function foldCatalogue(rounds) {
 // instead, they had drifted: only endGame looked for a word missed three times or a word list
 // fully dealt, and nothing looked at all when a quit found the last song.
 function checkTallyCharms(rounds, tally) {
-  // "I Knew Everything" — every song in the catalogue answered correctly at least once.
+  // "I Knew Everything": every song in the catalogue answered correctly at least once.
   // Count discovered against the released catalogue (not raw tally keys) so it's exact.
   if (releasedSongs().length && releasedSongs().every((s) => tally.songs[s.title])) unlock("answer-every-catalogue-song");
-  // Haunted — the POST-fold reading, and deliberately so: the tally folds once per game, so
+  // Haunted: the POST-fold reading, and deliberately so: the tally folds once per game, so
   // three misses on one word means three separate games by construction.
   if (rounds.some((r) => !r.correct && r.word && (tally.misses[r.word] || 0) >= 3)) unlock("miss-same-word-in-3-games");
-  // You Learn My Secrets — every word in the list has been dealt to you at least once. The union
+  // You Learn My Secrets: every word in the list has been dealt to you at least once. The union
   // of the answered and the missed keys IS every word ever put in front of you, and it's checked
   // against playableWords rather than the tally's own keys so the count is exact.
   if (playableWords.length && playableWords.every((w) => tally.words[w] || tally.misses[w])) unlock("be-dealt-every-prompt-word");
@@ -24430,7 +24430,7 @@ function checkGrudgeCharms(rounds) {
   // move on, and a player part-way to this charm was after that one.
   const grudges = [nemesisWord(before), topTallyEntry(before.misses)].filter((g) => g && g.count >= MEAN_GRUDGE);
   if (rounds.some((r) => r.correct && grudges.some((g) => g.key === r.word))) unlock("answer-nemesis-word");
-  // The Moment I Knew — any word that has ever beaten you, answered.
+  // The Moment I Knew: any word that has ever beaten you, answered.
   if (rounds.some((r) => r.correct && r.word && (before.misses[r.word] || 0) >= 1)) unlock("answer-word-missed-in-earlier-game");
 }
 // Whether this run's songs came out of the player's own head, which is what the word-to-song
@@ -24621,7 +24621,7 @@ function foldRunProgress() {
    every page forever. Nobody needs "press Enter for the top match" on their four hundredth page,
    and a run-on instruction is not a thing a songwriter's notebook would have on it.
 
-   So it is treated as what it is — functional UI — set in typewriter with the keys as little
+   So it is treated as what it is, functional UI, set in typewriter with the keys as little
    pressed caps, and it FADES. It is built from SEGMENTS, each carrying its own id and its own
    seen-count (settings.typingHintsSeen), and each segment teaches, then shortens to a few words,
    then gets out of the way. Counting per segment rather than per player is the whole
@@ -24635,7 +24635,7 @@ function foldRunProgress() {
 const TYPE_HINT_FULL_PAGES = 8;    // pages a segment stays a full sentence
 const TYPE_HINT_SHORT_PAGES = 30;  // ...then its short form, until this many; then gone, unless sticky
 // Every segment id typeHintSegments can produce, and the bonus shelf's one-word. Only the dev panel reads
-// this (nothing in the fade itself needs the roster) — keep it in step when a segment is added.
+// this (nothing in the fade itself needs the roster). Keep it in step when a segment is added.
 const TYPE_HINT_IDS = ["common-word", "after-hint", "whole-line", "write-long", "sing-line", "top-match", "no-suggestions",
                        "verse-bonus", "late-match", "pass-page", "one-word"];
 
@@ -24692,7 +24692,7 @@ function typeHintSegments(input) {
       short: `${enterCap()} the word all ${n} share` }];
   }
   // The last hint puts the line itself on the page, which closes lyric-line answering (see
-  // submitAnswer) — so this is a genuine mid-page rule change and says so.
+  // submitAnswer), so this is a genuine mid-page rule change and says so.
   if (hintTier >= 3) {
     input.placeholder = "now name the song…";
     return [{ id: "after-hint", sticky: true,
@@ -24732,7 +24732,7 @@ function typeHintSegments(input) {
   // A late list has to be described as one, or the placeholder is a promise the page keeps
   // breaking: a player told "a title… or sing me the line" types two letters, sees nothing,
   // and reads the silence as the mode having no suggestions at all. Both halves of what makes
-  // it late get said — you write first, and you write it from the FIRST word — because the
+  // it late get said: you write first, and you write it from the FIRST word, because the
   // second half is the one that costs a page when nobody mentions it.
   // One row on a phone: a second one is kept for the whole page, and the list needs the room. So the words are
   // fewer there, and fewer still where even those would break (large letters take the width of 52px more).
@@ -24758,7 +24758,7 @@ function typeHintSegments(input) {
   }
   // Title-only custom preset: a sung line is never accepted, so don't invite one. Everywhere
   // else both halves name the WORD, because a sung line only counts when it's the line the
-  // word is in — an invitation to write "a lyric line" would be promising more than the
+  // word is in: an invitation to write "a lyric line" would be promising more than the
   // verdict pays, and the player would find that out the hard way with the clock running.
   if (!titleOnlyNow() && !asksForTitleWord()) {
     segs.push({ id: "verse-bonus",
@@ -24874,9 +24874,9 @@ function renderImpostorFlag() {
 }
 
 /* ---------- Hints (progressive ladder) ---------- */
-// All tiers derive from currentSongs — nothing is handwritten. A hinted run scores, logs and
+// All tiers derive from currentSongs. Nothing is handwritten. A hinted run scores, logs and
 // sets records like any other; what it can't do is claim a feat that was about doing it unaided
-// (the R-E-V-E-N-G-E charm, Album Focus's stamps, guest admission — see endGame). Custom mode
+// (the R-E-V-E-N-G-E charm, Album Focus's stamps, guest admission, see endGame). Custom mode
 // and Choose Your Path's Pocket Hints cap a run's reveals with a budget (hintBudgetLeft); nothing else does.
 function hintBudgetActive() { return Number.isFinite(hintBudgetLeft); }
 // Whether this run offers the hint ladder at all: the mode's own lever, or Choose Your Path's
@@ -24927,7 +24927,7 @@ function renderHintAffordance() {
     btn.hidden = false;
     btn.disabled = false;
     paintHintBtn(btn);
-    // Relaxed has no clock — nudge after a few idle seconds instead of at half-time. The pulse
+    // Relaxed has no clock: nudge after a few idle seconds instead of at half-time. The pulse
     // alone is the nudge: the button already says "need a hint?". The "stuck?" note waits much
     // longer, for a newcomer who has really stopped, since six seconds is only reading time.
     // Both ride hintUrgeTimer, so every path that cancels the pulse (typing, a hint, the page
@@ -24967,7 +24967,7 @@ function useHint() {
 
   const box = $("hintBox");
   const tiers = [];
-  // Tier 1 — how many songs, and the album of one of them (era/album-coloured chip).
+  // Tier 1: how many songs, and the album of one of them (era/album-coloured chip).
   if (hintTier >= 1) {
     const n = songCount(currentSongs);
     const album = roundHintSong.album || "";
@@ -24976,7 +24976,7 @@ function useHint() {
       : "";
     tiers.push(`<p class="hint-tier">in <b>${n}</b> song${n === 1 ? "" : "s"}${chip}</p>`);
   }
-  // Tier 2 — the title's shape: first letter + word count.
+  // Tier 2, the title's shape: first letter + word count.
   if (hintTier >= 2) {
     const title = roundHintSong.title || "";
     // A letter or a digit: "22" starts with a 2, and a letters-only search printed "?" for it.
@@ -24985,7 +24985,7 @@ function useHint() {
     const words = titleWordCount(title.replace(/(?<=\p{L})(?:\.{2,}|…)(?=\p{L})/gu, " "));
     tiers.push(`<p class="hint-tier">its title starts with “<b>${escapeHtml(letter)}</b>” · ${words} word${words === 1 ? "" : "s"}</p>`);
   }
-  // Tier 3 — the actual lyric line, prompt word highlighted.
+  // Tier 3: the actual lyric line, prompt word highlighted.
   if (hintTier >= 3) {
     const line = extractLineWithWord(roundHintSong.lyrics, currentWord, effectiveStrict());
     tiers.push(`<blockquote class="hint-tier hint-line">${highlightWord(line, currentWord)}</blockquote>`);
@@ -25026,9 +25026,9 @@ function paintHintBtn(btn) {
    run, banked and ranked exactly as if it had been picked off the shelf. See RANDOM_CATEGORIES
    for the shape of the draw; js/random.js does the weighting.
 
-   Two things it must never do. It must never deal something the player cannot play — a locked
+   Two things it must never do. It must never deal something the player cannot play: a locked
    challenge, an undefeated challenge's dark side, a bonus game still in the works, a daily
-   already spent — because a draw that dead-ends is worse than no button. And it must never
+   already spent, because a draw that dead-ends is worse than no button. And it must never
    SPEND anything: challenge tokens are spent deliberately from a challenge card, so the pool
    is built from what is already unlocked and the draw can't reach a wallet. Both are enforced
    in buildRandomPool by filtering, never by a check after the draw, so there is one place to
@@ -25062,7 +25062,7 @@ function countRun(cat, key) {
 
 // One-time backfill of the ledger from the boards, at startup. Without it a notebook with
 // months of play behind it starts with an empty ledger, reads as "nothing has ever been
-// played", and leans the draw toward things this player has done a hundred times — the exact
+// played", and leans the draw toward things this player has done a hundred times: the exact
 // opposite of the point. Deliberately approximate: Album Focus and the guest shelf only record
 // a best, so a run that scored zero left no trace and can't be recovered here. It under-counts
 // rather than over-counts, which errs toward offering something again rather than never.
@@ -25107,7 +25107,7 @@ function buildRandomPool() {
   for (const album of STUDIO_ALBUMS) push("album", album, "Album Focus · " + album, { album });
 
   // A guest needs its catalogue fetched, which can fail on a bad connection. It stays in the
-  // pool regardless — the dispatcher handles a failed fetch by drawing again without guests.
+  // pool regardless: the dispatcher handles a failed fetch by drawing again without guests.
   for (const g of GUESTS) push("guest", g.id, "Guest · " + g.name, { guest: g.id });
 
   // Unlocked challenges only, so the draw can never spend a token or a ticket.
@@ -25138,8 +25138,8 @@ function buildRandomPool() {
   const draft = customDraftPreset(customStore);
   if (!draft.filed) push("custom", CUSTOM_DRAFT_ID, "Your own rules · " + draft.name, { preset: CUSTOM_DRAFT_ID });
 
-  // Ruthless, one entry per lens. The lens is the thing drawn — six sections are six different
-  // games in the way six albums are — and none of them can ever be locked, so there is nothing
+  // Ruthless, one entry per lens. The lens is the thing drawn: six sections are six different
+  // games in the way six albums are, and none of them can ever be locked, so there is nothing
   // to filter. It fell out of the draw entirely when the card left the bonus shelf, which was an
   // accident of the graduation rather than a decision: the randomiser deals everything playable.
   for (const lens of RUTHLESS_LENSES) push("ruthless", lens.id, "Ruthless Game · " + lens.label, { lens: lens.id });
@@ -25462,10 +25462,10 @@ async function dispatchRandom(entry) {
 // The button. Draws, and lays what came up on its card.
 /* The dice charms. Counted when a dealt run STARTS (startDealt), so a card rolled past is not a pick, and not at the end of whatever was dealt, for two reasons:
    the feat is pulling the dice rather than finishing the run it opened, and counting at the end
-   would mean a draw that dealt a bonus game had a bonus run satisfying a main-game charm — the
+   would mean a draw that dealt a bonus game had a bonus run satisfying a main-game charm: the
    one thing the shelf's sandbox forbids. Only a dispatch that actually took is counted, so a
    guest whose catalogue wouldn't download costs the player nothing.
-   No devNoLog guard, for the same reason foldShelfBreadth has none — the caller carries it, and
+   No devNoLog guard, for the same reason foldShelfBreadth has none: the caller carries it, and
    the dev tools want to drive this directly. */
 // Counted after the dispatch, so a draw that dealt a challenge or a dark side lands here with
 // the challenge sandbox already up, and unlock() dropped both charms while the ledger still
@@ -25484,7 +25484,7 @@ function foldDicePick() {
 }
 
 /* The pinned goal as a lean on the draw: every pool entry the goal card would send the player
-   to, as a set of ledger tokens for js/random.js to multiply by. Read-only on purpose — it uses
+   to, as a set of ledger tokens for js/random.js to multiply by. Read-only on purpose: it uses
    the pin the player already has and never calls currentGoal() into pinning a fresh one, because
    rolling the dice is not a visit to the charm page and must not quietly choose a goal.
 
@@ -25680,7 +25680,7 @@ function startGame(opts) {
   notePlayed("difficulty", currentMode.id);
   resetRunState();
   // Normal-mode coverage: snapshot which words this notebook has already shown, so pickWord can
-  // lean the draw toward the ones it hasn't. Only Normal (medium) carries the bias — the rarity-
+  // lean the draw toward the ones it hasn't. Only Normal (medium) carries the bias: the rarity-
   // tiered modes keep their uniform draw. Snapshotting once here (not per round) means words shown
   // earlier THIS run don't count as "seen" yet, but the run's own no-repeat (usedWords) covers that.
   noveltySeen = currentMode.id === "medium" ? encounteredWords() : null;
@@ -25717,7 +25717,7 @@ function maybeStartFromWordParam() {
     const qs = params.toString();
     history.replaceState(history.state, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
     if (word && word.trim()) return startFromWord(word);
-  } catch (e) { /* malformed URL — ignore */ }
+  } catch (e) { /* malformed URL: ignore */ }
   return false;
 }
 
@@ -25780,7 +25780,7 @@ function normalizeCustomMode(raw) {
   const examples = clamp(m.examples, 0, CUSTOM_EXAMPLES_MAX, CUSTOM_DEFAULT_MODE.examples);
   const pool = CUSTOM_POOLS.includes(m.pool) ? m.pool : CUSTOM_DEFAULT_MODE.pool;
   // `answer` is the canonical answering lever. Migrate older presets that only stored
-  // `lyricOnly` (true → "lyric", otherwise "either" — they never had a title-only option).
+  // `lyricOnly` (true → "lyric", otherwise "either"; they never had a title-only option).
   const answer = CUSTOM_ANSWER_MODES.includes(m.answer)
     ? m.answer
     : (m.lyricOnly ? "lyric" : (m.answer === undefined ? CUSTOM_DEFAULT_MODE.answer : "either"));
@@ -25802,7 +25802,7 @@ function normalizeCustomMode(raw) {
     id: "custom", label: "Custom",
     seconds, pool, examples, hintBudget,
     answer, rounds, lives,
-    // Suggestions and hints both go dark while answering by line — a dropdown would hand over
+    // Suggestions and hints both go dark while answering by line: a dropdown would hand over
     // the title, and the hint ladder's last rung IS the line you're being asked to type. But
     // that's enforced where it's read (effectiveDropdown / hintsAllowed both check
     // lyricModeNow), not forced flat here, for two reasons: Switch-Up flips answer type per
@@ -25819,11 +25819,11 @@ function normalizeCustomMode(raw) {
   };
 }
 
-// True while running a custom preset whose run length is infinite (rounds:0) — the run ends
+// True while running a custom preset whose run length is infinite (rounds:0). The run ends
 // only when lives run out, like Infinite mode. Reads currentMode so it's valid mid-run.
 function customInfinite() { return gameType === "custom" && currentMode && currentMode.rounds === 0; }
 
-// Custom mode: a player-authored run on the active preset — a finite page count, or an
+// Custom mode: a player-authored run on the active preset, a finite page count, or an
 // infinite run capped by lives. Sandboxed like Challenges: it folds skill XP + achievements,
 // but never records/stats/history/tally/play-counts (see endCustom). The hint budget caps
 // total reveals for the run.
@@ -25836,7 +25836,7 @@ function startCustom(presetId) {
     || customDraftPreset(store);
   gameType = "custom";
   notePlayed("custom", preset.id);
-  currentMode = normalizeCustomMode(preset.mode);   // clone — never persisted via DIFF_KEY
+  currentMode = normalizeCustomMode(preset.mode);   // clone: never persisted via DIFF_KEY
   resetRunState();
   customPreset = preset;                             // set AFTER resetRunState (which nulls it)
   hintBudgetLeft = currentMode.hintUnlimited ? Infinity
@@ -25873,7 +25873,7 @@ function dailyProgressSnapshot(dateStr) {
     roundSongs: roundSongs.slice(),
     roundVerseTier: roundVerseTier.slice(),
     // Load-bearing. Without it a mid-run refresh leaves the timing charms reading a short array
-    // and judging a full run off half its pages — silently, and unreproducibly.
+    // and judging a full run off half its pages, silently, and unreproducibly.
     roundTimes: roundTimes.slice(),
     // Load-bearing for the same reason, and one of them the other way round: a lost roundRejects
     // reads as a run that never fumbled, so dropping it would hand out One For The Money for a
@@ -26021,7 +26021,7 @@ function startDailyOwnerBeat(dateStr) {
 // Another tab holds today's daily now, or it went on without this page (unparkRun, which brings its
 // own words). Walk out WITHOUT the quit charms: nobody chose to
 // leave, so She Must Bolt, No Closure and the jewel bathtub would all be paying out for a
-// decision that was never made. Nothing is lost — the holder has the progress record, and
+// decision that was never made. Nothing is lost: the holder has the progress record, and
 // the daily's tally only folds at completion anyway (see foldRunProgress).
 function surrenderDailyRun(news = "It’s open in another tab now", advice = "Your pages went with it. Finish it there.") {
   // gameType stays "daily" after a run ends, so the live-run test is the SCREEN. A finished
@@ -26074,16 +26074,16 @@ function startDaily(dateStr = todayKey()) {
   // that stores scores and not beads. Seeding its random trinkets off the date instead of the
   // clock is what lets showDailyResult rebuild the same strand the player finished on.
   braceletSeed = dailySeed(dateStr);
-  // On a real album anniversary, lean today's words toward that album (deterministic — the
+  // On a real album anniversary, lean today's words toward that album (deterministic: the
   // album comes from the date, the skew is rolled on dailyRng). See pickWord.
   // The pool leaves out whatever this album's previous anniversary dealt (see anniversaryPool).
   const annAlbum = anniversaryAlbumFor(dateStr);
   dailyAlbumPool = anniversaryPool(dateStr).pool;
-  // Only claim the album once its words are actually behind the run — a thin album that
+  // Only claim the album once its words are actually behind the run: a thin album that
   // yields no pool leans on nothing, so it shouldn't dress the page as though it did.
   dailyAlbum = dailyAlbumPool ? annAlbum : null;
   // Resume an in-progress run from earlier today (a refresh or exit mid-daily) instead
-  // of restarting — this is what closes the replay loophole. Restore the accumulators and
+  // of restarting: this is what closes the replay loophole. Restore the accumulators and
   // seek the PRNG to the saved position so the remaining words are deterministic. Stale
   // progress from another day is ignored (resetDaily / the date guard handle cleanup).
   const progress = loadDailyProgress(dateStr);
@@ -26155,7 +26155,7 @@ function hasDarkSide(id) {
   return !!(c && c.hard);
 }
 // The dark side opens only once the challenge itself has been defeated: you earn the right
-// to suffer. (Having a dark side at all is a separate question — see hasDarkSide.)
+// to suffer. (Having a dark side at all is a separate question, see hasDarkSide.)
 function darkSideUnlocked(id) {
   return hasDarkSide(id) && challengeRecord(id).defeated;
 }
@@ -26223,14 +26223,14 @@ function startChallenge(id, opts) {
 }
 
 // An Album Focus run: a fixed-13 game where every prompt word and valid answer come from
-// ONE studio album, at a chosen difficulty. Sandboxed like challenges/daily — folds into the
+// ONE studio album, at a chosen difficulty. Sandboxed like challenges/daily: folds into the
 // global catalogue tally + history + metrics, but never the difficulty boards/records.
 function startAlbumFocus(album, diffId) {
   if (!STUDIO_ALBUMS.includes(album)) return;
   const mode = MODES[ALBUM_FOCUS_DIFFS.includes(diffId) ? diffId : "medium"];
   gameType = "album";
-  notePlayed("album", album);   // per album, not per album+difficulty — knowing Midnights is knowing Midnights
-  currentMode = { ...mode };               // clone — never mutate the shared MODES object
+  notePlayed("album", album);   // per album, not per album+difficulty, knowing Midnights is knowing Midnights
+  currentMode = { ...mode };               // clone: never mutate the shared MODES object
   resetRunState();
   focusAlbum = album;                      // set AFTER resetRunState (which nulls them)
   focusDifficulty = currentMode.id;
@@ -26252,7 +26252,7 @@ function guestOpeningDiff(id) {
 
 // A guest run: Album Focus pointed at another artist's catalogue. Thirteen pages whose prompt
 // words and valid answers come from the guest's file alone, at a chosen difficulty. Sandboxed
-// harder than Album Focus — see endGuest — because these songs are not Taylor's and must never
+// harder than Album Focus, see endGuest, because these songs are not Taylor's and must never
 // reach the lifetime tally, the difficulty boards, or the history.
 //
 // Async because a guest's catalogue is fetched on demand (loadGuest), which is also the only
@@ -26278,7 +26278,7 @@ async function startGuestRun(id, diffId) {
     if (!startStillWanted(ticket)) return "left";
     // Building installs into the globals as it goes (see installCorpus), so this line already
     // leaves the guest's catalogue live; the assignment below just remembers it for the replay.
-    // challengePools: false for the same reason the blend skips them — a challenge only ever
+    // challengePools: false for the same reason the blend skips them; a challenge only ever
     // runs on Taylor's catalogue, so on a guest's these are passes built to be read by nothing.
     corpus = installCorpus(cat.albums || [], cat.words || [],
       { aliases: false, buckets: cat.buckets, artist: g.name, challengePools: false });
@@ -26290,7 +26290,7 @@ async function startGuestRun(id, diffId) {
   gameType = "guest";
   // After the fetch, deliberately: a catalogue that never downloaded was never shown to you.
   notePlayed("guest", id);
-  currentMode = { ...mode };               // clone — never mutate the shared MODES object
+  currentMode = { ...mode };               // clone: never mutate the shared MODES object
   resetRunState();
   // AFTER resetRunState, which nulls the run fields and hands the globals back to Taylor.
   applyCorpus(corpus);
@@ -26344,7 +26344,7 @@ function guestPalette(id) {
 }
 
 // Normalize a file's palette block. A colour is only trusted as a literal hex, because the
-// bracelet takes literal colours only — the keepsake PNG rasterises its markup outside the
+// bracelet takes literal colours only; the keepsake PNG rasterises its markup outside the
 // page's CSS, so a token here would export as black.
 //
 // An entry may also be a PAIR of hexes, which strings that record's bead in both colours
@@ -26368,7 +26368,7 @@ function normalizeGuestPalette(raw) {
 }
 
 // The bead colour for one answered song on the guest that is live, or null on every other
-// run. A two-voice page returns a PAIR, which the bracelet strings as one bead in both — as
+// run. A two-voice page returns a PAIR, which the bracelet strings as one bead in both; as
 // does a record whose palette entry is itself a pair, which passes straight through here.
 function guestBeadTint(song) {
   if (!guestRunId || !song) return null;
@@ -26400,7 +26400,7 @@ function setupNewSongChallenge() {
   const strict = effectiveStrict(), noTitle = effectiveNoTitle();
   const candidates = playableWords.filter((w) =>
     wordRegex(w, strict).test(target.lyrics) && validSongs(w, strict, noTitle).includes(target));
-  if (!candidates.length) return;                         // can't surface it — leave disabled
+  if (!candidates.length) return;                         // can't surface it; leave disabled
   const scored = candidates.map((w) => ({ w, n: songCount(validSongs(w, strict, noTitle)) }));
   const minN = Math.min(...scored.map((s) => s.n));
   challengeForcedWordVal = shuffle(scored.filter((s) => s.n === minN))[0].w;
@@ -26430,7 +26430,7 @@ function impostorCountNow() {
   return n > 0 ? n : IMPOSTOR_COUNT;
 }
 // The decoy pool this run draws fakes from. The dark side (`impostorHardWords`) swaps in
-// DARK_IMPOSTOR_WORDS — the subset hardest to dismiss as fake. Both pools are zero-match
+// DARK_IMPOSTOR_WORDS: the subset hardest to dismiss as fake. Both pools are zero-match
 // verified (the dark one is a subset of the base one), so a decoy is always a fair "flag me".
 function impostorWordPool() {
   return (gameType === "challenge" && currentChallenge && currentChallenge.impostorHardWords)
@@ -26564,13 +26564,13 @@ function seatChallengePage() {
   const asked = whoseLineRuleActive() ? $("whoseLine") : commonRuleActive() ? $("commonLines") : document.querySelector("#screen-game .word-label");
   seatOnPhone(asked, taps ? $("tapGrid") : document.querySelector("#screen-game .input-area"));
 }
-// A tile was tapped — lock the grid and answer with that song. A valid tile scores correct;
+// A tile was tapped. Lock the grid and answer with that song. A valid tile scores correct;
 // a decoy falls through submitAnswer as a wrong pick (the page is lost), same as the game.
 function onSeaTileClick(index) {
   if (roundLocked || roundClockPending || !seaRuleActive()) return;
   const tile = seaTiles[index];
   if (!tile) return;
-  if (!tile.valid) seaDecoyTaps++;   // tapped a decoy — spoils a flawless run (Part The Sea)
+  if (!tile.valid) seaDecoyTaps++;   // tapped a decoy, spoils a flawless run (Part The Sea)
   $("tapGrid").querySelectorAll(".tap-tile").forEach((b) => { b.disabled = true; });
   submitAnswer(tile.song);
 }
@@ -26581,7 +26581,7 @@ function renderSeaUI() {
   const grid = $("tapGrid");
   const play = $("playArea");
   if (!grid || !play) return;
-  // One flag for every tap-grid challenge — the CSS it drives (hiding the typed-input
+  // One flag for every tap-grid challenge; the CSS it drives (hiding the typed-input
   // affordances) is identical for all of them.
   const anyGrid = tapGridActive();
   play.dataset.tapgrid = anyGrid ? "1" : "";
@@ -26681,7 +26681,7 @@ function seaSlipNote(hit) {
 // Page 13 of Classic or the Daily. Infinite has no last page until it has gone.
 function lastPageKnown() { return plainRun() && gameType !== "infinite" && round === TOTAL_ROUNDS; }
 
-// The prompt chrome — the big word and its "write a song with" lead-in — doesn't suit every
+// The prompt chrome, the big word and its "write a song with" lead-in, doesn't suit every
 // challenge: Common Thread and Whose Line? replace the single prompt word outright, Odd One
 // Out keeps the word but inverts the ask (you're rejecting a song, not naming one), Both Of Us
 // hangs a second and third word off the first. Deciding it in one place stops two rules writing
@@ -26695,7 +26695,7 @@ function renderPromptChrome() {
   const hideWord = commonRuleActive() || whoseLineRuleActive();
   if (ww) ww.style.display = hideWord ? "none" : "";
   // Both Of Us: bothWords[0] is already in #wordDisplay (advanceRound wrote it there, so every
-  // per-round word modifier still applies to it) — the rest are written here, each joined by a
+  // per-round word modifier still applies to it). The rest are written here, each joined by a
   // hand-drawn "&". `data-words` sizes the whole line down to fit two or three of them.
   const more = bothRuleActive() ? bothWords.slice(1) : [];
   if (extra) {
@@ -26751,23 +26751,23 @@ function renderPromptChrome() {
 
 /* ---------- Rule marks: the terms of the page ---------- */
 // Which of the five marks this page shows, and struck, circled or plain. Reads the LIVE levers rather
-// than currentMode, because half the challenge roster rewrites them per run or per page —
+// than currentMode, because half the challenge roster rewrites them per run or per page:
 // Revolving Door turns the title rule on over Normal's own settings, Switch-Up flips between
 // naming and singing page by page, Choose Your Path's perks turn levers off mid-run. A
 // currentMode read would quietly describe the mode the run borrowed instead of the page in
 // front of the player, which is the exact failure these marks exist to fix.
 //
-// A null means "this page has no opinion", and that mark is simply not drawn — the row closes
+// A null means "this page has no opinion", and that mark is simply not drawn; the row closes
 // up rather than holding a gap. It is what lets the title mark stay two-state: on Lyricist the
 // mark is absent because a title is not a thing the page has, rather than struck.
 function currentRuleTerms() {
-  if (devRuleTerms) return devRuleTerms;             // dev panel override — see buildDevApi().terms
+  if (devRuleTerms) return devRuleTerms;             // dev panel override, see buildDevApi().terms
   const rule = gameType === "challenge" && currentChallenge ? currentChallenge.rule : null;
   const terms = ruleTermsFrom({
     dropdown: effectiveDropdown(),
     // The ladder's own gates, minus the ones that come and go inside a page: roundLocked
     // flips while an answer is being judged, and the mark must not flicker with it. The
-    // budget does belong here — Custom's last hint being spent genuinely changes what the
+    // budget does belong here; Custom's last hint being spent genuinely changes what the
     // NEXT page will offer, which is exactly the sort of thing this row exists to say.
     hint: gameType !== "daily" && modeOffersHints() && hintBudgetLeft > 0,
     // Wildcard deals "the word can't be in the title" as a page's rule, which no lever knows.
@@ -26779,7 +26779,7 @@ function currentRuleTerms() {
   });
   // The player's own switch empties the slot rather than striking it. A struck match on
   // every page of every mode forever would read as a rule the mode imposed, when it is a
-  // setting they can turn back on in the drawer — and it would be the one mark on the row
+  // setting they can turn back on in the drawer, and it would be the one mark on the row
   // that never once changes. Off in settings means hints are not a term of this game at all,
   // which is what an absent mark already means everywhere else here.
   if (settings.enableHints === false) terms.hint = null;
@@ -26788,7 +26788,7 @@ function currentRuleTerms() {
 
 // The same four states for a mode the player is only LOOKING at: a difficulty card, or a
 // challenge card's base and dark faces. Levers come off the entry rather than the live run,
-// which is the whole point — this is what the mode will do, before it is running.
+// which is the whole point: this is what the mode will do, before it is running.
 function modeRuleTerms(m, rule) {
   const terms = ruleTermsFrom({ ...m, ...ruleShapeFor(rule || null) });
   if (settings.enableHints === false) terms.hint = null;   // the player's own switch, as on a live page
@@ -26860,10 +26860,10 @@ function guestTermsHTML(picked) {
   return GUEST_DIFFS.map((d) => `<div class="guest-terms-of${d === picked ? " is-on" : ""}"${d === picked ? "" : ' aria-hidden="true"'}>` +
     termPairsHTML(modeTermList(MODES[d]).filter((t) => t.mark[0] !== "words")) + "</div>").join("");
 }
-let devRuleTerms = null;   // dev toggle only — see buildDevApi().terms
+let devRuleTerms = null;   // dev toggle only, see buildDevApi().terms
 
 // Refill the strip in the meta row. The element itself is long-lived (it is in index.html),
-// so this writes its slots and its label rather than replacing it — nothing else in the row
+// so this writes its slots and its label rather than replacing it; nothing else in the row
 // should have to be rebuilt because a page's terms changed.
 function renderRuleTerms() {
   const el = $("ruleTerms");
@@ -26929,11 +26929,11 @@ function revealPromptWord() {
   if (!motionReduced()) { void wrap.offsetWidth; wrap.classList.add("revolve-in"); }
 }
 
-/* ---------- Odd One Out / Whose Line? — the tap-grid knowledge challenges ---------- */
+/* ---------- Odd One Out / Whose Line? The tap-grid knowledge challenges ---------- */
 // Both share Sea of Songs' tile grid, but they can't route a tapped song through the normal
 // matcher the way Sea does: Odd One Out's winning tile is the song that *doesn't* hold the word,
 // and Whose Line? has no prompt word to match against at all. So each judges its own tap, parks
-// the verdict in tapAnswerCorrect, and falls through submitAnswer's shared scoring tail — the
+// the verdict in tapAnswerCorrect, and falls through submitAnswer's shared scoring tail, the
 // same trick Common Thread uses for its word answers.
 function oddOneRuleActive() {
   return gameType === "challenge" && currentChallenge && currentChallenge.rule === "oddone";
@@ -26955,7 +26955,7 @@ function oddTilesNow() {
   return n > 0 ? n : ODD_TILES;
 }
 
-// Odd One Out: oddTilesNow() tiles, exactly one of them the odd one — a song holding the word in
+// Odd One Out: oddTilesNow() tiles, exactly one of them the odd one, a song holding the word in
 // NEITHER its lyrics nor its title (so it's never an unfair "the title matched" trap). The rest
 // are genuine holders from currentSongs. Shrinks the grid rather than failing if the word is
 // thin on holders, but never below one holder + the odd one.
@@ -27034,7 +27034,7 @@ function lineHoldsTitle(line, song) {
 // One showable line from a song: long enough to be a fair puzzle, and never a line containing
 // the song's own title (which would just hand the answer over). Null when the song has none.
 // `hard` (the dark side) additionally drops the song's hook lines and draws from the song's
-// WHOSE_HARD_POOL shortest DISTINCT lines, where the base draw takes any legal line at random —
+// WHOSE_HARD_POOL shortest DISTINCT lines, where the base draw takes any legal line at random:
 // least signal, not just less time. It draws from a pool rather than taking the single shortest
 // line because that was effectively deterministic: a corpus scan found a third of songs had
 // exactly one shortest line and the median song had two, so a dark run kept serving the same
@@ -27101,7 +27101,7 @@ function buildWhosePuzzle() {
   let source = null, line = null;
   // On a dark run, look for a hook-free line first. Those are strictly rarer, and a build that
   // returns false renders a DEAD page (the caller ignores the return, leaving no line and no
-  // tiles) — so fall back to the base draw rather than ever serving one. Harder when the
+  // tiles), so fall back to the base draw rather than ever serving one. Harder when the
   // corpus allows it, always playable when it doesn't.
   const harden = whoseHardLinesNow();
   for (const hard of (harden ? [true, false] : [false])) {
@@ -27249,10 +27249,10 @@ function sayWhoseLine(song) {
   }));
 }
 
-/* ---------- Both Of Us — the multi-word page ---------- */
+/* ---------- Both Of Us: the multi-word page ---------- */
 // Two prompt words (three on the dark side) and a single answer that has to hold every one of
 // them. The round engine is untouched: the page still draws one word normally, then the extra
-// words are drawn AGAINST it and `currentSongs` is narrowed to the intersection — so rarity,
+// words are drawn AGAINST it and `currentSongs` is narrowed to the intersection, so rarity,
 // the examples, the hint song and the win check all describe the songs that really answer the
 // page. A pick holding some of the words but not all is soft-rejected at the seam-2 judge.
 function bothRuleActive() {
@@ -27313,7 +27313,7 @@ function buildBothWords() {
   let pool = validSongs(currentWord, effectiveStrict(), effectiveNoTitle());
   for (let n = 1; n < bothWordCountNow(); n++) {
     const partner = pickBothPartner(pool, bothWords);
-    if (!partner) break;          // no winnable partner left — serve the shorter page, never a dead one
+    if (!partner) break;          // no winnable partner left; serve the shorter page, never a dead one
     bothWords.push(partner.word);
     usedWords.push(partner.word);
     pool = partner.songs;
@@ -27326,7 +27326,7 @@ function bothUnionSongs() {
   const rxs = bothWords.map((w) => wordRegex(w, effectiveStrict()));
   return releasedSongs().filter((s) => rxs.some((rx) => rx.test(s.lyrics)));
 }
-// Which of the page's words a song never sings — the soft reject names them.
+// Which of the page's words a song never sings; the soft reject names them.
 function bothWordsMissing(song) {
   return bothWords.filter((w) => !wordRegex(w, effectiveStrict()).test(song.lyrics));
 }
@@ -27357,7 +27357,7 @@ function oneSongRuleActive() {
 function commonRuleActive() {
   return gameType === "challenge" && currentChallenge && currentChallenge.rule === "common";
 }
-// Every playable word that runs (stem-leniently) through ALL the given lines — the intended
+// Every playable word that runs (stem-leniently) through ALL the given lines: the intended
 // thread plus any other real word common to them. Lower-cased. Same matching core as the game,
 // so "lover" and "love" share a thread. Used to score generation attempts and by dev tools.
 function commonAcceptSet(lines) {
@@ -27368,7 +27368,7 @@ function commonAcceptSet(lines) {
   }
   return set;
 }
-// Songs whose lyrics hold an add-only form of the word — Common Thread's version of
+// Songs whose lyrics hold an add-only form of the word, Common Thread's version of
 // songsContainingWord. Kept local to the rule so nothing else inherits the tighter match.
 // Asked of the songs the word index says hold the word at all, and held per corpus array: every
 // page weighs the whole word list to find its band, and reading every lyric for every word froze
@@ -27413,7 +27413,7 @@ function commonLinesNow() {
 }
 // The tightest accept set the generator is happy to stop on. Base is COMMON_MAX_ACCEPT (3); the
 // dark side drops it to 1, so it hunts for a page where ONLY the intended word threads every
-// line (a single unambiguous answer). It's a target, not a guarantee — the generator still keeps
+// line (a single unambiguous answer). It's a target, not a guarantee; the generator still keeps
 // the tightest attempt it found, and any genuine thread word is still accepted, so a page that
 // can't reach a singleton stays fair rather than rejecting a legitimate answer.
 function commonMaxAcceptNow() {
@@ -27467,14 +27467,14 @@ function buildCommonPuzzle() {
   commonPuzzle = best;
   if (!usedWords.includes(best.word)) usedWords.push(best.word);
 }
-// Judge a typed Common Thread answer against the accept set — every playable word that runs
+// Judge a typed Common Thread answer against the accept set: every playable word that runs
 // through all shown lines (the intended thread plus any other real word common to them). Still
 // bidirectional, so "admitted" answers an "admit" thread and "admit" answers an "admitted" one,
 // but ADD-ONLY in both directions rather than fully stem-lenient. The lines are on the page and
 // the answer is a word: "haze" must not take a page threaded on "hazy", because a player looking
 // at four lines that all say "hazy" has no way to know a different word was also being accepted,
 // and a rule you cannot see is worse than a hard one. Letters added to the end are the honest
-// case — you read the thread and wrote a form of it — and they still count, on both cards.
+// case; you read the thread and wrote a form of it, and they still count, on both cards.
 // What is typed has to be a word itself, though: the suffix rule alone read "k" as a form of
 // "king", "r" of "red" and "wat" of "water", so a letter or two and Enter won the page. A stem
 // under four letters counts only if the catalogue sings it or it is the word less its plural.
@@ -27555,7 +27555,7 @@ function revealCommon(correct) {
 }
 
 // On Tour!: a setlist of one album per round. Cycle through albums with enough candidate
-// words (so each stop can be handed a winnable word), in shuffled canonical order — with
+// words (so each stop can be handed a winnable word), in shuffled canonical order. With
 // 16 album groups this almost always yields 13 distinct stops. Degenerate data falls back
 // to any album that has a candidate word.
 const TOUR_MIN_WORDS = 3;
@@ -27566,7 +27566,7 @@ function buildTourSetlist() {
   tourSetlist = [];
   // `studioOnly` books the tour into the twelve studio albums and nowhere else. albumOrder
   // runs to sixteen groups; the extra four are deluxe and Taylor's Version tails, and a night
-  // on one of those is a night whose running order nobody holds — a list to scroll rather than
+  // on one of those is a night whose running order nobody holds: a list to scroll rather than
   // an album to play, dropdown or no dropdown. Both sides of On Tour! carry it.
   // Filtered rather than replaced, so a group with too few candidate words still drops out
   // below, and the filter falls back to the full list if it ever empties (a guest corpus has
@@ -27589,7 +27589,7 @@ function pickTourWord() {
   const all = albumWordMap[album] || [];
   const pool = all.filter((w) => !wordSpent(w));
   const choices = pool.length ? pool : all;
-  if (!choices.length) return null;                 // degenerate — let pickWord fall back
+  if (!choices.length) return null;                 // degenerate; let pickWord fall back
   // albumWordMap is built leniently, but the page is judged with the player's own matching and
   // then held to tonight's album. With word variants off, about one album word in eight is only
   // sung there as a variant ("dream" where Speak Now sings "dreaming"), and that page could not
@@ -27616,7 +27616,7 @@ function pickChainWord() {
   const missed = roundResults.length > 0 && !roundResults[roundResults.length - 1];
   const w = (missed && fresh.find((x) => links(x) > 1)) || fresh.find((x) => links(x) > 0) || fresh.find((x) => onLetter(x).length);
   if (w) { usedWords.push(w); return w; }
-  chainLetter = "";   // no word can extend this letter — let the chain restart free
+  chainLetter = "";   // no word can extend this letter. Let the chain restart free
   return null;
 }
 // It's A Clock!: one shared run clock. comboStart() seconds to begin, +comboBonus() per
@@ -27698,7 +27698,7 @@ function applyChallengeRound(wrap) {
   renderChallengeTab();    // the challenge's ribbon, out of the page edge for the run
   // `wordScale` (Vanishing Word's dark side) renders the prompt at a fraction of its normal
   // size. Read here, before the rule dispatch, so it's one lever any challenge can carry
-  // rather than a per-rule special case. Display only — matching always reads currentWord
+  // rather than a per-rule special case. Display only: matching always reads currentWord
   // from state, never the DOM. Distinct from Smallest Song's data-tiny, which also tilts,
   // drifts, and drops the highlighter swipe.
   const scale = Number(currentChallenge.wordScale);
@@ -27706,13 +27706,13 @@ function applyChallengeRound(wrap) {
     wrap.dataset.small = "1";
     wrap.style.setProperty("--word-scale", String(scale));
   }
-  // `wordFlip` turns the prompt upside down. Same shape as wordScale — one lever any challenge
-  // can carry, display only, matching still reads currentWord from state — and it exists for
+  // `wordFlip` turns the prompt upside down. Same shape as wordScale, one lever any challenge
+  // can carry, display only, matching still reads currentWord from state, and it exists for
   // the same finding: a word that is merely BRIEF is no obstacle once it has been read, so
   // Vanishing Word's dark side has to make the reading itself cost something.
   if (currentChallenge.wordFlip) wrap.dataset.flip = "1";
   // ONCE-PER-PAGE work: the treatment this rule puts on the word itself, and the clocks a rule
-  // sets per page. Kept apart from the banner below because these are not safe to run twice —
+  // sets per page. Kept apart from the banner below because these are not safe to run twice:
   // re-drawing the warp or re-rolling the tiny word's position mid-verdict would move the page
   // under the player, and re-deriving a clock after the answer would rewrite what they played.
   // …Ready For It??? vanishes as well, and that is armed in beginRoundClock, which knows when the
@@ -27720,21 +27720,21 @@ function applyChallengeRound(wrap) {
   const warp = warpLevelNow();
   if (warp) renderWordFx(wrap, currentWord, warp);
   if (currentChallenge.rule === "tiny") {
-    // The Smallest Song — shrink, tilt, and offset the prompt, constant.
+    // The Smallest Song: shrink, tilt, and offset the prompt, constant.
     renderTinyWord(wrap, currentWord);
   } else if (currentChallenge.rule === "path") {
     renderPerkBanner();
   } else if (currentChallenge.rule === "accelerate") {
     roundSecondsOverride = accelSeconds(round);   // Shrinking Timer: shrink this page's clock
   } else if (currentChallenge.rule === "spite") {
-    // Home Invasion — this page's clock is the run-scoped value.
+    // Home Invasion: this page's clock is the run-scoped value.
     roundSecondsOverride = spiteSeconds;
   }
   renderChallengeProgress();
 }
 
 /* The live progress banner for whichever rule is running: the tally, the clock reading, the
-   album, the letter — whatever this challenge counts. Split out of applyChallengeRound so it
+   album, the letter, whatever this challenge counts. Split out of applyChallengeRound so it
    can be re-run the INSTANT an answer is judged, rather than only when the next page is laid
    down. Playtesting Devil's Path made the case and it holds for every card: you clear a page,
    the verdict says so, and the number underneath still reads what it read before you answered
@@ -27742,8 +27742,8 @@ function applyChallengeRound(wrap) {
    after a correct answer, and it was the last thing to move.
 
    Everything in here is a pure re-render off live state, safe to call any number of times a
-   page. Anything that ISN'T — the word's warp, the tiny word's placement, the per-page clock
-   overrides — stays above in applyChallengeRound. Keep that line where it is: a renderer that
+   page. Anything that ISN'T, the word's warp, the tiny word's placement, the per-page clock
+   overrides, stays above in applyChallengeRound. Keep that line where it is: a renderer that
    quietly re-rolls something belongs on the other side of it. A rule whose lead-in over the word
    says it all (Sea of Songs, The 1, Ready For It) has no banner: the margin line counts its pages,
    and a second copy of the score only pushes the word down. */
@@ -27825,7 +27825,7 @@ function renderSurviveBanner() {
     `<span class="chall-pair"><span class="chall-prog-name${last ? " is-last" : ""}">${last ? "last page" : "sudden death"}</span>` +
     `<span class="chall-prog-count">${roundResults.filter(Boolean).length}/${surviveTarget()}</span></span>` + closestMark();
 }
-// Impostor: run progress. Deliberately says nothing about THIS page — only the tally of real
+// Impostor: run progress. Deliberately says nothing about THIS page: only the tally of real
 // words named (toward target) and impostors caught so far, so it never gives the round away.
 // The impostor's own flag (the #impostor-flag drawing the "call its bluff" button carries),
 // inline on the banner and the verdict instead of the 🚩 emoji they used to print.
@@ -27834,7 +27834,7 @@ function renderImpostorBanner() {
   if (!impostorRuleActive()) return;
   const el = ensureChallBanner();
   // The score bundles caught fakes AND real answers; the target is real words only, so
-  // show real words named (score minus flags) against it — never the padded raw score.
+  // show real words named (score minus flags) against it, never the padded raw score.
   const need = currentChallenge.target || 6, named = score - impostorFlagged, met = named >= need;
   // Real pages still to come, off the pages already judged: it never says which kind this one is.
   const realLeft = TOTAL_ROUNDS - impostorRounds.size - roundResults.filter((r, i) => r != null && !impostorRounds.has(i + 1)).length;
@@ -27847,7 +27847,7 @@ function renderImpostorBanner() {
     (note ? `<span class="chall-prog-note is-line${met ? "" : " is-lost"}">${note}</span>` : "");
 }
 // The Smallest Song: render the prompt word tiny, faint, tilted, and dropped
-// anywhere along the word line, then set it wandering and fading — every round, constant.
+// anywhere along the word line, then set it wandering and fading, every round, constant.
 // Display-only: matching reads currentWord from state, never the DOM. Reduced motion keeps
 // it still (no wander, no fade) but tiny, tilted and fainter still.
 // Playtested 2026-10-17 three times. First as easier than Vanishing Word's dark side: 15-22px
@@ -28122,7 +28122,7 @@ function renderTitleRuleBanner() {
 // Wrapped Like A Chain: chain length so far + the letter the next title must start with.
 // The LETTER is the page. It used to be set in the banner's 12px body text, one bold
 // character among a line of words, and a playtester described squinting up past the prompt
-// word to find it every single page — which is the rule of the challenge being harder to read
+// word to find it every single page, which is the rule of the challenge being harder to read
 // than the answer. It is now an alphabet bead: the letter set large, in the same white cube
 // the strand strings for a letter, sitting where the eye already is. Kept in the banner rather
 // than beside the prompt word, because renderPromptChrome owns that slot and nothing else may
@@ -28194,12 +28194,12 @@ function ensureChallBanner() {
     el = document.createElement("div");
     el.id = "challBanner";
     el.className = "chall-banner";
-    // Above the margin line when there is one, and above the word label either way — the
+    // Above the margin line when there is one, and above the word label either way; the
     // banner says what the page wants, the margin says what the run has left, in that order.
     const anchor = $("challMargin") || document.querySelector("#screen-game .word-label");
     anchor.parentNode.insertBefore(el, anchor);
     // Every rule writes its own markup into this one element, from a dozen render functions,
-    // and the tally is set in 19px handwriting — which is right for "9 / 13" and absurd for
+    // and the tally is set in 19px handwriting, which is right for "9 / 13" and absurd for
     // "20s · +5s per correct". Rather than teach each render function to classify its own
     // string (and rely on the next one remembering), the element watches itself: whatever is
     // written in, the count gets measured once and sized to what it turned out to be.
@@ -28219,14 +28219,14 @@ function sizeChallCount(el) {
 /* The margin line: where the run stands and how much room it has left, under the rule banner
    and above the word. Its own element rather than a piece of the banner, because a dozen
    render functions own that one innerHTML between them and half the roster (Vanishing Word,
-   Word Games) draws no banner at all — a margin that only appeared on the rules that happen to
+   Word Games) draws no banner at all; a margin that only appeared on the rules that happen to
    have a banner would be missing from exactly the runs that go quietly wrong.
 
    TWO LINES, AND THE ORDER IS THE POINT. What you have cleared is the number a player actually
    wants off a glance, so it leads, set large. What you can still afford to get wrong goes
    underneath it, noticeably smaller: true on every page but only worth reading on the last few,
    and a countdown of failures has no business being the loudest thing on a healthy page. The
-   states escalate on the second line alone — the first line goes on plainly reporting the score
+   states escalate on the second line alone. The first line goes on plainly reporting the score
    even once the target is gone, because that is still what the run is.
 
    The marks belong to the second line and are sized to it: the same gate tally the challenge
@@ -28361,10 +28361,10 @@ function renderChallengeMargin() {
 }
 
 // Deep Cut: the album you've had the most right answers from so far (the one the
-// win check rewards), with a 5-pip tally in that album's colour. Live — re-rendered
+// win check rewards), with a 5-pip tally in that album's colour. Live, re-rendered
 // each round and the moment a correct answer lands.
 // Deep Cut (dark): deal one studio album for the whole run. Only albums with enough songs
-// to actually reach the target are eligible — a dealt album you mathematically cannot finish
+// to actually reach the target are eligible: a dealt album you mathematically cannot finish
 // would lose the run at the draw rather than at the desk.
 function pickDealtAlbum(need) {
   const want = need || 5;
@@ -28377,7 +28377,7 @@ function pickDealtAlbum(need) {
 function deepCutLeader() {
   const counts = {};
   // A dealt album (dark) is known before a single answer lands, so name it from page 1
-  // instead of "your best album" — there's no leader to discover, only a target to hit.
+  // instead of "your best album"; there's no leader to discover, only a target to hit.
   let album = (currentChallenge && currentChallenge.album) || null, best = 0;
   roundResults.forEach((ok, i) => {
     if (!ok) return;
@@ -28392,7 +28392,7 @@ function deepCutLeader() {
   return { album, count: best };
 }
 // Deep Cut: a missed page is where the run is really won or lost, so the reveal leads with
-// a song off the album the tally is already building on — the one answer that would have
+// a song off the album the tally is already building on, the one answer that would have
 // moved the pips. Silent until an album is actually leading (nothing to aim at yet).
 function deepCutRevealSong(pool) {
   if (gameType !== "challenge" || !currentChallenge || currentChallenge.rule !== "album5") return null;
@@ -28403,7 +28403,7 @@ function deepCutRevealSong(pool) {
 // Deep Cut, on a page you WON from the wrong album. A correct answer still scores the page,
 // but on this challenge the page is not the point: only answers from the album the tally is
 // building on move the pips, and a run of thirteen right answers off thirteen different
-// albums loses. So the verdict says both things — the tick, and the song that would have
+// albums loses. So the verdict says both things: the tick, and the song that would have
 // counted. Silent when there is no album in play yet (page one of a base run has nothing to
 // be off-target FROM), when the answer was already on target, and when the album genuinely
 // had nothing on this page, which is the one case where the player did nothing wrong.
@@ -28523,7 +28523,7 @@ function renderRevolveCounter() {
 function revolveWord() {
   if (gameType !== "challenge" || !currentChallenge || currentChallenge.rule !== "revolving") return;
   if (roundLocked) return;
-  if (revolveIndex + 1 >= revolveSlots()) return;   // already on the last slot — keep it (round will time out)
+  if (revolveIndex + 1 >= revolveSlots()) return;   // already on the last slot. Keep it (round will time out)
   // An Enter held on a tie (enterTieOf) when the word turns is handed in, as it is when a page's
   // clock runs out on one: an Enter in time must never do worse for having asked which song. Only
   // if the top title fits the word that is leaving, so a hold can't cost a page the turn would not.
@@ -28684,7 +28684,7 @@ function applyWildcardRound() {
   roundWildcard = forced || pool[Math.floor(Math.random() * pool.length)];
   lastWildcardId = roundWildcard.id;
   renderWildcardBanner();
-  // NOTE: a TIMED gimmick (the vanish countdown) is NOT run here — it's deferred to
+  // NOTE: a TIMED gimmick (the vanish countdown) is NOT run here; it's deferred to
   // beginRoundClock so its countdown doesn't burn behind the full-screen rule intro. An
   // INSTANT gimmick (scramble) is applied at word-render time instead (see advanceRound),
   // so the word is already warped under the curtain and never flashes un-scrambled.
@@ -28701,13 +28701,13 @@ function renderWildcardBanner() {
   el.innerHTML = wildcardRules().map((r) => `<span class="wild-rule"><span class="chall-banner-tag">rule</span>` +
     `<span class="wild-say">${escapeHtml(r)}</span></span>`).join("");
 }
-// Soft reject for an answer that breaks the round's Wildcard rule — no burned round,
+// Soft reject for an answer that breaks the round's Wildcard rule, no burned round,
 // same flash vocabulary as the chain / off-limits rejects.
 function rejectWildcard(label) {
   softRejectFlash(`<span class="rf-keep">breaks the rule:</span> <b class="rf-keep">${escapeHtml(label)}</b>`);
 }
 
-// Word Games (escalating distortion). DISPLAY-ONLY — matching reads currentWord from
+// Word Games (escalating distortion). DISPLAY-ONLY: matching reads currentWord from
 // state, never the DOM, so the warping never affects correctness. The level climbs by
 // round; rendered once per round (stable, so a reflow won't re-shuffle).
 // Each rung says what to do with the word, in the lead-in over it. None is longer than "write a song
@@ -28890,13 +28890,13 @@ function challengeWinCheck(c) {
   if (c.rule === "impostor") return !impostorFailed && (score - impostorFlagged) >= (c.target || 6);
   // Lyric Lover: write a target number of whole lines this run (markSungLine).
   if (c.rule === "verse") return gameVersePerfect >= (c.target || 4);
-  // Long Story Long: the character tally IS the win. Pages cleared are not consulted at all —
+  // Long Story Long: the character tally IS the win. Pages cleared are not consulted at all;
   // thirteen cheap four-word answers is a spotless 13/13 and a lost run.
   if (c.rule === "ink") return gameInk >= (c.ink || 900);
   // Thirty-One: an unbroken run (still alive) that cleared the target round (31).
   if (c.rule === "survive") return round >= (c.target || 31) && lives > 0;
   // Insurance: sudden death, and surviving all 13 pages is the WHOLE win. There is no bead
-  // total to clear on top of it any more — the second currency was fluff over a rule that is
+  // total to clear on top of it any more; the second currency was fluff over a rule that is
   // already answer-or-die, and its arithmetic made spending a shield cost more than the page
   // it saved (see the entry in config.js). A shielded miss is a page survived, so it counts
   // here exactly as a page answered does.
@@ -28942,12 +28942,12 @@ function challengeLedger(c, total) {
   return cells;
 }
 
-// What the finished run measured, and the bar it was measured against — the same numbers
+// What the finished run measured, and the bar it was measured against: the same numbers
 // challengeWinCheck above just compared, said out loud. It has to be read off the rule the
 // way the check is: a run scored in beads, characters, word-perfect lines or rounds survived
 // is not a page count, and quoting "11 / 13" at any of them is a lie in the player's favour
 // half the time and against them the other half. Returns null for a challenge whose goal
-// isn't a number (One Of A Kind is "find the song", full stop) — the caller falls back to
+// isn't a number (One Of A Kind is "find the song", full stop); the caller falls back to
 // the card's own goal sentence there.
 // KEEP IN STEP WITH challengeWinCheck. If a rule's win condition moves and this doesn't,
 // the results screen will cheerfully print a target the run was never judged on.
@@ -29008,7 +29008,7 @@ function challengeTally(c) {
    A challenge is nearly always "clear N of thirteen pages", and the arithmetic that follows
    from that is not something a player does in their head mid-run: miss five pages of a nine
    target and the run is already lost, with eight pages still to play and nothing on screen
-   saying so. This is the number that says it — slips, meaning pages you could still get wrong
+   saying so. This is the number that says it: slips, meaning pages you could still get wrong
    and finish on the target anyway.
 
    KEEP IN STEP WITH challengeWinCheck, exactly as challengeTally is. The arithmetic is only
@@ -29018,7 +29018,7 @@ function challengeTally(c) {
    margin that is wrong once is worse than no margin, since the whole thing anyone would do with
    it is decide whether a run is still alive.
 
-   `left` is the count of misses still affordable. Zero does NOT mean lost — it means every
+   `left` is the count of misses still affordable. Zero does NOT mean lost; it means every
    remaining page has to land. Below zero is the state this exists for: the run cannot reach its
    target any more, whatever happens next. */
 const MARGIN_BLIND = new Set([
@@ -29032,7 +29032,7 @@ function challengeSlips(c = currentChallenge) {
   if (gameType !== "challenge" || !c || MARGIN_BLIND.has(c.rule)) return null;
   const total = sessionRounds();
   const toPlay = Math.max(0, total - roundResults.length);   // this page included, until it is judged
-  // `goal` is the bar named the way the card names it — the margin's fallback lead line for a
+  // `goal` is the bar named the way the card names it, the margin's fallback lead line for a
   // rule challengeTally has no reading for, and the one place the bar is spelled out in full.
   // `note` says what else spends one here, where that is not simply a missed page: on Deep Cut a page
   // answered correctly off the wrong album has still spent one.
@@ -29066,11 +29066,11 @@ function challengeSlips(c = currentChallenge) {
   return out;
 }
 
-// Sandboxed results path for a challenge run (mirrors showDailyResult — no board,
+// Sandboxed results path for a challenge run (mirrors showDailyResult: no board,
 // no stats; its own win panel). Reached only via endGame's challenge short-circuit.
 function endChallenge() {
   const c = currentChallenge;
-  challengeRunActive = false;   // run is over — let defeat/meta charms fire normally
+  challengeRunActive = false;   // run is over. Let defeat/meta charms fire normally
   // A challenge charm earned mid-run ran the meta check inside the sandbox, which dropped every
   // meta charm it reached (they are core charms). Nothing reruns it until some later charm is
   // new, and on a notebook with nothing left to earn that is never. Run it now the gate is up.
@@ -29112,16 +29112,16 @@ function endChallenge() {
   // keeps them repeatable: a dark side beaten a second time still earns the queen.
   if (!devNoLog) {
     if (won && challengeDark) earnSticker("chess-queen");
-    // Blood moonlit — a dark side beaten after midnight, before five. The eclipse is the dark
+    // Blood moonlit: a dark side beaten after midnight, before five. The eclipse is the dark
     // side's own mark, and the small hours are Glitch's. Read off THIS run, so any dark side,
     // won again, still earns it.
     if (won && challengeDark && activeClock().hour < 5) earnPolaroid("blood-moon");
-    // Champagne coupe — one page short of this card's own best. The dark side keeps its own.
+    // Champagne coupe: one page short of this card's own best. The dark side keeps its own.
     // Long Story Long sits this out: its record is a character count, so "one short" would be
     // one CHARACTER short of a stored 400-odd, which is neither a near miss anybody would feel
     // nor the same quantity as the page score being handed in here.
     // One Of A Kind sits it out for the mirror reason: its best is a page number where low
-    // wins, so "one short" would mean one page EARLIER than the record — which is not a near
+    // wins, so "one short" would mean one page EARLIER than the record, which is not a near
     // miss at all, it is a new record.
     // Held against the figure the best is kept in, so Impostor's one short is one real word.
     const cbest = challengeRecord(c.id);
@@ -29129,7 +29129,7 @@ function endChallenge() {
       noteNearMiss((challengeDark ? cbest.darkBest : cbest.best) || 0, challengeJudgedFigure(c));
   }
 
-  // Challenges count toward the GLOBAL/catalogue stores only — the chronological
+  // Challenges count toward the GLOBAL/catalogue stores only: the chronological
   // history log, the lifetime catalogue tally (Songs/Words Discovered, Favourite,
   // Nemesis), and the cross-game lifetime metrics. They deliberately do NOT touch
   // any per-mode difficulty board (updateStats), personal records (insertRecord),
@@ -29137,7 +29137,7 @@ function endChallenge() {
   // it into normal difficulty stats would pollute them. (devNoLog skips it all.)
   if (!devNoLog) {
     const runTime = gameTimedRounds > 0 ? gameTimeSum : null;
-    // A risk run's score is a BEAD total, which can outrun the page count — and a history row
+    // A risk run's score is a BEAD total, which can outrun the page count, and a history row
     // reads "s / n", so logging it there would render "20 / 13". Log pages won instead: that
     // is the honest 0-13 reading of the same run, and the bead total is the challenge's own
     // currency, kept on its record and its results card.
@@ -29189,7 +29189,7 @@ function endChallenge() {
       ...(c.rule === "survive" ? { total: challengeTotal, tieText: String(challengeTotal) } : {}) });
   // A bead total has no "out of": the page count is not its ceiling, so it's shown against
   // the challenge's target instead of the 13 pages that produced it. Long Story Long is the
-  // same case for the same reason — the headline has to be the number the run was judged on,
+  // same case for the same reason: the headline has to be the number the run was judged on,
   // and putting a page score up there in 88px hand would state the opposite of the rule:
   // thirteen cheap answers reads as a flawless 13 and is a lost run.
   const inkRun = c.rule === "ink";
@@ -29230,7 +29230,7 @@ function endChallenge() {
   }
 
   // The record keeps the score the challenge was actually judged on, so Long Story Long banks
-  // its character tally rather than its page count — the same swap the risk batch makes for
+  // its character tally rather than its page count; the same swap the risk batch makes for
   // beads, and what lets `outOfFor` print it without a "/ 13" it was never scored out of.
   // One Of A Kind joins it with a page number: the run ends the moment the named song lands,
   // so the page it landed on is the only figure the card is really scored on, and it is the
@@ -29254,41 +29254,41 @@ function endChallenge() {
      challenge already on the board can always be gone back to and done properly. */
   const rewardRun = !devNoLog;
   const cleanSheet = rewardRun && won && roundResults.length > 0 && roundResults.every(Boolean);
-  // Our Slates Are Clean — a defeat with nothing scratched out: every page of the run cleared.
+  // Our Slates Are Clean: a defeat with nothing scratched out: every page of the run cleared.
   if (cleanSheet && !challengeDark) unlock("defeat-challenge-no-misses");
-  // Now I Breathe Flames — the dark mirror of it, on a dark side.
+  // Now I Breathe Flames, the dark mirror of it, on a dark side.
   if (cleanSheet && challengeDark) unlock("beat-dark-side-no-misses");
-  // At Least I'm Trying — won a challenge you had already seen through seven times. `runs`
+  // At Least I'm Trying: won a challenge you had already seen through seven times. `runs`
   // never freezes (see recordCompletedChallengeRun), so this stays winnable on any card, forever.
   // `rec.runs` has already counted THIS run, so seven earlier runs means more than seven.
   if (rewardRun && won && !challengeDark && rec.runs > CHALLENGE_RETURN_RUNS) unlock("defeat-challenge-after-7-runs");
-  // Should've Known That Word — a flawless Impostor run: every impostor flagged (implied by surviving)
+  // Should've Known That Word, a flawless Impostor run: every impostor flagged (implied by surviving)
   // and every real word named. challengeRunActive is already false, so the charm fires normally.
   if (rewardRun && c.rule === "impostor" && won && impostorMissed === 0) unlock("defeat-impostor-flawlessly");
-  // One Single Thread — defeat Common Thread (the word is the string tying the lines together).
+  // One Single Thread: defeat Common Thread (the word is the string tying the lines together).
   if (rewardRun && c.rule === "common" && won) unlock("defeat-common-thread-every-line");
   // Per-challenge flourish charms: winning the harder way, native to each challenge's twist.
-  // Two Steps Ahead — every correct Revolving Door answer landed before the word swapped.
+  // Two Steps Ahead. Every correct Revolving Door answer landed before the word swapped.
   if (rewardRun && c.rule === "revolving" && won && revolveBeatEverySwap) unlock("beat-revolving-door-before-swap");
-  // My Walls Stood Tall — a flawless Home Invasion: no miss ever cut the per-page clock.
+  // My Walls Stood Tall: a flawless Home Invasion: no miss ever cut the per-page clock.
   if (rewardRun && c.rule === "spite" && won && spiteSeconds === (c.seconds || 12)) unlock("win-home-invasion-clock-untouched");
   // Tick-Tock: cleared every single-digit-clock page of Shrinking Timer. Which pages those are
   // comes off the run's own curve: page 6 on for the base side, page 4 on for the dark side.
   if (rewardRun && c.rule === "accelerate" && won && roundResults.length === TOTAL_ROUNDS
       && roundResults.every((ok, i) => ok || accelSeconds(i + 1) >= 10)) unlock("win-shrinking-timer-all-pages-under-10s");
-  // Part The Sea — won Sea of Songs without ever tapping a decoy tile.
+  // Part The Sea: won Sea of Songs without ever tapping a decoy tile.
   if (rewardRun && c.rule === "sea" && won && seaDecoyTaps === 0) unlock("win-sea-of-songs-no-decoys");
   // Knowing All The Words: every scored Lyric Lover line was word-perfect, not one typo. A line with a
   // word out still counts for the card, and one with a slip in it is a fuzzy match, so both are asked.
   if (rewardRun && c.rule === "verse" && won && score > 0 && gameVersePerfect === score && gameFuzzyMatches === 0 && verseKeepsake.every((k) => !k.out)) unlock("win-lyric-lover-all-lines-word-perfect");
-  // Two Is Better Than One — a perfect Double Trouble run: all 13 pages cleared with two songs.
+  // Two Is Better Than One: a perfect Double Trouble run: all 13 pages cleared with two songs.
   // Keyed on the id, not the rule: Name Three borrows the same `multi` rule, and a perfect run
   // of THREE songs a page is a different feat that shouldn't quietly claim this charm.
   if (rewardRun && c.id === "double-trouble" && score === TOTAL_ROUNDS) unlock("clear-double-trouble-all-13-two-songs-each");
-  // Blank Space — won Vanishing Word writing into the blank: every correct answer came after
+  // Blank Space: won Vanishing Word writing into the blank: every correct answer came after
   // the word had already gone.
   if (rewardRun && c.rule === "vanishing" && won && vanishAnsweredBlind) unlock("win-vanishing-word-all-answers-blind");
-  // Been Here All Along — total loyalty in Deep Cut: not just five answers from one album, but every
+  // Been Here All Along: total loyalty in Deep Cut: not just five answers from one album, but every
   // correct answer of the run off that same album, no strays.
   if (rewardRun && c.rule === "album5" && won && score === deepCutLeader().count) unlock("win-deep-cut-all-correct-same-album");
   // Every Word I Said: Long Story Long won without banking a single title. The cheap page is
@@ -29301,20 +29301,20 @@ function endChallenge() {
   if (rewardRun && c.rule === "ink" && won && inkFilledOnPage && inkFilledOnPage <= INK_FLOURISH_PAGES)
     unlock("win-long-story-long-filling-target-early");
   // The risk three. Read AFTER the settle above, which banks whatever was still riding when
-  // the pages ran out — a pot carried all the way home is banked like any other, so it counts.
-  // Bonnie And Clyde — a pot ridden PRESS_FLOURISH_RIDE deep and actually banked.
+  // the pages ran out. A pot carried all the way home is banked like any other, so it counts.
+  // Bonnie And Clyde: a pot ridden PRESS_FLOURISH_RIDE deep and actually banked.
   // Not gated on the win: the ride is the feat, and a run that rode that deep and still fell
   // short of the target has done the reckless thing the charm is named for.
   if (rewardRun && c.rule === "press" && beadRideBanked >= PRESS_FLOURISH_RIDE) unlock("bank-press-your-luck-pot-5-pages-deep");
-  // Untouchable — won Insurance having never once bought your way out of trouble.
+  // Untouchable: won Insurance having never once bought your way out of trouble.
   if (rewardRun && c.rule === "insurance" && won && insuranceSpent === 0) unlock("win-insurance-no-shields-spent");
-  // Can't Have Nice Things — Untouchable's mirror: the same untouched shields, read at the
+  // Can't Have Nice Things: Untouchable's mirror: the same untouched shields, read at the
   // other end of the run. Page one only, since an uninsured miss is how EVERY Insurance run
   // ends and the charm would otherwise land on the first defeat. A page-one death implies
   // insuranceSpent === 0 on its own (an insured page absorbs the miss, and useInsurance
   // refuses a second shield on the same page), so the count is not worth re-testing here.
   if (rewardRun && c.rule === "insurance" && insuranceDead && roundResults.length === 1) unlock("lose-insurance-page-1-shields-unspent");
-  // Let The Players Play — won Confidence Wager with nothing held back on any page.
+  // Let The Players Play: won Confidence Wager with nothing held back on any page.
   if (rewardRun && c.rule === "wager" && won && wagerAlwaysMax) unlock("win-confidence-wager-max-every-page");
 
   // A dark run signs off the way it was announced: the briefing card's violet kicker,
@@ -29326,17 +29326,17 @@ function endChallenge() {
   // black-violet once its dark side has, jet once its top side has been won without a miss
   // (see playedSideSeals). The run's own verdict is stamped underneath in
   // letters an inch high, so a seal that also swung on win-or-lose would only be saying the
-  // same thing twice — and worse, it would disagree with the drawer's copy of itself two
+  // same thing twice, and worse, it would disagree with the drawer's copy of itself two
   // clicks later, since that one reports the record. `rec` is read AFTER
   // markChallengeDefeated above, which is what makes a first-ever defeat land on this screen
   // with the wax already cooled: you beat it, and the seal you stared at all run has changed.
   // Same expression as renderChallengeDetail's head, and through sealMarkup() for the same
-  // reason it is there — the fore-edge tab still holds a live copy of this exact SVG when
+  // reason it is there; the fore-edge tab still holds a live copy of this exact SVG when
   // results paint, and two unscoped copies wash each other out to the defeated taupe.
   const titleEl = document.querySelector("#screen-results .podium-title");
   // Which seal: the one belonging to the run just played, NOT the card's lifetime high-water
   // mark. This used to read darkDefeated first, so a player who had beaten the dark side once
-  // saw the black-violet dark wax on top of every ordinary light run they played afterwards —
+  // saw the black-violet dark wax on top of every ordinary light run they played afterwards,
   // and since the dark side is the only thing on the roster that wax means, the screen was
   // telling them they had just played a dark side. The fore-edge tab they stared at all run
   // picks its seal off `challengeDark` for exactly this reason; results now agrees with it.
@@ -29360,8 +29360,8 @@ function endChallenge() {
   // pressed across the top of the panel.
   //
   // The goal line under it is on BOTH outcomes, which is the other half of the fix. The
-  // screen was reporting a score with no scale on it — "11 pages cleared" says nothing at all
-  // unless you also know the run needed nine — and the target was only ever spelled out in
+  // screen was reporting a score with no scale on it: "11 pages cleared" says nothing at all
+  // unless you also know the run needed nine, and the target was only ever spelled out in
   // the losing sentence, on the one screen where you already knew you'd fallen short.
   const tally = challengeTally(c);
   const goalLine = tally
@@ -29416,11 +29416,11 @@ function endChallenge() {
   const clockLine = c.rule === "combo" && comboClock <= 0
     ? `<div class="chall-result-meta">the clock ran out on page ${roundResults.length}</div>` : "";
   // The dark side keeps its own attempt count and best (darkAttempts/darkBest), so a dark
-  // run must report those — quoting the base record here would credit a run played on the
+  // run must report those: quoting the base record here would credit a run played on the
   // easy version, which is both wrong and deflating.
   const metaAttempts = c.dark ? rec.darkAttempts : rec.attempts;
   const metaBest = c.dark ? rec.darkBest : rec.best;
-  // A risk run's best is a bead count, so it can't wear the "/ 13" denominator either — nor
+  // A risk run's best is a bead count, so it can't wear the "/ 13" denominator either, nor
   // can Long Story Long's, which is a count of characters written.
   // Thirty-One, still unbeaten: how near the nearest try came, in the words its card on the shelf
   // uses. A run that went further than all the others says that instead of its own number again.
@@ -29476,7 +29476,7 @@ function endChallenge() {
   // finding the card. Offered on EVERY dark run, won or lost, deliberately: falling short of
   // a dark side is exactly when a player wants the ordinary card back, and making the offer
   // conditional on beating the harder version would put it only where it is least wanted.
-  // Same strip, same place, inverted — paper instead of night, and the disc with nothing
+  // Same strip, same place, inverted: paper instead of night, and the disc with nothing
   // across it. Its note reads the BASE record, which is the record the button would play for.
   const lightOffered = !!c.dark;
   let lightInvite = "";
@@ -29520,7 +29520,7 @@ function endChallenge() {
     dropFinishedRunTagline("challenge");
     openChallenges("start", c.id === challSelectedId ? undefined : c.id);
   });
-  // Replay means replay THIS run — `c` is the resolved challenge, so a dark run's replay has
+  // Replay means replay THIS run; `c` is the resolved challenge, so a dark run's replay has
   // to ask for the dark side again. startChallenge re-resolves from CHALLENGE_BY_ID and
   // defaults to the base, which would quietly hand back the easy version.
   $("replayChallenge").addEventListener("click", () => startChallenge(c.id, { dark: !!c.dark }));
@@ -29529,7 +29529,7 @@ function endChallenge() {
 
   renderResultRecap();   // surface any challenge achievements just earned
   renderSkillsRecap();
-  // "Perfect" means every page, not a number that happens to read 13 — which on a risk run
+  // "Perfect" means every page, not a number that happens to read 13, which on a risk run
   // is a bead total that could sit anywhere relative to the pages actually cleared.
   const perfect = riskRuleActive()
     ? roundResults.length === TOTAL_ROUNDS && roundResults.every(Boolean)
@@ -29561,7 +29561,7 @@ function huntGoalLine(c, won) {
 // global catalogue stores only; the per-album board (beaten/perfected) is its own store.
 function endAlbumFocus() {
   const album = focusAlbum, diff = focusDifficulty;
-  markRunBreadth(null, "album");   // one album, not a difficulty of the main game — the day and the shelf breadth count, the token doesn't
+  markRunBreadth(null, "album");   // one album, not a difficulty of the main game; the day and the shelf breadth count, the token doesn't
   const hintFree = hintsUsed === 0;
   let rec = albumFocusRecord(album);
   const beatenBefore = rec.beaten;   // read before this run folds: a run that fell short takes no win back
@@ -29614,7 +29614,7 @@ function endAlbumFocus() {
     foldSkillXp(["resolve", "tempo", "lyricist", "endurance"]);
   }
 
-  // Album Focus achievements (post-run, off the updated board — not sandbox-gated).
+  // Album Focus achievements (post-run, off the updated board, not sandbox-gated).
   const board = { ...loadAlbumFocus(), [album]: rec };   // this run's own, though the browser may not have kept it
   const beatenCount = STUDIO_ALBUMS.filter((a) => board[a] && board[a].beaten).length;
   const perfectedCount = STUDIO_ALBUMS.filter((a) => board[a] && board[a].perfected).length;
@@ -29674,7 +29674,7 @@ function endAlbumFocus() {
 // catalogue. A guest's are not: a tally holding Olivia's titles would corrupt Songs
 // Discovered, Favourite Song and the whole "you have seen this much of the catalogue" claim,
 // and a history row would rank a foreign 13 beside the main game's. So a guest run writes its
-// own board and nothing else — the model Custom already follows — plus skill XP and
+// own board and nothing else, the model Custom already follows, plus skill XP and
 // achievements, which stay exempt the way Custom's and Challenges' do: a run you finished
 // still happened.
 function endGuest() {
@@ -29753,7 +29753,7 @@ function endGuest() {
 }
 
 // End a Custom run. Sandboxed like Challenges: it folds skill XP + achievements ONLY, never
-// records/stats/history/tally/metrics/play-counts — a player-tuned config can't be ranked and
+// records/stats/history/tally/metrics/play-counts; a player-tuned config can't be ranked and
 // shouldn't feed the lifetime catalogue. A finite run scores 0..rounds; an infinite run is
 // judged by how far you got before lives ran out. Only Instinct (resolve) earns XP, so a
 // deliberately soft config can't farm the specialised skills. (devNoLog skips the fold.)
@@ -29761,7 +29761,7 @@ function endGuest() {
 // a run? Compared against MODES.ultra rather than against a copied set of numbers, so retuning
 // Ultra retunes the bar with it. Four levers are deliberately NOT read: `rounds` and `lives`
 // set a run's LENGTH rather than its difficulty, `answer` is a modality (lyric-only is a
-// different game, not a harder one), and seconds:0 is Relaxed's no-clock — the easiest setting
+// different game, not a harder one), and seconds:0 is Relaxed's no-clock, the easiest setting
 // on the slider, not the hardest, which is why the clock is bounded from BOTH sides here.
 // The suggestions and the hint budget are read as off on a lyric-only preset, because they are:
 // a sung page offers neither (effectiveDropdown, hintsAllowed), and the form crosses both boxes
@@ -29785,7 +29785,7 @@ function endCustom() {
   const infinite = customInfinite();
   const roundsPlayed = roundResults.length;
   // Custom's own charms. The sandbox keeps stats, records and history out, but achievements
-  // are exempt from it the same way Challenges' are — a run you finished still happened.
+  // are exempt from it the same way Challenges' are; a run you finished still happened.
   markRunBreadth("custom", "custom");
   if (!devNoLog) {
     unlock("finish-first-custom-run");
@@ -29793,7 +29793,7 @@ function endCustom() {
   }
   const total = infinite ? roundsPlayed : customSessionLen;
   const perfect = !infinite && total > 0 && score === total;
-  // Aim At The Devil — you wrote rules at least as unforgiving as Ultra's and then kept every page
+  // Aim At The Devil: you wrote rules at least as unforgiving as Ultra's and then kept every page
   // of them. The full-length bar matters as much as the levers: CUSTOM_ROUNDS_MIN is 1, so
   // without it a one-page preset would hand this over for a single lucky answer.
   if (!devNoLog && perfect && total >= TOTAL_ROUNDS && customAtLeastUltra(currentMode)) unlock("perfect-custom-at-least-ultra");
@@ -29847,7 +29847,7 @@ function endCustom() {
   if (perfect) celebratePerfect();
 }
 
-// A short, human summary of a custom lever set — reused on the custom page and the results
+// A short, human summary of a custom lever set, reused on the custom page and the results
 // card. Reads like the MODES `blurb` field but generated from the levers.
 function customLeverSummary(m) {
   return customTermList(m).map((t) => t.text).join(" · ");
@@ -30067,7 +30067,7 @@ function renderDailyResultPanel({ fresh = false } = {}) {
   passWatch.observe(pass);
 }
 
-// Reopen a past Daily from the Stats calendar — the "look back through old bracelets"
+// Reopen a past Daily from the Stats calendar: the "look back through old bracelets"
 // entry point. showDailyResult already renders a saved Daily read-only (it's how
 // reopening *today's* finished result works too); this just also marks the visit as an
 // archive read so the results screen's chrome points back to the calendar instead of
@@ -30320,7 +30320,7 @@ const SHARE_HEARTS = {
 const shareGrid = () => roundResults
   .map((r, i) => (r ? SHARE_HEARTS[roundAlbums[i]] || "⭐" : "▫️")).join("");
 // Active solving time (sum of per-round answer seconds, capped per round) rides on the
-// score line — a fair, comparable number since everyone gets the same words. m:ss so
+// score line: a fair, comparable number since everyone gets the same words. m:ss so
 // pasted results sort and compare cleanly.
 const shareScoreLine = () => {
   const time = fmtTime(dailyShareTime);
@@ -30539,9 +30539,9 @@ function anniversaryAlbumFor(dateKey) {
 // How much a word BELONGS to an album, for the album-anniversary daily. Raw within-album
 // coverage answers the wrong question: it measures how common a word is in the album, and the
 // album's commonest words are just the catalogue's commonest words, so "love" and "time" won
-// every album and the day tasted the same whichever album it was. This is the TF-IDF answer —
+// every album and the day tasted the same whichever album it was. This is the TF-IDF answer:
 // within-album coverage tilted against how much of the whole catalogue the word already
-// reaches — so a word scores by concentrating here, not by being everywhere. That's what puts
+// reaches, so a word scores by concentrating here, not by being everywhere. That's what puts
 // "kitchen" at the top of Red and "drama" at the top of reputation.
 //
 // `songs` (in-album count) and `catalogue` (catalogue-wide count) both stay on the result:
@@ -30672,10 +30672,10 @@ function weightedAlbumWord(scored, rng, exp = DAILY_ALBUM_WEIGHT_EXP) {
 
 // Dev-only: what an anniversary daily for `dateKey` would look like, without playing it.
 // Everything here is derived from the date, so it reads no run state, mutates none and records
-// no play — any date can be previewed at any time, mid-run included. The bucket is daily's own
+// no play; any date can be previewed at any time, mid-run included. The bucket is daily's own
 // (Normal), not the live mode's, since that's what startDaily would use. The draw deliberately
-// mirrors pickWord's daily path — including the rng call order, which is what makes the words
-// match the real run — so it has to move whenever that path does.
+// mirrors pickWord's daily path, including the rng call order, which is what makes the words
+// match the real run, so it has to move whenever that path does.
 function previewDailyAlbum(dateKey, exp = DAILY_ALBUM_WEIGHT_EXP) {
   const { album, built, pool, prev, skipped } = anniversaryPool(dateKey, exp);
   if (!pool) return { date: dateKey, album, pool: null, words: null };
@@ -30719,7 +30719,7 @@ function previewDailyAlbum(dateKey, exp = DAILY_ALBUM_WEIGHT_EXP) {
   };
 }
 // Dev-only: previewDailyAlbum for every studio album's release anniversary at once, which is
-// the view that matters — the pools are only really judgeable against each other. Uses each
+// the view that matters; the pools are only really judgeable against each other. Uses each
 // album's own release date in `year`, so it reads the same as thirteen anniversaries would.
 function previewDailyAlbumAll(year, exp) {
   return STUDIO_ALBUMS.map((album) => {
@@ -30780,7 +30780,7 @@ function auditDailyAlbumYears(fromKey, years = 100) {
   return out;
 }
 
-// Every prompt word this notebook has already shown the player — the union of the tally's
+// Every prompt word this notebook has already shown the player: the union of the tally's
 // correct answers (words) and its misses. This is "words encountered", deliberately broader
 // than the stats page's "words discovered" (correct answers only): for coverage, a word you
 // saw and blanked on still counts as one you've met. The Normal-mode novelty bias reads this.
@@ -30895,7 +30895,7 @@ function pickWord() {
     if (telling.length) choices = telling;
   }
   // Both Of Us: the page's extra words are drawn against this one, so an anchor with fewer
-  // holders than the winnability floor can't survive a single partner — and one with barely
+  // holders than the winnability floor can't survive a single partner, and one with barely
   // more would leave pickBothPartner nothing to choose from. Draw an anchor with real room in
   // it and let the partner draw do the narrowing. Fall back if none remain.
   if (bothRuleActive()) {
@@ -30910,7 +30910,7 @@ function pickWord() {
   }
   // Odd One Out: the grid needs `tiles - 1` genuine holders to fill it. buildOddGrid shrinks
   // the board rather than failing when a word is thin, which is fine on the base four-tile
-  // page but would quietly hand the dark side back its easier grid — so draw words that can
+  // page but would quietly hand the dark side back its easier grid, so draw words that can
   // actually fill it. Fall back if none survive.
   if (oddOneRuleActive()) {
     const need = oddTilesNow() - 1;
@@ -30927,7 +30927,7 @@ function pickWord() {
     });
     if (common.length) choices = common;
   }
-  // Switch-Up: on a lyric page, or one that will be a lyric page for part of its clock, avoid words that sit in any song title — singing a line
+  // Switch-Up: on a lyric page, or one that will be a lyric page for part of its clock, avoid words that sit in any song title; singing a line
   // shouldn't have to compete with an obvious title answer for the same word. The page type
   // is decided before this draw (see advanceRound). Fall back if none survive.
   if (gameType === "challenge" && currentChallenge && currentChallenge.rule === "switchup" && (roundLyricOnly || switchFlipAt)) {
@@ -30954,10 +30954,10 @@ function pickWord() {
     if (common.length) choices = common;
   }
   // Album-anniversary daily: every round draws from that album's words (weighted toward the ones
-  // that define it), since DAILY_ALBUM_SKEW is 1.0 — the roll stays because the skew is
+  // that define it), since DAILY_ALBUM_SKEW is 1.0; the roll stays because the skew is
   // the lever, not the behaviour. Rolled on dailyRng so every player gets the same run. The
-  // chosen word is still answerable from any song — this constrains which word surfaces, not the
-  // valid answers — so winnability matches a normal daily and this is no Album Focus clone.
+  // chosen word is still answerable from any song: this constrains which word surfaces, not the
+  // valid answers, so winnability matches a normal daily and this is no Album Focus clone.
   if (dailyAlbumPool) {
     let albumChoices = dailyAlbumPool.filter((s) => !wordSpent(s.w));
     if (opening) {
@@ -31030,7 +31030,7 @@ function openerWords(modeId, kind, used) {
 // title rule. Start from the album's playable words intersected with the rarity bucket (so the
 // difficulty still shapes the pool), falling back to the full album list when that's too thin
 // (the indexPlayableWords safe() pattern). Then verify an in-album song survives effectiveNoTitle
-// (Hard can title-filter a word's only album song) — skip the word if not. null → normal pool.
+// (Hard can title-filter a word's only album song). Skip the word if not. null → normal pool.
 // `album` defaults to Album Focus's chosen album, but Deep Cut's dark side passes its DEALT
 // album so that run gets the same guarantee: never serve a page with no in-album answer.
 function pickAlbumWord(album) {
@@ -31048,7 +31048,7 @@ function pickAlbumWord(album) {
       return w;
     }
   }
-  return null;   // degenerate — let the normal pool path run
+  return null;   // degenerate. Let the normal pool path run
 }
 
 // Home Turf: the picked album's own words. Most of an album's words are ones she sings everywhere
@@ -31094,14 +31094,14 @@ function turnPageSheet(card, fill, done, options = {}) {
   freezeFlipPalette(card, flip);
   renameFlipIds(flip);
   flip.classList.remove("screen", "active");
-  // Decorative clone of the page — hide from the a11y tree so the duplicated live regions in
+  // Decorative clone of the page: hide from the a11y tree so the duplicated live regions in
   // it (#wordDisplay, #feedback, #bonusFeedback) aren't re-announced during the page turn.
   flip.setAttribute("aria-hidden", "true");
   flip.setAttribute("inert", "");
   flip.classList.add("page-flip-sheet");
   /* Never inherit a one-off inline animation from the source, exactly as makeFlipSheet doesn't.
      A screen entered through flipAwayToScreen keeps `animation: none` on it for the whole visit
-     (deliberately — see the note there), and the bonus play screen is entered that way on every
+     (deliberately, see the note there), and the bonus play screen is entered that way on every
      run. Cloned unchecked, that inline rule outranks .page-flip-sheet's own `animation: pageFlip`
      and the sheet never turns: it just sits there while the shade darkens the foot of the page
      for half a second and then vanishes, taking the page with it. */
@@ -31191,7 +31191,7 @@ function nextRound() {
 }
 
 // Whether this round wants the Wildcard rule curtain (per-round, so it pre-mounts under
-// the page-flip — unlike the once-per-run intros, which only show on round 1).
+// the page-flip, unlike the once-per-run intros, which only show on round 1).
 function isWildcardRound() {
   return gameType === "challenge" && currentChallenge
     && currentChallenge.rule === "wildcard" && !!roundWildcard;
@@ -31200,7 +31200,7 @@ function isWildcardRound() {
 // The inner card markup for a curtain. `o.headline` is the big handwritten line; the
 // optional `o.sub` is trusted HTML (callers build it with escaped pieces) so it can carry
 // album-colour spans / bold.
-// A challenge's `blurb` — its levers, dot-separated — set out as the terms of the run. The
+// A challenge's `blurb`, its levers, dot-separated, set out as the terms of the run. The
 // briefing card used to print the rule and the goal and nothing else, which was survivable on
 // a base run (you had just read the detail card) and wrong on a dark one, where the levers ARE
 // usually the change: It's A Clock!'s dark briefing was word-for-word its light one while the
@@ -31232,7 +31232,7 @@ function curtainCardHTML(o) {
     `</div>`;
 }
 
-// The per-page Switch-Up curtain card — announces whether this page wants a title or a
+// The per-page Switch-Up curtain card: announces whether this page wants a title or a
 // sung lyric line. Shown on every page (and, on round 1, right after the rules intro).
 function switchPageCardHTML() {
   return curtainCardHTML({ kicker: `page ${round} · switch-up`, tag: "this page", dark: challengeDark,
@@ -31242,7 +31242,7 @@ function switchPageCardHTML() {
       : "name any song that uses the word" });
 }
 
-// The per-page Wildcard curtain card — names the rule in force for this page. Shown on
+// The per-page Wildcard curtain card: names the rule in force for this page. Shown on
 // every page (and, on round 1, right after the rules intro).
 function wildcardPageCardHTML() {
   const rules = wildcardRules();
@@ -31250,7 +31250,7 @@ function wildcardPageCardHTML() {
     headline: rules, dark: challengeDark });
 }
 
-// The per-page On Tour! curtain card — names tonight's album, the only source that counts.
+// The per-page On Tour! curtain card: names tonight's album, the only source that counts.
 // Shown on every page (and, on round 1, right after the rules intro).
 function tourPageCardHTML() {
   const album = tourSetlist[round - 1] || "";
@@ -31272,13 +31272,13 @@ function tourPageCardHTML() {
 
 // The curtain content for THIS round: null for no curtain, a single card's HTML, or an
 // array of cards shown in sequence (Switch-Up's round 1 = rules intro then page type):
-//  • EVERY challenge — round 1 only, a "here's what you're doing" intro (challengeIntroHTML).
-//  • Wildcard — every round, naming the active rule.
-//  • On Tour! — every round, announcing tonight's album.
+//  • EVERY challenge: round 1 only, a "here's what you're doing" intro (challengeIntroHTML).
+//  • Wildcard: every round, naming the active rule.
+//  • On Tour! Every round, announcing tonight's album.
 function roundCurtainHTML() {
   if (gameType !== "challenge" || !currentChallenge) return null;
   const c = currentChallenge;
-  // Round 1 of any challenge opens with an explanatory intro (button-gated — see
+  // Round 1 of any challenge opens with an explanatory intro (button-gated, see
   // beginRoundClock). The per-round curtains below take over from round 2 onward.
   if (round === 1) {
     // Dealt by the dice, the same card has just been read and its stamp pressed, so it is not put down
@@ -31286,7 +31286,7 @@ function roundCurtainHTML() {
     const intro = challengeBriefed && !(c.rule === "newsong" && challengeTargetSong) && !(c.rule === "album5" && c.album)
       ? null : challengeIntroHTML(c);
     // Switch-Up: follow the rules intro with the page-type card, so the very first page
-    // also says whether it wants a title or a lyric (always a title here — round 1 is a
+    // also says whether it wants a title or a lyric (always a title here; round 1 is a
     // gentle open). A queue the curtain player shows in sequence.
     if (c.rule === "switchup") return [intro, switchPageCardHTML()].filter(Boolean);
     // Wildcard: follow the rules intro with the rule card, so the very first page names
@@ -31298,9 +31298,9 @@ function roundCurtainHTML() {
     return intro;
   }
   if (c.rule === "wildcard" && roundWildcard) return wildcardPageCardHTML();
-  // Switch-Up — every page flashes whether it wants a title or a sung lyric line.
+  // Switch-Up: every page flashes whether it wants a title or a sung lyric line.
   if (c.rule === "switchup") return switchPageCardHTML();
-  // On Tour! — every page announces tonight's album (the only acceptable source).
+  // On Tour! Every page announces tonight's album (the only acceptable source).
   if (c.rule === "setlist") return tourPageCardHTML();
   return null;
 }
@@ -31411,7 +31411,7 @@ function challengeBriefHTML(c) {
 function challengeIntroHTML(c) {
   // The marker rides on the kicker (and the card's is-dark class), and the terms rows carry
   // what actually moved. `c` is the RESOLVED entry, so a dark side briefs its own rule and target.
-  // One Of A Kind — reveal the specific song to slip in on a fitting page.
+  // One Of A Kind: reveal the specific song to slip in on a fitting page.
   if (c.rule === "newsong" && challengeTargetSong) {
     return briefCardHTML(c, { kicker: "one of a kind",
       headline: censor(challengeTargetSong.title), album: challengeTargetSong.album,
@@ -31425,7 +31425,7 @@ function challengeIntroHTML(c) {
         c.dark ? CHALLENGE_BY_ID[c.id].win : null, fnv1a("brief:" + c.id)),
       button: "start the hunt" });
   }
-  // Deep Cut's dark side — the album is DEALT rather than chosen, and which album it is decides
+  // Deep Cut's dark side: the album is DEALT rather than chosen, and which album it is decides
   // the whole run, so the briefing names it. The base card can't: there is no album until the
   // player's own answers pick one out, which is the difference between the two sides and the
   // reason this branch keys off `c.album` rather than off the dark flag.
@@ -31439,10 +31439,10 @@ function challengeIntroHTML(c) {
 }
 
 // How long an auto-lifting curtain card holds, derived from how much there is to read on it.
-// (Button-gated cards — every challenge's round-1 intro — wait for the player instead.)
+// (Button-gated cards, every challenge's round-1 intro, wait for the player instead.)
 const CURTAIN_NOTICE_MS = 900;     // before reading starts: noticing the card is there at all
 const CURTAIN_MS_PER_CHAR = 45;    // ~22 characters a second, unhurried but not a crawl
-const CURTAIN_MIN_MS = 1750;       // the old fixed hold, now the floor — nothing got faster
+const CURTAIN_MIN_MS = 1750;       // the old fixed hold, now the floor; nothing got faster
 const CURTAIN_MAX_MS = 4200;       // and no label can stall the run
 // Only the headline and its supporting line are counted. The kicker, the tag and the cue are
 // furniture: the same words on every card, in the same places, and a returning player is not
@@ -31578,7 +31578,7 @@ function unfitCurtain() {
   $("screen-game").style.minHeight = "";
 }
 
-// Build the challenge curtain over the game card (idempotent — reuses an already mounted
+// Build the challenge curtain over the game card (idempotent, reuses an already mounted
 // one). The curtain is OPAQUE from its first painted frame (no fade-in), so the round
 // beneath it is never glimpsed; only the card's own contents animate in. In the page-turn
 // path this is mounted UNDER the flip sheet so the new word is already covered when the
@@ -31647,8 +31647,8 @@ function pageOneWaits() {
 }
 
 // Gate between a round being set up and its clock starting. When the round has a curtain
-// (see roundCurtainHTML), hold the already-mounted curtain a beat — announcing the rule /
-// the target song / how the run works — then lift it to reveal the word. onDone (the
+// (see roundCurtainHTML), hold the already-mounted curtain a beat, announcing the rule /
+// the target song / how the run works, then lift it to reveal the word. onDone (the
 // Wildcard visual gimmick + the timer) fires only once the curtain is gone, so none of the
 // clock is spent reading it. Tap to skip ahead. Reduced motion shows it briefly without
 // animation. Before any of that the clock may have to stand for page one's breath, or for a phone's
@@ -31685,7 +31685,7 @@ function beginRoundClock(stood = false) {
       scheduleVanish(wrap, (currentChallenge.revealMs || 1500) + long + lookLonger);
     }
   };
-  // Confidence Wager stakes AFTER the word is up but BEFORE the clock runs — this is the one
+  // Confidence Wager stakes AFTER the word is up but BEFORE the clock runs; this is the one
   // place that owns that gap, so the gate lives here rather than in the rule.
   // The page stopwatch starts with the clock, never before it: the curtain above and the wager
   // below are read-and-decide time, not answering time. Relaxed has no clock to draw that line
@@ -31725,7 +31725,7 @@ function beginRoundClock(stood = false) {
   const startPlay = () => { if (wagerRuleActive()) showWagerStake(go); else if (!holdClockForNote(go)) go(); };
   if (!queue) { beginTimedRoundEffects(); startPlay(); return; }
   if (!Array.isArray(queue)) queue = [queue];
-  showTimerFull();   // pin the clock at a paused full bar beneath the curtain — no leftover time shows through the lift
+  showTimerFull();   // pin the clock at a paused full bar beneath the curtain; no leftover time shows through the lift
   const onDone = () => {
     sayPrompt();
     // A button-gated card took the focus off the answer line; hand it back now the word is up.
@@ -31744,7 +31744,7 @@ function beginRoundClock(stood = false) {
     const html = queue[i];
     const last = i === queue.length - 1;
     // The first card is usually pre-mounted under the page-flip sheet (nextRound) already
-    // showing this same html — reuse it untouched (no needless re-animation on reveal). Only
+    // showing this same html; reuse it untouched (no needless re-animation on reveal). Only
     // a later card in the queue swaps fresh HTML into the same opaque overlay.
     let ov = document.querySelector(".chall-curtain");
     if (ov) {
@@ -31783,7 +31783,7 @@ function beginRoundClock(stood = false) {
     };
     const nextBtn = ov.querySelector(".chall-curtain-next, .brief-go");
     if (nextBtn) {
-      // Button-gated cards (every challenge's round-1 intro) wait for an explicit tap — the
+      // Button-gated cards (every challenge's round-1 intro) wait for an explicit tap; the
       // whole-overlay tap is intentionally NOT wired so a stray click can't skip it unread.
       shieldFreshCard(ov);   // the tap that started the challenge, doubled, put its rules away unread
       nextBtn.addEventListener("click", next);
@@ -31811,7 +31811,7 @@ function beginRoundClock(stood = false) {
       // Auto-lifting cards (per-page Wildcard / Switch-Up / On Tour!): advance after a beat,
       // tap anywhere to skip ahead. The beat is READ OFF THE CARD rather than fixed, because
       // a fixed 1.75s was set against Switch-Up's four-word headline and Wildcard's dark side
-      // then started printing two fused rules into the same slot — a card that takes longer to
+      // then started printing two fused rules into the same slot: a card that takes longer to
       // read than it is on screen for, which is the page's rule going unread on every page of
       // the run. Roughly 13 characters a second plus a beat to notice the card at all, floored
       // at the old hold so nothing got quicker and capped so a long label can't stall the run.
@@ -31914,7 +31914,7 @@ function forkPageSaid(forkRound) {
 }
 // Choose Your Path: a mid-run perk fork. Covers the answered page with two perks from two
 // families; the pick applies a run-modifier for the rest of the run, then resumes the
-// page-turn. No scoring change — the win is still the score target.
+// page-turn. No scoring change: the win is still the score target.
 function showPathFork(forkRound) {
   if (document.querySelector(".chall-path-overlay")) return;   // never stack two forks
   const offer = dealPathOffer();
@@ -31932,7 +31932,7 @@ function showPathFork(forkRound) {
     pathForksTaken.push(forkRound);
     ov.remove();
     renderPathSkip();
-    nextRound();   // fork is taken now — fall through to the normal advance
+    nextRound();   // fork is taken now. Fall through to the normal advance
   };
   const showOffer = () => {
     ov.innerHTML =
@@ -32017,7 +32017,7 @@ function perkClue(say) {
   return song ? say(song) : "no song fits, so swap it";
 }
 
-// Choose Your Path: spend a Mulligan to swap this round's word for a fresh one —
+// Choose Your Path: spend a Mulligan to swap this round's word for a fresh one;
 // the round is NOT consumed (re-rolls in place with a new clock), so it's a true
 // "I don't know this one" escape, not a forfeit.
 function usePathSkip() {
@@ -32132,7 +32132,7 @@ const DEVIL_CURSES = [
 ];
 
 // Devil's Path: a mid-run curse fork. Offers two not-yet-taken curses; the player MUST
-// take one (no escape) — it applies a permanent handicap, then resumes the page-turn.
+// take one (no escape). It applies a permanent handicap, then resumes the page-turn.
 // Curses are permanent and stack, so an uncapped draw can end a run before it starts: two
 // time curses alone bottom the page clock at its 3s floor, and In The Dark landing on top
 // (typing full titles blind in 3s) makes the rest of the run unwinnable by draw rather than
@@ -32142,7 +32142,7 @@ const DEVIL_CURSES = [
 // different hat, and it's the half of the fatal pair that isn't obviously a clock curse.
 //
 // With four categories and the dark side's four forks, a full run can hit four DIFFERENT
-// axes — which is also just a better run than two clock cuts. Restrict curses were already
+// axes, which is also just a better run than two clock cuts. Restrict curses were already
 // safe (the word picker only offers words that still have a valid answer under them), so
 // this guard is about the time/aid stacking, not the answer space.
 const DEVIL_CAT_BY_ID = Object.fromEntries(DEVIL_CURSES.map((c) => [c.id, c.cat]));
@@ -32160,10 +32160,10 @@ function devilOfferPool(apart) {
   const warps = ["scramble", "drop", "reverse"];
   const untaken = DEVIL_CURSES.filter((c) => !taken.includes(c.id) && !(c.id === "notitle" && effectiveNoTitle()) &&
     !(warps.includes(c.id) && taken.some((id) => warps.includes(id))));
-  // HARD RULE — at most one "time" curse per run, ever. This is the only stack that can end
+  // HARD RULE: at most one "time" curse per run, ever. This is the only stack that can end
   // a run outright, and it is never relaxed, including on the last fork.
   const safe = takenCats.has("time") ? untaken.filter((c) => c.cat !== "time") : untaken;
-  // SOFT RULE — prefer a category this run hasn't seen yet, so four forks hit four different
+  // SOFT RULE: prefer a category this run hasn't seen yet, so four forks hit four different
   // axes. Relaxed when fresh categories run out (pool holds a single curse, so by fork 4
   // there may be only one left), but never at the expense of the hard rule above.
   const fresh = safe.filter((c) => !takenCats.has(c.cat));
@@ -32218,15 +32218,15 @@ function showDevilFork(forkRound) {
     devilCursesTaken.push(picks[Number(b.dataset.i)].id);
     pathForksTaken.push(forkRound);
     ov.remove();
-    nextRound();                                // curse taken — fall through to the normal advance
+    nextRound();                                // curse taken. Fall through to the normal advance
   }, { once: true }));
 }
 
 /* ---------- The risk batch: one bead economy, four different bets ----------
    Press Your Luck / Confidence Wager / Double Or Nothing / Insurance all answer their pages
    the ordinary way. What they add is a DECISION wrapped around the answer, so they share one
-   layer rather than four. Beads ARE `score` (the correct-answer count) — there is no separate
-   point system here and we are not inventing one — so every bet is just a move on that number
+   layer rather than four. Beads ARE `score` (the correct-answer count); there is no separate
+   point system here and we are not inventing one, so every bet is just a move on that number
    and `challengeWinCheck`'s `score >= target` keeps judging the run untouched.
 
    Two invariants the rest of the app has to honour, both handled in this file:
@@ -32252,7 +32252,7 @@ function riskMaxStake() { const n = currentChallenge && Number(currentChallenge.
 function riskStartBeads() { const n = currentChallenge && Number(currentChallenge.startBeads); return n > 0 ? n : 0; }
 function riskStartTokens() { const n = currentChallenge && Number(currentChallenge.tokens); return n > 0 ? n : RISK_TOKENS; }
 // Insurance is a risk rule that does NOT keep score in beads (the 2026-09-01 rework took its
-// bead economy out entirely — see config.js). Everything that phrases a risk run's progress,
+// bead economy out entirely, see config.js). Everything that phrases a risk run's progress,
 // record or results in beads has to ask this rather than riskRuleActive(), or Insurance goes
 // back to reporting a page count with the word "beads" written after it.
 function beadScoredRule() { return riskRuleActive() && !insuranceRuleActive(); }
@@ -32354,8 +32354,8 @@ const beadSwingHTML = ({ n, words }) =>
 // right. Every risk rule uses this one row rather than growing its own.
 // It carries `is-risk`, which sizes it up well past the ordinary challenge banner. That is a
 // playtest finding, not decoration: on these four rules the banner is not a reminder of a rule
-// you already know, it is the SCOREBOARD — the whole decision is "what do I hold against what
-// I need" — and at the shared banner's 12px it was being missed entirely. The tag is added
+// you already know, it is the SCOREBOARD; the whole decision is "what do I hold against what
+// I need", and at the shared banner's 12px it was being missed entirely. The tag is added
 // here rather than in ensureChallBanner so the other rules' banners are untouched, and it is
 // removed again by the class assignment below whenever a non-risk rule renders into the same
 // element (the element itself is torn down between runs by resetRunState).
@@ -32439,7 +32439,7 @@ function payLastPot() {
 }
 // Bank whatever is riding. Both rules escalate the pot while it rides and wipe it on a miss;
 // they differ only in HOW it grows (Press adds 1, 2, 3… so the pot is 1, 3, 6, 10; Double
-// doubles it, so the pot is 1, 2, 4, 8, 16 — see applyRiskScoring). Either way banking is a
+// doubles it, so the pot is 1, 2, 4, 8, 16, see applyRiskScoring). Either way banking is a
 // real decision rather than a formality: bank every page and 13 pages cap you well under the
 // target, so the run has to ride at some point.
 // `quiet` banks without the on-screen delta: the run-end settle (endChallenge) is a bank
@@ -32448,7 +32448,7 @@ function payLastPot() {
 function bankPot(quiet) {
   if (beadPot <= 0) return 0;
   const n = beadPot;
-  // A deep ride carried home is the run's high-stakes moment — mark the page that closed it.
+  // A deep ride carried home is the run's high-stakes moment. Mark the page that closed it.
   // A pot only ever survives on a page that was won, so round - 1 is always a real bead.
   // Both rules share the depth: three deep is a pot of 6 riding on Press and 4 on Double,
   // either of which is a genuine commitment rather than a shrug.
@@ -32486,7 +32486,7 @@ function pickWagerRareWord() {
 // both already in the game's own data: how widely the word is sung (the same band that will
 // be stamped beside it the moment it's turned over, so this leaks nothing you weren't about
 // to see anyway), and your own lifetime record with it across every mode. The bands are
-// worded rather than counted, so it stays a feel rather than arithmetic — and a word you've
+// worded rather than counted, so it stays a feel rather than arithmetic, and a word you've
 // never had says exactly that, which is its own kind of warning.
 function wagerTease() {
   const tier = rarityTier(songCount(currentSongs));
@@ -32509,7 +32509,7 @@ function wagerTease() {
   return { tier: tier.name, spread: spread[tier.name] || "", history };
 }
 
-// The stake is set with the word still FACE DOWN — the card back's two readings are all you
+// The stake is set with the word still FACE DOWN; the card back's two readings are all you
 // get, which is what keeps the clock honest: with the word on the page and the clock paused
 // you could simply solve it for free and then stake the maximum on an answer you already had.
 // Gated in beginRoundClock, the one place that owns "the round is ready, start the clock".
@@ -32523,7 +32523,7 @@ function showWagerStake(done) {
   const typeHint = $("gameHint");
   input.disabled = true;                         // no answering until the stake is down
   if (inputArea) inputArea.style.display = "none";
-  // The typing hint is instructions for a line that isn't on the page yet — hide it with
+  // The typing hint is instructions for a line that isn't on the page yet. Hide it with
   // the input it describes, and put it back when the stake is down.
   const hintWas = typeHint ? typeHint.style.display : null;
   if (typeHint) typeHint.style.display = "none";
@@ -32534,7 +32534,7 @@ function showWagerStake(done) {
     if (typeHint) typeHint.style.display = hintWas;
     input.disabled = false;
   };
-  showTimerFull();                               // a paused, full bar — none of the clock is spent deciding
+  showTimerFull();                               // a paused, full bar, none of the clock is spent deciding
   // You can only stake what you actually hold, so a run that has bled out its beads has nothing to be
   // asked: its slip has one stub, which turns the card over and says what such a run most needs to hear.
   const cap = Math.min(riskMaxStake(), score);
@@ -32555,7 +32555,7 @@ function showWagerStake(done) {
   const note = riskTargetMet() ? wagerKeepLine(cap)
     : cap < riskMaxStake() ? "you can only stake the beads you hold" : "beads you win or lose";
   // Dark side: the card back keeps only your own record with the word and drops the rarity
-  // read, so the bet is on self-knowledge alone. `data-tier` goes WITH it — the tease is
+  // read, so the bet is on self-knowledge alone. `data-tier` goes WITH it; the tease is
   // styled by rarity ([data-tier="scarce"|"singular"] reddens the first line), so leaving the
   // attribute on would paint the rarity we just removed straight back onto the history line.
   const tease = wagerTease();
@@ -32582,13 +32582,13 @@ function showWagerStake(done) {
     if (roundStake < cap) wagerAlwaysMax = false;
     stakeChosen = true;
     clearWagerStake();
-    revealPromptWord();   // the bet is placed, so the card turns over — then `done` starts the clock
+    revealPromptWord();   // the bet is placed, so the card turns over; then `done` starts the clock
     renderRiskBanner();
     done();
   }, { once: true }));
 }
 // Take the stake panel down and give the board back. The panel is the one piece of round UI
-// that can outlive its round — it lives in #playArea (which survives a page turn, a quit and
+// that can outlive its round; it lives in #playArea (which survives a page turn, a quit and
 // a results screen) and it is dismissed by a click that a quit or a run ending never makes.
 // So every path that leaves a page calls this, not just the button that answers it.
 function clearWagerStake() {
@@ -32605,7 +32605,7 @@ function clearWagerStake() {
 // The rule is the offer, and the offer lives in showRiskDecision alongside Press Your Luck's:
 // both ride the same pot, and both are answered between the page that was won and the next
 // one. What is left over is arithmetic, and that lives in applyRiskScoring. So there is no
-// Double Or Nothing screen, no second word, and no page that behaves differently — a doubled
+// Double Or Nothing screen, no second word, and no page that behaves differently; a doubled
 // chain is just the ordinary next page with more resting on it, which is why the strand still
 // strings exactly one bead per page.
 
@@ -32812,7 +32812,7 @@ function showRiskDecision() {
     if (beadPot <= 0 || isGameOver()) return false;
     // Dark side: the pot is locked until the ride is deep enough, so there is no offer to make
     // and the page turn simply carries on with everything still riding. Returning false is the
-    // right shape for that — it is the same "nothing worth asking" the guard above returns.
+    // right shape for that; it is the same "nothing worth asking" the guard above returns.
     if (beadRide < pressMinRide()) return false;
     riskOverlay({
       title: "press your luck",
@@ -32881,7 +32881,7 @@ function applyRiskScoring(correct) {
     }
   } else if (rule === "wager") {
     if (correct && !roundStake) beadSwing = { n: 1, words: NO_STAKE };
-    // The stake is never deducted up front, so a win pays it and a miss forfeits it — the
+    // The stake is never deducted up front, so a win pays it and a miss forfeits it, the
     // same arithmetic as "stake it, get it back doubled", with nothing to refund.
     if (roundStake > 0) {
       // submitAnswer has already added the ordinary correct-answer bead, so subtract that one
@@ -32900,7 +32900,7 @@ function applyRiskScoring(correct) {
   } else if (rule === "doubleup") {
     // The same pot as Press Your Luck, escalating by doubling instead of adding: the page you
     // just won is worth 1, 2, 4, 8, 16 by how deep the chain already ran. As with Press, the
-    // bead never lands in the total on its own — it only becomes score when the chain is
+    // bead never lands in the total on its own; it only becomes score when the chain is
     // banked (or when the run ends still holding it).
     if (correct) {
       score -= 1;
@@ -32920,7 +32920,7 @@ function applyRiskScoring(correct) {
     } else if (roundInsured) {
       roundInsured = false;          // the shield absorbs the miss; the run lives on
       // Mark the page. A rescued page is neither a page you named nor a page that cost you the
-      // run, and the strand had no way of saying so — it strung the same frosted bead a plain
+      // run, and the strand had no way of saying so; it strung the same frosted bead a plain
       // miss gets, which quietly erased the only decision this challenge asks you to make.
       riskSaved[round - 1] = true;
     } else {
@@ -32979,7 +32979,7 @@ function rarityTier(n) {
   if (n > rareFindMax) return { name: "uncommon", t: 0.4, stamp: "" };
   if (n >= 3)  return { name: "rare",     t: 0.75, stamp: "rare find" };
   if (n >= 2)  return { name: "scarce",   t: 0.9,  stamp: "scarce" };
-  // Lives in exactly one song — the rarest a prompt word can be.
+  // Lives in exactly one song: the rarest a prompt word can be.
   return { name: "singular", t: 1, stamp: "one of one" };
 }
 
@@ -33111,12 +33111,12 @@ function advanceRound(options = {}) {
   roundClockPending = !!options.clockPending;
   pendingRoundSubmission = null;
   justEarnedIndex = -1;
-  // Clear any lingering guided-round note before the new page draws — but let beat B ("nice,
+  // Clear any lingering guided-round note before the new page draws, but let beat B ("nice,
   // match every song...") ride onto the very next page so the player can actually read it, since
   // it fires on the correct answer that immediately turns the page. It anchors to the bracelet
   // (stable across rounds) and self-clears on its own timer, the next answer, or leaving the board.
   if (shownCoachmarkId !== "guideMatch") dismissCoachmark();
-  // Switch-Up decides this page's answer type up front — BEFORE the word is drawn — so the
+  // Switch-Up decides this page's answer type up front; BEFORE the word is drawn, so the
   // word pool can honour the "lyric pages avoid title words" rule (see pickWord). Round 1
   // always opens on a title, a gentle start.
   switchFlipAt = 0;
@@ -33127,11 +33127,11 @@ function advanceRound(options = {}) {
     switchFlipAt = switchPageFlips(round) ? switchFlipMoment(currentChallenge) : 0;
   }
   // Impostor: is THIS page a decoy? Decided at run start (setupImpostorChallenge). A fake page
-  // draws from IMPOSTOR_WORDS and has NO valid answer — the player must flag it, not answer it.
+  // draws from IMPOSTOR_WORDS and has NO valid answer. The player must flag it, not answer it.
   roundIsImpostor = impostorRuleActive() && impostorRounds.has(round);
   // "Play this word" deep-link forces round 1's word; every later round draws normally.
   if (commonRuleActive()) {
-    // Common Thread: no single prompt word — build the three-line puzzle; currentWord holds the
+    // Common Thread: no single prompt word: build the three-line puzzle; currentWord holds the
     // intended thread (for the reveal / highlight), currentSongs the shown songs.
     buildCommonPuzzle();
     currentWord = commonPuzzle ? commonPuzzle.word : pickWord();
@@ -33141,7 +33141,7 @@ function advanceRound(options = {}) {
     currentWord = forcedFirstWord;
     if (!usedWords.includes(currentWord)) usedWords.push(currentWord);
     forcedFirstWord = "";
-    // You Drew Stars — a word looked up in the searcher and then walked straight back into the
+    // You Drew Stars: a word looked up in the searcher and then walked straight back into the
     // game. Unlocked here rather than at the deep link, so it takes only when the word actually
     // reaches a page: startFromWord turns away anything that isn't a real prompt word.
     unlock("play-word-from-searcher");
@@ -33152,7 +33152,7 @@ function advanceRound(options = {}) {
   if (commonRuleActive() && commonPuzzle) currentSongs = commonPuzzle.lines.map((x) => x.song);
   currentLyricSongs = currentSongs;   // full lyrics-valid set (soft-rejects judge near-misses off this)
   // Both Of Us: draw the page's extra word(s) against the one just drawn, then narrow the valid
-  // set to the songs holding them ALL — so the rarity stamp, the examples, the hint song and the
+  // set to the songs holding them ALL, so the rarity stamp, the examples, the hint song and the
   // win check every describe an answer that really clears the page. currentLyricSongs widens to
   // the UNION instead, which is what lets a song holding one word but not the other be
   // soft-rejected as a near miss rather than scored wrong.
@@ -33161,7 +33161,7 @@ function advanceRound(options = {}) {
     currentSongs = buildBothWords();
     currentLyricSongs = bothUnionSongs();
   }
-  // Title...?: flip the rule — the only valid answers are songs whose TITLE holds the word.
+  // Title...?: flip the rule. The only valid answers are songs whose TITLE holds the word.
   // Always the strict regex, whatever the notebook's stem setting says: on a page reading
   // "crazy" the lenient matcher would make "Crazier" the one legal answer, which reads as a
   // trick rather than a rule. The word has to be in the title as printed.
@@ -33173,7 +33173,7 @@ function advanceRound(options = {}) {
   if (gameType === "challenge" && currentChallenge && currentChallenge.rule === "shorttitle")
     currentSongs = currentSongs.filter((s) => titleWordCount(s.title) <= maxTitleWordsNow());
   // Wrapped Like A Chain: once a chain letter is set, only songs whose title starts with it
-  // are acceptable — narrow the valid set so the judge and the examples agree.
+  // are acceptable. Narrow the valid set so the judge and the examples agree.
   if (gameType === "challenge" && currentChallenge && currentChallenge.rule === "chain" && chainLetter)
     currentSongs = currentSongs.filter((s) => firstAlphaLetter(s.title) === chainLetter);
   // On Tour!: only songs from tonight's album are acceptable answers.
@@ -33191,7 +33191,7 @@ function advanceRound(options = {}) {
   // Wildcard: pick this page's sub-rule now (it reads the full valid set to stay solvable),
   // then narrow the valid set to what the rule actually allows. Rarity is counted off this
   // set, so "title must start with a vowel" over a word in twelve songs but only two vowel
-  // titles stamps SCARCE, not COMMON — and the hint, the examples and the miss reveal all
+  // titles stamps SCARCE, not COMMON, and the hint, the examples and the miss reveal all
   // describe answers you could really give. currentLyricSongs keeps the broader lyrics-valid
   // set so a rule-breaking pick is soft-rejected rather than scored wrong.
   if (gameType === "challenge" && currentChallenge && currentChallenge.rule === "wildcard") {
@@ -33236,7 +33236,7 @@ function advanceRound(options = {}) {
   // list rather than being left behind it. Tidiness now, not a correctness guard: submitAnswer
   // re-ranks the line it is judging instead of trusting this array, so a leftover here can no
   // longer be answered with (it used to be, on any page where typing does not call
-  // updateDropdown — a run with autocomplete off, such as Wrapped Like A Chain's dark side).
+  // updateDropdown, a run with autocomplete off, such as Wrapped Like A Chain's dark side).
   dropdownItems = [];
   activeIndex = -1;
   // Enter's held tie and an arrow-key pick belong to the page that made them, like the list. Left
@@ -33296,7 +33296,7 @@ function advanceRound(options = {}) {
   // left reading the previous page's stamp; the paths that go through beginRoundClock re-stamp
   // it in startPlay so a curtain or a wager isn't billed to the player's answer.
   roundStart = performance.now();
-  // Note: the timer is started by the caller (nextRound) — for a page turn it
+  // Note: the timer is started by the caller (nextRound); for a page turn it
   // only starts once the flip finishes, so no time is lost during the animation.
 }
 
@@ -33368,7 +33368,7 @@ function windTimerBar(from, to) {
   }, 40);
 }
 
-// Paint the round's clock at full WITHOUT starting it — a paused, full-bar "10.0"
+// Paint the round's clock at full WITHOUT starting it: a paused, full-bar "10.0"
 // look. Used while a challenge curtain holds the round, so the previous round's
 // leftover time never shows through (or beneath) the lifting curtain; the live
 // countdown only begins once startTimer fires as the curtain clears.
@@ -33378,7 +33378,7 @@ function showTimerFull() {
   const label = $("timerLabel");
   const wrap = document.querySelector(".timer-wrap");
   // It's A Clock! uses one shared clock, and its bar is scaled to comboCap() rather than to
-  // the reading it currently holds — exactly as startTimer scales it. Painting it "full" here
+  // the reading it currently holds, exactly as startTimer scales it. Painting it "full" here
   // instead made the curtain show a brimming bar that jumped back to two thirds the instant
   // the clock actually started, on every page of the run: the bar was telling the truth about
   // the seconds and lying about the budget they came out of.
@@ -33456,7 +33456,7 @@ const timerSpark = (() => {
     if (last && now - last < FRAME_MS) { raf = requestAnimationFrame(frame); return; }
     const dt = Math.min(2.5, Math.max(0.5, (now - (last || now)) / 16.67)); last = now;
     const look = !bar || now - barAt > 250;
-    // keep the backing store in sync with layout — self-heals if the bar wasn't laid
+    // keep the backing store in sync with layout: self-heals if the bar wasn't laid
     // out (width 0) the instant start() ran, or after a resize/orientation change
     if (look && (canvas.clientWidth !== W || canvas.clientHeight !== H)) resize();
     if (!W || !H) { raf = requestAnimationFrame(frame); return; }
@@ -33590,7 +33590,7 @@ function startTimer(resume, resumeTotal, revolveDelay) {
     if (wrap) wrap.style.display = "";
   } else {
     total = Number.isFinite(resumeTotal) && resumeTotal > 0 ? resumeTotal : pageClockTotal();
-    // Relaxed mode (seconds <= 0): no clock at all — hide the bar and never time out.
+    // Relaxed mode (seconds <= 0): no clock at all. Hide the bar and never time out.
     if (!(total > 0)) {
       if (wrap) wrap.style.display = "none";
       roundClockTotal = 0;
@@ -33606,7 +33606,7 @@ function startTimer(resume, resumeTotal, revolveDelay) {
   fill.classList.remove("low");
   label.textContent = begin.toFixed(1);
   // Reset the screen-reader low-time cue for this round (cleared so the same words
-  // re-announce next round) — the per-tick label is silent to AT; this is the one cue.
+  // re-announce next round); the per-tick label is silent to AT; this is the one cue.
   let lowAnnounced = false;
   const srTimer = $("srTimer");
   if (srTimer) srTimer.textContent = "";
@@ -33618,7 +33618,7 @@ function startTimer(resume, resumeTotal, revolveDelay) {
   // updateTally scrawls (ceil of what's left), so the sound and the scrawl are one
   // event. The three ticks rise, which is the whole cue: one clock, leaning in.
   // Skipped on a clock of 3s or less (a deliberately tiny custom/Shrinking Timer page
-  // is all "final seconds", and would open on a tick over the page turn) — the same
+  // is all "final seconds", and would open on a tick over the page turn), the same
   // guard the spoken low-time cue uses.
   const tickCountdown = (remaining) => {
     if (!settings.sound || !settings.timerTension) return;
@@ -33666,7 +33666,7 @@ function startTimer(resume, resumeTotal, revolveDelay) {
     }
   }, 100);
 }
-// Seconds still on this page's clock, right now — the same reading the countdown is showing.
+// Seconds still on this page's clock, right now: the same reading the countdown is showing.
 // null in Relaxed and anywhere else without a clock, which callers must treat as "no answer",
 // never as zero. Read off the total startTimer actually built, so a Shrinking Timer page or a
 // Choose Your Path clock perk is measured against its own clock rather than the mode's nominal one.
@@ -33842,7 +33842,7 @@ function resetTension() {
   el.classList.remove("show");
 }
 
-// Whether a song satisfies the active challenge's per-round constraint — so the
+// Whether a song satisfies the active challenge's per-round constraint, so the
 // suggestions never reveal an answer the rule would soft-reject (e.g. a multi-word
 // title under "only one-word titles", or an off-chain title in Wrapped Like A Chain).
 // Non-constraint rules (and non-challenge play) accept everything.
@@ -33855,7 +33855,7 @@ function roundAcceptsSong(song, { listed = false } = {}) {
   if (gameType !== "challenge" || !currentChallenge) return true;
   const wordHidden = listed && !promptWordLegible();
   // noTitle challenges (e.g. Revolving Door): never suggest a song whose title
-  // contains the prompt word — the round would reject it.
+  // contains the prompt word; the round would reject it.
   if (!wordHidden && effectiveNoTitle() && currentWord &&
       wordRegex(currentWord, effectiveStrict()).test(song._wordTitle ?? song.title)) return false;
   if (currentChallenge.rule === "wildcard") {
@@ -33916,7 +33916,7 @@ function roundSongByTitle(title) {
 // How many words a title reads as. Hyphens and slashes count as breaks, not as letters:
 // "Anti-Hero" is one whitespace-delimited token and two words to anybody looking at it, and
 // on Short n' Sweet's dark side ("one-word titles only") it was the one legal answer that
-// visibly broke the rule — offered in the reveal, and accepted when typed "Anti Hero", since
+// visibly broke the rule, offered in the reveal, and accepted when typed "Anti Hero", since
 // a misplaced space is already forgiven. Counting it as two costs the light side nothing (it
 // allows two) and gives the dark side back the rule it prints on the card.
 function titleWordCount(title) {
@@ -33926,8 +33926,8 @@ function titleWordCount(title) {
 
 /* ---------- Resolving a typed title ---------- */
 /* Typo forgiveness on a typed title. On top of the aliases and misplaced spaces already
-   forgiven, a title is taken with ONE letter wrong — substituted, missing, extra, or a
-   pair of neighbours swapped — because Hard and Ultra ask for a whole title against a 7-
+   forgiven, a title is taken with ONE letter wrong: substituted, missing, extra, or a
+   pair of neighbours swapped, because Hard and Ultra ask for a whole title against a 7-
    or 5-second clock, and losing a page you knew to a slipped finger is the game measuring
    the wrong thing. Difficulty there is recall under a clock, not orthography.
 
@@ -33939,17 +33939,17 @@ function titleWordCount(title) {
 
    Three guards stop it ever handing over a song that wasn't named:
      • an exact hit wins first (resolveTypedTitle's order), so a string that IS a title is
-       never reinterpreted as a slip for another one — judgeBlank's vocab rule, applied to
+       never reinterpreted as a slip for another one: judgeBlank's vocab rule, applied to
        titles instead of words
      • titles under TYPO_MIN_TITLE normalized characters are exempt. At that length one
-       edit is a guess rather than a slip — "Red"/"Run", "Clean"/"Mean", "ME!"/"Mine" —
+       edit is a guess rather than a slip: "Red"/"Run", "Clean"/"Mean", "ME!"/"Mine",
        and nobody ever lost Ultra to mistyping a three-letter title anyway
      • the match must be unique. Measured across the catalogue, no two titles sit within
        one edit of each other at any length, so today this can only ever land on one song;
        the check is there because a guest catalogue is a different corpus, and it makes
        adding one safe without anybody re-measuring first. */
 const TYPO_MIN_TITLE = 6;
-let typosForgiven = true;   // dev toggle only — see buildDevApi().typos
+let typosForgiven = true;   // dev toggle only, see buildDevApi().typos
 // The key turned every "one" and "ten" into its digit, and a slip can spell one by accident: "jump
 // ten fall" is a letter off Jump Then Fall, but "jump 10 fall" is nowhere near it. Read both ways.
 function slipReadings(key) {
@@ -34196,12 +34196,12 @@ function singingSoFar(text) {
    normalized characters is the bar because it is roughly where a title stops being guessable
    from its opening: "the s" already separates The Story Of Us from The Smallest Man Who Ever
    Lived, while nothing shorter separates anything. It is also why the short titles never get
-   a completion — "Mine", "Ours", "Red" — and that is the lever working rather than failing,
+   a completion: "Mine", "Ours", "Red", and that is the lever working rather than failing,
    because a four-letter title was never the one the clock beat you on. */
 const DROPDOWN_LATE_MIN = 5;
 const UNRELEASED_TYPED = 0.6;
 
-// Is the live dropdown the LATE kind — shut until DROPDOWN_LATE_MIN characters, and only ever
+// Is the live dropdown the LATE kind, shut until DROPDOWN_LATE_MIN characters, and only ever
 // completing a title from its first word? Read off the string form of the `dropdown` lever, so
 // a challenge or a lineup card that overwrites it with a plain true/false gets the plain
 // dropdown, which is what overwriting a lever ought to mean.
@@ -34395,7 +34395,7 @@ function noteWrongSubmission(song, { burned = false } = {}) {
   // A song is logged by title so the same pick typed, tabbed and clicked all count as one
   // answer; anything that resolved to no song at all is logged by what was actually written.
   const key = song ? "song:" + song.title : normalizeTitle($("songInput").value || "");
-  if (!key) return;   // an empty line is not an answer — Enter on a blank box costs nothing
+  if (!key) return;   // an empty line is not an answer; Enter on a blank box costs nothing
   const list = roundRejects[round - 1] || (roundRejects[round - 1] = []);
   list.push({ key, title: song ? song.title : null, word: currentWord });
   if (burned) return;
@@ -34408,7 +34408,7 @@ function titleHoldsWord(song) {
   return !!song && !!currentWord && wordRegex(currentWord, effectiveStrict()).test(song._wordTitle ?? song.title);
 }
 // A pick is off-limits when the active mode bars title songs and the word sits in
-// this song's title — the exact condition validSongs() uses to exclude it.
+// this song's title: the exact condition validSongs() uses to exclude it.
 function isOffLimitsPick(song) {
   return effectiveNoTitle() && titleHoldsWord(song);
 }
@@ -34468,7 +34468,7 @@ function barredTag(song) {
   const why = devilSongRestriction(song);
   return why === "short" ? "too long" : why === "album" ? "off-limits" : why === "initials" ? `no ${devilBannedInitials.join(" or ")}` : "";
 }
-let giveawaysHidden = true;   // dev toggle only — see buildDevApi().giveaways
+let giveawaysHidden = true;   // dev toggle only, see buildDevApi().giveaways
 // Has a giveaway's title been begun, past the page's own word? Written from its start, as many letters as the
 // late list asks for (DROPDOWN_LATE_MIN), at least two of them outside the word as the title has it. So neither
 // the word nor the start of it ("midni" on "midnight") brings one up: reading the page gets nobody there.
@@ -34509,11 +34509,11 @@ function firstAlphaLetter(title) {
   return m ? m[0] : "";
 }
 // Shared soft-reject flash: wipe the line, pulse the input, show a red margin note,
-// and keep the clock running — the round is NOT burned. Used by the off-limits,
+// and keep the clock running. The round is NOT burned. Used by the off-limits,
 // chain, wildcard, and One Of A Kind rejects.
 // `keep` leaves what was typed in the box. Every rule-based reject wipes it (the pick was
 // wrong, start again), but a nudge about a line the player is halfway through singing
-// shouldn't throw the line away — there, the fix is usually to keep going.
+// shouldn't throw the line away: there, the fix is usually to keep going.
 // `good` is a right song on a page that wants more of them: the same note in the page's ink, with
 // no arrow, and the line answers in ink too. Red is only ever a refusal.
 function softRejectFlash(html, keep, good = false) {
@@ -34609,7 +34609,7 @@ function lastChainLetter(title) {
 }
 // One Of A Kind: the player tried their target song on a round where it doesn't fit
 // the prompt word. Costs a guess (so spamming the target every round can't brute-force
-// the win); when the budget runs out the run fails. A guess is only spent here — naming
+// the win); when the budget runs out the run fails. A guess is only spent here; naming
 // it on a round where it DOES fit falls through and wins.
 // One Of A Kind: is this run the "name the song you have never named" rule?
 function newSongRuleActive() {
@@ -34618,7 +34618,7 @@ function newSongRuleActive() {
 // One Of A Kind, the last guess: the song the whole run was hunting is gone, and the banner
 // carrying its title is the one thing on screen that has meant anything for ten pages. So that
 // is what breaks. Every letter is thrown out on its own arc and falls off the paper, and a
-// spray of ink in the song's album colour is left where the name was — the era's own ink, out
+// spray of ink in the song's album colour is left where the name was, the era's own ink, out
 // of the song that got away. The measurements are jittered per letter and per droplet because
 // nothing on this desk is drawn twice the same way. Returns how long the caller should hold the
 // screen before the results take it (0 when motion is reduced, which strikes the name off
@@ -34634,7 +34634,7 @@ function burstNewSongTitle() {
   const jit = (n) => (Math.random() * 2 - 1) * n;
   // How far a fragment may be thrown. Measured off the room the title actually has beside it
   // rather than fixed, because a letter that leaves the viewport widens the document and hands
-  // the notebook a horizontal scrollbar — on a phone the desktop throw did exactly that.
+  // the notebook a horizontal scrollbar; on a phone the desktop throw did exactly that.
   const box = name.getBoundingClientRect();
   const reach = Math.max(48, Math.min(150,
     Math.min(box.left, window.innerWidth - box.right) - 12));
@@ -34654,7 +34654,7 @@ function burstNewSongTitle() {
     // Thrown towards the reader as well as outwards, so it reads as a break rather than a word
     // quietly sliding off the line.
     frag.style.setProperty("--s", (1.2 + Math.random() * 0.5).toFixed(2));
-    // The centre goes first and the ends a frame or two later — the break travelling outwards.
+    // The centre goes first and the ends a frame or two later, the break travelling outwards.
     frag.style.setProperty("--d", `${Math.round(Math.abs(spread) * 46)}ms`);
     name.append(frag);
   });
@@ -34682,7 +34682,7 @@ function burstNewSongTitle() {
   banner.classList.remove("is-burst");
   void banner.offsetWidth;
   banner.classList.add("is-burst");
-  // The pen stroke that crosses out a spent life, on the stroke rather than after it —
+  // The pen stroke that crosses out a spent life, on the stroke rather than after it;
   // here it is the pen going through the title. Nothing new in the palette for one event.
   playSound("scratch");
   return 1150;
@@ -34690,7 +34690,7 @@ function burstNewSongTitle() {
 function rejectNewSong() {
   const t = challengeTargetSong ? challengeTargetSong.title : "your song";
   newSongLives -= 1;
-  if (newSongLives <= 0) {                       // out of guesses — the song got away
+  if (newSongLives <= 0) {                       // out of guesses: the song got away
     // The page that spent the last guess is a played, lost page. This path leaves before
     // submitAnswer's verdict code, so without this the ledger read one page short, the strand
     // lost a bead and the run's time left that page out, as Impostor's fatal page once did.
@@ -34709,7 +34709,7 @@ function rejectNewSong() {
     const hold = burstNewSongTitle();
     if (!hold) { endGame(); return; }            // routes to endChallenge (a loss)
     // Nothing typed into the blast can matter, and the results screen must not land on top of
-    // it — so the box is shut for exactly as long as the title takes to leave the page.
+    // it, so the box is shut for exactly as long as the title takes to leave the page.
     const input = $("songInput");
     input.blur(); input.disabled = true;
     const run = runProgressId;
@@ -34738,7 +34738,7 @@ function normLineSet(song) {
 
 // Is this sub-floor phrase substantial enough to be worth accepting as a whole line?
 // Two guards, both aimed at the cheat the floor exists for: a bare prompt-word echo.
-// (1) one word is never enough — a song with a lone "Superstar" line would otherwise
+// (1) one word is never enough; a song with a lone "Superstar" line would otherwise
 // hand the round to anyone who typed the prompt word; (2) the line has to carry a real
 // word that isn't the prompt word, so "oh baby" on the word "baby" stays shut.
 function shortLineSubstantial(normPhrase, word) {
@@ -34751,7 +34751,7 @@ function shortLineSubstantial(normPhrase, word) {
 }
 
 // The round's valid song that has this phrase as a COMPLETE line, or null. Verbatim
-// only — at this length a fuzzy window match would be noise, not recall.
+// only: at this length a fuzzy window match would be noise, not recall.
 function shortLineSong(normPhrase, pool = singableSongs()) {
   if (!shortLineSubstantial(normPhrase, currentWord)) return null;
   return pool.find((s) => normLineSet(s).has(normPhrase)) || null;
@@ -34852,7 +34852,7 @@ let garbleForms = null;                 // see promptWordForms
 
 // Everything derived from WHICH WORD the page is asking for. They all have to fall together:
 // a cache built for the last word is not merely stale here, it quietly answers questions
-// about a different page. Called wherever the word changes — the round turning, and the dev
+// about a different page. Called wherever the word changes: the round turning, and the dev
 // panel forcing a word, which is a page change in every way that matters to these.
 function resetWordCaches() {
   wordSpotCache = new Map();            // where the valid songs sing it
@@ -34864,18 +34864,18 @@ function resetWordCaches() {
 
 // Lyric sheets and players disagree about spaces. songs.json sings "sand castles"; a player
 // who remembers the line perfectly types "sandcastles", and every token-by-token rule here
-// then swears the line never sang "sand" — so the page rejects a real line and then reveals
+// then swears the line never sang "sand", so the page rejects a real line and then reveals
 // it as the answer, which reads as the game lying rather than as a spelling quibble. Same
 // shape for "day dream", "some day", "no one".
 //
 // So before anything is judged, put back a space the player closed: a token that ISN'T a word
 // the catalogue sings, split into the page's word plus a remainder that the catalogue actually
 // sings NEXT TO it. Both halves have to be real and really adjacent, so this only ever undoes
-// a missing space — it never invents one. The vocab guard is what keeps "nowhere" whole on a
+// a missing space. It never invents one. The vocab guard is what keeps "nowhere" whole on a
 // page for "now": a word the catalogue sings is taken as the word it is.
 //
-// Scoped to the page's word on purpose. Any other joined-up token is already survivable — the
-// verdict's fuzzy path compares characters, so one absent space costs a fraction of a ratio —
+// Scoped to the page's word on purpose. Any other joined-up token is already survivable; the
+// verdict's fuzzy path compares characters, so one absent space costs a fraction of a ratio,
 // and it is only the prompt-word gate that turns a small spelling difference into a rejection.
 function repairJoinedPromptWord(normPhrase) {
   const need = lyricRequiredWords().map((w) => normalizeLyric(w)).filter(Boolean);
@@ -34914,7 +34914,7 @@ function splitOnPromptWord(token, need) {
 //
 // Read off allSongs rather than the page's valid set, deliberately: the lists are the same
 // on every page that shows this word, so nothing about which songs are valid leaks through
-// them — which is what lets nudgeLyricNeedsWord keep its no-song-lookup promise while still
+// them, which is what lets nudgeLyricNeedsWord keep its no-song-lookup promise while still
 // speaking about the repaired phrase. Built once per page, and only when an unrecognised
 // token actually turns up, since walking the whole catalogue's tokens isn't free.
 const EMPTY_SET = new Set();
@@ -34951,7 +34951,7 @@ function promptWordNeighbours() {
 // have spaced it: an inflection ("sandcastle" for "sand castles") counts, and so does one
 // slip ("sandcastels"). The slip allowance carries the lyricVocab guard from the prompt-word
 // tolerance, so a word the catalogue sings in its own right is never read as a misspelling
-// of a different one — but an INFLECTION is checked first and freely, since "castle" beside
+// of a different one, but an INFLECTION is checked first and freely, since "castle" beside
 // "castles" is not a typo, it is the same word wearing a different ending.
 //
 // None of this widens what counts as singing the page's word: the other half still has to
@@ -34994,7 +34994,7 @@ function numbersAsSung(np) {
 // One typo apart: a single insertion, deletion or substitution, OR one pair of adjacent
 // letters swapped. The swap has to be checked separately because plain Levenshtein scores
 // a transposition as two edits ("tuoch" is distance 2 from "touch"), and fast fingers
-// transpose more than anything else — a tolerance that missed it would forgive the rare
+// transpose more than anything else; a tolerance that missed it would forgive the rare
 // typo and punish the common one. Shared by the sung line's prompt-word tolerance and by
 // typoTitleSong: what counts as a slip should not depend on which box it was typed into.
 function oneTypoApart(a, b) {
@@ -35008,24 +35008,24 @@ function oneTypoApart(a, b) {
 //
 //   strict    "golden" on a page for "gold" with Word forms switched off. The most
 //             arguable miss in the game, because the same line clears the page for everyone
-//             who left the setting alone — and no MODE turns this on, so the fix is a setting
+//             who left the setting alone, and no MODE turns this on, so the fix is a setting
 //             and the message has to say so rather than blame the run.
 //   friend    "stared" on a page for "star": a form of an unrelated word that our own stem
 //             rule would otherwise have taken, refused by name in FALSE_FRIENDS.
 //   compound  "typewriter" on a page for "write": the word IS in there, but as half of a
 //             different word. The other half has to be one the catalogue sings in its own
-//             right, so a seam is a seam and not two letters that happened to fall apart —
+//             right, so a seam is a seam and not two letters that happened to fall apart:
 //             "tonight" is "to" + "night", "tired" is not "ti" + "red".
 //   inside    "fine" on a page for "in": the LETTERS are in there and nothing else is. No
 //             seam, so compound passes it by, and the player is left reading a line that
 //             plainly has "in" in it beside a game insisting it doesn't. Last of the four
-//             for exactly the reason compound refuses to be a substring test — this is the
+//             for exactly the reason compound refuses to be a substring test; this is the
 //             coincidence shape, and naming it is only worth doing once the three shapes
 //             that mean something have all declined the line.
 //
 // Judged off the page's word and the typed text alone. lyricVocab is corpus-level (the same
 // on every page showing this word) and no song is ever looked up, so naming the token gives
-// away nothing about which songs are valid — the same footing that lets the nudge speak at
+// away nothing about which songs are valid, the same footing that lets the nudge speak at
 // all. Returns { token, word, why } for the first qualifying token IN THE LINE, since the
 // player reads their own line left to right, or null.
 function nearMissPromptWord(normPhrase, rawPhrase) {
@@ -35046,7 +35046,7 @@ function nearMissPromptWord(normPhrase, rawPhrase) {
   };
   // The page's words in both spellings: `word` to say out loud and to build the regexes from
   // (promptWordRegex folds it into lyric space itself), `norm` for the two tests that compare
-  // the word as a plain string. They are not the same text — normalizeLyric g-drops, and would
+  // the word as a plain string. They are not the same text: normalizeLyric g-drops, and would
   // otherwise have the nudge call the word "mornin" on a page for "morning".
   const need = lyricRequiredWords().map((w) => ({ word: w, norm: normalizeLyric(w) })).filter((n) => n.norm);
   if (!need.length) return null;
@@ -35061,15 +35061,15 @@ function nearMissPromptWord(normPhrase, rawPhrase) {
       if (!strict && friends && friends.test(t)) return { token: t, word, why: "friend" };
       // The compound test always asks the LENIENT regex, even in a strict run: the question
       // is whether the player SAW the word in there, not whether it would have counted. With
-      // variants off, strict "write" doesn't match "writer", and "typewriter" — the most
-      // confusing token on the page — would go unexplained in the one mode that needs it most.
+      // variants off, strict "write" doesn't match "writer", and "typewriter", the most
+      // confusing token on the page, would go unexplained in the one mode that needs it most.
       if (buriesPromptWord(t, promptWordRegex(word, false))) return { token: t, word, why: "compound" };
     }
   }
   // Nothing above owned the line, so fall back to the coincidence: the word's letters sitting
   // inside a longer word that has no seam to point at. Held to words the catalogue sings in
   // their own right, so this can only ever quote a token the player typed on purpose, and run
-  // as a SECOND pass rather than a fourth test in the loop above — otherwise an accidental
+  // as a SECOND pass rather than a fourth test in the loop above; otherwise an accidental
   // "sacred" early in the line would answer for a real "typewriter" later in it.
   for (const t of normPhrase.split(" ")) {
     if (!lyricVocab.has(t)) continue;
@@ -35086,7 +35086,7 @@ function nearMissPromptWord(normPhrase, rawPhrase) {
 // catalogue sings on the other? Deliberately NOT a substring test: "red" sits inside
 // "tired" and "sacred" and saying so would make the game look like it cannot read.
 // Mirrors splitOnPromptWord's walk, but asks only that the remainder be a real word
-// rather than one sung beside the prompt word — this is explaining a rejection, not
+// rather than one sung beside the prompt word; this is explaining a rejection, not
 // repairing a line, so it has no business insisting the pair was ever sung together.
 function buriesPromptWord(token, rx) {
   if (token.length < JOIN_MIN_TOKEN) return false;
@@ -35099,7 +35099,7 @@ function buriesPromptWord(token, rx) {
 }
 
 // Something long enough to have been a sung line came back unresolved. If the reason was
-// that it never sang the page's word, say so — silence there reads as a broken game, since
+// that it never sang the page's word, say so; silence there reads as a broken game, since
 // the player typed a real Taylor line and watched nothing happen.
 //
 // Judged off the WORD alone, with no song lookup anywhere in it, and that is the whole
@@ -35113,7 +35113,7 @@ function nudgeLyricNeedsWord(raw) {
   if (phraseSingsPromptWord(np, raw)) return;                  // it sang the word; something else was wrong
   if (isTitleFragment(np)) return;                             // a half-typed title, not a sung line
   // Every challenge that hides the word behind a warp or a vanish has to be answered from
-  // what you managed to read, and this nudge prints the word in plain letters — so on those
+  // what you managed to read, and this nudge prints the word in plain letters, so on those
   // pages it was a free reveal. Four nonsense words and Enter beat Word Games, Vanishing Word
   // and Ready For It??? outright, which is the whole of those challenges handed over by a
   // helper meant for a player who typed a real line and saw nothing happen. Keep the nudge
@@ -35131,7 +35131,7 @@ function nudgeLyricNeedsWord(raw) {
 }
 
 // Can the player read the page's word off the page right now? False wherever a rule has
-// warped it, blanked it or turned it face down — the three states in which naming the word
+// warped it, blanked it or turned it face down: the three states in which naming the word
 // anywhere else on screen would be giving the challenge away. Read off the LIVE prompt
 // element rather than the rule id, so a vanishing page is legible until it actually vanishes
 // and a warp ladder that has not started warping yet still counts as readable.
@@ -35149,7 +35149,7 @@ function promptWordLegible() {
 
 // The near miss as the player actually typed it. normalizeLyric g-drops and strips
 // apostrophes, so echoing its own output would answer "handwriting" with "handwritin" and
-// "heart's" with "hearts" — a nudge that misquotes the line it is explaining reads as a
+// "heart's" with "hearts"; a nudge that misquotes the line it is explaining reads as a
 // second bug. Trailing punctuation goes, since the player typed a line and not a word.
 function typedForm(raw, token) {
   for (const t of String(raw || "").split(/\s+/)) {
@@ -35175,12 +35175,12 @@ function nudgeNearMiss(raw, near) {
 // A player can answer by typing a LYRIC LINE instead of the title. There is no lyric
 // autocomplete (that would hand them the answer); the line is blind-typed and only
 // JUDGED here. To pass it must (a) sing the prompt word, (b) be >= MIN_LYRIC_WORDS
-// (or a long-enough 3-word phrase, see below, or a whole short line — shortLineSong),
+// (or a long-enough 3-word phrase, see below, or a whole short line, shortLineSong),
 // and (c) closely match a real lyric line of a valid song. Fuzzy so typos / a slightly-off
 // line still count. Returns { song, line } or null.
 //
 // (a) is not decoration. Matching is restricted to currentSongs, every one of which holds
-// the word, so ANY real lyric chunk of any of them identifies a correct song — which meant
+// the word, so ANY real lyric chunk of any of them identifies a correct song, which meant
 // a player who suspected "State of Grace" could type any line they remembered from it and
 // be credited for a word they never recalled. Naming the song is what the TITLE path is
 // for; this path is meant to be worth more because it asks for more. Always satisfiable:
@@ -35416,8 +35416,8 @@ function matchSungPhrase(normPhrase, pool) {
       !(wordCount >= MIN_LYRIC_WORDS_SHORT && normPhrase.length >= MIN_LYRIC_SHORT_CHARS)) {
     // Under the floor, the only way through is a complete short line, typed exactly.
     // Resolved here rather than falling through, so the answer is credited to the song
-    // whose LINE it is — not to some other valid song that happens to carry the same
-    // few words mid-line — and never to the fuzzy path, which is meaningless this short.
+    // whose LINE it is, not to some other valid song that happens to carry the same
+    // few words mid-line, and never to the fuzzy path, which is meaningless this short.
     const song = shortLineSong(normPhrase, pool);
     if (!song) return null;
     const { text: line, lines } = recoverLyricLine(song, normPhrase);
@@ -35439,7 +35439,7 @@ function matchSungPhrase(normPhrase, pool) {
 
   // Fuzzy path: best whole-song substring match. We match against the song's flat
   // _normLyrics blob (newlines folded to spaces), so a phrase that spans SEVERAL
-  // lines is matched as one window — typos / line-break differences and all. This is
+  // lines is matched as one window, typos / line-break differences and all. This is
   // what lets a player type a multi-line chunk and have it "just work" even when it's
   // not verbatim. fuzzySubstringRatio aligns the typed phrase to its best window and
   // leaves trailing lyric free, so longer songs aren't penalised.
@@ -35831,7 +35831,7 @@ function gradeSpanOn(normPhrase, normLine, lines) {
   const perfect = verbatim || coverage >= RECALL_PERFECT;
   // A line of a word or two ("in you", "and the dancers") is a correct answer but not a
   // feat of recall, so it can't reach the word-perfect rungs however completely it was
-  // typed — those tiers, their bonus beads and the trinkets hanging off them stay earned
+  // typed; those tiers, their bonus beads and the trinkets hanging off them stay earned
   // by real lines. It still grades "good" for covering what there was to cover.
   if (total && total < RECALL_TIER_MIN_WORDS) {
     return coverage >= RECALL_GOOD
@@ -36039,7 +36039,7 @@ function spanRestNote(left, fullSong = false) {
 // Is the typed text nothing but a piece of a song TITLE? Then the gauge stays dark. Almost
 // every song sings its own title, so without this a player could type a title they merely
 // SUSPECT, watch the gauge light, and have the song confirmed as an answer without recalling
-// a thing — the exact confirmation the whole no-lyric-autocomplete rule exists to withhold.
+// a thing: the exact confirmation the whole no-lyric-autocomplete rule exists to withhold.
 // A fragment, not just a whole title, because a prefix of a title you already have in mind
 // is just as free to type. This only ever DELAYS the gauge for someone genuinely singing a
 // line that opens on a title: type one word past it and it lights. (Measured: 2.6% of real
@@ -36195,8 +36195,8 @@ function wordSpots(song, bare = false) {
 // page's word is actually sung? This is what keeps the gauge from lighting for any old
 // remembered fragment of a song: it reacts to text near the line you were asked for, not
 // to the whole catalogue entry. Measured in WORDS rather than lines because a line break
-// in songs.json is an editorial artifact — the same phrase is one line in one song and two
-// in another — so a rule built on lines would fire differently for no reason a player could see.
+// in songs.json is an editorial artifact, the same phrase is one line in one song and two
+// in another, so a rule built on lines would fire differently for no reason a player could see.
 // `bare` says `at` is an offset into the blob read without its bracketed ad-libs.
 function nearPromptWord(song, at, np, bare = false) {
   const spots = wordSpots(song, bare);
@@ -36219,11 +36219,11 @@ function sungNearPromptWord(song, np, bare = false) {
   return false;
 }
 
-// Live verse-bonus gauge for what's CURRENTLY typed — drives #verseMeter so a player
+// Live verse-bonus gauge for what's CURRENTLY typed; drives #verseMeter so a player
 // sees the reward climb as they write more of the line. Deliberately non-revealing:
 // it only ever reacts to text the player has ALREADY typed (a real contiguous lyric
 // fragment of a valid song, near where that song sings the page's word, and not merely a
-// song title), and returns a QUANTIZED tier — never a word count, a line length, or any
+// song title), and returns a QUANTIZED tier: never a word count, a line length, or any
 // un-typed text. Returns null when the text isn't yet a real fragment (so the meter stays
 // hidden until the player is genuinely on the line they were asked for). The exact path
 // stays cheap; one-slip recovery only runs when it fails. There is no debounce: every
@@ -36245,7 +36245,7 @@ function verseProgress(text) {
     const { text: line, lines } = recoverLyricLine(s, np);
     const { tier } = gradeLyricRecall(np, line, lines);
     // The top two rungs are the ones that pay beads, and the verdict won't pay them for a line
-    // that doesn't sing the page's word — so they stay dark until it does, however much of
+    // that doesn't sing the page's word, so they stay dark until it does, however much of
     // the line has been typed. Same invariant as the tiny-line cap above: the gauge may run
     // ahead of the answer, but it must never promise more than the answer will honour. Nor for one
     // that only has the word inside a longer one so far ("cursive let", on the way to "letters").
@@ -36302,13 +36302,13 @@ function renderVerseMeter(text) {
   const meter = $("verseMeter");
   if (!meter) return;
   // Impostor: the meter only lights when the typed text is a real lyric fragment, which
-  // would confirm the prompt word is genuine — so it's suppressed for the whole run.
+  // would confirm the prompt word is genuine, so it's suppressed for the whole run.
   if (impostorRuleActive()) { meter.hidden = true; return; }
   // Same tell, from the other side: the meter only lights for a real fragment of a song that
   // sings the page's word, so on a page where the word can't be read it confirms what the word
   // was. Type a line you half-remember, watch a notch light, and Vanishing Word, Word Games and
   // Ready For It??? are answered off the gauge rather than off what you managed to read. The
-  // nudge has the same guard for the same reason (see promptWordLegible) — the whole point of
+  // nudge has the same guard for the same reason (see promptWordLegible); the whole point of
   // those challenges is that the word is gone, and nothing else on screen may hand it back.
   if (!promptWordLegible()) { meter.hidden = true; return; }
   // A title-only page never takes a sung line (see submitAnswer), so a gauge climbing toward a
@@ -36361,7 +36361,7 @@ function lineWouldSend(text) {
 /* ---------- Impostor: resolving a page (flag / fall / catch) ---------- */
 // Record a resolved impostor page onto the run arrays. Decoys never touch the lifetime
 // word/song tally (roundWords/roundSongs null), so a fake never pollutes Nemesis / discovery.
-// `act` is what the player did (see roundImpostorAct) — stored rather than inferred, so the
+// `act` is what the player did (see roundImpostorAct), stored rather than inferred, so the
 // strand and the read-outs read the page's own history instead of guessing it back out of
 // the score. A caught decoy is the only true one of these; the other three end the run.
 function recordImpostorPage(caught, act) {
@@ -36378,7 +36378,7 @@ function recordImpostorPage(caught, act) {
 // Bank how long an impostor page took. Every one of the four impostor resolutions leaves
 // submitAnswer before the verdict's stopwatch freeze (or never enters it at all), so without
 // this a flagged page and the fatal page that ended the run were simply missing from
-// roundTimes, gameTimeSum, gameTimedRounds and gameFastestMs — an Impostor run's logged
+// roundTimes, gameTimeSum, gameTimedRounds and gameFastestMs; an Impostor run's logged
 // completion time was the time spent on its ORDINARY pages and nothing else, which is short
 // by exactly the pages the challenge is about. Deliberately parallel to the freeze in
 // submitAnswer: same page stopwatch, same buzzer reading, same timeout cap discarding
@@ -36394,7 +36394,7 @@ function bankImpostorPageTime(isTimeout, correct) {
   // the same reason it counts on an ordinary page: recordGameMetrics reads it, and an
   // Impostor run that let a fake run the clock down was not a run without timeouts.
   if (isTimeout) gameTimeouts++;
-  if (clockLeft == null) return;   // no clock on this page — nothing timed to average
+  if (clockLeft == null) return;   // no clock on this page, nothing timed to average
   gameTimeSum += elapsed;
   gameTimedRounds++;
   if (clockLeft <= 3) gameHitRedZone = true;
@@ -36428,7 +36428,7 @@ function flagImpostor() {
   lockImpostorPage();
   impostorSeen++;
   impostorFlagged++;
-  earnPolaroid("no-its-becky");     // caught an impostor — "(it was taylor swift)"
+  earnPolaroid("no-its-becky");     // caught an impostor: "(it was taylor swift)"
   score++;                          // a caught fake fills a bead; real answers = score - impostorFlagged
   justEarnedIndex = round - 1;
   recordImpostorPage(true, "flag");
@@ -36449,7 +36449,7 @@ function flagImpostor() {
   if (auto) runCountdown();
 }
 // A fatal misjudgement ends the run. `kind`: "answered" (named a song for a fake) / "timeout"
-// (let a fake slip past the clock) — both mean you fell for an impostor — or "falseflag"
+// (let a fake slip past the clock), both mean you fell for an impostor, or "falseflag"
 // (accused a real word). Plays the gag, then drops to the sandboxed challenge results.
 function impostorGameOver(kind) {
   bankImpostorPageTime(kind === "timeout", false);    // the fatal page's own duration, before the clock stops
@@ -36459,7 +36459,7 @@ function impostorGameOver(kind) {
     impostorSeen++;                                   // this fake page counts as met
     if (impostorSeen === 1) unlock("fall-for-first-impostor");   // fell for the very first impostor you met
   }
-  // The fatal page is a miss, stamped with WHICH misjudgement it was — the same three the
+  // The fatal page is a miss, stamped with WHICH misjudgement it was, the same three the
   // wipe already names on screen, kept on the run rather than only in the copy.
   recordImpostorPage(false,
     kind === "falseflag" ? "falseflag" : kind === "timeout" ? "slipped" : "fell");
@@ -36522,8 +36522,8 @@ function showImpostorLoseWipe(kind) {
 
 /* ---------- Catalogue-knowledge charms ----------
    The 2026-08-18 batch (see the block in ACHIEVEMENTS). Everything here is a read against the
-   catalogue as it is loaded — no new run state, no new storage but the one lifetime set behind
-   Say The Quiet Part — and every one of them is judged only while Taylor's own corpus is
+   catalogue as it is loaded: no new run state, no new storage but the one lifetime set behind
+   Say The Quiet Part, and every one of them is judged only while Taylor's own corpus is
    installed. `catalogueCharmsLive` is that gate plus the pages that HAVE no ordinary word and
    song to judge: the tap grids, Common Thread's word answer, Both Of Us's set of words. A
    song-only charm can still fire on a Both Of Us page, so the two halves are asked separately. */
@@ -36548,7 +36548,7 @@ function baseVersionOf(song) {
   const found = titleIndex.get(normalizeTitle(base));
   return found && found.title !== song.title ? found : null;
 }
-// Title words, lowercased, with any parenthetical dropped — the units the last-word chain
+// Title words, lowercased, with any parenthetical dropped: the units the last-word chain
 // links on. "Cold As You" -> ["cold","as","you"].
 function titleWords(title) {
   return (baseTitleOf(title).toLowerCase().match(/[a-z0-9']+/g) || []);
@@ -36559,7 +36559,7 @@ function timesSung(song, word) {
   const rx = new RegExp("\\b" + escapeRegExp(word) + "\\b", "gi");
   return (String(song.lyrics || "").match(rx) || []).length;
 }
-// The songs that are named after this word — the whole point of Well, Yes!, and the album
+// The songs that are named after this word: the whole point of Well, Yes!, and the album
 // lookup Burning Red (With Anger) needs.
 function songsTitledExactly(word) {
   const key = normalizeTitle(word || "");
@@ -36583,10 +36583,10 @@ function checkCatalogueCharms(song) {
   const wordPage = cataloguePageHasWord();
   const rx = wordPage ? wordRegex(currentWord, effectiveStrict()) : null;
 
-  // Taylor Wrote That?! Talent. — the Hannah Montana song nobody remembers is hers.
+  // Taylor Wrote That?! Talent. The Hannah Montana song nobody remembers is hers.
   if (song.title === "You'll Always Find Your Way Back Home") unlock("answer-way-back-home");
 
-  // Track 5 Lover / Right On Thirteen — where the answer sits on its record.
+  // Track 5 Lover / Right On Thirteen: where the answer sits on its record.
   if (isTrackNumber(song, 5)) {
     // Three DIFFERENT track 5s: one answered three times is Here We Go Again's feat, not this one.
     const fifths = new Set(ownRunSongs().filter((t) => {
@@ -36597,7 +36597,7 @@ function checkCatalogueCharms(song) {
   }
   if (round === 13 && isTrackNumber(song, 13)) unlock("answer-thirteenth-track-on-page-13");
 
-  /* Long Story Short — the two ends of the tracklisting in one run. Both ends are measured off
+  /* Long Story Short: the two ends of the tracklisting in one run. Both ends are measured off
      the catalogue rather than named here, so the pair moves on its own if a shorter or longer
      title is ever added. A tie at either end means several titles qualify, which is the honest
      reading of "the shortest": nothing here promises there is only one. */
@@ -36608,7 +36608,7 @@ function checkCatalogueCharms(song) {
     unlock("answer-shortest-and-longest-titles-one-game");
   }
 
-  /* I Always Get The Last Word — this title starts on the last word of the previous page's.
+  /* I Always Get The Last Word: this title starts on the last word of the previous page's.
      Off roundSongs, so both pages have to have been ANSWERED: a miss between them is a break
      in the chain, not a link in it. */
   const prev = round >= 2 ? roundSongs[round - 2] : null;
@@ -36617,7 +36617,7 @@ function checkCatalogueCharms(song) {
     if (a.length && b.length && a[a.length - 1] === b[0]) unlock("answer-title-starting-with-last-word-of-previous");
   }
 
-  /* Once Again With Feeling — the punctuation written out in full. Read off the RAW line, which
+  /* Once Again With Feeling: the punctuation written out in full. Read off the RAW line, which
      is the only place it survives: normalizeTitle drops . ! ? and … before anything is matched.
      A dropdown click never writes to the box, so a line that spells the whole title out is one
      the player typed. Apostrophes and ellipsis characters are normalised on both sides, and the
@@ -36629,28 +36629,28 @@ function checkCatalogueCharms(song) {
 
   if (!wordPage) return;
 
-  // Well, Yes! — the song is called the word. Say The Quiet Part is the same feat kept as a
+  // Well, Yes! The song is called the word. Say The Quiet Part is the same feat kept as a
   // lifetime set of WORDS, so a hundred answers of "Red" for "red" is still one of the five.
   if (song._norm === normalizeTitle(currentWord)) {
     unlock("answer-song-titled-the-prompt-word");
     if (!devNoLog && noteSelfTitledWord(currentWord) >= 5) unlock("answer-5-songs-titled-the-prompt-word");
   }
 
-  // Acoustic Version Is Better — the alternate take when the original would have counted too.
+  // Acoustic Version Is Better: the alternate take when the original would have counted too.
   const base = baseVersionOf(song);
   if (base && rx.test(base.lyrics)) unlock("answer-alternate-version-when-base-would-do");
 
-  // A Hundred Times — the song that will not stop saying it.
+  // A Hundred Times: the song that will not stop saying it.
   if (timesSung(song, currentWord) >= 20) unlock("answer-song-saying-word-20-times");
 
-  // Opening Line / Closing Line — where in the song the word actually falls.
+  // Opening Line / Closing Line: where in the song the word actually falls.
   const lines = String(song.lyrics || "").split("\n").filter((l) => l.trim());
   if (lines.length) {
     if (rx.test(lines[0])) unlock("answer-song-with-word-in-first-line");
     if (rx.test(lines[lines.length - 1])) unlock("answer-song-with-word-in-last-line");
   }
 
-  /* Albums Of The Year — the word titles a track on one of the four, and the answer is off a
+  /* Albums Of The Year: the word titles a track on one of the four, and the answer is off a
      DIFFERENT one of the four. "fifteen" is a Fearless track, so Question...? takes it; "karma"
      titles a Midnights track and appears on no other winner, so that word simply never lands
      this one. */
@@ -36660,7 +36660,7 @@ function checkCatalogueCharms(song) {
     unlock("answer-aoty-word-from-another-aoty-album");
   }
 
-  /* Exploring The Vault — the word titles a track on a re-recording, and the answer is a vault
+  /* Exploring The Vault: the word titles a track on a re-recording, and the answer is a vault
      track. The same-named song is excluded even when it IS a vault track (answering "Run" for
      "run" is Well, Yes! wearing a different hat), so this always means a second song. */
   if (VAULT_TRACKS.has(song.title) && song._norm !== normalizeTitle(currentWord)
@@ -36687,9 +36687,9 @@ function checkCatalogueCharms(song) {
    three of them name a song whose lyrics do not hold the word at all, so there is no correct
    page to hang them on and the answer is always a miss. That is the trade, and it is the joke:
    you knew a thing the lyrics don't say and you paid a page for it.
-     13th Street Station — "karma" is spray-painted on the wall in The Man's video, not sung in it.
-     Crash The Wedding   — Speak Now is about crashing one and never once says the word.
-     Here Lies Your Answer Streak — the gravestone in Look What You Made Me Do's video.
+     13th Street Station: "karma" is spray-painted on the wall in The Man's video, not sung in it.
+     Crash The Wedding:   Speak Now is about crashing one and never once says the word.
+     Here Lies Your Answer Streak: the gravestone in Look What You Made Me Do's video.
    `raw` is the line as written, so any spelling the matcher would accept counts.
    Burning Red (With Anger) is the odd one out and needs the RESOLVED song: the word titles a
    song, and what was handed in is a different song off that same record. */
@@ -36801,7 +36801,7 @@ function submitAnswer(song, isTimeout) {
   }
 
   // Impostor: a fake page can only be cleared by flagging it. Letting the clock run out means
-  // you failed to flag it in time — fatal. (A real page's timeout is a normal miss below.)
+  // you failed to flag it in time, fatal. (A real page's timeout is a normal miss below.)
   if (impostorRuleActive() && roundIsImpostor && isTimeout) { impostorGameOver("timeout"); return; }
 
   // Odd One Out / Whose Line?: the tile tap already decided the page (onTapKnowledgeClick set
@@ -36841,12 +36841,12 @@ function submitAnswer(song, isTimeout) {
   // here, before anything downstream normalises it, and only on a real submission, since the
   // clock running out leaves whatever half-thought is in the box and never sent it.
   if (!isTimeout && !bell) {
-    // Paris easter egg — answering "Paris" when the prompt word is "somewhere". Fires on the
+    // Paris easter egg: answering "Paris" when the prompt word is "somewhere". Fires on the
     // attempt whether or not it matches, but it has to be sent: the charm says "answer".
     if (currentWord === "somewhere" && normalizeTitle($("songInput").value || "") === "paris") unlock("answer-paris-for-somewhere");
     checkCapsEgg($("songInput").value);
     if (!song && !ddSteered) checkCuriousLine($("songInput").value);
-    // A Crook Who Was Caught — handing the prompt word back as though it were the answer. Not on
+    // A Crook Who Was Caught: handing the prompt word back as though it were the answer. Not on
     // Common Thread, where the answer genuinely IS a word and typing the thread is just playing
     // the page properly.
     const said = normalizeTitle($("songInput").value || "");
@@ -36857,25 +36857,25 @@ function submitAnswer(song, isTimeout) {
   let lyricMatch = bell && bell.lyric;
   let triedLyric = false;   // was the sung-line path actually open? (it isn't in title-only modes)
   let excludedLine = false; // a real line of a song this challenge's rule leaves out (see below)
-  // Resolving what was typed into a song — skipped by the answer paths that have no typed
+  // Resolving what was typed into a song: skipped by the answer paths that have no typed
   // input at all: Common Thread (a word) and the tap grids (a tile, already judged). Without
   // the exemption the empty box would bail out here and silently eat the answer.
   if (!song && !isTimeout && !commonRuleActive() && !tapKnowledgeActive()) {
-    suggestionIndex = -1;   // typed, not taken off the list — until the dropdown branch says otherwise
+    suggestionIndex = -1;   // typed, not taken off the list, until the dropdown branch says otherwise
     if (lyricModeNow()) {                   // Lyricist mode / Switch-Up lyric page: lyric line only
       triedLyric = true;
       lyricMatch = markSungLine(matchLyricLine($("songInput").value));
       if (lyricMatch) song = lyricMatch.song;
     } else {
       /* Enter accepts a suggestion, so the list it accepts from has to be the one the line as
-         it stands right now would produce — never a stored one. Re-ranked here rather than
+         it stands right now would produce, never a stored one. Re-ranked here rather than
          trusted because `dropdownItems` is module-level and outlives the keystroke that filled
          it: on any page where typing does not call updateDropdown (a mode with autocomplete
          off) a leftover array would resolve Enter to an older page's pick instead of the title
          now in the input. Several callers clear the array by hand to prevent that; none of them
          is load-bearing any more.
-         When the line has not changed this ranks identically, so an arrow-key pick — and the
-         rung of the list that Took The Money reads — survives untouched. An index left pointing
+         When the line has not changed this ranks identically, so an arrow-key pick, and the
+         rung of the list that Took The Money reads, survives untouched. An index left pointing
          past a list that HAS changed is meaningless, so it falls back to the top match. */
       if (!ddSteered && justTheWord()) { noteWrongSubmission(null); rejectNoMatch(); return; }
       dropdownItems = effectiveDropdown() ? rankMatches($("songInput").value) : [];
@@ -36928,11 +36928,11 @@ function submitAnswer(song, isTimeout) {
       } else {
         const raw = $("songInput").value;
         song = pageTwin(resolveTypedTitle(raw));   // exact, then misplaced spaces, then a typo or two
-        // Not a title — try it as a lyric line. EXCEPT: a title-only page never accepts a sung
+        // Not a title: try it as a lyric line. EXCEPT: a title-only page never accepts a sung
         // line (you must name the title), and when this round's tier-3 line
         // hint has been revealed the line is on screen, so accepting a typed line would just
         // be copying the hint. Naming the title stays open on this branch whatever the mode,
-        // so tier 3 narrows the round rather than closing it — and a lyric-only run can't
+        // so tier 3 narrows the round rather than closing it, and a lyric-only run can't
         // reach here at all, since hintsAllowed retires the ladder outright.
         if (!song && hintTier < 3 && !titleOnlyNow()) {
           triedLyric = true;
@@ -36995,7 +36995,7 @@ function submitAnswer(song, isTimeout) {
     }
   }
 
-  // Impostor: you named a song for a fake word — you fell for it. Fatal. (Reaching any of the
+  // Impostor: you named a song for a fake word. You fell for it. Fatal. (Reaching any of the
   // scoring code below on an impostor run therefore always means a genuine, real-word page.)
   if (impostorRuleActive() && roundIsImpostor && song) { impostorGameOver("answered"); return; }
 
@@ -37003,13 +37003,13 @@ function submitAnswer(song, isTimeout) {
   if (song && !isTimeout && !lyricMatch && !excludedLine) song = pageTwin(song);
 
   // Off-limits pick (covers every path: dropdown click, Enter, exact-title). In a
-  // noTitle mode where the word is in this song's title, don't burn the round —
+  // noTitle mode where the word is in this song's title, don't burn the round:
   // flash, wipe the line, and let them keep typing the same word. A timeout still
   // counts as a miss; lyric answers resolve only to valid songs, so they're exempt.
   if (song && !isTimeout && !lyricMatch && isOffLimitsPick(song)) { noteWrongSubmission(song); rejectOffLimits(song); return; }
 
   // One Of A Kind: trying the named target song on a round where it doesn't fit the
-  // prompt word doesn't burn the round — the player keeps hunting for a word that lands
+  // prompt word doesn't burn the round. The player keeps hunting for a word that lands
   // it ("answer that song for at least one word"). When it DOES fit, it falls through
   // and scores correct, satisfying the win check.
   if (song && !isTimeout && currentChallenge && currentChallenge.rule === "newsong"
@@ -37031,7 +37031,7 @@ function submitAnswer(song, isTimeout) {
   }
 
   // Title...?: a song whose lyrics hold the word but whose TITLE doesn't is soft-
-  // rejected (keep hunting for a title with the word) — a wholly unrelated song still
+  // rejected (keep hunting for a title with the word). A wholly unrelated song still
   // falls through and scores wrong.
   if (song && !isTimeout && currentChallenge && currentChallenge.rule === "titleHas") {
     const strictRx = wordRegex(currentWord, true);
@@ -37051,7 +37051,7 @@ function submitAnswer(song, isTimeout) {
   // song that holds nothing is simply a wrong guess and belongs in the ordinary miss. This one
   // is a property of the title alone: the card says only short titles count here, and it can
   // say so without ever reading the lyrics. With the lyrics gate on, a long title that missed
-  // the word slipped past the rule entirely and was graded as an ordinary answer — which is
+  // the word slipped past the rule entirely and was graded as an ordinary answer, which is
   // how "The Tortured Poets Department" came to burn a page on a challenge that does not
   // accept four-word titles at all, with nothing on screen to say why.
   if (song && !isTimeout && currentChallenge && currentChallenge.rule === "shorttitle"
@@ -37092,7 +37092,7 @@ function submitAnswer(song, isTimeout) {
   }
 
   // Both Of Us: a song that sings SOME of the page's words but not all of them is soft-rejected
-  // (the page isn't burned) so the player keeps hunting for one that holds every word — the
+  // (the page isn't burned) so the player keeps hunting for one that holds every word; the
   // near miss is the whole texture of this challenge. A song holding none of them falls through
   // and scores the page wrong, exactly as a wrong answer does anywhere else.
   if (song && !isTimeout && bothRuleActive() && !roundTakesSong(song)) {
@@ -37148,7 +37148,7 @@ function submitAnswer(song, isTimeout) {
       softRejectFlash(`${verdictMark("good", "inl")}${countWord(roundNamed.length)} down, ${countWord(need - roundNamed.length)} to go`, false, true);
       return;
     }
-    // `need` reached — fall through with this final song to resolve the page correct.
+    // `need` reached: fall through with this final song to resolve the page correct.
   }
 
   // The backstop for an excluded line (see above): every rule that leaves songs out soft-rejects
@@ -37170,7 +37170,7 @@ function submitAnswer(song, isTimeout) {
     ? Math.min(answerSecondsRaw, roundClockTotal) : answerSecondsRaw;
   // Banked HERE, beside the reading it comes from, rather than further down the tail. Common
   // Thread's strand colours each bead by how long the page took, and renderBracelet runs before
-  // the old assignment did — so the live strand was tinting this page off the PREVIOUS page's
+  // the old assignment did, so the live strand was tinting this page off the PREVIOUS page's
   // time. Everything downstream that reads roundTimes[round - 1] gets the same figure it always
   // did; it is simply written before the first thing that needs it rather than after.
   roundTimes[round - 1] = answerSeconds;
@@ -37180,8 +37180,8 @@ function submitAnswer(song, isTimeout) {
   resetTension();
   hideDropdown();
   $("songInput").disabled = true;
-  // The tap grids reveal their answers ON the grid (green tiles), so the grid — and thus the
-  // play area holding it — must stay visible through the verdict. Their input is CSS-hidden anyway.
+  // The tap grids reveal their answers ON the grid (green tiles), so the grid, and thus the
+  // play area holding it, must stay visible through the verdict. Their input is CSS-hidden anyway.
   if (!tapGridActive()) showPlayArea(false);
 
   // Common Thread scores off the word verdict, the knowledge grids off the tapped tile (neither
@@ -37189,7 +37189,7 @@ function submitAnswer(song, isTimeout) {
   const correct = commonRuleActive() ? !!commonAnswerCorrect
     : tapKnowledgeActive() ? !!tapAnswerCorrect
     : roundTakesSong(song);
-  // Choose Your Path — Second Chance: spend a mulligan to retry a miss
+  // Choose Your Path. Second Chance: spend a mulligan to retry a miss
   // (same word, fresh clock) instead of burning the round. Only kicks in on an actual
   // miss while mulligans remain, and once a page: missed again, it turns as any page does.
   if (!correct && currentChallenge && currentChallenge.rule === "path" && pathMulligans > 0 && pathGoPage !== round) {
@@ -37212,7 +37212,7 @@ function submitAnswer(song, isTimeout) {
   if (perkBank) bankedSeconds = correct && answerClockLeft != null ? Math.min(PATH_BANK_CAP, answerClockLeft) : 0;
   // The tap grids answer with a tile rather than a typed song, so `song` is null here and the
   // bracelet used to string every page of Whose Line? and Odd One Out in the notebook's era
-  // colour — thirteen beads that look picked at random because nothing about the run picked
+  // colour: thirteen beads that look picked at random because nothing about the run picked
   // them. The page still HAS an answer: the song on the correct tile. String that album.
   const tapAnswer = tapKnowledgeActive() ? (tapTiles.find((t) => t.correct) || {}).song : null;
   roundAlbums[round - 1] = song ? (song.album || null) : (tapAnswer ? (tapAnswer.album || null) : null);
@@ -37249,14 +37249,14 @@ function submitAnswer(song, isTimeout) {
     noteLineupDeaths();
     renderLineupGoals();   // a card that just died is struck on this page, not at the end
   }
-  // Distinct albums the prompt word *could* have been answered from — the Discography skill
+  // Distinct albums the prompt word *could* have been answered from: the Discography skill
   // normalises breadth against this, so a word that only lives in one album never penalises.
   roundAnswerAlbums[round - 1] = [...new Set(currentSongs.map((s) => s.album).filter(Boolean))];
-  // Prompt word — for Nemesis Word. See loggedPromptWord for why two rules log none.
+  // Prompt word: for Nemesis Word. See loggedPromptWord for why two rules log none.
   // A word passed on a hunt is not a missed one: Stats would have the commonest words down as the hardest.
   roundWords[round - 1] = huntPassed && newSongRuleActive() ? null : loggedPromptWord();
   notePagePrompt();
-  roundSongs[round - 1] = correct && song ? song.title : null;  // credited song — for the lifetime tally
+  roundSongs[round - 1] = correct && song ? song.title : null;  // credited song, for the lifetime tally
   // Double Trouble / Name Three take several right songs on one page and the slot above credits
   // only the one that closed it, so the rest are kept here for the tally (see endChallenge).
   roundMultiNamed[round - 1] = multiRuleActive()
@@ -37265,7 +37265,7 @@ function submitAnswer(song, isTimeout) {
     : [];
   // One Of A Kind: the page the named song was finally landed on. This IS the run's score (see
   // isGameOver and the bestScore swap in endChallenge), so it is written once and never
-  // rewritten — the win is binary, and the first landing is the only one that can happen.
+  // rewritten; the win is binary, and the first landing is the only one that can happen.
   if (correct && song && newSongRuleActive() && challengeTargetSong
       && song.title === challengeTargetSong.title && !newSongFoundPage) {
     newSongFoundPage = round;
@@ -37275,19 +37275,19 @@ function submitAnswer(song, isTimeout) {
   // line of the dropdown (Took The Money). A timeout is neither, whatever is left in the box.
   roundTyped[round - 1] = huntPassed ? null : !isTimeout;
   roundFirstPick[round - 1] = !isTimeout && suggestionIndex === 0;
-  // Lost In Translation — a song you handed in wrongly for an EARLIER word this game turns out to
+  // Lost In Translation: a song you handed in wrongly for an EARLIER word this game turns out to
   // be the answer to this one. Both kinds of wrong count, a soft-rejected pick and a page-burning
   // miss, because the log holds both; the word check is what keeps it about a song that travelled.
   if (correct && song && roundRejects.slice(runCarry ? runCarry.from : 0).some((list) => (list || []).some((r) => r.title === song.title && r.word !== currentWord))) {
     unlock("answer-right-with-song-given-wrongly-earlier");
   }
-  // Over And Over / Here We Go Again — the same song credited again. Off roundSongs, which only
+  // Over And Over / Here We Go Again: the same song credited again. Off roundSongs, which only
   // holds CORRECT answers, so a title that keeps being wrong never counts; "twice in a row" is
   // literally the page before, so a miss between them breaks it.
   if (correct && song) {
     if (round >= 2 && roundSongs[round - 2] === song.title) unlock("answer-same-song-twice-in-row");
     if (ownRunSongs().filter((t) => t === song.title).length >= 3) unlock("answer-same-song-3-times-one-game");
-    // August Slipped Away — the folklore song, in the month it is named after. "august" is a song
+    // August Slipped Away: the folklore song, in the month it is named after. "august" is a song
     // title and not a prompt word (there is no "august" in words.json), so the credited answer is
     // the only reading of this that can ever fire. The month comes off todayKey, dev override and all.
     if (song.title === "august" && todayKey().slice(5, 7) === "08") unlock("answer-august-in-august");
@@ -37306,7 +37306,7 @@ function submitAnswer(song, isTimeout) {
   if (!isTimeout) checkCatalogueEggs($("songInput").value, song, correct);
   // The Paris egg again, for a Paris picked off the list rather than typed out (see the top).
   if (!isTimeout && song && currentWord === "somewhere" && normalizeTitle(song.title) === "paris") unlock("answer-paris-for-somewhere");
-  // Bullet Holes — every rung of the hint ladder burned on this page and the page missed anyway.
+  // Bullet Holes: every rung of the hint ladder burned on this page and the page missed anyway.
   // A timeout counts: the hints were still spent, and the page was still lost.
   if (!correct && hintTier >= 3) unlock("miss-round-after-every-hint");
   // The page's own losing answer joins the log, so a LATER page can see it travel (above).
@@ -37321,12 +37321,12 @@ function submitAnswer(song, isTimeout) {
   justEarnedIndex = correct ? round - 1 : -1;
   if (correct) score++;
   // The risk batch corrects that baseline bead into whatever the bet actually paid (and
-  // arms the between-pages offer). Everything below it — streaks, skills, the bracelet,
-  // the page turn — stays shared, exactly as it is for every other rule. The one thing that waits is
+  // arms the between-pages offer). Everything below it, streaks, skills, the bracelet,
+  // the page turn, stays shared, exactly as it is for every other rule. The one thing that waits is
   // its row over the word, which says nothing of it until the verdict is up (settleRiskRow).
   applyRiskScoring(correct);
-  // Guided round: the player answered, so beat A ("type a word") has served its purpose —
-  // clear it whether they got it or not.
+  // Guided round: the player answered, so beat A ("type a word") has served its purpose.
+  // Clear it whether they got it or not.
   dismissCoachmark();
   // Impostor: a missed real page (wrong/timeout) can't fail the run, but it spoils a flawless
   // one (Should've Known That Word). Impostor pages were already intercepted, so this is a real page.
@@ -37342,7 +37342,7 @@ function submitAnswer(song, isTimeout) {
     if (comboClock > before) { comboWoundAt = performance.now(); windTimerBar(before, comboClock); }
     renderComboBanner();
   }
-  // Live challenge progress — refresh the banner the instant an answer is recorded, before the
+  // Live challenge progress: refresh the banner the instant an answer is recorded, before the
   // page turns. EVERY rule, not the handful that used to be listed here: the banner sits under
   // the verdict for several seconds, and a tally still reading what it read before you answered
   // is read as "that didn't score". The score is the first thing anyone looks at after a
@@ -37350,7 +37350,7 @@ function submitAnswer(song, isTimeout) {
   if (gameType === "challenge" && currentChallenge) {
     renderChallengeProgress();
   }
-  // Blank Space: a correct answer landed while the word was still on the page — the run was
+  // Blank Space: a correct answer landed while the word was still on the page. The run was
   // no longer written blind. The vanish timeout is untouched by submit, so the class is the
   // honest reading of what was showing at the moment they answered.
   if (correct && currentChallenge && currentChallenge.rule === "vanishing"
@@ -37367,11 +37367,11 @@ function submitAnswer(song, isTimeout) {
     chainLetter = lastChainLetter(song.title);
     renderChainBanner();
   }
-  // The goat remix — a timeout that snaps a 5+ answer streak (the scream skyward).
+  // The goat remix: a timeout that snaps a 5+ answer streak (the scream skyward).
   if (isTimeout && !huntPassed && correctStreak >= 5) earnPolaroid("goat-remix");
   const streakBefore = correctStreak;
   correctStreak = correct ? correctStreak + 1 : 0;
-  // The "22" hat — twenty-two in a row in Infinite. The number IS the reference, so it is that
+  // The "22" hat: twenty-two in a row in Infinite. The number IS the reference, so it is that
   // number and not a round figure near it, and Infinite is the only board with room to run.
   // In Infinite means in Infinite: an encore's streak runs on from the classic pages it carried,
   // so only the pages the encore itself owns (round - runCarry.from) can count toward the 22.
@@ -37382,14 +37382,14 @@ function submitAnswer(song, isTimeout) {
   foldStreakMark(correct, streakBefore);
   // A life is spent: the tally mark is struck out in the margin, and the pen is heard doing
   // it. The scratch is deliberately glued to the mark rather than given the unlock chime's lead,
-  // because it is the sound of THAT stroke being drawn — offset it and it stops being the mark.
+  // because it is the sound of THAT stroke being drawn; offset it and it stops being the mark.
   // On the common wrong answer the pen circle buys it 640ms of clear air before the verdict
   // chime; on a timeout the two land together, which is why it is mixed as the quietest thing
   // in the palette (a dry texture under a soft tonal "no", not a second verdict).
   if ((gameType === "infinite" || customInfinite()) && !correct) {
     lives--; renderLives(); playSound("scratch");
   }
-  // Thirty-One: sudden death — one miss ends the run (checked at nextRound via isGameOver).
+  // Thirty-One: sudden death. One miss ends the run (checked at nextRound via isGameOver).
   if (surviveRuleActive() && !correct) lives--;
   // Home Invasion: every wrong answer permanently cuts the per-page clock; drying it out
   // ends the run (isGameOver picks it up at nextRound → endChallenge, a loss).
@@ -37398,7 +37398,7 @@ function submitAnswer(song, isTimeout) {
     renderSpiteBanner();
   }
   // Any graded recall earns a pen-nib bead, because the nib says the page was SUNG rather than
-  // named — the fact the strand would otherwise forget, since a "good" line reads on the finished
+  // named, the fact the strand would otherwise forget, since a "good" line reads on the finished
   // bracelet exactly like a title typed straight in. The narrower word-perfect mark is the pearl
   // finish, which braceletFinish still reads off the "perfect" tier alone. "base" is deliberately
   // left off the strand: it carries no verse bonus, and the keepsake should not be the one surface
@@ -37417,8 +37417,8 @@ function submitAnswer(song, isTimeout) {
   }
 
   // Long Story Long: bank what this page wrote. A sung line is worth the lyric it recalled,
-  // naming the song is worth its title, and a page that ended any other way — timed out,
-  // answered wrong — is worth nothing. The hard cut needs no code of its own: a timeout never
+  // naming the song is worth its title, and a page that ended any other way, timed out,
+  // answered wrong, is worth nothing. The hard cut needs no code of its own: a timeout never
   // reaches the resolver above, so whatever was half-typed when the clock died is simply gone.
   if (inkRuleActive()) {
     const gained = !correct ? 0 : lyricMatch ? (lyricMatch.ink || 0) : titleInk(song);
@@ -37443,7 +37443,7 @@ function submitAnswer(song, isTimeout) {
     if (lyricMatch.fullSong && !answerPasted) unlock("write-out-a-whole-song");
     verseBonus += lyricMatch.bonus;      // reward fuller recall, separate from the 0–13 score
     // By Heart skill: reward faithful recall by tier (verse > perfect > good > base), scaled
-    // by coverage and a capped length factor — fidelity first, with longer lines a small plus.
+    // by coverage and a capped length factor: fidelity first, with longer lines a small plus.
     const lineWords = lyricMatch.line ? lyricMatch.line.trim().split(/\s+/).length : 0;
     const lyricLenFactor = Math.max(1, Math.min(2, lineWords / LYRIC_LEN_REF));
     gameLyricistXp += Math.round((LYRIC_TIER_XP[lyricMatch.tier] || 0) * (0.5 + 0.5 * (lyricMatch.coverage || 0)) * lyricLenFactor);
@@ -37452,9 +37452,9 @@ function submitAnswer(song, isTimeout) {
       verseKeepsake.push({ line: shownSpan(lyricMatch.line).line, out: lyricMatch.out, word: currentWord, tier: lyricMatch.tier, page: round, song: song.title, album: song.album });
     }
     if (lyricMatch.tier === "verse") { gameWholeVerses++; unlock("recall-whole-verse-word-perfect"); earnPolaroid("typewriter"); }
-    // The neighbor's dog — the "dyed it key lime green" line recalled word-perfect (or better).
+    // The neighbor's dog: the "dyed it key lime green" line recalled word-perfect (or better).
     if (versePlus && lyricMatch.line && /dyed it key lime green/i.test(lyricMatch.line)) earnPolaroid("neighbors-dog");
-    // Someone Has A Favourite Song — 3 lyric answers from the same song in one game.
+    // Someone Has A Favourite Song: 3 lyric answers from the same song in one game.
     lyricAnswerSongs.push(song.title);
     if (lyricAnswerSongs.filter((t) => t === song.title).length >= 3) unlock("answer-3-rounds-same-song");
     // A whole verse is word-perfect too, only longer: the "verse" tier is the same grade at four lines.
@@ -37469,7 +37469,7 @@ function submitAnswer(song, isTimeout) {
     renderChallengeMargin();
   }
 
-  // Diamonds Are Forever — three rare/scarce prompt words answered right in a row.
+  // Diamonds Are Forever: three rare/scarce prompt words answered right in a row.
   // Disqualified on Ultra's pool (the rarest words, so a streak there is trivial), and on The 1,
   // where every page is a one-song word. Read off the
   // pool, not the mode id, or a Custom preset dealing from Ultra's pool walks straight past it.
@@ -37481,7 +37481,7 @@ function submitAnswer(song, isTimeout) {
     rareStreak = 0;
   }
 
-  // In Screaming Color — three pages running, each answered off an album the page was coloured
+  // In Screaming Color: three pages running, each answered off an album the page was coloured
   // for. The shuffle never looks at the word, so some pages can't be matched at all, and those
   // break the run like any other miss. Two washes stand for two albums each (see ALBUM_ERA), and
   // either one counts.
@@ -37498,7 +37498,7 @@ function submitAnswer(song, isTimeout) {
   // Lavender sprig rides the same reading. It sits here rather than in checkAnswerStickers
   // because that runs before the stopwatch is stopped, and it wants the raw figure.
   if (correct) checkLingerSticker(roundTimes[round - 1]);
-  // Just Like That — three correct answers in a row, each inside a second. Off the page stopwatch
+  // Just Like That: three correct answers in a row, each inside a second. Off the page stopwatch
   // rather than the countdown, so Relaxed can win it too: a second is a second with or without a
   // clock. Anything else at all breaks the run, a miss and a slow correct answer alike.
   if (correct && roundTimes[round - 1] < 1) {
@@ -37543,7 +37543,7 @@ function submitAnswer(song, isTimeout) {
       // Nick Of Time. `remaining` is clamped at zero, so this also covers the page whose clock
       // has actually run out and is still sitting there waiting for the interval to notice.
       if (remaining < 0.01 && !atTheBell) unlock("answer-with-a-hundredth-of-a-second-left");
-      // Holding My Breath — the page sat untouched until the last two seconds, and then landed.
+      // Holding My Breath: the page sat untouched until the last two seconds, and then landed.
       // The stamp is the clock reading at the FIRST keystroke, so deleting and retyping can't
       // launder a page you started early; -1 means there was no clock, which cannot qualify.
       const firstKey = roundFirstKeyLeft[round - 1];
@@ -37559,7 +37559,7 @@ function submitAnswer(song, isTimeout) {
   if (correctStreak >= 5) unlock("streak-5");
   if (correctStreak >= 7) earnPolaroid("seven");         // picture me in the trees
   if (correctStreak >= 10) unlock("streak-10");
-  // It's Raining And It's Monday — answer the word "rain" right on a Monday.
+  // It's Raining And It's Monday: answer the word "rain" right on a Monday.
   if (correct && !commonRuleActive() && currentWord === "rain" && activeClock().dow === 1) unlock("answer-rain-on-monday");
 
   checkpointRunProgress(devNoLog);
@@ -37574,7 +37574,7 @@ function submitAnswer(song, isTimeout) {
     dailyRunDate = dateStr;
     // Only the tab holding the day writes its record, and the write renews the hold in the
     // same breath. If the claim has gone, stay quiet rather than stamping over the new
-    // holder — walking this run out is the storage listener's and the heartbeat's job, not
+    // holder; walking this run out is the storage listener's and the heartbeat's job, not
     // something to do halfway through resolving a page.
     if (claimDailyRun(dateStr, TAB_ID)) saveDailyProgress(dateStr, dailyProgressSnapshot(dateStr));
   }
@@ -37593,7 +37593,7 @@ function submitAnswer(song, isTimeout) {
   if (huntPassed) huntStoppedAt = performance.now();
 
   // Circle the player's pick before revealing the verdict (skipped on timeout / reduced
-  // motion, and on a lyric answer — the circle re-draws a title the player never typed).
+  // motion, and on a lyric answer: the circle re-draws a title the player never typed).
   // Sea of Songs shows the verdict on the grid itself, so it skips the pen-circle too.
   const reveal = () => {
     stampMilestone();
@@ -37618,7 +37618,7 @@ function showCircledChoice(song, done, firstThought = false) {
       `<span class="cc-text">${escapeHtml(censor(song.title))}</span>` +
     `</span></div>`;
   // The ring is drawn from the title's real measured box, so it always clears the letters
-  // by a fixed pixel margin — no matter the length or line count. Measure after layout.
+  // by a fixed pixel margin, no matter the length or line count. Measure after layout.
   const box = fb.querySelector(".cc-box");
   const text = fb.querySelector(".cc-text");
   if (box && text) {
@@ -38189,10 +38189,10 @@ function firstThoughtAnswer() {
   return !multi && typeof seconds === "number" && seconds < FIRST_THOUGHT_SECONDS;
 }
 
-// A reusable peel-and-stick foil star — the teacher's gold star, pressed into the
+// A reusable peel-and-stick foil star: the teacher's gold star, pressed into the
 // margin. A die-cut star (clip-path foil) with the bonus amount written across its
 // body; the tier wording lives in the banner beside it, so the sticker stays terse.
-// Other moments can reuse it as the sticker vocabulary grows — see PLAN.md.
+// Other moments can reuse it as the sticker vocabulary grows, see PLAN.md.
 function stickerHTML({ amt, label, tone = "gold", big = false }) {
   return `<span class="sticker sticker--${tone}${big ? " sticker--big" : ""}" role="img" aria-label="+${amt} ${label}">
     <span class="sticker-foil"></span>
@@ -38213,7 +38213,7 @@ function verseSticker({ tier, bonus, out, fullSong }) {
 /* The one-time "word forms count" note. Stem-lenient matching is the single rule of this game a
    player can't infer from watching it work: they answer for "pray", the line reads "praying",
    and nothing says whether that was luck or the rule. It's only ever spelled out in a settings
-   toggle nobody reads, so name it the first time it visibly happens — with the card's own
+   toggle nobody reads, so name it the first time it visibly happens, with the card's own
    highlighted variant right there as the evidence. Returns "" unless THIS page was actually won
    on a form (strict matching, an exact-word line, or a page already noted all return nothing).
    Tracked as a coachmark, so the dev replay/reset plumbing covers it for free.
@@ -38229,14 +38229,14 @@ function wordFormsNote(song, lineOverride) {
     `Longer forms of the word count, shorter ones don't.</p>`;
 }
 
-/* The prompt word THIS page is credited against in the lifetime tally — the value that goes into
+/* The prompt word THIS page is credited against in the lifetime tally: the value that goes into
    roundWords at the verdict, read live here by the revenge note and the dev panel, which both
    need the same answer a moment earlier.
 
    Whose Line? never shows a word, so it logs none: crediting (or blaming) the player for a word
    they were never asked about would poison the catalogue. Both Of Us logs none for the mirror
    reason: the page's difficulty belongs to the SET of words, and the tally has one slot per
-   round, so either half would be a lie — a miss on "storm + diamond" is no evidence at all about
+   round, so either half would be a lie. A miss on "storm + diamond" is no evidence at all about
    "storm". The song still logs normally in both.
 
    The 1 logs only the words the rest of the game deals too. The others turn up nowhere else, so
@@ -38462,7 +38462,7 @@ function showCorrectFeedback(song, lyricMatch) {
   // On a lyric answer, celebrate the recall and show the exact line they typed.
   // The banner escalates with how much of the line they recalled, and a gold sticker
   // is pressed on for any verse bonus earned (fuller line = a louder, gold-foil reward).
-  // Double Trouble resolves a page only once both songs are named — celebrate (and show)
+  // Double Trouble resolves a page only once both songs are named: celebrate (and show)
   // the pair, not just the last one typed.
   const multi = gameType === "challenge" && currentChallenge && currentChallenge.rule === "multi" && roundNamed.length > 1;
   // Both Of Us: one song answered several words, so the proof is one card carrying that song's
@@ -38496,7 +38496,7 @@ function showCorrectFeedback(song, lyricMatch) {
       ` <span class="vw-verb">sings</span> ${word}</p>`;
   const bonus = lyricMatch ? lyricMatch.bonus : 0;
   const sticker = lyricMatch && lyricMatch.whole !== false ? verseSticker(lyricMatch) : "";
-  // First time a verse bonus is ever earned, teach what it is — once, then silent. Kept for a page where
+  // First time a verse bonus is ever earned, teach what it is, once, then silent. Kept for a page where
   // the bonus is the point: Lyric Lover and Long Story Long are won on something else.
   let firstNote = "";
   if (bonus > 0 && !settings.seenVerseBonus && !verseRuleActive() && !inkRuleActive()) {
@@ -38505,7 +38505,7 @@ function showCorrectFeedback(song, lyricMatch) {
   }
   // Long Story Long: what this page was worth, said at the moment it was earned. Without it
   // the tally in the banner just moves by an amount the player has to work out, and the whole
-  // rule is a judgement about how much a line is worth reaching for — which is unlearnable if
+  // rule is a judgement about how much a line is worth reaching for, which is unlearnable if
   // the answer never arrives attached to what was typed.
   const inkNote = inkRuleActive()
     ? `<p class="ink-note"><b>+${roundInk[round - 1] || 0}</b> character${(roundInk[round - 1] || 0) === 1 ? "" : "s"}</p>`
@@ -38521,15 +38521,15 @@ function showCorrectFeedback(song, lyricMatch) {
     : lyricCard(song, currentWord, false, span.line, true, false, isFirstFind(song) ? "first-find" : "",
       spanRestNote(span.left, lyricMatch && lyricMatch.fullSong));
   // The first time a word FORM is what earned the page ("pray" credited on "praying"), name the
-  // rule — the card above is already showing the highlighted variant, so it lands with the
+  // rule; the card above is already showing the highlighted variant, so it lands with the
   // evidence in view. Once, then silent. Skipped when the verse note is already talking.
   const formsNote = firstNote ? "" : wordFormsNote((multi || both) ? null : song, multi ? null : span.line);
-  // Deep Cut: right page, wrong album — name the answer that would have moved the tally.
+  // Deep Cut: right page, wrong album. Name the answer that would have moved the tally.
   const deepCutNote = deepCutMissedAlbumNote(multi ? null : song);
   // An unreleased song named: a strip of the Songbook's last page under the card (see
   // unreleasedStrip), so the find shows what it is worth instead of explaining a rule.
   const unreleasedNote = unreleasedStrip((multi ? roundNamed.map(roundSongByTitle) : [song]).filter((s) => s && s._unreleased));
-  // "What else held that word?" — the same expansion a missed page offers, because the
+  // "What else held that word?": the same expansion a missed page offers, because the
   // curiosity is at least as strong on a page you just landed as on one you lost. Shuffled:
   // with the answer already found there's no lead card to earn its place at the top, so the
   // rest of the field arrives in no particular order.
@@ -38547,7 +38547,7 @@ function showCorrectFeedback(song, lyricMatch) {
   const count = countPool && countPool.length
     ? countLabel(countPool.length, both ? (bothWords.length === 2 ? "hold both" : "hold all three") : pageLeavesSongsOut() ? "fit the page" : "sing it") : "";
   // Scribbled between the banner and the lyric card, where the eye already is, and above
-  // everything that explains the page — it is a margin aside, not part of the verdict.
+  // everything that explains the page: it is a margin aside, not part of the verdict.
   // One aside a page. It rides in the head so a phone, which puts the countdown straight under
   // the verdict, still shows it above the countdown.
   const aside = revengeNote() || habitNote(multi || both ? null : song);
@@ -38573,13 +38573,13 @@ function showCorrectFeedback(song, lyricMatch) {
     ${more}`, advanceUI);
   if (count) fillCountDots(fb.querySelector(".vw-count"), countPool, { words: both ? bothWords : [currentWord], named: shownSongs });
   if (lyricMatch && lyricMatch.out && !multi && !both) penInMissedWords(fb.querySelector(".lyric-card .lyric-line"), { ...lyricMatch, line: span.line });
-  if (formsNote) markCoachmark("wordForms");   // it's on screen now — spend the one-time note
+  if (formsNote) markCoachmark("wordForms");   // it's on screen now. Spend the one-time note
   $(auto ? "skipBtn" : "continueBtn").addEventListener("click", advanceFromFeedback);
   playVerdict(true);
   // One celebration per answer. Where the streak glitter runs it IS the celebration, because
   // the two do the same job (a correct answer, scaled by the streak) and stacking two
-  // streak-scaled particle effects on one page is just noise. Everywhere else — Challenges,
-  // the bonus shelf, Ruthless, Custom, Guest — the sparkles are untouched.
+  // streak-scaled particle effects on one page is just noise. Everywhere else, Challenges,
+  // the bonus shelf, Ruthless, Custom, Guest, the sparkles are untouched.
   if (streakMarkActive()) burstStreak();
   else celebrateCorrect(correctStreak, bonus);
   if (auto) runCountdown(secs);
@@ -38648,7 +38648,7 @@ function showWrongFeedback(song, isTimeout) {
   // Reveals teach after the page has ended, without softening the round. The
   // "show examples" setting can force 0 in any mode.
   // The tap grids reveal their answers on the grid itself (green tiles), so skip the example
-  // cards — and on Whose Line? the "songs with this word" cards would be nonsense anyway.
+  // cards, and on Whose Line? the "songs with this word" cards would be nonsense anyway.
   const n = (settings.showExamples && !tapGridActive()) ? currentMode.examples : 0;
   // An unsent sung line that was nearly one of the page's songs (see soCloseLine). Not once
   // the tier-3 hint has printed a line to copy, not where a sung line can never answer
@@ -38662,7 +38662,7 @@ function showWrongFeedback(song, isTimeout) {
   if (n > 0) {
     let pool = currentSongs;
     // Double Trouble: don't showcase a song the player already named on this page (e.g.
-    // they got the first of the pair, then missed the second) — only surface fresh options.
+    // they got the first of the pair, then missed the second). Only surface fresh options.
     if (currentChallenge && currentChallenge.rule === "multi" && roundNamed.length) {
       // …nor another pressing of one, which the page would have turned away as the same song.
       const fams = new Set(currentSongs.filter((s) => roundNamed.includes(s.title)).map((s) => s._family));
@@ -38670,7 +38670,7 @@ function showWrongFeedback(song, isTimeout) {
     }
     // Lead with the songs the page was really about: Deep Cut's album-in-progress first
     // (the answer that would have moved the tally), then the song the round's help actually
-    // described — so the reveal answers the hint the player was reading instead of making
+    // described, so the reveal answers the hint the player was reading instead of making
     // them hunt for it among the cards.
     const leads = [];
     for (const s of [close && close.song, deepCutRevealSong(pool), revealedHintSong()]) {
@@ -38696,7 +38696,7 @@ function showWrongFeedback(song, isTimeout) {
     }
     if (bothRuleActive() && bothWords.length > 1) {
       // Both Of Us: the useful reveal isn't three more songs for one word, it's songs shown
-      // holding EVERY word on the page — the answers you couldn't find, proved a word at a
+      // holding EVERY word on the page, the answers you couldn't find, proved a word at a
       // time. Two of them when the page had two, since a second answer is the evidence that
       // the page was findable; one compact card each, because each card is one song. Any others
       // are named in a line under them (bothAlsoLine).
@@ -38810,7 +38810,7 @@ function showFootSlip() {
   foot.classList.toggle("is-away", !on);
 }
 
-// Leave the verdict and turn the page — used by the skip button, the
+// Leave the verdict and turn the page, used by the skip button, the
 // "next page" button, and the Enter key. Guarded so it only fires while a
 // verdict is on screen (and clears any running countdown first).
 function advanceFromFeedback() {
@@ -38908,8 +38908,8 @@ function forgetKeyboard() {
 
 // The reading controls on a verdict: the context disclosure, the "more songs" fold and its
 // batches, and the full-lyrics opener. Every one of them leaves focus on itself once it has
-// been used — a pointer press focuses the button, and the song modal hands focus back on
-// close — so any of them would otherwise hold Enter hostage for the rest of the verdict.
+// been used, a pointer press focuses the button, and the song modal hands focus back on
+// close, so any of them would otherwise hold Enter hostage for the rest of the verdict.
 const FEEDBACK_READING_CONTROLS =
   ".lyric-ctx-toggle, .lyric-fullsong, .more-songs-toggle, .more-songs-next, .tap-tile--reads";
 
@@ -38940,7 +38940,7 @@ function feedbackEnterBelongsToControl(e) {
 // rule-bending sandboxes (Challenges, Custom) and Ruthless, which never runs the round loop.
 // Surfaces level-up / mastery / unlock toasts. Caller gates on !devNoLog.
 // `given` overrides the per-answer accumulators for a mode that doesn't run the main round
-// loop and so never fed them — today only Ruthless, which accrues its own (see
+// loop and so never fed them, today only Ruthless, which accrues its own (see
 // accrueRuthlessXp). It is a partial: anything it doesn't name still comes off the globals.
 // `carry` is an encore's hand-over snapshot (runCarry): endurance then pays only what the run's
 // longest streak adds over the one already paid for, and range reads only the encore's pages.
@@ -38984,7 +38984,7 @@ function foldSkillXp(mask, given = null, carry = null) {
   return res;
 }
 
-// "Call It What You Want" — worn the moment a prestige title is actually on the signature,
+// "Call It What You Want": worn the moment a prestige title is actually on the signature,
 // whether the player picked it in the stepper or their mastery handed them a tier default.
 function checkTitleCharm(m = loadMastery()) {
   if (wornTitleValue(m)) unlock("wear-prestige-title");
@@ -39006,8 +39006,8 @@ function checkMasteryCharms(m = loadMastery()) {
   checkWardrobeCharms();
 }
 
-// The three wardrobe charms. Read the SETTINGS rather than the ledger — the question is what
-// you are wearing, not what you own — and so they are checked from the one funnel every
+// The three wardrobe charms. Read the SETTINGS rather than the ledger, the question is what
+// you are wearing, not what you own, and so they are checked from the one funnel every
 // cosmetic change runs through (applyMasteryCosmetic) plus every fold, which is what lets a
 // notebook already dressed this way earn them on its next finished run instead of having to
 // take an outfit off and put it back on.
@@ -39023,8 +39023,8 @@ function checkWardrobeCharms() {
 }
 
 // Toast the small, frequent skill level-ups (they float over any screen the same way
-// achievements do). The bigger mastery moments — the unlock, a mastery level-up, and any
-// reward newly earned — are NOT toasted here: they get a first-class celebration on the
+// achievements do). The bigger mastery moments, the unlock, a mastery level-up, and any
+// reward newly earned, are NOT toasted here: they get a first-class celebration on the
 // results screen (celebrateMastery, fired from renderSkillsRecap), and a toast only when that has
 // landed out of sight (watchPassport).
 function announceSkillProgress(res) {
@@ -39084,7 +39084,7 @@ function endGame() {
   foldRunStickers();  // same reason: Challenges, Album Focus, Custom and the guest shelf all pass here
   applyEra(FINALE_ERAS[Math.floor(Math.random() * FINALE_ERAS.length)]);
 
-  // Challenges and Album Focus are sandboxed — their own self-contained results path,
+  // Challenges and Album Focus are sandboxed: their own self-contained results path,
   // before any stats/records/achievement fold runs.
   if (gameType === "challenge") { endChallenge(); return; }
   if (gameType === "album") { endAlbumFocus(); return; }
@@ -39108,7 +39108,7 @@ function endGame() {
   }
 
   // Completion time (sum of per-round answer seconds, capped per round). Only meaningful
-  // when there's a clock — Relaxed (seconds 0) has no time. Used as the records speed metric.
+  // when there's a clock; Relaxed (seconds 0) has no time. Used as the records speed metric.
   const runTime = currentMode.seconds > 0 ? gameTimeSum : null;
   // Relaxed's stopwatch. The mode's whole premise is that nothing is taken away, so it gets a
   // count-up rather than a countdown, read off roundTimes. DISPLAY ONLY, and that restraint is
@@ -39147,11 +39147,11 @@ function endGame() {
     ...(hintsUsed > 0 ? { h: hintsUsed } : {}),
   });
 
-  // Daily plays don't touch any mode's stats board. A hinted run counts in full here — it
+  // Daily plays don't touch any mode's stats board. A hinted run counts in full here; it
   // sets bests like any other run and wears its hint count on the record instead.
   if (!isDaily && !devNoLog) updateStats(boardScore, mode, gameMaxStreak, isInfinite && !score ? 0 : boardScore);
 
-  // Lifetime per-song / per-word tally (every game type counts — it's a catalog
+  // Lifetime per-song / per-word tally (every game type counts: it's a catalog
   // record, not a per-mode board). Powers Favourite Song, Songs Discovered,
   // Favourite Album, Nemesis Word.
   if (!devNoLog) {
@@ -39165,7 +39165,7 @@ function endGame() {
     checkSongKeepsakes(foldCatalogue(rounds));
   }
 
-  // Keepsakes — end-of-game polaroids (classic/infinite/daily; test runs never earn). The two that only
+  // Keepsakes: end-of-game polaroids (classic/infinite/daily; test runs never earn). The two that only
   // ask for a date are in markRunBreadth, where every kind of run ends. "In one
   // game" means the pages this run owns: an encore's carried classic half was read at its own end.
   if (!devNoLog) {
@@ -39174,7 +39174,7 @@ function endGame() {
     if (hintsUsed - (carry.hints || 0) >= 10) earnPolaroid("traffic-lights");                     // leaned on 10+ hints
     // Not an Infinite run: one that ends on exactly 13 right has missed three pages to get there.
     if (!isInfinite && score === TOTAL_ROUNDS && currentMode.id === "hard") earnPolaroid("stars");   // 13/13 on Hard
-    // Hey kids! — three word-perfect (or better) lyric lines back to back.
+    // Hey kids! Three word-perfect (or better) lyric lines back to back.
     // Checked against the tier by name, not for a truthy slot: roundVerseTier also carries
     // "good" lines now (they hang a nib), and those must not count toward a word-perfect run.
     let perfectRun = 0;
@@ -39183,7 +39183,7 @@ function endGame() {
       if (t === "perfect" || t === "verse") { if (++perfectRun >= 3) { earnPolaroid("hey-kids"); break; } }
       else perfectRun = 0;
     }
-    // Debutation — a debut song and a reputation song both landed this game (the arc, either way).
+    // Debutation: a debut song and a reputation song both landed this game (the arc, either way).
     let gotDebut = false, gotRep = false;
     for (let i = from; i < roundResults.length; i++) {
       if (!roundResults[i]) continue;
@@ -39211,13 +39211,13 @@ function endGame() {
     resolve: gameResolveXp - carry.resolveXp, tempo: gameTempoXp - carry.tempoXp,
     lyricist: gameLyricistXp - carry.lyricistXp,
   }, runCarry);
-  const played = totalPlayed();   // classic modes only — infinite/daily tracked separately
+  const played = totalPlayed();   // classic modes only, infinite/daily tracked separately
 
-  // Explorer / Seven / the shelf-breadth ladder — all of it inside markRunBreadth now, which
+  // Explorer / Seven / the shelf-breadth ladder, all of it inside markRunBreadth now, which
   // is the one function every end path in the game already calls. Recording the game type
   // here as well would have been a second, classic-only copy of the same ledger write.
   // Daily passes through here too, but forces Normal and only runs once a
-  // day, so it earns no Explorer token — it would gate the charm behind the calendar.
+  // day, so it earns no Explorer token; it would gate the charm behind the calendar.
   markRunBreadth(gameType === "classic" ? "classic:" + currentMode.id
     : gameType === "infinite" ? "inf-" + infiniteVariant + ":" + currentMode.id
     : null, gameType);
@@ -39232,7 +39232,7 @@ function endGame() {
     // no clock to run out, so a Relaxed run had them for nothing and fed the streak for free.
     if (timedMode && gameTimeouts === 0) unlock("finish-with-no-timeouts");
     if (timedMode && metrics.noTimeoutStreak >= 2) unlock("finish-no-timeouts-2-games-in-row");   // two no-timeout games in a row
-    // Finally Clean — a perfect page in a mode that OFFERS the hint ladder, with the ladder
+    // Finally Clean: a perfect page in a mode that OFFERS the hint ladder, with the ladder
     // never opened. It reads currentMode.hint rather than naming Relaxed, so a hinted Custom
     // preset counts too (checked in endCustom, which a Custom run ends through, on presets of
     // thirteen pages or more); the clock is deliberately not in it, since the only base mode that
@@ -39253,9 +39253,9 @@ function endGame() {
     // I Remember It All only asks you to finish a Lyricist game; these ask for the perfect run.
     if (score === TOTAL_ROUNDS && currentMode.id === "ultra") unlock("perfect-13-ultra");
     if (score === TOTAL_ROUNDS && currentMode.lyricOnly) unlock("perfect-13-lyricist");
-    // Every Version Of Yourself — a perfect 13/13 logged in every difficulty (updateStats already folded this game).
+    // Every Version Of Yourself: a perfect 13/13 logged in every difficulty (updateStats already folded this game).
     if (["easy", "medium", "hard", "ultra"].every((m) => loadStats(m).scoreCounts[TOTAL_ROUNDS] > 0)) unlock("perfect-13-every-mode");
-    // Everything & Nothing All At Once — a majority win (7+/13) logged in every difficulty.
+    // Everything & Nothing All At Once: a majority win (7+/13) logged in every difficulty.
     if (["easy", "medium", "hard", "ultra"].every((m) => loadStats(m).best >= 7)) unlock("win-every-difficulty");
     if (longestAlbumRun(roundResults, roundAlbums) >= 3) unlock("streak-3-same-album");
     if (distinctStudioAlbumsHit(roundResults, roundAlbums) >= STUDIO_ALBUMS.length - 1) unlock("score-nearly-every-studio-album-one-game");
@@ -39269,7 +39269,7 @@ function endGame() {
        otherwise satisfy "every answer was quick" by having had almost no answers. `win` is the
        majority-win bar Finally Clean already uses, so "win" means the same thing across the
        collection. The stopwatch charms read roundTimes, which runs in every mode including
-       Relaxed — deliberately NOT the `timed` gate above, which four shipped charms are priced
+       Relaxed, deliberately NOT the `timed` gate above, which four shipped charms are priced
        against (see roundStart). */
     const fullRun = roundResults.length === TOTAL_ROUNDS;
     const win = score >= 7;
@@ -39277,45 +39277,45 @@ function endGame() {
     // one, so the count is checked as well as the predicate.
     const timesLogged = roundTimes.filter((t) => typeof t === "number" && isFinite(t)).length;
     const everyPage = (fn) => fullRun && timesLogged === TOTAL_ROUNDS && !roundTyped.includes(null) && roundTimes.every(fn);   // null is a page passed, and a pass is not an answer
-    // Faster Than The Wind — thirteen answers, not one of them slower than three seconds.
+    // Faster Than The Wind: thirteen answers, not one of them slower than three seconds.
     if (gameTimeouts === 0 && everyPage((t) => t < 3)) unlock("answer-all-13-rounds-under-3s");
-    // You Are The Best Thing — the same idea two seconds tighter, and every page right.
+    // You Are The Best Thing: the same idea two seconds tighter, and every page right.
     if (score === TOTAL_ROUNDS && everyPage((t) => t < 2)) unlock("perfect-13-every-answer-under-2s");
-    // Slow Motion — the opposite feat, and only Easy (15s) and Relaxed (no clock) are asked for
+    // Slow Motion: the opposite feat, and only Easy (15s) and Relaxed (no clock) are asked for
     // it: Normal's clock IS ten seconds, and Hard and Ultra are shorter still. The Daily has had
     // the room since DAILY_SECONDS_FROM, and is left out on purpose: the desc names the two modes.
     if (win && gameTimeouts === 0 && (currentMode.id === "easy" || currentMode.id === "relaxed")
         && everyPage((t) => t > 10)) unlock("win-with-every-answer-over-10s");
-    // I Take My Time — every page answered inside its final second. Needs a clock to be late
+    // I Take My Time: every page answered inside its final second. Needs a clock to be late
     // against, and no timeouts: roundTimes caps at the mode's seconds, so a page nobody answered
     // reads exactly like one answered on the buzzer.
     if (timedMode && gameTimeouts === 0 && everyPage((t) => t > currentMode.seconds - 1)) unlock("answer-in-final-second-all-13-rounds");
-    // The Whole Way Home — the clock never once fell past halfway.
+    // The Whole Way Home: the clock never once fell past halfway.
     if (timedMode && win && fullRun && !gameHitHalfClock) unlock("win-without-clock-dropping-below-half");
-    // One For The Money — a perfect thirteen with nothing sent that wasn't an answer: no
+    // One For The Money: a perfect thirteen with nothing sent that wasn't an answer: no
     // soft-rejected picks, no guesses at a spelling, nothing.
     if (score === TOTAL_ROUNDS && roundRejects.every((list) => !list || list.length === 0)) unlock("perfect-13-no-wrong-submissions");
-    // I Was Wrong — thirteen misses, every one of them a real answer sent in. Sitting on your
+    // I Was Wrong: thirteen misses, every one of them a real answer sent in. Sitting on your
     // hands for thirteen timeouts is I Can't See You, and it is a different charm.
     if (score === 0 && fullRun && roundTyped.length === TOTAL_ROUNDS && roundTyped.every(Boolean)) unlock("answer-13-wrong-having-typed-every-round");
-    // Bookends — the two pages holding the run up are the only two that fell over. Read off
+    // Bookends: the two pages holding the run up are the only two that fell over. Read off
     // roundResults rather than off `score === TOTAL_ROUNDS - 2`, so the shape of the run has to
     // be right and not just the total: eleven anywhere else is a different game entirely.
     if (fullRun && !roundResults[0] && !roundResults[TOTAL_ROUNDS - 1]
         && roundResults.slice(1, -1).every(Boolean)) unlock("miss-only-first-and-last-round");
-    // Took The Money — the top line of the dropdown taken on all thirteen pages, right or wrong.
+    // Took The Money: the top line of the dropdown taken on all thirteen pages, right or wrong.
     if (fullRun && roundFirstPick.length === TOTAL_ROUNDS && roundFirstPick.every(Boolean)) unlock("take-first-suggestion-all-13-rounds");
-    // Memorized For So Long — a whole verse (the top recall tier) on every one of the thirteen.
+    // Memorized For So Long: a whole verse (the top recall tier) on every one of the thirteen.
     // gameWholeVerses counts at most one per page, and a whole verse is always a correct page.
     if (fullRun && gameWholeVerses === TOTAL_ROUNDS) unlock("recall-whole-verse-every-page");
 
     /* ---- The free batch, end-of-run half: this run measured against the ones before it ---- */
     const perfect = score === TOTAL_ROUNDS && fullRun;
-    // This Is Our Place — a perfect thirteen that never once left an album. Album Focus has its
+    // This Is Our Place: a perfect thirteen that never once left an album. Album Focus has its
     // own end path and never reaches here, so this is always the ordinary game finding the seam
     // by itself. Every page is correct, so every roundAlbums entry is a real answered album.
     if (perfect && new Set(roundAlbums.filter(Boolean)).size === 1) unlock("perfect-13-all-one-album");
-    // I Hit My Peak At Seven — exactly seven, on the seventh. Off todayKey, so the dev date moves it.
+    // I Hit My Peak At Seven: exactly seven, on the seventh. Off todayKey, so the dev date moves it.
     if (fullRun && score === 7 && todayKey().slice(8, 10) === "07") unlock("score-7-on-the-7th");
     // The pair that read the previous run. `c === n === TOTAL_ROUNDS` is how a perfect run looks
     // in the history log: the headline `s` is the same number for classic but not for every type,
@@ -39323,7 +39323,7 @@ function endGame() {
     const last = priorRuns[0];
     const wasPerfect = (h) => h && h.c === TOTAL_ROUNDS && h.n === TOTAL_ROUNDS;
     if (perfect && wasPerfect(last)) unlock("perfect-13-two-games-in-row");
-    // What Died Didn't Stay Dead — nothing at all, then everything, with no run of this type between.
+    // What Died Didn't Stay Dead: nothing at all, then everything, with no run of this type between.
     if (perfect && last && last.c === 0 && last.n === TOTAL_ROUNDS) unlock("score-zero-then-perfect-13-next-game");
   }
   if (isInfinite) {
@@ -39342,12 +39342,12 @@ function endGame() {
   if (recoveryCount(ownResults) >= 3) unlock("recover-after-miss-3-times-one-game");
   if (hasTriangle(ownSongs)) unlock("answer-cardigan-betty-august-one-game");
   if (longestBTitleRun(ownResults, ownSongs) >= 3) unlock("streak-3-b-titles");
-  // Safe & Sound — the three most recent finished runs were all classic Easy.
+  // Safe & Sound: the three most recent finished runs were all classic Easy.
   const recent = loadHistory();
   if (recent.length >= 3 && recent.slice(0, 3).every((h) => h.m === "easy")) unlock("play-easy-3-times-in-row");
 
   /* ---- The free batch, the parts that don't care which game type this was ---- */
-  // It's All The Same — three finishes on the same headline number. `s` is the headline score,
+  // It's All The Same: three finishes on the same headline number. `s` is the headline score,
   // which is rounds survived in Infinite and correct answers everywhere else, so this asks the
   // same question of each mode in that mode's own units.
   if (priorRuns.length >= 2 && priorRuns[0].s === boardScore && priorRuns[1].s === boardScore) {
@@ -39398,14 +39398,14 @@ function endGame() {
       ...(dailySealHeld.length ? { held: dailySealHeld.slice() } : {}),
       ...(lastSkillFold && dailyResultIsSealed() ? { fold: { ...lastSkillFold, res: { ...lastSkillFold.res, mastery: null } } } : {}),   // openSealedSkills
     });
-    clearDailyProgress(dateStr);   // run finished — drop the resumable in-progress record
+    clearDailyProgress(dateStr);   // run finished: drop the resumable in-progress record
     endDailyOwnership();           // ...and the day itself: there is nothing left to hold
     const streak = bumpDailyStreak(dateStr);   // extend (or reset) the consecutive-days streak
     unlock("first-daily-finished");   // finished a Daily Challenge
     if (score === TOTAL_ROUNDS && !dailyResultIsSealed()) unlock("perfect-daily");
     if (streak.current >= 7) unlock("daily-streak-7");
     if (streak.current >= 30) unlock("daily-streak-30");
-    // Half-struck matchbook — a fortnight of dailies, because a fortnight is fourteen. It sits
+    // Half-struck matchbook: a fortnight of dailies, because a fortnight is fourteen. It sits
     // between the two charm rungs rather than on either, so it is its own beat.
     if (streak.current >= 14) earnSticker("matchbook");
     renderResultRecap();
@@ -39438,7 +39438,7 @@ function endGame() {
   // say how it was set rather than pretend it never happened. What stays hint-free is the
   // narrower claim of having BEATEN something: the R-E-V-E-N-G-E charm below, Album Focus's
   // beaten/perfected stamps and the guest shelf's admission (see endAlbumFocus / endGuest).
-  // Champagne coupe — one page short of the best on this board. Read before the insert below,
+  // Champagne coupe: one page short of the best on this board. Read before the insert below,
   // so it compares against the board this run walked in on rather than the one it just joined.
   if (!devNoLog) noteNearMiss((loadRecords(mode)[0] || {}).score || 0, boardScore);
   if (boardScore > 0 && (score > 0 || !isInfinite) && !devNoLog) {   // Infinite ranks by pages and counts the missed ones, so it asks for a song as well
@@ -39460,7 +39460,7 @@ function endGame() {
       else showNewBestBanner((improvedTime ? "a new best time, " + fasterBy(prevBest.time - recTime)
           : !prevBest && !isInfinite ? "your first score on " + currentMode.label : "a new personal best") +
         (hintsUsed > 0 ? " · " + hintCountLabel(hintsUsed) : ""));
-      // R-E-V-E-N-G-E — actually beat a previous high score (not just shaved time), and did it
+      // R-E-V-E-N-G-E: actually beat a previous high score (not just shaved time), and did it
       // unaided. The record itself accepts hints; this charm is the one that doesn't.
       if (prevBest && improvedScore && hintsUsed === 0) unlock("beat-personal-best-score");
     }
@@ -39522,7 +39522,7 @@ function fasterBy(secs) {
   const n = Math.round(secs);
   return secs < 1 ? "a hair faster" : `${n} second${n === 1 ? "" : "s"} faster`;
 }
-// "New personal best" banner above the records — a brief pop, static under reduced motion.
+// "New personal best" banner above the records: a brief pop, static under reduced motion.
 // `near` is a run that came close: said in plain ink, and it stays where it is put.
 function showNewBestBanner(text, near = false) {
   const el = $("newBestBanner");
@@ -39611,7 +39611,7 @@ function startStillWanted(t) {
 }
 
 // Abandon the in-progress run and return to the start screen. A quit isn't a finished
-// game, so nothing is logged to stats / records / history — but two fail-fun
+// game, so nothing is logged to stats / records / history, but two fail-fun
 // achievements watch for the way you leave. An Infinite run past its best is the exception
 // (infiniteCanStop).
 // The last page has been answered and the run is over, with only the verdict left on screen:
@@ -39651,8 +39651,8 @@ function quitGame() {
     return;
   }
 
-  // Quit achievements — checked against the live run state, before teardown. Skipped
-  // for challenges (sandboxed — a challenge run never fires global achievements), and for a
+  // Quit achievements: checked against the live run state, before teardown. Skipped
+  // for challenges (sandboxed: a challenge run never fires global achievements), and for a
   // daily surrendered to another tab, where nobody decided to leave (see surrenderDailyRun).
   if (gameType !== "challenge" && !dailySurrendered) {
     // She Must Bolt: bail in round 1 having typed nothing. The box alone can't say so: a soft
@@ -39666,7 +39666,7 @@ function quitGame() {
     }
   }
 
-  // Jewel bathtub — walking out of a run that was going perfectly. Ahead, not losing, out of the
+  // Jewel bathtub: walking out of a run that was going perfectly. Ahead, not losing, out of the
   // tub anyway. At least one page has to have been played: quitting before you have answered
   // anything is not a perfect score, it is no score. Deliberately outside the charm guard above:
   // the sticker fires from a challenge too, since it records a decision rather than a result and
@@ -39719,7 +39719,7 @@ function quitGame() {
 let titleTaps = 0;
 let activePen = null;            // 'quill' | 'fountain' | 'glitter' | null
 let blueUsedThisRound = false;
-let whaleSeenThisGame = false;   // caps "yes, whale!" at one surfacing per game — see runRoundEggs
+let whaleSeenThisGame = false;   // caps "yes, whale!" at one surfacing per game, see runRoundEggs
 let lyricEggLines = new Set();   // the lyric lines already sparkled on this page, so each one only ever sparkles once
 let blueWashTimer = null;        // so the wash can be cut short when the page turns under it
 let correctStreak = 0;           // consecutive correct answers this game
@@ -39729,10 +39729,10 @@ let lyricLineAnswers = 0;        // lyric-line answers this game (for You Knew T
 let verseBonus = 0;              // verse-bonus points this game (fuller lyric recall; separate from score)
 let gameVersePerfect = 0;        // word-perfect-or-better lines this game (lifetime versePerfect / milestones)
 let gameWholeVerses = 0;         // whole-verse (4-line) recalls this game (Overachiever fires per-round)
-let verseKeepsake = [];          // { line, word, tier, page, song, album } for each perfect+ recall — results-page anthology
+let verseKeepsake = [];          // { line, word, tier, page, song, album } for each perfect+ recall: results-page anthology
 let roundVerseTier = [];         // per-round recall tier ("good"/"perfect"/"verse") → nib bracelet trinket
 let lyricAnswerSongs = [];       // titles answered via a lyric line this game (for Someone Has A Favourite Song)
-let sungPages = [];              // { song, album, tier, exact, late, forced } per lyric line landed — the run stamp's reading
+let sungPages = [];              // { song, album, tier, exact, late, forced } per lyric line landed: the run stamp's reading
 let gameInk = 0;                 // Long Story Long: characters of real lyric (or title) written this run
 let roundInk = [];               // ...and what each page was worth, for the banner and the results recap
 let inkTitlePages = 0;           // ...how many of those pages were banked by naming the song, not singing a line
@@ -39752,7 +39752,7 @@ let roundAnswerAlbums = [];      // per-round distinct albums among the round's 
 const PEN_LABELS = { quill: "quill pen", fountain: "fountain pen", glitter: "glitter gel pen" };
 
 function clearEggs() {
-  // (the whale egg is deliberately NOT cleared here — it lives off the page, behind
+  // (the whale egg is deliberately NOT cleared here: it lives off the page, behind
   // the top edge, and its 13-second visit is meant to survive page turns)
   clearBlueWash();
   const layer = $("marginNoteLayer");
@@ -39766,7 +39766,7 @@ function clearEggs() {
    gets you is the kick animation (see .page-mark.mark-poked in styles.css); what a poke on
    every distinct mark gets you is Marked Every Page.
    Tracked as a SET in lifetime metrics, so the collection can be spread over any number of
-   sittings and in any order — and so a pile of pokes at one mark cannot stand in for it. */
+   sittings and in any order, and so a pile of pokes at one mark cannot stand in for it. */
 const MARK_POKE_MS = 620;   // must outlast the markKick / markPuff animations
 function markPoked(tapped) {
   if (PAGE_MARK_KINDS.every((k) => tapped[k])) unlock("tap-every-page-mark");
@@ -39785,7 +39785,7 @@ function wirePageMarks() {
       clearTimeout(markPokeTimers.get(el));
       markPokeTimers.set(el, setTimeout(() => el.classList.remove("mark-poked"), MARK_POKE_MS));
       // A mark with no kind belongs to a page that is NOT a permanent fixture everyone can
-      // reach — currently the graveyard and the credits, which are found rather than linked. It kicks like every
+      // reach, currently the graveyard and the credits, which are found rather than linked. It kicks like every
       // other mark and counts for nothing: putting it in PAGE_MARK_KINDS would make Marked Every
       // Page cost a tap on a page a player may never be told exists, which is the one thing that
       // list is documented not to do.
@@ -39993,7 +39993,7 @@ function popMugBubble(layer) {
   setTimeout(() => {
     bubble.classList.remove("is-popping");
     drawMugBubble(bubble);
-    bubble.getBoundingClientRect();   // reflow (SVG, so not offsetWidth) — the class swap and the
+    bubble.getBoundingClientRect();   // reflow (SVG, so not offsetWidth): the class swap and the
                                       // redraw happen in one task, so no frame ever shows the old
                                       // bubble back at full opacity in between
     bubble.classList.add("is-surfacing");
@@ -40234,16 +40234,16 @@ function runRoundEggs() {
   blueUsedThisRound = false;
   lyricEggLines = new Set();
 
-  // Yes, whale! — a rare visitor behind the top edge of the notebook.
+  // Yes, whale! A rare visitor behind the top edge of the notebook.
   // One visitor at a time; the click-to-catch keepsake trigger lives in surfaceWhale.
-  // Capped at one surfacing per game — a flat per-round roll made it show up several
+  // Capped at one surfacing per game: a flat per-round roll made it show up several
   // times in a long infinite run, which cheapened the "rare" visitor it's meant to be.
   if (!whaleSeenThisGame && !document.querySelector(".whale-egg") && chance(1 / 300)) {
     whaleSeenThisGame = true;
     surfaceWhale();
   }
 
-  // Message in a bottle — a rarer sibling roll, drifting in from the side edge. Never
+  // Message in a bottle: a rarer sibling roll, drifting in from the side edge. Never
   // shares a page with the whale (one off-page visitor at a time reads calmer).
   if (!document.querySelector(".whale-egg") && !document.querySelector(".bottle-egg") &&
       chance(1 / 450)) surfaceBottle();
@@ -40339,7 +40339,7 @@ function writingEnd(input) {
     left: box.left + parseFloat(css.paddingLeft), right: box.left + input.clientWidth - parseFloat(css.paddingRight) };
 }
 
-// A small trio of sparkles by the writing line — deliberately quieter and fewer
+// A small trio of sparkles by the writing line: deliberately quieter and fewer
 // than the correct-answer burst, since this fires mid-thought, not on a verdict.
 // Never on top of the words: they go in the blank paper after the last one, or, when the
 // line is written too near the edge for that, along the gap just above the writing.
@@ -40382,7 +40382,7 @@ function triggerBlueWash() {
   blueWashTimer = setTimeout(clearBlueWash, 1700);
 }
 // The wash belongs to the page it was typed on, so a page turn takes it with the rest of the
-// eggs. Sweeps by selector rather than a captured node so an orphan can't outlive its timer —
+// eggs. Sweeps by selector rather than a captured node so an orphan can't outlive its timer;
 // on reduced motion the wash is a flat, non-animating tint, and a stuck one would sit on the
 // paper forever with nothing left to fade it out. A wash riding a flip sheet is left alone:
 // that's the page being turned away, it should keep its colour on the way out, and the sheet
@@ -40394,12 +40394,12 @@ function clearBlueWash() {
   });
 }
 
-// Yes, whale! — a whale's tail surfaces from behind the top edge of the notebook,
+// Yes, whale! A whale's tail surfaces from behind the top edge of the notebook,
 // treads water for 13 seconds, and dives back down. Catch it with a click before it
 // goes for the "yes, whale!" keepsake (earnPolaroid is idempotent, so it keeps
 // visiting once earned). The wrapper is an
 // overflow-hidden window sitting flush above the card's top edge, so the tail rises
-// into view already clipped at the paper line — as if the desk behind the notebook
+// into view already clipped at the paper line, as if the desk behind the notebook
 // were open water. Deliberately outside the margin-note layer and clearEggs: the visit
 // spans page turns, and only ends on its own clock (or the catch).
 let whaleTimers = [];
@@ -40431,14 +40431,14 @@ function surfaceWhale() {
     whaleTimers = [setTimeout(stopWhale, 900)];
   });
   // Flush styles, then rise, so the transition runs from the hidden position
-  // (a forced reflow, not rAF — rAF stalls in throttled/background tabs).
+  // (a forced reflow, not rAF: rAF stalls in throttled/background tabs).
   void wrap.offsetHeight;
   wrap.classList.add("up");
   whaleTimers.push(setTimeout(() => wrap.classList.remove("up"), WHALE_SURFACE_MS));
   whaleTimers.push(setTimeout(stopWhale, WHALE_SURFACE_MS + 1300));
 }
 
-// Message in a bottle — the sibling of the whale, but it drifts in from behind the
+// Message in a bottle: the sibling of the whale, but it drifts in from behind the
 // SIDE edge of the notebook rather than rising from the top (the page is infinitely
 // scrollable now, so there is no fixed bottom to surface at). The wrapper is an
 // overflow-hidden window flush with the card's left OR right edge; the bottle floats
@@ -40456,7 +40456,7 @@ const BOTTLE_WATERLINE = 86;    // from the top of .bottle-window to the foot of
 
 // The liner-note secret messages (secret-messages.json), flattened to a pick-list of
 // { song, album, message }. Lazy: the file is only fetched the first time a bottle
-// surfaces (a rare egg), then the promise is cached. Round-agnostic on purpose — the
+// surfaces (a rare egg), then the promise is cached. Round-agnostic on purpose: the
 // pick is random across all five albums, never tied to the current word, so the
 // bottle stays a pure flourish and never tells you the answer (same rule as the
 // lyric-sparkle egg). A tiny inline fallback covers a failed fetch so a caught bottle
@@ -40467,8 +40467,8 @@ const SECRET_MESSAGE_FALLBACK = { song: "Clean", album: "1989",
 function loadSecretMessages() {
   /* The Capitals installs the same file at boot (installSecretMessages), so once that has
      landed there is nothing to fetch: the flat pool is folded straight out of the installed map.
-     The lazy fetch stays underneath as the fallback for the one case it still covers — the
-     notebook opened while that request failed — because a caught bottle must never unroll to a
+     The lazy fetch stays underneath as the fallback for the one case it still covers, the
+     notebook opened while that request failed, because a caught bottle must never unroll to a
      blank scroll, and the egg was written to survive exactly that. */
   if (!secretMessagePromise && secretMessages.size) {
     const pool = [];
@@ -40558,14 +40558,14 @@ function surfaceBottle(side) {
         `<span class="bottle-note-msg">${escapeHtml(s.message)}</span>` +
         `<span class="bottle-note-cite">${escapeHtml(censor(s.song))} · ${escapeHtml(s.album)}</span>`;
     });
-    earnPolaroid("message-in-a-bottle");             // idempotent — the first catch develops it
-    earnSticker("ufo");                              // "like I was abducted" — caught the bottle
+    earnPolaroid("message-in-a-bottle");             // idempotent: the first catch develops it
+    earnSticker("ufo");                              // "like I was abducted": caught the bottle
     bottleTimers.forEach(clearTimeout);
     // Hold the open note on screen a good while before it drifts away.
     bottleTimers = [setTimeout(stopBottle, 7000)];
   });
   // Flush styles, then drift in, so the transition runs from the hidden position
-  // (a forced reflow, not rAF — rAF stalls in throttled/background tabs).
+  // (a forced reflow, not rAF: rAF stalls in throttled/background tabs).
   void wrap.offsetHeight;
   wrap.classList.add("adrift");
   bottleTimers.push(setTimeout(() => {
@@ -40576,7 +40576,7 @@ function surfaceBottle(side) {
   }, BOTTLE_SURFACE_MS + 1600));
 }
 
-// A burst of sparkles on a correct answer — the longer the streak, the
+// A burst of sparkles on a correct answer: the longer the streak, the
 // bigger and more plentiful they get. A verse-bonus `boost` (fuller lyric recall)
 // adds extra sparkles and size on top, so a word-perfect line pops the hardest.
 function celebrateCorrect(streak, boost = 0) {
@@ -40776,7 +40776,7 @@ function wireInput() {
     if (input.value && switchSettleLeft() > 0) input.value = "";   // the tail of what the switch wiped
     rejectAnswered();
     resizeSongInput();
-    // Hard/Ultra have no autocomplete — you type the full title.
+    // Hard/Ultra have no autocomplete: you type the full title.
     if (effectiveDropdown()) {
       updateDropdown();
     }
@@ -40784,7 +40784,7 @@ function wireInput() {
     $("hintBtn").classList.remove("urge");
     if (input.value) { releaseNoteClock(); keyboardCame(); }   // the first letter starts a clock the how to play note, or a shut keyboard, was holding
     // Holding My Breath: when the player first put pen to paper on this page, recorded as the
-    // seconds still on the clock. Once per page, and only while the page is live — the verdict
+    // seconds still on the clock. Once per page, and only while the page is live; the verdict
     // screen leaves the box disabled, so nothing typed after it can rewrite the stamp.
     if (round > 0 && !roundLocked && !roundClockPending
         && input.value && roundFirstKeyLeft[round - 1] == null) {
@@ -40798,9 +40798,9 @@ function wireInput() {
     // A textarea: a plain Enter is spent here even when nothing is submitted, or it writes a new line.
     if (e.key === "Enter" && !e.shiftKey) e.preventDefault();
     if ($("settingsModal").classList.contains("open")) return;   // modal is captive
-    if (curtainUp()) return;    // so is a curtain — no answering the word it's covering
+    if (curtainUp()) return;    // so is a curtain: no answering the word it's covering
     if (e.key === "Enter" && !e.shiftKey) {
-      e.stopPropagation();        // this keypress submits — don't let it also bubble to the page-advance handler
+      e.stopPropagation();        // this keypress submits; don't let it also bubble to the page-advance handler
       submitAnswer(null, false);
     } else if (e.key === "Tab" && wordActBtn()) {
       // The flag and the eraser are the next thing to do after the line, though they sit above it.
@@ -40817,7 +40817,7 @@ function wireInput() {
       if (isSlipList(dropdownItems, typedTitleKey(input.value))) { ddDeclined = true; enterHeldFor = ""; }
       hideDropdown();
     } else if (insuranceRuleActive() && (e.ctrlKey || e.metaKey) && !e.altKey && (e.key === "i" || e.key === "I")) {
-      // Insurance: spend a shield without leaving the keyboard. It has to be a chorded key —
+      // Insurance: spend a shield without leaving the keyboard. It has to be a chorded key:
       // the input has focus and every unmodified letter is part of a title being typed. Only
       // taken on an Insurance run: on every other page the chord is the browser's (page info,
       // mail this page), and swallowing it there broke a shortcut for a control that isn't on
@@ -40835,7 +40835,7 @@ function wireInput() {
     if (e.shiftKey) { e.preventDefault(); input.focus(); } else stepOver(input);
   });
   // The shared tap grid: delegate tile taps (buttons are rebuilt each round) to whichever
-  // tap-to-answer challenge is live — Sea of Songs answers with the song, the knowledge
+  // tap-to-answer challenge is live. Sea of Songs answers with the song, the knowledge
   // grids judge the tile themselves.
   $("tapGrid").addEventListener("click", (e) => {
     const tile = e.target.closest(".tap-tile");
@@ -40871,11 +40871,11 @@ function wireInput() {
     if (e.key !== "Enter") return;
     if (feedbackEnterBelongsToControl(e)) return;
     if (!screens.game.classList.contains("active") || !roundLocked) return;
-    // Modals and curtains are captive — don't let Enter advance the page behind them.
+    // Modals and curtains are captive; don't let Enter advance the page behind them.
     if ($("settingsModal").classList.contains("open")) return;
     if ($("songModal").classList.contains("open")) return;
     if (curtainUp()) return;
-    // Only once a verdict is actually on the page — not during the pen-circle
+    // Only once a verdict is actually on the page, not during the pen-circle
     // animation between submitting and the feedback appearing. The skip button is checked as
     // well as the count itself, since pausing to read the context replaces the count (see
     // pauseAutoAdvanceForReading) but leaves skip there to be taken.
@@ -41064,10 +41064,10 @@ const SET_SAMPLES = (() => {
   const svg = (art, pale) => `<svg class="set-page${pale ? " set-page--pale" : ""}" viewBox="0 0 58 42" aria-hidden="true">${art}</svg>`;
   return { theme: { light: svg(day, true), dark: svg(night), system: svg(`${day}<clipPath id="setPageCut"><path d="M37 0H58V42H21Z"/></clipPath><g clip-path="url(#setPageCut)">${night}</g>`, true) } };
 })();
-// Control builders — all keyed by a settings field; a change re-renders the body.
+// Control builders: all keyed by a settings field; a change re-renders the body.
 // Two or three options sit beside their label like a segmented control. Past four they
 // stop fitting the control column and used to wrap back into the label, or give up and
-// drop onto a line of their own — so they're laid out that way on purpose instead: the
+// drop onto a line of their own, so they're laid out that way on purpose instead: the
 // label on its row, the full set of tabs beneath it.
 // The answers themselves, and which of them is picked.
 function setOptsHTML(key, picked, options) {
@@ -41145,12 +41145,12 @@ function setCountdownHTML() {
     `<span class="set-desc">${waits || "how many seconds an answer stays up, and two more when there is more to read"}</span></div>` +
     `<div class="set-control set-length" role="group" aria-label="Time before the page turns">${opts}</div></div>`;
 }
-// Heart-hands gesture (the fan motif) — a line-art icon that caps the signature
+// Heart-hands gesture (the fan motif): a line-art icon that caps the signature
 // line. fill:currentColor so it era-tints with --ink-accent (set in CSS).
 const HEART_HANDS_SVG = `<svg class="np-hands" viewBox="0 14 100 80" width="52" height="42" fill="currentColor" role="img" aria-label="heart hands"><path d="M98.402,59.013c-3.616-4.526-7.108-9.851-9.115-13.895c-0.087-0.175-0.183-0.365-0.285-0.568c-0.017-0.049-0.028-0.098-0.05-0.146c-1.069-2.343-1.792-4.372-2.43-6.162c-1.202-3.376-2.071-5.815-4.251-7.123c-2.077-1.247-3.877-2.375-5.446-3.359c-4.831-3.03-7.505-4.693-9.837-4.542c-0.616,0.041-2.491,0.166-11.093,4.479l-0.19,0.095c-1.822,0.91-4.708,5.807-5.514,9.356c-0.039,0.173-0.041,0.345-0.021,0.512c-0.059,0.069-0.115,0.138-0.171,0.207c-0.056-0.069-0.112-0.137-0.17-0.206c0.021-0.167,0.019-0.339-0.021-0.512c-0.806-3.549-3.691-8.445-5.516-9.357l-0.198-0.099c-8.597-4.308-10.468-4.433-11.083-4.474c-2.35-0.158-5.005,1.512-9.836,4.541c-1.569,0.984-3.369,2.113-5.448,3.36c-2.179,1.308-3.048,3.747-4.25,7.123c-0.638,1.79-1.36,3.818-2.43,6.162c-0.022,0.049-0.034,0.099-0.05,0.148c-0.103,0.202-0.198,0.392-0.284,0.566c-2.005,4.042-5.499,9.366-9.116,13.894c-0.517,0.647-0.412,1.592,0.236,2.108c0.647,0.518,1.592,0.41,2.108-0.235c3.742-4.685,7.366-10.215,9.46-14.434c2.519-5.079,5.242-9.014,6.777-9.793c4.442-2.256,12-5.635,13.238-5.69c0.755,0.147,4.253,1.921,6.132,2.874c2,1.015,2.803,1.415,3.239,1.562c1.096,0.554,5.417,4.374,5.713,5.476c0,0.001,0,0.001,0,0.002c0,0.005,0,0.014,0,0.02c0,0.111-0.004,0.207-0.011,0.279c-0.399-0.054-1.115-0.265-2.136-0.627c-1.298-0.462-2.682-1.342-3.902-2.118l-0.649-0.411c-2.142-1.339-6.262-1.977-10.244-0.208c-2.987,1.326-5.268,4.094-6.102,7.405c-0.608,2.423-0.851,6.237,1.445,10.652c1.882,3.614,6.307,7.71,9.47,8.764c0.227,0.075,0.506,0.164,0.83,0.267c3.089,0.975,11.292,3.563,11.299,8.171c0,0.002,0,0.003,0,0.005c0,0.003,0,0.008,0,0.011c-0.001,0.28-0.039,0.501-0.081,0.647c-0.843-0.205-2.285-0.807-3.684-1.39c-2.012-0.839-4.093-1.707-5.746-2.035c-2.779-0.551-6.172-0.559-9.765-0.568c-5.506-0.013-11.747-0.028-15.941-2.204c-0.735-0.38-1.641-0.094-2.022,0.642s-0.094,1.641,0.641,2.022c0.892,0.463,1.845,0.839,2.842,1.147c-1.248,0.736-2.576,1.577-3.536,2.345c-0.647,0.518-0.752,1.462-0.234,2.108c0.296,0.371,0.732,0.563,1.172,0.563c0.329,0,0.659-0.107,0.936-0.328c1.718-1.374,4.992-3.145,6.133-3.747c3.283,0.434,6.762,0.443,10.001,0.451c3.443,0.009,6.694,0.017,9.188,0.512c1.359,0.27,3.386,1.114,5.175,1.86c1.876,0.782,3.497,1.458,4.629,1.638c0.149,0.023,0.298,0.035,0.444,0.035c0.485,0,0.943-0.133,1.345-0.381c0.401,0.248,0.859,0.381,1.345,0.381c0.146,0,0.295-0.012,0.445-0.035c1.133-0.18,2.753-0.855,4.629-1.638c1.789-0.746,3.816-1.591,5.176-1.86c2.494-0.495,5.746-0.503,9.188-0.512c3.24-0.008,6.719-0.018,10.001-0.451c1.141,0.602,4.412,2.37,6.132,3.746c0.277,0.222,0.607,0.329,0.937,0.329c0.44,0,0.876-0.192,1.172-0.563c0.518-0.647,0.413-1.591-0.233-2.108c-0.96-0.768-2.289-1.61-3.536-2.346c0.997-0.309,1.95-0.686,2.842-1.148c0.735-0.381,1.022-1.286,0.641-2.021c-0.382-0.736-1.287-1.025-2.021-0.641c-4.193,2.175-10.434,2.19-15.94,2.203c-3.592,0.01-6.984,0.018-9.765,0.568c-1.653,0.328-3.734,1.196-5.746,2.035c-1.399,0.583-2.842,1.185-3.685,1.39c-0.042-0.148-0.08-0.372-0.08-0.658c0-4.612,8.209-7.202,11.3-8.177c0.323-0.102,0.604-0.19,0.829-0.266c3.164-1.055,7.589-5.149,9.47-8.764c2.298-4.418,2.054-8.231,1.444-10.653c-0.834-3.31-3.114-6.078-6.101-7.404c-3.985-1.769-8.103-1.131-10.243,0.208l-0.656,0.415c-1.219,0.775-2.6,1.653-3.895,2.113c-1.028,0.365-1.746,0.576-2.145,0.628c-0.003-0.026-0.004-0.063-0.006-0.094c0.001-0.049,0.001-0.088,0.001-0.128c0.339-1.217,4.626-5.006,5.715-5.556c0.438-0.147,1.241-0.547,3.234-1.559c1.88-0.954,5.38-2.729,6.037-2.868c1.338,0.046,8.896,3.426,13.338,5.682c1.532,0.778,4.255,4.713,6.776,9.793c2.095,4.221,5.719,9.751,9.459,14.434c0.517,0.646,1.462,0.753,2.108,0.235C98.813,60.604,98.92,59.66,98.402,59.013z M40.905,31.167c-4.518-2.292-6.288-3.118-7.214-3.184c-2.388-0.181-13.106,5.119-14.675,5.902c0.085-0.066,0.166-0.139,0.256-0.193c2.098-1.258,3.914-2.397,5.498-3.391c3.871-2.427,6.686-4.18,8.042-4.089c0.442,0.03,2.463,0.417,9.938,4.163l0.188,0.093c0.392,0.238,1.262,1.379,2.105,2.868c-0.599-0.422-1.076-0.708-1.304-0.777C43.44,32.454,42.035,31.741,40.905,31.167z M54.653,43.38c1.614-0.574,3.214-1.591,4.499-2.408l0.638-0.403c1.196-0.748,4.273-1.414,7.436-0.01c2.149,0.955,3.798,2.972,4.407,5.395c0.483,1.917,0.667,4.955-1.196,8.536c-1.645,3.161-5.588,6.58-7.757,7.303c-0.214,0.071-0.478,0.154-0.782,0.25C58.879,62.994,52.814,64.91,50,68.705c-2.814-3.794-8.878-5.71-11.896-6.662c-0.305-0.097-0.569-0.18-0.784-0.251c-2.168-0.723-6.112-4.142-7.757-7.303c-1.862-3.579-1.678-6.618-1.197-8.536c0.61-2.423,2.258-4.44,4.409-5.395c3.16-1.405,6.238-0.74,7.436,0.01l0.63,0.398c1.288,0.818,2.89,1.837,4.507,2.413c1.882,0.668,3.439,1.121,4.652,0.516C51.212,44.501,52.769,44.048,54.653,43.38z M66.309,27.983c-0.927,0.066-2.696,0.893-7.218,3.186c-1.128,0.572-2.531,1.284-2.812,1.384c-0.234,0.07-0.721,0.362-1.329,0.791c0.842-1.491,1.71-2.632,2.093-2.866l0.197-0.099c7.672-3.847,9.633-4.146,9.947-4.167c1.392-0.114,4.173,1.663,8.044,4.09c1.584,0.993,3.4,2.132,5.497,3.39c0.089,0.054,0.17,0.126,0.254,0.191C79.409,33.093,68.746,27.789,66.309,27.983z"/></svg>`;
 
 // The bookplate: the flyleaf nameplate and the profile polaroid merged into one
-// element — the photo is clipped onto the left of the "belongs to" plate. The
+// element. The photo is clipped onto the left of the "belongs to" plate. The
 // big handwritten line is the input; its id stays #set-playerName so
 // wireSettingsBody's existing change handler is reused. The photo's Change /
 // Remove controls are two paper labels on the polaroid, shown on hover or by Tab. A
@@ -41490,7 +41490,7 @@ function sayTabsRun() {
   rail.setAttribute("aria-orientation", getComputedStyle(rail).flexDirection === "column" ? "vertical" : "horizontal");
 }
 function setSection(title, inner) {
-  // An empty title means the divider tab already names this block — don't say it twice.
+  // An empty title means the divider tab already names this block; don't say it twice.
   return `<div class="set-section">${title ? `<p class="set-section-title" role="heading" aria-level="3">${title}</p>` : ""}${inner}</div>`;
 }
 
@@ -41607,7 +41607,7 @@ function dangerRowsHTML() {
   `</div>`;
 }
 
-// Fallback zone list for the rare browser without Intl.supportedValuesOf — a spread of
+// Fallback zone list for the rare browser without Intl.supportedValuesOf: a spread of
 // common UTC offsets so a player can still pick a sensible reset day.
 const COMMON_TZ_FALLBACK = [
   "Pacific/Honolulu", "America/Anchorage", "America/Los_Angeles", "America/Denver",
@@ -43697,7 +43697,7 @@ function glossaryDefn(slug) {
   return Array.isArray(d) ? d.join(" ") : d;
 }
 /* A term rendered as its own tooltip: same text as the glossary row, attached to the thing the
-   word is about. `data-gloss` also makes it a door — clicking one opens the page at that term. */
+   word is about. `data-gloss` also makes it a door; clicking one opens the page at that term. */
 function glossTip(slug, inner) {
   const g = GLOSSARY_BY_SLUG[slug];
   if (!g) return inner;
@@ -44276,7 +44276,7 @@ function openGlossary(from, focus = "") {
 }
 
 /* ---------- The graveyard ----------
-   Two views over one body. The MAP is every plot at once — mark, struck name, dates — and it
+   Two views over one body. The MAP is every plot at once, mark, struck name, dates, and it
    exists for one reason: the lifespans only say anything side by side. Invisible String lived
    three days and From A to Z lived ten weeks, and a reader leafing one card at a time never
    learns that. The CARDS are the same stack How to play uses, because a reason wants a page of
@@ -44284,7 +44284,7 @@ function openGlossary(from, focus = "") {
 
    graveyardIndex is the whole state: MAP_VIEW for the map, otherwise the plot being read. It is
    never persisted. The page keeps no "you have read this" memory, for the same reason How to
-   play keeps none — it is somewhere you can go back to, not a task with a completion. */
+   play keeps none: it is somewhere you can go back to, not a task with a completion. */
 const GRAVEYARD_MAP = -1;
 let graveyardBackTarget = "start";
 let graveyardIndex = GRAVEYARD_MAP;
@@ -44477,8 +44477,8 @@ const HOWTO_PAGES = [
     // The one card that sends you somewhere, and it sends you two places. The notebook invents a
     // lot of nouns, and this is where a reader who noticed that gets told where they are defined.
     // The graveyard hangs off the same card because it wants the same reader: someone who has
-    // finished learning the game and is now curious about it. It is the page's only door — there
-    // is no link to it from the front page and no badge — so a player who never reads this far
+    // finished learning the game and is now curious about it. It is the page's only door; there
+    // is no link to it from the front page and no badge, so a player who never reads this far
     // simply never meets it, which is the intention.
     // Each door leads with the page's own name: the phrase alone was a riddle, and a newcomer
     // couldn't tell a definitions page from a list of retired features until they'd clicked.
@@ -44491,7 +44491,7 @@ const HOWTO_PAGES = [
 let howToBackTarget = "start";   // where the How to play page's ← back returns to
 let howToIndex = 0;              // which card is face-up; always reset to 0 on open
 
-// Render the face-up card. Called on open and on every page turn — cheap enough to redo whole,
+// Render the face-up card. Called on open and on every page turn: cheap enough to redo whole,
 // and re-rendering is what lets the body cross-fade without a second code path.
 function renderHowTo() {
   const el = $("howToBody");
@@ -44674,7 +44674,7 @@ function openHowToFromCorner() {
 
 /* ---------- First-run welcome (onboarding) ----------
    A one-time captive flow shown to genuinely new players (never to established players who
-   predate the feature — guarded on lifetime rounds). Built as a small step machine so later
+   predate the feature, guarded on lifetime rounds). Built as a small step machine so later
    "first impressions" work can add steps. Reached via maybeRunFirstRun() from init (skipped
    when a "play this word" deep-link is starting a game). The favourite-era question is kept
    OUT of this flow so nothing stands between a new player and their first game; it surfaces
@@ -44708,7 +44708,7 @@ function markCoachmark(id) {
 
 /* ---------- Guided first round (light-touch coachmarks) ----------
    Two tiny, non-modal pencil-note pointers that gently teach the core loop DURING a brand-new
-   player's real first classic game (their score/stats count as normal — this is not a sandbox).
+   player's real first classic game (their score/stats count as normal; this is not a sandbox).
    Beat A ("guideType") anchors near the answer input at round start; beat B ("guideMatch") lands
    the instant their first-ever correct match does, near the bracelet. Each fires at most once
    ever (seenCoachmarks gate), only when the welcome is done AND this is genuinely their first
@@ -44768,7 +44768,7 @@ function rectOverlapArea(x, y) {
 }
 // Position the note so its nub points at the anchor. `prefer` is an ordered placement list
 // ("left" | "right" | "above" | "below"); `avoid` is a list of selectors the note must not
-// cover — the prompt word above all, since a tip that hides it is worse than no tip. The
+// cover, the prompt word above all, since a tip that hides it is worse than no tip. The
 // board's anchors (the bracelet, the input row) span the full page width, so "below" always
 // lands on whatever sits underneath: the widest screens have desk beside the notebook and
 // take "left", narrower ones fall back to a placement that still clears the word. The first
@@ -44904,7 +44904,7 @@ function showCoachmark(id, opts) {
 /* The three beats, defined once so the game and the dev previews can never drift apart.
    `anchor`, `body` and `autoMs` all resolve live (the board is re-rendered constantly, and the
    copy has to describe THIS page); `avoid` is what the note must not sit on. Every beat protects
-   the prompt word and the input — between them they ARE the page, and a tip covering either
+   the prompt word and the input: between them they ARE the page, and a tip covering either
    teaches nothing. */
 const GUIDE_BEATS = {
   guideType: {
@@ -44926,7 +44926,7 @@ const GUIDE_BEATS = {
       return 'Type a song\'s <b>title</b>, its <b>initials</b> if it\'s a long one, or a <b>lyric line</b> with the word in it.' + (effectiveNoTitle() ? " " + counts : "");
     },
     got: "got it",
-    autoMs: () => 0,   // this one waits for the player — dismissed on "got it" or their first answer
+    autoMs: () => 0,   // this one waits for the player, dismissed on "got it" or their first answer
     place: ["left", "below"],
     avoid: [".word-wrap", ".input-area", "#dropdown.show"],
   },
@@ -44955,7 +44955,7 @@ const GUIDE_BEATS = {
   },
 };
 // Fire one beat now, bypassing every eligibility gate. Returns false if it can't anchor (the
-// board isn't open, or the beat's element is hidden) — the dev previews report that.
+// board isn't open, or the beat's element is hidden); the dev previews report that.
 function showGuideBeat(id) {
   const beat = GUIDE_BEATS[id];
   const anchor = beat && beat.anchor();
@@ -44964,7 +44964,7 @@ function showGuideBeat(id) {
   return showCoachmark(id, { ...beat, anchor, body: beat.body() + waits, autoMs: beat.autoMs() });
 }
 
-// Beat A — round start of the first real game: teach the core action near the input.
+// Beat A, round start of the first real game: teach the core action near the input.
 function maybeGuideType() {
   if (coachmarkSeen("guideType")) return;
   if (!firstGameGuideEligible()) return;
@@ -44972,13 +44972,13 @@ function maybeGuideType() {
   holdPageLines(true);   // before the note is placed, so it lands in their room
   if (!showGuideBeat("guideType")) holdPageLines(false);
 }
-// Beat B — the instant the first-ever correct match lands: celebrate near the bracelet.
+// Beat B, the instant the first-ever correct match lands: celebrate near the bracelet.
 function maybeGuideMatch() {
   if (coachmarkSeen("guideMatch")) return;
   if (!firstGameGuideEligible()) return;
   showGuideBeat("guideMatch");
 }
-// Beat C — the first time the player is properly stuck in their guided first game: HINT_STUCK_MS
+// Beat C, the first time the player is properly stuck in their guided first game: HINT_STUCK_MS
 // on a page with nothing typed (their real first game is Relaxed, which has no clock, so a
 // newcomer can sit there forever). Point out the hint ladder right then, anchored to the
 // "need a hint?" button. Self-clears on its own
@@ -45028,7 +45028,7 @@ function restoreFirstImpressions() {
    the greeting can always be seen again. Nothing but the one-time onboarding is affected. */
 const NO_INTRO_FLAG = "swiftSongAssociation.nointro";
 let introArmed = false;    // resolved once at boot, before anything can greet the player
-let introForced = false;   // ?intro=1 was asked for explicitly — show the welcome even to a veteran notebook
+let introForced = false;   // ?intro=1 was asked for explicitly; show the welcome even to a veteran notebook
 function introSuppressed() {
   try {
     const params = new URLSearchParams(location.search);
@@ -45052,7 +45052,7 @@ function playedBefore() {
 }
 function maybeRunFirstRun() {
   if (settings.firstRunDone) return;
-  // Someone who has already played (this shipped after they started) isn't a first-timer —
+  // Someone who has already played (this shipped after they started) isn't a first-timer;
   // mark them done silently so the welcome never ambushes an existing notebook, and mark the
   // era prompt + guided-round beats seen too so none of them spring on a long-time player.
   // A notebook running with the testing flag armed takes the same silent path.
@@ -45236,7 +45236,7 @@ function firstRunWelcomeHTML() {
 }
 // Silence the gentle first-game pointers by spending each beat's one-time coachmark up front, for
 // a player who's told us they don't want them. Leaves the "a few games in" prompts (era, ready
-// for Normal) alone — those aren't the in-game tips they're opting out of.
+// for Normal) alone; those aren't the in-game tips they're opting out of.
 function skipFirstGameTips() {
   markCoachmark("guideType");
   markCoachmark("guideMatch");
@@ -45286,11 +45286,11 @@ function wireFirstRun() {
     const act = e.target.closest("[data-fr]");
     if (!act) return;
     switch (act.getAttribute("data-fr")) {
-      // Welcome step — recommended path vs "I know this game"
+      // Welcome step: recommended path vs "I know this game"
       case "relaxed": firstRunMode = "relaxed"; advanceFirstRun(); break;
       case "knowit":  firstRunMode = null;      advanceFirstRun(); break;
       case "knowit-quiet": firstRunMode = null; skipFirstGameTips(); advanceFirstRun(); break;
-      // Post-game era prompt (standalone — not part of the first-run step machine)
+      // Post-game era prompt (standalone, not part of the first-run step machine)
       case "confirm": setFavouriteAlbum(firstRunEra); closeFirstRun(); break;
       case "skip":    closeFirstRun(); break;
     }
@@ -45376,7 +45376,7 @@ let eraCardDue = false;     // on its way up, and the toasts wait for it (toastH
 let eraAfterSign = false;   // the era card stood down for the sign prompt, and comes up once it is answered
 function showAskEra(force) {
   eraCardDue = false;
-  if (!force && !screens.results.classList.contains("active")) return;   // they navigated away — skip
+  if (!force && !screens.results.classList.contains("active")) return;   // they navigated away. Skip
   // Marked on show, a one-time invitation answered or not, and not a moment before: marked when
   // it was queued, a player who left the results page inside the delay lost it for good.
   if (!force && coachmarkSeen("askEra")) return;   // a second run's queued ask, already shown
@@ -45401,7 +45401,7 @@ function showAskEra(force) {
 function routeSettingsWheel(e) {
   const card = document.querySelector("#settingsModal .settings-card");
   if (!card) return;
-  if (card.contains(e.target)) return;   // already over the panel — let it scroll natively
+  if (card.contains(e.target)) return;   // already over the panel: let it scroll natively
   if (e.ctrlKey) return;   // a pinch on a trackpad arrives as this, and it zooms the page
   // In a narrow window the dividers are a row that can run past its own end. A sideways swipe is for them.
   if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && e.target.closest(".settings-tabs")) return;
@@ -45515,7 +45515,7 @@ function devSetRuns(id, n) {
 }
 
 /* Dev: one worked page per Catalogue-knowledge charm. Every row is a real word-and-song pair
-   checked against songs.json, which is the point — these charms are the hardest thing in the
+   checked against songs.json, which is the point; these charms are the hardest thing in the
    notebook to test by playing, since most of them wait on one particular word being dealt.
    `more` is the part a single page cannot do: the charms that want three fifth tracks, both
    ends of the tracklisting, two pages in a row, five different words, page thirteen, or a
@@ -45560,7 +45560,7 @@ function devArmCatalogue(id) {
 
 // Point the live page at some word the given song really holds, so a diagnostic can name that
 // song without waiting for the draw to offer it. Returns the word used, or null when no playable
-// word reaches the song under the round's own levers — which is itself worth reporting rather
+// word reaches the song under the round's own levers, which is itself worth reporting rather
 // than silently re-pointing at something the page would reject.
 function devPointWordAtSong(song) {
   if (!song) return null;
@@ -45593,7 +45593,7 @@ function devApplyWord(word) {
   renderRarityStamp();                  // or the stamp keeps judging the page that was dealt
 }
 
-/* The widest page in the corpus under the round's own levers — the word the most songs hold.
+/* The widest page in the corpus under the round's own levers: the word the most songs hold.
    The reveal expansion is the reason this exists: several MORE_EXAMPLES_BATCH presses need a
    page with plenty of answers, and normal play deals one rarely and never on demand. Judged
    with the live round's strictness and title rule so the
@@ -45625,7 +45625,7 @@ function devAnswer(kind) {
   if (pick) submitAnswer(pick);
 }
 
-/* Timer cheats — operate on the live interval (timerStart) or a frozen value. */
+/* Timer cheats: operate on the live interval (timerStart) or a frozen value. */
 function devTimerFreeze() {
   if (!timerId) return false;
   devFrozenRemaining = clockRemaining();
@@ -45679,7 +45679,7 @@ function devSimulate(correctCount, opts = {}) {
     currentMode = { ...MODES[ALBUM_FOCUS_DIFFS.includes(opts.mode) ? opts.mode : "medium"] };
   resetRunState();
   if (gameType === "infinite") lives = startingLives();
-  // AFTER resetRunState, which nulls them — the same ordering startAlbumFocus depends on.
+  // AFTER resetRunState, which nulls them, the same ordering startAlbumFocus depends on.
   if (gameType === "album") {
     focusAlbum = STUDIO_ALBUMS.includes(opts.album) ? opts.album : STUDIO_ALBUMS[0];
     focusDifficulty = currentMode.id;
@@ -45688,7 +45688,7 @@ function devSimulate(correctCount, opts = {}) {
   const want = Math.max(0, Math.min(correctCount, total));
   // `opts.misses` names the pages to drop by 1-based page number and overrides the count. The
   // fill below is front-loaded, so a bare "11 correct" can only ever put its two misses at the
-  // end — which leaves every charm that reads the SHAPE of a run (Bookends and its like)
+  // end, which leaves every charm that reads the SHAPE of a run (Bookends and its like)
   // unsimulatable. Naming the pages is the general lever for all of them.
   const missSet = Array.isArray(opts.misses) ? new Set(opts.misses.map((n) => n - 1)) : null;
   for (let i = 0; i < total; i++) {
@@ -45726,7 +45726,7 @@ function devSimulate(correctCount, opts = {}) {
       // By Heart is the one per-answer skill simulate can't infer, since it is paid for a SUNG
       // line and nothing here types one. `opts.lyrics` stands one in: a "good" recall on a
       // reference-length line, which is what a fold needs to pay all five skills at once (the
-      // None Of It Accidental charm). Off by default — a simulated run answers with titles.
+      // None Of It Accidental charm). Off by default; a simulated run answers with titles.
       if (opts.lyrics) gameLyricistXp += LYRIC_TIER_XP.good;
     } else {
       roundAlbums[i] = null;
@@ -45740,7 +45740,7 @@ function devSimulate(correctCount, opts = {}) {
   endGame();
 }
 
-/* Seeding helpers — fabricate plausible data from the real catalog. */
+/* Seeding helpers: fabricate plausible data from the real catalog. */
 function devSeedRecords() {
   const today = todayKey();
   MODE_ORDER.forEach((m, mi) => {
@@ -45923,9 +45923,9 @@ function buildDevApi() {
       .map((s) => `${s.title} -> ${s._family.title} (${s.album})`),
     // Every distinct token in the catalogue the lenient matcher credits to a word, split by
     // the same proximity tiers the reveal sorts on. The stem tail is the one rule whose cost
-    // is invisible from any screen — a word can look perfectly playable while nearly all its
+    // is invisible from any screen, a word can look perfectly playable while nearly all its
     // "valid" songs hold something else entirely (the open tail used to give "star" 83 songs,
-    // 80 of which never say it) — so any tweak to STEM_TAIL/INFLECT should be judged here
+    // 80 of which never say it), so any tweak to STEM_TAIL/INFLECT should be judged here
     // first, on a handful of short words, before it is judged by playing.
     forms: (word) => {
       const w = (word || currentWord || "").toLowerCase();
@@ -45968,8 +45968,8 @@ function buildDevApi() {
         }))),
     // What this page would make of a typed line: whether it sings the page's word, whether
     // the live gauge lights and at which rung, and whether the verdict takes it. Those three
-    // are allowed to disagree by design — the gauge runs ahead of the verdict and is blind to
-    // anything that's merely a title — so seeing them side by side is the only way to check
+    // are allowed to disagree by design, the gauge runs ahead of the verdict and is blind to
+    // anything that's merely a title, so seeing them side by side is the only way to check
     // the rule without typing into the box and watching a meter out of the corner of an eye.
     tryLine: (phrase) => {
       const typed = normalizeLyric(phrase || "");
@@ -46004,7 +46004,7 @@ function buildDevApi() {
     },
     // Typed-title typo forgiveness. Turning it off restores the strict resolution (exact
     // title / alias / misplaced spaces only), so a stretch of Hard or Ultra can be played
-    // both ways and compared — the point of the lever is judging whether the allowance is
+    // both ways and compared: the point of the lever is judging whether the allowance is
     // rescuing slips or quietly rescuing guesses.
     /* The giveaway filter on the dropdown (title songs withheld from the suggestions in the
        modes that still accept them). Turning it off restores the old list, which is the only
@@ -46020,8 +46020,8 @@ function buildDevApi() {
        directions and neither failure looks like anything from inside the game: gated too hard
        it simply never appears, and gated too softly it is Normal's list wearing Hard's blurb.
        `try` ranks a string through the live page's rules WITHOUT typing it into the box, which
-       is the only way to ask "what would four letters get me here" without spending the clock
-       — and the interesting reads are the ones where a mid-title word returns nothing, since
+       is the only way to ask "what would four letters get me here" without spending the clock,
+       and the interesting reads are the ones where a mid-title word returns nothing, since
        that is the prefix rule doing the job the threshold gets the credit for. */
     suggest: {
       state: () => ({
@@ -46040,7 +46040,7 @@ function buildDevApi() {
       minLen: () => TYPO_MIN_TITLE,
       // What the answer box would make of a string, and by which allowance it got there.
       // Reports what the game would ACTUALLY do, so with forgiveness off a typo reads as
-      // unresolved — checking a candidate slip costs no page either way.
+      // unresolved; checking a candidate slip costs no page either way.
       try: (text) => {
         const key = typedTitleKey(text);
         const exact = key ? titleIndex.get(key) || null : null;
@@ -46106,8 +46106,8 @@ function buildDevApi() {
         return { word: w, valid: currentSongs.length };
       },
       /* The rank the cards and the expansion are dealt off, with both sort keys spelled out.
-         On screen the order is just an order — nothing says why one song made a card and
-         another didn't — so the studio-albums key is invisible to anyone checking that it
+         On screen the order is just an order, nothing says why one song made a card and
+         another didn't, so the studio-albums key is invisible to anyone checking that it
          works, which is the same reason the chain puzzles carry `from` on every decoy. */
       order: () => oneVersionEach(rankByProximity(currentSongs, currentWord)).map((s, i) => ({
         n: i + 1, title: s.title, album: s.album,
@@ -46182,7 +46182,7 @@ function buildDevApi() {
         try {
           if (on === false) { localStorage.removeItem(NO_INTRO_FLAG); restoreFirstImpressions(); introArmed = false; }
           else { localStorage.setItem(NO_INTRO_FLAG, "1"); silenceFirstImpressions(); introArmed = true; }
-        } catch (e) { /* storage unavailable — nothing to persist */ }
+        } catch (e) { /* storage unavailable: nothing to persist */ }
         return introArmed;
       },
       setEra: (album) => setFavouriteAlbum(album),
@@ -46191,7 +46191,7 @@ function buildDevApi() {
       howTo: (page = 0) => openHowTo("start", page),
       howToCards: () => HOWTO_PAGES.length,
       // Glossary: open it, and report which terms the gates are currently hiding. The report is
-      // the useful half — a term stuck behind a gate that can never fire is invisible in play and
+      // the useful half: a term stuck behind a gate that can never fire is invisible in play and
       // only shows up here.
       glossary: (slug = "") => openGlossary("start", slug),
       glossaryGates: () => GLOSSARY.map((g) => ({ term: g.term, gate: g.seen, met: glossaryMet(g) })),
@@ -46209,7 +46209,7 @@ function buildDevApi() {
         saveSettings(settings);
         if (screens.game && screens.game.classList.contains("active")) showGuideBeat("guideType");
       },
-      // Force any beat on screen now, bypassing the first-game gate — needs an open game (and, for
+      // Force any beat on screen now, bypassing the first-game gate: needs an open game (and, for
       // guideHint, the hint button showing, i.e. a Relaxed round). False if it can't anchor.
       guideBeat: (id) => {
         if (!(screens.game && screens.game.classList.contains("active"))) return false;
@@ -46308,7 +46308,7 @@ function buildDevApi() {
       state: () => sfx.state(),
     },
     // Sharing the daily result. The stub copies and never opens a share sheet, so there
-    // is nothing to simulate here — payload() shows exactly what a tear puts on the
+    // is nothing to simulate here; payload() shows exactly what a tear puts on the
     // clipboard.
     share: {
       payload: () => ({ text: buildShareString(dailyRunDate || todayKey()), url: SITE_URL }),   // needs a daily result on screen
@@ -46321,9 +46321,9 @@ function buildDevApi() {
       },
     },
     /* The strand itself, strung by hand. Every finish and every earned override at once, on
-       one sheet, at both the in-run and results sizes — because a bead's FINISH is now a
-       second channel beside album colour (matte for a hint, pearl for a word-perfect line
-       — note bead 6 sings the nib WITHOUT the pearl, which is a "good" recall,
+       one sheet, at both the in-run and results sizes, because a bead's FINISH is now a
+       second channel beside album colour (matte for a hint, pearl for a word-perfect line,
+       note bead 6 sings the nib WITHOUT the pearl, which is a "good" recall,
        frosted for a miss, patched for a miss an Insurance shield took, a bone bead for the
        page an Insurance run died on) and the only
        other way to see them together is to play until the game happens to deal them.
@@ -46524,13 +46524,13 @@ function buildDevApi() {
     },
     // The date itself. One override (window.__devDate) behind every dated surface: the
     // daily gate and seed, the anniversary slip, the game's day tape and the desk
-    // calendar. Session-only by design — it lives on window, never in storage, so a
+    // calendar. Session-only by design; it lives on window, never in storage, so a
     // reload always returns to the real date and no cheat can strand the daily.
     date: {
       get: () => todayKey(),
       live: () => !window.__devDate,
       set: (key) => { window.__devDate = key || null; refreshDateSurfaces(); return todayKey(); },
-      // Step a day at a time from wherever we are — the quickest way to watch the
+      // Step a day at a time from wherever we are: the quickest way to watch the
       // calendar cross off days and move its pen loop.
       shift: (days) => {
         const d = new Date(todayKey() + "T00:00:00");
@@ -46614,8 +46614,8 @@ function buildDevApi() {
       },
       // setStreak only writes the counter, so the ticket's bead strand (which reads
       // each day's own saved result) has nothing to draw from. This writes `n` fake but
-      // shaped-right PLAYED days ending today (or `endDate`), one bead colour each —
-      // cycling the studio albums unless a list is given — and sets the streak to match.
+      // shaped-right PLAYED days ending today (or `endDate`), one bead colour each,
+      // cycling the studio albums unless a list is given, and sets the streak to match.
       // Nothing here touches dailyProgress. Un-fake with dev.daily.resetToday() per day
       // or dev.data-style bulk clears; this doesn't undo itself.
       fakeStrand: (n, endDate, albums) => {
@@ -46645,7 +46645,7 @@ function buildDevApi() {
       // `exp` overrides DAILY_ALBUM_WEIGHT_EXP for the draw, which is how the exponent gets
       // re-tuned: compare curves without editing config and reloading.
       preview: (dateKey, exp) => previewDailyAlbum(dateKey || window.__devDate || todayKey(), exp),
-      // The same across all twelve studio albums at once — the comparison is the point.
+      // The same across all twelve studio albums at once: the comparison is the point.
       previewAll: (year, exp) => previewDailyAlbumAll(+String(year || (window.__devDate || todayKey()).slice(0, 4)), exp),
       // The same anniversary over `count` consecutive years, with the year-to-year repeat count.
       // The only way to see the one failure playing can't show: a pool narrow enough to hand
@@ -46668,7 +46668,7 @@ function buildDevApi() {
         }
         return `${reports.length} album(s): see console`;
       },
-      // Jump straight to a saved day's bracelet the way clicking its calendar X does —
+      // Jump straight to a saved day's bracelet the way clicking its calendar X does,
       // for checking the archive view (podium title, streak note, "back to your
       // calendar" chrome) without hand-clicking through Stats. Pairs with fakeStrand,
       // which already backfills real saved days (including across a month boundary)
@@ -46728,7 +46728,7 @@ function buildDevApi() {
     },
     // Guest-shelf birthdays. Same three verbs as `milestone`, against GUEST_DAYS: `dates`
     // lists this year's keys with the pass ink each crown will wear (the one thing that can
-    // silently go wrong — a guest id that no longer matches a GUESTS entry draws a fallback
+    // silently go wrong; a guest id that no longer matches a GUESTS entry draws a fallback
     // taupe crown and looks merely dull rather than broken, so it is printed here);
     // `preview` jumps the date and re-renders the slip, the day tape and the calendar.
     guestday: {
@@ -46877,7 +46877,7 @@ function buildDevApi() {
         for (const r of MASTERY_REWARDS) if (r.level <= lvl && !m.unlocked[r.id]) m.unlocked[r.id] = new Date().toISOString();
         saveMastery(m); updateMasteryNav(); if ($("masteryBody")) renderMasteryPage();
       },
-      // Unlock every reward — and take the level with it. The super-hard vault reports the real
+      // Unlock every reward, and take the level with it. The super-hard vault reports the real
       // challenge gate (Mastery 6 on the tapes:4 entries), not the ledger, so a ledger flipped
       // without the level behind it would show a fully earned board with one tile still sealed.
       unlockRewards: () => {
@@ -46907,14 +46907,14 @@ function buildDevApi() {
       trinket: (id) => { settings.masteryTrinket = id || ""; saveSettings(settings); renderBracelet(); if ($("masteryBody")) renderMasteryPage(); },
       // Reshuffle a random strand without finishing a run. The seed normally moves only at
       // resetRunState, which is exactly the thing that makes a mid-run strand hard to look
-      // at twice — this deals a new one in place and redraws whatever bracelet is on screen.
+      // at twice; this deals a new one in place and redraws whatever bracelet is on screen.
       reshuffle: () => {
         braceletSeed = (Math.random() * 0x100000000) >>> 0;
         renderBracelet();
         return braceletSeed;
       },
       // What a random strand of `n` beads would look like on the current seed (or one you
-      // pass), as a list of trinket ids — the strand without playing the run that earns it.
+      // pass), as a list of trinket ids: the strand without playing the run that earns it.
       strand: (n = TOTAL_ROUNDS, seed = braceletSeed) =>
         Array.from({ length: n | 0 }, (_, i) => randomTrinketForBead(seed, i)),
       // Preview a start-button finish without unlocking it: pass an id (gold/ink/rose/sky/meadow/ivy,
@@ -46928,12 +46928,12 @@ function buildDevApi() {
         refreshDateSurfaces();
         return $("playBtn")?.getAttribute("data-startbtn") || "gold";
       },
-      // The Pride flag ids, for feeding to button() above — the one finish that is a set, so
+      // The Pride flag ids, for feeding to button() above: the one finish that is a set, so
       // the ids are not guessable from the reward ladder.
       flags: () => PRIDE_BUTTONS.map((f) => f.id),
       // Re-roll a randomised start button without reloading the page. The roll normally moves
       // only at page load, which is exactly what makes a random finish or a random label hard
-      // to look at twice — this deals a new pair in place and repaints the button. Returns
+      // to look at twice; this deals a new pair in place and repaints the button. Returns
       // what it rolled; a kind not set to "random" ignores its half of the roll as usual.
       reroll: () => {
         rollRandomCosmetics();
@@ -46950,14 +46950,14 @@ function buildDevApi() {
       // each secret charm's how-to on the achievements page, hints(false) re-masks them.
       hints: (on) => { const m = loadMastery(); if (on === false) delete m.unlocked["reveal-hints"]; else m.unlocked["reveal-hints"] = new Date().toISOString(); saveMastery(m); if ($("masteryBody")) renderMasteryPage(); if (screens.achievements.classList.contains("active")) renderAchievementsPage(); },
       // Wear a prestige title: pass a slug (see mastery.titles() for the list) or "" to follow your
-      // mastery. Only honoured once that title's reward is unlocked — run mastery.setMasteryLevel or
+      // mastery. Only honoured once that title's reward is unlocked. Run mastery.setMasteryLevel or
       // mastery.unlockRewards first, else it falls back to the mastery-following default.
       title: (slug) => { settings.masteryTitle = slug || ""; saveSettings(settings); if ($("masteryBody")) renderMasteryPage(); if (screens.records.classList.contains("active")) renderRecordsPage(); },
       titles: () => MASTERY_TITLES.map((t) => `${t.payload.title} (L${t.level}${t.isDefault ? ", default" : ""})`),
       // Settle the mastery charms against the saved record and the wardrobe you are wearing,
       // without playing a run. Every setter above writes the record straight, so a state reached
       // through maxSkills / setMasteryLevel / unlockRewards would otherwise sit there unpaid
-      // until the next finished game — the charms ride foldSkillXp, which dev state never runs.
+      // until the next finished game: the charms ride foldSkillXp, which dev state never runs.
       charms: () => {
         checkMasteryCharms();
         return ACHIEVEMENTS.filter((a) => achGroupOf(a.id) === "mastery")
@@ -47016,7 +47016,7 @@ function buildDevApi() {
         renderSkillsRecap();
       },
     },
-    // Custom mode — author/seed presets and jump straight into a sandboxed run.
+    // Custom mode: author/seed presets and jump straight into a sandboxed run.
     custom: {
       // The filed modes (locked) and the working copy (what Start plays).
       presets: () => loadCustom().saved.map((p) => ({ id: p.id, name: p.name, mode: p.mode })),
@@ -47048,8 +47048,8 @@ function buildDevApi() {
       open: () => { gameType = "custom"; rememberGameType("custom"); renderStartPickers(); showScreen("start"); $("startContent").style.display = ""; },
       reset: () => { resetCustom(); syncCustomUI(); },
     },
-    // The two breadth stores behind "Explorer" and "Seven". Both are slow to fill by hand —
-    // Explorer wants seventeen separate runs and Seven wants a real week — so these let the
+    // The two breadth stores behind "Explorer" and "Seven". Both are slow to fill by hand,
+    // Explorer wants seventeen separate runs and Seven wants a real week, so these let the
     // charms (and the meta charms that wait on them) be reached without the calendar.
     breadth: {
       tokens: () => EXPLORER_TOKENS.slice(),
@@ -47069,7 +47069,7 @@ function buildDevApi() {
       dates: devDatesReport,
       // Mark one date played, e.g. breadth.date("2026-03-09"). Defaults to today.
       date: (iso) => { markDatePlayed(iso || todayKey()); return devDatesReport(); },
-      // Mark the last N days back from today (or from `iso`) — breadth.seedDays(7) is a week's
+      // Mark the last N days back from today (or from `iso`): breadth.seedDays(7) is a week's
       // streak, breadth.seedDays(400) fills every month.
       seedDays: (n, iso) => devSeedDates(n == null ? 7 : n, iso),
       // The shelf ladder: which of the seven game types this notebook has finished, which it
@@ -47081,11 +47081,11 @@ function buildDevApi() {
       // Fill the whole shelf and take both breadth charms. Marks each type against today too,
       // which is why this also hands over Every Single Day.
       shelfAll: () => { SHELF_TYPES.forEach((t) => foldShelfBreadth(t)); return devShelfReport(); },
-      // Deal N dice picks without opening anything — breadth.dice(13) takes both dice charms.
+      // Deal N dice picks without opening anything: breadth.dice(13) takes both dice charms.
       dice: (n) => { for (let i = 0; i < (n == null ? 1 : n); i++) foldDicePick(); return devShelfReport(); },
       reset: () => { resetBreadth(); return { explorer: devExplorerReport(), weekdays: devWeekdayReport(), dates: devDatesReport(), shelf: devShelfReport() }; },
     },
-    // The lifetime cross-game counters. Read-only for most of them — they are earned, and a
+    // The lifetime cross-game counters. Read-only for most of them; they are earned, and a
     // setter would only ever be used to lie about accuracy. The exceptions are the counters
     // that take a very long time to fill honestly and have no other way in.
     metrics: {
@@ -47258,7 +47258,7 @@ function buildDevApi() {
         runHabitNoted = false;
         return { word: w, usual: t, times: n };
       },
-      // Forget the run's snapshot entirely — the no-history case, where no note can fire.
+      // Forget the run's snapshot entirely: the no-history case, where no note can fire.
       clear: () => { runNemesis = null; runNemesisNoted = false; return { nemesis: null }; },
     },
     // The live run's per-page stopwatch. Reads the array the timing charms will judge; `sum` is
@@ -47270,7 +47270,7 @@ function buildDevApi() {
       // Seconds still on THIS page's clock, as the run-scoped charms read it (null in Relaxed).
       left: () => { const l = clockRemaining(); return l == null ? null : +l.toFixed(2); },
     },
-    // The live run's run-scoped charm state — everything the "how the thirteen pages were
+    // The live run's run-scoped charm state: everything the "how the thirteen pages were
     // played" batch will be judged on when the last page turns. The dev panel can force-unlock
     // any charm by id, but it cannot manufacture a run, and this is the cheap way to see WHY one
     // of them is not going to fire without replaying thirteen pages to find out.
@@ -47291,7 +47291,7 @@ function buildDevApi() {
     // to js/bonus.js. Spot the Slip's swaps are authored, so its own check is `slips()`.
     bonus: {
       // `endless` says whether the game has a side at all, and `endlessBest` is what has been
-      // done on it — two different questions, and a game with a side and no runs answers the
+      // done on it: two different questions, and a game with a side and no runs answers the
       // first yes and the second nothing.
       list: () => BONUS_GAMES.map((g) => ({ id: g.id, name: g.name, ready: g.ready,
         endless: bonusHasEndless(g), endlessBest: endlessRecord(g).plays ? endlessRecord(g).best : null,
@@ -47334,8 +47334,8 @@ function buildDevApi() {
             out.push(p ? { song: p.song.title, shape: p.shape, fellBack: p.fallback,
                            hand: p.hand.map((c) => `${c.word} (${c.count})`).join("  ") } : null);
           } else if (id === "then-what") {
-            // Every page after the third is dealt as a run would deal it — allowed to cross a
-            // section — so a sample shows both shapes rather than ten of the easy one.
+            // Every page after the third is dealt as a run would deal it, allowed to cross a
+            // section, so a sample shows both shapes rather than ten of the easy one.
             const p = buildChainPuzzle(songs, Math.random, 120, new Set(recent), { cross: i >= CHAIN_EASY_PAGES });
             if (p) recent.push(p.song.title);
             out.push(p ? { song: p.song.title, crossed: p.crossed, fallbacks: p.fallbacks,
@@ -47405,7 +47405,7 @@ function buildDevApi() {
         deal.forEach((s) => { albums[s.album] = (albums[s.album] || 0) + 1; });
         return { dealable: deal.length, of: allSongs.length, barred: by, albums };
       },
-      // How often a builder succeeds within its own retry budget — a failure here means the
+      // How often a builder succeeds within its own retry budget: a failure here means the
       // fairness guards have been tightened past what the catalogue can serve.
       audit: (id, n = 200) => {
         const { lineIndex, ctx } = bonusIndexes();
@@ -47454,15 +47454,15 @@ function buildDevApi() {
           uncovered: songs.filter((s) => !slipSwaps.has(s.title)).map((s) => s.title), realLyric,
           commonestFakes: [...fakes].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([w, c]) => `${w} ${c}`) };
       },
-      /* Aaron or Jack. `who()` reads the live page — what was asked and what the answer really
-         is — because the player is shown a title and nothing else, so there is no
+      /* Aaron or Jack. `who()` reads the live page, what was asked and what the answer really
+         is, because the player is shown a title and nothing else, so there is no
          way to check a page against the data by looking at it.
 
          `credits()` is the one that matters before shipping a data change. It reports the pool
          the game actually deals and the split it deals at, which is the number the whole design
          rests on: pooling the four records is what drops "always say Aaron" from a winning
          strategy to a coin flip, and a fifth record appended to PRODUCER_ALBUMS without
-         re-measuring would quietly undo that. `orphans` is the other half — titles in
+         re-measuring would quietly undo that. `orphans` is the other half: titles in
          producers.json that match nothing in songs.json, which do not throw and would otherwise
          only show up as pages that mysteriously never come round. */
       who: () => {
@@ -47471,7 +47471,7 @@ function buildDevApi() {
                  answer: bonusPuzzle.by, credit: bonusPuzzle.credit, picked: whoPlayed,
                  spent: +((performance.now() - bonusPageStart) / 1000).toFixed(2) };
       },
-      /* The Capitals. `caps()` reads the live page for `who()`'s reason exactly — the player is
+      /* The Capitals. `caps()` reads the live page for `who()`'s reason exactly: the player is
          shown a sentence and nothing else, so there is no way to check a page against the data
          by looking at it.
 
@@ -47480,7 +47480,7 @@ function buildDevApi() {
          the pool is authored rather than generated, so it is a number that can silently FALL if
          a title is respelled in either file, and a game whose pool quietly halves plays exactly
          the same as one that did not. `orphans` is the other half, reported by
-         installSecretMessages at load and re-counted here — rows in secret-messages.json that
+         installSecretMessages at load and re-counted here: rows in secret-messages.json that
          match nothing in songs.json, which do not throw and would otherwise only ever show up as
          songs that mysteriously never come round. `oneWord` is the Say My Name charm's pool: if
          it ever reaches zero, that charm has become unwinnable without anything failing. */
@@ -47498,7 +47498,7 @@ function buildDevApi() {
         /* The orphans are the ones the LOAD dropped, read back from what it kept. Recomputing
            them from `secretMessages` here was the first version and it was worse than useless: a
            dropped row is by definition not in that map, so the check could only ever answer
-           "none" — which is what it answered on the day two titles really were being dropped. */
+           "none", which is what it answered on the day two titles really were being dropped. */
         const orphans = secretMessageOrphans.slice();
         const barred = [];
         for (const [title] of secretMessages)
@@ -47533,7 +47533,7 @@ function buildDevApi() {
          `penPool()` is the one to run before touching PEN_ALBUMS or PEN_GUESTS, and it answers
          the two questions this pool can go wrong on. `share` is the DEALT split, which should
          read a third each whatever the pool's own shape is, because a page picks its bucket
-         before it picks its song — if it ever drifts off a third, the bucket dealing has been
+         before it picks its song; if it ever drifts off a third, the bucket dealing has been
          broken and a blind tapper has a favourite card again. `albumOracle` is the meta the
          pool exists to kill: the score of a player who knows nothing but each record's habit
          and always plays it. Across all twelve records that number is 61% against a blind 33%;
@@ -47558,7 +47558,7 @@ function buildDevApi() {
           byAlbum[x.album][c.bucket]++;
         });
         /* The album oracle: for each bucket, how often the record a page came off has that
-           bucket as its own commonest answer — averaged over the three, because the deal is
+           bucket as its own commonest answer, averaged over the three, because the deal is
            balanced across them and not across the pool. That average IS the score of a player
            who has learned the records and nothing else. */
         let oracle = 0;
@@ -47731,7 +47731,7 @@ function buildDevApi() {
         },
         // Walk a whole record in, which is the only sane way to eyeball the finished sheet and
         // the charms without typing thirty-one titles by hand. It banks FOR REAL, exactly as the
-        // shelf has always treated a fabricated run — `__dev.seed.removeAch(id)` is the way back,
+        // shelf has always treated a fabricated run; `__dev.seed.removeAch(id)` is the way back,
         // and resetTracks() clears the board. `stop` gives the record up after that many tracks, for
         // the sheet finished in red pen, which banks nothing.
         fill: (album = null, wrong = 0, stop = 0) => {
@@ -47754,7 +47754,7 @@ function buildDevApi() {
         /* IS THE SHEET ACTUALLY ON THE PAPER'S LINES? The whole look of this game now rests on
            the answer, and it is the one thing on the page that goes wrong invisibly: a row half
            a line off the rule does not throw, does not warn and does not look broken in a
-           screenshot — it just makes the page feel slightly cheap, which is exactly the
+           screenshot. It just makes the page feel slightly cheap, which is exactly the
            complaint the sheet was rebuilt to answer. So it is measured rather than eyeballed.
            Run it after changing anything above the list (the HUD, the clock, the heading), at
            a couple of widths and at both ends of the text-size setting. */
@@ -47784,7 +47784,7 @@ function buildDevApi() {
            The board is the twin of the shelf's `covers()` and it exists for the same reason: a
            collage that reads beautifully at 300px and turns to mud at 127 has failed at the only
            size that matters, and a phone is where this board spends half its life. Every record
-           is drawn twice over — once as it sits with no time on it and once wearing one — because
+           is drawn twice over, once as it sits with no time on it and once wearing one, because
            the time label is pasted over the art and a motif that the label ruins is invisible
            until a record has been played. It also names any album borrowing a picture off its own
            hash instead of being spoken for by name in ALBUM_MOTIF. */
@@ -47815,7 +47815,7 @@ function buildDevApi() {
         return bonusScore;
       },
       /* The clean-sweep clock, for the three games that keep one. It is the hardest thing on
-         the shelf to test honestly — a real one costs ten perfect pages — and it is invisible
+         the shelf to test honestly, a real one costs ten perfect pages, and it is invisible
          while a run is in progress by design, so there is nothing on screen to check it against
          either. `clock()` reads where the run stands, `sweep(n)` moves the run's own baseline so
          the next sweep lands on a chosen time (pair it with `fill(10)`, which is a clean sweep),
@@ -47837,7 +47837,7 @@ function buildDevApi() {
         if (!g) return `no such game: ${BONUS_GAMES.map((x) => x.id).join(", ")}`;
         if (!bonusSweeps(g)) return `${id} keeps no sweep time`;
         // A sweep with no play behind it is a state real play cannot reach, and the shelf reads
-        // it as UNPLAYED — so a seed meant for eyeballing the strip would show nothing at all.
+        // it as UNPLAYED, so a seed meant for eyeballing the strip would show nothing at all.
         // The run that swept is therefore banked too, at the full marks it must have scored.
         if (!bonusRecord(id).plays) recordBonusRun(id, bonusMaxScore(g), bonusMaxScore(g));
         // Snapped to the hundredth the board really stores, so a seeded time is one a played
@@ -47860,7 +47860,7 @@ function buildDevApi() {
         return redactWorth;
       },
       /* Only Here. `only()` prints the dealt hand with every card's true count and which one is
-         the optimal pick — the reveal shows all of that, but not before the page is over, and a
+         the optimal pick; the reveal shows all of that, but not before the page is over, and a
          hand has to be checkable while it is still a question. `deal(shape)` forces a hand shape
          ("wide", "tight" or "exotic", which is a tight hand re-rolled until it carries a false
          exotic), and `write(w)` plays a card by word or by index.
@@ -47948,8 +47948,8 @@ function buildDevApi() {
         judgeGap();
         return bonusPuzzle.answer;
       },
-      // Settle whatever page is on screen with a chosen outcome, so the verdict — the banner,
-      // its detail, the countdown — can be eyeballed on any game without answering
+      // Settle whatever page is on screen with a chosen outcome, so the verdict, the banner,
+      // its detail, the countdown, can be eyeballed on any game without answering
       // honestly. Goes through the one settle path, so the in-place reveals fire too.
       verdict: (ok = true, timeout = false) => {
         if (!bonusGame || !bonusPuzzle || bonusLocked) return "no live bonus page";
@@ -47962,7 +47962,7 @@ function buildDevApi() {
       /* Eyeball the covers as a family: every one at the three sizes it really ships at
          (open on the desk, closed on the shelf, and the thumbnail beside the play screen's
          title), plus the blank kraft an unwritten game gets. The thumbnail row is the one
-         that matters — a collage that reads beautifully at 200px and turns to mud at 24 is
+         that matters: a collage that reads beautifully at 200px and turns to mud at 24 is
          a cover that has failed at the only size it has to survive. */
       covers: () => {
         if (!$("bonusBody")) return "open the shelf first";
@@ -48038,7 +48038,7 @@ function buildDevApi() {
       },
       end: () => endBonusRun(),
       // The back-cover-as-PNG keepsake, mirroring __dev.card for the bracelet. Needs a finished
-      // run on screen — `fill()` below is the fastest way to one. `open()` is the one to
+      // run on screen; `fill()` below is the fastest way to one. `open()` is the one to
       // reach for: it eyeballs the layout (and the ten titles' truncation, which is where
       // this card breaks) without a download or a clipboard round trip.
       back: {
@@ -48055,7 +48055,7 @@ function buildDevApi() {
           return url;
         },
       },
-      // Fabricate a finished run — real puzzles, `wins` of them ticked — and go straight to the
+      // Fabricate a finished run, real puzzles, `wins` of them ticked, and go straight to the
       // back cover. Its listing is the one surface that needs ten SETTLED rounds
       // to look at, and playing ten out honestly to check a layout is a waste of an afternoon.
       fill: (wins = 7) => {
@@ -48070,7 +48070,7 @@ function buildDevApi() {
           bonusRound = n;   // the ramps read it
           const p = buildBonusPuzzle();
           if (!p) continue;
-          // The SAME question the real page turn asks, never a second list — see bonusBansRepeats.
+          // The SAME question the real page turn asks, never a second list, see bonusBansRepeats.
           if (bonusBansRepeats()) bonusRecentSongs.push(p.song.title);
           const ok = n <= wins;
           // Points games get a plausible spread rather than a flat number, so the track
@@ -48116,7 +48116,7 @@ function buildDevApi() {
         return `${bonusGame.name}: ${bonusScore}${bonusNet(bonusGame) ? "" : "/" + bonusMaxScore(bonusGame)}`;
       },
       /* The endless side's own fill: `pages` cleared and then the one that ends it, straight to
-         the back cover. The listing is the surface that needs it most — a truncated slice of a
+         the back cover. The listing is the surface that needs it most: a truncated slice of a
          forty-page run cannot be eyeballed any other way, and playing forty pages honestly to
          look at a heading is not a test. Banks a real depth on the endless board and earns the
          endless charms for real, exactly as `fill` does on the finite side. */
@@ -48174,15 +48174,15 @@ function buildDevApi() {
       /* The shelf's charms. Nine of the sixteen come off a finished run and `fill(10)` already
          reaches those; these are the ones a run cannot be fabricated into, because they turn on
          something that happens DURING a page and is gone by the end card. `charms.state()` is
-         the one to read first — it reports what the live page and run currently satisfy, which
+         the one to read first: it reports what the live page and run currently satisfy, which
          is the only way to tell "the condition didn't hold" from "the unlock isn't wired".
          Use __dev.seed.removeAch(id) to un-earn one and test it again. Note that a fabricated
-         run earns charms for real, exactly as it banks a score for real — the shelf has never
+         run earns charms for real, exactly as it banks a score for real; the shelf has never
          honoured devNoLog, and one half of a fake run counting is worse than both halves. */
       charms: {
         /* What the ending's charm row is currently printing, and why. An empty row is the
            expected state on most runs, so the one thing worth being able to see is whether it
-           is empty because nothing unlocked or because the row itself is broken — `earned` is
+           is empty because nothing unlocked or because the row itself is broken; `earned` is
            the run's ledger and `printed` is what actually reached the screen, and the two
            disagreeing is the bug. `drawn` says the row is in the DOM at all, which separates
            "an ending with no charms" from "not on an ending". */
@@ -48211,7 +48211,7 @@ function buildDevApi() {
             recordBonusRun(g.id, bonusMaxScore(g), bonusMaxScore(g), bonusTimed(g), null, true));
           if ($("bonusBody")) renderBonusPage();
           return BONUS_GAMES.map((g) => g.id); },
-        // Answer the live Only Here page with the COMMONEST card in the hand — I Bought It,
+        // Answer the live Only Here page with the COMMONEST card in the hand, I Bought It,
         // which is otherwise a mistake you have to make on purpose.
         worst: () => {
           if (!bonusGame || bonusGame.id !== "only-here" || !bonusPuzzle) return "no hand on screen";
@@ -48244,7 +48244,7 @@ function buildDevApi() {
       },
       /* A batch of pages as the lens would deal them, without playing any of them. `titleAt` is
          the number that matters: how many words in before the stream says the song's own name,
-         which is the worst case a page can cost — -1 meaning the song never names itself and the
+         which is the worst case a page can cost, -1 meaning the song never names itself and the
          page runs to the end of the lyric. It took a lens argument the moment it moved off
          __dev.bonus.sample, since a sample of the wrong section is a sample of nothing. */
       sample: (n = 10, lensId = null) => {
@@ -48272,8 +48272,8 @@ function buildDevApi() {
       },
       /* Fabricate a finished run and go straight to the results, the shelf's `fill` for the
          mode that no longer ends on a back cover. Ten honest pages is four minutes of metronome, and
-         the surfaces that need ten SETTLED pages — the strand's tints and metronomes, the page
-         listing, the best-time copy — are the ones you want to look at twenty times in a row.
+         the surfaces that need ten SETTLED pages, the strand's tints and metronomes, the page
+         listing, the best-time copy, are the ones you want to look at twenty times in a row.
          `named` is how many were named and `snaps` how many of those were named on sight, so
          the strand's metronome can be seen at none, some and all without waiting for a lucky
          run. `wrong` and `handouts` are the two things the charms need and a fabricated run
@@ -48292,7 +48292,7 @@ function buildDevApi() {
         bonusLog = [];
         bonusScore = 0;
         // The skills recap is part of what this is for, so the run earns its XP the same way a
-        // played one does — page by page, through the real accumulator — rather than arriving
+        // played one does, page by page, through the real accumulator, rather than arriving
         // at the results with whatever the last run happened to leave behind.
         ruthlessXp = { resolve: 0, tempo: 0 };
         ruthlessStreak = 0;
@@ -48301,7 +48301,7 @@ function buildDevApi() {
           const song = deal[(n * 7) % deal.length];
           const ok = n <= named;
           // A snapped page is named inside the window, an ordinary one somewhere past it, and a
-          // given-up one costs what the valve really costs — so the run's total is a time a real
+          // given-up one costs what the valve really costs, so the run's total is a time a real
           // run could have posted rather than a number that only looks like one.
           const words = ok ? (n <= snaps ? Math.max(1, snapAt - (n % 2))
                                          : snapAt + 6 + (n % 17))
@@ -48323,7 +48323,7 @@ function buildDevApi() {
           `${Math.min(handouts, named)} handed to you, ${wrong} wrong typed`;
       },
       /* Ruthless Game. `drip(n)` pulls the next n words onto the page without waiting for the
-         metronome — the only way to reach the back half of a stream in less than a minute — and
+         metronome, the only way to reach the back half of a stream in less than a minute, and
          `stream()` reports where the page stands, including the word the title finally lands on.
          `name()` answers it and `giveup()` takes the penalty (unlocking the button first, since
          the point of testing a give-up is the settle, not the twenty words in front of it). */
@@ -48348,7 +48348,7 @@ function buildDevApi() {
           : "not settled";
       },
       /* What the deal can and cannot land on. A ten-page run never shows you a bar, so this is
-         the only way to check that an exclusion caught what it was written for — and, more to
+         the only way to check that an exclusion caught what it was written for, and, more to
          the point, that it caught nothing else. Pass a reason to list those songs in full. */
       pool: (why = null, lensId = null) => {
         const lens = lensId ? ruthlessLens(lensId) : null;
@@ -48361,7 +48361,7 @@ function buildDevApi() {
       },
       /* Every lens measured at once: what it can deal, how often the stream can end the page on
          its own, and whether the median each lens declares (which is what prices its give-up)
-         still matches the catalogue. Run it after adding songs — a lens whose `named` falls out
+         still matches the catalogue. Run it after adding songs: a lens whose `named` falls out
          of the others' band is a lens leaning on the give-up instead of on the song. */
       lenses: () => ruthlessLensAudit(allSongs),
       giveup: () => {
@@ -48390,8 +48390,8 @@ function buildDevApi() {
       },
       reset: () => { resetRuthless(); repaintRuthless(); return "ruthless board cleared"; },
     },
-    // The randomiser. A weighted draw is untestable by clicking it — you'd need fifty runs to
-    // tell a working lean from a broken one — so everything here exists to read the distribution
+    // The randomiser. A weighted draw is untestable by clicking it; you'd need fifty runs to
+    // tell a working lean from a broken one, so everything here exists to read the distribution
     // without starting a game. `sample` is the one that actually proves the weighting.
     random: {
       // The live pool: every configuration the draw can currently land on, unplayed first.
@@ -48399,12 +48399,12 @@ function buildDevApi() {
         cat: e.cat, label: e.label, token: e.token, played: !!loadRandomSeen()[e.token],
       })).sort((a, b) => (a.played - b.played) || a.cat.localeCompare(b.cat)),
       // Per-category shape of the draw: size, how much is still unplayed, and the share of the
-      // draw it commands once the lean is applied. The share is the number to read — a category
+      // draw it commands once the lean is applied. The share is the number to read: a category
       // whose entries are all unplayed should be visibly fatter than one that's exhausted.
       summary: () => poolSummary(buildRandomPool(), loadRandomSeen(), RANDOM_UNPLAYED_WEIGHT, goalLean()),
       // What the pinned goal is doing to the draw: the charm, and every entry it fattens. The
       // one thing to check here is that a pin with no open destination leans NOTHING rather than
-      // leaning everything — `entries: []` on an unearned pin is the honest "no door yet" case.
+      // leaning everything; `entries: []` on an unearned pin is the honest "no door yet" case.
       goalLean: () => {
         // Read-only, like the lean itself: reported off the STORED pin rather than through
         // currentGoal(), which would pin something new on an unpinned notebook and make the
@@ -48438,7 +48438,7 @@ function buildDevApi() {
         resolveRandomDifficulty(e); openDeal(e);
         return e.label;
       },
-      // Draw n times and tally where they landed — the real check on the weighting. Compare the
+      // Draw n times and tally where they landed: the real check on the weighting. Compare the
       // category counts against summary()'s shares, and `unplayed` against how much of the pool
       // is unplayed: the lean is working when the first number is well above the second.
       sample: (n = 1000) => {
@@ -48477,13 +48477,13 @@ function buildDevApi() {
         };
       },
       // Force a category, so a single shelf's dispatch can be exercised on demand. Ignores the
-      // weighting entirely — this is a dispatch test, not a draw test.
+      // weighting entirely; this is a dispatch test, not a draw test.
       cat: (id) => {
         const opts = buildRandomPool().filter((e) => e.cat === id);
         if (!opts.length) return `nothing playable in "${id}": try ${RANDOM_CATEGORIES.map((c) => c.id).join(", ")}`;
         const entry = opts[Math.floor(Math.random() * opts.length)];
         // The draw resolves a difficulty for the categories that take one before dispatching, and
-        // Infinite reads it straight off the entry — so forcing a category has to do it too, or
+        // Infinite reads it straight off the entry, so forcing a category has to do it too, or
         // this shortcut hands startInfinite an undefined mode.
         resolveRandomDifficulty(entry);
         return dispatchRandom(entry);
@@ -48491,14 +48491,14 @@ function buildDevApi() {
       roll: () => rollRandom(),                        // the button, from the console
       throwDice: () => throwDice($("randomGear")),     // the throw alone, nothing dealt
       seen: () => loadRandomSeen(),                    // the raw ledger
-      // Mark everything playable as seen — the "played it all" end state, where the lean
+      // Mark everything playable as seen: the "played it all" end state, where the lean
       // switches off and the draw is the category shares alone. Check with sample().
       seeAll: () => { for (const e of buildRandomPool()) markRandomSeen(e.token); return poolSummary(buildRandomPool(), loadRandomSeen()); },
       // Clear the ledger WITHOUT re-seeding: the next draw treats the whole notebook as
       // unplayed, which is the fresh-notebook state. A reload re-seeds from the boards.
       reset: () => { resetRandomSeen(); return "ledger cleared: reload to re-seed from the boards"; },
     },
-    // The pinned goal. Like the randomiser, a draw you cannot judge by clicking it once —
+    // The pinned goal. Like the randomiser, a draw you cannot judge by clicking it once;
     // `sample` is the one that proves the category weighting is doing its job, and `pool`
     // is where a mis-tagged charm shows up (wrong cat, or a `sitting` that shouldn't be).
     goal: {
@@ -48512,7 +48512,7 @@ function buildDevApi() {
       })).sort((x, y) => x.cat.localeCompare(y.cat) || x.id.localeCompare(y.id)),
       // Per-category shape, and the share of the draw each commands. Because the draw picks a
       // category first, every category here should come out at 1/n regardless of how many
-      // charms sit in it — that equality IS the fix for the classic-run lopsidedness.
+      // charms sit in it; that equality IS the fix for the classic-run lopsidedness.
       summary: () => {
         const pool = goalPool(), byCat = {};
         for (const a of pool) {
@@ -48562,7 +48562,7 @@ function buildDevApi() {
         families: loadCharmFolds().filter((id) => id.startsWith("fam:")).map((id) => id.slice(4)),
         sections: [...ACH_GROUPS.map((g) => g.id), "secret"],
       }),
-      // Fold or unfold one section by id — a group id, or "secret" for the trailing one.
+      // Fold or unfold one section by id: a group id, or "secret" for the trailing one.
       set: (id, folded = true) => { setSectionFold(id, !!folded); return loadCharmFolds(); },
       all: () => { [...ACH_GROUPS.map((g) => g.id), "secret"].forEach((id) => setSectionFold(id, true)); return loadCharmFolds(); },
       // Every family shut at once: the state the tabs were rebuilt for, and the fastest way to
@@ -48604,7 +48604,7 @@ function buildDevApi() {
         return `${f ? f.label : "The locked drawer"} ${shut ? "shut" : "open"}`;
       },
     },
-    /* Charm tiers — the authored `tier` on each ACHIEVEMENTS row, drawn as a material finish on
+    /* Charm tiers: the authored `tier` on each ACHIEVEMENTS row, drawn as a material finish on
        the tile (punched at 2, struck at 3). There is no telemetry behind this and there never
        will be, so the only thing that can be checked mechanically is the SHAPE of the pass:
        stray values, and whether band 3 has quietly stopped being a handful. The judgement calls
@@ -48649,7 +48649,7 @@ function buildDevApi() {
         return `${tiles.length} tiles drawn as ${cls || "pencil"}: re-render the page to restore`;
       },
     },
-    // Normal-mode novelty bias — the coverage nudge that favours un-encountered words in Normal.
+    // Normal-mode novelty bias: the coverage nudge that favours un-encountered words in Normal.
     // "Encountered" is read from the lifetime tally (words + misses), so there's no separate store
     // to reset; forget() clears the tally's word history (leaving song/album counts) to replay it.
     novelty: {
@@ -48664,10 +48664,10 @@ function buildDevApi() {
       unseen: () => playableWords.filter((w) => !encounteredWords().has(w)),   // words Normal will lean toward
       live: () => (noveltySeen ? { active: true, seen: noveltySeen.size } : { active: false }),  // is the current run biased?
       // Wipe just the encountered history (tally words + misses) so coverage resets to zero. Leaves
-      // song/album tallies and everything else intact — this only replays the "have I seen it" side.
+      // song/album tallies and everything else intact; this only replays the "have I seen it" side.
       forget: () => { const t = loadSongTally(); t.words = {}; t.misses = {}; saveSongTally(t); localStorage.removeItem(WORD_CAUGHT_KEY); return { seen: 0, total: playableWords.length }; },
     },
-    // Keepsakes — the collectible polaroid set. Grant/backdate/clear polaroids so the three
+    // Keepsakes: the collectible polaroid set. Grant/backdate/clear polaroids so the three
     // develop states (locked / developing / developed) can be eyeballed without the 13-min
     // wait. These write the store directly (no toast); earnPolaroid is the real earn path.
     keepsakes: {
@@ -48874,7 +48874,7 @@ function buildDevApi() {
         return out;
       },
     },
-    // Album Focus — force any album's board state without grinding runs, then eyeball
+    // Album Focus: force any album's board state without grinding runs, then eyeball
     // the pinned board (fresh / played / beaten / perfected + the gold-leaf treatment).
     album: {
       board: () => loadAlbumFocus(),
@@ -48929,14 +48929,14 @@ function buildDevApi() {
       },
       reset: () => { resetAlbumFocus(); if ($("albumFocusBody")) renderAlbumFocusPage(); },
       /* Winning one, rather than writing one down. `set` and `fill` above forge the BOARD,
-         which is all the quilt needs — but the board is the last thing an album run
+         which is all the quilt needs, but the board is the last thing an album run
          touches. Everything before it (the results card's status line, the charms, the ink
          unlock, the gild landing on the star while the player is still looking at it) only
          happens on the way through endAlbumFocus, and there is no way to forge a path.
          So these fabricate thirteen real pages of the album and finish through the genuine
          endGame. `album` defaults to the live run's, so mid-run `__dev.album.win()` ends the
          run you are sitting in. Options ride on devSimulate: { diff, hints, misses, lyrics }.
-         `hints` is the one worth knowing about — the board refuses to mark an album beaten on
+         `hints` is the one worth knowing about: the board refuses to mark an album beaten on
          a hinted run, and win("Red", { hints: 1 }) is the only quick way to see that branch. */
       win: (a, opts = {}) => {
         const live = gameType === "album" && focusAlbum;
@@ -49073,7 +49073,7 @@ function buildDevApi() {
         recordLineupRun(cards.map((id) => ({ id, won: true })), lineupDiff);
         return window.__dev.lineup.board();
       },
-      /* Force the STRUCK state — dealt, committed to, and lost every time. There is no other
+      /* Force the STRUCK state: dealt, committed to, and lost every time. There is no other
          way to see it short of deliberately losing a run, and it is half of what the goal-deck
          panel prints, so testing that panel without this means hand-writing localStorage. */
       strike: (...ids) => {
@@ -49091,7 +49091,7 @@ function buildDevApi() {
     },
     // Guest shelf. Two halves: the FETCH (a catalogue is read out of its file, so `counts` /
     // `inspect` prove one parses and report exactly what a pass and a round would draw, and
-    // `drop` clears the session cache so the next open re-fetches — the only way to re-test
+    // `drop` clears the session cache so the next open re-fetches, the only way to re-test
     // the loading state, or a file you just edited, without a reload), and the BOARD (force a
     // pass's admitted stamp without grinding a 13/13). `corpus` is the one that matters when
     // something looks wrong mid-run: it reports which catalogue the globals are actually
@@ -49102,8 +49102,8 @@ function buildDevApi() {
       slots: () => ({ filled: GUESTS.length, comingSoon: GUESTS_COMING_SOON.length,
         total: GUEST_SHELF_SLOTS, perRail: guestPerRail() }),
       /* Every guest's wash, and the check this exists for: an `era` the stylesheet has no rule
-         for. Nothing throws on a bad one — data-era just matches no rule and the run plays on
-         the bare root palette — so it is invisible unless something asks. Hannah Montana
+         for. Nothing throws on a bad one: data-era just matches no rule and the run plays on
+         the bare root palette, so it is invisible unless something asks. Hannah Montana
          ("speak-now") and Billie Eilish ("folklore") both shipped that way and nobody noticed,
          which is the argument for this row. A guest wash is four rules (day, night and both
          high contrasts), and `partial` names one that is missing some, which plays fine in
@@ -49177,7 +49177,7 @@ function buildDevApi() {
         records: (c.albums || []).map((a) => [a.album, (a.songs || []).length]),
       })),
       // The catalogue's bead palette, audited against its own songs: which colour every
-      // record or voice draws, and — the failure this exists to catch — the songs that would
+      // record or voice draws, and, the failure this exists to catch, the songs that would
       // string an UNCOLOURED bead because their album or voice has no entry in the palette.
       // A silent fall-through to the era's --bead looks like a rendering bug from the strand.
       palette: (id) => loadGuest(id || (GUESTS[0] && GUESTS[0].id)).then((c) => {
@@ -49212,7 +49212,7 @@ function buildDevApi() {
       aged: (svg) => agedSealSvg(svg),
       dark: (svg) => darkSealSvg(svg),
       // Every seal on screen must be id-re-scoped or copies of the same seal fight over their
-      // shared gradient ids — see sealMarkup. The gallery paints 33 at once into a document
+      // shared gradient ids: see sealMarkup. The gallery paints 33 at once into a document
       // that may already be holding the play page's corner stamp, so it needs this too.
       markup: (svg) => sealMarkup(svg),
     },
@@ -49222,7 +49222,7 @@ function buildDevApi() {
       open: () => openChallenges("start"),
       start: (id) => startChallenge(id),
       // Where the live run stands against the bar it will actually be judged on, in the
-      // rule's own unit — the very numbers the results screen's goal line will print. Worth
+      // rule's own unit: the very numbers the results screen's goal line will print. Worth
       // having separately from `getState()`, because the whole point of the goal line is that
       // a challenge's measure is often NOT the page count on screen: beads banked, characters
       // written, lines recalled word-for-word, rounds survived. Reads state, changes nothing.
@@ -49235,7 +49235,7 @@ function buildDevApi() {
         const secs = c.seconds != null ? c.seconds : challengeMode(c).seconds;
         return `${d ? "  (dark) " : ""}${c.name} · ${challengeTagline(c, `${secs} seconds each`)}`;
       })).join("\n"),
-      /* The margin — what the run can still afford to get wrong. `state` is the live reading
+      /* The margin: what the run can still afford to get wrong. `state` is the live reading
          and touches nothing; the other three burn pages to reach a state worth looking at.
          Null on the rules the margin stays silent on (see MARGIN_BLIND), which is itself the
          quickest way to check a rule is on the right side of that line. */
@@ -49244,7 +49244,7 @@ function buildDevApi() {
         spend: (n) => burnSlips(Math.max(1, n | 0)),
         // One slip left: the last page on which a miss is still survivable.
         brink: () => { const m = challengeSlips(); return m ? burnSlips(m.left - 1) : null; },
-        // Past the end — the run cannot reach its target any more, which is the note itself.
+        // Past the end: the run cannot reach its target any more, which is the note itself.
         doom: () => { const m = challengeSlips(); return m ? burnSlips(m.left + 1) : null; },
       },
       // startChallenge silently refuses a locked challenge, so `start` alone can't reach any
@@ -49254,7 +49254,7 @@ function buildDevApi() {
       // Mark challenges beaten so their flourish charms come out from behind the ??? mask
       // (achMasked reads `defeated`). `id` targets one; omit for all. Writes storage direct
       // rather than through markChallengeDefeated, so no charms, tokens or seals fire off a
-      // dev flip — the flourish itself still has to be earned by playing the run properly.
+      // dev flip; the flourish itself still has to be earned by playing the run properly.
       defeat: (id) => { const st = loadChallengeState();
         const ids = id ? [id] : CHALLENGE_ORDER;
         ids.forEach((k) => { st[k] = { ...challengeRecord(k), unlocked: true, defeated: true }; });
@@ -49292,7 +49292,7 @@ function buildDevApi() {
           saveChallengeState(st);
           if ($("challengesBody")) renderChallengesPage(); return ids.length; },
       },
-      // Choose Your Path — raise a perk fork on the page you're on, so the fork cards and their
+      // Choose Your Path: raise a perk fork on the page you're on, so the fork cards and their
       // drawn marks can be looked at without playing four pages first. Only inside a Path run,
       // because picking a perk applies it and turns the page like the real fork does.
       path: {
@@ -49305,7 +49305,7 @@ function buildDevApi() {
         turf: (scene) => { if (TURF_SCENES.includes(scene)) turfScene = scene; return turfScene; },
         marks: () => Object.keys(PERK_MARKS),
       },
-      // Devil's Path — inspect the curse categories and the offer pool the cap allows.
+      // Devil's Path: inspect the curse categories and the offer pool the cap allows.
       // `simulate` runs N bargains headlessly, to show that each is between two categories and that
       // no run takes two time curses.
       devil: {
@@ -49358,7 +49358,7 @@ function buildDevApi() {
         peek: (on) => { challDetailPeek = on !== false;
           if (challSelectedId) renderChallengeDetail(challSelectedId); return challDetailPeek; },
         // BLANK PAPER AUDIT. The card reserves the taller of its two readings on every line
-        // it swaps, so a wordy dark `desc` no longer shoves the button down — it punches a
+        // it swaps, so a wordy dark `desc` no longer shoves the button down; it punches a
         // hole in the LIGHT card instead, and that hole is invisible while you are writing
         // the dark copy. This measures it: `light` is how much empty paper the base reading
         // is now sitting above, `dark` the same for the dark one, in px at the current
@@ -49404,7 +49404,7 @@ function buildDevApi() {
         // Open every dark side through the REAL gate so it can be played from the UI, not just
         // via dark.start's force hatch: marks each dark-side-bearing challenge unlocked + base-
         // defeated (the two things darkSideUnlocked / challengeUnlocked check), WITHOUT touching
-        // darkDefeated — so the dark sides show as still-to-beat, ready to actually playtest.
+        // darkDefeated, so the dark sides show as still-to-beat, ready to actually playtest.
         // Writes storage directly rather than through markChallengeDefeated, so no achievements,
         // charms or tokens fire from a dev unlock. `id` targets one; omit for all.
         unlockAll: (id) => { const st = loadChallengeState();
@@ -49435,7 +49435,7 @@ function buildDevApi() {
         lose: (kind) => impostorGameOver(kind || "answered"),      // "answered" | "timeout" | "falseflag"
         // The run's page-by-page telemetry, which is the thing to check after a run rather
         // than during one: what each page was, what the player DID on it, and how long it
-        // took. Every page a decoy or a fatal misjudgement resolved should carry a `secs` —
+        // took. Every page a decoy or a fatal misjudgement resolved should carry a `secs`;
         // an `act` with no time beside it means an impostor path slipped past the stopwatch.
         pages: () => Array.from({ length: Math.max(roundResults.length, round) }, (_, i) => ({
           page: i + 1,
@@ -49451,19 +49451,19 @@ function buildDevApi() {
           timeouts: gameTimeouts, pagesResolved: roundResults.length,
           untimedPages: roundResults.map((_, i) => i + 1).filter((n) => typeof roundTimes[n - 1] !== "number") }),
       },
-      // Switch-Up's dark side — which pages change their mind, and a way not to wait for one.
+      // Switch-Up's dark side, which pages change their mind, and a way not to wait for one.
       switchup: {
         pages: () => switchHand.map((line, i) => ({ page: i + 1, opens: line ? "line" : "title", flips: switchFlips.has(i + 1) })),
         state: () => ({ page: round, wants: roundLyricOnly ? "line" : "title", flipsAt: switchFlipAt || null, flipped: switchFlipped }),
         flip: () => { flipSwitchPage(); return roundLyricOnly ? "line" : "title"; },
       },
-      // Wildcard — inspect / pin the per-round sub-rule (useful for verifying that the
+      // Wildcard: inspect / pin the per-round sub-rule (useful for verifying that the
       // rarity stamp, the reveal and getState().valid all describe the same in-rule set).
       wildcard: {
         ids: () => ["oneword", "twoword", "long", "vowel", "consonant", "notitle", "titleword", "vanish", "scramble", "album"],
         current: () => roundWildcard && roundWildcard.id,
         previous: () => lastWildcardId,
-        // On a dark run `force` also takes a FUSED id ("vowel+long") — see pairs() below.
+        // On a dark run `force` also takes a FUSED id ("vowel+long"): see pairs() below.
         force: (id) => { devForcedWildcardId = id || null; return devForcedWildcardId; },
         clear: () => { devForcedWildcardId = null; },
         // Dark: every legal PAIR for the page on screen, with how many songs survive each.
@@ -49478,7 +49478,7 @@ function buildDevApi() {
           }));
         },
       },
-      // Deep Cut — the album tally, and (dark) the album dealt for the run.
+      // Deep Cut: the album tally, and (dark) the album dealt for the run.
       deepcut: {
         album: () => currentChallenge && currentChallenge.album,   // the DEALT album, or null on base
         need: () => (currentChallenge && currentChallenge.need) || 5,
@@ -49488,7 +49488,7 @@ function buildDevApi() {
           currentChallenge.album = album || pickDealtAlbum(currentChallenge.need);
           renderDeepCutCounter(); return currentChallenge.album; },
       },
-      // Sea of Songs — the tap-a-title grid minigame.
+      // Sea of Songs: the tap-a-title grid minigame.
       sea: {
         tiles: () => seaTiles.map((t) => ({ title: t.song.title, valid: t.valid })),   // this page's grid
         valids: () => seaTiles.filter((t) => t.valid).map((t) => t.song.title),         // which tiles are answers
@@ -49496,7 +49496,7 @@ function buildDevApi() {
         answer: () => { const v = seaTiles.find((t) => t.valid); if (v) onSeaTileClick(seaTiles.indexOf(v)); },  // tap a correct tile
         win: () => { score = (CHALLENGE_BY_ID["sea-of-songs"].target) || 9; endGame(); },
       },
-      // Long Story Long — the tally, what each page paid into it, and the shortcuts past the
+      // Long Story Long: the tally, what each page paid into it, and the shortcuts past the
       // one thing that genuinely cannot be playtested at speed: typing 900 characters by hand
       // to reach the win path. `price` grades a phrase without spending the page, so the
       // capping rule (typed vs matched span) can be checked against real lyric and real junk.
@@ -49515,7 +49515,7 @@ function buildDevApi() {
         add: (n) => { gameInk = Math.max(0, gameInk + (n | 0)); devMarkInkFilled(); renderInkBanner(); return gameInk; },
         win: () => { gameInk = inkTarget(); devMarkInkFilled(); endGame(); },
       },
-      // Odd One Out / Whose Line? — the two tap grids that judge their own tile.
+      // Odd One Out / Whose Line? The two tap grids that judge their own tile.
       oddone: {
         tiles: () => tapTiles.map((t) => ({ title: t.song.title, odd: t.correct })),  // this page's grid
         odd: () => (tapTiles.find((t) => t.correct) || {}).song?.title || null,       // the tile to tap
@@ -49548,7 +49548,7 @@ function buildDevApi() {
         },
         // What the draw actually produced: the line's length against the floor it had to
         // clear, and whether it's one of the source song's repeated (hook) lines. On a dark
-        // page `hook` should be false — unless the fallback draw fired for want of a
+        // page `hook` should be false, unless the fallback draw fired for want of a
         // hook-free line, which is exactly the case worth being able to see.
         drawn: () => {
           if (!whosePuzzle) return null;
@@ -49565,7 +49565,7 @@ function buildDevApi() {
         // base asks for 10, so the base target wouldn't be a win on a dark run.
         win: () => { score = (currentChallenge?.target) || CHALLENGE_BY_ID["whose-line"].target; endGame(); },
       },
-      // Wrapped Like A Chain — the letter the next title has to start with, and what can
+      // Wrapped Like A Chain: the letter the next title has to start with, and what can
       // still extend it. `legal` matters because it is exactly what the base run's dropdown
       // hands over (rankMatches filters through roundAcceptsSong): the dark side's whole lever
       // is taking that list away, so being able to read it here is how you check a page was
@@ -49580,7 +49580,7 @@ function buildDevApi() {
         legal: () => currentSongs.map((s) => s.title),
         // Walk every letter the way pickChainWord does, under the run's LIVE pool and noTitle
         // settings, and report which ones a word could still be drawn for. A dark run widens
-        // the bucket, so this should get fuller, not thinner — proof the guard didn't narrow.
+        // the bucket, so this should get fuller, not thinner: proof the guard didn't narrow.
         letters: () => {
           const bucket = wordBuckets[effectivePool()] || playableWords;
           const out = {};
@@ -49592,7 +49592,7 @@ function buildDevApi() {
         },
         win: () => { score = (currentChallenge?.target) || CHALLENGE_BY_ID["wrapped-chain"].target; endGame(); },
       },
-      // On Tour! — tonight's album and the songs that would clear this page. `legal` is the
+      // On Tour! Tonight's album and the songs that would clear this page. `legal` is the
       // list the base run's dropdown was quietly filtering to, and the dark side's lever is
       // taking it away. `nonStudio` is the dark side's second lever read back: on a studioOnly
       // run it must be empty, or a night nobody knows the running order of got booked anyway.
@@ -49608,7 +49608,7 @@ function buildDevApi() {
           distinct: new Set(tourSetlist).size }),
         win: () => { score = (currentChallenge?.target) || CHALLENGE_BY_ID["on-tour"].target; endGame(); },
       },
-      // The risk batch — the shared bead economy behind Press Your Luck / Confidence Wager /
+      // The risk batch: the shared bead economy behind Press Your Luck / Confidence Wager /
       // Double Or Nothing / Insurance. `state` is the one read-out that answers "where did
       // that number come from", and `beads` lets a run be dropped straight onto its target
       // to exercise the win path without playing 13 honest pages.
@@ -49622,7 +49622,7 @@ function buildDevApi() {
           stake: roundStake, stakeChosen,
           deepest: beadRideBest,
           tokens: insuranceTokens, insured: roundInsured, spent: insuranceSpent, dead: insuranceDead,
-          beadScored: beadScoredRule(),          // false on Insurance — it holds no beads at all
+          beadScored: beadScoredRule(),          // false on Insurance: it holds no beads at all
           trinkets: riskTrinket.map((v, i) => (v ? i + 1 : 0)).filter(Boolean),   // pages wearing a horseshoe
           skull: riskSkull.map((v, i) => (v ? i + 1 : 0)).filter(Boolean),    // the page the run died on
           saved: riskSaved.map((v, i) => (v ? i + 1 : 0)).filter(Boolean),    // pages a shield took the miss for
@@ -49631,12 +49631,12 @@ function buildDevApi() {
         beads: (n) => { if (n != null) score = Math.max(0, n | 0); renderRiskBanner(); renderBracelet(); return score; },
         // Fabricate a run of `n` won pages. Insurance's win check reads roundResults.length
         // (surviving all thirteen is half of what it asks for), which `beads` alone can never
-        // satisfy — so without this, checking Untouchable or Let The Players Play means playing thirteen
+        // satisfy, so without this, checking Untouchable or Let The Players Play means playing thirteen
         // real pages by hand. Same idea as bonus.fill: the run's shape, without the sitting.
         pages: (n) => { const k = Math.max(0, Math.min(TOTAL_ROUNDS, n == null ? TOTAL_ROUNDS : n | 0));
           roundResults = Array.from({ length: k }, () => true);
           renderBracelet(); return roundResults.length; },
-        // Drop the run on its target and finish it — the win path, without 13 real pages.
+        // Drop the run on its target and finish it: the win path, without 13 real pages.
         // Insurance's target is not a score: it wins by having survived thirteen pages, so the
         // run has to be GIVEN thirteen pages rather than a number (see `pages` above).
         win: () => { if (!riskRuleActive()) return null;
@@ -49647,7 +49647,7 @@ function buildDevApi() {
           } else score = riskTarget();
           return endGame(); },
       },
-      // Press Your Luck — the escalating pot. `pot` shows what a bank would pay right now.
+      // Press Your Luck: the escalating pot. `pot` shows what a bank would pay right now.
       press: {
         pot: () => ({ pot: beadPot, ride: beadRide, nextWorth: (beadRide + 1) * PRESS_RIDE_STEP, banked: beadsBanked,
           floor: pressMinRide(), locked: beadPot > 0 && beadRide < pressMinRide() }),
@@ -49658,7 +49658,7 @@ function buildDevApi() {
           earned: beadRideBanked >= PRESS_FLOURISH_RIDE }),
         // The dark side's lever, on its own: is the pot banked-out-of-reach right now, and how
         // many more pages have to be ridden before the offer comes back. On a base run the
-        // floor is 0, so this always reads unlocked — which is the honest control case.
+        // floor is 0, so this always reads unlocked, which is the honest control case.
         lock: () => ({ floor: pressMinRide(), ride: beadRide,
           locked: beadRide < pressMinRide(), ridesLeft: Math.max(0, pressMinRide() - beadRide) }),
         bank: () => bankPot(),                                  // bank whatever is riding
@@ -49671,7 +49671,7 @@ function buildDevApi() {
             steps.push({ ride: k, pot, bankable: k >= floor }); }
           return { steps, trinketAt: PRESS_TRINKET_RIDE, floor, target: riskTarget() }; },
       },
-      // Confidence Wager — the per-page stake. `set` skips the panel (or pre-answers it).
+      // Confidence Wager: the per-page stake. `set` skips the panel (or pre-answers it).
       wager: {
         stake: () => ({ stake: roundStake, chosen: stakeChosen, max: riskMaxStake(), affordable: Math.min(riskMaxStake(), score),
           alwaysMax: wagerAlwaysMax }),
@@ -49686,11 +49686,11 @@ function buildDevApi() {
           revealPromptWord();                     // a stake answered is a card turned over
           if (open) startTimer();                 // the panel was gating the clock; answer it and run
           renderRiskBanner(); return roundStake; },
-        // What the card back is offering to bet on, and the word it is hiding — the one place
+        // What the card back is offering to bet on, and the word it is hiding: the one place
         // the two can be read side by side to check a band or a tally line reads true.
         // `shown` is what the panel would actually print: on the dark side the rarity half is
         // dropped, so a `spread` that reads true but never reaches the card is the thing this
-        // has to make visible. `tier` going too is deliberate — the tease is styled by rarity,
+        // has to make visible. `tier` going too is deliberate: the tease is styled by rarity,
         // so leaving the attribute on would repaint the read we just took away.
         tease: () => (wagerRuleActive() ? { ...wagerTease(), word: currentWord, concealed: wordConcealed,
           selfOnly: !!currentChallenge.wagerTeaseSelf,
@@ -49699,7 +49699,7 @@ function buildDevApi() {
         // Which page this run deals its one rare word on (0 on the dark side); set it to look at the slip.
         rarePage: (n) => { if (n != null) wagerRarePage = n | 0; return wagerRarePage; },
       },
-      // Double Or Nothing — the same pot, doubling. Shelved with its challenge (see CHALLENGES
+      // Double Or Nothing: the same pot, doubling. Shelved with its challenge (see CHALLENGES
       // in config.js), so nothing carries rule "doubleup" and there is no run for these to read.
       // The pot tools they lean on are Press Your Luck's and stay live above; uncomment this
       // block together with the roster entry. `chain` reads where a run stands mid-offer, and
@@ -49716,10 +49716,10 @@ function buildDevApi() {
       //   simulate: (n) => ({ trinketAt: PRESS_TRINKET_RIDE, target: riskTarget(),
       //     steps: Array.from({ length: n || 6 }, (_, k) => ({ ride: k + 1, pages: k + 1, pot: 2 ** k })) }),
       // },
-      // Insurance — sudden death and the shields against it.
+      // Insurance: sudden death and the shields against it.
       insurance: {
         // Shields are worth survival and nothing else since the 2026-09-01 rework, so there is
-        // no `worth` to read here any more — what a shield buys is the page it is spent on.
+        // no `worth` to read here any more; what a shield buys is the page it is spent on.
         tokens: (n) => { if (n != null) { insuranceTokens = Math.max(0, n | 0); renderRiskBanner(); }
           return { tokens: insuranceTokens, spent: insuranceSpent, insured: roundInsured,
             pagesSurvived: roundResults.length, dead: insuranceDead }; },
@@ -49731,7 +49731,7 @@ function buildDevApi() {
         // As if an uninsured miss had landed: the run is dead and this page wears the skull.
         kill: () => { insuranceDead = true; riskSkull[Math.max(0, round - 1)] = true; renderBracelet(); return insuranceDead; },
       },
-      // Vanishing Word — the word blanks after revealMs. Blank Space wants a run written
+      // Vanishing Word: the word blanks after revealMs. Blank Space wants a run written
       // entirely into that blank, so `win(false)` is the spoiled control case.
       vanishing: {
         blind: () => vanishAnsweredBlind,               // is Blank Space still alive this run?
@@ -49739,7 +49739,7 @@ function buildDevApi() {
         win: (blind) => { vanishAnsweredBlind = blind !== false;
           score = (CHALLENGE_BY_ID["vanishing-word"].target) || 10; endGame(); },
       },
-      // One Of A Kind — the run ends on the named song and banks the PAGE it landed on, the
+      // One Of A Kind: the run ends on the named song and banks the PAGE it landed on, the
       // shelf's only low-wins record. Everything here exists to test that scoring without
       // waiting for the draw to put the target's word in front of you.
       newsong: {
@@ -49748,7 +49748,7 @@ function buildDevApi() {
         // The page it was landed on, i.e. the run's score. 0 until it lands.
         found: () => newSongFoundPage,
         // Does THIS page accept the target? The forced word only comes round once, so most
-        // pages answer no — which is the thing worth being able to check.
+        // pages answer no, which is the thing worth being able to check.
         fits: () => !!challengeTargetSong && currentSongs.some((s) => s.title === challengeTargetSong.title),
         // Re-point the live page at a word the target really holds, then name it: the whole
         // end path (found page → run ends → record) in one call, from any round.
@@ -49758,7 +49758,7 @@ function buildDevApi() {
           submitAnswer(challengeTargetSong);
           return { page: newSongFoundPage, word: currentWord };
         },
-        // Name the target on a page it does NOT fit — the soft reject that spends a guess,
+        // Name the target on a page it does NOT fit: the soft reject that spends a guess,
         // and at zero the "out of guesses" loss.
         miss: () => { if (challengeTargetSong) submitAnswer(challengeTargetSong);
           return newSongLives; },
@@ -49767,7 +49767,7 @@ function buildDevApi() {
         // the banner first, so it can be fired over and over on one page.
         burst: () => { renderNewSongBanner(); return burstNewSongTitle(); },
       },
-      // Deep Cut — five correct off one album. Been Here All Along wants the WHOLE run off it,
+      // Deep Cut: five correct off one album. Been Here All Along wants the WHOLE run off it,
       // so `win(false)` adds a stray from a second album to prove the charm withholds.
       deepCut: {
         leader: () => deepCutLeader(),                  // {album, count} the tally is building on
@@ -49779,7 +49779,7 @@ function buildDevApi() {
           endGame();
         },
       },
-      // Both Of Us — the multi-word page. `check` is the honest read: it re-derives, straight
+      // Both Of Us: the multi-word page. `check` is the honest read: it re-derives, straight
       // off the song lyrics, which of this page's words each "answer" really holds, so a
       // generated page can be verified without trusting the narrowing that built it.
       both: {
@@ -49795,7 +49795,7 @@ function buildDevApi() {
           missing: bothWordsMissing(s),
         })),
         answer: () => { if (currentSongs[0]) submitAnswer(currentSongs[0]); },   // name a song that holds them all
-        // Name a song holding SOME of the words but not all — the soft-reject path.
+        // Name a song holding SOME of the words but not all: the soft-reject path.
         half: () => { const s = currentLyricSongs.find((x) => !currentSongs.includes(x));
           if (s) submitAnswer(s); return s ? s.title : null; },
         // The LIVE challenge's target, not the roster entry's: the dark side wins at six, and
@@ -49811,7 +49811,7 @@ function buildDevApi() {
         answer: () => { if (currentSongs[0]) submitAnswer(currentSongs[0]); },
         win: () => { score = CHALLENGE_BY_ID["the-1"].target; endGame(); },
       },
-      // Double Trouble / Name Three — the "name N different songs a page" rule.
+      // Double Trouble / Name Three: the "name N different songs a page" rule.
       multi: {
         need: () => (currentChallenge && currentChallenge.need) || 2,           // songs this page wants
         named: () => roundNamed.slice(),                                        // named so far this page
@@ -49827,7 +49827,7 @@ function buildDevApi() {
             submitAnswer(s);
           }
           return roundNamed.slice(); },
-        // Name a song already banked this page — the duplicate soft reject.
+        // Name a song already banked this page: the duplicate soft reject.
         repeat: () => { const t = roundNamed[0]; const s = t && currentSongs.find((x) => x.title === t);
           if (s) submitAnswer(s); return t || null; },
         // How many of this pool's words a floor of `n` songs leaves (multiWordRoom): for tuning
@@ -49839,7 +49839,7 @@ function buildDevApi() {
         win: (id) => { const c = CHALLENGE_BY_ID[id || "name-three"];
           score = (c && c.target) || 8; endGame(); },
       },
-      // Common Thread — the "type the shared word" inversion.
+      // Common Thread: the "type the shared word" inversion.
       common: {
         puzzle: () => commonPuzzle && { word: commonPuzzle.word,
           lines: commonPuzzle.lines.map((x) => ({ song: x.song.title, line: x.line })) },
@@ -49851,8 +49851,8 @@ function buildDevApi() {
       },
     },
     // The album board's beaten count, seeded straight in. The count now drives a figure that
-    // grows a side per album — thirteen distinct drawings between an empty board and a full
-    // one — and nobody is going to play twelve albums out to check that the decagon reads.
+    // grows a side per album: thirteen distinct drawings between an empty board and a full
+    // one, and nobody is going to play twelve albums out to check that the decagon reads.
     albumBoard: {
       beaten: (n) => {
         const board = {};
@@ -50020,7 +50020,7 @@ function buildDevApi() {
         return window.__dev.accessibility.get();
       },
     },
-    // Address-bar routes. The panel URLs are easy to get wrong in exactly one direction —
+    // Address-bar routes. The panel URLs are easy to get wrong in exactly one direction:
     // a slug that opens fine in-app but 404s when pasted cold, because the copy in 404.html
     // or sw.js was never updated. `open` exercises the in-app half; `link` hands you the URL
     // to paste into a fresh tab, which is the half that actually proves the bounce works.
@@ -50243,7 +50243,7 @@ async function init() {
   $("achievementsBtn").addEventListener("click", () => openAchievements("start"));
   $("viewAchievementsBtn").addEventListener("click", () => openAchievements("results"));
   $("achievementsBackBtn").addEventListener("click", () => backToPlace(achievementsBackTarget, achievementsBackScrollY));
-  // How to play — the bottom-left corner link, and the card's own paging. The arrows are
+  // How to play: the bottom-left corner link, and the card's own paging. The arrows are
   // delegated because renderHowTo replaces them on every turn.
   $("howToPlayLink").addEventListener("click", openHowToFromCorner);
   // On a phone the corner links leave the desk for the foot of the front page's sheet (the
@@ -50261,11 +50261,11 @@ async function init() {
     seatCornerLinks();
   }
   $("howToBackBtn").addEventListener("click", () => backToPlace(howToBackTarget, doorScrollY.howto));
-  // Glossary — its own back target, plus two ways in from elsewhere: the "see also" jumps inside
+  // Glossary: its own back target, plus two ways in from elsewhere: the "see also" jumps inside
   // the page, and any `data-gloss` term anywhere in the notebook (delegated, since those live in
   // bodies that re-render).
   $("glossaryBackBtn").addEventListener("click", () => backToPlace(glossaryBackTarget, doorScrollY.glossary));
-  // Graveyard — back, the two paging arrows, the return to the map, and a tap on any plot row.
+  // Graveyard: back, the two paging arrows, the return to the map, and a tap on any plot row.
   // All delegated: the body re-renders whole on every view change.
   $("graveyardBackBtn").addEventListener("click", () => backToPlace(graveyardBackTarget, doorScrollY.graveyard));
   $("creditsBackBtn").addEventListener("click", () => backToPlace(creditsBackTarget, doorScrollY.credits));
@@ -50369,7 +50369,7 @@ async function init() {
   $("masteryBtn").addEventListener("click", () => openMastery("start"));
   $("viewMasteryBtn").addEventListener("click", () => openMastery("results"));
   $("masteryBackBtn").addEventListener("click", () => backToPlace(masteryBackTarget, doorScrollY.mastery));
-  // Keepsakes modal — opened from the camera icon beside the gear, closed by ✕, scrim, or ESC.
+  // Keepsakes modal: opened from the camera icon beside the gear, closed by ✕, scrim, or ESC.
   $("keepsakesGear").addEventListener("click", openKeepsakes);
   $("randomGear").addEventListener("click", () => { rollRandom(); });
   $("randomGear").addEventListener("animationiteration", varyDiceRattle);
@@ -50380,7 +50380,7 @@ async function init() {
   $("keepsakesModal").addEventListener("keydown", (e) => {
     trapDialogTab(e, $("keepsakesModal"), $("keepsakesModal").querySelector(".settings-card"));
   });
-  // Starbucks Lovers keepsake — the misheard "long list of ex-lovers", typed into ANY text field.
+  // Starbucks Lovers keepsake: the misheard "long list of ex-lovers", typed into ANY text field.
   document.addEventListener("input", (e) => {
     const t = e.target;
     if (t && typeof t.value === "string" && /starbucks lovers/i.test(t.value)) earnPolaroid("starbucks-lovers");
@@ -50494,7 +50494,7 @@ async function init() {
   window.addEventListener("scroll", noteGuestLook, { passive: true });
   $("againBtn").addEventListener("click", () => {
     // A Daily reopened from the Stats calendar turns back to the calendar, not the
-    // front page — this button relabels itself for that visit (see applyAgainBtnLabel).
+    // front page; this button relabels itself for that visit (see applyAgainBtnLabel).
     // The relabel waits for the turn to land: the page being turned away is a clone of this
     // one, so doing it first would show "Turn back to the front page" all the way through it.
     if (archivedDailyDate) { closeArchivedDaily(); return; }
@@ -50525,7 +50525,7 @@ async function init() {
     setMode(stepUpTo);
     startGame();
   });
-  // Quit / give up mid-game — first tap arms, second tap leaves (see armQuit).
+  // Quit / give up mid-game: first tap arms, second tap leaves (see armQuit).
   $("quitBtn").addEventListener("click", armQuit);
 
   // Sound icon: a straight toggle beside the gear, no modal and no confirm.
@@ -50565,12 +50565,12 @@ async function init() {
     if ($("settingsModal").classList.contains("open")) renderSettingsBody();
   }));
 
-  // Settings modal — openable from any screen (gear), closed by ✕, scrim, or ESC.
+  // Settings modal: openable from any screen (gear), closed by ✕, scrim, or ESC.
   $("settingsGear").addEventListener("click", openSettings);
   $("settingsCloseBtn").addEventListener("click", closeSettings);
   $("settingsScrim").addEventListener("click", closeSettings);
   window.addEventListener("resize", showOpenDivider);   // a phone turned on its side and back lost the open tab
-  // Custom-mode "Change" modal — closed by ✕, scrim, ok, or ESC.
+  // Custom-mode "Change" modal: closed by ✕, scrim, ok, or ESC.
   $("customModalCloseBtn").addEventListener("click", closeCustomModal);
   $("customModalScrim").addEventListener("click", closeCustomModal);
   $("settingsModal").addEventListener("wheel", routeSettingsWheel, { passive: false });
@@ -50607,7 +50607,7 @@ async function init() {
     // A decided run is banked as the finished run it is; only a run left part-way is folded.
     if (screens.game.classList.contains("active")) { if (runDecided()) endGame(); else { markLeftRun(); foldRunProgress(); } }
     // Hand today's daily back on the way out. Without this a plain refresh mid-daily would
-    // lock the player out of their own run until the stale claim timed out — the reloaded
+    // lock the player out of their own run until the stale claim timed out; the reloaded
     // page is a new holder id, so it cannot recognise the claim it left behind.
     endDailyOwnership();
   });
@@ -50735,7 +50735,7 @@ async function init() {
     // fresh player with the first-run welcome when we're not launching into a game.
     const startedFromWord = maybeStartFromWordParam();
     // Reveal the notebook, and only once its page-turn has fully settled open whatever the URL
-    // asked for — or, failing that, bring up the first-run splash (waiting for the turn to settle
+    // asked for, or, failing that, bring up the first-run splash (waiting for the turn to settle
     // stops the overlay flashing in mid-layout before it snaps to centre). Someone who followed a
     // link to /records asked for a page, not an introduction, so a deep link silences the welcome
     // the same way a ?word= link does.
@@ -50764,7 +50764,7 @@ async function init() {
     idle(() => loadPolaroidArt(), { timeout: 4000 });
   }
 
-  // Dev cheats panel — only loaded behind the ?dev flag, so it costs nothing in
+  // Dev cheats panel: only loaded behind the ?dev flag, so it costs nothing in
   // normal play. The module is committed but inert until armed (see devActive).
   if (devActive()) {
     loadSigns();   // the panel's So Many Signs audit reads the pictures without opening the shelf

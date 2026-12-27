@@ -11,7 +11,7 @@
 // Why the fonts are inlined as base64: an SVG drawn through an <img> onto a canvas
 // renders in an isolated context that will NOT reach out for @font-face files, even
 // same-origin ones. So Caveat and Courier Prime are fetched once, base64'd, and
-// written straight into the card's <style> — otherwise the typewriter/handwriting
+// written straight into the card's <style>; otherwise the typewriter/handwriting
 // text silently falls back to a system font in the exported PNG.
 
 import { TAPE_PRINTS } from "./tapeprints.js";
@@ -114,10 +114,10 @@ function heartHandsMark(markup, x, y, w, h, fill) {
 const DARK_CHIP = { day: ["#2f2145", "#e6daf5"], night: ["#54397f", "#f0e6fb"] };
 
 // One strip of frosted washi tape with hand-torn edges, matching the app's real tape
-// (see styles.css .nav-tape): a warm translucent kraft strip that lifts off the page —
+// (see styles.css .nav-tape): a warm translucent kraft strip that lifts off the page,
 // torn silhouette, translucent fill, a diagonal sheen, faint fibre grain, soft shadow.
 // Positioned by its top-left corner; `idx` disambiguates the per-strip clip id. `tint`
-// is the colour washed through the strip — kraft by default, the game's own colour when
+// is the colour washed through the strip: kraft by default, the game's own colour when
 // a bonus sleeve pins itself down.
 const TORN_TAPE = [[5,0],[96,0],[91,20],[97,40],[88,60],[96,80],[90,100],[8,100],[4,80],[10,60],[3,40],[7,20]];
 export function washiTape(x, y, w, h, rot, idx, tint = "rgba(201,178,122,0.42)", printed = false) {
@@ -274,7 +274,7 @@ export function buildCardSVG(meta, fontCss) {
     rules += `<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="${v.rule}" stroke-width="1"/>`;
   }
   // One chip: the value in the hand over its label in the typewriter, centred on cx.
-  // A stat value is a name as often as it is a number — a challenge, an album, a guest — and
+  // A stat value is a name as often as it is a number: a challenge, an album, a guest, and
   // a name clipped to "Vanishing W…" fails at the one job the chip has. So the ink shrinks
   // to fit its column first, to two thirds of its size, and only a value still too long after
   // that is trimmed. Numbers, which fit at full size, are untouched.
@@ -412,7 +412,7 @@ export async function downloadPng(render, filename) {
 // Copy a rendered keepsake to the clipboard. Throws if the browser can't write images
 // to the clipboard (older Firefox), letting the caller fall back to a download. The
 // blob is handed to ClipboardItem as a PROMISE so the write stays inside the user
-// gesture even while the fonts + raster resolve (required by Safari) — which is why
+// gesture even while the fonts + raster resolve (required by Safari), which is why
 // `render` is passed in uncalled and must not be awaited here.
 export async function copyPng(render) {
   if (!navigator.clipboard || typeof window.ClipboardItem !== "function") {

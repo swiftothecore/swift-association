@@ -118,8 +118,8 @@ export function wordVariants(word) {
 // A handful of prompt words have an UNRELATED word sitting one silent "e" away, and English
 // spells that other word's inflections as the prompt word plus an ordinary suffix: star + ed
 // and stare + d are the same five letters, so "he stared at me" answered the word "star".
-// No rule separates these — the consonant-doubling rule that wrongly gives car→carry is the
-// same one that rightly gives star→starry — so the collisions are named instead.
+// No rule separates these: the consonant-doubling rule that wrongly gives car→carry is the
+// same one that rightly gives star→starry, so the collisions are named instead.
 // Each list is the OTHER word's family, never the prompt word's own: scar keeps scarred,
 // scarring and scars, it only loses the forms that belong to "scare".
 // Not listed, deliberately: breath/breathe, which are one family (breathed is a form of the
@@ -187,7 +187,7 @@ export function falseFriendGuard(word) {
 // nothing to disown. It lets a caller tell "the veto refused this token" apart from "this
 // token has nothing to do with the word", which is a distinction worth saying out loud:
 // "he stared at me" on a page for "star" is a rejection a player will argue with, and the
-// game's near-miss nudge answers it. Never use this to MATCH — the veto exists because
+// game's near-miss nudge answers it. Never use this to MATCH; the veto exists because
 // these forms belong to another word entirely.
 export function falseFriendRegex(word) {
   if (!FALSE_FRIENDS[canonicalMatchText(word).toLowerCase()]) return null;
@@ -215,7 +215,7 @@ const RX_CACHE = new Map();
 const RX_CACHE_MAX = 4000;
 
 // Lenient (strict falsy) also matches the inflected forms above (cheat→cheats);
-// strict requires the exact word. `strict` is an explicit boolean here — the game
+// strict requires the exact word. `strict` is an explicit boolean here; the game
 // wrapper resolves its default from effectiveStrict() before calling.
 export function wordRegex(word, strict) {
   const canonical = canonicalMatchText(word);
@@ -313,8 +313,8 @@ export function indexMatches(index, word, strict) {
 // The ADD-ONLY half of the lenient match: the word kept whole, with letters only ever added to
 // the end of it. "haze" reaches "hazes", "hazed" and "hazing"; it does not reach "hazy", because
 // getting there means taking the "e" off first. Two of the four alternations above survive the
-// cut — the bounded suffix tail, and the doubled final consonant (admit → admitted, run →
-// running, which really is only letters added) — and the two that mutate the stem are dropped:
+// cut: the bounded suffix tail, and the doubled final consonant (admit → admitted, run →
+// running, which really is only letters added), and the two that mutate the stem are dropped:
 // the silent-e drop and the consonant+y→i swap both REPLACE a letter before they add any, and
 // the g-dropped "lovin'" alternate takes one away.
 //
@@ -322,13 +322,13 @@ export function indexMatches(index, word, strict) {
 // match is what makes a page winnable from a half-remembered lyric, and every mode still uses
 // it. This exists for Common Thread, where the answer IS a word rather than a song. There, one
 // word has to run through every line on the page, and "close enough to another form of it" makes
-// the puzzle unreadable — you can see what the lines share or you cannot, and a rule that quietly
+// the puzzle unreadable; you can see what the lines share or you cannot, and a rule that quietly
 // accepts a word you can't see in front of you is a rule nobody can play to.
 export function addedVariants(word) {
   const w = canonicalMatchText(word).toLowerCase();
   const alts = [exactWordBody(w) + STEM_TAIL];
   // A word that already ends in "e" spells its past and agent forms by adding a single letter to
-  // the whole word — haze → hazed, love → loved, haze → hazer — and STEM_TAIL cannot reach them,
+  // the whole word: haze → hazed, love → loved, haze → hazer, and STEM_TAIL cannot reach them,
   // because it deliberately carries no bare "d" (it would buy car → card and ten → tend). The
   // lenient matcher gets there through the silent-e alternate instead, which is exactly the
   // alternate dropped above. Gating the bare tail on that final "e" is what keeps it honest: an

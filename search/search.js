@@ -1,5 +1,5 @@
 "use strict";
-// Swift to the Lyric — the lyrics searcher. Reuses the game's matching core
+// Swift to the Lyric: the lyrics searcher. Reuses the game's matching core
 // (../js/match.js), helpers (../js/util.js), and album data (../js/config.js) so a
 // search returns exactly the lines the game would count as a match. Loads songs.json
 // itself and works off the structured `sections` (label + lines) so every hit knows
@@ -71,7 +71,7 @@ function albumTabInk(color) {
 let SONGS = [];                  // flat: { title, album, sections:[{label, lines}] }
 let FAMILY = new Map();          // song -> the song its other cuts belong to (versionFamilies)
 const ALBUM_INDEX = new Map();   // album name -> release order (from songs.json order)
-const PROMPT_WORDS = new Set();  // words.json (lowercased) — only these can "play in the game"
+const PROMPT_WORDS = new Set();  // words.json (lowercased): only these can "play in the game"
 
 // Section TYPES present in the data (for the structural filter), in a sensible order.
 const SECTION_ORDER = ["(intro)", "Intro", "Verse", "Pre-Chorus", "Chorus", "Post-Chorus",
@@ -83,7 +83,7 @@ let SECTION_TYPES = [];
 const state = { q: "", terms: [], mode: "stem", grouped: true, section: "any", pos: "any" };
 
 /* ---------- persistence (shared-origin localStorage) ----------
-   We remember the two "how to search" preferences (match mode + layout) across visits —
+   We remember the two "how to search" preferences (match mode + layout) across visits,
    the one thing the popular competitor explicitly doesn't. The content filters
    (section/position) are deliberately NOT persisted: a sticky filter silently hiding
    results on the next visit is a trap. Both still travel in the deep-link hash. */
@@ -168,7 +168,7 @@ async function loadData() {
   if (!res.ok) throw new Error("Failed to load songs.json");
   const grouped = await res.json();
   grouped.forEach((g, i) => ALBUM_INDEX.set(g.album, i));
-  // The prompt-word list the game plays from — gates the "play this word" link so it
+  // The prompt-word list the game plays from: gates the "play this word" link so it
   // only appears for words a round can actually start on. A miss is non-fatal: the game
   // re-validates and silently ignores an unknown ?word=, so a stale list never breaks play.
   for (const w of await wordList) PROMPT_WORDS.add(String(w).toLowerCase());
@@ -382,7 +382,7 @@ function fuzzyTermRanges(line, term) {
 }
 
 // Substring ("letters inside a word") match: the query letters appearing consecutively
-// anywhere inside a single word — test in pro⟨test⟩ed. This is deliberately NOT a game-valid
+// anywhere inside a single word: test in pro⟨test⟩ed. This is deliberately NOT a game-valid
 // match (the game only counts whole words and their forms), so it's a wordplay/curiosity
 // tool and the UI labels it as such. It returns just the matched letters' range (not the
 // whole word) so the mark is tight.
@@ -499,7 +499,7 @@ function activeTerms() {
 
 // Narrate the live match/layout combination in plain English (empty before there's a word
 // to describe, so the pristine start screen stays uncluttered). Deliberately does NOT
-// enumerate stem forms — the matcher over-generates non-words, so we describe, not list.
+// enumerate stem forms: the matcher over-generates non-words, so we describe, not list.
 function renderExplain() {
   const el = $("explain");
   if (!el) return;
@@ -630,7 +630,7 @@ function renderInitial(q) {
   $("results").innerHTML = `<p class="sx-hint">${escapeHtml(msg)}</p>` + recentHTML;
 }
 
-// Lines-per-album for the current result set — drives both the rainbow bar and the
+// Lines-per-album for the current result set; drives both the rainbow bar and the
 // concordance breakdown, so they always agree.
 function albumLineCounts(groups) {
   const counts = new Map();
@@ -756,7 +756,7 @@ function rarityNote(songCount) {
 // The strip is a live region for its one line. The breakdown under it is a dozen buttons, and was read out
 // whole after every few letters typed, over the count anyone was listening for.
 // The concordance strip: which album holds this word most, a rarity read, and a labeled
-// breakdown of the top albums — the readable counterpart to the rainbow bar above it.
+// breakdown of the top albums, the readable counterpart to the rainbow bar above it.
 const CONCORD_TOP = 4;
 function renderConcord(groups, counts, showRarity = true) {
   const entries = [...counts.entries()]
@@ -857,7 +857,7 @@ function render(terms, groups) {
     checkNeverSang(terms);
     return;
   }
-  // "Play this word" — only for a SINGLE term that is a real prompt word the game can
+  // "Play this word": only for a SINGLE term that is a real prompt word the game can
   // start a round on (gated by words.json), so the link never dead-ends.
   // The game's own drawn arrow (CTA_ARROW in js/app.js, which this page cannot import), so a
   // link that crosses over into the game points the way the game does.
@@ -947,7 +947,7 @@ function readHash() {
   }
 }
 // Build a shareable deep-link URL for the current search. We deliberately do NOT write this
-// to the address bar as you type — the URL stays clean during normal use, and a link is only
+// to the address bar as you type; the URL stays clean during normal use, and a link is only
 // minted on demand by the "copy link" button. Incoming deep links are still read on load.
 function buildShareURL() {
   const p = new URLSearchParams();
@@ -1148,7 +1148,7 @@ function init() {
   $("section").addEventListener("change", (e) => { state.section = e.target.value; syncToggles(); runSearch(); });
   $("pos").addEventListener("change", (e) => { state.pos = e.target.value; syncToggles(); runSearch(); });
 
-  // Share/copy link — mints a shareable deep link on demand (the URL is otherwise kept
+  // Share/copy link: mints a shareable deep link on demand (the URL is otherwise kept
   // clean). Delegated since #counter is re-rendered on every search.
   $("counter").addEventListener("click", async (e) => {
     const btn = e.target.closest("#copyLink");
@@ -1162,7 +1162,7 @@ function init() {
       url,
       copyText: url,
     });
-    if (outcome === "cancelled") return;   // sheet dismissed — leave the label alone
+    if (outcome === "cancelled") return;   // sheet dismissed. Leave the label alone
     label.textContent = outcome === "shared" ? "link shared!"
       : outcome === "copied" ? "link copied!" : "copy failed";
     setTimeout(() => { label.textContent = SHARE_LABEL; }, 1600);

@@ -1,4 +1,4 @@
-// Working desk calendar — a wire-bound flip pad lying flat on the writing side
+// Working desk calendar: a wire-bound flip pad lying flat on the writing side
 // of the desk, between the glasses and the mug, open to the REAL current month.
 //
 // index.html carries only the static paper: the sheet, its tooth, the punch
@@ -35,7 +35,7 @@
 // glyph carries a pale lip where the stock it bit into catches the light, and
 // its own density of ink. See pressSheet.
 //
-// The hand marks use seeded jitter — stable within a day so nothing flickers
+// The hand marks use seeded jitter: stable within a day so nothing flickers
 // on re-render, but each day's slash gets its own angle, length and bow, and
 // the pen loop tilts differently every day. The pad is re-rendered whenever
 // app.js says the day has turned (refreshDateSurfaces), so a page left open
@@ -100,7 +100,7 @@ const DOW = ["S", "M", "T", "W", "T", "F", "S"];
 const CAKE_ICING = "#ec85aa";
 
 // One mark per calendar square. Oct 27 is both 1989 and 1989 (Taylor's Version),
-// and two hearts will not fit in a 26px cell — so the earlier, original release
+// and two hearts will not fit in a 26px cell, so the earlier, original release
 // wins the square (they share an album colour anyway, so the day still reads as
 // 1989's). Her birthday outranks everything; a lyric day yields to a release.
 // `songday` is a milestone-table entry for a day a SONG is about rather than a day
@@ -205,7 +205,7 @@ function drawFlecks(g, seed) {
 // One drawing per month rather than one per season, so tearing a sheet off
 // always changes something. Each is drawn in a 0 0 24 24 box centred on 12,12,
 // as open pen line: no fills and no shading, the same ink-on-paper rule the
-// rest of the page keeps. Nothing is symmetrical on purpose — rays, arms,
+// rest of the page keeps. Nothing is symmetrical on purpose: rays, arms,
 // leaves and needles all differ, like marks made by a hand rather than a font.
 //
 // Two months are drawn around what the GRID already stamps on them, because the
@@ -284,8 +284,8 @@ const MONTH_MARKS = [
 
 // The smudge under the mark: a quick pass of highlighter, shrunk to the mark and
 // given its own lopsided edges. Its colour is the
-// season's, which is decoration and not information — the drawing is what says
-// which month it is — so it does not need a colour-blind alternative the way
+// season's, which is decoration and not information; the drawing is what says
+// which month it is, so it does not need a colour-blind alternative the way
 // the album-coloured hearts below do.
 const MARK_WASH_D = "M3.4 8.6 C5.4 5.6 9 4.6 13.4 4.9 C18 5.2 20.6 7.4 20.4 11.6 C20.2 15.8 18.4 19 14.2 19.6 C9.4 20.3 5.2 19.2 3.6 16.2 C2.4 14 2.2 10.4 3.4 8.6 Z";
 const SEASON_WASH = { spring: "#6f8f4a", summer: "#c8912a", autumn: "#b0603a", winter: "#5a7c94" };
@@ -295,8 +295,8 @@ const MARK_SCALE = 1.04;                // the 24-box drawn at ~25px, a touch ta
 const MARK_GAP = 7;                     // paper between the mark and the M of the month
 
 // The mark goes to the LEFT of the month, and the two are centred TOGETHER: the
-// title alone is anchored middle at x=125, which on SEPTEMBER — the longest
-// month — would hang the mark three points off the left edge of a sheet that
+// title alone is anchored middle at x=125, which on SEPTEMBER, the longest
+// month, would hang the mark three points off the left edge of a sheet that
 // starts at 21. Nudging the title right by half the mark's block is also what
 // the eye reads as centred, so it costs nothing to be correct here.
 //
@@ -305,7 +305,7 @@ const MARK_GAP = 7;                     // paper between the mark and the M of t
 // whatever the machine has. That measurement is the one catch: the pad is a
 // desktop-only prop inside a `display: none` layer on a narrow window (and off
 // entirely on the bare desk density), and getBBox on unlaid-out text answers
-// zero. So an unmeasurable pad gets no mark and waits — see watchForLayout.
+// zero. So an unmeasurable pad gets no mark and waits: see watchForLayout.
 function drawMonthMark(svg, title, m, seed) {
   title.removeAttribute("transform");
   const b = title.getBBox();
@@ -561,7 +561,7 @@ function drawFrame(g, mark, cx, cy, colors, s, narrow) {
 }
 
 // The red pen loop around today: a fast ellipse that overshoots past a full turn, plus
-// a lighter echo pass rotated off it — a pen going around twice.
+// a lighter echo pass rotated off it, a pen going around twice.
 //
 // The echo used to be quoted at 0.9 wide and 0.45 opaque, offset half a unit and turned
 // two degrees, which at this size is invisible: what rendered was one tidy oval, so the
@@ -874,7 +874,7 @@ export function render(now) {
 }
 
 // What day the pad is open to. The app's dev date override (window.__devDate,
-// "YYYY-MM-DD", session-only — a reload goes live again) wins, so scrubbing the
+// "YYYY-MM-DD", session-only; a reload goes live again) wins, so scrubbing the
 // date in the dev panel scrubs the calendar with it.
 // Otherwise it is today in the daily's time zone, the day the rollover watcher turns it on.
 function currentDate() {

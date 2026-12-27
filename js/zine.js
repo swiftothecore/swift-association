@@ -5,7 +5,7 @@
 
    Why torn paper rather than another set of marks. The shelf used to be a rack of record
    pressings, where a game's whole identity was one colour and one small drawn mark in the
-   middle of a label — six objects with the same silhouette, told apart by a glyph the size
+   middle of a label: six objects with the same silhouette, told apart by a glyph the size
    of a fingernail. A cover has no shared silhouette to fight: it is a picture, so the eye
    recognises Only Here's contour map and Redacted's blacked-out page from across the page,
    at any size, without reading anything. That is the whole point of the change, and it is
@@ -17,11 +17,11 @@
 
    - FLAT COLOUR ONLY. No gradients, no blurs, no filters. Paper is flat, and the notebook's
      art is ink on paper (never shaded objects). Depth comes from one hard-edged shadow copy
-     of each layer, offset a unit and a half — which is exactly what a stack of cut paper
+     of each layer, offset a unit and a half, which is exactly what a stack of cut paper
      does under a lamp, and it survives being rasterised into a keepsake PNG where a filter
      would not. Texture is made the same way: every bit of it is a flat shape, because the
      only kind of paper grain that survives a rasteriser is grain that is drawn.
-   - THE TEXTURE IS TWO THINGS, AND BOTH ARE DRAWN. A sheet gets a FIBRE edge — a paler copy
+   - THE TEXTURE IS TWO THINGS, AND BOTH ARE DRAWN. A sheet gets a FIBRE edge: a paler copy
      of itself underneath, torn harder, so the pale core of the stock shows in a hair along
      the rip the way it does on real cardstock; it is what separates a torn edge from a
      wiggly cut one. Over the finished collage goes GRAIN: a few hundred flecks of near-black
@@ -44,11 +44,11 @@ import { escapeTags as esc, fnv1a } from "./util.js";
    Everything down to `grain` is EXPORTED, because the bonus shelf is no longer the only
    thing in the notebook made of torn paper: Track by Track's album board (js/sleeves.js)
    pastes its twelve records up out of the same stock. Two modules drawing paper two ways
-   would drift within a month — one would grow a softer tear or a heavier shadow and the
+   would drift within a month: one would grow a softer tear or a heavier shadow and the
    shelf and the board would stop looking like they came off the same desk. So the hands
    live here and the compositions live with whatever is being drawn. */
 
-// Deterministic noise, so a cover is the same cover every time it is drawn — a shelf whose
+// Deterministic noise, so a cover is the same cover every time it is drawn: a shelf whose
 // edges reshuffle on every render is a shelf that looks like it is buffering.
 export function rng(seed) {
   let s = (seed >>> 0) || 0x9e3779b9;
@@ -62,7 +62,7 @@ export function rng(seed) {
 
 /* Roughen a closed polygon into a torn edge. Each side is walked in steps of about
    `step` units and every step lands off the true line by up to `amp`, perpendicular to
-   it — the fibre-and-fluff of a sheet pulled apart rather than cut.
+   it: the fibre-and-fluff of a sheet pulled apart rather than cut.
    The amplitude is deliberately small (about one unit on a 120-wide cover): paper tears
    raggedly at the scale of its fibres, and a big amplitude reads as a badly drawn shape
    instead of a torn one. */
@@ -120,7 +120,7 @@ export function roundRectPts(x, y, w, h, r, per = 4) {
 /* The pale core of a sheet of stock: its colour nudged a fifth of the way to bone, and no
    further. A dyed sheet's core is a shade lighter than its face, not a different colour, and
    the moment the mix gets generous the fibre stops being the same paper and starts being a
-   cream rim drawn round the shape — which on a dark ground is the loudest thing on the cover.
+   cream rim drawn round the shape, which on a dark ground is the loudest thing on the cover.
    Only hex fills are mixed, because a literal is the only thing a cover is allowed to carry
    (see the no-CSS-colour-functions rule) and anything else is handed back untouched. */
 export function core(fill, k = 0.22) {
@@ -130,7 +130,7 @@ export function core(fill, k = 0.22) {
   const rgb = [16, 8, 0].map((sh) => (v >> sh) & 255);
   /* Dark stock gets less than half of even that. A near-black block lifted by the mid-tone
      amount lands on a grey with no relationship to the sheet it came off, and reads as a
-     blurred edge rather than a torn one — which is what an earlier pass did to Redacted's
+     blurred edge rather than a torn one, which is what an earlier pass did to Redacted's
      three blacked-out strips. */
   const lum = 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2];
   const kk = lum < 70 ? k * 0.45 : k;
@@ -141,7 +141,7 @@ export function core(fill, k = 0.22) {
 
 /* One layer of paper: its shadow, its torn fibre, then the sheet. The shadow is a translated
    copy in flat near-black at low alpha, laid down FIRST so it only shows where the sheet does
-   not cover it — along the bottom and right edges, which is where a raised sheet throws one.
+   not cover it: along the bottom and right edges, which is where a raised sheet throws one.
    The fibre is a second copy in the stock's pale core, torn at very nearly the sheet's own
    amplitude but sampled twice as finely, and crucially from its OWN draws on `rand`. That is
    the whole trick: two edges wobbling by the same amount about the same line cross each other
@@ -193,7 +193,7 @@ export function grain(rand, n = 420, fieldW = 124, fieldH = 164) {
    120 x 160 field. They are authored, not generated: the shapes below are a composition
    someone chose, and only the edges are random. The whole field is clipped to the cover's
    own rectangle by the caller, so a shape is free to run off the paper and be trimmed
-   clean at the fold — which is how the sun sits half off the page on Ruthless without
+   clean at the fold, which is how the sun sits half off the page on Ruthless without
    anyone drawing a semicircle. */
 
 /* Spot the Slip's collage. */
@@ -280,12 +280,12 @@ function signPic(r, kind, x, y, sz, rot) {
 }
 
 const COVERS = {
-  /* SPOT THE SLIP — the line that throws. A slate page of ruled taupe strips with one
+  /* SPOT THE SLIP: the line that throws. A slate page of ruled taupe strips with one
      vermillion impostor kicked out of line, longer than the rest and running off the edge.
      The idea is legible at thumbnail size with no reading at all: five things agree and
      one does not. */
   "spot-the-slip": (r) => slipCollage(r),
-  /* NAME THAT SONG — sound coming out of nowhere. Concentric torn bands radiating from a
+  /* NAME THAT SONG: sound coming out of nowhere. Concentric torn bands radiating from a
      cream disc low on the left, on a midnight ground: a line arrives and you have to say
      where it came from. Drawn as filled discs stacked smallest-last rather than as rings,
      because a torn ring needs two ragged edges that must not touch and a stack of discs
@@ -298,7 +298,7 @@ const COVERS = {
     return s;
   },
 
-  /* SING IT BACK — the gap. Rounded frames of plum falling away into a hole, and the hole
+  /* SING IT BACK: the gap. Rounded frames of plum falling away into a hole, and the hole
      is the bone of the cover paper itself showing through the whole stack. The one word
      lifted out of a line, drawn as a place where there is nothing. */
   "sing-it-back": (r) => {
@@ -312,7 +312,7 @@ const COVERS = {
     return s;
   },
 
-  /* REDACTED — a page with its telling words taped over. Manila ground, a cream sheet, thin
+  /* REDACTED: a page with its telling words taped over. Manila ground, a cream sheet, thin
      olive lines of type and three heavy blocks laid across them. One block is lifted at its
      corner, which is the only thing on the cover that says the blocks come OFF. */
   "redacted": (r) => {
@@ -334,7 +334,7 @@ const COVERS = {
     return s;
   },
 
-  /* THE CAPITALS — the booklet's leaves fanned open, and the letters standing up out of the type.
+  /* THE CAPITALS: the booklet's leaves fanned open, and the letters standing up out of the type.
 
      The game is a message hidden inside a printed page by setting a handful of its letters in
      capitals, and that is drawn literally: three leaves of a lyric booklet fanned out from the
@@ -384,7 +384,7 @@ const COVERS = {
     return s + `</g>`;
   },
 
-  /* ONLY HERE — the map. Torn contour islands rising out of a dark sea, with a single
+  /* ONLY HERE: the map. Torn contour islands rising out of a dark sea, with a single
      vermillion pin at the summit: one word that lives in exactly one place. The blob is
      drawn once and scaled about its own centre for each ring, so the island keeps a shape
      while every contour is torn differently. */
@@ -403,7 +403,7 @@ const COVERS = {
     return s;
   },
 
-  /* THEN WHAT — the path over the ridge. Layered violet ridges with a pale road climbing
+  /* THEN WHAT: the path over the ridge. Layered violet ridges with a pale road climbing
      out of the bottom of the page, over the last crest, and gone. The cover asks the
      game's question without a word on it: you can see where the road goes until you
      cannot. */
@@ -413,8 +413,8 @@ const COVERS = {
       f, r, { amp: 1.3, step: 7 });
     let s = ridge(52, "#3b3170", 6) + ridge(78, "#4c3f8a", -3) + ridge(104, "#6a5cb0", 8) + ridge(130, "#8878cb", 2);
     /* The road, as stepping stones rather than a ribbon. A continuous pale strip laid over
-       four ridges reads as a river or a rip in the paper — which is exactly what it looked
-       like — where separate slabs read as something you walk. They shrink as they climb, and
+       four ridges reads as a river or a rip in the paper, which is exactly what it looked
+       like, where separate slabs read as something you walk. They shrink as they climb, and
        the last two are simply NOT THERE: the line of them stops halfway up the hill with
        nothing at the end of it, which is the question the game asks, drawn. */
     [[60, 150, 30, 9], [61, 133, 25, 8], [63, 117, 20, 7], [64, 102, 15.5, 6], [66, 90, 11.5, 5]]
@@ -425,14 +425,14 @@ const COVERS = {
     return s;
   },
 
-  /* RUNNING ORDER — the needle dropped on one band. A black disc low on a marigold field,
+  /* RUNNING ORDER: the needle dropped on one band. A black disc low on a marigold field,
      its groove bands drawn as a stack of torn discs with one of them picked out in vermillion,
      and the tonearm swung in from the top right to land on exactly that band. The game asks
      you to name a POSITION on a record, so the cover draws a position on a record: not the
      song, not the words, just the place the needle is sitting.
 
-     Told apart from TRACK BY TRACK — the pair most at risk of collapsing, since both are about
-     a record's running order — by ground and by silhouette, and both gaps are deliberately
+     Told apart from TRACK BY TRACK, the pair most at risk of collapsing, since both are about
+     a record's running order, by ground and by silhouette, and both gaps are deliberately
      enormous. This is the shelf's only marigold and the only bright cover after Ruthless; that
      one is near-black. This disc sits off-centre with a hard diagonal across it, so its
      outline is a circle with a bar through it; that one is a row of upright spines. Both
@@ -444,7 +444,7 @@ const COVERS = {
     let s = sheet([[-6, -6], [126, -6], [126, 166], [-6, 166]], "#d9a12c", r, { shadow: false, crisp: true });
     const cx = 54, cy = 98;
     /* The bands, back to front. A ring is two ragged edges that must not touch, so every one
-       of these is a filled disc with the next one laid on top — the same dodge Name That Song
+       of these is a filled disc with the next one laid on top, the same dodge Name That Song
        uses for its radiating bands, and the reason neither cover needs a torn annulus. The
        vermillion one is the track being asked about; the cream one under it is the label. */
     [[47, "#1b1815"], [40, "#272119"], [33, "#141210"], [26, "#c4452f"], [19, "#1b1815"], [11, "#f0e4c8"]]
@@ -458,7 +458,7 @@ const COVERS = {
     return s;
   },
 
-  /* TRACK BY TRACK — the record rack, one record leaning out.
+  /* TRACK BY TRACK: the record rack, one record leaning out.
 
      A row of album spines standing on a shelf in the dark, every one a different colour, and
      one of them tipped forward out of the line. The game is a single record pulled from the
@@ -471,7 +471,7 @@ const COVERS = {
      hypnotist's swirl rather than as anything about a tracklist, and it was ugly. A rack is the
      object a player actually reaches into when they think of a whole album in order.
 
-     Told apart from RUNNING ORDER — the pair most at risk of collapsing — by everything: that
+     Told apart from RUNNING ORDER, the pair most at risk of collapsing, by everything: that
      one is a single disc on marigold with a diagonal arm, this is a row of vertical bars on
      near-black. At 24px the arm is still a diagonal and these are still stripes. */
   "track-by-track": (r) => {
@@ -492,12 +492,12 @@ const COVERS = {
     return s;
   },
 
-  /* WORD CLOUD — a clump of torn strips at every weight, packed into a ragged lozenge.
+  /* WORD CLOUD: a clump of torn strips at every weight, packed into a ragged lozenge.
 
      It is told apart from Redacted by SHAPE, not by medium, which is the distinction that
      actually holds. Redacted's blocks are uniform, horizontal, share a left edge and lie on
      ruled lines: it is a PAGE, and it reads as one. This has no page under it, no rules, no
-     shared edge and no two strips the same size or angle — it is a MASS, thinning to nothing
+     shared edge and no two strips the same size or angle; it is a MASS, thinning to nothing
      at its edges, which is the one silhouette a word cloud has. The other half of it is
      value: Redacted is dark-on-light only, and this puts strips both lighter AND darker than
      its own ground, so the two never read as the same object even at 24px.
@@ -517,7 +517,7 @@ const COVERS = {
     /* x, y, width, height, tilt, tone. Hand-placed, and the placement is the whole drawing:
        the bands TAPER, so the mass is widest through its middle and closes to a single short
        strip top and bottom. A first pass spread every band the full width of the field and
-       the result was a brick wall — which is the same failure as looking like Redacted,
+       the result was a brick wall, which is the same failure as looking like Redacted,
        arrived at from the other direction. No two strips share a left edge, a length or an
        angle, for the same reason. */
     const strips = [
@@ -538,7 +538,7 @@ const COVERS = {
     return s;
   },
 
-  /* AARON OR JACK — two inks and what happens where they overlap.
+  /* AARON OR JACK: two inks and what happens where they overlap.
 
      The game asks which of two producers made a song, and the third answer is "both of them",
      which is only four songs in the whole pool. So the cover is a venn: two discs of stock, and
@@ -547,7 +547,7 @@ const COVERS = {
      THE LENS COLOUR IS NOT CHOSEN, IT IS THE OTHER TWO MULTIPLIED. That is what two inks
      physically do when a two-colour press lays one over the other, it is what "both produced
      it" means, and it is the reason the palette does not read as three colours somebody picked.
-     A pale shape pasted on top was the first pass and it looked exactly like what it was — a
+     A pale shape pasted on top was the first pass and it looked exactly like what it was, a
      third decision. Teal and vermillion are near-complementary, so the overprint drops to a dark
      slate-olive and the meeting point reads as WEIGHT rather than as brightness: the rarest
      answer in the game is the densest spot on the cover, which fell out of the arithmetic rather
@@ -559,7 +559,7 @@ const COVERS = {
      earlier passes hand-picked those angles and both were wrong in a way that only showed on
      screen: angles a few degrees inside the crossing points leave the two arcs not meeting, and
      the lens comes apart into a pair of crescents with the discs showing through between them.
-     Do not replace this with an ellipse dropped between the discs — same bug, slower to spot.
+     Do not replace this with an ellipse dropped between the discs: same bug, slower to spot.
 
      TWO ADJACENCIES IT HAS TO SURVIVE, and neither is the one you would guess. It is not the
      shelf's only round cover, but it never sits next to the other: the roster's ramp puts it
@@ -567,7 +567,7 @@ const COVERS = {
      IT BACK on its right.
 
      Only Here is the one that matters, because it is dark teal with a vermillion pin and this is
-     teal and vermillion — the same two hues, side by side. What separates them is VALUE and
+     teal and vermillion: the same two hues, side by side. What separates them is VALUE and
      SILHOUETTE rather than colour: that card is a dark ground with one small red dot on it, this
      one is the palest card on the shelf with two big discs, so they never read as the same
      object even at tile size. It is worth knowing that the hue pair is doubled there, though,
@@ -594,12 +594,12 @@ const COVERS = {
       { amp: 0.55, step: 4, shadow: false });
   },
 
-  /* WHO HELD THE PEN — the blot. One enormous spill of oxblood ink on bone stock, with three
+  /* WHO HELD THE PEN: the blot. One enormous spill of oxblood ink on bone stock, with three
      drips running out of the bottom of it. The most abstract card on the shelf and the one
      that survives smallest, which is why it beat the nib it replaced: a blot is a MASS, and a
      mass is the only thing that still reads at 24px. Six other candidates were drawn and
      measured against that row (scripts/bonus/pen-covers.html); the ones that said the game
-     best — a signature written across the card — were all STROKES, and every one of them
+     best, a signature written across the card, were all STROKES, and every one of them
      turned to a scratch at tile size. The idea that reads is not always the drawing that
      survives, and this shelf decides that argument at 24px.
 
@@ -609,7 +609,7 @@ const COVERS = {
      value contrast at its maximum, which is what the small sizes are living on.
 
      THE POOL IS DARKER, NOT LIGHTER. A pale disc inside the spill was drawn first and reads as
-     a bubble or a hole punched through — ink gathers where it is deepest, so the second tone
+     a bubble or a hole punched through: ink gathers where it is deepest, so the second tone
      goes DOWN from the first. It is off-centre and it is not a circle anybody would call
      placed, for the same reason nothing else here is symmetrical.
 
@@ -627,15 +627,15 @@ const COVERS = {
     return s;
   },
 
-  /* NASHVILLE — the tape. A cassette with two words written on its label, and nothing else
+  /* NASHVILLE: the tape. A cassette with two words written on its label, and nothing else
      said about it. The only cover on the shelf that draws an object you could pick up.
 
      WHY THE PALETTE IS INVERTED, and it is the whole reason this cover works: the desk
-     already wears a cassette a few inches from the shelf (js/cassette.js — dark shell, cream
+     already wears a cassette a few inches from the shelf (js/cassette.js, dark shell, cream
      label, and its text changes daily), and the difficulty rating draws cassettes too,
      echoing that prop deliberately. A dark shell with a pale label here would read as the
-     desk prop reproduced rather than as a game. So this one is the other way round — PALE
-     SHELL, RUST LABEL, on a hot ground — which makes it a different tape rather than the
+     desk prop reproduced rather than as a game. So this one is the other way round: PALE
+     SHELL, RUST LABEL, on a hot ground, which makes it a different tape rather than the
      same tape drawn again. Do not "correct" it back toward a realistic cassette later.
 
      It is also the only warm card in the rack's first row (navy, violet, teal, cream, plum),
@@ -666,7 +666,7 @@ const COVERS = {
 
 /* The unwritten game's cover: a blank sheet of kraft with nothing pasted on it but the
    title label, pencilled rather than printed. It is the test pressing's replacement and it
-   does the same job — it has to look like an object that exists and a game that does not,
+   does the same job; it has to look like an object that exists and a game that does not,
    so it is deliberately the one cover with no collage on it at all. */
 function blankCover(r) {
   return sheet([[6, 8], [114, 5], [116, 152], [4, 155]], "#c2a878", r, { amp: 1.2 }) +
@@ -710,7 +710,7 @@ const LABELS = {
   "aaron-or-jack":  { x: 14, y: 14,  w: 94, h: 23, rot: 1.6 },
   "nashville":      { x: 13, y: 126, w: 94, h: 22, rot: -1.4 },
   // The bottom band. The spill is centred high and its longest drip stops at y=136, so the
-  // label lands over the tail of one run and nothing else — which is the right amount of
+  // label lands over the tail of one run and nothing else, which is the right amount of
   // overlap: a label floating clear of the art is a caption, one pasted over it is a label.
   "who-held-the-pen": { x: 12, y: 130, w: 96, h: 22, rot: -1.4 },
   // The top band is the quiet one here: the top leaf's type starts at y=56 and the first capital
@@ -726,7 +726,7 @@ export const seedOf = fnv1a;
 /* The paper the collage is pasted onto. Bone unless a cover says otherwise: Redacted wants
    a darker manila so the cream sheet on top of it reads as a separate sheet rather than as
    a margin, which is the difference between a page and a rectangle. */
-/* Aaron or Jack is printed rather than pasted — two inks on pale stock — so its ground is a
+/* Aaron or Jack is printed rather than pasted: two inks on pale stock, so its ground is a
    shade warmer than the shelf's default bone, which is the paper showing round the discs
    rather than a field they sit on. */
 const GROUNDS = { "redacted": "#cbb794", "aaron-or-jack": "#ece0c6",

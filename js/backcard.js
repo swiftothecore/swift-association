@@ -1,12 +1,12 @@
 // The bonus shelf's keepsake: the BACK COVER of the zine you just played, taped to a
 // notebook page and rasterised to a PNG. It is the exact object the end card already shows
-// on screen — the cover, the score, the one-line remark, the ten pages with a tick or a
-// cross in the margin — because a bonus run has no bracelet and no records board by design,
+// on screen: the cover, the score, the one-line remark, the ten pages with a tick or a
+// cross in the margin, because a bonus run has no bracelet and no records board by design,
 // and that listing IS the run's only souvenir.
 //
 // Pure of app state, like braceletcard.js: the caller hands over the already-rendered cover
-// markup, the log and the live colour tokens. Everything else — fonts, measuring, tape,
-// rasterising, the two ways out — is borrowed from the bracelet's workshop rather than
+// markup, the log and the live colour tokens. Everything else, fonts, measuring, tape,
+// rasterising, the two ways out, is borrowed from the bracelet's workshop rather than
 // copied. The cover needs nothing carried with it: js/zine.js draws it with no <use> and no
 // CSS colour functions precisely so it can be lifted in here whole.
 
@@ -28,7 +28,7 @@ const RED = "rgba(160,62,46,0.82)";
 // screen is wearing, and the night page's own inks are near-white.
 const CARD_INK = { ink: "#2b2722", inkSoft: "#6f675a" };
 
-// Mix a hex tint toward the ink, the way the on-screen kicker does with color-mix() —
+// Mix a hex tint toward the ink, the way the on-screen kicker does with color-mix(),
 // which is a CSS function an <img>-rasterised SVG will not evaluate, so it is done in
 // arithmetic here instead. Falls back to the tint untouched if it isn't a plain hex.
 function towardInk(hex, amount) {
@@ -53,7 +53,7 @@ function tintWash(hex, alpha) {
 }
 
 // The zine's cover, nested and scaled into place. Its viewBox is 120x160, so the width is
-// three quarters of the height — a cover asked for a square box comes out squashed, which
+// three quarters of the height; a cover asked for a square box comes out squashed, which
 // is the one thing that would give away that this used to be a record.
 function coverMark(markup, x, y, h) {
   if (!markup) return "";

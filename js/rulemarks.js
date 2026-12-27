@@ -8,24 +8,24 @@
 // nothing is refused and therefore nothing gets explained.
 //
 // This module is the single place the marks are built, and that is the point of it existing.
-// They render in four unrelated places — the round's meta row, the difficulty cards, the
-// challenge card and the how-to legend — and four hand-rolled copies is exactly how a
+// They render in four unrelated places: the round's meta row, the difficulty cards, the
+// challenge card and the how-to legend, and four hand-rolled copies is exactly how a
 // vocabulary stops being one. State-free on purpose: callers hand over a plain terms object,
 // and app.js owns reading the live levers (see currentRuleTerms).
 import { escapeHtml } from "./util.js";
 
 // One shared grammar, learned once: a struck mark means "not available to you on this page".
 // Nearly every mark is two states and nothing more. A mark with a third thing to say does not
-// get a second overlay to be taught — it declares that state in `more` and is REDRAWN from its
+// get a second overlay to be taught; it declares that state in `more` and is REDRAWN from its
 // own `<state>Symbol`, so the stronger state is the same mark escalated rather than a new piece
 // of punctuation over an old one.
-// The quaver takes its own stroke rather than the shared one, for a drawing reason and not a meaning one — a quaver's axis runs bottom-left
+// The quaver takes its own stroke rather than the shared one, for a drawing reason and not a meaning one: a quaver's axis runs bottom-left
 // to top-right, the same direction the strike travels, so the shared stroke lays alongside
 // the note instead of across it and reads as a stray pen mark. Same angle, same weight,
 // nudged onto the note's actual mass. The drawings are in index.html.
 export const RULE_MARKS = {
   // Three states, because Hard's list is neither offered nor withheld: it waits. Drawn as the
-  // same list in broken strokes — a list that has not arrived yet, against one that has (solid)
+  // same list in broken strokes: a list that has not arrived yet, against one that has (solid)
   // and one that never will (struck). The escalation reads without being taught because it is
   // the same four strokes either way, and dashes are already what a page means by "pending".
   suggest: {
@@ -56,7 +56,7 @@ export const RULE_MARKS = {
   // The one mark with three things to say, because "a sung line counts" and "a sung line is
   // the only thing that counts" are a bonus and a whole different game, and until the second
   // drawing arrived the only thing separating them on the row was the ABSENCE of the title
-  // mark beside it — a difference you can only read if you already know both rows by heart.
+  // mark beside it, a difference you can only read if you already know both rows by heart.
   // One note, then two: the escalation is in the music rather than in a mark laid over it.
   sung: {
     symbol: "rule-sung", strike: "rule-strike-note", onlySymbol: "rule-sung-only",
@@ -83,8 +83,8 @@ export const RULE_MARKS = {
 // stays even; it is only the empty one that goes.
 export const RULE_ORDER = ["suggest", "hint", "title", "clock", "sung"];
 
-// Derive the five states from a bag of levers. Every caller goes through here — the live
-// round, the difficulty cards and the challenge card — so a mode and the page it produces can
+// Derive the five states from a bag of levers. Every caller goes through here: the live
+// round, the difficulty cards and the challenge card, so a mode and the page it produces can
 // never disagree about what they are claiming.
 //
 // `typed` and `namesSong` describe the SHAPE of the page rather than its difficulty, and they
@@ -97,7 +97,7 @@ export function ruleTermsFrom({ dropdown, hint, noTitle, seconds, lyricOnly, tit
                                 typed = true, namesSong = true } = {}) {
   const lyric = !!lyricOnly;
   return {
-    // A lyric page never offers suggestions, whatever the mode it borrowed says — matching
+    // A lyric page never offers suggestions, whatever the mode it borrowed says, matching
     // effectiveDropdown, which short-circuits on exactly this. The lever is three-valued there
     // (false / true / "late"), so the string is carried through rather than coerced: `!!dropdown`
     // would quietly tell a Hard page it hands over titles as you type, which is the one claim
@@ -110,7 +110,7 @@ export function ruleTermsFrom({ dropdown, hint, noTitle, seconds, lyricOnly, tit
     hint: typed ? (lyric ? null : !!hint) : null,
     // Absent, not struck, on a lyric page: a title is not a thing that page HAS, so it has no
     // opinion to state about where the word may sit in one. Absent means the mark is simply
-    // not drawn — see RULE_ORDER for why the row closes up rather than reserving the space.
+    // not drawn. See RULE_ORDER for why the row closes up rather than reserving the space.
     title: (namesSong && !lyric) ? !noTitle : null,
     clock: (seconds || 0) > 0,
     // Three states, and the middle one is the ordinary case: a sung line is worth a verse
@@ -138,7 +138,7 @@ export function ruleShapeFor(rule) {
 function markState(v) { return v === false ? "off" : typeof v === "string" ? v : "on"; }
 
 // One mark. The state picks the drawing and what is laid over it: the plain symbol, the plain
-// symbol struck, or — for a mark that carries one — a second symbol drawn instead, filed under
+// symbol struck, or, for a mark that carries one, a second symbol drawn instead, filed under
 // `<state>Symbol`. A mark asked for a state it has no drawing for falls back to the plain mark
 // rather than inventing a meaning.
 export function ruleMarkMarkup(key, state) {
@@ -161,7 +161,7 @@ export function ruleTermsSentence(terms) {
 }
 
 // terms: { suggest, hint, title, clock, sung }, each true (plain), false (struck), "only"
-// (redrawn — the page takes nothing else), or null/undefined (this page has no opinion, so
+// (redrawn: the page takes nothing else), or null/undefined (this page has no opinion, so
 // the mark is not drawn at all and its neighbours close up).
 //
 // The group carries ONE label rather than one per mark. Reading the meta row, a screen reader
@@ -194,7 +194,7 @@ export function ruleTermsMarkup(terms, { labelled = true, tips = true, cls = "" 
 }
 
 // The legend: every mark in both states with the line that explains it. Used by the how-to
-// card, where the marks are being taught rather than recalled — so here each mark DOES get
+// card, where the marks are being taught rather than recalled, so here each mark DOES get
 // its own label, and the strike is shown beside the plain form rather than instead of it.
 export function ruleLegendMarkup() {
   return `<div class="rule-legend">` + RULE_ORDER.map((key) => {

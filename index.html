@@ -117,7 +117,7 @@ if (location.pathname.endsWith('/index.html')) {
 </head>
 <body data-era="gold" data-screen="start">
 <!-- Hand-drawn wobble for the penned achievement charms. Referenced by .charm svg
-     in styles.css via filter: url(#charmWobble). Small displacement only — big
+     in styles.css via filter: url(#charmWobble). Small displacement only; big
      values turn 30px icons to mush. Defined once here; hidden, zero layout. -->
 <svg width="0" height="0" aria-hidden="true" style="position:absolute" focusable="false">
   <!-- THE back arrow: every "go back" control draws this rather than typing ←. Its own drawing,
@@ -198,7 +198,7 @@ if (location.pathname.endsWith('/index.html')) {
      feDisplacementMap takes no runtime parameter, so the strength has to be picked from
      a fixed set: a triangle carries the full wobble and still reads as a triangle, but a
      ten-sided figure under it stops reading as pencil and starts reading as a failed
-     circle. Mid is used at seven and eight sides, Low from nine up. Neither is zero —
+     circle. Mid is used at seven and eight sides, Low from nine up. Neither is zero;
      a dead straight edge would drop the figure out of the same hand as the rest. -->
   <filter id="charmWobbleMid" x="-15%" y="-15%" width="130%" height="130%">
     <feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="2" seed="7" result="noise"/>
@@ -339,11 +339,11 @@ if (location.pathname.endsWith('/index.html')) {
     <feMerge><feMergeNode in="lift"/><feMergeNode in="sil"/></feMerge>
   </filter>
 </svg>
-<!-- PAGE MARKS — the doodle beside each page's handwritten title, drawn once here and
+<!-- PAGE MARKS: the doodle beside each page's handwritten title, drawn once here and
      <use>d per screen. Same pen as the achievement charms (see .page-mark in styles.css,
      which carries the wobble filter, the stroke and the highlighter swipe).
-     All landscape, 36x24. Where a page's object isn't naturally wide it repeats — two
-     medals, two notes, two passes — or it trails: Mastery's sparks and
+     All landscape, 36x24. Where a page's object isn't naturally wide it repeats, two
+     medals, two notes, two passes, or it trails: Mastery's sparks and
      the beats behind Ruthless's metronome. That is not padding to fill the box; a round object stretched
      to 3:2 just reads as a squashed round object, which is why every earlier attempt at a
      wide stopwatch or a wide rosette was thrown away.
@@ -463,7 +463,7 @@ if (location.pathname.endsWith('/index.html')) {
   </symbol>
   <!-- one headstone with a sprig growing beside it. The pair rule is kept the way Mastery keeps
        it, by trailing rather than repeating: a second stone would have made this a cemetery, and
-       the page is about individual decisions. The sprig is the half that matters — the notebook
+       the page is about individual decisions. The sprig is the half that matters; the notebook
        is still being written, and one of these graves (Adaptive's) left its mechanic behind.
        Deliberately NOT in PAGE_MARK_KINDS: see js/config.js. -->
   <symbol id="mark-graveyard" viewBox="0 0 36 24">
@@ -511,7 +511,7 @@ if (location.pathname.endsWith('/index.html')) {
     <path d="M30.6 17.1 L31.9 18.3 L33.4 17.7 L32.7 19.3 L33.7 20.6 L32.1 20.5 L31.1 21.7 L30.8 20.2 L29.2 19.7 L30.6 18.8 Z"/>
   </symbol>
 </svg>
-<!-- THEME MARKS — one per charm theme, used twice on the charm page: in the at-a-glance
+<!-- THEME MARKS: one per charm theme, used twice on the charm page: in the at-a-glance
      panel's rows, and again on the section heading of the theme each row points at. Same pen as the
      page marks above and styled the same way, by inheritance only: carry NO stroke or fill
      attributes here, because <use> renders into a shadow tree ordinary selectors cannot
@@ -522,8 +522,8 @@ if (location.pathname.endsWith('/index.html')) {
      detail, and none of them is a triangle, which would fight the wash behind it. The
      headings render them barely larger, so anything that needs 21px to read is too fine.
 
-     Several come from the systems themselves rather than from stock iconography — a wax
-     seal for Challenges, two levers for Custom, a stopwatch for the clock modes — which is
+     Several come from the systems themselves rather than from stock iconography, a wax
+     seal for Challenges, two levers for Custom, a stopwatch for the clock modes, which is
      the difference between a mark that means something here and a mark that could sit on
      any page anywhere. -->
 <svg width="0" height="0" aria-hidden="true" style="position:absolute" focusable="false">
@@ -605,7 +605,7 @@ if (location.pathname.endsWith('/index.html')) {
   </symbol>
   <!-- a pen nib. NOT a stopwatch: Against the clock already owns that silhouette, and two
        timed themes wearing one watch between them would be the least useful pair of marks on
-       the page. The nib is what the mode looks like from the outside — a song writing itself
+       the page. The nib is what the mode looks like from the outside: a song writing itself
        out a word at a time -->
   <symbol id="theme-ruthless" viewBox="0 0 24 24">
     <path d="M12 3.6 L17.4 12.4 L12 20.4 L6.6 12.4 Z"/>
@@ -653,7 +653,7 @@ if (location.pathname.endsWith('/index.html')) {
     <path d="M16 11 C17 11 17.7 11.8 17.7 12.7 C17.7 13.3 17.4 13.8 16.9 14.1 L17.4 15.6 C16.5 15.8 15.6 15.8 14.7 15.6 L15.2 14.1 C14.7 13.8 14.4 13.3 14.4 12.7 C14.4 11.8 15.1 11 16 11 Z"/>
   </symbol>
 
-  <!-- GRAVEYARD ENTRY ICONS — one per plot, 24x24, same pen as the theme marks above.
+  <!-- GRAVEYARD ENTRY ICONS: one per plot, 24x24, same pen as the theme marks above.
        Every one draws the THING as the game actually had it, never a picture of why it died:
        the set's rule is that a mark is an object off this desk, and a cause of death drawn as
        a symbol (a carrot, a guard rail) would be the only metaphor in the notebook. -->
@@ -796,7 +796,7 @@ if (location.pathname.endsWith('/index.html')) {
     <path d="M4.7 13.1 L10 11.4"/>
     <path d="M5 15.6 C6.3 15.5 7.7 15.6 9 15.9"/>
   </symbol>
-  <!-- CREDIT ICONS — one per line of the credits page, 24x24, the graveyard's pen. Same rule as
+  <!-- CREDIT ICONS: one per line of the credits page, 24x24, the graveyard's pen. Same rule as
        that set: every mark is an object off this desk, never a symbol for the idea. -->
   <!-- a fountain pen nib, slit and breather hole -->
   <symbol id="credit-nib" viewBox="0 0 24 24">
@@ -855,7 +855,7 @@ if (location.pathname.endsWith('/index.html')) {
     <path d="M12 16.2 C10.9 15.4 10 14.8 10 13.9 C10 13.3 10.4 12.9 10.9 12.9 C11.4 12.9 11.8 13.2 12 13.6 C12.2 13.2 12.6 12.9 13.1 12.9 C13.6 12.9 14 13.3 14 13.9 C14 14.8 13.1 15.4 12 16.2 Z"/>
   </symbol>
 
-  <!-- FAMILY MARKS — one rank up from the theme marks above, for the four index tabs and the
+  <!-- FAMILY MARKS: one rank up from the theme marks above, for the four index tabs and the
        locked drawer. Built the same way (a wash with a drawing spilling over it) so the two
        read as one family of objects, but on FIVE sides rather than three: a tab and the
        headings under it can share a language without sharing a silhouette, which is the
@@ -891,7 +891,7 @@ if (location.pathname.endsWith('/index.html')) {
     <path d="M16.2 17.9 C16.6 15.6 17.2 13.4 18.1 11.4"/>
   </symbol>
   <!-- two index cards off a card box, the top one pulled clear: what you know, filed. Not a
-       book — theme-catalogue is already an open book, and the two marks meet on this page -->
+       book: theme-catalogue is already an open book, and the two marks meet on this page -->
   <symbol id="fam-knowledge" viewBox="0 0 24 24">
     <path d="M8 8.4 C11 7.8 14.2 7.4 17.2 7.2 C17.9 10 18.3 12.8 18.4 15.6 C15.4 16.1 12.4 16.5 9.4 16.7"/>
     <path d="M5.6 10.4 C8.8 9.8 12 9.3 15.2 9.1 C15.9 11.9 16.3 14.6 16.4 17.4 C13.2 18 10 18.5 6.8 18.7 C6.2 16 5.8 13.2 5.6 10.4 Z"/>
@@ -914,18 +914,18 @@ if (location.pathname.endsWith('/index.html')) {
     <path d="M19.4 11.2 C19.6 12 19.7 12.6 19.6 13.2"/>
   </symbol>
 </svg>
-<!-- RULE MARKS — the terms of the page. Four marks for the rules a round enforces but never
+<!-- RULE MARKS: the terms of the page. Four marks for the rules a round enforces but never
      says out loud, plus the strike that negates any of them. Drawn in the same pen as the
      page and theme marks above (24x24, no colour of their own, styled by inheritance only)
      because they sit in the notebook's own chrome, not on a card of their own.
 
-     They render in four places off ONE builder in js/rulemarks.js — the round's meta row, the
-     difficulty cards, the challenge card and the how-to legend — so the shapes live here once
+     They render in four places off ONE builder in js/rulemarks.js, the round's meta row, the
+     difficulty cards, the challenge card and the how-to legend, so the shapes live here once
      and nothing downstream redraws them.
 
      Weights are set as ATTRIBUTES where a stroke has to differ from its neighbours, not as CSS
      classes: <use> renders into a shadow tree ordinary selectors cannot reach. That is the same
-     reason the marks above carry no stroke or fill here — but freezing a WIDTH is harmless,
+     reason the marks above carry no stroke or fill here, but freezing a WIDTH is harmless,
      while freezing a colour would stop the mark tracking the era. -->
 <svg width="0" height="0" aria-hidden="true" style="position:absolute" focusable="false">
   <!-- SUGGESTIONS: a brace holding three names of uneven length. The dropdown drawn as the
@@ -939,11 +939,11 @@ if (location.pathname.endsWith('/index.html')) {
     <path d="M7.6 17.6 C10.2 17.2 13.2 17.3 15.6 17.7"/>
   </symbol>
   <!-- SUGGESTIONS, LATE (Hard): the same brace holding the same three names, but written in
-       broken strokes — a list that has not arrived yet, against one that has and one that
+       broken strokes, a list that has not arrived yet, against one that has and one that
        never will. The brace stays SOLID and unbroken: it is the only thing separating this
        from a hamburger menu at 14px, and the thing that is pending here is the names, not the
        notebook holding them. The dashes sit on the solid mark's own curves so the two read as
-       one drawing in two states, and no two rows break in the same places — an even dash down
+       one drawing in two states, and no two rows break in the same places; an even dash down
        all three would be a CSS dasharray with a ruler behind it rather than a pen. -->
   <symbol id="rule-suggest-late" viewBox="0 0 24 24">
     <path d="M4.2 6.6 C3.2 11 3.2 15 4.2 19.4"/>
@@ -957,7 +957,7 @@ if (location.pathname.endsWith('/index.html')) {
     <path d="M12.8 17.33 C13.8 17.4 14.8 17.53 15.6 17.7"/>
   </symbol>
   <!-- THE TITLE RULE: a sleeve with a heading and a body line. The two inner strokes are cut
-       to obviously different lengths on purpose — at 14px two strokes of a similar length
+       to obviously different lengths on purpose; at 14px two strokes of a similar length
        read as "some text", and the whole mark depends on one of them being a TITLE. A closed
        silhouette, which is what lets the suggestions mark keep its stack. -->
   <symbol id="rule-title" viewBox="0 0 24 24">
@@ -975,7 +975,7 @@ if (location.pathname.endsWith('/index.html')) {
   </symbol>
   <!-- THE CLOCK: the same stopwatch as #theme-clock, which the charm shelf already uses for
        the timed modes, so it arrives at the round half-learned. It deliberately carries no
-       number — the timer bar answers that two inches below. All this says is whether there is
+       number; the timer bar answers that two inches below. All this says is whether there is
        a clock at all, which is the one thing the bar cannot say when it is not there. -->
   <symbol id="rule-clock" viewBox="0 0 24 24">
     <path d="M12 6.6 C15.9 6.6 19 9.8 19 13.7 C19 17.6 15.9 20.7 12 20.7 C8.1 20.7 5 17.6 5 13.7 C5 9.9 8 6.7 11.8 6.6"/>
@@ -989,7 +989,7 @@ if (location.pathname.endsWith('/index.html')) {
 
        Drawn CENTRED in the box, which a quaver does not want to be: its head hangs left of the
        stem and its flag right of it, so the natural drawing sits well right of centre. The
-       slots in the row are fixed-width, so an off-centre mark does not look off-centre — it
+       slots in the row are fixed-width, so an off-centre mark does not look off-centre; it
        looks like the gap before it is wider than the others, which is the one thing a row of
        evenly spaced marks must never do. Every mark here centres on x=12; check that with
        getBBox before moving any of these paths. -->
@@ -999,13 +999,13 @@ if (location.pathname.endsWith('/index.html')) {
     <path d="M12.9 4.8 C15.4 6.1 17.4 7.8 17.5 10.2 C17.6 11.9 16.7 13.2 15.4 13.9"/>
   </symbol>
   <!-- THE STRIKE: the vocabulary's only piece of grammar, and it means one thing wherever it
-       lands — not available to you on this page. Heavier than the mark it crosses so it reads
+       lands, not available to you on this page. Heavier than the mark it crosses so it reads
        as a second, later pen rather than as part of the drawing. -->
   <symbol id="rule-strike" viewBox="0 0 24 24">
     <path stroke-width="1.8" d="M4.9 19.7 C9.3 15.1 14.5 9.5 19.1 4.9"/>
   </symbol>
   <!-- The quaver's strike: the same stroke at the same angle and weight, dropped lower. Not a
-       second meaning — a drawing fix. A quaver's own axis runs bottom-left to top-right, which
+       second meaning: a drawing fix. A quaver's own axis runs bottom-left to top-right, which
        is the direction the strike travels, so the shared stroke runs ALONGSIDE the note rather
        than across it and reads as a stray pen mark beside a note. This one is aimed to cross
        the stem and pass through the head, which hangs low. It also overshoots the note at both
@@ -1035,7 +1035,7 @@ if (location.pathname.endsWith('/index.html')) {
     <path stroke-width="1.1" d="M19.9 4.6 L18.6 5.8"/>
   </symbol>
   <!-- THE LYRIC PAGE'S QUAVER: a beamed pair, for when a sung line is not a bonus but the
-       only thing the page will take. Not a second piece of grammar laid over the mark — the
+       only thing the page will take. Not a second piece of grammar laid over the mark: the
        same mark, escalated. One note says a line counts; two says the whole page is singing.
        A drawn ring was tried first and cut: it made "the only way in" a general-purpose
        overlay to be taught, when the difference here is a difference in the music.
@@ -1053,7 +1053,7 @@ if (location.pathname.endsWith('/index.html')) {
     <path stroke-width="1.9" d="M18 15.9 C18 18 16.2 19.7 14.2 19.5 C12.7 19.3 11.9 18.1 12.4 16.7 C13.1 15 15 14 16.6 14.3 C17.5 14.5 18 15.1 18 15.9 Z"/>
   </symbol>
 </svg>
-<!-- THE DAILY TICKET'S PRINTING — the ornaments and rules struck onto the day's ticket,
+<!-- THE DAILY TICKET'S PRINTING: the ornaments and rules struck onto the day's ticket,
      <use>d by renderDailyButtonState in app.js. Every one is a drawn path, not a font
      glyph: a typed asterisk is a typeface's asterisk and it shows, especially beside
      Caveat. The two asterisks are deliberately NOT a mirrored pair and neither is
@@ -1106,7 +1106,7 @@ if (location.pathname.endsWith('/index.html')) {
 <svg width="0" height="0" aria-hidden="true" style="position:absolute" focusable="false">
 
   <!-- a heart on its jump ring: the thing that hangs off a bead, on its own. The strand it
-       hangs from was drawn in above it at first and has been taken out — an arc over a heart
+       hangs from was drawn in above it at first and has been taken out; an arc over a heart
        turns its two ends up into ears at 21px, and the whole mark read as an owl. The tile
        draws the real strand two lines below this anyway. -->
   <symbol id="reward-trinket" viewBox="0 0 24 24">
@@ -1135,16 +1135,16 @@ if (location.pathname.endsWith('/index.html')) {
   </symbol>
   <!-- an open eye: the vault does not hand you the charms, it lets you SEE what they want.
        Drawn rather than the key its seal already wears, and drawn as an eye rather than the
-       lantern this was first — a flame inside a glass body is four strokes in a 21px box and
+       lantern this was first; a flame inside a glass body is four strokes in a 21px box and
        came out looking like a battery. -->
   <!-- a magnifying glass: this tile does not hand over the answer, it asks you to look closer.
        Drawn away from the seal the tile wears (a peeled die-cut sticker) for the same reason
-       the charms vault's hex is an eye against its key — three copies of one drawing on one
+       the charms vault's hex is an eye against its key; three copies of one drawing on one
        tile is a stutter. Cubic segments only, never an arc: scale_reward_glyphs.py pairs every
        number in a `d` as a coordinate, and an arc's flags would be read as one. -->
 </svg>
 <!-- The bonus shelf's icons are NOT here. Every game on the shelf is a hand-bound zine and
-     its cover is a torn-paper collage drawn entirely in js/zine.js — no sprite, no <use>, no
+     its cover is a torn-paper collage drawn entirely in js/zine.js: no sprite, no <use>, no
      shared furniture. That is deliberate: a cover has to survive being lifted whole into the
      keepsake card's rasteriser, which renders in an isolated document that can see neither
      this file's defs nor the page's custom properties. The record pressings that used to
@@ -1970,7 +1970,7 @@ if (location.pathname.endsWith('/index.html')) {
        recorded over. The paper insert carries the manufacturer's printed
        header and rules; the title on those rules is in the same ballpoint the
        calendar is marked in, because the pad is printed and the writing is
-       hers. WHAT is written there changes with the date — js/cassette.js draws
+       hers. WHAT is written there changes with the date. Js/cassette.js draws
        a song onto the card each day, weighted so Clean comes up on about a
        third of them, and drops any title too wide for the rules. Clean is the
        only song ever labelled a re-recording, on most of the days it comes up:
@@ -2401,7 +2401,7 @@ if (location.pathname.endsWith('/index.html')) {
   </svg>
 </button>
 
-<!-- KEEPSAKES ICON — sits beside the settings gear; opens the keepsakes modal. A jar of
+<!-- KEEPSAKES ICON: sits beside the settings gear; opens the keepsakes modal. A jar of
      folded paper stars, the kind a fan makes by the jarful (the same star as the credits
      page's mark): a jar you fill a little at a time is the collection's whole mechanic in one
      picture. The glint on the glass is what makes it read as a jar rather than a tin. The
@@ -2458,7 +2458,7 @@ if (location.pathname.endsWith('/index.html')) {
   </div>
 </div>
 
-<!-- KEEPSAKES MODAL — the collectible polaroid wall (develops like instant film) -->
+<!-- KEEPSAKES MODAL: the collectible polaroid wall (develops like instant film) -->
 <div id="keepsakesModal" class="settings-modal keepsakes-modal" aria-hidden="true">
   <div class="settings-scrim" id="keepsakesModalScrim"></div>
   <div class="settings-card card" role="dialog" aria-modal="true" aria-label="Keepsakes">
@@ -2473,7 +2473,7 @@ if (location.pathname.endsWith('/index.html')) {
   </div>
 </div>
 
-<!-- CUSTOM MODE "Change" MODAL — author the active preset's levers (reuses settings-modal chrome) -->
+<!-- CUSTOM MODE "Change" MODAL: author the active preset's levers (reuses settings-modal chrome) -->
 <div id="customModal" class="settings-modal custom-modal" aria-hidden="true">
   <div class="settings-scrim" id="customModalScrim"></div>
   <div class="settings-card card" role="dialog" aria-modal="true" aria-label="Change your custom mode" tabindex="-1">
@@ -2765,7 +2765,7 @@ if (location.pathname.endsWith('/index.html')) {
       <!-- STAMPS:START -->
       <!-- The corner franking: three stamps from one issue, the album sheet and
            the ruthless die upright and the guest shelf on its side. Generated by
-           scripts/stamps/make_stamps.py — edit that, not this. All three are
+           scripts/stamps/make_stamps.py. Edit that, not this. All three are
            controls, each franking you through to its own screen. -->
       <div class="franking">
         <button id="albumFocusBtn" class="stamp stamp--focus" type="button"
@@ -3142,7 +3142,7 @@ if (location.pathname.endsWith('/index.html')) {
     </div>
     <!-- #wordExtra carries the SECOND (and third) prompt word on a Both Of Us page, so
          #wordDisplay stays the single home of word one and every per-round word modifier
-         keeps working. Empty and hidden on every other page — renderPromptChrome owns it. -->
+         keeps working. Empty and hidden on every other page; renderPromptChrome owns it. -->
     <div class="word-wrap"><span id="wordDisplay" class="word" aria-live="polite" aria-atomic="true">—</span><span id="wordExtra" class="word-extra" aria-live="polite" aria-atomic="true" hidden></span><span id="rarityStamp" class="rarity-stamp" aria-live="polite"></span></div>
 
     <div class="timer-wrap" role="timer" aria-live="off" aria-label="Time remaining">
@@ -3152,7 +3152,7 @@ if (location.pathname.endsWith('/index.html')) {
     </div>
 
     <div id="playArea">
-      <!-- Common Thread challenge only: three lyric lines from three songs — type the shared word. -->
+      <!-- Common Thread challenge only: three lyric lines from three songs: type the shared word. -->
       <div id="commonLines" class="common-lines" role="group" aria-label="Three lyric lines that share one word" hidden></div>
       <div class="input-area">
         <textarea id="songInput" class="song-input" rows="1" wrap="soft" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"
@@ -3198,7 +3198,7 @@ if (location.pathname.endsWith('/index.html')) {
            Whose Line?). Each rule fills it with its own tiles; no typing on these pages. -->
       <div id="tapGrid" class="tap-grid" role="group" aria-label="Tap a song" tabindex="-1" hidden></div>
       <!-- The typing hint. Written by applyInputHints, which decides what this page accepts and
-           how much of it still needs saying — so it ships empty rather than with a default line
+           how much of it still needs saying, so it ships empty rather than with a default line
            that could contradict the round about to open. -->
       <p id="excludedNote" class="excluded-note" aria-live="polite" style="display:none;"></p>
       <p id="gameHint" class="hint" hidden></p>
@@ -3273,7 +3273,7 @@ if (location.pathname.endsWith('/index.html')) {
         </button>
       </div>
       <!-- Empty whenever the keepsake is actually available: two worded buttons already say
-           what they do. It stays in the markup for the one case that needs a sentence — a
+           what they do. It stays in the markup for the one case that needs a sentence, a
            daily result still sealed, where the buttons are disabled and the reason is not
            otherwise on screen. -->
       <p id="braceletKeepsakeNote" class="bracelet-keepsake-note"></p>
@@ -3559,7 +3559,7 @@ if (location.pathname.endsWith('/index.html')) {
     <div id="achievementsBody"></div>
   </section>
 
-  <!-- HOW TO PLAY SCREEN — a small stack of cards you leaf through, one idea per card, rather
+  <!-- HOW TO PLAY SCREEN: a small stack of cards you leaf through, one idea per card, rather
        than one wall of text. Opt-in only, from the bottom-left corner link. Body is rendered
        by renderHowTo() in app.js so the copy lives beside the rest of the page text. -->
   <section id="screen-howto" class="screen card" tabindex="-1" aria-label="How to play">
@@ -3573,7 +3573,7 @@ if (location.pathname.endsWith('/index.html')) {
     <div id="howToBody"></div>
   </section>
 
-  <!-- GLOSSARY SCREEN — the notebook's own vocabulary, one definition per term. Body rendered
+  <!-- GLOSSARY SCREEN: the notebook's own vocabulary, one definition per term. Body rendered
        by renderGlossary() in app.js off the GLOSSARY array in config.js, which is the single
        place any of these words is defined; the surfaces that USE a term borrow their tooltip
        from the same row rather than restating it. -->
@@ -3594,7 +3594,7 @@ if (location.pathname.endsWith('/index.html')) {
     <div id="glossaryBody"></div>
   </section>
 
-  <!-- GRAVEYARD SCREEN — features this notebook used to have. Body rendered by renderGraveyard()
+  <!-- GRAVEYARD SCREEN: features this notebook used to have. Body rendered by renderGraveyard()
        in app.js off the GRAVEYARD array in config.js. Two views share the one body: a contents
        map of every plot, and one plot at a time leafed with the How to play arrows.
        Its page mark kicks like every other but is NOT in PAGE_MARK_KINDS, because this page is
@@ -3611,7 +3611,7 @@ if (location.pathname.endsWith('/index.html')) {
     <div id="graveyardBody"></div>
   </section>
 
-  <!-- CREDITS SCREEN — the notebook's liner notes. Body rendered by renderCredits() in app.js
+  <!-- CREDITS SCREEN: the notebook's liner notes. Body rendered by renderCredits() in app.js
        off the CREDITS array in config.js. Reached from the About tab in settings and /credits.
        Like the graveyard's, its page mark kicks but is NOT in PAGE_MARK_KINDS. -->
   <section id="screen-credits" class="screen card" tabindex="-1" aria-label="Credits">
@@ -3637,7 +3637,7 @@ if (location.pathname.endsWith('/index.html')) {
     <div id="masteryBody"></div>
   </section>
 
-  <!-- CHALLENGES SCREEN — the unlock-and-defeat puzzle collection -->
+  <!-- CHALLENGES SCREEN: the unlock-and-defeat puzzle collection -->
   <section id="screen-challenges" class="screen card" tabindex="-1" aria-label="Challenges">
     <div class="stats-nav">
       <span class="title-group">
@@ -3651,7 +3651,7 @@ if (location.pathname.endsWith('/index.html')) {
     <p id="challSay" class="sr-only" aria-live="polite"></p>
   </section>
 
-  <!-- BONUS GAMES SCREEN — a shelf of quick, self-contained mini-games -->
+  <!-- BONUS GAMES SCREEN: a shelf of quick, self-contained mini-games -->
   <section id="screen-bonus" class="screen card" tabindex="-1" aria-label="Bonus games">
     <div class="stats-nav">
       <span class="title-group">
@@ -3665,7 +3665,7 @@ if (location.pathname.endsWith('/index.html')) {
     <p id="bonusSay" class="sr-only" aria-live="polite"></p>
   </section>
 
-  <!-- BONUS GAME PLAY SCREEN — shared chrome (name · progress · clock) for every bonus game;
+  <!-- BONUS GAME PLAY SCREEN: shared chrome (name · progress · clock) for every bonus game;
        each game fills #bonusPlayBody and the end card renders there too. -->
   <section id="screen-bonusplay" class="screen card" tabindex="-1" aria-label="Bonus game">
     <div id="bonusPageRegister" class="page-register" aria-hidden="true"></div>
@@ -3691,7 +3691,7 @@ if (location.pathname.endsWith('/index.html')) {
     <p id="bonusSr" class="sr-only" aria-live="polite"></p>
   </section>
 
-  <!-- ALBUM FOCUS SCREEN — pick an album, pick a difficulty, beat all 12 -->
+  <!-- ALBUM FOCUS SCREEN: pick an album, pick a difficulty, beat all 12 -->
   <section id="screen-albumfocus" class="screen card" tabindex="-1" aria-label="Album focus">
     <div class="stats-nav">
       <span class="title-group">
@@ -3719,7 +3719,7 @@ if (location.pathname.endsWith('/index.html')) {
        board (routeless, like the album detail beside it). The masthead sits above this page in
        normal flow, so the tray is the preview: tapping a swatch repaints the real wordmark,
        the real star, the real hearts and the real browser-tab icon. Keep this page SHORT for
-       that reason — a tray tall enough to scroll pushes the thing it is previewing off screen. -->
+       that reason; a tray tall enough to scroll pushes the thing it is previewing off screen. -->
   <section id="screen-ink-tray" class="screen card" tabindex="-1" aria-label="Title ink">
     <div class="stats-nav">
       <span class="title-group">
@@ -3731,7 +3731,7 @@ if (location.pathname.endsWith('/index.html')) {
     <div id="inkTrayBody"></div>
   </section>
 
-  <!-- RUTHLESS SCREEN — the six section lenses, each with its own best time -->
+  <!-- RUTHLESS SCREEN: the six section lenses, each with its own best time -->
   <section id="screen-ruthless" class="screen card" tabindex="-1" aria-label="Ruthless Game">
     <div class="stats-nav">
       <span class="title-group">
@@ -3756,7 +3756,7 @@ if (location.pathname.endsWith('/index.html')) {
     <div id="dealStatus" class="sr-only" role="status"></div>
   </section>
 
-  <!-- TRACK BY TRACK SCREEN — the album board, which is also the picker. Reached from the
+  <!-- TRACK BY TRACK SCREEN: the album board, which is also the picker. Reached from the
        shelf's own sticker rather than from a corner stamp, so it has no route of its own: a
        run has no URL, and neither does the thing you pick one from. -->
   <section id="screen-tracks" class="screen card" tabindex="-1" aria-label="Track by Track">
@@ -3770,7 +3770,7 @@ if (location.pathname.endsWith('/index.html')) {
     <div id="tracksBody"></div>
   </section>
 
-  <!-- GUEST SHELF SCREEN — other artists' catalogues, hung as backstage passes -->
+  <!-- GUEST SHELF SCREEN: other artists' catalogues, hung as backstage passes -->
   <section id="screen-guests" class="screen card" tabindex="-1" aria-label="Guest shelf">
     <div class="stats-nav">
       <span class="title-group">
@@ -3795,7 +3795,7 @@ if (location.pathname.endsWith('/index.html')) {
     <div id="guestDetailBody"></div>
   </section>
 
-  <!-- THE LINEUP: THE GOAL DECK — all twenty-four cards, what each one asks, and what you
+  <!-- THE LINEUP: THE GOAL DECK, all twenty-four cards, what each one asks, and what you
        have done with it. Its own panel rather than a block on the laminate: the laminate is
        a decision you make in one screenful, and twenty-four rules do not fit inside one. -->
   <section id="screen-lineup-board" class="screen card" tabindex="-1" aria-label="The lineup: the goal deck">
@@ -3806,7 +3806,7 @@ if (location.pathname.endsWith('/index.html')) {
     <div id="lineupBoardBody"></div>
   </section>
 
-  <!-- THE LINEUP: THE FELT — five goal cards dealt before page one, keep up to three.
+  <!-- THE LINEUP: THE FELT, five goal cards dealt before page one, keep up to three.
        Dealt rather than picked from the whole deck on purpose: the pip budget only
        bites because you do not get to choose which five turn up. -->
   <section id="screen-lineup" class="screen card" tabindex="-1" aria-label="The lineup: your hand">
@@ -3823,7 +3823,7 @@ if (location.pathname.endsWith('/index.html')) {
     <div class="lu-felt-go"><button id="lineupGoBtn" class="btn-primary">deal me in</button></div>
   </section>
 
-  <!-- SONGBOOK SCREEN — the missing-songs checklist behind "I Hate It Here" -->
+  <!-- SONGBOOK SCREEN: the missing-songs checklist behind "I Hate It Here" -->
   <section id="screen-songbook" class="screen card" tabindex="-1" aria-label="Songbook">
     <div class="stats-nav">
       <span class="title-group">

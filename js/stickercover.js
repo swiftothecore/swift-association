@@ -211,7 +211,7 @@ function deal({ field, mask }, base, floor, gap, list = STICKERS, enough = 0) {
 
     // A short viewport (a laptop with little vertical room, not a phone-width field) can leave
     // less room than fifteen random draws expect, and a spot that never turns up would mean an
-    // earned sticker just never appears on the cover — the exact bug this shrink loop exists to
+    // earned sticker just never appears on the cover, the exact bug this shrink loop exists to
     // rule out. So a candidate scan that comes up empty is not the end: the radius is shrunk
     // and the field re-scanned, same seed, so a sticker that has to give ground always gives
     // the same ground at a given field size rather than flickering between sizes on a reload.

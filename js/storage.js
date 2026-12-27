@@ -1,5 +1,5 @@
 // localStorage persistence: high scores, stats, achievements, difficulty.
-// All functions are pure of app state — the active mode and the earned-
+// All functions are pure of app state; the active mode and the earned-
 // achievements map are passed in explicitly rather than closed over.
 import {
   HS_KEY, RECORDS_KEY, HISTORY_KEY, TAKES_KEY, LAST_BACKUP_KEY, STATS_KEY, ACH_KEY, DIFF_KEY,
@@ -66,7 +66,7 @@ export function saveStats(s, mode) {
   writeJSON(statsKey(mode), s);
 }
 
-// Total games across every mode — for the global "play N games" achievements.
+// Total games across every mode, for the global "play N games" achievements.
 export function totalPlayed() { return MODE_ORDER.reduce((n, m) => n + loadStats(m).played, 0); }
 
 // bestRun = the game's longest correct-in-a-row (gameMaxStreak); we keep the
@@ -237,7 +237,7 @@ export function resetKeepsakesSeen() {
 // that side is judged on (recordChallengeClosest). Kept since 24 December 2026; older runs left none.
 // The dark* fields track the challenge's dark side as a separate line of progress against the
 // same id, so beating the base and beating the dark side stay independently recorded. Records
-// written before dark sides existed simply lack them and default cleanly — no migration.
+// written before dark sides existed simply lack them and default cleanly, no migration.
 // `returnRuns` counts base runs played through to the end screen for challenge returns; it is
 // deliberately NOT the same tally as `attempts`, which banks at run start. `runs` never
 // freezes because it supports the separate At Least I'm Trying achievement.
@@ -436,7 +436,7 @@ export function lineupCardRecord(id, board = loadLineupBoard()) {
    could walk away from every loss and keep a board of nothing but wins.
 
    `verdict` is the hand as judged, one { id, won } per card COMMITTED TO (never the whole deck,
-   and never the cards that were dealt and dropped — a card you declined to keep is not a card
+   and never the cards that were dealt and dropped: a card you declined to keep is not a card
    you failed). Returns the ids won for the FIRST time ever, so the results screen can mark them;
    the caller is the only place that knows how to say so, and it has to be told before the board
    is written or the news is gone. */
@@ -494,12 +494,12 @@ export function resetGuests() {
    level) and it is gone, along with the "Floating" stop on Custom's rarity picker that briefly
    carried the mechanic on. Nothing in the game reads or writes an Adaptive anything. This clears what a notebook that
    played it still has lying around, so no surface has to keep understanding a mode that no
-   longer exists — its board, its history rows, its two retired charms, and its two ledger
+   longer exists: its board, its history rows, its two retired charms, and its two ledger
    tokens. Runs once (the key is the flag) and is cheap enough not to matter if it runs again.
 
    Note that this cannot be a complete erasure and isn't trying to be. Adaptive folded into
    recordGameTally, recordGameMetrics and all five skill tracks, and those are aggregate
-   counters with no per-run provenance — the lifetime accuracy, the catalogue coverage and
+   counters with no per-run provenance: the lifetime accuracy, the catalogue coverage and
    the banked XP its runs contributed can't be told apart from every other run's. Unwinding
    them would mean wiping those systems wholesale, which costs the player far more than the
    stale contribution is worth.
@@ -560,7 +560,7 @@ export function purgeStatsTab() {
 
 /* ---------- Bonus games board (sandboxed, like challenges/album focus/custom) ----------
    { [gameId]: {best, plays, last} }. These are side games with their own scoring shape, so
-   they stay entirely out of the difficulty stats, records, history and the song tally — a
+   they stay entirely out of the difficulty stats, records, history and the song tally; a
    Name That Song run is not a run of the association game and must not be ranked beside one. */
 export function loadBonus() {
   const all = readBoard(BONUS_KEY);
@@ -614,7 +614,7 @@ function bonusEntry(e) {
 // under the score. recordRuthlessRun and recordTrackRun do the same.
 // `max` is what a run of that game is out of TODAY. A game's scale can be retuned after a run
 // has been banked (Redacted's page went from ten points to six), and a best from the old
-// pressing would then sit above everything the game can still score — quoted as "best 74 / 60"
+// pressing would then sit above everything the game can still score: quoted as "best 74 / 60"
 // and, worse, unbeatable, so no run could ever be a new best again. A stale best is therefore
 // retired down to the new maximum here, once, on the next run.
 // `lower` flips which way a best runs, for a game scored in seconds. It cannot be inferred
@@ -670,7 +670,7 @@ export function recordBonusRun(id, score, max = Infinity, lower = false, sweepSe
   return { ...bonusEntry(e), isBest, isSweepBest };
 }
 // Dev only: put a clean-sweep time on the board without playing ten perfect pages for it.
-// Writes the sweep and nothing else, deliberately — going through recordBonusRun would bank a
+// Writes the sweep and nothing else, deliberately: going through recordBonusRun would bank a
 // play and a score too, and a board seeded that way stops being a board you can read.
 // Pass 0 to take a seeded sweep back off.
 export function seedBonusSweep(id, secs) {
@@ -695,7 +695,7 @@ export function resetBonus() {
    and no clamp, since a time is not out of anything and there is no retune that could strand a
    stored best above a reachable ceiling. And the FIRST RUN TAKES THE BEST OUTRIGHT rather than
    being compared, because on a low-wins board a stored 0 cannot be told apart from an unplayed
-   one — hence `!e.plays` and not `score < e.best`.
+   one, hence `!e.plays` and not `score < e.best`.
 
    `bestGaveUp` is how many of that run's ten pages were handed back. It is not a second record
    and must not become one: the give-up already charges its seconds into the time, so the time is
@@ -741,7 +741,7 @@ export function resetRuthless() {
    TWELVE RECORDS AND NO COMBINED NUMBER, for the Ruthless board's reason said about albums
    instead of lenses: folklore is sixteen slots and the Anthology is thirty-one, so any single
    figure across the twelve is mostly a statement about how long a record is. The two obvious
-   combined numbers are both worse than no number at all. A SUM runs the wrong way — low wins,
+   combined numbers are both worse than no number at all. A SUM runs the wrong way: low wins,
    but the total grows every time you record another album, so three albums in it reads better
    than twelve and it cannot be compared with anything until all twelve exist. An AVERAGE fixes
    the direction and breaks the incentive instead: it is dominated by WHICH albums you have
@@ -766,7 +766,7 @@ function trackEntry(e) {
    THE FIRST RUN TAKES THE BEST OUTRIGHT (`!e.plays`, never `seconds < e.best`), which is the
    Ruthless board's rule and the same bug it was written for: on a low-wins board an unplayed
    album and a stored zero are the same number, so a comparison alone would leave every first
-   run failing to bank. There is no clamp and no maximum either — a time is not out of anything.
+   run failing to bank. There is no clamp and no maximum either: a time is not out of anything.
 
    ONLY A FINISHED SHEET IS EVER BANKED. There is no partial credit, so the caller only reaches
    here having filled every blank; a run given up writes nothing at all, not even a play. That
@@ -879,7 +879,7 @@ export function shelfTypesPlayed(o = loadTypesPlayed()) {
 }
 
 /* ---------- Game types played TODAY (for "Every Single Day") ----------
-   Value: { d: "YYYY-MM-DD", types: { [type]: true } }. Kept one day deep — a record whose
+   Value: { d: "YYYY-MM-DD", types: { [type]: true } }. Kept one day deep: a record whose
    date isn't today is thrown away and started again rather than merged, which is what makes
    this a sitting rather than a lifetime. The date is passed in (never read off `new Date`
    here) so the dev date override moves it like every other dated surface. */
@@ -985,7 +985,7 @@ export function loadDatesPlayed() {
   return d;
 }
 // Record one ISO date (YYYY-MM-DD) as played; returns the updated ledger. Takes the date as a
-// string rather than a Date so the caller's todayKey() — and with it the dev date override —
+// string rather than a Date so the caller's todayKey(), and with it the dev date override,
 // is the single source of what "today" means.
 export function markDatePlayed(iso) {
   const o = loadDatesPlayed();
@@ -1006,7 +1006,7 @@ export function hasPlayedEveryMonth(led = loadDatesPlayed()) {
 }
 // Length of the run of consecutive days ending on `iso` (0 if that day wasn't played).
 // Walks the date at local noon, so neither a DST shift nor a timezone past UTC+12 can roll a
-// step onto its neighbour — hence the local field read rather than toISOString, which would
+// step onto its neighbour, hence the local field read rather than toISOString, which would
 // hand back the previous day for anyone east of UTC+12.
 export function dayStreakEnding(iso, led = loadDatesPlayed()) {
   if (!led.days[iso]) return 0;
@@ -1032,8 +1032,8 @@ export function resetBreadth() {
 
 /* ---------- The randomiser's "already shown you" ledger ----------
    Deliberately NOT derived from the boards at draw time. Three of them cannot answer the
-   question at all — Album Focus and the guest shelf record a best and a mark but no play count,
-   so a run that scored nothing is indistinguishable from one never played — and the ones that
+   question at all: Album Focus and the guest shelf record a best and a mark but no play count,
+   so a run that scored nothing is indistinguishable from one never played, and the ones that
    can answer it disagree about when a run counts, since a board is written at the END of a run.
    The randomiser's question is "have you been shown this", and a run you opened and walked out
    of has been shown to you, so this is marked at run START from every start path instead.
@@ -1053,7 +1053,7 @@ export function markRandomSeen(token) {
   return o;
 }
 // Has the ledger ever been written? Distinguishes a notebook that has genuinely seen nothing
-// from one that simply predates this ledger — see seedRandomSeen.
+// from one that simply predates this ledger. See seedRandomSeen.
 export function randomSeeded() {
   try { return localStorage.getItem(RANDOM_KEY) !== null; } catch (e) { return false; }
 }
@@ -1075,7 +1075,7 @@ export function resetRandomSeen() {
 
 /* ---------- The pinned goal (one charm, on the Charm Collection page) ---------- */
 // { id, pinned: isoDate }. Only ever ONE, deliberately: a wall of goals is the charm grid
-// again. The id is not validated here — a charm that has since been retagged or renamed is
+// again. The id is not validated here: a charm that has since been retagged or renamed is
 // caught at render time, where the pool is known.
 export function loadGoal() {
   try {
@@ -1117,12 +1117,12 @@ export function saveCharmFolds(ids) {
 
 /* ---------- Lifetime per-song / per-word tally ---------- */
 // One record across every game type & difficulty. Powers Favourite Song,
-// Songs Discovered, Favourite Album, Nemesis Word — and later "I Knew Everything".
+// Songs Discovered, Favourite Album, Nemesis Word, and later "I Knew Everything".
 // Key: swiftSongAssociation.songTally
-//   songs:  { [title]:  correctCount }  — times this song was a correct answer
-//   albums: { [album]:  correctCount }  — times a correct answer came from this album
-//   words:  { [word]:   correctCount }  — times this prompt word was answered correctly
-//   misses: { [word]:   missCount }     — times this prompt word was missed (wrong/timeout)
+//   songs:  { [title]:  correctCount }:  times this song was a correct answer
+//   albums: { [album]:  correctCount }:  times a correct answer came from this album
+//   words:  { [word]:   correctCount }:  times this prompt word was answered correctly
+//   misses: { [word]:   missCount }:     times this prompt word was missed (wrong/timeout)
 export function loadSongTally() {
   try {
     const raw = localStorage.getItem(TALLY_KEY);
@@ -1145,7 +1145,7 @@ export function saveSongTally(t) {
   writeJSON(TALLY_KEY, t);
 }
 // Fold one finished game into the lifetime tally. `rounds` is an array of
-// { correct, title, album, word } — one entry per played round. A correct round
+// { correct, title, album, word }: one entry per played round. A correct round
 // credits its song + album + prompt word; a missed round blames its prompt word.
 // Returns the updated tally.
 export function recordGameTally(rounds) {
@@ -1266,19 +1266,19 @@ function settledAnswers(songs) {
 // One record across every game type & difficulty, folded once per finished game.
 // Backs the Stats page's stamps: fastest/avg answer, accuracy, lyric lines,
 // daily totals. Kept separate from per-mode stats so it spans classic/infinite/daily.
-//   fastestMs   — fastest single correct answer in a timed mode (null = none yet)
-//   answerSumMs — total time spent on timed rounds (for the average)
-//   answerN     — count of timed rounds counted (for the average)
-//   lyricLines  — lifetime lyric lines recalled
-//   versePerfect — lifetime word-perfect-or-better lines (the verse-bonus prestige metric)
-//   wholeVerses  — lifetime whole-verse (WHOLE_VERSE_LINES-line) recalls
-//   bestVerseBonus — most verse-bonus points earned in a single game
-//   roundsTotal / roundsCorrect — lifetime rounds played / answered right (accuracy)
-//   dailyPlayed / dailyPerfect  — lifetime daily challenges finished / perfected
-//   noTimeoutStreak — consecutive non-infinite games finished with zero timeouts
-//   correctRunStreak — correct answers in a row ACROSS game boundaries (see bumpCorrectRunStreak)
-//   mugSips — lifetime taps on the desk mug
-//   marksTapped — { [markKind]: true } for each page-header mark poked, lifetime
+//   fastestMs:   fastest single correct answer in a timed mode (null = none yet)
+//   answerSumMs: total time spent on timed rounds (for the average)
+//   answerN:     count of timed rounds counted (for the average)
+//   lyricLines:  lifetime lyric lines recalled
+//   versePerfect: lifetime word-perfect-or-better lines (the verse-bonus prestige metric)
+//   wholeVerses:  lifetime whole-verse (WHOLE_VERSE_LINES-line) recalls
+//   bestVerseBonus: most verse-bonus points earned in a single game
+//   roundsTotal / roundsCorrect: lifetime rounds played / answered right (accuracy)
+//   dailyPlayed / dailyPerfect:  lifetime daily challenges finished / perfected
+//   noTimeoutStreak: consecutive non-infinite games finished with zero timeouts
+//   correctRunStreak: correct answers in a row ACROSS game boundaries (see bumpCorrectRunStreak)
+//   mugSips: lifetime taps on the desk mug
+//   marksTapped: { [markKind]: true } for each page-header mark poked, lifetime
 export function loadMetrics() {
   const d = { fastestMs: null, answerSumMs: 0, answerN: 0, lyricLines: 0, versePerfect: 0, wholeVerses: 0, bestVerseBonus: 0, roundsTotal: 0, roundsCorrect: 0, dailyPlayed: 0, dailyPerfect: 0, noTimeoutStreak: 0, correctRunStreak: 0, mugSips: 0, marksTapped: {}, selfTitled: {} };
   try {
@@ -1305,7 +1305,7 @@ export function recordGameMetrics(g) {
   if (g.fastestMs != null && (m.fastestMs == null || g.fastestMs < m.fastestMs)) m.fastestMs = g.fastestMs;
   if (g.isDaily) { m.dailyPlayed += 1; if (g.dailyPerfect) m.dailyPerfect += 1; }
   // Consecutive non-infinite games finished with zero timeouts (backs "Fearless (Taylor's
-  // Version)"). Infinite games are ignored entirely — they neither extend nor break it.
+  // Version)"). Infinite games are ignored entirely; they neither extend nor break it.
   // A sandboxed run (a challenge) neither extends nor breaks it, the rule crossGameStreakCounts keeps.
   // Nor does a run with no clock (Relaxed, a clockless preset): it cannot time out, so it is no
   // evidence either way.
@@ -1316,7 +1316,7 @@ export function recordGameMetrics(g) {
 
 // The correct-in-a-row streak that survives the end of a game. Written per ANSWER rather than
 // per run, so it lives here instead of in recordGameMetrics. The same rule noTimeoutStreak
-// follows applies: some game types are INVISIBLE to it — they neither extend it nor break it —
+// follows applies: some game types are INVISIBLE to it: they neither extend it nor break it,
 // and the caller decides which by simply not calling (see app.js's streakVisible). Returns the
 // updated streak.
 export function bumpCorrectRunStreak(correct) {
@@ -1336,7 +1336,7 @@ export function bumpMugSips() {
 }
 // The margin mark at the top of each inside page. Lifetime and set-shaped rather than a
 // count, because the feat is having touched all ten of them, in any order and across any
-// number of sittings — a tally would let ten pokes at one mark stand in for the collection.
+// number of sittings: a tally would let ten pokes at one mark stand in for the collection.
 export function tapPageMark(kind) {
   const m = loadMetrics();
   m.marksTapped = { ...(m.marksTapped || {}) };
@@ -1360,7 +1360,7 @@ export function pageMarksTapped() {
 }
 
 // Say The Quiet Part: the WORDS you have taken with the song of the same name, one slot each.
-// Set-shaped for the same reason marksTapped is — answering "red" with "Red" on fifty separate
+// Set-shaped for the same reason marksTapped is: answering "red" with "Red" on fifty separate
 // evenings is one piece of knowledge, not fifty. Returns how many distinct words are held.
 export function noteSelfTitledWord(word) {
   const m = loadMetrics();
@@ -1375,7 +1375,7 @@ export function noteSelfTitledWord(word) {
 // One record across every game type. `skills` holds cumulative XP per skill; levels are
 // always DERIVED from XP (never stored), so the curve can be retuned without migration.
 // `masteryXp` only accrues once the unlock gate is cleared. `unlocked` mirrors the
-// achievements shape — { [rewardId]: isoDate }. Spread-merge defaults like loadMetrics, so
+// achievements shape: { [rewardId]: isoDate }. Spread-merge defaults like loadMetrics, so
 // players with no key (or a future new skill) get sensible values with no migration step.
 /* The level-5 bracelet set shipped as "charm-heart", "charm-moon" and so on, and was renamed
    to "trinket-*" when the dangle stopped answering to the same word as an achievement charm.
@@ -1474,7 +1474,7 @@ export function resetMastery() {
   try { localStorage.removeItem(MASTERY_KEY); } catch (e) { /* ignore */ }
 }
 
-// The old fake-celebrity "Hall of Fame" (HS_KEY) is fully retired — no reader or
+// The old fake-celebrity "Hall of Fame" (HS_KEY) is fully retired; no reader or
 // writer remains. Any stale highscores.* keys from older versions are swept by
 // resetRecords() and still round-trip through export/import (they're under APP_PREFIX).
 
@@ -1494,7 +1494,7 @@ export function loadRecords(mode) {
 }
 // One-time migration: seed each mode's records from the player's *pre-existing* best
 // (their stats), so returning players keep their real achievement as a dateless "best
-// so far" entry — no fake celebrity names. Run once at startup, BEFORE any game folds a
+// so far" entry: no fake celebrity names. Run once at startup, BEFORE any game folds a
 // new score into stats, so the seed reflects history rather than the run in progress.
 // Idempotent: only seeds a mode that has a best but no records yet.
 export function migrateRecordsFromStats() {
@@ -1515,14 +1515,14 @@ export function migrateRecordsFromStats() {
 export function saveRecords(list, mode) {
   writeJSON(recordsKey(mode), list);
 }
-// Ranking for a mode's records: higher score first, then — at an equal score — the
+// Ranking for a mode's records: higher score first, then, at an equal score, the
 // FASTER completion time (a run with a recorded time outranks one without, so a real
-// timed run supersedes the dateless migration seed), then — when score AND time are
-// identical — the bigger verse bonus (a second-order prestige tie-break), then the FEWER
+// timed run supersedes the dateless migration seed), then, when score AND time are
+// identical, the bigger verse bonus (a second-order prestige tie-break), then the FEWER
 // hints, then earliest date first. `verse` and `hints` are optional/back-compat (a missing
 // value counts as 0). Note where hints sit in that order: last but one, so they break a
 // genuine dead heat and nothing else. A hinted run is not marked down a place for the help
-// it took — a bigger number is a bigger number — it just loses the coin toss to a clean run
+// it took; a bigger number is a bigger number, it just loses the coin toss to a clean run
 // that matched it exactly.
 // Exported for the records page, which walks the history log with it to show how a record
 // moved: a progression ranked by any other rule would disagree with the board it explains.
@@ -1540,7 +1540,7 @@ export function cmpRecords(a, b) {
   return ad < bd ? -1 : ad > bd ? 1 : 0;
 }
 // Insert a finished run; keep the top 5 per cmpRecords. `time` (completion seconds) is
-// optional — only timed classic modes pass it; relaxed/infinite omit it (no speed tie-break).
+// optional: only timed classic modes pass it; relaxed/infinite omit it (no speed tie-break).
 // `verse` (verse-bonus points) is the second-order tie-break, only used at equal score+time.
 // `hints` (how many rounds took a hint) is stored so every surface that shows the record can
 // say how it was set; 0 is left off the entry entirely, so a clean run stores nothing extra.
@@ -1649,7 +1649,7 @@ export function loadDailyResult(dateStr) {
 export function saveDailyResult(dateStr, data) {
   writeJSON(DAILY_KEY + "." + dateStr, data);
 }
-// Drop just one day's saved daily result (dev helper) — lets a single day be
+// Drop just one day's saved daily result (dev helper), lets a single day be
 // replayed without nuking the streak the way resetDaily() does.
 export function clearDailyResult(dateStr) {
   try { localStorage.removeItem(DAILY_KEY + "." + dateStr); } catch (e) { /* ignore */ }
@@ -1741,7 +1741,7 @@ export function readDailyOwner() {
 //
 // The write is verified by reading it straight back. localStorage settles each write whole
 // and same-origin tabs share one store, so when two tabs claim in the same instant both read
-// the same winner back and exactly one of them is it — which is the part a bare
+// the same winner back and exactly one of them is it, which is the part a bare
 // read-then-write cannot promise. Returns whether `tabId` holds the day afterwards.
 export function claimDailyRun(dateStr, tabId, now = Date.now()) {
   try {
@@ -1764,7 +1764,7 @@ export function releaseDailyRun(tabId) {
     if (held && held.owner === tabId) localStorage.removeItem(DAILY_OWNER_KEY);
   } catch (e) { /* ignore */ }
 }
-// Is a live claim on `dateStr` held by someone other than `tabId`? Read-only — for the dev
+// Is a live claim on `dateStr` held by someone other than `tabId`? Read-only, for the dev
 // panel and for anything that wants to describe the state without taking it.
 export function dailyRunHeldByOther(dateStr, tabId, now = Date.now()) {
   const held = readDailyOwner();
@@ -1772,11 +1772,11 @@ export function dailyRunHeldByOther(dateStr, tabId, now = Date.now()) {
 }
 
 // Lifetime daily totals derived from the per-day result keys (the authoritative
-// record — saved on every daily completion). The `metrics` counters miss any
+// record: saved on every daily completion). The `metrics` counters miss any
 // dailies finished before that store existed; these keys don't, so the Stats
 // daily figures (the raffle strip's "in all, n perfect") count from here instead.
-//   played   — distinct days a daily was completed
-//   perfect  — of those, days scored 13/13
+//   played:   distinct days a daily was completed
+//   perfect:  of those, days scored 13/13
 export function dailyTotals() {
   let played = 0, perfect = 0;
   const prefix = DAILY_KEY + ".";
@@ -1797,7 +1797,7 @@ export function dailyTotals() {
 }
 
 // Every date a daily was completed, as a { "YYYY-MM-DD": score } map. Drawn from
-// the same per-day result keys as dailyTotals — the authoritative log. Backs the
+// the same per-day result keys as dailyTotals: the authoritative log. Backs the
 // Stats daily calendar (which days get crossed off).
 export function dailyPlayedDates() {
   const out = {};
@@ -1817,7 +1817,7 @@ export function dailyPlayedDates() {
   return out;
 }
 
-// The per-day daily fake board (DAILY_BOARD_KEY) is retired — daily now shows a
+// The per-day daily fake board (DAILY_BOARD_KEY) is retired; daily now shows a
 // personal result + streak + share. Stale dailyBoard.* keys are swept by resetDaily().
 
 /* ---------- Daily streak (consecutive calendar days played) ---------- */
@@ -1876,7 +1876,7 @@ export function effectiveDailyStreak(today) {
 // A day's bead (see recentDailyAlbums) takes the album the player got the most songs
 // right from that day. Ties go to whichever album got there first in the run, so the
 // answer is order-independent rather than depending on object key order. A day with
-// nothing right has no album at all — a streak counts days PLAYED, not days scored,
+// nothing right has no album at all; a streak counts days PLAYED, not days scored,
 // so that is a real state, not something to colour in with a lie.
 function dominantDailyAlbum(roundResults, roundAlbums) {
   const count = new Map(), firstAt = new Map();
@@ -1894,7 +1894,7 @@ function dominantDailyAlbum(roundResults, roundAlbums) {
 }
 // The daily ticket's streak strand: up to `n` consecutive played days ending at `endDate`
 // (inclusive), oldest to newest, each entry the day's dominant album (or null). Stops
-// at the first missing day — a streak is consecutive by definition, so a gap ends the
+// at the first missing day: a streak is consecutive by definition, so a gap ends the
 // walk rather than being skipped over. No storage schema change: every input here is
 // already on disk in the per-day result saveDailyResult writes.
 export function recentDailyAlbums(endDate, n) {
@@ -2183,7 +2183,7 @@ export function resetStatsAll() {
   }
   try { localStorage.setItem(STATS_VOIDED_KEY, new Date().toISOString()); } catch (e) { /* ignore */ }
 }
-// Clears the charms AND every ledger that only exists to feed one — otherwise a reset leaves
+// Clears the charms AND every ledger that only exists to feed one: otherwise a reset leaves
 // the breadth charms instantly re-earnable off records the player is being told were wiped.
 export function resetAchievements() {
   try {

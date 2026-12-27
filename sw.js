@@ -42,7 +42,7 @@
  * Paths are relative so the worker works at the site root (swiftassociation.com)
  * and under any project subpath, without hardcoding the origin.
  */
-const CACHE = "stta-v1080";
+const CACHE = "stta-v1081";
 const GUEST_CACHE = "stta-guests";
 // Filled by js/sound.js, and only for a player who turns the sound on. Named here so activate keeps it.
 const SOUND_CACHE = "stta-sounds";
@@ -53,7 +53,7 @@ const isGuest = (url) => url.origin === guestRoot.origin &&
 // has nothing on the server to fetch: 404.html bounces it back through a ?/slug marker. Once
 // this worker is installed we can do better and answer with index.html directly, so a deep link
 // (or an offline one) opens the notebook with no bounce at all. Same list as PANEL_ROUTES in
-// js/config.js and ROUTES in 404.html — a slug added to one must be added to all three.
+// js/config.js and ROUTES in 404.html: a slug added to one must be added to all three.
 const ROUTES = ["records", "charms", "stats", "mastery", "challenges", "bonus", "guests", "songbook",
                 "album-focus", "ruthless", "how-to-play", "glossary", "graveyard", "credits"];
 const routeSlug = (url) => url.pathname.replace(/^\/+|\/+$/g, "");
@@ -164,7 +164,7 @@ const ASSETS = [
   "js/storage.js",
   "js/sound.js",
   "js/soundbank.js",
-  // Share/copy plumbing — imported by both the game and the searcher.
+  // Share/copy plumbing: imported by both the game and the searcher.
   "js/share.js",
   // The desk calendar draws every date itself; index.html only holds its blank
   // card. Precached so a fresh offline install can't render a dateless pad.
@@ -211,10 +211,10 @@ const ASSETS = [
   "data/writers.json",
   "data/nashville.json",
   "data/words.json",
-  // Taylor's liner-note secret messages — lazy-loaded when a message-in-a-bottle egg
+  // Taylor's liner-note secret messages: lazy-loaded when a message-in-a-bottle egg
   // is first caught (see loadSecretMessages in js/app.js).
   "data/secret-messages.json",
-  // Swift to the Lyric searcher — precached (incl. the "search/" navigate path) so it
+  // Swift to the Lyric searcher: precached (incl. the "search/" navigate path) so it
   // works offline on a fresh install, not just after a runtime-cached visit.
   "search/",
   "search/index.html",

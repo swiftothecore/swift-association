@@ -2,8 +2,8 @@
 //
 // They used to be the characters ✓ and ✗ typed into the verdict banner, and the hand face
 // has neither: the browser borrowed both from a system symbol font, so every verdict opened
-// on a printed dingbat beside handwriting. These are drawn instead, in felt tip — a stroke
-// that lands with pressure and lifts off thin — and they write themselves on in stroke order.
+// on a printed dingbat beside handwriting. These are drawn instead, in felt tip: a stroke
+// that lands with pressure and lifts off thin, and they write themselves on in stroke order.
 //
 // Each stroke is a quadratic centreline with a three-point width profile (landing, middle,
 // lift), and the outline is generated from it, so every irregularity is a number to nudge

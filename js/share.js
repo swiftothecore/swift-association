@@ -1,13 +1,13 @@
-// Sharing — the one place that knows how to get something out of the notebook and into
+// Sharing: the one place that knows how to get something out of the notebook and into
 // someone else's hands. The searcher's deep link goes through shareOrCopy; the game's
 // daily tag deliberately calls copyToClipboard alone, because pressing the tag is a
 // single deliberate gesture and an OS sheet on top of it is just a modal to dismiss.
 //
 // Two paths, in order of preference:
-//  1. navigator.share() — hands the payload to the OS share sheet (Messages, WhatsApp,
+//  1. navigator.share(): hands the payload to the OS share sheet (Messages, WhatsApp,
 //     AirDrop…). Mobile Safari/Chrome and desktop Chrome/Edge have it; desktop Firefox
 //     does not, which is why the clipboard path below is a peer and not a legacy relic.
-//  2. the clipboard — what we always did, kept intact for everywhere the sheet isn't.
+//  2. the clipboard: what we always did, kept intact for everywhere the sheet isn't.
 //
 // Callers ask canShare() at render time to word their button honestly ("Share" vs "Copy"),
 // then call shareOrCopy() and switch on the outcome. Nobody calls navigator.share directly.
@@ -50,19 +50,19 @@ export async function copyToClipboard(text) {
 
 // Share `{title, text, url}` via the OS sheet, falling back to copying `copyText`
 // (default: text and url on separate lines; pass it explicitly when the clipboard
-// wants something different from the sheet — e.g. a bare link).
+// wants something different from the sheet, e.g. a bare link).
 //
 // Returns one of:
-//   "shared"    — handed off to the share sheet
-//   "copied"    — no sheet (or it declined the payload); the clipboard has it
-//   "cancelled" — the user dismissed the sheet without picking a target
-//   "failed"    — neither path worked
+//   "shared":    handed off to the share sheet
+//   "copied":    no sheet (or it declined the payload); the clipboard has it
+//   "cancelled": the user dismissed the sheet without picking a target
+//   "failed":    neither path worked
 //
 // "cancelled" is the important one: dismissing the sheet is a normal, frequent outcome
 // that rejects with AbortError, and a caller that lumps it in with success will cheerfully
 // claim "Shared!" when nothing was sent. Every caller must handle it separately.
 //
-// MUST be called directly from a user gesture — browsers reject share() otherwise, so
+// MUST be called directly from a user gesture; browsers reject share() otherwise, so
 // don't await anything slow between the click and this call.
 export async function shareOrCopy({ title, text, url, copyText } = {}) {
   const payload = {};
@@ -83,7 +83,7 @@ export async function shareOrCopy({ title, text, url, copyText } = {}) {
       // A second tap while the first one's sheet is still coming up. That sheet is the answer.
       if (e && e.name === "InvalidStateError") return "cancelled";
       // Anything else (permission, an unsupported target, a platform quirk) is a real
-      // failure of the sheet, not of sharing — the clipboard can still do the job.
+      // failure of the sheet, not of sharing. The clipboard can still do the job.
     }
   }
 

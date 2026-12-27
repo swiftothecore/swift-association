@@ -1,7 +1,7 @@
 /* ---------- The generated favicon ----------
    Pure and state-free: hand it an ink hex, get back the tab icon drawn in it.
 
-   The tile is the notebook page — cream paper, red margin rule, two feint lines — with the "13"
+   The tile is the notebook page, cream paper, red margin rule, two feint lines, with the "13"
    inked over a highlighter blob and a star in the corner. Two of those take the Album Focus ink:
 
    - the highlighter blob, LIGHTENED. The "13" strokes on top of it are near-black, so a blob

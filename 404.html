@@ -4,14 +4,14 @@
 <meta charset="UTF-8" />
 <script>
 // GitHub Pages serves this file for any path it has no file for, which includes the game's
-// panel routes (/records, /charms, …) — those are sections of index.html, not files. Recognise
+// panel routes (/records, /charms, …); those are sections of index.html, not files. Recognise
 // one and bounce it to the front page carrying a ?/slug marker, which index.html's head script
 // turns back into /records before first paint. Everything ELSE falls straight through to the
 // real 404 below, so a genuine dead link still gets the torn-out-of-the-notebook page.
 //
 // The list is a literal on purpose: this runs before paint and cannot afford to fetch a module
 // first. It is the same list as PANEL_ROUTES in js/config.js and ROUTES in sw.js, and all three
-// must be edited together. Never widen this to "any single segment" — that would swallow the
+// must be edited together. Never widen this to "any single segment"; that would swallow the
 // 404 page whole.
 (function () {
   var ROUTES = ['records', 'charms', 'stats', 'mastery', 'challenges', 'bonus', 'guests', 'songbook',

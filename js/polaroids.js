@@ -5,7 +5,7 @@
 //
 // Each picture is a self-contained viewBox="0 0 200 200" SVG. The shared frame (polaroidHTML)
 // adds the cream film border, washi tape, caption block and develop states, so the art here is
-// just the photo. No <?xml>/width/height — it flexes to the frame.
+// just the photo. No <?xml>/width/height; it flexes to the frame.
 //
 // The art is OUTPUT, baked by scripts/polaroids/print/bake.mjs from a scene file. Never
 // hand-edit a picture: change the scene and bake again.

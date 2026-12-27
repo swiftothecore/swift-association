@@ -72,7 +72,7 @@ function ellipsePts(cx, cy, rx, ry, rand, n = 30, wob = 1.2) {
 
 /* ---------- the twelve pictures ----------
    Authored compositions, not generated ones: only the raggedness of each edge comes off the
-   random source. They are allowed to be completely unlike one another — that is the whole point
+   random source. They are allowed to be completely unlike one another; that is the whole point
    of a picture over a glyph, and it is why the shelf's covers work at a thumbnail. Do not
    normalise them into a family later.
 
@@ -80,7 +80,7 @@ function ellipsePts(cx, cy, rx, ry, rand, n = 30, wob = 1.2) {
    Anthology eleven columns, because those are the seventh, fifth and eleventh records. It is a
    wink for whoever looks twice, NOT a system, and it cannot be made into one: a rule that held
    everywhere would want one ring on the debut, eight frames on folklore and twelve waves on
-   Showgirl, none of which is a drawing. So the rule is only this — a motif whose objects fall
+   Showgirl, none of which is a drawing. So the rule is only this: a motif whose objects fall
    naturally on the album's number takes it, and the rest are composed for the picture. Track
    counts were the other candidate and they are unusable: fourteen to thirty-one objects is not a
    collage, it is a chart.
@@ -136,7 +136,7 @@ const MOTIFS = {
     sheet([[-8, 78], [W + 8, 74], [W + 8, H + 8], [-8, H + 8]], C.mid, r, { amp: 1.2, shadow: false }),
 
   // Torn tiles, a paste-up of squares. SEVEN of them, with the bottom-right corner of the grid
-  // left empty — Lover is the seventh record (see the note under MOTIFS).
+  // left empty. Lover is the seventh record (see the note under MOTIFS).
   tiles: (r, C) => {
     let s = "";
     for (let row = 0; row < 2; row++) {
@@ -145,7 +145,7 @@ const MOTIFS = {
         /* The second row runs UNDER the name label on purpose. Lifting both rows clear of it so
            the seven could be counted was tried and thrown away: it makes the tiles squat and the
            card top-heavy, and the paste-up stops looking pasted. The seven is a wink, and a wink
-           does not get to cost the picture — a big tile half behind a label is what a collage
+           does not get to cost the picture; a big tile half behind a label is what a collage
            looks like. */
         const x = 12 + col * 36, y = 10 + row * 40;
         s += sheet([[x, y], [x + 28, y - 1], [x + 29, y + 30], [x + 1, y + 31]],
@@ -181,7 +181,7 @@ const MOTIFS = {
     return s;
   },
 
-  // Columns standing up off the bottom edge. ELEVEN of them — the Anthology is the eleventh
+  // Columns standing up off the bottom edge. ELEVEN of them. The Anthology is the eleventh
   // record (see the note under MOTIFS). They are narrower and closer than the ten were, which is
   // if anything truer to the drawing: a skyline is a crowd.
   skyline: (r, C) => {
@@ -207,8 +207,8 @@ const MOTIFS = {
 };
 
 /* WHICH RECORD GETS WHICH PICTURE, stated by name and never by position.
-   Deal these off an index into STUDIO_ALBUMS and the day a thirteenth record is added — or the
-   day that list is reordered — every album on the board silently swaps pictures, and a player
+   Deal these off an index into STUDIO_ALBUMS and the day a thirteenth record is added, or the
+   day that list is reordered, every album on the board silently swaps pictures, and a player
    who knows folklore by its nest of frames has to learn the board again for no reason. The
    pairing is a promise, so it is written down. An album with no line here still draws, off its
    own name, rather than coming up blank. */
@@ -249,7 +249,7 @@ export function hasMotif(album) {
 
    The fallback matters as much as the measurement. If Caveat has not arrived yet, `measureText`
    silently answers in whatever face the browser substituted, so the check below refuses to trust
-   it until the font is really loaded and goes back to a count in the meantime — a slightly loose
+   it until the font is really loaded and goes back to a count in the meantime: a slightly loose
    strip for the first render is nothing; a strip measured for the wrong face is a name that runs
    off its own paper. `renderTrackPicker` draws again when the fonts settle. */
 const NAME_SIZES = [20, 17, 15, 13, 11.5];
@@ -273,8 +273,8 @@ function textWidth(text, fs) {
    Sizing each name on its own was the first pass and it is the thing you notice: twelve cards
    in three or four different hands, with the shortest record lettered biggest for no reason a
    player could name. A board is one object, so it gets one size, and the longest name is what
-   sets it. It is still computed rather than written down, so a record renamed — or a thirteenth
-   one — moves the whole board down a step instead of quietly running off its own paper. */
+   sets it. It is still computed rather than written down, so a record renamed, or a thirteenth
+   one, moves the whole board down a step instead of quietly running off its own paper. */
 export function commonNameSize(labels) {
   for (const fs of NAME_SIZES) {
     if (labels.every((l) => nameWidth(l, fs) + NAME_PAD + NAME_TAIL <= NAME_ROOM)) return fs;

@@ -10,7 +10,7 @@
 
      { artists: string[],   // who answered it. EMPTY means the page
                             // was not answered at all. Two names when
-                            // the song sits on two shelves — the blend
+                            // the song sits on two shelves: the blend
                             // credits both, so either can satisfy a card.
        ms, dropdown, sung, hinted }   // how it was answered (clubs read these)
 
@@ -107,7 +107,7 @@ function pairsLeft(pages, c) {
   return pairs;
 }
 /* Two different shapes of failure, and conflating them was the first bug in this file.
-   KEEP is for a promise you can BREAK — a ban, or an "every page…" rule. Once broken it is
+   KEEP is for a promise you can BREAK: a ban, or an "every page…" rule. Once broken it is
    broken forever, so it must die the moment it is, not wait politely for page thirteen.
    SETTLE is for a total you are still ACCUMULATING; falling short only becomes failure when
    the pages run out, and its early death is a separate arithmetic check (see `doomed`). */
@@ -145,7 +145,7 @@ const RULES = {
   },
   "closed-shelf": (ps, c, done) => {
     if (!ps.length) return keep(done, true);
-    // Banned is whoever answers page one — the artist you ANSWER with, never the artist of a
+    // Banned is whoever answers page one: the artist you ANSWER with, never the artist of a
     // page you missed, so tanking page one cannot dodge the ban.
     const first = ps[0].artists;
     if (first.length > 1) return keep(done, true);            // a shared song bans nobody outright

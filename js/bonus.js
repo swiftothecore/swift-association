@@ -1,5 +1,5 @@
 "use strict";
-/* Bonus-game puzzle builders — pure and state-free, like js/match.js.
+/* Bonus-game puzzle builders: pure and state-free, like js/match.js.
    Nothing here reads app state: every builder takes the song list (plus prebuilt indexes)
    and returns a finished puzzle, so the shelf's games can be reasoned about and re-rolled
    without touching the main game loop.
@@ -300,12 +300,12 @@ function versionFamily(title) { return String(title).replace(/\s*\([^()]*\)\s*$/
 
 /* ---------- Name That Song ----------
    Show one real lyric line; the player names the song it came from. Two fairness guards:
-     • UNIQUE      — the line must belong to ONE song. A line shared between two different songs
+     • UNIQUE. The line must belong to ONE song. A line shared between two different songs
        would mark a correct answer wrong, so it is never dealt. Two versions of one song that
        both deal (All Too Well and its 10 Minute Version, Bad Blood and its remix) are the
        exception: the line is dealt and EITHER title is right, carried in `also`. Hidden second
        cuts are not owners at all (liveOwners).
-     • NO GIVEAWAY — a line containing the song's own title answers itself, so those are
+     • NO GIVEAWAY: a line containing the song's own title answers itself, so those are
        skipped. This is what keeps it a recall test rather than a reading test. */
 export function buildNamePuzzle(songs, lineIndex, rng = Math.random, tries = 120, avoid = null) {
   const dealable = new Set(songs.map((s) => s.title));
@@ -370,8 +370,8 @@ export function buildNamePuzzle(songs, lineIndex, rng = Math.random, tries = 120
 
    It was originally specified as "recite the whole line from memory", and that version was
    never built on purpose: validating a freely typed lyric line cannot separate "you
-   misremembered" from "you typed it differently", and the failure it produces — telling a
-   fan they are wrong about a lyric they know by heart — is the worst one this game has to
+   misremembered" from "you typed it differently", and the failure it produces, telling a
+   fan they are wrong about a lyric they know by heart, is the worst one this game has to
    offer. Blanking ONE word keeps the same test (do you actually know this line?) and leaves
    exactly one token to judge, which is a promise the code can keep.
 
@@ -381,18 +381,18 @@ export function buildNamePuzzle(songs, lineIndex, rng = Math.random, tries = 120
    lyric they either know or don't.
 
    The bars a blank must clear:
-     1. WORTH ASKING  — a content word of 4+ letters that the catalogue doesn't lean on. The
+     1. WORTH ASKING. A content word of 4+ letters that the catalogue doesn't lean on. The
                         function-word list alone isn't enough of a filter: "know" (673 uses),
                         "back", "never", "love" and "time" are all content words, and all of
                         them are recovered from the surrounding grammar without knowing the
                         song at all, which is the one thing this game is for. So a blank word
                         also has to sit under BLANK_MAX_FREQ, which aims the gap at whatever
                         makes the line that line.
-     2. NOT FREE      — it appears nowhere else in the line, and nowhere in the title we're
+     2. NOT FREE:      it appears nowhere else in the line, and nowhere in the title we're
                         showing them, so the page never contains its own answer.
-     3. RECOVERABLE   — the line keeps 3+ other content words, so there is a line left to
+     3. RECOVERABLE:   the line keeps 3+ other content words, so there is a line left to
                         recall rather than a fragment to guess at.
-     4. SETTLED       — no OTHER line in the same song matches this one but for that slot.
+     4. SETTLED:       no OTHER line in the same song matches this one but for that slot.
                         "I remember it all too well" against "I remember it all so well" has
                         two honest answers and only one of them would score.
    Returns null if nothing cleared the bars in `tries` attempts (the caller re-rolls). */
@@ -411,7 +411,7 @@ export function buildBlankPuzzle(songs, ctx, rng = Math.random, tries = 120, avo
     const song = pick(songs, rng);
     if (!song) continue;
     // Don't serve the same song twice in a run while there's still catalogue left to draw
-    // from — but stop insisting near the end of the budget rather than fail the page over it.
+    // from, but stop insisting near the end of the budget rather than fail the page over it.
     if (avoid && avoid.has(song.title) && t < tries * 0.7) continue;
 
     // Keyed the way the line's own words are (wordKey) as well as the lyric way. normalizeLyric
@@ -493,9 +493,9 @@ export function buildBlankPuzzle(songs, ctx, rng = Math.random, tries = 120, avo
 /* Judging a written word. Generous in one direction only: every allowance here exists to
    stop a player who knows the line being told they don't.
      • punctuation and case are already gone (wordKey), so "dont" answers "don't"
-     • a shared stem passes, so "wait" answers "waiting" — the player has the line, not the
+     • a shared stem passes, so "wait" answers "waiting"; the player has the line, not the
        tense, and the tense is not what the game asked about
-     • a single typo passes — one wrong/missing/extra letter, or two neighbours swapped, which
+     • a single typo passes: one wrong/missing/extra letter, or two neighbours swapped, which
        is the commonest way a hand gets ahead of itself ("waitign") and is two edits away by
        plain Levenshtein, so it needs saying separately. But typos are only forgiven for a
        string that isn't itself a word Taylor sings: that keeps "teh" for "the" while never
@@ -514,7 +514,7 @@ export function buildBlankPuzzle(songs, ctx, rng = Math.random, tries = 120, avo
    catalogue leans on (over BLANK_MAX_FREQ uses), because either can be recovered from grammar
    alone; here those same words are exactly what STAYS on the page. Three things follow from it
    and all three are the point:
-     • the page reads like a genuine redacted document — the grammar survives, the secrets don't
+     • the page reads like a genuine redacted document. The grammar survives, the secrets don't
      • every strip left is worth peeling, so the choice is between good options rather than
        between one good one and five duds
      • a word too common to identify a song can't identify a song, so leaving it visible costs
@@ -524,18 +524,18 @@ export function buildBlankPuzzle(songs, ctx, rng = Math.random, tries = 120, avo
    answer in plain sight.
 
    The bars a verse must clear:
-     1. UNIQUE     — every line in the window is shared by the same one song, so the fully
+     1. UNIQUE. Every line in the window is shared by the same one song, so the fully
                      peeled verse has exactly one honest answer.
-     2. NO GIVEAWAY— no line contains the title. Name That Song bars these for the same reason,
+     2. NO GIVEAWAY: no line contains the title. Name That Song bars these for the same reason,
                      and here it would be worse: one lucky first tap would end the page before
                      anything had happened. The comparison is run on the spaceless forms too,
                      or a run-together title spells itself out in plain sight one word at a
                      time ("but I'm gonna get you back" against imgonnagetyouback).
-     3. READABLE   — every line keeps at least one visible word, and the verse as a whole keeps
+     3. READABLE:   every line keeps at least one visible word, and the verse as a whole keeps
                      REDACT_MIN_PLAIN of its words, so what is left is a document with holes in
                      it rather than a wall with a few words stuck to it. The window is short
                      enough to sit on the page too.
-     4. WORTH SIX  — at least REDACT_MIN_BLOCKS distinct words are covered, or the six-point
+     4. WORTH SIX:  at least REDACT_MIN_BLOCKS distinct words are covered, or the six-point
                      budget is never really spent and the decision the game is made of never
                      gets asked. DISTINCT is the count that matters, because peeling a strip
                      peels every strip of the same word (see the `key` on each token): a verse
@@ -543,7 +543,7 @@ export function buildBlankPuzzle(songs, ctx, rng = Math.random, tries = 120, avo
                      strips, and would otherwise pass this bar on an echo.
    Returns null if nothing cleared the bars in `tries` attempts (the caller re-rolls). */
 // Two or three lines, never five. A five-line verse hands over so much surviving grammar,
-// rhyme and shape that the song is often placeable without peeling anything at all — the page
+// rhyme and shape that the song is often placeable without peeling anything at all; the page
 // answers itself and the budget never gets spent. A short window is the scarcity the game runs
 // on: it is what makes a strip worth buying.
 const REDACT_LINES_MIN = 2;
@@ -607,7 +607,7 @@ export function buildRedactedPuzzle(songs, ctx, lineIndex, rng = Math.random, tr
       if (raw.length > REDACT_MAX_WORDS) { bad = true; break; }
       const toks = raw.map((w) => {
         // A hyphenated compound ("oceans-deep") has punctuation in the middle, so it never
-        // splits into pre/core/post — and it is exactly the sort of word worth covering, so it
+        // splits into pre/core/post, and it is exactly the sort of word worth covering, so it
         // is taken whole rather than left in plain sight. A token with no letters at all (a
         // lone dash, a year) still can't be covered and stays as it is.
         const p = splitWord(w);
@@ -641,13 +641,13 @@ export function buildRedactedPuzzle(songs, ctx, lineIndex, rng = Math.random, tr
    something, and the reveal turns the whole hand over: every word's true song count, your pick
    ticked or crossed, and the rarest in the hand marked in gold.
 
-   The verb used to be FREE RECALL — write a word from this song — and that was the thing wrong
+   The verb used to be FREE RECALL: write a word from this song, and that was the thing wrong
    with it. You cannot search your own memory by attribute ("an unusual word, in this song, not
    in others"), only by cue, so the player stared at a blank line while a clock ran and
    experienced their own mind returning nothing, which reads as personal failure rather than as
    the puzzle beating them. The wager was a fiction too: the printed ladder gave the PRICES but
    never the ODDS, so you typed the one word your brain produced and found out what it happened
-   to be worth. Dealing the hand fixes both. The reveal IS the game — everything the old version
+   to be worth. Dealing the hand fixes both. The reveal IS the game: everything the old version
    knew and never showed you goes on the page every time, including on a page played badly.
 
    FAKE WORDS WERE CONSIDERED AND CUT. An earlier design salted the hand with words that are not
@@ -657,7 +657,7 @@ export function buildRedactedPuzzle(songs, ctx, lineIndex, rng = Math.random, tr
    "sounds like something she'd sing here" instinct using nothing but the truth, and it is the
    main tuning lever this game has.
 
-   Everything runs off one index — `buildWordIndex`, a word to the set of songs that sing it —
+   Everything runs off one index, `buildWordIndex`, a word to the set of songs that sing it,
    and the count it reports is the whole game, which is why a RE-RECORDING DOES NOT COUNT AS
    ANOTHER SONG. A variant collapses onto its base title whenever that base is in the catalogue,
    so a word sung once and once again on the acoustic cut is still a word sung by one song. That
@@ -665,14 +665,14 @@ export function buildRedactedPuzzle(songs, ctx, lineIndex, rng = Math.random, tr
    would be quietly unreachable for eight songs that happen to have a second pressing.
 
    The bars a hand must clear:
-     1. ENOUGH TO SAY  — the song has ONLY_MIN_WORDS eligible words, so the hand is a choice out
+     1. ENOUGH TO SAY. The song has ONLY_MIN_WORDS eligible words, so the hand is a choice out
                          of a real vocabulary. (Two-minute interludes fail this.)
-     2. NO STEM TWINS  — "lover" never sits beside "lovers": they pay different amounts for what
+     2. NO STEM TWINS:  "lover" never sits beside "lovers": they pay different amounts for what
                          looks like the same word.
-     3. NOTHING SAID TWICE — a word barred once it has been dealt this run, since a run that
+     3. NOTHING SAID TWICE: a word barred once it has been dealt this run, since a run that
                          teaches you a word's count on page 3 and asks about it on page 8 is
                          grading its own answer key.
-     4. NOTHING UNREADABLE — title words, transcribed babble and filler stay out, for the
+     4. NOTHING UNREADABLE: title words, transcribed babble and filler stay out, for the
                          reasons they always did.
    The old "the song must have a word nothing else sings" bar is GONE. It existed so a 5 was
    always on the table, and the tick no longer depends on one: a page is cleared by picking the
@@ -685,7 +685,7 @@ export const ONLY_MIN_LETTERS = 3;   // the floor on a word: no stray letter is 
 const ONLY_MIN_WORDS = 20;
 // What a word pays, by how many songs in the whole catalogue sing it. 70% of eligible words sit
 // in ten songs or more, so the floor is where an unconsidered answer lands and the top three
-// tiers are the flex — which is the shape the game wants: always something, rarely much.
+// tiers are the flex, which is the shape the game wants: always something, rarely much.
 const ONLY_TIERS = [[1, 5], [2, 4], [4, 3], [9, 2]];
 export function onlyHerePoints(count) {
   for (const [upTo, pts] of ONLY_TIERS) if (count <= upTo) return pts;
@@ -708,7 +708,7 @@ function baseTitle(title, titles) {
 
 /* Word -> the set of SONGS that sing it, counting a re-recording as the song it re-records.
    One pass over the catalogue, like the line index, and the only thing Only Here needs to be
-   fair — the number this returns is what a card pays. */
+   fair; the number this returns is what a card pays. */
 export function buildWordIndex(songs) {
   const titles = new Set(songs.map((s) => s.title));
   const idx = new Map();
@@ -855,9 +855,9 @@ function titleGiveaway(k, titleKeys) {
 
 /* One hand, assembled to a SHAPE. The shape is the only ramp this game has left, and it is what
    makes a late page feel different from an early one without a single rule changing:
-     • WIDE  (page one)    — one clear outlier sitting among words that are obviously common. A
+     • WIDE  (page one). One clear outlier sitting among words that are obviously common. A
                              clear 5 next to a clear 1, readable on instinct.
-     • TIGHT (after it)    — four or more words bunched in the same one-to-three band, at least
+     • TIGHT (after it):    four or more words bunched in the same one-to-three band, at least
                              two of them plausibly unique, and a false exotic in with them. The
                              later pages make you choose between two words you would swear
                              were both unique, which is where the reveal has its best surprises.
@@ -875,7 +875,7 @@ function onlyHand(priced, tight, rng) {
     if (rare.length < 1) return null;
     const anchor = pick(rare, rng);
     /* Everything else has to be STRICTLY commoner than the anchor. Two cards tied for rarest are
-       both right, and the reveal says so — but a tie also means the choice couldn't be lost, so
+       both right, and the reveal says so, but a tie also means the choice couldn't be lost, so
        ties are left to happen where the vocabulary forces one rather than dealt on purpose. The
        relaxed pool below is where they come from. And it has to be worth LESS than the anchor, or
        the hand prices two cards the same and then crosses one of them out. */
@@ -944,7 +944,7 @@ export function buildOnlyHerePuzzle(songs, wordIndex, rng = Math.random, tries =
 
     let fallback = false;
     let hand = onlyHand(priced, !!opts.tight, rng);
-    // A song whose vocabulary can't make the shape asked for still deals a page — it deals the
+    // A song whose vocabulary can't make the shape asked for still deals a page; it deals the
     // other shape and says so, because a page skipped is worse than a page a tier easier.
     if (!hand && opts.tight) { hand = onlyHand(priced, false, rng); fallback = !!hand; }
     if (!hand) continue;
@@ -1101,8 +1101,8 @@ export function blankSungOnce(puzzle, freq) {
    One song, one line written out, and three lines that might follow it. Pick the one that
    really does and it locks into the page; four picks and the page is a verse.
 
-   It is the only game on the shelf solved by SINGING — the line you are looking for is the one
-   your head plays next — so everything here exists to make sure the song really does answer it,
+   It is the only game on the shelf solved by SINGING: the line you are looking for is the one
+   your head plays next, so everything here exists to make sure the song really does answer it,
    and to make sure it does so ONCE.
 
    The song is NAMED on the page, and the reason is Sing It Back's: the answer has to be pinned
@@ -1118,32 +1118,32 @@ export function blankSungOnce(puzzle, freq) {
 
    And they are not just any line of the song. Each pick's decoys are chosen for being the line
    you could actually confuse with the answer (`chainDecoyRank`), best first:
-     • PARALLEL — the line in the same slot of another section of the same kind: verse 2's third
+     • PARALLEL. The line in the same slot of another section of the same kind: verse 2's third
        line when the answer is verse 1's, the bridge's other half, a chorus that changes on its
        last time round. "Is this the first verse or the second?" is the real mistake people make
        singing along, and it is the one thing only knowing the order can settle.
-     • ECHO — a line that follows somewhere else a line that sounds like the anchor (they share
+     • ECHO: a line that follows somewhere else a line that sounds like the anchor (they share
        an opening), so the decoy is the right answer to a question that was nearly asked.
-     • LOOKALIKE — opens on the answer's first word, or ends on its rhyme.
-     • LENGTH — about as long as the answer, so it doesn't stand out as a card.
+     • LOOKALIKE: opens on the answer's first word, or ends on its rhyme.
+     • LENGTH: about as long as the answer, so it doesn't stand out as a card.
      • any other line of the song.
    The rank is shuffled within a tier, and no decoy is used twice on one page (a card you have
    already seen proven wrong is a card you can rule out without singing).
 
    The bars a page must clear:
-     1. READABLE     — every line on the page is short enough to sit on a card and has real
+     1. READABLE. Every line on the page is short enough to sit on a card and has real
                        words in it; "oh oh oh" is not a line anybody can be asked to follow.
-     2. DISTINCT     — the five lines of the chain are five different lines, and no candidate
+     2. DISTINCT:     the five lines of the chain are five different lines, and no candidate
                        repeats another by NORMALIZED text, or one right answer is dealt twice.
-     3. ONE TRUE NEXT — every anchor in the chain is followed by the SAME line at every one of
+     3. ONE TRUE NEXT: every anchor in the chain is followed by the SAME line at every one of
                        its appearances in the song. Choruses come back and hand off elsewhere,
                        and two honest answers is the worst thing this game could ship.
-     4. NOT ITSELF   — no line is followed by a copy of itself, or the correct card is the line
+     4. NOT ITSELF:   no line is followed by a copy of itself, or the correct card is the line
                        already sitting directly above it.
-     5. NO SECOND WAY — a decoy is barred if it legitimately follows its anchor anywhere in the
+     5. NO SECOND WAY: a decoy is barred if it legitimately follows its anchor anywhere in the
                        song, which is bar 3 read from the other end. The anchor sung with an "and"
                        or an "oh" on it is still the anchor (`plainKey`).
-     6. NOT A QUIBBLE — any two cards of a pick, the answer or not, differ by two words or more
+     6. NOT A QUIBBLE: any two cards of a pick, the answer or not, differ by two words or more
                        (`wordEdits`) and by more than their lead-ins, and neither line sits whole
                        inside the other. One verse's line against the next verse's version of it is
                        still dealt when two words or more tell them apart: that is the best trap here.
@@ -1330,7 +1330,7 @@ export function buildChainPuzzle(songs, rng = Math.random, tries = 120, avoid = 
    rather than an oversight:
      • NO UNIQUE-LINE GUARD. Every other game shows a fragment and has to prove the fragment
        identifies one song. This one shows the song from the top and keeps going until it is
-       named, so a shared opening is a hard page, not an unfair one — the stream always
+       named, so a shared opening is a hard page, not an unfair one; the stream always
        resolves.
      • NO TITLE GIVEAWAY GUARD, deliberately. The stream WILL eventually spell the title out,
        and that is the promise the game makes: you cannot be stuck forever, you can only be
@@ -1342,11 +1342,11 @@ export function buildChainPuzzle(songs, rng = Math.random, tries = 120, avoid = 
    What this game does bar, and no other game here has to, is the ENDABLE-PAGE rule. Every other
    game on the shelf shows you a line and lets you place it, so a page you cannot place is just a
    page you lose. This one bills you by the second until you name the thing, and the answer is
-   judged on the exact title, so a page whose title cannot be arrived at is not a hard page — it
+   judged on the exact title, so a page whose title cannot be arrived at is not a hard page; it
    is a page with no ending in it except the ninety-second give-up. Three shapes of song fail
    that, and all three stay in the catalogue everywhere else, including as guesses here:
      • NOT HERS TO SING. The Written for Others tracks are hers on paper only, and the
-       Collaborations are someone else's record with her on it — the stream can open on a verse
+       Collaborations are someone else's record with her on it: the stream can open on a verse
        she has no part in, and the title belongs to a song most of the catalogue's readers have
        never filed under her name at all. Both albums are now barred by the wider rule below
        rather than by this one, and the reasoning is kept here because it is what the wider
@@ -1399,7 +1399,7 @@ export function ruthlessBar(song) {
 }
 
 /* THE LENS: which section the stream OPENS on. Six of them, and they are lenses on the catalogue
-   the way Album Focus's albums are, not a difficulty slider — a chorus and a second verse are
+   the way Album Focus's albums are, not a difficulty slider: a chorus and a second verse are
    different puzzles rather than the same puzzle at two settings.
 
    The decision that makes the whole thing work is that a lens moves where the stream STARTS and
@@ -1427,7 +1427,7 @@ export function ruthlessBar(song) {
    old lens quietly started Cruel Summer, Getaway Car and Lavender Haze a few lines in, and for
    the other 240 it was the top of the song wearing a name that only happened to be true. Naming
    it for where it starts instead of for what is written there also drops the "no verse 1" bar,
-   which is why this lens deals 251 where Verse 1 would deal 248 — the whole endable pool, since
+   which is why this lens deals 251 where Verse 1 would deal 248: the whole endable pool, since
    every song has a first word. It is the lens the shelf's own Ruthless Game used to be, which is why
    that game left the shelf rather than sitting beside its own duplicate. */
 export const RUTHLESS_LENSES = [
@@ -1458,7 +1458,7 @@ function lensOpensAt(song, lens) {
 
 /* The song flattened into the stream the page writes out, opening at the lens's section. `br` is
    "this word opens a new line", which is what lets the page break where the song breaks without
-   the screen having to know anything about sections — and the stream is never labelled with the
+   the screen having to know anything about sections, and the stream is never labelled with the
    section it has run on into, because announcing the chorus is a tell when the title usually
    lives there. No lens means the whole song from its first word, which is what the From the Top
    lens asks for by carrying no section. */
@@ -1489,7 +1489,7 @@ export function ruthlessGiveUp(lens) {
   return { after, penalty: Math.round(median * RUTHLESS_SKIP_TOTAL_RATIO) - after };
 }
 
-/* What counts as naming a page ON SIGHT under this lens — the bar the results strand hangs its
+/* What counts as naming a page ON SIGHT under this lens: the bar the results strand hangs its
    metronome trinket on. Scaled off the lens's own median for the same reason the give-up is, and
    then CLAMPED, which the give-up is not: a snap has to be few words in the plain sense as well
    as few words relative to the lens, and 0.12 of From the Top's 76-word median is nine, which is
@@ -1513,7 +1513,7 @@ export function ruthlessSnap(lens) {
 /* Every song the game can deal under this lens, and every song it can't with the reason.
    Dev-facing: it is the only way to see the shape of the pool, since a run of ten pages never
    shows you the bars. A lens adds exactly one bar of its own, "no <section>", and then leans on
-   the length bar the whole-song game already had — except From the Top, which carries no section
+   the length bar the whole-song game already had, except From the Top, which carries no section
    and so adds no bar at all and deals the whole endable pool. It adds NO names-itself bar, deliberately and
    for the reason the endable-page rule gives above: a song that never sings its own title is slow,
    not unendable, and the give-up is its valve. */
@@ -1530,7 +1530,7 @@ export function ruthlessPool(songs, lens = null) {
 }
 
 /* The word of the stream at which the song has finished spelling its own title out, or null if it
-   never does. Not a guard — nothing is barred for failing it — but it is the number the whole lens
+   never does. Not a guard: nothing is barred for failing it, but it is the number the whole lens
    design rests on, so it has to be measurable rather than remembered. Compared on the SPACELESS
    normalized forms, since the stream arrives one word at a time and "imgonnagetyouback" only ever
    matches once the spaces are gone. */
@@ -1549,7 +1549,7 @@ export function ruthlessTitleAt(song, lens = null) {
 /* Every lens's pool and its real cost, measured over the catalogue in one go. This is the audit
    that matters for the lens design: each lens declares a `median` that prices its give-up, and
    this is what shows that the declared number still matches the catalogue after songs are added.
-   `named` is the share of pages that can be ended by the stream alone rather than by the valve —
+   `named` is the share of pages that can be ended by the stream alone rather than by the valve;
    it wants to stay in the whole-song game's own 85-to-94% band, and a lens that falls out of it
    is a lens whose give-up is doing too much of the work. */
 export function ruthlessLensAudit(songs) {
@@ -1577,19 +1577,19 @@ export function ruthlessLensAudit(songs) {
    The stream runs on past its section into the rest of the song (see ruthlessStream), so most
    pages eventually just sing their own title and hand the answer over. That moment is the one
    thing about a Ruthless page the mode never says out loud, and it is worth knowing because
-   taking the handout is a different act from naming the song — the sheepish half of the mode,
+   taking the handout is a different act from naming the song: the sheepish half of the mode,
    and the charm on it is written in that register.
 
    `at` is the count of words that will be ON the page when the title finishes arriving, which
    is the same number `ruthlessShown` holds, so the two can be compared directly. -1 when the
    song never sings its own title at all (26 of them don't) or when the title's words never line
-   up with the lyric's — a title we cannot find simply never fires the charm, which is the safe
+   up with the lyric's; a title we cannot find simply never fires the charm, which is the safe
    direction for a comparison this one to fail in.
 
    `outside` asks whether that word fell past the lens's OWN opening section, which is what the
    charm actually means by a handout: you sat through your pre-chorus, the stream wandered into
    the chorus, and the chorus said the name. A sectionless lens (From the Top) opens on the whole
-   song, so nothing can be outside it and `outside` is always false there — that lens is
+   song, so nothing can be outside it and `outside` is always false there; that lens is
    deliberately excluded rather than special-cased at the fold.
 
    Matching is per raw token so the index can't drift from the stream's own count, but a token is
@@ -1715,7 +1715,7 @@ export function ruthlessShared(a, b) {
 
    That cap is why high numbers are fair game, PROVIDED THE PAGE SAYS WHICH PRESSING IT MEANS.
    The Anthology runs to 31 and the numbering does not wobble on the way, so its track 31 is
-   exactly as answerable as its track 3 — a longer count, not a murkier one. But the count only
+   exactly as answerable as its track 3: a longer count, not a murkier one. But the count only
    holds against the edition ALBUM_TRACKS measured, which is why every surface that words a page
    names it through TRACK_PRESSINGS: the twentieth song of 1989 is a real thing to be asked for
    and the record called 1989 has thirteen songs on it. */
@@ -1772,16 +1772,16 @@ export function buildTrackPuzzle(songs, index, rng = Math.random, tries = 120, a
 
 /* ---------- The Capitals ----------
    One page: a liner-note secret message, and the song it was printed under. Like Aaron or Jack
-   there is no puzzle to construct — the question is AUTHORED DATA (data/secret-messages.json)
+   there is no puzzle to construct: the question is AUTHORED DATA (data/secret-messages.json)
    and the builder's whole job is deciding what may be dealt.
 
    `messages` is a Map of title -> { album, message } and is the only thing that decides an
    answer. A song not in it hid no message and is not dealable, so the pool is the intersection
-   of the shelf's own songs with that file: five records out of the twelve, seventy-two pages —
+   of the shelf's own songs with that file: five records out of the twelve, seventy-two pages;
    the file holds seventy-three and `ruthlessBar` bars one of them as a second cut, which is why
    the pool is computed against `bonusSongs()` rather than counted out of the file.
 
-   IT DEALS THE ALBUM AND THE PAGE MUST NOT PRINT IT (see the roster note) — it rides on the
+   IT DEALS THE ALBUM AND THE PAGE MUST NOT PRINT IT (see the roster note); it rides on the
    puzzle because the REVEAL and the back cover's listing both want it, and both happen after
    the page has been answered.
 
@@ -1807,7 +1807,7 @@ export function capitalsDealCount(songs, messages) {
 
 /* ---------- Aaron or Jack ----------
    One page: a song title, and which of the two produced it. There is no puzzle to construct
-   here, so this builder does almost nothing — the whole game is in the DATA (data/producers.json)
+   here, so this builder does almost nothing; the whole game is in the DATA (data/producers.json)
    and in which songs are allowed to be dealt, both of which are decided before it is called.
 
    `credits` is a Map of title -> { by, credit, album } and is the only thing that decides an
@@ -1816,7 +1816,7 @@ export function capitalsDealCount(songs, messages) {
    PRODUCER_ALBUMS and the credits file, and a page is one of them picked at random.
 
    IT DEALS THE ALBUM BUT THE PAGE MUST NOT PRINT IT (see the roster note). It is carried on the
-   puzzle because the REVEAL wants it, and because the listing on the back cover notes it —
+   puzzle because the REVEAL wants it, and because the listing on the back cover notes it,
    both of which happen after the page has been answered.
 
    No fairness guard beyond `avoid`, and none is needed: every other builder on this shelf has
@@ -1844,7 +1844,7 @@ export function producerDealCount(songs, credits) {
 
 /* ---------- Who Held The Pen ----------
    A song title, and how many people wrote it. Like Aaron or Jack there is no puzzle to
-   construct — the answer is a fact somebody printed on a sleeve — so what this builder really
+   construct: the answer is a fact somebody printed on a sleeve, so what this builder really
    does is DEAL, and the dealing is the whole design.
 
    `credits` is a Map of title -> { writers, credit, album, bucket }, built at load from
@@ -1856,7 +1856,7 @@ export function producerDealCount(songs, credits) {
    turns on. The dealable pool measures 39 solo / 38 one / 21 room, so dealing a song at random
    would put a blind tapper on "solo" at 40% before they had read anything. Dealing a bucket at
    random and then a song out of it floors them at 33%, which is the number three cards ought to
-   mean — measured over 2000 pages it runs 34 / 31 / 35. The same move the balanced pool makes
+   mean: measured over 2000 pages it runs 34 / 31 / 35. The same move the balanced pool makes
    for the album, made for the answer.
 
    IT IS THE BUCKET THAT IS CHOSEN AT RANDOM, NOT THE ORDER OF THE THREE. A page is never "the
@@ -1864,7 +1864,7 @@ export function producerDealCount(songs, credits) {
    be counted out, which would be a far bigger leak than the one this fixes.
 
    AN EMPTY BUCKET IS SKIPPED RATHER THAN WAITED FOR. `avoid` bars every song already dealt this
-   run, and the room bucket is the small one — 21 songs against 39 — so a long endless run spends
+   run, and the room bucket is the small one, 21 songs against 39, so a long endless run spends
    it first. When that happens the choice is simply made among the buckets that still have a song
    left, which lets the run carry on off-balance rather than stall. It cannot happen inside a
    ten-page run at all, and by the time it can the reshuffle is close behind. */
@@ -1900,7 +1900,7 @@ export function penDealCount(songs, credits) {
 
 /* ---------- Nashville ----------
    A title on the page and three doors: hers, not hers, or pass. The first game on the shelf that
-   deals NOTHING FROM THE CATALOGUE — Aaron or Jack and Who Held The Pen ask a question about a
+   deals NOTHING FROM THE CATALOGUE. Aaron or Jack and Who Held The Pen ask a question about a
    song from `bonusSongs()`, where this one's pages are songs she never released and songs by
    other people entirely, so its whole pool is data/nashville.json and `songs` is never consulted.
    That is also why it takes its own ban list rather than leaning on `bonusRecentSongs`, which is
@@ -1912,7 +1912,7 @@ export function penDealCount(songs, credits) {
    before the player had read a word, and every title barred from a long endless run would move
    that number again as the run went on. Choosing the SIDE first pins a blind guess at exactly
    half whatever the pools are doing, and it keeps doing so on page three hundred. The counts
-   still matter for variety — a side that is running short repeats sooner — but they no longer
+   still matter for variety: a side that is running short repeats sooner, but they no longer
    have to be kept level to keep the game honest.
 
    NO DIFFICULTY RAMP, and the constant that used to promise one is gone. It was specified as
@@ -1931,7 +1931,7 @@ export function buildNashvillePuzzle(pool, rng = Math.random, avoid = null) {
   const [side, list] = live[Math.floor(rng() * live.length)];
   const pick = list[Math.floor(rng() * list.length)];
   /* `song` is the shelf's own shape and is not a pretence: the page's subject IS a song, it is
-     simply not one in songs.json — half of them are other people's records. Carrying it means
+     simply not one in songs.json. Half of them are other people's records. Carrying it means
      the repeat bar and the back cover's listing read this game with no branch of their own,
      which is the trap this file keeps setting (see bonusBansRepeats). `album` is null on her
      side because there is no record, which is the whole answer. */
@@ -1952,7 +1952,7 @@ export function nashvilleDealCount(pool) {
    the shelf's, and it is why nothing here is worth points: a track is not right or wrong, it is
    early or late.
 
-   WHY IT IS NOT RUNNING ORDER SAID TWICE. That game asks a lookup — track eight on Fearless,
+   WHY IT IS NOT RUNNING ORDER SAID TWICE. That game asks a lookup: track eight on Fearless,
    in isolation, against ten seconds. This one asks for the chain. Nobody recalls a tracklist as
    a table; they recall it as a thing that plays, which is why "what is track nine on 1989" is
    hard and reciting 1989 from the top is not. Random access and sequential recall are different
@@ -1971,13 +1971,13 @@ export function nashvilleDealCount(pool) {
    the dropdown away from a game scored purely in seconds and the clock quietly starts measuring
    TYPING: "The Last Great American Dynasty" is thirty characters, and across sixteen tracks the
    run would be as much about transcription as about the record. So a guess does not have to be
-   the title, it has to be enough of it — any run of the title's own words, the last of them
+   the title, it has to be enough of it: any run of the title's own words, the last of them
    half-typed if you like. "dynasty" lands. "last great" lands. That is a thing you can only
    produce if you already know the answer, which a list of candidates is not, so the recall test
    survives intact and the transcription tax does not.
 
    FRAGMENTS RESOLVE AGAINST THE ASKABLE TITLES ONLY. The alt takes (see TRACK_ALT_TAKES) are
-   printed onto the sheet rather than asked, so they must also be invisible to the matcher —
+   printed onto the sheet rather than asked, so they must also be invisible to the matcher;
    otherwise "all too well" is ambiguous with the ten-minute version sitting ten slots below it,
    and the one title on Red everybody can produce becomes the one the game will not take. */
 
@@ -2001,7 +2001,7 @@ const keysTyped = (typed) => (String(typed == null ? "" : typed).match(/[\p{L}\p
 
 /* One album's sheet: every slot the pressing has, in running order, alt takes marked. Built off
    buildTrackIndex rather than off the song list so the numbering is the same numbering Running
-   Order asks its questions from — two games disagreeing about which song is track twelve would
+   Order asks its questions from: two games disagreeing about which song is track twelve would
    be the worst kind of bug here, silent and only visible to somebody who plays both. */
 export function buildAlbumSheet(album, index) {
   const slots = [];
@@ -2048,7 +2048,7 @@ function tokenRun(tokens, want) {
 }
 
 /* One slipped key, forgiven. The clock is the score here, so a run should never be decided by a
-   transposed letter — but the forgiveness is deliberately narrower than judgeBlank's, because a
+   transposed letter, but the forgiveness is deliberately narrower than judgeBlank's, because a
    near-miss that lands on a DIFFERENT track is a free slot rather than a kindness. One edit,
    against the whole title or a piece of it: five characters minimum for a title or a single
    word, and eight for a piece of two words or more, which is when it is about one title. */
@@ -2128,11 +2128,11 @@ export function judgeTrack(typed, cands, want) {
 
      WHICH WORDS ARE ON THE PAGE is decided by RARITY. A word sung by more than CLOUD_DF_MAX
      of the songs in the catalogue never appears, however often this song sings it.
-     HOW BIG EACH ONE IS drawn is decided by FREQUENCY — how many times THIS song sings it.
+     HOW BIG EACH ONE IS drawn is decided by FREQUENCY: how many times THIS song sings it.
 
    Size by rarity instead and the page is over on sight: a one-of-one word like "Maserati"
    comes out at seventy-odd points and the cloud has printed its own answer. Select by
-   frequency instead and the top of the page is "like", "never", "know", "back" — words every
+   frequency instead and the top of the page is "like", "never", "know", "back": words every
    record sings, taking the type sizes that carry the most weight, with the song's own words
    shrunk into the tail underneath them. Measured on this catalogue before the bar was set:
    the words a song can genuinely lean on come in under forty songs ("give" 38, "stay" 39,
@@ -2151,7 +2151,7 @@ export function judgeTrack(typed, cands, want) {
    cloud whose biggest word is the answer. */
 
 // Words never shown, however this song leans on them: over this many songs sing them.
-// See the measurements above — this is the number the whole game turns on.
+// See the measurements above. This is the number the whole game turns on.
 const CLOUD_DF_MAX = 40;
 // A page that cannot fill this many is not a page: re-roll rather than deal a thin cloud.
 // Interludes and the two-minute sketches are what this throws out.
@@ -2210,7 +2210,7 @@ export function cloudLead(words) {
 }
 
 /* How each word is written on the page. A word keeps its capital only where the song
-   capitalises it AWAY FROM THE START OF A LINE and does so more often than not — the one
+   capitalises it AWAY FROM THE START OF A LINE and does so more often than not: the one
    signal in the data that separates a proper noun from a sentence opening, with the "more
    often than not" there because quoted speech capitalises mid-line too ("I said, 'Stop'").
    Everything else is inked lowercase, so a cloud never hands over a tell purely from where a
@@ -2243,7 +2243,7 @@ function cloudSpellings(song) {
 
 /* One page: a song, and the words its cloud is built from.
 
-   `opts.words` is how wide the page is dealt, and it is the run's only ramp — the early pages
+   `opts.words` is how wide the page is dealt, and it is the run's only ramp: the early pages
    hand over a generous cloud and the late ones a spare one, so a run gets harder without a
    single rule changing under the player. The ramp lives in the caller (see CLOUD_WIDE_PAGES)
    because it is a property of the RUN, not of the song. */

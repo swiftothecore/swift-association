@@ -2,21 +2,21 @@
 //
 // This module deliberately knows nothing about how a run starts, what is unlocked, or what a
 // guest catalogue is. It is handed a flat list of plain entries and a ledger of which tokens
-// have been seen, and it returns one entry. Everything that needs live game state — the unlock
-// predicates, the rosters, whether today's daily is spent — lives in app.js, which builds the
+// have been seen, and it returns one entry. Everything that needs live game state, the unlock
+// predicates, the rosters, whether today's daily is spent, lives in app.js, which builds the
 // pool and dispatches the winner. Keeping the split here is what makes the weighting testable
 // from the dev console without starting a game.
 //
 // Pool entry shape: { cat, token, label, ...payload }
-//   cat     — a RANDOM_CATEGORIES id; entries with an unknown cat, or one at weight 0, are ignored
-//   token   — the RANDOM_KEY ledger token deciding whether this counts as already played.
+//   cat:     a RANDOM_CATEGORIES id; entries with an unknown cat, or one at weight 0, are ignored
+//   token:   the RANDOM_KEY ledger token deciding whether this counts as already played.
 //             NOT unique per entry: every difficulty of one album shares "album:midnights",
 //             which is exactly the point (see RANDOM_CATEGORIES' note on granularity).
-//   label   — how the draw describes itself to the player
-//   lean    — optional: this entry's share against the others in its category (1 if absent).
+//   label:   how the draw describes itself to the player
+//   lean:    optional: this entry's share against the others in its category (1 if absent).
 //             It moves the category's share around inside the category and never changes its size.
 //             It also decides the split alone: see weighPool on what being unplayed does then.
-//   payload — whatever app.js needs to start it (mode, album, id, variant, dark…)
+//   payload: whatever app.js needs to start it (mode, album, id, variant, dark…)
 
 import { RANDOM_CATEGORIES, RANDOM_UNPLAYED_WEIGHT, RANDOM_GOAL_WEIGHT, RANDOM_LEVEL_LEAN, DIFFICULTY_LADDER } from "./config.js";
 
@@ -99,13 +99,13 @@ export function drawRandom(pool, seen = {}, rng = Math.random, unplayedWeight = 
     roll -= w.weight;
     if (roll <= 0) return w.entry;
   }
-  // Floating-point shortfall only — the loop above consumes the whole total in exact maths.
+  // Floating-point shortfall only; the loop above consumes the whole total in exact maths.
   return weighted[weighted.length - 1].entry;
 }
 
 // Per-category breakdown for the dev tools: how big each shelf is, how much of it is still
 // unplayed, how many of its entries the pinned goal points at, and what share of the draw it
-// actually commands once both leans are applied. The share is the number worth reading — the
+// actually commands once both leans are applied. The share is the number worth reading; the
 // configured weight is only its starting point.
 export function poolSummary(pool, seen = {}, unplayedWeight = RANDOM_UNPLAYED_WEIGHT, goal = null) {
   const { weighted, total } = weighPool(pool, seen, unplayedWeight, goal);

@@ -1,4 +1,4 @@
-// Dev cheats panel — loaded only behind the ?dev flag (see devActive in app.js).
+// Dev cheats panel: loaded only behind the ?dev flag (see devActive in app.js).
 // Deliberately un-notebook (dark, monospace, fixed corner) so it can never be
 // confused with the game UI. Receives a curated `api` from app.js's buildDevApi.
 // Pure config data (achievement/icon tables for the charm gallery, and the polaroid and
@@ -95,7 +95,7 @@ function auditAchievementIdSources(config, app) {
       if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(id)) failures.push(`Unknown migration key format: ${id}`);
       if (achievementSet.has(id)) failures.push(`ACH_ID_MIGRATIONS key is still a current id: ${id}`);
     });
-    /* A target is either a live id or ANOTHER MIGRATION KEY — the second case being a
+    /* A target is either a live id or ANOTHER MIGRATION KEY: the second case being a
        charm renamed twice, where the old row hops to the intermediate id and a later row
        carries it the rest of the way. storage.js walks the map in insertion order, so a
        chain resolves as long as each new row is APPENDED after the one it continues. */
@@ -241,7 +241,7 @@ export function initDev(api) {
   }
   // Sub-floor lines of this round's valid songs: ✓ ones the whole-line exception accepts,
   // ✗ ones a guard rejects (with the reason). Shares the reveal box, so it also spoils
-  // the answers — same drawer, same warning.
+  // the answers: same drawer, same warning.
   function renderShortLines() {
     const rows = api.shortLines();
     const st = api.getState();
@@ -387,7 +387,7 @@ export function initDev(api) {
   // The typo allowance is a fairness lever on the modes that make you type the whole
   // title, so it wants judging by feel: play a stretch with it off, a stretch with it on.
   // The box beside it resolves a string without spending a page, and says which allowance
-  // took it (exact / spaces / typo) — the interesting reads are the ones that resolve to
+  // took it (exact / spaces / typo): the interesting reads are the ones that resolve to
   // a song you did not mean.
   const typoBtn = btn(`typo forgiveness: ${api.typos.state() ? "on" : "off"}`, () => {
     const on = api.typos.set();
@@ -422,7 +422,7 @@ export function initDev(api) {
   giveBtn.classList.toggle("on", api.giveaways.state());
   readGive();
   // The suggestions lever, which is three-valued now that Hard's list is late. The state line
-  // answers "why is nothing listed" — not enough typed, or nothing starting that way — and the
+  // answers "why is nothing listed", not enough typed, or nothing starting that way, and the
   // box under it ranks a string through the live page without spending the clock on it.
   const sugOut = mk("span", { class: "dv-note" }, "—");
   const readSug = () => {
@@ -451,11 +451,11 @@ export function initDev(api) {
   const simType = select(["classic", "infinite", "daily"], (x) => x, (x) => x);
   const simMode = select(api.MODE_ORDER, (x) => x, (x) => x);
   // A simulated run answers with titles, so By Heart is the one skill it never pays. Ticked,
-  // every correct page also stands in a sung line — which is what makes the fold pay all five
+  // every correct page also stands in a sung line, which is what makes the fold pay all five
   // skills at once, the only way to reach that charm without typing thirteen lyrics by hand.
   const simLyrics = mk("input", { type: "checkbox" });
   // Which pages to drop, by page number. The count field fills from the front, so this is the
-  // only way to deal a run whose miss PATTERN is the point — "1,13" is Bookends.
+  // only way to deal a run whose miss PATTERN is the point: "1,13" is Bookends.
   const simMiss = mk("input", { type: "text", class: "dv-num", value: "1,13", style: "width:66px" });
   const missList = () => simMiss.value.split(/[^0-9]+/).filter(Boolean).map(Number);
   body.append(section("simulate full game",
@@ -504,7 +504,7 @@ export function initDev(api) {
   // The lens sheet is drawn from the records, and its two states read quite differently: a lens
   // with a time carries it in the margin and a note saying how it was got, an unplayed one says
   // play over its song count. Getting a real time on the board means playing ten pages at a word a second, so seed
-  // them instead — `fill` for the whole sheet, the row below for one lens at a chosen time.
+  // them instead: `fill` for the whole sheet, the row below for one lens at a chosen time.
   const rlLens = select(api.ruthless.board().map((r) => r.lens), (x) => x, (x) => x);
   const rlSecs = num(180);
   body.append(section("ruthless board",
@@ -518,7 +518,7 @@ export function initDev(api) {
   // Playing a lens honestly is ten pages at a word a second, so the two ways to reach one
   // quickly live here: `play` opens a real run on the chosen lens (the picker is no longer the
   // only door, which matters when the picker is the thing under test), and `finish` fabricates a
-  // settled one and jumps to the results — the only sane way to look at the strand's album
+  // settled one and jumps to the results: the only sane way to look at the strand's album
   // tints, its metronome trinkets and the page listing more than once an afternoon.
   const rlRunLens = select(api.ruthless.board().map((r) => r.lens), (x) => x, (x) => x);
   const rlNamed = num(8);
@@ -534,7 +534,7 @@ export function initDev(api) {
   // ---- Challenges ------------------------------------------------------------
   // Dark sides open only after the base challenge is beaten. This unlocks every one through
   // the real gate (base marked defeated + unlocked, dark progress left untouched) so they can
-  // be played from the Challenges screen — then reports the count in the readout.
+  // be played from the Challenges screen; then reports the count in the readout.
   // Challenge returns need seven completed runs, which is not something anyone is going to sit
   // through for a card check. `ready` parks the selected challenge at the eligibility edge;
   // `giveBack` exercises the actual relock + refund mutation. `punches` sets any count in
@@ -589,7 +589,7 @@ export function initDev(api) {
   // outright, which is what the drawing needs: the border fills in a strip per album, so there
   // are thirteen of them between an empty board and a full one and no reasonable way to see
   // them by playing. The RUN rows win albums properly, through the real
-  // endAlbumFocus — the only path that fires the charms, drops the ink in the tray and gilds
+  // endAlbumFocus: the only path that fires the charms, drops the ink in the tray and gilds
   // the star. "win all twelve" flicks twelve results screens past on its way to the shuffle.
   const afAlbumSel = select(api.STUDIO_ALBUMS, (x) => x, (x) => x);
   const afDiffSel = select(api.ALBUM_FOCUS_DIFFS, (x) => x, (x) => x);
@@ -650,7 +650,7 @@ export function initDev(api) {
   // Catch the next flip sheet, freeze it a third of the way through its turn and hold it
   // there, then audit every id reference it carries. A flip sheet is a CLONE, so a gradient,
   // label, control, or fragment link has to resolve to the node that travelled with the sheet
-  // (renameFlipIds in app.js) — or to something outside it that is genuinely shared, like the
+  // (renameFlipIds in app.js), or to something outside it that is genuinely shared, like the
   // rule-mark symbols. Neither used to be true: the ids were stripped off the clone, the
   // bracelet's bead sheen and drop shadow resolved to nothing, and gloss beads went flat for
   // the half second of the turn. A fault that is over before you can look at it needs a hold
@@ -791,7 +791,7 @@ export function initDev(api) {
   // ---- Onboarding / first-run ------------------------------------------------
   const obAlbumSel = select(["", ...api.STUDIO_ALBUMS], (x) => x, (x) => x || "no favourite");
   // Each guided beat is placement-sensitive (it must dodge the word and the input), so give
-  // every one its own button — checking them across viewport widths is the whole point.
+  // every one its own button: checking them across viewport widths is the whole point.
   const beatSel = select(api.GUIDE_BEAT_IDS, (x) => x, (x) => x.replace("guide", "").toLowerCase() + " beat");
   const howToSel = select([...Array(api.onboarding.howToCards()).keys()], (x) => String(x), (x) => `card ${x + 1}`);
   const glossSel = select(["", ...api.onboarding.glossaryTerms()], (x) => x, (x) => x || "top of page");
@@ -980,7 +980,7 @@ export function initDev(api) {
      so. Printed at the top of every run so a pasted result carries its own conditions. */
   async function flipConditions() {
     // The tile rule can only be read off a real .ach, and there is no .ach on the page until the
-    // collection has been drawn once — so stand one up, read it, and take it away again.
+    // collection has been drawn once, so stand one up, read it, and take it away again.
     const probe = mk("div", { class: "ach", style: "position:absolute;left:-9999px;top:0" });
     document.body.append(probe);
     const cv = getComputedStyle(probe).contentVisibility || "(unsupported)";
@@ -1147,7 +1147,7 @@ export function initDev(api) {
   // Audition buttons force each effect past the sound setting (api.sound.play).
   // "countdown" plays the last-three-seconds ladder as a sequence, which is the only
   // way to judge it: the "tick" button next to it is one third of the cue. "strike" is the
-  // same idea for the pen scratch — it spends a real life so the sound is heard under the
+  // same idea for the pen scratch; it spends a real life so the sound is heard under the
   // mark it belongs to, which the bare "scratch" button can't show. "flourish" is the third:
   // the closing sound only reads correctly in the gap after a verdict chime, and "+ charm"
   // adds the unlock chime behind it, the way a run that ends holding new charms sounds.
@@ -1163,9 +1163,9 @@ export function initDev(api) {
         btn("sound on/off", () => toast("sound " + (api.sound.enable() ? "on" : "off"))))));
 
   // ---- Date ------------------------------------------------------------------
-  // Pretend it's another day. One override behind every dated surface at once — the
+  // Pretend it's another day. One override behind every dated surface at once: the
   // daily gate and seed, the anniversary slip, the game's day tape and the desk
-  // calendar — so they can never disagree. Session-only: reload and it's really today
+  // calendar, so they can never disagree. Session-only: reload and it's really today
   // again. "jump" lists every day the calendar marks (releases, her birthday, the
   // lyric days), which is the fast way to check a mark landed on the right square.
   const showDate = (d) => { dateInput.value = d; toast("date → " + d); };
@@ -1230,7 +1230,7 @@ export function initDev(api) {
     row(btn("reset today (replay)", () => { api.daily.resetToday(); toast("today's daily cleared"); }),
         btn("clear in-progress", () => { api.daily.clearProgress(); toast(api.daily.hasProgress() ? "still in progress" : "in-progress cleared"); })),
     row("streak cur", stCur, "best", stBest, btn("set", () => { api.daily.setStreak(+stCur.value, +stBest.value); toast("streak set"); })),
-    // Backfills n real saved days (fakeStrand), then jumps straight to one of them —
+    // Backfills n real saved days (fakeStrand), then jumps straight to one of them:
     // the fast path for checking the Stats calendar's archive view and its ‹ › month nav,
     // and Stats' raffle strip: 45 runs past its ticket cap ("+n more") and every sixth day
     // is a 13, so the gold perfect-day tickets show too. "punch again" replays the landing on
@@ -1470,7 +1470,7 @@ export function initDev(api) {
     row(guestStateSel, btn("fill guests", () => { api.guest.fill(guestStateSel.value, shelfDiffSel.value); toast("guest board filled"); }),
         btn("clear guests", () => { api.guest.reset(); toast("guest board cleared"); }, "warn")),
     // The guest birthdays in the margin. Same shape as the souvenir audit above and for the
-    // same reason: a guest shipped without its day is invisible on screen — the shelf gains a
+    // same reason: a guest shipped without its day is invisible on screen; the shelf gains a
     // hanger, the slip simply never mentions it, and nothing looks wrong on any day of the year.
     row("birthdays", btn("audit", () => {
           const m = api.guestday.missing(); console.log("[dev] guest days", m, api.guestday.dates());
@@ -1620,7 +1620,7 @@ export function initDev(api) {
   // ---- Challenge seal gallery --------------------------------------------------
   // The charm gallery's opposite number: every challenge's wax seal at real render size on
   // real paper, grouped by tape tier. Each seal's wax is poured from the `wax` seed on its
-  // motif entry, so this is also the audition bench — ← → re-pour one seal live, and "copy
+  // motif entry, so this is also the audition bench: ← → re-pour one seal live, and "copy
   // seeds" hands back a paste-ready list of whatever you settled on, to lock into config.js.
   const SEAL_TIERS = { 1: "easy", 2: "tricky", 3: "tough", 4: "brutal", 0: "unrated" };
   function openSeals() {
@@ -1636,7 +1636,7 @@ export function initDev(api) {
       return api.seals.markup(tinted);   // re-scope ids, or these fight the play page's stamp
     };
     // A pour is a pure function of its seed, so two seals sharing one would be the same
-    // outline twice — the one thing this whole scheme exists to avoid. Flag it like the charm
+    // outline twice, the one thing this whole scheme exists to avoid. Flag it like the charm
     // gallery flags a duplicated icon key, and re-check every cell after any change.
     const dupes = () => {
       const seen = {};
@@ -1703,7 +1703,7 @@ export function initDev(api) {
       e.target.textContent = state === "red" ? "red · unbeaten" : state === "aged" ? "taupe · defeated" : "black · dark side";
       Object.keys(seeds).forEach(paint);
     });
-    // Only the seeds that differ from config are worth pasting back — those are the decisions.
+    // Only the seeds that differ from config are worth pasting back: those are the decisions.
     // Falls back to the whole set when nothing has been re-poured.
     const copyBtn = btn("copy seeds", () => {
       const moved = Object.keys(seeds).filter((id) => seeds[id] !== WAX_SEEDS[id]);
@@ -1805,11 +1805,11 @@ export function initDev(api) {
 
   // ---- Sticker gallery ----------------------------------------------------------
   // Every die-cut sticker as the shelf prints it, earned or as the locked silhouette, with the
-  // whole set flipped between the two at once — which is the only way to check that a shape
+  // whole set flipped between the two at once, which is the only way to check that a shape
   // still ASKS its question with the colour taken away, since the silhouette is the puzzle.
   // Deliberately in ARRAY ORDER rather than grouped by era: STICKERS is append-only because the
   // closed cover deals its placement off that order, so the index is the thing worth seeing.
-  // The size steps stop at 64px because the shelf's floor is 64px — below it the crowded
+  // The size steps stop at 64px because the shelf's floor is 64px; below it the crowded
   // stickers stop being their object, and this bench must not be where that gets forgotten.
   // The one thing here that is NOT the shelf: a locked cell keeps its caption. On the shelf that
   // would be handing over the answer; on a bench you have to know which shape you are judging.
@@ -1982,7 +1982,7 @@ export function initDev(api) {
   }
 
   // Backtick toggles the whole panel and remembers the choice across reloads
-  // (still armed — just hidden until the next backtick).
+  // (still armed, just hidden until the next backtick).
   document.addEventListener("keydown", (e) => {
     if (e.key === "`" && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
       const hidden = panel.classList.toggle("dv-hidden");

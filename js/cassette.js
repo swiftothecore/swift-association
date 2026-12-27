@@ -1,11 +1,11 @@
-// The desk cassette's label — the one thing on that prop that changes.
+// The desk cassette's label: the one thing on that prop that changes.
 //
 // index.html draws the tape itself: the shell, the reels, the paper insert and
 // its printed rules. What is WRITTEN on those rules is a song, and it is drawn
 // here, seeded off the date, so the desk is dubbed a different tape each day:
-//   .cs-title  — the song, in the ballpoint the calendar is marked in
-//   .cs-sub    — "(Taylor's Version)", which only Clean ever wears (see below)
-//   .cs-note   — the album and where the song sits on it
+//   .cs-title:  the song, in the ballpoint the calendar is marked in
+//   .cs-sub:    "(Taylor's Version)", which only Clean ever wears (see below)
+//   .cs-note:   the album and where the song sits on it
 //
 // The draw is weighted, not uniform. Clean comes up on roughly a third of days
 // and everything else shares the rest, because Clean is the tape this desk
@@ -59,8 +59,8 @@
 // near-black pen, which is what they are. The album line underneath stays in its
 // pencil grey, so the card still has one neutral voice.
 //
-// Purely decorative, like every desk prop: if the markup isn't there — narrow
-// screens, quiet desk density — every entry point here does nothing.
+// Purely decorative, like every desk prop: if the markup isn't there, narrow
+// screens, quiet desk density, every entry point here does nothing.
 
 import { STUDIO_ALBUMS, ALBUM_TRACKS, NON_ALBUM_TRACKS, TS_MILESTONES, ALBUM_COLORS } from "./config.js";
 import { toLch, toHex } from "./floss.js";
@@ -88,8 +88,8 @@ const TITLE_X = 95, TITLE_Y = 32.7;   // where the title is written (see index.h
 const EDGE_MARGIN = 18;               // px of screen kept clear of the viewport edge
 const TITLE_BASE = 13, SUB_BASE = 7.4, NOTE_BASE = 7.2;
 const MIN_SCALE = 0.55;     // past here a title is illegible; let it run off instead
-// Below this a title has never once needed the ruler — the widest short title on
-// the catalogue measures 110 of the 140 units — so the measuring pass skips them
+// Below this a title has never once needed the ruler: the widest short title on
+// the catalogue measures 110 of the 140 units, so the measuring pass skips them
 // and only weighs the couple of dozen that could plausibly overrun.
 const SAFE_CHARS = 22;
 
@@ -100,8 +100,8 @@ let byAlbum = new Map();    // every studio song by album, in running order, for
 
 /* ---------- the draw ---------- */
 
-// Which tape the desk is playing on a given "YYYY-MM-DD", and — for the house
-// tape only — which pressing of it. Stable for that date and unrelated to every
+// Which tape the desk is playing on a given "YYYY-MM-DD", and, for the house
+// tape only, which pressing of it. Stable for that date and unrelated to every
 // other seeded thing on the page, so the daily challenge and the cassette never
 // move together.
 function drawFor(dateKey) {
@@ -234,7 +234,7 @@ function write(song, tv) {
 /* ---------- what the card can hold ---------- */
 
 // How wide this title is written at full size, or 0 when the card isn't being
-// laid out at all — a hidden or not-yet-rendered SVG measures every string at
+// laid out at all: a hidden or not-yet-rendered SVG measures every string at
 // nothing, and 0 is the one answer that means "don't know" rather than "fits".
 function titleWidth(title) {
   titleEl.textContent = title;
@@ -249,7 +249,7 @@ function titleWidth(title) {
 // Done once, before the first draw, so a too-long title is never written and
 // then swapped out from under the player. If the tape isn't being laid out yet
 // the pass measures nothing and leaves the pool alone rather than trusting a
-// zero, and the next render tries again — a backgrounded tab and a desk still
+// zero, and the next render tries again: a backgrounded tab and a desk still
 // coming up both land here. The house tape is exempt: "Clean" fits five times
 // over, and a desk with no pool at all still has its own tape on it.
 let pruned = false;
@@ -284,7 +284,7 @@ export const refresh = () => render(deskDayKey());
 // midnight is the one clock a laptop's sleep quietly breaks.
 
 // Hand the module the catalogue and let it dub the tape. Called once, from
-// loadData, with TAYLOR'S songs — the desk keeps her tape on it through a guest
+// loadData, with TAYLOR'S songs; the desk keeps her tape on it through a guest
 // run, so this is deliberately not re-pointed when the corpus swaps.
 export function install(songs) {
   if (!svg || !Array.isArray(songs)) return;
@@ -310,8 +310,8 @@ export function install(songs) {
     clearTimeout(resizeT);
     resizeT = setTimeout(refresh, 180);
   });
-  // A tape with no box on it — a tab that loaded in the background, a desk that
-  // hasn't been laid out yet — measures every title at nothing, so the pass
+  // A tape with no box on it, a tab that loaded in the background, a desk that
+  // hasn't been laid out yet, measures every title at nothing, so the pass
   // above defers rather than trusting a zero. Getting a size is the signal that
   // it can finally be done, and render does it before it writes. One-shot: the
   // observer lets itself go the moment the pool has been weighed.
@@ -331,7 +331,7 @@ export function install(songs) {
   // song onto the card without moving the date.
   window.deskCassette = {
     render, refresh, pick, inks: inksFor,
-    // The full draw — song plus which pressing of it — for the weighting readout.
+    // The full draw, song plus which pressing of it, for the weighting readout.
     draw: drawFor,
     songs: () => (house ? [house, ...pool] : pool.slice()),
     // What the measuring pass threw out, so the dev panel can show which titles

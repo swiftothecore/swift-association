@@ -1,9 +1,9 @@
 // Keepsake polaroids, the collectible photo set: who they are, without their pictures.
 // Each entry: { id, name, sub, how }, plus `art` once js/polaroids.js has loaded.
-//   id   — kebab-case handle, matches the unlock trigger and the KEEPSAKES store key.
-//   name — the polaroid's own lowercase caption (main line); also the toast subject.
-//   sub  — the second caption line (a lyric/quip), fainter and smaller.
-//   how  — what you did to develop it, in the achievement descs' voice. The unlock toast prints
+//   id:   kebab-case handle, matches the unlock trigger and the KEEPSAKES store key.
+//   name: the polaroid's own lowercase caption (main line); also the toast subject.
+//   sub:  the second caption line (a lyric/quip), fainter and smaller.
+//   how:  what you did to develop it, in the achievement descs' voice. The unlock toast prints
 //          it, so a keepsake that arrives mid-run can explain itself.
 //   art  : "" until js/polaroids.js is imported, which fills it in on these same objects.
 //

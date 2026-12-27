@@ -1,5 +1,5 @@
 "use strict";
-/* The word cloud's layout — pure, state-free, and the only place in the project that
+/* The word cloud's layout: pure, state-free, and the only place in the project that
    measures text before drawing it.
 
    A cloud is packed from the middle out: the biggest word lands at the centre, and every
@@ -32,7 +32,7 @@ const GAP = 4;
 const STEP = 0.25, GROWTH = 1.1, ASPECT = 1.9;
 /* THE TYPE SCALE IS DERIVED FROM THE BOX, not fixed. A cloud is packed at whatever sizes it
    is given and then fitted to the width it has, so a fixed scale means the fit is doing all
-   the work — and the fit is the wrong tool for it. A page whose words are mostly at the floor
+   the work, and the fit is the wrong tool for it. A page whose words are mostly at the floor
    packs into a small block, which the fit then blows up, and the two biggest words come out
    enormous while everything else stays tiny. Sizing off the box keeps the same cloud at every
    width and leaves the fit to do the small correction it is for.
@@ -193,7 +193,7 @@ function pack(items, rng, fence) {
 /* Where to hang a <span> so its INK lands where the sprite put it. A span's box is not its
    ink: it is as wide as the advance and as tall as the font size, and the baseline sits
    wherever the font's own metrics put it. Both offsets fall out of the metrics, and without
-   them every word drifts a few pixels off its packed position — which is exactly enough to
+   them every word drifts a few pixels off its packed position, which is exactly enough to
    reopen the gaps the masks just closed. */
 function inkOffset(word, pt) {
   const c = scratch();

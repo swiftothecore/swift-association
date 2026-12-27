@@ -5,7 +5,7 @@
 
    THIS FILE IS THE SOURCE OF TRUTH for the deck. It used to be a
    literal inside scripts/lineup/goal-cards.html, which is
-   gitignored — so the deck existed on one machine and in no
+   gitignored, so the deck existed on one machine and in no
    commit. goal-cards.html is still the board you DESIGN on; it
    now reads from here.
 
@@ -76,7 +76,7 @@ import { PAGES } from "./lineuphand.js";
 /* How many catalogues are playable, READ LIVE rather than written down (see config.js,
    which owns it so the game can read it without loading the deck). Full Lineup and Round
    The Table are "every artist on the shelf", so a hardcoded count would quietly change
-   what those cards mean the day a guest is added — which is also why neither can ever be
+   what those cards mean the day a guest is added, which is also why neither can ever be
    a charm. Re-exported because the boards import the deck, not the config. */
 export { SHELF };
 
@@ -178,7 +178,7 @@ export const DECK = [
   { id:"opening-act", miss:"window", suit:"diamonds", rank:"6", name:"Opening Act",
     missText:"a miss still spends one of the five",
     // Was five-in-five: easy 100% / hard 78.3%, which fails the bar. Four-in-five is 96.4% on
-    // hard and keeps what the card says — a spread opening — so this one retunes rather than
+    // hard and keeps what the card says, a spread opening, so this one retunes rather than
     // gating. Ultra is 58.1% even at four, so it still stays out.
     rule:"Four different artists in the first five pages.", pools:["easy","normal","hard"], need:4, within:5 },
 

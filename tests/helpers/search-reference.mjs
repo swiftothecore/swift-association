@@ -95,7 +95,7 @@ function fuzzyTermRanges(line, term) {
 }
 
 // Substring ("letters inside a word") match: the query letters appearing consecutively
-// anywhere inside a single word — test in pro⟨test⟩ed. This is deliberately NOT a game-valid
+// anywhere inside a single word, test in pro⟨test⟩ed. This is deliberately NOT a game-valid
 // match (the game only counts whole words and their forms), so it's a wordplay/curiosity
 // tool and the UI labels it as such. Scoped to one token so it never runs across a space,
 // and it returns just the matched letters' range (not the whole word) so the mark is tight.

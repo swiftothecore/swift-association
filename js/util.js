@@ -75,7 +75,7 @@ export function wordTaken(used, w) {
 const GLUED_WORDS = /([a-z])(?:[,;:!?…]|\.{2,})+(?=[a-z])/g;
 // Canonical comparison key for a song title (or a typed answer). Lets a player's
 // answer match regardless of punctuation, & vs "and", the $ stylisation, bracket
-// tags, or numerals-vs-words. Display titles stay canonical — this only feeds the
+// tags, or numerals-vs-words. Display titles stay canonical; this only feeds the
 // match. Verified to produce zero collisions across the catalog. NOTE: the order
 // matters (twenty-two before the single-word folds).
 export function normalizeTitle(s) {
@@ -344,7 +344,7 @@ export function nearestLines(phrase, lines, guess = -1) {
 
 // True when `a` and `b` are the same string but for one pair of adjacent letters
 // swapped ("waitign" / "waiting"). A swap is TWO substitutions to plain Levenshtein,
-// so anywhere that forgives a single typo has to ask this separately — and it is the
+// so anywhere that forgives a single typo has to ask this separately, and it is the
 // commonest slip of all, the hand getting ahead of the eye. Lives here rather than in
 // either caller because both the bonus shelf's written words and the game's typed
 // titles forgive exactly this, and two copies would drift.
@@ -386,7 +386,7 @@ export function typoDistance(a, b) {
 // Approximate SUBSTRING match: how well `pattern` matches its best-aligned window of
 // `text`, in [0,1] (1 = a clean substring; less for typos / partial). The DP's first
 // row stays 0 so the pattern may start anywhere in `text`, and leftover `text` past
-// the match is free — the score is 1 - min(last row) / pattern.length.
+// the match is free: the score is 1 - min(last row) / pattern.length.
 // With a minimum score, a rejected comparison may return 0 early. Accepted scores
 // remain exact, including ties; callers without a minimum still get the full ratio.
 export function fuzzySubstringRatio(pattern, text, minimum = 0) {
@@ -450,7 +450,7 @@ function oneEditSubstring(pattern, text) {
   return false;
 }
 
-// Mulberry32 — a fast, small seeded PRNG. Returns a factory that produces
+// Mulberry32: a fast, small seeded PRNG. Returns a factory that produces
 // float values in [0, 1) each call, exactly like Math.random(). The whole state is
 // the advancing counter, exposed via .state()/.seek() so a seeded sequence (the daily
 // challenge) can be saved mid-run and resumed at the exact same position.
@@ -506,9 +506,9 @@ export function dailySeed(dateStr) {
 
 /* ---------- Profanity / slur masking ---------- */
 // Mask explicit words wherever lyrics or titles are SHOWN to the player (the stored
-// data is untouched — matching still runs on the real words). Two tiers:
-//   • SLUR_RE  — the racial slur in one featured song; ALWAYS masked, no opt-out.
-//   • SWEAR_RE — general profanity; masked only when the player opts in (the
+// data is untouched, matching still runs on the real words). Two tiers:
+//   • SLUR_RE, the racial slur in one featured song; ALWAYS masked, no opt-out.
+//   • SWEAR_RE, general profanity; masked only when the player opts in (the
 //                "censor explicit words" setting).
 // Mild words ("damn", "hell", and "ass" with "dumbass" and "badass" beside it) are deliberately
 // left alone: "damn" is also a valid prompt word, and masking them would over-censor common,
@@ -531,7 +531,7 @@ function maskWord(w) {
 }
 
 // Mask a string for display. Slurs are masked unconditionally; general profanity
-// only when `profanity` is true. Pure — returns a new string, leaves data as-is.
+// only when `profanity` is true. Pure: returns a new string, leaves data as-is.
 export function censorText(text, profanity) {
   if (text == null) return text;
   let out = String(text).replace(SLUR_RE, maskWord);
@@ -546,7 +546,7 @@ function yearsTodayPhrase(n) {
 }
 
 // Anniversary marginalia for a "YYYY-MM-DD" date key, matched against a TS_MILESTONES
-// table (month-day, so it recurs every year). Pure: no DOM, no globals — the milestones
+// table (month-day, so it recurs every year). Pure: no DOM, no globals; the milestones
 // table is passed in, the year drives the count. Returns null on a quiet day, else a
 // structured object the UI turns into a margin note (home) and a strip of tape in the game header:
 //   { icon, album, headline, line, caption, aria }
@@ -641,7 +641,7 @@ export function anniversaryNote(dateKey, milestones) {
 // month-day way anniversaryNote() matches milestones. Pure: the table is passed in, the year
 // drives the count, no DOM and no globals. Returns null on a quiet day, else the SAME note
 // shape the milestone renderers already consume, so the slip, the day tape and the calendar need
-// no new plumbing — plus `guest`, the id the caller resolves the pass ink from (this file
+// no new plumbing, plus `guest`, the id the caller resolves the pass ink from (this file
 // knows nothing about colour).
 //
 // The caller resolves a real Taylor milestone FIRST and only falls back to this: it is her
