@@ -42,7 +42,7 @@
  * Paths are relative so the worker works at the site root (swiftassociation.com)
  * and under any project subpath, without hardcoding the origin.
  */
-const CACHE = "stta-v1086";
+const CACHE = "stta-v1087";
 const GUEST_CACHE = "stta-guests";
 // Filled by js/sound.js, and only for a player who turns the sound on. Named here so activate keeps it.
 const SOUND_CACHE = "stta-sounds";
@@ -131,6 +131,7 @@ const ASSETS = [
   // uncached copy would break a cold offline start rather than just the button.
   "js/random.js",
   "js/bracelet.js",
+  "js/trinketart.js",       // The drawings behind trinkets.js, printed.
   "js/trinkets.js",
   "js/tapeprints.js",
   "js/braceletcard.js",

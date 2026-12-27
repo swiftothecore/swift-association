@@ -359,6 +359,9 @@ function pinArt(p, rings) {
     `<path class="sp-head" d="${head}"/><path class="sp-fold" d="${fold}"/><path class="sp-notch" d="M${pf(hx - 1.4)} ${pf(yt - 2.4)} l3.4 0"/></g>`;
 }
 const PIN_RING = (x, y) => `<ellipse class="sp-ring-o" cx="${pf(x)}" cy="${pf(y)}" rx="3" ry="4.4"/><ellipse class="sp-ring" cx="${pf(x)}" cy="${pf(y)}" rx="3" ry="4.4"/>`;
+// The near side of that ring, laid over a charm's eyelet and in through it: without this the ring is
+// only behind the charm, and nothing is holding it. The bar covers the top of a bare one.
+const PIN_RING_NEAR = (x, y) => ["sp-ring-o", "sp-ring"].map((c) => `<path class="${c}" d="M${pf(x - 3)} ${pf(y)}A3 4.4 0 0 0 ${pf(x)} ${pf(y + 4.4)}"/>`).join("");
 function trinketPins(D) {
   const slots = [{ id: "", t: "star", name: "Star" }, ...ofKind("trinket").map((r) => ({ id: r.payload.trinket, t: r.payload.trinket, name: r.name.replace(/ trinket$/, ""), rid: r.id }))];
   const open = slots.length > 1 && D.has(slots[1].rid);
@@ -381,16 +384,16 @@ function trinketPins(D) {
       const tint = col ? ` style="--bead:${col}"` : "";
       // in the charm's own box the hanging point is (22, 14): a bare charm hangs from its ring on
       // the bar, a strung one from a ring under its bead
-      const r = 14, top = 14 + (strung ? 11.6 : 0), ringY = top + 4.3;
+      const r = 14.4, top = 14 + (strung ? 11.6 : 0), ringY = top + 4.3;
       const sway = jit(i * 5 + 3, 6);
       if (!strung) rings += PIN_RING(x, p.yb + 4.3);
       const bead = strung ? beadPreviewSVG("gloss", col || undefined, i).replace("<svg ", `<svg x="9.5" y="0.1" width="25" height="26.6" `) : "";
-      // the ring runs through the trinket's punched hole; one still owed is only its pencil trace
+      // the ring runs through the trinket's eyelet; one still owed is only its pencil trace
       const hung = hangTrinket(s.t, 22, ringY + 3.2 - trinketHoleY(s.t) * r, r, 0, { noCord: true, trace: owed }).svg;
       const body = owed ? `<g class="sp-trace">${hung}</g>` : `<g${tint}>${hung}</g>`;
       const svg = `<svg class="sp-ch-art" viewBox="0 0 44 63" aria-hidden="true">${bead}` +
         `<g class="sp-sw" style="transform-origin:22px ${pf(ringY - 4)}px;--d:${pf(i * 0.05)}s">` +
-        `<g transform="rotate(${pf(sway)} 22 ${pf(ringY - 4)})">${strung ? PIN_RING(22, ringY) : ""}${body}</g></g></svg>`;
+        `<g transform="rotate(${pf(sway)} 22 ${pf(ringY - 4)})">${strung ? PIN_RING(22, ringY) : ""}${body}${owed ? "" : PIN_RING_NEAR(22, ringY)}</g></g></svg>`;
       const at = `left:${pf(((hx - 22) / PIN_W) * 100)}%;top:${pf(((hy - 14) / PIN_H) * 100)}%`;
       const label = `<span class="sp-nm">${esc(s.name.toLowerCase())}</span>`;
       const cls = `sp-ch${worn ? " worn" : ""}${strung ? " strung" : ""}${owed ? " owed" : ""}`;

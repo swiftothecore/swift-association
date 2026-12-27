@@ -4,7 +4,7 @@
 // same readable bead size: live play slides along with the last 13 pages in view, and
 // finished strands coil through up to three rows with an earlier-pages marker.
 import { TOTAL_ROUNDS, ALBUM_COLORS } from "./config.js";
-import { TRINKET_IDS, hangTrinket, trinketGlyph } from "./trinkets.js";
+import { TRINKET_IDS, hangTrinket, trinketDefs, trinketGlyph } from "./trinkets.js";
 
 export function starPath(cx, cy, rOut, rIn) {
   let d = "";
@@ -17,12 +17,12 @@ export function starPath(cx, cy, rOut, rIn) {
 }
 
 // ---- Dangling trinkets (Mastery level-5 reward) ----
-// The drawings live in trinkets.js. "star" is the default keepsake; "nib" is reserved for a page
+// The drawings live in trinkets.js, as one-piece mouldings in the beads' own plastic. "star" is the default keepsake; "nib" is reserved for a page
 // won by singing the line, "metronome" for a Ruthless page named on sight, "devil" for a caught
 // Impostor and "horseshoe" for a page won at stake; the rest are player-selectable via
 // settings.masteryTrinket. TRINKETS[id](cx, cy, r) draws one on its own, centred and without its
 // cord (the reward board, the History nib); a strand hangs them with hangTrinket instead.
-export const TRINKETS = Object.fromEntries(TRINKET_IDS.map((id) => [id, (cx, cy, r) => trinketGlyph(id, cx, cy, r)]));
+export const TRINKETS = Object.fromEntries(TRINKET_IDS.map((id) => [id, (cx, cy, r, o) => trinketGlyph(id, cx, cy, r, o)]));
 
 // Two of the worn set were redrawn as different subjects: the daisy became the mirrorball and the
 // bow the champagne coupe. A saved strand (a Daily's bracelet) can still name the old id.
@@ -35,17 +35,17 @@ const trinketOf = (id) => {
 // Every bead's trinket hangs a few degrees off plumb, each bead its own way.
 const TRINKET_TILT = [-3.5, 2.5, -1.5, 4, -2.5, 1.5, -4, 3, -1, 2, -3, 1, 3.5];
 
-// One dangle: a length of fine thread doubled through the trinket's punched hole and drawn
+// One dangle: a length of fine thread doubled through the trinket's eyelet and drawn
 // tight, its two ends gone up behind the bead to the cord. So what shows is two strands, a
 // thread's width apart where they come out from under the bead and closing to the hitch that
-// sits on the trinket's top edge, and it is drawn BEFORE its bead so the bead covers where they
+// sits on top of the eyelet, and it is drawn BEFORE its bead so the bead covers where they
 // go. A ring under the bead with a stick hanging off it, which is what this used to be, is a
 // lollipop. (x, ty) is the bead's lower edge on the cord's line; cy is where the trinket centres.
-function trinketDangle(id, x, ty, cy, r, i, cls, delay, tint) {
-  const c = hangTrinket(id, x, cy, r, TRINKET_TILT[i % 13]);
+function trinketDangle(id, x, ty, cy, r, i, cls, delay, tint, u) {
+  const c = hangTrinket(id, x, cy, r, TRINKET_TILT[i % 13], { u: `${u}t${id}` });
   const [ex, ey] = c.end;
   const top = ty - 5;
-  // the same thread the trinket draws through its own hole, so the two meet without a step
+  // the same thread the trinket draws through its own eyelet, so the two meet without a step
   const uw = Math.max(1.1, 0.15 * r) * 0.9, bw = Math.max(0.65, 0.085 * r) * 0.92;
   const apart = bw * 1.25;
   const run = (side) => `M${n(x + side * apart)},${n(top)} L${n(ex + side * bw * 0.2)},${n(ey)}`;
@@ -54,10 +54,10 @@ function trinketDangle(id, x, ty, cy, r, i, cls, delay, tint) {
     // one shadow under both strands, as one path: two of them would darken twice where they meet
     `<path d="${run(1)} ${run(-1)}" fill="none" stroke="${CORD_DK}" stroke-opacity="0.5" stroke-width="${n(uw)}" stroke-linecap="round"/>` +
     body(1) + body(-1) +
-    // the hitch, where the doubled thread is drawn down onto the trinket
+    `<g${tint}>${c.svg}</g>` +
+    // the hitch, where the doubled thread is drawn down onto the eyelet
     `<ellipse cx="${n(ex)}" cy="${n(ey)}" rx="${n(bw * 1.45)}" ry="${n(bw * 1.05)}" fill="${CORD}" stroke="#998560" stroke-width="${n(bw * 0.42)}"/>` +
-    `<path d="M${n(ex - bw * 0.8)},${n(ey - bw * 0.25)} q${n(bw * 0.8)},${n(-bw * 0.5)} ${n(bw * 1.5)},0" fill="none" stroke="${CORD_LT}" stroke-width="${n(bw * 0.4)}" stroke-linecap="round"/>` +
-    `<g${tint}>${c.svg}</g></g>`;
+    `<path d="M${n(ex - bw * 0.8)},${n(ey - bw * 0.25)} q${n(bw * 0.8)},${n(-bw * 0.5)} ${n(bw * 1.5)},0" fill="none" stroke="${CORD_LT}" stroke-width="${n(bw * 0.4)}" stroke-linecap="round"/>` + `</g>`;
 }
 
 // ---- Random strands ----
@@ -242,11 +242,11 @@ export function skullBead(u, cx, cy, r, sw) {
     `<path d="${head}" fill="none" stroke="${BONE_LINE}" stroke-width="${k(w * 1.15)}"/></g>`;
 }
 
-// A standalone trinket glyph for the Mastery picker (no bead or thread). `tint` sets
+// A standalone trinket the size of a letter, for a row of type (no bead or thread). `tint` sets
 // the --bead fill; omit to inherit the current era tint.
 export function trinketPreviewSVG(id, tint) {
   const style = tint ? ` style="--bead:${tint}"` : "";
-  return `<svg viewBox="0 0 24 24" class="trinket-preview" aria-hidden="true"><g${style}>${TRINKETS[trinketOf(id)](12, 12.5, 7.8)}</g></svg>`;
+  return `<svg viewBox="0 0 24 24" class="trinket-preview" aria-hidden="true"><g${style}>${TRINKETS[trinketOf(id)](12, 12.5, 9.4, { small: true })}</g></svg>`;
 }
 
 // One bead off the strand, on its own: the same ponyBead (or skull) the strand strings for page
@@ -1036,6 +1036,7 @@ function buildSingleRowBraceletSVG(results, activeRound, freshIndex, albums, opt
   }
   let paintDefs = "";              // defs for any bead painted in more than one colour
   const covered = [];              // where a bead hides the cord (see cordStack)
+  const hung = new Set();          // the kinds of trinket on it, for the same reason
   const finishes = new Set();      // what is on this strand, so it carries only those defs
   let discs = "";                  // every spacer, drawn under every bead (see heishi)
 
@@ -1069,11 +1070,12 @@ function buildSingleRowBraceletSVG(results, activeRound, freshIndex, albums, opt
       const fresh = i === freshIndex;
       const delay = fresh ? "" : ` style="animation-delay:${(-(i * 0.9) % 5.5).toFixed(2)}s"`;
       const id = braceletTrinketId(i, opts);   // hung on the cord by trinketDangle
-      const drop = (compact ? 18 : 32) * Math.max(sc, 0.55) + (i % 2 ? 8 * sc : 0);
-      const cr = Math.max(4.4, (compact ? 7 : 10.2) * Math.max(sc, 0.62));
+      const drop = (compact ? 16 : 32) * Math.max(sc, 0.55) + (i % 2 ? 8 * sc : 0);
+      const cr = Math.max(4.4, (compact ? 8.4 : 11.6) * Math.max(sc, 0.62));
       const hy = y + 14 * sc;
       // the dangle first: its thread runs up behind the bead
-      svg += trinketDangle(id, x, hy, hy + drop, cr, i, fresh ? " fresh" : "", delay, tint) +
+      hung.add(id);
+      svg += trinketDangle(id, x, hy, hy + drop, cr, i, fresh ? " fresh" : "", delay, tint, u) +
         ponyBead(x, y, fill, sc, rot, finish, u, i);
       covered.push([x, y, 10 * sc]);
       finishes.add(finish);
@@ -1114,7 +1116,7 @@ function buildSingleRowBraceletSVG(results, activeRound, freshIndex, albums, opt
   }
 
   return `<svg viewBox="0 0 ${W} ${BH}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">` +
-    `<defs>${beadDefs(u, null, finishes)}${paintDefs}<filter id="${u}drop" x="-10%" y="-30%" width="120%" height="185%">` +
+    `<defs>${beadDefs(u, null, finishes)}${[...hung].map((t) => trinketDefs(t, `${u}t${t}`)).join("")}${paintDefs}<filter id="${u}drop" x="-10%" y="-30%" width="120%" height="185%">` +
     `${STRAND_SHADOW}</filter></defs>` +
     `<g filter="url(#${u}drop)"><g class="b-strand">${cordStack(el, 3.6, { covered, runOn: curlOver ? "end" : "" })}` +
     `${curlOver ? cordStack(curlOver, 3.6, { over: true, runOn: "start", lead: runOnLead(el, 3.6) }) : ""}${discs}${svg}</g></g></svg>`;
@@ -1226,6 +1228,7 @@ function buildCoiledBraceletSVG(results, activeRound, freshIndex, albums, opts =
   // cord replaces that beginning and must flow straight into the visible beads without
   // sprouting a second loose tail at the join.
   const covered = [];              // where a bead hides the cord (see cordStack)
+  const hung = new Set();          // the kinds of trinket on it, for the same reason
   const finishes = new Set();      // what is on this strand, so it carries only those defs
   let discs = "";                  // every spacer, drawn under every bead (see heishi)
   let svg = layout.omitted > 0 ? "" : tieKnot(startKnotX, startKnotY, -firstRow.dir);
@@ -1256,10 +1259,11 @@ function buildCoiledBraceletSVG(results, activeRound, freshIndex, albums, opts =
       const fresh = i === freshIndex;
       const delay = fresh ? "" : ` style="animation-delay:${(-(i * 0.9) % 5.5).toFixed(2)}s"`;
       const id = braceletTrinketId(i, opts);
-      const drop = (compact ? 18 : 32) + (i % 2 ? 8 : 0);
-      const cr = compact ? 7 : 10.2;
+      const drop = (compact ? 16 : 32) + (i % 2 ? 8 : 0);
+      const cr = compact ? 8.4 : 11.6;
       const hy = y + 14;
-      svg += trinketDangle(id, x, hy, hy + drop, cr, i, fresh ? " fresh" : "", delay, tint) +
+      hung.add(id);
+      svg += trinketDangle(id, x, hy, hy + drop, cr, i, fresh ? " fresh" : "", delay, tint, u) +
         ponyBead(x, y, fill, 1, rot, finish, u, i);
     } else if (finish === "skull") {
       svg += `<g class="b-skull-bead">${skullBead(u, x, y + SKULL_DY, SKULL_R, 1)}</g>`;
@@ -1289,7 +1293,7 @@ function buildCoiledBraceletSVG(results, activeRound, freshIndex, albums, opts =
   return `<svg viewBox="0 0 ${layout.width} ${layout.height}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" ` +
     `data-bracelet-layout="${layout.rows.length > 1 ? "coil" : "section"}" data-bracelet-total="${total}" ` +
     `data-visible-start="${layout.visibleStart}" data-visible-count="${layout.visibleCount}">` +
-    `<defs>${beadDefs(u, null, finishes)}${paintDefs}<filter id="${u}drop" x="-15%" y="-18%" width="130%" height="145%">` +
+    `<defs>${beadDefs(u, null, finishes)}${[...hung].map((t) => trinketDefs(t, `${u}t${t}`)).join("")}${paintDefs}<filter id="${u}drop" x="-15%" y="-18%" width="130%" height="145%">` +
     `${STRAND_SHADOW}</filter></defs>` +
     `${prefixLabel}<g filter="url(#${u}drop)"><g class="b-strand">` +
     `${cordStack(cord, 3.6, { covered, runOn: curlOver ? "end" : "" })}` +
