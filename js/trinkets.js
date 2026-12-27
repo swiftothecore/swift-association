@@ -5,7 +5,8 @@
 
    Nothing about the light is drawn by hand. A trinket is a solid (scripts/ui/trinkets/shapes.mjs),
    and bake.mjs works out where the lamp lands on it and prints js/trinketart.js:
-     sil     the outline, eyelet hole and all          pen     the line round it
+     sil     the outline, eyelet hole and all          pen     the line round it, and
+                                                       any it needs across the front
      lit     where the lamp lands, a mask              shade   where it does not, a mask
      win     the one highlight                         mark    what is inked on the face
      pale    the pour let down with white              deep    the same pour doubled up
