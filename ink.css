@@ -19,7 +19,9 @@
    worth naming, because it does declare --hand and so reads like an omission: it was
    a line of handwriting once, but it is now the box the closed notebook cover fills
    edge to edge, and a fraction of a degree there slides the cover off the card it is
-   sitting on and shows the paper underneath along the head and the top corner. The last rule resets a run nested inside another run, so
+   sitting on and shows the paper underneath along the head and the top corner.
+   `.bg-stream`, the Ruthless Game's song, is out too: it is six lines tall and one element,
+   so a tilt set each line a little further along than the one over it. The last rule resets a run nested inside another run, so
    the effect never compounds: only the outer edge of a piece of handwriting is inked.
 
    WHAT IT DOES. Two quiet axes, a sub-degree tilt and a sub-pixel baseline shift.
@@ -70,7 +72,7 @@
 *:nth-child(11n+10) > * > * { --ink-jit3: 0.05deg; --ink-lift3: 0.02px; }
 *:nth-child(11n+11) > * > * { --ink-jit3: -0.02deg; --ink-lift3: 0.11px; }
 
-/* Every authored run of handwriting (123 selectors). */
+/* Every authored run of handwriting (122 selectors). */
 .about-note-lbl, .ach .ach-nm, .ach-key-name, .ach-latest-name,
 .ach-quest-cta span, .ach-quest-meterhead b,
 .ach-quest-name, .ach-quest-note, .ach-recap-names,
@@ -78,7 +80,7 @@
 .best-empty, .best-num, .bg-chain-text,
 .bg-feedback .banner.bad, .bg-feedback .banner.good, .bg-feedback .banner.pass, .bg-lyric,
 .bg-only-line, .bg-scrap-line, .bg-scrap-word,
-.bg-sheet-title, .bg-stream, .bg-tok,
+.bg-sheet-title, .bg-tok,
 .bg-track-title, .bg-word, .bg-word-plain,
 .bonus-now-name, .bottle-note-msg, .bracelet-caption,
 .cat-meter-num, .cc-box .cc-text, .chall-curtain-rule,
@@ -125,7 +127,7 @@ header.title h1 {
   .best-empty, .best-num, .bg-chain-text,
   .bg-feedback .banner.bad, .bg-feedback .banner.good, .bg-feedback .banner.pass, .bg-lyric,
   .bg-only-line, .bg-scrap-line, .bg-scrap-word,
-  .bg-sheet-title, .bg-stream, .bg-tok,
+  .bg-sheet-title, .bg-tok,
   .bg-track-title, .bg-word, .bg-word-plain,
   .bonus-now-name, .bottle-note-msg, .bracelet-caption,
   .cat-meter-num, .cc-box .cc-text, .chall-curtain-rule,
@@ -168,7 +170,7 @@ header.title h1 {
   .best-empty, .best-num, .bg-chain-text,
   .bg-feedback .banner.bad, .bg-feedback .banner.good, .bg-feedback .banner.pass, .bg-lyric,
   .bg-only-line, .bg-scrap-line, .bg-scrap-word,
-  .bg-sheet-title, .bg-stream, .bg-tok,
+  .bg-sheet-title, .bg-tok,
   .bg-track-title, .bg-word, .bg-word-plain,
   .bonus-now-name, .bottle-note-msg, .bracelet-caption,
   .cat-meter-num, .cc-box .cc-text, .chall-curtain-rule,

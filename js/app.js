@@ -130,7 +130,7 @@ import { buildLineIndex, buildWordFreq, buildSlipPuzzle, readSlipSwaps, slipDeal
          buildWordIndex, buildOnlyHerePuzzle, onlyCuts, onlyLine, onlyRuns, lineSingsWord,
          buildChainPuzzle, CHAIN_PICKS, CHAIN_PAY, CHAIN_PAGE,
          buildRuthlessPuzzle, ruthlessShared, ruthlessPool, ruthlessLens, ruthlessLensAudit, ruthlessGiveUp, ruthlessSnap,
-         ruthlessBar, RUTHLESS_LENSES, RUTHLESS_HANDOUT_WORDS,
+         shareRows, ruthlessBar, RUTHLESS_LENSES, RUTHLESS_HANDOUT_WORDS,
          buildTrackIndex, buildTrackPuzzle,
          buildCapitalsPuzzle, capitalsDealCount,
          buildProducerPuzzle, producerDealCount,
@@ -11405,6 +11405,7 @@ let chainBeatFn = null;
    start path rather than only set by the mode's. */
 let ruthlessLensId = null;
 let ruthlessShown = 0;
+let ruthlessBreaks = new Set();   // the words of the sung line in hand that open a further row (ruthlessRows)
 let ruthlessStart = 0;
 let ruthlessPenalty = 0;
 let ruthlessSpent = 0;
@@ -12650,7 +12651,7 @@ function renderBonusRound() {
     // section, because the stream is the only evidence there is meant to be.
     body.innerHTML =
       `<p class="bg-ask">name the song: a word arrives every second</p>` +
-      `<div class="rl-stage">` +
+      `<div class="rl-stage" data-lens="${ruthlessLensId}">` +
         `<div class="bg-stream" id="bonusStream" role="log" aria-live="polite" ` +
              `aria-label="The song, one word at a time"></div>` +
         `<div class="rl-metronome" id="ruthlessMetronome" aria-hidden="true"></div>` +
@@ -13172,6 +13173,27 @@ function swingRuthlessArm(ms) {
   else ruthlessArm?.go(ms);
 }
 
+/* Where the sung line starting at `from` has to break to fit beside the metronome: the words that open a further row.
+   About one line in five is too long for a computer's page and half are too long for a phone's. Left to wrap by itself,
+   a line filled its first row and dropped whatever was over, often one short word, onto a row of its own. The whole line
+   is known before its first word is out, so it is measured here and shared evenly over as few rows as it needs. */
+function ruthlessRows(el, stream, from) {
+  let end = from + 1;
+  while (end < stream.length && !stream[end].br) end++;
+  const row = document.createElement("div");
+  row.className = "rl-row is-on";
+  row.style.visibility = "hidden";
+  row.innerHTML = stream.slice(from, end).map((t) => `<span class="bg-drip">${escapeHtml(censor(t.text))}</span>`).join("");
+  el.appendChild(row);
+  // offsetWidth, because the first line is measured on a sheet still turning, and half a pixel over for its rounding
+  const wide = [...row.children].map((s) => s.offsetWidth + 0.5);
+  const cs = getComputedStyle(row), gap = parseFloat(getComputedStyle(row.firstElementChild).marginRight);
+  const inset = parseFloat(cs.paddingLeft), room = row.clientWidth;
+  row.remove();
+  if (!room) return new Set();   // not on show, so there is nothing to fit
+  return new Set(shareRows(wide, gap, room, inset).map((i) => from + i));
+}
+
 // One more word onto the page. The stream simply stops when the song runs out: by then the
 // player is looking at the entire lyric, and there is nothing left to give them.
 function revealRuthlessWord() {
@@ -13179,11 +13201,18 @@ function revealRuthlessWord() {
   const el = $("bonusStream");
   if (!p || !el || ruthlessShown >= p.stream.length) return;
   const tok = p.stream[ruthlessShown++];
-  if (tok.br) el.appendChild(document.createElement("br"));
+  const from = ruthlessShown - 1;
+  if (tok.br || !el.lastElementChild) ruthlessBreaks = ruthlessRows(el, p.stream, from);
+  const on = ruthlessBreaks.has(from);
+  if (tok.br || on || !el.lastElementChild) {
+    const row = document.createElement("div");
+    row.className = on ? "rl-row is-on" : "rl-row";
+    el.appendChild(row);
+  }
   const s = document.createElement("span");
   s.className = "bg-drip";
   s.textContent = censor(tok.text);
-  el.appendChild(s);
+  el.lastElementChild.appendChild(s);
   el.scrollTop = el.scrollHeight;
   updateRuthlessMeta();
 }

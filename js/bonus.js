@@ -1474,6 +1474,28 @@ export function ruthlessStream(song, lens = null) {
   return stream;
 }
 
+/* A line of words shared over as few rows as it fits, as evenly as it can be: the indexes of the words that open a
+   further row, none if it fits on one. `wide` is each word's width, `room` a row's, and `inset` how far in every row
+   after the first starts. A word too wide for a row still gets one, or nothing could be placed. */
+export function shareRows(wide, gap, room, inset = 0) {
+  // filled greedily to a limit, which gives the fewest rows that limit allows
+  const fill = (limit) => {
+    const breaks = [];
+    let x = 0;
+    wide.forEach((w, i) => {
+      if (i && x + gap + w > limit) { breaks.push(i); x = inset + w; }
+      else x += (i ? gap : 0) + w;
+    });
+    return breaks;
+  };
+  const fewest = fill(room);
+  if (!fewest.length) return fewest;
+  // then the narrowest limit that still takes no more rows than that
+  let lo = 0, hi = room;
+  while (hi - lo > 1) { const mid = (lo + hi) / 2; if (fill(mid).length > fewest.length) lo = mid; else hi = mid; }
+  return fill(hi);
+}
+
 /* What giving up costs under this lens. The shelf's numbers (20 words out, +90s) were priced
    against a 73-word median so that quitting at the earliest allowed moment costs about one and a
    half times an honest page, which is what keeps it a valve rather than a shortcut. Six lenses

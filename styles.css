@@ -7610,7 +7610,7 @@
     body:not([data-reduce-motion="off"]) .bg-spent::after { animation: none; }
   }
 
-  /* Ruthless Game: the song writing itself out, a word a second, against the red margin rule.
+  /* Ruthless Game: the song writing itself out, a word a second, against a rule in the section's pen.
      Handwriting rather than .bg-lyric's quoted treatment, and left-aligned: this is a sheet
      being filled in as you watch, not a line held up for inspection.
      The FIXED height is load-bearing rather than cosmetic. A page can run to fifty or sixty
@@ -7621,12 +7621,16 @@
     font-family: var(--hand); font-size: calc(22px + var(--text-size-adjust)); line-height: 1.5; color: var(--ink);
     max-width: 34ch; margin: 0 auto 14px; padding: 2px 12px 2px 14px; text-align: left;
     height: 8.5em; overflow-y: auto; overscroll-behavior: contain;
-    border-left: 2px solid rgba(178,58,63,0.35);
+    scrollbar-gutter: stable;   /* a scrollbar turning up halfway down a song would take the room its rows were measured in */
+    border-left: 2px solid color-mix(in srgb, var(--rl-ink) 80%, transparent);   /* the section's own pen, as its sheet has it */
   }
-  :root[data-theme="dark"] .bg-stream:not(.is-done) { border-left-color: var(--margin-line); }
+  /* One row of writing, broken where ruthlessRows says. The rest of a sung line too long for one row is set in a
+     little, so it reads as the same line going on. */
+  .rl-row.is-on { padding-left: 1.1em; }
   /* Each word arrives as its own inline-block so it can be animated in on its own; the margin
      is what spaces them, since the DOM has no whitespace between them to collapse. */
-  .bg-drip { display: inline-block; margin-right: 0.3em; }
+  .bg-drip { display: inline-block; margin-right: 0.3em; text-indent: 0; }   /* the row's own indent (js/inkedge.js) would be handed to every word */
+  .bg-drip:last-child { margin-right: 0; }   /* or a row that only just fits is wrapped by the space after it */
   @media (prefers-reduced-motion: no-preference) {
     .bg-drip { animation: bgDrip 0.26s ease both; }
     @keyframes bgDrip { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
@@ -7668,8 +7672,10 @@
   :root[data-theme="dark"] .mm-rim { display: inline; }
   .mm-ground { fill: rgba(43, 34, 30, 0.2); }
   :root[data-theme="dark"] .mm-ground { fill: rgba(0, 0, 0, 0.3); }
-  .mm-ink { fill: #b02c2c; }
-  :root[data-theme="dark"] .mm-ink { fill: #fc655c; }   /* mixed bright, so that it is #d9574f once the lamp has had it */
+  .mm-ink { fill: var(--rl-ink); }   /* the pen of the section being played */
+  @supports (color: rgb(from red calc(r / 0.9) g b)) {   /* mixed bright, so that it is the section's ink once the lamp has had it */
+    :root[data-theme="dark"] .mm-ink { fill: rgb(from var(--rl-ink) calc(r / var(--print-lamp)) calc(g / var(--print-lamp)) calc(b / var(--print-lamp))); }
+  }
   /* The live one is four sheets, and only the ink and the arm are ever repainted. */
   .mm-stack { position: relative; }
   .mm-stack > .mm + .mm { position: absolute; inset: 0; }
@@ -7694,11 +7700,11 @@
     .rl-stage .bg-stream { height: 8em; }
     .rl-metronome { margin-bottom: -6px; }
   }
-  /* each word lands wet, in the pen's own red, and dries */
+  /* each word lands wet, in the section's pen, and dries */
   @media (prefers-reduced-motion: no-preference) {
     /* :where, so the reduced-motion switch above still wins */
     :where(.bg-stream:not(.is-done)) .bg-drip { animation: bgDrip 0.26s ease both, rlDry 1.5s ease-out both; }
-    @keyframes rlDry { 0%, 40% { color: var(--red-pen); } }
+    @keyframes rlDry { 0%, 40% { color: var(--rl-ink); } }
   }
   .bonus-cover-play--mm .bonus-cover-stack { width: 30px; height: 38px; }
   .bonus-cover-play--mm .bonus-cover-stack::before, .bonus-cover-play--mm .bonus-cover-stack::after { content: none; }
@@ -8817,12 +8823,12 @@
     padding: clamp(2px, calc(var(--rl-u) * 15), 7px) 8px clamp(3px, calc(var(--rl-u) * 18), 8px);
     margin: 0 -8px; -webkit-tap-highlight-color: transparent;
   }
-  .rl-sec[data-lens="from-the-top"] { --rl-ink: var(--rl-ink-from-the-top); }
-  .rl-sec[data-lens="pre-chorus"]  { --rl-ink: var(--rl-ink-pre-chorus); }
-  .rl-sec[data-lens="chorus"]      { --rl-ink: var(--rl-ink-chorus); }
-  .rl-sec[data-lens="post-chorus"] { --rl-ink: var(--rl-ink-post-chorus); }
-  .rl-sec[data-lens="verse-2"]     { --rl-ink: var(--rl-ink-verse-2); }
-  .rl-sec[data-lens="bridge"]      { --rl-ink: var(--rl-ink-bridge); }
+  :is(.rl-sec, .rl-stage)[data-lens="from-the-top"] { --rl-ink: var(--rl-ink-from-the-top); }
+  :is(.rl-sec, .rl-stage)[data-lens="pre-chorus"]  { --rl-ink: var(--rl-ink-pre-chorus); }
+  :is(.rl-sec, .rl-stage)[data-lens="chorus"]      { --rl-ink: var(--rl-ink-chorus); }
+  :is(.rl-sec, .rl-stage)[data-lens="post-chorus"] { --rl-ink: var(--rl-ink-post-chorus); }
+  :is(.rl-sec, .rl-stage)[data-lens="verse-2"]     { --rl-ink: var(--rl-ink-verse-2); }
+  :is(.rl-sec, .rl-stage)[data-lens="bridge"]      { --rl-ink: var(--rl-ink-bridge); }
 
   .rl-h {
     display: block; font-family: var(--type); font-weight: 700;

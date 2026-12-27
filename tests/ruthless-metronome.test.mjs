@@ -5,6 +5,9 @@ import test from 'node:test';
 import { swingRecord, metronomeStill, camera, parts } from '../js/metronome.js';
 import { TAB_INK, pageArt } from '../js/drawnote.js';
 import { MODE_ORDER } from '../js/config.js';
+import { shareRows, RUTHLESS_LENSES } from '../js/bonus.js';
+
+const css = readFileSync(new URL('../styles.css', import.meta.url), 'utf8');
 
 const APP = readFileSync(new URL('../js/app.js', import.meta.url), 'utf8');
 const body = (name) => { const a = APP.indexOf(`function ${name}(`); assert.ok(a > 0, name); return APP.slice(a, APP.indexOf('\n}\n', a)); };
@@ -58,4 +61,28 @@ test('two metronomes on one page never share an id', () => {
 
 test("every difficulty the dice can deal has its tab's own colour on the note", () => {
   for (const id of MODE_ORDER) { assert.ok(TAB_INK[id], id); assert.ok(pageArt(id).includes(TAB_INK[id])); }
+});
+
+test('a sung line too long for its row is shared evenly, never one word short', () => {
+  assert.deepEqual(shareRows([50, 50, 50], 5, 200), [], 'a line that fits is left alone');
+  assert.deepEqual(shareRows([50, 50, 50], 5, 160), [], 'to the pixel');
+  // ten words with room for nine: the old page dropped the tenth on its own
+  assert.deepEqual(shareRows(Array(10).fill(40), 5, 400, 20), [5]);
+  assert.deepEqual(shareRows([300, 300], 5, 200), [1], 'a word wider than the row still gets one');
+  for (let room = 120; room < 600; room += 7) {
+    const wide = [30, 62, 18, 90, 41, 77, 12, 55, 100, 24, 38], breaks = shareRows(wide, 6, room, 20);
+    [0, ...breaks].forEach((from, r) => {
+      const row = wide.slice(from, breaks[r] ?? wide.length);
+      assert.ok(row.reduce((a, w) => a + w + 6, -6) + (r ? 20 : 0) <= room, `row ${r} fits at ${room}`);
+    });
+  }
+});
+
+test("the song's rule, its wet words, and the metronome's ink are the section's own pen", () => {
+  for (const { id } of RUTHLESS_LENSES)
+    assert.ok(css.includes(`:is(.rl-sec, .rl-stage)[data-lens="${id}"]`), id);
+  assert.match(css, /\.mm-ink \{ fill: var\(--rl-ink\)/);
+  assert.match(css, /@keyframes rlDry \{ 0%, 40% \{ color: var\(--rl-ink\)/);
+  // tilted as one block, its lines stepped to the right all the way down
+  assert.doesNotMatch(readFileSync(new URL('../ink.css', import.meta.url), 'utf8').replace(/\/\*[\s\S]*?\*\//g, ''), /bg-stream/);
 });
