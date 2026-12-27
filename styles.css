@@ -164,10 +164,11 @@
   body[data-era="gold"]     { --ink-accent:#875e0c; --highlighter:rgba(247,201,72,0.55); --bead:#c8951f; --page-wash:rgba(212,160,23,0.05); }
   body[data-era="lavender"] { --ink-accent:#6d5aa6; --highlighter:rgba(186,160,235,0.50); --bead:#8b73c9; --page-wash:rgba(139,115,201,0.05); }
   /* Red's own ink already means something on a page: a miss, and a clock running out. So what goes right on
-     one is written in Fearless's gold (--right-ink), and the clock is pencil until it is low (--calm-bar). The
-     highlighter, the writing line and the rule under the title stay the album's. Harry's and Sabrina's inks below
-     are as near the red pen and do the same, but for her clock, which is coffee. No other era sets the two. */
-  body[data-era="red"]      { --ink-accent:#9b2226; --highlighter:rgba(225,90,95,0.42);  --bead:#b23a3f; --page-wash:rgba(178,58,63,0.05); --right-ink:#875e0c; --calm-bar:#4a4a4a; }
+     one is written in Fearless's gold (--right-ink), and the clock is wine until it is low (--calm-bar): still a
+     red, but far enough below the red pen that a full bar never looks like one running out. The highlighter, the
+     writing line and the rule under the title stay the album's. Harry's and Sabrina's inks below are as near the
+     red pen and do the same, but his clock is pencil and hers is coffee. No other era sets the two. */
+  body[data-era="red"]      { --ink-accent:#9b2226; --highlighter:rgba(225,90,95,0.42);  --bead:#b23a3f; --page-wash:rgba(178,58,63,0.05); --right-ink:#875e0c; --calm-bar:#6b1a2a; }
   body[data-era="denim"]    { --ink-accent:#366295; --highlighter:rgba(120,170,220,0.45); --bead:#5b87b8; --page-wash:rgba(91,135,184,0.05); }
   body[data-era="graphite"] { --ink-accent:#4a4a4a; --highlighter:rgba(130,130,130,0.40); --bead:#6b6b6b; --page-wash:rgba(90,90,90,0.05); }
   body[data-era="midnight"] { --ink-accent:#2b3a67; --highlighter:rgba(90,110,180,0.42); --bead:#3d4f86; --page-wash:rgba(150,165,210,0.06); }
@@ -375,7 +376,7 @@
      large enough to read over far more colour. */
   :root[data-theme="dark"] body[data-era="gold"]     { --ink-accent:#e6ad3d; --highlighter:rgba(240,196,90,0.32); --word-swipe:rgba(255,188,32,0.53); --bead:#e6ad3d; --page-wash:rgba(224,168,58,0.06); }
   :root[data-theme="dark"] body[data-era="lavender"] { --ink-accent:#bca6f0; --highlighter:rgba(176,150,230,0.30); --word-swipe:rgba(172,126,252,0.53); --bead:#bca6f0; --page-wash:rgba(160,135,220,0.06); }
-  :root[data-theme="dark"] body[data-era="red"]      { --ink-accent:#eb6a66; --highlighter:rgba(224,96,96,0.30); --word-swipe:rgba(240,78,74,0.52); --bead:#eb6a66; --page-wash:rgba(210,80,80,0.06); --right-ink:#e6ad3d; --calm-bar:#bcbcbc; }
+  :root[data-theme="dark"] body[data-era="red"]      { --ink-accent:#eb6a66; --highlighter:rgba(224,96,96,0.30); --word-swipe:rgba(240,78,74,0.52); --bead:#eb6a66; --page-wash:rgba(210,80,80,0.06); --right-ink:#e6ad3d; --calm-bar:#8e3a4a; }
   :root[data-theme="dark"] body[data-era="denim"]    { --ink-accent:#74abe1; --highlighter:rgba(120,170,220,0.30); --word-swipe:rgba(78,162,248,0.5); --bead:#74abe1; --page-wash:rgba(110,160,215,0.06); }
   :root[data-theme="dark"] body[data-era="graphite"] { --ink-accent:#bcbcbc; --highlighter:rgba(180,180,180,0.26); --word-swipe:rgba(194,192,188,0.42); --bead:#bcbcbc; --page-wash:rgba(170,170,170,0.05); }
   :root[data-theme="dark"] body[data-era="midnight"] { --ink-accent:#8398da; --highlighter:rgba(120,142,215,0.30); --word-swipe:rgba(94,122,248,0.56); --bead:#8398da; --page-wash:rgba(110,132,205,0.06); }
@@ -21192,7 +21193,7 @@
      exactly those two numbers again (0.82 on the teal), so moving the hue moved nothing else. Lover is the floor now, at 2.09:1. */
   body[data-contrast="high"][data-era="gold"]     { --ink-accent:#7a5300; --highlighter:rgba(202,152,0,0.88); --bead:#7a5300; }
   body[data-contrast="high"][data-era="lavender"] { --ink-accent:#3f2c80; --highlighter:rgba(150,120,225,0.7); --bead:#3f2c80; }
-  body[data-contrast="high"][data-era="red"]      { --ink-accent:#8a0008; --highlighter:rgba(210,40,45,0.6);  --bead:#8a0008; --right-ink:#7a5300; --calm-bar:#222222; }
+  body[data-contrast="high"][data-era="red"]      { --ink-accent:#8a0008; --highlighter:rgba(210,40,45,0.6);  --bead:#8a0008; --right-ink:#7a5300; --calm-bar:#4a0818; }
   body[data-contrast="high"][data-era="denim"]    { --ink-accent:#0d3f73; --highlighter:rgba(60,130,200,0.65); --bead:#0d3f73; }
   body[data-contrast="high"][data-era="graphite"] { --ink-accent:#222222; --highlighter:rgba(90,90,90,0.6);   --bead:#222222; }
   body[data-contrast="high"][data-era="midnight"] { --ink-accent:#101d4d; --highlighter:rgba(60,80,170,0.6);  --bead:#101d4d; }
@@ -21297,7 +21298,7 @@
   }
   :root[data-theme="dark"] body[data-contrast="high"][data-era="gold"]     { --ink-accent:#ffc94a; --highlighter:rgba(255,205,80,0.38);  --bead:#ffc94a; }
   :root[data-theme="dark"] body[data-contrast="high"][data-era="lavender"] { --ink-accent:#d3bcff; --highlighter:rgba(190,162,255,0.46); --bead:#d3bcff; }
-  :root[data-theme="dark"] body[data-contrast="high"][data-era="red"]      { --ink-accent:#ff8480; --highlighter:rgba(255,110,110,0.46); --bead:#ff8480; --right-ink:#ffc94a; --calm-bar:#dcdcdc; }
+  :root[data-theme="dark"] body[data-contrast="high"][data-era="red"]      { --ink-accent:#ff8480; --highlighter:rgba(255,110,110,0.46); --bead:#ff8480; --right-ink:#ffc94a; --calm-bar:#b8455f; }
   :root[data-theme="dark"] body[data-contrast="high"][data-era="denim"]    { --ink-accent:#8fc4ff; --highlighter:rgba(130,185,240,0.46); --bead:#8fc4ff; }
   :root[data-theme="dark"] body[data-contrast="high"][data-era="graphite"] { --ink-accent:#dcdcdc; --highlighter:rgba(200,200,200,0.46); --bead:#dcdcdc; }
   :root[data-theme="dark"] body[data-contrast="high"][data-era="midnight"] { --ink-accent:#9fb4ff; --highlighter:rgba(135,158,240,0.48); --bead:#9fb4ff; }

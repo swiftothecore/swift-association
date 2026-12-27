@@ -445,11 +445,16 @@ test('right is never written in the red a miss is, on any paper', () => {
     if (selector === tinted) continue;
     const bar = token(rule(selector), '--calm-bar');
     assert.ok(bar, `${name}: the clock`);
+    // Red's clock is a wine: a red still, but well below the one the bar turns when it is low.
+    const low = name === 'night' ? css.match(/\.bg-timer-fill\)\.low \{ background: (#\w{6})/)[1] : token(css.split(`\n  ${selector.replace(/body\[data-era="red"\]/, '').replace('[data-era="red"]', '').trim() || ':root'} {`).slice(1).find((body) => token(body.split('}')[0], '--red-pen')), '--red-pen');
+    assert.ok(contrast(bar, low) >= 1.7, `${name}: ${bar} beside ${low} is ${contrast(bar, low).toFixed(2)}`);
+    // The guests' are pencil, which is reputation's own ink.
+    const pencil = token(rule(selector.replace('"red"', '"graphite"')), '--ink-accent');
     for (const guest of guests) {
       const own = rule(selector.replace('"red"', `"${guest}"`));
       assert.equal(token(own, '--right-ink'), right, `${name}: ${guest}`);
       // Sabrina's clock is coffee, and only High contrast turns it red.
-      assert.equal(token(own, '--calm-bar'), guest === guests[1] && !selector.includes(high) ? undefined : bar, `${name}: ${guest}'s clock`);
+      assert.equal(token(own, '--calm-bar'), guest === guests[1] && !selector.includes(high) ? undefined : pencil, `${name}: ${guest}'s clock`);
     }
   }
   assert.equal(css.match(/--right-ink:/g).length, 13, 'and no other era sets it');
