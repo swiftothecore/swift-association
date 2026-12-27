@@ -369,13 +369,19 @@ if (location.pathname.endsWith('/index.html')) {
     <path d="M23.3 14.9 C22.9 17 22.6 18.7 22.3 20.5 C23.1 19.8 23.7 19.5 24.5 19.2"/>
     <path d="M26.7 14.8 C27.1 16.9 27.4 18.6 27.7 20.4 C26.9 19.7 26.3 19.4 25.5 19.1"/>
   </symbol>
-  <!-- a bracelet strand with a charm hanging off it. the strand's dip is doing real
-       work: shallow it out and the whole thing reads as a moustache -->
+  <!-- the front page's two charms, the cat in front of the moon. The back disc stops short of the
+       front one. PARKED: the bracelet strand that was here, which showed trinkets. Its dip was doing
+       real work: shallow it out and it read as a moustache.
+       <path d="M2.6 6.4 C8.4 15.4 27.6 15.4 33.4 6.4"/>
+       <path d="M9.6 11 C10.6 11.1 11.3 11.9 11.2 12.8 C11.1 13.7 10.3 14.3 9.4 14.2 C8.5 14.1 7.9 13.3 8 12.4"/>
+       <path d="M26.4 11 C27.4 11.1 28.1 11.9 28 12.8 C27.9 13.7 27.1 14.3 26.2 14.2 C25.3 14.1 24.7 13.3 24.8 12.4"/>
+       <path d="M18 22 C15.8 20 13.7 18.4 13.7 16.4 C13.7 15 14.7 14.2 15.8 14.3 C16.6 14.4 17.4 14.9 18 15.8 C18.6 14.9 19.4 14.4 20.2 14.3 C21.3 14.2 22.3 15 22.3 16.4 C22.3 18.4 20.2 20 18 22 Z"/> -->
   <symbol id="mark-achievements" viewBox="0 0 36 24">
-    <path d="M2.6 6.4 C8.4 15.4 27.6 15.4 33.4 6.4"/>
-    <path d="M9.6 11 C10.6 11.1 11.3 11.9 11.2 12.8 C11.1 13.7 10.3 14.3 9.4 14.2 C8.5 14.1 7.9 13.3 8 12.4"/>
-    <path d="M26.4 11 C27.4 11.1 28.1 11.9 28 12.8 C27.9 13.7 27.1 14.3 26.2 14.2 C25.3 14.1 24.7 13.3 24.8 12.4"/>
-    <path d="M18 22 C15.8 20 13.7 18.4 13.7 16.4 C13.7 15 14.7 14.2 15.8 14.3 C16.6 14.4 17.4 14.9 18 15.8 C18.6 14.9 19.4 14.4 20.2 14.3 C21.3 14.2 22.3 15 22.3 16.4 C22.3 18.4 20.2 20 18 22 Z"/>
+    <path d="M12.75,16.68 A7.4,7.4 0 1 1 16.13,4.68"/>
+    <path d="M11.99,9.25 A3.06,3.06 0 1 1 8.93,5.34 A2.38,2.38 0 0 0 11.99,9.25 Z" fill="currentColor" stroke-width="0.8"/>
+    <circle cx="23.4" cy="13.2" r="9.2"/>
+    <path d="M27.05,19.26 C28.86,19.26 29.66,17.99 29.06,16.72" stroke-width="1.2"/>
+    <path d="M19.82,11.02 C19.82,10.02 20.08,9.21 20.69,8.61 L20.49,6.87 L21.96,7.94 C22.56,7.74 23.1,7.74 23.7,7.94 L25.18,6.87 L24.98,8.61 C25.58,9.21 25.85,10.02 25.85,11.02 C25.85,12.09 25.31,13.03 24.44,13.57 C26.11,14.57 27.05,16.38 27.05,19.33 L18.61,19.33 C18.61,16.38 19.55,14.57 21.22,13.57 C20.35,13.03 19.82,12.09 19.82,11.02 Z" fill="currentColor" stroke-width="0.8"/>
   </symbol>
   <!-- one earned star with two sparks trailing it -->
   <symbol id="mark-mastery" viewBox="0 0 36 24">
@@ -2947,30 +2953,41 @@ if (location.pathname.endsWith('/index.html')) {
         <button id="achievementsBtn" class="nav-card" data-era-tint="lavender">
           <span class="nav-card-seat">
             <svg class="nav-ic" width="50" height="50" viewBox="0 0 48 48" aria-hidden="true">
-              <!-- A charm bracelet, inked in the records cup's register: a chain swag with a heart,
-                   a star and a disc hanging off it at three different drops, spotted in the card's
-                   lavender. It replaced a strand of six shaded beads bunched at the bottom of a U, which
-                   sat in the top half of its disc and read as a smile as easily as a bracelet. The chain's
-                   links are short ticks across the swag; at 38px a drawn link is only a smudge. Each drop
-                   ends ON its charm's outline (the heart's notch, the star's top point, the disc's rim),
-                   never inside it, so no round cap sits on top of a line. -->
-              <!-- PARKED: the stamped version, kept for safekeeping beside the cup's and the chart's.
-                   Chain, drops and charms as one worn impression in the card's lavender, with a ring cut
-                   into the disc and a puff cut into the heart. It shares #navStampWorn, whose filter
-                   markup is parked above #recordsBtn. To bring it back, replace everything below this
-                   comment with:
+              <!-- Two charms, inked in the records cup's register: the cat on its disc, lapped over a moon on
+                   another. A charm is an achievement, drawn everywhere in the game as an inked picture on a
+                   disc, so that is what the card shows. It replaced a bracelet with things hanging off it,
+                   which are trinkets, and belong to a run and not to this page. The cat is the example charm
+                   in the page's own key. Two and not one, because a lone disc inside the card's round seat
+                   read as a profile picture. The back disc is an open line that stops short of the front one,
+                   so no line ends on another. Any change here goes on #viewAchievementsBtn too. -->
+              <!-- PARKED, three of them. To bring one back, replace everything below this comment.
+                   1. The stamped version, beside the other icons' stamps. It shares #navStampWorn, whose
+                      filter markup is parked above #recordsBtn:
+                <defs><mask id="navStampCutCharms" maskUnits="userSpaceOnUse" x="0" y="0" width="48" height="48"><rect width="48" height="48" fill="#fff"/><path d="M17.98,15.1 A5.4,5.4 0 1 1 12.58,8.2 A4.2,4.2 0 0 0 17.98,15.1 Z" fill="#000" stroke="none"/><g stroke="#000" stroke-linecap="round" stroke-linejoin="round"><circle cx="28.6" cy="28.6" r="12.1" fill="none" stroke-width="1.1"/><path d="M33.54,36.68 C35.97,36.68 37.05,34.97 36.24,33.26" fill="none" stroke-width="1.5"/><path d="M23.82,25.61 C23.82,24.26 24.18,23.18 24.99,22.37 L24.72,20.03 L26.7,21.47 C27.51,21.2 28.23,21.2 29.04,21.47 L31.02,20.03 L30.75,22.37 C31.56,23.18 31.92,24.26 31.92,25.61 C31.92,27.05 31.2,28.31 30.03,29.03 C32.28,30.38 33.54,32.81 33.54,36.77 L22.2,36.77 C22.2,32.81 23.46,30.38 25.71,29.03 C24.54,28.31 23.82,27.05 23.82,25.61 Z" fill="#000" stroke-width="0.6"/></g><g fill="#fff" stroke="none"><circle cx="26.34" cy="25.25" r="0.95"/><circle cx="29.4" cy="25.25" r="0.95"/></g></mask></defs>
+                <g filter="url(#navStampWorn)"><g mask="url(#navStampCutCharms)" style="fill: color-mix(in srgb, rgb(var(--tint)) 88%, var(--ink)); stroke: none;"><path d="M12.4,28.73 A12.5,12.5 0 1 1 27.19,12.46 A16.2,16.2 0 0 0 12.4,28.73 Z"/><circle cx="28.6" cy="28.6" r="14.7"/></g></g>
+                   2. The bracelet this replaced, a chain with a heart, a star, and a disc:
+                <g transform="translate(0 2.5)">
+                  <g class="spot" transform="translate(1.1 1)"><path d="M11.8,29.8 C10.3,28.51 7.5,26.57 7.5,24.21 C7.5,22.27 9.22,21.41 10.51,21.41 C11.37,21.41 11.8,22.06 11.8,22.83 C11.8,22.06 12.32,21.41 13.18,21.41 C14.47,21.41 16.1,22.4 16.1,24.3 C16.1,26.7 13.35,28.51 11.8,29.8 Z"/><path d="M24.36,23.01 L25.45,26.48 L29.05,26.94 L26.09,29.04 L26.76,32.61 L23.84,30.44 L20.66,32.18 L21.82,28.74 L19.18,26.25 L22.81,26.29 Z"/><circle cx="36.15" cy="25.37" r="3.9"/></g>
+                  <g filter="url(#navInk)">
+                    <path d="M5.4,11.4 Q24,25.6 42.6,11" stroke-width="1.8"/>
+                    <path d="M7.53,11.7 L7.73,14.3 M10.32,13.41 L10.52,16.01 M13.11,14.79 L13.31,17.39 M15.9,15.85 L16.1,18.45 M18.69,16.59 L18.89,19.19 M21.48,17 L21.68,19.6 M24.27,17.09 L24.47,19.69 M27.06,16.86 L27.26,19.46 M29.85,16.3 L30.05,18.9 M32.64,15.42 L32.84,18.02 M35.43,14.21 L35.63,16.81 M38.22,12.68 L38.42,15.28 M41.01,10.82 L41.21,13.42" stroke-width="1.4"/>
+                    <path d="M11.8,15.43 L11.92,22.83 M24,18.4 L24.36,23 M36,15.27 L36.15,21.47" stroke-width="1.5"/>
+                    <path d="M11.8,29.8 C10.3,28.51 7.5,26.57 7.5,24.21 C7.5,22.27 9.22,21.41 10.51,21.41 C11.37,21.41 11.8,22.06 11.8,22.83 C11.8,22.06 12.32,21.41 13.18,21.41 C14.47,21.41 16.1,22.4 16.1,24.3 C16.1,26.7 13.35,28.51 11.8,29.8 Z" stroke-width="1.8"/>
+                    <path d="M24.36,23.01 L25.45,26.48 L29.05,26.94 L26.09,29.04 L26.76,32.61 L23.84,30.44 L20.66,32.18 L21.82,28.74 L19.18,26.25 L22.81,26.29 Z" stroke-width="1.7"/>
+                    <circle cx="36.15" cy="25.37" r="3.9" stroke-width="1.8"/>
+                  </g>
+                </g>
+                   3. The bracelet, stamped:
                 <defs><mask id="navStampCutCharms" maskUnits="userSpaceOnUse" x="0" y="-4" width="48" height="56"><rect y="-4" width="48" height="56" fill="#fff"/><g fill="none" stroke="#000" stroke-linecap="round"><circle cx="36.15" cy="25.37" r="1.9" stroke-width="1.1"/><path d="M13.61,23.13 C14.64,23.69 15.15,24.64 14.98,25.71" stroke-width="1.1"/></g></mask></defs>
                 <g transform="translate(0 2.5)"><g filter="url(#navStampWorn)"><g mask="url(#navStampCutCharms)" style="fill: color-mix(in srgb, rgb(var(--tint)) 88%, var(--ink)); stroke: color-mix(in srgb, rgb(var(--tint)) 88%, var(--ink));" stroke-linecap="round" stroke-linejoin="round"><path d="M5.4,11.4 Q24,25.6 42.6,11" fill="none" stroke-width="2.6"/><path d="M7.53,11.7 L7.73,14.3 M10.32,13.41 L10.52,16.01 M13.11,14.79 L13.31,17.39 M15.9,15.85 L16.1,18.45 M18.69,16.59 L18.89,19.19 M21.48,17 L21.68,19.6 M24.27,17.09 L24.47,19.69 M27.06,16.86 L27.26,19.46 M29.85,16.3 L30.05,18.9 M32.64,15.42 L32.84,18.02 M35.43,14.21 L35.63,16.81 M38.22,12.68 L38.42,15.28 M41.01,10.82 L41.21,13.42" fill="none" stroke-width="1.9"/><path d="M11.8,15.43 L11.92,22.83 M24,18.4 L24.36,23 M36,15.27 L36.15,21.47" fill="none" stroke-width="2"/><path d="M11.8,29.8 C10.3,28.51 7.5,26.57 7.5,24.21 C7.5,22.27 9.22,21.41 10.51,21.41 C11.37,21.41 11.8,22.06 11.8,22.83 C11.8,22.06 12.32,21.41 13.18,21.41 C14.47,21.41 16.1,22.4 16.1,24.3 C16.1,26.7 13.35,28.51 11.8,29.8 Z" stroke-width="1"/><path d="M24.36,23.01 L25.45,26.48 L29.05,26.94 L26.09,29.04 L26.76,32.61 L23.84,30.44 L20.66,32.18 L21.82,28.74 L19.18,26.25 L22.81,26.29 Z" stroke-width="1"/><circle cx="36.15" cy="25.37" r="3.9" stroke-width="1"/></g></g></g> -->
-              <g transform="translate(0 2.5)">
-                <g class="spot" transform="translate(1.1 1)"><path d="M11.8,29.8 C10.3,28.51 7.5,26.57 7.5,24.21 C7.5,22.27 9.22,21.41 10.51,21.41 C11.37,21.41 11.8,22.06 11.8,22.83 C11.8,22.06 12.32,21.41 13.18,21.41 C14.47,21.41 16.1,22.4 16.1,24.3 C16.1,26.7 13.35,28.51 11.8,29.8 Z"/><path d="M24.36,23.01 L25.45,26.48 L29.05,26.94 L26.09,29.04 L26.76,32.61 L23.84,30.44 L20.66,32.18 L21.82,28.74 L19.18,26.25 L22.81,26.29 Z"/><circle cx="36.15" cy="25.37" r="3.9"/></g>
-                <g filter="url(#navInk)">
-                  <path d="M5.4,11.4 Q24,25.6 42.6,11" stroke-width="1.8"/>
-                  <path d="M7.53,11.7 L7.73,14.3 M10.32,13.41 L10.52,16.01 M13.11,14.79 L13.31,17.39 M15.9,15.85 L16.1,18.45 M18.69,16.59 L18.89,19.19 M21.48,17 L21.68,19.6 M24.27,17.09 L24.47,19.69 M27.06,16.86 L27.26,19.46 M29.85,16.3 L30.05,18.9 M32.64,15.42 L32.84,18.02 M35.43,14.21 L35.63,16.81 M38.22,12.68 L38.42,15.28 M41.01,10.82 L41.21,13.42" stroke-width="1.4"/>
-                  <path d="M11.8,15.43 L11.92,22.83 M24,18.4 L24.36,23 M36,15.27 L36.15,21.47" stroke-width="1.5"/>
-                  <path d="M11.8,29.8 C10.3,28.51 7.5,26.57 7.5,24.21 C7.5,22.27 9.22,21.41 10.51,21.41 C11.37,21.41 11.8,22.06 11.8,22.83 C11.8,22.06 12.32,21.41 13.18,21.41 C14.47,21.41 16.1,22.4 16.1,24.3 C16.1,26.7 13.35,28.51 11.8,29.8 Z" stroke-width="1.8"/>
-                  <path d="M24.36,23.01 L25.45,26.48 L29.05,26.94 L26.09,29.04 L26.76,32.61 L23.84,30.44 L20.66,32.18 L21.82,28.74 L19.18,26.25 L22.81,26.29 Z" stroke-width="1.7"/>
-                  <circle cx="36.15" cy="25.37" r="3.9" stroke-width="1.8"/>
-                </g>
+              <g class="spot" transform="translate(1 0.9)"><path d="M12.32,27.78 A11.6,11.6 0 1 1 26.24,12.47 A16.3,16.3 0 0 0 12.32,27.78 Z"/><circle cx="28.6" cy="28.6" r="13.7"/></g>
+              <g filter="url(#navInk)">
+                <path d="M11.63,27.57 A11.6,11.6 0 1 1 25.96,11.81" stroke-width="1.9"/>
+                <path d="M17.45,14.95 A4.86,4.86 0 1 1 12.59,8.74 A3.78,3.78 0 0 0 17.45,14.95 Z" fill="currentColor" stroke-width="1.2"/>
+                <circle cx="28.6" cy="28.6" r="13.7" stroke-width="2"/>
+                <path d="M33.54,36.68 C35.97,36.68 37.05,34.97 36.24,33.26" stroke-width="1.5"/>
+                <path d="M23.82,25.61 C23.82,24.26 24.18,23.18 24.99,22.37 L24.72,20.03 L26.7,21.47 C27.51,21.2 28.23,21.2 29.04,21.47 L31.02,20.03 L30.75,22.37 C31.56,23.18 31.92,24.26 31.92,25.61 C31.92,27.05 31.2,28.31 30.03,29.03 C32.28,30.38 33.54,32.81 33.54,36.77 L22.2,36.77 C22.2,32.81 23.46,30.38 25.71,29.03 C24.54,28.31 23.82,27.05 23.82,25.61 Z" fill="currentColor" stroke-width="1.2"/>
+                <g class="spot"><circle cx="26.34" cy="25.25" r="0.95"/><circle cx="29.4" cy="25.25" r="0.95"/></g>
               </g>
             </svg>
           </span>
@@ -3461,16 +3478,14 @@ if (location.pathname.endsWith('/index.html')) {
         <span class="nav-card-seat">
           <svg class="nav-ic" width="50" height="50" viewBox="0 0 48 48" aria-hidden="true">
             <!-- Same drawing as the front page's charms card (the stamped version is parked there). -->
-            <g transform="translate(0 2.5)">
-              <g class="spot" transform="translate(1.1 1)"><path d="M11.8,29.8 C10.3,28.51 7.5,26.57 7.5,24.21 C7.5,22.27 9.22,21.41 10.51,21.41 C11.37,21.41 11.8,22.06 11.8,22.83 C11.8,22.06 12.32,21.41 13.18,21.41 C14.47,21.41 16.1,22.4 16.1,24.3 C16.1,26.7 13.35,28.51 11.8,29.8 Z"/><path d="M24.36,23.01 L25.45,26.48 L29.05,26.94 L26.09,29.04 L26.76,32.61 L23.84,30.44 L20.66,32.18 L21.82,28.74 L19.18,26.25 L22.81,26.29 Z"/><circle cx="36.15" cy="25.37" r="3.9"/></g>
-              <g filter="url(#navInk)">
-                <path d="M5.4,11.4 Q24,25.6 42.6,11" stroke-width="1.8"/>
-                <path d="M7.53,11.7 L7.73,14.3 M10.32,13.41 L10.52,16.01 M13.11,14.79 L13.31,17.39 M15.9,15.85 L16.1,18.45 M18.69,16.59 L18.89,19.19 M21.48,17 L21.68,19.6 M24.27,17.09 L24.47,19.69 M27.06,16.86 L27.26,19.46 M29.85,16.3 L30.05,18.9 M32.64,15.42 L32.84,18.02 M35.43,14.21 L35.63,16.81 M38.22,12.68 L38.42,15.28 M41.01,10.82 L41.21,13.42" stroke-width="1.4"/>
-                <path d="M11.8,15.43 L11.92,22.83 M24,18.4 L24.36,23 M36,15.27 L36.15,21.47" stroke-width="1.5"/>
-                <path d="M11.8,29.8 C10.3,28.51 7.5,26.57 7.5,24.21 C7.5,22.27 9.22,21.41 10.51,21.41 C11.37,21.41 11.8,22.06 11.8,22.83 C11.8,22.06 12.32,21.41 13.18,21.41 C14.47,21.41 16.1,22.4 16.1,24.3 C16.1,26.7 13.35,28.51 11.8,29.8 Z" stroke-width="1.8"/>
-                <path d="M24.36,23.01 L25.45,26.48 L29.05,26.94 L26.09,29.04 L26.76,32.61 L23.84,30.44 L20.66,32.18 L21.82,28.74 L19.18,26.25 L22.81,26.29 Z" stroke-width="1.7"/>
-                <circle cx="36.15" cy="25.37" r="3.9" stroke-width="1.8"/>
-              </g>
+            <g class="spot" transform="translate(1 0.9)"><path d="M12.32,27.78 A11.6,11.6 0 1 1 26.24,12.47 A16.3,16.3 0 0 0 12.32,27.78 Z"/><circle cx="28.6" cy="28.6" r="13.7"/></g>
+            <g filter="url(#navInk)">
+              <path d="M11.63,27.57 A11.6,11.6 0 1 1 25.96,11.81" stroke-width="1.9"/>
+              <path d="M17.45,14.95 A4.86,4.86 0 1 1 12.59,8.74 A3.78,3.78 0 0 0 17.45,14.95 Z" fill="currentColor" stroke-width="1.2"/>
+              <circle cx="28.6" cy="28.6" r="13.7" stroke-width="2"/>
+              <path d="M33.54,36.68 C35.97,36.68 37.05,34.97 36.24,33.26" stroke-width="1.5"/>
+              <path d="M23.82,25.61 C23.82,24.26 24.18,23.18 24.99,22.37 L24.72,20.03 L26.7,21.47 C27.51,21.2 28.23,21.2 29.04,21.47 L31.02,20.03 L30.75,22.37 C31.56,23.18 31.92,24.26 31.92,25.61 C31.92,27.05 31.2,28.31 30.03,29.03 C32.28,30.38 33.54,32.81 33.54,36.77 L22.2,36.77 C22.2,32.81 23.46,30.38 25.71,29.03 C24.54,28.31 23.82,27.05 23.82,25.61 Z" fill="currentColor" stroke-width="1.2"/>
+              <g class="spot"><circle cx="26.34" cy="25.25" r="0.95"/><circle cx="29.4" cy="25.25" r="0.95"/></g>
             </g>
           </svg>
         </span>
