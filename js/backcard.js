@@ -104,10 +104,13 @@ function track(t, x, baseline, v) {
   const titleSize = t.pics ? 16 : 17, titleFont = `${titleSize}px Caveat, cursive`;
   const noteFont = '9.5px "Courier Prime", monospace', spacing = 0.7, gap = 6;
   const noteWidth = (s) => measureText(s, noteFont) + s.length * spacing;
+  // Everything in the row shares the title's middle, as on screen (--mid on .bg-track): 0.27 of the
+  // handwriting's size over its baseline, and 0.29 of the typewriter's.
+  const mid = baseline - 0.27 * titleSize, typed = (size) => (mid + 0.29 * size).toFixed(2);
   const markX = x + COL_W - 15;
   const noteX = markX - 8;
   const titleX = x + 24;
-  const signs = t.pics ? signsRow(t, markX - 5, baseline, v) : null;
+  const signs = t.pics ? signsRow(t, markX - 5, mid, typed(9.5), v) : null;
   const room = (signs ? signs.left : noteX) - titleX;
   const full = PAGE_TIME.test(t.note) ? t.note : String(t.note || "").toUpperCase();
   // Word Cloud's one whole word holds eleven, as on screen. fitText leaves the last letter's spacing out of
@@ -115,15 +118,15 @@ function track(t, x, baseline, v) {
   const note = full && fitText(full, noteFont,
     Math.max(noteWidth(full.slice(0, t.plain ? 11 : 10)), room - gap - measureText(t.title, titleFont)) - spacing + 0.01, spacing);
   const titleMax = Math.max(40, room - (note ? noteWidth(note) + gap : 0)) + 0.02;
-  return `<text x="${x}" y="${baseline}" font-family="Courier Prime" font-size="10" fill="${v.inkSoft}">${esc(t.n)}</text>` +
+  return `<text x="${x}" y="${typed(10)}" font-family="Courier Prime" font-size="10" fill="${v.inkSoft}">${esc(t.n)}</text>` +
     `<text x="${titleX}" y="${baseline}" font-family="Caveat" font-size="${titleSize}" fill="${t.ok || t.passed ? v.ink : v.inkSoft}">` +
       `${esc(fitText(t.title, titleFont, titleMax))}</text>` +
     (note
-      ? `<text x="${noteX.toFixed(1)}" y="${baseline - 1}" text-anchor="end" font-family="Courier Prime" font-size="9.5"` +
+      ? `<text x="${noteX.toFixed(1)}" y="${typed(9.5)}" text-anchor="end" font-family="Courier Prime" font-size="9.5"` +
         ` letter-spacing="${spacing}" fill="${t.ok || t.passed || t.plain ? v.inkSoft : RED}">${esc(note)}</text>`
       : "") +
     (signs ? signs.svg : "") +
-    `<svg x="${markX}" y="${baseline - 13}" width="15" height="15" viewBox="0 0 16 16" color="${v.inkSoft}">${t.ok ? TICK : t.passed ? DASH : CROSS}</svg>` +
+    `<svg x="${markX}" y="${(mid - 7.5).toFixed(2)}" width="15" height="15" viewBox="0 0 16 16" color="${v.inkSoft}">${t.ok ? TICK : t.passed ? DASH : CROSS}</svg>` +
     `<line x1="${x}" y1="${baseline + 6}" x2="${x + COL_W}" y2="${baseline + 6}"` +
       ` stroke="${v.inkSoft}" stroke-width="1" stroke-dasharray="1 3" opacity="0.5"/>`;
 }
@@ -131,15 +134,15 @@ function track(t, x, baseline, v) {
 // So Many Signs: the row the page opened on, then the points in a column of their own, set as tight as
 // they are on the card (.bg-track-pics in styles.css), with the titles smaller for the same reason. A
 // missed page keeps the column empty, and an endless run has none.
-function signsRow(t, right, baseline, v) {
+function signsRow(t, right, mid, typedY, v) {
   const PIC = 16, GAP = 2, spacing = 0.3;
   const col = t.pts === null ? 0 : measureText("2 PTS", '9.5px "Courier Prime", monospace') + 5 * spacing;
   const end = right - (col ? col + 5 : 0), w = t.pics.length * (PIC + GAP) - GAP;
   return {
     left: end - w - 5,   // where the title has to stop
     svg: `<g color="${v.ink}"${t.ok ? "" : ' opacity="0.42"'}>` + t.pics.map((mark, i) =>
-      `<svg class="sign-mark" x="${(end - w + i * (PIC + GAP)).toFixed(1)}" y="${baseline - 13.5}" width="${PIC}" height="${PIC}" viewBox="0 0 24 24">${mark}</svg>`).join("") + `</g>` +
-      (t.pts ? `<text x="${(right - col).toFixed(1)}" y="${baseline - 1}" font-family="Courier Prime" font-size="9.5"` +
+      `<svg class="sign-mark" x="${(end - w + i * (PIC + GAP)).toFixed(1)}" y="${(mid - PIC / 2).toFixed(2)}" width="${PIC}" height="${PIC}" viewBox="0 0 24 24">${mark}</svg>`).join("") + `</g>` +
+      (t.pts ? `<text x="${(right - col).toFixed(1)}" y="${typedY}" font-family="Courier Prime" font-size="9.5"` +
         ` letter-spacing="${spacing}" fill="${v.inkSoft}">${esc(t.pts.toUpperCase())}</text>` : ""),
   };
 }

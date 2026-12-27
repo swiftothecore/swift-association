@@ -8097,12 +8097,19 @@
   }
   /* the track listing: two hand-ruled columns on a wide page, one on a narrow one */
   .bg-tracks { list-style: none; margin: 0; padding: 0; columns: 2; column-gap: 22px; }
+  /* EVERYTHING IN A ROW SHARES THE TITLE'S MIDDLE. On one baseline the small type sat low against the
+     handwriting, and the tick, standing on that baseline, sat high over both. --mid is how far the middle
+     of the title's letters is above its baseline (Caveat, halfway between its capitals' and its small
+     letters'), and 0.29em is the same for Courier Prime's capitals and figures. Each piece is moved by the
+     difference. track() in js/backcard.js does the same sum. */
   .bg-track {
+    --mid: calc(0.27 * (16px + var(--text-size-adjust)));
     display: flex; align-items: baseline; gap: 6px; break-inside: avoid;
     padding: 3px 0 4px; border-bottom: 1px dotted rgba(var(--line-rgb), 0.16);
   }
   .bg-track-n {
     flex: none; width: 1.5em; font-family: var(--type); font-size: calc(9px + var(--text-size-adjust)); color: var(--ink-soft);
+    position: relative; top: calc(0.29em - var(--mid));
   }
   /* The title takes the room and the note gives way, since a truncated song name is worse
      than a truncated one-word note. */
@@ -8121,6 +8128,7 @@
     font-family: var(--type); font-size: calc(8.5px + var(--text-size-adjust)); letter-spacing: 0.7px;
     text-transform: uppercase; color: var(--ink-soft); text-align: right;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    position: relative; top: calc(0.29em - var(--mid));
   }
   /* ...EXCEPT when the note is a time. Running Order's column is a number, and a number that
      gives way does not come back shorter, it comes back WRONG: "10.0s" clipped to "10..." reads
@@ -8137,17 +8145,18 @@
   .bg-tracks { --sign-card: #fbf7ea; }
   :root[data-theme="dark"] .bg-tracks { --sign-card: #3a3226; }
   .bg-tracks:has(.bg-track-pics) { column-gap: 18px; }
-  .bg-track:has(.bg-track-pics) { gap: 5px; }
+  .bg-track:has(.bg-track-pics) { gap: 5px; --mid: calc(0.27 * (15px + var(--text-size-adjust))); }
   .bg-track:has(.bg-track-pics) .bg-track-title { font-size: calc(15px + var(--text-size-adjust)); }
-  .bg-track-pics, .bg-track-pics ~ .bg-track-mark { align-self: center; }
-  .bg-track-pics { flex: none; display: flex; gap: 2px; color: var(--ink); }
+  /* 16px tall and stood on the baseline, so half of that comes off; the margin keeps them from making the row taller. */
+  .bg-track-pics { flex: none; display: flex; gap: 2px; color: var(--ink); margin-top: -6px; position: relative; top: calc(8px - var(--mid)); }
   .bg-track-pics .sign-mark { width: 16px; height: 16px; flex: none; filter: none; }
   .bg-track.no .bg-track-pics { opacity: 0.42; }
   .bg-track-pts {
     flex: none; width: calc(5 * (1ch + 0.3px)); white-space: nowrap;
     font-family: var(--type); font-size: calc(8.5px + var(--text-size-adjust)); letter-spacing: 0.3px; text-transform: uppercase; color: var(--ink-soft);
+    position: relative; top: calc(0.29em - var(--mid));
   }
-  .bg-track-mark { flex: none; width: 14px; }
+  .bg-track-mark { flex: none; width: 14px; position: relative; top: calc(7px - var(--mid)); }
   .bg-mark-svg { width: 100%; height: auto; display: block; }
   /* The gold tick carries onto the night stock and these two sank into it, so they take the inks of the note beside them. */
   :root[data-theme="dark"] .bg-mark-red { stroke: var(--red-pen); }
