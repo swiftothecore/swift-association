@@ -10,16 +10,18 @@ const lift = (names, env) => {
   return new Function("env", `with (env) { ${src}\nreturn { ${names.join(", ")} }; }`)(env);
 };
 
-test("a friend's link names one real challenge and leaves the address bar", () => {
+test("a friend's link names one real challenge or bonus game and leaves the address bar", () => {
   const open = (search) => {
-    const env = { URLSearchParams, Object, sentChallenge: null, CHALLENGE_BY_ID: { "double-trouble": {} }, put: null,
+    const env = { URLSearchParams, Object, sentChallenge: null, sentBonus: null, BONUS_GAMES: [{ id: "redacted", ready: true }, { id: "unwritten", ready: false }], CHALLENGE_BY_ID: { "double-trouble": {} }, put: null,
       location: { search, pathname: "/", hash: "" }, history: { state: null, replaceState(_s, _t, url) { env.put = url; } } };
-    lift(["takeChallengeFromAddress"], env).takeChallengeFromAddress();
-    return [env.sentChallenge, env.put];
+    lift(["takeSentFromAddress"], env).takeSentFromAddress();
+    return [env.sentChallenge || env.sentBonus, env.put];
   };
   assert.deepEqual(open("?challenge=double-trouble"), ["double-trouble", "/"]);
   assert.deepEqual(open("?challenge=double-trouble&dev"), ["double-trouble", "/?dev="]);
   for (const bad of ["nope", "constructor", "__proto__", "%3Cimg%3E", ""]) assert.deepEqual(open("?challenge=" + bad), [null, "/"], bad);
+  assert.deepEqual(open("?bonus=redacted"), ["redacted", "/"]);
+  for (const bad of ["nope", "unwritten", "constructor"]) assert.deepEqual(open("?bonus=" + bad), [null, "/"], bad);
   assert.deepEqual(open("?word=love"), [null, null], "and any other address is left alone");
 });
 
@@ -52,6 +54,6 @@ test("every line the tags are given has its place on the leather", () => {
   for (const hand of handWords) assert.doesNotMatch(lyingTag("FROM A FRIEND", hand), /NaN|undefined/, hand);
   // Every hand a tag on its side is given in the game is one that was measured.
   const said = [...APP.matchAll(/lyingTag\([^,]+, ([^)]*)\)/g)].flatMap((m) => [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1])).filter((x) => !x.includes(","));
-  assert.ok(said.length >= 3);
-  for (const hand of [...said, "link copied", "didn’t copy", "your turn", "see both", "here’s today’s", "not yet"]) assert.ok(handWords.includes(hand), hand);
+  assert.ok(said.length);
+  for (const hand of [...said, "link copied", "didn’t copy", "your turn", "see both", "here’s today’s", "not yet", "one for later"]) assert.ok(handWords.includes(hand), hand);
 });

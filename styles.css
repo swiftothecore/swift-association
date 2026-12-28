@@ -11700,6 +11700,8 @@
   :root[data-theme="dark"] .sent-sheet { background: rgba(9, 6, 3, 0.68); }
   .sent-sheet .chall-curtain-card.brief-card { --ink-accent: var(--red-pen); }
   .sent-sheet .friend-tag { margin: -6px 0 14px -8px; }
+  /* The tag runs under a zine's cover on the narrowest phones, so the cover drops beside the name. */
+  @media (max-width: 374px) { .sent-sheet .deal-art { margin-top: 48px; } }
   .sent-note { margin: 14px 0 0; font-family: var(--type); font-size: calc(12.5px + var(--text-size-adjust)); line-height: 1.5; color: var(--ink); text-wrap: pretty; }
   .sent-new { margin: 14px 0 0; padding: 9px 13px 10px; background: color-mix(in srgb, #efb73e 26%, transparent); font-family: var(--hand); font-size: calc(20px + var(--text-size-adjust)); line-height: 1.2; color: var(--ink); text-wrap: pretty; }
   .sent-home {
@@ -21170,6 +21172,10 @@
   button.friend-tag { display: block; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
   /* At the foot of an open challenge's card, where it copies the link to that challenge. */
   .dare-tag.friend-tag { pointer-events: auto; cursor: pointer; margin: 24px 0 2px 2px; max-width: 100%; }
+  /* Under a bonus run's ending, centred as its keys are. */
+  .bg-dare { display: flex; justify-content: center; margin: 8px auto 0; padding-bottom: 24px; }
+  .bg-dare .dare-tag.friend-tag { margin: 16px 0 0; }
+  .tbt-end .bg-dare { padding-bottom: 0; justify-content: flex-start; }
   .dare-tag:active { translate: 0 1px; }
   .friend-strand { margin: 2px 0 4px; }
   .friend-cap { margin: 0 0 2px; text-align: center; font-family: var(--hand); font-size: calc(19px + var(--text-size-adjust)); color: var(--ink-soft); }

@@ -1285,7 +1285,8 @@ export function initDev(api) {
           toast("share payload in console");
         }),
         btn("turn the tag", () => toast(api.share.turn())),
-        btn("a friend's challenge", () => toast(api.share.sent()))),
+        btn("a friend's challenge", () => toast(api.share.sent())),
+        btn("a friend's bonus game", () => toast(api.share.sent("redacted")))),
     row(btn("card meta", () => { console.log("[dev] bracelet card", api.card.meta()); toast("card meta in console"); }),
         btn("open card SVG", () => api.card.open())),
     // The strand's own gallery: a bead's finish carries meaning now (matte for a hint, pearl

@@ -5369,7 +5369,7 @@ function superHardTierOpen() {
   return gated.length > 0 && gated.every(challengeMasteryReached);
 }
 
-/* ---------- A challenge sent by a friend ----------
+/* ---------- A challenge or a bonus game sent by a friend ----------
    The address the tag on a challenge copies: ?challenge= and its id. Opening it lays that challenge's
    own briefing over the front page (openSentChallenge), to play there and then or to put away.
 
@@ -5377,19 +5377,25 @@ function superHardTierOpen() {
    page, with no token spent, while the shelf goes on showing it locked. Beating it keeps it
    (markChallengeDefeated). Anybody can write such an address by hand, and all it saves them is a token,
    since the win is still theirs to earn. A Mastery challenge is never lent, because nothing opens one of
-   those early, and a dark side has no address at all. */
-let sentChallenge = null, lentChallenge = null;
+   those early, and a dark side has no address at all.
+
+   A bonus game is ?bonus= and its id, and nothing on that shelf is ever locked, so there is no lending.
+   It is always the ten-page side, or the albums for Track by Track. */
+let sentChallenge = null, sentBonus = null, lentChallenge = null;
 const challengeInvite = (c) => `${c.name} · Swift to the Song Association\n${c.desc}\n${SITE_URL}/?challenge=${c.id}`;
+const bonusInvite = (g) => `${g.name} · Swift to the Song Association\n${g.blurb}\n${SITE_URL}/?bonus=${g.id}`;
 // Off the address as the notebook opens, and out of the bar, so a reload or a copied address does not carry it on.
-function takeChallengeFromAddress() {
+function takeSentFromAddress() {
   try {
     const params = new URLSearchParams(location.search);
-    if (!params.has("challenge")) return;
-    const id = params.get("challenge");
+    if (!params.has("challenge") && !params.has("bonus")) return;
+    const id = params.get("challenge"), zine = params.get("bonus");
     params.delete("challenge");
+    params.delete("bonus");
     const qs = params.toString();
     history.replaceState(history.state, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
     if (Object.hasOwn(CHALLENGE_BY_ID, id)) sentChallenge = id;
+    else if (BONUS_GAMES.some((g) => g.ready && g.id === zine)) sentBonus = zine;
   } catch (e) { /* history blocked: the page opens as it always does */ }
 }
 
@@ -15795,6 +15801,11 @@ function bonusCharmRow() {
    #bonusPlayBody and nothing has cleared it, so ← back turns straight onto the run you just
    finished. It also keeps the no-URL invariant honest for free: routeTo pushes nothing for a
    `from` with no slug, so the charms panel opens without putting a run in the address bar. */
+// The game itself, to send on: last on the ending, under the run's own things. A record given up has none.
+const bonusDareRow = () => `<div class="bg-dare">${dareTagHTML()}</div>`;
+function wireBonusDare(root, g) {
+  wireDareTag(root.querySelector("[data-dare]"), g.name, bonusInvite(g), (words) => sayAfresh($("bonusSr"), words));
+}
 function wireBonusCharmRow(root) {
   root.querySelectorAll(".bg-charm-go").forEach((b) =>
     b.addEventListener("click", (e) => tapCharm(e, b, "bonusplay")));
@@ -16089,9 +16100,10 @@ function endBonusRun() {
       `</div>` +
       // The run's charms, under the ways on, where the results page keeps its finds: the keys
       // stay in one place however well the run went.
-      bonusCharmRow() +
+      bonusCharmRow() + bonusDareRow() +
     `</div>`;
   wireBonusCharmRow($("bonusPlayBody"));
+  wireBonusDare($("bonusPlayBody"), bonusGame);
   holdBonusFocus();
   holdEnding(ENDING_STILL_MS);
   forgetPageUp();   // a run stopped with its writing line still open has the page up for the keyboard
@@ -17428,17 +17440,19 @@ function tokenRouteHTML() {
 
 let challUnlockedAt = 0;   // when a pointer last tore a ticket (see startFromCard)
 
-// The tag at the foot of an open card. It copies the link and says so in its own hand, then goes back.
-function wireDareTag(tag, c) {
+// The tag on its side, at the foot of a challenge's card and of a bonus run's ending. It copies the link
+// and says so in its own hand, then goes back.
+const dareTagHTML = () => `<button type="button" class="friend-tag dare-tag" data-dare>${lyingTag("DARE A FRIEND", "copy the link")}</button>`;
+function wireDareTag(tag, name, invite, say) {
   if (!tag) return;
   const print = (hand) => { tag.innerHTML = lyingTag("DARE A FRIEND", hand); };
-  tag.setAttribute("aria-label", `Dare a friend: copy the link to ${c.name}`);
+  tag.setAttribute("aria-label", `Dare a friend: copy the link to ${name}`);
   let back = null;
   tag.addEventListener("click", async () => {
-    const ok = await copyToClipboard(challengeInvite(c));
+    const ok = await copyToClipboard(invite);
     clearTimeout(back);
     print(ok ? "link copied" : "didn’t copy");
-    sayChallenge(ok ? "Link copied. Paste it to a friend." : "The copy didn’t work.");
+    say(ok ? "Link copied. Paste it to a friend." : "The copy didn’t work.");
     back = setTimeout(() => print("copy the link"), 2600);
   });
 }
@@ -17676,8 +17690,8 @@ function renderChallengeDetail(id) {
     // The return path sits below both because it is about access to the challenge, never the
     // light/dark rules being previewed, and it must not crowd Play out of the action row.
     returnPanel + darkPeek +
-    (open ? `<button type="button" class="friend-tag dare-tag" data-dare>${lyingTag("DARE A FRIEND", "copy the link")}</button>` : "");
-  wireDareTag(el.querySelector("[data-dare]"), c);
+    (open ? dareTagHTML() : "");
+  wireDareTag(el.querySelector("[data-dare]"), c.name, challengeInvite(c), sayChallenge);
 
   // Flipping the card is a class on the root, not a rebuild: both sides are already sitting
   // in the cell, so nothing is re-rendered or re-measured.
@@ -18355,7 +18369,7 @@ function endTrackRun() {
      same two reasons. */
   foldTrackCharms(snapped, rec);
   trackCard = { album: trackSheet.album, secs: snapped, total: trackSheet.total, wrong: trackWrong, rec };
-  closeTrackSheet(trackEndHead(rec, snapped), bonusCharmRow());
+  closeTrackSheet(trackEndHead(rec, snapped), bonusCharmRow() + bonusDareRow());
   wireTrackKeep();
 }
 
@@ -18412,6 +18426,7 @@ function closeTrackSheet(head, finds = "") {
     `</div>` + finds;
   $("bonusPlayBody").prepend(card);
   wireBonusCharmRow(card);
+  wireBonusDare(card, bonusGame);
   // Said aloud as well, in place of the last answer's "track six next", once the page has taken the keyboard. A time is
   // said as one: "0:21.20" is read out as "zero twenty-one point twenty", or a digit at a time.
   const aloud = (text) => asSentences(text.replace(/(\d+):(\d\d\.\d\d)/g, (_, m, s) => timeSaid(m * 60 + +s)).replace(/\s·\s/g, ", "));
@@ -26217,7 +26232,7 @@ function dealFacts(entry) {
       const terms = bonusDealTerms(g, { pages: BONUS_ROUNDS, seconds: bonusSeconds(g) });
       if (bonusTimed(g)) {
         const time = loadTracks()[entry.album];
-        return { terms, blurb: g.blurb, goal: dealGoal({ best: time?.plays ? fmtTimeFine(time.best) : null, unit: " so far", first: "No time on this one yet." }) };
+        return { terms, blurb: g.blurb, goal: dealGoal({ best: time?.plays ? fmtTimeFine(time.best) : null, unit: " so far", first: entry.album ? "No time on this one yet." : "The fastest time wins." }) };
       }
       const best = rec.plays ? bonusBest(g) : null;
       if (bonusNet(g)) return { terms, blurb: g.blurb, goal: dealGoal({ best, unit: Math.abs(best) === 1 ? " point" : " points", first: "Score all you can." }) };
@@ -46324,40 +46339,31 @@ function playedBefore() {
 // What a plain opening of the notebook comes to, once nothing else has asked for the screen.
 function greetAtFrontPage() { if (!finishLeftDaily()) maybeRunFirstRun(); }
 
-/* The sheet a friend's link opens: the challenge's own briefing with their tag tied to it, over the front
-   page. Like the welcome it waits for its answer, takes no step of history, and moves no focus until a
-   key asks. Somebody who has never played gets it in the welcome's place, with a line on how the game
-   goes, and meets the welcome only if they go to the front page. Returns true when it took the screen. */
-function openSentChallenge() {
-  const id = sentChallenge;
-  sentChallenge = null;
-  if (!id) return false;
-  const c = resolveChallenge(CHALLENGE_BY_ID[id], false), open = challengeUnlocked(id), shut = !!c.mastery && !open;
-  if (!open && !shut) lentChallenge = id;
-  const fresh = welcomeAhead();
-  const note = shut ? `<p class="sent-note"><b>You can’t play this one yet.</b> It opens at Mastery level ${c.mastery}.</p>`
-    : fresh ? `<p class="sent-new"><b>New here?</b> You get a word, and you name a Taylor Swift song with that word in its lyrics.</p>`
-    : open ? "" : `<p class="sent-note"><b>No token needed.</b> Beat it and it stays unlocked on your challenges page.</p>`;
+/* The sheet a friend's link opens: the game's own briefing with their tag tied to it, over the front page.
+   Like the welcome it waits for its answer, takes no step of history, and moves no focus until a key asks.
+   Somebody who has never played gets it in the welcome's place, and meets the welcome only if they go to
+   the front page. `o.play` is what the stamp does, and without it there is no stamp. */
+function laySentSheet(o) {
   const m = document.createElement("div");
   m.className = "sent-sheet open";
   m.setAttribute("role", "dialog");
   m.setAttribute("aria-modal", "true");
-  m.setAttribute("aria-label", `A friend sent you ${c.name}`);
-  m.innerHTML = challengeBriefHTML(c) +
+  m.setAttribute("aria-label", `A friend sent you ${o.name}`);
+  m.innerHTML = o.card +
     `<button type="button" class="sent-home">${BACK_ARROW}<span>go to the front page</span></button>`;
   const card = m.querySelector(".brief-card"), go = m.querySelector(".brief-go"), home = m.querySelector(".sent-home");
-  const tag = document.createElement("div");
+  const tag = document.createElement("div"), hand = o.play ? "your turn" : "one for later";
   tag.className = "friend-tag";
-  tag.innerHTML = lyingTag("FROM A FRIEND", shut ? "one for later" : "your turn", shut ? "from a friend, one for later" : "from a friend, your turn");
+  tag.innerHTML = lyingTag("FROM A FRIEND", hand, `from a friend, ${hand}`);
   m.querySelector(".brief-kicker").replaceWith(tag);
-  m.querySelector(".brief-terms").insertAdjacentHTML("afterend", note);
-  if (shut) go.remove();
+  m.querySelector(".brief-terms").insertAdjacentHTML("afterend", o.note || "");
+  if (!o.play) go.remove();
   else {
-    go.outerHTML = briefStampHTML("play it now");
+    go.outerHTML = briefStampHTML(o.stamp || "play it now");
     m.querySelector(".brief-go").addEventListener("click", () => {
       close();
       welcomeSkipped = true; applyFirstDesk(); renderModePicker();
-      startChallenge(id, { briefed: true });
+      o.play();
     });
   }
   const goHome = () => { close(); focusScreen("start"); greetAtFrontPage(); };
@@ -46380,6 +46386,31 @@ function openSentChallenge() {
   settleCurtainCard(card);
   document.fonts?.ready.then(() => { if (card.isConnected) settleCurtainCard(card); });
   return true;
+}
+// Whatever a friend's link asked for. Returns true when it took the screen.
+function openSentGame() {
+  const id = sentChallenge, zine = sentBonus;
+  sentChallenge = sentBonus = null;
+  return id ? openSentChallenge(id) : zine ? openSentBonus(zine) : false;
+}
+function openSentChallenge(id) {
+  const c = resolveChallenge(CHALLENGE_BY_ID[id], false), open = challengeUnlocked(id), shut = !!c.mastery && !open;
+  if (!open && !shut) lentChallenge = id;
+  const note = shut ? `<p class="sent-note"><b>You can’t play this one yet.</b> It opens at Mastery level ${c.mastery}.</p>`
+    : welcomeAhead() ? `<p class="sent-new"><b>New here?</b> You get a word, and you name a Taylor Swift song with that word in its lyrics.</p>`
+    : open ? "" : `<p class="sent-note"><b>No token needed.</b> Beat it and it stays unlocked on your challenges page.</p>`;
+  return laySentSheet({ name: c.name, card: challengeBriefHTML(c), note, play: shut ? null : () => startChallenge(id, { briefed: true }) });
+}
+// A bonus game's is the card the dice deal it on, whose rule says the whole game to somebody new. Its way
+// back is the front page, as it is off the dice.
+function openSentBonus(id) {
+  const g = BONUS_GAMES.find((x) => x.id === id), entry = { cat: "bonus", bonus: id, token: randomToken("bonus", id) };
+  if (id === "so-many-signs") loadSigns();   // asked for while the sheet is read, so the stamp seldom has to wait
+  const albums = bonusTimed(g);
+  return laySentSheet({ name: g.name, card: dealCardHTML(entry), stamp: albums ? "pick an album" : "", play: async () => {
+    if (albums) { bonusBackTarget = "start"; openTrackPicker("start"); return; }
+    if (!await dispatchRandom(entry)) notifyNote(g.name, "That one wouldn’t open", "Check your connection, or find it on the bonus games shelf.");
+  } });
 }
 function maybeRunFirstRun() {
   if (settings.firstRunDone) return;
@@ -47647,8 +47678,12 @@ function buildDevApi() {
     // is nothing to simulate here; payload() shows exactly what a tear puts on the
     // clipboard.
     share: {
-      // The sheet a friend's challenge link opens, over whatever page this is.
-      sent: (id = "double-trouble") => { sentChallenge = Object.hasOwn(CHALLENGE_BY_ID, id) ? id : null; return openSentChallenge() ? id : "no such challenge"; },
+      // The sheet a friend's link opens, for a challenge or a bonus game, over whatever page this is.
+      sent: (id = "double-trouble") => {
+        if (Object.hasOwn(CHALLENGE_BY_ID, id)) sentChallenge = id;
+        else if (BONUS_GAMES.some((g) => g.id === id)) sentBonus = id;
+        return openSentGame() ? id : "no such game";
+      },
       payload: () => ({ text: buildShareString(dailyRunDate || todayKey()), url: SITE_URL }),   // needs a daily result on screen
       // Turn the tag over and back without writing the clipboard, so its back can be read.
       turn: () => {
@@ -51542,7 +51577,7 @@ async function init() {
   seedRandomFromBoards();      // backfill the randomiser's ledger from play history, once
   console.log("%c♡ written in the margins · 13 pages of you ♡", "font-size:14px;color:#a9791f;font-family:cursive;");
   takeFriendFromAddress();
-  takeChallengeFromAddress();
+  takeSentFromAddress();
   // The usual difficulty (or the last one picked), kept as the front page's pick.
   currentMode = pickedMode = (settings.defaultDifficulty !== "last" && MODES[settings.defaultDifficulty])
     ? MODES[settings.defaultDifficulty] : loadMode();
@@ -52123,7 +52158,7 @@ async function init() {
       if (history.state?.sheet) leaveSheetStep(giveRunStep); else giveRunStep();
       setTimeout(sayIfNotKept);   // after whatever this opens: the welcome says it as it is put away
       if (openBootRoute()) { welcomeSkipped = true; applyFirstDesk(); renderModePicker(); }
-      else if (!openSentChallenge()) greetAtFrontPage();
+      else if (!openSentGame()) greetAtFrontPage();
       // Settings opened over the shut cover has no step of history yet.
       if ($("settingsModal").classList.contains("open")) stepOntoSheet($("settingsModal"), closeSettings);
       sayRestored();
