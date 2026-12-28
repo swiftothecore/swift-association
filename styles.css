@@ -11704,14 +11704,9 @@
   @media (max-width: 374px) { .sent-sheet .deal-art { margin-top: 48px; } }
   .sent-note { margin: 14px 0 0; font-family: var(--type); font-size: calc(12.5px + var(--text-size-adjust)); line-height: 1.5; color: var(--ink); text-wrap: pretty; }
   .sent-new { margin: 14px 0 0; padding: 9px 13px 10px; background: color-mix(in srgb, #efb73e 26%, transparent); font-family: var(--hand); font-size: calc(20px + var(--text-size-adjust)); line-height: 1.2; color: var(--ink); text-wrap: pretty; }
-  .sent-home {
-    display: inline-flex; align-items: center; gap: 9px; margin-top: 16px; padding: 11px 15px; border: 0; border-radius: 1px; cursor: pointer;
-    font-family: var(--type); font-size: calc(14.5px + var(--text-size-adjust)); line-height: 1; color: var(--ink); background: var(--paper); box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.28);
-  }
-  .sent-home .back-arrow { width: 20px; height: 10px; margin: 0; }
-  .sent-home:active { translate: 1px 1px; }
-  .sent-home:focus-visible { outline: 1.5px dashed #f5efe1; outline-offset: 4px; }
-  :root[data-theme="dark"] .sent-home { box-shadow: 0 0 0 1px rgba(236, 229, 214, 0.4); }
+  /* The way out is the end row's own linen key (.end-key), laid on the dimmed desk. */
+  .sent-sheet .sent-home { flex: none; margin-top: 17px; }
+  .sent-sheet .sent-home:focus-visible { outline-color: #f5efe1; }
   body[data-reduce-motion="on"] .sent-sheet { animation: none; }
   /* A phone with its browser's bars up is about 660 tall: the goal and the stamp share a row, and the terms close up. */
   @media (max-width: 480px) and (max-height: 760px) {
@@ -21119,8 +21114,8 @@
   .lt-stitch-foot { stroke: #3a1d0b; stroke-width: 1.75; } .lt-stitch { stroke: var(--lt-wax); stroke-width: 1.15; } .lt-stitch-lit { stroke: var(--lt-wax-lit); stroke-width: 0.4; }
   .lt-leg-cast { stroke: #1d0e05; stroke-width: 2; stroke-linecap: butt; opacity: 0.34; } .lt-deep { stroke: #20160a; stroke-width: 1.75; opacity: 0.4; }
   .lt-eye-cast { fill: #1d0e05; opacity: 0.4; } .lt-eye-line { fill: #5a4012; } .lt-eye-hole { fill: var(--paper); } .lt-eye-shade { fill: #3a2a10; fill-rule: evenodd; opacity: 0.5; }
-  .lt-punch { fill: #3a3024; } .lt-punch-lip { fill: var(--paper); }
-  :root[data-theme="dark"] .lt-punch { fill: #0f0b07; }
+  .lt-punch { fill: #3a3024; } .lt-dark { stop-color: #3a3024; } .lt-punch-lip { fill: var(--paper); }
+  :root[data-theme="dark"] .lt-punch { fill: #0f0b07; } :root[data-theme="dark"] .lt-dark { stop-color: #0f0b07; }
   .lt-gold { fill: var(--lt-gold); } .lt-cut { fill: var(--lt-cut); }
   .lt-gold-line, .lt-cut-line { fill: none; stroke: var(--lt-gold); stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
   .lt-cut-line { stroke: var(--lt-cut); }

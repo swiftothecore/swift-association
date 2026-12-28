@@ -46350,7 +46350,7 @@ function laySentSheet(o) {
   m.setAttribute("aria-modal", "true");
   m.setAttribute("aria-label", `A friend sent you ${o.name}`);
   m.innerHTML = o.card +
-    `<button type="button" class="sent-home">${BACK_ARROW}<span>go to the front page</span></button>`;
+    `<button type="button" class="sent-home end-key is-back"><span class="end-key-face"><span class="end-key-mark">${BACK_ARROW}</span><span class="end-key-lab">front page</span></span></button>`;
   const card = m.querySelector(".brief-card"), go = m.querySelector(".brief-go"), home = m.querySelector(".sent-home");
   const tag = document.createElement("div"), hand = o.play ? "your turn" : "one for later";
   tag.className = "friend-tag";

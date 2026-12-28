@@ -96,11 +96,11 @@ const brass = (id, a, b, c) => `<linearGradient id="${id}" x1=".15" y1=".1" x2="
 function leather(u, P, w, h, x, y, leg) {
   const top = path(P);
   return `<defs>${bevels(u, w, h)}${shadow(u)}${brass(u + "ring", "#fdeeb5", "#dcb65a", "#9a7024")}${brass(u + "roll", "#fff9e0", "#e3c06a", "#b98c38")}` +
-      `<clipPath id="${u}face"><path d="${top}"/></clipPath><clipPath id="${u}hole"><circle cx="${n(x)}" cy="${n(y)}" r="${EYE_R}"/></clipPath></defs>` +
+      `<clipPath id="${u}face"><path d="${top}"/></clipPath><clipPath id="${u}over"><path d="M-60,-90H400V${n(y)}H-60Z"/></clipPath><clipPath id="${u}hole"><circle cx="${n(x)}" cy="${n(y)}" r="${EYE_R}"/></clipPath></defs>` +
     `<g filter="url(#${u}cast)"><path class="lt-line" d="${path(P, THICK * 0.55, THICK)}" stroke-width="1.5"/><path class="lt-line" d="${top}" stroke-width=".9"/></g>` +
     `<path class="lt-edge" d="${path(P, THICK * 0.5, THICK)}"/><path class="lt-core" d="${path(P, THICK * 0.25, THICK * 0.5)}"/><path class="lt-face tag-stock" d="${top}"/>` +
     `<g clip-path="url(#${u}face)" fill="none"><path d="${top}" stroke="url(#${u}low)" stroke-width="3"/><path d="${top}" stroke="url(#${u}lit)" stroke-width="2.55"/></g>` +
-    stitches(P) + `<path class="lt-leg-cast" d="${leg}" clip-path="url(#${u}face)" transform="translate(1.1 1.5)"/>` + eyelet(u, x, y);
+    stitches(P) + `<g clip-path="url(#${u}over)"><path class="lt-leg-cast" d="${leg}" clip-path="url(#${u}face)" transform="translate(1.1 1.5)"/></g>` + eyelet(u, x, y);
 }
 
 /* A word is stamped in: gold in the bottom of the cut, and the cut's own shade along the side the
@@ -137,7 +137,7 @@ const backLeg = (x, top, lean = 0) => `M${n(x + lean + 1.6)},${n(top)}C${n(x + l
 // The front leg goes into the hole and out of sight behind its lower rim.
 function threaded(u, x, y, leg) {
   return `<defs><clipPath id="${u}dive"><path d="M-60,-90H400V${n(y)}H-60Z"/><circle cx="${n(x)}" cy="${n(y)}" r="${EYE_R}"/></clipPath><clipPath id="${u}deep"><path d="${ring(x + 0.4, y + 1.9, 2.1)}"/></clipPath></defs>` +
-    `<g clip-path="url(#${u}dive)">${cordStack(leg, CORD_W, { cut: true })}</g><path class="lt-deep" d="${leg}" clip-path="url(#${u}deep)"/>`;
+    `<g clip-path="url(#${u}dive)">${cordStack(leg, CORD_W, { cut: true })}<path class="lt-deep" d="${leg}" clip-path="url(#${u}deep)"/></g>`;
 }
 const HITCH = ["M-2.7,-1.5C-1.2,-3 1.7,-2.9 2.7,-1.3", "M-2.8,0.5C-1.2,-1 1.6,-0.9 2.8,0.7"].map((d) => cordStack(d, 1.9)).join("");
 
@@ -158,9 +158,16 @@ const TYPE_X = 30, TYPE_STEP = 8.2;
 export const handWords = Object.keys(HAND_W);
 export function lyingTag(type, hand, label = "") {
   const u = `lt${uid++}`, hx = TYPE_X + type.length * TYPE_STEP + 9.5, w = Math.round(hx + HAND_W[hand] + 13.5), y = LIE_H / 2;
-  const leg = frontLeg(LIE_X, y, -LIE_TIE, 1.4);
+  // Both legs run together over the punched hole's near rim and down out of the light: they are drawn past it,
+  // cut to the hole, and the hole's own dark is laid back over them from its far side.
+  const px = LIE_X + 1.4, py = -LIE_TIE, r = 3, top = py - r - 1;
+  const side = (d) => `M${n(px + d)},${n(top)}C${n(px + d)},${n(py - 2)} ${n(px + d)},${n(py)} ${n(px + d)},${n(py + 1.4)}C${n(px + d)},${n(py + 5)}`;
+  const leg = `${side(-0.85)} ${n(LIE_X - 2.6)},${n(y * 0.1)} ${n(LIE_X - 0.2)},${n(y + 4)}`, behind = `${side(0.85)} ${n(px + 2.6)},${n(py + 9)} ${n(LIE_X + 1.6)},4`;
+  const into = (cord) => `<g clip-path="url(#${u}punch)">${cord}</g>`;
   return `<svg viewBox="0 0 ${w} 42" width="${w}" ${label ? `role="img" aria-label="${label}"` : `aria-hidden="true"`} focusable="false">` +
-    `<circle class="lt-punch-lip" cx="${LIE_X + 1.6}" cy="${0.5 - LIE_TIE}" r="2.7"/><circle class="lt-punch" cx="${LIE_X + 1.4}" cy="${0.2 - LIE_TIE}" r="2.3"/>` +
-    cordStack(backLeg(LIE_X, -LIE_TIE, 1.4 - 1.2), CORD_W) + leather(u, lying(w), w, LIE_H, LIE_X, y, leg) +
-    stamp("tag-type", TYPE_X, y + 4, type) + stamp("tag-hand", hx, y + 5.4, hand) + threaded(u, LIE_X, y, leg) + `</svg>`;
+    `<defs><clipPath id="${u}punch"><path d="M-60,${n(py)}H400V90H-60Z"/><circle cx="${n(px)}" cy="${n(py)}" r="${r}"/></clipPath>` +
+      `<linearGradient id="${u}dark" gradientUnits="userSpaceOnUse" x1="0" y1="${n(py - r)}" x2="0" y2="${n(py + r)}"><stop offset=".3" class="lt-dark"/><stop offset=".95" class="lt-dark" stop-opacity="0"/></linearGradient></defs>` +
+    `<circle class="lt-punch-lip" cx="${n(px + 0.2)}" cy="${n(py + 0.35)}" r="${r + 0.35}"/><circle class="lt-punch" cx="${n(px)}" cy="${n(py)}" r="${r}"/>` +
+    into(cordStack(behind, CORD_W)) + leather(u, lying(w), w, LIE_H, LIE_X, y, leg) +
+    stamp("tag-type", TYPE_X, y + 4, type) + stamp("tag-hand", hx, y + 5.4, hand) + into(threaded(u, LIE_X, y, leg)) + `<circle cx="${n(px)}" cy="${n(py)}" r="${r}" fill="url(#${u}dark)"/></svg>`;
 }
