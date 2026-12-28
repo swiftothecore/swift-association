@@ -1467,7 +1467,7 @@
 
   /* ---- the streak mark, and the glitter it throws ----------------------------------
      The run's correct-in-a-row count, penciled in the outer margin BELOW the page register
-     (which ends at y=199) and below the lives tally (y=190), the two things that already
+     (which ends at y=199) and below the lives (y=213 at the most), the two things that already
      live in this gutter. They are mutually exclusive with each other and neither moves, so
      one fixed top clears both.
 
@@ -1554,50 +1554,49 @@
     100% { transform: translateY(calc(var(--drop) * 1px)) rotate(calc(var(--rot) * 1deg)) scale(0.92); }
   }
 
-  /* infinite-mode lives: pencil tally strokes scrawled down the outer margin,
-     each crossed out as a life is spent */
+  /* The lives in Infinite: a column of hearts in the outer margin (lifeHeart in js/app.js). One that is lost
+     cracks and its ink runs out, and it stays, in pencil, so what the run started with can still be read. */
   .lives-tally {
-    position: absolute; left: 10px; top: 90px; z-index: 6;
-    display: none; flex-direction: column; gap: 11px;
+    --life: color-mix(in srgb, var(--red-pen) 96%, var(--ink));
+    --life-gone: color-mix(in srgb, var(--ink-soft) 62%, var(--paper));   /* mixed and not see-through, or the lines darken where they cross */
+    position: absolute; left: 12px; top: 90px; z-index: 6;
+    display: none; flex-direction: column; gap: 8px;
     pointer-events: none;
   }
+  :root[data-theme="dark"] .lives-tally { --life: #cf6a62; }   /* the night's red pen is a pale one, for writing: a whole heart of it came out pink */
   .lives-tally.show { display: flex; }
-  .life-mark {
-    position: relative; width: 4px; height: 26px; border-radius: 2px;
-    background: var(--ink-soft);
-    transform: rotate(-8deg); opacity: 0.85;
-    transition: opacity 0.3s ease;
-  }
-  /* Only the pencil goes pale. The stroke through it is a child, so fading the whole mark faded that too. */
-  .life-mark.spent { opacity: 1; background: color-mix(in srgb, var(--ink-soft) 45%, transparent); }
-  /* a long run's lives, written as a count under the one stroke that stands for them */
-  .life-count {
-    margin-left: -6px; font: 700 20px/1 var(--hand); color: var(--ink-soft);
-    transform: rotate(-6deg); opacity: 0.85;
-  }
-  /* the diagonal slash that crosses out a spent life */
-  .life-mark.spent::after {
-    content: ""; position: absolute; left: -8px; top: 11.5px;
-    width: 20px; height: 3px; border-radius: 2px;
-    background: var(--red-pen); transform: rotate(28deg);
-    transform-origin: center;
-  }
-  .life-mark.is-struck::after { animation: strike 0.34s ease-out; }
-  @keyframes strike { from { width: 0; opacity: 0; } }
-  /* A phone's page comes up with the keyboard until the label is at the top of the screen, and marks up
-     beside the strand went off it, the last life first. With no top of its own the column stands where it
-     is in the markup, which is level with "write a song with" however many rows the count above it takes.
-     Three are all there is room for between there and the red 3, 2, 1, so a longer column stays above.
-     The three are crossed out from the top there: a small phone with its list open has room for the word
-     and not the label, and the life still left is the one that has to stay in sight.
-     The stroke is shorter in that margin, or it runs over the red line. */
+  .life-mark { display: block; flex: none; width: 20px; height: 18.7px; overflow: visible; transform: rotate(var(--turn)); }
+  .life-mark path { fill: none; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+  .life-mark .lm-line { stroke: var(--life); }
+  .life-mark .lm-ink { fill: var(--life); }
+  .life-mark.spent :is(.lm-line, .lm-crack) { stroke: var(--life-gone); }
+  .life-mark.spent .lm-ink { opacity: 0; }
+  /* four to seven, which is as many as clear the streak's count under them */
+  .lives-tally.is-many { gap: 2px; }
+  .lives-tally.is-many .life-mark { width: 17px; height: 15.9px; }
+  /* a long run's lives, written as a count by the one heart that stands for them */
+  .life-count { margin: -5px 0 0 1px; font: 700 20px/1 var(--hand); color: var(--ink-soft); }
+  .life-mark.is-struck .lm-crack { stroke-dasharray: 1; animation: life-crack 0.34s ease-out; }
+  .life-mark.is-struck .lm-ink { animation: life-drain 0.4s 0.16s ease-in backwards; }
+  @keyframes life-crack { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes life-drain { from { opacity: 1; clip-path: inset(0); } to { opacity: 1; clip-path: inset(100% 0 0); } }
+  /* A phone's margin is 17px and its page comes up with the keyboard until the label is at the top of the screen, so
+     there the hearts lie along the end of the label's line. With no top of its own the row stands where it is in
+     the markup, which is level with "write a song with" however many rows the count above it takes. A hint that
+     makes the label longer breaks before it. The rarity stamp is pressed on that same corner, so on these runs the
+     word stands a little lower on every page, stamped or not, and the stamp goes under the hearts. */
   @media (max-width: 560px) {
-    .lives-tally { left: 7px; }
-    .lives-tally.is-few { top: auto; flex-direction: column-reverse; gap: 5px; margin-top: 7px; }
-    .lives-tally.is-few .life-mark { height: 18px; }
-    .lives-tally.is-few:has(> :only-child) { margin-top: 35px; }   /* one life has nothing to stand over it, so it is level with the word, which is the last thing to go */
-    .life-mark.spent::after { width: 14px; left: -5px; }
-    .lives-tally.is-few .life-mark.spent::after { top: 7.5px; }
+    .lives-tally { left: auto; right: 14px; top: auto; flex-direction: row; align-items: center; gap: 5px; margin-top: calc(8px + var(--text-size-adjust) * 0.6); }
+    .life-mark { width: 18px; height: 16.8px; }
+    .lives-tally.is-many .life-mark { width: 12.5px; height: 11.7px; }
+    .lives-tally.is-many { margin-top: calc(11px + var(--text-size-adjust) * 0.6); }
+    .life-count { margin: -2px 0 0 1px; }
+    .lives-tally.show + .word-label { padding-right: 74px; }
+    .lives-tally.show.is-many + .word-label { padding-right: 104px; }
+    .lives-tally.show ~ .word-wrap { margin-top: 16px; }
+    .lives-tally.show ~ .word-wrap .rarity-stamp { top: -7px; }
+    .lives-tally.show ~ .word-wrap[data-line]:has(> .rarity-stamp.show) { margin-top: 32px; }   /* the last hint's lyric runs the width of the page, so it starts under the stamp */
+    .lives-tally.show ~ .word-wrap[data-line] .rarity-stamp { top: -23px; }
   }
 
   /* Visually hidden but available to screen readers: used for live status/timer
@@ -7281,8 +7280,8 @@
      collisions rather than taste, and both are worth remembering before anybody reopens this:
      three ruled lines with one, two or all three signed made an empty line mean two different
      things, since a blank line is already how the reveal says "not the answer"; and tally
-     strokes, which are the most legible marks of the lot, are exactly `.life-mark`, the round
-     screen's lives tally standing in the margin. The board is at scripts/bonus/pen-cards.html.
+     strokes, which are the most legible marks of the lot, were at the time what the round
+     screen's margin counted lives in. The board is at scripts/bonus/pen-cards.html.
 
      See penHandMarkup in app.js for the drawing and for why the first pen never changes. */
   /* ---------- NASHVILLE: two doors and a way out ----------
@@ -21203,7 +21202,7 @@
      part that carries the meaning. No glitter is built at all on this setting (see app.js). */
   body:is([data-reduce-motion="on"], [data-anim-speed="instant"]) .streak-mark.is-kick { animation: none; }
   body[data-reduce-motion="on"] .streak-fall { animation: none; opacity: 0; }
-  body[data-reduce-motion="on"] .life-mark.is-struck::after { animation: none; }
+  body:is([data-reduce-motion="on"], [data-anim-speed="instant"]) .life-mark.is-struck path { animation: none; }
   body:is([data-reduce-motion="on"], [data-anim-speed="instant"]) .rarity-stamp.show { animation: none; opacity: var(--stamp-op); transform: rotate(7deg) scale(1); }
   body[data-reduce-motion="on"] .cc-ring { animation: none; stroke-dashoffset: 0; }
   body[data-reduce-motion="on"] .vmark-ink { animation: none; stroke-dashoffset: 0; }

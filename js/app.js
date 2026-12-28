@@ -2106,6 +2106,7 @@ const FLIP_LEFT_BEHIND = `${FLIP_STREAK_SCRAPS}, .whale-egg`;
 function settleFlipStreak(flip) {
   const mark = flip.querySelector(".streak-mark");
   if (mark) mark.classList.remove("is-kick");
+  flip.querySelectorAll(".life-mark.is-struck").forEach((el) => el.classList.remove("is-struck"));   // or it cracks again as the page turns
   flip.querySelectorAll(FLIP_LEFT_BEHIND).forEach((el) => el.remove());
 }
 
@@ -21945,10 +21946,22 @@ function clearStreakMark() {
   renderStreakMark();
 }
 
-// Pencil tally in the margin: one mark per starting life, spent ones struck out.
+// The lives: one heart each, cracked and empty once it is lost. Hearts because the dice's card and the Custom form
+// already draw them so. In the margin on a computer, and on a phone at the end of the label's line (.lives-tally).
 // Shown in infinite mode and in an infinite custom run; every other mode hides the element.
 function startingLives() { return infiniteVariant === "sudden" ? 1 : 3; }
-const LIVES_MARKS_MAX = 7;   // strokes drawn one per life; more than this are written as a count
+const LIVES_MARKS_MAX = 7;   // hearts drawn one per life; more than this are written as a count
+// Three drawings and their tilts, so no two side by side are the same heart.
+const LIFE_HEARTS = [
+  ["M12 20.4C8.6 17.2 2.2 13.4 2.3 7.4 2.4 3.6 5.2 1.6 7.9 1.9 10.2 2.2 11.6 4 12.1 6.2 12.9 3.6 14.9 1.5 17.5 1.7 20.6 1.9 22.2 4.7 21.7 8 20.9 13 15.6 16.6 12 20.4Z", -7],
+  ["M11.4 20.8C7.8 17.4 2.6 14.6 1.8 9.2 1.3 5.3 3.7 2.5 6.9 2.4 9.4 2.3 11.2 4 11.8 6.8 12.6 4.2 14.3 2.1 17 2.2 20.3 2.4 22.2 5.2 21.6 8.6 20.6 13.6 14.8 16.9 11.4 20.8Z", 6],
+  ["M12.5 20.6C9.4 16.8 2.7 14 2.1 8.2 1.8 4.4 4.4 1.7 7.6 2 10.1 2.2 11.8 3.9 12.3 6.5 12.8 4.4 14.6 2.4 17.1 2.3 20.1 2.2 22 4.6 21.8 7.6 21.4 12.8 15.7 16.2 12.5 20.6Z", -3],
+];
+function lifeHeart(i, spent, struck) {
+  const [d, turn] = LIFE_HEARTS[i % LIFE_HEARTS.length];
+  return `<svg class="life-mark${spent ? " spent" : ""}${struck}" viewBox="0 0 24 22.4" style="--turn:${turn}deg" aria-hidden="true"><path class="lm-line" d="${d}"/><path class="lm-ink" d="${d}"/>` +
+    (spent ? `<path class="lm-crack" pathLength="1" d="M12 6.4 10 9.6 13.6 12 10.8 15.4 12.1 19.6"/>` : "") + `</svg>`;
+}
 // Starting lives for whichever run counts them down (Infinite variant, or a custom infinite run).
 function runStartingLives() { return customInfinite() ? currentMode.lives : startingLives(); }
 function renderLives() {
@@ -21956,23 +21969,23 @@ function renderLives() {
   if (!el) return;
   if (gameType !== "infinite" && !customInfinite()) { el.classList.remove("show"); el.innerHTML = ""; return; }
   const total = runStartingLives();
-  // The stroke is drawn as the life goes, and only that one: painted again on every page, the old ones redrew themselves too.
+  // The crack is drawn as the life goes, and only that one: painted again on every page, the old ones redrew themselves too.
   const struck = lives < +el.dataset.lives ? " is-struck" : "";
   el.dataset.lives = lives;
   // A Custom endless run can be given up to CUSTOM_LIVES_TYPED_MAX lives, and the margin holds
-  // about seven strokes above the foot of a page before the column runs off the paper. Past
-  // that, one stroke stands for them all with the count written beside it in pencil.
+  // about seven hearts above the streak's count. Past that, one heart stands for them all with
+  // the count written by it in pencil.
   if (total > LIVES_MARKS_MAX) {
-    el.classList.remove("is-few");
-    el.innerHTML = `<span class="life-mark${lives > 0 ? "" : " spent" + struck}" aria-hidden="true"></span>` +
+    el.classList.remove("is-many");
+    el.innerHTML = lifeHeart(0, lives <= 0, lives > 0 ? "" : struck) +
       `<span class="life-count" aria-hidden="true">${Math.max(0, lives)}</span>`;
     el.classList.add("show");
     return;
   }
-  el.classList.toggle("is-few", total <= 3);   // a phone has room for three beside the word
+  el.classList.toggle("is-many", total > 3);   // drawn smaller, to fit where three do
   let marks = "";
   for (let i = 0; i < total; i++) {
-    marks += `<span class="life-mark${i >= lives ? " spent" : ""}${i === lives ? struck : ""}" aria-hidden="true"></span>`;
+    marks += lifeHeart(i, i >= lives, i === lives ? struck : "");
   }
   el.innerHTML = marks;
   el.classList.add("show");
@@ -25991,7 +26004,7 @@ function hintNameFits(label) {
   words.selectNodeContents(label);
   const right = words.getBoundingClientRect().right, name = label.querySelector(".hint-album");
   return !name || (label.scrollHeight < 2 * parseFloat(getComputedStyle(label).fontSize)
-    && right <= (stamp.classList.contains("show") ? stamp.getBoundingClientRect().left - 4 : label.getBoundingClientRect().right));
+    && right <= (stamp.classList.contains("show") ? stamp.getBoundingClientRect().left - 4 : label.getBoundingClientRect().right - parseFloat(getComputedStyle(label).paddingRight)));   // the padding is the hearts' on a phone
 }
 
 // The hint stamp (styles.css, "Hints"): up while there is a hint to give, and gone after the last. Custom mode
@@ -30083,7 +30096,7 @@ const MARGIN_BLIND = new Set([
   "newsong",                       // One Of A Kind: the goal is a song, not a number
   "impostor",                      // impostor pages aren't chances at the target, and a bad flag ends the run outright
   "ink",                           // Long Story Long is scored in characters, and a page can write hundreds
-  "survive", "insurance",          // sudden death: the lives tally already says what these have left
+  "survive", "insurance",          // sudden death: the hearts already say what these have left
   "press", "wager", "doubleup",    // the risk batch banks beads, and one page can pay several
 ]);
 function challengeSlips(c = currentChallenge) {
@@ -38602,9 +38615,9 @@ function submitAnswer(song, isTimeout) {
   // The margin numeral moves with the verdict; the glitter is thrown later, from the
   // feedback, so it lands behind the verdict rather than on top of it.
   foldStreakMark(correct, streakBefore);
-  // A life is spent: the tally mark is struck out in the margin, and the pen is heard doing
+  // A life is spent: its heart cracks, and the pen is heard doing
   // it. The scratch is deliberately glued to the mark rather than given the unlock chime's lead,
-  // because it is the sound of THAT stroke being drawn; offset it and it stops being the mark.
+  // because it is the sound of THAT crack being drawn; offset it and it stops being the mark.
   // On the common wrong answer the pen circle buys it 640ms of clear air before the verdict
   // chime; on a timeout the two land together, which is why it is mixed as the quietest thing
   // in the palette (a dry texture under a soft tonal "no", not a second verdict).
@@ -47685,7 +47698,7 @@ function buildDevApi() {
         [3, 2, 1].forEach((n, i) => setTimeout(() => sfx.play("tick", { force: true, level: COUNTDOWN_TICK_GAIN[n] }), i * 1000));
       },
       // The pencil scratch is the same case as the countdown: play("scratch") gives you the
-      // sample, but the cue is the sample UNDER the mark being struck out, which is the only
+      // sample, but the cue is the sample UNDER the heart as it cracks, which is the only
       // way to hear whether it is glued to the stroke. Spends a real life, so it needs a run
       // that counts them (Infinite, or a custom infinite run).
       strike: () => {

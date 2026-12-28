@@ -115,10 +115,10 @@ test("every miss says what it left, and the last one that it was the last", () =
   assert.equal(note({ gameType: "classic", lives: 3 }), "");
 });
 
-test("a lost life is struck as it goes, and the old strokes stay as they are", () => {
+test("a lost life cracks as it goes, and the ones lost before it stay as they are", () => {
   const el = { dataset: {}, innerHTML: "", classList: { toggle() {}, add() {}, remove() {} } };
-  const env = { $: () => el, gameType: "infinite", customInfinite: () => false, runStartingLives: () => 3, LIVES_MARKS_MAX: 7, lives: 3 };
-  const { renderLives } = lift(APP, "renderLives", env);
+  const env = { $: () => el, gameType: "infinite", customInfinite: () => false, runStartingLives: () => 3, LIVES_MARKS_MAX: 7, LIFE_HEARTS: [["M0 0", 0]], lives: 3 };
+  const { renderLives } = lift(APP, ["renderLives", "lifeHeart"], env);
   const marks = (lives) => { env.lives = lives; renderLives(); return [...el.innerHTML.matchAll(/class="life-mark([^"]*)"/g)].map((m) => m[1].trim()); };
   assert.deepEqual(marks(3), ["", "", ""]);
   assert.deepEqual(marks(2), ["", "", "spent is-struck"]);
