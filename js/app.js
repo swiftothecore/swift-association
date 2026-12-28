@@ -2520,7 +2520,7 @@ const routeOpeners = {
   ruthless: () => openRuthless("start"),
   "how-to-play": () => openHowTo("start"),
   glossary: () => openGlossary("start"),
-  graveyard: () => openGraveyard("start"),
+  graveyard: () => openGraveyardRoute() || openGraveyard("start"),
   credits: () => openCredits("start"),
 };
 // True while a popstate (or the boot deep-link) is driving the screen change, so the opener
@@ -2589,7 +2589,7 @@ function steppedBackOver(prev) {
   history.back();
   return true;
 }
-/* An artist's page, an album's, and the ink tray have no address of their own, but each is a step in
+/* An artist's page, an album's, the ink tray, and a graveyard plot have no address of their own, but each is a step in
    from its board and earns a step of history over it: the board's address again, with `page` in the
    entry naming the one that is open. Browser back is the board where it was left, and forward or a
    reload opens the page again with the difficulty picked on it (openGuestRoute, openAlbumRoute). */
@@ -2598,6 +2598,11 @@ const BOARD_PAGES = {
   guestdetail: { slug: "guests", entry: () => ({ page: guestSelected, diff: guestSelectedDiff, top: guestShelfScrollY }) },
   albumdetail: { slug: "album-focus", entry: () => ({ page: afSelectedAlbum, diff: afSelectedDiff, top: albumFocusScrollY }) },
   inktray: { slug: "album-focus", entry: () => ({ page: INK_TRAY, top: inkTrayScrollY }) },
+  // The graveyard's map and its plots share one screen, and only a plot is a step in.
+  get graveyard() {
+    return graveyardIndex === GRAVEYARD_MAP ? undefined
+      : { slug: "graveyard", entry: () => ({ page: GRAVEYARD[graveyardIndex].id, top: graveMapScrollY }) };
+  },
 };
 function stepIn(name) {
   const { slug, entry } = BOARD_PAGES[name];
@@ -2762,7 +2767,7 @@ window.addEventListener("popstate", () => {
       // Back off a guest's songs, to the pass they were opened from or to the list of guests in the book.
       else if (slug === "guests" && guestSelected && screens.songbook.classList.contains("active") && songbookBackTarget === "guestdetail") closeSongbook();
       else if (slug === "songbook" && screens.songbook.classList.contains("active")) openSongbookRoute();
-      else if (history.state?.page || !screens[PANEL_ROUTES[slug]].classList.contains("active")) routeOpeners[slug]();
+      else if (history.state?.page || slug === "graveyard" || !screens[PANEL_ROUTES[slug]].classList.contains("active")) routeOpeners[slug]();
     } else if (!screens.start.classList.contains("active")) {
       const ran = onShelfRun || screens.results.classList.contains("active");
       backToScreen("start");
@@ -6527,7 +6532,7 @@ function achThemesByProximity(themeIds) {
 }
 
 // The foot of each family: a way back to the panel, which a jump leaves up to ten phone screens
-// behind. The Graveyard's own link home, with the back arrow turned to point up the page.
+// behind. The back arrow, turned to point up the page.
 const ACH_RETURN = `<p class="ach-return"><button type="button" class="gloss-jump" data-ach-return>` +
   `<svg class="back-arrow" viewBox="0 0 20 10" aria-hidden="true"><use href="#back-arrow"/></svg>all the themes</button></p>`;
 
@@ -44634,34 +44639,39 @@ function openGlossary(from, focus = "") {
 }
 
 /* ---------- The graveyard ----------
-   Two views over one body. The MAP is every plot at once, mark, struck name, dates, and it
-   exists for one reason: the lifespans only say anything side by side. Invisible String lived
-   three days and From A to Z lived ten weeks, and a reader leafing one card at a time never
-   learns that. The CARDS are the same stack How to play uses, because a reason wants a page of
-   its own and a wall of nine reasons is a wall.
+   Two views over one body. The MAP is every plot at once, mark, struck name, dates, and how long
+   each one lasted, and it exists for one reason: the lifespans only say anything side by side.
+   Invisible String lived three days and From A to Z lived eleven weeks, and a reader leafing one card
+   at a time never learns that. The CARDS are leafed like How to play's, because a reason wants a page
+   of its own and a wall of them is a wall.
 
-   graveyardIndex is the whole state: MAP_VIEW for the map, otherwise the plot being read. It is
-   never persisted. The page keeps no "you have read this" memory, for the same reason How to
-   play keeps none: it is somewhere you can go back to, not a task with a completion. */
+   graveyardIndex is the whole state: GRAVEYARD_MAP for the map, otherwise the plot being read. An open
+   plot is one step of history over the map (BOARD_PAGES), so a phone's back swipe is the map again.
+   Nothing on the page says which plots have been read: a secret charm counts them (readGrave). */
 const GRAVEYARD_MAP = -1;
 let graveyardBackTarget = "start";
 let graveyardIndex = GRAVEYARD_MAP;
+let graveMapScrollY = 0;   // where the map was left, for the way back to it
 
 const graveIcon = (id) =>
   `<span class="grave-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><use href="#grave-${id}"/></svg></span>`;
-// The dates as one line. A grave with no birth date on record says only when it went: a made-up
-// "from" would be the one dishonest thing on a page whose whole subject is what really happened.
+// The dates as one line, with the month and the year said once where both ends share them. Each end is
+// kept whole, so a line that has to wrap breaks at the dash and never inside a date.
 function graveLife(g) {
-  return g.born ? `${escapeHtml(g.born)} &ndash; ${escapeHtml(g.died)}` : `Buried ${escapeHtml(g.died)}`;
+  const [day, month, year] = g.born.split(" "), [, endMonth, endYear] = g.died.split(" ");
+  const whole = (s) => `<span class="grave-date">${s}</span>`, died = escapeHtml(g.died);
+  if (year === endYear && month === endMonth) return whole(`${escapeHtml(day)}&ndash;${died}`);
+  return whole(`${escapeHtml(year === endYear ? `${day} ${month}` : g.born)} &ndash;`) + " " + whole(died);
 }
-// The name, struck through in the margin's red.
-// Two elements, not one, and the nesting is load-bearing: the strike is a background painted per
-// line fragment, which only happens on an INLINE box, and both places this sits are flex
-// containers that would blockify it. The outer span takes the blockifying; the inner one stays
-// inline and keeps its pen.
-const graveName = (g, tag) =>
-  `<${tag} class="grave-line"><span class="grave-name">` +
-    `${escapeHtml(g.name)}</span></${tag}>`;
+// Weeks from a fortnight up and never months, so the whole column is read against one unit.
+function graveLasted(g) {
+  const days = Math.round((Date.parse(g.died) - Date.parse(g.born)) / 864e5);
+  const [n, unit] = days < 14 ? [days, "day"] : [Math.round(days / 7), "week"];
+  return `${n} ${unit}${n === 1 ? "" : "s"}`;
+}
+// The name, struck through in red pen. The stroke is drawn over the letters by .grave-name::after.
+const graveName = (g, tag, attrs = "") =>
+  `<${tag} class="grave-line"${attrs}><span class="grave-name">${escapeHtml(g.name)}</span></${tag}>`;
 // The prose itself: escaped, then *asterisks* become italics, which is how an album or a game
 // gets named in a sentence.
 const graveProse = (s) => escapeHtml(s).replace(/\*([^*]+)\*/g, "<em>$1</em>");
@@ -44671,8 +44681,11 @@ function renderGraveyard() {
   if (!el) return;
   const total = GRAVEYARD.length;
   if (graveyardIndex !== GRAVEYARD_MAP) graveyardIndex = Math.max(0, Math.min(total - 1, graveyardIndex));
-  el.innerHTML = graveyardIndex === GRAVEYARD_MAP ? graveyardMapMarkup() : graveyardCardMarkup();
-  if (graveyardIndex !== GRAVEYARD_MAP) readGrave(GRAVEYARD[graveyardIndex].id);
+  const onMap = graveyardIndex === GRAVEYARD_MAP;
+  el.innerHTML = onMap ? graveyardMapMarkup() : graveyardCardMarkup();
+  // One way back at a time: off a plot it is the map, and only the map's own leaves the page.
+  $("graveyardBackBtn").querySelector(".ctl-lab").innerHTML = onMap ? "back" : `all <span class="grave-the">the </span>plots`;
+  if (!onMap) readGrave(GRAVEYARD[graveyardIndex].id);
 }
 
 function graveyardMapMarkup() {
@@ -44681,38 +44694,35 @@ function graveyardMapMarkup() {
       graveIcon(g.icon) +
       `<span class="grave-plot-text">${graveName(g, "span")}` +
         `<span class="grave-dates">${graveLife(g)}</span></span>` +
+      `<span class="grave-lasted">${graveLasted(g)}</span>` +
     `</button>`).join("");
   return `<div class="grave-map" tabindex="-1">` +
-    `<p class="grave-lead">Things this notebook used to have. Each one was taken out on purpose, ` +
-      `and each one has a reason worth reading.</p>` +
+    `<p class="grave-lead">Things this notebook used to have, and why I took them out.</p>` +
     `<div class="grave-plots">${rows}</div>` +
   `</div>`;
 }
 
+// The arrows are at the head of the card and not its foot, unlike How to play's: the plots run from
+// three lines to a dozen, so at the foot the arrow moved out from under the finger on every turn.
 function graveyardCardMarkup() {
   const total = GRAVEYARD.length;
   const g = GRAVEYARD[graveyardIndex];
-  const last = graveyardIndex === total - 1;
+  const arrow = (way, label, off) => `<button type="button" class="ach-latest-nav" data-grave-${way}` +
+    ` aria-label="${label}"${off ? " disabled" : ""}>${charmHistoryArrow(way === "next")}</button>`;
   return `<div class="grave-card" data-grave-card>` +
-      `<div class="grave-view" data-grave-view tabindex="-1">` +
-        `<div class="grave-text">` +
-          `<div class="ach-latest-label"><span>${graveLife(g)}</span>` +
-            `<span class="ach-latest-position">${graveyardIndex + 1} / ${total}</span></div>` +
-          `<div class="grave-head">${graveIcon(g.icon)}${graveName(g, "div")}</div>` +
-          (g.was ? `<p class="grave-was">${graveProse(g.was)}</p>` : "") +
-          `<p class="grave-why">${graveProse(g.why)}</p>` +
-        `</div>` +
+      `<div class="grave-turn">${arrow("prev", "Previous plot", graveyardIndex === 0)}` +
+        `<span class="grave-count">${graveyardIndex + 1} / ${total}</span>` +
+        `${arrow("next", "Next plot", graveyardIndex === total - 1)}</div>` +
+      `<div class="grave-view" data-grave-view tabindex="-1" role="group"` +
+        ` aria-label="${escapeHtml(g.name)}, removed. Plot ${graveyardIndex + 1} of ${total}.">` +
+        `<div class="grave-head">${graveIcon(g.icon)}<div class="grave-titles">` +
+          graveName(g, "div", ` role="heading" aria-level="3"`) +
+          `<div class="grave-dates grave-facts"><div><span>${graveLife(g)}</span><span>${graveLasted(g)}</span></div></div>` +
+        `</div></div>` +
+        `<p class="grave-was">${graveProse(g.was)}</p>` +
+        `<p class="grave-why">${graveProse(g.why)}</p>` +
       `</div>` +
-      `<button type="button" class="ach-latest-nav ach-latest-prev" data-grave-prev` +
-        ` aria-label="Previous plot"${graveyardIndex === 0 ? " disabled" : ""}>${charmHistoryArrow()}</button>` +
-      (last ? "" : `<button type="button" class="ach-latest-nav ach-latest-next" data-grave-next` +
-        ` aria-label="Next plot">${charmHistoryArrow(true)}</button>`) +
-    `</div>` +
-    // Always out, on every card rather than only the last one. Leafing is one way through the
-    // page and the map is the other, and a reader who came in on plot six by tapping it there
-    // should not have to walk to the end to get back.
-    `<p class="grave-return"><button type="button" class="gloss-jump" data-grave-map>` +
-      `&larr; all the plots</button></p>`;
+    `</div>`;
 }
 
 // The re-render destroys the button that was pressed. The arrow keys listen on the document and do not
@@ -44721,12 +44731,44 @@ function graveyardCardMarkup() {
 function holdTurnedCard(body) {
   $(body).querySelector("[data-howto-view], [data-grave-view], .grave-map")?.focus({ preventScroll: true });
 }
+// A plot put up in place. A long one read to its end leaves the page scrolled, and the next would open mid-sentence.
+function showPlot(index) {
+  graveyardIndex = index;
+  renderGraveyard();
+  holdTurnedCard("graveyardBody");
+  const top = $("graveyardBody").querySelector(".grave-card").getBoundingClientRect().top;
+  if (top < 0) window.scrollTo({ top: window.scrollY + top - 12, behavior: "instant" });
+}
 function turnGraveyard(step) {
   const next = graveyardIndex + step;
   if (graveyardIndex === GRAVEYARD_MAP || next < 0 || next >= GRAVEYARD.length) return;
-  graveyardIndex = next;
+  showPlot(next);
+  keepStep("graveyard");
+}
+function openPlot(index) {
+  graveMapScrollY = window.scrollY;
+  graveyardIndex = index;   // before the step, which names it
+  stepIn("graveyard");
+  keepStep("graveyard");
+  showPlot(index);
+}
+// Back to the map where it was left, with the keyboard on the plot that was open. Leafed on from the
+// one it was opened at, that row may be off the screen, and then it is brought to the middle.
+function showGraveMap() {
+  const was = graveyardIndex;
+  graveyardIndex = GRAVEYARD_MAP;
   renderGraveyard();
-  holdTurnedCard("graveyardBody");
+  window.scrollTo({ top: graveMapScrollY, behavior: "instant" });
+  const row = $("graveyardBody").querySelector(`[data-grave-open="${was}"]`);
+  if (!row) return;
+  const { top, bottom } = row.getBoundingClientRect();
+  if (top < 0 || bottom > window.innerHeight) row.scrollIntoView({ block: "center", behavior: "instant" });
+  row.focus({ preventScroll: true });
+}
+function closeGraveyard() {
+  if (graveyardIndex === GRAVEYARD_MAP) { backToPlace(graveyardBackTarget, doorScrollY.graveyard); return; }
+  if (steppedBackOver("graveyard")) return;   // popstate comes back here to turn the page
+  showGraveMap();
 }
 
 // Opens on the map, not on plot one: the map is the view that says what the page IS, and a
@@ -44736,8 +44778,21 @@ function openGraveyard(from, index = GRAVEYARD_MAP) {
   noteDoor("graveyard", from);
   routeTo("graveyard", from);
   graveyardIndex = index;
+  graveMapScrollY = 0;
   renderGraveyard();
   flipAwayToScreen("graveyard");
+}
+// As openGuestRoute: the entry names the plot that is open, and one that names none is the map.
+function openGraveyardRoute() {
+  const { page, top } = history.state || {};
+  const at = GRAVEYARD.findIndex((g) => g.id === page);   // -1 is GRAVEYARD_MAP
+  if (!screens.graveyard.classList.contains("active")) {
+    if (at === GRAVEYARD_MAP) return false;
+    openGraveyard("start", at);
+    graveMapScrollY = top || 0;
+  } else if (at !== GRAVEYARD_MAP) showPlot(at);
+  else if (graveyardIndex !== GRAVEYARD_MAP) showGraveMap();
+  return true;
 }
 
 /* ---------- The credits ----------
@@ -45019,7 +45074,7 @@ function turnByArrows(screen, turn) {
     if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) return;
     if (document.querySelector("#settingsModal.open, #customModal.open, #keepsakesModal.open")) return;
     e.preventDefault();
-    turn(e.key === "ArrowRight" ? 1 : -1);
+    if (!e.repeat) turn(e.key === "ArrowRight" ? 1 : -1);   // a held key riffled the lot past unread
   });
 }
 
@@ -50652,14 +50707,13 @@ async function init() {
   // the page, and any `data-gloss` term anywhere in the notebook (delegated, since those live in
   // bodies that re-render).
   $("glossaryBackBtn").addEventListener("click", () => backToPlace(glossaryBackTarget, doorScrollY.glossary));
-  // Graveyard: back, the two paging arrows, the return to the map, and a tap on any plot row.
-  // All delegated: the body re-renders whole on every view change.
-  $("graveyardBackBtn").addEventListener("click", () => backToPlace(graveyardBackTarget, doorScrollY.graveyard));
+  // Graveyard: back, the two paging arrows, and a tap on any plot row.
+  // The last two delegated: the body re-renders whole on every view change.
+  $("graveyardBackBtn").addEventListener("click", closeGraveyard);
   $("creditsBackBtn").addEventListener("click", () => backToPlace(creditsBackTarget, doorScrollY.credits));
   $("graveyardBody").addEventListener("click", (e) => {
     const plot = e.target.closest("[data-grave-open]");
-    if (plot) { graveyardIndex = Number(plot.dataset.graveOpen); renderGraveyard(); holdTurnedCard("graveyardBody"); return; }
-    if (e.target.closest("[data-grave-map]")) { graveyardIndex = GRAVEYARD_MAP; renderGraveyard(); holdTurnedCard("graveyardBody"); return; }
+    if (plot) { openPlot(Number(plot.dataset.graveOpen)); return; }
     if (e.target.closest("[data-grave-prev]")) turnGraveyard(-1);
     else if (e.target.closest("[data-grave-next]")) turnGraveyard(1);
   });
@@ -50746,7 +50800,9 @@ async function init() {
       // more than one now, and a hardcoded opener here is exactly how the second one would
       // silently open the first.
       const to = e.target.closest("[data-howto-door]").dataset.howtoDoor;
-      if (to === "graveyard") openGraveyard("howto"); else openGlossary("howto");
+      // How to play may itself have been opened from a plot, whose map is then one step beneath.
+      if (to === "graveyard") { if (!steppedBackOver("graveyard")) openGraveyard(backWithoutLoop("graveyard", "howto")); }
+      else openGlossary("howto");
     }
   });
   turnByArrows(screens.howto, turnHowTo);

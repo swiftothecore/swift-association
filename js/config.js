@@ -6393,8 +6393,8 @@ export const GLOSSARY = [
    Each row is two beats, and the order matters: `was` is what the player had, in the present
    tense they had it in, and `why` is the argument that ended it. There is deliberately no line
    for the charms that went into the ground alongside a plot: the reader arrives fresh, and a
-   charm they never earned is a lyric naming a prize they never saw. `born`/`died` are display strings, never parsed, which is why the
-   ORDER is kept by hand: plots run in burial order, oldest death first, and a new grave goes
+   charm they never earned is a lyric naming a prize they never saw. `born`/`died` are written "4 July 2026", which the page both
+   prints and counts from (graveLife, graveLasted). The ORDER is kept by hand: plots run in burial order, oldest death first, and a new grave goes
    at the end. Two deaths on one day keep the order they were dug in.
 
    Words wrapped in *asterisks* print in italics (album and game names, the odd stressed word);
@@ -6460,8 +6460,7 @@ export const GRAVEYARD = [
     icon: "adaptive",
     was: `It was a run type where the words got rarer if you did well and easier again when you ` +
       `started slipping.`,
-    why: `It really wasn't a game type. Classic, Infinite, and Custom are run shapes. Adaptive was ` +
-      `just Classic with a difficulty knob turning by itself. The worst part was that the score ` +
+    why: `It really wasn't a game type. Adaptive was just Classic with a difficulty knob turning by itself. The worst part was that the score ` +
       `only had three possible values, so once you could reliably reach the highest tier, every run ` +
       `scored the same. And if you were good, the climb was over in as few as four pages, and the ` +
       `rest was simply Classic on Hard.`,
@@ -6512,9 +6511,8 @@ export const GRAVEYARD = [
     was: `It was a rain effect that would fall across the entire screen from midnight to 12:01 each ` +
       `night.`,
     why: `It started out running from midnight to 1am, which was far too long, but even cut down to a ` +
-      `single minute, it was still wildly annoying. At that point, I knew it had to go. It was grey ` +
-      `dashes over the page, and honestly it looked more like a mistake than something intentional. ` +
-      `Realistically, it was just ugly.`,
+      `single minute, it was still wildly annoying. It was grey dashes over the page, and honestly it ` +
+      `looked more like a mistake than something intentional. Realistically, it was just ugly.`,
   },
   {
     id: "desk",
@@ -6565,9 +6563,9 @@ export const GRAVEYARD = [
     was: `It was a feature where you could click on the seal of a challenge once you had beaten its ` +
       `dark side, and the seal would burn up and turn a charred black colour, staying that way ` +
       `until you reloaded the page.`,
-    why: `It was just a fun visual easter egg, but once it went into battle with a feature I liked ` +
-      `more, seals turning black once you've beaten their hardest side without missing a page, it ` +
-      `had to go. There was nothing particularly wrong with it, but a better idea came along.`,
+    why: `It was just a fun visual easter egg, and there was nothing particularly wrong with it. But ` +
+      `then I had a better idea for a black seal: you get one for beating a challenge's hardest side ` +
+      `without missing a page. There couldn't be two.`,
   },
   {
     id: "correct",
