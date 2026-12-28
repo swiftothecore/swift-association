@@ -118,7 +118,7 @@ import { handFrom } from "./penfill.js";
 import * as F13 from "./form13.js";
 import { postmarkSVG, postmarkDate } from "./postmark.js";
 import { zineCover, hasCover } from "./zine.js";
-import { curiousLine, guestTitle, runningCount, CURIOUS_TIMES, TYPED_CURIOUS } from "./curious.js";
+import { curiousLine, guestTitle, guestNote, runningCount, CURIOUS_TIMES, TYPED_CURIOUS } from "./curious.js";
 import { metronomeStill, liveMetronome } from "./metronome.js";
 import { pageArt, heartsArt, ticketArt, passArt } from "./drawnote.js";
 import { dealBody, bonusDealTerms, ruthlessDealTerms, dealGoal, dealInk } from "./dealcard.js";
@@ -5577,9 +5577,31 @@ function checkCuriousLine(raw) {
   for (const id of curiousLine(raw, { name: getPlayerName(), songs: allSongs, albums: STUDIO_ALBUMS, guest })) unlock(id);
   if (guest || earnedAchievements["submit-guest-artist-song"] || challengeRunActive) return;
   const songs = allSongs;
-  import("./guesttitles.js").then(({ GUEST_TITLES }) => {
-    if (guestTitle(raw, GUEST_TITLES, songs)) unlock("submit-guest-artist-song");
-  }).catch(() => { /* offline before it was saved: the next try asks again */ });
+  loadGuestTitles().then((titles) => {
+    if (titles && guestTitle(raw, titles, songs)) unlock("submit-guest-artist-song");
+  });
+}
+// js/guesttitles.js, asked for at the first key on one of Taylor's pages, so it is there by Enter. Null
+// until then, and after a failed try (offline before it was saved), when the next key asks again.
+let guestTitles = null;
+function loadGuestTitles() {
+  if (guestTitles) return Promise.resolve(guestTitles);
+  return import("./guesttitles.js").then(({ GUEST_TITLES }) => (guestTitles = GUEST_TITLES)).catch(() => null);
+}
+// The guests whose song this line names, or none. Never on the guest shelf or in the lineup, where it may
+// be the answer. A title she sings somewhere ("Stay") is hers to be sung, so nothing is said of it: asked of
+// every song there is and never of the page's own, so it says nothing about which songs fit.
+function guestsNamed(raw) {
+  if (!guestTitles || gameType === "guest" || gameType === "lineup" || !guestTitle(raw, guestTitles, allSongs)) return [];
+  const np = normalizeLyric(raw);
+  if (allSongs.some((s) => [s._normLyrics, s._normLyricsBare].some((sung) => ` ${sung} `.includes(` ${np} `)))) return [];
+  return guestTitles.get(normalizeTitle(raw)).map((id) => GUESTS.find((g) => g.id === id)).filter(Boolean);
+}
+let guestNoteAt = -1;   // the line said last, so the next is another
+function rejectGuestSong(guests) {
+  const note = guestNote(guests, guestNoteAt, { line: lyricModeNow() });
+  guestNoteAt = note.at;
+  softRejectFlash(note.html);
 }
 
 // The lines above that cannot be the start of a title being typed. A signature and a title spelled
@@ -35459,7 +35481,8 @@ function allMatches(query) {
   // Over a line being sung the only guess is a title a word short, whether or not she sings those words too ("we
   // are never getting back together"): whoever wrote them has the title, and Enter still takes the line first
   // where the page would (submitAnswer).
-  if (!found.length) found = nearestSlips(by(singingSoFar(query) ? wordShortScore : slipMatchScore));
+  // A guest's title written out whole is no slip for one of hers.
+  if (!found.length && !guestsNamed(query).length) found = nearestSlips(by(singingSoFar(query) ? wordShortScore : slipMatchScore));
   const scored = [];
   for (const { song, match } of found) {
     // Late completions start at the beginning of a title and nowhere else: ranks 0-3 are the
@@ -38162,7 +38185,8 @@ function submitAnswer(song, isTimeout) {
         else if (!ddSteered && song && (song._norm === line || song === named)) song = pageTwin(song);
       } else {
         const raw = $("songInput").value;
-        song = pageTwin(resolveTypedTitle(raw));   // exact, then misplaced spaces, then a typo or two
+        // Exact, then misplaced spaces, then a typo or two, which a guest's title written out whole is not.
+        song = pageTwin(guestsNamed(raw).length ? typedTitleSong(typedTitleKey(raw)) : resolveTypedTitle(raw));
         // Not a title: try it as a lyric line. EXCEPT: a title-only page never accepts a sung
         // line (you must name the title), and when this round's tier-3 line
         // hint has been revealed the line is on screen, so accepting a typed line would just
@@ -38208,6 +38232,9 @@ function submitAnswer(song, isTimeout) {
       noteWrongSubmission(null);
       const said = normalizeTitle($("songInput").value || "");
       if (!lyricModeNow() && acronymSongs(said).length > 1) { softRejectFlash(acronymClashText(said)); return; }
+      // Ahead of "nearly": another artist's title, letter for letter, is not one of hers spelt badly.
+      const guests = guestsNamed($("songInput").value);
+      if (guests.length) { rejectGuestSong(guests); return; }
       // A whole title on a page that takes only a line: Enter did nothing at all, on the one page
       // where the player is most likely to have forgotten which it wants. True of any title, so it
       // says nothing about whether the song fits.
@@ -42017,6 +42044,7 @@ function wireInput() {
     // Kept for the page, and not forgotten when the line is emptied, or undo would bring the pasted words back.
     if (/^insertFrom(Paste|Drop|Yank)/.test(e.inputType || "")) answerPasted = true;
     if (input.value && switchSettleLeft() > 0) input.value = "";   // the tail of what the switch wiped
+    if (input.value && gameType !== "guest" && gameType !== "lineup") loadGuestTitles();
     rejectAnswered();
     resizeSongInput();
     // Hard/Ultra have no autocomplete: you type the full title.

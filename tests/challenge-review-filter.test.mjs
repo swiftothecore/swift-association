@@ -216,7 +216,7 @@ function typed(line, { mode = {}, rule = null, hintTier = 0, word = 'trouble', l
     normalizeTitle: util.normalizeTitle, $: () => input, rejectFlashTimer: null, performance,
     newSongRuleActive: () => false, impostorRuleActive: () => false, tapKnowledgeActive: () => false, commonRuleActive: () => false,
     rankMatches: () => [], resolveTypedTitle: () => null, pageTwin: (s) => s, matchLyricLine: () => null, markSungLine: (m) => m, offLimitsLyricSong: () => null,
-    acronymSongs: () => [], typedTitleSong: () => null, titleIndex: new Map(), nearlyATitle: () => false, shortOfALine: () => false, bothWords: [],
+    acronymSongs: () => [], guestsNamed: () => [], typedTitleSong: () => null, titleIndex: new Map(), nearlyATitle: () => false, shortOfALine: () => false, bothWords: [],
     bothRuleActive: () => false, promptWordLegible: () => true, nudgeLyricNeedsWord() {}, sungPhraseLongEnough: () => false, noteWrongSubmission() {},
     softRejectFlash: (html, keep) => out.push([plain(html), keep]) };
   lift(APP, ['submitAnswer', 'rejectNoMatch', 'justTheWord', 'lyricRequiredWords', 'lyricModeNow', 'effectiveDropdown', 'titleOnlyNow', 'switchRuleActive', 'asksForTitleWord',

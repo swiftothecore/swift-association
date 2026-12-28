@@ -2,12 +2,12 @@
 import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { curiousLine, backwardsTitle, guestTitle, runningCount, CURIOUS_TIMES } from "../js/curious.js";
+import { curiousLine, backwardsTitle, guestTitle, guestNote, runningCount, CURIOUS_TIMES } from "../js/curious.js";
 import { GUEST_TITLES } from "../js/guesttitles.js";
 import { guestTitlesOf } from "./helpers/guest-titles.mjs";
 import { lift } from "./helpers/lift.mjs";
 import { normalizeTitle } from "../js/util.js";
-import { ACH_BY_ID, ACH_GROUP_OF, FOUND_KEY, STUDIO_ALBUMS, GRAVEYARD } from "../js/config.js";
+import { ACH_BY_ID, ACH_GROUP_OF, FOUND_KEY, STUDIO_ALBUMS, GRAVEYARD, GUESTS } from "../js/config.js";
 import { noteRead, loadMetrics, resetAchievements, resetStatsAll } from "../js/storage.js";
 
 const read = (f) => readFileSync(new URL("../" + f, import.meta.url), "utf8");
@@ -68,6 +68,22 @@ test("a guest's title counts only when it is not one of hers, and the baked list
   assert.ok(guestTitle("deja vu", GUEST_TITLES, songs));
   assert.ok(!guestTitle("", GUEST_TITLES, songs));
   for (const { title } of songs) assert.ok(!guestTitle(title, GUEST_TITLES, songs), title);
+});
+
+test("a guest's song is named, the first line comes first, and none comes twice running", () => {
+  const olivia = [{ id: "olivia-rodrigo", name: "Olivia Rodrigo" }], harry = [{ id: "harry-styles", name: "Harry Styles" }];
+  const wicked = [{ id: "wicked-soundtrack", name: "Wicked" }];
+  const plain = (n) => n.html.replace(/<[^>]+>/g, "");
+  const all = (g, opts) => [0, 1, 2, 3, 4].flatMap((last) => [0, 0.25, 0.5, 0.75, 0.99].map((r) => guestNote(g, last, { ...opts, random: () => r })));
+  assert.equal(plain(guestNote(olivia)), "Haha, nice try. That's an Olivia Rodrigo song. Name one of Taylor's.");
+  assert.equal(plain(guestNote(harry)), "Haha, nice try. That's a Harry Styles song. Name one of Taylor's.");
+  assert.equal(new Set(all(olivia).map(plain)).size, 5);
+  assert.ok(all(harry).some((n) => plain(n) === "That's Harry Styles. Wrong guy."));
+  assert.ok(!all(olivia, { line: true }).some((n) => n.at === 0), "a page that wants a line never asks for a song");
+  for (let last = 0; last < 5; last++) for (const r of [0, 0.5, 0.99]) assert.notEqual(guestNote(olivia, last, { random: () => r }).at, last);
+  assert.equal(plain(guestNote([...olivia, ...harry])), "Good song. Not Taylor's, though.", "a title two guests share names neither");
+  for (const g of GUESTS) assert.equal(all([g]).some((n) => /Wrong (girl|guy)/.test(n.html)), g.id !== "wicked-soundtrack", g.id);
+  for (const ids of GUEST_TITLES.values()) for (const id of ids) assert.ok(GUESTS.some((g) => g.id === id), id);
 });
 
 test("thirteen running means the same thing thirteen times, and a break starts again", () => {

@@ -71,6 +71,30 @@ export function guestTitle(line, titles, songs) {
   return !!said && titles.has(said) && !songs.some((s) => normalizeTitle(s.title) === said);
 }
 
+/* What the page says to a guest's song. `guests` are the ones with a song of that title, as
+   { id, name }, and `last` is the line said before, so none comes twice running. A visit opens on the
+   first. A title two of them share is nobody's in particular, so only the line with no name in it is
+   true of it. `line` is on for a page that takes a sung line, where asking for a song would be wrong.
+   A new guest needs a word in WRONG, or that line is left out for them. */
+const WRONG = { "olivia-rodrigo": "girl", "hannah-montana": "girl", "billie-eilish": "girl", "ariana-grande": "girl",
+  "harry-styles": "guy", "sabrina-carpenter": "girl", "beyonce": "girl", "miley-cyrus": "girl" };
+export function guestNote(guests, last = -1, { line = false, random = Math.random } = {}) {
+  const good = "Good song. Not <b>Taylor's</b>, though.";
+  if (guests.length !== 1) return { at: 2, html: good };
+  const [{ id, name }] = guests, who = `<b>${name}</b>`, wicked = id === "wicked-soundtrack";
+  const song = wicked ? `a song from ${who}` : `${/^[AEIOU]/.test(name) ? "an" : "a"} ${who} song`;
+  const lines = [
+    line ? null : `Haha, nice try. That's ${song}. Name one of <b>Taylor's</b>.`,
+    WRONG[id] ? `That's ${who}. Wrong ${WRONG[id]}.` : null,
+    good,
+    `${who} doesn't count here.`,
+    `So close. Except that's ${who}.`,
+  ];
+  if (last < 0 && lines[0]) return { at: 0, html: lines[0] };
+  const open = lines.map((html, at) => ({ html, at })).filter((l) => l.html && l.at !== last);
+  return open[Math.floor(random() * open.length)];
+}
+
 /* The same thing done over and over: hand it what was touched each time, and it says how many
    times running that has now been. Another thing starts the count again. */
 export function runningCount() {

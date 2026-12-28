@@ -30,7 +30,7 @@ const world = (() => {
     albumWordMap: {}, albumOrder: [], wordBuckets: {}, rareFindMax: 5, lyricVocab: new Set(), lyricApostrophes: new Map(), promptRxCache: new Map(),
     gameType: 'classic', currentChallenge: null, focusAlbum: null, currentWord: '', currentSongs: [], chainLetter: '', warpWords: null, hintTier: 0,
     currentMode: config.MODES.medium, bonusGame: null, roundLyricOnly: false, huntPassed: false, perkNoTitleOff: false, giveawaysHidden: true,
-    ddSteered: false, ddDeclined: false, enterHeldFor: '', activeIndex: 0, dropdownItems: [], dropdownTotal: 0, markSungLine: (m) => m,
+    ddSteered: false, guestsNamed: () => [], ddDeclined: false, enterHeldFor: '', activeIndex: 0, dropdownItems: [], dropdownTotal: 0, markSungLine: (m) => m,
     softRejectFlash: (html) => said.push(html), countWord: (n) => ['', '', '', '', 'four'][n] });
   vm.runInContext(section('const MIN_LYRIC_WORDS =', 'let currentMode =') + section('function wordRegex(', '// Marginalia warning:') +
     section('function snapshotCorpus()', '// Put Taylor') + section('function baseTitleOf(', '// The song a variant is') +
