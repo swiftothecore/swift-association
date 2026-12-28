@@ -1243,6 +1243,7 @@ function seenHeight() {
   return view ? view.height * (view.scale || 1) : window.innerHeight;
 }
 let keyboardInset = "";
+let hintShape = "";   // the page the hints were last worded for
 function refreshAnswerViewport(e) {
   // Called on every focus, and every frame a phone's viewport slides. With no writing line on the
   // page there is nothing to fit, and measuring for one laid the results page out twice.
@@ -1263,6 +1264,12 @@ function refreshAnswerViewport(e) {
   // line, and the row stays: laid out afresh under the finger, the button was missed.
   screens.game.toggleAttribute("data-slim", touchFirst() && gameType !== "challenge" && window.innerWidth > 560 && seenHeight() < 200
     && (document.activeElement === $("songInput") || screens.game.hasAttribute("data-slim")));
+  // The hints' sentence was worded to fit the page as it was: turned, or on its side, it is worded again.
+  const shape = window.innerWidth + (screens.game.hasAttribute("data-slim") ? "s" : "");
+  if (hintShape !== shape) {
+    hintShape = shape;
+    if (hintTier > 0 && !roundLocked) { renderPromptChrome(); applyInputHints(); }
+  }
   resizeSongInput();
   const follow = e?.type !== "scroll";
   fitAnswerDropdown($("dropdown"), $("songInput"), follow); wordListHead();
@@ -25736,6 +25743,15 @@ function releasePageLines() {
   }
 }
 
+// Whether a prompt keeps to one row of the empty line. Two would move everything under it.
+let askPen = null;
+function askFits(input, ask) {
+  const css = getComputedStyle(input), words = getComputedStyle(input, "::placeholder");
+  askPen = askPen || document.createElement("canvas").getContext("2d");
+  askPen.font = `${words.fontStyle} ${words.fontWeight} ${words.fontSize} ${words.fontFamily}`;
+  const wide = askPen.measureText(ask).width + ask.length * (parseFloat(words.letterSpacing) || 0);
+  return wide + 2 <= input.clientWidth - parseFloat(css.paddingLeft) - parseFloat(css.paddingRight);
+}
 function applyInputHints() {
   const input = $("songInput");
   const hint = $("gameHint");
@@ -25752,7 +25768,10 @@ function applyInputHints() {
   // already, and a player would start at the second one.
   if (hintTier > 0) {
     const letter = hintTitleShape().letter;
-    if (hintTier >= 2) input.placeholder = window.innerWidth - (settings.textSize === "large" ? 52 : 0) < 340 ? `starts with ${letter}…` : `a title starting with ${letter}…`;
+    // A sung line counts until the last hint, so the second still asks for one.
+    if (hintTier >= 2) input.placeholder = (hintTier === 2 && !titleOnlyNow()
+      ? [...(phoneViewport() ? [] : [`starts with ${letter}… or sing me the line`]), `starts with ${letter}… or the line`, `${letter}… or the line`]
+      : [`a title starting with ${letter}…`, `starts with ${letter}…`]).find((ask, i, asks) => i === asks.length - 1 || askFits(input, ask));
     hint.innerHTML = `<span class="hint-bit">${escapeHtml(hintSaid())}</span>`;
     hint.dataset.form = "long";
     hint.hidden = false;
@@ -25903,11 +25922,11 @@ function renderHintAffordance() {
 /* THERE IS NO HINT PANEL. Each hint changes something the page already has, and the instructions under the
    line say in plain words what changed (hintSaid):
      1  the album: the sentence over the word names it, and the highlighter behind the word turns its colour
-     2  the title: the answer line is ruled in one piece a word, and its prompt asks for the first letter
+     2  the title: the answer line's own prompt asks for the first letter, and the instructions count its words
      3  the line:  the rest of the lyric is written in round the word
    The first and last are renderPromptChrome's to draw, because it owns the word and its label. Five designs that
    set the clues out on something of their own (a card, notes, a pencil, blanks, stamps) were turned down for
-   being exactly that: scripts/ui/hints. */
+   being exactly that: scripts/ui/hints. So was ruling the answer line in one piece a word. */
 
 // Reveal the next hint tier. Album Focus skips tier 1 (see albumHintLadder), so its first press reveals the
 // count with the title's shape.
@@ -25936,15 +25955,34 @@ function useHint() {
   if (hintTier >= 3) requestAnimationFrame(() => bringPageUp());
 }
 
-const hintLine = () => censor(extractLineWithWord(roundHintSong.lyrics, currentWord, effectiveStrict()));
-const hintLineUp = () => hintTier >= 3 && !!roundHintSong;
-// The title's first letter and how many words it has.
+// The lyric the last hint writes: one that does not sing the title too, if the song has one, and tidied.
+function hintLine() {
+  const { lyrics, title } = roundHintSong, first = extractLineWithWord(lyrics, currentWord, effectiveStrict());
+  const flat = (t) => ` ${t.toLowerCase().replace(/’/g, "'").replace(/[^\p{L}\p{N}' ]+/gu, " ").replace(/\s+/g, " ").trim()} `;
+  const name = flat(mainTitle(title)), exact = wordRegex(currentWord, true), rx = exact.test(first) ? exact : wordRegex(currentWord);
+  const line = [first, ...lyrics.split("\n")].map((l) => tidyLyric(l, rx)).find((l) => rx.test(l) && !flat(l).includes(name));
+  return censor(line || tidyLyric(first, rx));
+}
+// A line on its own: without the backing vocals in brackets, unless they are what sings the word, and without a
+// quotation mark whose partner is on another line.
+function tidyLyric(line, rx) {
+  let t = line.replace(/\([^)]*\)\s*/g, "").replace(/\s+([,.?!;:])/g, "$1").replace(/\s+"$/, '"').trim();
+  if (!rx.test(t)) t = line.trim();
+  if ((t.match(/"/g) || []).length % 2) t = t.startsWith('"') ? t.slice(1) : t.replace(/"(?=[^"]*$)/, "");
+  return t;
+}
+// A title without what is in brackets after it: nobody counts "(10 Minute Version)" as part of the name.
+const mainTitle = (title) => title.replace(/\s*[([][^)\]]*[)\]]/g, "").trim() || title;
+// Once the page is answered the lyric is on the song's own card, and the word stands alone again.
+const hintLineUp = () => hintTier >= 3 && !!roundHintSong && !roundLocked;
+// How the title starts and how many words it has. T says nothing of a title that starts with The.
 function hintTitleShape() {
   const title = roundHintSong.title || "";
   // A letter or a digit: "22" starts with a 2, and a letters-only search printed "?" for it.
-  return { letter: (title.match(/[a-z0-9]/i) || ["?"])[0].toUpperCase(),
+  const the = title.match(/^The ([a-z0-9])/i);
+  return { letter: the ? `“The\u00a0${the[1].toUpperCase()}”` : (title.match(/[a-z0-9]/i) || ["?"])[0].toUpperCase(),
     // An ellipsis written between two words parts them: "Come Back...Be Here" is four words.
-    words: titleWordCount(title.replace(/(?<=\p{L})(?:\.{2,}|…)(?=\p{L})/gu, " ")) };
+    words: titleWordCount(mainTitle(title).replace(/(?<=\p{L})(?:\.{2,}|…)(?=\p{L})/gu, " ")) };
 }
 // A record's name as a sentence takes it after "from". Some shelves are not albums, and an album named for
 // whoever made it reads as naming them.
@@ -25953,14 +25991,15 @@ const HINT_SHELVES = { "Collaborations": "the collaborations", "Soundtracks": "t
 function hintAlbumInWords(album, short = false) {
   return HINT_SHELVES[album] || (GUESTS.some((g) => g.name === album) ? `the ${album} album` : short ? sleeveName(albumInWords(album)) : albumInWords(album));
 }
-// What the last hint changed, in one sentence or two.
+// What the last hint changed, in one sentence or two. Every song with the word counts, whatever the sentence over
+// the word asks for, so the first hint says that too.
 function hintSaid() {
-  const { letter, words } = hintTitleShape(), n = songCount(currentSongs), only = n === 1;
-  const shaped = `starts with ${letter} and is ${countWord(words)} word${words === 1 ? "" : "s"} long.`;
-  const said = hintTier >= 3 ? `That’s a line from it. The title starts with ${letter}.`
-    : hintTier === 1 ? (only ? "Only one song has it, and it’s" : `${n} songs have it. One of them is`) + ` from ${hintAlbumInWords(roundHintSong.album || "")}.`.replace(/([.?!])\.$/, "$1")   // one record is called "…WHERE DO WE GO?"
-    : albumHintLadder() ? (only ? "Only one song here has it. It " : `${n} songs here have it. One of them `) + shaped
-    : (only ? "It " : "That one ") + shaped;
+  const { letter, words } = hintTitleShape(), n = songCount(currentSongs), only = n === 1, album = roundHintSong.album;
+  const long = `${countWord(words)} word${words === 1 ? "" : "s"}`, shaped = `starts with ${letter} and is ${long} long.`;
+  const said = hintTier >= 3 ? `That’s a line from it. The title is ${long}, starting with ${letter}.`
+    : hintTier === 1 ? (only ? "Only one song has it, and it’s" : `${n} songs have it, and any will do. One is`) + ` from ${hintAlbumInWords(album || "")}.`.replace(/([.?!])\.$/, "$1")   // one record is called "…WHERE DO WE GO?"
+    : albumHintLadder() ? (only ? "Only one song here has it. It " : `${n} songs here have it, and any will do. One `) + shaped
+    : (only || !album ? "It " : `The one from ${hintAlbumInWords(album, phoneViewport())} `) + shaped;
   return said + (hintTier < 3 && hintBudgetLeft <= 0 ? " No more hints this run." : "");
 }
 
@@ -25971,16 +26010,14 @@ function renderHintPrompt(wrap, label, fresh) {
   // A guest's record has no colour in her palette, and wears the run's own bead.
   if (named) wrap.style.setProperty("--alb", albumColor(song.album) || "var(--bead)"); else wrap.style.removeProperty("--alb");
   wrap.toggleAttribute("data-album", named);
-  const area = document.querySelector("#screen-game .input-area");
-  if (song && hintTier >= 2) area.dataset.ruled = fresh && !area.hasAttribute("data-ruled") ? "fresh" : ""; else area.removeAttribute("data-ruled");
-  area.style.setProperty("--pieces", song && hintTier >= 2 ? hintTitleShape().words : 1);
   if (song) {
     // Word Swap's eraser lies over the end of a phone's label, so there the name is only in the sentence below.
     const phone = phoneViewport(), from = named && !(phone && wordActBtn())
       ? ` from <span class="hint-album${fresh && hintTier === 1 ? " is-fresh" : ""}" style="--alb:${albumColor(song.album) || "var(--bead)"}">${escapeHtml(hintAlbumInWords(song.album, phone))}</span>` : "";
     // The fullest wording that keeps to its row. A record too long for all of them is named in the sentence below.
-    const asks = line ? [...(phone && from ? [] : [`name the song${from} that goes`]), `the one${from} that goes`, `a line${from}`, "name the song that goes"]
-      : from ? [`${lastPageKnown() ? "one last" : "write a"} song${from} with`, `a song${from} with`, label.innerHTML] : [];
+    const asks = line ? [...(phone && from ? [] : [`name the song${from} that goes`]), `the one${from} that goes`,
+        ...(from ? [`${from.trim()} it goes`, `${from.trim()}:`] : []), "name the song that goes", "the one that goes"]
+      : from ? [`${lastPageKnown() ? "one last" : "write a"} song${from} with`, `a song${from} with`, `${from.trim()} with`, label.innerHTML] : [];
     for (const ask of asks) { label.innerHTML = ask; if (hintNameFits(label)) break; }
   }
 
@@ -26022,11 +26059,12 @@ function renderHintPrompt(wrap, label, fresh) {
 
 // Whether the sentence over the word is on one row, and clear of the rarity stamp pressed at the end of it.
 function hintNameFits(label) {
-  const words = document.createRange(), stamp = $("rarityStamp");
+  const words = document.createRange(), stamp = $("rarityStamp"), css = getComputedStyle(label);
   words.selectNodeContents(label);
-  const right = words.getBoundingClientRect().right, name = label.querySelector(".hint-album");
-  return !name || (label.scrollHeight < 2 * parseFloat(getComputedStyle(label).fontSize)
-    && right <= (stamp.classList.contains("show") ? stamp.getBoundingClientRect().left - 4 : label.getBoundingClientRect().right - parseFloat(getComputedStyle(label).paddingRight)));   // the padding is the hearts' on a phone
+  if (label.scrollHeight >= 2 * parseFloat(css.fontSize)) return false;
+  // On its side a phone has no stamp, and the sentence stands beside the word.
+  return screens.game.hasAttribute("data-slim") || words.getBoundingClientRect().right
+    <= (stamp.classList.contains("show") ? stamp.getBoundingClientRect().left - 4 : label.getBoundingClientRect().right - parseFloat(css.paddingRight));   // the padding is the hearts' on a phone
 }
 
 // The hint stamp (styles.css, "Hints"): up while there is a hint to give, and gone after the last. Custom mode
@@ -38571,6 +38609,7 @@ function submitAnswer(song, isTimeout) {
   // Bullet Holes: every rung of the hint ladder burned on this page and the page missed anyway.
   // A timeout counts: the hints were still spent, and the page was still lost.
   if (!correct && hintTier >= 3) unlock("miss-round-after-every-hint");
+  if (hintTier >= 3) renderPromptChrome();   // the lyric goes to the song's card
   // The page's own losing answer joins the log, so a LATER page can see it travel (above).
   if (!correct && song && !isTimeout) noteWrongSubmission(song, { burned: true });
   // The Words I Held Back, on a page of several songs, where the line is not taken at the bell (it is given

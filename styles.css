@@ -13224,6 +13224,10 @@
   #screen-game[data-slim] :is(.word-label, .rarity-stamp) { display: none; }
   #screen-game[data-slim] .word-wrap { float: left; width: 47%; margin: 0; text-align: left; }
   #screen-game[data-slim] .word { font-size: 40px; line-height: 1.1; }
+  /* With a hint up: the sentence that names the album beside the word, and the lyric the width of the page. */
+  #screen-game[data-slim] .word-label:has(.hint-album):has(~ .word-wrap:not([data-line])) { display: block; float: right; width: 50%; margin: 8px 0 0; }
+  #screen-game[data-slim] .word-wrap[data-line] { width: 100%; max-width: none; }
+  #screen-game[data-slim] .word-wrap[data-line] .sung { font-size: 23px; }
   #screen-game[data-slim] .timer-wrap { float: right; width: 47%; max-width: none; margin: 11px 0 0; }
   #screen-game[data-slim] :is(#playArea, #feedback) { clear: both; }
   #screen-game[data-slim] .dropdown { --row: 34px; }
@@ -13502,6 +13506,8 @@
   #playArea:has(.reject-flash.show) :is(.hint, .verse-meter, .excluded-note, .under-note) {
     opacity: 0; transition: opacity 0.15s;
   }
+  /* On a phone the hint's words stand well under the note, and are wanted most just after a wrong guess. */
+  #playArea.hint-first:has(.reject-flash.show) > .hint { opacity: 1; }
   /* A title turned away a moment ago and a tap in the same place must not pass the page. */
   #playArea:has(.reject-flash.show) .hunt-pass { pointer-events: none; }
   #playArea:has(#dropdown.show) .under-list { visibility: hidden; }
@@ -13942,7 +13948,8 @@
      and that is all: what a hint has to say is written into the page itself (renderHintPrompt, hintSaid). The
      nudge rocks the stamp rather than pulsing a wash behind it. */
   .hint-btn {
-    margin: 0; padding: 10px 13px 8px; cursor: pointer; white-space: nowrap;
+    margin: 0; padding: 10px 13px 8px; cursor: pointer; white-space: nowrap; text-align: center;
+    min-width: calc(13ch + 45px);   /* the longest of its three questions, so the pass beside it stays put */
     font-family: var(--type); font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
     font-size: calc(12.5px + var(--text-size-adjust)); line-height: 1;
     color: var(--ink-accent); background: color-mix(in srgb, var(--ink-accent) 7%, var(--paper));
@@ -13967,6 +13974,7 @@
      hint takes the stamp off it. */
   .ask-row { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 40px; margin-top: 14px; }
   .ask-row:not(:has(> :not([hidden]))) { display: none; }
+  .hint-last > .ask-row:not(:has(> :not([hidden]))) { display: flex; }   /* a computer's page keeps it, with no pass to stand there */
   /* A phone's page with hints on it (applyInputHints): the line, the row, and last the instructions, which would
      otherwise put the stamp under the keyboard. The markup keeps the computer's order. */
   .hint-first { display: flex; flex-direction: column; }
@@ -13986,45 +13994,42 @@
   @keyframes hint-album-in { from { clip-path: inset(-20% 100% -20% 0); } to { clip-path: inset(-20% -4% -20% 0); } }
   .word-wrap[data-album] { --word-swipe: color-mix(in srgb, var(--alb) var(--alb-strong, 46%), transparent); }
   :root[data-theme="dark"] { --alb-strong: 62%; }
-
-  /* 2. THE TITLE rules the answer line in one piece a word. Its first letter is asked for by the line's own
-     prompt, and never drawn standing on it (applyInputHints). */
-  @property --rule-gap { syntax: "<length>"; inherits: false; initial-value: 0px; }
-  :is(#screen-game, [data-flip-id="screen-game"]) .input-area[data-ruled] { border-bottom-color: transparent; }
-  .input-area[data-ruled]::after {
-    --rule-gap: 15px;
-    content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 3px; pointer-events: none;
-    --piece: calc((100% - (var(--pieces) - 1) * var(--rule-gap)) / var(--pieces));
-    background-color: var(--ink);
-    --cuts: repeating-linear-gradient(90deg, #000 0 var(--piece), transparent var(--piece) calc(var(--piece) + var(--rule-gap)));
-    -webkit-mask: var(--cuts); mask: var(--cuts);
+  /* The dark albums' inks sink into the night sheet, so they are raised (see --lift-line), less than a bare mark
+     is, because white writing goes over these. */
+  @supports (color: oklch(from red max(l, 0.62) c h)) {
+    :root[data-theme="dark"] .hint-album { --alb-lit: color-mix(in srgb, oklch(from var(--alb) max(l, 0.56) c h) 62%, transparent);
+      background-image: linear-gradient(103deg, transparent 0 3px, var(--alb-lit) 3px calc(100% - 3px), transparent calc(100% - 3px)); }
+    :root[data-theme="dark"] .word-wrap[data-album] { --word-swipe: color-mix(in srgb, oklch(from var(--alb) max(l, 0.56) c h) 62%, transparent); }
   }
-  .input-area[data-ruled]:has(#songInput:focus)::after { background-color: var(--ink-accent); }
-  .input-area[data-ruled="fresh"]::after { animation: hint-rule-parts 0.34s ease-out backwards; }
-  @keyframes hint-rule-parts { from { --rule-gap: 0px; } }
-  #screen-game .input-area[data-ruled]:has(#songInput.reject-pulse) { animation: none; }
-  .input-area[data-ruled]:has(#songInput.reject-pulse:not(.is-good))::after { animation: hint-rule-reject 0.5s ease; }
-  @keyframes hint-rule-reject { 50% { background-color: #b23a3a; } }
+
+  /* 2. THE TITLE's first letter is asked for by the answer line's own prompt, and never drawn standing on it (applyInputHints). */
 
   /* 3. THE LINE is written in round the word, which stays the word: the same size, on the same swipe. */
   /* Rows may break inside the lyric but not where it meets the word, or a comma could start the next one. */
   .word-wrap[data-line] { max-width: 560px; margin-left: auto; margin-right: auto; white-space: nowrap; text-wrap-style: balance; }
-  .word-wrap[data-line] .sung { white-space: normal; font: 600 calc(33px + var(--text-size-adjust))/1.2 var(--hand); color: var(--ink); }
+  .word-wrap[data-line] .sung { white-space: normal; font: 600 calc(33px + var(--text-size-adjust))/1.2 var(--hand); color: var(--ink-soft); }
   .word-wrap[data-line] .word { padding: 0 5px; left: 0; line-height: 0.95; }
-  .sung b { font-weight: inherit; }
+  .sung b {   /* the word again, further along the line */
+    font-weight: inherit; color: var(--ink); padding: 0 3px; margin: 0 -3px;
+    background: linear-gradient(103deg, transparent 0 2px, var(--word-swipe, transparent) 2px calc(100% - 2px), transparent calc(100% - 2px)) 0 70% / 100% 55% no-repeat;
+  }
+  /* It runs the width of the page, so it starts lower, clear of the sentence and of the stamp, which stays put.
+     A phone's hearts have their own room for this (.lives-tally). */
+  .word-wrap[data-line] { margin-top: 18px; }
+  .word-wrap[data-line]:has(> .rarity-stamp.show) { margin-top: 28px; }
+  .word-wrap[data-line] > .rarity-stamp { translate: 0 -22px; }
+  @media (max-width: 480px) { .word-act:has(> .path-skip-btn) + .word-wrap[data-line]:has(> .rarity-stamp.show) { margin-top: 42px; } }
+  @media (max-width: 560px) { .lives-tally.show ~ .word-wrap[data-line] > .rarity-stamp { translate: none; } }
   .word-wrap[data-line="fresh"] .sung-word { animation: hint-word-in 0.26s calc(140ms + var(--k) * 45ms) ease-out backwards; }
   @keyframes hint-word-in { from { opacity: 0; } }
 
   @media (max-width: 620px) {
     .hint-album { font-size: calc(21px + var(--text-size-adjust)); }
-    .input-area[data-ruled]::after { --rule-gap: 9px; }
     .word-wrap[data-line] .sung { font-size: calc(25px + var(--text-size-adjust)); }
   }
   body[data-reduce-motion="on"] :is(.hint-album, .sung-word) { animation: none; }
-  body[data-reduce-motion="on"] .input-area[data-ruled]::after { animation: none; }
   @media (prefers-reduced-motion: reduce) {
     body:not([data-reduce-motion="off"]) :is(.hint-album, .sung-word) { animation: none; }
-    body:not([data-reduce-motion="off"]) .input-area[data-ruled]::after { animation: none; }
   }
 
   /* ---- Impostor challenge ---- */

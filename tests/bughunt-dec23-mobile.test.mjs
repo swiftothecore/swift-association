@@ -85,7 +85,7 @@ test("a focus on a page with no writing line measures nothing", () => {
   const context = vm.createContext({ Math, window: { innerHeight: 844 }, screens: { game: screen(false), bonusplay: screen(false) },
     document: { documentElement: { style: { setProperty: () => { writes++; } } } }, $: () => null,
     resizeSongInput: () => { fits++; }, fitAnswerDropdown() {}, wordListHead() {}, signsListHead() {}, refitCoachmark() {}, showTrackRow() {}, touchFirst: () => false });
-  vm.runInContext(`let keyboardInset = "";\n${fn("refreshAnswerViewport")}`, context);
+  vm.runInContext(`let keyboardInset = "", hintShape = "", hintTier = 0;\n${fn("refreshAnswerViewport")}`, context);
   vm.runInContext("refreshAnswerViewport()", context);
   assert.deepEqual([writes, fits], [0, 0]);
   context.screens.game = screen(true);
