@@ -1284,7 +1284,8 @@ export function initDev(api) {
           console.log("[dev] the tag would copy:\n" + [p.text, p.url].filter(Boolean).join("\n"));
           toast("share payload in console");
         }),
-        btn("turn the tag", () => toast(api.share.turn()))),
+        btn("turn the tag", () => toast(api.share.turn())),
+        btn("a friend's challenge", () => toast(api.share.sent()))),
     row(btn("card meta", () => { console.log("[dev] bracelet card", api.card.meta()); toast("card meta in console"); }),
         btn("open card SVG", () => api.card.open())),
     // The strand's own gallery: a bead's finish carries meaning now (matte for a hint, pearl

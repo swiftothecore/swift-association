@@ -3,6 +3,7 @@ import { $, escapeRegExp, escapeHtml, prefersReducedMotion, shuffle, chance, pap
 import { guestStampHTML } from "./gueststamp.js";
 import "./credential-guard.js";
 import { offlineSettingsHTML, mountOfflineSettings, readOfflineStatus, inSafari, onIPhone } from "./offline.js";
+import { TAG_W, TAG_H, tagFace, tagThread, lyingTag } from "./tradetag.js";
 import { SITE_URL, copyToClipboard, canSharePictures, sharePicture } from "./share.js";
 import { ctaContentHTML, initCtaInteractions } from "./cta.js";
 import { anniversaryFinishFor, anniversaryFinishList, birthdayFinishFor, christmasFinishFor, newYearFinishFor, guestDayFinishFor, guestDayFor, thirteenthFinishFor, layoutAnniversaryArt } from "./anniversarycta.js";
@@ -5368,6 +5369,30 @@ function superHardTierOpen() {
   return gated.length > 0 && gated.every(challengeMasteryReached);
 }
 
+/* ---------- A challenge sent by a friend ----------
+   The address the tag on a challenge copies: ?challenge= and its id. Opening it lays that challenge's
+   own briefing over the front page (openSentChallenge), to play there and then or to put away.
+
+   A challenge still locked here is LENT for the visit: it can be played, and replayed off its results
+   page, with no token spent, while the shelf goes on showing it locked. Beating it keeps it
+   (markChallengeDefeated). Anybody can write such an address by hand, and all it saves them is a token,
+   since the win is still theirs to earn. A Mastery challenge is never lent, because nothing opens one of
+   those early, and a dark side has no address at all. */
+let sentChallenge = null, lentChallenge = null;
+const challengeInvite = (c) => `${c.name} · Swift to the Song Association\n${c.desc}\n${SITE_URL}/?challenge=${c.id}`;
+// Off the address as the notebook opens, and out of the bar, so a reload or a copied address does not carry it on.
+function takeChallengeFromAddress() {
+  try {
+    const params = new URLSearchParams(location.search);
+    if (!params.has("challenge")) return;
+    const id = params.get("challenge");
+    params.delete("challenge");
+    const qs = params.toString();
+    history.replaceState(history.state, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
+    if (Object.hasOwn(CHALLENGE_BY_ID, id)) sentChallenge = id;
+  } catch (e) { /* history blocked: the page opens as it always does */ }
+}
+
 // True if the player can start this challenge right now. Mastery-gated challenges open
 // purely on Mastery level (never via tokens); others on free/already-unlocked.
 function challengeUnlocked(id, record) {
@@ -5472,6 +5497,7 @@ function markChallengeDefeated(id, score, dark, lower, clean) {
     if (beats(score, rec.darkBest)) { rec.darkBest = score; rec.darkJudged = true; }
   } else {
     rec.defeated = true;
+    if (lentChallenge === id) rec.unlocked = true;   // a friend's link lent it, and beating it keeps it
     if (beats(score, rec.best)) { rec.best = score; rec.judged = true; }
   }
   st[id] = rec;
@@ -17402,6 +17428,20 @@ function tokenRouteHTML() {
 
 let challUnlockedAt = 0;   // when a pointer last tore a ticket (see startFromCard)
 
+// The tag at the foot of an open card. It copies the link and says so in its own hand, then goes back.
+function wireDareTag(tag, c) {
+  if (!tag) return;
+  const print = (hand) => { tag.innerHTML = lyingTag("DARE A FRIEND", hand); };
+  tag.setAttribute("aria-label", `Dare a friend: copy the link to ${c.name}`);
+  let back = null;
+  tag.addEventListener("click", async () => {
+    const ok = await copyToClipboard(challengeInvite(c));
+    clearTimeout(back);
+    print(ok ? "link copied" : "didn’t copy");
+    sayChallenge(ok ? "Link copied. Paste it to a friend." : "The copy didn’t work.");
+    back = setTimeout(() => print("copy the link"), 2600);
+  });
+}
 function renderChallengeDetail(id) {
   const el = $("challDetail");
   if (!el) return;
@@ -17635,7 +17675,9 @@ function renderChallengeDetail(id) {
     // note about the dark side reads best directly beneath the button it describes.
     // The return path sits below both because it is about access to the challenge, never the
     // light/dark rules being previewed, and it must not crowd Play out of the action row.
-    returnPanel + darkPeek;
+    returnPanel + darkPeek +
+    (open ? `<button type="button" class="friend-tag dare-tag" data-dare>${lyingTag("DARE A FRIEND", "copy the link")}</button>` : "");
+  wireDareTag(el.querySelector("[data-dare]"), c);
 
   // Flipping the card is a class on the root, not a rebuild: both sides are already sitting
   // in the cell, so nothing is re-rendered or re-measured.
@@ -24601,7 +24643,7 @@ function dailyAlbumShort(dateStr, first = "her debut") {
 }
 /* ---------- A friend's bracelet ----------
    The address the copy tag leaves at the foot of a result carries that result: the day, thirteen marks, and the seconds. Opening
-   it ties the game's own manila tag to the Daily ticket, and once this player's day is done the friend's strand hangs under theirs.
+   it ties the game's own leather tag to the Daily ticket, and once this player's day is done the friend's strand hangs under theirs.
    There is no server, no name, and nothing that says who did better. The score is counted off the marks, never read, so the two
    cannot disagree. Anybody can still write a link by hand, which is harmless only while nothing here ranks: nothing may.
    The address is open to anybody, so nothing but this exact shape is read, a day that has a ticket, and none of it is printed.
@@ -24646,7 +24688,7 @@ function isOwnStrand(friend) {
   const own = loadDailyResult(friend.day);
   return !!own && strandMarks(own.roundResults || [], own.roundAlbums || []) === friend.marks && Math.round(own.tm || 0) === (friend.time || 0);
 }
-// The copy tag's own card laid on its side, tied through a hole in the foot of the ticket.
+// The results page's own tag laid on its side, tied through a hole in the foot of the ticket.
 function renderFriendTag(done) {
   $("friendTag")?.remove();
   const today = todayKey();
@@ -24660,18 +24702,12 @@ function renderFriendTag(done) {
   const both = days > 0 && !!loadDailyResult(friend.day);
   const [type, hand] = days === 0 || both ? [`A FRIEND GOT ${friend.score} OF ${TOTAL_ROUNDS}`, both || done ? "see both" : "your turn"]
     : [`THAT ONE ${days > 0 ? "WAS" : "IS"} ${(Math.abs(days) < 7 ? named({ weekday: "long" }) : named({ month: "short", day: "numeric" })).toUpperCase()}’S`, days > 0 ? "here’s today’s" : "not yet"];
-  const hx = 32 + type.length * 8.2 + 11, w = Math.round(hx + { "your turn": 58, "see both": 55, "here’s today’s": 86, "not yet": 46 }[hand] + 13);
   // Hung for today it is the ticket's own, and the ticket is the button. Hung for a day gone by it opens a page nothing else here does.
   const tag = document.createElement(both ? "button" : "div");
   if (both) tag.type = "button";
   tag.id = "friendTag";
   tag.className = "friend-tag";
-  tag.innerHTML = `<svg viewBox="0 0 ${w} 42" width="${w}" role="img" aria-label="${type.toLowerCase()}, ${hand}">` +
-    `<path class="tag-stock" d="M1.2 12.9 L10.5 1.4 L${w - 2.6} 1.1 Q${w - 1.1} 1.1 ${w - 1.1} 2.6 L${w - 1.4} 39.3 Q${w - 1.4} 40.8 ${w - 2.9} 40.8 L10.2 40.6 L1.3 29.3 Z"/>` +
-    `<circle class="tag-ring" cx="14" cy="21" r="6"/><circle class="tag-hole" cx="14" cy="21" r="2.5"/>` +
-    `<text class="tag-type" x="32" y="25">${type}</text><text class="tag-hand" x="${hx.toFixed(1)}" y="26.4">${hand}</text>` +
-    `<circle class="friend-eye" cx="15.4" cy="-13" r="2.3"/>` +
-    `<g class="friend-thread"><path d="M14.2 -13.4 C12.4 -6.2 11.9 7.4 13.1 20.6"/><path d="M16.5 -12.6 C18.3 -4.6 17.5 9 15.1 20.8"/></g></svg>`;
+  tag.innerHTML = lyingTag(type, hand, `${type.toLowerCase()}, ${hand}`);
   // It hangs off the ticket and reads as a way in, so a press on it is the ticket's. The ticket is the button, for a keyboard and a screen reader.
   if (days >= 0) {
     tag.classList.add("is-way-in");
@@ -27083,7 +27119,7 @@ function darkSideUnlocked(id) {
 let challengeBriefed = false;   // the dice's card has already said the rules of this run
 function startChallenge(id, opts) {
   const base = CHALLENGE_BY_ID[id];
-  if (!base || !challengeUnlocked(id)) return;
+  if (!base || !(challengeUnlocked(id) || lentChallenge === id)) return;
   // A dark run needs the base challenge already defeated. `force` is the dev-tools escape
   // hatch (__dev.challenge.dark.start) so the variants stay testable without a real win.
   const dark = !!(opts && opts.dark) && hasDarkSide(id)
@@ -30519,6 +30555,7 @@ function endChallenge() {
       ]) +
     `</div>` + tokenStrip + darkInvite + lightInvite;
   fitStrungChain();
+  renderDareTag(c);
   // Back to the card just played, which the dice may have dealt without the shelf ever being on it.
   // Only when it isn't the one selected: naming it also picks its tape, and would take a player who
   // started from the pinned tape off it.
@@ -31491,54 +31528,15 @@ function buildShareString(dateStr) {
   return `Swift to the Song Association 🎵\nDaily ${no ? `No. ${+no}` : "Challenge"} · ${shareDateLabel(dateStr)}\n${shareGrid()}\n${shareScoreLine()}${run}`;
 }
 
-/* The trade tag: the daily's copy button, a manila swing tag tied to the finished strand's loose
-   end on a thread of era ink. Friendship bracelets are made to be traded, so the one you just
-   made carries a tag, and pressing it copies the day's result to paste wherever your friends
-   are. One press, one clipboard write, deliberately not the OS share sheet: a sheet turns one
-   deliberate gesture into a modal to dismiss.
+/* The tag: a stitched leather tag tied to the finished strand's loose end (js/tradetag.js draws it).
+   Friendship bracelets are made to be traded, so the one you just made carries a tag, and pressing it
+   copies something to paste wherever your friends are. On a Daily that is the day's result. On a
+   challenge it is a link to the challenge (renderDareTag). One press, one clipboard write, deliberately
+   not the OS share sheet: a sheet turns one deliberate gesture into a modal to dismiss.
 
    The tag has two sides and the copy turns it over: COPY / to trade on the front, copied and a
    tick on the back, then it turns back. A sealed Daily (hideDailyScore) prints OPEN / to see: the first
-   press only opens it, and then the tag turns over to COPY. Seeing a score and sending it are two decisions.
-
-   Its words are set by hand. Each one is placed by its measured ink, not its advance box, so it
-   sits on the tag's centre line: Caveat leans, which leaves a box-centred word visibly right of
-   centre, and tracked caps trail a letter space that drags them left. The x values below were
-   measured with canvas measureText against the self-hosted faces; re-measure them if a word,
-   its size or its tracking changes. The tag hangs upright at rest, so the type is never drawn
-   on a slant; it only moves when it swings or turns. */
-const TAG_W = 50, TAG_H = 70;
-const TAG_WORDS = {
-  copy:   { big: `<text class="tag-type" x="7.12" y="38.6">COPY</text>`, small: `<text class="tag-hand" x="4.43" y="57.6">to trade</text>` },
-  open:   { big: `<text class="tag-type" x="7.21" y="38.6">OPEN</text>`, small: `<text class="tag-hand" x="10.42" y="57.1">to see</text>` },
-  copied: { big: `<text class="tag-hand tag-hand--big" x="5.59" y="40.6">copied</text>`, small: `<path class="tag-tick" d="M19.4 50.4 L23.3 54.4 L31.0 46.2"/>` },
-  failed: { big: `<text class="tag-hand tag-hand--big" x="11.17" y="38.8">oops</text>`, small: `<text class="tag-type tag-type--small" x="8.66" y="57.2">RETRY</text>` },
-};
-// The two sides are cut separately, so the back is not the front mirrored: no edge of either
-// is quite square, and they are not the same not-square.
-const TAG_STOCK = {
-  front: "M10.2 1.3 L39.4 1.0 L48.9 10.4 L48.7 67.4 Q48.7 68.9 47.2 69 L2.8 68.8 Q1.2 68.7 1.2 67.2 L1.3 10.3 Z",
-  back:  "M10.5 1.1 L39.7 1.2 L48.8 10.2 L48.8 67.2 Q48.8 68.8 47.3 68.9 L2.9 69 Q1.3 68.9 1.3 67.4 L1.2 10.5 Z",
-};
-function tagFace(side, words) {
-  const w = TAG_WORDS[words];
-  return `<svg class="tag-face tag-face--${side}" viewBox="0 0 ${TAG_W} ${TAG_H}" aria-hidden="true" focusable="false">` +
-    `<path class="tag-stock" d="${TAG_STOCK[side]}"/>` +
-    `<circle class="tag-ring" cx="25" cy="12" r="6"/><circle class="tag-hole" cx="25" cy="12" r="2.5"/>` +
-    w.big + (words === "copy" || words === "open" ? `<path class="tag-rule" d="M12.2 44.1 Q25 43.5 37.9 44.3"/>` : "") + w.small +
-    `</svg>`;
-}
-// The thread: tied once round the cord's loose end, then two strands down into the eyelet. Drawn
-// to length, since a phone hangs the tag on a shorter one. The left strand hangs a touch looser.
-function tagThread(len) {
-  const hy = len + 12, f = (v) => v.toFixed(1);
-  const at = (t) => 3.4 + (hy - 3.4) * t;
-  return `<svg class="tag-thread" viewBox="0 -1 ${TAG_W} ${f(hy + 1)}" width="${TAG_W}" height="${f(hy + 1)}" aria-hidden="true" focusable="false">` +
-    `<path d="M22.6 1.9 C22.2 -0.3 27.6 -0.9 27.9 1.4 C28.1 3.5 23.4 4.2 22.6 1.9 Z"/>` +
-    `<path d="M23.6 3.5 C21.8 ${f(at(0.28))} 21.5 ${f(at(0.64))} 23.4 ${f(hy - 0.2)}"/>` +
-    `<path d="M26.6 3.6 C28.2 ${f(at(0.3))} 28.1 ${f(at(0.66))} 26.5 ${f(hy - 0.3)}"/>` +
-    `</svg>`;
-}
+   press only opens it, and then the tag turns over to COPY. Seeing a score and sending it are two decisions. */
 
 // Where the strand's loose right-hand end is, in the tag's own layer. The tail is whichever cord
 // runs furthest right, read off the drawing the game just made (centreStrand's shift included),
@@ -31576,13 +31574,15 @@ function removeTradeTag() {
   if (row) row.style.marginTop = "";
 }
 
-function renderShareButton(dateStr, hidden) {
+/* Hangs a tag off the strand and keeps it on the knot. `o.front()` names the side facing out (a set of
+   TAG_WORDS), `o.label()` is the button read aloud, `o.text()` what a press copies, and `o.said` what is
+   said once it has. `o.open`, given while there is something to open first, takes the press instead. */
+function hangTag(o) {
   removeTradeTag();
-
   const strand = $("resultBracelet");
   if (!strand) return;
-  let held = hidden;
   let back = null;   // the timer that turns the tag face-up again
+  let len = 20, lean = 0, words = "copied";
 
   const tag = document.createElement("div");
   tag.id = "tradeTag";
@@ -31594,13 +31594,10 @@ function renderShareButton(dateStr, hidden) {
   btn.className = "trade-tag-card";
   tag.append(btn);
 
-  // A Daily reopened from the calendar is that day's result, not today's.
-  const whose = dateStr && dateStr !== todayKey() ? "this result" : "today's result";
-  const paint = (backWords = "copied") => {
-    btn.innerHTML = tagFace("front", held ? "open" : "copy") + tagFace("back", backWords);
-    btn.setAttribute("aria-label", held
-      ? `Open ${whose}`
-      : `Copy ${whose}, ${shareScoreLine()}, to paste anywhere`);
+  const paint = (backWords = words) => {
+    words = backWords;
+    btn.innerHTML = tagFace("front", o.front(), len, lean) + tagFace("back", words, len, lean);
+    btn.setAttribute("aria-label", o.label());
     // No tip: the tag's own print says what it does, and a tip opened over the last beads and the 13.
   };
   paint();
@@ -31616,28 +31613,39 @@ function renderShareButton(dateStr, hidden) {
     setTimeout(flip, 150);
   };
 
-  // Hung from the knot. A phone gets a shorter thread, and the keepsake chips under the strand
+  // Hung from the knot. A phone gets a shorter cord, and the keepsake chips under the strand
   // step down only as far as it takes to clear the tag, measured rather than guessed, because
   // the chips fill the column there and the tag would otherwise sit on them.
   const place = () => {
     if (!tag.isConnected) return;   // a late call from a tag already taken down
     const at = tradeTagAnchor(strand);
     if (!at) return;
-    const len = window.matchMedia("(max-width: 560px)").matches ? 9 : 20;
-    if (tag.dataset.thread !== String(len)) {
-      tag.querySelector(".tag-thread")?.remove();
-      tag.insertAdjacentHTML("afterbegin", tagThread(len));
-      tag.dataset.thread = String(len);
+    const scale = parseFloat(getComputedStyle(tag).scale) || 1;
+    // A phone's paper can end before the tag does. The tag stands in from the edge there and its
+    // cord leans over to the knot, which stays where the strand put it.
+    let over = 0;
+    for (let el = tag.offsetParent; el && el !== screens.results; el = el.offsetParent) over += el.offsetLeft;
+    const room = screens.results.offsetWidth - 5 - over - at.x - (TAG_W / 2) * scale;
+    const longer = window.matchMedia("(max-width: 560px)").matches ? 9 : 20, leaning = Math.min(12, Math.max(0, Math.ceil(-room / scale)));
+    if (tag.dataset.cord !== `${longer} ${leaning}`) {
+      len = longer; lean = leaning;
+      tag.querySelectorAll(".tag-thread").forEach((el) => el.remove());
+      const [behind, before] = tagThread(len, lean);
+      tag.insertAdjacentHTML("afterbegin", behind);
+      tag.insertAdjacentHTML("beforeend", before);
+      tag.style.setProperty("--lean", `${lean}px`);
+      btn.style.marginTop = `${len}px`;
+      paint();
+      tag.dataset.cord = `${len} ${lean}`;
     }
-    // The knot's centre sits on the cord's end: 25 across the tag and 2.4 down its thread.
-    tag.style.left = `${Math.round(at.x - 25)}px`;
-    tag.style.top = `${Math.round(at.y - 2.4)}px`;
+    // The hitch is drawn on the tag's top edge, over the cord's end. It scales about that same point.
+    tag.style.left = `${Math.round(at.x - TAG_W / 2 - lean)}px`;
+    tag.style.top = `${Math.round(at.y)}px`;
     const row = strand.parentNode.querySelector(".bracelet-keepsake");
     if (!row) return;
     row.style.marginTop = "";
-    const scale = parseFloat(getComputedStyle(tag).scale) || 1;
-    const left = tag.offsetLeft + (TAG_W / 2) * (1 - scale), right = left + TAG_W * scale;
-    const bottom = tag.offsetTop + (len + 1 + TAG_H) * scale + 6;
+    const pivot = tag.offsetLeft + TAG_W / 2 + lean, left = pivot - (TAG_W / 2 + lean) * scale, right = left + TAG_W * scale;
+    const bottom = tag.offsetTop + (len + TAG_H + 2) * scale + 6;
     const under = [...row.querySelectorAll("button")].some((b) => {
       const bl = b.offsetLeft + (b.offsetParent === row.offsetParent ? 0 : row.offsetLeft);
       return b.offsetWidth && bl < right && bl + b.offsetWidth > left;
@@ -31645,7 +31653,7 @@ function renderShareButton(dateStr, hidden) {
     if ((under || row.classList.contains("is-sealed")) && bottom > row.offsetTop) row.style.marginTop = `${Math.ceil(bottom - row.offsetTop + 4)}px`;
   };
 
-  // One small swing on its thread when the pointer arrives, left to finish on its own. Nothing
+  // One small swing on its cord when the pointer arrives, left to finish on its own. Nothing
   // moves at rest.
   tag.addEventListener("pointerenter", (e) => {
     if (e.pointerType !== "mouse" || still()) return;
@@ -31656,32 +31664,52 @@ function renderShareButton(dateStr, hidden) {
   tag.addEventListener("animationend", () => tag.classList.remove("is-swinging"));
 
   btn.addEventListener("click", async () => {
-    if (held) {
-      const opened = () => {
-        held = false;
-        hangFriendStrand(dateStr);
+    const open = o.open?.();
+    if (open) {
+      playSound("seal");
+      open(() => {
         place();   // the opened strand is centred on its own ink, so its knot may have moved
         turn("front", () => paint());
-      };
-      playSound("seal");
-      revealDailyResult(dateStr, { opened });
+      });
       return;
     }
-    const ok = await copyToClipboard(`${buildShareString(dateStr)}\n${friendLink(dateStr)}`);
+    const ok = await copyToClipboard(o.text());
     clearTimeout(back);
     turn("back", () => paint(ok ? "copied" : "failed"));
-    sayKept(ok ? "Copied. Paste it anywhere." : "The copy didn’t work.");
+    sayKept(ok ? o.said : "The copy didn’t work.");
     back = setTimeout(() => turn("front"), ok ? 2600 : 2200);
   });
 
   strand.after(tag);
-  if (!held) hangFriendStrand(dateStr);
+  o.hung?.();
   place();
   document.fonts?.ready.then(place);
   if (typeof ResizeObserver === "function") {
     tradeTagWatch = new ResizeObserver(() => place());
     tradeTagWatch.observe(strand);
   }
+}
+
+// The Daily's: it copies the day, or opens it first where it was sealed.
+function renderShareButton(dateStr, hidden) {
+  let held = hidden;
+  // A Daily reopened from the calendar is that day's result, not today's.
+  const whose = dateStr && dateStr !== todayKey() ? "this result" : "today's result";
+  hangTag({
+    front: () => (held ? "open" : "copy"),
+    label: () => (held ? `Open ${whose}` : `Copy ${whose}, ${shareScoreLine()}, to paste anywhere`),
+    text: () => `${buildShareString(dateStr)}\n${friendLink(dateStr)}`,
+    said: "Copied. Paste it anywhere.",
+    hung: () => { if (!held) hangFriendStrand(dateStr); },
+    open: () => held && ((opened) => revealDailyResult(dateStr, { opened: () => { held = false; hangFriendStrand(dateStr); opened(); } })),
+  });
+}
+
+// A challenge's: it copies a link to that challenge. A dark run's sends the challenge itself, since a
+// friend's dark side has to be opened by beating it.
+function renderDareTag(c) {
+  const base = CHALLENGE_BY_ID[c.id];
+  hangTag({ front: () => "dare", label: () => `Dare a friend: copy the link to ${base.name}`, text: () => challengeInvite(base), said: "Link copied. Paste it to a friend." });
 }
 
 // The studio album whose anniversary falls on `dateKey` (re-records borrow their original
@@ -46293,6 +46321,66 @@ function introSuppressed() {
 function playedBefore() {
   return loadMetrics().roundsTotal > 0 || totalPlayed() > 0 || Object.keys(loadTypesPlayed()).length > 0;
 }
+// What a plain opening of the notebook comes to, once nothing else has asked for the screen.
+function greetAtFrontPage() { if (!finishLeftDaily()) maybeRunFirstRun(); }
+
+/* The sheet a friend's link opens: the challenge's own briefing with their tag tied to it, over the front
+   page. Like the welcome it waits for its answer, takes no step of history, and moves no focus until a
+   key asks. Somebody who has never played gets it in the welcome's place, with a line on how the game
+   goes, and meets the welcome only if they go to the front page. Returns true when it took the screen. */
+function openSentChallenge() {
+  const id = sentChallenge;
+  sentChallenge = null;
+  if (!id) return false;
+  const c = resolveChallenge(CHALLENGE_BY_ID[id], false), open = challengeUnlocked(id), shut = !!c.mastery && !open;
+  if (!open && !shut) lentChallenge = id;
+  const fresh = welcomeAhead();
+  const note = shut ? `<p class="sent-note"><b>You can’t play this one yet.</b> It opens at Mastery level ${c.mastery}.</p>`
+    : fresh ? `<p class="sent-new"><b>New here?</b> You get a word, and you name a Taylor Swift song with that word in its lyrics.</p>`
+    : open ? "" : `<p class="sent-note"><b>No token needed.</b> Beat it and it stays unlocked on your challenges page.</p>`;
+  const m = document.createElement("div");
+  m.className = "sent-sheet open";
+  m.setAttribute("role", "dialog");
+  m.setAttribute("aria-modal", "true");
+  m.setAttribute("aria-label", `A friend sent you ${c.name}`);
+  m.innerHTML = challengeBriefHTML(c) +
+    `<button type="button" class="sent-home">${BACK_ARROW}<span>go to the front page</span></button>`;
+  const card = m.querySelector(".brief-card"), go = m.querySelector(".brief-go"), home = m.querySelector(".sent-home");
+  const tag = document.createElement("div");
+  tag.className = "friend-tag";
+  tag.innerHTML = lyingTag("FROM A FRIEND", shut ? "one for later" : "your turn", shut ? "from a friend, one for later" : "from a friend, your turn");
+  m.querySelector(".brief-kicker").replaceWith(tag);
+  m.querySelector(".brief-terms").insertAdjacentHTML("afterend", note);
+  if (shut) go.remove();
+  else {
+    go.outerHTML = briefStampHTML("play it now");
+    m.querySelector(".brief-go").addEventListener("click", () => {
+      close();
+      welcomeSkipped = true; applyFirstDesk(); renderModePicker();
+      startChallenge(id, { briefed: true });
+    });
+  }
+  const goHome = () => { close(); focusScreen("start"); greetAtFrontPage(); };
+  home.addEventListener("click", goHome);
+  const keys = (e) => {
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); goHome(); }
+    else trapDialogTab(e, m, m);
+  };
+  function close() {
+    document.removeEventListener("keydown", keys, true);
+    m.remove();
+    releaseFirstRunBackground();
+    if (!$("settingsModal").classList.contains("open")) document.body.classList.remove("modal-open");
+  }
+  document.addEventListener("keydown", keys, true);
+  document.body.append(m);   // last in the body: ink.css counts what comes before <main>
+  document.body.classList.add("modal-open");
+  containFirstRunBackground(m);
+  shieldFreshCard(card);
+  settleCurtainCard(card);
+  document.fonts?.ready.then(() => { if (card.isConnected) settleCurtainCard(card); });
+  return true;
+}
 function maybeRunFirstRun() {
   if (settings.firstRunDone) return;
   // Someone who has already played (this shipped after they started) isn't a first-timer;
@@ -47559,6 +47647,8 @@ function buildDevApi() {
     // is nothing to simulate here; payload() shows exactly what a tear puts on the
     // clipboard.
     share: {
+      // The sheet a friend's challenge link opens, over whatever page this is.
+      sent: (id = "double-trouble") => { sentChallenge = Object.hasOwn(CHALLENGE_BY_ID, id) ? id : null; return openSentChallenge() ? id : "no such challenge"; },
       payload: () => ({ text: buildShareString(dailyRunDate || todayKey()), url: SITE_URL }),   // needs a daily result on screen
       // Turn the tag over and back without writing the clipboard, so its back can be read.
       turn: () => {
@@ -51452,6 +51542,7 @@ async function init() {
   seedRandomFromBoards();      // backfill the randomiser's ledger from play history, once
   console.log("%c♡ written in the margins · 13 pages of you ♡", "font-size:14px;color:#a9791f;font-family:cursive;");
   takeFriendFromAddress();
+  takeChallengeFromAddress();
   // The usual difficulty (or the last one picked), kept as the front page's pick.
   currentMode = pickedMode = (settings.defaultDifficulty !== "last" && MODES[settings.defaultDifficulty])
     ? MODES[settings.defaultDifficulty] : loadMode();
@@ -52032,7 +52123,7 @@ async function init() {
       if (history.state?.sheet) leaveSheetStep(giveRunStep); else giveRunStep();
       setTimeout(sayIfNotKept);   // after whatever this opens: the welcome says it as it is put away
       if (openBootRoute()) { welcomeSkipped = true; applyFirstDesk(); renderModePicker(); }
-      else if (!finishLeftDaily()) maybeRunFirstRun();
+      else if (!openSentChallenge()) greetAtFrontPage();
       // Settings opened over the shut cover has no step of history yet.
       if ($("settingsModal").classList.contains("open")) stepOntoSheet($("settingsModal"), closeSettings);
       sayRestored();

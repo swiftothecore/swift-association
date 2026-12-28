@@ -854,7 +854,7 @@ function runOnLead(d, w) {
 //            piece of the same cord. At any other end the twist stops a ply short, because a
 //            groove is drawn about its middle and one centred on the very end hangs half its
 //            length out past it.
-function cordStack(d, w = 3.6, o = {}) {
+export function cordStack(d, w = 3.6, o = {}) {
   const h = w / 2, pitch = w * PLY, lean = w * 0.46;
   const runOn = o.runOn || "", covered = o.covered;
   let grooves = "", glints = "";

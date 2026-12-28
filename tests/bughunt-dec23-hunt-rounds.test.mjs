@@ -117,7 +117,7 @@ test("a sealed Daily opens on its tag even where the browser refuses the clipboa
     const opened = [];
     const node = () => ({ dataset: {}, style: {}, append() {}, after() {}, classList: { add() {}, remove() {} },
       setAttribute() {}, addEventListener(type, fn) { if (type === "click") click = fn; } });
-    lift(APP, "renderShareButton", {
+    lift(APP, ["renderShareButton", "hangTag"], {
       $: () => node(), removeTradeTag() {}, tagFace: () => "", shareScoreLine: () => "9/13", todayKey: () => "2026-12-23",
       document: { createElement: node, body: { dataset: { animSpeed: "instant" } } },
       copyToClipboard: async () => copies, buildShareString: () => "", SITE_URL: "", playSound() {},

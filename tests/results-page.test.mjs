@@ -245,7 +245,7 @@ test("the tag on a sealed Daily only opens it, and what was copied before is sti
   const env = { $: () => ({ after() {} }), document: { createElement: el, body: { dataset: { reduceMotion: "on" } } }, ResizeObserver: undefined, tradeTagAnchor: () => null, todayKey: () => "2026-12-28", shareScoreLine: () => "9/13",
     tagFace: (side, words) => `[${side} ${words}]`, buildShareString: () => "result", friendLink: () => "link", setTimeout() {}, clearTimeout() {}, copyToClipboard: async (t) => { copied.push(t); return true; },
     revealDailyResult: (day, { opened: done }) => { opened.push(day); done(); } };
-  lift(APP, "renderShareButton", env).renderShareButton("2026-12-28", true);
+  lift(APP, ["renderShareButton", "hangTag"], env).renderShareButton("2026-12-28", true);
   const btn = made[1];
   assert.match(btn.innerHTML, /\[front open\]/);
   assert.equal(btn.attrs["aria-label"], "Open today's result", "the score is not in it");

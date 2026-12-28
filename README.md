@@ -27,6 +27,7 @@ I made a Taylor Swift game inspired by ELLE’s Song Association. Each page give
 
 - Play songs from every era, plus holiday tracks, soundtrack songs, collaborations, and a few unreleased songs.
 - Each page adds a bead to your friendship bracelet. Copy or download the finished bracelet as a PNG, or send a friend your Daily to hang beside theirs.
+- Dare a friend to a challenge. The link opens straight onto it, even if they haven’t unlocked it.
 - The songwriter’s desk has Easter eggs, seasonal surprises, and a hand-picked lyric of the day.
 - Look up lyrics by word or phrase with [Swift to the Lyric](https://swiftassociation.com/search).
 - Switch between day and night or turn on high contrast. The game supports installation and offline play.

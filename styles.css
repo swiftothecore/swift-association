@@ -11688,6 +11688,41 @@
     body:not([data-reduce-motion="off"]) .brief-go svg, body:not([data-reduce-motion="off"]) .brief-go:hover svg, body:not([data-reduce-motion="off"]) .brief-go:active svg { transition: none; transform: rotate(-1.5deg); }
   }
 
+  /* ---------- A challenge sent by a friend (openSentChallenge) ----------
+     The briefing again, over the front page, with their tag tied to its top edge where the kicker was. */
+  .sent-sheet {
+    position: fixed; inset: 0; z-index: 220; overflow: auto; overscroll-behavior: contain; box-sizing: border-box;
+    display: flex; flex-direction: column; align-items: center; padding: 32px 0 24px; background: rgba(34, 24, 12, 0.62);
+    animation: fade 0.25s ease;
+  }
+  .sent-sheet > * { flex: none; }
+  .sent-sheet::before, .sent-sheet::after { content: ""; flex: 1 0 0; }   /* centred, and still reached from its top when it is taller than the screen */
+  :root[data-theme="dark"] .sent-sheet { background: rgba(9, 6, 3, 0.68); }
+  .sent-sheet .chall-curtain-card.brief-card { --ink-accent: var(--red-pen); }
+  .sent-sheet .friend-tag { margin: -6px 0 14px -8px; }
+  .sent-note { margin: 14px 0 0; font-family: var(--type); font-size: calc(12.5px + var(--text-size-adjust)); line-height: 1.5; color: var(--ink); text-wrap: pretty; }
+  .sent-new { margin: 14px 0 0; padding: 9px 13px 10px; background: color-mix(in srgb, #efb73e 26%, transparent); font-family: var(--hand); font-size: calc(20px + var(--text-size-adjust)); line-height: 1.2; color: var(--ink); text-wrap: pretty; }
+  .sent-home {
+    display: inline-flex; align-items: center; gap: 9px; margin-top: 16px; padding: 11px 15px; border: 0; border-radius: 1px; cursor: pointer;
+    font-family: var(--type); font-size: calc(14.5px + var(--text-size-adjust)); line-height: 1; color: var(--ink); background: var(--paper); box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.28);
+  }
+  .sent-home .back-arrow { width: 20px; height: 10px; margin: 0; }
+  .sent-home:active { translate: 1px 1px; }
+  .sent-home:focus-visible { outline: 1.5px dashed #f5efe1; outline-offset: 4px; }
+  :root[data-theme="dark"] .sent-home { box-shadow: 0 0 0 1px rgba(236, 229, 214, 0.4); }
+  body[data-reduce-motion="on"] .sent-sheet { animation: none; }
+  /* A phone with its browser's bars up is about 660 tall: the goal and the stamp share a row, and the terms close up. */
+  @media (max-width: 480px) and (max-height: 760px) {
+    .sent-sheet { padding: 22px 0 12px; }
+    .sent-sheet .brief-terms { margin-top: 11px; }
+    .sent-sheet .brief-terms > li { padding: 3px 0; }
+    .sent-sheet :is(.sent-note, .sent-new) { margin-top: 10px; }
+    .sent-sheet .brief-foot { flex-direction: row; align-items: center; flex-wrap: nowrap; gap: 8px; margin-top: 10px; }
+    .sent-sheet .brief-win { flex: 1 1 auto; }
+    .sent-sheet .brief-go { align-self: center; } .sent-sheet .brief-go svg { max-width: 132px; }
+    .sent-home { margin-top: 11px; }
+  }
+
   /* ---------- The card the dice deal ----------
      The briefing above, for everything the randomiser can land on (openDeal in js/app.js), on a page of its own.
      A challenge's is its briefing exactly, wax and all. The rest are inked in the colour of the thing dealt
@@ -21058,28 +21093,36 @@
   }
 
 
-  /* ---------- The trade tag (daily results) ----------
-     The daily's copy button: a manila swing tag tied to the finished strand's loose end on a
-     thread of era ink (renderShareButton in js/app.js hangs it and keeps it on the knot).
-     Outlined in dark ink, the way the strand's own letter beads are. It hangs upright at
-     rest, so its type is never set on a slant; it swings once when a mouse arrives, and turns
-     over when it copies. The turn is a flat squash rather than a 3D flip, which would leave
-     the resting tag on a compositor layer and soften the very words it is there to show. */
-  .trade-tag {
-    --tag-stock: #e7cf9b; --tag-back: #ecdbb0; --tag-ring: #d3b878;
-    /* the hand in era ink, taken toward the page's ink so it holds on kraft in every era */
-    --tag-hand: color-mix(in srgb, var(--ink-accent) 60%, var(--ink));
-    position: absolute; z-index: 2; width: 50px; transform-origin: 25px 2.4px;
+  /* ---------- The leather tag ----------
+     The button on a finished strand: a stitched leather tag hung from its loose end on the strand's
+     own cord (js/tradetag.js draws it, hangTag in js/app.js hangs it and keeps it on the knot). On a
+     Daily it copies the day, and on a challenge it copies a link to that challenge. It hangs upright
+     at rest, so its type is never set on a slant; it swings once when a mouse arrives, and turns over
+     when it copies. The turn is a flat squash rather than a 3D flip, which would leave the resting tag
+     on a compositor layer and soften the very words it is there to show.
+     The colours are the leather's and not the page's, so an era or a paper changes nothing on it. */
+  :is(.trade-tag, .friend-tag) {
+    --lt-face: #7d4727; --lt-core: #582f17; --lt-edge: #3f2010; --lt-lit: #b87c50; --lt-low: #57301a;
+    --lt-groove: #5b3115; --lt-lip: #a06a42; --lt-wax: #e2cfa4; --lt-wax-lit: #fffaf0; --lt-gold: #f6db98; --lt-cut: #371a0b;
   }
-  /* At night it is the same manila with less light on it, so what is printed on it stays dark and
-     --ink here is the day's. The night's era inks are pale, so the hand keeps the hue and is taken
-     down until it reads on the card; a browser that cannot work that out writes in plain ink. */
-  :root[data-theme="dark"] .trade-tag { --ink: #2b2722; --ink-soft: #463a24; --tag-stock: #b19c69; --tag-back: #b9a679; --tag-ring: #927d4c; --tag-hand: var(--ink); }
-  @supports (color: oklch(from red 0.3 calc(c * 0.8) h)) {
-    :root[data-theme="dark"] .trade-tag { --tag-hand: oklch(from var(--ink-accent) 0.3 calc(c * 0.8) h); }
+  :root[data-theme="dark"] :is(.trade-tag, .friend-tag) {
+    --lt-face: #734124; --lt-core: #502a14; --lt-edge: #371c0d; --lt-lit: #a66f47; --lt-low: #4d2a16;
+    --lt-lip: #8f5e3a; --lt-wax: #cdbb93; --lt-wax-lit: #e8dfc9; --lt-gold: #ebcf8c;
   }
-  /* A manila or parchment page is nearly the tag's own colour, so the tag goes a shade deeper. */
-  body:is([data-paper="manila"], [data-paper="parchment"]) :is(.trade-tag, .friend-tag) { --tag-stock: #dbc184; --tag-back: #e2ca92; --tag-ring: #c8a963; }
+  .lt-line { fill: #2b2722; stroke: #2b2722; stroke-linejoin: round; }
+  :root[data-theme="dark"] .lt-line { fill: #17120d; stroke: #17120d; }
+  .lt-edge { fill: var(--lt-edge); } .lt-core { fill: var(--lt-core); } .lt-face { fill: var(--lt-face); }
+  :is(.lt-groove, .lt-groove-lip, .lt-stitch-foot, .lt-stitch, .lt-stitch-lit, .lt-leg-cast, .lt-deep) { fill: none; stroke-linecap: round; }
+  .lt-groove { stroke: var(--lt-groove); stroke-width: 1.9; } .lt-groove-lip { stroke: var(--lt-lip); stroke-width: 0.5; }
+  .lt-stitch-foot { stroke: #3a1d0b; stroke-width: 1.75; } .lt-stitch { stroke: var(--lt-wax); stroke-width: 1.15; } .lt-stitch-lit { stroke: var(--lt-wax-lit); stroke-width: 0.4; }
+  .lt-leg-cast { stroke: #1d0e05; stroke-width: 2; stroke-linecap: butt; opacity: 0.34; } .lt-deep { stroke: #20160a; stroke-width: 1.75; opacity: 0.4; }
+  .lt-eye-cast { fill: #1d0e05; opacity: 0.4; } .lt-eye-line { fill: #5a4012; } .lt-eye-hole { fill: var(--paper); } .lt-eye-shade { fill: #3a2a10; fill-rule: evenodd; opacity: 0.5; }
+  .lt-punch { fill: #3a3024; } .lt-punch-lip { fill: var(--paper); }
+  :root[data-theme="dark"] .lt-punch { fill: #0f0b07; }
+  .lt-gold { fill: var(--lt-gold); } .lt-cut { fill: var(--lt-cut); }
+  .lt-gold-line, .lt-cut-line { fill: none; stroke: var(--lt-gold); stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+  .lt-cut-line { stroke: var(--lt-cut); }
+  .trade-tag { position: absolute; z-index: 2; width: 58px; transform-origin: calc(29px + var(--lean, 0px)) 0; }
   /* The tag is a fixed object with set type, so a larger text setting grows the whole tag. */
   body[data-text-size="large"] .trade-tag { scale: 1.12; }
   body[data-text-size="small"] .trade-tag { scale: 0.94; }
@@ -21092,51 +21135,42 @@
     79%  { rotate: -1deg; }
     100% { rotate: 0deg; }
   }
-  .tag-thread { position: relative; z-index: 1; display: block; overflow: visible; pointer-events: none; }
-  .tag-thread path { fill: none; stroke: var(--ink-accent); stroke-width: 1.15; stroke-linecap: round; stroke-linejoin: round; }
+  /* One leg of the cord goes behind the card and one before it, so the card lies between them. */
+  .tag-thread { position: absolute; left: 0; top: 0; display: block; overflow: visible; pointer-events: none; }
+  .tag-thread--front { z-index: 1; }
   .trade-tag-card {
-    position: relative; display: block; width: 50px; height: 70px; margin: -12px 0 0;
-    padding: 0; border: 0; border-radius: 3px; background: none; color: inherit; cursor: pointer;
+    position: relative; display: block; width: 58px; height: 72px; margin: 0; padding: 0;
+    border: 0; border-radius: 10px; background: none; color: inherit; cursor: pointer;
     -webkit-tap-highlight-color: transparent; touch-action: manipulation;
     transition: transform 0.17s cubic-bezier(0.2, 0.8, 0.35, 1);
   }
   .trade-tag-card.is-turning { transform: scaleX(0.03); transition: transform 0.15s cubic-bezier(0.6, 0, 0.85, 0.45); }
   .trade-tag-card:active { translate: 0 1px; }
-  .trade-tag-card:focus-visible { outline: 2px solid var(--ink-accent); outline-offset: 3px; }
+  .trade-tag-card:focus-visible { outline: 2px solid var(--ink-accent); outline-offset: 4px; }
   .tag-face { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
   .trade-tag[data-side="front"] .tag-face--back,
   .trade-tag[data-side="back"] .tag-face--front { visibility: hidden; }
-  .tag-stock { fill: var(--tag-stock); stroke: var(--ink); stroke-width: 1.05; stroke-linejoin: round; }
-  .tag-face--back .tag-stock { fill: var(--tag-back); }
-  .tag-ring { fill: var(--tag-ring); stroke: var(--ink); stroke-width: 0.85; }
-  .tag-hole { fill: var(--paper); stroke: var(--ink); stroke-width: 0.8; }
   /* Sizes and tracking are fixed, not tied to --text-size-adjust: every word is placed by its
      measured ink (TAG_WORDS), and that only holds at the size it was measured at. */
-  .tag-type { font-family: var(--type); font-weight: 700; font-size: 12px; letter-spacing: 2.2px; fill: var(--ink); }
-  .tag-type--small { font-size: 9px; letter-spacing: 1.4px; fill: var(--ink-soft); }
-  .tag-hand { font-family: var(--hand); font-weight: 400; font-size: 14px; fill: var(--tag-hand); }
-  .tag-hand--big { font-weight: 700; font-size: 17px; }
-  .tag-rule { fill: none; stroke: var(--ink-soft); stroke-width: 0.8; stroke-linecap: round; opacity: 0.7; }
-  .tag-tick { fill: none; stroke: var(--tag-hand); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .tag-type { font-family: var(--type); font-weight: 700; font-size: 13.5px; letter-spacing: 1.6px; }
+  .tag-type--small { font-size: 10px; letter-spacing: 1.4px; }
+  .tag-hand { font-family: var(--hand); font-weight: 700; font-size: 15.5px; }
+  .tag-hand--big { font-size: 18.5px; }
   body:is([data-reduce-motion="on"], [data-anim-speed="instant"]) .trade-tag.is-swinging { animation: none; }
   body:is([data-reduce-motion="on"], [data-anim-speed="instant"]) .trade-tag-card { transition: none; }
   /* A friend's bracelet: the same card on its side, tied to the foot of the Daily ticket (renderFriendTag), and their
      strand under this player's own (hangFriendStrand). */
-  .friend-tag {
-    --tag-stock: #e7cf9b; --tag-ring: #d3b878; --tag-hand: color-mix(in srgb, var(--red-pen) 60%, var(--ink));
-    position: relative; z-index: 3; margin: 10px 0 -4px 22px; height: 42px; line-height: 0; pointer-events: none;
-  }
-  :root[data-theme="dark"] .friend-tag { --ink: #2b2722; --ink-soft: #463a24; --tag-stock: #b19c69; --tag-ring: #927d4c; --tag-hand: #5e1f18; }
+  .friend-tag { position: relative; z-index: 3; margin: 10px 0 -4px 22px; height: 42px; line-height: 0; pointer-events: none; }
   .friend-tag.is-way-in .tag-stock { pointer-events: auto; cursor: pointer; }
   .friend-tag .tag-stock ~ * { pointer-events: none; }
-  .friend-tag svg { display: block; overflow: visible; max-width: calc(100% - 4px); height: auto; transform: rotate(-1.1deg); transform-origin: 14px 0; }
-  .friend-tag .tag-type { letter-spacing: 1px; }
-  .friend-tag .tag-hand { font-weight: 700; font-size: 18px; }
+  .friend-tag svg { display: block; overflow: visible; max-width: calc(100% - 4px); height: auto; transform: rotate(-1.1deg); transform-origin: 16px -13px; }
+  .friend-tag .tag-type { font-size: 12px; letter-spacing: 1px; }
+  .friend-tag .tag-hand { font-size: 18px; }
   /* Hung for a day gone by that both have played, the tag is a button of its own. */
   button.friend-tag { display: block; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
-  .friend-thread path { fill: none; stroke: var(--red-pen); stroke-width: 1.15; stroke-linecap: round; }
-  :root[data-theme="dark"] .friend-thread path { stroke: #a8453b; }   /* a red thread in low light, not the night pen's pink */
-  .friend-eye { fill: var(--ink); }
+  /* At the foot of an open challenge's card, where it copies the link to that challenge. */
+  .dare-tag.friend-tag { pointer-events: auto; cursor: pointer; margin: 24px 0 2px 2px; max-width: 100%; }
+  .dare-tag:active { translate: 0 1px; }
   .friend-strand { margin: 2px 0 4px; }
   .friend-cap { margin: 0 0 2px; text-align: center; font-family: var(--hand); font-size: calc(19px + var(--text-size-adjust)); color: var(--ink-soft); }
   .friend-cap span { margin-left: 7px; font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); letter-spacing: .5px; }
