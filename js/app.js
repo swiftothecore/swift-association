@@ -19679,18 +19679,36 @@ function guestFrankSVG(words) {
     `</g></svg>`;
 }
 
+/* What an admitted pass is reprinted with. The drawings are the mark off the artist's ADMIT ONE stamp, a shade
+   off the card so they stay behind the name, in rows spaced to fall clear of the band and of the album colors
+   or wholly behind them. The sticker is the souvenir the same thirteen pages win. Its tilt is inside the
+   drawing and its white edge is a filter on a group, never on the element: at night the pass has a filter of
+   its own, and iPhone Safari paints one inside the other in the wrong place. */
+function guestTonesHTML(g) {
+  const id = `guestTone-${g.id}-${++guestToneN}`, [mx, my] = g.markMid || [10, 10];
+  const put = (at, turn) => `<g transform="translate(${at} ${at}) rotate(${turn}) scale(.76) translate(${-mx} ${-my})">${g.mark}</g>`;
+  return `<svg class="guest-tones" aria-hidden="true"><defs><pattern id="${id}" width="40" height="40" patternUnits="userSpaceOnUse" patternTransform="translate(-3 1)">` +
+    `${put(10, -9)}${put(30, 8)}</pattern></defs><rect width="100%" height="100%" fill="url(#${id})"/></svg>`;
+}
+let guestToneN = 0;   // the shelf and the page behind a pass can both be in the document
+function guestStickHTML(g) {
+  const s = STICKER_BY_ID["guest-" + g.id], { turn, w, right, up } = g.stick;
+  return `<span class="guest-stick" aria-hidden="true" style="--w:${w};--right:${right};--up:${up}">` +
+    stickerArt(s).replace(/(<svg[^>]*>)([\s\S]*)(<\/svg>)/, `$1<g filter="url(#passCut)"><g transform="rotate(${turn} 50 50)">$2</g></g>$3`) + `</span>`;
+}
+
 // One hanger: a ring, a woven strap of its own length, and the pass. The strap length and
 // tilt come from the page-load layout above, so the rail reads as hung rather than laid out
 // on a grid without moving around during the same visit.
 function guestPassMarkup(g, slot) {
   const { len, tilt } = guestHangLayout.get(g.id) || { len: 130, tilt: 0 };
-  const ticks = g.ink.ticks.map((c) => `<i style="background:${c}"></i>`).join("");
+  const ticks = `<span class="guest-ticks" aria-hidden="true">${g.ink.ticks.map((c) => `<i style="background:${c}"></i>`).join("")}</span>`;
   // The stub is printed "admit one" until the guest is played, then carries the best, then is franked. The
   // stamp angle is derived from the slot too, so it sits like a hand-pressed one and, like
   // the hang, is the same every time this guest is drawn.
   const rec = guestRecord(g.id);
   const stub = rec.admitted
-    ? `<span class="guest-stub guest-stub--stamped">` +
+    ? `<span class="guest-stub guest-stub--stamped">` + ticks +   // the album colors are the tear line now
         `<i class="guest-admit guest-frank" style="--stamp-rot:${(((slot * 29) % 5) - 2) * 1.6}deg">${guestFrankSVG("admitted")}</i></span>`
     : Object.keys(rec.diffs).length
     // Played and not yet admitted: the best, written the way an album's is on its square. A thirteen
@@ -19700,20 +19718,20 @@ function guestPassMarkup(g, slot) {
     : `<span class="guest-stub"></span>`;
   return (
     `<span class="guest-peg" style="--len:${len};--lean:${tilt < 0 ? -1 : 1};--g-deep:${g.ink.deep};--g-accent:${g.ink.accent};` +
-      `--g-strap:${g.ink.strap};--g-pen:${g.ink.pen};">` +
+      `--g-strap:${g.ink.strap};--g-pen:${g.ink.pen};${rec.admitted ? `--g-card:${g.ink.card};${g.ink.tone ? `--g-tone:${g.ink.tone};` : ""}` : ""}">` +
       guestStrapMarkup(len) +
-      `<button type="button" class="guest-pass" data-guest="${escapeHtml(g.id)}"` +
+      `<button type="button" class="guest-pass${rec.admitted ? " guest-pass--in" : ""}" data-guest="${escapeHtml(g.id)}"` +
         ` style="--tilt:${tilt.toFixed(1)}deg" aria-label="${escapeHtml(guestPassSpoken(g, rec))}">` +
         `<span class="guest-slot" aria-hidden="true"></span>` +
-        `<span class="guest-print">` +
+        `<span class="guest-print">` + (rec.admitted ? guestTonesHTML(g) : "") +
           `<span class="guest-band">guest${GUEST_STAR}</span>` +
           `<span class="guest-face">` +
             `<span class="guest-name">${guestNameLines(g.name)}</span>` +
-            `<span class="guest-ticks" aria-hidden="true">${ticks}</span>` +
+            (rec.admitted ? "" : ticks) +
             `<span class="guest-line"><span data-count="songs"><strong class="guest-song-count">${g.songCount}</strong> songs</span></span>` +
             stub +
           `</span>` +
-        `</span>` +
+        `</span>` + (rec.admitted ? guestStickHTML(g) : "") +
       `</button>` +
     `</span>`
   );

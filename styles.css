@@ -9812,6 +9812,49 @@
   }
   :root[data-theme="dark"] body[data-contrast="high"] .guest-strap:not(.guest-tab) .webbing { stroke: #9a958a; }
 
+  /* ---- the pass once they have let you in ----
+     Reprinted: the card in the artist's own color with their mark all over it a shade off, the souvenir the run
+     won stuck on the corner, and the stamp on paper. The album colors are the tear line, so one strip does what
+     the bars, the rule, and the dashes did, and leaves the corner clear for the sticker. It is exactly as tall
+     as a cream pass, which is what the room round the name is set to. It stands after the night rules, because
+     it is printed the same by day and by night. */
+  .guest-pass--in { --in-stub: 38px; container-type: inline-size; }
+  :root .guest-pass--in.guest-pass--in.guest-pass--in .guest-print {
+    /* the color stops at the strip, or a hair of it shows round the paper below */
+    background: linear-gradient(var(--g-card) calc(100% - var(--in-stub) + 1px), #f7f0e1 0);
+  }
+  .guest-tones {
+    position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - var(--in-stub));
+    fill: none; stroke: var(--g-tone, color-mix(in oklab, var(--g-card) 84%, #000)); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .guest-tones .gm-d { fill: var(--g-tone, color-mix(in oklab, var(--g-card) 84%, #000)); stroke: none; }
+  .guest-pass--in :is(.guest-band, .guest-face) { position: relative; }
+  .guest-pass--in .guest-slot { box-shadow: 0 1px 0 rgba(255,255,255,0.3), 0 1px 2px rgba(0,0,0,0.5) inset; }
+  .guest-pass--in .guest-face { padding-top: 10px; }
+  .guest-pass--in .guest-name { margin-bottom: 13px; color: #fdf6e6; }
+  .guest-pass--in .guest-line { border-top: 0; padding: 0 0 1px; color: #fdf6e6; letter-spacing: calc(0.7px - var(--text-size-adjust) * 0.35); }   /* set large, the count ran up to the sticker */
+  .guest-pass--in .guest-stub { height: var(--in-stub); margin-top: 7px; border-top: 0; background: #f7f0e1; }
+  .guest-pass--in .guest-stub .guest-ticks { position: absolute; inset: 0 0 auto; gap: 1px; margin: 0; border-top: 2px solid #fbf5e7; background: #fbf5e7; }
+  .guest-pass--in.guest-pass--in .guest-ticks i { height: 4px; border-radius: 0; box-shadow: none; }
+  .guest-pass--in .guest-admit { top: calc(50% + 3px); width: min(74px, 78%); }
+  /* everything in the numbers from js/config.js is a share of a 128px pass, so the sticker keeps its place on any */
+  .guest-stick {
+    position: absolute; z-index: 1; pointer-events: none; line-height: 0; width: calc(var(--w) * 100cqi / 128);
+    right: calc(-4px + var(--right) * 100cqi / 128); bottom: calc(10px + var(--in-stub) + var(--up) * 100cqi / 128);
+  }
+  .guest-stick svg { display: block; width: 100%; height: auto; overflow: visible; }
+  /* It hangs over the edge, so on a rail each pass lies over the one to its right. */
+  .guest-rail > .guest-peg:nth-child(1) { z-index: 5; }
+  .guest-rail > .guest-peg:nth-child(2) { z-index: 4; }
+  .guest-rail > .guest-peg:nth-child(3) { z-index: 3; }
+  .guest-rail > .guest-peg:nth-child(4) { z-index: 2; }
+  .guest-rail > .guest-peg:nth-child(5) { z-index: 1; }
+  @container guestrack (max-width: 344px) {
+    .guest-pass--in { --in-stub: 43px; }
+    .guest-tones { top: -1px; transform: scale(1.125); transform-origin: 0 0; width: 89%; height: calc((100% - var(--in-stub)) / 1.125 + 1px); }
+    .guest-pass--in .guest-admit { width: min(92px, 78%); top: calc(50% + 3px); }
+  }
+
   body[data-reduce-motion="on"] .guest-peg { --swing: 0deg !important; }
   body[data-reduce-motion="on"] .guest-rack :is(.guest-strap, .guest-pass), body[data-reduce-motion="on"] .guest-pass::before { transition: none; }
   @media (prefers-reduced-motion: reduce) {
@@ -9831,6 +9874,7 @@
     .guest-pass--shut { outline-color: GrayText; }
     .guest-pass--shut .guest-print { opacity: 1; filter: none; }
     .guest-pass::after { background: none; }
+    .guest-tones { display: none; }
     .guest-pass .guest-band .guest-band-star.guest-band-star { fill: CanvasText; opacity: 1; }
     .guest-pass--shut .guest-band .guest-band-star.guest-band-star { fill: GrayText; }
     :root .guest-rack .guest-strap.guest-strap .webbing.webbing { stroke: CanvasText; stroke-width: 1.4px; vector-effect: non-scaling-stroke; paint-order: stroke; }
@@ -15501,6 +15545,8 @@
   .run-end-pass :is(.guest-slot, .guest-line) { display: none; }
   .run-end-pass .guest-print { padding-top: 0; }
   .run-end-pass .guest-ticks { margin-bottom: 10px; }
+  .run-end-pass .guest-pass--in .guest-name { margin-bottom: 29px; }   /* the count is gone, and its row was what kept the name off the sticker */
+  .run-end-pass .guest-tones { top: -22px; height: calc(100% - var(--in-stub) + 22px); }   /* no slot over the band here, so the rows go up with it */
   .run-end-pass.is-new .guest-admit { animation: pass-press 0.5s cubic-bezier(.2,1.3,.4,1) var(--press-wait, 0.4s) both; }
   @keyframes pass-press {
     0%   { opacity: 0; transform: translate(-50%, -50%) rotate(-10deg) scale(1.45); }
@@ -21514,6 +21560,10 @@
   :root body[data-contrast="high"] .stp-bib-mode { color: color-mix(in srgb, var(--bib) 55%, #2b2722); }
   body[data-contrast="high"] .guest-pass:not(.guest-pass--all) { --card-ink: #17130d; }
   body[data-contrast="high"] .guest-admit { color: #7d1410; }
+  body[data-contrast="high"] .guest-tones { display: none; }
+  body[data-contrast="high"] .guest-pass--in.guest-pass--in.guest-pass--in .guest-print {
+    background: linear-gradient(color-mix(in oklab, var(--g-card) 78%, #000) calc(100% - var(--in-stub) + 1px), #f7f0e1 0);
+  }
   body[data-contrast="high"] .guest-pass--shut .guest-print { opacity: 1; filter: none; }
   /* the stamp prints solid: the slight fade is an ink pad's, and all it does here is dim the only button */
   body[data-contrast="high"] .guest-go svg { opacity: 1; }

@@ -280,6 +280,19 @@ if (location.pathname.endsWith('/index.html')) {
     <feDropShadow in="cut" dx="0.7" dy="1.6" stdDeviation="1.2" flood-color="#2b2722" flood-opacity="0.3" result="lift"/>
     <feMerge><feMergeNode in="lift"/><feMergeNode in="SourceGraphic"/></feMerge>
   </filter>
+  <!-- The same die cut for the sticker on an admitted pass, which is filtered inside its own drawing (guestStickHTML
+       in js/app.js), so these are lengths in its 100-unit box and not pixels. -->
+  <filter id="passCut" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
+    <feMorphology in="SourceAlpha" operator="dilate" radius="5.6" result="fat"/>
+    <feGaussianBlur in="fat" stdDeviation="3.2" result="soft"/>
+    <feComponentTransfer in="soft" result="mask">
+      <feFuncA type="linear" slope="16" intercept="-4.6"/>
+    </feComponentTransfer>
+    <feFlood flood-color="#fbf6e9" result="paper"/>
+    <feComposite in="paper" in2="mask" operator="in" result="cut"/>
+    <feDropShadow in="cut" dx="1.7" dy="3.8" stdDeviation="2.9" flood-color="#2b2722" flood-opacity="0.34" result="lift"/>
+    <feMerge><feMergeNode in="lift"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
   <!-- The locked sticker: the same die cut, but the artwork itself flattened to one solid
        black shape. The silhouettes are the puzzle, so this gives away the outline and nothing
        else. Done as a filter rather than by overriding fills in CSS because the artwork sets

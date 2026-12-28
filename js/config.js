@@ -577,7 +577,13 @@ export const GUESTS = [
     // pass ink: band gradient (deep → accent), the strap, the name, and the three
     // record ticks. Violet, which is SOUR/GUTS as a mood and nothing more.
     ink: { deep: "#2f1c47", accent: "#7a55b0", strap: "#5b3c88", pen: "#4a2f6b",
-           ticks: ["#8e7bbf", "#6b4a95", "#3d2a5c"] },
+           ticks: ["#8e7bbf", "#6b4a95", "#3d2a5c"],
+           card: "#553a88" },
+    // Once they have let you in: `ink.card` is the color their pass is reprinted in, and `stick` lays their
+    // souvenir sticker on it, measured off the drawing at the pass's full 128px so that every one weighs the
+    // same, hangs 6px past the card, and stands 5px off the colors below it. `turn` is its tilt, `w` the
+    // width of its square, `right` and `up` how far that square's empty edge is taken off each side.
+    stick: { turn: 9, w: 51.1, right: -5.1, up: -10.9 },
     // The wash a guest run wears for all thirteen pages: its OWN, "guest-" + id, drawn from
     // this pass's ink in styles.css beside Taylor's ten. Borrowing one of hers (this pass
     // wore lavender, Wicked wore evermore brown) dressed someone else's catalogue in her
@@ -601,7 +607,9 @@ export const GUESTS = [
     records: ["Wicked", "Wicked: For Good"],
     // Two shades each of emerald and rose keep the pass rooted in Elphaba and Glinda.
     ink: { deep: "#234b3f", accent: "#c5799b", strap: "#527a50", pen: "#315746",
-           ticks: ["#4f8b63", "#c5799b", "#315746", "#a85e82"] },
+           ticks: ["#4f8b63", "#c5799b", "#315746", "#a85e82"],
+           card: "#356350" },
+    stick: { turn: 6, w: 40.7, right: -3.7, up: -2.4 },
     // Elphaba is the ink and Glinda the highlighter; the beads already split by singer.
     era: "guest-wicked-soundtrack",
     // The ADMIT ONE stamp in the detail panel prints in the pen by day and in this, the
@@ -619,7 +627,9 @@ export const GUESTS = [
     records: ["Hannah Montana", "Hannah Montana 2", "Hannah Montana 3", "Hannah Montana: The Movie", "Hannah Montana Forever"],
     // The show's violet wordmark and warm yellow star translated into the pass hardware.
     ink: { deep: "#56346f", accent: "#e2b63d", strap: "#76528e", pen: "#5a3971",
-           ticks: ["#8a63a2", "#e2b63d", "#c78b35", "#6a4c88"] },
+           ticks: ["#8a63a2", "#e2b63d", "#c78b35", "#6a4c88"],
+           card: "#6b4585" },
+    stick: { turn: -8, w: 40.7, right: -3.9, up: -1.8 },
     // Violet wordmark as the ink, the yellow star as the highlighter.
     era: "guest-hannah-montana",
     // The ADMIT ONE stamp in the detail panel prints in the pen by day and in this, the
@@ -637,7 +647,9 @@ export const GUESTS = [
     records: ["dont smile at me", "WHEN WE ALL FALL ASLEEP, WHERE DO WE GO?", "Happier Than Ever", "Guitar Songs", "HIT ME HARD AND SOFT", "Soundtracks", "Collaborations", "Singles"],
     // Near-black, acid green, and cold grey-green: a nocturnal palette translated into pass ink.
     ink: { deep: "#101512", accent: "#b6d62b", strap: "#26332b", pen: "#17211c",
-           ticks: ["#b6d62b", "#6f8d37", "#26332b", "#899788"] },
+           ticks: ["#b6d62b", "#6f8d37", "#26332b", "#899788"],
+           card: "#1c2620", tone: "#374039" },
+    stick: { turn: 7, w: 39.3, right: -2.1, up: -2.1 },
     // Near-black ink with the acid green softened into the highlighter: full acid green is
     // a good bead and a harsh mark.
     era: "guest-billie-eilish",
@@ -658,7 +670,9 @@ export const GUESTS = [
     // into pass hardware while the full nine-record palette stays in the data file.
     // The ticks are four rungs off that palette: blush, mauve, caramel, near-black.
     ink: { deep: "#533747", accent: "#d5a2b4", strap: "#8a6574", pen: "#654454",
-           ticks: ["#e5b9bb", "#a48c96", "#8a5f3c", "#1b191d"] },
+           ticks: ["#e5b9bb", "#a48c96", "#8a5f3c", "#1b191d"],
+           card: "#835468" },
+    stick: { turn: -6, w: 42.7, right: -4.7, up: -3.5 },
     era: "guest-ariana-grande",
     // The ADMIT ONE stamp in the detail panel prints in the pen by day and in this, the
     // accent lifted a little toward the paper, by night: the pen vanishes on the night desk.
@@ -677,7 +691,9 @@ export const GUESTS = [
     // albums means the ticks can simply BE the palette, one rung per record, which no
     // other guest on the shelf is small enough to do.
     ink: { deep: "#2f3646", accent: "#dcc39b", strap: "#6f7891", pen: "#3a4353",
-           ticks: ["#c07f7a", "#5fb9e0", "#dcc39b", "#545c72"] },
+           ticks: ["#c07f7a", "#5fb9e0", "#dcc39b", "#545c72"],
+           card: "#4d5a78" },
+    stick: { turn: 8, w: 39.7, right: -3.2, up: -1.5 },
     // The coral and sky ticks: coral ink, a sky highlighter.
     era: "guest-harry-styles",
     // The ADMIT ONE stamp in the detail panel prints in the pen by day and in this, the
@@ -697,7 +713,9 @@ export const GUESTS = [
     // espresso now answers Man's Best Friend directly. The ticks take the four corners of
     // the nine-record palette: cobalt, burnt orange, pale sky, dark brown.
     ink: { deep: "#4b3429", accent: "#b87767", strap: "#8b6a52", pen: "#5c4032",
-           ticks: ["#3a63ae", "#a75124", "#bcd8e2", "#472e22"] },
+           ticks: ["#3a63ae", "#a75124", "#bcd8e2", "#472e22"],
+           card: "#9a4a40" },
+    stick: { turn: -9, w: 43.4, right: -1.4, up: -5.8 },
     // Lipstick ink, a latte highlighter and an espresso bead.
     era: "guest-sabrina-carpenter",
     // The ADMIT ONE stamp in the detail panel prints in the pen by day and in this, the
@@ -717,7 +735,9 @@ export const GUESTS = [
     // of the bead palette, each measured off a sleeve: the pink of the self-titled type, the
     // RENAISSANCE chrome, The Gift's amber and the COWBOY CARTER sash.
     ink: { deep: "#3a2508", accent: "#d9a033", strap: "#8a5a1a", pen: "#6e4a12",
-           ticks: ["#d79ab9", "#c3cbd3", "#b0701a", "#a82a30"] },
+           ticks: ["#d79ab9", "#c3cbd3", "#b0701a", "#a82a30"],
+           card: "#8f5a06" },
+    stick: { turn: 10, w: 35.4, right: -1.3, up: -2.1 },
     // A browner honey than Fearless's gold, so the run never reads as one of her records.
     era: "guest-beyonce",
     // The ADMIT ONE stamp in the detail panel prints in the pen by day and in this, the
@@ -738,7 +758,9 @@ export const GUESTS = [
     // palette, each taken off a sleeve: the Endless Summer Vacation sky, the Plastic Hearts
     // pink, the Younger Now lime and the Bangerz violet.
     ink: { deep: "#14243f", accent: "#6f93c4", strap: "#34527f", pen: "#1f3b6b",
-           ticks: ["#4f86c0", "#e3418a", "#c8d93a", "#8a72c0"] },
+           ticks: ["#4f86c0", "#e3418a", "#c8d93a", "#8a72c0"],
+           card: "#2c4f86" },
+    stick: { turn: -7, w: 43.2, right: -8.5, up: -0.6 },
     // Deep denim ink under a Plastic Hearts pink highlighter. Taylor's own denim era is blue
     // ink under a blue highlighter, so the pink is what keeps a run from reading as hers.
     era: "guest-miley-cyrus",
