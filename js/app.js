@@ -5388,7 +5388,7 @@ const bonusInvite = (g) => `${g.name} · Swift to the Song Association\n${g.blur
 function takeSentFromAddress() {
   try {
     const params = new URLSearchParams(location.search);
-    if (!params.has("challenge") && !params.has("bonus")) return;
+    if (!params.has("challenge") && !params.has("bonus")) { heldSent(); return; }
     const id = params.get("challenge"), zine = params.get("bonus");
     params.delete("challenge");
     params.delete("bonus");
@@ -5396,7 +5396,21 @@ function takeSentFromAddress() {
     history.replaceState(history.state, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
     if (Object.hasOwn(CHALLENGE_BY_ID, id)) sentChallenge = id;
     else if (BONUS_GAMES.some((g) => g.ready && g.id === zine)) sentBonus = zine;
+    else sentLost = true;
+    holdSent(sentChallenge || sentBonus);
   } catch (e) { /* history blocked: the page opens as it always does */ }
+}
+// Held for this tab until the sheet is answered, so a reload with it still up brings it back.
+let sentLost = false;   // the address asked for something that is not a game here
+const SENT_KEY = "swiftSongAssociation.sent";
+function holdSent(id) {
+  try { if (id) sessionStorage.setItem(SENT_KEY, id); else sessionStorage.removeItem(SENT_KEY); } catch (e) { /* a reload loses it, and nothing else does */ }
+}
+function heldSent() {
+  let id = null;
+  try { id = sessionStorage.getItem(SENT_KEY); } catch (e) { return; }
+  if (Object.hasOwn(CHALLENGE_BY_ID, id)) sentChallenge = id;
+  else if (BONUS_GAMES.some((g) => g.ready && g.id === id)) sentBonus = id;
 }
 
 // True if the player can start this challenge right now. Mastery-gated challenges open
@@ -17445,7 +17459,7 @@ let challUnlockedAt = 0;   // when a pointer last tore a ticket (see startFromCa
 const dareTagHTML = () => `<button type="button" class="friend-tag dare-tag" data-dare>${lyingTag("DARE A FRIEND", "copy the link")}</button>`;
 function wireDareTag(tag, name, invite, say) {
   if (!tag) return;
-  const print = (hand) => { tag.innerHTML = lyingTag("DARE A FRIEND", hand); };
+  const print = (hand) => { tag.innerHTML = lyingTag("DARE A FRIEND", hand, "", "copy the link"); };
   tag.setAttribute("aria-label", `Dare a friend: copy the link to ${name}`);
   let back = null;
   tag.addEventListener("click", async () => {
@@ -17479,6 +17493,8 @@ function renderChallengeDetail(id) {
           `<span>Unlocks at Mastery level&nbsp;${c.mastery}</span>${CTA_ARROW}</button>` +
         `<div class="chall-need-hint chall-need-standing">${standing}</div>` +
       `</div>`;
+  } else if (lentChallenge === id && !open) {
+    action = `<button type="button" class="chall-go" data-play="${id}">Play</button>`;   // on loan, off a friend's link
   } else if (!open) {
     const price = unlockPayment(c);
     if (price) {
@@ -17524,6 +17540,7 @@ function renderChallengeDetail(id) {
     return closest && !(closest >= bar) ? `closest ${closest}${sideUnit(side, closest)} · ${tries}` : `${tries} · not yet beaten`;
   };
   let meta = rec.defeated || rec.attempts ? recordLine(c, rec.defeated, rec.best, rec.closest, rec.attempts) : "";
+  if (lentChallenge === id && !open) meta += `${meta ? " · " : ""}lent by a friend, no token needed`;
 
   // "What changes on the dark side?": the rules you're being offered, readable without
   // committing to a run. Rather than printing a diff underneath, it swaps the card's own
@@ -26232,7 +26249,7 @@ function dealFacts(entry) {
       const terms = bonusDealTerms(g, { pages: BONUS_ROUNDS, seconds: bonusSeconds(g) });
       if (bonusTimed(g)) {
         const time = loadTracks()[entry.album];
-        return { terms, blurb: g.blurb, goal: dealGoal({ best: time?.plays ? fmtTimeFine(time.best) : null, unit: " so far", first: entry.album ? "No time on this one yet." : "The fastest time wins." }) };
+        return { terms, blurb: g.blurb, goal: dealGoal({ best: time?.plays ? fmtTimeFine(time.best) : null, unit: " so far", first: entry.album ? "No time on this one yet." : "Twelve to choose from." }) };
       }
       const best = rec.plays ? bonusBest(g) : null;
       if (bonusNet(g)) return { terms, blurb: g.blurb, goal: dealGoal({ best, unit: Math.abs(best) === 1 ? " point" : " points", first: "Score all you can." }) };
@@ -30482,7 +30499,8 @@ function endChallenge() {
   const meta = clockLine + metaClauses((!won && beatenBefore ? "beaten before · " : "") +
     // The win that beats a side is its own best, so it says how many tries it took.
     (won && !held.beaten ? (metaAttempts > 1 ? `beaten on attempt ${metaAttempts}` : "beaten on your first try")
-      : `${metaAttempts} attempt${metaAttempts === 1 ? "" : "s"}${bestLine}`));
+      : `${metaAttempts} attempt${metaAttempts === 1 ? "" : "s"}${bestLine}`) +
+    (lentChallenge === c.id && !won && !challengeUnlocked(c.id) ? " · no token needed to replay" : ""));
   // A token won, or a card to hand back for one: a ticket under the two keys. Only a base side mints a
   // token (markChallengeDefeated); a dark side's first win pays its seal. With every card a token could
   // open already open, there is nothing to say about one.
@@ -32571,7 +32589,7 @@ function briefWinHTML(win, baseWin, seed = 0) {
   const struck = bm && bm[0] !== m[0] ? briefWas(bm[0], seed + 3) : "";
   return escapeHtml(win.slice(0, m.index)) + `<span class="brief-change">${struck}` +
     `<span class="brief-goal">${briefLoopSVG(seed + 5)}<span class="brief-goal-ink">${escapeHtml(m[0])}</span></span></span>` +
-    escapeHtml(win.slice(m.index + m[0].length).replace(/(\d) (pages)/g, "$1\u00a0$2"));
+    escapeHtml(win.slice(m.index + m[0].length).replace(/(\d) (pages)/g, "$1\u00a0$2").replace(/of (\d)/g, "of\u00a0$1"));
 }
 // The seal of the side about to be played: the same pick as the results podium, so the wax on
 // the briefing and the wax on the sleeve it ends on are always the same wax.
@@ -46349,8 +46367,11 @@ function laySentSheet(o) {
   m.setAttribute("role", "dialog");
   m.setAttribute("aria-modal", "true");
   m.setAttribute("aria-label", `A friend sent you ${o.name}`);
-  m.innerHTML = o.card +
-    `<button type="button" class="sent-home end-key is-back"><span class="end-key-face"><span class="end-key-mark">${BACK_ARROW}</span><span class="end-key-lab">front page</span></span></button>`;
+  m.tabIndex = -1;   // it takes the focus itself, so it is read out, and no key on it is lit until Tab asks
+  // The two ways off it that are not playing: the front page, and the page this came off.
+  m.innerHTML = `<div class="sent-stack">${o.card}<div class="end-row">` +
+    `<button type="button" class="sent-home end-key is-back"><span class="end-key-face"><span class="end-key-mark">${BACK_ARROW}</span><span class="end-key-lab">front page</span></span></button>` +
+    `<button type="button" class="sent-door end-key"><span class="end-key-face"><span class="end-key-lab">${o.door}</span></span></button></div></div>`;
   const card = m.querySelector(".brief-card"), go = m.querySelector(".brief-go"), home = m.querySelector(".sent-home");
   const tag = document.createElement("div"), hand = o.play ? "your turn" : "one for later";
   tag.className = "friend-tag";
@@ -46361,11 +46382,14 @@ function laySentSheet(o) {
   else {
     go.outerHTML = briefStampHTML(o.stamp || "play it now");
     m.querySelector(".brief-go").addEventListener("click", () => {
-      close();
-      welcomeSkipped = true; applyFirstDesk(); renderModePicker();
+      if (!m.isConnected) return;   // pressed twice: one run
+      leave();
       o.play();
     });
   }
+  // Straight past the front page, so the welcome is not still to come behind it.
+  const leave = () => { close(); welcomeSkipped = true; applyFirstDesk(); renderModePicker(); };
+  m.querySelector(".sent-door").addEventListener("click", () => { leave(); o.open(); });
   const goHome = () => { close(); focusScreen("start"); greetAtFrontPage(); };
   home.addEventListener("click", goHome);
   const keys = (e) => {
@@ -46374,6 +46398,11 @@ function laySentSheet(o) {
   };
   function close() {
     document.removeEventListener("keydown", keys, true);
+    holdSent(null);
+    // The page under the keys is full of doors, and the second tap of a double one opened whichever it landed on.
+    const gone = performance.now(), eat = (e) => { if (e.detail > 0 && e.timeStamp - gone < 450) { e.preventDefault(); e.stopPropagation(); } };
+    document.addEventListener("click", eat, true);
+    setTimeout(() => document.removeEventListener("click", eat, true), 600);
     m.remove();
     releaseFirstRunBackground();
     if (!$("settingsModal").classList.contains("open")) document.body.classList.remove("modal-open");
@@ -46382,6 +46411,7 @@ function laySentSheet(o) {
   document.body.append(m);   // last in the body: ink.css counts what comes before <main>
   document.body.classList.add("modal-open");
   containFirstRunBackground(m);
+  m.focus({ preventScroll: true });
   shieldFreshCard(card);
   settleCurtainCard(card);
   document.fonts?.ready.then(() => { if (card.isConnected) settleCurtainCard(card); });
@@ -46391,6 +46421,8 @@ function laySentSheet(o) {
 function openSentGame() {
   const id = sentChallenge, zine = sentBonus;
   sentChallenge = sentBonus = null;
+  if (sentLost && !welcomeAhead()) notifyNote("a friend’s link", "That link didn’t name a game", "Ask them to copy it again.");
+  sentLost = false;
   return id ? openSentChallenge(id) : zine ? openSentBonus(zine) : false;
 }
 function openSentChallenge(id) {
@@ -46399,7 +46431,7 @@ function openSentChallenge(id) {
   const note = shut ? `<p class="sent-note"><b>You can’t play this one yet.</b> It opens at Mastery level ${c.mastery}.</p>`
     : welcomeAhead() ? `<p class="sent-new"><b>New here?</b> You get a word, and you name a Taylor Swift song with that word in its lyrics.</p>`
     : open ? "" : `<p class="sent-note"><b>No token needed.</b> Beat it and it stays unlocked on your challenges page.</p>`;
-  return laySentSheet({ name: c.name, card: challengeBriefHTML(c), note, play: shut ? null : () => startChallenge(id, { briefed: true }) });
+  return laySentSheet({ name: c.name, card: challengeBriefHTML(c), note, door: "challenges", open: () => openChallenges("start", id), play: shut ? null : () => startChallenge(id, { briefed: true }) });
 }
 // A bonus game's is the card the dice deal it on, whose rule says the whole game to somebody new. Its way
 // back is the front page, as it is off the dice.
@@ -46407,8 +46439,10 @@ function openSentBonus(id) {
   const g = BONUS_GAMES.find((x) => x.id === id), entry = { cat: "bonus", bonus: id, token: randomToken("bonus", id) };
   if (id === "so-many-signs") loadSigns();   // asked for while the sheet is read, so the stamp seldom has to wait
   const albums = bonusTimed(g);
-  return laySentSheet({ name: g.name, card: dealCardHTML(entry), stamp: albums ? "pick an album" : "", play: async () => {
-    if (albums) { bonusBackTarget = "start"; openTrackPicker("start"); return; }
+  // The shelf opens with this zine lying on the desk, for the visit: only the player's own pick is kept.
+  return laySentSheet({ name: g.name, card: dealCardHTML(entry), door: "bonus games", open: () => { bonusPick = id; openBonus("start"); }, stamp: albums ? "pick an album" : "", play: async () => {
+    // The albums are a page of the shelf's, so the shelf goes under them and browser back has somewhere to go.
+    if (albums) { bonusPick = id; bonusBackTarget = "start"; routeTo("bonus", "start"); renderBonusPage(); openTrackPicker("bonus"); return; }
     if (!await dispatchRandom(entry)) notifyNote(g.name, "That one wouldn’t open", "Check your connection, or find it on the bonus games shelf.");
   } });
 }

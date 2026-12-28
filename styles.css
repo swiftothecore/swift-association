@@ -11700,13 +11700,19 @@
   :root[data-theme="dark"] .sent-sheet { background: rgba(9, 6, 3, 0.68); }
   .sent-sheet .chall-curtain-card.brief-card { --ink-accent: var(--red-pen); }
   .sent-sheet .friend-tag { margin: -6px 0 14px -8px; }
-  /* The tag runs under a zine's cover on the narrowest phones, so the cover drops beside the name. */
-  @media (max-width: 374px) { .sent-sheet .deal-art { margin-top: 48px; } }
+  .sent-sheet:focus { outline: none; }
+  .sent-sheet .brief-foot { flex-wrap: nowrap; }
+  /* Smaller on the narrowest phones, so it clears the seal or the cover at the card's other corner. */
+  @media (max-width: 374px) { .sent-sheet .friend-tag { zoom: 0.82; } }
+  @media (min-width: 375px) { body[data-text-size="large"] :is(.sent-sheet .friend-tag, .dare-tag) { zoom: 1.1; } }
   .sent-note { margin: 14px 0 0; font-family: var(--type); font-size: calc(12.5px + var(--text-size-adjust)); line-height: 1.5; color: var(--ink); text-wrap: pretty; }
   .sent-new { margin: 14px 0 0; padding: 9px 13px 10px; background: color-mix(in srgb, #efb73e 26%, transparent); font-family: var(--hand); font-size: calc(20px + var(--text-size-adjust)); line-height: 1.2; color: var(--ink); text-wrap: pretty; }
-  /* The way out is the end row's own linen key (.end-key), laid on the dimmed desk. */
-  .sent-sheet .sent-home { flex: none; margin-top: 17px; }
-  .sent-sheet .sent-home:focus-visible { outline-color: #f5efe1; }
+  /* The other ways on are the end row's own linen keys (.end-key), as wide together as the card over them. */
+  .sent-stack { width: min(440px, 100vw - 28px); }
+  .sent-stack .brief-card { box-sizing: border-box; width: 100%; max-width: none; margin-inline: 0; }
+  .sent-stack .end-row { margin-top: 14px; }
+  .sent-stack .end-key { flex: 1 1 0; min-width: max-content; }
+  .sent-stack .end-key:focus-visible { outline-color: #f5efe1; }
   body[data-reduce-motion="on"] .sent-sheet { animation: none; }
   /* A phone with its browser's bars up is about 660 tall: the goal and the stamp share a row, and the terms close up. */
   @media (max-width: 480px) and (max-height: 760px) {
@@ -11717,7 +11723,7 @@
     .sent-sheet .brief-foot { flex-direction: row; align-items: center; flex-wrap: nowrap; gap: 8px; margin-top: 10px; }
     .sent-sheet .brief-win { flex: 1 1 auto; }
     .sent-sheet .brief-go { align-self: center; } .sent-sheet .brief-go svg { max-width: 132px; }
-    .sent-home { margin-top: 11px; }
+    .sent-stack .end-row { margin-top: 8px; padding-bottom: 5px; }
   }
 
   /* ---------- The card the dice deal ----------
@@ -21171,6 +21177,8 @@
   .bg-dare { display: flex; justify-content: center; margin: 8px auto 0; padding-bottom: 24px; }
   .bg-dare .dare-tag.friend-tag { margin: 16px 0 0; }
   .tbt-end .bg-dare { padding-bottom: 0; justify-content: flex-start; }
+  @media (hover: hover) { .dare-tag:hover svg { animation: tag-swing 0.9s ease-out; } }
+  body:is([data-reduce-motion="on"], [data-anim-speed="instant"]) .dare-tag svg { animation: none; }
   .dare-tag:active { translate: 0 1px; }
   .friend-strand { margin: 2px 0 4px; }
   .friend-cap { margin: 0 0 2px; text-align: center; font-family: var(--hand); font-size: calc(19px + var(--text-size-adjust)); color: var(--ink-soft); }

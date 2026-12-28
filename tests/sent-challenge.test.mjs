@@ -57,3 +57,22 @@ test("every line the tags are given has its place on the leather", () => {
   assert.ok(said.length);
   for (const hand of [...said, "link copied", "didn’t copy", "your turn", "see both", "here’s today’s", "not yet", "one for later"]) assert.ok(handWords.includes(hand), hand);
 });
+
+test("a reload with the sheet still up brings it back, and an answered one is gone", () => {
+  const kept = {};
+  const env = { SENT_KEY: "k", sentChallenge: null, sentBonus: null, Object, CHALLENGE_BY_ID: { a: {} }, BONUS_GAMES: [{ id: "z", ready: true }],
+    sessionStorage: { setItem: (k, v) => { kept[k] = v; }, getItem: (k) => kept[k] ?? null, removeItem: (k) => { delete kept[k]; } } };
+  const { holdSent, heldSent } = lift(["holdSent", "heldSent"], env);
+  holdSent("a"); heldSent();
+  assert.equal(env.sentChallenge, "a");
+  holdSent("z"); heldSent();
+  assert.equal(env.sentBonus, "z");
+  env.sentChallenge = env.sentBonus = null;
+  holdSent(null); heldSent();
+  assert.deepEqual([env.sentChallenge, env.sentBonus], [null, null]);
+});
+
+test("the tag to copy a link is one width whatever it says", () => {
+  const width = (hand) => lyingTag("DARE A FRIEND", hand, "", "copy the link").match(/viewBox="0 0 (\d+)/)[1];
+  assert.equal(new Set(["copy the link", "link copied", "didn’t copy"].map(width)).size, 1);
+});

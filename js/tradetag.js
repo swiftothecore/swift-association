@@ -42,26 +42,28 @@ const corners = (P) => P.map((p, i) => {
 const path = (P, dx = 0, dy = 0) => corners(P).map(([a, c, b], i) =>
   `${i ? "L" : "M"}${n(a[0] + dx)},${n(a[1] + dy)}Q${n(c[0] + dx)},${n(c[1] + dy)} ${n(b[0] + dx)},${n(b[1] + dy)}`).join("") + "Z";
 
-/* Saddle stitching: short waxed threads lying in a groove, each its own piece with a gap after it,
-   counted out so the last meets the first. */
+/* Saddle stitching: short waxed threads lying in a groove, each its own piece with a gap after it.
+   Counted out side by side, from the middle of one corner to the middle of the next, so every corner
+   is turned the same way, with a hole of the awl at its middle and a stitch coming away on each side. */
 function stitches(P) {
-  const Q = inset(P, 2.9, -2.4), line = [];
-  for (const [a, c, b] of corners(Q)) for (let k = 0; k <= 6; k++) {
-    const t = k / 6, m = 1 - t;
-    line.push([m * m * a[0] + 2 * m * t * c[0] + t * t * b[0], m * m * a[1] + 2 * m * t * c[1] + t * t * b[1]]);
-  }
-  line.push(line[0]);
-  const far = [0];
-  for (let i = 1; i < line.length; i++) far.push(far[i - 1] + Math.hypot(line[i][0] - line[i - 1][0], line[i][1] - line[i - 1][1]));
-  const total = far[far.length - 1], count = Math.round(total / 5.2), step = total / count;
-  const at = (d) => {
-    let i = 1;
-    while (i < far.length - 1 && far[i] < d) i++;
-    const f = (d - far[i - 1]) / (far[i] - far[i - 1] || 1), [a, b] = [line[i - 1], line[i]];
-    return `${n(a[0] + (b[0] - a[0]) * f)},${n(a[1] + (b[1] - a[1]) * f)}`;
-  };
+  const Q = inset(P, 2.9, -2.4), C = corners(Q);
+  const curve = ([a, c, b], from, to) => [0, 1, 2, 3].map((k) => {
+    const t = from + (to - from) * k / 3, m = 1 - t;
+    return [m * m * a[0] + 2 * m * t * c[0] + t * t * b[0], m * m * a[1] + 2 * m * t * c[1] + t * t * b[1]];
+  });
   let d = "";
-  for (let i = 0; i < count; i++) d += `M${at(i * step + 0.8)}L${at((i + 1) * step - 0.8)}`;
+  C.forEach((corner, i) => {
+    const line = [...curve(corner, 0.5, 1), ...curve(C[(i + 1) % C.length], 0, 0.5)], far = [0];
+    for (let k = 1; k < line.length; k++) far.push(far[k - 1] + Math.hypot(line[k][0] - line[k - 1][0], line[k][1] - line[k - 1][1]));
+    const total = far[far.length - 1], count = Math.max(1, Math.round(total / 5.2)), step = total / count;
+    const at = (v) => {
+      let k = 1;
+      while (k < far.length - 1 && far[k] < v) k++;
+      const f = (v - far[k - 1]) / (far[k] - far[k - 1] || 1), [a, b] = [line[k - 1], line[k]];
+      return `${n(a[0] + (b[0] - a[0]) * f)},${n(a[1] + (b[1] - a[1]) * f)}`;
+    };
+    for (let k = 0; k < count; k++) d += `M${at(k * step + 0.8)}L${at((k + 1) * step - 0.8)}`;
+  });
   const groove = path(Q);
   return `<path class="lt-groove" d="${groove}"/><path class="lt-groove-lip" d="${groove}" transform="translate(.35 .7)"/>` +
     `<path class="lt-stitch-foot" d="${d}" transform="translate(.15 .3)"/><path class="lt-stitch" d="${d}"/><path class="lt-stitch-lit" d="${d}" transform="translate(-.1 -.25)"/>`;
@@ -105,7 +107,7 @@ function leather(u, P, w, h, x, y, leg) {
 
 /* A word is stamped in: gold in the bottom of the cut, and the cut's own shade along the side the
    lamp is on. The words are drawn twice, so a reader is told what they say by the button. */
-const stamp = (cls, x, y, words) => `<text class="lt-cut ${cls}" x="${n(x - 0.38)}" y="${n(y - 0.42)}">${words}</text><text class="lt-gold ${cls}" x="${n(x)}" y="${n(y)}">${words}</text>`;
+const stamp = (cls, x, y, words) => `<text aria-hidden="true" class="lt-cut ${cls}" x="${n(x - 0.38)}" y="${n(y - 0.42)}">${words}</text><text aria-hidden="true" class="lt-gold ${cls}" x="${n(x)}" y="${n(y)}">${words}</text>`;
 const TICK = "M23.4 53.2 L27.4 57.2 L35.2 48.8";
 
 /* What each side can say. Every x puts the word's measured ink on the tag's centre line, not its
@@ -156,8 +158,9 @@ export function tagThread(len, lean = 0) {
 const HAND_W = { "your turn": 58, "see both": 51, "here’s today’s": 81, "not yet": 44, "one for later": 78, "copy the link": 77, "link copied": 63, "didn’t copy": 65 };
 const TYPE_X = 30, TYPE_STEP = 8.2;
 export const handWords = Object.keys(HAND_W);
-export function lyingTag(type, hand, label = "") {
-  const u = `lt${uid++}`, hx = TYPE_X + type.length * TYPE_STEP + 9.5, w = Math.round(hx + HAND_W[hand] + 13.5), y = LIE_H / 2;
+// `room` is the longest thing this tag will say, so that turning from one phrase to another never moves it.
+export function lyingTag(type, hand, label = "", room = hand) {
+  const u = `lt${uid++}`, at = TYPE_X + type.length * TYPE_STEP + 9.5, w = Math.round(at + HAND_W[room] + 13.5), hx = at + (HAND_W[room] - HAND_W[hand]) / 2, y = LIE_H / 2;
   // Both legs run together over the punched hole's near rim and down out of the light: they are drawn past it,
   // cut to the hole, and the hole's own dark is laid back over them from its far side.
   const px = LIE_X + 1.4, py = -LIE_TIE, r = 3, top = py - r - 1;
