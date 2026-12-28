@@ -25,6 +25,25 @@ export function canShare() {
   return hasNativeShare();
 }
 
+// Can this device hand over a PICTURE? A phone or a tablet only: a computer's own sheet is a poorer way to do what
+// copying already does there. Synchronous, so a button can be worded by it.
+export function canSharePictures() {
+  try {
+    return hasNativeShare() && matchMedia("(pointer: coarse)").matches && typeof navigator.canShare === "function"
+      && navigator.canShare({ files: [new File([""], "picture.png", { type: "image/png" })] });
+  } catch (e) { return false; }
+}
+
+// Hand a picture to the sheet: "shared", "cancelled" (closed without choosing), or "failed". A phone lets a page open
+// the sheet only for a moment after the press, so the picture has to be nearly ready by then; "failed" is the caller's
+// word to save it instead.
+export async function sharePicture(png, filename) {
+  try {
+    await navigator.share({ files: [new File([png], filename, { type: "image/png" })] });
+    return "shared";
+  } catch (e) { return e && (e.name === "AbortError" || e.name === "InvalidStateError") ? "cancelled" : "failed"; }
+}
+
 // Copy text to the clipboard, preferring the async Clipboard API and falling back to a
 // hidden-textarea execCommand for older browsers / non-secure contexts. Returns success.
 export async function copyToClipboard(text) {

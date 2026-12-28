@@ -113,19 +113,21 @@ test('the explicit-words switch and the album palette reach the page being playe
   assert.deepEqual(drawn('censorExplicit', true), { calls: [], masked: true });   // a verdict is masked, not dealt again
 });
 
-test('an endless Custom run on one life says the one life ran out', () => {
-  const said = (lives) => {
+test('an endless Custom run says the page its lives ran out on, and is headed by its pages', () => {
+  const said = (lives, roundResults = [true, true, false]) => {
+    let head = null;
     const podium = { innerHTML: '', style: {} };
     const env = {
       $: (id) => (id === 'resultPodium' ? podium : { style: {}, addEventListener() {} }),
       customPreset: { id: 'a', name: 'Mine' }, currentMode: { lives }, customInfinite: () => true, devNoLog: true,
-      roundResults: [true, true, false], score: 2, escapeHtml: (t) => t, customLeverSummary: () => '', endRow: () => '',
+      roundResults, score: roundResults.filter(Boolean).length, escapeHtml: (t) => t, customLeverSummary: () => '', endRow: () => '',
+      tallyTail: () => [], setFinalTally: (n, cells, unit) => { head = [n, unit, cells.filter(Boolean).map((c) => `${c.v} ${c.l}`).join()]; },
     };
     lift(APP, 'endCustom', env).endCustom();
-    return podium.innerHTML.match(/\d+ named[^<]*/)[0];
+    return [podium.innerHTML.match(/chall-result-status">([^<]*)/)[1], ...head];
   };
-  assert.equal(said(1), '2 named before your life ran out');
-  assert.equal(said(3), '2 named before your lives ran out');
+  for (const lives of [1, 3]) assert.deepEqual(said(lives), ['out of lives on page 3', 3, 'pages reached', '2 named']);
+  assert.deepEqual(said(1, [false]), ['out of lives on page 1', 1, 'page reached', '0 named']);
 });
 
 test('a second Enter on the empty line of a turning page leaves the line open', () => {

@@ -3,7 +3,7 @@ import { $, escapeRegExp, escapeHtml, prefersReducedMotion, shuffle, chance, pap
 import { guestStampHTML } from "./gueststamp.js";
 import "./credential-guard.js";
 import { offlineSettingsHTML, mountOfflineSettings, readOfflineStatus, inSafari, onIPhone } from "./offline.js";
-import { SITE_URL, copyToClipboard } from "./share.js";
+import { SITE_URL, copyToClipboard, canSharePictures, sharePicture } from "./share.js";
 import { ctaContentHTML, initCtaInteractions } from "./cta.js";
 import { anniversaryFinishFor, anniversaryFinishList, birthdayFinishFor, christmasFinishFor, newYearFinishFor, guestDayFinishFor, guestDayFor, thirteenthFinishFor, layoutAnniversaryArt } from "./anniversarycta.js";
 import { dayTrinket } from "./dicetrinkets.js";
@@ -92,7 +92,7 @@ import { laySnowCaps, clearSnowCaps, snowCapsStale } from "./snowcap.js";
 import { rememberDesk } from "./deskmemory.js";
 import { startSnowfall, stopSnowfall } from "./snowfall.js";
 import { SET_ICONS } from "./seticons.js";
-import { quiltSVG, quiltScrap, quiltSwatch, quiltStarred, quiltMissing, QUILT_FACES } from "./quilt.js";
+import { quiltSVG, quiltPicture, quiltScrap, quiltSwatch, quiltStarred, quiltMissing, QUILT_FACES } from "./quilt.js";
 import { STICKERS, STICKER_BY_ID, stickerArt, stickerSetComplete } from "./stickers.js";
 import { showCover, hideCover, placeCoverStickers, sweepStickerHolo } from "./stickercover.js";
 import { coverStickerSlots, toggleCoverSticker } from "./stickerselection.js";
@@ -100,7 +100,9 @@ import {
   BRACELET_ROW_CAP, buildBraceletSVG, braceletFinish, braceletLayout, braceletTrinketId,
   centreStrand, trinketPreviewSVG, beadPreviewSVG, randomTrinketForBead, streakStrandSVG, SEALED_STREAK_BEAD,
 } from "./bracelet.js";
-import { exportBraceletCard, copyBraceletCard, buildCardSVG, fontFaceCss, measureText } from "./braceletcard.js";
+import {
+  exportBraceletCard, copyBraceletCard, renderCardPng, buildCardSVG, fontFaceCss, measureText, inkPast, CARD_SEAL_W, CARD_STAMP_W,
+} from "./braceletcard.js";
 import { exportBackCard, copyBackCard, buildBackSVG } from "./backcard.js";
 import { sfx } from "./sound.js";
 import { faviconBlobUrl, faviconSVG } from "./favicon.js";
@@ -301,6 +303,7 @@ let usedWords = [];
 // (wordTaken), so every draw filters on this rather than on usedWords.includes.
 const wordSpent = (w) => wordTaken(usedWords, w);
 let noveltySeen = null;  // Normal-mode coverage bias: Set of words already encountered (tally words+misses), snapshotted at game start. Non-null only during a Normal (classic · medium) run; pickWord favours words NOT in it. null everywhere else → uniform draw.
+let runBeatBest = false;   // the run beat a best that was already on its board: the bracelet's picture is stamped for it
 let roundResults = [];   // per-round true/false for the bracelet
 let roundAlbums = [];    // per-round album of the picked song (for the final bracelet)
 let roundBeadTints = []; // per-round literal bead colour, or a pair for a two-voice page. Only a
@@ -325,7 +328,7 @@ let roundWords = [];     // per-round prompt word (for the lifetime tally / Neme
 let roundPrompts = [];   // what the page actually showed, where roundWords logs none (see notePagePrompt)
 let roundSongs = [];     // per-round answered song title, null on a miss (lifetime tally)
 let roundMultiNamed = []; // per-round: the OTHER songs a multi page took ({title, album}), see endChallenge
-let roundHinted = [];    // per-round true if a hint was taken (the count rides on the record)
+let roundHinted = [];    // per-round count of the hints taken there (how many pages had one rides on the record)
 let roundTimes = [];     // per-round seconds spent on the page, EVERY mode including Relaxed (see roundStart)
 // The run-scoped charm batch. Nothing here is persisted (the daily snapshot excepted, which has
 // to carry them or a resumed run judges thirteen pages off half of them, see
@@ -414,6 +417,7 @@ let dailySurrendered = false;   // true only during the teardown of a daily anot
 // belongs to how we got here, not to the run), so it can never bleed into the next
 // finished game's results screen.
 let archivedDailyDate = null;
+let archivedOverRun = false;   // that day was opened off a Stats page that stood over a finished run, which has no address in the bar
 let currentChallenge = null;    // the active CHALLENGES entry while gameType === "challenge" (dark-resolved, see resolveChallenge)
 let challengeDark = false;      // true while the active challenge is running its dark side
 let challengeRunActive = false; // true only during a live challenge run (gates the achievement sandbox)
@@ -941,7 +945,7 @@ const SOUND_CATEGORIES = {
   strand: "soundFeedback", tickoff: "soundFeedback", strikeoff: "soundFeedback", hint: "soundFeedback",
   page: "soundPaper", scratch: "soundPaper", close: "soundPaper", dice: "soundPaper",
   pot: "soundPaper", bank: "soundPaper", unfold: "soundPaper", seal: "soundPaper",
-  cardslide: "soundPaper", cardturn: "soundPaper",
+  cardslide: "soundPaper", cardturn: "soundPaper", stamp: "soundPaper", bigstamp: "soundPaper",
   tick: "soundTimer",
   charm: "soundUnlocks", mastery: "soundUnlocks", polaroid: "soundUnlocks",
   sticker: "soundUnlocks", trinket: "soundUnlocks",
@@ -1798,6 +1802,10 @@ if ("ResizeObserver" in window) {
 updateDeskTail();
 
 let explicitScreenReveal = null;
+// The button on the results page the keyboard was last on, so that coming back from the page it opened puts it there
+// again and not at the top of twenty-eight stops. A run's own arrival forgets it (showScreen), and a mouse never sets it.
+let resultsDoor = null;
+screens.results.addEventListener("focusin", (e) => { if (e.target !== screens.results) resultsDoor = e.target.matches(":focus-visible") ? e.target : null; });
 function focusScreen(name) {
   if (name === "game") return;
   const sec = screens[name];
@@ -1808,7 +1816,8 @@ function focusScreen(name) {
   // Ordinary chapter doors open at the heading, even when their link was at the foot of
   // the front page. A targeted reveal owns its own scroll position instead.
   if (ROUTE_SLUGS[name] && explicitScreenReveal !== name) window.scrollTo({ top: 0, behavior: "instant" });
-  try { sec.focus({ preventScroll: true }); } catch (_) { sec.focus(); }
+  const to = name === "results" && resultsDoor?.isConnected && resultsDoor.getClientRects().length ? resultsDoor : sec;
+  try { to.focus({ preventScroll: true }); } catch (_) { to.focus(); }
 }
 
 function commitScreenPresentation(name, refresh = true) {
@@ -1827,6 +1836,7 @@ function commitScreenPresentation(name, refresh = true) {
   // down until the player leaves, which is right, the shelf's own `← front page` is at the
   // top of the card, and there is no flag that can get stuck up after a run that ended oddly.
   document.body.classList.toggle("in-game", name === "game" || name === "bonusplay");
+  if (name === "start") askEraAtHome();
   document.body.classList.toggle("first-visit", !playedBefore());   // holds "how to play" open, see .corner-link
   renderDeskPrint();   // a run never changes the desk, so what it earned lands on the way home
   updateMastheadHome(name);
@@ -1854,21 +1864,26 @@ function clearRuthlessEnding() {
   const strand = $("resultBracelet");
   if (home && strand && !home.contains(strand)) home.insertBefore(strand, $("braceletSummary"));
   $("resultPodium").innerHTML = "";
+  screens.results.querySelector(":scope > .rl-pages")?.remove();
 }
 
-let resultsEra = "";   // the wash the results page was left wearing, for the turn back to it
+const endingEra = {};   // the wash the results page and a back cover were left wearing, for the turn back to each
+let overEnding = false;   // the page on show was opened off a finished run, and browser back goes back to that (popstate)
 function showScreen(name, options = {}) {
   closeGlossNote();
   hideTip();   // a phone's back gesture turns the page with no press or mouseout to take the bubble down
   explicitScreenReveal = null;
   const deferFocus = !!options.deferFocus;
-  const deferPresentation = !!options.deferPresentation;
+  const deferPresentation = !!options.deferPresentation || turningToEnding;
   const from = activeScreenName();
   const startArriving = name === "start" && !screens.start.classList.contains("active");
   // The pages with a masthead line of their own, for the turn onto them and the turn off.
   const ownLine = (n) => ["ruthless", "challenges", "guests", "guestdetail", "albumdetail", "deal"].includes(n);
   const hadOwnLine = Object.keys(screens).some((n) => ownLine(n) && screens[n].classList.contains("active"));
-  if (name !== "results" && screens.results.classList.contains("active")) resultsEra = document.body.getAttribute("data-era");
+  if (["start", "game", "results", "bonusplay"].includes(name)) overEnding = false;
+  else if (from === "results" || from === "bonusplay") overEnding = true;
+  if (name !== from && (from === "results" || from === "bonusplay")) endingEra[from] = document.body.getAttribute("data-era");
+  if (["start", "game", "bonusplay"].includes(name) || (name === "results" && ["start", "game", "bonusplay"].includes(from))) resultsDoor = null;
   if (name !== "start") dropCoverAdmire();   // the shut book is the front page's, see openCoverAdmire
   // Defensive: clear any stray inline animation a flip sheet helper might have left on a real
   // screen, so every screen animates normally on its next genuine show.
@@ -1880,9 +1895,11 @@ function showScreen(name, options = {}) {
   // Fitted on every showing, not only from its own door: back from How to play in a window that
   // had changed size, it kept the old height. After the masthead line, which can change height too.
   if (name === "ruthless") fitRuthlessDoc();
-  // Drop any lingering perfect-game shimmer; celebratePerfect re-adds it after
-  // showScreen("results") when the run was actually flawless.
-  clearPerfectFX();
+  // The stars of a perfect run never follow it onto another page. Its gold stays with the run, and
+  // goes when the next one's score is written (setFinalTally).
+  clearPerfectFX(true);
+  // How long a stamp waits for the last page to turn is that one ending's business (turnToEnding).
+  if (!turningToEnding) screens[name].style.removeProperty("--press-wait");
   // The daily reset countdown only lives on the start screen; don't let its interval
   // outlive the view (renderDailyButtonState restarts it when start is shown again).
   if (name !== "start") stopResetCountdown();
@@ -1902,6 +1919,7 @@ function showScreen(name, options = {}) {
   if (name === "game" || name === "bonusplay") clearRoute();
   if (name === "game" || name === "bonusplay" || name === "results") takeRunStep();   // a Daily's results open off the ticket too
   if (name === "start") giveRunStep();
+  if (name === "results" && (from === "game" || from === "bonusplay")) holdEnding(ENDING_STILL_MS);
   if (name !== "game") dismissCoachmark();   // no guided-round note should outlive the board
   // Re-arm the quit button fresh for each visit to the game (drop any stale armed state).
   if (name === "game") {
@@ -2135,7 +2153,7 @@ function beginPageTurn(anchor) {
   // event made every turn begun below scrollY=0 disappear immediately. Capturing the settled
   // coordinates lets a stale event pass harmlessly and restores only a real mid-turn movement.
   const scrollX = window.scrollX;
-  const scrollY = window.scrollY;
+  let scrollY = window.scrollY;
   const layer = document.createElement("div");
   layer.className = "page-flip-layer";
   layer.setAttribute("aria-hidden", "true");
@@ -2196,6 +2214,8 @@ function beginPageTurn(anchor) {
     layer,
     holdInert(el) { holdAttribute(el, "inert"); },
     holdBusy(el) { holdAttribute(el, "aria-busy", "true"); },
+    // The page underneath opens at its top, whatever the one turning away was scrolled to.
+    goTop() { scrollY = 0; window.scrollTo({ top: 0, behavior: "instant" }); },
     holdScrollPosition() {
       if (finished || (window.scrollX === scrollX && window.scrollY === scrollY)) return;
       window.scrollTo(scrollX, scrollY);
@@ -2326,6 +2346,7 @@ function flipDisabled(name, current) {
    than the page and everything on it being told to take no pointer: that restyled the whole page as
    it opened and again as it settled, all four thousand pieces of it on Mastery. */
 const SECOND_TAP_MS = 350;
+const ENDING_STILL_MS = 600;   // an ending is worth reading, and PLAY AGAIN lands under the last page's way on
 let settling = false, settlingTimer = 0;
 const holdPageStill = (on) => { settling = on; document.querySelector(".app").classList.toggle("is-settling", on); };
 function layPageDown(name, current, onDone) {
@@ -2336,12 +2357,44 @@ function layPageDown(name, current, onDone) {
   }
   if (onDone) onDone();
 }
-function letPageSettle() {
-  clearTimeout(settlingTimer);
-  settlingTimer = setTimeout(() => holdPageStill(false), SECOND_TAP_MS);
-}
 // A press that began in that time ends in it too, however long the finger rests on the glass.
 window.addEventListener("pointerdown", () => { if (settling) letPageSettle(); }, true);
+let settlesAt = 0;   // a press inside a longer hold (holdEnding) never cuts it short
+function letPageSettle(ms = SECOND_TAP_MS) {
+  settlesAt = Math.max(settlesAt, performance.now() + ms);
+  clearTimeout(settlingTimer);
+  settlingTimer = setTimeout(() => holdPageStill(false), settlesAt - performance.now());
+}
+// An ending lands with its stamps where "the results" and "skip" were, so it is held under the same clear sheet.
+function holdEnding(ms) {
+  holdPageStill(true);
+  letPageSettle(ms);
+}
+/* The page that ends a run turns like the ones before it, onto an ending that is already whole underneath.
+   `end` is what lays that ending down, and what lands on it (a stamp, the news of a best) waits for the
+   paper by --press-wait. */
+let turningToEnding = false;
+function turnToEnding(card, end) {
+  const laid = () => screens[activeScreenName()];
+  if (!pageTurnAnimated()) { end(); return; }
+  playSound("page");
+  turnPageSheet(card, () => {
+    turningToEnding = true;
+    try { end(); } finally { turningToEnding = false; }
+    laid().style.animation = "none";   // the turn is the arrival, so the page does not fade in as well
+    laid().style.setProperty("--press-wait", 0.5 * animScale() + "s");
+    activePageTurn?.goTop();
+  }, () => {
+    if (laid() !== card) commitScreenPresentation(activeScreenName(), false);
+    holdEnding(SECOND_TAP_MS);   // the turn took every press while it lasted
+  });
+}
+// A stamp lands once. Shown again, as the page turns back to it, it is already down.
+document.addEventListener("animationend", (e) => {
+  if (e.animationName === "newBestPop") e.target.classList.remove("pop");
+  else if (e.animationName === "pass-press") e.target.closest(".run-end-pass").classList.remove("is-new");
+  else if (["run-stamp-press", "verdict-press", "bg-stamp-press"].includes(e.animationName)) e.target.classList.add("is-down");
+});
 // FORWARD: the leaving page turns away to reveal the destination beneath it.
 function flipAwayToScreen(name, onDone) {
   const current = Object.values(screens).find((s) => s.classList.contains("active"));
@@ -2363,7 +2416,7 @@ function flipAwayToScreen(name, onDone) {
 function flipInToScreen(name, onDone) {
   const current = Object.values(screens).find((s) => s.classList.contains("active"));
   // Back from a panel, which wore the gold desk: the finished run gets its own wash back.
-  if (name === "results" && resultsEra) applyEra(resultsEra);
+  if (endingEra[name]) applyEra(endingEra[name]);
   if (flipDisabled(name, current)) { layPageDown(name, current, onDone); return; }
   const dest = screens[name];
   const turn = beginPageTurn(current);
@@ -2457,24 +2510,26 @@ function backToScreen(prev, onDone) {
   if (!routing && routeOwned && prev === "start" && currentRouteSlug()) { goingHome = true; history.back(); if (onDone) onDone(); return; }
   // Off the dice's card the same way: it has no address, but it is a step of history (openDeal).
   if (!routing && prev === "start" && history.state?.deal && screens.deal.classList.contains("active")) { goingHome = true; history.back(); if (onDone) onDone(); return; }
-  // Stepping back to the panel underneath (Mastery from the charms it opened, the charms from
-  // the Songbook) puts that panel's slug back in the bar, so the URL keeps naming the screen on
-  // show and the next ← back pops to a front page rather than reopening the panel we left.
-  const slug = ROUTE_SLUGS[prev] || routeUnder[prev];
-  if (!routing && slug && currentRouteSlug()) {
-    pushRoute(slug);
-    if (history.state?.over) keepStep(prev);
-    // A reopened Daily is known by its entry alone, so the entry says which day again.
-    if (prev === "results" && archivedDailyDate && history.state?.over) {
-      try { history.replaceState({ ...history.state, daily: archivedDailyDate }, ""); } catch (e) {}
-    }
-  }
+  nameEntry(prev);
   if (prev === "start") {
     // Back from How to play before the songs are in, the cover is still shut and stays shut.
     if (!notebookStillShut()) $("startContent").style.display = "";
     renderStartPickers();
   }
   flipInToScreen(prev, onDone);
+}
+// Stepping back to the panel underneath (Mastery from the charms it opened, the charms from
+// the Songbook) puts that panel's slug back in the bar, so the URL keeps naming the screen on
+// show and the next ← back pops to a front page rather than reopening the panel we left.
+function nameEntry(prev) {
+  const slug = ROUTE_SLUGS[prev] || routeUnder[prev];
+  if (routing || !slug || !currentRouteSlug()) return;
+  pushRoute(slug);
+  if (history.state?.over) keepStep(prev);
+  // A reopened Daily is known by its entry alone, so the entry says which day again.
+  if (prev === "results" && archivedDailyDate && history.state?.over) {
+    try { history.replaceState({ ...history.state, daily: archivedDailyDate }, ""); } catch (e) {}
+  }
 }
 
 /* ---------- Address-bar routes ----------
@@ -2667,7 +2722,7 @@ function giveRunStep() {
 }
 // The browser keeps a page's place for it again. A moment later, since its own restoring comes after popstate. See stepIn and takeRunStep.
 function scrollBackToAuto() {
-  setTimeout(() => { if (!history.state?.page && !liveRunScreen()) history.scrollRestoration = "auto"; }, 400);
+  setTimeout(() => { if (!history.state?.page && !history.state?.spent && !liveRunScreen()) history.scrollRestoration = "auto"; }, 400);
 }
 // The front page after a run opens at its top (showScreen). The browser's own restoring comes after popstate, and puts it
 // back where the run, or the panel it was begun from, had been opened.
@@ -2701,6 +2756,34 @@ function backInRun() {
   if (activeScreenName() !== "start") stepHistory("forward", takeRunStep, inView);
   else frontPageAtTop();
 }
+// Browser back off a page opened from a finished run, or off a drawer open over one, is that page's own way back.
+// The ending has one step of history like the run it came from, so the step is taken again, as backInRun does.
+function stepBackToEnding() {
+  const sheet = document.body.classList.contains("modal-open")
+    && (screens.results.classList.contains("active") || screens.bonusplay.classList.contains("active"));
+  // An old day opened off a Stats page that stood over a run has that Stats page beneath it, and nothing in the bar to say so.
+  const day = !sheet && archivedOverRun && screens.results.classList.contains("active") && archivedDailyDate;
+  if (!sheet && !day && !overEnding) return false;
+  routing = true;
+  try {
+    closeFullSong(); closeCustomModal(); closeKeepsakes(); closeSettings(); closeFirstRun();
+    if (day) closeArchivedDaily();
+    else if (!sheet) screens[activeScreenName()].querySelector("[id$='BackBtn']").click();
+  } finally { routing = false; }
+  if (activeScreenName() === "start") { frontPageAtTop(); return true; }
+  // A run begun from a panel has a front page under it that still keeps its place, and the browser puts the window there a moment
+  // from now. A page that turned is placed when the paper stops. One that did not, as on every phone, or that only had a drawer over
+  // it, is put back where it was: at once, and again a beat later, since the browser can be a frame or two behind.
+  const top = window.scrollY, still = !activePageTurn, on = activeScreenName();
+  const put = () => {
+    if (activeScreenName() !== on) return;
+    if (day) landOnStatsCalendar(day);
+    else window.scrollTo({ top, behavior: "instant" });
+  };
+  stepHistory("forward", () => { nameEntry(activeScreenName()); takeRunStep(); },
+    () => { if (still) { requestAnimationFrame(put); setTimeout(put, 150); } });
+  return true;
+}
 // Called by every panel opener. `from` is the opener's own back-target. The front page always
 // earns a URL. A panel opened FROM another panel, like Mastery's vault door into the charms or
 // the catalogue meter into the Songbook, inherits the bar instead: pushRoute replaces, so the
@@ -2732,6 +2815,8 @@ window.addEventListener("popstate", () => {
   }
   const onShelfRun = screens.bonusplay.classList.contains("active");
   const slug = currentRouteSlug();
+  // A Daily reopened from the calendar is an ending too, and it stands on Stats' address.
+  if ((!slug || archivedDailyDate) && !goingHome && !history.state?.spent && stepBackToEnding()) return;
   if (goingHome && slug) { history.back(); return; }   // on through a page left underneath
   // The board beneath was spent on a game since, or another panel has taken its entry, and forward had
   // come back to the page over it. The way back still goes to the board, which takes the entry again.
@@ -4857,35 +4942,80 @@ function playUnlockChime(kind = "charm") {
   // A run that ends holding new charms fires both sounds in the same tick, and the
   // flourish is the longer one, so the chime waits out whatever is left of it. Any
   // other unlock keeps the small 300ms lead.
-  const sinceFlourish = Date.now() - flourishPlayedAt;
-  const lead = sinceFlourish < FLOURISH_MS + UNLOCK_LEAD_MS
-    ? FLOURISH_MS + UNLOCK_LEAD_MS - sinceFlourish
-    : UNLOCK_LEAD_MS;
-  setTimeout(() => {
+  const ring = () => {
+    const early = chimeFrom - Date.now();
+    if (early > 0) { setTimeout(ring, early); return; }   // a stamp was laid on the page after this was asked for, and goes first
     const reward = unlockChimePending;
     unlockChimePending = null;
     // The stamp's thud belongs to the stamp, so that one waits for it to land.
     playSound(reward, { delay: reward === "mastery" ? Math.max(0, stampLandsAt - Date.now()) : 0 });
-  }, lead);
+  };
+  setTimeout(ring, Math.max(UNLOCK_LEAD_MS, chimeFrom - Date.now()));
 }
 
 // The results flourish: the notebook shutting as a run ends. Every page turn in a
 // run whooshes (see nextRound), but the page that ends the game never turns, so this
 // takes that slot rather than adding a beat of its own. It plays on EVERY finished
 // run, won or lost (it is the book closing, not a verdict), and once per run, since
-// several end paths can fold through here.
+// several end paths can fold through here. It is played by soundEnding, once the page is laid.
 const FLOURISH_MS = 560;      // the longest of the variations in close.mp3
 const UNLOCK_LEAD_MS = 300;   // the chime's ordinary lead off a mid-round unlock
-let flourishPlayedAt = -Infinity;
+let chimeFrom = -Infinity;    // no reward rings before this
 let flourishThisRun = false;
+let bookShuts = null;         // ms from now, for the ending being laid down
 function playRunFlourish() {
   if (flourishThisRun) return;
   flourishThisRun = true;
-  flourishPlayedAt = Date.now();
+  const wait = turningToEnding ? 500 * animScale() : 0;   // the last page is still going over
+  chimeFrom = Date.now() + wait + FLOURISH_MS + UNLOCK_LEAD_MS;
   // The first toast of an ending starts down just ahead of its chime, which waits for the book to shut
   // (playUnlockChime). With the sound off it is the same wait: the score is on the page before anything lands.
-  toastLandAt = performance.now() + FLOURISH_MS + UNLOCK_LEAD_MS - TOAST_CHIME_MS;
-  playSound("close");
+  toastLandAt = performance.now() + FLOURISH_MS + UNLOCK_LEAD_MS - TOAST_CHIME_MS + wait;
+  bookShuts = wait;
+  queueMicrotask(soundEnding);
+}
+
+/* What an ending sounds like: the last page going over, then a stamp if one comes down on the page under it, then the
+   book, then whatever was won. Asked once the page is laid, because only then is it known whether there is a stamp.
+   Two sounds, by weight: a big stamp for something won once and for all, and a small one for how the run went. A page
+   that takes both at once is heard as the big one.
+   The wait is read off the stamp's own animation, and counted from the moment it starts, so the picture and the sound
+   cannot part: a slow phone takes a good part of a second to draw an ending it has just laid, and the stamp waits for
+   that. With motion off it is there from the start and is heard at once: the setting is about what moves, and the
+   sound is the news. */
+const BIG_STAMPS = ".chall-verdict.is-win .chall-verdict-stamp, .run-end-pass.is-new .guest-admit";
+const SMALL_STAMPS = ".run-stamp, .bg-stamp";
+const STAMP_TOUCH_MS = 65;    // from a press starting (run-stamp-press and its kin) to the rubber meeting the paper
+const STAMP_HIT_MS = 50;      // how far into every take its thud is (scripts/sound/overhaul/process.mjs)
+const STAMP_RINGS_MS = 240;   // the thud, and the rubber coming away
+function soundEnding() {
+  const page = screens[activeScreenName()], shuts = bookShuts;
+  bookShuts = null;
+  const landing = (which) => [...page.querySelectorAll(which)].find((el) => !el.matches(".is-down") && el.getClientRects().length);
+  const big = landing(BIG_STAMPS), stamp = big || landing(SMALL_STAMPS);
+  if (!stamp) { if (shuts != null) playSound("close", { delay: shuts }); return; }
+  const wait = parseFloat(getComputedStyle(stamp).animationDelay) * 1000 || 0, hit = wait + STAMP_TOUCH_MS, after = hit + STAMP_RINGS_MS;
+  // Where the page does not turn, the book used to shut in the turn's place. The stamp goes before the book, so the turn is heard.
+  if (shuts === 0 && wait) playSound("page");
+  const holdRewards = (from) => {
+    const rings = from + after + (shuts != null ? FLOURISH_MS + UNLOCK_LEAD_MS : 0);
+    chimeFrom = Math.max(chimeFrom, Date.now() + rings);
+    toastLandAt = Math.max(toastLandAt, performance.now() + rings - TOAST_CHIME_MS);
+  };
+  // `from` is when the press starts, in ms from now, and is a little behind once it has.
+  const land = (from) => {
+    playSound(big ? "bigstamp" : "stamp", { delay: from + hit - STAMP_HIT_MS });
+    // Some of the page turns are longer than the turn is, and the stamp comes down on a page that is lying flat.
+    if (shuts != null && wait) setTimeout(() => sfx.hush("page"), from + hit - 80);
+    if (shuts != null) playSound("close", { delay: Math.max(shuts, from + after) });
+    holdRewards(from);
+  };
+  const press = stamp.getAnimations?.().find((a) => /-press$/.test(a.animationName));
+  if (!press) { land(0); return; }
+  sfx.warm(big ? "bigstamp" : "stamp");
+  holdRewards(0);
+  // A page left before it was ever drawn takes its stamp with it, and there is nothing to hear.
+  press.ready.then(() => land(press.startTime == null ? 0 : press.startTime - document.timeline.currentTime), () => {});
 }
 
 function unlock(id) {
@@ -5365,7 +5495,10 @@ function markChallengeDefeated(id, score, dark, lower, clean) {
     unlock("defeat-first-challenge");                             // first challenge ever defeated
     if (CHALLENGES.every((ch) => challengeRecord(ch.id, board).defeated)) unlock("defeat-every-challenge");
   }
-  return firstTime;
+  // The record as this win leaves it, even where the browser refused to keep it (see recordAlbumFocusRun).
+  // A first win that was not kept earned nothing that can be spent.
+  const kept = challengeRecord(id, board);
+  return { rec, firstTime: firstTime && (dark ? kept.darkDefeated : kept.defeated) };
 }
 
 // "The Piano Was Hissing": typing "rep tv" / "reputation tv" as an answer OR as your name.
@@ -5502,6 +5635,8 @@ function checkWrinkleEgg() {
 // A single body-level bubble shared by every [data-tip] element. Default shows
 // immediately; an element can opt into a delay with data-tip-delay (ms).
 let _tipEl = null, _tipTimer = null, _tipTarget = null, _tipWatch = 0;
+let _tipPut = null;   // a bubble put up with no pointer on its target (openFound): it stays until a touch, a scroll, or its target goes
+let tipAtPress = null;   // what the bubble was on when the press began, since the press itself takes it down
 function ensureTipEl() {
   if (_tipEl) return _tipEl;
   _tipEl = document.createElement("div");
@@ -5543,13 +5678,13 @@ function watchTip() {
   clearInterval(_tipWatch);
   _tipWatch = setInterval(() => {
     if (!_tipTarget) { clearInterval(_tipWatch); _tipWatch = 0; return; }
-    if (!_tipTarget.isConnected || !(_tipTarget.matches(":hover") || tipHeldByFocus())) hideTip();
+    if (!_tipTarget.isConnected || !(_tipTarget.matches(":hover") || tipHeldByFocus() || (_tipTarget === _tipPut && _tipTarget.getClientRects().length))) hideTip();
   }, 200);
 }
 // Something that is a Tab stop only for its tip (the time per page stamp) shows it when the keyboard
 // lands there. A button with a tip says what it does in its own label, so those stay on hover, bar
 // the prizes a run's ending lists: once their toasts have gone, what each was for is printed nowhere else.
-const TIP_STOP = ":is([data-tip][tabindex], .ach-chip, .bg-charm-go, .found-chip)";
+const TIP_STOP = ":is([data-tip][tabindex], .ach-recap-name, .bg-charm-go, .found-recap-name)";
 function tipHeldByFocus() {
   return !!_tipTarget && _tipTarget.matches(`${TIP_STOP}:focus-visible`);
 }
@@ -5557,7 +5692,7 @@ function hideTip() {
   clearTimeout(_tipTimer);
   clearInterval(_tipWatch);
   _tipWatch = 0;
-  _tipTarget = null;
+  _tipTarget = _tipPut = null;
   if (_tipEl) _tipEl.classList.remove("show");
 }
 function setupTooltips() {
@@ -5578,14 +5713,13 @@ function setupTooltips() {
   });
   // A tap or a click is nearly always about to change what is under the pointer, so
   // drop the bubble on the way down rather than waiting for the poll above.
-  let shownAtPress = null;
-  document.addEventListener("pointerdown", () => { shownAtPress = _tipTarget; hideTip(); }, true);
+  document.addEventListener("pointerdown", () => { tipAtPress = _tipTarget; hideTip(); }, true);
   // A finger never moves off the last thing it tapped, so no second mouseover comes from it: a tip
   // that had been shut, or scrolled away, would not come up again until something else was tapped.
   // The tap raises it itself, and a tap on the one whose tip was up only shuts it.
   document.addEventListener("click", (e) => {
     const t = noHover() && e.target.closest("[data-tip]");
-    if (!t || t === _tipTarget || t === shownAtPress || t.closest("button, a, [role='button']") || !t.getClientRects().length) return;
+    if (!t || t === _tipTarget || t === tipAtPress || t.closest("button, a, [role='button']") || !t.getClientRects().length) return;
     clearTimeout(_tipTimer);
     showTip(t);
   });
@@ -6013,22 +6147,42 @@ function renderVerseAnthology() {
 function syncRecapBand() {
   const band = $("recapBand");
   if (!band) return;
+  // Its labels are headings to a screen reader (see headResults). A charm that lands late draws them again, so it is done here.
+  band.querySelectorAll(".sr-lab").forEach((el) => { el.setAttribute("role", "heading"); el.setAttribute("aria-level", "3"); });
   const live = [...band.children].filter((c) => c.style.display !== "none");
   band.style.display = live.length ? "" : "none";
   band.classList.toggle("recap-band--solo", live.length === 1);
 }
 
 // ---- "also found": the polaroids and stickers this run turned up ----
-// Charms are earned, so they get "newly unlocked" and a score-shaped recap. Keepsakes are
+// Charms are earned, so they get "new charms" and a score-shaped recap. Keepsakes are
 // FOUND: a polaroid is a discovery and a sticker is a noticing, and neither is a measure of
 // how the run went, so they sit under their own quieter label rather than being folded into
 // the charm count. They need the results page at all because their toast is the worst-timed
 // one in the game; foldRunStickers fires as the results screen arrives, and a polaroid
 // earned mid-run is still in the murk for the next thirteen minutes, so the toast is the only
 // pointer the player gets toward a drawer they now have a reason to open.
-const FOUND_RECAP_SHOWN = 3;   // objects shown before "+N" unfolds the rest in place
+const FOUND_RECAP_SHOWN = 3;   // objects shown before "and 5 more" unfolds the rest in place; four are never folded to hide one
 // (3, not more: these are drawn at 64px, the sticker floor, see the stickers skill, and a
 // fourth will not sit beside them in the band's half-width column.)
+
+// A sticker is drawn in a square, and a flat one floats in the middle of it, a long way off its own
+// name. Here the box is taken in to the drawing, top and bottom, with room left for the die cut (5 of
+// the square's 100). The width stays, so it is the same size as before.
+const stickerSpan = {};
+function snugSticker(s) {
+  if (!stickerSpan[s.id]) {
+    const bench = document.createElement("div");
+    bench.style.cssText = "position:absolute;width:100px;height:100px;visibility:hidden";
+    bench.innerHTML = stickerMarkup(s, false);
+    document.body.append(bench);   // a drawing has no size until it is on the page
+    const { y, height } = bench.querySelector("svg").getBBox();
+    bench.remove();
+    if (!height) return stickerMarkup(s, false);
+    stickerSpan[s.id] = `0 ${(y - 5).toFixed(1)} 100 ${(height + 10).toFixed(1)}`;
+  }
+  return stickerMarkup(s, false).replace(`viewBox="0 0 100 100"`, `viewBox="${stickerSpan[s.id]}"`);
+}
 
 // What this run found, in the order it landed, filtered to things that exist and are still
 // held. Deduped on kind+id, since a trigger may fire on several pages of the same run.
@@ -6052,11 +6206,15 @@ function foundRecapItems() {
   return out;
 }
 
-// The found line's markup: a label, the objects themselves, then their names underneath.
-// A polaroid is drawn as the toast's mini frame, murk and all, because on this screen it IS
-// still developing and saying so is the whole point of showing it here.
-// "+N" on the found line, written on a kraft tag tied to the end of the row: the rest of this
-// run's keepsakes, not yet unwrapped. Hover swings it.
+// The two headings over what a run turned up, in the words of the toasts. "Also" only when charms lie
+// above, and a count only from two, since one thing says one by itself.
+const newCharmsLabel = (n) => (n > 1 ? `new charms · ${n}` : "new charm");
+function foundLabel(items) {
+  const n = items.length;
+  if (charmsThisRun().length) return n > 1 ? `also found · ${n}` : "also found";
+  return n > 1 ? `found · ${n}` : items[0].kind === "sticker" ? "new sticker" : "new keepsake";
+}
+// "+N" on the last toast of a big ending, written on a kraft tag tied to the end of its row.
 function foundTag(n) {
   return `<svg class="found-tag" viewBox="0 0 50 30" aria-hidden="true">` +
     `<path class="st" d="M0.4 6.2C2.6 9.6 4.4 12.4 6.8 14.6"/>` +
@@ -6064,39 +6222,75 @@ function foundTag(n) {
     `<circle class="hl" cx="13.2" cy="15.4" r="2.2"/><path class="st" d="M6.8 14.6C9 15.6 11 15.6 13.2 15.4"/>` +
     `<text x="31" y="19.2" text-anchor="middle">+${n}</text></svg>`;
 }
+// The found line's markup: a label, the objects themselves, then their names underneath.
+// A polaroid is drawn as the toast's mini frame, murk and all, because on this screen it IS
+// still developing and saying so is the whole point of showing it here.
 function foundRecapHTML(items) {
-  const chips = items.map((f, i) => {
+  const folds = items.length > FOUND_RECAP_SHOWN + 1;
+  const tuck = (i) => (folds && i >= FOUND_RECAP_SHOWN ? " found-folded" : "");
+  const said = (f) => `${f.name}, ${f.kind === "sticker" ? "sticker" : "keepsake"}${f.how ? ". " + f.how : ""}`;
+  const pictures = items.map((f, i) => {
     const art = f.kind === "sticker"
-      ? stickerMarkup(f.sticker, false)
+      ? snugSticker(f.sticker)
       : `<span class="pol-thumb" aria-hidden="true"><span class="pol-thumb-art" data-pol="${f.id}">${polaroidArt(f.art)}` +
         (f.state === "developed" ? "" : `<span class="pol-thumb-veil"></span>`) + `</span></span>`;
     const tip = f.how ? ` data-tip="${escapeHtml(f.how)}" data-tip-delay="120"` : "";
-    const label = `${f.name}, ${f.kind === "sticker" ? "sticker" : "keepsake"}${f.how ? ". " + f.how : ""}`;
-    return `<button type="button" class="found-chip found-chip--${f.kind}${i >= FOUND_RECAP_SHOWN ? " found-folded" : ""}" ` +
-      `aria-label="${escapeHtml(label)}"${tip}>${art}</button>`;
-  }).join("");
-  const extra = items.length > FOUND_RECAP_SHOWN
-    ? `<button type="button" class="found-chip--more" aria-label="${items.length - FOUND_RECAP_SHOWN} more">${foundTag(items.length - FOUND_RECAP_SHOWN)}</button>`
-    : "";
-  const names = items
-    .map((f) => `<li class="found-recap-name-item"><span class="found-recap-name">${escapeHtml(f.name)}</span></li>`).join("");
+    return `<span class="found-chip found-chip--${f.kind}${tuck(i)}" data-found="${f.kind}:${f.id}"${tip}>${art}</span>`;
+  });
+  // Four that will not stand on one line go two and two, never three and one.
+  const chips = items.length === 4
+    ? [0, 2].map((k) => `<span class="found-pair">${pictures[k]}${pictures[k + 1]}</span>`).join("") : pictures.join("");
+  const names = items.map((f, i) =>
+    `<li class="found-recap-name-item${tuck(i)}"><button type="button" class="found-recap-name" data-found="${f.kind}:${f.id}" ` +
+    `aria-label="${escapeHtml(said(f))}"${f.how ? ` data-tip="${escapeHtml(f.how)}" data-tip-delay="120"` : ""}>${escapeHtml(f.name)}</button></li>`);
+  if (folds) names.splice(FOUND_RECAP_SHOWN, 0,
+    `<li class="found-recap-name-item found-recap-name-item--more"><button type="button" class="ach-names-more">and ${items.length - FOUND_RECAP_SHOWN} more</button></li>`);
   return `<div class="found-recap">` +
-    `<p class="sr-lab found-recap-lab">also found · ${items.length}</p>` +
-    `<div class="found-recap-row">${chips}${extra}</div>` +
-    (names ? `<ul class="found-recap-names" aria-hidden="true">${names}</ul>` : "") +
+    `<p class="sr-lab found-recap-lab" role="heading" aria-level="3">${foundLabel(items)}</p>` +
+    `<div class="found-recap-row" aria-hidden="true">${chips}</div>` +
+    `<ul class="found-recap-names" aria-label="What this run found">${names.join("")}</ul>` +
     `</div>`;
 }
 
+/* The drawer, open on the very thing that was pressed. The press may have asked for that thing's note
+   as well (the bubble waits 120ms), and it would come up over the drawer and stay, since a finger never
+   moves off what it tapped. So it is put down first, and a phone raises it again over the thing itself. */
+function openFound(from) {
+  const [kind, id] = from.dataset.found.split(":");
+  hideTip();
+  openKeepsakes();
+  const card = $("keepsakesModal").querySelector(".card");
+  const cell = $("keepsakesBody").querySelector(`.${kind === "sticker" ? "stick" : "keep"}-cell[data-id="${CSS.escape(id)}"]`);
+  if (!cell) return;
+  cell.classList.add("is-asked");
+  revealAfterFlip(() => cell, { keepWindow: true, within: () => card, pad: Math.max(18, (card.clientHeight - cell.offsetHeight) / 2) });
+  // Not on _tipTimer: the drawer's own scroll to the place takes that one down.
+  if (noHover()) setTimeout(() => { if (cell.getClientRects().length) { showTip(cell); _tipPut = cell; } }, 420);
+}
+// A name's dot trails it, so a list that wraps left one hanging on the end of a line. Hidden there, it keeps its
+// room and nothing moves. The list is measured again whenever it changes size, and as it unfolds.
+function nameLines(list) {
+  const seen = [...list.children].filter((li) => li.offsetWidth);
+  seen.forEach((li, i) => li.classList.toggle("is-line-end", !!seen[i + 1] && seen[i + 1].offsetTop > li.offsetTop + li.offsetHeight / 2));
+}
+const nameWatch = typeof ResizeObserver === "function" ? new ResizeObserver((all) => all.forEach((e) => nameLines(e.target))) : null;
 function wireFoundRecap(el) {
-  // Every object in the found line is the same request, "show me the drawer", so they all
-  // go to the one place, and the "+N" unfolds the rest in place first rather than sending
-  // the player off to find them.
-  el.querySelectorAll(".found-chip").forEach((c) => c.addEventListener("click", () => openKeepsakes()));
-  // The count goes as it unfolds, so a keyboard's press (detail 0) moves on to the first one it showed.
-  el.querySelector(".found-chip--more")?.addEventListener("click", (e) => {
-    const first = el.querySelector(".found-folded");
+  const list = el.querySelector(".found-recap-names");
+  if (list) nameWatch?.observe(list);
+  // Every picture and every name in the found line is the same request, "show me this one", so they all
+  // open the drawer on it. "and 5 more" unfolds the rest in place rather than sending the player off to find them.
+  el.querySelectorAll("[data-found]").forEach((c) => c.addEventListener("click", () => openFound(c)));
+  // A name lifts its picture, as a charm's does.
+  el.querySelectorAll(".found-recap-name").forEach((name) => {
+    const lift = (up) => () => el.querySelector(`.found-chip[data-found="${CSS.escape(name.dataset.found)}"]`)?.classList.toggle("is-up", up);
+    for (const [on, off] of [["pointerenter", "pointerleave"], ["focus", "blur"]]) { name.addEventListener(on, lift(true)); name.addEventListener(off, lift(false)); }
+  });
+  // The count goes as it unfolds, so a keyboard's press (detail 0) moves on to the first name it showed.
+  el.querySelector(".found-recap-names .ach-names-more")?.addEventListener("click", (e) => {
+    const first = el.querySelector(".found-recap-name-item.found-folded .found-recap-name");
     el.querySelectorAll(".found-folded").forEach((c) => c.classList.remove("found-folded"));
-    e.currentTarget.remove();
+    e.currentTarget.parentElement.remove();
+    if (list) nameLines(list);
     if (!e.detail) first?.focus({ preventScroll: true });
   });
 }
@@ -6107,8 +6301,6 @@ function charmsThisRun() {
   return [...new Set(newlyUnlocked)].filter((id) => ACH_BY_ID[id] && earnedAchievements[id])
     .sort((a, b) => (ACH_BY_ID[b].tier || 1) - (ACH_BY_ID[a].tier || 1));
 }
-const ACH_RECAP_SHOWN = 5;   // unlock charms shown before "+N" points at the collection
-// (5, not 6: six charms plus the overflow count wrap to a second line in the band's half-width column)
 function renderResultRecap() {
   const el = $("resultAchievements");
   if (!el) return;
@@ -6116,24 +6308,20 @@ function renderResultRecap() {
   const ids = charmsThisRun();
   const found = foundRecapItems();
   if (!ids.length && !found.length) { el.style.display = "none"; el.innerHTML = ""; syncRecapBand(); return; }
-  // The charms carry no name inside their buttons here: at this size six names would fill
-  // the column and blow the band's height out. Individually linked names sit underneath,
-  // and each charm keeps its name in the tooltip and its aria-label.
-  // EVERY charm is rendered; the ones past the cap are folded away in CSS so the overflow
-  // count can unfold them in place rather than throwing the player at the collection.
-  const chips = ids.map((id, i) => {
+  // The charms carry no name of their own here: at this size six names would fill the column
+  // and blow the band's height out. Individually linked names sit underneath, and each charm
+  // keeps its name in the tooltip.
+  // EVERY charm is rendered, and the row shows as many as its one line holds. The pictures are for
+  // the eye and the pointer: the names are the stops for the keyboard and what a screen reader hears.
+  const chips = ids.map((id) => {
     const a = ACH_BY_ID[id];
-    return `<button type="button" class="ach-chip${i >= ACH_RECAP_SHOWN ? " ach-folded" : ""}" aria-label="${escapeHtml(a.name + ". " + a.desc)}" ` +
+    return `<span class="ach-chip" ` +
       `data-achievement-id="${escapeHtml(id)}" ` +
-      `data-tip="${escapeHtml(a.name)} · ${escapeHtml(a.desc)}" data-tip-delay="120">${charmMarkup(a.icon, achColor(a), a.id)}</button>`;
+      `data-tip="${escapeHtml(a.name)} · ${escapeHtml(a.desc)}" data-tip-delay="120">${charmMarkup(a.icon, achColor(a), a.id)}</span>`;
   }).join("");
-  const folded = ids.length > ACH_RECAP_SHOWN;
-  const extra = folded
-    ? `<button type="button" class="ach-chip--more">+${ids.length - ACH_RECAP_SHOWN}</button>`
-    : "";
   const charmHTML = ids.length
-    ? `<p class="sr-lab ach-recap-lab">newly unlocked · ${ids.length}</p>` +
-      `<div class="ach-recap-row">${chips}${extra}</div>` +
+    ? `<p class="sr-lab ach-recap-lab">${newCharmsLabel(ids.length)}</p>` +
+      `<div class="ach-recap-row" aria-hidden="true">${chips}</div>` +
       `<ul class="ach-recap-names" aria-label="Unlocked charm names">${unlockNameLine(ids)}</ul>`
     : "";
   el.innerHTML = charmHTML + (found.length ? foundRecapHTML(found) : "");
@@ -6142,13 +6330,14 @@ function renderResultRecap() {
 
   wireFoundRecap(el);
 
-  // A charm and its handwritten name are two views of the same unlock. Hovering or
-  // keyboard-focusing either keeps that pair vivid and quietens the other unlocks.
-  const setActiveAchievement = (activeId = "") => {
+  // A charm and its handwritten name are two views of the same unlock. Either one lifts the
+  // charm, and under a pointer the others go quiet, for as long as it rests there. Not for the
+  // keyboard: its outline marks the place, and its press on "more" was asking to see them all.
+  const setActiveAchievement = (activeId = "", quiet = true) => {
     el.querySelectorAll("[data-achievement-id]").forEach((target) => {
       const isActive = target.dataset.achievementId === activeId;
       target.classList.toggle("ach-recap-target--active", !!activeId && isActive);
-      target.classList.toggle("ach-recap-target--muted", !!activeId && !isActive);
+      target.classList.toggle("ach-recap-target--muted", quiet && !!activeId && !isActive);
     });
   };
   const achievementTarget = (node) => node?.closest?.("[data-achievement-id]");
@@ -6160,45 +6349,42 @@ function renderResultRecap() {
     const activate = () => setActiveAchievement(target.dataset.achievementId);
     target.addEventListener("pointerenter", activate);
     target.addEventListener("pointerleave", leaveAchievement);
-    target.addEventListener("focus", activate);
+    target.addEventListener("focus", () => setActiveAchievement(target.dataset.achievementId, false));
     target.addEventListener("blur", leaveAchievement);
-    target.addEventListener("click", () => openAchievements("results"));
+    target.addEventListener("click", (e) => tapCharm(e, target, "results"));
   };
   el.querySelectorAll("[data-achievement-id]").forEach(wireAchievementTarget);
 
-  // The two overflow counts ("+3" on the charms, "3 more" in the names) are one gesture:
-  // either unfolds both halves in place. Only a charm itself still leaves for the
-  // collection, which is what a player tapping a charm is actually asking for.
-  const expand = (e) => {
-    const fromNames = e.currentTarget.classList.contains("ach-names-more");
-    const first = el.querySelector(".ach-folded");
-    el.querySelectorAll(".ach-folded").forEach((c) => c.classList.remove("ach-folded"));
-    el.querySelector(".ach-chip--more")?.remove();
-    const names = el.querySelector(".ach-recap-names");
-    if (names) {
-      names.innerHTML = unlockNameLine(ids, false);
-      names.querySelectorAll("[data-achievement-id]").forEach(wireAchievementTarget);
-    }
-    // Both counts go with the press. A keyboard moves on to the first thing it unfolded.
-    if (!e.detail) (fromNames ? names?.querySelectorAll("[data-achievement-id]")[ACH_NAMES_SHOWN] : first)?.focus({ preventScroll: true });
-  };
-  el.querySelectorAll(".ach-chip--more, .ach-names-more").forEach((c) => c.addEventListener("click", expand));
+  // "and 5 more" is the one count, and it unfolds the pictures and the names together. Only a charm
+  // itself still leaves for the collection, which is what a player pressing a charm is asking for.
+  // The count goes with the press, so a keyboard's (detail 0) moves on to the first name it unfolded.
+  const names = el.querySelector(".ach-recap-names");
+  if (names) nameWatch?.observe(names);
+  names?.querySelector(".ach-names-more")?.addEventListener("click", (e) => {
+    el.querySelector(".ach-recap-row").classList.add("is-open");
+    names.innerHTML = unlockNameLine(ids, false);
+    const all = names.querySelectorAll("[data-achievement-id]");
+    all.forEach(wireAchievementTarget);
+    nameLines(names);
+    if (!e.detail) all[ACH_NAMES_SHOWN]?.focus({ preventScroll: true });
+  });
   syncRecapBand();
 }
 
-// Each name is its own theme-coloured control, separated by a bullet. Past three, the final
-// bullet leads to a "3 more" control that unfolds the rest alongside the hidden charms.
+// Each name is its own theme-coloured control, separated by a bullet. Past three, "and 5 more"
+// unfolds the rest alongside the hidden charms. Never for one: four charms are four names.
 const ACH_NAMES_SHOWN = 3;
-function unlockNameLine(ids, folded = true) {
+function unlockNameLine(ids, folded = ids.length > ACH_NAMES_SHOWN + 1) {
   const shownIds = folded ? ids.slice(0, ACH_NAMES_SHOWN) : ids;
   const names = shownIds.map((id) => {
     const a = ACH_BY_ID[id];
     return `<li class="ach-recap-name-item"><button type="button" class="ach-recap-name" ` +
-      `data-achievement-id="${escapeHtml(id)}" style="--ach-theme:${achColor(a)}">${escapeHtml(a.name)}</button></li>`;
+      `data-achievement-id="${escapeHtml(id)}" aria-label="${escapeHtml(a.name + ". " + a.desc)}" data-tip="${escapeHtml(a.desc)}" data-tip-delay="120" ` +
+      `style="--ach-theme:${achColor(a)}">${escapeHtml(a.name)}</button></li>`;
   }).join("");
-  if (!folded || ids.length <= ACH_NAMES_SHOWN) return names;
+  if (!folded) return names;
   return names + `<li class="ach-recap-name-item ach-recap-name-item--more">` +
-    `<button type="button" class="ach-names-more">${ids.length - ACH_NAMES_SHOWN} more</button></li>`;
+    `<button type="button" class="ach-names-more">and ${ids.length - ACH_NAMES_SHOWN} more</button></li>`;
 }
 
 // The results-screen skills recap: what each skill earned this game, plus a live Mastery
@@ -6224,7 +6410,7 @@ function renderSkillsRecap() {
     return `<span class="sr-it${up ? " up" : ""}">` +
       `<span class="sr-ic" style="--skm-ink:rgb(var(--skill-${sk.id}, ${sk.tint}))">${skillMarkHTML(sk.id)}</span>` +
       `<span class="sr-nm">${glossSkill(sk.id, escapeHtml(sk.name))}</span>` +
-      `<span class="sr-xp">+${delta[sk.id]}${up ? ` · lv ${up}` : ""}</span></span>`;
+      `<span class="sr-xp">+${delta[sk.id]} · lv ${up || skillLevelFromXp(res.mastery.skills[sk.id] || 0)}</span></span>`;
   }).join("");
 
   // Mastery. The big stacked bar is reserved for a mastery MOMENT (the unlock or a
@@ -6255,7 +6441,7 @@ function renderSkillsRecap() {
   }
 
   el.innerHTML =
-    (items ? `<p class="sr-lab">skills</p><div class="sr-grid">${items}</div>` : "") + mastery;
+    (items ? `<p class="sr-lab">skills · ink earned</p><div class="sr-grid">${items}</div>` : "") + mastery;
   el.style.display = "";
   syncRecapBand();
   // A mastery moment gets the whole band's width: the celebration banner and its sparkle
@@ -6429,7 +6615,7 @@ const achFinish = (a) => (a.tier === 3 ? " ach--struck" : a.tier === 2 ? " ach--
 function achTile(a) {
   const said = `<span class="sr-only">${earnedAchievements[a.id] ? ", earned" : ", not earned yet"}</span>`;
   if (earnedAchievements[a.id]) {
-    return `<div class="ach ach--earned${achFinish(a)}" style="--bead:${achColor(a)}">${charmMarkup(a.icon, achColor(a), a.id)}<div class="ach-text"><div class="ach-nm">${escapeHtml(a.name)}${said}</div><div class="ach-dc">${escapeHtml(a.desc)}</div></div></div>`;
+    return `<div class="ach ach--earned${achFinish(a)}" data-ach="${a.id}" style="--bead:${achColor(a)}">${charmMarkup(a.icon, achColor(a), a.id)}<div class="ach-text"><div class="ach-nm">${escapeHtml(a.name)}${said}</div><div class="ach-dc">${escapeHtml(a.desc)}</div></div></div>`;
   }
   if (achMasked(a)) {
     // Only ever drawn once the level-10 "secret hints" reward is earned: the how-to (desc) is
@@ -8330,18 +8516,19 @@ let _sessView = null;             // "y1" | "ytd" | "m1" | "wk"; null until the 
 let _recWired = false;            // the page's delegated listeners, attached to #recordsBody once
 
 // Best daily score ever (daily runs don't live in the per-mode records store).
-function dailyBest() {
+// `but` leaves one day out: the one on the results page, whose own score is not a best to stand it beside.
+function dailyBest(but = null) {
   let best = 0;
   if (!runLogVoided()) {
     // Read off the Daily's own saved results, which every played day keeps: the run log drops
     // its oldest rows past HISTORY_CAP, and a best Daily older than the newest thousand runs
     // used to fall off the sheet with them. A voided Daily takes its best with it either way.
-    for (const score of Object.values(dailyPlayedDates())) if (score > best) best = score;
+    for (const [key, score] of Object.entries(dailyPlayedDates())) if (key !== but && score > best) best = score;
   } else {
     // Records voided: the best is what the log holds since, so the wipe still wipes it. Only
     // days the Daily still holds a result for.
     for (const h of loadHistory()) {
-      if (h.t === "daily" && h.s > best && loadDailyResult(h.dk || localDayKeyOf(h.d))) best = h.s;
+      if (h.t === "daily" && h.s > best && (h.dk || localDayKeyOf(h.d)) !== but && loadDailyResult(h.dk || localDayKeyOf(h.d))) best = h.s;
     }
   }
   if (!settings.hideDailyScore) return best;
@@ -8351,7 +8538,7 @@ function dailyBest() {
   // use to decide whether a day is sealed.
   let opened = 0;
   for (const [key, score] of Object.entries(dailyPlayedDates())) {
-    if (score > opened && loadDailyResult(key)?.revealed === true) opened = score;
+    if (key !== but && score > opened && loadDailyResult(key)?.revealed === true) opened = score;
   }
   return Math.min(best, opened);
 }
@@ -10672,6 +10859,20 @@ function closeRecords() {
   backToPlace(recordsBackTarget, doorScrollY.records, recordsBackTarget !== "stats" ? undefined
     : () => $("statsBody").querySelector(".stp-graph-door")?.focus({ preventScroll: true }));
 }
+/* A charm on a run's ending. A mouse reads what it was for on the way to it, so a click opens the
+   collection. A finger cannot, so its first tap raises the same note and its second, on that charm or
+   its name, goes. A key's press (detail 0) goes at once: the note is up from the moment it got there. */
+function tapCharm(e, el, from) {
+  const id = el.dataset.achievementId;
+  if (noHover() && e.detail && tipAtPress?.dataset.achievementId !== id) { clearTimeout(_tipTimer); showTip(el); return; }
+  hideTip();
+  if (achOnlyLeft()) setAchOnlyLeft(false);   // a charm you have is not on the page while it shows only what is left
+  revealTheme(achGroupOf(id));
+  openAchievements(from);
+  const tile = () => document.querySelector(`#achievementsBody .ach[data-ach="${CSS.escape(id)}"]`);
+  tile()?.classList.add("is-asked");
+  revealAfterFlip(tile, { pad: Math.max(18, window.innerHeight / 2 - 40) });
+}
 let achievementsBackTarget = "start";  // where the Charm Collection's ← back returns to
 let achievementsBackScrollY = 0;       // and how far down that page its door was
 // `focus` is the one place a caller can ask to land somewhere other than the top of the charm
@@ -11721,7 +11922,9 @@ const AGAIN_TURN =
   `<svg class="again-turn" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"` +
   ` stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">` +
   `<path d="M5.6 9.2 A7.4 7.4 0 1 1 4.7 13.6"/><path d="M4.4 4.3 L5.5 9.4 L10.6 8.5"/></svg>`;
+let endRowAt = 0;   // when the ending's keys were laid, for the moment Enter is deaf after it (handleReplayEnter)
 function endRow(family, keys) {
+  endRowAt = performance.now();
   return `<div class="end-row end-row-n${keys.length}" data-family="${family}">` + keys.map((k) => {
     const mark = k.kind === "endless" ? ENDLESS_LOOP : k.kind === "ten" ? PLAY_NIB : k.role === "back" ? BACK_ARROW : AGAIN_TURN;
     return `<button type="button" id="${k.id}" class="end-key is-${k.role}"${k.tip ? ` data-tip="${escapeHtml(k.tip)}"` : ""}>` +
@@ -11987,6 +12190,7 @@ function startBonusGame(g, lensId = null, opts = {}) {
   // A finished run swapped the quit link for the way home; a new one is a run again.
   $("bonusQuitBtn").hidden = false;
   $("bonusHomeBtn").hidden = true;
+  document.body.classList.remove("run-over");
   // Sweep time begins with the first playable page, after the shelf turn has landed.
   bonusRunStart = 0;
   stopBonusClock();
@@ -12006,6 +12210,7 @@ function startBonusGame(g, lensId = null, opts = {}) {
   const side = !lens && bonusEndless ? `<span class="bonus-title-side"> · endless</span>` : "";
   screens.bonusplay.dataset.bonusGame = lens ? "ruthless" : g.id;
   // Ruthless Game has no zine to bring in, so its own metronome stands there.
+  $("bonusPlayTitle").hidden = false;
   $("bonusPlayTitle").innerHTML = `<button type="button" class="bonus-cover-play${lens ? " bonus-cover-play--mm" : ""}" aria-label="Make the ${lens ? "metronome" : `${escapeHtml(g.name)} cover`} dance" title="a little encore">` +
     `<span class="bonus-cover-stack" aria-hidden="true">${lens ? metronomeStill() : bonusCover(g, "bonus-cover-sm")}</span>` +
     `<span class="bonus-cover-stars" aria-hidden="true">${BONUS_COVER_TWINKLES}</span></button><span class="bonus-title-label">${escapeHtml(title)}</span>${side}`;
@@ -12187,8 +12392,14 @@ function nextBonusRound(options = {}) {
   /* An endless run ends on a PAGE rather than on a count, and the page it ends on is read on
      screen first: the miss settles like any other, and this is the countdown under it arriving
      at the back cover instead of at another page. */
-  if (bonusDead) { endBonusRun(); return; }
-  if (!bonusEndless && bonusRound >= BONUS_ROUNDS) { endOrAbandonBonusRun(); return; }
+  if (bonusEnded) return;   // asked twice, it turns once
+  if (bonusDead) { turnToEnding(screens.bonusplay, endBonusRun); return; }
+  if (!bonusEndless && bonusRound >= BONUS_ROUNDS) {
+    // A run that never dealt a page has no page to turn: the play screen has not been shown.
+    if (bonusLog.length) turnToEnding(screens.bonusplay, endBonusRun);
+    else endOrAbandonBonusRun();
+    return;
+  }
   bonusRound++;
   /* No song comes round twice until every one has been dealt; `bonusRecentSongs` is the ban
      list and nothing trims it, so a ten-page run never repeats and an endless run repeats only
@@ -12420,6 +12631,10 @@ function bonusPageEra() {
    list: half its titles are somebody else's, and an unreleased song has no record. Styles
    hang off `data-song-era` ("page" or "reveal"), so this colours nothing by itself. */
 const SONG_ERA_ON_PAGE = new Set(["sing-it-back", "then-what", "only-here", "running-order"]);
+// The games whose answer IS the title. On these a missed row's title is what the player did not have, so the
+// back cover puts the red pen on it and leaves its note soft; on the rest the note is the answer. The card and
+// the picture saved from it both read this one list (bonusBackRun.named).
+const TITLE_IS_ANSWER = new Set(["name-that-song", "redacted", "word-cloud", "so-many-signs", "running-order", "the-capitals"]);
 const SONG_ERA_AT_REVEAL = new Set(["name-that-song", "redacted", "word-cloud", "the-capitals", "so-many-signs",
                                     "spot-the-slip", "aaron-or-jack", "who-held-the-pen"]);
 function paintSongEra(when) {
@@ -14869,11 +15084,15 @@ function settleBonusRound(correct, detail, isTimeout = false) {
     turned: bonusGame.id === "so-many-signs" && signsTurned,
     title: bonusPuzzle.song.title,
     album: bonusPuzzle.song.album,
+    top: bonusGame.id === "only-here" ? bonusPuzzle.hand[bonusPuzzle.optimal[0]].points : 0,   // the most the hand could pay
     peels: redactPeeled,   // Redacted's back cover brags about a run with none
     words: ruthlessShown,
     ...(bonusGame.id === "so-many-signs" ? signsKept(bonusPuzzle, gained) : {}),
+    // Only Here pays for every card, the rarest or not, so every row says what it paid. An endless page pays one.
+    ...(bonusGame.id === "only-here" && !bonusEndless ? { pts: gained } : {}),
     handout,
     plain: bonusGame.id === "word-cloud",   // its note is not the answer, so a miss does not put it in red pen
+    said: bonusGame.id === "the-capitals" && !correct,   // a missed secret message is a sentence, so it takes the line under the title
     // The word she sings, never the impostor: red beside a cross is the answer that was missed.
     note: bonusGame.id === "spot-the-slip" ? bonusPuzzle.realWord
         : bonusGame.id === "sing-it-back" ? bonusPuzzle.answer
@@ -14897,18 +15116,13 @@ function settleBonusRound(correct, detail, isTimeout = false) {
         // nothing. The album is what every other title game notes, and it is what is left worth
         // carrying off the page.
         : bonusGame.id === "then-what" ? (bonusEndless ? bonusPuzzle.song.album : `${gained} of ${CHAIN_PAGE}`)
-        // What it paid and the word that paid it: this column is the run's own vocabulary,
-        // which is the thing worth carrying off ten pages of it. The number leads because the
-        // note is clipped from the right at 10ch, and a long word half-shown still reads. A missed
-        // page carries the rarest word instead, in red, whether the clock took it or another word
-        // was tapped: every other game's missed note is the answer you didn't have, and this is
-        // what that is here.
-        /* The word, and on the ten-page side what it paid. An endless page pays one and is
-           cleared only by the rarest card, so the number in front of the word would be a 1 on
-           every row that has one: the word alone is the run's vocabulary, which is what this
-           column was always for. */
+        // The word that was played: this column is the run's own vocabulary, which is the thing worth
+        // carrying off ten pages of it. What the page paid stands beside it in a column of its own (pts). A
+        // missed page carries the rarest word instead, in red, whether the clock took it or another word
+        // was tapped: every other game's missed note is the answer you didn't have, and this is what
+        // that is here.
         : bonusGame.id === "only-here" ? (correct
-            ? (bonusEndless ? onlyPlayed.word.toLowerCase() : `${gained} · ${onlyPlayed.word.toLowerCase()}`)
+            ? onlyPlayed.word.toLowerCase()
             : bonusPuzzle.hand[bonusPuzzle.optimal[0]].word.toLowerCase())
         // The time alone. The word count is the more interesting number and it was tried here
         // first, but the note column runs out around six characters on a two-up listing and
@@ -15196,10 +15410,15 @@ const BG_CROSS = `<svg viewBox="0 0 16 16" class="bg-mark-svg" aria-hidden="true
    so nothing about it was right or wrong. Drawn like the other two, since everything inside
    that card is ink. */
 const BG_DASH = `<svg viewBox="0 0 16 16" class="bg-mark-svg" aria-hidden="true"><path class="bg-mark-pencil" d="M4 8.2 L12 7.8" fill="none" stroke-width="2" stroke-linecap="round"/></svg>`;
-/* The mark on the back cover's copy button: a second sheet slipped out from behind the first,
-   ruled with the two lines every card on this desk is written on, and the gold tick the run
-   already uses for a page it got right. Both glyphs ship in the button and the state on the
-   element decides which one shows, so a landed copy needs no relayout and no second render. */
+/* The marks on a card's two picture buttons (cardKeepsake). Copying: a second sheet slipped out from behind the first,
+   ruled with the two lines every card on this desk is written on. Saving: an arrow down into a tray.
+   And the gold tick the run already uses for a page it got right. The tick ships in the button beside
+   its own mark and the state on the element decides which one shows, so a landed copy needs no relayout
+   and no second render. */
+const KEPT_TICK =
+  `<svg viewBox="0 0 24 24" class="keepsake-ic keepsake-ic--kept" aria-hidden="true">` +
+    `<path d="M4.4 12.9 L9.6 18.2 L19.6 5.9"/>` +
+  `</svg>`;
 const KEEPSAKE_COPY_MARK =
   `<svg viewBox="0 0 24 24" class="keepsake-ic keepsake-ic--copy" aria-hidden="true">` +
     `<path d="M9.7 7 L9.7 4.3 A1.8 1.8 0 0 1 11.5 2.5 L19.2 2.5 A1.8 1.8 0 0 1 21 4.3` +
@@ -15207,10 +15426,21 @@ const KEEPSAKE_COPY_MARK =
     `<rect x="3" y="7" width="13.5" height="14" rx="1.9"/>` +
     // Two ruled lines, not three: at seventeen pixels a third closes the gaps up into a smudge.
     `<path d="M6.2 12.4 L13.3 12.4 M6.2 16.2 L10.8 16.2"/>` +
-  `</svg>` +
-  `<svg viewBox="0 0 24 24" class="keepsake-ic keepsake-ic--kept" aria-hidden="true">` +
-    `<path d="M4.4 12.9 L9.6 18.2 L19.6 5.9"/>` +
-  `</svg>`;
+  `</svg>` + KEPT_TICK;
+const KEEPSAKE_SAVE_MARK =
+  `<svg viewBox="0 0 24 24" class="keepsake-ic keepsake-ic--copy keepsake-ic--download" aria-hidden="true">` +
+    `<path d="M12 3.2 L12 15.2 M7.6 11 L12 15.4 L16.4 11"/>` +
+    `<path d="M4.2 14.8 L4.2 19.4 A1.4 1.4 0 0 0 5.6 20.8 L18.4 20.8 A1.4 1.4 0 0 0 19.8 19.4 L19.8 14.8"/>` +
+  `</svg>` + KEPT_TICK;
+
+/* The results page's own two picture buttons, set in the last line of a card. A phone shows the first
+   word of each and says both. The second word sits outside the label, so "Copied" replaces the pair. */
+function cardKeepsake(copyId, saveId, what) {
+  const btn = (id, word, mark) => `<button type="button" id="${id}" class="bracelet-action">${mark}` +
+    `<span class="bg-keep-lab"><span data-keepsake-label>${word}</span><span class="bg-keep-rest"> picture</span></span></button>`;
+  return `<span class="bg-back-keep" role="group" aria-label="Save the ${what}">` +
+    btn(copyId, "Copy", KEEPSAKE_COPY_MARK) + btn(saveId, "Save", KEEPSAKE_SAVE_MARK) + `</span>`;
+}
 
 // One line in pen under the game's name. Kept in the shelf's own record-shop voice, and read
 // off the same proportions for every game so no game reads as the important one.
@@ -15226,8 +15456,8 @@ function endlessRemark(pages) {
   if (pages === 0) return "out on the opening page";
   if (pages < 5) return "a short way in";
   if (pages < 10) return "past the warm-up";
-  if (pages < 20) return "deep into the stack";
-  if (pages < 30) return "a long way past a full run";
+  if (pages < 20) return "past a full run";
+  if (pages < 30) return "past two full runs";
   return "it took some stopping";
 }
 
@@ -15253,13 +15483,14 @@ function bonusRemark(score, max, clean, missed) {
   if (clean) return "not a page out of place";
   const net = bonusNet(bonusGame);
   if (net && netRemark(score)) return netRemark(score);
-  // How much of the book was got. On a net score that is the pages called right: seven right and three
-  // wrong comes to one point, and a card with seven ticks on it is not "mostly margins".
-  const r = max ? (net ? netPages().right : score) / max : 0;
+  // How much of the book was got: the pages right, or the share of the points where that is kinder. A card with
+  // seven ticks on it is not "mostly margins", whatever the pages paid. A net score has only its pages.
+  const r = Math.max(netPages().right / BONUS_ROUNDS, max && !net ? score / max : 0);
   // A smudge is a cross in the listing, so these two count the crosses and not the score: on a
   // points game two half-paid pages can still come to ninety per cent. There is always one to count:
-  // no crosses is a sweep, or a Nashville run of passes, which netRemark has spoken for.
-  if (r >= 0.7) return missed > 1 ? "a few smudges" : "one smudge, no more";
+  // no crosses is a sweep, or a Nashville run of passes, which netRemark has spoken for. And past three it is
+  // no longer a few, so ten crosses on a Then What card worth 30 of its 40 are "half the book".
+  if (r >= 0.7 && missed < 4) return missed > 1 ? "a few smudges" : "one smudge, no more";
   if (r >= 0.5) return "half the book";
   if (r >= 0.3) return "a rough cut and paste";
   if (score > 0) return "mostly margins";
@@ -15491,10 +15722,10 @@ function foldTrackCharms(secs, rec) {
   foldShelfLedgerCharms();
 }
 
-/* The charms a shelf run earned, written UNDER the back cover rather than on it. Before this
-   (2026-09-18) a charm won on the shelf existed only as a toast, which on the last page of a run
-   has come and gone by the time the card is read: the run's own unlocks were the one thing you
-   could not see from the screen that ended it.
+/* The charms a shelf run earned, written UNDER the back cover rather than on it. Without it a charm
+   won on the shelf is only a toast, which on the last page of a run has come and gone by the time
+   the card is read: the run's own unlocks would be the one thing you could not see from the screen
+   that ended it.
 
    TWO REASONS IT IS NOT INSIDE THE CARD, and they are worth keeping. The card is a keepsake of
    the RUN, cover, score, remark, the pages listed, and backcard.js has to draw every line of
@@ -15505,7 +15736,7 @@ function foldTrackCharms(secs, rec) {
 
    DELIBERATELY NOT renderResultRecap. That is a band with a label block, a five-charm cap, an
    overflow fold, hover pairing and a separate "also found" section, and the simplicity of this
-   screen is the thing worth protecting. One line, every charm shown with its own name, and
+   screen is the thing worth protecting. A small label and every charm with its own name, and
    absent entirely on a run that earned none, which is most runs, so the common case is the
    screen exactly as it was.
 
@@ -15527,7 +15758,7 @@ function bonusCharmRow() {
       `<span class="bg-charm-nm">${escapeHtml(a.name)}</span></button></li>`;
   }).join("");
   return `<div class="bg-charms">` +
-    (ids.length ? `<p class="sr-lab bg-charms-lab">picked up · ${ids.length}</p>` +
+    (ids.length ? `<p class="sr-lab bg-charms-lab" role="heading" aria-level="3">${newCharmsLabel(ids.length)}</p>` +
       `<ul class="bg-charms-row">${items}</ul>` : "") +
     (found.length ? foundRecapHTML(found) : "") +
     `</div>`;
@@ -15540,7 +15771,7 @@ function bonusCharmRow() {
    `from` with no slug, so the charms panel opens without putting a run in the address bar. */
 function wireBonusCharmRow(root) {
   root.querySelectorAll(".bg-charm-go").forEach((b) =>
-    b.addEventListener("click", () => openAchievements("bonusplay")));
+    b.addEventListener("click", (e) => tapCharm(e, b, "bonusplay")));
   wireFoundRecap(root);
 }
 
@@ -15561,7 +15792,7 @@ function refreshBonusCharmRow() {
   host.querySelector(".bg-charms")?.remove();
   const html = bonusCharmRow();
   if (!html) return;
-  anchor.insertAdjacentHTML("beforebegin", html);
+  anchor.insertAdjacentHTML("afterend", html);
   wireBonusCharmRow(host);
 }
 
@@ -15572,10 +15803,30 @@ function dotted(text) {
   return units.length < 2 ? units[0] : units.map((u) => u.replace(/ /g, "\u00a0")).join(`<i class="bg-dot"> </i>`);
 }
 
+/* A SONG TITLE ON THE BACK COVER IS NEVER CUT. One that will not go beside its note steps down once, to
+   14px, and one that is still too long takes a second line. The saved picture sets its rows by the same
+   rule (setTrack in js/backcard.js). Asked again when the card changes size: a turned phone, a new text size. */
+const trackWatch = new ResizeObserver(() => fitTracks());
+function fitTracks() {
+  const list = $("bgTracks");
+  if (!list) return;
+  list.style.setProperty("--rows", Math.ceil(list.children.length / 2));
+  const titles = [...list.querySelectorAll(".bg-track-title")];
+  titles.forEach((t) => { t.classList.remove("is-small", "is-long"); t.parentNode.classList.remove("is-under"); });
+  const over = (t) => t.firstChild.getClientRects().length > 1;   // one box a line
+  titles.filter(over).forEach((t) => t.classList.add("is-small"));
+  titles.filter(over).forEach((t) => t.classList.add("is-long"));
+  // The narrowest phones at large text, beside a long note: a word wider than what is left, or a title a word to a line.
+  // The note goes under it.
+  titles.filter((t) => t.firstChild.getClientRects().length > 2 || t.firstChild.getBoundingClientRect().width > t.getBoundingClientRect().width)
+    .forEach((t) => t.parentNode.classList.add("is-under"));
+}
+
 function endBonusRun() {
   bonusEnded = true;
   bonusLocked = true;   // an endless run can be stopped with its page still live
   document.body.classList.remove("page-live");
+  document.body.classList.add("run-over");   // the back cover is up: a phone's settings gear lies under the page
   paintSongEra(null);
   renderBonusPageRegister();
   stopBonusClock();
@@ -15617,8 +15868,9 @@ function endBonusRun() {
   // foldBonusRunCharms), and after the lens fork above, so Ruthless earns none of them.
   foldBonusRunCharms(perfect, bonusLog.filter((t) => t.ok).length);
   $("bonusTimer").style.display = "none";
-  // Ten pages: the card says all of this line, and says it better. An endless run keeps it, for "run over".
-  if (!endless) $("bonusHud").style.display = "none";
+  // The card says all of this line, and says it better.
+  $("bonusHud").style.display = "none";
+  $("bonusPlayTitle").hidden = true;   // the card is the title too; startBonusGame brings it back
   // The run is over, so there is nothing left to quit. The nav slot hands its place to the way
   // home instead, which the back cover's own two actions (the shelf, replay) don't cover.
   disarmBonusQuit();
@@ -15653,39 +15905,46 @@ function endBonusRun() {
      ten right is what a sweep is. */
   /* The endless card's second line is a CHASE rather than a fact about the run, because the
      run's only fact is the number already printed beside it in pen. What it is worth saying is
-     how that number stands against the board: past it, level with it, or how far short. A first
-     run has nothing to stand against and says so. A new best says nothing here at all, because
-     the stamp above it has already said it and saying it twice makes it smaller. */
-  const endlessAside = !prevEndless.plays ? "a number to beat"
-    : bonusScore > prevEndless.best ? ""
-    : bonusScore === prevEndless.best ? "level with your best"
-    : `${prevEndless.best - bonusScore} short of your best`;
+     how that number stands against the board: past it, level with it, or how far short. The stamp
+     on a new best says that it is one, so the line says what it beat. A first run has nothing to
+     stand against and says so. */
+  const against = (best) => bonusScore > best ? (best ? `your best was ${best}` : "")
+    : bonusScore === best ? "level with your best" : `${best - bonusScore} short of your best`;
+  const endlessAside = !bonusScore && !prevEndless.best ? ""   // a nought is no number to beat, or to be level with
+    : !prevEndless.plays ? "a number to beat" : against(prevEndless.best);
   const aside = endless ? endlessAside
     // The kicker asks how little you need, and this is the best answer there is. Said only when it
     // is a brag: at least half the songs named with it.
     : bonusGame.id === "redacted" && bonusLog.every((t) => !t.peels) && bonusLog.filter((t) => t.ok).length * 2 >= bonusLog.length
     ? "not one strip peeled"
-    : bonusGame.id === "then-what"
+    : bonusGame.id === "then-what" && chainRun
     ? `longest chain · ${chainRun} line${chainRun === 1 ? "" : "s"}`
     : sweepSecs != null
     ? `in ${fmtTimeFine(sweepSecs)}` + (rec.isSweepBest && hadSweep ? " · fastest yet" : "")
+    // Only Here's hands are not worth the same: the rarest word on a page pays anything from two to five, so
+    // most runs could never have come to fifty. The line says what was there, and never "short of your best".
+    : bonusGame.id === "only-here"
+    ? (perfect ? "every point there was"
+      : prevTen && bonusScore > prevTen ? against(prevTen)
+      : `${bonusLog.reduce((sum, t) => sum + (t.top || 0), 0)} was the most to find`)
     : bonusNet(bonusGame) ? netTally()
     : bonusGame.id === "running-order"
     ? `${BONUS_ROUNDS} pages in ${fmtTimeFine(runSecs)}`
-    // Every other ten-page run gets the endless card's chase, silent on a first run and a new best for the same reasons.
-    : timed || !prevTen || bonusScore > prevTen ? ""
-    : bonusScore === prevTen ? "level with your best"
-    : `${prevTen - bonusScore} short of your best`;
+    // Every other ten-page run gets the endless card's chase, and is silent on a first run and under CLEAN SWEEP.
+    : timed || !prevTen || perfect ? "" : against(prevTen);
   const stampText = perfect ? "clean sweep" : (rec.isBest && rec.plays > 1 ? "new best" : "");
   // The fastest sweep joins the small print only once there IS one. An empty slot on a game
   // you have never swept advertises a ceiling you haven't reached, which is the opposite of
   // what a second axis is for.
-  const sweepFoot = rec.sweep ? ` · swept ${fmtTimeFine(rec.sweep)}` : "";
+  const sweepFoot = rec.sweep ? `swept ${fmtTimeFine(rec.sweep)}` : "";
+  // A new best says what it beat. Where another line has that place on the card, the small print says it.
+  const oldBest = !endless && stampText === "new best" && prevTen && aside !== against(prevTen);
   // An endless best is not out of anything and has no sweep beside it, so the small print is
   // the two numbers the endless board actually keeps.
-  const foot = endless ? `best ${rec.best} · played ${rec.plays}`
+  const foot = oldBest ? `old best ${prevTen} · played ${rec.plays}`
+             : endless ? `best ${rec.best} · played ${rec.plays}`
              : timed ? `best ${fmtTimeFine(rec.best)} · played ${rec.plays}`
-             : `best ${bestOfText(bonusGame, Math.min(rec.best, max))}${sweepFoot} · played ${rec.plays}`;
+             : `${sweepFoot || `best ${bestOfText(bonusGame, Math.min(rec.best, max))}`} · played ${rec.plays}`;
   /* An endless run can be forty pages long and the keepsake is one card, so the listing is
      dealt in SLICES of ten and the card opens on the last of them, ending on the page that
      ended the run. Ten because ten is what the PNG draws (two columns of five, see
@@ -15716,6 +15975,7 @@ function endBonusRun() {
     score: timed ? fmtTimeFine(bonusScore) : String(bonusScore),
     scoreSub: (timed || bonusNet(bonusGame) && !endless) ? "" : endless ? " in a row" : "/" + max,
     tracks: shown,
+    named: TITLE_IS_ANSWER.has(bonusGame.id),
   };
 
   // The game the listing belongs to, held rather than read live: the arrows below redraw these
@@ -15723,31 +15983,33 @@ function endBonusRun() {
   const listGame = bonusGame;
   const trackRow = (t) =>
     // A passed page is neither: "no" inks its note in the red pen, which calls it a miss.
-    `<li class="bg-track ${t.ok ? "ok" : t.passed ? "pass" : "no"}">` +
+    `<li class="bg-track ${t.ok ? "ok" : t.passed ? "pass" : "no"}${t.said ? " is-said" : ""}">` +
       `<span class="bg-track-n">${t.n}</span>` +
-      `<span class="bg-track-title">${escapeHtml(censor(t.title))}</span>` +
+      `<span class="bg-track-title"><span>${escapeHtml(censor(t.title))}</span></span>` +
       (t.pics ? signsTrackHTML(t) : "") +
-      // A time is a NUMBER, and a clipped number is a wrong one rather than a short one, so
-      // Running Order's times are marked to hold their width (see .bg-track-note.is-time). So is a
-      // count, "3 of 4" or "2 peeled", which a long title cut to "3 O…".
-      (t.note ? `<span class="bg-track-note${listGame.id === "running-order" && t.ok ? " is-time" : /^\d+ (?:of \d+|[a-z]+)$/.test(t.note) ? " is-count" : ""}" style="--n:${censor(t.note).length}">` +
+      // A time or a count, "3 of 4" or "2 peeled", is a number, and has to be read whole: the title gives way
+      // to it, never the other way about.
+      (t.note ? `<span class="bg-track-note${listGame.id === "running-order" && t.ok ? " is-time" : /^\d+ (?:of \d+|[a-z]+)$/.test(t.note) ? " is-count" : ""}">` +
                   `${escapeHtml(censor(t.note))}</span>` : "") +
+      // What the page paid, one bare digit in a column of its own, so the digits add up to the score straight
+      // down the card. Empty where a page has nothing to say (""), and not there at all on a run that pays by the page.
+      (t.pts == null ? "" : `<span class="bg-track-pts">${t.pts}${t.pts === "" ? "" : `<span class="sr-only"> point${t.pts === 1 ? "" : "s"}</span>`}</span>`) +
       `<span class="bg-track-mark" aria-hidden="true">` +
         `${t.ok ? BG_TICK : t.passed ? BG_DASH : BG_CROSS}</span>` +
       `<span class="sr-only">${t.ok ? "correct" : t.passed ? "passed" : "missed"}</span>` +
     `</li>`;
   const tracks = shown.map(trackRow).join("");
   // The rows on screen again, for "Censor explicit words" switched with the card up.
-  bonusBackRun.relist = () => { $("bgTracks").innerHTML = shown.map(trackRow).join(""); };
+  bonusBackRun.relist = () => { $("bgTracks").innerHTML = shown.map(trackRow).join(""); fitTracks(); };
 
   $("bonusPlayBody").innerHTML =
     `<div class="bg-end">` +
-      `<div class="bg-back" style="--bg-tint:${escapeHtml(bonusGame.tint)}">` +
+      `<div class="bg-back${perfect ? " is-sweep" : ""}" style="--bg-tint:${escapeHtml(bonusGame.tint)}">` +
         `<div class="bg-back-head">` +
           `<div class="bg-back-cover">${bonusCover(bonusGame)}</div>` +
           `<div class="bg-back-titles">` +
             `<div class="bg-back-kicker">${escapeHtml(bonusGame.kicker)}</div>` +
-            `<h3 class="bg-back-name">${escapeHtml(bonusGame.name)}</h3>` +
+            `<h2 class="bg-back-name">${escapeHtml(bonusGame.name)}</h2>` +
             `<div class="bg-back-remark">${escapeHtml(bonusBackRun.remark)}</div>` +
             // Then What's other number. It costs nothing and is scored by nothing, but it is
             // the one thing about a run that a total out of forty can't say.
@@ -15755,7 +16017,7 @@ function endBonusRun() {
           `</div>` +
           // A time stands alone: there is no total for a run of seconds to be out of, and the
           // number is the whole of what the run was.
-          `<div class="bg-back-score${endless ? " is-row" : ""}">${escapeHtml(bonusBackRun.score)}` +
+          `<div class="bg-back-score${endless ? " is-row" : ""}" style="--past:${inkPast(bonusBackRun.scoreSub || bonusBackRun.score)}">${escapeHtml(bonusBackRun.score)}` +
             (bonusBackRun.scoreSub ? `<span>${escapeHtml(bonusBackRun.scoreSub)}</span>` : "") + `</div>` +
           (stampText ? `<i class="bg-stamp">${escapeHtml(stampText)}</i>` : "") +
         `</div>` +
@@ -15773,19 +16035,14 @@ function endBonusRun() {
                 ` aria-controls="bgTracks">${BG_ARROW_R}<span class="sr-only">Later pages</span></button>` +
               `</span>` : "") +
         `</div>` +
-        `<ol class="bg-tracks" id="bgTracks">${tracks}</ol>` +
-        // The run's only souvenir, taken off the page the way the bracelet is: click to copy
-        // the back cover, shift-click to save it. It rides at the end of the card's own
-        // small print rather than under it, because what it copies is the card it sits in.
+        `<ol class="bg-tracks${bonusBackRun.named ? " is-named" : ""}" id="bgTracks">${tracks}</ol>` +
+        // The run's only souvenir, taken off the page the way the bracelet is, by the same two
+        // buttons. They ride at the end of the card's own small print rather than under it,
+        // because what they copy is the card they sit in.
         `<div class="bg-back-foot"><span>${dotted(foot)}</span>` +
-          `<button type="button" id="saveBackBtn" class="bg-back-copy"` +
-          ` data-tip="Copy the back cover to the clipboard (shift-click to download)">${KEEPSAKE_COPY_MARK}` +
-          `<span class="sr-only">Copy the back cover</span></button>` +
+          cardKeepsake("saveBackBtn", "downloadBackBtn", "back cover") +
         `</div>` +
       `</div>` +
-      // The run's charms, outside the card on purpose (see bonusCharmRow), and nothing at all
-      // on a run that earned none.
-      bonusCharmRow() +
       /* THREE ACTIONS: back, the same again, and the OTHER SIDE of the same game. The third is
          the one worth explaining. A run ends at the moment the player knows exactly how that
          side of the game feels, which is the moment they are most likely to want the other one,
@@ -15804,22 +16061,30 @@ function endBonusRun() {
                 tip: "Play the same game with no last page" }] : []),
         ]) +
       `</div>` +
+      // The run's charms, under the ways on, where the results page keeps its finds: the keys
+      // stay in one place however well the run went.
+      bonusCharmRow() +
     `</div>`;
-  // Replay puts you back on the SIDE you were playing. `bonusEndless` is still standing when
-  // the button is pressed, but it is captured anyway: the run is over, and what the button
-  // means must not depend on nothing else having touched a live flag in between.
   wireBonusCharmRow($("bonusPlayBody"));
   holdBonusFocus();
+  holdEnding(ENDING_STILL_MS);
   forgetPageUp();   // a run stopped with its writing line still open has the page up for the keyboard
   if (touchFirst()) window.scrollTo({ top: 0, behavior: "instant" });   // the last verdict may have been read lower down
   const scoreSaid = endless ? `Run over. ${bonusScoreText()}.` : `Run complete. ${timed || bonusNet(bonusGame) ? bonusScoreText() : `${bonusScore} out of ${max}`}.`;
   sayNext(() => scoreSaid + (stampText ? ` ${stampText[0].toUpperCase()}${stampText.slice(1)}.` : ""), () => bonusEnded);
+  // Replay puts you back on the SIDE you were playing. `bonusEndless` is still standing when
+  // the button is pressed, but it is captured anyway: the run is over, and what the button
+  // means must not depend on nothing else having touched a live flag in between.
   $("bonusAgainBtn").addEventListener("click", () => startBonusGame(bonusGame, null, { endless }));
   // The other side of the same game, which is the only button here that changes what a run is.
   if ($("bonusOtherBtn"))
     $("bonusOtherBtn").addEventListener("click", () => startBonusGame(bonusGame, null, { endless: !endless }));
   $("bonusShelfBtn").addEventListener("click", () => leaveBonusGame());
-  $("saveBackBtn").addEventListener("click", saveBackPNG);
+  fitTracks();
+  trackWatch.disconnect();
+  trackWatch.observe($("bgTracks"));
+  $("saveBackBtn").addEventListener("click", (e) => saveBackPNG(e, "copy"));
+  $("downloadBackBtn").addEventListener("click", (e) => saveBackPNG(e, "download"));
   /* Flicking through the run. What is on screen is what the keepsake copies, so the snapshot
      moves with the listing: the alternative is a card that saves a different ten pages to the
      ten you were looking at when you pressed the button, which is the one thing the snapshot
@@ -15828,6 +16093,7 @@ function endBonusRun() {
     const drawSlice = () => {
       shown = sliceOf(slice);
       $("bgTracks").innerHTML = shown.map(trackRow).join("");
+      fitTracks();
       const label = sliceLabel(shown);
       $("bgTracksLabel").textContent = label;
       bonusBackRun.tracks = shown;
@@ -15837,7 +16103,10 @@ function endBonusRun() {
     };
     const step = (by) => {
       slice = Math.max(0, Math.min(slices - 1, slice + by));
+      const pressed = document.activeElement;
       drawSlice();
+      // At the end of the run the arrow goes flat and lets go of the keyboard, and the next Enter would replay.
+      if (pressed?.disabled) $(pressed.id === "bgTracksPrev" ? "bgTracksNext" : "bgTracksPrev").focus({ preventScroll: true });
       $("bonusSr").textContent = sliceLabel(shown);
     };
     // Earlier pages are further from the end, which is a HIGHER slice index: the slices are
@@ -15904,6 +16173,23 @@ function foldRuthlessCharms({ pages, named, gaveUp, secs, prevLast }) {
   if (allUnder(rung45)) unlock("every-ruthless-lens-best-under-45s");
 }
 
+/* On a phone the ten rows stood between the time and the two keys, and the first screen had nothing to
+   press. There the card ends with the run's own result, the keys and the way home follow it, and the
+   pages are on a second slip of the same paper under those: score, ways on, recaps, as on every other
+   ending. A computer has room for all of it, so there it stays one card. */
+const RL_NARROW = matchMedia("(max-width: 560px)");
+RL_NARROW.addEventListener("change", seatRuthlessPages);
+function seatRuthlessPages() {
+  const card = $("resultPodium").querySelector(".rl-back"), laid = screens.results.querySelector(":scope > .rl-pages");
+  const dealt = card && card.querySelector(".rl-pages");
+  if (dealt && laid) laid.remove();
+  const list = dealt || laid;
+  if (!card || !list) return;
+  list.classList.toggle("bg-back", RL_NARROW.matches);
+  if (RL_NARROW.matches) $("againBtn").after(list);
+  else card.querySelector(".bg-back-foot").before(list);
+}
+
 function endRuthlessRun() {
   const lensId = ruthlessLensId, lens = ruthlessLens(lensId);
   const secs = roundHundredth(bonusScore);
@@ -15952,21 +16238,21 @@ function endRuthlessRun() {
   // timeouts, none of which a lens run touches, so the only stamp that could be standing is
   // the last main-game run's, and it is taken off the page.
   screens.results.querySelector(".run-stamp")?.remove();
+  screens.results.classList.remove("perfect");   // nor to take off the last run's gold
   setResultStamps(false, false);
   $("namePrompt").style.display = "none";
   $("verseAnthology").style.display = "none";
   hideNewBestBanner();
 
-  const beat = rec.isBest && rec.plays > 1;
+  const beat = !!rec.isBest && rec.was > 0;   // a stored time that never came from a run is no best to have beaten (ruthlessEntry)
   foldRuthlessCharms({ pages, named, gaveUp, secs, prevLast });
   /* The chase line, and it is the back cover's grammar exactly: how this time stands against
-     the board, not a second announcement of what the stamp above it has already said. A beaten
-     best says NOTHING here, because saying it twice makes it smaller, and a first run has
-     nothing to stand against and says so. */
-  const aside = beat ? ""
-    : rec.plays <= 1 ? "a time to beat"
+     the board, not a second announcement of what the stamp above it has already said. The stamp says
+     a best was beaten and this says by how much. A first run has nothing to stand against and says so. */
+  const aside = beat ? `${trackSecsSaid(roundHundredth(rec.was - secs), 2)} faster than your old best`
+    : rec.isBest || rec.plays <= 1 ? "a time to beat"
     : secs === rec.best ? "level with your best"
-    : `${fmtTimeFine(secs - rec.best)} off your best`;
+    : `${trackSecsSaid(roundHundredth(secs - rec.best), 2)} slower than your best`;
   const note = ruthlessNamed(rec);
 
   // The ten pages: the run's own record of itself, and the only place a page handed back is
@@ -15976,14 +16262,14 @@ function endRuthlessRun() {
       `<span class="rl-page-n">${t.n}</span>` +
       `<span class="rl-page-title">${escapeHtml(censor(t.title))}</span>` +
       `<span class="rl-page-words">${t.ok ? `${t.words}w` : "gave up"}</span>` +
-      `<span class="rl-page-time">${escapeHtml(t.note)}</span>` +
+      `<span class="rl-page-time">${escapeHtml(t.note.replace(/^0:0?/, ""))}</span>` +   // the heading says seconds
     `</li>`).join("");
   // What the metronome trinkets on the strand mean, said once and in the lens's own number.
   // A trinket nobody can read is decoration, and the window moves per lens, so the line has to
   // carry the figure rather than describe the rule in words.
   const snapFoot = snaps
     ? `<p class="rl-pages-foot">${snaps} named inside ${snapWords} word${snapWords === 1 ? "" : "s"}` +
-      ` (a metronome on the strand)</p>`
+      ` <span class="rl-foot-key">(a metronome on the strand)</span></p>`
     : `<p class="rl-pages-foot">name one inside ${snapWords} word${snapWords === 1 ? "" : "s"}` +
       ` and its bead wears a metronome</p>`;
 
@@ -15998,14 +16284,14 @@ function endRuthlessRun() {
             // The lens takes the kicker's tinted line: on the shelf that slot says which game
             // you played, and here the lens is the only thing that answers the same question.
             `<div class="bg-back-kicker">${escapeHtml(lens ? lens.label : "")}</div>` +
-            `<h3 class="bg-back-name">Ruthless Game</h3>` +
+            `<h2 class="bg-back-name">Ruthless Game</h2>` +
             (aside ? `<div class="bg-back-chain">${dotted(aside)}</div>` : "") +
           `</div>` +
           // Stopped, beside the time it stopped at.
           `<span class="rl-back-mm">${metronomeStill({ lod: 0, ang: 17, ground: true })}</span>` +
           // A time is the whole result, so it takes the big number, and the pages it bought
           // are the sub. Prose rather than a ledger: "all 10 named" is the finding.
-          `<div class="bg-back-score">${escapeHtml(fmtTimeFine(secs))}</div>` +
+          `<div class="bg-back-score" style="--past:${inkPast(fmtTimeFine(secs))}">${escapeHtml(fmtTimeFine(secs))}</div>` +
           (beat ? `<i class="bg-stamp">new best</i>` : "") +
         `</div>` +
         /* The strand, hung under the head where the card's own listing would start. It is the
@@ -16017,16 +16303,16 @@ function endRuthlessRun() {
           `<p class="rl-strand-line">${gaveUp ? `${named} of ${pages.length} named`
                                               : `all ${pages.length} named`}</p>` +
         `</div>` +
-        `<div class="bg-back-label">the run, page by page</div>` +
-        `<ol class="rl-page-list">${rows}</ol>${snapFoot}` +
-        // The run's only souvenir, taken off the page the way the back cover's is: click to
-        // copy the strand, shift-click to save it. One mark at the end of the small print, in
-        // place of the results page's three-control keepsake row, which is most of what made
-        // this ending read as the main game's.
-        `<div class="bg-back-foot"><span>${dotted(`best ${fmtTimeFine(rec.best)} · ${note} · played ${rec.plays}`)}</span>` +
-          `<button type="button" id="rlKeepBtn" class="bg-back-copy"` +
-          ` data-tip="Copy the bracelet to the clipboard (shift-click to download)">${KEEPSAKE_COPY_MARK}` +
-          `<span class="sr-only">Copy the bracelet</span></button></div>` +
+        // The ten pages are a piece of their own, so a phone can lay them on a second slip (seatRuthlessPages).
+        `<div class="rl-pages" style="--bg-tint:${escapeHtml(RUTHLESS_GAME.tint)}">` +
+        `<div class="bg-back-label">page by page: words shown, seconds</div>` +
+        `<ol class="rl-page-list">${rows}</ol>${snapFoot}</div>` +
+        // The strand is taken off the page the way the back cover is, by two buttons at the end of
+        // the small print, in place of the results page's three-control keepsake row, which is most
+        // of what made this ending read as the main game's.
+        `<div class="bg-back-foot"><span>${dotted(beat ? `old best ${fmtTimeFine(rec.was)} · played ${rec.plays}`
+            : `best ${fmtTimeFine(rec.best)} · ${note} · played ${rec.plays}`)}</span>` +
+          cardKeepsake("rlKeepBtn", "rlSaveBtn", "bracelet") + `</div>` +
       `</div>` +
       `<div class="bg-end-actions">` +
         endRow("ruthless", [
@@ -16050,16 +16336,17 @@ function endRuthlessRun() {
     colors: albumPalette(), total: pages.length, tieText: String(pages.length), snapPage,
     songs: pages.map((t) => t.ok ? t.title : null), words: [], times: [],
   });
-  $("rlKeepBtn").addEventListener("click", (e) =>
-    saveBraceletPNG(e, e.shiftKey ? "download" : "copy", $("rlKeepBtn")));
+  $("rlKeepBtn").addEventListener("click", (e) => saveBraceletPNG(e, "copy", $("rlKeepBtn")));
+  $("rlSaveBtn").addEventListener("click", (e) => saveBraceletPNG(e, "download", $("rlSaveBtn")));
+  seatRuthlessPages();
   $("backToRuthless").addEventListener("click", () => openRuthless(ruthlessBackTarget));
   $("replayRuthless").addEventListener("click", () => startRuthlessMode(lensId));
 
   // The finished run, written down for the bracelet keepsake, which is pressed long after
   // `bonusGame` and `bonusScore` have been cleared: the back cover's snapshot, for that reason.
-  ruthlessCard = { lens: lens ? lens.label : "", secs, named, pages: pages.length,
+  ruthlessCard = { beat, first: !!rec.isBest && !beat, lens: lens ? lens.label : "", secs, named, pages: pages.length,
     // The titles on the card again, for "Censor explicit words" switched with it up.
-    relist: () => $("resultPodium").querySelectorAll(".rl-page-title").forEach((el, i) => { el.textContent = censor(pages[i].title); }) };
+    relist: () => screens.results.querySelectorAll(".rl-page-title").forEach((el, i) => { el.textContent = censor(pages[i].title); }) };
   bonusGame = null;
   bonusPuzzle = null;
 
@@ -16244,6 +16531,28 @@ function unlockTicket(price, short) {
       `<text class="chall-tk-num" x="35.5" y="34">${price}</text>` +
       `<text class="chall-tk-unit" x="36" y="47">TOKEN${price === 1 ? "" : "S"}</text></g>` +
     `</svg>`;
+}
+
+/* The token as a prize, on a results page: one this run won, or the one a card can be handed back for.
+   It is the UNLOCK ticket itself, run out to the length of the two keys over it: the same stock, stub, tear,
+   and bitten end (.chall-tk), so a token is one thing wherever it turns up. The body is drawn in two halves,
+   one hung off each end and lapped in the middle, which is what lets it be any width without a corner or a
+   bite being stretched. `card` is the challenge the press opens the shelf on. */
+const TICKET_LEFT = `M1400 58 ${[...TICKET_PERF].reverse().join(" ")} L1400 2 Z`;
+const TICKET_RIGHT = "M-1400 2 H-4 A3 3 0 0 1 -1 5 V20 A10 10 0 0 0 -1 40 V55 A3 3 0 0 1 -4 58 H-1400 Z";
+function ticketStrip(card, title, note) {
+  const body = (cls, l, r) =>
+    `<svg x="0" y="-4" width="51%" height="72"><path class="${cls}" d="${l}" transform="translate(-1 4)"/></svg>` +
+    `<svg x="50%" y="-4" width="60%" height="72"><svg x="83.3333%" overflow="visible"><path class="${cls}" d="${r}" transform="translate(0 4)"/></svg></svg>`;
+  return `<button type="button" id="ticketStrip" class="token-tk" data-card="${card}" style="--letters:${title.length};--small:${note.length}">` +
+    `<svg class="chall-tk" width="100%" height="60" aria-hidden="true">` +
+      `<g class="token-tk-shade" transform="translate(2.5 3.5)">${body("", TICKET_LEFT, TICKET_RIGHT)}</g>` +
+      // All of the stock and then all of its edge, or where the halves lap one nicks the edge of the other.
+      body("chall-tk-stock token-tk-stock", TICKET_LEFT, TICKET_RIGHT) + body("chall-tk-stock token-tk-edge", TICKET_LEFT, TICKET_RIGHT) +
+      body("chall-tk-rule", "M1400 8.5 H71 V51.5 H1400", "M-1400 8.5 H-12.5 V17.5 A14.5 14.5 0 0 0 -12.5 42.5 V51.5 H-1400") +
+      `<g class="chall-tk-stub"><path class="chall-tk-shade" d="${TICKET_STUB}" transform="translate(1.5 3.5)"/><path class="chall-tk-stock" d="${TICKET_STUB}" transform="translate(-1 0)"/>` +
+        `<text class="chall-tk-num" x="34.5" y="34">1</text><text class="chall-tk-unit" x="35" y="47">TOKEN</text></g>` +
+    `</svg><span class="token-tk-words"><span class="token-tk-word">${title}</span><span class="sr-only">, </span><span class="token-tk-note"><span>${note}</span></span></span></button>`;
 }
 
 /* The wallet's fan. One stub per token up to three, because past three nobody counts
@@ -17150,36 +17459,15 @@ function renderChallengeDetail(id) {
       `</button>`;
   }
 
-  // Thirty-One has its own 31-round total, and the risk batch's best is a bead total that can
-  // legitimately run past the page count. Only the latter has no denominator at all.
-  // Insurance is a risk rule that keeps no beads (see beadScoredRule), so how near a lost run came is
-  // a page count like everyone else's and wears the ordinary denominator.
-  // Declared before `meta` because the dark-side note below reuses it against `darkBest`.
-  // Long Story Long joins the risk batch in having no denominator: its best is a character
-  // count, and "best 431/13" would be nonsense on a card whose whole score is the tally.
-  // One Of A Kind is the odd one again: its best is the PAGE the named song was landed on, and
-  // low wins, so it reads as a place in the run rather than a tally out of it. "best 4/13" would
-  // say the opposite of what happened.
-  // Impostor, Lyric Lover and Deep Cut are judged on a count of their own (judgedBestUnit), so
-  // their best wears that count's name rather than a "/13" it was never out of.
-  const outOfFor = (best) => (RISK_RULES.has(c.rule) && c.rule !== "insurance")
-    ? ` bead${best === 1 ? "" : "s"}`
-    : c.rule === "ink" ? " characters"
-    : c.rule === "newsong" ? ""
-    : judgedBestUnit(c, best) || `/${c.rule === "survive" ? surviveTarget(c) : TOTAL_ROUNDS}`;
-  // Insurance is beaten by surviving all thirteen pages, so every win has the same page count. Its best
-  // is the most pages one was answered on, and says so: "best 11/13" read as a run two pages short.
-  const bestLabel = (best) => c.rule === "newsong" ? `found on page ${best}`
-    : c.rule === "insurance" ? `best ${plural(best, "right answer")}` : `best ${best}${outOfFor(best)}`;
   // One side's record in a line. A defeated side can hold no best: one banked in the old unit is not
   // read (challengeRecord). An unbeaten one says how near a losing run has come, which is the figure
   // that decides whether to go again, unless the bar has come down to it since: under a goal of nine
   // "closest 9" reads as a win the card has lost.
   const recordLine = (side, beaten, best, closest, attempts) => {
     const tries = `<span class="chall-meta-n">${plural(attempts, "attempt")}</span>`;
-    if (beaten) return `${best ? bestLabel(best) + " · " : ""}${tries}`;
+    if (beaten) return `${best ? sideBest(side, best) + " · " : ""}${tries}`;
     const bar = side.rule === "album5" ? side.need : side.ink || side.target;
-    return closest && !(closest >= bar) ? `closest ${closest}${outOfFor(closest)} · ${tries}` : `${tries} · not yet beaten`;
+    return closest && !(closest >= bar) ? `closest ${closest}${sideUnit(side, closest)} · ${tries}` : `${tries} · not yet beaten`;
   };
   let meta = rec.defeated || rec.attempts ? recordLine(c, rec.defeated, rec.best, rec.closest, rec.attempts) : "";
 
@@ -17782,7 +18070,7 @@ function renderTrackSheet(finished = false, preserveInput = false) {
       // The kicker above it says WHICH record that is: ten of the twelve run past the standard edition,
       // and somebody who knows the thirteen-track Midnights has to be told what comes after thirteen.
       `<p class="tbt-sheet-kicker">${escapeHtml([trackEdition(trackSheet.album), trackSheet.total + " tracks"].filter(Boolean).join(" · "))}</p>` +
-      `<h3 class="tbt-sheet-head">${escapeHtml(trackSheet.album)}</h3>` +
+      `<h2 class="tbt-sheet-head">${escapeHtml(trackSheet.album)}</h2>` +
       `<div class="tbt-sheet-rule" aria-hidden="true"></div>` +
       `<ol class="tbt-list">${rows}</ol>` +
     `</div>` +
@@ -18024,7 +18312,9 @@ function endTrackRun() {
      run that completes the set of twelve can count itself. endBonusRun has the same order for the
      same two reasons. */
   foldTrackCharms(snapped, rec);
-  closeTrackSheet(trackEndHead(rec, snapped) + bonusCharmRow());
+  trackCard = { album: trackSheet.album, secs: snapped, total: trackSheet.total, wrong: trackWrong, rec };
+  closeTrackSheet(trackEndHead(rec, snapped), bonusCharmRow());
+  wireTrackKeep();
 }
 
 // The clock is running, so quitting gives a record up rather than putting it back.
@@ -18051,14 +18341,17 @@ function giveUpTrackRun() {
     `<p class="tbt-end-meta">no time kept</p></div></div>`);
 }
 
-/* The sheet of a run that is over, however it ended, with `head` and the two ways on over the list.
+/* The sheet of a run that is over, however it ended, with `head`, the two ways on, and what the run
+   turned up (`finds`) over the list, in the order they lie on a back cover.
 
    The clock goes with the run. Its readout is the run's TIME, and the head prints that same number
    an inch below in an inch-high hand, over a gauge sitting full against a sheet that is visibly
-   full. Only the timer: the HUD's "30 of 30" costs nothing and both entry paths already put the
-   timer back, so nothing shared has to learn this game exists. */
-function closeTrackSheet(head) {
+   full. The counter goes with it: "track 6 of 31" stood right over "You had 5 of 31." Every way into
+   a run already puts both back, so nothing shared has to learn this game exists. */
+function closeTrackSheet(head, finds = "") {
   $("bonusTimer").style.display = "none";
+  $("bonusHud").style.display = "none";
+  document.body.classList.add("run-over");   // as on a back cover: the settings gear goes under the paper and off the tracks
   renderTrackSheet(true);
   const card = document.createElement("div");
   card.className = "tbt-end";
@@ -18074,11 +18367,13 @@ function closeTrackSheet(head) {
         { id: "tbtPickBtn", role: "back", label: "the albums" },
         { id: "tbtAgainBtn", role: "again", label: "write it again" },
       ]) +
-    `</div>`;
+    `</div>` + finds;
   $("bonusPlayBody").prepend(card);
   wireBonusCharmRow(card);
-  // Said aloud as well, in place of the last answer's "track six next", once the page has taken the keyboard.
-  sayNext(() => [...card.querySelectorAll(".tbt-end-words > *")].map((el) => asSentence(el.textContent)).join(" "), () => bonusEnded);
+  // Said aloud as well, in place of the last answer's "track six next", once the page has taken the keyboard. A time is
+  // said as one: "0:21.20" is read out as "zero twenty-one point twenty", or a digit at a time.
+  const aloud = (text) => asSentences(text.replace(/(\d+):(\d\d\.\d\d)/g, (_, m, s) => timeSaid(m * 60 + +s)).replace(/\s·\s/g, ", "));
+  sayNext(() => [...card.querySelectorAll(".tbt-end-words > :not(.tbt-keep)")].map((el) => aloud(el.textContent)).join(" "), () => bonusEnded);
   // Captured now: the replay reads the album off the sheet, and the sheet is torn down by the
   // time the click lands.
   const album = trackSheet.album;
@@ -18097,6 +18392,7 @@ function closeTrackSheet(head) {
   $("bonusQuitBtn").hidden = true;
   $("bonusHomeBtn").hidden = false;
   bonusLaidAt = performance.now();   // it lands where quit was, and a second tap there is not a choice (see bonusHomeBtn)
+  holdEnding(ENDING_STILL_MS);
   /* AND SNAP ONE LAST TIME, LAST OF ALL. renderTrackSheet measures a sheet that is about to
      have two things put on top of it: the head, which is inserted ABOVE the list and is a
      different height on a run that dropped a guess, on a run that earned a charm, and on a
@@ -18110,6 +18406,59 @@ function closeTrackSheet(head) {
   // the keyboard's place on the page with it.
   focusScreen("bonusplay");
   window.scrollTo({ top: 0, behavior: motionReduced() ? "auto" : "smooth" });
+}
+
+/* ---- The finished album as a picture ----
+   The bracelet card's own page, with the record's sleeve where the strand hangs. A finished run only:
+   one given up kept no time, so there is nothing to show. Written down as the run ends, because the
+   sheet is torn down by the time a picture might be asked for. */
+let trackCard = null;
+const TRACK_COPY_FACE = $("saveBraceletBtn").innerHTML;   // read before a phone may reword that button for its share sheet: this one copies
+// The results page's own two buttons, drawing and words, so there is one pair of them in the notebook.
+function trackKeepRow() {
+  return `<div class="bracelet-actions tbt-keep" role="group" aria-label="Save the finished album">` +
+    `<button type="button" class="bracelet-action" id="tbtCopyBtn">${TRACK_COPY_FACE}</button>` +
+    `<button type="button" class="bracelet-action" id="tbtSaveBtn">${$("downloadBraceletBtn").innerHTML}</button></div>`;
+}
+function wireTrackKeep() {
+  for (const [id, intent] of [["tbtCopyBtn", "copy"], ["tbtSaveBtn", "download"]])
+    $(id).addEventListener("click", (e) => saveKeepsakePNG(e, { btn: e.currentTarget, meta: buildTrackMeta,
+      copy: copyBraceletCard, download: exportBraceletCard, noun: "album sheet", intent }));
+}
+function buildTrackMeta() {
+  const { album, secs, total, wrong, rec } = trackCard;
+  const dateKey = window.__devDate || todayKey();
+  const beat = rec.isBest && rec.plays > 1;
+  // The sleeve carries no time here: the one under it is this run's, and on a slower run the label's would be another.
+  const sleeve = albumSleeve(album, albumColor(album) || "#999999", "",
+    commonNameSize(trackAlbums(trackIndexNow()).map(sleeveName)));
+  const w = 322, h = w * 104 / 160, x = (638 - w) / 2;
+  const stats = [{ v: String(total), l: "tracks" }, { v: String(wrong), l: "wrong" }];
+  if (beat) {
+    const by = roundHundredth(rec.was - secs);
+    stats.push({ v: by >= 60 ? fmtTimeFine(by) : by.toFixed(2), l: by >= 60 ? "faster" : "seconds faster" });
+  } else if (!rec.isBest) stats.push({ v: fmtTimeFine(rec.best), l: "your best" });
+  return {
+    kicker: "Swift to the Song Association · Track by Track",
+    title: album,
+    night: document.documentElement.dataset.theme === "dark",
+    braceletMarkup: `<svg viewBox="0 0 638 ${h + 4}"><rect x="${x + 3}" y="3.5" width="${w}" height="${h}" rx="3" fill="#2b2722" opacity="0.22"/>` +
+      sleeve.replace("<svg ", `<svg x="${x}" y="0" width="${w}" height="${h}" `) +
+      // The page's own stamp for it, on the same slip off the sleeve's corner.
+      (beat ? `<g transform="translate(${x + w - 62} ${h - 9}) rotate(-7)"><rect x="-75" y="-17" width="155" height="38" rx="4" fill="#1a140e" opacity="0.34"/>` +
+        `<rect x="-78" y="-20" width="156" height="38" rx="4" fill="#f2ead8"/>` +
+        `<rect x="-76.4" y="-18.4" width="152.8" height="34.8" rx="3" fill="none" stroke="#a8322e" stroke-width="3.2"/>` +
+        `<rect x="-72.4" y="-14.4" width="144.8" height="26.8" rx="1.4" fill="none" stroke="#a8322e" stroke-width="1.2"/>` +
+        `<text x="1.2" y="5.2" text-anchor="middle" font-family="Courier Prime" font-weight="700" font-size="17.5" letter-spacing="2.2" fill="#a8322e">FASTEST YET</text></g>` : "") + `</svg>`,
+    headline: [{ v: fmtTimeFine(secs), l: "every track, in order" }],
+    stats,
+    signature: (settings.playerName || "").trim(),
+    footer: new Date(dateKey + "T00:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) +
+      " · " + fmtClock(new Date()) + " · swiftassociation.com",
+    filename: "swift-track-by-track-" + dateKey + ".png",
+    heartHands: HEART_HANDS_SVG,
+    vars: cardVars(),
+  };
 }
 
 // The longest wait before a right answer, and the track it was spent on. The first is timed from the
@@ -18138,21 +18487,24 @@ function trackEndHead(rec, secs) {
   // than its siblings' first back covers are a "new best": the stamp waits for a time to beat.
   const best = rec.isBest && rec.plays > 1;
   const remark = best ? `You beat your best by ${trackSecsSaid(roundHundredth(rec.was - secs), 2)}.`
+    // The clock is the score, so once there is a best to stand against, the line answers that first.
+    : !rec.isBest ? (secs === rec.best ? "Level with your best." : `${trackSecsSaid(roundHundredth(secs - rec.best), 2)} slower than your best.`)
     : trackWrong === 0 ? "Straight down the sleeve, not a wrong word in it."
     : trackWrong === 1 ? "One false start, and then the whole record."
     : trackWrong <= 3 ? "A couple of false starts, and then the whole record."
     : "You got there in the end.";
-  const chase = best ? `was ${fmtTimeFine(rec.was)}` : rec.isBest ? "" : `best ${fmtTimeFine(rec.best)}`;
+  const chase = best ? `was ${fmtTimeFine(rec.was)}` : rec.isBest ? "a time to beat" : `best ${fmtTimeFine(rec.best)}`;
   const slow = trackLongestPause();
   return `<div class="tbt-end-head${best ? " is-best" : ""}">` +
     `<div class="tbt-end-sleeve">${trackEndSleeve()}` +
       (best ? `<div class="tbt-stamp" aria-hidden="true">fastest yet</div>` : "") + `</div>` +
     `<div class="tbt-end-words">` +
-      `<div class="tbt-end-time">${fmtTimeFine(secs)}</div>` +
+      `<div class="tbt-end-time" role="heading" aria-level="2">${fmtTimeFine(secs)}</div>` +
       `<p class="tbt-end-remark">${escapeHtml(remark)}</p>` +
       `<p class="tbt-end-meta">${trackSheet.total} tracks · ${trackWrong}&nbsp;wrong` +
         (chase ? `&nbsp;· <span class="sub-clause">${chase}</span>` : "") + `</p>` +
-      (slow.n ? `<p class="tbt-end-meta">longest pause: <span class="sub-clause">track ${slow.n}, ${trackSecsSaid(slow.secs, 1)}</span></p>` : "") +
+      (slow.n ? `<p class="tbt-end-meta">longest pause: ${escapeHtml(censor(trackSheet.slots.find((s) => s.n === slow.n).title))}, <span class="sub-clause">${trackSecsSaid(slow.secs, 1)}</span></p>` : "") +
+      trackKeepRow() +
     `</div></div>`;
 }
 
@@ -18418,6 +18770,15 @@ function startRuthlessMode(lensId) {
   startBonusGame(RUTHLESS_GAME, lens.id);
 }
 
+// Back on a board off a finished run: what was just played comes to the middle of the screen, unless all of it is on the screen already.
+function showPlayed(find) {
+  const show = () => {
+    const el = find(), r = el && el.getBoundingClientRect();
+    if (r && (r.top < 0 || r.bottom > window.innerHeight)) el.scrollIntoView({ block: "center", behavior: "instant" });
+  };
+  if (activePageTurn) activePageTurn.whenDone(show);
+  else show();
+}
 function openAlbumFocus(from) {
   albumFocusBackTarget = from;
   routeTo("album-focus", from);
@@ -18497,14 +18858,15 @@ window.addEventListener("resize", () => {
 // data-ink, as a tray chip does: left to inherit the body's, it was written in an album's ink on
 // that album's release day (which the masthead wears over every pick) beside a name that said
 // Red or Brand gold, and Era ink's fields lost their knocked-out word.
-function inkPotHTML(worn) {
+// The results print one too, for an ink just earned (endInkHTML), which is why its id, its label, and its leaf can be given.
+function inkPotHTML(worn, id = "afInkPot", says = "title ink", leaf = "") {
   const wornInk = MAST_INK_BY_SLUG[worn];
   const inkName = worn === MAST_SHUFFLE ? MAST_SHUFFLE_NAME : wornInk ? wornInk.name : "Brand gold";
-  return `<button type="button" class="af-pot" id="afInkPot" aria-label="Title ink: ${escapeHtml(inkName)}">` +
+  return `<button type="button" class="af-pot" id="${id}" aria-label="${says[0].toUpperCase() + says.slice(1)}: ${escapeHtml(inkName)}">` +
       `<span class="af-pot-chip" data-ink="${escapeHtml(worn || "brand")}" aria-hidden="true">` +
         `${worn === MAST_SHUFFLE ? eraCutFields() : ""}` +
-        `<span class="ink-word">Song</span></span>` +
-      `<span class="af-pot-txt"><b>title ink</b><span class="af-pot-name">${escapeHtml(inkName)}</span></span>` +
+        `<span class="ink-word">Song</span>${leaf}</span>` +
+      `<span class="af-pot-txt"><b>${says}</b><span class="af-pot-name">${escapeHtml(inkName)}</span></span>` +
     `</button>`;
 }
 
@@ -18718,6 +19080,7 @@ function openInkTray() {
 // takes its board's.
 function openInkTrayOver(from) {
   inkTrayOver = from;
+  noteDoor("inktray", from);
   nameInkTrayBack();
   routeTo("album-focus", from);
   renderInkTrayPage();
@@ -18725,7 +19088,7 @@ function openInkTrayOver(from) {
   placeWindowAfterTurn(0);
 }
 function closeInkTray() {
-  if (inkTrayOver) { backToScreen(inkTrayOver); return; }
+  if (inkTrayOver) { backToPlace(inkTrayOver, doorScrollY.inktray); return; }
   if (steppedBackOver("album-focus")) return;   // popstate comes back here to turn the page
   renderAlbumFocusPage();   // the pot on the board is a readout, so it has to be redrawn
   flipInToScreen("albumfocus");
@@ -19991,6 +20354,19 @@ function wroteOnMisses() {
   return roundResults.map((ok, i) => ok !== false ? null
     : roundTyped[i] === null ? false : roundTyped[i] === false ? "" : ((roundRejects[i] || []).at(-1) || {}).title || null);
 }
+// A song's name in the list of pages, as the way into its sheet at that page's word (openRecapSong). A span and not a
+// button, which cannot break across lines: a long title has to wrap like the writing it is.
+let recapPool = [];   // the songs the run was dealt from: a guest's are handed back before its results can be pressed
+function recapSong(title) {
+  const name = escapeHtml(censor(String(title)));
+  return recapPool.some((s) => s.title === title) ? `<span class="recap-song" role="button" tabindex="0" data-song="${escapeHtml(String(title))}">${name}</span>` : name;
+}
+function openRecapSong(btn) {
+  const row = btn.closest(".bracelet-recap-item"), sung = roundArtists[row.value - 1];
+  const named = recapPool.filter((s) => s.title === btn.dataset.song);
+  // The lineup deals from every catalogue at once, where two artists can share a title.
+  openFullSong((gameType === "lineup" && sung?.length && named.find((s) => String(lineupArtists(s)) === String(sung))) || named[0], row.dataset.word);
+}
 // The songs a missed page would have taken, for its row in the list of pages: two of them and a count.
 // Ranked as the verdict ranks them, then titles short enough for the row, then a deal fixed by the word,
 // so the list reads the same each time and is not the same few titles all the way down. Only where a page
@@ -20000,7 +20376,7 @@ function missFits(word) {
   const songs = oneVersionEach(validSongs(word, effectiveStrict(), effectiveNoTitle())
     .map((s) => ({ s, k: [isAlbumAnswer(s) ? 0 : 1, wordProximity(s, word), s.title.length > 18 ? 1 : 0, dailySeed(word + s.title)] }))
     .sort((a, b) => a.k[0] - b.k[0] || a.k[1] - b.k[1] || a.k[2] - b.k[2] || a.k[3] - b.k[3]).map((x) => x.s));
-  const [a, b] = songs.map((s) => `<b>${escapeHtml(censor(s.title))}</b>`);
+  const [a, b] = songs.slice(0, 2).map((s) => `<b>${recapSong(s.title)}</b>`);
   return !a ? "" : !b ? `only ${a} fits` : songs.length === 2 ? `${a} and ${b} fit`
     : `${a}, ${b}, and&nbsp;${songs.length - 2}&nbsp;more&nbsp;fit`;
 }
@@ -20191,15 +20567,10 @@ const BRACELET_FINISH_COPY = {
   skull: "bone bead, the miss that ended the run",
   empty: "an unfinished page",
 };
-// The dangles a run has to earn, as against whichever trinket the player's Mastery reward
-// hangs on every correct bead. Only these are worth naming twice. The devil's page says what it
-// was for already ("impostor, caught").
-const BRACELET_TRINKET_COPY = {
-  devil: "little devil dangle",
-  horseshoe: "horseshoe dangle for winning at risk",
-  metronome: "metronome dangle for a snap answer",
-  nib: "pen nib dangle for lyric recall",
-};
+// What the player did for the dangles a run has to earn, as against whichever trinket the player's
+// Mastery reward hangs on every correct bead. The feat and never the ornament's name. Impostor's devil
+// has none: its page says "impostor, caught" already.
+const BRACELET_TRINKET_COPY = { horseshoe: "won at risk", nib: "sung" };
 
 function braceletFilledCount(results) {
   return results.reduce((last, value, i) => value == null ? last : i + 1, 0);
@@ -20219,15 +20590,10 @@ function setBraceletMemoryOpen(open) {
 }
 
 function setBraceletKeepsakeAvailable(available) {
-  [$("saveBraceletBtn"), $("downloadBraceletBtn")].filter(Boolean).forEach((btn) => {
-    btn.disabled = !available;
-    btn.setAttribute("aria-disabled", available ? "false" : "true");
-  });
-  // Blank while the buttons work: two worded actions under a picture of a bracelet do not
-  // need a caption telling the player the picture is worth keeping. The line is for the one
-  // state the buttons cannot explain themselves, a daily result still sealed.
-  const note = $("braceletKeepsakeNote");
-  if (note) note.textContent = available ? "" : "Press the tag to open it first.";
+  [$("saveBraceletBtn"), $("downloadBraceletBtn")].filter(Boolean).forEach((btn) => { btn.disabled = !available; });
+  // Sealed, there is no picture to keep, so the row stands empty. It is still what holds the page clear of the
+  // tag (place, in renderShareButton), and the caption over it says where to press.
+  document.querySelector("#screen-results .bracelet-keepsake")?.classList.toggle("is-sealed", !available);
 }
 
 // The SVG stays decorative, and the sheet under it is the run played back page by page: the
@@ -20246,7 +20612,7 @@ function renderBraceletDetails(results, albums, opts) {
   // a picture. Sealed, the beads are drawn blank, so without it the strand reads as broken.
   if (caption) {
     caption.hidden = !sealed;
-    caption.textContent = sealed ? "today's bracelet, still sealed" : "";
+    caption.textContent = sealed ? "still sealed. press the tag to open it" : "";
   }
   setBraceletKeepsakeAvailable(!sealed);
 
@@ -20259,22 +20625,15 @@ function renderBraceletDetails(results, albums, opts) {
     return;
   }
 
-  const total = Math.max(1, Math.floor(Number(opts.total) || TOTAL_ROUNDS));
   const filled = braceletFilledCount(results);
   const correct = results.filter((value) => value === true).length;
   const missed = results.filter((value) => value === false).length;
   const hinted = Array.isArray(opts.hinted) ? opts.hinted : [];
   const verseTiers = Array.isArray(opts.verseTiers) ? opts.verseTiers : [];
-  // Which finishes the strand used at all. Only "matte" is asked about: its presence is what
-  // makes the hinted count worth speaking, but the walk stays a walk rather than a hasMatte
-  // flag, because the spoken summary is where a new finish would want to be counted next.
-  const allFinishes = [];
-  for (let i = 0; i < filled; i++) {
-    const finish = braceletFinish(results[i], i, opts);
-    if (!allFinishes.includes(finish)) allFinishes.push(finish);
-  }
-  const parts = [`${filled} page${filled === 1 ? "" : "s"}`, `${correct} ${gameType === "infinite" ? "named" : "correct"}`, `${missed} missed`];
-  if (allFinishes.includes("matte")) parts.push(`${hinted.filter(Boolean).length} hinted`);
+  const parts = [`${filled} page${filled === 1 ? "" : "s"}`, `${correct} ${gameType === "infinite" || (gameType === "custom" && customInfinite()) ? "named" : "correct"}`, `${missed} missed`];
+  // Counted off the pages and not off the matte beads: a page that was hinted and then missed has no bead to show it.
+  const helped = hinted.filter(Boolean).length;
+  if (helped) parts.push(`${helped} hinted`);
   // Read straight off verseTiers rather than gating on a finish, because the two no longer
   // agree: every recorded tier hangs a nib, but only a word-perfect one is strung as a pearl,
   // so a run of "good" lines has pages to report and no pearl on it anywhere.
@@ -20287,7 +20646,6 @@ function renderBraceletDetails(results, albums, opts) {
   if (summary) summary.textContent = parts.join(" · ") + ".";
 
   if (recap) {
-    const layout = braceletLayout(total, 0, Math.max(filled, 1), false);
     const words = Array.isArray(opts.words) ? opts.words : roundWords;
     const songs = Array.isArray(opts.songs) ? opts.songs : roundSongs;
     const times = Array.isArray(opts.times) ? opts.times : roundTimes;
@@ -20296,13 +20654,16 @@ function renderBraceletDetails(results, albums, opts) {
     const unsent = (i) => comboRuleActive() ? "the clock ran out"
       : !(currentMode.seconds > 0) || (newSongRuleActive() && !words[i]) ? "you passed" : "the page ran out";
     const palette = opts.colors && typeof opts.colors === "object" ? opts.colors : albumPalette();
+    // Their bead for the page beside this player's own, and never a word about who did better.
+    const friend = gameType === "daily" ? friendOn(dailyRunDate || todayKey()) : null;
+    const theirs = (i) => !friend ? "" : `<span class="bracelet-recap-bead is-friend">` +
+      `${beadPreviewSVG(friend.results[i] ? "gloss" : "clear", friend.results[i] ? palette[friend.albums[i]] : "none", i)}</span>`;
     // The row is deliberately short of words. The finish rides along as a swatch and the
     // dangle is named only when it is one of the special ones: printing "glossy bead, correct
     // without a hint · star dangle" thirteen times down a clean run buried the two facts a
     // player actually opened the sheet for, which page held which word and what it turned out
     // to be. The finish still reaches a screen reader as text, since a swatch reaches nobody.
-    const items = layout.slots.filter((slot) => slot.index < filled).map((slot) => {
-      const i = slot.index;
+    const row = (i) => {
       const ok = results[i] === true;
       const finish = braceletFinish(results[i], i, opts);
       const shown = words[i] || (Array.isArray(opts.words) ? null : roundPrompts[i]);
@@ -20311,21 +20672,25 @@ function renderBraceletDetails(results, albums, opts) {
       // them, so the note names them all rather than only the one that closed the page.
       // A lost page keeps the ones it had: they were right, whatever ended it.
       const also = !Array.isArray(opts.songs) ? roundMultiNamed[i] || [] : [];
-      const title = commonRuleActive() ? commonSpeedWord(ok, times[i]) : ok && songs[i] ? [...also.map((a) => a.title), songs[i]].map((t) => censor(String(t))).join(" + ")
+      const title = commonRuleActive() ? commonSpeedWord(ok, times[i]) : ok && songs[i] ? [...also.map((a) => a.title), songs[i]].map(recapSong).join(" + ")
         : ok ? "correct answer"
-        : also.length ? `${countWord(also.length)} of ${countWord((currentChallenge && currentChallenge.need) || 2)}: ${also.map((a) => censor(String(a.title))).join(" + ")}`
-        : wrote[i] ? censor(String(wrote[i])) : wrote[i] === "" ? unsent(i) : wrote[i] === false ? "you passed" : "missed";
-      // The page's own album only beside its own song: a lost page's is the wrong song's.
-      const album = [...new Set([...also.map((a) => a.album), ok && albums[i]].filter(Boolean))].join(" + ");
-      const elapsed = typeof times[i] === "number" && isFinite(times[i])
+        : also.length ? `${countWord(also.length)} of ${countWord((currentChallenge && currentChallenge.need) || 2)}: ${also.map((a) => recapSong(a.title)).join(" + ")}`
+        : wrote[i] ? recapSong(wrote[i]) : wrote[i] === "" ? unsent(i) : wrote[i] === false ? "you passed" : "missed";
+      // The page's own album only beside its own song: a lost page's is the wrong song's. An album run has one album,
+      // and it is the subject of the page already.
+      const album = gameType === "album" ? "" : [...new Set([...also.map((a) => a.album), ok && albums[i]].filter(Boolean))].join(" + ");
+      const clocked = typeof times[i] === "number" && isFinite(times[i])
         ? `${times[i].toFixed(times[i] < 10 ? 1 : 0).replace(/\.0$/, "")}s` : "";
-      const trinket = ok ? braceletTrinketId(i, opts) : null;
+      const help = hinted[i] > 1 ? `${Number(hinted[i])}\u00a0hints\u00a0used` : hinted[i] ? "hint\u00a0used" : "", elapsed = [clocked, help].filter(Boolean).join(" · ");
+      const trinket = ok && !sungOnlyRun() ? braceletTrinketId(i, opts) : null;   // where every page is sung, no page needs to say so
       const act = !Array.isArray(opts.songs) && IMPOSTOR_ACTS[roundImpostorAct[i]];
       // A page that was simply missed is written in red, with the cross where a title was handed in, and
       // says what would have fit in place of its time.
       const miss = !ok && !also.length && !act && !commonRuleActive();
-      const meta = miss ? missFits(shown)
-        : escapeHtml([album, elapsed, BRACELET_TRINKET_COPY[trinket]].filter(Boolean).join(" · "));
+      // In brackets after the songs that fit: they run to a second line on a phone, which ended on a stray dot.
+      const fits = miss ? missFits(shown) : "";
+      const meta = miss ? (fits && help ? `${fits} (${help})` : fits || help)
+        : clauseSpans([album, elapsed, BRACELET_TRINKET_COPY[trinket]].filter(Boolean).join(" · "));
       // The row leads with the strand's own bead for this page, drawn by the same builder, so
       // the note and the bead it describes are the same bead. A rule with its own bead colours
       // (Impostor's fakes, Common Thread's speed ramp, a guest's two voices) wins over the
@@ -20337,24 +20702,55 @@ function renderBraceletDetails(results, albums, opts) {
       const hue = typeof raw === "string" ? (hex(raw) ? raw : "")
         : Array.isArray(raw) ? raw.filter(hex)
         : raw && Array.isArray(raw.colors) ? { ...raw, colors: raw.colors.filter(hex) } : "";
-      return `<li class="bracelet-recap-item${miss ? " is-miss" : ""}" value="${i + 1}">` +
-        `<span class="bracelet-recap-bead">${beadPreviewSVG(finish, hue || undefined, i)}</span>` +
+      return `<li class="bracelet-recap-item${miss ? " is-miss" : ""}" value="${i + 1}" data-word="${escapeHtml(String([].concat(shown || "")[0]))}">` +
+        `<span class="bracelet-recap-bead">${beadPreviewSVG(finish, hue || undefined, i)}</span>` + theirs(i) +
         `<span class="bracelet-recap-page">${prompt ? `<b class="bracelet-recap-word">${escapeHtml(prompt)}</b> ` : ""}page ${i + 1}</span>` +
-        `<span class="bracelet-recap-title">${miss && wrote[i] ? verdictMark("bad", "inl") + `<span class="sr-only">you wrote </span>` : ""}${escapeHtml(act || title)}` +
-          `<span class="sr-only"> · ${escapeHtml(BRACELET_FINISH_COPY[finish] || "")}</span></span>` +
-        (meta ? `<span class="bracelet-recap-meta">${meta}</span>` : "") + `</li>`;
-    }).join("");
-    const omitted = layout.omitted > 0
-      ? `<p class="bracelet-recap-note">The strand shows the latest ${layout.visibleCount} pages. ${layout.omitted} earlier page${layout.omitted === 1 ? " is" : "s are"} already strung into the loop.</p>` : "";
-    recap.innerHTML = omitted + `<ol class="bracelet-recap-list" start="${layout.visibleStart + 1}">${items}</ol>`;
+        `<span class="bracelet-recap-title">${miss && wrote[i] ? verdictMark("bad", "inl") + `<span class="sr-only">you wrote </span>` : ""}${act || title}` +
+          `<span class="sr-only"> · ${escapeHtml(BRACELET_FINISH_COPY[finish] || "")}${friend ? ` · your friend ${friend.results[i] ? "got it" : "missed it"}` : ""}</span></span>` +
+        (meta ? `<div class="bracelet-recap-meta${miss ? "" : " meta-clauses"}">${meta}</div>` : "") + `</li>`;
+    };
+    // Every page of the run, thirteen at a time and the last thirteen first, as an endless back cover turns its
+    // listing. The strand coils its early pages up because it runs out of paper. A list doesn't.
+    const cuts = Math.max(1, Math.ceil(filled / TOTAL_ROUNDS));
+    const cut = (n) => {
+      const last = filled - n * TOTAL_ROUNDS, first = Math.max(1, last - TOTAL_ROUNDS + 1);
+      return { first, says: `${first === last ? `page ${last}` : `pages ${first} to ${last}`} of ${filled}`,
+        rows: Array.from({ length: Math.max(0, last - first + 1) }, (_, k) => row(first - 1 + k)).join("") };
+    };
+    const last13 = cut(0);
+    recap.innerHTML = (cuts > 1 ? `<div class="recap-pager"><span id="recapPagerLabel" aria-live="polite">${last13.says}</span><span class="bg-tracks-nav">` +
+      `<button type="button" id="recapEarlier" class="bg-tracks-arrow" aria-controls="recapPages">${BG_ARROW_L}<span class="sr-only">Earlier pages</span></button>` +
+      `<button type="button" id="recapLater" class="bg-tracks-arrow" aria-controls="recapPages" disabled>${BG_ARROW_R}<span class="sr-only">Later pages</span></button></span></div>` : "") +
+      (friend ? `<p class="recap-whose" aria-hidden="true"><span>you</span><span>friend</span></p>` : "") +
+      `<ol class="bracelet-recap-list" id="recapPages" start="${last13.first}">${last13.rows}</ol>`;
+    recap.classList.toggle("has-friend", !!friend);
+    recapCut = 0;
+    turnRecap = (n) => {
+      if (cuts < 2) return;
+      recapCut = Math.max(0, Math.min(cuts - 1, n));   // counted back from the end, so page one is the highest
+      const { first, says, rows } = cut(recapCut), list = $("recapPages"), [earlier, later] = [$("recapEarlier"), $("recapLater")];
+      list.start = first;
+      list.innerHTML = rows;
+      $("recapPagerLabel").textContent = says;
+      const spent = document.activeElement === earlier && recapCut === cuts - 1 ? later : document.activeElement === later && !recapCut ? earlier : null;
+      earlier.disabled = recapCut === cuts - 1;
+      later.disabled = !recapCut;
+      spent?.focus({ preventScroll: true });   // an arrow that runs out hands the keyboard to the other one
+    };
+    if (cuts > 1) {
+      $("recapEarlier").addEventListener("click", () => turnRecap(recapCut + 1));
+      $("recapLater").addEventListener("click", () => turnRecap(recapCut - 1));
+    }
   }
   if (guide) guide.hidden = false;
   setBraceletMemoryOpen(false);
 }
 
+let recapCut = 0, turnRecap = null;   // which thirteen pages the list is open at, and what turns it
 let finishedStrand = null;   // what the results page's strand was last drawn from, for repaintFinishedBracelet
 function renderFinishedBracelet(results, albums, opts = {}) {
   finishedStrand = { results, albums, opts };
+  recapPool = opts.pool || allSongs;
   if (gameType !== "daily") removeTradeTag();
   const resolved = braceletRenderOptions(results, opts);
   const el = $("resultBracelet");
@@ -20364,8 +20760,11 @@ function renderFinishedBracelet(results, albums, opts = {}) {
     // off the right-hand knot and would otherwise push the whole thing left of the tally
     // above it. Done here, before the keepsake reads this markup, so the PNG agrees.
     centreStrand(el);
+    // Nothing named, so nothing hangs, and the page closes up the room the dangles would have had.
+    el.classList.toggle("is-bare", !resolved.sealed && !results.includes(true));
   }
   renderBraceletDetails(results, albums, resolved);
+  sayResults();
   // The run has just finished, so this is the moment its postmark is dated. A reopened Daily
   // passes the time it really finished at instead.
   postmarkAt = opts.postmarkAt !== undefined ? opts.postmarkAt : new Date();
@@ -20379,9 +20778,11 @@ function renderFinishedBracelet(results, albums, opts = {}) {
 function repaintFinishedBracelet() {
   if (!finishedStrand || dailyResultIsSealed()) return;   // a sealed Daily has nothing out to repaint
   const { results, albums, opts } = finishedStrand;
-  const open = braceletMemoryOpen();
-  renderFinishedBracelet(results, albums, { ...opts, ...(opts.colors ? { colors: albumPalette() } : {}), postmarkAt });
+  const open = braceletMemoryOpen(), at = recapCut;
+  renderFinishedBracelet(results, albums, { ...opts, pool: recapPool, ...(opts.colors ? { colors: albumPalette() } : {}), postmarkAt });
+  turnRecap?.(at);
   setBraceletMemoryOpen(open);
+  hushResults();   // a repaint, and the run has been said
   const lines = $("verseAnthology");
   if (lines && lines.style.display !== "none" && lines.innerHTML) {
     const unfolded = lines.classList.contains("is-open");
@@ -20391,6 +20792,100 @@ function repaintFinishedBracelet() {
       lines.querySelector(".va-fold")?.setAttribute("aria-expanded", "true");
     }
   }
+}
+
+/* ---------- What a finished run says aloud ----------
+   One line, for every ending on this page: what happened first, and the count after it. It is read off the page once
+   the ending has drawn all of itself, so it cannot fall out of step with what is printed there, and it waits for the
+   page to take the keyboard, or the page's name talks over it (the shelf does the same, sayNext). */
+let resultsSayTimer = 0;
+function hushResults() { clearTimeout(resultsSayTimer); resultsSayTimer = 0; }
+// The parts that look like headings are headings, for a screen reader to jump between. A role and not a new tag: the
+// styles are written for these. Whatever the last run's page headed and this one leaves empty stops being one.
+function headResults() {
+  const head = (el, level) => {
+    if (!el.textContent.trim()) { el.removeAttribute("role"); el.removeAttribute("aria-level"); return; }
+    el.setAttribute("role", "heading");
+    el.setAttribute("aria-level", level);
+  };
+  const page = $("screen-results"), tally = page.querySelector(".tally-head");
+  head(tally, 2);
+  // One Of A Kind's headline is the song, and the line over it has just said "you were looking for".
+  if ($("finalScore").classList.contains("is-song")) tally.removeAttribute("aria-label");
+  else tally.setAttribute("aria-label", tallySaid());
+  page.querySelectorAll(".podium-title, .word-label > .podium-sealed").forEach((el) => head(el, 2));
+}
+function sayResults(after = "") {
+  hushResults();
+  resultsSayTimer = setTimeout(() => {
+    if (activePageTurn) { sayResults(after); return; }
+    resultsSayTimer = 0;
+    headResults();
+    if (screens.results.classList.contains("active")) sayAfresh($("resultsSr"), [resultsSaid(), after].filter(Boolean).join(" "));
+  }, BONUS_SAY_AFTER_MS);
+}
+// Emptied first: two runs that end the same way are the same line, and a line that does not change is not spoken.
+function sayAfresh(el, words) {
+  el.textContent = "";
+  requestAnimationFrame(() => { el.textContent = words; });
+}
+// The words of the first of these on the page that can be seen, a space wherever the page breaks a line.
+function resultsWords(sel) {
+  const el = [...document.querySelectorAll("#screen-results " + sel)].find((x) => x.getClientRects().length);
+  if (!el) return "";
+  const parts = [], walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  while (walk.nextNode()) parts.push(walk.currentNode.data);
+  return parts.join(" ").replace(/\s+/g, " ").replace(/ ([.,:!?])/g, "$1").replace(/ · /g, ", ").replace(/(\d+)\/(\d+)/g, "$1 out of $2").trim();
+}
+const asSentences = (text) => text && asSentence(text.replace(/(^|[.!?] )([a-z])/g, (_, a, b) => a + b.toUpperCase()));
+// The big number and what it counts: "9 out of 13", "30 pages reached".
+function tallySaid() {
+  if (dailyResultIsSealed()) return "sealed";
+  if (gameType === "challenge" && challengeCard) {
+    const t = challengeTally(currentChallenge);
+    if (t) return `${t.got} ${t.got === 1 && t.one ? t.one : t.unit}`;
+    if (challengeTargetSong) return `You ${challengeCard.won ? "found" : "were looking for"} ${censor(challengeTargetSong.title)}`;
+  }
+  const unit = resultsWords("#finalUnit"), n = $("finalScore").textContent;
+  return $("finalUnit").classList.contains("is-of") ? `${n} out of ${unit.replace(/\D/g, "")}` : `${n} ${unit}`.trim();
+}
+// A time as it is spoken: "3 minutes 13.35 seconds".
+function timeSaid(secs) {
+  const cs = Math.round(secs * 100), m = Math.floor(cs / 6000);
+  return (m ? plural(m, "minute") + " " : "") + ((cs % 6000) / 100).toFixed(2) + " seconds";
+}
+// The Ruthless card: its time, then the pages, then how that stands against the board.
+function ruthlessSaid() {
+  const { secs, named, pages } = ruthlessCard, rec = ruthlessRecord(ruthlessLensId), off = roundHundredth(secs - rec.best);
+  const best = ruthlessCard.beat;
+  return `Run complete. ${timeSaid(secs)}${best ? ", a new best" : ""}. ${named} of ${pages} named.` +
+    (best || ruthlessCard.first || rec.plays < 2 ? "" : off > 0 ? ` ${timeSaid(off)} slower than your best.` : " Level with your best.");
+}
+function resultsSaid() {
+  if (dailyResultIsSealed()) return $("braceletSummary").textContent;
+  if (gameType === "ruthless") return ruthlessSaid();
+  const stamp = asSentences(resultsWords(".run-stamp")), verdict = resultsWords(":is(.chall-verdict-stamp, .chall-result-status)");
+  if (gameType === "challenge" && challengeCard) {
+    const { name, dark, won } = challengeCard, t = challengeTally(currentChallenge);
+    const where = t ? asSentence(tallySaid() + (impostorFailed ? "" : `, needed ${t.need}`))   // a bad call ends a run whatever it has named
+      : won ? `${tallySaid()} on page ${newSongFoundPage}.` : `${asSentence(tallySaid())} It was waiting on page ${challengeForcedRound}.`;
+    return [won ? `${dark ? "Dark side" : "Challenge"} defeated: ${asSentence(name)}` : `${name}${dark ? ", dark side" : ""}: ${asSentence(verdict.replace(/\. ([a-z])/g, (_, a) => ". " + a.toUpperCase()))}`,
+      asSentences(resultsWords(".chall-result-meta.is-reason")), where, asSentences(challengeCard.news), stamp].filter(Boolean).join(" ");
+  }
+  const serial = gameType === "daily" && dailySerial(dailyRunDate || todayKey());
+  const name = gameType === "infinite" ? (infiniteVariant === "sudden" ? "Sudden death" : "Infinite")
+    : gameType === "daily" ? (serial ? `Daily No. ${+serial}` : "The Daily")
+    : gameType === "classic" ? currentMode.label : resultsWords(".podium-title");
+  // The best, in the page's own words: the news of one, and the figure under the score.
+  const news = resultsWords("#newBestBanner"), near = $("newBestBanner").classList.contains("is-near");
+  const cell = resultsWords("#finalLedger .is-best .tally-v"), what = resultsWords("#finalLedger .is-best .tally-l");
+  const tied = near && what === "your best" && news.endsWith(what);   // "2 pages short of your best", and what that is
+  // An endless run of your own rules has no "out of": its verdict is where the number is.
+  const count = gameType === "custom" && !$("finalUnit").textContent ? "" : tallySaid();
+  return [`${name}: ${asSentence(count + (count && news && !near ? ", " + news : "") || verdict)}`,
+    near ? asSentences(news + (tied ? " of " + cell : "")) : "",
+    !cell || tied ? "" : what.startsWith("old") ? `The ${what} was ${cell}.` : `Your ${what.replace(/^your /, "")} is ${cell}.`,
+    count ? asSentences(verdict) : "", stamp].filter(Boolean).join(" ");
 }
 
 // ---- Bracelet-as-PNG keepsake ----
@@ -20555,6 +21050,7 @@ function runStory() {
   if (dailyResultIsSealed()) return null;
   if (gameType === "daily" && dailyStoryUnknown) return null;   // an old save: nothing to read it from
   if (devStoryForce) return RUN_STORIES.find((s) => s.id === devStoryForce) || null;
+  if (gameType === "challenge" && !challengeWinCheck(currentChallenge)) return null;   // every page can be right and the goal still missed
   if (newSongRuleActive()) return null;   // the stamps judge the pages, and One Of A Kind is not about them
   return RUN_STORIES.find((s) => s.test()) || null;
 }
@@ -20590,7 +21086,7 @@ function renderRunStamp() {
   // where the measured free paper beside the number is 125px and a single line runs through
   // "the final tally". Same markup either way, so nothing has to know which it is.
   el.innerHTML = story.words.map((w) => `<span class="rs-w">${escapeHtml(w)}</span>`).join(" ");
-  host.append(el);
+  host.querySelector(":scope > .final-score").after(el);   // read straight after the score it is pressed beside
   return story.id;
 }
 
@@ -20609,7 +21105,10 @@ const tallyLabel = () => document.querySelector("#screen-results > .word-label")
 // for a score out of a fixed number of pages, written after it in the same hand ("9 / 13").
 function setFinalTally(score, sub, unit) {
   tallyLabel().textContent = "the final tally";
+  $("finalVerdict").innerHTML = "";   // a challenge's verdict (endChallenge)
+  $("screen-results").classList.remove("perfect");   // the last run's gold; celebratePerfect gives this one its own
   $("finalScore").classList.remove("is-song");
+  $("finalScore").classList.remove("is-past");
   $("finalScore").textContent = score;
   const of = unit && unit.of, named = unit && unit.name;
   $("finalUnit").classList.toggle("is-of", !!of);
@@ -20624,7 +21123,12 @@ function setFinalTally(score, sub, unit) {
     `<div class="cell${c.best ? " is-best" : ""}"><div class="tally-v">${escapeHtml(String(c.v))}</div>` +
     `<div class="tally-l">${c.gloss ? glossWord(c.gloss, escapeHtml(String(c.l))) : escapeHtml(String(c.l))}</div></div>`).join("");
   $("finalSub").textContent = prose;
-  $("finalRule").style.display = (cells.length || prose) ? "" : "none";
+  // A sealed Daily keeps the room its time will take, so the strand under it does not move when it is opened.
+  const held = score === "?", tally = led.closest(".final-score");
+  tally.classList.toggle("is-held", held);
+  tally.classList.remove("is-written");
+  if (held) led.innerHTML = `<div class="cell"><div class="tally-v">0:00</div><div class="tally-l">time taken</div></div>`;
+  $("finalRule").style.display = (cells.length || prose || held) ? "" : "none";
   centreTallyHead();
   renderRunStamp();
 }
@@ -20654,18 +21158,25 @@ function setHuntHeadline(won) {
 function tallyTail(secs) {
   const cells = [];
   if (secs != null) cells.push({ v: fmtTime(secs), l: "time taken" });
+  // Only when there was some: a run without a hint says nothing about them. The same words as the saved picture.
+  const helped = pagesHinted();
+  if (helped > 0) cells.push({ v: String(helped), l: helped === 1 ? "page hinted" : "pages hinted" });
   if (verseBonus > 0) cells.push({ v: "+" + verseBonus, l: "verse bonus", gloss: "verse-bonus" });
   return cells;
 }
 // Whether that was good, beside how it went: the best this board held as the run walked in, or
 // nothing on a first score. A run that has just passed it calls it the old one.
-function bestCell(was, now) {
-  return was ? { best: true, v: String(was.score), l: score > 0 && now > was.score ? "old best" : "your best" } : null;
+// Level on the score and slower, the figure worth seeing is the time that stood.
+function bestCell(was, now, secs = null) {
+  if (was && now === was.score && secs != null && was.time != null && secs > was.time && fmtTime(secs) !== fmtTime(was.time)) return { best: true, v: fmtTime(was.time), l: "best time" };
+  return was ? { best: true, v: String(was.score), l: score > 0 && now > was.score ? "old best" : "your best" } : score > 0 ? null : { v: "none yet", l: "your best" };   // a first run that named nothing
 }
 // The records were voided in Settings over this page, or that was undone: the best, and the news of having
 // passed it, go and come back with them.
 function showTallyBest(on) {
-  $("newBestBanner").hidden = !on;
+  const news = $("newBestBanner");
+  news.hidden = !on;
+  tallyLabel().hidden = on && news.style.display !== "none";
   const led = $("finalLedger"), best = led.querySelector(".is-best");
   if (!best) return;
   best.hidden = !on;
@@ -20720,6 +21231,9 @@ function centreTallyHead() {
     return clear();
   }
   if (l == null || r == null) return clear();            // no ink metrics: leave it be
+  // And where the figures' own ink starts and stops, for the highlighter behind a passed best (.is-past).
+  first.style.setProperty("--ink-from", l.toFixed(1) + "px");
+  first.style.setProperty("--ink-to", (edge(first, 1) ?? first.offsetWidth).toFixed(1) + "px");
   // offsetLeft is the pre-transform layout box, which is what we want: the numeral's own
   // -2deg tilt turns about its centre and so moves that centre nowhere.
   const dx = (head.offsetLeft + head.clientWidth / 2)
@@ -20748,37 +21262,36 @@ function buildCardMeta() {
   let headline = [];
   let footer = dateLabel + " · " + timeLabel + " · swiftassociation.com";
   let title = "Classic Game";
+  let shelf = "";                 // the part of the game played, after its name in the top line
   let dailyDate = "";
   let darkRun = false;            // a dark side signs the card in its own violet ink
   // A card that prints a full strand is a perfect card, and its headline is pressed in foil.
   let perfect = false;
   const strung = (n, of) => {
     if (n === of) perfect = true;
-    return { v: n + "/" + of, l: n === of ? "perfect" : "strung" };
+    return { v: n + "/" + of, l: n === of ? "perfect" : "named" };
   };
   const clock = runTime != null ? { v: fmtTime(runTime), l: "time taken" } : null;
 
   if (gameType === "infinite") {
-    title = "Infinite Run";
+    title = infiniteVariant === "sudden" ? "Sudden Death Run" : "Infinite Run";
     headline = [{ v: String(roundResults.length), l: roundResults.length === 1 ? "page reached" : "pages reached" }, clock].filter(Boolean);
     stats.push({ v: currentMode.label, l: "difficulty" });
     stats.push({ v: String(correct), l: "named" });
   } else if (gameType === "album" && focusAlbum) {
-    // The album is what was played, so it takes the whole headline line to itself, where
-    // even The Tortured Poets Department fits whole. The score drops to the first chip.
-    title = "Album Focus";
-    headline = [{ v: focusAlbum, l: "the album" }];
-    stats.push(strung(correct, TOTAL_ROUNDS));
+    // The album is the title, where even The Tortured Poets Department fits whole, and the score is
+    // the big line, as on every other card. The game itself goes up in the top line.
+    shelf = "Album Focus";
+    title = focusAlbum;
+    headline = [strung(correct, TOTAL_ROUNDS), clock].filter(Boolean);
     stats.push({ v: currentMode.label, l: "difficulty" });
-    if (clock) stats.push(clock);
   } else if (gameType === "guest" && guestRunId) {
     // The same shape as Album Focus: the catalogue is the thing that was played.
     const guest = GUESTS.find((x) => x.id === guestRunId);
-    title = "Guest Shelf";
-    headline = [{ v: (guest && guest.name) || "Guest", l: "the catalogue" }];
-    stats.push(strung(correct, TOTAL_ROUNDS));
+    shelf = "Guest Shelf";
+    title = (guest && guest.name) || "Guest";
+    headline = [strung(correct, TOTAL_ROUNDS), clock].filter(Boolean);
     stats.push({ v: currentMode.label, l: "difficulty" });
-    if (clock) stats.push(clock);
   } else if (gameType === "lineup") {
     title = "The Lineup";
     headline = [strung(correct, TOTAL_ROUNDS), { v: lineupCovered().length + "/" + SHELF, l: "artists" }];
@@ -20794,11 +21307,12 @@ function buildCardMeta() {
   } else if (gameType === "custom") {
     const finite = !customInfinite();
     title = "Custom Game";
-    headline = [finite ? strung(correct, customSessionLen) : { v: String(roundResults.length), l: roundResults.length === 1 ? "page" : "pages" }, clock].filter(Boolean);
+    headline = [finite ? strung(correct, customSessionLen) : { v: String(roundResults.length), l: roundResults.length === 1 ? "page reached" : "pages reached" }, clock].filter(Boolean);
     // A form never copied from a filed preset has no name of its own ("Unsaved mode" is a
     // description, not a name), so it gets no preset chip.
     const named = customPreset && !(customPreset.id === CUSTOM_DRAFT_ID && !customPreset.src);
     if (named) stats.push({ v: customPreset.name, l: "preset" });
+    if (!finite) stats.push({ v: String(correct), l: "named" });   // as Infinite's
   } else if (gameType === "challenge" && (challengeCard || currentChallenge)) {
     // Every challenge names itself here, base or dark. Only Thirty-One used to, so every other
     // card, Vanishing Word, and its dark side, fell through to the fixed-13 branch below and
@@ -20812,6 +21326,7 @@ function buildCardMeta() {
       ink: inkRuleActive() ? gameInk : null, inkTarget: inkRuleActive() ? inkTarget() : 0,
       secs: runTime, survive: surviveRuleActive(),
     };
+    shelf = "Challenges";
     darkRun = !!ch.dark;   // the kicker's dark side label says so; the title is the name
     title = ch.name;
     const chClock = ch.secs != null ? { v: fmtTime(ch.secs), l: "time taken" } : null;
@@ -20819,27 +21334,35 @@ function buildCardMeta() {
     // same reading the tally on screen gives it, and the pair reads as the verdict.
     if (ch.bead) {
       headline = [{ v: String(ch.score), l: ch.score === 1 ? "bead" : "beads" }];
-      if (ch.target) headline.push({ v: String(ch.target), l: "needed" });
+      if (ch.target) headline.push({ v: String(ch.target), l: "needed", plain: true });
+      perfect = ch.won && correct === TOTAL_ROUNDS;   // beads are not pages, so the pages are asked
       if (chClock) stats.push(chClock);
     } else if (ch.ink != null) {
       // Long Story Long is scored in characters written, so the keepsake says what the run
       // was actually judged on. Pages cleared are not on the card at all: thirteen cheap
       // answers is a full strand and a lost run, and printing "13/13" would say the opposite.
       headline = [{ v: String(ch.ink), l: ch.ink === 1 ? "character" : "characters" }];
-      if (ch.inkTarget) headline.push({ v: String(ch.inkTarget), l: "needed" });
+      if (ch.inkTarget) headline.push({ v: String(ch.inkTarget), l: "needed", plain: true });
+      perfect = ch.won && ch.score === ch.total;
+      if (chClock) stats.push(chClock);
+    } else if (ch.hunt) {
+      // One Of A Kind is a hunt for one song, so the song is the headline, marked as the results page marks it.
+      headline = [{ v: censor(ch.hunt.song), l: ch.hunt.page ? "found on page " + ch.hunt.page : "never found", song: ch.hunt.page ? "found" : "lost" }];
+      stats.push({ v: ch.hunt.right + "/" + ch.hunt.of, l: "pages right" });
       if (chClock) stats.push(chClock);
     } else if (ch.judged) {
       // The other cards that are not judged on pages say what they are judged on, as their results do:
       // a lost Lyric Lover run could hand over a picture reading "13/13".
       headline = [{ v: String(ch.judged.got), l: ch.judged.said }];
-      if (ch.judged.need) headline.push({ v: String(ch.judged.need), l: "needed" });
+      if (ch.judged.need) headline.push({ v: String(ch.judged.need), l: "needed", plain: true });
       if (chClock) stats.push(chClock);
       perfect = ch.won && ch.score === ch.total;   // the same run the results page foils
     } else {
       // No target on the card to read a verdict off, so the score's label carries it. Insurance's is the
       // pages it survived, as its results say: "11/13, defeated" is a win that reads two short.
       const kept = ch.survived != null;
-      headline = [{ v: (kept ? ch.survived : ch.score) + "/" + ch.total, l: ch.won ? "defeated" : kept ? "survived" : "strung" }, chClock].filter(Boolean);
+      headline = [{ v: (kept ? ch.survived : ch.score) + "/" + ch.total, l: ch.won ? "defeated" : kept ? "survived" : "cleared" }, chClock].filter(Boolean);
+      if (ch.need) stats.push({ v: String(ch.need), l: "needed" });
       perfect = ch.won && ch.score === ch.total;   // the same run the results page foils
     }
   } else if (gameType === "daily") {
@@ -20848,10 +21371,11 @@ function buildCardMeta() {
     const hidden = dailyResultIsSealed();
     dailyDate = new Date((dailyRunDate || dateKey) + "T00:00:00")
       .toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
-    title = hidden ? "Daily Challenge, sealed" : "Daily Challenge";
-    headline = hidden ? [{ v: "?", l: "strung" }] : [strung(score, TOTAL_ROUNDS), clock].filter(Boolean);
+    const no = dailySerial(dailyRunDate || dateKey);
+    title = hidden ? "Daily Challenge, sealed" : no ? `Daily No. ${+no}` : "Daily Challenge";
+    headline = hidden ? [{ v: "?", l: "named" }] : [strung(score, TOTAL_ROUNDS), clock].filter(Boolean);
     if (!hidden && verseBonus > 0) headline.push({ v: "+" + verseBonus, l: "verse bonus", bonus: true });
-    footer = "swiftassociation.com";
+    footer = [hidden ? "" : daysRunning(dailyRunDate || dateKey), "swiftassociation.com"].filter(Boolean).join(" · ");
   } else {
     // classic and the other fixed 13-round pages
     title = (GAMETYPE_LABELS[gameType] || "Classic") + " Game";
@@ -20860,13 +21384,23 @@ function buildCardMeta() {
   }
 
   // The Daily sets its bonus in the headline, and a Ruthless run never sings a line.
-  if (verseBonus > 0 && !dailyDate && gameType !== "ruthless") stats.push({ v: "+" + verseBonus, l: "verse bonus" });
-  // Daily disables hints. Keep the explicit zero on other cards.
-  if (!dailyDate) stats.push({ v: String(hintsUsed), l: hintsUsed === 1 ? "hint used" : "hints used" });
+  // A card made of nothing but lines leaves it out, as its results page does (challengeLedger).
+  const linesOnly = verseRuleActive() || inkRuleActive();
+  if (verseBonus > 0 && !dailyDate && gameType !== "ruthless" && !linesOnly) stats.push({ v: "+" + verseBonus, l: "verse bonus" });
+  // Only a run that offered hints says how many it took: on any other a 0 reads as a score. A Ruthless run
+  // never touches the count, which is still the last main run's.
+  // Counted in pages, as the results page counts them (tallyTail).
+  const helped = pagesHinted();
+  if (gameType !== "ruthless" && !dailyDate && (helped > 0 || runOfferedHints() || perkHints)) stats.push({ v: String(helped), l: helped === 0 ? "hints used" : helped === 1 ? "page hinted" : "pages hinted" });
 
   const name = (settings.playerName || "").trim();
+  // One thing in the corner: a won challenge's wax, or the stamp for a best that was beaten. The Daily has its date there.
+  const seal = gameType === "challenge" && challengeCard?.seal ? challengeCard.seal() : "";
+  // Records voided over the page take the best with them (showTallyBest).
+  const newBest = !seal && !dailyDate && (gameType === "ruthless" ? !!ruthlessCard?.beat : gameType !== "challenge" && runBeatBest && !$("newBestBanner").hidden);
   return {
-    kicker: "Swift to the Song Association",
+    seal, newBest, cornerW: seal ? CARD_SEAL_W : newBest ? CARD_STAMP_W : 0,
+    kicker: "Swift to the Song Association" + (shelf ? " · " + shelf : ""),
     title,
     dailyDate,
     tape: dailyDate ? settings.masteryTape : "",
@@ -20880,6 +21414,7 @@ function buildCardMeta() {
     filename: "swift-bracelet-" + (gameType === "daily" && dailyRunDate ? dailyRunDate : dateKey) + ".png",
     heartHands: HEART_HANDS_SVG,   // the notebook's own emblem, re-tinted on the card
     perfect,
+    highContrast: document.body.dataset.contrast === "high",
     vars: cardVars(),
   };
 }
@@ -20905,8 +21440,8 @@ function buildBackMeta() {
     stamp: r.stamp,
     foot: r.foot,
     label: r.label,
-    tracks: r.tracks.map((t) => ({ n: t.n, ok: t.ok, passed: !!t.passed, plain: !!t.plain, title: censor(t.title), note: censor(t.note || ""),
-      ...(t.pics ? { pics: t.pics.map((i) => signsData.marks[i] || ""), pts: t.pts } : {}) })),
+    tracks: r.tracks.map((t) => ({ n: t.n, ok: t.ok, passed: !!t.passed, said: !!t.said, plain: !!t.plain, named: r.named, title: censor(t.title), note: censor(t.note || ""),
+      pts: t.pts ?? null, ...(t.pics ? { pics: t.pics.map((i) => signsData.marks[i] || "") } : {}) })),
     cover,
     signature: (settings.playerName || "").trim(),
     footer: dateLabel + " · " + fmtClock(new Date()) + " · swiftassociation.com",
@@ -20918,42 +21453,43 @@ function buildBackMeta() {
 }
 
 /* ---------- Taking a keepsake off the page ----------
-   One handler behind every "save this" button on the site (the results bracelet, the bonus
-   shelf's back cover). The bracelet has explicit Copy picture and Save picture controls; the older
-   compact mark also keeps its shift/command shortcut. If the browser cannot write images to the
-   clipboard, the copy path falls back to a download. Guards against a double-click while
-   rasterising.
+   One handler behind every "Copy picture" and "Save picture" on the site: the results bracelet, the bonus
+   shelf's back cover, the Ruthless card, and Track by Track's album. Copy keeps its shift/command
+   shortcut to a file. If the browser cannot write images to the clipboard, the copy path falls back to a
+   download. Guards against a double-click while rasterising.
    The meta is built LATE (inside the handler) rather than passed in, so a button that has
    been sitting on screen for a minute still exports what is on the page now. */
 
-/* The visible label is the status surface for the explicit bracelet actions. Older compact
-   marks still use their screen-reader label, so both shapes share one export handler. */
-function keepsakeLabel(btn) {
-  const label = btn.querySelector("[data-keepsake-label]") || btn.querySelector(".sr-only");
-  return label ? label.textContent : btn.textContent;
-}
+// The button's own word is where it says how that went.
+function keepsakeLabel(btn) { return btn.querySelector("[data-keepsake-label]"); }
 function setKeepsakeLabel(btn, text, state) {
-  const label = btn.querySelector("[data-keepsake-label]") || btn.querySelector(".sr-only");
-  if (!label) { btn.textContent = text; return; }
-  label.textContent = text;
+  keepsakeLabel(btn).textContent = text;
   if (state) btn.setAttribute("data-state", state);
   else btn.removeAttribute("data-state");
 }
 
+// That it worked, said aloud: a button that turns over to a tick says it only to the eye. A picture that would not
+// save, or was saved in place of a copy, has a note on the desk for that, and those are read out.
+function sayKept(words) {
+  if (resultsSayTimer) { sayResults(words); return; }   // the page has not said how the run went yet: that first
+  sayAfresh($(screens.results.classList.contains("active") ? "resultsSr" : "bonusSr"), words);
+}
+// A folded paper plane, in the same pen as the copy and save marks beside it.
+const SHARE_MARK = `<path d="M2.8 11 L21.2 3 L15.6 20.6 L10.6 14 Z"/><path d="M10.6 14 L21.2 3"/>`;
 let keepsakeSaveBusy = false;
 async function saveKeepsakePNG(e, { btn, meta, copy, download, noun, onKept, intent }) {
-  if (keepsakeSaveBusy) return;
+  if (keepsakeSaveBusy || btn.getAttribute("aria-disabled") === "true") return;
   const wantDownload = intent === "download" || !!(e && (e.shiftKey || e.metaKey || e.ctrlKey));
   keepsakeSaveBusy = true;
-  const label = btn ? keepsakeLabel(btn) : "";
+  const label = keepsakeLabel(btn).textContent;
   let kept = false, instead = false;   // instead: asked to copy, and a file was all this browser would give
   let snapshot;
-  // Disabling the pressed button drops a keyboard's focus to the page, so it is handed back with it.
-  const hadFocus = !!btn && document.activeElement === btn;
-  if (btn) { btn.disabled = true; setKeepsakeLabel(btn, wantDownload ? "Saving…" : "Copying…", "busy"); }
+  // Never `disabled`: that drops a keyboard's focus to the page.
+  btn.setAttribute("aria-disabled", "true");
+  setKeepsakeLabel(btn, wantDownload ? "Saving…" : "Copying…", "busy");
   // The button says it failed, and the note says what else there is to do.
   const failed = () => {
-    if (btn) setKeepsakeLabel(btn, "Couldn’t save", "failed");
+    setKeepsakeLabel(btn, "Couldn’t save", "failed");
     notifyNote(noun, "The picture wouldn’t save", "Press it once more, or take a screenshot.");
   };
   try {
@@ -20962,7 +21498,7 @@ async function saveKeepsakePNG(e, { btn, meta, copy, download, noun, onKept, int
     if (wantDownload) await download(snapshot);
     else await copy(snapshot);
     kept = true;
-    if (btn) setKeepsakeLabel(btn, wantDownload ? "Saved" : "Copied", "kept");
+    setKeepsakeLabel(btn, wantDownload ? "Saved" : "Copied", "kept");
   } catch (e2) {
     console.warn(noun + " PNG export failed:", e2);
     if (!wantDownload) {
@@ -20970,7 +21506,7 @@ async function saveKeepsakePNG(e, { btn, meta, copy, download, noun, onKept, int
       try {
         await download(snapshot);
         kept = instead = true;
-        if (btn) setKeepsakeLabel(btn, "Saved", "kept");
+        setKeepsakeLabel(btn, "Saved", "kept");
       } catch (e3) {
         console.warn(noun + " PNG download fallback failed:", e3);
         failed();
@@ -20981,19 +21517,18 @@ async function saveKeepsakePNG(e, { btn, meta, copy, download, noun, onKept, int
     if (kept && onKept) onKept();
     // The tick alone sent the player off to paste a picture that was never copied. After the charm for a
     // first bracelet, which the same press can earn, so that it is not left waiting behind it.
+    if (kept && !instead) sayKept(wantDownload ? "Picture saved." : "Picture copied.");
     if (instead) notifyNote(noun, "Saved as a picture instead", "This browser wouldn’t copy it. Look in your downloads.");
-    if (btn) setTimeout(() => {
-      btn.disabled = false;
+    setTimeout(() => {
+      btn.setAttribute("aria-disabled", "false");
       setKeepsakeLabel(btn, label, "");
-      const at = document.activeElement;
-      if (hadFocus && (!at || at === document.body)) btn.focus({ preventScroll: true });
     }, 1800);
   }
 }
 
 // Wired to the results-screen bracelet actions.
 /* `btn` is the control that was pressed, for the kept-tick feedback. It defaults to the
-   results page's own keepsake row, and the Ruthless card passes its own mark instead: that
+   results page's own keepsake row, and the Ruthless card passes its own two instead: that
    row is folded away on a lens run, and a tick played on a hidden button is no tick. */
 function saveBraceletPNG(e, intent = "copy", btn = null) {
   if (dailyResultIsSealed()) return;   // both buttons are off until the seal is torn
@@ -21012,16 +21547,40 @@ function saveBraceletPNG(e, intent = "copy", btn = null) {
   });
 }
 
-// Wired to the bonus back cover's button. `onKept` is the BACK COVER's own charm and
+// On a phone the first button opens the phone's own sheet with the picture in it. A sheet closed again says nothing and
+// earns nothing, and one that would not open saves the picture instead. The button is itself again as the sheet comes up:
+// a phone that never says how the sheet was left would keep it, and Save, shut until the page was loaded again.
+const SHARE_LABEL = "Share picture";
+async function shareBraceletPNG(e) {
+  if (keepsakeSaveBusy || dailyResultIsSealed() || !$("resultBracelet").innerHTML.trim()) return;
+  const btn = $("saveBraceletBtn"), meta = buildCardMeta();
+  keepsakeSaveBusy = true;
+  setKeepsakeLabel(btn, "Drawing…", "busy");
+  let png = null;
+  try { png = await renderCardPng(meta); }
+  catch (e2) { console.warn("bracelet PNG share failed:", e2); }
+  keepsakeSaveBusy = false;
+  setKeepsakeLabel(btn, SHARE_LABEL, "");
+  const went = png ? await sharePicture(png, meta.filename) : "failed";
+  if (went === "failed") return saveBraceletPNG(e, "download");
+  if (went !== "shared") return;
+  setKeepsakeLabel(btn, "Shared", "kept");
+  unlock("save-first-bracelet-keepsake");
+  sayKept("Picture shared.");
+  setTimeout(() => setKeepsakeLabel(btn, SHARE_LABEL, ""), 1800);
+}
+
+// Wired to the bonus back cover's two buttons. `onKept` is the BACK COVER's own charm and
 // deliberately not the bracelet's: keeping one must never hand out the charm that is the
 // keepsake charm of a main run and would put a bonus run's takings beside it. The two are
 // separate keepsakes and stay separately earned. (This handler was empty for exactly that
 // reason before One Last Souvenir existed: the emptiness was the sandbox, not an oversight,
 // and naming a second charm here is what replaces it rather than a loosening of it.)
-function saveBackPNG(e) {
+function saveBackPNG(e, intent = "copy") {
   if (!bonusBackRun) return;
   return saveKeepsakePNG(e, {
-    btn: $("saveBackBtn"),
+    btn: $(intent === "download" ? "downloadBackBtn" : "saveBackBtn"),
+    intent,
     meta: buildBackMeta,
     copy: copyBackCard,
     download: exportBackCard,
@@ -21547,11 +22106,10 @@ function signsRowHTML(row, id) {
 // What the back cover keeps of a page: the row it opened on, and what it paid. A miss paid nothing and
 // says nothing. An endless page is worth one page either way, so there the pictures stand alone (null).
 function signsKept(page, paid) {
-  return { pics: page.first.ids, pts: bonusEndless ? null : paid ? `${paid} pt${paid === 1 ? "" : "s"}` : "" };
+  return { pics: page.first.ids, pts: bonusEndless ? null : paid || "" };
 }
 function signsTrackHTML(t) {
-  return `<span class="bg-track-pics" role="img" aria-label="${escapeHtml(signsSaid({ ids: t.pics }))}">${signsMarks(t.pics)}</span>` +
-    (t.pts === null ? "" : `<span class="bg-track-pts">${t.pts}</span>`);
+  return `<span class="bg-track-pics" role="img" aria-label="${escapeHtml(signsSaid({ ids: t.pics }))}">${signsMarks(t.pics)}</span>`;
 }
 
 /* THE PAGE IS TWO CARDS. The first lies face up with its row of pictures; the second lies face
@@ -23280,8 +23838,9 @@ function blurbClauses(text) {
 }
 // The same terms on a results card, where a line that wraps ends on no dot either. Each clause has its dot
 // in front, and the first of every line falls outside the box, which clips it (.meta-clauses).
+const clauseSpans = (text) => text && `<div>${text.split(" · ").map((c) => `<span>${escapeHtml(c)}</span>`).join("")}</div>`;
 function metaClauses(text) {
-  return `<div class="chall-result-meta meta-clauses"><div>${text.split(" · ").map((c) => `<span>${escapeHtml(c)}</span>`).join("")}</div></div>`;
+  return `<div class="chall-result-meta meta-clauses">${clauseSpans(text)}</div>`;
 }
 function updateBlurb() {
   if (gameType === "custom") {
@@ -24097,10 +24656,14 @@ function renderFriendTag(done) {
   if (!friend || isOwnStrand(friend)) return;
   const days = Math.round((Date.parse(today) - Date.parse(friend.day)) / 864e5);
   const named = (o) => new Date(friend.day + "T00:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", ...o });
-  const [type, hand] = days === 0 ? [`A FRIEND GOT ${friend.score} OF ${TOTAL_ROUNDS}`, done ? "see both" : "your turn"]
+  // A link opened the morning after: a day this player has finished too is theirs to compare, whatever today's ticket says.
+  const both = days > 0 && !!loadDailyResult(friend.day);
+  const [type, hand] = days === 0 || both ? [`A FRIEND GOT ${friend.score} OF ${TOTAL_ROUNDS}`, both || done ? "see both" : "your turn"]
     : [`THAT ONE ${days > 0 ? "WAS" : "IS"} ${(Math.abs(days) < 7 ? named({ weekday: "long" }) : named({ month: "short", day: "numeric" })).toUpperCase()}’S`, days > 0 ? "here’s today’s" : "not yet"];
   const hx = 32 + type.length * 8.2 + 11, w = Math.round(hx + { "your turn": 58, "see both": 55, "here’s today’s": 86, "not yet": 46 }[hand] + 13);
-  const tag = document.createElement("div");
+  // Hung for today it is the ticket's own, and the ticket is the button. Hung for a day gone by it opens a page nothing else here does.
+  const tag = document.createElement(both ? "button" : "div");
+  if (both) tag.type = "button";
   tag.id = "friendTag";
   tag.className = "friend-tag";
   tag.innerHTML = `<svg viewBox="0 0 ${w} 42" width="${w}" role="img" aria-label="${type.toLowerCase()}, ${hand}">` +
@@ -24112,15 +24675,21 @@ function renderFriendTag(done) {
   // It hangs off the ticket and reads as a way in, so a press on it is the ticket's. The ticket is the button, for a keyboard and a screen reader.
   if (days >= 0) {
     tag.classList.add("is-way-in");
-    tag.addEventListener("click", () => $("dailyBtn").click());
+    // Opened as today's finished Daily is, not as a look back from the calendar, so its way home is this page.
+    tag.addEventListener("click", () => both ? showDailyResult(loadDailyResult(friend.day), friend.day) : $("dailyBtn").click());
   }
   $("dailyBtn").after(tag);
+}
+// The friend whose strand belongs on this day's page, if there is one.
+function friendOn(dateStr) {
+  const friend = [keptFriend(), friendHere].find((f) => f?.day === dateStr);
+  return friend && !isOwnStrand(friend) ? friend : null;
 }
 // Their strand under this player's, bead for bead, once this day is finished and unsealed.
 function hangFriendStrand(dateStr) {
   $("friendStrand")?.remove();
-  const friend = [keptFriend(), friendHere].find((f) => f?.day === dateStr);
-  if (!friend || isOwnStrand(friend)) return;
+  const friend = friendOn(dateStr);
+  if (!friend) return;
   const el = document.createElement("div");
   el.id = "friendStrand";
   el.className = "friend-strand";
@@ -24454,6 +25023,7 @@ function resetRunState() {
   heldResultLists = null;
   usedWords = [];
   recentEras = [];
+  runBeatBest = false;
   roundResults = [];
   roundAlbums = [];
   roundBeadTints = [];
@@ -25167,6 +25737,15 @@ function modeOffersHints() { return !!currentMode.hint || perkHints; }
 function runOfferedHints() {
   return settings.enableHints !== false && !!currentMode.hint && !currentMode.lyricOnly;
 }
+// The help a run had, as its results count it: the pages with a hint on them, and every hint pressed for. A page
+// can take three, so "with a hint" is only true of one press. Both are read off the pages the run kept: hintsUsed
+// also holds a hint taken on a word that was swapped away, and the strand and the list of pages know nothing of it.
+function pagesHinted() {
+  return roundHinted.filter(Boolean).length;
+}
+function withHints() {
+  return roundHinted.reduce((n, taken) => n + Number(taken || 0), 0) === 1 ? "with a hint" : "with hints";
+}
 // Hints and lyric-line answering are mutually exclusive, and it's the hint ladder's own top
 // rung that forces it: tier 3 prints the lyric line, which on a lyric page IS the answer you
 // were about to type. So a hint would stop being a clue and start being a script. Checked per
@@ -25231,10 +25810,8 @@ function renderHintAffordance() {
 // count with the title's shape.
 function useHint() {
   if (roundClockPending || !hintsAllowed() || hintTier >= 3 || !roundHintSong) return;
-  if (hintTier === 0 && !roundHinted[round - 1]) {
-    roundHinted[round - 1] = true;
-    hintsUsed++;
-  }
+  if (hintTier === 0 && !roundHinted[round - 1]) hintsUsed++;
+  roundHinted[round - 1] = Number(roundHinted[round - 1] || 0) + 1;
   hintTier++;
   if (hintTier === 1 && albumHintLadder()) hintTier = 2;
   if (hintBudgetActive()) hintBudgetLeft--;   // each reveal spends one from the run's budget
@@ -29241,7 +29818,7 @@ function challengeWinCheck(c) {
   if (c.rule === "newsong") {
     return !!challengeTargetSong && roundSongs.includes(challengeTargetSong.title);
   }
-  // Off the tally the pips and the goal line read. Counted a second time here, it went on taking
+  // Off the tally the pips and the results read. Counted a second time here, it went on taking
   // the unreleased songs for an album after the tally had stopped.
   if (c.rule === "album5") return deepCutLeader().count >= (c.need || 5);
   // Impostor: survive the run (no fatal misjudgement) AND name enough REAL words. Caught
@@ -29265,21 +29842,47 @@ function challengeWinCheck(c) {
   return score >= (c.target || TOTAL_ROUNDS);
 }
 
+// The side just played, as its record stands: beaten or not, its best, and how near a losing run has come.
+function challengeSide(c) {
+  const r = challengeRecord(c.id);
+  return c.dark ? { beaten: r.darkDefeated, best: r.darkBest, closest: r.darkClosest }
+    : { beaten: r.defeated, best: r.best, closest: r.closest };
+}
+// Why a rule stopped the run before its pages were done, or "" for a run that was played to its end.
+function challengeStopped(c) {
+  const on = `page\u00a0${roundResults.length}`;
+  if (c.rule === "impostor") return impostorFailed ? impostorReason() : "";
+  if (c.rule === "insurance") return insuranceDead ? `a miss on ${on} ended it, with ${insuranceTokens ? `${plural(insuranceTokens, "shield")} still in hand` : "no shields left"}` : "";
+  if (c.rule === "combo") return comboClock <= 0 ? `the clock ran out on ${on}` : "";
+  if (c.rule === "survive") return lives <= 0 ? `a miss on ${on} ended it` : "";
+  if (c.rule === "spite") return spiteSeconds <= 0 ? `the fourth break-in ended it on ${on}` : "";
+  return "";
+}
+
 // The ledger under a challenge's headline. Every card gets the scale its headline is read
-// against, then the clock and any verse bonus (see tallyTail), then at most one figure the
+// against (what was needed, on every card judged on a count), then the clock and any verse bonus
+// (see tallyTail), then at most one figure the
 // rule itself turns on, where that figure is a resource the run spent and nothing else on
-// the screen already prints it. The rest of a card's story is told in the verdict lines
-// below the strand (challengeTally's goal line, the ink and impostor splits, the page One Of
-// A Kind was found on), and repeating those here would only say it twice.
+// the screen already prints it. The rest of a card's story is told under the verdict and below the
+// strand (why a rule ended the run, the impostors caught, the page One Of A Kind was found on),
+// and repeating those here would only say it twice.
 function challengeLedger(c, total) {
   const cells = [];
   // Deep Cut and Lyric Lover: the headline is the count they are judged on, so the pages, which are
-  // not, are down here. What was needed is in the goal line under the strand.
-  if (c.rule === "album5" || c.rule === "verse") cells.push({ v: `${score}/${total}`, l: "pages right" });
-  else if (c.rule === "ink") cells.push({ v: String(inkTarget()), l: "needed" });
+  // not, are down here with what was needed.
+  // One Of A Kind's is a song, so the pages answered on the way to it are down here too.
+  if (c.rule === "newsong") cells.push({ v: `${score}/${roundResults.length}`, l: "pages right" });
+  else if (c.rule === "album5" || c.rule === "verse") cells.push({ v: String(challengeTally(c).need), l: "needed" }, { v: `${score}/${total}`, l: "pages right" });
+  // Over every page of the card, as the target is shared out.
+  else if (c.rule === "ink") cells.push({ v: String(inkTarget()), l: "needed" }, { v: String(Math.floor(gameInk / total)), l: "a page" });
   else if (beadScoredRule()) cells.push({ v: String(riskTarget()), l: "needed" });
   else if (c.rule === "insurance") cells.push({ v: String(score), l: "answered right" });
-  else {
+  else if (c.rule !== "newsong" && !impostorFailed) {
+    // Thirty-One's headline is out of what it needed. Still unbeaten: how near the nearest try came.
+    if (c.rule !== "survive") cells.push({ v: String(challengeTally(c).need), l: "needed" });
+    const near = c.rule === "survive" && !challengeSide(c).beaten && challengeSide(c).closest;
+    if (near) cells.push({ v: String(near), l: challengeTally(c).got > near ? "old closest" : "your closest" });
+  } else {
     // The pages actually played, against the length of the card. A run that a rule ended
     // early (Insurance's uninsured miss, Home Invasion's empty clock, It's A Clock running
     // dry, a caught-out Impostor, One Of A Kind's song found) used to report the card's full
@@ -29287,7 +29890,8 @@ function challengeLedger(c, total) {
     const played = roundResults.length;
     cells.push({ v: played < total ? played + "/" + total : String(total), l: "pages" });
   }
-  cells.push(...tallyTail(tallyTime()));
+  // The verse bonus is banked all the same, but on a card made of nothing but lines it reads as part of the target.
+  cells.push(...tallyTail(tallyTime()).filter((cell) => !(cell.gloss === "verse-bonus" && (c.rule === "ink" || c.rule === "verse"))));
   // Insurance: the shields are the whole economy of the card, and Untouchable is won on
   // spending none of them.
   if (c.rule === "insurance") cells.push({ v: String(insuranceSpent), l: insuranceSpent === 1 ? "shield spent" : "shields spent" });
@@ -29298,7 +29902,19 @@ function challengeLedger(c, total) {
     const breakIns = Math.ceil(((c.seconds || 12) - spiteSeconds) / (c.penalty || 3));
     cells.push({ v: String(breakIns), l: breakIns === 1 ? "break-in" : "break-ins" });
   }
+  // A side beaten before, and now beaten by more. Never five cells: the verse bonus gives its place up.
+  const old = challengeOldBest(c);
+  if (old && c.rule !== "newsong") {
+    cells.splice(1, 0, { v: String(old), l: "old best" });
+    if (cells.length > 4) cells.splice(cells.findIndex((cell) => cell.gloss === "verse-bonus"), 1);
+  }
   return cells;
+}
+// The best this side held before the run, when the run has just won it again with a better figure; or 0.
+// Asked before the run is saved. One Of A Kind's is a page, where earlier is better.
+function challengeOldBest(c) {
+  const { beaten, best } = challengeSide(c), got = challengeJudgedFigure(c);
+  return beaten && best && challengeWinCheck(c) && (c.rule === "newsong" ? got < best : got > best) ? best : 0;
 }
 
 // What the finished run measured, and the bar it was measured against: the same numbers
@@ -29326,17 +29942,32 @@ function judgedBestUnit(c, n) {
   if (c.rule === "impostor") return ` real word${n === 1 ? "" : "s"}`;
   if (c.rule === "verse") return ` whole line${n === 1 ? "" : "s"}`;
   if (c.rule === "album5") return ` answer${n === 1 ? "" : "s"} from one album`;
+  if (c.rule === "chain") return ` song${n === 1 ? "" : "s"}`;
   return null;
 }
-// The same pair for the bracelet's picture, with what was needed, or null on a card judged on its pages.
-// One Of A Kind has a figure only when the song was found.
-function judgedForCard(c, won) {
+// What follows a best or a near miss on one side: the count's own name, or "/13" where the pages are the count. Long Story
+// Long's characters and the risk batch's beads can go past thirteen, and Thirty-One is out of its own 31.
+function sideUnit(side, n) {
+  return (RISK_RULES.has(side.rule) && side.rule !== "insurance") ? ` bead${n === 1 ? "" : "s"}`
+    : side.rule === "ink" ? " characters"
+    : judgedBestUnit(side, n) || `/${side.rule === "survive" ? surviveTarget(side) : TOTAL_ROUNDS}`;
+}
+// One side's best, as its card on the shelf and its results page both say it. One Of A Kind's is the PAGE the named song
+// was landed on, and low wins, so it reads as a place in the run: "best 4/13" would say the opposite of what happened.
+// Insurance is beaten by surviving all thirteen pages, so every win has the same page count. Its best is the most pages
+// one was answered on, and says so: "best 11/13" read as a run two pages short.
+function sideBest(side, best) {
+  return side.rule === "newsong" ? `found on page ${best}`
+    : side.rule === "insurance" ? `best ${plural(best, "right answer")}` : `best ${best}${sideUnit(side, best)}`;
+}
+// The same pair for the bracelet's picture, with what was needed, or null on a card judged on its pages
+// (and on One Of A Kind, whose picture is headed by its song).
+function judgedForCard(c) {
   const got = challengeJudgedFigure(c), said = judgedBestUnit(c, got);
-  if (said) return { got, said: said.trim(), need: c.need || c.target };
-  return c.rule === "newsong" && won ? { got, said: "found on page", need: null } : null;
+  return said ? { got, said: said.trim(), need: c.need || c.target } : null;
 }
 // `unit` is the plural, which is what a fraction reads in ("1 / 9 pages cleared"); `one` is the
-// same unit for a bare count of one, which the results screen's goal line prints on its own
+// same unit for a bare count of one, which the results page heads Insurance with and reads aloud for every card
 // ("1 page cleared · needed 9", never "1 pages cleared").
 function challengeTally(c) {
   if (!c) return null;
@@ -29454,18 +30085,25 @@ function endChallenge() {
   // beaten (see noteRunOutcome). Nothing between here and its old home touches the score; the
   // risk settle, which does, has already run.
   const won = challengeWinCheck(c);
+  const oldBest = challengeOldBest(c);
+  const held = challengeSide(c);   // as the run walked in: everything below saves over it
   const challengeTotal = c.rule === "survive" ? surviveTarget(c) : TOTAL_ROUNDS;
   // The run written down as the bracelet keepsake's own strings, before anything downstream
   // can move the numbers it quotes (see challengeCard).
   challengeCard = {
     name: c.name, dark: !!c.dark, won,
     score, total: challengeTotal,
+    need: c.rule === "survive" || c.rule === "insurance" ? 0 : (challengeTally(c) || {}).need,   // those two are over their own number already
     bead: beadScoredRule(), target: riskTarget(),
     ink: c.rule === "ink" ? gameInk : null, inkTarget: c.rule === "ink" ? inkTarget() : 0,
     secs: gameTimedRounds > 0 ? gameTimeSum : null,
+    // The wax on the results page, read when the picture is made: the side just played, after the win is on the record.
+    seal: won ? () => sealMarkup(playedSideSeals(c)[c.id]) : null,
     survive: c.rule === "survive",
     survived: c.rule === "insurance" ? challengeTally(c).got : null,
-    judged: judgedForCard(c, won),
+    judged: judgedForCard(c),
+    hunt: c.rule === "newsong" && challengeTargetSong ? { song: challengeTargetSong.title, page: won ? newSongFoundPage : 0,
+      right: roundResults.filter(Boolean).length, of: roundResults.length } : null,
   };
   // The two challenge stickers, both read off THIS run rather than off the board, which is what
   // keeps them repeatable: a dark side beaten a second time still earns the queen.
@@ -29563,7 +30201,9 @@ function endChallenge() {
       : c.rule === "album5" ? "answers from one album"
       : c.rule === "verse" ? (headFigure === 1 ? "whole line" : "whole lines")
       : c.rule === "impostor" ? (headFigure === 1 ? "real word" : "real words")
-      : beadScoredRule() ? (headFigure === 1 ? "bead" : "beads") : "");
+      : beadScoredRule() ? (headFigure === 1 ? "bead" : "beads")
+      : c.rule === "chain" ? (headFigure === 1 ? "song chained" : "songs chained")
+      : c.rule === "newsong" ? "" : { of: challengeTotal });
   if (c.rule === "newsong") setHuntHeadline(won);
   setResultStamps(false, false);
   $("namePrompt").style.display = "none";
@@ -29590,21 +30230,22 @@ function endChallenge() {
 
   // The record keeps the score the challenge was actually judged on, so Long Story Long banks
   // its character tally rather than its page count; the same swap the risk batch makes for
-  // beads, and what lets `outOfFor` print it without a "/ 13" it was never scored out of.
+  // beads, and what lets `sideUnit` print it without a "/ 13" it was never scored out of.
   // One Of A Kind joins it with a page number: the run ends the moment the named song lands,
   // so the page it landed on is the only figure the card is really scored on, and it is the
   // one figure worth beating. LOW WINS there, which is what `lowWinsRule` tells the record.
   const bestScore = challengeJudgedFigure(c);
   const lowWinsRule = c.rule === "newsong";
-  const firstTime = !devNoLog && won
+  const banked = !devNoLog && won
     ? markChallengeDefeated(c.id, bestScore, challengeDark, lowWinsRule,
-        roundResults.length > 0 && roundResults.every(Boolean)) : false;
+        roundResults.length > 0 && roundResults.every(Boolean)) : null;
+  const firstTime = !!banked && banked.firstTime;
   // A run that hit its figure and still lost (an Impostor caught out on its last page) came no
   // nearer than the figure, so it leaves nothing to print.
   const near = !devNoLog && !won && challengeTally(c);
   if (near && near.got < near.need) recordChallengeClosest(c.id, near.got, challengeDark);
   updateChallengesNav();   // the results page went up before this run was counted
-  const rec = challengeRecord(c.id);
+  const rec = banked ? banked.rec : challengeRecord(c.id);
   /* The three charms about HOW a challenge was beaten rather than which one. All three used to
      hang off the first-ever defeat of a given challenge, which made each one a single
      non-renewable chance per card and, with the roster finite, something the player could lose
@@ -29683,7 +30324,7 @@ function endChallenge() {
   // The challenge's own wax sits to the left of the name, and it answers the RECORD rather
   // than the run: red for a challenge still undefeated, aged taupe once it has been beaten,
   // black-violet once its dark side has, jet once its top side has been won without a miss
-  // (see playedSideSeals). The run's own verdict is stamped underneath in
+  // (see playedSideSeals). The run's own verdict is stamped under the number in
   // letters an inch high, so a seal that also swung on win-or-lose would only be saying the
   // same thing twice, and worse, it would disagree with the drawer's copy of itself two
   // clicks later, since that one reports the record. `rec` is read AFTER
@@ -29692,7 +30333,9 @@ function endChallenge() {
   // Same expression as renderChallengeDetail's head, and through sealMarkup() for the same
   // reason it is there; the fore-edge tab still holds a live copy of this exact SVG when
   // results paint, and two unscoped copies wash each other out to the defeated taupe.
-  const titleEl = document.querySelector("#screen-results .podium-title");
+  // It heads the page, in the place of "the final tally". One Of A Kind's own words go under it.
+  document.querySelector("#screen-results .podium-title").textContent = "";
+  const titleEl = tallyLabel(), lead = c.rule === "newsong" ? titleEl.textContent : "";
   // Which seal: the one belonging to the run just played, NOT the card's lifetime high-water
   // mark. This used to read darkDefeated first, so a player who had beaten the dark side once
   // saw the black-violet dark wax on top of every ordinary light run they played afterwards,
@@ -29708,7 +30351,11 @@ function endChallenge() {
   // A layout class left on the title element would outlive the challenge that put it there.
   titleEl.innerHTML = `<span class="podium-sealed">${resultSeal}<span>` +
     (c.dark ? darkLabel("podium-dark") : "") +
-    `${escapeHtml(c.name)}</span></span>`;
+    `${escapeHtml(c.name)}</span></span>` +
+    (lead ? `<span class="tally-lead">${escapeHtml(lead)}</span>` : "");
+  // A run stamp stands in the row of the number, whatever height the name over it takes (see .run-stamp).
+  const press = document.querySelector("#screen-results > .run-stamp");
+  if (press) document.querySelector("#screen-results > .final-score").before(press);
   const outOfGuesses = c.rule === "newsong" && challengeTargetSong && newSongLives <= 0;
   // The verdict, and the bar it was measured against.
   //
@@ -29716,19 +30363,16 @@ function endChallenge() {
   // meant a player could read a whole results screen and still not be sure they had beaten
   // the thing. So a defeated challenge is stamped now, in the card's own language: the red
   // double rule and the gold star the drawer already prints on a beaten card, at full size,
-  // pressed across the top of the panel.
+  // under the number it was won on.
   //
-  // The goal line under it is on BOTH outcomes, which is the other half of the fix. The
-  // screen was reporting a score with no scale on it: "11 pages cleared" says nothing at all
-  // unless you also know the run needed nine, and the target was only ever spelled out in
-  // the losing sentence, on the one screen where you already knew you'd fallen short.
+  // What the run got and what it needed are the big number and the first cell under it, on a win
+  // and a loss alike (challengeLedger). One Of A Kind has no number to hit, so it says here where
+  // the song was.
   const tally = challengeTally(c);
-  const goalLine = tally
-    ? `<div class="chall-verdict-goal"><b>${tally.got}</b> ${escapeHtml(tally.got === 1 && tally.one ? tally.one : tally.unit)}` +
-      // Deep Cut names its album, so on a phone the line breaks in two, and a dot was left on the end.
-      `${c.rule === "album5" ? "," : " ·"} needed\u00a0<b>${tally.need}</b></div>`
-    // One Of A Kind has no number to hit, so it says where the song was.
-    : `<div class="chall-verdict-goal">${huntGoalLine(c, won)}</div>`;
+  const goalLine = tally ? "" : `<div class="chall-verdict-goal">${huntGoalLine(c, won)}</div>`;
+  // Why a rule ended a lost run, straight under the verdict.
+  const stopped = won ? "" : challengeStopped(c);
+  const whyLine = stopped ? `<div class="chall-result-meta is-reason">${escapeHtml(stopped)}</div>` : "";
   const chainLine = c.rule === "chain" ? strungChainHTML(roundSongs.filter(Boolean)) : "";
   // Has the side just played been beaten before THIS run? `rec` is read after
   // markChallengeDefeated, but that only fires on a win and this is the losing branch, so it
@@ -29737,68 +30381,68 @@ function endChallenge() {
   // short, the card did not go back to being unbeaten. Read off the side played, since the
   // two sides keep separate records and a dark loss says nothing about the light card.
   const beatenBefore = c.dark ? rec.darkDefeated : rec.defeated;
-  const status = won
+  // Played to its end and one short. A run a rule stopped has its reason to tell instead, and one
+  // character is no near miss.
+  const oneShort = tally && c.rule !== "ink" && tally.need - tally.got === 1 && !challengeStopped(c)
+    ? { impostor: "one real word", verse: "one whole line", chain: "one song", album5: "one answer" }[c.rule] || (beadScoredRule() ? "one bead" : "one page") : "";
+  const verdict = won
     // A dark run's stamp is violet, not red: the drawer already prints the dark record in
     // that ink, and a beaten dark side that signs off in the base challenge's red is the one
     // reading this whole block exists to prevent.
     ? `<div class="chall-verdict is-win">` +
         `<div class="chall-verdict-stamp${c.dark ? " is-dark" : ""}">${CHALL_STAR}` +
           `<span>${c.dark ? "dark side defeated" : "challenge defeated"}</span></div>` +
-        goalLine + chainLine +
-      `</div>`
+        goalLine + `</div>`
     : `<div class="chall-verdict">` +
         `<div class="chall-result-status">` +
           (outOfGuesses ? "out of guesses. the song got away"
+            : oneShort ? `${oneShort} short`
             : beatenBefore ? "not this time" : "not yet") +
-        `</div>` + goalLine + chainLine +
-      `</div>`;
-  // Only a base side mints a token (markChallengeDefeated); a dark side's first win pays its seal.
-  // With every card a token could open already open, there is nothing to say about one.
-  const tokenLine = firstTime && !c.dark && tokensCanBuy() ? `<div class="chall-result-token">${CHALL_TICKET} +1 token earned</div>` : "";
-  // Same ticket mark as the stub this line is pointing at, so the sentence and the object it
-  // sends you to are recognisably about the same thing.
-  const returnLine = returnJustReady && tokensCanBuy()
-    ? `<div class="chall-result-token">${CHALL_TICKET} you can now hand this one back for its token</div>` : "";
-  const inkLine = c.rule === "common" ? fastestThreadLine() : c.rule === "ink"
-    // Over every page of the run, as the card shares the target out: left to the pages that banked
-    // something, a lost run read as a better average than the one it needed. The totals are said above.
-    ? `<div class="chall-result-meta">${Math.floor(gameInk / challengeTotal)} a page` +
-      (won ? "" : ` · needed ${Math.ceil(inkTarget() / challengeTotal)}`) + `</div>`
-    : "";
-  // Impostor: the one bad call that ended the run, or the fakes it caught if there was none. The goal
-  // line above has the real words.
-  const impostorLine = c.rule === "impostor"
-    ? `<div class="chall-result-meta is-reason">${escapeHtml(impostorReason() || `all ${impostorFlagged} impostors caught`)}</div>`
+        `</div>` + whyLine + goalLine + `</div>`;
+  const inkLine = c.rule === "common" ? fastestThreadLine() : "";
+  // Impostor: the fakes it caught, when no bad call ended it.
+  const impostorLine = c.rule === "impostor" && !stopped
+    ? `<div class="chall-result-meta is-reason">all ${impostorFlagged} impostors caught</div>`
     : "";
 
-  // It's A Clock!: which page the clock ran out on, or the results never say why the run stopped.
-  const clockLine = c.rule === "combo" && comboClock <= 0
+  // It's A Clock! can be won and still run dry before the last page.
+  const clockLine = won && c.rule === "combo" && comboClock <= 0
     ? `<div class="chall-result-meta">the clock ran out on page ${roundResults.length}</div>` : "";
   // The dark side keeps its own attempt count and best (darkAttempts/darkBest), so a dark
   // run must report those: quoting the base record here would credit a run played on the
   // easy version, which is both wrong and deflating.
-  const metaAttempts = c.dark ? rec.darkAttempts : rec.attempts;
+  // This run is one of them, though the browser may not have kept the count.
+  const metaAttempts = Math.max(1, c.dark ? rec.darkAttempts : rec.attempts);
   const metaBest = c.dark ? rec.darkBest : rec.best;
-  // A risk run's best is a bead count, so it can't wear the "/ 13" denominator either, nor
-  // can Long Story Long's, which is a count of characters written.
-  // Thirty-One, still unbeaten: how near the nearest try came, in the words its card on the shelf
-  // uses. A run that went further than all the others says that instead of its own number again.
-  const climbed = c.rule === "survive" && !won && !beatenBefore && metaAttempts > 1 && rec.closest;
-  const bestLine = climbed ? (tally.got > (runBestPage || 0) ? " · your closest yet" : ` · closest ${rec.closest}/${challengeTotal}`)
-    : !metaBest ? ""
-    : beadScoredRule() ? ` · best ${metaBest} bead${metaBest === 1 ? "" : "s"}`
-    : c.rule === "ink" ? ` · best ${metaBest} characters`
-    : c.rule === "insurance" ? ` · best ${plural(metaBest, "right answer")}`   // see bestLabel, its card on the shelf
-    // One Of A Kind's best is the earliest page the song has ever been landed on, so it reads
-    // as a page and not as a tally out of thirteen.
-    : c.rule === "newsong" ? ` · best: found on page ${metaBest}`
-    : ` · best ${metaBest}${judgedBestUnit(c, metaBest) || "/" + challengeTotal}`;
+  // Still unbeaten: how near the nearest try came, in the words its card on the shelf uses. A run that
+  // went further than all the others says that instead of its own number again. Only against a figure
+  // that was on file: an older try, from before it was kept, may have been nearer.
+  const climbed = !won && !beatenBefore && tally && held.closest && metaAttempts > 1
+    && tally.got < tally.need && held.closest < tally.need;
+  // Thirty-One's is a figure under the number already (challengeLedger).
+  const bestLine = climbed ? (c.rule === "survive" ? "" : tally.got > held.closest ? " · your closest yet" : ` · closest ${held.closest}${sideUnit(c, held.closest)}`)
+    : oldBest ? (c.rule === "newsong" ? " · your earliest yet" : " · new best")
+    : !metaBest ? "" : ` · ${c.rule === "newsong" ? "best: " : ""}${sideBest(c, metaBest)}`;
+  challengeCard.news = climbed && tally.got > held.closest ? "your closest yet" : oldBest ? (c.rule === "newsong" ? "your earliest yet" : "a new best") : "";   // read aloud (resultsSaid)
   // The standing leads the attempts line on a card already beaten, so the one sentence that
   // reports the player's history with it says outright that there IS a defeat in it. Only on a
-  // loss: a win has just stamped "challenge defeated" across the top of the panel, and saying
+  // loss: a win has just stamped "challenge defeated" under its number, and saying
   // it twice in two registers would read as two different claims.
   const meta = clockLine + metaClauses((!won && beatenBefore ? "beaten before · " : "") +
-    `${metaAttempts} attempt${metaAttempts === 1 ? "" : "s"}${bestLine}`);
+    // The win that beats a side is its own best, so it says how many tries it took.
+    (won && !held.beaten ? (metaAttempts > 1 ? `beaten on attempt ${metaAttempts}` : "beaten on your first try")
+      : `${metaAttempts} attempt${metaAttempts === 1 ? "" : "s"}${bestLine}`));
+  // A token won, or a card to hand back for one: a ticket under the two keys. Only a base side mints a
+  // token (markChallengeDefeated); a dark side's first win pays its seal. With every card a token could
+  // open already open, there is nothing to say about one.
+  let tokenStrip = "";
+  if (returnJustReady && tokensCanBuy()) {   // only ever after a loss
+    // The press lands on this card, where the real button asks first: nothing is handed back from here.
+    tokenStrip = ticketStrip(c.id, "hand this one back", "trade it in for its token");
+  } else if (firstTime && !c.dark && tokensCanBuy()) {
+    const next = byShelf(CHALLENGES).find((o) => !o.free && !o.mastery && !challengeUnlocked(o.id) && unlockPayment(o));
+    tokenStrip = ticketStrip(next ? next.id : c.id, "open a new challenge", "you just earned a token");
+  }
   // The dark side, offered where it is actually wanted: the moment the base challenge has
   // just been beaten, and every time it is played again afterwards. Reaching it otherwise
   // means going back to the shelf and finding the card, which is a long walk from the
@@ -29810,18 +30454,20 @@ function endChallenge() {
   if (darkOffered) {
     // What the strip says depends on where the player stands with it, so the offer is never
     // a stock sentence: freshly opened, still standing, or already beaten and worth a rematch.
-    const darkNote = firstTime && !rec.darkAttempts
-      ? "unlocked just now · the same card with the light taken out"
+    // Until it has been tried, what is different over there, a line written for each card (`offer` in js/config.js).
+    const opened = firstTime && !rec.darkAttempts;
+    const darkNote = opened
+      ? c.hard.offer
       : rec.darkDefeated
-        ? "beaten once already · go back for it"
+        ? sideStanding(resolveChallenge(CHALLENGE_BY_ID[c.id], true), rec.darkBest)
         : rec.darkAttempts
           ? `still undefeated after ${rec.darkAttempts} attempt${rec.darkAttempts === 1 ? "" : "s"}`
-          : "the same card with the light taken out";
+          : c.hard.offer;
     darkInvite =
       `<button type="button" id="playDarkSide" class="dark-invite${firstTime ? " is-fresh" : ""}">` +
         `<span class="dark-invite-mark">${DARK_INVITE_MARK}</span>` +
         `<span class="dark-invite-text">` +
-          `<span class="dark-invite-title">play the dark side</span>` +
+          `<span class="dark-invite-title">${opened ? "you unlocked the dark side" : "play the dark side"}</span><span class="sr-only">. </span>` +
           `<span class="dark-invite-note">${escapeHtml(darkNote)}</span>` +
         `</span>` +
         `<span class="dark-invite-arrow" aria-hidden="true">` +
@@ -29843,7 +30489,7 @@ function endChallenge() {
     // The base entry's own page count: a dark side is free to move the target, and this
     // strip is describing the light card, not the one just played.
     const lightNote = rec.defeated
-      ? "beaten already · the same card with the light left in"
+      ? sideStanding(CHALLENGE_BY_ID[c.id], rec.best)
       : rec.attempts
         ? `still undefeated after ${rec.attempts} attempt${rec.attempts === 1 ? "" : "s"}`
         : "the same card with the light left in";
@@ -29863,14 +30509,15 @@ function endChallenge() {
   // A two-up row: back to the list on the left, replay this same challenge on the right, each
   // half the width of the full-width buttons around them. The dark side's strip follows the
   // row rather than leading it, so the two ordinary ways out of the screen stay where they
-  // are on every challenge and the offer sits directly above the front-page button.
-  $("resultPodium").innerHTML = status + tokenLine + returnLine + inkLine + impostorLine + riskResultLine() + meta +
+  // are on every challenge and the offer sits under them.
+  $("finalVerdict").innerHTML = verdict;
+  $("resultPodium").innerHTML = chainLine + inkLine + impostorLine + riskResultLine() + meta +
     `<div class="chall-result-actions">` +
       endRow("challenges", [
         { id: "backToChallenges", role: "back", label: "challenges" },
         { id: "replayChallenge", role: "again", label: "replay" },
       ]) +
-    `</div>` + darkInvite + lightInvite;
+    `</div>` + tokenStrip + darkInvite + lightInvite;
   fitStrungChain();
   // Back to the card just played, which the dice may have dealt without the shelf ever being on it.
   // Only when it isn't the one selected: naming it also picks its tape, and would take a player who
@@ -29878,6 +30525,13 @@ function endChallenge() {
   $("backToChallenges").addEventListener("click", () => {
     dropFinishedRunTagline("challenge");
     openChallenges("start", c.id === challSelectedId ? undefined : c.id);
+  });
+  $("ticketStrip")?.addEventListener("click", (e) => {
+    const id = e.currentTarget.dataset.card;
+    dropFinishedRunTagline("challenge");
+    openChallenges("start", id === challSelectedId ? undefined : id);
+    // On a phone the card is a screen down, under the tapes. The press was about this one card.
+    if (CHALL_NARROW.matches) revealAfterFlip(() => document.querySelector("#challengesBody .mx-track.selected"), { pad: 18 });
   });
   // Replay means replay THIS run; `c` is the resolved challenge, so a dark run's replay has
   // to ask for the dark side again. startChallenge re-resolves from CHALLENGE_BY_ID and
@@ -29898,6 +30552,11 @@ function endChallenge() {
   if (won && perfect) celebratePerfect();
 }
 
+// How a side already beaten stands, for the strip that offers it. One beaten before its unit changed has no best on file.
+function sideStanding(side, best) {
+  return best ? `beaten · ${sideBest(side, best)}` : "beaten already";
+}
+
 // Where the hunted song was: the page it was found on and what was left in hand, or the page that
 // was dealt for it and that page's word.
 function huntGoalLine(c, won) {
@@ -29912,10 +30571,27 @@ function huntGoalLine(c, won) {
   const fit = roundPrompts.flatMap((word, i) => (word && i + 1 !== challengeForcedRound &&
     validSongs(word, strict, noTitle).some((s) => sameSong(s, challengeTargetSong)) ? [i + 1] : []));
   const pages = fit.length < 3 ? fit.join(" and ") : `${fit.slice(0, -1).join(", ")}, and ${fit.at(-1)}`;
-  return `<span class="goal-bit">it was waiting on page <b>${challengeForcedRound}</b>.</span> <span class="goal-bit">the word was <b>${escapeHtml(printedWord(challengeForcedWordVal))}</b>${fit.length ? "." : ""}</span>` +
-    (fit.length ? ` <span class="goal-bit">it also fit page${fit.length > 1 ? "s" : ""} <b>${pages}</b></span>` : "");
+  return `<span class="goal-bit">It was waiting on page <b>${challengeForcedRound}</b>.</span> <span class="goal-bit">The word was <b>${escapeHtml(printedWord(challengeForcedWordVal))}</b>.</span>` +
+    (fit.length ? ` <span class="goal-bit">It also fit page${fit.length > 1 ? "s" : ""} <b>${pages}</b>.</span>` : "");
 }
 
+// The ink a win has just earned, on the board's own ink card. A win that is also a perfect one has gilded it already.
+function endInkHTML(slug, gilded) {
+  return `<div class="run-end-ink">${inkPotHTML(slug, "endInkPot", "new title ink", gilded ? INK_STAR : "")}</div>`;
+}
+/* How a run on an album or a guest came out, under the strand. `say` is what happened, in the hand; `line` is a typed line under
+   it, given as its parts; `under` is whatever else the run won. With `art` (the album's patch, the guest's pass) they stand beside
+   it, under `name`, which is read out and not shown where the art already says it. `stamp` takes the place of `say`,
+   given in two parts where it is to stand on two lines. */
+function runEndHTML(o) {
+  const line = o.line.filter(Boolean);
+  const words = (o.stamp ? `<div class="chall-verdict is-win"><span class="chall-verdict-stamp af-stamp">${o.star ? CHALL_STAR : ""}<span>${[o.stamp].flat().map(escapeHtml).join("<br>")}</span></span></div>`
+      : `<div class="chall-result-status${o.win ? " win" : ""}">${escapeHtml(o.say)}</div>`) +
+    (line.length > 1 ? metaClauses(line.join(" · ")) : `<div class="chall-result-meta">${escapeHtml(line[0] || "")}</div>`) + o.under;
+  if (!o.art) return words;
+  return `<div class="run-end">${o.art}<div class="run-end-words">` +
+    `<p class="podium-title${o.nameOnArt ? " sr-only" : o.name.length > 20 ? ` is-long" style="--letters:${o.name.length}` : ""}">${escapeHtml(o.name)}</p>${words}</div></div>`;
+}
 // Sandboxed results path for an Album Focus run (mirrors endChallenge). Folds into the
 // global catalogue stores only; the per-album board (beaten/perfected) is its own store.
 function endAlbumFocus() {
@@ -29923,7 +30599,8 @@ function endAlbumFocus() {
   markRunBreadth(null, "album");   // one album, not a difficulty of the main game; the day and the shelf breadth count, the token doesn't
   const hintFree = hintsUsed === 0;
   let rec = albumFocusRecord(album);
-  const beatenBefore = rec.beaten;   // read before this run folds: a run that fell short takes no win back
+  // read before this run folds: a run that fell short takes no win back
+  const beatenBefore = rec.beaten, goldBefore = rec.perfected, bestBefore = (rec.diffs && rec.diffs[diff]) || 0;
   // A record is won by clearing its target. The board only marks it BEATEN on a hint-free run,
   // which is a purity rule about the mark rather than about the run, so it is left out here.
   const won = score >= ALBUM_FOCUS_TARGET;
@@ -29965,6 +30642,7 @@ function endAlbumFocus() {
     checkLifetimeLadders(metrics);
     // The board only counts hint-free runs toward beating/perfecting (mirrors the
     // hint-free rule that still guards a "beaten" claim); best score still updates.
+    runBeatBest = !!rec.diffs?.[diff] && score > rec.diffs[diff];   // this difficulty's own best, as the page quotes it
     rec = recordAlbumFocusRun(album, score, diff, hintFree);
     // A run that perfects the album whose ink is being worn gilds the star while the player is
     // still looking at the results, which is the whole reward landing at the moment it is won.
@@ -29990,39 +30668,66 @@ function endAlbumFocus() {
   showScreen("results");
   renderFinishedBracelet(roundResults, roundAlbums,
     { colors: albumPalette(), hinted: roundHinted, verseTiers: roundVerseTier });
-  plainResultsTop();
+  applyEra(ALBUM_ERA[album] || "gold");   // endGame applies a random finale era; the run ends on its album's own, as it was played
+  plainResultsTop(bestBefore);
 
   const beat = score >= ALBUM_FOCUS_TARGET;
   const perfect = score >= TOTAL_ROUNDS;
   document.querySelector("#screen-results .podium-title").textContent = album;
-  let status;
-  if (beat && hintFree) {
-    status = perfect
-      ? `<div class="chall-result-status win">perfect! album complete</div>`
-      : `<div class="chall-result-status win">album beaten!</div>`;
-  } else if (beat && !hintFree) {
-    status = `<div class="chall-result-status">beaten, but hinted runs don't count toward completion</div>`;
-  } else {
-    status = `<div class="chall-result-status">${beatenBefore ? "not this time" : "not yet"}: score ${ALBUM_FOCUS_TARGET}/${TOTAL_ROUNDS} to beat it</div>`;
-  }
   const diffLabel = (MODES[diff] && MODES[diff].label) || diff;
-  // This difficulty's best, as the detail panel quotes it: the board's overall best may be
-  // from another difficulty, and "Hard · best 13/13" over a Hard best of 5 read as this one's.
-  const meta = `<div class="chall-result-meta">${escapeHtml(diffLabel)} · best ${(rec.diffs && rec.diffs[diff]) || 0}/${TOTAL_ROUNDS}` +
-    ` · beaten ${beatenCount}/${STUDIO_ALBUMS.length}` +
-    `${perfectedCount ? ` · perfected ${perfectedCount}/${STUDIO_ALBUMS.length}` : ""}</div>`;
+  const firstSewn = beat && hintFree && !beatenBefore, firstGold = perfect && hintFree && !goldBefore;
+  const told = { win: beat && hintFree };
+  told.line = [diffLabel,   // the best is in the ledger, as it stood before this run
+    `${beatenCount} of ${STUDIO_ALBUMS.length} sewn in`];
+  // The album's own patch, as this run left it, off the record in hand in case the browser kept none.
+  const patch = { ...quiltEntry(album), best: rec.best, played: true, beaten: rec.beaten, perfect: rec.perfected };
+  told.name = album;
+  told.art = `<span class="run-end-art af-scrap" aria-hidden="true">${quiltScrap(patch)}</span>`;
+  // With a hint the patch stays as it was: the hand says how it went, and the line how to have it count.
+  if (!hintFree) {
+    told.say = beat ? `${perfect ? `all ${TOTAL_ROUNDS}` : `${score} right`}, ${withHints()}` : beatenBefore ? "not this time" : "not yet";
+    told.line = perfect && !goldBefore ? ["Do it without hints to sew it in gold."]
+      : beatenBefore ? [diffLabel, goldBefore ? "already sewn in gold" : "already sewn in"]
+      : [beat ? "Do it without hints to sew it in." : `Get ${ALBUM_FOCUS_TARGET} right without hints to sew it in.`];
+  }
+  // A patch is sewn once and turned gold once, so only those two runs are stamped, in the green of the album's own page.
+  else if (firstGold || firstSewn) { told.stamp = firstGold ? "sewn in gold" : "sewn in"; told.star = firstGold; }
+  else if (beat) told.say = perfect ? `all ${TOTAL_ROUNDS} again` : "beaten again";
+  else {
+    told.say = beatenBefore ? "not this time" : "not yet";
+    if (!beatenBefore) told.line = [diffLabel, `get ${ALBUM_FOCUS_TARGET} right to sew it in`];
+  }
+  // Beating an album earns its ink, once. Turning it gold later gilds the title's star, for whoever is wearing that ink.
+  const ink = MAST_INKS[album];
+  told.under = firstSewn ? endInkHTML(ink.slug, firstGold)
+    : firstGold ? `<p class="chall-result-meta run-end-gild">${settings.titleInk === ink.slug ? "The title's star has a gold sparkle now." : `Wear ${escapeHtml(ink.name)} ink to put a gold sparkle on the title's star.`}</p>` : "";
+  // The run that sews in the twelfth patch, and the one that turns the twelfth gold, are shown the whole quilt. Once each.
+  const lastSewn = firstSewn && beatenCount === STUDIO_ALBUMS.length, lastGold = firstGold && perfectedCount === STUDIO_ALBUMS.length;
+  if (lastSewn || lastGold) {
+    // Tall and narrow beside the words on a phone. On the smallest, or with large text, they would not fit beside it and go under.
+    const room = paperWidth($("resultPodium")), over = room < (settings.textSize === "large" ? 320 : 305), slim = !over && room < 470;
+    const quilt = STUDIO_ALBUMS.map((a) => a === album ? { ...quiltEntry(a), ...patch } : quiltEntry(a));
+    told.art = `<span class="run-end-art run-end-quilt af-quilt${slim ? " is-slim" : over ? " is-over" : ""}" aria-hidden="true">${quiltPicture(quilt, slim)}</span>`;
+    told.stamp = lastGold ? ["all twelve", "in gold"] : ["the quilt", "is finished"];
+    told.line = [lastGold ? `${album} was the last one.` : `All ${STUDIO_ALBUMS.length} albums sewn in.`];   // the gold stamp has said the number
+    told.under = lastSewn ? endInkHTML(MAST_SHUFFLE, lastGold)
+      : `<p class="chall-result-meta run-end-gild">${settings.titleInk === MAST_SHUFFLE ? "The title's star has a gold sparkle now." : `Wear ${MAST_SHUFFLE_NAME} to put a gold sparkle on the title's star.`}</p>`;
+  }
   // A two-up row like Challenges: back to the album list on the left, replay this
   // same album at the same difficulty on the right.
-  $("resultPodium").innerHTML = status + meta +
+  $("resultPodium").innerHTML = runEndHTML(told) +
     `<div class="chall-result-actions">` +
       endRow("notebook", [
         { id: "backToAlbumFocus", role: "back", label: "album focus" },
         { id: "replayAlbumFocus", role: "again", label: "replay" },
       ]) +
     `</div>`;
-  $("backToAlbumFocus").addEventListener("click", () => { dropFinishedRunTagline("album"); openAlbumFocus("start"); });
+  $("backToAlbumFocus").addEventListener("click", () => { dropFinishedRunTagline("album"); openAlbumFocus("start");
+    showPlayed(() => $("albumFocusBody").querySelector(`[data-album="${CSS.escape(album)}"]`)); });
   $("replayAlbumFocus").addEventListener("click", () => startAlbumFocus(album, diff));
+  $("endInkPot")?.addEventListener("click", () => openInkTrayOver("results"));
 
+  renderVerseAnthology();
   renderResultRecap();   // surface any album-focus achievements just earned
   renderSkillsRecap();
   if (perfect) celebratePerfect();
@@ -30046,11 +30751,12 @@ function endGuest() {
   markRunBreadth(null, "guest");   // someone else's catalogue, not a difficulty of the main game
   const hintFree = hintsUsed === 0;
   let rec = guestRecord(id);
-  const admittedBefore = rec.admitted;   // as Album Focus: a run that fell short takes no stamp back
+  const admittedBefore = rec.admitted, bestBefore = (rec.diffs && rec.diffs[diff]) || 0;   // as Album Focus: a run that fell short takes no stamp back
   if (!devNoLog) {
     foldGuestSongs();   // before the board, or a first run would be taken for one from before songs were kept (noteOldGuestRuns)
     // Admission only counts a hint-free run (mirrors "a hinted run can't set a personal
     // best"); the best score still updates either way.
+    runBeatBest = !!rec.diffs?.[diff] && score > rec.diffs[diff];
     rec = recordGuestRun(id, score, diff, hintFree);
     // Range is albums-covered, measured here over a three-record guest rather than sixteen,
     // so it would read as breadth it isn't. Album Focus omits it for the same reason.
@@ -30078,33 +30784,42 @@ function endGuest() {
   // the time this draws, and the strand must still be the guest's colours.
   renderFinishedBracelet(roundResults, roundAlbums,
     { beadTints: roundBeadTints.slice(), hinted: roundHinted, verseTiers: roundVerseTier });
-  plainResultsTop();
+  plainResultsTop(bestBefore);
 
   const admitted = score >= GUEST_TARGET;
   document.querySelector("#screen-results .podium-title").textContent = g.name;
-  let status;
-  if (admitted && hintFree) {
-    status = `<div class="chall-result-status win">a perfect run, admitted to the shelf</div>`;
-  } else if (admitted && !hintFree) {
-    status = `<div class="chall-result-status">perfect, but hinted runs don't earn the stamp</div>`;
-  } else {
-    status = `<div class="chall-result-status">${admittedBefore ? "not this time" : "not yet"}: every one of the ${TOTAL_ROUNDS} to be admitted</div>`;
-  }
   const diffLabel = (MODES[diff] && MODES[diff].label) || diff;
-  // This difficulty's best, as the detail panel quotes it: the board's overall best may be
-  // from another difficulty, and "Hard · best 13/13" over a Hard best of 5 read as this one's.
-  const meta = `<div class="chall-result-meta">${escapeHtml(diffLabel)} · best ${(rec.diffs && rec.diffs[diff]) || 0}/${TOTAL_ROUNDS}` +
-    ` · admitted ${admittedCount}/${GUESTS.length}</div>`;
-  $("resultPodium").innerHTML = status + meta +
+  const told = { win: admitted && hintFree, under: "" };
+  told.line = [diffLabel,
+    `admitted by ${admittedCount} of ${GUESTS.length}`];
+  // Their own pass, off the head of their page, with the shelf's stub on it. The stamp is pressed on once.
+  const pressed = admitted && hintFree && !admittedBefore;
+  if (g.ink) {
+    told.name = g.name;
+    told.nameOnArt = true;
+    told.art = `<span class="run-end-art run-end-pass${pressed ? " is-new" : ""}">${guestHeldMarkup(g)}</span>`;
+  }
+  if (!hintFree) {   // as Album Focus
+    told.say = admitted ? `all ${TOTAL_ROUNDS}, ${withHints()}` : admittedBefore ? "not this time" : "not yet";
+    told.line = admittedBefore ? [diffLabel, "already admitted"]
+      : [admitted ? "Do it without hints to be admitted." : `Get all ${TOTAL_ROUNDS} without hints to be admitted.`];
+  }
+  else if (admitted) told.say = pressed ? `all ${TOTAL_ROUNDS}. You're on the list.` : `all ${TOTAL_ROUNDS} again`;
+  else {
+    told.say = admittedBefore ? "not this time" : "not yet";
+    if (!admittedBefore) told.line = [diffLabel, `all ${TOTAL_ROUNDS} gets you in`];
+  }
+  $("resultPodium").innerHTML = runEndHTML(told) +
     `<div class="chall-result-actions">` +
       endRow("guests", [
         { id: "backToGuests", role: "back", label: "guest shelf" },
         { id: "replayGuest", role: "again", label: "replay" },
       ]) +
     `</div>`;
-  $("backToGuests").addEventListener("click", () => openGuestShelf("start"));
+  $("backToGuests").addEventListener("click", () => { openGuestShelf("start"); showPlayed(() => $("guestBody").querySelector(`[data-guest="${id}"]`)); });
   $("replayGuest").addEventListener("click", () => startGuestRun(id, diff));
 
+  renderVerseAnthology();   // before the songs go back, so its beads wear the guest's colors
   // Hand the globals back the moment the run's own numbers are on screen. Everything above
   // either reads the run's arrays or was passed the guest's palette explicitly, so nothing
   // needed the guest corpus; the recaps below, and every screen the player can now reach,
@@ -30170,8 +30885,9 @@ function endCustom() {
     infinite
       ? { total: Math.max(roundsPlayed, 1), tieText: String(Math.max(roundsPlayed, 1)), colors: albumPalette(), hinted: roundHinted, verseTiers: roundVerseTier }
       : { total, tieText: String(total), colors: albumPalette(), hinted: roundHinted, verseTiers: roundVerseTier });
-  setFinalTally(score, [infinite && { v: String(roundsPlayed), l: roundsPlayed === 1 ? "page" : "pages" }, ...tallyTail(tallyTime())],
-    infinite ? "" : { of: total });
+  // An endless run leads with its pages, as Infinite's does: the one number the two of them can be compared by.
+  setFinalTally(infinite ? roundsPlayed : score, [infinite && { v: String(score), l: "named" }, ...tallyTail(tallyTime())],
+    infinite ? (roundsPlayed === 1 ? "page reached" : "pages reached") : { of: total });
   setResultStamps(false, false);
   $("namePrompt").style.display = "none";
   hideNewBestBanner();
@@ -30180,7 +30896,7 @@ function endCustom() {
   const name = preset && preset.name ? preset.name : "Custom";
   document.querySelector("#screen-results .podium-title").textContent = name;
   const statusTxt = perfect ? "a flawless custom run"
-    : infinite ? `${score} named before your ${currentMode.lives === 1 ? "life" : "lives"} ran out`
+    : infinite ? `out of lives on page ${roundsPlayed}`
     : score >= Math.ceil(total * 0.7) ? "a strong run on your own rules"
     : "your mode, your rules";
   const status = `<div class="chall-result-status${perfect ? " win" : ""}">${escapeHtml(statusTxt)}</div>`;
@@ -30231,9 +30947,17 @@ function customTermList(m) {
     : `${m.rounds} page${m.rounds === 1 ? "" : "s"}` }, ...list];
 }
 
+// The best of every other opened Daily, so a result opened again tonight says what it said when it was finished.
+function dailyBestCell(dateStr) {
+  const was = dailyBest(dateStr);
+  if (!was) return null;
+  const cell = bestCell({ score: was }, score);
+  return { ...cell, l: cell.l + " Daily" };
+}
 function renderDailyTally() {
   if (dailyResultIsSealed()) { setFinalTally("?", null); return; }
-  setFinalTally(score, tallyTail(dailyShareTime), { of: TOTAL_ROUNDS });
+  const day = dailyRunDate || todayKey();   // an old day off the calendar has no best to be told against
+  setFinalTally(score, [day === todayKey() ? dailyBestCell(day) : null, ...tallyTail(dailyShareTime)], { of: TOTAL_ROUNDS });
 }
 
 // What a sealed Daily's run did for the skills, kept with its result, so a day opened later prints its skills and
@@ -30251,12 +30975,59 @@ function openSealedSkills(dateStr) {
 
 // Spend the optional sealed-result ritual in one place. The tally, real SVG, page recap,
 // keepsake actions, achievement recap, and perfect celebration all turn over together.
-function revealDailyResult(dateStr, { refreshShare = false } = {}) {
+// `opened` is the tag's: the strand opens bead by bead in front of the player first, and it is told when the page is written.
+function revealDailyResult(dateStr, { refreshShare = false, opened = null } = {}) {
   if (gameType !== "daily" || dailyResultRevealed) return;
   dailyResultRevealed = true;
-  toastLandAt = Math.max(toastLandAt, performance.now() + UNLOCK_LEAD_MS);   // with the chime, and time for a Mastery level to join the line
+  // Saved at the press and not when the last bead is out: a page shut half way through has still been opened.
   const saved = loadDailyResult(dateStr);
   if (saved) saveDailyResult(dateStr, { ...saved, revealed: true });
+  if (opened) openSealedStrand(() => {
+    writeOpenedDaily(dateStr);
+    document.querySelector("#screen-results .final-score").classList.add("is-written");
+    opened();
+  }); else writeOpenedDaily(dateStr, refreshShare);
+}
+
+/* The seal coming off in front of the player. Each letter lifts off its bead, left to right, with the question mark still up.
+   Then `write` puts down the score, and everything the score was holding back. A second press meanwhile, on the tag or on
+   anything else, finishes it at once. */
+const SEAL_BEAD_MS = 60, SEAL_LIFT_MS = 240;
+function openSealedStrand(write) {
+  const host = $("resultBracelet"), shut = host?.querySelector("svg"), day = dailyRunDate;
+  const letters = shut ? [...shut.querySelectorAll(".b-pony")] : [];
+  if (!letters.length || motionReduced() || animInstant()) { write(); return; }
+  // The finished strand, with every letter laid back over its own bead. The two are drawn on the same cord.
+  host.innerHTML = buildBraceletSVG(roundResults, 0, -1, roundAlbums, braceletRenderOptions(roundResults, dailyBraceletOptions()));
+  centreStrand(host);
+  host.querySelector("svg").prepend(shut.querySelector("defs"));
+  const wrap = (cls, i, at, ...what) => {
+    const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+    g.setAttribute("class", cls);
+    g.style.cssText = `--i: ${i}; transform-origin: ${at.e}px ${at.f}px`;
+    g.append(...what);
+    return g;
+  };
+  [...host.querySelectorAll(".b-pony")].forEach((bead, i) => {
+    const at = bead.transform.baseVal[0].matrix, hung = bead.previousElementSibling, here = bead.nextSibling, strand = bead.parentNode;
+    const out = [hung?.classList.contains("trinket-dangle") && hung, bead].filter(Boolean);
+    strand.insertBefore(wrap("b-out", i, at, ...out), here);
+    if (letters[i]) strand.insertBefore(wrap("b-lid", i, at, letters[i]), here);
+  });
+  host.parentNode.classList.add("is-opening");
+  const done = () => {
+    clearTimeout(timer);
+    document.removeEventListener("click", skip, true);
+    host.parentNode.classList.remove("is-opening");
+    if (gameType === "daily" && dailyRunDate === day && screens.results.classList.contains("active")) write();   // else it is written as the day is next opened
+  };
+  const skip = (e) => { if (e.target.closest?.("#tradeTag")) e.stopPropagation(); done(); };
+  const timer = setTimeout(done, (letters.length - 1) * SEAL_BEAD_MS + SEAL_LIFT_MS);
+  document.addEventListener("click", skip, true);
+}
+// Everything a sealed page was holding back.
+function writeOpenedDaily(dateStr, refreshShare = false) {
+  toastLandAt = Math.max(toastLandAt, performance.now() + UNLOCK_LEAD_MS);   // with the chime, and time for a Mastery level to join the line
   openSealedSkills(dateStr);
 
   renderFinishedBracelet(roundResults, roundAlbums, { ...dailyBraceletOptions(), postmarkAt });
@@ -30272,6 +31043,7 @@ function revealDailyResult(dateStr, { refreshShare = false } = {}) {
   renderSkillsRecap();
   renderDailyResultPanel();   // a 13/13 held back behind the seal takes its star punch now
   if (refreshShare) renderShareButton(dateStr, false);
+  soundEnding();   // the stamp the score was holding back
 }
 
 // Re-render the results screen from a previously saved Daily. Reset first so a small legacy
@@ -30304,6 +31076,8 @@ function showDailyResult(data, dateStr) {
   renderFinishedBracelet(roundResults, roundAlbums,
     { ...dailyBraceletOptions(), postmarkAt: Number.isFinite(finishedAt) && finishedAt > 0 ? new Date(finishedAt) : "daily" });
   renderDailyTally();
+  $("screen-results").querySelector(".run-stamp")?.classList.add("is-down");   // it was pressed the day it was earned
+  if (score === TOTAL_ROUNDS && !dailyResultIsSealed()) $("screen-results").classList.add("perfect");   // its gold, with no stars
   paintKeepWriting();
   setResultStamps(true, false);
   $("namePrompt").style.display = "none";
@@ -30346,8 +31120,11 @@ function startPassCountdown(day) {
     const el = document.querySelector("#resultPodium .rp-pass-next");
     if (!el) { clearInterval(passNextTimer); return; }
     const mins = Math.max(1, Math.ceil(msUntilDailyReset() / 60000)), h = Math.floor(mins / 60);
+    // The day has turned under a finished one, and its ticket is not used yet: the stamp is the way in to it.
+    const ready = !archivedDailyDate && day < todayKey() && !loadDailyResult(todayKey());
+    if (gameType === "daily" && ready !== (replayRun?.type === "daily")) (ready ? paintTodaysDaily : paintKeepWriting)();
     const text = day === todayKey() ? `next ticket in <b>${h ? `${h}h ${String(mins % 60).padStart(2, "0")}m` : `${mins}m`}</b>`
-      : !archivedDailyDate && day < todayKey() && !loadDailyResult(todayKey()) ? "<b>today’s ticket is ready</b>" : "";
+      : ready ? "<b>today’s ticket is ready</b>" : "";
     if (el.innerHTML !== text) el.innerHTML = text;
     el.hidden = !text;
   };
@@ -30410,12 +31187,12 @@ function renderDailyResultPanel({ fresh = false } = {}) {
     `<dl class="stp-dp-fields">` + (current > 1 ? `<div><dt>since</dt><dd>${passDate(dayShift(anchor, 1 - current))}</dd></div>` : "") +
     (flag || best === current ? "" : `<div><dt>longest</dt><dd>${best}</dd></div>`) + `</dl>` +
     (flag ? `<p class="rp-pass-flag">${flag}</p>` : "") +
-    `<button type="button" class="rp-pass-stats">stats<b aria-hidden="true">›</b></button>`;
+    `<button type="button" class="rp-pass-stats" aria-label="Your Daily calendar in Stats"><span>stats<b aria-hidden="true">›</b></span>${CTA_ARROW}</button>`;
 
   host.innerHTML =
     `<div class="rp-pass${live ? " is-fresh is-waiting" : ""}" role="group" aria-label="Daily challenge streak">` +
     `<div class="stp-dp-lift"><div class="stp-dp"><div class="stp-dp-main">` +
-    `<div class="stp-dp-head"><span class="stp-dp-title">DAILY CHALLENGE</span>${oneMonth ? `<span class="stp-dp-kind">7-day pass</span>` : ""}` +
+    `<div class="stp-dp-head"><span class="stp-dp-title">DAILY CHALLENGE</span>${dailySerial(anchor) ? `<span class="stp-dp-kind rp-pass-no${oneMonth ? "" : " is-tight"}">No. ${dailySerial(anchor)}</span>` : oneMonth ? `<span class="stp-dp-kind">7-day pass</span>` : ""}` +
     `<span class="stp-dp-month rp-pass-range">${range}</span></div>` +
     `<div class="stp-dp-grid stp-dp-dows" aria-hidden="true">${dows}</div>` +
     `<div class="stp-dp-grid stp-dp-boxes" aria-hidden="true">${boxes}</div>` +
@@ -30440,7 +31217,8 @@ function renderDailyResultPanel({ fresh = false } = {}) {
 function openArchivedDaily(dateStr) {
   const data = loadDailyResult(dateStr);
   if (!data) return;
-  overStats("stats", dateStr);   // it has no address of its own, but it is a step back to Stats
+  // It has no address of its own, but it is a step back to Stats.
+  archivedOverRun = !overStats("stats", dateStr) && !!history.state?.spent;
   showDailyResult(data, dateStr);
   setResultStamps(false, false);   // a look back, whose one way on is back to the calendar
   archivedDailyDate = dateStr;
@@ -30510,11 +31288,9 @@ function zoneWallClock(date) {
 function paintPostmark(label) {
   const press = $("againBtn")?.querySelector(".kg-press");
   if (!press) return;
-  // A Daily reopened from the calendar was finished on its own day at a time nobody kept, so
-  // its ring says DAILY over that date rather than making a time up.
-  // Today's Daily reopened (or torn open later) keeps the time it was finished at; a save from
-  // before that time was kept reads DAILY the same way.
-  const unknownDay = archivedDailyDate || (postmarkAt === "daily" ? dailyRunDate || todayKey() : null);
+  // A Daily opened again keeps the time it was finished at, today's or one off the calendar. A save from
+  // before that time was kept says DAILY over its date rather than making a time up.
+  const unknownDay = postmarkAt === "daily" ? archivedDailyDate || dailyRunDate || todayKey() : null;
   const stamp = unknownDay
     ? postmarkDate(new Date(`${unknownDay}T12:00:00`), "DAILY")
     : postmarkDate(zoneWallClock(postmarkAt instanceof Date ? postmarkAt : new Date()), "", settings.clock === "24");
@@ -30522,12 +31298,15 @@ function paintPostmark(label) {
 }
 // The top of a thirteen-page results sheet with no signature, anthology or best to announce:
 // the lineup's, Album Focus's and the guest shelf's.
-function plainResultsTop() {
-  setFinalTally(score, tallyTail(tallyTime()), { of: TOTAL_ROUNDS });
+// `was` is the best this board held as the run walked in, where it has one: Classic's own cell, and its own news of passing it.
+function plainResultsTop(was = null) {
+  setFinalTally(score, [was == null ? null : bestCell(was ? { score: was } : null, score), ...tallyTail(tallyTime())], { of: TOTAL_ROUNDS });
   setResultStamps(false, false);
   $("namePrompt").style.display = "none";
   $("verseAnthology").style.display = "none";
   hideNewBestBanner();
+  if (was && score > was) showNewBestBanner("a new personal best");   // the hints it was set with are in the tally
+  else if (was && score === was && score < TOTAL_ROUNDS) showNewBestBanner("level with your best", true);
 }
 
 // The results page's stamps, shown and hidden together so none is left standing from the last
@@ -30544,19 +31323,20 @@ function setResultStamps(replay, encore, stepUp = false) {
 // PLAY AGAIN, the replay stamp. Drawn here rather than in index.html because its sub-line
 // names the mode just played. Two cuts of the one stamp: the full column, and the half it gets
 // beside ENCORE, where the words drop a size so all three still fit inside the ring. Ten letters
-// leave room to set them larger than ENCORE's, and the baseline sits higher to match, so the
-// caps centre in the band between the inner ring and the sub-line's rules instead of on it.
+// leave room to set them larger than ENCORE's on the full cut, and the baseline sits higher to match, so
+// the caps centre in the band between the inner ring and the sub-line's rules instead of on it. On the
+// half cut the two stand side by side, so they are one size on one line, and the short word is spaced wider.
 function replayStampArt(w, sub, word0) {
   const narrow = w < 400;
   const text = (x, y, size, ls, txt, rot) =>
     `<text x="${x}" y="${y}"${rot ? ` rotate="${rot}"` : ""} fill="currentColor" text-anchor="middle" ` +
     `style="font-family: var(--type); font-weight: 700; font-size: ${size}px; letter-spacing: ${ls}px;">${txt}</text>`;
   // Past twelve letters the narrow cut would run through its ring, so a longer word drops a size.
-  const word = word0.length < 7 ? { size: 30, ls: 6, y: 44 }   // ENCORE, the short one
-    : narrow ? (word0.length > 12 ? { size: 22, ls: 2, y: 39 } : { size: 27, ls: 3, y: 40 }) : { size: 36, ls: 7, y: 42.5 };
+  const word = word0.length < 7 ? (narrow ? { size: 27, ls: 6, y: 40 } : { size: 30, ls: 6, y: 44 })   // ENCORE, the short one
+    : narrow ? (word0.length > 12 ? { size: 25, ls: 2, y: 39.5 } : { size: 27, ls: 3, y: 40 }) : { size: 36, ls: 7, y: 42.5 };
   return `<rect x="4" y="4" width="${w - 8}" height="66" rx="9" fill="none" stroke="currentColor" stroke-width="2.6"/>` +
     `<rect x="10" y="10" width="${w - 20}" height="54" rx="5" fill="none" stroke="currentColor" stroke-width="1.1"/>` +
-    text(w / 2, word.y, word.size, word.ls, word0, "-2 1 -1 2 0 1 -1 2 -1 1") +
+    text(w / 2 + word.ls / 2, word.y, word.size, word.ls, word0, "-2 1 -1 2 0 1 -1 2 -1 1") +
     stampSubLine(w, sub);
 }
 
@@ -30614,6 +31394,12 @@ function paintKeepWriting() {
   const mode = pickedMode || loadMode(), sub = mode.label.toUpperCase() + " MODE";
   inkStamp("replayBtn", "rpStampArt", sub, "KEEP WRITING", `Keep writing: play ${mode.label}, ${TOTAL_ROUNDS} pages`);
   replayRun = { type: "classic", mode, variant: infiniteVariant };
+}
+
+// The same stamp once midnight has gone by and there is a new Daily to play (startPassCountdown).
+function paintTodaysDaily() {
+  inkStamp("replayBtn", "rpStampArt", `${TOTAL_ROUNDS} NEW WORDS`, "TODAY’S DAILY", `Play today’s Daily, ${TOTAL_ROUNDS} new words`);
+  replayRun = { type: "daily" };
 }
 
 // ENCORE, drawn like PLAY AGAIN because its sub-line changes with the run. The carried pages count
@@ -30691,13 +31477,17 @@ const shareScoreLine = () => {
   return time ? `${score}/${TOTAL_ROUNDS} · ${time}` : `${score}/${TOTAL_ROUNDS}`;
 };
 
+// The streak as the copied text and the saved picture both say it: from three days on, and never of an old Daily.
+function daysRunning(dateStr) {
+  const streak = loadDailyStreak();
+  return !archivedDailyDate && streak.lastPlayed === dateStr && streak.current >= 3 ? `${streak.current} days running` : "";
+}
 // Wordle-style shareable summary built from the per-round results. The site address is
 // NOT in here: the searcher's share sheet carries it as the `url` field (which platforms
 // render as a link preview), and the daily's clipboard path appends it as a last line.
 function buildShareString(dateStr) {
   // The number is the ticket's (dailySerial), which is how two players find out they did the same one.
-  const no = dailySerial(dateStr), streak = loadDailyStreak();
-  const run = !archivedDailyDate && streak.lastPlayed === dateStr && streak.current >= 3 ? ` · ${streak.current} days running` : "";
+  const no = dailySerial(dateStr), days = daysRunning(dateStr), run = days && ` · ${days}`;
   return `Swift to the Song Association 🎵\nDaily ${no ? `No. ${+no}` : "Challenge"} · ${shareDateLabel(dateStr)}\n${shareGrid()}\n${shareScoreLine()}${run}`;
 }
 
@@ -30708,9 +31498,8 @@ function buildShareString(dateStr) {
    deliberate gesture into a modal to dismiss.
 
    The tag has two sides and the copy turns it over: COPY / to trade on the front, copied and a
-   tick on the back, then it turns back. A sealed Daily (hideDailyScore) prints OPEN / & copy,
-   and the same press opens the result before it copies, because a tag that showed anything of
-   the day would spoil what the seal is holding back.
+   tick on the back, then it turns back. A sealed Daily (hideDailyScore) prints OPEN / to see: the first
+   press only opens it, and then the tag turns over to COPY. Seeing a score and sending it are two decisions.
 
    Its words are set by hand. Each one is placed by its measured ink, not its advance box, so it
    sits on the tag's centre line: Caveat leans, which leaves a box-centred word visibly right of
@@ -30721,7 +31510,7 @@ function buildShareString(dateStr) {
 const TAG_W = 50, TAG_H = 70;
 const TAG_WORDS = {
   copy:   { big: `<text class="tag-type" x="7.12" y="38.6">COPY</text>`, small: `<text class="tag-hand" x="4.43" y="57.6">to trade</text>` },
-  open:   { big: `<text class="tag-type" x="7.21" y="38.6">OPEN</text>`, small: `<text class="tag-hand" x="8.38" y="56.4">&amp; copy</text>` },
+  open:   { big: `<text class="tag-type" x="7.21" y="38.6">OPEN</text>`, small: `<text class="tag-hand" x="10.42" y="57.1">to see</text>` },
   copied: { big: `<text class="tag-hand tag-hand--big" x="5.59" y="40.6">copied</text>`, small: `<path class="tag-tick" d="M19.4 50.4 L23.3 54.4 L31.0 46.2"/>` },
   failed: { big: `<text class="tag-hand tag-hand--big" x="11.17" y="38.8">oops</text>`, small: `<text class="tag-type tag-type--small" x="8.66" y="57.2">RETRY</text>` },
 };
@@ -30810,7 +31599,7 @@ function renderShareButton(dateStr, hidden) {
   const paint = (backWords = "copied") => {
     btn.innerHTML = tagFace("front", held ? "open" : "copy") + tagFace("back", backWords);
     btn.setAttribute("aria-label", held
-      ? `Open ${whose} and copy it to paste anywhere`
+      ? `Open ${whose}`
       : `Copy ${whose}, ${shareScoreLine()}, to paste anywhere`);
     // No tip: the tag's own print says what it does, and a tip opened over the last beads and the 13.
   };
@@ -30853,7 +31642,7 @@ function renderShareButton(dateStr, hidden) {
       const bl = b.offsetLeft + (b.offsetParent === row.offsetParent ? 0 : row.offsetLeft);
       return b.offsetWidth && bl < right && bl + b.offsetWidth > left;
     });
-    if (under && bottom > row.offsetTop) row.style.marginTop = `${Math.ceil(bottom - row.offsetTop + 4)}px`;
+    if ((under || row.classList.contains("is-sealed")) && bottom > row.offsetTop) row.style.marginTop = `${Math.ceil(bottom - row.offsetTop + 4)}px`;
   };
 
   // One small swing on its thread when the pointer arrives, left to finish on its own. Nothing
@@ -30867,18 +31656,21 @@ function renderShareButton(dateStr, hidden) {
   tag.addEventListener("animationend", () => tag.classList.remove("is-swinging"));
 
   btn.addEventListener("click", async () => {
-    const ok = await copyToClipboard(`${buildShareString(dateStr)}\n${friendLink(dateStr)}`);
-    // Opened whether or not the copy took: a browser that refuses the clipboard (an app's own, most
-    // often) turned the tag to "failed" and kept the day shut, with no other way in on the page.
     if (held) {
+      const opened = () => {
+        held = false;
+        hangFriendStrand(dateStr);
+        place();   // the opened strand is centred on its own ink, so its knot may have moved
+        turn("front", () => paint());
+      };
       playSound("seal");
-      revealDailyResult(dateStr);
-      held = false;
-      hangFriendStrand(dateStr);
-      place();   // the opened strand is centred on its own ink, so its knot may have moved
+      revealDailyResult(dateStr, { opened });
+      return;
     }
+    const ok = await copyToClipboard(`${buildShareString(dateStr)}\n${friendLink(dateStr)}`);
     clearTimeout(back);
     turn("back", () => paint(ok ? "copied" : "failed"));
+    sayKept(ok ? "Copied. Paste it anywhere." : "The copy didn’t work.");
     back = setTimeout(() => turn("front"), ok ? 2600 : 2200);
   });
 
@@ -31518,7 +32310,10 @@ function nextRound() {
     riskDecisionPending = false;
     if (showRiskDecision()) return;
   }
-  if (isGameOver()) { endGame(); return; }
+  if (isGameOver()) {
+    if (!screens.results.classList.contains("active")) turnToEnding(screens.game, endGame);   // asked twice, it turns once
+    return;
+  }
   // Every page turn whooshes, both the animated flip and the instant paths
   // (round 1 included: that is the notebook opening).
   playSound("page");
@@ -33319,9 +34114,8 @@ function riskResultLine() {
   } else if (doubleRuleActive()) {
     text = `${plural(pages, "page")} cleared · deepest chain ${plural(beadRideBest, "page")} · banked ${plural(beadsBanked, "time")}`;
   } else {
-    text = insuranceDead
-      ? `an unshielded miss on page ${roundResults.length} ended it`
-      : insuranceSurvivedLine();
+    if (insuranceDead) return "";   // said under the verdict (challengeStopped)
+    text = insuranceSurvivedLine();
   }
   return `<div class="chall-result-meta">${escapeHtml(text)}</div>`;
 }
@@ -39734,8 +40528,9 @@ function endGame() {
   // clock and the bonus would leak how well the round went.
   const tallyHidden = dailyResultIsSealed();
   const tallyCells = [];
+  if (isDaily && !tallyHidden) tallyCells.push(dailyBestCell(dailyRunDate || todayKey()));
   if (isInfinite) tallyCells.push({ v: String(score), l: "named" });
-  if (!isDaily) tallyCells.push(bestCell(loadRecords(mode)[0], boardScore));   // read before this run joins the board
+  if (!isDaily) tallyCells.push(bestCell(loadRecords(mode)[0], boardScore, isInfinite ? null : runTime));   // read before this run joins the board
   if (!tallyHidden) tallyCells.push(...tallyTail(shownTime));
   // A sudden-death run lost on its first page is headed "1 page", never "1 pages".
   setFinalTally(tallyHidden ? "?" : boardScore, tallyCells, isInfinite ? (roundsSurvived === 1 ? "page reached" : "pages reached") : tallyHidden ? "" : { of: TOTAL_ROUNDS });
@@ -39813,56 +40608,51 @@ function endGame() {
     const prevBest = loadRecords(mode)[0];
     const { isBest } = insertRecord(mode, boardScore, todayKey(), recTime, verseBonus, hintsUsed);
     if (!getPlayerName() && !coachmarkSeen("signName")) promptSignOnce();   // the first run that scores, and never again
-    // Infinite is a chase after one number, so a run that came close says how close (the shelf's back cover does too),
-    // and one level with it says that much even where fewer hints or a verse bonus put it first on the board.
-    const off = isInfinite && prevBest ? prevBest.score - boardScore : -1;
-    if (off >= 0) {
-      if (off <= 5) showNewBestBanner(off ? `${plural(off, "page")} short of your best` : "level with your best", true);
-    } else if (isBest) {
-      const improvedScore = !prevBest || boardScore > prevBest.score;
-      // A tie can also be won on verse bonus or fewer hints, and a clockless board never on time.
-      const improvedTime = !improvedScore && recTime != null && prevBest.time != null && recTime < prevBest.time;
-      // Level on the score and no faster is not a new best, whatever put it first on the board.
-      if (prevBest && !improvedScore && !improvedTime) showNewBestBanner("level with your best", true);
-      else showNewBestBanner((improvedTime ? "a new best time, " + fasterBy(prevBest.time - recTime)
-          : !prevBest && !isInfinite ? "your first score on " + currentMode.label : "a new personal best") +
-        (hintsUsed > 0 ? " · " + hintCountLabel(hintsUsed) : ""));
-      // R-E-V-E-N-G-E: actually beat a previous high score (not just shaved time), and did it
-      // unaided. The record itself accepts hints; this charm is the one that doesn't.
-      if (prevBest && improvedScore && hintsUsed === 0) unlock("beat-personal-best-score");
+    const news = newsOfBest(prevBest, boardScore, recTime, isBest);
+    if (news) showNewBestBanner(news.text, news.near);
+    runBeatBest = !!news && !!news.beat;
+    const improvedScore = !!prevBest && boardScore > prevBest.score;
+    if (improvedScore) {
+      // Past the old best: the highlighter goes through the number. A perfect one is gold already.
+      $("finalScore").classList.toggle("is-past", isInfinite || score < TOTAL_ROUNDS);
+      centreTallyHead();   // the swipe holds the unit a little further off
     }
-  } else {
-    // Nothing named: no praise, and where there is no best either the page says how to set one.
-    if (!devNoLog && !loadRecords(mode).length) {
-      document.querySelector("#screen-results .podium-title").textContent = "Your best";
-      $("resultPodium").innerHTML = `<div class="best-empty">no best yet. name a song to set one</div>`;
-    }
-  }
+    // R-E-V-E-N-G-E: actually beat a previous high score (not just shaved time), and did it
+    // unaided. The record itself accepts hints; this charm is the one that doesn't.
+    if (improvedScore && hintsUsed === 0) unlock("beat-personal-best-score");
+  }   // nothing named: no praise, and the tally says there is no best yet (bestCell)
 
   // A strong Relaxed or Easy run from a player who has never gone past it gets the step-up stamp
   // in the replay row (STEP_UPS), and a few games in comes the one-time "which era is yours?" card.
-  // The era card waits out any results screen the stamp claims, so the player who has just
-  // been offered the next mode reads that offer, not a card over it.
+  // The card is asked on the front page, and never by a run that got the stamp: one offer at a time.
   if (!maybeShowStepUp()) maybeAskEra();
 }
 
+// The line under the score, asking for a name or, once it has one, keeping it. Signed, it is not a box any more.
+function signLine(name = "") {
+  const line = $("namePrompt");
+  line.classList.toggle("is-signed", !!name);
+  line.querySelector("p").textContent = name ? "signed" : "sign your notebook";
+  $("signedName").textContent = name;
+}
 // First personal record with no signature yet → ask for a name once, store it globally, and reuse it
 // on every future record. Asked is asked: marked as it goes up, so a line left empty or walked away
 // from is an answer too, and only Settings and the Records page take a name after that.
 function promptSignOnce() {
   markCoachmark("signName");
   const nameDiv = $("namePrompt"), upAt = performance.now();
+  signLine();
   nameDiv.style.display = "";
   const save = () => {
     const v = ($("nameInput").value || "").trim().slice(0, 20);
     if (v) { settings.playerName = setPlayerName(v); paintCoverName(); checkPianoEgg(v); }   // keep the in-memory settings in sync (Settings panel reads it)
     const held = nameDiv.contains(document.activeElement);
-    nameDiv.style.display = "none";
+    if (v) signLine(v); else nameDiv.style.display = "none";
     // The line goes with the focus on it, so the page takes it back rather than losing it.
     // And it is deaf again for a moment: Enter pressed twice to sign would play again with the score unread.
     if (held) screens.results.focus({ preventScroll: true });
+    holdEnding(ENDING_STILL_MS);   // and to a second press of Sign, which found ENCORE under it
     if (replayRun) replayRun.at = performance.now();
-    if (eraAfterSign) { eraAfterSign = false; showAskEra(); }   // the era card that waited for the name
   };
   $("saveNameBtn").onclick = save;
   // It is asked once, so the Enter that turned the last page, pressed twice, must not be the answer.
@@ -39875,26 +40665,38 @@ function promptSignOnce() {
 }
 // The notebook was signed somewhere else (Settings, the Records page) with the line still up on
 // the results page: it has its answer, so it goes.
-// The era card that waited for the name is left for a later results page (maybeAskEra), since
-// the player is in the middle of something else.
 function signedElsewhere() {
   const nameDiv = $("namePrompt");
   if (nameDiv.style.display === "none" || !getPlayerName()) return;
   nameDiv.style.display = "none";
-  eraAfterSign = false;
 }
 
+/* What a finished run says at the head of its page, against the best its board held as it walked in: the words, `beat`
+   where that best was beaten, and `near` where it was not. Null when there is nothing to say. Infinite is a chase after
+   one number, so a run that came close says how close (the shelf's back cover does too). Level on the score and no
+   faster is only level, whatever put the run first on the board: fewer hints and a verse bonus do. */
+function newsOfBest(was, now, secs, isBest) {
+  const infinite = gameType === "infinite";
+  if (!was) return { text: `your first ${!infinite ? "" : infiniteVariant === "sudden" ? "sudden death " : "Infinite "}score on ${currentMode.label}` };
+  const ahead = now - was.score;
+  if (ahead > 0) return { beat: true, text: infinite ? `${plural(ahead, "page")} past your best` : "a new personal best" };
+  if (!ahead && isBest && secs != null && was.time != null && secs < was.time) return { beat: true, text: "a new best time, " + fasterBy(was.time - secs) };
+  if (!ahead) return { near: true, text: "level with your best" };
+  return infinite && ahead >= -5 ? { near: true, text: `${plural(-ahead, "page")} short of your best` } : null;
+}
 // How much a new best time took off the old one. Under a second it is not a number anybody would say.
 function fasterBy(secs) {
   const n = Math.round(secs);
   return secs < 1 ? "a hair faster" : `${n} second${n === 1 ? "" : "s"} faster`;
 }
-// "New personal best" banner above the records: a brief pop, static under reduced motion.
+// The news of a best, over the number in the heading's place: a brief pop, static under reduced motion.
 // `near` is a run that came close: said in plain ink, and it stays where it is put.
 function showNewBestBanner(text, near = false) {
   const el = $("newBestBanner");
   if (!el) return;
-  el.textContent = text || "a new personal best";
+  el.textContent = text;
+  el.classList.toggle("is-long", text.length > 19);   // longer than "a new personal best": it has to clear a run stamp on a phone
+  tallyLabel().hidden = true;
   el.hidden = false;
   el.classList.toggle("is-near", near);
   el.style.display = "";
@@ -39904,6 +40706,7 @@ function showNewBestBanner(text, near = false) {
 function hideNewBestBanner() {
   const el = $("newBestBanner");
   if (el) { el.style.display = "none"; el.classList.remove("pop"); }
+  tallyLabel().hidden = false;
 }
 
 /* ---------- Quit / give up (close the notebook) ---------- */
@@ -41030,10 +41833,9 @@ function celebratePerfect() {
   card.appendChild(twinkle);
 }
 
-// Strip the perfect-game shimmer (gold class + sparkle overlay) from the
-// results card. Called whenever we change screens so the effect never lingers
-// onto a subsequent ordinary result.
-// `lights` alone takes what moves and leaves the gold.
+// Strip the perfect-game shimmer from the results card. `lights` alone takes what moves and leaves the
+// gold: that is every change of screen, so the stars never land on another page. The gold itself is
+// the run's, and goes when the next score is written.
 function clearPerfectFX(lights = false) {
   const card = $("screen-results");
   if (!card) return;
@@ -42308,7 +43110,7 @@ function renderSettingsBody() {
       setChecklistHTML([setCheckHTML("sound", "Sound effects", soundStatusText())], "lead") +
       setChecklistHTML([
         setCheckHTML("soundFeedback", "Answers &amp; hints", "right, wrong, and each hint"),
-        setCheckHTML("soundPaper", "Paper &amp; pencil", "page turns, pen strokes, cards, dice, and closing the notebook"),
+        setCheckHTML("soundPaper", "Paper &amp; pencil", "page turns, pen strokes, stamps, cards, dice, and closing the notebook"),
         setCheckHTML("soundTimer", "Countdown tick", "one for each of the last three seconds. Needs Timer tension"),
         setCheckHTML("soundUnlocks", "Unlock chimes", "charms, stickers, polaroids, and Mastery levels"),
       ], "under")
@@ -44978,17 +45780,21 @@ function handlePlayEnter(e) {
 
 // Enter plays again from the results, the way it plays a dealt card: every page before this one was
 // turned with it. The page is deaf at first, so a run's last Enter pressed twice cannot skip the
-// score, and it answers only where PLAY AGAIN is on the page (never the Daily) and nothing else holds
-// the keyboard: the name line, a button tabbed to, and an open window all keep their own Enter.
+// score, and it answers only where the page has a way to play the same thing again, PLAY AGAIN or an end
+// row's replay key (never the Daily), and nothing else holds the keyboard: the name line, a button tabbed
+// to, and an open window all keep their own Enter. A dark side opened by this very run is news, and a
+// stray Enter would sweep it away, so there it does nothing.
 const RESULTS_DEAF_MS = 1200;
 function handleReplayEnter(e) {
-  if (e.key !== "Enter" || e.repeat || !screens.results.classList.contains("active")
-      || screens.results.inert || activePageTurn || !browseKeyIsFree(e)) return;
-  const held = document.activeElement, stamp = $("replayBtn");
-  if (held && held !== document.body && !held.classList.contains("screen")) return;
-  if (gameType === "daily" || !replayRun || performance.now() - replayRun.at < RESULTS_DEAF_MS || !stamp.getClientRects().length) return;
+  const shelf = bonusEnded && screens.bonusplay.classList.contains("active"), page = shelf ? screens.bonusplay : screens.results;
+  if (e.key !== "Enter" || e.repeat || !page.classList.contains("active") || page.inert || activePageTurn || !browseKeyIsFree(e)) return;
+  const held = document.activeElement;
+  if (held && held !== document.body && !held.classList.contains("screen") && held.id !== "bonusPlayBody") return;
+  if (!shelf && (gameType === "daily" || page.querySelector(".dark-invite.is-fresh"))) return;
+  const key = page.querySelector(".end-key.is-again") || $("replayBtn"), upAt = key.id === "replayBtn" ? replayRun?.at : endRowAt;
+  if (!key.getClientRects().length || !(performance.now() - upAt >= RESULTS_DEAF_MS)) return;
   e.preventDefault();
-  stamp.click();
+  key.click();
 }
 
 // Arrow keys on the browsing pages. Stats has one row of views to walk, Left and Right going from
@@ -45560,7 +46366,7 @@ function renderEra() {
   if (!body) return;
   body.innerHTML = firstRunEraHTML();
   const focusTarget = body.querySelector("[data-fr='confirm']:not([disabled])")
-    || body.querySelector(".fr-era.is-selected") || body.querySelector(".fr-era");
+    || body.querySelector(".fr-era.is-selected") || $("firstRunTitle");
   if (focusTarget && $("firstRun").classList.contains("open")) {
     try { focusTarget.focus({ preventScroll: true }); } catch (_) { focusTarget.focus(); }
   }
@@ -45694,7 +46500,7 @@ function firstRunEraHTML() {
       `<span class="fr-era-name">${escapeHtml(a)}</span></button>`;
   }).join("");
   return `<p class="fr-kicker">a few games in</p>` +
-    `<h2 id="firstRunTitle" class="fr-title">Which era is yours?</h2>` +
+    `<h2 id="firstRunTitle" class="fr-title" tabindex="-1">Which era is yours?</h2>` +
     `<p class="fr-sub">Now you've settled in, pick the album closest to your heart. We'll keep it on your notebook, and you can change it any time in settings.</p>` +
     `<div class="fr-era-grid" role="group" aria-label="Choose your era">${chips}</div>` +
     `<div class="fr-actions">` +
@@ -45739,6 +46545,8 @@ function wireFirstRun() {
   // The first Tab carries focus into the card; from there the trap below keeps it inside.
   document.addEventListener("keydown", (e) => {
     if (!modal.classList.contains("open")) return;
+    // The press that turned the last pages, pressed again, is not an answer to a card that has only just come up.
+    if (["Enter", " "].includes(e.key) && performance.now() - eraUpAt < RESULTS_DEAF_MS) { e.preventDefault(); e.stopPropagation(); return; }
     if (e.key === "Escape") {
       e.preventDefault();
       e.stopPropagation();
@@ -45800,34 +46608,37 @@ function maybeShowStepUp() {
 
 // One-off era prompt, held back until the player is a few games in (ERA_PROMPT_AFTER_GAMES) so
 // it never delays their first game. Fires once (coachmark), skipped if they've already chosen an
-// era, and only after the results have had a beat to land so it doesn't bury the score.
+// era, and never on the results: it is asked on the front page they go home to.
 function maybeAskEra() {
   if (coachmarkSeen("askEra")) return;
   if (settings.favouriteAlbum) { markCoachmark("askEra"); return; }   // already chosen (e.g. via settings)
   if (totalPlayed() < ERA_PROMPT_AFTER_GAMES) return;
-  const delay = animInstant() ? 0 : 900 * (animScale() || 1);
+  eraWaits = true;
+}
+let eraWaits = false;       // a finished run has asked for the card, and the next front page brings it (askEraAtHome)
+let eraUpAt = -Infinity;    // when it came up, for the keys it does not hear yet
+// Asked once the front page has landed, so it is never over a score.
+function askEraAtHome() {
+  if (!eraWaits || settings.favouriteAlbum) return;   // or picked in Settings on the way home
   eraCardDue = true;
-  setTimeout(showAskEra, delay);
+  setTimeout(showAskEra, 450 * animScale());
 }
 let eraCardDue = false;     // on its way up, and the toasts wait for it (toastHold)
-let eraAfterSign = false;   // the era card stood down for the sign prompt, and comes up once it is answered
 function showAskEra(force) {
   eraCardDue = false;
-  if (!force && !screens.results.classList.contains("active")) return;   // they navigated away. Skip
+  if (!force && !screens.start.classList.contains("active")) return;   // off again already: the next way home asks
   // Marked on show, a one-time invitation answered or not, and not a moment before: marked when
-  // it was queued, a player who left the results page inside the delay lost it for good.
+  // it was queued, a player who left the front page inside the delay lost it for good.
   if (!force && coachmarkSeen("askEra")) return;   // a second run's queued ask, already shown
   if (!force) {
-    // Never over the sign-your-notebook line: the card takes focus out of the name being typed,
-    // and the next space or Enter picks the first era for them. It waits for the name.
-    const sign = $("namePrompt");
-    if (sign && sign.style.display !== "none") { eraAfterSign = true; return; }
-    // Nor over a dialog opened in the meantime (the drawer from a new-polaroid chip, Settings):
-    // it would sit on top of it, and closing it would let the page under the drawer scroll.
-    // Not marked, so a later result asks again.
+    // Never over a dialog opened in the meantime (the drawer, Settings): it would sit on top of
+    // it, and closing it would let the page under the drawer scroll. Not marked, so the next way
+    // home asks again.
     if (document.querySelector("#settingsModal.open, #keepsakesModal.open, #songModal.open, #customModal.open")) return;
   }
   markCoachmark("askEra");
+  eraWaits = false;
+  eraUpAt = performance.now();
   firstRunEra = settings.favouriteAlbum || "";
   showOnboardingOverlay();
   renderEra();
@@ -46927,9 +47738,8 @@ function buildDevApi() {
         const parts = {
           heading: ".word-label", score: "#finalScore", rule: ".tally-rule", ledger: ".tally-ledger",
           caption: ".bracelet-caption", strand: "#resultBracelet", actions: ".bracelet-actions",
-          // Only rendered when a daily result is still sealed; skipped, like anything with no
-          // width, on every other run. #braceletSummary is deliberately absent: it is sr-only.
-          keepsakeNote: ".bracelet-keepsake-note",
+          // The caption is a sealed Daily's alone: skipped, like anything with no width, on every
+          // other run. #braceletSummary is deliberately absent: it is sr-only.
           memory: ".bracelet-memory", memorySheet: ".bracelet-memory-sheet",
         };
         for (const [k, sel] of Object.entries(parts)) {
@@ -48513,8 +49323,8 @@ function buildDevApi() {
           // Points games get a plausible spread rather than a flat number, so the track
           // listing is eyeballed with the column it will really carry.
           // Only Here never fails a page, so a "missed" one is a page the clock took, and a
-          // cleared one lands anywhere on the ladder rather than at the top of it.
-          const pts = bonusGame.id === "only-here" ? (ok ? 1 + (n % 5) : 0)
+          // cleared one is paid what its rarest word was worth, as a played one is.
+          const pts = bonusGame.id === "only-here" ? (ok ? p.hand[p.optimal[0]].points : 0)
             // A missed Then What page still banked whatever picks it made, which is the
             // column the listing has to show off.
             : bonusGame.id === "then-what" ? (ok ? CHAIN_PAGE : n % CHAIN_PAGE)
@@ -48523,16 +49333,17 @@ function buildDevApi() {
             : ok ? Math.max(REDACT_MIN_POINTS, bonusPagePoints(bonusGame) - (n % 6)) : 0;
           bonusLog.push({
             n, ok, title: p.song.title,
+            top: bonusGame.id === "only-here" ? p.hand[p.optimal[0]].points : 0,
             peels: bonusGame.id === "redacted" && ok ? bonusPagePoints(bonusGame) - pts : 0,
             plain: bonusGame.id === "word-cloud",
-            ...(bonusGame.id === "so-many-signs" ? signsKept(p, pts) : {}),
+            said: bonusGame.id === "the-capitals" && !ok,
+            ...(bonusGame.id === "so-many-signs" ? signsKept(p, pts) : bonusGame.id === "only-here" ? { pts } : {}),
             note: bonusGame.id === "spot-the-slip" ? p.realWord
                 : bonusGame.id === "sing-it-back" ? p.answer
                 : bonusGame.id === "redacted" ? `${pts} pt${pts === 1 ? "" : "s"}`
                 : bonusGame.id === "then-what" ? `${pts} of ${CHAIN_PAGE}`
                 : bonusGame.id === "so-many-signs" ? ""
-                : bonusGame.id === "only-here" ? (ok ? `${pts} · ${p.hand[p.optimal[0]].word.toLowerCase()}`
-                                                        : p.hand[p.optimal[0]].word.toLowerCase())
+                : bonusGame.id === "only-here" ? p.hand[p.optimal[0]].word.toLowerCase()
                 : bonusGame.id === "aaron-or-jack" ? p.by
                 : bonusGame.id === "who-held-the-pen"
                     ? (p.by === "solo" ? "alone" : p.by === "one" ? "2 names" : "3+ names")
@@ -48755,6 +49566,8 @@ function buildDevApi() {
           bonusLog.push({ n, ok, title: song.title, album: song.album, words, handout, note: fmtTimeFine(secs) });
         }
         bonusRound = BONUS_ROUNDS;
+        flourishThisRun = false;
+        playRunFlourish();   // as endBonusRun does on the way here
         endRuthlessRun();
         return `${lens.label}: ${fmtTimeFine(bonusScore)}, ${named} named, ${Math.min(snaps, named)} on sight, ` +
           `${Math.min(handouts, named)} handed to you, ${wrong} wrong typed`;
@@ -49668,8 +50481,8 @@ function buildDevApi() {
       open: () => openChallenges("start"),
       start: (id) => startChallenge(id),
       // Where the live run stands against the bar it will actually be judged on, in the
-      // rule's own unit: the very numbers the results screen's goal line will print. Worth
-      // having separately from `getState()`, because the whole point of the goal line is that
+      // rule's own unit: the very numbers the results page will print. Worth
+      // having separately from `getState()`, because the whole point of them is that
       // a challenge's measure is often NOT the page count on screen: beads banked, characters
       // written, lines recalled word-for-word, rounds survived. Reads state, changes nothing.
       // null on One Of A Kind, which has no number to hit.
@@ -50672,7 +51485,10 @@ async function init() {
   $("statsBackBtn").addEventListener("click", () => backToPlace(statsBackTarget, doorScrollY.stats));
   // The daily pass's stub is a way into Stats, by the page's own.
   $("resultPodium").addEventListener("click", (e) => {
-    if (e.target.closest(".rp-pass-stats")) $("resultsStatsBtn").click();
+    if (!e.target.closest(".rp-pass-stats")) return;
+    const old = archivedDailyDate, day = dailyRunDate;   // an old day's way in is the way back, which lands there already
+    $("resultsStatsBtn").click();
+    if (!old) landOnStatsCalendar(day);
   });
   // Empty-state "start writing →" affordance: wherever a zero-data screen renders one, send the
   // player straight to the start screen's launchpad (same page-flip as a back tap). Delegated once
@@ -50954,15 +51770,36 @@ async function init() {
     flipInToScreen("start");
   });
   // Save the finished bracelet as a keepsake PNG (a torn notebook page).
-  $("saveBraceletBtn").addEventListener("click", saveBraceletPNG);
+  if (canSharePictures()) {
+    const btn = $("saveBraceletBtn");
+    btn.classList.add("bracelet-share");
+    setKeepsakeLabel(btn, SHARE_LABEL, "");
+    btn.querySelector(".keepsake-ic--copy").innerHTML = SHARE_MARK;
+    btn.addEventListener("pointerdown", () => { fontFaceCss().catch(() => {}); });   // the letters are the slow part, so they are fetched as the finger lands
+    btn.addEventListener("click", shareBraceletPNG);
+  } else $("saveBraceletBtn").addEventListener("click", saveBraceletPNG);
   $("downloadBraceletBtn")?.addEventListener("click", (e) => saveBraceletPNG(e, "download"));
   // The beads note opens a panel on the line below without the toggle leaving its own line.
   $("braceletGuide")?.addEventListener("click", () => setBraceletMemoryOpen(!braceletMemoryOpen()));
+  // The fold at the foot of the list. The button that opened it takes the focus back, and its row comes back into view.
+  $("braceletFold")?.addEventListener("click", () => {
+    const guide = $("braceletGuide"), row = guide.closest(".bracelet-keepsake");
+    setBraceletMemoryOpen(false);
+    if (row.getBoundingClientRect().top < 0) row.scrollIntoView({ block: "start", behavior: "instant" });
+    guide.focus({ preventScroll: true });
+  });
+  $("braceletRecap")?.addEventListener("click", (e) => { const song = e.target.closest(".recap-song"); if (song) openRecapSong(song); });
+  $("braceletRecap")?.addEventListener("keydown", (e) => {
+    if ((e.key !== "Enter" && e.key !== " ") || !e.target.classList.contains("recap-song")) return;
+    e.preventDefault();
+    openRecapSong(e.target);
+  });
   // Roll a finished classic run straight into endless play, carrying the score and the lives its misses cost.
   $("keepGoingBtn").addEventListener("click", () => startInfinite("3lives", { carry: encoreLives > 0 }));
   // Replay the run just finished, same mode (and the same Infinite rules), from page one.
   $("replayBtn").addEventListener("click", () => {
     if (!replayRun) return;
+    if (replayRun.type === "daily") { pressDailyTicket(); return; }   // the ticket's own door
     currentMode = replayRun.mode;
     if (replayRun.type === "infinite") startInfinite(replayRun.variant);
     else startGame();

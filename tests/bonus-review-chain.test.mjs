@@ -214,27 +214,31 @@ test("the note that the scraps can be tapped is on page one alone", () => {
 });
 
 test("the back cover prints the rarest word on every page missed, and Then What's count out of four", () => {
-  const note = (env, ok, isTimeout = false) => {
+  const row = (env, ok, isTimeout = false) => {
     const bonusLog = [];
     lift(APP, "settleBonusRound", { bonusLog, bonusRound: 1, BONUS_ROUNDS: 10, bonusScore: 0, ruthlessShown: 0, bonusEndless: false,
       nashvillePassed: false, isRuthlessRun: () => false, shortAlbum: (a) => a, SONG_ERA_AT_REVEAL: new Set(),
       settings: { autoAdvance: false }, $: () => ({ querySelectorAll: () => [], remove() {}, addEventListener() {}, innerHTML: "", value: "" }), CHAIN_PAGE: 4, ...env }).settleBonusRound(ok, "", isTimeout);
-    return bonusLog[0].note;
+    return bonusLog[0];
   };
+  const note = (...a) => row(...a).note;
   const only = (i, extra) => ({ bonusGame: { id: "only-here" }, bonusPuzzle: { song: { title: "x", album: "y" }, hand, optimal: [0] },
     onlyPlayed: i === null ? null : { ...hand[i], i, best: i === 0 }, bonusPageScore: () => (i === null ? 0 : hand[i].points), ...extra });
-  assert.equal(note(only(0), true), "5 · outskirts");
+  assert.equal(note(only(0), true), "outskirts");
   assert.equal(note(only(1), false), "outskirts", "not the word that was tapped instead");
   assert.equal(note(only(null), false, true), "outskirts");
   assert.equal(note(only(0, { bonusEndless: true }), true), "outskirts");
   assert.equal(note(only(1, { bonusEndless: true }), false), "outskirts");
+  // What it paid stands beside the word in a column of its own, on a miss too, since every card pays something.
+  assert.deepEqual([[0, true], [1, false], [null, false]].map(([i, ok]) => row(only(i), ok).pts), [hand[0].points, hand[1].points, 0]);
+  assert.equal("pts" in row(only(0, { bonusEndless: true }), true), false, "an endless page is worth one page");
   const chain = { bonusGame: { id: "then-what" }, bonusPuzzle: { song: { title: "x", album: "y" } }, bonusPageScore: () => 3 };
   assert.equal(note(chain, false), "3 of 4");
   assert.equal(note({ ...chain, bonusEndless: true }, false), "y");
   // Held whole beside a long title, like any other count.
   const isCount = new RegExp(liftSource(APP, "endBonusRun").match(/: \/(\^\\d\+ .*?\$)\/\.test\(t\.note\) \? " is-count"/)[1]);
   for (const n of ["3 of 4", "4 pts", "2 peeled"]) assert.match(n, isCount);
-  assert.doesNotMatch("5 · outskirts", isCount);
+  assert.doesNotMatch("outskirts", isCount);
 });
 
 test("a line of the verse is a block from the moment it is inked in, so the next pick never breaks it elsewhere", () => {

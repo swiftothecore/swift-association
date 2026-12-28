@@ -41,26 +41,29 @@ test('the way home off a finished run leaves the Stats back link alone', () => {
 /* ---------- The finished run's colour wash ---------- */
 
 // The app's own page switch and turn back, over three pages and a stand-in desk.
-function desk(washAtTheEnd) {
+function desk(washAtTheEnd, ending = 'results') {
   let wash = washAtTheEnd;
   const page = (active) => {
     const on = new Set(active ? ['active'] : []);
     return { style: {}, classList: { add: (c) => on.add(c), remove: (c) => on.delete(c), contains: (c) => on.has(c) } };
   };
   const env = {
-    resultsEra: '', screens: { results: page(true), records: page(false), start: page(false), ruthless: page(false) },
+    endingEra: {}, screens: { results: page(ending === 'results'), bonusplay: page(ending === 'bonusplay'), records: page(false), start: page(false), ruthless: page(false) },
+    activeScreenName: () => Object.keys(env.screens).find((n) => env.screens[n].classList.contains('active')),
     noteTyping() {}, document: { body: { dataset: {}, getAttribute: () => wash }, fonts: { status: 'loaded' } }, applyEra: (era) => { wash = era; }, flipDisabled: () => true,
   };
   const fns = lift('../../js/app.js', ['showScreen', 'flipInToScreen'], env);
   return { ...fns, wash: () => wash };
 }
 
-test('a results page keeps its wash through a visit to a panel', () => {
-  const d = desk('midnight');
-  d.showScreen('records');
-  assert.equal(d.wash(), 'gold', 'the panel is the plain desk');
-  d.flipInToScreen('results');
-  assert.equal(d.wash(), 'midnight');
+test('a results page or a back cover keeps its wash through a visit to a panel', () => {
+  for (const ending of ['results', 'bonusplay']) {
+    const d = desk('midnight', ending);
+    d.showScreen('records');
+    assert.equal(d.wash(), 'gold', 'the panel is the plain desk');
+    d.flipInToScreen(ending);
+    assert.equal(d.wash(), 'midnight', ending);
+  }
 });
 
 test('turning back to any other page leaves it on the gold desk', () => {

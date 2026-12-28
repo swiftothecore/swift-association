@@ -150,10 +150,11 @@ test('the colour-blind palette restrings a finished bracelet and leaves its post
   const strung = [];
   const names = ['redrawUnderSettings', 'repaintFinishedBracelet'].filter(has);
   const opts = { colors: { Red: 'old' }, total: 13 };
+  const pool = [{ title: 'Clean' }];   // the run's own songs, which a guest has taken back by now
   const over = (o) => lift(APP, names, { SETTINGS_DRAWN_IN: new Set(['colorBlindAlbums', 'clock']), screens: screensAt('results'), albumPalette: () => ({ Red: 'new' }),
-    finishedStrand: { results: [true], albums: ['Red'], opts: o }, postmarkAt: 'then', dailyResultIsSealed: () => false, multiRuleActive: () => false, renderFinishedBracelet: (r, a, x) => strung.push(x) }).redrawUnderSettings('colorBlindAlbums');
+    finishedStrand: { results: [true], albums: ['Red'], opts: o }, recapPool: pool, turnRecap: null, postmarkAt: 'then', dailyResultIsSealed: () => false, multiRuleActive: () => false, renderFinishedBracelet: (r, a, x) => strung.push(x) }).redrawUnderSettings('colorBlindAlbums');
   over(opts);
-  assert.deepEqual(strung, [{ colors: { Red: 'new' }, total: 13, postmarkAt: 'then' }]);
+  assert.deepEqual(strung, [{ colors: { Red: 'new' }, total: 13, pool, postmarkAt: 'then' }]);
   over({ beadTints: ['#123'] });
   assert.equal(strung[1].colors, undefined, "a guest's strand stays in the guest's own colours");
 });

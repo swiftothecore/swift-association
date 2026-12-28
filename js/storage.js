@@ -724,12 +724,13 @@ export function recordRuthlessRun(lensId, seconds, gaveUp = 0, date = null) {
   const all = loadRuthless();
   const e = all[lensId] || {};
   const isBest = !ruthlessEntry(e).plays || seconds < e.best;
+  const was = ruthlessEntry(e).best;   // the time a new best took the place of, for the card to say
   if (isBest) { e.best = seconds; e.bestGaveUp = gaveUp; e.date = date || null; }
   e.plays = (e.plays || 0) + 1;
   e.last = seconds;
   all[lensId] = e;
   saveRuthless(all);
-  return { ...ruthlessEntry(e), isBest };
+  return { ...ruthlessEntry(e), isBest, was };
 }
 export function resetRuthless() {
   try { localStorage.removeItem(RUTHLESS_KEY); } catch (e) { /* ignore */ }

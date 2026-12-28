@@ -86,7 +86,9 @@ test("the turn runs in a fixed, clipped interaction layer with locked geometry",
   assert.match(app, /widthSentinel\.style\.cssText = `position:absolute;[\s\S]*?width:\$\{documentWidth\}px/);
   assert.match(app, /holdAttribute\(app, "aria-busy", "true"\);/);
   assert.match(app, /window\.addEventListener\("resize", finishActivePageTurn\);/);
-  assert.match(app, /const scrollX = window\.scrollX;\s*const scrollY = window\.scrollY;/);
+  assert.match(app, /const scrollX = window\.scrollX;\s*let scrollY = window\.scrollY;/);
+  // Only an ending moves it, and by turning the held place with the page: left behind, holdScrollPosition put the page back down.
+  assert.equal(occurrences(app, "goTop() { scrollY = 0; window.scrollTo({ top: 0, behavior: \"instant\" }); },"), 1);
   assert.match(app, /holdScrollPosition\(\) \{[\s\S]*?window\.scrollTo\(scrollX, scrollY\);/);
   assert.match(app, /window\.addEventListener\("scroll", holdActivePageTurnScroll/);
   assert.doesNotMatch(app, /window\.addEventListener\("scroll", finishActivePageTurn/);

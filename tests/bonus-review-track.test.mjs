@@ -198,7 +198,7 @@ test('quitting an album goes to the board of albums, and its other doors where t
 /* ---------- The finished sheet ---------- */
 
 function headFor({ marks = [{ n: 1, t: 3 }, { n: 2, t: 15.4 }, { n: 3, t: 17 }], wrong = 0, rec, secs }) {
-  const env = { trackSheet: sheet(), trackWrong: wrong, trackMarks: marks, escapeHtml: (s) => s, trackEndSleeve: () => '<svg></svg>' };
+  const env = { trackSheet: sheet(), trackWrong: wrong, trackMarks: marks, escapeHtml: (s) => s, censor: (s) => s, trackEndSleeve: () => '<svg></svg>' };
   const html = lift(APP, ['trackEndHead', 'trackSecsSaid', 'trackLongestPause', 'fmtTimeFine'], { ...env, roundHundredth: (s) => Math.round(s * 100) / 100 }).trackEndHead(rec, secs);
   return { html, said: html.replace(/&nbsp;/g, ' ').replace(/<[^>]+>/g, '|').replace(/\|+/g, '|') };
 }
@@ -213,16 +213,19 @@ test('a new best says what it beat, and is the only run stamped', () => {
   assert.match(first.said, /Straight down the sleeve/);
   assert.doesNotMatch(first.html, /tbt-stamp|was 0|best 0/);
   const slower = headFor({ rec: { isBest: false, plays: 4, best: 18.26, was: 18.26 }, secs: 21.2, wrong: 5 });
-  assert.match(slower.said, /You got there in the end\./);
+  assert.match(slower.said, /2\.94 seconds slower than your best\./, "the clock is the score, so the line answers that before the wrong titles");
+  assert.match(headFor({ rec: { isBest: false, plays: 4, best: 21.2, was: 21.2 }, secs: 21.2 }).said, /Level with your best\./);
+  assert.match(headFor({ rec: { isBest: true, plays: 1, best: 21.2, was: 0 }, secs: 21.2, wrong: 5 }).said, /You got there in the end\./);
   assert.match(slower.said, /3 tracks · 5 wrong · \|best 0:18\.26/);
   assert.doesNotMatch(slower.html, /tbt-stamp/);
 });
 
 test('it names the track that took longest, the first timed from the clock starting', () => {
   const rec = { isBest: true, plays: 1, best: 17, was: 0 };
-  assert.match(headFor({ rec, secs: 17 }).said, /longest pause: \|track 2, 12\.4 seconds/);
-  assert.match(headFor({ rec, secs: 17, marks: [{ n: 1, t: 9 }, { n: 2, t: 10 }] }).said, /track 1, 9\.0 seconds/);
-  assert.match(headFor({ rec, secs: 90, marks: [{ n: 1, t: 1 }, { n: 2, t: 73.5 }] }).said, /track 2, 1:12\.50/);
+  const [one, two] = sheet().slots.map((s) => s.title);
+  assert.ok(headFor({ rec, secs: 17 }).said.includes(`longest pause: ${two}, |12.4 seconds`));
+  assert.ok(headFor({ rec, secs: 17, marks: [{ n: 1, t: 9 }, { n: 2, t: 10 }] }).said.includes(`: ${one}, |9.0 seconds`));
+  assert.ok(headFor({ rec, secs: 90, marks: [{ n: 1, t: 1 }, { n: 2, t: 73.5 }] }).said.includes(`: ${two}, |1:12.50`));
 });
 
 test('a new best hands back the time it took the place of', async () => {
@@ -244,14 +247,15 @@ test('the finished sheet wears the sleeve the picker will show', () => {
 });
 
 test('what the head says is said aloud after the page takes the keyboard, a full stop to each line', () => {
-  const lines = ['0:21.20', 'You beat your best by 26.19 seconds.', '3 tracks · 4 wrong · was 0:47.39'], asked = [];
+  const lines = ['0:21.20', 'You beat your best by 26.19 seconds.', '3 tracks\u00a0· 4 wrong · was 1:47.39'], asked = [];
   const el = { style: {}, addEventListener() {}, prepend() {}, set textContent(_) { assert.fail('said before the page was focused'); } };
-  const env = { $: () => el, document: { createElement: () => ({ querySelectorAll: () => lines.map((textContent) => ({ textContent })) }) },
+  const env = { $: () => el, document: { body: { classList: { add() {} } }, createElement: () => ({ querySelectorAll: (sel) => { asked.sel = sel; return lines.map((textContent) => ({ textContent })); }, querySelector: () => null }) },
     bonusEnded: true, sayNext: (said, still) => asked.push([said, still]),
-    asSentence: new Function(`${read('js/app.js').match(/^const asSentence = .*$/m)[0]} return asSentence;`)() };
-  lift(APP, 'closeTrackSheet', env).closeTrackSheet('');
+    asSentences: new Function(`${read('js/app.js').match(/^const asSentence = .*$/m)[0]} ${read('js/app.js').match(/^const asSentences = .*$/m)[0]} return asSentences;`)(), plural: (n, one) => `${n} ${one}${n === 1 ? '' : 's'}` };
+  lift(APP, ['closeTrackSheet', 'timeSaid'], env).closeTrackSheet('');
   assert.equal(asked.length, 1);
-  assert.equal(asked[0][0](), '0:21.20. You beat your best by 26.19 seconds. 3 tracks · 4 wrong · was 0:47.39.');
+  assert.equal(asked[0][0](), '21.20 seconds. You beat your best by 26.19 seconds. 3 tracks, 4 wrong, was 1 minute 47.39 seconds.', 'and a time is said as one');
+  assert.equal(asked.sel, '.tbt-end-words > :not(.tbt-keep)', 'and the two picture buttons beside the lines are not read as one of them');
   assert.equal(asked[0][1](), true);
   env.bonusEnded = false;
   assert.equal(asked[0][1](), false, 'not over a sheet begun again');

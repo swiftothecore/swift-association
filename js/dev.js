@@ -1411,7 +1411,7 @@ export function initDev(api) {
         btn("shut the ball", () => toast(api.keepsakes.deskReset()), "warn")),
     // The results screen's "also found" line, which otherwise only appears on a run that
     // happened to turn something up. The count is per shelf, so 2 draws four objects and 4
-    // draws eight, which is where the "+N" unfold starts.
+    // draws eight, which is where "and 5 more" starts.
     row("found recap", foundN, btn("show on results", () => toast(api.keepsakes.recap(+foundN.value)))),
     // Stickers share the keepsakes drawer but not the polaroid grid. "unlock" is the real path,
     // toast and chime included; the other two write the store, for flipping the whole shelf

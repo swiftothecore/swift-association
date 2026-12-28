@@ -10,6 +10,7 @@ const APP = '../../js/app.js';
 // A ruler for the card builders, which measure with a canvas: every glyph is a fixed share of the
 // type size, near enough to Caveat's and Courier Prime's own averages.
 globalThis.document ??= {
+  documentElement: {},
   querySelector: () => null,
   createElement: () => ({ getContext: () => ({
     font: '',
@@ -84,13 +85,13 @@ test('a long signature on a back cover stops short of the date line', () => {
 
 // The card's chips for a finished run, as "value label" strings, headline first.
 function cardChips(over) {
-  const env = { window: {}, document: { documentElement: { dataset: {} } }, settings: {}, $: () => ({ innerHTML: '' }),
+  const env = { window: {}, document: { documentElement: { dataset: {} }, body: { dataset: {} } }, settings: {}, $: () => ({ innerHTML: '' }),
     Date, TOTAL_ROUNDS: 13, todayKey: () => '2026-12-21', GAMETYPE_LABELS: { classic: 'Classic' }, GUESTS: [{ id: 'g', name: 'A Guest' }],
     roundResults: Array(13).fill(true), roundTimes: Array(13).fill(4), gameTimedRounds: 13, gameTimeSum: 52, verseBonus: 6, hintsUsed: 0,
     currentMode: { label: 'Normal', seconds: 10 }, customInfinite: () => false, customSessionLen: 13, customPreset: null,
-    challengeCard: null, focusAlbum: null, guestRunId: null, ruthlessCard: null, dailyResultIsSealed: () => false,
+    challengeCard: null, currentChallenge: null, focusAlbum: null, guestRunId: null, ruthlessCard: null, dailyResultIsSealed: () => false,
     fmtTime: (s) => `0:${s}`, fmtClock: () => '', ...over };
-  const { buildCardMeta } = lift(APP, ['buildCardMeta', 'tallyTime', 'relaxedStopwatch'], env);
+  const { buildCardMeta } = lift(APP, ['buildCardMeta', 'tallyTime', 'relaxedStopwatch', 'verseRuleActive', 'inkRuleActive'], env);
   const meta = buildCardMeta();
   return [...meta.headline, ...meta.stats].map((c) => `${c.v} ${c.l}`);
 }
@@ -108,6 +109,11 @@ test('a saved card keeps the time and the verse bonus its results page printed',
     assert.ok(chips.includes('0:52 time taken'), `${name} lost its time: ${chips.join(', ')}`);
     assert.ok(chips.includes('+6 verse bonus'), `${name} lost its verse bonus: ${chips.join(', ')}`);
   }
+  // Except on the two cards made of nothing but lines, whose results page leaves the bonus out as well.
+  for (const rule of ['verse', 'ink']) {
+    const chips = cardChips({ ...runs.challenge, currentChallenge: { rule } });
+    assert.ok(!chips.some((c) => /verse bonus/.test(c)), `${rule}: ${chips.join(', ')}`);
+  }
   const ruthless = cardChips({ gameType: 'ruthless', ruthlessCard: { lens: 'Chorus', secs: 90, named: 8, pages: 10 } });
   assert.ok(!ruthless.some((c) => /verse bonus/.test(c)), 'a Ruthless run sings nothing; the bonus was the last run\'s');
   assert.ok(!cardChips({ gameType: 'classic', verseBonus: 0 }).some((c) => /verse bonus/.test(c)));
@@ -119,7 +125,7 @@ test('finishing a Track by Track sheet brings the time to the player', () => {
   const calls = [];
   const env = { performance, ruthlessStart: 0, trackSheet: { album: 'Red' }, motionReduced: () => true,
     recordTrackRun: () => ({}), snapTrackGrid: () => calls.push('snap'), $: () => ({ style: {}, prepend() {}, addEventListener() {} }),
-    document: { createElement: () => ({ querySelectorAll: () => [{ textContent: '0:31.22' }] }) },
+    document: { body: { classList: { add() {} } }, createElement: () => ({ querySelector: () => null, querySelectorAll: () => [{ textContent: '0:31.22' }] }) },
     focusScreen: (name) => calls.push('focus ' + name), window: { scrollTo: (o) => calls.push('scroll ' + o.top) } };
   lift(APP, ['endTrackRun', 'closeTrackSheet'], env).endTrackRun();
   assert.deepEqual(calls, ['snap', 'focus bonusplay', 'scroll 0'], 'the sheet was left at its last track with its result off the top');
@@ -129,10 +135,10 @@ test('a Ruthless card restrings its bracelet when the album palette is switched'
   const drawn = [];
   const env = { finishedStrand: { results: [true], albums: ['Red'], opts: { colors: 'old', total: 10 } }, dailyResultIsSealed: () => false,
     screens: { results: { classList: { contains: (c) => c === 'rl-end' || c === 'active' } } }, albumPalette: () => 'new',
-    braceletMemoryOpen: () => false, postmarkAt: 'then', setBraceletMemoryOpen: () => {}, $: () => null,
+    braceletMemoryOpen: () => false, postmarkAt: 'then', setBraceletMemoryOpen: () => {}, $: () => null, recapPool: ['the run\'s own songs'],
     renderFinishedBracelet: (r, a, opts) => drawn.push(opts) };
   lift(APP, 'repaintFinishedBracelet', env).repaintFinishedBracelet();
-  assert.deepEqual(drawn, [{ colors: 'new', total: 10, postmarkAt: 'then' }], 'the strand on the card kept the old colours');
+  assert.deepEqual(drawn, [{ colors: 'new', total: 10, pool: ['the run\'s own songs'], postmarkAt: 'then' }], 'the strand on the card kept the old colours');
 });
 
 test('the track being written is scrolled clear of the writing line stuck over the foot of the window', () => {

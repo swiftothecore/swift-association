@@ -21,18 +21,20 @@ function shelfResult(end, score, rec, extra) {
     focusDifficulty: 'ultra', currentMode: { ...MODES.ultra }, score, hintsUsed: 0, devNoLog: true,
     roundResults: [], roundBeadTints: [],
     loadAlbumFocus: () => ({}), albumFocusRecord: () => rec, guestRecord: () => rec,
-    escapeHtml: String, ...extra,
+    escapeHtml: String, clauseSpans: String, quiltEntry: () => ({}), ...extra,
   };
-  lift(APP, end, env)[end]();
+  lift(APP, [end, 'runEndHTML', 'metaClauses'], env)[end]();
   return parts.resultPodium.innerHTML;
 }
 
 test('a run that falls short on an album or a guest already won does not say it is still to be won', () => {
   const album = { focusAlbum: 'Red' }, guest = { guestRunId: GUESTS[0].id };
-  assert.match(shelfResult('endAlbumFocus', 5, { beaten: true, diffs: {} }, album), /not this time: score 9\/13/);
-  assert.match(shelfResult('endGuest', 5, { admitted: true, diffs: {} }, guest), /not this time: every one/);
-  assert.match(shelfResult('endAlbumFocus', 5, { beaten: false, diffs: {} }, album), /not yet: score 9\/13/);
-  assert.match(shelfResult('endGuest', 5, { admitted: false, diffs: {} }, guest), /not yet: every one/);
+  assert.match(shelfResult('endAlbumFocus', 5, { beaten: true, diffs: {} }, album), /not this time</);
+  assert.doesNotMatch(shelfResult('endAlbumFocus', 5, { beaten: true, diffs: {} }, album), /not yet|to sew it in/);
+  assert.match(shelfResult('endGuest', 5, { admitted: true, diffs: {} }, guest), /not this time</);
+  assert.doesNotMatch(shelfResult('endGuest', 5, { admitted: true, diffs: {} }, guest), /not yet|gets you in/);
+  assert.match(shelfResult('endAlbumFocus', 5, { beaten: false, diffs: {} }, album), new RegExp(`not yet<[^]*get ${ALBUM_FOCUS_TARGET} right to sew it in`));
+  assert.match(shelfResult('endGuest', 5, { admitted: false, diffs: {} }, guest), new RegExp(`not yet<[^]*all ${TOTAL_ROUNDS} gets you in`));
 });
 
 test('Choose Your Path does not offer Pocket Hints to a player who has hints switched off', () => {

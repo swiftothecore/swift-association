@@ -1,49 +1,8 @@
 // The pages that open over Stats with a step of browser history of their own: a blot's Songbook, the
-// graph's Records, and a punched day's Daily. Driven on a stand-in tab, whose history fires popstate as a browser's does.
+// graph's Records, and a punched day's Daily. Driven on a stand-in tab (helpers/tab.mjs).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { lift } from "./helpers/lift.mjs";
-
-const APP = "../../js/app.js";
-const source = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
-const PANEL_ROUTES = { stats: "stats", songbook: "songbook", records: "records", glossary: "glossary", charms: "achievements" };
-
-function tab() {
-  const entries = [{ url: "/", state: null }], queue = [];
-  let at = 0, pop = null;
-  const go = (by) => queue.push(() => { if (entries[at + by]) { at += by; pop(); } });
-  const history = {
-    get state() { return entries[at].state; },
-    pushState: (state, _, url) => { entries.splice(at + 1); entries.push({ url, state }); at++; },
-    replaceState: (state, _, url = entries[at].url) => { entries[at] = { url, state }; },
-    back: () => go(-1), forward: () => go(1),
-  };
-  let shown = "start";
-  const screens = new Proxy({}, { get: (_, name) => ({ classList: { contains: () => shown === name } }) });
-  const show = (name, done) => { shown = name; done?.(); };
-  const env = {
-    history, screens, PANEL_ROUTES, ROUTE_SLUGS: Object.fromEntries(Object.entries(PANEL_ROUTES).map(([a, b]) => [b, a])), routeUnder: {},
-    location: { get pathname() { return entries[at].url; }, search: "", hash: "" }, window: { scrollY: 0, addEventListener: (_, f) => { pop = f; } },
-    BOARD_PAGES: {}, activeScreenName: () => shown, liveRunScreen: () => null, giveRunStep() {}, frontPageAtTop() {}, scrollBackToAuto() {}, takeRunStep() {}, steppingBack: false,
-    routing: false, routeOwned: false, goingHome: false, leavingForRun: false, bonusEnded: false, settings: { firstRunDone: true }, SONGLESS_ROUTES: [],
-    notebookStillShut: () => false, flipInToScreen: show, flipAwayToScreen: show, renderStartPickers() {}, placeWindowAfterTurn() {},
-    songbookBackTarget: "start", songbookBackScrollY: 0, songbookBackAlbum: null, recordsBackTarget: "start", doorScrollY: {}, backWithoutLoop: (_, from) => from, noteDoor() {}, renderRecordsPage() {}, statsView: {}, renderSongbook() {}, revealAfterFlip() {},
-    archivedDailyDate: null, statsBackTarget: "start", loadDailyResult: (d) => (d === "2026-12-16" ? {} : null),
-    showDailyResult: () => show("results"), applyAgainBtnLabel() {}, refreshStatsLayout() {}, landOnStatsCalendar: (d) => { env.landed = d; }, renderStats() {},
-    closeFullSong() {}, closeCustomModal() {}, closeKeepsakes() {}, closeSettings() {}, closeFirstRun() {}, leaveBonusGame() {},
-    $: () => ({ style: {}, querySelectorAll: () => [], querySelector: () => null }),
-  };
-  lift(APP, ["currentRouteSlug", "pushRoute", "overStats", "steppedBackOver", "routeTo", "backToScreen", "backToPlace", "openSongbook", "closeSongbook", "openRecords", "closeRecords",
-    "openArchivedDaily", "openDailyOffStats", "closeArchivedDaily", "clearRoute"], env);
-  env.routeOpeners = { stats: () => { env.routeTo("stats", "start"); show("stats"); }, songbook: () => env.openSongbook(history.state?.over === "stats" ? "stats" : "start"),
-    records: () => env.openRecords(history.state?.over === "stats" ? "stats" : "start") };
-  const from = source.indexOf('window.addEventListener("popstate"');
-  new Function("env", `with (env) { ${source.slice(from, source.indexOf("\n});\n", from) + 4)} }`)(env);
-  const settle = () => { let n = 0; while (queue.length && n++ < 20) queue.shift()(); assert.ok(n < 20, "it never stops stepping"); return [shown, entries[at].url]; };
-  return { env, entries, settle, back: () => { history.back(); return settle(); }, forward: () => { history.forward(); return settle(); },
-    stats: () => { env.routeOpeners.stats(); return settle(); }, home: () => { env.backToPlace("start"); return settle(); } };
-}
+import { tab, source } from "./helpers/tab.mjs";
 
 test("browser back off a blot's Songbook is Stats, and then the front page", () => {
   const t = tab();

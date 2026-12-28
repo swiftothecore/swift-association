@@ -68,12 +68,12 @@ test("a sealed Daily opened from the Songbook has a Stats calendar drawn to turn
 
 /* ---------- Browser back off a finished shelf game ---------- */
 
-function popOn(bonusEnded) {
+function popOn(bonusEnded, stepBackToEnding = () => false) {
   const start = app.indexOf('window.addEventListener("popstate",');
   const calls = [];
   let pop = null;
   const ctx = vm.createContext({
-    screens: screensOn("bonusplay"), bonusEnded, routing: false, goingHome: false, leavingForRun: false, PANEL_ROUTES: {}, routeOpeners: {},
+    screens: screensOn("bonusplay"), bonusEnded, stepBackToEnding, routing: false, goingHome: false, leavingForRun: false, PANEL_ROUTES: {}, routeOpeners: {},
     history: { state: null }, BOARD_PAGES: {}, activeScreenName: () => "bonusplay", setTimeout() {},
     window: { addEventListener: (_, fn) => { pop = fn; } }, currentRouteSlug: () => null,
     clearRoute: () => calls.push("clearRoute"), leaveBonusGame: (to, o) => calls.push(`leave:${to}:${o.flip}`),
@@ -88,6 +88,7 @@ function popOn(bonusEnded) {
 test("browser back leaves a finished shelf game for the front page, and never a live one", () => {
   assert.deepEqual(popOn(true), ["leave:start:false", "back:start"]);
   assert.deepEqual(popOn(false), ["asks"]);
+  assert.deepEqual(popOn(true, () => true), [], "a drawer over the back cover takes the press, and the cover stays");
 });
 
 /* ---------- The pinned goal's door ---------- */

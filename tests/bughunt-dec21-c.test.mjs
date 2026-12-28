@@ -141,7 +141,7 @@ test('a zine with nothing to deal says so on the shelf and is not marked as play
   const deal = (puzzle, screen) => {
     const marked = [], notes = [];
     const env = {
-      bonusDead: false, bonusEndless: false, bonusRound: 0, BONUS_ROUNDS: 10, bonusLog: [], bonusRecentSongs: [],
+      bonusEnded: false, bonusDead: false, bonusEndless: false, bonusRound: 0, BONUS_ROUNDS: 10, bonusLog: [], bonusRecentSongs: [],
       onlyDealt: new Set(), slipDealt: new Set(), bonusGame: { id: 'spot-the-slip', name: 'Spot the Slip' },
       buildBonusPuzzle: () => puzzle, isRuthlessRun: () => false, bonusBansRepeats: () => true, activeScreenName: () => screen,
       notePlayed: (cat, key) => marked.push(`${cat}:${key}`), countRun: (cat, key) => marked.push(`count ${cat}:${key}`),

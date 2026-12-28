@@ -16,6 +16,21 @@
 
 import { TAPE_PRINTS } from "./tapeprints.js";
 import { escapeTags as esc } from "./util.js";
+import { inkSidebearing } from "./inkedge.js";
+
+// A line's own first letter sits a little in from where the line starts, by a different amount for each letter.
+// The page pulls every line back by it (js/inkedge.js), and a picture's lines are pulled back by the same table.
+export const inkIn = (text, size, family = "Caveat", weight = 700) => size * inkSidebearing(Array.from(String(text))[0] || "", family, weight);
+// How far the ink of a handwritten number runs past the end of its box, in em: its last figure leans over whatever
+// it is set to end on. Less than nothing for one that stops short.
+export function inkPast(text) {
+  try {
+    const ctx = inkPast._c || (inkPast._c = document.createElement("canvas").getContext("2d"));
+    ctx.font = "700 100px Caveat, cursive";
+    const m = ctx.measureText(String(text));
+    return Number.isFinite(m.actualBoundingBoxRight) ? +((m.actualBoundingBoxRight - m.width) / 100).toFixed(3) : 0;
+  } catch (e) { return 0; }
+}
 
 const FONT_FILES = [
   { family: "Caveat",        weight: "400 700", style: "normal", file: "fonts/caveat-latin.woff2" },
@@ -152,14 +167,9 @@ export const TAPE_DEFS =
     `<rect width="1" height="10" fill="rgba(74,62,42,0.06)"/>` +
   `</pattern>`;
 
-// The perfect headline's gold foil, deep enough at every stop to read on bare paper: a paler centre
-// washed the 13's slash out. Bounding-box units, so each number catches its own light.
-const FOIL_DEF =
-  `<linearGradient id="cardFoil" x1="0" y1="0" x2="1" y2="0.18">` +
-    `<stop offset="0" stop-color="#93670f"/><stop offset=".3" stop-color="#c99a2e"/>` +
-    `<stop offset=".47" stop-color="#ebcf7c"/><stop offset=".62" stop-color="#c99a2e"/>` +
-    `<stop offset="1" stop-color="#93670f"/>` +
-  `</linearGradient>`;
+// A perfect run's numbers, in the one flat gold its results page prints them in (.card.perfect .final-score .big in
+// styles.css: keep the two in step). [day, night], and the pair high contrast has.
+const PERFECT_GOLD = ["#a97a14", "#e9c25a"], PERFECT_GOLD_HC = ["#7a5600", "#ffd766"];
 
 // The card's tape has a frosted cream base even at night. Use the same day
 // tiles as the Mastery rolls, centring the single staff in the visible strip.
@@ -179,6 +189,22 @@ function dailyStamp(date, night) {
   return `<g transform="translate(591 86) rotate(-5)" fill="${ink}" opacity=".91">` +
     `<rect x="-119" y="-22" width="238" height="44" rx="3" stroke="${ink}" stroke-width="2" fill="none"/>` +
     `<text font-family="Courier Prime" font-size="${size}" font-weight="700" letter-spacing="1" text-anchor="middle" y="6">${esc(text)}</text></g>`;
+}
+
+// The other two things that corner can hold. NEW BEST is cut to the pattern of the Daily's date: its ink, its
+// rule, its lettering, and its tilt. A challenge's wax is the game's own seal, its ink on the text's right edge.
+export const CARD_STAMP_W = 136, CARD_SEAL_W = 84;
+function newBestStamp(night) {
+  const ink = night ? "#f29485" : "#a3483d", w = CARD_STAMP_W - 2;
+  return `<g transform="translate(${710 - w / 2} 86) rotate(-5)" fill="${ink}" opacity=".91">` +
+    `<rect x="${-w / 2}" y="-22" width="${w}" height="44" rx="3" stroke="${ink}" stroke-width="2" fill="none"/>` +
+    `<text font-family="Courier Prime" font-size="20" font-weight="700" letter-spacing="1" text-anchor="middle" x=".5" y="6">NEW BEST</text></g>`;
+}
+function waxSeal(markup) {
+  const [open] = /^<svg\b[^>]*>/.exec(markup.trim()) || [""];
+  if (!open) return "";
+  const box = open.replace(/ (?:x|y|width|height)="[^"]*"/g, "").replace("<svg", '<svg x="615" y="32" width="108" height="108"');
+  return box + markup.trim().slice(open.length);
 }
 
 // The row both keepsakes end on: the player's signature on the left, the date, time and domain on
@@ -220,6 +246,21 @@ export function signOffLine(meta, { left, right, y, size, ink }) {
   return sig + `<text x="${right}" y="${y}" text-anchor="end" font-family="Courier Prime" font-size="${size}" letter-spacing="0.4" fill="${ink}">${esc(footer)}</text>`;
 }
 
+// One Of A Kind's song, marked as its results page marks it (.hunt-song and .hunt-strike in styles.css: keep the two
+// in step): the highlighter behind one that was found, the red pen through one that got away. `w` is the title's width.
+function songMark(mark, cx, y, size, w, night) {
+  const x0 = cx - w / 2 - size * 0.2, x1 = cx + w / 2 + size * 0.2;
+  if (mark === "found") {
+    const top = y - size * 0.53, bot = y + size * 0.12, lean = (bot - top) * 0.25;
+    const band = (a, b) => `<path d="M${(a + lean).toFixed(1)} ${top.toFixed(1)}H${b.toFixed(1)}L${(b - lean).toFixed(1)} ${bot.toFixed(1)}H${a.toFixed(1)}Z"/>`;
+    return `<g fill="${night ? "rgba(242,184,56,0.36)" : "rgba(247,201,72,0.6)"}">${band(x0, x1)}` +
+      (night ? "" : band(x0, x0 + size * 0.3) + band(x1 - size * 0.3, x1)) + `</g>`;   // by day the ink pools where the pen lands and lifts
+  }
+  if (mark === "struck") return `<path transform="translate(${x0.toFixed(1)} ${(y - size * 0.38).toFixed(1)}) scale(${((x1 - x0) / 400).toFixed(4)} ${(size * 0.34 / 16).toFixed(4)})" fill="${night ? "#e58a84" : "#b23a3a"}"` +
+    ` d="M3 11.4C1.6 10.6 1.7 8.9 3.4 8.4C52 6.3 104 7.9 158 6.6C221 5.1 289 6.2 344 4.3C364 3.6 381 3.4 397.6 2.6C398.9 2.6 398.8 3.6 397.7 3.8C380 5.4 363 6.1 345 7C288 9.4 222 8.3 159 10C105 11.4 53 10 3 11.4Z"/>`;
+  return "";
+}
+
 export function buildCardSVG(meta, fontCss) {
   const daily = !!meta.dailyDate;
   const v = meta.vars;
@@ -259,14 +300,15 @@ export function buildCardSVG(meta, fontCss) {
   const stats = (meta.stats || []).slice(0, 6);
   const divY = by + bh + 24;
   const heroY = divY + 84;
-  const sy = headline.length ? heroY + 76 : divY + 42;
+  const sy = headline.length ? heroY + (headline[0].song ? 84 : 76) : divY + 42;   // a title's tails push the small print down
   const chipSize = headline.length ? 30 : 40;
   const labelDy = headline.length ? 21 : 22;
   const rowSizes = stats.length > 4
     ? [Math.ceil(stats.length / 2), Math.floor(stats.length / 2)]
     : [stats.length];
   const statRowGap = headline.length ? 50 : 58;
-  const H = Math.round(sy + (daily ? 77 : headline.length ? 137 : 116) + (rowSizes.length - 1) * statRowGap);
+  // With nothing for the small row, the page is cut where the Daily's is.
+  const H = Math.round(sy + (daily || headline.length && !stats.length ? 77 : headline.length ? 137 : 116) + (rowSizes.length - 1) * statRowGap);
 
   // faint ruled feint across the page
   let rules = "";
@@ -281,25 +323,27 @@ export function buildCardSVG(meta, fontCss) {
   // Fixed inks keep the result independent of the randomly chosen finale era.
   const ink = v.ink;
   const pen = daily ? (meta.night ? "#a5bff3" : "#304e82") : ink;
-  const headInk = meta.perfect ? "url(#cardFoil)" : pen;
+  const headInk = meta.perfect ? (meta.highContrast ? PERFECT_GOLD_HC : PERFECT_GOLD)[meta.night ? 1 : 0] : pen;
   const bonusInk = meta.night ? "#e2b65a" : "#996716";
   const chip = (s, cx, y, colW, full, dy, fill = ink) => {
     const raw = s.v == null ? "" : String(s.v);
-    const floor = Math.round(full * 0.66);
+    const floor = s.song ? 34 : Math.round(full * 0.66);   // a song's name is never cut while it can still get smaller
     let size = full;
     while (size > floor && measureText(raw, `700 ${size}px Caveat, cursive`) > colW - 12) size -= 2;
     const value = fitText(raw, `700 ${size}px Caveat, cursive`, colW - 12);
     const label = fitText(String(s.l == null ? "" : s.l).toUpperCase(),
       '11.5px "Courier Prime", monospace', colW - 12, 1.6);
     const vx = +(cx + inkCentreShift(value, `700 ${size}px Caveat, cursive`)).toFixed(1);
-    return `<text x="${vx}" y="${y}" text-anchor="middle" font-family="Caveat" font-weight="700" font-size="${size}" fill="${fill}">${esc(value)}</text>` +
-      `<text x="${cx}" y="${y + dy}" text-anchor="middle" font-family="Courier Prime" font-size="11.5" letter-spacing="1.6" fill="${v.inkSoft}">${esc(label)}</text>`;
+    return (s.song ? songMark(s.song, cx, y, size, measureText(value, `700 ${size}px Caveat, cursive`), meta.night) : "") +
+      `<text x="${vx}" y="${y}" text-anchor="middle" font-family="Caveat" font-weight="700" font-size="${size}" fill="${fill}">${esc(value)}</text>` +
+      (s.song === "lost" ? songMark("struck", cx, y, size, measureText(value, `700 ${size}px Caveat, cursive`), meta.night) : "") +
+      `<text x="${cx}" y="${y + dy + (s.song ? 8 : 0)}" text-anchor="middle" font-family="Courier Prime" font-size="11.5" letter-spacing="1.6" fill="${v.inkSoft}">${esc(label)}</text>`;
   };
   let statSvg = "";
   headline.forEach((s, col) => {
     const colW = contentW / headline.length;
     statSvg += chip(s, +(contentL + colW * (col + 0.5)).toFixed(1), heroY, colW,
-      s.bonus ? 66 : 76, 26, s.bonus ? bonusInk : headInk);
+      s.bonus ? 66 : 76, 26, s.bonus ? bonusInk : s.plain ? pen : headInk);
   });
   let statIndex = 0;
   rowSizes.forEach((rowSize, rowIndex) => {
@@ -315,7 +359,11 @@ export function buildCardSVG(meta, fontCss) {
 
   // Signature + footer along the bottom.
   const signOff = signOffLine(meta, { left: contentL, right: contentR, y: H - 46, size: daily ? 14 : 12, ink: v.inkSoft });
-  const title = fitText(meta.title || "", "700 46px Caveat, cursive", contentW);
+  // Whatever is pressed into the top right corner, the title stops 24px short of it: smaller first, letters last.
+  const titleW = contentW - (meta.cornerW ? meta.cornerW + 24 : 0);
+  let titleSize = 46;
+  while (titleSize > 34 && measureText(meta.title || "", `700 ${titleSize}px Caveat, cursive`) > titleW) titleSize -= 1;
+  const title = fitText(meta.title || "", `700 ${titleSize}px Caveat, cursive`, titleW);
 
   // A dark run is marked the way the game marks it everywhere else: its two words on a
   // chip of the dark ink, standing level with the kicker. Without it a
@@ -351,14 +399,14 @@ export function buildCardSVG(meta, fontCss) {
       (meta.night ? `.b-cube-body{fill:#d3c8ad}.b-cube-face{opacity:.5}` : "") +
     `</style>` +
     // washi-tape surface bits, mirroring styles.css .nav-tape (sheen + fibre + torn-edge shadow)
-    TAPE_DEFS + pattern + (meta.perfect ? FOIL_DEF : "") + `</defs>` +
+    TAPE_DEFS + pattern + `</defs>` +
     `<rect width="${W}" height="${H}" fill="${v.paper}"/>` +
     rules +
     `<line x1="${marginX}" y1="0" x2="${marginX}" y2="${H}" stroke="${v.margin}" stroke-width="2"/>` +
-    `<text x="${contentL}" y="54" font-family="Courier Prime" font-weight="700" font-size="12" letter-spacing="2.6" fill="${v.inkSoft}">${esc(kicker)}</text>` +
+    `<text x="${(contentL - inkIn(kicker, 12, "Courier Prime")).toFixed(2)}" y="54" font-family="Courier Prime" font-weight="700" font-size="12" letter-spacing="2.6" fill="${v.inkSoft}">${esc(kicker)}</text>` +
     darkBadge +
-    `<text x="${contentL}" y="112" font-family="Caveat" font-weight="700" font-size="46" fill="${v.ink}">${esc(title)}</text>` +
-    (daily ? dailyStamp(meta.dailyDate, meta.night) : "") +
+    `<text x="${(contentL - inkIn(title, titleSize)).toFixed(2)}" y="112" font-family="Caveat" font-weight="700" font-size="${titleSize}" fill="${v.ink}">${esc(title)}</text>` +
+    (daily ? dailyStamp(meta.dailyDate, meta.night) : meta.seal ? waxSeal(meta.seal) : meta.newBest ? newBestStamp(meta.night) : "") +
     strand + divider + statSvg + signOff +
     washiTape(80, -9, 104, 30, -4, 0, tapeTint, !!pattern) + washiTape(W - 190, -9, 104, 30, 3, 1, tapeTint, !!pattern) +
   `</svg>`;

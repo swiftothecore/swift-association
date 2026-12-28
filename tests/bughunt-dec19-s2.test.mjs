@@ -64,7 +64,7 @@ test("Enter on a new page's empty line never hands in the last run's suggestion"
   const env = {
     // what quitting mid-title leaves: the suggestion card's list, its top match lit
     bonusDdItems: [{ title: "Love Story", album: "Fearless" }, { title: "Lover", album: "Lover" }], bonusDdIndex: 0,
-    bonusDdSteered: false, bonusEnterHeldFor: "", bonusDead: false, bonusEndless: false, bonusRound: 0, BONUS_ROUNDS: 10,
+    bonusDdSteered: false, bonusEnterHeldFor: "", bonusEnded: false, bonusDead: false, bonusEndless: false, bonusRound: 0, BONUS_ROUNDS: 10,
     bonusGame: { id: "name-that-song" }, bonusRecentSongs: [], bonusRunStart: 0,
     buildBonusPuzzle: () => ({ song: { title: "August", album: "folklore" }, line: "august slipped away" }),
     pageTurnAnimated: () => false, settingsPauseActive: false, bonusLocked: false, normalizeTitle,

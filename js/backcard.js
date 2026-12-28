@@ -12,7 +12,7 @@
 
 import {
   fontFaceCss, esc, measureText, fitText, washiTape, TAPE_DEFS, signOffLine,
-  rasterisePng, downloadPng, copyPng,
+  rasterisePng, downloadPng, copyPng, inkIn, inkPast,
 } from "./braceletcard.js";
 import { signSheet } from "./signs.js";
 
@@ -23,7 +23,7 @@ const COL_GAP = 24, COL_W = (SR - SL - COL_GAP) / 2;
 const ROW_TOP = 226, ROW_H = 30, ROWS = 5;
 const SB = 422;                           // the card's bottom edge
 
-const RED = "rgba(160,62,46,0.82)";
+const RED = "rgba(160,62,46,0.82)", RED_PEN = "#a8322e";   // the second is solid, for a missed title
 // The inks the card is written in from the night page. Its stock stays printed cream whatever the
 // screen is wearing, and the night page's own inks are near-white.
 const CARD_INK = { ink: "#2b2722", inkSoft: "#6f675a" };
@@ -95,62 +95,89 @@ const DASH = `<path d="M4 8.2 L12 7.8" fill="none" stroke="currentColor" stroke-
 // A Running Order time, the one note not set in capitals: at this size "0.50S" reads as 0.505.
 const PAGE_TIME = /^\d+\.\d\ds$/;
 
-// One line of the listing, shared out the way the card on screen does it (.bg-track-note in
-// styles.css): the mark holds the margin, the note has whatever the title leaves, and on a tight
-// row the note shortens first, down to ten letters, and only then the title, since a clipped
-// song name is worse than a clipped note. The note is always measured with its letter-spacing in,
-// so the width the title keeps clear is the width actually drawn.
-function track(t, x, baseline, v) {
-  const titleSize = t.pics ? 16 : 17, titleFont = `${titleSize}px Caveat, cursive`;
-  const noteFont = '9.5px "Courier Prime", monospace', spacing = 0.7, gap = 6;
-  const noteWidth = (s) => measureText(s, noteFont) + s.length * spacing;
-  // Everything in the row shares the title's middle, as on screen (--mid on .bg-track): 0.27 of the
-  // handwriting's size over its baseline, and 0.29 of the typewriter's.
-  const mid = baseline - 0.27 * titleSize, typed = (size) => (mid + 0.29 * size).toFixed(2);
-  const markX = x + COL_W - 15;
-  const noteX = markX - 8;
-  const titleX = x + 24;
-  const signs = t.pics ? signsRow(t, markX - 5, mid, typed(9.5), v) : null;
-  const room = (signs ? signs.left : noteX) - titleX;
+/* How one line of the listing is set. Everything is measured from the row's own left edge: the mark holds the
+   margin, what the page paid has one digit beside it, then the note or the pictures, and the title has the rest.
+   A note is measured with its letter-spacing in, so what the title keeps clear is the width actually drawn.
+   `grow` is how much taller than a plain row it comes out. */
+const NOTE_FONT = '9.5px "Courier Prime", monospace', NOTE_GAP = 0.7, TITLE_X = 24, PIC = 16, PIC_GAP = 2;
+const noteWidth = (s) => measureText(s, NOTE_FONT) + s.length * NOTE_GAP;
+const SAID_LINE = 12.5;   // and from one line of a missed message to the next
+const TITLE_LINE = 16;   // from one line of a wrapped title to the next
+function wrapText(text, font, max, spacing = 0) {
+  return text.split(" ").reduce((lines, word) => {
+    const last = lines.length - 1, tried = lines.length ? `${lines[last]} ${word}` : word;
+    if (lines.length && measureText(tried, font) + tried.length * spacing > max) lines.push(word); else lines[Math.max(0, last)] = tried;
+    return lines;
+  }, []);
+}
+function setTrack(t) {
+  const size = t.pics ? 16 : 17, font = `${size}px Caveat, cursive`, gap = 9;   // Caveat's last letter leans out past its own width
+  const paidX = COL_W - 22, paidW = t.pts == null ? 0 : measureText("0", NOTE_FONT) + (t.pics ? 7 : 10);
+  const end = paidW ? paidX - paidW : COL_W - (t.pics ? 20 : 23);
+  const room = end - (t.pics ? t.pics.length * (PIC + PIC_GAP) - PIC_GAP + 5 : 0) - TITLE_X;
   const full = PAGE_TIME.test(t.note) ? t.note : String(t.note || "").toUpperCase();
-  // Word Cloud's one whole word holds eleven, as on screen. fitText leaves the last letter's spacing out of
-  // its sum, so it is taken off what the note may fill, or the title was cut for want of it.
-  const note = full && fitText(full, noteFont,
-    Math.max(noteWidth(full.slice(0, t.plain ? 11 : 10)), room - gap - measureText(t.title, titleFont)) - spacing + 0.01, spacing);
+  // The note is whole, always (62% of the row is past the longest there is): the title makes the room.
+  const note = full && !t.said && fitText(full, NOTE_FONT, room * 0.62, NOTE_GAP);
+  // The Capitals' missed message is a sentence, so it goes whole on lines of its own under the title.
+  const said = t.said ? wrapText(full, NOTE_FONT, COL_W - TITLE_X, NOTE_GAP) : [];
   const titleMax = Math.max(40, room - (note ? noteWidth(note) + gap : 0)) + 0.02;
+  // A song title is never cut: beside its note at full size, or a size down, or a size down on a second line.
+  // The card on screen goes by the same rule (fitTracks in js/app.js).
+  const whole = measureText(t.title, font) <= titleMax;
+  let lines = whole ? [t.title] : wrapText(t.title, "15px Caveat, cursive", titleMax);
+  // Two lines of much the same length, as the card sets them, rather than one word left over.
+  for (let max = titleMax - 3; lines.length > 1 && max > titleMax / 2; max -= 3) {
+    const even = wrapText(t.title, "15px Caveat, cursive", max);
+    if (even.length > lines.length) break;
+    lines = even;
+  }
+  return { size: whole ? size : 15, end, paidX, note, lines, said, grow: (lines.length - 1) * TITLE_LINE + (said.length ? said.length * SAID_LINE + 2 : 0) };
+}
+
+function track(t, x, baseline, v, rowGrow = 0) {
+  const { size, end, paidX, note, lines, said, grow } = setTrack(t);
+  // Everything in the row shares the title's middle, as on screen (--mid on .bg-track): 0.27 of the
+  // handwriting's size over its baseline, and 0.29 of the typewriter's. Pictures, points, and tick go
+  // down to the middle of a title on two lines. A title a size down is moved to that middle, not the row to it.
+  const mid = baseline - 0.27 * (t.pics ? 16 : 17), typed = (px, down = 0) => (mid + down + 0.29 * px).toFixed(2);
+  const down = t.pics ? grow / 2 : 0;
+  const markX = x + COL_W - 15, titleX = x + TITLE_X, titleY = (mid + 0.27 * size).toFixed(2);
   return `<text x="${x}" y="${typed(10)}" font-family="Courier Prime" font-size="10" fill="${v.inkSoft}">${esc(t.n)}</text>` +
-    `<text x="${titleX}" y="${baseline}" font-family="Caveat" font-size="${titleSize}" fill="${t.ok || t.passed ? v.ink : v.inkSoft}">` +
-      `${esc(fitText(t.title, titleFont, titleMax))}</text>` +
+    `<text x="${titleX}" y="${titleY}" font-family="Caveat" font-size="${size}" fill="${t.ok || t.passed ? v.ink : t.named ? RED_PEN : v.inkSoft}">` +
+      lines.map((s, i) => i ? `<tspan x="${titleX}" dy="${TITLE_LINE}">${esc(s)}</tspan>` : esc(s)).join("") + `</text>` +
     (note
-      ? `<text x="${noteX.toFixed(1)}" y="${typed(9.5)}" text-anchor="end" font-family="Courier Prime" font-size="9.5"` +
-        ` letter-spacing="${spacing}" fill="${t.ok || t.passed || t.plain ? v.inkSoft : RED}">${esc(note)}</text>`
+      ? `<text x="${(x + end).toFixed(1)}" y="${typed(9.5)}" text-anchor="end" font-family="Courier Prime" font-size="9.5"` +
+        ` letter-spacing="${NOTE_GAP}" fill="${t.ok || t.passed || t.plain || t.named ? v.inkSoft : RED}">${esc(note)}</text>`
       : "") +
-    (signs ? signs.svg : "") +
-    `<svg x="${markX}" y="${(mid - 7.5).toFixed(2)}" width="15" height="15" viewBox="0 0 16 16" color="${v.inkSoft}">${t.ok ? TICK : t.passed ? DASH : CROSS}</svg>` +
-    `<line x1="${x}" y1="${baseline + 6}" x2="${x + COL_W}" y2="${baseline + 6}"` +
+    said.map((s, i) => `<text x="${titleX}" y="${baseline + (lines.length - 1) * TITLE_LINE + 1 + (i + 1) * SAID_LINE}" font-family="Courier Prime" font-size="9.5"` +
+      ` letter-spacing="${NOTE_GAP}" fill="${t.ok || t.named ? v.inkSoft : RED}">${esc(s)}</text>`).join("") +
+    (t.pics ? signsRow(t, x + end, mid + down, v) : "") +
+    (t.pts == null || t.pts === "" ? "" : `<text x="${(x + paidX).toFixed(1)}" y="${typed(9.5, down)}" text-anchor="end" font-family="Courier Prime"` +
+      ` font-size="9.5" fill="${v.inkSoft}">${esc(t.pts)}</text>`) +
+    `<svg x="${markX}" y="${(mid + down - 7.5).toFixed(2)}" width="15" height="15" viewBox="0 0 16 16" color="${v.inkSoft}">${t.ok ? TICK : t.passed ? DASH : CROSS}</svg>` +
+    `<line x1="${x}" y1="${baseline + 6 + rowGrow}" x2="${x + COL_W}" y2="${baseline + 6 + rowGrow}"` +
       ` stroke="${v.inkSoft}" stroke-width="1" stroke-dasharray="1 3" opacity="0.5"/>`;
 }
 
-// So Many Signs: the row the page opened on, then the points in a column of their own, set as tight as
-// they are on the card (.bg-track-pics in styles.css), with the titles smaller for the same reason. A
-// missed page keeps the column empty, and an endless run has none.
-function signsRow(t, right, mid, typedY, v) {
-  const PIC = 16, GAP = 2, spacing = 0.3;
-  const col = t.pts === null ? 0 : measureText("2 PTS", '9.5px "Courier Prime", monospace') + 5 * spacing;
-  const end = right - (col ? col + 5 : 0), w = t.pics.length * (PIC + GAP) - GAP;
-  return {
-    left: end - w - 5,   // where the title has to stop
-    svg: `<g color="${v.ink}"${t.ok ? "" : ' opacity="0.42"'}>` + t.pics.map((mark, i) =>
-      `<svg class="sign-mark" x="${(end - w + i * (PIC + GAP)).toFixed(1)}" y="${(mid - PIC / 2).toFixed(2)}" width="${PIC}" height="${PIC}" viewBox="0 0 24 24">${mark}</svg>`).join("") + `</g>` +
-      (t.pts ? `<text x="${(right - col).toFixed(1)}" y="${typedY}" font-family="Courier Prime" font-size="9.5"` +
-        ` letter-spacing="${spacing}" fill="${v.inkSoft}">${esc(t.pts.toUpperCase())}</text>` : ""),
-  };
+// So Many Signs: the row the page opened on, set as tight as it is on the card (.bg-track-pics in styles.css),
+// with the titles smaller for the same reason.
+function signsRow(t, right, mid, v) {
+  const left = right - t.pics.length * (PIC + PIC_GAP) + PIC_GAP;
+  return `<g color="${v.ink}"${t.ok ? "" : ' opacity="0.42"'}>` + t.pics.map((mark, i) =>
+    `<svg class="sign-mark" x="${(left + i * (PIC + PIC_GAP)).toFixed(1)}" y="${(mid - PIC / 2).toFixed(2)}" width="${PIC}" height="${PIC}" viewBox="0 0 24 24">${mark}</svg>`).join("") + `</g>`;
 }
 
 // How many rows the two columns come to: half the pages each, as the card on screen parts them. An endless
 // run can be over in one, and the card and the page under it come up by the rows it does not need.
 function listRows(meta) { return Math.max(1, Math.ceil(Math.min(ROWS * 2, (meta.tracks || []).length) / 2)); }
-function spareHeight(meta) { return (ROWS - listRows(meta)) * ROW_H; }
+// How much taller than a plain row each of them comes out. The two pages on a row share its height, as they do
+// on the card, so the columns stay in step.
+function rowGrows(meta) {
+  const rows = listRows(meta), list = (meta.tracks || []).slice(0, ROWS * 2);
+  return Array.from({ length: rows }, (_, r) => Math.max(0, ...[list[r], list[r + rows]].filter(Boolean).map((t) => setTrack(t).grow)));
+}
+const added = (list) => list.reduce((a, b) => a + b, 0);
+function spareHeight(meta) { return (ROWS - listRows(meta)) * ROW_H - added(rowGrows(meta)); }
 
 export function buildBackSVG(meta, fontCss) {
   const rows = listRows(meta), pageH = H - spareHeight(meta), cardB = SB - spareHeight(meta);
@@ -167,33 +194,33 @@ export function buildBackSVG(meta, fontCss) {
   // ---- the head: the cover, the titles, and the run's number
   const headTop = SY + 26;
   const titleX = SL + 63 + 18;
-  const scoreFont = '700 52px Caveat, cursive';
-  const scoreW = measureText(meta.score, scoreFont) + (meta.scoreSub ? measureText(meta.scoreSub, '700 22px Caveat, cursive') : 0);
+  const SCORE = 72, SUB = 26;   // the number, and what it is out of beside it
+  const scoreW = measureText(meta.score, `700 ${SCORE}px Caveat, cursive`) + (meta.scoreSub ? measureText(meta.scoreSub, `700 ${SUB}px Caveat, cursive`) : 0);
   const titleMax = Math.max(120, SR - scoreW - 22 - titleX);
 
   const head =
     coverMark(meta.cover, SL, headTop, 84) +
-    `<text x="${titleX}" y="${headTop + 12}" font-family="Courier Prime" font-weight="700" font-size="10.5"` +
+    `<text x="${(titleX - inkIn(String(meta.kicker).toUpperCase(), 10.5, "Courier Prime")).toFixed(2)}" y="${headTop + 12}" font-family="Courier Prime" font-weight="700" font-size="10.5"` +
       ` letter-spacing="2" fill="${towardInk(tint, 0.78)}">${esc(String(meta.kicker).toUpperCase())}</text>` +
-    `<text x="${titleX}" y="${headTop + 44}" font-family="Caveat" font-weight="700" font-size="32" fill="${c.ink}">` +
+    `<text x="${(titleX - inkIn(meta.name, 32)).toFixed(2)}" y="${headTop + 44}" font-family="Caveat" font-weight="700" font-size="32" fill="${c.ink}">` +
       `${esc(fitText(meta.name, '700 32px Caveat, cursive', titleMax))}</text>` +
-    `<text x="${titleX}" y="${headTop + 62}" font-family="Courier Prime" font-size="12" fill="${c.inkSoft}">` +
+    `<text x="${(titleX - inkIn(meta.remark, 12, "Courier Prime", 400)).toFixed(2)}" y="${headTop + 62}" font-family="Courier Prime" font-size="12" fill="${c.inkSoft}">` +
       `${esc(fitText(meta.remark, '12px "Courier Prime", monospace', titleMax))}</text>` +
     (meta.aside
-      ? `<text x="${titleX}" y="${headTop + 78}" font-family="Courier Prime" font-size="9.5" letter-spacing="1.4"` +
-        ` fill="${c.inkSoft}" opacity="0.75">${esc(String(meta.aside).toUpperCase())}</text>` : "") +
-    `<text x="${SR}" y="${headTop + (meta.stamp ? 64 : 56)}" text-anchor="end" font-family="Caveat" font-weight="700" font-size="52" fill="${c.ink}">` +
-      `${esc(meta.score)}${meta.scoreSub ? `<tspan font-size="22"${/^ /.test(meta.scoreSub) ? ' dx="2"' : ""} fill="${c.inkSoft}">${esc(meta.scoreSub)}</tspan>` : ""}</text>` +
+      ? `<text x="${(titleX - inkIn(String(meta.aside).toUpperCase(), 10.5, "Courier Prime", 400)).toFixed(2)}" y="${headTop + 78}" font-family="Courier Prime" font-size="10.5" letter-spacing="1.4"` +
+        ` fill="${c.inkSoft}">${esc(String(meta.aside).toUpperCase())}</text>` : "") +
+    `<text x="${(SR - inkPast(meta.scoreSub || meta.score) * (meta.scoreSub ? SUB : SCORE)).toFixed(2)}" y="${headTop + (meta.stamp ? 74 : 63)}" text-anchor="end" font-family="Caveat" font-weight="700" font-size="${SCORE}" fill="${c.ink}">` +
+      `${meta.stamp === "clean sweep" ? `<tspan fill="#a97a14">${esc(meta.score)}</tspan>` : esc(meta.score)}${meta.scoreSub ? `<tspan font-size="${SUB}"${/^ /.test(meta.scoreSub) ? ' dx="2"' : ""} fill="${c.inkSoft}">${esc(meta.scoreSub)}</tspan>` : ""}</text>` +
     `<line x1="${SL}" y1="${SY + 120}" x2="${SR}" y2="${SY + 120}" stroke="rgba(43,39,34,0.16)" stroke-width="1.5"/>`;
 
   // ---- the listing: two columns, read down then across, as on screen
+  const grows = rowGrows(meta), rowTop = (r) => ROW_TOP + ROW_H * r + added(grows.slice(0, r));
   const tracks = (meta.tracks || []).slice(0, ROWS * 2).map((t, i) => {
     const col = i < rows ? 0 : 1;
     const x = SL + col * (COL_W + COL_GAP);
-    const baseline = ROW_TOP + ROW_H * (i % rows) + 19;
-    return track(t, x, baseline, c);
+    return track(t, x, rowTop(i % rows) + 19, c, grows[i % rows]);
   }).join("");
-  const lastRow = ROW_TOP + ROW_H * (rows - 1) + 19;
+  const lastRow = rowTop(rows) - ROW_H + 19;
 
   // ---- signature and footer, on the page below the card (the bracelet's bottom row)
   const signOff = signOffLine(meta, { left: 74, right: SX + SW - 4, y: pageH - 46, size: 12, ink: v.inkSoft });

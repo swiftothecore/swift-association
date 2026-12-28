@@ -190,7 +190,7 @@ test("the first run that scores asks for a name once, and never shows the last r
     foldCatalogue: () => ({ songs: {}, misses: {}, words: {} }), recordGameMetrics: () => ({}), loadStats: () => ({ scoreCounts: {}, best: 0 }), albumPalette: () => ({}),
     dailyResultIsSealed: () => false, relaxedStopwatch: () => null, hasTriangle: () => false, loadRecords: () => [], tallyTail: () => [],
     insertRecord: () => ({ isBest: true }), getPlayerName: () => '', maybeShowStepUp: () => true, fmtTime: String, distinctStudioAlbumsHit: () => 0,
-    longestAlbumRun: () => 0, recoveryCount: () => 0, longestBTitleRun: () => 0, $: (id) => (id === 'resultPodium' ? podium : { style: {}, classList: { add() {}, remove() {} } }) };
+    longestAlbumRun: () => 0, recoveryCount: () => 0, longestBTitleRun: () => 0, $: (id) => (id === 'resultPodium' ? podium : { style: {}, classList: { add() {}, remove() {}, toggle() {} } }) };
   let asked = 0, seen = false;
   env.coachmarkSeen = (id) => id === 'signName' && seen;
   env.promptSignOnce = () => { asked++; seen = true; };

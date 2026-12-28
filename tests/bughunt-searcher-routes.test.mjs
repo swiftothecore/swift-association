@@ -204,7 +204,7 @@ test("the dev panel's route opener reaches its panel from another routed panel",
     notebookStillShut: () => false,
   });
   const open = app.match(/\n(\s*)open: \(slug\) => \{[^]*?\n\1\},/)[0].trim().replace(/^open: /, '').replace(/,$/, '');
-  vm.runInContext('let routing = false, routeOwned = false;\n' +
+  vm.runInContext('let routing = false, routeOwned = false, archivedDailyDate = null;\n' +
     between(app, 'function backToScreen(prev, onDone)', '/* ---------- Address-bar routes') +
     between(app, 'const ROUTE_SLUGS =', '// Browser back/forward.') +
     between(app, 'window.addEventListener("popstate",', '// Boot: open the panel') +

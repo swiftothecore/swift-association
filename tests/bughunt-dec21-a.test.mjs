@@ -71,7 +71,7 @@ function pressForward(slug, state) {
   const desk = cover(state), opened = [];
   const ctx = vm.createContext({
     ...desk, window: { addEventListener: (_, fn) => fn() }, history: { state: { panel: slug } },
-    PANEL_ROUTES: { challenges: 'challenges', 'how-to-play': 'howto' }, routeOwned: false, routing: false, bonusEnded: true, goingHome: false, leavingForRun: false,
+    PANEL_ROUTES: { challenges: 'challenges', 'how-to-play': 'howto' }, archivedDailyDate: null, routeOwned: false, routing: false, bonusEnded: true, goingHome: false, leavingForRun: false,
     routeOpeners: { challenges: () => opened.push('challenges'), 'how-to-play': () => opened.push('how-to-play') },
     currentRouteSlug: () => slug, notebookStillShut: lift(APP, 'notebookStillShut', desk).notebookStillShut,
     BOARD_PAGES: {}, activeScreenName: () => 'start', scrollBackToAuto() {}, liveRunScreen: () => null, setTimeout() {},
@@ -130,7 +130,7 @@ test('a panel opened from a page with no address of its own takes the bar, and g
     notebookStillShut: () => false,
   });
   const fn = (name) => source.slice(source.indexOf(`function ${name}(`), source.indexOf('\n}\n', source.indexOf(`function ${name}(`)) + 3);
-  vm.runInContext((start < 0 ? '' : 'const routeUnder = {};\n') + fn('routeTo') + fn('backToScreen'), ctx);
+  vm.runInContext((start < 0 ? '' : 'const routeUnder = {};\n') + fn('routeTo') + fn('backToScreen') + fn('nameEntry'), ctx);
   const bars = [];
   const go = (code) => { vm.runInContext(code, ctx); bars.push(ctx.bar); };
   go("routeTo('stats', 'start')");             // Stats, where a punched day reopens that Daily over the results page

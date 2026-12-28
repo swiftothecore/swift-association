@@ -158,7 +158,7 @@ const aside = (id, log, endless = false) => {
   const env = { $: el, escapeHtml: String, censor: String, settings: {}, bonusGame: { ...game(id) }, bonusEndless: endless, bonusScore: 6, bonusRunStart: 0,
     bonusLog: log.map((t, i) => ({ n: i + 1, title: "x", note: "", ...t })), BONUS_ROUNDS: 10, chainRun: 0, ruthlessLensId: null,
     bonusTimed: () => false, bonusSweeps: () => false, bonusNet: () => false, bonusMaxScore: () => 60, bonusHasEndless: () => false,
-    bonusRecord: () => ({ sweep: 0 }), endlessRecord: () => ({ plays: 3, best: 9 }), recordBonusRun: () => ({ best: 9, plays: 4, isBest: false }),
+    bonusBest: () => 0, bonusRecord: () => ({ sweep: 0 }), endlessRecord: () => ({ plays: 3, best: 9 }), recordBonusRun: () => ({ best: 9, plays: 4, isBest: false }),
     bonusRemark: () => "", endlessRemark: () => "", fmtTimeFine: String, bonusCover: () => "", bonusCharmRow: () => "", endRow: () => "" };
   lift(APP, "endBonusRun", env).endBonusRun();
   return env.bonusBackRun.aside;
@@ -298,7 +298,8 @@ test("the listing keeps a cloud's biggest word, out of the red pen on the card a
     window: { __devDate: "2026-12-26" }, censor: String, settings: {}, document: { documentElement: { dataset: {} } } }).buildBackMeta();
   assert.equal(meta.tracks[0].plain, true, "the picture is told too");
   const RED = read("js/backcard.js").match(/^const RED = "([^"]+)"/m)[1];
-  const inkOf = (t) => lift("../../js/backcard.js", "track", { RED, COL_W: 300, esc: String, fitText: (s) => s, measureText: () => 40 })
+  const inkOf = (t) => lift("../../js/backcard.js", ["track", "setTrack"], { RED, COL_W: 300, esc: String, fitText: (s) => s, measureText: () => 40, noteWidth: () => 40,
+    TITLE_X: 24, NOTE_GAP: 0.7, PAGE_TIME: /^$/, TICK: "", CROSS: "", DASH: "" })
     .track({ n: 1, title: "Run", note: "darling", ...t }, 0, 20, { ink: "ink", inkSoft: "soft" }).match(/letter-spacing="0.7" fill="([^"]+)"/)[1];
   assert.equal(inkOf({ plain: true }), "soft");
   assert.equal(inkOf({}), RED);

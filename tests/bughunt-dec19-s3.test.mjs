@@ -97,9 +97,9 @@ test("a passed Nashville page is not inked as a miss on the back cover", async (
   assert.equal(classes[2], 'no');
   assert.ok(!classes[1].split(' ').includes('no'), classes[1]);
 
-  const { track } = lift('../../js/backcard.js', 'track', {
+  const { track } = lift('../../js/backcard.js', ['track', 'setTrack'], {
     fitText: (s) => s, measureText: () => 40, esc: String, COL_W: 250, RED: 'RED',
-    TICK: '', CROSS: '', DASH: '',
+    TICK: '', CROSS: '', DASH: '', PAGE_TIME: /^$/, NOTE_GAP: 0.7, TITLE_X: 24, noteWidth: () => 40,
   });
   const v = { ink: 'INK', inkSoft: 'SOFT' };
   assert.ok(!track(page(2, { passed: true }), 0, 20, v).includes('RED'));

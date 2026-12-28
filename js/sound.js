@@ -14,6 +14,7 @@ import { SOUND_BANK, SOUND_MB } from "./soundbank.js";
  *               answers come fast), page, hint, tick, scratch, close
  *   rewards     charm, mastery, polaroid, sticker, trinket
  *   the desk    dice, pot, bank, unfold (the crushed print), seal, cardslide + cardturn (the lineup)
+ *   an ending   stamp (how the run went), bigstamp (something won for good)
  *
  * Three things keep a sound heard hundreds of times from wearing: a variation never plays twice
  * running, each play drifts a hair in pitch and level, and an answer landing on the heels of the

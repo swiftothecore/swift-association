@@ -38,19 +38,16 @@ for (const [fn, kind, id] of [["earnSticker", "sticker", "champagne-coupe"], ["e
 }
 
 function recap(press, detail) {
-  const chips = ["a", "b", "c", "d", "e", "f"].map((n, i) => control("chip " + n, { on: i > 4 ? ["ach-folded"] : [] }));
   const names = ["a", "b", "c", "d", "e", "f"].map((n) => control("name " + n));
   const found = ["p", "q"].map((n) => control("found " + n, { on: ["found-folded"] }));
-  const more = { ".found-chip--more": control("found more"), ".ach-chip--more": control("chip more"),
-    ".ach-names-more": control("names more", { on: ["ach-names-more"] }) };
-  const list = control("names", { querySelectorAll: () => names });
+  const more = { ".found-recap-names .ach-names-more": control("found more", { parentElement: { remove() { more[".found-recap-names .ach-names-more"].remove(); } } }),
+    ".ach-names-more": control("names more") };
+  const list = control("names", { querySelectorAll: () => names, querySelector: (q) => more[q] || null });
+  const row = control("pictures");
   const el = control("recap", {
-    querySelector: (q) => more[q] || (q === ".ach-recap-names" ? list
-      : q === ".ach-folded" ? chips.find((c) => c.classList.contains("ach-folded")) || null
-      : q === ".found-folded" ? found.find((c) => c.classList.contains("found-folded")) || null : null),
-    querySelectorAll: (q) => q === ".ach-folded" ? chips.filter((c) => c.classList.contains("ach-folded"))
-      : q === ".found-folded" ? found.filter((c) => c.classList.contains("found-folded"))
-      : q === ".ach-chip--more, .ach-names-more" ? [more[".ach-chip--more"], more[".ach-names-more"]] : [] });
+    querySelector: (q) => more[q] || (q === ".ach-recap-names" ? list : q === ".ach-recap-row" ? row
+      : q === ".found-recap-name-item.found-folded .found-recap-name" ? found.find((c) => c.classList.contains("found-folded")) || null : null),
+    querySelectorAll: (q) => q === ".found-folded" ? found.filter((c) => c.classList.contains("found-folded")) : [] });
   const ids = ["a", "b", "c", "d", "e", "f"];
   const env = { $: () => el, newlyUnlocked: ids, dailyResultIsSealed: () => false, document: doc,
     ACH_BY_ID: Object.fromEntries(ids.map((id) => [id, { id, name: id, desc: id }])),
@@ -60,15 +57,17 @@ function recap(press, detail) {
   // the list is redrawn whole as it unfolds, which takes "3 more" with it
   Object.defineProperty(list, "innerHTML", { set() { more[".ach-names-more"].remove(); } });
   more[press].press(detail);
+  // Either count unfolds everything of its kind, the pictures with the names.
+  if (press === ".ach-names-more") assert.ok(row.classList.contains("is-open"));
+  else assert.ok(!found.some((c) => c.classList.contains("found-folded")));
   return doc.activeElement?.name || null;
 }
 test("unfolding the recap from the keyboard moves on to what it unfolded", () => {
-  assert.equal(recap(".found-chip--more", 0), "found p");
-  assert.equal(recap(".ach-chip--more", 0), "chip f");
+  assert.equal(recap(".found-recap-names .ach-names-more", 0), "found p");
   assert.equal(recap(".ach-names-more", 0), "name d");
 });
 test("a tap on the same counts focuses nothing", () => {
-  assert.equal(recap(".found-chip--more", 1), null);
+  assert.equal(recap(".found-recap-names .ach-names-more", 1), null);
   assert.equal(recap(".ach-names-more", 1), null);
 });
 

@@ -218,8 +218,18 @@ test('Insurance is won and headed on pages survived, and its best is named for w
   assert.equal(line(1, 1), '1 miss taken by a shield');
   assert.equal(line(3, 2), '2 misses taken by shields · 1 shield not needed');
   assert.equal(line(3, 1), '1 miss taken by a shield · 2 shields not needed');
-  assert.match(app, /const bestLabel = [^;]*c\.rule === "insurance" \? `best \$\{plural\(best, "right answer"\)\}`/);
-  assert.match(app, /: c\.rule === "insurance" \? ` · best \$\{plural\(metaBest, "right answer"\)\}`/);
+});
+
+test("one side's best is said once, in its own unit, for the shelf, the results, and the strips to the other side", () => {
+  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const { sideBest, sideStanding } = lift(APP, ["sideBest", "sideUnit", "judgedBestUnit", "sideStanding"],
+    { plural, TOTAL_ROUNDS: 13, surviveTarget: () => 31, RISK_RULES: new Set(["press", "wager", "insurance", "doubleup"]) });
+  const said = (rule, n) => sideBest({ rule }, n);
+  assert.deepEqual(["insurance", "press", "ink", "newsong", "survive", "chain", "vanishing"].map((r) => said(r, 11)),
+    ["best 11 right answers", "best 11 beads", "best 11 characters", "found on page 11", "best 11/31", "best 11 songs", "best 11/13"]);
+  assert.deepEqual([said("insurance", 1), said("wager", 1), said("chain", 1)], ["best 1 right answer", "best 1 bead", "best 1 song"]);
+  assert.equal(sideStanding({ rule: "newsong" }, 4), "beaten · found on page 4");
+  assert.equal(sideStanding({ rule: "ink" }, 0), "beaten already", "beaten before its unit changed, so no best on file");
 });
 
 test("Insurance's keepsake counts the pages survived, and is foiled only for a run answered right all through", () => {
@@ -231,7 +241,7 @@ test("Insurance's keepsake counts the pages survived, and is foiled only for a r
   assert.deepEqual(card({ won: true, score: 11, survived: 13 }), ['13/13 defeated', false]);
   assert.deepEqual(card({ won: true, score: 13, survived: 13 }), ['13/13 defeated', true]);
   assert.deepEqual(card({ won: false, score: 3, survived: 5 }), ['5/13 survived', false]);
-  assert.deepEqual(card({ won: false, score: 7, survived: null }), ['7/13 strung', false]);   // every other card counts its right answers
+  assert.deepEqual(card({ won: false, score: 7, survived: null }), ['7/13 cleared', false]);   // every other card counts its right answers
 });
 
 test("the Wager's one rare word a run comes on pages 4 to 12, and never on the dark side", () => {

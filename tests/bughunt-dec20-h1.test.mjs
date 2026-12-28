@@ -22,7 +22,7 @@ test('the forward button onto a panel this tab opened owns its address again, so
   const run = (state) => {
     const screen = (on) => ({ classList: classes(...(on ? ['active'] : [])) });
     const env = { opened: [] };
-    const fn = new Function('env', `let routeOwned = false, routing = false, bonusEnded = false, goingHome = false, leavingForRun = false;
+    const fn = new Function('env', `let routeOwned = false, routing = false, bonusEnded = false, goingHome = false, leavingForRun = false, archivedDailyDate = null;
       const { screens, currentRouteSlug, PANEL_ROUTES, routeOpeners, history } = env;
       const closeFullSong = () => {}, closeCustomModal = closeFullSong, closeKeepsakes = closeFullSong, closeSettings = closeFullSong;
       const settings = {};

@@ -11,7 +11,7 @@ test('signing in Settings answers the sign line still up on the results page', (
   const prompt = { style: { display: 'none' }, querySelector: () => null, contains: () => false };
   const nameField = { value: '', addEventListener: (type, fn) => { nameField.change = fn; } };
   const settings = { playerName: '' };
-  const env = { settings, nameField, eraAfterSign: false, setTimeout: () => 0,
+  const env = { settings, nameField, setTimeout: () => 0,
     saveSettings: () => {}, getPlayerName: () => settings.playerName, screens: { records: { classList: { contains: () => false } } },
     $: (id) => (id === 'namePrompt' ? prompt : id === 'masteryBody' ? null : { value: '' }) };
   const names = ['promptSignOnce'].concat(/^function signedElsewhere\(/m.test(source) ? ['signedElsewhere'] : []);

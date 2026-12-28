@@ -19,12 +19,13 @@ function tab({ url = "/", state = null, decided = null, quitTo = "start" } = {})
     pushState: (s, _, u = entries[at].url) => { entries.splice(at + 1); entries.push({ url: u, state: s }); at++; },
     replaceState: (s, _, u = entries[at].url) => { entries[at] = { url: u, state: s }; }, back: () => go(-1), forward: () => go(1) };
   const SCREENS = ["start", "game", "results", "bonusplay", "bonus", "challenges", "album-detail", "deal"];
-  const env = { history, screen: "start", later, asked, armed: false,
+  const env = { history, screen: "start", backTarget: "start", later, asked, armed: false,
     location: { get pathname() { return entries[at].url; }, search: "", hash: "" },
     PANEL_ROUTES: { bonus: "bonus", challenges: "challenges", "album-focus": "albumfocus" }, BOARD_PAGES: {}, SONGLESS_ROUTES: [], settings: { firstRunDone: true },
-    screens: Object.fromEntries(SCREENS.map((name) => [name, { classList: { contains: () => env.screen === name } }])),
+    screens: Object.fromEntries(SCREENS.map((name) => [name, { classList: { contains: () => env.screen === name },
+      querySelector: () => ({ click: () => env.show(env.backTarget) }) }])),
     activeScreenName: () => env.screen, liveRunScreen: () => (["game", "bonusplay"].includes(env.screen) ? env.screens[env.screen] : null),
-    sheetStep: null, steppingOff: null, routing: false, routeOwned: false, goingHome: false, leavingForRun: false, steppingBack: false, bonusEnded: false, pageUp: null, requestAnimationFrame: (f) => f(), stepOnPress: null, navigator: { userActivation: { hasBeenActive: true } },
+    overEnding: false, archivedDailyDate: null, sheetStep: null, steppingOff: null, routing: false, routeOwned: false, goingHome: false, leavingForRun: false, steppingBack: false, bonusEnded: false, pageUp: null, requestAnimationFrame: (f) => f(), stepOnPress: null, navigator: { userActivation: { hasBeenActive: true } },
     setTimeout: () => 0, $: (id) => (id === "runPauseOverlay" ? null : { scrollIntoView() {}, classList: { contains: () => env.armed } }), presses,
     document: { addEventListener: (on, fn) => presses.set(on, fn), removeEventListener: (on) => presses.delete(on), body: { classList: { contains: () => false } } },
     notebookStillShut: () => false, frontPageAtTop() {}, backToScreen: (name) => env.show(name), routeOpeners: {}, leaveBonusGame() {},
@@ -36,13 +37,16 @@ function tab({ url = "/", state = null, decided = null, quitTo = "start" } = {})
     env.show(quitTo);
   };
   env.armQuit = env.armBonusQuit = press;
-  env.show = (name) => {   // showScreen's own three lines about history
+  const OVER = ["results", "bonusplay"], OWN = ["start", "game", ...OVER];
+  env.show = (name) => {   // showScreen's own lines about history
+    const was = env.screen;
     env.screen = name; env.armed = false;
     if (["game", "bonusplay"].includes(name)) env.clearRoute();
     if (["game", "bonusplay", "results"].includes(name)) env.takeRunStep();
     if (name === "start") env.giveRunStep();
+    env.overEnding = !OWN.includes(name) && (OVER.includes(was) || env.overEnding);
   };
-  lift(APP, ["scrollBackToAuto", "takeRunStep", "giveRunStep", "backInRun", "stepHistory", "steppedOff", "leaveSheetStep", "sheetStepped", "clearRoute", "pushRoute", "currentRouteSlug", "stepToDeal"], env);
+  lift(APP, ["stepBackToEnding", "scrollBackToAuto", "takeRunStep", "giveRunStep", "backInRun", "stepHistory", "steppedOff", "leaveSheetStep", "sheetStepped", "clearRoute", "pushRoute", "currentRouteSlug", "stepToDeal"], env);
   const from = app.indexOf('window.addEventListener("popstate"');
   new Function("env", `with (env) { ${app.slice(from, app.indexOf("\n});\n", from) + 4)} }`)(env);
   const settle = () => { let n = 0; while (later.length && n++ < 20) later.shift()(); assert.ok(n < 20, "it never stops stepping"); return [env.screen, at]; };
@@ -92,6 +96,21 @@ test("back on a results page is the front page, a reopened Daily's too", () => {
   const t = tab();
   assert.deepEqual(t.to("results"), ["results", 2]);
   assert.deepEqual(t.back(), ["start", 1]);
+});
+
+test("back off a page opened from the results is the results, and only the next is the front page", () => {
+  const t = tab();
+  t.to("game"); t.to("results");
+  t.env.backTarget = "results";
+  t.to("bonus");
+  assert.deepEqual(t.back(), ["results", 2], "and the step is taken again, for the next back to spend");
+  t.to("bonus"); t.to("challenges");   // two pages deep: each back is one page
+  t.env.backTarget = "bonus";
+  assert.deepEqual(t.back(), ["bonus", 2]);
+  t.env.backTarget = "results";
+  assert.deepEqual(t.back(), ["results", 2]);
+  assert.deepEqual(t.back(), ["start", 1]);
+  assert.deepEqual(t.forward(), ["start", 1], "forward onto it is walked back off, as after any run");
 });
 
 test("a run from a panel or off the dice's card spends the step it was found on", () => {
@@ -172,7 +191,7 @@ test("only a notebook with no Daily behind it, and none waiting, is shown the ca
 
 test("the launch day is in every copied result, so it never moves", () => {
   assert.equal(LAUNCH_DATE, "2026-12-13");
-  const share = (over) => lift(APP, ["buildShareString", "dailySerial"], { LAUNCH_DATE, SERIAL_DIGITS, archivedDailyDate: null, shareDateLabel: () => "Dec 28", shareGrid: () => "♡", shareScoreLine: () => "11/13 · 1:37",
+  const share = (over) => lift(APP, ["buildShareString", "daysRunning", "dailySerial"], { LAUNCH_DATE, SERIAL_DIGITS, archivedDailyDate: null, shareDateLabel: () => "Dec 28", shareGrid: () => "♡", shareScoreLine: () => "11/13 · 1:37",
     loadDailyStreak: () => ({ current: 6, lastPlayed: "2026-12-28" }), ...over }).buildShareString("2026-12-28").split("\n");
   assert.deepEqual(share({}), ["Swift to the Song Association 🎵", "Daily No. 16 · Dec 28", "♡", "11/13 · 1:37 · 6 days running"]);
   assert.equal(share({ loadDailyStreak: () => ({ current: 2, lastPlayed: "2026-12-28" }) })[3], "11/13 · 1:37");
@@ -181,10 +200,10 @@ test("the launch day is in every copied result, so it never moves", () => {
 
 /* ---------- The pass ---------- */
 
-function pass(days, { anchor = "2026-12-28", stored } = {}) {
+function pass(days, { anchor = "2026-12-28", launch = LAUNCH_DATE, stored } = {}) {
   const key = (n) => new Date(Date.parse(anchor) + n * 864e5).toISOString().slice(0, 10), shift = (k, n) => new Date(Date.parse(k) + n * 864e5).toISOString().slice(0, 10);
   const host = { innerHTML: "" };
-  lift(APP, "renderDailyResultPanel", { $: () => host, todayKey: () => anchor, dailyRunDate: anchor, passWatch: null, TOTAL_ROUNDS, settings: {}, startPassCountdown() {}, dailyPunchSVG: () => "", dailyResultIsSealed: () => false,
+  lift(APP, ["renderDailyResultPanel", "dailySerial"], { LAUNCH_DATE: launch, SERIAL_DIGITS, $: () => host, todayKey: () => anchor, dailyRunDate: anchor, passWatch: null, TOTAL_ROUNDS, settings: {}, startPassCountdown() {}, dailyPunchSVG: () => "", dailyResultIsSealed: () => false,
     dailyPlayedDates: () => Object.fromEntries(days.map((n) => [key(n), 9])), loadDailyStreak: () => stored || { current: 0, best: 0, lastPlayed: null },
     yesterdayOf: (k) => shift(k, -1), dayShift: shift, passDate: (k) => `${+k.slice(8)} M${k.slice(5, 7)}` }).renderDailyResultPanel();
   return { flag: host.innerHTML.match(/rp-pass-flag">([^<]*)/)?.[1] || "", html: host.innerHTML };
@@ -201,9 +220,14 @@ test("LONGEST YET is for the day an older streak is passed, and four days have a
 });
 
 test("a week over two months keeps its heading to one line, with the dash spaced", () => {
-  assert.match(pass(run(2)).html, /7-day pass/);
+  const number = (html) => html.match(/class="stp-dp-kind ([^"]*)">([^<]*)/)?.slice(1);
+  assert.deepEqual(number(pass(run(2)).html), ["rp-pass-no", "No. 0016"]);
   const over = pass(run(2), { anchor: "2027-01-02" }).html;
-  assert.doesNotMatch(over, /7-day pass/);
+  assert.deepEqual(number(over), ["rp-pass-no is-tight", "No. 0021"], "which large text leaves off (styles.css)");
+  // A Daily from before the first ticket has no number, and keeps the pass's own words where they fit.
+  const early = { launch: "2027-06-01" };
+  assert.match(pass(run(2), early).html, /7-day pass/);
+  assert.doesNotMatch(pass(run(2), { ...early, anchor: "2027-01-02" }).html, /7-day pass|No\./);
   assert.match(over, /<span>28 <b>M12<\/b> – 3 <b>M01<\/b><\/span>/);
 });
 

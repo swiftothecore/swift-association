@@ -69,7 +69,7 @@ test('a run that scored nothing is a run played, on the album and the guest pane
   assert.match(body.innerHTML, /best on Hard/);
 });
 
-test('the keepsake buttons hand a keyboard its focus back', async () => {
+test('the keepsake buttons never drop a keyboard\'s focus while they work', async () => {
   const body = { tagName: 'BODY' };
   const doc = { activeElement: null, body };
   const btn = el({ focus() { doc.activeElement = btn; } });
@@ -78,12 +78,18 @@ test('the keepsake buttons hand a keyboard its focus back', async () => {
   let later = null;
   const env = { document: doc, keepsakeSaveBusy: false, setTimeout: (fn) => { later = fn; } };
   const { saveKeepsakePNG } = lift(APP, 'saveKeepsakePNG', env);
-  const press = () => saveKeepsakePNG(null, { btn, meta: () => ({}), copy: async () => {}, download: async () => {}, noun: 'bracelet' });
+  let copies = 0;
+  const press = () => saveKeepsakePNG(null, { btn, meta: () => ({}), copy: async () => { copies++; }, download: async () => {}, noun: 'bracelet' });
   doc.activeElement = btn;
   await press();
-  assert.equal(doc.activeElement, body);
+  assert.equal(doc.activeElement, btn);
+  // It says it is busy without being `disabled`, and a second press meanwhile does nothing.
+  assert.equal(btn.attrs['aria-disabled'], 'true');
+  await press();
+  assert.equal(copies, 1);
   later();
   assert.equal(doc.activeElement, btn);
+  assert.equal(btn.attrs['aria-disabled'], 'false');
   // Moved on meanwhile, or pressed with a pointer that never focused it: left alone.
   await press();
   const other = {};
@@ -140,17 +146,20 @@ test('a finished strand is restrung in the palette now on, with its postmark and
 });
 
 test("a perfect challenge's keepsake is pressed in foil like its results page", () => {
-  const card = (over) => {
-    const env = { gameType: 'challenge', roundResults: Array(13).fill(true), currentMode: C.MODES.medium, gameTimeSum: 40,
+  const card = (over, missed = 0) => {
+    const env = { gameType: 'challenge', roundResults: Array.from({ length: 13 }, (_, i) => i >= missed), currentMode: C.MODES.medium, gameTimeSum: 40,
       window: {}, todayKey: () => '2026-12-19', settings: {}, $: () => ({ innerHTML: '' }), hintsUsed: 0, fmtTime: String,
-      document: { documentElement: { dataset: {} } }, TOTAL_ROUNDS: 13, currentChallenge: {},
+      document: { documentElement: { dataset: {} }, body: { dataset: {} } }, TOTAL_ROUNDS: 13, currentChallenge: {},
       challengeCard: { name: 'Vanishing Word', dark: false, won: true, score: 13, total: 13, bead: false, ink: null, secs: 40, ...over } };
     return lift(APP, 'buildCardMeta', env).buildCardMeta();
   };
   assert.equal(card({}).perfect, true);
   assert.equal(card({ score: 12 }).perfect, false);
   assert.equal(card({ won: false }).perfect, false);             // thirteen pages, and the goal still missed
-  assert.equal(card({ bead: true, score: 13, target: 20 }).perfect, false);
+  // Beads are not pages, so a card scored in them is asked about its pages.
+  assert.equal(card({ bead: true, score: 27, target: 26 }).perfect, true);
+  assert.equal(card({ bead: true, score: 13, target: 10 }, 1).perfect, false);
+  assert.equal(card({ bead: true, score: 13, target: 20, won: false }).perfect, false);
 });
 
 test('the beads note says what each challenge page showed and every song it took', () => {
@@ -163,9 +172,9 @@ test('the beads note says what each challenge page showed and every song it took
     beadPreviewSVG: () => '', BRACELET_FINISH_COPY: {}, BRACELET_SPECIAL_TRINKETS: [], albumPalette: () => ({}),
     roundWords: [null, null, 'cry'], roundPrompts: [['rain', 'car'], '', 'cry'], roundSongs: ['Fearless', 'Mean', 'Mine'],
     roundMultiNamed: [[], [], [{ title: 'Cold As You', album: 'Taylor Swift' }]], roundTimes: [],
-    commonRuleActive: () => false, IMPOSTOR_ACTS: {}, roundImpostorAct: [],
+    commonRuleActive: () => false, IMPOSTOR_ACTS: {}, roundImpostorAct: [], recapPool: [], clauseSpans: String,
   };
-  const { renderBraceletDetails } = lift(APP, 'renderBraceletDetails', env);
+  const { renderBraceletDetails } = lift(APP, ['renderBraceletDetails', 'recapSong'], env);
   renderBraceletDetails([true, true, true], ['Fearless', 'Speak Now', 'Speak Now'], { total: 13 });
   const rows = recap.innerHTML.split('<li').slice(1);
   assert.match(rows[0], />rain \+ car<\/b> page 1</);

@@ -10,7 +10,7 @@ const end = source.indexOf('function bonusPageEra(', start);
 test('endless deal retries stay bounded when reshuffling retains slip IDs', () => {
   let attempts = 0, ended = 0;
   const h = vm.createContext({
-    bonusDead: false, bonusEndless: true, bonusRound: 1, BONUS_ROUNDS: 10,
+    bonusEnded: false, bonusDead: false, bonusEndless: true, bonusRound: 1, BONUS_ROUNDS: 10,
     bonusRecentSongs: [], onlyDealt: new Set(), slipDealt: new Set(['dealt-line']),
     // Page one was dealt and answered, so this is a run to end rather than one to put back.
     bonusLog: [{ n: 1, ok: true }],

@@ -108,7 +108,7 @@ test("a reopened Daily's results wear the Daily's line in the masthead, not the 
   const tagline = { innerHTML: 'endless pages · 5 seconds each', classList: { toggle() {} } };
   const idle = { classList: { contains: () => false } };
   const env = {
-    $: (id) => (id === 'tagline' ? tagline : { style: {} }), plural, escapeHtml: (s) => s,
+    $: (id) => (id === 'tagline' ? tagline : { style: {}, querySelector: () => null }), plural, escapeHtml: (s) => s,
     gameType: 'infinite', currentMode: { seconds: 5, label: 'Ultra' }, MODES: { medium: { seconds: 10, label: 'Normal' } },
     DAILY_SECONDS, DAILY_SECONDS_FROM,
     screens: { ruthless: idle }, bonusGame: null, challengeDark: false, dailyRunDate: null,

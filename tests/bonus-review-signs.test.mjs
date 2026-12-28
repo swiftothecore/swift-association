@@ -10,6 +10,7 @@ import { lift } from "./helpers/lift.mjs";
 
 // A ruler for the card builder, which measures with a canvas.
 globalThis.document ??= {
+  documentElement: {},
   querySelector: () => null,
   createElement: () => ({ getContext: () => ({
     font: "",
@@ -270,11 +271,19 @@ test("on a phone the list stops at four titles, on this game alone", () => {
 const page = { first: { ids: [0, 1] } };
 const kept = (paid, bonusEndless = false) => lift(APP, "signsKept", { bonusEndless }).signsKept(page, paid);
 test("a page leaves its first row and what it paid, and a miss leaves the row alone", () => {
-  assert.deepEqual([2, 1, 0].map((n) => kept(n).pts), ["2 pts", "1 pt", ""]);
+  assert.deepEqual([2, 1, 0].map((n) => kept(n).pts), [2, 1, ""]);
   assert.equal(kept(1, true).pts, null, "an endless page is worth one page however it was named");
-  const row = (t) => lift(APP, "signsTrackHTML", { escapeHtml: (s) => s, signsSaid: () => "Pictures: wave, city", signsMarks: (ids) => ids.join("") }).signsTrackHTML(t);
-  assert.match(row(kept(2)), /aria-label="Pictures: wave, city">01<\/span><span class="bg-track-pts">2 pts<\/span>$/);
-  assert.match(row(kept(0)), /<span class="bg-track-pts"><\/span>$/, "the column is kept, so the pictures line up");
+  const row = (t) => {
+    const body = {};
+    lift(APP, ["endBonusRun", "signsTrackHTML"], { $: (id) => (id === "bonusPlayBody" ? body : { style: {}, addEventListener() {} }), performance, document: { body: { classList: { add() {}, remove() {} } } }, ruthlessLensId: null, bonusEndless: false, bonusScore: 1, bonusRunStart: 0, BONUS_ROUNDS: 10,
+      bonusGame: BONUS_GAMES.find((g) => g.id === "so-many-signs"), bonusLog: [{ n: 1, ok: true, title: "Mine", note: "", ...t }], bonusTimed: () => false, bonusSweeps: () => false, bonusNet: () => false, bonusHasEndless: () => false,
+      bonusMaxScore: () => 20, bonusBest: () => 0, bonusRecord: () => ({}), endlessRecord: () => ({}), recordBonusRun: () => ({ best: 1, plays: 1 }),
+      escapeHtml: String, censor: String, signsSaid: () => "Pictures: wave, city", signsMarks: (ids) => ids.join("") }).endBonusRun();
+    return /<li class="bg-track.*?<\/li>/.exec(body.innerHTML)[0];
+  };
+  assert.match(row(kept(2)), /aria-label="Pictures: wave, city">01<\/span><span class="bg-track-pts">2<span class="sr-only"> points<\/span><\/span><span class="bg-track-mark"/, "a digit to look at, and points to hear");
+  assert.match(row(kept(1)), />1<span class="sr-only"> point<\/span>/);
+  assert.match(row(kept(0)), /<span class="bg-track-pts"><\/span>/, "the column is kept, so the pictures line up");
   assert.doesNotMatch(row(kept(1, true)), /bg-track-pts/);
 });
 
@@ -283,10 +292,11 @@ test("the saved picture draws the same rows, with the points in one column", () 
   const pics = [mark("an ocean wave"), mark("a white heart"), mark("a lit match")];
   const back = (tracks, over = {}) => buildBackSVG({ vars: DAY, name: "So Many Signs", kicker: "pictures in, title out", eyebrow: "bonus games", remark: "a clean copy",
     score: "3", scoreSub: "/20", foot: "best 3 / 20", footer: "swiftassociation.com", tracks, ...over }, "");
-  const tracks = [{ n: 1, ok: true, title: "Mine", pics, pts: "2 pts" }, { n: 2, ok: true, title: "Red", pics: pics.slice(1), pts: "1 pt" }, { n: 3, ok: false, title: "Lover", pics, pts: "" }];
+  const tracks = [{ n: 1, ok: true, title: "Mine", pics, pts: 2 }, { n: 2, ok: true, title: "Red", pics: pics.slice(1), pts: 1 }, { n: 3, ok: false, title: "Lover", pics, pts: "" }];
   const svg = back([...tracks, ...Array.from({ length: 7 }, (_, i) => ({ n: i + 4, ok: true, title: "Red", note: "" }))]);   // all three in the first column
-  const points = [...svg.matchAll(/<text x="([\d.]+)"[^>]*>(\d PTS?)<\/text>/g)].map((m) => [m[1], m[2]]);
-  assert.deepEqual(points.map((p) => p[1]), ["2 PTS", "1 PT"], "and nothing for the miss");
+  const paid = (s) => [...s.matchAll(/<text x="([\d.]+)" y="[\d.]+" text-anchor="end"[^>]*font-size="9.5" fill="[^"]*">(\d*)<\/text>/g)].map((m) => [m[1], m[2]]);
+  const points = paid(svg);
+  assert.deepEqual(points.map((p) => p[1]), ["2", "1"], "and nothing for the miss");
   assert.equal(points[0][0], points[1][0]);
   const ends = [...svg.matchAll(/((?:<svg class="sign-mark" x="[\d.]+"(?:(?!<\/svg>).)*<\/svg>)+)<\/g>/g)].map((m) => [...m[1].matchAll(/class="sign-mark" x="([\d.]+)"/g)].pop()[1]);
   assert.equal(ends.length, 3);
@@ -296,6 +306,6 @@ test("the saved picture draws the same rows, with the points in one column", () 
   assert.match(svg, /<g color="#2b2722" opacity="0.42">/, "a lost page is faded back");
   assert.doesNotMatch(back([{ n: 1, ok: true, title: "Mine", note: "Speak Now" }]), /sign-/, "no other game carries them");
   const endless = back([{ n: 1, ok: true, title: "Mine", pics, pts: null }]);
-  assert.doesNotMatch(endless, /PTS?</);
+  assert.deepEqual(paid(endless), []);
   assert.ok(+/.*class="sign-mark" x="([\d.]+)"/.exec(endless)[1] > +ends[0], "and with no points the pictures go out to the tick");
 });

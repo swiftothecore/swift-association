@@ -77,22 +77,29 @@ test("an Infinite run that named nothing sets no best, on the records or on Stat
 });
 
 test("a run near its best says how near, one level says so, and only one past it is a new best", () => {
-  const from = app.indexOf("    const off = isInfinite && prevBest"), to = app.indexOf("      // R-E-V-E-N-G-E", from);
-  assert.ok(from > 0 && to > from, "endGame's best line moved");
-  const line = (boardScore, best, isBest = boardScore > best) => {
-    let said = null;
-    new Function("isInfinite", "prevBest", "boardScore", "isBest", "showNewBestBanner", "plural", "recTime", "hintsUsed", "currentMode", "fasterBy", "hintCountLabel",
-      app.slice(from, to) + "}")(true, best ? { score: best } : undefined, boardScore, isBest, (text, near = false) => { said = [text, near]; },
-      (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`, null, 0, { label: "Normal" }, null, null);
-    return said;
+  const plural = (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`;
+  const news = (gameType, now, was, isBest = !was || now > was.score, secs = null, over = {}) => {
+    const n = lift(APP, ["newsOfBest", "fasterBy"], { gameType, infiniteVariant: "3lives", currentMode: { label: "Normal" }, plural, ...over }).newsOfBest(was, now, secs, isBest);
+    return n && [n.text, !!n.beat, !!n.near];
   };
-  assert.deepEqual(line(19, 16), ["a new personal best", false]);
-  assert.deepEqual(line(4, 0, true), ["a new personal best", false]);
-  assert.deepEqual(line(16, 16), ["level with your best", true]);
-  assert.deepEqual(line(16, 16, true), ["level with your best", true], "first on the board by its hints, and still no further");
-  assert.deepEqual(line(15, 16), ["1 page short of your best", true]);
-  assert.deepEqual(line(11, 16), ["5 pages short of your best", true]);
-  assert.equal(line(10, 16), null);
+  const inf = (now, best, isBest) => news("infinite", now, best ? { score: best } : undefined, isBest);
+  assert.deepEqual(inf(19, 16), ["3 pages past your best", true, false]);
+  assert.deepEqual(inf(17, 16), ["1 page past your best", true, false]);
+  assert.deepEqual(inf(16, 16, true), ["level with your best", false, true], "first on the board by its hints, and still no further");
+  assert.deepEqual(inf(16, 16, false), ["level with your best", false, true]);
+  assert.deepEqual(inf(15, 16), ["1 page short of your best", false, true]);
+  assert.deepEqual(inf(11, 16), ["5 pages short of your best", false, true]);
+  assert.equal(inf(10, 16), null);
+  // A first score beat nothing, so it is news and no stamp goes on its picture.
+  assert.deepEqual(inf(4, 0), ["your first Infinite score on Normal", false, false]);
+  assert.deepEqual(news("infinite", 4, undefined, true, null, { infiniteVariant: "sudden" }), ["your first sudden death score on Normal", false, false]);
+  assert.deepEqual(news("classic", 9, undefined), ["your first score on Normal", false, false]);
+  // Out of thirteen the number says how far short it fell, so only passing the best or matching it is said.
+  assert.deepEqual(news("classic", 11, { score: 9, time: 60 }, true, 70), ["a new personal best", true, false]);
+  assert.deepEqual(news("classic", 9, { score: 9, time: 60 }, true, 48), ["a new best time, 12 seconds faster", true, false]);
+  assert.deepEqual(news("classic", 9, { score: 9, time: 60 }, false, 70), ["level with your best", false, true]);
+  assert.deepEqual(news("classic", 9, { score: 9 }, true, 70), ["level with your best", false, true], "the old best kept no time to beat");
+  assert.equal(news("classic", 8, { score: 9, time: 60 }, false, 40), null);
 });
 
 /* ---------- The lives, the stamps, and the strand ---------- */

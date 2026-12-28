@@ -180,34 +180,56 @@ test("keeping a print on the desk from the keyboard leaves focus on that print",
 function eraCtx(over = {}) {
   const shown = [];
   const ctx = vm.createContext({
-    shown, screens: { results: classes("active") }, settings: { favouriteAlbum: "" },
+    shown, screens: { start: classes("active"), results: classes() }, settings: { favouriteAlbum: "" },
     coachmarkSeen: () => false, markCoachmark: (id) => shown.push("mark:" + id),
     showOnboardingOverlay: () => shown.push("overlay"), renderEra: () => shown.push("era"),
-    firstRunEra: "", document: { querySelector: () => null },
-    $: () => ({ style: { display: "none" } }),
+    firstRunEra: "", document: { querySelector: () => null }, performance: { now: () => 0 },
+    eraWaits: false, eraCardDue: false, eraUpAt: 0, totalPlayed: () => 3, ERA_PROMPT_AFTER_GAMES: 3,
+    animScale: () => 1, setTimeout: (fn) => { ctx.due = fn; },
     ...over,
   });
-  vm.runInContext(`let eraAfterSign = false;\n${source("showAskEra")}`, ctx);
+  vm.runInContext(["maybeAskEra", "askEraAtHome", "showAskEra"].map((n) => source(n)).join("\n"), ctx);
   return ctx;
 }
 
-test("the era card waits while the sign-your-notebook line is up, and comes once the name is in", () => {
-  const sign = { style: { display: "" } };
-  const ctx = eraCtx({ $: (id) => (id === "namePrompt" ? sign : null) });
-  vm.runInContext("showAskEra()", ctx);
+test("the era card never comes up over the results, where a name may be being typed, and is asked on the front page", () => {
+  const ctx = eraCtx();
+  vm.runInContext("maybeAskEra()", ctx);
+  assert.equal(ctx.due, undefined, "a finished run only leaves word for the front page");
+  vm.runInContext("askEraAtHome()", ctx);
+  // Off again before it lands, into a run and out to its results: not shown, and not spent.
+  ctx.screens = { start: classes(), results: classes("active") };
+  ctx.due();
   assert.deepEqual(ctx.shown, [], "the card took focus out of the name being typed");
-  assert.equal(vm.runInContext("eraAfterSign", ctx), true);
-  sign.style.display = "none";
-  vm.runInContext("showAskEra()", ctx);
+  ctx.screens = { start: classes("active"), results: classes() };
+  vm.runInContext("askEraAtHome()", ctx);
+  ctx.due();
   assert.deepEqual(ctx.shown, ["mark:askEra", "overlay", "era"]);
-  // promptSignOnce's save brings the waiting card up.
-  assert.match(source("promptSignOnce"), /if \(eraAfterSign\) \{ eraAfterSign = false; showAskEra\(\); \}/);
+  // Once shown it is not asked for again.
+  ctx.due = undefined;
+  vm.runInContext("askEraAtHome()", ctx);
+  assert.equal(ctx.due, undefined);
+  // The front page is what asks.
+  assert.match(source("commitScreenPresentation"), /if \(name === "start"\) askEraAtHome\(\);/);
+});
+
+test("an era picked in Settings on the way home is not asked for", () => {
+  const ctx = eraCtx();
+  vm.runInContext("maybeAskEra()", ctx);
+  ctx.settings.favouriteAlbum = "Red";
+  vm.runInContext("askEraAtHome()", ctx);
+  assert.equal(ctx.due, undefined);
 });
 
 test("the era card does not open over the keepsakes drawer or Settings, and is not spent doing so", () => {
   const ctx = eraCtx({ document: { querySelector: (sel) => (/#keepsakesModal\.open/.test(sel) ? {} : null) } });
-  vm.runInContext("showAskEra()", ctx);
+  vm.runInContext("maybeAskEra()\naskEraAtHome()", ctx);
+  ctx.due();
   assert.deepEqual(ctx.shown, []);
+  ctx.document.querySelector = () => null;
+  vm.runInContext("askEraAtHome()", ctx);
+  ctx.due();
+  assert.deepEqual(ctx.shown, ["mark:askEra", "overlay", "era"], "the next way home asks");
 });
 
 /* ---------- The Album Focus ink card ---------- */

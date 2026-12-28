@@ -118,9 +118,9 @@ test('the results say where the hunted song was', () => {
   assert.equal(say(true, { newSongLives: 3 }), 'found on page 6, with all 3 guesses left');
   assert.equal(say(true, { newSongLives: 1, newSongLivesMax: 1 }), 'found on page 6, on your only guess');
   // Every page that said "your song fit here" is owned up to, and never the one dealt for it twice.
-  assert.equal(say(false), 'it was waiting on page 9. the word was sandlot. it also fit page 2');
-  assert.equal(say(false, { roundPrompts: ['tide', ...Array(8).fill('harbour')] }), 'it was waiting on page 9. the word was sandlot. it also fit pages 2, 3, 4, 5, 6, 7, and 8');
-  assert.equal(say(false, { roundPrompts: ['tide'] }), 'it was waiting on page 9. the word was sandlot');
+  assert.equal(say(false), 'It was waiting on page 9. The word was sandlot. It also fit page 2.');
+  assert.equal(say(false, { roundPrompts: ['tide', ...Array(8).fill('harbour')] }), 'It was waiting on page 9. The word was sandlot. It also fit pages 2, 3, 4, 5, 6, 7, and 8.');
+  assert.equal(say(false, { roundPrompts: ['tide'] }), 'It was waiting on page 9. The word was sandlot.');
   // The stamps for how a run went judge its pages, which this card is not about.
   const story = lift(APP, ['runStory', 'newSongRuleActive'], { ...HUNT, dailyResultIsSealed: () => false, devStoryForce: null, RUN_STORIES: [{ id: 'comeback', test: () => true }] });
   assert.equal(story.runStory(), null);
@@ -228,12 +228,15 @@ test('a page with no suggestions asks for what it takes: a title, its initials, 
 /* ---------- The picture of a run ---------- */
 
 test("a card judged on something other than pages says so on its bracelet's picture", () => {
+  // One Of A Kind's own lines, as endChallenge writes them down.
+  const hunted = app.match(/\n    hunt: (c\.rule === "newsong"[^]*?),\n  \};/)[1];
   const picture = (rule, figures, won = false) => {
     const c = Object.values(CHALLENGE_BY_ID).find((x) => x.rule === rule);
-    const env = { window: {}, todayKey: () => '2026-12-25', fmtClock: () => '', tallyTime: () => null, roundResults: [], settings: {}, dailyResultIsSealed: () => false,
+    const env = { window: {}, todayKey: () => '2026-12-25', fmtClock: () => '', tallyTime: () => null, roundResults: figures.pages || [], settings: {}, censor: String, hintsUsed: 0, perkHints: false, runOfferedHints: () => false, dailyResultIsSealed: () => false,
       gameType: 'challenge', deepCutLeader: () => ({ album: 'Red', count: figures.album }), gameVersePerfect: figures.lines, score: 13, impostorFlagged: 9, newSongFoundPage: figures.page };
     const f = lift(APP, ['challengeJudgedFigure', 'judgedBestUnit', 'judgedForCard', 'buildCardMeta'], env);
-    env.challengeCard = { name: c.name, dark: false, bead: false, ink: null, secs: null, survived: null, total: 13, score: 13, won, judged: f.judgedForCard(c, won) };
+    env.challengeCard = { name: c.name, dark: false, bead: false, ink: null, secs: null, survived: null, total: 13, score: 13, won, judged: f.judgedForCard(c),
+      hunt: new Function('c', 'won', 'challengeTargetSong', 'newSongFoundPage', 'roundResults', `return ${hunted};`)(c, won, song('Dear John'), figures.page, env.roundResults) };
     return f.buildCardMeta();
   };
   const card = (...run) => picture(...run).headline.map((h) => `${h.v} ${h.l}`);
@@ -242,6 +245,11 @@ test("a card judged on something other than pages says so on its bracelet's pict
   assert.deepEqual(card('verse', { lines: 3 }), ['3 whole lines', '6 needed'], 'thirteen pages cleared and a lost run');
   assert.deepEqual(card('album5', { album: 1 }), ['1 answer from one album', '5 needed']);
   assert.deepEqual(card('impostor', {}), ['4 real words', '6 needed']);
-  assert.deepEqual(card('newsong', { page: 4 }, true), ['4 found on page']);
-  assert.deepEqual(card('newsong', { page: 0 }), ['13/13 strung'], 'no figure to give when the song was never found');
+  assert.deepEqual(card('chain', {}), ['13 songs', '6 needed']);
+  // One Of A Kind is headed by its song, and the pages stand under it, on a win and a loss alike.
+  const found = picture('newsong', { page: 4, pages: [true, false, true, true] }, true);
+  assert.deepEqual([found.headline, found.stats, found.perfect], [[{ v: 'Dear John', l: 'found on page 4', song: 'found' }], [{ v: '3/4', l: 'pages right' }], false]);
+  const lost = picture('newsong', { page: 0, pages: Array(13).fill(true) });
+  assert.deepEqual([lost.headline, lost.stats, lost.perfect], [[{ v: 'Dear John', l: 'never found', song: 'lost' }], [{ v: '13/13', l: 'pages right' }], false],
+    'thirteen right answers and the song never found is a lost run, and is not foiled');
 });

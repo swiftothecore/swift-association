@@ -111,13 +111,19 @@ test("the endless count carries the best until it is passed, then rules it throu
 /* ---------- The back cover ---------- */
 
 test("the remark counts the crosses under it", () => {
-  const { bonusRemark } = lift(APP, "bonusRemark", { bonusTimed: () => false, bonusNet: () => false });
-  assert.equal(bonusRemark(10, 10, true, 0), "not a page out of place");
-  assert.equal(bonusRemark(9, 10, false, 1), "one smudge, no more");
-  assert.equal(bonusRemark(45, 60, false, 1), "one smudge, no more");
-  assert.equal(bonusRemark(18, 20, false, 2), "a few smudges");
-  assert.equal(bonusRemark(7, 10, false, 3), "a few smudges");
-  assert.equal(bonusRemark(6, 10, false, 4), "half the book");
+  const remark = (score, max, missed) => lift(APP, ["bonusRemark", "netPages"], { bonusTimed: () => false, bonusNet: () => false, BONUS_ROUNDS: 10,
+    bonusLog: Array.from({ length: 10 }, (_, i) => ({ ok: i >= missed })) }).bonusRemark(score, max, !missed, missed);
+  assert.equal(remark(10, 10, 0), "not a page out of place");
+  assert.equal(remark(9, 10, 1), "one smudge, no more");
+  assert.equal(remark(45, 60, 1), "one smudge, no more");
+  assert.equal(remark(18, 20, 2), "a few smudges");
+  assert.equal(remark(7, 10, 3), "a few smudges");
+  assert.equal(remark(6, 10, 4), "half the book");
+  // Whichever is kinder, the pages or the points, but never past the crosses.
+  assert.equal(remark(34, 50, 3), "a few smudges", "seven ticks, whatever they paid");
+  assert.equal(remark(30, 40, 10), "half the book", "ten crosses on a Then What card worth 30 of its 40");
+  assert.equal(remark(3, 20, 8), "mostly margins");
+  assert.equal(remark(0, 10, 10), "a blank page");
   const { endlessRemark } = lift(APP, "endlessRemark", {});
   assert.doesNotMatch(endlessRemark(34), /no sign of stopping/);
 });
@@ -139,7 +145,7 @@ function cover(over = {}) {
 test("a ten-page run says how far it was from the best", () => {
   assert.equal(cover().run.aside, "2 short of your best");
   assert.equal(cover({ bonusScore: 8 }).run.aside, "level with your best");
-  assert.equal(cover({ bonusScore: 9 }).run.aside, "", "the stamp says a new best");
+  assert.equal(cover({ bonusScore: 9 }).run.aside, "your best was 8", "the stamp says a new best, and this what it beat");
   assert.equal(cover({ bonusBest: () => 0 }).run.aside, "", "nothing to stand against on a first run");
   assert.match(cover().page, /bg-back-chain">2 short of your best</);
 });
@@ -147,16 +153,16 @@ test("a ten-page run says how far it was from the best", () => {
 test("an endless card says what its number counts, on the page and in the picture", () => {
   const { run, page } = cover({ bonusEndless: true, bonusScore: 3, bonusLog: [{ n: 1, title: "Mine", note: "", ok: true }] });
   assert.equal(run.score + run.scoreSub, "3 in a row");
-  assert.match(page, /bg-back-score is-row">3<span> in a row<\/span>/);
+  assert.match(page, /bg-back-score is-row"[^>]*>3<span> in a row<\/span>/);
   const { run: ten } = cover();
   assert.equal(ten.score + ten.scoreSub, "6/10");
 });
 
 test("a run stopped with its page still live is over all the same: the page is shut, and a phone's gear comes back", () => {
-  const off = [];
-  const { env } = cover({ bonusEndless: true, bonusLocked: false, document: { body: { classList: { remove: (c) => off.push(c) } } } });
+  const off = [], on = [];
+  const { env } = cover({ bonusEndless: true, bonusLocked: false, document: { body: { classList: { remove: (c) => off.push(c), add: (c) => on.push(c) } } } });
   assert.equal(env.bonusLocked, true);
-  assert.deepEqual(off, ["page-live"]);
+  assert.deepEqual([off, on], [["page-live"], ["run-over"]]);
 });
 
 test("the ending is said the way the card prints it: a score that can fall is points, not a mark out of ten", () => {
@@ -174,10 +180,12 @@ test("the small print turns between its units, and takes no dot to either side o
 });
 
 test("the line above the card goes when the card says the same", () => {
-  assert.equal(cover().els.bonusHud.style.display, "none");
-  const { els } = cover({ bonusEndless: true });
-  assert.notEqual(els.bonusHud?.style.display, "none");
-  assert.deepEqual([els.bonusProgress.textContent, els.bonusScore.textContent], ["run over", ""], "an endless run keeps it, without the count the card gives");
+  for (const bonusEndless of [false, true]) {
+    const { els } = cover({ bonusEndless });
+    assert.equal(els.bonusHud.style.display, "none");
+    assert.equal(els.bonusPlayTitle.hidden, true, "and so does the game's name, which is the card's own title");
+    assert.deepEqual([els.bonusProgress.textContent, els.bonusScore.textContent], ["run over", ""], "nor is a count left standing under it");
+  }
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   assert.equal(app.match(/\$\("bonusHud"\)\.style\.display = "";/g).length, 2, "a new page and a new tracklist both bring it back");
 });
@@ -198,8 +206,13 @@ test("an album in the note column goes by its short name", () => {
   assert.equal(bonusLog[0].album, "The Tortured Poets Department", "the record itself keeps its name");
 });
 
+// What a row of the picture is measured by, off the file itself, for a lift that brings its own ruler.
+const setting = (measureText) => { const src = readFileSync(new URL("../js/backcard.js", import.meta.url), "utf8");
+  const at = src.indexOf("const NOTE_FONT = "), names = ["NOTE_FONT", "NOTE_GAP", "TITLE_X", "PIC", "PIC_GAP", "noteWidth", "SAID_LINE", "TITLE_LINE"];
+  return new Function("measureText", `${src.slice(at, src.indexOf("function wrapText"))} return { ${names} };`)(measureText); };
+
 // Every letter ten wide and every typed one five and a bit, so the arithmetic can be read off.
-test("the saved picture shares a row out as the card does: the note gives way first, then the title", () => {
+test("the saved picture shares a row out as the card does: the note is whole, and a long title goes down a size, then onto a second line", () => {
   const measureText = (s, font) => [...s].length * (/Caveat/.test(font) ? 10 : 5);
   const fitText = (str, font, max, spacing = 0) => {
     const w = (s) => measureText(s, font) + Math.max(0, s.length - 1) * spacing;
@@ -208,20 +221,21 @@ test("the saved picture shares a row out as the card does: the note gives way fi
     while (s.length > 1 && w(s + "…") > max) s = s.slice(0, -1);
     return s + "…";
   };
-  const { track } = lift("../../js/backcard.js", "track", { PAGE_TIME: /^\d+\.\d\ds$/, fitText, measureText, esc: String, COL_W: 272, RED: "red", TICK: "", CROSS: "", DASH: "" });
-  const row = (title, note) => [...track({ n: 1, ok: true, title, note }, 0, 20, { ink: "i", inkSoft: "s" }).matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map((m) => m[1]).slice(1);
-  assert.deepEqual(row("Mine", "Carrie Underwood"), ["Mine", "CARRIE UNDERWOOD"], "a short title leaves a long note whole");
-  const [title, note] = row("a".repeat(16), "Carrie Underwood");
-  assert.equal(title, "a".repeat(16));
-  assert.match(note, /^CARRIE .*…$/);
-  const [long, least] = row("a".repeat(30), "Carrie Underwood");
-  assert.match(long, /…$/);
-  assert.ok(least.length >= 9, least);
-  assert.equal(row("a".repeat(30), "untouched")[1], "UNTOUCHED", "ten letters or fewer are never cut");
-  assert.deepEqual(row("a".repeat(30), ""), ["a".repeat(21) + "…"]);
-  // However the letters fall, a short title is never cut for the last sliver of a long note's width.
-  for (let n = 1; n < 24; n++) for (const said of ["c".repeat(31), "Gretchen Wilson", "d".repeat(12)])
-    if (n * 10 + 6 + Math.min(10, said.length) * 5.7 <= 225) assert.equal(row("a".repeat(n), said)[0], "a".repeat(n), `${n} ${said}`);
+  const { track } = lift("../../js/backcard.js", ["track", "setTrack", "wrapText"], { PAGE_TIME: /^\d+\.\d\ds$/, fitText, measureText, esc: String, COL_W: 272, RED: "red", TICK: "", CROSS: "", DASH: "",
+    ...setting(measureText) });
+  const row = (title, note) => { const [, name, ...said] = [...track({ n: 1, ok: true, title, note }, 0, 20, { ink: "i", inkSoft: "s" }).matchAll(/<text([^>]*)>(.*?)<\/text>/g)];
+    return { size: +/font-size="([\d.]+)"/.exec(name[1])[1], lines: name[2].replace(/<\/tspan>/g, "").split(/<tspan[^>]*>/), said: said.map((m) => m[2]) }; };
+  assert.deepEqual(row("Mine", "Carrie Underwood"), { size: 17, lines: ["Mine"], said: ["CARRIE UNDERWOOD"] });
+  // 225 wide, less the note's 91.2 and the 9 between them: 124.8, twelve letters of a title.
+  const long = row("We Are Never Ever Getting", "Carrie Underwood");
+  assert.deepEqual([long.size, long.lines.join(" "), long.said], [15, "We Are Never Ever Getting", ["CARRIE UNDERWOOD"]]);
+  assert.ok(long.lines.length > 1 && long.lines.every((l) => l.length <= 12), long.lines.join("|"));
+  // Beside a note or beside none, whatever its length, no letter of a title or a note is ever lost.
+  for (let n = 1; n < 9; n++) for (const said of ["", "Gretchen Wilson", "d".repeat(12)]) {
+    const title = Array(n).fill("abcd").join(" "), got = row(title, said);
+    assert.equal(got.lines.join(" "), title, `${n} ${said}`);
+    assert.deepEqual(got.said, said ? [said.toUpperCase()] : []);
+  }
 });
 
 test("the picture of a short run parts its pages as the card does, and comes up by the rows it does not need", () => {
@@ -237,9 +251,9 @@ test("the picture of a short run parts its pages as the card does, and comes up 
   assert.deepEqual(back(1), [394, 1, 0]);
 });
 
-test("a phone's row keeps its note, and the note keeps ten letters", () => {
+test("a phone's row keeps its note, whole, and it is the title that makes the room", () => {
   assert.doesNotMatch(css, /\.bg-track\.ok \.bg-track-note[^{]*\{ display: none/);
-  assert.match(css, /min-width: calc\(min\(10, var\(--n, 10\)\) \* \(1ch \+ 0\.7px\)\)/);
+  assert.match(css, /\n  \.bg-track \{[^}]*grid: auto \/ auto-flow auto; grid-template-columns: auto minmax\(0, 1fr\);/, "the note's column is as wide as the note, and the title has what is left");
 });
 
 test("the end row's phone gap is asked of the window, since a row cannot answer its own container query", () => {

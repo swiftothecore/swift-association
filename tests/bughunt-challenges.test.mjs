@@ -170,7 +170,7 @@ function endChallengeHarness(state) {
   const folded = [];
   const stub = () => () => ({});
   const el = { innerHTML: "", textContent: "", style: {}, classList: { add() {}, remove() {}, toggle() {} },
-    addEventListener() {}, querySelector: () => null };
+    addEventListener() {}, querySelector: () => null, before() {} };
   const known = {
     ...state, folded,
     foldCatalogue: (rounds) => { folded.push(...rounds); return { songs: {}, words: {} }; },

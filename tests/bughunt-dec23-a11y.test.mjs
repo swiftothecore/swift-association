@@ -49,7 +49,7 @@ test("signing the notebook leaves the keyboard on the results page", () => {
     const line = { style: {}, querySelector: () => null, contains: () => focusInside };
     lift(APP, "promptSignOnce", {
       $: (id) => ({ namePrompt: line, nameInput: input, saveNameBtn: button })[id],
-      document: { activeElement: input }, setTimeout: () => 0, eraAfterSign: false, settings: {},
+      document: { activeElement: input }, setTimeout: () => 0, settings: {},
       screens: { results: { focus: () => took++ } }, setPlayerName: (v) => v,
     }).promptSignOnce();
     button.onclick();

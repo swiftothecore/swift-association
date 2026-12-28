@@ -260,11 +260,12 @@ test('Long Story Long asks for the same thing on its briefing, over the word, an
     env.roundResults.push('wrong');
     assert.equal(inkPaceText(68), '68 short');
 
-    const results = (gameInk) => vm.runInNewContext(`${section('const inkLine =', '// Impostor: the one bad call')}; inkLine`,
-      { c: card, gameInk, won: gameInk >= card.ink, challengeTotal: TOTAL_ROUNDS, inkTarget: () => card.ink }).replace(/<[^>]+>/g, '');
-    assert.equal(results(card.ink), `${Math.floor(card.ink / TOTAL_ROUNDS)} a page`);
-    const [, got, needed] = results(card.ink - 1).match(/^(\d+) a page · needed (\d+)$/).map(Number);
-    assert.ok(got < needed, 'a run one character short never reads as a better average than the one it needed');
+    const results = (gameInk) => lift(APP, 'challengeLedger', { gameInk, inkTarget: () => card.ink, challengeOldBest: () => 0, tallyTail: () => [] })
+      .challengeLedger(card, TOTAL_ROUNDS).map((cell) => `${cell.v} ${cell.l}`);
+    assert.deepEqual(results(card.ink), [`${card.ink} needed`, `${Math.floor(card.ink / TOTAL_ROUNDS)} a page`]);
+    const [needed, got] = results(card.ink - 1).map(parseFloat);
+    assert.equal(needed, card.ink);
+    assert.ok(got < share, 'a run one character short never reads as a better average than the one it needed');
   }
 });
 

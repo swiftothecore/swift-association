@@ -104,34 +104,38 @@ test("a challenge's results say one page, one bead, one character", () => {
     deepCutLeader: () => ({ album: "Red", count: 1 }), albumInWords: (album) => album,
   });
   vm.runInContext(source("challengeTally"), ctx);
-  const [goal] = piece("endChallenge", /const goalLine = tally[^]*?;\n/);
+  // The count as it is read aloud, which is where the unit is said in full.
+  Object.assign(ctx, { gameType: "challenge", challengeCard: {}, dailyResultIsSealed: () => false });
+  vm.runInContext(source("tallySaid"), ctx);
+  const aloud = (c) => { ctx.currentChallenge = { target: 9, win: "", ...c }; return vm.runInContext("tallySaid()", ctx); };
   const cases = {
     vanishing: "1 page cleared", chain: "1 song chained", impostor: "1 real word named",
     verse: "1 whole line", album5: "1 answer from Red", ink: "1 character written", survive: "1 page cleared",
     insurance: "1 page survived",
   };
-  for (const [rule, said] of Object.entries(cases)) {
-    ctx.c = { rule, target: 9, win: "" };
-    vm.runInContext(`globalThis.tally = challengeTally(c);\n{ ${goal}\nglobalThis.out = goalLine; }`, ctx);
-    assert.equal(ctx.out.replace(/<[^>]+>/g, "").split(rule === "album5" ? ", " : " · ")[0], said, rule);
-  }
+  for (const [rule, said] of Object.entries(cases)) assert.equal(aloud({ rule }), said, rule);
   // Two still reads as two.
   ctx.score = 2;
-  ctx.c = { rule: "vanishing", target: 9 };
-  vm.runInContext(`globalThis.tally = challengeTally(c);\n{ ${goal}\nglobalThis.out = goalLine; }`, ctx);
-  assert.match(ctx.out, /2<\/b> pages cleared/);
+  assert.equal(aloud({ rule: "vanishing" }), "2 pages cleared");
 
   // The headline's unit under the big figure.
   const [head] = piece("endChallenge", /const inkRun = [^]*?setFinalTally\([^]*?\);/);
   const deep = { from: "answer from", name: "Red", ink: "#a00" };
-  for (const [rule, bead, want] of [["press", true, "bead"], ["ink", false, "character"], ["verse", false, "whole line"], ["album5", false, deep]]) {
+  for (const [rule, bead, want] of [["press", true, "bead"], ["ink", false, "character"], ["verse", false, "whole line"], ["album5", false, deep],
+    ["impostor", false, "real word"], ["chain", false, "song chained"], ["vanishing", false, { of: 13 }]]) {
     let unit = null;
-    const h = vm.createContext({ c: { rule }, gameInk: 1, gameVersePerfect: 1, score: 1, challengeTotal: 13,
+    const h = vm.createContext({ c: { rule }, gameInk: 1, gameVersePerfect: 1, score: 1, impostorFlagged: 0, challengeTotal: 13,
       deepCutLeader: () => ({ album: "Red", count: 1 }), albumInWords: (album) => album, albumColor: () => "#a00",
       challengeLedger: () => [], beadScoredRule: () => bead, setFinalTally: (v, s, u) => { unit = u; } });
     vm.runInContext(`${source("challengeJudgedFigure")}\n${head}`, h);
     assert.deepEqual(typeof want === "object" ? { ...unit } : unit, want, rule);
   }
+  // Insurance is headed on the pages it outlived, off the tally's own words.
+  const [outlived] = piece("endChallenge", /if \(c\.rule === "insurance"\) \{\s*const t = [^]*?\n  \}/);
+  let unit = null;
+  Object.assign(ctx, { c: { rule: "insurance" }, challengeTotal: 13, challengeLedger: () => [], setFinalTally: (v, s, u) => { unit = u; } });
+  vm.runInContext(outlived, ctx);
+  assert.equal(unit, "page survived");
 });
 
 test("ctrl/cmd + I is left to the browser on every page but Insurance's", () => {

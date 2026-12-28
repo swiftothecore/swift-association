@@ -184,17 +184,17 @@ test('a wrong song says why the page went, and only the clock blames the count',
 });
 
 test("the pages list keeps the songs named on a lost page, and never the wrong song's album", () => {
-  const recap = { innerHTML: '' };
+  const recap = { innerHTML: '', querySelector: () => null, classList: { toggle() {} } };
   const env = {
     $: (id) => (id === 'braceletRecap' ? recap : null), document: { querySelector: () => null }, escapeHtml, censor: String, countWord,
-    braceletFilledCount: (r) => r.length, braceletFinish: () => 'missed', braceletTrinketId: () => null,
+    TOTAL_ROUNDS: 13, recapPool: [], clauseSpans: String, braceletFilledCount: (r) => r.length, braceletFinish: () => 'missed', braceletTrinketId: () => null,
     braceletLayout: (_t, _a, n) => ({ slots: Array.from({ length: n }, (_, index) => ({ index })), omitted: 0, visibleStart: 0 }),
     beadPreviewSVG: () => '', BRACELET_FINISH_COPY: {}, BRACELET_SPECIAL_TRINKETS: [], albumPalette: () => ({}), commonRuleActive: () => false,
     currentMode: { seconds: 27 }, comboRuleActive: () => false, newSongRuleActive: () => false, wroteOnMisses: () => ['Style', ''], missFits: () => '', printedWord: String,
     roundWords: ['park', 'town'], roundPrompts: [], roundSongs: [null, null], roundTimes: [26, 27], currentChallenge: { need: 3 }, IMPOSTOR_ACTS: {}, roundImpostorAct: [],
     roundMultiNamed: [[{ title: 'Fearless', album: 'Fearless' }, { title: 'dorothea', album: 'evermore' }], []],
   };
-  const { renderBraceletDetails } = lift(APP, 'renderBraceletDetails', env);
+  const { renderBraceletDetails } = lift(APP, ['renderBraceletDetails', 'recapSong'], env);
   renderBraceletDetails([false, false], ['1989', 'Red'], { total: 13 });
   const rows = recap.innerHTML.split('<li').slice(1).map((r) => text('<li' + r));
   assert.match(rows[0], /two of three: Fearless \+ dorothea/);

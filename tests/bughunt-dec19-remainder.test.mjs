@@ -50,7 +50,7 @@ test("a setting pressed while a restored backup reopens the notebook does not su
 test("browser back closes a dialog along with the page it was open over", () => {
   const src = cut('window.addEventListener("popstate"', "// Boot: open the panel a deep link asked for.");
   const closed = [], env = { settings: { firstRunDone: true }, screens: on("songbook"), currentRouteSlug: () => "", clearRoute() {}, bonusEnded: false, routing: false, goingHome: false, leavingForRun: false,
-    history: { state: null }, BOARD_PAGES: {}, activeScreenName: () => "songbook", scrollBackToAuto() {}, steppingBack: false,
+    history: { state: null }, BOARD_PAGES: {}, stepBackToEnding: () => false, activeScreenName: () => "songbook", scrollBackToAuto() {}, steppingBack: false,
     backToScreen: (s) => closed.push(s), leaveBonusGame() {}, frontPageAtTop() {}, liveRunScreen: () => (env.screens.game.classList.contains("active") ? env.screens.game : null),
     backInRun: () => closed.push("asked"), window: { addEventListener: (_, f) => { env.pop = f; } } };
   for (const f of ["closeFullSong", "closeCustomModal", "closeKeepsakes", "closeSettings", "closeFirstRun"]) env[f] = () => closed.push(f);
@@ -98,9 +98,12 @@ test("a Ruthless run's last verdict turns to the results, a shelf game's to the 
 
 test("one wrong guess in Track by Track is one false start", () => {
   const src = cut("  const remark = best ?", "  const chase = best");
-  const say = (trackWrong) => run({ trackWrong, best: false }, src + "\nreturn remark;");
+  const say = (trackWrong, rec = { isBest: true }, secs = 61.48) => run({ trackWrong, best: false, rec, secs, roundHundredth: (n) => Math.round(n * 100) / 100, trackSecsSaid: (n) => `${n} seconds` }, src + "\nreturn remark;");
   assert.match(say(1), /^One false start,/);
   assert.match(say(2), /^A couple of false starts,/);
+  // With a best to stand against, the line answers the clock first.
+  assert.equal(say(1, { isBest: false, best: 61.48 }, 68.26), "6.78 seconds slower than your best.");
+  assert.equal(say(0, { isBest: false, best: 61.48 }), "Level with your best.");
 });
 
 test("Settings refits a measured page to a new text size, and redraws an album's own page", () => {

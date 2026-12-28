@@ -857,6 +857,15 @@ export function quiltSVG(list, width, step = 0) {
     `<g class="q-over" aria-hidden="true">${rim.over}</g></svg>`;
 }
 
+// The whole blanket as a picture, in the wide cut or the tall one: no labels on it, and nothing to press.
+export function quiltPicture(list, slim) {
+  const u = ++uid, cut = slim ? CUT.slim : CUT.wide, K2 = slim ? 9 : 14, W = slim ? 302 : 550, H = cut.h, cs = cells(cut, W),
+    by = Object.fromEntries(list.map((e) => [e.id, e])), rim = border(W, H, K2, list), { B, OW, OH } = rim;
+  return `<svg class="q-svg" aria-hidden="true" viewBox="-1 -1 ${OW + 2} ${OH + 6}">${rim.under}<g transform="translate(${B} ${B})">` +
+    `${cs.map((c) => patch(by[c.id], c, `q${u}${by[c.id].i}`)).join("")}</g><rect class="q-dim" width="${OW}" height="${OH}" rx="4"/>` +
+    `<g class="q-over"><g transform="translate(${B} ${B})">${seams(cs, by, W, H)}</g>${rim.over}</g></svg>`;
+}
+
 // The scrap that opens the album's own page: a whole 124 patch shown at two thirds, so there is enough cloth to know it by.
 export function quiltScrap(e) {
   const s = 124, c = { x0: 0, y0: 0, x1: s, y1: s };

@@ -167,7 +167,7 @@ export function braceletLayout(totalValue, activeRound = 0, filledValue = 0, com
 
   const W = 520, CENTRE = 220, PITCH = 29;
   const prefixOffset = visibleStart > 0 ? 22 : 0;
-  const rowStep = 112;
+  const rowStep = 96;   // the lowest star clears the beads under it by 15. At 88 they nearly touch.
   const rows = [];
   const slots = [];
   let cursor = 0;
@@ -689,10 +689,11 @@ function ponyBead(x, y, fill, sc, rot, finish, u, idx) {
     // keepsake card most of all. 0.13 was too faint to see at all, which is the bead lying by
     // omission about something it is already holding; at 0.22 you can pick the album out of a
     // bead you are looking at, while the strand still reads plainly empty from across the
-    // page. Not every miss has one (a timeout names no song), so this can only ever be a
-    // detail found on a single bead, never a signal read along the strand.
+    // page. Not every miss has one (a timeout names no song), and one without is left clear: given the
+    // page's own colour, it named an album nobody wrote and changed whenever the page did.
+    const named = fill !== "none" && fill !== "var(--bead)";
     body = use(sil, `fill="#fff" fill-opacity="0.26"`) +
-      use(sil, `fill="${fill}" fill-opacity="0.22"`) +
+      (named ? use(sil, `fill="${fill}" fill-opacity="0.22"`) : "") +
       // the bore the cord runs in: its roof in shadow and its floor catching light, both bowed
       // by the wall they are seen through
       `<path d="M-11.1,-4.7 C-5,-5.6 5,-5.6 11.1,-4.7 L11.1,4.7 C5,5.6 -5,5.6 -11.1,4.7 Z" fill="#fff" opacity="0.10"/>` +

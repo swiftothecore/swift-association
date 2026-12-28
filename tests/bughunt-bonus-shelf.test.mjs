@@ -107,7 +107,8 @@ test('the back cover listing masks a censored word on the page', () => {
     foldBonusRunCharms() {}, disarmBonusQuit() {}, bonusBest: () => 0, paintBonusScore() {}, forgetPageUp() {}, bonusRemark: () => '',
     endlessRemark: () => '', fmtTimeFine: String, bonusCover: () => '', bonusCharmRow: () => '', endRow: () => '',
     wireBonusCharmRow() {}, holdBonusFocus() {}, sayNext() {}, touchFirst: () => false, BG_TICK: '', BG_CROSS: '', BG_DASH: '', BG_ARROW_L: '', BG_ARROW_R: '',
-    KEEPSAKE_COPY_MARK: '', document: { body: fakeEl() },
+    TITLE_IS_ANSWER: new Set(), inkPast: () => 0, cardKeepsake: () => '', holdEnding() {}, ENDING_STILL_MS: 0, fitTracks() {}, trackWatch: { disconnect() {}, observe() {} },
+    document: { body: fakeEl() },
   };
   const { endBonusRun } = load(['endBonusRun', 'dotted'], stubs);
   endBonusRun();
@@ -132,7 +133,7 @@ test('a zine that cannot deal a single page is put back, never banked as a run',
   for (const endless of [false, true]) {
     let ended = 0, left = null;
     const stubs = {
-      bonusDead: false, bonusEndless: endless, bonusRound: 0, BONUS_ROUNDS: 10, bonusLog: [],
+      bonusEnded: false, bonusDead: false, bonusEndless: endless, bonusRound: 0, BONUS_ROUNDS: 10, bonusLog: [], turnToEnding: (card, end) => end(),
       bonusRecentSongs: [], onlyDealt: new Set(), slipDealt: new Set(), bonusGame: { name: 'Nashville' },
       bonusDealCount: () => 0, buildBonusPuzzle: () => null, endlessReshuffle() {},
       endBonusRun: () => { ended++; }, leaveBonusGame: (to, opts) => { left = { to, opts }; },

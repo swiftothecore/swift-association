@@ -97,11 +97,12 @@ test("the results name the word that ended an Impostor run, and where she sings 
   assert.equal(impostorReason(), "“secret” slipped past you on page\u00a02. No Taylor song sings it.");
 });
 
-test("the list of pages says what each Impostor page was, and names a dangle as one", () => {
+test("the list of pages says what each Impostor page was, and what was done for a dangle", () => {
   const { IMPOSTOR_ACTS, BRACELET_TRINKET_COPY } = new Function(`${app.match(/const IMPOSTOR_ACTS = .*/)[0]}\n${section("const BRACELET_TRINKET_COPY = {", "\nfunction braceletFilledCount")}
     return { IMPOSTOR_ACTS, BRACELET_TRINKET_COPY };`)();
   assert.deepEqual(IMPOSTOR_ACTS, { flag: "impostor, caught", falseflag: "a real word, flagged", fell: "an impostor, answered", slipped: "an impostor, missed" });
-  for (const said of Object.values(BRACELET_TRINKET_COPY)) assert.match(said, /^[a-z]+( [a-z]+)? dangle( for |$)/, "a horseshoe dangle for a win at risk, never a horseshoe for winning at risk dangle");
+  // The feat, and never the ornament. A fake caught is on the row already, so its devil adds nothing.
+  assert.deepEqual(BRACELET_TRINKET_COPY, { horseshoe: "won at risk", nib: "sung" });
 });
 
 test("the flag and the eraser stand level with the word, above the keyboard and the suggestions", () => {

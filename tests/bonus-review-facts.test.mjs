@@ -100,7 +100,7 @@ test('the back cover prints a score that can fall on its own, and says how it wa
       bonusRecord: () => ({}), endlessRecord: () => ({}), recordBonusRun: () => ({ best, plays: 2 }), $: (id) => (id === 'bonusPlayBody' ? body : el()) };
     lift(APP, ['endBonusRun', 'dotted', 'netPages', 'netTally', 'netRemark', 'bonusRemark'], env).endBonusRun();
     body.innerHTML = body.innerHTML.replaceAll('<i class="bg-dot"> </i>', ' · ');
-    const at = (c) => plain((body.innerHTML.match(new RegExp(`class="${c}">([\\s\\S]*?)</div>`)) || [])[1]);
+    const at = (c) => plain((body.innerHTML.match(new RegExp(`class="${c}"[^>]*>([\\s\\S]*?)</div>`)) || [])[1]);
     return { score: at('bg-back-score'), aside: at('bg-back-chain'), remark: at('bg-back-remark'), foot: plain(body.innerHTML.match(/bg-back-foot"><span>(.*?)<\/span>/)[1]),
       copy: env.bonusBackRun };
   };
@@ -115,7 +115,7 @@ test('the back cover prints a score that can fall on its own, and says how it wa
   assert.equal(said('rrrrrwwwww'), 'too many hunches');
   assert.equal(said('rrrrrrpppp'), 'called only what you knew');
   // Seven right and three wrong comes to one point, and the card has seven ticks on it.
-  assert.doesNotMatch(said('rrrrrrrwww'), /margins|blank|paste/);
+  assert.equal(said('rrrrrrrwww'), 'a few smudges');
   assert.equal(said('rrrrrwpppp'), 'half the book');
   assert.equal(said('rpppppwppp'), 'too many hunches');
   assert.equal(said('rppppppppp'), 'mostly margins');
@@ -273,17 +273,23 @@ test('a missed row prints the question, and a row that was got prints what it al
   assert.equal(f.capsNote(page, true), 'Fearless');
 });
 
-test('the copied picture keeps the small s, and gives a missed note the room its title leaves', () => {
-  const v = { ink: 'INK', inkSoft: 'SOFT' }, widths = [];
-  const { track } = lift('../../js/backcard.js', 'track', { PAGE_TIME: new RegExp(read('js/backcard.js').match(/const PAGE_TIME = \/(.*?)\/;/)[1]),
-    fitText: (s, font, max) => { if (/Courier/.test(font)) widths.push(max); return s; }, measureText: (s) => String(s).length * 6, esc: String, COL_W: 272, RED: 'RED', TICK: '', CROSS: '', DASH: '' });
+test('the copied picture keeps the small s, and prints a missed message whole on lines of its own', () => {
+  const v = { ink: 'INK', inkSoft: 'SOFT' }, src = read('js/backcard.js'), at = src.indexOf('const NOTE_FONT = ');
+  const measureText = (s) => String(s).length * 6, names = ['NOTE_FONT', 'NOTE_GAP', 'TITLE_X', 'PIC', 'PIC_GAP', 'noteWidth', 'SAID_LINE', 'TITLE_LINE'];
+  const set = new Function('measureText', `${src.slice(at, src.indexOf('function wrapText'))} return { ${names} };`)(measureText);
+  const { track } = lift('../../js/backcard.js', ['track', 'setTrack', 'wrapText'], { PAGE_TIME: new RegExp(src.match(/const PAGE_TIME = \/(.*?)\/;/)[1]),
+    fitText: (s) => s, measureText, esc: String, COL_W: 272, RED: 'RED', TICK: '', CROSS: '', DASH: '', ...set });
   const row = (over) => track({ n: 1, title: 'Style', ok: false, passed: false, ...over }, 0, 20, v);
   assert.match(row({ ok: true, note: '0.50s' }), />0\.50s</);
   assert.match(row({ ok: true, note: '1989' }), />1989</);
   assert.match(row({ note: '“For you”' }), />“FOR YOU”</);
-  row({ title: 'We Are Never Ever Getting Back Together', note: '“When I stopped caring”' });
-  assert.ok(widths[2] > 140, 'a short title leaves the message most of the row');
-  assert.equal(Math.round(widths[3] * 10) / 10, 66.3, 'and a long one leaves it ten letters, less the last one\'s spacing');
+  const said = '“She said it was a sad and tragic love affair for her”';
+  const texts = [...row({ title: 'We Are Never Ever', note: said, said: true }).matchAll(/<text x="([\d.]+)" y="([\d.]+)"[^>]*>([^<]*)</g)].map(([, x, y, t]) => ({ x: +x, y: +y, t }));
+  const [title, ...lines] = texts.slice(1);
+  assert.equal(title.t, 'We Are Never Ever');
+  assert.equal(lines.map((l) => l.t).join(' '), said.toUpperCase());
+  assert.ok(lines.length > 1 && lines.every((l) => l.x === title.x && l.t.length * 6.7 <= 272 - title.x), 'under the title, in line with it, and inside the row');
+  assert.ok(lines.every((l, i) => l.y > (i ? lines[i - 1].y : title.y) + 9), 'each clear of the one over it');
   // The card's own column does the same.
   assert.match(css, /\.bg-track-note\.is-time \{[^}]*text-transform: none/);
 });
