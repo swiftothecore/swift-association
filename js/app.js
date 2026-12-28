@@ -26915,8 +26915,9 @@ function seatChallengePage() {
   const taps = tapGridActive();
   if (taps) tapPageLaidAt = performance.now();
   if (seaRuleActive()) { settleSeaPage(); return; }   // sixteen tiles have a rule of their own
+  if (whoseLineRuleActive()) { settleWhosePage(); return; }
   if (!taps && pageUp) return;   // the keyboard is up, and the page came up with it
-  const asked = whoseLineRuleActive() ? $("whoseLine") : commonRuleActive() ? $("commonLines") : document.querySelector("#screen-game .word-label");
+  const asked = commonRuleActive() ? $("commonLines") : document.querySelector("#screen-game .word-label");
   seatOnPhone(asked, taps ? $("tapGrid") : document.querySelector("#screen-game .input-area"));
 }
 // A tile was tapped. Lock the grid and answer with that song. A valid tile scores correct;
@@ -26969,6 +26970,20 @@ function settleSeaPage() {
   if (lead - top < 30) top = lead;   // rather than leave half a line of the score showing over the word's
   if (way) top = Math.max(top, y, Math.min(foot - window.innerHeight, at(fb, "top") - 10));
   window.scrollTo({ top: Math.max(0, top), behavior: motionReduced() || (!way && round > 1) ? "instant" : "smooth" });
+}
+/* Whose Line? is five seconds a page, and it used to move three ways in each: the tiles sat a row lower
+   under a long line than a short one, the answer pushed them down again, and the window scrolled after the
+   way on and dropped back as the next page came. Everything the answer needs is now on the page from the
+   deal (renderWhoseLine, and the paper kept under the grid in styles.css), so every page is one height, and
+   the window goes to one place behind the opening card and stays there: far enough down to show the whole
+   verdict, never past the question. */
+function settleWhosePage() {
+  if (!whoseLineRuleActive() || !screens.game.classList.contains("active")) return;
+  const y = window.scrollY, lead = $("whoseLine").getBoundingClientRect().top + y - 10;
+  const foot = $("feedback").getBoundingClientRect().bottom + y + 12;
+  const to = Math.round(Math.max(0, Math.min(Math.max(pageRest(), foot - window.innerHeight), lead)));
+  if (touchFirst()) deskUnder(screens.game, to);
+  if (to > y + 2 || y > lead) window.scrollTo({ top: to, behavior: "instant" });
 }
 // Sea of Songs verdict: light up every title whose lyrics actually held the word (the ones
 // you could have tapped) in green, right on the grid, and mark a wrong pick red. The grid IS
@@ -27502,15 +27517,26 @@ function renderTapKnowledgeUI() {
   renderWhoseLine(panel, onWhose);
 }
 // The lone line of a Whose Line? page, apart from the deal above so Settings can write it again.
+// The answer is laid with it, out of sight: the song's name over the line and the lines sung either side of
+// it, each holding its own room, so nothing on the page moves when sayWhoseLine lets them be seen.
 function renderWhoseLine(panel = $("whoseLine"), onWhose = whoseLineRuleActive()) {
-  if (panel) {
-    panel.hidden = !onWhose;
-    panel.innerHTML = (onWhose && whosePuzzle)
-      ? `<p class="whose-lead">whose line is it?</p>` +
-        `<div class="whose-line-text${lyricQuoteEdges(whosePuzzle.line).open ? "" : " lq-no-open"}` +
-          `${lyricQuoteEdges(whosePuzzle.line).close ? "" : " lq-no-close"}"><mark>${escapeHtml(censor(whosePuzzle.line))}</mark></div>`
-      : "";
-  }
+  if (!panel) return;
+  // How much paper the verdict will want under the grid: a right answer's countdown is the taller.
+  if (onWhose) $("playArea").dataset.whose = settings.autoAdvance ? "auto" : "1";
+  else delete $("playArea").dataset.whose;
+  panel.hidden = !onWhose;
+  if (!onWhose || !whosePuzzle) { panel.innerHTML = ""; return; }
+  const { song, line } = whosePuzzle, edges = lyricQuoteEdges(line);
+  const near = nameSongNeighbours(song, line) || {};
+  const beside = (text) => text ? `<p class="whose-near" aria-hidden="true">${escapeHtml(censor(text))}</p>` : "";
+  panel.innerHTML =
+    `<div class="whose-over" aria-hidden="true">` +
+      `<p class="whose-song">${escapeHtml(censor(song.title))}${albumTag(song, albumColor(song.album) || "var(--ink-soft)")}</p>` +
+      beside(near.prev) + `</div>` +
+    `<p class="whose-lead">whose line is it?</p>` +
+    `<div class="whose-line-text${edges.open ? "" : " lq-no-open"}${edges.close ? "" : " lq-no-close"}">` +
+      `<mark>${escapeHtml(censor(line))}</mark></div>` +
+    beside(near.next);
 }
 // Judge a tapped tile (index -1 = the clock ran out with nothing tapped), then hand the page to
 // submitAnswer's shared tail via the tapAnswerCorrect override.
@@ -27558,7 +27584,7 @@ function revealTapKnowledge(correct) {
     ? `<p class="red-note">${escapeHtml(censor(answer.title))} never sings “<b>${escapeHtml(printedWord(currentWord))}</b>”. ` +
       `<span class="note-then">tap ${missed ? "another to read its line" : "the others to read their lines"}</span></p>`
     : "";
-  const opened = !odd && answer ? sayWhoseLine(answer) : null;
+  if (!odd && answer) sayWhoseLine();
   // Auto-advance is for right answers here, as on the ordinary verdict: a missed page waits to be read.
   const auto = settings.autoAdvance && correct;
   const advanceUI = auto
@@ -27578,31 +27604,20 @@ function revealTapKnowledge(correct) {
   $(auto ? "skipBtn" : "continueBtn").addEventListener("click", advanceFromFeedback);
   if (correct) celebrateCorrect(correctStreak, 0);
   if (auto) runCountdown();
-  // Whose Line?'s two lines push the tiles down, so on a short screen the way on is brought back into view.
-  opened?.then(() => $(auto ? "skipBtn" : "continueBtn")?.scrollIntoView({ block: "nearest", behavior: motionReduced() ? "instant" : "smooth" }));
 }
 // Whose Line?'s answer, written where the question was: the song and its record in place of "whose
 // line is it?", and the line set back between the two it is sung with, the way Name That Song's
-// reveal does it. Two lines are a glance, so there is no toggle and nothing marks the cut. They
-// unfold as an "in context" does, so the tiles just tapped glide down rather than jump. The promise
-// is kept once they are open.
-function sayWhoseLine(song) {
-  const lead = document.querySelector("#whoseLine .whose-lead"), quote = document.querySelector("#whoseLine .whose-line-text");
-  if (!lead || !quote) return Promise.resolve();
-  lead.className = "whose-song";
-  lead.innerHTML = `${escapeHtml(censor(song.title))}${albumTag(song, albumColor(song.album) || "var(--ink-soft)")}`;
-  const near = nameSongNeighbours(song, whosePuzzle.line) || {};
-  const line = (text) => text ? `<p class="whose-near">${escapeHtml(censor(text))}</p>` : "";
-  quote.insertAdjacentHTML("beforebegin", line(near.prev));
-  quote.insertAdjacentHTML("afterend", line(near.next));
+// reveal does it. Two lines are a glance, so there is no toggle and nothing marks the cut. They have been
+// on the page since it was dealt (renderWhoseLine), so they come up in place and the tiles stay put.
+function sayWhoseLine() {
+  const panel = $("whoseLine"), quote = panel?.querySelector(".whose-line-text");
+  if (!quote) return;
+  panel.querySelector(".whose-lead")?.remove();
   quote.classList.add("is-home");
-  if (motionReduced() || animInstant()) return Promise.resolve();
-  return Promise.all([...$("whoseLine").querySelectorAll(".whose-near")].map((part) => {
-    part.style.overflow = "hidden";
-    const open = part.animate([{ height: "0px", opacity: 0 }, { height: `${part.scrollHeight}px`, opacity: 1 }],
-      { duration: LYRIC_UNFOLD_MS, easing: "cubic-bezier(.2,.7,.3,1)" });
-    return open.finished.then(() => { part.style.overflow = ""; }, () => {});
-  }));
+  for (const part of panel.querySelectorAll("[aria-hidden]")) {
+    part.removeAttribute("aria-hidden");
+    if (!motionReduced() && !animInstant()) part.animate([{ opacity: 0 }, { opacity: 1 }], { duration: LYRIC_UNFOLD_MS, easing: "ease-out" });
+  }
 }
 
 /* ---------- Both Of Us: the multi-word page ---------- */
@@ -31524,12 +31539,13 @@ function nextRound() {
   if (round === 0 || !pageTurnAnimated()) {
     forgetPageUp();
     // A verdict read to its foot left a phone's next page scrolled off its own word and clock. Sea of
-    // Songs holds the place it opened in, and settles itself from there.
-    const rest = round && !seaRuleActive() ? pageRest() : 0;
+    // Songs and Whose Line? hold the place they opened in, and settle themselves from there.
+    const held = seaRuleActive() || whoseLineRuleActive();
+    const rest = round && !held ? pageRest() : 0;
     advanceRound();
     if (touchFirst()) {
-      deskUnder(screens.game, rest);
-      if (!seaRuleActive()) window.scrollTo({ top: rest, behavior: "instant" });
+      if (!whoseLineRuleActive()) deskUnder(screens.game, rest);
+      if (!held) window.scrollTo({ top: rest, behavior: "instant" });
       pageHome = rest; pageMoved = false;   // where it is put back to, for a line that is never given the focus (seatAnswer)
     }
     beginRoundClock();
@@ -31991,7 +32007,7 @@ function givePageBack() {
 // The word went down while its page was out of reach, so nothing has said it: it is said as the card
 // lifts, over the card's own text, which would otherwise be read at the foot of the page all round.
 function sayPrompt() {
-  const said = [...$("screen-game").querySelectorAll(".word-label, #wordDisplay, #wordExtra, #rarityStamp, #whoseLine > *")]
+  const said = [...$("screen-game").querySelectorAll(".word-label, #wordDisplay, #wordExtra, #rarityStamp, #whoseLine > :not([aria-hidden])")]
     .filter((el) => el.getClientRects().length).map((el) => el.textContent.replace(/\s+/g, " ").trim());
   $("srStatus").textContent = said.filter(Boolean).join(" ");
 }
@@ -32112,6 +32128,7 @@ function beginRoundClock(stood = false) {
       ov.classList.remove("swapping");
       if (i > 0 || !ov.querySelector(".chall-curtain-card")) { ov.innerHTML = html; fitCurtain(ov); }
     } else ov = mountCurtain(html);
+    settleWhosePage();   // the page under the card is in its place before the card is read
     seatOnPhone(ov.querySelector(".chall-curtain-card"));
     readCardAloud(ov, ".brief-go, .chall-curtain-next");
     holdPageUnder(ov);

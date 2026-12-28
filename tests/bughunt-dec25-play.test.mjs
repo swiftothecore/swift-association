@@ -30,7 +30,7 @@ test("results, the front page after them, and a run open at the top", () => {
   // `from` is read before the old page is put away.
   assert.ok(show.indexOf("from = activeScreenName()") < show.indexOf('classList.remove("active")'));
   // A run opens at the top as well, and every later page where the last answer lay (pageRest).
-  assert.match(fn("nextRound"), /const rest = round && !seaRuleActive\(\) \? pageRest\(\) : 0;\s*advanceRound\(\);\s*if \(touchFirst\(\)\) \{\s*deskUnder\(screens\.game, rest\);\s*if \(!seaRuleActive\(\)\) window\.scrollTo\(\{ top: rest, behavior: "instant" \}\);/);
+  assert.match(fn("nextRound"), /const rest = round && !held \? pageRest\(\) : 0;\s*advanceRound\(\);\s*if \(touchFirst\(\)\) \{\s*if \(!whoseLineRuleActive\(\)\) deskUnder\(screens\.game, rest\);\s*if \(!held\) window\.scrollTo\(\{ top: rest, behavior: "instant" \}\);/);
 });
 
 test("the name line does not take a phone's focus off the result", () => {

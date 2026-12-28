@@ -221,3 +221,36 @@ test("a mouse on a computer keeps its page still for a verdict, and a phone on i
   const side = sea({ width: 844, height: 390, grid: 275, y: 256, verdict: 146 });
   assert.ok(side.way <= 390, `the way on is at ${side.way}`);
 });
+
+/* ---------- Whose Line? holds still ---------- */
+
+// The page as the screen sees it: the question 290 down it, and the paper kept for the verdict ending at `foot`.
+function whose({ height = 664, y = 0, foot = 780, rest = 0, touch = false }) {
+  const box = (top, bottom) => ({ getBoundingClientRect: () => ({ top: top - env.window.scrollY, bottom: bottom - env.window.scrollY }) });
+  const env = { whoseLineRuleActive: () => true, screens: { game: { classList: { contains: () => true } } }, pageRest: () => rest, touchFirst: () => touch, deskUnder() {},
+    window: { scrollY: y, innerHeight: height, scrollTo: (o) => { env.window.scrollY = o.top; env.moved = o.behavior; } },
+    $: (id) => (id === "whoseLine" ? box(290, 420) : box(570, foot)), moved: null };
+  lift(APP, "settleWhosePage", env).settleWhosePage();
+  return { y: env.window.scrollY, moved: env.moved };
+}
+
+test("Whose Line? is put where its whole verdict shows, once, and never past the question", () => {
+  const first = whose({});
+  assert.deepEqual(first, { y: 128, moved: "instant" });
+  assert.equal(whose({ y: first.y }).moved, null, "the next page opens in the same place");
+  assert.equal(whose({ height: 900 }).moved, null, "a page that fits is left where it is");
+  assert.equal(whose({ height: 300 }).y, 280, "the question stays on the screen");
+  assert.equal(whose({ height: 900, rest: 90, touch: true }).y, 90, "a phone rests where its other runs do");
+});
+
+test("Whose Line? lays its answer with the question, so showing it moves nothing", () => {
+  const app = read("../js/app.js"), css = read("../styles.css");
+  const deal = app.slice(app.indexOf("function renderWhoseLine("), app.indexOf("// Judge a tapped tile (index -1"));
+  for (const part of ["whose-song", "near.prev", "near.next"]) assert.ok(deal.includes(part), part);
+  const say = app.slice(app.indexOf("function sayWhoseLine("), app.indexOf("/* ---------- Both Of Us: the multi-word page"));
+  assert.doesNotMatch(say, /insertAdjacentHTML|height:/);
+  assert.match(css, /\.whose-line > \[aria-hidden\] \{ visibility: hidden; \}/);
+  assert.match(css, /\[data-whose="auto"\] \+ \.feedback \{ min-height/);
+  // Unseen is unsaid: the answer is on the page from the deal, and the question is read out off it.
+  assert.match(app, /#whoseLine > :not\(\[aria-hidden\]\)/);
+});
