@@ -20271,6 +20271,7 @@
   .ps-stock { fill: var(--stock); }
   .ps-edge { fill: none; stroke: var(--pen); stroke-width: 2; }
   .ps-cut { fill: none; stroke: rgba(43,39,34,.46); stroke-width: .8; }   /* the punched edges */
+  #masteryBody { overflow-anchor: none; }   /* renderMasteryPage holds the pressed stamp still itself */
   .rw .ps-b { position: absolute; border-radius: 4px; }
   .rw .ps-b:focus-visible { outline: 2px dashed var(--pen); outline-offset: -3px; }
   :is(.ps-sheet, .ps-used) text { font-family: var(--hand); font-weight: 700; }

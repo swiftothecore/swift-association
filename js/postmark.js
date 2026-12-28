@@ -6,7 +6,7 @@
    on hover or keyboard focus (scripts/ui/postmark-wave-tape.html); artwork from
    scripts/ui/turn-back/board-2.html (option F).
 
-   Pure and state-free like ctasketch.js: a label and a date in, an svg string out. app.js owns
+   Pure and state-free: a label and a date in, an svg string out. app.js owns
    deciding what those are (paintPostmark).
 
    TWO CUTS, like the stamps under it: a wide one with the slogan on one line for the page

@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readdirSync } from "node:fs";
+import { readFile } from "node:fs/promises";
 import { lift } from "./helpers/lift.mjs";
 import { passportHTML, stampCardsHTML, passportOpens } from "../js/passport.js";
 import { REWARD_AREAS, rewardBoardHTML, rewardHTML, rewardKey } from "../js/rewardboard.js";
@@ -216,4 +217,16 @@ test("the stamps are kept by the service worker, not fetched with the page", asy
   assert.doesNotMatch(sw.match(/const ASSETS = \[([^]*?)\n\];/)[1].replace(/\/\/.*/g, ""), /postage\//);
   assert.match(sw, /key !== POSTAGE_CACHE/);
   assert.ok(existsSync(new URL("../postage/tape-plain.svg", import.meta.url)));
+});
+
+// Old and new side by side for even a moment made the browser scroll to make up for the extra one, and
+// every other press threw the page up by a whole reward.
+test("picking a stamp leaves the page where it was", async () => {
+  const app = await readFile(new URL("../js/app.js", import.meta.url), "utf8");
+  const start = app.indexOf("function renderMasteryPage()"), draw = app.slice(start, app.indexOf("\n}\n", start));
+  assert.match(draw, /el\.replaceWith\(next\)/);
+  assert.doesNotMatch(draw, /insertAdjacentHTML/);
+  assert.match(draw, /held\.parentElement\.getBoundingClientRect\(\)\.top - heldAt/);
+  const css = await readFile(new URL("../styles.css", import.meta.url), "utf8");
+  assert.match(css, /#masteryBody \{ overflow-anchor: none; \}/);
 });

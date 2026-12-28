@@ -10851,6 +10851,9 @@ function renderMasteryPage() {
   if (!body) return;
   const at = document.activeElement;
   const refocus = at && body.contains(at) ? masteryFocusSelector(at) : null;
+  // What was pressed stays where it is on the screen, whatever the redraw does to the height above it.
+  // Read off what it sits on, since the button itself is a pixel or two down while it is being pressed.
+  const heldAt = refocus && body.clientWidth ? at.parentElement.getBoundingClientRect().top : null;
   const m = loadMastery();
   const unlocked = isMasteryUnlocked(m);
   const total = totalSkillLevels(m);
@@ -10903,9 +10906,13 @@ function renderMasteryPage() {
       if (was[name] === drawn[name]) continue;
       const el = page.querySelector(place[name] || `.rw-${name}`);
       if (place[name]) { el.innerHTML = drawn[name]; fresh.push(el); continue; }
-      el.insertAdjacentHTML("afterend", rewardHTML(name, D));
-      fresh.push(el.nextElementSibling);
-      el.remove();
+      // Swapped in one step. With the old and new both on the page, even for a moment, the browser scrolls
+      // to make up for the extra one and the page jumps by a whole reward.
+      const made = document.createElement("template");
+      made.innerHTML = rewardHTML(name, D);
+      const next = made.content.firstElementChild;
+      el.replaceWith(next);
+      fresh.push(next);
     }
   } else {
     body.innerHTML = `<div class="mastery-page"><div class="mastery-head">${head}</div><div class="mastery-skills">${skills}</div>${rewardBoardHTML(D)}</div>`;
@@ -10986,7 +10993,12 @@ function renderMasteryPage() {
       within: () => document.querySelector("#keepsakesModal .settings-card"),
     });
   });
-  if (refocus && !body.contains(document.activeElement)) body.querySelector(refocus)?.focus({ preventScroll: true });
+  const held = refocus && body.querySelector(refocus);
+  if (held && !body.contains(document.activeElement)) held.focus({ preventScroll: true });
+  if (held && heldAt !== null) {
+    const moved = held.parentElement.getBoundingClientRect().top - heldAt;
+    if (Math.abs(moved) > 0.5) window.scrollBy({ top: moved, behavior: "instant" });
+  }
 }
 
 // ---- Mastery passport ----
