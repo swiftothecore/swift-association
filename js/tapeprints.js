@@ -6,7 +6,7 @@
    worn print's custom properties on <body> from tapeVars(), so every strip on every screen
    inherits it, and each keeps its own colour (the era on a nav card, the bead on a polaroid, the
    accent on a records tile) with the print riding on top. This module is the only copy of the
-   tiles: the reward board's rolls are printed from the same layers.
+   tiles: the reward board's snips and the bracelet card's strips are printed from the same layers.
 
    Every print is a small SVG tile in one of two inks. An image cannot read a custom property, so
    a tile cannot take --tape-color, and the inks are chosen so they don't need to:
@@ -51,7 +51,7 @@ function note(x, y, rnd, up = true, len = 5.2) {
 }
 
 // One background layer: the tile, and where it sits on the strip. `css` is the layer as the
-// shared rule reads it; the rest is for the reward board's rolls, which print it in SVG.
+// shared rule reads it; the rest is for the bracelet card (js/braceletcard.js), which paints it.
 function layer(svg, w, h, pos = "0 0", repeat = "repeat") {
   return { css: `${uri(svg)} ${pos} / ${w}px ${h}px ${repeat}`, svg, w, h, pos, repeat };
 }

@@ -331,7 +331,7 @@ export const DEFAULT_SETTINGS = {
   masteryTrinket: "",         // chosen bracelet trinket, unlocked via Mastery ("" = the default star)
   masteryTitle: "",         // chosen prestige title, unlocked via Mastery ("" = follows your mastery: the highest tier's default)
   masteryButton: "",        // chosen "start writing" button finish ("" = the default gold marker; the rest unlock via Mastery)
-  decemberSnow: true,       // Snow day worn over the chosen finish all December; switched off on the Mastery button card
+  decemberSnow: true,       // Snow day worn over the chosen finish all December; switched off under the finishes on the Mastery page
   masteryLabel: "",         // chosen start-button words (a CTA_LABELS key), unlocked via Mastery ("" = the default "Start writing")
 };
 
@@ -2948,9 +2948,8 @@ export function prideStripes(finish) {
 // renders/applies it; `payload` is kind-specific. The ladder runs 1–13 (pens, papers,
 // trinkets, the super-hard unlock, then prestige titles) and 13 is the Mastery cap.
 // `icon` (a MASTERY_ICONS key) is only carried by the kinds that actually draw a mark:
-// tape, the two `unlock` milestones, and titles. The set kinds draw the thing itself
-// instead: paper draws its stock as a swatch, trinkets the trinket, buttons a real start
-// button in miniature, label words a real button wearing them, so they carry no icon at all.
+// tape, the two `unlock` milestones, and titles. The set kinds carry none: on the reward board
+// every one of them is a stamp of its own (postage/).
 // `soon` marks a rung whose reward is still being workshopped: it is still unlocked and dated
 // in the ledger, so the passport keeps its stamp, but it grants nothing, the level-up never
 // announces it, and it is left out of the earned count; its object on the reward board has to
@@ -2973,9 +2972,8 @@ export const MASTERY_REWARDS = [
   { level: 4,  id: "paper-sage",      kind: "paper", name: "Sage ledger",     desc: "A cool green bookkeeper's stock.", payload: { paper: "sage" } },
   // Bracelet trinkets: a set unlocked together at level 5. Each swaps the trinket that
   // dangles from every correct-answer bead (drawn in trinkets.js); the
-  // recall pen-nib stays reserved. Selection persists in settings.masteryTrinket. The order is
-  // where each hangs on the reward board's two pins (star first, then four and four): the long
-  // names are spaced so no two sit side by side, or their labels run into each other.
+  // recall pen-nib stays reserved. Selection persists in settings.masteryTrinket. The reward
+  // board's sheet has an order of its own (TRINKET_ORDER in js/rewardboard.js).
   { level: 5,  id: "trinket-heart",     kind: "trinket", name: "Heart trinket",     desc: "Hang a friendship heart.",       payload: { trinket: "heart" } },
   { level: 5,  id: "trinket-moon",      kind: "trinket", name: "Moon trinket",      desc: "A waxing crescent moon.",        payload: { trinket: "moon" } },
   { level: 5,  id: "trinket-note",      kind: "trinket", name: "Note trinket",      desc: "A single eighth note.",          payload: { trinket: "note" } },

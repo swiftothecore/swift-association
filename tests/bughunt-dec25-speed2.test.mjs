@@ -31,7 +31,7 @@ test("the desk's tail is not handed down to every element", () => {
 test("the ink edge leaves everything asleep alone, the tile itself included", () => {
   const ink = read("js/inkedge.js");
   const sleepers = ink.match(/const SLEEPER = "([^"]+)"/)[1].split(", ");
-  for (const s of [".ach", ".cta-fx", ".sb-list"]) assert.ok(sleepers.includes(s), s);
+  for (const s of [".ach", ".sb-list"]) assert.ok(sleepers.includes(s), s);
   assert.match(ink, /TELLS && el\.closest\(SLEEPER\)/);
   // whatever sleeps must be able to say it has woken
   for (const s of sleepers) assert.match(css, new RegExp(`${s.replace(".", "\\.")} \\{[^}]*content-visibility: auto`), s);

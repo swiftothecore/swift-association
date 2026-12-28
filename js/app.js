@@ -141,7 +141,9 @@ import { buildLineIndex, buildWordFreq, buildSlipPuzzle, readSlipSwaps, slipDeal
          buildSignsPuzzle, signsDealable,
          judgeBlank, blankExact, blankSungOnce, sungTitle, lineSubstance } from "./bonus.js";
 import { passportHTML, stampCardsHTML, stampCardHTML, passportStamp, passportTracing, passportCaption, passportOpens, passportStampInk, issuedStampSVG } from "./passport.js";
-import { rewardBoardHTML, titleFileHTML, pinWire } from "./rewardboard.js";
+import { REWARD_AREAS, rewardBoardHTML, rewardHTML, rewardKey } from "./rewardboard.js";
+import { POSTAGE_REV } from "./postagelist.js";
+import { pinWire } from "./pinwire.js";
 import { skillMarkHTML } from "./skillmarks.js";
 import { ruleSlotsMarkup, ruleTermsMarkup, ruleTermsLabel, ruleLegendMarkup, ruleMarkMarkup,
          ruleTermsFrom, ruleShapeFor } from "./rulemarks.js";
@@ -4559,7 +4561,7 @@ function statsDailyPassHTML(streak, sealedDates = statsSealedDailyDates()) {
    Picked from scripts/stats/infinite/board.html over postcards from the furthest page and a
    piano roll of every page. It replaced one strand of beads per difficulty in a ruled table,
    under the ticket. */
-// A small safety pin, built the way the Mastery board's big ones are (pinWire, js/rewardboard.js):
+// A small safety pin, built out of one piece of bent wire (pinWire, js/pinwire.js):
 // the coil, the bar, the shaft down through the bib and back up, and the hooded head.
 const STATS_BIB_PIN = (() => {
   const yb = 11.2, yt = 6.2, cx = 6.2, cy = 8.4, rc = 3.6;
@@ -10701,13 +10703,13 @@ function backToMasteryDoor() {
   masteryDoor = null;
 }
 // Once the page has landed, since the turn ends by putting focus on the page itself. The one door
-// that can be gone by then is "sign your records", once they're signed: the title card's holder,
-// just above where it was, takes its place.
+// that can be gone by then is "sign your records", once they're signed: the title in use, on the
+// sheet just below where it was, takes its place.
 function focusMasteryAfterTurn(sel) {
   const land = () => {
     if (!screens.mastery.classList.contains("active")) return;
     const body = $("masteryBody");
-    (body.querySelector(sel) || body.querySelector(".tf-hold.here"))?.focus({ preventScroll: true });
+    (body.querySelector(sel) || body.querySelector('.rw-title .ps-b[aria-pressed="true"]'))?.focus({ preventScroll: true });
   };
   if (activePageTurn) activePageTurn.whenDone(land);
   else land();
@@ -10716,7 +10718,7 @@ function openMastery(from, focus) {
   masteryBackTarget = from;
   noteDoor("mastery", from);
   routeTo("mastery", from);
-  _titleView = null;   // recenter the title stepper on the worn title each time the page opens
+  _brutalView = "";   // the brutal card goes back to the next one still to beat each time the page opens
   masteryDoor = null;   // a fresh visit owes nothing to the door the last one left by
   renderMasteryPage();
   flipAwayToScreen("mastery");
@@ -10726,7 +10728,7 @@ function openMastery(from, focus) {
 
 // The settings bookplate links to the place where its engraved title is chosen. The reward
 // board is at the bottom of a long page, so wait for the page turn and its layout before
-// placing the Prestige titles tile at the top of the viewport. The keyboard goes with it.
+// placing the titles at the top of the viewport. The keyboard goes with it.
 function scrollMasteryTitlesIntoView() {
   revealAfterFlip(() => document.querySelector("#masteryBody .rw-title"), { pad: 18 });
   focusMasteryAfterTurn(".rw-title .rw-nm");
@@ -10793,15 +10795,57 @@ function hiddenHintsUnlocked() { return !!loadMastery().unlocked["reveal-hints"]
 // The Mastery page: a headline rank, the five skills with their levels + progress, and the
 // reward ladder (unlocked cosmetics are selectable; still-locked tiers read "locked").
 // The control a redraw of the board hands focus back to, found again by its own data attributes.
-// A pick made inside a set's tray goes to the set's door, since the redraw shuts every tray.
+// Pride and the seasons are one reward each with several stamps, so those carry their variant too.
 function masteryFocusSelector(el) {
-  const tray = el.closest(".set-picker");
-  if (tray) return `[data-open-set-picker="${CSS.escape(tray.id)}"][aria-controls]`;
-  for (const name of ["data-reward", "data-reward-reset", "data-reward-random", "data-december-snow"]) {
-    if (el.hasAttribute(name)) return `[${name}="${CSS.escape(el.getAttribute(name))}"]`;
+  for (const name of ["data-reward", "data-reward-reset", "data-reward-random", "data-title-wear", "data-brutal-view", "data-december-snow"]) {
+    if (!el.hasAttribute(name)) continue;
+    const variant = el.getAttribute("data-variant");
+    return `[${name}="${CSS.escape(el.getAttribute(name))}"]` + (variant ? `[data-variant="${CSS.escape(variant)}"]` : "");
   }
   return null;
 }
+// The stamps' pictures are files (postage/), 3.6MB between them, so none is asked for until the page is
+// within a screen of the reward it belongs to. One that has landed once is named outright from then on.
+const postageIn = new Set();
+const postageURL = (id) => `postage/${id}.svg?v=${POSTAGE_REV}`;
+const postageArt = (id) => postageIn.has(id) ? `href="${postageURL(id)}"` : `data-art="${id}"`;
+let postageNear = null;
+function watchPostage(sections) {
+  postageNear ||= new IntersectionObserver((seen) => seen.forEach((e) => {
+    if (!e.isIntersecting) return;
+    postageNear.unobserve(e.target);
+    e.target.querySelectorAll("image[data-art]").forEach((img) => {
+      const id = img.getAttribute("data-art");
+      // data-art stays until the picture lands, which is what keeps its name readable without it
+      img.addEventListener("load", () => { postageIn.add(id); img.removeAttribute("data-art"); });
+      img.setAttribute("href", postageURL(id));
+    });
+  }), { rootMargin: "100% 0px" });
+  sections.forEach((el) => postageNear.observe(el));
+}
+// The board is drawn at one of two widths and scaled to the room it has. The page is drawn before it is
+// turned to, when it has no width yet, so it borrows the width of the page being left: every screen is the
+// same sheet of paper.
+let _masteryPhone = null;
+let _masteryRoom = 0;      // the page's width as last seen, 0 while it is shut: asking the page itself on every press is slow
+function masteryWidth() {
+  const own = _masteryRoom || $("masteryBody").clientWidth;
+  if (own) return own;
+  const card = document.querySelector(".screen.card.active");
+  if (!card) return Math.min(572, window.innerWidth - 60);
+  const cs = getComputedStyle(card);
+  return card.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+}
+function sizeMastery() {
+  const board = document.querySelector("#masteryBody .rw");
+  if (!board) return;
+  const w = masteryWidth();
+  if ((w < 480) !== _masteryPhone) return renderMasteryPage();
+  board.style.setProperty("--pz", (w / (_masteryPhone ? 342 : 572)).toFixed(4));
+}
+let _masterySized = null;
+let _brutalView = "";      // the brutal challenge whose stamp is on the card
+let _masteryDrawn = {};    // what each part of the page was last drawn from, by name
 function renderMasteryPage() {
   const body = $("masteryBody");
   if (!body) return;
@@ -10844,20 +10888,38 @@ function renderMasteryPage() {
   });
   const skills = stampCardsHTML({ skills: skillData, total, gate: MASTERY_GATE, max: SKILLS.length * SKILL_MAX_LEVEL, maxLevel: SKILL_MAX_LEVEL });
 
-  // Rewards: every reward family drawn as the object it would come in (js/rewardboard.js).
-  const bento = buildRewardBoard(m, mLevel, unlocked);
+  // Rewards: a sheet of postage each, and the thing it goes on (js/rewardboard.js).
+  _masteryPhone = masteryWidth() < 480;
+  const D = rewardBoardData(m, mLevel, unlocked);
 
-  body.innerHTML = `<div class="mastery-page">` +
-    `<div class="mastery-head">${head}</div>` +
-    `<div class="mastery-skills">${skills}</div>` +
-    bento +
-    `</div>`;
-
-  renderTitleStepper();   // fills #titleStepper, the card file inside the titles object
+  // Only what a press changed is drawn again. The board's pictures are the reason: put back whole, every
+  // stamp on the page would have to be printed again for the sake of the two that swapped places.
+  const drawn = { head, skills, ...Object.fromEntries(REWARD_AREAS.map((name) => [name, rewardKey(name, D)])) };
+  const page = body.querySelector(".mastery-page"), was = _masteryDrawn;
+  const fresh = [];
+  if (page && Object.keys(was).length) {
+    const place = { head: ".mastery-head", skills: ".mastery-skills" };
+    for (const name of Object.keys(drawn)) {
+      if (was[name] === drawn[name]) continue;
+      const el = page.querySelector(place[name] || `.rw-${name}`);
+      if (place[name]) { el.innerHTML = drawn[name]; fresh.push(el); continue; }
+      el.insertAdjacentHTML("afterend", rewardHTML(name, D));
+      fresh.push(el.nextElementSibling);
+      el.remove();
+    }
+  } else {
+    body.innerHTML = `<div class="mastery-page"><div class="mastery-head">${head}</div><div class="mastery-skills">${skills}</div>${rewardBoardHTML(D)}</div>`;
+    fresh.push(body.firstElementChild);
+  }
+  _masteryDrawn = drawn;
+  sizeMastery();
+  if (!_masterySized) { _masterySized = new ResizeObserver(([e]) => { _masteryRoom = Math.round(e.contentRect.width); if (_masteryRoom) sizeMastery(); }); _masterySized.observe(body); }
+  watchPostage(fresh.flatMap((el) => el.matches(".rw-obj") ? [el] : [...el.querySelectorAll(".rw-obj")]));
+  const find = (sel) => fresh.flatMap((el) => [...el.querySelectorAll(sel)]);
 
   // A passport stamp is a door down the page to the reward it opens. The reward's name takes focus,
   // so the keyboard and a screen reader arrive with the page.
-  body.querySelectorAll("[data-stamp-to]").forEach((el) => {
+  find("[data-stamp-to]").forEach((el) => {
     el.addEventListener("click", () => {
       const reward = body.querySelector(`.rw-${masteryStampReward(+el.getAttribute("data-stamp-to"))}`);
       window.scrollTo({ top: reward.getBoundingClientRect().top + window.scrollY - 18, behavior: motionReduced() ? "auto" : "smooth" });
@@ -10869,69 +10931,54 @@ function renderMasteryPage() {
   // whole kind (pen / paper / charm) to its default; data-reward-random hands a kind over to
   // chance. The three are separate attributes rather than sentinel reward ids so that neither
   // "default" nor "random" can ever be mistaken for something in the ledger.
-  body.querySelectorAll("[data-reward]").forEach((el) => {
+  find("[data-reward]").forEach((el) => {
     el.addEventListener("click", () => chooseMasteryCosmetic(el.getAttribute("data-reward"), el.getAttribute("data-variant")));
   });
-  body.querySelectorAll("[data-reward-reset]").forEach((el) => {
+  find("[data-reward-reset]").forEach((el) => {
     el.addEventListener("click", () => resetMasteryCosmetic(el.getAttribute("data-reward-reset")));
   });
-  body.querySelectorAll("[data-reward-random]").forEach((el) => {
+  find("[data-reward-random]").forEach((el) => {
     el.addEventListener("click", () => {
       const kind = el.getAttribute("data-reward-random");
       chooseRandomCosmetic(kind);
-      slideMatchbox(body, kind);
     });
   });
-  // Snow day's December switch: sewn on, it goes over the start button all December; unpicked,
+  // Snow day's December switch: on, it goes over the start button all December; off,
   // the player's own button stays. A plain setting, not a cosmetic pick, so it is open at any
   // level and never touches masteryButton.
-  body.querySelectorAll("[data-december-snow]").forEach((el) => {
+  find("[data-december-snow]").forEach((el) => {
     el.addEventListener("click", () => {
       settings.decemberSnow = settings.decemberSnow === false;
       saveSettings(settings); applySettings(); renderMasteryPage();
     });
   });
-  // The set trays (Seasons, Pride) are pure disclosure: they open and shut in the DOM without
-  // re-rendering, one at a time, and a pick re-renders the page from scratch with all shut.
-  body.querySelectorAll("[data-open-set-picker]").forEach((el) => {
-    el.addEventListener("click", () => {
-      const id = el.getAttribute("data-open-set-picker");
-      const tray = body.querySelector("#" + id);
-      if (!tray) return;
-      const opening = tray.hidden;
-      body.querySelectorAll(".set-picker").forEach((t) => { t.hidden = t === tray ? !opening : true; });
-      body.querySelectorAll("[data-open-set-picker][aria-controls]").forEach((d) =>
-        d.setAttribute("aria-expanded", String(opening && d.getAttribute("aria-controls") === id)));
-      const door = body.querySelector(`[data-open-set-picker="${id}"][aria-controls]`);
-      if (opening) tray.scrollIntoView({ block: "nearest", behavior: motionReduced() ? "auto" : "smooth" });
-      else if (door) door.focus();
-      if (opening) tray.querySelector(".bc-cell").focus({ preventScroll: true });   // step in, not past four more buttons
-    });
+  // A title is picked off its sheet like the rest, but it isn't a cosmetic: "" follows your newest rank.
+  find("[data-title-wear]").forEach((el) => {
+    el.addEventListener("click", () => { setMasteryTitle(el.getAttribute("data-title-wear")); landStamp("title"); });
   });
-  // Escape shuts the tray it is pressed in, by its own way back, which hands focus to the door.
-  body.querySelectorAll(".set-picker").forEach((tray) => {
-    tray.addEventListener("keydown", (e) => {
-      if (e.key !== "Escape") return;
-      e.preventDefault();
-      tray.querySelector("[data-open-set-picker]").click();
-    });
+  // The signature line is at the top of Records, which is where the title would print.
+  find("[data-title-sign]").forEach((el) => {
+    el.addEventListener("click", () => leaveMasteryBy(el, () => openRecords("mastery")));
   });
-  // The super-hard vault's doors: straight to the brutal tape on the Challenges board. A track opens
-  // its own challenge's J-card, and the button, which names none, the first one still to beat.
-  body.querySelectorAll("[data-open-brutal]").forEach((el) => el.addEventListener("click", () => {
-    const id = el.getAttribute("data-open-brutal") || firstSuperHardChallenge();
-    if (id) leaveMasteryBy(el, () => openChallenges("mastery", id));
+  // A track puts its own stamp on the brutal card. The button beside it is what plays it.
+  find("[data-brutal-view]").forEach((el) => {
+    el.addEventListener("click", () => { _brutalView = el.getAttribute("data-brutal-view"); renderMasteryPage(); landStamp("hard"); });
+  });
+  // The brutal card's door: straight to the brutal tape on the Challenges board, open at the challenge
+  // whose stamp is on the card.
+  find("[data-open-brutal]").forEach((el) => el.addEventListener("click", () => {
+    leaveMasteryBy(el, () => openChallenges("mastery", el.getAttribute("data-open-brutal")));
   }));
-  // The hints vault's door: the Secret section of the charm collection, which is where the
+  // The secret hints' door: the Secret section of the charm collection, which is where the
   // reward actually shows itself. Only drawn while that section still has something in it.
-  const hints = body.querySelector("[data-open-secret-charms]");
+  const [hints] = find("[data-open-secret-charms]");
   if (hints) hints.addEventListener("click", () => leaveMasteryBy(hints, () => openAchievements("mastery", "secret")));
-  // The sticker vault's door. The odd one of the three: the shelf lives in the keepsakes
+  // The sticker hints' door. The odd one of the three: the shelf lives in the keepsakes
   // DRAWER, which is a modal over whatever screen you were on, so there is no page turn to
   // survive and the window must NOT move; closing the drawer has to give the Mastery page
   // back exactly where it was left. Hence `keepWindow`, and the modal's own card as the
   // scroller (.settings-card is the box carrying overflow-y).
-  const stick = body.querySelector("[data-open-sticker-shelf]");
+  const [stick] = find("[data-open-sticker-shelf]");
   if (stick) stick.addEventListener("click", () => {
     openKeepsakes();
     revealAfterFlip(() => document.querySelector("#keepsakesBody .stick-shelf"), {
@@ -10939,7 +10986,7 @@ function renderMasteryPage() {
       within: () => document.querySelector("#keepsakesModal .settings-card"),
     });
   });
-  if (refocus) body.querySelector(refocus)?.focus({ preventScroll: true });
+  if (refocus && !body.contains(document.activeElement)) body.querySelector(refocus)?.focus({ preventScroll: true });
 }
 
 // ---- Mastery passport ----
@@ -10995,9 +11042,8 @@ function stampDate(dayKey) {
 }
 
 // ---- Reward board ----
-// The objects themselves are drawn by js/rewardboard.js; this reads what they need off the
-// ledger and settings, and hands over the two start-button renderers so every preview of a
-// button is still the real .play-cta wearing the real finish.
+// The postage itself is drawn by js/rewardboard.js; this reads what it needs off the ledger and
+// settings, and hands over the real start button, so the two cards that show it can't drift from it.
 // What a level hands over, for the counts: every reward that is finished, titles included, but not
 // the gold marker, which sits on level 8 in the ledger and is on everyone's button from the start.
 function handedOver(r) {
@@ -11009,31 +11055,35 @@ function masteryStampFrac(m, mLevel) {
   const at = masteryXpForLevel(mLevel);
   return Math.max(0, Math.min(1, (m.masteryXp - at) / (masteryXpForLevel(mLevel + 1) - at)));
 }
-function buildRewardBoard(m, mLevel, unlocked) {
+function rewardBoardData(m, mLevel, unlocked) {
   const all = MASTERY_REWARDS.filter(handedOver);
   const lv = (id) => (MASTERY_REWARD_BY_ID[id] || {}).level || 0;
-  return rewardBoardHTML({
+  const button = (label, finish) => `<span class="btn-primary play-cta"${finishAttrs(finish)} aria-hidden="true">${ctaContentHTML(label, wornFinish(finish))}</span>`;
+  return {
     issued: unlocked, level: mLevel, frac: masteryStampFrac(m, mLevel), dates: masteryStampDates(m), has: (id) => !!m.unlocked[id],
+    phone: _masteryPhone, art: postageArt,
     wear: { tape: settings.masteryTape || "", paper: settings.masteryPaper || "", trinket: settings.masteryTrinket || "",
       button: settings.masteryButton || "", label: settings.masteryLabel || "" },
     RANDOM: COSMETIC_RANDOM,
-    // the shaken trinket pins hang every charm from a bead in an album's colour, in this palette
+    // the bracelet on the envelope is strung in the albums' colours, in this palette
     albumColors: albumPalette(),
+    title: { worn: wornTitleValue(m), picked: !!settings.masteryTitle && wornTitleValue(m) === settings.masteryTitle, name: getPlayerName() },
     // The real gate, not the ledger: `mastery` on the tapes:4 challenges is what opens the tier.
     superHard: superHardTierOpen(), superHardLevel: lv("hardmode-unlock"),
-    // In shelf order, the order "take one on" walks (firstSuperHardChallenge), never authoring order.
+    // In shelf order, the order firstSuperHardChallenge walks, never authoring order.
     brutal: byShelf(CHALLENGES.filter((c) => c.tapes === 4 && c.mastery)).map((c) => ({ id: c.id, name: c.name, beaten: !!challengeRecord(c.id).defeated })),
-    stickerHints: !!m.unlocked["sticker-hints"], stickerLevel: lv("sticker-hints"), stickersLeft: stickersLeft(), stickerTotal: STICKERS.length,
-    secretHints: !!m.unlocked["reveal-hints"], secretLevel: lv("reveal-hints"), secretsLeft: secretCharmsLeft().length > 0,
+    brutalView: _brutalView || firstSuperHardChallenge(),
+    stickerHints: !!m.unlocked["sticker-hints"], stickerLevel: lv("sticker-hints"), stickersLeft: stickersLeft(), stickersFound: STICKERS.filter((st) => stickerEarned(st.id)),
+    secretHints: !!m.unlocked["reveal-hints"], secretLevel: lv("reveal-hints"), secrets: secretCharmsLeft(),
+    seed: dailySeed(todayKey()),   // which secrets the letter gives away changes with the day
     earned: all.filter((r) => m.unlocked[r.id]).length, total: all.length,
-    miniButton: (finish) => `<span class="btn-primary play-cta"${finishAttrs(finish)} aria-hidden="true">${ctaContentHTML("", wornFinish(finish))}</span>`,
     decemberSnow: settings.decemberSnow !== false,
     // the switch only shows while it has something to switch off (or back on)
     december: isDecember(todayKey()),
-    // the words preview wears this load's roll when the button is on random, like the real one
-    nowButton: () => ctaPreviewHTML(activeCtaLabel(), activeButtonFinish()),
+    // both cards wear this load's roll when the button is on random, like the real one
+    button: button(activeCtaLabel(), activeButtonFinish()), snowButton: button("", "snowday"),
     arrow: CTA_ARROW,
-  });
+  };
 }
 
 // "random" is a VALUE a cosmetic setting can hold, not a reward in the ladder; there is no
@@ -11060,9 +11110,9 @@ function rewardSetUnlocked(m, kind) {
 // The pools include the DEFAULT finish and the default words, the same way a random charm
 // strand can still deal a plain star: "random" means any of them, not any of the earned ones.
 //
-// The first draw mirrors the reward board's six top-level choices. A set-valued reward then
+// The first draw is among the finishes level 8 lists, six counting gold. A set-valued one then
 // makes its own second draw, so Pride has the same overall chance as an ink rather than eight
-// times its weight merely because its doorway contains eight flags.
+// times its weight merely because it holds eight flags.
 // btn-gold is left out because the default IS the gold marker now: in the pool twice, gold
 // would come up twice as often as any other finish.
 const randomFinishChoices = () => ["", ...MASTERY_REWARDS.filter((r) => r.kind === "button" && r.id !== "btn-gold")];
@@ -11098,7 +11148,7 @@ function wornFinish(finish) {
 // finishes and the pick: like them it covers whatever was chosen in Mastery, random included,
 // and only on the real button (the Mastery card goes on previewing the player's own pick), but
 // unlike them it lasts a month, so it can be switched off: settings.decemberSnow, the "Every
-// December" row on the Mastery button card. December is December in either hemisphere, as the
+// December" slip under Mastery's finishes. December is December in either hemisphere, as the
 // page's own snowfall is. It reads the dated key, so the player's timezone and the dev date
 // hold; window.__devSnowDay (dev panel, session only) forces the month either way.
 let shownDecember = null;   // what refreshDateSurfaces last saw, so it redraws Mastery on the turn only
@@ -11124,23 +11174,6 @@ function finishAttrs(finish) {
     (stripes ? ` style="--cta-stripes:${stripes}"` : "");
 }
 
-// The words' preview: a real start button, scaled down, wearing the chosen words and the mark
-// that comes with them. It is the button itself rather than a picture of one, so the preview
-// cannot drift from the thing.
-//
-// The finish comes along for free: the preview carries no data-startbtn of its own, so it
-// inherits nothing and must be told. Level 8 owns how the button looks and level 12 owns what
-// it says, and the pair only reads as one object if a label previews in the finish you are
-// actually wearing.
-//
-// The button is laid out at full size and scaled, so a long label ("I'll write your name")
-// keeps the real button's proportions instead of wrapping. 280px is its floor rather than its
-// width, or the longest label would run through the right border.
-function ctaPreviewHTML(labelId, finish) {
-  return `<span class="cta-prev"><span class="btn-primary play-cta"` +
-    `${finishAttrs(finish)} aria-hidden="true">${ctaContentHTML(labelId, wornFinish(finish))}</span></span>`;
-}
-
 // Apply a Mastery-unlocked cosmetic. Pens swap the writing hand; papers retint the page
 // (applied globally via applySettings). Persists in settings and re-renders the page.
 // `variant` is for a reward that holds a SET rather than one value (Pride's eight flags): it
@@ -11153,30 +11186,15 @@ function chooseMasteryCosmetic(rewardId, variant) {
   const owned = variant && (r.variants || []).some((v) => v.id === variant);
   applyMasteryCosmetic(r.kind, (owned ? variant : (r.payload && r.payload[cos.field])) || "");
 }
-// A new trinket swings in on its pin the way a charm does on the strand. The pick re-renders the
-// page, so the fresh charms are marked after the fact: the one now worn, or every charm when the
-// pins have just been shaken.
-function swingPins(body) {
-  if (motionReduced()) return;
-  body.querySelectorAll(".rw-trinket .sp-ch.strung").forEach((el) => el.classList.add("fresh"));
+// The stamp just picked comes down onto its card. The press redraws the card, so it is marked after the fact.
+const COSMETIC_AREA = { tape: "tape", paper: "paper", trinket: "trinket", button: "button", label: "words" };
+function landStamp(area) {
+  if (!motionReduced()) document.querySelector(`#masteryBody .rw-${area} .ps-used`)?.classList.add("fresh");
 }
 // Hand a whole cosmetic kind over to chance. "random" has no reward entry to look up (it
 // grants nothing), so the ledger guard in chooseMasteryCosmetic would refuse it forever; it
 // rides its own set's unlock instead, the same unlock that earned every member it deals from.
-// Pressing it again while it is already on turns it back off, since the die is the only thing
-// marked "in use" while random is worn and there would otherwise be nothing to press.
-// The randomiser is a matchbox whose tray slides out while random is worn, but the click re-renders
-// the page, so the fresh button arrives already in its new state. Hand it the old one for a frame
-// and let its transitions carry it across.
-function slideMatchbox(body, kind) {
-  if (motionReduced()) return;
-  const box = body.querySelector(`[data-reward-random="${kind}"]`);
-  if (!box) return;
-  const on = box.classList.contains("on");
-  box.classList.toggle("on", !on);
-  void box.offsetWidth;
-  box.classList.toggle("on", on);
-}
+// Pressing it again while it is already on turns it back off.
 function chooseRandomCosmetic(kind) {
   if (!MASTERY_COSMETICS[kind] || !rewardSetUnlocked(loadMastery(), kind)) return;
   const worn = settings[MASTERY_COSMETICS[kind].setting] === COSMETIC_RANDOM;
@@ -11195,9 +11213,7 @@ function applyMasteryCosmetic(kind, value) {
   // The signature flourish only lives on the records page. Refresh it if it's showing.
   if (kind === "signature" && screens.records.classList.contains("active")) renderRecordsPage();
   renderMasteryPage();
-  if (kind === "trinket") swingPins($("masteryBody"));
-  // the roll just picked lets its end drop, the way a new trinket swings in on its pin
-  if (kind === "tape" && value && !motionReduced()) $("masteryBody")?.querySelector(".rw-tape .tr-roll.worn")?.classList.add("fresh");
+  landStamp(COSMETIC_AREA[kind]);
   checkWardrobeCharms();
 }
 
@@ -11219,48 +11235,8 @@ function setMasteryTitle(value) {
   settings.masteryTitle = value || "";
   saveSettings(settings);
   checkTitleCharm();
-  renderTitleStepper();
+  if (screens.mastery.classList.contains("active")) renderMasteryPage();
   if (screens.records.classList.contains("active")) renderRecordsPage(takesShown);
-}
-
-let _titleView = null;   // index into MASTERY_TITLES the card file is currently showing
-
-// The title picker is the card file (titleFileHTML in js/rewardboard.js): the worn title on a
-// signature line, a divider tab per rank, one title card in view, a label holder per card on the
-// drawer front, and a context action (wear / sign your records / N levels to go). It redraws only itself on
-// each step, so browsing never re-renders the page; "wear" commits.
-function renderTitleStepper() {
-  const host = $("titleStepper");
-  if (!host) return;
-  const m = loadMastery();
-  const last = MASTERY_TITLES.length - 1;
-  const mLevel = masteryLevelFromXp(m.masteryXp);
-  const worn = wornTitleValue(m);
-  const wornIdx = MASTERY_TITLES.findIndex((t) => t.payload.title === worn);
-  if (_titleView == null) _titleView = wornIdx >= 0 ? wornIdx : 0;
-  _titleView = Math.max(0, Math.min(last, _titleView));
-  // A press redraws the file under itself, so a keyboard press hands focus on: a tab to the same
-  // tab, anything else (a label holder, "wear", the reset) to the card now in view's holder.
-  const at = document.activeElement;
-  const refocus = !at || !host.contains(at) ? null : at.classList.contains("tf-tab") ? ".tf-tab.here" : ".tf-hold.here";
-  host.innerHTML = titleFileHTML({
-    view: _titleView, worn, picked: !!settings.masteryTitle, signed: !!getPlayerName(), has: (id) => !!m.unlocked[id],
-    level: mLevel, frac: masteryStampFrac(m, mLevel), issued: isMasteryUnlocked(m), dates: masteryStampDates(m),
-  });
-  host.querySelectorAll("[data-title-view]").forEach((el) => {
-    el.onclick = () => { _titleView = +el.getAttribute("data-title-view"); renderTitleStepper(); };
-  });
-  host.querySelectorAll("[data-title-wear]").forEach((el) => {
-    el.onclick = () => {
-      const title = el.getAttribute("data-title-wear");
-      if (!title) _titleView = null;   // back to the newest rank's: turn the drawer to the card now worn
-      setMasteryTitle(title);
-    };
-  });
-  // The signature line is at the top of Records, which is where the title would print.
-  const sign = host.querySelector("[data-title-sign]");
-  if (sign) sign.onclick = () => leaveMasteryBy(sign, () => openRecords("mastery"));
-  if (refocus) host.querySelector(refocus)?.focus({ preventScroll: true });
 }
 
 /* ---------- Bonus games shelf ----------
@@ -42305,7 +42281,7 @@ function renderSettingsBody() {
       setChecklistHTML([
         setCheckHTML("seasonalEffects", "Seasonal effects", "falling snow in December, leaves around Halloween"),
         setCheckHTML("settledSnow", "Settled snow", "builds up on the desk through December"),
-        // The "Every December" row on the Mastery button card, again: the same setting, and only while it has something to change.
+        // The "Every December" slip under Mastery's finishes, again: the same setting, and only while it has something to change.
         ...(isDecember(todayKey()) ? [setCheckHTML("decemberSnow", "Snowy start button", "off shows your own button")] : []),
       ])
     ) +
@@ -47336,14 +47312,14 @@ function buildDevApi() {
         SKILL_IDS.forEach((id) => { m.skills[id] = skillXpForLevel(SKILL_MAX_LEVEL); });   // clear the unlock gate
         saveMastery(m); updateMasteryNav(); if ($("masteryBody")) renderMasteryPage();
       },
-      // Wind the super-hard cassette: mark the first `n` brutal challenges defeated and the rest
-      // not, so the tape packs and the J-card ticks can be seen at any point of the tier. Writes
+      // Mark the first `n` brutal challenges defeated and the rest not, so the brutal card's ticks
+      // and its button can be seen at any point of the tier. Writes
       // storage direct like challenges.defeat, so no charms, tokens or seals fire.
       brutal: (n = 2) => { const st = loadChallengeState();
         const ids = CHALLENGES.filter((c) => c.tapes === 4 && c.mastery).map((c) => c.id);
         ids.forEach((k, i) => { st[k] = { ...challengeRecord(k), defeated: i < n }; });
         saveChallengeState(st); if ($("masteryBody")) renderMasteryPage(); return `${Math.min(n, ids.length)} of ${ids.length} brutal beaten`; },
-      // Re-lock every reward to preview the reward board's locked objects. Drops
+      // Re-lock every reward to preview the reward board while everything is owed. Drops
       // the mastery level with them, for the same reason unlockRewards raises it.
       lockRewards: () => { const m = loadMastery(); m.unlocked = {}; m.masteryXp = 0; saveMastery(m); updateMasteryNav(); if ($("masteryBody")) renderMasteryPage(); },
       reset: () => { resetMastery(); settings.masteryTape = ""; settings.masteryPaper = ""; settings.masteryTrinket = ""; settings.masteryTitle = ""; settings.masteryButton = ""; settings.masteryLabel = ""; saveSettings(settings); applySettings(); updateMasteryNav(); if ($("masteryBody")) renderMasteryPage(); },

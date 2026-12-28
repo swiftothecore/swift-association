@@ -42,10 +42,13 @@
  * Paths are relative so the worker works at the site root (swiftassociation.com)
  * and under any project subpath, without hardcoding the origin.
  */
-const CACHE = "stta-v1096";
+const CACHE = "stta-v1097";
 const GUEST_CACHE = "stta-guests";
 // Filled by js/sound.js, and only for a player who turns the sound on. Named here so activate keeps it.
 const SOUND_CACHE = "stta-sounds";
+// The Mastery page's stamps. Each is asked for by its revision, so one saved here never goes stale.
+const POSTAGE_CACHE = "stta-postage";
+const postageRoot = new URL("postage/", self.registration.scope);
 const guestRoot = new URL("data/guests/", self.registration.scope);
 const isGuest = (url) => url.origin === guestRoot.origin &&
   url.pathname.startsWith(guestRoot.pathname) && /^[a-z0-9-]+\.json$/.test(url.pathname.slice(guestRoot.pathname.length));
@@ -124,7 +127,9 @@ const ASSETS = [
   // imports both at load).
   "js/passport.js",
   "js/rewardboard.js",
-  "js/ctasketch.js",
+  "js/engrave.js",
+  "js/postagelist.js",
+  "js/pinwire.js",
   "js/postmark.js",
   "js/skillmarks.js",
   // The randomiser's weighting (pure; see js/random.js). app.js imports it at load, so an
@@ -242,6 +247,9 @@ const ASSETS = [
   // NOT precached, deliberately: sounds/*.mp3. The sound ships off, and the set weighs more than
   // the page's own code; js/sound.js saves it on the device when a player turns the sound on.
   //
+  // NOT precached, deliberately: postage/*.svg. The Mastery page's stamps are 3.6MB, and most visits never
+  // open that page. Each is saved the first time it is shown (POSTAGE_CACHE), and works offline from then on.
+  //
   // NOT precached, deliberately: data/guests/*.json. songs.json alone is ~1MB, and a player who
   // never opens the guest shelf should never pay for a catalogue they haven't asked for. The
   // network-first branch below still caches a guest file the first time the shelf fetches it,
@@ -293,7 +301,7 @@ self.addEventListener("install", (e) => {
 self.addEventListener("activate", (e) => {
   e.waitUntil((async () => {
     const guests = await caches.open(GUEST_CACHE);
-    const old = (await caches.keys()).filter((key) => key.startsWith("stta-") && key !== CACHE && key !== GUEST_CACHE && key !== SOUND_CACHE);
+    const old = (await caches.keys()).filter((key) => key.startsWith("stta-") && key !== CACHE && key !== GUEST_CACHE && key !== SOUND_CACHE && key !== POSTAGE_CACHE);
     for (const key of old.reverse()) {
       const cache = await caches.open(key);
       for (const req of await cache.keys()) {
@@ -392,6 +400,15 @@ self.addEventListener("fetch", (e) => {
       const whole = saved && fresh.then((res) => (res.ok ? res.clone().blob().then(() => res) : res)).catch(() => Response.error());
       const res = await (saved ? Promise.race([whole, new Promise((r) => setTimeout(r, 4000, saved))]) : fresh);
       return res.ok ? res : saved || res;
+    })());
+  } else if (url.origin === location.origin && url.pathname.startsWith(postageRoot.pathname)) {
+    e.respondWith((async () => {
+      const cache = await caches.open(POSTAGE_CACHE), saved = await cache.match(req);
+      if (saved) return saved;
+      const res = await fetch(req);
+      // Storage can be full, and a stamp that can't be saved is still a stamp. The one it replaces goes.
+      if (res.ok) { const copy = res.clone(); e.waitUntil(cache.delete(req, { ignoreSearch: true }).then(() => cache.put(req, copy)).catch(() => {})); }
+      return res;
     })());
   } else if (isPrecachedAsset) {
     // The fast path, and the reason this worker exists. Everything in ASSETS was fetched fresh

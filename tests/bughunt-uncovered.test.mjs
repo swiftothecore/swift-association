@@ -19,17 +19,16 @@ const CSSstub = { escape: (s) => String(s) };
 
 function boardD(over = {}) {
   return {
-    issued: true, level: 2, dates: {}, has: () => false,
-    wear: { tape: "", paper: "", trinket: "", button: "", label: "" },
-    RANDOM: "random", albumColors: {}, superHard: false, superHardLevel: 6, brutal: [],
-    stickerHints: false, stickerLevel: 8, stickersLeft: [], stickerTotal: 1,
-    secretHints: false, secretLevel: 9, secretsLeft: false, earned: 0, total: 1,
-    miniButton: () => "", decemberSnow: true, december: false, nowButton: () => "", arrow: "",
+    issued: true, level: 2, frac: 0, dates: {}, has: () => false, phone: false, art: (id) => `data-art="${id}"`,
+    wear: { tape: "", paper: "", trinket: "", button: "", label: "" }, title: { worn: "", picked: false, name: "" },
+    RANDOM: "random", albumColors: {}, superHard: false, superHardLevel: 6, brutal: [{ id: "one", name: "One", beaten: false }], brutalView: "",
+    stickerHints: false, stickerLevel: 9, stickersLeft: [], stickersFound: [], secretHints: false, secretLevel: 10, secrets: [], seed: 0,
+    earned: 0, total: 1, button: "", snowButton: "", decemberSnow: true, december: false, arrow: "",
     ...over,
   };
 }
 
-test("the plain paper strip says it is pressed while it is the paper in use, fan shut or open", () => {
+test("the plain paper stamp says it is pressed while it is the paper in use, sheet owed or earned", () => {
   const strip = (html) => html.match(/<button[^>]*data-reward-reset="paper"[^>]*>/)[0];
   assert.match(strip(rewardBoardHTML(boardD())), /aria-pressed="true"/);
   // Still true once the set is open, and false when another stock is worn.
@@ -39,19 +38,17 @@ test("the plain paper strip says it is pressed while it is the paper in use, fan
   assert.match(strip(rewardBoardHTML(other)), /aria-pressed="false"/);
 });
 
-test("the super-hard tape lists its tracks in shelf order, the order 'take one on' walks", () => {
-  let D = null;
+test("the super-hard tape lists its tracks in shelf order, the order its first unbeaten one is found in", () => {
   const ctx = vm.createContext({
     MASTERY_REWARDS: [], MASTERY_REWARD_BY_ID: {}, CHALLENGES, byShelf,
-    rewardBoardHTML: (d) => { D = d; return ""; },
     settings: {}, masteryStampDates: () => ({}), albumPalette: () => ({}), superHardTierOpen: () => true,
-    challengeRecord: () => ({}), stickersLeft: () => 0, STICKERS: [], secretCharmsLeft: () => [],
+    challengeRecord: () => ({}), stickersLeft: () => [], STICKERS: [], postageArt: () => "", _masteryPhone: false, _brutalView: "", firstSuperHardChallenge: () => "", wornTitleValue: () => "", getPlayerName: () => "", dailySeed: () => 0, secretCharmsLeft: () => [],
     finishAttrs: () => "", ctaContentHTML: () => "", wornFinish: () => "", isDecember: () => false,
-    todayKey: () => "2026-12-16", ctaPreviewHTML: () => "", activeCtaLabel: () => "", activeButtonFinish: () => "",
+    todayKey: () => "2026-12-16", activeCtaLabel: () => "", activeButtonFinish: () => "",
     CTA_ARROW: "", COSMETIC_RANDOM: "random",
   });
-  vm.runInContext(source("handedOver") + "function masteryStampFrac() { return 0; }" + source("buildRewardBoard"), ctx);
-  vm.runInContext("buildRewardBoard({ unlocked: {} }, 6, true)", ctx);
+  vm.runInContext(source("handedOver") + "function masteryStampFrac() { return 0; }" + source("rewardBoardData"), ctx);
+  const D = vm.runInContext("rewardBoardData({ unlocked: {} }, 6, true)", ctx);
   const shelf = byShelf(CHALLENGES.filter((c) => c.tapes === 4 && c.mastery)).map((c) => c.name);
   assert.deepEqual(D.brutal.map((t) => t.name), shelf);
   assert.notDeepEqual(shelf, CHALLENGES.filter((c) => c.tapes === 4 && c.mastery).map((c) => c.name),

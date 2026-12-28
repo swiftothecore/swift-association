@@ -1838,10 +1838,10 @@
 
   /* The same interaction on a real button or its enclosing picker control. Keep motion
      off the preview's outer box: its transform is also what scales and centres it. */
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) {
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) {
     background-color: var(--cta-hover-fill); color: var(--cta-hover-text);
   }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta)::after { transform: scaleX(1); }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta)::after { transform: scaleX(1); }
   button.play-cta:is(:hover, :focus-visible) { animation: none; transform: rotate(-.6deg) translateY(-2px); box-shadow: 3px 5px 0 var(--launch-cast); }
   button.play-cta:active { transform: rotate(-.6deg) translateY(1px); }
   .play-cta:focus-visible { outline: 2px solid var(--ink); outline-offset: 5px; }
@@ -1873,7 +1873,7 @@
     transform: translateX(102%); transition: transform .45s cubic-bezier(.2,.7,.25,1); }
   .cta-stroke-line { position: absolute; left: calc(5px + (100% - 49px) * .16); right: calc(44px + (100% - 49px) * .16);
     bottom: 14px; height: 2px; border-radius: 2px; background: currentColor; opacity: .7; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-stroke, :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-stroke-copy { transform: translateX(0); }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-stroke, :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-stroke-copy { transform: translateX(0); }
 
   /* Ink press: a rubber-stamp impression. The face is matte (the shared white sheen turned a
      near-black slab into grey plastic), the ink has taken unevenly, and on hover fresh ink
@@ -1900,7 +1900,7 @@
     vector-effect: non-scaling-stroke; transform-box: fill-box; transform-origin: center;
     transform: scale(.2); opacity: 0; transition: opacity .35s ease, transform 0s .35s; }
   :root[data-theme="dark"] .play-cta[data-startbtn="ink"] .cta-ink-blot { fill-opacity: .45; stroke-opacity: .5; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-ink-blot { transform: scale(1); opacity: 1;
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-ink-blot { transform: scale(1); opacity: 1;
     transition: transform 1.1s cubic-bezier(.15,.7,.3,1) var(--ink-delay), opacity .4s ease var(--ink-delay); }
   button.play-cta[data-startbtn="ink"]:is(:hover, :focus-visible) { transform: rotate(-.6deg) translateY(1px); box-shadow: 1px 1px 0 var(--ink-cast, #2b272255), inset 0 2px 5px #0008; }
   button.play-cta[data-startbtn="ink"]:active { transform: rotate(-.6deg) translateY(2px); box-shadow: 0 0 0 #0000, inset 0 3px 8px #000b; }
@@ -1929,7 +1929,7 @@
   button.play-cta[data-startbtn="rose"]:is(:hover, :focus-visible) {
     box-shadow: 0 1px 0 #fae3ea, 0 3px 0 #bd8496, 0 4px 0 #a47084, 2px 8px 9px var(--rose-cast, #4c26332c);
   }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta)[data-startbtn="rose"] .cta-mark--pencil {
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta)[data-startbtn="rose"] .cta-mark--pencil {
     animation: ctaLetterpressWrite .65s both;
   }
   @keyframes ctaLetterpressWrite {
@@ -1959,20 +1959,20 @@
   .cta-day-clouds { inset: 0; width: 100%; height: 100%; fill: var(--day-cloud);
     transition: opacity .45s ease, transform 1.2s ease; }
   :root[data-theme="dark"] .play-cta[data-startbtn="sky"] .cta-day-clouds { opacity: .45; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-day-clouds { opacity: 0 !important; transform: translateX(14px); }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-day-clouds { opacity: 0 !important; transform: translateX(14px); }
   .cta-storm-clouds { top: -4px; left: -30px; width: calc(100% + 60px); height: 36px; opacity: 0;
     transform: translateX(-24px); transition: opacity .5s ease .1s, transform 1.2s ease; }
   .cta-storm-back { fill: var(--storm-back); }
   .cta-storm-front { fill: var(--storm-front); }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-storm-clouds { opacity: 1; transform: translateX(0); }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-storm-clouds { opacity: 1; transform: translateX(0); }
   .cta-rain { inset: 0; opacity: 0; overflow: hidden;
     mask-image: linear-gradient(90deg, #000 0 15%, #0007 36% 65%, #000 85%); }
   .cta-rain--far { filter: blur(.3px); }
   .cta-drop { position: absolute; top: -18px; width: 1.2px; height: var(--drop-h);
     background: linear-gradient(transparent, var(--rain)); border-radius: 50%; opacity: 0; transform: rotate(16deg); }
   .cta-rain--far .cta-drop { width: .8px; height: calc(var(--drop-h) * .65); }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-rain { animation: ctaRainShower 2.6s ease-out both; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-drop { animation: ctaRainFall var(--drop-duration) var(--drop-delay) linear 4; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-rain { animation: ctaRainShower 2.6s ease-out both; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-drop { animation: ctaRainFall var(--drop-duration) var(--drop-delay) linear 4; }
   @keyframes ctaRainShower { 0% { opacity: 0; } 12%, 75% { opacity: 1; } 100% { opacity: 0; } }
   @keyframes ctaRainFall { 0% { opacity: 0; transform: translate(8px, var(--drop-y)) rotate(16deg); }
     15%, 75% { opacity: .95; } 100% { opacity: 0; transform: translate(-12px, calc(var(--drop-y) + 82px)) rotate(16deg); } }
@@ -1982,7 +1982,7 @@
   .cta-bolt-halo { stroke: #a3c8ff; stroke-width: 3; filter: blur(2px); }
   .cta-bolt-core { stroke: #f6faff; stroke-width: 1.1; }
   .cta-bolt-branch { stroke: #d5e6ff; stroke-width: .55; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-lightning { animation: ctaLightning 1.1s .45s ease-out both; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-lightning { animation: ctaLightning 1.1s .45s ease-out both; }
   @keyframes ctaLightning { 0%, 8% { opacity: 0; } 11% { opacity: .95; } 22% { opacity: .55; } 45% { opacity: .18; } 100% { opacity: 0; } }
 
   /* Meadow: rooted blades bend once in a passing breeze; the flowers stay open. */
@@ -2007,11 +2007,11 @@
   .cta-flower-stem { fill: none; stroke: var(--blade-a); stroke-width: 1.3; stroke-linecap: round; }
   .cta-flower-sway { transform-box: fill-box; transform-origin: 50% 100%; }
   .cta-petals { fill: var(--flower-colour, #faf0cc); }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-flower { transform: translateY(0); }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-flower { transform: translateY(0); }
   /* The breeze crosses left to right, blade by blade, and the flowers bend in it too, a beat
      after they have come up. */
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-blade { animation: ctaBreeze 1s var(--wind-delay) ease-in-out 2; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-flower-sway { animation: ctaFlowerSway 1s calc(.55s + var(--wind-delay)) ease-in-out 2; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-blade { animation: ctaBreeze 1s var(--wind-delay) ease-in-out 2; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-flower-sway { animation: ctaFlowerSway 1s calc(.55s + var(--wind-delay)) ease-in-out 2; }
   @keyframes ctaBreeze { 0%, 100% { transform: skewX(0); } 40% { transform: skewX(12deg); } 75% { transform: skewX(-6deg); } }
   @keyframes ctaFlowerSway { 0%, 100% { transform: rotate(0); } 40% { transform: rotate(-7deg); } 75% { transform: rotate(3deg); } }
 
@@ -2056,13 +2056,13 @@
   .cta-opens { transform: scale(.15) rotate(-50deg); opacity: 0;
     transition: transform .3s ease, opacity .2s ease; }
   .cta-bud { transition: transform .3s ease .1s, opacity .3s ease .1s; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-opens {
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-opens {
     transform: scale(1) rotate(0); opacity: 1;
     transition: transform .7s cubic-bezier(.2,.9,.3,1.15) var(--open-at), opacity .35s ease var(--open-at); }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-bud {
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-bud {
     transform: scale(.2); opacity: 0; transition: transform .4s ease var(--open-at), opacity .3s ease var(--open-at); }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-bough--left .cta-bough-sway { animation: ctaBoughL 1.8s .35s ease-in-out 2; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-bough--right .cta-bough-sway { animation: ctaBoughR 1.9s .55s ease-in-out 2; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-bough--left .cta-bough-sway { animation: ctaBoughL 1.8s .35s ease-in-out 2; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-bough--right .cta-bough-sway { animation: ctaBoughR 1.9s .55s ease-in-out 2; }
   @keyframes ctaBoughL { 0%, 100% { transform: rotate(0); } 35% { transform: rotate(2.2deg); } 70% { transform: rotate(-.8deg); } }
   @keyframes ctaBoughR { 0%, 100% { transform: rotate(0); } 40% { transform: rotate(-2.6deg); } 72% { transform: rotate(1deg); } }
 
@@ -2070,9 +2070,9 @@
   .cta-petal { position: absolute; width: var(--ps); height: var(--ps); opacity: 0; }
   .cta-petal b { display: block; width: 100%; height: 72%; background: var(--pc);
     border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; box-shadow: inset -.6px -.6px 0 #d98ea655; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-petal {
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-petal {
     animation: ctaPetalRide var(--pt) var(--pd) cubic-bezier(.35,.15,.6,.95) 2; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-petal b {
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-petal b {
     animation: ctaPetalTumble var(--pf) var(--pd) linear 4; }
   @keyframes ctaPetalRide {
     0% { opacity: 0; transform: translate(0, 0); }
@@ -2088,7 +2088,7 @@
   }
   .cta-sill { left: 0; bottom: 0; width: 100%; height: 9px; }
   .cta-sill-late { opacity: 0; transition: opacity .3s ease; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-sill-late { opacity: 1; transition: opacity .5s ease var(--land); }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-sill-late { opacity: 1; transition: opacity .5s ease var(--land); }
 
   /* =====================================================================
      SUMMER: Tide
@@ -2119,33 +2119,33 @@
   .cta-surf-trail path { fill: none; stroke: var(--foam); stroke-linecap: round; opacity: .75; }
   .cta-surf-bubbles { fill: var(--foam); opacity: .8; }
   /* Rushes up quickly, hangs, draws back slowly: the swash is fast and the backwash is not. */
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-surf { animation: ctaSwash 2.9s .15s linear 2; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-surf { animation: ctaSwash 2.9s .15s linear 2; }
   @keyframes ctaSwash {
     0% { transform: translateY(0); animation-timing-function: cubic-bezier(.2,.7,.35,1); }
     38% { transform: translateY(5px); animation-timing-function: ease-in-out; }
     48% { transform: translateY(5.2px); animation-timing-function: cubic-bezier(.5,.1,.6,1); }
     100% { transform: translateY(0); }
   }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-surf-trail { animation: ctaTrail 2.9s .15s ease-in-out 2; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-surf-trail { animation: ctaTrail 2.9s .15s ease-in-out 2; }
   @keyframes ctaTrail { 0%, 100% { opacity: .75; } 40% { opacity: .95; } 70% { opacity: .35; } }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-sand-soak { animation: ctaSoak 2.9s .15s linear 2; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-sand-soak { animation: ctaSoak 2.9s .15s linear 2; }
   @keyframes ctaSoak { 0%, 40% { opacity: 0; } 50% { opacity: 1; } 100% { opacity: 0; } }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-lace-left { animation: ctaLaceLeft 2.9s .15s linear 2; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-lace-left { animation: ctaLaceLeft 2.9s .15s linear 2; }
   @keyframes ctaLaceLeft { 0%, 46% { opacity: 0; } 54% { opacity: .9; } 85%, 100% { opacity: 0; } }
   .cta-glint { height: 1.4px; border-radius: 1px; background: var(--glint); opacity: var(--g0); }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-glint { animation: ctaGlint 1s var(--gd) ease-in-out 5 alternate; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-glint { animation: ctaGlint 1s var(--gd) ease-in-out 5 alternate; }
   @keyframes ctaGlint { 0% { opacity: var(--g0); transform: scaleX(1); } 100% { opacity: 1; transform: scaleX(1.7); } }
   .cta-boat { left: 66%; top: calc(23% - 12px); width: 17px; height: 13px; transition: transform .8s ease; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-boat { transform: translateX(26px); transition: transform 7s linear; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-boat path { animation: ctaBob 1.4s ease-in-out 4 alternate; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-boat { transform: translateX(26px); transition: transform 7s linear; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-boat path { animation: ctaBob 1.4s ease-in-out 4 alternate; }
   @keyframes ctaBob { 0% { transform: translateY(0); } 100% { transform: translateY(.6px); } }
   .cta-gull { width: 12px; height: 5px; transition: transform .8s ease; }
   .cta-gull--a { left: 14%; top: 3px; }
   .cta-gull--b { left: 21%; top: 7px; width: 9px; }
   .cta-gull path { transform-box: fill-box; transform-origin: 50% 70%; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-gull { transform: translate(18px, -1px); transition: transform 4s ease-out; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-gull path { animation: ctaFlap .32s ease-in-out 8 alternate; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-gull--b path { animation-delay: .12s; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-gull { transform: translate(18px, -1px); transition: transform 4s ease-out; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-gull path { animation: ctaFlap .32s ease-in-out 8 alternate; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-gull--b path { animation-delay: .12s; }
   @keyframes ctaFlap { 0% { transform: scaleY(1); } 100% { transform: scaleY(-.5); } }
   .cta-starfish { left: 7%; bottom: 0; width: 12px; height: 12px; transform: rotate(-14deg); }
   .cta-shell { right: 10%; bottom: 0; width: 11px; height: 10px; transform: rotate(9deg); }
@@ -2175,18 +2175,18 @@
   .cta-litter-bed { fill: var(--litter); }
   .cta-twig-wood { fill: var(--twig); }
   .cta-heap-leaf { transform-box: fill-box; transform-origin: 50% 80%; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-heap-leaf { animation: ctaRustle .55s var(--rd) ease-in-out 2 alternate; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-heap-leaf { animation: ctaRustle .55s var(--rd) ease-in-out 2 alternate; }
   @keyframes ctaRustle { 0% { transform: rotate(0) translateY(0); } 100% { transform: rotate(var(--rt)) translateY(-1.4px); } }
   .cta-winds { inset: 0; width: 100%; height: 100%; }
   .cta-wind { fill: none; stroke: var(--wind); stroke-width: 1.3; stroke-linecap: round; opacity: 0;
     stroke-dasharray: 100 100; stroke-dashoffset: 100; vector-effect: non-scaling-stroke; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-wind { animation: ctaWind var(--wt) var(--wd) cubic-bezier(.4,.1,.5,1) both; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-wind { animation: ctaWind var(--wt) var(--wd) cubic-bezier(.4,.1,.5,1) both; }
   @keyframes ctaWind { 0% { stroke-dashoffset: 100; opacity: .55; } 55% { stroke-dashoffset: 0; opacity: .5; } 100% { stroke-dashoffset: -100; opacity: 0; } }
   .cta-gust { width: var(--gs); height: var(--gs); left: calc(var(--gs) * -1.4); top: var(--gy0); }
   .cta-gust svg, .cta-fall svg { display: block; width: 100%; height: 100%; overflow: visible; }
   .cta-gust > span, .cta-fall > span { display: block; width: 100%; height: 100%; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-gust { animation: ctaGustAcross var(--gt) var(--gd) cubic-bezier(.3,.05,.55,1) both; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-gust > span { animation: ctaLeafTumble var(--gf) var(--gd) linear 4; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-gust { animation: ctaGustAcross var(--gt) var(--gd) cubic-bezier(.3,.05,.55,1) both; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-gust > span { animation: ctaLeafTumble var(--gf) var(--gd) linear 4; }
   @keyframes ctaGustAcross {
     0% { transform: translate(0, 0); }
     30% { transform: translate(38cqw, var(--gy1)); }
@@ -2202,13 +2202,13 @@
   .cta-twig-sway { transform-origin: 72px 0; }
   /* On a phone the label runs nearly edge to edge, so the twig hangs from further out. */
   @container (max-width: 330px) { .cta-twig { right: -18px; top: -3px; } }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-twig-sway { animation: ctaTwig 1.4s .15s ease-in-out 2; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-twig-sway { animation: ctaTwig 1.4s .15s ease-in-out 2; }
   @keyframes ctaTwig { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-5deg); } 65% { transform: rotate(2deg); } }
   .cta-fall { position: absolute; width: var(--fs); height: var(--fs); left: var(--fx); top: var(--fy); margin: calc(var(--fs) / -2) 0 0 calc(var(--fs) / -2); }
   .cta-fall > span { transform: rotate(var(--fr0)); transform-origin: 50% 10%; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-fall { animation: ctaLetGo var(--ft) var(--fd) cubic-bezier(.45,.05,.6,1) both; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-fall > span { animation: ctaLetGoSpin var(--ft) var(--fd) ease-in-out both; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-fall--holds > span { animation: ctaHoldOn .5s .25s ease-in-out 3 alternate; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-fall { animation: ctaLetGo var(--ft) var(--fd) cubic-bezier(.45,.05,.6,1) both; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-fall > span { animation: ctaLetGoSpin var(--ft) var(--fd) ease-in-out both; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-fall--holds > span { animation: ctaHoldOn .5s .25s ease-in-out 3 alternate; }
   @keyframes ctaLetGo {
     0% { transform: translate(0, 0); }
     25% { transform: translate(calc(var(--lx) * .35), calc((100cqh - var(--fy) - var(--ly)) * .22)); }
@@ -2250,23 +2250,23 @@
   }
   .play-cta[data-startbtn="winter"] .cta-fx { container-type: size; }
   .play-cta[data-startbtn="winter"] .cta-label { transition: text-shadow .6s ease .3s; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta)[data-startbtn="winter"] .cta-label { text-shadow: 0 1px 3px #16222b; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta)[data-startbtn="winter"] .cta-label { text-shadow: 0 1px 3px #16222b; }
   .cta-storm-sky { inset: 0; background: var(--storm-sky); opacity: 0; transition: opacity .9s ease; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-storm-sky { opacity: .95; transition: opacity 1.1s ease .05s; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-storm-sky { opacity: .95; transition: opacity 1.1s ease .05s; }
   .cta-frost { top: 0; height: auto; overflow: visible; }
   .cta-frost--left { left: 0; width: clamp(64px, 22%, 110px); }
   .cta-frost--right { right: 0; width: clamp(52px, 18%, 96px); }
   .cta-frost path { fill: none; stroke: var(--frost); stroke-linecap: round; opacity: .92;
     stroke-dasharray: 1 1; stroke-dashoffset: var(--rest); transition: stroke-dashoffset .6s ease; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-frost path { stroke-dashoffset: 0; transition: stroke-dashoffset 2.4s cubic-bezier(.3,.6,.4,1) var(--fz); }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-frost path { stroke-dashoffset: 0; transition: stroke-dashoffset 2.4s cubic-bezier(.3,.6,.4,1) var(--fz); }
   .cta-flurry { inset: 0; overflow: hidden; opacity: 0; transition: opacity .5s ease; }
   .cta-flurry--mid { inset: 0 0 5px; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-flurry { opacity: 1; transition: none; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-flurry { opacity: 1; transition: none; }
   .cta-flake { position: absolute; top: 0; left: 0; width: var(--fsz); height: var(--fsz); border-radius: 50%; background: #fff; opacity: 0; }
   .cta-flurry--far .cta-flake { background: #eef5f9; filter: blur(.45px); }
   .cta-flake--crystal { background: none; border-radius: 0; }
   .cta-flake svg { display: block; width: 100%; height: 100%; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-flake { animation: ctaBlow var(--ft) var(--fd) linear var(--fn); }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-flake { animation: ctaBlow var(--ft) var(--fd) linear var(--fn); }
   @keyframes ctaBlow {
     0% { opacity: 0; transform: translate(var(--x0), -12px) rotate(0); }
     10% { opacity: .95; }
@@ -2276,15 +2276,15 @@
   }
   .cta-whiteout { top: -30%; bottom: -30%; left: 0; width: 55cqw; opacity: 0; transform: translateX(-60cqw);
     background: radial-gradient(ellipse 50% 50% at 50% 50%, var(--whiteout), #fff0 72%); filter: blur(2px); }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-whiteout { animation: ctaWhiteout 1.5s .7s ease-in-out both; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-whiteout--2 { animation-duration: 1.9s; animation-delay: 2.5s; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-whiteout { animation: ctaWhiteout 1.5s .7s ease-in-out both; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-whiteout--2 { animation-duration: 1.9s; animation-delay: 2.5s; }
   @keyframes ctaWhiteout { 0% { opacity: 0; transform: translateX(-60cqw); } 30%, 65% { opacity: .8; } 100% { opacity: 0; transform: translateX(105cqw); } }
   .cta-drifts { left: 0; bottom: 0; width: 100%; height: 24px; transform-origin: 50% 100%; transition: transform .6s ease; }
   .cta-drifts--back path { fill: var(--drift-back); }
   .cta-drifts--front path { fill: var(--drift-front); }
   .cta-drifts--front .cta-drift-line { fill: none; stroke: var(--drift-line); stroke-width: 1; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-drifts--back { transform: scaleY(1.22); transition: transform 4s cubic-bezier(.3,.5,.4,1) .8s; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-drifts--front { transform: scaleY(1.32); transition: transform 4.4s cubic-bezier(.3,.5,.4,1) 1.1s; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-drifts--back { transform: scaleY(1.22); transition: transform 4s cubic-bezier(.3,.5,.4,1) .8s; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-drifts--front { transform: scaleY(1.32); transition: transform 4.4s cubic-bezier(.3,.5,.4,1) 1.1s; }
 
   /* =====================================================================
      SNOW DAY: December's button, over every finish unless switched off on
@@ -2333,13 +2333,13 @@
   /* Each pile of snow grows from the line it lies on, given inline in the scene's own units. */
   .cta-sd-cap { transform-box: view-box; transition: transform .8s ease; }
   .cta-sd-bird { transform-box: fill-box; transform-origin: 50% 100%; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta)[data-startbtn="snowday"] .cta-sd-fall i { animation-play-state: running; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta)[data-startbtn="snowday"] .cta-sd-heavy { opacity: 1; transition: opacity 3s .6s ease-in; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta)[data-startbtn="snowday"] .cta-sd-cap { transform: scale(1.15, 2.1); transition: transform 5s 1s cubic-bezier(.3,.5,.4,1); }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta)[data-startbtn="snowday"] .cta-sd-cap--hat { transform: scale(1.06, 1.5); }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta)[data-startbtn="snowday"] .cta-sd-bird { animation: ctaSdShake .55s 3.2s ease-in-out both; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta)[data-startbtn="snowday"] .cta-sd-shed { animation: ctaSdShed .7s 3.3s ease-out both; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta)[data-startbtn="snowday"] .cta-sd-back { opacity: 0; transition: opacity .3s 3.35s ease-out; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta)[data-startbtn="snowday"] .cta-sd-fall i { animation-play-state: running; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta)[data-startbtn="snowday"] .cta-sd-heavy { opacity: 1; transition: opacity 3s .6s ease-in; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta)[data-startbtn="snowday"] .cta-sd-cap { transform: scale(1.15, 2.1); transition: transform 5s 1s cubic-bezier(.3,.5,.4,1); }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta)[data-startbtn="snowday"] .cta-sd-cap--hat { transform: scale(1.06, 1.5); }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta)[data-startbtn="snowday"] .cta-sd-bird { animation: ctaSdShake .55s 3.2s ease-in-out both; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta)[data-startbtn="snowday"] .cta-sd-shed { animation: ctaSdShed .7s 3.3s ease-out both; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta)[data-startbtn="snowday"] .cta-sd-back { opacity: 0; transition: opacity .3s 3.35s ease-out; }
   @keyframes ctaSnowDay {
     0% { opacity: 0; transform: translate(var(--xa), var(--ya)); }
     7%, 93% { opacity: var(--o); }
@@ -2368,19 +2368,13 @@
      button gets a smaller vine still growing from the corner rather than one floating mid-face. */
   .cta-ivy { top: auto; bottom: -6px; left: -9px; width: clamp(54px, 29%, 110px); height: auto; overflow: visible; filter: drop-shadow(1px 2px 1px #24361b44); }
   .cta-ivy--right { left: auto; right: -8px; bottom: -5px; width: clamp(46px, 25%, 96px); }
-  /* On the Mastery button card the label fills the half-size button nearly edge to edge, so the
-     corner pair would sit on the words. It wears its own pair there, drawn to climb the sides. */
-  .cta-ivy--card-left, .cta-ivy--card-right, .bc-btn .cta-ivy--left, .bc-btn .cta-ivy--right { display: none; }
-  .bc-btn .cta-ivy--card-left, .bc-btn .cta-ivy--card-right { display: block; top: -9px; bottom: auto; width: 36px; }
-  .bc-btn .cta-ivy--card-left { left: -17px; }
-  .bc-btn .cta-ivy--card-right { left: auto; right: -17px; }
   /* Ivy clings, so the stem barely stirs; the breeze is in the leaves, turning one after
      another and settling part of the way back. */
   .cta-ivy-stem { transition: transform .7s cubic-bezier(.22,.75,.3,1); }
   .cta-ivy-leaf { transform-box: fill-box; transform-origin: 50% 90%; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-ivy--left .cta-ivy-stem { transform: rotate(-4deg); }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-ivy--right .cta-ivy-stem { transform: rotate(3deg); }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-ivy-leaf { animation: ctaIvyRustle .9s var(--ivy-delay) cubic-bezier(.3,.6,.35,1) both; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-ivy--left .cta-ivy-stem { transform: rotate(-4deg); }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-ivy--right .cta-ivy-stem { transform: rotate(3deg); }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-ivy-leaf { animation: ctaIvyRustle .9s var(--ivy-delay) cubic-bezier(.3,.6,.35,1) both; }
   @keyframes ctaIvyRustle { 0% { transform: rotate(0); } 35% { transform: rotate(var(--ivy-turn)); } 70% { transform: rotate(calc(var(--ivy-turn) * -.3)); } 100% { transform: rotate(calc(var(--ivy-turn) * .5)); } }
 
   /* Pride: all eight flags still come only from PRIDE_BUTTONS (js/config.js), in their own
@@ -2434,8 +2428,8 @@
   .cta-flag-slice::after { content: ""; position: absolute; inset: 0; background: var(--cta-wave-shade); }
   .cta-flag-sheen { inset: 0; background: var(--cta-shine); }
   :root[data-theme="dark"] .cta-flag-sheen { background: linear-gradient(#2a12001f, #2a12001f), var(--cta-shine); }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-flag-slice { animation: ctaFlagWave 1.15s calc(var(--i) / var(--n) * 1.1s) cubic-bezier(.45,0,.55,1) 2 both; }
-  :is(.play-cta:hover, .play-cta:focus-visible, .bc-cell:hover .play-cta, .bc-cell:focus-visible .play-cta) .cta-flag-slice::after { animation: ctaFlagShade 1.15s calc(var(--i) / var(--n) * 1.1s) cubic-bezier(.45,0,.55,1) 2 both; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-flag-slice { animation: ctaFlagWave 1.15s calc(var(--i) / var(--n) * 1.1s) cubic-bezier(.45,0,.55,1) 2 both; }
+  :is(.play-cta:hover, .play-cta:focus-visible, .cta-try:hover .play-cta, .cta-try:focus-visible .play-cta) .cta-flag-slice::after { animation: ctaFlagShade 1.15s calc(var(--i) / var(--n) * 1.1s) cubic-bezier(.45,0,.55,1) 2 both; }
   @keyframes ctaFlagWave { 0%, 100% { --cta-wave-y: 0px; } 25% { --cta-wave-y: calc(var(--a) * -1px); } 75% { --cta-wave-y: calc(var(--a) * 1px); } }
   @keyframes ctaFlagShade { 0%, 50%, 100% { --cta-wave-shade: #0000; } 12% { --cta-wave-shade: #ffffff30; } 62% { --cta-wave-shade: #00000026; } }
 
@@ -9127,10 +9121,8 @@
     body:not([data-reduce-motion="off"]) .af-pot, body:not([data-reduce-motion="off"]) .af-pot:hover, body:not([data-reduce-motion="off"]) .af-pot:focus-visible, body:not([data-reduce-motion="off"]) .af-pot:active { transition: none; transform: none; }
   }
 
-  /* The tray. Mirrors the Mastery reward board's swatch idiom (a chip, its name beneath, a
-     dashed slot while locked) without borrowing its markup: those swatches ring the active one
-     in --m-accent, a token that only exists on .mastery-page, and an ink's own colour is a
-     better ring than any fixed accent anyway. */
+  /* The tray: a chip, its name beneath, a dashed slot while locked. The active one is ringed in
+     its own ink. */
   .ink-tray { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); gap: 14px 10px; padding: 16px 4px 8px; }
   .ink-sw-col { display: flex; flex-direction: column; align-items: center; gap: 6px; font: inherit; border: 0; background: none; padding: 0; cursor: pointer; }
   .ink-sw-col.locked { cursor: default; }
@@ -20030,7 +20022,7 @@
   /* The soft ink was set for the bare page, and most of this one is cards, which are a step nearer
      to it: lighter at night, and a step darker by day on the tinted ones. A paper stock brings a
      soft ink of its own. */
-  :root:not([data-theme="dark"]) body:not([data-contrast="high"], [data-paper]) :is(.msc:not(.maxed), .tf-tab) { --ink-soft: #5c5447; }
+  :root:not([data-theme="dark"]) body:not([data-contrast="high"], [data-paper]) .msc:not(.maxed) { --ink-soft: #5c5447; }
   .mpp { position: relative; border: 2px solid var(--ink); border-radius: 12px; padding: 16px 18px 12px;
     background-color: var(--mpp-card);
     /* the passport's security print: two faint fans of rings from opposite corners */
@@ -20124,9 +20116,6 @@
   .mpp-gl .ink { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
   /* the #reward-* drawings carry no paint of their own, so it reaches them by inheritance */
   .mpp-rw { fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
-  .mpp-ghost { color: var(--ink-soft); }
-  .mpp-ghost-fr { fill: none; stroke: currentColor; opacity: 0.55; }
-  .mpp-stamp .mpp-ghost-n { font-family: var(--hand); font-weight: 700; fill: currentColor; }
   /* A stamp not yet earned, traced in pencil (tracingSVG): the stamp's own frame and mark at a
      pencil's weight, gone over twice, lettered by hand; the outline goes first in every body, so
      :first-child is the heavy edge. The red-pen .mpp-trace is the ink owed on the next one. */
@@ -20255,667 +20244,144 @@
   .ms-bar i { display: block; height: 100%; border-radius: 5px; background: rgba(var(--m-accent), 0.7); }
   .ms-bar.maxed { border-style: solid; border-width: 1px; }
   /* ===== REWARD BOARD (js/rewardboard.js) =====
-       Every reward family drawn as the object it would come in, each wearing the passport stamp
-       that opened it. Objects with a material of their own keep it at night: the brightest
-       parts go down a step, and the line round them stays dark (--edge). Only what is ink on the
-       page follows the theme. The section measures itself (a container), not the
-       window, so its breakpoints hold wherever the page is drawn.
+       Every reward is a sheet of engraved stamps with one torn off, and the piece of post that one is
+       stuck on. The post is drawn at 572px or 342px and scaled to its column by --pz (sizeMastery in
+       app.js), and the sheet is one SVG with a button laid over each stamp. The board measures itself,
+       not the window, so 480px here is the same 480 app.js picks the narrow drawing at.
        ---------- the section ---------- */
-  /* the section measures itself, not the window: the desk card is 572px of content and a phone's
-     is 311, and the board shows both inside frames of any width */
   .rw { margin-top: 34px; container: rw / inline-size; }
   .rw-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
   /* The count is one phrase and wraps whole: free to break, it left "in hand" alone on a phone,
      under the hand-lettered note rather than after it. */
   .rw-head .msc-note i { font-style: normal; font-family: var(--type); font-weight: 400; font-size: calc(10.5px + var(--text-size-adjust)); color: var(--ink-soft); letter-spacing: .02em; white-space: nowrap; }
-  .rw-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 38px 26px;
-    grid-template-areas: "tape paper" "trinket hard" "button button" "words words" "stick hint" "title title"; }
-  @container rw (max-width: 440px) {
-    .rw-grid { grid-template-columns: minmax(0, 1fr); gap: 34px;
-      grid-template-areas: "tape" "paper" "trinket" "hard" "button" "words" "stick" "hint" "title"; }
-  }
-  .rw-cell { min-width: 0; }
   /* On one narrow line the count sits under the note, on the right as the Skills note does. */
-  @container rw (max-width: 352px) {
+  @container rw (width < 352px) {
     .rw-head .msc-note { text-align: right; }
     .rw-head .msc-note i:first-child { display: none; }
     .rw-head .msc-note i:last-child { display: block; margin-top: 6px; }
   }
-
-  /* --edge is the line round a thing lying on the page: the cassette, the matchboxes, the pins, the
-     fan, and the diary. By day it is the page's ink. At night that ink is cream, and a cream line
-     round a cassette makes a cut-out sticker of it, so the line stays dark, as the tape rolls' does.
-     What is drawn on the paper, and every real button, goes on using --ink. */
-  .rw-obj { --oi: color-mix(in srgb, var(--o) 74%, #2b2722); --ow2: color-mix(in srgb, var(--o) 19%, var(--paper));
-    --edge: var(--ink); position: relative; }
-  .rw-button { --oi: #8f6500; }   /* gold as lettering, see --mpp-gold */
-  :root[data-theme="dark"] .rw-obj { --oi: color-mix(in srgb, var(--o) 58%, #ece5d6); --ow2: color-mix(in srgb, var(--o) 36%, var(--paper)); --edge: #14110d; }
+  .rw-obj { --stock: #fbf8ef; --pen: #2b2722; --soft: #6b6152; position: relative; }
+  .rw-obj + .rw-obj { margin-top: 44px; }
+  :root[data-theme="dark"] .rw-obj { --stock: #3b3327; --pen: #ece5d6; --soft: #b7a888; }
   .rw button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: inherit; }
-  .rw button:focus-visible { outline: 2px solid var(--red-pen); outline-offset: 3px; }
-  .rw-cap { display: flex; align-items: flex-start; gap: 6px; margin: 0 0 12px; }
-  .rw-cap-tx { flex: 1; min-width: 0; }
-  .rw-cap > .rw-stamp { position: relative; flex: none; width: 72px; height: 72px; margin: -12px -4px -34px 0; }
-  .rw-nm { margin: 0; font-family: var(--hand); font-weight: 700; font-size: calc(24px + var(--text-size-adjust)); line-height: 1; color: color-mix(in srgb, var(--oi) 80%, var(--ink)); }
-  .rw-nm:focus { outline: none; }
-  .rw-nm:focus-visible { outline: 1.5px dashed var(--ink); outline-offset: 3px; }
-  .rw-what { margin: 5px 0 0; font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); line-height: 1.45; color: var(--ink-soft); text-wrap: balance; }
 
-  /* what an object still owes, said once under it in the hand: every object's line wears this, and
-     its own class adds only where the line sits */
-  .rw-owe { margin: 8px 0 0; font-family: var(--hand); font-weight: 600; font-size: 17px; color: var(--ink-soft); }
-  /* the stamp that opened it, pressed on the object */
-  .rw-stamp { position: absolute; z-index: 6; width: 76px; height: 76px; pointer-events: none; }
-  .rw-stamp .mpp-stamp { width: 100%; height: 100%; }
-  /* a ladder member's stamp in short: the passport ghost, inked */
-  .rw-tag { display: inline-block; flex: none; width: 40px; height: 40px; }
-  .rw-tag .mpp-stamp { width: 100%; height: 100%; mix-blend-mode: normal; }
-  .rw-tag .mpp-ghost-n { font-size: 30px; transform: translateY(6px); }
-  .rw-tag.on { filter: url(#stampInk1); }
-  .rw-tag.on .mpp-ghost { color: var(--si); }
-  :root[data-theme="dark"] .rw-tag.on .mpp-ghost { color: color-mix(in srgb, var(--si) 58%, #ece5d6); }
-  /* lifted as its stamp on the passport is (.mpp-inked) */
-  @supports (color: oklch(from red clamp(0.70, calc(l + 0.12), 0.80) calc(c * 0.78) h)) {
-    :root[data-theme="dark"] body:not([data-contrast="high"]) .rw-tag.on .mpp-ghost { color: oklch(from var(--si) clamp(0.70, calc(l + 0.12), 0.80) calc(c * 0.78) h); }
-  }
-  .rw-tag.on .mpp-ghost-fr { stroke-dasharray: none; opacity: 1; stroke-width: 4.4; }
-  .rw-tag.on .mpp-ghost-n { font-family: var(--type); font-weight: 700; font-size: 27px; transform: translateY(5px); }
-  .rw-tag.owed .mpp-ghost-fr { stroke-width: 2.2; }
-  .rw-tag.wide { width: 52px !important; height: 26px !important; }
-  .rw-tag.wide .mpp-ghost-n { font-size: 40px; transform: translateY(8px); }
-  .rw-tag.wide.on .mpp-ghost-n { font-size: 36px; transform: translateY(7px); }
+  /* ---------- a sheet of stamps ---------- */
+  .ps-wrap { position: relative; margin-top: 18px; }
+  .ps-sheet { display: block; width: 100%; height: auto; overflow: visible; }
+  .ps-stock { fill: var(--stock); }
+  .ps-edge { fill: none; stroke: var(--pen); stroke-width: 2; }
+  .ps-cut { fill: none; stroke: rgba(43,39,34,.46); stroke-width: .8; }   /* the punched edges */
+  .rw .ps-b { position: absolute; border-radius: 4px; }
+  .rw .ps-b:focus-visible { outline: 2px dashed var(--pen); outline-offset: -3px; }
+  :is(.ps-sheet, .ps-used) text { font-family: var(--hand); font-weight: 700; }
+  /* a stamp still owed is its plate pulled faint, before any colour goes on, with its name in pencil. A
+     stamp whose picture hasn't landed has its name in pencil too, or it is cream writing on cream paper */
+  .ps-ink.owed { filter: url(#psOwed); opacity: .2; }   /* Safari takes only a url() on a thing inside an SVG */
+  .ps-dim, .cv-lamp, .cv-pic { fill: #0b0806; opacity: 0; }   /* the same: by night these stand in for brightness() */
+  :is(.ps-nm.owed, .ps-ink[data-art] + .ps-nm) text { fill: #4a4238 !important; }
+  .ps-sheet .ps-gone { font-size: 18px; text-anchor: middle; fill: var(--ink-soft); }
+  .rw-words .ps-sheet .ps-gone { font-family: var(--type); font-size: 12.5px; letter-spacing: -.01em; }
+  .ps-sheet .ps-marg { font-family: var(--type); font-weight: 400; font-size: 9.5px; letter-spacing: .06em; fill: var(--soft); }
+  /* the one in use, stuck on the post */
+  .ps-used { display: block; height: auto; overflow: visible; filter: drop-shadow(0 1.2px .6px rgba(43,39,34,.28)); }
+  .ps-used.fresh { animation: psLand .28s cubic-bezier(.3,1.3,.5,1); }
+  @keyframes psLand { from { transform: translateY(26px) scale(1.06); opacity: 0; } }
+  /* the postmark is the passport's own stamp. Its ink goes through the paper it is pressed on */
+  .ps-mark { z-index: 1; pointer-events: none; --ink-soft: #6b6152; }
+  .ps-mark .mpp-stamp { width: 100%; height: 100%; mix-blend-mode: multiply; }
+  /* by night the paper goes dark with the passport's, and what is printed keeps its colour */
+  :root[data-theme="dark"] :is(.ps-dim, .cv-pic) { opacity: .1; }
+  :root[data-theme="dark"] .ps-ink.owed { filter: url(#psOwedNight); }
+  :root[data-theme="dark"] :is(.ps-nm.owed, .ps-ink[data-art] + .ps-nm) text { fill: #cfc2a6 !important; }
+  :root[data-theme="dark"] .ps-cut { stroke: #0d0b08; }
+  :root[data-theme="dark"] .ps-used .ps-cut { stroke: rgba(236,229,214,.5); }
+  :root[data-theme="dark"] .ps-mark { --ink-soft: #b7a888; }
+  :root[data-theme="dark"] .ps-mark .mpp-stamp { mix-blend-mode: normal; }
 
-  /* the randomiser: a matchbox of dice (dieControl in js/rewardboard.js). The sleeve and tray keep
-     their red and kraft at night; only the paper label, the
-     brightest thing on it, goes down a step. Shut, the tray rides under the
-     sleeve; worn, it is slid out of the end and the button widens to show it. --mbz follows the
-     text-size setting, because the word is drawn in the SVG. */
-  .rw-die { --mbz: 1; --lab: #f4ead2; position: relative; display: block; flex: none; width: calc(85px * var(--mbz)); height: calc(34.2px * var(--mbz)); }
-  :root[data-theme="dark"] .rw-die { --lab: #dccfb1; }
-  body[data-text-size="small"] .rw-die { --mbz: .92; }
-  body[data-text-size="large"] .rw-die { --mbz: 1.14; }
-  .rw-die.on { width: calc(108px * var(--mbz)); }
-  .rw-die .mb { position: absolute; left: 0; top: calc(50% - 17.1px * var(--mbz)); width: calc(108px * var(--mbz)); height: calc(34.2px * var(--mbz)); overflow: visible; transform: rotate(-1.4deg); }
-  .rw-die.on .mb { transform: rotate(-.6deg); }
-  .mb-top { fill: #b5372b; stroke: var(--edge); stroke-width: 1.5; stroke-linejoin: round; }
-  .mb-side { fill: #6e4a31; stroke: var(--edge); stroke-width: 1.5; stroke-linejoin: round; }
-  .mb-grit { stroke: #3a271a; stroke-width: 1.1; stroke-linecap: round; }
-  .mb-lab { fill: var(--lab); stroke: #2b2722; stroke-width: .9; }
-  /* the front die of each pair is filled in whatever it lies on, to knock the back one out */
-  .mb-sleeve .mb-die { fill: var(--lab); }
-  .mb-tray .mb-die { fill: #cfa877; }
-  .mb-rule { fill: none; stroke: #b5372b; stroke-width: .8; }
-  .mb-tx { font-family: var(--type); font-weight: 700; font-size: 10.4px; letter-spacing: .09em; fill: #2b2722; }
-  .rw-die .mb-on, .rw-die.on .mb-off { opacity: 0; }
-  .rw-die.on .mb-on { opacity: 1; }
-  .mb-tray { transform: translateX(-25px); }
-  @media (hover: hover) { .rw-die:not(.on):hover .mb-tray { transform: translateX(-20px); } }
-  .rw-die.on .mb-tray { transform: none; }
-  .mb-tray-o { fill: #dcbd8e; stroke: var(--edge); stroke-width: 1.4; stroke-linejoin: round; }
-  .mb-tray-f { fill: #cfa877; stroke: #8a6a43; stroke-width: .8; }
-  .mb-tray-s { fill: #c49a63; stroke: var(--edge); stroke-width: 1.4; stroke-linejoin: round; }
-  /* the slide plays only when slideMatchbox (app.js) hands the fresh button its old state for a
-     frame, which it skips under reduced motion; the hover peek is gated here the same way */
-  @media (prefers-reduced-motion: no-preference) {
-    .rw-die { transition: width .38s cubic-bezier(.3, 1.25, .5, 1); }
-    .rw-die .mb { transition: transform .3s ease; }
-    .mb-tray { transition: transform .38s cubic-bezier(.3, 1.25, .5, 1); }
-    .mb-tx { transition: opacity .16s ease .1s; }
-  }
-  body[data-reduce-motion="on"] :is(.rw-die, .rw-die .mb, .mb-tray, .mb-tx) { transition: none; }
+  /* Snow day's December switch, a slip of its own under the finishes: it is not one of them. */
+  .rw .ps-dec { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 18px; width: 100%; box-sizing: border-box; margin-top: 18px; padding: 13px 16px; border: 2px solid var(--pen); border-radius: 5px; background: var(--stock); color: var(--pen); }
+  .rw .ps-dec:focus-visible { outline: 2px dashed var(--ink); outline-offset: 3px; }
+  .ps-dec-b { display: block; width: 196px; }
+  .ps-dec:not(.on) .ps-dec-b { opacity: .35; filter: grayscale(1); }
+  .ps-dec-t { display: flex; flex-direction: column; gap: 4px; }
+  @container rw (width < 480px) { .ps-dec-t { align-items: center; text-align: center; } }   /* wrapped under its button */
+  .ps-dec-t b { font-family: var(--hand); font-size: calc(22px + var(--text-size-adjust)); line-height: 1; }
+  .ps-dec-t span { font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); line-height: 1.4; }
+  .ps-dec-t i { font-family: var(--hand); font-weight: 600; font-style: normal; font-size: calc(16px + var(--text-size-adjust)); line-height: 1; color: var(--soft); }
 
-  /* a door out of an object: the bold stamp-like button the notebook uses for real actions */
-  .rw-door { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px !important; border: 2px solid var(--ink) !important;
-    border-radius: 4px; background: var(--paper) !important; font-family: var(--type) !important; font-weight: 700; font-size: calc(10.5px + var(--text-size-adjust)) !important;
-    letter-spacing: .14em; text-transform: uppercase; color: var(--ink) !important; }
-  @media (hover: hover) { .rw-door:hover { background: var(--ink) !important; color: var(--paper) !important; } }
+  /* ---------- the post ---------- */
+  .cv { zoom: var(--pz, 1); position: relative; box-sizing: border-box; border: 2px solid var(--pen); border-radius: 5px; overflow: hidden; --cv-pen: #2b2722; }
+  .cv-art { display: block; position: absolute; left: -2px; top: -2px; }
+  .cv-art text { font-family: var(--hand); font-weight: 700; }
+  .cv-art text.ty { font-family: var(--type); }
+  .cv-art text.lt { font-weight: 400; }
+  /* the name and its line are drawn; these are the ones that are read out, and that take the focus */
+  .cv :is(.rw-nm, .cv-say) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; }
+  .cv:has(.rw-nm:focus-visible) { outline: 2px dashed var(--ink); outline-offset: 3px; }
+  .cv-at { position: absolute; }
+  .cv-place { display: grid; place-items: center; width: 120px; height: 141px; box-sizing: border-box; border: 1.4px dashed color-mix(in srgb, var(--pen) 50%, transparent); border-radius: 2px; text-align: center; font: 11px/1.5 var(--type); color: var(--soft); }
+  @container rw (width < 480px) { .cv-place { width: 112px; height: 132px; } }
+  /* The real start button, as a picture of itself: it plays its finish under the pointer, and nothing else.
+     The idle animations belong to the one real button on the start screen. */
+  /* a picture of the button, so its words don't grow with the page's text and run out of it */
+  :is(.cv-btn, .ps-dec-b) { --text-size-adjust: 0px; }
+  :is(.cv-btn, .ps-dec-b) .play-cta { position: relative; display: block; width: 100%; min-width: 0; max-width: none; box-sizing: border-box; margin: 0; padding: 15px 8px; font-size: 17.5px; line-height: 1.25; letter-spacing: 0; text-align: center; white-space: nowrap; pointer-events: none; }
+  @container rw (width < 480px) { .cv-btn .play-cta { font-size: 14.8px; padding: 13px 1px; } }
+  .ps-dec-b .play-cta { font-size: 13.5px; padding: 10px 4px; }
+  :is(.cv-btn, .ps-dec-b) :is(.play-cta, .cta-mark--pencil) { animation: none; }
 
-  /* ================= TAPE: rolls on a pencil =================
-     Drawn by tapeRolls (js/rewardboard.js). The pencil is one SVG across the cell; each roll is a
-     button laid over it in the same units with its own SVG. Rolls and pencil are materials, so
-     their colours hold at night; the tail hanging on the page is one layer of tape, so its base
-     and print follow the night rule exactly as a strip's do. */
-  .tr { position: relative; width: 100%; max-width: 340px; aspect-ratio: 300 / 206; }
-  .tr-bed { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-  .tr-roll { position: absolute; top: 0; height: 100%; display: block; padding: 0; margin: 0; border: 0; background: none;
-    color: inherit; font: inherit; cursor: pointer; }
-  .tr-roll.owed { cursor: default; }
-  .tr-roll > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-  .tr-swing { transform-box: view-box; transform-origin: 50% 24.3%; transition: transform .28s cubic-bezier(.3, 1.4, .5, 1); }
-  .tr-roll:not(.owed):not(.worn):focus-visible .tr-swing { transform: rotate(-4deg); }
-  @media (hover: hover) { .tr-roll:not(.owed):not(.worn):hover .tr-swing { transform: rotate(-4deg); } }
-  .rw .tr-roll:focus-visible { outline: none; }
-  .tr-roll:focus-visible .tr-lab { outline: 1.5px dashed var(--ink); outline-offset: 3px; }
-  .tr-roll.fresh .tr-tail { animation: trDrop .5s cubic-bezier(.25, 1.3, .5, 1) both; }
-  @keyframes trDrop { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
-  body[data-reduce-motion="on"] .tr-swing { transition: none; }
-  body[data-reduce-motion="on"] .tr-roll.fresh .tr-tail { animation: none; }
-  .tr-lab { position: absolute; left: 0; right: 0; bottom: 0; height: 24%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 1px; }
-  .tr-lab .rw-tag { width: 30px; height: 30px; }
-  .tr-plain { display: block; width: 30px; height: 30px; }
-  .tr-nm { font-family: var(--type); font-size: calc(9px + var(--text-size-adjust)); letter-spacing: .06em; text-transform: uppercase;
-    color: var(--ink-soft); white-space: nowrap; line-height: 1.25; }
-  .tr-roll.worn .tr-nm { color: var(--ink); font-weight: 700; }
-  .tr svg .tr-o { fill: none; stroke: #2b2722; stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
-  .tr svg .tr-face { fill: color-mix(in srgb, var(--tt) 80%, #6b5a46); }
-  .tr svg .tr-ring { fill: none; stroke: rgba(43, 39, 34, .22); stroke-width: .6; }
-  .tr svg .tr-core { fill: #cfae7c; }
-  .tr svg .tr-core-in { fill: #a3814f; }
-  .tr svg .tr-shine { fill: none; stroke: rgba(255, 255, 255, .34); stroke-width: 1.6; stroke-linecap: round; }
-  .tr svg .tr-end { fill: none; stroke: rgba(43, 39, 34, .5); stroke-width: .8; stroke-linejoin: round; }
-  .tr svg .tr-edge { fill: none; stroke: rgba(43, 39, 34, .28); stroke-width: .7; }
-  .tr svg .tr-base { fill: rgba(252, 248, 238, .62); }
-  .tr svg .tr-tint { opacity: var(--ka); }
-  .tr svg .tr-night { display: none; }
-  :root[data-theme="dark"] .tr svg .tr-base { fill: rgba(236, 229, 214, .13); }
-  :root[data-theme="dark"] .tr svg .tr-tint { opacity: var(--kn); }
-  :root[data-theme="dark"] .tr svg .tr-day { display: none; }
-  :root[data-theme="dark"] .tr svg .tr-night { display: inline; }
-  :root[data-theme="dark"] .tr svg .tr-edge { stroke: rgba(236, 229, 214, .2); }
-  .tr svg .tr-trace { fill: none; stroke: var(--ink-soft); stroke-width: 1.3; stroke-dasharray: 3.2 3.4; stroke-linecap: round; }
-  .tr svg .tr-trace-s { fill: none; stroke: var(--ink-soft); stroke-width: .8; opacity: .7; }
-  .tr .pn-h :is(path, rect) { stroke: #2b2722; stroke-width: 1.4; stroke-linejoin: round; stroke-linecap: round; }
-  .tr .pn-h .pn-body { fill: #e8b53f; } .tr .pn-h .pn-wood { fill: #ead3a6; } .tr .pn-h .pn-lead { fill: #3b3631; }
-  .tr .pn-h .pn-ferrule { fill: #cdb98a; } .tr .pn-h .pn-eraser { fill: #e5978f; }
-  :root[data-theme="dark"] .tr .pn-h .pn-lead { fill: #8f8778; stroke: #8f8778; }   /* dark lead on the dark page had no point */
-  .tr .pn-h .pn-facet { fill: none; stroke: #b5852a; stroke-width: 1; }
-  .tr .pn-h .pn-ridge { fill: none; stroke-width: .9; opacity: .55; }
-  .tr .pn-h .pn-line { fill: none; }
+  /* the envelope and the letter */
+  .cv-tr { --cv-hd: #cf6f9a; --cv-cut: #96436f; --cv-ink: #4b1d38; --cv-sky: #dbe8f0; --cv-line: #8fb0c9; --cv-cloud: #fbf8ef; --cv-shade: rgba(43,60,90,.22); }
+  .cv-ti { --cv-rb: #44704c; --cv-hd: #6a9f70; --cv-cut: #3b6645; --cv-ink: #1c3524; --cv-sky: #e6ecdb; --cv-line: #bccdb3; }
+  :root[data-theme="dark"] .cv-tr { --cv-hd: #dd93b3; --cv-cut: #a35a7e; --cv-ink: #170a12; --cv-sky: #1f2833; --cv-line: #4a6078; --cv-cloud: #3f4b5c; --cv-shade: rgba(0,0,0,.35); }
+  :root[data-theme="dark"] .cv-ti { --cv-rb: #4b7552; --cv-hd: #93b892; --cv-cut: #587d5b; --cv-ink: #10201a; --cv-sky: #2f3a2c; --cv-line: #566b50; }
+  /* these are pictures of the trinkets, not hung ones, so no hole is punched */
+  .rw .cv-sign { display: block; width: 100%; height: 100%; border-radius: 4px; }
+  .rw .cv-sign:focus-visible { outline: 2px dashed var(--pen); outline-offset: -2px; }
 
-  /* ================= PAPER: the fan deck ================= */
-  .pf { position: relative; height: 248px; }
-  .pf.shut { height: 196px; }   /* the banded fan stands lower than the open one reaches */
-  /* The rivet stands far enough in that the stocks a pick swings to the left stay under the heading. */
-  @container rw (max-width: 440px) { .pf .pf-fan { left: 62px; } }
-  .pf-fan { position: absolute; left: clamp(46px, 22.7%, 62px); bottom: 26px; width: 0; height: 0; }
-  .pf .pf-strip.paper-chip { position: absolute; left: -19px; bottom: -19px; width: 38px; height: 204px; display: block; padding: 0;
-    border: 1.5px solid var(--edge) !important; border-radius: 5px 5px 19px 19px; overflow: hidden; box-shadow: none;
-    transform-origin: 19px calc(100% - 19px); transform: rotate(var(--a));
-    background-image: repeating-linear-gradient(180deg, transparent 0 15px, rgba(72, 98, 140, .2) 15px 16px);
-    transition: transform .32s cubic-bezier(.3, 1.3, .5, 1); }
-  .pf .pf-strip.paper-chip::before { left: 8px; }
-  .pf .pf-strip.worn { border-width: 2px !important; }
-  :root[data-theme="dark"] .pf .pf-strip.paper-chip { filter: brightness(.74) saturate(.95); }
-  @media (hover: hover) { .pf .pf-strip:not(.worn):not(.shut):hover { transform: rotate(var(--a)) translateY(-7px); } }
-  .pf-name { position: absolute; left: 50%; top: 14px; writing-mode: vertical-rl; transform: translateX(-50%) rotate(180deg);
-    font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: .1em; color: #2b2722; white-space: nowrap; }
-  .pf-strip.worn .pf-name { font-weight: 700; }
-  .pf-hole { position: absolute; left: 50%; bottom: 12px; width: 13px; height: 13px; margin-left: -6.5px; border-radius: 50%; border: 1.3px solid #2b2722; }
-  .pf-rivet { position: absolute; left: -13px; bottom: -13px; width: 26px; height: 26px; z-index: 30; overflow: visible; }
-  .pf-rv-o { fill: #c9a457; stroke: #2b2722; stroke-width: 1.6; }
-  .pf-rv-i { fill: #e3c47e; stroke: #2b2722; stroke-width: 1.2; }
-  .pf-rv-h { fill: #2b2722; }
-  .pf-arm { position: absolute; left: -19px; bottom: -19px; width: 38px; height: 204px; z-index: 25; transform-origin: 19px calc(100% - 19px); transform: rotate(var(--a)); pointer-events: none; }
-  .pf-band { position: absolute; left: 50%; top: 62px; width: 128px; margin-left: -64px; padding: 6px 4px 7px; display: flex; flex-direction: column; gap: 2px; text-align: center;
-    background: var(--ow2); border: 1.6px solid var(--ink); }
-  .pf-band b { font-family: var(--hand); font-size: 16px; line-height: 1; color: var(--ink); }
-  .pf-band i { font-style: normal; font-family: var(--type); font-size: 8.5px; letter-spacing: .04em; color: var(--ink-soft); }
+  /* The other seven are printed in their stamp's own two inks (--k the dark, --a the colour) on cream, and
+     nothing else, so a card changes with your choice and always matches it. */
+  .cv-n { --c-k: var(--k); --c-a: var(--a); --c-st: color-mix(in oklab, var(--a) 4%, #fdf8ec); --c-ti: color-mix(in oklab, var(--a) 22%, #fdf6e6); --c-ln: color-mix(in oklab, var(--a) 48%, #fdf6e6); --c-dp: color-mix(in oklab, var(--a) 74%, var(--k)); --c-hd: var(--a); --c-ct: color-mix(in oklab, var(--a) 62%, var(--k)); --c-tx: var(--k); --c-tk: var(--c-st); }
+  .cv-n .mpp-inked { color: color-mix(in oklab, var(--a) 78%, var(--k)) !important; }
+  :root[data-theme="dark"] .cv-n { --c-k: color-mix(in oklab, var(--k) 45%, #0d0a08); --c-a: color-mix(in oklab, var(--a) 78%, #1c1712); --c-st: color-mix(in oklab, var(--a) 12%, #2a241d); --c-ti: color-mix(in oklab, var(--a) 34%, #2a241d); --c-ln: color-mix(in oklab, var(--a) 62%, #2a241d); --c-hd: color-mix(in oklab, var(--a) 58%, #fff0dc); --c-ct: color-mix(in oklab, var(--a) 86%, #fff0dc); --c-tx: #f3ead6; --c-tk: color-mix(in oklab, var(--a) 34%, #fff0dc); }
+  :root[data-theme="dark"] .cv-n .mpp-inked { color: color-mix(in oklab, var(--a) 48%, #fff0dc) !important; }
+  /* tape: snips of the real thing */
+  .cv-strip2 { filter: drop-shadow(0 .8px .5px rgba(43,30,15,.3)); }
+  .cv-tp2 { position: absolute !important; display: block; background-color: color-mix(in oklab, var(--cv-t) 58%, #fff6e2); }
+  :root[data-theme="dark"] .cv-tp2 { background-color: color-mix(in oklab, var(--cv-t) 74%, #cfc4b0); }
+  /* paper: the page is the real stock, dimmed whole at night like every other sheet of it */
+  :root[data-theme="dark"] .cv-li { --cv-pen: #1c1915; --c-hd: color-mix(in oklab, var(--a) 74%, var(--k)); --c-ct: color-mix(in oklab, var(--a) 40%, var(--k)); --c-tx: var(--k); }
+  :root[data-theme="dark"] .cv-lamp { opacity: .24; }
+  :root[data-theme="dark"] .cv-li .mpp-inked { color: color-mix(in oklab, var(--a) 60%, var(--k)) !important; }
+  /* the brutal tape's insert: each track is a button that puts its own stamp on it */
+  .cv-jc { --c-no: color-mix(in oklab, var(--a) 72%, var(--k)); }
+  :root[data-theme="dark"] .cv-jc { --c-no: color-mix(in oklab, var(--a) 42%, #fff0dc); --c-tk: color-mix(in oklab, var(--a) 16%, #fff0dc); }
+  .rw .cv-trk { display: block; width: 100%; height: 100%; border-radius: 2px; }
+  .rw .cv-trk:focus-visible { outline: 2px dashed var(--c-tx); outline-offset: -2px; }
+  @media (hover: hover) { .rw .cv-trk[aria-pressed="false"]:hover { background: color-mix(in srgb, var(--c-a) 13%, transparent); } }
+  /* the sticker album: a shape is all it gives away of one you haven't found */
+  .cv-al { --cv-desk: var(--paper); }
+  :is(.cv-sil, .cv-got) svg { display: block; width: 100%; height: 100%; }
+  .cv-sil { opacity: .3; }
+  .cv-sil svg { filter: brightness(0); }
+  :root[data-theme="dark"] .cv-sil svg { filter: brightness(0) invert(1); }
+  :root[data-theme="dark"] .cv-got svg { filter: brightness(.9); }
+  /* the way out to where a reward lives */
+  .rw .cv-go { display: inline-flex; align-items: center; gap: 9px; box-sizing: border-box; height: 32px; padding: 3px 12px 0 13px; border: 1.8px solid var(--c-k); border-radius: 4px; background: var(--c-st); color: var(--c-tx); font: 700 10.4px/1 var(--type); letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; }
+  .cv-go .cta-arrow { width: 20px; height: 10px; margin-top: -3px; overflow: visible; transition: transform .16s; }
+  @media (hover: hover) { .rw .cv-go:hover { background: var(--c-tx); color: var(--c-st); } .cv-go:hover .cta-arrow { transform: translateX(3px); } }
+  .rw .cv-go:focus-visible { outline: 2px dashed var(--c-tx); outline-offset: 3px; }
+  :root[data-theme="dark"] .rw .cv-go { border-color: var(--c-tx); }
+  .cv-wait { display: block; padding-top: 10px; font: 400 12px/1 var(--type); color: var(--c-tx); white-space: nowrap; }
+  @container rw (width < 480px) { .rw .cv-go { height: 44px; font-size: 10.6px; } .cv-wait { padding-top: 14px; font-size: 11px; } }
 
-  /* ================= TRINKETS: two safety pins ================= */
-  /* The pins are one drawing held to a pin's length, so a one-column page does not blow it up;
-     each charm is a button laid over it in percentages of that drawing, so the two scale as one.
-     Steel is a material, so at night it only dims, and its line and the puncture stay dark with the
-     other objects' (--edge): in cream they closed the coil and the clasp up into one white bar. The
-     dents and the ridge are in the paper, so they are the page's ink. */
-  .sp { position: relative; max-width: 320px; container: sp / inline-size; }
-  .sp-stage { position: relative; }
-  .sp-art { display: block; width: 100%; height: auto; overflow: visible; }
-  .sp-w-o { fill: none; stroke: var(--edge); stroke-linecap: round; stroke-linejoin: round; }
-  .sp-w { fill: none; stroke: #cfc8ba; stroke-linecap: round; stroke-linejoin: round; }
-  .sp-w-h { fill: none; stroke: #fbf8f1; stroke-linecap: round; opacity: .9; }
-  .sp-head { fill: #dcd5c7; stroke: var(--edge); stroke-width: 1.6; stroke-linejoin: round; }
-  .sp-fold { fill: none; stroke: #8f887a; stroke-width: 1.1; stroke-linecap: round; }
-  .sp-notch { fill: none; stroke: var(--edge); stroke-width: 1.3; stroke-linecap: round; }
-  .sp-hole { fill: var(--edge); opacity: .8; }
-  .sp-dent { fill: none; stroke: var(--ink); stroke-width: .8; stroke-linecap: round; opacity: .35; }
-  .sp-ridge { fill: none; stroke: var(--ink); stroke-width: 3.2; stroke-linecap: round; opacity: .07; }
-  .sp-ring-o { fill: none; stroke: var(--edge); stroke-width: 2.8; }
-  .sp-ring { fill: none; stroke: #cfc8ba; stroke-width: 1.2; }
-  :root[data-theme="dark"] :is(.sp-w, .sp-ring) { stroke: #c2b9a8; }
-  :root[data-theme="dark"] .sp-w-h { stroke: #ddd5c5; }
-  :root[data-theme="dark"] .sp-head { fill: #beb5a4; }
-  .rw .sp-ch:focus-visible { outline: none; }
-  .sp-ch:focus-visible .sp-nm { outline: 1.5px dashed var(--ink); outline-offset: 3px; }
-  /* one charm: its bead when strung, its ring and the charm in one box, the name under them */
-  .sp-ch { position: absolute; width: calc(44 / 273 * 100%); display: flex; flex-direction: column; align-items: center; }
-  .sp-ch-art { display: block; width: 100%; height: auto; overflow: visible; }
-  .sp-nm { margin-top: 0; font-family: var(--type); font-size: calc(9px + var(--text-size-adjust)); line-height: 1.15; letter-spacing: .04em;
-    color: var(--ink-soft); white-space: nowrap; }
-  /* Large type in the narrowest cell runs "lightning" into its neighbours, so there, and only there,
-     the names shrink with the drawing; at ordinary sizes they clear it at any width the cell takes. */
-  body[data-text-size="large"] .sp-nm { font-size: clamp(8.5px, calc(3.3cqw + 2px), 11px); }
-  /* what you wear is the one on a bead; its name goes bold ink, never red */
-  .sp-ch.worn .sp-nm { color: var(--ink); font-weight: 700; }
-  /* owed: traced in pencil, as every owed thing on the page is */
-  .sp-trace { filter: url(#pencilLine); opacity: .62; }
-  .sp-sw { transform-box: view-box; }
-  .sp-foot { display: flex; justify-content: flex-end; align-items: center; min-height: 36px; margin-top: 4px; }
-  .sp-foot.owing { justify-content: flex-start; }
-  .sp-foot .rw-die { transform: rotate(-2.5deg); }
-  .sp-owe { margin: 0; }
-  /* a charm swings in when it is strung, and nudges when you reach for it */
-  @media (prefers-reduced-motion: no-preference) {
-    body:not([data-reduce-motion="on"]) .sp-ch.fresh .sp-sw { animation: spSwing 1.3s ease-out var(--d, 0s) both; }
-    @media (hover: hover) { body:not([data-reduce-motion="on"]) button.sp-ch:not(.fresh):hover .sp-sw { animation: spNudge .9s ease-out both; } }
-  }
-  @keyframes spSwing { 0% { transform: rotate(16deg); } 30% { transform: rotate(-9deg); } 58% { transform: rotate(4deg); } 82% { transform: rotate(-1.5deg); } 100% { transform: rotate(0); } }
-  @keyframes spNudge { 0% { transform: rotate(0); } 25% { transform: rotate(7deg); } 55% { transform: rotate(-3.5deg); } 80% { transform: rotate(1.2deg); } 100% { transform: rotate(0); } }
-
-  /* ================= SUPER-HARD: the fourth tape ================= */
-  /* A cassette is an object, not ink, so at night it is the same cassette under a lower lamp: the
-     plastic a step down, and the label in the cream the Challenges tapes wear there (.mx-tape). */
-  .cs { position: relative; --shell: #8a3b2f; --foot: #6b2c22; --lab: #fbf8ef; }
-  :root[data-theme="dark"] .cs { --shell: #7a3429; --foot: #5c251c; --lab: #e2d7bd; }
-  .cs-wrap { position: relative; max-width: 272px; }
-  .cs-tape { display: block; width: 100%; height: auto; overflow: visible; }
-  /* Sealed, the tape is wrapped right round the cassette: cut at its edges, where it turns under. */
-  .cs.shut .cs-wrap { overflow: clip; }
-  .cs.shut .cs-wrap::after { content: ""; position: absolute; z-index: 8; left: 0; right: 0; top: 8%; bottom: 8%; border: solid var(--edge); border-width: 0 2px; pointer-events: none; }
-  .cs-shell { fill: var(--shell); stroke: var(--edge); stroke-width: 2; }
-  .cs-screw { fill: #4d1f18; stroke: #2b2722; stroke-width: .8; }
-  .cs-label { fill: var(--lab); stroke: #2b2722; stroke-width: 1.3; }
-  .cs-band { fill: #2b2722; }
-  .cs-side { font-family: var(--type); font-weight: 700; font-size: 12px; fill: var(--lab); }
-  .cs-rule { stroke: rgba(43, 39, 34, .25); stroke-width: 1; fill: none; }
-  .cs-window { fill: #2a1f1c; stroke: #2b2722; stroke-width: 1.4; }
-  .cs-pack { fill: #5b3a25; stroke: #3a2416; stroke-width: 1; }
-  .cs-hub-o { fill: var(--lab); stroke: #2b2722; stroke-width: 1.3; }
-  .cs-hub-i { fill: #2a1f1c; stroke: #2b2722; stroke-width: 1; }
-  .cs-hub rect { fill: var(--lab); }
-  .cs-window-rim { fill: none; stroke: #2b2722; stroke-width: 1.6; }
-  .cs-screw-x { stroke: #2b2722; stroke-width: .9; }
-  .cs-nr { font-family: var(--type); font-weight: 700; font-size: 9px; letter-spacing: .12em; fill: var(--lab); opacity: .8; }
-  .cs-foot { fill: var(--foot); stroke: #2b2722; stroke-width: 1.6; stroke-linejoin: round; }
-  .cs-hole { fill: #2b2722; }
-  .cs-text { position: absolute; left: 11.5%; right: 11.5%; top: 19.5%; height: 11%; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .cs-title { font-family: var(--hand); font-weight: 700; font-size: calc(20px + var(--text-size-adjust)); line-height: 1; color: #2b2722; white-space: nowrap; }
-  .cs-tapes { display: inline-flex; align-items: center; gap: 1px; }
-  .cs-tg { width: 17px; height: 12px; display: block; }
-  .cs-tg rect, .cs-tg circle { fill: none; stroke: #8a3b2f; stroke-width: 1.4; }
-  .cs-tapes i { margin-left: 4px; font-style: normal; font-family: var(--type); font-weight: 700; font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: #8a3b2f; }
-  .cs-seal { position: absolute; left: -5%; right: -5%; top: 47%; z-index: 7; display: flex; align-items: center; justify-content: center; gap: 10px; height: 28px;
-    transform: rotate(-9deg); background: #f3e6b4; border-top: 1.4px solid var(--edge); border-bottom: 1.4px solid var(--edge);
-    background-image: repeating-linear-gradient(-45deg, transparent 0 7px, rgba(168, 50, 46, .13) 7px 9px); }
-  :root[data-theme="dark"] .cs-seal { background-color: #cdbd86; }
-  .cs-seal b { font-family: var(--type); font-weight: 700; font-size: 12px; letter-spacing: .3em; text-transform: uppercase; color: #a8322e; }
-  :root[data-theme="dark"] .cs-seal b { color: #8a211d; }
-  .cs-seal i { font-style: normal; font-family: var(--type); font-size: 9.5px; letter-spacing: .08em; color: #5a2a24; }
-  /* the J-card: its spine folded down the left, the tracklist on the face */
-  .cs-jcard { display: flex; max-width: 272px; margin-top: 12px; background: var(--mpp-card); border: 1.4px solid var(--ink); }
-  @container rw (max-width: 440px) { .cs-wrap, .cs-jcard { max-width: none; } }   /* the whole column, as the objects round them take */
-  .cs-spine { flex: none; width: 21px; display: flex; align-items: center; justify-content: center; background: var(--shell);
-    border-left: 1.4px solid var(--ink);   /* the fold, on the right once the spine is turned over */
-    writing-mode: vertical-rl; transform: rotate(180deg); font-family: var(--type); font-weight: 700; font-size: 9px; letter-spacing: .22em; text-transform: uppercase; color: var(--lab); }
-  .cs-jbody { flex: 1; min-width: 0; padding: 7px 10px 8px 10px; }
-  .cs-jk { display: block; margin-bottom: 5px; font-family: var(--type); font-size: 9px; letter-spacing: .2em; text-transform: uppercase; color: var(--ink-soft); }
-  .cs-jcard ol { margin: 0; padding: 0; list-style: none; font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); line-height: 1.4; color: var(--ink); }
-  .cs-jcard li { display: grid; grid-template-columns: 22px minmax(0, 1fr) 16px; align-items: start; gap: 0 2px; padding: 2px 0; }
-  .cs-jcard li b { color: color-mix(in srgb, var(--oi) 80%, var(--ink)); }
-  .cs.open .cs-jcard li { display: block; padding: 0; }
-  .rw .cs-track { display: grid; grid-template-columns: 22px minmax(0, 1fr) 16px; gap: 0 2px; align-items: start; width: 100%; padding: 4px 0; text-align: left; }
-  @media (hover: hover) { .cs-track:hover span { text-decoration: underline; } }
-  .cs-tick { width: 14px; height: 11px; margin-top: 1px; overflow: visible; }
-  .cs-tick path { fill: none; stroke: var(--red-pen); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
-  .cs.shut .cs-jcard ol { color: var(--ink-soft); }
-  .cs-play { display: inline-flex !important; align-items: center; gap: 9px; margin-top: 12px !important; padding: 7px 15px 6px 12px !important; border: 2px solid var(--ink) !important; border-bottom-width: 5px !important;
-    border-radius: 4px; background: var(--mpp-card) !important; font-family: var(--type) !important; font-weight: 700; font-size: calc(11px + var(--text-size-adjust)) !important;
-    letter-spacing: .14em; text-transform: uppercase; color: var(--ink) !important; }
-  @media (hover: hover) {
-    .cs-play:hover { background: var(--ink) !important; color: var(--paper) !important; }
-    .cs-play:hover .cs-tri { border-left-color: var(--paper); }
-  }
-  .cs-play:active { border-bottom-width: 2px !important; transform: translateY(3px); }
-  .cs-tri { width: 0; height: 0; border-left: 11px solid var(--oi); border-top: 7px solid transparent; border-bottom: 7px solid transparent; }
-
-  /* ================= START BUTTONS: the haberdasher's card ================= */
-  .bc { position: relative; }
-  /* Six thousand shapes on the card, between them, and a phone shows four buttons at a time. */
-  .bc-cell .play-cta:not([data-startbtn="ivy"]) .cta-fx { content-visibility: auto; }   /* ivy grows out of its button */
-  .rw-button .rw-cap { margin-bottom: 20px; }   /* the stamp's foot clears the card's edge */
-  .bc-card { position: relative; padding: 28px 16px 16px; background: var(--mpp-card); border: 1.6px solid var(--ink); border-radius: 6px; }
-  /* the hang slot a card of buttons is sold on, punched through so the page shows */
-  .bc-card::after { content: ""; position: absolute; top: 9px; left: 50%; width: 40px; height: 11px; margin-left: -20px; border: 1.5px solid var(--ink); border-radius: 6px; background: var(--paper); }
-  .bc-card::before { content: ""; position: absolute; inset: 5px; border: 1.2px dotted color-mix(in srgb, var(--oi) 75%, transparent); border-radius: 3px; pointer-events: none; }
-  .bc-hd { position: relative; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 12px; padding: 0 4px 9px; margin-bottom: 14px; border-bottom: 1.3px solid var(--ink); }
-  .bc-no { font-family: var(--type); font-weight: 700; font-size: 10px; letter-spacing: .2em; text-transform: uppercase; color: var(--oi); border: 1.4px solid var(--oi); padding: 1px 6px; transform: translateY(-3px); }
-  .bc-hd b { font-family: var(--hand); font-size: calc(26px + var(--text-size-adjust)); line-height: 1; color: var(--ink); }
-  .bc-sub { font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); color: var(--ink-soft); }
-  .bc-hd .rw-die { margin-left: auto; align-self: center; }
-  /* aligned to the start, so the worn cell's gingham hugs its own button and not its tallest neighbour */
-  .bc-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 6px; align-items: start; }
-  @container rw (max-width: 440px) {
-    .bc-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .bc-sub { align-self: center; }
-  }
-  .bc-cell { position: relative; display: flex !important; flex-direction: column; align-items: center; gap: 5px; padding: 6px 0 2px; }
-  .bc-sew { display: flex; align-items: center; }
-  .bc-x { position: relative; z-index: 3; width: 13px; height: 13px; flex: none; margin: 0 -6px; overflow: visible; }
-  .bc-x circle { fill: color-mix(in srgb, var(--ink) 70%, transparent); }
-  .bc-x path { stroke: #b07d22; stroke-width: 1.7; stroke-linecap: round; }
-  :root[data-theme="dark"] .bc-x path { stroke: #e2b955; }
-  .bc-btn { position: relative; width: 108px; height: 34px; display: flex; align-items: center; justify-content: center; }
-  /* A button to scale, so its words keep to it: grown by large text they ran under the stitches. */
-  .bc-btn { --text-size-adjust: 0px; }
-  .bc-btn .play-cta { flex: none; width: 214px; white-space: nowrap; margin: 0; transform: scale(.5) rotate(-.6deg); pointer-events: none; animation: none !important; }
-  .bc-btn .play-cta .cta-mark--pencil { animation: none; }
-  @media (hover: hover) { .bc-cell:not(.empty):hover .bc-btn { transform: translateY(-2px); } }
-  .bc-nm { font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); color: var(--ink); text-align: center; }
-  /* the button in use is sewn on over a pinked square of gingham in the card's gold, the way a
-     button card shows a button on cloth; its name sits on a little paper label over the check */
-  .bc-cell.worn { isolation: isolate; }
-  .bc-cell.worn::before { content: ""; position: absolute; z-index: -1; inset: -8px 1px -7px; pointer-events: none;
-    background-color: color-mix(in srgb, var(--o) 8%, var(--mpp-card));
-    background-image: linear-gradient(90deg, color-mix(in srgb, var(--o) 34%, transparent) 50%, transparent 50%),
-      linear-gradient(0deg, color-mix(in srgb, var(--o) 34%, transparent) 50%, transparent 50%);
-    background-size: 9px 9px;
-    clip-path: polygon(0% 3%, 2.5% 0%, 5% 3%, 7.5% 0%, 10% 3%, 12.5% 0%, 15% 3%, 17.5% 0%, 20% 3%, 22.5% 0%, 25% 3%, 27.5% 0%, 30% 3%, 32.5% 0%, 35% 3%, 37.5% 0%, 40% 3%, 42.5% 0%, 45% 3%, 47.5% 0%, 50% 3%, 52.5% 0%, 55% 3%, 57.5% 0%, 60% 3%, 62.5% 0%, 65% 3%, 67.5% 0%, 70% 3%, 72.5% 0%, 75% 3%, 77.5% 0%, 80% 3%, 82.5% 0%, 85% 3%, 87.5% 0%, 90% 3%, 92.5% 0%, 95% 3%, 97.5% 0%, 100% 3%,
-      100% 97%, 97.5% 100%, 95% 97%, 92.5% 100%, 90% 97%, 87.5% 100%, 85% 97%, 82.5% 100%, 80% 97%, 77.5% 100%, 75% 97%, 72.5% 100%, 70% 97%, 67.5% 100%, 65% 97%, 62.5% 100%, 60% 97%, 57.5% 100%, 55% 97%, 52.5% 100%, 50% 97%, 47.5% 100%, 45% 97%, 42.5% 100%, 40% 97%, 37.5% 100%, 35% 97%, 32.5% 100%, 30% 97%, 27.5% 100%, 25% 97%, 22.5% 100%, 20% 97%, 17.5% 100%, 15% 97%, 12.5% 100%, 10% 97%, 7.5% 100%, 5% 97%, 2.5% 100%, 0% 97%); }
-  .bc-cell.worn .bc-nm { padding: 0 6px; font-weight: 700; background: var(--mpp-card); border: 1px solid color-mix(in srgb, var(--ink) 45%, transparent); border-radius: 2px;
-    position: relative; z-index: 1; }
-  .bc-cell.worn .bc-note { margin-top: -6px; padding: 3px 8px 2px; background: var(--mpp-card); border: 1px solid color-mix(in srgb, var(--ink) 45%, transparent); border-top: 0; border-radius: 0 0 2px 2px; }
-  .bc-note { margin-top: -3px; font-family: var(--hand); font-weight: 600; font-size: 15px; line-height: 1; color: var(--ink-soft); }
-  .bc-cell.empty .bc-nm { color: var(--ink-soft); }
-  .bc-ghost { width: 96px; height: 26px; border: 1.3px dashed color-mix(in srgb, var(--ink) 35%, transparent); border-radius: 8px; margin: 0 4px; }
-  .bc-holes { width: 13px; height: 13px; flex: none; background:
-    radial-gradient(circle at 3px 3px, color-mix(in srgb, var(--ink) 45%, transparent) 1.2px, transparent 1.6px),
-    radial-gradient(circle at 10px 3px, color-mix(in srgb, var(--ink) 45%, transparent) 1.2px, transparent 1.6px),
-    radial-gradient(circle at 3px 10px, color-mix(in srgb, var(--ink) 45%, transparent) 1.2px, transparent 1.6px),
-    radial-gradient(circle at 10px 10px, color-mix(in srgb, var(--ink) 45%, transparent) 1.2px, transparent 1.6px); }
-  .bc-owe { margin-top: 12px; text-align: center; }
-  /* Narrow, seven blanks at a button's own size were most of a phone screen of nothing, so what is
-     owed is drawn smaller than what is owned until it arrives. */
-  @container rw (max-width: 440px) {
-    .bc-grid:has(> .empty) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .bc-grid:has(> .empty) > :first-child { grid-column: span 2; justify-self: start; width: 150px; }
-    .bc-cell.empty { justify-content: center; }
-    .bc-cell.empty .bc-sew { width: 100%; justify-content: center; }
-    .bc-cell.empty .bc-ghost { flex: 0 1 62px; width: auto; }
-  }
-  /* Snow day's December switch (decemberRow in js/rewardboard.js): sewn on below the finishes,
-     ruled off from them because it is not one of them. Off, it is the empty thread holes. */
-  .bc-card .bc-cell.bc-december { flex-direction: row !important; flex-wrap: wrap; justify-content: center; gap: 6px 16px !important;
-    width: 100%; margin-top: 18px; padding: 14px 4px 2px !important; border-top: 1.2px dashed color-mix(in srgb, var(--ink) 38%, transparent); text-align: left; }
-  .bc-dec-tx { display: flex; flex-direction: column; gap: 3px; }
-  .bc-dec-tx b { font-family: var(--hand); font-size: calc(20px + var(--text-size-adjust)); line-height: 1; color: var(--ink); }
-  .bc-dec-tx span { font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); color: var(--ink); }
-  .bc-dec-tx i { font-family: var(--hand); font-weight: 600; font-style: normal; font-size: 15px; line-height: 1; color: var(--ink-soft); }
-  .bc-december:not(.on) .bc-dec-tx :is(b, span) { color: var(--ink-soft); }
-  @container rw (max-width: 440px) { .bc-dec-tx { align-items: center; text-align: center; } }   /* wrapped under its button */
-  .bc-refill { position: relative; margin: -1px 22px 0; padding: 12px 12px 14px; background: color-mix(in srgb, var(--o) 9%, var(--mpp-card));
-    border: 1.5px solid var(--ink); border-top: 1.5px dashed var(--ink); border-radius: 0 0 6px 6px; }
-  .bc-refill-hd { display: flex; align-items: baseline; gap: 10px; margin-bottom: 12px; }
-  .bc-refill-hd b { font-family: var(--hand); font-size: 21px; line-height: 1; }
-  .bc-refill-hd span { font-family: var(--type); font-size: 10px; color: var(--ink-soft); }
-  .bc-refill-hd button { margin-left: auto !important; font-family: var(--type) !important; font-size: 10px !important; text-decoration: underline; color: var(--ink-soft) !important; }
-  .set-picker { scroll-margin-bottom: 72px; }   /* an opened tray stops above the corner buttons */
-  @container rw (max-width: 440px) {
-    .bc-refill { margin-inline: 8px; padding-inline: 8px; }
-    .bc-refill-hd span { display: none; }
-    .bc-refill-hd :is(b, button) { white-space: nowrap; }
-  }
-  @container rw (max-width: 300px) {
-    .bc-grid .bc-btn { width: 96px; }
-    .bc-grid .bc-btn .play-cta { transform: scale(.45) rotate(-.6deg); }
-  }
-
-  /* ================= WORDS: the button, sketched =================
-     Each set of words is the start button roughed out in charcoal (js/ctasketch.js, filters
-     #ctaSkH/#ctaSkV/#ctaSkText in index.html). The charcoal is ink, so it follows the theme and
-     reads as chalk at night. The words in use are not sketched: their slot holds the real button
-     (D.nowButton, a .cta-prev) at two thirds, sized by CSS zoom rather than the preview's own
-     scale transform, so the slot takes the button's real width and the row wraps round it. */
-  .ls { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 2px; margin: -2px -8px 0; }
-  .rw-words .rw-cap > .rw-die { align-self: center; margin: 0 10px 0 0; }
-  /* narrow, the matchbox would squeeze the name onto two lines: it drops under the subtitle
-     instead, on the right as the other two are, the margin taking up the rest of its row so it
-     wraps rather than shrinks */
-  @container rw (max-width: 440px) {
-    .rw-words .rw-cap { flex-wrap: wrap; }
-    .rw-words .rw-cap > .rw-die { order: 5; margin: 6px 0 0 calc(100% - 85px * var(--mbz)); }
-    .rw-words .rw-cap > .rw-die.on { margin-left: calc(100% - 108px * var(--mbz)); }
-  }
-  .ls-pick { display: block; color: var(--ink) !important; transform: rotate(var(--r, -.6deg)); transition: transform .15s; }
-  .ls-sk { display: block; overflow: visible; }
-  body[data-text-size="small"] .ls-sk { zoom: .94; }
-  body[data-text-size="large"] .ls-sk { zoom: 1.12; }
-  .ls-face { fill: var(--paper); opacity: .7; }
-  .ls-ln path { fill: none; stroke: currentColor; stroke-linecap: round; }
-  .ls-tx { font-family: var(--type); font-weight: 700; fill: currentColor; }
-  .ls-mk .ink-fill { fill: currentColor; stroke: none; }
-  .ls-mk .ink { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; }
-  /* the ones not in use are a light first pass, darkening when reached for */
-  .ls-pick:not(.worn) .ls-sk { opacity: .74; transition: opacity .15s; }
-  .ls-pick:not(.worn):focus-visible .ls-sk { opacity: 1; }
-  @media (hover: hover) { .ls-pick:not(.worn):hover .ls-sk { opacity: 1; } }
-  @media (hover: hover) { .ls-pick:not(.worn):not(.owed):hover { transform: rotate(var(--r, -.6deg)) translateY(-2px); } }
-  .ls-pick.owed .ls-sk { opacity: .2; }
-  @container rw (max-width: 440px) { .ls-pick.owed .ls-sk { zoom: .6; } }   /* owed, so drawn small: see the button card's blanks */
-  .ls-real { display: block; padding: 6px 6px 9px; }
-  .ls-real .cta-prev { width: auto; height: auto; }
-  .ls-real .cta-prev .play-cta { position: relative; top: auto; left: auto; min-width: 0; transform: rotate(-.6deg); zoom: .66; }
-  .ls-owe { margin-top: 6px; text-align: center; }
-
-  /* ================= STICKER HINTS: the sheet ================= */
-  .ss { position: relative; }
-  .ss-sheet { position: relative; overflow: hidden; padding: 10px 12px 12px; background: color-mix(in srgb, var(--o) 6%, #fbf8ef); border: 1.6px solid var(--ink); border-radius: 12px; }
-  :root[data-theme="dark"] .ss-sheet { background: color-mix(in srgb, var(--o) 20%, var(--paper)); }
-  .ss-hd { display: flex; align-items: baseline; justify-content: flex-start; gap: 10px; margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1.2px dashed color-mix(in srgb, var(--ink) 35%, transparent); }
-  .ss-hd b { font-family: var(--hand); font-size: 20px; line-height: 1; color: color-mix(in srgb, var(--oi) 80%, var(--ink)); }
-  .ss-hd span { font-family: var(--type); font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); }
-  .ss-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 10px; }
-  .ss-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 98px; }
-  .ss-cut { width: 58px; height: 58px; flex: none; filter: url(#rwKiss); transform: rotate(var(--r)); }
-  .ss-cut svg { width: 100%; height: 100%; display: block; }
-  .ss-hint { font-family: var(--hand); font-weight: 600; font-size: calc(14.5px + var(--text-size-adjust)); line-height: 1.02; color: color-mix(in srgb, var(--oi) 80%, var(--ink)); text-align: center; text-wrap: balance; }
-  .ss-sheet + .rw-door { margin-top: 12px; }   /* the cassette and its button's gap */
-  .ss-glass { position: absolute; inset: 0; z-index: 4; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 12px;
-    background: color-mix(in srgb, #fbf8ef 42%, transparent); border-radius: 11px;
-    background-image: linear-gradient(135deg, transparent 0 calc(100% - 46px), color-mix(in srgb, var(--ink) 18%, transparent) calc(100% - 46px) calc(100% - 45px), var(--paper) calc(100% - 45px)); }
-  :root[data-theme="dark"] .ss-glass { background-color: color-mix(in srgb, var(--paper) 45%, transparent); }
-  .ss-glass span { font-family: var(--type); font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-soft); background: var(--mpp-card); padding: 2px 8px; border: 1px solid color-mix(in srgb, var(--ink) 30%, transparent); }
-  /* Locked there are no hint lines to leave room for, so the four shapes stand in one row, and the
-     glassine is thin enough to see what it is keeping. */
-  .ss.shut .ss-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 4px; }
-  .ss.shut .ss-cell { min-height: 0; padding: 8px 0 44px; }
-  .ss.open .ss-glass { display: none; }
-  .ss.open .ss-glass span { display: none; }
-
-  /* ================= SECRET HINTS: the diary ================= */
-  .dy { position: relative; }
-  .dy-book { position: relative; width: 196px; height: 150px; margin: 4px 0 18px; }
-  .dy-pages { position: absolute; left: 10px; right: -7px; top: 6px; bottom: -7px; border: 1.5px solid var(--edge); border-radius: 3px 9px 9px 3px; background: #f3ecdb;
-    background-image: repeating-linear-gradient(90deg, transparent 0 2px, rgba(43, 39, 34, .14) 2px 3px); }
-  :root[data-theme="dark"] .dy-pages { background-color: #b9ae96; }
-  .dy-cover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding-left: 14px;
-    background: var(--o); border: 1.8px solid var(--edge); border-radius: 4px 10px 10px 4px; }
-
-  .dy-cover::before { content: ""; position: absolute; inset: 7px 7px 7px 21px; border: 1.3px dashed rgba(236, 184, 200, .75); border-radius: 3px 7px 7px 3px; }
-  .dy-cover::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 14px; border-right: 1.6px solid rgba(0, 0, 0, .35); background: rgba(0, 0, 0, .14); border-radius: 3px 0 0 3px; }
-  /* Shut, the clasp's catch sits on the cover's right third, and the centred title ran its last
-     "s" into the brass. The words centre on the cover the catch leaves free. */
-  .dy.shut .dy-cover { padding-right: 30px; }
-  /* Caveat leans, so its ink sits right of its box's middle; the padding on this, .tc-title and
-     .tf-sig-nm hands that lean back, measured off the ink. */
-  .dy-title { padding-right: .22em; font-family: var(--hand); font-weight: 700; font-size: 34px; line-height: 1; color: #eebccb; }
-  .dy-sub { font-family: var(--type); font-size: 9px; letter-spacing: .26em; text-transform: uppercase; color: #eebccb; }
-  .dy-clasp { position: absolute; right: -40px; top: 40px; width: 96px; height: 80px; overflow: visible; }
-  .dy-clasp.open { top: 30px; right: -74px; width: 124px; height: 160px; }
-  .dy-strap { fill: #4f2a43; stroke: var(--edge); stroke-width: 1.6; stroke-linejoin: round; }
-  .dy-stitch { fill: none; stroke: #eebccb; stroke-width: 1.1; stroke-dasharray: 2.6 2.2; opacity: .75; }
-  .dy-metal { fill: #d4a23c; stroke: #2b2722; stroke-width: 1.4; }
-  .rw-hint { --metal-line: #2b2722; }
-  :root[data-theme="dark"] .rw-hint { --metal-line: #d9cfbc; }
-  .dy-shackle { fill: none; stroke: var(--metal-line); stroke-width: 2.6; stroke-linecap: round; }
-  .dy-heart { fill: #d4a23c; stroke: #2b2722; stroke-width: 1.5; stroke-linejoin: round; }
-  .dy-kh { fill: #2b2722; }
-  .dy-keyshaft { fill: none; stroke: var(--metal-line); stroke-width: 2.2; stroke-linecap: round; }
-  .dy-keybit { fill: none; stroke: var(--metal-line); stroke-width: 1.8; stroke-linecap: round; }
-  .dy-keybow { fill: #d4a23c; stroke: #2b2722; stroke-width: 1.5; }
-  .dy-keyhole { fill: var(--paper); stroke: #2b2722; stroke-width: 1; }
-  .dy-ribbon { fill: none; stroke: #c45a7c; stroke-width: 2; stroke-linecap: round; }
-  .dy-orn { position: absolute; left: 27px; top: 13px; right: 13px; bottom: 13px; width: calc(100% - 40px); height: calc(100% - 26px); overflow: visible; }
-  .dy-orn path { fill: none; stroke: #eebccb; stroke-width: 1.4; stroke-linecap: round; vector-effect: non-scaling-stroke; opacity: .85; }
-  .dy-owe { margin-top: 18px; }
-
-  /* ================= TITLES: the card file ================= */
-  .tt-foot { display: flex; flex-direction: column; align-items: center; gap: 7px; margin-top: 18px; }
-  /* the action's own height, held whether or not this card has one, so the page keeps still as you browse */
-  .tt-act-at { display: flex; align-items: center; min-height: calc(36px + var(--text-size-adjust)); }
-  .tt-act { font-family: var(--type) !important; font-size: calc(11px + var(--text-size-adjust)) !important; letter-spacing: .14em; text-transform: uppercase; }
-  .tt-act.wear { padding: 8px 18px !important; border: 2px solid var(--ink) !important; border-radius: 4px; background: var(--paper) !important; font-weight: 700; color: var(--ink) !important; }
-  @media (hover: hover) { .tt-act.wear:hover { background: var(--ink) !important; color: var(--paper) !important; } }
-  .tt-act.lock { color: var(--ink-soft); letter-spacing: .08em; text-transform: none; }
-  .tt-reset { font-family: var(--type) !important; font-size: 10px !important; color: var(--ink-soft) !important; text-decoration: underline; }
-  .rw-mk { display: block; width: 100%; height: 100%; }
-  .rw-mk svg { width: 100%; height: 100%; display: block; overflow: visible; }
-  .rw-mk .ink, .rw-mk .ink-fill { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-  .tc-kick { font-family: var(--type); font-size: 9.5px; letter-spacing: .22em; text-transform: uppercase; color: color-mix(in srgb, var(--tc-acc) 88%, var(--ink)); }
-  .tc-title { margin: 4px 0 3px; padding-right: .21em; font-family: var(--hand); font-weight: 700; font-size: calc(35px + var(--text-size-adjust)); line-height: 1; color: var(--type-ink); }
-  .tc-desc { font-family: var(--type); font-style: italic; font-size: 11px; color: color-mix(in srgb, var(--type-ink) 65%, transparent); }
-
-  /* the signature line: the worn title written over a rule, your level under it */
-  .tf-sig { display: flex; flex-direction: column; align-items: center; max-width: 380px; margin: 0 auto 16px; }
-  .tf-sig-k { font-family: var(--type); font-size: 9px; letter-spacing: .2em; text-transform: uppercase; color: var(--ink-soft); }
-  .tf-sig-nm { align-self: stretch; padding: 0 calc(8px + .21em) 1px 8px; text-align: center; font-family: var(--hand); font-weight: 700; font-size: calc(27px + var(--text-size-adjust)); line-height: 1.15;
-    color: var(--ink); border-bottom: 1.4px solid var(--ink); }
-  .tf-sig-cap { margin-top: 4px; font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: .06em; color: var(--ink-soft); text-align: center; }
-  .tf-sig.none { max-width: none; }
-  .tf-sig.none .tf-sig-cap { font-size: calc(12px + var(--text-size-adjust)); }
-  .tf-file { position: relative; max-width: 600px; margin: 0 auto; padding-top: 52px; }
-  /* the dividers are cards the width of the title cards, so their tabs sit within the card's own
-     edges; only the tab shows, standing up behind the card in front */
-  .tf-tabs { position: absolute; left: 10px; right: 10px; top: 0; height: 60px; }
-  .tf-tab { position: absolute !important; top: 8px; left: calc(var(--i) * 25.2%); width: 24.4%; height: 58px; display: flex !important; align-items: flex-start; gap: 4px;
-    padding: 6px 6px 0 7px !important; border: 1.5px solid var(--ink) !important; border-radius: 9px 9px 0 0; transition: top .2s;
-    background: color-mix(in srgb, var(--stock, #fbf8ef) 90%, #2b2722) !important; }
-  .tf-tab.tier2 { box-shadow: inset 0 3px 0 #c8951f; }
-  /* locked: no stock at all, so a prize rank can never shout louder than the one you hold */
-  .tf-tab:not(.on) { background: color-mix(in srgb, var(--paper) 70%, transparent) !important; box-shadow: none; border-style: dashed !important;
-    border-color: color-mix(in srgb, var(--ink) 55%, transparent) !important; --tf-ink: var(--ink); --tf-sub: var(--ink-soft); }
-  .tf-tab:not(.on, .here) .tf-tab-tx b { opacity: .78; }
-  /* the open tab is the top of its card, one piece with it: the tab stops where the card starts,
-     drops its bottom edge, and a strip of its own stock covers the card's top border and no more,
-     so the tab's sides run into the card's own edge */
-  .tf-tab.here { top: 0; z-index: 3; height: 52px; background: var(--stock) !important; border-bottom: 0 !important; border-style: solid !important; border-color: var(--ink) !important; }
-  .tf-tab.tier3.here { border-color: #c8951f !important; }
-  .tf-tab.here::after { content: ""; position: absolute; left: 0; right: 0; top: 100%; height: 2px; background: var(--stock); }
-  .tf-tab:is(.tier1, .tier2).here::after { height: 5px; }   /* past the deckle, and the gilt */
-  .tf-tab.here:not(.on) { --tf-ink: initial; --tf-sub: initial; }
-  .tf-tab.tier3.here:not(.on) { --tf-ink: #e8c46a; --tf-sub: #bfa264; }
-  .tf-tab:not(.here):hover { top: 4px; }
-  .tf-tag { width: 26px; height: 26px; flex: none; }
-  .tf-tag.wide { width: 36px !important; height: 18px !important; margin-top: 5px; }
-  .tf-tag.wide .mpp-ghost-n { font-size: 44px; transform: translateY(9px); }
-  .tf-tab-tx { display: flex; flex-direction: column; line-height: 1.02; padding-top: 1px; min-width: 0; }
-  .tf-tab-tx i { font-style: normal; font-family: var(--type); font-size: 9px; letter-spacing: .14em; color: var(--tf-sub, var(--ink-soft)); white-space: nowrap; }
-  .tf-tab-tx b { font-family: var(--hand); font-size: 16px; color: var(--tf-ink, var(--ink)); white-space: nowrap; }
-  .tf-tab.tier0, .tf-card.tier0 { --stock: #fbf8ef; }
-  .tf-tab.tier1, .tf-card.tier1 { --stock: #efe9da; }
-  .tf-tab.tier2, .tf-card.tier2 { --stock: #fbf3df; }
-  .tf-tab.tier3, .tf-card.tier3 { --stock: #1f1b17; --tf-ink: #e8c46a; --tf-sub: #bfa264; }
-  /* Its gold is for its own dark stock. Locked it has none, and gold on the bare paper can't be read. */
-  .tf-tab.tier3:not(.on, .here) { --tf-ink: var(--ink); --tf-sub: var(--ink-soft); }
-  :root[data-theme="dark"] .tf-tab.tier0, :root[data-theme="dark"] .tf-card.tier0 { --stock: #3a3227; }
-  :root[data-theme="dark"] .tf-tab.tier1, :root[data-theme="dark"] .tf-card.tier1 { --stock: #443a2d; }
-  :root[data-theme="dark"] .tf-tab.tier2, :root[data-theme="dark"] .tf-card.tier2 { --stock: #42382a; }
-  :root[data-theme="dark"] .tf-tab.tier3, :root[data-theme="dark"] .tf-card.tier3 { --stock: #14110d; }
-  .tf-card { --type-ink: var(--tf-ink, #2b2722); --tc-acc: var(--oi); position: relative; z-index: 2; min-height: 176px; margin: 0 10px; display: flex; flex-direction: column; align-items: center;
-    /* the foot is the 40px the drawer front covers: a title of three lines grows the card, never slides under it */
-    gap: 2px; padding: 24px 26px 42px; text-align: center; background: var(--stock); border: 1.5px solid var(--ink); border-radius: 5px;
-    box-shadow: inset 0 0 0 6px var(--stock), inset 0 0 0 7px color-mix(in srgb, var(--tc-acc) 40%, transparent); }
-  :root[data-theme="dark"] .tf-card { --type-ink: var(--tf-ink, #ece5d6); }
-  .tf-card.tier0 { border-top-left-radius: 0; }   /* under the first tab, and the last */
-  .tf-card.tier1 { background: transparent; border: 0; box-shadow: none; isolation: isolate; }
-  .tf-card.tier1::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--stock); border: 1.5px solid var(--ink); filter: url(#rwDeckle); }
-  .tf-card.tier2 { --tc-acc: #8f6500; border: 4px solid #c8951f; outline: 1.4px solid var(--ink); box-shadow: inset 0 0 0 5px var(--stock), inset 0 0 0 6px #c8951f; }
-  :root[data-theme="dark"] .tf-card.tier2 { --tc-acc: #dcab42; }
-  .tf-card.tier3 { --tc-acc: #e8c46a; border-color: #c8951f; border-top-right-radius: 0; }
-  .tf-card .tc-title { font-size: calc(33px + var(--text-size-adjust)); }
-  .tf-corner { position: absolute; top: 12px; right: 14px; width: 22px; height: 22px; color: var(--tc-acc); }
-  /* a step back from a title you own, and still there to be browsed: no title is a secret */
-  .tf-card.lk > * { opacity: .8; }
-  .tf-card.lk .tc-title { opacity: .72; }
-  .tf-card.lk :is(.tc-kick, .tc-desc) { opacity: 1; }
-  /* the worn card's drawing pin: an object, so its colours hold at night */
-  .tf-pin { position: absolute; z-index: 4; width: 20px; height: 24px; transform: rotate(-12deg); pointer-events: none; }
-  .tf-card > .tf-pin { top: -10px; right: 52px; opacity: 1; }
-  /* the open tab stands over the card's top edge, so the pin goes to the side the tab is not on */
-  .tf-card.tier2 > .tf-pin, .tf-card.tier3 > .tf-pin { right: auto; left: 30px; }
-  .tf-pin-n { stroke: #8a8378; stroke-width: 1.6; stroke-linecap: round; }
-  .tf-pin-h { fill: #c2453a; stroke: #2b2722; stroke-width: 1.5; }
-  .tf-pin-g { fill: none; stroke: #f1d8cf; stroke-width: 1.3; stroke-linecap: round; }
-  /* the drawer front, with a brass label holder for each card in the rank */
-  .tf-box { position: relative; z-index: 3; display: flex; justify-content: center; gap: 8px; margin-top: -40px; padding: 11px 12px 12px;
-    background-color: var(--ow2); border: 2px solid var(--ink); border-radius: 3px 3px 9px 9px;
-    background-image: repeating-linear-gradient(90deg, color-mix(in srgb, var(--o) 9%, transparent) 0 1px, transparent 1px 4px); }
-  .tf-hold { position: relative; flex: 1 1 0; min-width: 0; max-width: 132px; min-height: 46px; display: flex !important; padding: 3px !important;
-    border: 2px solid #9a7a3a !important; border-radius: 3px; background: #c9a85a !important; transition: transform .15s; }
-  .tf-hold::before, .tf-hold::after { content: ""; position: absolute; top: 50%; width: 4px; height: 4px; margin-top: -2px; border-radius: 50%; background: #6e5524; }
-  .tf-hold::before { left: -1px; } .tf-hold::after { right: -1px; }
-  .tf-lab { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 3px 6px; background: #fbf8ef; border: 1px solid #8a6d32;
-    font-family: var(--hand); font-size: calc(14px + var(--text-size-adjust)); line-height: 1.05; color: #6b6357; text-align: center; overflow-wrap: anywhere; }
-  /* lamplit paper, or the empty labels outshine the title that is worn */
-  :root[data-theme="dark"] .tf-lab { background: #dcd3bd; }
-  :root[data-theme="dark"] .tf-hold:not(.here) .tf-lab { color: #554e43; }
-  .tf-hold.here { border-color: var(--ink) !important; transform: translateY(-3px); box-shadow: 0 3px 0 var(--ink); }
-  .tf-hold.here .tf-lab { font-weight: 700; color: #2b2722; }
-  @media (hover: hover) { .tf-hold:not(.here):hover { transform: translateY(-2px); } }
-  .tf-hold > .tf-pin { top: -9px; right: -6px; width: 14px; height: 17px; }
-  .rw-title .tt-foot { margin-top: 20px; }
-  @container rw (max-width: 440px) {
-    /* no width beside the stamp, so the rank's name goes under it, in place of the numeral */
-    .tf-tab { flex-direction: column; align-items: center; gap: 0; padding: 4px 2px 0 !important; }
-    .tf-tag { width: 21px; height: 21px; }
-    .tf-tag.wide { width: 38px !important; height: 19px !important; margin: 1px 0; }
-    .tf-tab-tx { padding-top: 0; } .tf-tab-tx i { display: none; } .tf-tab-tx b { font-size: 14.5px; line-height: 1; }
-    /* the pin stands in the gap between two tabs, clear of both names */
-    .tf-card > .tf-pin { right: calc(24.8% - 10px); }
-    .tf-card.tier2 > .tf-pin, .tf-card.tier3 > .tf-pin { left: calc(24.8% - 10px); }
-    .tf-box { gap: 5px; padding-inline: 8px; } .tf-lab { padding: 3px 3px; font-size: calc(12.5px + var(--text-size-adjust)); }
-  }
-  @container rw (max-width: 300px) {
-    .tf-tab-tx b { font-size: 12.5px; }
-    .tf-card .tc-kick { letter-spacing: .1em; }
-    .tf-box { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .tf-hold { max-width: none; }
-  }
   /* Shared with the ink swatches in settings: the padlock primitive the old reward tiles drew. */
   .rb-lock { display: inline-flex; width: 15px; height: 15px; color: var(--ink-soft); }
   .rb-lock svg { width: 100%; height: 100%; overflow: visible; }
   .rb-lock .ink { stroke: var(--ink-soft); }
   .rb-lock .ink-fill { fill: var(--ink-soft); stroke: var(--ink-soft); }
-  /* A real start button, scaled into a preview (ctaPreviewHTML). overflow stays visible: the
-     only things reaching outside its box are the drawn shadow and the corner the -0.6deg tilt
-     lifts, both of which the real button on the start screen also puts outside its box. */
-  .cta-prev { position: relative; display: block; width: 100%; height: var(--cta-h, 39px); }
-  .cta-prev .play-cta {
-    position: absolute; top: 2px; left: 50%;
-    width: max-content; min-width: 280px; max-width: none;
-    margin: 0; text-align: center; white-space: nowrap; pointer-events: none;
-    transform: translateX(-50%) scale(var(--cta-k, 0.63)) rotate(-0.6deg); transform-origin: center top;
-  }
-  /* The idle animations belong to the ONE real button on the start screen. */
-  .cta-prev .play-cta, .cta-prev .play-cta .cta-mark--pencil { animation: none; }
   /* Worn prestige title, engraved under the notebook signature on the records page. */
   .rec-sig-title { display: inline-block; font-family: var(--type); font-weight: 700; font-size: calc(12px + var(--text-size-adjust)); letter-spacing: 0.14em; text-transform: uppercase; color: #7a3d59; border-top: 1px solid rgba(168, 87, 122, 0.35); border-bottom: 1px solid rgba(168, 87, 122, 0.35); padding: 4px 0; margin-top: 8px; }
-  /* Paper-stock swatch: a little sheet of the actual stock with its red margin rule. */
-  .paper-chip { width: 26px; height: 26px; flex: none; border-radius: 2px; border: 1px solid rgba(43, 39, 34, 0.25);
-    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3); position: relative; overflow: hidden; }
-  .paper-chip::before { content: ""; position: absolute; top: 0; bottom: 0; left: 7px; width: 1px; background: rgba(178, 58, 58, 0.5); }
-  .paper-chip[data-paper="default"]   { background: #f5efe1; }
-  .paper-chip[data-paper="manila"]    { background: #e8d9b8; }
-  .paper-chip[data-paper="parchment"] { background: #f1e4c9; }
-  .paper-chip[data-paper="blush"]     { background: #f6e4e4; }
-  .paper-chip[data-paper="slate"]     { background: #dfe3e8; }
-  .paper-chip[data-paper="sage"] { background: #e2e8d8; }
-  /* A paper chip is a little sheet of the ACTUAL stock, so its six colours are the six stocks
-     and cannot be traded for night versions without the swatch ceasing to be a swatch. Dimmed
-     instead, which keeps them recognisable against each other and takes the glare off: a row
-     of cream sheets measured 0.87-0.95 luminance on the night desk, brighter than anything
-     else on the Mastery page including its own headings. There is a second reason not to
-     repaint: dark mode DROPS data-paper, so these stocks are a light-mode cosmetic and the
-     chips are previewing something the page is not currently wearing. Showing them lit would
-     be the page promising a stock it will not give you until morning. */
-  :root[data-theme="dark"] .paper-chip { filter: brightness(0.6) saturate(0.92); }
   /* A trinket on its own, off the strand (the History row's sung-page nib). */
   .trinket-preview { overflow: visible; }
 
@@ -21577,11 +21043,11 @@
   :root[data-theme="dark"] body[data-contrast="high"] .chall-dark.is-locked { color: #ece5d6; }
   body[data-contrast="high"] .sb-title { color: color-mix(in srgb, var(--ink) 74%, transparent); }
   body[data-contrast="high"] .sb-song.got .sb-title { color: var(--ink); }
-  body[data-contrast="high"] .rw-obj { --oi: color-mix(in srgb, var(--o) 48%, #000); }
-  :root[data-theme="dark"] body[data-contrast="high"] .rw-obj { --oi: color-mix(in srgb, var(--o) 40%, #fff); }
   /* The dark objects take their light line back here, where the page is nearly black. The pins and
      the papers are pale, and keep the dark one: it is what draws them. */
-  :root[data-theme="dark"] body[data-contrast="high"] :is(.cs, .rw-die, .dy) { --edge: var(--ink); }
+  body[data-contrast="high"] .rw-obj { --soft: #4a4238; }
+  :root[data-theme="dark"] body[data-contrast="high"] .rw-obj { --soft: #ded3bb; }
+  body[data-contrast="high"] .ps-ink.owed { opacity: .32; }
   body[data-contrast="high"] .mastery-page { --mpp-gold: #6b4a00; }
   :root[data-theme="dark"] body[data-contrast="high"] .mastery-page { --mpp-gold: #ffd070; }
   body[data-contrast="high"] .mpp-inked { color: color-mix(in srgb, var(--mpp-ink) 62%, #000); }
@@ -21592,8 +21058,6 @@
   :root[data-theme="dark"] body[data-contrast="high"] .msc.maxed .msc-s.on { color: #14100b; }
   :root:not([data-theme="dark"]) body[data-contrast="high"] .msc:not(.maxed) .msc-s.on { background: color-mix(in srgb, var(--t) 72%, #000); }
   body[data-contrast="high"] .msc:not(.maxed) .msc-name { color: var(--ink); }
-  body[data-contrast="high"] .dy-sub { opacity: 1; color: #ffe3ec; }
-  body[data-contrast="high"] .tf-card.lk > *, body[data-contrast="high"] .tf-card.lk .tc-title, body[data-contrast="high"] .tf-card.lk .tc-desc { opacity: 1; }
   :root body[data-contrast="high"] .mx-track.is-locked .mx-track-no { color: var(--ink-soft); }
   :root body[data-contrast="high"] .chall-mark-gold { color: #6b4a00; }
   :root body[data-contrast="high"] :is(.chall-mark-ring, .mx-track.is-locked .mx-track-mark) { color: var(--ink-soft); }
@@ -21605,7 +21069,7 @@
   :root[data-theme="dark"] body[data-contrast="high"] :is(.chall-mark-dark, .chall-detail-stamp.is-dark, .chall-meta-dark,
     .chall-meta-stamp, .chall-peek-toggle, .chall-meta-in > .chall-swap-d, .chall-mods > .chall-swap-d,
     :is(.chall-rule, .chall-goal, .chall-aside-note) > .chall-swap-d, .chall-detail.is-peeking .chall-sec .chall-eyebrow) { color: #e2d0ff; }
-  body[data-contrast="high"] :is(.tf-tab:not(.on) .tf-tab-tx b, .keep-num, .quit-btn, .pen-label, .chall-margin-said, .fm-tab small, .bg-nash-pass) { opacity: 1; }
+  body[data-contrast="high"] :is(.keep-num, .quit-btn, .pen-label, .chall-margin-said, .fm-tab small, .bg-nash-pass) { opacity: 1; }
   body[data-contrast="high"] .pol-lip-sub { color: #35302a; }
   body[data-contrast="high"] .bg-scrap-cut { opacity: 0.85; }
   body[data-contrast="high"] .bg-scrap.is-best .bg-scrap-count { color: #5c4500; }
@@ -23413,7 +22877,7 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   body {
     position: relative; flex-direction: column; align-items: center; justify-content: flex-start;
     /* On the body as well as the root: clipping the root alone still counts what runs past it, and
-       the shut tray inside a large-text matchbox laid the Mastery page out wider than the phone. */
+       one overhanging thing once laid the Mastery page out wider than the phone. */
     overflow-x: clip;
     min-height: 100svh;
     padding: calc(22px + env(safe-area-inset-top, 0px))
@@ -23839,11 +23303,7 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
    :hover on one of those goes inside @media (hover: hover), and its :focus-visible stays outside. */
 /* Keep the drawn marks small while their touch area is comfortable. */
 @media (pointer: coarse) {
-  .btn-link, .countdown-skip, .countdown-hold, .tt-reset, .bc-refill-hd button { min-height: 44px; padding-block: 10px; }
-  .rw :is(.rw-door, .cs-play, .tt-act.wear, .cs-track) { min-height: 44px; }
-  .rw .cs-track { align-items: center; }
-  .tt-act-at { min-height: 44px; }
-  .rw-die { min-height: 44px; }   /* the matchbox stays its own size, centred in the taller hit */
+  .btn-link, .countdown-skip, .countdown-hold { min-height: 44px; padding-block: 10px; }
   /* iOS zooms the whole page in on any form control set under 16px the moment it takes focus,
      and leaves it zoomed after the picker closes. The calendar's timeframe (12px) and the
      settings selects (13px) did that on every tap; the searcher's filter already floors at 16. */

@@ -1,10 +1,12 @@
 // The Mastery page: the passport, the skill cards, the reward board and the ways in and out of it.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { existsSync, readdirSync } from "node:fs";
 import { lift } from "./helpers/lift.mjs";
-import { passportHTML, stampCardsHTML, passportGhost, passportTagInk, passportOpens } from "../js/passport.js";
-import { rewardBoardHTML, titleFileHTML } from "../js/rewardboard.js";
-import { MASTERY_REWARDS, MASTERY_TITLES, MASTERY_TILE_MARKS, MASTERY_MAX_LEVEL, SKILLS } from "../js/config.js";
+import { passportHTML, stampCardsHTML, passportOpens } from "../js/passport.js";
+import { REWARD_AREAS, rewardBoardHTML, rewardHTML, rewardKey } from "../js/rewardboard.js";
+import { POSTAGE } from "../js/postagelist.js";
+import { CHALLENGES, MASTERY_REWARDS, MASTERY_TITLES, MASTERY_MAX_LEVEL, SKILLS } from "../js/config.js";
 import { STICKERS } from "../js/stickers.js";
 
 const APP = "../../js/app.js";
@@ -12,11 +14,12 @@ const tips = Object.fromEntries(Array.from({ length: 13 }, (_, i) => [i + 1, `Le
 const PASS = { issued: true, total: 45, gate: 40, level: 5, inCur: 10, span: 100, frac: 0.1, complete: false, step: 350, dates: { 1: "14 AUG 26" }, tips };
 const slots = (html) => [...html.matchAll(/<button type="button" class="mpp-slot (\w+)[^"]*" data-stamp-to="(\d+)" aria-label="([^"]*)"([^>]*)>/g)]
   .map(([, state, level, label, rest]) => ({ state, level: +level, label, rest }));
-const board = (over = {}) => ({ issued: true, level: 5, frac: 0.4, dates: {}, has: () => false, RANDOM: "random",
-  wear: { tape: "", paper: "", trinket: "", button: "", label: "" }, albumColors: {}, superHard: false, superHardLevel: 6,
-  brutal: ["one", "two", "three", "four"].map((id) => ({ id, name: id, beaten: false })), stickerHints: false, stickerLevel: 9, stickersLeft: [], stickerTotal: 27,
-  secretHints: false, secretLevel: 10, secretsLeft: true, earned: 0, total: 49, miniButton: () => "", nowButton: () => "", arrow: "", ...over });
-const file = (over = {}) => titleFileHTML({ view: 0, worn: "", picked: false, signed: true, has: () => false, level: 0, frac: 0, issued: false, dates: {}, ...over });
+const board = (over = {}) => ({ issued: true, level: 5, frac: 0.4, dates: {}, has: () => false, phone: false, art: (id) => `data-art="${id}"`, RANDOM: "random",
+  wear: { tape: "", paper: "", trinket: "", button: "", label: "" }, title: { worn: "", picked: false, name: "" }, albumColors: {}, superHard: false, superHardLevel: 6,
+  brutal: ["one", "two", "three", "four"].map((id) => ({ id, name: id, beaten: false })), brutalView: "", stickerHints: false, stickerLevel: 9, stickersLeft: [], stickersFound: [],
+  secretHints: false, secretLevel: 10, secrets: [], seed: 3, earned: 0, total: 49, button: "", snowButton: "", december: false, decemberSnow: true, arrow: "", ...over });
+const all = { level: 13, has: () => true, superHard: true, stickerHints: true, secretHints: true };
+const piece = (name, over) => rewardHTML(name, board(over));
 
 test("a stamp says out loud whether it has been earned", () => {
   const all = slots(passportHTML(PASS));
@@ -39,7 +42,7 @@ test("every stamp leads to a reward that is on the board", () => {
   for (let lv = 1; lv <= MASTERY_MAX_LEVEL; lv++) {
     const area = masteryStampReward(lv);
     areas[area] = true;
-    assert.match(html, new RegExp(`class="rw-obj rw-${area}"[^]*?<h4 class="rw-nm" tabindex="-1">`), `level ${lv}`);
+    assert.match(html, new RegExp(`class="rw-obj rw-${area}"[^>]*>(?:(?!<section)[^])*?<h4 class="rw-nm" tabindex="-1">`), `level ${lv}`);
   }
   assert.equal(Object.keys(areas).length, 9, "and every object is reached by one");
 });
@@ -86,51 +89,6 @@ test("the count in hand is every reward a player is handed, and full only at the
   assert.ok(all.filter((r) => r.level <= 12).length < all.length);
 });
 
-test("a title is not called engraved until there is a name for it to be engraved under", () => {
-  const worn = { issued: true, level: 7, has: (id) => MASTERY_TITLES[0].id === id, worn: MASTERY_TITLES[0].payload.title };
-  const unsigned = file({ ...worn, signed: false }), signed = file(worn);
-  assert.match(unsigned, /waiting for your signature/);
-  assert.match(unsigned, /data-title-sign>sign your records</);
-  assert.match(signed, /engraved on your records/);
-  assert.doesNotMatch(signed, /data-title-sign|engraved on your signature/);
-});
-
-test("a new player is told the passport comes before any title", () => {
-  assert.match(file(), /the passport comes first/);
-  assert.match(file({ issued: true, level: 5 }), /2 levels to go/);
-});
-
-test("the second rank's tab wears the half of the level 9 stamp that opens titles", () => {
-  assert.equal(passportTagInk(9), MASTERY_TILE_MARKS.title);
-  assert.equal((passportGhost(9).match(/<circle /g) || []).length, 1);
-  assert.doesNotMatch(passportGhost(9), /<ellipse /);
-});
-
-test("only the next reward due is inked round in red", () => {
-  const traces = (over) => [...rewardBoardHTML(board(over)).matchAll(/rw-(\w+)" style="--o[^]*?(?=<section|$)/g)]
-    .filter(([html]) => html.includes('class="mpp-trace"')).map(([, area]) => area);
-  assert.deepEqual(traces({ level: 5 }), ["hard"]);
-  assert.deepEqual(traces({ level: 1 }), ["tape"]);
-  assert.deepEqual(traces({ level: 0, issued: false }), []);
-  assert.match(file({ issued: true, level: 6, frac: 0.5 }), /tier0[^]*?class="mpp-trace"[^]*?tier1/);
-});
-
-test("each brutal track opens its own challenge, once the tape is open", () => {
-  const open = rewardBoardHTML(board({ level: 6, superHard: true }));
-  assert.deepEqual([...open.matchAll(/data-open-brutal="(\w+)"/g)].map((m) => m[1]), ["one", "two", "three", "four"]);
-  assert.match(open, /take one on/);
-  assert.doesNotMatch(rewardBoardHTML(board()), /data-open-brutal/);
-  const beaten = board({ level: 6, superHard: true });
-  beaten.brutal.forEach((c) => { c.beaten = true; });
-  assert.match(rewardBoardHTML(beaten), /play one again/);
-});
-
-test("the sticker sheet's door counts the shapes it has no room for", () => {
-  const door = (n) => rewardBoardHTML(board({ level: 9, stickerHints: true, stickersLeft: STICKERS.slice(0, n) })).match(/data-open-sticker-shelf><span class="cta-run">([^<]*)/)[1];
-  assert.equal(door(6), "2 more in the drawer");
-  assert.equal(door(4), "open the drawer");
-});
-
 test("the results card names everything level 9 brings", () => {
   assert.equal(passportOpens(9), "Sticker hints + titles");
   assert.equal(passportOpens(4), "Paper stock");
@@ -163,7 +121,99 @@ test("Records opened off an unsigned title never backs onto a Mastery that was o
 test("coming back signed, with the sign button gone, still lands in the titles", () => {
   const focused = [];
   const env = { activePageTurn: null, masteryDoor: "[data-title-sign]", screens: { mastery: { classList: { contains: () => true } } },
-    $: () => ({ querySelector: (sel) => (sel === ".tf-hold.here" ? { focus: () => focused.push(sel) } : null) }) };
+    $: () => ({ querySelector: (sel) => (sel === '.rw-title .ps-b[aria-pressed="true"]' ? { focus: () => focused.push(sel) } : null) }) };
   lift(APP, ["backToMasteryDoor", "focusMasteryAfterTurn"], env).backToMasteryDoor();
-  assert.deepEqual(focused, [".tf-hold.here"]);
+  assert.deepEqual(focused, ['.rw-title .ps-b[aria-pressed="true"]']);
+});
+
+/* ---------- The postage ---------- */
+
+test("every stamp the board asks for has been drawn, at both widths, and none is drawn for nothing", () => {
+  const asked = new Set();
+  const brutal = CHALLENGES.filter((c) => c.tapes === 4 && c.mastery).map((c) => ({ id: c.id, name: c.name, beaten: false }));
+  for (const phone of [false, true]) for (const wear of ["", "random"]) for (const c of brutal)
+    rewardBoardHTML(board({ ...all, phone, brutal, brutalView: c.id, art: (id) => { asked.add(id); return ""; }, wear: { tape: "", paper: "", trinket: wear, button: wear, label: wear }, title: { worn: "mastermind", picked: !wear, name: "" } }));
+  const files = readdirSync(new URL("../postage/", import.meta.url)).map((f) => f.replace(/\.svg$/, ""));
+  assert.deepEqual([...asked].sort(), files.sort());
+  assert.deepEqual(Object.keys(POSTAGE).sort(), files);
+});
+
+test("no two things on the board share an id", () => {
+  for (const phone of [false, true]) {
+    const ids = [...rewardBoardHTML(board({ ...all, phone, title: { worn: "curator", picked: true, name: "Ann" } })).matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+    assert.equal(new Set(ids).size, ids.length);
+  }
+});
+
+test("one stamp a sheet is in use, and an owed one says when it opens and can't be pressed", () => {
+  const sheet = piece("paper", { level: 3 });
+  assert.equal((sheet.match(/aria-pressed="true"/g) || []).length, 1);
+  assert.equal((sheet.match(/, opens at Mastery 4"/g) || []).length, 5);
+  assert.doesNotMatch(sheet, /data-reward="/);
+  for (const name of ["tape", "paper", "trinket", "title", "button", "words"])
+    assert.equal((piece(name, { ...all, title: { worn: "curator", picked: true, name: "" } }).match(/aria-pressed="true"/g) || []).length, 1, name);
+});
+
+test("only the next reward due has its postmark inked round in red", () => {
+  const traces = (over) => REWARD_AREAS.filter((name) => piece(name, over).includes('class="mpp-trace"'));
+  assert.deepEqual(traces({ level: 5 }), ["hard"]);
+  assert.deepEqual(traces({ level: 6 }), ["title"]);
+  assert.deepEqual(traces({ level: 0, issued: false }), []);
+});
+
+test("a title with no name to go under asks for one, and one with a name wears it", () => {
+  const worn = { ...all, title: { worn: "curator", picked: true, name: "" } };
+  assert.match(piece("title", worn), /data-title-sign/);
+  const signed = piece("title", { ...worn, title: { ...worn.title, name: "A <b>" } });
+  assert.doesNotMatch(signed, /data-title-sign|<b>/);
+  assert.match(signed, /A &lt;b&gt;/);
+  assert.doesNotMatch(piece("title"), /data-title-sign/, "nothing to sign for before the first title");
+});
+
+test("a brutal track puts its own stamp on the card, and the button plays that one", () => {
+  const brutal = [{ id: "one", name: "One", beaten: true }, { id: "two", name: "Two", beaten: false }];
+  assert.match(piece("hard", { superHard: true, brutal, brutalView: "two" }), /data-open-brutal="two">take on Two/);
+  assert.match(piece("hard", { superHard: true, brutal, brutalView: "one" }), /data-open-brutal="one">play One again/);
+  assert.doesNotMatch(piece("hard", { brutal }), /data-open-brutal|data-brutal-view/);
+});
+
+test("the sticker page counts the clues it has no room for, and says when there are none left", () => {
+  const page = (n, over) => piece("stick", { stickerHints: true, level: 9, stickersLeft: STICKERS.slice(0, n), stickersFound: STICKERS.slice(n), ...over });
+  assert.match(page(6), /data-open-sticker-shelf>2 more in the drawer/);
+  assert.match(page(6, { phone: true }), /data-open-sticker-shelf>4 more in the drawer/);
+  assert.match(page(4), /data-open-sticker-shelf>open the drawer/);
+  assert.match(page(0), /every sticker found/);
+  assert.doesNotMatch(page(0), /data-open-sticker-shelf|cv-sil/);
+});
+
+test("the secret letter gives nothing away until it is earned, and never a charm's name", () => {
+  const secrets = Array.from({ length: 9 }, (_, i) => ({ id: `s${i}`, name: `Zebra${i}`, desc: `Whistle at gate ${i}` }));
+  for (const phone of [false, true]) {
+    assert.doesNotMatch(piece("hint", { phone, secrets }), /Zebra|Whistle|whistle|gate|data-open-secret/);
+    const open = piece("hint", { phone, secrets, secretHints: true, level: 10, title: { worn: "", picked: false, name: "Ann" } });
+    assert.doesNotMatch(open, /Zebra/);
+    assert.match(open, />whistle</);
+    assert.match(open, /Dear Ann,/);
+    assert.match(open, /data-open-secret-charms/);
+  }
+  const none = piece("hint", { secretHints: true, level: 10 });
+  assert.match(none, /Dear you,/);
+  assert.doesNotMatch(none, /data-open-secret-charms/);
+});
+
+test("a press only draws the rewards it changed", () => {
+  const moved = (over) => REWARD_AREAS.filter((name) => rewardKey(name, board(all)) !== rewardKey(name, board({ ...all, ...over })));
+  const wear = board().wear;
+  assert.deepEqual(moved({}), []);
+  assert.deepEqual(moved({ wear: { ...wear, tape: "dots" } }), ["tape"]);
+  assert.deepEqual(moved({ wear: { ...wear, button: "ivy" }, button: "<b>ivy</b>" }), ["button", "words"]);
+  assert.deepEqual(moved({ brutalView: "two" }), ["hard"]);
+  assert.deepEqual(moved({ phone: true }), REWARD_AREAS);
+});
+
+test("the stamps are kept by the service worker, not fetched with the page", async () => {
+  const sw = (await import("node:fs")).readFileSync(new URL("../sw.js", import.meta.url), "utf8");
+  assert.doesNotMatch(sw.match(/const ASSETS = \[([^]*?)\n\];/)[1].replace(/\/\/.*/g, ""), /postage\//);
+  assert.match(sw, /key !== POSTAGE_CACHE/);
+  assert.ok(existsSync(new URL("../postage/tape-plain.svg", import.meta.url)));
 });

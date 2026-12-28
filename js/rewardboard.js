@@ -1,713 +1,449 @@
-/* The Mastery page's reward board: every reward family drawn as the object it would come in.
-   Pure and state-free, like passport.js: app.js reads the ledger and settings, hands this module
-   one plain object `D` (see buildRewardBoard in app.js), and gets markup back. Nothing here
-   reads storage, and every choice is wired by app.js through the attributes it already owns:
-   data-reward (+ data-variant), data-reward-reset, data-reward-random, data-open-set-picker,
-   the three doors (data-open-brutal, data-open-sticker-shelf, data-open-secret-charms), and
-   data-title-sign on an unsigned player's title.
+/* The Mastery page's rewards, as postage. Pure and state-free, like passport.js: app.js reads the ledger
+   and settings, hands this module one plain object `D` (see rewardBoardData in app.js), and gets markup
+   back. Nothing here reads storage, and every choice is wired by app.js through data attributes:
+   data-reward (+ data-variant), data-reward-reset, data-reward-random, data-title-wear, data-title-sign,
+   data-brutal-view, data-december-snow, and the three doors (data-open-brutal, data-open-sticker-shelf,
+   data-open-secret-charms).
 
-   One rule ties the objects to the passport above them: each reward wears the stamp that opened
-   it. A single-level object carries the passport's real stamp beside its name (passportStamp), a
-   member of a ladder (a tape roll, a title rank) carries that stamp's outline and number (passportGhost,
-   inked), and anything still owed carries the pencil tracing exactly as its passport slot does.
-   What the player is wearing is marked by the object itself, never by a mark laid over it: the
-   tape in use has its end pulled off the roll and hanging, the stock you write on keeps its place in the
-   fan and the others swing back off it on the rivet, the charm you wear hangs from a bead on its safety pin, the button is sewn over a square of
-   gingham, and the words in use are the one real button among charcoal sketches. (It used to be the editor's red pen looped
-   round each one, and a page of red rings read as corrections rather than choices.)
+   A reward you choose from is a sheet of stamps with one torn off. The one in use is stuck on the thing
+   above the sheet: an envelope your bracelet is strung across, a card of tape, a page in a lined envelope,
+   an official letter, a ticket, a postcard of the front page. So the sheet says what there is, the gap
+   in it says what you took, and the piece of post shows it at work. The three rewards that open something
+   instead (brutal challenges and the two kinds of hint) have no sheet, only their stamp, already used.
 
-   Objects with a material of their own (denim, a cassette, leather, card stock) keep
-   it at night, the way the start-button finishes do: the brightest parts go down a step and the
-   line round them stays dark (--edge), and only what is ink on the page follows the theme. The
-   styles are the REWARD BOARD block in styles.css. */
-import { MASTERY_REWARDS, MASTERY_TILE_MARKS, MASTERY_ICONS, MASTERY_TITLES, MASTERY_TIER_ICONS, CTA_LABELS } from "./config.js";
-import { passportStamp, passportGhost, passportTracing, passportTagInk, settle } from "./passport.js";
-import { TAPE_PRINTS } from "./tapeprints.js";
-import { beadPreviewSVG } from "./bracelet.js";
+   What holds it together:
+   - A piece of post takes its two inks from the stamp on it (INK), and nothing else gets a color.
+   - It is canceled by the passport's own stamp for that level, or its pencil tracing while it is owed
+     (passportStamp, passportTracing), so the two can never disagree.
+   - Only the cancellation may cross anything, and only onto the stamp.
+   - Everything is drawn at two widths, 572 and 342, and scaled by --pz (app.js measures it), so nothing
+     moves on an odd screen.
+   The stamps' pictures are baked files, postage/<id>.svg, asked for as the page nears them (D.art), and until
+   one lands its name is in pencil. They were drawn in scripts/mastery/trinket-ideas, and a change to one belongs there. The styles are the
+   POSTAGE block in styles.css. */
+import { MASTERY_REWARDS, MASTERY_TILE_MARKS as HUE, MASTERY_TITLES, CTA_LABELS } from "./config.js";
+import { passportStamp, passportTracing } from "./passport.js";
 import { hangTrinket, trinketHoleY } from "./trinkets.js";
+import { beadPreviewSVG } from "./bracelet.js";
 import { stickerArt } from "./stickers.js";
-import { ctaSketch } from "./ctasketch.js";
-import { escapeValue as esc } from "./util.js";
+import { tapeVars } from "./tapeprints.js";
 import { numberInWords } from "./match.js";
+import { escapeValue as esc } from "./util.js";
+import { POSTAGE } from "./postagelist.js";
+import { PI, P, arc, bump, circ, clamp, curve, cut, f1, mix, poly, row, ss, stroke } from "./engrave.js";
 
-const T = MASTERY_TILE_MARKS;
 const ofKind = (k) => MASTERY_REWARDS.filter((r) => r.kind === k);
-// settle is a fixed wobble per seed, so nothing reshuffles when the page redraws.
-const jit = (k, span) => (settle(k) * 2 - 1) * span;
+const TITLE_LEVELS = [...new Set(MASTERY_TITLES.map((t) => t.level))];
+const capital = (s) => s[0].toUpperCase() + s.slice(1);
+const wide = (phone) => (phone ? 342 : 572);
+let uid = 0, area = "";
+const pid = () => `rw-${area}${++uid}`;   // every id on the board. counted per reward, since they are drawn again one at a time
+const clipTo = (d, inner) => { const id = pid(); return `<clipPath id="${id}"><path d="${d}"/></clipPath><g clip-path="url(#${id})">${inner}</g>`; };
+
+/* ---------------- stamps and sheets ---------------- */
+const MARGIN = 6.6, PITCH = 7.6, HOLE = 2.45;   // the white border, and the perforations
+const tall = (art, w) => { const [pw, ph] = POSTAGE[art]; return (w - MARGIN * 2) / pw * ph + MARGIN * 2; };
+// the holes round one stamp. Neighbors share an edge, so each edge is cut to a whole number of them
+function holes(x, y, w, h, n = 1) {
+  let o = "";
+  const c = (a, b) => { o += `M${f1(a - HOLE)} ${f1(b)}a${HOLE} ${HOLE} 0 1 0 ${HOLE * 2} 0a${HOLE} ${HOLE} 0 1 0 ${-HOLE * 2} 0Z`; };
+  const nx = Math.round(w / n / PITCH) * n, ny = Math.round(h / PITCH);
+  for (let i = 0; i <= nx; i++) { c(x + i * w / nx, y); c(x + i * w / nx, y + h); }
+  for (let j = 1; j < ny; j++) { c(x, y + j * h / ny); c(x + w, y + j * h / ny); }
+  return o;
+}
+// One printed stamp. An owed one is the plate pulled faint, before any color goes on.
+function printed(D, art, open, x, y, w) {
+  const [pw, ph, words] = POSTAGE[art], k = (w - MARGIN * 2) / pw;
+  return `<g transform="translate(${f1(x + MARGIN)} ${f1(y + MARGIN)}) scale(${k.toFixed(4)})"><image class="${open ? "ps-ink" : "ps-ink owed"}" width="${pw}" height="${ph}" ${D.art(art)}/>${open ? `<rect class="ps-dim" width="${pw}" height="${ph}"/>` : ""}` +
+    `<g class="${open ? "ps-nm" : "ps-nm owed"}">${words}</g></g>`;
+}
+// Fine line work that never changes with a choice, cut once at each width and kept.
+const kept = new Map();
+const keep = (key, make) => kept.get(key) ?? kept.set(key, make()).get(key);
+// The line round a perforated edge: the straight runs between the holes, then the holes, kept to the paper's side.
+// Drawn, and not a shadow thrown by a filter, because Safari ignores a CSS filter on anything inside an SVG.
+const teeth = (mask, edge, paper, punched) => (edge ? `<path class="ps-cut" d="${edge}" mask="url(#${mask})"/>` : "") + clipTo(paper, `<path class="ps-cut" d="${punched}"/>`);
+function stampOn(D, art, open, w) {
+  const u = pid(), h = tall(art, w);
+  return `<svg class="ps-used" viewBox="-1 -1 ${f1(w + 2)} ${f1(h + 2)}" style="width:${f1(w + 2)}px" aria-hidden="true"><mask id="${u}"><rect width="${f1(w)}" height="${f1(h)}" fill="#fff"/><path d="${holes(0, 0, w, h)}" fill="#000"/></mask>` +
+    `<g mask="url(#${u})"><rect width="${f1(w)}" height="${f1(h)}" class="ps-stock"/>${printed(D, art, open, 0, 0, w)}</g>${teeth(u, box(0, 0, w, h), box(0, 0, w, h), holes(0, 0, w, h))}</svg>`;
+}
+// The name printed on a stamp, which is what's penciled in its gap once it is torn off.
+const printedName = (art) => [...POSTAGE[art][2].matchAll(/>([^<]+)</g)].map((m) => m[1]).filter((t) => !/^\d+$/.test(t)).join(" ");
+/* A choice: { art, name, attr, open, at, wide, one }. `wide` is a stamp three across, and `one` the art to
+   stick on when the sheet's own is wide. */
+// `rows` is a list of lists, and each row fills the sheet, so rows can hold different numbers.
+function sheet(D, rows, on, note) {
+  const W = wide(D.phone), mg = D.phone ? 11 : 14, cells = [], u = pid(); let y = mg;
+  rows.forEach((r) => { const w = (W - mg * 2) / r.length, h = Math.max(...r.map((it) => tall(it.art, w))); r.forEach((it, j) => cells.push({ it, x: mg + j * w, y, w, h })); y += h; });
+  const H = y + 22, gap = cells.find((c) => c.it === on), at = (n, of) => `${f1(n / of * 100)}%`;
+  const punched = cells.map((c) => holes(c.x, c.y, c.w, c.h, c.it.wide ? 3 : 1)).join(""), said = on ? printedName(on.art) : "", lines = !on ? [] : said.length > 13 ? wrap(said, 13) : [said];
+  return `<div class="ps-wrap"><svg class="ps-sheet" viewBox="0 0 ${W} ${f1(H)}" aria-hidden="true"><mask id="${u}"><rect width="${W}" height="${f1(H)}" rx="5" fill="#fff"/><path d="${punched}" fill="#000"/>` +
+    (gap ? `<rect x="${f1(gap.x)}" y="${f1(gap.y)}" width="${f1(gap.w)}" height="${f1(gap.h)}" fill="#000"/>` : "") + `</mask>` +
+    `<g mask="url(#${u})"><rect width="${W}" height="${f1(H)}" class="ps-stock"/>${cells.filter((c) => c !== gap).map((c) => printed(D, c.it.art, c.it.open, c.x, c.y, c.w)).join("")}<text class="ps-marg" x="${mg + 5}" y="${f1(H - 8)}">${note}</text></g>` +
+    teeth(`${u}e`, "", `M0 0H${W}V${f1(H)}H0Z` + (gap ? `M${f1(gap.x)} ${f1(gap.y)}v${f1(gap.h)}h${f1(gap.w)}v${f1(-gap.h)}Z` : ""), punched) + (gap ? `<mask id="${u}e"><rect width="${W}" height="${f1(H)}" fill="#fff"/><path d="${punched}" fill="#000"/></mask><path class="ps-cut" d="${box(gap.x, gap.y, gap.w, gap.h)}" mask="url(#${u}e)"/>` : "") +
+    `<rect x="1" y="1" width="${W - 2}" height="${f1(H - 2)}" rx="4.2" class="ps-edge"/>` +
+    lines.map((l, i) => `<text class="ps-gone" x="${f1(gap.x + gap.w / 2)}" y="${f1(gap.y + gap.h / 2 + 5 + (i - (lines.length - 1) / 2) * 17)}">${l}</text>`).join("") + `</svg>` +
+    cells.map(({ it, x, y: t, w, h }) => { const place = `style="left:${at(x, W)};top:${at(t, H)};width:${at(w, W)};height:${at(h, H)}"`;
+      return it.open ? `<button type="button" class="ps-b" ${it.attr} aria-pressed="${it === on}" aria-label="${esc(it.name)}" ${place}></button>` : `<span class="ps-b" role="img" aria-label="${esc(`${it.name}, opens at Mastery ${it.at}`)}" ${place}></span>`; }).join("") + `</div>`;
+}
+const inRows = (its, n) => { const out = []; for (let i = 0; i < its.length; i += n) out.push(its.slice(i, i + n)); return out; };
+// the passport's stamp for a level, or its tracing, inked round as far as the passport's own is
 const reached = (D, L) => D.issued && D.level >= L;
-// How far the ink has got round the one stamp being worked toward, or 0 for any other.
-const inked = (D, L) => D.issued && L === D.level + 1 ? D.frac : 0;
+const cancel = (D, L) => reached(D, L) ? passportStamp(L, D.dates[L] || "", pid()) : passportTracing(L, D.issued && L === D.level + 1 ? D.frac : 0, pid());
+const section = (area, hue, inner) => `<section class="rw-obj rw-${area}" style="--t:${hue}">${inner}</section>`;
 
-/* ---------------- shared pieces ---------------- */
-// The stamp that opened a reward, beside the object's name: the real one once reached, the
-// passport's own pencil tracing while it is owed, inked round in red as far as the passport's is
-// when it is the next one due. The id prefix is per instance, because the
-// passport above holds the same stamps and a textPath must never point at another copy.
-function stamp(D, L) {
-  const on = reached(D, L);
-  const svg = on ? passportStamp(L, D.dates[L] || "", `rw${++D.uid}x`) : passportTracing(L, inked(D, L), `rw${++D.uid}x`);
-  return `<span class="rw-stamp ${on ? "on" : "owed"}" aria-hidden="true">${svg}</span>`;
-}
-// A ladder member's stamp in short: the same outline at the same tilt with its level in it,
-// inked in the stamp's colour. Built from passportGhost so the shape can never drift.
-function tag(D, L, cls = "") {
-  const on = reached(D, L);
-  return `<span class="rw-tag ${on ? "on" : "owed"}${L === 13 ? " wide" : ""} ${cls}" style="--si:${passportTagInk(L)}" aria-hidden="true">${passportGhost(L, inked(D, L))}</span>`;
-}
-// The randomiser, as a matchbox of dice you shake. A red safety-match sleeve with the front
-// page's two thrown dice (#randomGear in index.html: the front die knocks a hole in the back one,
-// filled by .mb-die in styles.css in whatever the pair lies on) printed on its label. While random is
-// worn the kraft tray is slid out of the sleeve's end with the dice sitting in it. BOTH states are
-// drawn in the one SVG and `.on` moves between them, so slideMatchbox (app.js) can play the change
-// after the page re-renders. Toggles, since while it is worn nothing else is "in use". Designed on
-// scripts/mastery/shake-board.html.
-const mbDice = (x, y, s) =>
-  `<g transform="translate(${x} ${y}) scale(${s})" stroke="#2b2722" stroke-width="1.8" stroke-linejoin="round">` +
-  `<g transform="rotate(-13 8.2 8.6)"><rect x="2" y="2.4" width="12.4" height="12.4" rx="2.8" fill="none"/><circle cx="8.2" cy="8.6" r="1.5" fill="#2b2722" stroke="none"/></g>` +
-  `<g transform="rotate(12 15.6 15.4)"><rect class="mb-die" x="9.4" y="9.2" width="12.4" height="12.4" rx="2.8"/>` +
-  `<g fill="#2b2722" stroke="none"><circle cx="12.9" cy="12.7" r="1.35"/><circle cx="15.6" cy="15.4" r="1.35"/><circle cx="18.3" cy="18.1" r="1.35"/></g></g></g>`;
-// Sleeve 82 wide, tray showing 24 past its end once out. The tray rides 25 to the left, hidden
-// under the sleeve, while the box is shut. Both strings are fixed, so they are built once.
-const MATCHBOX_ART = `<svg class="mb" viewBox="0 1.8 108 34.2" aria-hidden="true">` +
-  `<g class="mb-tray"><path class="mb-tray-o" d="M52 5.6 L104.6 5.2 Q106 5.2 106 6.6 L106.2 28.4 L52.4 28.8 Z"/>` +
-  `<path class="mb-tray-f" d="M55 8.8 L102.6 8.5 L102.8 25.6 L55 25.9 Z"/>` +
-  `<path class="mb-tray-s" d="M52.4 28.8 L106.2 28.4 L106.1 32.2 Q106.1 33.2 105 33.2 L52.6 33.6 Z"/>${mbDice(83.8, 7.2, 0.76)}</g>` +
-  `<g class="mb-sleeve"><path class="mb-top" d="M2.4 4.6 Q2.4 3.2 3.9 3.2 L80.4 2.7 Q82 2.7 82 4.2 L82.3 28.6 L2.6 29.2 Z"/>` +
-  `<path class="mb-side" d="M2.6 29.2 L82.3 28.6 L82.2 33 Q82.2 34.4 80.8 34.4 L4 34.9 Q2.6 34.9 2.6 33.5 Z"/>` +
-  `<path class="mb-grit" d="M8 31.2 h1.2 M16.8 32.3 h1 M25.6 31.2 h1 M31.7 32.3 h1.2 M40.5 31.2 h1 M49.3 32.3 h1 M55.4 31.2 h1.2 M64.3 32.3 h1 M73.1 31.2 h1"/>` +
-  `<rect class="mb-lab" x="6.4" y="6.6" width="70.2" height="18.6" rx="1.2"/><rect class="mb-rule" x="8.5" y="8.7" width="66" height="14.4" rx=".6"/>` +
-  `${mbDice(10.2, 6.9, 0.74)}` +
-  `<text class="mb-tx mb-off" x="51.4" y="19.5" text-anchor="middle">SHAKE</text><text class="mb-tx mb-on" x="51.4" y="19.5" text-anchor="middle">SHAKEN</text></g></svg>`;
-function dieControl(kind, active, label) {
-  return `<button type="button" class="rw-die${active ? " on" : ""}" data-reward-random="${kind}" aria-pressed="${active}" title="${esc(label)}" aria-label="${esc(label)}">${MATCHBOX_ART}</button>`;
-}
-// The name takes focus (never a Tab stop) when a passport stamp brings the page down to it.
-// `what` is held to one line on desktop: uneven notes knock a pair of objects out of level.
-function head(name, what, stampHTML = "") {
-  return `<header class="rw-cap"><div class="rw-cap-tx"><h4 class="rw-nm" tabindex="-1">${esc(name)}</h4><p class="rw-what">${what}</p></div>${stampHTML}</header>`;
-}
-const pick = (attr, worn, label) => `${attr} aria-pressed="${worn}" aria-label="${esc(label)}"`;
+/* ---------------- what the post is made of ---------------- */
+// a heading cut like a banknote's: a solid shadow, a flat face, and the lower half of every letter ruled
+const head = (s, x, y, size, face, dark, ruled) => {
+  const id = pid(); let d = "";
+  for (let i = 0; i < 11; i++) d += `M${x - 6} ${f1(y - size * .3 + i * size * .052)}h${size * s.length * .6 + 12}v${f1(.35 + i * .1)}h-${size * s.length * .6 + 12}Z`;
+  const t = (dx, dy, c, w = 0) => `<text x="${f1(x + dx)}" y="${f1(y + dy)}" style="font-size:${size}px;fill:${c}${w ? `;stroke:${c};stroke-width:${w}px;stroke-linejoin:round` : ""}">${s}</text>`;
+  return t(size * .042, size * .046, dark, 1.4) + t(0, 0, dark, 1.4) + t(0, 0, face) + `<clipPath id="${id}"><text x="${x}" y="${y}" style="font-size:${size}px">${s}</text></clipPath><g clip-path="url(#${id})">${P(ruled, d)}</g>`;
+};
+const say = (l, x, y, size, c, lh = 1.5) => l.map((s, i) => `<text class="ty" x="${x}" y="${f1(y + i * size * lh)}" style="font-size:${size}px;fill:${c}">${s}</text>`).join("");
+// The name takes focus, never a Tab stop, when a passport stamp brings the page down to it.
+const card = (cls, W, H, art, title, sub, mark, used) => `<div class="cv ${cls}" style="width:${W}px;height:${H}px"><svg class="cv-art" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" aria-hidden="true">${art}</svg><h4 class="rw-nm" tabindex="-1">${title}</h4><p class="cv-say">${sub}</p>${mark}${used}</div>`;
+// a card's border is 2px and its HTML pieces are placed from inside it, so they step back to match the drawing
+const put = (html, cls, x, y, w, h) => `<span class="cv-at ${cls}" style="left:${f1(x - 2)}px;top:${f1(y - 2)}px;${w ? `width:${f1(w)}px;` : ""}${h ? `height:${f1(h)}px` : ""}">${html}</span>`;
+const V = { tk: "var(--c-tk)", st: "var(--c-st)", ti: "var(--c-ti)", ln: "var(--c-ln)", a: "var(--c-a)", dp: "var(--c-dp)", k: "var(--c-k)", hd: "var(--c-hd)", ct: "var(--c-ct)", tx: "var(--c-tx)" };
+const tint = (html, [k, a]) => html.replace('style="', `style="--k:${k};--a:${a};`);
+const box = (x, y, w, h) => `M${f1(x)} ${f1(y)}h${f1(w)}v${f1(h)}h${f1(-w)}Z`;
+const line = (d, c, s, x = "") => `<path d="${d}" fill="none" stroke="${c}" stroke-width="${s}"${x}/>`;
+const stampH = (w, p, q) => (w - 13.2) / p * q + 13.2;
+const ty = (s, x, y, z, c, at = "") => `<text class="ty" x="${f1(x)}" y="${f1(y)}" style="font-size:${z}px;fill:${c};${at}">${s}</text>`;
+const hw = (s, x, y, z, c, at = "") => `<text x="${f1(x)}" y="${f1(y)}" style="font-size:${z}px;fill:${c};${at}">${s}</text>`;
+const words = (name, l1, l2, phone, x, y, sz) => head(name, x - sz * (name[0] === "T" ? .15 : .06), y, sz, V.hd, V.k, V.ct) + say(phone ? l2 : [l1], x, y + (/p/.test(name) ? (phone ? 25 : 30) : phone ? 20 : 24), phone ? 10.6 : 12.4, V.tx, 1.42);
+function wrap(s, n) { const o = [""]; s.split(" ").forEach((w) => { const l = o.length - 1; if (o[l] && (o[l] + " " + w).length > n) o.push(w); else o[l] += (o[l] ? " " : "") + w; }); return o; }
+// the way in: on a computer it fills the space under the name, on a phone it's the last thing on the card
+const way = (door, x, y) => door ? put(door, "cv-door", x, y) : "";
 
-/* ================================================================
-   TAPE: rolls on a pencil
-   ================================================================ */
-/* One drawing, 300 x 206 units: the board's yellow HB lying across the cell, four rolls of washi
-   hung on it, each card core resting its top on the pencil as it would, so the rolls hang below.
-   A roll is seen from its left: the near face (the stacked tape's edge, its rings and the card
-   core, with the pencil seen through the hole), then the outside of the roll as a band to its
-   right, wearing its print. The roll in use has its end pulled out and hanging; a roll still owed
-   is its pencil tracing. One SVG draws the pencil, and each roll is its own button laid over it in
-   the same units, carrying its own SVG, so a roll can swing on hover while the pencil stays put.
-   The rolls are a material (coloured tissue on card), so they keep their colours at night; the
-   tail hanging on the page is one layer of tape, so it follows the night rule as a strip does.
-   Chosen on scripts/mastery/tape-board.html. */
-const TV_W = 300, TV_H = 206;
-const PY = 50, PR = 6.5;                 // pencil centre and radius
-const RR = 46, RX = 12.4;                // a roll's outer half-height, and its face foreshortened
-const HOLE = 0.54, CORE = 0.64;          // card core: hole and outer edge, as fractions of RR
-const CY = PY - PR + HOLE * RR;          // the hole's top rests on the pencil
-const TW_ROLL = 26;                      // the tape's width on the roll
-const TW_STRIP = 16.5;                   // the same width on a page strip: prints scale by their ratio
-const ROLL_X = [30, 98, 166, 234];       // each roll's face centre
-const ROLL_COL = 68;
-const ROLL_TINT = ["#d6c08a", "#d9a2ae", "#9cb8da", "#b3a4dc"];   // the rolls' own tissue
-const TAPE_SHORT = { "": "plain", dots: "dots", gingham: "gingham", music: "music" };
+const INK = {
+  tape: { plain: ["#232747", "#4d7c66", ["#c9794e", "#e59f5e", "#edb94c", "#a3bd77", "#6f9a83", "#4c5a8e"]], dots: ["#16203f", "#2f5a9c", ["#d64a3e", "#e98a52", "#f1b945", "#8db4cc", "#5688bd", "#2f5a9c"]], gingham: ["#33180f", "#c23a35", ["#cf3f3a", "#e88b78", "#dba85a", "#b3c468", "#7fa656", "#3f7352"]], music: ["#2a1836", "#75457a", ["#f2c764", "#f0a35c", "#e07d5a", "#c65f63", "#93567c", "#5d4478"]] },
+  paper: { plain: ["#12324a", "#2f6f86"], manila: ["#2b1526", "#a3486a"], parchment: ["#2f1c12", "#a0552f"], blush: ["#3b1230", "#9a3f6c"], slate: ["#141c3a", "#46659c"], sage: ["#12302c", "#2f7a70"] },
+  finish: { gold: ["#2c1a10", "#b9483a"], ink: ["#191724", "#565872"], rose: ["#43142f", "#c24c6c"], sky: ["#133455", "#2f7da3"], meadow: ["#16321f", "#4b8246"], ivy: ["#2b1712", "#b4523a"], spring: ["#3d1f3a", "#c25c80"], summer: ["#123a4c", "#2a8294"], autumn: ["#40180f", "#c4582c"], winter: ["#15213f", "#4565a0"], random: ["#231337", "#7a4a9a"], "pride-rainbow": ["#3a2030", "#bf5a40"], "pride-trans": ["#1d3350", "#3f7f9c"], "pride-lesbian": ["#173b4c", "#b5552f"], "pride-gay-men": ["#1b3a55", "#2f8175"], "pride-bi": ["#4a2418", "#a8456a"], "pride-pan": ["#46173a", "#b8436f"], "pride-nonbinary": ["#26164a", "#7a52a0"], "pride-asexual": ["#111a3a", "#6b4a8c"] },
+  brutal: { "ready-for-it": ["#1c1533", "#6d57ad"], "home-invasion": ["#0c1a33", "#2c62a3"], "thirty-one": ["#2b0f14", "#b13f2b"], "smallest-song": ["#0b2b33", "#1c7471"] },
+  sticker: { hints: ["#1a2812", "#6d8c2c"] }, secret: { hints: ["#0f2932", "#a8731f"] },
+};
 
-const pf2 = (n, d = 2) => +n.toFixed(d);
-const ell = (cx, cy, rx, ry, cls, extra = "") => `<ellipse class="${cls}" cx="${pf2(cx)}" cy="${pf2(cy)}" rx="${pf2(rx)}" ry="${pf2(ry)}" ${extra}/>`;
-const bandPath = (x0) => `M${x0} ${pf2(CY - RR)} L${x0 + TW_ROLL} ${pf2(CY - RR)} A${RX} ${RR} 0 0 1 ${x0 + TW_ROLL} ${pf2(CY + RR)} L${x0} ${pf2(CY + RR)} A${RX} ${RR} 0 0 0 ${x0} ${pf2(CY - RR)} Z`;
-const bandEdge = (x0, cls) => `<path class="${cls}" d="M${x0} ${pf2(CY - RR)} L${x0 + TW_ROLL} ${pf2(CY - RR)} A${RX} ${RR} 0 0 1 ${x0 + TW_ROLL} ${pf2(CY + RR)} L${x0} ${pf2(CY + RR)}"/>`;
+const STOCK = { plain: ["Plain sheet", "#f5efe1", "#ddd3be"], manila: ["Manila pad", "#e8d9b8", "#cdbb93"], parchment: ["Aged parchment", "#f1e4c9", "#d8c59f"], blush: ["Blush leaf", "#f6e4e4", "#e0c4c5"], slate: ["Slate pad", "#dfe3e8", "#bcc5cf"], sage: ["Sage ledger", "#e2e8d8", "#c1cbb1"] };
+// a snip of the real tape, print upright, its two cut ends pinked in even teeth
+const snip = (worn, x, y, w, h, c) => { const z = h / 27, W = w / z, H = h / z, n = 7, p = []; for (let i = 0; i <= n * 2; i++) p.push(`${i % 2 ? 1.5 : 0}px ${f1(H * i / (n * 2))}px`); for (let i = n * 2; i >= 0; i--) p.push(`${f1(W - (i % 2 ? 1.5 : 0))}px ${f1(H * i / (n * 2))}px`); const st = Object.entries(tapeVars(worn === "plain" ? "" : worn)).filter(([, v]) => v != null).map(([k, v]) => `${k}:${v.replace(/"/g, "&quot;")}`).join(";");
+  return put(`<i class="stp-tape cv-tp2" style="${st};--tape-color:${c};--tape-clip:polygon(${p.join(",")});zoom:${z.toFixed(4)};width:${f1(W)}px;height:${f1(H)}px!important;left:0;top:0"></i>`, "cv-strip2", x, y, w, h).replace('style="', `style="--cv-t:${c};`); };
 
-// The print laid along a run of tape: `len` along it, the tape's width across, from (x0, top)
-// down the page. A quarter turn, not a mirror, so nothing reads backwards. A dark ink is
-// multiplied in, exactly as on a page strip.
-function printRun(uid, x0, top, len, layers, ink) {
-  const s = TW_ROLL / TW_STRIP;
-  let defs = "", body = "";
-  layers.forEach((l, i) => {
-    const id = `${uid}p${i}`;
-    const across = /50%$/.test(l.pos) ? (TW_STRIP - l.h) / 2 : 0;   // a "0 50%" layer is centred across the tape
-    const once = l.repeat === "repeat-x";
-    defs += `<pattern id="${id}" patternUnits="userSpaceOnUse" width="${l.w}" height="${l.h}" y="${pf2(across)}">` +
-      `<image href="data:image/svg+xml,${encodeURIComponent(l.svg)}" width="${l.w}" height="${l.h}"/></pattern>`;
-    body += `<rect x="0" y="${once ? pf2(across) : 0}" width="${pf2(len / s)}" height="${once ? l.h : TW_STRIP}" fill="url(#${id})"/>`;
+
+/* ---------------- the nine pieces of post ---------------- */
+function envelope({ phone, worn, hue, hues, mark, used, todo }) {
+  const W = wide(phone), H = phone ? 300 : 264, b = 12, usedW = phone ? 112 : 119, ux = W - usedW - (phone ? 38 : 42), uy = phone ? 38 : 42, st = curve(phone ? [[-6, 188], [60, 206], [150, 215], [250, 211], [W + 6, 194]] : [[-6, 152], [90, 171], [210, 180], [330, 177], [440, 165], [W + 6, 144]], 2);
+  // the sky is ruled and the cloud bank is bare paper, so the bracelet hangs against the quiet half
+  const bank = phone ? [[10, 224, 34], [56, 216, 32], [104, 226, 30], [150, 218, 32], [198, 226, 30], [244, 216, 34], [292, 226, 30], [336, 216, 34]] : [[16, 188, 42], [72, 180, 36], [124, 190, 34], [178, 181, 41], [236, 192, 36], [292, 183, 41], [350, 192, 35], [404, 181, 42], [460, 190, 35], [512, 180, 44], [564, 188, 40]], yb = phone ? 224 : 188, tw = phone ? 142 : 282, th = phone ? 108 : 108;
+  const inC = (x, y) => bank.reduce((m, [a, q, r]) => Math.max(m, r - Math.hypot(x - a, y - q)), y - yb), clear = (x, y) => ss(4, phone ? 90 : 170, Math.max(x - tw, (y - th) * 2.6));
+  const { L, E } = keep(`envelope${phone}`, () => {
+    let L = "", E = ""; for (let y = b + 3; y < yb; y += 3.7) L += cut(row(b, W - b, () => y, 2), (x) => inC(x, y) > 0 ? 0 : 3.7 * clear(x, y) * clamp(.2 + .2 * ss(-60, -4, inC(x, y)) + .08 * Math.sin(x * .014 + y * .06)), .2, .08);
+    bank.forEach(([a, q, r], k) => { E += cut(arc(a, q, r, -PI, 0, r, 0, 60), (x, y, t) => bank.some(([c, d, e], z) => z !== k && Math.hypot(x - c, y - d) < e - .5) || y > yb ? 0 : 1.5 * Math.sin(PI * mix(.12, .96, t)), .2); for (let i = 1; i < 4; i++) { const q2 = r - i * 3.4; E += cut(arc(a, q, q2, -PI * .42 + i * .1, -.08, q2, 0, 40), (x, y, t) => bank.some(([c, d, e], z) => z > k && Math.hypot(x - c, y - d) < e) ? 0 : (1.6 - i * .3) * Math.sin(PI * mix(.05, .95, t)), .2); } });
+    return { L, E };
   });
-  const blend = ink === "dark" ? ` style="mix-blend-mode:multiply"` : "";
-  return { defs, body: `<g transform="matrix(0 ${pf2(s)} ${pf2(-s)} 0 ${x0 + TW_ROLL} ${top})"${blend}>${body}</g>` };
-}
-// The print wrapped round the outside of the roll. Seen from the side, each line across the
-// tape sits RX*cos(t) further right than the face's centre line, and the tape's length bunches
-// up towards the top and bottom where the roll turns away. So the band is cut into thin slices,
-// and each slice gets the run of print that belongs there: shifted along the curve, and squeezed
-// by how much tape that slice of the turn holds.
-function bandPrint(uid, x0, p) {
-  const N = 28;
-  const run = printRun(uid, x0, 0, Math.PI * RR, p.layers, p.ink);
-  let clips = "", body = "";
-  for (let i = 0; i < N; i++) {
-    const ta = -Math.PI / 2 + (i * Math.PI) / N, tb = ta + Math.PI / N, tm = (ta + tb) / 2;
-    const ya = CY + RR * Math.sin(ta), yb = CY + RR * Math.sin(tb);
-    const k = (Math.sin(tb) - Math.sin(ta)) / (tb - ta);
-    clips += `<clipPath id="${uid}s${i}"><rect x="${x0 - RX - 2}" y="${pf2(ya - 0.15)}" width="${TW_ROLL + RX * 2 + 4}" height="${pf2(yb - ya + 0.3)}"/></clipPath>`;
-    body += `<g clip-path="url(#${uid}s${i})"><g transform="translate(${pf2(RX * Math.cos(tm))} ${pf2(ya)}) scale(1 ${pf2(k, 4)}) translate(0 ${pf2(-RR * (ta + Math.PI / 2))})">${run.body}</g></g>`;
-  }
-  return { defs: run.defs + clips, body };
-}
-// The pulled end, hanging from the bottom of the roll and torn off above the label: one
-// translucent layer of tape over the page, so the day and night prints are both drawn and the
-// theme shows one (.tr-day / .tr-night), as the strips' own night rule would.
-function tapeTail(uid, x0, tint, p, seed) {
-  const top = CY, bottom = CY + RR + 43;
-  const k = (n) => settle(seed * 13 + n);
-  const tear = Array.from({ length: 7 }, (_, i) => `${pf2(x0 + (TW_ROLL * i) / 6)} ${pf2(bottom - 1.6 + (k(i) - 0.5) * 4.4 + (i - 3) * 0.55)}`);
-  const outline = `M${x0} ${top} L${x0 + TW_ROLL} ${top} L${tear.slice().reverse().join(" L")} Z`;
-  const runs = p ? ["day", "night"].map((t) => [t, printRun(`${uid}t${t[0]}`, x0, top, bottom - top + 4, t === "day" ? p.layers : p.nightLayers, p.ink)]) : [];
-  const g = p && p.ground;
-  // a printed roll's own tissue, strong enough that the end is plainly off that roll
-  const [ka, kn] = g ? [g.day[0] / 100, g.night[0] / 100] : p ? [0.68, 0.6] : [0.36, 0.3];
-  const sheet = (cls) => `<rect class="${cls}" x="${x0 - 2}" y="${top}" width="${TW_ROLL + 4}" height="${bottom - top + 6}"`;
-  return `<g class="tr-tail" transform="rotate(${pf2(1.6 - k(9) * 2.4)} ${x0 + TW_ROLL / 2} ${pf2(CY + RR)})"><clipPath id="${uid}tc"><path d="${outline}"/></clipPath>` +
-    runs.map(([, r]) => r.defs).join("") + `<g clip-path="url(#${uid}tc)" style="isolation:isolate">${sheet("tr-base")}/>` +
-    `${sheet("tr-tint")} fill="${tint}" style="--ka:${ka};--kn:${kn}"/>` +
-    runs.map(([t, r]) => `<g class="tr-${t}">${r.body}</g>`).join("") + `</g>` +
-    `<path class="tr-edge" d="M${x0} ${pf2(CY + RR)} L${tear[0]} M${x0 + TW_ROLL} ${pf2(CY + RR)} L${tear[6]}"/>` +
-    `<path class="tr-end" d="M${tear.join(" L")}"/></g>`;
-}
-// The shine along the outside of the roll, following its curve.
-function rollShine(x0) {
-  const xc = x0 + TW_ROLL * 0.36, pts = [];
-  for (let t = -1.05; t <= 0.42; t += 0.07) pts.push(`${pf2(xc + RX * Math.cos(t))} ${pf2(CY + RR * Math.sin(t))}`);
-  return `<path class="tr-shine" d="M${pts.join(" L")}"/>`;
-}
-// Where the outer layer ends: a torn line across the outside of a roll not in use.
-function rollEnd(x0, at, seed) {
-  const y = CY + RR * at, half = RX * Math.sqrt(1 - at * at), pts = [];
-  for (let i = 0; i <= 6; i++) pts.push(`${pf2(x0 + half + (TW_ROLL * i) / 6)} ${pf2(y + Math.sin(seed * 7 + i * 2.3) * 0.9 + i * 0.45)}`);
-  return `<path class="tr-end" d="M${pts.join(" L")}"/>`;
-}
-function rollArt(uid, i, p, worn) {
-  const x0 = ROLL_X[i], tint = ROLL_TINT[i];
-  const run = p ? bandPrint(uid + "b", x0, p) : { defs: "", body: "" };
-  const face = ell(x0, CY, RX, RR, "tr-face", `style="--tt:${tint}"`) +
-    [0.93, 0.85, 0.77, 0.7].map((k) => ell(x0, CY, RX * k, RR * k, "tr-ring")).join("") +
-    ell(x0, CY, RX * CORE, RR * CORE, "tr-core") + ell(x0, CY, RX * HOLE, RR * HOLE, "tr-core-in") +
-    `<clipPath id="${uid}h">${ell(x0, CY, RX * HOLE, RR * HOLE, "")}</clipPath>` +
-    // the pencil, seen through the core
-    `<g class="pn-h" clip-path="url(#${uid}h)"><rect class="pn-body" x="${x0 - RX}" y="${PY - PR}" width="${RX * 2}" height="${PR * 2}"/>` +
-    `<path class="pn-facet" d="M${x0 - RX} ${PY - 2.2} H${x0 + RX}"/><path class="pn-line" d="M${x0 - RX} ${PY - PR} H${x0 + RX} M${x0 - RX} ${PY + PR} H${x0 + RX}"/></g>` +
-    ell(x0, CY, RX * HOLE, RR * HOLE, "tr-o") + ell(x0, CY, RX * CORE, RR * CORE, "tr-o") + ell(x0, CY, RX, RR, "tr-o");
-  const band = `<clipPath id="${uid}bc"><path d="${bandPath(x0)}"/></clipPath>${run.defs}` +
-    `<path d="${bandPath(x0)}" fill="${tint}"/><g clip-path="url(#${uid}bc)" style="isolation:isolate"><path d="${bandPath(x0)}" fill="${tint}"/>${run.body}</g>` +
-    (worn ? "" : rollEnd(x0, 0.56 + (i % 2) * 0.12, i)) + rollShine(x0) + bandEdge(x0, "tr-o");
-  return `<g class="tr-swing">${worn ? tapeTail(uid, x0, tint, p, i * 3 + 1) : ""}${band}${face}</g>`;
-}
-// An owed roll is its pencil tracing: the same outlines, dashed, nothing filled.
-const rollTrace = (i) => { const x0 = ROLL_X[i];
-  return `<g filter="url(#pencilLine)">${bandEdge(x0, "tr-trace")}${ell(x0, CY, RX, RR, "tr-trace")}` +
-    `${ell(x0, CY, RX * CORE, RR * CORE, "tr-trace-s")}${ell(x0, CY, RX * HOLE, RR * HOLE, "tr-trace-s")}</g>`; };
-// The pencil: the board's yellow HB lying flat, eraser left and point right.
-const TAPE_PENCIL = `<g class="pn-h">` +
-  `<path class="pn-eraser" d="M4.5 ${PY - PR + 1} Q4.5 ${PY - PR} 6.5 ${PY - PR} H16.5 V${PY + PR} H6.5 Q4.5 ${PY + PR} 4.5 ${PY + PR - 1} Z"/>` +
-  `<rect class="pn-ferrule" x="16.5" y="${PY - PR - 0.6}" width="12" height="${PR * 2 + 1.2}" rx="1"/>` +
-  `<path class="pn-ridge" d="M20.2 ${PY - PR} V${PY + PR} M23.6 ${PY - PR} V${PY + PR}"/>` +
-  `<path class="pn-body" d="M28.5 ${PY - PR} H276 Q279.6 ${PY - 4.3} 276.5 ${PY - 2.2} Q280.2 ${PY} 276.5 ${PY + 2.2} Q279.6 ${PY + 4.3} 276 ${PY + PR} H28.5 Z"/>` +
-  `<path class="pn-facet" d="M30 ${PY - 2.2} H275.4 M30 ${PY + 2.2} H275.4"/>` +
-  `<path class="pn-wood" d="M276 ${PY - PR} L291 ${PY - 1.7} L291 ${PY + 1.7} L276 ${PY + PR} Q279.6 ${PY + 4.3} 276.5 ${PY + 2.2} Q280.2 ${PY} 276.5 ${PY - 2.2} Q279.6 ${PY - 4.3} 276 ${PY - PR} Z"/>` +
-  `<path class="pn-lead" d="M291 ${PY - 1.7} L297.5 ${PY} L291 ${PY + 1.7} Z"/></g>`;
-
-function tapeRolls(D) {
-  const slots = [{ id: "", L: 0 }, ...ofKind("tape").map((r) => ({ id: r.payload.tape, L: r.level, rid: r.id, name: r.name }))];
-  const rolls = slots.map((s, i) => {
-    const open = !s.rid || D.has(s.rid);
-    const worn = open && D.wear.tape === s.id;
-    const uid = `tr${++D.uid}x`;
-    const left = ((ROLL_X[i] + TW_ROLL / 2 - ROLL_COL / 2) / TV_W) * 100, width = (ROLL_COL / TV_W) * 100;
-    const art = open ? rollArt(uid, i, s.id ? TAPE_PRINTS[s.id] : null, worn) : rollTrace(i);
-    const mark = s.L ? tag(D, s.L) : `<span class="tr-plain" aria-hidden="true"></span>`;
-    const nm = TAPE_SHORT[s.id] || s.id;
-    const attr = s.rid ? `data-reward="${s.rid}"` : `data-reward-reset="tape"`;
-    const label = open ? (s.name || "Plain tape") : `${s.name}, opens at Mastery level ${s.L}`;
-    const svg = `<svg viewBox="${ROLL_X[i] + TW_ROLL / 2 - ROLL_COL / 2} 0 ${ROLL_COL} ${TV_H}" aria-hidden="true">${art}</svg>`;
-    const lab = `<span class="tr-lab">${mark}<span class="tr-nm">${esc(nm)}</span></span>`;
-    const pos = `style="left:${pf2(left)}%;width:${pf2(width)}%"`;
-    return open
-      ? `<button type="button" class="tr-roll${worn ? " worn" : ""}" ${pos} data-tape="${s.id}" ${pick(attr, worn, label)}>${svg}${lab}</button>`
-      : `<div class="tr-roll owed" ${pos} role="img" aria-label="${esc(label)}">${svg}${lab}</div>`;
-  }).join("");
-  return `<section class="rw-obj rw-tape" style="--o:${T.tape}">` +
-    head("Washi tape", "the print on every strip of tape") +
-    `<div class="tr"><svg class="tr-bed" viewBox="0 0 ${TV_W} ${TV_H}" aria-hidden="true">${TAPE_PENCIL}</svg>${rolls}</div></section>`;
+  // the border: slanted bars, ruled down their far side
+  let A = "", B = "", R = ""; for (let i = 0, x = -H; x < W + 20; x += 25, i++) { const bar = (o, w) => `M${f1(x + o)} ${H}L${f1(x + o + H * .72)} 0h${w}L${f1(x + o + w)} ${H}Z`; i % 2 ? A += bar(0, 15) : B += bar(0, 15); for (let k = 0; k < 4; k++) R += bar(15 - 1.6 - k * 2.5, 1.5 - k * .32); }
+  const ring = `M0 0H${W}V${b}H0ZM0 ${H - b}H${W}V${H}H0ZM0 ${b}H${b}V${H - b}H0ZM${W - b} ${b}H${W}V${H - b}H${W - b}Z`, inner = `M${b + .5} ${b + .5}H${W - b - .5}V${H - b - .5}H${b + .5}Z`;
+  // the strand itself is the real one, bead for bead
+  // the colors run in the order the albums came out, not scattered
+  const cnt = phone ? 6 : 8, x0 = phone ? 38 : 46, x1 = phone ? W - 38 : ux - 36, r = phone ? 18 : 19.5, mixd = ["heart", "moon", "star", "snake", "mirrorball", "note", "coupe", "lightning"], tl = [4, -3, 2, -4, 3, -2, 4, -3], yAt = (x) => st.reduce((m, p) => Math.abs(p[0] - x) < Math.abs(m[0] - x) ? p : m)[1];
+  let bd = ""; for (let i = 0; i < cnt; i++) { const x = mix(x0, x1, i / (cnt - 1)), y = yAt(x), id = worn === "random" ? mixd[i] : worn, hy = trinketHoleY(id) * r; bd += `<path d="M${f1(x)} ${f1(y)}V${f1(y + 27)}" stroke="#7a6743" stroke-width="2.6"/><path d="M${f1(x)} ${f1(y)}V${f1(y + 27)}" stroke="#c8b28c" stroke-width="1.5"/><g style="--bead:${hues[i]}">${hangTrinket(id, x, y + 24 - hy, r, tl[i]).svg}</g>` + beadPreviewSVG("gloss", hues[i], i).replace("<svg ", `<svg x="${f1(x - 16)}" y="${f1(y - 17)}" width="32" height="34" `); }
+  const cp = "M" + st.map((p) => `${f1(p[0])} ${f1(p[1])}`).join("L"), shade = P("var(--cv-shade)", cut(st.map(([x, y]) => [x + 2, y + 5]), () => 2.4));
+  const art = `<rect width="${W}" height="${H}" fill="var(--cv-sky)"/>` + clipTo(inner, P("var(--cv-cloud)", bank.map(([a, q, rr]) => circ(a, q, rr)).join("")) + P("var(--cv-cloud)", `M0 ${yb}H${W}V${H}H0Z`) + P("var(--cv-line)", L + E)) + clipTo(ring, `<rect width="${W}" height="${H}" fill="var(--stock)"/>` + P(hue, A) + P("#3f5d8a", B) + P("#2b2722", R, ' opacity=".36"')) + `<path d="${inner}" fill="none" stroke="var(--pen)" stroke-width="1.1"/>` +
+    head("Trinkets", phone ? 31 : 38, phone ? 70 : 82, phone ? 40 : 54, "var(--cv-hd)", "var(--cv-ink)", "var(--cv-cut)") + say(phone ? ["On every bead of", "your bracelet"] : ["On every bead of your bracelet"], phone ? 34 : 44, phone ? 89 : 104, phone ? 10.6 : 12.4, "var(--pen)", 1.42) +
+    clipTo(inner, shade + `<path d="${cp}" fill="none" stroke="#7a6743" stroke-width="3.2"/><path d="${cp}" fill="none" stroke="#c8b28c" stroke-width="1.9"/>${bd}`);
+  const ms = phone ? (todo ? 58 : 68) : todo ? 76 : 92;
+  return card("cv-tr", W, H, art, "Trinkets", "On every bead of your bracelet", put(mark, `ps-mark${todo ? " todo" : ""}`, ux - ms + (todo ? -10 : 12), phone ? 109 : uy + 2, ms, ms), put(used, "", ux, uy));
 }
 
-/* ================================================================
-   PAPER: the fan deck
-   ================================================================ */
-// Angles spaced by hand, not divided evenly: a fan opened by a thumb.
-const FAN_AT = [-9, 5.6, 19.6, 34.1, 48.3, 62.8];
-// The stock in use keeps its own place, and the others swing back off it by FAN_PUSH on either
-// side, so picking a stock never reshuffles the deck. The low side cannot swing far before it
-// leaves the cell, so whatever would pass FAN_LO closes up between FAN_LO and its neighbour.
-const FAN_PUSH = 10;
-const FAN_LO = -14;
-function fanAngles(n, w) {
-  const at = Array.from({ length: n }, (_, i) => FAN_AT[i] ?? (-9 + i * 14));
-  if (w < 0) return at;
-  const a = at.map((x, i) => i < w ? x - FAN_PUSH : i > w ? x + FAN_PUSH : x);
-  if (w > 0 && a[0] < FAN_LO) {
-    const top = a[w - 1];
-    const k = top > FAN_LO ? (top - FAN_LO) / (top - a[0]) : 0;
-    for (let i = 0; i < w; i++) a[i] = top > FAN_LO ? top - (top - a[i]) * k : FAN_LO;
-  }
-  return a;
-}
-const PAPER_LABEL = { default: "Plain", manila: "Manila", parchment: "Parchment", blush: "Blush", slate: "Slate", sage: "Sage" };
-
-// Six strips of the real stock (the game's .paper-chip) on one brass rivet. Shut and banded until
-// the set is earned, with the plain sheet you already own on top; open, the stock you write on
-// holds its place and the rest swing back off it.
-function paperFan(D) {
-  const slots = [{ id: "", paper: "default", name: "Plain" }, ...ofKind("paper").map((r) => ({ id: r.payload.paper, paper: r.payload.paper, name: r.name, rid: r.id }))];
-  const open = slots.length > 1 && D.has(slots[1].rid);
-  const n = slots.length;
-  const fan = fanAngles(n, open ? slots.findIndex((p) => p.id === D.wear.paper) : -1);
-  const strips = slots.map((p, i) => {
-    // Plain paper is owned from the start, so it is worn (and pressed) with the fan still shut,
-    // the way the plain tape roll and the star trinket are.
-    const worn = (open || !p.rid) && D.wear.paper === p.id;
-    const a = !open ? 38 + i * 0.9 : fan[i];
-    const inner = `<span class="pf-name">${esc(PAPER_LABEL[p.paper] || p.name)}</span><span class="pf-hole"></span>`;
-    const z = !open ? n - i : worn ? 20 : i + 1;
-    const st = `style="--a:${a.toFixed(1)}deg;z-index:${z}"`;
-    if (!open && i > 0) return `<span class="pf-strip paper-chip shut" data-paper="${p.paper}" ${st}>${inner}</span>`;
-    const attr = p.rid ? `data-reward="${p.rid}"` : `data-reward-reset="paper"`;
-    return `<button type="button" class="pf-strip paper-chip${worn ? " worn" : ""}" data-paper="${p.paper}" ${st} ${pick(attr, worn, p.name)}>${inner}</button>`;
-  }).join("");
-  const level = slots[1] ? MASTERY_REWARDS.find((r) => r.id === slots[1].rid).level : 4;
-  const band = open ? "" : `<span class="pf-arm" style="--a:${(38 + (n - 1) * 0.9).toFixed(1)}deg"><span class="pf-band"><b>${numberInWords(n - 1)} more stocks</b><i>banded till Mastery ${level}</i></span></span>`;
-  return `<section class="rw-obj rw-paper" style="--o:${T.paper}">` +
-    // a stock shows by day only, so its note says so before six presses at night do nothing
-    head("Paper stock", "your page in the light theme", stamp(D, level)) +
-    `<div class="pf${open ? " open" : " shut"}"><div class="pf-fan">${strips}${band}` +
-    `<svg class="pf-rivet" viewBox="0 0 24 24" aria-hidden="true"><circle class="pf-rv-o" cx="12" cy="12" r="8.6"/><circle class="pf-rv-i" cx="12" cy="12" r="4.4"/><circle class="pf-rv-h" cx="12" cy="12" r="1.5"/></svg></div></div></section>`;
+function postcard({ phone, button, mark, used, todo }) {
+  const W = wide(phone), H = phone ? 300 : 264, m = phone ? 8 : 10, ink = "#11303a", teal = "#3f8a88", pale = "#fff6e2", red = "#d8605a", rule = "#b9d3da", usedW = phone ? 164 : 177, ux = W - usedW - (phone ? 38 : 42), uy = phone ? 38 : 42, pt = phone ? 141 : 121, px = phone ? 22 : 30, pr = W - px, win = `M${m} ${m}H${W - m}V${H - m}H${m}Z`; let D = "", R = "", Sh = "";
+  // the desk is one dark, even ground, a little lighter at the far end, so the gold reads
+  for (let y = m - 2; y < H; y += 3.7) D += cut(row(m - 2, W - m + 2, (x) => y + 1.9 * Math.sin(x * .011 + y * .035) + .9 * Math.sin(x * .03 + y * .2), 4), (x) => 3.7 * clamp(.66 + .14 * Math.sin(y * .37 + Math.sin(x * .009) * 2) + .4 * ss(phone ? 190 : 400, phone ? 90 : 250, x)), .2);
+  for (let y = pt + 32; y < H; y += 22) R += `M${px} ${y}H${pr}v1.100H${px}Z`; const page = `M${px} ${pt}H${pr}V${H + 5}H${px}Z`; Sh = `M${pr} ${pt + 6}h5V${H}h-5Z`;
+  const step = 15.5, end = ux - 6, k = Math.floor((pr - px - 20) / step), off = (pr - px - k * step) / 2; let holes = "", wire = "", wl = ""; for (let i = 0; i <= k; i++) { const x = px + off + i * step; if (x > end - 5 && x < ux + usedW + 4) continue; holes += circ(x, pt + 10, 3.4, 3); const loop = curve([[x - 1.5, pt + 10], [x - 5, pt + 1], [x - 3, pt - 9], [x + 2, pt - 10], [x + 3.500, pt - 2], [x + 1, pt + 9]], 1); wire += cut(loop, () => 3.6); wl += cut(loop.slice(3, -2), (x, y, t) => 1.5 * Math.sin(PI * t) + .3); }
+  const bw = phone ? 250 : 272, bx = phone ? (W - bw) / 2 : 58, by = phone ? 220 : 177, gold = "#ffe2a0", gcut = "#c4883a";
+  const art = `<rect width="${W}" height="${H}" fill="var(--stock)"/>` + clipTo(win, `<rect width="${W}" height="${H}" fill="${teal}"/>` + P(ink, D + Sh) + P(pale, page) + P(rule, R) + P(red, `M${px + 13} ${pt}h1.300V${H}h-1.300Z`) + P(ink, holes + wire) + P("#e9dcbc", wl) + (phone ? head("Button", 31, 65, 36, gold, ink, gcut) + head("words", 31, 96, 36, gold, ink, gcut) + say(["What your start", "button says"], 33, 110, 9.6, pale, 1.32) : head("Button words", 38, 79, 52, gold, ink, gcut) + say(["What your start button says"], 42, 99, 12.4, pale))) + `<path d="${win}" fill="none" stroke="${ink}" stroke-width="1.2"/><path class="cv-pic" d="${win}"/>`;
+  const ms = phone ? (todo ? 62 : 72) : todo ? 80 : 94, sh = (usedW - 13.2) / 322 * 212 + 13.2;
+  return card("cv-wd", W, H, art, "Button words", "What your start button says", put(mark, `ps-mark${todo ? " todo" : ""}`, ux + usedW - ms + 2, uy + sh - (todo ? -2 : phone ? 13 : 16), ms, ms), put(used, "", ux, uy) + put(button, "cv-btn cta-try", bx, by, bw));
 }
 
-/* ================================================================
-   TRINKETS: two safety pins
-   ================================================================ */
-/* Two big safety pins pushed through the page, the charms hanging off their bars on jump rings.
-   The one you wear hangs from a real pony bead threaded on the bar (beadPreviewSVG, the strand's
-   own bead), because that is what the reward is: the charm on every bead you earn. Shaken, every
-   charm is on a bead of its own colour, since every one of them is in play. Each pin's point goes
-   down through the paper and comes back up, so the middle of its shaft is under the page.
-   The pins are one drawing; each charm is its own button laid over it, at the point where it hangs
-   off the tilted bar, so a charm hangs plumb whatever angle its pin lies at. Designed on
-   scripts/mastery/trinkets-board.html (option B), beside the bead board and the charm machine. */
-const PIN_W = 273, PIN_H = 222;
-// x0/x1: the coil's outer edge and the head's; yb: the bar; dive: where the point goes down
-// through the paper and where it comes back up; at: where each charm hangs, five then four. The
-// second pin spreads its four wide on purpose: the names are type and do not shrink with the
-// drawing, so "mirrorball" and "champagne" need that room to clear their neighbours in the narrowest
-// cell. MASTERY_REWARDS orders the set so no two long names hang side by side.
-// The first pin leaves its longest name, "lightning", a wider gap for the same reason.
-const PINS = [
-  { x0: 12, x1: 260, yb: 40, tilt: -1.4, dive: [58, 206], at: [44, 86, 128, 169, 220] },
-  { x0: 22, x1: 256, yb: 152, tilt: 1.1, dive: [80, 196], at: [60, 112, 168, 222] },
-];
-// The beads a shaken set hangs from, one album apiece, in the active palette (D.albumColors).
-const PIN_ALBUMS = ["Lover", "1989", "Fearless", "Speak Now", "folklore", "Red", "Midnights", "Taylor Swift", "evermore"];
-const pf = (v) => +(+v).toFixed(2);
-// A steel wire: a line round it, the steel, and a glint along its top. Steel is a material, so at
-// night it only dims, and the line round it stays dark. Shared with the Stats page's race bibs
-// (statsBibPin in app.js), whose small pins pass their own class prefix `k` and a thinner `edge`.
-export function pinWire(d, w, k = "sp", edge = 2.6) {
-  return `<path class="${k}-w-o" d="${d}" style="stroke-width:${pf(w + edge)}"/><path class="${k}-w" d="${d}" style="stroke-width:${pf(w)}"/>` +
-    `<path class="${k}-w-h" d="${d}" style="stroke-width:${pf(w * 0.34)}" transform="translate(0 -${pf(w * 0.28)})"/>`;
-}
-// One pin, lying flat: the coil a turn and a half (drawn as two passes so the second crosses over
-// the first), the bar from the coil to the head, the shaft in two pieces either side of where it
-// runs under the paper, and the hooded head its point snaps into.
-function pinArt(p, rings) {
-  const { x0, x1, yb } = p, yt = yb - 10;
-  const rc = 7.4, cx = x0 + rc, cy = yb - 5, k = rc * 0.5523, d2 = 1.9;
-  const turn1 = `M${pf(cx + 13)} ${pf(yb)} C${pf(cx + 6)} ${pf(yb + 0.1)} ${pf(cx + 2.6)} ${pf(cy + rc)} ${pf(cx)} ${pf(cy + rc)}` +
-    ` C${pf(cx - k)} ${pf(cy + rc)} ${pf(cx - rc)} ${pf(cy + k)} ${pf(cx - rc)} ${pf(cy)}` +
-    ` C${pf(cx - rc)} ${pf(cy - k)} ${pf(cx - k)} ${pf(cy - rc)} ${pf(cx)} ${pf(cy - rc)}` +
-    ` C${pf(cx + k)} ${pf(cy - rc)} ${pf(cx + rc)} ${pf(cy - k)} ${pf(cx + rc)} ${pf(cy)}` +
-    ` C${pf(cx + rc)} ${pf(cy + k)} ${pf(cx + d2 + k)} ${pf(cy + rc + 0.3)} ${pf(cx + d2)} ${pf(cy + rc + 0.3)}`;
-  const turn2 = `M${pf(cx + d2)} ${pf(cy + rc + 0.3)} C${pf(cx + d2 - k)} ${pf(cy + rc + 0.3)} ${pf(cx + d2 - rc)} ${pf(cy + k)} ${pf(cx + d2 - rc + 0.2)} ${pf(cy)}` +
-    ` C${pf(cx + d2 - rc + 0.4)} ${pf(cy - k)} ${pf(cx + d2 - k)} ${pf(cy - rc + 0.2)} ${pf(cx + d2 + 0.4)} ${pf(cy - rc + 0.2)}` +
-    ` C${pf(cx + d2 + 5)} ${pf(cy - rc + 0.2)} ${pf(cx + 9)} ${pf(yt + 0.1)} ${pf(cx + 15)} ${pf(yt)}`;
-  const [a, b] = p.dive;
-  const hx = x1 - 17;
-  const bar = `M${pf(cx + 12)} ${pf(yb)} C${pf(cx + 70)} ${pf(yb + 0.7)} ${pf(hx - 60)} ${pf(yb + 0.5)} ${pf(hx + 3)} ${pf(yb - 0.2)}`;
-  const shaftA = `M${pf(cx + 14)} ${pf(yt)} C${pf(cx + 24)} ${pf(yt - 0.2)} ${pf(a - 12)} ${pf(yt + 0.3)} ${pf(a)} ${pf(yt + 0.1)}`;
-  const shaftB = `M${pf(b)} ${pf(yt + 0.2)} C${pf(b + 14)} ${pf(yt)} ${pf(hx - 10)} ${pf(yt - 0.3)} ${pf(hx + 4)} ${pf(yt + 0.2)}`;
-  // under the page the wire lifts the paper a hair, so there is a ridge, barely
-  const ridge = `<path class="sp-ridge" d="M${pf(a + 3)} ${pf(yt + 0.1)} C${pf(a + 40)} ${pf(yt + 0.4)} ${pf(b - 40)} ${pf(yt)} ${pf(b - 3)} ${pf(yt + 0.2)}"/>`;
-  // the puncture, with the paper dented in round it
-  const hole = (x, s) => `<ellipse class="sp-hole" cx="${pf(x)}" cy="${pf(yt + 0.1)}" rx="1.5" ry="2.8"/>` +
-    `<path class="sp-dent" d="M${pf(x + s * 1.2)} ${pf(yt - 3.4)} q${pf(s * 1.8)} -1.2 ${pf(s * 2.6)} -2.6 M${pf(x + s * 1.4)} ${pf(yt + 3.6)} q${pf(s * 1.4)} 1 ${pf(s * 2.2)} 2.4"/>`;
-  // the head: a folded steel hood, open on the left where both wires go in
-  const ht = yt - 5.6, hb = yb + 4.4, hm = (ht + hb) / 2;
-  const head = `M${pf(hx + 1.4)} ${pf(ht)} L${pf(x1 - 5)} ${pf(ht - 0.3)} Q${pf(x1 + 0.4)} ${pf(ht - 0.3)} ${pf(x1 + 0.3)} ${pf(ht + 5)}` +
-    ` L${pf(x1 + 0.4)} ${pf(hb - 4.6)} Q${pf(x1 + 0.4)} ${pf(hb + 0.2)} ${pf(x1 - 4.8)} ${pf(hb + 0.2)} L${pf(hx + 1.2)} ${pf(hb)}` +
-    ` Q${pf(hx - 1.6)} ${pf(hb)} ${pf(hx - 1.6)} ${pf(hb - 2.8)} L${pf(hx - 1.4)} ${pf(ht + 2.8)} Q${pf(hx - 1.4)} ${pf(ht)} ${pf(hx + 1.4)} ${pf(ht)} Z`;
-  const fold = `M${pf(hx + 2.6)} ${pf(hm + 0.6)} C${pf(hx + 8)} ${pf(hm + 0.2)} ${pf(x1 - 6)} ${pf(hm - 0.2)} ${pf(x1 - 1.4)} ${pf(hm + 0.2)}`;
-  // the bare rings go down first so the bar runs over their tops, which is what loops them on
-  return `<g transform="rotate(${p.tilt} ${pf((x0 + x1) / 2)} ${yb})">${ridge}${rings}` +
-    pinWire(shaftA, 2.2) + hole(a, 1) + pinWire(shaftB, 2.2) + hole(b, -1) + pinWire(turn1, 2.3) + pinWire(bar, 2.5) + pinWire(turn2, 2.3) +
-    `<path class="sp-head" d="${head}"/><path class="sp-fold" d="${fold}"/><path class="sp-notch" d="M${pf(hx - 1.4)} ${pf(yt - 2.4)} l3.4 0"/></g>`;
-}
-const PIN_RING = (x, y) => `<ellipse class="sp-ring-o" cx="${pf(x)}" cy="${pf(y)}" rx="3" ry="4.4"/><ellipse class="sp-ring" cx="${pf(x)}" cy="${pf(y)}" rx="3" ry="4.4"/>`;
-// The near side of that ring, laid over a charm's eyelet and in through it: without this the ring is
-// only behind the charm, and nothing is holding it. The bar covers the top of a bare one.
-const PIN_RING_NEAR = (x, y) => ["sp-ring-o", "sp-ring"].map((c) => `<path class="${c}" d="M${pf(x - 3)} ${pf(y)}A3 4.4 0 0 0 ${pf(x)} ${pf(y + 4.4)}"/>`).join("");
-function trinketPins(D) {
-  const slots = [{ id: "", t: "star", name: "Star" }, ...ofKind("trinket").map((r) => ({ id: r.payload.trinket, t: r.payload.trinket, name: r.name.replace(/ trinket$/, ""), rid: r.id }))];
-  const open = slots.length > 1 && D.has(slots[1].rid);
-  const rnd = open && D.wear.trinket === D.RANDOM;
-  const level = slots[1] ? MASTERY_REWARDS.find((r) => r.id === slots[1].rid).level : 5;
-  const palette = D.albumColors || {};
-  let k = 0, art = "", charms = "";
-  for (const p of PINS) {
-    let rings = "";
-    const rad = (p.tilt * Math.PI) / 180, mx = (p.x0 + p.x1) / 2;
-    for (const x of p.at) {
-      const i = k++, s = slots[i];
-      if (!s) continue;
-      const owed = !!s.rid && !open;
-      const worn = !owed && !rnd && D.wear.trinket === s.id;
-      const strung = worn || (rnd && !owed);
-      // where this charm hangs off the tilted bar
-      const hx = mx + (x - mx) * Math.cos(rad), hy = p.yb + (x - mx) * Math.sin(rad);
-      const col = rnd ? palette[PIN_ALBUMS[i % PIN_ALBUMS.length]] : "";
-      const tint = col ? ` style="--bead:${col}"` : "";
-      // in the charm's own box the hanging point is (22, 14): a bare charm hangs from its ring on
-      // the bar, a strung one from a ring under its bead
-      const r = 14.4, top = 14 + (strung ? 11.6 : 0), ringY = top + 4.3;
-      const sway = jit(i * 5 + 3, 6);
-      if (!strung) rings += PIN_RING(x, p.yb + 4.3);
-      const bead = strung ? beadPreviewSVG("gloss", col || undefined, i).replace("<svg ", `<svg x="9.5" y="0.1" width="25" height="26.6" `) : "";
-      // the ring runs through the trinket's eyelet; one still owed is only its pencil trace
-      const hung = hangTrinket(s.t, 22, ringY + 3.2 - trinketHoleY(s.t) * r, r, 0, { noCord: true, trace: owed }).svg;
-      const body = owed ? `<g class="sp-trace">${hung}</g>` : `<g${tint}>${hung}</g>`;
-      const svg = `<svg class="sp-ch-art" viewBox="0 0 44 63" aria-hidden="true">${bead}` +
-        `<g class="sp-sw" style="transform-origin:22px ${pf(ringY - 4)}px;--d:${pf(i * 0.05)}s">` +
-        `<g transform="rotate(${pf(sway)} 22 ${pf(ringY - 4)})">${strung ? PIN_RING(22, ringY) : ""}${body}${owed ? "" : PIN_RING_NEAR(22, ringY)}</g></g></svg>`;
-      const at = `left:${pf(((hx - 22) / PIN_W) * 100)}%;top:${pf(((hy - 14) / PIN_H) * 100)}%`;
-      const label = `<span class="sp-nm">${esc(s.name.toLowerCase())}</span>`;
-      const cls = `sp-ch${worn ? " worn" : ""}${strung ? " strung" : ""}${owed ? " owed" : ""}`;
-      if (owed) { charms += `<span class="${cls}" style="${at}" aria-hidden="true">${svg}${label}</span>`; continue; }
-      const attr = s.rid ? `data-reward="${s.rid}"` : `data-reward-reset="trinket"`;
-      charms += `<button type="button" class="${cls}" style="${at}" ${pick(attr, worn, s.name)}>${svg}${label}</button>`;
-    }
-    art += pinArt(p, rings);
-  }
-  const foot = open ? dieControl("trinket", rnd, "Give every bead its own trinket") : `<p class="rw-owe sp-owe">eight more hang here at Mastery ${level}</p>`;
-  return `<section class="rw-obj rw-trinket" style="--o:${T.trinket}">` +
-    head("Trinkets", rnd ? "every bead deals its own" : "what hangs from your bracelet", stamp(D, level)) +
-    `<div class="sp"><div class="sp-stage"><svg class="sp-art" viewBox="0 0 ${PIN_W} ${PIN_H}" aria-hidden="true">${art}</svg>${charms}</div>` +
-    `<div class="sp-foot${open ? "" : " owing"}">${foot}</div></div></section>`;
+function letter({ phone, title, name, sign, mark, used, todo, last }) {
+  const W = wide(phone), H = phone ? 324 : 264, g = phone ? 17 : 20, grn = "var(--cv-hd)", ink = "var(--cv-ink)";
+  // lathe work round the edge, turned corner pieces, and a rosette under the name: how an engraver says "this is real"
+  const e = g / 2 + 4, cx = phone ? W / 2 : 210, cy = phone ? 224 : 157;
+  const { G, O, K, ros } = keep(`letter${phone}`, () => {
+    const weave = (x0, y0, x1, y1, N, amp) => { let d = ""; const len = Math.hypot(x1 - x0, y1 - y0), nx = -(y1 - y0) / len, ny = (x1 - x0) / len; for (let k = 0; k < 4; k++) { const p = []; for (let i = 0; i <= N * 10; i++) { const u = i / (N * 10), s = amp * Math.sin(u * N * 2 * PI + k * PI / 2); p.push([mix(x0, x1, u) + nx * s, mix(y0, y1, u) + ny * s]); } d += cut(p, () => .95, .1, .05); } return d; };
+    const a = g / 2 - 2.6, nx = Math.round((W - 2 * e) / 15), ny = Math.round((H - 2 * e) / 15); const G = weave(e, e, W - e, e, nx, a) + weave(e, H - e, W - e, H - e, nx, a) + weave(e, e, e, H - e, ny, a) + weave(W - e, e, W - e, H - e, ny, a);
+    const rs = (cx, cy, r0, r1, lobes, turns, kx = 1, wd = .8, steps = 220) => { let d = ""; for (let k = 0; k < turns; k++) { const p = []; for (let i = 0; i <= steps; i++) { const t = i / steps * 2 * PI, q = r0 + r1 * Math.cos(lobes * t + k * 2 * PI / turns); p.push([cx + Math.cos(t) * q * kx, cy + Math.sin(t) * q]); } d += cut(p, () => wd, .1, .05); } return d; };
+    const cr = phone ? 13 : 15; let O = "", K = ""; [[e, e], [W - e, e], [e, H - e], [W - e, H - e]].forEach(([x, y]) => { K += circ(x, y, cr + 1.5); O += rs(x, y, cr * .55, cr * .38, 6, 6, 1, .85, 90) + cut(arc(x, y, cr + .6, 0, 2 * PI), () => 1.4) + circ(x, y, 1.8); });
+    const ros = rs(cx, cy, phone ? 32 : 32, 12, 12, 12, phone ? 2.7 : 3.1, .75, 420) + rs(cx, cy, 15, 7, 9, 9, phone ? 3 : 3.5, .7, 300);
+    return { G, O, K, ros };
+  });
+  // the title, on a ribbon
+  const bw = phone ? 226 : 288, bh = phone ? 25 : 28, by = cy + 29, x0 = cx - bw / 2, x1 = cx + bw / 2, arch = (x) => -5 * bump(x, cx, bw * .36), top = row(x0, x1, (x) => by + arch(x), 4), bot = top.map(([x, y]) => [x, y + bh]), band = poly(top.concat(bot.slice().reverse()), .03);
+  const tail = (s) => { const x = s < 0 ? x0 : x1, q = [[x - s * 20, by + 8], [x + s * 20, by + 9], [x + s * 11, by + 9 + bh / 2], [x + s * 21, by + 9 + bh], [x - s * 20, by + 8 + bh]], f = [[x, by + bh], [x - s * 20, by + bh], [x - s * 20, by + 8 + bh]]; let l = ""; for (let i = 0; i < 6; i++) l += cut([[x - s * 2, by + 12 + i * 4.6], [x + s * (i > 1 && i < 4 ? 12 : 17), by + 12.5 + i * 4.6]], (u, v, t) => 2.6 * (1 - t) + .5); return P("var(--cv-rb)", poly(q, 0)) + P(ink, l + cut(q.concat([q[0]]), () => 1.3) + poly(f, 0)); };
+  let bl = ""; for (let i = 0; i < 5; i++) for (const s of [-1, 1]) { const X = s < 0 ? x0 : x1, yy = (x) => by + arch(x) + 4 + i * (bh - 8) / 4; bl += cut(row(0, 26 - Math.abs(i - 2) * 3, (u) => yy(X - s * u), 2).map(([u, v]) => [X - s * u, v]), (x, y, t) => 2.3 * (1 - t) + .1); }
+  const none = !title, signed = name || (sign ? "Sign your name" : "Your name"), rb = none ? `<g fill="none" stroke="var(--soft)" stroke-width="1.3" stroke-dasharray="5 4"><path d="${band}" fill="var(--stock)"/></g>` : tail(-1) + tail(1) + P("var(--cv-rb)", band) + P(ink, bl + cut(top, () => 1.4) + cut(bot, () => 1.9) + cut([top[0], bot[0]], () => 1.4) + cut([top.at(-1), bot.at(-1)], () => 1.6)), tid = `${pid()}t`, ts = phone ? (title?.length > 20 ? 11.4 : 13.4) : 14.6;
+  const words = `<path id="${tid}" d="M${row(x0, x1, (x) => by + arch(x) + bh / 2 + ts * .3, 6).map((p) => `${f1(p[0])} ${f1(p[1])}`).join("L")}" fill="none"/><text class="ty${none ? " lt" : ""}" style="font-size:${none ? 11.5 : ts}px;fill:${none ? "var(--soft)" : "#fdf6e3"};letter-spacing:${none ? 0 : ".04em"}"><textPath href="#${tid}" startOffset="50%" text-anchor="middle">${title ? esc(title) : `first title at Mastery ${TITLE_LEVELS[0]}`}</textPath></text>`;
+  const art = `<rect width="${W}" height="${H}" fill="var(--stock)"/>` + P("var(--cv-sky)", `M0 0H${W}V${2 * e}H0ZM0 ${H - 2 * e}H${W}V${H}H0ZM0 ${2 * e}H${2 * e}V${H - 2 * e}H0ZM${W - 2 * e} ${2 * e}H${W}V${H - 2 * e}H${W - 2 * e}Z`) + P(grn, G) + `<path d="M${2 * e} ${2 * e}H${W - 2 * e}V${H - 2 * e}H${2 * e}Z" fill="none" stroke="${grn}" stroke-width="1.4"/><path d="M${2 * e + 3.5} ${2 * e + 3.5}H${W - 2 * e - 3.5}V${H - 2 * e - 3.5}H${2 * e + 3.5}Z" fill="none" stroke="${grn}" stroke-width=".7"/>` + P("var(--stock)", K) + P(grn, O) + P("var(--cv-line)", ros) +
+    head("Titles", phone ? 34 : 40, phone ? 70 : 82, phone ? 40 : 54, "var(--cv-hd)", ink, "var(--cv-cut)") + say(phone ? ["Under your name", "on Records"] : ["Under your name on Records"], phone ? 38 : 46, phone ? 89 : 104, phone ? 10.6 : 12.4, "var(--pen)", 1.42) +
+    `<text x="${cx}" y="${cy + 13}" style="font-size:${f1(Math.min(phone ? 40 : 45, (phone ? 252 : 300) / Math.max(1, signed.length * .44)))}px;fill:var(${name ? "--pen" : "--soft"});text-anchor:middle;stroke:var(--stock);stroke-width:5px;paint-order:stroke;stroke-linejoin:round">${esc(signed)}</text>` + rb + words;
+  // with no name signed there is nobody to give the title to, so the name's place is the way to sign
+  const place = sign ? put(`<button type="button" class="cv-sign" data-title-sign aria-label="Sign your records"></button>`, "", cx - 110, cy - 26, 220, 50) : "";
+  const usedW = phone ? 112 : 120, ux = W - usedW - (phone ? 38 : 42), uy = phone ? 38 : 42, mw = last ? (phone ? 108 : 146) : phone ? (todo ? 58 : 68) : todo ? 76 : 92, mh = last ? mw / 2 : mw;
+  return card("cv-ti", W, H, art, "Titles", "Under your name on Records", put(mark, `ps-mark${todo ? " todo" : ""}${last ? " wide" : ""}`, ux - mw + (todo ? -10 : last ? (phone ? 7 : 14) : 12), phone ? (last ? 112 : 109) : uy + (last ? -4 : 2), mw, mh), place + put(used, "", ux, uy));
 }
 
-/* ================================================================
-   SUPER-HARD: the fourth tape
-   ================================================================ */
-const TAPE_GLYPH = `<svg viewBox="0 0 24 16" class="cs-tg" aria-hidden="true"><rect x="1" y="1.6" width="22" height="12.8" rx="2.2"/><rect x="5" y="3.3" width="14" height="3.2" rx="0.7"/><circle cx="8.5" cy="10.2" r="2.4"/><circle cx="15.5" cy="10.2" r="2.4"/></svg>`;
-const TICK = `<svg class="cs-tick" viewBox="0 0 16 12" role="img" aria-label="beaten"><path d="M1.6 6.8 C3 8 4.4 9.4 5.6 10.6 C8.4 7 11.2 3.8 14.6 1.4"/></svg>`;
-// A reel as a cassette shows it: tape wound round a hub whose six teeth face in.
-function hub(cx, cy) {
-  const teeth = [0, 60, 120, 180, 240, 300].map((a) => `<rect x="-1" y="-5.4" width="2" height="2.2" rx=".5" transform="rotate(${a})"/>`).join("");
-  return `<g class="cs-hub" transform="translate(${cx} ${cy})"><circle r="7.6" class="cs-hub-o"/><circle r="3.9" class="cs-hub-i"/>${teeth}</g>`;
-}
-// Challenges are rated in tapes and brutal is four, so the reward is the fourth tape, banded
-// SEALED until its tier opens, with the brutal tier's real tracklist on the J-card. The tape packs
-// are honest: everything starts on the left reel, and each brutal challenge beaten winds a little
-// more across to the right.
-function cassette(D) {
-  const open = D.superHard;
-  const tracks = D.brutal, done = tracks.filter((c) => c.beaten).length;
-  const frac = tracks.length ? done / tracks.length : 0;
-  const packL = 8.6 + 14 * (1 - frac), packR = 8.6 + 14 * frac;
-  const clip = `rwcs${++D.uid}`;
-  // open, each track is a door to its own challenge
-  const list = tracks.map((c, i) => {
-    const row = `<b>A${i + 1}</b> <span>${esc(c.name)}</span>${c.beaten ? TICK : "<i></i>"}`;
-    return open ? `<li><button type="button" class="cs-track" data-open-brutal="${esc(c.id)}">${row}</button></li>` : `<li>${row}</li>`;
-  }).join("");
-  // the box hugs the shell's outer edge, since the shut tape's seal is wrapped round it
-  const svg = `<svg class="cs-tape" viewBox="1 1 258 164" aria-hidden="true"><defs><clipPath id="${clip}"><rect x="70" y="58" width="120" height="38" rx="19"/></clipPath></defs>` +
-    `<rect class="cs-shell" x="2" y="2" width="256" height="162" rx="11"/>` +
-    [[12, 12], [248, 12], [12, 154], [248, 154], [130, 156]].map(([x, y]) => `<circle class="cs-screw" cx="${x}" cy="${y}" r="3"/><path class="cs-screw-x" d="M${x - 1.6} ${y} H${x + 1.6}"/>`).join("") +
-    `<rect class="cs-label" x="18" y="13" width="224" height="98" rx="5"/>` +
-    `<path class="cs-band" d="M18 18 a5 5 0 0 1 5 -5 h214 a5 5 0 0 1 5 5 v13 h-224 z"/>` +
-    `<text class="cs-side" x="30" y="26.4">A</text><text class="cs-nr" x="230" y="26.4" text-anchor="end">C-13</text>` +
-    `<path class="cs-rule" d="M30 51 H232 M30 102 H232"/>` +
-    `<rect class="cs-window" x="70" y="58" width="120" height="38" rx="19"/>` +
-    `<g clip-path="url(#${clip})"><circle class="cs-pack" cx="96" cy="77" r="${packL.toFixed(1)}"/><circle class="cs-pack" cx="164" cy="77" r="${packR.toFixed(1)}"/></g>` +
-    hub(96, 77) + hub(164, 77) + `<rect class="cs-window-rim" x="70" y="58" width="120" height="38" rx="19"/>` +
-    `<path class="cs-foot" d="M52.3 163 L62 130 H198 L207.7 163"/>` +
-    `<circle class="cs-hole" cx="84" cy="150" r="4.6"/><circle class="cs-hole" cx="176" cy="150" r="4.6"/>` +
-    `<rect class="cs-hole" x="113" y="144" width="7" height="8" rx="1"/><rect class="cs-hole" x="140" y="144" width="7" height="8" rx="1"/></svg>`;
-  const labelText = `<span class="cs-title">Brutal</span><span class="cs-tapes">${TAPE_GLYPH.repeat(4)}<i>challenges</i></span>`;
-  const seal = open ? "" : `<span class="cs-seal"><b>sealed</b><i>break at Mastery ${D.superHardLevel}</i></span>`;
-  const act = open ? `<button type="button" class="cs-play" data-open-brutal><span class="cs-tri"></span>${done === tracks.length ? "play one again" : "take one on"}</button>` : "";
-  return `<section class="rw-obj rw-hard" style="--o:${T.hard}">` +
-    head("Brutal", `the ${numberInWords(tracks.length)} hardest challenges`, stamp(D, D.superHardLevel)) +
-    `<div class="cs${open ? " open" : " shut"}"><div class="cs-wrap">${svg}<div class="cs-text">${labelText}</div>${seal}</div>` +
-    `<div class="cs-jcard"><span class="cs-spine">brutal</span><div class="cs-jbody"><span class="cs-jk">side A · ${tracks.length} tracks${open && done ? ` · ${done} beaten` : ""}</span><ol>${list}</ol></div></div>${act}</div></section>`;
+function swatches({ phone, worn, mark, used, todo }) {
+  const W = wide(phone), b = phone ? 17 : 20, g = phone ? 16 : 22, x0 = b + g, x1 = W - b - g, uw = phone ? 112 : 120, uy = b + g - (phone ? 2 : 4), uh = stampH(uw, 250, 300), ry = uy + uh + (phone ? 25 : 20), n = 6, gap = phone ? 7 : 12, sw = (x1 - x0 - gap * (n - 1)) / n, sh = phone ? 54 : 58, H = Math.round(ry + sh + g + b), pal = INK.tape[worn];
+  // the measure: four lengths, each cut to a whole number of marks, meeting at a riveted plate
+  let T = "", N = ""; const side = (L, at, num) => { const c = Math.round(L / (phone ? 3.9 : 4.05) / 10) * 10, u = L / c; for (let i = 1; i < c; i++) T += at(i * u, i % 10 ? (i % 5 ? 3 : 4.6) : 6.4, i % 10 ? .8 : 1.2); if (num) for (let i = 10; i < c; i += 10) N += num(i * u, i / 10); };
+  const nt = (x, y, s) => `<text class="ty" x="${f1(x)}" y="${f1(y)}" style="font-size:${phone ? 7.4 : 8.6}px;fill:${V.tk};text-anchor:middle">${s}</text>`;
+  side(W - 2 * b, (t, L, w) => box(b + t - w / 2, b - 1.6 - L, w, L), (t, s) => nt(b + t, phone ? 7.4 : 8.8, s)); side(W - 2 * b, (t, L, w) => box(b + t - w / 2, H - b + 1.6, w, L), (t, s) => nt(b + t, H - (phone ? 2.6 : 3.4), s));
+  side(H - 2 * b, (t, L, w) => box(b - 1.6 - L, b + t - w / 2, L, w)); side(H - 2 * b, (t, L, w) => box(W - b + 1.6, b + t - w / 2, L, w));
+  let C = "", D = ""; for (const [x, y] of [[0, 0], [W - b, 0], [0, H - b], [W - b, H - b]]) { C += box(x, y, b, b); D += circ(x + b / 2 + (x ? -.6 : .6), y + b / 2 + (y ? -.6 : .6), b * .22); }
+  const art = `<rect width="${W}" height="${H}" fill="${V.st}"/>` + P(V.a, `M0 0H${W}V${b}H0ZM0 ${H - b}H${W}V${H}H0ZM0 ${b}H${b}V${H - b}H0ZM${W - b} ${b}H${W}V${H - b}H${W - b}Z`) + P(V.tk, T) + N + P(V.k, C) + P(V.tk, D) + line(box(b, b, W - 2 * b, H - 2 * b), V.k, 1.5) + line(box(b + 4, b + 4, W - 2 * b - 8, H - 2 * b - 8), V.a, .8) + words("Tape", "On every strip of tape", ["On every strip", "of tape"], phone, x0, uy + (phone ? 33 : 43), phone ? 40 : 54);
+  const ms = phone ? (todo ? 58 : 66) : todo ? 76 : 92, ux = x1 - uw;
+  return tint(card("cv-n cv-sw", W, H, art, "Tape", "On every strip of tape", Array.from({ length: n }, (_, i) => snip(worn, x0 + i * (sw + gap), ry, sw, sh, pal[2][i])).join("") + put(mark, `ps-mark${todo ? " todo" : ""}`, ux - ms + (todo ? -10 : 12), uy + (phone ? 70 : 2), ms, ms), put(used, "", ux, uy)), pal);
 }
 
-/* ================================================================
-   START BUTTONS: a haberdasher's card
-   ================================================================ */
-function stitch(seed) {
-  const a = jit(seed, 8), b = jit(seed + 1, 8);
-  return `<svg class="bc-x" viewBox="0 0 14 14" aria-hidden="true"><circle cx="3" cy="3" r="1.3"/><circle cx="11" cy="3" r="1.3"/><circle cx="3" cy="11" r="1.3"/><circle cx="11" cy="11" r="1.3"/>` +
-    `<path d="M3 3 L11 11" transform="rotate(${a.toFixed(1)} 7 7)"/><path d="M11 3 L3 11" transform="rotate(${b.toFixed(1)} 7 7)"/></svg>`;
+function lined({ phone, worn, mark, used, todo }) {
+  const W = wide(phone), m = phone ? 18 : 30, pt = phone ? 16 : 22, uw = phone ? 158 : 177, uh = stampH(uw, 322, 212), px1 = W - m, ux = px1 - uw - (phone ? 14 : 20), uy = pt + (phone ? 16 : 20), [nm, pap, rule] = STOCK[worn], pal = INK.paper[worn], mr = m + (phone ? 13 : 20), x0 = mr + (phone ? 9 : 13), e = phone ? 224 : 196, dip = phone ? 270 : 252, H = phone ? 318 : 300, cx = W / 2; let F = "", R = "", S = "";
+  // the lining: rows of fans, each laid over the one behind
+  const r = phone ? 13 : 15, seen = (x, y) => (x < m + r || x > px1 - r || y < pt + r) && y < e + 40; let fans = ""; for (let j = 0, y = -r * .2; y < e + 40; y += r * .62, j++) for (let x = j % 2 ? r : 0; x < W + r; x += 2 * r) if (seen(x, y)) { const d = [[1, V.a], [.88, V.ti], [.66, V.a], [.54, V.ti], [.32, V.a]]; fans += d.map(([k, c]) => P(c, circ(x, y + r, r * k))).join(""); }
+  const y1 = uy + (phone ? 33 : 42), base = phone ? 200 : 178, gap = phone ? 24 : 23; for (let y = base + 8; y > y1 + (phone ? 40 : 34); y -= gap) R += box(m, y, px1 - m, 1); for (let y = base + 8 + gap; y < H; y += gap) R += box(m, y, px1 - m, 1);
+  // the pocket: two sides folded in, and the bottom folded up over them to a rounded point
+  const lip = (x) => { const t = Math.abs(x - cx) / cx; return mix(dip, e, t ** 1.18); }, tip = dip - (phone ? 9 : 10), flap = (x) => { const t = Math.abs(x - cx) / cx; return tip + (H + 6 - tip) * (Math.sqrt(t * t + .006) - .0775) * 1.02; };
+  const L = row(0, W, lip, 2), B = row(0, W, flap, 2), pocket = poly(L.concat([[W, H + 4], [0, H + 4]]), .03), fl = poly(B.concat([[W, H + 8], [0, H + 8]]), .03); let bs = ""; for (let i = 0; i < 7; i++) { bs += cut(B.map(([x, y]) => [x, y - 2.4 - i * 2.7]), () => 1.9 * (1 - i / 7.6), .1, .05); }
+  for (let i = 0; i < 4; i++) S += cut(L.map(([x, y]) => [x, y - 1.6 - i * 2.4]), () => 1.8 * (1 - i / 4.6), .1, .05); 
+  const art = `<rect width="${W}" height="${H}" fill="${V.ti}"/>` + fans + P(V.k, box(m + 4, pt + 4, px1 - m, H), ' opacity=".5"') + P(V.k, box(m - 1.3, pt - 1.3, px1 - m + 2.6, H)) + P(pap, box(m, pt, px1 - m, H)) + P(rule, R) + P("#c0564e", box(mr, pt, 1.2, H), ' opacity=".6"') + clipTo(box(m, pt, px1 - m, H), P(V.k, S, ' opacity=".42"')) + `<path class="cv-lamp" d="${box(m, pt, px1 - m, H)}"/>` +
+    P(V.ti, pocket) + clipTo(pocket, line("M" + L.map(([x, y]) => `${f1(x)} ${f1(y + 6)}`).join("L"), V.a, 1.2) + P(V.ti, poly(B.map(([x, y]) => [x, y - 18.5]).concat([[W, H + 8], [0, H + 8]]), .03)) + P(V.dp, bs)) + P(V.k, cut(L, () => 1.7)) + P(V.st, fl) + clipTo(fl, line("M" + B.map(([x, y]) => `${f1(x)} ${f1(y + 6)}`).join("L"), V.a, 1.5) + line("M" + B.map(([x, y]) => `${f1(x)} ${f1(y + 9.6)}`).join("L"), V.a, .7)) + P(V.k, cut(B, () => 1.7)) +
+    words("Paper", "Every page you write on", ["Every page", "you write on"], phone, x0, y1, phone ? 36 : 54) + `<text x="${x0}" y="${base}" style="font-size:${phone ? (nm.length > 12 ? 34 : 38) : 44}px;fill:var(--cv-pen)">${nm}</text>`;
+  const ms = phone ? (todo ? 56 : 66) : todo ? 74 : 90;
+  return tint(card("cv-n cv-li", W, H, art, "Paper", "Every page you write on", put(mark, `ps-mark${todo ? " todo" : ""}`, ux - ms + (todo ? -8 : 12), uy + (phone ? 77 : 14), ms, ms), put(used, "", ux, uy)), pal);
 }
-const emptyCell = (name = "&nbsp;") => `<span class="bc-cell empty"><span class="bc-sew"><span class="bc-holes"></span><span class="bc-btn bc-ghost"></span><span class="bc-holes"></span></span><span class="bc-nm">${name}</span></span>`;
-// `attr` is the cell's whole wiring: a reward, a reset, or a doorway to a set.
-function buttonCell(D, attr, finish, name, worn, i, note = "") {
-  return `<button type="button" class="bc-cell${worn ? " worn" : ""}" ${attr} aria-pressed="${worn}" aria-label="${esc(name)}">` +
-    `<span class="bc-sew">${stitch(i * 5 + 2)}<span class="bc-btn">${D.miniButton(finish)}</span>${stitch(i * 5 + 4)}</span>` +
-    `<span class="bc-nm">${esc(name)}</span>${note ? `<span class="bc-note">${note}</span>` : ""}</button>`;
+
+function ticket({ phone, worn, button, mark, used, usedW: uw, todo }) {
+  const W = wide(phone), q = phone ? 8 : 10, o = phone ? 6 : 8, t = phone ? 7 : 8, pad = phone ? 10 : 13, a = q + o, uh = uw > 150 ? stampH(uw, 322, 212) : stampH(uw, 250, 220), uy = a + t + pad, ux = W - uy - uw, H = phone ? 304 : 276, pal = INK.finish[worn], nr = phone ? 9 : 10, tear = phone ? Math.round(H * .655) : ux - pad - t - o; let G = "", D = "", M = "";
+  for (let y = 1; y < H; y += 3.2) G += box(0, y, W, 1.3);
+  const c = phone ? 7 : 8, Y = H - q, X = W - q, shape = phone ? `M${q + c} ${q}H${X - c}A${c} ${c} 0 0 1 ${X} ${q + c}V${tear - nr}A${nr} ${nr} 0 0 0 ${X} ${tear + nr}V${Y - c}A${c} ${c} 0 0 1 ${X - c} ${Y}H${q + c}A${c} ${c} 0 0 1 ${q} ${Y - c}V${tear + nr}A${nr} ${nr} 0 0 0 ${q} ${tear - nr}V${q + c}A${c} ${c} 0 0 1 ${q + c} ${q}Z`
+    : `M${q + c} ${q}H${tear - nr}A${nr} ${nr} 0 0 0 ${tear + nr} ${q}H${X - c}A${c} ${c} 0 0 1 ${X} ${q + c}V${Y - c}A${c} ${c} 0 0 1 ${X - c} ${Y}H${tear + nr}A${nr} ${nr} 0 0 0 ${tear - nr} ${Y}H${q + c}A${c} ${c} 0 0 1 ${q} ${Y - c}V${q + c}A${c} ${c} 0 0 1 ${q + c} ${q}Z`;
+  // each half has its own milled frame, with a turned rosette let into every corner
+  const panel = ([x, y, w, h]) => { let l = "", s = "", ro = "", rb = ""; const run = (L, at) => { const n = Math.round(L / 2.9), u = L / n; for (let i = 0; i < n; i++) l += at((i + .5) * u); }; run(w - 2 * t, (v) => box(x + t + v - .65, y, 1.3, t) + box(x + t + v - .65, y + h - t, 1.3, t)); run(h - 2 * t, (v) => box(x, y + t + v - .65, t, 1.3) + box(x + w - t, y + t + v - .65, t, 1.3));
+    for (const [i, j] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const X = i ? x + w - t : x, Z = j ? y + h - t : y; s += box(X - 1, Z - 1, t + 2, t + 2); rb += circ(X + t / 2, Z + t / 2, t * .34); ro += circ(X + t / 2, Z + t / 2, t * .14); }
+    return P(V.ti, `M${x} ${y}h${w}v${h}h${-w}ZM${x + t} ${y + t}v${h - 2 * t}h${w - 2 * t}v${-(h - 2 * t)}Z`) + P(V.a, l) + line(box(x, y, w, h), V.a, 1.3) + line(box(x + t, y + t, w - 2 * t, h - 2 * t), V.a, 1.3) + P(V.a, s) + P(V.st, rb) + P(V.a, ro); };
+  const A = phone ? [a, a, W - 2 * a, tear - o - a] : [a, a, tear - o - a, H - 2 * a], B = phone ? [a, tear + o, W - 2 * a, H - a - tear - o] : [tear + o, a, W - a - tear - o, H - 2 * a];
+  // the band the button sits on: one woven repeat, mirrored about its middle and stopped by a rule
+  const bd = phone ? [B[0] + t, B[1] + t, B[2] - 2 * t, B[3] - 2 * t] : [A[0] + t, phone ? 0 : 128, A[2] - 2 * t, H - a - t - 128], mx = bd[0] + bd[2] / 2, my = bd[1] + bd[3] / 2, rows = Math.round(bd[3] / 11), rp = bd[3] / rows, per = bd[2] / Math.round(bd[2] / 44); for (let i = -1; i <= rows; i++) for (const s of [1, -1]) M += cut(row(bd[0], bd[0] + bd[2], (x) => bd[1] + (i + .5) * rp + s * rp * .98 * Math.cos((x - mx) / per * PI * 2 / 2), 2), () => .9, .1, .06);
+  const n = Math.round(((phone ? W : H) - 2 * q - 2 * nr - 6) / 7), L0 = q + nr + 3, L1 = (phone ? W : H) - q - nr - 3; for (let i = 0; i <= n; i++) { const v = mix(L0, L1, i / n); D += phone ? circ(v, tear, 1.5) : circ(tear, v, 1.5); }
+  const bw = Math.min(phone ? 250 : 288, bd[2] - (phone ? 30 : 34)), bh = phone ? 46 : 55, hx = a + t + (phone ? 11 : 17);
+  const art = `<rect width="${W}" height="${H}" fill="${V.a}"/>` + P(V.dp, G) + `<g transform="translate(1.6 2.2)">${P(V.k, shape, ' opacity=".75"')}</g>` + P(V.st, shape) + line(shape, V.k, 1.3) + P(V.ti, box(...bd), ' opacity=".62"') + clipTo(box(...bd), P(V.ln, M)) + (phone ? "" : P(V.a, box(bd[0], bd[1], bd[2], 1.3) + box(bd[0], bd[1] + 3, bd[2], .7))) + panel(A) + panel(B) + P(V.k, D) + words("Finishes", "What your start button wears", ["What your start", "button wears"], phone, hx, uy + (phone ? 31 : 42), phone ? 35 : 52);
+  const ms = phone ? (todo ? 56 : 64) : todo ? 74 : 84;
+  return tint(card("cv-n cv-tk", W, H, art, "Finishes", "What your start button wears", put(button, "cv-btn cta-try", mx - bw / 2, my - bh / 2, bw) + (phone ? put(mark, `ps-mark${todo ? " todo" : ""}`, ux - ms + (todo ? -8 : 12), uy + 74, ms, ms) : put(mark, `ps-mark${todo ? " todo" : ""}`, ux + uw / 2 - ms / 2, uy + uh + (todo ? 5 : -3), ms, ms)), put(used, "", ux, uy)), pal);
 }
-// They are start BUTTONS, so they are sewn onto a card, each real one held by two gold
-// cross-stitches. The first is the default, the gold marker: it is the card's reset, open to
-// everyone. Seasons and Pride stay doorways: each set opens on a refill card tucked under the main
-// one (.set-picker, shown and hidden by app.js in the DOM, never re-rendered), and a pinned
-// season or worn flag keeps saying which doorway it came from.
-function buttonCard(D) {
-  const buttons = ofKind("button");
-  const open = D.has(buttons[0].id);
-  const active = D.wear.button;
-  const rnd = active === D.RANDOM;
-  const level = buttons[0].level;
-  const gold = buttons.find((r) => r.id === "btn-gold");
-  const door = (id) => `data-open-set-picker="${id}" aria-controls="${id}" aria-expanded="false"`;
-  let cells = "", trays = "", i = 0;
-  // A stored "gold" (from before gold was the default again, or a random roll) is the same
-  // marker, so it lights this button too.
-  if (gold) cells += buttonCell(D, `data-reward-reset="button"`, "", gold.name, !rnd && (active === "" || active === "gold"), i++);
-  for (const r of buttons) {
-    if (r === gold) continue;
-    if (!open) { cells += emptyCell(); i++; continue; }
-    if (r.variants) {
-      const id = `setPicker-${r.id}`;
-      const worn = r.variants.find((v) => v.id === active);
-      cells += buttonCell(D, door(id), worn ? worn.id : r.payload.button, worn ? worn.name : r.name, !rnd && !!worn, i++,
-        `${worn ? "1 of " : ""}${r.variants.length} ${esc(r.name.split(" ").pop().toLowerCase())}`);
-      trays += refill(id, r.name, "one at a time", r.variants.map((v, k) =>
-        buttonCell(D, `data-reward="${r.id}" data-variant="${v.id}"`, v.id, v.name, active === v.id, 60 + k)).join(""));
-    } else {
-      cells += buttonCell(D, `data-reward="${r.id}"`, r.payload.button, r.name, !rnd && active === r.payload.button, i++);
-    }
-  }
-  return `<section class="rw-obj rw-button" style="--o:${T.button}">` +
-    head("Start buttons", rnd ? "a different one sewn on every time you open the notebook" : "the button on your front page", stamp(D, level)) +
-    `<div class="bc"><div class="bc-card"><div class="bc-hd"><span class="bc-no">No. ${level}</span><b>Assorted finishes</b><span class="bc-sub">sewn on by hand · ${buttons.length} to a card</span>` +
-    (open ? dieControl("button", rnd, "A different finish every visit") : "") + `</div>` +
-    `<div class="bc-grid">${cells}</div>${open ? "" : `<p class="rw-owe bc-owe">${buttons.length - 1} more finishes get sewn on at Mastery ${level}</p>`}${D.december ? decemberRow(D) : ""}</div>${trays}</div></section>`;
+
+function insert({ phone, tracks, on, mark, used, todo, door, level }) {
+  const W = wide(phone), m = phone ? 18 : 26, uw = phone ? 112 : 120, uh = stampH(uw, 250, 300), uy = phone ? 18 : 22, F = Math.round(uy + uh + uy) + (phone ? 0 : 5), sp = phone ? 27 : 30, rh = phone ? 31 : 38, n = tracks.length, beaten = tracks.filter((c) => c.beaten).length, rows = phone ? n : Math.ceil(n / 2), H = F + sp + rows * rh + (phone ? (door ? 78 : 21) : 28), x0 = m, x1 = W - m, ux = x1 - uw, gut = 28, cw = phone ? x1 - x0 : (x1 - x0 - gut) / 2; let T = "", G = "", K = "";
+  tracks.forEach((c, i) => { const cx = phone ? x0 : x0 + Math.floor(i / rows) * (cw + gut), y = F + sp + (phone ? 9 : 12) + (i % rows) * rh, b = y + rh - (phone ? 9 : 11), won = c.beaten;
+    // each track is a button: press it and its stamp goes on the insert, which takes the stamp's color
+    if (!todo) K += put(`<button type="button" class="cv-trk" data-brutal-view="${c.id}" aria-pressed="${c.id === on}" aria-label="${esc(c.name)}${won ? ", beaten" : ""}"></button>`, "", cx, y + 1, cw, rh - 2);
+    if (c.id === on && !todo) T += P(V.ti, box(cx, y + 2, cw, rh - 3));
+    T += P(V.ln, box(cx, y + rh - 1.2, cw, 1.2)) + ty(`A${i + 1}`, cx + 6, b, phone ? 11 : 12.4, "var(--c-no)") + hw(esc(c.name), cx + (phone ? 34 : 38), b + 1, phone ? 20 : 23, V.tx) + (won ? P(V.hd, stroke([[cx + cw - 24, b - 7], [cx + cw - 18, b - .5], [cx + cw - 5, b - 15]], 4.4, 1.4, .36)) : ""); });
+  // four little tapes, which is how the game rates them
+  const g = phone ? 1.12 : door ? 1.2 : 1.5, tape = (x, y) => `<g transform="translate(${f1(x)} ${f1(y)}) scale(${g})">${P(V.a, "M2.200 0h19.600a2.200 2.200 0 0 1 2.200 2.200v11.600a2.200 2.200 0 0 1-2.200 2.200h-19.600a2.200 2.200 0 0 1-2.200-2.200v-11.600a2.200 2.200 0 0 1 2.200-2.200Z")}${P(V.tk, "M3 2.400h18v7.400h-18Z")}${P(V.k, "M6.200 4h11.600a2.300 2.300 0 0 1 0 4.600h-11.600a2.300 2.300 0 0 1 0-4.600Z")}${P(V.tk, circ(7.2, 6.3, 1.25) + circ(16.8, 6.3, 1.25) + "M6.400 16l1.200-3.600h8.800l1.200 3.600Z")}</g>`;
+  for (let i = 0; i < 4; i++) G += tape(x0 + i * (phone ? 31 : door ? 34 : 43), phone ? 122 : door ? 107 : 128);
+  const spine = box(0, F, W, sp); let L = ""; for (let i = 0; i < 4; i++) L += box(0, F + 3.4 + i * 2.6, W, 1.3) + box(0, F + sp - 4.7 - i * 2.6, W, 1.3);
+  const lab = [todo ? "sealed" : "side A", todo ? `opens at Mastery ${level}` : beaten ? `${beaten} of ${n} beaten` : `${n} tracks`], z = phone ? 10.6 : 12, tw = (s) => s.length * z * .6;
+  const art = `<rect width="${W}" height="${H}" fill="${V.st}"/>` + P(V.a, spine) + P(V.k, box(0, F - .9, W, 1.8) + box(0, F + sp - .9, W, 1.8)) + P(V.tk, L, ' opacity=".5"') + P(V.a, box(x0 - 8, F + 1.4, tw(lab[0]) + 16, sp - 2.8) + box(x1 - tw(lab[1]) - 8, F + 1.4, tw(lab[1]) + 16, sp - 2.8)) + ty(lab[0], x0, F + sp / 2 + z * .33, z, V.tk) + ty(lab[1], x1, F + sp / 2 + z * .33, z, V.tk, "text-anchor:end") +
+    head("Brutal", x0 - 2, uy + (phone ? 34 : 44), phone ? 42 : 56, V.hd, V.k, V.ct) + say(phone ? ["The four hardest", "challenges"] : ["The four hardest challenges"], x0, uy + (phone ? 55 : 70), phone ? 10.6 : 12.4, V.tx, 1.42) + G + T;
+  const ms = phone ? (todo ? 52 : 60) : todo ? 76 : 92;
+  return tint(card("cv-n cv-jc", W, H, art, "Brutal", "The four hardest challenges", put(mark, `ps-mark${todo ? " todo" : ""}`, ux - ms + (todo ? -8 : 11), uy + (phone ? 52 : 4), ms, ms) + way(door, x0, phone ? H - 57 : 139) + K, put(used, "", ux, uy)), INK.brutal[on] || INK.brutal["ready-for-it"]);
 }
-// Snow day is not a pick. It is sewn on at the foot of the card, apart from the finishes, and
-// goes over whichever of them is worn all December (decemberFinishFor in app.js); pressing it
-// unpicks it or sews it back on (settings.decemberSnow). Sewn on, it is a real button held by
-// its cross-stitches, like every other on the card; unpicked, only the thread holes are left
-// where it was. It is open at every level, because it reaches every player's button, and it is
-// only on the card in December, the one month it does anything. The dated finishes (13 December,
-// Christmas Day and the rest) go over both, so neither of its lines says "all month".
-function decemberRow(D) {
+
+function album({ phone, mark, used, todo, slots, door }) {
+  const W = wide(phone), bind = phone ? 26 : 36, e = phone ? 9 : 11, fx = bind, fy = e, fw = W - bind - e, uw = phone ? 142 : 172, uh = stampH(uw, 322, 212), pad = phone ? 13 : 22, x0 = fx + pad, x1 = fx + fw - pad, ux = x1 - uw, uy = fy + pad + (phone ? 9 : 2), its = slots, g = phone ? 12 : 18, cw = (x1 - x0 - g * (its.length - 1)) / its.length, ms = phone ? 84 : 78, hz = phone ? 15.6 : 15.4, says = its.map(({ s, got }) => wrap(got ? s.name : s.hint || "No clue for this one.", Math.floor(cw / (hz * .4)))), all = its.every((o) => o.got), tall = Math.max(...says.map((l) => l.length)) - (phone ? 3 : 4), extra = all ? tall * 15 + (phone ? -14 : 17) : Math.max(0, tall) * 15, my = uy + uh + (phone ? 28 : 20), H = Math.round(my + ms + (phone ? 70 : 76) + extra + e + (phone ? (todo ? 38 : 64) : 8)), fh = H - 2 * e; let A = "", D = "", M = "";
+  // binder holes, two ruled frames (with every sticker found there are names here and no clues, so the page is cut shorter), and a sprig in each corner
+  const holes = [.2, .5, .8].map((k) => [bind / 2 - 1, H * k]), hr = phone ? 5.4 : 7;
+  holes.forEach(([x, y]) => { A += P("var(--cv-desk)", circ(x, y, hr)) + clipTo(circ(x, y, hr), P(V.k, `${circ(x, y, hr + 1)}`, ' opacity=".32"') + P("var(--cv-desk)", circ(x + 1.2, y + 1.8, hr))) + line(circ(x, y, hr), V.k, 1.2); });
+  const q = phone ? 13 : 17, inn = [fx + 4.5, fy + 4.5, fw - 9, fh - 9], notch = `M${inn[0] + q} ${inn[1]}h${inn[2] - 2 * q}v${q}h${q}v${inn[3] - 2 * q}h${-q}v${q}h${-(inn[2] - 2 * q)}v${-q}h${-q}v${-(inn[3] - 2 * q)}h${q}Z`;
+  const leaf = (x, y, r, l) => { const c = Math.cos(r), s = Math.sin(r), p = (u, v) => [x + u * c - v * s, y + u * s + v * c], d = [[0, 0], [l * .35, -l * .26], [l * .72, -l * .2], [l, 0], [l * .72, l * .2], [l * .35, l * .26], [0, 0]].map(([u, v]) => p(u, v)); return P(V.a, "M" + curve(d, 1).map((o) => f1(o[0]) + " " + f1(o[1])).join("L") + "Z") + P(V.st, stroke([p(l * .16, 0), p(l * .5, .1), p(l * .84, 0)], 1.1, 1)); };
+  const zc = q * .86; for (const [cx, cy, r] of [[fx, fy, 0], [fx + fw, fy, PI / 2], [fx + fw, fy + fh, PI], [fx, fy + fh, PI * 1.5]]) { const c = Math.cos(r), s = Math.sin(r), o = 5.4, X = cx + o * c - o * s, Y = cy + o * s + o * c; for (const a of [.12, PI / 4, PI / 2 - .12]) D += leaf(X, Y, r + a, a === PI / 4 ? zc * 1.12 : zc); }
+  // a gap for each: a shaded picture of what goes there, and what the catalogue says about it
+  const hl = phone ? 15 : 14.6; its.forEach(({ s, got }, i) => { const cx = x0 + i * (cw + g), bx = cx, by = my; A += P(V.ti, box(bx, by, cw, ms)) + line(box(bx, by, cw, ms), V.a, 1.3) + line(box(bx + 3.4, by + 3.4, cw - 6.8, ms - 6.8), V.a, .7);
+    if (todo && !got) for (let k = 0; k < 2; k++) A += P(V.ln, box(cx, by + ms + 19 + k * 16, k ? cw * .6 : cw, 1.2)); else says[i].forEach((t, k) => { A += hw(esc(t), cx, by + ms + 17 + k * hl, hz, V.tx); });
+    const z = ms - (phone ? 20 : 18); M += put(stickerArt(s), got ? "cv-got" : "cv-sil", cx + cw / 2 - z / 2, by + (ms - z) / 2, z, z); });
+  const art = `<rect width="${W}" height="${H}" fill="${V.st}"/>` + line(box(fx, fy, fw, fh), V.a, 1.5) + line(notch, V.a, .9) + D + A + head("Sticker hints", x0 - 2, uy + (phone ? 28 : 38), phone ? 26 : 43, V.hd, V.k, V.ct) + say(phone ? ["A nudge toward", "what's missing"] : ["A nudge toward what's missing"], x0, uy + (phone ? 47 : 64), phone ? 10.6 : 12.4, V.tx, 1.42);
+  const mk = phone ? (todo ? 48 : 54) : todo ? 66 : 78, mh = mk;
+  return tint(card("cv-n cv-al", W, H, art, "Sticker hints", "A nudge toward what's missing", M + put(mark, `ps-mark${todo ? " todo" : ""}`, ux - mk + (todo ? -6 : 10), uy + uh - mh + (phone ? 19 : 8), mk, mh) + way(door, x0, phone ? my + ms + extra + (todo ? 50 : all ? 78 : 66) : uy + 82), put(used, "", ux, uy)), INK.sticker.hints);
+}
+
+// The letter is written out in full, and the only words gone are the secrets' names. A name's bar can be any
+// length, so the bars take up each line's slack and the writing keeps a straight right edge.
+let pen; const span = (t, z) => { if (typeof document === "undefined") return t.length * z * .42; pen ||= document.createElement("canvas").getContext("2d"); pen.font = `700 ${z}px ${getComputedStyle(document.documentElement).getPropertyValue("--hand")}`; return pen.measureText(t).width; };
+const OPEN = ["For", "To earn", "For", "And for"];
+function write(lines, todo, z, w, said) {
+  const sp = span("a a", z) - span("aa", z), out = [[]]; let x = 0;
+  const add = (o) => { if (x && x + sp + o.w > w) { out.push([]); x = 0; } o.x = x ? x + sp : 0; x = o.x + o.w; out[out.length - 1].push(o); };
+  if (said) said.split(" ").forEach((t) => add({ t, w: span(t, z) }));
+  lines.forEach(([name, how], i) => { OPEN[i % 4].split(" ").forEach((t) => add({ t, w: span(t, z) })); const nw = span(name, z) * 1.06, end = todo ? "" : ","; let bw = nw + (end ? span(end, z) + 1 : 0); const room = w - x - sp;
+    // a name too long for what's left of the line runs on to the next one, as it would have when it was written
+    if (x && bw > room && room > 44 && bw - room > 34) { add({ bar: 1, end: "", w: room - .01 }); bw -= room; } add({ bar: 1, end, w: bw });
+    const s = how[0].toLowerCase() + how.slice(1) + "."; s.split(" ").forEach((t) => add(todo ? { bar: 1, end: "", run: 1, w: span(t, z) } : { t, w: span(t, z) })); });
+  // slack goes into the bars, or between the words where a line has no bar and is nearly full
+  out.forEach((l, k) => { if (k === out.length - 1) return; const e = l[l.length - 1], slack = w - e.x - e.w, bars = l.filter((o) => o.bar && !o.run); if (bars.length && slack < 90) { let d = 0; l.forEach((o) => { o.x += d; if (o.bar && !o.run) { o.w += slack / bars.length; d += slack / bars.length; } }); } else if (slack < sp * (l.length - 1) * .9) l.forEach((o, j) => { o.x += slack * j / (l.length - 1); }); });
+  return out;
+}
+
+function censored({ phone, mark, used, todo, lines, said, to, door, level }) {
+  const W = wide(phone), lb = phone ? 30 : 44, m = phone ? 16 : 26, uw = phone ? 112 : 120, uh = stampH(uw, 250, 300), uy = phone ? 18 : 22, x0 = lb + m, x1 = W - m, ux = x1 - uw, z = phone ? 20 : 23, rh = phone ? 26 : 29, bh = phone ? 14 : 16, text = write(lines, todo, z, x1 - x0, said), ly = Math.round(uy + uh + (phone ? 26 : 25)), n = text.length + 2, H = Math.round(ly + (n - 1) * rh + (phone ? (door ? (todo ? 56 : 80) : 24) : 24)); let N = "", L = "", R = "";
+  // the examiner's label down the edge: perforated along one side, ruled on the slant
+  const px = lb, per = 7, k = Math.round(H / per), u = H / k; let lab = `M0 0H${px}`; for (let i = 0; i < k; i++) lab += `V${f1(i * u + u * .22)}A${f1(u * .28)} ${f1(u * .28)} 0 0 0 ${px} ${f1(i * u + u * .78)}`; lab += `V${H}H0Z`;
+  for (let y = -lb; y < H; y += 5) L += `M0 ${f1(y)}L${lb} ${f1(y + lb)}v1.700L0 ${f1(y + 1.7)}Z`;
+  const tx = `OPENED BY EXAMINER ${level}`, tz = phone ? 11.4 : 13.4, tl = tx.length * tz * .6 + (tx.length - 1) * tz * .12, bx = lb / 2 - (phone ? 9 : 11) - 1, bw = phone ? 18 : 22;
+  const label = P(V.a, lab) + clipTo(lab, P(V.dp, L)) + P(V.st, box(bx, H / 2 - tl / 2 - 11, bw, tl + 22)) + line(box(bx, H / 2 - tl / 2 - 11, bw, tl + 22), V.k, 1.1) + `<text class="ty" transform="translate(${f1(bx + bw / 2 + tz * .32)} ${f1(H / 2 + tl / 2)}) rotate(-90)" style="font-size:${tz}px;fill:${V.tx};letter-spacing:.12em">${tx}</text>`;
+  const bar = (x, b, w) => { const y = b - bh + 2.4; return "M" + [[0, 1.1], [w * .3, .2], [w * .7, .7], [w, 0], [w + 1.2, bh * .5], [w - .4, bh], [w * .6, bh - .6], [w * .25, bh + .2], [.6, bh - .3], [-1, bh * .55]].map(([p, q]) => f1(x + p) + " " + f1(y + q)).join("L") + "Z"; };
+  const word = (t, x, b) => hw(esc(t), x, b, z, V.tx);
+  for (let i = 0; i < n; i++) R += box(x0, ly + i * rh + 5.5, x1 - x0, 1);
+  let T = word(`Dear ${to},`, x0, ly); text.forEach((l, i) => { const b = ly + (i + 1) * rh; let run = null; T += `<g>`;
+    // before it's earned the censor has gone along the whole line without lifting the pen
+    l.forEach((o, j) => { if (!o.bar) T += word(o.t, x0 + o.x, b); else if (o.run) { run ??= o.x; if (!l[j + 1]?.run) { N += bar(x0 + run, b, o.x + o.w - run); run = null; } } else { const e = o.end ? span(o.end, z) + 1 : 0; N += bar(x0 + o.x, b, o.w - e); if (e) T += word(o.end, x0 + o.x + o.w - e + 1.5, b); } }); T += "</g>"; });
+  const by = ly + (n - 1) * rh, yw = span("Yours, ", z); T += word("Yours,", x0, by); N += bar(x0 + yw + 4, by, phone ? 74 : 92);
+  const art = `<rect width="${W}" height="${H}" fill="${V.st}"/>` + P(V.k, lab, ' opacity=".28" transform="translate(1.6 1.2)"') + label + head("Secret hints", x0 - 2, uy + (phone ? 28 : 40), phone ? 29 : 47, V.hd, V.k, V.ct) + say(phone ? ["How to earn the", "secret charms"] : ["How to earn the secret charms"], x0, uy + (phone ? 48 : 66), phone ? 10.6 : 12.4, V.tx, 1.42) + P(V.ln, R) + T + P(V.k, N);
+  const ms = phone ? (todo ? 52 : 62) : todo ? 70 : 84;
+  return tint(card("cv-n cv-sc", W, H, art, "Secret hints", "How to earn the secret charms", put(mark, `ps-mark${todo ? " todo" : ""}`, ux - ms + (todo ? -8 : 11), uy + uh - ms - (phone ? 6 : 4), ms, ms) + way(door, x0, phone ? H - (todo ? 46 : 57) : uy + 86), put(used, "", ux, uy)), INK.secret.hints);
+}
+
+/* ---------------- the nine rewards ---------------- */
+function tape(D) {
+  const its = [{ id: "plain", name: "Plain tape", attr: `data-reward-reset="tape"`, open: true, at: 0 },
+    ...ofKind("tape").map((r) => ({ id: r.payload.tape, name: r.name, attr: `data-reward="${r.id}"`, open: D.has(r.id), at: r.level }))].map((it) => ({ ...it, art: `tape-${it.id}` }));
+  const on = its.find((it) => it.id === (D.wear.tape || "plain")) || its[0], owed = its.find((it) => !it.open), had = its.filter((it) => it.open).at(-1).at;
+  return section("tape", HUE.tape, swatches({ phone: D.phone, worn: on.id, todo: !had, mark: cancel(D, on.at || had || 1), used: stampOn(D, on.art, true, D.phone ? 112 : 120) }) +
+    sheet(D, D.phone ? inRows(its, 2) : [its], on, owed ? `One more at Mastery ${owed.at}` : `${capital(numberInWords(its.length))} forever stamps`));
+}
+
+function paper(D) {
+  const rs = ofKind("paper"), L = rs[0].level, open = D.has(rs[0].id);
+  const its = [{ id: "plain", name: "Plain paper", attr: `data-reward-reset="paper"`, open: true }, ...rs.map((r) => ({ id: r.payload.paper, name: r.name, attr: `data-reward="${r.id}"`, open: D.has(r.id) }))].map((it) => ({ ...it, art: `paper-${it.id}`, at: L }));
+  const on = its.find((it) => it.id === (D.wear.paper || "plain")) || its[0];
+  // a stock shows by day only, so the sheet says so before six presses at night do nothing
+  return section("paper", HUE.paper, lined({ phone: D.phone, worn: on.id, todo: !open, mark: cancel(D, L), used: stampOn(D, on.art, true, D.phone ? 158 : 177) }) +
+    sheet(D, inRows(its, D.phone ? 2 : 3), on, open ? `${capital(numberInWords(its.length))} forever stamps, for light mode` : `${capital(numberInWords(rs.length))} more at Mastery ${L}`));
+}
+
+const TRINKET_ORDER = ["star", "moon", "mirrorball", "heart", "snake", "pick", "coupe", "note", "lightning"];
+const HUES = ["Taylor Swift", "Fearless", "Speak Now", "Red", "1989", "reputation", "Lover", "folklore"];
+function trinkets(D) {
+  const rs = ofKind("trinket"), L = rs[0].level, open = D.has(rs[0].id), reward = (id) => rs.find((r) => r.payload.trinket === id);
+  const its = TRINKET_ORDER.filter((id) => id === "star" || reward(id)).map((id) => { const r = reward(id), name = r ? r.name : "Star trinket";
+    return { id, art: `trinket-${id}`, name, attr: r ? `data-reward="${r.id}"` : `data-reward-reset="trinket"`, open: !r || D.has(r.id), at: L }; });
+  its.push({ id: D.RANDOM, art: D.phone ? "trinket-random-wide" : "trinket-random", one: "trinket-random", wide: D.phone, name: "A different trinket on every bead", attr: `data-reward-random="trinket"`, open, at: L });
+  const on = its.find((it) => it.id === (D.wear.trinket || "star")) || its[0];
+  return section("trinket", HUE.trinket, envelope({ phone: D.phone, worn: on.id, hue: HUE.trinket, hues: HUES.map((a) => D.albumColors[a]), todo: !open, mark: cancel(D, L), used: stampOn(D, on.one || on.art, true, D.phone ? 112 : 119) }) +
+    sheet(D, D.phone ? [...inRows(its.slice(0, -1), 3), its.slice(-1)] : inRows(its, 5), on, open ? `${capital(numberInWords(its.length))} forever stamps` : `${capital(numberInWords(rs.length))} more at Mastery ${L}`));
+}
+
+function brutal(D) {
+  const open = D.superHard, c = D.brutal.find((x) => x.id === D.brutalView) || D.brutal[0];
+  const door = open ? `<button type="button" class="cv-go" data-open-brutal="${c.id}">${c.beaten ? `play ${esc(c.name)} again` : `take on ${esc(c.name)}`} ${D.arrow}</button>` : "";
+  return section("hard", HUE.hard, insert({ phone: D.phone, tracks: D.brutal, on: c.id, level: D.superHardLevel, todo: !open, door, mark: cancel(D, D.superHardLevel), used: stampOn(D, POSTAGE[`brutal-${c.id}`] ? `brutal-${c.id}` : "brutal-ready-for-it", open, D.phone ? 112 : 120) }));
+}
+
+function titles(D) {
+  const picked = D.title.picked, worn = MASTERY_TITLES.find((t) => t.payload.title === D.title.worn), L0 = TITLE_LEVELS[0];
+  const its = MASTERY_TITLES.map((t) => ({ id: t.payload.title, art: `title-${t.payload.title}`, name: `${t.name}. ${t.desc}`, attr: `data-title-wear="${t.payload.title}"`, open: D.has(t.id), at: t.level }));
+  const newest = { id: "", art: D.phone ? "title-newest-wide" : "title-newest", one: "title-newest", wide: D.phone, name: "Always wear my newest rank's title", attr: `data-title-wear=""`, open: !!worn, at: L0 };
+  const on = !worn ? null : picked ? its.find((it) => it.id === D.title.worn) : newest, next = TITLE_LEVELS.find((l) => !reached(D, l)), more = next && numberInWords(MASTERY_TITLES.filter((t) => t.level === next).length);
+  const top = letter({ phone: D.phone, title: worn ? worn.name : "", name: D.title.name, sign: !!worn && !D.title.name, todo: !worn, last: !!worn && worn.level === TITLE_LEVELS.at(-1), mark: cancel(D, worn ? worn.level : L0),
+    used: on ? stampOn(D, on.one || on.art, true, D.phone ? 112 : 120) : `<span class="cv-place">your first<br>title goes<br>here</span>` });
+  return section("title", HUE.title, top + sheet(D, D.phone ? [...inRows(its, 3), [newest]] : inRows([...its, newest], 4), on,
+    !next ? `${capital(numberInWords(its.length + 1))} forever stamps` : next === L0 ? `First ${more} at Mastery ${next}` : `${capital(more)} more at Mastery ${next}`));
+}
+
+function finishes(D) {
+  const rs = ofKind("button"), L = rs[0].level, open = D.has(rs[0].id), its = [];
+  const add = (r, id, name, variant) => its.push({ id, art: `finish-${id}`, name, attr: id === "gold" ? `data-reward-reset="button"` : `data-reward="${r.id}"${variant ? ` data-variant="${id}"` : ""}`, open: id === "gold" || D.has(r.id), at: L });
+  const one = (id) => { const r = rs.find((x) => x.id === id); add(r, r.payload.button, r.name); };
+  ["btn-gold", "btn-ink", "btn-blush", "btn-sky", "btn-meadow", "btn-ivy"].forEach(one);
+  for (const id of ["btn-seasons", "btn-pride"]) { const r = rs.find((x) => x.id === id); r.variants.forEach((v) => add(r, v.id, v.name, true)); }
+  const random = { id: D.RANDOM, art: D.phone ? "finish-random" : "finish-random-wide", one: "finish-random", wide: !D.phone, name: "A different finish every visit", attr: `data-reward-random="button"`, open, at: L };
+  const cutAt = (...ends) => ends.map((e, i) => its.slice(ends[i - 1] || 0, e));
+  const rows = D.phone ? cutAt(2, 4, 6, 8, 10, 13, 16, 18) : cutAt(3, 6, 10, 14, 18); if (D.phone) rows.at(-1).push(random); else rows.push([random]);
+  const on = [...its, random].find((it) => it.id === (D.wear.button || "gold")) || its[0], small = its.indexOf(on) > 5 || on === random, uw = D.phone ? (small ? 134 : 158) : small ? 138 : 177;
+  return section("button", HUE.button, ticket({ phone: D.phone, worn: on.id, button: D.button, usedW: uw, todo: !open, mark: cancel(D, L), used: stampOn(D, on.one || on.art, true, uw) }) +
+    sheet(D, rows, on, open ? `${capital(numberInWords(its.length + 1))} forever stamps` : `${capital(numberInWords(its.length))} more at Mastery ${L}`) + (D.december ? december(D) : ""));
+}
+// Snow day is not a pick. It goes over whichever finish is worn, all December (decemberFinishFor in app.js),
+// so it is its own slip under the sheet, a switch (settings.decemberSnow), open at every level because it
+// reaches every player's button, and only here in the one month it does anything. The dated finishes (13
+// December, Christmas Day, and the rest) go over both, so neither of its lines says "all month".
+function december(D) {
   const on = D.decemberSnow;
-  const sew = on ? `${stitch(71)}<span class="bc-btn">${D.miniButton("snowday")}</span>${stitch(73)}`
-    : `<span class="bc-holes"></span><span class="bc-btn bc-ghost"></span><span class="bc-holes"></span>`;
-  return `<button type="button" class="bc-cell bc-december${on ? " on" : ""}" data-december-snow aria-pressed="${on}">` +
-    `<span class="bc-sew">${sew}</span><span class="bc-dec-tx"><b>Every December</b>` +
-    `<span>${on ? "Snow day, except on special days." : "Your own button, except on special days."}</span>` +
-    `<i>${on ? "tap to unpick it" : "tap to sew it back on"}</i></span></button>`;
-}
-function refill(id, title, sub, members) {
-  return `<div class="bc-refill set-picker" id="${id}" hidden><div class="bc-refill-hd"><b>${esc(title)}</b><span>${sub}</span>` +
-    `<button type="button" data-open-set-picker="${id}">back to the card</button></div><div class="bc-grid">${members}</div></div>`;
+  return `<button type="button" class="ps-dec cta-try${on ? " on" : ""}" data-december-snow aria-pressed="${on}"><span class="ps-dec-b">${D.snowButton}</span><span class="ps-dec-t"><b>Every December</b><span>${on ? "Snow day, except on special days." : "Your own button, except on special days."}</span><i>${on ? "tap to turn it off" : "tap to turn it back on"}</i></span></button>`;
 }
 
-/* ================================================================
-   START BUTTON WORDS: the button, sketched
-   ================================================================ */
-// Every set of words is the start button itself, roughed out in charcoal on the page with no
-// colour (js/ctasketch.js). The words being worn are not sketched at all: their slot holds the
-// real button, in the finish chosen above, so it is both the choice and the preview, and there
-// is no separate "on your page" row. The sketches are sized to their words and wrap, and the
-// matchbox rides in the header as it does on the button card. Locked, the eight owed are blank
-// outlines, faint, since all eight arrive together and the words are the reward.
-// Designed on scripts/mastery/words-board.html (option E).
-function labelTape(D) {
-  const labels = ofKind("label");
-  const slots = [{ id: "", text: "Start writing", mark: "pencil" }, ...labels.map((r) => ({ id: r.payload.label, text: CTA_LABELS[r.payload.label].text, mark: CTA_LABELS[r.payload.label].mark, rid: r.id }))];
-  const open = labels.length > 0 && D.has(labels[0].id);
-  const level = labels.length ? labels[0].level : 12;
-  const rnd = D.wear.label === D.RANDOM;
-  const cells = slots.map((p, i) => {
-    const r = `--r:${(-.6 + jit(i + 200, .5)).toFixed(2)}deg`;
-    if (p.rid && !open) return `<span class="ls-pick owed" style="${r}" aria-hidden="true">${ctaSketch(p, i, { blank: true })}</span>`;
-    const worn = !rnd && D.wear.label === p.id;
-    const attr = p.rid ? `data-reward="${p.rid}"` : `data-reward-reset="label"`;
-    return `<button type="button" class="ls-pick${worn ? " worn" : ""}" style="${r}" ${pick(attr, worn, p.text)}>` +
-      (worn ? `<span class="ls-real">${D.nowButton()}</span>` : ctaSketch(p, i)) + `</button>`;
-  }).join("");
-  return `<section class="rw-obj rw-words" style="--o:${T.cta}">` +
-    head("Start button words", rnd ? "different words every visit" : "what the front-page button says",
-      (open ? dieControl("label", rnd, "Different words every visit") : "") + stamp(D, level)) +
-    `<div class="ls">${cells}</div>` +
-    (open ? "" : `<p class="rw-owe ls-owe">${labels.length} more get sketched in at Mastery ${level}</p>`) + `</section>`;
+function stickers(D) {
+  const L = D.stickerLevel, open = D.stickerHints, left = [...D.stickersLeft.filter((s) => s.hint), ...D.stickersLeft.filter((s) => !s.hint)], n = D.phone ? 2 : 4;
+  // when fewer are missing than there is room for, the gaps close up with ones already found
+  const slots = [...left.slice(0, n).map((s) => ({ s })), ...D.stickersFound.map((s) => ({ s, got: true }))].slice(0, n), more = left.length - Math.min(n, left.length);
+  const door = !open ? `<span class="cv-wait">opens at Mastery ${L}</span>` : left.length ? `<button type="button" class="cv-go" data-open-sticker-shelf>${more ? `${more} more in the drawer` : "open the drawer"} ${D.arrow}</button>` : `<span class="cv-wait">every sticker found</span>`;
+  return section("stick", HUE.stick, album({ phone: D.phone, slots, todo: !open, door, mark: cancel(D, L), used: stampOn(D, "sticker-hints", open, D.phone ? 142 : 172) }));
+}
+function secrets(D) {
+  const L = D.secretLevel, open = D.secretHints, all = !D.secrets.length;
+  const door = !open ? `<span class="cv-wait">opens at Mastery ${L}</span>` : all ? "" : `<button type="button" class="cv-go" data-open-secret-charms>read the hints ${D.arrow}</button>`;
+  return section("hint", HUE.hint, censored({ phone: D.phone, to: D.title.name || "you", level: L, todo: !open, door, said: all ? "that was all of them. You found every secret charm there is, so there's nothing left to cross out." : "",
+    lines: all ? [] : pickSecrets(D.secrets, D), mark: cancel(D, L), used: stampOn(D, "secret-hints", open, D.phone ? 112 : 120) }));
+}
+// Which secrets the letter gives away: ones you're still missing, a few at a time and different each day
+// (D.seed). Of a dozen handfuls it takes the first that fits and doesn't leave a word alone on the last line.
+function pickSecrets(list, D) {
+  const n = D.phone ? 3 : 4, short = list.filter((s) => s.desc.length < 62), from = short.length >= n ? short : list;
+  const w = D.phone ? 280 : 476, z = D.phone ? 20 : 23; let best = null;
+  for (let t = 0; t < 12; t++) {
+    const start = (D.seed + t * 5) % from.length, got = Array.from({ length: Math.min(n, from.length) }, (_, i) => from[(start + i) % from.length]).map((s) => [s.name, s.desc]);
+    const ls = write(got, false, z, w), last = ls.at(-1).at(-1), end = (last.x + last.w) / w, fits = ls.length <= (D.phone ? 7 : 5);
+    if (fits && end > .5) return got;
+    const score = (fits ? 1 : 0) + end; if (!best || score > best.score) best = { got, score };
+  }
+  return best.got;
 }
 
-/* ================================================================
-   STICKER HINTS: a backing sheet under glassine
-   ================================================================ */
-// The kiss-cut outlines of stickers not yet found, under glassine until the level; earned, each
-// shape carries its own hint line. Three states, because the thing it points at can run out: once
-// every sticker is stuck down there is nothing left on the sheet and no door. It has room for four
-// shapes, so the door counts the rest.
-function stickerSheet(D) {
-  const open = D.stickerHints;
-  const left = D.stickersLeft;
-  const shown = [...left.filter((s) => s.hint), ...left.filter((s) => !s.hint)].slice(0, 4);
-  const cells = shown.map((s, i) => `<span class="ss-cell"><span class="ss-cut" aria-hidden="true" style="--r:${jit(i + 120, 9).toFixed(0)}deg">${stickerArt(s)}</span>` +
-    `<span class="ss-hint">${open && s.hint ? esc(s.hint) : ""}</span></span>`).join("");
-  const more = left.length - shown.length;
-  const empty = shown.length ? "" : `<p class="ss-done">all ${D.stickerTotal} stuck down</p>`;
-  const what = !left.length ? "nothing left on the sheet to hint at" : "a nudge toward what's missing";
-  return `<section class="rw-obj rw-stick" style="--o:${T.stick}">` +
-    head("Sticker hints", what, stamp(D, D.stickerLevel)) +
-    `<div class="ss${open ? " open" : " shut"}"><div class="ss-sheet"><div class="ss-hd"><b>stickers</b><span>kiss-cut</span></div><div class="ss-grid">${cells}</div>${empty}` +
-    `<div class="ss-glass"><span>lifts at Mastery ${D.stickerLevel}</span></div></div>` +
-    (open && left.length ? `<button type="button" class="rw-door" data-open-sticker-shelf><span class="cta-run">${more ? `${more} more in the drawer` : "open the drawer"}${D.arrow}</span></button>` : "") + `</div></section>`;
+function buttonWords(D) {
+  const rs = ofKind("label"), L = rs[0].level, open = D.has(rs[0].id);
+  const its = [{ id: "start", name: "Start writing", attr: `data-reward-reset="label"`, open: true }, ...rs.map((r) => ({ id: r.payload.label, name: CTA_LABELS[r.payload.label].text, attr: `data-reward="${r.id}"`, open: D.has(r.id) }))].map((it) => ({ ...it, art: `words-${it.id}`, at: L }));
+  const random = { id: D.RANDOM, art: D.phone ? "words-random" : "words-random-wide", one: "words-random", wide: !D.phone, name: "Different words every visit", attr: `data-reward-random="label"`, open, at: L };
+  const on = [...its, random].find((it) => it.id === (D.wear.label || "start")) || its[0];
+  return section("words", HUE.cta, postcard({ phone: D.phone, button: D.button, todo: !open, mark: cancel(D, L), used: stampOn(D, on.one || on.art, true, D.phone ? 164 : 177) }) +
+    sheet(D, D.phone ? inRows([...its, random], 2) : [...inRows(its, 3), [random]], on, open ? `${capital(numberInWords(its.length + 1))} forever stamps` : `${capital(numberInWords(rs.length))} more at Mastery ${L}`));
 }
 
-/* ================================================================
-   SECRET HINTS: the locked diary
-   ================================================================ */
-const HEART = "M0 13 C-9.6 6.6 -12 -0.6 -8 -4.8 C-5 -7.8 -1.6 -6.4 0 -3.4 C1.6 -6.4 5 -7.8 8 -4.8 C12 -0.6 9.6 6.6 0 13 Z";
-const KEYHOLE = `<circle class="dy-kh" cx="0" cy="1" r="2.1"/><path class="dy-kh" d="M-1.1 2 L-1.8 6.6 H1.8 L1.1 2 Z"/>`;
-// Shut: the strap comes round from the back cover, folding over the page edges, and a heart lock
-// holds it to the front. Open: the strap hangs loose off the side, and the lock lies open on the page with its
-// key still in it. Three states, like the sticker sheet: once every secret charm is found, the
-// diary says so and offers no door.
-function diary(D) {
-  const open = D.secretHints;
-  const clasp = open
-    ? `<svg class="dy-clasp open" viewBox="0 0 124 160" aria-hidden="true"><path class="dy-strap" d="M50 18 H60 C68 18 72 24 72.6 34 L74 92 C74.2 97 71 100 66 100 H58 C53 100 50.4 97 50.4 92 Z"/>` +
-      `<path class="dy-stitch" d="M55.4 22 H60 C64.8 22 67.6 27 68 34 L69.2 92 C69.2 94.4 67.6 95.6 65.4 95.6 H58.6 C56.4 95.6 55 94.4 55 92"/>` +
-      `<rect class="dy-metal" x="54.6" y="86" width="15.6" height="10" rx="2"/>` +
-      `<g transform="translate(94 120) rotate(-10) scale(1.12)"><path class="dy-shackle" d="M-6 -4 V-12 a6 6 0 0 1 12 0 V-18"/><path class="dy-heart" d="${HEART}"/>${KEYHOLE}` +
-      `<path class="dy-keyshaft" d="M0 3.6 L4 24"/><path class="dy-keybit" d="M3.2 17 l-3.8 .9 M3.9 20.6 l-3.2 .8"/><circle class="dy-keybow" cx="5.2" cy="30.4" r="5.4"/><circle class="dy-keyhole" cx="5.2" cy="30.4" r="1.9"/>` +
-      `<path class="dy-ribbon" d="M8.4 34.6 C11 39.4 9.4 43.6 5.6 45 M9.4 33.4 C14.6 34.6 17.4 38.6 16 42"/></g></svg>`
-    : `<svg class="dy-clasp" viewBox="0 0 96 80" aria-hidden="true"><path class="dy-strap" d="M62 18 H26 C22 18 20 20 20 24 V38 C20 42 22 44 26 44 H62 C65.6 44 67 42.6 67 39 V23 C67 19.4 65.6 18 62 18 Z"/>` +
-      `<path class="dy-stitch" d="M63 22.4 H27 C25 22.4 24.4 23.4 24.4 25 V37 C24.4 38.6 25 39.6 27 39.6 H63"/>` +
-      `<rect class="dy-metal" x="15.4" y="24" width="15" height="14" rx="2.4"/><path class="dy-shackle" d="M17 44 V34 a6 6 0 0 1 12 0 V44"/>` +
-      `<g transform="translate(23 53)"><path class="dy-heart" d="${HEART}"/>${KEYHOLE}</g></svg>`;
-  const orn = `<svg class="dy-orn" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">` +
-    `<path d="M2 14 V6 Q2 2 6 2 H14 M6 9 Q6 6 9 6"/><path d="M86 2 H94 Q98 2 98 6 V14 M91 6 Q94 6 94 9"/>` +
-    `<path d="M98 86 V94 Q98 98 94 98 H86 M94 91 Q94 94 91 94"/><path d="M14 98 H6 Q2 98 2 94 V86 M9 94 Q6 94 6 91"/></svg>`;
-  const what = !open || D.secretsLeft ? "how to earn the secret charms" : "every secret charm found; nothing left to read";
-  const foot = !open ? `<p class="rw-owe dy-owe">the key comes at Mastery ${D.secretLevel}</p>`
-    : D.secretsLeft ? `<button type="button" class="rw-door" data-open-secret-charms><span class="cta-run">read the hints${D.arrow}</span></button>` : "";
-  return `<section class="rw-obj rw-hint" style="--o:${T.hint}">` +
-    head("Secret hints", what, stamp(D, D.secretLevel)) +
-    `<div class="dy${open ? " open" : " shut"}"><div class="dy-book"><span class="dy-pages"></span><div class="dy-cover">${orn}<span class="dy-title">Secrets</span><span class="dy-sub">do not read</span></div>` +
-    `${clasp}</div>${foot}</div></section>`;
+/* D: { issued, level, frac, dates, has(id), phone, art(id), wear: { tape, paper, trinket, button, label }, RANDOM,
+        albumColors, button, snowButton, december, decemberSnow, arrow, seed, title: { worn, picked, name },
+        superHard, superHardLevel, brutal: [{ id, name, beaten }], brutalView, stickerHints, stickerLevel,
+        stickersLeft: [sticker], stickersFound: [sticker], secretHints, secretLevel, secrets: [charm], earned, total } */
+const EACH = { tape, paper, trinket: trinkets, hard: brutal, title: titles, button: finishes, stick: stickers, hint: secrets, words: buttonWords };
+// What each reward is drawn from, over and above how far the passport has got. app.js draws a reward again only
+// when its key changes: drawing all nine takes a fifth of a second, and a press only ever changes one or two.
+const FROM = {
+  tape: (D) => D.wear.tape, paper: (D) => D.wear.paper, trinket: (D) => [D.wear.trinket, D.albumColors],
+  hard: (D) => [D.superHard, D.brutal, D.brutalView], title: (D) => D.title,
+  button: (D) => [D.wear.button, D.button, D.december, D.decemberSnow],
+  stick: (D) => [D.stickerHints, D.stickersLeft.map((s) => s.id)], hint: (D) => [D.secretHints, D.title.name, D.seed, D.secrets.map((s) => s.id)],
+  words: (D) => [D.wear.label, D.button],
+};
+export const REWARD_AREAS = Object.keys(EACH);
+export function rewardKey(name, D) {
+  return JSON.stringify([D.phone, D.issued, D.level, D.frac, D.dates, MASTERY_REWARDS.filter((r) => D.has(r.id)).length, FROM[name](D)]);
 }
-
-/* ================================================================
-   PRESTIGE TITLES: the card file
-   ================================================================ */
-const TIER_NAMES = ["Poet", "Bridge", "Chairman", "Showgirl"];
-const TIER_ROMAN = ["I", "II", "III", "IV"];
-const TIER_LEVELS = [...new Set(MASTERY_TITLES.map((t) => t.level))];
-// The worn title's drawing pin: a flat red head in ink, pushed in at a lean. It pins the card you
-// wear to the file and sits small on that card's label holder, so what is worn is marked by an
-// object, never a pen mark laid over it.
-const TITLE_PIN = `<svg class="tf-pin" viewBox="0 0 20 24" aria-hidden="true"><path d="M10.6 13.4 L9.4 22.6" class="tf-pin-n"/>` +
-  `<path d="M4.2 8.6 C3.6 4.4 6.6 1.8 10.4 2 C14.2 2.2 16.6 5 15.8 8.8 C15.2 11.6 12.8 13.6 10 13.5 C7 13.4 4.6 11.4 4.2 8.6 Z" class="tf-pin-h"/>` +
-  `<path d="M7.4 6.4 C8 5 9.2 4.4 10.4 4.5" class="tf-pin-g"/></svg>`;
-
-// The section shell; app.js's renderTitleStepper fills #titleStepper with titleFileHTML, so
-// browsing redraws only the file and never the rest of the page.
-function titlesShell() {
-  return `<section class="rw-obj rw-title" style="--o:${T.title}">` +
-    head("Prestige titles", `${numberInWords(MASTERY_TITLES.length)} titles, one worn on your Records page`) +
-    `<div id="titleStepper" class="tt tf"></div></section>`;
+export function rewardHTML(name, D) {
+  area = name; uid = 0;
+  return EACH[name](D);
 }
-
-/* Fifteen title cards in a drawer, filed behind four dividers, one a rank. Designed on
-   scripts/mastery/title-file-board.html (option A) after the first file read as a puzzle: it
-   never said what you wore or what level you were, its locked ranks wore the richest stock and
-   so shouted loudest, and tabs plus arrows were two ways round one box.
-   - The signature line on top answers "where am I": the worn title, your level, and whether it
-     was picked or follows your newest rank. Nothing else on the file states any of those, so the
-     foot is empty under the card you wear. Records prints a title beside a name and nowhere else,
-     so with no name signed the line says the title is waiting and the foot offers the way to sign.
-   - A tab says reached or not and nothing more. Locked, it drops its stock (a dashed outline on
-     the page) and reads "at 11" where the numeral was, so a prize rank can never outshout the
-     one you hold. The open tab is the top of its card, one piece with it.
-   - The drawer front carries a brass label holder per card in the rank, which is how a real
-     card drawer says what is inside. They replace the old arrows and "card 1 of 4" plate; never
-     put stepping arrows back beside them.
-   Every rank is cut from a finer stock than the one before: plain card, deckle edge, gilt edge,
-   black card with gold, and that stock lives on the card and on reached tabs only.
-   F: { view, worn, picked, signed, has(id), level, issued, frac }. Wired by data-title-view,
-   data-title-wear and data-title-sign. */
-export function titleFileHTML(F) {
-  const reachedL = (L) => F.issued && F.level >= L;
-  const v = F.view, t = MASTERY_TITLES[v];
-  const open = F.has(t.id), isWorn = t.payload.title === F.worn, k = TIER_LEVELS.indexOf(t.level);
-  const inTier = MASTERY_TITLES.filter((x) => x.level === t.level);
-  const wornT = MASTERY_TITLES.find((x) => x.payload.title === F.worn);
-  const you = F.issued ? `you're Mastery ${F.level}` : "";
-  const sig = wornT
-    ? `<div class="tf-sig"><span class="tf-sig-k">${F.signed ? "engraved on your records" : "waiting for your signature"}</span><span class="tf-sig-nm">${esc(wornT.name)}</span>` +
-      `<span class="tf-sig-cap">${you} · ${F.picked ? "your pick" : "follows your newest rank"}</span></div>`
-    : `<div class="tf-sig none"><span class="tf-sig-cap">${you ? `${you} · ` : ""}your first title comes at Mastery ${TIER_LEVELS[0]}</span></div>`;
-  const tabs = TIER_LEVELS.map((L, i) => {
-    const on = reachedL(L), here = i === k;
-    const first = MASTERY_TITLES.findIndex((x) => x.level === L);
-    return `<button type="button" class="tf-tab tier${i}${on ? " on" : ""}${here ? " here" : ""}" style="--i:${i}" data-title-view="${first}"` +
-      ` aria-label="Rank ${TIER_ROMAN[i]}, ${TIER_NAMES[i]}${on ? "" : `, opens at Mastery ${L}`}"${here ? ` aria-current="true"` : ""}>` +
-      `${tag(F, L, "tf-tag")}<span class="tf-tab-tx"><i>${on ? TIER_ROMAN[i] : `at ${L}`}</i><b>${TIER_NAMES[i]}</b></span></button>`;
-  }).join("");
-  const kick = !open ? `opens at Mastery ${t.level}`
-    : t.isDefault ? `comes with rank ${TIER_ROMAN[k]}` : `one of rank ${TIER_ROMAN[k]}'s ${["two", "three", "four"][inTier.length - 2] || inTier.length}`;
-  const card = `<div class="tf-card tier${k}${open ? "" : " lk"}">${isWorn ? TITLE_PIN : ""}<span class="tf-corner"><span class="rw-mk">${MASTERY_ICONS[MASTERY_TIER_ICONS[k]] || ""}</span></span>` +
-    `<span class="tc-kick">${kick}</span><span class="tc-title">${esc(t.name)}</span><span class="tc-desc">${esc(t.desc)}</span></div>`;
-  const holders = inTier.map((x) => {
-    const here = x === t, w = x.payload.title === F.worn;
-    return `<button type="button" class="tf-hold${here ? " here" : ""}${w ? " worn" : ""}" data-title-view="${MASTERY_TITLES.indexOf(x)}"` +
-      ` aria-label="${esc(x.name)}${w ? ", worn" : ""}"${here ? ` aria-current="true"` : ""}><span class="tf-lab">${esc(x.name)}</span>${w ? TITLE_PIN : ""}</button>`;
-  }).join("");
-  let act;
-  // The signature above already says when the first title comes, so the foot counts down to this
-  // card's own level; before the passport there is no level to count from.
-  if (!F.issued) act = `<span class="tt-act lock">the passport comes first</span>`;
-  else if (!open) { const n = Math.max(1, t.level - F.level); act = `<span class="tt-act lock">${n} level${n === 1 ? "" : "s"} to go</span>`; }
-  else if (!isWorn) act = `<button type="button" class="tt-act wear" data-title-wear="${t.payload.title}">wear this title</button>`;
-  else act = F.signed ? "" : `<button type="button" class="tt-act wear" data-title-sign>sign your records</button>`;
-  const reset = F.picked ? `<button type="button" class="tt-reset" data-title-wear="">always wear my newest rank's title</button>` : "";
-  return `${sig}<div class="tf-file"><div class="tf-tabs">${tabs}</div>${card}<div class="tf-box">${holders}</div></div><div class="tt-foot"><div class="tt-act-at">${act}</div>${reset}</div>`;
-}
-
-/* ================================================================
-   the board
-   ================================================================ */
-/* D: { issued, level, frac, dates, has(id), wear: { tape, paper, trinket, button, label }, RANDOM, albumColors,
-        superHard, superHardLevel, brutal: [{ id, name, beaten }], stickerHints, stickerLevel,
-        stickersLeft: [sticker], stickerTotal, secretHints, secretLevel, secretsLeft,
-        earned, total, miniButton(finish), nowButton(), arrow } */
 export function rewardBoardHTML(D) {
-  D.uid = 0;
-  const cells = [["tape", tapeRolls], ["paper", paperFan], ["trinket", trinketPins], ["hard", cassette], ["button", buttonCard],
-    ["words", labelTape], ["stick", stickerSheet], ["hint", diary], ["title", titlesShell]]
-    .map(([area, fn]) => `<div class="rw-cell" style="grid-area:${area}">${fn(D)}</div>`).join("");
-  return `<div class="rw"><div class="rw-head"><span class="mpp-kick" role="heading" aria-level="3">Rewards</span><span class="msc-note">what each stamp opens<i>&nbsp;·</i> <i>${D.earned} of ${D.total} in hand</i></span></div>` +
-    `<div class="rw-grid">${cells}</div></div>`;
+  return `<div class="rw"><div class="rw-head"><span class="mpp-kick" role="heading" aria-level="3">Rewards</span><span class="msc-note">what each stamp opens<i>&nbsp;·</i> <i>${D.earned} of ${D.total} in hand</i></span></div>${REWARD_AREAS.map((name) => rewardHTML(name, D)).join("")}</div>`;
 }

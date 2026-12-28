@@ -173,38 +173,15 @@ function control(document, { cls = "", tray = null, ...attrs }) {
 }
 const CSS = { escape: (s) => s };
 
-test("a pick on the reward board keeps keyboard focus on the control that was pressed", () => {
+test("a pick on the reward board keeps keyboard focus on the stamp that was pressed", () => {
   const document = doc();
-  const body = host(document, () => [{ "data-reward": "tape-dots" }, { "data-reward-reset": "tape" }, { "data-reward-random": "button" },
-    { "data-open-set-picker": "setPicker-btn-pride", "aria-controls": "setPicker-btn-pride" },
-    { "data-reward": "btn-pride", "data-variant": "pride-bi", tray: "setPicker-btn-pride" }]);
-  const { renderMasteryPage } = lift(APP, ["masteryFocusSelector", "renderMasteryPage"],
-    { document, CSS, $: (id) => (id === "masteryBody" ? body : null) });
-  for (const sel of ['[data-reward="tape-dots"]', '[data-reward-reset="tape"]', '[data-reward-random="button"]']) {
-    body.querySelector(sel).focus();
-    renderMasteryPage();
-    assert.ok(document.activeElement.matches?.(sel), sel);
-  }
-  // a pick inside a tray the redraw shuts goes back to the tray's door
-  body.querySelector('[data-variant="pride-bi"]').focus();
-  renderMasteryPage();
-  assert.equal(document.activeElement.attrs?.["aria-controls"], "setPicker-btn-pride");
-});
-
-test("stepping the title file keeps keyboard focus in the file", () => {
-  const document = doc();
-  const titles = ["a", "b", "c"].map((title) => ({ payload: { title } }));
-  const env = { document, MASTERY_TITLES: titles, _titleView: 0, wornTitleValue: () => "a", settings: {} };
-  const file = host(document, () => [0, 1, 2].flatMap((i) => [
-    { cls: "tf-tab" + (i === env._titleView ? " here" : ""), "data-title-view": String(i) },
-    { cls: "tf-hold" + (i === env._titleView ? " here" : ""), "data-title-view": String(i) }]));
-  env.$ = () => file;
-  const { renderTitleStepper } = lift(APP, "renderTitleStepper", env);
-  for (const cls of ["tf-tab", "tf-hold"]) {
-    file.querySelector(`.${cls}[data-title-view="2"]`).focus();
-    env._titleView = 2;
-    renderTitleStepper();
-    assert.ok(document.activeElement.matches?.(`.${cls}[data-title-view="2"]`), cls);
+  const stamps = [{ "data-reward": "tape-dots" }, { "data-reward-reset": "tape" }, { "data-reward-random": "button" }, { "data-title-wear": "" }, { "data-title-wear": "curator" },
+    { "data-brutal-view": "one" }, { "data-reward": "btn-pride", "data-variant": "pride-bi" }, { "data-reward": "btn-pride", "data-variant": "pride-pan" }];
+  const body = host(document, () => stamps);
+  const { masteryFocusSelector } = lift(APP, "masteryFocusSelector", { CSS });
+  for (const attrs of stamps) {
+    const found = body.querySelector(masteryFocusSelector(control(document, attrs)));
+    assert.deepEqual(found.attrs, attrs);
   }
 });
 

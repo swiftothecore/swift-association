@@ -228,20 +228,6 @@ function tracingSVG(L, frac, pre) {
     traced(stampBody(L, sp, "", uid), sp.shape, `rotate(${(wide ? tilt(L) / 3 : tilt(L)).toFixed(1)})`, 0, frac) + `</svg>`;
 }
 
-// A stamp's outline pencilled in dashes at the angle it will land, with its level number: what a
-// ladder's tags are cut from (rewardboard.js). Level 9 is two stamps crossed, and a number set
-// where their rings cross can't be read, so a tag is cut from the half that opens titles, the one
-// thing on a ladder it stands for. `frac` inks the outline round in red pen, as on a tracing.
-const GHOST_LINE = `class="mpp-ghost-fr" stroke-width="1.30" stroke-dasharray="2.50 3.20"`;
-function ghostSVG(L, frac) {
-  const shape = STAMPS[L].shape === "double" ? "circle" : STAMPS[L].shape, wide = shape === "banner";
-  const vb = wide ? "-80 -40 160 80" : "-41 -41 82 82";
-  return `<svg class="mpp-stamp mpp-ghost" viewBox="${vb}" aria-hidden="true" focusable="false">` +
-    `<g transform="rotate(${(wide ? tilt(L) / 3 : tilt(L)).toFixed(1)})">${outline(shape, GHOST_LINE)}` +
-    (frac > 0 ? `<g filter="url(#stampInk1)">${outline(shape, `class="mpp-trace" pathLength="1" stroke-dasharray="${frac.toFixed(3)} 1"`)}</g>` : "") + `</g>` +
-    `<text class="mpp-ghost-n" x="0" y="${wide ? 7 : 5}" text-anchor="middle" font-size="${wide ? 22 : 17}">${L}</text></svg>`;
-}
-
 const fmt = (n) => Math.round(n).toLocaleString("en-GB");
 
 /* d: { issued, total, gate, level, inCur, span, frac, complete, step, sheen, hover, climb,
@@ -252,15 +238,12 @@ const fmt = (n) => Math.round(n).toLocaleString("en-GB");
 /* The results screen's level-up spread (celebrateMastery) prints single stamps and slots off
    the same table, so the stamp you are shown at the end of a run is the one on the page. */
 export const passportStamp = (L, date, pre = "lvu") => stampSVG(L, date, pre);
-export const passportGhost = (L, frac = 0) => ghostSVG(L, frac);
 // `pre` as for passportStamp: a tracing carries the stamp's own arc lettering, and so its ids.
 export const passportTracing = (L, frac = null, pre = "lvt") => tracingSVG(L, frac, pre);
 export const passportCaption = (L) => STAMPS[L] ? STAMPS[L].caption : "";
 // The level's whole haul, for a line with the room to say it (the results card).
 export const passportOpens = (L) => STAMPS[L] ? STAMPS[L].opens || STAMPS[L].caption : "";
 export const passportStampInk = (L) => pressInk(STAMPS[L] ? STAMPS[L].tile : "title");
-// A tag's ink, for the stamp half passportGhost cuts it from.
-export const passportTagInk = (L) => tileInk(STAMPS[L].tile2 || STAMPS[L].tile);
 
 /* ISSUED, pressed the way NOT YET ISSUED is (one office, two verdicts), in the laurel green of the
    title tile, for the one level-up spread that has no stamp of its own yet: the unlock. */

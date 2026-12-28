@@ -64,20 +64,6 @@ test("a run that is not Classic, Infinite or Daily still earns the birthday and 
   for (const id of ["play-on-taylors-birthday", "play-between-midnight-and-1am", "play-whole-game-in-3am-hour"]) assert.ok(!plain.includes(id), id);
 });
 
-/* ---------- The Mastery reward board ---------- */
-
-test("opening a set tray does not glide the page when motion is reduced", () => {
-  const src = liftSource(APP, "renderMasteryPage");
-  const line = src.split("\n").find((l) => l.includes("tray.scrollIntoView("));
-  const glide = (reduced) => {
-    let how;
-    new Function("opening", "tray", "motionReduced", "door", line)(true, { scrollIntoView: (o) => { how = o.behavior; } }, () => reduced, null);
-    return how;
-  };
-  assert.notEqual(glide(true), "smooth");
-  assert.equal(glide(false), "smooth");
-});
-
 /* ---------- The desk calendar's seasons ---------- */
 
 test("Coyhaique keeps southern seasons like the rest of Chile", async () => {
