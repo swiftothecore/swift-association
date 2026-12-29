@@ -34592,6 +34592,7 @@ function advanceRound(options = {}) {
   input.classList.remove("reject-pulse");
   clearTimeout(rejectFlashTimer);
   $("rejectFlash").classList.remove("show", "is-going");
+  $("playArea").style.minHeight = "";   // the room a refusal took (softRejectFlash)
   hideDropdown();
   renderVerseMeter("");                 // reset the live verse gauge for the new round
   // Every challenge opens on its briefing, which is not mounted yet for focusRoundInput to see.
@@ -35844,6 +35845,12 @@ function softRejectFlash(html, keep, good = false) {
   el.classList.remove("show", "is-going");
   void el.offsetWidth;
   el.classList.add("show");
+  // The note hangs under the line and takes no room of its own, so on a page with no help left under the line its
+  // second row ran off the foot of the paper. The paper comes down to hold it, and stays down until the next page.
+  // offsetHeight, since the note is still sliding in.
+  const play = $("playArea");
+  if (play) play.style.minHeight = Math.max(parseFloat(play.style.minHeight) || 0,
+    Math.ceil(el.parentElement.getBoundingClientRect().bottom - play.getBoundingClientRect().top + el.offsetHeight)) + "px";
   // What the note lies on steps aside for it. The rest of the help stays: this is when somebody stuck wants it.
   const foot = el.querySelector(".rf-text").getBoundingClientRect().bottom;
   for (const id of ["hintBtn", "passRow"]) $(id)?.classList.toggle("under-note", $(id).getBoundingClientRect().top < foot);

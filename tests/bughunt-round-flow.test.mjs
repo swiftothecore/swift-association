@@ -136,6 +136,27 @@ test("a soft reject that wipes the line takes the gauge down with it", () => {
   assert.deepEqual(meter, [""]);
 });
 
+test("the paper comes down to hold a refusal that needs two rows, and goes back up on the next page", () => {
+  const box = (top, bottom) => ({ getBoundingClientRect: () => ({ top, bottom }) });
+  const el = { classList: { add() {}, remove() {}, toggle() {} }, offsetWidth: 0 };
+  const play = { ...box(400, 440), style: { minHeight: "" } };
+  const flash = { ...el, offsetHeight: 49, parentElement: box(400, 440), querySelector: () => ({ innerHTML: "", ...box(440, 484) }) };
+  const input = { value: "", focus() {}, ...el };
+  const ctx = vm.createContext({
+    $: (id) => ({ songInput: input, rejectFlash: flash, playArea: play })[id] || null, hideDropdown() {},
+    renderVerseMeter() {}, setTimeout: () => 0, clearTimeout() {},
+    dropdownItems: [], activeIndex: 0, rejectFlashTimer: null, focusRoundInput() {},
+    performance, rejectShownAt: 0, REJECT_STAYS_MS: 4000, REJECT_GOES_MS: 340, endRejectFlash() {},
+  });
+  vm.runInContext(source("softRejectFlash"), ctx);
+  vm.runInContext("softRejectFlash('two rows')", ctx);
+  assert.equal(play.style.minHeight, "89px");
+  flash.offsetHeight = 30;
+  vm.runInContext("softRejectFlash('one row')", ctx);
+  assert.equal(play.style.minHeight, "89px", "a shorter note after it does not pull the paper up mid-page");
+  assert.match(app, /\$\("playArea"\)\.style\.minHeight = "";/, "a new page starts at its own height");
+});
+
 /* ---------- Album Focus's "in the title" note ---------- */
 
 test("Album Focus's in-the-title note names only the album's own songs", () => {
