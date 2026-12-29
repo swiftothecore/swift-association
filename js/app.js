@@ -42421,6 +42421,8 @@ function setChoiceHTML(key, name, desc, options) {
 // Your era, as the twelve album colours rather than a browser dropdown. The player
 // already picked it this way at first run (.fr-era), and a choice that is *about* a
 // colour should not be made from a list of names.
+// A phone has two chips across, and these two titles are too long for one (.set-era-short).
+const ERA_CHIP_SHORT = { "The Tortured Poets Department": "Tortured Poets", "The Life of a Showgirl": "Life of a Showgirl" };
 function setEraGridHTML() {
   const pal = albumPalette();
   const chip = (val, label, colour) => {
@@ -42428,7 +42430,7 @@ function setEraGridHTML() {
     return `<button type="button" class="fr-era set-era${val ? "" : " set-era--none"}${on ? " is-selected" : ""}" ` +
       `data-era-pick="${escapeHtml(val)}" aria-pressed="${on}"${colour ? ` style="--era-c:${colour}"` : ""}>` +
       `<span class="fr-era-dot"${colour ? ` style="background:${colour}"` : ""}></span>` +
-      `<span class="fr-era-name">${escapeHtml(label)}</span></button>`;
+      `<span class="fr-era-name">${ERA_CHIP_SHORT[val] ? `<span class="set-era-long">${escapeHtml(label)}</span><span class="set-era-short">${ERA_CHIP_SHORT[val]}</span>` : escapeHtml(label)}</span></button>`;
   };
   const chips = STUDIO_ALBUMS.map((a) => chip(a, a, pal[a] || "#8b8272")).join("") +
     chip("", "No favourite yet", "");
@@ -43080,35 +43082,19 @@ function showOpenDivider() {
   const gap = parseFloat(getComputedStyle(rail).columnGap) || 0;
   rail.scrollLeft = tabs.slice(0, Math.max(0, before)).reduce((sum, t) => sum + t.offsetWidth + gap - 7, 0);
 }
-// On a computer the sheet is centred for each divider as it opens, then keeps its top edge for as long
-// as that divider is up, so a choice that makes the page longer (Custom's boxes, Large text) grows it
-// downwards only. Centred the whole time, the button just pressed slid out from under the pointer and
-// a second click landed on the setting below it. The dividers are held with it. In a short window the
-// sheet fills the screen anyway, and along the top of a narrow one it already hangs from its top.
-function seatSettings() {
-  const shell = document.querySelector("#settingsModal .settings-shell"), first = $("settingsTabs").firstElementChild;
-  shell.classList.remove("is-seated");
-  if (!first || !$("settingsModal").classList.contains("open")
-      || !window.matchMedia("(min-width: 765px) and (min-height: 561px)").matches) return;
-  const top = Math.round(shell.getBoundingClientRect().top);
-  shell.style.setProperty("--seat-top", `${top}px`);
-  shell.style.setProperty("--seat-tabs", `${first.getBoundingClientRect().top - top}px`);
-  shell.classList.add("is-seated");
-}
 function showSettingsPanel(id) {
   if (!settingsPanels().some((p) => p.id === id)) id = settingsPanels()[0].id;
   settingsPanel = id;
   shutSlip();   // a question left on one tab is not still open on the way back
   // The body was built for the width the modal opened at; a phone-only divider that has since
   // come into reach (a rotation) has no panel yet, so the body is drawn again with it.
-  if (!$(`set-panel-${id}`)) { renderSettingsBody(); seatSettings(); return; }
+  if (!$(`set-panel-${id}`)) { renderSettingsBody(); return; }
   $("settingsBody").querySelectorAll(".set-panel").forEach((p) => { p.hidden = p.id !== `set-panel-${id}`; });
   if (id === "keepsakes") fillSettingsKeepsakes();
   mountSmallDesk();
   renderSettingsTabs();
   const card = document.querySelector("#settingsModal .settings-card");
   if (card) card.scrollTop = 0;   // a new divider opens at the top of its page
-  seatSettings();
   const tab = $(`set-tab-${id}`);
   if (tab) { try { tab.focus({ preventScroll: true }); } catch (_) { tab.focus(); } }
 }
@@ -43206,6 +43192,15 @@ function renderSettingsBody() {
         setCheckHTML("sparkles", "Sparkles", "bursts on a streak, and a few when you finish a lyric line"),
         setCheckHTML("timerTension", "Timer tension", "sparks, dark edges, a shaking word, and a red 3,\u00a02,\u00a01"),
       ])
+    ) +
+    // Here and not on Display: it falls and drifts, Reduce motion stops it, and Display is long enough to scroll without it.
+    setSection("The season",
+      setChecklistHTML([
+        setCheckHTML("seasonalEffects", "Seasonal effects", "falling snow in December, leaves around Halloween"),
+        setCheckHTML("settledSnow", "Settled snow", "builds up on the desk through December"),
+        // The "Every December" slip under Mastery's finishes, again: the same setting, and only while it has something to change.
+        ...(isDecember(todayKey()) ? [setCheckHTML("decemberSnow", "Snowy start button", "off shows your own button")] : []),
+      ])
     );
   panels.gameplay =
     setSection("Turning the page",
@@ -43229,7 +43224,10 @@ function renderSettingsBody() {
     setSection("Daily challenge",
       setChecklistHTML([
         setCheckHTML("hideDailyScore", "Seal my Daily result", "until you press OPEN on the bracelet’s tag"),
-      ])
+      ]) +
+      // The day it is here dates the desk and the calendars too, but the Daily is what a player comes looking for it over.
+      setSelectHTML("timezone", "Time zone", "sets today’s date, and when the next Daily comes", tzOpts) +
+      `<p class="set-note" id="zoneNote">${zoneSays()}</p>`
     ) +
     setSection("Coming and going",
       setOpensHTML() +
@@ -43237,11 +43235,6 @@ function renderSettingsBody() {
         setCheckHTML("confirmLeave", "Confirm before leaving a run", "asks for a second press"),
       ])
     );
-  // The day it is here dates the desk, the calendars, and the Daily, so it goes with the other dates, on Display.
-  const dayZone =
-      setSelectHTML("timezone", "Time zone", "sets today’s date, and when the next Daily comes", tzOpts) +
-      `<p class="set-note" id="zoneNote">${zoneSays()}</p>`;
-  // With no row for the desk (a phone), what is left under this heading is the weather, and it says so.
   // No row where no desk is drawn: under 1120px (DESK_WIDE, and .desk-items in styles.css) it would change nothing.
   const onDesk = !DESK_WIDE.matches ? "" : setChoiceHTML("deskDensity", "Desk decorations", "objects on the desk beside the page", [{ val: "full", label: "Full" }, { val: "quiet", label: "Quiet" }, { val: "bare", label: "Bare" }, { val: "custom", label: "Custom" }]);
   panels.display =
@@ -43256,19 +43249,10 @@ function renderSettingsBody() {
         setCheckHTML("colorBlindAlbums", "Colour-blind album colours", "colours easier to tell apart", setPaletteHTML()),
       ])
     ) +
-    setSection(onDesk ? "On the desk" : "The season",
-      onDesk +
-      setChecklistHTML([
-        setCheckHTML("seasonalEffects", "Seasonal effects", "falling snow in December, leaves around Halloween"),
-        setCheckHTML("settledSnow", "Settled snow", "builds up on the desk through December"),
-        // The "Every December" slip under Mastery's finishes, again: the same setting, and only while it has something to change.
-        ...(isDecember(todayKey()) ? [setCheckHTML("decemberSnow", "Snowy start button", "off shows your own button")] : []),
-      ])
-    ) +
+    (onDesk && setSection("On the desk", onDesk)) +
     setSection("Dates and times",
       setChoiceHTML("weekStart", "Week starts on", "for every calendar in the notebook", [{ val: "mon", label: "Monday" }, { val: "sun", label: "Sunday" }]) +
-      setChoiceHTML("clock", "Time format", "", [{ val: "12", label: "1:13 PM", say: "12-hour" }, { val: "24", label: "13:13", say: "24-hour" }]) +
-      dayZone
+      setChoiceHTML("clock", "Time format", "", [{ val: "12", label: "1:13 PM", say: "12-hour" }, { val: "24", label: "13:13", say: "24-hour" }])
     );
   panels.sound =
     setSection("",
@@ -44501,7 +44485,6 @@ function openSettings() {
   renderSettingsBody();
   m.classList.add("open");
   showOpenDivider();   // it was drawn before the modal had a width
-  seatSettings();
   m.setAttribute("aria-hidden", "false");
   document.body.classList.add("modal-open");   // freeze the page behind the modal
   containDialogBackground(m);
@@ -52125,7 +52108,6 @@ async function init() {
   $("customModalCloseBtn").addEventListener("click", closeCustomModal);
   $("customModalScrim").addEventListener("click", closeCustomModal);
   $("settingsModal").addEventListener("wheel", routeSettingsWheel, { passive: false });
-  window.addEventListener("resize", seatSettings);
   document.addEventListener("keydown", handleSettingsPageArrow, true);
   $("settingsBody").addEventListener("keydown", walkAnswerRow);
   $("settingsBody").addEventListener("click", reseatAnswerRow);

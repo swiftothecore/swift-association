@@ -21730,16 +21730,14 @@
     position: static; transform: none; width: 100%; max-height: calc(100vh - 40px);
     padding-top: 0; scroll-padding-top: 74px;   /* the head sticks to the top of it (.settings-nav), and is 74px tall */
   }
-  /* One size of sheet, so turning a divider leaves the title and close where they were. This is as tall as
-     Notebook, the first page, in each text size, and a shorter page has ruled paper left over. --sheet-more is
-     room for a line under the title. A window under 561px tall is filled by every page anyway. */
+  /* On a computer the sheet hangs from one top edge whichever divider is open, and is as tall as what is on it,
+     so the title, close, and the dividers never move: only the bottom edge does. A choice that makes the page
+     longer grows it downwards too. The edge is where an 848px page (Gameplay, the longest)
+     is centred, so in a window 900px tall every page fits whole. The least height keeps paper behind every divider. A shorter window is filled by every page. */
   @media (min-width: 765px) and (min-height: 561px) {
-    #settingsModal .settings-card { min-height: min(628px + var(--sheet-more, 0px) + 16.5 * var(--text-size-adjust), 100vh - 40px); }
+    #settingsModal .settings-shell { --sheet-top: max(20px, 50vh - 424px); top: var(--sheet-top); transform: translateX(calc(-50% - 42px)); max-height: none; }
+    #settingsModal .settings-card { min-height: 340px; max-height: calc(100vh - var(--sheet-top) - 20px); }
   }
-  /* Held where it was centred while one divider is open (seatSettings in js/app.js). */
-  #settingsModal .settings-shell.is-seated { top: var(--seat-top); transform: translateX(calc(-50% - 42px)); max-height: none; }
-  #settingsModal .settings-shell.is-seated .settings-card { max-height: calc(100vh - var(--seat-top) - 20px); }
-  #settingsModal .settings-shell.is-seated .settings-tabs { top: var(--seat-tabs); bottom: auto; }
   .settings-tabs {
     position: absolute; left: 100%;
     display: flex; flex-direction: column; gap: 5px;
@@ -21785,6 +21783,7 @@
   @media (min-width: 765px) {
     .settings-tabs { top: 0; bottom: 0; justify-content: center; pointer-events: none; }
     .set-tab { z-index: -1; pointer-events: auto; }
+    @media (min-height: 561px) { .settings-tabs { top: 74px; bottom: auto; } }   /* from the foot of the head down */
     .set-tab.active { z-index: 1; margin: 0 -9px 0 0; padding-left: 17px; }
   }
   /* The open divider already has a reinforced coloured edge, so keyboard paging
@@ -22124,7 +22123,6 @@
   /* Over a live page, a line under the title says the clock is stopped, and the sheet's least height grows by it. */
   .settings-clock { margin: 0 0 14px; font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); line-height: 1.5; color: var(--ink-soft); }
   .settings-clock[hidden] { display: none; }
-  #settingsModal .settings-card:has(> .settings-clock:not([hidden])) { --sheet-more: 32px; }
 
   .set-section { margin: 0 0 18px; }
   .set-section:not(:first-child):has(> .set-section-title) { margin-top: 20px; }
@@ -22345,7 +22343,8 @@
      album you picked when you opened the game, plus a "no favourite" chip with a
      hollow dot: the one way back out of a choice a dropdown got for free. */
   .set-era-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; }
-  @media (max-width: 520px) { .set-era-grid { grid-template-columns: 1fr; } }
+  .set-era-short { display: none; }
+  @media (max-width: 520px) { .set-era-long { display: none; } .set-era-short { display: inline; } }
   .set-era { padding: 7px 10px; font-size: calc(17px + var(--text-size-adjust)); }
   /* Twelve albums fill six tidy rows; the thirteenth chip is the odd one out in every
      sense, so it runs the full width as a footer instead of leaving a hole beside it. */
