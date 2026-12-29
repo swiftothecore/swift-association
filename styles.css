@@ -6824,7 +6824,7 @@
   .tbt-end .bg-end-actions { max-width: none; margin: 0; }
   /* The two small buttons, off the same left edge as the words they close. */
   .tbt-end .tbt-keep { justify-content: flex-start; max-width: none; margin: 11px 0 0; }
-  .tbt-end .tbt-keep [data-keepsake-label] { width: auto; }   /* two have room for their words where three do not */
+  .tbt-end .tbt-keep [data-keepsake-label] { width: auto; } 
   /* The longest replay label of any ending: on the narrowest phones it gives up its mark to share the row. */
   @container (max-width: 280px) { .tbt-end .end-key.is-again .end-key-mark { display: none; } }
   /* The rubber stamp the back cover uses, in this game's own words, on a slip of the sleeve's label
@@ -6850,7 +6850,8 @@
     .tbt-end-words > :not(.tbt-end-time) { flex: 0 0 100%; }
     .tbt-stamp { right: -10px; bottom: -14px; font-size: calc(9.5px + var(--text-size-adjust)); letter-spacing: 1px; }
     .tbt-end .tbt-keep { gap: 8px; }
-    .tbt-keep .bracelet-action { flex: 1 1 0; }
+    .tbt-keep .bracelet-action { flex: 1 1 0; min-width: 0; }
+    .tbt-keep .bg-keep-rest { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   }
   @media (max-width: 350px) {
     .tbt-end-head { column-gap: 16px; }
@@ -8556,6 +8557,9 @@
     .bg-back-keep .bracelet-action[data-state] { max-width: 58px; gap: 3px; padding-inline: 2px; }
     .bg-back-keep .bracelet-action:is([data-state="busy"], [data-state="failed"]) .keepsake-ic { display: none; }
     .bg-back-keep .bracelet-action[data-state="failed"] .bg-keep-lab { white-space: normal; }
+    /* Three do not fit beside the small print, so they take a row of their own, in equal thirds. */
+    .bg-back-keep.is-three { width: 100%; margin-left: 0; }
+    .bg-back-keep.is-three .bracelet-action { flex: 1 1 0; min-width: 0; max-width: none; }
     .bg-tracks { display: block; }
     /* Small print, and still nothing a player is meant to read goes under 10px. */
     :is(.bg-track-note, .bg-track-pts, .bg-track-n, :where(.bg-back:not(.rl-back)) .bg-back-label) { font-size: calc(10.5px + var(--text-size-adjust)); }
@@ -21316,10 +21320,6 @@
   button.friend-tag { display: block; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
   /* At the foot of an open challenge's card, where it copies the link to that challenge. */
   .dare-tag.friend-tag { pointer-events: auto; cursor: pointer; margin: 24px 0 2px 2px; max-width: 100%; }
-  /* Under a bonus run's ending, centred as its keys are. */
-  .bg-dare { display: flex; justify-content: center; margin: 8px auto 0; padding-bottom: 24px; }
-  .bg-dare .dare-tag.friend-tag { margin: 16px 0 0; }
-  .tbt-end .bg-dare { padding-bottom: 0; justify-content: flex-start; }
   @media (hover: hover) { .dare-tag:hover svg { animation: tag-swing 0.9s ease-out; } }
   body:is([data-reduce-motion="on"], [data-anim-speed="instant"]) .dare-tag svg { animation: none; }
   .dare-tag:active { translate: 0 1px; }

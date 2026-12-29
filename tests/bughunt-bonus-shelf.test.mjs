@@ -106,7 +106,7 @@ test('the back cover listing masks a censored word on the page', () => {
     recordBonusRun: () => ({ best: 0, plays: 1, sweep: 0, isBest: true, isSweepBest: false }),
     foldBonusRunCharms() {}, disarmBonusQuit() {}, bonusBest: () => 0, paintBonusScore() {}, forgetPageUp() {}, bonusRemark: () => '',
     endlessRemark: () => '', fmtTimeFine: String, bonusCover: () => '', bonusCharmRow: () => '', endRow: () => '',
-    bonusDareRow: () => '', wireBonusDare() {},
+    shareGameButton: () => '', wireShareGame() {},
     wireBonusCharmRow() {}, holdBonusFocus() {}, sayNext() {}, touchFirst: () => false, BG_TICK: '', BG_CROSS: '', BG_DASH: '', BG_ARROW_L: '', BG_ARROW_R: '',
     TITLE_IS_ANSWER: new Set(), inkPast: () => 0, cardKeepsake: () => '', holdEnding() {}, ENDING_STILL_MS: 0, fitTracks() {}, trackWatch: { disconnect() {}, observe() {} },
     document: { body: fakeEl() },

@@ -35,7 +35,7 @@ function cover(id, { hows = "rrrrrrwwww", tracks = list(hows), score = 6, best =
     TITLE_IS_ANSWER: new Set(["name-that-song", "so-many-signs", "the-capitals"]), bonusCharmRow: () => "[the finds]", endRow: () => "[the keys]",
     saveBackPNG: (e, how) => took.push(how), ...over,
   };
-  lift(APP, ["endBonusRun", "dotted", "cardKeepsake"], env).endBonusRun();
+  lift(APP, ["endBonusRun", "dotted", "cardKeepsake", "keepsakeButton"], env).endBonusRun();
   const html = env.$("bonusPlayBody").innerHTML;
   return { html, els, took, run: env.bonusBackRun, rows: [...html.matchAll(/<li class="bg-track.*?<\/li>/g)].map((m) => m[0]),
     small: /bg-back-foot"><span>(.*?)<\/span>/.exec(html)[1].replace(/<i class="bg-dot"> <\/i>/g, " · ").replace(/\u00a0/g, " ") };

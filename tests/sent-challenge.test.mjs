@@ -105,3 +105,23 @@ test("every zine's share scrap has a tear of its own", () => {
   assert.equal(new Set(torn).size, 14);
   for (const id of torn) assert.ok(cfg.includes(`id: "${id}"`), id);
 });
+
+test("a bonus run's ending copies the game it was a run of, and gives the button its word back", async () => {
+  const press = async (works, phone) => {
+    const env = { sent: null, said: "", label: [], bonusInvite: (g) => "link to " + g.id, copyToClipboard: async (w) => { env.sent = w; return works; }, clearTimeout() {}, setTimeout(fn) { env.back = fn; },
+      matchMedia: () => ({ matches: phone }), setKeepsakeLabel(_b, words, state) { env.label = [words, state]; }, sayAfresh(_el, words) { env.said = words; } };
+    const btn = { addEventListener(_t, fn) { btn.press = fn; } };
+    env.$ = (id) => (id === "shareGameBtn" ? btn : null);
+    lift(["wireShareGame"], env).wireShareGame({ id: "track-by-track" });
+    await btn.press();
+    return env;
+  };
+  const env = await press(true, false);
+  assert.equal(env.sent, "link to track-by-track");
+  assert.deepEqual(env.label, ["Link copied", "kept"]);
+  assert.match(env.said, /^Link copied/);
+  env.back();
+  assert.deepEqual(env.label, ["Share", ""]);
+  assert.deepEqual((await press(true, true)).label, ["Copied", "kept"]);
+  assert.equal((await press(false, true)).label[1], "failed");
+});

@@ -15541,11 +15541,30 @@ const KEEPSAKE_SAVE_MARK =
 
 /* The results page's own two picture buttons, set in the last line of a card. A phone shows the first
    word of each and says both. The second word sits outside the label, so "Copied" replaces the pair. */
-function cardKeepsake(copyId, saveId, what) {
-  const btn = (id, word, mark) => `<button type="button" id="${id}" class="bracelet-action">${mark}` +
+function keepsakeButton(id, word, mark) {
+  return `<button type="button" id="${id}" class="bracelet-action">${mark}` +
     `<span class="bg-keep-lab"><span data-keepsake-label>${word}</span><span class="bg-keep-rest"> picture</span></span></button>`;
-  return `<span class="bg-back-keep" role="group" aria-label="Save the ${what}">` +
-    btn(copyId, "Copy", KEEPSAKE_COPY_MARK) + btn(saveId, "Save", KEEPSAKE_SAVE_MARK) + `</span>`;
+}
+function cardKeepsake(copyId, saveId, what, more = "") {
+  return `<span class="bg-back-keep${more && " is-three"}" role="group" aria-label="${more ? "Save or share" : "Save"} the ${what}">` +
+    keepsakeButton(copyId, "Copy", KEEPSAKE_COPY_MARK) + keepsakeButton(saveId, "Save", KEEPSAKE_SAVE_MARK) + more + `</span>`;
+}
+/* The third of them, on a bonus run's ending: not the picture but the game, as a link to play it. It sits
+   with the other two because all three are things to take away from the run. */
+const shareGameButton = () =>
+  `<button type="button" id="shareGameBtn" class="bracelet-action" data-tip="Copy a link for a friend">` +
+    `<svg viewBox="0 0 24 24" class="keepsake-ic keepsake-ic--copy" aria-hidden="true">${SHARE_MARK}</svg>` + KEPT_TICK +
+    `<span class="bg-keep-lab"><span data-keepsake-label>Share</span><span class="bg-keep-rest"> game</span></span></button>`;
+function wireShareGame(g) {
+  const btn = $("shareGameBtn");
+  let back = null;
+  btn.addEventListener("click", async () => {
+    const ok = await copyToClipboard(bonusInvite(g));
+    clearTimeout(back);
+    setKeepsakeLabel(btn, !ok ? "Didn’t copy" : matchMedia("(max-width: 560px)").matches ? "Copied" : "Link copied", ok ? "kept" : "failed");   // a third of a phone holds the one word
+    sayAfresh($("bonusSr"), ok ? "Link copied. Paste it to a friend." : "The copy didn’t work.");
+    back = setTimeout(() => setKeepsakeLabel(btn, "Share", ""), 2600);
+  });
 }
 
 // One line in pen under the game's name. Kept in the shelf's own record-shop voice, and read
@@ -15875,11 +15894,6 @@ function bonusCharmRow() {
    #bonusPlayBody and nothing has cleared it, so ← back turns straight onto the run you just
    finished. It also keeps the no-URL invariant honest for free: routeTo pushes nothing for a
    `from` with no slug, so the charms panel opens without putting a run in the address bar. */
-// The game itself, to send on: last on the ending, under the run's own things. A record given up has none.
-const bonusDareRow = () => `<div class="bg-dare">${dareTagHTML()}</div>`;
-function wireBonusDare(root, g) {
-  wireDareTag(root.querySelector("[data-dare]"), g.name, bonusInvite(g), (words) => sayAfresh($("bonusSr"), words));
-}
 function wireBonusCharmRow(root) {
   root.querySelectorAll(".bg-charm-go").forEach((b) =>
     b.addEventListener("click", (e) => tapCharm(e, b, "bonusplay")));
@@ -16148,10 +16162,10 @@ function endBonusRun() {
         `</div>` +
         `<ol class="bg-tracks${bonusBackRun.named ? " is-named" : ""}" id="bgTracks">${tracks}</ol>` +
         // The run's only souvenir, taken off the page the way the bracelet is, by the same two
-        // buttons. They ride at the end of the card's own small print rather than under it,
+        // buttons, with the game's own link after them. They ride at the end of the card's own small print rather than under it,
         // because what they copy is the card they sit in.
         `<div class="bg-back-foot"><span>${dotted(foot)}</span>` +
-          cardKeepsake("saveBackBtn", "downloadBackBtn", "back cover") +
+          cardKeepsake("saveBackBtn", "downloadBackBtn", "back cover", shareGameButton()) +
         `</div>` +
       `</div>` +
       /* THREE ACTIONS: back, the same again, and the OTHER SIDE of the same game. The third is
@@ -16174,10 +16188,10 @@ function endBonusRun() {
       `</div>` +
       // The run's charms, under the ways on, where the results page keeps its finds: the keys
       // stay in one place however well the run went.
-      bonusCharmRow() + bonusDareRow() +
+      bonusCharmRow() +
     `</div>`;
   wireBonusCharmRow($("bonusPlayBody"));
-  wireBonusDare($("bonusPlayBody"), bonusGame);
+  wireShareGame(bonusGame);
   holdBonusFocus();
   holdEnding(ENDING_STILL_MS);
   forgetPageUp();   // a run stopped with its writing line still open has the page up for the keyboard
@@ -17514,7 +17528,7 @@ function tokenRouteHTML() {
 
 let challUnlockedAt = 0;   // when a pointer last tore a ticket (see startFromCard)
 
-// The tag on its side, at the foot of a challenge's card and of a bonus run's ending. It copies the link
+// The tag on its side, at the foot of a challenge's card. It copies the link
 // and says so in its own hand, then goes back.
 const dareTagHTML = () => `<button type="button" class="friend-tag dare-tag" data-dare>${lyingTag("DARE A FRIEND", "copy the link")}</button>`;
 function wireDareTag(tag, name, invite, say) {
@@ -18446,7 +18460,7 @@ function endTrackRun() {
      same two reasons. */
   foldTrackCharms(snapped, rec);
   trackCard = { album: trackSheet.album, secs: snapped, total: trackSheet.total, wrong: trackWrong, rec };
-  closeTrackSheet(trackEndHead(rec, snapped), bonusCharmRow() + bonusDareRow());
+  closeTrackSheet(trackEndHead(rec, snapped), bonusCharmRow());
   wireTrackKeep();
 }
 
@@ -18503,7 +18517,6 @@ function closeTrackSheet(head, finds = "") {
     `</div>` + finds;
   $("bonusPlayBody").prepend(card);
   wireBonusCharmRow(card);
-  wireBonusDare(card, bonusGame);
   // Said aloud as well, in place of the last answer's "track six next", once the page has taken the keyboard. A time is
   // said as one: "0:21.20" is read out as "zero twenty-one point twenty", or a digit at a time.
   const aloud = (text) => asSentences(text.replace(/(\d+):(\d\d\.\d\d)/g, (_, m, s) => timeSaid(m * 60 + +s)).replace(/\s·\s/g, ", "));
@@ -18547,14 +18560,14 @@ function closeTrackSheet(head, finds = "") {
    one given up kept no time, so there is nothing to show. Written down as the run ends, because the
    sheet is torn down by the time a picture might be asked for. */
 let trackCard = null;
-const TRACK_COPY_FACE = $("saveBraceletBtn").innerHTML;   // read before a phone may reword that button for its share sheet: this one copies
-// The results page's own two buttons, drawing and words, so there is one pair of them in the notebook.
+// The back cover's own three buttons, one word each on a phone.
 function trackKeepRow() {
-  return `<div class="bracelet-actions tbt-keep" role="group" aria-label="Save the finished album">` +
-    `<button type="button" class="bracelet-action" id="tbtCopyBtn">${TRACK_COPY_FACE}</button>` +
-    `<button type="button" class="bracelet-action" id="tbtSaveBtn">${$("downloadBraceletBtn").innerHTML}</button></div>`;
+  return `<div class="bracelet-actions tbt-keep" role="group" aria-label="Save or share the finished album">` +
+    keepsakeButton("tbtCopyBtn", "Copy", KEEPSAKE_COPY_MARK) + keepsakeButton("tbtSaveBtn", "Save", KEEPSAKE_SAVE_MARK) +
+    shareGameButton() + `</div>`;
 }
 function wireTrackKeep() {
+  wireShareGame(bonusGame);
   for (const [id, intent] of [["tbtCopyBtn", "copy"], ["tbtSaveBtn", "download"]])
     $(id).addEventListener("click", (e) => saveKeepsakePNG(e, { btn: e.currentTarget, meta: buildTrackMeta,
       copy: copyBraceletCard, download: exportBraceletCard, noun: "album sheet", intent }));
