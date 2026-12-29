@@ -22120,7 +22120,7 @@
     #settingsModal .btn-close::before { width: 11px; height: 11px; margin: 0; }
   }
 
-  /* Over a live page, a line under the title says the clock is stopped, and the sheet's least height grows by it. */
+  /* Over a live page, a line under the title says the clock is stopped. */
   .settings-clock { margin: 0 0 14px; font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); line-height: 1.5; color: var(--ink-soft); }
   .settings-clock[hidden] { display: none; }
 
