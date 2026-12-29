@@ -233,17 +233,17 @@ test("a week over two months keeps its heading to one line, with the dash spaced
 
 /* ---------- A friend's bracelet ---------- */
 
-const friend = (over = {}) => lift(APP, ["readFriend", "friendLink", "takeFriendFromAddress", "keptFriend", "isOwnStrand"], Object.assign(over, {
-  FRIEND_SHAPE: new RegExp(app.match(/const FRIEND_SHAPE = \/(.*)\/;/)[1]), STUDIO_ALBUMS, TOTAL_ROUNDS, LAUNCH_DATE, DAILY_FRIEND_KEY, SITE_URL: "https://x", todayKey: () => "2026-12-28",
+const friend = (over = {}) => lift(APP, ["dailySerial", "readFriend", "friendLink", "takeFriendFromAddress", "keptFriend", "isOwnStrand"], Object.assign(over, {
+  FRIEND_SHAPE: new RegExp(app.match(/const FRIEND_SHAPE = \/(.*)\/;/)[1]), FIRST_FRIEND_SHAPE: new RegExp(app.match(/const FIRST_FRIEND_SHAPE = \/(.*)\/;/)[1]), SERIAL_DIGITS: 4, STUDIO_ALBUMS, TOTAL_ROUNDS, LAUNCH_DATE, DAILY_FRIEND_KEY, SITE_URL: "https://x", todayKey: () => "2026-12-28",
   keyPlus: (k, n) => new Date(Date.parse(k) + n * 864e5).toISOString().slice(0, 10),
   strandMarks: new Function("TOTAL_ROUNDS", "STUDIO_ALBUMS", app.match(/const strandMarks = [\s\S]*?\.join\(""\);/)[0] + "return strandMarks")(TOTAL_ROUNDS, STUDIO_ALBUMS), ...over }));
-const GOOD = "2026-12-28.dheg0jbaicf0l.104";
+const GOOD = "16dhegxjbaicfxl104", FIRST = "2026-12-28.dheg0jbaicf0l.104";   // the same result, as it is copied now and as it first was
 
 test("a copied result comes back as the strand it was", () => {
   const roundAlbums = [...STUDIO_ALBUMS, "Holiday"], roundResults = roundAlbums.map((_, i) => i !== 4);
   const link = friend({ roundResults, roundAlbums, dailyShareTime: 96.6 }).friendLink("2026-12-28");
-  assert.equal(link, "https://x/?friend=2026-12-28.abcd0fghijkls.97");
-  const got = friend().readFriend(new URL(link).searchParams.get("friend"));
+  assert.equal(link, "https://x/?16abcdxfghijkls97");
+  const got = friend().readFriend(new URL(link).search.slice(1));
   assert.deepEqual([got.day, got.score, got.time, got.results, got.albums.slice(0, 4), got.albums[12]], ["2026-12-28", 12, 97, roundResults, STUDIO_ALBUMS.slice(0, 4), null]);
   assert.equal(STUDIO_ALBUMS.length, 12, "a thirteenth album wants a letter in FRIEND_SHAPE");
 });
@@ -251,8 +251,12 @@ test("a copied result comes back as the strand it was", () => {
 test("anything but that exact shape, for a day that has a ticket, is no friend at all", () => {
   const { readFriend } = friend();
   assert.ok(readFriend(GOOD));
+  assert.deepEqual(readFriend(FIRST), readFriend(GOOD), "a link sent before they were shortened is the same strand");
+  assert.ok(readFriend("17dhegxjbaicfxl"), "a friend further east is a day ahead");
+  assert.equal(readFriend("1dhegxjbaicfxl").day, LAUNCH_DATE);
+  for (const bad of ["16", GOOD + "\n", " " + GOOD, GOOD.toUpperCase(), "16dhegxjbaicfx", "16dhegxjbaicfxm", "16dheg0jbaicf0l", "16dhegxjbaicfxl99999", "0dhegxjbaicfxl", "016dhegxjbaicfxl", "18dhegxjbaicfxl", "99999dhegxjbaicfxl", "dhegxjbaicfxl"]) assert.equal(readFriend(bad), null, JSON.stringify(bad));
   assert.ok(readFriend("2026-12-29.dheg0jbaicf0l"), "a friend further east is a day ahead");
-  for (const bad of [null, "", "2026-12-28", GOOD + ".1", GOOD + "\n", " " + GOOD, GOOD.toUpperCase(), "2026-12-28.dheg0jbaicf0", "2026-12-28.dheg0jbaicf0m", "2026-12-28.dheg0jbaicf0l.99999", "2026-12-28.dheg0jbaicf0l.-1",
+  for (const bad of [null, "", "2026-12-28", FIRST + ".1", FIRST + "\n", " " + FIRST, FIRST.toUpperCase(), "2026-12-28.dheg0jbaicf0", "2026-12-28.dheg0jbaicf0m", "2026-12-28.dheg0jbaicf0l.99999", "2026-12-28.dheg0jbaicf0l.-1",
     "2027-02-30.dheg0jbaicf0l", "2026-13-45.dheg0jbaicf0l", "2026-12-12.dheg0jbaicf0l", "2026-12-30.dheg0jbaicf0l", "9999-01-01.dheg0jbaicf0l", "<img src=x onerror=alert(1)>"]) assert.equal(readFriend(bad), null, JSON.stringify(bad));
 });
 
@@ -263,9 +267,12 @@ test("the link is taken off the address, and kept only if its day is not over", 
     friend(env).takeFriendFromAddress();
     return [env.bar, store[DAILY_FRIEND_KEY] || null, env.friendHere?.day || null];
   };
-  assert.deepEqual(open("?friend=" + GOOD + "&intro=0"), ["/?intro=0", GOOD, null]);
-  assert.deepEqual(open("?friend=" + GOOD, { full: true }), ["/", null, "2026-12-28"], "this visit has it all the same");
-  assert.deepEqual(open("?friend=" + GOOD.replace("-28", "-27")), ["/", null, "2026-12-27"]);
+  assert.deepEqual(open(`?${GOOD}&intro=0`), ["/?intro=0", GOOD, null]);
+  assert.deepEqual(open(`?${GOOD}=&fbclid=a`), ["/?fbclid=a", GOOD, null], "as some apps hand a bare key on");
+  assert.deepEqual(open("?" + GOOD, { full: true }), ["/", null, "2026-12-28"], "this visit has it all the same");
+  assert.deepEqual(open("?" + GOOD.replace("16", "15")), ["/", null, "2026-12-27"]);
+  assert.deepEqual(open("?friend=" + FIRST + "&intro=0"), ["/?intro=0", FIRST, null]);
+  assert.deepEqual(open("?friend=" + FIRST.replace("-28", "-27")), ["/", null, "2026-12-27"]);
   assert.deepEqual(open("?friend=%3Cb%3E"), ["/", null, null]);
   assert.deepEqual(open("?word=love"), [undefined, null, null]);
 });

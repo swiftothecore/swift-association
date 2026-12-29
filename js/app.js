@@ -24786,21 +24786,27 @@ function dailyAlbumShort(dateStr, first = "her debut") {
    There is no server, no name, and nothing that says who did better. The score is counted off the marks, never read, so the two
    cannot disagree. Anybody can still write a link by hand, which is harmless only while nothing here ranks: nothing may.
    The address is open to anybody, so nothing but this exact shape is read, a day that has a ticket, and none of it is printed.
-   A mark is a studio album's letter in STUDIO_ALBUMS order, s for a song off any other shelf, or 0 for a miss. */
-const FRIEND_SHAPE = /^(\d{4}-\d{2}-\d{2})\.([a-ls0]{13})(?:\.(\d{1,4}))?$/;
+   A mark is a studio album's letter in STUDIO_ALBUMS order, s for a song off any other shelf, or x for a miss.
+   The whole of it is the address's one bare key, "?17jafghbjldsacs26": the Daily's number, the marks, the seconds. The marks are
+   all letters, which is what parts the two numbers, so a miss can never go back to being a 0. The first links spelled it out,
+   "?friend=2026-12-29.jafghbjldsacs.26" with 0 for a miss. They are in people's chats, so they are read for good. */
+const FRIEND_SHAPE = /^([1-9]\d{0,4})([a-lsx]{13})(\d{1,4})?$/;
+const FIRST_FRIEND_SHAPE = /^(\d{4}-\d{2}-\d{2})\.([a-ls0]{13})(?:\.(\d{1,4}))?$/;
 const strandMarks = (results, albums) => Array.from({ length: TOTAL_ROUNDS }, (_, i) => {
   const at = STUDIO_ALBUMS.indexOf(albums[i]);
-  return !results[i] ? "0" : at < 0 ? "s" : String.fromCharCode(97 + at);
+  return !results[i] ? "x" : at < 0 ? "s" : String.fromCharCode(97 + at);
 }).join("");
 function friendLink(dateStr) {
   const secs = Math.round(dailyShareTime || 0);
-  return `${SITE_URL}/?friend=${dateStr}.${strandMarks(roundResults, roundAlbums)}` + (secs > 0 && secs < 9999 ? "." + secs : "");
+  return `${SITE_URL}/?${+dailySerial(dateStr)}${strandMarks(roundResults, roundAlbums)}` + (secs > 0 && secs < 9999 ? secs : "");
 }
 function readFriend(raw) {
-  const [, day, marks, secs] = FRIEND_SHAPE.exec(raw || "") || [];
+  const short = FRIEND_SHAPE.exec(raw || "");
+  const [, when, strand, secs] = short || FIRST_FRIEND_SHAPE.exec(raw || "") || [];
+  const day = short ? keyPlus(LAUNCH_DATE, when - 1) : when, marks = (strand || "").replaceAll("0", "x");
   // A friend further east can be a day ahead. Date.parse lets February 30 by, so the day has to come back as it went in.
   if (!day || Number.isNaN(Date.parse(day)) || keyPlus(day, 0) !== day || day < LAUNCH_DATE || day > keyPlus(todayKey(), 1)) return null;
-  const results = [...marks].map((c) => c !== "0");
+  const results = [...marks].map((c) => c !== "x");
   return { day, marks, results, albums: [...marks].map((c) => STUDIO_ALBUMS[c.charCodeAt(0) - 97] || null),
     score: results.filter(Boolean).length, time: secs ? +secs : null };
 }
@@ -24810,9 +24816,10 @@ let friendHere = null;
 function takeFriendFromAddress() {
   try {
     const params = new URLSearchParams(location.search);
-    if (!params.has("friend")) return;
-    const raw = params.get("friend");
-    params.delete("friend");
+    const key = params.has("friend") ? "friend" : [...params.keys()].find((k) => FRIEND_SHAPE.test(k));
+    if (!key) return;
+    const raw = key === "friend" ? params.get(key) : key;
+    params.delete(key);
     const qs = params.toString();
     history.replaceState(history.state, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
     friendHere = readFriend(raw);
