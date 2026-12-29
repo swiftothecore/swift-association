@@ -3241,53 +3241,26 @@ if (location.pathname.endsWith('/index.html')) {
            below, and printing it a third time cost the keepsake three lines of paper. -->
       <p id="braceletSummary" class="sr-only"></p>
 
-      <!-- Copy, Download and the beads note are one row of caption-sized keepsake controls,
-           not three stacked blocks: closed, the whole apparatus under the strand costs the
-           results page a single line. The memory sheet claims a full-width one when a reader
-           opens it. -->
+      <!-- Two short bracelets that spell what they do, each threaded onto a card (paintWordKeys,
+           js/wordbeads.js). The line under the word finishes the sentence and says how a press
+           went, so it is the button's data-keepsake-label like every other picture button's.
+           The list of pages is not a thing to take away, so it shares nothing with them: it is
+           the sheet itself, folded shut under the pair. -->
       <div class="bracelet-keepsake">
-      <div class="bracelet-actions" role="group" aria-label="Save your bracelet">
-        <button id="saveBraceletBtn" class="bracelet-action bracelet-copy" type="button">
-          <svg viewBox="0 0 24 24" class="keepsake-ic keepsake-ic--copy" aria-hidden="true">
-            <path d="M9.7 7 L9.7 4.3 A1.8 1.8 0 0 1 11.5 2.5 L19.2 2.5 A1.8 1.8 0 0 1 21 4.3 L21 14.7 A1.8 1.8 0 0 1 19.2 16.5 L16.6 16.5"/>
-            <rect x="3" y="7" width="13.5" height="14" rx="1.9"/>
-            <path d="M6.2 12.4 L13.3 12.4 M6.2 16.2 L10.8 16.2"/>
-          </svg>
-          <svg viewBox="0 0 24 24" class="keepsake-ic keepsake-ic--kept" aria-hidden="true">
-            <path d="M4.4 12.9 L9.6 18.2 L19.6 5.9"/>
-          </svg>
-          <span data-keepsake-label>Copy picture</span>
+      <div class="word-keys" role="group" aria-label="The picture of your bracelet">
+        <button id="saveBraceletBtn" class="word-key is-first" type="button" aria-label="Copy picture for a friend">
+          <span class="wk-strand" aria-hidden="true"></span>
+          <span class="wk-cap" data-keepsake-label>picture for a friend</span>
         </button>
-        <button id="downloadBraceletBtn" class="bracelet-action bracelet-download" type="button">
-          <svg viewBox="0 0 24 24" class="keepsake-ic keepsake-ic--copy keepsake-ic--download" aria-hidden="true">
-            <path d="M12 3.2 L12 15.2 M7.6 11 L12 15.4 L16.4 11"/>
-            <path d="M4.2 14.8 L4.2 19.4 A1.4 1.4 0 0 0 5.6 20.8 L18.4 20.8 A1.4 1.4 0 0 0 19.8 19.4 L19.8 14.8"/>
-          </svg>
-          <svg viewBox="0 0 24 24" class="keepsake-ic keepsake-ic--kept" aria-hidden="true">
-            <path d="M4.4 12.9 L9.6 18.2 L19.6 5.9"/>
-          </svg>
-          <span data-keepsake-label>Save picture</span>
+        <button id="downloadBraceletBtn" class="word-key is-second" type="button" aria-label="Save picture to keep">
+          <span class="wk-strand" aria-hidden="true"></span>
+          <span class="wk-cap" data-keepsake-label>picture to keep</span>
         </button>
       </div>
-      <!-- A button and a panel rather than a <details>, because the two have to sit on
-           different lines of the keepsake row: the toggle keeps its place beside Copy and
-           Download while the sheet it opens claims a full-width line underneath. A real
-           <details> is one box and would drag its own summary down with it.
-
-           It says "The pages" because that is what it opens. It used to be labelled after
-           the bead legend it carried, which was a key to a picture nobody needs decoded and
-           a third printing of counts the tally already has. The legend is gone; what is left
-           is the only page-by-page playback of a run anywhere in the app, and the label and
-           the weight of the button both have to advertise that rather than shrug at it. -->
-      <button id="braceletGuide" class="bracelet-action bracelet-memory" type="button"
-              aria-expanded="false" aria-controls="braceletMemory">
-        <svg viewBox="0 0 24 24" class="keepsake-ic keepsake-ic--pages" aria-hidden="true">
-          <path d="M4 5.1 A1.5 1.5 0 0 1 5.5 3.6 L11 3.6 L11 20.4 L5.5 20.4 A1.5 1.5 0 0 1 4 18.9 Z"/>
-          <path d="M20 5.1 A1.5 1.5 0 0 0 18.5 3.6 L13 3.6 L13 20.4 L18.5 20.4 A1.5 1.5 0 0 0 20 18.9 Z"/>
-          <path d="M6.4 8.1 L8.9 8.1 M6.4 11.4 L8.9 11.4 M15.1 8.1 L17.6 8.1 M15.1 11.4 L17.6 11.4"/>
-        </svg>
-        <span>The pages</span>
-      </button>
+      <!-- A button and a panel rather than a <details>, so the strip can stay put over the open
+           sheet and fold it back from the top. The sheet has a fold at its foot as well. -->
+      <button id="braceletGuide" class="pages-fold" type="button"
+              aria-expanded="false" aria-controls="braceletMemory"><span>look back at the pages</span></button>
       <div id="braceletMemory" class="bracelet-memory-sheet" hidden>
         <div id="braceletRecap" class="bracelet-recap"></div>
         <button id="braceletFold" class="recap-fold" type="button" aria-controls="braceletMemory"><span>fold the pages</span></button>
@@ -3871,7 +3844,7 @@ if (location.pathname.endsWith('/index.html')) {
   import "./js/deskprint.js"; import "./js/crumple.js"; import "./js/snowcap.js"; import "./js/snowlines.js";
   import "./js/deskmemory.js"; import "./js/snowfall.js"; import "./js/quilt.js";
   import "./js/zine.js"; import "./js/metronome.js"; import "./js/drawnote.js"; import "./js/dealcard.js"; import "./js/curious.js"; import "./js/stickers.js"; import "./js/stickercover.js";
-  import "./js/stickerselection.js"; import "./js/bracelet.js"; import "./js/trinkets.js"; import "./js/trinketart.js";
+  import "./js/stickerselection.js"; import "./js/bracelet.js"; import "./js/wordbeads.js"; import "./js/trinkets.js"; import "./js/trinketart.js";
   import "./js/braceletcard.js"; import "./js/backcard.js"; import "./js/sound.js";
   import "./js/soundbank.js"; import "./js/favicon.js"; import "./js/inkedge.js"; import "./js/match.js";
   import "./js/lyric-reveal.mjs"; import "./js/verdictmark.js"; import "./js/songwave.js";

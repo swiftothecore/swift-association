@@ -12703,34 +12703,73 @@
   @keyframes seal-score { from { clip-path: inset(-20% 100% -20% -5%); } to { clip-path: inset(-20% -5% -20% -5%); } }
   body:is([data-reduce-motion="on"], [data-anim-speed="instant"]) .final-score.is-written * { animation: none; }
 
-  /* Two ordinary, worded keepsake actions make copy and download independently
-     discoverable on touch. Their labels are also the live state targets in JS, so the
-     pair is sized to hold every state it passes through in ordinary use ("Copying...",
-     "Saved ✓") without the chips resizing under the player's cursor; only the failure
-     line is wider, where a chip that has visibly changed is the point. They are secondary
-     to the strand they save, and stay small enough to read as a caption under it rather
-     than as the point of the page. */
-  /* One row of keys, and the opened sheet of pages on the line under them. */
-  .bracelet-keepsake {
-    display: grid; align-items: center; justify-content: center; gap: 8px;   /* centred: on a phone laid on its side they are wider than the column */
-    max-width: 520px; margin: 4px auto 0; scroll-margin-top: 14px;
-  }
-  .bracelet-keepsake > .bracelet-actions { display: contents; }
-  .bracelet-keepsake > .bracelet-memory-sheet { grid-column: 1 / -1; }
-  /* On a computer the three keys run from end to end of the ruled line under the score (408px), and an open list keeps
-     the strand's own width. Sealed, there is no list to open, and the two that are left share the line. */
-  @media (min-width: 561px) {
-    .bracelet-keepsake { grid-template-columns: minmax(0, 1fr) repeat(3, 130.66px) minmax(0, 1fr); }
-    .bracelet-keepsake:has(> .bracelet-memory[hidden]) { grid-template-columns: minmax(0, 1fr) repeat(2, 200px) minmax(0, 1fr); }
-    .bracelet-keepsake .bracelet-copy { grid-column: 2; }
-    .bracelet-keepsake .bracelet-download { grid-column: 3; }
-    .bracelet-keepsake > .bracelet-memory { grid-column: 4; }
-    .bracelet-keepsake .bracelet-action { min-width: 0; min-height: 34px; padding: 3px 4px; gap: 6px; font-size: calc(11px + var(--text-size-adjust)); }
-    .bracelet-keepsake .bracelet-action .keepsake-ic { width: 14px; height: 14px; }
-    .bracelet-keepsake .bracelet-action > span { position: relative; top: 1px; }   /* Courier sits high in its line */
-  }
+  /* The pair of picture buttons, then the pages. */
+  .bracelet-keepsake { width: 408px; max-width: 100%; margin: 4px auto 0; scroll-margin-top: 14px; }   /* from end to end of the ruled line under the score */
   /* A sealed page has no picture to take yet, and no pages to show. */
   .bracelet-keepsake.is-sealed > * { display: none; }
+
+  /* ---------- The two picture buttons: short bracelets that spell what they do ----------
+     paintWordKeys in app.js strings them out of js/wordbeads.js, in the strand's own beads and letter cubes.
+     The card each is threaded onto is the button. The first is the one that shares, so it is the one in colour:
+     the colour of the album this run named most, taken deep enough for pale print to read on any of them. The
+     second is plain card. Each is as wide as its word (--wide), so both are strung at one size. */
+  .word-keys { display: flex; gap: 10px; }
+  .word-key {
+    --pen: #2b2722; --ink: #2b2722;   /* the beads take their pen line from --ink, and a card is the same card at night */
+    --card: color-mix(in srgb, var(--named, var(--bead)) 52%, #1d1a20); --card-edge: color-mix(in srgb, var(--card) 68%, #000);
+    --print: #fdf5e1; --rule: rgba(255, 246, 220, 0.4); --lip: rgba(255, 255, 255, 0.42);
+    position: relative; flex: var(--wide, 198) 1 0; min-width: 0; margin: 0; padding: 9px 0 12px; border: 0; border-radius: 5px;
+    display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 3px;
+    background: var(--card); color: var(--print); cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    /* the pen line round the card, the board's thickness under it, and what it throws on the page */
+    box-shadow: 0 0 0 1.1px var(--pen), 0 2.6px 0 0 var(--card-edge), 0 2.6px 0 1.1px var(--pen), 1.5px 6px 5px rgba(43, 39, 34, 0.2);
+    transition: transform 0.14s ease-out, box-shadow 0.14s ease-out;
+  }
+  @supports (color: oklch(from red l c h)) {
+    .word-key { --card: oklch(from var(--named, var(--bead)) 0.43 min(c, 0.115) h); --card-edge: oklch(from var(--named, var(--bead)) 0.31 min(c, 0.09) h); }
+  }
+  .word-key.is-second { --card: #ecdfc0; --card-edge: #b99c66; --print: #2b2722; --rule: rgba(90, 66, 30, 0.34); --lip: rgba(255, 255, 255, 0.85); }
+  .word-key::before { content: ""; position: absolute; inset: 3.5px; border: 1px solid var(--rule); border-radius: 3px; pointer-events: none; }
+  .wk-strand, .wk-strand svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .wk-strand { position: relative; aspect-ratio: var(--wide, 198) / 34; }
+  .wk-lip { fill: none; stroke: var(--lip); stroke-width: 0.8; stroke-linecap: round; }
+  .wk-cap {
+    position: relative; padding: 0 8px; text-align: center; text-wrap: balance; font-family: var(--type); font-weight: 700;
+    font-size: calc(11px + var(--text-size-adjust)); letter-spacing: 0.2px; line-height: 1.1;
+  }
+  .wk-cube, .wk-end { transform-box: view-box; transform-origin: 0 0; transition: transform 0.22s cubic-bezier(0.3, 1.7, 0.5, 1); }
+  .wk-cube { transition-delay: calc((var(--i) - 1) * 24ms); }
+  /* Reached for, the card comes up off the page and the letters ride up on the cord, one after another. */
+  @media (hover: hover) {
+    .word-key:hover { transform: translateY(-2px); box-shadow: 0 0 0 1.1px var(--pen), 0 2.6px 0 0 var(--card-edge), 0 2.6px 0 1.1px var(--pen), 2px 9px 8px rgba(43, 39, 34, 0.2); }
+    .word-key:hover .wk-cube { transform: translateY(-2.6px) rotate(calc((var(--i) - 2.5) * 1.5deg)); }
+  }
+  .word-key:active {
+    transform: translateY(2px); transition-duration: 0.05s;
+    box-shadow: 0 0 0 1.1px var(--pen), 0 0.6px 0 0 var(--card-edge), 0 0.6px 0 1.1px var(--pen), 0.5px 2px 2px rgba(43, 39, 34, 0.24);
+  }
+  .word-key:active .wk-cube { transform: none; transition-delay: 0s; }
+  .word-key[aria-disabled="true"] { cursor: default; }
+  :root[data-theme="dark"] .word-key { box-shadow: 0 0 0 1.1px #15110c, 0 2.6px 0 0 var(--card-edge), 0 2.6px 0 1.1px #15110c, 1.5px 6px 6px rgba(0, 0, 0, 0.42); }
+  :root[data-theme="dark"] .word-key.is-second { --card: #b3a585; --card-edge: #75633f; --lip: rgba(255, 255, 255, 0.35); }
+  body[data-contrast="high"] .word-key { --rule: transparent; --card-edge: var(--pen); }
+  body[data-contrast="high"] .word-key.is-first { --card: #1f1b16; --print: #fff; }
+  body[data-contrast="high"] .word-key.is-second { --card: #fff; }
+  :root[data-theme="dark"] body[data-contrast="high"] .word-key.is-second { --card: #f3ecdb; --card-edge: var(--pen); }
+  :root[data-theme="dark"] body[data-contrast="high"] .word-key:not(:focus-visible) { outline: 2px solid #fff; outline-offset: 1px; }
+  @media (max-width: 560px) { .word-keys { gap: 9px; } .word-key { padding: 8px 0 11px; } .wk-cap { padding: 0 5px; letter-spacing: 0; } }
+  /* Where the first card's line runs to two, the second's does as well, or it leaves a hole under it. */
+  @media (max-width: 359px) { .is-second:not([data-state]) > .wk-cap { padding: 0 24px; } }
+  @media (max-width: 414px) { body[data-text-size="large"] .is-second:not([data-state]) > .wk-cap { padding: 0 24px; } }
+  body:is([data-reduce-motion="on"], [data-anim-speed="instant"]) :is(.word-key, .wk-cube) { transition: none; }
+  body[data-reduce-motion="on"] :is(.word-key:hover, .word-key:hover .wk-cube) { transform: none; }
+  @media (prefers-reduced-motion: reduce) {
+    body:not([data-reduce-motion="off"]) :is(.word-key, .wk-cube) { transition: none; }
+    body:not([data-reduce-motion="off"]) :is(.word-key:hover, .word-key:hover .wk-cube) { transform: none; }
+  }
+
+  /* The plain picture buttons, on Track by Track's album and in the last line of a card (cardKeepsake). Sized to hold
+     every word they pass through in ordinary use without changing width under the pointer. */
   .bracelet-actions {
     display: flex; align-items: stretch; justify-content: center; flex-wrap: wrap;
     gap: 6px; max-width: 520px; margin: 6px auto 10px;
@@ -12772,34 +12811,47 @@
   .bracelet-action[hidden] { display: none; }
   [data-reduce-motion="on"] .bracelet-action { transition: none; }
 
-  /* The third keepsake button. It is a peer of Copy picture and Save picture, not a pencilled link
-     beside them: what it opens is the run played back page by page, which is the only such
-     playback in the app, and a thin underlined caption next to two bordered chips advertised
-     it as trivia. It inherits .bracelet-action wholesale and adds only the chevron and the
-     open state. The panel it controls still takes the full-width line below, which is why
-     this is a button and a div rather than a <details>. */
-  .bracelet-memory[hidden] { display: none; }
-  .bracelet-memory::after {
-    content: ""; width: 7px; height: 7px; flex: none; margin-left: 1px;
+  /* The list of pages, folded shut: the sheet's own first strip, with the crease and the back of the paper that the
+     fold at its foot has (.recap-fold). Open, it stays where it is as the head of the sheet and folds it back. */
+  .pages-fold {
+    --stock: color-mix(in srgb, var(--paper) 84%, var(--paper-edge));
+    display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 38px; margin: 18px 0 0; padding: 0;
+    border: 1px solid color-mix(in srgb, var(--ink-soft) 34%, transparent); border-radius: 3px; cursor: pointer; touch-action: manipulation;
+    font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); font-weight: 700; letter-spacing: 0.03em; line-height: 1.15; color: var(--ink-soft);
+    background:
+      linear-gradient(to top, rgba(43,39,34,0.12) 0, rgba(43,39,34,0.03) 2px, rgba(255,255,255,0.4) 3px, transparent 6px),
+      linear-gradient(rgba(94,62,26,0.05), rgba(94,62,26,0.05)), var(--stock);
+    /* the pages under it, a sliver of each */
+    box-shadow: 0 3px 0 -1px var(--stock), 0 3px 0 0 color-mix(in srgb, var(--ink-soft) 30%, var(--paper)), 2px 5px 0 0 color-mix(in srgb, var(--ink-soft) 14%, transparent);
+  }
+  .pages-fold[hidden] { display: none; }
+  .pages-fold > span { position: relative; top: 1px; }   /* Courier sits high in its line */
+  .pages-fold::after {
+    content: ""; width: 7px; height: 7px; flex: none;
     border-right: 1.4px solid currentColor; border-bottom: 1.4px solid currentColor;
-    transform: translateY(-2px) rotate(45deg);
-    transition: transform 0.18s ease;
+    transform: translateY(-2px) rotate(45deg); transition: transform 0.18s ease;
   }
-  .bracelet-memory[aria-expanded="true"]::after { transform: translateY(1px) rotate(225deg); }
-  [data-reduce-motion="on"] .bracelet-memory::after { transition: none; }
-  /* Open reads as pressed: the sheet below it is the button still being held down. */
-  .bracelet-memory[aria-expanded="true"] {
-    color: var(--ink); border-color: var(--ink-soft);
-    background: color-mix(in srgb, var(--ink) 9%, var(--paper));
+  .pages-fold[aria-expanded="true"] { border-bottom-color: transparent; border-radius: 3px 3px 0 0; box-shadow: none; }
+  .pages-fold[aria-expanded="true"]::after { transform: translateY(2px) rotate(225deg); }
+  @media (hover: hover) {
+    .pages-fold:hover { color: var(--ink); }
+    .pages-fold:hover::after { transform: translateY(0) rotate(45deg); }
+    .pages-fold[aria-expanded="true"]:hover::after { transform: translateY(0) rotate(225deg); }
   }
+  :root[data-theme="dark"] .pages-fold {
+    --stock: color-mix(in srgb, #000 14%, var(--paper));
+    background: linear-gradient(to top, rgba(0,0,0,0.38) 0, rgba(0,0,0,0.12) 2px, rgba(255,255,255,0.06) 3px, transparent 6px), var(--stock);
+  }
+  [data-reduce-motion="on"] .pages-fold::after { transition: none; }
+  @media (pointer: coarse) { .pages-fold { min-height: 44px; } }
 
   /* The sheet it opens. The box, the ruled paper and the shadow are all drawn on the sheet,
      and so exist only while somebody is reading it. */
   .bracelet-memory-sheet[hidden] { display: none; }
   .bracelet-memory-sheet {
-    margin: 2px 0 8px; padding: 11px 13px 13px; overflow: hidden;
-    border: 1px solid color-mix(in srgb, var(--ink-soft) 34%, transparent);
-    border-radius: 3px;
+    margin: 0 0 8px; padding: 11px 13px 13px; overflow: hidden;
+    border: 1px solid color-mix(in srgb, var(--ink-soft) 34%, transparent); border-top: 0;   /* it hangs from the strip that opened it */
+    border-radius: 0 0 3px 3px;
     box-shadow: 2px 3px 0 color-mix(in srgb, var(--ink-soft) 14%, transparent);
     background:
       repeating-linear-gradient(to bottom, transparent 0, transparent 27px,
@@ -12901,11 +12953,11 @@
   :root[data-theme="dark"] .bracelet-memory-sheet {
     box-shadow: 2px 3px 0 rgba(0,0,0,0.34);
   }
-  body[data-contrast="high"] :is(.bracelet-action, .bracelet-memory-sheet) {
+  body[data-contrast="high"] :is(.bracelet-action, .pages-fold, .bracelet-memory-sheet) {
     border-color: var(--ink); border-width: 2px;
   }
-  body[data-contrast="high"] :is(.bracelet-action, .bracelet-memory) { color: var(--ink); }
-  body[data-contrast="high"] :is(.bracelet-action, .bracelet-memory):focus-visible {
+  body[data-contrast="high"] :is(.bracelet-action, .pages-fold) { color: var(--ink); }
+  body[data-contrast="high"] .bracelet-action:focus-visible {
     outline-color: var(--ink); outline-width: 3px;
   }
   body[data-contrast="high"] :is(.recap-pager, .recap-pager .bg-tracks-arrow, .recap-whose, .recap-fold) { color: var(--ink); }
@@ -12914,14 +12966,7 @@
   body[data-contrast="high"] .recap-fold { border-top: 2px solid var(--ink); }
 
   @media (max-width: 560px) {
-    /* One row of three equal keys, as on a computer: a saved picture is not worth two rows of a phone. */
-    .bracelet-keepsake { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px 8px; }
     .bracelet-action { min-width: 0; padding-left: 4px; padding-right: 4px; font-size: calc(10px + var(--text-size-adjust)); }
-    /* "Share picture" is a letter longer than "Save picture", and that letter broke it onto a second line. With it
-       in the row the three keys are as wide as their words ask, so each stays on one. */
-    .bracelet-keepsake:has(.bracelet-share) { grid-template-columns: minmax(0, 110fr) minmax(0, 103fr) minmax(0, 101fr); column-gap: 6px; }
-    .bracelet-keepsake:has(.bracelet-share) .bracelet-action { letter-spacing: 0; padding-inline: 3px; }
-    .bracelet-memory, .bracelet-memory-sheet { max-width: none; }
     .bracelet-memory-sheet { padding-left: 10px; padding-right: 10px; }
     .recap-fold { width: calc(100% + 20px); margin-inline: -10px; }
     .bracelet-recap-item { grid-template-columns: 20px 5.8rem minmax(0, 1fr); }
@@ -12929,10 +12974,9 @@
     .recap-whose { column-gap: 8px; }
   }
   @media (min-width: 360px) and (max-width: 389px) { .bracelet-recap-item { grid-template-columns: 20px 4.8rem minmax(0, 1fr); } }   /* room for the longest album's name on one line */
-  @media (max-width: 414px) { body[data-text-size="large"] [data-keepsake-label] { width: min-content; } }
+  @media (max-width: 414px) { body[data-text-size="large"] .bracelet-action [data-keepsake-label] { width: min-content; } }
   @media (max-width: 359px) {
-    .bracelet-memory .keepsake-ic { display: none; }   /* no room for the open book: the words and the arrow say it */
-    [data-keepsake-label] { width: min-content; }      /* two lines here, and as wide as the longer, or the mark is left out at the edge */
+    .bracelet-action [data-keepsake-label] { width: min-content; }      /* two lines here, and as wide as the longer, or the mark is left out at the edge */
     .bracelet-recap-item { grid-template-columns: 20px 4.6rem minmax(0, 1fr); column-gap: 8px; }
   }
 
@@ -15358,6 +15402,7 @@
     :is(.run-stamp, .bg-stamp, .chall-verdict-stamp, .kg-stamp) { mix-blend-mode: normal !important; }
     .keep-going { --stamp-ink: ButtonText !important; }
     .new-best-banner { position: relative; z-index: 1; }   /* the box behind the number covered the feet of the line over it */
+    .word-key { forced-color-adjust: none; }   /* a card and its beads are drawn things, and keep their own colours */
     .token-tk-words { forced-color-adjust: none; }   /* the ticket keeps its gold, and the words had a black box behind them on it */
   }
   #screen-results > .word-label[hidden], [data-flip-id="screen-results"] > .word-label[hidden] { display: none; }   /* news of a best takes the heading's place */
@@ -23841,8 +23886,8 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   /* A divider in Settings is marked on its word alone, never round the tab: its coloured edge already says it is the open one. */
   .set-tab { --kb-room: -2px -5px -2px -6px; }
   @media (max-width: 764px) { .set-tab { --kb-room: -2px -4px; } }   /* the icon stands closer to the word there */
-  :is(.set-tab:focus-visible > span:not(.set-tab-count), .recap-fold:focus-visible > span) { position: relative; isolation: isolate; outline: 2px solid transparent; }
-  :is(.countdown-hold, .countdown-skip, .chall-peek-toggle, .rec-notes-x, .bg-nash-pass, .gloss-jump, .pl-label, .ach-names-more, .ach-recap-name, .found-recap-name, .bg-tracks-arrow, .strung-more, .gloss-note-more, .cpa-back, .set-door):focus-visible::before, .quit-btn:focus-visible::after, .grave-plot:is(:hover, :focus-visible) .grave-name::before, .sb-guest-row:focus-visible .sb-guest-name::before, .set-tab:focus-visible > span:not(.set-tab-count)::before, .recap-fold:focus-visible > span::before {
+  :is(.set-tab:focus-visible > span:not(.set-tab-count), .recap-fold:focus-visible > span, .pages-fold:focus-visible > span) { position: relative; isolation: isolate; outline: 2px solid transparent; }
+  :is(.countdown-hold, .countdown-skip, .chall-peek-toggle, .rec-notes-x, .bg-nash-pass, .gloss-jump, .pl-label, .ach-names-more, .ach-recap-name, .found-recap-name, .bg-tracks-arrow, .strung-more, .gloss-note-more, .cpa-back, .set-door):focus-visible::before, .quit-btn:focus-visible::after, .grave-plot:is(:hover, :focus-visible) .grave-name::before, .sb-guest-row:focus-visible .sb-guest-name::before, .set-tab:focus-visible > span:not(.set-tab-count)::before, .recap-fold:focus-visible > span::before, .pages-fold:focus-visible > span::before {
     --kb-ink: var(--highlighter); --kb-half: color-mix(in srgb, var(--kb-ink) var(--kb-coat, 45%), transparent);
     content: ""; position: absolute; z-index: -1; inset: var(--kb-room, -2px -7px); pointer-events: none;
     background: linear-gradient(var(--kb-ink), var(--kb-ink)), linear-gradient(var(--kb-half), var(--kb-half));
@@ -23858,7 +23903,7 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   .ach-names-more:focus-visible { border-bottom-color: transparent; }
   body .ach-recap-names .ach-recap-name.ach-recap-name.ach-recap-name:focus-visible { color: var(--ink); }   /* a gold or a rose name sank into the marker */
   .bg-tracks-arrow { --kb-room: 0 -2px; }
-  .recap-fold:focus-visible { color: var(--ink); outline: 2px solid transparent; }
+  :is(.recap-fold, .pages-fold):focus-visible { color: var(--ink); outline: 2px solid transparent; }
   /* A song in the list of pages can run on to a second line, which the mask cannot follow, so its marker is laid as a
      background, line by line, with the same slant cut on its ends. It keeps to the writing: the button's own height,
      a thumb's on a phone, reaches over the line below. */
@@ -23890,7 +23935,7 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
      mark is drawn some other way, for forced colours, as above. */
 
   /* Keys and tickets are stitched round, as the keys at the end of a run are. */
-  :is(.btn-primary:not(.play-cta, .chance-cta), .chall-go, .chall-dark, .dark-invite, .light-invite, .token-tk, .custom-change-btn, .af-pot, .cover-strip, .bg-sign-card.is-down, .env-btn, .turn-slip, button.friend-tag):focus-visible { outline: 1.5px dashed var(--ink-soft); outline-offset: 5px; }
+  :is(.btn-primary:not(.play-cta, .chance-cta), .chall-go, .chall-dark, .dark-invite, .light-invite, .token-tk, .word-key, .custom-change-btn, .af-pot, .cover-strip, .bg-sign-card.is-down, .env-btn, .turn-slip, button.friend-tag):focus-visible { outline: 1.5px dashed var(--ink-soft); outline-offset: 5px; }
   :root[data-theme="dark"] :is(.bg-sign-card.is-down, .env-btn, button.friend-tag):focus-visible { outline-color: #ece4d3; }   /* the light that dims them dims their stitches, and the card's own ink is dark */
   .btn-primary:not(.play-cta, .chance-cta):focus-visible { transform: rotate(-0.6deg) translate(-1px, -2px); box-shadow: 4px 5px 0 rgba(43, 39, 34, 0.2); }
   /* The slip and the envelopes cast their shadow with a filter, which gave the stitches one too, so theirs is laid by hand. */

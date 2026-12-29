@@ -101,6 +101,7 @@ import {
   BRACELET_ROW_CAP, buildBraceletSVG, braceletFinish, braceletLayout, braceletTrinketId,
   centreStrand, trinketPreviewSVG, beadPreviewSVG, randomTrinketForBead, streakStrandSVG, SEALED_STREAK_BEAD,
 } from "./bracelet.js";
+import { wordCube, wordInks, wordStrand, wordTurn, wordWidth } from "./wordbeads.js";
 import {
   exportBraceletCard, copyBraceletCard, renderCardPng, buildCardSVG, fontFaceCss, measureText, inkPast, CARD_SEAL_W, CARD_STAMP_W,
 } from "./braceletcard.js";
@@ -20745,8 +20746,8 @@ function braceletFilledCount(results) {
   return results.reduce((last, value, i) => value == null ? last : i + 1, 0);
 }
 
-// The beads note is a button and a panel, not a <details>: the toggle has to stay on the
-// keepsake row beside Copy picture and Save picture while the sheet it opens takes the line below.
+// The list of pages, folded shut under the two picture buttons. The strip that opens it stays where it is over the
+// open sheet and folds it back, so nobody has to go to the foot of thirteen pages to put them away.
 function braceletMemoryOpen() {
   return $("braceletGuide")?.getAttribute("aria-expanded") === "true";
 }
@@ -20754,7 +20755,11 @@ function braceletMemoryOpen() {
 function setBraceletMemoryOpen(open) {
   const guide = $("braceletGuide");
   const sheet = $("braceletMemory");
-  if (guide) guide.setAttribute("aria-expanded", open ? "true" : "false");
+  if (guide) {
+    guide.setAttribute("aria-expanded", open ? "true" : "false");
+    const pages = Number(guide.dataset.pages) || 0;
+    guide.querySelector("span").textContent = open ? `fold the page${pages === 1 ? "" : "s"}` : pages === 1 ? "look back at the page" : `look back at the ${pages} pages`;
+  }
   if (sheet) sheet.hidden = !open;
 }
 
@@ -20915,6 +20920,54 @@ function renderBraceletDetails(results, albums, opts) {
   setBraceletMemoryOpen(false);
 }
 
+/* The two picture buttons, strung for this run (js/wordbeads.js). A press comes back through setKeepsakeLabel, which
+   hands a button like this the state and the plain words for it: the letters turn over one after another to a word that
+   says the same, and the line under them says what to do next. */
+const WORD_KEY_SAYS = { Copied: ["kept", "copied, now paste it"], Saved: ["saved", "in your downloads"], Shared: ["kept", "shared"] };
+let wordKeyStrings = 0;
+function paintWordKeys(results, albums, opts) {
+  const palette = opts.colors && typeof opts.colors === "object" ? opts.colors : albumPalette();
+  const flat = (c) => [].concat(c?.colors || c || [])[0];   // a bead of two colours lends its first
+  const some = results.includes(true);   // a run that named nothing is coloured by the pages it missed, as its clear beads are
+  const inks = wordInks(results.map((ok, i) => (ok === true || !some) && flat((Array.isArray(opts.beadTints) && opts.beadTints[i]) || palette[albums?.[i]]))
+    .filter((c) => typeof c === "string" && /^#[0-9a-f]{3,8}$/i.test(c)));
+  const row = $("saveBraceletBtn")?.closest(".word-keys");
+  if (!row) return;
+  if (inks.card) row.style.setProperty("--named", inks.card);
+  else row.style.removeProperty("--named");
+  [[$("saveBraceletBtn"), "COPY", "picture for a friend", inks.first], [$("downloadBraceletBtn"), "SAVE", "picture to keep", inks.second]].forEach(([btn, said, line, ends], k) => {
+    const word = btn.dataset.word || said, rest = btn.dataset.line || line, u = `wk${wordKeyStrings++}`;
+    const strand = btn.querySelector(".wk-strand"), cap = keepsakeLabel(btn);
+    btn.style.setProperty("--wide", wordWidth(word));   // so both words are strung at one size, whatever their lengths
+    strand.innerHTML = wordStrand(word, { u, ends, seed: k * 7 });
+    cap.textContent = rest;
+    btn.removeAttribute("data-state");
+    let up = word;
+    const turnTo = (next) => {
+      if (next === up) return;
+      up = next;
+      const still = motionReduced() || animInstant();
+      strand.querySelectorAll(".wk-cube").forEach((cube, i) => {
+        const face = () => { cube.innerHTML = wordCube(u, Array.from(next)[i]); };
+        clearTimeout(cube.turning);
+        cube.getAnimations?.().forEach((a) => a.cancel());
+        if (still || !cube.animate) { face(); return; }
+        cube.animate([{ transform: "none" }, { transform: "translateY(-3px) scaleX(0)", offset: 0.5 }, { transform: "none" }],
+          { duration: WORD_TURN_MS, delay: i * WORD_STEP_MS, easing: "ease-in-out" });
+        cube.turning = setTimeout(face, i * WORD_STEP_MS + WORD_TURN_MS / 2);
+      });
+    };
+    btn.wordKey = (text, state) => {
+      const [how, says] = state === "failed" ? ["failed", "press it once more"] : WORD_KEY_SAYS[state === "kept" ? text : ""] || [];
+      if (state) btn.setAttribute("data-state", state);
+      else btn.removeAttribute("data-state");
+      cap.textContent = state === "busy" ? "drawing it…" : says || rest;
+      turnTo(how ? wordTurn(word, how) : word);
+    };
+  });
+}
+const WORD_TURN_MS = 240, WORD_STEP_MS = 60;
+
 let recapCut = 0, turnRecap = null;   // which thirteen pages the list is open at, and what turns it
 let finishedStrand = null;   // what the results page's strand was last drawn from, for repaintFinishedBracelet
 function renderFinishedBracelet(results, albums, opts = {}) {
@@ -20932,7 +20985,10 @@ function renderFinishedBracelet(results, albums, opts = {}) {
     // Nothing named, so nothing hangs, and the page closes up the room the dangles would have had.
     el.classList.toggle("is-bare", !resolved.sealed && !results.includes(true));
   }
+  const guide = $("braceletGuide");
+  if (guide) guide.dataset.pages = braceletFilledCount(results);   // the strip says how many it holds
   renderBraceletDetails(results, albums, resolved);
+  if (!resolved.sealed) paintWordKeys(results, albums, resolved);
   sayResults();
   // The run has just finished, so this is the moment its postmark is dated. A reopened Daily
   // passes the time it really finished at instead.
@@ -21632,6 +21688,7 @@ function buildBackMeta() {
 // The button's own word is where it says how that went.
 function keepsakeLabel(btn) { return btn.querySelector("[data-keepsake-label]"); }
 function setKeepsakeLabel(btn, text, state) {
+  if (btn.wordKey) { btn.wordKey(text, state); return; }   // the results page's two, which spell it (paintWordKeys)
   keepsakeLabel(btn).textContent = text;
   if (state) btn.setAttribute("data-state", state);
   else btn.removeAttribute("data-state");
@@ -48038,10 +48095,10 @@ function buildDevApi() {
         const rows = {};
         const parts = {
           heading: ".word-label", score: "#finalScore", rule: ".tally-rule", ledger: ".tally-ledger",
-          caption: ".bracelet-caption", strand: "#resultBracelet", actions: ".bracelet-actions",
+          caption: ".bracelet-caption", strand: "#resultBracelet", actions: ".word-keys",
           // The caption is a sealed Daily's alone: skipped, like anything with no width, on every
           // other run. #braceletSummary is deliberately absent: it is sr-only.
-          memory: ".bracelet-memory", memorySheet: ".bracelet-memory-sheet",
+          memory: ".pages-fold", memorySheet: ".bracelet-memory-sheet",
         };
         for (const [k, sel] of Object.entries(parts)) {
           const el = R.querySelector(sel);
@@ -52074,14 +52131,14 @@ async function init() {
   // Save the finished bracelet as a keepsake PNG (a torn notebook page).
   if (canSharePictures()) {
     const btn = $("saveBraceletBtn");
-    btn.classList.add("bracelet-share");
-    setKeepsakeLabel(btn, SHARE_LABEL, "");
-    btn.querySelector(".keepsake-ic--copy").innerHTML = SHARE_MARK;
+    btn.dataset.word = "SHARE";
+    btn.dataset.line = "picture with a friend";
+    btn.setAttribute("aria-label", "Share picture with a friend");
     btn.addEventListener("pointerdown", () => { fontFaceCss().catch(() => {}); });   // the letters are the slow part, so they are fetched as the finger lands
     btn.addEventListener("click", shareBraceletPNG);
   } else $("saveBraceletBtn").addEventListener("click", saveBraceletPNG);
   $("downloadBraceletBtn")?.addEventListener("click", (e) => saveBraceletPNG(e, "download"));
-  // The beads note opens a panel on the line below without the toggle leaving its own line.
+  // The strip over the list: it opens the pages and folds them back from the same spot.
   $("braceletGuide")?.addEventListener("click", () => setBraceletMemoryOpen(!braceletMemoryOpen()));
   // The fold at the foot of the list. The button that opened it takes the focus back, and its row comes back into view.
   $("braceletFold")?.addEventListener("click", () => {

@@ -286,7 +286,7 @@ const GLASS_LINE = "#7c7870", BONE_LINE = "#63605a", BONE_DARK = "#4e4b45";
 // What the strand throws on the paper, in two parts: a tight dark line right under each thing,
 // which is what seats it on the page, and the wide soft fall of the lamp behind that. One soft
 // shadow alone leaves everything floating a finger above the paper.
-const STRAND_SHADOW = `<feDropShadow dx="0.5" dy="1.1" stdDeviation="0.6" flood-color="${PEN}" flood-opacity="0.25"/>` +
+export const STRAND_SHADOW = `<feDropShadow dx="0.5" dy="1.1" stdDeviation="0.6" flood-color="${PEN}" flood-opacity="0.25"/>` +
   `<feDropShadow dx="1.5" dy="3.7" stdDeviation="2.5" flood-color="${PEN}" flood-opacity="0.2"/>`;
 
 const n = (v) => (+v).toFixed(2);
@@ -294,7 +294,7 @@ const n = (v) => (+v).toFixed(2);
 // Stable per-bead wobble. Seeded from the bead's index and nothing else, because the strand
 // is rebuilt on EVERY page turn: anything random here would reshuffle every bead's tilt in
 // front of the player between pages.
-function jitter(i, salt, amp) {
+export function jitter(i, salt, amp) {
   let h = (Math.imul(i + 1, 0x9e3779b1) ^ Math.imul(salt + 1, 0x85ebca6b)) >>> 0;
   h = Math.imul(h ^ (h >>> 15), 0xc2b2ae35) >>> 0;
   h = (h ^ (h >>> 16)) >>> 0;
@@ -487,7 +487,7 @@ const BEAD_DEF_NEEDS = {
 
 // `one` is { finish, i } for a single bead. A strand passes `used`, the set of finishes it
 // actually strung, and gets those plus the bone and the cube its discs and tie are made of.
-function beadDefs(u, one, used) {
+export function beadDefs(u, one, used) {
   const W = "#fff";
   const want = one ? (BEAD_DEF_NEEDS[one.finish] || BEAD_DEF_NEEDS.gloss)
     : used ? ["bone", "cube"].concat(...[...used].map((f) => BEAD_DEF_NEEDS[f] || [])) : null;
@@ -657,7 +657,7 @@ function wedgePattern(id, cols) {
 //   clear     a page you missed. Nothing in it: the cord shows through, running in its bore.
 //   shielded  a miss an Insurance shield took for you. The clear bead, patched.
 //   sealed    the hidden Daily. A letter folded round the bead and closed with wax.
-function ponyBead(x, y, fill, sc, rot, finish, u, idx) {
+export function ponyBead(x, y, fill, sc, rot, finish, u, idx) {
   const i = Math.abs(idx | 0);
   const sil = `${u}s${i % SIL_COUNT}`, win = `${u}win${i % BEAD_WINDOWS.length}`;
   const use = (id, attrs) => `<use href="#${id}" ${attrs}/>`;
@@ -768,7 +768,7 @@ function ponyBead(x, y, fill, sc, rot, finish, u, idx) {
 // It fits the gap between two beads and no more, and every disc on a strand is drawn before
 // any bead, so where a bead leans into one the disc goes under it on both sides alike. Drawn
 // in the order they are strung, each disc lay over the bead before it and under the bead after.
-function heishi(u, x, y, sc, rot) {
+export function heishi(u, x, y, sc, rot) {
   const box = `x="-1.5" y="-8" width="3" height="16" rx="1.4"`;
   return `<g transform="translate(${n(x)} ${n(y)}) rotate(${n(rot)}) scale(${n(sc)})">` +
     `<rect ${box} fill="${DISC}"/><rect ${box} fill="url(#${u}disc)"/>` +
@@ -781,7 +781,7 @@ function heishi(u, x, y, sc, rot) {
 // caps and inked. The pale copy of the letter a hair down and right is the far lip of the cut.
 // Night turns the body to bone and halves the face, by class: in styles.css for the page, and
 // again in js/braceletcard.js for the saved picture.
-function alphaCube(u, x, y, ch, sc, rot) {
+export function alphaCube(u, x, y, ch, sc, rot) {
   const s = 25, h = s / 2;
   const box = `x="${-h}" y="${-h}" width="${s}" height="${s}" rx="4.6"`;
   const letter = (dx, dy, ink) => `<text x="${dx}" y="${n(s * 0.21 + dy)}" text-anchor="middle" ` +
