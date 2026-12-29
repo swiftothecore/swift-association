@@ -76,3 +76,32 @@ test("the tag to copy a link is one width whatever it says", () => {
   const width = (hand) => lyingTag("DARE A FRIEND", hand, "", "copy the link").match(/viewBox="0 0 (\d+)/)[1];
   assert.equal(new Set(["copy the link", "link copied", "didn’t copy"].map(width)).size, 1);
 });
+
+test("an open zine copies its own game's link, and says so where a phone can see it", async () => {
+  const run = async (works, connected = true) => {
+    const env = { _tipPut: null, _tipTarget: null, said: "", sent: null, SHARE_MARK: "plane", shareScrapMark: (x) => x, $: () => null, clearTimeout() {}, setTimeout(fn) { env.back = fn; },
+      bonusInvite: (g) => "link to " + g.id, copyToClipboard: async (words) => { env.sent = words; return works; },
+      showTip(b) { env._tipTarget = b; env.shown = b.dataset.tip; }, hideTip() { env._tipTarget = null; }, sayAfresh(_el, words) { env.said = words; } };
+    const btn = { dataset: { tip: "Copy a link for a friend" }, innerHTML: "plane", isConnected: connected, addEventListener(_t, fn) { btn.press = fn; } };
+    lift(["wireShareScrap"], env).wireShareScrap(btn, { id: "redacted" });
+    await btn.press();
+    return { env, btn };
+  };
+  const { env, btn } = await run(true);
+  assert.equal(env.sent, "link to redacted");
+  assert.equal(btn.dataset.state, "kept");
+  assert.match(env.shown, /^Link copied/);
+  assert.match(env.said, /^Link copied/);
+  env.back();
+  assert.deepEqual([btn.innerHTML, btn.dataset.state, btn.dataset.tip, env._tipTarget], ["plane", undefined, "Copy a link for a friend", null]);
+  assert.match((await run(false)).env.shown, /didn’t work/);
+  assert.equal((await run(true, false)).env.shown, undefined, "and nothing over a zine that has been put away");
+});
+
+test("every zine's share scrap has a tear of its own", () => {
+  const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
+  const cfg = readFileSync(new URL("../js/config.js", import.meta.url), "utf8");
+  const torn = [...css.matchAll(/\.is-share\[data-tear="([^"]+)"\]/g)].map((m) => m[1]);
+  assert.equal(new Set(torn).size, 14);
+  for (const id of torn) assert.ok(cfg.includes(`id: "${id}"`), id);
+});

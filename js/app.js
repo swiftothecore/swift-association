@@ -12070,6 +12070,9 @@ function renderBonusPage() {
                 ` data-tip="${escapeHtml(endlessTip)}">${ENDLESS_LOOP}` +
                 `<span>Endless</span><span class="sr-only"> (${escapeHtml(endlessTip[0].toLowerCase() + endlessTip.slice(1))})</span>` +
                 `</button>` : "") +
+            // The ten-page game's link, or the albums for Track by Track, never the endless side.
+            `<button type="button" id="bonusShareBtn" class="bonus-play is-share" data-tear="${g.id}"` +
+              ` data-tip="Copy a link for a friend" aria-label="Copy a link to ${escapeHtml(g.name)} for a friend">${shareScrapMark(SHARE_MARK)}</button>` +
             `</div>`
           : `<p class="bonus-now-soon">This one is still being written, so there is nothing inside it yet.</p>`) +
       `</div>` +
@@ -12123,6 +12126,33 @@ function renderBonusPage() {
   });
   if ($("bonusEndlessBtn"))
     $("bonusEndlessBtn").addEventListener("click", () => startBonusGame(bonusPicked(), null, { endless: true }));
+  wireShareScrap($("bonusShareBtn"), g);
+}
+
+// The cream scrap beside Play. A press turns the plane to a tick and puts the words over it in its own
+// tip, since a phone shows no tip to say what was copied.
+const shareScrapMark = (paths) => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
+function wireShareScrap(btn, g) {
+  if (!btn) return;
+  const tip = btn.dataset.tip;
+  let back = null;
+  btn.addEventListener("click", async () => {
+    const ok = await copyToClipboard(bonusInvite(g));
+    clearTimeout(back);
+    if (!btn.isConnected) return;   // another zine was opened while the copy was being made
+    btn.dataset.state = ok ? "kept" : "failed";
+    btn.innerHTML = shareScrapMark(ok ? `<path d="M4.4 12.9 L9.6 18.2 L19.6 5.9"/>` : `<path d="M6 6 L18 18 M18 6 L6 18"/>`);
+    btn.dataset.tip = ok ? "Link copied" : "The copy didn’t work";   // short, or it covers the record above
+    showTip(btn);
+    _tipPut = btn;
+    sayAfresh($("bonusSay"), ok ? "Link copied. Paste it to a friend." : "The copy didn’t work.");
+    back = setTimeout(() => {
+      delete btn.dataset.state;
+      btn.innerHTML = shareScrapMark(SHARE_MARK);
+      btn.dataset.tip = tip;
+      if (_tipTarget === btn) hideTip();
+    }, 2600);
+  });
 }
 
 // Opening a different zine on the desk. Every game can be opened, including one that isn't
