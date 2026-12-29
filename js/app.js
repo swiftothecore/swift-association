@@ -9733,11 +9733,11 @@ function closeKeepsakes() {
    Nothing about the ball ever loops. A ball of paper does not move by itself, and every attempt
    to make it shake or strain read as wrong, so it changes state and then holds still.
 
-   On an album's birthday, and on hers, the desk wears that day's own print (js/dayprints.js)
-   instead, over a kept print too. It is worn, never owned: it never counts, never hangs on the
-   wall and cannot be kept. It never touches the reveal, so not before the ball opens and not on
-   the day it does, and choosing any other print that day sets it aside until tomorrow
-   (`skipDay`). */
+   On an album's birthday, on hers, on Christmas Day, and on New Year's Day, the desk wears that
+   day's own print (js/dayprints.js) instead, over a kept print too. It is worn, never owned: it
+   never counts, never hangs on the wall and cannot be kept. It never touches the reveal, so not
+   before the ball opens and not on the day it does, and choosing any other print that day sets it
+   aside until tomorrow (`skipDay`). */
 const DESK_PRINT_AT = 5;
 const DESK_HALF_OPEN = 0.3;
 const DESK_EASE_DELAY = 1400, DESK_EASE_MS = 3400, DESK_OPEN_MS = 1900;
@@ -9777,7 +9777,9 @@ function deskNow(earned = loadKeepsakes()) {
   };
 }
 // The print an album's birthday puts on the desk, captioned like its margin note: the album, then
-// how many years. Read off anniversaryNote, so a songday (a date sung, not a release) has none. A
+// how many years. Read off anniversaryNote, so a songday (a date sung, not a release) has none,
+// unless its row names one in `print`, as Christmas Day's and New Year's Day's do: that one wears
+// the row's caption over the small line `print` gives. A
 // re-record's day wears its own print, keyed by its title in TS_MILESTONES, when it has one, and
 // the original's otherwise (1989's two birthdays share a date and so share one print).
 // Her own birthday has no album, and her name is the debut's title, so its print is keyed
@@ -9804,6 +9806,8 @@ function dayPrintOn(dateKey) {
     const age = +dateKey.slice(0, 4) - born.year;
     return DAY_PRINTS.birthday ? { id: `day-${dateKey.slice(5)}`, name: note.caption, sub: `${age} today`, art: DAY_PRINTS.birthday } : null;
   }
+  const holiday = TS_MILESTONES.find((m) => m.md === dateKey.slice(5) && m.print);
+  if (holiday && DAY_PRINTS[holiday.print.art]) return { id: `day-${dateKey.slice(5)}`, name: holiday.caption, sub: holiday.print.sub, art: DAY_PRINTS[holiday.print.art] };
   const tv = TS_MILESTONES.find((m) => m.md === dateKey.slice(5) && m.kind === "tv");
   const art = note && !note.songday && note.album ? (tv && DAY_PRINTS[tv.title]) || DAY_PRINTS[note.album] : null;
   if (art) return { id: `day-${dateKey.slice(5)}`, name: note.headline.toLowerCase(), sub: note.caption, art };

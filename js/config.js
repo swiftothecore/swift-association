@@ -3171,8 +3171,9 @@ export const FINALE_ERAS = ["gold", "midnight", "reputation"];           // roun
    best line (about thirty-five characters). `day` names the date for screen readers. A
    songday may also carry `headline` (a line to show instead of the song title) and
    `icon`/`mark` (the day tape's mark, and the outline the desk calendar draws round the date,
-   other than the era heart), `ink` (a colour of the day's own in place of the album's) and
-   `inkNight` (what the note's name is mixed from on the dark page).
+   other than the era heart), `print` (the day's own print on the desk: its key in
+   js/dayprints.js and the small line under the caption), `ink` (a colour of the day's own in
+   place of the album's) and `inkNight` (what the note's name is mixed from on the dark page).
    ⚠ Verify every date before editing: fans catch a wrong one instantly. */
 // The Christmas tree for 25 December, in the same 32x32 box as the heart, the shaker and the
 // crown, centred on (16, 16). Three tiers cut to different depths with the tips at different
@@ -3222,7 +3223,8 @@ export const TS_MILESTONES = [
   // The song is named for the day rather than dated inside it, which is the one way this row
   // differs from the two above. Its line says where it sits: the last track on reputation.
   { md: "01-01", kind: "songday", title: "New Year's Day",  album: "reputation", day: "New Year's Day",
-    line: "the last song on reputation", caption: "happy new year" },
+    line: "the last song on reputation", caption: "happy new year",
+    print: { art: "newyear", sub: "glitter on the floor" } },
   // Christmas is not a date a song names, so these two stretch the songday shape rather than
   // fit it: the headline is the fans' own word for the day and the line is the Taylor fact that
   // earns it. The Eve leans on 'tis the damn season, evermore's coming-home-for-the-holidays
@@ -3235,7 +3237,8 @@ export const TS_MILESTONES = [
     line: "home for the holidays, 'tis the damn season", icon: "car", mark: "car", caption: "swiftmas eve",
     calKey: "Swiftmas Eve" },   // its whole name put December's small print on a fourth line, and squeezed the rows above it
   { md: "12-25", kind: "songday", title: "Merry Swiftmas", album: null, ink: SWIFTMAS_GREEN, day: "Merry Swiftmas",
-    line: "she grew up on a Christmas tree farm", icon: "tree", mark: "tree", caption: "merry swiftmas" },
+    line: "she grew up on a Christmas tree farm", icon: "tree", mark: "tree", caption: "merry swiftmas",
+    print: { art: "christmas", sub: "from the farm" } },
   // Nor does New Year's Eve have a song, only the night itself: she sang Welcome to New York and
   // Shake It Off in Times Square on 31 December 2014. Its mark is a toast, and its ink is the sky at
   // midnight rather than an era's colour or a gold, which is the champagne's.
