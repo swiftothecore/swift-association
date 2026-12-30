@@ -12031,7 +12031,9 @@
     .sent-sheet .sent-word .brief-terms > li { padding-right: 0; }   /* a sentence to a row, so nothing stands beside it */
     :root[data-theme="dark"] .sent-sheet .brief-terms { border-color: rgba(232, 223, 207, 0.18); }
   }
-  @media (min-width: 481px) and (max-height: 720px) { .sent-sheet { padding-top: 14px; padding-bottom: 14px; } }
+  @media (min-width: 481px) and (max-height: 720px) { .sent-sheet { padding-bottom: 14px; } }
+  /* Lower still, no sheet fits whichever way, and a zine's cover needs its room over the card or its head is off the screen. */
+  @media (min-width: 481px) and (min-height: 561px) and (max-height: 720px) { .sent-sheet { padding-top: 14px; } }
   /* A short phone: the card closes up until a whole one fits, and its foot stays on the screen for the few that still don't. */
   @media (max-width: 480px) and (max-height: 620px) {
     .sent-sheet { padding-top: 14px; }
