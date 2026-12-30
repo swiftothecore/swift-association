@@ -12024,23 +12024,32 @@
   .is-shut .brief-win { margin: 12px 0 0; }
   .sent-sheet.is-shut .brief-go { margin-left: auto; }
   .sent-sheet.is-shut .brief-go svg { max-width: 200px; }
+  /* On a short phone, or in a low window, the terms share their rows. */
+  @media (max-width: 480px) and (max-height: 620px), (min-width: 481px) and (max-height: 720px) {
+    .sent-sheet .brief-terms { display: flex; flex-wrap: wrap; border-top: 1px dashed rgba(43, 39, 34, 0.22); }
+    .sent-sheet .brief-terms > li, .sent-sheet .brief-terms > li:first-child { flex: 1 1 auto; border-top: 0; padding-right: 14px; }
+    .sent-sheet .sent-word .brief-terms > li { padding-right: 0; }   /* a sentence to a row, so nothing stands beside it */
+    :root[data-theme="dark"] .sent-sheet .brief-terms { border-color: rgba(232, 223, 207, 0.18); }
+  }
+  @media (min-width: 481px) and (max-height: 720px) { .sent-sheet { padding-top: 14px; padding-bottom: 14px; } }
   /* A short phone: the card closes up until a whole one fits, and its foot stays on the screen for the few that still don't. */
   @media (max-width: 480px) and (max-height: 620px) {
     .sent-sheet { padding-top: 14px; }
     .sent-sheet .chall-curtain-card.brief-card { padding-top: 20px; padding-bottom: 0; }
     .sent-sheet .friend-tag { margin-bottom: 8px; }
     .sent-sheet .brief-heading { margin-top: 4px; padding-bottom: 11px; }
+    /* What is pinned beside the name is made smaller, since the words have come up to where it hung. */
+    :is(.is-scored, .sent-daily) :is(.deal-art, .brief-seal) { scale: 0.76; transform-origin: 100% 0; }
+    .is-scored .deal-art:is([data-cat="bonus"], [data-cat="ruthless"]) { top: 53px; scale: 0.5; }
+    .sent-daily .deal-art { scale: 0.68; }
     .sent-sheet .brief-title { font-size: 29px; }
     .sent-sheet .brief-body { margin-top: 9px; font-size: calc(20px + var(--text-size-adjust)); }
-    .sent-sheet .brief-terms { display: flex; flex-wrap: wrap; border-top: 1px dashed rgba(43, 39, 34, 0.22); }
-    .sent-sheet .brief-terms > li, .sent-sheet .brief-terms > li:first-child { flex: 1 1 auto; border-top: 0; padding-right: 14px; }
-    .sent-sheet .sent-word .brief-terms > li { padding-right: 0; }   /* a sentence to a row, so nothing stands beside it */
     .sent-sheet .sent-new { padding: 6px 11px 7px; font-size: calc(19px + var(--text-size-adjust)); }
     .sent-sheet .brief-foot { position: sticky; bottom: 0; z-index: 4; margin: 9px -20px 0 -10px; padding: 7px 20px 10px 10px; background: var(--paper); }
     .sent-sheet .brief-foot::before { content: ""; position: absolute; left: 10px; right: 20px; top: 0; border-top: 1px dashed rgba(43, 39, 34, 0.22); }
     .sent-sheet .brief-win { font-size: calc(18px + var(--text-size-adjust)); line-height: 1.08; }
     .sent-sheet .brief-goal { font-size: 1.3em; padding: 4px 11px; }
-    :root[data-theme="dark"] .sent-sheet .brief-terms, :root[data-theme="dark"] .sent-sheet .brief-foot::before { border-color: rgba(232, 223, 207, 0.18); }
+    :root[data-theme="dark"] .sent-sheet .brief-foot::before { border-color: rgba(232, 223, 207, 0.18); }
   }
 
   /* ---------- The card the dice deal ----------
@@ -12894,7 +12903,7 @@
   }
   .nudge[hidden] { display: none; }
   .nudge-arrow { flex: none; width: 27px; height: 28px; margin-bottom: -1px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
-  .nudge-say { display: flex; flex-wrap: wrap; column-gap: 0.4em; padding-bottom: 8px; }
+  .nudge-say { display: flex; flex-wrap: wrap; column-gap: 0.4em; padding-bottom: 8px; text-wrap: balance; }
   @media (max-width: 560px) { .nudge { padding-left: 14px; gap: 2px; font-size: calc(20px + var(--text-size-adjust)); } }
   @media (max-width: 359px) { .nudge { padding-left: 0; font-size: calc(19px + var(--text-size-adjust)); } }
   body:is([data-reduce-motion="on"], [data-anim-speed="instant"]) .nudge { animation: none; }
@@ -12951,7 +12960,7 @@
   :root[data-theme="dark"] body[data-contrast="high"] .word-key:not(:focus-visible) { outline: 2px solid #fff; outline-offset: 1px; }
   @media (max-width: 560px) { .word-keys { gap: 9px; } .word-key { padding: 8px 0 11px; } .wk-cap { padding: 0 5px; letter-spacing: 0; } }
   /* The line under the keys on a computer (renderSameLine). */
-  .words-line { margin: 9px 0 0; text-align: center; font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust)); line-height: 1.3; }
+  .words-line { margin: 9px 0 0; text-align: center; text-wrap: balance; font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust)); line-height: 1.3; }
   .words-line + .pages-fold { margin-top: 11px; }
   .words-line button {
     padding: 5px 4px; border: 0; background: none; cursor: pointer; font: inherit; letter-spacing: 0.2px; color: var(--red-pen);
@@ -13039,7 +13048,7 @@
       .is-three .bg-keep-rest { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
       .is-three > .bracelet-action { flex-grow: 1; }
     }
-    @container (max-width: 21em) { .bg-keep-rest { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+    @container (max-width: 21em) { .bracelet-action:not(:only-child) .bg-keep-rest { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
   }
 
   /* The pair in a line of its own under what it takes, with a few words or a way on at the other end. */
@@ -13256,6 +13265,12 @@
   @media (max-width: 359px) {
     .bracelet-recap-item { grid-template-columns: 20px 4.6rem minmax(0, 1fr); column-gap: 8px; }
     .has-friends[data-friends="3"] { --friends: 34px; }
+    /* With a friend's beads there as well a title was broken in the middle of a word, so it goes under the page's own word. */
+    .has-friend .bracelet-recap-item { grid-template-columns: 20px 34px minmax(0, 1fr); }
+    .has-friend :is(.bracelet-recap-bead, .recap-friends) { grid-row: 1 / span 3; }
+    .has-friend :is(.bracelet-recap-title, .bracelet-recap-meta) { grid-column: 3; }
+    .has-friend .bracelet-recap-page { grid-row: auto; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; white-space: nowrap; }
+    .has-friend .bracelet-recap-word { white-space: normal; }
   }
 
   /* ---------- Results anthology: the lines you knew by heart, on a slip taped in ----------
@@ -16004,6 +16019,7 @@
   /* The last patch sewn: the whole quilt, tall and narrow on a phone, or above the words where the page has no room for both. */
   .run-end-quilt { width: 262px; transform: rotate(-1.2deg); }
   .run-end-quilt.is-slim { width: 150px; }
+  .run-end-quilt.is-slim ~ .run-end-words .run-send { white-space: normal; text-wrap: balance; }   /* it leaves the line half the room a patch does */
   .run-end:has(> .run-end-quilt.is-over) { flex-direction: column; align-items: stretch; }
   .run-end-quilt.is-over { width: 100%; }
   .run-end-quilt > .q-svg { width: 100%; height: auto; }
