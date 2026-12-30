@@ -471,8 +471,10 @@ export function highlightWord(line, word, strict) {
   // words such as "amp" match inside the HTML entities created by escaping.
   let html = "", pos = 0;
   for (const hit of line.matchAll(rx)) {
-    html += escapeHtml(line.slice(pos, hit.index)) + "<mark>" + escapeHtml(hit[0]) + "</mark>";
-    pos = hit.index + hit[0].length;
+    let end = hit.index + hit[0].length;
+    if (hit[0].includes(".") && line[end] === ".") end++;   // "L.A" is saved without its last dot, and the pen takes it in
+    html += escapeHtml(line.slice(pos, hit.index)) + "<mark>" + escapeHtml(line.slice(hit.index, end)) + "</mark>";
+    pos = end;
   }
   return html + escapeHtml(line.slice(pos));
 }

@@ -1,7 +1,8 @@
 // The scarf on the Songbook's Words tab: one stitch a word, sorted, on one scale of colour.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { scarfInk, scarfSVG, scarfKey } from "../js/scarf.js";
+import { readFileSync } from "node:fs";
+import { scarfInk, scarfSVG, scarfKey, scarfSwatch } from "../js/scarf.js";
 
 const count = (svg, cls) => svg.split(`class="${cls}"`).length - 1;
 const inks = (svg) => [...svg.matchAll(/--c:(#[0-9a-f]{6})/g)].map((m) => m[1]);
@@ -35,4 +36,29 @@ test("the same record knits the same scarf, at a phone's width too", () => {
     assert.doesNotMatch(scarfSVG(shares, w), /NaN|undefined/);
   }
   assert.doesNotMatch(scarfKey(), /NaN|undefined/);
+});
+
+test("the end of the scarf is whole, and its fringe is tied to the last stitch of every row", () => {
+  const words = JSON.parse(readFileSync(new URL("../data/words.json", import.meta.url), "utf8")).length;
+  for (const [width, rows] of [[326, 13], [594, 11]]) {
+    assert.equal(words % rows, 0, `${words} words leave a hole in the end of ${rows} rows`);
+    const ties = (n) => [...new Set([...scarfSVG(Array(n).fill(0), width).matchAll(/scarf-wool" d="M([\d.]+) ([\d.]+)/g)].map((m) => +m[1]).filter((x) => x > width / 2))];
+    assert.equal(ties(words).length, 1);
+    const [far, near] = ties(words + 3).sort((a, b) => b - a), stitch = (width - 2 * (width - far)) / Math.ceil((words + 3) / rows);
+    assert.ok(Math.abs(far - near - stitch) < 0.05, "three words more, and the rows below them end one stitch early");
+  }
+});
+
+test("the key runs the way the scarf does, and has no blank to explain once every word is in", () => {
+  const said = (html) => [...html.matchAll(/every song|some|none yet/g)].map((m) => m[0]);
+  assert.deepEqual(said(scarfKey()), ["every song", "some", "none yet"]);
+  assert.deepEqual(said(scarfKey(true)), ["every song", "some"]);
+  assert.equal(count(scarfKey(true), "scarf-off"), 0);
+});
+
+test("a word's swatch is two short rows of its own color, and a blank one is all blank", () => {
+  assert.deepEqual([...new Set(inks(scarfSwatch(0.4)))], [scarfInk(0.4)]);
+  assert.equal(count(scarfSwatch(0.4), "scarf-on"), 6);
+  assert.equal(count(scarfSwatch(0), "scarf-off"), 6);
+  assert.equal(count(scarfSwatch(1, 5), "scarf-on"), 10);
 });

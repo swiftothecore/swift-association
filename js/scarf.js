@@ -8,7 +8,8 @@
    same stitches came out as random stripes that said nothing.
 
    One scale everywhere: a filed word starts sky, deepens to violet with each new song, and turns
-   gold when every song that sings it is found. scarfStitch() is one stitch of it, for a word's row. */
+   gold when every song that sings it is found. scarfSwatch() is a scrap of it, for a word's row, and
+   js/scarfcard.js is the whole of it as a picture. */
 import { mulberry32 } from "./util.js";
 
 const INKS = ["#a5d0ec", "#7f93d6", "#67489f"], GOLD = "#dba62c";
@@ -31,16 +32,18 @@ function stitch(cx, y, w) {
 }
 const knit = (share, d) => share > 0 ? `<path class="scarf-on" style="--c:${scarfInk(share)}" d="${d}"/>` : `<path class="scarf-off" d="${d}"/>`;
 
-export function scarfSVG(shares, width) {
-  const W = Math.round(width), narrow = W < 420, rows = narrow ? 14 : 11, cols = Math.max(1, Math.ceil(shares.length / rows));
-  const tail = narrow ? 9 : 13, w = (W - tail * 2) / cols, h = w * 0.84, top = 13, H = rows * h, rnd = mulberry32(7);
+// 858 words fill 13 rows exactly, and 11, and the picture's 22, so the end closes. Any other count leaves the last column short.
+export function scarfSVG(shares, width, rows = Math.round(width) < 420 ? 13 : 11) {
+  const W = Math.round(width), cols = Math.max(1, Math.ceil(shares.length / rows));
+  const tail = W < 420 ? 9 : 13, w = (W - tail * 2) / cols, h = w * 0.84, top = 13, H = rows * h, rnd = mulberry32(7);
   const sorted = [...shares].sort((a, b) => b - a), filed = sorted.filter((v) => v > 0).length;
   let out = "";
-  // the fringe, a strand and a bit to the row
-  const strands = Math.round(rows * 1.25);
+  // the fringe, a strand and a bit to the row, each tied to the last stitch of its own row
+  const strands = Math.round(rows * 1.25), full = shares.length % rows || rows;   // the rows the last column reaches
   for (const side of [-1, 1]) for (let k = 0; k < strands; k++) {
     const y = top + 1.5 + k * (H - 1) / strands, len = (tail - 1.5) * (0.82 + rnd() * 0.18) * side;
-    out += `<path class="scarf-wool" d="M${f(side < 0 ? tail : W - tail)} ${f(y)}q${f(len / 2)} ${f((rnd() - 0.5) * 3)} ${f(len)} ${f((rnd() - 0.5) * 2.4)}"/>`;
+    const knot = side < 0 ? tail : W - tail - ((y - top) / h >= full ? w : 0);
+    out += `<path class="scarf-wool" d="M${f(knot)} ${f(y)}q${f(len / 2)} ${f((rnd() - 0.5) * 3)} ${f(len)} ${f((rnd() - 0.5) * 2.4)}"/>`;
   }
   sorted.forEach((v, i) => { out += knit(v, stitch(tail + (Math.floor(i / rows) + 0.5) * w, top + (i % rows) * h, w)); });
   if (filed && filed < sorted.length) {
@@ -49,11 +52,17 @@ export function scarfSVG(shares, width) {
   }
   return `<svg class="sb-scarf-knit" viewBox="0 0 ${W} ${f(top + H + 14)}" aria-hidden="true">${out}</svg>`;
 }
-export function scarfStitch(share) {
-  return `<svg class="sb-stitch" viewBox="0 0 11 12" aria-hidden="true">${knit(share, stitch(5.5, 1.1, 9.6))}</svg>`;
+// Short rows cut from it, five stitches or three to the row and never one: a stitch by itself is a heart.
+const SMALL = 5.4;
+const cut = (rows, x, y) => rows.map((row, i) => row.map((share, j) => knit(share, stitch(x + j * SMALL, y + i * SMALL * 0.84, SMALL))).join("")).join("");
+export function scarfSwatch(share, across = 3) {
+  const row = Array(across).fill(share);
+  return `<svg class="sb-swatch" viewBox="0 0 ${f(across * SMALL + 1.8)} 12" aria-hidden="true">${cut([row, row], 3.6, 0.6)}</svg>`;
 }
-// The key is knitted too, five stitches of each, so it reads without being studied.
-export function scarfKey() {
-  const row = (shares, label) => `<span><svg viewBox="0 0 29 10" aria-hidden="true">${shares.map((v, i) => knit(v, stitch(3.7 + i * 5.4, 1.2, 5.4))).join("")}</svg>${label}</span>`;
-  return `<div class="sb-scarf-key">${row([0, 0, 0, 0, 0], "not filed yet")}${row([0.01, 0.08, 0.2, 0.45, 0.8], "filed, deeper with every song")}${row([1, 1, 1, 1, 1], "every song found")}</div>`;
+// The key is knitted too and runs the way the scarf does, so it reads without being studied. Once every word is in there is no
+// blank left on the scarf for it to explain. A phone has no room for the small words (.sb-noun).
+export function scarfKey(allIn = false) {
+  const part = (row, label) => `<span><svg viewBox="0 0 29 10" aria-hidden="true">${cut([row], 3.7, 1.2)}</svg><span>${label}</span></span>`;
+  return `<div class="sb-scarf-key" aria-hidden="true">` + part([1, 1, 1, 1, 1], `every song<span class="sb-noun"> found</span>`) +
+    part([0.8, 0.45, 0.2, 0.08, 0.01], `some<span class="sb-noun"> songs found</span>`) + (allIn ? "" : part([0, 0, 0, 0, 0], "none yet")) + `</div>`;
 }

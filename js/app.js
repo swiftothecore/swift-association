@@ -119,6 +119,7 @@ import { renderSetlistPng } from "./setlistcard.js";
 import { renderQuiltPng } from "./quiltcard.js";
 import { renderHomePng } from "./homecard.js";
 import { liftDrawing } from "./pictureparts.js";
+import { renderScarfPng } from "./scarfcard.js";
 import { renderRuthlessPng, renderRuthlessSheetPng } from "./ruthlesscard.js";
 import { renderTrackPng, renderTrackBoardPng } from "./trackcard.js";
 import { sfx } from "./sound.js";
@@ -129,7 +130,7 @@ import { buildLyricReveal, revealSections } from "./lyric-reveal.mjs";
 import { verdictMark, verdictStrike } from "./verdictmark.js";
 import { songWave } from "./songwave.js";
 import { countDots, tipOutCountDots, catalogueDots } from "./countdots.js";
-import { scarfSVG, scarfStitch, scarfKey } from "./scarf.js";
+import { scarfSVG, scarfSwatch, scarfKey } from "./scarf.js";
 import { handFrom } from "./penfill.js";
 import * as F13 from "./form13.js";
 import { postmarkSVG, postmarkDate } from "./postmark.js";
@@ -2555,7 +2556,7 @@ function nameEntry(prev) {
   const slug = ROUTE_SLUGS[prev] || routeUnder[prev];
   if (routing || !slug || !currentRouteSlug()) return;
   pushRoute(slug);
-  if (history.state?.over) keepStep(prev);
+  keepStep(prev);
   // A reopened Daily is known by its entry alone, so the entry says which day again.
   if (prev === "results" && archivedDailyDate && history.state?.over) {
     try { history.replaceState({ ...history.state, daily: archivedDailyDate }, ""); } catch (e) {}
@@ -2584,10 +2585,11 @@ function nameEntry(prev) {
        leaves one, and its results are one press from the front page.
 
    A chain of panels is one step of history, so browser back from anywhere in it is the front page.
-   THE DOORS ON STATS ARE THE EXCEPTION, and earn a step of their own (overStats): any door into the
-   Songbook, the graph's door into Records, and a punched day into its Daily. Each is a look at one
-   thing and back, on a phone the way back is a swipe, and it dropped the player on the front page
-   with the place lost. Their entry carries `over`, the page beneath it, and their own ← back goes
+   THE DOORS ON STATS ARE THE EXCEPTION, and earn a step of their own (overPage): any door into the
+   Songbook, the graph's door into Records, and a punched day into its Daily. So does the quest card on
+   Charms, the other door into the Songbook, and the sealed Daily a covered Songbook asks for. Each is a
+   look at one thing and back, on a phone the way back is a swipe, and it dropped the player on the front
+   page with the place lost. Their entry carries `over`, the page beneath it, and their own ← back goes
    through the history too. So do the pages behind the Guest shelf's passes and Album Focus's
    snapshots, for the same reason (BOARD_PAGES). */
 const routeOpeners = {
@@ -2602,7 +2604,7 @@ const routeOpeners = {
   challenges: () => openChallenges("start"),
   bonus: () => openBonus("start"),
   guests: () => openGuestRoute() || openGuestShelf("start"),
-  songbook: () => openSongbookRoute() || openSongbook(history.state?.over === "stats" ? "stats" : "start"),
+  songbook: () => openSongbookRoute() || openSongbook(underSongbook() || "start"),
   "album-focus": () => openAlbumRoute() || openAlbumFocus("start"),
   ruthless: () => openRuthless("start"),
   "how-to-play": () => openHowTo("start"),
@@ -2659,11 +2661,15 @@ function pushRoute(slug, over = null) {
     routeOwned = true;
   } catch (e) { /* history blocked (file://, sandbox): the panel still opens */ }
 }
-// A step of its own over Stats, when Stats is on show with its address in the bar.
-function overStats(slug, daily) {
-  if (routing || currentRouteSlug() !== "stats" || !screens.stats.classList.contains("active")) return false;
-  pushRoute(slug, { over: "stats", ...(daily ? { daily } : {}) });
+// A step of its own over a page, when that page is on show with its address in the bar.
+function overPage(slug, under, daily) {
+  if (routing || currentRouteSlug() !== ROUTE_SLUGS[under] || !screens[under].classList.contains("active")) return false;
+  pushRoute(slug, { over: under, ...(daily ? { daily } : {}) });
   return true;
+}
+// The page beneath the Songbook that its own entry of the history names, which is where its way back goes.
+function underSongbook() {
+  return ["stats", "achievements", "guestdetail"].find((page) => page === history.state?.over);
 }
 // The way back off a page opened that way goes through the history, so the browser's back button
 // and the page's own leave the same trail. True when it has: popstate turns the page a tick later.
@@ -2701,7 +2707,7 @@ function stepIn(name) {
 }
 // And its entry is kept up with it: the difficulty just picked, or the page back from one opened over it.
 function keepStep(name) {
-  if (name === "songbook") { keepSbGuest(); return; }
+  if (name === "songbook") { keepSbGuest(); keepSbPlace(); return; }
   const step = BOARD_PAGES[name];
   if (!step || currentRouteSlug() !== step.slug || history.state?.over !== step.slug) return;
   try { history.replaceState({ ...history.state, ...step.entry() }, ""); } catch (e) {}
@@ -2807,7 +2813,7 @@ function stepBackToEnding() {
   const top = window.scrollY, still = !activePageTurn, on = activeScreenName();
   const put = () => {
     if (activeScreenName() !== on) return;
-    if (day) landOnStatsCalendar(day);
+    if (day && on === "stats") landOnStatsCalendar(day);
     else window.scrollTo({ top, behavior: "instant" });
   };
   stepHistory("forward", () => { nameEntry(activeScreenName()); takeRunStep(); },
@@ -2826,7 +2832,8 @@ function stepBackToEnding() {
 const routeUnder = {};
 function routeTo(slug, from) {
   const bar = currentRouteSlug();
-  if ((slug === "songbook" || slug === "records") && from === "stats" && overStats(slug)) return;
+  const over = slug === "songbook" ? ["stats", "achievements"] : slug === "records" ? ["stats"] : [];
+  if (over.includes(from) && overPage(slug, from)) return;
   if (bar && !routing && from !== "start" && !ROUTE_SLUGS[from]) routeUnder[from] = bar;
   if (from === "start" || bar) pushRoute(slug);
 }
@@ -2851,7 +2858,8 @@ window.addEventListener("popstate", () => {
   // The board beneath was spent on a game since, or another panel has taken its entry, and forward had
   // come back to the page over it. The way back still goes to the board, which takes the entry again.
   const step = goingHome ? null : BOARD_PAGES[activeScreenName()];
-  if (step && (history.state?.spent || (slug && slug !== step.slug))) {
+  // Forward onto a page that says it lies over this one, a guest's songs over their pass, is that page.
+  if (step && (history.state?.spent || (slug && slug !== step.slug && history.state?.over !== activeScreenName()))) {
     closeFullSong(); closeCustomModal(); closeKeepsakes(); closeSettings();
     pushRoute(step.slug);
     routeOpeners[step.slug]();
@@ -2878,11 +2886,15 @@ window.addEventListener("popstate", () => {
       const daily = history.state?.daily;
       // Back off one of the pages that open over Stats, to the place on it they were opened from.
       if (slug === "stats" && screens.songbook.classList.contains("active") && songbookBackTarget === "stats") closeSongbook();
+      // The same off Charms, unless a reload in the book left Charms undrawn: then it opens as it always does.
+      else if (slug === "charms" && screens.songbook.classList.contains("active") && songbookBackTarget === "achievements" && $("achievementsBody").childElementCount) closeSongbook();
       else if (slug === "stats" && screens.records.classList.contains("active") && recordsBackTarget === "stats") closeRecords();
       else if (slug === "stats" && !daily && screens.results.classList.contains("active") && archivedDailyDate) closeArchivedDaily();
-      else if (daily && loadDailyResult(daily)) openDailyOffStats(daily);   // and forward onto a reopened Daily
+      else if (slug === "songbook" && !daily && screens.results.classList.contains("active") && archivedDailyDate && archivedOffBook) closeArchivedDaily();
+      else if (daily && loadDailyResult(daily)) openDailyOffStats(daily, slug === "songbook");   // and forward onto a reopened Daily
       // Back off a guest's songs, to the pass they were opened from or to the list of guests in the book.
-      else if (slug === "guests" && guestSelected && screens.songbook.classList.contains("active") && songbookBackTarget === "guestdetail") closeSongbook();
+      // The pass drawn there may be another guest's since, played from the book, and then it is drawn again.
+      else if (slug === "guests" && guestSelected === history.state?.page && screens.songbook.classList.contains("active") && songbookBackTarget === "guestdetail") closeSongbook();
       else if (slug === "songbook" && screens.songbook.classList.contains("active")) openSongbookRoute();
       else if (history.state?.page || slug === "graveyard" || !screens[PANEL_ROUTES[slug]].classList.contains("active")) routeOpeners[slug]();
     } else if (!screens.start.classList.contains("active")) {
@@ -2917,7 +2929,7 @@ function openBootRoute() {
   const daily = history.state?.daily;   // a reload on a reopened Daily opens the Daily, whose way back is still beneath it
   try {
     // The Daily is put up without a turn, so there is none to skip and the next one is a real one.
-    if (daily && loadDailyResult(daily)) { openDailyOffStats(daily); skipNextFlip = false; }
+    if (daily && loadDailyResult(daily)) { openDailyOffStats(daily, slug === "songbook"); skipNextFlip = false; }
     else routeOpeners[slug]();
   } finally { routing = false; }
   return true;
@@ -3521,7 +3533,11 @@ function extractLineWithWord(lyrics, word, strict) {
 // profanity only when the player turns on "censor explicit words". The prompt word
 // itself is never explicit (the one near-miss, "damn", is left uncensored), so
 // masking a line never touches the word we go on to highlight. See censorText (util.js).
-function censor(text) { return censorText(text, settings.censorExplicit === true); }
+// Olivia Rodrigo's "u + me = \u02C23" is saved with a lookalike sign that Caveat draws as a small raised arrow, so the
+// plain one is printed. The saved title keeps it, or everybody's tick for the song would go.
+function censor(text) {
+  return censorText(text, settings.censorExplicit === true)?.replace("\u02C2", "<");
+}
 function highlightWord(line, word, strict) {
   if (strict === undefined) strict = effectiveStrict();
   return highlightWordCore(censor(line), word, strict);
@@ -5923,7 +5939,8 @@ function watchTip() {
 // Something that is a Tab stop only for its tip (the time per page stamp) shows it when the keyboard
 // lands there. A button with a tip says what it does in its own label, so those stay on hover, bar
 // the prizes a run's ending lists: once their toasts have gone, what each was for is printed nowhere else.
-const TIP_STOP = ":is([data-tip][tabindex], .ach-recap-name, .bg-charm-go, .found-recap-name)";
+// A piece of the Songbook's bar has no words on it at all, only its color.
+const TIP_STOP = ":is([data-tip][tabindex], .cat-seg[data-tip], .ach-recap-name, .bg-charm-go, .found-recap-name)";
 function tipHeldByFocus() {
   return !!_tipTarget && _tipTarget.matches(`${TIP_STOP}:focus-visible`);
 }
@@ -7636,7 +7653,7 @@ function renderAchievementsPage() {
       carryFocusTo(e, section);
     }));
   $("achievementsBody").querySelectorAll("[data-open-songbook]").forEach((b) =>
-    b.addEventListener("click", () => openSongbook(b.dataset.openSongbook)));
+    b.addEventListener("click", () => openSongbook(b.dataset.openSongbook, null, "sbHiding" in b.dataset)));
   const repin = $("achievementsBody").querySelector("[data-goal-repin]");
   if (repin) repin.addEventListener("click", () => {
     const rec = loadGoal();
@@ -7961,7 +7978,7 @@ function questCardHTML() {
   const byAlbum = {};
   for (const s of releasedSongs()) if (found[s.title] && s.album) byAlbum[s.album] = (byAlbum[s.album] || 0) + 1;
   const note = done ? "every song found" : (total - discovered) + " still hiding from you";
-  return `<button type="button" class="ach-quest${done ? " done" : ""}" data-open-songbook="achievements">
+  return `<button type="button" class="ach-quest${done ? " done" : ""}" data-open-songbook="achievements"${done || sealed ? "" : " data-sb-hiding"}>
     <div class="ach-quest-main">
       <div class="ach-quest-eyebrow">the long game · catalogue</div>
       <div class="ach-quest-name">${escapeHtml(a.name)}</div>
@@ -7970,7 +7987,7 @@ function questCardHTML() {
       <div class="cat-bar ach-quest-bar">${sealed ? "" : albumRainbowSegs(byAlbum, total)}</div>
       <div class="ach-quest-foot">
         <span class="ach-quest-note">${sealed ? "covered while a Daily is sealed" : note}</span>
-        <span class="ach-quest-cta">${done ? "open the songbook" : "see what's missing"} ${CTA_ARROW}</span>
+        <span class="ach-quest-cta">${done || sealed ? "open the songbook" : "see what's missing"} ${CTA_ARROW}</span>
       </div>
     </div>
     <div class="ach-quest-aside">
@@ -7981,30 +7998,37 @@ function questCardHTML() {
 }
 
 /* ---------- Songbook: the missing-songs checklist (backs "I Knew Everything") ---------- */
-let songbookBackTarget = "stats";  // where the Songbook's ← back returns to
+let songbookBackTarget = "start";  // where the Songbook's ← back returns to
 let songbookBackScrollY = 0;       // and how far down that page its door was
 let songbookBackAlbum = null;      // and which album's blot it was, if it was one
 // `hiding` is the Stats door that counts the songs still hiding: the book opens on just those, for
-// this visit only. The player's own "only show what's still hiding" is a saved choice, left as it is.
+// this visit only. The player's own press of the key that shows only those is a saved choice, left as it is.
 // `guest` opens it at that guest's page of the Guests tab: the door on their pass, and an entry of the history.
 function openSongbook(from, album, hiding = false, guest = null) {
   songbookBackTarget = from;
   songbookBackScrollY = window.scrollY;
   songbookBackAlbum = album || null;
-  sbHidingVisit = hiding;
-  songbookTab = guest ? "guests" : "songs";   // every other door in is about her songs, so the book opens there
+  sbOpen = new Set(album ? [album] : []);
+  sbVisit = hiding ? "hiding" : album ? "all" : "";   // a blot is asked for its songs, found ones and all
+  songbookTab = "songs";   // every door in but a guest's is about her songs, so the book opens there
+  sbOpenedFor = new Set();
+  $("songbookSay").textContent = "";   // it was about the last visit
   sbGuest = guest;
   sbGuestListed = false;
   sbWord = "";
+  takeSbPlace();
+  if (guest) songbookTab = "guests";   // whatever tab was turned to on the way off their page
   if (guest && from === "guestdetail" && currentRouteSlug() === "guests") pushRoute("songbook", { over: from, page: guest });
   else routeTo("songbook", from);
   if (!guestSongList) loadGuestSongList().catch(() => { /* the tab asks again, and says so if it can't */ });
   renderSongbook();
-  // A blot on the Stats blotter opens the book at its own album. Placed once the turn has
-  // finished, because a turn holds the window's scroll and the page's height for its length,
-  // and a late album sits further down the book than the outgoing page was tall.
-  flipAwayToScreen("songbook", album ? () => revealAfterFlip(() => [...document.querySelectorAll("#songbookBody .sb-album")]
-    .find((sec) => sec.dataset.album === album), { pad: 18 }) : undefined);
+  // A blot on the Stats blotter opens the book at its own album, and a reload with a word's card
+  // out opens it at the card. Placed once the turn has finished, because a turn holds the window's
+  // scroll and the page's height for its length, and a late album sits further down the book than
+  // the outgoing page was tall.
+  const at = album ? () => [...document.querySelectorAll("#songbookBody .sb-album")].find((sec) => sec.dataset.album === album)
+    : sbWord && songbookTab === "words" ? () => document.querySelector("#songbookBody .sb-card") : null;
+  flipAwayToScreen("songbook", at ? () => revealAfterFlip(at, { pad: album ? 18 : 60 }) : undefined);
 }
 // The songbook's doors are the blotter and the quest card, and the charms' and Challenges' are on
 // Mastery's reward board and the results, all well down a long page, so the way back finds the page
@@ -8022,20 +8046,17 @@ function backToPlace(target, top = 0, onDone) {
   if (target !== "start") placeWindowAfterTurn(top);
 }
 function closeSongbook() {
-  if (sbGuest && sbGuestListed && !routing) { showGuestList(); return; }   // a guest's page goes back to the list it was picked from
+  if (sbGuest && sbGuestListed && (!routing || overEnding)) { showGuestList(); return; }   // a guest's page goes back to the list it was picked from
   if (steppedBackOver(songbookBackTarget)) return;   // popstate comes back here to turn the page
   if (songbookBackTarget === "stats" && !statsView) renderStats(null);   // a reload in the book left it undrawn
-  const album = songbookBackAlbum;
-  // The keyboard goes back on the Stats door it left by. A whole page of the blotter is Tab presses.
-  if (songbookBackTarget === "guestdetail") {
-    backToPlace("guestdetail", songbookBackScrollY, () => $("guestDetailBody").querySelector("[data-guest-songs]")?.focus({ preventScroll: true }));
-    return;
-  }
-  backToPlace(songbookBackTarget, songbookBackScrollY, songbookBackTarget !== "stats" ? undefined : () => {
-    const body = $("statsBody");
-    (album ? [...body.querySelectorAll(".stp-bl-d")].find((d) => d.dataset.songbookAlbum === album)
-      : body.querySelector(".stp-blot-hd .stp-door"))?.focus({ preventScroll: true });
-  });
+  // The keyboard goes back on the door it left by. A whole page of the blotter is Tab presses.
+  const album = songbookBackAlbum, door = {
+    guestdetail: () => $("guestDetailBody").querySelector("[data-guest-songs]"),
+    achievements: () => $("achievementsBody").querySelector("[data-open-songbook]"),
+    stats: () => album ? [...$("statsBody").querySelectorAll(".stp-bl-d")].find((d) => d.dataset.songbookAlbum === album)
+      : $("statsBody").querySelector(".stp-blot-hd .stp-door"),
+  }[songbookBackTarget];
+  backToPlace(songbookBackTarget, songbookBackScrollY, door && (() => door()?.focus({ preventScroll: true })));
 }
 // A full per-album checklist of the catalogue: which songs you've named (ticked off in the
 // album's own ink) and which are still missing (an empty box). Reads the lifetime tally, so it
@@ -8043,19 +8064,22 @@ function closeSongbook() {
 // The one view preference: hide what's already ticked, so the page reads as a to-do list.
 // Browser storage is a convenience here; the book renders whole without it.
 const SB_HIDE_KEY = "swiftSongAssociation.songbookHideFound";
-let sbHidingVisit = false;   // come in by the door that counts them (openSongbook)
+let sbVisit = "";   // "hiding" or "all" when this visit has a view of its own, over the saved one (openSongbook, songbookJump)
 function sbHideFound() {
-  if (sbHidingVisit) return true;
+  if (sbVisit) return sbVisit === "hiding";
   try { return localStorage.getItem(SB_HIDE_KEY) === "1"; } catch { return false; }
 }
-function turnSbHide() {
+function turnSbHide(key) {
   // The first press ends the visit's own view. Only a press that would then change nothing, or
   // any later one, is the player choosing, and that is what gets saved.
   const was = sbHideFound();
-  sbHidingVisit = false;
+  sbVisit = "";
   if (sbHideFound() === was) {
     try { localStorage.setItem(SB_HIDE_KEY, was ? "0" : "1"); } catch { /* the toggle just won't stick */ }
   }
+  redrawKeepingFocus($("songbookBody"), key, ["#songbookHide"], renderSongbook);
+  const left = $("songbookBody").querySelectorAll(".sb-album:not(.sb-unreleased) .sb-song:not(.got)").length;
+  sayAfresh($("songbookSay"), sbHideFound() ? `Only what's still hiding, ${plural(left, "song")}.` : "Every song.");
 }
 function renderSongbook() {
   if (songbookTab === "guests") { renderSongbookGuests(); return; }   // no Daily has a guest's songs on it, so a seal covers none of this
@@ -8068,7 +8092,7 @@ function renderSongbook() {
       `<button type="button" class="stp-door" data-daily-date="${sealedDates[0]}">open a sealed Daily ${CTA_ARROW}</button>`;
     wireSongbookTabs();
     $("songbookBody").querySelector("[data-daily-date]").addEventListener("click", (e) => {
-      openDailyOffStats(e.currentTarget.dataset.dailyDate);
+      openDailyOffStats(e.currentTarget.dataset.dailyDate, true);
     });
     return;
   }
@@ -8088,41 +8112,40 @@ function renderSongbook() {
   // so the figure never mixes a song nobody expected you to know into an unfinished count.
   const past = (n) => (100 + (n / total) * 100).toFixed(1);
   const pct = complete && bonusGot ? past(bonusGot) : Math.floor((discovered / total) * 100);
-  const hide = !complete && sbHideFound();
+  const hide = discovered > 0 && !complete && sbHideFound();   // with nothing found there is nothing to put away, and no key for it
 
   const byAlbum = {};
   for (const s of catalogue) if (found[s.title] && s.album) byAlbum[s.album] = (byAlbum[s.album] || 0) + 1;
 
-  const sub = complete
-    ? "every song found"
-    : remaining + " song" + (remaining === 1 ? "" : "s") + " still hiding";
-
   // Album order = first appearance in catalogue (the catalogue order).
   const order = [];
   for (const s of catalogue) if (s.album && !order.includes(s.album)) order.push(s.album);
-  const albumsDone = order.filter((a) => catalogue.every((s) => s.album !== a || found[s.title])).length;
-
-  // The count sits in a typed capsule led by a little mark: a magnifier while songs are still
-  // out there, the songbook's own gold star once they are all in.
+  // The other shelves (holiday songs, films, songs for others) count toward the songs, and never as albums.
+  const studio = order.filter((a) => STUDIO_ALBUMS.includes(a)).map((a) => ({ album: a, got: byAlbum[a] || 0, of: catalogue.filter((s) => s.album === a).length }));
+  const albumsDone = studio.filter((a) => a.got === a.of).length;
+  // Until one of them is finished, the line names the one with the largest share found, and is a door to its page.
+  const nearest = albumsDone ? null : studio.filter((a) => a.got).sort((x, y) => y.got / y.of - x.got / x.of)[0];
+  const albumsLine = nearest
+    ? `<button type="button" class="sb-shelf-count sb-nearest" data-sb-jump="${escapeHtml(nearest.album)}">closest album: ${escapeHtml(shortAlbum(nearest.album))}, <span>${nearest.got} of ${nearest.of} ${CTA_ARROW}</span></button>`
+    : `<span class="sb-shelf-count">${albumsDone} of ${studio.length} albums complete</span>`;
+  // An empty book has nothing to say under its bar yet, and a finished one is stamped instead.
   let html = `${songbookTabs()}<div class="sb-meter${complete ? " done" : ""}">
       <div class="cat-meter-head"><span>songs named correctly</span><span>${pct}%</span></div>
-      <div class="cat-meter-num"><b>${discovered}</b> / ${total} songs</div>
+      ${sbHeadCount(discovered, total, complete && sbStampHTML(earnedAchievements["answer-every-catalogue-song"]))}
       <div class="cat-bar sb-bar">${albumRainbowSegs(byAlbum, total, true)}</div>
-      <div class="sb-meter-foot">
-        <div class="sb-sub"><span class="sb-sub-mark" aria-hidden="true">${complete ? STAR_SVG : SB_LOUPE}</span>${sub}</div>
-        <span class="sb-shelf-count">${albumsDone} of ${order.length} albums complete</span>
-      </div>
+      ${discovered && !complete ? `<div class="sb-meter-foot">${sbHideKey(remaining, hide)}${albumsLine}</div>` : ""}
       ${complete ? "" : `<div class="sb-glance" id="songbookGlance"></div>`}
     </div>`;
 
-  if (!complete) html += `<div class="sb-tools">
-      <button type="button" class="sb-hide${hide ? " on" : ""}" id="songbookHide" aria-pressed="${hide}">` +
-        `<span class="sb-box" aria-hidden="true">${sbBox(hide)}</span>only show what's still hiding</button>
-    </div>`;
+  // While the book is young it says what fills it, since a right answer in the other games ticks nothing here. The list is
+  // CATALOGUE_FOLD_TYPES, in words.
+  if (discovered < 25) html += `<p class="sb-words-note sb-how">Name a song in Classic, Infinite, Daily, Album Focus, or a challenge to tick it.</p>`;
 
   const pages = order.map((album) => ({ album, songs: catalogue.filter((s) => s.album === album) }));
   if (unreleased.length) pages.push({ album: UNRELEASED_ALBUM, songs: unreleased, bonus: true });
-  html += pages.map(({ album, songs, bonus }) => {
+  const { shelved, over } = sbShelve(pages, hide, (p) => p.songs.every((s) => found[s.title]), (p) => !p.bonus && !STUDIO_ALBUMS.includes(p.album));
+  html += shelved.map((page) => {
+    const { album, songs, bonus } = page;
     const got = songs.filter((s) => found[s.title]).length;
     const albDone = got === songs.length;
     const col = albumColor(album) || "var(--ink-soft)";
@@ -8140,32 +8163,25 @@ function renderSongbook() {
     // the share of its songs found, so a nearly-done album reads as nearly full before the
     // count is read.
     const fill = Math.round((got / songs.length) * 1000) / 10;
-    // The unreleased page says what it is worth instead of what it is missing: these only add.
-    const count = bonus
-      ? (albDone ? `<span class="sb-past-pct">${past(got)}%</span>`
-        : `<b>${got}</b> of ${songs.length}<span class="sb-past">past 100%</span>`)
-      : albDone
-      ? `<span class="sb-done-tag"><span class="sb-done-mark" aria-hidden="true">${sbBox(true)}</span>all ${songs.length} found</span>`
-      : `<b>${got}</b> of ${songs.length}`;
-    return `<section class="sb-album${bonus ? " sb-unreleased" : ""}${albDone ? " done" : ""}${hide && albDone ? " folded" : ""}" data-album="${escapeHtml(album)}" style="--alb:${col};--fill:${fill}%">
+    // The unreleased page counts like the rest and says under its band what it is worth, since these only add. The
+    // figure itself waits until it is true, with every released song in.
+    const pastFull = bonus && complete && albDone;
+    const count = (pastFull ? `<span class="sb-past-pct">${past(got)}%</span>` : "") + sbCountHTML(got, songs.length);
+    return `${over(page)}<section class="sb-album${bonus ? " sb-unreleased" : ""}${albDone ? " done" : ""}${hide && albDone ? " folded" : ""}" data-album="${escapeHtml(album)}" style="--alb:${col};--fill:${fill}%">
       <h3 class="sb-band">
         <span class="sb-album-name">${escapeHtml(album)}</span>
         <span class="sb-album-count">${count}</span>
-      </h3>
+      </h3>${bonus && !pastFull ? `<p class="sb-words-note sb-extra">Songs she never released. ${complete ? "Each one takes you" : `Once you have all ${total}, these take you`} past 100%.</p>` : ""}
       ${items ? `<ul class="sb-list" style="--songs:${shown.length}">${items}</ul>` : ""}
     </section>`;
   }).join("");
 
-  $("songbookBody").innerHTML = html;
+  $("songbookBody").innerHTML = html + SB_RETURN;
   wireSongbookTabs();
   $("songbookBody").querySelectorAll("[data-sb-jump]").forEach((b) =>
     b.addEventListener("click", (e) => carryFocusTo(e, songbookJump(b.dataset.sbJump)?.querySelector(".sb-band"))));
-  $("songbookBody").querySelectorAll("[data-sb-song]").forEach((b) =>
-    b.addEventListener("click", () => openFullSong(b.dataset.sbSong)));
-  $("songbookHide")?.addEventListener("click", (e) => {
-    turnSbHide();
-    redrawKeepingFocus($("songbookBody"), e.currentTarget, ["#songbookHide"], renderSongbook);
-  });
+  $("songbookBody").querySelectorAll("[data-sb-song]").forEach((b) => b.addEventListener("click", () => openSbSong(b)));
+  $("songbookHide")?.addEventListener("click", (e) => turnSbHide(e.currentTarget));
   fillSongbookGlance(found);
 }
 
@@ -8177,17 +8193,124 @@ let songbookTab = "songs";   // "songs" | "words" | "guests"
 let sbLetter = "";           // the letter turned to
 let sbWord = "";             // the word whose card is out, or ""
 let sbWordAll = false;       // that card is showing every line it has
+let sbShow = "answered";     // which of sbWordLists is on the page
 const SB_LETTERS_FROM = 25;  // a shorter list than this is read whole, without the letters
+const SB_BARE_FROM = 100;    // words answered before the ones still to answer are listed: any sooner is a wall of blanks
+const SCARF_FROM = 100;      // and before the scarf is worth taking a picture of
 const SB_LINES = 6;          // lines on a card before the rest are asked for
 
+/* On a phone the book is its bands, one under the other, and each opens its songs: with every album open it was sixteen
+   screens long. Wider than that it lies open, as two columns. A finished album with only the missing showing has nothing
+   to open, and stays a plain band. */
+const SB_NARROW = matchMedia("(max-width: 560px)");
+let sbOpen = new Set();   // the albums open, for this visit
+const sbOpenKey = (sec) => (songbookTab === "guests" ? sbGuest + ": " : "") + sec.dataset.album;   // nearly every guest has a Collaborations, and so has she
+SB_NARROW.addEventListener("change", redrawSbForWidth);
+// A phone turned on its side draws the list again, on show or under another page. The song being read, or held by the
+// keyboard, is found again on the new list: its lyrics turn through that list, and shut back to it.
+function redrawSbForWidth() {
+  const body = $("songbookBody");
+  if (!body.childElementCount || songbookTab === "words") return;
+  const reading = $("songModal").classList.contains("open"), from = reading ? lastFocusedBeforeSong : document.activeElement;
+  const title = body.contains(from) && from.dataset.sbSong, list = title && from.closest(".sb-last") ? ".sb-last" : ".sb-list";
+  renderSongbook();
+  const now = title && [...body.querySelectorAll(`${list} [data-sb-song]`)].find((b) => b.dataset.sbSong === title);
+  if (!now) return;
+  const sec = now.closest(".sb-album");
+  if (sec) openSbAlbum(sec);
+  if (!reading) { now.focus({ preventScroll: true }); return; }
+  $("songModalBody").querySelector(".bk-turn")?.remove();
+  layTurnLine(now);
+}
+// With only the missing songs shown, their albums stand open, or the press that asked for them changed nothing in sight.
+// That is done once for a page, so one shut by hand after it stays shut, a look at another tab and back included.
+let sbOpenedFor = new Set();   // hers, or a guest's id
+function openSbForHiding() {
+  const albums = [...$("songbookBody").querySelectorAll(".sb-album")].map(sbOpenKey), page = sbGuest || "hers";
+  const on = $("songbookHide")?.getAttribute("aria-pressed") === "true";
+  if (!albums.length || on === sbOpenedFor.has(page)) return;
+  const turn = on ? "add" : "delete";
+  sbOpenedFor[turn](page);
+  albums.forEach((key) => sbOpen[turn](key));
+}
+function foldSbAlbums() {
+  if (!SB_NARROW.matches) return;
+  openSbForHiding();
+  $("songbookBody").querySelectorAll(".sb-album").forEach((sec, i) => {
+    const band = sec.querySelector(".sb-band"), list = sec.querySelector(".sb-list");
+    if (!list) return;
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "sb-fold";
+    b.append(...band.childNodes);
+    b.insertAdjacentHTML("beforeend", achFoldChevron());
+    list.id = `sbSongs${i}`;
+    b.setAttribute("aria-controls", list.id);
+    band.append(b);
+    b.addEventListener("click", () => openSbAlbum(sec, !sbOpen.has(sbOpenKey(sec))));
+    paintSbFold(sec);
+  });
+}
+function paintSbFold(sec) {
+  const open = sbOpen.has(sbOpenKey(sec));
+  sec.classList.toggle("is-shut", !open);
+  sec.querySelector(".sb-fold").setAttribute("aria-expanded", open);
+}
+function openSbAlbum(sec, open = true) {
+  if (!sec.querySelector(".sb-fold")) return;   // the book lies open, or there is nothing in this one to open
+  sbOpen[open ? "add" : "delete"](sbOpenKey(sec));
+  paintSbFold(sec);
+  keepSbPlace();
+}
+// The end of the book is a long way below its tabs and its way out. The same line as at the foot of each family of charms.
+const SB_RETURN = `<p class="ach-return"><button type="button" class="gloss-jump" data-sb-top>${BACK_ARROW}back to the top</button></p>`;
 function songbookTabs() {
   const tab = (id, label) => `<button type="button" class="mode-tab${songbookTab === id ? " active" : ""}" aria-pressed="${songbookTab === id}" data-sb-tab="${id}">${label}</button>`;
   return `<div class="mode-tabs mode-tabs--shelf sb-tabs">${tab("songs", "Songs")}${tab("words", "Words")}${tab("guests", "Guests")}</div>`;
 }
+// What the book is open at, kept in its own entry of the history, so forward or a reload opens it there again: a phone
+// reloads a page by itself after a while in another app. Coming in by a door starts afresh.
+function keepSbPlace() {
+  if (currentRouteSlug() !== "songbook" || history.state?.daily) return;   // the Daily a covered book asked for has the book's address
+  const at = { tab: songbookTab, letter: sbLetter, show: sbShow, word: sbWord, visit: sbVisit, open: [...sbOpen], openedFor: [...sbOpenedFor] };
+  try { history.replaceState({ ...history.state, at }, ""); } catch (e) {}
+}
+function takeSbPlace() {
+  const at = routing && history.state?.at;
+  if (!at) return;
+  ({ tab: songbookTab, letter: sbLetter, show: sbShow, word: sbWord, visit: sbVisit } = at);
+  sbOpen = new Set(at.open);
+  sbOpenedFor = new Set(at.openedFor);
+}
+// The bar is one stop: Tab lands on a piece of it, and Left and Right walk the rest, as they do the letters.
+function walkSbBar() {
+  const pieces = [...$("songbookBody").querySelectorAll(".sb-bar .cat-seg")];
+  pieces.forEach((piece, i) => {
+    piece.tabIndex = i ? -1 : 0;
+    piece.addEventListener("keydown", (e) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key], to = pieces[i + step];
+      if (!step || !browseKeyIsFree(e)) return;
+      e.preventDefault();   // at the end of the bar as well, or the same press turned to the next album
+      if (!to) return;
+      piece.tabIndex = -1;
+      to.tabIndex = 0;
+      to.focus({ preventScroll: true });
+    });
+  });
+}
+// Every draw of every tab ends here.
 function wireSongbookTabs() {
+  walkSbBar();
+  foldSbAlbums();
+  keepSbPlace();
+  $("songbookBody").querySelector("[data-sb-top]")?.addEventListener("click", (e) => {
+    window.scrollTo({ top: 0, behavior: motionReduced() ? "instant" : "smooth" });
+    if (e.detail === 0) $("songbookBody").querySelector(".sb-tabs .active").focus({ preventScroll: true });
+  });
   $("songbookBody").querySelectorAll("[data-sb-tab]").forEach((b) => b.addEventListener("click", () => {
     if (sbGuest) leaveSbGuest();   // the Guests tab pressed again is the list, as it is from any other tab
     songbookTab = b.dataset.sbTab;
+    $("songbookSay").textContent = "";   // it was about the tab just left
     redrawKeepingFocus($("songbookBody"), b, [`[data-sb-tab="${songbookTab}"]`], renderSongbook);
   }));
 }
@@ -8197,7 +8320,8 @@ function songsSinging(word) {
 }
 /* One word's card. A song is counted once whichever version answered it, and always by the
    lenient match, so a card never shrinks when "Word forms" is switched off. An unreleased
-   song keeps its line but stays out of the count, as it does on the page. */
+   song keeps its line but stays out of the count, as it does on the page. `left` is the songs still to
+   find, for the card to weigh and never to name. */
 function sbWordEntry(word, counts, byTitle = new Map(allSongs.map((s) => [s.title, s]))) {
   const used = new Map();
   for (const [title, n] of Object.entries(counts)) {
@@ -8208,20 +8332,24 @@ function sbWordEntry(word, counts, byTitle = new Map(allSongs.map((s) => [s.titl
   }
   const singers = songsSinging(word);
   const list = [...used.values()].sort((a, b) => b.n - a.n || a.song.title.localeCompare(b.song.title));
-  return { word, list, total: singers.size, got: [...used.keys()].filter((k) => singers.has(k)).length };
+  const left = [...singers].filter((k) => !used.has(k));
+  return { word, list, left, total: singers.size, got: singers.size - left.length };
 }
-function sbWordShare({ got, total }) {
-  return total ? got / total : 0;
+// Answered only with an unreleased song, a word has found none of its released ones. It is still answered, so it gets the
+// palest wool there is and not a blank.
+function sbWordShare({ list, got, total }) {
+  return got ? got / total : list.length ? 0.0001 : 0;
 }
-// A word's count, and the stitch it is in the scarf.
+// A word's count, and a scrap of the scarf in its color.
 function sbWordCount(entry) {
-  return `<span class="sb-word-n">${sbWordFound(entry)}</span>${scarfStitch(sbWordShare(entry))}`;
+  return `<span class="sb-word-n">${sbWordFound(entry)}</span>${scarfSwatch(sbWordShare(entry))}`;
 }
 function sbWordFound({ got, total }) {
-  return total && got === total ? `<b>all ${total}</b> found` : `<b>${got}</b> of ${total} song${total === 1 ? "" : "s"}`;
+  return total === 1 && got ? `its <b>only</b> song` : total && got === total ? `<b>all ${total}</b> found` : `<b>${got}</b> of ${total} song${total === 1 ? "" : "s"}`;
 }
 // Pencil strokes in fives, one for each time the song has answered the word. Past fifteen it is a number.
 function sbTally(n, seed) {
+  if (n < 2) return `<span class="sr-only">once</span>`;   // the line says that already, and one stroke alone read as a stray mark
   if (n > 15) return `<span class="sb-times">${fmtN(n)} times</span>`;
   const rnd = mulberry32(fnv1a("tally:" + seed)), j = (a) => (rnd() * 2 - 1) * a, f = (v) => v.toFixed(1);
   let d = "", x = 2;
@@ -8230,22 +8358,44 @@ function sbTally(n, seed) {
     else { d += `M${f(x - 23.4)} ${f(12.2 + j(0.7))}Q${f(x - 12)} ${f(8 + j(0.8))} ${f(x - 1)} ${f(3.8 + j(0.7))}`; x += 4; }
   }
   const w = f(x - (n % 5 ? 3.4 : 3));
-  return `<svg class="sb-tally" role="img" aria-label="${n === 1 ? "once" : `${n} times`}" width="${w}" height="16" viewBox="0 0 ${w} 16"><path d="${d}"/></svg>`;
+  return `<svg class="sb-tally" role="img" aria-label="${n} times" width="${w}" height="16" viewBox="0 0 ${w} 16"><path d="${d}"/></svg>`;
+}
+/* Normal, Hard, and Ultra turn away a song with the word in its title. When every song left on a card is one of those, somebody
+   who plays them could wait for it for good. So the card says who does take it, and its key plays the word there, for the one
+   run. On a difficulty that takes them there is nothing to say. Easy only deals its commonest words, so it is named for those. */
+function sbBarredHere({ word, left }) {
+  if (!pickedMode.noTitle || !left.length) return false;
+  const taken = new Set(validSongs(word, false, true).map((s) => s._family || s));
+  return !left.some((song) => taken.has(song));
+}
+function sbTakenBy({ word, left }) {
+  return `and only ${wordBuckets.easy.includes(word) ? "Easy, Relaxed, and Lyricist" : "Relaxed and Lyricist"} take ${left.length === 1 ? "it" : "them"}`;
 }
 // What the card's last line sends: how many this player knows and how many there are, and never which.
-function sbAskText({ word, total, got }) {
+function sbAskText({ word, total, got, list }) {
   const w = `the word “${printedWord(word)}” in`, link = wordLink(word, playableWords);
   if (got === total) return (total === 1 ? `I know the only Taylor Swift song with ${w} it. Do you?`
-    : `I know ${total === 2 ? "both" : `all ${total}`} Taylor Swift songs with ${w} them. How many can you name?`) + `\n${link}`;
+    : `I know ${total === 2 ? "both" : `all ${total}`} Taylor Swift songs with ${w} them. ${total === 2 ? "Can you name them?" : "How many can you name?"}`) + `\n${link}`;
+  if (!got && list.some(({ song }) => song._unreleased)) return `I can only think of an unreleased Taylor Swift song with ${w} it. There ${total === 1 ? "is 1" : `are ${total}`} she’s released. What have you got?\n${link}`;
   return `${got ? `I can only think of ${plural(got, "Taylor Swift song")}` : "I can’t think of a Taylor Swift song"} with ${w} ${got > 1 ? "them" : "it"}. ` +
     `There ${total === 1 ? "is only 1" : `are ${total}`}. What have you got?\n${link}`;
 }
+// The line of a song that a word's card shows, or "" if it sings the word nowhere.
+function sbLine(song, word) {
+  return wordRegex(word, false).test(song.lyrics || "") ? extractLineWithWord(song.lyrics, word, false) : "";
+}
+// And where that is among the song's sections, for its lyrics to open there. They stopped at the first line with any form of the
+// word, which could be sixty lines above the one that was pressed.
+function sbLineAt(song, word) {
+  const line = sbLine(song, word), at = (sec) => (sec.lines || []).findIndex((l) => l.trim() === line);
+  const section = line ? (song.sections || []).findIndex((sec) => at(sec) >= 0) : -1;
+  return section < 0 ? [] : [section, at(song.sections[section])];
+}
 function sbCardHTML(entry) {
-  const { word, list, total, got } = entry, left = total - got;
+  const { word, list, total } = entry, left = entry.left.length, barred = sbBarredHere(entry);
   const shown = sbWordAll ? list : list.slice(0, SB_LINES), rest = list.length - shown.length;
-  const rx = wordRegex(word, false);
   const lines = shown.map(({ song, n }) => {
-    const sung = rx.test(song.lyrics || "") ? extractLineWithWord(song.lyrics, word, false) : "";
+    const sung = sbLine(song, word);
     return `<li class="sb-line"><div>${sung ? `<p>${highlightWord(sung, word, false)}</p>` : ""}` +
       `<button type="button" class="sb-line-song" data-sb-song="${escapeHtml(song.title)}">${escapeHtml(censor(song.title))}${song._unreleased ? " (unreleased)" : ""}<span class="sr-only">, open lyrics</span></button></div>` +
       `${sbTally(n, word + song.title)}</li>`;
@@ -8253,9 +8403,10 @@ function sbCardHTML(entry) {
   return `<article class="sb-card">
       <h3><button type="button" class="sb-card-head" data-sb-word="${escapeHtml(word)}" aria-expanded="true"><span class="sb-word">${escapeHtml(printedWord(word))}</span><span class="sb-word-end">${sbWordCount(entry)}</span></button></h3>
       <ul>${lines}</ul>
-      ${rest > 0 ? `<button type="button" class="sb-card-more" id="sbCardMore">show ${rest} more</button>` : ""}
-      ${total ? `<p class="sb-card-left"><span>${left ? `${left} more song${left === 1 ? " sings" : "s sing"} it` : `${total === 1 ? "the only" : "every"} song that sings it`}</span>` +
-        `<button type="button" class="sb-ask" data-sb-ask>ask a friend</button></p>` : ""}
+      ${rest > 0 ? `<button type="button" class="sb-card-more" id="sbCardMore">show ${rest} more of yours</button>` : ""}
+      ${total ? `<p class="sb-card-left"><span>${left ? `${left}${list.length ? " more" : ""} song${left === 1 ? " sings" : "s sing"} it${barred ? `, ${sbTakenBy(entry)}` : ""}` : `${total === 1 ? "the only" : "every"} song that sings it`}</span>` +
+        `<span class="sb-doors">${left ? `<button type="button" class="sb-ask" data-sb-play>${barred ? "play it on Relaxed" : "play this word"}</button>` : ""}` +
+        `<button type="button" class="sb-ask" data-sb-ask>ask a friend</button></span></p>` : ""}
     </article>`;
 }
 // Knitted at the width it is shown at, there and then, so a redraw never leaves a gap for the page
@@ -8273,55 +8424,118 @@ function knitScarf(shares) {
   sbScarfWatch = new ResizeObserver(knit);
   sbScarfWatch.observe(box);
 }
+// The scarf as a picture (js/scarfcard.js), twice as many rows to it as on the page. Offered from SCARF_FROM words.
+function scarfPicture(shares) {
+  const of = shares.length, filed = shares.filter((v) => v > 0).length, gold = shares.filter((v) => v >= 1).length;
+  const wool = (svg) => liftDrawing(svg, "sb-scarf"), swatch = (share) => wool(scarfSwatch(share, 5));
+  const meta = sheetMeta({ of, filed, gold, scarf: wool(scarfSVG(shares, 420, 22)), kinds: [
+    { n: gold, says: "every song found", swatch: swatch(1), gold: true },
+    { n: filed - gold, says: "some songs found", swatch: swatch(0.12) },
+    { n: of - filed, says: "still to come", swatch: swatch(0) },
+  ] });
+  return { noun: "scarf", filename: pictureFile("word scarf", `${filed} of ${of}`, pictureDate()), draw: () => renderScarfPng(meta),
+    words: `I’ve answered ${filed === of ? `all ${of}` : `${filed} of the ${of}`} words in this Taylor Swift game, and every one is a stitch in my scarf. Start yours: ${SITE_URL}` };
+}
+/* The lists of words this page can show, each under its own key. `heads` is the line under the letter, given the words listed under
+   it and how many the game has there. A list with a `title` is short enough to be read whole, so the letters step aside for it. */
+function sbWordLists(words, entries) {
+  const lists = { answered: { label: "answered", words, heads: (here, all) => {
+    const done = here.filter((w) => sbWordShare(entries.get(w)) >= 1).length;
+    return `<i>${here.length}</i> of ${all} answered${done ? `, <i>${done}</i> finished` : ""}`;
+  } } };
+  const short = words.length < SB_LETTERS_FROM ? [] : words.filter((w) => entries.get(w).left.length === 1);
+  if (short.length) lists.short = { label: "one song short", title: "One song short", words: short, heads: (here) => `<i>${here.length}</i> word${here.length === 1 ? "" : "s"}, A to Z` };
+  const bare = words.length < SB_BARE_FROM ? [] : playableWords.filter((w) => !entries.has(w)).sort(byAlphabet);
+  if (bare.length) lists.bare = { label: "not yet", words: bare, heads: (here, all) => `<i>${here.length}</i> of ${all} word${all === 1 ? "" : "s"} not answered yet` };
+  return lists;
+}
+const byAlphabet = (a, b) => a.localeCompare(b, "en", { sensitivity: "base" });
+/* At the foot of a letter longer than the screen, the letters either side of it: the row that turns them is far back up. */
+function layLetterDoors(body) {
+  const row = body.querySelector(".sb-letters"), list = body.querySelector(".sb-words");
+  if (!row || list.getBoundingClientRect().bottom - row.getBoundingClientRect().top < window.innerHeight) return;
+  const letters = [...row.querySelectorAll("[data-sb-letter]:not(:disabled)")], at = letters.findIndex((b) => b.getAttribute("aria-pressed") === "true");
+  const door = (b, draw) => {
+    const c = b?.dataset.sbLetter;
+    return b ? `<button type="button" data-sb-turn="${c}" aria-label="Words under ${c}">${draw(`<b>${c}</b>`)}</button>` : "<span></span>";
+  };
+  list.insertAdjacentHTML("afterend", `<div class="sb-turns">${door(letters[at - 1], (c) => BACK_ARROW + c)}${door(letters[at + 1], (c) => c + CTA_ARROW)}</div>`);
+  body.querySelectorAll("[data-sb-turn]").forEach((d) => d.addEventListener("click", () => {
+    letters.find((b) => b.dataset.sbLetter === d.dataset.sbTurn).click();   // which draws the page again
+    body.querySelector('[data-sb-letter][aria-pressed="true"]').focus({ preventScroll: true });
+    body.querySelector(".sb-letters").scrollIntoView({ block: "start", behavior: "instant" });   // read from its top
+  }));
+}
+// A card opened at the foot of the screen lies below it, and the press looks like it did nothing. The page comes up until the card's
+// foot is clear of the gear, or of the edge where the gear is at the top, and never so far that its head leaves.
+function bringCardUp(card) {
+  const box = card.getBoundingClientRect(), gear = $("settingsGear").getBoundingClientRect();
+  const foot = gear.top > window.innerHeight / 2 ? gear.top - 8 : window.innerHeight - 16, up = Math.min(box.bottom - foot, box.top - 16);
+  if (up > 0) window.scrollBy({ top: up, behavior: motionReduced() ? "instant" : "smooth" });
+}
 function renderSongbookWords() {
   const body = $("songbookBody"), record = loadWordSongs();
-  const words = playableWords.filter((w) => record[w] && Object.keys(record[w]).length)
-    .sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }));
-  // The lifetime tally is older than this record, so a long-kept notebook has words it cannot file.
+  const words = playableWords.filter((w) => record[w] && Object.keys(record[w]).length).sort(byAlphabet);
+  // The lifetime tally is older than this record, so a long-kept notebook has words it cannot file. A challenge that shows its
+  // songs counts a word there too, and leaves it out of here.
   const tally = loadSongTally().words || {};
   const unfiled = playableWords.some((w) => tally[w] && !record[w]);
   const byTitle = new Map(allSongs.map((s) => [s.title, s]));
   const entries = new Map(words.map((w) => [w, sbWordEntry(w, record[w], byTitle)]));
-  // Every word there is, for the scarf. One filed only by an unreleased song has found none of its
-  // released ones, but it is filed, so it still gets the palest stitch rather than a blank.
-  const shares = playableWords.map((w) => entries.has(w) ? Math.max(0.0001, sbWordShare(entries.get(w))) : 0);
-  const finished = (list) => list.filter((w) => sbWordShare(entries.get(w)) >= 1).length;
-  const done = finished(words);
+  // Every word there is, for the scarf.
+  const shares = playableWords.map((w) => entries.has(w) ? sbWordShare(entries.get(w)) : 0);
+  // With every word answered, the count still to raise is the finished ones, so the two change places.
+  const all = playableWords.length, done = shares.filter((v) => v >= 1).length, allIn = words.length === all;
+  const aside = allIn ? "all answered" : done ? `${fmtN(done)} finished` : "";
   let html = songbookTabs() + `<div class="sb-scarf">
-      <div class="sb-scarf-head"><div class="cat-meter-num"><b>${fmtN(words.length)}</b> / ${fmtN(playableWords.length)} words</div>${done ? `<span>${fmtN(done)} finished</span>` : ""}</div>
-      <div id="sbScarf"></div>${words.length ? scarfKey() : ""}
+      <div class="sb-scarf-head"><div class="cat-meter-num"><b>${fmtN(allIn ? done : words.length)}</b> / ${fmtN(all)} <span class="sb-noun">words </span>${allIn ? "finished" : "answered"}</div>${aside ? `<span>${aside}</span>` : ""}</div>
+      <div id="sbScarf"></div>${words.length ? scarfKey(allIn) : ""}
     </div>`;
+  if (unfiled) html += `<p class="sb-words-note">Words you answered before <span>December 20, 2026,</span> or without naming a song yourself, aren’t here yet. Name a song for one to add it.</p>`;
+  if (words.length >= SCARF_FROM) html += `<div class="keep-row sb-keep"><span>Your scarf, in one picture.</span>${pictureButtons("scarfCopyBtn", "scarfSaveBtn", "scarf")}</div>`;
   if (!words.length) {
-    html += `<p class="stp-empty">No words yet. Get a page right to file its word with the line that sings it.</p>`;
+    if (!unfiled) html += `<p class="stp-empty">Each stitch is a word. Get one right to color it in and keep it with the line that sings it.</p>`;
+    html += playCTA();
   } else {
-    const first = (w) => w[0].toUpperCase(), has = new Set(words.map(first)), lettered = words.length >= SB_LETTERS_FROM;
-    if (!has.has(sbLetter)) sbLetter = first(words[0]);
-    const here = lettered ? words.filter((w) => first(w) === sbLetter) : words;
+    const first = (w) => w[0].toUpperCase(), lists = sbWordLists(words, entries);
+    if (!Object.hasOwn(lists, sbShow)) sbShow = "answered";
+    const { title, words: listed, heads } = lists[sbShow], lettered = words.length >= SB_LETTERS_FROM && !title;
+    if (sbShow === "bare") listed.forEach((w) => entries.set(w, sbWordEntry(w, {}, byTitle)));
+    const has = new Set(listed.map(first));
+    if (!has.has(sbLetter)) sbLetter = first(listed[0]);
+    const here = lettered ? listed.filter((w) => first(w) === sbLetter) : listed;
+    if (Object.keys(lists).length > 1) html += `<div class="sb-show" role="group" aria-label="Which words"><span aria-hidden="true">show</span>${Object.entries(lists).map(([id, l]) =>
+      `<button type="button" data-sb-show="${id}" aria-pressed="${id === sbShow}"><span>${l.label}</span></button>`).join("")}</div>`;
     if (lettered) html += `<div class="sb-letters" role="group" aria-label="Words by first letter">${[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].map((c) =>
-      `<button type="button" data-sb-letter="${c}" aria-pressed="${c === sbLetter}"${has.has(c) ? "" : " disabled"}><span>${c}</span></button>`).join("")}</div>`;
-    if (lettered) {
-      const all = playableWords.filter((w) => first(w) === sbLetter).length, whole = finished(here);
-      html += `<h3 class="sb-letter-head"><b>${sbLetter}</b><span><i>${here.length}</i> of ${all} word${all === 1 ? "" : "s"} filed${whole ? `, <i>${whole}</i> finished` : ""}</span></h3>`;
-    }
-    html += `<div class="sb-words">${here.map((w) => {
+      `<button type="button" data-sb-letter="${c}" aria-pressed="${c === sbLetter}"${c === sbLetter ? "" : ' tabindex="-1"'}${has.has(c) ? "" : " disabled"}><span>${c}</span></button>`).join("")}</div>`;
+    if (lettered || title) html += `<h3 class="sb-letter-head"><b>${title || sbLetter}</b><span>${heads(here, playableWords.filter((w) => first(w) === sbLetter).length)}</span></h3>`;
+    html += `<div class="sb-words${sbShow === "bare" ? " is-bare" : ""}">${here.map((w) => {
       const entry = entries.get(w);
       return w === sbWord ? sbCardHTML(entry)
         : `<button type="button" class="sb-word-row" data-sb-word="${escapeHtml(w)}" aria-expanded="false"><span class="sb-word">${escapeHtml(printedWord(w))}</span><span class="sb-word-end">${sbWordCount(entry)}</span></button>`;
     }).join("")}</div>`;
   }
-  if (unfiled) html += `<p class="sb-words-note">Words you got right before 20 December 2026 are filed the next time you answer them.</p>`;
   body.innerHTML = html;
   knitScarf(shares);
+  if ($("scarfCopyBtn")) offerPicture("scarfCopyBtn", "scarfSaveBtn", () => scarfPicture(shares));
   wireSongbookTabs();
+  layLetterDoors(body);
   const same = (key, value) => [...body.querySelectorAll(`[data-${key}]`)].find((b) => b.getAttribute(`data-${key}`) === value);
   const redraw = (button, find) => {
     const held = document.activeElement === button;
     renderSongbookWords();
     if (held) find()?.focus({ preventScroll: true });
   };
+  const sayHead = () => sayAfresh($("songbookSay"), [...body.querySelectorAll(".sb-letter-head > *")].map((x) => x.textContent + ".").join(" "));
+  body.querySelectorAll("[data-sb-show]").forEach((b) => b.addEventListener("click", () => {
+    sbShow = b.dataset.sbShow; sbWord = "";
+    redraw(b, () => same("sb-show", sbShow));
+    sayHead();
+  }));
   body.querySelectorAll("[data-sb-letter]").forEach((b) => b.addEventListener("click", () => {
     sbLetter = b.dataset.sbLetter; sbWord = "";
     redraw(b, () => same("sb-letter", sbLetter));
+    sayHead();
   }));
   body.querySelectorAll("[data-sb-word]").forEach((b) => b.addEventListener("click", () => {
     const w = b.dataset.sbWord, top = b.getBoundingClientRect().top;
@@ -8330,10 +8544,20 @@ function renderSongbookWords() {
     // A card closing further up the list must not slide the word just pressed out from under the hand.
     const now = same("sb-word", w);
     if (now) window.scrollBy({ top: now.getBoundingClientRect().top - top, behavior: "instant" });
+    if (sbWord && now) bringCardUp(now.closest(".sb-card"));
   }));
-  body.querySelectorAll("[data-sb-song]").forEach((b) =>
-    b.addEventListener("click", () => openFullSong(b.dataset.sbSong, sbWord)));
+  body.querySelectorAll("[data-sb-song]").forEach((b) => b.addEventListener("click", () => {
+    const song = byTitle.get(b.dataset.sbSong), [section, line] = sbLineAt(song, sbWord);
+    openFullSong(song, sbWord, section, line, null, false);
+  }));
   wireSend(body.querySelector("[data-sb-ask]"), () => sbAskText(entries.get(sbWord)));
+  // The word on page 1 of an ordinary run, by the door the searcher's own "play this word" goes through. `sent` keeps that
+  // door's charm for the searcher. The difficulty chosen stays chosen, whatever this one run is on.
+  body.querySelector("[data-sb-play]")?.addEventListener("click", () => {
+    const word = sbWord;
+    currentMode = sbBarredHere(entries.get(word)) ? MODES.relaxed : pickedMode;
+    startGame({ word, sent: true });
+  });
   $("sbCardMore")?.addEventListener("click", (e) => {
     sbWordAll = true;
     redraw(e.currentTarget, () => body.querySelectorAll(".sb-line-song")[SB_LINES]);
@@ -8368,13 +8592,30 @@ function guestSegs({ albums, total }, jump) {
       : `<span class="cat-seg" style="${style}"></span>`;
   }).join("");
 }
-function sbCountHTML(got, total) {
-  return got === total ? `<span class="sb-done-tag"><span class="sb-done-mark" aria-hidden="true">${sbBox(true)}</span>all ${total} found</span>`
+// `brief` is the list of guests, where the count stands beside a name and the tick is left to say "found".
+function sbCountHTML(got, total, brief) {
+  return got === total ? `<span class="sb-done-tag"><span class="sb-done-mark" aria-hidden="true">${sbBox(true)}</span>all ${total}${brief ? `<span class="sr-only"> found</span>` : " found"}</span>`
     : `<b>${got}</b> of ${total}`;
+}
+// The count at the head of a book, hers or a guest's, with the stamp beside it once every song is found.
+function sbHeadCount(got, total, stamp) {
+  return `<div class="sb-counted"><div class="cat-meter-num"><b>${got}</b> / ${total}<span class="sb-counted-of"> songs</span></div>${stamp || ""}</div>`;
+}
+// A finished book is stamped, as a finished collection of charms is, and dated where the day is known: a guest's never is.
+function sbStampHTML(day) {
+  return `<span class="ach-plate-stamp sb-stamp"><b>complete</b>${day ? `<i>${escapeHtml(`${recordDateLabel(day)}, ${storedDayKey(day).slice(0, 4)}`)}</i>` : ""}</span>`;
+}
+/* The order a book's albums stand in, and the small heading one of them stands under. `loose` is a shelf that isn't an
+   album. With only the missing songs shown, the finished albums go together at the end, folded, so what is left is read
+   in one go. They are kept, because a press on the bar still has to land on one. */
+function sbShelve(pages, hide, whole, loose) {
+  const away = hide ? pages.filter(whole) : [], left = hide ? pages.filter((p) => !whole(p)) : pages;
+  const looseAt = left.find(loose), head = (words) => `<p class="chall-eyebrow sb-also">${words}</p>`;
+  return { shelved: left.concat(away), over: (p) => p === away[0] ? head("finished") : p === looseAt ? head("also in here") : "" };
 }
 const guestPens = (g) => `--g-pen:${g.ink.pen};--g-pen-night:${g.stampNight || g.ink.accent}`;
 // Songs were first kept on the day this shipped. Said only to somebody who had played before it.
-const guestOldNote = () => `<p class="sb-words-note">Songs you named before 28 December 2026 weren't kept. Name them again to tick them.</p>`;
+const guestOldNote = () => `<p class="sb-words-note">Songs you named before December 28, 2026, weren’t kept. Name them again to tick them.</p>`;
 
 // The door on a guest's own page of the shelf. It stands before the catalogue does, so its bar fills when that lands.
 function guestSongsDoorHTML(g, cat) {
@@ -8398,13 +8639,24 @@ function renderSongbookGuests() {
   labelSongbookBack();
   if (!guestSongList) {
     const drawn = () => { if (songbookTab === "guests" && screens.songbook.classList.contains("active")) renderSongbook(); };
-    body.innerHTML = songbookTabs();
+    const at = body.contains(document.activeElement) ? document.activeElement : null, again = !!at?.matches("[data-retry]");
+    const tab = () => body.querySelector('[data-sb-tab="guests"]');
+    body.innerHTML = songbookTabs() + `<p class="sb-fetching" role="status">fetching the guests’ songs…</p>`;
+    if (again) tab().focus({ preventScroll: true });   // held here till the list is in, then on the first guest
     wireSongbookTabs();
-    loadGuestSongList().then(() => { if (songbookTab === "guests") renderSongbook(); }, () => {
+    loadGuestSongList().then(() => {
       if (songbookTab !== "guests") return;
+      const held = document.activeElement === tab();
+      renderSongbook();
+      if (held) ((again && body.querySelector(".sb-guest-row")) || tab()).focus({ preventScroll: true });
+    }, () => {
+      const waiting = body.querySelector(".sb-fetching");
+      if (!waiting) return;   // another tab is up, or the one failure has been told already
+      waiting.remove();
       body.insertAdjacentHTML("beforeend", `<p class="guest-lost">Couldn't fetch the guests' songs. Check your connection.</p>` +
         `<button type="button" class="btn-link guest-retry" data-retry>try again</button>`);
       body.querySelector("[data-retry]").addEventListener("click", drawn);
+      sayAfresh($("songbookSay"), body.querySelector(".guest-lost").textContent);
     });
     return;
   }
@@ -8415,64 +8667,76 @@ function renderSongbookGuests() {
    ADMIT ONE stamp, which goes in by the middle of its own ink as it does on the stamp. */
 function guestChipHTML(g) {
   const [x, y] = g.markMid || [10, 10], half = 10.4;
-  return `<span class="guest-chip" aria-hidden="true" style="--g-deep:${g.ink.deep};--g-accent:${g.ink.accent}">` +
+  // Once they have let you in it is reprinted in their card's own color, as the big one is.
+  return `<span class="guest-chip${guestRecord(g.id).admitted ? " guest-chip--in" : ""}" aria-hidden="true" style="--g-deep:${g.ink.deep};--g-accent:${g.ink.accent};--g-card:${g.ink.card}">` +
     `<svg viewBox="${(x - half).toFixed(2)} ${(y - half).toFixed(2)} ${half * 2} ${half * 2}">${g.mark || ""}</svg></span>`;
 }
 function renderGuestList() {
   const body = $("songbookBody"), books = GUESTS.map(guestBook), done = books.filter((b) => b.got === b.total).length;
+  // Before anybody's first song: what these nine are, and the way to them. A notebook older than this tab has a note of its own.
+  const untouched = !books.some((b) => b.got || b.old);
   body.innerHTML = songbookTabs() +
+    (untouched ? `<p class="stp-empty sb-guests-how">Play a guest from the Guest shelf, and every song you name is ticked here.</p>` +
+      `<button type="button" class="stp-door sb-to-shelf" id="sbToShelf">open the Guest shelf ${CTA_ARROW}</button>` : "") +
     `<div class="sb-guests-head"><span>${GUESTS.length} guests</span>${done ? `<span>${done} complete</span>` : ""}</div>` +
     `<div class="sb-guests">${books.map((b) => `<button type="button" class="sb-guest-row" style="${guestPens(b.g)};--alb:${b.albums[0].ink}" data-sb-guest="${b.g.id}">` +
-      `${guestChipHTML(b.g)}<span class="sb-guest-name">${escapeHtml(b.g.name)}</span><span class="sb-album-count">${sbCountHTML(b.got, b.total)}</span>` +
+      `${guestChipHTML(b.g)}<span class="sb-guest-name">${escapeHtml(b.g.name)}</span><span class="sb-album-count">${sbCountHTML(b.got, b.total, true)}</span>` +
       `<span class="cat-bar" aria-hidden="true">${guestSegs(b)}</span></button>`).join("")}</div>` +
     (books.some((b) => b.old && b.got < b.total) ? guestOldNote() : "");
   wireSongbookTabs();
+  $("sbToShelf")?.addEventListener("click", () => openGuestShelf("songbook"));
   body.querySelectorAll("[data-sb-guest]").forEach((b) => b.addEventListener("click", () => showSbGuest(b.dataset.sbGuest)));
 }
 /* A guest's page. Their pass lies at the head of it, beside the count, in the one box: laid beside the box
    instead, it was shorter than its neighbor and left a hole under itself. */
 function renderSongbookGuest(book) {
   const { g, albums, songs, found, got, total, old } = book, body = $("songbookBody");
-  const complete = got === total, hide = !complete && sbHideFound();
+  const complete = got === total, hide = got > 0 && !complete && sbHideFound();
   const records = albums.filter((a) => !GUEST_LOOSE.has(a.album)), whole = records.filter((a) => a.got === a.titles.length).length;
-  const looseAt = albums.findIndex((a) => GUEST_LOOSE.has(a.album));
+  const { shelved, over } = sbShelve(albums, hide, (a) => a.got === a.titles.length, (a) => GUEST_LOOSE.has(a.album));
   body.innerHTML = songbookTabs() + `<div class="sb-meter sb-guest${complete ? " done" : ""}" style="${guestPens(g)}">
       ${guestHeldMarkup(g)}
       <div class="sb-guest-top">
         <h3 class="sb-guest-name">${escapeHtml(g.name)}</h3>
-        <div class="cat-meter-num"><b>${got}</b> / ${total} songs</div>
-        <span class="sb-shelf-count">${whole} of ${records.length} records complete</span>
+        ${sbHeadCount(got, total, complete && sbStampHTML())}
+        ${complete ? "" : `<span class="sb-shelf-count">${whole} of ${records.length} records complete</span>`}
+        <button type="button" class="stp-door sb-guest-play" id="sbGuestPlay">play<span> their songs</span> ${CTA_ARROW}</button>
       </div>
       <div class="sb-guest-foot">
         <div class="cat-bar sb-bar">${guestSegs(book, true)}</div>
-        <div class="sb-sub"><span class="sb-sub-mark" aria-hidden="true">${complete ? STAR_SVG : SB_LOUPE}</span>${complete ? "every song found" : `${total - got} still hiding`}</div>
+        ${got && !complete ? sbHideKey(total - got, hide) : ""}
         ${complete ? "" : `<div class="sb-glance" id="songbookGlance"></div>`}
       </div>
     </div>${old && !complete ? guestOldNote() : ""}` +
-    (complete ? "" : `<div class="sb-tools">
-      <button type="button" class="sb-hide${hide ? " on" : ""}" id="songbookHide" aria-pressed="${hide}">` +
-        `<span class="sb-box" aria-hidden="true">${sbBox(hide)}</span>only show what's still hiding</button>
-    </div>`) +
-    albums.map((a, i) => {
+    shelved.map((a) => {
       const done = a.got === a.titles.length, shown = hide ? a.titles.filter((t) => !found[t]) : a.titles;
       // As on her pages, a title not found yet is printed plainly beside an empty box: the tick is the reward.
-      return (i === looseAt ? `<p class="chall-eyebrow sb-also">also in here</p>` : "") +
+      return over(a) +
         `<section class="sb-album${done ? " done" : ""}${hide && done ? " folded" : ""}" data-album="${escapeHtml(a.album)}" style="--alb:${a.ink};--fill:${Math.round((a.got / a.titles.length) * 1000) / 10}%">
         <h4 class="sb-band"><span class="sb-album-name">${escapeHtml(a.album)}</span><span class="sb-album-count">${sbCountHTML(a.got, a.titles.length)}</span></h4>
         ${shown.length ? `<ul class="sb-list" style="--songs:${shown.length}">${shown.map((t) => `<li class="sb-song${found[t] ? " got" : ""}">` +
           `<button type="button" class="sb-song-open" data-sb-song="${escapeHtml(t)}"><span class="sb-box" aria-hidden="true">${sbBox(!!found[t])}</span>` +
           `<span class="sb-title">${escapeHtml(censor(t))}</span><span class="sr-only">${found[t] ? ", found" : ", not found yet"}, open lyrics</span></button></li>`).join("")}</ul>` : ""}
       </section>`;
-    }).join("");
+    }).join("") + SB_RETURN;
   wireSongbookTabs();
   body.querySelectorAll("[data-sb-jump]").forEach((b) =>
     b.addEventListener("click", (e) => carryFocusTo(e, songbookJump(b.dataset.sbJump)?.querySelector(".sb-band"))));
+  $("sbGuestPlay").addEventListener("click", () => playSbGuest(g.id));
   body.querySelectorAll("[data-sb-song]").forEach((b) => b.addEventListener("click", () => openGuestSong(g, b)));
-  $("songbookHide")?.addEventListener("click", (e) => {
-    turnSbHide();
-    redrawKeepingFocus(body, e.currentTarget, ["#songbookHide"], renderSongbook);
-  });
+  $("songbookHide")?.addEventListener("click", (e) => turnSbHide(e.currentTarget));
   fillSongbookGlance(found, book);
+}
+// To that guest's own page of the shelf, where they are played. A page opened from there just goes back to it. From
+// anywhere else the shelf is laid beneath it, with their pass in the middle, and the shelf's way back is this page.
+function playSbGuest(id) {
+  if (songbookBackTarget === "guestdetail" && guestSelected === id && !sbGuestListed) { closeSongbook(); return; }
+  layShelfOverBook();
+  routeTo("guests", "songbook");
+  selectGuest(id);
+  guestShelfScrollY = 0;
+  guestShelfFit = -1;   // hung afresh, so closeGuestDetail goes by the pass and not by how far down this page was
+  keepStep("guestdetail");
 }
 // A guest's lyrics are only fetched when one of their songs is opened, and then the whole catalogue comes.
 let guestSongAsked = null;
@@ -8485,10 +8749,37 @@ async function openGuestSong(g, button) {
   button.classList.remove("is-fetching");
   if (asked !== guestSongAsked || !button.isConnected || !screens.songbook.classList.contains("active")) return;   // moved on, or picked another
   if (!cat) { notifyNote(g.name, "The songs didn’t come through", "Check your connection and try again."); return; }
+  // They came this time, so a note that they had not is no longer true, and it lay over the lyrics.
+  dropToasts([...document.querySelectorAll("#toastLayer .toast-note")].filter((t) => t.querySelector(".t-label").textContent === g.name));
   const from = cat.albums.find((a) => a.songs.some((s) => s.title === title));
-  if (from) openFullSong({ ...from.songs.find((s) => s.title === title), album: from.album }, undefined, undefined, undefined, guestBook(g).inks[from.album]);
+  if (!from) return;
+  openFullSong({ ...from.songs.find((s) => s.title === title), album: from.album }, undefined, undefined, undefined, guestBook(g).inks[from.album]);
+  layTurnLine(button);
 }
 
+/* A song opened off one of the book's lists has the song before and the song after at its foot, and turning to one puts it on the same
+   sheet. They are the titles either side of `button`, the one that was pressed, so with only the hiding ones showing it turns through
+   those, and it stops at the album's own ends. Closing the sheet comes back to the song read last. */
+function layTurnLine(button) {
+  lastFocusedBeforeSong = button;   // Safari gives a pressed button no focus, and a turned page was asked for from the sheet itself
+  const reopen = songAgain;
+  songAgain = () => { reopen(); if (button.isConnected) layTurnLine(button); };   // the browser's forward button brings the foot back too
+  const row = button.closest("li"), title = (li) => li?.querySelector("[data-sb-song]");
+  const turns = [["back", "previous", title(row.previousElementSibling)], ["on", "next", title(row.nextElementSibling)]].filter(([, , to]) => to);
+  if (!turns.length) return;
+  $("songModalBody").insertAdjacentHTML("beforeend", `<div class="bk-turn">${turns.map(([way, says, to]) =>
+    `<button type="button" class="bk-turn-${way}"><span class="sr-only">${says} song: </span>${way === "back" ? BACK_ARROW : ""}` +
+    `<span>${escapeHtml(censor(to.dataset.sbSong))}</span>${way === "on" ? CTA_ARROW : ""}</button>`).join("")}</div>`);
+  turns.forEach(([way, , to]) => $("songModalBody").querySelector(`.bk-turn-${way}`).addEventListener("click", () => {
+    to.click();
+    to.scrollIntoView({ block: "nearest", behavior: "instant" });   // the list keeps up behind the sheet
+  }));
+}
+// One of her songs, pressed in the book.
+function openSbSong(button) {
+  openFullSong(button.dataset.sbSong);
+  layTurnLine(button);
+}
 /* A guest's page is a step in from the list and has a step of history over it, as an artist's page has over
    the shelf: browser back is the list where it was left, and forward or a reload opens the page again. */
 function showSbGuest(id) {
@@ -8502,6 +8793,8 @@ function showSbGuest(id) {
   renderSongbook();
   window.scrollTo({ top: 0, behavior: "instant" });
   screens.songbook.focus({ preventScroll: true });
+  const { g, got, total } = guestBook(GUESTS.find((x) => x.id === id));
+  sayAfresh($("songbookSay"), `${g.name}. ${got} of ${total} songs found.`);
 }
 // Off a guest's page without the browser's help, so the step it had is handed back. Opened from the pass, it has the
 // book's own entry, which stops naming the guest.
@@ -8520,6 +8813,7 @@ function showGuestList() {
   const was = sbGuest;
   leaveSbGuest();
   songbookTab = "guests";
+  $("songbookSay").textContent = "";   // it named the guest just left
   renderSongbook();
   window.scrollTo({ top: sbGuestListY, behavior: "instant" });
   $("songbookBody").querySelector(`[data-sb-guest="${was}"]`)?.focus({ preventScroll: true });
@@ -8528,11 +8822,12 @@ function showGuestList() {
 // beneath. False when it is only the book to open.
 function openSongbookRoute() {
   const { over, page } = history.state || {}, guest = GUESTS.some((g) => g.id === page) ? page : null;
-  const from = over === "stats" || over === "guestdetail" ? over : null;
+  const from = underSongbook();
   if (screens.songbook.classList.contains("active")) {
     if (from) songbookBackTarget = from;   // a reload on a guest's page did not know what was under the list
     if (guest && guest !== sbGuest) { songbookTab = "guests"; showSbGuest(guest); }
     else if (!guest && sbGuest) showGuestList();
+    keepSbPlace();   // a tab turned to from a guest's page was written on the entry just left
     return true;
   }
   if (!guest) return false;
@@ -8547,6 +8842,12 @@ function keepSbGuest() {
   try { history.replaceState({ ...history.state, page: sbGuest }, ""); } catch (e) {}
 }
 
+// The count of what is still hiding is the key that shows only those: it stays down, filled in, while it is on.
+function sbHideKey(left, on) {
+  return `<button type="button" class="sb-key${on ? " on" : ""}" id="songbookHide" aria-pressed="${on}">` +
+    `<span class="sb-key-box" aria-hidden="true">${sbBox(on)}</span><span class="sb-key-lab"><span class="sb-key-verb">show the </span>${left === 1 ? "one" : left} still hiding</span></button>`;
+}
+
 // The checklist box, drawn by hand: a slightly crooked square, and once the song is found a
 // tick in the album's ink that overshoots the box's corner the way a quick pen does.
 function sbBox(ticked) {
@@ -8556,25 +8857,53 @@ function sbBox(ticked) {
     `</svg>`;
 }
 
+// The far end of the book is two seconds' scroll away, and a mark started at the press was over before the band came in.
+// It waits for the band to stop, at the top or wherever the end of the page holds it. A page stopped short, by a hand
+// on it, is given a quarter of a second. A second jump takes over from the first.
+let sbLanding = null;
+function whenSbLands(sec, then) {
+  const jump = sbLanding = {}, rest = parseFloat(getComputedStyle(sec).scrollMarginTop) || 0;
+  let last = null, still = 0;
+  const look = () => {
+    if (jump !== sbLanding || !sec.isConnected) return;
+    const top = Math.round(sec.getBoundingClientRect().top);
+    still = top === last ? still + 1 : 0;
+    last = top;
+    const there = Math.abs(top - rest) < 3 || window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 2;
+    if (still >= (there ? 2 : 15)) then(); else requestAnimationFrame(look);
+  };
+  look();
+}
+
 // Turn to one album's page of the book, from the bar or from the dots, and let its band
 // blink once so the eye lands on the right one when several are in view. Hands back the page.
-function songbookJump(album) {
-  const sec = [...document.querySelectorAll("#songbookBody .sb-album")].find((x) => x.dataset.album === album);
+// `title` is the song a dot stands for. It is swiped, as a charm or a sticker asked for is, since a finger never sees
+// the dot's bubble: the page moving takes it down.
+function songbookJump(album, title) {
+  const find = () => [...document.querySelectorAll("#songbookBody .sb-album")].find((x) => x.dataset.album === album);
+  let sec = find();
   if (!sec) return null;
+  // A finished album is only a heading while the page shows what is left, so the whole book is shown for it.
+  if (sec.classList.contains("folded")) {
+    sbVisit = "all";
+    redrawKeepingFocus($("songbookBody"), document.activeElement, [`[data-sb-jump="${CSS.escape(album)}"]`], renderSongbook);
+    sec = find();
+  }
+  openSbAlbum(sec);
   // An album with long titles comes in taller than it stood for, and carried the page off with it.
   layOutForJump(document.querySelectorAll("#songbookBody .sb-list"));
-  sec.scrollIntoView({ behavior: motionReduced() ? "auto" : "smooth", block: "start" });
+  document.querySelector("#songbookBody .is-asked")?.classList.remove("is-asked");
+  const row = title && [...sec.querySelectorAll("[data-sb-song]")].find((b) => b.dataset.sbSong === title);
+  if (row) row.classList.add("is-asked");
+  // A song too far down its album to be on the screen with the band is brought to the middle.
+  const deep = row && row.getBoundingClientRect().bottom - sec.getBoundingClientRect().top > window.innerHeight - 60;
+  (deep ? row : sec).scrollIntoView({ behavior: motionReduced() ? "auto" : "smooth", block: deep ? "center" : "start" });
   sec.classList.remove("sb-arrive");
-  void sec.offsetWidth;
-  sec.classList.add("sb-arrive");
+  whenSbLands(sec, () => sec.classList.add("sb-arrive"));
   return sec;
 }
 
-const SB_LOUPE = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round">` +
-  `<path d="M10.3 3.6c3.6-.2 6.5 2.6 6.6 6.2.1 3.7-2.8 6.6-6.4 6.7-3.6.1-6.6-2.8-6.7-6.3C3.7 6.7 6.6 3.8 10.3 3.6z" stroke-width="2.1"/>` +
-  `<path d="M15.2 15.3l5.6 5.4" stroke-width="2.8"/></svg>`;
-
-/* What is still hiding, under the capsule (catalogueDots in js/countdots.js): one dot per
+/* What is still hiding, at the foot of the count (catalogueDots in js/countdots.js): one dot per
    unnamed song, a block per album, nothing once the book is complete. Each dot names its song
    in the bubble. Measured once it is on the page, so the blocks take as many rows as the book's
    width needs. A click turns to that album's page of the list below. */
@@ -8585,6 +8914,7 @@ function fillSongbookGlance(found, guest = null) {
   // The book is rendered before its page turns in, while it still has no width, so the blocks
   // are laid out when the box first gets one and again whenever it changes.
   songbookGlanceWatch?.disconnect();
+  if (nameTheLast(box, found, guest)) return;
   let laidAt = -1;
   const lay = () => {
     const w = box.clientWidth;
@@ -8594,17 +8924,30 @@ function fillSongbookGlance(found, guest = null) {
   songbookGlanceWatch = new ResizeObserver(lay);
   songbookGlanceWatch.observe(box);
 }
+const sbInk = (album, guest) => (guest ? guest.inks[album] : albumColor(album)) || "var(--ink-soft)";
+// With this few left the only question is which, and a finger has no way to ask a dot. So each is written out after its
+// dot, and a press opens the song as it does in the list.
+const SB_NAMED_FROM = 13;
+function nameTheLast(box, found, guest) {
+  const left = (guest ? guest.songs : releasedSongs()).filter((s) => !found[s.title]);
+  if (left.length > SB_NAMED_FROM) return false;
+  box.innerHTML = `<ul class="sb-last">${left.map((s) => `<li><button type="button" class="sb-song-open" data-sb-song="${escapeHtml(s.title)}" style="--alb:${sbInk(s.album, guest)}">` +
+    `<i aria-hidden="true"></i><span class="sb-title">${escapeHtml(censor(s.title))}</span><span class="sr-only">, not found yet, open lyrics</span></button></li>`).join("")}</ul>`;
+  box.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => (guest ? openGuestSong(guest.g, b) : openSbSong(b))));
+  return true;
+}
 function layOutSongbookGlance(box, found, guest) {
-  const all = guest ? guest.songs : releasedSongs();
-  const missing = all.filter((s) => !found[s.title]);
+  const all = guest ? guest.songs : releasedSongs(), missing = all.filter((s) => !found[s.title]);
   box.innerHTML = catalogueDots(missing, all, {
     width: box.clientWidth,
-    colour: (album) => (guest ? guest.inks[album] : albumColor(album)) || "var(--ink-soft)",
-    tip: (s, g) => escapeHtml(`${censor(s.title)} · ${g.album} · ${g.songs.length} still hiding here`),
+    colour: (album) => sbInk(album, guest),
+    tip: (s, g) => escapeHtml(`${censor(s.title)}\n${g.album}, ${g.songs.length} still hiding`),
     seed: "songbook",
-    label: "The songs still hiding, one dot each, grouped by album",
   });
-  box.querySelectorAll(".cg-album").forEach((g) => g.addEventListener("click", () => songbookJump(g.dataset.album)));
+  box.querySelectorAll(".cg-album").forEach((g) => g.addEventListener("click", (e) => {
+    const { album } = g.dataset, at = [...g.querySelectorAll("circle")].indexOf(e.target);   // a block's dots are its songs in order. -1 is a press between them
+    songbookJump(album, missing.filter((s) => s.album === album)[at]?.title);
+  }));
 }
 
 /* ---------- Personal records (your own best runs, per mode) ---------- */
@@ -19910,8 +20253,20 @@ function dropFinishedRunTagline(...types) {
 }
 
 let guestRailsFit = 0;   // how many passes a rail held when the shelf was last hung
+/* The shelf opened from the Songbook turns back to it. A book opened off a pass lies over the shelf already, so there the
+   shelf keeps the way back it has, and a book the shelf is laid over keeps its own, or the two turned to each other for good. */
+let bookUnderShelf = "start";   // where that book's way back goes
+function layShelfOverBook() {
+  if (songbookBackTarget === "guestdetail") return;
+  guestBackTarget = "songbook";
+  bookUnderShelf = songbookBackTarget;
+}
+function closeGuestShelf() {
+  if (guestBackTarget === "songbook") songbookBackTarget = bookUnderShelf;   // another may have been opened off a pass since
+  backToScreen(guestBackTarget);
+}
 function openGuestShelf(from) {
-  guestBackTarget = from;
+  if (from === "songbook") layShelfOverBook(); else guestBackTarget = from;
   routeTo("guests", from);
   dropFinishedRunTagline("guest", "lineup");
   renderGuestShelfPage();
@@ -32499,11 +32854,17 @@ function renderDailyResultPanel({ fresh = false } = {}) {
 // archive read so the results screen's chrome points back to the calendar instead of
 // the front page. Silently does nothing if the day's save has gone missing (cleared
 // storage, corrupted entry) rather than showing an empty results screen.
-function openArchivedDaily(dateStr) {
+let archivedOffBook = false;   // that day was opened by the covered Songbook (`offBook`), and turns back to it
+function openArchivedDaily(dateStr, offBook = false) {
   const data = loadDailyResult(dateStr);
   if (!data) return;
-  // It has no address of its own, but it is a step back to Stats.
-  archivedOverRun = !overStats("stats", dateStr) && !!history.state?.spent;
+  // It has no address of its own, but it is a step back to Stats, or to the Songbook that asked for it.
+  archivedOffBook = offBook;
+  if (offBook && currentRouteSlug() === "songbook") pushRoute("songbook", { over: "songbook", daily: dateStr });
+  // The results page this may all have been opened from is about to be drawn over, so nothing on the way back can turn to it.
+  if (offBook && achievementsBackTarget === "results") achievementsBackTarget = "start";
+  if (offBook && masteryBackTarget === "results") masteryBackTarget = "start";
+  archivedOverRun = !overPage("stats", "stats", dateStr) && !!history.state?.spent;
   showDailyResult(data, dateStr);
   setResultStamps(false, false);   // a look back, whose one way on is back to the calendar
   archivedDailyDate = dateStr;
@@ -32515,23 +32876,36 @@ function openArchivedDaily(dateStr) {
 }
 
 // The same day opened from anywhere but the calendar: the sealed Songbook's door, the browser's
-// forward button, or a reload. It turns back to the Stats calendar all the same, which nothing on
-// those ways in has drawn: it came back blank, or on whatever tab Stats was last left at.
-function openDailyOffStats(date) {
+// forward button, or a reload. Its own way back or its stats card turns to the Stats calendar, which
+// nothing on those ways in has drawn: it came back blank, or on whatever tab Stats was last left at.
+function openDailyOffStats(date, offBook = false) {
   statsCalendarMonth = date.slice(0, 7);
   statsBleedSeq++;
   renderStats(null, "all");
-  openArchivedDaily(date);
+  openArchivedDaily(date, offBook);
 }
 
-// The reopened day turns back to the calendar it was opened from.
+// The reopened day turns back to the calendar it was opened from, or to the Songbook, uncovered now.
 function closeArchivedDaily() {
-  if (steppedBackOver("stats")) return;   // popstate comes back here to turn the page
+  if (steppedBackOver(archivedOffBook ? "songbook" : "stats")) return;   // popstate comes back here to turn the page
   // This page is the reopened day, so Stats has no results page left to turn back to. The
   // stats card on that day had pointed its back link here, which landed on the day again,
   // now passed off as the run just finished.
   statsBackTarget = "start";
   const day = archivedDailyDate;
+  if (archivedOffBook) {
+    takeSbPlace();   // a reload on the day forgot the tab, and what is beneath the book
+    songbookBackTarget = underSongbook() || songbookBackTarget;
+    renderSongbook();
+    backToScreen("songbook", () => {
+      archivedDailyDate = null;
+      applyAgainBtnLabel();
+      // The page beneath was drawn while the Daily was sealed, and still said the count was covered.
+      if (songbookBackTarget === "stats") renderStats(null);
+      else if (songbookBackTarget === "achievements" && $("achievementsBody").childElementCount) renderAchievementsPage();
+    });
+    return;
+  }
   backToScreen("stats", () => {
     archivedDailyDate = null;
     applyAgainBtnLabel();
@@ -32731,7 +33105,7 @@ function paintStepUpStamp(from) {
 function applyAgainBtnLabel() {
   const btn = $("againBtn");
   if (!btn) return;
-  const label = archivedDailyDate ? "Back to your calendar" : "Turn back to the front page";
+  const label = archivedDailyDate ? archivedOffBook ? "Back to your songbook" : "Back to your calendar" : "Turn back to the front page";
   btn.setAttribute("aria-label", label);
   paintPostmark(label);
 }
@@ -45450,6 +45824,7 @@ const dialogBackgroundInerted = new WeakMap();
 // for keyboard and virtual-cursor navigation. Track only attributes added here so closing one
 // dialog never releases a surface another overlay had already contained.
 function containDialogBackground(modal) {
+  if (dialogBackgroundInerted.has(modal)) return;   // a sheet turned to its next page is still up
   const contained = [];
   Array.from(document.body.children).forEach((el) => {
     // The hidden import picker is activated programmatically from Settings. It is already out
@@ -45474,6 +45849,7 @@ function openSheetAtTop(modal) {
 // Touch only: with a keyboard Escape is already each sheet's own.
 const sheetBackWatch = new WeakMap();
 function watchSheetBack(modal, close) {
+  if (sheetBackWatch.has(modal)) return;
   if (!noHover() || typeof window.CloseWatcher !== "function") return;
   try {
     const watch = new window.CloseWatcher();
@@ -45489,8 +45865,13 @@ function dropSheetBack(modal) {
    front page it left the site with the sheet still up, and it took a run paused behind Settings with it.
    So a sheet can hold one step of history while it is open. Back takes that step and shuts the sheet, and
    the sheet's own way out takes the step away again, so the history is left as it was found. The step is a
-   copy of the entry it stands on, address and all, with `sheet` naming the screen it was opened over. */
+   copy of the entry it stands on, address and all, with `sheet` naming the screen it was opened over, and
+   saying so when the sheet is a song's lyrics and not Settings, so that forward opens the right one. */
 const entryNow = () => JSON.stringify([location.href, { ...history.state, sheet: 0 }]);
+function lyricsStep() {
+  return "lyrics " + activeScreenName();
+}
+let songAgain = null;   // opens the lyrics last read again, for the forward button. Nothing after a reload
 function stepOntoSheet(modal, close) {
   // Android's back is watchSheetBack's. Safari has had CloseWatcher too since iOS 27, and its swipe never asks it.
   if (noHover() && typeof window.CloseWatcher === "function" && !onIPhone()) return;
@@ -45499,14 +45880,16 @@ function stepOntoSheet(modal, close) {
   if (sheetStep) return;
   try {
     const under = entryNow();
-    if (!history.state?.sheet) history.pushState({ ...history.state, sheet: activeScreenName() }, "");
+    // The list keeps up behind a song's lyrics (layTurnLine), and the browser put it back where the first song was pressed.
+    if (modal.id === "songModal" && !history.state?.sheet) history.scrollRestoration = "manual";
+    if (!history.state?.sheet) history.pushState({ ...history.state, sheet: modal.id === "songModal" ? lyricsStep() : activeScreenName() }, "");
     sheetStep = { modal, close, under };
   } catch (e) { /* history blocked: back does what it did */ }
 }
 function stepOffSheet(modal) {
   if (sheetStep?.modal !== modal) return;
   sheetStep = null;
-  leaveSheetStep(giveRunStep);
+  leaveSheetStep(giveRunStep, scrollBackToAuto);
 }
 function leaveSheetStep(...then) {
   stepHistory("back", ...then);
@@ -45529,13 +45912,19 @@ function sheetStepped() {
     const { close, under } = sheetStep;
     sheetStep = null;
     close();
+    scrollBackToAuto();
     return entryNow() === under;   // a jump of several steps still turns the page
   }
   if (!history.state?.sheet) return false;
   // Forward again. Over the screen it was opened on, the sheet opens; anywhere else its step is walked back off,
   // and a page that was jumped over on the way here is opened as it would have been.
-  if (history.state.sheet === activeScreenName() && !document.body.classList.contains("modal-open")) { openSettings(); return true; }
-  leaveSheetStep(() => { if (currentRouteSlug() && activeScreenName() === "start") dispatchEvent(new PopStateEvent("popstate")); });
+  // Not a song's lyrics over a run, though: that may be a later page, with the song still an answer to it.
+  const again = history.state.sheet === activeScreenName() ? openSettings : history.state.sheet === lyricsStep() && !liveRunScreen() ? songAgain : null;
+  if (again && !document.body.classList.contains("modal-open")) { again(); return true; }
+  leaveSheetStep(() => {
+    const slug = currentRouteSlug(), on = activeScreenName();
+    if (slug && ROUTE_SLUGS[on] !== slug && (on === "start" || ROUTE_SLUGS[on])) dispatchEvent(new PopStateEvent("popstate"));
+  });
   return true;
 }
 function releaseDialogBackground(modal) {
@@ -45607,7 +45996,7 @@ function pauseAutoAdvanceForReading() {
 // Build the full lyrics for the song modal: structured sections with their labels, every
 // line holding the prompt word highlighted (and used as the scroll anchor). Falls back to
 // the flat lyrics if a song somehow has no structured sections.
-function fullSongHTML(song, word, anchorSection, anchorLine) {
+function fullSongHTML(song, word, anchorSection, anchorLine, strict) {
   const sections = (Array.isArray(song.sections) && song.sections.length)
     ? song.sections
     : [{ label: "", lines: (song.lyrics || "").split("\n") }];
@@ -45615,18 +46004,19 @@ function fullSongHTML(song, word, anchorSection, anchorLine) {
     const lines = (sec.lines || []).map((raw, lineIndex) => {
       const l = (raw || "").trim();
       if (!l) return "";
-      const match = word && wordRegex(word).test(l);
+      const match = word && wordRegex(word, strict).test(l);
       const anchor = sectionIndex === anchorSection && lineIndex === anchorLine;
       return `<div class="lc-line${match ? " lc-match" : ""}${anchor ? " lc-anchor" : ""}"` +
         ` data-section="${sectionIndex}" data-line="${lineIndex}">` +
-        (match ? highlightWord(l, word) : escapeHtml(censor(l))) + `</div>`;
+        (match ? highlightWord(l, word, strict) : escapeHtml(censor(l))) + `</div>`;
     }).join("");
     const label = sec.label ? `<div class="fs-label">${escapeHtml(sec.label)}</div>` : "";
     return `<div class="fs-section">${label}${lines}</div>`;
   }).join("");
 }
 
-function openFullSong(songOrTitle, word, section, line, ink = null) {
+// `strict` is only given by a page that has its own way of matching the word, whatever "Word forms" says (the Songbook's cards).
+function openFullSong(songOrTitle, word, section, line, ink = null, strict = undefined) {
   const song = typeof songOrTitle === "string"
     ? allSongs.find((candidate) => candidate.title === songOrTitle)
     : songOrTitle;
@@ -45636,9 +46026,9 @@ function openFullSong(songOrTitle, word, section, line, ink = null) {
   const anchorSection = Number(section), anchorLine = Number(line);
   const hasAnchor = Number.isInteger(anchorSection) && Number.isInteger(anchorLine);
   const color = ink || albumColor(song.album) || "var(--ink-soft)";
-  $("songModalTitle").innerHTML = `${escapeHtml(censor(song.title))}${albumTag(song, color)}`;
+  $("songModalTitle").innerHTML = `${escapeHtml(censor(song.title))}<span class="song-modal-gap"> </span>${albumTag(song, color)}`;
   $("songModalBody").innerHTML = fullSongHTML(song, word,
-    hasAnchor ? anchorSection : -1, hasAnchor ? anchorLine : -1);
+    hasAnchor ? anchorSection : -1, hasAnchor ? anchorLine : -1, strict);
   const m = $("songModal");
   m.style.setProperty("--album-color", color);
   m.classList.add("open");
@@ -45647,6 +46037,8 @@ function openFullSong(songOrTitle, word, section, line, ink = null) {
   containDialogBackground(m);
   openSheetAtTop(m);
   watchSheetBack(m, closeFullSong);
+  songAgain = () => openFullSong(song, word, section, line, ink, strict);
+  stepOntoSheet(m, closeFullSong);
   const heading = $("songModalTitle");
   if (heading) { try { heading.focus({ preventScroll: true }); } catch (_) { heading.focus(); } }
   // Land the reader on the selected occurrence, with the first highlighted line as fallback.
@@ -45660,6 +46052,7 @@ function closeFullSong() {
   m.classList.remove("open");
   m.setAttribute("aria-hidden", "true");
   releaseDialogBackground(m);
+  stepOffSheet(m);
   // Settings may also be open behind it (its own scroll lock); only release the page
   // freeze when nothing else needs it.
   if (!$("settingsModal").classList.contains("open")) document.body.classList.remove("modal-open");
@@ -47205,11 +47598,29 @@ function handleBrowseArrow(e) {
   // One column already holds the row steady in the click; side by side, follow it down a short window.
   if (!onBonus && !across && !CHALL_NARROW.matches) next.closest(".mx-track").scrollIntoView({ block: "nearest" });
 }
+// On a page of songs they turn to the next album or the one before, found or not: the bar has no piece for an album
+// nobody has started, and the dots are for a pointer. Where you are is the album the keyboard is in, while that is on
+// the screen (or on its way there), or else the last one to have reached the top.
+let sbTurnedAt = -Infinity;
+function turnSbAlbum(e, step) {
+  const albums = [...$("songbookBody").querySelectorAll(".sb-album:not(.folded)")];   // with only the missing showing, the finished ones are put away
+  if (!albums.length) return;   // the list of guests
+  e.preventDefault();
+  if (e.repeat) return;
+  const box = (x) => x.getBoundingClientRect(), held = document.activeElement?.closest(".sb-album");
+  const here = held && (performance.now() - sbTurnedAt < 2000 || (box(held).bottom > 0 && box(held).top < window.innerHeight));
+  const at = here ? albums.indexOf(held) : albums.findLastIndex((x) => box(x).top < 20);
+  const sec = songbookJump(albums[at + step]?.dataset.album);
+  if (!sec) return;
+  sbTurnedAt = performance.now();
+  carryFocusTo({ detail: 0 }, sec.querySelector(".sb-band"));
+}
 // The Words tab's letters, the same way: Left and Right go to the next letter with a word filed under
 // it, stop at the ends, and leave Up and Down to scroll. Only a letter that already held focus passes it on.
 function handleLetterArrow(e) {
   const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
-  if (!step || songbookTab !== "words" || !screens.songbook.classList.contains("active") || screens.songbook.inert || !browseKeyIsFree(e)) return;
+  if (!step || !screens.songbook.classList.contains("active") || screens.songbook.inert || !browseKeyIsFree(e)) return;
+  if (songbookTab !== "words") { turnSbAlbum(e, step); return; }
   const letters = [...$("songbookBody").querySelectorAll("[data-sb-letter]:not(:disabled)")];
   if (!letters.length) return;   // a short list has no letters to walk
   e.preventDefault();
@@ -47220,6 +47631,13 @@ function handleLetterArrow(e) {
   if (!next) return;
   if (letters.includes(held)) next.focus({ preventScroll: true });   // focused first, so the redraw hands focus on
   next.click();
+  // Off a word, the redraw leaves the keyboard nowhere. The new letter's heading is given it and lets go again, which
+  // marks nothing and makes the first word the next Tab.
+  if (!letters.includes(held)) {
+    const head = $("songbookBody").querySelector(".sb-letter-head");
+    carryFocusTo({ detail: 0 }, head);
+    head.blur();
+  }
   // From far down a long letter, the next one is read from its top.
   const row = $("songbookBody").querySelector(".sb-letters");
   if (row.getBoundingClientRect().top < 0) row.scrollIntoView({ block: "start", behavior: "instant" });
@@ -53106,6 +53524,7 @@ async function init() {
   $("resultsStatsBtn").addEventListener("click", () => {
     // A day reopened from the Stats calendar is already a step on top of Stats, so its way into
     // Stats is the way back to that calendar. Opened a second time over itself, back did nothing.
+    archivedOffBook = false;   // Stats is what was asked for, whatever opened the day
     if (archivedDailyDate) { closeArchivedDaily(); return; }
     statsBackTarget = "results"; noteDoor("stats", "results"); statsCalendarMonth = null; statsBleedSeq++; routeTo("stats", "results"); renderStats(score); flipAwayToScreen("stats");
   });
@@ -53312,7 +53731,7 @@ async function init() {
   });
   frankGuestStamp();
   $("guestShelfBtn").addEventListener("click", () => openGuestShelf("start"));
-  $("guestBackBtn").addEventListener("click", () => backToScreen(guestBackTarget));
+  $("guestBackBtn").addEventListener("click", closeGuestShelf);
   $("guestDetailBackBtn").addEventListener("click", closeGuestDetail);
   // The difficulty picked on an artist's page or an album's goes in its step of history too.
   for (const [name, body] of [["guestdetail", "guestDetailBody"], ["albumdetail", "albumDetailBody"]]) {

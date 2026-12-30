@@ -127,7 +127,7 @@ test('a panel opened from a page with no address of its own takes the bar, and g
     bar: null, routing: false, routeOwned: true, archivedDailyDate: null, ROUTE_SLUGS: { stats: 'stats', challenges: 'challenges', achievements: 'charms' },
     currentRouteSlug: () => ctx.bar, pushRoute: (slug) => { if (!ctx.routing) ctx.bar = slug; },
     history: { back() { ctx.bar = null; } }, flipInToScreen() {}, renderStartPickers() {}, ...cover(),
-    notebookStillShut: () => false,
+    notebookStillShut: () => false, keepStep() {},
   });
   const fn = (name) => source.slice(source.indexOf(`function ${name}(`), source.indexOf('\n}\n', source.indexOf(`function ${name}(`)) + 3);
   vm.runInContext((start < 0 ? '' : 'const routeUnder = {};\n') + fn('routeTo') + fn('backToScreen') + fn('nameEntry'), ctx);

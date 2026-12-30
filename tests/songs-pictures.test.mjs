@@ -1,10 +1,11 @@
-// The pictures of what was named: the setlist, the album quilt, and the home album.
+// The pictures of what was named: the setlist, the album quilt, the home album, and the word scarf.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { lift } from "./helpers/lift.mjs";
 import { STUDIO_ALBUMS } from "../js/config.js";
 import { quiltStarred } from "../js/quilt.js";
+import { scarfSVG, scarfSwatch } from "../js/scarf.js";
 
 // A ruler that knows only that type is wider than the hand.
 globalThis.document ??= { documentElement: {}, querySelector: () => null, createElement: () => ({ getContext: () => ({ font: "", measureText(text) {
@@ -14,6 +15,7 @@ globalThis.document ??= { documentElement: {}, querySelector: () => null, create
 const { buildSetlistSVG } = await import("../js/setlistcard.js");
 const { buildQuiltSVG } = await import("../js/quiltcard.js");
 const { buildHomeSVG } = await import("../js/homecard.js");
+const { buildScarfSVG } = await import("../js/scarfcard.js");
 const F = await import("../js/pictureframe.js");
 
 const APP = "../../js/app.js", app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
@@ -158,4 +160,29 @@ test("the run that finished the quilt hands the quilt over, and says which album
   env.gameType = "classic";
   assert.equal(runPicture().noun, "bracelet");
   assert.match(app, /quiltDone = null;\n  if \(lastSewn \|\| lastGold\)/, "the next album run starts without it");
+});
+
+const scarfOf = (filed, gold, of = 858) => {
+  const drawn = {}, env = { SITE_URL: "https://swiftassociation.com", liftDrawing: (svg) => svg, scarfSVG, scarfSwatch, sheetMeta: (more) => ({ ...LOOK, footer: "November 17, 2026", ...more }), pictureDate: () => "2026-11-17",
+    pictureFile: (...p) => p.join("-"), renderScarfPng: (m) => Object.assign(drawn, m) };
+  const took = lift(APP, "scarfPicture", env).scarfPicture(Array.from({ length: of }, (_, i) => (i < gold ? 1 : i < filed ? 0.2 : 0)));
+  took.draw();
+  return { ...took, svg: buildScarfSVG(drawn, "") };
+};
+test("a scarf's picture counts the words on it, and leaves out a kind there is none of", () => {
+  const some = scarfOf(379, 44), said = texts(some.svg).map((t) => t.words), gold = F.inks(LOOK).gold;
+  readable(some.svg);
+  for (const words of ["My word scarf", "379", "/ 858", "44", "335", "479", "every song found", "some songs found", "still to come"]) assert.ok(said.includes(words), words);
+  assert.equal(some.words, "I’ve answered 379 of the 858 words in this Taylor Swift game, and every one is a stitch in my scarf. Start yours: https://swiftassociation.com");
+  const all = scarfOf(858, 200), full = texts(all.svg).map((t) => t.words);
+  assert.ok(!full.includes("still to come"));
+  assert.match(all.words, /^I’ve answered all 858 words/);
+  const done = scarfOf(858, 858);
+  readable(done.svg);
+  assert.ok(!texts(done.svg).some((t) => t.words === "some songs found"));
+  assert.match(done.svg, new RegExp(`fill="${gold}"[^>]*>858<`));
+  assert.doesNotMatch(done.svg, /NaN/);
+});
+test("the scarf in the picture closes at its end", () => {
+  assert.equal(JSON.parse(readFileSync(new URL("../data/words.json", import.meta.url), "utf8")).length % 22, 0);
 });

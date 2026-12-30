@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  wordRegex, addedLettersRegex, buildLyricTokenIndex, indexMatches, siblingForm, compoundForm,
+  wordRegex, addedLettersRegex, buildLyricTokenIndex, indexMatches, siblingForm, compoundForm, highlightWord,
 } from '../js/match.js';
 
 test('the lyric index returns the same unique sheet positions as the live matcher', () => {
@@ -69,4 +69,10 @@ test('compound hints require a real partner word and do not split ordinary endin
   assert.equal(miss('damn', 'A goddamn storm', ['storm']), '');
   assert.equal(miss('art', 'A heart on the page', ['he']), '');
   assert.equal(miss('bar', 'A barbed wire fence', ['bed']), '');
+});
+
+test('the pen takes in the last dot of L.A., which the word is saved without, and no other full stop', () => {
+  assert.equal(highlightWord('I moved to L.A. in the fall', 'L.A', false), 'I moved to <mark>L.A.</mark> in the fall');
+  assert.equal(highlightWord('L.A is on my mind', 'L.A', false), '<mark>L.A</mark> is on my mind');
+  assert.equal(highlightWord('It was gold.', 'gold', false), 'It was <mark>gold</mark>.');
 });

@@ -16,7 +16,7 @@ test("words that can be pressed are marked with the one marker", () => {
 });
 
 test("a song in the list is marked line by line, and the marker stays off the line under it", () => {
-  const song = rules.find((r) => r.sel === ".recap-song:focus-visible");
+  const song = rules.find((r) => r.sel === ":is(.recap-song, .sb-line-song):focus-visible");
   assert.match(song.body, /outline: 2px solid transparent/);
   assert.match(song.body, /var\(--highlighter\)/);
   assert.match(rules.find((r) => r.sel === ".recap-song").body, /box-decoration-break: clone/);

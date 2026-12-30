@@ -332,6 +332,28 @@ test("any other way out of the menu leaves the history as it was found", () => {
   assert.equal(t.entries.length, 3, "one step beyond, and never a pile of them");
 });
 
+test("back closes a song's lyrics and nothing else, and forward opens the same song and not the menu", () => {
+  for (const [at, screen, state] of [["/stats", "stats", { panel: "stats" }], ["/", "game", { spent: true }]]) {
+    const t = tab(at, { screen, state }), sheet = { id: "songModal", open: false, classList: { contains: () => sheet.open } };
+    Object.assign(t.env, { songAgain: null, liveRunScreen: () => (screen === "game" ? {} : null) });
+    lift(APP, ["lyricsStep", "openFullSong", "closeFullSong"], Object.assign(t.env, { $: (id) => (id === "songModal" ? { ...sheet, style: { setProperty() {} }, setAttribute() {},
+      classList: { add: () => { sheet.open = true; }, remove: () => { sheet.open = false; }, contains: () => sheet.open } } : { classList: { contains: () => false }, querySelector: () => null, focus() {} }),
+      allSongs: [{ title: "Lover", album: "Lover" }], pauseAutoAdvanceForReading() {}, containDialogBackground() {}, releaseDialogBackground() {}, openSheetAtTop() {}, watchSheetBack() {},
+      stepOffSheet: () => { if (t.env.sheetStep) { t.env.sheetStep = null; t.env.leaveSheetStep(); } } }));
+    t.env.document = { body: { classList: { add() {}, remove() {}, contains: () => sheet.open } }, contains: () => false };
+    t.env.openFullSong("Lover");
+    assert.equal(t.where()[0], 2);
+    // The list keeps up behind the sheet, and the browser put it back where the first song had been pressed.
+    assert.equal(t.env.history.scrollRestoration, "manual");
+    t.press();
+    assert.deepEqual([sheet.open, t.page, t.where()], [false, [], [1, at]], "the page under it heard nothing");
+    t.press(1);
+    // Over a run it may be a later page by now, with that song still an answer to it.
+    assert.deepEqual([sheet.open, t.isOpen(), t.where()[0]], screen === "game" ? [false, false, 1] : [true, false, 2]);
+    assert.deepEqual(t.page, []);
+  }
+});
+
 test("forward opens the menu again where it was, and is walked back off anywhere else", () => {
   const t = tab();
   t.env.openSettings(); t.press();
@@ -344,6 +366,19 @@ test("forward opens the menu again where it was, and is walked back off anywhere
   assert.equal(t.isOpen(), false);
   assert.deepEqual(t.where(), [1, "/"]);
   assert.deepEqual(t.page, [], "and the run is left alone");
+});
+
+test("a jump of two steps forward, over a page and onto its sheet, opens the page that was jumped over", () => {
+  const slugs = { stats: "stats", mastery: "mastery", challenges: "challenges" };
+  for (const [screen, heard] of [["mastery", ["again"]], ["start", ["again"]], ["stats", []], ["guestdetail", []]]) {
+    const t = tab("/stats", { screen: "stats", state: { panel: "stats" } });
+    Object.assign(t.env, { ROUTE_SLUGS: slugs, lyricsStep: () => "lyrics " + t.env.screen, liveRunScreen: () => null, songAgain: null });
+    t.env.history.pushState({ panel: "stats", sheet: "lyrics stats" }, "");   // a song's lyrics, over Stats
+    t.env.history.back(); t.settle(); t.page.length = 0;
+    t.env.screen = screen;   // where the jump was made from
+    t.press(1);
+    assert.deepEqual([t.page, t.where()], [heard, [1, "/stats"]], screen);
+  }
 });
 
 test("a page opened from inside the menu puts its address where the page beneath had it", () => {

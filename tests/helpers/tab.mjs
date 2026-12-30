@@ -31,15 +31,17 @@ export function tab() {
     navigator: {}, modal: false, document: { body: { classList: { contains: () => env.modal } } },
     routing: false, routeOwned: false, goingHome: false, leavingForRun: false, bonusEnded: false, settings: { firstRunDone: true }, SONGLESS_ROUTES: [],
     notebookStillShut: () => false, flipInToScreen: show, flipAwayToScreen: show, renderStartPickers() {}, placeWindowAfterTurn() {},
-    songbookBackTarget: "start", songbookBackScrollY: 0, songbookBackAlbum: null, recordsBackTarget: "start", doorScrollY: {}, backWithoutLoop: (_, from) => from, noteDoor() {}, renderRecordsPage() {}, statsView: {}, renderSongbook() {}, revealAfterFlip() {},
-    archivedDailyDate: null, archivedOverRun: false, statsBackTarget: "start", loadDailyResult: (d) => (d === "2026-12-16" ? {} : null),
+    songbookBackTarget: "start", songbookBackScrollY: 0, songbookBackAlbum: null, recordsBackTarget: "start", doorScrollY: {}, backWithoutLoop: (_, from) => from, noteDoor() {}, renderRecordsPage() {}, statsView: {}, renderSongbook: () => env.keepSbPlace(), revealAfterFlip() {},
+    songbookTab: "songs", sbLetter: "", sbShow: "answered", sbWord: "", sbVisit: "", sbOpen: new Set(), sbGuest: null, sbGuestListed: false,
+    archivedDailyDate: null, archivedOverRun: false, archivedOffBook: false, statsBackTarget: "start", loadDailyResult: (d) => (d === "2026-12-16" ? {} : null),
     showDailyResult: () => show("results"), applyAgainBtnLabel() {}, refreshStatsLayout() {}, landOnStatsCalendar: (d) => { env.landed = d; }, renderStats() {},
     closeFullSong() {}, closeCustomModal() {}, closeKeepsakes() { env.modal = false; }, closeSettings() {}, closeFirstRun() {}, leaveBonusGame() {},
     $: () => ({ style: {}, querySelectorAll: () => [], querySelector: () => null }),
   };
-  lift(APP, ["nameEntry", "stepBackToEnding", "stepHistory", "steppedOff", "takeRunStep", "currentRouteSlug", "pushRoute", "overStats", "steppedBackOver", "routeTo", "backToScreen", "backToPlace", "openSongbook", "closeSongbook", "openRecords", "closeRecords",
+  lift(APP, ["nameEntry", "keepStep", "stepBackToEnding", "stepHistory", "steppedOff", "takeRunStep", "currentRouteSlug", "pushRoute", "overPage", "steppedBackOver", "routeTo", "backToScreen", "backToPlace", "openSongbook", "closeSongbook", "underSongbook", "keepSbPlace", "takeSbPlace", "openRecords", "closeRecords",
     "openArchivedDaily", "openDailyOffStats", "closeArchivedDaily", "clearRoute"], env);
-  env.routeOpeners = { stats: () => { env.routeTo("stats", "start"); show("stats"); }, songbook: () => env.openSongbook(history.state?.over === "stats" ? "stats" : "start"),
+  env.routeOpeners = { stats: () => { env.routeTo("stats", "start"); show("stats"); }, songbook: () => env.openSongbook(env.underSongbook() || "start"),
+    charms: () => { env.routeTo("charms", "start"); show("achievements"); },
     records: () => env.openRecords(history.state?.over === "stats" ? "stats" : "start") };
   const from = source.indexOf('window.addEventListener("popstate"');
   new Function("env", `with (env) { ${source.slice(from, source.indexOf("\n});\n", from) + 4)} }`)(env);

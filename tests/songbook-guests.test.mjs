@@ -170,33 +170,105 @@ test("the Songbook line counts the guests' songs beside hers and says they go", 
 });
 
 test("a guest's page counts loose songs toward the whole, and never as records", () => {
-  const all = GUEST_SONGS["olivia-rodrigo"], words = {}, body = { innerHTML: "", querySelectorAll: () => [] };
+  const all = GUEST_SONGS["olivia-rodrigo"], words = {}, body = { innerHTML: "", querySelectorAll: () => [] }, door = { addEventListener() {} };
   const env = { GUEST_LOOSE: new Set(["Christmas Songs", "Soundtracks", "Collaborations", "Singles"]), guestSongList: GUEST_SONGS, escapeHtml, censor: String,
-    guestSongsFound: () => ({ songs: words, old: true }), sbHideFound: () => false, $: (id) => (id === "songbookBody" ? body : null),
-    guestHeldMarkup: () => "", songbookTabs: () => "", STAR_SVG: "", SB_LOUPE: "" };
-  lift(APP, ["guestBook", "renderSongbookGuest", "guestSegs", "sbCountHTML", "sbBox"], env);
+    guestSongsFound: () => ({ songs: words, old: true }), sbHideFound: () => false, $: (id) => (id === "songbookBody" ? body : id === "sbGuestPlay" ? door : null),
+    guestHeldMarkup: () => "", songbookTabs: () => "" };
+  lift(APP, ["guestBook", "renderSongbookGuest", "guestSegs", "sbHeadCount", "sbStampHTML", "sbShelve", "sbHideKey", "sbCountHTML", "sbBox"], env);
   Object.assign(env, { guestOldNote: () => "OLD NOTE", guestPens: () => "" });
   const g = GUESTS.find((x) => x.id === "olivia-rodrigo"), draw = () => { env.renderSongbookGuest(env.guestBook(g)); return body.innerHTML; };
   for (const [album, , titles] of all) if (!env.GUEST_LOOSE.has(album)) titles.forEach((t) => { words[t] = 1; });
   let html = draw();
   assert.match(html, /3 of 3 records complete/);
-  assert.match(html, /<b>42<\/b> \/ 54 songs/);
+  assert.match(html, /<b>42<\/b> \/ 54/);
   assert.match(html, /12 still hiding/);
   assert.match(html, /OLD NOTE/);
+  assert.match(html, /id="sbGuestPlay">play<span> their songs<\/span>/);
   assert.match(html, />Can.{1,6}t Catch Me Now</, "a song not found yet is still named, as hers are");
   words["Not Hers Any More"] = 3;
   all.forEach((a) => a[2].forEach((t) => { words[t] = 1; }));
   html = draw();
-  assert.match(html, /<b>54<\/b> \/ 54 songs/);
-  assert.match(html, /every song found/);
-  assert.doesNotMatch(html, /OLD NOTE|still hiding/);
+  assert.match(html, /<b>54<\/b> \/ 54/);
+  assert.match(html, /sb-stamp"><b>complete<\/b><\/span>/, "a finished guest is stamped, with no day the game never kept");
+  assert.doesNotMatch(html, /OLD NOTE|still hiding|records complete/);
+  assert.match(html, /id="sbGuestPlay"/, "a finished guest can still be played");
+});
+
+test("the list says what the guests are and where to play them, until the first song of anybody's", () => {
+  const draw = (over = {}) => {
+    const body = { innerHTML: "", querySelectorAll: () => [] }, door = { addEventListener: (_, fn) => { door.press = fn; } }, went = [];
+    const env = { GUESTS, guestSongList: GUEST_SONGS, escapeHtml, songbookTabs: () => "", guestPens: () => "", guestChipHTML: () => "", guestSegs: () => "", guestOldNote: () => "OLD NOTE", sbBox: () => "",
+      guestBook: (g) => ({ g, got: 0, old: false, total: g.songCount, albums: [{ ink: "#000" }], ...over[g.id] }), openGuestShelf: (from) => went.push(from),
+      $: (id) => (id === "songbookBody" ? body : id === "sbToShelf" && body.innerHTML.includes(id) ? door : null) };
+    lift(APP, ["renderGuestList", "sbCountHTML"], env).renderGuestList();
+    door.press?.();
+    return { html: body.innerHTML, went };
+  };
+  const fresh = draw();
+  assert.match(fresh.html, /Play a guest from the Guest shelf, and every song you name is ticked here\./);
+  assert.deepEqual(fresh.went, ["songbook"], "and its way back is this list");
+  assert.doesNotMatch(draw({ beyonce: { got: 1 } }).html, /sbToShelf/);
+  const old = draw({ beyonce: { old: true } }).html;
+  assert.doesNotMatch(old, /sbToShelf/, "somebody who has played them has a note of their own");
+  assert.match(old, /OLD NOTE/);
+  // Beside a name there is room for the tick and the number, and "found" is only said aloud.
+  const olivia = GUESTS.find((g) => g.id === "olivia-rodrigo");
+  assert.match(draw({ "olivia-rodrigo": { got: olivia.songCount } }).html, new RegExp(`all ${olivia.songCount}<span class="sr-only"> found</span>`));
 });
 
 test("each guest in the list has their pass beside their name, with the drawing off their stamp", () => {
-  const { guestChipHTML } = lift(APP, "guestChipHTML", {}), drawn = GUESTS.map((g) => guestChipHTML(g));
+  const env = { guestRecord: () => ({}) }, { guestChipHTML } = lift(APP, "guestChipHTML", env), drawn = GUESTS.map((g) => guestChipHTML(g));
   GUESTS.forEach((g, i) => {
     assert.ok(g.mark && drawn[i].includes(g.mark), `${g.id} has no drawing`);
     assert.match(drawn[i], /aria-hidden="true"/, "the name is read out, not the picture");
     assert.ok(drawn[i].includes(g.ink.deep) && drawn[i].includes(g.ink.accent), g.id);
+    assert.doesNotMatch(drawn[i], /guest-chip--in/);
   });
+  env.guestRecord = (id) => ({ admitted: id === "beyonce" });
+  assert.deepEqual(GUESTS.filter((g) => guestChipHTML(g).includes("guest-chip--in")).map((g) => g.id), ["beyonce"], "reprinted once that guest has let the player in");
+});
+
+test("Olivia's heart is printed with a plain sign, and her song keeps the title it was found under", () => {
+  const { censor } = lift(APP, "censor", { settings: {}, censorText: (text) => text }), saved = GUEST_SONGS["olivia-rodrigo"].flatMap((a) => a[2]).find((t) => t.startsWith("u + me"));
+  assert.equal(censor(saved), "u + me = <3");
+  assert.notEqual(saved, censor(saved));
+  assert.equal(censor(undefined), undefined);
+});
+
+test("a song off the book's list turns to the ones either side of it, and stops at the album's ends", () => {
+  const titles = ["one", "two", "three"], opened = [], made = { html: "" };
+  const rows = titles.map((t) => ({ previousElementSibling: null, nextElementSibling: null })), buttons = titles.map((t, i) => ({ dataset: { sbSong: t }, isConnected: true, closest: () => rows[i], scrollIntoView() {}, click: () => opened.push(t) }));
+  rows.forEach((row, i) => { row.previousElementSibling = rows[i - 1] || null; row.nextElementSibling = rows[i + 1] || null; row.querySelector = () => buttons[i]; });
+  const body = { insertAdjacentHTML: (_, html) => { made.html = html; made.turn = {}; }, querySelector: (sel) => ({ addEventListener: (_, fn) => { made.turn[sel.slice(9)] = fn; } }) };
+  const env = { $: () => body, escapeHtml, censor: String, songAgain: () => opened.push("again"), lastFocusedBeforeSong: null }, { layTurnLine } = lift(APP, "layTurnLine", env);
+  layTurnLine(buttons[1]);
+  assert.match(made.html, /previous song: <\/span>.*one.*next song: <\/span>.*three/);
+  assert.equal(env.lastFocusedBeforeSong, buttons[1], "closing it goes back to the title last read");
+  made.turn.back(); made.turn.on();
+  assert.deepEqual(opened, ["one", "three"]);
+  layTurnLine(buttons[0]);
+  assert.doesNotMatch(made.html, /previous song/);
+  made.html = "";
+  env.songAgain();
+  assert.match(made.html, /next song/, "opened again by the browser's forward button, it has its foot");
+});
+
+test("a list that never came is said once, however often its tab was pressed meanwhile", async () => {
+  const said = [], retry = { addEventListener() {} }, body = { innerHTML: "", contains: () => false, insertAdjacentHTML(_, html) { this.innerHTML += html; },
+    querySelector(sel) {
+      if (sel === ".sb-fetching") return this.innerHTML.includes("sb-fetching") ? { remove: () => { this.innerHTML = this.innerHTML.replace(/<p class="sb-fetching".*?<\/p>/, ""); } } : null;
+      return sel === ".guest-lost" ? { textContent: "lost" } : retry;
+    } };
+  const env = { guestSongList: null, songbookTab: "guests", document: { activeElement: null }, $: (id) => (id === "songbookBody" ? body : id), labelSongbookBack() {}, songbookTabs: () => "", wireSongbookTabs() {},
+    loadGuestSongList: () => Promise.reject(new Error("offline")), sayAfresh: (el, words) => said.push([el, words]) };
+  const { renderSongbookGuests } = lift(APP, "renderSongbookGuests", env);
+  renderSongbookGuests(); renderSongbookGuests();
+  await new Promise((r) => setTimeout(r));
+  assert.equal(body.innerHTML.split("data-retry").length, 2);
+  assert.deepEqual(said, [["songbookSay", "lost"]], "and read out");
+  body.innerHTML = "";
+  renderSongbookGuests();
+  body.innerHTML = "her songs"; env.songbookTab = "songs";
+  await new Promise((r) => setTimeout(r));
+  assert.equal(body.innerHTML, "her songs", "another tab since hears nothing of it");
 });

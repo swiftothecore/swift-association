@@ -15,7 +15,7 @@ function pressPostmark(env) {
   const start = source.indexOf('$("againBtn").addEventListener("click", () => {');
   const body = source.slice(start, source.indexOf('\n  });\n', start) + 6);
   const ctx = vm.createContext({
-    ...env, $: () => ({ style: {}, addEventListener: (_, fn) => fn() }),
+    archivedOffBook: false, ...env, $: () => ({ style: {}, addEventListener: (_, fn) => fn() }),
     applyEra() {}, renderStartPickers() {}, flipInToScreen() {}, applyAgainBtnLabel() {}, refreshStatsLayout() {},
     landOnStatsCalendar: (day) => { ctx.landed = day; },
     backToScreen: (name, done) => { ctx.went.push(name); done?.(); }, went: [],

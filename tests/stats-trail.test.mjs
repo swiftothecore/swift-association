@@ -58,12 +58,62 @@ test("a reopened Daily goes back to the calendar, both ways, and forward opens i
   }
 });
 
+test("the Songbook opened from the card on Charms goes back to Charms, by either way back, and forward again", () => {
+  for (const leave of ["browser", "page"]) {
+    const t = tab();
+    t.env.routeOpeners.charms();
+    t.env.openSongbook("achievements");
+    assert.deepEqual(t.settle(), ["songbook", "/songbook"]);
+    if (leave === "browser") t.back(); else { t.env.closeSongbook(); t.settle(); }
+    assert.deepEqual(t.settle(), ["achievements", "/charms"], leave);
+    assert.deepEqual(t.forward(), ["songbook", "/songbook"]);
+    assert.equal(t.env.songbookBackTarget, "achievements");
+    assert.deepEqual(t.back(), ["achievements", "/charms"]);
+    assert.deepEqual(t.back(), ["start", "/"], leave);
+  }
+});
+
 test("a Songbook opened from anywhere else is still one step of history", () => {
   const t = tab();
-  t.env.routeTo("charms", "start"); t.env.flipAwayToScreen("achievements");
-  t.env.openSongbook("achievements");
+  t.env.routeTo("glossary", "start"); t.env.flipAwayToScreen("glossary");
+  t.env.openSongbook("glossary");
   assert.equal(t.entries.length, 2);
   assert.deepEqual(t.back(), ["start", "/"]);
+});
+
+test("forward, and the way back from a page opened over it, find the Songbook at the place it was left", () => {
+  const t = tab();
+  t.stats();
+  t.env.openSongbook("stats");
+  Object.assign(t.env, { songbookTab: "words", sbLetter: "L", sbShow: "short", sbWord: "love", sbVisit: "hiding", sbOpen: new Set(["Lover"]) });
+  t.env.renderSongbook();
+  const place = () => [t.env.songbookTab, t.env.sbLetter, t.env.sbShow, t.env.sbWord, t.env.sbVisit, ...t.env.sbOpen];
+  t.back();
+  t.forward();
+  assert.deepEqual(place(), ["words", "L", "short", "love", "hiding", "Lover"]);
+  t.env.routeTo("glossary", "songbook"); t.env.flipAwayToScreen("glossary");
+  t.env.backToPlace("songbook");
+  assert.equal(t.env.history.state.at.word, "love", "and its entry says so again");
+  t.back();
+  t.env.openSongbook("stats", "evermore");
+  assert.deepEqual([t.env.songbookTab, t.env.sbWord, t.env.sbVisit, ...t.env.sbOpen], ["songs", "", "all", "evermore"], "a door in starts afresh, and a blot shows the album whole");
+});
+
+test("the Daily a covered Songbook asks for turns back to the Songbook, and forward opens it again", () => {
+  for (const leave of ["browser", "page"]) {
+    const t = tab();
+    t.stats();
+    t.env.openSongbook("stats");
+    t.env.songbookTab = "words"; t.env.renderSongbook();
+    t.env.openDailyOffStats("2026-12-16", true);
+    assert.deepEqual(t.settle(), ["results", "/songbook"]);
+    if (leave === "browser") t.back(); else { t.env.closeArchivedDaily(); t.settle(); }
+    assert.deepEqual([...t.settle(), t.env.songbookTab, t.env.archivedDailyDate], ["songbook", "/songbook", "words", null], leave);
+    assert.deepEqual(t.forward(), ["results", "/songbook"]);
+    assert.ok(t.env.archivedOffBook, "and its stamp still says songbook");
+    assert.deepEqual(t.back(), ["songbook", "/songbook"]);
+    assert.deepEqual(t.back(), ["stats", "/stats"], "with Stats still beneath it");
+  }
 });
 
 test("a way home past a page left underneath steps over it", () => {

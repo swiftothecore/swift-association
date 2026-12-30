@@ -318,7 +318,8 @@
        Thin marks need more than filled shapes, where Red would go coral. The bright albums do not move.
        Always inside @supports, and the check asks for the same max(), since Safari 17 passes a plainer
        one: a declaration holding a var() is not dropped by a browser that cannot read the rest of it,
-       it falls back to black. */
+       it falls back to black. A gray ink is raised by oklab's a and b instead (--alb-fill): the hue of a
+       near gray is a guess, and silver came out pink. */
     --lift-line: 0.62;
     --lift-fill: 0.56;
     /* How much of a small printed or painted thing the lamp leaves: a zine's cover, an album's sleeve, the
@@ -17764,14 +17765,36 @@
   .cat-meter-num { font-family: var(--hand); font-size: calc(26px + var(--text-size-adjust)); color: var(--ink-soft); margin: 2px 0 10px; line-height: 1; }
   .cat-meter-num b { font-weight: 700; font-size: calc(44px + var(--text-size-adjust)); color: var(--ink); }
   .cat-bar {
-    display: flex; gap: 1px; height: 11px; border-radius: 6px; overflow: hidden;
+    display: flex; height: 11px; border-radius: 6px; overflow: hidden;
     background: color-mix(in srgb, var(--ink) 10%, transparent);
   }
   /* At night the track is a slot darker than the page. On a pale one reputation and the wine red read as more
      of the empty part, and there is no telling where the songs stop. */
   :root[data-theme="dark"] .cat-bar { background: color-mix(in srgb, #000 34%, var(--paper)); }
-  .cat-seg { height: 100%; background: var(--alb); }
-  @supports (color: oklch(from red max(l, 0.5) c h)) { :root[data-theme="dark"] .cat-seg { background: oklch(from var(--alb) max(l, var(--lift-fill)) c h); } }
+  /* An album's ink where it is drawn as a bare mark: --alb-fill for a filled shape (a piece of the bar, a band, a dot,
+     the edge of a song's sheet) and --alb-line for a thin one (a tick). At night a dark ink is raised (--lift-line). By
+     day a pale one is held down to a depth, the thin mark further than the shape, and gains color as it goes, or
+     Holiday's ice would dry to gray. The inks in between are left as they are. A browser that can't do the sum has
+     neither, and everything that wears one falls back on --alb. */
+  :root { --hold-line: 0.62; --hold-fill: 0.76; }
+  .song-card { --alb: var(--album-color, var(--ink-soft)); }
+  @supports (color: oklab(from red min(l, 0.5) calc(a * l / min(l, 0.5)) b)) {
+    :is(.cat-seg, .sb-album, .cg-album, .sb-last .sb-song-open, .song-card) {
+      --held: min(l, var(--hold-fill) - var(--deepen, 0));
+      --held-line: min(l, var(--hold-line) - var(--deepen, 0));
+      --alb-fill: oklab(from var(--alb) var(--held) calc(a * l / var(--held) * l / var(--held)) calc(b * l / var(--held) * l / var(--held)));
+      --alb-line: oklab(from var(--alb) var(--held-line) calc(a * l / var(--held-line) * l / var(--held-line)) calc(b * l / var(--held-line) * l / var(--held-line)));
+    }
+    /* Held as low as high contrast or a colored paper asks, a bright orange gained so much that it came out red. */
+    :is(body[data-contrast="high"], body[data-paper]) :is(.sb-album, .song-card) {
+      --alb-line: oklab(from var(--alb) var(--held-line) calc(a * l / var(--held-line)) calc(b * l / var(--held-line)));
+    }
+    :root[data-theme="dark"] :is(.cat-seg, .sb-album, .cg-album, .sb-last .sb-song-open, .song-card) {
+      --alb-fill: oklab(from var(--alb) max(l, var(--lift-fill)) a b);
+      --alb-line: oklab(from var(--alb) max(l, var(--lift-line)) a b);
+    }
+  }
+  .cat-seg { height: 100%; background: var(--alb-fill, var(--alb)); }
   /* The drawn arrow on every "go on" control, sized in em so it follows the type, and hung off
      the BASELINE rather than centred in the line box, which sits about 2px under the letters.
      The drawing's middle (the head's, y 5.15 of 10) stands 0.485 of the box above its foot, so
@@ -18141,7 +18164,7 @@
   /* the toasts are at the foot of this file */
   .tip-pop {
     position: fixed; z-index: 300; left: 0; top: 0;
-    max-width: 240px; padding: 5px 9px; text-align: center;
+    max-width: 240px; padding: 5px 9px; text-align: center; white-space: pre-line;
     font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); line-height: 1.35;
     color: var(--paper); background: var(--ink);
     border-radius: 3px; box-shadow: 2px 2px 0 rgba(43,39,34,0.22);
@@ -19495,23 +19518,51 @@
     padding: 14px 16px 16px; margin-bottom: 18px; background: var(--page-wash);
   }
   .sb-meter.done { border-color: var(--bead); }
-  /* --margin is the RULE down the page, an alpha tuned to be seen through; --red-pen is the
-     token for red you have to read. This line is a sentence, so it takes the pen. The two are
-     close enough by day that the swap barely shows; at night the rule was 1.8:1. */
-  /* the count as a typed capsule, its mark sat in a filled cap at the left end */
-  .sb-sub {
-    display: inline-flex; align-items: center; gap: 8px; margin-top: 12px;
-    padding: 3px 13px 3px 3px; border: 1.5px solid var(--red-pen); border-radius: 999px;
-    font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); letter-spacing: 1.4px;
-    text-transform: uppercase; color: var(--red-pen); line-height: 1;
+  /* On the smallest phones the big count is a fifth smaller here and on the scarf, or "songs" fell to a line of its own. */
+  @media (max-width: 340px) {
+    :is(.sb-meter, .sb-scarf-head) .cat-meter-num { font-size: calc(21px + var(--text-size-adjust)); }
+    :is(.sb-meter, .sb-scarf-head) .cat-meter-num b { font-size: calc(35px + var(--text-size-adjust)); }
+    body[data-text-size="large"] .sb-meter .cat-meter-head { letter-spacing: .3px; }   /* "correctly" ran into 103.1% */
   }
-  .sb-sub-mark {
-    display: grid; place-items: center; width: 21px; height: 21px; border-radius: 50%; flex: none;
-    background: var(--red-pen); color: var(--paper);
+  /* and beside a guest's pass there is no room for the word at all. The pass says it. */
+  @media (max-width: 374px) { .sb-guest .sb-counted-of { display: none; } }
+  @media (max-width: 399px) { body[data-text-size="large"] .sb-guest .sb-counted-of { display: none; } }
+  /* A finished book wears the charms' own stamp (.ach-plate-stamp), beside its count where there is room for the two of
+     them and under it where there isn't. It is pressed at a slant and its corners reach past its box, so the margins are
+     what keep it off its neighbors. The last letter's spacing is taken back, or the word sits left of the middle. */
+  .sb-counted { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; column-gap: 26px; }
+  .sb-counted:has(.sb-stamp) .cat-meter-num { margin-bottom: 4px; }
+  .sb-stamp.sb-stamp { position: static; flex: none; margin: 14px 4px 16px 3px; padding: 7px 13px; transform: rotate(-4deg); }
+  .sb-stamp b { margin-right: -3.5px; line-height: 1.1; }
+  .sb-stamp i { margin-right: -2.2px; }
+  .sb-stamp b:only-child { padding-top: 4px; }   /* capitals alone stand high in their line */
+  .sb-guest .sb-stamp.sb-stamp { margin-bottom: 8px; }
+  /* Beside a guest's pass on the smallest phones the word is set closer. The frame and its slant are the same. */
+  @media (max-width: 359px) {
+    .sb-guest .sb-stamp.sb-stamp { padding: 6px; }
+    .sb-guest .sb-stamp b { margin-right: -1.2px; font-size: calc(14.5px + var(--text-size-adjust)); letter-spacing: 1.2px; }
   }
-  .sb-sub-mark svg { width: 12px; height: 12px; display: block; }
-  .sb-meter.done .sb-sub { color: var(--ink-accent); border-color: var(--bead); }
-  .sb-meter.done .sb-sub-mark { background: var(--bead); }
+  @media (max-width: 374px) { body[data-text-size="large"] .sb-guest .sb-stamp b { margin-right: -1.2px; letter-spacing: 1.2px; } }
+  /* The count of what is still hiding, and the key that shows only those. It is built like the ones under the print on
+     the desk: a hard lip, and it stays down while it is on. */
+  .sb-key {
+    position: relative; display: inline-flex; align-items: stretch; min-height: 29px; margin: 0 0 3px; padding: 0; cursor: pointer;
+    border: 1.5px solid var(--red-pen); border-radius: 4px; background: var(--paper); color: var(--red-pen); box-shadow: 0 3px 0 0 var(--red-pen);
+    font-family: var(--type); font-weight: 700; font-size: calc(11px + var(--text-size-adjust)); letter-spacing: 1px; text-transform: uppercase; line-height: 1;
+    transition: transform .09s ease, box-shadow .09s ease;
+  }
+  .sb-key-box { display: grid; place-items: center; width: 29px; background: var(--red-pen); }
+  .sb-key-box svg { display: block; width: 17px; height: 17px; overflow: visible; }
+  .sb-key.sb-key .sb-key-box path { stroke: var(--paper); }   /* over high contrast's own pencil square, which is dark on the red */
+  .sb-key-lab { align-self: center; padding: 2px 11px 0 10px; }
+  .sb-key.on { background: var(--red-pen); color: var(--paper); }
+  .sb-key.on, .sb-key:active { transform: translateY(3px); box-shadow: 0 0 0 0 var(--red-pen); }
+  @media (hover: hover) { .sb-key:not(.on, :active):hover { transform: translateY(1px); box-shadow: 0 2px 0 0 var(--red-pen); } }
+  .sb-key:focus-visible { outline: 1.5px dashed var(--red-pen); outline-offset: 5px; }
+  .sb-key::after { content: ""; position: absolute; inset: -7px -4px; }
+  body[data-reduce-motion="on"] .sb-key { transition: none; }
+  @media (max-width: 340px) { .sb-key-verb { display: none; } }
+  @media (max-width: 374px) { body[data-text-size="large"] .sb-key-verb { display: none; } }
   /* the songs still hiding (catalogueDots in js/countdots.js): one block per album */
   .sb-glance { margin-top: 12px; }
   .cat-glance { display: block; max-width: 100%; overflow: visible; }
@@ -19521,6 +19572,11 @@
   /* a clear stroke widens each dot for the pointer without drawing anything */
   .cat-glance circle { stroke: transparent; stroke-width: 3; transform-box: fill-box; transform-origin: center; transition: transform .12s; }
   .cat-glance circle:hover { transform: scale(1.35); }
+  /* the last few of them, written out after their dots (nameTheLast) */
+  .sb-last { list-style: none; display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0; padding: 0; }
+  .sb-last .sb-song-open { gap: 8px; }
+  .sb-last .sb-song-open .sb-title { color: var(--ink); }
+  .sb-last i { flex: none; width: 7px; height: 7px; margin-top: 8px; border-radius: 50%; background: var(--alb-fill, var(--alb)); }
   /* each segment of the songbook's bar is a door to its album's page */
   .sb-bar .cat-seg { border: 0; padding: 0; margin: 0; cursor: pointer; transition: filter .12s, transform .12s; transform-origin: center bottom; }
   @media (hover: hover) { .sb-bar:hover .cat-seg:not(:hover) { filter: saturate(.55) opacity(.6); } }
@@ -19529,16 +19585,24 @@
   .sb-bar .cat-seg:focus-visible { outline: 1.5px solid var(--ink); outline-offset: 2px; }
   .sb-bar { overflow: visible; }
   .sb-bar .cat-seg:first-child { border-radius: 6px 0 0 6px; }
+  .sb-meter.done .sb-bar .cat-seg:last-child { border-radius: 0 6px 6px 0; }   /* till then the round end is the empty track's */
   .sb-meter-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin-top: 12px; }
-  .sb-meter-foot .sb-sub { margin-top: 0; }
   .sb-shelf-count {
     font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 1px;
     text-transform: uppercase; color: var(--ink-soft);
   }
-  /* the one view switch, set as a checklist line of its own */
+  /* the same line as a door to the album nearest done */
+  .sb-nearest { position: relative; margin: 0; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
+  .sb-nearest span { white-space: nowrap; }
+  .sb-nearest .cta-arrow { vertical-align: -0.171em; }
+  .sb-nearest::after { content: ""; position: absolute; inset: -8px 0; }
+  @media (hover: hover) { .sb-nearest:hover { color: var(--ink); } }
+  .sb-nearest:focus-visible { outline: 1.5px dashed currentColor; outline-offset: 3px; }
+  /* The Charms page's switch, set as a checklist line of its own. Its right margin takes back the padding and the last
+     letter's spacing, so it ends on the edge of what is under it. */
   .sb-tools { display: flex; justify-content: flex-end; margin: -6px 0 14px; }
   .sb-hide {
-    text-align: left; display: inline-flex; align-items: center; gap: 7px; padding: 4px 2px; border: 0; background: none; cursor: pointer;
+    text-align: left; display: inline-flex; align-items: center; gap: 7px; margin-right: -2.6px; padding: 4px 2px; border: 0; background: none; cursor: pointer;
     font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); letter-spacing: .6px; color: var(--ink-soft);
     --alb: var(--ink-accent);
   }
@@ -19551,10 +19615,11 @@
      colour is laid in up to --fill, the share of its songs found, and the rest is a faint
      wash of the same colour. Flat fills only, ink on paper. */
   .sb-band {
+    --lit: var(--alb-fill, var(--alb));
     display: flex; align-items: center; gap: 12px; margin: 0 0 8px; padding: 7px 12px 7px 11px;
-    border-left: 5px solid var(--alb); border-radius: 2px;
+    border-left: 5px solid var(--lit); border-radius: 2px;
     background:
-      linear-gradient(to right, color-mix(in srgb, var(--alb) 26%, transparent) var(--fill), color-mix(in srgb, var(--alb) 8%, transparent) var(--fill));
+      linear-gradient(to right, color-mix(in srgb, var(--lit) 26%, transparent) var(--fill), color-mix(in srgb, var(--lit) 8%, transparent) var(--fill));
     font: inherit;
   }
   .sb-album-name {
@@ -19562,13 +19627,16 @@
     text-transform: uppercase; color: var(--ink); font-weight: 700; min-width: 0;
   }
   .sb-album-count {
-    margin-left: auto; flex: none; white-space: nowrap; display: flex; align-items: center; gap: .5ch;
-    font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); letter-spacing: .6px; color: var(--ink-soft);
+    margin-left: auto; flex: none; white-space: nowrap; display: flex; align-items: center; gap: calc(1ch + .6px);
+    font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); letter-spacing: .6px;
+    color: color-mix(in srgb, var(--ink) 80%, transparent);   /* the band fills in under it near the end, where the soft ink sank */
   }
   .sb-album-count b { color: var(--ink); font-weight: 700; }
-  /* A one-word name (Collaborations, Unreleased) cannot break, so at 320px with large text it ran
+  /* A one-word name (Collaborations, Unreleased) cannot break, so on a narrow phone it ran
      under its own count. The count takes the next line there. */
-  @media (max-width: 340px) { .sb-band { flex-wrap: wrap; row-gap: 3px; } }
+  @media (max-width: 350px) { .sb-band { flex-wrap: wrap; row-gap: 3px; } }
+  @media (max-width: 560px) { .sb-unreleased .sb-band { flex-wrap: wrap; row-gap: 3px; } }   /* finished, it holds the figure past 100% as well */
+  @media (max-width: 379px) { body[data-text-size="large"] .sb-band { flex-wrap: wrap; row-gap: 3px; } }
   /* The unreleased page: the same band and checklist as every album, marked off by a hazard
      stripe because these are the songs nobody is expected to know. Kept to two places so it
      reads as a warning label rather than a theme: a short yellow-and-black edge where the album
@@ -19578,7 +19646,7 @@
   :root[data-theme="dark"] .sb-album.sb-unreleased { --hazard: #d9a23a; --hazard-tick: #e0a83a; }
   .sb-unreleased .sb-box-tick { stroke: var(--hazard-tick); }
   .sb-unreleased .sb-band {
-    position: relative; border-left: 0; padding-left: 18px;
+    position: relative; border-left: 0; padding-left: 16px;
     background:
       linear-gradient(to right, transparent var(--fill), color-mix(in srgb, var(--paper) 60%, transparent) var(--fill)),
       repeating-linear-gradient(-45deg,
@@ -19589,13 +19657,9 @@
     content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 7px; border-radius: 2px 0 0 2px;
     background: repeating-linear-gradient(-45deg, var(--hazard) 0 3.5px, #2b2722 3.5px 7px);
   }
-  .sb-past {
-    margin-left: 10px; padding-left: 10px; border-left: 1px solid color-mix(in srgb, var(--ink) 25%, transparent);
-    font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 1px; text-transform: uppercase;
-  }
   .sb-past-pct {
     font-family: var(--hand); font-size: calc(21px + var(--text-size-adjust)); line-height: .8;
-    color: var(--red-pen); font-weight: 700; letter-spacing: 0;
+    color: var(--red-pen); font-weight: 700; letter-spacing: 0; margin: -4px 8px -4px 0;
   }
   .sb-done-tag { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
   /* the tick hangs over the band's padding rather than standing in its line, so a finished
@@ -19605,18 +19669,40 @@
   /* a fully found album folded down to its band, when only the missing are shown */
   .sb-album.folded { margin-bottom: 8px; }
   .sb-album.folded .sb-band { margin-bottom: 0; }
+  /* On a phone a band is the button that opens its album (foldSbAlbums), laid out as the band itself is and
+     reaching to its edges, so the whole of it can be pressed. */
+  .sb-fold {
+    position: relative; display: inherit; flex-wrap: inherit; align-items: inherit; gap: inherit; flex: 1; min-width: 0; box-sizing: border-box; min-height: 44px;
+    margin: -7px -12px -7px -11px; padding: 7px 36px 7px 11px; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer;
+  }
+  .sb-fold > svg:last-child { position: absolute; right: 11px; top: calc(50% - 7px); width: 14px; height: 14px; color: var(--ink-soft); transition: transform .18s ease; }
+  .sb-album.is-shut .sb-fold > svg:last-child { transform: rotate(-90deg); }
+  .sb-fold:focus-visible { outline: 1.5px dashed var(--ink-soft); outline-offset: -4px; }
+  @media (max-width: 560px) {
+    .sb-album, .sb-album.folded { margin-bottom: 6px; }
+    .sb-album:not(.is-shut, .folded) { margin-bottom: 18px; }
+    .sb-album.is-shut .sb-list { display: none; }
+    .sb-album.is-shut .sb-band { margin-bottom: 0; }
+    .sb-album.is-shut .sb-extra { margin-top: 7px; }
+    .sb-album.folded .sb-band { box-sizing: border-box; min-height: 44px; }
+  }
+  @media (max-width: 340px) {   /* the arrow gives a finished album's count its line back */
+    .sb-fold { padding-right: 26px; column-gap: 6px; }
+    .sb-fold > svg:last-child { right: 7px; }
+  }
   /* landing from the bar or the dots: the band blinks once */
   /* The rule round it stands still and only fades, which the page needn't be drawn again for. Its width
      used to be what moved, and the whole book was redrawn for every frame of the scroll that brought you. */
   .sb-album.sb-arrive .sb-band { position: relative; }
   .sb-album.sb-arrive .sb-band::after {
     content: ""; position: absolute; inset: 0 0 0 -5px; border-radius: 2px; pointer-events: none; opacity: 0;
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--alb) 45%, transparent); animation: sbArrive 1.1s ease-out .25s;
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--alb) 45%, transparent); animation: sbArrive 1.1s ease-out;
   }
   .sb-unreleased.sb-arrive .sb-band::after { left: 0; }
   @keyframes sbArrive { 0%, 100% { opacity: 0; } 30% { opacity: 1; } }
-  body[data-reduce-motion="on"] .sb-album.sb-arrive .sb-band::after { animation: none; }
-  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .sb-album.sb-arrive .sb-band::after { animation: none; } }
+  @keyframes sbArriveStill { 0% { opacity: 1; } 100% { opacity: 0; } }   /* with motion turned down it is there, and then it isn't */
+  body[data-reduce-motion="on"] .sb-album.sb-arrive .sb-band::after { animation: sbArriveStill 1.2s steps(1); }
+  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .sb-album.sb-arrive .sb-band::after { animation: sbArriveStill 1.2s steps(1); } }
 
   /* An album nobody has scrolled to is not styled, laid or drawn: the book is three hundred titles, each
      with a tilt of its own, and on a phone every song opened from it and every frame scrolled down it paid
@@ -19634,27 +19720,30 @@
   }
   .sb-song.got .sb-title { color: var(--ink); }
   /* The row is the door to the song's lyrics, but it must still read as a checklist line, so
-     no underline or arrow: the title just takes on the album's ink under the pointer. */
+     no underline or arrow: the title just takes on the album's ink under the pointer. By day that is
+     the ink an album's name is printed in (.album-tag), and at night its tick's, let toward the page's
+     own: mixed raw, a pale or a dark album left the title dimmer than it was before the pointer came. */
   .sb-song-open {
     display: flex; align-items: flex-start; gap: 9px; min-width: 0; width: 100%;
     margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit;
     text-align: left; cursor: pointer;
   }
   .sb-song-open .sb-title { transition: color .15s ease; }
-  @media (hover: hover) { .sb-song-open:hover .sb-title { color: color-mix(in srgb, var(--alb) 70%, var(--ink)); } }
-  .sb-song-open:focus-visible { outline: 2px solid color-mix(in srgb, var(--alb) 60%, var(--ink)); outline-offset: 2px; border-radius: 3px; }
+  @media (hover: hover) {
+    .sb-song-open:hover .sb-title { color: color-mix(in srgb, var(--alb) 70%, var(--ink)); }
+    @supports (color: oklch(from red min(l, 0.5) c h)) {
+      .sb-song-open:hover .sb-title { color: oklch(from var(--alb) min(l, 0.5 - var(--deepen, 0)) c h); }
+      :root[data-theme="dark"] .sb-song-open:hover .sb-title { color: color-mix(in oklab, var(--alb-line, var(--alb)) 60%, var(--ink)); }
+    }
+  }
   /* the checklist box: a pencil square, ticked in the album's own ink */
   .sb-box { width: 17px; height: 17px; flex: none; margin-top: 2px; display: block; }
   .sb-box svg { width: 100%; height: 100%; display: block; overflow: visible; }
   .sb-box-edge { stroke: color-mix(in srgb, var(--ink) 34%, transparent); stroke-width: 1.4; }
-  .sb-box-tick { stroke: var(--alb); stroke-width: 2.4; }
-  /* The dark albums lifted for the night page (--lift-line), the thin tick further than the band's
-     edge and the dots at the head of the page. The unreleased page ticks in an amber of its own. */
-  @supports (color: oklch(from red max(l, 0.5) c h)) {
-    :root[data-theme="dark"] .sb-album:not(.sb-unreleased) .sb-box-tick { stroke: oklch(from var(--alb) max(l, var(--lift-line)) c h); }
-    :root[data-theme="dark"] .sb-band { border-left-color: oklch(from var(--alb) max(l, var(--lift-fill)) c h); }
-    :root[data-theme="dark"] .cg-album circle { fill: oklch(from var(--alb) max(l, var(--lift-fill)) c h); }
-  }
+  body[data-contrast="high"] .sb-box-edge { stroke: color-mix(in srgb, var(--ink) 60%, transparent); }
+  .sb-box-tick { stroke: var(--alb-line, var(--alb)); stroke-width: 2.4; }
+  .sb-hide .sb-box { margin: 1px 0; }   /* its nudge is for a line of handwriting, and beside type it hung low */
+  .cg-album circle { fill: var(--alb-fill, var(--alb)); }
   .sb-done-mark .sb-box-edge { stroke: color-mix(in srgb, var(--ink) 55%, transparent); }
 
   /* The Words tab. An open card is as wide as the column, and the list rows are set in by the
@@ -19680,6 +19769,13 @@
   .sb-guest-name { margin: 0; font-family: var(--hand); font-weight: 700; line-height: 1; color: var(--g-pen); }
   :root[data-theme="dark"] .sb-guest-name { color: color-mix(in srgb, var(--g-pen-night) 76%, var(--ink)); }
   :root body[data-contrast="high"] .sb-guest-name { color: var(--ink); }
+  /* and once all of their songs are found, their row is ticked with the same pen */
+  .sb-guest-row .sb-box-tick { stroke: var(--g-pen); }
+  :root[data-theme="dark"] .sb-guest-row .sb-box-tick { stroke: color-mix(in srgb, var(--g-pen-night) 76%, var(--ink)); }
+  :root body[data-contrast="high"] .sb-guest-row .sb-box-tick { stroke: var(--ink); }
+  /* said only once the wait is long enough to notice */
+  .sb-fetching { margin: 2px 0 0; font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); letter-spacing: .4px; color: var(--ink-soft); animation: sbFetching .3s steps(1); }
+  @keyframes sbFetching { 0% { opacity: 0; } }
   .sb-guests-head {
     display: flex; justify-content: space-between; gap: 12px; padding-bottom: 7px; border-bottom: 1.5px solid rgba(var(--line-rgb), .2);
     font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust)); letter-spacing: .6px; color: var(--ink-soft);
@@ -19719,7 +19815,20 @@
   body[data-reduce-motion="on"] .guest-chip { --swing: 0deg !important; transition: none; }
   @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .guest-chip { --swing: 0deg !important; transition: none; } }
   :root[data-theme="dark"] .guest-chip { filter: var(--drawer-lamp); --lie: rgba(0, 0, 0, .45); }
-  @media (max-width: 560px) { .sb-guest-row { column-gap: 11px; } }
+  /* Reprinted once they have let you in: the card's own color inside a white rim, with everything on it 2px in for the rim. */
+  .guest-chip--in { box-sizing: border-box; border: 2px solid #fbf8f0; background: var(--g-card) padding-box; color: #fdf6e6; }
+  .guest-chip--in::before { top: 7px; }
+  .guest-chip--in::after { left: 10px; top: 1.5px; box-shadow: 0 .5px 0 rgba(255, 255, 255, .35); }
+  .guest-chip--in svg { left: 3px; top: 17.5px; stroke-width: 1.7; }
+  /* The gear lies over the right edge of a phone's page wherever it is scrolled, and these counts ran out under it. The bands on
+     Songs and the rows on Words are set in already. */
+  @media (max-width: 560px) {
+    .sb-guests, .sb-guests-head { margin-right: 14px; }
+    .sb-guest-row { column-gap: 11px; }
+  }
+  /* before anybody's first song: what the nine are, and the door to them */
+  .sb-guests-how { text-wrap: balance; }
+  .sb-to-shelf { display: block; margin: 0 0 14px; color: var(--red-pen); }
   /* The head of a guest's page. The pass lies in the box with the count, and both are held to the middle of
      it, so neither one leaves a hole under itself whichever is the taller. On a phone the bar and what is
      under it take the whole width below the two of them. */
@@ -19730,12 +19839,16 @@
     box-shadow: 1px 2px 3px var(--lie), 3px 6px 12px var(--lie), 0 0 0 1px rgba(120, 100, 70, 0.32), 0 1px 0 rgba(255, 255, 255, 0.85) inset;
   }
   :root[data-theme="dark"] .sb-guest > .guest-held > .guest-pass.guest-pass { --lie: rgba(0, 0, 0, 0.42); }
-  .sb-guest-top { align-self: end; }
+  .sb-guest-top { position: relative; align-self: end; }
   .sb-guest-foot { align-self: start; }
   .sb-guest-top .sb-guest-name { font-size: calc(30px + var(--text-size-adjust)); }
   .sb-guest-top .cat-meter-num { margin: 6px 0 4px; }
-  .sb-guest-foot .cat-bar { margin-top: 12px; }
+  .sb-guest-foot :is(.cat-bar, .sb-key) { margin-top: 12px; }
   .sb-guest .sb-shelf-count { display: block; }
+  /* The door to where their songs are played, at the end of the name's line, or under the counts where the longest name needs that line. */
+  .sb-guest-play { display: block; margin-top: 8px; color: var(--red-pen); white-space: nowrap; }
+  @media (min-width: 700px) { .sb-guest-top > .sb-guest-play { position: absolute; right: 0; top: 2px; margin: 0; } }
+  @media (max-width: 340px) { .sb-guest-play > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }   /* room for "play" and no more */
   @media (max-width: 560px) {
     .sb-guest { grid-template-columns: 100px minmax(0, 1fr); column-gap: 16px; padding: 14px; }
     .sb-guest > .guest-held { grid-row: 1; width: 100px; }
@@ -19746,6 +19859,9 @@
   }
   .sb-meter.sb-guest + .sb-words-note { margin: -4px 0 16px; }
   .sb-also { margin: 26px 0 10px; }
+  .sb-words-note.sb-how { margin: -2px 0 16px; text-wrap: pretty; }
+  .sb-words-note.sb-extra { margin: 0 0 9px 6px; text-wrap: pretty; }
+  .is-shut > .sb-words-note.sb-extra { margin: 8px 0 12px 6px; }   /* a shut band keeps no room under itself */
   /* a song pressed while its catalogue is still coming down the line */
   .sb-song-open.is-fetching .sb-title::after { content: "fetching…"; margin-left: 9px; font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); color: var(--ink-soft); }
   /* the door to it from the pass's own page, at the head of the records */
@@ -19759,7 +19875,7 @@
      so violet still shows on the dark page. */
   .sb-scarf { --dye: 100%; margin-bottom: 14px; }
   :root[data-theme="dark"] .sb-scarf, :root[data-theme="dark"] .sb-words { --dye: 84%; }
-  .sb-scarf-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .sb-scarf-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; }
   .sb-scarf-head .cat-meter-num { margin: 0 0 4px; }
   .sb-scarf-head > span { font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); letter-spacing: .6px; color: var(--ink-soft); white-space: nowrap; }
   .sb-scarf-knit { display: block; width: 100%; height: auto; overflow: visible; }
@@ -19771,8 +19887,18 @@
   :root[data-theme="dark"] .scarf-needle { stroke: #c39a68; } :root[data-theme="dark"] .scarf-knob { fill: #c39a68; }
   body[data-contrast="high"] .scarf-off { stroke-opacity: .6; }
   .sb-scarf-key { display: flex; flex-wrap: wrap; gap: 7px 22px; margin-top: 4px; font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust)); line-height: 1.2; color: var(--ink-soft); }
-  .sb-scarf-key span { display: inline-flex; align-items: center; gap: 8px; }
+  .sb-scarf-key > span { display: inline-flex; align-items: center; gap: 8px; }
   .sb-scarf-key svg { flex: none; width: 29px; height: 10px; overflow: visible; }
+  @media (max-width: 560px) { .sb-noun { display: none; } .sb-scarf-key { column-gap: 15px; } }   /* the key goes on one line without its small words */
+  .sb-keep { margin: 0 0 18px; }
+  /* Which words the page lists. The one showing wears the tab's own ink, as the letter does. */
+  .sb-show { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; margin: 18px 0 6px; font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); line-height: 1; color: var(--ink-soft); }
+  .sb-show button { padding: 5px 0; border: 0; background: none; cursor: pointer; font: inherit; color: var(--ink); }
+  .sb-show button span { display: block; padding: 5px 6px 4px; }
+  .sb-show button:hover span { text-decoration: underline; text-underline-offset: 3px; }
+  @media (pointer: coarse) { .sb-show { margin: 10px 0 0; } .sb-show button { padding: 11px 0; } }
+  @media (max-width: 560px) { .sb-show { column-gap: 5px; } }
+  @media (max-width: 340px) { .sb-show { column-gap: 0; } .sb-show > span { display: none; } .sb-show button span { padding-inline: 5px; } }
   .sb-letter-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 16px 0 5px; padding: 0 14px 5px; border-bottom: 1.5px solid color-mix(in srgb, #6460ae 40%, var(--paper)); font: inherit; }
   .sb-letter-head b { font-family: var(--hand); font-weight: 700; font-size: calc(32px + var(--text-size-adjust)); line-height: 1; color: var(--ink); }
   .sb-letter-head span { text-align: right; font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust)); line-height: 1.2; color: var(--ink-soft); }
@@ -19782,13 +19908,21 @@
   .sb-letters button:disabled { color: var(--ink-soft); opacity: .5; cursor: default; }
   .sb-letters span { display: grid; place-items: center; width: 100%; max-width: 24px; height: 23px; padding-top: 2px; box-sizing: border-box; }
   .sb-letters button:not(:disabled):hover span { text-decoration: underline; text-underline-offset: 3px; }
-  .sb-letters [aria-pressed="true"] span { font-weight: 700; background: linear-gradient(118deg, rgba(118,178,226,0.50), rgba(142,104,196,0.44)); }   /* the Words tab's own ink */
+  :is(.sb-letters, .sb-show) [aria-pressed="true"] span { font-weight: 700; background: linear-gradient(118deg, rgba(118,178,226,0.50), rgba(142,104,196,0.44)); }   /* the Words tab's own ink */
+  /* Under a finger, two rows of them, and three on a phone. There they stop short of the edge: the gear lies over the last 20px
+     wherever the page is scrolled, and Z opened Settings. */
+  @media (max-width: 560px), (pointer: coarse) {
+    .sb-letters { grid-template-columns: repeat(13, minmax(0, 1fr)); }
+    .sb-letters button { justify-items: start; height: 44px; font-size: calc(17px + var(--text-size-adjust)); }
+    .sb-letters span { max-width: 30px; height: 29px; }
+  }
+  @media (max-width: 560px) { .sb-letters { grid-template-columns: repeat(9, minmax(0, 1fr)); margin-right: 20px; } }
   .sb-words { --sb-in: 14px; }
   :is(.sb-word-row, .sb-card-head) {
     display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; height: 40px; box-sizing: border-box;
     margin: 0; padding: 0; border: 0; background: none; color: var(--ink); text-align: left; cursor: pointer;
   }
-  .sb-word-row { padding: 0 var(--sb-in); }
+  .sb-word-row { height: auto; min-height: 40px; padding: 0 var(--sb-in); }
   /* The two faces sit differently in their own line boxes: centred as boxes, the handwriting fell
      4px low and the type 1px high, so a word and its count never looked level. Each is nudged by
      its own measure (in em, so text size carries it) to put the lowercase and the figures on one
@@ -19796,35 +19930,51 @@
   .sb-word { position: relative; top: -0.11em; }
   .sb-word-n { position: relative; top: 0.18em; }
   .sb-word-end { flex: none; display: inline-flex; align-items: center; gap: 10px; }
-  .sb-stitch { flex: none; width: 11px; height: 12px; overflow: visible; }
+  .sb-swatch { flex: none; width: 18px; height: 12px; overflow: visible; }
   .sb-word { font-family: var(--hand); font-size: calc(24px + var(--text-size-adjust)); font-weight: 400; line-height: 1; min-width: 0; overflow-wrap: anywhere; }
   .sb-word-n { flex: none; font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust)); font-weight: 400; line-height: 1; color: var(--ink-soft); }
   .sb-word-n b { color: var(--ink); }
   .sb-word-row:hover .sb-word { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  .sb-words.is-bare > .sb-word-row .sb-word { color: color-mix(in srgb, var(--ink) 76%, transparent); }   /* not answered yet */
   .sb-card { --dye: 100%; --ink: #2b2722; --ink-soft: #665e51; color: var(--ink); margin: 6px 0 12px; padding: 0 var(--sb-in); }
   .sb-card h3 { margin: 0 calc(-1 * var(--sb-in)); padding: 0 var(--sb-in); border-bottom: 1.5px solid #d3878a; font: inherit; }
-  .sb-card-head { height: 46px; }
+  .sb-card-head { height: auto; min-height: 46px; padding-block: 7px; }
   .sb-card .sb-word { font-weight: 700; font-size: calc(28px + var(--text-size-adjust)); }
   .sb-card ul { list-style: none; margin: 0; padding: 0; }
-  .sb-line { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 calc(-1 * var(--sb-in)); padding: 10px var(--sb-in); }
+  .sb-line { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 calc(-1 * var(--sb-in)); padding: 10px var(--sb-in); }
   .sb-line + .sb-line, .sb-card-more, .sb-card-left { border-top: 1px solid #b9cde0; }
+  .sb-card ul:empty + .sb-card-left { border-top: 0; }   /* a word not answered yet has no lines, and the head's red rule is just above */
   .sb-line > div { min-width: 0; }
   .sb-line p { margin: 0 0 5px; font-family: var(--hand); font-size: calc(22px + var(--text-size-adjust)); line-height: 1.1; text-wrap: pretty; overflow-wrap: anywhere; }
   .sb-line-song { display: block; margin: 0; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust)); line-height: 1.25; color: var(--ink-soft); }
-  .sb-line-song:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+  .sb-line-song::before { content: ""; position: absolute; inset: 0; }   /* the whole strip opens the song */
+  .sb-line-song:active { transform: none; }   /* a pressed button sinks, and one that moves keeps its ::before to itself: the strip went dead under the finger */
+  .sb-line:hover .sb-line-song { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
   .sb-tally { flex: none; display: block; overflow: visible; fill: none; stroke: var(--ink); stroke-width: 1.5; stroke-linecap: round; }
   .sb-times { flex: none; font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust)); color: var(--ink-soft); }
   .sb-card-more, .sb-card-left { display: flex; align-items: center; box-sizing: border-box; min-height: 36px; width: calc(100% + 2 * var(--sb-in)); margin: 0 calc(-1 * var(--sb-in)); padding: 4px var(--sb-in) 0; font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust)); line-height: 1.3; color: var(--ink-soft); }
   .sb-card-more { border-width: 1px 0 0; background: none; color: var(--ink); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
   .sb-card-left { justify-content: space-between; gap: 14px; text-wrap: balance; }
+  @media (min-width: 561px) { .sb-card-left > :first-child { padding-block: 4px; } }   /* room round it when it takes two lines */
   .sb-ask {
     flex: none; margin: 0; padding: 8px 0; border: 0; background: none; cursor: pointer; font: inherit; color: #a8322e;
     text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px;
   }
   .sb-ask[data-state] { text-decoration: none; }
+  .sb-doors { flex: none; display: flex; gap: 22px; }
   @media (pointer: coarse) { .sb-card-left { min-height: 44px; } }
+  /* The letters either side, at the foot of a long one. */
+  .sb-turns { display: flex; justify-content: space-between; margin: 14px 0 0; padding-top: 6px; border-top: 1.5px solid color-mix(in srgb, #6460ae 40%, var(--paper)); }
+  .sb-turns button { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; min-width: 60px; padding: 0 14px; border: 0; background: none; cursor: pointer; color: var(--ink); }
+  .sb-turns button:last-child { justify-content: flex-end; }
+  .sb-turns b { font-family: var(--hand); font-weight: 700; font-size: calc(28px + var(--text-size-adjust)); line-height: 1; }
+  .sb-turns svg { flex: none; width: 26px; height: 13px; margin: 0; color: var(--ink-soft); }
+  @media (hover: hover) { .sb-turns button:hover svg { color: var(--ink); } }
   .sb-words-note { margin: 18px 0 0; font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust)); line-height: 1.5; color: var(--ink-soft); }
-  :is(.sb-letters button, .sb-word-row, .sb-card-head, .sb-line-song, .sb-card-more, .sb-ask):focus-visible { outline: 1.5px dashed currentColor; outline-offset: 1px; }
+  .sb-scarf + .sb-words-note { margin: -2px 0 14px; }
+  .sb-scarf + .sb-words-note span { white-space: nowrap; }
+  .sb-words-note + .empty-cta { margin-left: 0; }
+  :is(.sb-letters button, .sb-show button, .sb-turns button, .sb-card-more, .sb-ask):focus-visible { outline: 1.5px dashed currentColor; outline-offset: 1px; }
   body[data-contrast="high"] .sb-card { --ink-soft: #35302a; }
   /* The night dim closes the gap between the small print and the card, so it is written darker first,
      as on Stats. The night highlighter is mixed for the dark page and goes pale on a card that stays
@@ -19836,10 +19986,31 @@
   @media (max-width: 560px) {
     .sb-words { --sb-in: 11px; }
     .sb-letter-head { padding-inline: 11px; }
-    .sb-letters { grid-template-columns: repeat(13, minmax(0, 1fr)); }
-    .sb-letters button { height: 38px; }
-    .sb-word-row { height: 44px; }
+    .sb-turns button { padding-inline: 11px; }
+    .sb-word-row { min-height: 44px; padding-block: 5px; }
+    /* a word with no room beside its count has the line to itself, or it broke before its last letter */
+    :is(.sb-word-row, .sb-card-head) { flex-wrap: wrap; row-gap: 5px; }
+    .sb-word-end { margin-left: auto; }
+    /* what there is to do about a word takes a line of its own, one thing at each end */
+    .sb-card-left:has([data-sb-play]) { flex-wrap: wrap; gap: 0; padding-top: 11px; padding-bottom: 5px; }
+    .sb-card-left:has([data-sb-play]) .sb-doors { width: 100%; flex-wrap: wrap; justify-content: space-between; gap: 0 14px; }
+    /* and the strokes stand on the title's line, so a long tally takes nothing from the lyric */
+    @supports (grid-template-columns: subgrid) {
+      .sb-line { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+      .sb-line > :first-child { grid-area: 1 / 1 / 2 / -1; display: grid; grid-template-columns: subgrid; }
+      .sb-line > :first-child > p { grid-column: 1 / -1; }
+      .sb-line > :is(.sb-tally, .sb-times) { grid-area: 1 / 2; align-self: end; margin-bottom: 2px; }
+    }
   }
+  /* An index, two words to the row, on the page's own edges. An open card runs across both columns, and the next word steps up into
+     the gap it leaves. */
+  @media (min-width: 641px) {
+    .sb-words { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 34px; grid-auto-flow: row dense; }
+    .sb-words > .sb-card { grid-column: 1 / -1; }
+    .sb-word-row, .sb-letter-head, .sb-turns button { padding-inline: 0; }
+  }
+  @media (min-width: 641px) and (pointer: fine) { .sb-word-row { min-height: 36px; } }
+  @media (min-width: 561px) and (pointer: coarse) { .sb-word-row { min-height: 44px; } }
 
   @media (max-width: 560px) {
     /* minmax, not 1fr: the newest charm's label is one unbroken line, and at 320px with large text
@@ -19896,7 +20067,8 @@
       position: static; order: 9; grid-column: 2; align-self: center; justify-self: end; margin: 14px 2px 0 0;
       padding: 7px 14px 8px; transform: rotate(-3.5deg);
     }
-    .sb-list { grid-template-columns: 1fr; contain-intrinsic-size: auto calc(var(--songs, 20) * 30px); }
+    .sb-list { grid-template-columns: 1fr; contain-intrinsic-size: auto calc(var(--songs, 20) * 37px); }
+    .sb-song { padding: 6.5px 0; }   /* few titles are out at once, so each is a little taller for a finger */
   }
   /* The quest card's charm goes up beside its name instead of taking a row of its own at the foot.
      Under 350px there is no room beside the name. */
@@ -21812,6 +21984,7 @@
      The dark-mode half is a SEPARATE palette further down, not this one turned up:
      see the note there for why it cannot simply cascade. */
   body[data-contrast="high"] {
+    --hold-line: 0.55; --hold-fill: 0.7;   /* a white page asks more of a pale ink */
     --paper: #ffffff;
     --paper-edge: #f0f0f0;
     --ink: #000000;
@@ -22541,11 +22714,11 @@
   body[data-reduce-motion="on"] .song-scrim { animation: none; }
   .song-card {
     position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-    width: min(560px, calc(100vw - 28px)); max-height: calc(100vh - 40px); overflow-y: auto;
+    width: min(560px, calc(100vw - 28px)); max-height: calc(100vh - 40px); overflow: hidden auto;   /* the head's cover is wider than a phone's card, and the sheet slid sideways */
     overscroll-behavior: contain;
     padding: 20px 24px 28px 48px;
     --rule-x: 34px;
-    border-left: 4px solid var(--album-color, var(--ink-soft));
+    border-left: 4px solid var(--alb-fill, var(--alb));
   }
   .song-modal-nav {
     display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
@@ -22558,6 +22731,11 @@
     background: var(--paper);
   }
   .song-modal-title { margin: 0; min-width: 0; overflow-wrap: anywhere; font-family: var(--hand); font-weight: 700; font-size: calc(24px + var(--text-size-adjust)); color: var(--ink); line-height: 1.1; }
+  /* The gap before the album's name is a typed space, which is gone when the name takes a line of its own. As a margin it
+     stayed, and set the name in from everything under it. */
+  .song-modal-title .album-tag { margin-left: 0; }
+  .song-modal-gap { font-family: var(--type); font-weight: 400; font-size: 13.3px; line-height: 0; }
+  .song-modal-title:focus { outline: none; }   /* it only holds the keyboard's place, so a reader starts at the song */
   #songModalClose { flex: none; white-space: nowrap; }
   .song-modal-body { font-family: var(--hand); }
   .fs-section { margin: 0 0 16px; }
@@ -22603,6 +22781,21 @@
     transform: rotate(0.8deg) skewX(2deg);
     --swipe-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M1 51 C0 37 4 25 14 21 C25 17 35 23 46 18 C58 13 69 20 81 17 C92 15 98 26 99 40 C101 53 98 65 90 73 C81 82 70 77 59 81 C47 85 37 79 26 83 C15 87 6 78 2 67 C0 62 0 56 1 51 Z'/%3E%3C/svg%3E");
   }
+  /* The song before and the song after, at the foot of one opened off the book's own list. */
+  .bk-turn { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; margin-top: 22px; padding-top: 10px; border-top: 1px dashed rgba(var(--line-rgb), 0.2); }
+  .bk-turn button {
+    display: inline-flex; align-items: baseline; gap: 8px; min-height: 34px; margin: 0; padding: 6px 0; border: 0; background: none; cursor: pointer;
+    font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); line-height: 1.35; color: var(--ink-soft); text-align: left;
+  }
+  .bk-turn .bk-turn-on { margin-left: auto; text-align: right; }
+  .bk-turn svg { flex: none; width: 20px; height: 10px; margin: 0; }
+  @media (max-width: 340px) {
+    .bk-turn { gap: 10px; }
+    .bk-turn button { gap: 5px; max-width: 66%; overflow-wrap: break-word; }   /* a title can be one word as wide as the line */
+    .bk-turn svg { width: 16px; height: 8px; }
+  }
+  @media (hover: hover) { .bk-turn button:hover { color: var(--ink); } .bk-turn button:hover span:not(.sr-only) { text-decoration: underline; text-underline-offset: 3px; } }
+  .bk-turn button:focus-visible { outline: 1.5px dashed currentColor; outline-offset: 3px; }
 
   .settings-nav {
     display: flex; align-items: center; justify-content: space-between;
@@ -24270,15 +24463,19 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   .quit-btn:focus-visible { isolation: isolate; }
   .quit-btn:not(.armed):focus-visible { color: var(--ink); }
   /* A row is marked the same way pointed at as tabbed to. The full-width slab it had left the dates at 3:1 at night. */
-  /* A guest in the Songbook is marked on the name, and their pass swings beside it: a box round the row fought the pass. */
+  /* A guest in the Songbook is marked on the name, and their pass swings beside it: a box round the row fought the pass.
+     So are a song and a word: the title alone, never its box, its count, or its stitch. */
   .sb-guest-row { --kb-room: -1px -8px -3px; }
-  .sb-guest-row:focus-visible { outline: 2px solid transparent; }
-  .sb-guest-row.sb-guest-row:focus-visible .sb-guest-name { position: relative; isolation: isolate; color: var(--ink); }   /* a brown or a green pen sank into the marker */
+  .sb-song-open { --kb-room: -1px -6px -2px; }
+  :is(.sb-word-row, .sb-card-head) { --kb-room: 0 -8px -3px; }
+  :is(.sb-guest-row, .sb-song-open, .sb-word-row, .sb-card-head):focus-visible { outline: 2px solid transparent; }
+  .sb-guest-row.sb-guest-row:focus-visible .sb-guest-name, .sb-song-open.sb-song-open:focus-visible .sb-title { position: relative; isolation: isolate; color: var(--ink); }   /* a brown or a green pen sank into the marker */
+  :is(.sb-word-row, .sb-card-head):focus-visible .sb-word { isolation: isolate; text-decoration: none; }
   /* A divider in Settings is marked on its word alone, never round the tab: its coloured edge already says it is the open one. */
   .set-tab { --kb-room: -2px -5px -2px -6px; }
   @media (max-width: 764px) { .set-tab { --kb-room: -2px -4px; } }   /* the icon stands closer to the word there */
   :is(.set-tab:focus-visible > span:not(.set-tab-count), .recap-fold:focus-visible > span, .pages-fold:focus-visible > span) { position: relative; isolation: isolate; outline: 2px solid transparent; }
-  :is(.countdown-hold, .countdown-skip, .chall-peek-toggle, .rec-notes-x, .bg-nash-pass, .gloss-jump, .pl-label, .ach-names-more, .ach-recap-name, .found-recap-name, .bg-tracks-arrow, .strung-more, .gloss-note-more, .cpa-back, .set-door):focus-visible::before, .quit-btn:focus-visible::after, .grave-plot:is(:hover, :focus-visible) .grave-name::before, .sb-guest-row:focus-visible .sb-guest-name::before, .set-tab:focus-visible > span:not(.set-tab-count)::before, .recap-fold:focus-visible > span::before, .pages-fold:focus-visible > span::before {
+  :is(.countdown-hold, .countdown-skip, .chall-peek-toggle, .rec-notes-x, .bg-nash-pass, .gloss-jump, .pl-label, .ach-names-more, .ach-recap-name, .found-recap-name, .bg-tracks-arrow, .strung-more, .gloss-note-more, .cpa-back, .set-door):focus-visible::before, .quit-btn:focus-visible::after, .grave-plot:is(:hover, :focus-visible) .grave-name::before, .sb-guest-row:focus-visible .sb-guest-name::before, .sb-song-open:focus-visible .sb-title::before, :is(.sb-word-row, .sb-card-head):focus-visible .sb-word::before, .set-tab:focus-visible > span:not(.set-tab-count)::before, .recap-fold:focus-visible > span::before, .pages-fold:focus-visible > span::before {
     --kb-ink: var(--highlighter); --kb-half: color-mix(in srgb, var(--kb-ink) var(--kb-coat, 45%), transparent);
     content: ""; position: absolute; z-index: -1; inset: var(--kb-room, -2px -7px); pointer-events: none;
     background: linear-gradient(var(--kb-ink), var(--kb-ink)), linear-gradient(var(--kb-half), var(--kb-half));
@@ -24298,7 +24495,8 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   /* A song in the list of pages can run on to a second line, which the mask cannot follow, so its marker is laid as a
      background, line by line, with the same slant cut on its ends. It keeps to the writing: the button's own height,
      a thumb's on a phone, reaches over the line below. */
-  .recap-song:focus-visible {
+  .sb-line-song:focus-visible { margin: 0 -5px; padding: 0 5px; }
+  :is(.recap-song, .sb-line-song):focus-visible {
     --kb-half: color-mix(in srgb, var(--highlighter) var(--kb-coat, 45%), transparent); outline: 2px solid transparent; color: var(--ink); text-decoration-color: transparent;
     background: linear-gradient(95deg, transparent 1.5px, var(--highlighter) 2px calc(100% - 2px), transparent calc(100% - 1.5px)), linear-gradient(95deg, transparent 1.5px, var(--kb-half) 2px calc(100% - 2px), transparent calc(100% - 1.5px));
     background-position: 50% 1px; background-size: calc(100% - var(--kb-in-x, 0px)) calc(100% - var(--kb-in-y, 3px)); background-repeat: no-repeat;
@@ -24308,11 +24506,13 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   }
   /* The notes sheet stays pale at night, so its × stays dark and the marker on it goes deeper. */
   :root[data-theme="dark"] .rec-notes-x:focus-visible { color: #2b2722; }
-  :root[data-theme="dark"] .rec-notes-x:focus-visible::before { --kb-ink: rgba(240, 186, 44, 0.62); }
+  :root[data-theme="dark"] :is(.rec-notes-x:focus-visible, .sb-card-head:focus-visible .sb-word)::before { --kb-ink: rgba(240, 186, 44, 0.62); }
+  :root[data-theme="dark"] .sb-line-song { --highlighter: rgba(240, 186, 44, 0.62); }   /* a word's card stays pale at night too */
 
   /* The charm or the sticker a door was opened for has its name swiped too, once, whatever opened it. */
-  :is(.is-asked .stick-cap-name, .ach.is-asked .ach-nm) { position: relative; isolation: isolate; }
-  :is(.is-asked .stick-cap-name, .ach.is-asked .ach-nm)::before {
+  .sb-song-open.is-asked .sb-title { color: var(--ink); }
+  :is(.is-asked .stick-cap-name, .ach.is-asked .ach-nm, .sb-song-open.is-asked .sb-title) { position: relative; isolation: isolate; }
+  :is(.is-asked .stick-cap-name, .ach.is-asked .ach-nm, .sb-song-open.is-asked .sb-title)::before {
     content: ""; position: absolute; z-index: -1; inset: var(--kb-room); background: var(--highlighter);
     -webkit-mask: var(--kb-in) 0 0 / 9px 100% no-repeat, var(--kb-mid) 6px 0 / calc(100% - 12px) 100% no-repeat, var(--kb-out) 100% 0 / 9px 100% no-repeat;
     mask: var(--kb-in) 0 0 / 9px 100% no-repeat, var(--kb-mid) 6px 0 / calc(100% - 12px) 100% no-repeat, var(--kb-out) 100% 0 / 9px 100% no-repeat;

@@ -165,12 +165,31 @@ export function tipOutCountDots(svg, seed) {
    stroke, and its album's block carries the click: a transparent rect behind the block holds
    `data-album`. The block holds the ink a second time as --alb, for the night page to lift
    (.cg-album in styles.css). A few songs make one row; more take rows until the blocks fit
-   `width`. */
-const GL_R = 3, GL_P = 8.4, GL_GAP = 9, GL_ROWS_MAX = 14;
+   `width`, and past GL_ROWS_MAX the albums carry on along another line instead. A screen reader
+   is given none of it: the count and each album's own band say the same in words, and the blocks
+   came across as a run of nameless groups. */
+const GL_R = 3, GL_P = 8.4, GL_GAP = 9, GL_ROWS_MAX = 8, GL_LINE = 13;   // GL_LINE stands between one line of albums and the next
 const glanceWidth = (groups, rows) =>
   groups.reduce((w, g) => w + Math.ceil(g.songs.length / rows) * GL_P + GL_GAP, -GL_GAP);
 
-export function catalogueDots(missing, corpus, { width, colour, tip, seed, label }) {
+// Where even that is too wide (a phone, with most of a catalogue hiding), the rows are the ones that leave the whole
+// drawing shortest. Squeezed onto one line, the dots shrank and stood in a hole.
+const glanceTall = (groups, rows, width) => {
+  let x = 0, lines = 1;
+  for (const g of groups) {
+    const across = Math.ceil(g.songs.length / rows) * GL_P;
+    if (x && x + across > width) { x = 0; lines++; }
+    x += across + GL_GAP;
+  }
+  return lines * (rows * GL_P + GL_LINE);
+};
+const glanceWrapped = (groups, width) => {
+  let best = 2;
+  for (let rows = 3; rows <= GL_ROWS_MAX; rows++) if (glanceTall(groups, rows, width) < glanceTall(groups, best, width)) best = rows;
+  return best;
+};
+
+export function catalogueDots(missing, corpus, { width, colour, tip, seed }) {
   const held = new Set(missing);
   const groups = albumsOf(corpus)
     .map((g) => ({ album: g.album, all: g.songs, songs: g.songs.filter((s) => held.has(s)) }))
@@ -179,21 +198,24 @@ export function catalogueDots(missing, corpus, { width, colour, tip, seed, label
   const j = hand(seed);
   let rows = 1;
   while (rows < GL_ROWS_MAX && glanceWidth(groups, rows) > width) rows++;
+  if (glanceWidth(groups, rows) > width) rows = glanceWrapped(groups, width);
   const h = Math.ceil(rows * GL_P);
-  let x = 0, out = "";
+  let x = 0, y = 0, wide = 0, out = "";
   for (const g of groups) {
     const cols = Math.ceil(g.songs.length / rows);
+    if (x && x + cols * GL_P > width) { x = 0; y += rows * GL_P + GL_LINE; }
     const ink = colour(g.album);
     let dots = "";
     g.songs.forEach((s, i) => {
       const cx = x + Math.floor(i / rows) * GL_P + GL_P / 2;
-      const cy = (i % rows) * GL_P + GL_P / 2;
+      const cy = y + (i % rows) * GL_P + GL_P / 2;
       dots += `<circle cx="${(cx + j(0.5)).toFixed(2)}" cy="${(cy + j(0.6)).toFixed(2)}" r="${(GL_R * (1 + j(0.1))).toFixed(2)}" fill="${ink}" data-tip="${tip(s, g)}"/>`;
     });
     out += `<g class="cg-album" style="--alb:${ink}" data-album="${g.album.replace(/"/g, "&quot;")}">` +
-      `<rect class="cg-hit" x="${x - GL_GAP / 2}" y="-3" width="${cols * GL_P + GL_GAP}" height="${h + 6}"/>${dots}</g>`;
+      `<rect class="cg-hit" x="${x - GL_GAP / 2}" y="${(y - 3).toFixed(1)}" width="${cols * GL_P + GL_GAP}" height="${h + 6}"/>${dots}</g>`;
     x += cols * GL_P + GL_GAP;
+    wide = Math.max(wide, x - GL_GAP);
   }
-  const w = Math.ceil(x - GL_GAP);
-  return `<svg class="cat-glance" width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}">${out}</svg>`;
+  const w = Math.ceil(wide), tall = Math.ceil(y + rows * GL_P);
+  return `<svg class="cat-glance" width="${w}" height="${tall}" viewBox="0 0 ${w} ${tall}" aria-hidden="true">${out}</svg>`;
 }

@@ -22,7 +22,7 @@ test("How to play opened from the corner turns back to the page it was opened on
 });
 
 test("a jump down the charms, the songbook or the glossary takes the keyboard with it", () => {
-  const spot = () => ({ focused: 0, focus() { this.focused++; }, classList: { add() {}, remove() {} }, scrollIntoView() {}, dataset: {} });
+  const spot = () => ({ focused: 0, focus() { this.focused++; }, classList: { add() {}, remove() {}, contains: () => false }, scrollIntoView() {}, dataset: {} });
   const button = (dataset) => ({ dataset, on: {}, addEventListener(t, fn) { this.on[t] = fn; }, querySelector: () => null, closest: () => null });
   const has = (n) => source.includes(`\nfunction ${n}(`);
   // The charms page, its jumps wired the way it wires them.
@@ -32,7 +32,7 @@ test("a jump down the charms, the songbook or the glossary takes the keyboard wi
   const body = (sets) => ({ innerHTML: "", querySelector: () => null, querySelectorAll: (q) => sets[q] || [] });
   const document = {
     getElementById: (id) => ({ "achTheme-core": core, achSecretSection: drawer })[id],
-    querySelectorAll: () => [album], activeElement: null,
+    querySelectorAll: () => [album], querySelector: () => null, activeElement: null,
   };
   const env = { document, earnedAchievements: {}, ACHIEVEMENTS: [], ACH_GROUPS: [], achFamilies: () => [], loadCharmFolds: () => [], secretCharmsLeft: () => [],
     releasedSongs: () => [], allSongs: [], statsSealedDailyDates: () => [], loadSongTally: () => ({ songs: {} }), sbHideFound: () => false,
@@ -82,7 +82,7 @@ test("back to your calendar lands on the calendar, on the day that was opened", 
   const body = source.slice(start, source.indexOf("\n  });\n", start) + 6);
   let revealed = null, focused = null;
   const pass = {}, env = {
-    archivedDailyDate: "2026-12-19", statsBackTarget: "start", $: () => ({ addEventListener: (_, fn) => fn() }),
+    archivedDailyDate: "2026-12-19", archivedOffBook: false, statsBackTarget: "start", $: () => ({ addEventListener: (_, fn) => fn() }),
     applyAgainBtnLabel() {}, refreshStatsLayout() {}, backToScreen: (_, done) => done(),
     revealAfterFlip: (find) => { revealed = find(); },
     document: { querySelector: (q) => (q.endsWith(".stp-dp") ? pass : { focus: () => { focused = q; } }) },

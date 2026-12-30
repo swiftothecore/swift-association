@@ -42,7 +42,7 @@
  * Paths are relative so the worker works at the site root (swiftassociation.com)
  * and under any project subpath, without hardcoding the origin.
  */
-const CACHE = "stta-v1115";
+const CACHE = "stta-v1116";
 const GUEST_CACHE = "stta-guests";
 // Filled by js/sound.js, and only for a player who turns the sound on. Named here so activate keeps it.
 const SOUND_CACHE = "stta-sounds";
@@ -157,6 +157,7 @@ const ASSETS = [
   "js/setlistcard.js",
   "js/quiltcard.js",
   "js/homecard.js",
+  "js/scarfcard.js",
   "js/songswipe.js",
   "js/ruthlesscard.js",
   "js/trackcard.js",
